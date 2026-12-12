@@ -1187,7 +1187,9 @@ def get_carrier_status(sales_order_name, from_delivery_note: bool | None = None)
 		"Shipment",
 		filters=filters,
 		fields=["custom_shipment_status"],
-		order_by="creation desc",
+		# //// Neoffice — the Shipment Delivery Note filter joins a child table: Frappe 15 reads a bare `creation` as ambiguous.
+		# Frappe 16 accepts the qualified column too. To remove when the fleet runs Frappe 16.
+		order_by="`tabShipment`.creation desc",
 		limit=1,
 	)
 	if not shipments:

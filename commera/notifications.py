@@ -374,7 +374,8 @@ def get_order_attachments(email: str, sales_order) -> list[dict]:
 			["is_return", "=", int(is_return)],
 		],
 		pluck="name",
-		order_by="creation desc",
+		# //// Neoffice — the filters join Sales Invoice Item: Frappe 16 qualifies a bare order_by column, Frappe 15 leaves it ambiguous (MySQL 1052).
+		order_by="`tabSales Invoice`.creation desc",
 		limit=1,
 	)
 	return [

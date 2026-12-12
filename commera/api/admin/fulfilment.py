@@ -4,7 +4,6 @@
 import json
 
 import frappe
-from erpnext.accounts.doctype.journal_entry.journal_entry import get_default_bank_cash_account
 from erpnext.accounts.doctype.payment_entry.payment_entry import get_payment_entry
 from frappe import _
 from frappe.email.doctype.email_account.email_account import EmailAccount
@@ -18,6 +17,9 @@ from commera.api.payments import (
 )
 from commera.compat import make_delivery_note, make_sales_invoice
 from commera.core import COD_PAYMENT_MODE, latest_committed_reads, system_user_session
+
+# //// Neoffice — ERPNext 15 lacks `fetch_balance`; the adapter passes it through on ERPNext 16. To remove when the fleet runs Frappe 16.
+from commera.frappe15 import get_default_bank_cash_account
 from commera.localization.formatter import Formatter
 from commera.notifications import get_order_recipient, send_order_email
 from commera.plugin_events import fire_event

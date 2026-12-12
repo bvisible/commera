@@ -33,5 +33,8 @@ def execute():
 
 
 def get_rules(permission_doctype: str, doctype: str) -> list[tuple]:
-	rows = frappe.get_all(permission_doctype, filters={"parent": doctype}, fields=RULE_FIELDS)
-	return sorted(tuple(row[field] or 0 for field in RULE_FIELDS) for row in rows)
+	# //// Neoffice — Frappe 15 has no `mask` column on DocPerm: compare only the columns the site has.
+	# Frappe 16 has them all, so nothing changes there. To remove when the fleet runs Frappe 16.
+	fields = [field for field in RULE_FIELDS if frappe.db.has_column(permission_doctype, field)]
+	rows = frappe.get_all(permission_doctype, filters={"parent": doctype}, fields=fields)
+	return sorted(tuple(row[field] or 0 for field in fields) for row in rows)

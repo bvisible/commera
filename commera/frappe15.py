@@ -1,8 +1,6 @@
 # //// Neoffice — added file (no upstream equivalent)
-"""Frappe 15 compatibility layer for Commera, which targets Frappe 16.
-
-Applied once, at the import of the `commera` package, before any other Commera module loads. Each name is added only when
-Frappe lacks it, so on Frappe 16 this module does nothing. To remove when the fleet runs Frappe 16."""
+"""Frappe 15 compatibility layer for Commera (it targets Frappe 16), applied at import of the package.
+Each part adds a name only when Frappe lacks it, so Frappe 16 is untouched. To remove when the fleet runs Frappe 16."""
 
 import re
 import sys
@@ -135,7 +133,9 @@ def _http_cache():
 	if hasattr(caching, "http_cache"):
 		return
 
-	def http_cache(*, public: bool = False, max_age: int | None = None, stale_while_revalidate: int | None = None):
+	def http_cache(
+		*, public: bool = False, max_age: int | None = None, stale_while_revalidate: int | None = None
+	):
 		parts = ["public" if public else "private"]
 		if max_age is not None:
 			parts.append(f"max-age={max_age}")
@@ -151,7 +151,12 @@ def _http_cache():
 				ret = func(*args, **kwargs)
 				# Frappe 15 has no frappe.local.response_headers: without it the response is simply not marked cacheable.
 				headers = getattr(frappe.local, "response_headers", None)
-				if headers is not None and frappe.request and frappe.request.method == "GET" and qualified_name in frappe.request.path:
+				if (
+					headers is not None
+					and frappe.request
+					and frappe.request.method == "GET"
+					and qualified_name in frappe.request.path
+				):
 					headers.set("Cache-Control", header)
 				return ret
 
@@ -213,9 +218,30 @@ def _document_methods():
 		Document.get_value_before_save = get_value_before_save
 
 
+def _only_for_as_in_frappe_16(roles, message=False):
+	"""`frappe.only_for` without the bypass Frappe 15 grants while tests run (`flags.in_test`): Frappe 16 has none, and
+	the permission tests of Commera rely on the refusal."""
+	if frappe.local.session.user == "Administrator":
+		return
+	if isinstance(roles, str):
+		roles = (roles,)
+	if set(roles).isdisjoint(frappe.get_roles()):
+		if not message:
+			raise frappe.PermissionError
+		frappe.throw(
+			frappe._("This action is only allowed for {}").format(
+				", ".join(frappe.bold(frappe._(role)) for role in roles)
+			),
+			frappe.PermissionError,
+			frappe._("Not Permitted"),
+		)
+
+
 def _test_base_classes():
-	# //// Neoffice — Frappe 16 names its test base classes IntegrationTestCase / UnitTestCase and gives them `patch_hooks`
-	# and `change_settings`; Frappe 15 only has FrappeTestCase, with those two as plain functions.
+	# //// Neoffice — Frappe 16 names its test base classes IntegrationTestCase / UnitTestCase, gives them `patch_hooks` and
+	# `change_settings` (plain functions in Frappe 15), and does not skip `only_for` during tests as Frappe 15 does.
+	from unittest.mock import patch
+
 	import frappe.tests as frappe_tests
 	from frappe.tests.utils import FrappeTestCase
 	from frappe.tests.utils import change_settings as change_settings_function
@@ -224,6 +250,14 @@ def _test_base_classes():
 	class IntegrationTestCase(FrappeTestCase):
 		patch_hooks = staticmethod(patch_hooks_function)
 		change_settings = staticmethod(change_settings_function)
+
+		@classmethod
+		def setUpClass(cls):
+			super().setUpClass()
+			# In the class set-up, not in `setUp`: a test class that defines its own `setUp` does not call this one.
+			only_for = patch.object(frappe, "only_for", _only_for_as_in_frappe_16)
+			only_for.start()
+			cls.addClassCleanup(only_for.stop)
 
 	for name in ("IntegrationTestCase", "UnitTestCase"):
 		if not hasattr(frappe_tests, name):
@@ -252,7 +286,9 @@ def _rate_limit():
 			@wraps(fn)
 			def wrapper(*args, **kwargs):
 				if not frappe.request or (
-					methods != "ALL" and frappe.request.method and frappe.request.method.upper() not in methods
+					methods != "ALL"
+					and frappe.request.method
+					and frappe.request.method.upper() not in methods
 				):
 					return fn(*args, **kwargs)
 				_limit = limit() if callable(limit) else limit
@@ -278,7 +314,9 @@ def _rate_limit():
 				cache_key = frappe.cache.make_key(f"rl:{counter}:{identity}")
 				if not callable(seconds):
 					cache_key += f":{seconds}".encode()
-				frappe.cache.set(cache_key, 0, ex=seconds, nx=True)  # nosemgrep: frappe-cache-breaks-multitenancy
+				frappe.cache.set(
+					cache_key, 0, ex=seconds, nx=True
+				)  # nosemgrep: frappe-cache-breaks-multitenancy
 				value = frappe.cache.incrby(cache_key, 1)
 				if value > _limit:
 					# Frappe 15 has no frappe.local.response_headers: the Retry-After header is then left out.
@@ -286,7 +324,9 @@ def _rate_limit():
 					if headers is not None:
 						headers["Retry-After"] = str(max(frappe.cache.ttl(cache_key), 1))
 					frappe.throw(
-						frappe._("You hit the rate limit because of too many requests. Please try after sometime."),
+						frappe._(
+							"You hit the rate limit because of too many requests. Please try after sometime."
+						),
 						frappe.RateLimitExceededError,
 					)
 				return fn(*args, **kwargs)
@@ -318,35 +358,150 @@ def _cache_get_value():
 
 
 def _sendmail_wrapper():
-	"""`frappe.sendmail(wrapper=…)`, the HTML template around an email body, is Frappe 16: Frappe 15 hardcodes the standard one.
-
-	Frappe 15 renders the body while `sendmail` runs (the queue builder), so a context variable read by
-	`frappe.get_template` carries the choice for the duration of the call."""
+	"""`frappe.sendmail(wrapper=, add_css=)` is Frappe 16; Frappe 15 renders the body inside the call,
+	so context variables carry the choices to `get_template` and `inline_style_in_html`."""
 	import contextvars
 	import inspect
 
+	import frappe.email.email_body
+
 	original = frappe.sendmail
-	if "wrapper" in inspect.signature(original).parameters:
+	parameters = inspect.signature(original).parameters
+	if "wrapper" in parameters and "add_css" in parameters:
 		return
-	chosen = contextvars.ContextVar("commera_email_wrapper", default=None)
+	chosen_wrapper = contextvars.ContextVar("commera_email_wrapper", default=None)
+	chosen_css = contextvars.ContextVar("commera_email_css", default=True)
 	standard = "templates/emails/standard.html"
 	get_template = frappe.get_template
 
 	@wraps(get_template)
 	def get_template_with_wrapper(path, *args, **kwargs):
-		override = chosen.get()
+		override = chosen_wrapper.get()
 		return get_template(override if override and path == standard else path, *args, **kwargs)
 
 	@wraps(original)
-	def sendmail(*args, wrapper=None, **kwargs):
-		token = chosen.set(wrapper)
+	def sendmail(*args, wrapper=None, add_css=True, **kwargs):
+		tokens = (chosen_wrapper.set(wrapper), chosen_css.set(add_css))
 		try:
 			return original(*args, **kwargs)
 		finally:
-			chosen.reset(token)
+			chosen_wrapper.reset(tokens[0])
+			chosen_css.reset(tokens[1])
 
 	frappe.get_template = get_template_with_wrapper
 	frappe.sendmail = sendmail
+
+	if "add_css" not in inspect.signature(frappe.email.email_body.inline_style_in_html).parameters:
+		inline_style_in_html = frappe.email.email_body.inline_style_in_html
+
+		@wraps(inline_style_in_html)
+		def inline_style_without_css(html, add_css=None):
+			if chosen_css.get() if add_css is None else add_css:
+				return inline_style_in_html(html)
+			from premailer import Premailer
+
+			return Premailer(
+				html=html, external_styles=None, strip_important=False, allow_loading_external_files=True
+			).transform()
+
+		frappe.email.email_body.inline_style_in_html = inline_style_without_css
+
+
+def _query_or_filters():
+	"""`frappe.qb.get_query(…, or_filters=…)` is Frappe 16: the Frappe 15 query engine only takes `filters`.
+
+	Each alternative is applied on a bare query to read its condition; the conditions are then joined by OR."""
+	import inspect
+	from functools import reduce
+
+	from frappe.database.query import Engine
+
+	original = Engine.get_query
+	if "or_filters" in inspect.signature(original).parameters:
+		return
+
+	@wraps(original)
+	def get_query(self, *args, or_filters=None, **kwargs):
+		query = original(self, *args, **kwargs)
+		if not or_filters:
+			return query
+		if isinstance(or_filters, dict):
+			alternatives = [{key: value} for key, value in or_filters.items()]
+		else:
+			alternatives = [[entry] if isinstance(entry, list | tuple) else entry for entry in or_filters]
+		conditions = []
+		for alternative in alternatives:
+			self.query = frappe.qb.from_(self.table)
+			self.apply_filters(alternative)
+			if self.query._wheres is not None:
+				conditions.append(self.query._wheres)
+		self.query = query.where(reduce(lambda a, b: a | b, conditions)) if conditions else query
+		return self.query
+
+	Engine.get_query = get_query
+
+
+def _list_terms():
+	"""`get_list` taking query terms in `fields` and criteria in `filters` is Frappe 16: they are compiled and added after Frappe 15's checks.
+	The subquery check still runs on the query without them: they come from our code, never from a request."""
+	import inspect
+
+	from frappe.model.db_query import DatabaseQuery
+	from frappe.query_builder.terms import NamedParameterWrapper
+	from pypika.terms import Criterion
+
+	# Frappe 15 lists with `frappe.model.db_query.DatabaseQuery`; Frappe 16 lists with its own query engine, and its
+	# `get_list` docstring still names the old module, so the call itself is what is looked for.
+	if "frappe.model.db_query.DatabaseQuery(" not in inspect.getsource(frappe.get_list):
+		return
+	if not (hasattr(DatabaseQuery, "prepare_args") and hasattr(DatabaseQuery, "validate_generated_query")):
+		return
+	prepare_args = DatabaseQuery.prepare_args
+	validate_generated_query = DatabaseQuery.validate_generated_query
+
+	def compile_sql(term, **options):
+		wrapper = NamedParameterWrapper()
+		sql = term.get_sql(quote_char="`", param_wrapper=wrapper, **options)
+		for key, value in wrapper.get_parameters().items():
+			sql = sql.replace(f"%({key})s", frappe.db.escape(value, percent=False))
+		return sql
+
+	@wraps(prepare_args)
+	def prepare_args_with_terms(self):
+		fields, filters = self.fields, self.filters
+		terms = [field for field in fields or () if not isinstance(field, str) and field is not None]
+		if isinstance(fields, str):
+			terms = []
+		criteria = (
+			[item for item in filters if isinstance(item, Criterion)]
+			if isinstance(filters, list | tuple)
+			else []
+		)
+		if not terms and not criteria:
+			return prepare_args(self)
+		if terms:
+			self.fields = [field for field in fields if isinstance(field, str) or field is None]
+		if criteria:
+			self.filters = [item for item in filters if not isinstance(item, Criterion)]
+		args = prepare_args(self)
+		args.fields_without_terms = args.fields
+		compiled = [compile_sql(term, with_alias=True, subquery=True) for term in terms]
+		args.fields = ", ".join([args.fields, *compiled] if args.fields else compiled)
+		if criteria:
+			conditions = [f"({args.conditions})"] if args.conditions else []
+			args.conditions = " and ".join(
+				[*conditions, *(compile_sql(criterion, subquery=True) for criterion in criteria)]
+			)
+		return args
+
+	@wraps(validate_generated_query)
+	def validate_generated_query_without_terms(self, args):
+		if args.get("fields_without_terms") is not None:
+			args = frappe._dict(args, fields=args.fields_without_terms)
+		return validate_generated_query(self, args)
+
+	DatabaseQuery.prepare_args = prepare_args_with_terms
+	DatabaseQuery.validate_generated_query = validate_generated_query_without_terms
 
 
 def get_default_bank_cash_account(*args, fetch_balance=True, **kwargs):
@@ -423,10 +578,8 @@ def _currency_precision():
 
 
 def _social_cards():
-	"""Social cards are drawn by Chromium through modules Frappe 15 does not have.
-
-	The stubs keep `commera.og` importable (Frappe imports every www/ page, one of them loads it): drawing a card
-	raises, and the callers already treat that as "no card"."""
+	"""Social cards need Chromium modules Frappe 15 lacks; stubs keep `commera.og` importable
+	and drawing a card raises, which the callers treat as no card."""
 	import frappe.utils.pdf as pdf
 
 	if not hasattr(pdf, "get_host_url"):
@@ -468,9 +621,32 @@ def _document_cache_key():
 
 
 def _in_test():
-	# Frappe 16 exposes `frappe.in_test`; the test code of Commera patches it.
-	if not hasattr(frappe, "in_test"):
-		frappe.in_test = False
+	"""Frappe 16 has `frappe.in_test`; Frappe 15 only `frappe.flags.in_test`. Commera and its payments library read it
+	(the Stripe stub client depends on it), so it is a property that follows the flag until something sets it."""
+	if hasattr(frappe, "in_test"):
+		return
+
+	class FrappeWithInTest(types.ModuleType):
+		_in_test_override = None
+
+		@property
+		def in_test(self):
+			if self._in_test_override is not None:
+				return self._in_test_override
+			try:
+				return bool(frappe.flags.in_test)
+			except Exception:
+				return False
+
+		@in_test.setter
+		def in_test(self, value):
+			self._in_test_override = value
+
+		@in_test.deleter
+		def in_test(self):
+			self._in_test_override = None
+
+	frappe.__class__ = FrappeWithInTest
 
 
 def apply():
@@ -478,6 +654,8 @@ def apply():
 	_rate_limit()
 	_cache_get_value()
 	_sendmail_wrapper()
+	_query_or_filters()
+	_list_terms()
 	_database_methods()
 	_document_cache_key()
 	_currency_precision()
