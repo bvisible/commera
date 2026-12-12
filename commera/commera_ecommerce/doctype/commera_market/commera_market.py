@@ -4,20 +4,7 @@
 import re
 
 import frappe
-# //// Neoffice — validate_price_list_country exists in ERPNext 16 only; same logic over the Price List Country table.
-try:
-	from erpnext.stock.doctype.price_list.price_list import validate_price_list_country
-except ImportError:
-
-	def validate_price_list_country(price_list, country):
-		if not price_list or not country:
-			return
-		countries = frappe.get_all(
-			"Price List Country", filters={"parent": price_list, "parenttype": "Price List"}, pluck="country"
-		)
-		if countries and country not in countries:
-			frappe.throw(_("Price List {0} is not applicable for country {1}").format(frappe.bold(price_list), frappe.bold(country)))
-
+from erpnext.stock.doctype.price_list.price_list import validate_price_list_country
 from frappe import _
 from frappe.model.document import Document
 from frappe.query_builder import DocType

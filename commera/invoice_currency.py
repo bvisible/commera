@@ -1,9 +1,5 @@
 import frappe
-# //// Neoffice — find_party_account is Frappe 16 / ERPNext 16 only; ERPNext 15 names it get_party_account (same arguments).
-try:
-	from erpnext.accounts.party import find_party_account
-except ImportError:
-	from erpnext.accounts.party import get_party_account as find_party_account
+from erpnext.accounts.party import find_party_account
 
 from commera.compat import PartyValidator
 

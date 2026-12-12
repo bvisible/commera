@@ -217,11 +217,13 @@ def _test_base_classes():
 	# //// Neoffice — Frappe 16 names its test base classes IntegrationTestCase / UnitTestCase and gives them `patch_hooks`
 	# and `change_settings`; Frappe 15 only has FrappeTestCase, with those two as plain functions.
 	import frappe.tests as frappe_tests
-	from frappe.tests.utils import FrappeTestCase, change_settings, patch_hooks
+	from frappe.tests.utils import FrappeTestCase
+	from frappe.tests.utils import change_settings as change_settings_function
+	from frappe.tests.utils import patch_hooks as patch_hooks_function
 
 	class IntegrationTestCase(FrappeTestCase):
-		patch_hooks = staticmethod(patch_hooks)
-		change_settings = staticmethod(change_settings)
+		patch_hooks = staticmethod(patch_hooks_function)
+		change_settings = staticmethod(change_settings_function)
 
 	for name in ("IntegrationTestCase", "UnitTestCase"):
 		if not hasattr(frappe_tests, name):
@@ -406,6 +408,58 @@ def _database_methods():
 	Database.drop_columns = drop_columns
 
 
+def _currency_precision():
+	import frappe.utils.data as data
+
+	if hasattr(data, "get_currency_precision"):
+		return
+
+	def get_currency_precision():
+		"""Return the configured Currency Precision, or None if it isn't set."""
+		currency_precision = frappe.db.get_default("currency_precision")
+		return frappe.utils.cint(currency_precision) if currency_precision not in (None, "") else None
+
+	data.get_currency_precision = get_currency_precision
+
+
+def _social_cards():
+	"""Social cards are drawn by Chromium through modules Frappe 15 does not have.
+
+	The stubs keep `commera.og` importable (Frappe imports every www/ page, one of them loads it): drawing a card
+	raises, and the callers already treat that as "no card"."""
+	import frappe.utils.pdf as pdf
+
+	if not hasattr(pdf, "get_host_url"):
+
+		def get_host_url():
+			return frappe.request.host_url if frappe.request else frappe.utils.get_url() + "/"
+
+		pdf.get_host_url = get_host_url
+
+	if not _has("frappe.utils.preview"):
+
+		def safe_execute(fn):
+			if fn:
+				try:
+					fn()
+				except Exception:
+					frappe.log_error("Preview cleanup failed")
+
+		_install("frappe.utils.preview", safe_execute=safe_execute)
+
+	if not _has("frappe.utils.pdf_generator.cdp_connection"):
+
+		class CDPSocketClient:
+			def __init__(self, *args, **kwargs):
+				raise RuntimeError("Social cards need Frappe 16")
+
+		package = types.ModuleType("frappe.utils.pdf_generator")
+		package.__path__ = []
+		sys.modules["frappe.utils.pdf_generator"] = package
+		frappe.utils.pdf_generator = package
+		_install("frappe.utils.pdf_generator.cdp_connection", CDPSocketClient=CDPSocketClient)
+
+
 def _document_cache_key():
 	import frappe.model.document as document
 
@@ -426,6 +480,8 @@ def apply():
 	_sendmail_wrapper()
 	_database_methods()
 	_document_cache_key()
+	_currency_precision()
+	_social_cards()
 	_in_test()
 	_number_format_and_locale()
 	_client_cache()
