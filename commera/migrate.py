@@ -1,6 +1,8 @@
 import traceback
 
 import frappe
+
+from commera import frappe15  # //// Neoffice — see frappe15.py
 from frappe.model.sync import sync_for
 from frappe.website.utils import delete_page_cache
 
@@ -72,6 +74,8 @@ def after_install():
 	seed_default_storefront_language()
 	setup_robots_txt()
 	seed_default_routes()
+	# //// Neoffice — Frappe 15 does not read the importable_doctypes hook: import the Shop Theme records ourselves.
+	frappe15.import_shop_themes()
 	set_live_theme(DEFAULT_THEME)
 	seed_menu_when_empty()
 	add_default_menus()
@@ -97,6 +101,8 @@ def set_live_theme(theme: str):
 
 
 def after_migrate():
+	# //// Neoffice — same as after_install: Frappe 15 skips the importable_doctypes hook.
+	frappe15.import_shop_themes()
 	create_customizations()
 	ensure_performance_indexes()
 	sync_storefront_apps()

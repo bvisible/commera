@@ -2,7 +2,15 @@
 market, the company default. Inclusive or exclusive follows each template row's `included_in_print_rate`."""
 
 import frappe
-from erpnext.accounts.doctype.tax_rule.tax_rule import get_tax_rule_party_details, get_tax_template
+from erpnext.accounts.doctype.tax_rule.tax_rule import get_tax_template
+
+# //// Neoffice — ERPNext 15 names get_tax_rule_party_details get_party_details. NOT equivalent for a portal user: ERPNext 16 also
+# refuses an address given as a dict (frappe.PermissionError); the real shim must carry that check before this ships.
+try:
+	from erpnext.accounts.doctype.tax_rule.tax_rule import get_tax_rule_party_details
+except ImportError:
+	from erpnext.accounts.doctype.tax_rule.tax_rule import get_party_details as get_tax_rule_party_details
+
 from erpnext.accounts.party import get_address_tax_category
 from erpnext.setup.doctype.customer_group.customer_group import get_parent_customer_groups
 from frappe import _

@@ -169,7 +169,8 @@ def get_branches_outside_store_collections(item_groups) -> list[str]:
 
 
 def get_seeded_item_groups() -> list:
-	from erpnext.setup.setup_wizard.operations.install_fixtures import get_preset_records
+	# //// Neoffice — ERPNext 15 has no `get_preset_records`; the adapter reads it from `install` there. To remove when the fleet runs Frappe 16.
+	from commera.frappe15 import get_preset_records
 
 	country = frappe.db.get_single_value("System Settings", "country") or ""
 	names = [

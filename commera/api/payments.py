@@ -3,7 +3,8 @@ from functools import partial
 from urllib.parse import urlencode
 
 import frappe
-from erpnext.accounts.doctype.journal_entry.journal_entry import get_default_bank_cash_account
+# //// Neoffice — ERPNext 15 lacks `fetch_balance`; the adapter passes it through on ERPNext 16. To remove when the fleet runs Frappe 16.
+from commera.frappe15 import get_default_bank_cash_account
 from erpnext.accounts.doctype.payment_entry.payment_entry import get_payment_entry
 from erpnext.accounts.general_ledger import get_debit_credit_allowance
 from frappe import _
@@ -1342,7 +1343,10 @@ def get_party_address(party_name: str, values: dict) -> str | None:
 		["Dynamic Link", "link_doctype", "=", "Customer"],
 		["Dynamic Link", "link_name", "=", party_name],
 	]
-	matches = frappe.get_all("Address", filters=filters, pluck="name", order_by="creation desc", limit=1)
+	# //// Neoffice — the filters join Dynamic Link: Frappe 16 qualifies a bare order_by column, Frappe 15 leaves it ambiguous (MySQL 1052).
+	matches = frappe.get_all(
+		"Address", filters=filters, pluck="name", order_by="`tabAddress`.creation desc", limit=1
+	)
 	return matches[0] if matches else None
 
 
