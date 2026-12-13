@@ -182,6 +182,19 @@ class TestDormantSite(IntegrationTestCase):
 			self.assertEqual(TemplatePage("404").app, dormant.APP)
 			self.assertTrue(TemplatePage("cart/cart").can_render())
 
+	def test_a_sleeping_site_keeps_its_robots_txt(self):
+		from commera.migrate import setup_robots_txt
+
+		before = frappe.db.get_single_value("Website Settings", "robots_txt")
+		self.addCleanup(frappe.db.set_single_value, "Website Settings", "robots_txt", before)
+		frappe.db.set_single_value("Website Settings", "robots_txt", "")
+		with site_config(0):
+			setup_robots_txt()
+		self.assertFalse(frappe.db.get_single_value("Website Settings", "robots_txt"))
+		with site_config(1):
+			setup_robots_txt()
+		self.assertIn("managed by commera", frappe.db.get_single_value("Website Settings", "robots_txt"))
+
 	def test_a_site_without_a_conf_hides_nothing(self):
 		with patch.object(frappe.local, "conf", None):
 			self.assertTrue(dormant.is_active())

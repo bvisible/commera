@@ -12,6 +12,7 @@ from commera.commera_ecommerce.doctype.commera_settings.navbar.navbar_manager im
 )
 from commera.commera_payment_gateways.connectors import get_available_payment_modes, validate_connectors
 from commera.customizations import create_customizations
+from commera.dormant import is_active
 from commera.indexes import ensure_performance_indexes
 from commera.localization import StorefrontLanguages
 from commera.naming import add_naming_series
@@ -197,7 +198,8 @@ def get_shop_company() -> str | None:
 def setup_robots_txt(languages=None):
 	"""`languages` is a StorefrontLanguages; Commera Settings passes its own before the cache clears."""
 	# Core's frappe/www/robots.py serves this value, so we only write it.
-	if not is_robots_txt_managed():
+	# //// Neoffice — installing Commera saves Commera Settings, which lands here: a sleeping site keeps its robots.txt.
+	if not is_active() or not is_robots_txt_managed():
 		return
 
 	site_url = frappe.utils.get_url().rstrip("/")
