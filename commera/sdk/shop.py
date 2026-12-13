@@ -2,7 +2,7 @@ from urllib.parse import urlencode
 
 import frappe
 from frappe import _
-from frappe.utils import get_url, validate_email_address
+from frappe.utils import add_to_date, get_datetime, get_url, now_datetime, validate_email_address
 from frappe.utils.data import cint, cstr, sha256_hash
 
 from commera import localization
@@ -49,7 +49,7 @@ __all__ = [
 ]
 
 NEWSLETTER_EMAIL_GROUP = "Newsletter"
-NEWSLETTER_CONFIRMATION_PREFIX = "commera:newsletter_confirmation:"
+NEWSLETTER_CONFIRMATION = "Commera Newsletter Confirmation"
 NEWSLETTER_CONFIRMATION_DAYS = 3
 NEWSLETTER_REQUESTS_PREFIX = "commera:newsletter_requests:"
 MAX_NEWSLETTER_REQUESTS_PER_HOUR = 3
@@ -149,19 +149,27 @@ def get_footer_menu_item(section: FooterSection) -> MenuItem:
 	}
 
 
+# //// Neoffice — upstream subscribes any address on one request (a stranger could undo an opt-out): here it
+# joins only when the link of a confirmation mail is used. Waiting links: Commera Newsletter Confirmation.
 def subscribe_to_newsletter(email: str) -> None:
 	"""Mail `email` a link to confirm the Newsletter subscription: nobody joins before the link is used.
 	An address that already receives it, or asked three times this hour, gets no mail and the same answer."""
-	email = validate_email_address(cstr(email).strip(), throw=True)
+	# One spelling per address, so the group never holds the same person twice in two cases.
+	email = validate_email_address(cstr(email).strip(), throw=True).lower()
 	if is_newsletter_member(email) or is_newsletter_request_limit_reached(email):
 		return
 
 	code = frappe.generate_hash(length=32)
-	frappe.cache.set_value(
-		get_newsletter_confirmation_key(code),
-		{"email": email},
-		expires_in_sec=NEWSLETTER_CONFIRMATION_DAYS * 24 * 60 * 60,
-	)
+	# In the database, not the cache: a flush or an eviction of the cache must not kill a link the shopper
+	# still has days to use.
+	frappe.get_doc(
+		{
+			"doctype": NEWSLETTER_CONFIRMATION,
+			"code_hash": get_newsletter_confirmation_name(code),
+			"email": email,
+			"expires_on": add_to_date(now_datetime(), days=NEWSLETTER_CONFIRMATION_DAYS),
+		}
+	).insert(ignore_permissions=True)
 	# Imported here, as send_otp does: the notifications module loads most of the app.
 	from commera.notifications import get_brand_context, send_customer_email
 
@@ -181,20 +189,28 @@ def subscribe_to_newsletter(email: str) -> None:
 	)
 
 
+# //// Neoffice — see subscribe_to_newsletter.
 def confirm_newsletter_subscription(code: str) -> bool:
-	"""Add the address the mail was sent to, once. False for a code that is unknown, used or expired."""
-	key = get_newsletter_confirmation_key(code)
-	pending = frappe.cache.get_value(key)
-	if not pending:
+	"""Add the address the mail was sent to, once. False for a code that is unknown, used or expired.
+	The address and the spent code change in one transaction: an error keeps the link."""
+	name = get_newsletter_confirmation_name(code)
+	pending = frappe.db.get_value(
+		NEWSLETTER_CONFIRMATION, name, ["email", "expires_on"], as_dict=True, for_update=True
+	)
+	if not pending or get_datetime(pending.expires_on) < now_datetime():
 		return False
-	frappe.cache.delete_value(key)
-	add_newsletter_member(pending["email"])
+	add_newsletter_member(pending.email)
+	frappe.db.delete(NEWSLETTER_CONFIRMATION, {"name": name})
 	return True
 
 
-def get_newsletter_confirmation_key(code: str) -> str:
-	# Hashed, so a copy of the cache holds no code that still works.
-	return f"{NEWSLETTER_CONFIRMATION_PREFIX}{sha256_hash(cstr(code))}"
+def delete_expired_newsletter_confirmations() -> None:
+	frappe.db.delete(NEWSLETTER_CONFIRMATION, {"expires_on": ("<", now_datetime())})
+
+
+def get_newsletter_confirmation_name(code: str) -> str:
+	# Hashed, so a copy of the table holds no code that still works.
+	return sha256_hash(cstr(code))
 
 
 def is_newsletter_member(email: str) -> bool:
@@ -214,6 +230,7 @@ def is_newsletter_request_limit_reached(email: str) -> bool:
 	return requests > MAX_NEWSLETTER_REQUESTS_PER_HOUR
 
 
+# //// Neoffice — see subscribe_to_newsletter.
 def add_newsletter_member(email: str):
 	if not frappe.db.exists("Email Group", NEWSLETTER_EMAIL_GROUP):
 		frappe.get_doc({"doctype": "Email Group", "title": NEWSLETTER_EMAIL_GROUP}).insert(

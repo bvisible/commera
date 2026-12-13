@@ -6,7 +6,8 @@ from urllib.parse import parse_qs, urlsplit
 
 import frappe
 from frappe.tests import IntegrationTestCase
-from frappe.utils import set_request
+from frappe.utils import add_to_date, now_datetime, set_request
+from frappe.utils.data import sha256_hash
 from frappe.website.serve import get_response
 
 from commera.api.storefront import shop as storefront_shop
@@ -14,6 +15,7 @@ from commera.notifications import get_customer_email_setting, render_customer_em
 from commera.sdk import shop
 
 GROUP = shop.NEWSLETTER_EMAIL_GROUP
+CONFIRMATION = "Commera Newsletter Confirmation"
 
 
 class TestNewsletterConfirmation(IntegrationTestCase):
@@ -64,10 +66,63 @@ class TestNewsletterConfirmation(IntegrationTestCase):
 
 	def test_an_expired_code_adds_nobody(self):
 		code = self.get_code(self.ask())
-		frappe.cache.delete_value(shop.get_newsletter_confirmation_key(code))
+		frappe.db.set_value(
+			CONFIRMATION, sha256_hash(code), "expires_on", add_to_date(now_datetime(), seconds=-1)
+		)
 
 		self.assertFalse(shop.confirm_newsletter_subscription(code))
 		self.assertEqual(self.members(), 0)
+
+	def test_a_waiting_link_survives_a_cache_flush(self):
+		# A restart or an eviction of the cache must not kill a link the shopper still has three days to use.
+		code = self.get_code(self.ask())
+
+		frappe.clear_cache()
+
+		self.assertTrue(shop.confirm_newsletter_subscription(code))
+		self.assertEqual(self.members(), 1)
+
+	def test_a_failure_while_adding_the_member_keeps_the_link(self):
+		code = self.get_code(self.ask())
+		frappe.db.savepoint("before_confirmation")
+
+		with patch.object(shop, "add_newsletter_member", side_effect=frappe.ValidationError("boom")):
+			self.assertRaises(frappe.ValidationError, shop.confirm_newsletter_subscription, code)
+		# What the request does with an error.
+		frappe.db.rollback(save_point="before_confirmation")
+
+		self.assertEqual(self.members(), 0)
+		self.assertTrue(shop.confirm_newsletter_subscription(code))
+		self.assertEqual(self.members(), 1)
+
+	def test_two_links_for_one_address_add_it_once_and_both_answer_confirmed(self):
+		first = self.get_code(self.ask())
+		second = self.get_code(self.ask())
+
+		self.assertTrue(shop.confirm_newsletter_subscription(first))
+		self.assertTrue(shop.confirm_newsletter_subscription(second))
+		self.assertEqual(self.members(), 1)
+
+	def test_an_address_is_kept_in_lower_case(self):
+		send = self.ask(f"  {self.email.upper()}  ")
+
+		self.assertEqual(send.call_args.args[1], [self.email])
+		shop.confirm_newsletter_subscription(self.get_code(send))
+		self.assertEqual(frappe.db.get_value("Email Group Member", self.member, "email"), self.email)
+
+	def test_the_daily_job_deletes_the_expired_confirmations_only(self):
+		from commera import jobs
+
+		old = self.get_code(self.ask(f"old-{self.email}"))
+		current = self.get_code(self.ask(f"current-{self.email}"))
+		frappe.db.set_value(
+			CONFIRMATION, sha256_hash(old), "expires_on", add_to_date(now_datetime(), days=-1)
+		)
+
+		jobs.delete_expired_newsletter_confirmations()
+
+		self.assertFalse(frappe.db.exists(CONFIRMATION, sha256_hash(old)))
+		self.assertTrue(frappe.db.exists(CONFIRMATION, sha256_hash(current)))
 
 	def test_asking_again_keeps_an_unsubscribe_until_the_link_is_used(self):
 		shop.confirm_newsletter_subscription(self.get_code(self.ask()))
@@ -162,4 +217,4 @@ class TestNewsletterConfirmation(IntegrationTestCase):
 		# A plain script: the storefront layout of a Frappe 15 site does not start Alpine on this page.
 		self.assertIn('document.getElementById("newsletter-confirmation").submit()', body)
 		self.assertEqual(self.members(), 0)
-		self.assertTrue(frappe.cache.get_value(shop.get_newsletter_confirmation_key(code)))
+		self.assertTrue(frappe.db.exists(CONFIRMATION, sha256_hash(code)))
