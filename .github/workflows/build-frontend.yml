@@ -92,7 +92,11 @@ jobs:
         run: |
           set -euo pipefail
           mkdir -p sites
-          { echo frappe; echo commera; for dir in apps/commera/core_plugins/*/; do basename "$dir"; done; } > sites/apps.txt
+          {
+            echo frappe
+            echo commera
+            for config in apps/commera/core_plugins/*/plugin.config.*; do basename "$(dirname "$config")"; done
+          } > sites/apps.txt
           cat sites/apps.txt
 
       - name: Install the root dependencies (tailwind)
@@ -119,8 +123,8 @@ jobs:
             [ -s "$file" ] || fail "missing build output: $file"
           done
           [ -n "$(ls -A commera/public/commera/assets 2>/dev/null)" ] || fail "commera/public/commera/assets is empty"
-          for dir in core_plugins/*/; do
-            name="$(basename "$dir")"
+          for config in core_plugins/*/plugin.config.*; do
+            name="$(basename "$(dirname "$config")")"
             [ -n "$(ls -A "commera/public/core_plugins/$name" 2>/dev/null)" ] || fail "the $name core plugin built nothing"
           done
           [ -z "$(find commera/public -name '*.map' -not -path '*/node_modules/*')" ] || fail "sourcemaps in the build output"
