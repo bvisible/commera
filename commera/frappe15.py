@@ -123,7 +123,11 @@ def _number_format_and_locale():
 
 
 def _client_cache():
-	if hasattr(frappe, "client_cache"):
+	# //// Neoffice — another app may have grafted a `frappe.client_cache` with `delete_value` only; add `get_doc`.
+	client_cache = getattr(frappe, "client_cache", None)
+	if client_cache is not None:
+		if not hasattr(client_cache, "get_doc"):
+			type(client_cache).get_doc = lambda self, doctype, name=None: frappe.get_cached_doc(doctype, name)
 		return
 
 	class ClientCache:
