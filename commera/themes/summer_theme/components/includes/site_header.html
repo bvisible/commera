@@ -20,7 +20,8 @@
 {% endmacro %}
 
 {# Synchronous on purpose: Alpine's core is deferred in the base head, so a deferred script here would register after alpine:init. #}
-<script src="/assets/commera/js/vendor/alpinejs/plugins/focus.js"></script>
+{# //// Neoffice — upstream's js/vendor is answered 403 by the /vendor/ deny rule of the web server: same files, renamed js/lib. #}
+<script src="/assets/commera/js/lib/alpinejs/plugins/focus.js"></script>
 <script src="{{ shop_theme_asset_url('js/summer_header.js') }}"></script>
 
 <header class="site-header mo-left header {{ header_class | default('') }}" x-data="summer_header"

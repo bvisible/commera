@@ -6,7 +6,8 @@
 {% from 'templates/macros/user_dashboard_product.html' import dashboard_product %}
 
 {% block alpine_plugins %}
-<script src="/assets/commera/js/vendor/alpinejs/plugins/focus.js"></script>
+{# //// Neoffice — upstream's js/vendor is answered 403 by the /vendor/ deny rule of the web server: same files, renamed js/lib. #}
+<script src="/assets/commera/js/lib/alpinejs/plugins/focus.js"></script>
 {% endblock %}
 
 {% block user_body %}

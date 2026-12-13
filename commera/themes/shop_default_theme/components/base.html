@@ -31,12 +31,13 @@
 
     {{ commera_header_content }}
 
-    <script src="{{ shop_theme_asset_url('scripts/vendor/alpinejs/plugins/persist.js') }}"></script>
-    <script src="{{ shop_theme_asset_url('scripts/vendor/alpinejs/plugins/collapse.js') }}"></script>
+    {# //// Neoffice — upstream's scripts/vendor is answered 403 by the /vendor/ deny rule of the web server: same files, renamed scripts/lib. #}
+    <script src="{{ shop_theme_asset_url('scripts/lib/alpinejs/plugins/persist.js') }}"></script>
+    <script src="{{ shop_theme_asset_url('scripts/lib/alpinejs/plugins/collapse.js') }}"></script>
 
     {% block alpine_plugins %}{% endblock %}
 
-    <script defer src="{{ shop_theme_asset_url('scripts/vendor/alpinejs/core.js') }}"></script>
+    <script defer src="{{ shop_theme_asset_url('scripts/lib/alpinejs/core.js') }}"></script>
     {% block head %}{% endblock %}
     {{ format_plugin_includes("css") }}
 </head>

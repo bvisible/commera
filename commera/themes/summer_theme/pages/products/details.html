@@ -36,7 +36,8 @@
 
 {% block script %}
 	{{ super() }}
-	<script defer src="/assets/commera/js/vendor/embla-carousel/core.js"></script>
+	{# //// Neoffice — upstream's js/vendor is answered 403 by the /vendor/ deny rule of the web server: same files, renamed js/lib. #}
+	<script defer src="/assets/commera/js/lib/embla-carousel/core.js"></script>
 	<script defer src="{{ shop_theme_asset_url('js/summer_carousels.js') }}"></script>
 	<script>
 		{% set analytics_item_code = (selected_item or {}).get("item_code") or product_variant.name %}

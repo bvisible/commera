@@ -46,9 +46,10 @@
 
 	{{ commera_header_content }}
 	<script defer src="{{ shop_theme_asset_url('scripts/storefront.js') }}"></script>
-	<script defer src="/assets/commera/js/vendor/alpinejs/plugins/focus.js"></script>
-	<script defer src="/assets/commera/js/vendor/alpinejs/plugins/collapse.js"></script>
-	<script defer src="/assets/commera/js/vendor/alpinejs/core.js"></script>
+	{# //// Neoffice — upstream's js/vendor is answered 403 by the /vendor/ deny rule of the web server: same files, renamed js/lib. #}
+	<script defer src="/assets/commera/js/lib/alpinejs/plugins/focus.js"></script>
+	<script defer src="/assets/commera/js/lib/alpinejs/plugins/collapse.js"></script>
+	<script defer src="/assets/commera/js/lib/alpinejs/core.js"></script>
 	{% block head %}{% endblock %}
 	{{ format_plugin_includes("css") }}
 </head>
