@@ -1,0 +1,30 @@
+<!-- //// Neoffice — added file (no upstream equivalent) -->
+# Neoffice fork markers — `bvisible/commera`
+
+Every change we made to code we did not write carries a `//// Neoffice` comment saying
+**why**. At the next upstream merge, `grep -rn "////"` gives the map of OUR intent versus theirs.
+
+This file is the other half of that map: the divergences that **cannot carry a comment** (JSON,
+lockfiles, build artifacts). The checker (`bvisible/neoffice-ci` → `scripts/fork_markers.py`) reads
+it and treats a path named here as marked. It starts with the divergences of the commit-the-build
+change (13.12.2026); the base commit and the other sections come with the fork-markers workflow.
+
+### Not-commentable divergences (JSON, lockfiles)
+
+| Path | What diverges | At the merge |
+|---|---|---|
+| `package.json` | `scripts.build` no longer runs the build unconditionally: it prints `[skip-build]` and builds nothing when `commera/public/commera/assets` exists (unless `FORCE_REBUILD=1`), and upstream's command moved to `build:force`, which also installs the dashboard with `--frozen-lockfile`. `scripts.postinstall` regenerates `tailwind.css` only under `FORCE_REBUILD`. Reason: this branch **commits the built dashboard** (`.github/workflows/build-frontend.yml`), and a client instance (2 vCPU, 4 GB) runs out of memory on the build; `bench build --app commera` runs `yarn build` on every update. | Keep ours: re-apply the guard on top of whatever upstream's `build` becomes, keep `build:force`. The string `skip-build` is load-bearing: the update pipeline of the fleet reads it. |
+| `dashboard/package-lock.json` | **Deleted.** `dashboard/yarn.lock` is the one lockfile of the dashboard: the fleet builds with yarn (`build:force` runs `yarn install --frozen-lockfile`), and two locks drift apart. | Upstream keeps both and edits this one with most dependency changes: a modify/delete conflict, resolved by deleting the file again. `scripts/check_repo_rules.py` skips its lockfile-sync check when one of the two is missing. |
+
+### Build artifacts — mark the SOURCE, never the artifact
+
+These are committed **outputs**. A marker written into them is erased by the next build, so they stay unmarked,
+and the checker skips them because this table is headed `Artifact`, the only word it reads.
+
+| Artifact | Produced by | Source that carries the marker |
+|---|---|---|
+| `commera/public/commera/**`, `commera/www/commera.html` | `vite build` in `dashboard/` (`buildConfig.outDir`, `indexHtmlPath`), committed by `.github/workflows/build-frontend.yml` | `dashboard/vite.config.js` (marked: no sourcemaps) and `.gitignore` (marked: the ignores are commented out on purpose) |
+| `commera/public/plugin-host/**` | the `commera-shared-runtime` plugin of `dashboard/vite.config.js` | the same two files |
+| `commera/public/core_plugins/**` | `node core_plugins/build.js <app>`, run by `dashboard/buildPlugins.js` | `.gitignore` (marked) |
+| `commera/public/builder_plugins/**` | `vite build` in `commera/builder_plugin/` | `.gitignore` (marked) |
+| `commera/public/css/tailwind.css` | `yarn tailwind:build` | `.gitignore` (marked) and `package.json` (above) |

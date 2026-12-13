@@ -88,7 +88,9 @@ export default defineConfig({
       buildConfig: {
         indexHtmlPath: '../commera/www/commera.html',
         emptyOutDir: true,
-        sourcemap: true,
+        //// Neoffice — no sourcemaps: the build is committed, and maps would double its size in git for files
+        //// nobody reads on an instance (LMS, CRM and Helpdesk commit none). Revert to `true` to debug a build locally.
+        sourcemap: false,
         outDir: '../commera/public/commera',
         target: 'es2015',
       },

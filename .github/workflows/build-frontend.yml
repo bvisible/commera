@@ -1,0 +1,198 @@
+# //// Neoffice — added file (no upstream equivalent). Commit-the-build pipeline of the dashboard:
+# //// upstream expects every instance to run `yarn build` (`bench build --app commera` runs tailwind, the
+# //// Builder plugin and the Vite dashboard), which runs a 4 GB tenant out of memory. CI compiles the
+# //// dashboard here and commits its output, like LMS, CRM and Helpdesk; an instance never rebuilds it.
+name: build-frontend
+
+on:
+  # By hand too: a build that failed for a reason unrelated to its source (a lost push race, a runner
+  # fault) can only be relaunched by pushing again otherwise.
+  workflow_dispatch:
+  push:
+    branches: [version-15]
+    paths:
+      # The dashboard and the plugin tooling it builds.
+      - 'dashboard/**'
+      - 'core_plugins/**'
+      - 'packages/plugin-kit/**'
+      - 'commera/builder_plugin/**'
+      - 'commera/sdk/plugin_icons.json'
+      # tailwind.css is generated from main.css and the three folders its `@source` lines scan.
+      - 'commera/public/css/main.css'
+      - 'commera/public/css/font.css'
+      - 'commera/public/css/theme.css'
+      - 'commera/templates/**'
+      - 'commera/www/**'
+      - 'commera/public/js/**'
+      - 'package.json'
+      - 'yarn.lock'
+      - '.github/workflows/build-frontend.yml'
+      # Never the output itself, nor what does not feed the build.
+      - '!commera/www/commera.html'
+      - '!dashboard/tests/**'
+      - '!dashboard/CLAUDE.md'
+      - '!**/node_modules/**'
+
+permissions:
+  contents: write
+
+# The dashboard receives commits every day: a newer push replaces a build still running.
+concurrency:
+  group: build-frontend-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    if: ${{ github.actor != 'github-actions[bot]' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      # The same ceiling LMS builds with: nobody has measured the dashboard's peak memory.
+      NODE_OPTIONS: --max-old-space-size=4096
+      # puppeteer is a devDependency of the dashboard (theme previews); the build never needs its Chromium.
+      PUPPETEER_SKIP_DOWNLOAD: 'true'
+    steps:
+      # //// Neoffice — the dashboard imports `@framework/ui`, linked to ../../frappe/ui from dashboard/.
+      # //// The app therefore sits at apps/commera and frappe's `ui` beside it at apps/frappe/ui, as on a bench.
+      # //// It needs the email composer (`@framework/ui/components/Composer`: EmailComposerHost, openEmail...)
+      # //// and `@vue-flow/*`, which exist in frappe `version-16` and `develop` only: neither our frappe v15
+      # //// fork nor the commit LMS builds against has them. This pins the `version-16` commit 16.65.0
+      # //// (2026-12-09) whose `ui` dependencies are the ones dashboard/yarn.lock records. A build dependency
+      # //// only: nothing of frappe's `ui` is needed on an instance. Move the pin only with a build checked
+      # //// on osiris. `frappe/geo` is read by `ui`'s phone picker (country_info.json).
+      - uses: actions/checkout@v4
+        with:
+          token: ${{ secrets.GITHUB_TOKEN }}
+          ref: ${{ github.sha }}
+          path: apps/commera
+
+      - uses: actions/checkout@v4
+        with:
+          repository: frappe/frappe
+          ref: 314dec450f578db4f4cd1987b152563648b32010
+          path: apps/frappe
+          sparse-checkout: |
+            ui
+            frappe/geo
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: yarn
+          cache-dependency-path: |
+            apps/commera/yarn.lock
+            apps/commera/dashboard/yarn.lock
+            apps/commera/core_plugins/yarn.lock
+            apps/commera/commera/builder_plugin/yarn.lock
+
+      # dashboard/pluginApps.js reads <bench>/sites/apps.txt, <bench> being three levels above dashboard/.
+      # An app listed there gets the plugin Commera ships for it (core_plugins/<app>) when no app folder
+      # carries its own, so this file decides which plugins end up in the committed output: every one we ship.
+      - name: Lay out the bench the build reads
+        run: |
+          set -euo pipefail
+          mkdir -p sites
+          { echo frappe; echo commera; for dir in apps/commera/core_plugins/*/; do basename "$dir"; done; } > sites/apps.txt
+          cat sites/apps.txt
+
+      - name: Install the root dependencies (tailwind)
+        working-directory: apps/commera
+        run: yarn install --frozen-lockfile
+
+      # FORCE_REBUILD: the root `build` skips when the committed output is there (that is what an instance
+      # runs); `build:force` is tailwind, the Builder plugin, the dashboard (frozen lockfile) and the plugins.
+      - name: Build
+        working-directory: apps/commera
+        env:
+          FORCE_REBUILD: '1'
+        run: yarn build
+
+      # Without this, a build that wrote nothing (or half of it) would be committed as a deletion: the commit
+      # step replaces the whole artifact tree, as Vite's emptyOutDir does.
+      - name: Check the build output
+        working-directory: apps/commera
+        run: |
+          set -euo pipefail
+          fail() { echo "::error::$1"; exit 1; }
+          for file in commera/www/commera.html commera/public/plugin-host/shared-exports.json \
+            commera/public/css/tailwind.css commera/public/builder_plugins/builder_plugin/main.js; do
+            [ -s "$file" ] || fail "missing build output: $file"
+          done
+          [ -n "$(ls -A commera/public/commera/assets 2>/dev/null)" ] || fail "commera/public/commera/assets is empty"
+          for dir in core_plugins/*/; do
+            name="$(basename "$dir")"
+            [ -n "$(ls -A "commera/public/core_plugins/$name" 2>/dev/null)" ] || fail "the $name core plugin built nothing"
+          done
+          [ -z "$(find commera/public -name '*.map' -not -path '*/node_modules/*')" ] || fail "sourcemaps in the build output"
+          ! grep -q '/home/runner' commera/www/commera.html || fail "commera.html holds a path of the runner"
+          {
+            echo "### Build output"
+            du -sh commera/public/commera commera/public/plugin-host commera/public/core_plugins \
+              commera/public/builder_plugins commera/public/css/tailwind.css commera/www/commera.html
+          } | tee -a "$GITHUB_STEP_SUMMARY"
+
+      # The build takes minutes and the branch does not stand still: a human push lands meanwhile, and a bare
+      # `git push` is then refused (`fetch first`), leaving the committed output one build behind its sources.
+      # `cancel-in-progress` does not cover it either: a push that misses the `paths:` filter queues no run.
+      # So the output is replayed rather than merged. It is DERIVED, never authored: rebasing it would invite
+      # conflicts over Vite's hashed chunk names for nothing. Each attempt resets onto the current tip, wipes
+      # the artifact tree (emptyOutDir semantics: a chunk this build no longer emits must not survive) and lays
+      # this build's output back down.
+      - name: Commit artifacts
+        working-directory: apps/commera
+        run: |
+          set -euo pipefail
+
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+
+          branch="${GITHUB_REF_NAME}"
+          artifacts=(
+            commera/public/commera
+            commera/www/commera.html
+            commera/public/plugin-host
+            commera/public/core_plugins
+            commera/public/builder_plugins
+            commera/public/css/tailwind.css
+          )
+
+          # Park the build output outside the work tree, so `git reset --hard` below cannot take it away.
+          staged="$(mktemp -d)"
+          for path in "${artifacts[@]}"; do
+            mkdir -p "$staged/$(dirname "$path")"
+            cp -a "$path" "$staged/$path"
+          done
+
+          for attempt in 1 2 3; do
+            git fetch origin "$branch"
+            git reset --hard "origin/$branch"
+
+            for path in "${artifacts[@]}"; do
+              rm -rf "$path"
+              mkdir -p "$(dirname "$path")"
+              cp -a "$staged/$path" "$path"
+            done
+
+            git add -- "${artifacts[@]}"
+            # An output file the .gitignore still excludes would be left out of the commit without a word.
+            ignored="$(git status --porcelain --ignored -- "${artifacts[@]}" | grep '^!!' || true)"
+            if [ -n "$ignored" ]; then
+              echo "::error::build output ignored by .gitignore, so not committed:"
+              echo "$ignored"
+              exit 1
+            fi
+            if git diff --cached --quiet; then
+              echo "No artifact changes to commit"
+              exit 0
+            fi
+            git commit --no-verify -m "[skip-build] frontend artifacts for ${GITHUB_SHA::8}"
+
+            if git push origin "HEAD:$branch"; then
+              exit 0
+            fi
+            echo "push rejected (attempt ${attempt}/3) — refetching and replaying the artifacts"
+            sleep $((attempt * 5))
+          done
+
+          echo "::error::could not push the frontend artifacts after 3 attempts"
+          exit 1
