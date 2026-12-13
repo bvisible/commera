@@ -24,6 +24,8 @@ PYTHON_RAW_SQL_BASELINE: dict[str, int] = {
 }
 
 PYTHON_GET_DOC_IN_LOOP_BASELINE: dict[str, int] = {
+	# //// Neoffice — vendored bwh-payments-core, kept as published.
+	"commera/vendor/bwh_payments_core/engine/payment_request.py": 1,
 	"commera/api/admin/catalog.py": 5,
 	"commera/api/admin/imports.py": 2,
 	"commera/api/admin/inventory.py": 1,

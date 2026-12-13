@@ -898,3 +898,11 @@ email_as_user_id_in_tests = True
 # //// Neoffice — `.TFY.` in the naming series is an ERPNext 16 variable; ERPNext 16 keeps answering it first.
 # To remove when the fleet runs Frappe 16.
 naming_series_variables = {"TFY": "commera.frappe15.parse_truncated_fiscal_year"}
+
+# //// Neoffice — a site that has not switched Commera on (site_config `commera_active`) sees none of the hooks above.
+# See dormant.py. A hook added here is hidden the same way; nothing else to do.
+from commera.dormant import visible_names
+
+
+def __dir__():
+	return visible_names(globals())

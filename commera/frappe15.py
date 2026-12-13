@@ -11,6 +11,8 @@ from functools import cache, wraps
 
 import frappe
 
+from commera.dormant import is_active
+
 NUMBER_FORMAT_MAP = {
 	"#,###.##": (".", ",", 2),
 	"#.###,##": (",", ".", 2),
@@ -63,6 +65,22 @@ def _has(module_name: str, attr: str | None = None) -> bool:
 	except ImportError:
 		return False
 	return attr is None or hasattr(module, attr)
+
+
+def _payments_core():
+	"""`bwh-payments-core` is published for Python 3.14 only; where it is not installed, load the copy shipped here."""
+	import importlib.util
+	import pathlib
+
+	if importlib.util.find_spec("bwh_payments_core"):
+		return
+	path = pathlib.Path(__file__).parent / "vendor" / "bwh_payments_core"
+	spec = importlib.util.spec_from_file_location(
+		"bwh_payments_core", path / "__init__.py", submodule_search_locations=[str(path)]
+	)
+	module = importlib.util.module_from_spec(spec)
+	sys.modules["bwh_payments_core"] = module
+	spec.loader.exec_module(module)
 
 
 def _desk_app_pattern():
@@ -233,7 +251,7 @@ def _resolve_redirect():
 
 	@wraps(original)
 	def resolve_redirect(path, query_string=None):
-		if frappe.cache.hget("website_redirects", path or "/") is False:
+		if is_active() and frappe.cache.hget("website_redirects", path or "/") is False:
 			return None
 		return original(path, query_string)
 
@@ -250,7 +268,7 @@ def _value_cache_on_document_change():
 
 	@wraps(original)
 	def clear_document_cache(doctype, name=None):
-		cache = getattr(getattr(frappe.local, "db", None), "value_cache", None)
+		cache = getattr(getattr(frappe.local, "db", None), "value_cache", None) if is_active() else None
 		for key in [
 			key for key in cache or () if key == doctype or (isinstance(key, tuple) and key[0] == doctype)
 		]:
@@ -523,6 +541,8 @@ def _free_items():
 
 	@wraps(original)
 	def calculate_item_values(self):
+		if not is_active():
+			return original(self)
 		free_rows = [
 			item
 			for item in self.doc.items
@@ -555,7 +575,8 @@ def _cache_set_value():
 	@wraps(original)
 	def set_value(self, key, val, user=None, expires_in_sec=None, shared=False):
 		result = original(self, key, val, user=user, expires_in_sec=expires_in_sec, shared=shared)
-		frappe.local.cache[self.make_key(key, user, shared)] = val
+		if is_active():
+			frappe.local.cache[self.make_key(key, user, shared)] = val
 		return result
 
 	RedisWrapper.set_value = set_value
@@ -918,6 +939,7 @@ def _in_test():
 
 
 def apply():
+	_payments_core()
 	_desk_app_pattern()
 	_rate_limit()
 	_cache_get_value()

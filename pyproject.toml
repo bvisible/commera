@@ -9,7 +9,9 @@ readme = "README.md"
 dynamic = ["version"]
 dependencies = [
     # "frappe~=15.0.0" # Installed and managed by bench.
-    "bwh-payments-core>=0.1.1,<0.2",
+    # //// Neoffice — the package is published for Python 3.14 only; older Pythons load commera/vendor/bwh_payments_core.
+    "bwh-payments-core>=0.1.1,<0.2; python_version >= '3.14'",
+    "pydantic>=2,<3",
 ]
 
 [tool.bench.frappe-dependencies]

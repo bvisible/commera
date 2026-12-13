@@ -17,7 +17,21 @@ bench get-app https://github.com/bvisible/commera --branch version-15
 bench --site <site> install-app commera
 ```
 
-`bwh-payments-core` declares Python 3.14 and a recent `stripe`. On Python 3.12 install it with `--ignore-requires-python`.
+`bwh-payments-core` is published for Python 3.14. Where it is not installed, Commera loads the MIT copy in `commera/vendor/bwh_payments_core`,
+which also runs on `stripe` 11 (the client without the `v1` namespace).
+
+## Asleep until a site switches it on
+
+Installing Commera on a site changes nothing there until the site sets `commera_active` (site_config).
+Asleep, a site sees none of Commera's hooks, runs none of its data patches, and `after_install` seeds nothing; the four shims that change Frappe 15 behaviour are inert too.
+
+```bash
+bench --site <site> execute commera.dormant.activate     # key on, seeds fields, roles, series, patches; then bench restart
+bench --site <site> execute commera.dormant.deactivate   # key off; the seeded rows stay
+```
+
+Left over while asleep: Commera's own pages (`/commera`) and its `commera.api.*` methods answer by direct address, under their usual permissions.
+Flipping the key needs a `bench restart`; `activate` and `deactivate` clear the cache themselves.
 
 ## What Frappe 15 does not have
 

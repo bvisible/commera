@@ -1,0 +1,203 @@
+# //// Neoffice — added file (no upstream equivalent)
+import os
+import unittest
+from contextlib import contextmanager
+from types import SimpleNamespace
+from unittest.mock import patch
+
+import frappe
+from frappe.modules import patch_handler
+from frappe.tests import IntegrationTestCase
+
+from commera import dormant, frappe15
+
+FRAPPE_15 = int(frappe.__version__.split(".")[0]) < 16
+
+
+@contextmanager
+def site_config(value):
+	"""Run with `commera_active` set to `value` in this process's view of the site_config."""
+	before = frappe.local.conf.get(dormant.ACTIVE_KEY)
+	frappe.local.conf[dormant.ACTIVE_KEY] = value
+	try:
+		yield
+	finally:
+		frappe.local.conf[dormant.ACTIVE_KEY] = before
+
+
+def load_hooks(app=None):
+	# Frappe 15 remembers the loader's answer for the length of a request.
+	getattr(frappe.local, "request_cache", {}).clear()
+	return frappe._load_app_hooks(app)
+
+
+def hooks_of_other_apps():
+	hooks = {}
+	for app in frappe.get_installed_apps(_ensure_on_bench=True):
+		if app != dormant.APP:
+			for key, value in load_hooks(app).items():
+				frappe.append_hook(hooks, key, value)
+	return hooks
+
+
+class RecordingRow(frappe._dict):
+	"""An item row that remembers every write."""
+
+	def __init__(self, *args, **kwargs):
+		super().__init__(*args, **kwargs)
+		object.__setattr__(self, "writes", [])
+
+	def __setitem__(self, key, value):
+		self.writes.append((key, value))
+		super().__setitem__(key, value)
+
+	__setattr__ = __setitem__
+
+
+class TestDormantSite(IntegrationTestCase):
+	def assert_reads_nothing_of_commera(self):
+		others = hooks_of_other_apps()
+		asleep = load_hooks()
+		for key in (set(asleep) | set(others)) - dormant.ALWAYS_VISIBLE:
+			self.assertEqual(asleep.get(key), others.get(key), key)
+
+	def test_a_sleeping_site_reads_the_hooks_of_the_other_apps_and_nothing_of_commera(self):
+		with site_config(1):
+			self.assertTrue(set(load_hooks(dormant.APP)) - dormant.ALWAYS_VISIBLE)
+		with site_config(0):
+			self.assert_reads_nothing_of_commera()
+
+	def test_an_absent_key_sleeps_too(self):
+		with site_config(None):
+			self.assert_reads_nothing_of_commera()
+
+	def test_an_active_site_reads_the_hooks_of_commera(self):
+		with site_config(1):
+			hooks = load_hooks()
+		self.assertIn(
+			"commera.discounts.pricing.apply_code_discounts", hooks["doc_events"]["Sales Order"]["validate"]
+		)
+		self.assertIn({"from_route": "/cart", "to_route": "/cart/cart.html"}, hooks["website_route_rules"])
+		self.assertIn("commera.localization.routing.localize_request", hooks["before_request"])
+
+	def test_an_install_still_finds_what_it_needs_of_a_sleeping_app(self):
+		with site_config(0):
+			own = load_hooks(dormant.APP)
+		self.assertEqual(own["required_apps"], ["frappe/erpnext", "frappe/builder"])
+		self.assertIn("before_uninstall", own)
+		for hidden in (
+			"after_install",
+			"doc_events",
+			"scheduler_events",
+			"page_renderer",
+			"website_route_rules",
+		):
+			self.assertNotIn(hidden, own)
+
+	def test_a_sleeping_site_runs_none_of_the_data_patches(self):
+		with site_config(0):
+			self.assertEqual(patch_handler.get_patches_from_app(dormant.APP), [])
+			self.assertNotIn("commera.patches.enable_webmcp", patch_handler.get_all_patches())
+		with site_config(1):
+			self.assertIn("commera.patches.enable_webmcp", patch_handler.get_patches_from_app(dormant.APP))
+
+	def test_the_patches_of_the_other_apps_still_run_on_a_sleeping_site(self):
+		with site_config(0):
+			self.assertTrue(patch_handler.get_patches_from_app("frappe"))
+
+	def test_a_sleeping_site_syncs_the_doctypes_of_commera_and_no_report_or_print_format(self):
+		from frappe.model.sync import get_doc_files
+
+		module = os.path.join(
+			os.path.dirname(frappe.get_app_path(dormant.APP)), "commera", "commera_ecommerce"
+		)
+		with site_config(0):
+			asleep = get_doc_files([], module)
+		with site_config(1):
+			awake = get_doc_files([], module)
+		self.assertTrue(asleep)
+		self.assertTrue(all(dormant.is_doctype_file(path, module) for path in asleep))
+		self.assertTrue(set(asleep) < set(awake))
+		self.assertTrue(any("/print_format/" in path for path in awake))
+		self.assertFalse(any("/print_format/" in path or "/report/" in path for path in asleep))
+
+	def test_a_sleeping_site_syncs_the_files_of_the_other_apps_whole(self):
+		from frappe.model.sync import get_doc_files
+
+		module = os.path.join(frappe.get_app_path("frappe"), "printing")
+		with site_config(0):
+			asleep = get_doc_files([], module)
+		with site_config(1):
+			awake = get_doc_files([], module)
+		self.assertEqual(asleep, awake)
+		self.assertTrue(any("/print_format/" in path for path in awake))
+
+	def test_a_sleeping_site_imports_no_dashboard_card_or_chart_of_commera(self):
+		from frappe.utils import dashboard
+
+		with patch.object(dashboard, "make_records") as make_records:
+			with site_config(0):
+				dashboard.make_records_in_module(dormant.APP, "Commera Ecommerce")
+				self.assertFalse(make_records.called)
+				dashboard.make_records_in_module("frappe", "Core")
+				self.assertTrue(make_records.called)
+			make_records.reset_mock()
+			with site_config(1):
+				dashboard.make_records_in_module(dormant.APP, "Commera Ecommerce")
+				self.assertTrue(make_records.called)
+
+	def test_a_site_without_a_conf_hides_nothing(self):
+		with patch.object(frappe.local, "conf", None):
+			self.assertTrue(dormant.is_active())
+
+	def test_every_name_of_the_hooks_module_is_hidden_unless_it_describes_the_app(self):
+		with site_config(0):
+			names = dormant.visible_names(
+				["doc_events", "required_apps", "app_name", "__doc__", "scheduler_events"]
+			)
+		self.assertEqual(names, ["__doc__", "app_name", "required_apps"])
+
+	@unittest.skipUnless(FRAPPE_15, "Frappe 16 does the same itself")
+	def test_the_value_cache_keeps_its_entries_on_a_sleeping_site(self):
+		cache = frappe.db.value_cache
+		cache[("Item Group", "dormant-test")] = 1
+		self.addCleanup(cache.pop, ("Item Group", "dormant-test"), None)
+		with site_config(0):
+			frappe.clear_document_cache("Item Group", "All Item Groups")
+		self.assertIn(("Item Group", "dormant-test"), cache)
+		with site_config(1):
+			frappe.clear_document_cache("Item Group", "All Item Groups")
+		self.assertNotIn(("Item Group", "dormant-test"), cache)
+
+	@unittest.skipUnless(FRAPPE_15, "Frappe 16 does the same itself")
+	def test_a_sleeping_site_keeps_the_cache_as_frappe_15_has_it(self):
+		key = "commera_dormant_test"
+		self.addCleanup(frappe.cache.delete_value, key)
+		with site_config(0):
+			frappe.local.cache.pop(frappe.cache.make_key(key), None)
+			frappe.cache.set_value(key, "value", expires_in_sec=60)
+			self.assertNotIn(frappe.cache.make_key(key), frappe.local.cache)
+		with site_config(1):
+			frappe.cache.set_value(key, "value", expires_in_sec=60)
+			self.assertEqual(frappe.local.cache[frappe.cache.make_key(key)], "value")
+
+	@unittest.skipUnless(FRAPPE_15, "Frappe 16 does the same itself")
+	def test_a_sleeping_site_prices_a_discounted_row_as_erpnext_15_does(self):
+		from erpnext.controllers.taxes_and_totals import calculate_taxes_and_totals
+
+		def reprice():
+			row = RecordingRow(rate=0, price_list_rate=10, discount_percentage=0, discount_amount=10)
+			calculator = SimpleNamespace(doc=SimpleNamespace(items=[row]))
+			try:
+				calculate_taxes_and_totals.calculate_item_values(calculator)
+			except Exception:
+				pass  # ERPNext reads far more of a document than this stub holds
+			return [write for write in row.writes if write[0] == "discount_percentage"]
+
+		with site_config(0):
+			self.assertEqual(reprice(), [])
+		with site_config(1):
+			self.assertEqual(reprice(), [("discount_percentage", 100), ("discount_percentage", 0)])
+
+	def test_the_guard_is_the_one_the_patches_of_frappe_15_read(self):
+		self.assertIs(frappe15.is_active, dormant.is_active)
