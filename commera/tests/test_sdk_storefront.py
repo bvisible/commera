@@ -1,5 +1,6 @@
 import os
-from urllib.parse import quote
+from unittest.mock import patch
+from urllib.parse import parse_qs, quote, urlsplit
 
 import frappe
 from PIL import Image
@@ -129,16 +130,17 @@ class TestSdkStorefront(ProductDetailPriceTestCase):
 
 		self.assertEqual(catalog.get_recommendations(route), [])
 
-	def test_newsletter_subscribe_adds_the_email_once_and_clears_an_unsubscribe(self):
+	def test_newsletter_subscribe_waits_for_the_link_of_the_mail(self):
 		email = f"news-{self.suffix}@example.com"
 		member = {"email_group": shop.NEWSLETTER_EMAIL_GROUP, "email": email}
 
-		shop.subscribe_to_newsletter(f" {email} ")
-		frappe.db.set_value("Email Group Member", member, "unsubscribed", 1)
-		shop.subscribe_to_newsletter(email)
+		with patch("commera.notifications.send_customer_email") as send:
+			shop.subscribe_to_newsletter(f" {email} ")
+		self.assertEqual(frappe.db.count("Email Group Member", member), 0)
+		code = parse_qs(urlsplit(send.call_args.args[2]["confirm_url"]).query)["code"][0]
 
+		self.assertTrue(shop.confirm_newsletter_subscription(code))
 		self.assertEqual(frappe.db.count("Email Group Member", member), 1)
-		self.assertEqual(frappe.db.get_value("Email Group Member", member, "unsubscribed"), 0)
 		self.assertRaises(frappe.InvalidEmailAddressError, shop.subscribe_to_newsletter, "not-an-email")
 
 	def test_money_uses_the_storefront_currency_symbol(self):

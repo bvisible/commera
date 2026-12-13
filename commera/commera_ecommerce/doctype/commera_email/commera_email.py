@@ -19,6 +19,7 @@ class CommeraEmail(Document):
 			"back_in_stock",
 			"order_link",
 			"sign_in_code",
+			"newsletter_confirmation",
 			"order_shipped",
 			"order_delivered",
 			"order_refunded",

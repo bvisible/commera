@@ -115,6 +115,7 @@ PUBLIC_NAMES = {
 	],
 	"commera.sdk.orders": ["get_order", "get_orders", "record_shipment"],
 	"commera.sdk.shop": [
+		"confirm_newsletter_subscription",
 		"get_address_format",
 		"get_localization",
 		"get_menu",

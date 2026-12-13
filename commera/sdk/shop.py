@@ -1,7 +1,9 @@
+from urllib.parse import urlencode
+
 import frappe
 from frappe import _
-from frappe.utils import validate_email_address
-from frappe.utils.data import cint, cstr
+from frappe.utils import get_url, validate_email_address
+from frappe.utils.data import cint, cstr, sha256_hash
 
 from commera import localization
 from commera.branding import get_brand_assets
@@ -33,6 +35,7 @@ from commera.utils import get_country_list, get_store_company, get_store_currenc
 from commera.www.sitemap_segment import SEGMENT_CONFIG, get_segment_filters, get_urls_per_page
 
 __all__ = [
+	"confirm_newsletter_subscription",
 	"get_address_format",
 	"get_localization",
 	"get_menu",
@@ -46,6 +49,10 @@ __all__ = [
 ]
 
 NEWSLETTER_EMAIL_GROUP = "Newsletter"
+NEWSLETTER_CONFIRMATION_PREFIX = "commera:newsletter_confirmation:"
+NEWSLETTER_CONFIRMATION_DAYS = 3
+NEWSLETTER_REQUESTS_PREFIX = "commera:newsletter_requests:"
+MAX_NEWSLETTER_REQUESTS_PER_HOUR = 3
 
 SITEMAP_KINDS = tuple(SEGMENT_CONFIG)
 
@@ -143,8 +150,71 @@ def get_footer_menu_item(section: FooterSection) -> MenuItem:
 
 
 def subscribe_to_newsletter(email: str) -> None:
-	"""Add `email` to the Newsletter Email Group. Subscribing again clears an earlier unsubscribe."""
+	"""Mail `email` a link to confirm the Newsletter subscription: nobody joins before the link is used.
+	An address that already receives it, or asked three times this hour, gets no mail and the same answer."""
 	email = validate_email_address(cstr(email).strip(), throw=True)
+	if is_newsletter_member(email) or is_newsletter_request_limit_reached(email):
+		return
+
+	code = frappe.generate_hash(length=32)
+	frappe.cache.set_value(
+		get_newsletter_confirmation_key(code),
+		{"email": email},
+		expires_in_sec=NEWSLETTER_CONFIRMATION_DAYS * 24 * 60 * 60,
+	)
+	# Imported here, as send_otp does: the notifications module loads most of the app.
+	from commera.notifications import get_brand_context, send_customer_email
+
+	brand = get_brand_context()
+	send_customer_email(
+		"newsletter_confirmation",
+		[email],
+		{
+			"brand": brand,
+			"store_name": brand["name"],
+			"confirm_url": get_url(
+				f"{localization.url('/storefront-newsletter')}?{urlencode({'code': code})}"
+			),
+			"expires_in_days": NEWSLETTER_CONFIRMATION_DAYS,
+		},
+		now=True,
+	)
+
+
+def confirm_newsletter_subscription(code: str) -> bool:
+	"""Add the address the mail was sent to, once. False for a code that is unknown, used or expired."""
+	key = get_newsletter_confirmation_key(code)
+	pending = frappe.cache.get_value(key)
+	if not pending:
+		return False
+	frappe.cache.delete_value(key)
+	add_newsletter_member(pending["email"])
+	return True
+
+
+def get_newsletter_confirmation_key(code: str) -> str:
+	# Hashed, so a copy of the cache holds no code that still works.
+	return f"{NEWSLETTER_CONFIRMATION_PREFIX}{sha256_hash(cstr(code))}"
+
+
+def is_newsletter_member(email: str) -> bool:
+	return bool(
+		frappe.db.exists(
+			"Email Group Member", {"email_group": NEWSLETTER_EMAIL_GROUP, "email": email, "unsubscribed": 0}
+		)
+	)
+
+
+def is_newsletter_request_limit_reached(email: str) -> bool:
+	"""Counts one more request for `email`, whatever the spelling: a stranger cannot fill an inbox."""
+	key = frappe.cache.make_key(f"{NEWSLETTER_REQUESTS_PREFIX}{email.lower()}")
+	requests = frappe.cache.incrby(key, 1)
+	if requests == 1:
+		frappe.cache.expire(key, 60 * 60)
+	return requests > MAX_NEWSLETTER_REQUESTS_PER_HOUR
+
+
+def add_newsletter_member(email: str):
 	if not frappe.db.exists("Email Group", NEWSLETTER_EMAIL_GROUP):
 		frappe.get_doc({"doctype": "Email Group", "title": NEWSLETTER_EMAIL_GROUP}).insert(
 			ignore_permissions=True

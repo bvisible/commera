@@ -20,6 +20,7 @@ from commera.notifications import (
 	render_customer_email,
 )
 from commera.sdk import STORE_ORDER_TYPE
+from commera.sdk.shop import NEWSLETTER_CONFIRMATION_DAYS
 
 SETTINGS_DOCTYPE = "Commera Settings"
 SAMPLE_SIGN_IN_CODE = "482913"
@@ -141,6 +142,16 @@ def get_sign_in_code_args() -> dict:
 	}
 
 
+def get_newsletter_confirmation_args() -> dict:
+	brand = get_brand_context()
+	return {
+		"brand": brand,
+		"store_name": brand["name"],
+		"confirm_url": get_url("/storefront-newsletter?code=sample"),
+		"expires_in_days": NEWSLETTER_CONFIRMATION_DAYS,
+	}
+
+
 def get_back_in_stock_args() -> dict:
 	first_name = frappe.db.get_value("User", frappe.session.user, "first_name")
 	product = get_sample_product()
@@ -187,5 +198,6 @@ def get_sample_product():
 
 SAMPLE_EMAIL_ARGS = {
 	"sign_in_code": get_sign_in_code_args,
+	"newsletter_confirmation": get_newsletter_confirmation_args,
 	"back_in_stock": get_back_in_stock_args,
 }

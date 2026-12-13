@@ -166,3 +166,11 @@ def get_storefront_path(item: MenuItem) -> str | None:
 @rate_limited_guest_api("POST", limit=10, seconds=60 * 60)
 def subscribe_to_newsletter(email: str) -> None:
 	shop.subscribe_to_newsletter(email)
+
+
+@rate_limited_guest_api("POST", limit=30, seconds=60 * 60)
+def confirm_newsletter_subscription(code: str):
+	"""The page of the mail link posts its code here, and the browser comes back to that page with the outcome."""
+	state = "confirmed" if shop.confirm_newsletter_subscription(cstr(code)) else "expired"
+	frappe.local.response["type"] = "redirect"
+	frappe.local.response["location"] = f"{url('/storefront-newsletter')}?state={state}"

@@ -25,6 +25,7 @@ EMAIL_SUBJECTS = {
 	"back_in_stock": _lt("{item_name} is back in stock"),
 	"order_link": _lt("Your link to order {order_number}"),
 	"sign_in_code": _lt("Your {store_name} sign-in code"),
+	"newsletter_confirmation": _lt("Confirm your {store_name} newsletter subscription"),
 	"order_shipped": _lt("Your order {order_number} has shipped"),
 	"order_delivered": _lt("Your order {order_number} was delivered"),
 	"order_refunded": _lt("Your refund for order {order_number} is on its way"),
@@ -52,6 +53,10 @@ EMAIL_LABELS = {
 		"label": _lt("Sign-in code"),
 		"description": _lt("Sent when a shopper signs in with their email address."),
 	},
+	"newsletter_confirmation": {
+		"label": _lt("Newsletter confirmation"),
+		"description": _lt("Sent when someone subscribes to your newsletter, to confirm their address."),
+	},
 	"order_shipped": {
 		"label": _lt("Order shipped"),
 		"description": _lt("Sent when a parcel leaves your store, with its tracking."),
@@ -74,7 +79,7 @@ EMAIL_LABELS = {
 	},
 }
 CUSTOMER_EMAILS = tuple(EMAIL_SUBJECTS)
-ALWAYS_ON_EMAILS = ("order_link", "sign_in_code")
+ALWAYS_ON_EMAILS = ("order_link", "sign_in_code", "newsletter_confirmation")
 EVENT_EMAILS = {
 	"order_placed": "order_confirmation",
 	"order_cancelled": "order_cancelled",

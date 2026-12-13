@@ -1,0 +1,13 @@
+{#- //// Neoffice — added file (no upstream equivalent) -#}
+{%- import "commera/templates/emails/commera_macros.html" as email -%}
+{%- call email.layout(_("Confirm your {0} newsletter subscription.").format(brand.name), language) -%}
+{{ email.header(brand) }}
+{%- call email.card(first=True) %}
+{{ email.heading(_("Confirm your subscription")) }}
+{{ email.intro(_("Use the button below to confirm that you want to receive the {0} newsletter.").format(brand.name)) }}
+{{ email.button(confirm_url, _("Confirm subscription")) }}
+{{ email.paragraph(_("The link works for {0} days.").format(expires_in_days), 20) }}
+{{ email.paragraph(_("Didn't ask for this? You can ignore this email. You won't be subscribed."), 4) }}
+{%- endcall %}
+{{ email.footer(brand, _("You're receiving this because someone asked to subscribe this email address to the {0} newsletter.").format(brand.name)) }}
+{%- endcall -%}

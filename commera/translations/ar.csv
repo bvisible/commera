@@ -311,7 +311,6 @@ Browse all products,تصفّح كل المنتجات
 Added,تمت الإضافة
 Description,الوصف
 No results,لا توجد نتائج
-Thanks. You're subscribed.,شكرًا لك. تم اشتراكك.
 {0} is not an installed plugin.,{0} ليست إضافة مثبّتة.
 Please sign in.,يرجى تسجيل الدخول.
 Send plugin_fields as an object.,أرسل plugin_fields ككائن.
@@ -3852,3 +3851,19 @@ Something went wrong while loading this menu. Try again.,حدث خطأ أثنا�
 {0} nested,{0} عناصر فرعية
 Pick another menu in Theme first.,اختر قائمة أخرى في السمة أولاً.
 Something went wrong while loading this menu.,حدث خطأ أثناء تحميل هذه القائمة.
+Thanks. Check your inbox to confirm your subscription.,شكرًا لك. تحقّق من بريدك الوارد لتأكيد اشتراكك.
+You're subscribed,أنت مشترك الآن
+Thanks. You will now receive the newsletter.,شكرًا لك. ستتلقى النشرة الإخبارية من الآن.
+Back to the store,العودة إلى المتجر
+This link no longer works,هذا الرابط لم يعد يعمل
+"It was already used, or it expired. Subscribe again from the form on the store to get a new one.",لقد استُخدم من قبل، أو انتهت صلاحيته. اشترك من جديد عبر النموذج الموجود في المتجر للحصول على رابط جديد.
+Confirm your subscription,أكّد اشتراكك
+Confirm subscription,تأكيد الاشتراك
+Confirm your {0} newsletter subscription.,أكّد اشتراكك في النشرة الإخبارية لـ{0}.
+Use the button below to confirm that you want to receive the {0} newsletter.,استخدم الزر أدناه لتأكيد رغبتك في تلقي النشرة الإخبارية لـ{0}.
+The link works for {0} days.,الرابط صالح لمدة {0} أيام.
+Didn't ask for this? You can ignore this email. You won't be subscribed.,لم تطلب هذا؟ يمكنك تجاهل هذه الرسالة الإلكترونية. لن يُفعَّل اشتراكك.
+You're receiving this because someone asked to subscribe this email address to the {0} newsletter.,تتلقى هذه الرسالة لأن شخصًا طلب تسجيل عنوان البريد هذا في النشرة الإخبارية لـ{0}.
+Confirm your {store_name} newsletter subscription,أكّد اشتراكك في النشرة الإخبارية لـ{store_name}
+Newsletter confirmation,تأكيد النشرة الإخبارية
+"Sent when someone subscribes to your newsletter, to confirm their address.",تُرسل عندما يشترك شخص في نشرتك الإخبارية، لتأكيد عنوانه.

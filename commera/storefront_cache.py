@@ -35,6 +35,7 @@ NON_CACHEABLE_SSR_PREFIXES = (
 	"signup",
 	"storefront-cart",
 	"storefront-login",
+	"storefront-newsletter",
 	"track-order",
 	"og-image",
 	"commera",

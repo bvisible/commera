@@ -22,6 +22,7 @@ STOREFRONT_SEGMENTS = frozenset(
 		"track-order",
 		"storefront-cart",
 		"storefront-login",
+		"storefront-newsletter",
 		"og-image",
 		"llms.txt",
 		"llms-full.txt",

@@ -55,6 +55,7 @@ class TestStorefrontAccess(IntegrationTestCase):
 			"/index",
 			"/account/dashboard",
 			"/storefront-cart",
+			"/storefront-newsletter",
 			"/sitemap.xml",
 			"/sitemap-product-1.xml",
 			"/llms.txt",
