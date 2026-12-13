@@ -360,7 +360,10 @@ def get_editor_options() -> dict:
 				"Currency", filters={"enabled": 1}, fields=["name", "symbol"], order_by="name"
 			)
 		],
-		"campaigns": frappe.get_all("UTM Campaign", pluck="name", order_by="name"),
+		# //// Neoffice — a Frappe 15 build without the UTM doctypes has no such table.
+		"campaigns": frappe.get_all("UTM Campaign", pluck="name", order_by="name")
+		if frappe.db.exists("DocType", "UTM Campaign")
+		else [],
 		"discount_accounts": frappe.get_all(
 			"Account",
 			filters={"company": company, "is_group": 0, "disabled": 0},

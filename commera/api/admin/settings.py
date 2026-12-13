@@ -340,9 +340,17 @@ def read_company_address(company: str) -> str | None:
 
 def read_fiscal_year(company: str) -> str | None:
 	"""The fiscal year today falls in. A site can be missing one entirely, hence raise_on_missing."""
+	import inspect
+
 	from erpnext.accounts.utils import get_fiscal_year
 
-	fiscal_year = get_fiscal_year(getdate(), company=company, raise_on_missing=False)
+	# //// Neoffice — ERPNext 15 names the missing-year switch `boolean`, ERPNext 16 `raise_on_missing`.
+	missing_is_fine = (
+		{"raise_on_missing": False}
+		if "raise_on_missing" in inspect.signature(get_fiscal_year).parameters
+		else {"boolean": True}
+	)
+	fiscal_year = get_fiscal_year(getdate(), company=company, **missing_is_fine)
 	return fiscal_year[0] if fiscal_year else None
 
 

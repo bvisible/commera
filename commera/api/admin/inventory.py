@@ -82,7 +82,10 @@ def get_inventory(
 		low_level_expr.as_("low_stock_level"),
 	)
 	if sort:
-		page_query = page_query.orderby(stock_expr, order=Order.asc).orderby(product_expr, order=Order.asc)
+		# //// Neoffice — with no store warehouse the stock is the constant 0, and ORDER BY 0 is an SQL error.
+		if warehouse:
+			page_query = page_query.orderby(stock_expr, order=Order.asc)
+		page_query = page_query.orderby(product_expr, order=Order.asc)
 	page_rows = page_query.limit(page_length).offset(start).run(as_dict=True)
 
 	if start == 0 and len(page_rows) < page_length:

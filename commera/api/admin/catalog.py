@@ -1523,6 +1523,10 @@ def get_swatches_for_attributes(attribute_names):
 
 def get_attribute_usage_counts(attribute_names):
 	"""Distinct product templates using each attribute, in one grouped query — not one per attribute."""
+	# //// Neoffice — an empty IN () is a syntax error: a site without Item Attributes failed its onboarding.
+	if not attribute_names:
+		return {}
+
 	item_variant_attribute = frappe.qb.DocType("Item Variant Attribute")
 	item = frappe.qb.DocType("Item")
 
@@ -1542,6 +1546,10 @@ def get_attribute_usage_counts(attribute_names):
 def get_value_usage_counts(attribute_names):
 	"""Distinct product templates using each (attribute, value) pair, in one grouped query.
 	The Attributes screen needs this per value, not per attribute, to know which names are safe to rename."""
+	# //// Neoffice — an empty IN () is a syntax error: a site without Item Attributes failed its onboarding.
+	if not attribute_names:
+		return {}
+
 	item_variant_attribute = frappe.qb.DocType("Item Variant Attribute")
 	item = frappe.qb.DocType("Item")
 
@@ -1563,6 +1571,10 @@ def get_value_usage_counts(attribute_names):
 
 
 def get_value_usage(attribute_names, limit: int = 2):
+	# //// Neoffice — an empty IN () is a syntax error: a site without Item Attributes failed its onboarding.
+	if not attribute_names:
+		return {}, {}
+
 	item_variant_attribute = frappe.qb.DocType("Item Variant Attribute")
 	item = frappe.qb.DocType("Item")
 	template = frappe.qb.DocType("Item").as_("template")
