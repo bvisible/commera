@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang="en">
+  <head>
+
+
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, interactive-widget=resizes-content" />
+    <!-- --surface-base as hex: a meta tag cannot read a variable. -->
+    <meta name="theme-color" media="(prefers-color-scheme: light)" content="#ffffff" />
+    <meta name="theme-color" media="(prefers-color-scheme: dark)" content="#171717" />
+    <link rel="icon" type="image/svg+xml" href="/assets/commera/commera/assets/commera-BBq66n5F.svg" />
+    <title>Commera</title>
+
+    <!-- The app paints `bg-surface-base` only once Vue has mounted, so a cold load left the
+         browser's white canvas on screen for the whole boot — a full-screen white flash in a
+         dark session, ~3s at 500KB/s. Raw CSS and raw colours because this has to hold before
+         the stylesheet and every JS chunk have landed, so no Tailwind token is available yet;
+         the two values are frappe-ui's own --surface-base for light and dark, and want
+         rechecking if that token moves.
+         The stamp below mirrors frappe-ui's useColorScheme exactly — the same `theme` key and
+         the same `data-theme` attribute — so the pre-mount paint and the mounted app agree,
+         and `prefers-color-scheme` only decides a first-ever visit. -->
+    <style>html{--lightningcss-light:initial;--lightningcss-dark: ;color-scheme:light;background-color:oklch(100% 0 0)}@media (prefers-color-scheme:dark){html:not([data-theme=light]){--lightningcss-light: ;--lightningcss-dark:initial;color-scheme:dark;background-color:oklch(20.5% 0 0)}}html[data-theme=light]{--lightningcss-light:initial;--lightningcss-dark: ;color-scheme:light;background-color:oklch(100% 0 0)}html[data-theme=dark]{--lightningcss-light: ;--lightningcss-dark:initial;color-scheme:dark;background-color:oklch(20.5% 0 0)}</style>
+    <script>
+      try {
+        var storedColorScheme = localStorage.getItem('theme')
+        if (storedColorScheme === 'dark' || storedColorScheme === 'light') {
+          document.documentElement.setAttribute('data-theme', storedColorScheme)
+        }
+      } catch (error) {
+        /* private mode — prefers-color-scheme still covers everything but an explicit choice */
+      }
+      // An explicit choice pins both tags to its colour; frappe-ui's switch flips `data-theme`.
+      function syncThemeColor() {
+        var scheme = document.documentElement.getAttribute('data-theme')
+        var colours = { light: '#ffffff', dark: '#171717' }
+        document.querySelectorAll('meta[name="theme-color"]').forEach(function (tag) {
+          var own = tag.media.indexOf('dark') === -1 ? colours.light : colours.dark
+          tag.content = colours[scheme] || own
+        })
+      }
+      syncThemeColor()
+      new MutationObserver(syncThemeColor).observe(document.documentElement, { attributeFilter: ['data-theme'] })
+    </script>
+    <script type="importmap">{
+  "imports": {
+    "vue": "/assets/commera/commera/assets/runtime-vue-Ceq5XsQy.js",
+    "frappe-ui": "/assets/commera/commera/assets/runtime-frappe-ui-HANUvgHL.js",
+    "frappe-ui/list": "/assets/commera/commera/assets/runtime-frappe-ui-list-CHuKcH6g.js",
+    "frappe-ui/charts": "/assets/commera/commera/assets/runtime-frappe-ui-charts-DB9K9tcJ.js",
+    "@commera/admin": "/assets/commera/commera/assets/runtime-commera-admin-4xOeNo-x.js"
+  }
+}</script>
+    <script type="module" crossorigin src="/assets/commera/commera/assets/index-Ddo4GYnb.js"></script>
+    <link rel="modulepreload" crossorigin href="/assets/commera/commera/assets/vue.runtime.esm-bundler-DfE959Yv.js">
+    <link rel="modulepreload" crossorigin href="/assets/commera/commera/assets/translation-CcWOXUr4.js">
+    <link rel="modulepreload" crossorigin href="/assets/commera/commera/assets/preload-helper-aSP7blmh.js">
+  </head>
+  <body>
+    <div id="app"></div>
+  
+          <script>
+              {% for key in boot %}
+              window["{{ key }}"] = {{ boot[key] | tojson }};
+              {% endfor %}
+          </script>
+          </body>
+          
+</html>

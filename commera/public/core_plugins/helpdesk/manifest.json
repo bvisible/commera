@@ -1,0 +1,15 @@
+{
+	"api_version": 1,
+	"kit_version": "0.2.0",
+	"app": "helpdesk",
+	"entries": [
+		{
+			"place": "sidebar",
+			"name": "open",
+			"module": "plugin.config.js",
+			"hash": "202c8f7a",
+			"label": "Helpdesk",
+			"requires": "HD Ticket"
+		}
+	]
+}

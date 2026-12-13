@@ -1,0 +1,1 @@
+import{C as e}from"./Select-DpNDfxA4.js";import{A as t,w as n}from"./context-Cfrb0uZ7.js";function r(t,n={}){return t?e.sanitize(t,n):``}function i(e,t=[],n){let r=globalThis.__;return r?r(e,t,n):e.replace(/\{(\d+)\}/g,(e,n)=>String(t[Number(n)]??e))}var a=t(()=>n(`(max-width: 639.98px)`));export{i as n,r,a as t};

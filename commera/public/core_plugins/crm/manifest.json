@@ -1,0 +1,15 @@
+{
+	"api_version": 1,
+	"kit_version": "0.2.0",
+	"app": "crm",
+	"entries": [
+		{
+			"place": "sidebar",
+			"name": "open",
+			"module": "plugin.config.js",
+			"hash": "45bf48d0",
+			"label": "CRM",
+			"requires": "CRM Lead"
+		}
+	]
+}

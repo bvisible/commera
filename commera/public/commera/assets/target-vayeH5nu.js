@@ -1,0 +1,1 @@
+import{Ct as e,G as t,Rn as n,Xn as r}from"./vue.runtime.esm-bundler-DfE959Yv.js";e(),n();var i=r([]),a=t(()=>i.value[i.value.length-1]??null);function o(e){i.value=[...i.value,e]}function s(e){i.value=i.value.filter(t=>t!==e)}var c=Symbol(`pageHeaderTarget`);export{s as i,c as n,o as r,a as t};
