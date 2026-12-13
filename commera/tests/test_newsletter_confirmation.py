@@ -10,7 +10,7 @@ from frappe.utils import set_request
 from frappe.website.serve import get_response
 
 from commera.api.storefront import shop as storefront_shop
-from commera.notifications import render_customer_email
+from commera.notifications import get_customer_email_setting, render_customer_email
 from commera.sdk import shop
 
 GROUP = shop.NEWSLETTER_EMAIL_GROUP
@@ -109,6 +109,24 @@ class TestNewsletterConfirmation(IntegrationTestCase):
 		self.assertIn(args["store_name"], mail["subject"])
 		self.assertTrue(args["confirm_url"].startswith(frappe.utils.get_url()))
 		self.assertIn("/storefront-newsletter?code=", args["confirm_url"])
+
+	def test_a_site_installed_before_gets_the_mail_row_from_a_patch(self):
+		from commera.patches import seed_customer_emails
+
+		settings = frappe.get_single("Commera Settings")
+		settings.customer_emails = [
+			row for row in settings.customer_emails if row.email != "newsletter_confirmation"
+		]
+		settings.save()
+		self.assertIsNone(get_customer_email_setting("newsletter_confirmation"))
+
+		seed_customer_emails.execute()
+		frappe.clear_document_cache("Commera Settings", "Commera Settings")
+
+		self.assertEqual(get_customer_email_setting("newsletter_confirmation").enabled, 1)
+		patches = frappe.get_app_path("commera", "patches.txt")
+		with open(patches) as file:
+			self.assertIn("commera.patches.seed_customer_emails #newsletter-confirmation-email", file.read())
 
 	def test_the_confirmation_mail_cannot_be_turned_off(self):
 		from commera.notifications import ALWAYS_ON_EMAILS
