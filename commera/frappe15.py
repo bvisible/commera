@@ -376,6 +376,44 @@ def _only_for_as_in_frappe_16(roles, message=False):
 		)
 
 
+def _transaction_control_in_document_hooks(test_class):
+	# //// Neoffice — Frappe 16 makes commit and rollback do nothing inside a document event hook; Frappe 15 commits for real,
+	# which keeps what the class's earlier tests made. Until the class ends, a hook's commit and rollback do nothing here too.
+	import sys
+	from unittest.mock import patch
+
+	import frappe.model.document as document
+	from frappe.database.database import Database
+
+	def inside_a_document_hook():
+		frame = sys._getframe(2)
+		while frame:
+			# `f` is bound only while a hook runs; the document's own controller method runs before the loop.
+			if (
+				frame.f_code.co_name == "runner"
+				and frame.f_code.co_filename == document.__file__
+				and "f" in frame.f_locals
+			):
+				return True
+			frame = frame.f_back
+		return False
+
+	commit, rollback = Database.commit, Database.rollback
+
+	def commit_outside_hooks(self, *args, **kwargs):
+		if not inside_a_document_hook():
+			return commit(self, *args, **kwargs)
+
+	def rollback_outside_hooks(self, *args, save_point=None, **kwargs):
+		if save_point or not inside_a_document_hook():
+			return rollback(self, *args, save_point=save_point, **kwargs)
+
+	for name, replacement in (("commit", commit_outside_hooks), ("rollback", rollback_outside_hooks)):
+		replaced = patch.object(Database, name, replacement)
+		replaced.start()
+		test_class.addClassCleanup(replaced.stop)
+
+
 def _test_base_classes():
 	# //// Neoffice — Frappe 16 names its test base classes IntegrationTestCase / UnitTestCase, gives them `patch_hooks` and
 	# `change_settings` (plain functions in Frappe 15), and does not skip `only_for` during tests as Frappe 15 does.
@@ -433,6 +471,7 @@ def _test_base_classes():
 			only_for = patch.object(frappe, "only_for", _only_for_as_in_frappe_16)
 			only_for.start()
 			cls.addClassCleanup(only_for.stop)
+			_transaction_control_in_document_hooks(cls)
 
 	for name in ("IntegrationTestCase", "UnitTestCase"):
 		if not hasattr(frappe_tests, name):
