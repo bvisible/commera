@@ -8,11 +8,14 @@ from frappe.modules.utils import get_doc_path
 from frappe.permissions import add_permission, setup_custom_perms
 from frappe.tests import IntegrationTestCase
 
-from commera.patches import drop_commera_custom_docperms
+from commera.api.admin.settings import get_store_settings
+from commera.patches import drop_commera_custom_docperms, limit_commera_settings_read_to_desk_users
 from commera.roles import ADMIN_PERMISSIONS, COMMERA_ADMIN, add_commera_roles
 
 COMMERA_ADMIN_USER = "permissions-commera-admin@example.com"
 WEBSITE_MANAGER = "permissions-website-manager@example.com"
+PORTAL_CUSTOMER = "permissions-portal-customer@example.com"
+STAFF_MEMBER = "permissions-staff-member@example.com"
 RIGHTS = ("read", "write", "create", "delete")
 
 
@@ -136,6 +139,111 @@ class TestCommeraCustomDocPerm(PermissionsTestCase):
 		add_docperm("Commera Content Translation", "Website Manager")
 
 		self.assertTrue(frappe.has_permission("Commera Content Translation", "read", user=WEBSITE_MANAGER))
+
+
+class TestCommeraSettingsReaders(PermissionsTestCase):
+	"""The store settings hold the search server address, the warehouse and the price lists: staff read them, a
+	customer of the portal does not."""
+
+	def setUp(self):
+		super().setUp()
+		create_user(STAFF_MEMBER, "Sales User")
+		create_user(COMMERA_ADMIN_USER, COMMERA_ADMIN)
+		portal = frappe.get_doc(
+			{
+				"doctype": "User",
+				"email": PORTAL_CUSTOMER,
+				"first_name": "Portal",
+				"user_type": "Website User",
+				"send_welcome_email": 0,
+			}
+		).insert(ignore_permissions=True)
+		portal.add_roles("Customer")
+
+	def start_from_json(self):
+		frappe.db.delete("Custom DocPerm", {"parent": "Commera Settings"})
+		self.use_json_permissions("Commera Settings")
+
+	def start_from_a_site_installed_before(self):
+		"""The rows a site installed before this fix holds: add_commera_roles copied the doctype JSON, with its All row."""
+		self.start_from_json()
+		setup_custom_perms("Commera Settings")
+		frappe.db.delete("Custom DocPerm", {"parent": "Commera Settings", "role": "Desk User"})
+		self.add_custom_row("All", read=1)
+		add_commera_roles()
+		frappe.clear_cache(doctype="Commera Settings")
+
+	def add_custom_row(self, role: str, **rights):
+		frappe.get_doc(
+			{
+				"doctype": "Custom DocPerm",
+				"parent": "Commera Settings",
+				"parenttype": "DocType",
+				"parentfield": "permissions",
+				"role": role,
+				"permlevel": 0,
+				**rights,
+			}
+		).insert(ignore_permissions=True)
+
+	def can_read(self, user: str) -> bool:
+		return bool(frappe.has_permission("Commera Settings", "read", user=user))
+
+	def test_a_portal_customer_does_not_read_the_store_settings(self):
+		self.start_from_json()
+
+		self.assertFalse(self.can_read(PORTAL_CUSTOMER))
+		with self.set_user(PORTAL_CUSTOMER), self.assertRaises(frappe.PermissionError):
+			get_store_settings()
+
+	def test_staff_and_commera_admins_still_read_the_store_settings(self):
+		self.start_from_json()
+		add_commera_roles()
+
+		for user in (STAFF_MEMBER, COMMERA_ADMIN_USER):
+			with self.subTest(user=user):
+				self.assertTrue(self.can_read(user))
+		with self.set_user(STAFF_MEMBER):
+			self.assertIn("store_name", get_store_settings())
+
+	def test_the_patch_swaps_the_all_row_of_an_installed_site_for_desk_users(self):
+		self.start_from_a_site_installed_before()
+		self.assertIn("All", {row["role"] for row in get_custom_rows("Commera Settings")})
+
+		limit_commera_settings_read_to_desk_users.execute()
+
+		self.assertFalse(self.can_read(PORTAL_CUSTOMER))
+		self.assertTrue(self.can_read(STAFF_MEMBER))
+		self.assertTrue(self.can_read(COMMERA_ADMIN_USER))
+		roles = {row["role"] for row in get_custom_rows("Commera Settings")}
+		self.assertNotIn("All", roles)
+		self.assertLessEqual({"Desk User", COMMERA_ADMIN, "System Manager"}, roles)
+
+	def test_the_patch_runs_twice_without_a_second_row(self):
+		self.start_from_a_site_installed_before()
+
+		limit_commera_settings_read_to_desk_users.execute()
+		before = get_custom_rows("Commera Settings")
+		limit_commera_settings_read_to_desk_users.execute()
+
+		self.assertEqual(get_custom_rows("Commera Settings"), before)
+
+	def test_the_patch_keeps_an_all_row_a_merchant_widened(self):
+		self.start_from_a_site_installed_before()
+		frappe.db.set_value("Custom DocPerm", {"parent": "Commera Settings", "role": "All"}, "write", 1)
+		before = get_custom_rows("Commera Settings")
+
+		limit_commera_settings_read_to_desk_users.execute()
+
+		self.assertEqual(get_custom_rows("Commera Settings"), before)
+
+	def test_the_patch_leaves_a_site_without_custom_rows_to_the_doctype_json(self):
+		self.start_from_json()
+
+		limit_commera_settings_read_to_desk_users.execute()
+
+		self.assertFalse(frappe.db.exists("Custom DocPerm", {"parent": "Commera Settings"}))
+		self.assertFalse(self.can_read(PORTAL_CUSTOMER))
 
 
 def read_json_permissions(doc: Document) -> list[dict]:

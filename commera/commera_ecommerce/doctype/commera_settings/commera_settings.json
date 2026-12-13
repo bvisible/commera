@@ -1035,7 +1035,7 @@
   },
   {
    "read": 1,
-   "role": "All"
+   "role": "Desk User"
   }
  ],
  "row_format": "Dynamic",

@@ -2,7 +2,7 @@ from urllib.parse import quote
 
 import frappe
 from frappe import _
-from frappe.utils.data import cstr
+from frappe.utils.data import cint, cstr
 
 from commera.api.storefront import rate_limited_guest_api
 from commera.localization import url
@@ -87,13 +87,16 @@ def list_pages() -> list[ContentPageLink]:
 
 @rate_limited_guest_api("GET", limit=60, seconds=60)
 def get_sitemap(kind: str | None = None, page: int = 1) -> Sitemap:
+	# //// Neoffice — a guest can send any page number: one spelling per page, and only pages with entries are stored.
+	norm_page = max(cint(page), 1)
 	return cached_guest_api(
 		"shop.get_sitemap",
-		(kind or "", page),
+		(kind or "", norm_page),
 		("catalog", "shop"),
-		lambda: shop.get_sitemap(kind=kind or None, page=page),
+		lambda: shop.get_sitemap(kind=kind or None, page=norm_page),
 		endpoint="commera.api.storefront.shop.get_sitemap",
 		ttl=300,
+		should_cache=lambda sitemap: any(sitemap.get(each_kind) for each_kind in shop.SITEMAP_KINDS),
 	)
 
 
@@ -111,11 +114,16 @@ def list_countries() -> list[Country]:
 
 @rate_limited_guest_api("GET", limit=600, seconds=60)
 def get_address_format(country: str) -> AddressFormat:
+	# //// Neoffice — a guest can send any text: only the name of a real country keys a cache entry.
+	name = cstr(country).strip()
+	known_country = frappe.db.get_value("Country", name, "name") if name else None
+	if not known_country:
+		return shop.get_address_format(name)
 	return cached_guest_api(
 		"shop.get_address_format",
-		cstr(country),
+		known_country,
 		("shop",),
-		lambda: shop.get_address_format(country),
+		lambda: shop.get_address_format(known_country),
 		endpoint="commera.api.storefront.shop.get_address_format",
 		ttl=3600,
 	)

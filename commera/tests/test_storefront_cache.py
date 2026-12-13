@@ -638,6 +638,39 @@ class TestStorefrontCacheIntegration(IntegrationTestCase):
 			frappe.session.data["csrf_token"] = orig_csrf
 			frappe.set_user("Administrator")
 
+	def test_a_made_up_country_and_an_empty_sitemap_page_leave_l1_and_l2_empty(self):
+		"""A guest sends any text as a country and any number as a page: only real ones key a cache entry."""
+		from commera.api.storefront import shop
+
+		country = frappe.get_all("Country", pluck="name", limit=1)[0]
+		sfc.clear_all_storefront_caches()
+		frappe.set_user("Guest")
+		# A fresh address, so the counters of earlier runs do not limit this one.
+		frappe.local.request_ip = f"10.{frappe.generate_hash(length=6)}"
+		self.addCleanup(frappe.cache.delete_keys, f"rl:*{frappe.local.request_ip}*")
+		orig_csrf = frappe.session.data.get("csrf_token")
+		frappe.session.data["csrf_token"] = None
+		try:
+			frappe.local.request = _mock_get_request(
+				"/api/method/commera.api.storefront.shop.get_address_format"
+			)
+			with patch.object(frappe.cache, "set_value", wraps=frappe.cache.set_value) as set_spy:
+				for made_up in ("No such country r5", "", "x" * 300):
+					shop.get_address_format(made_up)
+				shop.get_sitemap(page=987654)
+
+			self.assertEqual(len(sfc._l1_bytes), 0)
+			for call in set_spy.call_args_list:
+				key = str(call.args[0]) if call.args else ""
+				self.assertFalse(key.startswith("commera:sfc:"), f"Unexpected L2 write: {key}")
+
+			for spelling in (country, f" {country} ", country.upper()):
+				shop.get_address_format(spelling)
+			self.assertEqual(len(sfc._l1_bytes), 1)
+		finally:
+			frappe.session.data["csrf_token"] = orig_csrf
+			frappe.set_user("Administrator")
+
 	def test_real_doc_saves_and_db_set_value_invalidate_domains(self):
 		from commera.api.admin.menus import set_visibility
 		from commera.commera_ecommerce.doctype.commera_menu.commera_menu import create_entry, get_menu_tree
