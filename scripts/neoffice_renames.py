@@ -11,9 +11,10 @@ import sys
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 
-# A module name is global to a site: `payments` already owns "Payment Gateways" there.
-# A doctype name is global too: our theme already owns "Content Translation", with other fields.
+# Module, doctype and template names are global to a site: `payments` owns "Payment Gateways", a theme
+# owns "Content Translation", and other apps import `templates/emails/macros.html` without their app name.
 MOVES = [
+	("commera/templates/emails/macros.html", "commera/templates/emails/commera_macros.html"),
 	("commera/payment_gateways", "commera/commera_payment_gateways"),
 	(
 		"commera/commera_ecommerce/doctype/content_translation",
@@ -31,6 +32,7 @@ MOVES = [
 
 # (old text, new text); a negative look-behind keeps a rename from being applied twice.
 TEXT = [
+	(r"commera/templates/emails/macros\.html", "commera/templates/emails/commera_macros.html"),
 	(r"commera\.payment_gateways\b", "commera.commera_payment_gateways"),
 	(r'"commera" / "payment_gateways"', '"commera" / "commera_payment_gateways"'),
 	(r'"Payment Gateways"', '"Commera Payment Gateways"'),
@@ -42,7 +44,7 @@ TEXT = [
 	),
 ]
 MODULES_TXT = ("commera/modules.txt", "Payment Gateways", "Commera Payment Gateways")
-SKIP = {"scripts/neoffice_renames.py", "commera/tests/test_neoffice_renames.py"}
+SKIP = {"scripts/neoffice_renames.py", "commera/tests/test_neoffice_renames.py", "docs/frappe-15.md"}
 
 
 def tracked_files() -> list[str]:

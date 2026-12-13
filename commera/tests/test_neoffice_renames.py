@@ -34,3 +34,14 @@ class TestNeofficeRenames(IntegrationTestCase):
 			self.assertIn(
 				owner_module, (None, *modules), f"doctype {definition['name']} lives in {owner_module}"
 			)
+
+	def test_no_template_of_commera_has_the_name_of_a_template_of_another_app(self):
+		own = {str(path.relative_to(APP)) for path in (APP / "templates").rglob("*") if path.is_file()}
+		own = {name for name in own if not name.endswith(("__init__.py", ".pyc"))}
+		for app in frappe.get_installed_apps():
+			if app == "commera":
+				continue
+			other = pathlib.Path(frappe.get_app_path(app)) / "templates"
+			if other.is_dir():
+				taken = {str(path.relative_to(other.parent)) for path in other.rglob("*") if path.is_file()}
+				self.assertEqual(own & taken, set(), f"{app} has a template of the same name")

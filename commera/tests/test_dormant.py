@@ -146,6 +146,25 @@ class TestDormantSite(IntegrationTestCase):
 				dashboard.make_records_in_module(dormant.APP, "Commera Ecommerce")
 				self.assertTrue(make_records.called)
 
+	def test_a_sleeping_site_serves_none_of_the_web_pages_of_commera(self):
+		from frappe.website.page_renderers.template_page import TemplatePage
+		from frappe.website.router import get_pages_from_path
+
+		routes = ("index", "404", "sitemap", "cart/cart", "commera", "llms")
+		with site_config(0):
+			for route in routes:
+				self.assertNotEqual(getattr(TemplatePage(route), "app", None), dormant.APP, route)
+			self.assertFalse(TemplatePage("cart/cart").can_render())
+			self.assertEqual(get_pages_from_path("www", dormant.APP, frappe.get_app_path(dormant.APP)), {})
+			self.assertTrue(get_pages_from_path("www", "frappe", frappe.get_app_path("frappe")))
+
+	def test_an_active_site_serves_the_web_pages_of_commera_before_those_of_the_other_apps(self):
+		from frappe.website.page_renderers.template_page import TemplatePage
+
+		with site_config(1):
+			self.assertEqual(TemplatePage("404").app, dormant.APP)
+			self.assertTrue(TemplatePage("cart/cart").can_render())
+
 	def test_a_site_without_a_conf_hides_nothing(self):
 		with patch.object(frappe.local, "conf", None):
 			self.assertTrue(dormant.is_active())

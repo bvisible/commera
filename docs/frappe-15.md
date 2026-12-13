@@ -23,20 +23,22 @@ which also runs on `stripe` 11 (the client without the `v1` namespace).
 ## Asleep until a site switches it on
 
 Installing Commera on a site changes nothing there until the site sets `commera_active` (site_config).
-Asleep, a site sees none of Commera's hooks, runs none of its data patches, and `after_install` seeds nothing; the four shims that change Frappe 15 behaviour are inert too.
+Asleep, a site sees none of Commera's hooks and web pages, runs none of its data patches, and `after_install` seeds nothing; the four shims that change Frappe 15 behaviour are inert too.
+Frappe answers a page from the last installed app first, so the pages are hidden on purpose: Commera's `/`, `/404` and `/sitemap.xml` would replace the site's own.
 
 ```bash
 bench --site <site> execute commera.dormant.activate     # key on, seeds fields, roles, series, patches; then bench restart
 bench --site <site> execute commera.dormant.deactivate   # key off; the seeded rows stay
 ```
 
-Left over while asleep: Commera's own pages (`/commera`) and its `commera.api.*` methods answer by direct address, under their usual permissions.
+Left over while asleep: its `commera.api.*` methods answer by direct address, under their usual permissions.
 Flipping the key needs a `bench restart`; `activate` and `deactivate` clear the cache themselves.
 
 ## Names that collide with other apps
 
-A module name and a doctype name belong to a whole site, so two names Commera shares with other apps are renamed:
-the module `Payment Gateways` (the `payments` app owns it) is `Commera Payment Gateways`, and the doctype `Content Translation` (a theme owns it, with other fields) is `Commera Content Translation`.
+Module, doctype and template names belong to a whole site, so three names Commera shares with other apps are renamed:
+the module `Payment Gateways` (the `payments` app owns it) is `Commera Payment Gateways`; the doctype `Content Translation` (a theme owns it, with other fields) is `Commera Content Translation`;
+the template `templates/emails/macros.html` (the suite and helpdesk apps import it without their app name) is `templates/emails/commera_macros.html`.
 After each merge of upstream, run `python3 scripts/neoffice_renames.py`; `--check` lists what came back, and `commera/tests/test_neoffice_renames.py` fails on it.
 
 ## What Frappe 15 does not have

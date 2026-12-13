@@ -1,6 +1,6 @@
 # //// Neoffice — added file (no upstream equivalent)
 """A site runs Commera only once its site_config says `commera_active: 1`; until then the app is installed but asleep.
-Its hooks and data patches are hidden, and an install or migrate syncs its doctypes alone."""
+Its hooks, data patches and web pages are hidden, and an install or migrate syncs its doctypes alone."""
 
 import os
 
@@ -38,7 +38,7 @@ def visible_names(names) -> list[str]:
 
 
 def install():
-	"""Keep a sleeping site from running Commera's data patches, and from syncing its reports, print formats, pages and dashboards."""
+	"""Keep a sleeping site from running Commera's data patches, syncing its reports, print formats, pages and dashboards, and serving its web pages."""
 	import frappe.model.sync as sync
 	import frappe.modules.patch_handler as patch_handler
 
@@ -75,11 +75,38 @@ def install():
 			return original_records(app, module, *args, **kwargs)
 
 	dashboard.make_records_in_module = make_records_in_module
+	hide_web_pages(package)
+
+
+def hide_web_pages(package: str):
+	"""Frappe looks for a web page in the last installed app first: a sleeping Commera would answer `/`, `/404` and `/sitemap.xml`."""
+	from frappe.website import router
+	from frappe.website.page_renderers.template_page import TemplatePage
+
+	original_options = TemplatePage.get_index_path_options
+
+	def get_index_path_options(search_path):
+		if not is_active() and (os.path.abspath(search_path) + os.sep).startswith(package):
+			return iter(())
+		return original_options(search_path)
+
+	TemplatePage.get_index_path_options = staticmethod(get_index_path_options)
+	original_pages = router.get_pages_from_path
+
+	def get_pages_from_path(start, app, app_path):
+		return {} if app == APP and not is_active() else original_pages(start, app, app_path)
+
+	router.get_pages_from_path = get_pages_from_path
 
 
 def is_doctype_file(path: str, start_path: str) -> bool:
 	"""True for a doctype definition: the first folder under the module is `doctype`, not `report` or `print_format`."""
 	return os.path.relpath(path, start_path).split(os.sep)[0] == "doctype"
+
+
+def clear_pages_cache():
+	"""Frappe keeps the list of web pages it served last, and builds it from the apps that are awake."""
+	frappe.cache.delete_value("website_pages")
 
 
 def activate():
@@ -92,6 +119,7 @@ def activate():
 
 	update_site_config(ACTIVE_KEY, 1)
 	frappe.clear_cache()
+	clear_pages_cache()
 	sync_for(APP, force=1)
 	sync_dashboards(APP)
 	hooks = frappe.get_hooks(app_name=APP)
@@ -108,6 +136,7 @@ def activate():
 		frappe.get_attr(path)()
 	frappe.db.commit()
 	frappe.clear_cache()
+	clear_pages_cache()
 
 
 def deactivate():
@@ -116,3 +145,4 @@ def deactivate():
 
 	update_site_config(ACTIVE_KEY, 0)
 	frappe.clear_cache()
+	clear_pages_cache()
