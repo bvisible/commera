@@ -3,6 +3,7 @@ from frappe.tests import IntegrationTestCase
 from werkzeug.test import EnvironBuilder
 from werkzeug.wrappers import Request
 
+from commera.api.cart import get_detail_for_cart_items, validate_cart_stock
 from commera.api.order_link import send_order_link
 
 
@@ -28,3 +29,13 @@ class TestRateLimits(IntegrationTestCase):
 
 		with self.assertRaises(frappe.RateLimitExceededError):
 			self.call(send_order_link, **order_lookup)
+
+	def test_the_stock_and_price_checks_of_a_guest_cart_are_limited(self):
+		for method in (get_detail_for_cart_items, validate_cart_stock):
+			frappe.local.request_ip = f"10.{frappe.generate_hash(length=6)}"
+			with self.subTest(method=method.__name__):
+				for _attempt in range(300):
+					self.call(method, items=[])
+
+				with self.assertRaises(frappe.RateLimitExceededError):
+					self.call(method, items=[])

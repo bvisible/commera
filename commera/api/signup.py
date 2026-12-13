@@ -1,3 +1,5 @@
+import hmac
+
 import frappe
 from frappe import _
 from frappe.rate_limiter import rate_limit
@@ -17,18 +19,35 @@ MAX_OTP_ATTEMPTS = 5
 def verify_otp(email: str, otp: str, purpose: str | None = None):
 	cache_key = get_otp_key(email, purpose)
 	stored_otp = frappe.cache.get_value(cache_key)
-	if stored_otp and cint(otp) == cint(stored_otp):
+	if not stored_otp:
+		frappe.throw(_("Invalid code") if purpose else _("Invalid OTP"))
+
+	# //// Neoffice — each guess spends one of five, counted before the compare so parallel guesses cannot skip it.
+	attempts_key = frappe.cache.make_key(get_otp_attempts_key(email, purpose))
+	attempts = frappe.cache.incrby(attempts_key, 1)
+	frappe.cache.expire(attempts_key, OTP_EXPIRY_SECONDS)
+	if attempts <= MAX_OTP_ATTEMPTS and hmac.compare_digest(
+		cstr(otp).strip().encode(), cstr(stored_otp).encode()
+	):
 		frappe.cache.delete_value(cache_key)
+		frappe.cache.delete_value(get_otp_attempts_key(email, purpose))
 		return
 
-	if stored_otp and purpose:
-		attempts_key = frappe.cache.make_key(get_otp_attempts_key(email, purpose))
-		attempts = frappe.cache.incrby(attempts_key, 1)
-		frappe.cache.expire(attempts_key, OTP_EXPIRY_SECONDS)
-		if attempts >= MAX_OTP_ATTEMPTS:
-			frappe.cache.delete_value(cache_key)
-			frappe.throw(_("Too many wrong codes. Please ask for a new one."))
+	if attempts >= MAX_OTP_ATTEMPTS:
+		frappe.cache.delete_value(cache_key)
+		frappe.throw(_("Too many wrong codes. Please ask for a new one."))
 	frappe.throw(_("Invalid code") if purpose else _("Invalid OTP"))
+
+
+def start_shopper_session(user: str):
+	"""Sign `user` in as a shopper."""
+	# //// Neoffice — a code mailed to a shopper never opens the desk: staff accounts keep their password and 2FA.
+	account = frappe.db.get_value("User", user, ["user_type", "enabled"], as_dict=True)
+	if not account or not account.enabled:
+		frappe.throw(_("This account is disabled."), frappe.AuthenticationError)
+	if account.user_type != "Website User":
+		frappe.throw(_("Staff accounts sign in on the login page."), frappe.AuthenticationError)
+	frappe.local.login_manager.login_as(user)
 
 
 def validate_user_names(first_name: str, last_name: str):
@@ -83,7 +102,7 @@ def verify_signup_otp(email: str, first_name: str, last_name: str, otp: str):
 	validate_user_names(first_name, last_name)
 	verify_otp(email, otp)
 	user_name = create_shopper_user(email, first_name, last_name)
-	frappe.local.login_manager.login_as(user_name)
+	start_shopper_session(user_name)
 
 
 # Pre-login by definition; the OTP proves the caller owns the address.
@@ -91,7 +110,11 @@ def verify_signup_otp(email: str, first_name: str, last_name: str, otp: str):
 @rate_limit(key="email", limit=5, seconds=60 * 5)
 def verify_login_otp(email: str, otp: str):
 	verify_otp(email, otp)
-	frappe.local.login_manager.login_as(get_user_by_email(email) or email)
+	# //// Neoffice — the code of an address that has no account signs nobody in (it used to sign in the address itself).
+	user_name = get_user_by_email(email)
+	if not user_name:
+		frappe.throw(_("Invalid login ID"))
+	start_shopper_session(user_name)
 
 
 def create_shopper_user(email: str, first_name: str, last_name: str | None = None) -> str:
@@ -136,4 +159,4 @@ def verify_checkout_otp(email: str, otp: str):
 	else:
 		user_name = account.name
 
-	frappe.local.login_manager.login_as(user_name)
+	start_shopper_session(user_name)

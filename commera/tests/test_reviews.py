@@ -233,3 +233,47 @@ class TestRecountVariantRating(ReviewsTestCase):
 			"Style Attribute Variant", self.variant, ["average_rating", "review_count"], as_dict=True
 		)
 		self.assertEqual((summary.average_rating, summary.review_count), (0, 0))
+
+
+class TestGetReviewsPublicNames(ReviewsTestCase):
+	"""A visitor reads reviews without signing in, so no email address may come with them."""
+
+	def publish_review_with_reply(self):
+		name = self.make_review(published=True)
+		frappe.db.set_value(
+			"Product Review",
+			name,
+			{"seller_reply": "Thank you", "replied_by": self.staff, "replied_on": frappe.utils.now()},
+		)
+		return name
+
+	def setUp(self):
+		super().setUp()
+		frappe.set_user("Administrator")
+		staff = frappe.new_doc("User")
+		staff.email = f"staff-{self.suffix.lower()}@commera-tests.local"
+		staff.first_name = "Zz Staff"
+		staff.send_welcome_email = 0
+		staff.append_roles("Sales Manager")
+		staff.insert(ignore_permissions=True)
+		self.staff = staff.name
+		frappe.set_user(self.shopper)
+
+	def test_a_visitor_sees_the_name_of_the_person_who_replied_never_their_email(self):
+		self.publish_review_with_reply()
+
+		frappe.set_user("Guest")
+		review = get_reviews(self.variant)["reviews"][0]
+
+		self.assertEqual(review["seller_reply"], "Thank you")
+		self.assertNotIn("@", review["replied_by"])
+		self.assertEqual(review["replied_by"], "Zz Staff")
+
+	def test_a_reviewer_without_a_full_name_is_not_shown_by_email(self):
+		self.publish_review_with_reply()
+		frappe.db.set_value("User", self.shopper, "full_name", "")
+
+		frappe.set_user("Guest")
+		review = get_reviews(self.variant)["reviews"][0]
+
+		self.assertNotIn("@", review["reviewer"])

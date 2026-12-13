@@ -72,7 +72,8 @@ def validate_document_access(doctype: str, name: str | int, key: str | None = No
 	if not frappe.db.exists(doctype, name):
 		raise frappe.PermissionError
 	document = frappe.get_doc(doctype, name)
-	if document.owner == frappe.session.user:
+	# //// Neoffice — "Guest" owns what a guest session made, so owning it proves nothing about this visitor.
+	if frappe.session.user != "Guest" and document.owner == frappe.session.user:
 		return document
 	if doctype == "Sales Order" and (is_shoppers_order(document) or get_key_access(document, key)):
 		return document

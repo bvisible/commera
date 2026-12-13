@@ -1,10 +1,22 @@
 import frappe
 from frappe import _
+from frappe.rate_limiter import rate_limit
 from frappe.utils.data import cstr, flt
 
 from commera.localization.market_prices import MarketPrices
 from commera.product_detail import get_available_sizes, get_selected_item
 from commera.utils import get_available_stocks
+
+
+def validate_lines_of_one_cart(items):
+	"""Refuse what a cart cannot hold: a visitor asks about the lines of one cart, not the whole catalogue."""
+	# //// Neoffice — guests reach the stock and price checks without signing in, so their size is capped.
+	from commera.commera_ecommerce.doctype.commera_cart.commera_cart import MAX_CART_LINES
+
+	if not isinstance(items, list):
+		frappe.throw(_("Send the cart lines as a list."))
+	if len(items) > MAX_CART_LINES:
+		frappe.throw(_("A cart holds at most {0} lines.").format(MAX_CART_LINES))
 
 
 def get_cart_item_codes(items) -> list[str]:
@@ -62,8 +74,10 @@ def validate_stock_available(items):
 
 # Guests hold carts before signing in; this reads catalogue price and stock, both already public.
 @frappe.whitelist(allow_guest=True)  # nosemgrep: guest-whitelisted-method
+@rate_limit(limit=300, seconds=60)
 def get_detail_for_cart_items(items: list | str):
 	items = frappe.parse_json(items)
+	validate_lines_of_one_cart(items)
 	commera_settings = frappe.get_cached_doc("Commera Settings")
 	warehouse = commera_settings.ecommerce_warehouse
 	prices = MarketPrices.current()
@@ -88,8 +102,11 @@ def get_detail_for_cart_items(items: list | str):
 
 # Guests hold carts before signing in; this reads catalogue stock, which is already public.
 @frappe.whitelist(allow_guest=True)  # nosemgrep: guest-whitelisted-method
+@rate_limit(limit=300, seconds=60)
 def validate_cart_stock(items: list | str):
-	errors = get_stock_shortfalls(frappe.parse_json(items))
+	items = frappe.parse_json(items)
+	validate_lines_of_one_cart(items)
+	errors = get_stock_shortfalls(items)
 	if errors:
 		return {"message": errors}
 

@@ -10,7 +10,7 @@ from frappe import _
 from frappe.contacts.doctype.address.address import get_address_display
 from frappe.contacts.doctype.contact.contact import get_contact_name
 from frappe.query_builder import DocType
-from frappe.utils import get_fullname
+from frappe.utils import cstr, get_fullname
 from frappe.utils.nestedset import get_root_of
 
 from commera.guest import get_guest_cart_name, is_guest, validate_guest_checkout_enabled
@@ -18,6 +18,9 @@ from commera.plugin_events import get_plugin_fieldnames
 
 COD_PAYMENT_MODE = "COD"
 OTP_EXPIRY_SECONDS = 5 * 60
+# //// Neoffice — codes per address and hour: rotating IP addresses cannot renew the guess budget at will.
+MAX_OTP_SENDS_PER_HOUR = 10
+OTP_SEND_WINDOW_SECONDS = 60 * 60
 DEADLOCK_ATTEMPTS = 3
 
 
@@ -89,21 +92,36 @@ def generate_otp():
 	return int.from_bytes(os.urandom(5), byteorder="big") % 900000 + 100000
 
 
+# //// Neoffice — every key names the address in one spelling: "A@x.com" and " a@x.com" share one budget.
 def get_otp_key(email: str, purpose: str | None = None) -> str:
+	email = cstr(email).strip().lower()
 	return f"otp:{purpose}:{email}" if purpose else f"otp:{email}"
 
 
-def get_otp_attempts_key(email: str, purpose: str) -> str:
-	return f"otp_attempts:{purpose}:{email}"
+def get_otp_attempts_key(email: str, purpose: str | None = None) -> str:
+	return f"otp_attempts:{purpose or 'any'}:{cstr(email).strip().lower()}"
+
+
+def get_otp_sends_key(email: str) -> str:
+	return f"otp_sends:{cstr(email).strip().lower()}"
 
 
 def send_otp(email, purpose: str | None = None):
 	"""Generate OTP and store it temporarily in Redis"""
 
+	sends_key = frappe.cache.make_key(get_otp_sends_key(email))
+	sends = frappe.cache.incrby(sends_key, 1)
+	if sends == 1:
+		frappe.cache.expire(sends_key, OTP_SEND_WINDOW_SECONDS)
+	if sends > MAX_OTP_SENDS_PER_HOUR:
+		frappe.throw(
+			_("Too many sign-in codes were requested for this address. Please try again later."),
+			frappe.RateLimitExceededError,
+		)
+
 	otp = generate_otp()
 	frappe.cache.set_value(get_otp_key(email, purpose), otp, expires_in_sec=OTP_EXPIRY_SECONDS)
-	if purpose:
-		frappe.cache.delete_value(get_otp_attempts_key(email, purpose))
+	frappe.cache.delete_value(get_otp_attempts_key(email, purpose))
 
 	if frappe.conf.developer_mode:
 		print(f"OTP for {email}: {otp}")

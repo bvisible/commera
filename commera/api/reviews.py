@@ -197,18 +197,18 @@ def get_reviews(variant: str, start: int = 0, page_length: int = PAGE_LENGTH):
 				"""
 				SELECT
 					r.name,
-					r.owner,
 					r.rating,
 					r.review_title,
 					r.comment,
 					r.verified_purchase,
 					r.seller_reply,
 					r.replied_on,
-					r.replied_by,
 					r.creation,
-					u.full_name AS reviewer_name
+					u.full_name AS reviewer_name,
+					replier.full_name AS replier_name
 				FROM `tabProduct Review` r
 				LEFT JOIN `tabUser` u ON u.name = r.owner
+				LEFT JOIN `tabUser` replier ON replier.name = r.replied_by
 				WHERE r.variant = %s AND r.is_published = 1
 				ORDER BY r.creation DESC
 				LIMIT %s OFFSET %s
@@ -223,14 +223,15 @@ def get_reviews(variant: str, start: int = 0, page_length: int = PAGE_LENGTH):
 		reviews = [
 			{
 				"name": row.name,
-				"reviewer": row.reviewer_name or row.owner,
+				# //// Neoffice — a visitor reads these names: never an email address, whoever wrote or answered.
+				"reviewer": row.reviewer_name or _("A customer"),
 				"rating": cint(row.rating),
 				"review_title": row.review_title,
 				"comment": row.comment,
 				"verified_purchase": bool(cint(row.verified_purchase)),
 				"seller_reply": row.seller_reply,
 				"replied_on": row.replied_on,
-				"replied_by": row.replied_by,
+				"replied_by": row.replier_name,
 				"creation": row.creation,
 			}
 			for row in review_rows
