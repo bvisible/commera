@@ -1,6 +1,6 @@
 # //// Neoffice — added file (no upstream equivalent)
 """A site runs Commera only once its site_config says `commera_active: 1`; until then the app is installed but asleep.
-Its hooks, data patches and web pages are hidden, and an install or migrate syncs its doctypes alone."""
+Its hooks, data patches, web pages and templates are hidden, and an install or migrate syncs its doctypes alone."""
 
 import os
 
@@ -76,6 +76,7 @@ def install():
 
 	dashboard.make_records_in_module = make_records_in_module
 	hide_web_pages(package)
+	hide_templates()
 
 
 def hide_web_pages(package: str):
@@ -97,6 +98,39 @@ def hide_web_pages(package: str):
 		return {} if app == APP and not is_active() else original_pages(start, app, app_path)
 
 	router.get_pages_from_path = get_pages_from_path
+
+
+def hide_templates():
+	"""Frappe also finds a template by its bare name in the last installed app first: `www/404.html` would be Commera's."""
+	import frappe.utils.jinja as jinja
+	from jinja2 import BaseLoader, TemplateNotFound
+
+	class SleepingLoader(BaseLoader):
+		def __init__(self, loader):
+			self.loader = loader
+
+		def get_source(self, environment, template):
+			if is_active():
+				return self.loader.get_source(environment, template)
+			raise TemplateNotFound(template)
+
+		def list_templates(self):
+			return self.loader.list_templates() if is_active() else []
+
+	original = jinja.get_jloader
+
+	def get_jloader():
+		loader = original()
+		if not getattr(loader, "commera_dormant", False):
+			loader.loaders[:] = [
+				SleepingLoader(each) if getattr(each, "package_name", None) == APP else each
+				for each in loader.loaders
+			]
+			loader.commera_dormant = True
+		return loader
+
+	jinja.get_jloader = get_jloader
+	frappe.get_jloader = get_jloader
 
 
 def is_doctype_file(path: str, start_path: str) -> bool:

@@ -158,6 +158,23 @@ class TestDormantSite(IntegrationTestCase):
 			self.assertEqual(get_pages_from_path("www", dormant.APP, frappe.get_app_path(dormant.APP)), {})
 			self.assertTrue(get_pages_from_path("www", "frappe", frappe.get_app_path("frappe")))
 
+	def test_a_sleeping_site_finds_the_templates_of_the_other_apps_by_their_bare_names(self):
+		from jinja2 import Environment, TemplateNotFound
+
+		def source_of(name):
+			frappe.local.jloader = None
+			loader = frappe.get_jloader()
+			return loader.get_source(Environment(loader=loader), name)[1]
+
+		with site_config(0):
+			self.assertNotIn(f"{os.sep}commera{os.sep}www{os.sep}", source_of("www/404.html"))
+			with self.assertRaises(TemplateNotFound):
+				source_of("www/storefront-cart.html")
+		with site_config(1):
+			self.assertIn(f"{os.sep}commera{os.sep}www{os.sep}", source_of("www/404.html"))
+			self.assertTrue(source_of("commera/templates/emails/commera_macros.html"))
+		frappe.local.jloader = None
+
 	def test_an_active_site_serves_the_web_pages_of_commera_before_those_of_the_other_apps(self):
 		from frappe.website.page_renderers.template_page import TemplatePage
 
