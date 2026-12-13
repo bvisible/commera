@@ -1,0 +1,107 @@
+# //// Neoffice — added file (no upstream equivalent)
+"""Rename what would collide with the apps Commera is installed beside; run it again after each merge of upstream.
+
+`python3 scripts/neoffice_renames.py` applies the renames, `--check` lists what an upstream merge brought back.
+"""
+
+import pathlib
+import re
+import subprocess
+import sys
+
+ROOT = pathlib.Path(__file__).resolve().parent.parent
+
+# A module name is global to a site: `payments` already owns "Payment Gateways" there.
+# A doctype name is global too: our theme already owns "Content Translation", with other fields.
+MOVES = [
+	("commera/payment_gateways", "commera/commera_payment_gateways"),
+	(
+		"commera/commera_ecommerce/doctype/content_translation",
+		"commera/commera_ecommerce/doctype/commera_content_translation",
+	),
+	(
+		"commera/commera_ecommerce/doctype/commera_content_translation/content_translation.json",
+		"commera/commera_ecommerce/doctype/commera_content_translation/commera_content_translation.json",
+	),
+	(
+		"commera/commera_ecommerce/doctype/commera_content_translation/content_translation.py",
+		"commera/commera_ecommerce/doctype/commera_content_translation/commera_content_translation.py",
+	),
+]
+
+# (old text, new text); a negative look-behind keeps a rename from being applied twice.
+TEXT = [
+	(r"commera\.payment_gateways\b", "commera.commera_payment_gateways"),
+	(r'"commera" / "payment_gateways"', '"commera" / "commera_payment_gateways"'),
+	(r'"Payment Gateways"', '"Commera Payment Gateways"'),
+	(r"(?<!Commera )Content Translation", "Commera Content Translation"),
+	(r"(?<![A-Za-z])ContentTranslation\b", "CommeraContentTranslation"),
+	(
+		r"doctype\.content_translation\.content_translation\b",
+		"doctype.commera_content_translation.commera_content_translation",
+	),
+]
+MODULES_TXT = ("commera/modules.txt", "Payment Gateways", "Commera Payment Gateways")
+SKIP = {"scripts/neoffice_renames.py", "commera/tests/test_neoffice_renames.py"}
+
+
+def tracked_files() -> list[str]:
+	out = subprocess.run(["git", "ls-files", "-z"], cwd=ROOT, capture_output=True, check=True).stdout
+	return [name for name in out.decode().split("\0") if name and name not in SKIP]
+
+
+def read(path: pathlib.Path) -> str | None:
+	try:
+		return path.read_text(encoding="utf-8")
+	except (UnicodeDecodeError, FileNotFoundError):
+		return None
+
+
+def leftovers() -> list[str]:
+	"""Files that still carry an old name, as `path: pattern`."""
+	found = []
+	for name in tracked_files():
+		text = read(ROOT / name)
+		if text is None:
+			continue
+		for old, _new in TEXT:
+			if re.search(old, text):
+				found.append(f"{name}: {old}")
+	modules_path, old_line, _new_line = MODULES_TXT
+	lines = (read(ROOT / modules_path) or "").splitlines()
+	if old_line in lines:
+		found.append(f"{modules_path}: {old_line}")
+	for old, _new in MOVES:
+		if (ROOT / old).exists():
+			found.append(f"{old}: still at the old path")
+	return found
+
+
+def apply() -> int:
+	for old, new in MOVES:
+		if (ROOT / old).exists():
+			(ROOT / new).parent.mkdir(parents=True, exist_ok=True)
+			subprocess.run(["git", "mv", old, new], cwd=ROOT, check=True)
+	changed = 0
+	for name in tracked_files():
+		path = ROOT / name
+		text = read(path)
+		if text is None:
+			continue
+		new_text = text
+		for old, new in TEXT:
+			new_text = re.sub(old, new, new_text)
+		if name == MODULES_TXT[0]:
+			new_text = re.sub(rf"^{MODULES_TXT[1]}$", MODULES_TXT[2], new_text, flags=re.M)
+		if new_text != text:
+			path.write_text(new_text, encoding="utf-8")
+			changed += 1
+	return changed
+
+
+if __name__ == "__main__":
+	if "--check" in sys.argv:
+		problems = leftovers()
+		print("\n".join(problems) or "no old name left")
+		sys.exit(1 if problems else 0)
+	print(f"{apply()} files rewritten; {len(leftovers())} old names left")

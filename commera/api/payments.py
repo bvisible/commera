@@ -3,8 +3,6 @@ from functools import partial
 from urllib.parse import urlencode
 
 import frappe
-# //// Neoffice — ERPNext 15 lacks `fetch_balance`; the adapter passes it through on ERPNext 16. To remove when the fleet runs Frappe 16.
-from commera.frappe15 import get_default_bank_cash_account
 from erpnext.accounts.doctype.payment_entry.payment_entry import get_payment_entry
 from erpnext.accounts.general_ledger import get_debit_credit_allowance
 from frappe import _
@@ -50,6 +48,12 @@ from commera.commera_ecommerce.doctype.commera_cart.commera_cart import (
 	get_quantities_by_item_code,
 	get_session_cart,
 )
+from commera.commera_payment_gateways.connectors import (
+	PROFILE_DOCTYPE,
+	get_available_payment_modes,
+	get_payment_modes_for_currency,
+	resolve_payment_mode,
+)
 from commera.compat import _make_sales_order, make_sales_invoice
 from commera.core import (
 	COD_PAYMENT_MODE,
@@ -64,6 +68,9 @@ from commera.core import (
 	system_user_session,
 )
 from commera.discounts.selection import get_discount_codes, get_unusable_code_reason
+
+# //// Neoffice — ERPNext 15 lacks `fetch_balance`; the adapter passes it through on ERPNext 16. To remove when the fleet runs Frappe 16.
+from commera.frappe15 import get_default_bank_cash_account
 from commera.guest import (
 	get_guest_cart_name,
 	is_guest,
@@ -79,12 +86,6 @@ from commera.localization.address_states import normalize_phone, normalize_state
 from commera.localization.market_prices import MarketPrices
 from commera.order_access import get_order_link, set_order_access_key
 from commera.paid_checkout import keep_accepted_addresses, keep_accepted_checkout, note_checkout_changes
-from commera.payment_gateways.connectors import (
-	PROFILE_DOCTYPE,
-	get_available_payment_modes,
-	get_payment_modes_for_currency,
-	resolve_payment_mode,
-)
 from commera.plugin_events import fire_event, get_plugin_fieldnames
 from commera.sdk import STORE_ORDER_TYPE
 from commera.shipping.coverage import ships_to_address

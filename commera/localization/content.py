@@ -1,4 +1,4 @@
-"""Translated record content, such as product titles, read from Content Translation rows.
+"""Translated record content, such as product titles, read from Commera Content Translation rows.
 These rows stay out of Frappe's Translation dictionary, so the per-request and browser dictionaries stay small."""
 
 import html
@@ -17,7 +17,7 @@ from commera.localization.markets import MARKET_DOCTYPE, PRIMARY_MARKET, Market
 from commera.localization.resolver import Localization, get_localization
 
 Sha2 = CustomFunction("SHA2", ["value", "length"])
-DOCTYPE = "Content Translation"
+DOCTYPE = "Commera Content Translation"
 MISSING, OUTDATED, CURRENT = "missing", "outdated", "current"
 SHOP_WIDE = ""
 BATCH_SIZE = 500
@@ -68,7 +68,7 @@ def register(
 	doctype: str, name: str, field: str, language: str, value: str, market: str | None = None
 ) -> str:
 	"""Write a translation of a record's field, shop-wide or for `market`, marked current against the
-	field's source now. Returns the Content Translation name."""
+	field's source now. Returns the Commera Content Translation name."""
 	key = {
 		"reference_doctype": doctype,
 		"reference_name": name,

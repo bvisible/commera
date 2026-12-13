@@ -102,7 +102,7 @@ class TestMenuPatch(CommeraMenuTestCase):
 		)
 		self.assertEqual(
 			frappe.db.get_value(
-				"Content Translation",
+				"Commera Content Translation",
 				{"reference_doctype": MENU_DOCTYPE, "reference_name": column["name"], "language": "ar"},
 				"translated_value",
 			),

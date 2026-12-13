@@ -42,9 +42,7 @@ BILLING_ADDRESS = {
 	"phone": "+966500000001",
 }
 SHIPPING_ADDRESS = {**BILLING_ADDRESS, "address_line1": "2 Shipping Street"}
-GATEWAY_REQUEST_CLASS = (
-	"commera.payment_gateways.doctype.gateway_payment_request.gateway_payment_request.GatewayPaymentRequest"
-)
+GATEWAY_REQUEST_CLASS = "commera.commera_payment_gateways.doctype.gateway_payment_request.gateway_payment_request.GatewayPaymentRequest"
 
 
 class TestSdkCheckout(IntegrationTestCase):

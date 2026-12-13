@@ -39,7 +39,7 @@ class TestStoreFrameRendering(StoreFrameTestCase):
 	def write_unsafe_name(self):
 		"""Straight to the database: saving a translation strips tags, a direct write does not."""
 		name = register(SETTINGS, SETTINGS, "store_name", "ar", "placeholder")
-		frappe.db.set_value("Content Translation", name, "translated_value", UNSAFE_NAME)
+		frappe.db.set_value("Commera Content Translation", name, "translated_value", UNSAFE_NAME)
 
 	def assert_name_escaped(self, html):
 		self.assertNotIn("<script>alert(2)", html)

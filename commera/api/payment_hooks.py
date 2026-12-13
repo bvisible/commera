@@ -5,8 +5,8 @@ from frappe.utils.data import flt, fmt_money
 
 from commera import telemetry
 from commera.api.payments import get_charge_amount, place_order
+from commera.commera_payment_gateways.connectors import PROFILE_DOCTYPE
 from commera.notifications import send_payment_failed_email
-from commera.payment_gateways.connectors import PROFILE_DOCTYPE
 
 
 def on_payment_request_update(doc, method=None):

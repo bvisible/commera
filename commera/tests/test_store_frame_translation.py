@@ -54,7 +54,9 @@ class StoreFrameTestCase(IntegrationTestCase):
 
 	def has_translations(self, doctype, name):
 		return bool(
-			frappe.db.exists("Content Translation", {"reference_doctype": doctype, "reference_name": name})
+			frappe.db.exists(
+				"Commera Content Translation", {"reference_doctype": doctype, "reference_name": name}
+			)
 		)
 
 

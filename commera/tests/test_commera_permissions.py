@@ -63,7 +63,7 @@ class TestCommeraAdminRights(PermissionsTestCase):
 		self.assert_rights("Commera Settings", ("read",))
 
 	def test_a_commera_admin_manages_translations_and_theme_text(self):
-		for doctype, rights in (("Content Translation", RIGHTS), ("Theme Layout", RIGHTS[:3])):
+		for doctype, rights in (("Commera Content Translation", RIGHTS), ("Theme Layout", RIGHTS[:3])):
 			frappe.db.delete("Custom DocPerm", {"parent": doctype})
 			self.use_json_permissions(doctype)
 			self.assert_rights(doctype, rights)
@@ -91,12 +91,12 @@ class TestCommeraCustomDocPerm(PermissionsTestCase):
 		)
 
 	def test_the_patch_drops_rows_that_copy_the_doctype_permissions(self):
-		for doctype in ("Content Translation", "Theme Layout"):
+		for doctype in ("Commera Content Translation", "Theme Layout"):
 			self.copy_permissions_as_commera_did(doctype)
 
 		drop_commera_custom_docperms.execute()
 
-		for doctype in ("Content Translation", "Theme Layout"):
+		for doctype in ("Commera Content Translation", "Theme Layout"):
 			with self.subTest(doctype=doctype):
 				self.assertFalse(frappe.db.exists("Custom DocPerm", {"parent": doctype}))
 				roles = {row.role for row in frappe.get_meta(doctype).permissions}
@@ -113,11 +113,13 @@ class TestCommeraCustomDocPerm(PermissionsTestCase):
 		self.assertEqual(get_custom_rows("Commera Settings"), rows)
 
 	def test_the_patch_keeps_rows_a_merchant_changed(self):
-		self.copy_permissions_as_commera_did("Content Translation")
-		add_permission("Content Translation", "Sales User")
+		self.copy_permissions_as_commera_did("Commera Content Translation")
+		add_permission("Commera Content Translation", "Sales User")
 		self.copy_permissions_as_commera_did("Theme Layout")
 		frappe.db.set_value("Custom DocPerm", {"parent": "Theme Layout", "role": COMMERA_ADMIN}, "delete", 1)
-		before = {doctype: get_custom_rows(doctype) for doctype in ("Content Translation", "Theme Layout")}
+		before = {
+			doctype: get_custom_rows(doctype) for doctype in ("Commera Content Translation", "Theme Layout")
+		}
 
 		drop_commera_custom_docperms.execute()
 
@@ -126,14 +128,14 @@ class TestCommeraCustomDocPerm(PermissionsTestCase):
 				self.assertEqual(get_custom_rows(doctype), rows)
 
 	def test_a_role_added_to_the_doctype_json_applies_after_the_patch(self):
-		self.copy_permissions_as_commera_did("Content Translation")
+		self.copy_permissions_as_commera_did("Commera Content Translation")
 		drop_commera_custom_docperms.execute()
 		create_user(WEBSITE_MANAGER, "Website Manager")
 
 		# The next release adds a role to the JSON, and the migrate syncs it into DocPerm.
-		add_docperm("Content Translation", "Website Manager")
+		add_docperm("Commera Content Translation", "Website Manager")
 
-		self.assertTrue(frappe.has_permission("Content Translation", "read", user=WEBSITE_MANAGER))
+		self.assertTrue(frappe.has_permission("Commera Content Translation", "read", user=WEBSITE_MANAGER))
 
 
 def read_json_permissions(doc: Document) -> list[dict]:

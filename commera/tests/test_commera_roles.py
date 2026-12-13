@@ -39,7 +39,7 @@ GRANTED_ADMIN = "roles-granted-admin@example.com"
 GRANTED_USER = "roles-granted-user@example.com"
 LANDING_PICKER = "roles-landing-picker@example.com"
 LANDING_ADMIN = "roles-landing-admin@example.com"
-TRANSLATION_ROW = {"parent": "Content Translation", "role": COMMERA_ADMIN, "permlevel": 0}
+TRANSLATION_ROW = {"parent": "Commera Content Translation", "role": COMMERA_ADMIN, "permlevel": 0}
 ITEM_ROW = {"parent": "Item", "role": COMMERA_ADMIN, "permlevel": 0}
 
 
@@ -134,9 +134,9 @@ class TestCommeraRoles(IntegrationTestCase):
 
 	def test_the_translation_rights_patch_sets_only_the_missing_rights(self):
 		self.addCleanup(frappe.db.rollback)
-		customize_permissions("Content Translation")
+		customize_permissions("Commera Content Translation")
 		frappe.db.set_value("Custom DocPerm", TRANSLATION_ROW, {"delete": 0, "export": 1, "if_owner": 1})
-		other_roles = get_other_role_rows("Content Translation")
+		other_roles = get_other_role_rows("Commera Content Translation")
 
 		for _run in range(2):
 			grant_commera_admin_translation_rights.execute()
@@ -144,7 +144,7 @@ class TestCommeraRoles(IntegrationTestCase):
 		row = frappe.db.get_value("Custom DocPerm", TRANSLATION_ROW, ["*"], as_dict=True)
 		self.assertEqual([row[right] for right in ("read", "write", "create", "delete")], [1] * 4)
 		self.assertEqual((row.export, row.if_owner, row.submit), (1, 1, 0))
-		self.assertEqual(get_other_role_rows("Content Translation"), other_roles)
+		self.assertEqual(get_other_role_rows("Commera Content Translation"), other_roles)
 
 	def test_the_translation_rights_patch_adds_a_missing_row(self):
 		self.addCleanup(frappe.db.rollback)
@@ -159,12 +159,16 @@ class TestCommeraRoles(IntegrationTestCase):
 
 	def test_the_translation_rights_patch_leaves_json_permissions_alone(self):
 		self.addCleanup(frappe.db.rollback)
-		frappe.db.delete("Custom DocPerm", {"parent": ["in", ["Content Translation", "Theme Layout"]]})
+		frappe.db.delete(
+			"Custom DocPerm", {"parent": ["in", ["Commera Content Translation", "Theme Layout"]]}
+		)
 
 		grant_commera_admin_translation_rights.execute()
 
 		self.assertFalse(
-			frappe.db.exists("Custom DocPerm", {"parent": ["in", ["Content Translation", "Theme Layout"]]})
+			frappe.db.exists(
+				"Custom DocPerm", {"parent": ["in", ["Commera Content Translation", "Theme Layout"]]}
+			)
 		)
 
 	def test_the_stock_write_patch_lets_an_existing_admin_submit_stock_documents(self):

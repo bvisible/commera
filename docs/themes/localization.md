@@ -111,7 +111,7 @@ The `commera` SDK object gives store content in the language of the page. You do
 <h1>{{ product.title | e }}</h1>
 ```
 
-These objects come translated: products, product cards, cart lines, collections, menus, pages, the shop and SEO data. The values come from Content Translation records. A field without a translation falls back to `_()` of the source text, then to the source text.
+These objects come translated: products, product cards, cart lines, collections, menus, pages, the shop and SEO data. The values come from Commera Content Translation records. A field without a translation falls back to `_()` of the source text, then to the source text.
 
 `commera.format.product_url(handle)` gives a product link with the language prefix. Do not pass it through `url()` again.
 

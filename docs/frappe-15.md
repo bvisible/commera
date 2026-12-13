@@ -33,6 +33,12 @@ bench --site <site> execute commera.dormant.deactivate   # key off; the seeded r
 Left over while asleep: Commera's own pages (`/commera`) and its `commera.api.*` methods answer by direct address, under their usual permissions.
 Flipping the key needs a `bench restart`; `activate` and `deactivate` clear the cache themselves.
 
+## Names that collide with other apps
+
+A module name and a doctype name belong to a whole site, so two names Commera shares with other apps are renamed:
+the module `Payment Gateways` (the `payments` app owns it) is `Commera Payment Gateways`, and the doctype `Content Translation` (a theme owns it, with other fields) is `Commera Content Translation`.
+After each merge of upstream, run `python3 scripts/neoffice_renames.py`; `--check` lists what came back, and `commera/tests/test_neoffice_renames.py` fails on it.
+
 ## What Frappe 15 does not have
 
 These belong to Frappe 16 itself and have no counterpart on 15:

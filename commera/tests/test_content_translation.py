@@ -108,8 +108,10 @@ class TestContentTranslation(ProductDetailPriceTestCase):
 		second = register(PRODUCT, product.name, "display_name", "ar", "قميص الكتان")
 
 		self.assertEqual(first, second)
-		self.assertEqual(frappe.db.get_value("Content Translation", first, "translated_value"), "قميص الكتان")
-		duplicate = frappe.get_doc("Content Translation", first).as_dict()
+		self.assertEqual(
+			frappe.db.get_value("Commera Content Translation", first, "translated_value"), "قميص الكتان"
+		)
+		duplicate = frappe.get_doc("Commera Content Translation", first).as_dict()
 		duplicate.pop("name")
 		with self.assertRaises(frappe.UniqueValidationError):
 			frappe.get_doc(duplicate).insert()
@@ -118,7 +120,7 @@ class TestContentTranslation(ProductDetailPriceTestCase):
 		product = self.make_product("DESK")
 		translation = frappe.get_doc(
 			{
-				"doctype": "Content Translation",
+				"doctype": "Commera Content Translation",
 				"reference_doctype": PRODUCT,
 				"reference_name": product.name,
 				"reference_field": "display_name",
@@ -144,7 +146,7 @@ class TestContentTranslation(ProductDetailPriceTestCase):
 
 		def miss_the_first_lookup(doctype, *args, **kwargs):
 			# The other request inserted its row after this one looked.
-			if doctype == "Content Translation" and not lookups:
+			if doctype == "Commera Content Translation" and not lookups:
 				lookups.append(doctype)
 				return None
 			return original_get_value(doctype, *args, **kwargs)
@@ -153,7 +155,9 @@ class TestContentTranslation(ProductDetailPriceTestCase):
 			second = register(PRODUCT, product.name, "display_name", "ar", "قميص الكتان")
 
 		self.assertEqual(second, first)
-		self.assertEqual(frappe.db.get_value("Content Translation", first, "translated_value"), "قميص الكتان")
+		self.assertEqual(
+			frappe.db.get_value("Commera Content Translation", first, "translated_value"), "قميص الكتان"
+		)
 
 	def test_content_translations_stay_out_of_frappes_translation_dictionary(self):
 		product = self.make_product("DICT")
@@ -278,7 +282,7 @@ class TestContentTranslation(ProductDetailPriceTestCase):
 
 		frappe.delete_doc(PRODUCT, product.name)
 
-		self.assertFalse(frappe.db.exists("Content Translation", {"reference_name": product.name}))
+		self.assertFalse(frappe.db.exists("Commera Content Translation", {"reference_name": product.name}))
 
 
 class TestDoctypeResourcePages(IntegrationTestCase):

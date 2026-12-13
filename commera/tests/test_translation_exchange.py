@@ -58,7 +58,7 @@ def make_user(role: str) -> str:
 
 def translations_of(name: str) -> list[dict]:
 	return frappe.get_all(
-		"Content Translation",
+		"Commera Content Translation",
 		filters={"reference_name": name},
 		fields=["reference_field", "market", "translated_value", "source_hash", "modified"],
 		order_by="reference_field asc, market asc",
@@ -83,7 +83,7 @@ class TestTranslationExchange(IntegrationTestCase):
 
 	def stored(self, name, field="title", market=""):
 		filters = {"reference_name": name, "reference_field": field, "language": "ar", "market": market}
-		return frappe.db.get_value("Content Translation", filters, "translated_value")
+		return frappe.db.get_value("Commera Content Translation", filters, "translated_value")
 
 	def rows_of(self, content, name=None, field=None):
 		rows = [row for row in parse(content) if row["Identification"] == (name or self.note.name)]
@@ -403,7 +403,7 @@ class TestTranslationExchange(IntegrationTestCase):
 		self.assertEqual(report.updated, 1)
 		self.assertEqual([error["row"] for error in report.errors], [2])
 		filters = {"reference_name": self.note.name, "language": "en"}
-		stored = frappe.get_all("Content Translation", filters, ["market", "translated_value"])
+		stored = frappe.get_all("Commera Content Translation", filters, ["market", "translated_value"])
 		self.assertEqual([(row.market, row.translated_value) for row in stored], [("gulf", "Gulf note")])
 
 	def upload(self, rows):
@@ -537,7 +537,7 @@ class TestProductTranslationExchange(ProductDetailPriceTestCase):
 		self.assertEqual((title["Type"], title["Status"]), ("product", CURRENT))
 		self.assertEqual((report.updated, report.errors), (1, []))
 		stored = frappe.db.get_value(
-			"Content Translation",
+			"Commera Content Translation",
 			{"reference_name": product.name, "reference_field": "display_name", "language": "ar"},
 			"translated_value",
 		)

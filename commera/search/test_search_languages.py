@@ -229,7 +229,7 @@ class TestSearchLanguages(SearchCatalogue, IntegrationTestCase):
 	def test_the_like_fallback_skips_unpublished_languages(self):
 		with patch("commera.search.sync.frappe.enqueue"):
 			name = register(PRODUCT, self.blue, "display_name", "de", "Zzding Blau")
-		self.addCleanup(frappe.db.delete, "Content Translation", name)
+		self.addCleanup(frappe.db.delete, "Commera Content Translation", name)
 		frappe.set_user("Guest")
 		self.addCleanup(frappe.set_user, "Administrator")
 		self.assertTrue(search_query.use_qb_fallback({"search": "Zzd"}))
@@ -319,7 +319,7 @@ class TestSearchLanguages(SearchCatalogue, IntegrationTestCase):
 		self.use_gulf_market()
 		with patch("commera.search.sync.frappe.enqueue") as enqueue:
 			name = register(PRODUCT, self.blue, "display_name", "en", GULF_TITLE, market="gulf")
-		self.addCleanup(frappe.db.delete, "Content Translation", name)
+		self.addCleanup(frappe.db.delete, "Commera Content Translation", name)
 		self.assertEqual(upserts(enqueue), [(PRODUCT, self.blue)])
 
 		with patch("commera.search.sync.frappe.enqueue") as enqueue:
@@ -343,7 +343,7 @@ class TestSearchLanguages(SearchCatalogue, IntegrationTestCase):
 		self.assertEqual(self.product_names("zzmachin"), [self.blue])
 
 		with patch("commera.search.sync.frappe.enqueue") as enqueue:
-			frappe.delete_doc("Content Translation", name, ignore_permissions=True)
+			frappe.delete_doc("Commera Content Translation", name, ignore_permissions=True)
 		self.assertEqual(upserts(enqueue), [(PRODUCT, self.blue)])
 		sync.upsert_doc(PRODUCT, self.blue)
 		self.assertEqual(self.product_names("zzmachin"), [])
@@ -355,7 +355,7 @@ class TestSearchLanguages(SearchCatalogue, IntegrationTestCase):
 				register(PRODUCT, self.blue, "display_name", "de", "Zzding Blau"),
 			]
 		for name in names:
-			self.addCleanup(frappe.db.delete, "Content Translation", name)
+			self.addCleanup(frappe.db.delete, "Commera Content Translation", name)
 		self.assertEqual(upserts(enqueue), [])
 
 	def test_moving_a_translation_to_an_unpublished_language_drops_its_title(self):
@@ -520,7 +520,7 @@ class TestSearchLanguages(SearchCatalogue, IntegrationTestCase):
 				for product, title in titles.items()
 			]
 		# setUp rebuilds the index for the next test, so only the rows need removing.
-		self.addCleanup(frappe.db.delete, "Content Translation", {"name": ("in", names)})
+		self.addCleanup(frappe.db.delete, "Commera Content Translation", {"name": ("in", names)})
 		SqliteProductSearch().index_docs(PRODUCT, list(titles))
 		return names
 
@@ -569,7 +569,7 @@ class TestSearchLanguages(SearchCatalogue, IntegrationTestCase):
 
 	def edit_translation(self, name, **changes):
 		"""Save `changes` to a translation, then run the upserts it enqueued. Returns them."""
-		translation = frappe.get_doc("Content Translation", name)
+		translation = frappe.get_doc("Commera Content Translation", name)
 		with patch("commera.search.sync.frappe.enqueue") as enqueue:
 			translation.update(changes).save(ignore_permissions=True)
 		for doctype, record in upserts(enqueue):
@@ -660,7 +660,7 @@ class TestSearchLanguages(SearchCatalogue, IntegrationTestCase):
 		return row["content"]
 
 	def delete_translation(self, name, record):
-		frappe.db.delete("Content Translation", name)
+		frappe.db.delete("Commera Content Translation", name)
 		sync.upsert_doc(PRODUCT, record)
 
 

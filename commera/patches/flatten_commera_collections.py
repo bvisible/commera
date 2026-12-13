@@ -29,7 +29,7 @@ def add_titles():
 
 
 def move_title_translations():
-	translation = frappe.qb.DocType("Content Translation")
+	translation = frappe.qb.DocType("Commera Content Translation")
 	(
 		frappe.qb.update(translation)
 		.set(translation.reference_field, "title")

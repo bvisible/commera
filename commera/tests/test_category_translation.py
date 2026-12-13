@@ -133,7 +133,9 @@ class TestCategoryTranslation(IntegrationTestCase):
 		frappe.delete_doc(CATEGORY, entry)
 
 		self.assertFalse(
-			frappe.db.exists("Content Translation", {"reference_doctype": CATEGORY, "reference_name": entry})
+			frappe.db.exists(
+				"Commera Content Translation", {"reference_doctype": CATEGORY, "reference_name": entry}
+			)
 		)
 
 	def test_queuing_a_merge_keeps_the_sources_translations(self):
@@ -152,7 +154,9 @@ class TestCategoryTranslation(IntegrationTestCase):
 		self.assertEqual(dispatch.call_args.args, ("rename",))
 		self.assertTrue(frappe.db.exists(CATEGORY, other.name))
 		self.assertEqual(
-			frappe.db.get_value("Content Translation", {"reference_name": other.name}, "translated_value"),
+			frappe.db.get_value(
+				"Commera Content Translation", {"reference_name": other.name}, "translated_value"
+			),
 			"أخرى",
 		)
 
@@ -164,7 +168,9 @@ class TestCategoryTranslation(IntegrationTestCase):
 		frappe.db.rollback(save_point="translation_merge")
 		self.assertTrue(frappe.db.exists(CATEGORY, other.name))
 		self.assertEqual(
-			frappe.db.get_value("Content Translation", {"reference_name": other.name}, "translated_value"),
+			frappe.db.get_value(
+				"Commera Content Translation", {"reference_name": other.name}, "translated_value"
+			),
 			"أخرى",
 		)
 
@@ -177,7 +183,7 @@ class TestCategoryTranslation(IntegrationTestCase):
 			frappe.rename_doc(CATEGORY, self.entry.name, self.entry.name, merge=True)
 		self.assertEqual(
 			frappe.db.get_value(
-				"Content Translation", {"reference_name": self.entry.name}, "translated_value"
+				"Commera Content Translation", {"reference_name": self.entry.name}, "translated_value"
 			),
 			"قمصان",
 		)
@@ -186,9 +192,9 @@ class TestCategoryTranslation(IntegrationTestCase):
 		old = self.entry.name
 		new = f"renamed-{frappe.generate_hash(length=10)}"
 		frappe.rename_doc(CATEGORY, old, new)
-		self.assertFalse(frappe.db.exists("Content Translation", {"reference_name": old}))
+		self.assertFalse(frappe.db.exists("Commera Content Translation", {"reference_name": old}))
 		self.assertEqual(
-			frappe.db.get_value("Content Translation", {"reference_name": new}, "translated_value"),
+			frappe.db.get_value("Commera Content Translation", {"reference_name": new}, "translated_value"),
 			"قمصان",
 		)
 
@@ -200,7 +206,7 @@ class TestCategoryTranslation(IntegrationTestCase):
 		frappe.rename_doc(CATEGORY, other.name, self.entry.name, merge=True)
 
 		translations = frappe.get_all(
-			"Content Translation",
+			"Commera Content Translation",
 			filters={"reference_doctype": CATEGORY, "reference_name": ("in", [other.name, self.entry.name])},
 			fields=["reference_name", "reference_field", "translated_value"],
 			as_list=True,

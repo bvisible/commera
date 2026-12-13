@@ -162,7 +162,7 @@ class MerchantFeed:
 		add_google(item, "id", merchant_id(item_code))
 		if is_variant:
 			add_google(item, "item_group_id", merchant_id(product.configurator))
-			# The Item name has no Content Translation: a Frappe Translation, as for option names.
+			# The Item name has no Commera Content Translation: a Frappe Translation, as for option names.
 			add_google(item, "item_group_title", catalog.translate_term(style_name)[:MAX_TITLE_LENGTH])
 		add(item, "title", title[:MAX_TITLE_LENGTH])
 		add(item, "description", plain_text(content["description"])[:MAX_DESCRIPTION_LENGTH] or title)

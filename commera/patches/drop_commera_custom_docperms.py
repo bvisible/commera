@@ -16,7 +16,7 @@ COMMERA_DOCTYPES = (
 	# Not "Commera Settings": its JSON "All" row trips Semgrep's relaxed-permissions rule on edit.
 	"Commera Webhook",
 	"Theme Layout",
-	"Content Translation",
+	"Commera Content Translation",
 )
 RULE_FIELDS = ("role", "permlevel", "if_owner", "mask", *rights)
 

@@ -1,4 +1,4 @@
-"""Legacy pages, the summer theme and search read product titles from Content Translation."""
+"""Legacy pages, the summer theme and search read product titles from Commera Content Translation."""
 
 import json
 
@@ -71,7 +71,9 @@ class TestLegacyTitleReaders(ProductDetailPriceTestCase):
 		[record] = record_builder.build_product_search_records([self.product.name])
 		self.assertEqual(product_document(record)["title_ar"], ARABIC_TITLE)
 
-		frappe.db.delete("Content Translation", {"reference_name": self.product.name, "language": "ar"})
+		frappe.db.delete(
+			"Commera Content Translation", {"reference_name": self.product.name, "language": "ar"}
+		)
 		[record] = record_builder.build_product_search_records([self.product.name])
 		self.assertEqual(product_document(record)["title_ar"], "")
 

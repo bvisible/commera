@@ -113,7 +113,7 @@ class CommeraMarket(Document):
 		rebuild_if_market_prices_change(self, None)
 		reindex_market_records(self.name)
 		# An export would list them under a market an import refuses.
-		frappe.db.delete("Content Translation", {"market": self.name})
+		frappe.db.delete("Commera Content Translation", {"market": self.name})
 
 	def after_delete(self):
 		# robots.txt lists the market URLs it reads, so the row must be gone.

@@ -1,4 +1,4 @@
-"""The patch that moves the Shop Web Page Arabic content into Content Translation."""
+"""The patch that moves the Shop Web Page Arabic content into Commera Content Translation."""
 
 import csv
 import io
@@ -68,7 +68,7 @@ class ArabicArchiveTestCase(IntegrationTestCase):
 
 	def translations(self, doctype, name):
 		rows = frappe.get_all(
-			"Content Translation",
+			"Commera Content Translation",
 			filters={"reference_doctype": doctype, "reference_name": name, "language": "ar"},
 			fields=["reference_field", "translated_value", "source_hash"],
 		)
@@ -96,7 +96,7 @@ class TestMoveWebPageArabicContent(ArabicArchiveTestCase):
 		return page
 
 	def delete_pages(self):
-		frappe.db.delete("Content Translation", {"reference_name": ("in", self.pages or [""])})
+		frappe.db.delete("Commera Content Translation", {"reference_name": ("in", self.pages or [""])})
 		for name in self.pages:
 			frappe.delete_doc(PAGE, name, force=True, ignore_permissions=True)
 		frappe.db.commit()  # nosemgrep: frappe-manual-commit
@@ -143,7 +143,7 @@ class TestMoveWebPageArabicContent(ArabicArchiveTestCase):
 			(kept.route, ARABIC, "a translation was already saved"),
 		)
 		[log] = [frappe.get_doc("Error Log", name) for name in self.archive_logs()]
-		self.assertIn("Content Translation: 1.", log.error)
+		self.assertIn("Commera Content Translation: 1.", log.error)
 		self.assertIn(frappe.db.get_value("File", self.archive_files()[0], "file_name"), log.error)
 
 	def test_a_value_that_sanitising_changes_is_archived_raw(self):

@@ -11,7 +11,7 @@ from commera.localization.resources import get_translatable_fields
 KEY_FIELDS = ["reference_doctype", "reference_name", "reference_field", "language", "market"]
 
 
-class ContentTranslation(Document):
+class CommeraContentTranslation(Document):
 	# begin: auto-generated types
 	# This code is auto-generated. Do not modify anything in this block.
 
@@ -43,7 +43,7 @@ class ContentTranslation(Document):
 		if self.flags.refresh_source_hash or self.source_changed():
 			source = read_source(self.reference_doctype, self.reference_name, self.reference_field)
 			self.source_hash = get_source_hash(source)
-			if frappe.db.has_column("Content Translation", "source_text"):
+			if frappe.db.has_column("Commera Content Translation", "source_text"):
 				self.source_text = get_source_text(self.reference_doctype, self.reference_field, source)
 
 	def source_changed(self) -> bool:
@@ -55,4 +55,6 @@ class ContentTranslation(Document):
 
 
 def on_doctype_update():
-	frappe.db.add_unique("Content Translation", KEY_FIELDS, constraint_name="unique_content_translation")
+	frappe.db.add_unique(
+		"Commera Content Translation", KEY_FIELDS, constraint_name="unique_content_translation"
+	)

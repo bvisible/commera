@@ -1,4 +1,4 @@
-"""The patch that moves the Landing Page Settings Arabic fields into Content Translation."""
+"""The patch that moves the Landing Page Settings Arabic fields into Commera Content Translation."""
 
 from unittest.mock import patch
 
@@ -37,7 +37,7 @@ class TestMoveLandingPageArabicFields(ArabicArchiveTestCase):
 
 	def delete_translations(self):
 		frappe.db.delete(
-			"Content Translation",
+			"Commera Content Translation",
 			{"reference_doctype": LANDING_PAGE, "creation": (">=", self.started)},
 		)
 		frappe.db.commit()  # nosemgrep: frappe-manual-commit
@@ -148,7 +148,7 @@ class TestMoveLandingPageArabicFields(ArabicArchiveTestCase):
 			],
 		)
 		[log] = [frappe.get_doc("Error Log", name) for name in self.archive_logs()]
-		self.assertIn("Content Translation: 2.", log.error)
+		self.assertIn("Commera Content Translation: 2.", log.error)
 		assert_fields_removed(self)
 
 	def test_hostile_images_and_links_render_inert(self):

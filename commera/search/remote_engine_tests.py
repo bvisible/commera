@@ -196,7 +196,7 @@ class RemoteEngineTests(SearchCatalogue):
 		self.wait_for_writes()
 
 		def restore():
-			frappe.db.delete("Content Translation", {"name": ("in", names)})
+			frappe.db.delete("Commera Content Translation", {"name": ("in", names)})
 			self.engine.index_docs("Style Attribute Variant", [self.red])
 			self.wait_for_writes()
 

@@ -159,7 +159,7 @@ class TestTranslationsPage(TranslationsPageCase):
 		self.save({"resource": "note", "name": note.name, "field": "title", "value": "ملاحظة"})
 
 		rows = frappe.get_all(
-			"Content Translation",
+			"Commera Content Translation",
 			filters={"reference_name": note.name},
 			fields=["market", "translated_value"],
 			order_by="market asc",
@@ -237,7 +237,7 @@ class TestTranslationsPage(TranslationsPageCase):
 			)
 
 	def test_an_image_without_a_translation_is_not_missing(self):
-		frappe.db.delete("Content Translation", {"reference_doctype": "Landing Page Settings"})
+		frappe.db.delete("Commera Content Translation", {"reference_doctype": "Landing Page Settings"})
 		frappe.db.set_single_value(
 			"Landing Page Settings", {"gif_1": "/files/sale.gif", "gif_url_1": "/sale"}
 		)

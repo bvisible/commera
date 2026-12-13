@@ -101,9 +101,9 @@ before_uninstall = "commera.customizations.delete_customizations"
 after_app_install = [
 	"commera.storefront_plugins.sync_storefront_apps",
 	"commera.shipping.providers.validate_providers",
-	"commera.payment_gateways.connectors.validate_connectors",
+	"commera.commera_payment_gateways.connectors.validate_connectors",
 ]
-before_app_install = "commera.payment_gateways.connectors.refuse_bwh_payments"
+before_app_install = "commera.commera_payment_gateways.connectors.refuse_bwh_payments"
 before_app_uninstall = "commera.shipping.providers.disable_app_profiles"
 
 commera_hooks = {
@@ -112,7 +112,7 @@ commera_hooks = {
 		"Shiprocket Shipping Settings",
 		"AfterShip Shipping Settings",
 	],
-	# Record fields merchants translate into Content Translation. Other apps add their own here.
+	# Record fields merchants translate into Commera Content Translation. Other apps add their own here.
 	"translatable_resources": [
 		{
 			"type": "product",
@@ -463,7 +463,7 @@ doc_events = {
 			"commera.storefront_cache.bump_catalog",
 		],
 	},
-	"Content Translation": {
+	"Commera Content Translation": {
 		"on_update": [
 			"commera.search.translations.on_translation_change",
 			"commera.storefront_cache.bump_catalog_and_shop",
@@ -644,7 +644,7 @@ ignore_links_on_delete = [
 	# A use is never given back, so its row outlives a deleted order.
 	"Commera Discount Use",
 	# Lets a record go even when its app does not hook delete_translations on on_trash.
-	"Content Translation",
+	"Commera Content Translation",
 ]
 
 # Apps
@@ -811,7 +811,7 @@ override_whitelisted_methods = {
 	# Carriers set up before the move still post to the bwh_shipping URL; drop once they use the new one.
 	"bwh_shipping.bwh_shipping.webhook.handle": "commera.shipping.webhook.handle",
 	# Gateway dashboards set up before the move still post to the bwh_payments URL.
-	"bwh_payments.bwh_payments.webhook.handle": "commera.payment_gateways.api.handle_webhook",
+	"bwh_payments.bwh_payments.webhook.handle": "commera.commera_payment_gateways.api.handle_webhook",
 }
 #
 # each overriding function accepts a `data` argument;

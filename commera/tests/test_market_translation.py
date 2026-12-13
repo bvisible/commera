@@ -95,7 +95,7 @@ class TestMarketTranslationLookup(IntegrationTestCase):
 		second = register("Note", self.note.name, "title", "ar", "ثانية", market="PRIMARY")
 
 		self.assertEqual(first, second)
-		self.assertEqual(frappe.db.get_value("Content Translation", first, "market"), "")
+		self.assertEqual(frappe.db.get_value("Commera Content Translation", first, "market"), "")
 		self.assertEqual(self.title(self.note, self.gulf), ("ثانية", CURRENT))
 
 	def test_a_translation_for_a_market_that_does_not_exist_is_refused(self):
@@ -104,7 +104,7 @@ class TestMarketTranslationLookup(IntegrationTestCase):
 		with self.assertRaises(frappe.DoesNotExistError):
 			frappe.get_doc(
 				{
-					"doctype": "Content Translation",
+					"doctype": "Commera Content Translation",
 					"reference_doctype": "Note",
 					"reference_name": self.note.name,
 					"reference_field": "title",
@@ -119,7 +119,7 @@ class TestMarketTranslationLookup(IntegrationTestCase):
 		second = register("Note", self.note.name, "title", "ar", "ثانية", market="gulf")
 
 		self.assertEqual(first, second)
-		self.assertEqual(frappe.db.get_value("Content Translation", first, "market"), "gulf")
+		self.assertEqual(frappe.db.get_value("Commera Content Translation", first, "market"), "gulf")
 
 	def test_a_disabled_market_translation_shows_in_an_admin_preview_only(self):
 		register("Note", self.note.name, "title", "ar", "ملاحظة")
@@ -156,7 +156,9 @@ class TestMarketTranslationLookup(IntegrationTestCase):
 
 		frappe.delete_doc("Commera Market", "gulf", ignore_permissions=True)
 
-		markets = frappe.get_all("Content Translation", {"reference_name": self.note.name}, pluck="market")
+		markets = frappe.get_all(
+			"Commera Content Translation", {"reference_name": self.note.name}, pluck="market"
+		)
 		self.assertEqual(markets, [""])
 
 

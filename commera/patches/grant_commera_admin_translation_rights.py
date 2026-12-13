@@ -6,7 +6,7 @@ from commera.roles import COMMERA_ADMIN, add_admin_permission
 # Rights translation writes check. Granted once here; a migrate never grants them again.
 TRANSLATION_RIGHTS = {
 	"Theme Layout": ("read", "write", "create"),
-	"Content Translation": ("read", "write", "create", "delete"),
+	"Commera Content Translation": ("read", "write", "create", "delete"),
 }
 
 

@@ -259,7 +259,7 @@ class TestShopWebPageTranslation(ShopWebPageTestCase):
 
 		self.assertFalse(
 			frappe.db.exists(
-				"Content Translation", {"reference_doctype": PAGE, "reference_name": self.page.name}
+				"Commera Content Translation", {"reference_doctype": PAGE, "reference_name": self.page.name}
 			)
 		)
 

@@ -1,4 +1,4 @@
-"""Copy each Shop Web Page's Arabic content into an Arabic Content Translation row, then drop the column.
+"""Copy each Shop Web Page's Arabic content into an Arabic Commera Content Translation row, then drop the column.
 Model sync leaves the column of the removed field in place, so this patch still reads it."""
 
 import frappe

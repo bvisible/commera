@@ -1,4 +1,4 @@
-"""Copy the Landing Page Settings Arabic GIFs, banner and their links into Arabic Content Translation rows,
+"""Copy the Landing Page Settings Arabic GIFs, banner and their links into Arabic Commera Content Translation rows,
 move the Arabic hero banners into the hero banner table as Arabic rows, then delete the Arabic fields."""
 
 import frappe

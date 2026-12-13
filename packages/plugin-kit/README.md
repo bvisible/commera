@@ -222,10 +222,10 @@ commera_hooks = {
 | --- | --- |
 | `type` | A short name, unique across apps. The translation CSV names the resource by it. |
 | `doctype` | The doctype that holds the records. |
-| `fields` | The fields a merchant can translate. Only these fields take a Content Translation. |
+| `fields` | The fields a merchant can translate. Only these fields take a Commera Content Translation. |
 | `label` | The name the merchant sees. Defaults to the doctype. |
 
-Each translation is a Content Translation record. Read the fields in the shopper's language with `translate()`:
+Each translation is a Commera Content Translation record. Read the fields in the shopper's language with `translate()`:
 
 ```python
 from commera.localization import translate

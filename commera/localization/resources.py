@@ -69,7 +69,7 @@ class EntryPage:
 @dataclass(frozen=True)
 class TranslatableResource:
 	"""A kind of translatable content. Consumers read and write through this interface only,
-	so the storage behind it (Content Translation rows, theme layout JSON) stays the adapter's business."""
+	so the storage behind it (Commera Content Translation rows, theme layout JSON) stays the adapter's business."""
 
 	type: str
 	label: str
@@ -195,7 +195,7 @@ class TranslatableResource:
 
 @dataclass(frozen=True)
 class DoctypeResource(TranslatableResource):
-	"""Fields of a doctype, translated in Content Translation rows, read one batch of records at a time.
+	"""Fields of a doctype, translated in Commera Content Translation rows, read one batch of records at a time.
 	An entry's key is [record name, field]: by name, then by the field's place in the hook entry."""
 
 	doctype: str

@@ -38,7 +38,7 @@ class TestShopWebPageBodySanitizing(ShopWebPageTestCase):
 
 	def write_translation(self, field, value):
 		name = register(PAGE, self.page.name, field, "ar", "placeholder")
-		frappe.db.set_value("Content Translation", name, "translated_value", value)
+		frappe.db.set_value("Commera Content Translation", name, "translated_value", value)
 
 	def write_page(self, **values):
 		frappe.db.set_value(PAGE, self.page.name, values)
@@ -86,7 +86,7 @@ class TestShopWebPageEscaping(ShopWebPageTestCase):
 		self.page = self.make_page(meta_description=ATTRIBUTE_INJECTION)
 		for field, value in (("title", TAG_INJECTION), ("meta_title", ATTRIBUTE_INJECTION)):
 			name = register(PAGE, self.page.name, field, "ar", "placeholder")
-			frappe.db.set_value("Content Translation", name, "translated_value", value)
+			frappe.db.set_value("Commera Content Translation", name, "translated_value", value)
 		self.saved_form_dict = frappe.local.form_dict
 		self.addCleanup(setattr, frappe.local, "form_dict", self.saved_form_dict)
 
