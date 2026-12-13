@@ -15,12 +15,17 @@
     <h1 class="text-2xl font-medium text-gray-900">{{ _("Confirm your subscription") }}</h1>
     {# Link previewers and prefetchers run no script, so only a real browser spends the code. #}
     {# Coming back to this page must not spend the code a second time, so the history entry remembers the first submit. #}
-    <form method="post" action="/api/v2/method/commera.api.storefront.shop.confirm_newsletter_subscription" class="mt-6" x-data
-        x-init="if (!history.state?.newsletter_confirmed) { history.replaceState({ ...history.state, newsletter_confirmed: true }, ''); $el.submit(); }">
+    <form id="newsletter-confirmation" method="post" action="/api/v2/method/commera.api.storefront.shop.confirm_newsletter_subscription" class="mt-6">
         <input type="hidden" name="code" value="{{ code|e }}">
         {% if signed_in %}<input type="hidden" name="csrf_token" value="{{ frappe.session.csrf_token }}">{% endif %}
         <button type="submit" class="inline-block bg-primary text-white rounded-lg px-8 py-2">{{ _("Confirm subscription") }}</button>
     </form>
+    <script>
+        if (!(history.state && history.state.newsletter_confirmed)) {
+            history.replaceState(Object.assign({}, history.state, { newsletter_confirmed: true }), "");
+            document.getElementById("newsletter-confirmation").submit();
+        }
+    </script>
     {% endif %}
 </div>
 {% endblock %}

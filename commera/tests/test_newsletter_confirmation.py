@@ -159,5 +159,7 @@ class TestNewsletterConfirmation(IntegrationTestCase):
 		self.assertEqual(response.status_code, 200)
 		self.assertIn("commera.api.storefront.shop.confirm_newsletter_subscription", body)
 		self.assertIn(f'value="{code}"', body)
+		# A plain script: the storefront layout of a Frappe 15 site does not start Alpine on this page.
+		self.assertIn('document.getElementById("newsletter-confirmation").submit()', body)
 		self.assertEqual(self.members(), 0)
 		self.assertTrue(frappe.cache.get_value(shop.get_newsletter_confirmation_key(code)))
