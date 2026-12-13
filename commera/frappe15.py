@@ -5,8 +5,9 @@ Each part adds a name only when Frappe lacks it, so Frappe 16 is untouched. To r
 import re
 import sys
 import types
+from contextlib import contextmanager
 from dataclasses import dataclass
-from functools import wraps
+from functools import cache, wraps
 
 import frappe
 
@@ -111,6 +112,13 @@ def _client_cache():
 		def get_doc(self, doctype, name=None):
 			return frappe.get_cached_doc(doctype, name)
 
+		def delete_value(self, keys, *args, **kwargs):
+			"""Frappe 16 caches a table's columns in `table_columns::<table>`; Frappe 15 in a hash."""
+			for key in [keys] if isinstance(keys, str) else keys:
+				if key.startswith("table_columns::"):
+					frappe.cache.hdel("table_columns", key.split("::", 1)[1])
+			return frappe.cache.delete_value(keys, *args, **kwargs)
+
 		def __getattr__(self, name):
 			return getattr(frappe.cache, name)
 
@@ -174,6 +182,115 @@ def _get_controller():
 		from frappe.model.document import get_controller
 
 		base_document.get_controller = get_controller
+
+
+def _extended_doctype_classes():
+	"""Frappe 16 mixes the classes of the `extend_doctype_class` hook into a doctype's controller; Frappe 15 has no such hook."""
+	import frappe.model.document as document
+
+	if hasattr(document, "_get_extended_class"):
+		return
+	import_controller = document.import_controller
+
+	def import_extended_controller(doctype):
+		controller = import_controller(doctype)
+		extensions = frappe.get_hooks("extend_doctype_class", {}).get(doctype)
+		if not extensions:
+			return controller
+		return _extended_class((*(frappe.get_attr(path) for path in reversed(extensions)), controller))
+
+	document.import_controller = import_extended_controller
+
+
+@cache
+def _extended_class(bases):
+	base = bases[-1]
+	return type(
+		f"Extended{base.__name__}",
+		bases,
+		{"__reduce__": _reduce_extended_instance, "__module__": base.__module__},
+	)
+
+
+def _reduce_extended_instance(doc):
+	return (_rebuild_extended_instance, (type(doc).__bases__,), doc.__getstate__())
+
+
+def _rebuild_extended_instance(bases):
+	extended = _extended_class(bases)
+	return extended.__new__(extended)
+
+
+def _resolve_redirect():
+	"""Frappe 16 applies no redirect rule to a path whose cached answer is `False`; Frappe 15 tests only for a rule."""
+	import inspect
+
+	import frappe.website.path_resolver as path_resolver
+
+	original = path_resolver.resolve_redirect
+	if "redirect_to is False" in inspect.getsource(original):
+		return
+
+	@wraps(original)
+	def resolve_redirect(path, query_string=None):
+		if frappe.cache.hget("website_redirects", path or "/") is False:
+			return None
+		return original(path, query_string)
+
+	path_resolver.resolve_redirect = resolve_redirect
+
+
+def _value_cache_on_document_change():
+	"""Frappe 16 drops a doctype's cached `get_value` results when one of its documents changes; Frappe 15 does not."""
+	import inspect
+
+	original = frappe.clear_document_cache
+	if "value_cache" in inspect.getsource(original):
+		return
+
+	@wraps(original)
+	def clear_document_cache(doctype, name=None):
+		cache = getattr(getattr(frappe.local, "db", None), "value_cache", None)
+		for key in [
+			key for key in cache or () if key == doctype or (isinstance(key, tuple) and key[0] == doctype)
+		]:
+			del cache[key]
+		return original(doctype, name)
+
+	frappe.clear_document_cache = clear_document_cache
+
+
+def _meta_valid_fields():
+	"""Frappe 16 names `Meta.get_valid_columns` `get_valid_fields`; the old name now goes through the new one."""
+	from frappe.model.meta import Meta
+
+	if hasattr(Meta, "get_valid_fields"):
+		return
+	Meta.get_valid_fields = Meta.get_valid_columns
+	Meta.get_valid_columns = lambda self: self.get_valid_fields()
+
+
+def _transaction_control():
+	"""Frappe 16 makes commit and rollback do nothing while `_disable_transaction_control` is above 0."""
+	import inspect
+
+	from frappe.database.database import Database
+
+	if "_disable_transaction_control" in inspect.getsource(Database.commit):
+		return
+	commit, rollback = Database.commit, Database.rollback
+	Database._disable_transaction_control = 0
+
+	def commit_unless_disabled(self, *args, **kwargs):
+		if not self._disable_transaction_control:
+			return commit(self, *args, **kwargs)
+
+	def rollback_unless_disabled(self, *args, save_point=None, **kwargs):
+		if save_point or not self._disable_transaction_control:
+			return rollback(self, *args, save_point=save_point, **kwargs)
+
+	Database.commit = commit_unless_disabled
+	Database.rollback = rollback_unless_disabled
 
 
 def _sqlite_search():
@@ -251,9 +368,45 @@ def _test_base_classes():
 		patch_hooks = staticmethod(patch_hooks_function)
 		change_settings = staticmethod(change_settings_function)
 
+		@contextmanager
+		def assertQueryCount(self, count, query_type=None):
+			queries = []
+
+			def sql_with_count(*args, **kwargs):
+				result = original_sql(*args, **kwargs)
+				queries.append(str(args[0].last_query))
+				return result
+
+			original_sql = frappe.db.__class__.sql
+			frappe.db.__class__.sql = sql_with_count
+			try:
+				yield
+				if query_type:
+					queries[:] = [
+						q for q in queries if re.match(r"\s*\(*\s*(\w+)", q)[1].lower() in query_type
+					]
+				self.assertLessEqual(len(queries), count, msg="Queries executed: \n" + "\n\n".join(queries))
+			finally:
+				frappe.db.__class__.sql = original_sql
+
+		def run(self, result=None):
+			# A test that sets `frappe.local.request` must not leave it to the next one, as in Frappe 16.
+			request = getattr(frappe.local, "request", None)
+			try:
+				return super().run(result)
+			finally:
+				if request is None:
+					if hasattr(frappe.local, "request"):
+						del frappe.local.request
+				else:
+					frappe.local.request = request
+
 		@classmethod
 		def setUpClass(cls):
 			super().setUpClass()
+			# Frappe 15's own test records leave a request behind; Frappe 16 starts a class without one.
+			if hasattr(frappe.local, "request"):
+				del frappe.local.request
 			# In the class set-up, not in `setUp`: a test class that defines its own `setUp` does not call this one.
 			only_for = patch.object(frappe, "only_for", _only_for_as_in_frappe_16)
 			only_for.start()
@@ -603,6 +756,17 @@ def _list_terms():
 	DatabaseQuery.validate_generated_query = validate_generated_query_without_terms
 
 
+def parse_truncated_fiscal_year(doc, variable):
+	"""`.TFY.` in a naming series (2026-2027 reads 26-27): ERPNext 16 resolves it, ERPNext 15 does not know it."""
+	import inspect
+
+	from erpnext.accounts import utils
+
+	if "truncate" in inspect.signature(utils.get_fiscal_year).parameters:
+		return utils.parse_naming_series_variable(doc, variable)
+	return "-".join(part[-2:] for part in utils.parse_naming_series_variable(doc, "FY").split("-"))
+
+
 def get_default_bank_cash_account(*args, fetch_balance=True, **kwargs):
 	"""ERPNext 16 takes `fetch_balance=False` to skip the balance lookup; ERPNext 15 always does it, which is harmless."""
 	import inspect
@@ -739,11 +903,16 @@ def _in_test():
 
 		@in_test.setter
 		def in_test(self, value):
+			# Frappe 15 code reads the flag, so setting `frappe.in_test` has to move it too.
+			if self._in_test_override is None:
+				self._flag_before = frappe.flags.in_test
 			self._in_test_override = value
+			frappe.flags.in_test = value
 
 		@in_test.deleter
 		def in_test(self):
 			self._in_test_override = None
+			frappe.flags.in_test = self._flag_before
 
 	frappe.__class__ = FrappeWithInTest
 
@@ -769,6 +938,11 @@ def apply():
 	_cloud_settings()
 	_http_cache()
 	_get_controller()
+	_extended_doctype_classes()
+	_resolve_redirect()
+	_value_cache_on_document_change()
+	_meta_valid_fields()
+	_transaction_control()
 	_document_methods()
 	_sqlite_search()
 	_test_base_classes()

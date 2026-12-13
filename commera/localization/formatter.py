@@ -9,7 +9,7 @@ from babel.dates import format_date
 from frappe import _
 from frappe.locale import get_number_format
 from frappe.model.meta import get_field_precision
-from frappe.utils.data import cstr, flt, fmt_money, getdate
+from frappe.utils.data import cstr, flt, fmt_money, get_currency_precision, getdate
 from frappe.utils.number_format import NumberFormat
 
 from commera.localization.date_formats import DATE_STYLES, DateFormats, get_babel_locale
@@ -130,6 +130,10 @@ def get_money_format(currency: str) -> dict:
 def get_money_precision(currency: str) -> int:
 	"""format_value's precision for a Currency field: the System Settings currency precision, else
 	that of the currency's format (under "Use Number Format from Currency") or the system format."""
+	# //// Neoffice — Frappe 15 reads an explicit currency precision of 0 as unset. To remove when the fleet runs Frappe 16.
+	currency_precision = get_currency_precision()
+	if currency_precision is not None:
+		return currency_precision
 	return get_field_precision(frappe._dict(fieldtype="Currency"), currency=currency)
 
 

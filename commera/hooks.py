@@ -894,3 +894,7 @@ scheduler_events = {
 }
 
 email_as_user_id_in_tests = True
+
+# //// Neoffice — `.TFY.` in the naming series is an ERPNext 16 variable; ERPNext 16 keeps answering it first.
+# To remove when the fleet runs Frappe 16.
+naming_series_variables = {"TFY": "commera.frappe15.parse_truncated_fiscal_year"}
