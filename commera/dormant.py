@@ -1,6 +1,6 @@
 # //// Neoffice — added file (no upstream equivalent)
 """A site runs Commera only once its site_config says `commera_active: 1`; until then the app is installed but asleep.
-Its hooks, data patches, web pages and templates are hidden, and an install or migrate syncs its doctypes alone."""
+Its hooks, data patches, web pages, templates and whitelisted methods are hidden, and an install or migrate syncs its doctypes alone."""
 
 import os
 
@@ -77,6 +77,28 @@ def install():
 	dashboard.make_records_in_module = make_records_in_module
 	hide_web_pages(package)
 	hide_templates()
+	hide_methods()
+
+
+def hide_methods():
+	"""Frappe lets a visitor call any whitelisted function, `/api/method/commera.api.signup.send_signup_otp` included."""
+	for name in ("whitelisted", "guest_methods"):
+		current = getattr(frappe, name)
+		if getattr(current, "commera_dormant", False):
+			continue
+
+		class SleepingMethods(type(current)):
+			commera_dormant = True
+
+			def __contains__(self, method):
+				return super().__contains__(method) and (is_active() or not belongs_to_app(method))
+
+		setattr(frappe, name, SleepingMethods(current))
+
+
+def belongs_to_app(method) -> bool:
+	module = getattr(method, "__module__", None) or ""
+	return module == APP or module.startswith(APP + ".")
 
 
 def hide_web_pages(package: str):

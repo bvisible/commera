@@ -182,6 +182,18 @@ class TestDormantSite(IntegrationTestCase):
 			self.assertEqual(TemplatePage("404").app, dormant.APP)
 			self.assertTrue(TemplatePage("cart/cart").can_render())
 
+	def test_a_sleeping_site_refuses_visitors_the_methods_of_commera(self):
+		from commera.api.search import typeahead
+
+		with site_config(0):
+			self.assertNotIn(typeahead, frappe.whitelisted)
+			self.assertNotIn(typeahead, frappe.guest_methods)
+			self.assertIn(frappe.ping, frappe.guest_methods)
+			self.assertIn(frappe.client.get_list, frappe.whitelisted)
+		with site_config(1):
+			self.assertIn(typeahead, frappe.whitelisted)
+			self.assertIn(typeahead, frappe.guest_methods)
+
 	def test_a_sleeping_site_keeps_its_robots_txt(self):
 		from commera.migrate import setup_robots_txt
 
