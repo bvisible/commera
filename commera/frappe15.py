@@ -357,6 +357,57 @@ def _cache_get_value():
 	RedisWrapper.get_value = get_value
 
 
+def _free_items():
+	"""ERPNext 15 prices a row at 0 back to its list price; a row its discount covers in full stays free, as in 16."""
+	try:
+		from erpnext.controllers.taxes_and_totals import calculate_taxes_and_totals
+	except ImportError:
+		return
+
+	if hasattr(calculate_taxes_and_totals, "calculate_item_rate"):
+		return
+	original = calculate_taxes_and_totals.calculate_item_values
+
+	@wraps(original)
+	def calculate_item_values(self):
+		free_rows = [
+			item
+			for item in self.doc.items
+			if not frappe.utils.flt(item.rate)
+			and frappe.utils.flt(item.price_list_rate) > 0
+			and not frappe.utils.flt(item.discount_percentage)
+			and frappe.utils.flt(item.discount_amount) >= frappe.utils.flt(item.price_list_rate)
+		]
+		for item in free_rows:
+			item.discount_percentage = 100
+		try:
+			original(self)
+		finally:
+			for item in free_rows:
+				item.discount_percentage = 0
+
+	calculate_taxes_and_totals.calculate_item_values = calculate_item_values
+
+
+def _cache_set_value():
+	"""Frappe 16 keeps a value it sets in the request's local cache even with an expiry; Frappe 15 left a stale copy."""
+	import inspect
+
+	from frappe.utils.redis_wrapper import RedisWrapper
+
+	original = RedisWrapper.set_value
+	if "if not expires_in_sec" not in inspect.getsource(original):
+		return
+
+	@wraps(original)
+	def set_value(self, key, val, user=None, expires_in_sec=None, shared=False):
+		result = original(self, key, val, user=user, expires_in_sec=expires_in_sec, shared=shared)
+		frappe.local.cache[self.make_key(key, user, shared)] = val
+		return result
+
+	RedisWrapper.set_value = set_value
+
+
 def _sendmail_wrapper():
 	"""`frappe.sendmail(wrapper=, add_css=)` is Frappe 16; Frappe 15 renders the body inside the call,
 	so context variables carry the choices to `get_template` and `inline_style_in_html`."""
@@ -441,6 +492,56 @@ def _query_or_filters():
 	Engine.get_query = get_query
 
 
+def _lists_with_database_query() -> bool:
+	"""Frappe 16 lists with its own engine, though its `get_list` docstring still names the old module: read the call."""
+	import inspect
+
+	return "frappe.model.db_query.DatabaseQuery(" in inspect.getsource(frappe.get_list)
+
+
+def _list_offset():
+	"""`get_all(…, offset=n)` is Frappe 16: Frappe 15 calls it `limit_start`."""
+	import inspect
+
+	from frappe.model.db_query import DatabaseQuery
+
+	if not _lists_with_database_query() or "offset" in inspect.signature(DatabaseQuery.execute).parameters:
+		return
+	execute = DatabaseQuery.execute
+
+	@wraps(execute)
+	def execute_with_offset(self, *args, offset=None, **kwargs):
+		if offset is not None:
+			kwargs["limit_start"] = offset
+		return execute(self, *args, **kwargs)
+
+	DatabaseQuery.execute = execute_with_offset
+
+
+def _single_value_lock():
+	"""`frappe.db.get_single_value(…, for_update=True)` is Frappe 16: a locking read of the Single, never cached."""
+	import inspect
+
+	from frappe.database.database import Database
+	from frappe.utils import cast as cast_fieldtype
+
+	original = Database.get_single_value
+	if "for_update" in inspect.signature(original).parameters:
+		return
+
+	@wraps(original)
+	def get_single_value(self, doctype, fieldname, cache=True, *, for_update=False, **kwargs):
+		field = frappe.get_meta(doctype).get_field(fieldname) if for_update else None
+		if not field:
+			return original(self, doctype, fieldname, cache, **kwargs)
+		rows = frappe.qb.get_query(
+			table="Singles", filters={"doctype": doctype, "field": fieldname}, fields="value", for_update=True
+		).run()
+		return cast_fieldtype(field.fieldtype, rows[0][0] if rows else None)
+
+	Database.get_single_value = get_single_value
+
+
 def _list_terms():
 	"""`get_list` taking query terms in `fields` and criteria in `filters` is Frappe 16: they are compiled and added after Frappe 15's checks.
 	The subquery check still runs on the query without them: they come from our code, never from a request."""
@@ -450,9 +551,7 @@ def _list_terms():
 	from frappe.query_builder.terms import NamedParameterWrapper
 	from pypika.terms import Criterion
 
-	# Frappe 15 lists with `frappe.model.db_query.DatabaseQuery`; Frappe 16 lists with its own query engine, and its
-	# `get_list` docstring still names the old module, so the call itself is what is looked for.
-	if "frappe.model.db_query.DatabaseQuery(" not in inspect.getsource(frappe.get_list):
+	if not _lists_with_database_query():
 		return
 	if not (hasattr(DatabaseQuery, "prepare_args") and hasattr(DatabaseQuery, "validate_generated_query")):
 		return
@@ -653,9 +752,13 @@ def apply():
 	_desk_app_pattern()
 	_rate_limit()
 	_cache_get_value()
+	_cache_set_value()
 	_sendmail_wrapper()
+	_free_items()
 	_query_or_filters()
 	_list_terms()
+	_list_offset()
+	_single_value_lock()
 	_database_methods()
 	_document_cache_key()
 	_currency_precision()
