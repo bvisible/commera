@@ -1,0 +1,34 @@
+# //// Neoffice — added file (no upstream equivalent)
+"""Each part of the webshop migration sits behind its own `site_config` key, off by default: a site that sets
+none runs Commera exactly as upstream does. The migration tool itself answers to `commera_webshop_migration`."""
+
+import frappe
+
+KEYS = {
+	"migration": "commera_webshop_migration",
+	"slug_from_name": "commera_slug_from_name",
+	"price_on_request": "commera_price_on_request",
+	"stock_group": "commera_stock_warehouse_group",
+	"stock_uom_factor": "commera_stock_uom_factor",
+	"stock_expired_batches": "commera_stock_expired_batches",
+	"backorder": "commera_backorder",
+	"descriptions": "commera_product_descriptions",
+	"specifications": "commera_product_specifications",
+	"videos": "commera_product_videos",
+	"tabs": "commera_product_tabs",
+	"offers": "commera_product_offers",
+	"trust_items": "commera_trust_items",
+	"ranking": "commera_product_ranking",
+	"category_slideshow": "commera_category_slideshow",
+	"featured_products": "commera_featured_products",
+}
+
+
+def is_on(name: str) -> bool:
+	"""Whether the site in hand has switched the named part on. A site with no `conf` has nothing on."""
+	conf = getattr(frappe.local, "conf", None)
+	return bool(conf and conf.get(KEYS[name]))
+
+
+def get_active_names() -> list[str]:
+	return [name for name in KEYS if is_on(name)]

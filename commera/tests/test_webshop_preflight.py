@@ -8,29 +8,13 @@ import re
 import frappe
 
 from commera.tests import webshop_stand_ins
-from commera.tests.test_product_onboarding import ProductOnboardingTestCase
+from commera.tests.webshop_catalog_support import IsolatedOnboarding
 from commera.webshop_catalog.preflight import get_preflight_report, is_webshop_installed, render_report
 
 WRITE_STATEMENT = re.compile(r"^\s*(insert|update|delete|replace|alter|create|drop|truncate|rename)\b", re.I)
 
 
-class PreflightTestCase(ProductOnboardingTestCase):
-	def setUp(self):
-		# Each test starts from an empty webshop: the class-wide rollback comes only when the class ends.
-		frappe.db.savepoint("preflight_test")
-		self.forget_settings()
-		super().setUp()
-
-	def tearDown(self):
-		frappe.db.rollback(save_point="preflight_test")
-		self.forget_settings()
-		super().tearDown()
-
-	def forget_settings(self):
-		"""The rollback does not reach the cached copy of a Single, whose timestamp then looks newer."""
-		frappe.clear_document_cache("Commera Settings", "Commera Settings")
-		frappe.db.value_cache.pop("Commera Settings", None)
-
+class PreflightTestCase(IsolatedOnboarding):
 	def make_website_item(self, item_code, **fields):
 		return frappe.get_doc(
 			{"doctype": "Website Item", "item_code": item_code, "web_item_name": item_code, **fields}
@@ -358,6 +342,13 @@ class TestPreflightWarningsAndContents(StandInTestCase):
 		self.assertEqual(contents["ranking"], 1)
 		self.assertEqual(contents["short_description"], 1)
 		self.assertEqual(contents["long_description"], 1)
+
+	def test_a_default_image_focus_is_not_a_content(self):
+		centred, moved = self.make_priced_plain_item(), self.make_priced_plain_item()
+		self.make_website_item(centred, published=1, image_focus="Center")
+		self.make_website_item(moved, published=1, image_focus="Top")
+
+		self.assertEqual(get_preflight_report()["contents"]["image_focus"], 1)
 
 
 class TestPreflightIsReadOnly(StandInTestCase):

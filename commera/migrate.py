@@ -27,6 +27,7 @@ from commera.search.result_card import DEFAULT_RESULT_FIELDS, RESULT_CARD_CATALO
 from commera.shipping.providers import get_offline_profile, validate_providers
 from commera.shop_themes.doctype.shop_theme_settings.shop_theme_settings import seed_default_routes
 from commera.storefront_plugins import sync_storefront_apps
+from commera.webshop_catalog.fields import install_active_fields  # //// Neoffice — see after_migrate
 
 # Sentinel marking the robots.txt value as ours; absent from a non-blank value, an admin owns it.
 ROBOTS_MARKER = "# managed by commera"
@@ -104,6 +105,8 @@ def after_migrate():
 	# //// Neoffice — same as after_install: Frappe 15 skips the importable_doctypes hook.
 	frappe15.import_shop_themes()
 	create_customizations()
+	# //// Neoffice — the custom fields of the webshop migration parts a site has switched on, none by default.
+	install_active_fields()
 	ensure_performance_indexes()
 	sync_storefront_apps()
 	create_payment_modes()

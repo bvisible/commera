@@ -31,6 +31,7 @@ from commera.plugin_events import (
 	get_order_snapshot,
 )
 from commera.shipping.shipment import get_shipment_sales_orders
+from commera.webshop_catalog import stock as webshop_stock  # //// Neoffice — see get_available_stocks
 
 # Ceiling for any IN (...) list this app sends to MariaDB/Postgres.
 IN_CLAUSE_CHUNK_SIZE = 1000
@@ -831,6 +832,16 @@ def get_available_stock(item_code, warehouse):
 
 
 def get_available_stocks(item_codes, warehouse):
+	# //// Neoffice — the webshop's way of counting stock (group warehouse, sales unit, expired batches, backorder),
+	# each part behind its own key. Nothing is switched on by default.
+	if webshop_stock.is_active():
+		return webshop_stock.get_available_stocks(item_codes, warehouse, get_warehouse_stocks)
+	return get_warehouse_stocks(item_codes, warehouse)
+
+
+def get_warehouse_stocks(
+	item_codes, warehouse
+):  # //// Neoffice — upstream's get_available_stocks, asked per warehouse
 	"""Sellable qty per item code — one joined Item+Bin query (plus POS check only when open POS invoices exist)."""
 	if not warehouse:
 		warehouse = "website_warehouse"

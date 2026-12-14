@@ -46,6 +46,8 @@ CONTENTS = (
 	("video_link", "neoffice_video_url", "value"),
 )
 OPTIONAL_FIELDS = ("sold", "item_condition", "is_gift_card", "website_warehouse")
+# A value the webshop writes on every item by default is not content.
+DEFAULT_VALUES = {"image_focus": "center"}
 
 
 def is_webshop_installed() -> bool:
@@ -337,7 +339,12 @@ def get_contents(website_items: list) -> dict:
 		if not meta.has_field(fieldname):
 			continue
 		if kind == "value":
-			contents[key] = sum(1 for row in website_items if row.get(fieldname))
+			default = DEFAULT_VALUES.get(fieldname)
+			contents[key] = sum(
+				1
+				for row in website_items
+				if row.get(fieldname) and cstr(row.get(fieldname)).lower() != default
+			)
 		else:
 			child = meta.get_field(fieldname).options
 			contents[key] = len(
