@@ -5,11 +5,16 @@ from frappe import _
 from frappe.query_builder import DocType
 from frappe.utils.data import get_datetime
 
-from commera import product_schema, seo
+from commera import (
+	loyalty,  # //// Neoffice
+	product_schema,
+	seo,
+)
 from commera.api.admin.catalog import DEFAULT_OPTION_ATTRIBUTE, DEFAULT_SIZE_VALUE
 from commera.api.reviews import PAGE_LENGTH as REVIEWS_PAGE_LENGTH
 from commera.api.reviews import get_reviews
 from commera.localization import url
+from commera.loyalty.recommendations import get_cards_in_order, get_proposed_pages  # //// Neoffice
 from commera.product_collections import get_first_collections, variant_in_categories
 from commera.product_detail import DEFAULT_PRODUCT_IMAGE, get_option_label, get_product_detail
 from commera.utils import get_available_stock, get_product_list
@@ -175,9 +180,17 @@ def get_recommended_products(product_variant, limit=8):
 		query = query.where(variant_in_categories(variant, [collection["name"]]))
 	else:
 		query = query.where(variant.item_group == product_variant.item_group)
-	style_attribute_variants = query.run(pluck=True)
+	# //// Neoffice — with loyalty on, the merchant's picks and what is bought with it come first, in order.
+	proposed = []
+	if loyalty.is_active():
+		proposed = get_proposed_pages(product_variant.configurator, limit)
+		if proposed:
+			query = query.where(variant.name.notin(proposed))
+	style_attribute_variants = (proposed + query.run(pluck=True))[:limit]
 	if not style_attribute_variants:
 		return []
+	if proposed:  # //// Neoffice — their order is kept: the listing sorts its own way
+		return get_cards_in_order(style_attribute_variants)
 	return get_product_list(product_list=style_attribute_variants)
 
 
