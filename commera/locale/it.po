@@ -21733,3 +21733,55 @@ msgstr "Vendi anche se esaurito"
 #: commera/webshop_catalog/fields.py:121
 msgid "Trust Items"
 msgstr "Elementi di fiducia"
+
+#: commera/themes/commera_standard/components/categories_page.html
+msgid "Categories"
+msgstr "Categorie"
+
+#: commera/webshop_catalog/migration.py
+msgid "All categories"
+msgstr "Tutte le categorie"
+
+#: commera/webshop_catalog/migration.py
+msgid "{0} (collection)"
+msgstr "{0} (collezione)"
+
+#: commera/webshop_catalog/fields.py
+msgid "Slideshow"
+msgstr "Carosello"
+
+#: commera/themes/commera_standard/components/slideshow.html
+msgid "Previous image"
+msgstr "Immagine precedente"
+
+#: commera/themes/commera_standard/components/slideshow.html
+msgid "Next image"
+msgstr "Immagine successiva"
+
+#: commera/themes/commera_standard/components/slideshow.html
+msgid "View this slide"
+msgstr "Mostra questa immagine"
+
+#: commera/webshop_catalog/fields.py
+msgid "Image Focus"
+msgstr "Punto focale dell'immagine"
+
+#: commera/webshop_catalog/fields.py
+msgid "The part of the picture a cropped product card keeps."
+msgstr "La parte dell'immagine che la scheda prodotto ritagliata conserva."
+
+#: commera/webshop_catalog/fields.py
+msgid "Shown at the top of the collection page."
+msgstr "Mostrato in alto nella pagina della collezione."
+
+#: commera/webshop_catalog/fields.py
+msgid "On The Categories Page"
+msgstr "Nella pagina delle categorie"
+
+#: commera/webshop_catalog/fields.py
+msgid "Lists this collection on the shop's categories page, under this heading."
+msgstr "Elenca questa collezione nella pagina delle categorie del negozio, sotto questo titolo."
+
+#: commera/webshop_catalog/fields.py
+msgid "Categories Page Slideshow"
+msgstr "Carosello della pagina delle categorie"

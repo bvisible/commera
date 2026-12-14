@@ -25319,3 +25319,51 @@ msgstr ""
 #: commera/themes/commera_standard/pages/products/list.py:95
 msgid "Recommended"
 msgstr ""
+
+#: commera/webshop_catalog/migration.py
+msgid "All categories"
+msgstr ""
+
+#: commera/webshop_catalog/migration.py
+msgid "{0} (collection)"
+msgstr ""
+
+#: commera/webshop_catalog/fields.py
+msgid "Slideshow"
+msgstr ""
+
+#: commera/themes/commera_standard/components/slideshow.html
+msgid "Previous image"
+msgstr ""
+
+#: commera/themes/commera_standard/components/slideshow.html
+msgid "Next image"
+msgstr ""
+
+#: commera/themes/commera_standard/components/slideshow.html
+msgid "View this slide"
+msgstr ""
+
+#: commera/webshop_catalog/fields.py
+msgid "Image Focus"
+msgstr ""
+
+#: commera/webshop_catalog/fields.py
+msgid "The part of the picture a cropped product card keeps."
+msgstr ""
+
+#: commera/webshop_catalog/fields.py
+msgid "Shown at the top of the collection page."
+msgstr ""
+
+#: commera/webshop_catalog/fields.py
+msgid "On The Categories Page"
+msgstr ""
+
+#: commera/webshop_catalog/fields.py
+msgid "Lists this collection on the shop's categories page, under this heading."
+msgstr ""
+
+#: commera/webshop_catalog/fields.py
+msgid "Categories Page Slideshow"
+msgstr ""

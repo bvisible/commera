@@ -1,0 +1,29 @@
+{#- //// Neoffice — added file (no upstream equivalent): the slideshow of a category and of the categories page.
+    One picture at a time, moved by the finger or by the two arrows; nothing turns on its own. #}
+{% from "components/macros/icons.html" import icon %}
+{% if slides %}
+<div x-data="{ step(by) { const track = this.$refs.track; track.scrollBy((getComputedStyle(track).direction === 'rtl' ? -by : by) * track.clientWidth, 0) } }" class="relative mt-6" role="region" aria-roledescription="carousel" aria-label="{{ _('Slideshow') }}">
+	<div x-ref="track" class="flex snap-x snap-mandatory overflow-x-auto scroll-smooth rounded-xl [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+		{% for slide in slides %}
+		<div class="relative w-full shrink-0 snap-start" role="group" aria-roledescription="slide">
+			<img src="{{ commera.format.image_url(slide.image, 1280) | e }}" alt="{{ slide.heading | e }}" loading="{{ 'eager' if loop.first else 'lazy' }}" class="media aspect-[4/3] w-full object-cover md:aspect-[3/1]">
+			{% if slide.heading or slide.description %}
+			<div class="absolute inset-x-0 bottom-0 bg-surface-base/90 p-4 md:p-6">
+				{% if slide.heading %}<p class="text-lg font-semibold text-ink-gray-9"><bdi>{{ slide.heading | e }}</bdi></p>{% endif %}
+				{% if slide.description %}<p dir="auto" class="mt-1 text-p-md text-ink-gray-7">{{ slide.description | e }}</p>{% endif %}
+			</div>
+			{% endif %}
+			{% if slide.url %}
+			<a href="{{ (url(slide.url) if slide.url.startswith('/') else slide.url) | e }}" class="absolute inset-0"><span class="sr-only">{{ (slide.heading or _('View this slide')) | e }}</span></a>
+			{% endif %}
+		</div>
+		{% endfor %}
+	</div>
+	{% if slides | length > 1 %}
+	<div class="mt-3 flex justify-end gap-2">
+		<button type="button" @click="step(-1)" class="pill" aria-label="{{ _('Previous image') }}">{{ icon("left", "size-4 rtl:-scale-x-100") }}</button>
+		<button type="button" @click="step(1)" class="pill" aria-label="{{ _('Next image') }}">{{ icon("right", "size-4 rtl:-scale-x-100") }}</button>
+	</div>
+	{% endif %}
+</div>
+{% endif %}

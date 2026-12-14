@@ -20,12 +20,15 @@ KEYS = {
 	"trust_items": "commera_trust_items",
 	"ranking": "commera_product_ranking",
 	"image_alt": "commera_image_alt",
+	"image_focus": "commera_image_focus",
+	"category_slideshow": "commera_category_slideshow",
+	"categories_page": "commera_categories_page",
 }
 
 # The keys a shopper read carries only while a part is switched on (NotRequired in `commera/sdk/types.py`):
 # with every part off, an answer has none of them.
 SWITCHED_ANSWER_KEYS = frozenset(
-	{"backorder", "contact", "content", "image_alts", "price_on_request", "trust"}
+	{"backorder", "contact", "content", "image_alts", "image_position", "price_on_request", "slides", "trust"}
 )
 
 

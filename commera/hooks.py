@@ -530,6 +530,11 @@ doc_events = {
 	"Commera Standard Settings": {
 		"on_update": "commera.storefront_cache.bump_theme",
 	},
+	# //// Neoffice — a category page and the categories page show a slideshow (webshop_catalog/listing.py).
+	"Website Slideshow": {
+		"on_update": "commera.storefront_cache.bump_catalog",
+		"on_trash": "commera.storefront_cache.bump_catalog",
+	},
 	"Summer Theme Settings": {
 		"on_update": "commera.storefront_cache.bump_theme",
 	},

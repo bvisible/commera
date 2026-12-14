@@ -5,6 +5,8 @@ is left alone (a real webshop), and only the stand-ins made here are dropped aga
 import frappe
 
 MODULE = "Commera Ecommerce"
+AUTONAMES = {"Item Collection": "field:collection_name"}
+NAMING_RULES = {"Item Collection": "By fieldname"}
 
 # name -> (is_child, is_single, fields). Children come before their parents.
 STAND_INS = {
@@ -28,6 +30,8 @@ STAND_INS = {
 	"Website Item Group": (True, False, [("item_group", "Link", "Item Group")]),
 	"Recommended Items": (True, False, [("website_item", "Data", None)]),
 	"Webshop Trust Item": (True, False, [("label", "Data", None), ("icon", "Data", None)]),
+	# neoffice_theme's doctype: the shop's own collections (a season, a range).
+	"Item Collection": (False, False, [("collection_name", "Data", None)]),
 	"Website Item": (
 		False,
 		False,
@@ -46,6 +50,7 @@ STAND_INS = {
 			("website_image", "Attach Image", None),
 			("website_image_alt", "Data", None),
 			("image_focus", "Data", None),
+			("neo_collection", "Link", "Item Collection"),
 			("slideshow", "Link", "Website Slideshow"),
 			("neoffice_video_url", "Data", None),
 			("item_condition", "Data", None),
@@ -81,6 +86,8 @@ STAND_INS = {
 			("return_days", "Int", None),
 			("promise_note", "Small Text", None),
 			("slideshow", "Link", "Website Slideshow"),
+			("product_image_fit", "Data", None),
+			("product_image_aspect_ratio", "Data", None),
 			("enable_reviews", "Check", None),
 			("enable_wishlist", "Check", None),
 		],
@@ -104,8 +111,8 @@ def ensure(names=None) -> list[str]:
 				"custom": 1,
 				"istable": int(is_child),
 				"issingle": int(is_single),
-				"autoname": "hash" if not (is_child or is_single) else None,
-				"naming_rule": "Random" if not (is_child or is_single) else None,
+				"autoname": AUTONAMES.get(name, "hash") if not (is_child or is_single) else None,
+				"naming_rule": NAMING_RULES.get(name, "Random") if not (is_child or is_single) else None,
 				"track_changes": 0,
 				"fields": [
 					{

@@ -21,6 +21,7 @@ from commera.shop_themes.jinja_helpers import get_shop_theme_settings
 from commera.shop_themes.route_patterns import has_language_group
 from commera.shop_themes.storefront_header import render_storefront_header
 from commera.store_frame import get_shop_details
+from commera.webshop_catalog import listing as webshop_listing  # //// Neoffice — see find_theme_page
 
 # page_renderer runs before every built-in renderer: a segment missing here is a route hijack, not a 404.
 RESERVED_PATH_SEGMENTS = frozenset(
@@ -250,6 +251,9 @@ def find_theme_page(request_path, language_code=None):
 	matched_route, match = match_route(settings["routes"], request_path, legacy_path)
 	if matched_route:
 		template_path, requires_auth = matched_route["template_path"], matched_route["requires_auth"]
+	# //// Neoffice — our pages a key switches on; no route row, so no address is claimed while it is off.
+	elif template := webshop_listing.get_page_template(request_path):
+		template_path, requires_auth = template, False
 	elif is_dynamic_page(settings, request_path):
 		template_path, requires_auth = f"pages/{request_path}.html", False
 	else:

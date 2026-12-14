@@ -21658,3 +21658,55 @@ msgstr "Auch bei fehlendem Lagerbestand verkaufen"
 #: commera/webshop_catalog/fields.py:121
 msgid "Trust Items"
 msgstr "Vertrauenselemente"
+
+#: commera/themes/commera_standard/components/categories_page.html
+msgid "Categories"
+msgstr "Kategorien"
+
+#: commera/webshop_catalog/migration.py
+msgid "All categories"
+msgstr "Alle Kategorien"
+
+#: commera/webshop_catalog/migration.py
+msgid "{0} (collection)"
+msgstr "{0} (Kollektion)"
+
+#: commera/webshop_catalog/fields.py
+msgid "Slideshow"
+msgstr "Diashow"
+
+#: commera/themes/commera_standard/components/slideshow.html
+msgid "Previous image"
+msgstr "Vorheriges Bild"
+
+#: commera/themes/commera_standard/components/slideshow.html
+msgid "Next image"
+msgstr "Nächstes Bild"
+
+#: commera/themes/commera_standard/components/slideshow.html
+msgid "View this slide"
+msgstr "Dieses Bild anzeigen"
+
+#: commera/webshop_catalog/fields.py
+msgid "Image Focus"
+msgstr "Bildfokus"
+
+#: commera/webshop_catalog/fields.py
+msgid "The part of the picture a cropped product card keeps."
+msgstr "Der Bildausschnitt, den eine zugeschnittene Produktkarte behält."
+
+#: commera/webshop_catalog/fields.py
+msgid "Shown at the top of the collection page."
+msgstr "Wird oben auf der Kollektionsseite angezeigt."
+
+#: commera/webshop_catalog/fields.py
+msgid "On The Categories Page"
+msgstr "Auf der Kategorienseite"
+
+#: commera/webshop_catalog/fields.py
+msgid "Lists this collection on the shop's categories page, under this heading."
+msgstr "Listet diese Kollektion auf der Kategorienseite des Shops unter dieser Überschrift auf."
+
+#: commera/webshop_catalog/fields.py
+msgid "Categories Page Slideshow"
+msgstr "Diashow der Kategorienseite"

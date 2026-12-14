@@ -19800,3 +19800,59 @@ msgstr "Vendre même en rupture de stock"
 #: commera/webshop_catalog/fields.py:121
 msgid "Trust Items"
 msgstr "Éléments de confiance"
+
+#: commera/themes/commera_standard/components/categories_page.html
+msgid "Categories"
+msgstr "Catégories"
+
+#: commera/webshop_catalog/listing.py
+msgid "Brands"
+msgstr "Marques"
+
+#: commera/webshop_catalog/migration.py
+msgid "All categories"
+msgstr "Toutes les catégories"
+
+#: commera/webshop_catalog/migration.py
+msgid "{0} (collection)"
+msgstr ""
+
+#: commera/webshop_catalog/fields.py
+msgid "Slideshow"
+msgstr "Diaporama"
+
+#: commera/themes/commera_standard/components/slideshow.html
+msgid "Previous image"
+msgstr "Image précédente"
+
+#: commera/themes/commera_standard/components/slideshow.html
+msgid "Next image"
+msgstr "Image suivante"
+
+#: commera/themes/commera_standard/components/slideshow.html
+msgid "View this slide"
+msgstr "Voir cette image"
+
+#: commera/webshop_catalog/fields.py
+msgid "Image Focus"
+msgstr "Point focal de l'image"
+
+#: commera/webshop_catalog/fields.py
+msgid "The part of the picture a cropped product card keeps."
+msgstr "La partie de la photo que garde une vignette recadrée."
+
+#: commera/webshop_catalog/fields.py
+msgid "Shown at the top of the collection page."
+msgstr "Affiché en haut de la page de la collection."
+
+#: commera/webshop_catalog/fields.py
+msgid "On The Categories Page"
+msgstr "Sur la page des catégories"
+
+#: commera/webshop_catalog/fields.py
+msgid "Lists this collection on the shop's categories page, under this heading."
+msgstr "Affiche cette collection sur la page des catégories de la boutique, sous ce titre."
+
+#: commera/webshop_catalog/fields.py
+msgid "Categories Page Slideshow"
+msgstr "Diaporama de la page des catégories"

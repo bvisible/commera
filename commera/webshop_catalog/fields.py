@@ -96,6 +96,51 @@ FIELDS = {
 			},
 		]
 	},
+	"image_focus": {
+		"Style Attribute Variant": [
+			{
+				"fieldname": "custom_image_focus",
+				"fieldtype": "Select",
+				"label": "Image Focus",
+				"options": "\nCenter\nTop\nBottom\nLeft\nRight\nTop Left\nTop Right\nBottom Left\nBottom Right",
+				"insert_after": "display_name",
+				"description": "The part of the picture a cropped product card keeps.",
+			}
+		]
+	},
+	"category_slideshow": {
+		"Commera Collection": [
+			{
+				"fieldname": "custom_slideshow",
+				"fieldtype": "Link",
+				"label": "Slideshow",
+				"options": "Website Slideshow",
+				"insert_after": "route_slug",
+				"description": "Shown at the top of the collection page.",
+			}
+		]
+	},
+	"categories_page": {
+		"Commera Collection": [
+			{
+				"fieldname": "custom_listing_group",
+				"fieldtype": "Select",
+				"label": "On The Categories Page",
+				"options": "\nCategory\nCollection",
+				"insert_after": "enabled",
+				"description": "Lists this collection on the shop's categories page, under this heading.",
+			}
+		],
+		"Commera Settings": [
+			{
+				"fieldname": "custom_categories_slideshow",
+				"fieldtype": "Link",
+				"label": "Categories Page Slideshow",
+				"options": "Website Slideshow",
+				"insert_after": "ecommerce_warehouse",
+			}
+		],
+	},
 	"ranking": {
 		"Style Attribute Variant": [
 			{

@@ -41,6 +41,7 @@ from commera.utils import (
 	get_total_product_count,
 )
 from commera.webshop_catalog import content as webshop_content  # //// Neoffice — see get_product
+from commera.webshop_catalog import listing as webshop_listing  # //// Neoffice — see get_collection
 from commera.webshop_catalog import storefront as webshop_storefront  # //// Neoffice — see get_variant
 from commera.webshop_catalog import trust as webshop_trust  # //// Neoffice — see get_product
 from commera.www.products.details import get_recommended_products
@@ -376,7 +377,12 @@ def get_collection(handle: str) -> Collection | None:
 		fields=COLLECTION_FIELDS,
 		limit=1,
 	)
-	return get_collection_shapes(rows)[0] if rows else None
+	if not rows:
+		return None
+	collection = get_collection_shapes(rows)[0]
+	# //// Neoffice — the category's slideshow, behind its own key.
+	collection.update(webshop_listing.get_collection_slides(rows[0].name))
+	return collection
 
 
 def get_subcollection(subcategory: str | None) -> Collection | None:
@@ -444,7 +450,13 @@ def get_product_cards(cards: list[dict]) -> list[ProductCard]:
 	units = get_sales_units(item_codes)
 	# utils.shape_product_cards titles every grid's cards; only a hand-built card lacks one.
 	set_product_titles([card for card in cards if "title" not in card])
-	return [get_product_card(card, sellable, prices, units) for card in cards]
+	product_cards = [get_product_card(card, sellable, prices, units) for card in cards]
+	# //// Neoffice — the point of each picture a cropped card keeps, behind its own key.
+	positions = webshop_listing.get_image_positions([card["name"] for card in cards])
+	for product_card in product_cards:
+		if product_card["id"] in positions:
+			product_card["image_position"] = positions[product_card["id"]]
+	return product_cards
 
 
 def get_product_card(

@@ -6,7 +6,7 @@ import json
 
 import frappe
 from frappe import _
-from frappe.utils import cint, cstr, now, strip_html
+from frappe.utils import cint, cstr, flt, now, strip_html
 from frappe.website.utils import cleanup_page_name
 
 from commera.api.admin.imports import publish_drafts
@@ -19,14 +19,19 @@ from commera.commera_ecommerce.doctype.commera_menu.commera_menu import (
 from commera.commera_ecommerce.doctype.commera_settings.commera_settings import create_configurator_log
 from commera.erpnext_import import check_import_settings, import_items
 from commera.product_collections import COLLECTIONS_FIELD, add_category_collection, add_collection_products
-from commera.webshop_catalog import content, preflight, ranking, slug, trust
+from commera.storefront_cache import bump_catalog, bump_theme
+from commera.webshop_catalog import content, listing, preflight, ranking, slug, trust
 from commera.webshop_catalog.keys import is_on
 
 STEPS = ("settings", "products", "categories", "pages", "publication")
+THEME_SETTINGS = "Commera Standard Settings"
+SHOP_COLLECTION = "Item Collection"
+CATEGORIES_URL = f"/{listing.CATEGORIES_PATH}"
 JOURNAL_FIELD = "custom_webshop_migration_journal"
 MENU_TITLE = "Webshop categories"
 MAX_MENU_DEPTH = 3
 PAGE = "Style Attribute Variant"
+COLLECTION = "Commera Collection"
 CONFIGURATOR = "Style Attribute Configurator"
 BLOCK = "Commera Product Block"
 IMAGE = "Website Slideshow Item"
@@ -48,6 +53,8 @@ WEBSHOP_FIELDS = (
 	"neoffice_video_url",
 	"ranking",
 	"website_image_alt",
+	"image_focus",
+	"neo_collection",
 )
 # Where the journal keeps the old values of each doctype it changes.
 OLD_VALUES = {PAGE: "fields", "Item": "items", IMAGE: "image_alts"}
@@ -156,6 +163,8 @@ def run_settings(journal, included, left_out) -> dict:
 		wanted["custom_delivery_delay"] = webshop.get("delivery_delay")
 		wanted["custom_return_days"] = webshop.get("return_days")
 		wanted["custom_promise_note"] = webshop.get("promise_note")
+	if is_on("categories_page"):
+		wanted[listing.CATEGORIES_SLIDESHOW_FIELD] = webshop.get("slideshow")
 	saved = journal.setdefault("settings", {})
 	done = {}
 	for fieldname, value in wanted.items():
@@ -169,7 +178,43 @@ def run_settings(journal, included, left_out) -> dict:
 	if is_on("trust_items") and (count := copy_trust_items(journal)):
 		done["custom_trust_items"] = count
 	frappe.clear_document_cache("Commera Settings", "Commera Settings")
-	return {"set": done}
+	return {"set": done, "theme": set_picture_settings(journal, webshop)}
+
+
+def set_picture_settings(journal: dict, webshop: dict) -> dict:
+	"""The old shop's way of showing a picture, onto the default theme: the whole picture in a square when the
+	shop showed it whole, the shape it cropped to when it cropped. A choice made in the theme is never changed."""
+	if "product_image_fit" not in webshop or not frappe.db.exists("DocType", THEME_SETTINGS):
+		return {}
+	wanted = {"card_image_fit": "Fit", "card_image_ratio": "Square"}
+	if webshop["product_image_fit"] == "Cover":
+		wanted = {"card_image_fit": "Crop", "card_image_ratio": get_card_ratio(webshop)}
+	meta = frappe.get_meta(THEME_SETTINGS)
+	saved = journal.setdefault("theme_settings", {})
+	done = {}
+	for fieldname, value in wanted.items():
+		current = frappe.db.get_single_value(THEME_SETTINGS, fieldname)
+		if current == value or (current and current != meta.get_field(fieldname).default):
+			continue
+		saved.setdefault(fieldname, current)
+		frappe.db.set_single_value(THEME_SETTINGS, fieldname, value)
+		done[fieldname] = value
+	clear_theme_cache()
+	return done
+
+
+def get_card_ratio(webshop: dict) -> str:
+	"""The theme's shape nearest the old "width/height" ratio; a square when it says nothing readable."""
+	width, _slash, height = cstr(webshop.get("product_image_aspect_ratio")).partition("/")
+	if not (flt(width) and flt(height)) or flt(width) == flt(height):
+		return "Square"
+	return "Landscape" if flt(width) > flt(height) else "Portrait"
+
+
+def clear_theme_cache():
+	"""A direct write fires no hook: forget the cached Single and the cached storefront pages."""
+	frappe.clear_document_cache(THEME_SETTINGS, THEME_SETTINGS)
+	bump_theme()
 
 
 def copy_trust_items(journal: dict) -> int:
@@ -213,6 +258,9 @@ def get_webshop_settings() -> dict:
 		for name in (
 			"company",
 			"price_list",
+			"slideshow",
+			"product_image_fit",
+			"product_image_aspect_ratio",
 			"compare_at_price_list",
 			"allow_items_not_in_stock",
 			"delivery_delay",
@@ -319,8 +367,60 @@ def run_categories(journal, included, left_out) -> dict:
 					collections.setdefault(item_group, add_category_collection(item_group))
 					filed.setdefault(collections[item_group], []).append(configurator)
 		add_collection_products(filed)
+		shop_collections = add_shop_collections(journal, included, {group.name for group in groups})
 		entries = build_menu(groups, collections)
-	return {"collections": len(collections), "menu_entries": entries}
+		mark_categories(journal, groups, collections)
+	return {"collections": len(collections) + shop_collections, "menu_entries": entries}
+
+
+def add_shop_collections(journal: dict, included: list[dict], category_titles: set) -> int:
+	"""The shop's own collections (a season, a range) as Commera collections of their products."""
+	if not frappe.db.exists("DocType", SHOP_COLLECTION):
+		return 0
+	filed = {}
+	for product, row in get_website_rows([group["product"] for group in included]).items():
+		names = {found.get("neo_collection") for found in (row, *row["variant_rows"].values())}
+		configurator = frappe.db.get_value(CONFIGURATOR, {"item_template": product})
+		for name in filter(None, names):
+			if configurator:
+				filed.setdefault(name, []).append(configurator)
+	products_by_collection = {}
+	for name, products in sorted(filed.items()):
+		title = frappe.db.get_value(SHOP_COLLECTION, name, "collection_name") or name
+		# A category of the same name is another thing: the collection says which it is.
+		if title in category_titles:
+			title = _("{0} (collection)").format(title)
+		collection = add_category_collection(title)
+		products_by_collection[collection] = products
+		set_listing_group(journal, collection, listing.COLLECTION_GROUP)
+	add_collection_products(products_by_collection)
+	return len(products_by_collection)
+
+
+def mark_categories(journal: dict, groups: list, collections: dict):
+	"""Say which collections the categories page lists, and give each its category's slideshow."""
+	has_slideshow = is_on("category_slideshow") and frappe.get_meta("Item Group").has_field("slideshow")
+	for group in groups:
+		collection = collections[group.name]
+		set_listing_group(journal, collection, listing.CATEGORY_GROUP)
+		if has_slideshow and (slideshow := frappe.db.get_value("Item Group", group.name, "slideshow")):
+			set_collection_value(journal, collection, listing.SLIDESHOW_FIELD, slideshow)
+
+
+def set_listing_group(journal: dict, collection: str, value: str):
+	if is_on("categories_page"):
+		set_collection_value(journal, collection, listing.GROUP_FIELD, value)
+
+
+def set_collection_value(journal: dict, collection: str, fieldname: str, value):
+	"""Fill an empty field of a collection, noted to be emptied again."""
+	if not frappe.get_meta(COLLECTION).has_field(fieldname):
+		return
+	if frappe.db.get_value(COLLECTION, collection, fieldname):
+		return
+	journal.setdefault("categories", {}).setdefault("filled", []).append([collection, fieldname])
+	frappe.db.set_value(COLLECTION, collection, fieldname, value, update_modified=False)
+	bump_catalog()
 
 
 def get_shop_item_groups() -> list:
@@ -363,7 +463,7 @@ def build_menu(groups: list, collections: dict) -> int:
 		)
 	}
 	by_name = {group.name: group for group in groups}
-	entries = 0
+	entries = add_categories_link(root, lft, rgt)
 	for group in sorted(groups, key=lambda group: len(get_chain(group, by_name))):
 		collection = collections[group.name]
 		if collection in known:
@@ -376,6 +476,17 @@ def build_menu(groups: list, collections: dict) -> int:
 		known[collection] = create_entry(parent, title, "Collection", collection, len(known) + 1).name
 		entries += 1
 	return entries
+
+
+def add_categories_link(root: str, lft: int, rgt: int) -> int:
+	"""The categories page at the head of the menu the merchant picks, while that page is on."""
+	if not is_on("categories_page"):
+		return 0
+	found = {"lft": [">", lft], "rgt": ["<", rgt], "link_url": CATEGORIES_URL}
+	if frappe.db.exists("Commera Menu", found):
+		return 0
+	create_entry(root, _("All categories"), "URL", CATEGORIES_URL, 0)
+	return 1
 
 
 def get_chain(group, by_name: dict) -> list[str]:
@@ -411,6 +522,7 @@ def apply_page_data(product_codes: list, journal: dict | None = None, is_run: bo
 			"images",
 			"alts",
 			"ranking",
+			"focus",
 			"descriptions",
 			"specifications",
 			"blocks",
@@ -524,9 +636,18 @@ def write_page(journal: dict, counts: dict, page: str, product: str, row: dict, 
 		counts["routes"] += set_route(journal, page)
 	if row.get("ranking") and ranking.is_ready():
 		counts["ranking"] += set_value(journal, PAGE, page, ranking.FIELD, row["ranking"])
+	if is_on("image_focus") and listing.has_field(PAGE, listing.FOCUS_FIELD):
+		if focus := get_focus((*size_rows, row)):
+			counts["focus"] += set_value(journal, PAGE, page, listing.FOCUS_FIELD, focus)
 	added, alts = add_images(journal, page, size_rows or [row])
 	counts["images"] += added
 	counts["alts"] += alts
+
+
+def get_focus(rows) -> str | None:
+	"""The point chosen on a size or on the product: one away from the centre wins over the default."""
+	chosen = [row.get("image_focus") for row in rows if row.get("image_focus")]
+	return next((focus for focus in chosen if focus != "Center"), chosen[0] if chosen else None)
 
 
 def set_route(journal: dict, page: str) -> int:
@@ -780,6 +901,10 @@ def rollback(steps=None) -> dict:
 def undo_settings(journal: dict) -> dict:
 	for fieldname, old in journal.get("settings", {}).items():
 		frappe.db.set_single_value("Commera Settings", fieldname, old)
+	if picture_settings := journal.pop("theme_settings", {}):
+		for fieldname, old in picture_settings.items():
+			frappe.db.set_single_value(THEME_SETTINGS, fieldname, old)
+		clear_theme_cache()
 	frappe.db.delete(TRUST, {"name": ["in", journal.pop("settings_rows", {}).get("trust", [])]})
 	frappe.clear_document_cache("Commera Settings", "Commera Settings")
 	return {"restored": sorted(journal.get("settings", {}))}
@@ -798,6 +923,9 @@ def undo_products(journal: dict) -> dict:
 
 def undo_categories(journal: dict) -> dict:
 	created = journal.get("categories", {}).get("created", {})
+	for collection, fieldname in journal.get("categories", {}).get("filled", []):
+		if frappe.db.exists(COLLECTION, collection):
+			frappe.db.set_value(COLLECTION, collection, fieldname, None, update_modified=False)
 	for root in frappe.get_all(
 		"Commera Menu",
 		filters={"name": ["in", created.get("Commera Menu", [])], "parent_commera_menu": ("is", "not set")},

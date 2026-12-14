@@ -46,3 +46,4 @@ and the checker skips them because this table is headed `Artifact`, the only wor
 | `commera/public/core_plugins/**` | `node core_plugins/build.js <app>`, run by `dashboard/buildPlugins.js` | `.gitignore` (marked) |
 | `commera/public/builder_plugins/**` | `vite build` in `commera/builder_plugin/` | `.gitignore` (marked) |
 | `commera/public/css/tailwind.css` | `yarn tailwind:build` | `.gitignore` (marked) and `package.json` (above) |
+| `commera/public/themes/commera_standard/tailwind.output.css` | `build:commera_standard` in `commera/themes/` (upstream commits it too) | the theme templates that use a new class (marked). At a merge, rebuild it rather than resolve its one line. |

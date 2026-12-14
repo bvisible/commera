@@ -376,6 +376,8 @@ class ProductCard(TypedDict):
 	updated_at: str | None
 	# //// Neoffice — set only when the shop has switched price on request on and the product is on request.
 	price_on_request: NotRequired[bool]
+	# //// Neoffice — the point of the picture a cropped card keeps, as a CSS object-position.
+	image_position: NotRequired[str]
 
 
 class FacetValue(TypedDict):
@@ -493,6 +495,14 @@ class Product(TypedDict):
 	trust: NotRequired[dict]
 
 
+# //// Neoffice — one picture of a category's slideshow.
+class Slide(TypedDict):
+	image: str
+	heading: str
+	description: str
+	url: str | None
+
+
 class Collection(TypedDict):
 	handle: str
 	title: str
@@ -500,6 +510,8 @@ class Collection(TypedDict):
 	image: str | None
 	seo: dict
 	updated_at: str
+	# //// Neoffice — only while the category slideshow is on and the collection has one.
+	slides: NotRequired[list[Slide]]
 
 
 class MenuItem(TypedDict):

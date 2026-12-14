@@ -1,0 +1,24 @@
+{#- //// Neoffice — added file (no upstream equivalent): every category, brand and collection on one page. #}
+{% from "components/macros/breadcrumbs.html" import breadcrumbs %}
+{% from "components/macros/image.html" import image with context %}
+<section class="section-x pb-[var(--section-gap)] pt-4 md:pt-8">
+	{{ breadcrumbs([{"label": _("Home"), "url": url("/")}, {"label": _("Categories")}]) }}
+	<h1 class="page-title mt-4">{{ _("Categories") }}</h1>
+	{% with slides = page.slides %}{% include "components/slideshow.html" %}{% endwith %}
+	{% for group in page.groups %}
+	<h2 class="mt-10 text-lg font-semibold text-ink-gray-9">{{ group.title | e }}</h2>
+	<ul class="mt-4 grid grid-cols-2 gap-x-3 gap-y-6 md:grid-cols-4 md:gap-x-6 xl:grid-cols-6">
+		{% for tile in group.tiles %}
+		<li>
+			<a href="{{ tile.url | e }}" class="group block">
+				{{ image(tile.image, tile.title, 640, "aspect-square w-full rounded-xl " ~ ("object-contain p-[8%]" if group.key == "Brand" else "object-cover")) }}
+				<span class="mt-2 flex items-baseline justify-between gap-2 text-md">
+					<span class="min-w-0 font-medium text-ink-gray-9 [overflow-wrap:anywhere]"><bdi>{{ tile.title | e }}</bdi></span>
+					<span class="tabular shrink-0 text-base text-ink-gray-6">{{ tile.count }}</span>
+				</span>
+			</a>
+		</li>
+		{% endfor %}
+	</ul>
+	{% endfor %}
+</section>
