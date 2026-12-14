@@ -9,8 +9,9 @@ from urllib.parse import quote
 import frappe
 from frappe import _
 from frappe.utils import create_batch, cstr, strip_html
+from markupsafe import Markup
 
-from commera.sdk.format import url
+from commera.sdk.format import image_url, url
 from commera.webshop_catalog.keys import is_on
 
 PAGE = "Style Attribute Variant"
@@ -20,6 +21,7 @@ SLIDESHOW_FIELD = "custom_slideshow"
 GROUP_FIELD = "custom_listing_group"
 CATEGORIES_SLIDESHOW_FIELD = "custom_categories_slideshow"
 CATEGORIES_PATH = "categories"
+BRAND_LOGO_WIDTH = 480
 # Not under pages/: the theme serves every file there, key or no key.
 CATEGORIES_TEMPLATE = "keyed_pages/categories.html"
 CATEGORY_GROUP = "Category"
@@ -159,6 +161,29 @@ def get_collection_tiles(group: str) -> list[dict]:
 			}
 		)
 	return tiles
+
+
+def get_brand_page(name: str) -> dict | None:
+	"""What the listing of one brand says of that brand, when `commera_brand_pages` is on: the old shop's
+	brand page showed its name, logo and text, and read its Search engines fields."""
+	if not is_on("brand_pages"):
+		return None
+	# The Search engines fields are the webshop's: a migrated site keeps them, another never had them.
+	fields = ["name", "brand", "image", "description"]
+	fields += [field for field in ("seo_title", "seo_description") if frappe.db.has_column("Brand", field)]
+	row = frappe.db.get_value("Brand", name, fields, as_dict=True)
+	if not row:
+		return None
+	# A visitor cannot fetch a private file: its picture would be broken.
+	logo = "" if "/private/" in (row.image or "") else row.image
+	description = " ".join(Markup(row.description or "").striptags().split())
+	return {
+		"title": row.brand or row.name,
+		"logo": image_url(logo, BRAND_LOGO_WIDTH) if logo else "",
+		"description": description,
+		"seo_title": cstr(row.get("seo_title")).strip(),
+		"seo_description": cstr(row.get("seo_description")).strip() or description,
+	}
 
 
 def get_brand_tiles() -> list[dict]:

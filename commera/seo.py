@@ -13,6 +13,7 @@ from commera.localization.urls import url as localized_url
 from commera.store_frame import get_shop_details
 from commera.utils import IN_CLAUSE_CHUNK_SIZE, get_store_currency
 from commera.webshop_catalog.condition import get_conditions  # //// Neoffice
+from commera.webshop_catalog.listing import get_brand_page  # //// Neoffice
 
 META_DESCRIPTION_MAX_LENGTH = 160
 
@@ -432,6 +433,12 @@ def build_collection_seo(
 	# //// Neoffice — the listing of one brand is a page of its own: the old shop's brand pages lead there.
 	filtered, brand = read_listing_filters(handle)
 	category = category or brand
+	# //// Neoffice — with the brand pages on, the brand's own title and text, as the old shop's page had.
+	if brand and not category_doc and (brand_page := get_brand_page(brand)):
+		overrides = {
+			"meta_title": f"{brand_page['seo_title']} | {store_name}" if brand_page["seo_title"] else None,
+			"meta_description": brand_page["seo_description"],
+		}
 
 	settings = {} if category else get_seo_settings()
 

@@ -3,12 +3,16 @@
 {% if listing is defined %}
 {% set collection_title = collection.title if collection else "" %}
 {% set subcategory_title = subcollection.title if subcollection and subcollection.title != collection_title else "" %}
-{% set title = subcategory_title or collection_title or _("All products") %}
+{#- //// Neoffice — a brand's page names the brand, with its logo and text (webshop_catalog/listing.py). #}
+{% set brand = brand_page if brand_page is defined else none %}
+{% set title = brand.title if brand else (subcategory_title or collection_title or _("All products")) %}
 {% set trail = [{"label": _("Home"), "url": url("/")}] %}
 {% if subcategory_title and collection %}{% set trail = trail + [{"label": collection_title, "url": url("/products?category=" ~ collection.handle)}] %}{% endif %}
 <section x-data class="section-x pb-[var(--section-gap)] pt-4 md:pt-8">
 	{{ breadcrumbs(trail + [{"label": title}]) }}
+	{% if brand and brand.logo %}<img class="mt-4 h-16 w-auto max-w-[12rem] object-contain" src="{{ brand.logo | e }}" alt="" decoding="async">{% endif %}
 	<h1 class="page-title mt-4"><bdi>{{ title | e }}</bdi></h1>
+	{% if brand and brand.description %}<p dir="auto" class="mt-2 max-w-2xl text-p-md text-ink-gray-6">{{ brand.description | e }}</p>{% endif %}
 	{% if collection and collection.description %}<p dir="auto" class="mt-2 max-w-2xl text-p-md text-ink-gray-6">{{ collection.description | e }}</p>{% endif %}
 	{#- //// Neoffice — the category's slideshow (webshop_catalog/listing.py); absent unless its key is on. #}
 	{% if collection and collection.slides %}{% with slides = collection.slides %}{% include "components/slideshow.html" %}{% endwith %}{% endif %}

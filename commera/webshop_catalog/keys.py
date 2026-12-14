@@ -26,6 +26,7 @@ KEYS = {
 	"second_hand": "commera_second_hand",
 	"builder_blocks": "commera_builder_blocks",
 	"stock_filter": "commera_stock_filter",
+	"brand_pages": "commera_brand_pages",
 }
 
 # The keys a shopper read carries only while a part is switched on (NotRequired in `commera/sdk/types.py`):

@@ -10,6 +10,7 @@ from commera.sdk import catalog
 from commera.sdk.format import money_html, url
 from commera.webshop_catalog import ranking as webshop_ranking  # //// Neoffice — see get_sort_options
 from commera.webshop_catalog.keys import is_on  # //// Neoffice — see the "In stock" filter
+from commera.webshop_catalog.listing import get_brand_page  # //// Neoffice — see get_brand_of_listing
 
 PAGE_SIZE = 24
 LIST_FILTERS = ("sizes", "colors", "brands")
@@ -63,6 +64,7 @@ def get_context(context):
 			**arguments,
 		)
 
+	context.brand_page = get_brand_of_listing(context)  # //// Neoffice
 	if not context.listing["products"] or (form.get("category") and not context.collection):
 		context.skip_ssr_cache = True
 	context.last_page = ceil(context.listing["total"] / PAGE_SIZE)
@@ -74,6 +76,14 @@ def get_context(context):
 	)
 	add_seo(context)
 	return context
+
+
+# //// Neoffice — a listing narrowed to one brand and nothing else is that brand's page.
+def get_brand_of_listing(context):
+	brands = context.selected.brands
+	if len(brands) != 1 or context.query or context.collection or context.subcategory:
+		return None
+	return get_brand_page(brands[0])
 
 
 def get_selected_filters(form):
