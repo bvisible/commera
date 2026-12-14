@@ -148,6 +148,7 @@ def list_products(
 	page: int = 1,
 	page_size: int = 24,
 	subcategories: list[str] | None = None,
+	in_stock: bool = False,  # //// Neoffice — behind `commera_stock_filter`
 ) -> ProductPage:
 	"""One page of published products, as the storefront grid lists them, with the facets of the whole
 	result. `collection` is a collection handle; an unknown one raises DoesNotExistError."""
@@ -161,6 +162,7 @@ def list_products(
 		"colors": list(colors or []),
 		"sizes": list(sizes or []),
 		"has_discount": bool(on_sale),
+		**({"in_stock": True} if in_stock else {}),  # //// Neoffice
 		"category": "",
 		**(get_collection_filters(collection) if collection else {}),
 		**({"min_price": flt(min_price)} if min_price is not None else {}),

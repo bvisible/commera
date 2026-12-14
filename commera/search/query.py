@@ -6,6 +6,7 @@ from commera.search.http_client import SearchServerError
 
 # //// Neoffice — a code typed whole (see search/references.py)
 from commera.search.references import referenced_products
+from commera.webshop_catalog import stock_filter  # //// Neoffice — see use_qb_fallback
 
 
 def search_term(filters):
@@ -23,7 +24,8 @@ def relevance_sort_available(filters):
 
 def use_qb_fallback(filters):
 	"""True when the retained frappe.qb grid must serve this request instead of the search engine."""
-	return not relevance_sort_available(filters)
+	# //// Neoffice — the index holds no stock: the grid answers the "In stock" filter.
+	return stock_filter.is_asked(filters) or not relevance_sort_available(filters)
 
 
 def read_or_fall_back(read, fall_back):

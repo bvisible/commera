@@ -9,6 +9,7 @@ from commera import seo
 from commera.sdk import catalog
 from commera.sdk.format import money_html, url
 from commera.webshop_catalog import ranking as webshop_ranking  # //// Neoffice — see get_sort_options
+from commera.webshop_catalog.keys import is_on  # //// Neoffice — see the "In stock" filter
 
 PAGE_SIZE = 24
 LIST_FILTERS = ("sizes", "colors", "brands")
@@ -49,6 +50,7 @@ def get_context(context):
 		"max_price": context.selected.max,
 		"on_sale": context.selected.has_discount,
 		"sort": sort,
+		"in_stock": context.selected.in_stock,  # //// Neoffice
 		"page": max(cint(form.get("page")), 1),
 		"page_size": PAGE_SIZE,
 	}
@@ -67,7 +69,8 @@ def get_context(context):
 	context.page_url = lambda page: get_listing_url(context, page=page)
 	context.chips = get_chips(context)
 	context.reset_url = get_listing_url(
-		context, **dict.fromkeys((*LIST_FILTERS, "min", "max", "has_discount"))
+		context,
+		**dict.fromkeys((*LIST_FILTERS, "min", "max", "has_discount", "in_stock")),  # //// Neoffice
 	)
 	add_seo(context)
 	return context
@@ -81,6 +84,9 @@ def get_selected_filters(form):
 		max=flt(form.get("max")) if form.get("max") else None,
 		has_discount=form.get("has_discount") == "1",
 	)
+	# //// Neoffice — the "In stock" filter: offered and read only when its key is on.
+	selected.stock_filter = is_on("stock_filter")
+	selected.in_stock = selected.stock_filter and form.get("in_stock") == "1"
 	# //// Neoffice — the whole value is a brand the shop holds: not split.
 	brands = cstr(form.get("brands"))
 	if "," in brands and frappe.db.exists("Brand", brands):
@@ -111,6 +117,7 @@ def get_listing_url(context, **overrides):
 		"min": context.selected.min,
 		"max": context.selected.max,
 		"has_discount": "1" if context.selected.has_discount else None,
+		"in_stock": "1" if context.selected.in_stock else None,  # //// Neoffice
 		"sort_by": context.selected.sort_by
 		if context.selected.sort_by != context.sort_options[0][0]
 		else None,
@@ -146,6 +153,8 @@ def get_chips(context):
 		)
 	if context.selected.has_discount:
 		chips.append({"label": _("On sale"), "url": get_listing_url(context, has_discount=None)})
+	if context.selected.in_stock:  # //// Neoffice
+		chips.append({"label": _("In stock"), "url": get_listing_url(context, in_stock=None)})
 	return chips
 
 

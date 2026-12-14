@@ -27,6 +27,10 @@
 			</div>
 		</div>
 		{% endfor %}
+		{# //// Neoffice — the "In stock" filter, one tap: no panel to open for a yes or no. #}
+		{% if selected.stock_filter %}
+		<label class="pill cursor-pointer gap-2"><input type="checkbox" name="in_stock" value="1" {{ "checked" if selected.in_stock }} class="size-4">{{ _("In stock") }}</label>
+		{% endif %}
 		<div class="sm:relative">
 			<button type="button" @click="toggle('price')" data-filter="price" :aria-expanded="open === 'price'" class="pill">{{ _("Price") }}<span :class="open === 'price' && 'rotate-180'" class="transition-transform duration-200">{{ icon("down", "size-4") }}</span></button>
 			<div x-cloak x-show="open === 'price'" {{ popover() }} @change.stop class="absolute inset-x-0 top-full z-20 -mt-4 sm:inset-x-auto sm:start-0 sm:mt-2 sm:w-64 popover p-3">
