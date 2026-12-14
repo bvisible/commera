@@ -56,6 +56,8 @@ def get_boot():
 		{
 			"csrf_token": frappe.sessions.get_csrf_token(),
 			"socketio_port": frappe.conf.socketio_port,
+			# //// Neoffice — the dashboard asks for neoffice_theme's cockpit and accent only where that app is.
+			"neoffice_theme": "neoffice_theme" in frappe.get_installed_apps(),
 			"site_name": frappe.local.site,
 			# The SPA has no /api/method/frappe.boot call of its own, so the site's date and time
 			# formats ride along on the shell instead of costing every screen an extra round trip.

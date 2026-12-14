@@ -3,6 +3,7 @@ import { FrappeUI, frappeRequest, setConfig, useColorScheme } from 'frappe-ui'
 import { router } from './router'
 import { applyDocumentDirection } from './data/boot'
 import { __, translation } from './data/translation'
+import { loadNeofficeAccent } from './utils/neofficeChrome' //// Neoffice
 import { scrollFade } from './utils/scrollFade'
 import { installTelemetry } from './telemetry'
 import { createSocket } from './socket'
@@ -12,6 +13,9 @@ import App from './App.vue'
 // Restores the saved light/dark preference before the first paint. Settings →
 // Appearance writes it; this reads it back.
 useColorScheme()
+
+//// Neoffice — neoffice_theme repaints frappe-ui's blue scale with the Neoffice signal, where it is installed.
+loadNeofficeAccent()
 
 // The session's language/direction rides the boot payload (see data/boot.js)
 // rather than being guessed from the browser, same as the rest of the shell.

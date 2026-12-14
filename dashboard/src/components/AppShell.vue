@@ -15,12 +15,13 @@ import TrialCard from './TrialCard.vue'
 // //// Neoffice — the shared Neoffice chrome (module switcher, NORA, mail, Simple and Advanced modes, light and dark) draws the
 // sidebar, as it does in the LMS, the CRM and the Helpdesk. Upstream's own sidebar below stays as the fallback.
 import NeoCockpitCommeraSidebar from './NeoCockpitCommeraSidebar.vue'
+import { hasNeofficeTheme } from '../utils/neofficeChrome' //// Neoffice
 import { ref } from 'vue'
 
 const route = useRoute()
 
 // //// Neoffice — set when the chrome cannot load, fail to boot or is switched off on the site: upstream's sidebar is drawn instead.
-const cockpitFailed = ref(false)
+const cockpitFailed = ref(!hasNeofficeTheme())
 
 const activeTarget = computed(() => activeNavTarget(route.path))
 
