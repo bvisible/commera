@@ -479,6 +479,7 @@ Nothing waiting
 Notified
 Notify me when available
 Off
+Offers
 Offline
 On hold
 One more
@@ -715,6 +716,7 @@ Source
 Source Hash
 Source Text
 Specification
+Specifications
 Spent
 Spreadsheet
 Square
@@ -818,6 +820,7 @@ Variant
 Variants
 Varies
 Verify
+Videos
 View
 View All
 View Cart
@@ -828,6 +831,7 @@ Views
 Visibility
 Warning
 Warnings
+Watch the video
 Webhook Secret
 Webhook URL
 Webhook URL copied

@@ -19,6 +19,9 @@ from commera.tests.test_localization import use_storefront_languages
 from commera.tests.test_product_details import ProductDetailPriceTestCase
 from commera.tests.test_storefront_api import get_shopper_messages
 
+# //// Neoffice — the keys an answer only carries while a part of the shop catalogue is on.
+from commera.webshop_catalog.keys import SWITCHED_ANSWER_KEYS
+
 
 class TestSdkStorefront(ProductDetailPriceTestCase):
 	def setUp(self):
@@ -27,7 +30,10 @@ class TestSdkStorefront(ProductDetailPriceTestCase):
 		self.addCleanup(setattr, frappe.local, "commera_storefront_menu", None)
 
 	def assert_shape(self, result: dict, shape):
-		self.assertEqual(set(result), shape.__required_keys__ | shape.__optional_keys__)
+		# //// Neoffice — a key of a switched-off part of the shop catalogue is declared but not answered. The
+		# tests switch none on, so an answer holds every other declared key and none of those.
+		optional = shape.__optional_keys__ - SWITCHED_ANSWER_KEYS
+		self.assertEqual(set(result), shape.__required_keys__ | optional)
 
 	def make_tab(self, menu, enabled=1) -> str:
 		collection = frappe.new_doc("Commera Collection")

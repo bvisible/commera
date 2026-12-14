@@ -22,6 +22,12 @@ KEYS = {
 	"image_alt": "commera_image_alt",
 }
 
+# The keys a shopper read carries only while a part is switched on (NotRequired in `commera/sdk/types.py`):
+# with every part off, an answer has none of them.
+SWITCHED_ANSWER_KEYS = frozenset(
+	{"backorder", "contact", "content", "image_alts", "price_on_request", "trust"}
+)
+
 
 def is_on(name: str) -> bool:
 	"""Whether the site in hand has switched the named part on. A site with no `conf` has nothing on."""

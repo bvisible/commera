@@ -21706,3 +21706,18 @@ msgstr "Registro della migrazione del webshop"
 #: commera/webshop_catalog/fields.py:87
 msgid "What the picture shows, for people who cannot see it."
 msgstr "Che cosa mostra l'immagine, per chi non può vederla."
+
+#: commera/themes/commera_standard/components/macros/product_extras.html:39
+msgid "Offers"
+msgstr "Offerte"
+
+#: commera/themes/commera_standard/components/macros/price.html:10
+#: commera/themes/commera_standard/sections/main_product.html:49
+#: commera/themes/commera_standard/sections/main_product.html:109
+#: commera/themes/commera_standard/sections/main_product.html:160
+msgid "Price on request"
+msgstr "Prezzo su richiesta"
+
+#: commera/themes/commera_standard/components/macros/product_extras.html:51
+msgid "Videos"
+msgstr "Video"

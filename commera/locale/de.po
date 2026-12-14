@@ -21635,3 +21635,14 @@ msgstr "Protokoll der Webshop-Migration"
 #: commera/webshop_catalog/fields.py:87
 msgid "What the picture shows, for people who cannot see it."
 msgstr "Was das Bild zeigt, für Menschen, die es nicht sehen können."
+
+#: commera/themes/commera_standard/components/macros/product_extras.html:39
+msgid "Offers"
+msgstr "Angebote"
+
+#: commera/themes/commera_standard/components/macros/price.html:10
+#: commera/themes/commera_standard/sections/main_product.html:49
+#: commera/themes/commera_standard/sections/main_product.html:109
+#: commera/themes/commera_standard/sections/main_product.html:160
+msgid "Price on request"
+msgstr "Preis auf Anfrage"

@@ -38,6 +38,9 @@ from commera.tests import make_test_configurator, pick_test_menu
 from commera.tests.test_content_translation import use_storefront_language
 from commera.tests.test_localization import set_storefront_languages, use_storefront_languages
 from commera.tests.test_product_details import ProductDetailPriceTestCase
+
+# //// Neoffice — the keys an answer only carries while a part of the shop catalogue is on.
+from commera.webshop_catalog.keys import SWITCHED_ANSWER_KEYS
 from commera.www.sitemap_segment import get_urls_per_page
 
 
@@ -58,7 +61,10 @@ class TestStorefrontApi(ProductDetailPriceTestCase):
 		)
 
 	def assert_shape(self, result: dict, shape):
-		self.assertEqual(set(result), shape.__required_keys__ | shape.__optional_keys__)
+		# //// Neoffice — a key of a switched-off part of the shop catalogue is declared but not answered. The
+		# tests switch none on, so an answer holds every other declared key and none of those.
+		optional = shape.__optional_keys__ - SWITCHED_ANSWER_KEYS
+		self.assertEqual(set(result), shape.__required_keys__ | optional)
 
 	def test_shopper_reads_have_exactly_their_declared_keys(self):
 		route = self.make_priced_variant("SHAPE", default_rate=40, sale_rate=30)
