@@ -20,6 +20,9 @@ ALWAYS_VISIBLE = frozenset(
 		"app_license",
 		"required_apps",
 		"before_uninstall",
+		# //// Neoffice: what the shop owns, read by neoffice_theme to hide it from a site that has not switched it on. It
+		# //// must stay readable on exactly such a site, or the shop could not say what to hide.
+		"neoffice_trade_footprint",
 	}
 )
 
