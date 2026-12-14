@@ -42,17 +42,7 @@
       syncThemeColor()
       new MutationObserver(syncThemeColor).observe(document.documentElement, { attributeFilter: ['data-theme'] })
     </script>
-    <!-- //// Neoffice — the accent of frappe-ui (its blue scale) is repainted with the Neoffice signal by one sheet that
-         //// neoffice_theme serves to every Vue app of the fleet (LMS, CRM, Helpdesk…), for the shared chrome (the cockpit) and the
-         //// pages to agree. A script and not a <link>: the build would try to resolve a sheet this app does not serve. -->
-    <script>
-      (function () {
-        var l = document.createElement('link')
-        l.rel = 'stylesheet'
-        l.href = '/assets/neoffice_theme/css/spa_accent.css'
-        document.head.appendChild(l)
-      })()
-    </script>
+    <!-- //// Neoffice — neoffice_theme's accent sheet is loaded by src/app.js, only where that app is installed. -->
     <script type="importmap">{
   "imports": {
     "vue": "/assets/commera/commera/assets/runtime-vue-Ceq5XsQy.js",
@@ -62,7 +52,7 @@
     "@commera/admin": "/assets/commera/commera/assets/runtime-commera-admin-4xOeNo-x.js"
   }
 }</script>
-    <script type="module" crossorigin src="/assets/commera/commera/assets/index-C1vD4XKL.js"></script>
+    <script type="module" crossorigin src="/assets/commera/commera/assets/index-D-7ujK1r.js"></script>
     <link rel="modulepreload" crossorigin href="/assets/commera/commera/assets/vue.runtime.esm-bundler-DfE959Yv.js">
     <link rel="modulepreload" crossorigin href="/assets/commera/commera/assets/translation-CcWOXUr4.js">
     <link rel="modulepreload" crossorigin href="/assets/commera/commera/assets/preload-helper-aSP7blmh.js">
