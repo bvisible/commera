@@ -66,13 +66,23 @@ def has_theme_page(path: str) -> bool:
 	return find_theme_page(path.strip("/"), StorefrontLanguages.load().default.code) is not None
 
 
+def has_site_pages() -> bool:
+	"""//// Neoffice — the website has pages of its own to list. site_sitemap imports this module."""
+	from commera.site_sitemap import get_site_links
+
+	return bool(get_site_links())
+
+
 class PrivateStorefrontPage:
 	def __init__(self, path, http_status_code=None):
 		self.path = path
 
 	def can_render(self):
 		path = get_request_path() or self.path
-		return (is_storefront_path(path) or is_builder_theme_path(path)) and is_storefront_hidden()
+		if not ((is_storefront_path(path) or is_builder_theme_path(path)) and is_storefront_hidden()):
+			return False
+		# //// Neoffice — a website beside a closed shop keeps its sitemap (site_sitemap.py).
+		return not (path.strip("/").startswith("sitemap") and has_site_pages())
 
 	def render(self):
 		website_settings = frappe.get_cached_doc("Website Settings")

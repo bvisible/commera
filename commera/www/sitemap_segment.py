@@ -6,6 +6,7 @@ from frappe.utils.data import cint
 
 from commera.localization.urls import SiteLocales, alternates, get_locale_roots
 from commera.site_sitemap import SITE_SEGMENT, get_site_links  # //// Neoffice
+from commera.storefront_access import is_storefront_hidden  # //// Neoffice
 
 DEFAULT_URLS_PER_SITEMAP = 50000
 # RFC 3986 reserved characters and "%": an encoded path stays as it is.
@@ -117,7 +118,7 @@ def get_context(context):
 		return
 
 	config = SEGMENT_CONFIG.get(seg_type)
-	if not config or page < 1:
+	if not config or page < 1 or is_storefront_hidden():  # //// Neoffice: nothing of a closed shop
 		return
 
 	locales = SiteLocales.load()

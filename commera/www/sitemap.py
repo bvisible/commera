@@ -1,6 +1,7 @@
 from frappe.utils import get_url
 
 from commera.site_sitemap import SITE_SEGMENT, get_site_links  # //// Neoffice
+from commera.storefront_access import is_storefront_hidden  # //// Neoffice
 from commera.www.sitemap_segment import (
 	SEGMENT_CONFIG,
 	latest_lastmod,
@@ -11,7 +12,8 @@ from commera.www.sitemap_segment import (
 def get_context(context):
 	# Index of paginated child sitemaps — the catalogue exceeds the 50k-URL cap of a single file.
 	sitemaps = []
-	for seg_type in SEGMENT_CONFIG:
+	# //// Neoffice — a closed shop lists nothing of its catalogue; the website keeps its own pages.
+	for seg_type in [] if is_storefront_hidden() else SEGMENT_CONFIG:
 		lastmod = latest_lastmod(seg_type)
 		for page in range(1, segment_page_count(seg_type) + 1):
 			sitemaps.append(

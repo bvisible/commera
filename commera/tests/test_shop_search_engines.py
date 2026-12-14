@@ -1,9 +1,11 @@
 # //// Neoffice — added file (no upstream equivalent): what search engines are told about a shop beside a website.
+from unittest.mock import patch
 from urllib.parse import parse_qsl
 
 import frappe
 from frappe.tests import IntegrationTestCase
 from frappe.utils import get_url, set_request
+from frappe.website.serve import get_response
 from frappe.www.sitemap import get_public_pages_from_doctypes
 
 from commera import old_addresses, seo, site_sitemap
@@ -96,6 +98,55 @@ class TestSitePages(SearchEngineCase):
 		index = [entry["loc"] for entry in context.sitemaps]
 		self.assertIn(get_url(f"/sitemap-{site_sitemap.SITE_SEGMENT}-1.xml"), index)
 		self.assertIn(get_url(f"/{SITE_PAGE}"), self.locations())
+
+	def set_published(self, published):
+		frappe.db.set_single_value("Commera Settings", "storefront_published", published)
+		frappe.clear_document_cache("Commera Settings", "Commera Settings")
+
+	def visit_as_guest(self, path):
+		self.addCleanup(frappe.set_user, "Administrator")
+		frappe.set_user("Guest")
+		set_request(method="GET", path=path)
+		frappe.local.form_dict = frappe._dict()
+		return get_response().status_code
+
+	def test_a_closed_shop_keeps_the_website_in_the_sitemap(self):
+		self.addCleanup(frappe.clear_document_cache, "Commera Settings", "Commera Settings")
+		self.set_published(0)
+
+		self.assertEqual(self.visit_as_guest("/sitemap.xml"), 200)
+		context = frappe._dict()
+		sitemap.get_context(context)
+		self.assertEqual(
+			[entry["loc"] for entry in context.sitemaps],
+			[get_url(f"/sitemap-{site_sitemap.SITE_SEGMENT}-1.xml")],
+		)
+		locations = self.locations()
+		self.assertIn(get_url(f"/{SITE_PAGE}"), locations)
+		# the home and the other shop addresses answer "coming soon"
+		self.assertNotIn(get_url(""), locations)
+		frappe.local.form_dict = frappe._dict(seg_type="pages", page="1")
+		catalogue = frappe._dict()
+		sitemap_segment.get_context(catalogue)
+		self.assertEqual(catalogue.urls, [])
+		self.assertEqual(self.visit_as_guest("/llms.txt"), 503)
+
+	def test_a_closed_shop_with_no_website_stays_closed(self):
+		self.addCleanup(frappe.clear_document_cache, "Commera Settings", "Commera Settings")
+		self.set_published(0)
+
+		with patch.object(site_sitemap, "get_site_links", return_value=[]):
+			self.assertEqual(self.visit_as_guest("/sitemap.xml"), 503)
+
+	def test_the_pages_of_another_site_are_left_out(self):
+		pages = [
+			frappe._dict(route=route, neo_website_profile=profile)
+			for route, profile in (("a", "other"), ("b", None), ("c", "mine"), ("d", "other"), ("d", ""))
+		]
+		self.assertEqual(site_sitemap.get_foreign_routes(pages, "mine"), {"a"})
+
+		with patch.object(site_sitemap, "get_other_site_routes", return_value={SITE_PAGE}):
+			self.assertNotIn(get_url(f"/{SITE_PAGE}"), self.locations())
 
 	def test_an_old_address_is_not_listed(self):
 		old_addresses.remember(SITE_PAGE, "/products")
