@@ -421,10 +421,10 @@ class TestCategories(MigrationCase):
 		self.publish(self.plain)
 		self.run_migration("products")
 
-	def make_group(self, label, parent="All Item Groups", show=1, weightage=0):
+	def make_group(self, label, parent=None, show=1, weightage=0):
 		group = frappe.new_doc("Item Group")
 		group.item_group_name = f"{label} {self.suffix}"
-		group.parent_item_group = parent
+		group.parent_item_group = parent or self.get_root_group()
 		group.custom_displayname = group.item_group_name
 		group.show_in_website = show
 		group.weightage = weightage

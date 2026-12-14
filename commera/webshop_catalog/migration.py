@@ -267,7 +267,7 @@ def get_shop_item_groups() -> list:
 		name for name in ("weightage", "custom_displayname") if meta.has_field(name)
 	]
 	groups = frappe.get_all(
-		"Item Group", filters={"show_in_website": 1, "name": ["!=", "All Item Groups"]}, fields=fields
+		"Item Group", filters={"show_in_website": 1, "parent_item_group": ["is", "set"]}, fields=fields
 	)
 	return sorted(groups, key=lambda group: (-cint(group.get("weightage")), group.name))
 

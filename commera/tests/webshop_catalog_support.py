@@ -35,6 +35,19 @@ class IsolatedOnboarding(ProductOnboardingTestCase):
 					raise
 		self.addCleanup(self.undo_the_test)
 
+	def get_root_group(self):
+		"""The root of the Item Group tree: a French site names it differently."""
+		return frappe.db.get_value("Item Group", {"parent_item_group": ["is", "not set"]}, "name")
+
+	def make_item_group(self):
+		item_group = frappe.new_doc("Item Group")
+		item_group.item_group_name = f"Onboarding Group {self.suffix}"
+		item_group.parent_item_group = self.get_root_group()
+		item_group.is_group = 0
+		item_group.custom_displayname = item_group.item_group_name
+		item_group.insert()
+		return item_group.name
+
 	def undo_the_test(self):
 		frappe.db.rollback(save_point="webshop_catalog_test")
 		self.forget_settings()
