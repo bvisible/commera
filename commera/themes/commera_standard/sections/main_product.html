@@ -55,7 +55,8 @@
 				<span x-show="compare_at_price" x-text="'−' + discount + '%'" dir="ltr" class="inline-flex h-6 items-center rounded-full bg-surface-red-2 px-2 text-xs font-semibold text-ink-red-7"></span>
 			</p>
 			{% endif %}{# //// Neoffice — closes the price-on-request branch #}
-			<p class="mt-1.5 text-base text-ink-gray-6">{{ _("Shipping and taxes calculated at checkout.") }}</p>
+			{# //// Neoffice — nothing to check out on a product on request. #}
+			{% if not product.price_on_request %}<p class="mt-1.5 text-base text-ink-gray-6">{{ _("Shipping and taxes calculated at checkout.") }}</p>{% endif %}
 			{% if section.settings.show_rating and product.rating.count %}
 			<p class="mt-2 flex items-center gap-1.5 text-base text-ink-gray-6">{{ icon("star", "size-4 fill-current text-ink-gray-9") }}{{ _("{0} · {1} reviews").format(product.rating.average | round(1), product.rating.count) }}</p>
 			{% endif %}

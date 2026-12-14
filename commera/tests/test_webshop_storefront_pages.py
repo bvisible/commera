@@ -69,6 +69,7 @@ class TestPriceOnRequestPage(StorefrontPageCase):
 		self.assertIn("mailto:shop@example.test", html)
 		self.assertIn("tel:+41 21 000 00 00", html)
 		self.assertNotIn("add_to_cart()", html)  # neither the buttons nor the sticky bar of a phone
+		self.assertNotIn("calculated at checkout", html)  # there is nothing to check out
 
 	def test_a_page_on_request_can_still_be_saved_for_later(self):
 		with keys_on("price_on_request"):
