@@ -2,6 +2,8 @@
 # See license.txt
 
 
+from unittest.mock import patch  # //// Neoffice
+
 import frappe
 from frappe.tests import IntegrationTestCase
 
@@ -14,6 +16,7 @@ from commera.api.admin.delivery_options import (
 	toggle_delivery_option,
 )
 from commera.shipping.providers import get_offline_profile
+from commera.tests.test_admin_markets import make_user  # //// Neoffice
 from commera.tests.test_delivery_option_charges import make_store_rule, set_store_rule
 
 AFTERSHIP_SETTINGS = "AfterShip Shipping Settings"
@@ -93,6 +96,37 @@ class TestAdminDeliveryOptions(IntegrationTestCase):
 		for step in steps:
 			screen = save_shipping_rule_row(values={"shipping_service": title, **step})
 		return screen
+
+	# //// Neoffice — the shop's own admin reads the delivery screen and changes none of it (writes stay with the
+	# system manager); `frappe.only_for` lets everyone through under tests, so it is asked as a live site asks it
+	def test_the_shop_admin_reads_the_screen_and_changes_nothing(self):
+		self.create_offline_option("_Test Shop Admin Reads")
+		row = find_rule_row(get_delivery_options(), "_Test Shop Admin Reads", 500)
+		admin = make_user("Commera Admin")
+
+		with patch.dict(frappe.local.flags, {"in_test": False}), self.set_user(admin):
+			screen = get_delivery_options()
+			self.assertTrue(screen["read_only"])
+			self.assertTrue(find_option(screen, "_Test Shop Admin Reads"))
+			self.assertEqual(screen["offline_provider"], self.offline)
+			for write in (
+				lambda: save_delivery_option(values={"title": "_Test Shop Admin Writes"}),
+				lambda: toggle_delivery_option("_Test Shop Admin Reads", 0),
+				lambda: delete_delivery_option("_Test Shop Admin Reads"),
+				lambda: save_shipping_rule_row(name=row["name"], values={"shipping_amount": 1}),
+				lambda: delete_shipping_rule_row(row["name"]),
+			):
+				with self.assertRaises(frappe.PermissionError):
+					write()
+
+	def test_a_visitor_and_a_customer_read_no_delivery_screen(self):
+		for user in ("Guest", make_user()):
+			with patch.dict(frappe.local.flags, {"in_test": False}), self.set_user(user):
+				with self.assertRaises(frappe.PermissionError):
+					get_delivery_options()
+
+	def test_the_system_manager_is_not_told_the_screen_is_read_only(self):
+		self.assertFalse(get_delivery_options()["read_only"])
 
 	def test_screen_lists_options_and_the_rule_rows_that_price_them(self):
 		self.create_offline_option("_Test List Local", carrier="Ravi Transport", delivery_time="1-2 days")

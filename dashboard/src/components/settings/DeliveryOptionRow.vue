@@ -7,6 +7,7 @@ const props = defineProps({
   option: { type: Object, required: true },
   rowCount: { type: Number, default: 0 },
   busy: { type: Boolean, default: false },
+  readOnly: { type: Boolean, default: false }, //// Neoffice
 })
 
 defineEmits(['edit', 'delete', 'toggle', 'add-to-rule'])
@@ -35,7 +36,9 @@ const isOn = computed(() => Boolean(props.option.enabled))
       </p>
     </div>
 
-    <div class="ms-auto flex shrink-0 items-center gap-2">
+    <!-- //// Neoffice — who only reads sees whether the service is offered, and no control -->
+    <Badge v-if="readOnly && !isOn" :label="__('Off')" theme="gray" variant="subtle" class="ms-auto shrink-0" />
+    <div v-if="!readOnly" class="ms-auto flex shrink-0 items-center gap-2">
       <Button
         v-if="isHidden"
         :label="__('Add to rule')"

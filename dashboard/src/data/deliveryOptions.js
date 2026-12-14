@@ -11,6 +11,8 @@ const ruleRows = ref([])
 const providers = ref([])
 const offlineProvider = ref('')
 const currency = ref('')
+//// Neoffice — the shop's own admin reads this screen and changes nothing on it
+const readOnly = ref(false)
 
 // A refused read leaves `options` empty, which reads as "this store has no delivery
 // options" unless the failure is kept.
@@ -33,6 +35,7 @@ function apply(data) {
   providers.value = data.providers ?? []
   offlineProvider.value = data.offline_provider ?? ''
   currency.value = data.currency ?? ''
+  readOnly.value = Boolean(data.read_only) //// Neoffice
 }
 
 async function load() {
@@ -66,6 +69,7 @@ export function useDeliveryOptions() {
     providers,
     offlineProvider,
     currency,
+    readOnly, //// Neoffice
     loadError,
     loaded,
     loading,

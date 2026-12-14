@@ -8,6 +8,7 @@ import { __ } from '../../data/translation'
 const props = defineProps({
   rows: { type: Array, default: () => [] },
   options: { type: Array, default: () => [] },
+  readOnly: { type: Boolean, default: false }, //// Neoffice
 })
 
 defineEmits(['edit'])
@@ -49,7 +50,8 @@ const tableRows = computed(() =>
       <span class="text-end text-base tabular-nums text-ink-gray-7" role="cell">{{ money(row.from_value) }}</span>
       <span class="text-end text-base tabular-nums text-ink-gray-8" role="cell">{{ row.charge }}</span>
       <div role="cell">
-        <Button :label="__('Edit')" variant="ghost" @click="$emit('edit', row)" />
+        <!-- //// Neoffice — no edit for who only reads -->
+        <Button v-if="!readOnly" :label="__('Edit')" variant="ghost" @click="$emit('edit', row)" />
       </div>
     </div>
   </div>

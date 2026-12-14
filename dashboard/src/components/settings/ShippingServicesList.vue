@@ -8,6 +8,7 @@ defineProps({
   groups: { type: Array, required: true },
   rowCounts: { type: Object, default: () => ({}) },
   busy: { type: Boolean, default: false },
+  readOnly: { type: Boolean, default: false }, //// Neoffice
 })
 
 defineEmits([
@@ -48,7 +49,8 @@ defineEmits([
           </div>
         </div>
 
-        <div v-if="group.card" class="ms-auto flex shrink-0 items-center gap-2">
+        <!-- //// Neoffice — a carrier is connected and configured by the system manager only -->
+        <div v-if="group.card && !readOnly" class="ms-auto flex shrink-0 items-center gap-2">
           <template v-if="group.connected">
             <Button :label="__('Settings')" @click="$emit('configure', group.card.slug)" />
             <Switch
@@ -68,7 +70,8 @@ defineEmits([
         </div>
       </div>
 
-      <div v-if="group.services.length || group.canAdd" class="border-t border-outline-gray-1 px-3">
+      <!-- //// Neoffice — nothing is added by who only reads -->
+      <div v-if="group.services.length || (group.canAdd && !readOnly)" class="border-t border-outline-gray-1 px-3">
         <div class="divide-y divide-outline-gray-1">
           <DeliveryOptionRow
             v-for="option in group.services"
@@ -76,13 +79,15 @@ defineEmits([
             :option="option"
             :row-count="rowCounts[option.name] ?? 0"
             :busy="busy"
+            :read-only="readOnly"
             @edit="$emit('edit', $event)"
             @delete="$emit('delete', $event)"
             @toggle="$emit('toggle', option, $event)"
             @add-to-rule="$emit('add-to-rule', $event)"
           />
         </div>
-        <div v-if="group.canAdd" class="py-2" :class="{ 'border-t border-outline-gray-1': group.services.length }">
+        <!-- //// Neoffice — nothing is added by who only reads -->
+        <div v-if="group.canAdd && !readOnly" class="py-2" :class="{ 'border-t border-outline-gray-1': group.services.length }">
           <Button
             :label="__('Add {0} service', [group.label])"
             icon-left="lucide-plus"

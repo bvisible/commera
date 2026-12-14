@@ -239,9 +239,15 @@ function confirmDeleteService(option) {
         :description="__('The ways you ship, grouped by who delivers. Use them in the rule below.')"
       />
       <SettingsBody>
+        <!-- //// Neoffice — says why nothing here can be changed -->
+        <p v-if="store.readOnly.value" class="mb-3 text-p-sm text-ink-gray-5">
+          {{ __('Read only. Your administrator changes these.') }}
+        </p>
         <SettingsSkeleton v-if="!store.loaded.value && !store.loadError.value" :rows="3" :lines="2" />
+        <!-- //// Neoffice — read-only passed down -->
         <ShippingServicesList
           v-else-if="store.loaded.value"
+          :read-only="store.readOnly.value"
           :groups="groups"
           :row-counts="store.rowCounts.value"
           :busy="store.loading.value || carriers.loading.value"
@@ -262,8 +268,9 @@ function confirmDeleteService(option) {
         :description="__('What checkout charges. Each row prices one service by order total.')"
       >
         <template #actions>
+          <!-- //// Neoffice — no row added by who only reads -->
           <Button
-            v-if="store.loaded.value"
+            v-if="store.loaded.value && !store.readOnly.value"
             :label="__('Add row')"
             icon-left="lucide-plus"
             variant="solid"
@@ -294,7 +301,14 @@ function confirmDeleteService(option) {
           :description="__('Checkout shows only services with a live price. Add a row to charge for the rest.')"
         />
 
-        <ShippingRuleTable v-else :rows="store.ruleRows.value" :options="store.options.value" @edit="editRow" />
+        <!-- //// Neoffice — read-only passed down -->
+        <ShippingRuleTable
+          v-else
+          :rows="store.ruleRows.value"
+          :options="store.options.value"
+          :read-only="store.readOnly.value"
+          @edit="editRow"
+        />
       </SettingsBody>
     </div>
 

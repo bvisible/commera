@@ -14,6 +14,7 @@ from commera.api.admin.shipping_rates import (
 	remove_option_bands,
 	save_rule_row,
 )
+from commera.roles import COMMERA_ADMIN  # //// Neoffice
 from commera.shipping.providers import find_offline_profile, get_enabled_profiles, is_offline_provider
 from commera.utils import get_store_currency
 
@@ -47,9 +48,14 @@ def build_options() -> list[dict]:
 
 
 def build_screen() -> dict:
-	frappe.has_permission(SERVICE_DOCTYPE, ptype="read", throw=True)
+	# //// Neoffice — the shop's own admin reads this screen and writes none of it (every write below stays with the
+	# system manager); upstream refuses the whole screen to anyone else
+	read_only = "System Manager" not in frappe.get_roles()
+	if not read_only:
+		frappe.has_permission(SERVICE_DOCTYPE, ptype="read", throw=True)
 
 	return {
+		"read_only": read_only,  # //// Neoffice
 		"options": build_options(),
 		"rule_rows": get_rule_rows(get_store_rule_name()),
 		"providers": get_enabled_profiles(),
@@ -67,7 +73,7 @@ def get_editable_docfield_map() -> dict:
 
 @frappe.whitelist()
 def get_delivery_options() -> dict:
-	frappe.only_for("System Manager")
+	frappe.only_for(("System Manager", COMMERA_ADMIN))  # //// Neoffice — reads only
 
 	return build_screen()
 
