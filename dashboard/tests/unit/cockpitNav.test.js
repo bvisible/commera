@@ -1,0 +1,68 @@
+// //// Neoffice — added file (no upstream equivalent): the dashboard's menu in the shared Neoffice chrome (NeoCockpit).
+import assert from 'node:assert/strict'
+import { test } from 'node:test'
+import { cockpitIcon, cockpitSections } from '../../src/ia/cockpitNav.js'
+import { CORE_SECTIONS, REPORTS } from '../../src/ia/navItems.js'
+
+const go = () => {}
+const search = { label: 'Search', icon: 'lucide-search', shortcut: 'Mod+K', onClick: () => {} }
+
+test('every destination of the dashboard has a drawing the chrome knows, so a page added upstream is mapped on purpose', () => {
+  const destinations = CORE_SECTIONS.flatMap((section) => section.items).flatMap((item) => item.children ?? [item])
+  assert.ok(destinations.length >= 12)
+  for (const item of destinations) {
+    assert.notEqual(cockpitIcon(item), 'lucide-circle', `${item.label} (${item.to}) has no icon of its own in cockpitNav.js`)
+  }
+})
+
+test('a plugin that names a lucide icon keeps it, and a component or a missing icon falls back to the circle', () => {
+  assert.equal(cockpitIcon({ label: 'Loyalty', icon: 'lucide-heart-pulse' }), 'lucide-heart-pulse')
+  assert.equal(cockpitIcon({ label: 'Flow', icon: () => null }), 'lucide-circle')
+  assert.equal(cockpitIcon({ label: 'Nothing' }), 'lucide-circle')
+})
+
+test('the sections keep their order and labels, the search row goes to the chrome, and the reports become a section of their own', () => {
+  const primary = CORE_SECTIONS[0]
+  const sections = [{ ...primary, items: [primary.items[0], search, ...primary.items.slice(1)] }, ...CORE_SECTIONS.slice(1)]
+  const menu = cockpitSections(sections, { activeTarget: '/orders', go })
+
+  assert.deepEqual(
+    menu.map((section) => section.label),
+    [undefined, 'Analytics', 'Catalog', 'Storefront'],
+  )
+  const labels = menu.flatMap((section) => section.items.map((item) => item.label))
+  assert.ok(!labels.includes('Search'), 'the chrome has its own search bar')
+  assert.deepEqual(
+    menu[1].items.map((item) => item.label),
+    REPORTS.map((report) => report.label),
+  )
+  assert.ok(!menu[0].items.some((item) => item.label === 'Analytics'), 'a parent row is not a destination of the chrome')
+})
+
+test('only the row of the page in front is lit, and a row with a destination routes there', () => {
+  const visited = []
+  const menu = cockpitSections(CORE_SECTIONS, { activeTarget: '/analytics/inventory', go: (path) => visited.push(path) })
+  const rows = menu.flatMap((section) => section.items)
+  assert.deepEqual(
+    rows.filter((item) => item.active).map((item) => item.label),
+    ['Inventory'],
+  )
+  rows.find((item) => item.label === 'Orders').onClick()
+  assert.deepEqual(visited, ['/orders'])
+})
+
+test('an action row without a destination runs its own action and is never lit', () => {
+  let ran = 0
+  const menu = cockpitSections(
+    [{ id: 'plugins', label: 'Plugins', items: [{ label: 'Flow', icon: () => null, onClick: () => ran++ }] }],
+    { activeTarget: undefined, go },
+  )
+  const [flow] = menu[0].items
+  assert.equal(flow.active, false)
+  flow.onClick()
+  assert.equal(ran, 1)
+})
+
+test('a section left with no row is dropped', () => {
+  assert.deepEqual(cockpitSections([{ id: 'empty', label: 'Nothing', items: [search] }], { go }), [])
+})

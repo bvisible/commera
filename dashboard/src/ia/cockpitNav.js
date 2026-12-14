@@ -1,0 +1,71 @@
+// //// Neoffice — added file (no upstream equivalent).
+// The dashboard's own navigation (`sections` of ia/nav.js, the one the sidebar and the phone's tabs read), turned into the
+// menu the shared Neoffice chrome draws (NeoCockpit `contextNav`: sections of flat rows, each with a lucide icon name).
+// Derived, never restated: a section or a page upstream adds to nav.js reaches the cockpit by itself, where the LMS declares
+// its menu by hand to keep a learner away from a back office. Here every reader is already someone who runs the store.
+
+// The cockpit draws a lucide icon it knows by name (`lucideIconMap` of the frappe-sidebar-react repository) and a circle
+// for any other: each destination of the dashboard takes the nearest one it has.
+const ICON_OF = {
+  '/': 'home',
+  '/orders': 'shopping-bag',
+  '/customers': 'users',
+  '/discounts': 'tag',
+  '/analytics/revenue': 'trending-up',
+  '/analytics/inventory': 'warehouse',
+  '/analytics/storefront': 'store',
+  '/products': 'package',
+  '/collections': 'gallery-vertical-end',
+  '/attributes': 'sliders-horizontal',
+  '/storefront/theme': 'sparkles',
+  '/storefront/menus': 'signpost',
+  '/storefront/pages': 'file-text',
+  '/storefront/translations': 'globe',
+  '/reviews': 'star',
+}
+const FALLBACK_ICON = 'lucide-circle'
+
+export function cockpitIcon(item) {
+  if (item.to && ICON_OF[item.to]) return `lucide-${ICON_OF[item.to]}`
+  // A plugin names its icon the frappe-ui way, `lucide-<name>`; a component (the Flow mark) is not a name the chrome can draw.
+  return typeof item.icon === 'string' && item.icon.startsWith('lucide-') ? item.icon : FALLBACK_ICON
+}
+
+// The search row is the chrome's own search bar here (`onSearch` opens the dashboard's palette), so it is not repeated.
+const isSearchRow = (item) => !item.to && item.shortcut === 'Mod+K'
+
+function row(item, { activeTarget, go }) {
+  return {
+    label: item.label,
+    icon: cockpitIcon(item),
+    active: Boolean(item.to) && item.to === activeTarget,
+    // A row with a destination routes; a row without one is an action the dashboard runs (Flow, a plugin's own).
+    onClick: item.to ? () => go(item.to) : () => item.onClick?.(),
+  }
+}
+
+/**
+ * @param {Array} sections `sections` of ia/nav.js: [{ id, label?, items: [{ label, icon, to?, onClick?, children? }] }]
+ * @param {{ activeTarget?: string, go: (path: string) => void }} context `activeTarget` is `activeNavTarget(route.path)`.
+ * @returns {Array} [{ label?, items: [{ label, icon, active, onClick }] }], empty sections left out.
+ *
+ * A parent row with children (Analytics) is a disclosure upstream and a section of its own here: the chrome has no
+ * second level, so its reports are the rows of a section that carries the parent's name, right after the section it sat in.
+ */
+export function cockpitSections(sections, context) {
+  const out = []
+  for (const section of sections) {
+    const own = { label: section.label, items: [] }
+    const after = []
+    for (const item of section.items) {
+      if (isSearchRow(item)) continue
+      if (item.children) {
+        after.push({ label: item.label, items: item.children.map((child) => row(child, context)) })
+      } else {
+        own.items.push(row(item, context))
+      }
+    }
+    out.push(own, ...after)
+  }
+  return out.filter((section) => section.items.length)
+}

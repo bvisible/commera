@@ -12,8 +12,15 @@ import { sidebarCollapsed, toggleSidebar } from '../ia/sidebar'
 import NavSection from './NavSection.vue'
 import SidebarEdge from './SidebarEdge.vue'
 import TrialCard from './TrialCard.vue'
+// //// Neoffice — the shared Neoffice chrome (module switcher, NORA, mail, Simple and Advanced modes, light and dark) draws the
+// sidebar, as it does in the LMS, the CRM and the Helpdesk. Upstream's own sidebar below stays as the fallback.
+import NeoCockpitCommeraSidebar from './NeoCockpitCommeraSidebar.vue'
+import { ref } from 'vue'
 
 const route = useRoute()
+
+// //// Neoffice — set when the chrome cannot load, fail to boot or is switched off on the site: upstream's sidebar is drawn instead.
+const cockpitFailed = ref(false)
 
 const activeTarget = computed(() => activeNavTarget(route.path))
 
@@ -49,6 +56,9 @@ const headerMenu = computed(() => [
   <div class="h-screen w-full bg-surface-base text-ink-gray-9">
     <DesktopShell :scroll="!route.meta.split">
       <template #sidebar>
+        <!-- //// Neoffice — the chrome's sidebar first; upstream's (the v-else below) when it failed. Kept whole at a merge. -->
+        <NeoCockpitCommeraSidebar v-if="!cockpitFailed" @failed="cockpitFailed = true" />
+        <template v-else>
         <Sidebar
           id="commera-sidebar"
           width="14rem"
@@ -76,6 +86,8 @@ const headerMenu = computed(() => [
           </div>
         </Sidebar>
         <SidebarEdge controls="commera-sidebar" :collapsed="sidebarCollapsed" :label="__('sidebar')" @toggle="toggleSidebar" />
+        <!-- //// Neoffice — end of upstream's sidebar, kept as the fallback of the chrome's. -->
+        </template>
       </template>
 
       <slot />
