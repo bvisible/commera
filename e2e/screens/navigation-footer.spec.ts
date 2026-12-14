@@ -30,6 +30,9 @@ async function openMenu(page: Page, menu: string) {
 }
 
 async function openRowMenu(page: Page, label: string, ariaLabel: string) {
+	// //// Neoffice — the rows replace a skeleton after the header is up: read at once, they are not there yet
+	// on a slow runner (upstream's nightly fails the same way).
+	await expect(page.locator(`button[aria-label="${ariaLabel}"]`).first()).toBeAttached();
 	const handle = await page.evaluateHandle(
 		({ needle, aria }) => {
 			const buttons = [
