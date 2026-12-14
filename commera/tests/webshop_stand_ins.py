@@ -1,0 +1,126 @@
+# //// Neoffice — added file (no upstream equivalent)
+"""The webshop's doctypes as minimal stand-ins, for a bench without the webshop app. A doctype that exists
+is left alone (a real webshop), and only the stand-ins made here are dropped again."""
+
+import frappe
+
+MODULE = "Commera Ecommerce"
+
+# name -> (is_child, is_single, fields). Children come before their parents.
+STAND_INS = {
+	"Website Item Video": (
+		True,
+		False,
+		[
+			("source", "Select", "YouTube\nVimeo\nUpload"),
+			("url", "Data", None),
+			("file", "Attach", None),
+			("title", "Data", None),
+			("poster", "Attach Image", None),
+		],
+	),
+	"Website Item Tabbed Section": (True, False, [("label", "Data", None), ("content", "Text Editor", None)]),
+	"Website Offer": (
+		True,
+		False,
+		[("offer_title", "Data", None), ("offer_subtitle", "Data", None), ("offer_details", "Text", None)],
+	),
+	"Website Item Group": (True, False, [("item_group", "Link", "Item Group")]),
+	"Recommended Items": (True, False, [("website_item", "Data", None)]),
+	"Webshop Trust Item": (True, False, [("label", "Data", None), ("icon", "Data", None)]),
+	"Website Item": (
+		False,
+		False,
+		[
+			("web_item_name", "Data", None),
+			("route", "Data", None),
+			("published", "Check", None),
+			("sold", "Check", None),
+			("item_code", "Link", "Item"),
+			("item_group", "Link", "Item Group"),
+			("website_warehouse", "Link", "Warehouse"),
+			("short_description", "Small Text", None),
+			("web_long_description", "Text Editor", None),
+			("website_content", "Text Editor", None),
+			("website_image", "Attach Image", None),
+			("website_image_alt", "Data", None),
+			("image_focus", "Data", None),
+			("slideshow", "Link", "Website Slideshow"),
+			("item_condition", "Data", None),
+			("condition_grade", "Data", None),
+			("is_gift_card", "Check", None),
+			("ranking", "Int", None),
+			("seo_title", "Data", None),
+			("seo_description", "Small Text", None),
+			("show_tabbed_section", "Check", None),
+			("on_backorder", "Check", None),
+			("videos", "Table", "Website Item Video"),
+			("tabs", "Table", "Website Item Tabbed Section"),
+			("offers", "Table", "Website Offer"),
+			("website_item_groups", "Table", "Website Item Group"),
+			("recommended_items", "Table", "Recommended Items"),
+		],
+	),
+	"Webshop Settings": (
+		False,
+		True,
+		[
+			("price_list", "Link", "Price List"),
+			("compare_at_price_list", "Link", "Price List"),
+			("default_warehouse", "Link", "Warehouse"),
+			("show_price", "Check", None),
+			("hide_price_for_guest", "Check", None),
+			("allow_items_not_in_stock", "Check", None),
+			("trust_items", "Table", "Webshop Trust Item"),
+			("slideshow", "Link", "Website Slideshow"),
+			("enable_reviews", "Check", None),
+			("enable_wishlist", "Check", None),
+		],
+	),
+}
+
+
+def ensure(names=None) -> list[str]:
+	"""Create the stand-ins that are missing; return the names created, for `drop`."""
+	created = []
+	for name, (is_child, is_single, fields) in STAND_INS.items():
+		if names is not None and name not in names:
+			continue
+		if frappe.db.exists("DocType", name):
+			continue
+		doc = frappe.get_doc(
+			{
+				"doctype": "DocType",
+				"name": name,
+				"module": MODULE,
+				"custom": 1,
+				"istable": int(is_child),
+				"issingle": int(is_single),
+				"autoname": "hash" if not (is_child or is_single) else None,
+				"naming_rule": "Random" if not (is_child or is_single) else None,
+				"track_changes": 0,
+				"fields": [
+					{
+						"fieldname": fieldname,
+						"fieldtype": fieldtype,
+						"label": fieldname.replace("_", " ").title(),
+					}
+					| ({"options": options} if options else {})
+					| ({"default": "1"} if (name, fieldname) == ("Website Item", "published") else {})
+					for fieldname, fieldtype, options in fields
+				],
+				"permissions": [{"role": "System Manager", "read": 1, "write": 1, "create": 1, "delete": 1}],
+			}
+		)
+		doc.insert(ignore_permissions=True)
+		created.append(name)
+	return created
+
+
+def drop(created: list[str]):
+	"""Remove what `ensure` made, parents before children."""
+	frappe.db.rollback()
+	for name in reversed(list(STAND_INS)):
+		if name in created and frappe.db.exists("DocType", name):
+			frappe.delete_doc("DocType", name, force=True, ignore_permissions=True)
+	frappe.db.commit()
