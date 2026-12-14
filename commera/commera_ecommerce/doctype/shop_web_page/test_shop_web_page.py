@@ -251,7 +251,8 @@ class TestShopWebPageTranslation(ShopWebPageTestCase):
 		source = self.run_context(page.route).content
 		translated = self.run_context(page.route, lang="ar").content
 		self.assertEqual(translated, source)
-		self.assertNotIn("script", translated)
+		# //// Neoffice — Frappe 15 keeps a script tag as inert text (`&lt;script&gt;`), Frappe 16 drops it
+		self.assertNotIn("<script", translated)
 		self.assertNotIn("onclick", translated)
 
 	def test_deleting_a_page_deletes_its_translations(self):

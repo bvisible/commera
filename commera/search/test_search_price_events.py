@@ -208,6 +208,8 @@ class TestBusyIndexRetries(PriceJobTestCase):
 
 		with (
 			patch.object(SqliteProductSearch, "_index_documents", busy_once),
+			# //// Neoffice — Frappe 15 closes the connection before a retry, even for a job run in this process
+			patch.object(frappe, "destroy"),
 			patch.object(frappe.db, "commit"),
 			patch.object(frappe.db, "rollback"),
 			patch("frappe.utils.background_jobs.time.sleep") as sleep,

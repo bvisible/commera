@@ -19,6 +19,11 @@ class TestOrderingByATermAlias(IntegrationTestCase):
 		)
 
 	def test_a_list_sorts_by_the_alias_of_a_term(self):
+		# a site that was just installed has no customer to sort
+		for label in ("Sorted", "Sorted by the alias"):
+			frappe.get_doc(
+				{"doctype": "Customer", "customer_name": f"{label} {frappe.generate_hash(length=6)}"}
+			).insert(ignore_permissions=True)
 		sizes = [len(name) for name in self.get_names("name_size desc")]
 
 		self.assertTrue(sizes)

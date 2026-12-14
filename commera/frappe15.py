@@ -432,17 +432,28 @@ def _transaction_control_in_document_hooks(test_class):
 		test_class.addClassCleanup(replaced.stop)
 
 
+def is_commera_test(test_class) -> bool:
+	return test_class.__module__.split(".")[0] == "commera"
+
+
 def _test_base_classes():
 	# //// Neoffice — Frappe 16 names its test base classes IntegrationTestCase / UnitTestCase, gives them `patch_hooks` and
 	# `change_settings` (plain functions in Frappe 15), and does not skip `only_for` during tests as Frappe 15 does.
 	from unittest.mock import patch
 
 	import frappe.tests as frappe_tests
+
+	if int(frappe.__version__.split(".")[0]) >= 16:
+		return
 	from frappe.tests.utils import FrappeTestCase
 	from frappe.tests.utils import change_settings as change_settings_function
 	from frappe.tests.utils import patch_hooks as patch_hooks_function
 
-	class IntegrationTestCase(FrappeTestCase):
+	# //// Neoffice — our Frappe fork already names FrappeTestCase `IntegrationTestCase`, bare: extend that one, and keep
+	# //// the Frappe 16 behaviours to Commera's own test classes so another app's suite runs as before.
+	base = getattr(frappe_tests, "IntegrationTestCase", FrappeTestCase)
+
+	class IntegrationTestCase(base):
 		patch_hooks = staticmethod(patch_hooks_function)
 		change_settings = staticmethod(change_settings_function)
 
@@ -469,6 +480,8 @@ def _test_base_classes():
 
 		def run(self, result=None):
 			# A test that sets `frappe.local.request` must not leave it to the next one, as in Frappe 16.
+			if not is_commera_test(type(self)):
+				return super().run(result)
 			request = getattr(frappe.local, "request", None)
 			try:
 				return super().run(result)
@@ -482,6 +495,8 @@ def _test_base_classes():
 		@classmethod
 		def setUpClass(cls):
 			super().setUpClass()
+			if not is_commera_test(cls):
+				return
 			# Frappe 15's own test records leave a request behind; Frappe 16 starts a class without one.
 			if hasattr(frappe.local, "request"):
 				del frappe.local.request
@@ -492,7 +507,7 @@ def _test_base_classes():
 			_transaction_control_in_document_hooks(cls)
 
 	for name in ("IntegrationTestCase", "UnitTestCase"):
-		if not hasattr(frappe_tests, name):
+		if getattr(frappe_tests, name, base) is base:
 			setattr(frappe_tests, name, IntegrationTestCase)
 
 	native = frappe_tests.IntegrationTestCase
