@@ -343,6 +343,20 @@ def import_shop_themes():
 		import_file_by_path(str(path), force=True, ignore_version=True)
 
 
+def adapt_campaign_link():
+	"""The fleet's Frappe 15 has no `UTM Campaign`: the desk and the test runner stop on a link to it, so the field is text.
+	Upstream's link stays where the doctype exists. To remove once our Frappe fork carries the UTM doctypes."""
+	setter = "Commera Discount-campaign-fieldtype"
+	if frappe.db.exists("DocType", "UTM Campaign"):
+		frappe.delete_doc("Property Setter", setter, force=True, ignore_missing=True)
+		return
+	from frappe.custom.doctype.property_setter.property_setter import make_property_setter
+
+	make_property_setter(
+		"Commera Discount", "campaign", "fieldtype", "Data", "Select", validate_fields_for_doctype=False
+	)
+
+
 def _document_methods():
 	from frappe.model.document import Document
 
