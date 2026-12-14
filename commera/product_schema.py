@@ -7,6 +7,7 @@ from commera.localization import get_localization
 from commera.localization.formatter import get_fraction_precision
 from commera.localization.markets import get_store_country
 from commera.swatches import COLOUR_ATTRIBUTE, DUPLICATE_COLOUR_ATTRIBUTE
+from commera.webshop_catalog.condition import SCHEMA_URLS  # //// Neoffice
 
 NEW_CONDITION = "https://schema.org/NewCondition"
 FINITE_RETURN_WINDOW = "https://schema.org/MerchantReturnFiniteReturnWindow"
@@ -63,13 +64,14 @@ class OfferBuilder:
 		self.seller = get_seller(store_name)
 		self.return_policy = get_return_policy()
 
-	def build(self, price, availability: str | None, url: str) -> dict:
+	# //// Neoffice — `condition` is the item's own (used units); upstream announces every offer as new.
+	def build(self, price, availability: str | None, url: str, condition: str | None = None) -> dict:
 		offer = {
 			"@type": "Offer",
 			"price": f"{flt(price, self.precision):.{self.precision}f}",
 			"priceCurrency": self.currency,
 			"url": url,
-			"itemCondition": NEW_CONDITION,
+			"itemCondition": SCHEMA_URLS.get(condition, NEW_CONDITION),  # //// Neoffice — used units
 			"seller": self.seller,
 		}
 		if availability:
@@ -92,7 +94,12 @@ def build_variants(
 			"sku": variant["sku"],
 			"size": variant["title"],
 			"url": url,
-			"offers": offers.build(variant["price"], variant["availability"], url),
+			"offers": offers.build(
+				variant["price"],
+				variant["availability"],
+				url,
+				variant.get("condition"),  # //// Neoffice
+			),
 		}
 		if group["image"]:
 			product["image"] = group["image"][:1]

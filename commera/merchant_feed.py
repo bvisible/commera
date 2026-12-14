@@ -33,6 +33,7 @@ from commera.seo import (
 )
 from commera.storefront_cache import epoch_stamp, is_cache_enabled, is_domain_dirty
 from commera.utils import IN_CLAUSE_CHUNK_SIZE, get_available_stocks
+from commera.webshop_catalog.condition import FEED_VALUES, get_conditions  # //// Neoffice
 from commera.www.sitemap_segment import SEGMENT_CONFIG, get_segment_filters
 
 FEED_PATH = "/feeds/google-merchant.xml"
@@ -178,7 +179,8 @@ class MerchantFeed:
 		add_google(item, "mpn", mpn)
 		if not gtin and not (brand and mpn):
 			add_google(item, "identifier_exists", "no")
-		add_google(item, "condition", "new")
+		# //// Neoffice — a used unit is not announced as new.
+		add_google(item, "condition", FEED_VALUES.get(batch.items[item_code].get("condition"), "new"))
 		# The rule catalog.get_options shows the size selector by.
 		shows_size = size_count > 1 or size["size"] != DEFAULT_SIZE_VALUE
 		add_options(
@@ -281,6 +283,8 @@ def get_item_rows(item_codes: set[str]) -> dict:
 			fields=["name", "item_name", "brand", "description", "default_manufacturer_part_no"],
 		):
 			rows[row.name] = row
+	for name, condition in get_conditions(rows).items():  # //// Neoffice — see webshop_catalog/condition.py
+		rows[name]["condition"] = condition
 	return rows
 
 

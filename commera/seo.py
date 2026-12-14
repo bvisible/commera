@@ -12,6 +12,7 @@ from commera.localization.urls import get_locale_roots, get_og_locale
 from commera.localization.urls import url as localized_url
 from commera.store_frame import get_shop_details
 from commera.utils import IN_CLAUSE_CHUNK_SIZE, get_store_currency
+from commera.webshop_catalog.condition import get_conditions  # //// Neoffice
 
 META_DESCRIPTION_MAX_LENGTH = 160
 
@@ -188,8 +189,16 @@ def build_product_json_ld(
 		json_ld["productGroupID"] = product_variant.get("route") or json_ld["url"]
 		json_ld["variesBy"] = [product_schema.SIZE_PROPERTY]
 		gtins = get_gtins([variant["sku"] for variant in sellable])
+		# //// Neoffice — each size says whether its unit is new, refurbished or second-hand.
+		conditions = get_conditions([variant["sku"] for variant in sellable])
 		json_ld["hasVariant"] = product_schema.build_variants(
-			json_ld, [with_schema_availability(variant) for variant in sellable], gtins, offers
+			json_ld,
+			[
+				with_schema_availability(variant) | {"condition": conditions.get(variant["sku"])}
+				for variant in sellable
+			],
+			gtins,
+			offers,
 		)
 	else:
 		offer_url = json_ld["url"]
@@ -207,7 +216,8 @@ def build_product_json_ld(
 		if gtin := get_gtin(sku if sellable else variant_item_code or sku):
 			json_ld["gtin"] = gtin
 		if product_schema.is_sellable(price):
-			json_ld["offers"] = offers.build(price, schema_availability(availability), offer_url)
+			condition = get_conditions([sku]).get(sku)  # //// Neoffice — used units
+			json_ld["offers"] = offers.build(price, schema_availability(availability), offer_url, condition)
 	add_review_json_ld(json_ld, review_count, average_rating, reviews)
 	return json_ld
 
