@@ -36,6 +36,9 @@ class TestMoveBwhPaymentsIntoCommera(IntegrationTestCase):
 
 		with (
 			patch.object(frappe, "get_installed_apps", return_value=installed_apps),
+			# //// Neoffice — the old app is not on the bench: rebuilding the cache would import its hooks
+			patch.object(frappe, "clear_cache"),
+			patch.object(frappe, "setup_module_map"),
 			patch.object(move_bwh_payments_into_commera, "remove_from_installed_apps") as remove_app,
 		):
 			move_bwh_payments_into_commera.execute()

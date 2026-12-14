@@ -357,6 +357,10 @@ class TestMerchantFeed(CardPriceTestCase):
 		frappe.local._commera_sf_dirty_domains = set()
 		self.addCleanup(setattr, frappe.local, "_commera_sf_dirty_domains", dirty)
 		self.addCleanup(setattr, frappe.local, "request", getattr(frappe.local, "request", None))
+		# //// Neoffice — a site with a host_name (the fleet's CI sets one to render PDFs) ignores the request's host
+		no_host_name = patch.dict(frappe.local.conf, {"host_name": None, "hostname": None})
+		no_host_name.start()
+		self.addCleanup(no_host_name.stop)
 
 		for headers in (
 			{"Host": "shop.example"},
