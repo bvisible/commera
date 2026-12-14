@@ -1,6 +1,8 @@
 # //// Neoffice — added file (no upstream equivalent)
 """A listing narrowed to one brand is that brand's page: its name, logo and text, behind its key."""
 
+import re
+from pathlib import Path
 from unittest.mock import patch
 
 import frappe
@@ -80,3 +82,16 @@ class IntegrationTestBrandPage(IntegrationTestCase):
 			html = self.shop_page(brands=self.brand)
 
 		self.assertNotIn("brand-page-test.png", html)
+
+	def test_the_logo_is_sized_by_the_themes_stylesheet(self):
+		# The stylesheet is committed already built: a class it does not hold draws nothing.
+		app = Path(frappe.get_app_path("commera"))
+		template = (app / "themes/commera_standard/sections/main_collection.html").read_text()
+		css = (app / "public/themes/commera_standard/tailwind.output.css").read_text()
+		classes = re.search(r'<img class="([^"]*)" src="\{\{ brand\.logo', template).group(1).split()
+
+		def is_drawn(name):
+			selector = "." + re.sub(r"([^-\w])", r"\\\1", name)
+			return re.search(re.escape(selector) + r"(?![-\w\\])", css)
+
+		self.assertEqual(sorted(name for name in classes if not is_drawn(name)), [])
