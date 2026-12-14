@@ -351,6 +351,9 @@ def read_fiscal_year(company: str) -> str | None:
 		else {"boolean": True}
 	)
 	fiscal_year = get_fiscal_year(getdate(), company=company, **missing_is_fine)
+	# //// Neoffice — ERPNext 15 with `boolean` answers every matching year, not the first one.
+	if fiscal_year and isinstance(fiscal_year[0], list | tuple):
+		fiscal_year = fiscal_year[0]
 	return fiscal_year[0] if fiscal_year else None
 
 
