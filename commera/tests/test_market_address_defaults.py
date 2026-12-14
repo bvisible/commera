@@ -160,4 +160,6 @@ class TestLegacyCheckoutThemeRequest(MarketCartTestCase):
 		frappe.local.request_ip = "127.0.0.1"
 		frappe.local.cookie_manager = CookieManager()
 		frappe.local.form_dict = frappe._dict()
+		# //// Neoffice — a request starts with an empty response: Frappe 15 kept the CSV an earlier test had exported
+		frappe.local.response = frappe._dict(docs=[])
 		frappe.local.request_cache.clear()
