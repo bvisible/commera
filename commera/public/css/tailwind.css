@@ -80,6 +80,7 @@
     --radius-xl: 0.75rem;
     --radius-2xl: 1rem;
     --shadow-sm: 0 1px 3px 0 rgb(0 0 0 / 0.1), 0 1px 2px -1px rgb(0 0 0 / 0.1);
+    --shadow-lg: 0 10px 15px -3px rgb(0 0 0 / 0.1), 0 4px 6px -4px rgb(0 0 0 / 0.1);
     --ease-in: cubic-bezier(0.4, 0, 1, 1);
     --ease-out: cubic-bezier(0, 0, 0.2, 1);
     --ease-in-out: cubic-bezier(0.4, 0, 0.2, 1);
@@ -836,6 +837,9 @@
   }
   .w-84 {
     width: calc(var(--spacing) * 84);
+  }
+  .w-100 {
+    width: calc(var(--spacing) * 100);
   }
   .w-\[18px\] {
     width: 18px;
