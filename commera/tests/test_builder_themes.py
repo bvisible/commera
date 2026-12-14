@@ -177,7 +177,8 @@ class TestBuilderThemes(ProductDetailPriceTestCase):
 		self.assertNotIn("noindex", html)
 		# the storefront's head, not the Builder page record's
 		self.assertRegex(html, r'<link rel="canonical" href="[^"]*/products"')
-		self.assertNotIn("Product Listing · Test Builder Theme", html)
+		# //// Neoffice — the head only: the Neoffice Builder's top band, in the body, prints the page record's title.
+		self.assertNotIn("Product Listing · Test Builder Theme", html.split("</head>", 1)[0])
 
 	def test_agent_context_names_the_role_and_the_data(self):
 		home = get_agent_context(self.pages[HOME])
