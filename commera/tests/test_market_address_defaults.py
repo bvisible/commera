@@ -117,6 +117,8 @@ class TestLegacyCheckoutThemeRequest(MarketCartTestCase):
 
 		# The page refreshes its cart on load, then saves the address: both through frappe_call().
 		refreshed = self.call_api("commera.www.cart.checkout.refresh_checkout_cart", page_context)
+		# //// Neoffice — a refused call says why, instead of a TypeError on a body that is not JSON
+		self.assertTrue(refreshed.is_json, f"{refreshed.status}: {refreshed.get_data(as_text=True)[-800:]}")
 		self.assertEqual(refreshed.json["data"]["refreshed"], True)
 		self.assertIsNone(get_pinned_localization())
 		address = {
