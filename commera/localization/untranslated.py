@@ -39,6 +39,9 @@ NO_OPINION = "no opinion on purpose"
 SOURCES = (
 	"commera/themes/commera_standard",
 	"commera/templates/macros/language_switcher.html",
+	# //// Neoffice — the two carousels a Builder page includes (builder_blocks.py).
+	"commera/templates/includes/product_carousel.html",
+	"commera/templates/includes/brand_carousel.html",
 	"commera/sdk",
 	"commera/api",
 	"commera/markdown_pages",

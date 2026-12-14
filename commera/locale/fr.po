@@ -19955,3 +19955,23 @@ msgstr "Reconditionné"
 #: commera/webshop_catalog/fields.py
 msgid "Second-hand"
 msgstr "Occasion"
+
+#: commera/templates/includes/product_carousel.html
+msgid "View More"
+msgstr "Voir plus"
+
+#: commera/templates/includes/product_carousel.html
+msgid "Discover"
+msgstr "Découvrir"
+
+#: commera/templates/includes/brand_carousel.html
+msgid "View Products"
+msgstr "Voir les produits"
+
+#: commera/templates/includes/product_carousel.html
+msgid "No products available"
+msgstr "Aucun produit disponible"
+
+#: commera/templates/includes/product_carousel.html
+msgid "No products on sale at the moment"
+msgstr "Aucun produit en promotion pour le moment"

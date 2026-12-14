@@ -21809,3 +21809,23 @@ msgstr "Aufbereitet"
 #: commera/webshop_catalog/fields.py
 msgid "Second-hand"
 msgstr "Gebraucht"
+
+#: commera/templates/includes/product_carousel.html
+msgid "View More"
+msgstr "Mehr anzeigen"
+
+#: commera/templates/includes/product_carousel.html
+msgid "Discover"
+msgstr "Entdecken"
+
+#: commera/templates/includes/brand_carousel.html
+msgid "View Products"
+msgstr "Produkte anzeigen"
+
+#: commera/templates/includes/product_carousel.html
+msgid "No products available"
+msgstr "Keine Produkte verfügbar"
+
+#: commera/templates/includes/product_carousel.html
+msgid "No products on sale at the moment"
+msgstr "Momentan keine Produkte im Angebot"

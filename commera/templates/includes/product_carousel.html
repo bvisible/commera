@@ -1,0 +1,98 @@
+{#- //// Neoffice — added file (no upstream equivalent): the webshop's product carousel on Commera's data.
+    A Builder page sets the webshop's parameter names before the include (website_components, hooks.py). -#}
+{%- if commera_carousel_products is defined %}
+{%- set cards = commera_carousel_products(
+	limit=carousel_limit|default(none), sort_by=carousel_sort_by|default(none),
+	sort_order=carousel_sort_order|default(none), brand=carousel_brand|default(none),
+	item_group=carousel_item_group|default(none), discounted_only=show_discounted_only|default(false),
+	hide_without_image=hide_without_image|default(false)) %}
+{%- if cards is not none %}
+{#- A Builder page loads no shop bundle: the include carries its own styles, once per request. #}
+{%- if commera_carousel_first_print("product") %}
+<style>
+{%- if commera_carousel_first_print("tokens") %}
+{% include "commera/templates/includes/carousels/tokens.css" %}
+{%- endif %}
+{% include "commera/templates/includes/carousels/product_carousel.css" %}
+</style>
+{%- endif %}
+<section id="{{ carousel_id|default(commera_carousel_id('product-carousel')) | e }}" class="product-carousel">
+	{%- if carousel_title %}
+	<div class="carousel-header">
+		<h2 class="carousel-title">{{ _(carousel_title|string) | e }}</h2>
+		{%- set more_link = commera_carousel_link(view_more_link|default(none)) %}
+		{%- if more_link %}
+		<a href="{{ more_link | e }}" class="btn btn-sm btn-view-more">{{ (_(view_more_text|string) if view_more_text is defined else _("View More")) | e }} →</a>
+		{%- endif %}
+	</div>
+	{%- endif %}
+	{%- if cards %}
+	<button type="button" class="carousel-btn left" aria-label="{{ _("Previous") | e }}">←</button>
+	<div class="carousel-clip-container">
+		<div class="carousel-wrapper">
+			<div class="carousel-inner">
+				{%- for card in cards %}
+				<div class="item-card wsp-card wsp-card--carousel">
+					<div class="card text-left wsp-card__frame">
+						<div class="card-img-container wsp-card__media">
+							{%- if not card.available and not card.price_on_request %}
+							<div class="sold-out-badge wsp-card__badge"><span>{{ _("Unavailable") if card.price_html is none else _("Sold out") }}</span></div>
+							{%- elif card.discount %}
+							<div class="discount-badge wsp-card__badge wsp-card__badge--discount"><span>- {{ card.discount }}%</span></div>
+							{%- endif %}
+							<a href="{{ card.url | e }}" class="wsp-card__link">
+								{%- if card.image %}
+								<img class="card-img wsp-card__image" src="{{ card.image | e }}" alt="{{ card.title | e }}" loading="lazy" decoding="async"{% if card.image_position %} style="object-position: {{ card.image_position | e }}"{% endif %}>
+								{%- else %}
+								<div class="card-img-top no-image wsp-card__placeholder">{{ card.abbr | e }}</div>
+								{%- endif %}
+							</a>
+						</div>
+						<div class="card-body text-left card-body-flex wsp-card__body">
+							{%- if card.vendor %}
+							<div class="wsp-card__head"><span class="wsp-card__brand">{{ card.vendor | e }}</span></div>
+							{%- endif %}
+							<a href="{{ card.url | e }}" class="wsp-card__title-link">
+								<div class="product-title wsp-card__title">{{ card.title | e }}</div>
+							</a>
+							<div class="product-price wsp-card__price">
+								{%- if card.price_on_request %}
+								<span class="product-price-unavailable">{{ _("Price on request") }}</span>
+								{%- elif card.price_html is none %}
+								<span class="product-price-unavailable">{{ _("Unavailable") }}</span>
+								{%- else %}
+								{%- if card.compare_at_html %}<span class="sr-only">{{ _("Sale price") }}</span>{% endif %}
+								<span>{{ card.price_html }}</span>
+								{%- if card.unit %}
+								<small class="price-unit">{{ _("per {0}").format(_(card.unit)) | e }}</small>
+								{%- endif %}
+								{%- if card.compare_at_html %}
+								<small class="striked-price"><span class="sr-only">{{ _("Regular price") }}</span><s>{{ card.compare_at_html }}</s></small>
+								<small class="product-info-green">- {{ card.discount }}%</small>
+								{%- endif %}
+								{%- endif %}
+							</div>
+							<a href="{{ card.url | e }}" class="btn btn-sm btn-explore-variants wsp-card__cta wsp-card__cta--explore">{{ _("Discover") }}</a>
+						</div>
+					</div>
+				</div>
+				{%- endfor %}
+			</div>
+		</div>
+	</div>
+	<button type="button" class="carousel-btn right" aria-label="{{ _("Next") | e }}">→</button>
+	<div class="carousel-indicators"></div>
+	{%- if commera_carousel_first_print("script") %}
+	<script>
+{% include "commera/templates/includes/carousels/scroller.js" %}
+	</script>
+	{%- endif %}
+	<script>window.commeraCarousel && window.commeraCarousel(document.currentScript.closest("section"), "product");</script>
+	{%- else %}
+	<div class="empty-carousel">
+		<p>{{ _("No products on sale at the moment") if show_discounted_only else _("No products available") }}</p>
+	</div>
+	{%- endif %}
+</section>
+{%- endif %}
+{%- endif %}

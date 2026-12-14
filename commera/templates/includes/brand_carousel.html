@@ -1,0 +1,71 @@
+{#- //// Neoffice — added file (no upstream equivalent): the webshop's brand carousel on Commera's data.
+    A Builder page sets the webshop's parameter names before the include (website_components, hooks.py). -#}
+{%- if commera_carousel_brands is defined %}
+{%- set brands = commera_carousel_brands(
+	limit=carousel_limit|default(none), sort_by=carousel_sort_by|default(none),
+	hide_without_image=hide_without_image|default(false)) %}
+{#- A carousel with no brand draws nothing, not even its title. #}
+{%- if brands %}
+{%- if commera_carousel_first_print("brand") %}
+<style>
+{%- if commera_carousel_first_print("tokens") %}
+{% include "commera/templates/includes/carousels/tokens.css" %}
+{%- endif %}
+{% include "commera/templates/includes/carousels/brand_carousel.css" %}
+</style>
+{%- endif %}
+<section id="{{ carousel_id|default(commera_carousel_id('brand-carousel')) | e }}" class="brand-carousel" data-total-items="{{ brands|length }}">
+	{%- if carousel_title %}
+	<div class="carousel-header">
+		<h2 class="carousel-title">{{ _(carousel_title|string) | e }}</h2>
+		{%- set more_link = commera_carousel_link(view_more_link|default(none)) %}
+		{%- if more_link %}
+		<a href="{{ more_link | e }}" class="btn btn-sm btn-view-more">{{ (_(view_more_text|string) if view_more_text is defined else _("View More")) | e }} →</a>
+		{%- endif %}
+	</div>
+	{%- endif %}
+	<button type="button" class="carousel-btn left" aria-label="{{ _("Previous") | e }}">←</button>
+	<div class="carousel-wrapper">
+		<div class="carousel-inner">
+			{%- for brand in brands %}
+			<div class="item-card">
+				<div class="card text-center">
+					<div class="card-img-container">
+						<a href="{{ brand.url | e }}">
+							{%- if brand.logo %}
+							<img class="card-img" src="{{ brand.logo | e }}" alt="{{ brand.brand_name | e }}" loading="lazy" decoding="async">
+							{%- else %}
+							<div class="card-img-top no-image">{{ brand.abbr | e }}</div>
+							{%- endif %}
+						</a>
+					</div>
+					<div class="card-body text-center">
+						<div class="brand-header">
+							<a href="{{ brand.url | e }}">
+								<div class="brand-title">{{ brand.brand_name | e }}</div>
+							</a>
+						</div>
+						{%- if show_product_count and brand.product_count %}
+						<div class="brand-product-count">{{ brand.product_count }} {{ _("products") if brand.product_count > 1 else _("product") }}</div>
+						{%- endif %}
+						{%- if brand.description %}
+						<div class="brand-description">{{ brand.description | e }}</div>
+						{%- endif %}
+						<a href="{{ brand.url | e }}" class="btn btn-sm btn-explore-variants w-100 mt-2">{{ _("View Products") }}</a>
+					</div>
+				</div>
+			</div>
+			{%- endfor %}
+		</div>
+	</div>
+	<button type="button" class="carousel-btn right" aria-label="{{ _("Next") | e }}">→</button>
+	<div class="carousel-indicators"></div>
+	{%- if commera_carousel_first_print("script") %}
+	<script>
+{% include "commera/templates/includes/carousels/scroller.js" %}
+	</script>
+	{%- endif %}
+	<script>window.commeraCarousel && window.commeraCarousel(document.currentScript.closest("section"), "brand");</script>
+</section>
+{%- endif %}
+{%- endif %}

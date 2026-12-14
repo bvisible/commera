@@ -25466,3 +25466,23 @@ msgstr ""
 #: commera/webshop_catalog/fields.py
 msgid "Second-hand"
 msgstr ""
+
+#: commera/templates/includes/product_carousel.html
+msgid "View More"
+msgstr ""
+
+#: commera/templates/includes/product_carousel.html
+msgid "Discover"
+msgstr ""
+
+#: commera/templates/includes/brand_carousel.html
+msgid "View Products"
+msgstr ""
+
+#: commera/templates/includes/product_carousel.html
+msgid "No products available"
+msgstr ""
+
+#: commera/templates/includes/product_carousel.html
+msgid "No products on sale at the moment"
+msgstr ""

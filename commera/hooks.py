@@ -631,6 +631,12 @@ jinja = {
 		"commera.shop_themes.storefront_header.render_storefront_header",
 		"commera.storefront_plugins.format_plugin_includes",
 		"commera.storefront_plugins.plugin_slot",
+		# //// Neoffice — the product and brand carousels a Builder page includes (builder_blocks.py).
+		"commera.builder_blocks.commera_carousel_products",
+		"commera.builder_blocks.commera_carousel_brands",
+		"commera.builder_blocks.commera_carousel_link",
+		"commera.builder_blocks.commera_carousel_first_print",
+		"commera.builder_blocks.commera_carousel_id",
 	],
 }
 
@@ -919,6 +925,173 @@ email_as_user_id_in_tests = True
 # //// Neoffice — `.TFY.` in the naming series is an ERPNext 16 variable; ERPNext 16 keeps answering it first.
 # To remove when the fleet runs Frappe 16.
 naming_series_variables = {"TFY": "commera.frappe15.parse_truncated_fiscal_year"}
+
+# //// Neoffice — the carousels the Builder offers on a page, with the webshop's parameter names so a stored page
+# //// keeps working. The Builder reads this hook (site_ai/components.py); upstream has no such hook.
+website_components = [
+	{
+		"path": "commera/templates/includes/product_carousel.html",
+		"replaces": "webshop/templates/includes/product_carousel.html",
+		"replaces_when": "commera.builder_blocks.takes_over_webshop_blocks",
+		"label": "Products carousel",
+		"shows": "a scrollable row of the shop's REAL products, with their pictures, prices and links — never a product drawn by hand",
+		"pages": ["accueil", "shop", "one_page"],
+		"app": "commera",
+		"data_check": "commera.builder_blocks.has_pictured_products",
+		"params": [
+			{
+				"name": "carousel_title",
+				"label": "Title",
+				"type": "str",
+				"default": "",
+				"about": "the heading over the row, in the site's language",
+			},
+			{
+				"name": "carousel_limit",
+				"label": "How many products",
+				"min": 1,
+				"type": "int",
+				"default": 8,
+				"about": "how many products",
+			},
+			{
+				"name": "carousel_sort_by",
+				"label": "Sorted by",
+				"choices": [
+					{"value": "creation", "label": "Newest first"},
+					{"value": "modified", "label": "Last updated"},
+					{"value": "item_name", "label": "Name"},
+					{"value": "standard_rate", "label": "Price"},
+				],
+				"type": "str",
+				"default": "creation",
+				"about": "creation, modified, item_name or standard_rate",
+			},
+			{
+				"name": "carousel_sort_order",
+				"label": "Order",
+				"choices": [{"value": "desc", "label": "Descending"}, {"value": "asc", "label": "Ascending"}],
+				"type": "str",
+				"default": "desc",
+				"about": "desc or asc",
+			},
+			{
+				"name": "carousel_brand",
+				"label": "Only this brand",
+				"type": "str",
+				"default": "",
+				"about": "only the products of that brand, by its exact name",
+			},
+			{
+				"name": "carousel_item_group",
+				"label": "Only this category",
+				"type": "str",
+				"default": "",
+				"about": "only the products of that category, by its exact name",
+			},
+			{
+				"name": "show_discounted_only",
+				"label": "Discounted products only",
+				"type": "bool",
+				"default": False,
+				"about": "only the products on sale",
+			},
+			{
+				"name": "hide_without_image",
+				"label": "Hide products without a photo",
+				"type": "bool",
+				"default": False,
+				"about": "leave out a product with no photograph",
+			},
+			{
+				"name": "view_more_link",
+				"label": "'View more' link",
+				"type": "str",
+				"default": "",
+				"about": "where the 'View more' button goes, e.g. /all-products",
+			},
+			{
+				"name": "view_more_text",
+				"label": "'View more' text",
+				"type": "str",
+				"default": "View More",
+				"about": "what that button reads, in the site's language",
+			},
+		],
+		"needs_shop": True,
+		"category": "E-commerce",
+		"help": "Two of them on one page show the same products twice: give the second one another order, or only the discounted products.",
+		"note": "Two of them on one page is two rows of the same shop: give the second a different sort or show_discounted_only.",
+	},
+	{
+		"path": "commera/templates/includes/brand_carousel.html",
+		"replaces": "webshop/templates/includes/brand_carousel.html",
+		"replaces_when": "commera.builder_blocks.takes_over_webshop_blocks",
+		"label": "Brands carousel",
+		"shows": "the brands the shop carries, with their logos",
+		"pages": ["accueil", "brands", "shop", "one_page"],
+		"app": "commera",
+		"data_check": "commera.builder_blocks.has_pictured_brands",
+		"params": [
+			{
+				"name": "carousel_title",
+				"label": "Title",
+				"type": "str",
+				"default": "",
+				"about": "the heading over the row",
+			},
+			{
+				"name": "carousel_limit",
+				"label": "How many brands",
+				"min": 1,
+				"type": "int",
+				"default": 20,
+				"about": "how many brands at most; leave it out for the default, never 0 — 0 draws none",
+			},
+			{
+				"name": "carousel_sort_by",
+				"label": "Sorted by",
+				"choices": [
+					{"value": "brand_name", "label": "Name"},
+					{"value": "product_count", "label": "Number of products"},
+				],
+				"type": "str",
+				"default": "brand_name",
+				"about": "brand_name or product_count",
+			},
+			{
+				"name": "show_product_count",
+				"label": "Show the number of products",
+				"type": "bool",
+				"default": False,
+				"about": "show how many products each brand has",
+			},
+			{
+				"name": "hide_without_image",
+				"label": "Hide brands without a logo",
+				"type": "bool",
+				"default": False,
+				"about": "leave out a brand with no logo",
+			},
+			{
+				"name": "view_more_link",
+				"label": "'View more' link",
+				"type": "str",
+				"default": "",
+				"about": "where the 'View more' button goes",
+			},
+			{
+				"name": "view_more_text",
+				"label": "'View more' text",
+				"type": "str",
+				"default": "View More",
+				"about": "what that button reads, in the site's language",
+			},
+		],
+		"needs_shop": True,
+		"category": "E-commerce",
+	},
+]
 
 # //// Neoffice — a site that has not switched Commera on (site_config `commera_active`) sees none of the hooks above.
 # See dormant.py. A hook added here is hidden the same way; nothing else to do.

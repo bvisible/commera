@@ -1,0 +1,23 @@
+/* //// Neoffice — added file (no upstream equivalent): the webshop's design tokens, read from the site's chrome.
+   `:where` weighs nothing, so a theme or the webshop's own :root always wins over these fallbacks. */
+:where(:root) {
+	--wsh-primary: var(--btn-primary, var(--primary-color, var(--primary, #171717)));
+	--wsh-primary-hover: var(--btn-primary-hover, var(--primary-hover, var(--primary-dark, #040404)));
+	--wsh-on-primary: var(--btn-primary-text, var(--primary-text, #ffffff));
+	--wsh-text: var(--text-color, var(--gray-900, #111827));
+	--wsh-muted: var(--text-muted, var(--gray-600, #6b7280));
+	--wsh-on-ink: #ffffff;
+	--wsh-bg: var(--background-color, var(--bg-color, #ffffff));
+	--wsh-surface: var(--surface-color, var(--card-bg, #ffffff));
+	--wsh-surface-muted: var(--surface-muted, var(--gray-50, #f8f9fa));
+	--wsh-line: var(--border-color, var(--gray-200, #e5e7eb));
+	--wsh-line-strong: color-mix(in srgb, var(--wsh-text) 16%, var(--wsh-bg));
+	--wsh-danger: #dc2626;
+	--wsh-danger-strong: color-mix(in srgb, var(--wsh-danger) 70%, var(--wsh-text));
+	--wsh-radius-sm: var(--radius-sm, 4px);
+	--wsh-radius: var(--radius, var(--border-radius, 8px));
+	--wsh-shadow-sm: var(--shadow-sm, 0 1px 3px rgba(16, 24, 40, 0.07), 0 1px 2px rgba(16, 24, 40, 0.05));
+	--wsh-shadow: var(--shadow, 0 4px 12px rgba(0, 0, 0, 0.1));
+	--wsh-shadow-lg: var(--shadow-lg, 0 8px 24px rgba(0, 0, 0, 0.15));
+	--wsh-motion: var(--transition, 200ms ease);
+}
