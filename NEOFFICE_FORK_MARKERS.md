@@ -9,6 +9,18 @@ lockfiles, build artifacts). The checker (`bvisible/neoffice-ci` → `scripts/fo
 it and treats a path named here as marked. It starts with the divergences of the commit-the-build
 change (13.12.2026); the base commit and the other sections come with the fork-markers workflow.
 
+### Base of the divergence
+
+| | |
+|---|---|
+| our branch | `bvisible/commera` `version-15` |
+| upstream | `bwhtech/commera`, branch `develop` |
+| divergence base | `fb4e99b1fe57e74809facbcc397b79686c5737eb` (2026-12-12, "Merge pull request #789 from bwhtech/t3/polish-menu-editor"), contained in our branch |
+| our commits since | 36 (counted on 2026-12-14) |
+| upstream not yet merged | 15 commits, tip `e001a988` (2026-12-14); the upstream is merged whole, never picked |
+
+Upstream asks Frappe 16; `version-15` runs on Frappe 15 through the shims of `commera/frappe15.py`, each marked.
+
 ### Not-commentable divergences (JSON, lockfiles)
 
 | Path | What diverges | At the merge |
