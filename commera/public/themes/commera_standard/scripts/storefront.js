@@ -131,13 +131,18 @@ function product_form(product) {
 			// The root starts under the sticky header and reaches far below the viewport,
 			// so the button stops intersecting only once it is hidden above.
 			const header_height = document.querySelector('header')?.offsetHeight ?? 0;
-			new IntersectionObserver(
-				([entry]) => {
-					this.add_button_passed = !entry.isIntersecting;
-					document.body.classList.toggle('has-buy-bar', this.add_button_passed);
-				},
-				{ rootMargin: `-${header_height}px 0px 100000px 0px` },
-			).observe(this.$refs.add_button);
+			// //// Neoffice — a product on request has no add button, so no buy bar to bring up either.
+			this.$refs.add_button &&
+				new IntersectionObserver(
+					([entry]) => {
+						this.add_button_passed = !entry.isIntersecting;
+						document.body.classList.toggle(
+							'has-buy-bar',
+							this.add_button_passed,
+						);
+					},
+					{ rootMargin: `-${header_height}px 0px 100000px 0px` },
+				).observe(this.$refs.add_button);
 			matchMedia('(width < 48rem)').addEventListener('change', (event) => {
 				if (event.matches) this.$nextTick(() => this.scroll_rail_to_image());
 			});

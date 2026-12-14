@@ -1,9 +1,27 @@
 # //// Neoffice — added file (no upstream equivalent)
 """The custom fields each part of the webshop migration needs, installed only for the keys a site has switched on."""
 
+import frappe
 from frappe.custom.doctype.custom_field.custom_field import create_custom_fields, delete_custom_fields
 
 from commera.webshop_catalog.keys import KEYS, is_on
+
+# The mark of the fields Commera makes. A field of the same name made by another app (the webshop had
+# some) is read as it is: never relabelled, never removed.
+MODULE = "Commera Ecommerce"
+# Fields that share a place on a form, from the field they follow: each goes after the one above it.
+CHAINS = {
+	# The order the product page shows them.
+	"Item": (
+		"custom_webshop_content_section",
+		"custom_short_description",
+		"custom_long_description",
+		"website_specifications",
+		"custom_product_blocks",
+	),
+	# The stock choice stays with the warehouse, the promises get a section of their own after it.
+	"Commera Settings": ("ecommerce_warehouse", "custom_allow_items_not_in_stock", "custom_promises_section"),
+}
 
 CONTENT_SECTION = {
 	"fieldname": "custom_webshop_content_section",
@@ -66,6 +84,18 @@ FIELDS = {
 			},
 		]
 	},
+	"specifications": {
+		"Item": [
+			CONTENT_SECTION,
+			{
+				"fieldname": "website_specifications",
+				"fieldtype": "Table",
+				"label": "Specifications",
+				"options": "Item Website Specification",
+				"insert_after": "custom_webshop_content_section",
+			},
+		]
+	},
 	"ranking": {
 		"Style Attribute Variant": [
 			{
@@ -108,6 +138,7 @@ FIELDS = {
 				"fieldtype": "Int",
 				"label": "Return Days",
 				"insert_after": "custom_delivery_delay",
+				"non_negative": 1,
 			},
 			{
 				"fieldname": "custom_promise_note",
@@ -132,7 +163,7 @@ FIELDS = {
 			{
 				"fieldname": "custom_on_backorder",
 				"fieldtype": "Check",
-				"label": "On Backorder",
+				"label": "Sell When Out Of Stock",
 				"insert_after": "is_stock_item",
 				"description": "Sold on the shop even when out of stock, shown as on backorder.",
 			}
@@ -162,16 +193,56 @@ def get_fields(*names) -> dict[str, list[dict]]:
 	return fields_by_doctype
 
 
+def is_ours(doctype: str, fieldname: str) -> bool:
+	return bool(frappe.db.exists("Custom Field", {"dt": doctype, "fieldname": fieldname, "module": MODULE}))
+
+
+def is_someone_elses(doctype: str, fieldname: str) -> bool:
+	"""Whether the DocType already has this field and Commera did not make it."""
+	if frappe.db.exists("DocField", {"parent": doctype, "fieldname": fieldname}):
+		return True
+	custom = frappe.db.exists("Custom Field", {"dt": doctype, "fieldname": fieldname})
+	return bool(custom) and not is_ours(doctype, fieldname)
+
+
+def place_in_chain(doctype: str, fields: list[dict]) -> list[dict]:
+	"""Each chained field after the one above it, among those Commera has made or is making."""
+	if doctype not in CHAINS:
+		return fields
+	above, *chain = CHAINS[doctype]
+	coming, places = {field["fieldname"] for field in fields}, {}
+	for name in chain:
+		if name in coming or is_ours(doctype, name):
+			places[name], above = above, name
+	return [
+		{**field, "insert_after": places.get(field["fieldname"], field["insert_after"])} for field in fields
+	]
+
+
 def install_fields(*names):
 	"""Create or update the named parts' fields; safe to run again."""
-	fields_by_doctype = get_fields(*names)
-	if fields_by_doctype:
+	fields_by_doctype = {
+		doctype: place_in_chain(
+			doctype,
+			[
+				{**field, "module": MODULE}
+				for field in fields
+				if not is_someone_elses(doctype, field["fieldname"])
+			],
+		)
+		for doctype, fields in get_fields(*names).items()
+	}
+	if any(fields_by_doctype.values()):
 		create_custom_fields(fields_by_doctype, update=True)
 
 
 def remove_fields(*names):
-	fields_by_doctype = get_fields(*names)
-	if fields_by_doctype:
+	"""Take away the fields Commera made for the named parts, and no other."""
+	fields_by_doctype = {
+		doctype: [field for field in fields if is_ours(doctype, field["fieldname"])]
+		for doctype, fields in get_fields(*names).items()
+	}
+	if any(fields_by_doctype.values()):
 		delete_custom_fields(fields_by_doctype)
 
 

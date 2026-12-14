@@ -8,6 +8,7 @@ from frappe.utils.data import cint, cstr, flt
 from commera import seo
 from commera.sdk import catalog
 from commera.sdk.format import money_html, url
+from commera.webshop_catalog import ranking as webshop_ranking  # //// Neoffice — see get_sort_options
 
 PAGE_SIZE = 24
 LIST_FILTERS = ("sizes", "colors", "brands")
@@ -89,6 +90,9 @@ def get_sort_options(is_search):
 		("discount", _("Biggest discount")),
 		("name", _("Name")),
 	]
+	# //// Neoffice — with the merchant's ranking on, the shop page opens in the ranked order.
+	if not is_search and webshop_ranking.is_ready():
+		return [("default", _("Recommended")), *options]
 	return [("default", _("Relevance")), *options] if is_search else options
 
 

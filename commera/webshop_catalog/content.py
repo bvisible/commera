@@ -12,6 +12,13 @@ BLOCK_PARTS = {"Video": "videos", "Tab": "tabs", "Offer": "offers"}
 BLOCKS_FIELD = "custom_product_blocks"
 SHORT_DESCRIPTION_FIELD = "custom_short_description"
 LONG_DESCRIPTION_FIELD = "custom_long_description"
+# Where a video or its picture may come from: the web or a public file. Anything else is never linked.
+PUBLIC_ADDRESSES = ("https://", "http://", "/files/")
+
+
+def as_public_address(value) -> str | None:
+	value = (value or "").strip()
+	return value if value.lower().startswith(PUBLIC_ADDRESSES) else None
 
 
 def get_long_description(item_code: str) -> str | None:
@@ -59,13 +66,14 @@ def get_blocks(item) -> dict[str, list[dict]]:
 		if part not in blocks:
 			continue
 		if part == "videos":
-			if row.url or row.file:
+			web, file = as_public_address(row.url), as_public_address(row.file)
+			if web or file:
 				blocks[part].append(
 					{
 						"title": row.title,
-						"url": row.url or row.file,
-						"poster": row.poster,
-						"is_file": not row.url,
+						"url": web or file,
+						"poster": as_public_address(row.poster),
+						"is_file": not web,
 					}
 				)
 		elif part == "tabs":

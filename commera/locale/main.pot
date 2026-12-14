@@ -25167,7 +25167,7 @@ msgid "Offers"
 msgstr ""
 
 #: commera/webshop_catalog/fields.py:135
-msgid "On Backorder"
+msgid "Sell When Out Of Stock"
 msgstr ""
 
 #: commera/themes/commera_standard/sections/main_product.html:122
@@ -25314,4 +25314,8 @@ msgstr ""
 
 #: commera/webshop_catalog/fields.py:87
 msgid "What the picture shows, for people who cannot see it."
+msgstr ""
+
+#: commera/themes/commera_standard/pages/products/list.py:95
+msgid "Recommended"
 msgstr ""

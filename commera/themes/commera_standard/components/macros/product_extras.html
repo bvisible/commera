@@ -1,15 +1,16 @@
 {# //// Neoffice — added file (no upstream equivalent) #}
 {# The product page's extra panels: specifications, tabs, offers and videos of the webshop's catalogue. #}
+{# The theme escapes nothing on its own: every plain text takes `| e`; rich text was sanitised when saved. #}
 {% from "components/macros/icons.html" import icon %}
 {# The shop's promises and trust items, under the buy buttons of a product page. #}
 {% macro trust_strip(product) %}
 {% set trust = product.trust or {} %}
 {% if trust %}
-<ul class="mt-6 space-y-2 text-p-md text-ink-gray-7">
-	{% if trust.delivery_delay %}<li class="flex items-center gap-2">{{ icon("truck", "size-4 shrink-0") }}<bdi>{{ _("Delivery: {0}").format(trust.delivery_delay) }}</bdi></li>{% endif %}
-	{% if trust.return_days %}<li class="flex items-center gap-2">{{ icon("rotate_ccw", "size-4 shrink-0") }}<bdi>{{ _("Returns within {0} days").format(trust.return_days) }}</bdi></li>{% endif %}
-	{% for item in trust["items"] or [] %}<li class="flex items-center gap-2">{{ icon(item.icon, "size-4 shrink-0") }}<bdi>{{ item.label }}</bdi></li>{% endfor %}
-	{% if trust.note %}<li class="text-ink-gray-6"><bdi>{{ trust.note }}</bdi></li>{% endif %}
+<ul class="mt-6 flex flex-col gap-2 text-p-md text-ink-gray-7">
+	{% if trust.delivery_delay %}<li class="flex items-center gap-2">{{ icon("truck", "size-4 shrink-0") }}<bdi>{{ _("Delivery: {0}").format(trust.delivery_delay) | e }}</bdi></li>{% endif %}
+	{% if trust.return_days %}<li class="flex items-center gap-2">{{ icon("rotate_ccw", "size-4 shrink-0") }}<bdi>{{ _("Returns within {0} days").format(trust.return_days) | e }}</bdi></li>{% endif %}
+	{% for item in trust["items"] or [] %}<li class="flex items-center gap-2">{{ icon(item.icon, "size-4 shrink-0") }}<bdi>{{ item.label | e }}</bdi></li>{% endfor %}
+	{% if trust.note %}<li class="text-ink-gray-6"><bdi>{{ trust.note | e }}</bdi></li>{% endif %}
 </ul>
 {% endif %}
 {% endmacro %}
@@ -18,11 +19,11 @@
 {% set content = product.content or {} %}
 {% if content.specifications %}
 <div class="border-b border-outline-gray-2" data-accordion-key="specifications">
-	<button type="button" @click="open = open === 'specifications' ? '' : 'specifications'" :aria-expanded="open === 'specifications'" class="flex h-14 w-full items-center justify-between text-md font-medium">{{ _("Specifications") }}</button>
-	<div x-show="open === 'specifications'" x-collapse.duration.300ms>
+	<button type="button" @click="open = open === 'specifications' ? '' : 'specifications'" :aria-expanded="open === 'specifications'" class="flex h-14 w-full items-center justify-between text-md font-medium">{{ _("Specifications") }}<span :class="open === 'specifications' && 'rotate-180'" class="transition-transform duration-200">{{ icon("down", "size-4") }}</span></button>
+	<div x-cloak x-show="open === 'specifications'" x-collapse.duration.300ms>
 		<dl class="max-w-[62ch] pb-5 text-p-md text-ink-gray-7">
 			{% for row in content.specifications %}
-			<div class="flex gap-4 border-t border-outline-gray-2 py-2 first:border-t-0"><dt class="w-1/3 shrink-0 font-medium"><bdi>{{ row.label }}</bdi></dt><dd><bdi>{{ row.value }}</bdi></dd></div>
+			<div class="flex gap-4 border-t border-outline-gray-2 py-2"><dt class="w-1/3 shrink-0 font-medium"><bdi>{{ row.label | e }}</bdi></dt><dd><bdi>{{ (row.value or "") | safe }}</bdi></dd></div>
 			{% endfor %}
 		</dl>
 	</div>
@@ -30,17 +31,17 @@
 {% endif %}
 {% for tab in content.tabs or [] %}
 <div class="border-b border-outline-gray-2" data-accordion-key="tab-{{ loop.index }}">
-	<button type="button" @click="open = open === 'tab-{{ loop.index }}' ? '' : 'tab-{{ loop.index }}'" :aria-expanded="open === 'tab-{{ loop.index }}'" class="flex h-14 w-full items-center justify-between text-md font-medium"><bdi>{{ tab.title }}</bdi></button>
-	<div x-show="open === 'tab-{{ loop.index }}'" x-collapse.duration.300ms><div dir="auto" class="rich-text max-w-[62ch] pb-5 text-p-md text-ink-gray-7">{{ (tab.content or "") | safe }}</div></div>
+	<button type="button" @click="open = open === 'tab-{{ loop.index }}' ? '' : 'tab-{{ loop.index }}'" :aria-expanded="open === 'tab-{{ loop.index }}'" class="flex h-14 w-full items-center justify-between text-md font-medium"><bdi>{{ tab.title | e }}</bdi><span :class="open === 'tab-{{ loop.index }}' && 'rotate-180'" class="transition-transform duration-200">{{ icon("down", "size-4") }}</span></button>
+	<div x-cloak x-show="open === 'tab-{{ loop.index }}'" x-collapse.duration.300ms><div dir="auto" class="rich-text max-w-[62ch] pb-5 text-p-md text-ink-gray-7">{{ (tab.content or "") | safe }}</div></div>
 </div>
 {% endfor %}
 {% if content.offers %}
 <div class="border-b border-outline-gray-2" data-accordion-key="offers">
-	<button type="button" @click="open = open === 'offers' ? '' : 'offers'" :aria-expanded="open === 'offers'" class="flex h-14 w-full items-center justify-between text-md font-medium">{{ _("Offers") }}</button>
-	<div x-show="open === 'offers'" x-collapse.duration.300ms>
-		<ul class="max-w-[62ch] space-y-3 pb-5 text-p-md text-ink-gray-7">
+	<button type="button" @click="open = open === 'offers' ? '' : 'offers'" :aria-expanded="open === 'offers'" class="flex h-14 w-full items-center justify-between text-md font-medium">{{ _("Offers") }}<span :class="open === 'offers' && 'rotate-180'" class="transition-transform duration-200">{{ icon("down", "size-4") }}</span></button>
+	<div x-cloak x-show="open === 'offers'" x-collapse.duration.300ms>
+		<ul class="flex max-w-[62ch] flex-col gap-3 pb-5 text-p-md text-ink-gray-7">
 			{% for offer in content.offers %}
-			<li><p class="font-medium text-ink-gray-9"><bdi>{{ offer.title }}</bdi></p>{% if offer.subtitle %}<p><bdi>{{ offer.subtitle }}</bdi></p>{% endif %}{% if offer.content %}<div dir="auto" class="rich-text">{{ offer.content | safe }}</div>{% endif %}</li>
+			<li><p class="font-medium text-ink-gray-9"><bdi>{{ offer.title | e }}</bdi></p>{% if offer.subtitle %}<p><bdi>{{ offer.subtitle | e }}</bdi></p>{% endif %}{% if offer.content %}<div dir="auto" class="rich-text">{{ offer.content | safe }}</div>{% endif %}</li>
 			{% endfor %}
 		</ul>
 	</div>
@@ -48,17 +49,17 @@
 {% endif %}
 {% if content.videos %}
 <div class="border-b border-outline-gray-2" data-accordion-key="videos">
-	<button type="button" @click="open = open === 'videos' ? '' : 'videos'" :aria-expanded="open === 'videos'" class="flex h-14 w-full items-center justify-between text-md font-medium">{{ _("Videos") }}</button>
-	<div x-show="open === 'videos'" x-collapse.duration.300ms>
-		<ul class="max-w-[62ch] space-y-4 pb-5 text-p-md text-ink-gray-7">
+	<button type="button" @click="open = open === 'videos' ? '' : 'videos'" :aria-expanded="open === 'videos'" class="flex h-14 w-full items-center justify-between text-md font-medium">{{ _("Videos") }}<span :class="open === 'videos' && 'rotate-180'" class="transition-transform duration-200">{{ icon("down", "size-4") }}</span></button>
+	<div x-cloak x-show="open === 'videos'" x-collapse.duration.300ms>
+		<ul class="flex max-w-[62ch] flex-col gap-4 pb-5 text-p-md text-ink-gray-7">
 			{% for video in content.videos %}
 			<li>
 				{% if video.is_file %}
-				<video controls preload="none" {% if video.poster %}poster="{{ video.poster }}"{% endif %} class="w-full rounded-lg"><source src="{{ video.url }}"></video>
+				<video controls preload="none" {% if video.poster %}poster="{{ video.poster | e }}"{% endif %} class="w-full rounded-lg"><source src="{{ video.url | e }}"></video>
 				{% elif video.poster %}
-				<a href="{{ video.url }}" target="_blank" rel="noopener noreferrer" class="block"><img src="{{ video.poster }}" alt="{{ video.title or '' }}" loading="lazy" class="w-full rounded-lg"></a>
+				<a href="{{ video.url | e }}" target="_blank" rel="noopener noreferrer" class="block"><img src="{{ video.poster | e }}" alt="{{ (video.title or '') | e }}" loading="lazy" class="w-full rounded-lg"></a>
 				{% endif %}
-				<a href="{{ video.url }}" target="_blank" rel="noopener noreferrer" class="mt-1 inline-block underline"><bdi>{{ video.title or _("Watch the video") }}</bdi></a>
+				<a href="{{ video.url | e }}" target="_blank" rel="noopener noreferrer" class="mt-1 inline-block" style="text-decoration-line: underline"><bdi>{{ (video.title or _("Watch the video")) | e }}</bdi></a>
 			</li>
 			{% endfor %}
 		</ul>

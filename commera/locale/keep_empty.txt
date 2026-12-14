@@ -585,6 +585,7 @@ Ready
 Reason
 Receiver
 Recent Orders
+Recommended
 Record payment
 Redirect To
 Reference

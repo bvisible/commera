@@ -21721,3 +21721,15 @@ msgstr "Prezzo su richiesta"
 #: commera/themes/commera_standard/components/macros/product_extras.html:51
 msgid "Videos"
 msgstr "Video"
+
+#: commera/themes/commera_standard/pages/products/list.py:95
+msgid "Recommended"
+msgstr "Consigliati"
+
+#: commera/webshop_catalog/fields.py:135
+msgid "Sell When Out Of Stock"
+msgstr "Vendi anche se esaurito"
+
+#: commera/webshop_catalog/fields.py:121
+msgid "Trust Items"
+msgstr "Elementi di fiducia"

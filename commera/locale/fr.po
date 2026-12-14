@@ -19792,3 +19792,11 @@ msgstr "Ce que montre l'image, pour les personnes qui ne peuvent pas la voir."
 #: commera/themes/commera_standard/sections/main_product.html:160
 msgid "Price on request"
 msgstr "Prix sur demande"
+
+#: commera/webshop_catalog/fields.py:135
+msgid "Sell When Out Of Stock"
+msgstr "Vendre même en rupture de stock"
+
+#: commera/webshop_catalog/fields.py:121
+msgid "Trust Items"
+msgstr "Éléments de confiance"

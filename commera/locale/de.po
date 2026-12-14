@@ -21646,3 +21646,15 @@ msgstr "Angebote"
 #: commera/themes/commera_standard/sections/main_product.html:160
 msgid "Price on request"
 msgstr "Preis auf Anfrage"
+
+#: commera/themes/commera_standard/pages/products/list.py:95
+msgid "Recommended"
+msgstr "Empfohlen"
+
+#: commera/webshop_catalog/fields.py:135
+msgid "Sell When Out Of Stock"
+msgstr "Auch bei fehlendem Lagerbestand verkaufen"
+
+#: commera/webshop_catalog/fields.py:121
+msgid "Trust Items"
+msgstr "Vertrauenselemente"

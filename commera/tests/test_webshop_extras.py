@@ -10,6 +10,7 @@ import frappe
 from commera.sdk import catalog
 from commera.tests.test_webshop_storefront_pages import render_section
 from commera.tests.webshop_catalog_support import IsolatedOnboarding, keys_on
+from commera.themes.commera_standard.pages.products import list as shop_page
 from commera.utils import get_product_list
 from commera.webshop_catalog.fields import install_fields
 from commera.webshop_catalog.keys import KEYS
@@ -68,6 +69,27 @@ class TestRanking(ExtrasCase):
 
 		self.assertEqual(self.list_names("default", "ranking"), [self.first, self.last])
 		self.assertEqual(self.list_names("name", "ranking"), [self.last, self.first])
+
+
+class TestRankingOnTheShopPage(ExtrasCase):
+	def setUp(self):
+		super().setUp()
+		frappe.db.set_value("Style Attribute Variant", self.variant.name, "custom_ranking", 1000)
+		self.addCleanup(setattr, frappe.local, "form_dict", frappe.local.form_dict)
+		frappe.local.form_dict = frappe._dict()
+
+	def test_the_shop_page_lists_the_ranked_pages_first(self):
+		with keys_on("ranking"):
+			context = shop_page.get_context(frappe._dict())
+
+		self.assertEqual(context.selected.sort_by, "default")
+		self.assertEqual(context.listing["products"][0]["id"], self.variant.name)
+
+	def test_with_the_key_off_the_shop_page_keeps_the_newest_first(self):
+		context = shop_page.get_context(frappe._dict())
+
+		self.assertEqual(context.selected.sort_by, "new_arrival")
+		self.assertNotIn("default", dict(context.sort_options))
 
 
 class TestImageAlt(ExtrasCase):
@@ -159,6 +181,27 @@ class TestTrust(ExtrasCase):
 			"Secure payment",
 		):
 			self.assertIn(text, html)
+
+	def test_the_shops_texts_are_shown_as_text(self):
+		settings = frappe.get_doc("Commera Settings")
+		settings.custom_delivery_delay = 'D "1"'
+		settings.custom_promise_note = 'N "2"'
+		settings.set("custom_trust_items", [{"label": 'L "3"', "icon": "Lock"}])
+		settings.save()
+		frappe.clear_document_cache("Commera Settings", "Commera Settings")
+
+		with keys_on("trust_items"):
+			html = render_section(self.get_product())
+
+		for text in ("D &#34;1&#34;", "N &#34;2&#34;", "L &#34;3&#34;"):
+			self.assertIn(text, html)
+
+	def test_a_negative_return_period_is_refused(self):
+		settings = frappe.get_doc("Commera Settings")
+		settings.custom_return_days = -5
+
+		with self.assertRaises(frappe.ValidationError):
+			settings.save()
 
 	def test_with_the_key_off_the_page_shows_none_of_it(self):
 		html = render_section(self.get_product())

@@ -142,7 +142,9 @@ class TestPreflightCounts(StandInTestCase):
 		sold = self.make_priced_plain_item()
 		self.make_website_item(published, published=1)
 		self.make_website_item(unpublished, published=0)
-		self.make_website_item(sold, published=1, sold=1)
+		sold_listing = self.make_website_item(sold, published=1)
+		# The webshop works `sold` out itself on save: written after it, as a sale does.
+		frappe.db.set_value("Website Item", sold_listing.name, "sold", 1)
 
 		report = get_preflight_report()
 

@@ -80,7 +80,7 @@ def add_seo(context, product):
 		(variant for variant in product["variants"] if variant["id"] == product["selected_variant_id"]), None
 	)
 	price = selected["price"] if selected else product["price"]
-	availability = "InStock" if (selected or product)["available"] else "OutOfStock"
+	availability = seo.get_availability(selected or product)  # //// Neoffice — backorder
 	context.seo = seo.build_product_seo(
 		variant_fields,
 		product_fields,

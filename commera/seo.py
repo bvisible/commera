@@ -112,7 +112,17 @@ def schema_availability(availability):
 		return "https://schema.org/InStock"
 	if availability == "OutOfStock":
 		return "https://schema.org/OutOfStock"
+	# //// Neoffice — a size sold beyond an empty shelf.
+	if availability == "BackOrder":
+		return "https://schema.org/BackOrder"
 	return None
+
+
+# //// Neoffice — what a size is to a search engine: on backorder comes before in stock.
+def get_availability(variant: dict) -> str:
+	if variant.get("backorder"):
+		return "BackOrder"
+	return "InStock" if variant["available"] else "OutOfStock"
 
 
 def build_product_seo(
@@ -188,7 +198,7 @@ def build_product_json_ld(
 			# The one size the market sells: the caller's selected size may be an unpriced one.
 			only = sellable[0]
 			price, sku = only["price"], only["sku"]
-			availability = "InStock" if only["available"] else "OutOfStock"
+			availability = get_availability(only)  # //// Neoffice — backorder
 			if len(variants) > 1:
 				# The bare URL may show another, unpriced size.
 				offer_url = product_schema.get_size_url(offer_url, only["size"])
@@ -242,7 +252,7 @@ def build_product_base(product_variant, product, images) -> dict:
 def with_schema_availability(variant: dict) -> dict:
 	return {
 		**variant,
-		"availability": schema_availability("InStock" if variant["available"] else "OutOfStock"),
+		"availability": schema_availability(get_availability(variant)),  # //// Neoffice — backorder
 	}
 
 

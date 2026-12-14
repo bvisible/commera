@@ -3,8 +3,10 @@
 # The contents the webshop had and Commera had no place for: a short and a long description, the item's
 # specifications, and videos, tabs and offers. Each part has its own key; off, the page is upstream's.
 
+import re
+from pathlib import Path
+
 import frappe
-from frappe.custom.doctype.custom_field.custom_field import create_custom_fields
 
 from commera.sdk import catalog
 from commera.tests.test_webshop_storefront_pages import render_section
@@ -19,20 +21,6 @@ class ContentCase(IsolatedOnboarding):
 	def setUpClass(cls):
 		super().setUpClass()
 		install_fields(*CONTENT_KEYS)
-		# The webshop brings this field to Item; a bench without it gets a stand-in.
-		create_custom_fields(
-			{
-				"Item": [
-					{
-						"fieldname": "website_specifications",
-						"fieldtype": "Table",
-						"options": "Item Website Specification",
-						"label": "Website Specifications",
-						"insert_after": "description",
-					}
-				]
-			}
-		)
 		frappe.db.commit()
 
 	def setUp(self):
@@ -180,3 +168,75 @@ class TestThePage(ContentCase):
 
 		self.assertNotIn("Wash cold", html)
 		self.assertNotIn('data-accordion-key="tab-', html)
+
+
+# A quote closes an HTML attribute: what follows it would be read as a new one.
+QUOTE = '" onload="x=1'
+# Harmless text that must still reach the page as text.
+TEXT = 'A & "B"'
+ESCAPED = "A &amp; &#34;B&#34;"
+
+
+class TestHostileValues(ContentCase):
+	def render(self):
+		with keys_on(*CONTENT_KEYS):
+			return render_section(self.get_product())
+
+	def test_a_quote_in_a_video_stays_inside_its_attribute(self):
+		self.add_block(
+			"Video", title="24" + QUOTE, url="https://a.example.test/v" + QUOTE, poster="/files/p.png"
+		)
+
+		self.assertNotIn(QUOTE, self.render())
+
+	def test_a_script_address_is_never_a_link(self):
+		self.add_block("Video", title="From a file", file="javascript:x=1", poster="javascript:x=2")
+		self.add_block("Video", title="From the web", url="https://a.example.test/v", poster="data:x,y")
+
+		html = self.render()
+
+		for scheme in ("javascript:", "data:x"):
+			self.assertNotIn(scheme, html)
+		self.assertNotIn("From a file", html)
+		self.assertIn("From the web", html)
+
+	def test_a_merchants_plain_texts_are_shown_as_text(self):
+		self.save_item(custom_short_description="Short " + TEXT)
+		self.item.append("website_specifications", {"label": "Label " + TEXT, "description": "2 kg"})
+		self.add_block("Tab", title="Tab " + TEXT, content="<p>Wash cold</p>")
+		self.add_block("Offer", title="Offer " + TEXT, subtitle="Under " + TEXT)
+
+		html = self.render()
+
+		for start in ("Short ", "Label ", "Tab ", "Offer ", "Under "):
+			self.assertIn(start + ESCAPED, html)
+			self.assertNotIn(start + TEXT, html)
+
+
+class TestPanels(ContentCase):
+	def test_every_panel_shows_that_it_opens(self):
+		self.item.append("website_specifications", {"label": "Weight", "description": "2 kg"})
+		self.add_block("Video", title="Unboxing", url="https://videos.example.test/unboxing")
+		self.add_block("Tab", title="Care", content="<p>Wash cold</p>")
+		self.add_block("Offer", title="Free shipping")
+
+		with keys_on(*CONTENT_KEYS):
+			html = render_section(self.get_product())
+
+		for panel in ("specifications", "tab-1", "offers", "videos"):
+			self.assertIn(f"open === '{panel}' && 'rotate-180'", html)
+
+	def test_every_class_of_the_added_blocks_is_in_the_themes_stylesheet(self):
+		# The stylesheet is committed already built: a class it does not hold draws nothing.
+		app = Path(frappe.get_app_path("commera"))
+		template = (app / "themes/commera_standard/components/macros/product_extras.html").read_text()
+		css = (app / "public/themes/commera_standard/tailwind.output.css").read_text()
+		classes = set()
+		for value in re.findall(r'(?<![:\w-])class="([^"{]*)"', template):
+			classes.update(value.split())
+
+		def is_drawn(name):
+			selector = "." + re.sub(r"([^-\w])", r"\\\1", name)
+			return re.search(re.escape(selector) + r"(?![-\w\\])", css)
+
+		self.assertEqual(sorted(name for name in classes if not is_drawn(name)), [])

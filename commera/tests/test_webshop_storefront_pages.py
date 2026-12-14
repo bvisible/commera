@@ -4,7 +4,7 @@
 
 import frappe
 
-from commera import sdk
+from commera import sdk, seo
 from commera.sdk import catalog
 from commera.shop_themes.render import render_themed_template
 from commera.tests.webshop_catalog_support import IsolatedOnboarding, keys_on
@@ -70,6 +70,12 @@ class TestPriceOnRequestPage(StorefrontPageCase):
 		self.assertIn("tel:+41 21 000 00 00", html)
 		self.assertNotIn("add_to_cart()", html)  # neither the buttons nor the sticky bar of a phone
 
+	def test_a_page_on_request_can_still_be_saved_for_later(self):
+		with keys_on("price_on_request"):
+			html = render_section(self.get_product())
+
+		self.assertIn('@click="toggle_wishlist()"', html)
+
 	def test_with_the_key_off_the_page_is_the_page_it_was(self):
 		html = render_section(self.get_product())
 
@@ -114,3 +120,10 @@ class TestBackorderPage(StorefrontPageCase):
 		html = render_section(self.get_product())
 
 		self.assertNotIn('"backorder": true', html)
+
+	def test_search_engines_are_told_a_size_is_on_backorder(self):
+		size = {"available": True, "backorder": True}
+		in_stock = {"available": True}
+
+		self.assertEqual(seo.with_schema_availability(size)["availability"], "https://schema.org/BackOrder")
+		self.assertEqual(seo.with_schema_availability(in_stock)["availability"], "https://schema.org/InStock")
