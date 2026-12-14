@@ -885,9 +885,10 @@ def _order_by_term_aliases():
 
 	# //// Neoffice — the engine remembers the alias of a plain field or a function, never of a query term: ordering a
 	# list by the alias of one (the Customers screen sorts by its spent and order counts) read as an unknown field.
+	# Whatever else the engine is handed goes through (Frappe develop adds `cast_json_columns`).
 	@wraps(apply_fields)
-	def apply_fields_with_term_aliases(self, fields):
-		apply_fields(self, fields)
+	def apply_fields_with_term_aliases(self, fields, *args, **kwargs):
+		apply_fields(self, fields, *args, **kwargs)
 		aliases = getattr(self, "field_aliases", None)
 		if aliases is None:
 			return
