@@ -3896,3 +3896,6 @@ Old addresses,العناوين القديمة
 Where it leads cannot hold a line break.,لا يمكن أن تحتوي الوجهة على فاصل سطر.
 This redirect would send the visitor round in circles.,ستؤدي عملية التحويل هذه إلى دوران الزائر في حلقة مفرغة.
 {0} already leads somewhere: change that line instead.,يقود {0} إلى وجهة بالفعل: عدّل هذا السطر بدلاً من ذلك.
+Item Condition,حالة الصنف
+Refurbished,مُجدَّد
+Second-hand,مستعمل

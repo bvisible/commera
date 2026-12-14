@@ -40,6 +40,7 @@ from commera.utils import (
 	get_quantity_available,
 	get_total_product_count,
 )
+from commera.webshop_catalog import condition as webshop_condition  # //// Neoffice — see get_product
 from commera.webshop_catalog import content as webshop_content  # //// Neoffice — see get_product
 from commera.webshop_catalog import listing as webshop_listing  # //// Neoffice — see get_collection
 from commera.webshop_catalog import storefront as webshop_storefront  # //// Neoffice — see get_variant
@@ -303,6 +304,7 @@ def get_product(handle: str, size: str | None = None) -> Product | None:
 	product_variant, item = detail["product_variant"], detail["product"]
 	prices = MarketPrices.current()
 	variants = get_variants(prices, detail["available_sizes"])
+	webshop_condition.add_conditions(variants)  # //// Neoffice
 	prices_paid = [variant["price"] for variant in variants if variant["price"] is not None]
 	content = get_product_content(product_variant, item)
 	title = content["display_name"] or item.item_name

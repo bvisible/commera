@@ -19943,3 +19943,15 @@ msgstr "Cette redirection ferait tourner le visiteur en rond."
 #: commera/commera_ecommerce/doctype/commera_old_address/commera_old_address.py
 msgid "{0} already leads somewhere: change that line instead."
 msgstr "{0} mène déjà quelque part : modifiez plutôt cette ligne."
+
+#: commera/webshop_catalog/fields.py
+msgid "Item Condition"
+msgstr "État de l'article"
+
+#: commera/webshop_catalog/fields.py
+msgid "Refurbished"
+msgstr "Reconditionné"
+
+#: commera/webshop_catalog/fields.py
+msgid "Second-hand"
+msgstr "Occasion"

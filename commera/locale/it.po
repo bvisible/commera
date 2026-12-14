@@ -21872,3 +21872,15 @@ msgstr "Questo reindirizzamento porterebbe il visitatore in un circolo vizioso."
 #: commera/commera_ecommerce/doctype/commera_old_address/commera_old_address.py
 msgid "{0} already leads somewhere: change that line instead."
 msgstr "{0} porta già da qualche parte: modifichi invece questa riga."
+
+#: commera/webshop_catalog/fields.py
+msgid "Item Condition"
+msgstr "Condizione dell'articolo"
+
+#: commera/webshop_catalog/fields.py
+msgid "Refurbished"
+msgstr "Ricondizionato"
+
+#: commera/webshop_catalog/fields.py
+msgid "Second-hand"
+msgstr "Usato"

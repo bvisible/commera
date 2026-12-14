@@ -25454,3 +25454,15 @@ msgstr ""
 #: commera/commera_ecommerce/doctype/commera_old_address/commera_old_address.py
 msgid "{0} already leads somewhere: change that line instead."
 msgstr ""
+
+#: commera/webshop_catalog/fields.py
+msgid "Item Condition"
+msgstr ""
+
+#: commera/webshop_catalog/fields.py
+msgid "Refurbished"
+msgstr ""
+
+#: commera/webshop_catalog/fields.py
+msgid "Second-hand"
+msgstr ""

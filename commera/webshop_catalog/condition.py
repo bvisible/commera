@@ -2,6 +2,7 @@
 """`Item.item_condition` is the field the webshop wrote on a used unit. Commera reads it wherever it exists."""
 
 import frappe
+from frappe import _
 from frappe.utils import create_batch
 
 from commera.utils import IN_CLAUSE_CHUNK_SIZE
@@ -31,3 +32,11 @@ def get_conditions(item_codes) -> dict[str, str]:
 			)
 		)
 	return conditions
+
+
+def add_conditions(variants: list[dict]):
+	"""Name a used or refurbished size's condition on its answer; a new one carries nothing."""
+	conditions = get_conditions([variant["id"] for variant in variants])
+	for variant in variants:
+		if condition := conditions.get(variant["id"]):
+			variant["condition"] = _(condition)

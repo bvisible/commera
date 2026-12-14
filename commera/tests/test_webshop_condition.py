@@ -6,7 +6,9 @@ from frappe.custom.doctype.custom_field.custom_field import create_custom_fields
 
 from commera import seo
 from commera.merchant_feed import GOOGLE_NAMESPACE, MerchantFeed, merchant_id
+from commera.sdk import catalog
 from commera.tests.test_market_card_prices import CardPriceTestCase
+from commera.tests.test_webshop_storefront_pages import render_section
 
 G = f"{{{GOOGLE_NAMESPACE}}}"
 NEW = "https://schema.org/NewCondition"
@@ -80,3 +82,22 @@ class TestCondition(CardPriceTestCase):
 		self.assertEqual(
 			[variant["offers"]["itemCondition"] for variant in group["hasVariant"]], [REFURBISHED, NEW]
 		)
+
+	def product(self, name):
+		frappe.local.lang = "en"
+		frappe.db.set_value("Style Attribute Variant", name, "is_published", 1)
+		return catalog.get_product(frappe.db.get_value("Style Attribute Variant", name, "route"))
+
+	def test_a_used_size_says_so_in_the_product_answer_and_a_new_one_says_nothing(self):
+		name, _item_codes = self.unit("SHOWN", "Second-hand")
+
+		conditions = {variant["size"]: variant.get("condition") for variant in self.product(name)["variants"]}
+
+		self.assertEqual(conditions, {"M": "Second-hand", "L": None})
+
+	def test_the_product_page_names_the_condition_and_a_new_product_has_no_such_line(self):
+		used, _item_codes = self.unit("PAGE", "Refurbished")
+		new, _item_codes = self.unit("PAGENEW", "New")
+
+		self.assertIn('x-text="variant?.condition"', render_section(self.product(used)))
+		self.assertNotIn("variant?.condition", render_section(self.product(new)))

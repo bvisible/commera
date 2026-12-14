@@ -459,6 +459,8 @@ class ProductVariant(TypedDict):
 	# //// Neoffice — set only when the part is on: no price but a way to ask, or sold beyond an empty shelf.
 	price_on_request: NotRequired[bool]
 	backorder: NotRequired[bool]
+	# //// Neoffice — the translated condition of a used or refurbished size; absent on a new one.
+	condition: NotRequired[str]
 
 
 class Product(TypedDict):

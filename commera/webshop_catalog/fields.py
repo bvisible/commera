@@ -42,6 +42,19 @@ BLOCKS_FIELDS = [
 ]
 
 FIELDS = {
+	# The webshop's own name for the field, so a migrated site keeps what it wrote (condition.py).
+	"second_hand": {
+		"Item": [
+			{
+				"fieldname": "item_condition",
+				"fieldtype": "Select",
+				"label": "Item Condition",
+				"options": "New\nRefurbished\nSecond-hand",
+				"default": "New",
+				"insert_after": "description",
+			}
+		]
+	},
 	"migration": {
 		"Commera Settings": [
 			{

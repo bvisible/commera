@@ -178,3 +178,24 @@ class TestFieldPlaces(IntegrationTestCase):
 			if not meta.get_field(name).hidden
 		]
 		self.assertIn(after[0].fieldtype, ("Section Break", "Tab Break"))
+
+
+class TestSecondHandField(IntegrationTestCase):
+	"""A site that never had the webshop gets the field its second-hand units are read from."""
+
+	def setUp(self):
+		keep_field(self, "Item", "item_condition")
+		drop_field("Item", "item_condition")
+
+	def test_the_key_off_adds_nothing(self):
+		install_active_fields()
+
+		self.assertFalse(frappe.get_meta("Item").has_field("item_condition"))
+
+	def test_the_key_on_gives_the_item_its_condition(self):
+		with keys_on("second_hand"):
+			install_active_fields()
+
+		field = frappe.get_meta("Item").get_field("item_condition")
+		self.assertEqual(field.options, "New\nRefurbished\nSecond-hand")
+		self.assertEqual(field.default, "New")
