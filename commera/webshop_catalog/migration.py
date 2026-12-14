@@ -22,6 +22,7 @@ from commera.commera_ecommerce.doctype.commera_menu.commera_menu import (
 	delete_subtree,
 )
 from commera.commera_ecommerce.doctype.commera_settings.commera_settings import create_configurator_log
+from commera.commera_ecommerce.doctype.product_review.product_review import write_variant_rating
 from commera.erpnext_import import check_import_settings, import_items
 from commera.order_access import NOT_A_PLACEHOLDER
 from commera.product_collections import COLLECTIONS_FIELD, add_category_collection, add_collection_products
@@ -31,7 +32,7 @@ from commera.utils import get_fulfilment_status
 from commera.webshop_catalog import content, listing, preflight, ranking, slug, trust
 from commera.webshop_catalog.keys import is_on
 
-STEPS = ("settings", "products", "categories", "pages", "publication", "redirects", "orders")
+STEPS = ("settings", "products", "categories", "pages", "publication", "redirects", "orders", "reviews")
 THEME_SETTINGS = "Commera Standard Settings"
 SHOP_COLLECTION = "Item Collection"
 CATEGORIES_URL = f"/{listing.CATEGORIES_PATH}"
@@ -970,6 +971,96 @@ def undo_orders(journal: dict) -> dict:
 	return {"restored": len(kept.get("statuses", {}))}
 
 
+def run_reviews(journal, included, left_out) -> dict:
+	"""The old shop keeps reviews and wishes per size; Commera shows them on the page that sells the size."""
+	with Tracker(journal, "reviews", ("Product Review", "Commera Wishlist Item")):
+		return {**move_reviews(), "wishes": move_wishes()}
+
+
+def get_size_page(item_code: str | None) -> str | None:
+	if not item_code:
+		return None
+	row = {"item_code": item_code, "parenttype": PAGE}
+	return frappe.db.get_value("Color Size Item", row, "parent") or get_first_page(item_code)
+
+
+def move_reviews() -> dict:
+	"""One review a shopper and a page: the latest of the sizes they reviewed."""
+	if not frappe.db.exists("DocType", "Item Review"):
+		return {"reviews": 0, "left_out": 0}
+	moved, left_out, pages = 0, 0, set()
+	for old in frappe.get_all(
+		"Item Review", fields=["*"], order_by="creation desc, name desc", limit_page_length=0
+	):
+		item_code = old.item or frappe.db.get_value("Website Item", old.get("website_item"), "item_code")
+		page, author = get_size_page(item_code), old.user or old.owner
+		# The webshop keeps a rating from 0 to 1; 0 means none was given.
+		stars = min(5, round(flt(old.rating) * 5))
+		if not (page and stars and frappe.db.exists("User", author)):
+			left_out += 1
+			continue
+		if insert_review(old, page, item_code, author, stars):
+			pages.add(page)
+			moved += 1
+	for page in pages:
+		write_variant_rating(page)
+	return {"reviews": moved, "left_out": left_out}
+
+
+def insert_review(old, page: str, item_code: str, author: str, stars: int) -> bool:
+	review = frappe.new_doc("Product Review")
+	review.update(
+		{
+			"variant": page,
+			"item_style": frappe.db.get_value(PAGE, page, "item_style"),
+			"rating": stars,
+			"review_title": old.review_title,
+			"comment": old.comment,
+			"verified_purchase": old.verified_purchase,
+			"purchased_item": item_code,
+			"is_published": 1,
+		}
+	)
+	review.owner = review.modified_by = author
+	review.creation = review.modified = old.creation
+	review.autoname()
+	if frappe.db.exists("Product Review", review.name):
+		return False
+	# Written straight in: `insert` would sign it with the name of whoever runs the migration.
+	review.db_insert()
+	return True
+
+
+def move_wishes() -> int:
+	if not frappe.db.exists("DocType", "Wishlist Item"):
+		return 0
+	moved = 0
+	for wish in frappe.get_all(
+		"Wishlist Item",
+		filters={"parenttype": "Wishlist"},
+		fields=["parent", "item_code", "creation"],
+		order_by="creation asc",
+		limit_page_length=0,
+	):
+		user, page = frappe.db.get_value("Wishlist", wish.parent, "user"), get_size_page(wish.item_code)
+		if not (user and page) or frappe.db.exists("Commera Wishlist Item", {"user": user, "product": page}):
+			continue
+		doc = frappe.get_doc({"doctype": "Commera Wishlist Item", "user": user, "product": page})
+		doc.insert(ignore_permissions=True)
+		moved += 1
+	return moved
+
+
+def undo_reviews(journal: dict) -> dict:
+	created = journal.get("reviews", {}).get("created", {})
+	names = created.get("Product Review", [])
+	pages = frappe.get_all("Product Review", filters={"name": ["in", names]}, pluck="variant")
+	removed = remove_documents(created, ("Product Review", "Commera Wishlist Item"))
+	for page in set(pages):
+		write_variant_rating(page)
+	return {"removed": removed}
+
+
 def run_redirects(journal, included, left_out) -> dict:
 	"""Each address the webshop served leads, for good, to what Commera shows there."""
 	with Tracker(journal, "redirects", (old_addresses.DOCTYPE,)):
@@ -1060,6 +1151,7 @@ def undo_redirects(journal: dict) -> dict:
 
 RUNNERS = {
 	"orders": run_orders,
+	"reviews": run_reviews,
 	"redirects": run_redirects,
 	"settings": run_settings,
 	"products": run_products,
@@ -1169,6 +1261,7 @@ def undo_publication(journal: dict) -> dict:
 
 UNDO = {
 	"orders": undo_orders,
+	"reviews": undo_reviews,
 	"redirects": undo_redirects,
 	"settings": undo_settings,
 	"products": undo_products,

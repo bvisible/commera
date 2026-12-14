@@ -5,8 +5,8 @@ is left alone (a real webshop), and only the stand-ins made here are dropped aga
 import frappe
 
 MODULE = "Commera Ecommerce"
-AUTONAMES = {"Item Collection": "field:collection_name"}
-NAMING_RULES = {"Item Collection": "By fieldname"}
+AUTONAMES = {"Item Collection": "field:collection_name", "Wishlist": "field:user"}
+NAMING_RULES = {"Item Collection": "By fieldname", "Wishlist": "By fieldname"}
 
 # name -> (is_child, is_single, fields). Children come before their parents.
 STAND_INS = {
@@ -30,6 +30,20 @@ STAND_INS = {
 	"Website Item Group": (True, False, [("item_group", "Link", "Item Group")]),
 	"Recommended Items": (True, False, [("website_item", "Data", None)]),
 	"Webshop Trust Item": (True, False, [("label", "Data", None), ("icon", "Data", None)]),
+	"Wishlist Item": (True, False, [("item_code", "Link", "Item")]),
+	"Wishlist": (False, False, [("user", "Link", "User"), ("items", "Table", "Wishlist Item")]),
+	"Item Review": (
+		False,
+		False,
+		[
+			("item", "Link", "Item"),
+			("user", "Link", "User"),
+			("rating", "Rating", None),
+			("review_title", "Data", None),
+			("comment", "Small Text", None),
+			("verified_purchase", "Check", None),
+		],
+	),
 	# neoffice_theme's doctype: the shop's own collections (a season, a range).
 	"Item Collection": (False, False, [("collection_name", "Data", None)]),
 	"Website Item": (
