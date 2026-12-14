@@ -33,6 +33,7 @@ from commera.api.admin.orders import (
 	read_order_lifecycles,
 	read_paid_orders,
 )
+from commera.order_access import is_not_a_placeholder  # //// Neoffice
 
 PAGE_LENGTH = 20
 
@@ -378,6 +379,7 @@ def read_customer_webshop_orders(customer: str) -> list:
 		)
 		.where(sales_order.order_type == "Shopping Cart")
 		.where(sales_order.customer == customer)
+		.where(is_not_a_placeholder(sales_order))  # //// Neoffice
 		.orderby(sales_order.transaction_date)
 		.orderby(sales_order.creation)
 	).run(as_dict=True)

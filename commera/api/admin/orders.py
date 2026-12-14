@@ -27,6 +27,7 @@ from commera.compat import make_delivery_note
 from commera.core import latest_committed_reads
 from commera.discounts.allocations import get_allocations, get_discount_rows, get_order_discount_rows
 from commera.notifications import get_invoice_print_format
+from commera.order_access import NOT_A_PLACEHOLDER, is_not_a_placeholder  # //// Neoffice
 from commera.utils import get_address_lines, get_item_images, get_lines_the_store_ships, get_store_currency
 
 PAGE_LENGTH = 20
@@ -186,6 +187,7 @@ def get_orders(
 		frappe.throw(_("Unknown orders tab {0}.").format(status))
 
 	filters = parse_list_conditions(conditions, ORDER_FILTER_FIELDS)
+	filters.append(NOT_A_PLACEHOLDER)  # //// Neoffice
 
 	or_filters = (
 		[["name", "like", f"%{search}%"], ["customer_name", "like", f"%{search}%"]] if search else None
@@ -1208,7 +1210,7 @@ def get_overview(order_status: str | None = None):
 	previous_window = read_sales_window(previous_start, previous_end)
 
 	# The same orders as the list's To ship tab, so the figure and the tab never disagree.
-	to_ship_filters = [build_order_tab() == "to_ship"]
+	to_ship_filters = [NOT_A_PLACEHOLDER, build_order_tab() == "to_ship"]  # //// Neoffice
 	to_fulfil = frappe.db.count("Sales Order", to_ship_filters)
 	oldest_open = frappe.db.get_value(
 		"Sales Order",
@@ -1280,7 +1282,12 @@ def get_overview(order_status: str | None = None):
 def is_webshop_order(sales_order):
 	"""What counts as a sale. Drafts count: a cash-on-delivery order is placed as a draft and is real
 	revenue; only a cancelled order is out."""
-	return (sales_order.docstatus < 2) & (sales_order.order_type == "Shopping Cart")
+	# //// Neoffice — a draft the old shop raised a payment on is not a sale (order_access.py).
+	return (
+		(sales_order.docstatus < 2)
+		& (sales_order.order_type == "Shopping Cart")
+		& is_not_a_placeholder(sales_order)
+	)
 
 
 def read_sales_window(from_date, to_date):

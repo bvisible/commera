@@ -12,6 +12,10 @@ OWNER_ACCESS = "owner"
 FULL_ACCESS = "full"
 LIMITED_ACCESS = "limited"
 
+# //// Neoffice — the old shop raised a card payment on a draft order named this way: nothing was bought.
+PLACEHOLDER_PREFIX = "PENDING-"
+NOT_A_PLACEHOLDER = ["name", "not like", f"{PLACEHOLDER_PREFIX}%"]
+
 ORDER_ACCESS_FIELDS = (
 	"name",
 	"owner",
@@ -85,9 +89,15 @@ def get_shopper_order_condition(user: str):
 	)
 	email = cstr(frappe.db.get_value("User", user, "email")).lower()
 	# Checkout lowercases contact_email, but User.email keeps the case the shopper signed up with.
-	return (sales_order.owner == user) | (
+	# //// Neoffice — a placeholder is nobody's order, whoever owns it or whatever email it carries.
+	placed_by_the_shopper = (sales_order.owner == user) | (
 		(Lower(sales_order.contact_email) == email) & sales_order.name.isin(guest_orders)
 	)
+	return placed_by_the_shopper & is_not_a_placeholder(sales_order)  # //// Neoffice
+
+
+def is_not_a_placeholder(sales_order):  # //// Neoffice — see PLACEHOLDER_PREFIX
+	return ~sales_order.name.like(f"{PLACEHOLDER_PREFIX}%")
 
 
 def get_key_access(order, key: str | None) -> str | None:

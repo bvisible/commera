@@ -14,6 +14,7 @@ from frappe.website.utils import cleanup_page_name
 
 from commera import old_addresses
 from commera.api.admin.imports import publish_drafts
+from commera.api.payments import COD_PAYMENT_MODE
 from commera.commera_ecommerce.doctype.bulk_publish_variants.bulk_publish_variants import publish_variants
 from commera.commera_ecommerce.doctype.commera_menu.commera_menu import (
 	create_entry,
@@ -22,12 +23,15 @@ from commera.commera_ecommerce.doctype.commera_menu.commera_menu import (
 )
 from commera.commera_ecommerce.doctype.commera_settings.commera_settings import create_configurator_log
 from commera.erpnext_import import check_import_settings, import_items
+from commera.order_access import NOT_A_PLACEHOLDER
 from commera.product_collections import COLLECTIONS_FIELD, add_category_collection, add_collection_products
+from commera.sdk import STORE_ORDER_TYPE
 from commera.storefront_cache import bump_catalog, bump_theme
+from commera.utils import get_fulfilment_status
 from commera.webshop_catalog import content, listing, preflight, ranking, slug, trust
 from commera.webshop_catalog.keys import is_on
 
-STEPS = ("settings", "products", "categories", "pages", "publication", "redirects")
+STEPS = ("settings", "products", "categories", "pages", "publication", "redirects", "orders")
 THEME_SETTINGS = "Commera Standard Settings"
 SHOP_COLLECTION = "Item Collection"
 CATEGORIES_URL = f"/{listing.CATEGORIES_PATH}"
@@ -882,6 +886,90 @@ def run_publication(journal, included, left_out) -> dict:
 	return result
 
 
+def run_orders(journal, included, left_out) -> dict:
+	"""Orders already placed: their status, their payment mode and who may open them. Written straight to the
+	database: `update_sales_order_ecommerce_status` mails, calls webhooks and invoices cash on delivery."""
+	kept = journal.setdefault("orders", {})
+	return {
+		"statuses": set_past_statuses(kept),
+		"payment_modes": blank_invented_payment_modes(kept),
+		"guest_orders": mark_guest_carts(kept),
+	}
+
+
+def set_past_statuses(kept: dict) -> int:
+	orders = frappe.get_all(
+		"Sales Order",
+		filters=[["order_type", "=", STORE_ORDER_TYPE], NOT_A_PLACEHOLDER],
+		fields=["name", "docstatus", "custom_ecommerce_status"],
+		limit_page_length=0,
+	)
+	before, changed = kept.setdefault("statuses", {}), 0
+	for order in orders:
+		if order.docstatus == 1:
+			status = get_fulfilment_status(order.name)
+		else:
+			status = "Cancelled" if order.docstatus == 2 else "Waiting for Approval"
+		if status != order.custom_ecommerce_status:
+			before.setdefault(cstr(order.name), order.custom_ecommerce_status)
+			write_order(order.name, "custom_ecommerce_status", status)
+			changed += 1
+	return changed
+
+
+def blank_invented_payment_modes(kept: dict) -> int:
+	"""The payment mode column came with a "cash on delivery" default: no order older than it chose that."""
+	added = frappe.db.get_value("Custom Field", "Sales Order-custom_ecommerce_payment_mode", "creation")
+	names = added and frappe.get_all(
+		"Sales Order",
+		filters={"custom_ecommerce_payment_mode": COD_PAYMENT_MODE, "creation": ("<", added)},
+		pluck="name",
+		limit_page_length=0,
+	)
+	for name in names or []:
+		write_order(name, "custom_ecommerce_payment_mode", "")
+	kept["payment_modes"] = sorted(set(kept.get("payment_modes", [])) | {cstr(name) for name in names or []})
+	return len(names or [])
+
+
+def mark_guest_carts(kept: dict) -> int:
+	"""Commera finds a guest's order by its email only when the cart behind it is marked as a guest's."""
+	if not frappe.get_meta("Quotation").has_field("guest_session_id"):
+		return 0
+	carts = frappe.get_all(
+		"Quotation",
+		filters={
+			"docstatus": 1,
+			"guest_session_id": ("is", "set"),
+			"custom_guest_cart_key": ("is", "not set"),
+		},
+		pluck="name",
+		limit_page_length=0,
+	)
+	for cart in carts:
+		# A key nobody holds: the old cookie opens nothing here.
+		frappe.db.set_value(
+			"Quotation", cart, "custom_guest_cart_key", frappe.generate_hash(length=32), update_modified=False
+		)
+	kept["guest_carts"] = sorted(set(kept.get("guest_carts", [])) | set(carts))
+	return len(carts)
+
+
+def write_order(name, fieldname: str, value):
+	frappe.db.set_value("Sales Order", name, fieldname, value, update_modified=False)
+
+
+def undo_orders(journal: dict) -> dict:
+	kept = journal.get("orders", {})
+	for name, status in kept.get("statuses", {}).items():
+		write_order(name, "custom_ecommerce_status", status)
+	for name in kept.get("payment_modes", []):
+		write_order(name, "custom_ecommerce_payment_mode", COD_PAYMENT_MODE)
+	for cart in kept.get("guest_carts", []):
+		frappe.db.set_value("Quotation", cart, "custom_guest_cart_key", "", update_modified=False)
+	return {"restored": len(kept.get("statuses", {}))}
+
+
 def run_redirects(journal, included, left_out) -> dict:
 	"""Each address the webshop served leads, for good, to what Commera shows there."""
 	with Tracker(journal, "redirects", (old_addresses.DOCTYPE,)):
@@ -971,6 +1059,7 @@ def undo_redirects(journal: dict) -> dict:
 
 
 RUNNERS = {
+	"orders": run_orders,
 	"redirects": run_redirects,
 	"settings": run_settings,
 	"products": run_products,
@@ -1079,6 +1168,7 @@ def undo_publication(journal: dict) -> dict:
 
 
 UNDO = {
+	"orders": undo_orders,
 	"redirects": undo_redirects,
 	"settings": undo_settings,
 	"products": undo_products,

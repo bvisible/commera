@@ -582,7 +582,9 @@ CUSTOM_FIELDS = {
 			"label": "Ecommerce Payment Mode",
 			"insert_after": "custom_payment_section",
 			"options": "Mode of Payment",
-			"default": "COD",
+			# //// Neoffice — no default: a "COD" default turned every existing order into cash on delivery, which
+			# //// Commera invoices once delivered. Both checkouts set the mode themselves (api/payments.py).
+			"default": "",
 		},
 		{
 			"fieldname": "custom_discounts_section",
