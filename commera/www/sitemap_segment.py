@@ -5,6 +5,7 @@ from frappe.utils import get_datetime, get_url
 from frappe.utils.data import cint
 
 from commera.localization.urls import SiteLocales, alternates, get_locale_roots
+from commera.site_sitemap import SITE_SEGMENT, get_site_links  # //// Neoffice
 
 DEFAULT_URLS_PER_SITEMAP = 50000
 # RFC 3986 reserved characters and "%": an encoded path stays as it is.
@@ -109,6 +110,11 @@ def get_context(context):
 
 	urls = []
 	context.urls = urls
+
+	# //// Neoffice — the website's own pages, listed whole: a site has a few hundred at most.
+	if seg_type == SITE_SEGMENT and page == 1:
+		urls.extend({**link, "changefreq": "weekly", "priority": "0.5"} for link in get_site_links())
+		return
 
 	config = SEGMENT_CONFIG.get(seg_type)
 	if not config or page < 1:

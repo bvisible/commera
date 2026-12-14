@@ -1,5 +1,6 @@
 from frappe.utils import get_url
 
+from commera.site_sitemap import SITE_SEGMENT, get_site_links  # //// Neoffice
 from commera.www.sitemap_segment import (
 	SEGMENT_CONFIG,
 	latest_lastmod,
@@ -19,6 +20,10 @@ def get_context(context):
 					"lastmod": lastmod,
 				}
 			)
+
+	# //// Neoffice — the website's own pages stay in the sitemap the shop answers (site_sitemap.py).
+	if get_site_links():
+		sitemaps.append({"loc": get_url(f"/sitemap-{SITE_SEGMENT}-1.xml"), "lastmod": None})
 
 	context.sitemaps = sitemaps
 	context.no_cache = 1

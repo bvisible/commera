@@ -400,11 +400,26 @@ def build_page_seo(source, display_name=None, page_type="website"):
 	}
 
 
+# //// Neoffice — the same products in another order or subset: not a page to index.
+LISTING_FILTERS = ("colors", "sizes", "subcategory", "min", "max", "has_discount", "sort_by")
+
+
+def read_listing_filters(handle) -> tuple[bool, str | None]:
+	"""Whether the address filters the listing, and the brand when it is the only thing it asks for."""
+	form = frappe.form_dict
+	brands = [brand for brand in cstr(form.get("brands")).split(",") if brand]
+	filtered = any(form.get(name) for name in LISTING_FILTERS) or len(brands) > 1 or bool(brands and handle)
+	return filtered, brands[0] if brands and not filtered else None
+
+
 def build_collection_seo(
 	category, breadcrumbs, total_count=0, lang="en", image_url=None, category_doc=None, handle=None
 ):
 	store_name = get_store_name()
 	overrides = category_doc or {}
+	# //// Neoffice — the listing of one brand is a page of its own: the old shop's brand pages lead there.
+	filtered, brand = read_listing_filters(handle)
+	category = category or brand
 
 	settings = {} if category else get_seo_settings()
 
@@ -432,6 +447,8 @@ def build_collection_seo(
 	request_path = get_request_path()
 	if request_path and handle:
 		request_path = f"{request_path}?category={quote(handle, safe='')}"
+	elif request_path and brand:
+		request_path = f"{request_path}?brands={quote(brand, safe='')}"  # //// Neoffice
 	canonical = get_url(request_path) if request_path else current_request_url()
 
 	return {
@@ -444,7 +461,7 @@ def build_collection_seo(
 		"price": None,
 		"currency": None,
 		"availability": None,
-		"noindex": bool(overrides.get("noindex")),
+		"noindex": filtered or bool(overrides.get("noindex")),  # //// Neoffice
 	}
 
 

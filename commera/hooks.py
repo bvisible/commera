@@ -10,6 +10,9 @@ required_apps = ["frappe/erpnext", "frappe/builder"]
 
 
 # Only language-independent rules: commera.localization.routing redirects /<default>/* and /account.
+# //// Neoffice — the old shop's sitemap index, while that app is installed, lists Commera's pages too.
+sitemap_index_entries = ["commera.site_sitemap.index_entries"]
+
 website_redirects = [
 	{"source": "/en-US/(.*)", "target": r"/en/\1"},
 	{"source": "/en-GB/(.*)", "target": r"/en/\1"},

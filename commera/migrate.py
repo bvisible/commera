@@ -24,6 +24,7 @@ from commera.roles import add_commera_roles
 from commera.search.build import ensure_index_built
 from commera.search.record_builder import DEFAULT_CONTENT_FIELDS
 from commera.search.result_card import DEFAULT_RESULT_FIELDS, RESULT_CARD_CATALOG
+from commera.seo import LISTING_FILTERS  # //// Neoffice — see get_listing_filter_rules
 from commera.shipping.providers import get_offline_profile, validate_providers
 from commera.shop_themes.doctype.shop_theme_settings.shop_theme_settings import seed_default_routes
 from commera.storefront_plugins import sync_storefront_apps
@@ -222,6 +223,7 @@ def setup_robots_txt(languages=None):
 		"Disallow: /*?sort=\n"
 		"Disallow: /*?page=\n"
 		"Disallow: /*?filter=\n"
+		f"{get_listing_filter_rules()}"  # //// Neoffice
 		f"{get_private_path_rules(languages)}\n"
 		f"{get_ai_crawler_rules()}"
 		f"Sitemap: {site_url}/sitemap.xml\n"
@@ -241,6 +243,11 @@ def clear_robots_page_cache():
 	"""Frappe keeps the rendered page for 30 minutes; a reader before the commit can store the old one."""
 	delete_page_cache("robots.txt")
 	frappe.db.after_commit.add(lambda: delete_page_cache("robots.txt"))
+
+
+# //// Neoffice — the listing's own filters, wherever they stand in the address; brands stay crawled.
+def get_listing_filter_rules() -> str:
+	return "".join(f"Disallow: /*?*{name}=\n" for name in ("search", *LISTING_FILTERS))
 
 
 def get_private_path_rules(languages=None) -> str:
