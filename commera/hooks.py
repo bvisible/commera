@@ -342,7 +342,10 @@ doc_events = {
 		],
 	},
 	"Sales Order": {
-		"before_insert": "commera.discounts.pricing.drop_copied_discounts",
+		"before_insert": [
+			"commera.order_access.set_default_payment_mode",  # //// Neoffice
+			"commera.discounts.pricing.drop_copied_discounts",
+		],
 		"before_validate": "commera.discounts.pricing.remove_code_discounts",
 		"validate": [
 			"commera.discounts.pricing.apply_code_discounts",

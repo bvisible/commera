@@ -173,7 +173,7 @@ class TestPlaceholdersAreNotOrders(OrderCase):
 		self.assertEqual([row["name"] for row in screen["orders"]], [real])
 		self.assertEqual(screen["total"], 1)
 
-	def test_an_order_is_cash_on_delivery_only_when_a_checkout_says_so(self):
+	def test_the_column_claims_no_order_already_there(self):
 		[field] = [
 			field
 			for field in CUSTOM_FIELDS["Sales Order"]
