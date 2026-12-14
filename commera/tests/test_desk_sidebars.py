@@ -54,7 +54,9 @@ class TestDeskSidebars(IntegrationTestCase):
 			self.assertEqual(sorted(set(doctypes) - listed), [], f"{module} sidebar leaves these out")
 
 	def test_module_icons_resolve_in_the_desk_sprite(self):
-		self.assertIn("/assets/commera/icons/module-icons.svg", frappe.get_hooks("app_include_icons"))
+		# //// Neoffice — Frappe 15 puts "/assets/" before an icon file itself; Frappe 16 takes the path whole.
+		assets = "" if int(frappe.__version__.split(".")[0]) < 16 else "/assets/"
+		self.assertIn(f"{assets}commera/icons/module-icons.svg", frappe.get_hooks("app_include_icons"))
 		sprite = ET.parse(frappe.get_app_path("commera", "public", "icons", "module-icons.svg"))
 		symbols = {symbol.get("id") for symbol in sprite.findall("{*}symbol")}
 		for module in MODULES:
