@@ -7,7 +7,8 @@
 {% set facet_filters = [("sizes", _("Size"), facets.sizes), ("colors", _("Colour"), facets.colors), ("brands", _("Brand"), facets.brands)] %}
 
 <form id="listing-filters" action="{{ url('/products') | e }}" x-data="listing_filters" @submit.prevent="apply()" @change="apply()">
-	{% if query %}<input type="hidden" name="search" value="{{ query }}">{% endif %}
+	{# //// Neoffice — the theme escapes nothing by itself: the searched words come from the address. #}
+	{% if query %}<input type="hidden" name="search" value="{{ query | e }}">{% endif %}
 	{% if collection %}<input type="hidden" name="category" value="{{ collection.handle }}">{% endif %}
 	{% if section.settings.show_filters %}
 	<div class="relative mt-6 border-b border-outline-gray-2 pb-6" @click.outside="open = ''" @keydown.escape="close()">
