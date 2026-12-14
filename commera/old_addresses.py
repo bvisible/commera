@@ -5,6 +5,8 @@
 from urllib.parse import parse_qs, urlencode
 
 import frappe
+from frappe import _
+from frappe.utils import get_url
 from werkzeug.wrappers import Response
 
 from commera.localization.resolver import strip_language_prefix
@@ -16,6 +18,8 @@ OLD_LISTING = "all-products"
 LISTING = "products"
 PRODUCT_PREFIX = "products/"
 OLD_BRANDS = "brands/"
+# The desk, the login and the files answer at these: a redirect there would lock people out.
+RESERVED_SEGMENTS = frozenset({"api", "app", "assets", "files", "login", "private", "update-password"})
 
 
 def remember(source: str, target: str) -> bool:
@@ -25,7 +29,7 @@ def remember(source: str, target: str) -> bool:
 	# The address now in use is no longer an old one, unless it carries the query that names the content.
 	if "?" not in target:
 		forget(in_use)
-	if source in ("", in_use) or is_taken(source):
+	if source in ("", in_use) or is_taken(source) or is_reserved(source):
 		return False
 	frappe.db.set_value(DOCTYPE, {"target": "/" + source}, "target", target)
 	if name := frappe.db.get_value(DOCTYPE, {"source": source}):
@@ -35,6 +39,41 @@ def remember(source: str, target: str) -> bool:
 			ignore_permissions=True
 		)
 	return True
+
+
+def is_reserved(source: str) -> bool:
+	return source.split("/")[0] in RESERVED_SEGMENTS
+
+
+def clean_source(value: str) -> str:
+	"""A path of this site without its query: a redirect is matched on nothing else."""
+	source = normalize(strip_site(value))
+	if not source or "?" in source or not source.isprintable():
+		frappe.throw(_("The old address is a page of this site, without anything after a question mark."))
+	if is_reserved(source):
+		frappe.throw(_("{0} cannot be redirected: the system answers there.").format(source))
+	return source
+
+
+def clean_target(value: str) -> str:
+	target = strip_site(value)
+	if not target.isprintable():
+		frappe.throw(_("Where it leads cannot hold a line break."))
+	return target if "://" in target else "/" + target.lstrip("/")
+
+
+def strip_site(value: str) -> str:
+	return (value or "").strip().removeprefix(get_url().rstrip("/"))
+
+
+def check_no_loop(source: str, target: str):
+	seen = {source}
+	while target and "://" not in target:
+		path = normalize(target.split("?")[0])
+		if path in seen:
+			frappe.throw(_("This redirect would send the visitor round in circles."))
+		seen.add(path)
+		target = get_recorded(path)
 
 
 def forget(source: str):
@@ -78,7 +117,7 @@ def listing_address(query: dict) -> str:
 		brands = frappe.parse_json(query.get("field_filters", ["{}"])[0]).get("brand")
 	except (ValueError, AttributeError):
 		brands = None
-	if brands:
+	if isinstance(brands, list) and brands:
 		wanted["brands"] = ",".join(str(brand) for brand in brands)
 	return "/products?" + urlencode(wanted) if wanted else "/products"
 
@@ -89,8 +128,8 @@ class OldAddressRenderer:
 		self.target = None
 
 	def can_render(self):
-		request = getattr(frappe.local, "request", None)
-		if not request or request.method not in ("GET", "HEAD"):
+		# Every method: a 404 answered to a POST is remembered by address and would hide the redirect.
+		if not (request := getattr(frappe.local, "request", None)):
 			return False
 		query = frappe.safe_decode(request.query_string)
 		self.target = find(request.path, query)

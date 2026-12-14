@@ -175,7 +175,8 @@ def run_settings(journal, included, left_out) -> dict:
 		wanted["custom_promise_note"] = webshop.get("promise_note")
 	if is_on("categories_page"):
 		wanted[listing.CATEGORIES_SLIDESHOW_FIELD] = webshop.get("slideshow")
-	if frappe.db.exists("Website Item", {"published": 1}):
+	closed = cint(webshop.get("login_required_to_view_products")) or cint(webshop.get("maintenance_webshop"))
+	if not closed and frappe.db.exists("Website Item", {"published": 1}):
 		# The old shop was open to visitors: Commera, which starts private, has to be open at the switch too.
 		wanted["storefront_published"] = 1
 	saved = journal.setdefault("settings", {})
@@ -280,6 +281,8 @@ def get_webshop_settings() -> dict:
 			"delivery_delay",
 			"return_days",
 			"promise_note",
+			"login_required_to_view_products",
+			"maintenance_webshop",
 		)
 		if meta.has_field(name)
 	]

@@ -93,6 +93,8 @@ STAND_INS = {
 			("default_warehouse", "Link", "Warehouse"),
 			("show_price", "Check", None),
 			("hide_price_for_guest", "Check", None),
+			("login_required_to_view_products", "Check", None),
+			("maintenance_webshop", "Check", None),
 			("allow_items_not_in_stock", "Check", None),
 			("search_supplier_references", "Check", None),
 			("trust_items", "Table", "Webshop Trust Item"),

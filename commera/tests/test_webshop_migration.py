@@ -150,6 +150,18 @@ class TestSettings(MigrationCase):
 
 		self.assertFalse(self.get_setting("storefront_published"))
 
+	def test_a_shop_kept_from_visitors_is_not_opened(self):
+		# a members-only or under-maintenance shop must not become public at the switch
+		for closed in ("login_required_to_view_products", "maintenance_webshop"):
+			with self.subTest(closed):
+				frappe.db.set_single_value("Commera Settings", "storefront_published", 0)
+				frappe.db.set_single_value("Webshop Settings", closed, 1)
+
+				self.run_migration("settings")
+
+				self.assertFalse(self.get_setting("storefront_published"))
+				frappe.db.set_single_value("Webshop Settings", closed, 0)
+
 	def test_empty_settings_are_filled_from_the_webshop(self):
 		report = self.run_migration("settings")
 

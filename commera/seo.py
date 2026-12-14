@@ -419,6 +419,8 @@ def read_listing_filters(handle) -> tuple[bool, str | None]:
 	form = frappe.form_dict
 	brands = [brand for brand in cstr(form.get("brands")).split(",") if brand]
 	filtered = any(form.get(name) for name in LISTING_FILTERS) or len(brands) > 1 or bool(brands and handle)
+	# //// Neoffice — only a brand the shop knows makes a page: typed words would be indexed as its title.
+	filtered = filtered or bool(brands and not frappe.db.exists("Brand", brands[0]))
 	return filtered, brands[0] if brands and not filtered else None
 
 

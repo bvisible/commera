@@ -41,11 +41,21 @@ class TestListingSeo(SearchEngineCase):
 
 	def test_the_listing_of_one_brand_is_a_page_of_its_own(self):
 		# the old shop's brand pages lead there
+		frappe.get_doc({"doctype": "Brand", "brand": "Zz Brand"}).insert(ignore_if_duplicate=True)
+
 		page = self.listing("brands=Zz+Brand")
 
 		self.assertFalse(page["noindex"])
 		self.assertEqual(page["url"], get_url("/products?brands=Zz%20Brand"))
 		self.assertIn("Zz Brand", page["title"])
+
+	def test_a_brand_nobody_sells_is_not_a_page_to_index(self):
+		# the typed words would otherwise become the title of an indexed page
+		page = self.listing("brands=Zz+Nobody+Makes+This")
+
+		self.assertTrue(page["noindex"])
+		self.assertEqual(page["url"], get_url("/products"))
+		self.assertNotIn("Nobody", page["title"])
 
 
 class TestRobots(SearchEngineCase):

@@ -1,7 +1,9 @@
 # //// Neoffice — added file (no upstream equivalent): an address the shop used to serve leads to what replaced it.
+from unittest.mock import patch
+
 import frappe
 from frappe.tests import IntegrationTestCase
-from frappe.utils import set_request
+from frappe.utils import get_url, set_request
 from frappe.website.serve import get_response
 
 from commera import old_addresses
@@ -13,8 +15,12 @@ class TestOldAddresses(IntegrationTestCase):
 		frappe.db.delete(old_addresses.DOCTYPE)
 		self.addCleanup(frappe.db.rollback)
 
-	def visit(self, path, query=""):
-		set_request(method="GET", path=path, query_string=query)
+	def add(self, source, target):
+		"""A redirect as a website manager types it."""
+		return frappe.get_doc({"doctype": old_addresses.DOCTYPE, "source": source, "target": target}).insert()
+
+	def visit(self, path, query="", method="GET"):
+		set_request(method=method, path=path, query_string=query)
 		frappe.local.form_dict = frappe._dict()
 		response = get_response()
 		return response.status_code, response.headers.get("Location")
@@ -95,3 +101,43 @@ class TestOldAddresses(IntegrationTestCase):
 		old_addresses.remember("products/gone-zz", "/products")
 
 		self.assertIsNone(frappe.cache.hget("website_404", "http://shop/products/gone-zz"))
+
+	def test_a_post_never_hides_the_address_from_the_next_reader(self):
+		# outside developer mode Frappe remembers a 404 by address, before any renderer is asked
+		old_addresses.remember("zz-old/posted", "/products")
+		self.addCleanup(frappe.cache.delete_value, "website_404")
+
+		with patch.dict(frappe.flags, {"force_website_cache": True}):
+			self.visit("/zz-old/posted", method="POST")
+			self.assertEqual(self.visit("/zz-old/posted"), (301, "/products"))
+
+	def test_what_is_typed_is_made_a_path(self):
+		typed = self.add(" zz-old/shirt/ ", "  contact ")
+		full = self.add(get_url("/zz-old/full"), "https://example.com/elsewhere")
+
+		self.assertEqual((typed.source, typed.target), ("zz-old/shirt", "/contact"))
+		self.assertEqual((full.source, full.target), ("zz-old/full", "https://example.com/elsewhere"))
+
+	def test_a_redirect_that_would_go_in_circles_is_refused(self):
+		self.add("zz-b", "/zz-c")
+
+		for source, target in (("zz-a", "/zz-a"), ("zz-c", "/zz-b?x=1")):
+			with self.subTest(source):
+				self.assertRaises(frappe.ValidationError, self.add, source, target)
+
+	def test_the_addresses_the_system_needs_are_never_redirected(self):
+		for source in ("login", "app", "app/todo", "api/method/ping", "assets/x", "update-password"):
+			with self.subTest(source):
+				self.assertRaises(frappe.ValidationError, self.add, source, "/contact")
+
+	def test_a_query_in_the_old_address_or_a_line_break_is_refused(self):
+		for source, target in (("zz-old?id=3", "/contact"), ("zz-old/x", "/contact\nSet-Cookie: a=b")):
+			with self.subTest(source):
+				self.assertRaises(frappe.ValidationError, self.add, source, target)
+
+	def test_a_brand_filter_that_is_not_a_list_is_ignored(self):
+		old_addresses.remember("all-products", "/products")
+
+		self.assertEqual(
+			self.visit("/all-products", "field_filters=%7B%22brand%22%3A5%7D"), (301, "/products")
+		)
