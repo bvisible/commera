@@ -56,6 +56,8 @@ on_login = "commera.roles.save_commera_default_app"
 # Runs before every core renderer (frappe/website/path_resolver.py); the private-store gate must stay first.
 page_renderer = [
 	"commera.storefront_access.PrivateStorefrontPage",
+	# //// Neoffice — an address the shop used to serve answers 301, before any page tries to render it
+	"commera.old_addresses.OldAddressRenderer",
 	"commera.markdown_pages.renderer.MarkdownPageRenderer",
 	"commera.builder_themes.renderer.BuilderThemePageRenderer",
 	"commera.shop_themes.theme_resolver.ThemePageRenderer",
@@ -448,6 +450,8 @@ doc_events = {
 	},
 	"Style Attribute Variant": {
 		"on_update": [
+			# //// Neoffice — a page that changes its address keeps answering at the old one
+			"commera.old_addresses.record_route_change",
 			"commera.search.sync.on_update",
 			"commera.plugin_events.on_style_attribute_variant_update",
 			"commera.storefront_cache.bump_catalog",

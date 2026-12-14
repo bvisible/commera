@@ -1,14 +1,18 @@
 # //// Neoffice — added file (no upstream equivalent)
-"""M1 to M5 of the webshop migration, behind `commera_webshop_migration`: each step reruns and rolls back.
+"""M1 to M6 of the webshop migration, behind `commera_webshop_migration`: each step reruns and rolls back.
 Run: `bench --site <site> execute commera.webshop_catalog.migration.run_and_print`."""
 
 import json
+import re
+import unicodedata
+from urllib.parse import quote, urlencode
 
 import frappe
 from frappe import _
 from frappe.utils import cint, cstr, flt, now, strip_html
 from frappe.website.utils import cleanup_page_name
 
+from commera import old_addresses
 from commera.api.admin.imports import publish_drafts
 from commera.commera_ecommerce.doctype.bulk_publish_variants.bulk_publish_variants import publish_variants
 from commera.commera_ecommerce.doctype.commera_menu.commera_menu import (
@@ -23,7 +27,7 @@ from commera.storefront_cache import bump_catalog, bump_theme
 from commera.webshop_catalog import content, listing, preflight, ranking, slug, trust
 from commera.webshop_catalog.keys import is_on
 
-STEPS = ("settings", "products", "categories", "pages", "publication")
+STEPS = ("settings", "products", "categories", "pages", "publication", "redirects")
 THEME_SETTINGS = "Commera Standard Settings"
 SHOP_COLLECTION = "Item Collection"
 CATEGORIES_URL = f"/{listing.CATEGORIES_PATH}"
@@ -875,7 +879,96 @@ def run_publication(journal, included, left_out) -> dict:
 	return result
 
 
+def run_redirects(journal, included, left_out) -> dict:
+	"""Each address the webshop served leads, for good, to what Commera shows there."""
+	with Tracker(journal, "redirects", (old_addresses.DOCTYPE,)):
+		return {
+			"pages": sum(old_addresses.remember(old, new) for old, new in get_page_redirects().items()),
+			"products": redirect_products(),
+			"categories": redirect_categories(),
+			"brands": redirect_brands(),
+		}
+
+
+def get_page_redirects() -> dict[str, str]:
+	"""The webshop's own pages, and what Commera serves instead."""
+	return {
+		old_addresses.OLD_LISTING: "/products",
+		old_addresses.OLD_FEED: old_addresses.NEW_FEED,
+		"all-item-groups": "/products",
+		"shop-by-category": f"/{listing.CATEGORIES_PATH}" if is_on("categories_page") else "/products",
+		"wishlist": "/account/wishlist",
+		"checkout": "/cart/checkout",
+		"addresses": "/account/address",
+		"my-addresses": "/account/address",
+		"my_addresses": "/account/address",
+	}
+
+
+def redirect_products() -> int:
+	rows = frappe.get_all(
+		"Website Item",
+		filters={"published": 1, "route": ["is", "set"]},
+		fields=["item_code", "route"],
+		limit_page_length=0,
+	)
+	count = 0
+	for row in rows:
+		if route := get_published_route(row.item_code):
+			count += old_addresses.remember(row.route, f"/products/{route}")
+	return count
+
+
+def get_published_route(item_code: str) -> str | None:
+	"""The page holding this item as a size, else the first page of its model."""
+	pages = frappe.get_all(
+		"Color Size Item", filters={"parenttype": PAGE, "item_code": item_code}, pluck="parent"
+	)
+	page = frappe.db.get_value(PAGE, {"name": ["in", pages], "is_published": 1}, "route") if pages else None
+	if page:
+		return page
+	product = frappe.db.get_value("Item", item_code, "variant_of") or item_code
+	return frappe.db.get_value(
+		PAGE, {"item_style": product, "is_published": 1}, "route", order_by="creation asc, name asc"
+	)
+
+
+def redirect_categories() -> int:
+	if not frappe.get_meta("Item Group").has_field("route"):
+		return 0
+	count = 0
+	for group in get_shop_item_groups():
+		route = frappe.db.get_value("Item Group", group.name, "route")
+		slug_of_group = frappe.db.get_value(COLLECTION, {"title": group.name, "enabled": 1}, "route_slug")
+		if route and slug_of_group:
+			count += old_addresses.remember(route, f"/products?category={quote(slug_of_group)}")
+	return count
+
+
+def redirect_brands() -> int:
+	"""The webshop's brand pages, `brands/<slug>`, to the listing of the brand."""
+	items = frappe.get_all("Website Item", filters={"published": 1}, pluck="item_code", limit_page_length=0)
+	brands = set(
+		frappe.get_all("Item", filters={"name": ["in", items], "brand": ["is", "set"]}, pluck="brand")
+	)
+	for brand in sorted(brands):
+		old_addresses.remember(f"brands/{get_brand_slug(brand)}", "/products?" + urlencode({"brands": brand}))
+	return len(brands)
+
+
+def get_brand_slug(name: str) -> str:
+	"""As the webshop wrote it: "Café & Co" gives "cafe-co"."""
+	ascii_name = unicodedata.normalize("NFKD", name or "").encode("ascii", "ignore").decode()
+	return re.sub(r"[^a-z0-9]+", "-", ascii_name.lower()).strip("-")
+
+
+def undo_redirects(journal: dict) -> dict:
+	created = journal.get("redirects", {}).get("created", {})
+	return {"removed": remove_documents(created, (old_addresses.DOCTYPE,))}
+
+
 RUNNERS = {
+	"redirects": run_redirects,
 	"settings": run_settings,
 	"products": run_products,
 	"categories": run_categories,
@@ -983,6 +1076,7 @@ def undo_publication(journal: dict) -> dict:
 
 
 UNDO = {
+	"redirects": undo_redirects,
 	"settings": undo_settings,
 	"products": undo_products,
 	"categories": undo_categories,

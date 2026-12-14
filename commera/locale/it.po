@@ -21797,3 +21797,34 @@ msgstr "Elenca questa collezione nella pagina delle categorie del negozio, sotto
 #: commera/webshop_catalog/fields.py
 msgid "Categories Page Slideshow"
 msgstr "Carosello della pagina delle categorie"
+
+#. Name of a DocType
+#: commera/commera_ecommerce/doctype/commera_old_address/commera_old_address.json
+#: commera/commera_ecommerce/sidebar/commera_ecommerce/commera_ecommerce.json
+msgid "Commera Old Address"
+msgstr "Vecchio indirizzo Commera"
+
+#. Label of the source (Data) field in DocType 'Commera Old Address'
+#: commera/commera_ecommerce/doctype/commera_old_address/commera_old_address.json
+msgid "Old Address"
+msgstr "Vecchio indirizzo"
+
+#. Label of the target (Data) field in DocType 'Commera Old Address'
+#: commera/commera_ecommerce/doctype/commera_old_address/commera_old_address.json
+msgid "Leads To"
+msgstr "Porta a"
+
+#. Description of the 'Old Address' (Data) field in DocType 'Commera Old Address'
+#: commera/commera_ecommerce/doctype/commera_old_address/commera_old_address.json
+msgid "Path of the old address, without the leading slash."
+msgstr "Percorso del vecchio indirizzo, senza la barra iniziale."
+
+#. Description of the 'Leads To' (Data) field in DocType 'Commera Old Address'
+#: commera/commera_ecommerce/doctype/commera_old_address/commera_old_address.json
+msgid "Where it leads, such as /products/blue-shirt."
+msgstr "Destinazione, ad esempio /products/blue-shirt."
+
+#. Description of a DocType
+#: commera/commera_ecommerce/doctype/commera_old_address/commera_old_address.json
+msgid "An address the shop used to serve, and where a visitor who follows it is sent for good (301)."
+msgstr "Un vecchio indirizzo del negozio e la destinazione verso cui il visitatore che lo apre viene inviato in modo permanente (301)."

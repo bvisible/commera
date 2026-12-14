@@ -1,0 +1,59 @@
+{
+ "actions": [],
+ "autoname": "hash",
+ "creation": "2026-12-14 17:00:00.000000",
+ "description": "An address the shop used to serve, and where a visitor who follows it is sent for good (301).",
+ "doctype": "DocType",
+ "engine": "InnoDB",
+ "field_order": [
+  "source",
+  "target"
+ ],
+ "fields": [
+  {
+   "description": "Path of the old address, without the leading slash.",
+   "fieldname": "source",
+   "fieldtype": "Data",
+   "in_list_view": 1,
+   "label": "Old Address",
+   "length": 500,
+   "reqd": 1,
+   "unique": 1
+  },
+  {
+   "description": "Where it leads, such as /products/blue-shirt.",
+   "fieldname": "target",
+   "fieldtype": "Data",
+   "in_list_view": 1,
+   "label": "Leads To",
+   "length": 500,
+   "reqd": 1
+  }
+ ],
+ "links": [],
+ "modified": "2026-12-14 17:00:00.000000",
+ "modified_by": "Administrator",
+ "module": "Commera Ecommerce",
+ "name": "Commera Old Address",
+ "naming_rule": "Random",
+ "owner": "Administrator",
+ "permissions": [
+  {
+   "create": 1,
+   "delete": 1,
+   "read": 1,
+   "role": "System Manager",
+   "write": 1
+  },
+  {
+   "create": 1,
+   "delete": 1,
+   "read": 1,
+   "role": "Website Manager",
+   "write": 1
+  }
+ ],
+ "sort_field": "modified",
+ "sort_order": "DESC",
+ "states": []
+}

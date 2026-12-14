@@ -8,7 +8,7 @@ from unittest.mock import patch
 import frappe
 from frappe.custom.doctype.custom_field.custom_field import create_custom_fields
 
-from commera import webshop_migration
+from commera import old_addresses, webshop_migration
 from commera.tests import webshop_stand_ins
 from commera.tests.test_webshop_preflight import PreflightTestCase
 from commera.tests.webshop_catalog_support import keys_on
@@ -52,6 +52,7 @@ class MigrationCase(PreflightTestCase):
 				"Item Group": [
 					{"fieldname": "show_in_website", "fieldtype": "Check", "label": "Show In Website"},
 					{"fieldname": "weightage", "fieldtype": "Int", "label": "Weightage"},
+					{"fieldname": "route", "fieldtype": "Data", "label": "Route"},
 				],
 			}
 		)
@@ -612,6 +613,17 @@ class TestCategories(MigrationCase):
 			fields=["name", "menu_type", "parent_commera_menu"],
 		)
 
+	def test_an_old_category_address_leads_to_its_collection(self):
+		frappe.db.delete("Commera Old Address")
+		frappe.db.set_value("Item Group", self.child_group, "route", f"products/old-child-{self.suffix}")
+
+		self.run_migration("categories", "redirects")
+
+		slug = frappe.db.get_value("Commera Collection", {"title": self.child_group}, "route_slug")
+		self.assertEqual(
+			old_addresses.get_recorded(f"products/old-child-{self.suffix}"), f"/products?category={slug}"
+		)
+
 	def test_a_shop_group_gets_a_collection_and_a_menu_entry_under_its_parent(self):
 		self.run_migration("categories")
 
@@ -762,3 +774,79 @@ class TestEverythingTogether(MigrationCase):
 		self.assertFalse(frappe.db.get_value("Item", self.plain, "custom_long_description"))
 		self.assertFalse(frappe.db.get_value("Item", self.plain, "custom_short_description"))
 		self.assertEqual(self.count("Commera Product Block", parent=self.plain), 0)
+
+
+class TestRedirects(MigrationCase):
+	def setUp(self):
+		super().setUp()
+		frappe.db.delete("Commera Old Address")
+		self.publish(self.plain, route="products/old-shop/plain-thing-x7k2q")
+
+	def migrate(self):
+		return self.run_migration("settings", "products", "categories", "pages", "publication", "redirects")
+
+	def test_the_old_product_address_leads_to_its_new_page(self):
+		report = self.migrate()
+
+		page = frappe.db.get_value("Style Attribute Variant", {"item_style": self.plain}, "route")
+		self.assertEqual(
+			old_addresses.get_recorded("products/old-shop/plain-thing-x7k2q"), f"/products/{page}"
+		)
+		self.assertEqual(report["redirects"]["products"], 1)
+
+	def test_a_rerun_adds_nothing_and_a_rollback_removes_them(self):
+		self.migrate()
+		count = self.count("Commera Old Address")
+		self.run_migration("redirects")
+		self.assertEqual(self.count("Commera Old Address"), count)
+
+		with keys_on("migration"):
+			migration.rollback(["redirects"])
+
+		self.assertIsNone(old_addresses.get_recorded("products/old-shop/plain-thing-x7k2q"))
+
+	def test_the_listing_the_feed_and_the_brand_pages_lead_to_commera(self):
+		if not frappe.db.exists("Brand", "Zz Café & Co"):
+			frappe.get_doc({"doctype": "Brand", "brand": "Zz Café & Co"}).insert(ignore_permissions=True)
+		frappe.db.set_value("Item", self.plain, "brand", "Zz Café & Co")
+
+		self.migrate()
+
+		self.assertEqual(old_addresses.get_recorded("all-products"), "/products")
+		self.assertEqual(old_addresses.get_recorded("feeds/google.xml"), "/feeds/google-merchant.xml")
+		self.assertEqual(
+			old_addresses.get_recorded("brands/zz-cafe-co"), "/products?brands=Zz+Caf%C3%A9+%26+Co"
+		)
+
+	def test_an_address_a_new_page_now_uses_is_not_redirected(self):
+		self.migrate()
+		page = frappe.db.get_value("Style Attribute Variant", {"item_style": self.plain}, "route")
+		other = self.make_priced_plain_item()
+		self.publish(other, route=f"products/{page}")
+		# read last, so the other product's redirect comes after the one that frees the address
+		frappe.db.set_value(
+			"Website Item", {"item_code": other}, "modified", "2000-01-01", update_modified=False
+		)
+
+		self.run_migration("products", "pages", "publication", "redirects")
+		self.assertTrue(frappe.db.exists("Style Attribute Variant", {"item_style": other, "is_published": 1}))
+
+		self.assertIsNone(old_addresses.get_recorded(f"products/{page}"))
+
+	def test_the_customer_pages_of_the_webshop_lead_to_the_account(self):
+		self.migrate()
+
+		for old, new in (
+			("all-item-groups", "/products"),
+			("shop-by-category", "/products"),
+			("wishlist", "/account/wishlist"),
+			("checkout", "/cart/checkout"),
+			("addresses", "/account/address"),
+			("my-addresses", "/account/address"),
+			("my_addresses", "/account/address"),
+		):
+			self.assertEqual(old_addresses.get_recorded(old), new, old)
+
+		self.run_migration("redirects", keys=("categories_page",))
+
+		self.assertEqual(old_addresses.get_recorded("shop-by-category"), "/categories")
