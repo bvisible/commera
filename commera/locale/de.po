@@ -12819,6 +12819,18 @@ msgstr "Commera durchsuchen"
 msgid "Search Content Fields"
 msgstr "Suchinhaltsfelder"
 
+#. Label of the search_supplier_references (Check) field in DocType 'Commera
+#. Settings'
+#: commera/commera_ecommerce/doctype/commera_settings/commera_settings.json
+msgid "Find Products by Supplier Reference"
+msgstr "Produkte nach Lieferantenreferenz finden"
+
+#. Description of the 'Find Products by Supplier Reference' (Check) field in
+#. DocType 'Commera Settings'
+#: commera/commera_ecommerce/doctype/commera_settings/commera_settings.json
+msgid "A customer who types a supplier's reference whole finds the product. The reference is never shown on a page."
+msgstr "Ein Kunde, der die Lieferantenreferenz vollständig eingibt, findet das Produkt. Die Referenz wird auf keiner Seite angezeigt."
+
 #: dashboard/src/components/onboarding/steps/StepStore.vue:255
 msgid "Search countries"
 msgstr "Länder durchsuchen"

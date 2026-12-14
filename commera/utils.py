@@ -418,6 +418,9 @@ def filtered_products_query(filters=None, product_list=None, *, join_sizes=True,
 
 
 def search_condition(search):
+	# //// Neoffice — see search/references.py
+	from commera.search.references import referenced_products
+
 	style_attribute_variant = DocType("Style Attribute Variant")
 	item = DocType("Item")
 	condition = (
@@ -437,7 +440,12 @@ def search_condition(search):
 
 		condition |= variant_in_categories(style_attribute_variant, collections)
 
-	if search.lower().startswith("men"):
+	if referenced := referenced_products(search):
+		condition |= style_attribute_variant.name.isin(referenced)
+
+	# //// Neoffice — upstream took any term starting with "men", so "menthol" lost every product for
+	# //// women. Only the word itself asks for men.
+	if search.strip().lower() in ("men", "mens", "men's"):
 		exclusion_condition = (~style_attribute_variant.display_name.like("%women%")) & (
 			~style_attribute_variant.item_group.like("%women%")
 		)

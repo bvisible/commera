@@ -180,6 +180,18 @@ class TestSettings(MigrationCase):
 		self.assertFalse(self.get_setting("custom_delivery_delay"))
 		self.assertEqual(self.count("Commera Trust Item", parent="Commera Settings"), 0)
 
+	def test_the_search_by_supplier_reference_follows_the_webshop(self):
+		frappe.db.set_single_value("Commera Settings", "search_supplier_references", 0)
+		self.run_migration("settings")
+		self.assertFalse(self.get_setting("search_supplier_references"))
+
+		webshop = frappe.get_doc("Webshop Settings")
+		webshop.search_supplier_references = 1
+		webshop.save()
+		self.run_migration("settings")
+
+		self.assertTrue(self.get_setting("search_supplier_references"))
+
 	def test_a_setting_already_made_is_never_changed(self):
 		frappe.db.set_single_value("Commera Settings", "sale_price_list", self.default_price_list)
 

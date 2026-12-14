@@ -16063,6 +16063,18 @@ msgstr ""
 msgid "Search Content Fields"
 msgstr ""
 
+#. Label of the search_supplier_references (Check) field in DocType 'Commera
+#. Settings'
+#: commera/commera_ecommerce/doctype/commera_settings/commera_settings.json
+msgid "Find Products by Supplier Reference"
+msgstr ""
+
+#. Description of the 'Find Products by Supplier Reference' (Check) field in
+#. DocType 'Commera Settings'
+#: commera/commera_ecommerce/doctype/commera_settings/commera_settings.json
+msgid "A customer who types a supplier's reference whole finds the product. The reference is never shown on a page."
+msgstr ""
+
 #. Label of the search_engine_section (Section Break) field in DocType 'Commera
 #. Settings'
 #. Label of the search_engine (Select) field in DocType 'Commera Settings'

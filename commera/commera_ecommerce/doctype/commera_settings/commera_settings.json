@@ -59,6 +59,7 @@
   "search_index_prefix",
   "search_content_section",
   "search_content_fields",
+  "search_supplier_references",
   "search_result_section",
   "search_result_fields",
   "rebuild_search_index",
@@ -749,6 +750,13 @@
    "options": "Search Content Field"
   },
   {
+   "default": "0",
+   "description": "A customer who types a supplier's reference whole finds the product. The reference is never shown on a page.",
+   "fieldname": "search_supplier_references",
+   "fieldtype": "Check",
+   "label": "Find Products by Supplier Reference"
+  },
+  {
    "fieldname": "search_result_section",
    "fieldtype": "Section Break",
    "label": "Search Result Card"
@@ -997,7 +1005,7 @@
  "index_web_pages_for_search": 1,
  "issingle": 1,
  "links": [],
- "modified": "2026-12-11 08:30:00.000000",
+ "modified": "2026-12-14 17:30:00.000000",
  "modified_by": "Administrator",
  "module": "Commera Ecommerce",
  "name": "Commera Settings",

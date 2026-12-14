@@ -129,6 +129,8 @@ class CommeraSettings(Document):
 		search_server_api_key: DF.Password | None
 		search_server_url: DF.Data | None
 		search_result_fields: DF.Table[SearchResultField]
+		# //// Neoffice — a supplier's reference typed whole finds the product
+		search_supplier_references: DF.Check
 		secondary_accent_color: DF.Color | None
 		seo_title_template: DF.Data | None
 		shipping_rule: DF.Link | None

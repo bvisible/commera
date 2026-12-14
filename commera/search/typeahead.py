@@ -9,6 +9,9 @@ from frappe.utils import cint, cstr
 from commera.localization import url
 from commera.search.engine_cache import get_search_engine
 from commera.search.query import build_product_cards, read_or_fall_back
+
+# //// Neoffice — a code typed whole (see search/references.py)
+from commera.search.references import referenced_products
 from commera.shop_data import get_storefront_menu, translate_categories
 
 DEFAULT_LIMIT = 6
@@ -38,7 +41,8 @@ def get_typeahead(query: str, limit: int = DEFAULT_LIMIT) -> Typeahead:
 	if not query:
 		return result
 
-	if get_search_engine().can_rank(query):
+	# //// Neoffice — the engine does not know the codes: the grid answers a code typed whole
+	if get_search_engine().can_rank(query) and not referenced_products(query):
 		ranked = read_or_fall_back(lambda: rank(query, limit), lambda: None)
 		if ranked is not None:
 			return {"query": query, **ranked}

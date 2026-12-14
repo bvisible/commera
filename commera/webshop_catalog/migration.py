@@ -156,6 +156,7 @@ def run_settings(journal, included, left_out) -> dict:
 		"sale_price_list": webshop.get("price_list"),
 		"default_price_list": webshop.get("compare_at_price_list") or webshop.get("price_list"),
 		"ecommerce_warehouse": get_shop_warehouse(included),
+		"search_supplier_references": cint(webshop.get("search_supplier_references")),
 	}
 	if is_on("backorder") and cint(webshop.get("allow_items_not_in_stock")):
 		wanted["custom_allow_items_not_in_stock"] = 1
@@ -263,6 +264,7 @@ def get_webshop_settings() -> dict:
 			"product_image_aspect_ratio",
 			"compare_at_price_list",
 			"allow_items_not_in_stock",
+			"search_supplier_references",
 			"delivery_delay",
 			"return_days",
 			"promise_note",

@@ -80,6 +80,7 @@ STAND_INS = {
 			("show_price", "Check", None),
 			("hide_price_for_guest", "Check", None),
 			("allow_items_not_in_stock", "Check", None),
+			("search_supplier_references", "Check", None),
 			("trust_items", "Table", "Webshop Trust Item"),
 			("free_shipping_from", "Currency", None),
 			("delivery_delay", "Data", None),
