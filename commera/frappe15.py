@@ -736,9 +736,14 @@ def _list_offset():
 	"""`get_all(…, offset=n)` is Frappe 16: Frappe 15 calls it `limit_start`."""
 	import inspect
 
+	# //// Neoffice — the guard comes before the import: a Frappe that lists with its own engine has no `DatabaseQuery`
+	# to import, and importing it first made Commera unimportable there.
+	if not _lists_with_database_query():
+		return
+
 	from frappe.model.db_query import DatabaseQuery
 
-	if not _lists_with_database_query() or "offset" in inspect.signature(DatabaseQuery.execute).parameters:
+	if "offset" in inspect.signature(DatabaseQuery.execute).parameters:
 		return
 	execute = DatabaseQuery.execute
 
@@ -780,12 +785,13 @@ def _list_terms():
 	The subquery check still runs on the query without them: they come from our code, never from a request."""
 	import inspect
 
+	if not _lists_with_database_query():
+		return
+
 	from frappe.model.db_query import DatabaseQuery
 	from frappe.query_builder.terms import NamedParameterWrapper
 	from pypika.terms import Criterion
 
-	if not _lists_with_database_query():
-		return
 	if not (hasattr(DatabaseQuery, "prepare_args") and hasattr(DatabaseQuery, "validate_generated_query")):
 		return
 	prepare_args = DatabaseQuery.prepare_args
