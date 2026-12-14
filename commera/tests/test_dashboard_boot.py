@@ -44,6 +44,9 @@ class TestDashboardBoot(IntegrationTestCase):
 		self.assertEqual(self.get_boot().user, "Administrator")
 
 	def test_a_user_who_may_read_flow_sessions_can_use_flow(self):
+		# //// Neoffice — Flow is Frappe 16's.
+		if not frappe.db.exists("DocType", "Flow Session"):
+			self.skipTest("Flow is Frappe 16's")
 		self.assertTrue(self.get_boot().can_use_flow)
 
 	def test_a_user_who_may_not_read_flow_sessions_cannot_use_flow(self):

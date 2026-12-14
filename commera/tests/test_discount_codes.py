@@ -1332,6 +1332,9 @@ class TestDiscountsOnOrders(DiscountCodeTestCase):
 		)
 
 	def test_the_campaign_tags_the_order_and_the_account_books_the_discount(self):
+		# //// Neoffice — UTM campaigns are Frappe 16's.
+		if not frappe.get_meta("Sales Order").has_field("utm_campaign"):
+			self.skipTest("UTM campaigns are Frappe 16's; Frappe 15 tags an order with an ERPNext Campaign")
 		frappe.db.set_single_value("Selling Settings", "enable_discount_accounting", 1)
 		campaign = frappe.get_doc(
 			{"doctype": "UTM Campaign", "__newname": f"ZZ Campaign {frappe.generate_hash(length=6)}"}

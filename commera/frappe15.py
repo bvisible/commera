@@ -842,6 +842,36 @@ def _list_terms():
 	DatabaseQuery.validate_generated_query = validate_generated_query_without_terms
 
 
+def _order_by_term_aliases():
+	"""Frappe 16 lists with its own engine: it takes query terms in `fields` but refuses to order by their alias."""
+	if _lists_with_database_query():
+		return
+
+	from frappe.database.query import Engine
+	from pypika.terms import Term
+
+	if not hasattr(Engine, "apply_fields") or getattr(Engine.apply_fields, "_commera_term_aliases", False):
+		return
+	apply_fields = Engine.apply_fields
+
+	# //// Neoffice — the engine remembers the alias of a plain field or a function, never of a query term: ordering a
+	# list by the alias of one (the Customers screen sorts by its spent and order counts) read as an unknown field.
+	@wraps(apply_fields)
+	def apply_fields_with_term_aliases(self, fields):
+		apply_fields(self, fields)
+		aliases = getattr(self, "field_aliases", None)
+		if aliases is None:
+			return
+		aliases.update(
+			field.alias
+			for field in getattr(self, "fields", None) or ()
+			if isinstance(field, Term) and field.alias
+		)
+
+	apply_fields_with_term_aliases._commera_term_aliases = True
+	Engine.apply_fields = apply_fields_with_term_aliases
+
+
 def parse_truncated_fiscal_year(doc, variable):
 	"""`.TFY.` in a naming series (2026-2027 reads 26-27): ERPNext 16 resolves it, ERPNext 15 does not know it."""
 	import inspect
@@ -1013,6 +1043,7 @@ def apply():
 	_free_items()
 	_query_or_filters()
 	_list_terms()
+	_order_by_term_aliases()
 	_list_offset()
 	_single_value_lock()
 	_database_methods()

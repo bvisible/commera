@@ -19,6 +19,11 @@ class TestCloudSettingsBoot(IntegrationTestCase):
 			self.assertEqual(self.get_boot().cloud_settings, {"enabled": False})
 
 	def test_boot_passes_the_provider_context_through(self):
+		# //// Neoffice — Cloud Settings is Frappe 16's; Frappe 15 gets a stub without it.
+		try:
+			from frappe.integrations.frappe_providers.cloud_settings import get_boot_context
+		except ImportError:
+			self.skipTest("Cloud Settings is Frappe 16's")
 		context = {"enabled": True, "site_name": frappe.local.site}
 		with patch(f"{CLOUD_SETTINGS}.get_boot_context", return_value=context):
 			self.assertEqual(self.get_boot().cloud_settings, context)

@@ -142,6 +142,10 @@ class TestCategoryTranslation(IntegrationTestCase):
 		from frappe.model.rename_doc import update_document_title
 
 		self.enterContext(patch.dict(frappe.conf, maintenance_mode=0, pause_scheduler=0, disable_scheduler=0))
+		# //// Neoffice — Frappe 15 reads the setting from the database, Frappe 16 from the settings cached for the request.
+		enabled = frappe.db.get_single_value("System Settings", "enable_scheduler")
+		frappe.db.set_single_value("System Settings", "enable_scheduler", 1)
+		self.addCleanup(frappe.db.set_single_value, "System Settings", "enable_scheduler", enabled)
 		settings = getattr(frappe.local, "system_settings", None)
 		self.addCleanup(setattr, frappe.local, "system_settings", settings)
 		frappe.local.system_settings = frappe._dict(enable_scheduler=1)

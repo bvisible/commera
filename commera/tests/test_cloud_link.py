@@ -52,6 +52,16 @@ class CloudLinkTestCase(IntegrationTestCase):
 				},
 			)
 		)
+		if link.PilotClient is None:
+			# //// Neoffice — Frappe 15 has no Frappe Cloud pilot, so these tests stand in for its check: pilot credentials in the config.
+			self.enterContext(
+				patch(
+					"commera.cloud.link.is_v2_site",
+					side_effect=lambda: bool(
+						frappe.conf.get("pilot_endpoint") and frappe.conf.get("pilot_auth_token")
+					),
+				)
+			)
 		self.site_name = self.enterContext(patch("commera.cloud.link.get_site_name", return_value=SITE))
 		self.exchange = self.enterContext(
 			patch(

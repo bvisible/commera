@@ -59,6 +59,9 @@ class TestDashboardLanguage(IntegrationTestCase):
 		self.assertEqual(dashboard_language.get_dashboard_language("Administrator"), "ar")
 
 	def test_set_language_applies_the_languages_formats_and_clears_the_boot_cache(self):
+		# //// Neoffice — Frappe 16 gives a language its own date and number formats; Frappe 15's Language has none to apply.
+		if not frappe.get_meta("Language").has_field("date_format"):
+			self.skipTest("this Frappe's languages carry no formats")
 		self.set_admin_language("en")
 		formats = {
 			"date_format": "dd/mm/yyyy",

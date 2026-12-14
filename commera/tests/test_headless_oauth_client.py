@@ -24,7 +24,9 @@ class TestHeadlessOAuthClient(IntegrationTestCase):
 			(client.app_name, client.grant_type, client.response_type, client.skip_authorization),
 			("Commera Storefront", "Authorization Code", "Code", 1),
 		)
-		self.assertEqual(client.token_endpoint_auth_method, "Client Secret Post")
+		# //// Neoffice — the field is Frappe 16's; Frappe 15 signs a client in without it.
+		if frappe.get_meta("OAuth Client").has_field("token_endpoint_auth_method"):
+			self.assertEqual(client.token_endpoint_auth_method, "Client Secret Post")
 		self.assertEqual([row.role for row in client.allowed_roles], ["Customer"])
 		self.assertTrue(client.client_secret)
 

@@ -37,6 +37,8 @@ PATCH_WEBSITE_USER = "roles-patch-website-user@example.com"
 PATCH_STOCK_USER = "roles-patch-stock-user@example.com"
 GRANTED_ADMIN = "roles-granted-admin@example.com"
 GRANTED_USER = "roles-granted-user@example.com"
+# //// Neoffice — Frappe 16 serves the desk at /desk, Frappe 15 at /app.
+DESK = "/app" if int(frappe.__version__.split(".")[0]) < 16 else "/desk"
 LANDING_PICKER = "roles-landing-picker@example.com"
 LANDING_ADMIN = "roles-landing-admin@example.com"
 TRANSLATION_ROW = {"parent": "Commera Content Translation", "role": COMMERA_ADMIN, "permlevel": 0}
@@ -232,7 +234,13 @@ class TestCommeraUserLanding(IntegrationTestCase):
 	def get_desk_response(self, user: str, path: str):
 		with self.set_user(user):
 			set_request(method="GET", path=path)
-			return get_response()
+			try:
+				return get_response()
+			finally:
+				# //// Neoffice — the request fills the caches that last for one request; the next test must not read them.
+				request_cache = getattr(frappe.local, "request_cache", None)
+				if request_cache:
+					request_cache.clear()
 
 	def test_a_commera_user_lands_on_commera_after_login(self):
 		save_commera_default_app(frappe._dict(user=LANDING_PICKER))
@@ -246,11 +254,11 @@ class TestCommeraUserLanding(IntegrationTestCase):
 		self.assertFalse(frappe.db.get_value("User", LANDING_ADMIN, "default_app"))
 
 	def test_a_commera_user_is_sent_from_desk_to_commera(self):
-		for path in ("/desk", "/desk/stock-entry"):
+		for path in (DESK, f"{DESK}/stock-entry"):
 			with self.subTest(path=path):
 				response = self.get_desk_response(LANDING_PICKER, path)
 				self.assertEqual(response.status_code, 301)
 				self.assertTrue(response.headers["Location"].endswith("/commera"))
 
 	def test_an_admin_with_commera_user_keeps_desk(self):
-		self.assertEqual(self.get_desk_response(LANDING_ADMIN, "/desk").status_code, 200)
+		self.assertEqual(self.get_desk_response(LANDING_ADMIN, DESK).status_code, 200)
