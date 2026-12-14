@@ -24,7 +24,8 @@ jobs:
     uses: bvisible/neoffice-ci/.github/workflows/frappe-app-ci.yml@main
     with:
       app: commera
-      install_apps: erpnext,builder
+      # payments: erpnext's own doctypes link to Payment Gateway, and the test collection walks those links.
+      install_apps: erpnext,payments,builder
       test_args: ${{ inputs.test_args || '' }}
     # inherit: CI_REPORT_SECRET (deps are public bvisible forks: no read token needed)
     secrets: inherit
