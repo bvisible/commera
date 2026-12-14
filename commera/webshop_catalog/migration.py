@@ -170,6 +170,9 @@ def run_settings(journal, included, left_out) -> dict:
 		wanted["custom_promise_note"] = webshop.get("promise_note")
 	if is_on("categories_page"):
 		wanted[listing.CATEGORIES_SLIDESHOW_FIELD] = webshop.get("slideshow")
+	if frappe.db.exists("Website Item", {"published": 1}):
+		# The old shop was open to visitors: Commera, which starts private, has to be open at the switch too.
+		wanted["storefront_published"] = 1
 	saved = journal.setdefault("settings", {})
 	done = {}
 	for fieldname, value in wanted.items():

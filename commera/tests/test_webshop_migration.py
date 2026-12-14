@@ -131,6 +131,25 @@ class TestSettings(MigrationCase):
 	def get_setting(self, fieldname):
 		return frappe.db.get_single_value("Commera Settings", fieldname)
 
+	def test_the_shop_that_was_open_stays_open_and_a_rollback_closes_it_again(self):
+		# Commera starts private: visitors would get 503 on the home page, the products and the cart
+		frappe.db.set_single_value("Commera Settings", "storefront_published", 0)
+
+		self.run_migration("settings")
+		self.assertTrue(self.get_setting("storefront_published"))
+
+		with keys_on("migration"):
+			migration.rollback(["settings"])
+		self.assertFalse(self.get_setting("storefront_published"))
+
+	def test_a_shop_with_nothing_on_show_is_not_opened(self):
+		frappe.db.set_single_value("Commera Settings", "storefront_published", 0)
+		frappe.db.set_value("Website Item", {"published": 1}, "published", 0)
+
+		self.run_migration("settings")
+
+		self.assertFalse(self.get_setting("storefront_published"))
+
 	def test_empty_settings_are_filled_from_the_webshop(self):
 		report = self.run_migration("settings")
 
