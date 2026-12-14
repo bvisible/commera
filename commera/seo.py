@@ -555,7 +555,22 @@ def org_website_json_ld():
 		},
 	}
 
-	return [organization, website]
+	# //// Neoffice — a store and its hours, from the app that keeps them: a hook, so this one names no app.
+	return [organization, website, *store_nodes(organization)]
+
+
+# //// Neoffice — added: what the hook above gathers. A provider that fails must not take the rest away.
+def store_nodes(organization: dict) -> list[dict]:
+	nodes = []
+	for method in frappe.get_hooks("commera_store_json_ld"):
+		try:
+			node = frappe.get_attr(method)(organization)
+		except Exception:
+			frappe.log_error(title="SEO store JSON-LD provider failed")
+			continue
+		if node:
+			nodes.append({"@context": "https://schema.org", **node})
+	return nodes
 
 
 def get_contact_point(settings) -> dict | None:
