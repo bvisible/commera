@@ -1,3 +1,5 @@
+import frappe  # //// Neoffice
+
 app_name = "commera"
 app_title = "Commera"
 app_publisher = "hussain@buildwithhussain.com"
@@ -702,7 +704,9 @@ add_to_apps_screen = [
 # doctype_calendar_js = {"doctype" : "public/js/doctype_calendar.js"}
 
 # Desk module icons
-app_include_icons = ["/assets/commera/icons/module-icons.svg"]
+# //// Neoffice — Frappe 15 puts "/assets/" before these paths itself; Frappe 16 takes them whole.
+_assets = "" if int(frappe.__version__.split(".")[0]) < 16 else "/assets/"
+app_include_icons = [f"{_assets}commera/icons/module-icons.svg"]
 
 # Home Pages
 # ----------

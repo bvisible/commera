@@ -141,3 +141,31 @@ class TestOldAddresses(IntegrationTestCase):
 		self.assertEqual(
 			self.visit("/all-products", "field_filters=%7B%22brand%22%3A5%7D"), (301, "/products")
 		)
+
+	def test_the_same_old_address_twice_is_refused_in_words(self):
+		self.add("zz-old/twice", "/contact")
+
+		with self.assertRaisesRegex(frappe.ValidationError, "already leads"):
+			self.add("zz-old/twice", "/products")
+
+	def test_the_list_names_each_row_by_its_old_address(self):
+		meta = frappe.get_meta(old_addresses.DOCTYPE)
+
+		self.assertEqual(meta.title_field, "source")
+		self.assertTrue(meta.show_title_field_in_link)
+
+	def test_the_shops_own_admin_keeps_the_redirects(self):
+		for ptype in ("read", "write", "create", "delete"):
+			with self.subTest(ptype):
+				roles = {
+					rule.role
+					for rule in frappe.get_meta(old_addresses.DOCTYPE).permissions
+					if rule.get(ptype)
+				}
+				self.assertIn("Commera Admin", roles)
+
+	def test_the_desk_finds_the_module_icons(self):
+		# Frappe 15 puts "/assets/" before the path itself, Frappe 16 takes it whole
+		prefix = "" if int(frappe.__version__.split(".")[0]) >= 16 else "/assets/"
+		for path in frappe.get_hooks("app_include_icons", app_name="commera"):
+			self.assertTrue((prefix + path).startswith("/assets/commera/"), prefix + path)

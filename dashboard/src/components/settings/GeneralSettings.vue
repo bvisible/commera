@@ -212,5 +212,15 @@ const companyLink = computed(() =>
         </SettingsRow>
       </div>
     </div>
+
+    <!-- //// Neoffice — the redirects from a former shop are kept in the Desk; this is the way to them. -->
+    <div class="mt-8 border-t border-outline-gray-1 pt-6">
+      <SettingsRow
+        :title="__('Old addresses')"
+        :description="__('Addresses of a former shop or a renamed page, and where each one leads now.')"
+      >
+        <Button :label="__('Manage')" icon-right="lucide-external-link" href="/app/commera-old-address" />
+      </SettingsRow>
+    </div>
   </SettingsBody>
 </template>

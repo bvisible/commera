@@ -21769,3 +21769,31 @@ msgstr "Aufgeführt unter Kollektionen"
 #: dashboard/src/components/CollectionShopPage.vue
 msgid "On the categories page"
 msgstr "Auf der Kategorienseite"
+
+#: dashboard/src/components/settings/GeneralSettings.vue
+msgid "Old addresses"
+msgstr "Alte Adressen"
+
+#: dashboard/src/components/settings/GeneralSettings.vue
+msgid "Addresses of a former shop or a renamed page, and where each one leads now."
+msgstr "Adressen eines früheren Shops oder einer umbenannten Seite und das Ziel jeder Adresse heute."
+
+#: commera/old_addresses.py
+msgid "The old address is a page of this site, without anything after a question mark."
+msgstr "Die alte Adresse ist eine Seite dieser Website, ohne etwas nach einem Fragezeichen."
+
+#: commera/old_addresses.py
+msgid "{0} cannot be redirected: the system answers there."
+msgstr "{0} kann nicht weitergeleitet werden: Das System antwortet an dieser Stelle."
+
+#: commera/old_addresses.py
+msgid "Where it leads cannot hold a line break."
+msgstr "Das Ziel darf keinen Zeilenumbruch enthalten."
+
+#: commera/old_addresses.py
+msgid "This redirect would send the visitor round in circles."
+msgstr "Diese Weiterleitung würde den Besucher im Kreis führen."
+
+#: commera/commera_ecommerce/doctype/commera_old_address/commera_old_address.py
+msgid "{0} already leads somewhere: change that line instead."
+msgstr "{0} führt bereits irgendwohin: Ändern Sie stattdessen diese Zeile."

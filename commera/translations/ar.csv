@@ -3889,3 +3889,10 @@ Not listed,غير مدرج
 Listed under Categories,مدرج ضمن الفئات
 Listed under Collections,مدرج ضمن المجموعات
 On the categories page,في صفحة الفئات
+Old addresses,العناوين القديمة
+"Addresses of a former shop or a renamed page, and where each one leads now.",عناوين متجر سابق أو صفحة أُعيدت تسميتها، وإلى أين تقود كل منها الآن.
+"The old address is a page of this site, without anything after a question mark.",العنوان القديم صفحة من هذا الموقع، دون أي شيء بعد علامة الاستفهام.
+{0} cannot be redirected: the system answers there.,لا يمكن تحويل {0}: يرد النظام في هذا الموضع.
+Where it leads cannot hold a line break.,لا يمكن أن تحتوي الوجهة على فاصل سطر.
+This redirect would send the visitor round in circles.,ستؤدي عملية التحويل هذه إلى دوران الزائر في حلقة مفرغة.
+{0} already leads somewhere: change that line instead.,يقود {0} إلى وجهة بالفعل: عدّل هذا السطر بدلاً من ذلك.
