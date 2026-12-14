@@ -46,7 +46,9 @@ ALTER USER '$db_user'@'localhost' IDENTIFIED BY '$db_pass';
 GRANT ALL ON \`$db_name\`.* TO '$db_user'@'localhost';
 FLUSH PRIVILEGES;
 SQL
-	jq '. + {allow_tests: true, db_socket: "/run/mysqld/mysqld.sock"}' "sites/$site/site_config.json" > "$RUNNER_TEMP/${site}_config.json"
+	# //// Neoffice — Commera sleeps until a site says commera_active: asleep, it declares no provider and the
+	# demo seed stops. Every CI site is a shop.
+	jq '. + {allow_tests: true, commera_active: 1, db_socket: "/run/mysqld/mysqld.sock"}' "sites/$site/site_config.json" > "$RUNNER_TEMP/${site}_config.json"
 	mv "$RUNNER_TEMP/${site}_config.json" "sites/$site/site_config.json"
 	# Shop Theme records sync on migrate, not on install-app.
 	pilot frappe --site "$site" migrate
