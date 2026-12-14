@@ -1,5 +1,6 @@
 # The store's own charges at checkout: the Shipping Rule, the cash on delivery fee and delivery option fees.
 
+import sys
 from unittest.mock import patch
 
 import frappe
@@ -135,9 +136,15 @@ class TestCashOnDeliveryAccount(ShippingRuleTestCase):
 		checkout.set_addresses(BILLING_ADDRESS)
 		quotation = _get_cart_quotation()
 		fee = {"description": "App fee", "account_head": self.rule_account, "amount": 7}
+		get_attr = frappe.get_attr
+
+		def get_the_fee_handler(path, *args, **kwargs):
+			# //// Neoffice — Frappe 16 resolves its query filter hooks with get_attr while the handler runs.
+			return (lambda quotation: [fee]) if path == "test.fee" else get_attr(path, *args, **kwargs)
+
 		with (
 			patch("commera.checkout_hooks.get_handlers", return_value=["test.fee"]),
-			patch("frappe.get_attr", return_value=lambda quotation: [fee]),
+			patch("frappe.get_attr", new=get_the_fee_handler),
 		):
 			apply_plugin_fees(quotation)
 		self.assertEqual([row.tax_amount for row in quotation.taxes], [7, SHIPPING_AMOUNT])
@@ -245,13 +252,19 @@ class TestContactAfterSignup(ShippingRuleTestCase):
 		# Frappe's User.on_update enqueues create_contact, which re-saves this Contact right after sign-up.
 		self.fill_cart()
 		get_doc = frappe.get_doc
+		contact_loads = []
 
-		with patch("frappe.get_doc", wraps=get_doc) as spy:
+		def spy(*args, **kwargs):
+			# //// Neoffice — Frappe 15's get_cached_doc reads through get_doc; a cached read is never saved.
+			if args[:1] == ("Contact",) and sys._getframe(1).f_code.co_name != "get_cached_doc":
+				contact_loads.append(kwargs)
+			return get_doc(*args, **kwargs)
+
+		with patch("frappe.get_doc", new=spy):
 			checkout.set_addresses(BILLING_ADDRESS)
 
-		contact_loads = [call for call in spy.call_args_list if call.args[:1] == ("Contact",)]
 		self.assertTrue(contact_loads)
-		self.assertTrue(all(call.kwargs.get("for_update") for call in contact_loads))
+		self.assertTrue(all(kwargs.get("for_update") for kwargs in contact_loads))
 
 
 class TestChargesInTheCartCurrency(MarketCartTestCase):

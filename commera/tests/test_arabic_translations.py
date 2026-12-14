@@ -1,3 +1,4 @@
+import tempfile
 from pathlib import Path
 from unittest.mock import patch
 
@@ -28,6 +29,14 @@ class TestArabicCatalog(IntegrationTestCase):
 	def test_every_ui_string_has_an_arabic_translation(self):
 		problems = [str(problem) for problem in check_translations("ar")]
 		self.assertEqual(problems, [], FIX_HINT)
+
+	def test_a_two_letter_message_is_not_split_into_a_text_and_a_context(self):
+		# //// Neoffice — Frappe's extractor reads "No" as the text "N" with the context "o".
+		with tempfile.TemporaryDirectory() as folder:
+			path = Path(folder, "sample.py")
+			path.write_text('answer = _("No")\nverb = _("Save", "verb")\n', encoding="utf-8")
+			found = {(message.text, message.context) for message in extract_messages(path)}
+		self.assertEqual(found, {("No", None), ("Save", "verb")})
 
 	def test_the_check_covers_every_source(self):
 		paths = {"/".join(Path(message.path).parts[:2]) for message in get_messages()}

@@ -1,17 +1,27 @@
 # //// Neoffice — added file (no upstream equivalent)
 """The newsletter confirmation played by a visitor, the only identity that really uses it (never Administrator)."""
 
+from contextlib import contextmanager
 from unittest.mock import patch
 from urllib.parse import parse_qs, urlsplit
 
 import frappe
 from frappe.tests import IntegrationTestCase
-from frappe.tests.roles import as_role
 
 from commera.api.storefront import shop as storefront_shop
 from commera.sdk import shop
 
 GROUP = shop.NEWSLETTER_EMAIL_GROUP
+
+
+@contextmanager
+def as_visitor():
+	user = frappe.session.user
+	frappe.set_user("Guest")
+	try:
+		yield
+	finally:
+		frappe.set_user(user)
 
 
 class TestNewsletterConfirmationAsVisitor(IntegrationTestCase):
@@ -26,7 +36,7 @@ class TestNewsletterConfirmationAsVisitor(IntegrationTestCase):
 		self.addCleanup(delattr, frappe.local, "request_ip")
 
 	def ask(self, email: str | None = None):
-		with as_role("Guest"), patch("commera.notifications.send_customer_email") as send:
+		with as_visitor(), patch("commera.notifications.send_customer_email") as send:
 			shop.subscribe_to_newsletter(email or self.email)
 		return send
 
@@ -34,7 +44,7 @@ class TestNewsletterConfirmationAsVisitor(IntegrationTestCase):
 		return parse_qs(urlsplit(send.call_args.args[2]["confirm_url"]).query)["code"][0]
 
 	def land(self, code: str) -> str:
-		with as_role("Guest"):
+		with as_visitor():
 			storefront_shop.confirm_newsletter_subscription(code)
 		return frappe.local.response["location"].rsplit("state=", 1)[1]
 

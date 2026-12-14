@@ -1,6 +1,7 @@
 """Find UI strings in the starter theme, SDK, API, storefront package and dashboard
 with missing translations or broken markup in an app translation file."""
 
+import io
 import os
 import re
 from collections import Counter
@@ -9,10 +10,10 @@ from html.parser import HTMLParser
 from pathlib import Path
 from string import Formatter
 
+from babel.messages.extract import extract_python
 from frappe.gettext.extractors.utils import extract_messages_from_code
 from frappe.translate import (
 	extract_messages_from_javascript_code,
-	extract_messages_from_python_code,
 	read_csv_file,
 )
 
@@ -115,7 +116,7 @@ def extract_messages(path: Path) -> list[Message]:
 	"""Frappe's own extractors, as `bench get-untranslated` runs them, plus `t()` calls."""
 	code = path.read_text(encoding="utf-8")
 	if path.suffix == ".py":
-		found = extract_messages_from_python_code(code)
+		found = extract_python_messages(code)
 	else:
 		found = [tuple(row) for row in extract_messages_from_code(code)]
 		try:
@@ -126,6 +127,20 @@ def extract_messages(path: Path) -> list[Message]:
 		found += extract_messages_from_javascript_code(code)
 	shown_path = str(path.relative_to(APP_ROOT) if path.is_relative_to(APP_ROOT) else path)
 	return [Message(text, context, shown_path, line) for line, text, context in found]
+
+
+def extract_python_messages(code: str) -> list[tuple[int, str, str | None]]:
+	# //// Neoffice — babel gives one argument as a bare string, which Frappe's extractor splits into a text and
+	# a context: the message "No" came out as "N" in context "o". Frappe 15 and 16 both do it.
+	messages = []
+	for line, _function, args, _comments in extract_python(
+		io.BytesIO(code.encode()), keywords=["_", "_lt", "N_"], comment_tags=(), options={}
+	):
+		if not isinstance(args, tuple):
+			args = (args,)
+		if args and args[0]:
+			messages.append((line, args[0], args[1] if len(args) == 2 else None))
+	return messages
 
 
 def markup_matches(source: str, translation: str) -> bool:

@@ -17,8 +17,43 @@ from commera.localization.content import register
 from commera.patches import create_menus_from_categories_and_footer
 from commera.tests.test_commera_menu import PREFIX, CommeraMenuTestCase, find_by_label
 
+# Columns of the category tree a site had before collections became flat lists. A site that never had it lacks them.
+LEGACY_COLUMNS = {
+	"category_name": "varchar(140)",
+	"display_name": "varchar(140)",
+	"parent_commera_collection": "varchar(140)",
+	"show_in_menu": "int(1) not null default 0",
+	"display_order": "int(11) not null default 0",
+	"lft": "int(11) not null default 0",
+	"rgt": "int(11) not null default 0",
+	"link_type": "varchar(140)",
+	"link_url": "varchar(140)",
+}
+
+
+def add_missing_legacy_columns():
+	missing = [name for name in LEGACY_COLUMNS if not frappe.db.has_column(legacy_menus.CATEGORY, name)]
+	for name in missing:
+		frappe.db.sql_ddl(
+			f"alter table `tab{legacy_menus.CATEGORY}` add column `{name}` {LEGACY_COLUMNS[name]}"
+		)
+	frappe.client_cache.delete_value(f"table_columns::tab{legacy_menus.CATEGORY}")
+	return missing
+
+
+def drop_legacy_columns(columns):
+	if columns:
+		frappe.db.drop_columns(legacy_menus.CATEGORY, columns)
+		frappe.client_cache.delete_value(f"table_columns::tab{legacy_menus.CATEGORY}")
+
 
 class TestMenuPatch(CommeraMenuTestCase):
+	@classmethod
+	def setUpClass(cls):
+		super().setUpClass()
+		# //// Neoffice — a fresh site has no category tree columns; the DDL here commits, so it runs before any test.
+		cls.addClassCleanup(drop_legacy_columns, add_missing_legacy_columns())
+
 	def make_category_tab(self):
 		self.category_rows = 0
 		tab = self.insert_category_row(f"{PREFIX} Tab {self.tag}", route_slug=f"test_cm_tab_{self.tag}")

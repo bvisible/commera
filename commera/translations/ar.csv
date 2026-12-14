@@ -319,6 +319,8 @@ Order {0} not found,الطلب {0} غير موجود
 Invalid code,رمز غير صالح
 This email is already registered. Please log in.,هذا البريد الإلكتروني مسجّل بالفعل. يرجى تسجيل الدخول.
 This account is disabled.,هذا الحساب معطّل.
+Staff accounts sign in on the login page.,تسجّل حسابات الموظفين الدخول من صفحة تسجيل الدخول.
+A customer,عميل
 "A kept line needs a quantity of 0 or more, and a new line 1 or more.",يجب أن تكون كمية السطر الحالي 0 أو أكثر، وكمية السطر الجديد 1 أو أكثر.
 The cart changed. Read it again and retry.,تغيّرت السلة. اقرأها مجددًا ثم أعد المحاولة.
 {0} is not for sale.,{0} غير معروض للبيع.
@@ -2171,6 +2173,7 @@ Send the address as an object.,أرسل العنوان ككائن.
 Send the lines as a list of objects.,أرسل البنود كقائمة من الكائنات.
 Send a qty for every line.,أرسل كمية لكل بند.
 Send the line ids as a list of strings.,أرسل معرّفات البنود كقائمة من النصوص.
+Send the cart lines as a list.,أرسل بنود السلة كقائمة.
 Send the cart token of the cart to adopt.,أرسل رمز السلة المراد اعتمادها.
 Send the cart token to start a storefront checkout.,أرسل رمز السلة لبدء إتمام طلب في واجهة المتجر.
 Page {0} not found,الصفحة {0} غير موجودة

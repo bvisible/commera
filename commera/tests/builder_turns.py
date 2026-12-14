@@ -1,5 +1,21 @@
 """Bob's turns as Builder makes them, for tests of the tools Commera gives Bob."""
 
+import importlib.util
+import unittest
+
+
+def builder_has_the_page_workspace() -> bool:
+	try:
+		return importlib.util.find_spec("builder.ai.agent.page.workspace") is not None
+	except ModuleNotFoundError:
+		return False
+
+
+# //// Neoffice — Builder's develop branch has the page workspace these turns need; its v1.40.1 release has not.
+needs_the_page_workspace = unittest.skipUnless(
+	builder_has_the_page_workspace(), "Needs a Builder with builder.ai.agent.page, newer than v1.40.1"
+)
+
 
 def make_turn(page_id: str | None = None, root: dict | None = None, home: str = "dashboard"):
 	"""A turn on the page's own home with `root` as its working tree, or a chat at `home` with no page."""

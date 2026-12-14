@@ -1,10 +1,17 @@
 import json
+import unittest
 import xml.etree.ElementTree as ET
 from pathlib import Path
 
 import frappe
-from frappe.desk.doctype.sidebar.sidebar import get_sidebar_bases
 from frappe.tests import IntegrationTestCase
+
+try:
+	from frappe.desk.doctype.sidebar.sidebar import get_sidebar_bases
+except (
+	ImportError
+):  # //// Neoffice — the Sidebar doctype is Frappe 16; Frappe 15 still has the shipped files to check.
+	get_sidebar_bases = None
 
 MODULES = ("Commera Ecommerce", "Shop Themes", "Discounts", "Shipping")
 
@@ -16,6 +23,7 @@ def read_shipped_sidebar(module: str) -> dict:
 
 
 class TestDeskSidebars(IntegrationTestCase):
+	@unittest.skipIf(get_sidebar_bases is None, "The Sidebar doctype is Frappe 16")
 	def test_the_desk_uses_the_shipped_sidebar(self):
 		bases = get_sidebar_bases(list(MODULES))
 		for module in MODULES:

@@ -19,7 +19,7 @@ from commera.builder_themes.renderer import BuilderThemePageRenderer
 from commera.builder_themes.theme import create_builder_theme
 from commera.commera_ecommerce.doctype.commera_menu.commera_menu import create_entry
 from commera.tests import pick_test_menu
-from commera.tests.builder_turns import make_turn, offered
+from commera.tests.builder_turns import make_turn, needs_the_page_workspace, offered
 from commera.tests.test_product_details import ProductDetailPriceTestCase
 
 THEME = "Test Recipe Theme"
@@ -187,6 +187,7 @@ class TestRecipePages(ProductDetailPriceTestCase):
 		self.assertIn(f'href="{menu["items"][0]["items"][0]["url"]}"', html)
 
 
+@needs_the_page_workspace
 class TestBobGetsBlocks(ProductDetailPriceTestCase):
 	def setUp(self):
 		super().setUp()
