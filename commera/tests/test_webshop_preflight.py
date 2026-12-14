@@ -4,21 +4,38 @@
 # A published Website Item is one with published = 1 and sold = 0.
 
 import re
+from unittest.mock import patch
 
 import frappe
 
 from commera.tests import webshop_stand_ins
 from commera.tests.webshop_catalog_support import IsolatedOnboarding
+from commera.webshop_catalog import preflight
 from commera.webshop_catalog.preflight import get_preflight_report, is_webshop_installed, render_report
 
 WRITE_STATEMENT = re.compile(r"^\s*(insert|update|delete|replace|alter|create|drop|truncate|rename)\b", re.I)
 
 
 class PreflightTestCase(IsolatedOnboarding):
+	def setUp(self):
+		super().setUp()
+		# A site with a real shop holds many published items: the test reads only the ones it made.
+		self.own_website_items = []
+		all_published = preflight.get_published_website_items
+		patcher = patch.object(
+			preflight,
+			"get_published_website_items",
+			lambda: [row for row in all_published() if row.name in self.own_website_items],
+		)
+		patcher.start()
+		self.addCleanup(patcher.stop)
+
 	def make_website_item(self, item_code, **fields):
-		return frappe.get_doc(
+		website_item = frappe.get_doc(
 			{"doctype": "Website Item", "item_code": item_code, "web_item_name": item_code, **fields}
 		).insert(ignore_permissions=True)
+		self.own_website_items.append(website_item.name)
+		return website_item
 
 	def make_attribute(self, label):
 		attribute = frappe.new_doc("Item Attribute")

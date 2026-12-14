@@ -394,13 +394,17 @@ class TestPages(MigrationCase):
 		self.assertEqual(sum(report["pages"].values()), 0)
 
 	def test_rolling_back_gives_the_old_values_back(self):
-		before = {name: self.get_page_value(name) for name in ("display_name", "meta_title", "route")}
+		route = self.get_page_value("route")
 		self.apply("descriptions", "slug_from_name")
+		self.assertEqual(self.get_page_value("display_name"), "Oak Table")
 
 		with keys_on("migration"):
 			migration.rollback(["pages"])
 
-		self.assertEqual({name: self.get_page_value(name) for name in before}, before)
+		item_name = frappe.db.get_value("Item", self.plain, "item_name")
+		self.assertEqual(self.get_page_value("display_name"), item_name)
+		self.assertFalse(self.get_page_value("meta_title"))
+		self.assertEqual(self.get_page_value("route"), route)
 		self.assertFalse(frappe.db.get_value("Item", self.plain, "custom_short_description"))
 
 	def test_the_bridge_applies_the_page_data_of_a_batch_the_importer_made(self):
@@ -562,3 +566,28 @@ class TestEverythingTogether(MigrationCase):
 			migration.rollback()
 
 		self.assertEqual({doctype: self.count(doctype) for doctype in counts}, counts)
+
+	def test_a_rollback_after_a_full_run_undoes_what_the_importer_hook_wrote(self):
+		self.publish(
+			self.plain,
+			web_item_name="Oak Table",
+			short_description="Solid oak",
+			web_long_description="<p>Made to last</p>",
+			neoffice_video_url="https://example.com/oak.mp4",
+		)
+
+		with keys_on("migration", "descriptions", "videos"):
+			report = migration.run()
+
+		self.assertEqual(
+			frappe.db.get_value("Item", self.plain, "custom_long_description"), "<p>Made to last</p>"
+		)
+		self.assertEqual(self.count("Commera Product Block", parent=self.plain), 1)
+		self.assertEqual(report["products"]["page_data"]["descriptions"], 2)
+
+		with keys_on("migration"):
+			migration.rollback()
+
+		self.assertFalse(frappe.db.get_value("Item", self.plain, "custom_long_description"))
+		self.assertFalse(frappe.db.get_value("Item", self.plain, "custom_short_description"))
+		self.assertEqual(self.count("Commera Product Block", parent=self.plain), 0)

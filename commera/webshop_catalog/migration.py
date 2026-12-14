@@ -53,6 +53,11 @@ CHILD_TABLES = {
 }
 
 
+def get_active_journal() -> dict | None:
+	"""The journal of the run in progress, so the importer's hook writes to the same one."""
+	return getattr(frappe.local, "webshop_migration_journal", None)
+
+
 def get_journal() -> dict:
 	raw = frappe.db.get_single_value("Commera Settings", JOURNAL_FIELD) if has_journal_field() else None
 	return frappe.parse_json(raw) if raw else {}
@@ -98,17 +103,20 @@ def check_ready():
 def run(steps=None) -> dict:
 	"""Run the steps (all, in order) and answer what each did; each step is saved before the next."""
 	check_ready()
-	journal = get_journal()
+	journal = frappe.local.webshop_migration_journal = get_journal()
 	report = {}
-	included, left_out = get_included_products()
-	for step in STEPS:
-		if steps and step not in steps:
-			continue
-		try:
-			report[step] = RUNNERS[step](journal, included, left_out)
-		finally:
-			save_journal(journal)
-			frappe.db.commit()  # nosemgrep: frappe-manual-commit  # a step is a checkpoint
+	try:
+		included, left_out = get_included_products()
+		for step in STEPS:
+			if steps and step not in steps:
+				continue
+			try:
+				report[step] = RUNNERS[step](journal, included, left_out)
+			finally:
+				save_journal(journal)
+				frappe.db.commit()  # nosemgrep: frappe-manual-commit  # a step is a checkpoint
+	finally:
+		frappe.local.webshop_migration_journal = None
 	return report
 
 
@@ -192,6 +200,7 @@ def run_products(journal, included, left_out) -> dict:
 		"pages": count_new(journal, "products", PAGE),
 		"pruned_sizes": pruned,
 		"price_on_request": flagged,
+		"page_data": journal.pop("page_data", {}),
 		"left_out": left_out,
 	}
 
@@ -334,6 +343,8 @@ def apply_page_data(product_codes: list, journal: dict | None = None, is_run: bo
 	"""Page data of the given products from their Website Items; the importer calls it per batch."""
 	if not is_run and not (is_on("migration") and preflight.is_webshop_installed()):
 		return {}
+	if journal is None:
+		journal = get_active_journal()
 	own_journal = journal is None
 	journal = get_journal() if own_journal else journal
 	rows = get_website_rows(product_codes)
@@ -352,6 +363,10 @@ def apply_page_data(product_codes: list, journal: dict | None = None, is_run: bo
 		)
 	if own_journal:
 		save_journal(journal)
+	elif not is_run:
+		total = journal.setdefault("page_data", {})
+		for name, count in counts.items():
+			total[name] = total.get(name, 0) + count
 	return counts
 
 
