@@ -11,6 +11,8 @@ dependencies = [
     # "frappe~=15.0.0" # Installed and managed by bench.
     # //// Neoffice — the package is published for Python 3.14 only; older Pythons load commera/vendor/bwh_payments_core.
     "bwh-payments-core>=0.1.1,<0.2; python_version >= '3.14'",
+    # //// Neoffice — the vendored copy imports `stripe`; the published package brings it only on 3.14 (same range as its own).
+    "stripe>=12.5,<16; python_version < '3.14'",
     "pydantic>=2,<3",
 ]
 
