@@ -21904,3 +21904,7 @@ msgstr "Nessun prodotto disponibile"
 #: commera/templates/includes/product_carousel.html
 msgid "No products on sale at the moment"
 msgstr "Nessun prodotto in offerta al momento"
+
+#: dashboard/src/components/settings/IntegrationsPanel.vue:110
+msgid "Read only. Your administrator changes these."
+msgstr "Sola lettura. Il suo amministratore modifica questi fornitori."

@@ -7,6 +7,7 @@ from frappe.utils import get_url
 from commera.api.admin.integrations import describe_integration, save_integration
 from commera.commera_payment_gateways.connectors import get_connector_class, get_connector_doctypes
 from commera.migrate import add_payment_mode
+from commera.roles import COMMERA_ADMIN  # //// Neoffice
 
 PROFILE_DOCTYPE = "Payment Gateway Profile"
 PROFILE_SETTINGS_FIELDNAME = "gateway_settings"
@@ -85,7 +86,8 @@ def get_payment_integration(slug: str):
 @frappe.whitelist()
 def get_payment_integrations():
 	"""Every gateway the store can offer, whether it is live, and the fields behind its dialog."""
-	frappe.only_for("System Manager")
+	# //// Neoffice — the shop's admin reads them too (describe_integration hands them no setting).
+	frappe.only_for(("System Manager", COMMERA_ADMIN))
 
 	return [describe_integration(integration) for integration in get_payment_registry()]
 

@@ -121,6 +121,8 @@ def get_field_defaults(integration) -> dict:
 def describe_integration(integration):
 	"""One integration card: what it is, whether it is live, and the fields behind its dialog."""
 	settings_doctype = integration["settings_doctype"]
+	# //// Neoffice — a shop admin (never System Manager) reads the card alone: no value, no webhook address.
+	read_only = "System Manager" not in frappe.get_roles()
 	description = {
 		"slug": integration["slug"],
 		"label": integration["label"],
@@ -135,11 +137,13 @@ def describe_integration(integration):
 		"logo": integration.get("logo"),
 		"ships_with_commera": get_doctype_app(settings_doctype) == "commera",
 		"groups": [],
+		"read_only": read_only,  # //// Neoffice
 	}
 	if not description["available"]:
 		return description
 
-	frappe.has_permission(settings_doctype, ptype="read", throw=True)
+	if not read_only:  # //// Neoffice — the read-only card carries nothing of the settings' content.
+		frappe.has_permission(settings_doctype, ptype="read", throw=True)
 
 	settings = frappe.get_cached_doc(settings_doctype)
 	missing = get_missing_fields(settings_doctype, settings)
@@ -148,8 +152,11 @@ def describe_integration(integration):
 			"enabled": is_profile_enabled(integration),
 			"configured": not missing,
 			"missing": missing,
-			"webhook_url": get_webhook_url(integration),
-			"groups": build_field_groups(settings_doctype, settings, get_field_defaults(integration)),
+			# //// Neoffice — upstream gives both to every reader; a read-only one gets neither.
+			"webhook_url": None if read_only else get_webhook_url(integration),
+			"groups": []
+			if read_only
+			else build_field_groups(settings_doctype, settings, get_field_defaults(integration)),
 		}
 	)
 	return description

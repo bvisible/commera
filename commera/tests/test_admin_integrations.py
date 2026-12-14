@@ -15,7 +15,9 @@ from commera.api.admin.integrations import (
 	get_link_options,
 )
 from commera.api.admin.payments import get_payment_integrations, save_payment_integration
+from commera.api.admin.shipping import get_shipping_integrations  # //// Neoffice
 from commera.commera_payment_gateways.connectors import get_available_payment_modes, get_connector_doctypes
+from commera.tests.test_admin_markets import make_user  # //// Neoffice
 from commera.tests.test_payment_hooks import patch_app_hooks
 
 SLUG = "razorpay"
@@ -111,6 +113,37 @@ class TestAdminPaymentIntegrations(IntegrationTestCase):
 		self.assertTrue(key_secret["is_set"])
 		self.assertIsNone(key_secret["value"])
 		self.assertNotIn(KEY_SECRET, frappe.as_json(card))
+
+	# //// Neoffice — the shop's own admin never holds System Manager: they read the providers, and change none.
+	def test_a_shop_admin_reads_the_providers_without_their_settings(self):
+		save_payment_integration(SLUG, 0, FULL_CREDENTIALS)
+		self.assertFalse(self.get_card()["read_only"])
+
+		with self.set_user(make_user("Commera Admin")):
+			card = self.get_card()
+			carriers = get_shipping_integrations()
+
+		self.assertTrue(card["read_only"])
+		self.assertTrue(card["configured"])
+		self.assertEqual(card["groups"], [])
+		self.assertIsNone(card["webhook_url"])
+		self.assertNotIn("rzp_test_zz", frappe.as_json(card))
+		self.assertEqual([(c["read_only"], c["groups"]) for c in carriers], [(True, [])] * len(carriers))
+
+	def test_a_shop_admin_changes_no_provider(self):
+		with self.real_role_checks(), self.set_user(make_user("Commera Admin")):
+			with self.assertRaises(frappe.PermissionError):
+				save_payment_integration(SLUG, 1, FULL_CREDENTIALS)
+
+	def test_a_visitor_and_a_customer_read_no_provider(self):
+		for user in ("Guest", make_user()):
+			for read in (get_payment_integrations, get_shipping_integrations):
+				with self.real_role_checks(), self.set_user(user), self.assertRaises(frappe.PermissionError):
+					read()
+
+	def real_role_checks(self):
+		"""`frappe.only_for` lets everyone through under tests: ask it as a live site does."""
+		return patch.dict(frappe.local.flags, {"in_test": False})
 
 	def test_omitted_secret_keeps_the_stored_one(self):
 		save_payment_integration(SLUG, 0, FULL_CREDENTIALS)

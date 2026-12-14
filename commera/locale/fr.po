@@ -19975,3 +19975,7 @@ msgstr "Aucun produit disponible"
 #: commera/templates/includes/product_carousel.html
 msgid "No products on sale at the moment"
 msgstr "Aucun produit en promotion pour le moment"
+
+#: dashboard/src/components/settings/IntegrationsPanel.vue:110
+msgid "Read only. Your administrator changes these."
+msgstr "Lecture seule. Votre administrateur modifie ces prestataires."

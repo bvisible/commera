@@ -105,6 +105,10 @@ async function saveCurrent(values) {
         :description="__('Install a payments or delivery app to see it here.')"
       />
       <div v-else class="divide-y divide-outline-gray-1">
+        <!-- //// Neoffice — says why the switches do not move for the shop's admin. -->
+        <p v-if="store.cards.value[0].read_only" class="py-3 text-base text-ink-gray-5">
+          {{ __('Read only. Your administrator changes these.') }}
+        </p>
         <IntegrationCard
           v-for="card in store.cards.value"
           :key="card.slug"

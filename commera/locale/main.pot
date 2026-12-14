@@ -25486,3 +25486,7 @@ msgstr ""
 #: commera/templates/includes/product_carousel.html
 msgid "No products on sale at the moment"
 msgstr ""
+
+#: dashboard/src/components/settings/IntegrationsPanel.vue:110
+msgid "Read only. Your administrator changes these."
+msgstr ""

@@ -34,15 +34,17 @@ const isLive = computed(() => props.card.enabled && !needsKeys.value)
     </div>
 
     <div class="ms-auto flex shrink-0 items-center gap-3">
+      <!-- //// Neoffice — a read-only card (the shop's admin) offers no setting, and its switch does not move. -->
       <Button
-        v-if="card.available && (card.enabled || card.configured)"
+        v-if="card.available && !card.read_only && (card.enabled || card.configured)"
         :label="__('Configure')"
         @click="$emit('configure', card.slug)"
       />
+      <!-- //// Neoffice — off and still for a read-only card. -->
       <Switch
         :model-value="card.enabled"
         size="sm"
-        :disabled="!card.available || busy"
+        :disabled="!card.available || card.read_only || busy"
         @update:model-value="$emit('toggle', $event)"
       />
     </div>
