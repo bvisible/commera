@@ -379,11 +379,15 @@ def _only_for_as_in_frappe_16(roles, message=False):
 def _transaction_control_in_document_hooks(test_class):
 	# //// Neoffice — Frappe 16 makes commit and rollback do nothing inside a document event hook; Frappe 15 commits for real,
 	# which keeps what the class's earlier tests made. Until the class ends, a hook's commit and rollback do nothing here too.
+	import inspect
 	import sys
 	from unittest.mock import patch
 
 	import frappe.model.document as document
 	from frappe.database.database import Database
+
+	if "_disable_transaction_control" in inspect.getsource(document):
+		return
 
 	def inside_a_document_hook():
 		frame = sys._getframe(2)
@@ -476,6 +480,18 @@ def _test_base_classes():
 	for name in ("IntegrationTestCase", "UnitTestCase"):
 		if not hasattr(frappe_tests, name):
 			setattr(frappe_tests, name, IntegrationTestCase)
+
+	native = frappe_tests.IntegrationTestCase
+	if native is not IntegrationTestCase and not native.__dict__.get("commera_hook_rule"):
+		# //// Neoffice — a Frappe 15 that serves its own IntegrationTestCase never installs the one above: same rule here.
+		set_up_class = native.setUpClass.__func__
+
+		def set_up_class_with_the_hook_rule(cls):
+			set_up_class(cls)
+			_transaction_control_in_document_hooks(cls)
+
+		native.setUpClass = classmethod(set_up_class_with_the_hook_rule)
+		native.commera_hook_rule = True
 
 
 def _rate_limit():
