@@ -2,6 +2,7 @@
 """The webshop's picture point, category slideshow and categories page.
 Each has its own key and answers nothing when off."""
 
+import re
 from html import unescape
 from urllib.parse import quote
 
@@ -19,7 +20,8 @@ SLIDESHOW_FIELD = "custom_slideshow"
 GROUP_FIELD = "custom_listing_group"
 CATEGORIES_SLIDESHOW_FIELD = "custom_categories_slideshow"
 CATEGORIES_PATH = "categories"
-CATEGORIES_TEMPLATE = "pages/categories.html"
+# Not under pages/: the theme serves every file there, key or no key.
+CATEGORIES_TEMPLATE = "keyed_pages/categories.html"
 CATEGORY_GROUP = "Category"
 COLLECTION_GROUP = "Collection"
 # The webshop's choices, as the CSS object-position each one means.
@@ -92,6 +94,9 @@ def as_text(value) -> str:
 def as_link(value) -> str | None:
 	"""A page of this site or a web address; anything else (a script, a protocol-relative address) is dropped."""
 	value = cstr(value).strip()
+	# A browser drops tab, CR and LF from an address: "/<tab>/host" leaves the site.
+	if re.search(r"[\x00-\x1f\x7f]", value):
+		return None
 	if value.startswith("/") and value[1:2] not in ("/", "\\"):
 		return value
 	return value if value.lower().startswith(("https://", "http://")) else None
@@ -146,8 +151,10 @@ def get_collection_tiles(group: str) -> list[dict]:
 		tiles.append(
 			{
 				"title": collection["title"],
-				"url": url(f"/products?category={handle}"),
+				"url": url(f"/products?category={quote(handle, safe='')}"),
 				"image": collection["image"] or first.get("image"),
+				# The point of a picture borrowed from a product goes with it.
+				"position": None if collection["image"] else first.get("image_position"),
 				"count": products["total"],
 			}
 		)

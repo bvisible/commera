@@ -74,12 +74,18 @@ def get_context(context):
 
 
 def get_selected_filters(form):
-	return frappe._dict(
+	# //// Neoffice — a brand whose name holds a comma is one value: the categories page links to it.
+	selected = frappe._dict(
 		{key: [value for value in cstr(form.get(key)).split(",") if value] for key in LIST_FILTERS},
 		min=flt(form.get("min")) if form.get("min") else None,
 		max=flt(form.get("max")) if form.get("max") else None,
 		has_discount=form.get("has_discount") == "1",
 	)
+	# //// Neoffice — the whole value is a brand the shop holds: not split.
+	brands = cstr(form.get("brands"))
+	if "," in brands and frappe.db.exists("Brand", brands):
+		selected.brands = [brands]
+	return selected
 
 
 def get_sort_options(is_search):

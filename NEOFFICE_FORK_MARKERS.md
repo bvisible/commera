@@ -37,6 +37,7 @@ Upstream asks Frappe 16; `version-15` runs on Frappe 15 through the shims of `co
 | `commera/commera_ecommerce/workspace/commera_ecommerce/commera_ecommerce.json` | **Added file** (JSON takes no comment), written from the sidebar by `commera/desk_workspaces.py` | Never edit it by hand: run the generator. |
 | `commera/commera_ecommerce/doctype/commera_old_address/commera_old_address.json` | **Added file** (JSON takes no comment). The addresses the shop used to serve, answered 301 by `commera/old_addresses.py` | Nothing upstream to merge with. |
 | `commera/commera_ecommerce/doctype/commera_settings/commera_settings.json` | The check `search_supplier_references` (tab Search): a supplier's reference typed whole finds the product (`commera/search/references.py`). Off by default | Keep the field after `search_content_fields`. |
+| `commera/commera_ecommerce/doctype/commera_collection/commera_collection.json` | `Commera Admin` creates, writes and deletes collections (upstream: read and export only, so a merchant without System Manager could not even rename one in the dashboard) | Keep the three rights on the `Commera Admin` row, and `modified` newer than upstream's. |
 
 ### Build artifacts — mark the SOURCE, never the artifact
 

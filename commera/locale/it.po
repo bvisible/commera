@@ -21828,3 +21828,19 @@ msgstr "Destinazione, ad esempio /products/blue-shirt."
 #: commera/commera_ecommerce/doctype/commera_old_address/commera_old_address.json
 msgid "An address the shop used to serve, and where a visitor who follows it is sent for good (301)."
 msgstr "Un vecchio indirizzo del negozio e la destinazione verso cui il visitatore che lo apre viene inviato in modo permanente (301)."
+
+#: dashboard/src/components/CollectionShopPage.vue
+msgid "Not listed"
+msgstr "Non elencata"
+
+#: dashboard/src/components/CollectionShopPage.vue
+msgid "Listed under Categories"
+msgstr "Elencata sotto Categorie"
+
+#: dashboard/src/components/CollectionShopPage.vue
+msgid "Listed under Collections"
+msgstr "Elencata sotto Collezioni"
+
+#: dashboard/src/components/CollectionShopPage.vue
+msgid "On the categories page"
+msgstr "Nella pagina delle categorie"

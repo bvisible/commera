@@ -11,7 +11,7 @@
 		{% for tile in group.tiles %}
 		<li>
 			<a href="{{ tile.url | e }}" class="group block">
-				{{ image(tile.image, tile.title, 640, "aspect-square w-full rounded-xl " ~ ("object-contain p-[8%]" if group.key == "Brand" else "object-cover")) }}
+				{{ image(tile.image, tile.title, 640, "aspect-square w-full rounded-xl " ~ ("object-contain p-[8%]" if group.key == "Brand" else "object-cover"), style=("object-position: " ~ tile.position) if tile.position else "") }}
 				<span class="mt-2 flex items-baseline justify-between gap-2 text-md">
 					<span class="min-w-0 font-medium text-ink-gray-9 [overflow-wrap:anywhere]"><bdi>{{ tile.title | e }}</bdi></span>
 					<span class="tabular shrink-0 text-base text-ink-gray-6">{{ tile.count }}</span>

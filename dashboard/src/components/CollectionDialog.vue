@@ -4,6 +4,8 @@ import { useDebounceFn, useElementVisibility } from '@vueuse/core'
 import { Badge, Button, Checkbox, Skeleton, Spinner, toast } from 'frappe-ui'
 import { DialogTitle } from 'reka-ui'
 import DialogShell from './DialogShell.vue'
+// //// Neoffice — the collection's slideshow and its place on the categories page.
+import CollectionShopPage from './CollectionShopPage.vue'
 import EmptyState from './EmptyState.vue'
 import SearchInput from './SearchInput.vue'
 import Thumb from './Thumb.vue'
@@ -190,6 +192,9 @@ async function commitTitle() {
         </template>
       </div>
     </template>
+
+    <!-- //// Neoffice — the collection's slideshow and its place on the categories page. -->
+    <CollectionShopPage :collection-id="collectionId" />
 
     <SearchInput v-model="query" class="w-full" :placeholder="__('Search products')" />
 

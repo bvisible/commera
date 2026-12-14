@@ -5,6 +5,8 @@
 
 import re
 from pathlib import Path
+from unittest.mock import patch
+from urllib.parse import parse_qs, urlsplit
 
 import frappe
 from frappe.custom.doctype.custom_field.custom_field import create_custom_fields
@@ -12,6 +14,7 @@ from frappe.custom.doctype.custom_field.custom_field import create_custom_fields
 from commera import sdk
 from commera.sdk import catalog
 from commera.sdk.catalog import FACETS_CACHE_PREFIX
+from commera.shop_themes import theme_resolver
 from commera.shop_themes.render import render_themed_template
 from commera.tests.test_webshop_migration import MigrationCase
 from commera.tests.webshop_catalog_support import IsolatedOnboarding, keys_on
@@ -159,7 +162,7 @@ class TestCategoriesPage(ListingPageCase):
 	def test_the_address_is_claimed_only_with_the_key(self):
 		self.assertIsNone(listing.get_page_template("categories"))
 		with keys_on("categories_page"):
-			self.assertEqual(listing.get_page_template("categories"), "pages/categories.html")
+			self.assertEqual(listing.get_page_template("categories"), listing.CATEGORIES_TEMPLATE)
 			self.assertIsNone(listing.get_page_template("products"))
 
 	def test_the_page_renders_its_tiles_and_slideshow(self):
@@ -176,11 +179,83 @@ class TestCategoriesPage(ListingPageCase):
 		self.assertIn("one.jpg", html)
 
 
+class TestCategoriesPageTiles(ListingPageCase):
+	def setUp(self):
+		super().setUp()
+		self.category = self.make_collection(
+			"Tables & Chairs", [self.configurator], custom_listing_group="Category"
+		)
+
+	def get_tile(self, *keys):
+		with keys_on("categories_page", *keys):
+			page = listing.get_categories_page()
+		tiles = {tile["title"]: tile for group in page["groups"] for tile in group["tiles"]}
+		return page, tiles[self.category.title]
+
+	def test_a_tile_opens_its_own_collection_even_with_an_ampersand_in_the_name(self):
+		_page, tile = self.get_tile()
+
+		self.assertEqual(
+			parse_qs(urlsplit(tile["url"]).query)["category"], [self.category.route_slug], tile["url"]
+		)
+
+	def test_a_tile_keeps_the_point_of_the_picture_it_borrows(self):
+		self.variant.reload()
+		self.variant.append("images", {"image": "/files/listing.jpg"})
+		self.variant.save(ignore_permissions=True)
+		frappe.db.set_value("Style Attribute Variant", self.variant.name, "custom_image_focus", "Left")
+		frappe.cache.delete_keys(FACETS_CACHE_PREFIX)
+
+		page, tile = self.get_tile("image_focus")
+		html = render_themed_template(
+			"theme://components/categories_page.html", {"page": page, "commera": sdk}
+		)
+
+		self.assertEqual(tile["position"], "left center")
+		self.assertIn("object-position: left center", html)
+
+
+class TestThemeAddresses(ListingPageCase):
+	def find_page(self):
+		theme_dir = frappe.get_app_path("commera", "themes", "commera_standard")
+		context = {"theme_name": "Commera Standard", "dirs": [theme_dir]}
+		routes = {"routes": [], "dynamic_pages_enabled": True}
+		with patch.object(theme_resolver, "get_render_theme_context", return_value=context):
+			with patch.object(theme_resolver, "get_compiled_routes", return_value=routes):
+				return theme_resolver.find_theme_page("categories")
+
+	def test_with_the_key_off_the_theme_leaves_the_address_to_the_merchant(self):
+		self.assertIsNone(self.find_page())
+
+		with keys_on("categories_page"):
+			self.assertEqual(self.find_page()[1], listing.CATEGORIES_TEMPLATE)
+
+	def test_a_brand_with_a_comma_in_its_name_is_one_filter(self):
+		brand = f"Maker {self.suffix}, Ltd"
+		frappe.get_doc({"doctype": "Brand", "brand": brand}).insert()
+		theme_dir = frappe.get_app_path("commera", "themes", "commera_standard")
+		controller = theme_resolver.load_page_controller([theme_dir], "pages/products/list.html")
+
+		self.assertEqual(controller.get_selected_filters(frappe._dict(brands=brand)).brands, [brand])
+		self.assertEqual(
+			controller.get_selected_filters(frappe._dict(brands="One,Two")).brands, ["One", "Two"]
+		)
+
+
 class TestSlideLinks(ListingPageCase):
 	def test_only_a_page_of_the_site_or_a_web_address_is_linked(self):
 		self.assertEqual(listing.as_link("/products"), "/products")
 		self.assertEqual(listing.as_link("https://example.test/a"), "https://example.test/a")
-		for value in ("//example.test", "/\\example.test", "javascript:alert(1)", "data:text/html,x", ""):
+		# A browser drops tab, CR and LF from an address: "/<tab>/host" is "//host".
+		hidden = ("/\t/example.test", "/\n/example.test", "/\r/example.test")
+		for value in (
+			"//example.test",
+			"/\\example.test",
+			"javascript:alert(1)",
+			"data:text/html,x",
+			"",
+			*hidden,
+		):
 			self.assertIsNone(listing.as_link(value), value)
 
 
