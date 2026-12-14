@@ -28,6 +28,8 @@ jobs:
       install_apps: erpnext,payments,builder
       # commera.install.before_tests runs the setup wizard itself: erpnext's bootstrap first would leave the seed no company to fill.
       erpnext_bootstrap: false
+      # A site sees none of Commera's hooks (before_tests included) until it is switched on (commera/dormant.py).
+      switch_on_keys: commera_active
       test_args: ${{ inputs.test_args || '' }}
     # inherit: CI_REPORT_SECRET (deps are public bvisible forks: no read token needed)
     secrets: inherit
@@ -46,6 +48,7 @@ jobs:
       node_version: "24"
       frappe_major: "16"
       erpnext_bootstrap: false
+      switch_on_keys: commera_active
       tests_timeout_minutes: 150
       test_args: ${{ inputs.test_args || '' }}
     secrets: inherit
