@@ -26,6 +26,8 @@ jobs:
       app: commera
       # payments: erpnext's own doctypes link to Payment Gateway, and the test collection walks those links.
       install_apps: erpnext,payments,builder
+      # commera.install.before_tests runs the setup wizard itself: erpnext's bootstrap first would leave the seed no company to fill.
+      erpnext_bootstrap: false
       test_args: ${{ inputs.test_args || '' }}
     # inherit: CI_REPORT_SECRET (deps are public bvisible forks: no read token needed)
     secrets: inherit
