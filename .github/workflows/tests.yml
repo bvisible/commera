@@ -30,6 +30,8 @@ jobs:
       erpnext_bootstrap: false
       # A site sees none of Commera's hooks (before_tests included) until it is switched on (commera/dormant.py).
       switch_on_keys: commera_active
+      # frappe's catalogues are compiled by nothing else here: a test places an order in Arabic.
+      also_compile: frappe
       test_args: ${{ inputs.test_args || '' }}
     # inherit: CI_REPORT_SECRET (deps are public bvisible forks: no read token needed)
     secrets: inherit
@@ -49,6 +51,7 @@ jobs:
       frappe_major: "16"
       erpnext_bootstrap: false
       switch_on_keys: commera_active
+      also_compile: frappe
       tests_timeout_minutes: 150
       test_args: ${{ inputs.test_args || '' }}
     secrets: inherit
