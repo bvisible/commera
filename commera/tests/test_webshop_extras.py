@@ -155,6 +155,18 @@ class TestTrust(ExtrasCase):
 			[{"label": "Secure payment", "icon": "check"}, {"label": "Made in the shop", "icon": "store"}],
 		)
 
+	def test_promises_with_no_trust_item_keep_the_product_page(self):
+		settings = frappe.get_doc("Commera Settings")
+		settings.set("custom_trust_items", [])
+		settings.save()
+		frappe.clear_document_cache("Commera Settings", "Commera Settings")
+
+		with keys_on("trust_items"):
+			html = render_section(self.get_product())
+
+		self.assertIn("2 to 4 working days", html)
+		self.assertIn("Free shipping from 100", html)
+
 	def test_with_the_key_off_there_is_none(self):
 		self.assertNotIn("trust", self.get_product())
 
