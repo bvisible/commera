@@ -12,6 +12,7 @@ from commera.webshop_catalog.fields import (
 	get_fields,
 	install_active_fields,
 	install_fields,
+	is_ours,
 	remove_fields,
 )
 from commera.webshop_catalog.keys import KEYS
@@ -71,6 +72,18 @@ def drop_field(doctype, fieldname):
 	frappe.clear_cache(doctype=doctype)
 
 
+def keep_field(test, doctype, fieldname):
+	"""Put another app's field back after the test: the site may be a shared one, with the webshop on it."""
+	name = frappe.db.get_value("Custom Field", {"dt": doctype, "fieldname": fieldname})
+	if name and not is_ours(doctype, fieldname):
+		test.addCleanup(put_back, frappe.copy_doc(frappe.get_doc("Custom Field", name)))
+
+
+def put_back(field):
+	drop_field(field.dt, field.fieldname)
+	field.insert(ignore_permissions=True)
+
+
 def section_of(doctype, fieldname) -> str | None:
 	meta = frappe.get_meta(doctype)
 	names = [field.fieldname for field in meta.fields]
@@ -81,6 +94,7 @@ def section_of(doctype, fieldname) -> str | None:
 
 class TestFieldsOfOthers(IntegrationTestCase):
 	def setUp(self):
+		keep_field(self, "Website Slideshow Item", "image_alt")
 		drop_field("Website Slideshow Item", "image_alt")
 		create_custom_fields(
 			{
@@ -115,6 +129,7 @@ class TestFieldsOfOthers(IntegrationTestCase):
 
 class TestFieldPlaces(IntegrationTestCase):
 	def test_an_item_with_no_specification_table_gets_one(self):
+		keep_field(self, "Item", "website_specifications")
 		drop_field("Item", "website_specifications")
 
 		install_fields("specifications")
@@ -130,6 +145,7 @@ class TestFieldPlaces(IntegrationTestCase):
 			"website_specifications",
 			"custom_product_blocks",
 		):
+			keep_field(self, "Item", fieldname)
 			drop_field("Item", fieldname)
 
 		install_fields("descriptions", "specifications", "videos")
@@ -155,5 +171,10 @@ class TestFieldPlaces(IntegrationTestCase):
 
 		meta = frappe.get_meta("Commera Settings")
 		names = [field.fieldname for field in meta.fields]
-		after = names[names.index("custom_trust_items") + 1 :]
-		self.assertIn(meta.get_field(after[0]).fieldtype, ("Section Break", "Tab Break"))
+		# A hidden field (the migration journal) may sit there: the merchant never sees it.
+		after = [
+			meta.get_field(name)
+			for name in names[names.index("custom_trust_items") + 1 :]
+			if not meta.get_field(name).hidden
+		]
+		self.assertIn(after[0].fieldtype, ("Section Break", "Tab Break"))
