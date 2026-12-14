@@ -19,8 +19,7 @@ KEYS = {
 	"offers": "commera_product_offers",
 	"trust_items": "commera_trust_items",
 	"ranking": "commera_product_ranking",
-	"category_slideshow": "commera_category_slideshow",
-	"featured_products": "commera_featured_products",
+	"image_alt": "commera_image_alt",
 }
 
 

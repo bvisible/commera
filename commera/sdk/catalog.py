@@ -42,6 +42,7 @@ from commera.utils import (
 )
 from commera.webshop_catalog import content as webshop_content  # //// Neoffice — see get_product
 from commera.webshop_catalog import storefront as webshop_storefront  # //// Neoffice — see get_variant
+from commera.webshop_catalog import trust as webshop_trust  # //// Neoffice — see get_product
 from commera.www.products.details import get_recommended_products
 
 __all__ = [
@@ -335,6 +336,11 @@ def get_product(handle: str, size: str | None = None) -> Product | None:
 	# //// Neoffice — short description, specifications, videos, tabs and offers, each behind its own key.
 	if page_content := webshop_content.get_product_content(item.name):
 		product["content"] = page_content
+	# //// Neoffice — a text for each picture and the shop's promises, each behind its own key.
+	if image_alts := webshop_content.get_image_alts(product_variant):
+		product["image_alts"] = image_alts
+	if trust := webshop_trust.get_trust():
+		product["trust"] = trust
 	return product
 
 

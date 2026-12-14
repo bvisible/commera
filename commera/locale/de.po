@@ -21512,3 +21512,126 @@ msgstr "Die URL muss beginnen mit: https:// oder http://."
 #: commera/webhooks.py:129
 msgid "The URL must start with https://."
 msgstr "Die URL muss beginnen mit https://."
+
+#: commera/webshop_catalog/fields.py:76
+msgid "A higher number lists the page first wherever products come in the default order."
+msgstr "Eine höhere Zahl zeigt die Seite überall dort zuerst, wo Produkte in der Standardreihenfolge erscheinen."
+
+#: commera/webshop_catalog/fields.py:144
+msgid "Allow Items Not In Stock"
+msgstr "Artikel ohne Lagerbestand zulassen"
+
+#: commera/themes/commera_standard/sections/main_product.html:90
+msgid "Ask for a price"
+msgstr "Preis anfragen"
+
+#. Name of a DocType
+#: commera/commera_ecommerce/doctype/commera_product_block/commera_product_block.json:62
+msgid "Commera Product Block"
+msgstr "Commera-Produktblock"
+
+#. Name of a DocType
+#: commera/commera_ecommerce/doctype/commera_trust_item/commera_trust_item.json:34
+msgid "Commera Trust Item"
+msgstr "Commera-Vertrauenselement"
+
+#: commera/themes/commera_standard/components/macros/product_extras.html:9
+#, python-brace-format
+msgid "Delivery: {0}"
+msgstr "Lieferung: {0}"
+
+#: commera/webshop_catalog/fields.py:146
+msgid "Every item can be ordered out of stock, shown as on backorder."
+msgstr "Jeder Artikel kann auch bei fehlendem Lagerbestand bestellt werden und wird als auf Nachbestellung angezeigt."
+
+#: commera/webshop_catalog/fields.py:85
+msgid "Image Alt Text"
+msgstr "Alternativtext"
+
+#: commera/webshop_catalog/fields.py:63
+msgid "Long Description"
+msgstr "Lange Beschreibung"
+
+#: commera/themes/commera_standard/sections/main_product.html:122
+msgid "On backorder: it ships when it is back in stock."
+msgstr "Auf Nachbestellung: Der Artikel wird versandt, sobald er wieder auf Lager ist."
+
+#: commera/webshop_catalog/fields.py:58
+msgid "One line under the product title."
+msgstr "Eine Zeile unter dem Produkttitel."
+
+#: commera/webshop_catalog/fields.py:44
+msgid "Price On Request"
+msgstr "Preis auf Anfrage"
+
+#: commera/webshop_catalog/fields.py:11
+msgid "Product Page Content"
+msgstr "Inhalt der Produktseite"
+
+#: commera/webshop_catalog/fields.py:96
+msgid "Product Page Promises"
+msgstr "Zusagen auf der Produktseite"
+
+#: commera/webshop_catalog/fields.py:115
+msgid "Promise Note"
+msgstr "Hinweis zur Zusage"
+
+#: commera/webshop_catalog/fields.py:46
+msgid "Published with no price: the shop shows \"Price on request\" and a way to ask."
+msgstr "Veröffentlicht ohne Preis: Der Webshop zeigt „Preis auf Anfrage“ und eine Möglichkeit zur Anfrage."
+
+#: commera/webshop_catalog/fields.py:65
+msgid "Replaces the description on the product page; ERP documents keep the description."
+msgstr "Ersetzt die Beschreibung auf der Produktseite; ERP-Dokumente behalten die Beschreibung."
+
+#: commera/webshop_catalog/fields.py:109
+msgid "Return Days"
+msgstr "Retourenfrist in Tagen"
+
+#: commera/themes/commera_standard/components/macros/product_extras.html:10
+#, python-brace-format
+msgid "Returns within {0} days"
+msgstr "Retouren innerhalb von {0} Tagen"
+
+#: commera/webshop_catalog/fields.py:137
+msgid "Sold on the shop even when out of stock, shown as on backorder."
+msgstr "Im Webshop auch bei fehlendem Lagerbestand verkäuflich und als auf Nachbestellung angezeigt."
+
+#: commera/themes/commera_standard/components/macros/product_extras.html:21
+msgid "Specifications"
+msgstr "Technische Daten"
+
+#. Option for the 'Type' (Select) field in DocType 'Commera Product Block'
+#: commera/commera_ecommerce/doctype/commera_product_block/commera_product_block.json:14
+msgid "Tab"
+msgstr "Registerkarte"
+
+#: commera/webshop_catalog/migration.py:104
+#: commera/webshop_catalog/migration.py:720
+msgid "The webshop migration is switched off for this site."
+msgstr "Die Webshop-Migration ist für diese Website ausgeschaltet."
+
+#: commera/webshop_catalog/migration.py:106
+msgid "This site has no webshop to migrate."
+msgstr "Diese Website hat keinen Webshop zum Migrieren."
+
+#. Label of a Data field in DocType 'Commera Product Block'
+#: commera/commera_ecommerce/doctype/commera_product_block/commera_product_block.json:33
+msgid "Video Link"
+msgstr "Video-Link"
+
+#: commera/webshop_catalog/fields.py:20
+msgid "Videos, Tabs And Offers"
+msgstr "Videos, Registerkarten und Angebote"
+
+#: commera/themes/commera_standard/components/macros/product_extras.html:61
+msgid "Watch the video"
+msgstr "Video ansehen"
+
+#: commera/webshop_catalog/fields.py:32
+msgid "Webshop Migration Journal"
+msgstr "Protokoll der Webshop-Migration"
+
+#: commera/webshop_catalog/fields.py:87
+msgid "What the picture shows, for people who cannot see it."
+msgstr "Was das Bild zeigt, für Menschen, die es nicht sehen können."

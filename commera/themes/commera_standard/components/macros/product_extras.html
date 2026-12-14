@@ -1,5 +1,19 @@
 {# //// Neoffice — added file (no upstream equivalent) #}
 {# The product page's extra panels: specifications, tabs, offers and videos of the webshop's catalogue. #}
+{% from "components/macros/icons.html" import icon %}
+{# The shop's promises and trust items, under the buy buttons of a product page. #}
+{% macro trust_strip(product) %}
+{% set trust = product.trust or {} %}
+{% if trust %}
+<ul class="mt-6 space-y-2 text-p-md text-ink-gray-7">
+	{% if trust.delivery_delay %}<li class="flex items-center gap-2">{{ icon("truck", "size-4 shrink-0") }}<bdi>{{ _("Delivery: {0}").format(trust.delivery_delay) }}</bdi></li>{% endif %}
+	{% if trust.return_days %}<li class="flex items-center gap-2">{{ icon("rotate_ccw", "size-4 shrink-0") }}<bdi>{{ _("Returns within {0} days").format(trust.return_days) }}</bdi></li>{% endif %}
+	{% for item in trust["items"] or [] %}<li class="flex items-center gap-2">{{ icon(item.icon, "size-4 shrink-0") }}<bdi>{{ item.label }}</bdi></li>{% endfor %}
+	{% if trust.note %}<li class="text-ink-gray-6"><bdi>{{ trust.note }}</bdi></li>{% endif %}
+</ul>
+{% endif %}
+{% endmacro %}
+
 {% macro extra_panels(product) %}
 {% set content = product.content or {} %}
 {% if content.specifications %}

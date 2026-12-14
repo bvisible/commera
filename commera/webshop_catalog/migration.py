@@ -6,7 +6,7 @@ import json
 
 import frappe
 from frappe import _
-from frappe.utils import cint, cstr, now
+from frappe.utils import cint, cstr, now, strip_html
 from frappe.website.utils import cleanup_page_name
 
 from commera.api.admin.imports import publish_drafts
@@ -19,7 +19,7 @@ from commera.commera_ecommerce.doctype.commera_menu.commera_menu import (
 from commera.commera_ecommerce.doctype.commera_settings.commera_settings import create_configurator_log
 from commera.erpnext_import import check_import_settings, import_items
 from commera.product_collections import COLLECTIONS_FIELD, add_category_collection, add_collection_products
-from commera.webshop_catalog import content, preflight, slug
+from commera.webshop_catalog import content, preflight, ranking, slug, trust
 from commera.webshop_catalog.keys import is_on
 
 STEPS = ("settings", "products", "categories", "pages", "publication")
@@ -30,12 +30,15 @@ PAGE = "Style Attribute Variant"
 CONFIGURATOR = "Style Attribute Configurator"
 BLOCK = "Commera Product Block"
 IMAGE = "Website Slideshow Item"
+TRUST = "Commera Trust Item"
+WEBSHOP_TRUST = "Webshop Trust Item"
 PRODUCT_TRACKED = (CONFIGURATOR, PAGE, "Commera Collection", "Collection Product")
 CATEGORY_TRACKED = ("Commera Collection", "Collection Product", "Commera Menu")
 WEBSHOP_FIELDS = (
 	"web_item_name",
 	"seo_title",
 	"seo_description",
+	"description",
 	"website_image",
 	"slideshow",
 	"short_description",
@@ -43,14 +46,20 @@ WEBSHOP_FIELDS = (
 	"website_content",
 	"on_backorder",
 	"neoffice_video_url",
+	"ranking",
+	"website_image_alt",
 )
+# Where the journal keeps the old values of each doctype it changes.
+OLD_VALUES = {PAGE: "fields", "Item": "items", IMAGE: "image_alts"}
 CHILD_TABLES = {
 	"videos": "Website Item Video",
 	"tabs": "Website Item Tabbed Section",
 	"offers": "Website Offer",
 	"recommended_items": "Recommended Items",
 	"website_item_groups": "Website Item Group",
+	"website_specifications": "Item Website Specification",
 }
+SPECIFICATION = CHILD_TABLES["website_specifications"]
 
 
 def get_active_journal() -> dict | None:
@@ -143,6 +152,10 @@ def run_settings(journal, included, left_out) -> dict:
 	}
 	if is_on("backorder") and cint(webshop.get("allow_items_not_in_stock")):
 		wanted["custom_allow_items_not_in_stock"] = 1
+	if is_on("trust_items"):
+		wanted["custom_delivery_delay"] = webshop.get("delivery_delay")
+		wanted["custom_return_days"] = webshop.get("return_days")
+		wanted["custom_promise_note"] = webshop.get("promise_note")
 	saved = journal.setdefault("settings", {})
 	done = {}
 	for fieldname, value in wanted.items():
@@ -153,8 +166,42 @@ def run_settings(journal, included, left_out) -> dict:
 		saved.setdefault(fieldname, None)
 		frappe.db.set_single_value("Commera Settings", fieldname, value)
 		done[fieldname] = value
+	if is_on("trust_items") and (count := copy_trust_items(journal)):
+		done["custom_trust_items"] = count
 	frappe.clear_document_cache("Commera Settings", "Commera Settings")
 	return {"set": done}
+
+
+def copy_trust_items(journal: dict) -> int:
+	"""The webshop's trust items go to Commera's settings once, and only while Commera has none."""
+	if not frappe.db.exists("DocType", WEBSHOP_TRUST) or not frappe.get_meta("Commera Settings").has_field(
+		"custom_trust_items"
+	):
+		return 0
+	if frappe.db.count(TRUST, {"parent": "Commera Settings", "parenttype": "Commera Settings"}):
+		return 0
+	rows = frappe.get_all(
+		WEBSHOP_TRUST,
+		filters={"parent": "Webshop Settings", "parenttype": "Webshop Settings"},
+		fields=["label", "icon"],
+		order_by="idx",
+	)
+	count = 0
+	for row in (row for row in rows if row.label):
+		icon = row.icon if row.icon in trust.ICON_OPTIONS else "Check"
+		values = {"label": row.label, "icon": icon}
+		count += insert_child(
+			journal,
+			"trust",
+			TRUST,
+			"Commera Settings",
+			"Commera Settings",
+			"custom_trust_items",
+			count + 1,
+			values,
+			step="settings_rows",
+		)
+	return count
 
 
 def get_webshop_settings() -> dict:
@@ -163,7 +210,15 @@ def get_webshop_settings() -> dict:
 	meta = frappe.get_meta("Webshop Settings")
 	fields = [
 		name
-		for name in ("company", "price_list", "compare_at_price_list", "allow_items_not_in_stock")
+		for name in (
+			"company",
+			"price_list",
+			"compare_at_price_list",
+			"allow_items_not_in_stock",
+			"delivery_delay",
+			"return_days",
+			"promise_note",
+		)
 		if meta.has_field(name)
 	]
 	return {name: frappe.db.get_single_value("Webshop Settings", name) for name in fields}
@@ -348,7 +403,21 @@ def apply_page_data(product_codes: list, journal: dict | None = None, is_run: bo
 	own_journal = journal is None
 	journal = get_journal() if own_journal else journal
 	rows = get_website_rows(product_codes)
-	counts = dict.fromkeys(("names", "meta", "routes", "images", "descriptions", "blocks", "backorder"), 0)
+	counts = dict.fromkeys(
+		(
+			"names",
+			"meta",
+			"routes",
+			"images",
+			"alts",
+			"ranking",
+			"descriptions",
+			"specifications",
+			"blocks",
+			"backorder",
+		),
+		0,
+	)
 	for product, row in rows.items():
 		sizes_by_page = get_page_sizes(product)
 		for page, sizes in sizes_by_page.items():
@@ -438,8 +507,7 @@ def set_value(journal: dict, doctype: str, name: str, fieldname: str, value) -> 
 	old = frappe.db.get_value(doctype, name, fieldname)
 	if cstr(old) == cstr(value):
 		return 0
-	where = "fields" if doctype == PAGE else "items"
-	saved = journal.setdefault("pages", {}).setdefault(where, {}).setdefault(name, {})
+	saved = journal.setdefault("pages", {}).setdefault(OLD_VALUES[doctype], {}).setdefault(name, {})
 	saved.setdefault(fieldname, old)
 	frappe.db.set_value(doctype, name, fieldname, value, update_modified=False)
 	return 1
@@ -454,7 +522,11 @@ def write_page(journal: dict, counts: dict, page: str, product: str, row: dict, 
 			counts["meta"] += set_value(journal, PAGE, page, field, row[source])
 	if is_on("slug_from_name"):
 		counts["routes"] += set_route(journal, page)
-	counts["images"] += add_images(journal, page, size_rows or [row])
+	if row.get("ranking") and ranking.is_ready():
+		counts["ranking"] += set_value(journal, PAGE, page, ranking.FIELD, row["ranking"])
+	added, alts = add_images(journal, page, size_rows or [row])
+	counts["images"] += added
+	counts["alts"] += alts
 
 
 def set_route(journal: dict, page: str) -> int:
@@ -466,33 +538,55 @@ def set_route(journal: dict, page: str) -> int:
 	return set_value(journal, PAGE, page, "route", route) if route else 0
 
 
-def add_images(journal: dict, page: str, rows: list) -> int:
-	have = set(frappe.get_all(IMAGE, filters={"parent": page, "parenttype": PAGE}, pluck="image"))
+def add_images(journal: dict, page: str, rows: list) -> tuple[int, int]:
+	"""Add the pictures a page lacks, and the text of each picture that has none; return both counts."""
+	have = {
+		found.image: found
+		for found in frappe.get_all(
+			IMAGE, filters={"parent": page, "parenttype": PAGE}, fields=["name", "image", *get_alt_fields()]
+		)
+	}
 	idx = frappe.db.count(IMAGE, {"parent": page, "parenttype": PAGE})
-	added = 0
+	added = alts = 0
 	for row in rows:
 		for picture in get_pictures(row):
-			if not picture["image"] or picture["image"] in have:
+			if not picture["image"]:
 				continue
-			have.add(picture["image"])
+			if found := have.get(picture["image"]):
+				if found.name and picture.get("image_alt") and not found.get("image_alt"):
+					alts += set_value(journal, IMAGE, found.name, "image_alt", picture["image_alt"])
+				continue
+			have[picture["image"]] = frappe._dict(picture, name=None)
 			idx += 1
 			added += insert_child(journal, "images", IMAGE, page, PAGE, "images", idx, picture)
-	return added
+			alts += 1 if picture.get("image_alt") else 0
+	return added, alts
+
+
+def get_alt_fields() -> list[str]:
+	"""The picture text field, when its part is on and the field is installed."""
+	if is_on("image_alt") and frappe.get_meta(IMAGE).has_field("image_alt"):
+		return ["image_alt"]
+	return []
 
 
 def get_pictures(row: dict) -> list[dict]:
-	pictures = [{"image": row.get("website_image")}] if row.get("website_image") else []
+	alt_fields = get_alt_fields()
+	main = {"image": row.get("website_image")}
+	if alt_fields:
+		main["image_alt"] = row.get("website_image_alt")
+	pictures = [main] if row.get("website_image") else []
 	if row.get("slideshow"):
 		pictures += frappe.get_all(
 			IMAGE,
 			filters={"parent": row["slideshow"], "parenttype": "Website Slideshow"},
-			fields=["image", "heading", "description", "url"],
+			fields=["image", "heading", "description", "url", *alt_fields],
 			order_by="idx",
 		)
 	return pictures
 
 
-def insert_child(journal, bucket, doctype, parent, parenttype, parentfield, idx, values) -> int:
+def insert_child(journal, bucket, doctype, parent, parenttype, parentfield, idx, values, step="pages") -> int:
 	"""A child row written straight to the table, and noted to be removed again."""
 	child = frappe.get_doc(
 		{
@@ -508,19 +602,19 @@ def insert_child(journal, bucket, doctype, parent, parenttype, parentfield, idx,
 	child.creation = child.modified = now()
 	child.owner = child.modified_by = frappe.session.user
 	child.db_insert()
-	journal.setdefault("pages", {}).setdefault(bucket, []).append(child.name)
+	journal.setdefault(step, {}).setdefault(bucket, []).append(child.name)
 	return 1
 
 
 def write_item(journal: dict, counts: dict, product: str, row: dict, size_codes: list):
 	if is_on("descriptions") and frappe.get_meta("Item").has_field(content.LONG_DESCRIPTION_FIELD):
-		long_text = row.get("web_long_description") or row.get("website_content")
 		for field, value in (
 			(content.SHORT_DESCRIPTION_FIELD, row.get("short_description")),
-			(content.LONG_DESCRIPTION_FIELD, long_text),
+			(content.LONG_DESCRIPTION_FIELD, get_long_text(row)),
 		):
 			if value:
 				counts["descriptions"] += set_value(journal, "Item", product, field, value)
+	counts["specifications"] += add_specifications(journal, product, row)
 	counts["blocks"] += add_blocks(journal, product, row)
 	if is_on("backorder") and frappe.get_meta("Item").has_field("custom_on_backorder"):
 		for code in size_codes:
@@ -528,6 +622,38 @@ def write_item(journal: dict, counts: dict, product: str, row: dict, size_codes:
 			if cint(own if own is not None else row.get("on_backorder")):
 				counts["backorder"] += set_value(journal, "Item", code, "custom_on_backorder", 1)
 	frappe.clear_document_cache("Item", product)
+
+
+def get_long_text(row: dict) -> str | None:
+	"""The shop page's own long text, else its description when it is not the one of its item."""
+	for field in ("web_long_description", "website_content"):
+		if has_text(row.get(field)):
+			return row.get(field)
+	own = row.get("description")
+	if not has_text(own):
+		return None
+	of_item = frappe.db.get_value("Item", row["item_code"], "description")
+	return own if cstr(own).strip() != cstr(of_item).strip() else None
+
+
+def has_text(html: str | None) -> bool:
+	"""False for the markup of an empty editor, which would hide the item's description."""
+	html = html or ""
+	return bool(strip_html(html).strip()) or any(tag in html for tag in ("<img", "<video", "<iframe"))
+
+
+def add_specifications(journal: dict, product: str, row: dict) -> int:
+	"""The shop page's specification rows, on an item that has none of its own."""
+	field = "website_specifications"
+	if not is_on("specifications") or not frappe.get_meta("Item").has_field(field):
+		return 0
+	if frappe.db.count(SPECIFICATION, {"parent": product, "parenttype": "Item"}):
+		return 0
+	added = 0
+	for idx, spec in enumerate(row["children"][field], 1):
+		values = {"label": spec.label, "description": spec.description}
+		added += insert_child(journal, "specifications", SPECIFICATION, product, "Item", field, idx, values)
+	return added
 
 
 def add_blocks(journal: dict, product: str, row: dict) -> int:
@@ -654,6 +780,7 @@ def rollback(steps=None) -> dict:
 def undo_settings(journal: dict) -> dict:
 	for fieldname, old in journal.get("settings", {}).items():
 		frappe.db.set_single_value("Commera Settings", fieldname, old)
+	frappe.db.delete(TRUST, {"name": ["in", journal.pop("settings_rows", {}).get("trust", [])]})
 	frappe.clear_document_cache("Commera Settings", "Commera Settings")
 	return {"restored": sorted(journal.get("settings", {}))}
 
@@ -697,16 +824,22 @@ def remove_documents(created: dict, doctypes) -> int:
 
 def undo_pages(journal: dict) -> dict:
 	pages = journal.get("pages", {})
-	for doctype, where in ((PAGE, "fields"), ("Item", "items")):
+	for doctype, where in OLD_VALUES.items():
 		for name, fields in pages.get(where, {}).items():
 			if frappe.db.exists(doctype, name):
 				for fieldname, old in fields.items():
 					frappe.db.set_value(doctype, name, fieldname, old, update_modified=False)
-	for bucket, doctype in (("images", IMAGE), ("blocks", BLOCK), ("recommended", "Recommended Variant")):
+	rows = {
+		"images": IMAGE,
+		"blocks": BLOCK,
+		"specifications": SPECIFICATION,
+		"recommended": "Recommended Variant",
+	}
+	for bucket, doctype in rows.items():
 		frappe.db.delete(doctype, {"name": ["in", pages.get(bucket, [])]})
 	return {
 		"restored": len(pages.get("fields", {})) + len(pages.get("items", {})),
-		"removed_rows": sum(len(pages.get(bucket, [])) for bucket in ("images", "blocks", "recommended")),
+		"removed_rows": sum(len(pages.get(bucket, [])) for bucket in rows),
 	}
 
 

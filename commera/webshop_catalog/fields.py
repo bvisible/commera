@@ -66,6 +66,64 @@ FIELDS = {
 			},
 		]
 	},
+	"ranking": {
+		"Style Attribute Variant": [
+			{
+				"fieldname": "custom_ranking",
+				"fieldtype": "Int",
+				"label": "Ranking",
+				"insert_after": "display_name",
+				"description": "A higher number lists the page first wherever products come in the default order.",
+			}
+		]
+	},
+	"image_alt": {
+		"Website Slideshow Item": [
+			{
+				"fieldname": "image_alt",
+				"fieldtype": "Small Text",
+				"label": "Image Alt Text",
+				"insert_after": "image",
+				"description": "What the picture shows, for people who cannot see it.",
+			}
+		]
+	},
+	"trust_items": {
+		"Commera Settings": [
+			{
+				"fieldname": "custom_promises_section",
+				"fieldtype": "Section Break",
+				"label": "Product Page Promises",
+				"insert_after": "ecommerce_warehouse",
+				"collapsible": 1,
+			},
+			{
+				"fieldname": "custom_delivery_delay",
+				"fieldtype": "Data",
+				"label": "Delivery Time",
+				"insert_after": "custom_promises_section",
+			},
+			{
+				"fieldname": "custom_return_days",
+				"fieldtype": "Int",
+				"label": "Return Days",
+				"insert_after": "custom_delivery_delay",
+			},
+			{
+				"fieldname": "custom_promise_note",
+				"fieldtype": "Small Text",
+				"label": "Promise Note",
+				"insert_after": "custom_return_days",
+			},
+			{
+				"fieldname": "custom_trust_items",
+				"fieldtype": "Table",
+				"label": "Trust Items",
+				"options": "Commera Trust Item",
+				"insert_after": "custom_promise_note",
+			},
+		]
+	},
 	"videos": {"Item": BLOCKS_FIELDS},
 	"tabs": {"Item": BLOCKS_FIELDS},
 	"offers": {"Item": BLOCKS_FIELDS},

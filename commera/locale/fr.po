@@ -19676,3 +19676,112 @@ msgstr "{0} · {1}"
 msgid "{0}, {1}"
 msgstr "{0}, {1}"
 
+#: commera/webshop_catalog/fields.py:76
+msgid "A higher number lists the page first wherever products come in the default order."
+msgstr "Plus le chiffre est élevé, plus la page passe en premier partout où les produits apparaissent dans l'ordre par défaut."
+
+#: commera/webshop_catalog/fields.py:144
+msgid "Allow Items Not In Stock"
+msgstr "Autoriser les articles en rupture de stock"
+
+#: commera/themes/commera_standard/sections/main_product.html:90
+msgid "Ask for a price"
+msgstr "Demander un prix"
+
+#. Name of a DocType
+#: commera/commera_ecommerce/doctype/commera_product_block/commera_product_block.json:62
+msgid "Commera Product Block"
+msgstr "Bloc de fiche produit Commera"
+
+#. Name of a DocType
+#: commera/commera_ecommerce/doctype/commera_trust_item/commera_trust_item.json:34
+msgid "Commera Trust Item"
+msgstr "Gage de confiance Commera"
+
+#: commera/themes/commera_standard/components/macros/product_extras.html:9
+#, python-brace-format
+msgid "Delivery: {0}"
+msgstr "Livraison : {0}"
+
+#: commera/webshop_catalog/fields.py:146
+msgid "Every item can be ordered out of stock, shown as on backorder."
+msgstr "Chaque article peut être commandé en rupture de stock ; il est alors affiché comme disponible sur commande."
+
+#: commera/webshop_catalog/fields.py:85
+msgid "Image Alt Text"
+msgstr "Texte alternatif de l'image"
+
+#: commera/webshop_catalog/fields.py:63
+msgid "Long Description"
+msgstr "Description longue"
+
+#: commera/themes/commera_standard/sections/main_product.html:122
+msgid "On backorder: it ships when it is back in stock."
+msgstr "Disponible sur commande : l'article part dès qu'il est de nouveau en stock."
+
+#: commera/webshop_catalog/fields.py:58
+msgid "One line under the product title."
+msgstr "Une ligne sous le titre du produit."
+
+#: commera/webshop_catalog/fields.py:44
+msgid "Price On Request"
+msgstr "Prix sur demande"
+
+#: commera/webshop_catalog/fields.py:11
+msgid "Product Page Content"
+msgstr "Contenu de la fiche produit"
+
+#: commera/webshop_catalog/fields.py:96
+msgid "Product Page Promises"
+msgstr "Promesses de la fiche produit"
+
+#: commera/webshop_catalog/fields.py:115
+msgid "Promise Note"
+msgstr "Mention sous les engagements"
+
+#: commera/webshop_catalog/fields.py:46
+msgid "Published with no price: the shop shows \"Price on request\" and a way to ask."
+msgstr "Publié sans prix : la boutique affiche « Prix sur demande » et un moyen de poser la question."
+
+#: commera/webshop_catalog/fields.py:65
+msgid "Replaces the description on the product page; ERP documents keep the description."
+msgstr "Remplace la description sur la fiche produit ; les documents de l'ERP gardent la description."
+
+#: commera/webshop_catalog/fields.py:109
+msgid "Return Days"
+msgstr "Délai de retour (jours)"
+
+#: commera/themes/commera_standard/components/macros/product_extras.html:10
+#, python-brace-format
+msgid "Returns within {0} days"
+msgstr "Retours possibles sous {0} jours"
+
+#: commera/webshop_catalog/fields.py:137
+msgid "Sold on the shop even when out of stock, shown as on backorder."
+msgstr "Vendu sur la boutique même en rupture de stock ; il est alors affiché comme disponible sur commande."
+
+#: commera/webshop_catalog/migration.py:104
+#: commera/webshop_catalog/migration.py:720
+msgid "The webshop migration is switched off for this site."
+msgstr "La migration de la boutique en ligne est désactivée pour ce site."
+
+#: commera/webshop_catalog/migration.py:106
+msgid "This site has no webshop to migrate."
+msgstr "Ce site n'a pas de boutique en ligne à migrer."
+
+#. Label of a Data field in DocType 'Commera Product Block'
+#: commera/commera_ecommerce/doctype/commera_product_block/commera_product_block.json:33
+msgid "Video Link"
+msgstr "URL de la vidéo"
+
+#: commera/webshop_catalog/fields.py:20
+msgid "Videos, Tabs And Offers"
+msgstr "Vidéos, onglets et offres"
+
+#: commera/webshop_catalog/fields.py:32
+msgid "Webshop Migration Journal"
+msgstr "Journal de migration de la boutique en ligne"
+
+#: commera/webshop_catalog/fields.py:87
+msgid "What the picture shows, for people who cannot see it."
+msgstr "Ce que montre l'image, pour les personnes qui ne peuvent pas la voir."

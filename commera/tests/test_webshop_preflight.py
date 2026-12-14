@@ -135,6 +135,8 @@ class TestPreflightCounts(StandInTestCase):
 		self.assertEqual(sorted(group["item_codes"]), sorted(variants))
 
 	def test_an_unpublished_or_sold_item_is_not_counted(self):
+		if not frappe.get_meta("Website Item").has_field("sold"):
+			self.skipTest("This site's Website Item has no sold field")
 		published = self.make_priced_plain_item()
 		unpublished = self.make_priced_plain_item()
 		sold = self.make_priced_plain_item()
@@ -256,6 +258,10 @@ class TestPreflightBlockers(StandInTestCase):
 		self.make_website_item(refurbished, published=1, item_condition="Refurbished")
 		self.make_website_item(new, published=1, item_condition="New")
 		self.make_website_item(unset, published=1)
+		# A site whose Website Item takes the condition from the Item has it from there.
+		for code, condition in ((second_hand, "Second-hand"), (refurbished, "Refurbished"), (new, "New")):
+			if frappe.get_meta("Item").has_field("item_condition"):
+				frappe.db.set_value("Item", code, "item_condition", condition)
 
 		self.assertEqual(
 			self.get_blocked(get_preflight_report(), "not_new"), sorted([second_hand, refurbished])
@@ -347,6 +353,7 @@ class TestPreflightWarningsAndContents(StandInTestCase):
 			videos=[{"source": "YouTube", "url": "https://www.youtube.com/watch?v=abc"}],
 			tabs=[{"label": "Care", "content": "Wash cold"}, {"label": "Fit", "content": "Slim"}],
 			offers=[{"offer_title": "Free returns"}],
+			website_specifications=[{"label": "Weight", "description": "2 kg"}],
 		)
 		plain = self.make_priced_plain_item()
 		self.make_website_item(plain, published=1)
@@ -356,6 +363,7 @@ class TestPreflightWarningsAndContents(StandInTestCase):
 		self.assertEqual(contents["videos"], 1)
 		self.assertEqual(contents["tabs"], 1)
 		self.assertEqual(contents["offers"], 1)
+		self.assertEqual(contents["specifications"], 1)
 		self.assertEqual(contents["ranking"], 1)
 		self.assertEqual(contents["short_description"], 1)
 		self.assertEqual(contents["long_description"], 1)

@@ -15,7 +15,20 @@ from commera.tests.webshop_catalog_support import keys_on
 from commera.webshop_catalog import migration
 from commera.webshop_catalog.fields import install_fields
 
-CONTENT_KEYS = ("descriptions", "videos", "tabs", "offers", "backorder", "price_on_request")
+CONTENT_KEYS = (
+	"descriptions",
+	"videos",
+	"tabs",
+	"offers",
+	"backorder",
+	"price_on_request",
+	"ranking",
+	"image_alt",
+	"trust_items",
+	"specifications",
+)
+
+EMPTY_EDITOR = '<div class="ql-editor read-mode"><p><br></p></div>'
 
 
 class MigrationCase(PreflightTestCase):
@@ -26,10 +39,20 @@ class MigrationCase(PreflightTestCase):
 		install_fields("migration", *CONTENT_KEYS)
 		create_custom_fields(
 			{
+				# The webshop brings this field to Item; a bench without it gets a stand-in.
+				"Item": [
+					{
+						"fieldname": "website_specifications",
+						"fieldtype": "Table",
+						"options": "Item Website Specification",
+						"label": "Website Specifications",
+						"insert_after": "description",
+					}
+				],
 				"Item Group": [
 					{"fieldname": "show_in_website", "fieldtype": "Check", "label": "Show In Website"},
 					{"fieldname": "weightage", "fieldtype": "Int", "label": "Weightage"},
-				]
+				],
 			}
 		)
 		frappe.db.commit()
@@ -126,6 +149,36 @@ class TestSettings(MigrationCase):
 		self.run_migration("settings")
 
 		self.assertEqual(self.get_setting("default_price_list"), self.sale_price_list)
+
+	def test_the_promises_and_trust_items_are_copied_only_with_their_key(self):
+		webshop = frappe.get_doc("Webshop Settings")
+		webshop.delivery_delay = "2 to 4 days"
+		webshop.return_days = 30
+		webshop.promise_note = "Free shipping from 100"
+		webshop.append("trust_items", {"label": "Secure payment", "icon": "Lock"})
+		webshop.save()
+
+		self.run_migration("settings")
+		self.assertFalse(self.get_setting("custom_delivery_delay"))
+
+		report = self.run_migration("settings", keys=("trust_items",))
+
+		self.assertEqual(self.get_setting("custom_delivery_delay"), "2 to 4 days")
+		self.assertEqual(self.get_setting("custom_return_days"), 30)
+		self.assertEqual(self.get_setting("custom_promise_note"), "Free shipping from 100")
+		self.assertEqual(
+			frappe.get_all("Commera Trust Item", filters={"parent": "Commera Settings"}, pluck="label"),
+			["Secure payment"],
+		)
+		self.assertIn("custom_delivery_delay", report["settings"]["set"])
+
+		self.run_migration("settings", keys=("trust_items",))
+		self.assertEqual(self.count("Commera Trust Item", parent="Commera Settings"), 1)
+
+		with keys_on("migration"):
+			migration.rollback(["settings"])
+		self.assertFalse(self.get_setting("custom_delivery_delay"))
+		self.assertEqual(self.count("Commera Trust Item", parent="Commera Settings"), 0)
 
 	def test_a_setting_already_made_is_never_changed(self):
 		frappe.db.set_single_value("Commera Settings", "sale_price_list", self.default_price_list)
@@ -328,6 +381,73 @@ class TestPages(MigrationCase):
 			frappe.db.get_value("Item", self.plain, "custom_long_description"), "<p>Page body</p>"
 		)
 
+	def test_the_specifications_of_the_shop_page_are_copied_only_with_their_key(self):
+		self.add_specifications("Website Item", ("Weight", "2 kg"), ("Material", "Oak"))
+
+		self.apply()
+		self.assertEqual(self.get_item_specifications(), [])
+
+		self.apply("specifications")
+		self.apply("specifications")
+
+		self.assertEqual(self.get_item_specifications(), [("Weight", "2 kg"), ("Material", "Oak")])
+
+		with keys_on("migration"):
+			migration.rollback(["pages"])
+		self.assertEqual(self.get_item_specifications(), [])
+
+	def test_an_item_with_its_own_specifications_keeps_them(self):
+		self.add_specifications("Item", ("Weight", "3 kg"))
+		self.add_specifications("Website Item", ("Weight", "2 kg"))
+
+		self.apply("specifications")
+
+		self.assertEqual(self.get_item_specifications(), [("Weight", "3 kg")])
+
+	def add_specifications(self, doctype, *rows):
+		filters = self.plain if doctype == "Item" else {"item_code": self.plain}
+		doc = frappe.get_doc(doctype, filters)
+		for label, value in rows:
+			doc.append("website_specifications", {"label": label, "description": value})
+		doc.save()
+
+	def get_item_specifications(self):
+		rows = frappe.get_all(
+			"Item Website Specification",
+			filters={"parent": self.plain, "parenttype": "Item"},
+			fields=["label", "description"],
+			order_by="idx",
+		)
+		return [(row.label, row.description) for row in rows]
+
+	def test_an_editor_left_empty_is_not_a_long_description(self):
+		self.set_shop_texts(web_long_description=EMPTY_EDITOR, website_content="<p>Page body</p>")
+		self.apply("descriptions")
+		self.assertEqual(
+			frappe.db.get_value("Item", self.plain, "custom_long_description"), "<p>Page body</p>"
+		)
+
+	def test_nothing_is_written_when_the_shop_holds_no_text(self):
+		self.set_shop_texts(web_long_description=EMPTY_EDITOR, website_content="", description="")
+		self.apply("descriptions")
+		self.assertFalse(frappe.db.get_value("Item", self.plain, "custom_long_description"))
+
+	def test_the_shop_pages_own_description_is_kept_when_it_differs_from_the_items(self):
+		self.set_shop_texts(web_long_description="", description="<p>Shop wording</p>")
+		self.apply("descriptions")
+		self.assertEqual(
+			frappe.db.get_value("Item", self.plain, "custom_long_description"), "<p>Shop wording</p>"
+		)
+
+	def test_the_items_description_is_not_written_twice(self):
+		frappe.db.set_value("Item", self.plain, "description", "<p>Item wording</p>")
+		self.set_shop_texts(web_long_description="", description="<p>Item wording</p>")
+		self.apply("descriptions")
+		self.assertFalse(frappe.db.get_value("Item", self.plain, "custom_long_description"))
+
+	def set_shop_texts(self, **values):
+		frappe.db.set_value("Website Item", {"item_code": self.plain}, values)
+
 	def test_videos_tabs_and_offers_follow_their_own_keys(self):
 		webshop_item = frappe.get_doc("Website Item", {"item_code": self.plain})
 		webshop_item.append(
@@ -406,6 +526,45 @@ class TestPages(MigrationCase):
 		self.assertFalse(self.get_page_value("meta_title"))
 		self.assertEqual(self.get_page_value("route"), route)
 		self.assertFalse(frappe.db.get_value("Item", self.plain, "custom_short_description"))
+
+	def test_the_ranking_is_copied_only_with_its_key(self):
+		frappe.db.set_value("Website Item", {"item_code": self.plain}, "ranking", 7)
+
+		self.apply()
+		self.assertFalse(self.get_page_value("custom_ranking"))
+
+		self.apply("ranking")
+		self.assertEqual(self.get_page_value("custom_ranking"), 7)
+
+	def test_the_picture_texts_are_copied_only_with_their_key(self):
+		slideshow = frappe.get_doc(
+			{
+				"doctype": "Website Slideshow",
+				"slideshow_name": f"Alt {self.suffix}",
+				"slideshow_items": [{"image": "/files/side.jpg", "image_alt": "Side view"}],
+			}
+		).insert()
+		frappe.db.set_value("Website Item", {"item_code": self.plain}, "slideshow", slideshow.name)
+		frappe.db.set_value("Website Item", {"item_code": self.plain}, "website_image", "/files/main.jpg")
+		frappe.db.set_value("Website Item", {"item_code": self.plain}, "website_image_alt", "Front view")
+
+		self.apply()
+		self.assertEqual(self.get_alts(), {"/files/main.jpg": None, "/files/side.jpg": None})
+
+		self.apply("image_alt")
+		self.assertEqual(self.get_alts(), {"/files/main.jpg": "Front view", "/files/side.jpg": "Side view"})
+
+		with keys_on("migration"):
+			migration.rollback(["pages"])
+		self.assertEqual(self.get_alts(), {})
+
+	def get_alts(self):
+		rows = frappe.get_all(
+			"Website Slideshow Item",
+			filters={"parent": self.page, "parenttype": "Style Attribute Variant"},
+			fields=["image", "image_alt"],
+		)
+		return {row.image: row.image_alt or None for row in rows if row.image.startswith("/files/")}
 
 	def test_the_bridge_applies_the_page_data_of_a_batch_the_importer_made(self):
 		with keys_on("migration"):

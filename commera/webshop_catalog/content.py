@@ -21,6 +21,14 @@ def get_long_description(item_code: str) -> str | None:
 	return frappe.db.get_value("Item", item_code, LONG_DESCRIPTION_FIELD) or None
 
 
+def get_image_alts(page) -> list[str]:
+	"""The alt text of each picture of a page, in the pictures' order; empty when none holds a text."""
+	if not is_on("image_alt"):
+		return []
+	alts = [(row.get("image_alt") or "") for row in page.images]
+	return alts if any(alts) else []
+
+
 def get_product_content(item_code: str) -> dict:
 	"""The parts that are on, for the template item; an empty dict when none is on or none holds anything."""
 	if not any(is_on(name) for name in ("descriptions", "specifications", *BLOCK_PARTS.values())):

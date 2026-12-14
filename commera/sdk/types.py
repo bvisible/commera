@@ -488,6 +488,9 @@ class Product(TypedDict):
 	backorder: NotRequired[bool]
 	# //// Neoffice — the parts that are on and hold something: short_description, specifications, videos, tabs, offers.
 	content: NotRequired[dict]
+	# //// Neoffice — a text for each picture, in the pictures' order, and the shop's promises (parts on).
+	image_alts: NotRequired[list[str]]
+	trust: NotRequired[dict]
 
 
 class Collection(TypedDict):

@@ -1,12 +1,14 @@
 # //// Neoffice — added file (no upstream equivalent)
-"""Babel extractor for `bench generate-pot-file`: Frappe's extractor for the file kind, plus its static `t()` calls
-(`babel_extractors.csv` maps the storefront package, the dashboard and the starter theme here)."""
+"""Babel extractors (`babel_extractors.csv`): Frappe's one plus static `t()` calls of the storefront,
+dashboard and theme, and one for the labels of custom field definitions, which no call marks."""
 
+import ast
 import io
 from pathlib import Path
 
 from frappe.gettext.extractors.html_template import extract as extract_html_template
 from frappe.gettext.extractors.javascript import extract as extract_javascript
+from frappe.gettext.extractors.python import extract as extract_python
 
 from commera.localization.javascript import extract_client_t_messages
 from commera.localization.untranslated import SKIPPED_DIRS
@@ -28,3 +30,18 @@ def extract(fileobj, keywords, comment_tags, options):
 		return
 	for line, text, _context in calls:
 		yield line, "gettext", text, []
+
+
+def extract_field_labels(fileobj, keywords, comment_tags, options):
+	"""The labels and descriptions written in custom field definitions, plus the file's own `_()` calls."""
+	content = fileobj.read()
+	yield from extract_python(io.BytesIO(content), keywords, comment_tags, options)
+
+	for node in ast.walk(ast.parse(content)):
+		if not isinstance(node, ast.Dict):
+			continue
+		for key, value in zip(node.keys, node.values, strict=True):
+			if not (isinstance(key, ast.Constant) and key.value in ("label", "description")):
+				continue
+			if isinstance(value, ast.Constant) and value.value:
+				yield value.lineno, "gettext", value.value, []

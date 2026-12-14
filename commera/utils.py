@@ -31,6 +31,9 @@ from commera.plugin_events import (
 	get_order_snapshot,
 )
 from commera.shipping.shipment import get_shipment_sales_orders
+from commera.webshop_catalog import (
+	ranking as webshop_ranking,  # //// Neoffice — see get_product_list_qb_with_total
+)
 from commera.webshop_catalog import stock as webshop_stock  # //// Neoffice — see get_available_stocks
 
 # Ceiling for any IN (...) list this app sends to MariaDB/Postgres.
@@ -201,6 +204,9 @@ def get_product_list_qb_with_total(
 		query = query.orderby(style_attribute_variant.modified, order=Order.desc)
 	elif sort_by == "discount":
 		query = query.orderby(discount_expr, order=Order.desc)
+	# //// Neoffice — in the default order a merchant's ranking comes first (part ranking, off by default).
+	elif ranking_column := webshop_ranking.get_order_column(style_attribute_variant):
+		query = query.orderby(ranking_column, order=Order.desc)
 	# Ties break by name, as in the search engine, so pages never overlap.
 	query = query.orderby(style_attribute_variant.name, order=Order.asc)
 	cards = query.run(as_dict=True)

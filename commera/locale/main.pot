@@ -25081,3 +25081,237 @@ msgstr ""
 msgid "“{0}” is too long for this product. Use {1} characters or fewer."
 msgstr ""
 
+#: commera/webshop_catalog/fields.py:76
+msgid ""
+"A higher number lists the page first wherever products come in the "
+"default order."
+msgstr ""
+
+#: commera/webshop_catalog/fields.py:144
+msgid "Allow Items Not In Stock"
+msgstr ""
+
+#: commera/themes/commera_standard/sections/main_product.html:90
+msgid "Ask for a price"
+msgstr ""
+
+#. Option for the 'Icon' (Select) field in DocType 'Commera Trust Item'
+#: commera/commera_ecommerce/doctype/commera_trust_item/commera_trust_item.json:25
+msgid "Award"
+msgstr ""
+
+#. Option for the 'Icon' (Select) field in DocType 'Commera Trust Item'
+#: commera/commera_ecommerce/doctype/commera_trust_item/commera_trust_item.json:25
+msgid "Check"
+msgstr ""
+
+#. Option for the 'Icon' (Select) field in DocType 'Commera Trust Item'
+#: commera/commera_ecommerce/doctype/commera_trust_item/commera_trust_item.json:25
+msgid "Clock"
+msgstr ""
+
+#. Name of a DocType
+#: commera/commera_ecommerce/doctype/commera_product_block/commera_product_block.json:62
+msgid "Commera Product Block"
+msgstr ""
+
+#. Name of a DocType
+#: commera/commera_ecommerce/doctype/commera_trust_item/commera_trust_item.json:34
+msgid "Commera Trust Item"
+msgstr ""
+
+#. Option for the 'Icon' (Select) field in DocType 'Commera Trust Item'
+#: commera/commera_ecommerce/doctype/commera_trust_item/commera_trust_item.json:25
+msgid "Credit Card"
+msgstr ""
+
+#: commera/themes/commera_standard/components/macros/product_extras.html:9
+#, python-brace-format
+msgid "Delivery: {0}"
+msgstr ""
+
+#: commera/webshop_catalog/fields.py:146
+msgid "Every item can be ordered out of stock, shown as on backorder."
+msgstr ""
+
+#. Option for the 'Icon' (Select) field in DocType 'Commera Trust Item'
+#: commera/commera_ecommerce/doctype/commera_trust_item/commera_trust_item.json:25
+msgid "Gift"
+msgstr ""
+
+#. Option for the 'Icon' (Select) field in DocType 'Commera Trust Item'
+#: commera/commera_ecommerce/doctype/commera_trust_item/commera_trust_item.json:25
+msgid "Heart"
+msgstr ""
+
+#: commera/webshop_catalog/fields.py:85
+msgid "Image Alt Text"
+msgstr ""
+
+#. Option for the 'Icon' (Select) field in DocType 'Commera Trust Item'
+#: commera/commera_ecommerce/doctype/commera_trust_item/commera_trust_item.json:25
+msgid "Lock"
+msgstr ""
+
+#: commera/webshop_catalog/fields.py:63
+msgid "Long Description"
+msgstr ""
+
+#. Option for the 'Type' (Select) field in DocType 'Commera Product Block'
+#: commera/commera_ecommerce/doctype/commera_product_block/commera_product_block.json:14
+msgid "Offer"
+msgstr ""
+
+#: commera/themes/commera_standard/components/macros/product_extras.html:39
+msgid "Offers"
+msgstr ""
+
+#: commera/webshop_catalog/fields.py:135
+msgid "On Backorder"
+msgstr ""
+
+#: commera/themes/commera_standard/sections/main_product.html:122
+msgid "On backorder: it ships when it is back in stock."
+msgstr ""
+
+#: commera/webshop_catalog/fields.py:58
+msgid "One line under the product title."
+msgstr ""
+
+#. Label of a Attach Image field in DocType 'Commera Product Block'
+#: commera/commera_ecommerce/doctype/commera_product_block/commera_product_block.json:46
+msgid "Poster"
+msgstr ""
+
+#: commera/webshop_catalog/fields.py:44
+msgid "Price On Request"
+msgstr ""
+
+#: commera/themes/commera_standard/components/macros/price.html:10
+#: commera/themes/commera_standard/sections/main_product.html:49
+#: commera/themes/commera_standard/sections/main_product.html:109
+#: commera/themes/commera_standard/sections/main_product.html:160
+msgid "Price on request"
+msgstr ""
+
+#: commera/webshop_catalog/fields.py:11
+msgid "Product Page Content"
+msgstr ""
+
+#: commera/webshop_catalog/fields.py:96
+msgid "Product Page Promises"
+msgstr ""
+
+#: commera/webshop_catalog/fields.py:115
+msgid "Promise Note"
+msgstr ""
+
+#: commera/webshop_catalog/fields.py:46
+msgid ""
+"Published with no price: the shop shows \"Price on request\" and a way to"
+" ask."
+msgstr ""
+
+#: commera/webshop_catalog/fields.py:74
+msgid "Ranking"
+msgstr ""
+
+#: commera/webshop_catalog/fields.py:65
+msgid ""
+"Replaces the description on the product page; ERP documents keep the "
+"description."
+msgstr ""
+
+#: commera/webshop_catalog/fields.py:109
+msgid "Return Days"
+msgstr ""
+
+#: commera/themes/commera_standard/components/macros/product_extras.html:10
+#, python-brace-format
+msgid "Returns within {0} days"
+msgstr ""
+
+#. Option for the 'Icon' (Select) field in DocType 'Commera Trust Item'
+#: commera/commera_ecommerce/doctype/commera_trust_item/commera_trust_item.json:25
+msgid "Shield"
+msgstr ""
+
+#: commera/webshop_catalog/fields.py:56
+msgid "Short Description"
+msgstr ""
+
+#: commera/webshop_catalog/fields.py:137
+msgid "Sold on the shop even when out of stock, shown as on backorder."
+msgstr ""
+
+#: commera/themes/commera_standard/components/macros/product_extras.html:21
+msgid "Specifications"
+msgstr ""
+
+#. Option for the 'Icon' (Select) field in DocType 'Commera Trust Item'
+#: commera/commera_ecommerce/doctype/commera_trust_item/commera_trust_item.json:25
+msgid "Star"
+msgstr ""
+
+#. Label of a Data field in DocType 'Commera Product Block'
+#: commera/commera_ecommerce/doctype/commera_product_block/commera_product_block.json:26
+msgid "Subtitle"
+msgstr ""
+
+#. Option for the 'Type' (Select) field in DocType 'Commera Product Block'
+#: commera/commera_ecommerce/doctype/commera_product_block/commera_product_block.json:14
+msgid "Tab"
+msgstr ""
+
+#: commera/webshop_catalog/migration.py:104
+#: commera/webshop_catalog/migration.py:720
+msgid "The webshop migration is switched off for this site."
+msgstr ""
+
+#: commera/webshop_catalog/migration.py:106
+msgid "This site has no webshop to migrate."
+msgstr ""
+
+#. Option for the 'Icon' (Select) field in DocType 'Commera Trust Item'
+#: commera/commera_ecommerce/doctype/commera_trust_item/commera_trust_item.json:25
+msgid "Truck"
+msgstr ""
+
+#: commera/webshop_catalog/fields.py:121
+msgid "Trust Items"
+msgstr ""
+
+#. Option for the 'Type' (Select) field in DocType 'Commera Product Block'
+#: commera/commera_ecommerce/doctype/commera_product_block/commera_product_block.json:14
+msgid "Video"
+msgstr ""
+
+#. Label of a Attach field in DocType 'Commera Product Block'
+#: commera/commera_ecommerce/doctype/commera_product_block/commera_product_block.json:40
+msgid "Video File"
+msgstr ""
+
+#. Label of a Data field in DocType 'Commera Product Block'
+#: commera/commera_ecommerce/doctype/commera_product_block/commera_product_block.json:33
+msgid "Video Link"
+msgstr ""
+
+#: commera/themes/commera_standard/components/macros/product_extras.html:51
+msgid "Videos"
+msgstr ""
+
+#: commera/webshop_catalog/fields.py:20
+msgid "Videos, Tabs And Offers"
+msgstr ""
+
+#: commera/themes/commera_standard/components/macros/product_extras.html:61
+msgid "Watch the video"
+msgstr ""
+
+#: commera/webshop_catalog/fields.py:32
+msgid "Webshop Migration Journal"
+msgstr ""
+
+#: commera/webshop_catalog/fields.py:87
+msgid "What the picture shows, for people who cannot see it."
+msgstr ""
