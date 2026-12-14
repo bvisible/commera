@@ -186,6 +186,25 @@ def get_brand_page(name: str) -> dict | None:
 	}
 
 
+def get_brand_sitemap_rows() -> list[dict]:
+	"""The brand pages a sitemap lists, when `commera_brand_pages` is on: every brand with something
+	published, as the old shop's brand sitemap did."""
+	if not is_on("brand_pages"):
+		return []
+	from commera.search.facets import get_filter_brands  # it reads the listing, which imports this module
+
+	names = get_filter_brands()
+	if not names:
+		return []
+	return frappe.get_all(
+		"Brand",
+		filters={"name": ["in", names]},
+		fields=["name", "modified"],
+		order_by="name asc",
+		limit_page_length=0,
+	)
+
+
 def get_brand_tiles() -> list[dict]:
 	"""The brands the whole catalogue offers as a filter, with their logos and counts."""
 	from commera.sdk import catalog  # it imports this module

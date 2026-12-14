@@ -7,6 +7,7 @@ from frappe.utils.data import cint
 from commera.localization.urls import SiteLocales, alternates, get_locale_roots
 from commera.site_sitemap import SITE_SEGMENT, get_site_links  # //// Neoffice
 from commera.storefront_access import is_storefront_hidden  # //// Neoffice
+from commera.webshop_catalog.listing import get_brand_sitemap_rows  # //// Neoffice
 
 DEFAULT_URLS_PER_SITEMAP = 50000
 # RFC 3986 reserved characters and "%": an encoded path stays as it is.
@@ -23,6 +24,9 @@ def get_docs_per_page(locales: SiteLocales | None = None):
 	roots = locales.roots if locales else get_locale_roots()
 	return max(get_urls_per_page() // len(roots), 1)
 
+
+# //// Neoffice — the segment of the brand pages: no document of its own to page through.
+BRAND_SEGMENT = "brands"
 
 SEGMENT_CONFIG = {
 	"products": {
@@ -115,6 +119,14 @@ def get_context(context):
 	# //// Neoffice — the website's own pages, listed whole: a site has a few hundred at most.
 	if seg_type == SITE_SEGMENT and page == 1:
 		urls.extend({**link, "changefreq": "weekly", "priority": "0.5"} for link in get_site_links())
+		return
+
+	# //// Neoffice — the brand pages, listed whole: a shop has a few hundred at most.
+	if seg_type == BRAND_SEGMENT and page == 1 and not is_storefront_hidden():
+		locales = SiteLocales.load()
+		for row in get_brand_sitemap_rows():
+			path = f"/products?brands={quote(row.name, safe='')}"
+			add_localized(urls, path, format_lastmod(row.modified), "weekly", "0.5", locales)
 		return
 
 	config = SEGMENT_CONFIG.get(seg_type)

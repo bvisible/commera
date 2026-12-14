@@ -52,12 +52,16 @@ def get_foreign_routes(pages: list[dict], profile: str) -> set[str]:
 
 def index_entries() -> list[str]:
 	"""`sitemap_index_entries` hook, read by the old shop's index: the sitemaps of Commera's pages."""
-	from commera.www.sitemap_segment import SEGMENT_CONFIG, segment_page_count
+	from commera.webshop_catalog.listing import get_brand_sitemap_rows
+	from commera.www.sitemap_segment import BRAND_SEGMENT, SEGMENT_CONFIG, segment_page_count
 
 	if not is_storefront_published():
 		return []
-	return [
+	entries = [
 		f"sitemap-{segment}-{page}.xml"
 		for segment in SEGMENT_CONFIG
 		for page in range(1, segment_page_count(segment) + 1)
 	]
+	if get_brand_sitemap_rows():
+		entries.append(f"sitemap-{BRAND_SEGMENT}-1.xml")
+	return entries

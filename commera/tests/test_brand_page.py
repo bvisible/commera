@@ -4,6 +4,7 @@
 import re
 from pathlib import Path
 from unittest.mock import patch
+from urllib.parse import quote
 
 import frappe
 from frappe.tests import IntegrationTestCase
@@ -12,6 +13,9 @@ from werkzeug.test import EnvironBuilder
 from werkzeug.wrappers import Request
 
 from commera.localization.routing import localize_request
+from commera.site_sitemap import index_entries
+from commera.tests.test_builder_carousels import CarouselCase
+from commera.www import sitemap, sitemap_segment
 
 KEY = {"commera_brand_pages": 1}
 LOGO = "/files/brand-page-test.png"
@@ -95,3 +99,43 @@ class IntegrationTestBrandPage(IntegrationTestCase):
 			return re.search(re.escape(selector) + r"(?![-\w\\])", css)
 
 		self.assertEqual(sorted(name for name in classes if not is_drawn(name)), [])
+
+
+class IntegrationTestBrandSitemap(CarouselCase):
+	"""The brand pages are in the sitemap, as the old shop's were."""
+
+	def brand_sitemap(self):
+		"""The brand entries of the sitemap index, and the addresses the brand sitemap lists."""
+		self.addCleanup(setattr, frappe.local, "form_dict", frappe.local.form_dict)
+		index = frappe._dict()
+		sitemap.get_context(index)
+		frappe.local.form_dict = frappe._dict(seg_type="brands", page="1")
+		segment = frappe._dict()
+		sitemap_segment.get_context(segment)
+		listed = [entry for entry in index.sitemaps if "/sitemap-brands-" in entry["loc"]]
+		return listed, [entry["loc"] for entry in segment.urls]
+
+	def test_the_sitemap_lists_the_pages_of_the_brands_that_sell_something(self):
+		self.make_product("Shown")
+		empty = self.make_brand("Empty")
+
+		with patch.dict(frappe.local.conf, KEY):
+			listed, urls = self.brand_sitemap()
+
+		self.assertEqual(len(listed), 1)
+		self.assertTrue(listed[0]["lastmod"])
+		page = f"/products?brands={quote(self.brand, safe='')}"
+		self.assertTrue([url for url in urls if url.endswith(page)], urls)
+		self.assertFalse([url for url in urls if quote(empty, safe="") in url], urls)
+
+	def test_the_old_shops_sitemap_index_lists_them_too(self):
+		self.make_product("Shown")
+
+		with patch.dict(frappe.local.conf, KEY):
+			self.assertIn("sitemap-brands-1.xml", index_entries())
+
+	def test_without_the_key_the_sitemap_names_no_brand(self):
+		self.make_product("Shown")
+
+		self.assertEqual(self.brand_sitemap(), ([], []))
+		self.assertNotIn("sitemap-brands-1.xml", index_entries())

@@ -2,8 +2,11 @@ from frappe.utils import get_url
 
 from commera.site_sitemap import SITE_SEGMENT, get_site_links  # //// Neoffice
 from commera.storefront_access import is_storefront_hidden  # //// Neoffice
+from commera.webshop_catalog.listing import get_brand_sitemap_rows  # //// Neoffice
 from commera.www.sitemap_segment import (
+	BRAND_SEGMENT,  # //// Neoffice
 	SEGMENT_CONFIG,
+	format_lastmod,  # //// Neoffice
 	latest_lastmod,
 	segment_page_count,
 )
@@ -22,6 +25,12 @@ def get_context(context):
 					"lastmod": lastmod,
 				}
 			)
+
+	# //// Neoffice — the brand pages, when they are on (webshop_catalog/listing.py).
+	brands = [] if is_storefront_hidden() else get_brand_sitemap_rows()
+	if brands:
+		lastmod = format_lastmod(max(row.modified for row in brands))
+		sitemaps.append({"loc": get_url(f"/sitemap-{BRAND_SEGMENT}-1.xml"), "lastmod": lastmod})
 
 	# //// Neoffice — the website's own pages stay in the sitemap the shop answers (site_sitemap.py).
 	if get_site_links():
