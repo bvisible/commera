@@ -10,6 +10,8 @@ ERPNext e-commerce app: Jinja + Tailwind + Alpine storefront (`commera/`, `packa
 - Storefront JS tests: `node --test packages/storefront/test/*.test.js`
 - Dashboard build (required before browser/e2e verification): `npm --prefix dashboard run build`
 - Missing Arabic translations: `bench commera check-translations` (`commera/translations/ar.csv`)
+<!-- //// Neoffice — French, German and Italian are PO files (`commera/locale/<lang>.po`), checked the same way. -->
+- Missing French, German or Italian translations: `bench commera check-translations --lang fr|de|it` (`commera/locale/<lang>.po`, from `commera/locale/main.pot`)
 
 ## Domain pointers (read only when touching that area)
 

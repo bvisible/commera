@@ -23,12 +23,25 @@ STARTER_THEME = Path(__file__).resolve().parents[1] / "themes" / "commera_standa
 FIX_HINT = (
 	"Add each string to commera/translations/ar.csv. Run `bench commera check-translations` to list them."
 )
+# //// Neoffice — French, German and Italian are PO files (`commera/locale/<lang>.po`), checked like the Arabic CSV.
+PO_LANGUAGES = ("fr", "de", "it")
 
 
 class TestArabicCatalog(IntegrationTestCase):
 	def test_every_ui_string_has_an_arabic_translation(self):
 		problems = [str(problem) for problem in check_translations("ar")]
 		self.assertEqual(problems, [], FIX_HINT)
+
+	def test_every_ui_string_has_a_french_german_and_italian_translation(self):
+		# //// Neoffice — the same exhaustiveness as Arabic for the three PO languages.
+		for lang in PO_LANGUAGES:
+			with self.subTest(lang=lang):
+				problems = [str(problem) for problem in check_translations(lang)]
+				hint = (
+					f"Run `bench commera check-translations --lang {lang}` to list them, then translate "
+					f"each string into commera/locale/{lang}.po (skill `translate` of neoffice-devops)."
+				)
+				self.assertEqual(problems, [], hint)
 
 	def test_a_two_letter_message_is_not_split_into_a_text_and_a_context(self):
 		# //// Neoffice — Frappe's extractor reads "No" as the text "N" with the context "o".

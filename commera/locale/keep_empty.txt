@@ -1,0 +1,943 @@
+# The English words and sentences Commera leaves untranslated on purpose: another app's translation must win.
+#
+# Frappe merges the dictionaries of all apps and the last one wins, so a bare text that Commera translated would
+# replace the translation another app of the fleet already ships (frappe, erpnext, pos_next, suite...) on every screen.
+# The translator (skill `translate` of neoffice-devops) leaves such a text empty, and this list records them, so that
+# `bench commera check-translations` and its test give the same answer on every bench (a bench without those apps
+# included). The list is the union of French, German and Italian, read on osiris on 2026-12-14; a text listed here
+# that a language does not need is simply translated in that language. One msgid per line, `#` starts a comment.
++ {0} more
++{0} more
+0 means no limit.
+1 item selected
+1 row
+A customer
+ALL
+API Credentials
+API Key
+API Keys
+Accent Color
+Access token
+Account
+Account Details
+Accounts User
+Action
+Actions
+Activate
+Active
+Activity
+Add
+Add a comment
+Add a language
+Add address
+Add column
+Add item
+Add link
+Add more
+Add new address
+Add photos
+Add row
+Add to cart
+Add “{0}”
+Added
+Address
+Address Book
+Address Line 1
+Address Line 2
+Address Title
+Address Type
+Address copied
+Address line 1
+Address line 2
+Addresses
+Administrator
+Advanced
+All
+All items
+All rows
+All time
+Already have an account?
+Amended From
+Amount
+Analytics
+Any
+App
+Appearance
+Applies To
+Applies to
+Apply
+Apply To
+Apps
+Archive
+Archived
+Arriving today
+At
+Attempts
+Attribute
+Attribute Name
+Attribute Value
+Attributes
+Automatic
+Availability
+Available
+Available Qty
+Average Rating
+Back
+Back to Home
+Back to home
+Back to products
+Back to webhooks
+Back to {0}
+Banner Image
+Billing
+Billing Address
+Billing address
+Block
+Body
+Bought
+Brand
+Brand Logo
+Branding
+Brands
+Breadcrumb
+Breakdown
+Builder Page
+Business
+By
+By month
+CTA Label
+Call {0}
+Came from
+Campaign
+Cancel
+Cancel URL
+Cancelled
+Card
+Carrier
+Cart
+Cart is empty
+Cash
+Catalog
+Categories
+Category
+Category {0} does not exist.
+Change
+Change email
+Channel ID
+Charged
+Chart Preview
+Check again
+Check your connection and try again.
+Choose a plan
+City
+Classic
+Clear
+Clear All
+Clear all
+Clear filters
+Clear search
+Clear selection
+Close
+Closed
+Code
+Collapse
+Collection
+Color
+Color Scheme
+Colour
+Colours
+Coming soon
+Command
+Comment
+Comment deleted
+Committed
+Communication
+Company
+Compare
+Completed
+Conditions
+Config
+Configure
+Confirm
+Confirmed
+Connect
+Connections
+Contact
+Contact Email
+Contact Information
+Contact Phone
+Contact email
+Contact phone
+Contact support
+Contact us
+Content
+Contents
+Context
+Continue
+Copied
+Copy
+Copy link
+Copyright
+Copyright Text
+Corners
+Could not copy link
+Could not save
+Countries
+Country
+County
+Cover
+Create
+Create account
+Create an account
+Create page
+Credit
+Credit note
+Crop
+Currency
+Current Stock
+Customer
+Customer Details
+Customer Group
+Customer Groups
+Customer Name
+Customer Service
+Customer groups
+Customer name
+Customer not found
+Customer since {0}
+Customer {0} not found
+Customers
+Danger
+Dark
+Dashboard
+Data
+Date
+Deactivate
+Decrease quantity
+Default
+Default Language
+Default Meta Description
+Default Price List
+Default language
+Delete
+Delete "{0}"?
+Delete comment
+Delete row
+Delete {0}?
+Delivered
+Delivered by
+Deliveries
+Delivery
+Delivery Method
+Delivery address
+Delivery options
+Delivery time
+Description
+Desk User
+Desktop
+Details
+Device
+Devices
+Direct
+Directions
+Disabled
+Discard
+Discard changes?
+Discard unsaved changes?
+Discount
+Discount (%)
+Discount Account
+Discount Amount
+Discount Removed
+Discount Type
+Discount amount
+Discounts
+Display Name
+Display Order
+DocType
+DocType {0} already exists
+Domains
+Don't import
+Done
+Download as CSV
+Draft saved
+Drag to reorder
+Duplicate
+Duration (ms)
+EU
+Edit
+Edit address
+Edit in Builder
+Edit {0}
+Email
+Email Template
+Email address
+Email sent
+Emails
+Enabled
+Endpoint URL
+Ends On
+Ends on
+Enter your email
+Error
+Errors
+Event
+Event ID
+Events
+Everyone
+Excluded
+Expand
+Expired
+Export
+FREE
+Facebook URL
+Failed
+Failing
+Failures
+Field
+Filter
+Finished At
+First Name
+First name
+Fit
+Fixed Amount
+Fixed amount
+Flow
+Font
+Food
+Footer Links
+Footer Logo
+Free
+From
+From Date
+From {0}
+Fulfilled
+Gateway
+Gateway Settings
+General
+Generate
+Generated
+Generating…
+Get Value
+Global Defaults
+Go back
+Go to
+Goes into
+Goods
+Governorate
+Group by
+Header
+Headers
+Heading
+Heading Font
+Height (cm)
+Hello
+Hidden
+Hide
+Home
+Home Page
+Home page
+Homepage
+Hours
+How many
+Icon
+Illegal template
+Image
+Images
+Import
+Import CSV
+Import steps
+Importing…
+In progress
+In stock
+In {0}
+Increase quantity
+Instagram URL
+Integrations
+Internal Server Error
+Invalid Price List
+Inventory
+Invoice
+Invoice number
+Invoice {0}
+Is Published?
+Is Standard
+Item
+Item Attribute
+Item Code
+Item Details
+Item Group
+Item Groups
+Item Name
+Item Template
+Item Variant
+Item groups
+Item {0} does not exist
+Items
+Jump to
+Keep
+Keep editing
+Label
+Landscape
+Language
+Languages
+Lapsed
+Last 12 months
+Last 30 days
+Last 7 days
+Last Error
+Last Name
+Last edited
+Last name
+Last order
+Leave without saving?
+Length (cm)
+Less
+Light
+Limit
+Limits
+Lines
+Link
+Link Type
+Link URL
+Link copied
+Links
+Live
+Load more
+Loading
+Loading…
+Location
+Log
+Log Out
+Log in
+Log out
+Logout
+Logs
+Main
+Manage
+Manage billing
+Markup
+Media
+Menu
+Message
+Meta Description
+Meta Keywords
+Meta Title
+Method
+Minimum Purchase
+Missing
+Mobile
+Mode
+Module
+Month
+More
+More actions
+More actions for {0}
+Move down
+Move to…
+Move up
+Move {0}
+My Account
+My account
+My orders
+Name
+Name is required.
+Navigate
+Needs attention
+Net
+New
+New address
+New menu
+New option
+Newsletter
+Newsletter Title
+Next
+Next page
+Next slide
+No
+No comments yet.
+No matches
+No options
+No pages yet
+No price
+No price yet
+No products found
+No results
+None
+Not Available
+Not Permitted
+Not installed
+Not now
+Not published
+Not set
+Not yet
+Note
+Nothing matches
+Nothing to change
+Nothing to save
+Nothing waiting
+Notified
+Notify me when available
+Off
+Offline
+On hold
+One more
+Online orders
+Open
+Open settings
+Open {0}
+Optional
+Options
+Order
+Order Date
+Order ID
+Order Summary
+Order Total
+Order cancelled
+Order confirmation
+Order {0}
+Orders
+Other
+Other countries
+Out of stock
+Outdated
+PO box
+Package
+Page
+Page created
+Page deleted
+Page not found
+Page unpublished
+Pages
+Paid
+Paid Amount
+Paid in full
+Parent
+Partly paid
+Password
+Path
+Pattern
+Pay
+Payment
+Payment Entry
+Payment Method
+Payment Mode
+Payment Request
+Payment amount must be greater than zero.
+Payment failed
+Payment method
+Payments
+Pending
+Percentage
+Phone
+Phone number
+Pick up
+Pickup
+Pickup From
+Pickup from
+Please enter a coupon code
+Please enter your first name.
+Plugins
+Portrait
+Position
+Postal Code
+Postal code
+Postcode
+Posting Date
+Prefix
+Preparing
+Prev
+Preview
+Preview Image
+Previous
+Previous page
+Previous period
+Price
+Price List
+Price list
+Prices
+Pricing
+Primary
+Primary Color
+Print Format
+Private
+Processed
+Processing
+Product
+Product Review
+Products
+Profile
+Provider
+Publish
+Publishable Key
+Published
+Publishing
+Purchases
+Qty
+Quantity
+Queued
+Raise the limit or choose a smaller plan to end your trial.
+Random
+Rate
+Rating
+Ready
+Reason
+Receiver
+Recent Orders
+Record payment
+Redirect To
+Reference
+Reference DocType
+Reference Document Type
+Reference Name
+Referrer
+Refund
+Refunded
+Region
+Reload
+Remove
+Remove file
+Remove image
+Remove logo
+Remove section
+Remove {0}
+Rename
+Rename {0}
+Repeat
+Replace
+Replay
+Reporting
+Reports
+Request
+Required
+Resend
+Resend code
+Reset
+Resource
+Response Code
+Restore
+Restored
+Retry
+Retrying
+Return
+Return Reason
+Returned
+Revenue
+Reviews
+Revision
+Role
+Round Off
+Rounded
+Rounding
+Rounding Adjustment
+Route
+Row {0}
+Rows per page
+Running
+SKU
+Sale
+Sales
+Sales Order
+Sales User
+Save
+Save changes
+Saved
+Saved.
+Saving...
+Saving…
+Scheduled
+Script
+Search
+Search Results
+Search all products
+Search categories
+Search customers
+Search for "{0}"
+Search items
+Search pages
+Searching
+Secret Key
+Section
+Section Title
+Select
+Select all
+Select {0}
+Selection
+Selling prices
+Send test
+Sending
+Sending...
+Sent
+Server URL
+Service
+Session ID
+Sessions
+Settings
+Setup
+Setup failed
+Share
+Ship
+Shipment
+Shipped
+Shipping
+Shipping Address
+Shipping Rule
+Shipping address
+Shop
+Shopping Cart
+Show
+Show all
+Show fewer
+Show less
+Show more
+Show {0}
+Show {0} more
+Showing results for
+Showing {0} of {1}
+Sign In
+Sign Up
+Sign in
+Signature
+Signed in as
+Sizes
+Skip
+Skipped
+Slide {0}
+Social
+Social Links
+Social links
+Sold out
+Solid
+Something went wrong
+Sort
+Sort by
+Source
+Source Hash
+Source Text
+Specification
+Spent
+Spreadsheet
+Square
+Start Shopping
+Starts On
+Starts on
+State
+Status
+Status:
+Step {0}: {1}
+Stock
+Stock value
+Store
+Street address
+Style
+Subject
+Subscribe to our newsletter
+Subtle
+Subtotal
+Success URL
+Switch
+Switch Theme
+Sync Status
+System
+System Manager
+Tablet
+Tags
+Target
+Targets
+Tax
+Tax ID
+Tax Template
+Taxes
+Team
+Template
+Template Path
+Test
+Test Mode
+Test email sent to {0}
+The note could not be saved.
+Theme
+Theme Configuration
+Theme Name
+This action is only allowed for {}
+This method is only meant for developer mode
+This page is empty
+Thumbnail
+Time zone
+Times Used
+Timestamp
+Title
+To
+To Date
+To collect
+To confirm
+To do
+To pay
+To ship
+Today
+Today, {0}
+Too many wrong codes. Please ask for a new one.
+Top pages
+Total
+Total: {0}
+Track
+Tracking link
+Tracking number
+Translate
+Translations
+Try Again
+Try again
+Twitter/X URL
+Type
+URLs
+Unavailable
+Undo
+Unfulfilled
+Units
+Unpaid
+Unpublish
+Unpublished
+Unpublished changes
+Unsaved
+Unsaved changes
+Up to date
+Upcoming
+Update
+Updating…
+Upload
+Upload image
+Uploading…
+Use existing address
+Use “{0}”
+Used
+Used up
+User
+Valuation Rate
+Value
+Values
+Variant
+Variants
+Varies
+Verify
+View
+View All
+View Cart
+View Logs
+View details
+Viewed
+Views
+Visibility
+Warning
+Warnings
+Webhook Secret
+Webhook URL
+Webhook URL copied
+Webhook deleted
+Website Manager
+Weight (kg)
+Welcome
+Who can use it
+Width (cm)
+Wishlist
+Working Hours
+Working hours
+Yes
+Yesterday
+You hit the rate limit because of too many requests. Please try after sometime.
+YouTube
+Your Email Address
+Your Order
+Your cart
+Your cart is empty
+Your cart is empty.
+Your name
+Your plan is over your spending limit
+Your sign-in code
+Your trial ends in {0} days
+Your trial ends today
+Your trial ends tomorrow
+Your trial has ended
+added
+after
+and {0} more
+available
+before
+changed
+contains
+customer
+delivered
+does not contain
+done
+each
+email
+failed
+in cash
+in {0}
+incl. VAT
+included
+is
+is not
+items
+language
+lft
+no answer
+none
+off
+old_parent
+on
+on or after
+on or before
+on {0}
+or
+per {0}
+phone
+product
+products
+review
+reviews
+running
+sessions
+sold
+the customer
+today
+unknown error
+yesterday
+{0} KB
+{0} MB
+{0} added
+{0} added.
+{0} available
+{0} between {1} and {2}
+{0} columns
+{0} created
+{0} days
+{0} days ago
+{0} entries
+{0} failed
+{0} has no field {1}
+{0} in stock
+{0} is back.
+{0} is not set
+{0} is off
+{0} is on
+{0} is required
+{0} is set
+{0} items selected
+{0} left
+{0} lines
+{0} missing
+{0} of {1}
+{0} of {1} selected
+{0} of {1} shown
+{0} of {1} used
+{0} on hold
+{0} orders
+{0} packages
+{0} paid
+{0} pieces
+{0} removed
+{0} rows
+{0} selected
+{0} to {1}
+{0} units
+{0} variants
+{0}–{1} of {2}

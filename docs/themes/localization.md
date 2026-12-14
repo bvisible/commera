@@ -40,6 +40,11 @@ Write each piece of interface text in `_()`:
 
 `_()` reads the translation files of the installed apps, such as `commera/translations/ar.csv`. Put the translations of your theme strings in the translation files of your app. Write each string as one literal inside `_()`, so that Frappe's string extraction finds it. Commera ships Arabic for the starter theme, the SDK, the API, the storefront package and the dashboard. `bench commera check-translations --lang ar` lists the strings that have no Arabic yet.
 
+<!-- //// Neoffice — French, German and Italian ship as PO files, not as CSV: Neoffice translates every app of its own that way, and Frappe loads a language's compiled PO after its CSV. -->
+Commera also ships French, German and Italian, as PO files: `commera/locale/fr.po`, `de.po` and `it.po`, from the template `commera/locale/main.pot`. A language is either a CSV or a PO, never both. Every UI string of the storefront, the SDK, the API, the packages and the dashboard has a translation in all four languages: `bench commera check-translations --lang fr` (or `de`, `it`) lists the ones that have none, and the test suite fails on them. A text that another app of the fleet already translates stays untranslated in the PO on purpose and is listed in `commera/locale/keep_empty.txt`: Frappe merges the dictionaries of all apps, so a text of ours would replace the other app's translation on every screen of the site. A word that reads the same in the language (a brand, an acronym) is a `#, fuzzy` entry with the comment `no opinion on purpose`.
+
+To add a string: write it in `_()` or `__()`, run `bench generate-pot-file --app commera`, translate the new entries of `commera/locale/main.pot` into the three PO files, then run `bench compile-po-to-mo --app commera` and `bench clear-cache`. `babel_extractors.csv` at the app root makes the POT also hold the static `t()` and `commera.t()` calls of the storefront package, the dashboard and the starter theme.
+
 Frappe Jinja does not escape a value for you. Add `| e` to a value that a merchant or a shopper can change.
 
 ## Links

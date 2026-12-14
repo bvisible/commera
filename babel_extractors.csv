@@ -1,0 +1,6 @@
+packages/storefront/**.js,commera.localization.gettext_extractors.extract
+packages/plugin-kit/**.js,commera.localization.gettext_extractors.extract
+dashboard/src/**.js,commera.localization.gettext_extractors.extract
+dashboard/src/**.vue,commera.localization.gettext_extractors.extract
+commera/themes/commera_standard/**.html,commera.localization.gettext_extractors.extract
+commera/templates/macros/language_switcher.html,commera.localization.gettext_extractors.extract

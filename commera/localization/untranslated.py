@@ -1,6 +1,9 @@
 """Find UI strings in the starter theme, SDK, API, storefront package and dashboard
 with missing translations or broken markup in an app translation file."""
 
+# //// Neoffice — French, German and Italian ship as PO files (`commera/locale/<lang>.po`, Neoffice rule: PO only, never
+# a CSV), Arabic stays the upstream CSV. This module reads both, so the same check holds for the four languages.
+
 import io
 import os
 import re
@@ -11,6 +14,7 @@ from pathlib import Path
 from string import Formatter
 
 from babel.messages.extract import extract_python
+from babel.messages.pofile import read_po  # //// Neoffice — reads the PO catalogs.
 from frappe.gettext.extractors.utils import extract_messages_from_code
 from frappe.translate import (
 	extract_messages_from_javascript_code,
@@ -22,6 +26,14 @@ from commera.localization.javascript import extract_client_t_messages
 
 APP_ROOT = Path(commera.__file__).resolve().parent.parent
 TRANSLATIONS_DIR = APP_ROOT / "commera" / "translations"
+# //// Neoffice — the PO languages: the catalogs, the POT that `bench generate-pot-file` writes, and the bare words
+# the app leaves untranslated on purpose (one per line, `#` starts a comment).
+LOCALE_DIR = APP_ROOT / "commera" / "locale"
+POT_FILE = LOCALE_DIR / "main.pot"
+KEEP_EMPTY_FILE = LOCALE_DIR / "keep_empty.txt"
+# A `#, fuzzy` entry that repeats its source and carries this comment is a word that reads the same in the language
+# (a brand, an acronym): Frappe does not compile a fuzzy entry, so the screen shows the source, as it should.
+NO_OPINION = "no opinion on purpose"
 
 # Paths are relative to the app root. The starter theme also renders the shared language switcher.
 SOURCES = (
@@ -65,11 +77,15 @@ class Problem:
 def check_translations(lang: str) -> list[Problem]:
 	"""Every UI string with no translation in `lang`, or whose translation drops or adds markup."""
 	translations = get_app_translations(lang)
+	# //// Neoffice — what a PO language leaves untranslated on purpose is not a defect.
+	left_empty = get_left_empty(lang)
 	problems = []
 	for message in get_messages():
 		translation = translations.get(message.key)
 		if not translation:
-			problems.append(Problem(message, "untranslated"))
+			# //// Neoffice — see `left_empty` above.
+			if message.key not in left_empty:
+				problems.append(Problem(message, "untranslated"))
 		elif not markup_matches(message.text, translation):
 			problems.append(Problem(message, "placeholders or tags differ"))
 	return problems
@@ -84,11 +100,21 @@ def get_messages() -> list[Message]:
 	return list(messages.values())
 
 
+# //// Neoffice — added: where the translations of a language live (a CSV for Arabic, a PO for the others).
+def get_translation_file(lang: str) -> Path:
+	"""The file that holds Commera's own translations in `lang`: the CSV when there is one, else the PO."""
+	path = TRANSLATIONS_DIR / f"{lang}.csv"
+	return path if path.exists() else LOCALE_DIR / f"{lang}.po"
+
+
 def get_app_translations(lang: str) -> dict[str, str]:
 	"""Commera's own translation file, keyed as Frappe keys it: `text` or `text:context`."""
 	path = TRANSLATIONS_DIR / f"{lang}.csv"
 	if not path.exists():
-		return {}
+		# //// Neoffice — a language without a CSV is a PO language. A fuzzy entry is not compiled, so it says nothing.
+		return {
+			key: message.string for key, message in read_po_messages(lang).items() if is_translated(message)
+		}
 	translations = {}
 	for row in read_csv_file(path):
 		if len(row) < 2:
@@ -97,6 +123,50 @@ def get_app_translations(lang: str) -> dict[str, str]:
 		context = row[2] if len(row) > 2 else None
 		translations[f"{text}:{context}" if context else text] = translation
 	return translations
+
+
+# //// Neoffice — added: the PO side of the check (the PO catalogs, the fuzzy entries, the words left empty).
+def read_po_messages(lang: str, path: Path | None = None) -> dict:
+	"""{key: Babel message} of a PO file, keyed as Frappe keys it. Plural entries have no place in Commera's UI."""
+	path = path or LOCALE_DIR / f"{lang}.po"
+	if not path.exists():
+		return {}
+	with open(path, "rb") as file:
+		catalog = read_po(file)
+	return {
+		f"{message.id}:{message.context}" if message.context else message.id: message
+		for message in catalog
+		if message.id and isinstance(message.id, str)
+	}
+
+
+def is_translated(message) -> bool:
+	return bool(message.string) and isinstance(message.string, str) and not message.fuzzy
+
+
+def get_left_empty(lang: str) -> set[str]:
+	"""Keys a PO language leaves untranslated on purpose: a word said through a context, one in `keep_empty.txt`
+	(another app of the fleet translates it), and a fuzzy entry marked `no opinion on purpose`."""
+	if (TRANSLATIONS_DIR / f"{lang}.csv").exists():
+		return set()
+	po = read_po_messages(lang)
+	left_empty = {
+		key for key, message in po.items() if message.fuzzy and NO_OPINION in " ".join(message.user_comments)
+	}
+	pot = read_po_messages(lang, POT_FILE)
+	contexted = {message.id for message in pot.values() if message.context}
+	declared = read_keep_empty()
+	for message in pot.values():
+		if not message.context and (message.id in contexted or message.id in declared):
+			left_empty.add(message.id)
+	return left_empty
+
+
+def read_keep_empty() -> set[str]:
+	if not KEEP_EMPTY_FILE.exists():
+		return set()
+	lines = KEEP_EMPTY_FILE.read_text(encoding="utf-8").splitlines()
+	return {line.strip() for line in lines if line.strip() and not line.lstrip().startswith("#")}
 
 
 def get_source_files() -> list[Path]:
