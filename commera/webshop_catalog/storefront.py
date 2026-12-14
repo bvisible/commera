@@ -1,0 +1,78 @@
+# //// Neoffice — added file (no upstream equivalent)
+"""What a product page and a product card say beyond Commera's own: price on request and backorder.
+
+Every function answers an empty result when its part is off, so the payloads stay what they were.
+"""
+
+import frappe
+from frappe.utils import create_batch, flt
+
+from commera.webshop_catalog.keys import is_on
+
+PRICE_ON_REQUEST_FIELD = "custom_price_on_request"
+IN_CLAUSE_CHUNK_SIZE = 1000
+
+
+def get_on_request_item_codes(item_codes) -> set[str]:
+	"""The items the merchant flagged "price on request", all at once; empty when the part is off."""
+	if not is_on("price_on_request") or not item_codes or not has_item_field(PRICE_ON_REQUEST_FIELD):
+		return set()
+	flagged = set()
+	for item_code_chunk in create_batch(list(item_codes), IN_CLAUSE_CHUNK_SIZE):
+		flagged.update(
+			frappe.get_all(
+				"Item", filters={"name": ["in", item_code_chunk], PRICE_ON_REQUEST_FIELD: 1}, pluck="name"
+			)
+		)
+	return flagged
+
+
+def is_on_request(item_code: str) -> bool:
+	return bool(
+		is_on("price_on_request") and frappe.get_cached_value("Item", item_code, PRICE_ON_REQUEST_FIELD)
+	)
+
+
+def has_item_field(fieldname: str) -> bool:
+	return bool(frappe.get_meta("Item").has_field(fieldname))
+
+
+def get_variant_flags(item_code: str, price: float | None, stock: dict) -> dict:
+	"""Flags for one size: on request when flagged and unpriced, on backorder when it sells beyond an empty shelf."""
+	flags = {}
+	if price is None and is_on_request(item_code):
+		flags["price_on_request"] = True
+	if stock.get("backorder") and flt(stock.get("stock_qty")) <= 0:
+		flags["backorder"] = True
+	return flags
+
+
+def get_product_flags(variants: list[dict]) -> dict:
+	"""Flags for a product page: on request when no size is priced and one is flagged, else per size."""
+	flags = {}
+	if any(variant.get("price_on_request") for variant in variants) and all(
+		variant["price"] is None for variant in variants
+	):
+		flags["price_on_request"] = True
+		flags["contact"] = get_contact()
+	if any(variant.get("backorder") for variant in variants):
+		flags["backorder"] = True
+	return flags
+
+
+def get_card_flags(card: dict, price: float | None) -> dict:
+	"""Flags for a product card, from the sizes it holds."""
+	flags = {}
+	if is_on("price_on_request") and price is None:
+		flagged = get_on_request_item_codes([size["item_code"] for size in card["sizes"]])
+		if flagged:
+			flags["price_on_request"] = True
+	return flags
+
+
+def get_contact() -> dict:
+	"""Where a shopper asks for a price: the shop's own contact details."""
+	email, phone = frappe.get_cached_value(
+		"Commera Settings", "Commera Settings", ("contact_email", "contact_phone")
+	)
+	return {"email": email or None, "phone": phone or None}

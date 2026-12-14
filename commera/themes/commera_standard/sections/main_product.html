@@ -2,6 +2,8 @@
 {% from "components/macros/breadcrumbs.html" import breadcrumbs %}
 {% from "components/macros/icons.html" import icon, spinner %}
 {% from "components/macros/image.html" import image with context %}
+{# //// Neoffice — extra panels of the webshop's catalogue: specifications, tabs, offers, videos. #}
+{% from "components/macros/product_extras.html" import extra_panels with context %}
 {% if product is defined and product %}
 {% set colour_option = product.options | selectattr("values") | selectattr("values.0.handle") | first %}
 {% set size_option = product.options | reject("equalto", colour_option) | first %}
@@ -41,12 +43,17 @@
 			<p class="eyebrow mt-5"><bdi>{{ product.vendor }}</bdi></p>
 			{% endif %}
 			<h1 class="{{ 'mt-1.5' if theme.show_vendor and product.vendor else 'mt-4' }} text-6xl leading-tight tracking-tight [overflow-wrap:anywhere] md:text-7xl"><bdi>{{ product.title }}</bdi></h1>
+			{# //// Neoffice — the webshop's short description, one line under the title. #}
+			{% if product.content and product.content.short_description %}<p dir="auto" class="mt-3 max-w-[62ch] text-md text-ink-gray-7"><bdi>{{ product.content.short_description }}</bdi></p>{% endif %}
+			{# //// Neoffice — price on request: no price to show, a way to ask below (only when the shop switched it on). #}
+			{% if product.price_on_request %}<p class="mt-4 text-4xl font-semibold text-ink-gray-9">{{ _("Price on request") }}</p>{% else %}
 			<p class="tabular mt-4 flex flex-wrap items-center gap-x-3 gap-y-1">
 				<span class="text-4xl font-semibold text-ink-gray-9"><span x-show="compare_at_price" class="sr-only">{{ _("Sale price") }}</span><span x-show="!compare_at_price" class="sr-only">{{ _("Price") }}</span><span x-html="money(price)">{{ commera.format.money_html(shown_price, product.currency) if shown_price is not none }}</span></span>
 				{% if product.unit %}<span class="text-lg text-ink-gray-6">{{ _("per {0}").format(_(product.unit)) }}</span>{% endif %}
 				<span x-show="compare_at_price" class="text-lg text-ink-gray-6 line-through"><span class="sr-only">{{ _("Regular price") }}</span><span x-html="money(compare_at_price)"></span></span>
 				<span x-show="compare_at_price" x-text="'−' + discount + '%'" dir="ltr" class="inline-flex h-6 items-center rounded-full bg-surface-red-2 px-2 text-xs font-semibold text-ink-red-7"></span>
 			</p>
+			{% endif %}{# //// Neoffice — closes the price-on-request branch #}
 			<p class="mt-1.5 text-base text-ink-gray-6">{{ _("Shipping and taxes calculated at checkout.") }}</p>
 			{% if section.settings.show_rating and product.rating.count %}
 			<p class="mt-2 flex items-center gap-1.5 text-base text-ink-gray-6">{{ icon("star", "size-4 fill-current text-ink-gray-9") }}{{ _("{0} · {1} reviews").format(product.rating.average | round(1), product.rating.count) }}</p>
@@ -77,6 +84,13 @@
 			</div>
 			{% endif %}
 
+			{# //// Neoffice — price on request: the shop's contact details replace the cart buttons. #}
+			{% if product.price_on_request %}
+			<div class="mt-8 flex flex-wrap gap-2">
+				{% if product.contact and product.contact.email %}<a href="mailto:{{ product.contact.email }}?subject={{ product.title | urlencode }}" class="button-primary min-w-0 flex-1 text-center">{{ _("Ask for a price") }}</a>{% endif %}
+				{% if product.contact and product.contact.phone %}<a href="tel:{{ product.contact.phone }}" class="button-secondary min-w-0 flex-1 text-center"><bdi>{{ product.contact.phone }}</bdi></a>{% endif %}
+			</div>
+			{% else %}
 			<div class="mt-8 flex flex-wrap gap-2">
 				{% if section.settings.show_quantity %}
 				<div class="flex h-12 items-center rounded-lg border border-outline-gray-3">
@@ -90,7 +104,9 @@
 						<span x-show="(!variant || variant.available) && !added">{{ _("Add to cart") }}</span>
 						<span x-cloak x-show="added" x-transition.opacity.duration.150ms class="inline-flex items-center gap-1.5">{{ icon("check", "size-4") }}{{ _("Added") }}</span>
 						<span x-cloak x-show="variant && !variant.available && variant.price !== null">{{ _("Sold out") }}</span>
-				<span x-cloak x-show="variant && variant.price === null">{{ _("Unavailable") }}</span>
+				<span x-cloak x-show="variant && variant.price === null && !variant.price_on_request">{{ _("Unavailable") }}</span>
+				{# //// Neoffice — a size on request says so instead of "Unavailable". #}
+				<span x-cloak x-show="variant && variant.price_on_request">{{ _("Price on request") }}</span>
 					</span>
 					{{ spinner("busy === 'add_to_cart'", "size-5 text-on-brand", overlay=true) }}
 				</button>
@@ -98,9 +114,12 @@
 				<button type="button" @click="toggle_wishlist()" :disabled="wishlist_busy" :aria-pressed="saved" :aria-busy="wishlist_busy" :class="saved && '[&_svg]:fill-current'" class="relative grid size-12 shrink-0 place-items-center rounded-lg border border-outline-gray-3 bg-surface-base text-ink-gray-8 hover:border-outline-gray-3 aria-busy:text-transparent" aria-label="{{ _('Add to wishlist') }}">{{ icon("heart") }}{{ spinner("wishlist_busy", "size-5 text-ink-gray-8 *:fill-none", overlay=true) }}</button>
 				{% endif %}
 			</div>
+			{% endif %}{# //// Neoffice — closes the price-on-request branch #}
 			<p x-cloak x-show="missing_size" class="mt-2 text-base text-ink-red-7">{{ _("Choose a size first.") }}</p>
 			<p x-cloak x-show="error" x-text="error" class="mt-2 text-base text-ink-red-7" role="alert"></p>
 			<p x-cloak x-show="variant?.available && variant?.quantity_available !== null && (variant?.quantity_available <= 3 || at_stock_limit)" aria-live="polite" data-template="{{ _('Only {0} left') }}" x-text="$el.dataset.template.replace('{0}', variant?.quantity_available)" class="mt-2 text-base text-ink-gray-6"></p>
+			{# //// Neoffice — backorder: the size is out of stock and still orderable. #}
+			<p x-cloak x-show="variant?.backorder" aria-live="polite" class="mt-2 text-base text-ink-gray-6">{{ _("On backorder: it ships when it is back in stock.") }}</p>
 
 			<div x-data='accordion({{ section.id | tojson }})' x-on:commera:block:select="select($event)" class="mt-10 border-t border-outline-gray-2">
 				{% if product.description_html %}
@@ -109,6 +128,8 @@
 					<div x-show="open === 'description'" x-collapse.duration.300ms><div dir="auto" class="rich-text max-w-[62ch] pb-5 text-p-md text-ink-gray-7">{{ product.description_html | safe }}</div></div>
 				</div>
 				{% endif %}
+				{# //// Neoffice — specifications, tabs, offers and videos, only when their parts are on. #}
+				{{ extra_panels(product) }}
 				{% for block in section.blocks %}
 				<div class="border-b border-outline-gray-2" data-accordion-key="block-{{ loop.index }}"{{ block.editor_attributes }}>
 					<button type="button" @click="open = open === 'block-{{ loop.index }}' ? '' : 'block-{{ loop.index }}'" :aria-expanded="open === 'block-{{ loop.index }}'" class="flex h-14 w-full items-center justify-between text-md font-medium"><bdi>{{ _("Shipping & returns") if block.settings.title == "Shipping & returns" else block.settings.title | e }}</bdi><span :class="open === 'block-{{ loop.index }}' && 'rotate-180'" class="transition-transform duration-200">{{ icon("down", "size-4") }}</span></button>
@@ -119,6 +140,8 @@
 		</div>
 	</div>
 
+	{# //// Neoffice — price on request: no cart button in the sticky bar either. #}
+	{% if not product.price_on_request %}
 	<div x-cloak x-show="add_button_passed" {{ bar() }} class="fixed inset-x-0 bottom-0 z-30 flex items-center gap-3 border-t border-outline-gray-2 bg-surface-base/95 px-4 pb-[max(0.75rem,env(safe-area-inset-bottom))] pt-3 shadow-lg backdrop-blur lg:hidden">
 		{{ image((product.images or [None])[0], "", 160, "size-12 shrink-0 rounded-lg " ~ fit) }}
 		<div class="min-w-0 flex-1">
@@ -130,10 +153,13 @@
 				<span x-show="(!variant || variant.available) && !added">{{ _("Add to cart") }}</span>
 				<span x-cloak x-show="added" x-transition.opacity.duration.150ms class="inline-flex items-center gap-1.5">{{ icon("check", "size-4") }}{{ _("Added") }}</span>
 				<span x-cloak x-show="variant && !variant.available && variant.price !== null">{{ _("Sold out") }}</span>
-				<span x-cloak x-show="variant && variant.price === null">{{ _("Unavailable") }}</span>
+				<span x-cloak x-show="variant && variant.price === null && !variant.price_on_request">{{ _("Unavailable") }}</span>
+				{# //// Neoffice — a size on request says so instead of "Unavailable". #}
+				<span x-cloak x-show="variant && variant.price_on_request">{{ _("Price on request") }}</span>
 			</span>
 			{{ spinner("busy === 'add_to_cart'", "size-5 text-on-brand", overlay=true) }}
 		</button>
 	</div>
+	{% endif %}{# //// Neoffice — closes the price-on-request branch #}
 </section>
 {% endif %}

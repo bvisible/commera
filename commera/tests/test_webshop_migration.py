@@ -1,0 +1,564 @@
+# //// Neoffice — added file (no upstream equivalent)
+
+# M1 to M5 of the webshop migration: settings, draft products, categories, page data, publication.
+# Behind `commera_webshop_migration`, idempotent and reversible; the Items, prices and stock never move.
+
+from unittest.mock import patch
+
+import frappe
+from frappe.custom.doctype.custom_field.custom_field import create_custom_fields
+
+from commera import webshop_migration
+from commera.tests import webshop_stand_ins
+from commera.tests.test_webshop_preflight import PreflightTestCase
+from commera.tests.webshop_catalog_support import keys_on
+from commera.webshop_catalog import migration
+from commera.webshop_catalog.fields import install_fields
+
+CONTENT_KEYS = ("descriptions", "videos", "tabs", "offers", "backorder", "price_on_request")
+
+
+class MigrationCase(PreflightTestCase):
+	@classmethod
+	def setUpClass(cls):
+		super().setUpClass()
+		cls.created_stand_ins = webshop_stand_ins.ensure()
+		install_fields("migration", *CONTENT_KEYS)
+		create_custom_fields(
+			{
+				"Item Group": [
+					{"fieldname": "show_in_website", "fieldtype": "Check", "label": "Show In Website"},
+					{"fieldname": "weightage", "fieldtype": "Int", "label": "Weightage"},
+				]
+			}
+		)
+		frappe.db.commit()
+
+	@classmethod
+	def tearDownClass(cls):
+		super().tearDownClass()
+		webshop_stand_ins.drop(cls.created_stand_ins)
+
+	def setUp(self):
+		super().setUp()
+		patcher = patch.object(frappe.db, "commit")
+		patcher.start()
+		self.addCleanup(patcher.stop)
+		frappe.local.lang = "en"
+		self.template, self.variants = self.make_template()
+		self.plain = self.make_priced_plain_item()
+
+	def publish(self, *item_codes, **fields):
+		for item_code in item_codes:
+			self.make_website_item(item_code, published=1, **fields)
+
+	def run_migration(self, *steps, keys=()):
+		with keys_on("migration", *keys):
+			return migration.run(steps or None)
+
+	def get_pages(self, product):
+		return frappe.get_all(
+			"Style Attribute Variant",
+			filters={"item_style": product},
+			fields=["name", "is_published", "route"],
+		)
+
+	def get_sizes(self, page):
+		return frappe.get_all("Color Size Item", filters={"parent": page}, pluck="item_code")
+
+	def count(self, doctype, **filters):
+		return frappe.db.count(doctype, filters)
+
+
+class TestTheKeyAndTheBridge(MigrationCase):
+	def test_with_the_key_off_the_tool_refuses_and_writes_nothing(self):
+		self.publish(self.template, *self.variants)
+		before = self.count("Style Attribute Configurator")
+
+		with self.assertRaises(frappe.ValidationError):
+			migration.run()
+
+		self.assertEqual(self.count("Style Attribute Configurator"), before)
+
+	def test_with_the_key_off_the_bridge_does_nothing(self):
+		self.assertEqual(webshop_migration.apply_webshop_extras([self.plain]), {})
+
+	def test_a_site_without_the_webshop_has_nothing_to_migrate(self):
+		with (
+			keys_on("migration"),
+			patch.object(migration.preflight, "is_webshop_installed", return_value=False),
+		):
+			with self.assertRaises(frappe.ValidationError):
+				migration.run()
+
+
+class TestSettings(MigrationCase):
+	def setUp(self):
+		super().setUp()
+		for fieldname in ("sale_price_list", "default_price_list", "ecommerce_warehouse"):
+			frappe.db.set_single_value("Commera Settings", fieldname, None)
+		self.leaf = frappe.db.get_value("Warehouse", {"is_group": 0}, "name")
+		webshop = frappe.get_doc("Webshop Settings")
+		webshop.price_list = self.sale_price_list
+		webshop.compare_at_price_list = self.default_price_list
+		webshop.save()
+		self.publish(self.plain, website_warehouse=self.leaf)
+
+	def get_setting(self, fieldname):
+		return frappe.db.get_single_value("Commera Settings", fieldname)
+
+	def test_empty_settings_are_filled_from_the_webshop(self):
+		report = self.run_migration("settings")
+
+		self.assertEqual(self.get_setting("sale_price_list"), self.sale_price_list)
+		self.assertEqual(self.get_setting("default_price_list"), self.default_price_list)
+		self.assertEqual(self.get_setting("ecommerce_warehouse"), self.leaf)
+		self.assertEqual(
+			sorted(report["settings"]["set"]),
+			["default_price_list", "ecommerce_warehouse", "sale_price_list"],
+		)
+
+	def test_without_a_compare_at_list_the_default_list_is_the_sale_list(self):
+		webshop = frappe.get_doc("Webshop Settings")
+		webshop.compare_at_price_list = None
+		webshop.save()
+
+		self.run_migration("settings")
+
+		self.assertEqual(self.get_setting("default_price_list"), self.sale_price_list)
+
+	def test_a_setting_already_made_is_never_changed(self):
+		frappe.db.set_single_value("Commera Settings", "sale_price_list", self.default_price_list)
+
+		report = self.run_migration("settings")
+
+		self.assertEqual(self.get_setting("sale_price_list"), self.default_price_list)
+		self.assertNotIn("sale_price_list", report["settings"]["set"])
+
+	def test_rolling_back_restores_what_was_there(self):
+		frappe.db.set_single_value("Commera Settings", "ecommerce_warehouse", self.leaf)
+		self.run_migration("settings")
+
+		with keys_on("migration"):
+			migration.rollback(["settings"])
+
+		self.assertEqual(self.get_setting("sale_price_list") or None, None)
+		self.assertEqual(self.get_setting("ecommerce_warehouse"), self.leaf)
+
+
+class TestProducts(MigrationCase):
+	def test_a_template_becomes_one_draft_page_per_colour_with_its_published_sizes(self):
+		self.publish(self.template, *self.variants)
+
+		report = self.run_migration("products")
+
+		pages = self.get_pages(self.template)
+		self.assertEqual(report["products"]["imported"], 1)
+		self.assertTrue(pages)
+		self.assertFalse(any(page.is_published for page in pages))
+		self.assertEqual(
+			sorted({code for page in pages for code in self.get_sizes(page.name)}), sorted(self.variants)
+		)
+
+	def test_a_variant_that_is_not_published_is_not_sold(self):
+		self.publish(self.template, self.variants[0])
+
+		self.run_migration("products")
+
+		sold = {code for page in self.get_pages(self.template) for code in self.get_sizes(page.name)}
+		self.assertEqual(sold, {self.variants[0]})
+
+	def test_a_simple_item_becomes_one_draft_page(self):
+		self.publish(self.plain)
+
+		self.run_migration("products")
+
+		self.assertEqual(len(self.get_pages(self.plain)), 1)
+
+	def test_a_blocked_product_is_left_out_and_said_so(self):
+		frappe.db.set_value("Item", self.plain, "disabled", 1)
+		self.publish(self.plain)
+
+		report = self.run_migration("products")
+
+		self.assertEqual(self.get_pages(self.plain), [])
+		self.assertEqual(report["products"]["left_out"][self.plain], ["not_for_sale"])
+
+	def test_running_again_makes_nothing_more(self):
+		self.publish(self.template, *self.variants)
+		self.publish(self.plain)
+		self.run_migration("products")
+		pages = self.count("Style Attribute Variant")
+
+		report = self.run_migration("products")
+
+		self.assertEqual(self.count("Style Attribute Variant"), pages)
+		self.assertEqual(report["products"]["imported"], 0)
+
+	def test_the_items_prices_and_stock_do_not_move(self):
+		self.publish(self.template, *self.variants)
+		self.publish(self.plain)
+		before = [self.count(doctype) for doctype in ("Item", "Item Price", "Bin")]
+
+		self.run_migration("products")
+
+		self.assertEqual([self.count(doctype) for doctype in ("Item", "Item Price", "Bin")], before)
+
+	def test_rolling_back_removes_what_the_run_made_and_nothing_else(self):
+		self.publish(self.template, *self.variants)
+		pages = self.count("Style Attribute Variant")
+		configurators = self.count("Style Attribute Configurator")
+		self.run_migration("products")
+
+		with keys_on("migration"):
+			report = migration.rollback(["products"])
+
+		self.assertEqual(self.count("Style Attribute Variant"), pages)
+		self.assertEqual(self.count("Style Attribute Configurator"), configurators)
+		self.assertGreater(report["products"]["removed_pages"], 0)
+		self.assertTrue(frappe.db.exists("Item", self.template))
+
+	def test_a_product_with_no_price_on_request_key_stays_blocked(self):
+		frappe.db.delete("Item Price", {"item_code": self.plain})
+		self.publish(self.plain)
+
+		report = self.run_migration("products")
+
+		self.assertEqual(report["products"]["left_out"][self.plain], ["no_public_price"])
+
+	def test_with_the_price_on_request_key_an_unpriced_product_comes_and_is_flagged(self):
+		frappe.db.delete("Item Price", {"item_code": self.plain})
+		self.publish(self.plain)
+
+		report = self.run_migration("products", "pages", keys=("price_on_request",))
+
+		self.assertEqual(len(self.get_pages(self.plain)), 1)
+		self.assertEqual(frappe.db.get_value("Item", self.plain, "custom_price_on_request"), 1)
+		self.assertNotIn(self.plain, report["products"]["left_out"])
+
+	def test_a_gift_card_is_never_put_on_request(self):
+		frappe.db.delete("Item Price", {"item_code": self.plain})
+		self.publish(self.plain, is_gift_card=1)
+
+		report = self.run_migration("products", keys=("price_on_request",))
+
+		self.assertIn(self.plain, report["products"]["left_out"])
+		self.assertEqual(self.get_pages(self.plain), [])
+
+
+class TestPages(MigrationCase):
+	def setUp(self):
+		super().setUp()
+		self.publish(
+			self.plain,
+			web_item_name="Oak Table",
+			seo_title="Oak Table | Shop",
+			seo_description="A solid oak table.",
+			short_description="Solid oak",
+			web_long_description="<p>Made to last</p>",
+			on_backorder=1,
+		)
+		self.run_migration("products")
+		self.page = self.get_pages(self.plain)[0].name
+
+	def apply(self, *keys):
+		return self.run_migration("pages", keys=keys)
+
+	def get_page_value(self, fieldname):
+		return frappe.db.get_value("Style Attribute Variant", self.page, fieldname)
+
+	def test_the_name_and_the_meta_tags_are_copied(self):
+		self.apply()
+
+		self.assertEqual(self.get_page_value("display_name"), "Oak Table")
+		self.assertEqual(self.get_page_value("meta_title"), "Oak Table | Shop")
+		self.assertEqual(self.get_page_value("meta_description"), "A solid oak table.")
+
+	def test_the_route_follows_the_name_only_when_that_key_is_on(self):
+		self.apply()
+		self.assertNotEqual(self.get_page_value("route"), "oak-table")
+
+		self.apply("slug_from_name")
+
+		self.assertEqual(self.get_page_value("route"), "oak-table")
+
+	def test_the_pictures_are_added_once(self):
+		slideshow = frappe.get_doc(
+			{
+				"doctype": "Website Slideshow",
+				"slideshow_name": f"Migration {self.suffix}",
+				"slideshow_items": [{"image": "/files/one.jpg"}, {"image": "/files/two.jpg"}],
+			}
+		).insert()
+		frappe.db.set_value("Website Item", {"item_code": self.plain}, "slideshow", slideshow.name)
+		frappe.db.set_value("Website Item", {"item_code": self.plain}, "website_image", "/files/main.jpg")
+
+		self.apply()
+		self.apply()
+
+		images = frappe.get_all(
+			"Website Slideshow Item",
+			filters={"parent": self.page, "parenttype": "Style Attribute Variant"},
+			pluck="image",
+		)
+		for image in ("/files/main.jpg", "/files/one.jpg", "/files/two.jpg"):
+			self.assertEqual(images.count(image), 1)
+
+	def test_descriptions_go_to_the_items_fields_when_their_key_is_on(self):
+		self.apply()
+		self.assertFalse(frappe.db.get_value("Item", self.plain, "custom_short_description"))
+
+		self.apply("descriptions")
+
+		self.assertEqual(frappe.db.get_value("Item", self.plain, "custom_short_description"), "Solid oak")
+		self.assertEqual(
+			frappe.db.get_value("Item", self.plain, "custom_long_description"), "<p>Made to last</p>"
+		)
+
+	def test_the_page_content_is_folded_into_the_long_description_when_there_is_none(self):
+		frappe.db.set_value(
+			"Website Item",
+			{"item_code": self.plain},
+			{"web_long_description": "", "website_content": "<p>Page body</p>"},
+		)
+
+		self.apply("descriptions")
+
+		self.assertEqual(
+			frappe.db.get_value("Item", self.plain, "custom_long_description"), "<p>Page body</p>"
+		)
+
+	def test_videos_tabs_and_offers_follow_their_own_keys(self):
+		webshop_item = frappe.get_doc("Website Item", {"item_code": self.plain})
+		webshop_item.append(
+			"videos", {"source": "YouTube", "url": "https://videos.example.test/a", "title": "Demo"}
+		)
+		webshop_item.append("tabs", {"label": "Care", "content": "<p>Wash</p>"})
+		webshop_item.append(
+			"offers", {"offer_title": "Free shipping", "offer_subtitle": "", "offer_details": "Soon"}
+		)
+		webshop_item.save()
+
+		self.apply("tabs")
+		self.apply("tabs")
+
+		blocks = frappe.get_all(
+			"Commera Product Block", filters={"parent": self.plain}, fields=["block_type", "title", "content"]
+		)
+		self.assertEqual([(block.block_type, block.title) for block in blocks], [("Tab", "Care")])
+
+		self.apply("videos", "offers")
+
+		kinds = sorted(
+			block.block_type
+			for block in frappe.get_all(
+				"Commera Product Block", filters={"parent": self.plain}, fields=["block_type"]
+			)
+		)
+		self.assertEqual(kinds, ["Offer", "Tab", "Video"])
+
+	def test_the_backorder_flag_is_copied_only_with_its_key(self):
+		self.apply()
+		self.assertFalse(frappe.db.get_value("Item", self.plain, "custom_on_backorder"))
+
+		self.apply("backorder")
+
+		self.assertEqual(frappe.db.get_value("Item", self.plain, "custom_on_backorder"), 1)
+
+	def test_recommended_products_are_linked_to_their_pages(self):
+		other = self.make_priced_plain_item()
+		self.publish(other)
+		self.run_migration("products")
+		other_page = self.get_pages(other)[0].name
+		webshop_item = frappe.get_doc("Website Item", {"item_code": self.plain})
+		webshop_item.append(
+			"recommended_items",
+			{"website_item": frappe.db.get_value("Website Item", {"item_code": other}, "name")},
+		)
+		webshop_item.save()
+
+		self.apply()
+		self.apply()
+
+		configurator = frappe.db.get_value("Style Attribute Variant", self.page, "configurator")
+		linked = frappe.get_all("Recommended Variant", filters={"parent": configurator}, pluck="item_variant")
+		self.assertEqual(linked, [other_page])
+
+	def test_running_again_changes_nothing(self):
+		self.apply("descriptions", "slug_from_name")
+		modified = self.get_page_value("modified")
+
+		report = self.apply("descriptions", "slug_from_name")
+
+		self.assertEqual(self.get_page_value("modified"), modified)
+		self.assertEqual(sum(report["pages"].values()), 0)
+
+	def test_rolling_back_gives_the_old_values_back(self):
+		before = {name: self.get_page_value(name) for name in ("display_name", "meta_title", "route")}
+		self.apply("descriptions", "slug_from_name")
+
+		with keys_on("migration"):
+			migration.rollback(["pages"])
+
+		self.assertEqual({name: self.get_page_value(name) for name in before}, before)
+		self.assertFalse(frappe.db.get_value("Item", self.plain, "custom_short_description"))
+
+	def test_the_bridge_applies_the_page_data_of_a_batch_the_importer_made(self):
+		with keys_on("migration"):
+			counts = webshop_migration.apply_webshop_extras([self.plain])
+
+		self.assertEqual(self.get_page_value("display_name"), "Oak Table")
+		self.assertIsInstance(counts, dict)
+
+
+class TestCategories(MigrationCase):
+	def setUp(self):
+		super().setUp()
+		self.parent_group = self.make_group("Shop Parent", weightage=2)
+		self.child_group = self.make_group("Shop Child", parent=self.parent_group, weightage=1)
+		self.hidden_group = self.make_group("Hidden Group", show=0)
+		frappe.db.set_value("Item", self.plain, "item_group", self.child_group)
+		self.publish(self.plain)
+		self.run_migration("products")
+
+	def make_group(self, label, parent="All Item Groups", show=1, weightage=0):
+		group = frappe.new_doc("Item Group")
+		group.item_group_name = f"{label} {self.suffix}"
+		group.parent_item_group = parent
+		group.custom_displayname = group.item_group_name
+		group.show_in_website = show
+		group.weightage = weightage
+		return group.insert().name
+
+	def get_menu(self):
+		return frappe.get_all(
+			"Commera Menu",
+			filters={"title": migration.MENU_TITLE},
+			fields=["name", "menu_type", "parent_commera_menu"],
+		)
+
+	def test_a_shop_group_gets_a_collection_and_a_menu_entry_under_its_parent(self):
+		self.run_migration("categories")
+
+		titles = frappe.get_all(
+			"Commera Menu",
+			filters={"title": ["like", f"%{self.suffix}"]},
+			fields=["title", "parent_commera_menu"],
+		)
+		by_title = {row.title: row.parent_commera_menu for row in titles}
+		self.assertIn(f"Shop Child {self.suffix}", by_title)
+		self.assertEqual(
+			by_title[f"Shop Child {self.suffix}"],
+			frappe.db.get_value("Commera Menu", {"title": f"Shop Parent {self.suffix}"}),
+		)
+		self.assertNotIn(f"Hidden Group {self.suffix}", by_title)
+
+	def test_the_menu_is_made_but_not_put_on_the_storefront(self):
+		live = frappe.db.get_single_value("Shop Theme Settings", "header_menu")
+
+		self.run_migration("categories")
+
+		self.assertEqual(self.get_menu()[0].menu_type, "Header")
+		self.assertEqual(frappe.db.get_single_value("Shop Theme Settings", "header_menu"), live)
+
+	def test_the_item_groups_are_never_moved(self):
+		parents = dict(frappe.get_all("Item Group", fields=["name", "parent_item_group"], as_list=True))
+
+		self.run_migration("categories")
+
+		self.assertEqual(
+			dict(frappe.get_all("Item Group", fields=["name", "parent_item_group"], as_list=True)), parents
+		)
+
+	def test_an_extra_group_of_the_website_item_files_the_product_there(self):
+		extra = self.make_group("Extra Group")
+		webshop_item = frappe.get_doc("Website Item", {"item_code": self.plain})
+		webshop_item.append("website_item_groups", {"item_group": extra})
+		webshop_item.save()
+
+		self.run_migration("categories")
+
+		collection = frappe.db.get_value("Commera Collection", {"title": extra})
+		configurator = frappe.db.get_value(
+			"Style Attribute Variant", self.get_pages(self.plain)[0].name, "configurator"
+		)
+		self.assertTrue(
+			frappe.db.exists("Collection Product", {"parent": collection, "product": configurator})
+		)
+
+	def test_running_again_makes_no_second_menu(self):
+		self.run_migration("categories")
+		entries = self.count("Commera Menu")
+
+		self.run_migration("categories")
+
+		self.assertEqual(self.count("Commera Menu"), entries)
+
+	def test_rolling_back_removes_the_menu_and_the_collections_it_made(self):
+		menus, collections = self.count("Commera Menu"), self.count("Commera Collection")
+		self.run_migration("categories")
+
+		with keys_on("migration"):
+			migration.rollback(["categories"])
+
+		self.assertEqual(self.count("Commera Menu"), menus)
+		self.assertEqual(self.count("Commera Collection"), collections)
+
+
+class TestPublication(MigrationCase):
+	def setUp(self):
+		super().setUp()
+		self.unpriced = self.make_priced_plain_item()
+		frappe.db.delete("Item Price", {"item_code": self.unpriced})
+		self.publish(self.plain, self.unpriced)
+
+	def test_ready_pages_go_live_and_the_others_stay_drafts_with_their_reason(self):
+		self.run_migration("products", keys=("price_on_request",))
+		frappe.db.set_value("Item", self.unpriced, "custom_price_on_request", 0)
+
+		report = self.run_migration("publication")
+
+		self.assertTrue(all(page.is_published for page in self.get_pages(self.plain)))
+		self.assertFalse(any(page.is_published for page in self.get_pages(self.unpriced)))
+		self.assertEqual(report["publication"]["published"], 1)
+		self.assertEqual(
+			[row["item_template"] for row in report["publication"]["not_published"]], [self.unpriced]
+		)
+
+	def test_a_page_the_merchant_published_before_is_not_ours_to_unpublish(self):
+		self.run_migration("products")
+		self.run_migration("publication")
+
+		with keys_on("migration"):
+			report = migration.rollback(["publication"])
+
+		self.assertFalse(any(page.is_published for page in self.get_pages(self.plain)))
+		self.assertEqual(report["publication"]["unpublished"], 1)
+
+
+class TestEverythingTogether(MigrationCase):
+	def test_the_whole_run_then_the_whole_rollback_leave_the_site_as_it_was(self):
+		self.publish(self.template, *self.variants)
+		self.publish(self.plain, web_item_name="Oak Table")
+		counts = {
+			doctype: self.count(doctype)
+			for doctype in (
+				"Item",
+				"Item Price",
+				"Bin",
+				"Style Attribute Variant",
+				"Commera Collection",
+				"Commera Menu",
+			)
+		}
+
+		with keys_on("migration", "slug_from_name"):
+			report = migration.run()
+		self.assertEqual(report["publication"]["published"], 2)
+		self.assertEqual(self.count("Item"), counts["Item"])
+		self.assertEqual(self.count("Item Price"), counts["Item Price"])
+
+		with keys_on("migration"):
+			migration.rollback()
+
+		self.assertEqual({doctype: self.count(doctype) for doctype in counts}, counts)

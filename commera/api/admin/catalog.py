@@ -75,6 +75,9 @@ from commera.utils import (
 	get_product_covers,
 	get_store_currency,
 )
+from commera.webshop_catalog.storefront import (
+	get_on_request_item_codes,  # //// Neoffice — see get_publish_blockers
+)
 
 PAGE_LENGTH = 20
 BULK_PRODUCT_LIMIT = 100
@@ -1067,12 +1070,16 @@ def get_publish_blockers(variant_names: list) -> dict[str, list[str]]:
 		):
 			item_codes_by_variant[row.parent].append(cstr(row.item_code))
 
-	rates = get_buyable_rates([code for codes in item_codes_by_variant.values() for code in codes])
+	all_item_codes = [code for codes in item_codes_by_variant.values() for code in codes]
+	rates = get_buyable_rates(all_item_codes)
+	# //// Neoffice — a size flagged "price on request" is published with no price.
+	on_request = get_on_request_item_codes(all_item_codes)
 	blockers = {}
 	for name, item_codes in item_codes_by_variant.items():
 		if not item_codes:
 			blockers[name] = [_("Add at least one size")]
-		elif any(rates.get(item_code, 0) <= 0 for item_code in item_codes):
+		# //// Neoffice — a size on request needs no price.
+		elif any(rates.get(item_code, 0) <= 0 and item_code not in on_request for item_code in item_codes):
 			blockers[name] = [_("Add a price before publishing")]
 		else:
 			blockers[name] = []

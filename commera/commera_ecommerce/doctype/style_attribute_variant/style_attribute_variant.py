@@ -16,6 +16,7 @@ from commera.api.variant_pricing import (
 )
 from commera.plugin_events import add_changed_products
 from commera.product_options import MAX_PRODUCT_OPTIONS
+from commera.webshop_catalog import slug as webshop_slug  # //// Neoffice — see before_save
 
 
 class StyleAttributeVariant(Document):
@@ -89,7 +90,8 @@ class StyleAttributeVariant(Document):
 
 	def before_save(self):
 		if not self.route:
-			self.route = self.scrub(self.name)
+			# //// Neoffice — the route from the product's name (the webshop's slug) when the shop switched it on.
+			self.route = webshop_slug.get_route(self) or self.scrub(self.name)
 		self.update_item_group()
 
 	def scrub(self, text):

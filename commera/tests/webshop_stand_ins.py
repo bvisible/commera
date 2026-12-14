@@ -46,6 +46,7 @@ STAND_INS = {
 			("website_image_alt", "Data", None),
 			("image_focus", "Data", None),
 			("slideshow", "Link", "Website Slideshow"),
+			("neoffice_video_url", "Data", None),
 			("item_condition", "Data", None),
 			("condition_grade", "Data", None),
 			("is_gift_card", "Check", None),
@@ -65,6 +66,7 @@ STAND_INS = {
 		False,
 		True,
 		[
+			("company", "Link", "Company"),
 			("price_list", "Link", "Price List"),
 			("compare_at_price_list", "Link", "Price List"),
 			("default_warehouse", "Link", "Warehouse"),

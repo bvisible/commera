@@ -1,0 +1,717 @@
+# //// Neoffice — added file (no upstream equivalent)
+"""M1 to M5 of the webshop migration, behind `commera_webshop_migration`: each step reruns and rolls back.
+Run: `bench --site <site> execute commera.webshop_catalog.migration.run_and_print`."""
+
+import json
+
+import frappe
+from frappe import _
+from frappe.utils import cint, cstr, now
+from frappe.website.utils import cleanup_page_name
+
+from commera.api.admin.imports import publish_drafts
+from commera.commera_ecommerce.doctype.bulk_publish_variants.bulk_publish_variants import publish_variants
+from commera.commera_ecommerce.doctype.commera_menu.commera_menu import (
+	create_entry,
+	create_menu,
+	delete_subtree,
+)
+from commera.commera_ecommerce.doctype.commera_settings.commera_settings import create_configurator_log
+from commera.erpnext_import import check_import_settings, import_items
+from commera.product_collections import COLLECTIONS_FIELD, add_category_collection, add_collection_products
+from commera.webshop_catalog import content, preflight, slug
+from commera.webshop_catalog.keys import is_on
+
+STEPS = ("settings", "products", "categories", "pages", "publication")
+JOURNAL_FIELD = "custom_webshop_migration_journal"
+MENU_TITLE = "Webshop categories"
+MAX_MENU_DEPTH = 3
+PAGE = "Style Attribute Variant"
+CONFIGURATOR = "Style Attribute Configurator"
+BLOCK = "Commera Product Block"
+IMAGE = "Website Slideshow Item"
+PRODUCT_TRACKED = (CONFIGURATOR, PAGE, "Commera Collection", "Collection Product")
+CATEGORY_TRACKED = ("Commera Collection", "Collection Product", "Commera Menu")
+WEBSHOP_FIELDS = (
+	"web_item_name",
+	"seo_title",
+	"seo_description",
+	"website_image",
+	"slideshow",
+	"short_description",
+	"web_long_description",
+	"website_content",
+	"on_backorder",
+	"neoffice_video_url",
+)
+CHILD_TABLES = {
+	"videos": "Website Item Video",
+	"tabs": "Website Item Tabbed Section",
+	"offers": "Website Offer",
+	"recommended_items": "Recommended Items",
+	"website_item_groups": "Website Item Group",
+}
+
+
+def get_journal() -> dict:
+	raw = frappe.db.get_single_value("Commera Settings", JOURNAL_FIELD) if has_journal_field() else None
+	return frappe.parse_json(raw) if raw else {}
+
+
+def save_journal(journal: dict):
+	if has_journal_field():
+		frappe.db.set_single_value("Commera Settings", JOURNAL_FIELD, frappe.as_json(journal))
+
+
+def has_journal_field() -> bool:
+	return bool(frappe.get_meta("Commera Settings").has_field(JOURNAL_FIELD))
+
+
+class Tracker:
+	"""Notes in the journal the documents a step creates, to remove them again."""
+
+	def __init__(self, journal: dict, step: str, doctypes):
+		self.created = journal.setdefault(step, {}).setdefault("created", {})
+		self.doctypes = doctypes
+
+	def __enter__(self):
+		self.before = {doctype: self.get_names(doctype) for doctype in self.doctypes}
+		return self
+
+	def __exit__(self, *_exc):
+		for doctype in self.doctypes:
+			new = self.get_names(doctype) - self.before[doctype]
+			self.created[doctype] = sorted(set(self.created.get(doctype, [])) | new)
+
+	@staticmethod
+	def get_names(doctype: str) -> set:
+		return set(frappe.get_all(doctype, pluck="name", limit_page_length=0))
+
+
+def check_ready():
+	if not is_on("migration"):
+		frappe.throw(_("The webshop migration is switched off for this site."))
+	if not preflight.is_webshop_installed():
+		frappe.throw(_("This site has no webshop to migrate."))
+
+
+def run(steps=None) -> dict:
+	"""Run the steps (all, in order) and answer what each did; each step is saved before the next."""
+	check_ready()
+	journal = get_journal()
+	report = {}
+	included, left_out = get_included_products()
+	for step in STEPS:
+		if steps and step not in steps:
+			continue
+		try:
+			report[step] = RUNNERS[step](journal, included, left_out)
+		finally:
+			save_journal(journal)
+			frappe.db.commit()  # nosemgrep: frappe-manual-commit  # a step is a checkpoint
+	return report
+
+
+def get_included_products() -> tuple[list[dict], dict]:
+	"""The products to migrate, and the blockers of those left out (price on request lifts one blocker)."""
+	groups, _sizes = preflight.get_checked_groups(preflight.get_published_website_items())
+	included, left_out = [], {}
+	for group in groups:
+		blockers = set(group["blockers"])
+		if not blockers or (blockers == {"no_public_price"} and is_on("price_on_request")):
+			included.append(group)
+		else:
+			left_out[group["product"]] = sorted(blockers)
+	return included, left_out
+
+
+def run_settings(journal, included, left_out) -> dict:
+	webshop = get_webshop_settings()
+	wanted = {
+		"company": webshop.get("company") or frappe.defaults.get_global_default("company"),
+		"sale_price_list": webshop.get("price_list"),
+		"default_price_list": webshop.get("compare_at_price_list") or webshop.get("price_list"),
+		"ecommerce_warehouse": get_shop_warehouse(included),
+	}
+	if is_on("backorder") and cint(webshop.get("allow_items_not_in_stock")):
+		wanted["custom_allow_items_not_in_stock"] = 1
+	saved = journal.setdefault("settings", {})
+	done = {}
+	for fieldname, value in wanted.items():
+		if not value or not frappe.get_meta("Commera Settings").has_field(fieldname):
+			continue
+		if frappe.db.get_single_value("Commera Settings", fieldname):
+			continue
+		saved.setdefault(fieldname, None)
+		frappe.db.set_single_value("Commera Settings", fieldname, value)
+		done[fieldname] = value
+	frappe.clear_document_cache("Commera Settings", "Commera Settings")
+	return {"set": done}
+
+
+def get_webshop_settings() -> dict:
+	if not frappe.db.exists("DocType", "Webshop Settings"):
+		return {}
+	meta = frappe.get_meta("Webshop Settings")
+	fields = [
+		name
+		for name in ("company", "price_list", "compare_at_price_list", "allow_items_not_in_stock")
+		if meta.has_field(name)
+	]
+	return {name: frappe.db.get_single_value("Webshop Settings", name) for name in fields}
+
+
+def get_shop_warehouse(included: list[dict]) -> str | None:
+	"""The warehouse most of the published items sell from: a group only when its sum is switched on."""
+	codes = [row.item_code for group in included for row in group["website_rows"]]
+	if not codes or not frappe.get_meta("Website Item").has_field("website_warehouse"):
+		return None
+	counts = {}
+	for warehouse in frappe.get_all(
+		"Website Item", filters={"item_code": ["in", codes]}, pluck="website_warehouse"
+	):
+		if warehouse:
+			counts[warehouse] = counts.get(warehouse, 0) + 1
+	for warehouse in sorted(counts, key=lambda name: (-counts[name], name)):
+		if is_on("stock_group") or not frappe.db.get_value("Warehouse", warehouse, "is_group"):
+			return warehouse
+	return None
+
+
+def run_products(journal, included, left_out) -> dict:
+	codes = [group["product"] for group in included]
+	check_import_settings()
+	with Tracker(journal, "products", PRODUCT_TRACKED):
+		note_items_without_collections(journal, codes)
+		if codes:
+			import_items(codes, create_configurator_log().name)
+	pruned = prune_sizes(journal, included)
+	flagged = flag_price_on_request(journal, included)
+	return {
+		"imported": count_new(journal, "products", CONFIGURATOR),
+		"pages": count_new(journal, "products", PAGE),
+		"pruned_sizes": pruned,
+		"price_on_request": flagged,
+		"left_out": left_out,
+	}
+
+
+def count_new(journal: dict, step: str, doctype: str) -> int:
+	"""How many documents the latest run of the step made; the journal keeps a running total."""
+	step_journal = journal[step]
+	total = len(step_journal["created"].get(doctype, []))
+	count = total - step_journal.get("counted", {}).get(doctype, 0)
+	step_journal.setdefault("counted", {})[doctype] = total
+	return count
+
+
+def note_items_without_collections(journal: dict, codes: list):
+	"""The importer files each new product under its group; note the items that had no filing yet."""
+	if not codes or not frappe.get_meta("Item").has_field(COLLECTIONS_FIELD):
+		return
+	filed = set(frappe.get_all("Product Collection", filters={"parent": ["in", codes]}, pluck="parent"))
+	noted = journal["products"].setdefault("unfiled_items", [])
+	noted.extend(code for code in codes if code not in filed and code not in noted)
+
+
+def prune_sizes(journal: dict, included: list[dict]) -> int:
+	"""A template's pages hold every enabled variant; only the published ones are sold."""
+	created = set(journal["products"]["created"].get(PAGE, []))
+	removed = 0
+	for group in included:
+		if group["kind"] != "template":
+			continue
+		pages = frappe.get_all(PAGE, filters={"item_style": group["product"]}, pluck="name")
+		for page in created.intersection(pages):
+			before = frappe.db.count("Color Size Item", {"parent": page})
+			frappe.db.delete(
+				"Color Size Item", {"parent": page, "item_code": ["not in", group["item_codes"]]}
+			)
+			removed += before - frappe.db.count("Color Size Item", {"parent": page})
+			if not frappe.db.count("Color Size Item", {"parent": page}):
+				frappe.delete_doc(PAGE, page, force=True, ignore_permissions=True)
+	return removed
+
+
+def flag_price_on_request(journal: dict, included: list[dict]) -> int:
+	if not is_on("price_on_request") or not frappe.get_meta("Item").has_field("custom_price_on_request"):
+		return 0
+	count = 0
+	for group in included:
+		for item_code in (group["blockers"].get("no_public_price") or {}).get("item_codes", []):
+			count += set_value(journal, "Item", item_code, "custom_price_on_request", 1)
+	return count
+
+
+def run_categories(journal, included, left_out) -> dict:
+	groups = get_shop_item_groups()
+	extras = get_extra_groups(included)
+	with Tracker(journal, "categories", CATEGORY_TRACKED):
+		collections = {group.name: add_category_collection(group.name) for group in groups}
+		filed = {}
+		for product, item_groups in extras.items():
+			if configurator := frappe.db.get_value(CONFIGURATOR, {"item_template": product}):
+				for item_group in item_groups:
+					collections.setdefault(item_group, add_category_collection(item_group))
+					filed.setdefault(collections[item_group], []).append(configurator)
+		add_collection_products(filed)
+		entries = build_menu(groups, collections)
+	return {"collections": len(collections), "menu_entries": entries}
+
+
+def get_shop_item_groups() -> list:
+	meta = frappe.get_meta("Item Group")
+	if not meta.has_field("show_in_website"):
+		return []
+	fields = ["name", "parent_item_group"] + [
+		name for name in ("weightage", "custom_displayname") if meta.has_field(name)
+	]
+	groups = frappe.get_all(
+		"Item Group", filters={"show_in_website": 1, "name": ["!=", "All Item Groups"]}, fields=fields
+	)
+	return sorted(groups, key=lambda group: (-cint(group.get("weightage")), group.name))
+
+
+def get_extra_groups(included: list[dict]) -> dict[str, list[str]]:
+	rows = get_website_rows([group["product"] for group in included])
+	return {
+		product: [child.item_group for child in row["website_item_groups"] if child.item_group]
+		for product, row in rows.items()
+		if row.get("website_item_groups")
+	}
+
+
+def build_menu(groups: list, collections: dict) -> int:
+	"""A header menu in the shop's category order, never put on the storefront: the merchant picks it."""
+	if not groups:
+		return 0
+	root = frappe.db.get_value(
+		"Commera Menu", {"title": MENU_TITLE, "parent_commera_menu": ("is", "not set")}
+	)
+	root = root or create_menu(MENU_TITLE, "Header").name
+	lft, rgt = frappe.db.get_value("Commera Menu", root, ["lft", "rgt"])
+	known = {
+		row.link_collection: row.name
+		for row in frappe.get_all(
+			"Commera Menu",
+			filters={"lft": [">", lft], "rgt": ["<", rgt]},
+			fields=["name", "link_collection"],
+		)
+	}
+	by_name = {group.name: group for group in groups}
+	entries = 0
+	for group in sorted(groups, key=lambda group: len(get_chain(group, by_name))):
+		collection = collections[group.name]
+		if collection in known:
+			continue
+		# A header menu holds three levels: a deeper group hangs from its second-level ancestor.
+		chain = get_chain(group, by_name)[: MAX_MENU_DEPTH - 1]
+		parent = known.get(collections[chain[-1]]) if chain else root
+		parent = parent or root
+		title = group.get("custom_displayname") or group.name
+		known[collection] = create_entry(parent, title, "Collection", collection, len(known) + 1).name
+		entries += 1
+	return entries
+
+
+def get_chain(group, by_name: dict) -> list[str]:
+	"""The shop groups above this one, top first."""
+	chain, parent = [], group.parent_item_group
+	while parent in by_name and parent not in chain:
+		chain.insert(0, parent)
+		parent = by_name[parent].parent_item_group
+	return chain
+
+
+def run_pages(journal, included, left_out) -> dict:
+	codes = [group["product"] for group in included]
+	counts = apply_page_data(codes, journal=journal, is_run=True)
+	counts["recommended"] = link_recommended(journal, codes)
+	return counts
+
+
+def apply_page_data(product_codes: list, journal: dict | None = None, is_run: bool = False) -> dict:
+	"""Page data of the given products from their Website Items; the importer calls it per batch."""
+	if not is_run and not (is_on("migration") and preflight.is_webshop_installed()):
+		return {}
+	own_journal = journal is None
+	journal = get_journal() if own_journal else journal
+	rows = get_website_rows(product_codes)
+	counts = dict.fromkeys(("names", "meta", "routes", "images", "descriptions", "blocks", "backorder"), 0)
+	for product, row in rows.items():
+		sizes_by_page = get_page_sizes(product)
+		for page, sizes in sizes_by_page.items():
+			own = [row["variant_rows"][size] for size in sizes if size in row["variant_rows"]]
+			write_page(journal, counts, page, product, row, own)
+		write_item(
+			journal,
+			counts,
+			product,
+			row,
+			sorted({size for sizes in sizes_by_page.values() for size in sizes}),
+		)
+	if own_journal:
+		save_journal(journal)
+	return counts
+
+
+def get_website_rows(product_codes: list) -> dict[str, dict]:
+	"""The published Website Item of each product (its first published variant's when it has none)."""
+	if not product_codes or not frappe.db.exists("DocType", "Website Item"):
+		return {}
+	meta = frappe.get_meta("Website Item")
+	fields = ["name", "item_code"] + [name for name in WEBSHOP_FIELDS if meta.has_field(name)]
+	variants = dict(
+		frappe.get_all(
+			"Item", filters={"variant_of": ["in", product_codes]}, fields=["name", "variant_of"], as_list=True
+		)
+	)
+	by_code = {
+		row.item_code: row
+		for row in frappe.get_all(
+			"Website Item",
+			filters={"item_code": ["in", [*product_codes, *variants]], "published": 1},
+			fields=fields,
+			order_by="name desc",
+		)
+	}
+	rows = {}
+	for product in product_codes:
+		variant_rows = {
+			code: by_code[code] for code, parent in variants.items() if parent == product and code in by_code
+		}
+		row = by_code.get(product) or next(
+			iter(sorted(variant_rows.values(), key=lambda found: found.name)), None
+		)
+		if not row:
+			continue
+		row["variant_rows"] = variant_rows
+		row["children"] = {
+			field: get_child_rows(row.name, field, doctype) for field, doctype in CHILD_TABLES.items()
+		}
+		row["website_item_groups"] = row["children"]["website_item_groups"]
+		rows[product] = row
+	return rows
+
+
+def get_child_rows(parent: str, field: str, doctype: str) -> list:
+	if not frappe.db.exists("DocType", doctype):
+		return []
+	return frappe.get_all(
+		doctype,
+		filters={"parent": parent, "parenttype": "Website Item", "parentfield": field},
+		fields=["*"],
+		order_by="idx",
+	)
+
+
+def get_page_sizes(product: str) -> dict[str, list]:
+	pages = frappe.get_all(PAGE, filters={"item_style": product}, pluck="name")
+	sizes = {}
+	if pages:
+		for row in frappe.get_all(
+			"Color Size Item",
+			filters={"parent": ["in", pages], "parenttype": PAGE},
+			fields=["parent", "item_code"],
+		):
+			sizes.setdefault(row.parent, []).append(row.item_code)
+	return sizes
+
+
+def set_value(journal: dict, doctype: str, name: str, fieldname: str, value) -> int:
+	"""A direct write that notes the old value once, so nothing sends mail or fires a webhook."""
+	old = frappe.db.get_value(doctype, name, fieldname)
+	if cstr(old) == cstr(value):
+		return 0
+	where = "fields" if doctype == PAGE else "items"
+	saved = journal.setdefault("pages", {}).setdefault(where, {}).setdefault(name, {})
+	saved.setdefault(fieldname, old)
+	frappe.db.set_value(doctype, name, fieldname, value, update_modified=False)
+	return 1
+
+
+def write_page(journal: dict, counts: dict, page: str, product: str, row: dict, size_rows: list):
+	name = row.get("web_item_name")
+	if name:
+		counts["names"] += set_value(journal, PAGE, page, "display_name", name)
+	for field, source in (("meta_title", "seo_title"), ("meta_description", "seo_description")):
+		if row.get(source):
+			counts["meta"] += set_value(journal, PAGE, page, field, row[source])
+	if is_on("slug_from_name"):
+		counts["routes"] += set_route(journal, page)
+	counts["images"] += add_images(journal, page, size_rows or [row])
+
+
+def set_route(journal: dict, page: str) -> int:
+	"""Only a route nobody touched follows the name: upstream's own is the item code and the option."""
+	current, display_name = frappe.db.get_value(PAGE, page, ["route", "display_name"])
+	if current != cleanup_page_name(page).replace("_", "-"):
+		return 0
+	route = slug.get_route(frappe._dict(display_name=display_name, name=page))
+	return set_value(journal, PAGE, page, "route", route) if route else 0
+
+
+def add_images(journal: dict, page: str, rows: list) -> int:
+	have = set(frappe.get_all(IMAGE, filters={"parent": page, "parenttype": PAGE}, pluck="image"))
+	idx = frappe.db.count(IMAGE, {"parent": page, "parenttype": PAGE})
+	added = 0
+	for row in rows:
+		for picture in get_pictures(row):
+			if not picture["image"] or picture["image"] in have:
+				continue
+			have.add(picture["image"])
+			idx += 1
+			added += insert_child(journal, "images", IMAGE, page, PAGE, "images", idx, picture)
+	return added
+
+
+def get_pictures(row: dict) -> list[dict]:
+	pictures = [{"image": row.get("website_image")}] if row.get("website_image") else []
+	if row.get("slideshow"):
+		pictures += frappe.get_all(
+			IMAGE,
+			filters={"parent": row["slideshow"], "parenttype": "Website Slideshow"},
+			fields=["image", "heading", "description", "url"],
+			order_by="idx",
+		)
+	return pictures
+
+
+def insert_child(journal, bucket, doctype, parent, parenttype, parentfield, idx, values) -> int:
+	"""A child row written straight to the table, and noted to be removed again."""
+	child = frappe.get_doc(
+		{
+			"doctype": doctype,
+			"name": frappe.generate_hash(length=10),
+			"parent": parent,
+			"parenttype": parenttype,
+			"parentfield": parentfield,
+			"idx": idx,
+			**{key: value for key, value in values.items() if value},
+		}
+	)
+	child.creation = child.modified = now()
+	child.owner = child.modified_by = frappe.session.user
+	child.db_insert()
+	journal.setdefault("pages", {}).setdefault(bucket, []).append(child.name)
+	return 1
+
+
+def write_item(journal: dict, counts: dict, product: str, row: dict, size_codes: list):
+	if is_on("descriptions") and frappe.get_meta("Item").has_field(content.LONG_DESCRIPTION_FIELD):
+		long_text = row.get("web_long_description") or row.get("website_content")
+		for field, value in (
+			(content.SHORT_DESCRIPTION_FIELD, row.get("short_description")),
+			(content.LONG_DESCRIPTION_FIELD, long_text),
+		):
+			if value:
+				counts["descriptions"] += set_value(journal, "Item", product, field, value)
+	counts["blocks"] += add_blocks(journal, product, row)
+	if is_on("backorder") and frappe.get_meta("Item").has_field("custom_on_backorder"):
+		for code in size_codes:
+			own = frappe.db.get_value("Website Item", {"item_code": code, "published": 1}, "on_backorder")
+			if cint(own if own is not None else row.get("on_backorder")):
+				counts["backorder"] += set_value(journal, "Item", code, "custom_on_backorder", 1)
+	frappe.clear_document_cache("Item", product)
+
+
+def add_blocks(journal: dict, product: str, row: dict) -> int:
+	if not frappe.get_meta("Item").has_field(content.BLOCKS_FIELD):
+		return 0
+	children = row["children"]
+	wanted = []
+	if is_on("videos"):
+		for video in children["videos"]:
+			link = video.url if video.get("source") != "Upload" else video.get("file")
+			wanted.append(("Video", video.title, link, video.get("poster"), None))
+		if row.get("neoffice_video_url"):
+			wanted.append(("Video", None, row["neoffice_video_url"], None, None))
+	if is_on("tabs"):
+		wanted += [("Tab", tab.label, None, None, tab.content) for tab in children["tabs"]]
+	if is_on("offers"):
+		wanted += [
+			("Offer", offer.offer_title, offer.offer_subtitle, None, offer.offer_details)
+			for offer in children["offers"]
+		]
+	have = {
+		(block.block_type, block.title)
+		for block in frappe.get_all(
+			BLOCK, filters={"parent": product, "parenttype": "Item"}, fields=["block_type", "title"]
+		)
+	}
+	idx = frappe.db.count(BLOCK, {"parent": product, "parenttype": "Item"})
+	added = 0
+	for block_type, title, extra, poster, text in wanted:
+		if (block_type, title) in have or not (title or extra):
+			continue
+		have.add((block_type, title))
+		idx += 1
+		values = {"block_type": block_type, "title": title, "poster": poster}
+		if block_type == "Video":
+			is_file = bool(extra) and extra.startswith("/files/")
+			values["file" if is_file else "url"] = extra
+		elif block_type == "Offer":
+			values["subtitle"], values["content"] = extra, text
+		else:
+			values["content"] = text
+		added += insert_child(journal, "blocks", BLOCK, product, "Item", content.BLOCKS_FIELD, idx, values)
+	return added
+
+
+def link_recommended(journal: dict, product_codes: list) -> int:
+	"""A product's recommended items, as the first page of each recommended product."""
+	added = 0
+	for product, row in get_website_rows(product_codes).items():
+		configurator = frappe.db.get_value(CONFIGURATOR, {"item_template": product})
+		if not configurator:
+			continue
+		have = set(
+			frappe.get_all("Recommended Variant", filters={"parent": configurator}, pluck="item_variant")
+		)
+		idx = len(have)
+		for recommended in row["children"]["recommended_items"]:
+			target = get_first_page(
+				frappe.db.get_value("Website Item", recommended.website_item, "item_code")
+			)
+			if target and target not in have:
+				have.add(target)
+				idx += 1
+				added += insert_child(
+					journal,
+					"recommended",
+					"Recommended Variant",
+					configurator,
+					CONFIGURATOR,
+					"recommended_items",
+					idx,
+					{"item_variant": target},
+				)
+	return added
+
+
+def get_first_page(item_code: str | None) -> str | None:
+	if not item_code:
+		return None
+	product = frappe.db.get_value("Item", item_code, "variant_of") or item_code
+	return frappe.db.get_value(PAGE, {"item_style": product}, "name", order_by="creation asc, name asc")
+
+
+def run_publication(journal, included, left_out) -> dict:
+	made = journal.get("products", {}).get("created", {}).get(PAGE, [])
+	drafts = frappe.get_all(
+		PAGE,
+		filters={"name": ["in", made], "is_published": 0},
+		fields=["name", "item_style", "attribute_value"],
+	)
+	result = publish_drafts(drafts) if drafts else {"published": 0, "not_published": []}
+	live = frappe.get_all(
+		PAGE, filters={"name": ["in", [draft.name for draft in drafts]], "is_published": 1}, pluck="name"
+	)
+	journal["publication"] = sorted(set(journal.get("publication", [])) | set(live))
+	return result
+
+
+RUNNERS = {
+	"settings": run_settings,
+	"products": run_products,
+	"categories": run_categories,
+	"pages": run_pages,
+	"publication": run_publication,
+}
+
+
+def rollback(steps=None) -> dict:
+	"""Undo the steps (all, last first) from the journal; Items, prices and stock were never touched."""
+	if not is_on("migration"):
+		frappe.throw(_("The webshop migration is switched off for this site."))
+	journal = get_journal()
+	report = {}
+	for step in reversed(STEPS):
+		if steps and step not in steps:
+			continue
+		report[step] = UNDO[step](journal)
+		journal.pop(step, None)
+	save_journal(journal)
+	frappe.db.commit()  # nosemgrep: frappe-manual-commit  # the journal and the undo go together
+	return report
+
+
+def undo_settings(journal: dict) -> dict:
+	for fieldname, old in journal.get("settings", {}).items():
+		frappe.db.set_single_value("Commera Settings", fieldname, old)
+	frappe.clear_document_cache("Commera Settings", "Commera Settings")
+	return {"restored": sorted(journal.get("settings", {}))}
+
+
+def undo_products(journal: dict) -> dict:
+	created = journal.get("products", {}).get("created", {})
+	remove_documents(created, ("Collection Product", "Commera Collection"))
+	pages = remove_documents(created, (PAGE,))
+	remove_documents(created, (CONFIGURATOR,))
+	items = journal.get("products", {}).get("unfiled_items", [])
+	if items:
+		frappe.db.delete("Product Collection", {"parent": ["in", items], "parenttype": "Item"})
+	return {"removed_pages": pages, "unfiled_items": len(items)}
+
+
+def undo_categories(journal: dict) -> dict:
+	created = journal.get("categories", {}).get("created", {})
+	for root in frappe.get_all(
+		"Commera Menu",
+		filters={"name": ["in", created.get("Commera Menu", [])], "parent_commera_menu": ("is", "not set")},
+		pluck="name",
+	):
+		delete_subtree(root)
+	removed = remove_documents(created, ("Collection Product", "Commera Collection"))
+	return {"removed_collections": removed}
+
+
+def remove_documents(created: dict, doctypes) -> int:
+	"""Delete the noted documents that still exist; child rows go by a direct delete."""
+	removed = 0
+	for doctype in doctypes:
+		names = frappe.get_all(doctype, filters={"name": ["in", created.get(doctype, [])]}, pluck="name")
+		if frappe.get_meta(doctype).istable:
+			frappe.db.delete(doctype, {"name": ["in", names]})
+		else:
+			for name in names:
+				frappe.delete_doc(doctype, name, force=True, ignore_permissions=True)
+		removed += len(names)
+	return removed
+
+
+def undo_pages(journal: dict) -> dict:
+	pages = journal.get("pages", {})
+	for doctype, where in ((PAGE, "fields"), ("Item", "items")):
+		for name, fields in pages.get(where, {}).items():
+			if frappe.db.exists(doctype, name):
+				for fieldname, old in fields.items():
+					frappe.db.set_value(doctype, name, fieldname, old, update_modified=False)
+	for bucket, doctype in (("images", IMAGE), ("blocks", BLOCK), ("recommended", "Recommended Variant")):
+		frappe.db.delete(doctype, {"name": ["in", pages.get(bucket, [])]})
+	return {
+		"restored": len(pages.get("fields", {})) + len(pages.get("items", {})),
+		"removed_rows": sum(len(pages.get(bucket, [])) for bucket in ("images", "blocks", "recommended")),
+	}
+
+
+def undo_publication(journal: dict) -> dict:
+	names = frappe.get_all(
+		PAGE, filters={"name": ["in", journal.get("publication", [])], "is_published": 1}, pluck="name"
+	)
+	if names:
+		publish_variants(0, names=names)
+	return {"unpublished": len(names)}
+
+
+UNDO = {
+	"settings": undo_settings,
+	"products": undo_products,
+	"categories": undo_categories,
+	"pages": undo_pages,
+	"publication": undo_publication,
+}
+
+
+def run_and_print():
+	print(json.dumps(run(), indent=2, default=str))

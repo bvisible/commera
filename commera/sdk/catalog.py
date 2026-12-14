@@ -40,6 +40,8 @@ from commera.utils import (
 	get_quantity_available,
 	get_total_product_count,
 )
+from commera.webshop_catalog import content as webshop_content  # //// Neoffice — see get_product
+from commera.webshop_catalog import storefront as webshop_storefront  # //// Neoffice — see get_variant
 from commera.www.products.details import get_recommended_products
 
 __all__ = [
@@ -302,13 +304,15 @@ def get_product(handle: str, size: str | None = None) -> Product | None:
 	prices_paid = [variant["price"] for variant in variants if variant["price"] is not None]
 	content = get_product_content(product_variant, item)
 	title = content["display_name"] or item.item_name
-	return {
+	# //// Neoffice — price on request, backorder and page content are added to the product below.
+	product = {
 		"id": product_variant.name,
 		"handle": product_variant.route,
 		"title": title,
 		"vendor": item.brand,
 		"color": get_option_color(product_variant.attribute_value),
-		"description_html": content["description"],
+		# //// Neoffice — the long page text of the webshop replaces the item description when its part is on.
+		"description_html": webshop_content.get_long_description(item.name) or content["description"],
 		"images": detail["images"],
 		"collection": get_product_collection(product_variant.configurator),
 		"currency": prices.currency,
@@ -326,6 +330,12 @@ def get_product(handle: str, size: str | None = None) -> Product | None:
 		"seo": get_seo(content["meta_title"], title, content["meta_description"], product_variant.noindex),
 		"updated_at": str(product_variant.modified),
 	}
+	# //// Neoffice — price on request and backorder, each behind its own key (none on by default).
+	product.update(webshop_storefront.get_product_flags(variants))
+	# //// Neoffice — short description, specifications, videos, tabs and offers, each behind its own key.
+	if page_content := webshop_content.get_product_content(item.name):
+		product["content"] = page_content
+	return product
 
 
 def list_collections(menu_only: bool = True) -> list[Collection]:
@@ -438,7 +448,8 @@ def get_product_card(
 	price = flt(card["effective_price"]) if card["effective_price"] is not None else None
 	# default_price is the compare-at rate of the size with the card price: crossed out only above it.
 	compare_at = card["default_price"] if cint(card["has_discount"]) else None
-	return {
+	# //// Neoffice — price on request is added to the card below.
+	product_card = {
 		"id": card["name"],
 		"handle": card["route"],
 		"title": card["title"],
@@ -455,6 +466,9 @@ def get_product_card(
 		"rating": {"average": flt(card["average_rating"]), "count": cint(card["review_count"])},
 		"updated_at": card["modified"],
 	}
+	# //// Neoffice — price on request behind its own key (off by default).
+	product_card.update(webshop_storefront.get_card_flags(card, price))
+	return product_card
 
 
 def get_product_content(product_variant, item) -> dict[str, str]:
@@ -513,7 +527,8 @@ def get_variant(
 ) -> dict:
 	price = prices.price(sale, compare_at)
 	stock = size["stock_detail"]
-	return {
+	# //// Neoffice — price on request and backorder are added to the size below.
+	variant = {
 		"id": size["item_code"],
 		"title": translate_term(size["size"]),
 		"size": size["size"],
@@ -523,6 +538,9 @@ def get_variant(
 		"available": price is not None and bool(stock.get("in_stock")),
 		"quantity_available": get_quantity_available(stock),
 	}
+	# //// Neoffice — price on request and backorder, each behind its own key (none on by default).
+	variant.update(webshop_storefront.get_variant_flags(size["item_code"], price, stock))
+	return variant
 
 
 def get_option_color(attribute_value: str) -> str | None:

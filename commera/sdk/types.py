@@ -374,6 +374,8 @@ class ProductCard(TypedDict):
 	available: bool
 	rating: Rating
 	updated_at: str | None
+	# //// Neoffice — set only when the shop has switched price on request on and the product is on request.
+	price_on_request: NotRequired[bool]
 
 
 class FacetValue(TypedDict):
@@ -452,6 +454,9 @@ class ProductVariant(TypedDict):
 	available: bool
 	# None when the item is sold without stock tracking.
 	quantity_available: float | None
+	# //// Neoffice — set only when the part is on: no price but a way to ask, or sold beyond an empty shelf.
+	price_on_request: NotRequired[bool]
+	backorder: NotRequired[bool]
 
 
 class Product(TypedDict):
@@ -477,6 +482,12 @@ class Product(TypedDict):
 	rating: Rating
 	seo: dict
 	updated_at: str
+	# //// Neoffice — set only when the part is on: no size priced, one flagged; `contact` says where to ask.
+	price_on_request: NotRequired[bool]
+	contact: NotRequired[dict]
+	backorder: NotRequired[bool]
+	# //// Neoffice — the parts that are on and hold something: short_description, specifications, videos, tabs, offers.
+	content: NotRequired[dict]
 
 
 class Collection(TypedDict):

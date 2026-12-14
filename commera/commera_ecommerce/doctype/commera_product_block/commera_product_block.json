@@ -1,0 +1,68 @@
+{
+	"actions": [],
+	"creation": "2026-12-14 09:00:00.000000",
+	"doctype": "DocType",
+	"editable_grid": 1,
+	"engine": "InnoDB",
+	"field_order": ["block_type", "title", "subtitle", "url", "file", "poster", "content"],
+	"fields": [
+		{
+			"fieldname": "block_type",
+			"fieldtype": "Select",
+			"in_list_view": 1,
+			"label": "Type",
+			"options": "Video\nTab\nOffer",
+			"reqd": 1
+		},
+		{
+			"fieldname": "title",
+			"fieldtype": "Data",
+			"in_list_view": 1,
+			"label": "Title"
+		},
+		{
+			"fieldname": "subtitle",
+			"fieldtype": "Data",
+			"label": "Subtitle",
+			"depends_on": "eval:doc.block_type == 'Offer'"
+		},
+		{
+			"fieldname": "url",
+			"fieldtype": "Data",
+			"in_list_view": 1,
+			"label": "Video Link",
+			"options": "URL",
+			"depends_on": "eval:doc.block_type == 'Video'"
+		},
+		{
+			"fieldname": "file",
+			"fieldtype": "Attach",
+			"label": "Video File",
+			"depends_on": "eval:doc.block_type == 'Video'"
+		},
+		{
+			"fieldname": "poster",
+			"fieldtype": "Attach Image",
+			"label": "Poster",
+			"depends_on": "eval:doc.block_type == 'Video'"
+		},
+		{
+			"fieldname": "content",
+			"fieldtype": "Text Editor",
+			"label": "Content",
+			"depends_on": "eval:doc.block_type != 'Video'"
+		}
+	],
+	"index_web_pages_for_search": 1,
+	"istable": 1,
+	"links": [],
+	"modified": "2026-12-14 09:00:00.000000",
+	"modified_by": "Administrator",
+	"module": "Commera Ecommerce",
+	"name": "Commera Product Block",
+	"owner": "Administrator",
+	"permissions": [],
+	"sort_field": "modified",
+	"sort_order": "DESC",
+	"states": []
+}

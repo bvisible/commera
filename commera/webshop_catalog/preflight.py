@@ -82,31 +82,10 @@ def get_preflight_report() -> dict:
 	if not website_items:
 		return report
 
-	items = get_item_facts(website_items)
-	groups = get_groups(website_items, items)
-	templates = [group["product"] for group in groups if group["kind"] == "template"]
-	attributes = get_rows(
-		"Item Variant Attribute", "parent", templates, ["attribute"], filters={"parenttype": "Item"}
-	)
-	sizes = sorted({code for group in groups for code in group["item_codes"]})
-	rates = get_rates(sizes)
-	values = get_rows(
-		"Item Variant Attribute",
-		"parent",
-		sizes,
-		["attribute", "attribute_value"],
-		filters={"parenttype": "Item"},
-	)
-	warehouses = get_warehouse_facts()
-
+	groups, sizes = get_checked_groups(website_items)
 	for group in groups:
-		group["attributes"] = [row.attribute for row in attributes.get(group["product"], [])]
-		group["blockers"] = get_blockers(group, items, rates)
-		group["warnings"] = get_warnings(group, items, warehouses)
 		add_to_codes(report["blockers"], group, "blockers", BLOCKERS)
 		add_to_codes(report["warnings"], group, "warnings", WARNINGS)
-		group["pages"] = 0 if group["blockers"] else get_page_count(group, values)
-
 	blocked = [group for group in groups if group["blockers"]]
 	report["groups"] = [
 		{key: value for key, value in group.items() if key != "website_rows"} for group in groups
@@ -165,6 +144,33 @@ def get_item_facts(website_items: list) -> dict:
 		for variant in variants:
 			items.setdefault(variant.name, variant)
 	return items
+
+
+def get_checked_groups(website_items: list) -> tuple[list, list]:
+	"""The products of the published items with their blockers, warnings and page count, and their sizes."""
+	items = get_item_facts(website_items)
+	groups = get_groups(website_items, items)
+	templates = [group["product"] for group in groups if group["kind"] == "template"]
+	attributes = get_rows(
+		"Item Variant Attribute", "parent", templates, ["attribute"], filters={"parenttype": "Item"}
+	)
+	sizes = sorted({code for group in groups for code in group["item_codes"]})
+	rates = get_rates(sizes)
+	values = get_rows(
+		"Item Variant Attribute",
+		"parent",
+		sizes,
+		["attribute", "attribute_value"],
+		filters={"parenttype": "Item"},
+	)
+	warehouses = get_warehouse_facts()
+
+	for group in groups:
+		group["attributes"] = [row.attribute for row in attributes.get(group["product"], [])]
+		group["blockers"] = get_blockers(group, items, rates)
+		group["warnings"] = get_warnings(group, items, warehouses)
+		group["pages"] = 0 if group["blockers"] else get_page_count(group, values)
+	return groups, sizes
 
 
 def get_groups(website_items: list, items: dict) -> list:

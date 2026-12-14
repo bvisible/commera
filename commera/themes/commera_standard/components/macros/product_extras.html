@@ -1,0 +1,54 @@
+{# //// Neoffice — added file (no upstream equivalent) #}
+{# The product page's extra panels: specifications, tabs, offers and videos of the webshop's catalogue. #}
+{% macro extra_panels(product) %}
+{% set content = product.content or {} %}
+{% if content.specifications %}
+<div class="border-b border-outline-gray-2" data-accordion-key="specifications">
+	<button type="button" @click="open = open === 'specifications' ? '' : 'specifications'" :aria-expanded="open === 'specifications'" class="flex h-14 w-full items-center justify-between text-md font-medium">{{ _("Specifications") }}</button>
+	<div x-show="open === 'specifications'" x-collapse.duration.300ms>
+		<dl class="max-w-[62ch] pb-5 text-p-md text-ink-gray-7">
+			{% for row in content.specifications %}
+			<div class="flex gap-4 border-t border-outline-gray-2 py-2 first:border-t-0"><dt class="w-1/3 shrink-0 font-medium"><bdi>{{ row.label }}</bdi></dt><dd><bdi>{{ row.value }}</bdi></dd></div>
+			{% endfor %}
+		</dl>
+	</div>
+</div>
+{% endif %}
+{% for tab in content.tabs or [] %}
+<div class="border-b border-outline-gray-2" data-accordion-key="tab-{{ loop.index }}">
+	<button type="button" @click="open = open === 'tab-{{ loop.index }}' ? '' : 'tab-{{ loop.index }}'" :aria-expanded="open === 'tab-{{ loop.index }}'" class="flex h-14 w-full items-center justify-between text-md font-medium"><bdi>{{ tab.title }}</bdi></button>
+	<div x-show="open === 'tab-{{ loop.index }}'" x-collapse.duration.300ms><div dir="auto" class="rich-text max-w-[62ch] pb-5 text-p-md text-ink-gray-7">{{ (tab.content or "") | safe }}</div></div>
+</div>
+{% endfor %}
+{% if content.offers %}
+<div class="border-b border-outline-gray-2" data-accordion-key="offers">
+	<button type="button" @click="open = open === 'offers' ? '' : 'offers'" :aria-expanded="open === 'offers'" class="flex h-14 w-full items-center justify-between text-md font-medium">{{ _("Offers") }}</button>
+	<div x-show="open === 'offers'" x-collapse.duration.300ms>
+		<ul class="max-w-[62ch] space-y-3 pb-5 text-p-md text-ink-gray-7">
+			{% for offer in content.offers %}
+			<li><p class="font-medium text-ink-gray-9"><bdi>{{ offer.title }}</bdi></p>{% if offer.subtitle %}<p><bdi>{{ offer.subtitle }}</bdi></p>{% endif %}{% if offer.content %}<div dir="auto" class="rich-text">{{ offer.content | safe }}</div>{% endif %}</li>
+			{% endfor %}
+		</ul>
+	</div>
+</div>
+{% endif %}
+{% if content.videos %}
+<div class="border-b border-outline-gray-2" data-accordion-key="videos">
+	<button type="button" @click="open = open === 'videos' ? '' : 'videos'" :aria-expanded="open === 'videos'" class="flex h-14 w-full items-center justify-between text-md font-medium">{{ _("Videos") }}</button>
+	<div x-show="open === 'videos'" x-collapse.duration.300ms>
+		<ul class="max-w-[62ch] space-y-4 pb-5 text-p-md text-ink-gray-7">
+			{% for video in content.videos %}
+			<li>
+				{% if video.is_file %}
+				<video controls preload="none" {% if video.poster %}poster="{{ video.poster }}"{% endif %} class="w-full rounded-lg"><source src="{{ video.url }}"></video>
+				{% elif video.poster %}
+				<a href="{{ video.url }}" target="_blank" rel="noopener noreferrer" class="block"><img src="{{ video.poster }}" alt="{{ video.title or '' }}" loading="lazy" class="w-full rounded-lg"></a>
+				{% endif %}
+				<a href="{{ video.url }}" target="_blank" rel="noopener noreferrer" class="mt-1 inline-block underline"><bdi>{{ video.title or _("Watch the video") }}</bdi></a>
+			</li>
+			{% endfor %}
+		</ul>
+	</div>
+</div>
+{% endif %}
+{% endmacro %}

@@ -281,3 +281,47 @@ class TestBackorder(StockSeamCase):
 		self.assertEqual(len(get_stock_shortfalls(lines)), 1)
 		with keys_on("backorder"):
 			self.assertEqual(get_stock_shortfalls(lines), [])
+
+
+class TestBackorderOnThePage(StockSeamCase):
+	def setUp(self):
+		super().setUp()
+		frappe.db.set_value("Style Attribute Variant", self.variant.name, "is_published", 1)
+		self.first, self.second = self.size_item_codes
+		self.set_price(self.first, 10)
+		self.set_price(self.second, 10)
+		self.set_bin(self.second, self.warehouse, 4)
+
+	def get_variants(self):
+		from commera.sdk import catalog
+
+		product = catalog.get_product(self.variant.route)
+		return product, {variant["id"]: variant for variant in product["variants"]}
+
+	def test_a_flagged_size_out_of_stock_is_orderable_and_says_backorder(self):
+		frappe.db.set_value("Item", self.first, "custom_on_backorder", 1)
+
+		with keys_on("backorder"):
+			product, variants = self.get_variants()
+
+		self.assertTrue(variants[self.first]["available"])
+		self.assertTrue(variants[self.first]["backorder"])
+		self.assertTrue(product["backorder"])
+
+	def test_a_flagged_size_with_stock_is_sold_as_usual(self):
+		frappe.db.set_value("Item", self.second, "custom_on_backorder", 1)
+
+		with keys_on("backorder"):
+			product, variants = self.get_variants()
+
+		self.assertNotIn("backorder", variants[self.second])
+		self.assertNotIn("backorder", product)
+
+	def test_without_the_key_an_empty_size_stays_sold_out(self):
+		frappe.db.set_value("Item", self.first, "custom_on_backorder", 1)
+
+		product, variants = self.get_variants()
+
+		self.assertFalse(variants[self.first]["available"])
+		self.assertNotIn("backorder", variants[self.first])
+		self.assertNotIn("backorder", product)
