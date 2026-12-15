@@ -17,7 +17,12 @@ from pypika.functions import NullIf
 from pypika.terms import ExistsCriterion, ValueWrapper
 
 from commera.localization import url
-from commera.product_collections import CATEGORY, variant_in_categories, variant_in_collections
+from commera.product_collections import (
+	CATEGORY,
+	COLLECTION_PRODUCT,
+	variant_in_categories,
+	variant_in_collections,
+)
 from commera.sdk import catalog
 from commera.sdk.format import image_url, money_html, product_url
 from commera.search.facets import get_facet_counts_qb
@@ -132,20 +137,41 @@ def get_category_condition(variant, name: str):
 
 
 def get_category_choices() -> list[dict]:
-	"""What the "Only this category" box of the product carousel offers: the shop's enabled collections, then the item
-	groups its published products sit in, each once. A collection and an item group are told apart by nothing in the
-	tag (`get_category_condition` reads both), so the box lists them together under the name the shop shows."""
-	choices = {}
-	for title in frappe.get_all(CATEGORY, filters={"enabled": 1}, pluck="title", order_by="title"):
-		choices[title] = title
-	groups = frappe.get_all(
-		"Style Attribute Variant",
-		filters={"is_published": 1, "item_group": ("is", "set")},
-		pluck="item_group",
-		distinct=True,
-		order_by="item_group",
+	"""What the "Only this category" box of the product carousel offers: every category first (the choice that
+	filters nothing), then the shop's enabled collections and the item groups that have at least one product the
+	carousel would draw, each once. A collection and an item group are told apart by nothing in the tag
+	(`get_category_condition` reads both), so the box lists them together under the name the shop shows."""
+	variant = DocType("Style Attribute Variant")
+	live = get_product_base_query(None, join_sizes=False, join_item=False)
+	groups = (
+		live.select(variant.item_group)
+		.distinct()
+		.where(variant.item_group.isnotnull() & (variant.item_group != ""))
+		.run(pluck=True)
 	)
-	for group in groups:
+	row = DocType(COLLECTION_PRODUCT)
+	live_products = get_product_base_query(None, join_sizes=False, join_item=False).select(
+		variant.configurator
+	)
+	filled = (
+		frappe.qb.from_(row)
+		.select(row.parent)
+		.distinct()
+		.where((row.parenttype == CATEGORY) & row.product.isin(live_products))
+		.run(pluck=True)
+	)
+	titles = (
+		frappe.get_all(
+			CATEGORY, filters={"enabled": 1, "name": ("in", filled)}, pluck="title", order_by="title"
+		)
+		if filled
+		else []
+	)
+
+	choices = {"": _("All categories")}
+	for title in titles:
+		choices.setdefault(title, title)
+	for group in sorted(groups):
 		label = frappe.db.get_value("Item Group", group, "custom_displayname")
 		choices.setdefault(group, label or group)
 	return [{"value": value, "label": label} for value, label in choices.items()]

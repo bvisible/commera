@@ -127,9 +127,9 @@ class CarouselCase(IsolatedOnboarding):
 			}
 		).db_insert()
 
-	def make_collection(self, variants):
+	def make_collection(self, variants, label="Winter"):
 		collection = frappe.new_doc("Commera Collection")
-		collection.title = f"Winter {self.suffix}"
+		collection.title = f"{label} {self.suffix}"
 		for variant in variants:
 			collection.append("products", {"product": variant.configurator})
 		collection.insert()
@@ -515,6 +515,37 @@ class TestBuilderDeclaration(CarouselCase):
 		self.assertIn(group.name, values)
 		self.assertNotIn(off.title, values)
 		self.assertEqual(len(values), len(set(values)))
+
+	def category_values(self):
+		param = next(p for p in self.components()[PRODUCTS]["params"] if p["name"] == "carousel_item_group")
+		return [choice["value"] for choice in frappe.get_attr(param["choices_from"])()]
+
+	def test_the_box_starts_with_the_choice_that_draws_every_category(self):
+		self.make_product("Anything")
+
+		first = frappe.get_attr("commera.builder_blocks.get_category_choices")()[0]
+
+		self.assertEqual(first["value"], "")
+		self.assertTrue(first["label"])
+
+	def test_a_category_that_would_draw_nothing_is_not_offered(self):
+		empty = frappe.new_doc("Commera Collection")
+		empty.title = f"Empty {self.suffix}"
+		empty.insert()
+		hidden = self.make_product("Hidden", published=False)
+		only_hidden = self.make_collection([hidden], "Hidden only")
+		group = frappe.new_doc("Item Group")
+		group.item_group_name = f"Unpublished {self.suffix}"
+		group.parent_item_group = self.get_root_group()
+		group.insert()
+		self.make_product("Unseen", item_group=group.name, published=False)
+		shown = self.make_collection([self.make_product("Seen")])
+
+		values = self.category_values()
+
+		self.assertIn(shown, values)
+		for name in (empty.title, only_hidden, group.name):
+			self.assertNotIn(name, values)
 
 	def test_a_category_the_list_does_not_hold_is_still_drawn_as_a_stored_page_wrote_it(self):
 		filed = self.make_product("Filed")
