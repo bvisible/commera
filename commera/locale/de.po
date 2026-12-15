@@ -22007,3 +22007,9 @@ msgstr "Der Laden ist noch nicht geöffnet."
 #, python-brace-format
 msgid "On sale from {0} pieces"
 msgstr "Im Angebot ab {0} Stück"
+
+#: commera/localization/street.py:85
+#: commera/themes/commera_standard/components/macros/address_picker.html:111
+#: commera/themes/commera_standard/pages/account/address.html:58
+msgid "A Swiss postal code (NPA) has four digits."
+msgstr "Eine Schweizer PLZ besteht aus vier Ziffern."
