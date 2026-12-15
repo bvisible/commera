@@ -65,6 +65,7 @@ WEBSHOP_FIELDS = (
 	"website_image_alt",
 	"image_focus",
 	"neo_collection",
+	"route",
 )
 # Where the journal keeps the old values of each doctype it changes.
 OLD_VALUES = {PAGE: "fields", "Item": "items", IMAGE: "image_alts"}
@@ -564,9 +565,9 @@ def apply_page_data(product_codes: list, journal: dict | None = None, is_run: bo
 	)
 	for product, row in rows.items():
 		sizes_by_page = get_page_sizes(product)
-		for page, sizes in sizes_by_page.items():
+		for index, (page, sizes) in enumerate(sizes_by_page.items()):
 			own = [row["variant_rows"][size] for size in sizes if size in row["variant_rows"]]
-			write_page(journal, counts, page, product, row, own)
+			write_page(journal, counts, page, product, row, own, is_first=index == 0)
 		write_item(
 			journal,
 			counts,
@@ -657,14 +658,19 @@ def set_value(journal: dict, doctype: str, name: str, fieldname: str, value) -> 
 	return 1
 
 
-def write_page(journal: dict, counts: dict, page: str, product: str, row: dict, size_rows: list):
+def write_page(
+	journal: dict, counts: dict, page: str, product: str, row: dict, size_rows: list, is_first: bool = True
+):
 	name = row.get("web_item_name")
 	if name:
 		counts["names"] += set_value(journal, PAGE, page, "display_name", name)
 	for field, source in (("meta_title", "seo_title"), ("meta_description", "seo_description")):
 		if row.get(source):
 			counts["meta"] += set_value(journal, PAGE, page, field, row[source])
-	if is_on("slug_from_name"):
+	# //// Neoffice — the page keeps the address Google, the sitemap and the product feed already hold: the Website Item's
+	if kept := get_kept_route(page, row) if is_first else None:
+		counts["routes"] += set_value(journal, PAGE, page, "route", kept)
+	elif is_on("slug_from_name"):
 		counts["routes"] += set_route(journal, page)
 	if row.get("ranking") and ranking.is_ready():
 		counts["ranking"] += set_value(journal, PAGE, page, ranking.FIELD, row["ranking"])
@@ -680,6 +686,16 @@ def get_focus(rows) -> str | None:
 	"""The point chosen on a size or on the product: one away from the centre wins over the default."""
 	chosen = [row.get("image_focus") for row in rows if row.get("image_focus")]
 	return next((focus for focus in chosen if focus != "Center"), chosen[0] if chosen else None)
+
+
+def get_kept_route(page: str, row: dict) -> str | None:
+	"""The address the Website Item had under `products/`, when the shop follows it and no other page holds it."""
+	if not is_on("website_item_sync"):
+		return None
+	route = cstr(row.get("route")).strip("/").removeprefix(old_addresses.PRODUCT_PREFIX)
+	if not route or "/" in route or frappe.db.exists(PAGE, {"route": route, "name": ["!=", page]}):
+		return None
+	return route
 
 
 def set_route(journal: dict, page: str) -> int:
@@ -1146,11 +1162,25 @@ def run_redirects(journal, included, left_out) -> dict:
 		}
 
 
+def is_webshop_feed_on() -> bool:
+	"""The webshop's own Google feed reads the Website Items, and the merchant registered its address."""
+	if not frappe.db.exists("DocType", "Webshop Settings"):
+		return False
+	if not frappe.get_meta("Webshop Settings").has_field("enable_google_feed"):
+		return False
+	return bool(frappe.db.get_single_value("Webshop Settings", "enable_google_feed"))
+
+
 def get_page_redirects() -> dict[str, str]:
 	"""The webshop's own pages, and what Commera serves instead."""
+	feed = (
+		{}
+		if is_on("website_item_sync") and is_webshop_feed_on()
+		else {old_addresses.OLD_FEED: old_addresses.NEW_FEED}
+	)
 	return {
 		old_addresses.OLD_LISTING: "/products",
-		old_addresses.OLD_FEED: old_addresses.NEW_FEED,
+		**feed,
 		"all-item-groups": "/products",
 		"shop-by-category": f"/{listing.CATEGORIES_PATH}" if is_on("categories_page") else "/products",
 		"wishlist": "/account/wishlist",
@@ -1171,6 +1201,9 @@ def redirect_products() -> int:
 	count = 0
 	for row in rows:
 		if route := get_published_route(row.item_code):
+			# //// Neoffice — an address the page kept answers itself: nothing to redirect
+			if row.route.strip("/") == f"{old_addresses.PRODUCT_PREFIX}{route}":
+				continue
 			count += old_addresses.remember(row.route, f"/products/{route}")
 	return count
 

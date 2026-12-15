@@ -7,9 +7,10 @@ from unittest.mock import patch
 
 import frappe
 
+from commera import old_addresses
 from commera.tests.test_webshop_migration import MigrationCase
 from commera.tests.webshop_catalog_support import keys_on
-from commera.webshop_catalog import follow
+from commera.webshop_catalog import follow, migration
 
 FOLLOW_JOB = "commera.webshop_catalog.follow.sync_product"
 
@@ -324,3 +325,73 @@ class TestTheRichContentFollowsTheWebsiteItem(FollowCase):
 		self.edit(tabs=[])
 
 		self.assertEqual(self.get_blocks(), [("Offer", "Own offer", None)])
+
+
+class TestTheAddressStaysTheWebsiteItems(FollowCase):
+	"""Google, the sitemap and the product feed already hold the address the Website Item has."""
+
+	ROUTE = "products/oak-table-x7k2q"
+
+	def setUp(self):
+		super().setUp()
+		self.publish(self.plain, route=self.ROUTE)
+
+	def get_route(self, product=None):
+		return frappe.db.get_value("Style Attribute Variant", {"item_style": product or self.plain}, "route")
+
+	def test_a_page_keeps_the_address_of_its_website_item(self):
+		self.sync(self.plain)
+
+		self.assertEqual(self.get_route(), "oak-table-x7k2q")
+
+	def test_the_address_wins_over_the_name_when_both_keys_are_on(self):
+		self.sync(self.plain, "slug_from_name")
+
+		self.assertEqual(self.get_route(), "oak-table-x7k2q")
+
+	def test_a_new_address_on_the_website_item_follows(self):
+		self.sync(self.plain)
+		frappe.db.set_value("Website Item", {"item_code": self.plain}, "route", "products/oak-table-new")
+
+		self.sync(self.plain)
+
+		self.assertEqual(self.get_route(), "oak-table-new")
+
+	def test_an_address_another_page_holds_is_not_taken(self):
+		other = self.make_priced_plain_item()
+		self.publish(other, route=self.ROUTE)
+		self.sync(other)
+
+		self.sync(self.plain)
+
+		self.assertEqual(self.get_route(other), "oak-table-x7k2q")
+		self.assertNotEqual(self.get_route(), "oak-table-x7k2q")
+		self.assertTrue(
+			frappe.db.get_value("Style Attribute Variant", {"item_style": self.plain}, "is_published")
+		)
+
+	def test_a_website_item_without_an_address_leaves_the_page_one(self):
+		frappe.db.set_value("Website Item", {"item_code": self.plain}, "route", None)
+
+		self.sync(self.plain)
+
+		self.assertTrue(self.get_route())
+
+	def test_the_same_address_is_not_redirected_to_itself(self):
+		self.sync(self.plain)
+
+		self.run_migration("redirects", keys=("website_item_sync",))
+
+		self.assertIsNone(old_addresses.get_recorded(self.ROUTE))
+
+	def test_the_product_feed_of_the_webshop_is_not_redirected_while_it_is_on(self):
+		with patch.object(migration, "is_webshop_feed_on", return_value=True):
+			self.run_migration("redirects", keys=("website_item_sync",))
+
+		self.assertIsNone(old_addresses.get_recorded("feeds/google.xml"))
+
+	def test_the_product_feed_leads_to_commera_when_the_webshop_one_is_off(self):
+		with patch.object(migration, "is_webshop_feed_on", return_value=False):
+			self.run_migration("redirects")
+
+		self.assertEqual(old_addresses.get_recorded("feeds/google.xml"), "/feeds/google-merchant.xml")
