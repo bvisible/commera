@@ -1,3 +1,4 @@
+import math  # //// Neoffice — see finite_price
 import re
 import unicodedata
 from functools import lru_cache, partial
@@ -50,6 +51,15 @@ PRICE_SORTS = ("price_low", "price_high", "discount")
 PRICE_FILTERS = ("has_discount", "min_price", "max_price")
 # Unicode 17 and 18 signs, newer than the Currency records. public/fonts/currency-signs draws them.
 CURRENCY_SIGNS = {"SAR": "\u20c1", "AED": "\u20c3"}
+
+
+# //// Neoffice — a bound typed in an address may be "inf", "nan" or "1e400", which SQL reads as a column name.
+def finite_price(value) -> float | None:
+	"""The price a bound asks for, or None when it asks for none."""
+	if value is None or value == "":
+		return None
+	number = flt(value)
+	return number if math.isfinite(number) else None
 
 
 def to_ascii_digits(text: str | None) -> str | None:
@@ -377,10 +387,12 @@ def get_product_base_query(
 		# discounts is on sale too (webshop_catalog/promotion.py).
 		discounted = discounted | promotion.variant_is_promoted(style_attribute_variant)
 		query = query.where(discounted)
-	if filters.get("min_price"):
-		query = query.where(card.effective_price >= filters["min_price"])
-	if filters.get("max_price"):
-		query = query.where(card.effective_price <= filters["max_price"])
+	# //// Neoffice — the bounds go through finite_price (above).
+	low, high = finite_price(filters.get("min_price")), finite_price(filters.get("max_price"))
+	if low:
+		query = query.where(card.effective_price >= low)
+	if high:
+		query = query.where(card.effective_price <= high)
 	return query
 
 

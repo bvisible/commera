@@ -3,8 +3,11 @@
 # What the webshop had and a Commera page had no place for: a merchant ranking, a text for each picture,
 # and the shop's promises with its trust items. A part the merchant left empty adds nothing to the page.
 
+from unittest.mock import patch
+
 import frappe
 
+from commera import guest_gates
 from commera.sdk import catalog
 from commera.tests.test_webshop_storefront_pages import render_section
 from commera.tests.webshop_catalog_support import IsolatedOnboarding
@@ -74,6 +77,26 @@ class TestRankingOnTheShopPage(ExtrasCase):
 
 		self.assertEqual(context.selected.sort_by, "default")
 		self.assertEqual(context.listing["products"][0]["id"], self.variant.name)
+
+	def test_the_shop_page_opens_on_the_order_chosen_in_the_webshop_settings(self):
+		original = guest_gates.get_setting
+
+		def get_setting(fieldname):
+			return "new_arrivals" if fieldname == "default_product_sort" else original(fieldname)
+
+		with patch.object(guest_gates, "get_setting", get_setting):
+			context = shop_page.get_context(frappe._dict())
+
+		self.assertEqual(context.selected.sort_by, "new_arrival")
+		self.assertEqual(context.sort_options[0][0], "new_arrival")
+
+	def test_recommended_is_not_offered_when_no_page_has_a_ranking(self):
+		frappe.db.set_value("Style Attribute Variant", {"custom_ranking": ("!=", 0)}, "custom_ranking", 0)
+
+		options = shop_page.get_sort_options(False)
+
+		self.assertNotIn("default", dict(options))
+		self.assertEqual(options[0][0], "new_arrival")
 
 
 class TestImageAlt(ExtrasCase):

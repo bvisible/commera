@@ -79,6 +79,16 @@ def render_card(card, fit="Crop"):
 	return render_themed_template(template, {"product": card, "theme": theme, "commera": sdk})
 
 
+class TestPriceBounds(ListingPageCase):
+	def test_a_bound_that_is_not_a_finite_number_is_no_bound(self):
+		total = catalog.list_products(page_size=1)["total"]
+		for value in ("inf", "nan", "1e400"):
+			with self.subTest(value=value):
+				self.assertEqual(catalog.list_products(min_price=value, page_size=1)["total"], total)
+				self.assertEqual(catalog.list_products(max_price=value, page_size=1)["total"], total)
+				self.assertTrue(get_product_list(filters={"max_price": value}, page_length=1))
+
+
 class TestImageFocus(ListingPageCase):
 	def setUp(self):
 		super().setUp()

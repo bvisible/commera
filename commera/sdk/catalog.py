@@ -36,6 +36,7 @@ from commera.shop_data import translate_categories
 from commera.swatches import get_swatch_map
 from commera.utils import (
 	IN_CLAUSE_CHUNK_SIZE,
+	finite_price,  # //// Neoffice — see list_products
 	get_available_stocks,
 	get_product_list,
 	get_quantity_available,
@@ -184,8 +185,9 @@ def list_products(
 		**({"condition": cstr(condition)} if condition else {}),  # //// Neoffice — the second-hand filter
 		"category": "",
 		**(get_collection_filters(collection) if collection else {}),
-		**({"min_price": flt(min_price)} if min_price is not None else {}),
-		**({"max_price": flt(max_price)} if max_price is not None else {}),
+		# //// Neoffice — a bound that is not a finite number is no bound (utils.finite_price).
+		**({"min_price": low} if (low := finite_price(min_price)) is not None else {}),
+		**({"max_price": high} if (high := finite_price(max_price)) is not None else {}),
 	}
 
 	with memoize_public_rates():

@@ -538,6 +538,14 @@ class TestPages(MigrationCase):
 		self.apply()
 		self.assertEqual(self.get_page_value("custom_ranking"), 7)
 
+	def test_a_ranking_taken_away_leaves_the_page(self):
+		frappe.db.set_value("Website Item", {"item_code": self.plain}, "ranking", 7)
+		self.apply()
+		frappe.db.set_value("Website Item", {"item_code": self.plain}, "ranking", 0)
+
+		self.apply()
+		self.assertEqual(self.get_page_value("custom_ranking"), 0)
+
 	def test_the_picture_texts_are_copied(self):
 		slideshow = frappe.get_doc(
 			{

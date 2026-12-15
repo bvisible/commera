@@ -12,6 +12,7 @@ from commera import (
 from commera.localization import get_route_path  # //// Neoffice — see is_asked_second_hand
 from commera.sdk import catalog
 from commera.sdk.format import money_html, url
+from commera.utils import finite_price  # //// Neoffice — see get_selected_filters
 from commera.webshop_catalog import (
 	category_pages as webshop_category_pages,  # //// Neoffice — see get_category_menu
 )
@@ -23,6 +24,12 @@ from commera.webshop_catalog.listing import (  # //// Neoffice — see get_brand
 from commera.webshop_catalog.occasions import USED  # //// Neoffice — see is_asked_second_hand
 
 PAGE_SIZE = 24
+# //// Neoffice — the values of Webshop Settings' `default_product_sort`, in this list's own keys.
+OPENING_SORTS = {
+	"new_arrivals": "new_arrival",
+	"price_low_to_high": "price_low",
+	"price_high_to_low": "price_high",
+}
 LIST_FILTERS = ("sizes", "colors", "brands")
 cacheable_ssr = True
 ssr_query_params = frozenset(
@@ -127,8 +134,9 @@ def get_selected_filters(form):
 	# //// Neoffice — a brand whose name holds a comma is one value: the categories page links to it.
 	selected = frappe._dict(
 		{key: [value for value in cstr(form.get(key)).split(",") if value] for key in LIST_FILTERS},
-		min=flt(form.get("min")) if form.get("min") else None,
-		max=flt(form.get("max")) if form.get("max") else None,
+		# //// Neoffice — "inf" or "nan" typed in the address is no bound (utils.finite_price).
+		min=finite_price(form.get("min")),
+		max=finite_price(form.get("max")),
 		has_discount=form.get("has_discount") == "1",
 	)
 	# //// Neoffice — a visitor of a shop that hides its prices has no price in the address either (guest_gates.py).
@@ -166,10 +174,14 @@ def get_sort_options(is_search):
 	# //// Neoffice — no price sort for a visitor of a shop that hides its prices (guest_gates.py).
 	if guest_gates.hides_prices():
 		options = [option for option in options if option[0] not in guest_gates.PRICE_SORTS]
-	# //// Neoffice — with the merchant's ranking on, the shop page opens in the ranked order.
-	if not is_search and webshop_ranking.is_ready():
-		return [("default", _("Recommended")), *options]
-	return [("default", _("Relevance")), *options] if is_search else options
+	if is_search:
+		return [("default", _("Relevance")), *options]
+	# //// Neoffice — the ranked order is offered, and opens the page, once a published page has a ranking.
+	if webshop_ranking.is_in_use():
+		options = [("default", _("Recommended")), *options]
+	# //// Neoffice — the order chosen in Webshop Settings opens the page, as on the old shop.
+	chosen = OPENING_SORTS.get(guest_gates.get_setting("default_product_sort"))
+	return sorted(options, key=lambda option: option[0] != chosen)
 
 
 def get_listing_url(context, **overrides):

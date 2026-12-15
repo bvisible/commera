@@ -733,8 +733,9 @@ def write_page(
 		counts["routes"] += set_route(journal, page)
 	if is_first:
 		counts["addresses"] += set_website_item_route(journal, page, row)
-	if row.get("ranking") and ranking.is_ready():
-		counts["ranking"] += set_value(journal, PAGE, page, ranking.FIELD, row["ranking"])
+	# //// Neoffice — the Website Item is the source: a ranking taken away there leaves the page too.
+	if "ranking" in row and ranking.is_ready():
+		counts["ranking"] += set_value(journal, PAGE, page, ranking.FIELD, cint(row["ranking"]))
 	if listing.has_field(PAGE, listing.FOCUS_FIELD):
 		if focus := get_focus((*size_rows, row)):
 			counts["focus"] += set_value(journal, PAGE, page, listing.FOCUS_FIELD, focus)
