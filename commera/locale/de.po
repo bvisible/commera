@@ -21961,3 +21961,44 @@ msgstr "Als meine bevorzugte Lieferadresse verwenden"
 #: commera/themes/commera_standard/components/address_card.html:26
 msgid "Yes, delete address"
 msgstr "Ja, Adresse löschen"
+
+#: commera/templates/storefront_private.html:37
+#, python-brace-format
+msgid "Expected back by {0}."
+msgstr "Voraussichtlich wieder für Sie da bis {0}."
+
+#: commera/templates/storefront_private.html:45
+msgid "Orders are not taken online. Send us a request and we will come back with a quote."
+msgstr "Bestellungen nehmen wir nicht online entgegen. Senden Sie uns eine Anfrage, wir melden uns mit einem Angebot bei Ihnen."
+
+#: commera/guest_gates.py:274
+msgid "Orders are not taken online: send a quote request."
+msgstr "Bestellungen werden nicht online entgegengenommen: Senden Sie eine Angebotsanfrage."
+
+#: commera/themes/commera_standard/sections/main_product.html:99
+msgid "Request a quote"
+msgstr "Angebot anfordern"
+
+#: commera/guest_gates.py:234
+#: commera/templates/includes/product_carousel.html:169
+#: commera/themes/commera_standard/components/macros/price.html:13
+#: commera/themes/commera_standard/sections/main_product.html:50
+#: commera/themes/commera_standard/sections/main_product.html:95
+msgid "Sign in to see the price"
+msgstr "Anmelden, um den Preis zu sehen"
+
+#: commera/guest_gates.py:273 commera/templates/storefront_private.html:42
+msgid "Sign in to see the prices and order."
+msgstr "Melden Sie sich an, um die Preise zu sehen und zu bestellen."
+
+#: commera/templates/storefront_private.html:39
+msgid "Sign in to see the shop."
+msgstr "Melden Sie sich an, um den Laden zu sehen."
+
+#: commera/guest_gates.py:271
+msgid "Sign in to use the shop."
+msgstr "Melden Sie sich an, um den Laden zu nutzen."
+
+#: commera/guest_gates.py:272
+msgid "The shop is not open yet."
+msgstr "Der Laden ist noch nicht geöffnet."

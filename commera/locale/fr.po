@@ -20088,3 +20088,44 @@ msgstr "Utiliser comme adresse de livraison préférée"
 #: commera/themes/commera_standard/components/address_card.html:26
 msgid "Yes, delete address"
 msgstr "Oui, supprimer l'adresse"
+
+#: commera/templates/storefront_private.html:37
+#, python-brace-format
+msgid "Expected back by {0}."
+msgstr "Retour prévu d'ici le {0}."
+
+#: commera/templates/storefront_private.html:45
+msgid "Orders are not taken online. Send us a request and we will come back with a quote."
+msgstr "Les commandes ne se prennent pas en ligne. Envoyez-nous une demande et nous reviendrons vers vous avec un devis."
+
+#: commera/guest_gates.py:274
+msgid "Orders are not taken online: send a quote request."
+msgstr "Les commandes ne se prennent pas en ligne : envoyez une demande de devis."
+
+#: commera/themes/commera_standard/sections/main_product.html:99
+msgid "Request a quote"
+msgstr "Demander un devis"
+
+#: commera/guest_gates.py:234
+#: commera/templates/includes/product_carousel.html:169
+#: commera/themes/commera_standard/components/macros/price.html:13
+#: commera/themes/commera_standard/sections/main_product.html:50
+#: commera/themes/commera_standard/sections/main_product.html:95
+msgid "Sign in to see the price"
+msgstr "Connectez-vous pour voir le prix"
+
+#: commera/guest_gates.py:273 commera/templates/storefront_private.html:42
+msgid "Sign in to see the prices and order."
+msgstr "Connectez-vous pour voir les prix et commander."
+
+#: commera/templates/storefront_private.html:39
+msgid "Sign in to see the shop."
+msgstr "Connectez-vous pour voir la boutique."
+
+#: commera/guest_gates.py:271
+msgid "Sign in to use the shop."
+msgstr "Connectez-vous pour utiliser la boutique."
+
+#: commera/guest_gates.py:272
+msgid "The shop is not open yet."
+msgstr "La boutique n'est pas encore ouverte."
