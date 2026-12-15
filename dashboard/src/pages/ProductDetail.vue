@@ -18,7 +18,7 @@ import ProductSummaryPanel from '../components/product/ProductSummaryPanel.vue'
 import ProductNeedsStock from '../components/product/ProductNeedsStock.vue'
 import ProductWebsiteItemNotice from '../components/product/ProductWebsiteItemNotice.vue' // //// Neoffice — see its header
 import ProductSectionNav from '../components/product/ProductSectionNav.vue'
-import { hasNoStock, lowStockRows, unitsToShip } from '../components/product/productDetail'
+import { hasNoStock, lowStockRows, productFromResponse, unitsToShip } from '../components/product/productDetail'
 import PluginActionDialog from '../components/PluginActionDialog.vue'
 import PluginSlot from '../components/PluginSlot.vue'
 import { useAdminRead, useAdminAction, trySubmit } from '../data/api'
@@ -59,23 +59,8 @@ const productRequest = useAdminRead('catalog.get_product', {
 // every photo, option, price and stock write triggers can never overwrite it.
 const product = computed(() => {
   const data = productRequest.data
-  if (!data) return null
-  const isLive = data.variants.some((variant) => variant.is_published)
-  return {
-    id: data.name,
-    title: data.title,
-    description: data.description,
-    collections: data.collections,
-    category: data.category,
-    status: data.disabled ? 'archived' : isLive ? 'live' : 'draft',
-    restock_level: data.restock_level,
-    variants: data.variants,
-    size_order: data.size_order,
-    option_attribute: data.option_attribute,
-    options: data.options,
-    can_edit_options: data.can_edit_options,
-    recent_sales: data.recent_sales,
-  }
+  // //// Neoffice — built in productDetail.js, where a test reads the field list (the Website Item notice needs one)
+  return data ? productFromResponse(data) : null
 })
 
 // A second reload while one is in flight aborts the first mid-body, and frappe-ui's fetch logs that

@@ -10,6 +10,29 @@ function variantLabel(product, variant, size) {
   return parts.join(' · ') || product.title
 }
 
+// The product the page works on, from the server's answer: a fixed list of fields, so a field the page needs has to be
+// named here.
+//// Neoffice — `website_item` is one: without it the "follows its Website Item" notice never showed.
+export function productFromResponse(data) {
+  const isLive = data.variants.some((variant) => variant.is_published)
+  return {
+    id: data.name,
+    title: data.title,
+    description: data.description,
+    collections: data.collections,
+    category: data.category,
+    status: data.disabled ? 'archived' : isLive ? 'live' : 'draft',
+    restock_level: data.restock_level,
+    variants: data.variants,
+    size_order: data.size_order,
+    option_attribute: data.option_attribute,
+    options: data.options,
+    can_edit_options: data.can_edit_options,
+    recent_sales: data.recent_sales,
+    website_item: data.website_item ?? null,
+  }
+}
+
 // Every size at or below the product's low-stock level, emptiest first.
 export function lowStockRows(product) {
   const level = product.restock_level ?? DEFAULT_LOW_STOCK_LEVEL

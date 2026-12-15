@@ -5,6 +5,8 @@ import {
   hasShippingSpecs,
   lowStockRows,
   orderWord,
+  //// Neoffice — the Website Item test at the end of this file
+  productFromResponse,
   sharedPriceRates,
   shippingSummary,
   unitsToShip,
@@ -79,4 +81,30 @@ test('a Status column keeps the variant table narrow until lg, so the names keep
   const plain = variantTableLayout(false)
   assert.equal(plain.columns.md.length, 4)
   assert.deepEqual([plain.compactQuery, plain.wideOnly, plain.compactOnly], ['(max-width: 767.98px)', 'max-md:hidden', 'md:hidden'])
+})
+
+// //// Neoffice — the page rebuilt its product from a fixed list of fields and dropped `website_item`: the notice
+// //// had its data in the API answer and never showed (seen on screen on osiris, 2026-12-15).
+test('the product the page works on keeps the Website Item the answer names', () => {
+  const answer = {
+    name: 'T-1',
+    title: 'Shirt',
+    description: '',
+    collections: [],
+    category: null,
+    disabled: 0,
+    restock_level: null,
+    variants: [{ is_published: 1 }],
+    size_order: [],
+    option_attribute: null,
+    options: [],
+    can_edit_options: true,
+    recent_sales: null,
+    website_item: 'WEB-ITM-0001',
+  }
+  assert.equal(productFromResponse(answer).website_item, 'WEB-ITM-0001')
+  assert.equal(productFromResponse({ ...answer, website_item: null }).website_item, null)
+  assert.equal(productFromResponse(answer).status, 'live')
+  assert.equal(productFromResponse({ ...answer, variants: [{ is_published: 0 }] }).status, 'draft')
+  assert.equal(productFromResponse({ ...answer, disabled: 1 }).status, 'archived')
 })
