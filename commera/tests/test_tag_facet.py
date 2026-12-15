@@ -1,6 +1,6 @@
 # //// Neoffice — added file (no upstream equivalent)
 """The shop list's tags facet: the tags (étiquettes) a product page carries, on the page itself, on its
-Item or on its Website Item, behind `commera_tag_facet`."""
+Item, on the Item of one of its sizes or on its Website Item, behind `commera_tag_facet`."""
 
 import re
 
@@ -70,6 +70,18 @@ class TestTagsFacet(TagCase):
 
 		self.assertEqual(self.get_tags()[self.sale], 1)
 		self.assertEqual(self.get_listed(tags=[self.sale]), {self.second.name})
+
+	def test_a_tag_on_the_item_of_a_size_counts_for_its_page(self):
+		self.tag(self.sale, "Item", self.second_size)
+
+		self.assertEqual(self.get_tags()[self.sale], 1)
+		self.assertEqual(self.get_listed(tags=[self.sale]), {self.second.name})
+
+	def test_two_sizes_with_the_same_tag_count_their_page_once(self):
+		for item_code in self.size_item_codes:
+			self.tag(self.summer, "Item", item_code)
+
+		self.assertEqual(self.get_tags()[self.summer], 1)
 
 	def test_a_tag_that_reaches_a_page_twice_counts_it_once(self):
 		self.tag(self.summer, PRODUCT, self.variant.name)

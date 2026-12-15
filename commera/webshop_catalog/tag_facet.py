@@ -1,6 +1,6 @@
 # //// Neoffice — added file (no upstream equivalent)
-"""The shop list's tags (étiquettes) facet. A product page carries the tags of its own record, of its Item
-and of its Website Item; a visitor chooses tags and keeps the pages that carry any of them."""
+"""The shop list's tags (étiquettes) facet. A product page carries the tags of its own record, of its Item,
+of the Item of one of its sizes and of its Website Item; a visitor keeps the pages that carry any of the chosen."""
 
 import frappe
 from frappe.query_builder import DocType
@@ -28,7 +28,7 @@ def has_website_items() -> bool:
 
 
 def variant_has_tags(variant, tags: list[str]):
-	"""The criterion on `Style Attribute Variant`: carries any of `tags` on itself, its Item or its Website Item."""
+	"""The criterion on `Style Attribute Variant`: carries any of `tags` on itself, its Item, a size or its Website Item."""
 	link = DocType(TAG_LINK)
 	own = (
 		frappe.qb.from_(link)
@@ -40,7 +40,15 @@ def variant_has_tags(variant, tags: list[str]):
 		.select(link.document_name)
 		.where((link.document_type == "Item") & link.tag.isin(tags))
 	)
-	criterion = variant.name.isin(own) | variant.item_style.isin(of_item)
+	size = DocType("Color Size Item")
+	of_sizes = (
+		frappe.qb.from_(size)
+		.inner_join(link)
+		.on((link.document_type == "Item") & (link.document_name == size.item_code))
+		.select(size.parent)
+		.where((size.parenttype == "Style Attribute Variant") & link.tag.isin(tags))
+	)
+	criterion = variant.name.isin(own) | variant.item_style.isin(of_item) | variant.name.isin(of_sizes)
 	if has_website_items():
 		website_item = DocType("Website Item")
 		listed = (
@@ -68,6 +76,15 @@ def get_tag_rows(filters: dict) -> list[tuple[str, str]]:
 			.on((link.document_type == document_type) & (link.document_name == column))
 			.select(link.tag, variant.name)
 		).run()
+	size = DocType("Color Size Item")
+	rows += (
+		get_product_base_query(narrowed, join_sizes=False, join_item=False)
+		.inner_join(size)
+		.on((size.parent == variant.name) & (size.parenttype == "Style Attribute Variant"))
+		.inner_join(link)
+		.on((link.document_type == "Item") & (link.document_name == size.item_code))
+		.select(link.tag, variant.name)
+	).run()
 	if has_website_items():
 		website_item = DocType("Website Item")
 		rows += (
