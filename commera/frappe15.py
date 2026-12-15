@@ -154,6 +154,10 @@ def _cloud_settings():
 			"frappe.integrations.frappe_providers.cloud_settings",
 			PilotClient=None,
 			is_v2_site=lambda: False,
+			# Other apps (Helpdesk, CRM) import this module at request time and call these two: a stub without them
+			# turned every page of the Helpdesk into an error 500 (the Helpdesk reads `cloud_settings` as present).
+			get_boot_context=lambda: {"enabled": False},
+			is_cloud_settings_enabled=lambda: False,
 		)
 
 
