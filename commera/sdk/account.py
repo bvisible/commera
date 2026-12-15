@@ -16,6 +16,7 @@ from commera.api.signup import validate_user_names
 from commera.api.users import delete_user_address
 from commera.core import get_address_docs, get_party, is_shoppers_address
 from commera.guest import is_guest
+from commera.localization import street  # //// Neoffice — the Swiss address key (street.py)
 from commera.order_access import (
 	FULL_ACCESS,
 	LIMITED_ACCESS,
@@ -119,12 +120,15 @@ def save_address(address: dict) -> CustomerAddress:
 	values |= plugin_fields
 	if name := address.get("name"):
 		doc = get_own_address(name)
+		# //// Neoffice — the house number a Swiss address form sends apart from the street (key `swiss_address`).
+		values |= street.get_house_number_values(address, doc.address_line1)
 		doc.update(values)
 		# Guest checkouts file addresses the shopper does not own; the Customer link is the ownership check.
 		doc.save(ignore_permissions=True)
 	else:
 		values["address_type"] = values.get("address_type") or "Shipping"
 		values["address_title"] = values.get("address_title") or get_profile()["full_name"]
+		values |= street.get_house_number_values(address)  # //// Neoffice — see above
 		doc = add_customer_address(get_party(get_shopper()).name, values)
 	return get_address_result(doc)
 
@@ -146,7 +150,8 @@ def get_address_result(address) -> CustomerAddress:
 	result["plugin_fields"] = {
 		fieldname: address.get(fieldname) for fieldname in get_plugin_fieldnames("Address")
 	}
-	return result
+	# //// Neoffice — the street and its number, apart and joined (Swiss address key; none of it with the key off).
+	return street.add_street_keys(result, address)
 
 
 def list_orders(page: int = 1, page_size: int = 10) -> ShopperOrderPage:

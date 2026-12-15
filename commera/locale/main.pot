@@ -25550,3 +25550,29 @@ msgstr ""
 #: commera/themes/commera_standard/components/product_grid.html:9
 msgid "Product tags"
 msgstr ""
+
+#: commera/themes/commera_standard/components/macros/address_picker.html:50
+msgid "Street"
+msgstr ""
+
+#: commera/themes/commera_standard/components/macros/address_picker.html:50
+msgid "Street and number"
+msgstr ""
+
+#: commera/themes/commera_standard/components/macros/address_picker.html:52
+msgid "Suggested addresses"
+msgstr ""
+
+#: commera/themes/commera_standard/components/macros/address_picker.html:60
+msgid "House no."
+msgstr ""
+
+#: commera/localization/address_states.py:41
+#: commera/themes/commera_standard/pages/account/address.html:43
+msgid "Postal code (NPA)"
+msgstr ""
+
+#: commera/localization/address_states.py:40
+#: commera/themes/commera_standard/pages/account/address.html:50
+msgid "Canton"
+msgstr ""

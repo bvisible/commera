@@ -9,6 +9,7 @@ from frappe.tests import IntegrationTestCase
 from commera.api.payments import add_party_address, get_party_address, get_plugin_address_values
 from commera.sdk import account
 from commera.sdk.types import CustomerAddress
+from commera.webshop_catalog.keys import SWITCHED_ANSWER_KEYS  # //// Neoffice — see the shape check
 
 PLUGIN_FIELD = "tata_shipping_location"
 
@@ -169,4 +170,8 @@ class TestAccountSdkAddressPluginFields(IntegrationTestCase):
 		result = account.get_address_result(StoredAddress("ADDR-1", **SDK_ADDRESS))
 
 		self.assertEqual(result["plugin_fields"], {})
-		self.assertEqual(set(result), CustomerAddress.__required_keys__ | CustomerAddress.__optional_keys__)
+		# //// Neoffice — the keys a switch adds (`SWITCHED_ANSWER_KEYS`) are not in an answer with it off.
+		expected = CustomerAddress.__required_keys__ | (
+			CustomerAddress.__optional_keys__ - SWITCHED_ANSWER_KEYS
+		)
+		self.assertEqual(set(result), expected)

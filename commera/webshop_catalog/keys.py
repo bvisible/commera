@@ -33,6 +33,7 @@ KEYS = {
 	"theme_translations": "commera_theme_translations",
 	"category_tree": "commera_category_tree",
 	"tag_facet": "commera_tag_facet",
+	"swiss_address": "commera_swiss_address",
 	"occasions": "commera_occasions",
 	"promotion_rules": "commera_promotion_rules",
 }
@@ -45,11 +46,13 @@ SWITCHED_ANSWER_KEYS = frozenset(
 		"condition",
 		"contact",
 		"content",
+		"house_number",
 		"image_alts",
 		"image_position",
 		"price_on_request",
 		"promotion",
 		"slides",
+		"street_line",
 		"trust",
 	}
 )

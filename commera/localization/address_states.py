@@ -9,8 +9,10 @@ from frappe import _
 from frappe.utils.caching import site_cache
 
 from commera.utils import to_ascii_digits
+from commera.webshop_catalog.keys import is_on  # //// Neoffice — the Swiss address key
 
 INDIA = "India"
+SWISS_CODE = "ch"  # //// Neoffice — see get_address_format and get_state_codes
 INDIA_EXCLUDED_STATES = ("Other Countries", "Other Territory")
 PHONE_PATTERN = re.compile(r"\+(\d{1,4})\s+([\d\s().-]+)")
 
@@ -22,11 +24,18 @@ class AddressStateError(frappe.ValidationError):
 def get_address_format(country: str | None) -> dict:
 	code = get_country_code(country)
 	states, state_type = get_states(country, code)
-	return {
+	# //// Neoffice — a Swiss address names its canton and its NPA, not a "Region" and a "Postcode" (under
+	# `commera_swiss_address`; the labels of every other country, and of Switzerland with the key off, are upstream's).
+	address_format = {
 		"states": states,
 		"state_label": get_state_label(state_type) if states else _("State"),
 		"postcode_label": get_postcode_label(code),
 	}
+	# //// Neoffice — the Swiss labels, see above.
+	if code == SWISS_CODE and is_on("swiss_address"):
+		address_format["state_label"] = _("Canton")
+		address_format["postcode_label"] = _("Postal code (NPA)")
+	return address_format
 
 
 def get_state_label(state_type: str | None) -> str:
@@ -68,6 +77,21 @@ def get_states(country: str | None, code: str | None) -> tuple[list[str], str | 
 	state_type = Counter(subdivision.type for subdivision in subdivisions).most_common(1)[0][0]
 	states = {get_plain_name(english.gettext(subdivision.name)) for subdivision in subdivisions}
 	return sorted(states), state_type
+
+
+# //// Neoffice — the canton codes of an address form (VD → Vaud), spelled as `get_states` lists them so a code
+# picked from the GeoAdmin answer is always a value `normalize_state` accepts. Added function.
+@site_cache(maxsize=16)
+def get_state_codes(country: str | None) -> dict[str, str]:
+	code = get_country_code(country)
+	if not code:
+		return {}
+	english = gettext.translation("iso3166-2", pycountry.LOCALES_DIR, languages=["en"], fallback=True)
+	return {
+		subdivision.code.split("-", 1)[1]: get_plain_name(english.gettext(subdivision.name))
+		for subdivision in pycountry.subdivisions.get(country_code=code.upper()) or []
+		if subdivision.parent_code is None
+	}
 
 
 def get_plain_name(name: str) -> str:

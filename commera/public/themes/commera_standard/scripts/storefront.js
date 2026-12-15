@@ -426,6 +426,8 @@ function blank_address(country) {
 		pincode: '',
 		country: country ?? '',
 		phone: '',
+		// //// Neoffice — the house number of a Swiss address (`commera_swiss_address`), apart from the street.
+		house_number: '',
 	};
 }
 
@@ -435,6 +437,172 @@ function address_form(address, country) {
 		form[key] = address[key] ?? form[key];
 	}
 	return form;
+}
+
+// //// Neoffice — a Swiss address is completed from the federal address register (GeoAdmin, no key). The request
+// leaves the visitor's browser only once they type in the street of a Swiss address, and carries only that text.
+const SWITZERLAND = 'Switzerland';
+const GEOADMIN_SEARCH_URL =
+	'https://api3.geo.admin.ch/rest/services/api/SearchServer';
+const GEOADMIN_DELAY = 300;
+const GEOADMIN_MIN_LENGTH = 3;
+
+function join_street(street, number) {
+	const line = (street ?? '').trim();
+	const house = (number ?? '').trim();
+	if (!house || line === house || line.endsWith(` ${house}`)) {
+		return line;
+	}
+	return `${line} ${house}`.trim();
+}
+
+function plain_text(value) {
+	return (value ?? '')
+		.normalize('NFD')
+		.replace(/[\u0300-\u036f]/g, '')
+		.trim()
+		.toLowerCase();
+}
+
+// The listed spelling of a canton typed as a code (VD) or with its accents (Genève).
+function canton_name(swiss, value) {
+	const key = plain_text(value);
+	const found = key
+		? Object.entries(swiss?.cantons ?? {}).find(
+				([code, name]) =>
+					code.toLowerCase() === key || plain_text(name) === key,
+		  )
+		: null;
+	return found ? found[1] : value ?? '';
+}
+
+// One suggestion of the register, as address fields. Its label reads "Rue du Midi 10 <b>1003 Lausanne</b>".
+function parse_geoadmin_address(result, cantons) {
+	const attrs = result?.attrs;
+	if (attrs?.origin !== 'address') {
+		return null;
+	}
+	const label = /^(.*?)\s*<b>\s*(\d{4})\s+(.*?)\s*<\/b>\s*$/i.exec(
+		attrs.label ?? '',
+	);
+	if (!label) {
+		return null;
+	}
+	const [, line, pincode, city] = label;
+	const split =
+		/^(.*?)[,\s]+(\d+(?:\.\d+)?[A-Za-z]{0,2}(?:[-/]\d+[A-Za-z]{0,2})*)$/.exec(
+			line,
+		);
+	const code = /\bch\s+([a-z]{2})\s*$/i
+		.exec(attrs.detail ?? '')?.[1]
+		?.toUpperCase();
+	const street = (split ? split[1] : line).trim();
+	const house_number = split ? split[2] : '';
+	return {
+		street,
+		house_number,
+		pincode,
+		city,
+		state: cantons?.[code] ?? '',
+		text: `${join_street(street, house_number)}, ${pincode} ${city}`,
+	};
+}
+
+function blank_geo() {
+	return { items: [], open: false, active: -1, request: 0, timer: null };
+}
+
+function geo_close(geo) {
+	if (geo.timer) {
+		clearTimeout(geo.timer);
+		geo.timer = null;
+	}
+	geo.request += 1;
+	geo.items = [];
+	geo.open = false;
+	geo.active = -1;
+}
+
+// Called as the shopper types in the street field: asks the register once they pause.
+function geo_input(geo, swiss, form) {
+	if (geo.timer) {
+		clearTimeout(geo.timer);
+		geo.timer = null;
+	}
+	const text = (form.address_line1 ?? '').trim();
+	if (
+		!swiss ||
+		form.country !== SWITZERLAND ||
+		text.length < GEOADMIN_MIN_LENGTH
+	) {
+		geo_close(geo);
+		return;
+	}
+	geo.timer = setTimeout(() => geo_search(geo, swiss, text), GEOADMIN_DELAY);
+}
+
+async function geo_search(geo, swiss, text) {
+	geo.request += 1;
+	const request = geo.request;
+	try {
+		const params = new URLSearchParams({
+			searchText: text,
+			type: 'locations',
+			origins: 'address',
+			limit: '8',
+		});
+		const response = await fetch(`${GEOADMIN_SEARCH_URL}?${params}`, {
+			credentials: 'omit',
+			referrerPolicy: 'no-referrer',
+		});
+		if (!response.ok) {
+			throw new Error(String(response.status));
+		}
+		const { results } = await response.json();
+		if (request !== geo.request) {
+			return;
+		}
+		geo.items = (results ?? [])
+			.map((result) => parse_geoadmin_address(result, swiss.cantons))
+			.filter(Boolean);
+		geo.active = -1;
+		geo.open = geo.items.length > 0;
+	} catch {
+		// The suggestions only help: without them the shopper types the address.
+		if (request === geo.request) {
+			geo_close(geo);
+		}
+	}
+}
+
+function geo_pick(geo, swiss, form, item) {
+	form.address_line1 = swiss.house_number
+		? item.street
+		: join_street(item.street, item.house_number);
+	if (swiss.house_number) {
+		form.house_number = item.house_number;
+	}
+	form.city = item.city;
+	form.pincode = item.pincode;
+	form.state = item.state || form.state;
+	geo_close(geo);
+}
+
+function geo_move(geo, step) {
+	if (!geo.open) {
+		return;
+	}
+	const next = geo.active + step;
+	geo.active = next < 0 ? geo.items.length - 1 : next % geo.items.length;
+}
+
+// Return picks the highlighted suggestion; with none highlighted it submits the form as usual.
+function geo_enter(geo, swiss, form, event) {
+	const item = geo.open ? geo.items[geo.active] : null;
+	if (item) {
+		event.preventDefault();
+		geo_pick(geo, swiss, form, item);
+	}
 }
 
 function blank_phone(country_code) {
@@ -576,6 +744,9 @@ function checkout(config) {
 			billing: blank_phone(country_code(config, config.country)),
 		},
 		address_formats: {},
+		// //// Neoffice — the Swiss address form (`commera_swiss_address`; null when off) and its GeoAdmin suggestions.
+		swiss: config.swiss ?? null,
+		geo: { shipping: blank_geo(), billing: blank_geo() },
 		shipping_options: [],
 		shipping_reason: null,
 		payment_methods: [],
@@ -593,9 +764,10 @@ function checkout(config) {
 		async init() {
 			this.$watch('billing_same', () => this.offer_address_market());
 			for (const kind of ['shipping', 'billing']) {
-				this.$watch(`forms.${kind}.country`, (country) =>
-					this.load_address_format(country),
-				);
+				this.$watch(`forms.${kind}.country`, (country) => {
+					this.load_address_format(country);
+					geo_close(this.geo[kind]); // //// Neoffice — suggestions are for a Swiss address only.
+				});
 			}
 			this.load_address_format(this.forms.shipping.country);
 			this.$watch('delivery_method', () => this.offer_address_market());
@@ -651,6 +823,31 @@ function checkout(config) {
 				this.address_formats[this.forms[kind].country] ??
 				this.config.default_address_format
 			);
+		},
+
+		// //// Neoffice — the Swiss address form of one address (street and number, NPA, canton, suggestions).
+		swiss_form(kind) {
+			return Boolean(this.swiss) && this.forms[kind].country === SWITZERLAND;
+		},
+
+		geo_input(kind) {
+			geo_input(this.geo[kind], this.swiss, this.forms[kind]);
+		},
+
+		geo_enter(kind, event) {
+			geo_enter(this.geo[kind], this.swiss, this.forms[kind], event);
+		},
+
+		geo_move(kind, step) {
+			geo_move(this.geo[kind], step);
+		},
+
+		geo_pick(kind, item) {
+			geo_pick(this.geo[kind], this.swiss, this.forms[kind], item);
+		},
+
+		geo_close(kind) {
+			geo_close(this.geo[kind]);
 		},
 
 		async load_address_format(country) {
@@ -905,9 +1102,15 @@ function checkout(config) {
 		},
 
 		address_input(kind) {
-			return this.choices[kind] === 'new'
-				? { ...this.forms[kind], phone: this.stored_phone(kind) }
-				: this.choices[kind];
+			if (this.choices[kind] !== 'new') {
+				return this.choices[kind];
+			}
+			const { house_number, ...form } = this.forms[kind];
+			// //// Neoffice — the checkout takes the street and its number as one line; the Address splits them again.
+			if (this.swiss?.house_number && this.swiss_form(kind)) {
+				form.address_line1 = join_street(form.address_line1, house_number);
+			}
+			return { ...form, phone: this.stored_phone(kind) };
 		},
 
 		async save_address() {
@@ -1043,7 +1246,7 @@ function checkout(config) {
 			}
 			const address = this.state?.shipping_address ?? {};
 			return [
-				address.address_line1,
+				address.street_line ?? address.address_line1, // //// Neoffice — the Swiss address key joins the number.
 				address.address_line2,
 				address.city,
 				address.state,
@@ -1328,6 +1531,9 @@ document.addEventListener('alpine:init', () => {
 		addresses,
 		default_country: default_country ?? '',
 		form: null,
+		// //// Neoffice — the Swiss address form (`commera_swiss_address`): set by the page's x-init, null when off.
+		swiss: null,
+		geo: blank_geo(),
 
 		init() {
 			this.form = take_market_draft('address_book', this.switches.draft_scope);
@@ -1336,19 +1542,54 @@ document.addEventListener('alpine:init', () => {
 		edit(address = {}) {
 			this.error = '';
 			this.market_offer = null;
+			geo_close(this.geo); // //// Neoffice — a Swiss address's suggestions belong to one form.
 			this.form = { country: this.default_country, ...address };
+			// //// Neoffice — a Swiss address names its canton from the list, and has a number field to fill.
+			if (this.swiss) {
+				this.form.state = canton_name(this.swiss, this.form.state);
+				if (this.swiss.house_number) {
+					this.form.house_number ??= '';
+				}
+			}
 		},
 
 		close() {
 			this.error = '';
 			this.market_offer = null;
 			this.form = null;
+			geo_close(this.geo); // //// Neoffice — see edit().
 		},
 
 		choose_country(event) {
+			geo_close(this.geo); // //// Neoffice — see edit().
 			this.offer_market(event.target.value, selected_title(event), () => {
 				this.form.country = this.default_country;
 			});
+		},
+
+		// //// Neoffice — the Swiss address form: its test and its GeoAdmin suggestions.
+		get swiss_form() {
+			return Boolean(this.swiss) && this.form?.country === SWITZERLAND;
+		},
+
+		geo_input() {
+			geo_input(this.geo, this.swiss, this.form);
+		},
+
+		geo_enter(event) {
+			geo_enter(this.geo, this.swiss, this.form, event);
+		},
+
+		geo_move(step) {
+			geo_move(this.geo, step);
+		},
+
+		geo_pick(item) {
+			geo_pick(this.geo, this.swiss, this.form, item);
+		},
+
+		geo_close() {
+			geo_close(this.geo);
 		},
 
 		accept_market_switch() {

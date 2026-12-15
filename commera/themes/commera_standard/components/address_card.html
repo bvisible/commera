@@ -2,7 +2,8 @@
 
 <div class="flex h-full flex-col rounded-xl border border-outline-gray-2 p-5">
 	<p class="text-md font-medium"><bdi x-text="address.address_title"></bdi></p>
-	<p class="mt-2 text-p-md text-ink-gray-7"><bdi x-text="[address.address_line1, address.address_line2].filter(Boolean).join(', ')"></bdi></p>
+	{# //// Neoffice — a Swiss address (key `swiss_address`) is read back with its house number: `street_line`. #}
+	<p class="mt-2 text-p-md text-ink-gray-7"><bdi x-text="[address.street_line || address.address_line1, address.address_line2].filter(Boolean).join(', ')"></bdi></p>
 	<p class="text-p-md text-ink-gray-7"><bdi x-text="[address.city, address.state, address.pincode].filter(Boolean).join(', ')"></bdi></p>
 	<p class="text-p-md text-ink-gray-7"><bdi x-text="address.country"></bdi></p>
 	<p x-show="address.phone" class="text-p-md text-ink-gray-7"><bdi dir="ltr" x-text="address.phone"></bdi></p>

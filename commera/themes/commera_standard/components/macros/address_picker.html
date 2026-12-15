@@ -77,7 +77,40 @@
 </div>
 {%- endmacro %}
 
-{% macro address_picker(kind, countries, saved_addresses, other_markets=[]) -%}
+{# //// Neoffice — added macros for the Swiss address key: the street (and house number) fields with their GeoAdmin
+suggestions, and the postcode field. `kind` is the checkout's address ("shipping"/"billing"), empty in the account. #}
+{% macro swiss_street(model, geo, kind="", autocomplete="address-line1", house_number=False) -%}
+{% set only = "`" ~ kind ~ "`" if kind else "" %}
+{% set first = "`" ~ kind ~ "`, " if kind else "" %}
+<div class="flex gap-3">
+	<div class="relative min-w-0 flex-1" @click.outside="geo_close({{ only }})" @keydown.escape="geo_close({{ only }})">
+		<label class="flex min-w-0 flex-col gap-2">
+			<span class="field-label">{{ _("Street") if house_number else _("Street and number") }}</span>
+			<input type="text" name="address_line1" x-model="{{ model }}.address_line1" @input="geo_input({{ only }})" @keydown.down.prevent="geo_move({{ first }}1)" @keydown.up.prevent="geo_move({{ first }}-1)" @keydown.enter="geo_enter({{ first }}$event)" autocomplete="{{ autocomplete }}" maxlength="240" required role="combobox" aria-autocomplete="list" :aria-expanded="{{ geo }}.open" class="field">
+		</label>
+		<ul x-cloak x-show="{{ geo }}.open" role="listbox" aria-label="{{ _("Suggested addresses") }}" class="absolute start-0 top-full z-20 mt-1 max-h-64 w-full overflow-y-auto rounded-xl border border-outline-gray-3 bg-surface-base py-1 shadow-lg">
+			<template x-for="(item, index) in {{ geo }}.items" :key="index">
+				<li role="option" :aria-selected="index === {{ geo }}.active" @mousedown.prevent="geo_pick({{ first }}item)" @mouseenter="{{ geo }}.active = index" :class="index === {{ geo }}.active && 'bg-surface-gray-2'" class="cursor-pointer px-3.5 py-2.5 text-md" x-text="item.text"></li>
+			</template>
+		</ul>
+	</div>
+	{% if house_number %}
+	<label class="flex w-28 shrink-0 flex-col gap-2">
+		<span class="field-label">{{ _("House no.") }}</span>
+		<input type="text" name="house_number" x-model="{{ model }}.house_number" maxlength="20" autocomplete="{{ autocomplete | replace('address-line1', 'address-line2') }}" class="field">
+	</label>
+	{% endif %}
+</div>
+{%- endmacro %}
+
+{% macro postcode_input(kind) -%}
+<label class="flex min-w-0 flex-col gap-2">
+	<span class="field-label" x-text="address_format(`{{ kind }}`).postcode_label"></span>
+	<input type="text" x-model="forms.{{ kind }}.pincode" autocomplete="{{ kind }} postal-code" maxlength="140" required class="field">
+</label>
+{%- endmacro %}
+
+{% macro address_picker(kind, countries, saved_addresses, other_markets=[], swiss=None) -%}
 <div class="flex flex-col gap-3">
 	{% if saved_addresses %}
 	<div role="radiogroup" class="flex flex-col gap-2">
@@ -85,8 +118,9 @@
 		<label class="choice-card items-start">
 			<input type="radio" name="{{ kind }}_address" value="{{ address.name }}" x-model="choices.{{ kind }}" @change="offer_address_market()" class="mt-1 size-4">
 			<span class="flex min-w-0 flex-col gap-0.5 text-md [overflow-wrap:anywhere]">
-				<span class="font-medium"><bdi>{{ (address.address_title or address.address_line1) | e }}</bdi></span>
-				<span class="text-ink-gray-6"><bdi>{{ [address.address_line1, address.address_line2, address.city, address.state, address.pincode, address.country] | select | join(", ") }}</bdi></span>
+				{# //// Neoffice — a saved address is read with its house number (`street_line`, Swiss address key). #}
+				<span class="font-medium"><bdi>{{ (address.address_title or address.street_line or address.address_line1) | e }}</bdi></span>
+				<span class="text-ink-gray-6"><bdi>{{ [address.street_line or address.address_line1, address.address_line2, address.city, address.state, address.pincode, address.country] | select | join(", ") }}</bdi></span>
 			</span>
 		</label>
 		{% endfor %}
@@ -101,7 +135,13 @@
 			<div class="contents">
 				{{ address_input(kind, "first_name", _("First name"), "given-name") }}
 				{{ address_input(kind, "last_name", _("Last name"), "family-name", required=False) }}
+				{# //// Neoffice — a Swiss address (key `swiss_address`) has its own street field, with suggestions. #}
+				{% if swiss %}
+				<template x-if="swiss_form(`{{ kind }}`)"><div class="col-span-2">{{ swiss_street("forms." ~ kind, "geo." ~ kind, kind, kind ~ " address-line1", swiss.house_number) }}</div></template>
+				<template x-if="!swiss_form(`{{ kind }}`)"><div class="col-span-2">{{ address_input(kind, "address_line1", _("Address"), "address-line1", maxlength=240) }}</div></template>
+				{% else %}
 				<div class="col-span-2">{{ address_input(kind, "address_line1", _("Address"), "address-line1", maxlength=240) }}</div>
+				{% endif %}{# //// Neoffice — end of the Swiss street branch. #}
 				<div class="col-span-2">{{ address_input(kind, "address_line2", _("Apartment, suite, landmark (optional)"), "address-line2", required=False, maxlength=240) }}</div>
 				<label class="flex min-w-0 flex-col gap-2">
 					<span class="field-label">{{ _("Country") }}</span>
@@ -110,11 +150,14 @@
 					{% endcall %}
 				</label>
 				{{ state_input(kind) }}
+				{# //// Neoffice — a Swiss address names the NPA before the locality. #}
+				{% if swiss %}
+				<template x-if="swiss_form(`{{ kind }}`)"><div class="contents">{{ postcode_input(kind) }}{{ address_input(kind, "city", _("City"), "address-level2") }}</div></template>
+				<template x-if="!swiss_form(`{{ kind }}`)"><div class="contents">{{ address_input(kind, "city", _("City"), "address-level2") }}{{ postcode_input(kind) }}</div></template>
+				{% else %}
 				{{ address_input(kind, "city", _("City"), "address-level2") }}
-				<label class="flex min-w-0 flex-col gap-2">
-					<span class="field-label" x-text="address_format(`{{ kind }}`).postcode_label"></span>
-					<input type="text" x-model="forms.{{ kind }}.pincode" autocomplete="{{ kind }} postal-code" maxlength="140" required class="field">
-				</label>
+				{{ postcode_input(kind) }}
+				{% endif %}{# //// Neoffice — end of the Swiss NPA branch. #}
 				{{ phone_input(kind) }}
 			</div>
 		</template>

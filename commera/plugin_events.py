@@ -13,6 +13,7 @@ from pypika.terms import Case, ExistsCriterion
 from rq.job import JobStatus
 
 from commera.discounts.allocations import get_allocations
+from commera.localization import street  # //// Neoffice — the Swiss address key (street.py)
 from commera.sdk import API_VERSION, STORE_ORDER_TYPE, as_plugin_user
 from commera.sdk.events import HANDLER_HOOKS, CommeraEvent
 from commera.webhooks import HANDLER as WEBHOOK_HANDLER
@@ -144,7 +145,11 @@ def add_shipping_address(query, sales_order_table):
 		.on(address.name == address_name)
 		.select(
 			address.name.as_("address_name"),
-			*(address[field].as_(f"address_{field}") for field in SHIPPING_ADDRESS_FIELDS),
+			*(
+				address[field].as_(f"address_{field}")
+				# //// Neoffice — read the house number too, so the order's street line keeps it (Swiss address key).
+				for field in (*SHIPPING_ADDRESS_FIELDS, *street.house_number_fields())
+			),
 		)
 	)
 
@@ -152,7 +157,17 @@ def add_shipping_address(query, sales_order_table):
 def get_shipping_address(row) -> dict | None:
 	if not row.address_name:
 		return None
-	return {"name": row.address_name, **{field: row[f"address_{field}"] for field in SHIPPING_ADDRESS_FIELDS}}
+	address = {
+		"name": row.address_name,
+		**{field: row[f"address_{field}"] for field in SHIPPING_ADDRESS_FIELDS},
+	}
+	# //// Neoffice — an order's address, its webhook and its e-mails print the street with its number (Swiss
+	# address key); the line alone is the street where the site keeps the number in its own field.
+	if street.keeps_house_number():
+		address["address_line1"] = street.compose_street_line(
+			address["address_line1"], row.get(f"address_{street.HOUSE_NUMBER_FIELD}")
+		)
+	return address
 
 
 def get_lane_event(reference_doctype: str, event: str) -> str | None:

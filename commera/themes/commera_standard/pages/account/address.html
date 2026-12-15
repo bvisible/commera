@@ -2,12 +2,13 @@
 {% from "components/account_shell.html" import account_shell with context %}
 {% from "components/macros/form.html" import field, checkbox, select, submit_button, form_message %}
 {% from "components/macros/icons.html" import icon %}
-{% from "components/macros/address_picker.html" import country_options, market_offer %}
+{% from "components/macros/address_picker.html" import country_options, market_offer, swiss_street %}{# //// Neoffice — swiss_street #}
 {% set addresses = commera.account.list_addresses() %}
 
 {% block body %}
 {% call account_shell("address", _("Addresses")) %}
-<div x-data='address_book({{ addresses | tojson }}, {{ market_switches | tojson }}, {{ default_country | tojson }})'>
+{# //// Neoffice — the Swiss address form (key `swiss_address`; null when off) reaches the book by x-init. #}
+<div x-data='address_book({{ addresses | tojson }}, {{ market_switches | tojson }}, {{ default_country | tojson }})' x-init='swiss = {{ swiss | tojson }}'>
 	<div x-show="!form">
 		<p x-cloak x-show="error" x-text="error" class="mb-4 text-base text-ink-red-7" role="alert"></p>
 		<div class="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
@@ -23,6 +24,17 @@
 		<h2 class="text-3xl"><span x-show="form?.name">{{ _("Edit address") }}</span><span x-show="!form?.name">{{ _("New address") }}</span></h2>
 		<template x-if="form">
 			<div class="grid gap-5">
+				{# //// Neoffice — the country select and the plain fields are macros, for the plain and the Swiss branch (key `swiss_address`). #}
+				{% macro country_select() %}
+				<label class="block">
+					<span class="field-label">{{ _("Country") }}</span>
+					{% call select('name="country" x-model="form.country" @change="choose_country($event)" required autocomplete="country-name"', "mt-2") %}
+						<option value="">{{ _("Select a country") }}</option>
+						{{ country_options(countries, other_markets) }}
+					{% endcall %}
+				</label>
+				{% endmacro %}
+				{% macro plain_location() %}
 				{{ field("address_line1", _("Address"), "form.address_line1", required=True, autocomplete="address-line1") }}
 				{{ field("address_line2", _("Apartment, suite, etc."), "form.address_line2", autocomplete="address-line2") }}
 				<div class="grid gap-5 sm:grid-cols-2">
@@ -31,14 +43,33 @@
 				</div>
 				<div class="grid gap-5 sm:grid-cols-2">
 					{{ field("pincode", _("Postal code"), "form.pincode", autocomplete="postal-code") }}
-					<label class="block">
-						<span class="field-label">{{ _("Country") }}</span>
-						{% call select('name="country" x-model="form.country" @change="choose_country($event)" required autocomplete="country-name"', "mt-2") %}
-							<option value="">{{ _("Select a country") }}</option>
-							{{ country_options(countries, other_markets) }}
-						{% endcall %}
-					</label>
+					{{ country_select() }}{# //// Neoffice — see above. #}
 				</div>
+				{% endmacro %}
+				{# //// Neoffice — a Swiss address (key `swiss_address`): street and number apart with GeoAdmin suggestions, NPA before the locality, a canton list. #}
+				{% if swiss %}
+				<template x-if="swiss_form"><div class="grid gap-5">
+					{{ swiss_street("form", "geo", "", "address-line1", swiss.house_number) }}
+					{{ field("address_line2", _("Apartment, suite, etc."), "form.address_line2", autocomplete="address-line2") }}
+					<div class="grid gap-5 sm:grid-cols-2">
+						{{ field("pincode", _("Postal code (NPA)"), "form.pincode", required=True, autocomplete="postal-code") }}
+						{{ field("city", _("City"), "form.city", required=True, autocomplete="address-level2") }}
+					</div>
+					<div class="grid gap-5 sm:grid-cols-2">
+						<label class="block">
+							<span class="field-label">{{ _("Canton") }}</span>
+							{% call select('name="state" x-model="form.state" required autocomplete="address-level1"', "mt-2") %}
+								<option value="">{{ _("Select") }}</option>
+								<template x-for="name in Object.values(swiss.cantons)" :key="name"><option :value="name" x-text="name"></option></template>
+							{% endcall %}
+						</label>
+						{{ country_select() }}
+					</div>
+				</div></template>
+				<template x-if="!swiss_form"><div class="grid gap-5">{{ plain_location() }}</div></template>
+				{% else %}
+				{{ plain_location() }}
+				{% endif %}
 				{{ field("phone", _("Phone"), "form.phone", type="tel", autocomplete="tel") }}
 				{{ checkbox(_("Use as my default address"), "form.is_primary_address") }}
 			</div>

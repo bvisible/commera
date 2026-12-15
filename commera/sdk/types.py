@@ -91,6 +91,10 @@ class Address(TypedDict):
 	pincode: str | None
 	country: str
 	phone: str | None
+	# //// Neoffice — only with `commera_swiss_address` on (SWITCHED_ANSWER_KEYS): the street apart from its
+	# house number, and the two joined as a shopper reads them.
+	house_number: NotRequired[str]
+	street_line: NotRequired[str]
 
 
 class OrderLine(TypedDict):

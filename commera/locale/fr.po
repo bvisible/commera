@@ -20046,3 +20046,24 @@ msgstr "Structure du zip : {0} / couleur / images."
 #: commera/themes/commera_standard/components/product_grid.html:9
 msgid "Product tags"
 msgstr "Étiquettes"
+
+#: commera/themes/commera_standard/components/macros/address_picker.html:60
+msgid "House no."
+msgstr "N°"
+
+#: commera/localization/address_states.py:41
+#: commera/themes/commera_standard/pages/account/address.html:43
+msgid "Postal code (NPA)"
+msgstr "Code postal (NPA)"
+
+#: commera/themes/commera_standard/components/macros/address_picker.html:50
+msgid "Street"
+msgstr "Rue"
+
+#: commera/themes/commera_standard/components/macros/address_picker.html:50
+msgid "Street and number"
+msgstr "Rue et numéro"
+
+#: commera/themes/commera_standard/components/macros/address_picker.html:52
+msgid "Suggested addresses"
+msgstr "Adresses suggérées"

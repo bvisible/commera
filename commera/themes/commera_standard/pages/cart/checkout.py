@@ -2,6 +2,7 @@ import frappe
 from frappe import _
 
 from commera import seo
+from commera.localization import street  # //// Neoffice — the Swiss address key (street.py)
 from commera.localization.address_countries import AddressCountries, get_market_switches
 from commera.localization.address_states import get_address_format, get_phone_countries
 from commera.sdk import account, checkout, shop
@@ -27,6 +28,8 @@ def get_context(context):
 		"country_titles": country_titles,
 		"default_address_format": get_address_format(None),
 		"phone_countries": get_phone_countries(),
+		# //// Neoffice — what a Swiss address form needs (None with `commera_swiss_address` off).
+		"swiss": street.get_form_config(),
 		"saved_addresses": [address["name"] for address in context.saved_addresses],
 		"saved_countries": {address["name"]: address["country"] for address in context.saved_addresses},
 		"market_switches": get_market_switches(context.other_markets),

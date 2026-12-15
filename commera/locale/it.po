@@ -21984,3 +21984,29 @@ msgstr "Struttura ZIP: {0} / colore / immagini."
 #: commera/themes/commera_standard/components/product_grid.html:9
 msgid "Product tags"
 msgstr "Etichette"
+
+#: commera/localization/address_states.py:40
+#: commera/themes/commera_standard/pages/account/address.html:50
+msgid "Canton"
+msgstr "Cantone"
+
+#: commera/themes/commera_standard/components/macros/address_picker.html:60
+msgid "House no."
+msgstr "N. civico"
+
+#: commera/localization/address_states.py:41
+#: commera/themes/commera_standard/pages/account/address.html:43
+msgid "Postal code (NPA)"
+msgstr "Codice postale (NPA)"
+
+#: commera/themes/commera_standard/components/macros/address_picker.html:50
+msgid "Street"
+msgstr "Via"
+
+#: commera/themes/commera_standard/components/macros/address_picker.html:50
+msgid "Street and number"
+msgstr "Via e numero"
+
+#: commera/themes/commera_standard/components/macros/address_picker.html:52
+msgid "Suggested addresses"
+msgstr "Indirizzi suggeriti"
