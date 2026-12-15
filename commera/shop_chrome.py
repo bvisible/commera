@@ -8,8 +8,12 @@ the visitor is on a page the shop does not render (the Builder's `shop_chrome_br
 
 from markupsafe import Markup
 
+from commera import guest_gates  # //// Neoffice — see get_bridge
 from commera.localization import url
 from commera.webshop_catalog.keys import is_on
+
+# //// Neoffice — a shop in quote mode takes no order: the bar's cart has nowhere to lead (guest_gates.py).
+QUOTE_MODE_STYLE = "<style>.header-icon--cart{display:none}</style>"
 
 
 def builder_header_on() -> bool:
@@ -24,6 +28,11 @@ def get_bridge(shop_page: bool = False) -> dict | None:
 	if not builder_header_on():
 		return None
 
+	head_html = "" if shop_page else get_sdk_html()
+	# //// Neoffice — the shop's pages say it in their header section; any other page says it here.
+	if guest_gates.is_quote_mode() and not shop_page:
+		head_html = Markup(head_html) + Markup(QUOTE_MODE_STYLE)  # nosemgrep: security.frappe-markup
+
 	return {
 		"name": "commera",
 		"cart_url": url("/cart"),
@@ -32,7 +41,7 @@ def get_bridge(shop_page: bool = False) -> dict | None:
 		"account_url": url("/account/dashboard"),
 		"orders_url": url("/account/orders"),
 		"wishlist_url": url("/account/wishlist"),
-		"head_html": "" if shop_page else get_sdk_html(),
+		"head_html": head_html,
 	}
 
 

@@ -16,9 +16,9 @@
 		<img src="{{ commera.format.image_url(product.hover_image, 640) }}" alt="" loading="lazy" decoding="async"{% if position %} style="{{ position | e }}"{% endif %} class="absolute inset-0 size-full rounded-xl bg-surface-gray-2 opacity-0 transition-[opacity,scale] duration-600 ease-out {{ card_fit }} group-hover:scale-[1.03] group-hover:opacity-100">
 		{% endif %}
 		<div class="absolute start-2.5 top-2.5 flex flex-col items-start gap-1">
-			{# //// Neoffice — a product on request is not "Unavailable": its price line says what it is. #}
+			{# //// Neoffice — a product on request is not "Unavailable": its price line says what it is. A hidden price is no missing one (guest_gates.py). #}
 			{% if not product.available and not product.price_on_request %}
-			<span class="inline-flex h-6 items-center rounded-full bg-surface-base/90 px-2 text-xs font-medium text-ink-gray-8 shadow-sm backdrop-blur">{{ _("Unavailable") if product.price is none else _("Sold out") }}</span>
+			<span class="inline-flex h-6 items-center rounded-full bg-surface-base/90 px-2 text-xs font-medium text-ink-gray-8 shadow-sm backdrop-blur">{{ _("Unavailable") if product.price is none and not product.prices_hidden else _("Sold out") }}</span>
 			{% elif discount %}
 			<span dir="ltr" class="tabular inline-flex h-6 items-center rounded-full bg-surface-base/90 px-2 text-xs font-semibold text-ink-red-7 shadow-sm backdrop-blur">−{{ discount }}%</span>
 			{#- //// Neoffice — a Pricing Rule discounts the product (`commera_promotion_rules`): the card says so, with the pieces a quantity break asks. #}

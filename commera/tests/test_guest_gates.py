@@ -286,6 +286,19 @@ class TestTheProductPageSwapsItsButtons(PageCase):
 		# The search leads to the website's own search, which leaves a closed shop out of its results.
 		self.assertEqual(self.get_status(VISITOR, bridge["cart_url"]), 403)
 
+	def test_the_bar_of_the_builder_has_no_cart_where_the_shop_takes_no_order(self):
+		from commera import shop_chrome
+
+		frappe.set_user(VISITOR)
+		with keys_on("builder_header"):
+			with patch.object(shop_chrome, "get_sdk_html", return_value=""):
+				self.assertNotIn("header-icon--cart", str(shop_chrome.get_bridge()["head_html"]))
+				set_gate(enable_checkout=0)
+				with keys_on("quote_mode"):
+					self.assertIn("header-icon--cart", str(shop_chrome.get_bridge()["head_html"]))
+					# The shop's own pages say it in their header section: the bridge adds nothing there.
+					self.assertEqual(shop_chrome.get_bridge(shop_page=True)["head_html"], "")
+
 
 class TestTheWebsiteSearchDoesNotListAClosedShop(PageCase):
 	"""frappe's /search lists published categories by route, next to the website's own pages."""

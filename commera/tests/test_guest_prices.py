@@ -4,6 +4,7 @@ structured data, files for crawlers, feed, search, shared card, Builder blocks. 
 
 import json
 import re
+from unittest import mock
 
 import frappe
 from frappe.utils import set_request
@@ -82,6 +83,32 @@ class TestHiddenPricesOnTheSdk(PricesCase):
 				listing = self.read(user, catalog.list_products)
 				self.assertTrue(shows_a_price(listing))
 				self.assertTrue(all("prices_hidden" not in card for card in listing["products"]))
+
+	def test_a_pricing_rule_mark_is_a_price_said_otherwise_and_a_visitor_gets_none(self):
+		mark = {"min_qty": 3}
+		set_gate(hide_price_for_guest=1)
+		with mock.patch.object(
+			catalog.webshop_promotion, "get_marks", lambda names: dict.fromkeys(names, mark)
+		):
+			visitor = self.read(VISITOR, catalog.list_products)["products"]
+			customer = self.read(CUSTOMER, catalog.list_products)["products"]
+		self.assertTrue(visitor and not any("promotion" in card for card in visitor))
+		self.assertTrue(customer and all(card["promotion"] == mark for card in customer))
+
+	def test_the_shop_list_page_offers_a_visitor_no_price_sort_and_keeps_no_price_in_the_address(self):
+		from commera.themes.commera_standard.pages.products import list as shop_list
+
+		set_gate(hide_price_for_guest=1)
+		for user, hidden in ((VISITOR, True), (CUSTOMER, False)):
+			with self.subTest(user=user):
+				self.as_user(user)
+				sorts = [key for key, _label in shop_list.get_sort_options(False)]
+				self.assertEqual(any(key in guest_gates.PRICE_SORTS for key in sorts), not hidden)
+				selected = shop_list.get_selected_filters({"min": "1", "max": "60", "has_discount": "1"})
+				self.assertEqual(
+					(selected.min, selected.max, selected.has_discount),
+					(None, None, False) if hidden else (1.0, 60.0, True),
+				)
 
 	def test_a_price_sort_or_filter_does_not_tell_a_visitor_the_prices(self):
 		set_gate(hide_price_for_guest=1)

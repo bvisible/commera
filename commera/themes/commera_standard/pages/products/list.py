@@ -5,7 +5,10 @@ import frappe
 from frappe import _
 from frappe.utils.data import cint, cstr, flt
 
-from commera import seo
+from commera import (
+	guest_gates,  # //// Neoffice — see get_selected_filters
+	seo,
+)
 from commera.localization import get_route_path  # //// Neoffice — see is_asked_second_hand
 from commera.sdk import catalog
 from commera.sdk.format import money_html, url
@@ -130,6 +133,10 @@ def get_selected_filters(form):
 		has_discount=form.get("has_discount") == "1",
 	)
 	# //// Neoffice — the "In stock" filter: offered and read only when its key is on.
+	# //// Neoffice — a visitor of a shop that hides its prices has no price in the address either (guest_gates.py).
+	if guest_gates.hides_prices():
+		selected.min = selected.max = None
+		selected.has_discount = False
 	selected.stock_filter = is_on("stock_filter")
 	selected.in_stock = selected.stock_filter and form.get("in_stock") == "1"
 	# //// Neoffice — the tags filter (webshop_catalog/tag_facet.py): read only when its key is on.
@@ -160,6 +167,9 @@ def get_sort_options(is_search):
 		("discount", _("Biggest discount")),
 		("name", _("Name")),
 	]
+	# //// Neoffice — no price sort for a visitor of a shop that hides its prices (guest_gates.py).
+	if guest_gates.hides_prices():
+		options = [option for option in options if option[0] not in guest_gates.PRICE_SORTS]
 	# //// Neoffice — with the merchant's ranking on, the shop page opens in the ranked order.
 	if not is_search and webshop_ranking.is_ready():
 		return [("default", _("Recommended")), *options]
