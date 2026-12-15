@@ -652,6 +652,40 @@ class TestExcludedPathsUnderAPrefix(ThemeTestCase):
 		self.assertEqual(self.respond("/ar/private/catalogue").status_code, 503)
 
 
+# //// Neoffice — the Neoffice theme reads a "/de/..." prefix before Commera does: it strips the prefix off the path and
+# //// sets frappe.local.lang and frappe.local.content_language. Commera then saw a path with no prefix, took its own default
+# //// language and put frappe.local.lang back: a shop page asked in German rendered every _() string in the default language.
+class TestALanguageAnOuterAppResolved(RoutingTestCase):
+	"""A language an app in front of Commera already read from the address stays the language of the page."""
+
+	def setUp(self):
+		super().setUp()
+		self.addCleanup(
+			setattr, frappe.local, "content_language", getattr(frappe.local, "content_language", "")
+		)
+
+	def test_the_language_an_outer_app_read_from_the_prefix_is_kept(self):
+		frappe.local.content_language = "ar"
+
+		self.set_request("/products/blue-shirt", lang="ar")
+
+		self.assertEqual(frappe.local.lang, "ar")
+
+	def test_without_an_outer_language_a_page_takes_its_own(self):
+		frappe.local.content_language = ""
+
+		self.set_request("/ar/products/blue-shirt", lang="en")
+
+		self.assertEqual(frappe.local.lang, "ar")
+
+	def test_an_unprefixed_page_is_in_the_default_language_when_nothing_was_read(self):
+		frappe.local.content_language = ""
+
+		self.set_request("/products/blue-shirt", lang="ar")
+
+		self.assertEqual(frappe.local.lang, "en")
+
+
 def forget_website_settings():
 	"""frappe.init starts every request without them; localize_request may have replaced them."""
 	if hasattr(frappe.local, "website_settings"):
