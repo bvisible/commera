@@ -21833,3 +21833,80 @@ msgstr "Momentan keine Produkte im Angebot"
 #: dashboard/src/components/settings/IntegrationsPanel.vue:110
 msgid "Read only. Your administrator changes these."
 msgstr "Nur Lesezugriff. Ihr Administrator ändert diese Anbieter."
+
+#. Header text in the Commera Ecommerce Workspace
+#. Header text in the Commera Discounts Workspace
+#. Header text in the Commera Shipping Workspace
+#. Header text in the Commera Shop Themes Workspace
+#: commera/commera_ecommerce/workspace/commera_ecommerce/commera_ecommerce.json:3
+#: commera/discounts/workspace/commera_discounts/commera_discounts.json:3
+#: commera/shipping/workspace/commera_shipping/commera_shipping.json:3
+#: commera/shop_themes/workspace/commera_shop_themes/commera_shop_themes.json:3
+msgid "<span class=\"h4\"><b>Quick access</b></span>"
+msgstr "<span class=\"h4\"><b>Schnellzugriff</b></span>"
+
+#. Header text in the Commera Ecommerce Workspace
+#. Header text in the Commera Shipping Workspace
+#. Header text in the Commera Shop Themes Workspace
+#: commera/commera_ecommerce/workspace/commera_ecommerce/commera_ecommerce.json:3
+#: commera/shipping/workspace/commera_shipping/commera_shipping.json:3
+#: commera/shop_themes/workspace/commera_shop_themes/commera_shop_themes.json:3
+msgid "<span class=\"h4\"><b>Sections</b></span>"
+msgstr "<span class=\"h4\"><b>Abschnitte</b></span>"
+
+#. Name of a Workspace
+#: commera/discounts/workspace/commera_discounts/commera_discounts.json:14
+msgid "Commera Discounts"
+msgstr "Commera Rabatte"
+
+#. Name of a Workspace
+#: commera/shipping/workspace/commera_shipping/commera_shipping.json:14
+msgid "Commera Shipping"
+msgstr "Commera Versand"
+
+#. Name of a Workspace
+#: commera/shop_themes/workspace/commera_shop_themes/commera_shop_themes.json:14
+msgid "Commera Shop Themes"
+msgstr "Commera Shop-Designs"
+
+#: dashboard/src/components/product/ProductWebsiteItemNotice.vue:25
+msgid "Its name, photos, texts, address and whether it is online are set on the Website Item. What you change here is replaced when that one changes."
+msgstr "Name, Fotos, Texte, Adresse und Online-Status werden im Website Item festgelegt. Was Sie hier ändern, wird überschrieben, sobald sich das Website Item ändert."
+
+#: commera/commera_ecommerce/page/ecommerce_analytics/ecommerce_analytics.js:1377
+msgid "No device data."
+msgstr "Keine Gerätedaten."
+
+#: commera/commera_ecommerce/page/ecommerce_analytics/ecommerce_analytics.js:1410
+msgid "No orders in this period."
+msgstr "In diesem Zeitraum gibt es keine Bestellungen."
+
+#: commera/commera_ecommerce/page/ecommerce_analytics/ecommerce_analytics.js:1393
+msgid "No source data."
+msgstr "Keine Quelldaten."
+
+#: dashboard/src/components/product/ProductWebsiteItemNotice.vue:13
+msgid "Open the Website Item"
+msgstr "Website Item öffnen"
+
+#. Label of a Attach Image field in DocType 'Commera Product Block'
+#: commera/commera_ecommerce/doctype/commera_product_block/commera_product_block.json:46
+msgid "Poster"
+msgstr "Vorschaubild"
+
+#: commera/public/js/extends/ecommerce_tab.js:1206
+msgid "Remove all images"
+msgstr "Alle Bilder entfernen"
+
+#: dashboard/src/components/product/ProductWebsiteItemNotice.vue:24
+msgid "This product follows its Website Item"
+msgstr "Dieses Produkt richtet sich nach seinem Website Item."
+
+#: commera/commera_ecommerce/page/ecommerce_analytics/ecommerce_analytics.js:606
+msgid "View item analytics"
+msgstr "Artikelanalyse anzeigen"
+
+#: commera/public/js/extends/ecommerce_tab.js:400
+#, python-brace-format
+msgid "ZIP structure: {0} / colour / images."
+msgstr "ZIP-Aufbau: {0} / Farbe / Bilder."

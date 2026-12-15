@@ -19979,3 +19979,66 @@ msgstr "Aucun produit en promotion pour le moment"
 #: dashboard/src/components/settings/IntegrationsPanel.vue:110
 msgid "Read only. Your administrator changes these."
 msgstr "Lecture seule. Votre administrateur modifie ces prestataires."
+
+#. Header text in the Commera Ecommerce Workspace
+#. Header text in the Commera Discounts Workspace
+#. Header text in the Commera Shipping Workspace
+#. Header text in the Commera Shop Themes Workspace
+#: commera/commera_ecommerce/workspace/commera_ecommerce/commera_ecommerce.json:3
+#: commera/discounts/workspace/commera_discounts/commera_discounts.json:3
+#: commera/shipping/workspace/commera_shipping/commera_shipping.json:3
+#: commera/shop_themes/workspace/commera_shop_themes/commera_shop_themes.json:3
+msgid "<span class=\"h4\"><b>Quick access</b></span>"
+msgstr "<span class=\"h4\"><b>Accès rapide</b></span>"
+
+#. Name of a Workspace
+#: commera/discounts/workspace/commera_discounts/commera_discounts.json:14
+msgid "Commera Discounts"
+msgstr "Remises Commera"
+
+#. Name of a Workspace
+#: commera/shipping/workspace/commera_shipping/commera_shipping.json:14
+msgid "Commera Shipping"
+msgstr "Livraison Commera"
+
+#. Name of a Workspace
+#: commera/shop_themes/workspace/commera_shop_themes/commera_shop_themes.json:14
+msgid "Commera Shop Themes"
+msgstr "Thèmes de boutique Commera"
+
+#: dashboard/src/components/product/ProductWebsiteItemNotice.vue:25
+msgid "Its name, photos, texts, address and whether it is online are set on the Website Item. What you change here is replaced when that one changes."
+msgstr "Son nom, ses photos, ses textes, son adresse et sa mise en ligne se règlent sur l'article du site. Ce que vous modifiez ici est remplacé dès que celui-ci change."
+
+#: commera/commera_ecommerce/page/ecommerce_analytics/ecommerce_analytics.js:1377
+msgid "No device data."
+msgstr "Aucune donnée d'appareil."
+
+#: commera/commera_ecommerce/page/ecommerce_analytics/ecommerce_analytics.js:1410
+msgid "No orders in this period."
+msgstr "Aucune commande sur cette période."
+
+#: commera/commera_ecommerce/page/ecommerce_analytics/ecommerce_analytics.js:1393
+msgid "No source data."
+msgstr "Aucune donnée de source."
+
+#: dashboard/src/components/product/ProductWebsiteItemNotice.vue:13
+msgid "Open the Website Item"
+msgstr "Ouvrir l'article du site"
+
+#: commera/public/js/extends/ecommerce_tab.js:1206
+msgid "Remove all images"
+msgstr "Supprimer toutes les images"
+
+#: dashboard/src/components/product/ProductWebsiteItemNotice.vue:24
+msgid "This product follows its Website Item"
+msgstr "Ce produit suit son article du site"
+
+#: commera/commera_ecommerce/page/ecommerce_analytics/ecommerce_analytics.js:606
+msgid "View item analytics"
+msgstr "Voir les analyses de l'article"
+
+#: commera/public/js/extends/ecommerce_tab.js:400
+#, python-brace-format
+msgid "ZIP structure: {0} / colour / images."
+msgstr "Structure du zip : {0} / couleur / images."

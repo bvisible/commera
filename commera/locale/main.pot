@@ -25490,3 +25490,59 @@ msgstr ""
 #: dashboard/src/components/settings/IntegrationsPanel.vue:110
 msgid "Read only. Your administrator changes these."
 msgstr ""
+
+#: commera/commera_ecommerce/workspace/commera_ecommerce/commera_ecommerce.json:3 commera/discounts/workspace/commera_discounts/commera_discounts.json:3 commera/shipping/workspace/commera_shipping/commera_shipping.json:3 commera/shop_themes/workspace/commera_shop_themes/commera_shop_themes.json:3
+msgid "<span class=\"h4\"><b>Quick access</b></span>"
+msgstr ""
+
+#: commera/commera_ecommerce/workspace/commera_ecommerce/commera_ecommerce.json:3 commera/shipping/workspace/commera_shipping/commera_shipping.json:3 commera/shop_themes/workspace/commera_shop_themes/commera_shop_themes.json:3
+msgid "<span class=\"h4\"><b>Sections</b></span>"
+msgstr ""
+
+#: commera/discounts/workspace/commera_discounts/commera_discounts.json:14
+msgid "Commera Discounts"
+msgstr ""
+
+#: commera/shipping/workspace/commera_shipping/commera_shipping.json:14
+msgid "Commera Shipping"
+msgstr ""
+
+#: commera/shop_themes/workspace/commera_shop_themes/commera_shop_themes.json:14
+msgid "Commera Shop Themes"
+msgstr ""
+
+#: dashboard/src/components/product/ProductWebsiteItemNotice.vue:25
+msgid "Its name, photos, texts, address and whether it is online are set on the Website Item. What you change here is replaced when that one changes."
+msgstr ""
+
+#: commera/commera_ecommerce/page/ecommerce_analytics/ecommerce_analytics.js:1377
+msgid "No device data."
+msgstr ""
+
+#: commera/commera_ecommerce/page/ecommerce_analytics/ecommerce_analytics.js:1410
+msgid "No orders in this period."
+msgstr ""
+
+#: commera/commera_ecommerce/page/ecommerce_analytics/ecommerce_analytics.js:1393
+msgid "No source data."
+msgstr ""
+
+#: dashboard/src/components/product/ProductWebsiteItemNotice.vue:13
+msgid "Open the Website Item"
+msgstr ""
+
+#: commera/public/js/extends/ecommerce_tab.js:1206
+msgid "Remove all images"
+msgstr ""
+
+#: dashboard/src/components/product/ProductWebsiteItemNotice.vue:24
+msgid "This product follows its Website Item"
+msgstr ""
+
+#: commera/commera_ecommerce/page/ecommerce_analytics/ecommerce_analytics.js:606
+msgid "View item analytics"
+msgstr ""
+
+#: commera/public/js/extends/ecommerce_tab.js:400
+msgid "ZIP structure: {0} / colour / images."
+msgstr ""
