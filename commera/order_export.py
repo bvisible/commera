@@ -74,7 +74,7 @@ def get_order_rows(order) -> list[list]:
 	pad = [""] * (len(columns) - 2)
 	summary = [
 		[],
-		[_("Order"), order.name, *pad],
+		[_("Order number"), order.name, *pad],
 		[_("Date"), formatdate(order.transaction_date) if order.transaction_date else "", *pad],
 		[_("Customer"), order.customer_name or "", *pad],
 		[_("Status"), _(order.status) if order.status else "", *pad],

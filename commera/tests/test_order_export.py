@@ -56,7 +56,7 @@ class TestOrderExport(IntegrationTestCase):
 		self.assertEqual(line[0], self.sales_order.items[0].item_code)
 		self.assertEqual((line[-4], line[-2], line[-1]), (2, ITEM_RATE, 2 * ITEM_RATE))
 		summary = {row[0]: row[1] for row in rows[2:] if row and row[0]}
-		self.assertEqual(summary["Order"], self.sales_order.name)
+		self.assertEqual(summary["Order number"], self.sales_order.name)
 		self.assertEqual(summary["Customer"], self.sales_order.customer_name)
 		self.assertEqual(summary["Currency"], self.sales_order.currency)
 		self.assertEqual(summary["Grand Total"], self.sales_order.grand_total)
