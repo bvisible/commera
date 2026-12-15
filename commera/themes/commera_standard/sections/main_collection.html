@@ -6,7 +6,8 @@
 {#- //// Neoffice — a brand's page names the brand, with its logo and text (webshop_catalog/listing.py).
       A logo is drawn for a light page: its white plate keeps it readable on a dark one. #}
 {% set brand = brand_page if brand_page is defined else none %}
-{% set title = brand.title if brand else (subcategory_title or collection_title or _("All products")) %}
+{#- //// Neoffice — the second-hand list is titled as such. #}
+{% set title = brand.title if brand else (subcategory_title or collection_title or (_("Second-hand") if selected.condition else _("All products"))) %}
 {% set trail = [{"label": _("Home"), "url": url("/")}] %}
 {#- //// Neoffice — the categories above this one (webshop_catalog/category_pages.py); empty unless its key is on. #}
 {% if category_crumbs %}{% set trail = trail + category_crumbs %}{% endif %}

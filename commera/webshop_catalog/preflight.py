@@ -8,9 +8,11 @@ from frappe.utils import cstr, flt, now
 from commera.base_prices import get_public_rates
 from commera.erpnext_import import get_kind, get_option_attribute, get_rows
 from commera.product_options import MAX_PRODUCT_OPTIONS
+from commera.webshop_catalog.keys import is_on
 
 WEBSHOP_ITEM = "Website Item"
 NEW_CONDITIONS = frozenset({"", "new", "neuf"})
+USED_CONDITIONS = frozenset({"second-hand", "refurbished"})
 
 BLOCKERS = {
 	"no_public_price": "a size has no public price above zero",
@@ -263,13 +265,15 @@ def get_not_new(group: dict, items: dict, checked: list) -> list:
 		for row in group["website_rows"]
 		if row.get("item_condition")
 	}
+	# A second-hand unit can become a page once its condition is shown and offered (occasions.py).
+	known = NEW_CONDITIONS | USED_CONDITIONS if is_on("occasions") else NEW_CONDITIONS
 	not_new = []
 	for code in checked:
 		conditions = [
 			website_condition.get(code, ""),
 			cstr(items[code].get("item_condition")) if code in items else "",
 		]
-		if any(condition.strip().lower() not in NEW_CONDITIONS for condition in conditions):
+		if any(condition.strip().lower() not in known for condition in conditions):
 			not_new.append(code)
 	return not_new
 

@@ -410,6 +410,8 @@ class ProductFacets(TypedDict):
 	categories: NotRequired[list[CategoryFacet]]
 	# //// Neoffice — present only while `commera_tag_facet` is on, and when a visible product carries a tag.
 	tags: NotRequired[list[FacetValue]]
+	# //// Neoffice — present only while `commera_occasions` is on, and when a visible product is second-hand.
+	condition: NotRequired[list[FacetValue]]
 
 
 class ProductPage(TypedDict):

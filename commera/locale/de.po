@@ -21910,3 +21910,7 @@ msgstr "Artikelanalyse anzeigen"
 #, python-brace-format
 msgid "ZIP structure: {0} / colour / images."
 msgstr "ZIP-Aufbau: {0} / Farbe / Bilder."
+
+#: commera/themes/commera_standard/components/product_grid.html:9
+msgid "Product tags"
+msgstr "Schlagwörter"

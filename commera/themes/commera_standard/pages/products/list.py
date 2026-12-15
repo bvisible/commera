@@ -6,6 +6,7 @@ from frappe import _
 from frappe.utils.data import cint, cstr, flt
 
 from commera import seo
+from commera.localization import get_route_path  # //// Neoffice — see is_asked_second_hand
 from commera.sdk import catalog
 from commera.sdk.format import money_html, url
 from commera.webshop_catalog import (
@@ -13,7 +14,11 @@ from commera.webshop_catalog import (
 )
 from commera.webshop_catalog import ranking as webshop_ranking  # //// Neoffice — see get_sort_options
 from commera.webshop_catalog.keys import is_on  # //// Neoffice — see the "In stock" filter
-from commera.webshop_catalog.listing import get_brand_page  # //// Neoffice — see get_brand_of_listing
+from commera.webshop_catalog.listing import (  # //// Neoffice — see get_brand_of_listing, is_asked_second_hand
+	OCCASIONS_PATH,
+	get_brand_page,
+)
+from commera.webshop_catalog.occasions import USED  # //// Neoffice — see is_asked_second_hand
 
 PAGE_SIZE = 24
 LIST_FILTERS = ("sizes", "colors", "brands")
@@ -56,6 +61,7 @@ def get_context(context):
 		"sort": sort,
 		"in_stock": context.selected.in_stock,  # //// Neoffice
 		"tags": context.selected.tags,  # //// Neoffice — behind `commera_tag_facet`
+		"condition": context.selected.condition,  # //// Neoffice — behind `commera_occasions`
 		"page": max(cint(form.get("page")), 1),
 		"page_size": PAGE_SIZE,
 	}
@@ -77,7 +83,9 @@ def get_context(context):
 	context.chips = get_chips(context)
 	context.reset_url = get_listing_url(
 		context,
-		**dict.fromkeys((*LIST_FILTERS, "min", "max", "has_discount", "in_stock", "tags")),  # //// Neoffice
+		**dict.fromkeys(
+			(*LIST_FILTERS, "min", "max", "has_discount", "in_stock", "tags", "condition")
+		),  # //// Neoffice
 	)
 	add_seo(context)
 	return context
@@ -126,11 +134,22 @@ def get_selected_filters(form):
 	selected.in_stock = selected.stock_filter and form.get("in_stock") == "1"
 	# //// Neoffice — the tags filter (webshop_catalog/tag_facet.py): read only when its key is on.
 	selected.tags = [tag for tag in cstr(form.get("tags")).split(",") if tag] if is_on("tag_facet") else []
+	# //// Neoffice — the second-hand filter (webshop_catalog/occasions.py): asked in the address or by /occasions.
+	selected.condition = USED if is_asked_second_hand(form) else ""
 	# //// Neoffice — the whole value is a brand the shop holds: not split.
 	brands = cstr(form.get("brands"))
 	if "," in brands and frappe.db.exists("Brand", brands):
 		selected.brands = [brands]
 	return selected
+
+
+# //// Neoffice — the second-hand page is this list narrowed to the second-hand products.
+def is_asked_second_hand(form) -> bool:
+	if not is_on("occasions"):
+		return False
+	if form.get("condition") == USED:
+		return True
+	return bool(getattr(frappe.local, "request", None)) and get_route_path().strip("/") == OCCASIONS_PATH
 
 
 def get_sort_options(is_search):
@@ -158,6 +177,7 @@ def get_listing_url(context, **overrides):
 		"has_discount": "1" if context.selected.has_discount else None,
 		"in_stock": "1" if context.selected.in_stock else None,  # //// Neoffice
 		"tags": ",".join(context.selected.tags),  # //// Neoffice
+		"condition": context.selected.condition,  # //// Neoffice
 		"sort_by": context.selected.sort_by
 		if context.selected.sort_by != context.sort_options[0][0]
 		else None,
@@ -195,6 +215,8 @@ def get_chips(context):
 		chips.append({"label": _("On sale"), "url": get_listing_url(context, has_discount=None)})
 	if context.selected.in_stock:  # //// Neoffice
 		chips.append({"label": _("In stock"), "url": get_listing_url(context, in_stock=None)})
+	if context.selected.condition:  # //// Neoffice
+		chips.append({"label": _("Second-hand"), "url": get_listing_url(context, condition=None)})
 	# //// Neoffice — a chosen tag is a chip that drops it.
 	chips += [
 		{
@@ -224,6 +246,8 @@ def add_seo(context):
 		return
 
 	title = context.collection["title"] if context.collection else ""
+	# //// Neoffice — the second-hand page and the second-hand list carry their own title.
+	title = title or (_("Second-hand") if context.selected.condition else "")
 	breadcrumbs = [{"label": title or _("Products"), "href": ""}]
 	context.seo = seo.build_collection_seo(
 		title,

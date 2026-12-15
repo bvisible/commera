@@ -21,9 +21,12 @@ SLIDESHOW_FIELD = "custom_slideshow"
 GROUP_FIELD = "custom_listing_group"
 CATEGORIES_SLIDESHOW_FIELD = "custom_categories_slideshow"
 CATEGORIES_PATH = "categories"
+OCCASIONS_PATH = "occasions"
 BRAND_LOGO_WIDTH = 480
 # Not under pages/: the theme serves every file there, key or no key.
 CATEGORIES_TEMPLATE = "keyed_pages/categories.html"
+# The second-hand page is the shop list narrowed to the second-hand products: it has no page of its own.
+OCCASIONS_TEMPLATE = "pages/products/list.html"
 CATEGORY_GROUP = "Category"
 COLLECTION_GROUP = "Collection"
 # The webshop's choices, as the CSS object-position each one means.
@@ -109,6 +112,8 @@ def get_page_template(request_path: str) -> str | None:
 	stays free for a page of the merchant's own."""
 	if request_path == CATEGORIES_PATH and is_on("categories_page"):
 		return CATEGORIES_TEMPLATE
+	if request_path == OCCASIONS_PATH and is_on("occasions"):
+		return OCCASIONS_TEMPLATE
 	return None
 
 

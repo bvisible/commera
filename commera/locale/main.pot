@@ -25546,3 +25546,7 @@ msgstr ""
 #: commera/public/js/extends/ecommerce_tab.js:400
 msgid "ZIP structure: {0} / colour / images."
 msgstr ""
+
+#: commera/themes/commera_standard/components/product_grid.html:9
+msgid "Product tags"
+msgstr ""

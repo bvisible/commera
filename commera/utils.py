@@ -32,13 +32,14 @@ from commera.plugin_events import (
 )
 from commera.shipping.shipment import get_shipment_sales_orders
 from commera.webshop_catalog import (
-	ranking as webshop_ranking,  # //// Neoffice — see get_product_list_qb_with_total
-)
-from commera.webshop_catalog import stock as webshop_stock  # //// Neoffice — see get_available_stocks
-from commera.webshop_catalog import (
+	occasions,  # //// Neoffice — see filtered_products_query
 	stock_filter,  # //// Neoffice — see filtered_products_query
 	tag_facet,  # //// Neoffice — see filtered_products_query
 )
+from commera.webshop_catalog import (
+	ranking as webshop_ranking,  # //// Neoffice — see get_product_list_qb_with_total
+)
+from commera.webshop_catalog import stock as webshop_stock  # //// Neoffice — see get_available_stocks
 
 # Ceiling for any IN (...) list this app sends to MariaDB/Postgres.
 IN_CLAUSE_CHUNK_SIZE = 1000
@@ -424,6 +425,9 @@ def filtered_products_query(filters=None, product_list=None, *, join_sizes=True,
 	# //// Neoffice — the tags filter (webshop_catalog/tag_facet.py): the pages that carry any chosen tag.
 	if tag_facet.is_asked(filters):
 		query = query.where(tag_facet.variant_has_tags(style_attribute_variant, filters["tags"]))
+	# //// Neoffice — the second-hand filter (webshop_catalog/occasions.py).
+	if occasions.is_asked(filters):
+		query = query.where(occasions.variant_is_used(style_attribute_variant))
 	return query
 
 

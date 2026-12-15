@@ -46,6 +46,7 @@ from commera.webshop_catalog import (
 from commera.webshop_catalog import condition as webshop_condition  # //// Neoffice — see get_product
 from commera.webshop_catalog import content as webshop_content  # //// Neoffice — see get_product
 from commera.webshop_catalog import listing as webshop_listing  # //// Neoffice — see get_collection
+from commera.webshop_catalog import occasions as webshop_occasions  # //// Neoffice — see list_products
 from commera.webshop_catalog import storefront as webshop_storefront  # //// Neoffice — see get_variant
 from commera.webshop_catalog import tag_facet as webshop_tag_facet  # //// Neoffice — see list_products
 from commera.webshop_catalog import trust as webshop_trust  # //// Neoffice — see get_product
@@ -154,6 +155,7 @@ def list_products(
 	subcategories: list[str] | None = None,
 	in_stock: bool = False,  # //// Neoffice — behind `commera_stock_filter`
 	tags: list[str] | None = None,  # //// Neoffice — behind `commera_tag_facet`
+	condition: str | None = None,  # //// Neoffice — behind `commera_occasions`
 ) -> ProductPage:
 	"""One page of published products, as the storefront grid lists them, with the facets of the whole
 	result. `collection` is a collection handle; an unknown one raises DoesNotExistError."""
@@ -169,6 +171,7 @@ def list_products(
 		"has_discount": bool(on_sale),
 		**({"in_stock": True} if in_stock else {}),  # //// Neoffice
 		**({"tags": list(tags)} if tags else {}),  # //// Neoffice — read only while its key is on
+		**({"condition": cstr(condition)} if condition else {}),  # //// Neoffice — idem
 		"category": "",
 		**(get_collection_filters(collection) if collection else {}),
 		**({"min_price": flt(min_price)} if min_price is not None else {}),
@@ -198,6 +201,8 @@ def list_products(
 				**webshop_category_pages.get_facets(filters),
 				# //// Neoffice — the tags of the visible products, behind `commera_tag_facet`.
 				**webshop_tag_facet.get_facets(filters),
+				# //// Neoffice — the second-hand products, behind `commera_occasions`.
+				**webshop_occasions.get_facets(filters),
 			},
 		}
 
