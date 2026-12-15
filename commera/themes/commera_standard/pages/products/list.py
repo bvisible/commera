@@ -8,6 +8,9 @@ from frappe.utils.data import cint, cstr, flt
 from commera import seo
 from commera.sdk import catalog
 from commera.sdk.format import money_html, url
+from commera.webshop_catalog import (
+	category_pages as webshop_category_pages,  # //// Neoffice — see get_category_menu
+)
 from commera.webshop_catalog import ranking as webshop_ranking  # //// Neoffice — see get_sort_options
 from commera.webshop_catalog.keys import is_on  # //// Neoffice — see the "In stock" filter
 from commera.webshop_catalog.listing import get_brand_page  # //// Neoffice — see get_brand_of_listing
@@ -65,6 +68,7 @@ def get_context(context):
 		)
 
 	context.brand_page = get_brand_of_listing(context)  # //// Neoffice
+	context.update(get_category_menu(context))  # //// Neoffice
 	if not context.listing["products"] or (form.get("category") and not context.collection):
 		context.skip_ssr_cache = True
 	context.last_page = ceil(context.listing["total"] / PAGE_SIZE)
@@ -84,6 +88,28 @@ def get_brand_of_listing(context):
 	if len(brands) != 1 or context.query or context.collection or context.subcategory:
 		return None
 	return get_brand_page(brands[0])
+
+
+# //// Neoffice — the category tree of the list, with what a visitor finds in each category
+# (webshop_catalog/category_pages.py). Empty unless `commera_category_tree` is on.
+def get_category_menu(context):
+	tree = context.listing["facets"].get("categories") or []
+	handle = context.collection["handle"] if context.collection else ""
+	add_category_links(context, tree, handle)
+	trail, children = webshop_category_pages.get_trail_and_children(tree, handle)
+	return {
+		"category_rows": webshop_category_pages.get_rows(tree),
+		"category_all_url": get_listing_url(context, category=None, subcategory=None, page=None),
+		"category_crumbs": [{"label": node["label"], "url": node["url"]} for node in trail],
+		"category_children": children,
+	}
+
+
+def add_category_links(context, nodes, selected):
+	for node in nodes:
+		node["url"] = get_listing_url(context, category=node["value"], subcategory=None, page=None)
+		node["selected"] = node["value"] == selected
+		add_category_links(context, node["children"], selected)
 
 
 def get_selected_filters(form):

@@ -40,6 +40,9 @@ from commera.utils import (
 	get_quantity_available,
 	get_total_product_count,
 )
+from commera.webshop_catalog import (
+	category_pages as webshop_category_pages,  # //// Neoffice — see list_products
+)
 from commera.webshop_catalog import condition as webshop_condition  # //// Neoffice — see get_product
 from commera.webshop_catalog import content as webshop_content  # //// Neoffice — see get_product
 from commera.webshop_catalog import listing as webshop_listing  # //// Neoffice — see get_collection
@@ -185,7 +188,12 @@ def list_products(
 			"total": total,
 			"page": page,
 			"page_size": page_size,
-			"facets": {**get_facets(filters), "price": get_market_price_facet()},
+			"facets": {
+				**get_facets(filters),
+				"price": get_market_price_facet(),
+				# //// Neoffice — the category tree with its counts, behind `commera_category_tree`.
+				**webshop_category_pages.get_facets(filters),
+			},
 		}
 
 
@@ -387,7 +395,8 @@ def get_collection(handle: str) -> Collection | None:
 		limit=1,
 	)
 	if not rows:
-		return None
+		# //// Neoffice — a parent item group has a page of its own (webshop_catalog/category_pages.py).
+		return webshop_category_pages.get_group_page(cstr(handle), get_seo)
 	collection = get_collection_shapes(rows)[0]
 	# //// Neoffice — the category's slideshow, behind its own key.
 	collection.update(webshop_listing.get_collection_slides(rows[0].name))
@@ -413,6 +422,9 @@ def get_listing_collection(handle: str | None, product: str) -> Collection | Non
 
 
 def get_collection_filters(handle: str) -> dict:
+	# //// Neoffice — the page of a category that holds a branch lists the whole branch.
+	if branch := webshop_category_pages.get_branch_collections(cstr(handle)):
+		return {"category": handle, "category_collections": branch}
 	name = frappe.db.get_value("Commera Collection", {**COLLECTION_FILTERS, "route_slug": cstr(handle)})
 	if not name:
 		frappe.throw(_("Collection {0} not found").format(handle), frappe.DoesNotExistError)

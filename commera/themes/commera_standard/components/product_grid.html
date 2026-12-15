@@ -13,6 +13,21 @@
 	{% if section.settings.show_filters %}
 	<div class="relative mt-6 border-b border-outline-gray-2 pb-6" @click.outside="open = ''" @keydown.escape="close()">
 	<div class="-mx-5 flex gap-2 overflow-x-auto px-5 [scrollbar-width:none] sm:mx-0 sm:flex-wrap sm:overflow-visible sm:px-0 [&::-webkit-scrollbar]:hidden">
+		{#- //// Neoffice — the category tree, each category with what a visitor finds in it (webshop_catalog/category_pages.py). #}
+		{% if category_rows %}
+		<div class="sm:relative">
+			<button type="button" @click="toggle('category')" data-filter="category" :aria-expanded="open === 'category'" class="pill">{{ _("Categories") }}<span :class="open === 'category' && 'rotate-180'" class="transition-transform duration-200">{{ icon("down", "size-4") }}</span></button>
+			<div x-cloak x-show="open === 'category'" {{ popover() }} class="absolute inset-x-0 top-full z-20 -mt-4 max-h-80 sm:inset-x-auto sm:start-0 sm:mt-2 sm:w-64 overflow-y-auto popover p-1.5">
+				<a href="{{ category_all_url | e }}" class="flex min-h-10 items-center gap-2.5 rounded-lg px-2.5 py-2 text-md text-ink-gray-8 hover:bg-surface-gray-3 {{ 'font-semibold' if not collection }}">{{ _("All products") }}</a>
+				{% for row in category_rows %}
+				<a href="{{ row.url | e }}" {% if row.selected %}aria-current="page"{% endif %} style="padding-inline: {{ 0.625 + row.depth * 1.25 }}rem 0.625rem" class="flex min-h-10 items-center gap-2.5 rounded-lg py-2 text-md text-ink-gray-8 hover:bg-surface-gray-3 {{ 'font-semibold' if row.selected }}">
+					<span class="min-w-0 flex-1 [overflow-wrap:anywhere]"><bdi>{{ row.label | e }}</bdi></span>
+					<span class="tabular shrink-0 text-base text-ink-gray-6">{{ row.count }}</span>
+				</a>
+				{% endfor %}
+			</div>
+		</div>
+		{% endif %}
 		{% for key, label, values in facet_filters if values %}
 		<div class="sm:relative">
 			<button type="button" @click="toggle('{{ key }}')" data-filter="{{ key }}" :aria-expanded="open === '{{ key }}'" class="pill">{{ label }}<span :class="open === '{{ key }}' && 'rotate-180'" class="transition-transform duration-200">{{ icon("down", "size-4") }}</span></button>

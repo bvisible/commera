@@ -393,11 +393,21 @@ class PriceFacet(TypedDict):
 	currency: str
 
 
+class CategoryFacet(TypedDict):
+	# //// Neoffice — a category with the products a visitor finds in it, and the categories below it.
+	value: str
+	label: str
+	count: int
+	children: list["CategoryFacet"]
+
+
 class ProductFacets(TypedDict):
 	brands: list[FacetValue]
 	colors: list[FacetValue]
 	sizes: list[FacetValue]
 	price: PriceFacet
+	# //// Neoffice — present only while `commera_category_tree` is on, and not on a text search.
+	categories: NotRequired[list[CategoryFacet]]
 
 
 class ProductPage(TypedDict):
