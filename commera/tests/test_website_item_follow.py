@@ -15,8 +15,8 @@ FOLLOW_JOB = "commera.webshop_catalog.follow.sync_product"
 
 
 class FollowCase(MigrationCase):
-	def sync(self, product):
-		with keys_on("website_item_sync"):
+	def sync(self, product, *keys):
+		with keys_on("website_item_sync", *keys):
 			return follow.sync_product(product)
 
 	def get_live_sizes(self, product):
@@ -179,3 +179,148 @@ class TestTheWebsiteItemQueuesItsProduct(FollowCase):
 			self.make_website_item(self.plain, published=1)
 
 		enqueue.assert_not_called()
+
+
+class TestTheContentFollowsTheWebsiteItem(FollowCase):
+	def setUp(self):
+		super().setUp()
+		self.publish(self.plain, web_item_name="Oak Table", seo_title="Oak Table | Shop")
+		self.change(website_image="/files/old.jpg")
+		self.sync(self.plain)
+		self.page = self.get_pages(self.plain)[0].name
+
+	def change(self, **values):
+		frappe.db.set_value("Website Item", {"item_code": self.plain}, values)
+
+	def get_images(self):
+		return frappe.get_all(
+			"Website Slideshow Item",
+			filters={"parent": self.page, "parenttype": "Style Attribute Variant"},
+			order_by="idx",
+			fields=["image", "idx"],
+		)
+
+	def test_a_new_name_and_a_new_title_follow(self):
+		self.change(web_item_name="Walnut Table", seo_title="Walnut Table | Shop")
+
+		self.sync(self.plain)
+
+		page = frappe.get_doc("Style Attribute Variant", self.page)
+		self.assertEqual((page.display_name, page.meta_title), ("Walnut Table", "Walnut Table | Shop"))
+
+	def test_a_replaced_picture_replaces_the_old_one_with_no_gap_in_the_order(self):
+		self.change(website_image="/files/new.jpg")
+
+		self.sync(self.plain)
+
+		self.assertEqual([(row.image, row.idx) for row in self.get_images()], [("/files/new.jpg", 1)])
+
+	def test_a_picture_dropped_from_the_slideshow_goes_and_the_others_stay_in_order(self):
+		slideshow = frappe.get_doc(
+			{
+				"doctype": "Website Slideshow",
+				"slideshow_name": f"Follow {self.suffix}",
+				"slideshow_items": [{"image": "/files/one.jpg"}, {"image": "/files/two.jpg"}],
+			}
+		).insert()
+		self.change(slideshow=slideshow.name)
+		self.sync(self.plain)
+		self.assertEqual(
+			[row.image for row in self.get_images()], ["/files/old.jpg", "/files/one.jpg", "/files/two.jpg"]
+		)
+
+		slideshow.reload()
+		slideshow.slideshow_items = [
+			row for row in slideshow.slideshow_items if row.image != "/files/one.jpg"
+		]
+		slideshow.save()
+		self.sync(self.plain)
+
+		self.assertEqual(
+			[(row.image, row.idx) for row in self.get_images()],
+			[("/files/old.jpg", 1), ("/files/two.jpg", 2)],
+		)
+
+	def test_a_website_item_with_no_picture_leaves_the_pictures_of_the_page(self):
+		self.change(website_image=None)
+
+		self.sync(self.plain)
+
+		self.assertEqual([row.image for row in self.get_images()], ["/files/old.jpg"])
+
+
+class TestTheRichContentFollowsTheWebsiteItem(FollowCase):
+	KEYS = ("descriptions", "tabs", "videos")
+
+	def setUp(self):
+		super().setUp()
+		self.publish(self.plain, short_description="Solid oak", web_long_description="<p>Made to last</p>")
+		self.edit(
+			tabs=[{"label": "Care", "content": "<p>Wash</p>"}, {"label": "Size", "content": "<p>Wide</p>"}]
+		)
+		self.sync(self.plain, *self.KEYS)
+
+	def edit(self, **values):
+		website_item = frappe.get_doc("Website Item", {"item_code": self.plain})
+		for fieldname, value in values.items():
+			if isinstance(value, list):
+				website_item.set(fieldname, [])
+				for row in value:
+					website_item.append(fieldname, row)
+			else:
+				website_item.set(fieldname, value)
+		website_item.save()
+		self.sync(self.plain, *self.KEYS)
+
+	def get_blocks(self):
+		return [
+			(block.block_type, block.title, block.content)
+			for block in frappe.get_all(
+				"Commera Product Block",
+				filters={"parent": self.plain},
+				fields=["block_type", "title", "content"],
+				order_by="idx",
+			)
+		]
+
+	def test_a_new_description_follows(self):
+		self.edit(web_long_description="<p>Built to last</p>")
+
+		self.assertEqual(
+			frappe.db.get_value("Item", self.plain, "custom_long_description"), "<p>Built to last</p>"
+		)
+
+	def test_an_edited_tab_follows(self):
+		self.edit(
+			tabs=[{"label": "Care", "content": "<p>Rinse</p>"}, {"label": "Size", "content": "<p>Wide</p>"}]
+		)
+
+		self.assertEqual(self.get_blocks(), [("Tab", "Care", "<p>Rinse</p>"), ("Tab", "Size", "<p>Wide</p>")])
+
+	def test_a_tab_taken_off_the_website_item_goes(self):
+		self.edit(tabs=[{"label": "Size", "content": "<p>Wide</p>"}])
+
+		self.assertEqual(self.get_blocks(), [("Tab", "Size", "<p>Wide</p>")])
+
+	def test_all_the_tabs_taken_off_leave_none(self):
+		self.edit(tabs=[])
+
+		self.assertEqual(self.get_blocks(), [])
+
+	def test_an_unchanged_website_item_rewrites_nothing(self):
+		names = frappe.get_all("Commera Product Block", filters={"parent": self.plain}, pluck="name")
+
+		self.sync(self.plain, *self.KEYS)
+
+		self.assertEqual(
+			frappe.get_all("Commera Product Block", filters={"parent": self.plain}, pluck="name"), names
+		)
+
+	def test_a_kind_whose_key_is_off_is_left_alone(self):
+		item = frappe.get_doc("Item", self.plain)
+		item.append("custom_product_blocks", {"block_type": "Offer", "title": "Own offer"})
+		item.save()
+
+		self.edit(tabs=[])
+
+		self.assertEqual(self.get_blocks(), [("Offer", "Own offer", None)])

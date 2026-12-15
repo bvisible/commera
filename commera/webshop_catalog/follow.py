@@ -41,9 +41,13 @@ def sync_product(product: str) -> dict:
 	if not is_on("website_item_sync") or not preflight.is_webshop_installed():
 		return {}
 	included, _left_out = migration.get_included_products([product])
-	if included:
+	if not included:
+		return {"withdrawn": withdraw(product)}
+	frappe.flags[migration.FOLLOW_FLAG] = True
+	try:
 		return migration.run_steps(FOLLOW_STEPS, [product])
-	return {"withdrawn": withdraw(product)}
+	finally:
+		frappe.flags[migration.FOLLOW_FLAG] = False
 
 
 def withdraw(product: str) -> int:

@@ -37,6 +37,7 @@ THEME_SETTINGS = "Commera Standard Settings"
 SHOP_COLLECTION = "Item Collection"
 CATEGORIES_URL = f"/{listing.CATEGORIES_PATH}"
 JOURNAL_FIELD = "custom_webshop_migration_journal"
+FOLLOW_FLAG = "commera_follow"  # set while a page is rebuilt from its Website Item: the page then mirrors it
 MENU_TITLE = "Webshop categories"
 MAX_MENU_DEPTH = 3
 PAGE = "Style Attribute Variant"
@@ -700,10 +701,12 @@ def add_images(journal: dict, page: str, rows: list) -> tuple[int, int]:
 	}
 	idx = frappe.db.count(IMAGE, {"parent": page, "parenttype": PAGE})
 	added = alts = 0
+	wanted = set()
 	for row in rows:
 		for picture in get_pictures(row):
 			if not picture["image"]:
 				continue
+			wanted.add(picture["image"])
 			if found := have.get(picture["image"]):
 				if found.name and picture.get("image_alt") and not found.get("image_alt"):
 					alts += set_value(journal, IMAGE, found.name, "image_alt", picture["image_alt"])
@@ -712,7 +715,23 @@ def add_images(journal: dict, page: str, rows: list) -> tuple[int, int]:
 			idx += 1
 			added += insert_child(journal, "images", IMAGE, page, PAGE, "images", idx, picture)
 			alts += 1 if picture.get("image_alt") else 0
+	if wanted and frappe.flags.get(FOLLOW_FLAG):
+		keep_only_images(page, wanted)
 	return added, alts
+
+
+def keep_only_images(page: str, wanted: set) -> None:
+	"""A page that follows its Website Item shows the pictures that one shows and no others, in an order with no gap.
+	A Website Item with no picture leaves the page's own."""
+	rows = frappe.get_all(
+		IMAGE, filters={"parent": page, "parenttype": PAGE}, fields=["name", "image", "idx"], order_by="idx"
+	)
+	for row in rows:
+		if row.image not in wanted:
+			frappe.db.delete(IMAGE, {"name": row.name})
+	for idx, row in enumerate((row for row in rows if row.image in wanted), 1):
+		if row.idx != idx:
+			frappe.db.set_value(IMAGE, row.name, "idx", idx, update_modified=False)
 
 
 def get_alt_fields() -> list[str]:
@@ -826,6 +845,8 @@ def add_blocks(journal: dict, product: str, row: dict) -> int:
 			("Offer", offer.offer_title, offer.offer_subtitle, None, offer.offer_details)
 			for offer in children["offers"]
 		]
+	if frappe.flags.get(FOLLOW_FLAG):
+		return mirror_blocks(journal, product, wanted)
 	have = {
 		(block.block_type, block.title)
 		for block in frappe.get_all(
@@ -834,21 +855,57 @@ def add_blocks(journal: dict, product: str, row: dict) -> int:
 	}
 	idx = frappe.db.count(BLOCK, {"parent": product, "parenttype": "Item"})
 	added = 0
-	for block_type, title, extra, poster, text in wanted:
-		if (block_type, title) in have or not (title or extra):
+	for block in wanted:
+		if (block[0], block[1]) in have or not (block[1] or block[2]):
 			continue
-		have.add((block_type, title))
+		have.add((block[0], block[1]))
 		idx += 1
-		values = {"block_type": block_type, "title": title, "poster": poster}
-		if block_type == "Video":
-			is_file = bool(extra) and extra.startswith("/files/")
-			values["file" if is_file else "url"] = extra
-		elif block_type == "Offer":
-			values["subtitle"], values["content"] = extra, text
-		else:
-			values["content"] = text
-		added += insert_child(journal, "blocks", BLOCK, product, "Item", content.BLOCKS_FIELD, idx, values)
+		added += insert_child(
+			journal, "blocks", BLOCK, product, "Item", content.BLOCKS_FIELD, idx, get_block_values(*block)
+		)
 	return added
+
+
+def get_block_values(block_type, title, extra, poster, text) -> dict:
+	values = {"block_type": block_type, "title": title, "poster": poster}
+	if block_type == "Video":
+		is_file = bool(extra) and extra.startswith("/files/")
+		values["file" if is_file else "url"] = extra
+	elif block_type == "Offer":
+		values["subtitle"], values["content"] = extra, text
+	else:
+		values["content"] = text
+	return values
+
+
+BLOCK_FIELDS = ("block_type", "title", "poster", "file", "url", "subtitle", "content")
+
+
+def mirror_blocks(journal: dict, product: str, wanted: list) -> int:
+	"""The blocks of the kinds whose key is on are exactly the Website Item's; the other kinds are not touched.
+	Nothing is written when they already are."""
+	kinds = [kind for kind, key in (("Video", "videos"), ("Tab", "tabs"), ("Offer", "offers")) if is_on(key)]
+	if not kinds:
+		return 0
+	values = [get_block_values(*block) for block in wanted if block[1] or block[2]]
+	have = frappe.get_all(
+		BLOCK,
+		filters={"parent": product, "parenttype": "Item", "block_type": ["in", kinds]},
+		fields=["name", *BLOCK_FIELDS],
+		order_by="idx",
+	)
+
+	def flatten(block):
+		return {field: block.get(field) or None for field in BLOCK_FIELDS}
+
+	if [flatten(block) for block in have] == [flatten(block) for block in values]:
+		return 0
+	if have:
+		frappe.db.delete(BLOCK, {"name": ["in", [block.name for block in have]]})
+	idx = frappe.db.count(BLOCK, {"parent": product, "parenttype": "Item"})
+	for offset, block in enumerate(values, 1):
+		insert_child(journal, "blocks", BLOCK, product, "Item", content.BLOCKS_FIELD, idx + offset, block)
+	return len(values)
 
 
 def link_recommended(journal: dict, product_codes: list) -> int:
