@@ -9,7 +9,6 @@ from frappe.tests import IntegrationTestCase
 from commera.sdk import account
 from commera.tests.test_order_access import make_website_user
 from commera.tests.test_swiss_address import MIDI, ensure_house_number_field
-from commera.tests.webshop_catalog_support import keys_on
 
 
 class TestCustomerAccountScreenFindings(IntegrationTestCase):
@@ -26,7 +25,6 @@ class TestCustomerAccountScreenFindings(IntegrationTestCase):
 	def test_a_swiss_postal_code_is_four_digits(self):
 		"""Seen on osiris: « abcd » and « 1003123 » were saved for a Swiss address, by the form and by the method."""
 		frappe.set_user(self.shopper)
-		with keys_on("swiss_address"):
-			for pincode in ("abcd", "1003123"):
-				with self.subTest(pincode=pincode), self.assertRaises(frappe.ValidationError):
-					account.save_address({**MIDI, "pincode": pincode})
+		for pincode in ("abcd", "1003123"):
+			with self.subTest(pincode=pincode), self.assertRaises(frappe.ValidationError):
+				account.save_address({**MIDI, "pincode": pincode})

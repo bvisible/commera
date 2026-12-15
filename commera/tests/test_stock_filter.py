@@ -1,7 +1,5 @@
 # //// Neoffice — added file (no upstream equivalent)
-"""The shop's "In stock" filter: the products with at least one size a shopper can buy, behind its key."""
-
-from unittest.mock import patch
+"""The shop's "In stock" filter: the products with at least one size a shopper can buy."""
 
 import frappe
 from frappe.website.serve import get_response_content
@@ -15,7 +13,6 @@ from commera.storefront_cache import bump_epochs
 from commera.tests.test_product_details import ProductDetailPriceTestCase
 
 PRODUCT = "Style Attribute Variant"
-KEY = {"commera_stock_filter": 1}
 
 
 class IntegrationTestStockFilter(ProductDetailPriceTestCase):
@@ -50,15 +47,10 @@ class IntegrationTestStockFilter(ProductDetailPriceTestCase):
 
 	def test_only_what_can_be_bought_is_listed(self):
 		# A product ERPNext does not count stock for is always available, as its card says.
-		with patch.dict(frappe.local.conf, KEY):
-			self.assertEqual(self.listed(), sorted([self.stocked, self.service]))
-
-	def test_without_the_key_the_filter_changes_nothing(self):
-		self.assertEqual(self.listed(), sorted([self.stocked, self.empty, self.service]))
+		self.assertEqual(self.listed(), sorted([self.stocked, self.service]))
 
 	def test_the_shop_listing_takes_the_filter(self):
-		with patch.dict(frappe.local.conf, KEY):
-			page = catalog.list_products(in_stock=True, sort="new_arrival", page_size=100)
+		page = catalog.list_products(in_stock=True, sort="new_arrival", page_size=100)
 
 		handles = {card["id"] for card in page["products"]}
 		self.assertIn(self.stocked, handles)
@@ -76,11 +68,7 @@ class IntegrationTestStockFilter(ProductDetailPriceTestCase):
 		return get_response_content(frappe.local.request.path)
 
 	def test_the_shop_page_offers_and_keeps_the_filter(self):
-		with patch.dict(frappe.local.conf, KEY):
-			html = self.shop_page(in_stock="1", sort_by="new_arrival")
+		html = self.shop_page(in_stock="1", sort_by="new_arrival")
 
 		self.assertIn('name="in_stock" value="1" checked', html)
 		self.assertIn('aria-label="Remove In stock"', html)
-
-	def test_the_shop_page_has_no_such_filter_without_the_key(self):
-		self.assertNotIn('name="in_stock"', self.shop_page(in_stock="1"))

@@ -9,7 +9,6 @@ from commera.api.admin.orders import get_orders, is_webshop_order
 from commera.commera_ecommerce.customizations import CUSTOM_FIELDS
 from commera.order_access import get_shopper_order_condition
 from commera.tests.test_webshop_migration import MigrationCase
-from commera.tests.webshop_catalog_support import keys_on
 from commera.webshop_catalog import migration
 
 SHOPPER = "zz-old-shopper@example.com"
@@ -140,8 +139,7 @@ class TestPastOrders(OrderCase):
 		self.run_migration("orders")
 		self.assertEqual(self.order(done).custom_ecommerce_status, "Order Received")
 
-		with keys_on("migration"):
-			migration.rollback(["orders"])
+		migration.rollback(["orders"])
 
 		self.assertEqual(self.order(done).custom_ecommerce_status, "Waiting for Approval")
 		self.assertEqual(self.order(done).custom_ecommerce_payment_mode, "COD")

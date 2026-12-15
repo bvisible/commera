@@ -504,18 +504,10 @@ class TestBuilderDeclaration(CarouselCase):
 			self.assertEqual(entry["replaces"], path.replace("commera/", "webshop/", 1))
 			self.assertEqual(entry["replaces_when"], "commera.builder_blocks.takes_over_webshop_blocks")
 
-	def test_the_webshop_blocks_are_taken_over_once_switched_on(self):
+	def test_the_webshop_blocks_are_drawn_here_with_the_webshop_or_without_it(self):
 		check = frappe.get_attr(self.components()[PRODUCTS]["replaces_when"])
-		with patch("frappe.get_installed_apps", return_value=["frappe", "webshop", "commera"]):
-			with patch.dict(frappe.local.conf, {"commera_builder_blocks": 0}):
-				self.assertFalse(check())
-			with patch.dict(frappe.local.conf, {"commera_builder_blocks": 1}):
-				self.assertTrue(check())
-
-	def test_a_site_without_the_webshop_has_its_blocks_drawn_here_already(self):
-		check = frappe.get_attr(self.components()[PRODUCTS]["replaces_when"])
-		with patch("frappe.get_installed_apps", return_value=["frappe", "commera"]):
-			with patch.dict(frappe.local.conf, {"commera_builder_blocks": 0}):
+		for apps in (["frappe", "webshop", "commera"], ["frappe", "commera"]):
+			with self.subTest(apps=apps), patch("frappe.get_installed_apps", return_value=apps):
 				self.assertTrue(check())
 
 	def test_a_site_that_has_not_switched_commera_on_declares_none_of_the_blocks(self):

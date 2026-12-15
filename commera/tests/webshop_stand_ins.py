@@ -91,6 +91,7 @@ STAND_INS = {
 			("price_list", "Link", "Price List"),
 			("compare_at_price_list", "Link", "Price List"),
 			("default_warehouse", "Link", "Warehouse"),
+			("enabled", "Check", None),
 			("show_price", "Check", None),
 			("hide_price_for_guest", "Check", None),
 			("login_required_to_view_products", "Check", None),

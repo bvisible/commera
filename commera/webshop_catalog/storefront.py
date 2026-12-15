@@ -1,22 +1,21 @@
 # //// Neoffice — added file (no upstream equivalent)
 """What a product page and a product card say beyond Commera's own: price on request and backorder.
 
-Every function answers an empty result when its part is off, so the payloads stay what they were.
+Every function answers an empty result when nothing is flagged, so the payloads stay what they were.
 """
 
 import frappe
 from frappe.utils import create_batch, flt
 
 from commera import guest_gates
-from commera.webshop_catalog.keys import is_on
 
 PRICE_ON_REQUEST_FIELD = "custom_price_on_request"
 IN_CLAUSE_CHUNK_SIZE = 1000
 
 
 def get_on_request_item_codes(item_codes) -> set[str]:
-	"""The items the merchant flagged "price on request", all at once; empty when the part is off."""
-	if not is_on("price_on_request") or not item_codes or not has_item_field(PRICE_ON_REQUEST_FIELD):
+	"""The items the merchant flagged "price on request", all at once; empty when the site has no such field."""
+	if not item_codes or not has_item_field(PRICE_ON_REQUEST_FIELD):
 		return set()
 	flagged = set()
 	for item_code_chunk in create_batch(list(item_codes), IN_CLAUSE_CHUNK_SIZE):
@@ -29,9 +28,7 @@ def get_on_request_item_codes(item_codes) -> set[str]:
 
 
 def is_on_request(item_code: str) -> bool:
-	return bool(
-		is_on("price_on_request") and frappe.get_cached_value("Item", item_code, PRICE_ON_REQUEST_FIELD)
-	)
+	return bool(frappe.get_cached_value("Item", item_code, PRICE_ON_REQUEST_FIELD))
 
 
 def has_item_field(fieldname: str) -> bool:
@@ -76,7 +73,7 @@ def get_card_flags(card: dict, price: float | None) -> dict:
 		flags["prices_hidden"] = True
 	if guest_gates.is_quote_mode():
 		flags["quote_mode"] = True  # //// Neoffice — a shop that takes quote requests
-	if not flags.get("prices_hidden") and is_on("price_on_request") and price is None:
+	if not flags.get("prices_hidden") and price is None:
 		flagged = get_on_request_item_codes([size["item_code"] for size in card["sizes"]])
 		if flagged:
 			flags["price_on_request"] = True

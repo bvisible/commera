@@ -25602,3 +25602,15 @@ msgstr ""
 #, python-brace-format
 msgid "On sale from {0} pieces"
 msgstr ""
+
+#: commera/localization/street.py
+msgid "A Swiss postal code (NPA) has four digits."
+msgstr ""
+
+#: commera/themes/commera_standard/sections/main_product.html
+msgid "Request a quote"
+msgstr ""
+
+#: commera/guest_gates.py
+msgid "Sign in to see the price"
+msgstr ""

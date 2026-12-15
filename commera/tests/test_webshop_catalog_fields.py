@@ -1,21 +1,18 @@
 # //// Neoffice — added file (no upstream equivalent)
 
-# The custom fields of the webshop migration parts exist only on a site that has switched the part on.
+# The custom fields of the webshop migration parts, installed on every site where Commera is awake.
 
 import frappe
 from frappe.custom.doctype.custom_field.custom_field import create_custom_fields
 from frappe.tests import IntegrationTestCase
 
-from commera.tests.webshop_catalog_support import keys_on
 from commera.webshop_catalog.fields import (
-	FIELDS,
 	get_fields,
 	install_active_fields,
 	install_fields,
 	is_ours,
 	remove_fields,
 )
-from commera.webshop_catalog.keys import KEYS
 
 
 def has_custom_field(doctype, fieldname):
@@ -29,15 +26,8 @@ class TestWebshopCatalogFields(IntegrationTestCase):
 	def tearDown(self):
 		install_fields("backorder")
 
-	def test_a_site_with_no_key_on_gets_no_field(self):
+	def test_every_part_gets_its_fields_on_migrate(self):
 		install_active_fields()
-
-		self.assertFalse(has_custom_field("Item", "custom_on_backorder"))
-		self.assertFalse(has_custom_field("Commera Settings", "custom_allow_items_not_in_stock"))
-
-	def test_a_part_switched_on_gets_its_fields_on_migrate(self):
-		with keys_on("backorder"):
-			install_active_fields()
 
 		self.assertTrue(has_custom_field("Item", "custom_on_backorder"))
 		self.assertTrue(has_custom_field("Commera Settings", "custom_allow_items_not_in_stock"))
@@ -55,9 +45,6 @@ class TestWebshopCatalogFields(IntegrationTestCase):
 		remove_fields("backorder")
 
 		self.assertFalse(has_custom_field("Item", "custom_on_backorder"))
-
-	def test_every_part_with_fields_is_a_known_key(self):
-		self.assertLessEqual(set(FIELDS), set(KEYS))
 
 	def test_an_unknown_part_is_refused(self):
 		with self.assertRaises(KeyError):
@@ -187,14 +174,8 @@ class TestSecondHandField(IntegrationTestCase):
 		keep_field(self, "Item", "item_condition")
 		drop_field("Item", "item_condition")
 
-	def test_the_key_off_adds_nothing(self):
+	def test_a_migrate_gives_the_item_its_condition(self):
 		install_active_fields()
-
-		self.assertFalse(frappe.get_meta("Item").has_field("item_condition"))
-
-	def test_the_key_on_gives_the_item_its_condition(self):
-		with keys_on("second_hand"):
-			install_active_fields()
 
 		field = frappe.get_meta("Item").get_field("item_condition")
 		self.assertEqual(field.options, "New\nRefurbished\nSecond-hand")

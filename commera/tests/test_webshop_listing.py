@@ -1,7 +1,6 @@
 # //// Neoffice — added file (no upstream equivalent)
 
-# The webshop's picture point, category slideshow, categories page and picture settings, each behind its
-# own key: nothing changes with the keys off.
+# The webshop's picture point, category slideshow, categories page and picture settings.
 
 import re
 from pathlib import Path
@@ -17,12 +16,12 @@ from commera.sdk.catalog import FACETS_CACHE_PREFIX
 from commera.shop_themes import theme_resolver
 from commera.shop_themes.render import render_themed_template
 from commera.tests.test_webshop_migration import MigrationCase
-from commera.tests.webshop_catalog_support import IsolatedOnboarding, keys_on
+from commera.tests.webshop_catalog_support import IsolatedOnboarding
 from commera.utils import get_product_list
 from commera.webshop_catalog import listing, migration
 from commera.webshop_catalog.fields import install_fields
 
-LISTING_KEYS = ("image_focus", "category_slideshow", "categories_page")
+LISTING_PARTS = ("image_focus", "category_slideshow", "categories_page")
 
 
 def make_slideshow(suffix, slides):
@@ -43,7 +42,7 @@ class ListingPageCase(IsolatedOnboarding):
 	@classmethod
 	def setUpClass(cls):
 		super().setUpClass()
-		install_fields(*LISTING_KEYS)
+		install_fields(*LISTING_PARTS)
 		frappe.db.commit()
 
 	def setUp(self):
@@ -89,24 +88,16 @@ class TestImageFocus(ListingPageCase):
 		frappe.db.set_value("Style Attribute Variant", self.variant.name, "custom_image_focus", "Left")
 
 	def test_the_card_keeps_the_point_the_merchant_chose(self):
-		with keys_on("image_focus"):
-			card = self.get_card()
-			html = render_card(card)
+		card = self.get_card()
+		html = render_card(card)
 
 		self.assertEqual(card["image_position"], "left center")
 		self.assertIn("object-position: left center", html)
 
-	def test_with_the_key_off_the_card_is_the_card_it_was(self):
-		card = self.get_card()
-
-		self.assertNotIn("image_position", card)
-		self.assertNotIn("object-position:", render_card(card))
-
 	def test_a_page_with_no_point_keeps_the_themes_own_crop(self):
 		frappe.db.set_value("Style Attribute Variant", self.variant.name, "custom_image_focus", None)
 
-		with keys_on("image_focus"):
-			self.assertNotIn("image_position", self.get_card())
+		self.assertNotIn("image_position", self.get_card())
 
 
 class TestCategorySlideshow(ListingPageCase):
@@ -117,20 +108,14 @@ class TestCategorySlideshow(ListingPageCase):
 		)
 
 	def test_the_category_page_shows_its_slides(self):
-		with keys_on("category_slideshow"):
-			slides = catalog.get_collection(self.collection.route_slug)["slides"]
-			html = render_themed_template(
-				"theme://components/slideshow.html", {"slides": slides, "commera": sdk}
-			)
+		slides = catalog.get_collection(self.collection.route_slug)["slides"]
+		html = render_themed_template("theme://components/slideshow.html", {"slides": slides, "commera": sdk})
 
 		self.assertEqual([slide["heading"] for slide in slides], ['Summer "sale" bold & more', "Winter"])
 		self.assertEqual([slide["url"] for slide in slides], ["/products", None])
 		self.assertIn("one.jpg", html)
 		self.assertIn("Summer &#34;sale&#34; bold &amp; more", html)
 		self.assertNotIn("javascript:", html)
-
-	def test_with_the_key_off_the_collection_is_the_one_it_was(self):
-		self.assertNotIn("slides", catalog.get_collection(self.collection.route_slug))
 
 
 class TestCategoriesPage(ListingPageCase):
@@ -144,8 +129,7 @@ class TestCategoriesPage(ListingPageCase):
 		self.hidden = self.make_collection("Hidden", [self.configurator])
 
 	def get_tiles(self):
-		with keys_on("categories_page"):
-			page = listing.get_categories_page()
+		page = listing.get_categories_page()
 		return {group["key"]: {tile["title"]: tile for tile in group["tiles"]} for group in page["groups"]}
 
 	def test_the_page_lists_the_categories_brands_and_collections_that_sell_something(self):
@@ -159,18 +143,15 @@ class TestCategoriesPage(ListingPageCase):
 		self.assertIn(self.season.title, tiles["Collection"])
 		self.assertIn("brands=", tiles["Brand"][self.brand.name]["url"])
 
-	def test_the_address_is_claimed_only_with_the_key(self):
-		self.assertIsNone(listing.get_page_template("categories"))
-		with keys_on("categories_page"):
-			self.assertEqual(listing.get_page_template("categories"), listing.CATEGORIES_TEMPLATE)
-			self.assertIsNone(listing.get_page_template("products"))
+	def test_the_categories_address_is_claimed(self):
+		self.assertEqual(listing.get_page_template("categories"), listing.CATEGORIES_TEMPLATE)
+		self.assertIsNone(listing.get_page_template("products"))
 
 	def test_the_page_renders_its_tiles_and_slideshow(self):
 		frappe.db.set_single_value(
 			"Commera Settings", "custom_categories_slideshow", make_slideshow(self.suffix, SLIDES)
 		)
-		with keys_on("categories_page"):
-			page = listing.get_categories_page()
+		page = listing.get_categories_page()
 		html = render_themed_template(
 			"theme://components/categories_page.html", {"page": page, "commera": sdk}
 		)
@@ -186,9 +167,8 @@ class TestCategoriesPageTiles(ListingPageCase):
 			"Tables & Chairs", [self.configurator], custom_listing_group="Category"
 		)
 
-	def get_tile(self, *keys):
-		with keys_on("categories_page", *keys):
-			page = listing.get_categories_page()
+	def get_tile(self):
+		page = listing.get_categories_page()
 		tiles = {tile["title"]: tile for group in page["groups"] for tile in group["tiles"]}
 		return page, tiles[self.category.title]
 
@@ -206,7 +186,7 @@ class TestCategoriesPageTiles(ListingPageCase):
 		frappe.db.set_value("Style Attribute Variant", self.variant.name, "custom_image_focus", "Left")
 		frappe.cache.delete_keys(FACETS_CACHE_PREFIX)
 
-		page, tile = self.get_tile("image_focus")
+		page, tile = self.get_tile()
 		html = render_themed_template(
 			"theme://components/categories_page.html", {"page": page, "commera": sdk}
 		)
@@ -224,11 +204,8 @@ class TestThemeAddresses(ListingPageCase):
 			with patch.object(theme_resolver, "get_compiled_routes", return_value=routes):
 				return theme_resolver.find_theme_page("categories")
 
-	def test_with_the_key_off_the_theme_leaves_the_address_to_the_merchant(self):
-		self.assertIsNone(self.find_page())
-
-		with keys_on("categories_page"):
-			self.assertEqual(self.find_page()[1], listing.CATEGORIES_TEMPLATE)
+	def test_the_theme_answers_the_categories_address(self):
+		self.assertEqual(self.find_page()[1], listing.CATEGORIES_TEMPLATE)
 
 	def test_a_brand_with_a_comma_in_its_name_is_one_filter(self):
 		brand = f"Maker {self.suffix}, Ltd"
@@ -282,7 +259,7 @@ class TestListingMigration(MigrationCase):
 	@classmethod
 	def setUpClass(cls):
 		super().setUpClass()
-		install_fields(*LISTING_KEYS)
+		install_fields(*LISTING_PARTS)
 		cls.created_slideshow_field = not frappe.get_meta("Item Group").has_field("slideshow")
 		if cls.created_slideshow_field:
 			create_custom_fields(
@@ -339,8 +316,7 @@ class TestListingMigration(MigrationCase):
 		self.run_migration("settings")
 		self.assertEqual(self.get_card_settings(), ("Fit", "Square"))
 
-		with keys_on("migration"):
-			migration.rollback(["settings"])
+		migration.rollback(["settings"])
 		self.assertEqual(self.get_card_settings(), ("Crop", "Portrait"))
 
 	def test_a_shop_that_cropped_keeps_the_shape_it_cropped_to(self):
@@ -359,16 +335,11 @@ class TestListingMigration(MigrationCase):
 
 		self.assertEqual(self.get_card_settings(), ("Crop", "Square"))
 
-	def test_the_point_of_a_picture_follows_its_page_only_with_its_key(self):
+	def test_the_point_of_a_picture_follows_its_page(self):
 		frappe.db.set_value("Website Item", {"item_code": self.variants[0]}, "image_focus", "Top")
 
 		self.run_migration("products", "pages")
 		pages = [page.name for page in self.get_pages(self.template)]
-		self.assertFalse(
-			frappe.get_all("Style Attribute Variant", {"name": ["in", pages], "custom_image_focus": "Top"})
-		)
-
-		self.run_migration("pages", keys=("image_focus",))
 		self.assertEqual(
 			len(
 				frappe.get_all(
@@ -382,7 +353,7 @@ class TestListingMigration(MigrationCase):
 		slideshow = make_slideshow(self.suffix, SLIDES)
 		frappe.db.set_value("Item Group", self.item_group, "slideshow", slideshow)
 
-		self.run_migration("products", "categories", keys=("category_slideshow", "categories_page"))
+		self.run_migration("products", "categories")
 
 		collection = self.get_category_collection()
 		self.assertEqual(collection.custom_slideshow, slideshow)
@@ -395,15 +366,14 @@ class TestListingMigration(MigrationCase):
 		).insert(ignore_permissions=True)
 		frappe.db.set_value("Website Item", {"item_code": self.variants[0]}, "neo_collection", season.name)
 
-		self.run_migration("products", "categories", keys=("categories_page",))
+		self.run_migration("products", "categories")
 
 		collection = frappe.get_doc("Commera Collection", {"title": season.name})
 		self.assertEqual(collection.custom_listing_group, "Collection")
 		configurator = frappe.db.get_value("Style Attribute Configurator", {"item_template": self.template})
 		self.assertEqual([row.product for row in collection.products], [configurator])
 
-		with keys_on("migration"):
-			migration.rollback()
+		migration.rollback()
 		self.assertFalse(frappe.db.exists("Commera Collection", {"title": season.name}))
 
 	def test_the_slideshow_of_the_old_categories_page_moves_with_it(self):
@@ -411,7 +381,7 @@ class TestListingMigration(MigrationCase):
 		frappe.db.set_single_value("Commera Settings", "custom_categories_slideshow", None)
 		frappe.db.set_single_value("Webshop Settings", "slideshow", slideshow)
 
-		self.run_migration("settings", keys=("categories_page",))
+		self.run_migration("settings")
 
 		self.assertEqual(
 			frappe.db.get_single_value("Commera Settings", "custom_categories_slideshow"), slideshow

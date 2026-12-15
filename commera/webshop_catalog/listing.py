@@ -1,6 +1,6 @@
 # //// Neoffice — added file (no upstream equivalent)
 """The webshop's picture point, category slideshow and categories page.
-Each has its own key and answers nothing when off."""
+Each answers nothing when the site has no field for it or the merchant chose nothing."""
 
 import re
 from html import unescape
@@ -12,7 +12,6 @@ from frappe.utils import create_batch, cstr, strip_html
 from markupsafe import Markup
 
 from commera.sdk.format import image_url, url
-from commera.webshop_catalog.keys import is_on
 
 PAGE = "Style Attribute Variant"
 COLLECTION = "Commera Collection"
@@ -23,7 +22,7 @@ CATEGORIES_SLIDESHOW_FIELD = "custom_categories_slideshow"
 CATEGORIES_PATH = "categories"
 OCCASIONS_PATH = "occasions"
 BRAND_LOGO_WIDTH = 480
-# Not under pages/: the theme serves every file there, key or no key.
+# Not under pages/: the theme serves every file there; this page answers through `get_page_template`.
 CATEGORIES_TEMPLATE = "keyed_pages/categories.html"
 # The second-hand page is the shop list narrowed to the second-hand products: it has no page of its own.
 OCCASIONS_TEMPLATE = "pages/products/list.html"
@@ -49,8 +48,8 @@ def has_field(doctype: str, fieldname: str) -> bool:
 
 
 def get_image_positions(page_names: list) -> dict[str, str]:
-	"""{page: CSS object-position} for the pages whose merchant chose a point; empty when the part is off."""
-	if not is_on("image_focus") or not page_names or not has_field(PAGE, FOCUS_FIELD):
+	"""{page: CSS object-position} for the pages whose merchant chose a point."""
+	if not page_names or not has_field(PAGE, FOCUS_FIELD):
 		return {}
 	positions = {}
 	for chunk in create_batch(list(page_names), IN_CLAUSE_CHUNK_SIZE):
@@ -64,7 +63,7 @@ def get_image_positions(page_names: list) -> dict[str, str]:
 
 def get_collection_slides(collection: str) -> dict:
 	"""{"slides": [...]} of a collection that has a slideshow, else an empty dict: the answer stays what it was."""
-	if not is_on("category_slideshow") or not has_field(COLLECTION, SLIDESHOW_FIELD):
+	if not has_field(COLLECTION, SLIDESHOW_FIELD):
 		return {}
 	slides = get_slides(frappe.db.get_value(COLLECTION, collection, SLIDESHOW_FIELD))
 	return {"slides": slides} if slides else {}
@@ -108,19 +107,16 @@ def as_link(value) -> str | None:
 
 
 def get_page_template(request_path: str) -> str | None:
-	"""The theme page of ours that answers this address, only while its key is on: with it off, the address
-	stays free for a page of the merchant's own."""
-	if request_path == CATEGORIES_PATH and is_on("categories_page"):
+	"""The theme page of ours that answers this address, when no route of the theme claims it."""
+	if request_path == CATEGORIES_PATH:
 		return CATEGORIES_TEMPLATE
-	if request_path == OCCASIONS_PATH and is_on("occasions"):
+	if request_path == OCCASIONS_PATH:
 		return OCCASIONS_TEMPLATE
 	return None
 
 
 def get_categories_page() -> dict:
 	"""Every category, brand and collection that has something to show, as tiles."""
-	if not is_on("categories_page"):
-		return {"slides": [], "groups": []}
 	groups = [
 		{"key": CATEGORY_GROUP, "title": _("Categories"), "tiles": get_collection_tiles(CATEGORY_GROUP)},
 		{"key": "Brand", "title": _("Brands"), "tiles": get_brand_tiles()},
@@ -169,10 +165,8 @@ def get_collection_tiles(group: str) -> list[dict]:
 
 
 def get_brand_page(name: str) -> dict | None:
-	"""What the listing of one brand says of that brand, when `commera_brand_pages` is on: the old shop's
-	brand page showed its name, logo and text, and read its Search engines fields."""
-	if not is_on("brand_pages"):
-		return None
+	"""What the listing of one brand says of that brand: the old shop's brand page showed its name, logo and
+	text, and read its Search engines fields."""
 	# The Search engines fields are the webshop's: a migrated site keeps them, another never had them.
 	fields = ["name", "brand", "image", "description"]
 	fields += [field for field in ("seo_title", "seo_description") if frappe.db.has_column("Brand", field)]
@@ -192,10 +186,8 @@ def get_brand_page(name: str) -> dict | None:
 
 
 def get_brand_sitemap_rows() -> list[dict]:
-	"""The brand pages a sitemap lists, when `commera_brand_pages` is on: every brand with something
-	published, as the old shop's brand sitemap did."""
-	if not is_on("brand_pages"):
-		return []
+	"""The brand pages a sitemap lists: every brand with something published, as the old shop's brand
+	sitemap did."""
 	from commera.search.facets import get_filter_brands  # it reads the listing, which imports this module
 
 	names = get_filter_brands()

@@ -1,6 +1,6 @@
 # //// Neoffice — added file (no upstream equivalent)
-"""The shopper's order as an .xlsx (`commera_order_export`): one sheet, a header row, a row per line, then
-a summary. Only the shopper who placed the order downloads it, and no staff field reaches the file."""
+"""The shopper's order as an .xlsx: one sheet, a header row, a row per line, then a summary. Only the shopper
+who placed the order downloads it, and no staff field reaches the file."""
 
 from urllib.parse import urlencode
 
@@ -11,7 +11,6 @@ from frappe.utils.xlsxutils import build_xlsx_response
 
 from commera.order_access import OWNER_ACCESS, get_order_access
 from commera.shop_themes.orders_view import build_order_detail_view
-from commera.webshop_catalog.keys import is_on
 
 DOWNLOAD_METHOD = "commera.api.storefront.orders.download_order_xlsx"
 
@@ -22,7 +21,7 @@ def get_download_url(name: str) -> str:
 
 def download_order_xlsx(name: str) -> None:
 	"""Put the spreadsheet of the shopper's own order in the response."""
-	if not is_on("order_export") or frappe.session.user == "Guest":
+	if frappe.session.user == "Guest":
 		frappe.throw(_("Not Permitted"), frappe.PermissionError)
 	if get_order_access(name) != OWNER_ACCESS:
 		frappe.throw(_("Order {0} not found").format(name), frappe.DoesNotExistError)

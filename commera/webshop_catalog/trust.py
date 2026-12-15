@@ -3,8 +3,6 @@
 
 import frappe
 
-from commera.webshop_catalog.keys import is_on
-
 ICON_OPTIONS = (
 	"Check",
 	"Store",
@@ -31,9 +29,7 @@ ICONS = {
 
 
 def get_trust() -> dict | None:
-	"""Delivery time, return days, a note and the trust items, when the part is on and the shop set any."""
-	if not is_on("trust_items"):
-		return None
+	"""Delivery time, return days, a note and the trust items, when the shop set any."""
 	settings = frappe.get_cached_doc("Commera Settings")
 	trust = {
 		"delivery_delay": settings.get("custom_delivery_delay"),

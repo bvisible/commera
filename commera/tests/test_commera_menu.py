@@ -15,6 +15,9 @@ from commera.commera_ecommerce.doctype.commera_menu.commera_menu import (
 from commera.commera_ecommerce.doctype.commera_menu.menu_links import clear_menu_tree_cache
 from commera.shop_data import get_header_data, get_storefront_menu
 from commera.store_frame import get_storefront_footer
+
+# //// Neoffice — see builder_header_support.py
+from commera.tests.builder_header_support import without_builder_header
 from commera.www import footer_editor_preview, navbar_editor_preview
 
 PREFIX = "Test CM"
@@ -287,6 +290,8 @@ class TestThemeMenuSlots(CommeraMenuTestCase):
 		self.assertEqual([(link.title, link.url) for link in footer[0].links], [("Returns", "/returns")])
 
 	def test_the_rendered_header_and_footer_show_the_menu_being_edited(self):
+		# //// Neoffice — the header read here is the shop's own, not the bar of the Builder that takes its place.
+		self.enterContext(without_builder_header())
 		header, footer = self.make_menu(HEADER), self.make_menu(FOOTER)
 		self.add(header, f"Tab {self.tag}")
 		column = self.add(footer, f"Column {self.tag}")

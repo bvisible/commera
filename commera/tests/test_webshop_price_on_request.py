@@ -1,7 +1,7 @@
 # //// Neoffice — added file (no upstream equivalent)
 
 # Price on request: an item with no public price that the merchant flags is still published, shown as
-# "Price on request" with a way to ask, and refused by the cart. Off without its key.
+# "Price on request" with a way to ask, and refused by the cart.
 
 import frappe
 from frappe import _
@@ -9,7 +9,7 @@ from frappe import _
 from commera.api.admin.catalog import get_publish_blockers
 from commera.sdk import catalog
 from commera.sdk.cart import validate_items_for_sale
-from commera.tests.webshop_catalog_support import IsolatedOnboarding, keys_on
+from commera.tests.webshop_catalog_support import IsolatedOnboarding
 from commera.utils import get_product_list
 from commera.webshop_catalog.fields import install_fields
 
@@ -42,29 +42,21 @@ class TestPublishRule(PriceOnRequestCase):
 	def test_without_a_price_a_product_cannot_be_published(self):
 		self.assertEqual(self.blockers(), [_(NEEDS_A_PRICE)])
 
-	def test_flagged_sizes_with_no_price_do_not_block_when_the_key_is_on(self):
+	def test_flagged_sizes_with_no_price_do_not_block(self):
 		self.flag(self.first, self.second)
 
-		with keys_on("price_on_request"):
-			self.assertEqual(self.blockers(), [])
-
-	def test_a_flag_means_nothing_when_the_key_is_off(self):
-		self.flag(self.first, self.second)
-
-		self.assertEqual(self.blockers(), [_(NEEDS_A_PRICE)])
+		self.assertEqual(self.blockers(), [])
 
 	def test_one_flagged_size_does_not_excuse_another_without_a_price(self):
 		self.flag(self.first)
 
-		with keys_on("price_on_request"):
-			self.assertEqual(self.blockers(), [_(NEEDS_A_PRICE)])
+		self.assertEqual(self.blockers(), [_(NEEDS_A_PRICE)])
 
 	def test_a_priced_size_beside_a_flagged_one_publishes(self):
 		self.flag(self.first)
 		self.set_price(self.second, 10)
 
-		with keys_on("price_on_request"):
-			self.assertEqual(self.blockers(), [])
+		self.assertEqual(self.blockers(), [])
 
 
 class TestProductPage(PriceOnRequestCase):
@@ -74,8 +66,7 @@ class TestProductPage(PriceOnRequestCase):
 	def test_a_flagged_product_with_no_price_says_so_on_the_page(self):
 		self.flag(self.first, self.second)
 
-		with keys_on("price_on_request"):
-			product = self.get_product()
+		product = self.get_product()
 
 		self.assertTrue(product["price_on_request"])
 		self.assertEqual([variant["price_on_request"] for variant in product["variants"]], [True, True])
@@ -85,27 +76,16 @@ class TestProductPage(PriceOnRequestCase):
 	def test_a_flagged_product_is_not_for_sale_in_the_cart_sense(self):
 		self.flag(self.first, self.second)
 
-		with keys_on("price_on_request"):
-			product = self.get_product()
-
-		self.assertFalse(product["available"])
-
-	def test_the_page_carries_no_trace_when_the_key_is_off(self):
-		self.flag(self.first, self.second)
-
 		product = self.get_product()
 
-		self.assertNotIn("price_on_request", product)
-		self.assertNotIn("contact", product)
-		self.assertTrue(all("price_on_request" not in variant for variant in product["variants"]))
+		self.assertFalse(product["available"])
 
 	def test_a_flagged_size_that_has_a_price_shows_its_price(self):
 		self.flag(self.first)
 		self.set_price(self.first, 25)
 		self.set_price(self.second, 30)
 
-		with keys_on("price_on_request"):
-			product = self.get_product()
+		product = self.get_product()
 
 		self.assertFalse(product.get("price_on_request"))
 		self.assertEqual(product["price"], 25)
@@ -114,8 +94,7 @@ class TestProductPage(PriceOnRequestCase):
 		self.flag(self.first)
 		self.set_price(self.second, 30)
 
-		with keys_on("price_on_request"):
-			product = self.get_product()
+		product = self.get_product()
 
 		by_size = {variant["id"]: variant for variant in product["variants"]}
 		self.assertTrue(by_size[self.first]["price_on_request"])
@@ -126,22 +105,15 @@ class TestProductPage(PriceOnRequestCase):
 		self.flag(self.first, self.second)
 		cards = get_product_list(product_list=[self.variant.name])
 
-		with keys_on("price_on_request"):
-			card = catalog.get_product_cards(cards)[0]
+		card = catalog.get_product_cards(cards)[0]
 
 		self.assertTrue(card["price_on_request"])
 		self.assertIsNone(card["price"])
-
-	def test_the_card_carries_no_trace_when_the_key_is_off(self):
-		self.flag(self.first, self.second)
-		cards = get_product_list(product_list=[self.variant.name])
-
-		self.assertNotIn("price_on_request", catalog.get_product_cards(cards)[0])
 
 
 class TestCart(PriceOnRequestCase):
 	def test_the_cart_refuses_an_item_on_request(self):
 		self.flag(self.first)
 
-		with keys_on("price_on_request"), self.assertRaises(frappe.ValidationError):
+		with self.assertRaises(frappe.ValidationError):
 			validate_items_for_sale([{"item_code": self.first, "qty": 1}])

@@ -91,8 +91,8 @@ class Address(TypedDict):
 	pincode: str | None
 	country: str
 	phone: str | None
-	# //// Neoffice — only with `commera_swiss_address` on (SWITCHED_ANSWER_KEYS): the street apart from its
-	# house number, and the two joined as a shopper reads them.
+	# //// Neoffice — the house number, where the site keeps it apart from the street (erpnextswiss), and the
+	# street and number joined as a shopper reads them (localization/street.py).
 	house_number: NotRequired[str]
 	street_line: NotRequired[str]
 
@@ -383,7 +383,7 @@ class ProductCard(TypedDict):
 	available: bool
 	rating: Rating
 	updated_at: str | None
-	# //// Neoffice — set only when the shop has switched price on request on and the product is on request.
+	# //// Neoffice — set only when the product is on request: the merchant flagged it and it has no price.
 	price_on_request: NotRequired[bool]
 	# //// Neoffice — set only for a visitor of a shop that hides its prices (price is None), or in a shop that
 	# //// takes quote requests (guest_gates.py).
@@ -421,11 +421,11 @@ class ProductFacets(TypedDict):
 	colors: list[FacetValue]
 	sizes: list[FacetValue]
 	price: PriceFacet
-	# //// Neoffice — present only while `commera_category_tree` is on, and not on a text search.
+	# //// Neoffice — present except on a text search.
 	categories: NotRequired[list[CategoryFacet]]
-	# //// Neoffice — present only while `commera_tag_facet` is on, and when a visible product carries a tag.
+	# //// Neoffice — present only when a visible product carries a tag, and not on a text search.
 	tags: NotRequired[list[FacetValue]]
-	# //// Neoffice — present only while `commera_occasions` is on, and when a visible product is second-hand.
+	# //// Neoffice — present only when a visible product is second-hand, and not on a text search.
 	condition: NotRequired[list[FacetValue]]
 
 
@@ -485,7 +485,7 @@ class ProductVariant(TypedDict):
 	available: bool
 	# None when the item is sold without stock tracking.
 	quantity_available: float | None
-	# //// Neoffice — set only when the part is on: no price but a way to ask, or sold beyond an empty shelf.
+	# //// Neoffice — set only when it applies: no price but a way to ask, or sold beyond an empty shelf.
 	price_on_request: NotRequired[bool]
 	prices_hidden: NotRequired[bool]  # //// Neoffice — see ProductCard
 	backorder: NotRequired[bool]
@@ -516,15 +516,15 @@ class Product(TypedDict):
 	rating: Rating
 	seo: dict
 	updated_at: str
-	# //// Neoffice — set only when the part is on: no size priced, one flagged; `contact` says where to ask.
+	# //// Neoffice — set only when it applies: no size priced, one flagged; `contact` says where to ask.
 	price_on_request: NotRequired[bool]
 	prices_hidden: NotRequired[bool]  # //// Neoffice — see ProductCard
 	quote_mode: NotRequired[bool]
 	contact: NotRequired[dict]
 	backorder: NotRequired[bool]
-	# //// Neoffice — the parts that are on and hold something: short_description, specifications, videos, tabs, offers.
+	# //// Neoffice — the parts that hold something: short_description, specifications, videos, tabs, offers.
 	content: NotRequired[dict]
-	# //// Neoffice — a text for each picture, in the pictures' order, and the shop's promises (parts on).
+	# //// Neoffice — a text for each picture, in the pictures' order, and the shop's promises, where set.
 	image_alts: NotRequired[list[str]]
 	trust: NotRequired[dict]
 
@@ -544,7 +544,7 @@ class Collection(TypedDict):
 	image: str | None
 	seo: dict
 	updated_at: str
-	# //// Neoffice — only while the category slideshow is on and the collection has one.
+	# //// Neoffice — only when the collection has a slideshow.
 	slides: NotRequired[list[Slide]]
 
 

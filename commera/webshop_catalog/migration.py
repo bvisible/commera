@@ -1,5 +1,5 @@
 # //// Neoffice — added file (no upstream equivalent)
-"""M1 to M6 of the webshop migration, behind `commera_webshop_migration`: each step reruns and rolls back.
+"""M1 to M6 of the webshop migration: each step reruns and rolls back.
 Run: `bench --site <site> execute commera.webshop_catalog.migration.run_and_print`."""
 
 import json
@@ -30,7 +30,6 @@ from commera.sdk import STORE_ORDER_TYPE
 from commera.storefront_cache import bump_catalog, bump_theme
 from commera.utils import get_fulfilment_status
 from commera.webshop_catalog import content, listing, preflight, ranking, slug, trust
-from commera.webshop_catalog.keys import is_on
 
 STEPS = ("settings", "products", "categories", "pages", "publication", "redirects", "orders", "reviews")
 THEME_SETTINGS = "Commera Standard Settings"
@@ -121,8 +120,6 @@ class Tracker:
 
 
 def check_ready():
-	if not is_on("migration"):
-		frappe.throw(_("The webshop migration is switched off for this site."))
 	if not preflight.is_webshop_installed():
 		frappe.throw(_("This site has no webshop to migrate."))
 
@@ -149,8 +146,7 @@ def run_steps(steps=None, codes=None) -> dict:
 				frappe.db.commit()  # nosemgrep: frappe-manual-commit  # a step is a checkpoint
 	finally:
 		frappe.local.webshop_migration_journal = None
-	if is_on("website_item_sync"):
-		clear_sitemaps()
+	clear_sitemaps()
 	return report
 
 
@@ -178,7 +174,7 @@ def get_included_products(codes=None) -> tuple[list[dict], dict]:
 	included, left_out = [], {}
 	for group in groups:
 		blockers = set(group["blockers"])
-		if not blockers or (blockers == {"no_public_price"} and is_on("price_on_request")):
+		if not blockers or blockers == {"no_public_price"}:
 			included.append(group)
 		else:
 			left_out[group["product"]] = sorted(blockers)
@@ -194,14 +190,12 @@ def run_settings(journal, included, left_out) -> dict:
 		"ecommerce_warehouse": get_shop_warehouse(included),
 		"search_supplier_references": cint(webshop.get("search_supplier_references")),
 	}
-	if is_on("backorder") and cint(webshop.get("allow_items_not_in_stock")):
+	if cint(webshop.get("allow_items_not_in_stock")):
 		wanted["custom_allow_items_not_in_stock"] = 1
-	if is_on("trust_items"):
-		wanted["custom_delivery_delay"] = webshop.get("delivery_delay")
-		wanted["custom_return_days"] = webshop.get("return_days")
-		wanted["custom_promise_note"] = webshop.get("promise_note")
-	if is_on("categories_page"):
-		wanted[listing.CATEGORIES_SLIDESHOW_FIELD] = webshop.get("slideshow")
+	wanted["custom_delivery_delay"] = webshop.get("delivery_delay")
+	wanted["custom_return_days"] = webshop.get("return_days")
+	wanted["custom_promise_note"] = webshop.get("promise_note")
+	wanted[listing.CATEGORIES_SLIDESHOW_FIELD] = webshop.get("slideshow")
 	closed = cint(webshop.get("login_required_to_view_products")) or cint(webshop.get("maintenance_webshop"))
 	if not closed and frappe.db.exists("Website Item", {"published": 1}):
 		# The old shop was open to visitors: Commera, which starts private, has to be open at the switch too.
@@ -216,7 +210,7 @@ def run_settings(journal, included, left_out) -> dict:
 		saved.setdefault(fieldname, None)
 		frappe.db.set_single_value("Commera Settings", fieldname, value)
 		done[fieldname] = value
-	if is_on("trust_items") and (count := copy_trust_items(journal)):
+	if count := copy_trust_items(journal):
 		done["custom_trust_items"] = count
 	frappe.clear_document_cache("Commera Settings", "Commera Settings")
 	return {"set": done, "theme": set_picture_settings(journal, webshop)}
@@ -317,7 +311,7 @@ def get_webshop_settings() -> dict:
 
 
 def get_shop_warehouse(included: list[dict]) -> str | None:
-	"""The warehouse most of the published items sell from: a group only when its sum is switched on."""
+	"""The warehouse most of the published items sell from; a group counts too, the shop sums its children."""
 	codes = [row.item_code for group in included for row in group["website_rows"]]
 	if not codes or not frappe.get_meta("Website Item").has_field("website_warehouse"):
 		return None
@@ -327,10 +321,7 @@ def get_shop_warehouse(included: list[dict]) -> str | None:
 	):
 		if warehouse:
 			counts[warehouse] = counts.get(warehouse, 0) + 1
-	for warehouse in sorted(counts, key=lambda name: (-counts[name], name)):
-		if is_on("stock_group") or not frappe.db.get_value("Warehouse", warehouse, "is_group"):
-			return warehouse
-	return None
+	return min(counts, key=lambda name: (-counts[name], name), default=None)
 
 
 def run_products(journal, included, left_out) -> dict:
@@ -449,7 +440,7 @@ def prune_sizes(journal: dict, included: list[dict]) -> int:
 
 
 def flag_price_on_request(journal: dict, included: list[dict]) -> int:
-	if not is_on("price_on_request") or not frappe.get_meta("Item").has_field("custom_price_on_request"):
+	if not frappe.get_meta("Item").has_field("custom_price_on_request"):
 		return 0
 	count = 0
 	for group in included:
@@ -502,7 +493,7 @@ def add_shop_collections(journal: dict, included: list[dict], category_titles: s
 
 def mark_categories(journal: dict, groups: list, collections: dict):
 	"""Say which collections the categories page lists, and give each its category's slideshow."""
-	has_slideshow = is_on("category_slideshow") and frappe.get_meta("Item Group").has_field("slideshow")
+	has_slideshow = frappe.get_meta("Item Group").has_field("slideshow")
 	for group in groups:
 		collection = collections[group.name]
 		set_listing_group(journal, collection, listing.CATEGORY_GROUP)
@@ -511,8 +502,7 @@ def mark_categories(journal: dict, groups: list, collections: dict):
 
 
 def set_listing_group(journal: dict, collection: str, value: str):
-	if is_on("categories_page"):
-		set_collection_value(journal, collection, listing.GROUP_FIELD, value)
+	set_collection_value(journal, collection, listing.GROUP_FIELD, value)
 
 
 def set_collection_value(journal: dict, collection: str, fieldname: str, value):
@@ -582,9 +572,7 @@ def build_menu(groups: list, collections: dict) -> int:
 
 
 def add_categories_link(root: str, lft: int, rgt: int) -> int:
-	"""The categories page at the head of the menu the merchant picks, while that page is on."""
-	if not is_on("categories_page"):
-		return 0
+	"""The categories page at the head of the menu the merchant picks."""
 	found = {"lft": [">", lft], "rgt": ["<", rgt], "link_url": CATEGORIES_URL}
 	if frappe.db.exists("Commera Menu", found):
 		return 0
@@ -610,7 +598,7 @@ def run_pages(journal, included, left_out) -> dict:
 
 def apply_page_data(product_codes: list, journal: dict | None = None, is_run: bool = False) -> dict:
 	"""Page data of the given products from their Website Items; the importer calls it per batch."""
-	if not is_run and not (is_on("migration") and preflight.is_webshop_installed()):
+	if not is_run and not preflight.is_webshop_installed():
 		return {}
 	if journal is None:
 		journal = get_active_journal()
@@ -741,13 +729,13 @@ def write_page(
 	# //// Neoffice — the page keeps the address Google, the sitemap and the product feed already hold: the Website Item's
 	if kept := get_kept_route(page, row) if is_first else None:
 		counts["routes"] += set_value(journal, PAGE, page, "route", kept)
-	elif is_on("slug_from_name"):
+	else:
 		counts["routes"] += set_route(journal, page)
-	if is_first and is_on("website_item_sync"):
+	if is_first:
 		counts["addresses"] += set_website_item_route(journal, page, row)
 	if row.get("ranking") and ranking.is_ready():
 		counts["ranking"] += set_value(journal, PAGE, page, ranking.FIELD, row["ranking"])
-	if is_on("image_focus") and listing.has_field(PAGE, listing.FOCUS_FIELD):
+	if listing.has_field(PAGE, listing.FOCUS_FIELD):
 		if focus := get_focus((*size_rows, row)):
 			counts["focus"] += set_value(journal, PAGE, page, listing.FOCUS_FIELD, focus)
 	added, alts = add_images(journal, page, size_rows or [row])
@@ -762,9 +750,7 @@ def get_focus(rows) -> str | None:
 
 
 def get_kept_route(page: str, row: dict) -> str | None:
-	"""The address the Website Item had under `products/`, when the shop follows it and no other page holds it."""
-	if not is_on("website_item_sync"):
-		return None
+	"""The address the Website Item had under `products/`, when no other page holds it."""
 	route = cstr(row.get("route")).strip("/").removeprefix(old_addresses.PRODUCT_PREFIX)
 	if not route or "/" in route or frappe.db.exists(PAGE, {"route": route, "name": ["!=", page]}):
 		return None
@@ -836,8 +822,8 @@ def keep_only_images(page: str, wanted: set) -> None:
 
 
 def get_alt_fields() -> list[str]:
-	"""The picture text field, when its part is on and the field is installed."""
-	if is_on("image_alt") and frappe.get_meta(IMAGE).has_field("image_alt"):
+	"""The picture text field, when it is installed."""
+	if frappe.get_meta(IMAGE).has_field("image_alt"):
 		return ["image_alt"]
 	return []
 
@@ -879,7 +865,7 @@ def insert_child(journal, bucket, doctype, parent, parenttype, parentfield, idx,
 
 
 def write_item(journal: dict, counts: dict, product: str, row: dict, size_codes: list):
-	if is_on("descriptions") and frappe.get_meta("Item").has_field(content.LONG_DESCRIPTION_FIELD):
+	if frappe.get_meta("Item").has_field(content.LONG_DESCRIPTION_FIELD):
 		for field, value in (
 			(content.SHORT_DESCRIPTION_FIELD, row.get("short_description")),
 			(content.LONG_DESCRIPTION_FIELD, get_long_text(row)),
@@ -888,7 +874,7 @@ def write_item(journal: dict, counts: dict, product: str, row: dict, size_codes:
 				counts["descriptions"] += set_value(journal, "Item", product, field, value)
 	counts["specifications"] += add_specifications(journal, product, row)
 	counts["blocks"] += add_blocks(journal, product, row)
-	if is_on("backorder") and frappe.get_meta("Item").has_field("custom_on_backorder"):
+	if frappe.get_meta("Item").has_field("custom_on_backorder"):
 		for code in size_codes:
 			own = frappe.db.get_value("Website Item", {"item_code": code, "published": 1}, "on_backorder")
 			if cint(own if own is not None else row.get("on_backorder")):
@@ -917,7 +903,7 @@ def has_text(html: str | None) -> bool:
 def add_specifications(journal: dict, product: str, row: dict) -> int:
 	"""The shop page's specification rows, on an item that has none of its own."""
 	field = "website_specifications"
-	if not is_on("specifications") or not frappe.get_meta("Item").has_field(field):
+	if not frappe.get_meta("Item").has_field(field):
 		return 0
 	if frappe.db.count(SPECIFICATION, {"parent": product, "parenttype": "Item"}):
 		return 0
@@ -933,19 +919,16 @@ def add_blocks(journal: dict, product: str, row: dict) -> int:
 		return 0
 	children = row["children"]
 	wanted = []
-	if is_on("videos"):
-		for video in children["videos"]:
-			link = video.url if video.get("source") != "Upload" else video.get("file")
-			wanted.append(("Video", video.title, link, video.get("poster"), None))
-		if row.get("neoffice_video_url"):
-			wanted.append(("Video", None, row["neoffice_video_url"], None, None))
-	if is_on("tabs"):
-		wanted += [("Tab", tab.label, None, None, tab.content) for tab in children["tabs"]]
-	if is_on("offers"):
-		wanted += [
-			("Offer", offer.offer_title, offer.offer_subtitle, None, offer.offer_details)
-			for offer in children["offers"]
-		]
+	for video in children["videos"]:
+		link = video.url if video.get("source") != "Upload" else video.get("file")
+		wanted.append(("Video", video.title, link, video.get("poster"), None))
+	if row.get("neoffice_video_url"):
+		wanted.append(("Video", None, row["neoffice_video_url"], None, None))
+	wanted += [("Tab", tab.label, None, None, tab.content) for tab in children["tabs"]]
+	wanted += [
+		("Offer", offer.offer_title, offer.offer_subtitle, None, offer.offer_details)
+		for offer in children["offers"]
+	]
 	if frappe.flags.get(FOLLOW_FLAG):
 		return mirror_blocks(journal, product, wanted)
 	have = {
@@ -983,15 +966,11 @@ BLOCK_FIELDS = ("block_type", "title", "poster", "file", "url", "subtitle", "con
 
 
 def mirror_blocks(journal: dict, product: str, wanted: list) -> int:
-	"""The blocks of the kinds whose key is on are exactly the Website Item's; the other kinds are not touched.
-	Nothing is written when they already are."""
-	kinds = [kind for kind, key in (("Video", "videos"), ("Tab", "tabs"), ("Offer", "offers")) if is_on(key)]
-	if not kinds:
-		return 0
+	"""The video, tab and offer blocks become exactly the Website Item's; nothing is written if they are."""
 	values = [get_block_values(*block) for block in wanted if block[1] or block[2]]
 	have = frappe.get_all(
 		BLOCK,
-		filters={"parent": product, "parenttype": "Item", "block_type": ["in", kinds]},
+		filters={"parent": product, "parenttype": "Item", "block_type": ["in", ["Video", "Tab", "Offer"]]},
 		fields=["name", *BLOCK_FIELDS],
 		order_by="idx",
 	)
@@ -1261,16 +1240,12 @@ def is_webshop_feed_on() -> bool:
 
 def get_page_redirects() -> dict[str, str]:
 	"""The webshop's own pages, and what Commera serves instead."""
-	feed = (
-		{}
-		if is_on("website_item_sync") and is_webshop_feed_on()
-		else {old_addresses.OLD_FEED: old_addresses.NEW_FEED}
-	)
+	feed = {} if is_webshop_feed_on() else {old_addresses.OLD_FEED: old_addresses.NEW_FEED}
 	return {
 		old_addresses.OLD_LISTING: "/products",
 		**feed,
 		"all-item-groups": "/products",
-		"shop-by-category": f"/{listing.CATEGORIES_PATH}" if is_on("categories_page") else "/products",
+		"shop-by-category": CATEGORIES_URL,
 		"wishlist": "/account/wishlist",
 		"checkout": "/cart/checkout",
 		"addresses": "/account/address",
@@ -1365,8 +1340,6 @@ RUNNERS = {
 
 def rollback(steps=None) -> dict:
 	"""Undo the steps (all, last first) from the journal; Items, prices and stock were never touched."""
-	if not is_on("migration"):
-		frappe.throw(_("The webshop migration is switched off for this site."))
 	journal = get_journal()
 	report = {}
 	for step in reversed(STEPS):

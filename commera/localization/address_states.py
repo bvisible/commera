@@ -9,7 +9,6 @@ from frappe import _
 from frappe.utils.caching import site_cache
 
 from commera.utils import to_ascii_digits
-from commera.webshop_catalog.keys import is_on  # //// Neoffice — the Swiss address key
 
 INDIA = "India"
 SWISS_CODE = "ch"  # //// Neoffice — see get_address_format and get_state_codes
@@ -24,15 +23,15 @@ class AddressStateError(frappe.ValidationError):
 def get_address_format(country: str | None) -> dict:
 	code = get_country_code(country)
 	states, state_type = get_states(country, code)
-	# //// Neoffice — a Swiss address names its canton and its NPA, not a "Region" and a "Postcode" (under
-	# `commera_swiss_address`; the labels of every other country, and of Switzerland with the key off, are upstream's).
+	# //// Neoffice — a Swiss address names its canton and its NPA, not a "Region" and a "Postcode" (the labels of
+	# every other country are upstream's).
 	address_format = {
 		"states": states,
 		"state_label": get_state_label(state_type) if states else _("State"),
 		"postcode_label": get_postcode_label(code),
 	}
 	# //// Neoffice — the Swiss labels, see above.
-	if code == SWISS_CODE and is_on("swiss_address"):
+	if code == SWISS_CODE:
 		address_format["state_label"] = _("Canton")
 		address_format["postcode_label"] = _("Postal code (NPA)")
 	return address_format

@@ -120,7 +120,7 @@ def save_address(address: dict) -> CustomerAddress:
 	values |= plugin_fields
 	if name := address.get("name"):
 		doc = get_own_address(name)
-		# //// Neoffice — the house number a Swiss address form sends apart from the street (key `swiss_address`).
+		# //// Neoffice — the house number a Swiss address form sends apart from the street.
 		values |= street.get_house_number_values(address, doc.address_line1)
 		street.validate_postcode(values, doc)  # //// Neoffice — a Swiss NPA has four digits
 		doc.update(values)
@@ -152,7 +152,7 @@ def get_address_result(address) -> CustomerAddress:
 	result["plugin_fields"] = {
 		fieldname: address.get(fieldname) for fieldname in get_plugin_fieldnames("Address")
 	}
-	# //// Neoffice — the street and its number, apart and joined (Swiss address key; none of it with the key off).
+	# //// Neoffice — the street and its number, apart and joined.
 	return street.add_street_keys(result, address)
 
 

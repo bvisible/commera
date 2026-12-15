@@ -1,7 +1,7 @@
 # //// Neoffice — added file (no upstream equivalent)
 
-# What the old shop lists (its four sitemaps, its /llms.txt) answers 200 at every address, behind
-# `commera_listed_addresses`: an old address is listed where it leads, an address nothing answers is not listed.
+# What the old shop lists (its four sitemaps, its /llms.txt) answers 200 at every address: an old address
+# is listed where it leads, an address nothing answers is not listed.
 
 from unittest.mock import patch
 from xml.etree import ElementTree
@@ -14,7 +14,6 @@ from werkzeug.wrappers import Response
 from commera import listed_addresses, old_addresses
 from commera.tests.test_localization import use_storefront_languages
 from commera.tests.test_webshop_migration import MigrationCase
-from commera.tests.webshop_catalog_support import keys_on
 
 SITEMAP_NAMESPACE = {"s": "http://www.sitemaps.org/schemas/sitemap/0.9"}
 
@@ -148,15 +147,7 @@ class TestTheSitemapPages(ListedCase):
 		root = ElementTree.fromstring(response.get_data())
 		return [loc.text for loc in root.findall("s:url/s:loc", SITEMAP_NAMESPACE)]
 
-	def test_with_the_key_off_the_list_is_the_old_shops_own(self):
-		links = [{"loc": get_url("/products/zz-no-such-page")}, {"loc": get_url("/about")}]
-
-		response = self.serve(links)
-
-		self.assertEqual(response.status_code, 200)
-		self.assertEqual(self.get_locations(response), [link["loc"] for link in links])
-
-	def test_with_the_key_on_the_page_lists_what_answers(self):
+	def test_the_page_lists_what_answers(self):
 		old_addresses.remember("zz-old-group", "/products?category=zz_group")
 		links = [
 			{"loc": get_url("/products/zz-no-such-page")},
@@ -168,8 +159,7 @@ class TestTheSitemapPages(ListedCase):
 			},
 		]
 
-		with keys_on("listed_addresses"):
-			response = self.serve(links)
+		response = self.serve(links)
 
 		self.assertEqual(response.status_code, 200)
 		self.assertIn("xml", response.mimetype)
@@ -218,11 +208,10 @@ class TestTheCardOfTheOldShop(ListedCase):
 			],
 		)
 
-	def answer(self, path="/llms.txt", status=200, key=True):
+	def answer(self, path="/llms.txt", status=200):
 		set_request(method="GET", path=path)
 		response = Response(self.card, status=status, mimetype="text/markdown")
-		with keys_on(*(["listed_addresses"] if key else [])):
-			listed_addresses.follow_the_card(response, frappe.local.request)
+		listed_addresses.follow_the_card(response, frappe.local.request)
 		return response
 
 	def test_the_answer_of_llms_txt_is_followed(self):
@@ -233,6 +222,6 @@ class TestTheCardOfTheOldShop(ListedCase):
 		self.assertEqual(response.status_code, 200)
 
 	def test_nothing_else_is_touched(self):
-		for kwargs in ({"path": "/llms-full.txt"}, {"status": 503}, {"key": False}):
+		for kwargs in ({"path": "/llms-full.txt"}, {"status": 503}):
 			with self.subTest(**kwargs):
 				self.assertEqual(self.answer(**kwargs).get_data(as_text=True), self.card)

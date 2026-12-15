@@ -1,17 +1,12 @@
 # //// Neoffice — added file (no upstream equivalent)
-"""The shop follows the Website Item, behind `commera_website_item_sync`.
-
-The Website Item is where a merchant says a product is online and edits what the shop shows. Commera keeps its
-own pages as a working copy that nobody edits: a Website Item that is published, changed or taken off queues a
-rebuild of its product, which makes the pages, publishes them or withdraws them. The migration tool's steps do
-the work, for the one product; what they make is noted in the same journal, so a rollback still removes it."""
+"""The shop follows the Website Item: one published, changed or taken off queues a rebuild of its product.
+The migration tool's steps do the work and note it in the same journal, so a rollback still removes it."""
 
 import frappe
 from frappe import _
 
 from commera.commera_ecommerce.doctype.bulk_publish_variants.bulk_publish_variants import publish_variants
 from commera.webshop_catalog import migration, preflight
-from commera.webshop_catalog.keys import is_on
 
 FOLLOW_STEPS = ("products", "categories", "pages", "publication", "redirects")
 
@@ -22,7 +17,7 @@ def get_product_code(item_code: str) -> str:
 
 
 def on_website_item_change(doc, method=None):
-	if not is_on("website_item_sync") or not doc.item_code:
+	if not doc.item_code:
 		return
 	product = get_product_code(doc.item_code)
 	frappe.enqueue(
@@ -38,7 +33,7 @@ def on_website_item_change(doc, method=None):
 
 def sync_product(product: str) -> dict:
 	"""Make the product's pages as its Website Items say: sold when published and sellable, else withdrawn."""
-	if not is_on("website_item_sync") or not preflight.is_webshop_installed():
+	if not preflight.is_webshop_installed():
 		return {}
 	included, _left_out = migration.get_included_products([product])
 	if not included:
@@ -53,7 +48,7 @@ def sync_product(product: str) -> dict:
 
 def get_website_item(product: str) -> str | None:
 	"""The published Website Item the product follows (its own, else its first variant's), for the seller's screen."""
-	if not is_on("website_item_sync") or not frappe.db.exists("DocType", "Website Item"):
+	if not frappe.db.exists("DocType", "Website Item"):
 		return None
 	for codes in ([product], frappe.get_all("Item", filters={"variant_of": product}, pluck="name")):
 		if name := frappe.db.get_value(

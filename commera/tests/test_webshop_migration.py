@@ -1,32 +1,19 @@
 # //// Neoffice — added file (no upstream equivalent)
 
 # M1 to M5 of the webshop migration: settings, draft products, categories, page data, publication.
-# Behind `commera_webshop_migration`, idempotent and reversible; the Items, prices and stock never move.
+# Idempotent and reversible; the Items, prices and stock never move.
 
 from unittest.mock import patch
 
 import frappe
 from frappe.custom.doctype.custom_field.custom_field import create_custom_fields
+from frappe.website.utils import cleanup_page_name
 
 from commera import old_addresses, webshop_migration
 from commera.tests import webshop_stand_ins
 from commera.tests.test_webshop_preflight import PreflightTestCase
-from commera.tests.webshop_catalog_support import keys_on
 from commera.webshop_catalog import migration
 from commera.webshop_catalog.fields import install_fields
-
-CONTENT_KEYS = (
-	"descriptions",
-	"videos",
-	"tabs",
-	"offers",
-	"backorder",
-	"price_on_request",
-	"ranking",
-	"image_alt",
-	"trust_items",
-	"specifications",
-)
 
 EMPTY_EDITOR = '<div class="ql-editor read-mode"><p><br></p></div>'
 
@@ -36,7 +23,7 @@ class MigrationCase(PreflightTestCase):
 	def setUpClass(cls):
 		super().setUpClass()
 		cls.created_stand_ins = webshop_stand_ins.ensure()
-		install_fields("migration", *CONTENT_KEYS)
+		install_fields()
 		create_custom_fields(
 			{
 				# The webshop brings this field to Item; a bench without it gets a stand-in.
@@ -76,9 +63,8 @@ class MigrationCase(PreflightTestCase):
 		for item_code in item_codes:
 			self.make_website_item(item_code, published=1, **fields)
 
-	def run_migration(self, *steps, keys=()):
-		with keys_on("migration", *keys):
-			return migration.run(steps or None)
+	def run_migration(self, *steps):
+		return migration.run(steps or None)
 
 	def get_pages(self, product):
 		return frappe.get_all(
@@ -94,24 +80,9 @@ class MigrationCase(PreflightTestCase):
 		return frappe.db.count(doctype, filters)
 
 
-class TestTheKeyAndTheBridge(MigrationCase):
-	def test_with_the_key_off_the_tool_refuses_and_writes_nothing(self):
-		self.publish(self.template, *self.variants)
-		before = self.count("Style Attribute Configurator")
-
-		with self.assertRaises(frappe.ValidationError):
-			migration.run()
-
-		self.assertEqual(self.count("Style Attribute Configurator"), before)
-
-	def test_with_the_key_off_the_bridge_does_nothing(self):
-		self.assertEqual(webshop_migration.apply_webshop_extras([self.plain]), {})
-
+class TestASiteWithoutTheWebshop(MigrationCase):
 	def test_a_site_without_the_webshop_has_nothing_to_migrate(self):
-		with (
-			keys_on("migration"),
-			patch.object(migration.preflight, "is_webshop_installed", return_value=False),
-		):
+		with patch.object(migration.preflight, "is_webshop_installed", return_value=False):
 			with self.assertRaises(frappe.ValidationError):
 				migration.run()
 
@@ -125,6 +96,16 @@ class TestSettings(MigrationCase):
 		webshop = frappe.get_doc("Webshop Settings")
 		webshop.price_list = self.sale_price_list
 		webshop.compare_at_price_list = self.default_price_list
+		# What else the settings step copies, emptied: each test sets what it reads.
+		for fieldname in (
+			"delivery_delay",
+			"return_days",
+			"promise_note",
+			"slideshow",
+			"allow_items_not_in_stock",
+		):
+			webshop.set(fieldname, None)
+		webshop.set("trust_items", [])
 		webshop.save()
 		self.publish(self.plain, website_warehouse=self.leaf)
 
@@ -138,8 +119,7 @@ class TestSettings(MigrationCase):
 		self.run_migration("settings")
 		self.assertTrue(self.get_setting("storefront_published"))
 
-		with keys_on("migration"):
-			migration.rollback(["settings"])
+		migration.rollback(["settings"])
 		self.assertFalse(self.get_setting("storefront_published"))
 
 	def test_a_shop_with_nothing_on_show_is_not_opened(self):
@@ -182,7 +162,7 @@ class TestSettings(MigrationCase):
 
 		self.assertEqual(self.get_setting("default_price_list"), self.sale_price_list)
 
-	def test_the_promises_and_trust_items_are_copied_only_with_their_key(self):
+	def test_the_promises_and_trust_items_are_copied(self):
 		webshop = frappe.get_doc("Webshop Settings")
 		webshop.delivery_delay = "2 to 4 days"
 		webshop.return_days = 30
@@ -190,10 +170,7 @@ class TestSettings(MigrationCase):
 		webshop.append("trust_items", {"label": "Secure payment", "icon": "Lock"})
 		webshop.save()
 
-		self.run_migration("settings")
-		self.assertFalse(self.get_setting("custom_delivery_delay"))
-
-		report = self.run_migration("settings", keys=("trust_items",))
+		report = self.run_migration("settings")
 
 		self.assertEqual(self.get_setting("custom_delivery_delay"), "2 to 4 days")
 		self.assertEqual(self.get_setting("custom_return_days"), 30)
@@ -204,11 +181,10 @@ class TestSettings(MigrationCase):
 		)
 		self.assertIn("custom_delivery_delay", report["settings"]["set"])
 
-		self.run_migration("settings", keys=("trust_items",))
+		self.run_migration("settings")
 		self.assertEqual(self.count("Commera Trust Item", parent="Commera Settings"), 1)
 
-		with keys_on("migration"):
-			migration.rollback(["settings"])
+		migration.rollback(["settings"])
 		self.assertFalse(self.get_setting("custom_delivery_delay"))
 		self.assertEqual(self.count("Commera Trust Item", parent="Commera Settings"), 0)
 
@@ -236,8 +212,7 @@ class TestSettings(MigrationCase):
 		frappe.db.set_single_value("Commera Settings", "ecommerce_warehouse", self.leaf)
 		self.run_migration("settings")
 
-		with keys_on("migration"):
-			migration.rollback(["settings"])
+		migration.rollback(["settings"])
 
 		self.assertEqual(self.get_setting("sale_price_list") or None, None)
 		self.assertEqual(self.get_setting("ecommerce_warehouse"), self.leaf)
@@ -307,27 +282,18 @@ class TestProducts(MigrationCase):
 		configurators = self.count("Style Attribute Configurator")
 		self.run_migration("products")
 
-		with keys_on("migration"):
-			report = migration.rollback(["products"])
+		report = migration.rollback(["products"])
 
 		self.assertEqual(self.count("Style Attribute Variant"), pages)
 		self.assertEqual(self.count("Style Attribute Configurator"), configurators)
 		self.assertGreater(report["products"]["removed_pages"], 0)
 		self.assertTrue(frappe.db.exists("Item", self.template))
 
-	def test_a_product_with_no_price_on_request_key_stays_blocked(self):
+	def test_an_unpriced_product_comes_and_is_flagged_price_on_request(self):
 		frappe.db.delete("Item Price", {"item_code": self.plain})
 		self.publish(self.plain)
 
-		report = self.run_migration("products")
-
-		self.assertEqual(report["products"]["left_out"][self.plain], ["no_public_price"])
-
-	def test_with_the_price_on_request_key_an_unpriced_product_comes_and_is_flagged(self):
-		frappe.db.delete("Item Price", {"item_code": self.plain})
-		self.publish(self.plain)
-
-		report = self.run_migration("products", "pages", keys=("price_on_request",))
+		report = self.run_migration("products", "pages")
 
 		self.assertEqual(len(self.get_pages(self.plain)), 1)
 		self.assertEqual(frappe.db.get_value("Item", self.plain, "custom_price_on_request"), 1)
@@ -337,7 +303,7 @@ class TestProducts(MigrationCase):
 		frappe.db.delete("Item Price", {"item_code": self.plain})
 		self.publish(self.plain, is_gift_card=1)
 
-		report = self.run_migration("products", keys=("price_on_request",))
+		report = self.run_migration("products")
 
 		self.assertIn(self.plain, report["products"]["left_out"])
 		self.assertEqual(self.get_pages(self.plain), [])
@@ -355,11 +321,16 @@ class TestPages(MigrationCase):
 			web_long_description="<p>Made to last</p>",
 			on_backorder=1,
 		)
+		# The page keeps its own address: the Website Item's is tested in test_website_item_follow.py.
+		self.forget_website_item_route()
 		self.run_migration("products")
 		self.page = self.get_pages(self.plain)[0].name
 
-	def apply(self, *keys):
-		return self.run_migration("pages", keys=keys)
+	def apply(self):
+		return self.run_migration("pages")
+
+	def forget_website_item_route(self):
+		frappe.db.set_value("Website Item", {"item_code": self.plain}, "route", None)
 
 	def get_page_value(self, fieldname):
 		return frappe.db.get_value("Style Attribute Variant", self.page, fieldname)
@@ -371,11 +342,13 @@ class TestPages(MigrationCase):
 		self.assertEqual(self.get_page_value("meta_title"), "Oak Table | Shop")
 		self.assertEqual(self.get_page_value("meta_description"), "A solid oak table.")
 
-	def test_the_route_follows_the_name_only_when_that_key_is_on(self):
-		self.apply()
-		self.assertNotEqual(self.get_page_value("route"), "oak-table")
+	def test_a_route_nobody_touched_follows_the_name(self):
+		# A page made before the migration holds upstream's route, the item code and the option.
+		upstream = cleanup_page_name(self.page).replace("_", "-")
+		frappe.db.set_value("Style Attribute Variant", self.page, "route", upstream)
+		self.forget_website_item_route()
 
-		self.apply("slug_from_name")
+		self.apply()
 
 		self.assertEqual(self.get_page_value("route"), "oak-table")
 
@@ -401,11 +374,8 @@ class TestPages(MigrationCase):
 		for image in ("/files/main.jpg", "/files/one.jpg", "/files/two.jpg"):
 			self.assertEqual(images.count(image), 1)
 
-	def test_descriptions_go_to_the_items_fields_when_their_key_is_on(self):
+	def test_descriptions_go_to_the_items_fields(self):
 		self.apply()
-		self.assertFalse(frappe.db.get_value("Item", self.plain, "custom_short_description"))
-
-		self.apply("descriptions")
 
 		self.assertEqual(frappe.db.get_value("Item", self.plain, "custom_short_description"), "Solid oak")
 		self.assertEqual(
@@ -419,32 +389,28 @@ class TestPages(MigrationCase):
 			{"web_long_description": "", "website_content": "<p>Page body</p>"},
 		)
 
-		self.apply("descriptions")
+		self.apply()
 
 		self.assertEqual(
 			frappe.db.get_value("Item", self.plain, "custom_long_description"), "<p>Page body</p>"
 		)
 
-	def test_the_specifications_of_the_shop_page_are_copied_only_with_their_key(self):
+	def test_the_specifications_of_the_shop_page_are_copied_once(self):
 		self.add_specifications("Website Item", ("Weight", "2 kg"), ("Material", "Oak"))
 
 		self.apply()
-		self.assertEqual(self.get_item_specifications(), [])
-
-		self.apply("specifications")
-		self.apply("specifications")
+		self.apply()
 
 		self.assertEqual(self.get_item_specifications(), [("Weight", "2 kg"), ("Material", "Oak")])
 
-		with keys_on("migration"):
-			migration.rollback(["pages"])
+		migration.rollback(["pages"])
 		self.assertEqual(self.get_item_specifications(), [])
 
 	def test_an_item_with_its_own_specifications_keeps_them(self):
 		self.add_specifications("Item", ("Weight", "3 kg"))
 		self.add_specifications("Website Item", ("Weight", "2 kg"))
 
-		self.apply("specifications")
+		self.apply()
 
 		self.assertEqual(self.get_item_specifications(), [("Weight", "3 kg")])
 
@@ -466,33 +432,39 @@ class TestPages(MigrationCase):
 
 	def test_an_editor_left_empty_is_not_a_long_description(self):
 		self.set_shop_texts(web_long_description=EMPTY_EDITOR, website_content="<p>Page body</p>")
-		self.apply("descriptions")
+		self.apply()
 		self.assertEqual(
 			frappe.db.get_value("Item", self.plain, "custom_long_description"), "<p>Page body</p>"
 		)
 
 	def test_nothing_is_written_when_the_shop_holds_no_text(self):
+		self.clear_long_description()
 		self.set_shop_texts(web_long_description=EMPTY_EDITOR, website_content="", description="")
-		self.apply("descriptions")
+		self.apply()
 		self.assertFalse(frappe.db.get_value("Item", self.plain, "custom_long_description"))
 
 	def test_the_shop_pages_own_description_is_kept_when_it_differs_from_the_items(self):
 		self.set_shop_texts(web_long_description="", description="<p>Shop wording</p>")
-		self.apply("descriptions")
+		self.apply()
 		self.assertEqual(
 			frappe.db.get_value("Item", self.plain, "custom_long_description"), "<p>Shop wording</p>"
 		)
 
 	def test_the_items_description_is_not_written_twice(self):
+		self.clear_long_description()
 		frappe.db.set_value("Item", self.plain, "description", "<p>Item wording</p>")
 		self.set_shop_texts(web_long_description="", description="<p>Item wording</p>")
-		self.apply("descriptions")
+		self.apply()
 		self.assertFalse(frappe.db.get_value("Item", self.plain, "custom_long_description"))
 
 	def set_shop_texts(self, **values):
 		frappe.db.set_value("Website Item", {"item_code": self.plain}, values)
 
-	def test_videos_tabs_and_offers_follow_their_own_keys(self):
+	def clear_long_description(self):
+		"""The products step already copied the shop's long text: start from an item with none."""
+		frappe.db.set_value("Item", self.plain, "custom_long_description", None)
+
+	def test_videos_tabs_and_offers_are_copied_once(self):
 		webshop_item = frappe.get_doc("Website Item", {"item_code": self.plain})
 		webshop_item.append(
 			"videos", {"source": "YouTube", "url": "https://videos.example.test/a", "title": "Demo"}
@@ -503,15 +475,8 @@ class TestPages(MigrationCase):
 		)
 		webshop_item.save()
 
-		self.apply("tabs")
-		self.apply("tabs")
-
-		blocks = frappe.get_all(
-			"Commera Product Block", filters={"parent": self.plain}, fields=["block_type", "title", "content"]
-		)
-		self.assertEqual([(block.block_type, block.title) for block in blocks], [("Tab", "Care")])
-
-		self.apply("videos", "offers")
+		self.apply()
+		self.apply()
 
 		kinds = sorted(
 			block.block_type
@@ -521,11 +486,8 @@ class TestPages(MigrationCase):
 		)
 		self.assertEqual(kinds, ["Offer", "Tab", "Video"])
 
-	def test_the_backorder_flag_is_copied_only_with_its_key(self):
+	def test_the_backorder_flag_is_copied(self):
 		self.apply()
-		self.assertFalse(frappe.db.get_value("Item", self.plain, "custom_on_backorder"))
-
-		self.apply("backorder")
 
 		self.assertEqual(frappe.db.get_value("Item", self.plain, "custom_on_backorder"), 1)
 
@@ -549,21 +511,20 @@ class TestPages(MigrationCase):
 		self.assertEqual(linked, [other_page])
 
 	def test_running_again_changes_nothing(self):
-		self.apply("descriptions", "slug_from_name")
+		self.apply()
 		modified = self.get_page_value("modified")
 
-		report = self.apply("descriptions", "slug_from_name")
+		report = self.apply()
 
 		self.assertEqual(self.get_page_value("modified"), modified)
 		self.assertEqual(sum(report["pages"].values()), 0)
 
 	def test_rolling_back_gives_the_old_values_back(self):
 		route = self.get_page_value("route")
-		self.apply("descriptions", "slug_from_name")
+		self.apply()
 		self.assertEqual(self.get_page_value("display_name"), "Oak Table")
 
-		with keys_on("migration"):
-			migration.rollback(["pages"])
+		migration.rollback(["pages"])
 
 		item_name = frappe.db.get_value("Item", self.plain, "item_name")
 		self.assertEqual(self.get_page_value("display_name"), item_name)
@@ -571,16 +532,13 @@ class TestPages(MigrationCase):
 		self.assertEqual(self.get_page_value("route"), route)
 		self.assertFalse(frappe.db.get_value("Item", self.plain, "custom_short_description"))
 
-	def test_the_ranking_is_copied_only_with_its_key(self):
+	def test_the_ranking_is_copied(self):
 		frappe.db.set_value("Website Item", {"item_code": self.plain}, "ranking", 7)
 
 		self.apply()
-		self.assertFalse(self.get_page_value("custom_ranking"))
-
-		self.apply("ranking")
 		self.assertEqual(self.get_page_value("custom_ranking"), 7)
 
-	def test_the_picture_texts_are_copied_only_with_their_key(self):
+	def test_the_picture_texts_are_copied(self):
 		slideshow = frappe.get_doc(
 			{
 				"doctype": "Website Slideshow",
@@ -593,13 +551,9 @@ class TestPages(MigrationCase):
 		frappe.db.set_value("Website Item", {"item_code": self.plain}, "website_image_alt", "Front view")
 
 		self.apply()
-		self.assertEqual(self.get_alts(), {"/files/main.jpg": None, "/files/side.jpg": None})
-
-		self.apply("image_alt")
 		self.assertEqual(self.get_alts(), {"/files/main.jpg": "Front view", "/files/side.jpg": "Side view"})
 
-		with keys_on("migration"):
-			migration.rollback(["pages"])
+		migration.rollback(["pages"])
 		self.assertEqual(self.get_alts(), {})
 
 	def get_alts(self):
@@ -611,8 +565,7 @@ class TestPages(MigrationCase):
 		return {row.image: row.image_alt or None for row in rows if row.image.startswith("/files/")}
 
 	def test_the_bridge_applies_the_page_data_of_a_batch_the_importer_made(self):
-		with keys_on("migration"):
-			counts = webshop_migration.apply_webshop_extras([self.plain])
+		counts = webshop_migration.apply_webshop_extras([self.plain])
 
 		self.assertEqual(self.get_page_value("display_name"), "Oak Table")
 		self.assertIsInstance(counts, dict)
@@ -716,8 +669,7 @@ class TestCategories(MigrationCase):
 		menus, collections = self.count("Commera Menu"), self.count("Commera Collection")
 		self.run_migration("categories")
 
-		with keys_on("migration"):
-			migration.rollback(["categories"])
+		migration.rollback(["categories"])
 
 		self.assertEqual(self.count("Commera Menu"), menus)
 		self.assertEqual(self.count("Commera Collection"), collections)
@@ -731,7 +683,7 @@ class TestPublication(MigrationCase):
 		self.publish(self.plain, self.unpriced)
 
 	def test_ready_pages_go_live_and_the_others_stay_drafts_with_their_reason(self):
-		self.run_migration("products", keys=("price_on_request",))
+		self.run_migration("products")
 		frappe.db.set_value("Item", self.unpriced, "custom_price_on_request", 0)
 
 		report = self.run_migration("publication")
@@ -747,11 +699,12 @@ class TestPublication(MigrationCase):
 		self.run_migration("products")
 		self.run_migration("publication")
 
-		with keys_on("migration"):
-			report = migration.rollback(["publication"])
+		report = migration.rollback(["publication"])
 
 		self.assertFalse(any(page.is_published for page in self.get_pages(self.plain)))
-		self.assertEqual(report["publication"]["unpublished"], 1)
+		# The unpriced product came too, flagged price on request, and went live with the other.
+		self.assertFalse(any(page.is_published for page in self.get_pages(self.unpriced)))
+		self.assertEqual(report["publication"]["unpublished"], 2)
 
 
 class TestEverythingTogether(MigrationCase):
@@ -770,14 +723,12 @@ class TestEverythingTogether(MigrationCase):
 			)
 		}
 
-		with keys_on("migration", "slug_from_name"):
-			report = migration.run()
+		report = migration.run()
 		self.assertEqual(report["publication"]["published"], 2)
 		self.assertEqual(self.count("Item"), counts["Item"])
 		self.assertEqual(self.count("Item Price"), counts["Item Price"])
 
-		with keys_on("migration"):
-			migration.rollback()
+		migration.rollback()
 
 		self.assertEqual({doctype: self.count(doctype) for doctype in counts}, counts)
 
@@ -790,8 +741,7 @@ class TestEverythingTogether(MigrationCase):
 			neoffice_video_url="https://example.com/oak.mp4",
 		)
 
-		with keys_on("migration", "descriptions", "videos"):
-			report = migration.run()
+		report = migration.run()
 
 		self.assertEqual(
 			frappe.db.get_value("Item", self.plain, "custom_long_description"), "<p>Made to last</p>"
@@ -799,8 +749,7 @@ class TestEverythingTogether(MigrationCase):
 		self.assertEqual(self.count("Commera Product Block", parent=self.plain), 1)
 		self.assertEqual(report["products"]["page_data"]["descriptions"], 2)
 
-		with keys_on("migration"):
-			migration.rollback()
+		migration.rollback()
 
 		self.assertFalse(frappe.db.get_value("Item", self.plain, "custom_long_description"))
 		self.assertFalse(frappe.db.get_value("Item", self.plain, "custom_short_description"))
@@ -831,8 +780,7 @@ class TestRedirects(MigrationCase):
 		self.run_migration("redirects")
 		self.assertEqual(self.count("Commera Old Address"), count)
 
-		with keys_on("migration"):
-			migration.rollback(["redirects"])
+		migration.rollback(["redirects"])
 
 		self.assertIsNone(old_addresses.get_recorded("products/old-shop/plain-thing-x7k2q"))
 
@@ -841,7 +789,8 @@ class TestRedirects(MigrationCase):
 			frappe.get_doc({"doctype": "Brand", "brand": "Zz Café & Co"}).insert(ignore_permissions=True)
 		frappe.db.set_value("Item", self.plain, "brand", "Zz Café & Co")
 
-		self.migrate()
+		with patch.object(migration, "is_webshop_feed_on", return_value=False):
+			self.migrate()
 
 		self.assertEqual(old_addresses.get_recorded("all-products"), "/products")
 		self.assertEqual(old_addresses.get_recorded("feeds/google.xml"), "/feeds/google-merchant.xml")
@@ -869,7 +818,7 @@ class TestRedirects(MigrationCase):
 
 		for old, new in (
 			("all-item-groups", "/products"),
-			("shop-by-category", "/products"),
+			("shop-by-category", "/categories"),
 			("wishlist", "/account/wishlist"),
 			("checkout", "/cart/checkout"),
 			("addresses", "/account/address"),
@@ -877,7 +826,3 @@ class TestRedirects(MigrationCase):
 			("my_addresses", "/account/address"),
 		):
 			self.assertEqual(old_addresses.get_recorded(old), new, old)
-
-		self.run_migration("redirects", keys=("categories_page",))
-
-		self.assertEqual(old_addresses.get_recorded("shop-by-category"), "/categories")

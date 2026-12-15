@@ -14,7 +14,7 @@ from frappe.utils import cstr, get_fullname
 from frappe.utils.nestedset import get_root_of
 
 from commera.guest import get_guest_cart_name, is_guest, validate_guest_checkout_enabled
-from commera.localization import street  # //// Neoffice — the Swiss address key (street.py)
+from commera.localization import street  # //// Neoffice — the Swiss address (street.py)
 from commera.plugin_events import get_plugin_fieldnames
 
 COD_PAYMENT_MODE = "COD"

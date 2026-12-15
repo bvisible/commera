@@ -5,8 +5,7 @@ of the Item of one of its sizes and of its Website Item; a visitor keeps the pag
 import frappe
 from frappe.query_builder import DocType
 
-from commera.storefront_cache import get_or_compute
-from commera.webshop_catalog.keys import is_on
+from commera.webshop_catalog.facet_cache import cached_facet
 
 TAG_LINK = "Tag Link"
 TAG_LIMIT = 50
@@ -14,13 +13,9 @@ CACHE_DOMAINS = ("catalog", "prices", "stock", "discounts", "shop")
 CACHE_SECONDS = 300
 
 
-def is_ready() -> bool:
-	return is_on("tag_facet")
-
-
 def is_asked(filters) -> bool:
-	"""Whether this listing is narrowed to some tags: asked by the shopper, and switched on."""
-	return bool(filters and filters.get("tags")) and is_ready()
+	"""Whether this listing is narrowed to some tags, as the shopper asked."""
+	return bool(filters and filters.get("tags"))
 
 
 def has_website_items() -> bool:
@@ -113,16 +108,11 @@ def shape(counts: dict[str, int]) -> list[dict]:
 
 
 def get_facets(filters: dict) -> dict:
-	"""`{"tags": [...]}` for the shop list, `{}` when the part is off or the list is a text search."""
-	if not is_ready() or filters.get("search"):
+	"""`{"tags": [...]}` for the shop list, `{}` when the list is a text search or no visible product
+	carries a tag."""
+	if filters.get("search"):
 		return {}
-	from commera.localization.market_prices import MarketPrices
-
-	tags = get_or_compute(
-		"tag_facet",
-		{"filters": filters, "prices": MarketPrices.current().cache_key},
-		CACHE_DOMAINS,
-		lambda: shape(get_counts(filters)),
-		ttl=CACHE_SECONDS,
+	tags = cached_facet(
+		"tag_facet", filters, CACHE_DOMAINS, lambda: shape(get_counts(filters)), ttl=CACHE_SECONDS
 	)
 	return {"tags": tags} if tags else {}

@@ -1,5 +1,5 @@
 # //// Neoffice — added file (no upstream equivalent)
-"""The shopper's order as a spreadsheet, behind `commera_order_export`: their own order, nobody else's."""
+"""The shopper's order as a spreadsheet: their own order, nobody else's."""
 
 from io import BytesIO
 from pathlib import Path
@@ -13,7 +13,6 @@ from commera.api.storefront import orders
 from commera.shop_themes.orders_view import build_order_detail_view
 from commera.tests.test_admin_orders import ITEM_RATE, make_test_sales_order
 from commera.tests.test_order_access import make_website_user
-from commera.tests.webshop_catalog_support import keys_on
 from commera.themes.commera_standard.pages.account.orders import detail
 
 STARTER_THEME = Path(__file__).resolve().parents[1] / "themes" / "commera_standard"
@@ -35,18 +34,10 @@ class TestOrderExport(IntegrationTestCase):
 		self.sales_order = make_test_sales_order()
 		self.sales_order.db_set("owner", self.shopper)
 
-	def test_with_the_key_off_nobody_downloads_anything(self):
+	def test_the_shopper_downloads_their_order_as_a_spreadsheet(self):
 		frappe.set_user(self.shopper)
 
-		with self.assertRaises(frappe.PermissionError):
-			orders.download_order_xlsx(self.sales_order.name)
-		self.assertNotIn("filecontent", frappe.response)
-
-	def test_with_the_key_on_the_shopper_downloads_their_order_as_a_spreadsheet(self):
-		frappe.set_user(self.shopper)
-
-		with keys_on("order_export"):
-			orders.download_order_xlsx(self.sales_order.name)
+		orders.download_order_xlsx(self.sales_order.name)
 
 		self.assertEqual(frappe.response["type"], "binary")
 		self.assertEqual(frappe.response["filename"], f"{self.sales_order.name}.xlsx")
@@ -70,9 +61,8 @@ class TestOrderExport(IntegrationTestCase):
 		)
 		frappe.set_user(self.shopper)
 
-		with keys_on("order_export"):
-			label = build_order_detail_view(self.sales_order.name)["badge"]["label"]
-			orders.download_order_xlsx(self.sales_order.name)
+		label = build_order_detail_view(self.sales_order.name)["badge"]["label"]
+		orders.download_order_xlsx(self.sales_order.name)
 
 		summary = {row[0]: row[1] for row in read_sheet()[2:] if row and row[0]}
 		self.assertEqual(summary["Status"], label)
@@ -85,8 +75,7 @@ class TestOrderExport(IntegrationTestCase):
 	def test_no_staff_field_leaves_in_the_file(self):
 		frappe.set_user(self.shopper)
 
-		with keys_on("order_export"):
-			orders.download_order_xlsx(self.sales_order.name)
+		orders.download_order_xlsx(self.sales_order.name)
 
 		cells = {str(cell) for row in read_sheet() for cell in row if cell not in (None, "")}
 		for leaked in (self.shopper, self.sales_order.company, self.sales_order.owner, "Administrator"):
@@ -104,17 +93,16 @@ class TestOrderExport(IntegrationTestCase):
 				}
 			).insert(ignore_permissions=True)
 
-		with keys_on("order_export"):
-			for user in (self.other, STAFF):
-				frappe.set_user(user)
-				with self.subTest(user=user), self.assertRaises(frappe.DoesNotExistError):
-					orders.download_order_xlsx(self.sales_order.name)
-			frappe.set_user("Guest")
-			with self.assertRaises(frappe.PermissionError):
+		for user in (self.other, STAFF):
+			frappe.set_user(user)
+			with self.subTest(user=user), self.assertRaises(frappe.DoesNotExistError):
 				orders.download_order_xlsx(self.sales_order.name)
-			frappe.set_user(self.shopper)
-			with self.assertRaises(frappe.DoesNotExistError):
-				orders.download_order_xlsx("SO-DOES-NOT-EXIST")
+		frappe.set_user("Guest")
+		with self.assertRaises(frappe.PermissionError):
+			orders.download_order_xlsx(self.sales_order.name)
+		frappe.set_user(self.shopper)
+		with self.assertRaises(frappe.DoesNotExistError):
+			orders.download_order_xlsx("SO-DOES-NOT-EXIST")
 
 		self.assertNotIn("filecontent", frappe.response)
 
@@ -125,16 +113,14 @@ class TestOrderExport(IntegrationTestCase):
 		self.assertNotIn(function, frappe.guest_methods)
 		self.assertEqual(frappe.allowed_http_methods_for_whitelisted_func[function], ["GET"])
 
-	def test_the_order_page_offers_the_download_to_its_owner_only_with_the_key_on(self):
+	def test_the_order_page_offers_the_download_to_its_owner_only(self):
 		owner = {"is_owner": True, "order": {"name": self.sales_order.name}}
 		visitor = {"is_owner": False, "order": {"name": self.sales_order.name}}
 
-		self.assertIsNone(detail.get_order_export_url(owner))
-		with keys_on("order_export"):
-			url = detail.get_order_export_url(owner)
-			self.assertTrue(url.startswith("/api/method/commera.api.storefront.orders.download_order_xlsx?"))
-			self.assertIn(self.sales_order.name, url)
-			self.assertIsNone(detail.get_order_export_url(visitor))
+		url = detail.get_order_export_url(owner)
+		self.assertTrue(url.startswith("/api/method/commera.api.storefront.orders.download_order_xlsx?"))
+		self.assertIn(self.sales_order.name, url)
+		self.assertIsNone(detail.get_order_export_url(visitor))
 
 	def test_the_order_page_shows_the_link_only_when_it_has_one(self):
 		source = (STARTER_THEME / "pages/account/orders/detail.html").read_text()

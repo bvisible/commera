@@ -2,7 +2,6 @@
 import frappe
 
 from commera.tests.test_webshop_migration import MigrationCase
-from commera.tests.webshop_catalog_support import keys_on
 from commera.webshop_catalog import migration
 
 FIRST = "2020-01-01 10:00:00"
@@ -121,8 +120,7 @@ class TestPastReviewsAndWishes(MigrationCase):
 		self.run_migration("reviews")
 		self.assertEqual(len(self.reviews()), 1)
 
-		with keys_on("migration"):
-			migration.rollback(["reviews"])
+		migration.rollback(["reviews"])
 
 		self.assertEqual(self.reviews(), [])
 		self.assertEqual(self.wishes(), [])

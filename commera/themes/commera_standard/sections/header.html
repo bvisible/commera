@@ -7,10 +7,9 @@
 {% set menu_items = main_menu["items"] if main_menu else [] %}
 {% set logo_at_start = section.settings.logo_position == "start" %}
 
-{# //// Neoffice — one header for the site: with `commera_builder_header` on, the Builder's site header takes this one's place (its
-   //// cart, search and account open this shop's windows; shop_chrome.py). Without the Builder, or while it has no header
-   //// configured, the shop keeps its own. #}
-{%- set builder_bar = render_site_header(standalone=True, shop_page=True) if (render_site_header is defined and builder_header_on()) else "" -%}
+{# //// Neoffice — one header for the site: the Builder's site header takes this one's place (its cart, search and account
+   //// open this shop's windows; shop_chrome.py). Without the Builder, or while it has no header configured, the shop keeps its own. #}
+{%- set builder_bar = render_site_header(standalone=True, shop_page=True) if render_site_header is defined else "" -%}
 {% if builder_bar | trim %}
 {{ builder_bar }}
 {#- //// Neoffice — no cart in the bar of a shop that takes no order, or whose prices a visitor may not see (guest_gates.py). #}

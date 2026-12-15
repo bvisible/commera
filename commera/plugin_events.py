@@ -13,7 +13,7 @@ from pypika.terms import Case, ExistsCriterion
 from rq.job import JobStatus
 
 from commera.discounts.allocations import get_allocations
-from commera.localization import street  # //// Neoffice — the Swiss address key (street.py)
+from commera.localization import street  # //// Neoffice — the Swiss address (street.py)
 from commera.sdk import API_VERSION, STORE_ORDER_TYPE, as_plugin_user
 from commera.sdk.events import HANDLER_HOOKS, CommeraEvent
 from commera.webhooks import HANDLER as WEBHOOK_HANDLER

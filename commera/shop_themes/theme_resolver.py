@@ -251,7 +251,7 @@ def find_theme_page(request_path, language_code=None):
 	matched_route, match = match_route(settings["routes"], request_path, legacy_path)
 	if matched_route:
 		template_path, requires_auth = matched_route["template_path"], matched_route["requires_auth"]
-	# //// Neoffice — our pages a key switches on; no route row, so no address is claimed while it is off.
+	# //// Neoffice — our pages with no route row (webshop_catalog/listing.py).
 	elif template := webshop_listing.get_page_template(request_path):
 		template_path, requires_auth = template, False
 	elif is_dynamic_page(settings, request_path):

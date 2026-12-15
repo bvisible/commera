@@ -77,7 +77,7 @@
 </div>
 {%- endmacro %}
 
-{# //// Neoffice — added macros for the Swiss address key: the street (and house number) fields with their GeoAdmin
+{# //// Neoffice — added macros for the Swiss address: the street (and house number) fields with their GeoAdmin
 suggestions, and the postcode field. `kind` is the checkout's address ("shipping"/"billing"), empty in the account. #}
 {% macro swiss_street(model, geo, kind="", autocomplete="address-line1", house_number=False) -%}
 {% set only = "`" ~ kind ~ "`" if kind else "" %}
@@ -103,7 +103,7 @@ suggestions, and the postcode field. `kind` is the checkout's address ("shipping
 </div>
 {%- endmacro %}
 
-{# //// Neoffice — `swiss`: a Swiss NPA is four digits (`commera_swiss_address`). #}
+{# //// Neoffice — `swiss`: a Swiss NPA is four digits (localization/street.py). #}
 {% macro postcode_input(kind, swiss=False) -%}
 <label class="flex min-w-0 flex-col gap-2">
 	<span class="field-label" x-text="address_format(`{{ kind }}`).postcode_label"></span>
@@ -120,7 +120,7 @@ suggestions, and the postcode field. `kind` is the checkout's address ("shipping
 		<label class="choice-card items-start">
 			<input type="radio" name="{{ kind }}_address" value="{{ address.name }}" x-model="choices.{{ kind }}" @change="offer_address_market()" class="mt-1 size-4">
 			<span class="flex min-w-0 flex-col gap-0.5 text-md [overflow-wrap:anywhere]">
-				{# //// Neoffice — a saved address is read with its house number (`street_line`, Swiss address key). #}
+				{# //// Neoffice — a saved address is read with its house number (`street_line`, localization/street.py). #}
 				<span class="font-medium"><bdi>{{ (address.address_title or address.street_line or address.address_line1) | e }}</bdi></span>
 				<span class="text-ink-gray-6"><bdi>{{ [address.street_line or address.address_line1, address.address_line2, address.city, address.state, address.pincode, address.country] | select | join(", ") }}</bdi></span>
 			</span>
@@ -137,13 +137,9 @@ suggestions, and the postcode field. `kind` is the checkout's address ("shipping
 			<div class="contents">
 				{{ address_input(kind, "first_name", _("First name"), "given-name") }}
 				{{ address_input(kind, "last_name", _("Last name"), "family-name", required=False) }}
-				{# //// Neoffice — a Swiss address (key `swiss_address`) has its own street field, with suggestions. #}
-				{% if swiss %}
+				{# //// Neoffice — a Swiss address has its own street field, with suggestions. #}
 				<template x-if="swiss_form(`{{ kind }}`)"><div class="col-span-2">{{ swiss_street("forms." ~ kind, "geo." ~ kind, kind, kind ~ " address-line1", swiss.house_number) }}</div></template>
 				<template x-if="!swiss_form(`{{ kind }}`)"><div class="col-span-2">{{ address_input(kind, "address_line1", _("Address"), "address-line1", maxlength=240) }}</div></template>
-				{% else %}
-				<div class="col-span-2">{{ address_input(kind, "address_line1", _("Address"), "address-line1", maxlength=240) }}</div>
-				{% endif %}{# //// Neoffice — end of the Swiss street branch. #}
 				<div class="col-span-2">{{ address_input(kind, "address_line2", _("Apartment, suite, landmark (optional)"), "address-line2", required=False, maxlength=240) }}</div>
 				<label class="flex min-w-0 flex-col gap-2">
 					<span class="field-label">{{ _("Country") }}</span>
@@ -153,13 +149,8 @@ suggestions, and the postcode field. `kind` is the checkout's address ("shipping
 				</label>
 				{{ state_input(kind) }}
 				{# //// Neoffice — a Swiss address names the NPA before the locality. #}
-				{% if swiss %}
 				<template x-if="swiss_form(`{{ kind }}`)"><div class="contents">{{ postcode_input(kind, True) }}{{ address_input(kind, "city", _("City"), "address-level2") }}</div></template>
 				<template x-if="!swiss_form(`{{ kind }}`)"><div class="contents">{{ address_input(kind, "city", _("City"), "address-level2") }}{{ postcode_input(kind) }}</div></template>
-				{% else %}
-				{{ address_input(kind, "city", _("City"), "address-level2") }}
-				{{ postcode_input(kind) }}
-				{% endif %}{# //// Neoffice — end of the Swiss NPA branch. #}
 				{{ phone_input(kind) }}
 			</div>
 		</template>

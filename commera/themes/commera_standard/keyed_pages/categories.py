@@ -1,5 +1,5 @@
 # //// Neoffice — added file (no upstream equivalent)
-"""The shop's categories page, served only while `commera_categories_page` is on."""
+"""The shop's categories page."""
 
 from frappe import _
 

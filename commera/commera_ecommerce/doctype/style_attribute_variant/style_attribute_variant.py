@@ -90,7 +90,7 @@ class StyleAttributeVariant(Document):
 
 	def before_save(self):
 		if not self.route:
-			# //// Neoffice — the route from the product's name (the webshop's slug) when the shop switched it on.
+			# //// Neoffice — the route from the product's name, as the webshop made its slugs.
 			self.route = webshop_slug.get_route(self) or self.scrub(self.name)
 		self.update_item_group()
 

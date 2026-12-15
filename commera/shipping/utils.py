@@ -1,7 +1,7 @@
 import frappe
 from frappe import _
 
-from commera.localization import street  # //// Neoffice — the Swiss address key (street.py)
+from commera.localization import street  # //// Neoffice — the Swiss address (street.py)
 from commera.shipping.providers import get_provider
 
 

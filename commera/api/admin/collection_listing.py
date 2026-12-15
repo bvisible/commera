@@ -4,18 +4,17 @@
 import frappe
 
 from commera.webshop_catalog import listing
-from commera.webshop_catalog.keys import is_on
 
-# (name in the answer, key of the part, field of the collection)
+# (name in the answer, field of the collection)
 CHOICES = (
-	("slideshow", "category_slideshow", listing.SLIDESHOW_FIELD),
-	("listing_group", "categories_page", listing.GROUP_FIELD),
+	("slideshow", listing.SLIDESHOW_FIELD),
+	("listing_group", listing.GROUP_FIELD),
 )
 
 
 @frappe.whitelist()
 def get_settings(collection: str) -> dict:
-	"""What the window offers and what the collection holds; {} while both parts are off."""
+	"""What the window offers and what the collection holds; {} on a site that has neither field."""
 	frappe.has_permission(listing.COLLECTION, ptype="read", doc=collection, throw=True)
 	settings = {
 		name: frappe.db.get_value(listing.COLLECTION, collection, field) or ""
@@ -28,7 +27,7 @@ def get_settings(collection: str) -> dict:
 
 @frappe.whitelist(methods=["POST"])
 def save_settings(collection: str, slideshow: str | None = None, listing_group: str | None = None) -> dict:
-	"""Writes what was sent, for the parts that are on; an empty string clears a choice."""
+	"""Writes what was sent, for the fields this site has; an empty string clears a choice."""
 	frappe.has_permission(listing.COLLECTION, ptype="write", doc=collection, throw=True)
 	sent = {"slideshow": slideshow, "listing_group": listing_group}
 	changes = {field: sent[name] for name, field in get_offered_fields().items() if sent[name] is not None}
@@ -40,8 +39,4 @@ def save_settings(collection: str, slideshow: str | None = None, listing_group: 
 
 
 def get_offered_fields() -> dict[str, str]:
-	return {
-		name: field
-		for name, part, field in CHOICES
-		if is_on(part) and listing.has_field(listing.COLLECTION, field)
-	}
+	return {name: field for name, field in CHOICES if listing.has_field(listing.COLLECTION, field)}

@@ -110,7 +110,7 @@ def after_migrate():
 	# //// Neoffice — see frappe15.py: no UTM doctype on the fleet's Frappe 15.
 	frappe15.adapt_campaign_link()
 	create_customizations()
-	# //// Neoffice — the custom fields of the webshop migration parts a site has switched on, none by default.
+	# //// Neoffice — the custom fields the webshop migration needs.
 	install_active_fields()
 	ensure_performance_indexes()
 	sync_storefront_apps()

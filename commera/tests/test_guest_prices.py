@@ -26,7 +26,6 @@ from commera.tests.guest_gate_support import (
 	set_gate,
 )
 from commera.tests.test_localization import use_storefront_languages
-from commera.tests.webshop_catalog_support import keys_on
 
 # Pages that show a product, and the files that list the catalogue for crawlers and assistants.
 PAGES = ("/products", "/index.md", "/products.md", "/llms.txt", "/llms-full.txt", "/sitemap.xml")
@@ -262,19 +261,18 @@ class TestHiddenPricesInTheBuilder(PricesCase):
 			return cards, [card["title"] for card in cards]
 
 		set_gate(hide_price_for_guest=1)
-		with keys_on("builder_blocks"):
-			cards, by_price = cards_of(VISITOR, sort_by="standard_rate")
-			self.assertEqual(len(cards), 2)
-			self.assertFalse(shows_a_price(cards))
-			self.assertTrue(all(card["prices_hidden"] for card in cards))
-			# "Cheapest first" would give the prices away: the carousel keeps the order of the day it was made.
-			self.assertEqual(by_price, cards_of(VISITOR)[1])
-			customer_cards, customer_by_price = cards_of(CUSTOMER, sort_by="standard_rate")
-			self.assertTrue(shows_a_price(customer_cards))
-			self.assertNotEqual(customer_by_price, cards_of(CUSTOMER)[1])
-			# "Discounted only" is a price filter too.
-			self.assertEqual(len(cards_of(VISITOR, discounted_only=True)[0]), 2)
-			self.assertEqual(len(cards_of(CUSTOMER, discounted_only=True)[0]), 1)
+		cards, by_price = cards_of(VISITOR, sort_by="standard_rate")
+		self.assertEqual(len(cards), 2)
+		self.assertFalse(shows_a_price(cards))
+		self.assertTrue(all(card["prices_hidden"] for card in cards))
+		# "Cheapest first" would give the prices away: the carousel keeps the order of the day it was made.
+		self.assertEqual(by_price, cards_of(VISITOR)[1])
+		customer_cards, customer_by_price = cards_of(CUSTOMER, sort_by="standard_rate")
+		self.assertTrue(shows_a_price(customer_cards))
+		self.assertNotEqual(customer_by_price, cards_of(CUSTOMER)[1])
+		# "Discounted only" is a price filter too.
+		self.assertEqual(len(cards_of(VISITOR, discounted_only=True)[0]), 2)
+		self.assertEqual(len(cards_of(CUSTOMER, discounted_only=True)[0]), 1)
 
 
 class TestTheGateReadsTheSameWhateverTheSurface(PricesCase):

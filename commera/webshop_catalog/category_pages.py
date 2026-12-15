@@ -1,13 +1,12 @@
 # //// Neoffice — added file (no upstream equivalent)
-"""A page for a parent item group, and the category list with the products a visitor finds in each category.
-Everything here is behind `commera_category_tree`: with it off, Commera answers as it did."""
+"""A page for a parent item group, and the category list with the products a visitor finds in each category."""
 
 import frappe
 from frappe.query_builder import DocType
 from frappe.utils.nestedset import get_root_of
 
 from commera.storefront_cache import get_or_compute
-from commera.webshop_catalog.keys import is_on
+from commera.webshop_catalog.facet_cache import cached_facet
 
 COLLECTION = "Commera Collection"
 COLLECTION_PRODUCT = "Collection Product"
@@ -15,10 +14,6 @@ CACHE_DOMAINS = ("catalog", "prices", "stock", "discounts", "shop")
 CACHE_SECONDS = 300
 # The filters that choose a category: the category facet drops them, like any facet drops its own.
 CATEGORY_FILTERS = ("category", "category_collections", "subcategory_collections")
-
-
-def is_ready() -> bool:
-	return is_on("category_tree")
 
 
 def get_tree() -> list[dict]:
@@ -113,7 +108,7 @@ def sorted_nodes(nodes: list[dict]):
 
 
 def find_node(handle: str | None) -> dict | None:
-	if not handle or not is_ready():
+	if not handle:
 		return None
 	return next((node for node in sorted_nodes(get_tree()) if node["handle"] == handle), None)
 
@@ -158,15 +153,13 @@ def get_visible_products(filters: dict) -> dict[str, set[str]]:
 
 
 def get_facets(filters: dict) -> dict:
-	"""`{"categories": [...]}` for the shop list, `{}` when the part is off or the list is a text search.
+	"""`{"categories": [...]}` for the shop list, `{}` when the list is a text search.
 	A node is `{value, label, count, children}`: a parent counts each product of its branch once."""
-	if not is_ready() or filters.get("search"):
+	if filters.get("search"):
 		return {}
-	from commera.localization.market_prices import MarketPrices
-
-	categories = get_or_compute(
+	categories = cached_facet(
 		"category_facet",
-		{"filters": filters, "prices": MarketPrices.current().cache_key},
+		filters,
 		CACHE_DOMAINS,
 		lambda: shape_nodes(get_tree(), get_visible_products(filters)),
 		ttl=CACHE_SECONDS,

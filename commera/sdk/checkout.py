@@ -22,7 +22,7 @@ from commera.api.payments import (
 from commera.api.shipping import get_cart_shipping_options, get_priced_checkout_summary, save_delivery_option
 from commera.core import COD_PAYMENT_MODE, is_cod, is_shoppers_address
 from commera.guest import is_guest, validate_guest_checkout_enabled
-from commera.localization import street  # //// Neoffice — the Swiss address key (street.py)
+from commera.localization import street  # //// Neoffice — the Swiss address (street.py)
 from commera.sdk.cart import get_open_cart_quotation
 from commera.sdk.lines import LineProducts
 from commera.sdk.types import (

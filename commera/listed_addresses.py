@@ -1,6 +1,6 @@
 # //// Neoffice — added file (no upstream equivalent): what the old shop lists answers 200.
 """The old shop's sitemaps and /llms.txt list addresses Commera redirects (a category, a brand) or answers 404.
-Each is listed where it leads, or not at all, behind `commera_listed_addresses`. Delete with the old shop."""
+Each is listed where it leads, or not at all. Delete with the old shop."""
 
 import re
 from html import unescape
@@ -12,7 +12,6 @@ from frappe.query_builder import DocType
 
 from commera import old_addresses
 from commera.localization.resolver import strip_language_prefix
-from commera.webshop_catalog.keys import is_on
 
 SITEMAP_KINDS = ("pages", "products", "categories", "brands")
 PRODUCT_PREFIX = old_addresses.PRODUCT_PREFIX
@@ -153,7 +152,7 @@ def get_sitemap_links(kind: str) -> list[dict]:
 	if not is_webshop_installed():
 		raise frappe.DoesNotExistError
 	links = read_shop_links(kind)
-	return keep_listed(links) if is_on("listed_addresses") else links
+	return keep_listed(links)
 
 
 def follow_card_links(text: str) -> str:
@@ -180,7 +179,7 @@ def follow_line(listed: ListedAddresses, line: str) -> str | None:
 
 def follow_the_card(response, request):
 	"""after_request: the old shop answers `/llms.txt`; its categories and brands are addresses Commera redirects."""
-	if not is_on("listed_addresses") or request.method not in ("GET", "HEAD"):
+	if request.method not in ("GET", "HEAD"):
 		return
 	if response.status_code != 200 or response.mimetype not in CARD_TYPES:
 		return

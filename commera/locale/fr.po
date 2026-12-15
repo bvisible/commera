@@ -20140,3 +20140,9 @@ msgstr "En promotion dès {0} pièces"
 #: commera/themes/commera_standard/pages/account/address.html:58
 msgid "A Swiss postal code (NPA) has four digits."
 msgstr "Un numéro postal (NPA) suisse comporte quatre chiffres."
+
+# no opinion on purpose
+#: commera/themes/commera_standard/pages/account/address.html:63
+#, fuzzy
+msgid "Canton"
+msgstr "Canton"

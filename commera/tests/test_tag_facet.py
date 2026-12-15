@@ -1,6 +1,6 @@
 # //// Neoffice — added file (no upstream equivalent)
 """The shop list's tags facet: the tags (étiquettes) a product page carries, on the page itself, on its
-Item, on the Item of one of its sizes or on its Website Item, behind `commera_tag_facet`."""
+Item, on the Item of one of its sizes or on its Website Item."""
 
 import re
 
@@ -14,7 +14,7 @@ from commera.localization.routing import localize_request
 from commera.sdk import catalog
 from commera.storefront_cache import bump_epochs
 from commera.tests import webshop_stand_ins
-from commera.tests.webshop_catalog_support import IsolatedOnboarding, keys_on
+from commera.tests.webshop_catalog_support import IsolatedOnboarding
 
 PRODUCT = "Style Attribute Variant"
 DOMAINS = ("catalog", "shop", "prices", "stock")
@@ -47,15 +47,13 @@ class TagCase(IsolatedOnboarding):
 
 	def get_tags(self, **arguments):
 		"""{tag: count} of the tags facet of a list read, `None` when the read has none."""
-		with keys_on("tag_facet", "stock_filter"):
-			facets = catalog.list_products(page_size=1, **arguments)["facets"]
+		facets = catalog.list_products(page_size=1, **arguments)["facets"]
 		if "tags" not in facets:
 			return None
 		return {facet["value"]: facet["count"] for facet in facets["tags"]}
 
 	def get_listed(self, **arguments):
-		with keys_on("tag_facet", "stock_filter"):
-			page = catalog.list_products(page_size=48, **arguments)
+		page = catalog.list_products(page_size=48, **arguments)
 		return {card["id"] for card in page["products"]}
 
 
@@ -125,38 +123,27 @@ class TestTagsFacet(TagCase):
 	def test_a_tag_filter_works_beside_the_category_tree(self):
 		self.tag(self.summer, PRODUCT, self.variant.name)
 
-		with keys_on("category_tree", "tag_facet"):
-			total = catalog.list_products(tags=[self.summer])["total"]
+		total = catalog.list_products(tags=[self.summer])["total"]
 
 		self.assertEqual(total, 1)
 
 	def test_a_text_search_has_no_tags_facet(self):
 		self.tag(self.summer, PRODUCT, self.variant.name)
-		with keys_on("tag_facet"):
-			facets = catalog.search("Colour", page_size=1)["facets"]
+		facets = catalog.search("Colour", page_size=1)["facets"]
 
 		self.assertNotIn("tags", facets)
 
 	def test_a_text_search_narrowed_by_a_tag_keeps_the_pages_that_carry_it(self):
 		self.tag(self.summer, PRODUCT, self.variant.name)
-		with keys_on("tag_facet"):
-			found = {card["id"] for card in catalog.search("Colour", tags=[self.summer])["products"]}
+		found = {card["id"] for card in catalog.search("Colour", tags=[self.summer])["products"]}
 
 		self.assertEqual(found, {self.variant.name})
 
-	def test_with_the_key_off_there_is_no_facet_and_the_filter_is_ignored(self):
-		self.tag(self.summer, PRODUCT, self.variant.name)
-
-		self.assertNotIn("tags", catalog.list_products()["facets"])
-		page = catalog.list_products(tags=[self.summer], page_size=48)
-		self.assertEqual({card["id"] for card in page["products"]}, {self.variant.name, self.second.name})
-
 	def test_the_list_offers_at_most_fifty_tags(self):
-		with keys_on("tag_facet"):
-			from commera.webshop_catalog import tag_facet
+		from commera.webshop_catalog import tag_facet
 
-			counts = {f"tag {number:03}": 1 for number in range(80)}
-			self.assertEqual(len(tag_facet.shape(counts)), tag_facet.TAG_LIMIT)
+		counts = {f"tag {number:03}": 1 for number in range(80)}
+		self.assertEqual(len(tag_facet.shape(counts)), tag_facet.TAG_LIMIT)
 
 
 class TestWebsiteItemTags(TagCase):
@@ -201,9 +188,8 @@ class TestShopPage(TagCase):
 
 	def test_the_list_offers_the_tags_and_a_chosen_tag_narrows_it(self):
 		self.tag(self.summer, PRODUCT, self.variant.name)
-		with keys_on("tag_facet"):
-			page = self.shop_page()
-			narrowed = self.shop_page(tags=self.summer)
+		page = self.shop_page()
+		narrowed = self.shop_page(tags=self.summer)
 
 		self.assertIn('data-filter="tags"', page)
 		self.assertIn(f"<bdi>{self.summer}</bdi>", page)
@@ -213,8 +199,7 @@ class TestShopPage(TagCase):
 
 	def test_a_chosen_tag_is_a_chip_that_removes_it(self):
 		self.tag(self.summer, PRODUCT, self.variant.name)
-		with keys_on("tag_facet"):
-			narrowed = self.shop_page(tags=self.summer)
+		narrowed = self.shop_page(tags=self.summer)
 
 		chip = re.search(rf'<a href="([^"]*)"[^>]*aria-label="Remove {self.summer}"', narrowed)
 		self.assertIsNotNone(chip)
@@ -223,9 +208,8 @@ class TestShopPage(TagCase):
 	def test_a_tag_with_quotes_and_an_ampersand_is_written_out_whole(self):
 		name = f"Q\"uote & 'x {self.suffix}"
 		self.tag(name, PRODUCT, self.variant.name)
-		with keys_on("tag_facet"):
-			page = self.shop_page()
-			narrowed = self.shop_page(tags=name)
+		page = self.shop_page()
+		narrowed = self.shop_page(tags=name)
 
 		escaped = f"Q&#34;uote &amp; &#39;x {self.suffix}"
 		self.assertIn(f'value="{escaped}"', page)
@@ -233,8 +217,3 @@ class TestShopPage(TagCase):
 		self.assertNotIn('value="Q"uote', page)
 		self.assertIn(f'value="{escaped}" checked', narrowed)
 		self.assertIn("1 product", narrowed)
-
-	def test_with_the_key_off_the_list_has_no_tags_pill(self):
-		self.tag(self.summer, PRODUCT, self.variant.name)
-
-		self.assertNotIn('data-filter="tags"', self.shop_page())

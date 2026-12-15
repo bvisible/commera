@@ -10,6 +10,7 @@ from frappe.tests import IntegrationTestCase
 from frappe.utils.jinja import get_jenv
 
 from commera.shop_themes.theme_resolver import get_theme_environment
+from commera.tests.builder_header_support import without_builder_header
 from commera.tests.test_country_switcher import STARTER_THEME
 
 
@@ -19,7 +20,8 @@ def render_header_with(items):
 	menu = {"handle": "main-menu", "title": "Main menu", "items": items}
 	commera = frappe._dict(shop=frappe._dict(get_menu=lambda name: menu))
 	context = {"section": section, "commera": commera, "theme": {}, "shop_name": "Linen House"}
-	return environment.get_template("theme://sections/header.html").render(context)
+	with without_builder_header():  # the row measured here is the shop's own header
+		return environment.get_template("theme://sections/header.html").render(context)
 
 
 def link(title, url=None):
@@ -66,7 +68,13 @@ class TestTheHeaderMenuFits(IntegrationTestCase):
 	def test_the_compiled_sheet_has_the_classes_the_row_needs(self):
 		"""The theme sheet is compiled by hand and committed: a class the template uses and the sheet lacks does nothing
 		(the first push of the row left the grid unstyled on the shop)."""
-		sheet = Path(__file__).resolve().parents[1] / "public" / "themes" / "commera_standard" / "tailwind.output.css"
+		sheet = (
+			Path(__file__).resolve().parents[1]
+			/ "public"
+			/ "themes"
+			/ "commera_standard"
+			/ "tailwind.output.css"
+		)
 		css = sheet.read_text(encoding="utf-8")
 
 		self.assertIn(r".grid-cols-\[minmax\(0\,1fr\)_minmax\(0\,auto\)_minmax\(0\,1fr\)\]", css)

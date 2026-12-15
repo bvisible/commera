@@ -10,6 +10,9 @@ import commera.sdk
 from commera.shop_themes.doctype.shop_theme.shop_theme import render_theme_context
 from commera.shop_themes.sections import get_theme_json, validate_layout
 from commera.shop_themes.theme_resolver import ThemePageRenderer, build_base_context
+
+# //// Neoffice — see builder_header_support.py
+from commera.tests.builder_header_support import without_builder_header
 from commera.tests.test_localization import use_storefront_languages
 
 STARTER = "Commera Standard"
@@ -34,6 +37,8 @@ PRODUCT_CARD = {
 
 class IntegrationTestCommeraStandard(IntegrationTestCase):
 	def setUp(self):
+		# //// Neoffice — these tests read the header of the shop, not the bar of the Builder that takes its place.
+		self.enterContext(without_builder_header())
 		self.theme_context = {
 			"theme_name": STARTER,
 			"theme_type": "Sections",
@@ -119,7 +124,8 @@ class IntegrationTestCommeraStandard(IntegrationTestCase):
 		html = self.render_home([])
 
 		self.assertIn('aria-label="Wishlist"', html)
-		self.assertIn("grid grid-cols-[1fr_minmax(0,auto)_1fr] items-center", html)
+		# //// Neoffice — both side columns may shrink, so a long menu never pushes the logo out (header.html).
+		self.assertIn("grid grid-cols-[minmax(0,1fr)_minmax(0,auto)_minmax(0,1fr)] items-center", html)
 		self.assertNotIn("ZZ Starter announcement", html)
 
 		self.publish(
@@ -158,7 +164,8 @@ class IntegrationTestCommeraStandard(IntegrationTestCase):
 
 		self.assertIn("ZZ Starter announcement", html)
 		self.assertNotIn('aria-label="Wishlist"', html)
-		self.assertNotIn("grid grid-cols-[1fr_minmax(0,auto)_1fr] items-center", html)
+		# //// Neoffice — the grid of the centred logo, as header.html writes it.
+		self.assertNotIn("grid grid-cols-[minmax(0,1fr)_minmax(0,auto)_minmax(0,1fr)] items-center", html)
 		self.assertIn("ZZ Starter copyright", html)
 		self.assertIn("ZZ Starter column", html)
 

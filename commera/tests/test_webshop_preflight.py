@@ -251,23 +251,18 @@ class TestPreflightBlockers(StandInTestCase):
 
 		self.assertEqual(self.get_blocked(get_preflight_report(), "not_for_sale"), [template])
 
-	def test_an_item_that_is_not_new_blocks(self):
-		second_hand = self.make_priced_plain_item()
-		refurbished = self.make_priced_plain_item()
-		new = self.make_priced_plain_item()
-		unset = self.make_priced_plain_item()
-		self.make_website_item(second_hand, published=1, item_condition="Second-hand")
-		self.make_website_item(refurbished, published=1, item_condition="Refurbished")
-		self.make_website_item(new, published=1, item_condition="New")
-		self.make_website_item(unset, published=1)
-		# A site whose Website Item takes the condition from the Item has it from there.
-		for code, condition in ((second_hand, "Second-hand"), (refurbished, "Refurbished"), (new, "New")):
+	def test_only_a_condition_the_shop_cannot_show_blocks(self):
+		conditions = {"Second-hand": None, "Refurbished": None, "New": None, "Damaged": None}
+		for condition in conditions:
+			conditions[condition] = self.make_priced_plain_item()
+			self.make_website_item(conditions[condition], published=1, item_condition=condition)
+			# A site whose Website Item takes the condition from the Item has it from there.
 			if frappe.get_meta("Item").has_field("item_condition"):
-				frappe.db.set_value("Item", code, "item_condition", condition)
+				frappe.db.set_value("Item", conditions[condition], "item_condition", condition)
+		unset = self.make_priced_plain_item()
+		self.make_website_item(unset, published=1)
 
-		self.assertEqual(
-			self.get_blocked(get_preflight_report(), "not_new"), sorted([second_hand, refurbished])
-		)
+		self.assertEqual(self.get_blocked(get_preflight_report(), "not_new"), [conditions["Damaged"]])
 
 	def test_a_gift_card_blocks(self):
 		card = self.make_priced_plain_item()

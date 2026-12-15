@@ -7,7 +7,7 @@
 
 {% block body %}
 {% call account_shell("address", _("Addresses")) %}
-{# //// Neoffice — the Swiss address form (key `swiss_address`; null when off) reaches the book by x-init. #}
+{# //// Neoffice — the Swiss address form (street.py) reaches the book by x-init. #}
 <div x-data='address_book({{ addresses | tojson }}, {{ market_switches | tojson }}, {{ default_country | tojson }})' x-init='swiss = {{ swiss | tojson }}'>
 	<div x-show="!form">
 		<p x-cloak x-show="error" x-text="error" class="mb-4 text-base text-ink-red-7" role="alert"></p>
@@ -24,7 +24,7 @@
 		<h2 class="text-3xl"><span x-show="form?.name">{{ _("Edit address") }}</span><span x-show="!form?.name">{{ _("New address") }}</span></h2>
 		<template x-if="form">
 			<div class="grid gap-5">
-				{# //// Neoffice — the country select and the plain fields are macros, for the plain and the Swiss branch (key `swiss_address`). #}
+				{# //// Neoffice — the country select and the plain fields are macros, for the plain and the Swiss branch. #}
 				{% macro country_select() %}
 				<label class="block">
 					<span class="field-label">{{ _("Country") }}</span>
@@ -46,8 +46,7 @@
 					{{ country_select() }}{# //// Neoffice — see above. #}
 				</div>
 				{% endmacro %}
-				{# //// Neoffice — a Swiss address (key `swiss_address`): street and number apart with GeoAdmin suggestions, NPA before the locality, a canton list. #}
-				{% if swiss %}
+				{# //// Neoffice — a Swiss address: street and number apart with GeoAdmin suggestions, NPA before the locality, a canton list. #}
 				<template x-if="swiss_form"><div class="grid gap-5">
 					{{ swiss_street("form", "geo", "", "address-line1", swiss.house_number) }}
 					{{ field("address_line2", _("Apartment, suite, etc."), "form.address_line2", autocomplete="address-line2") }}
@@ -72,13 +71,10 @@
 					</div>
 				</div></template>
 				<template x-if="!swiss_form"><div class="grid gap-5">{{ plain_location() }}</div></template>
-				{% else %}
-				{{ plain_location() }}
-				{% endif %}
 				{{ field("phone", _("Phone"), "form.phone", type="tel", autocomplete="tel") }}
 				{{ checkbox(_("Use as my default address"), "form.is_primary_address") }}
-				{# //// Neoffice — the preferred delivery address (`commera_address_book`); the checkout starts on it. #}
-				{% if address_book %}{{ checkbox(_("Use as my preferred delivery address"), "form.is_shipping_address") }}{% endif %}
+				{# //// Neoffice — the preferred delivery address; the checkout starts on it. #}
+				{{ checkbox(_("Use as my preferred delivery address"), "form.is_shipping_address") }}
 			</div>
 		</template>
 		{{ market_offer("accept_market_switch()") }}

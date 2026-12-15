@@ -426,7 +426,7 @@ function blank_address(country) {
 		pincode: '',
 		country: country ?? '',
 		phone: '',
-		// //// Neoffice — the house number of a Swiss address (`commera_swiss_address`), apart from the street.
+		// //// Neoffice — the house number of a Swiss address (localization/street.py), apart from the street.
 		house_number: '',
 	};
 }
@@ -739,7 +739,7 @@ function checkout(config) {
 		delivery_method: 'ship',
 		pickup_location: '',
 		billing_same: true,
-		// //// Neoffice — the shopper's preferred addresses first (`commera_address_book`), else the first saved one.
+		// //// Neoffice — the shopper's preferred addresses first, else the first saved one.
 		choices: {
 			shipping: preferred_address(config, 'shipping'),
 			billing: preferred_address(config, 'billing'),
@@ -753,7 +753,7 @@ function checkout(config) {
 			billing: blank_phone(country_code(config, config.country)),
 		},
 		address_formats: {},
-		// //// Neoffice — the Swiss address form (`commera_swiss_address`; null when off) and its GeoAdmin suggestions.
+		// //// Neoffice — the Swiss address form (localization/street.py) and its GeoAdmin suggestions.
 		swiss: config.swiss ?? null,
 		geo: { shipping: blank_geo(), billing: blank_geo() },
 		shipping_options: [],
@@ -1540,10 +1540,10 @@ document.addEventListener('alpine:init', () => {
 		addresses,
 		default_country: default_country ?? '',
 		form: null,
-		// //// Neoffice — the Swiss address form (`commera_swiss_address`): set by the page's x-init, null when off.
+		// //// Neoffice — the Swiss address form (localization/street.py): set by the page's x-init.
 		swiss: null,
 		geo: blank_geo(),
-		// //// Neoffice — the address a "Delete" button is asking about (`commera_address_book`).
+		// //// Neoffice — the address a "Delete" button is asking about.
 		confirm_remove: null,
 
 		init() {

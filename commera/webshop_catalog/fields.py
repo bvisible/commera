@@ -1,10 +1,8 @@
 # //// Neoffice — added file (no upstream equivalent)
-"""The custom fields each part of the webshop migration needs, installed only for the keys a site has switched on."""
+"""The custom fields each part of the webshop migration needs, all installed on every site where Commera is awake."""
 
 import frappe
 from frappe.custom.doctype.custom_field.custom_field import create_custom_fields, delete_custom_fields
-
-from commera.webshop_catalog.keys import KEYS, is_on
 
 # The mark of the fields Commera makes. A field of the same name made by another app (the webshop had
 # some) is read as it is: never relabelled, never removed.
@@ -240,12 +238,12 @@ FIELDS = {
 
 
 def get_fields(*names) -> dict[str, list[dict]]:
-	"""The named parts' fields, grouped by DocType."""
+	"""The named parts' fields, grouped by DocType; every part's when none is named."""
 	fields_by_doctype = {}
-	for name in names:
-		if name not in KEYS:
-			raise KeyError(f"No webshop catalogue part is named {name}")
-		for doctype, fields in FIELDS.get(name, {}).items():
+	for name in names or FIELDS:
+		if name not in FIELDS:
+			raise KeyError(f"No webshop catalogue part has fields named {name}")
+		for doctype, fields in FIELDS[name].items():
 			known = fields_by_doctype.setdefault(doctype, [])
 			known.extend(field for field in fields if field not in known)
 	return fields_by_doctype
@@ -278,7 +276,7 @@ def place_in_chain(doctype: str, fields: list[dict]) -> list[dict]:
 
 
 def install_fields(*names):
-	"""Create or update the named parts' fields; safe to run again."""
+	"""Create or update the named parts' fields (every part's when none is named); safe to run again."""
 	fields_by_doctype = {
 		doctype: place_in_chain(
 			doctype,
@@ -295,7 +293,7 @@ def install_fields(*names):
 
 
 def remove_fields(*names):
-	"""Take away the fields Commera made for the named parts, and no other."""
+	"""Take away the fields Commera made for the named parts (every part's when none is named), and no other."""
 	fields_by_doctype = {
 		doctype: [field for field in fields if is_ours(doctype, field["fieldname"])]
 		for doctype, fields in get_fields(*names).items()
@@ -305,5 +303,5 @@ def remove_fields(*names):
 
 
 def install_active_fields():
-	"""Called by `after_migrate`: only the parts this site has switched on get their fields."""
-	install_fields(*[name for name in FIELDS if is_on(name)])
+	"""Called by `after_migrate`: every part gets its fields."""
+	install_fields()

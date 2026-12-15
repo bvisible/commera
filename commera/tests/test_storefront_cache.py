@@ -490,6 +490,10 @@ class TestStorefrontCacheIntegration(IntegrationTestCase):
 
 		# R3-2: free-text search, price ranges, unbounded pagination, typeahead, and empty recs skip cache.
 		sfc.clear_all_storefront_caches()
+		# //// Neoffice — the plain list keeps what no visitor types (category tree, Pricing Rules, its own facets):
+		# //// Neoffice — warm it, then count what the calls below add.
+		products.get_products()
+		kept = set(sfc._l1_bytes) | set(sfc._l1_api)
 		uncached_calls = [
 			(
 				"commera.api.storefront.products.get_products",
@@ -519,8 +523,8 @@ class TestStorefrontCacheIntegration(IntegrationTestCase):
 			frappe.local.request = _mock_get_request(f"/api/method/{dotted}")
 			res = call()
 			self.assertNotIsInstance(res, Response, dotted)
-		self.assertEqual(len(sfc._l1_bytes), 0)
-		self.assertEqual(len(sfc._l1_api), 0)
+		# //// Neoffice — see `kept` above.
+		self.assertEqual((set(sfc._l1_bytes) | set(sfc._l1_api)) - kept, set())
 
 	def test_random_category_and_empty_listing_leave_l1_and_l2_empty(self):
 		"""R4-1: random category/filter values and empty listings leave both L1 and L2 empty across API and SSR."""
@@ -540,6 +544,10 @@ class TestStorefrontCacheIntegration(IntegrationTestCase):
 		frappe.session.data["csrf_token"] = None
 		try:
 			# 1. Guest API: unknown collection raises; unknown brand yields empty products & skips cache.
+
+			# //// Neoffice — warm what the plain list keeps (tree, rules, its facets), then count what is added.
+			products.get_products()
+			kept = set(sfc._l1_bytes) | set(sfc._l1_api)
 			with patch.object(frappe.cache, "set_value", wraps=frappe.cache.set_value) as set_spy:
 				frappe.local.request = _mock_get_request(
 					"/api/method/commera.api.storefront.products.get_products"
@@ -564,8 +572,8 @@ class TestStorefrontCacheIntegration(IntegrationTestCase):
 				with self.assertRaises(frappe.DoesNotExistError):
 					collections.get_collection("nonexistent-category-r4")
 
-			self.assertEqual(len(sfc._l1_bytes), 0)
-			self.assertEqual(len(sfc._l1_api), 0)
+			# //// Neoffice — see `kept` above.
+			self.assertEqual((set(sfc._l1_bytes) | set(sfc._l1_api)) - kept, set())
 			for call in set_spy.call_args_list:
 				key = str(call.args[0]) if call.args else ""
 				if key.startswith("commera:sfc:flag:"):

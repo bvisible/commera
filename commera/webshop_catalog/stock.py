@@ -1,7 +1,7 @@
 # //// Neoffice — added file (no upstream equivalent)
-"""Stock as the webshop counted it, each part behind its own key: a group warehouse, the sales unit, expired batches, backorder.
+"""Stock as the webshop counted it: a group warehouse, the sales unit, expired batches, backorder.
 
-`commera.utils.get_available_stocks` hands its single-warehouse reading to `get_available_stocks` here when any part is on.
+`commera.utils.get_available_stocks` hands its single-warehouse reading to `get_available_stocks` here.
 """
 
 from contextlib import contextmanager
@@ -10,18 +10,11 @@ import frappe
 from frappe.query_builder import DocType
 from frappe.utils import cint, create_batch, cstr, flt, today
 
-from commera.webshop_catalog.keys import is_on
-
 IN_CLAUSE_CHUNK_SIZE = 1000
-PARTS = ("stock_group", "stock_uom_factor", "stock_expired_batches", "backorder")
-
-
-def is_active() -> bool:
-	return any(is_on(name) for name in PARTS)
 
 
 def get_available_stocks(item_codes, warehouse, get_warehouse_stocks) -> dict:
-	"""Same answer as Commera's own, for the parts this site has switched on.
+	"""Same answer as Commera's own, counted the webshop's way.
 
 	`get_warehouse_stocks(item_codes, warehouse)` is Commera's reading of one exact warehouse.
 	"""
@@ -33,17 +26,16 @@ def get_available_stocks(item_codes, warehouse, get_warehouse_stocks) -> dict:
 	quantities = dict.fromkeys(item_codes, 0.0)
 	unlimited = dict.fromkeys(item_codes, 0)
 	# A leaf in debt or a batch gone off must not eat what the other warehouses hold.
-	floor_at_zero = is_on("stock_group") or is_on("stock_expired_batches")
 	for leaf in get_leaf_warehouses(warehouse):
 		leaf_stocks = get_warehouse_stocks(item_codes, leaf)
-		expired = get_expired_batch_qtys(item_codes, leaf) if is_on("stock_expired_batches") else {}
+		expired = get_expired_batch_qtys(item_codes, leaf)
 		for item_code in item_codes:
 			quantity = flt(leaf_stocks[item_code]["stock_qty"]) - expired.get(item_code, 0)
-			quantities[item_code] += max(0, quantity) if floor_at_zero else quantity
+			quantities[item_code] += max(0, quantity)
 			unlimited[item_code] = leaf_stocks[item_code]["unlimited"]
 
-	factors = get_sales_unit_factors(item_codes) if is_on("stock_uom_factor") else {}
-	backorder_codes = get_backorder_item_codes(item_codes) if is_on("backorder") else set()
+	factors = get_sales_unit_factors(item_codes)
+	backorder_codes = get_backorder_item_codes(item_codes)
 
 	stocks = {}
 	for item_code in item_codes:
@@ -59,8 +51,8 @@ def get_available_stocks(item_codes, warehouse, get_warehouse_stocks) -> dict:
 
 
 def get_leaf_warehouses(warehouse: str) -> list[str]:
-	"""The warehouse itself, or every warehouse below it when it is a group and the part is on."""
-	if not is_on("stock_group") or not frappe.db.get_value("Warehouse", warehouse, "is_group"):
+	"""The warehouse itself, or every warehouse below it when it is a group."""
+	if not frappe.db.get_value("Warehouse", warehouse, "is_group"):
 		return [warehouse]
 	from erpnext.stock.doctype.warehouse.warehouse import get_child_warehouses
 
@@ -99,6 +91,8 @@ def get_expired_batch_qtys(item_codes, warehouse: str) -> dict[str, float]:
 			fields=["name", "item"],
 		)
 
+	if not batches:
+		return {}
 	expired = {}
 	with as_administrator():
 		for batch in batches:
@@ -133,10 +127,17 @@ def has_field(doctype: str, fieldname: str) -> bool:
 
 @contextmanager
 def as_administrator():
-	"""ERPNext's batch quantities check `select` on Batch, which a shopper does not hold."""
-	user = frappe.session.user
+	"""ERPNext's batch quantities check `select` on Batch, which a shopper does not hold. `frappe.set_user` also
+	empties the request's form and session data: they come back with the user."""
+	user, sid, data, form = (
+		frappe.session.user,
+		frappe.session.sid,
+		frappe.session.data,
+		frappe.local.form_dict,
+	)
 	frappe.set_user("Administrator")  # nosemgrep: security.frappe-setuser
 	try:
 		yield
 	finally:
 		frappe.set_user(user)  # nosemgrep: security.frappe-setuser
+		frappe.session.sid, frappe.session.data, frappe.local.form_dict = sid, data, form

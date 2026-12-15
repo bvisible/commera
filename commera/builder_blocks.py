@@ -29,7 +29,6 @@ from commera.sdk.format import image_url, money_html, product_url
 from commera.search.facets import get_facet_counts_qb
 from commera.storefront_access import is_storefront_hidden
 from commera.utils import get_product_base_query
-from commera.webshop_catalog.keys import is_on
 
 PRODUCT_LIMIT = 8
 BRAND_LIMIT = 20
@@ -42,9 +41,9 @@ SCRIPT_SCHEMES = ("javascript:", "data:", "vbscript:")
 
 
 def takes_over_webshop_blocks() -> bool:
-	"""Whether the pages that include the webshop's two carousels are drawn by these: once the site switches
-	it on (`commera_builder_blocks`), and always where the webshop is gone."""
-	return "webshop" not in frappe.get_installed_apps() or is_on("builder_blocks")
+	"""Whether the pages that include the webshop's two carousels are drawn by these: always, with the webshop
+	or without it (the `replaces_when` of `website_components` in hooks.py)."""
+	return True
 
 
 def commera_carousel_products(
@@ -141,10 +140,8 @@ def get_category_condition(variant, name: str):
 
 
 def get_category_choices() -> list[dict]:
-	"""What the "Only this category" box of the product carousel offers: every category first (the choice that
-	filters nothing), then the shop's enabled collections and the item groups that have at least one product the
-	carousel would draw, each once. A collection and an item group are told apart by nothing in the tag
-	(`get_category_condition` reads both), so the box lists them together under the name the shop shows."""
+	"""The product carousel's "Only this category" box: every category, then each enabled collection and item
+	group that would draw a product, once. The tag holds a name only (`get_category_condition` reads both)."""
 	variant = DocType("Style Attribute Variant")
 	live = get_product_base_query(None, join_sizes=False, join_item=False)
 	groups = (

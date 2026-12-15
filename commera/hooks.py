@@ -244,7 +244,7 @@ doc_events = {
 	"User": {
 		"before_insert": "commera.utils.prevent_welcome_email",
 	},
-	# //// Neoffice — the Website Item is the source of the catalogue: its product follows it (`commera_website_item_sync`).
+	# //// Neoffice — the Website Item is the source of the catalogue: its product follows it.
 	"Website Item": {
 		"on_update": "commera.webshop_catalog.follow.on_website_item_change",
 		"on_trash": "commera.webshop_catalog.follow.on_website_item_change",
@@ -881,7 +881,7 @@ override_whitelisted_methods = {
 after_request = [
 	"commera.markdown_pages.negotiation.add_alternate_link",
 	# //// Neoffice — the old shop's /llms.txt names categories and brands at addresses Commera now redirects: this
-	# //// follows them to where they lead (listed_addresses.py, behind `commera_listed_addresses`). Delete with the old shop.
+	# //// follows them to where they lead (listed_addresses.py). Delete with the old shop.
 	"commera.listed_addresses.follow_the_card",
 ]
 
@@ -1121,7 +1121,7 @@ website_components = [
 ]
 
 # //// Neoffice — the Builder's site header leads its cart, search and account to the shop: the bridge the Builder reads
-# //// (builder/shop_bridge.py). Answers None while `commera_builder_header` is off.
+# //// (builder/shop_bridge.py).
 shop_chrome_bridge = "commera.shop_chrome.get_bridge"
 
 # //// Neoffice — a site that has not switched Commera on (site_config `commera_active`) sees none of the hooks above.

@@ -1,9 +1,8 @@
 # //// Neoffice — added file (no upstream equivalent)
-"""A listing narrowed to one brand is that brand's page: its name, logo and text, behind its key."""
+"""A listing narrowed to one brand is that brand's page: its name, logo and text."""
 
 import re
 from pathlib import Path
-from unittest.mock import patch
 from urllib.parse import quote
 
 import frappe
@@ -17,7 +16,6 @@ from commera.site_sitemap import index_entries
 from commera.tests.test_builder_carousels import CarouselCase
 from commera.www import sitemap, sitemap_segment
 
-KEY = {"commera_brand_pages": 1}
 LOGO = "/files/brand-page-test.png"
 TEXT = "Outdoor gear since 1990."
 
@@ -50,8 +48,7 @@ class IntegrationTestBrandPage(IntegrationTestCase):
 		return get_response_content(frappe.local.request.path)
 
 	def test_the_listing_of_one_brand_shows_its_name_logo_and_text(self):
-		with patch.dict(frappe.local.conf, KEY):
-			html = self.shop_page(brands=self.brand)
+		html = self.shop_page(brands=self.brand)
 
 		self.assertIn(f"<bdi>{self.brand}</bdi></h1>", html)
 		# The picture is served resized: the address names the file, not the file alone.
@@ -59,22 +56,13 @@ class IntegrationTestBrandPage(IntegrationTestCase):
 		self.assertIn(f">{TEXT}</p>", html)
 
 	def test_search_engines_read_the_brands_own_text(self):
-		with patch.dict(frappe.local.conf, KEY):
-			html = self.shop_page(brands=self.brand)
+		html = self.shop_page(brands=self.brand)
 
 		self.assertIn(f'name="description" content="{TEXT}"', html)
 
-	def test_without_the_key_the_listing_is_unchanged(self):
-		html = self.shop_page(brands=self.brand)
-
-		self.assertNotIn("brand-page-test.png", html)
-		self.assertNotIn(TEXT, html)
-		self.assertNotIn(f"<bdi>{self.brand}</bdi></h1>", html)
-
 	def test_two_brands_are_not_a_brand_page(self):
 		other = self.make_brand("Other Brand")
-		with patch.dict(frappe.local.conf, KEY):
-			html = self.shop_page(brands=f"{self.brand},{other}")
+		html = self.shop_page(brands=f"{self.brand},{other}")
 
 		self.assertNotIn(TEXT, html)
 		self.assertNotIn(f"<bdi>{self.brand}</bdi></h1>", html)
@@ -82,8 +70,7 @@ class IntegrationTestBrandPage(IntegrationTestCase):
 	def test_a_private_logo_is_not_shown(self):
 		# A visitor cannot fetch a private file: the picture would be broken.
 		frappe.db.set_value("Brand", self.brand, "image", "/private/files/brand-page-test.png")
-		with patch.dict(frappe.local.conf, KEY):
-			html = self.shop_page(brands=self.brand)
+		html = self.shop_page(brands=self.brand)
 
 		self.assertNotIn("brand-page-test.png", html)
 
@@ -119,8 +106,7 @@ class IntegrationTestBrandSitemap(CarouselCase):
 		self.make_product("Shown")
 		empty = self.make_brand("Empty")
 
-		with patch.dict(frappe.local.conf, KEY):
-			listed, urls = self.brand_sitemap()
+		listed, urls = self.brand_sitemap()
 
 		self.assertEqual(len(listed), 1)
 		self.assertTrue(listed[0]["lastmod"])
@@ -131,11 +117,4 @@ class IntegrationTestBrandSitemap(CarouselCase):
 	def test_the_old_shops_sitemap_index_lists_them_too(self):
 		self.make_product("Shown")
 
-		with patch.dict(frappe.local.conf, KEY):
-			self.assertIn("sitemap-brands-1.xml", index_entries())
-
-	def test_without_the_key_the_sitemap_names_no_brand(self):
-		self.make_product("Shown")
-
-		self.assertEqual(self.brand_sitemap(), ([], []))
-		self.assertNotIn("sitemap-brands-1.xml", index_entries())
+		self.assertIn("sitemap-brands-1.xml", index_entries())

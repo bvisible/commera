@@ -16,7 +16,6 @@ from commera.webshop_catalog import (
 	category_pages as webshop_category_pages,  # //// Neoffice — see get_category_menu
 )
 from commera.webshop_catalog import ranking as webshop_ranking  # //// Neoffice — see get_sort_options
-from commera.webshop_catalog.keys import is_on  # //// Neoffice — see the "In stock" filter
 from commera.webshop_catalog.listing import (  # //// Neoffice — see get_brand_of_listing, is_asked_second_hand
 	OCCASIONS_PATH,
 	get_brand_page,
@@ -63,8 +62,8 @@ def get_context(context):
 		"on_sale": context.selected.has_discount,
 		"sort": sort,
 		"in_stock": context.selected.in_stock,  # //// Neoffice
-		"tags": context.selected.tags,  # //// Neoffice — behind `commera_tag_facet`
-		"condition": context.selected.condition,  # //// Neoffice — behind `commera_occasions`
+		"tags": context.selected.tags,  # //// Neoffice — the tags filter (tag_facet.py)
+		"condition": context.selected.condition,  # //// Neoffice — the second-hand filter (occasions.py)
 		"page": max(cint(form.get("page")), 1),
 		"page_size": PAGE_SIZE,
 	}
@@ -103,7 +102,7 @@ def get_brand_of_listing(context):
 
 
 # //// Neoffice — the category tree of the list, with what a visitor finds in each category
-# (webshop_catalog/category_pages.py). Empty unless `commera_category_tree` is on.
+# (webshop_catalog/category_pages.py). Empty on a text search.
 def get_category_menu(context):
 	tree = context.listing["facets"].get("categories") or []
 	handle = context.collection["handle"] if context.collection else ""
@@ -132,15 +131,14 @@ def get_selected_filters(form):
 		max=flt(form.get("max")) if form.get("max") else None,
 		has_discount=form.get("has_discount") == "1",
 	)
-	# //// Neoffice — the "In stock" filter: offered and read only when its key is on.
 	# //// Neoffice — a visitor of a shop that hides its prices has no price in the address either (guest_gates.py).
 	if guest_gates.hides_prices():
 		selected.min = selected.max = None
 		selected.has_discount = False
-	selected.stock_filter = is_on("stock_filter")
-	selected.in_stock = selected.stock_filter and form.get("in_stock") == "1"
-	# //// Neoffice — the tags filter (webshop_catalog/tag_facet.py): read only when its key is on.
-	selected.tags = [tag for tag in cstr(form.get("tags")).split(",") if tag] if is_on("tag_facet") else []
+	# //// Neoffice — the "In stock" filter (webshop_catalog/stock_filter.py).
+	selected.in_stock = form.get("in_stock") == "1"
+	# //// Neoffice — the tags filter (webshop_catalog/tag_facet.py).
+	selected.tags = [tag for tag in cstr(form.get("tags")).split(",") if tag]
 	# //// Neoffice — the second-hand filter (webshop_catalog/occasions.py): asked in the address or by /occasions.
 	selected.condition = USED if is_asked_second_hand(form) else ""
 	# //// Neoffice — the whole value is a brand the shop holds: not split.
@@ -152,8 +150,6 @@ def get_selected_filters(form):
 
 # //// Neoffice — the second-hand page is this list narrowed to the second-hand products.
 def is_asked_second_hand(form) -> bool:
-	if not is_on("occasions"):
-		return False
 	if form.get("condition") == USED:
 		return True
 	return bool(getattr(frappe.local, "request", None)) and get_route_path().strip("/") == OCCASIONS_PATH

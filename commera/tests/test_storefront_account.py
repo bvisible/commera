@@ -6,6 +6,7 @@ from frappe.tests import IntegrationTestCase
 from commera.api.payments import add_customer_address
 from commera.api.storefront import account
 from commera.core import get_party
+from commera.localization import street  # //// Neoffice — see the shape check
 from commera.order_access import (
 	OWNER_ACCESS,
 	get_order_access,
@@ -17,7 +18,6 @@ from commera.tests.test_admin_orders import make_test_sales_order
 from commera.tests.test_order_access import make_website_user
 from commera.tests.test_storefront_api import get_shopper_messages
 from commera.utils import validate_document_access
-from commera.webshop_catalog.keys import SWITCHED_ANSWER_KEYS  # //// Neoffice — see the shape check
 from commera.www.account.orders.index import get_orders_list
 
 ADDRESS = {
@@ -36,10 +36,12 @@ class TestStorefrontAccount(IntegrationTestCase):
 		self.other = make_website_user()
 
 	def assert_shape(self, result: dict, shape):
-		# //// Neoffice — a key a switch adds (`SWITCHED_ANSWER_KEYS`) is not in an answer with that switch off.
-		self.assertEqual(
-			set(result), shape.__required_keys__ | (shape.__optional_keys__ - SWITCHED_ANSWER_KEYS)
-		)
+		# //// Neoffice — an address answers its street line, and its house number where the site keeps the number
+		# apart (localization/street.py).
+		declared = shape.__required_keys__ | shape.__optional_keys__
+		if not street.has_house_number_field():
+			declared -= {"house_number"}
+		self.assertEqual(set(result), declared)
 
 	def test_a_guest_is_refused(self):
 		frappe.set_user("Guest")

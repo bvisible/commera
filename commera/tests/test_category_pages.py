@@ -1,8 +1,5 @@
 # //// Neoffice — added file (no upstream equivalent)
-"""A page for a parent item group, and the category list with what a visitor finds in each category,
-behind `commera_category_tree`."""
-
-from unittest.mock import patch
+"""A page for a parent item group, and the category list with what a visitor finds in each category."""
 
 import frappe
 from frappe.website.serve import get_response_content
@@ -12,7 +9,7 @@ from werkzeug.wrappers import Request
 from commera.localization.routing import localize_request
 from commera.sdk import catalog
 from commera.storefront_cache import bump_epochs
-from commera.tests.webshop_catalog_support import IsolatedOnboarding, keys_on
+from commera.tests.webshop_catalog_support import IsolatedOnboarding
 from commera.webshop_catalog import category_pages
 
 PRODUCT = "Style Attribute Variant"
@@ -77,8 +74,7 @@ class CategoryCase(IsolatedOnboarding):
 
 	def get_facet(self, group, **arguments):
 		"""The node of `group` in the category facet of a list read, or None."""
-		with keys_on("category_tree", "stock_filter"):
-			facets = catalog.list_products(page_size=1, **arguments)["facets"]
+		facets = catalog.list_products(page_size=1, **arguments)["facets"]
 		return find(facets.get("categories", []), self.handle_of(group))
 
 
@@ -93,14 +89,12 @@ def find(nodes, handle):
 
 class TestParentPage(CategoryCase):
 	def listed(self, handle):
-		with keys_on("category_tree"):
-			page = catalog.list_products(collection=handle, page_size=48)
+		page = catalog.list_products(collection=handle, page_size=48)
 		return {card["id"] for card in page["products"]}
 
 	def test_a_parent_group_has_a_page_that_lists_its_whole_branch(self):
 		handle = self.handle_of(self.parent)
-		with keys_on("category_tree"):
-			collection = catalog.get_collection(handle)
+		collection = catalog.get_collection(handle)
 
 		self.assertEqual(collection["title"], self.parent)
 		self.assertEqual(self.listed(handle), {self.tents_page, self.chairs_page})
@@ -108,15 +102,9 @@ class TestParentPage(CategoryCase):
 	def test_a_leaf_category_lists_its_own_products_as_ever(self):
 		self.assertEqual(self.listed(self.handle_of(self.tents)), {self.tents_page})
 
-	def test_with_the_key_off_a_parent_group_has_no_page(self):
-		self.assertIsNone(catalog.get_collection(self.handle_of(self.parent)))
-		with self.assertRaises(frappe.DoesNotExistError):
-			catalog.list_products(collection=self.handle_of(self.parent))
-
 	def test_an_unknown_address_is_still_no_page(self):
-		with keys_on("category_tree"):
-			self.assertIsNone(catalog.get_collection("no-such-category"))
-			self.assertIsNone(catalog.get_collection(""))
+		self.assertIsNone(catalog.get_collection("no-such-category"))
+		self.assertIsNone(catalog.get_collection(""))
 
 
 class TestCategoryCounts(CategoryCase):
@@ -130,8 +118,7 @@ class TestCategoryCounts(CategoryCase):
 
 	def test_the_count_of_a_category_is_the_total_of_its_page(self):
 		for group in (self.parent, self.tents, self.chairs):
-			with keys_on("category_tree"):
-				total = catalog.list_products(collection=self.handle_of(group))["total"]
+			total = catalog.list_products(collection=self.handle_of(group))["total"]
 			self.assertEqual(self.get_facet(group)["count"], total, group)
 
 	def test_a_product_that_is_not_published_is_not_counted(self):
@@ -160,21 +147,16 @@ class TestCategoryCounts(CategoryCase):
 		self.assertEqual(self.get_facet(self.parent)["count"], 2)
 
 	def test_a_text_search_has_no_category_facet(self):
-		with keys_on("category_tree"):
-			facets = catalog.search("Colour", page_size=1)["facets"]
+		facets = catalog.search("Colour", page_size=1)["facets"]
 
 		self.assertNotIn("categories", facets)
-
-	def test_with_the_key_off_the_answer_is_the_one_it_was(self):
-		self.assertNotIn("categories", catalog.list_products(page_size=1)["facets"])
 
 
 class TestTree(CategoryCase):
 	def test_a_group_with_nothing_below_it_is_not_in_the_tree(self):
 		self.make_group("Empty", self.parent)
 		self.refresh()
-		with keys_on("category_tree"):
-			labels = [node["label"] for node in category_pages.get_tree()]
+		labels = [node["label"] for node in category_pages.get_tree()]
 
 		self.assertNotIn(f"Empty {self.suffix}", labels)
 
@@ -203,9 +185,8 @@ class TestShopPage(CategoryCase):
 		frappe.set_user("Guest")
 		localize_request()
 		frappe.local.form_dict = frappe._dict(query)
-		with patch.dict(frappe.local.conf, {"commera_category_tree": 1}):
-			self.refresh()
-			return get_response_content(frappe.local.request.path)
+		self.refresh()
+		return get_response_content(frappe.local.request.path)
 
 	def test_the_list_offers_the_category_tree_with_counts(self):
 		html = self.shop_page()
@@ -226,15 +207,3 @@ class TestShopPage(CategoryCase):
 
 		self.assertIn(f"category={self.handle_of(self.parent)}", html)
 		self.assertIn("1 product", html)
-
-	def test_with_the_key_off_the_list_has_no_category_pill(self):
-		for name in ("form_dict", "request", "lang"):
-			self.addCleanup(setattr, frappe.local, name, getattr(frappe.local, name, None))
-		self.addCleanup(frappe.set_user, "Administrator")
-		frappe.local.request = Request(EnvironBuilder(path="/products").get_environ())
-		frappe.local.request_cache.clear()
-		frappe.set_user("Guest")
-		localize_request()
-		frappe.local.form_dict = frappe._dict()
-
-		self.assertNotIn('data-filter="category"', get_response_content(frappe.local.request.path))

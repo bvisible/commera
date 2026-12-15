@@ -1,9 +1,7 @@
 # //// Neoffice — added file (no upstream equivalent)
 
-# The shop's pages can wear the Builder's site header, so a site has one bar: set in one place, the same on a
-# Builder page and on the shop. Behind `commera_builder_header`; with it off the shop keeps its own header.
-
-from unittest.mock import patch
+# The shop's pages wear the Builder's site header, so a site has one bar: set in one place, the same on a
+# Builder page and on the shop.
 
 import frappe
 from frappe.tests import IntegrationTestCase
@@ -15,7 +13,6 @@ from commera.shop_chrome import get_bridge
 from commera.shop_themes.theme_resolver import get_theme_environment
 from commera.tests.test_country_switcher import STARTER_THEME
 
-KEY = {"commera_builder_header": 1}
 BUILDER_BAR = '<header class="site-header">builder bar</header>'
 OWN_BAR = "data-menu-entry"
 
@@ -34,7 +31,7 @@ def render_header(**extra):
 
 
 class TestBuilderHeaderOnTheShop(IntegrationTestCase):
-	def test_with_the_key_off_the_shop_keeps_its_own_header(self):
+	def test_the_shop_wears_the_builders_header(self):
 		calls = []
 
 		def builder_bar(**kwargs):
@@ -43,45 +40,25 @@ class TestBuilderHeaderOnTheShop(IntegrationTestCase):
 
 		html = render_header(render_site_header=builder_bar)
 
-		self.assertIn(OWN_BAR, html)
-		self.assertNotIn("builder bar", html)
-		self.assertEqual(calls, [])
-
-	def test_with_the_key_on_the_shop_wears_the_builders_header(self):
-		calls = []
-
-		def builder_bar(**kwargs):
-			calls.append(kwargs)
-			return Markup(BUILDER_BAR)
-
-		with patch.dict(frappe.local.conf, KEY):
-			html = render_header(render_site_header=builder_bar)
-
 		self.assertIn("builder bar", html)
 		self.assertNotIn(OWN_BAR, html)
 		# the shop renders the page itself: its scripts are on it already
 		self.assertEqual(calls, [{"standalone": True, "shop_page": True}])
 
 	def test_a_builder_with_no_header_configured_leaves_the_shop_its_own(self):
-		with patch.dict(frappe.local.conf, KEY):
-			html = render_header(render_site_header=lambda **kwargs: "")
+		html = render_header(render_site_header=lambda **kwargs: "")
 
 		self.assertIn(OWN_BAR, html)
 
 	def test_a_site_without_the_builder_keeps_the_shops_own_header(self):
-		with patch.dict(frappe.local.conf, KEY):
-			html = render_header(render_site_header=Undefined())
+		html = render_header(render_site_header=Undefined())
 
 		self.assertIn(OWN_BAR, html)
 
 
 class TestTheBridgeTheBuilderReads(IntegrationTestCase):
-	def test_with_the_key_off_the_builder_has_no_shop_to_lead_to(self):
-		self.assertIsNone(get_bridge())
-
-	def test_with_the_key_on_the_builders_icons_lead_to_the_shops_pages(self):
-		with patch.dict(frappe.local.conf, KEY):
-			bridge = get_bridge(shop_page=True)
+	def test_the_builders_icons_lead_to_the_shops_pages(self):
+		bridge = get_bridge(shop_page=True)
 
 		self.assertEqual(bridge["name"], "commera")
 		self.assertEqual(bridge["cart_url"], "/cart")
@@ -92,9 +69,8 @@ class TestTheBridgeTheBuilderReads(IntegrationTestCase):
 		self.assertEqual(bridge["wishlist_url"], "/account/wishlist")
 
 	def test_a_page_that_is_not_the_shops_loads_its_sdk_the_shops_own_do_not(self):
-		with patch.dict(frappe.local.conf, KEY):
-			elsewhere = get_bridge(shop_page=False)
-			on_the_shop = get_bridge(shop_page=True)
+		elsewhere = get_bridge(shop_page=False)
+		on_the_shop = get_bridge(shop_page=True)
 
 		self.assertIn("commera_storefront_config", elsewhere["head_html"])
 		self.assertEqual(on_the_shop["head_html"], "")

@@ -9,6 +9,9 @@ from commera.shop_themes.doctype.shop_theme.shop_theme import build_theme_contex
 from commera.shop_themes.render import render_themed_template
 from commera.shop_themes.theme_resolver import ThemePageRenderer, build_base_context
 from commera.tests import pick_test_menu
+
+# //// Neoffice — see builder_header_support.py
+from commera.tests.builder_header_support import without_builder_header
 from commera.tests.test_store_frame_translation import FOOTER_TEMPLATE, SETTINGS, StoreFrameTestCase
 from commera.www import footer_editor_preview, navbar_editor_preview, theme_editor_preview
 
@@ -32,6 +35,8 @@ ARABIC_CATEGORY = "قمصان الصيف"
 class TestStoreFrameRendering(StoreFrameTestCase):
 	def setUp(self):
 		super().setUp()
+		# //// Neoffice — these tests read the header of the shop, not the bar of the Builder that takes its place.
+		self.enterContext(without_builder_header())
 		self.arabic = resolve("/ar")[0]
 		self.addCleanup(setattr, frappe.local, "form_dict", frappe.local.form_dict)
 		self.addCleanup(setattr, frappe.local, "lang", frappe.local.lang)

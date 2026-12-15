@@ -1,13 +1,13 @@
 # //// Neoffice — added file (no upstream equivalent)
 
 # The stock seams of the webshop migration: what Commera showed as one warehouse's quantity, now a group's sum,
-# in the sales unit, without expired batches, and orderable on backorder. Each is off without its key.
+# in the sales unit, without expired batches, and orderable on backorder.
 
 import frappe
 from erpnext.stock.utils import get_or_make_bin
 from frappe.utils import add_days, today
 
-from commera.tests.webshop_catalog_support import IsolatedOnboarding, keys_on
+from commera.tests.webshop_catalog_support import IsolatedOnboarding
 from commera.utils import get_available_stocks
 from commera.webshop_catalog.fields import install_fields
 
@@ -47,20 +47,12 @@ class TestGroupWarehouse(StockSeamCase):
 		group = self.make_warehouse("Group", is_group=1)
 		return group, self.make_warehouse("Left", group), self.make_warehouse("Right", group)
 
-	def test_without_the_key_a_group_warehouse_holds_nothing(self):
+	def test_a_group_warehouse_is_the_sum_of_its_leaves(self):
 		group, left, right = self.make_group()
 		self.set_bin(self.item, left, 5)
 		self.set_bin(self.item, right, 7)
 
-		self.assertEqual(self.get_stock(group)["stock_qty"], 0)
-
-	def test_with_the_key_a_group_warehouse_is_the_sum_of_its_leaves(self):
-		group, left, right = self.make_group()
-		self.set_bin(self.item, left, 5)
-		self.set_bin(self.item, right, 7)
-
-		with keys_on("stock_group"):
-			stock = self.get_stock(group)
+		stock = self.get_stock(group)
 
 		self.assertEqual(stock["stock_qty"], 12)
 		self.assertEqual(stock["in_stock"], 1)
@@ -70,16 +62,14 @@ class TestGroupWarehouse(StockSeamCase):
 		self.set_bin(self.item, left, 10, reserved=3)
 		self.set_bin(self.item, right, 4)
 
-		with keys_on("stock_group"):
-			self.assertEqual(self.get_stock(group)["stock_qty"], 11)
+		self.assertEqual(self.get_stock(group)["stock_qty"], 11)
 
 	def test_a_leaf_in_debt_does_not_eat_the_others(self):
 		group, left, right = self.make_group()
 		self.set_bin(self.item, left, -2)
 		self.set_bin(self.item, right, 5)
 
-		with keys_on("stock_group"):
-			self.assertEqual(self.get_stock(group)["stock_qty"], 5)
+		self.assertEqual(self.get_stock(group)["stock_qty"], 5)
 
 	def test_groups_inside_groups_are_summed_through(self):
 		group, left, _right = self.make_group()
@@ -88,34 +78,26 @@ class TestGroupWarehouse(StockSeamCase):
 		self.set_bin(self.item, left, 1)
 		self.set_bin(self.item, deep, 2)
 
-		with keys_on("stock_group"):
-			self.assertEqual(self.get_stock(group)["stock_qty"], 3)
+		self.assertEqual(self.get_stock(group)["stock_qty"], 3)
 
 	def test_a_group_with_no_stock_is_out_of_stock(self):
 		group, _left, _right = self.make_group()
 
-		with keys_on("stock_group"):
-			stock = self.get_stock(group)
+		stock = self.get_stock(group)
 
 		self.assertEqual((stock["stock_qty"], stock["in_stock"]), (0, 0))
 
-	def test_a_leaf_warehouse_reads_the_same_with_the_key_on(self):
+	def test_a_leaf_warehouse_reads_its_own_stock_less_its_reservations(self):
 		self.set_bin(self.item, self.warehouse, 9, reserved=2)
-		before = self.get_stock(self.warehouse)
 
-		with keys_on("stock_group"):
-			after = self.get_stock(self.warehouse)
-
-		self.assertEqual(after, before)
-		self.assertEqual(after["stock_qty"], 7)
+		self.assertEqual(self.get_stock(self.warehouse)["stock_qty"], 7)
 
 	def test_an_item_not_kept_in_stock_stays_unlimited_in_a_group(self):
 		group, _left, _right = self.make_group()
 		service = self.make_plain_item()
 		frappe.db.set_value("Item", service, "is_stock_item", 0)
 
-		with keys_on("stock_group"):
-			stock = self.get_stock(group, service)
+		stock = self.get_stock(group, service)
 
 		self.assertEqual((stock["unlimited"], stock["in_stock"]), (1, 1))
 
@@ -133,31 +115,22 @@ class TestSalesUnit(StockSeamCase):
 		item.sales_uom = self.box
 		item.save()
 
-	def test_without_the_key_stock_is_in_the_stock_unit(self):
+	def test_stock_is_in_the_sales_unit(self):
 		self.make_boxed_item()
 		self.set_bin(self.item, self.warehouse, 36)
 
-		self.assertEqual(self.get_stock(self.warehouse)["stock_qty"], 36)
-
-	def test_with_the_key_stock_is_in_the_sales_unit(self):
-		self.make_boxed_item()
-		self.set_bin(self.item, self.warehouse, 36)
-
-		with keys_on("stock_uom_factor"):
-			self.assertEqual(self.get_stock(self.warehouse)["stock_qty"], 3)
+		self.assertEqual(self.get_stock(self.warehouse)["stock_qty"], 3)
 
 	def test_a_part_of_a_box_is_kept_as_a_fraction(self):
 		self.make_boxed_item()
 		self.set_bin(self.item, self.warehouse, 18)
 
-		with keys_on("stock_uom_factor"):
-			self.assertEqual(self.get_stock(self.warehouse)["stock_qty"], 1.5)
+		self.assertEqual(self.get_stock(self.warehouse)["stock_qty"], 1.5)
 
 	def test_an_item_sold_in_its_stock_unit_is_unchanged(self):
 		self.set_bin(self.item, self.warehouse, 8)
 
-		with keys_on("stock_uom_factor"):
-			self.assertEqual(self.get_stock(self.warehouse)["stock_qty"], 8)
+		self.assertEqual(self.get_stock(self.warehouse)["stock_qty"], 8)
 
 	def test_a_sales_unit_with_no_conversion_row_counts_one_for_one(self):
 		frappe.get_doc({"doctype": "UOM", "uom_name": f"ZZ Pack {self.suffix}"}).insert(
@@ -166,8 +139,7 @@ class TestSalesUnit(StockSeamCase):
 		frappe.db.set_value("Item", self.item, "sales_uom", f"ZZ Pack {self.suffix}")
 		self.set_bin(self.item, self.warehouse, 8)
 
-		with keys_on("stock_uom_factor"):
-			self.assertEqual(self.get_stock(self.warehouse)["stock_qty"], 8)
+		self.assertEqual(self.get_stock(self.warehouse)["stock_qty"], 8)
 
 
 class TestExpiredBatches(StockSeamCase):
@@ -197,66 +169,63 @@ class TestExpiredBatches(StockSeamCase):
 			item_code=self.item, qty=qty, target=self.warehouse, batch_no=batch, rate=1, company=self.company
 		)
 
-	def test_without_the_key_an_expired_batch_still_counts(self):
+	def test_an_expired_batch_is_taken_out(self):
 		self.make_batches()
 		self.put_batch_stock(self.fresh, 4)
 		self.put_batch_stock(self.expired, 6)
 
-		self.assertEqual(self.get_stock(self.warehouse)["stock_qty"], 10)
+		self.assertEqual(self.get_stock(self.warehouse)["stock_qty"], 4)
 
-	def test_with_the_key_an_expired_batch_is_taken_out(self):
-		self.make_batches()
-		self.put_batch_stock(self.fresh, 4)
-		self.put_batch_stock(self.expired, 6)
+	def test_reading_the_stock_leaves_the_shoppers_request_as_it_was(self):
+		# ERPNext's batch quantities need Administrator: the switch must not lose what the request holds.
+		for has_batches in (False, True):
+			with self.subTest(has_batches=has_batches):
+				if has_batches:
+					self.make_batches()
+					self.put_batch_stock(self.expired, 6)
+				user, sid = frappe.session.user, frappe.session.sid
+				frappe.local.form_dict = frappe._dict(search="chair")
+				frappe.session.sid = "shopper-session"
+				self.addCleanup(setattr, frappe.session, "sid", sid)
 
-		with keys_on("stock_expired_batches"):
-			self.assertEqual(self.get_stock(self.warehouse)["stock_qty"], 4)
+				self.get_stock(self.warehouse)
+
+				self.assertEqual(frappe.session.user, user)
+				self.assertEqual(frappe.session.sid, "shopper-session")
+				self.assertEqual(frappe.local.form_dict.get("search"), "chair")
 
 	def test_a_batch_that_expires_today_is_taken_out(self):
 		self.make_batches()
 		frappe.db.set_value("Batch", self.fresh, "expiry_date", today())
 		self.put_batch_stock(self.fresh, 4)
 
-		with keys_on("stock_expired_batches"):
-			self.assertEqual(self.get_stock(self.warehouse)["stock_qty"], 0)
+		self.assertEqual(self.get_stock(self.warehouse)["stock_qty"], 0)
 
 	def test_an_item_with_no_batches_is_unchanged(self):
 		self.set_bin(self.item, self.warehouse, 5)
 
-		with keys_on("stock_expired_batches"):
-			self.assertEqual(self.get_stock(self.warehouse)["stock_qty"], 5)
+		self.assertEqual(self.get_stock(self.warehouse)["stock_qty"], 5)
 
 	def test_the_quantity_never_goes_below_zero(self):
 		self.make_batches()
 		self.put_batch_stock(self.expired, 6)
 		frappe.db.set_value("Bin", get_or_make_bin(self.item, self.warehouse), "actual_qty", 2)
 
-		with keys_on("stock_expired_batches"):
-			self.assertEqual(self.get_stock(self.warehouse)["stock_qty"], 0)
+		self.assertEqual(self.get_stock(self.warehouse)["stock_qty"], 0)
 
 
 class TestBackorder(StockSeamCase):
-	def test_without_the_key_a_flagged_item_out_of_stock_is_out_of_stock(self):
-		frappe.db.set_value("Item", self.item, "custom_on_backorder", 1)
-
-		stock = self.get_stock(self.warehouse)
-
-		self.assertEqual((stock["in_stock"], stock["unlimited"]), (0, 0))
-		self.assertNotIn("backorder", stock)
-
-	def test_with_the_key_a_flagged_item_can_be_ordered_beyond_its_stock(self):
+	def test_a_flagged_item_can_be_ordered_beyond_its_stock(self):
 		frappe.db.set_value("Item", self.item, "custom_on_backorder", 1)
 		self.set_bin(self.item, self.warehouse, 2)
 
-		with keys_on("backorder"):
-			stock = self.get_stock(self.warehouse)
+		stock = self.get_stock(self.warehouse)
 
 		self.assertEqual((stock["in_stock"], stock["unlimited"], stock["backorder"]), (1, 1, 1))
 		self.assertEqual(stock["stock_qty"], 2)
 
 	def test_an_item_not_flagged_is_unchanged(self):
-		with keys_on("backorder"):
-			stock = self.get_stock(self.warehouse)
+		stock = self.get_stock(self.warehouse)
 
 		self.assertEqual((stock["in_stock"], stock["unlimited"]), (0, 0))
 		self.assertFalse(stock.get("backorder"))
@@ -265,12 +234,9 @@ class TestBackorder(StockSeamCase):
 		frappe.db.set_value("Commera Settings", None, "custom_allow_items_not_in_stock", 1)
 		frappe.clear_document_cache("Commera Settings", "Commera Settings")
 
-		with keys_on("backorder"):
-			stock = self.get_stock(self.warehouse)
-		key_off = self.get_stock(self.warehouse)
+		stock = self.get_stock(self.warehouse)
 
 		self.assertEqual((stock["in_stock"], stock["unlimited"], stock["backorder"]), (1, 1, 1))
-		self.assertEqual((key_off["in_stock"], key_off["unlimited"]), (0, 0))
 
 	def test_the_cart_accepts_a_quantity_beyond_the_stock_of_a_flagged_item(self):
 		from commera.api.cart import get_stock_shortfalls
@@ -278,9 +244,7 @@ class TestBackorder(StockSeamCase):
 		frappe.db.set_value("Item", self.item, "custom_on_backorder", 1)
 		lines = [{"variant": {"item_code": self.item}, "qty": 5, "item": {"display_name": self.item}}]
 
-		self.assertEqual(len(get_stock_shortfalls(lines)), 1)
-		with keys_on("backorder"):
-			self.assertEqual(get_stock_shortfalls(lines), [])
+		self.assertEqual(get_stock_shortfalls(lines), [])
 
 
 class TestBackorderOnThePage(StockSeamCase):
@@ -301,8 +265,7 @@ class TestBackorderOnThePage(StockSeamCase):
 	def test_a_flagged_size_out_of_stock_is_orderable_and_says_backorder(self):
 		frappe.db.set_value("Item", self.first, "custom_on_backorder", 1)
 
-		with keys_on("backorder"):
-			product, variants = self.get_variants()
+		product, variants = self.get_variants()
 
 		self.assertTrue(variants[self.first]["available"])
 		self.assertTrue(variants[self.first]["backorder"])
@@ -311,17 +274,7 @@ class TestBackorderOnThePage(StockSeamCase):
 	def test_a_flagged_size_with_stock_is_sold_as_usual(self):
 		frappe.db.set_value("Item", self.second, "custom_on_backorder", 1)
 
-		with keys_on("backorder"):
-			product, variants = self.get_variants()
-
-		self.assertNotIn("backorder", variants[self.second])
-		self.assertNotIn("backorder", product)
-
-	def test_without_the_key_an_empty_size_stays_sold_out(self):
-		frappe.db.set_value("Item", self.first, "custom_on_backorder", 1)
-
 		product, variants = self.get_variants()
 
-		self.assertFalse(variants[self.first]["available"])
-		self.assertNotIn("backorder", variants[self.first])
+		self.assertNotIn("backorder", variants[self.second])
 		self.assertNotIn("backorder", product)

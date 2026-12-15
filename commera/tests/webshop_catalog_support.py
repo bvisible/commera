@@ -1,20 +1,9 @@
 # //// Neoffice — added file (no upstream equivalent)
-"""Fixtures of the webshop catalogue tests: a test that leaves nothing behind, and a site_config key set for one block."""
-
-from contextlib import contextmanager
-from unittest.mock import patch
+"""Fixtures of the webshop catalogue tests: a test that leaves nothing behind."""
 
 import frappe
 
 from commera.tests.test_product_onboarding import ProductOnboardingTestCase
-from commera.webshop_catalog.keys import KEYS
-
-
-@contextmanager
-def keys_on(*names):
-	"""The named keys set to 1 in site_config while the block runs."""
-	with patch.dict(frappe.local.conf, {KEYS[name]: 1 for name in names}):
-		yield
 
 
 class IsolatedOnboarding(ProductOnboardingTestCase):

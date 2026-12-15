@@ -1,33 +1,25 @@
 # //// Neoffice — added file (no upstream equivalent)
-"""The Builder's site header on the shop's pages, and the shop behind the Builder's icons.
-
-A site has one header: the Builder's, set in one place. With `commera_builder_header` on, the shop's pages wear it
-(sections/header.html), and its cart, search and account open the shop's own windows, or lead to its pages when
-the visitor is on a page the shop does not render (the Builder's `shop_chrome_bridge` hook, builder/shop_bridge.py).
-"""
+"""One header for the site, the Builder's: the shop's pages wear it (sections/header.html), and its cart, search and
+account lead to the shop through the Builder's `shop_chrome_bridge` hook (builder/shop_bridge.py)."""
 
 from markupsafe import Markup
 
 from commera import guest_gates  # //// Neoffice — see get_bridge
 from commera.localization import url
-from commera.webshop_catalog.keys import is_on
 
 # //// Neoffice — a shop in quote mode takes no order: the bar's cart has nowhere to lead (guest_gates.py).
 QUOTE_MODE_STYLE = "<style>.header-icon--cart{display:none}</style>"
 
 
 def builder_header_on() -> bool:
-	"""Whether the site's pages wear the Builder's header (a Jinja method of the shop's header section)."""
-	return is_on("builder_header")
+	"""Whether the site's pages wear the Builder's header: always (a Jinja method hooks.py names)."""
+	return True
 
 
-def get_bridge(shop_page: bool = False) -> dict | None:
-	"""What the Builder's header needs to lead its cart, search and account to the shop; None while the key is off.
+def get_bridge(shop_page: bool = False) -> dict:
+	"""What the Builder's header needs to lead its cart, search and account to the shop.
 
 	`shop_page` is true when the shop renders the page: its SDK is loaded already, so it is not sent again."""
-	if not builder_header_on():
-		return None
-
 	head_html = "" if shop_page else get_sdk_html()
 	# //// Neoffice — the shop's pages say it in their header section; any other page says it here.
 	if guest_gates.is_quote_mode() and not shop_page:

@@ -1,13 +1,13 @@
 # //// Neoffice — added file (no upstream equivalent)
 
-# What the default theme shows for a product on request and for a size on backorder, and nothing more when the keys are off.
+# What the default theme shows for a product on request and for a size on backorder.
 
 import frappe
 
 from commera import sdk, seo
 from commera.sdk import catalog
 from commera.shop_themes.render import render_themed_template
-from commera.tests.webshop_catalog_support import IsolatedOnboarding, keys_on
+from commera.tests.webshop_catalog_support import IsolatedOnboarding
 from commera.utils import get_product_list
 from commera.webshop_catalog.fields import install_fields
 
@@ -62,8 +62,7 @@ class TestPriceOnRequestPage(StorefrontPageCase):
 		frappe.db.set_value("Item", self.second, "custom_price_on_request", 1)
 
 	def test_the_page_says_price_on_request_and_offers_the_contact_details(self):
-		with keys_on("price_on_request"):
-			html = render_section(self.get_product())
+		html = render_section(self.get_product())
 
 		self.assertIn(">Price on request</p>", html)
 		self.assertIn("mailto:shop@example.test", html)
@@ -72,35 +71,18 @@ class TestPriceOnRequestPage(StorefrontPageCase):
 		self.assertNotIn("calculated at checkout", html)  # there is nothing to check out
 
 	def test_a_page_on_request_can_still_be_saved_for_later(self):
-		with keys_on("price_on_request"):
-			html = render_section(self.get_product())
-
-		self.assertIn('@click="toggle_wishlist()"', html)
-
-	def test_with_the_key_off_the_page_is_the_page_it_was(self):
 		html = render_section(self.get_product())
 
-		self.assertNotIn(">Price on request</p>", html)
-		self.assertNotIn('"price_on_request": true', html)
-		self.assertNotIn("mailto:shop@example.test", html)
-		self.assertIn("add_to_cart()", html)
+		self.assertIn('@click="toggle_wishlist()"', html)
 
 	def test_the_card_price_line_says_it(self):
 		cards = get_product_list(product_list=[self.variant.name])
 
-		with keys_on("price_on_request"):
-			card = catalog.get_product_cards(cards)[0]
-			html = render_price(card)
+		card = catalog.get_product_cards(cards)[0]
+		html = render_price(card)
 
 		self.assertIn("Price on request", html)
 		self.assertNotIn("Unavailable", html)
-
-	def test_the_card_price_line_is_unchanged_with_the_key_off(self):
-		cards = get_product_list(product_list=[self.variant.name])
-
-		html = render_price(catalog.get_product_cards(cards)[0])
-
-		self.assertIn("Unavailable", html)
 
 
 class TestBackorderPage(StorefrontPageCase):
@@ -111,16 +93,10 @@ class TestBackorderPage(StorefrontPageCase):
 		frappe.db.set_value("Item", self.first, "custom_on_backorder", 1)
 
 	def test_the_size_on_backorder_is_flagged_in_the_page_data(self):
-		with keys_on("backorder"):
-			html = render_section(self.get_product())
+		html = render_section(self.get_product())
 
 		self.assertIn('"backorder": true', html)
 		self.assertIn("On backorder", html)
-
-	def test_with_the_key_off_no_size_is_flagged(self):
-		html = render_section(self.get_product())
-
-		self.assertNotIn('"backorder": true', html)
 
 	def test_search_engines_are_told_a_size_is_on_backorder(self):
 		size = {"available": True, "backorder": True}

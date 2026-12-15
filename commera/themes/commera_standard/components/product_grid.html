@@ -5,7 +5,7 @@
 {% set facets = listing.facets %}
 {% set from_handle = "" if query else (subcollection or collection or {}).handle %}
 {% set facet_filters = [("sizes", _("Size"), facets.sizes), ("colors", _("Colour"), facets.colors), ("brands", _("Brand"), facets.brands)] %}
-{#- //// Neoffice — the tags of the visible products, one more facet while `commera_tag_facet` is on (webshop_catalog/tag_facet.py). #}
+{#- //// Neoffice — the tags of the visible products, one more facet (webshop_catalog/tag_facet.py). #}
 {% if facets.tags %}{% set facet_filters = facet_filters + [("tags", _("Product tags"), facets.tags)] %}{% endif %}
 
 <form id="listing-filters" action="{{ url('/products') | e }}" x-data="listing_filters" @submit.prevent="apply()" @change="apply()">
@@ -46,9 +46,7 @@
 		</div>
 		{% endfor %}
 		{# //// Neoffice — the "In stock" filter, one tap: no panel to open for a yes or no. #}
-		{% if selected.stock_filter %}
 		<label class="pill cursor-pointer gap-2"><input type="checkbox" name="in_stock" value="1" {{ "checked" if selected.in_stock }} class="size-4">{{ _("In stock") }}</label>
-		{% endif %}
 		{#- //// Neoffice — the second-hand products, one tap, with how many a visitor finds (webshop_catalog/occasions.py). #}
 		{% if facets.condition or selected.condition %}
 		<label class="pill cursor-pointer gap-2"><input type="checkbox" name="condition" value="used" {{ "checked" if selected.condition }} class="size-4">{{ _("Second-hand") }}{% if facets.condition %}<span class="tabular text-base text-ink-gray-6">{{ facets.condition[0].count }}</span>{% endif %}</label>

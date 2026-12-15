@@ -1,7 +1,7 @@
 # //// Neoffice — added file (no upstream equivalent)
 
 # The contents the webshop had and Commera had no place for: a short and a long description, the item's
-# specifications, and videos, tabs and offers. Each part has its own key; off, the page is upstream's.
+# specifications, and videos, tabs and offers. A part that holds nothing adds nothing to the page.
 
 import re
 from pathlib import Path
@@ -10,17 +10,17 @@ import frappe
 
 from commera.sdk import catalog
 from commera.tests.test_webshop_storefront_pages import render_section
-from commera.tests.webshop_catalog_support import IsolatedOnboarding, keys_on
+from commera.tests.webshop_catalog_support import IsolatedOnboarding
 from commera.webshop_catalog.fields import install_fields
 
-CONTENT_KEYS = ("descriptions", "specifications", "videos", "tabs", "offers")
+CONTENT_PARTS = ("descriptions", "specifications", "videos", "tabs", "offers")
 
 
 class ContentCase(IsolatedOnboarding):
 	@classmethod
 	def setUpClass(cls):
 		super().setUpClass()
-		install_fields(*CONTENT_KEYS)
+		install_fields(*CONTENT_PARTS)
 		frappe.db.commit()
 
 	def setUp(self):
@@ -42,45 +42,29 @@ class ContentCase(IsolatedOnboarding):
 	def get_product(self):
 		return catalog.get_product(self.variant.route)
 
-	def get_content(self, *keys):
-		with keys_on(*keys):
-			return self.get_product().get("content", {})
+	def get_content(self):
+		return self.get_product().get("content", {})
 
 
 class TestDescriptions(ContentCase):
 	def test_the_long_description_replaces_the_item_description_on_the_page(self):
 		self.save_item(description="Plain text", custom_long_description="<p>The long story</p>")
 
-		with keys_on("descriptions"):
-			product = self.get_product()
+		product = self.get_product()
 
 		self.assertIn("The long story", product["description_html"])
 
 	def test_the_short_description_is_part_of_the_content(self):
 		self.save_item(custom_short_description="One line")
 
-		self.assertEqual(self.get_content("descriptions")["short_description"], "One line")
+		self.assertEqual(self.get_content()["short_description"], "One line")
 
 	def test_without_a_long_description_the_page_keeps_the_item_description(self):
 		self.save_item(description="Plain text")
 
-		with keys_on("descriptions"):
-			product = self.get_product()
-
-		self.assertIn("Plain text", product["description_html"])
-
-	def test_with_the_key_off_the_page_is_upstreams(self):
-		self.save_item(
-			description="Plain text",
-			custom_long_description="<p>The long story</p>",
-			custom_short_description="One line",
-		)
-
 		product = self.get_product()
 
 		self.assertIn("Plain text", product["description_html"])
-		self.assertNotIn("The long story", product["description_html"])
-		self.assertNotIn("content", product)
 
 
 class TestSpecifications(ContentCase):
@@ -92,15 +76,12 @@ class TestSpecifications(ContentCase):
 		frappe.clear_document_cache("Item", self.item.name)
 
 	def test_the_items_own_specifications_are_listed(self):
-		content = self.get_content("specifications")
+		content = self.get_content()
 
 		self.assertEqual(
 			content["specifications"],
 			[{"label": "Weight", "value": "2 kg"}, {"label": "Material", "value": "Oak"}],
 		)
-
-	def test_with_the_key_off_there_are_none(self):
-		self.assertNotIn("content", self.get_product())
 
 
 class TestBlocks(ContentCase):
@@ -111,26 +92,18 @@ class TestBlocks(ContentCase):
 		self.add_block("Tab", title="Care", content="<p>Wash cold</p>")
 		self.add_block("Offer", title="Free shipping", subtitle="Over 100", content="Until Sunday")
 
-	def test_each_block_type_follows_its_own_key(self):
-		self.assertEqual(list(self.get_content("videos")), ["videos"])
-		self.assertEqual(list(self.get_content("tabs")), ["tabs"])
-		self.assertEqual(list(self.get_content("offers")), ["offers"])
-
 	def test_a_video_without_a_source_is_left_out(self):
-		videos = self.get_content("videos")["videos"]
+		videos = self.get_content()["videos"]
 
 		self.assertEqual([video["title"] for video in videos], ["Unboxing"])
 		self.assertEqual(videos[0]["url"], "https://videos.example.test/unboxing")
 
 	def test_a_tab_and_an_offer_carry_their_text(self):
-		self.assertEqual(self.get_content("tabs")["tabs"], [{"title": "Care", "content": "<p>Wash cold</p>"}])
+		self.assertEqual(self.get_content()["tabs"], [{"title": "Care", "content": "<p>Wash cold</p>"}])
 		self.assertEqual(
-			self.get_content("offers")["offers"],
+			self.get_content()["offers"],
 			[{"title": "Free shipping", "subtitle": "Over 100", "content": "Until Sunday"}],
 		)
-
-	def test_with_the_keys_off_there_are_none(self):
-		self.assertNotIn("content", self.get_product())
 
 
 class TestThePage(ContentCase):
@@ -142,32 +115,13 @@ class TestThePage(ContentCase):
 		self.add_block("Tab", title="Care", content="<p>Wash cold</p>")
 		self.add_block("Offer", title="Free shipping", content="Until Sunday")
 
-	def render(self, *keys):
-		with keys_on(*keys):
-			return render_section(self.get_product())
-
-	def test_the_default_theme_shows_every_part_that_is_on(self):
-		html = self.render(*CONTENT_KEYS)
+	def test_the_default_theme_shows_every_part(self):
+		html = render_section(self.get_product())
 
 		for text in ("One line", "Weight", "2 kg", "Unboxing", "https://videos.example.test/unboxing"):
 			self.assertIn(text, html)
 		for text in ("Care", "Wash cold", "Free shipping", "Until Sunday"):
 			self.assertIn(text, html)
-
-	def test_a_part_that_is_off_is_not_shown(self):
-		html = self.render("tabs")
-
-		self.assertIn("Wash cold", html)
-		self.assertNotIn("One line", html)
-		self.assertNotIn("Unboxing", html)
-		self.assertNotIn("Until Sunday", html)
-		self.assertNotIn("2 kg", html)
-
-	def test_with_the_keys_off_the_page_has_no_extra_panel(self):
-		html = self.render()
-
-		self.assertNotIn("Wash cold", html)
-		self.assertNotIn('data-accordion-key="tab-', html)
 
 
 # A quote closes an HTML attribute: what follows it would be read as a new one.
@@ -179,8 +133,7 @@ ESCAPED = "A &amp; &#34;B&#34;"
 
 class TestHostileValues(ContentCase):
 	def render(self):
-		with keys_on(*CONTENT_KEYS):
-			return render_section(self.get_product())
+		return render_section(self.get_product())
 
 	def test_a_quote_in_a_video_stays_inside_its_attribute(self):
 		self.add_block(
@@ -220,8 +173,7 @@ class TestPanels(ContentCase):
 		self.add_block("Tab", title="Care", content="<p>Wash cold</p>")
 		self.add_block("Offer", title="Free shipping")
 
-		with keys_on(*CONTENT_KEYS):
-			html = render_section(self.get_product())
+		html = render_section(self.get_product())
 
 		for panel in ("specifications", "tab-1", "offers", "videos"):
 			self.assertIn(f"open === '{panel}' && 'rotate-180'", html)

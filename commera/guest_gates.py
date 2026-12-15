@@ -6,8 +6,6 @@ import frappe
 from frappe import _
 from frappe.utils import cint, format_datetime, get_datetime, now_datetime
 
-from commera.webshop_catalog.keys import is_on
-
 SETTINGS = "Webshop Settings"
 # Who walks through a shop in maintenance, as the webshop's own veil lets them.
 BYPASS_ROLES = ("System Manager", "Website Manager", "Administrator")
@@ -193,16 +191,14 @@ def hides_prices() -> bool:
 
 
 def is_quote_mode() -> bool:
-	"""Orders are requests: the webshop's checkout is off. Behind `commera_quote_mode`, since a webshop that never
-	set `enable_checkout` has it off without meaning a quote."""
-	enabled = get_setting("enable_checkout")
-	return is_on("quote_mode") and enabled is not None and not cint(enabled)
+	"""Orders are requests: the webshop's cart is on and its checkout is off. Both fields are off by default, so a shop
+	whose cart was never switched on, or a site without them, takes orders."""
+	checkout = get_setting("enable_checkout")
+	return bool(cint(get_setting("enabled"))) and checkout is not None and not cint(checkout)
 
 
 def is_in_maintenance() -> bool:
-	return is_on("maintenance") and bool(
-		cint(get_setting("maintenance_webshop")) or cint(get_setting("maintenance_website"))
-	)
+	return bool(cint(get_setting("maintenance_webshop")) or cint(get_setting("maintenance_website")))
 
 
 def can_bypass_maintenance() -> bool:

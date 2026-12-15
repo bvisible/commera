@@ -158,9 +158,9 @@ def list_products(
 	page: int = 1,
 	page_size: int = 24,
 	subcategories: list[str] | None = None,
-	in_stock: bool = False,  # //// Neoffice — behind `commera_stock_filter`
-	tags: list[str] | None = None,  # //// Neoffice — behind `commera_tag_facet`
-	condition: str | None = None,  # //// Neoffice — behind `commera_occasions`
+	in_stock: bool = False,  # //// Neoffice — the "In stock" filter (webshop_catalog/stock_filter.py)
+	tags: list[str] | None = None,  # //// Neoffice — the tags filter (webshop_catalog/tag_facet.py)
+	condition: str | None = None,  # //// Neoffice — the second-hand filter (webshop_catalog/occasions.py)
 ) -> ProductPage:
 	"""One page of published products, as the storefront grid lists them, with the facets of the whole
 	result. `collection` is a collection handle; an unknown one raises DoesNotExistError."""
@@ -180,8 +180,8 @@ def list_products(
 		"sizes": list(sizes or []),
 		"has_discount": bool(on_sale),
 		**({"in_stock": True} if in_stock else {}),  # //// Neoffice
-		**({"tags": list(tags)} if tags else {}),  # //// Neoffice — read only while its key is on
-		**({"condition": cstr(condition)} if condition else {}),  # //// Neoffice — idem
+		**({"tags": list(tags)} if tags else {}),  # //// Neoffice — the tags filter
+		**({"condition": cstr(condition)} if condition else {}),  # //// Neoffice — the second-hand filter
 		"category": "",
 		**(get_collection_filters(collection) if collection else {}),
 		**({"min_price": flt(min_price)} if min_price is not None else {}),
@@ -207,11 +207,11 @@ def list_products(
 			"facets": {
 				**get_facets(filters),
 				"price": get_market_price_facet(),
-				# //// Neoffice — the category tree with its counts, behind `commera_category_tree`.
+				# //// Neoffice — the category tree with its counts (webshop_catalog/category_pages.py).
 				**webshop_category_pages.get_facets(filters),
-				# //// Neoffice — the tags of the visible products, behind `commera_tag_facet`.
+				# //// Neoffice — the tags of the visible products (webshop_catalog/tag_facet.py).
 				**webshop_tag_facet.get_facets(filters),
-				# //// Neoffice — the second-hand products, behind `commera_occasions`.
+				# //// Neoffice — the second-hand products (webshop_catalog/occasions.py).
 				**webshop_occasions.get_facets(filters),
 			},
 		}
@@ -351,7 +351,7 @@ def get_product(handle: str, size: str | None = None) -> Product | None:
 		"title": title,
 		"vendor": vendor,  # //// Neoffice — the brand in the theme's language (see above)
 		"color": get_option_color(product_variant.attribute_value),
-		# //// Neoffice — the long page text of the webshop replaces the item description when its part is on.
+		# //// Neoffice — the long page text of the webshop replaces the item description where there is one.
 		"description_html": get_long_text(item.name, page_texts) or content["description"],
 		"images": detail["images"],
 		"collection": get_product_collection(product_variant.configurator),
@@ -370,14 +370,14 @@ def get_product(handle: str, size: str | None = None) -> Product | None:
 		"seo": get_seo(content["meta_title"], title, content["meta_description"], product_variant.noindex),
 		"updated_at": str(product_variant.modified),
 	}
-	# //// Neoffice — price on request and backorder, each behind its own key (none on by default).
+	# //// Neoffice — price on request and backorder (webshop_catalog/storefront.py).
 	product.update(webshop_storefront.get_product_flags(variants))
-	# //// Neoffice — short description, specifications, videos, tabs and offers, each behind its own key.
+	# //// Neoffice — short description, specifications, videos, tabs and offers: those that hold something.
 	if page_content := webshop_content.get_product_content(item.name):
 		product["content"] = page_content
 		if page_content.get("short_description") and page_texts.get("short_description"):
 			page_content["short_description"] = page_texts["short_description"]
-	# //// Neoffice — a text for each picture and the shop's promises, each behind its own key.
+	# //// Neoffice — a text for each picture and the shop's promises, where the shop has them.
 	if image_alts := webshop_content.get_image_alts(product_variant):
 		product["image_alts"] = image_alts
 	if trust := webshop_trust.get_trust():
@@ -421,7 +421,7 @@ def get_collection(handle: str) -> Collection | None:
 		# //// Neoffice — a parent item group has a page of its own (webshop_catalog/category_pages.py).
 		return webshop_category_pages.get_group_page(cstr(handle), get_seo)
 	collection = get_collection_shapes(rows)[0]
-	# //// Neoffice — the category's slideshow, behind its own key.
+	# //// Neoffice — the category's slideshow, where it has one.
 	collection.update(webshop_listing.get_collection_slides(rows[0].name))
 	return collection
 
@@ -497,7 +497,7 @@ def get_product_cards(cards: list[dict]) -> list[ProductCard]:
 	product_cards = [get_product_card(card, sellable, prices, units) for card in cards]
 	# //// Neoffice — the brand and the item group a card prints, in the language of the theme's address.
 	theme_content.localize_cards(product_cards)
-	# //// Neoffice — the point of each picture a cropped card keeps, behind its own key.
+	# //// Neoffice — the point of each picture a cropped card keeps, where the merchant set one.
 	positions = webshop_listing.get_image_positions([card["name"] for card in cards])
 	for product_card in product_cards:
 		if product_card["id"] in positions:
@@ -540,7 +540,7 @@ def get_product_card(
 		"rating": {"average": flt(card["average_rating"]), "count": cint(card["review_count"])},
 		"updated_at": card["modified"],
 	}
-	# //// Neoffice — price on request behind its own key (off by default).
+	# //// Neoffice — price on request (webshop_catalog/storefront.py).
 	product_card.update(webshop_storefront.get_card_flags(card, price))
 	return product_card
 
@@ -626,7 +626,7 @@ def get_variant(
 		"available": (price is not None or hidden) and bool(stock.get("in_stock")),  # //// Neoffice — hidden
 		"quantity_available": get_quantity_available(stock),
 	}
-	# //// Neoffice — price on request and backorder, each behind its own key (none on by default).
+	# //// Neoffice — price on request and backorder (webshop_catalog/storefront.py).
 	variant.update(webshop_storefront.get_variant_flags(size["item_code"], price, stock))
 	return variant
 

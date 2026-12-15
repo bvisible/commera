@@ -1,10 +1,8 @@
 # //// Neoffice — added file (no upstream equivalent)
-"""The Neoffice theme's content translations of a Website Item, a Brand and an Item Group, behind
-`commera_theme_translations`. Without the theme, the key, a language or on a failure, nothing changes."""
+"""The Neoffice theme's content translations of a Website Item, a Brand and an Item Group. Without the theme,
+a language or on a failure, nothing changes."""
 
 import frappe
-
-from commera.webshop_catalog.keys import is_on
 
 # The Style Attribute Variant field the shop shows, and the Website Item field that says it in another language.
 PRODUCT_FIELDS = {
@@ -18,9 +16,9 @@ FAILED_FLAG = "commera_theme_content_failed"
 
 
 def get_engine():
-	"""`neoffice_theme.localized`, or None: key off, no theme here, a localization pinned for an editor preview
-	(it renders a language of Commera, not the visitor's), or the theme already failed in this request."""
-	if not is_on("theme_translations") or frappe.local.cache.get(FAILED_FLAG):
+	"""`neoffice_theme.localized`, or None: no theme here, a localization pinned for an editor preview (it
+	renders a language of Commera, not the visitor's), or the theme already failed in this request."""
+	if frappe.local.cache.get(FAILED_FLAG):
 		return None
 	from commera.localization.resolver import get_pinned_localization
 
@@ -159,9 +157,9 @@ def get_item_style(row) -> str | None:
 
 
 def get_page_texts(item_style: str) -> dict[str, str]:
-	"""The long and the short text of a product's Website Item in the language of the request, for the parts
-	a page shows only when `commera_product_descriptions` is on."""
-	if not is_on("descriptions") or not get_language():
+	"""The long and the short text of a product's Website Item in the language of the request: what its page shows
+	in place of the item's description and under its title (PAGE_TEXT_FIELDS)."""
+	if not get_language():
 		return {}
 	website_item = get_website_items([item_style]).get(item_style)
 	if not website_item:

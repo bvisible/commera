@@ -1,7 +1,7 @@
 # //// Neoffice — added file (no upstream equivalent)
 
-# The shop follows the Website Item, behind `commera_website_item_sync`: a product is made, published and
-# withdrawn as its Website Item is published, changed or taken off. Commera's own pages are a working copy.
+# The shop follows the Website Item: a product is made, published and withdrawn as its Website Item is
+# published, changed or taken off. Commera's own pages are a working copy.
 
 from unittest.mock import patch
 
@@ -9,16 +9,14 @@ import frappe
 
 from commera import old_addresses
 from commera.tests.test_webshop_migration import MigrationCase
-from commera.tests.webshop_catalog_support import keys_on
 from commera.webshop_catalog import follow, migration
 
 FOLLOW_JOB = "commera.webshop_catalog.follow.sync_product"
 
 
 class FollowCase(MigrationCase):
-	def sync(self, product, *keys):
-		with keys_on("website_item_sync", *keys):
-			return follow.sync_product(product)
+	def sync(self, product):
+		return follow.sync_product(product)
 
 	def get_live_sizes(self, product):
 		return sorted(
@@ -129,8 +127,7 @@ class TestThePublicationFollowsTheWebsiteItem(FollowCase):
 			)
 		)
 
-		with keys_on("migration"):
-			migration.rollback(["pages"])
+		migration.rollback(["pages"])
 
 		self.assertFalse(
 			frappe.db.exists(
@@ -212,13 +209,6 @@ class TestThePublicationFollowsTheWebsiteItem(FollowCase):
 		self.assertEqual(self.count("Style Attribute Variant"), pages)
 		self.assertEqual(self.count("Style Attribute Configurator"), configurators)
 
-	def test_with_the_key_off_nothing_is_made(self):
-		self.publish(self.plain)
-
-		follow.sync_product(self.plain)
-
-		self.assertEqual(self.get_pages(self.plain), [])
-
 	def test_the_items_prices_and_stock_do_not_move(self):
 		self.publish(self.plain)
 		before = frappe.db.get_all(
@@ -234,8 +224,8 @@ class TestThePublicationFollowsTheWebsiteItem(FollowCase):
 
 
 class TestTheWebsiteItemQueuesItsProduct(FollowCase):
-	def queued(self, *, keys=("website_item_sync",), **website_item):
-		with keys_on(*keys), patch.object(frappe, "enqueue") as enqueue:
+	def queued(self, **website_item):
+		with patch.object(frappe, "enqueue") as enqueue:
 			self.make_website_item(**website_item)
 		return enqueue
 
@@ -259,18 +249,12 @@ class TestTheWebsiteItemQueuesItsProduct(FollowCase):
 	def test_deleting_a_website_item_queues_its_product(self):
 		website_item = self.make_website_item(self.plain, published=1)
 
-		with keys_on("website_item_sync"), patch.object(frappe, "enqueue") as enqueue:
+		with patch.object(frappe, "enqueue") as enqueue:
 			frappe.delete_doc("Website Item", website_item.name, force=True)
 
 		self.own_website_items.remove(website_item.name)
 		ours = [call for call in enqueue.call_args_list if call.args[0] == FOLLOW_JOB]
 		self.assertEqual([call.kwargs["product"] for call in ours], [self.plain])
-
-	def test_with_the_key_off_nothing_is_queued(self):
-		with patch.object(frappe, "enqueue") as enqueue:
-			self.make_website_item(self.plain, published=1)
-
-		enqueue.assert_not_called()
 
 
 class TestTheContentFollowsTheWebsiteItem(FollowCase):
@@ -342,15 +326,13 @@ class TestTheContentFollowsTheWebsiteItem(FollowCase):
 
 
 class TestTheRichContentFollowsTheWebsiteItem(FollowCase):
-	KEYS = ("descriptions", "tabs", "videos")
-
 	def setUp(self):
 		super().setUp()
 		self.publish(self.plain, short_description="Solid oak", web_long_description="<p>Made to last</p>")
 		self.edit(
 			tabs=[{"label": "Care", "content": "<p>Wash</p>"}, {"label": "Size", "content": "<p>Wide</p>"}]
 		)
-		self.sync(self.plain, *self.KEYS)
+		self.sync(self.plain)
 
 	def edit(self, **values):
 		website_item = frappe.get_doc("Website Item", {"item_code": self.plain})
@@ -362,7 +344,7 @@ class TestTheRichContentFollowsTheWebsiteItem(FollowCase):
 			else:
 				website_item.set(fieldname, value)
 		website_item.save()
-		self.sync(self.plain, *self.KEYS)
+		self.sync(self.plain)
 
 	def get_blocks(self):
 		return [
@@ -402,20 +384,11 @@ class TestTheRichContentFollowsTheWebsiteItem(FollowCase):
 	def test_an_unchanged_website_item_rewrites_nothing(self):
 		names = frappe.get_all("Commera Product Block", filters={"parent": self.plain}, pluck="name")
 
-		self.sync(self.plain, *self.KEYS)
+		self.sync(self.plain)
 
 		self.assertEqual(
 			frappe.get_all("Commera Product Block", filters={"parent": self.plain}, pluck="name"), names
 		)
-
-	def test_a_kind_whose_key_is_off_is_left_alone(self):
-		item = frappe.get_doc("Item", self.plain)
-		item.append("custom_product_blocks", {"block_type": "Offer", "title": "Own offer"})
-		item.save()
-
-		self.edit(tabs=[])
-
-		self.assertEqual(self.get_blocks(), [("Offer", "Own offer", None)])
 
 
 class TestTheAddressStaysTheWebsiteItems(FollowCase):
@@ -430,13 +403,8 @@ class TestTheAddressStaysTheWebsiteItems(FollowCase):
 	def get_route(self, product=None):
 		return frappe.db.get_value("Style Attribute Variant", {"item_style": product or self.plain}, "route")
 
-	def test_a_page_keeps_the_address_of_its_website_item(self):
+	def test_a_page_keeps_the_address_of_its_website_item_over_its_name(self):
 		self.sync(self.plain)
-
-		self.assertEqual(self.get_route(), "oak-table-x7k2q")
-
-	def test_the_address_wins_over_the_name_when_both_keys_are_on(self):
-		self.sync(self.plain, "slug_from_name")
 
 		self.assertEqual(self.get_route(), "oak-table-x7k2q")
 
@@ -471,13 +439,13 @@ class TestTheAddressStaysTheWebsiteItems(FollowCase):
 	def test_the_same_address_is_not_redirected_to_itself(self):
 		self.sync(self.plain)
 
-		self.run_migration("redirects", keys=("website_item_sync",))
+		self.run_migration("redirects")
 
 		self.assertIsNone(old_addresses.get_recorded(self.ROUTE))
 
 	def test_the_product_feed_of_the_webshop_is_not_redirected_while_it_is_on(self):
 		with patch.object(migration, "is_webshop_feed_on", return_value=True):
-			self.run_migration("redirects", keys=("website_item_sync",))
+			self.run_migration("redirects")
 
 		self.assertIsNone(old_addresses.get_recorded("feeds/google.xml"))
 
@@ -536,16 +504,10 @@ class TestTheWebsiteItemTakesTheAddressOfItsPage(FollowCase):
 		self.assertEqual(self.get_website_route(), self.NESTED)
 
 	def test_the_undo_gives_the_website_item_its_address_back(self):
-		self.run_migration("products", "pages", "publication", keys=("website_item_sync",))
+		self.run_migration("products", "pages", "publication")
 		self.assertNotEqual(self.get_website_route(), self.NESTED)
 
-		with keys_on("migration"):
-			migration.rollback(["pages"])
-
-		self.assertEqual(self.get_website_route(), self.NESTED)
-
-	def test_without_the_key_the_website_item_keeps_its_address(self):
-		self.run_migration("products", "pages", "publication", "redirects")
+		migration.rollback(["pages"])
 
 		self.assertEqual(self.get_website_route(), self.NESTED)
 
@@ -558,11 +520,3 @@ class TestTheSitemapsAreForgottenWhenAddressesMove(FollowCase):
 			self.sync(self.plain)
 
 		clear.assert_called_once()
-
-	def test_a_run_without_the_key_leaves_them(self):
-		self.publish(self.plain)
-
-		with patch.object(migration, "clear_sitemaps") as clear:
-			self.run_migration("products", "pages")
-
-		clear.assert_not_called()

@@ -8,7 +8,6 @@ from frappe.utils import cstr, flt, now
 from commera.base_prices import get_public_rates
 from commera.erpnext_import import get_kind, get_option_attribute, get_rows
 from commera.product_options import MAX_PRODUCT_OPTIONS
-from commera.webshop_catalog.keys import is_on
 
 WEBSHOP_ITEM = "Website Item"
 NEW_CONDITIONS = frozenset({"", "new", "neuf"})
@@ -19,7 +18,7 @@ BLOCKERS = {
 	"manufacturer_variants": "its variants are based on manufacturers, which a page cannot show as options",
 	"too_many_attributes": f"more than {MAX_PRODUCT_OPTIONS} attributes, the extra ones are folded into a label",
 	"not_for_sale": "an item is disabled or not for sale",
-	"not_new": "an item is not new: Commera has no condition yet",
+	"not_new": "an item has a condition the shop cannot show",
 	"gift_card": "a gift card: its balance has no place in Commera yet",
 	"no_variants": "a template with no published variant",
 }
@@ -259,14 +258,15 @@ def get_blockers(group: dict, items: dict, rates: dict) -> dict:
 
 
 def get_not_new(group: dict, items: dict, checked: list) -> list:
-	"""Items whose condition is not new, by the Website Item (what the shop showed) or by the Item itself."""
+	"""Items whose condition is none of new, second-hand or refurbished, by the Website Item (what the shop
+	showed) or by the Item itself."""
 	website_condition = {
 		row.item_code: cstr(row.get("item_condition"))
 		for row in group["website_rows"]
 		if row.get("item_condition")
 	}
-	# A second-hand unit can become a page once its condition is shown and offered (occasions.py).
-	known = NEW_CONDITIONS | USED_CONDITIONS if is_on("occasions") else NEW_CONDITIONS
+	# A second-hand or refurbished unit becomes a page: its condition is shown and offered (occasions.py).
+	known = NEW_CONDITIONS | USED_CONDITIONS
 	not_new = []
 	for code in checked:
 		conditions = [

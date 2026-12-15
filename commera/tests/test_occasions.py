@@ -1,6 +1,6 @@
 # //// Neoffice — added file (no upstream equivalent)
-"""The second-hand products of the shop: a "Second-hand" filter of the list, and the /occasions page,
-behind `commera_occasions`. A unit is second-hand when its Item says Second-hand or Refurbished."""
+"""The second-hand products of the shop: a "Second-hand" filter of the list, and the /occasions page.
+A unit is second-hand when its Item says Second-hand or Refurbished."""
 
 import re
 from unittest.mock import patch
@@ -16,7 +16,7 @@ from commera.sdk import catalog
 from commera.shop_themes import theme_resolver
 from commera.storefront_cache import bump_epochs
 from commera.tests.test_webshop_condition import WEBSHOP_FIELD
-from commera.tests.webshop_catalog_support import IsolatedOnboarding, keys_on
+from commera.tests.webshop_catalog_support import IsolatedOnboarding
 from commera.webshop_catalog import listing, preflight
 
 PRODUCT = "Style Attribute Variant"
@@ -55,13 +55,11 @@ class OccasionCase(IsolatedOnboarding):
 
 	def get_used_count(self, **arguments):
 		"""The count of the second-hand facet of a list read, `None` when the read has no such facet."""
-		with keys_on("occasions", "stock_filter"):
-			facets = catalog.list_products(page_size=1, **arguments)["facets"]
+		facets = catalog.list_products(page_size=1, **arguments)["facets"]
 		return {facet["value"]: facet["count"] for facet in facets.get("condition", [])}.get("used")
 
 	def get_listed(self, **arguments):
-		with keys_on("occasions", "stock_filter"):
-			page = catalog.list_products(page_size=48, **arguments)
+		page = catalog.list_products(page_size=48, **arguments)
 		return {card["id"] for card in page["products"]}
 
 
@@ -115,18 +113,9 @@ class TestSecondHandFilter(OccasionCase):
 
 		self.assertIsNone(self.get_used_count())
 
-	def test_with_the_key_off_there_is_no_facet_and_the_filter_is_ignored(self):
-		self.mark("Second-hand")
-		with keys_on("stock_filter"):
-			page = catalog.list_products(condition="used", page_size=48)
-
-		self.assertNotIn("condition", page["facets"])
-		self.assertEqual({card["id"] for card in page["products"]}, {self.variant.name, self.second.name})
-
 	def test_a_text_search_can_be_narrowed_and_offers_no_facet(self):
 		self.mark("Second-hand")
-		with keys_on("occasions"):
-			found = catalog.search("Colour", condition="used")
+		found = catalog.search("Colour", condition="used")
 
 		self.assertEqual({card["id"] for card in found["products"]}, {self.second.name})
 		self.assertNotIn("condition", found["facets"])
@@ -138,19 +127,13 @@ class TestSecondHandMigration(OccasionCase):
 		items = {"X": frappe._dict(item_condition=condition)}
 		return preflight.get_not_new(group, items, ["X"])
 
-	def test_a_second_hand_item_stays_blocked_while_the_key_is_off(self):
-		self.assertEqual(self.not_new("Second-hand"), ["X"])
-		self.assertEqual(self.not_new("Refurbished"), ["X"])
-
-	def test_with_the_key_on_a_second_hand_item_can_become_a_page(self):
-		with keys_on("occasions"):
-			self.assertEqual(self.not_new("Second-hand"), [])
-			self.assertEqual(self.not_new("Refurbished"), [])
-			self.assertEqual(self.not_new("New"), [])
+	def test_a_second_hand_item_can_become_a_page(self):
+		self.assertEqual(self.not_new("Second-hand"), [])
+		self.assertEqual(self.not_new("Refurbished"), [])
+		self.assertEqual(self.not_new("New"), [])
 
 	def test_a_condition_the_shop_does_not_know_stays_blocked(self):
-		with keys_on("occasions"):
-			self.assertEqual(self.not_new("Damaged"), ["X"])
+		self.assertEqual(self.not_new("Damaged"), ["X"])
 
 
 class TestOccasionsPage(OccasionCase):
@@ -174,16 +157,12 @@ class TestOccasionsPage(OccasionCase):
 		self.refresh()
 		return get_response_content(frappe.local.request.path)
 
-	def test_with_the_key_off_the_theme_leaves_the_address_to_the_merchant(self):
-		self.assertIsNone(self.find_page())
-
-		with keys_on("occasions"):
-			self.assertEqual(self.find_page()[1], listing.OCCASIONS_TEMPLATE)
+	def test_the_theme_answers_the_occasions_address(self):
+		self.assertEqual(self.find_page()[1], listing.OCCASIONS_TEMPLATE)
 
 	def test_the_page_lists_the_second_hand_products_only(self):
 		self.mark("Second-hand")
-		with keys_on("occasions"):
-			html = self.shop_page("/occasions")
+		html = self.shop_page("/occasions")
 
 		self.assertIn("<h1", html)
 		self.assertIn("Second-hand", html)
@@ -193,9 +172,8 @@ class TestOccasionsPage(OccasionCase):
 
 	def test_the_list_offers_the_filter_with_its_count_and_a_chip_to_drop_it(self):
 		self.mark("Second-hand")
-		with keys_on("occasions"):
-			page = self.shop_page()
-			narrowed = self.shop_page(condition="used")
+		page = self.shop_page()
+		narrowed = self.shop_page(condition="used")
 
 		self.assertIn('name="condition" value="used"', page)
 		self.assertIn("2 products", page)
@@ -205,13 +183,7 @@ class TestOccasionsPage(OccasionCase):
 		self.assertIsNotNone(chip)
 		self.assertNotIn("condition=", chip.group(1))
 
-	def test_with_the_key_off_the_list_has_no_second_hand_filter(self):
-		self.mark("Second-hand")
-
-		self.assertNotIn('name="condition"', self.shop_page())
-
 	def test_a_shop_with_no_second_hand_product_has_an_empty_page(self):
-		with keys_on("occasions"):
-			html = self.shop_page("/occasions")
+		html = self.shop_page("/occasions")
 
 		self.assertIn("0 products", html)

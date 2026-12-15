@@ -116,7 +116,7 @@
 					<div x-show="delivery_method === 'ship'" class="flex flex-col gap-5">
 						<template x-if="delivery_method === 'ship'">
 							<div class="flex flex-col gap-5">
-								{# //// Neoffice — the Swiss address form (key `swiss_address`) reaches the picker as `swiss`. #}
+								{# //// Neoffice — the Swiss address form (localization/street.py) reaches the picker as `swiss`. #}
 								{{ address_picker("shipping", countries, saved_addresses, other_markets, checkout_config.swiss) }}
 								<label class="flex items-center gap-2 text-md text-ink-gray-8">
 									<input type="checkbox" x-model="billing_same" class="size-4">

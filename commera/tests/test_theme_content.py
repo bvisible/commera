@@ -1,7 +1,7 @@
 # //// Neoffice — added file (no upstream equivalent)
 
-# The shop's names and texts come from the Neoffice theme's content translations (`/de/...`) behind
-# `commera_theme_translations`. The bench has no theme: a stand-in module takes the place of `neoffice_theme.localized`.
+# The shop's names and texts come from the Neoffice theme's content translations (`/de/...`). The bench has no
+# theme: a stand-in module takes the place of `neoffice_theme.localized`.
 
 import sys
 import types
@@ -22,11 +22,9 @@ from commera.sdk import catalog
 from commera.sdk.lines import LineProducts
 from commera.shop_data import translate_categories
 from commera.tests import webshop_stand_ins
-from commera.tests.webshop_catalog_support import IsolatedOnboarding, keys_on
+from commera.tests.webshop_catalog_support import IsolatedOnboarding
 from commera.utils import get_product_list
 from commera.webshop_catalog.fields import install_fields
-
-KEY = "theme_translations"
 
 
 class FakeTheme:
@@ -122,9 +120,9 @@ class TestThemeContentOnTheShop(IsolatedOnboarding):
 
 	@contextmanager
 	def in_german(self, rows=None, fails=False):
-		"""The visitor reads German, the theme holds `self.rows`, the key is on, and the descriptions are shown."""
+		"""The visitor reads German and the theme holds `self.rows`."""
 		theme = FakeTheme("de", self.rows if rows is None else rows, fails=fails)
-		with keys_on(KEY, "descriptions"), theme_installed(theme):
+		with theme_installed(theme):
 			yield theme
 
 	def get_card(self):
@@ -218,21 +216,12 @@ class TestThemeContentOnTheShop(IsolatedOnboarding):
 
 		self.assertEqual(LineProducts([code]).get_title(code, "Item name"), "Item name")
 
-	# --- nothing changes without the theme, the key or a language ------------------------------------------------
-
-	def test_with_the_key_off_the_page_is_the_page_it_was(self):
-		before = self.get_product()
-
-		with theme_installed(FakeTheme("de", self.rows)):
-			after = self.get_product()
-
-		self.assertEqual(after, before)
-		self.assertEqual(self.get_card()["title"], before["title"])
+	# --- nothing changes without the theme or a language --------------------------------------------------------
 
 	def test_without_the_theme_nothing_changes_and_nothing_fails(self):
 		before = self.get_product()
 
-		with keys_on(KEY, "descriptions"), theme_absent():
+		with theme_absent():
 			after = self.get_product()
 			self.assertEqual(theme_content.get_cache_suffix(), "")
 
@@ -242,7 +231,7 @@ class TestThemeContentOnTheShop(IsolatedOnboarding):
 	def test_in_the_sites_own_language_the_source_shows(self):
 		before = self.get_product()
 
-		with keys_on(KEY), theme_installed(FakeTheme(None, self.rows)):
+		with theme_installed(FakeTheme(None, self.rows)):
 			after = self.get_product()
 
 		self.assertEqual(after["title"], before["title"])
@@ -286,19 +275,13 @@ class TestThemeContentInTheCaches(UnitTestCase):
 
 	def test_the_locale_of_a_cache_carries_the_language_of_the_theme(self):
 		plain = sfc._locale_context()
-		with keys_on(KEY), theme_installed(FakeTheme("de")):
+		with theme_installed(FakeTheme("de")):
 			german = sfc._locale_context()
-		with keys_on(KEY), theme_installed(FakeTheme(None)):
+		with theme_installed(FakeTheme(None)):
 			own_language = sfc._locale_context()
 
 		self.assertEqual(own_language, plain)
 		self.assertEqual(german, (plain[0] + ":de", *plain[1:]))
-
-	def test_with_the_key_off_the_locale_is_the_one_it_was(self):
-		plain = sfc._locale_context()
-
-		with theme_installed(FakeTheme("de")):
-			self.assertEqual(sfc._locale_context(), plain)
 
 	def test_a_german_page_and_a_french_page_never_share_a_cache_entry(self):
 		self.addCleanup(frappe.set_user, frappe.session.user)
@@ -306,14 +289,14 @@ class TestThemeContentInTheCaches(UnitTestCase):
 		self.get_request()
 		with patch("commera.storefront_access.is_storefront_published", return_value=True):
 			plain = sfc._ssr_cache_key("products")
-			with keys_on(KEY), theme_installed(FakeTheme("de")):
+			with theme_installed(FakeTheme("de")):
 				german = sfc._ssr_cache_key("products")
-			with keys_on(KEY), theme_installed(FakeTheme(None)):
+			with theme_installed(FakeTheme(None)):
 				own_language = sfc._ssr_cache_key("products")
 			# The before_request hook builds the key from the localization it has just resolved.
 			localized = SimpleNamespace(localization=get_localization())
 			plain_page = sfc._ssr_cache_key("products", localized=localized)
-			with keys_on(KEY), theme_installed(FakeTheme("de")):
+			with theme_installed(FakeTheme("de")):
 				german_page = sfc._ssr_cache_key("products", localized=localized)
 
 		self.assertNotEqual(german, plain)
@@ -329,7 +312,7 @@ class TestThemeContentInTheCaches(UnitTestCase):
 			return {"title": "Drucker" if sfc._locale_context()[0].endswith(":de") else "Imprimante"}
 
 		def read(theme):
-			with keys_on(KEY), theme_installed(theme):
+			with theme_installed(theme):
 				return sfc.get_or_compute("theme_content_test", ("k",), ("catalog",), compute, ttl=30)
 
 		german = read(FakeTheme("de"))
@@ -345,9 +328,9 @@ class TestThemeContentInTheCaches(UnitTestCase):
 		feed = SimpleNamespace(prices=SimpleNamespace(handle="primary", cache_key="prices"))
 		plain = MerchantFeed.get_cache_key(feed)
 
-		with keys_on(KEY), theme_installed(FakeTheme("de")):
+		with theme_installed(FakeTheme("de")):
 			german = MerchantFeed.get_cache_key(feed)
-		with keys_on(KEY), theme_installed(FakeTheme(None)):
+		with theme_installed(FakeTheme(None)):
 			own_language = MerchantFeed.get_cache_key(feed)
 
 		self.assertNotEqual(german, plain)

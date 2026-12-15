@@ -69,6 +69,7 @@ class GateCase(IsolatedOnboarding):
 		frappe.db.set_single_value("Commera Settings", "storefront_published", 1)
 		self.forget_settings()
 		set_gate(
+			enabled=1,
 			show_price=1,
 			hide_price_for_guest=0,
 			login_required_to_view_products=0,

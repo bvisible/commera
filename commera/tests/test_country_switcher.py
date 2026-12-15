@@ -170,5 +170,13 @@ def render_starter_header():
 	environment = get_theme_environment(get_jenv(), [str(STARTER_THEME)])
 	section = frappe._dict(settings=frappe._dict(menu="main-menu"))
 	commera = frappe._dict(shop=frappe._dict(get_menu=lambda name: None))
-	context = {"section": section, "commera": commera, "theme": {}, "shop_name": "Linen House"}
+	# //// Neoffice — the shop's own header, which carries the picker: a configured Builder header takes its place
+	# //// Neoffice — and has languages only (shop_chrome.py).
+	context = {
+		"section": section,
+		"commera": commera,
+		"theme": {},
+		"shop_name": "Linen House",
+		"render_site_header": lambda **kwargs: "",
+	}
 	return environment.get_template("theme://sections/header.html").render(context)

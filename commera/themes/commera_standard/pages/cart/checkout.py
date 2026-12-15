@@ -2,20 +2,17 @@ import frappe
 from frappe import _
 
 from commera import seo
-from commera.localization import street  # //// Neoffice — the Swiss address key (street.py)
+from commera.localization import street  # //// Neoffice — the Swiss address form (street.py)
 from commera.localization.address_countries import AddressCountries, get_market_switches
 from commera.localization.address_states import get_address_format, get_phone_countries
 from commera.sdk import account, checkout, shop
 from commera.sdk.format import url
-from commera.webshop_catalog.keys import is_on  # //// Neoffice — the address book key
 
 no_cache = True
 
 
-# //// Neoffice — the checkout starts on the shopper's preferred addresses (`commera_address_book`); None with it off.
+# //// Neoffice — the checkout starts on the shopper's preferred addresses.
 def get_preferred_addresses(addresses):
-	if not is_on("address_book"):
-		return None
 	preferred = {"shipping": None, "billing": None}
 	for address in addresses:
 		if address.get("is_shipping_address"):
@@ -42,7 +39,7 @@ def get_context(context):
 		"country_titles": country_titles,
 		"default_address_format": get_address_format(None),
 		"phone_countries": get_phone_countries(),
-		# //// Neoffice — what a Swiss address form needs (None with `commera_swiss_address` off).
+		# //// Neoffice — what a Swiss address form needs (street.py).
 		"swiss": street.get_form_config(),
 		"saved_addresses": [address["name"] for address in context.saved_addresses],
 		"preferred": get_preferred_addresses(context.saved_addresses),  # //// Neoffice — see above
