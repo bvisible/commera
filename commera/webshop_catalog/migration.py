@@ -128,10 +128,15 @@ def check_ready():
 def run(steps=None) -> dict:
 	"""Run the steps (all, in order) and answer what each did; each step is saved before the next."""
 	check_ready()
+	return run_steps(steps)
+
+
+def run_steps(steps=None, codes=None) -> dict:
+	"""The steps for every published product, or only the named ones: what a Website Item that changes runs."""
 	journal = frappe.local.webshop_migration_journal = get_journal()
 	report = {}
 	try:
-		included, left_out = get_included_products()
+		included, left_out = get_included_products(codes)
 		for step in STEPS:
 			if steps and step not in steps:
 				continue
@@ -145,9 +150,18 @@ def run(steps=None) -> dict:
 	return report
 
 
-def get_included_products() -> tuple[list[dict], dict]:
-	"""The products to migrate, and the blockers of those left out (price on request lifts one blocker)."""
-	groups, _sizes = preflight.get_checked_groups(preflight.get_published_website_items())
+def get_included_products(codes=None) -> tuple[list[dict], dict]:
+	"""The products to migrate (only the named ones when `codes` is given), and the blockers of those left out
+	(price on request lifts one blocker)."""
+	rows = preflight.get_published_website_items()
+	if codes is not None:
+		family = set(codes) | set(
+			frappe.get_all("Item", filters={"variant_of": ["in", list(codes)]}, pluck="name")
+		)
+		rows = [row for row in rows if row.item_code in family]
+	if not rows:
+		return [], {}
+	groups, _sizes = preflight.get_checked_groups(rows)
 	included, left_out = [], {}
 	for group in groups:
 		blockers = set(group["blockers"])

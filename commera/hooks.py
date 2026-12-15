@@ -234,6 +234,11 @@ doc_events = {
 	"User": {
 		"before_insert": "commera.utils.prevent_welcome_email",
 	},
+	# //// Neoffice — the Website Item is the source of the catalogue: its product follows it (`commera_website_item_sync`).
+	"Website Item": {
+		"on_update": "commera.webshop_catalog.follow.on_website_item_change",
+		"on_trash": "commera.webshop_catalog.follow.on_website_item_change",
+	},
 	"Item Group": {
 		"before_validate": "commera.utils.set_item_group_displayname",
 		"on_update": [
