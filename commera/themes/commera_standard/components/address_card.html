@@ -20,8 +20,9 @@
 	<div x-cloak x-show="confirm_remove === address.name" role="group" aria-label="{{ _("Delete this address?") | e }}" class="mt-auto pt-3">
 		<p class="text-base font-medium text-ink-gray-9">{{ _("Delete this address?") }}</p>
 		<div class="-mx-1 mt-1 flex flex-wrap gap-2">
-			<button type="button" @click="cancel_remove()" class="button-secondary button-small min-h-10">{{ _("Keep address") }}</button>
-			<button type="button" @click="remove(address)" :disabled="busy" :aria-busy="busy === 'remove:' + address.name" class="button button-small relative min-h-10 bg-surface-red-7 text-white hover:bg-surface-red-8 dark:hover:bg-surface-red-6">{{ _("Yes, delete address") }}{{ spinner("busy === 'remove:' + address.name", "size-4 text-white") }}</button>
+			{# //// Neoffice — 44 px touch targets on a phone, like the order cancel panel. #}
+			<button type="button" @click="cancel_remove()" class="button-secondary button-small min-h-11 sm:min-h-10">{{ _("Keep address") }}</button>
+			<button type="button" @click="remove(address)" :disabled="busy" :aria-busy="busy === 'remove:' + address.name" class="button button-small relative min-h-11 bg-surface-red-7 sm:min-h-10 text-white hover:bg-surface-red-8 dark:hover:bg-surface-red-6">{{ _("Yes, delete address") }}{{ spinner("busy === 'remove:' + address.name", "size-4 text-white") }}</button>
 		</div>
 	</div>
 	{% endif %}

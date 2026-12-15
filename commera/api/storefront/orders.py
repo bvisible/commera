@@ -3,6 +3,7 @@ from frappe import _
 from frappe.rate_limiter import rate_limit
 from frappe.utils.data import cstr
 
+from commera import order_export  # //// Neoffice — the order as a spreadsheet (`commera_order_export`)
 from commera.api.storefront import rate_limited_guest_api
 from commera.sdk import account
 from commera.sdk.types import OrderTracking, ReturnOptions, ShopperOrderDetail
@@ -33,6 +34,13 @@ def request_return(name: str, items: list | str) -> ReturnOptions:
 @rate_limit(limit=300, seconds=60, user_based=True)
 def get_invoice_url(name: str) -> str | None:
 	return account.get_invoice_url(cstr(name))
+
+
+# //// Neoffice — a file, not JSON: the order page links to it; refused unless `commera_order_export` is on.
+@frappe.whitelist(methods=["GET"])
+@rate_limit(limit=30, seconds=60 * 60, user_based=True)
+def download_order_xlsx(name: str) -> None:
+	order_export.download_order_xlsx(cstr(name))
 
 
 @rate_limited_guest_api("GET", limit=120, seconds=60 * 60)

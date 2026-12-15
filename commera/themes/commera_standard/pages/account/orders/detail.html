@@ -8,7 +8,8 @@
 {% set is_owner = v.is_owner %}
 {% set address = order.shipping_address %}
 {% set order_key = frappe.form_dict.key or None %}
-{% set action_count = (1 if v.invoice_url else 0) + (1 if v.can_return else 0) + (1 if v.can_cancel else 0) %}
+{# //// Neoffice — the spreadsheet link counts among the order's actions (`commera_order_export`). #}
+{% set action_count = (1 if v.invoice_url else 0) + (1 if order_export_url else 0) + (1 if v.can_return else 0) + (1 if v.can_cancel else 0) %}
 {% set detail_config = {
 	"name": order.name,
 	"key": order_key,
@@ -83,6 +84,13 @@
 				<a href="{{ v.invoice_url | e }}" target="_blank" rel="noopener" class="button-secondary button-small min-h-11 px-3 sm:min-h-10 sm:px-4">
 					{{ icon("download", "size-4 shrink-0 text-ink-gray-6") }}
 					<span>{{ _("Invoice") }}</span>
+				</a>
+				{% endif %}
+				{# //// Neoffice — "Spreadsheet": the order as an .xlsx for the owner. #}
+				{% if order_export_url %}
+				<a href="{{ order_export_url | e }}" class="button-secondary button-small min-h-11 px-3 sm:min-h-10 sm:px-4">
+					{{ icon("download", "size-4 shrink-0 text-ink-gray-6") }}
+					<span>{{ _("Spreadsheet") }}</span>
 				</a>
 				{% endif %}
 				{% if v.can_return %}
