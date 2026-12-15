@@ -11,6 +11,7 @@ from frappe.utils.jinja import get_jenv
 from commera.sdk import account
 from commera.shop_themes.theme_resolver import get_theme_environment
 from commera.tests.test_order_access import make_website_user
+from commera.themes.commera_standard.pages.account import address as starter_address
 from commera.themes.commera_standard.pages.cart import checkout as starter_checkout
 
 STARTER_THEME = Path(__file__).resolve().parents[1] / "themes" / "commera_standard"
@@ -62,6 +63,32 @@ class TestAccountAddressBook(IntegrationTestCase):
 		self.assertIn("form.is_shipping_address", html)
 		self.assertIn("Use as my preferred delivery address", html)
 		self.assertIn("Preferred delivery address", html)
+
+	def test_a_saved_address_is_read_with_its_country_in_the_page_language(self):
+		# A saved address holds the country's record name, which is English.
+		if not frappe.db.exists("Translation", {"language": "fr", "source_text": "Switzerland"}):
+			frappe.get_doc(
+				{
+					"doctype": "Translation",
+					"language": "fr",
+					"source_text": "Switzerland",
+					"translated_text": "Suisse",
+				}
+			).insert(ignore_permissions=True)
+		saved = self.save(self.shopper, **HOME)
+		self.addCleanup(setattr, frappe.local, "lang", frappe.local.lang)
+		frappe.local.lang = "fr"
+		context = frappe._dict()
+		starter_address.get_context(context)
+
+		self.assertEqual(context.country_titles["Switzerland"], "Suisse")
+		picker = get_theme_environment(get_jenv(), [str(STARTER_THEME)]).from_string(
+			'{% from "components/macros/address_picker.html" import address_picker %}'
+			'{{ address_picker("shipping", [], [address], [], None) }}'
+		)
+		self.assertIn("Suisse", picker.render({"address": saved}))
+		card = (STARTER_THEME / "components" / "address_card.html").read_text()
+		self.assertIn("[address.country] || address.country", card)
 
 	def test_the_confirmation_is_shown_for_one_address_only(self):
 		html = render_account_address()
