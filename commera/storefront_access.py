@@ -1,8 +1,10 @@
 import functools  # //// Neoffice — site search guard
+from urllib.parse import quote  # //// Neoffice — see get_lowercase_address
 
 import frappe
 from frappe.utils import cint, cstr  # //// Neoffice — guards
 from frappe.website.utils import build_response
+from werkzeug.wrappers import Response  # //// Neoffice — see StorefrontCaseRedirect
 
 from commera import guest_gates  # //// Neoffice — guards
 from commera.api.permission import has_app_permission
@@ -102,6 +104,26 @@ def install_site_search_guard():
 
 	if not getattr(site_search.web_search, "closes_the_shop", False):
 		site_search.web_search = guard_site_search(site_search.web_search)
+	install_old_shop_guards()
+
+
+def install_old_shop_guards():
+	"""//// Neoffice — the old shop's /llms.txt names the categories and brands with their counts, and its renderer
+	answers before any of ours: where the shop is closed it steps aside, so the closed page answers."""
+	try:
+		from webshop.webshop.seo.llms import LlmsTxtRenderer
+	except ImportError:
+		return
+	if getattr(LlmsTxtRenderer.can_render, "closes_the_shop", False):
+		return
+	can_render = LlmsTxtRenderer.can_render
+
+	@functools.wraps(can_render)
+	def can_render_where_the_shop_is_open(self):
+		return get_closure() is None and can_render(self)
+
+	can_render_where_the_shop_is_open.closes_the_shop = True
+	LlmsTxtRenderer.can_render = can_render_where_the_shop_is_open
 
 
 def is_storefront_path(path: str) -> bool:
@@ -199,6 +221,37 @@ def get_buying_closure() -> str | None:
 def is_buying_path(path: str) -> bool:
 	_language, rest = strip_language_prefix("/" + path.strip("/"), include_unpublished=True)
 	return (rest or path).strip("/").split("/", 1)[0] in BUYING_SEGMENTS
+
+
+# //// Neoffice — the pages of the shop typed with capitals (/PRODUCTS, /Products/x) were answered by the old shop's
+# //// own pages, with prices, a cart and none of the gates: they go to the address the shop serves.
+CASED_SEGMENTS = STOREFRONT_SEGMENTS - {"", "index"}
+
+
+def get_lowercase_address() -> str | None:
+	"""Where a page request whose first segment has capitals goes, or None."""
+	request = getattr(frappe.local, "request", None)
+	if not request or request.method not in ("GET", "HEAD"):
+		return None
+	first, slash, rest = request.path.lstrip("/").partition("/")
+	if first == first.lower() or first.lower() not in CASED_SEGMENTS:
+		return None
+	query = frappe.safe_decode(request.query_string)
+	address = quote(f"/{first.lower()}{slash}{rest}")
+	return f"{address}?{query}" if query else address
+
+
+class StorefrontCaseRedirect:
+	"""//// Neoffice — added (guest_gates.py): see CASED_SEGMENTS."""
+
+	def __init__(self, path, http_status_code=None):
+		self.path = path
+
+	def can_render(self):
+		return get_lowercase_address() is not None
+
+	def render(self):
+		return Response(status=301, headers={"Location": get_lowercase_address()})
 
 
 class ClosedBuyingPage:

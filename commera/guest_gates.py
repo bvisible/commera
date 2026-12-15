@@ -110,6 +110,41 @@ API_CLASSES = {
 }
 METHOD_CLASS = {f"commera.{method}": kind for kind, methods in API_CLASSES.items() for method in methods}
 
+# //// Neoffice — the methods of the old shop's pages that read a price or fill a cart. A site that still holds the old
+# //// app has them open to a visitor whatever the settings say: they are refused as the buying methods are.
+OLD_SHOP_BUYING = (
+	"webshop.webshop.shopping_cart.cart.apply_loyalty_points",
+	"webshop.webshop.shopping_cart.cart.get_cart_quotation",
+	"webshop.webshop.shopping_cart.cart.get_coupon_html",
+	"webshop.webshop.shopping_cart.cart.get_loyalty_points_html",
+	"webshop.webshop.shopping_cart.cart.remove_coupon_code",
+	"webshop.webshop.shopping_cart.cart.remove_loyalty_points",
+	"webshop.webshop.shopping_cart.cart.update_cart",
+	"webshop.webshop.shopping_cart.cart.update_cart_address",
+	"webshop.webshop.shopping_cart.product_info.get_product_info_for_website",
+	"webshop.webshop.api.get_all_guest_product_info",
+	"webshop.webshop.api.get_all_variants_info",
+	"webshop.webshop.api.get_cart_recommendations",
+	"webshop.webshop.api.get_discount_items_preview",
+	"webshop.webshop.api.get_discounted_products",
+	"webshop.webshop.api.get_item_groups_html",
+	"webshop.webshop.api.get_product_filter_data",
+	"webshop.webshop.api.get_product_price_info",
+	"webshop.webshop.api.get_promotional_products",
+	"webshop.webshop.api.get_variant_grid",
+	"webshop.webshop.catalogue.sheet_api.product_sheet",
+	"webshop.webshop.quick_order.api.add_lines",
+	"webshop.webshop.quick_order.api.get_matrix",
+	"webshop.webshop.quick_order.api.resolve_code",
+	"webshop.webshop.quick_order.api.search_references",
+	"webshop.webshop.variant_selector.utils.get_attributes_and_values",
+	"webshop.webshop.variant_selector.utils.get_next_attribute_and_values",
+	"webshop.templates.pages.product_search.get_category_suggestions",
+	"webshop.templates.pages.product_search.get_product_list",
+	"webshop.templates.pages.product_search.product_search",
+	"webshop.templates.pages.product_search.search",
+)
+
 
 # What the webshop's settings say
 
@@ -260,6 +295,8 @@ def hide_card_prices(cards: list[dict]) -> list[dict]:
 
 
 def get_method_class(method: str) -> str | None:
+	if method in OLD_SHOP_BUYING:
+		return BUYING
 	return METHOD_CLASS.get(method)
 
 

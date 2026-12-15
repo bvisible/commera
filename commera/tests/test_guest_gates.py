@@ -11,7 +11,7 @@ import frappe
 from frappe.utils import set_request
 from frappe.website.serve import get_response
 
-from commera import guest_gates
+from commera import guest_gates, storefront_access
 from commera.merchant_feed import FEED_PATH
 from commera.storefront_access import guard_api_request
 from commera.tests.guest_gate_support import CUSTOMER, PRICE_DIGITS, STAFF, VISITOR, GateCase, set_gate
@@ -384,6 +384,77 @@ class TestTheApiRefusesWhatThePagesRefuse(GateCase):
 	def test_a_method_that_is_not_ours_is_left_to_frappe(self):
 		set_gate(login_required_to_view_products=1)
 		call_api(VISITOR, "frappe.auth.get_logged_user")
+
+
+class TestTheOldShopDoesNotAnswerWhatTheShopRefuses(PageCase):
+	"""The old shop's pages and methods answer beside ours: they follow the same settings."""
+
+	PRICED = "webshop.webshop.shopping_cart.product_info.get_product_info_for_website"
+	CART_WRITE = "webshop.webshop.shopping_cart.cart.update_cart"
+
+	def test_a_page_typed_with_capitals_goes_to_the_address_the_shop_serves(self):
+		for typed, goes_to in (
+			("/PRODUCTS", "/products"),
+			("/Products/some-shirt", "/products/some-shirt"),
+			("/CART/X-1", "/cart/X-1"),
+			("/Products.md", "/products.md"),
+		):
+			with self.subTest(typed=typed):
+				frappe.set_user(VISITOR)
+				set_request(method="GET", path=typed)
+				response = get_response()
+				self.assertEqual(response.status_code, 301)
+				self.assertEqual(response.headers["Location"], goes_to)
+		set_request(method="GET", path="/PRODUCTS", query_string="sort_by=price_low&min=1")
+		self.assertEqual(get_response().headers["Location"], "/products?sort_by=price_low&min=1")
+		for untouched in ("/products", "/Products-of-ours", "/account/Login"):
+			set_request(method="GET", path=untouched)
+			self.assertIsNone(storefront_access.get_lowercase_address(), untouched)
+		set_request(method="POST", path="/PRODUCTS")
+		self.assertIsNone(storefront_access.get_lowercase_address())
+
+	def test_the_methods_of_the_old_shop_that_read_a_price_or_fill_a_cart_follow_the_settings(self):
+		for method in (self.PRICED, self.CART_WRITE):
+			self.assertEqual(guest_gates.get_method_class(method), guest_gates.BUYING)
+		cases = (
+			({"login_required_to_view_products": 1}, None, frappe.PermissionError),
+			({"hide_price_for_guest": 1}, None, frappe.PermissionError),
+			({"enable_checkout": 0}, "quote_mode", frappe.PermissionError),
+			({"maintenance_webshop": 1}, "maintenance", frappe.SessionStopped),
+		)
+		for values, key, refused in cases:
+			for method in (self.PRICED, self.CART_WRITE):
+				with self.subTest(values=values, method=method):
+					set_gate(**values)
+					with keys_on(*([key] if key else [])):
+						with self.assertRaises(refused):
+							call_api(VISITOR, method)
+						if "hide_price_for_guest" in values or "login_required_to_view_products" in values:
+							call_api(CUSTOMER, method)
+					set_gate(**{field: 0 if field != "enable_checkout" else 1 for field in values})
+		call_api(VISITOR, self.PRICED)
+
+	def test_the_old_shops_llms_txt_steps_aside_where_the_shop_is_closed(self):
+		import sys
+		import types
+
+		class Renderer:
+			def can_render(self):
+				return True
+
+		module = types.ModuleType("webshop.webshop.seo.llms")
+		module.LlmsTxtRenderer = Renderer
+		with patch.dict(sys.modules, {"webshop.webshop.seo.llms": module}):
+			storefront_access.install_old_shop_guards()
+			storefront_access.install_old_shop_guards()
+			self.assertTrue(Renderer.can_render.closes_the_shop)
+			self.assertFalse(getattr(Renderer.can_render.__wrapped__, "closes_the_shop", False))
+			self.assertTrue(Renderer().can_render())
+			set_gate(login_required_to_view_products=1)
+			frappe.set_user(VISITOR)
+			self.assertFalse(Renderer().can_render())
+			frappe.set_user(CUSTOMER)
+			self.assertTrue(Renderer().can_render())
 
 
 class TestEveryGuestMethodIsClassified(GateCase):
