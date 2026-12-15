@@ -47,6 +47,7 @@ from commera.webshop_catalog import condition as webshop_condition  # //// Neoff
 from commera.webshop_catalog import content as webshop_content  # //// Neoffice — see get_product
 from commera.webshop_catalog import listing as webshop_listing  # //// Neoffice — see get_collection
 from commera.webshop_catalog import storefront as webshop_storefront  # //// Neoffice — see get_variant
+from commera.webshop_catalog import tag_facet as webshop_tag_facet  # //// Neoffice — see list_products
 from commera.webshop_catalog import trust as webshop_trust  # //// Neoffice — see get_product
 from commera.www.products.details import get_recommended_products
 
@@ -152,6 +153,7 @@ def list_products(
 	page_size: int = 24,
 	subcategories: list[str] | None = None,
 	in_stock: bool = False,  # //// Neoffice — behind `commera_stock_filter`
+	tags: list[str] | None = None,  # //// Neoffice — behind `commera_tag_facet`
 ) -> ProductPage:
 	"""One page of published products, as the storefront grid lists them, with the facets of the whole
 	result. `collection` is a collection handle; an unknown one raises DoesNotExistError."""
@@ -166,6 +168,7 @@ def list_products(
 		"sizes": list(sizes or []),
 		"has_discount": bool(on_sale),
 		**({"in_stock": True} if in_stock else {}),  # //// Neoffice
+		**({"tags": list(tags)} if tags else {}),  # //// Neoffice — read only while its key is on
 		"category": "",
 		**(get_collection_filters(collection) if collection else {}),
 		**({"min_price": flt(min_price)} if min_price is not None else {}),
@@ -193,6 +196,8 @@ def list_products(
 				"price": get_market_price_facet(),
 				# //// Neoffice — the category tree with its counts, behind `commera_category_tree`.
 				**webshop_category_pages.get_facets(filters),
+				# //// Neoffice — the tags of the visible products, behind `commera_tag_facet`.
+				**webshop_tag_facet.get_facets(filters),
 			},
 		}
 

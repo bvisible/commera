@@ -5,6 +5,8 @@
 {% set facets = listing.facets %}
 {% set from_handle = "" if query else (subcollection or collection or {}).handle %}
 {% set facet_filters = [("sizes", _("Size"), facets.sizes), ("colors", _("Colour"), facets.colors), ("brands", _("Brand"), facets.brands)] %}
+{#- //// Neoffice — the tags of the visible products, one more facet while `commera_tag_facet` is on (webshop_catalog/tag_facet.py). #}
+{% if facets.tags %}{% set facet_filters = facet_filters + [("tags", _("Tags"), facets.tags)] %}{% endif %}
 
 <form id="listing-filters" action="{{ url('/products') | e }}" x-data="listing_filters" @submit.prevent="apply()" @change="apply()">
 	{# //// Neoffice — the theme escapes nothing by itself: the searched words come from the address. #}

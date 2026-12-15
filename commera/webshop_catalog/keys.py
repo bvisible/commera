@@ -32,6 +32,7 @@ KEYS = {
 	"listed_addresses": "commera_listed_addresses",
 	"theme_translations": "commera_theme_translations",
 	"category_tree": "commera_category_tree",
+	"tag_facet": "commera_tag_facet",
 }
 
 # The keys a shopper read carries only while a part is switched on (NotRequired in `commera/sdk/types.py`):

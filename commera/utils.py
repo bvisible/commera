@@ -35,7 +35,10 @@ from commera.webshop_catalog import (
 	ranking as webshop_ranking,  # //// Neoffice — see get_product_list_qb_with_total
 )
 from commera.webshop_catalog import stock as webshop_stock  # //// Neoffice — see get_available_stocks
-from commera.webshop_catalog import stock_filter  # //// Neoffice — see filtered_products_query
+from commera.webshop_catalog import (
+	stock_filter,  # //// Neoffice — see filtered_products_query
+	tag_facet,  # //// Neoffice — see filtered_products_query
+)
 
 # Ceiling for any IN (...) list this app sends to MariaDB/Postgres.
 IN_CLAUSE_CHUNK_SIZE = 1000
@@ -418,6 +421,9 @@ def filtered_products_query(filters=None, product_list=None, *, join_sizes=True,
 	# //// Neoffice — the "In stock" filter (webshop_catalog/stock_filter.py).
 	if stock_filter.is_asked(filters):
 		query = query.where(style_attribute_variant.name.isin(stock_filter.get_in_stock_products() or [""]))
+	# //// Neoffice — the tags filter (webshop_catalog/tag_facet.py): the pages that carry any chosen tag.
+	if tag_facet.is_asked(filters):
+		query = query.where(tag_facet.variant_has_tags(style_attribute_variant, filters["tags"]))
 	return query
 
 

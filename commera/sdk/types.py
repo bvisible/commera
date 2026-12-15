@@ -408,6 +408,8 @@ class ProductFacets(TypedDict):
 	price: PriceFacet
 	# //// Neoffice — present only while `commera_category_tree` is on, and not on a text search.
 	categories: NotRequired[list[CategoryFacet]]
+	# //// Neoffice — present only while `commera_tag_facet` is on, and when a visible product carries a tag.
+	tags: NotRequired[list[FacetValue]]
 
 
 class ProductPage(TypedDict):
