@@ -68,7 +68,7 @@ WEBSHOP_FIELDS = (
 	"route",
 )
 # Where the journal keeps the old values of each doctype it changes.
-OLD_VALUES = {PAGE: "fields", "Item": "items", IMAGE: "image_alts"}
+OLD_VALUES = {PAGE: "fields", "Item": "items", IMAGE: "image_alts", "Website Item": "website_items"}
 CHILD_TABLES = {
 	"videos": "Website Item Video",
 	"tabs": "Website Item Tabbed Section",
@@ -552,6 +552,7 @@ def apply_page_data(product_codes: list, journal: dict | None = None, is_run: bo
 			"names",
 			"meta",
 			"routes",
+			"addresses",
 			"images",
 			"alts",
 			"ranking",
@@ -672,6 +673,8 @@ def write_page(
 		counts["routes"] += set_value(journal, PAGE, page, "route", kept)
 	elif is_on("slug_from_name"):
 		counts["routes"] += set_route(journal, page)
+	if is_first and is_on("website_item_sync"):
+		counts["addresses"] += set_website_item_route(journal, page, row)
 	if row.get("ranking") and ranking.is_ready():
 		counts["ranking"] += set_value(journal, PAGE, page, ranking.FIELD, row["ranking"])
 	if is_on("image_focus") and listing.has_field(PAGE, listing.FOCUS_FIELD):
@@ -696,6 +699,18 @@ def get_kept_route(page: str, row: dict) -> str | None:
 	if not route or "/" in route or frappe.db.exists(PAGE, {"route": route, "name": ["!=", page]}):
 		return None
 	return route
+
+
+def set_website_item_route(journal: dict, page: str, row: dict) -> int:
+	"""The Website Item takes the address of the page that shows it. The sitemap, the product feed and IndexNow read
+	its address, so they point where Commera answers; the address it had leads to the page (`redirect_products`)."""
+	route = frappe.db.get_value(PAGE, page, "route")
+	wanted = f"{old_addresses.PRODUCT_PREFIX}{route}"
+	if not route or cstr(row.get("route")).strip("/") == wanted:
+		return 0
+	if frappe.db.exists("Website Item", {"route": wanted, "name": ["!=", row["name"]]}):
+		return 0
+	return set_value(journal, "Website Item", row["name"], "route", wanted)
 
 
 def set_route(journal: dict, page: str) -> int:
@@ -1153,10 +1168,13 @@ def undo_reviews(journal: dict) -> dict:
 
 def run_redirects(journal, included, left_out) -> dict:
 	"""Each address the webshop served leads, for good, to what Commera shows there."""
+	codes = [group["product"] for group in included]
 	with Tracker(journal, "redirects", (old_addresses.DOCTYPE,)):
+		if frappe.flags.get(FOLLOW_FLAG):
+			return {"products": redirect_products(journal, codes)}
 		return {
 			"pages": sum(old_addresses.remember(old, new) for old, new in get_page_redirects().items()),
-			"products": redirect_products(),
+			"products": redirect_products(journal, codes),
 			"categories": redirect_categories(),
 			"brands": redirect_brands(),
 		}
@@ -1191,20 +1209,27 @@ def get_page_redirects() -> dict[str, str]:
 	}
 
 
-def redirect_products() -> int:
+def redirect_products(journal: dict, product_codes=None) -> int:
+	"""Each address a Website Item had, or has, leads to the page that shows it (only the named products when given)."""
+	filters = {"published": 1, "route": ["is", "set"]}
+	if product_codes is not None:
+		family = set(product_codes) | set(
+			frappe.get_all("Item", filters={"variant_of": ["in", list(product_codes)]}, pluck="name")
+		)
+		filters["item_code"] = ["in", sorted(family)]
 	rows = frappe.get_all(
-		"Website Item",
-		filters={"published": 1, "route": ["is", "set"]},
-		fields=["item_code", "route"],
-		limit_page_length=0,
+		"Website Item", filters=filters, fields=["name", "item_code", "route"], limit_page_length=0
 	)
+	before = journal.get("pages", {}).get("website_items", {})
 	count = 0
 	for row in rows:
-		if route := get_published_route(row.item_code):
-			# //// Neoffice — an address the page kept answers itself: nothing to redirect
-			if row.route.strip("/") == f"{old_addresses.PRODUCT_PREFIX}{route}":
-				continue
-			count += old_addresses.remember(row.route, f"/products/{route}")
+		if not (route := get_published_route(row.item_code)):
+			continue
+		# //// Neoffice — an address a page kept answers itself: nothing to redirect
+		new = f"{old_addresses.PRODUCT_PREFIX}{route}"
+		for old in {row.route, before.get(row.name, {}).get("route")}:
+			if old and old.strip("/") != new:
+				count += old_addresses.remember(old, f"/{new}")
 	return count
 
 

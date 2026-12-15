@@ -395,3 +395,65 @@ class TestTheAddressStaysTheWebsiteItems(FollowCase):
 			self.run_migration("redirects")
 
 		self.assertEqual(old_addresses.get_recorded("feeds/google.xml"), "/feeds/google-merchant.xml")
+
+
+class TestTheWebsiteItemTakesTheAddressOfItsPage(FollowCase):
+	"""The sitemap, the product feed and IndexNow read the Website Item's address: it is where Commera answers."""
+
+	NESTED = "products/chairs/oak-table-x7k2q"
+
+	def setUp(self):
+		super().setUp()
+		self.publish(self.plain, route=self.NESTED)
+
+	def get_website_route(self):
+		return frappe.db.get_value("Website Item", {"item_code": self.plain}, "route")
+
+	def get_page_route(self):
+		return frappe.db.get_value("Style Attribute Variant", {"item_style": self.plain}, "route")
+
+	def test_a_nested_address_becomes_the_one_of_the_page(self):
+		self.sync(self.plain)
+
+		self.assertEqual(self.get_website_route(), f"products/{self.get_page_route()}")
+
+	def test_the_old_address_leads_to_the_new_one(self):
+		self.sync(self.plain)
+
+		self.assertEqual(old_addresses.get_recorded(self.NESTED), f"/products/{self.get_page_route()}")
+
+	def test_a_second_sync_changes_nothing(self):
+		self.sync(self.plain)
+		route = self.get_website_route()
+		modified = frappe.db.get_value("Website Item", {"item_code": self.plain}, "modified")
+
+		self.sync(self.plain)
+
+		self.assertEqual(self.get_website_route(), route)
+		self.assertEqual(frappe.db.get_value("Website Item", {"item_code": self.plain}, "modified"), modified)
+
+	def test_an_address_another_website_item_holds_is_not_taken(self):
+		self.sync(self.plain)
+		page_route = self.get_page_route()
+		other = self.make_priced_plain_item()
+		self.publish(other, route="products/chairs/other-x7k2q")
+		frappe.db.set_value("Website Item", {"item_code": other}, "route", f"products/{page_route}")
+		frappe.db.set_value("Website Item", {"item_code": self.plain}, "route", self.NESTED)
+
+		self.sync(self.plain)
+
+		self.assertEqual(self.get_website_route(), self.NESTED)
+
+	def test_the_undo_gives_the_website_item_its_address_back(self):
+		self.run_migration("products", "pages", "publication", keys=("website_item_sync",))
+		self.assertNotEqual(self.get_website_route(), self.NESTED)
+
+		with keys_on("migration"):
+			migration.rollback(["pages"])
+
+		self.assertEqual(self.get_website_route(), self.NESTED)
+
+	def test_without_the_key_the_website_item_keeps_its_address(self):
+		self.run_migration("products", "pages", "publication", "redirects")
+
+		self.assertEqual(self.get_website_route(), self.NESTED)

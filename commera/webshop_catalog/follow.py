@@ -13,7 +13,7 @@ from commera.commera_ecommerce.doctype.bulk_publish_variants.bulk_publish_varian
 from commera.webshop_catalog import migration, preflight
 from commera.webshop_catalog.keys import is_on
 
-FOLLOW_STEPS = ("products", "categories", "pages", "publication")
+FOLLOW_STEPS = ("products", "categories", "pages", "publication", "redirects")
 
 
 def get_product_code(item_code: str) -> str:
@@ -45,9 +45,20 @@ def sync_product(product: str) -> dict:
 		return {"withdrawn": withdraw(product)}
 	frappe.flags[migration.FOLLOW_FLAG] = True
 	try:
-		return migration.run_steps(FOLLOW_STEPS, [product])
+		report = migration.run_steps(FOLLOW_STEPS, [product])
 	finally:
 		frappe.flags[migration.FOLLOW_FLAG] = False
+	clear_sitemaps()
+	return report
+
+
+def clear_sitemaps():
+	"""The webshop's sitemaps are cached: they read the Website Item's address, which may just have changed."""
+	try:
+		from webshop.webshop.seo.sitemaps import clear_caches
+	except ImportError:
+		return
+	clear_caches()
 
 
 def withdraw(product: str) -> int:
