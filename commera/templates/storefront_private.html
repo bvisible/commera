@@ -7,7 +7,8 @@
 	<title>{{ (store_name or _("Coming soon")) | e }}</title>
 	{% if favicon %}<link rel="icon" href="{{ favicon }}">{% endif %}
 	<style>
-		:root { color-scheme: light dark; }
+		/* //// Neoffice — light only, as the storefront: the closed-shop page does not follow a dark device. */
+		:root { color-scheme: light; }
 		body {
 			margin: 0;
 			min-height: 100vh;
@@ -23,11 +24,7 @@
 		p { margin: 0.75rem 0 0; color: #525252; line-height: 1.5; }
 		a { color: inherit; }
 		.staff { margin-top: 2.5rem; font-size: 0.875rem; color: #737373; }
-		@media (prefers-color-scheme: dark) {
-			body { background: #171717; color: #fafafa; }
-			p { color: #a3a3a3; }
-			.staff { color: #8a8a8a; }
-		}
+		/* //// Neoffice — the dark-device block that stood here is gone: the closed-shop page is light only. */
 	</style>
 </head>
 <body>

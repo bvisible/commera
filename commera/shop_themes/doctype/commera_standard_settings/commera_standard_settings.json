@@ -44,6 +44,7 @@
   {
    "fieldname": "color_scheme",
    "fieldtype": "Select",
+   "hidden": 1,
    "label": "Colour Scheme",
    "options": "System\nLight\nDark",
    "default": "System"

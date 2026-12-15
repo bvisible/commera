@@ -1,7 +1,8 @@
 <!DOCTYPE html>
 {# A context built outside the website renderer can lack localization. #}
 {% set localization = localization if localization is defined else get_localization() -%}
-<html lang="{{ localization.language.code }}" dir="{{ localization.language.direction }}" data-color-scheme="{{ theme.color_scheme or 'System' }}" data-corners="{{ theme.corners or 'Default' }}">
+{# //// Neoffice — the storefront is light only: our Builder pages have no dark mode, so a shop that turned dark on a visitor's device sat next to light pages of the same site. The "Colour Scheme" choice is hidden and ignored; dark comes back as one decision for the shop and the Builder together. #}
+<html lang="{{ localization.language.code }}" dir="{{ localization.language.direction }}" data-color-scheme="Light" data-corners="{{ theme.corners or 'Default' }}">
 {% from "templates/macros/seo.html" import seo_meta, json_ld_block %}
 {% set favicon = get_brand_assets().favicon %}
 {% set google_fonts = [theme.font, theme.heading_font] | select | unique | list %}
@@ -10,16 +11,8 @@
 	<meta charset="UTF-8">
 	<meta name="viewport" content="width=device-width, initial-scale=1.0">
 	<script>
-		(() => {
-			const root = document.documentElement;
-			const query = matchMedia('(prefers-color-scheme: dark)');
-			const apply = () => {
-				const scheme = root.dataset.colorScheme;
-				root.dataset.theme = scheme === 'System' ? (query.matches ? 'dark' : 'light') : scheme.toLowerCase();
-			};
-			apply();
-			query.addEventListener('change', apply);
-		})();
+		//// Neoffice — light only (see the note above the <html> tag): no device reading, no listener.
+		document.documentElement.dataset.theme = 'light';
 	</script>
 
 	{% block seo %}{{ seo_meta(seo if seo is defined and seo else seo_page_meta()) }}{% endblock %}

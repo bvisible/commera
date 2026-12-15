@@ -38,6 +38,7 @@ Upstream asks Frappe 16; `version-15` runs on Frappe 15 through the shims of `co
 | `commera/commera_ecommerce/doctype/commera_old_address/commera_old_address.json` | **Added file** (JSON takes no comment). The addresses the shop used to serve, answered 301 by `commera/old_addresses.py` | Nothing upstream to merge with. |
 | `commera/commera_ecommerce/doctype/commera_settings/commera_settings.json` | The check `search_supplier_references` (tab Search): a supplier's reference typed whole finds the product (`commera/search/references.py`). Off by default | Keep the field after `search_content_fields`. |
 | `commera/commera_ecommerce/doctype/commera_collection/commera_collection.json` | `Commera Admin` creates, writes and deletes collections (upstream: read and export only, so a merchant without System Manager could not even rename one in the dashboard) | Keep the three rights on the `Commera Admin` row, and `modified` newer than upstream's. |
+| `commera/shop_themes/doctype/commera_standard_settings/commera_standard_settings.json` | The field `color_scheme` (Colour Scheme) is `hidden`: the storefront is light only, `themes/commera_standard/components/base.html` ignores the choice (our Builder pages have no dark mode, so a dark shop sat next to light pages of the same site). | Keep `hidden` while the shop is light only. When dark mode comes back, for the shop and the Builder together, remove it and restore the script of `base.html` (marked there). |
 
 ### Build artifacts — mark the SOURCE, never the artifact
 
