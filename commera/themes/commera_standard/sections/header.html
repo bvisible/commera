@@ -7,6 +7,13 @@
 {% set menu_items = main_menu["items"] if main_menu else [] %}
 {% set logo_at_start = section.settings.logo_position == "start" %}
 
+{# //// Neoffice — one header for the site: with `commera_builder_header` on, the Builder's site header takes this one's place (its
+   //// cart, search and account open this shop's windows; shop_chrome.py). Without the Builder, or while it has no header
+   //// configured, the shop keeps its own. #}
+{%- set builder_bar = render_site_header(standalone=True, shop_page=True) if (render_site_header is defined and builder_header_on()) else "" -%}
+{% if builder_bar | trim %}
+{{ builder_bar }}
+{% else %}
 <header x-data="{ scrolled: false }" @scroll.window.passive="scrolled = scrollY > 8" class="sticky top-0 z-40">
 	<div aria-hidden="true" :class="scrolled ? 'border-outline-gray-2 bg-surface-base/95 backdrop-blur-md backdrop-saturate-150' : 'border-transparent bg-surface-base'" class="absolute inset-0 -z-10 border-b transition-[background-color,border-color,backdrop-filter] duration-300"></div>
 	{# //// Neoffice — minmax(0,1fr) on both sides: with 1fr a menu of dozens of entries widened its column to thousands of pixels and pushed the logo and the cart off the screen #}
@@ -97,3 +104,5 @@
 	</div>
 	{% include "components/mobile_menu.html" %}
 </header>
+{# //// Neoffice — closes the branch that keeps the shop's own header #}
+{% endif %}

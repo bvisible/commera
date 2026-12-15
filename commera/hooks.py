@@ -625,6 +625,8 @@ jinja = {
 		"commera.search.typeahead.get_typeahead",
 		"commera.sdk.format.product_url",
 		"commera.seo_jinja",
+		# //// Neoffice — the shop's header section asks whether the Builder's header takes its place (shop_chrome.py).
+		"commera.shop_chrome.builder_header_on",
 		"commera.shop_data.get_header_data",
 		"commera.shop_data.get_storefront_menu",
 		"commera.store_frame.get_shop_details",
@@ -1097,6 +1099,10 @@ website_components = [
 		"category": "E-commerce",
 	},
 ]
+
+# //// Neoffice — the Builder's site header leads its cart, search and account to the shop: the bridge the Builder reads
+# //// (builder/shop_bridge.py). Answers None while `commera_builder_header` is off.
+shop_chrome_bridge = "commera.shop_chrome.get_bridge"
 
 # //// Neoffice — a site that has not switched Commera on (site_config `commera_active`) sees none of the hooks above.
 # See dormant.py. A hook added here is hidden the same way; nothing else to do.
