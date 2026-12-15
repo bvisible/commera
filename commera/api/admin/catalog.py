@@ -737,6 +737,9 @@ def get_pricing_rows(
 @frappe.read_only()
 def get_product(item_template: str):
 	"""Everything one product's edit screen needs, in one call."""
+	# //// Neoffice — imported here: the migration reads this module, so a top-level import is circular
+	from commera.webshop_catalog.follow import get_website_item
+
 	frappe.has_permission("Item", doc=item_template, ptype="read", throw=True)
 
 	template = frappe.db.get_value(
@@ -874,6 +877,8 @@ def get_product(item_template: str):
 			for row in variants
 		],
 		"recent_sales": get_recent_product_sales(item_codes),
+		# //// Neoffice — the Website Item the product follows: the screen says what is set there
+		"website_item": get_website_item(item_template),
 	}
 
 

@@ -51,6 +51,18 @@ def sync_product(product: str) -> dict:
 	return report
 
 
+def get_website_item(product: str) -> str | None:
+	"""The published Website Item the product follows (its own, else its first variant's), for the seller's screen."""
+	if not is_on("website_item_sync") or not frappe.db.exists("DocType", "Website Item"):
+		return None
+	for codes in ([product], frappe.get_all("Item", filters={"variant_of": product}, pluck="name")):
+		if name := frappe.db.get_value(
+			"Website Item", {"item_code": ["in", codes], "published": 1}, "name", order_by="name asc"
+		):
+			return name
+	return None
+
+
 def withdraw(product: str) -> int:
 	"""The pages this tool made leave the shop; they stay, for the day the product comes back."""
 	made = migration.get_journal().get("products", {}).get("created", {}).get(migration.PAGE, [])

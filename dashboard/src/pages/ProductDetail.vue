@@ -16,6 +16,7 @@ import ProductPricing from '../components/product/ProductPricing.vue'
 import ProductOrganization from '../components/product/ProductOrganization.vue'
 import ProductSummaryPanel from '../components/product/ProductSummaryPanel.vue'
 import ProductNeedsStock from '../components/product/ProductNeedsStock.vue'
+import ProductWebsiteItemNotice from '../components/product/ProductWebsiteItemNotice.vue' // //// Neoffice — see its header
 import ProductSectionNav from '../components/product/ProductSectionNav.vue'
 import { hasNoStock, lowStockRows, unitsToShip } from '../components/product/productDetail'
 import PluginActionDialog from '../components/PluginActionDialog.vue'
@@ -543,6 +544,8 @@ const loadFailure = computed(() =>
         <PageBody width="narrow">
           <p v-if="isMobile && isTitleCut" class="mb-2 break-words text-xl-semibold text-ink-gray-9" dir="auto">{{ product.title }}</p>
           <ProductSectionNav class="mb-2" :sections="sections" />
+          <!-- //// Neoffice — says the product follows its Website Item, when it does -->
+          <ProductWebsiteItemNotice class="mb-4" :website-item="product.website_item" />
           <div v-if="publishBlocker || showsGlance || (!hasRail && isDirty && hasErrors)" class="mb-4 space-y-2">
             <Alert v-if="publishBlocker" theme="amber" :title="publishBlocker" :primary-action="addPriceAction" />
             <!-- red-7, the field errors' red (style.css), so this line and "Enter a title." under it
