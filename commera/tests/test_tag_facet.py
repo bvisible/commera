@@ -220,6 +220,20 @@ class TestShopPage(TagCase):
 		self.assertIsNotNone(chip)
 		self.assertNotIn("tags=", chip.group(1))
 
+	def test_a_tag_with_quotes_and_an_ampersand_is_written_out_whole(self):
+		name = f"Q\"uote & 'x {self.suffix}"
+		self.tag(name, PRODUCT, self.variant.name)
+		with keys_on("tag_facet"):
+			page = self.shop_page()
+			narrowed = self.shop_page(tags=name)
+
+		escaped = f"Q&#34;uote &amp; &#39;x {self.suffix}"
+		self.assertIn(f'value="{escaped}"', page)
+		self.assertIn(f"<bdi>{escaped}</bdi>", page)
+		self.assertNotIn('value="Q"uote', page)
+		self.assertIn(f'value="{escaped}" checked', narrowed)
+		self.assertIn("1 product", narrowed)
+
 	def test_with_the_key_off_the_list_has_no_tags_pill(self):
 		self.tag(self.summer, PRODUCT, self.variant.name)
 
