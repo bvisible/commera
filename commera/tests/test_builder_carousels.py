@@ -11,6 +11,7 @@ from frappe.utils.jinja import get_jenv
 
 from commera.localization import url
 from commera.sdk.format import money_html, product_url
+from commera.tests.test_dormant import load_hooks, site_config
 from commera.tests.webshop_catalog_support import IsolatedOnboarding
 
 PRODUCTS = "commera/templates/includes/product_carousel.html"
@@ -459,7 +460,9 @@ class TestBuilderDeclaration(CarouselCase):
 
 		for path, entry in components.items():
 			theirs = bridge[path.rsplit("/", 1)[-1]]
-			self.assertEqual(list(entry["params"]), list(theirs.params))
+			# The one thing Commera adds: its categories listed in the "Only this category" box
+			ours = [{k: v for k, v in param.items() if k != "choices_from"} for param in entry["params"]]
+			self.assertEqual(ours, list(theirs.params))
 			for key in ("label", "shows", "note", "help", "category"):
 				self.assertEqual(entry.get(key, ""), getattr(theirs, key), key)
 			self.assertEqual(tuple(entry["pages"]), theirs.pages)
@@ -482,6 +485,43 @@ class TestBuilderDeclaration(CarouselCase):
 		with patch("frappe.get_installed_apps", return_value=["frappe", "commera"]):
 			with patch.dict(frappe.local.conf, {"commera_builder_blocks": 0}):
 				self.assertTrue(check())
+
+	def test_a_site_that_has_not_switched_commera_on_declares_none_of_the_blocks(self):
+		with site_config(0):
+			asleep = {entry["path"] for entry in load_hooks().get("website_components", [])}
+		with site_config(1):
+			awake = {entry["path"] for entry in load_hooks().get("website_components", [])}
+
+		self.assertFalse({PRODUCTS, BRANDS} & asleep)
+		self.assertTrue({PRODUCTS, BRANDS} <= awake)
+
+	def test_the_category_is_picked_from_the_categories_of_the_shop(self):
+		group = frappe.new_doc("Item Group")
+		group.item_group_name = f"Boots {self.suffix}"
+		group.parent_item_group = self.get_root_group()
+		group.custom_displayname = group.item_group_name
+		group.insert()
+		self.make_product("Boot", item_group=group.name)
+		listed = self.make_collection([self.make_product("Filed")])
+		off = frappe.new_doc("Commera Collection")
+		off.title = f"Retired {self.suffix}"
+		off.enabled = 0
+		off.insert()
+
+		param = next(p for p in self.components()[PRODUCTS]["params"] if p["name"] == "carousel_item_group")
+		values = [choice["value"] for choice in frappe.get_attr(param["choices_from"])()]
+
+		self.assertIn(listed, values)
+		self.assertIn(group.name, values)
+		self.assertNotIn(off.title, values)
+		self.assertEqual(len(values), len(set(values)))
+
+	def test_a_category_the_list_does_not_hold_is_still_drawn_as_a_stored_page_wrote_it(self):
+		filed = self.make_product("Filed")
+		collection = self.make_collection([filed])
+		frappe.db.set_value("Commera Collection", collection, "enabled", 1)
+
+		self.assertEqual(self.titles(carousel_item_group=collection), ["Filed"])
 
 	def test_the_product_check_asks_for_pictures_among_the_newest_products(self):
 		check = frappe.get_attr(self.components()[PRODUCTS]["data_check"])

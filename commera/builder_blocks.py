@@ -131,6 +131,26 @@ def get_category_condition(variant, name: str):
 	return condition
 
 
+def get_category_choices() -> list[dict]:
+	"""What the "Only this category" box of the product carousel offers: the shop's enabled collections, then the item
+	groups its published products sit in, each once. A collection and an item group are told apart by nothing in the
+	tag (`get_category_condition` reads both), so the box lists them together under the name the shop shows."""
+	choices = {}
+	for title in frappe.get_all(CATEGORY, filters={"enabled": 1}, pluck="title", order_by="title"):
+		choices[title] = title
+	groups = frappe.get_all(
+		"Style Attribute Variant",
+		filters={"is_published": 1, "item_group": ("is", "set")},
+		pluck="item_group",
+		distinct=True,
+		order_by="item_group",
+	)
+	for group in groups:
+		label = frappe.db.get_value("Item Group", group, "custom_displayname")
+		choices.setdefault(group, label or group)
+	return [{"value": value, "label": label} for value, label in choices.items()]
+
+
 def get_picture_query(variant):
 	picture = DocType("Website Slideshow Item")
 	return (

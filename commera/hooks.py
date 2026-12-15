@@ -995,6 +995,8 @@ website_components = [
 				"type": "str",
 				"default": "",
 				"about": "only the products of that category, by its exact name",
+				# //// Neoffice — the box lists the shop's categories (collections, then item groups) instead of a free text.
+				"choices_from": "commera.builder_blocks.get_category_choices",
 			},
 			{
 				"name": "show_discounted_only",
