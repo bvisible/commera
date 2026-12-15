@@ -60,7 +60,8 @@
 							<span class="field-label">{{ _("Canton") }}</span>
 							{% call select('name="state" x-model="form.state" required autocomplete="address-level1"', "mt-2") %}
 								<option value="">{{ _("Select") }}</option>
-								<template x-for="name in Object.values(swiss.cantons)" :key="name"><option :value="name" x-text="name"></option></template>
+								{# //// Neoffice — each option selects itself: they are drawn after the model is set, and a `required` select left empty refuses the save of an address that has its canton. #}
+								<template x-for="name in Object.values(swiss.cantons)" :key="name"><option :value="name" :selected="name === form.state" x-text="name"></option></template>
 							{% endcall %}
 						</label>
 						{{ country_select() }}

@@ -249,6 +249,13 @@ class TestSwissAddress(IntegrationTestCase):
 		self.assertIn('x-if="!swiss_form', account_form)
 		self.assertIn("Apartment, suite, etc.", account_form)
 
+	def test_the_canton_of_a_saved_address_is_selected_when_it_is_edited(self):
+		# The options are drawn after the model is set, so each one selects itself: a `required` select left
+		# empty would refuse the save of an address that already has its canton.
+		html = render_account_address(SWISS_FORM)
+
+		self.assertIn(':selected="name === form.state"', html)
+
 	def test_a_site_without_the_number_field_asks_for_one_street_and_number_line(self):
 		html = render_account_address({**SWISS_FORM, "house_number": False})
 
