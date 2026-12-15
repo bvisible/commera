@@ -293,3 +293,37 @@ class TestPromotionBuilderCard(unittest.TestCase):
 
 		self.assertFalse(get_builder_card(card)["is_on_sale"])
 		self.assertTrue(get_builder_card({**card, "promotion": {"min_qty": 0}})["is_on_sale"])
+
+
+class TestPromotionSummerCard(unittest.TestCase):
+	def render_card(self, style, **values):
+		product = {
+			"handle": "parka",
+			"image": None,
+			"vendor": "",
+			"title": "Parka",
+			"color": "",
+			"price": 45,
+			"compare_at_price": None,
+			"unit": None,
+			"rating": {"average": 0, "count": 0},
+			**values,
+		}
+		return frappe.render_template(
+			'{% from "themes/summer_theme/components/macros/product_card.html" import variant_card with context %}'
+			"{{ variant_card(product, style=style) }}",
+			{"product": product, "style": style},
+		)
+
+	def test_every_layout_of_a_summer_card_says_a_rule_discounts_it(self):
+		for style in ("", "style-2", "style-4"):
+			with self.subTest(style=style):
+				self.assertIn("On sale from 10 pieces", self.render_card(style, promotion={"min_qty": 10}))
+				self.assertIn("On sale", self.render_card(style, promotion={"min_qty": 0}))
+				self.assertNotIn("On sale", self.render_card(style))
+
+	def test_the_percentage_of_a_compare_price_comes_before_a_rule(self):
+		html = self.render_card("style-2", compare_at_price=60, promotion={"min_qty": 0})
+
+		self.assertIn("off", html.lower())
+		self.assertNotIn("On sale", html)
