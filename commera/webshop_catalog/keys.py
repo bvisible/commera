@@ -34,6 +34,7 @@ KEYS = {
 	"category_tree": "commera_category_tree",
 	"tag_facet": "commera_tag_facet",
 	"swiss_address": "commera_swiss_address",
+	"address_book": "commera_address_book",
 	"occasions": "commera_occasions",
 	"promotion_rules": "commera_promotion_rules",
 }

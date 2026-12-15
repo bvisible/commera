@@ -21940,3 +21940,24 @@ msgstr "Strasse und Nummer"
 #: commera/themes/commera_standard/components/macros/address_picker.html:52
 msgid "Suggested addresses"
 msgstr "Vorgeschlagene Adressen"
+
+#: commera/themes/commera_standard/components/address_card.html:21
+#: commera/themes/commera_standard/components/address_card.html:23
+msgid "Delete this address?"
+msgstr "Diese Adresse löschen?"
+
+#: commera/themes/commera_standard/components/address_card.html:25
+msgid "Keep address"
+msgstr "Adresse behalten"
+
+#: commera/themes/commera_standard/components/address_card.html:11
+msgid "Preferred delivery address"
+msgstr "Bevorzugte Lieferadresse"
+
+#: commera/themes/commera_standard/pages/account/address.html:77
+msgid "Use as my preferred delivery address"
+msgstr "Als meine bevorzugte Lieferadresse verwenden"
+
+#: commera/themes/commera_standard/components/address_card.html:26
+msgid "Yes, delete address"
+msgstr "Ja, Adresse löschen"

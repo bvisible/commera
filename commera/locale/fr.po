@@ -20067,3 +20067,24 @@ msgstr "Rue et numéro"
 #: commera/themes/commera_standard/components/macros/address_picker.html:52
 msgid "Suggested addresses"
 msgstr "Adresses suggérées"
+
+#: commera/themes/commera_standard/components/address_card.html:21
+#: commera/themes/commera_standard/components/address_card.html:23
+msgid "Delete this address?"
+msgstr "Supprimer cette adresse ?"
+
+#: commera/themes/commera_standard/components/address_card.html:25
+msgid "Keep address"
+msgstr "Conserver l'adresse"
+
+#: commera/themes/commera_standard/components/address_card.html:11
+msgid "Preferred delivery address"
+msgstr "Adresse de livraison préférée"
+
+#: commera/themes/commera_standard/pages/account/address.html:77
+msgid "Use as my preferred delivery address"
+msgstr "Utiliser comme adresse de livraison préférée"
+
+#: commera/themes/commera_standard/components/address_card.html:26
+msgid "Yes, delete address"
+msgstr "Oui, supprimer l'adresse"

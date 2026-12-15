@@ -447,6 +447,14 @@ const GEOADMIN_SEARCH_URL =
 const GEOADMIN_DELAY = 300;
 const GEOADMIN_MIN_LENGTH = 3;
 
+// //// Neoffice — the preferred address of a kind, when the shop names one the shopper still has.
+function preferred_address(config, kind) {
+	const name = config.preferred?.[kind];
+	return config.saved_addresses.includes(name)
+		? name
+		: config.saved_addresses[0] ?? 'new';
+}
+
 function join_street(street, number) {
 	const line = (street ?? '').trim();
 	const house = (number ?? '').trim();
@@ -731,9 +739,10 @@ function checkout(config) {
 		delivery_method: 'ship',
 		pickup_location: '',
 		billing_same: true,
+		// //// Neoffice — the shopper's preferred addresses first (`commera_address_book`), else the first saved one.
 		choices: {
-			shipping: config.saved_addresses[0] ?? 'new',
-			billing: config.saved_addresses[0] ?? 'new',
+			shipping: preferred_address(config, 'shipping'),
+			billing: preferred_address(config, 'billing'),
 		},
 		forms: {
 			shipping: blank_address(config.country),
@@ -1534,6 +1543,8 @@ document.addEventListener('alpine:init', () => {
 		// //// Neoffice — the Swiss address form (`commera_swiss_address`): set by the page's x-init, null when off.
 		swiss: null,
 		geo: blank_geo(),
+		// //// Neoffice — the address a "Delete" button is asking about (`commera_address_book`).
+		confirm_remove: null,
 
 		init() {
 			this.form = take_market_draft('address_book', this.switches.draft_scope);
@@ -1543,6 +1554,7 @@ document.addEventListener('alpine:init', () => {
 			this.error = '';
 			this.market_offer = null;
 			geo_close(this.geo); // //// Neoffice — a Swiss address's suggestions belong to one form.
+			this.confirm_remove = null; // //// Neoffice — a question left open is over.
 			this.form = { country: this.default_country, ...address };
 			// //// Neoffice — a Swiss address names its canton from the list, and has a number field to fill.
 			if (this.swiss) {
@@ -1604,7 +1616,17 @@ document.addEventListener('alpine:init', () => {
 			});
 		},
 
+		// //// Neoffice — "Delete" asks first; "Yes, delete" is the call to remove().
+		ask_remove(address) {
+			this.confirm_remove = address.name;
+		},
+
+		cancel_remove() {
+			this.confirm_remove = null;
+		},
+
 		async remove(address) {
+			this.confirm_remove = null; // //// Neoffice — see ask_remove().
 			await this.submit(async () => {
 				await commera.account.delete_address(address.name);
 				this.addresses = this.addresses.filter(

@@ -22010,3 +22010,24 @@ msgstr "Via e numero"
 #: commera/themes/commera_standard/components/macros/address_picker.html:52
 msgid "Suggested addresses"
 msgstr "Indirizzi suggeriti"
+
+#: commera/themes/commera_standard/components/address_card.html:21
+#: commera/themes/commera_standard/components/address_card.html:23
+msgid "Delete this address?"
+msgstr "Eliminare questo indirizzo?"
+
+#: commera/themes/commera_standard/components/address_card.html:25
+msgid "Keep address"
+msgstr "Mantieni indirizzo"
+
+#: commera/themes/commera_standard/components/address_card.html:11
+msgid "Preferred delivery address"
+msgstr "Indirizzo di consegna preferito"
+
+#: commera/themes/commera_standard/pages/account/address.html:77
+msgid "Use as my preferred delivery address"
+msgstr "Usa come indirizzo di consegna preferito"
+
+#: commera/themes/commera_standard/components/address_card.html:26
+msgid "Yes, delete address"
+msgstr "Sì, elimina indirizzo"

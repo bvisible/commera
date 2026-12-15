@@ -4,6 +4,7 @@ from commera.localization import street  # //// Neoffice — the Swiss address k
 from commera.localization.address_countries import AddressCountries, get_market_switches
 from commera.sdk import shop
 from commera.seo import apply_title_template, default_seo
+from commera.webshop_catalog.keys import is_on  # //// Neoffice — the address book key
 
 no_cache = True
 
@@ -19,4 +20,6 @@ def get_context(context):
 	context.swiss = street.get_form_config()
 	if context.swiss:
 		context.default_country = AddressCountries.current().default_country()
+	# //// Neoffice — `commera_address_book`: a delete asks first, and an address can be the preferred delivery one.
+	context.address_book = is_on("address_book")
 	return context

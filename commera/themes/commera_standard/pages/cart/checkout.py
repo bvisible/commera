@@ -7,8 +7,22 @@ from commera.localization.address_countries import AddressCountries, get_market_
 from commera.localization.address_states import get_address_format, get_phone_countries
 from commera.sdk import account, checkout, shop
 from commera.sdk.format import url
+from commera.webshop_catalog.keys import is_on  # //// Neoffice — the address book key
 
 no_cache = True
+
+
+# //// Neoffice — the checkout starts on the shopper's preferred addresses (`commera_address_book`); None with it off.
+def get_preferred_addresses(addresses):
+	if not is_on("address_book"):
+		return None
+	preferred = {"shipping": None, "billing": None}
+	for address in addresses:
+		if address.get("is_shipping_address"):
+			preferred["shipping"] = preferred["shipping"] or address["name"]
+		if address.get("is_primary_address"):
+			preferred["billing"] = preferred["billing"] or address["name"]
+	return preferred
 
 
 def get_context(context):
@@ -31,6 +45,7 @@ def get_context(context):
 		# //// Neoffice — what a Swiss address form needs (None with `commera_swiss_address` off).
 		"swiss": street.get_form_config(),
 		"saved_addresses": [address["name"] for address in context.saved_addresses],
+		"preferred": get_preferred_addresses(context.saved_addresses),  # //// Neoffice — see above
 		"saved_countries": {address["name"]: address["country"] for address in context.saved_addresses},
 		"market_switches": get_market_switches(context.other_markets),
 		"pickup_titles": {location["id"]: location["title"] for location in context.pickup_locations},

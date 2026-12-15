@@ -72,6 +72,8 @@
 				{% endif %}
 				{{ field("phone", _("Phone"), "form.phone", type="tel", autocomplete="tel") }}
 				{{ checkbox(_("Use as my default address"), "form.is_primary_address") }}
+				{# //// Neoffice — the preferred delivery address (`commera_address_book`); the checkout starts on it. #}
+				{% if address_book %}{{ checkbox(_("Use as my preferred delivery address"), "form.is_shipping_address") }}{% endif %}
 			</div>
 		</template>
 		{{ market_offer("accept_market_switch()") }}
