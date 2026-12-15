@@ -3,6 +3,8 @@
 # A storefront menu can hold dozens of entries (a shop that sells many trades has one per item group). The header
 # measures the row and puts what does not fit under "More", so the logo and the cart never leave the screen.
 
+from pathlib import Path
+
 import frappe
 from frappe.tests import IntegrationTestCase
 from frappe.utils.jinja import get_jenv
@@ -60,3 +62,12 @@ class TestTheHeaderMenuFits(IntegrationTestCase):
 
 		for number in range(4):
 			self.assertIn(f'x-show="{number} < fit"', html)
+
+	def test_the_compiled_sheet_has_the_classes_the_row_needs(self):
+		"""The theme sheet is compiled by hand and committed: a class the template uses and the sheet lacks does nothing
+		(the first push of the row left the grid unstyled on the shop)."""
+		sheet = Path(__file__).resolve().parents[1] / "public" / "themes" / "commera_standard" / "tailwind.output.css"
+		css = sheet.read_text(encoding="utf-8")
+
+		self.assertIn(r".grid-cols-\[minmax\(0\,1fr\)_minmax\(0\,auto\)_minmax\(0\,1fr\)\]", css)
+		self.assertIn(r".xl\:invisible", css)
