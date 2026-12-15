@@ -303,12 +303,14 @@ def _hash_key(prefix: str, parts: Any) -> str:
 
 
 def _locale_context() -> tuple[str, str, str]:
-	from commera.localization import get_localization
+	from commera.localization import get_localization, theme_content  # //// Neoffice — see below
 
 	loc = get_localization()
 	market_handle = loc.market.handle if loc.market else "primary"
 	country = (loc.country or "").lower()
-	return loc.language.code, market_handle, country
+	# //// Neoffice — a language of the Neoffice theme (`/de/`) leaves Commera's language at the default, yet the
+	# //// texts differ: its suffix keeps the entries of two languages apart. Empty without the theme or the key.
+	return loc.language.code + theme_content.get_cache_suffix(), market_handle, country
 
 
 def _detect_http_api_version(endpoint: str | None) -> str | None:
@@ -614,7 +616,10 @@ def _ssr_cache_key(
 	req = frappe.local.request
 	if localized is not None:
 		loc = localized.localization
-		lang = loc.language.code
+		# //// Neoffice — see _locale_context.
+		from commera.localization import theme_content
+
+		lang = loc.language.code + theme_content.get_cache_suffix()
 		market_handle = loc.market.handle if loc.market else "primary"
 		country = (loc.country or "").lower()
 	else:

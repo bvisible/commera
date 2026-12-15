@@ -29,6 +29,7 @@ KEYS = {
 	"brand_pages": "commera_brand_pages",
 	"website_item_sync": "commera_website_item_sync",
 	"builder_header": "commera_builder_header",
+	"theme_translations": "commera_theme_translations",
 }
 
 # The keys a shopper read carries only while a part is switched on (NotRequired in `commera/sdk/types.py`):

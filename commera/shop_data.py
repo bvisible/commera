@@ -40,7 +40,8 @@ def translate_categories(categories, localization: Localization | None = None):
 		}
 		for category in categories
 	]
-	return [
+	# //// Neoffice — kept in a list: the theme's category names are put in it below.
+	translated = [
 		{
 			"label": fields["title"].value,
 			"meta_title": fields["meta_title"].value,
@@ -48,6 +49,15 @@ def translate_categories(categories, localization: Localization | None = None):
 		}
 		for fields in translate(records, CATEGORY_FIELDS, localization, CATEGORY_DOCTYPE)
 	]
+	# //// Neoffice — a category made from an item group wears the group's name in the language of the theme's
+	# //// address. A language asked for by name (an editor preview) is Commera's own and never the theme's.
+	if localization is None:
+		from commera.localization import theme_content
+
+		labels = theme_content.get_labels("Item Group", [category["label"] for category in categories])
+		for category, shown in zip(categories, translated, strict=True):
+			shown["label"] = labels.get(category["label"], shown["label"])
+	return translated
 
 
 def find_menu_root(menu, category):

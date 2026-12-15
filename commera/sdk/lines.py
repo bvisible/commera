@@ -6,7 +6,7 @@ import frappe
 from frappe import _
 
 from commera.api.admin.catalog import DEFAULT_OPTION_VALUE, DEFAULT_SIZE_VALUE, get_variant_title
-from commera.localization import get_localization
+from commera.localization import get_localization, theme_content  # //// Neoffice — theme language
 from commera.sdk.catalog import get_option_color, translate_products, translate_term
 from commera.sdk.types import CartLineProduct
 from commera.search.record_builder import images_for_variants
@@ -21,9 +21,17 @@ class LineProducts:
 		self._size_rows = size_rows
 		self.localization = get_localization()
 
+	def is_in_default_language(self) -> bool:
+		# //// Neoffice — a language of the Neoffice theme (`/de/`) leaves Commera's own language at the default, yet
+		# //// the products have a title of their own in it: lines are then titled from their products.
+		return (
+			self.localization.language.code == self.localization.default_language.code
+			and not theme_content.get_language()
+		)
+
 	def get_title(self, item_code: str, item_name: str | None) -> str | None:
 		"""The line title as on the product card, followed by the size, like the Item's own name."""
-		if self.localization.language.code == self.localization.default_language.code:
+		if self.is_in_default_language():  # //// Neoffice — the theme's language counts
 			return item_name
 		product = self.products.get(item_code)
 		if not product or not product.title:
@@ -33,7 +41,7 @@ class LineProducts:
 	def get_order_title(self, item_code: str, item_name: str | None) -> str | None:
 		"""As get_title, but an imported ERPNext variant keeps ERPNext's "<title>-<abbreviations>" name, so an
 		order line is titled from its product in every language."""
-		if self.localization.language.code != self.localization.default_language.code:
+		if not self.is_in_default_language():  # //// Neoffice — the theme's language counts
 			return self.get_title(item_code, item_name)
 		product = self.products.get(item_code)
 		if not product or not product.title:

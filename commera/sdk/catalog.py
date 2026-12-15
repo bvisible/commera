@@ -6,7 +6,7 @@ from frappe.utils.data import cint, cstr, flt, sha256_hash
 
 from commera.api.admin.catalog import DEFAULT_OPTION_ATTRIBUTE, DEFAULT_OPTION_VALUE, DEFAULT_SIZE_VALUE
 from commera.base_prices import get_sales_units, memoize_public_rates
-from commera.localization import get_localization, translate
+from commera.localization import get_localization, theme_content, translate  # //// Neoffice — theme texts
 from commera.localization.market_prices import MarketPrices
 from commera.plugin_events import get_ecommerce_warehouse, get_listed_items
 from commera.product_collections import (
@@ -310,15 +310,18 @@ def get_product(handle: str, size: str | None = None) -> Product | None:
 	prices_paid = [variant["price"] for variant in variants if variant["price"] is not None]
 	content = get_product_content(product_variant, item)
 	title = content["display_name"] or item.item_name
+	# //// Neoffice — the Website Item's own texts and the brand's name, in the language of the theme's address.
+	page_texts = theme_content.get_page_texts(product_variant.item_style)
+	vendor = theme_content.get_labels("Brand", [item.brand]).get(item.brand, item.brand)
 	# //// Neoffice — price on request, backorder and page content are added to the product below.
 	product = {
 		"id": product_variant.name,
 		"handle": product_variant.route,
 		"title": title,
-		"vendor": item.brand,
+		"vendor": vendor,  # //// Neoffice — the brand in the theme's language (see above)
 		"color": get_option_color(product_variant.attribute_value),
 		# //// Neoffice — the long page text of the webshop replaces the item description when its part is on.
-		"description_html": webshop_content.get_long_description(item.name) or content["description"],
+		"description_html": get_long_text(item.name, page_texts) or content["description"],
 		"images": detail["images"],
 		"collection": get_product_collection(product_variant.configurator),
 		"currency": prices.currency,
@@ -341,6 +344,8 @@ def get_product(handle: str, size: str | None = None) -> Product | None:
 	# //// Neoffice — short description, specifications, videos, tabs and offers, each behind its own key.
 	if page_content := webshop_content.get_product_content(item.name):
 		product["content"] = page_content
+		if page_content.get("short_description") and page_texts.get("short_description"):
+			page_content["short_description"] = page_texts["short_description"]
 	# //// Neoffice — a text for each picture and the shop's promises, each behind its own key.
 	if image_alts := webshop_content.get_image_alts(product_variant):
 		product["image_alts"] = image_alts
@@ -455,6 +460,8 @@ def get_product_cards(cards: list[dict]) -> list[ProductCard]:
 	# utils.shape_product_cards titles every grid's cards; only a hand-built card lacks one.
 	set_product_titles([card for card in cards if "title" not in card])
 	product_cards = [get_product_card(card, sellable, prices, units) for card in cards]
+	# //// Neoffice — the brand and the item group a card prints, in the language of the theme's address.
+	theme_content.localize_cards(product_cards)
 	# //// Neoffice — the point of each picture a cropped card keeps, behind its own key.
 	positions = webshop_listing.get_image_positions([card["name"] for card in cards])
 	for product_card in product_cards:
@@ -493,6 +500,13 @@ def get_product_card(
 	return product_card
 
 
+# //// Neoffice — the long page text of the webshop, or its translation in the theme's language.
+def get_long_text(item_code: str, page_texts: dict) -> str | None:
+	"""The webshop's long page text of the item, or its translation when the theme holds one."""
+	long_text = webshop_content.get_long_description(item_code)
+	return (page_texts.get("description") or long_text) if long_text else None
+
+
 def get_product_content(product_variant, item) -> dict[str, str]:
 	# The product page shows its Item's description, translated as the product's own field.
 	source = {**product_variant.as_dict(), "description": item.description}
@@ -504,7 +518,10 @@ def translate_products(
 ) -> list[dict[str, str]]:
 	"""Product `fields` in the request language. Cards and the product page share it, so titles always match."""
 	translated = translate(product_variants, list(fields), get_localization(), doctype=PRODUCT_DOCTYPE)
-	return [{field: value.value for field, value in values.items()} for values in translated]
+	shown = [{field: value.value for field, value in values.items()} for values in translated]
+	# //// Neoffice — the Website Item's translations of the Neoffice theme, in the language its address names
+	# //// (`/de/`). Commera's own table knows no such language: a text the theme lacks stays the one above.
+	return theme_content.localize_products(product_variants, shown, fields)
 
 
 def set_product_titles(rows: list[dict]) -> list[dict]:

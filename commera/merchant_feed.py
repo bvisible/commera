@@ -15,7 +15,7 @@ from redis.exceptions import LockError
 
 from commera import product_schema
 from commera.api.admin.catalog import DEFAULT_OPTION_ATTRIBUTE, DEFAULT_SIZE_VALUE
-from commera.localization import get_localization
+from commera.localization import get_localization, theme_content  # //// Neoffice — see get_cache_key
 from commera.localization.formatter import get_fraction_precision
 from commera.localization.market_prices import MarketPrices
 from commera.localization.urls import url as localized_url
@@ -100,7 +100,9 @@ class MerchantFeed:
 
 	def get_cache_key(self) -> str:
 		locale = get_localization()
-		parts = [get_url(), locale.language.code, self.prices.handle, locale.country, self.prices.cache_key]
+		# //// Neoffice — the language of the Neoffice theme (`/de/`) is part of the key: Commera's own stays the default.
+		language = locale.language.code + theme_content.get_cache_suffix()
+		parts = [get_url(), language, self.prices.handle, locale.country, self.prices.cache_key]
 		digest = hashlib.blake2b(json.dumps(parts).encode(), digest_size=16).hexdigest()
 		return f"commera:google_merchant_feed:{digest}"
 
