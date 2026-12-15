@@ -1,0 +1,1 @@
+{# //// Neoffice — added file (no upstream equivalent): see sitemap_pages.py -#}{% include "commera/templates/listed_sitemap.xml" %}

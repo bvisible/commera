@@ -98,10 +98,11 @@ def normalize(path: str) -> str:
 	return (path or "").strip().strip("/")
 
 
-def find(path: str, query: str) -> str | None:
+def find(path: str, query: str, get_target=None) -> str | None:
 	"""Where `path?query` leads now, or None when it is not a recorded old address."""
 	path = normalize(path)
-	if not (target := get_recorded(path)):
+	# `get_target` lets a caller that asks for many addresses (a sitemap) read the table once.
+	if not (target := (get_target or get_recorded)(path)):
 		return None
 	if path == OLD_LISTING:
 		return listing_address(parse_qs(query))

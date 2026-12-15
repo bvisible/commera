@@ -865,7 +865,12 @@ override_whitelisted_methods = {
 # Request Events
 # ----------------
 
-after_request = ["commera.markdown_pages.negotiation.add_alternate_link"]
+after_request = [
+	"commera.markdown_pages.negotiation.add_alternate_link",
+	# //// Neoffice — the old shop's /llms.txt names categories and brands at addresses Commera now redirects: this
+	# //// follows them to where they lead (listed_addresses.py, behind `commera_listed_addresses`). Delete with the old shop.
+	"commera.listed_addresses.follow_the_card",
+]
 
 # Job Events
 # ----------

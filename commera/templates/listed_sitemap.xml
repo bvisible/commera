@@ -1,0 +1,34 @@
+<?xml version="1.0" encoding="UTF-8"?>
+{# //// Neoffice — added file (no upstream equivalent): the body of the four sitemaps the old shop publishes (pages, #}
+{# //// products, categories, brands), the same XML as its own template. Commera's pages of the same names take their #}
+{# //// place while the old shop is installed (www/sitemap_<kind>.py), so that a list can leave out what answers no 200. #}
+{# //// To delete with the old shop. #}
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9"
+        xmlns:image="http://www.google.com/schemas/sitemap-image/1.1"
+        xmlns:xhtml="http://www.w3.org/1999/xhtml">
+	{%- for link in links %}
+	<url>
+		<loc>{{ link.loc }}</loc>
+		{%- for alternate in link.alternates or [] %}
+		<xhtml:link rel="alternate" hreflang="{{ alternate.hreflang }}" href="{{ alternate.href }}"/>
+		{%- endfor %}
+		{%- if link.lastmod %}
+		<lastmod>{{ link.lastmod }}</lastmod>
+		{%- endif %}
+		{%- if link.changefreq %}
+		<changefreq>{{ link.changefreq }}</changefreq>
+		{%- endif %}
+		{%- if link.priority %}
+		<priority>{{ link.priority }}</priority>
+		{%- endif %}
+		{%- for image in link.images or [] %}
+		<image:image>
+			<image:loc>{{ image.loc }}</image:loc>
+			{%- if image.title %}
+			<image:title>{{ image.title | e }}</image:title>
+			{%- endif %}
+		</image:image>
+		{%- endfor %}
+	</url>
+	{%- endfor %}
+</urlset>
