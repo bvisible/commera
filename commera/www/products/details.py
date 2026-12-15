@@ -5,11 +5,9 @@ from frappe import _
 from frappe.query_builder import DocType
 from frappe.utils.data import get_datetime
 
-from commera import (
-	loyalty,  # //// Neoffice
-	product_schema,
-	seo,
-)
+# //// Neoffice — `loyalty` is no longer imported: its site key is gone (15.12.2026), and get_proposed_pages comes
+# //// from commera.loyalty.recommendations below.
+from commera import product_schema, seo
 from commera.api.admin.catalog import DEFAULT_OPTION_ATTRIBUTE, DEFAULT_SIZE_VALUE
 from commera.api.reviews import PAGE_LENGTH as REVIEWS_PAGE_LENGTH
 from commera.api.reviews import get_reviews
@@ -180,12 +178,10 @@ def get_recommended_products(product_variant, limit=8):
 		query = query.where(variant_in_categories(variant, [collection["name"]]))
 	else:
 		query = query.where(variant.item_group == product_variant.item_group)
-	# //// Neoffice — with loyalty on, the merchant's picks and what is bought with it come first, in order.
-	proposed = []
-	if loyalty.is_active():
-		proposed = get_proposed_pages(product_variant.configurator, limit)
-		if proposed:
-			query = query.where(variant.name.notin(proposed))
+	# //// Neoffice — the merchant's picks and what is bought with it come first, in order; with none, as upstream.
+	proposed = get_proposed_pages(product_variant.configurator, limit)
+	if proposed:
+		query = query.where(variant.name.notin(proposed))
 	style_attribute_variants = (proposed + query.run(pluck=True))[:limit]
 	if not style_attribute_variants:
 		return []
