@@ -30,9 +30,10 @@ COMMON_KEYS = """\
   show it as text with if(is_heading), and as a link with if(url).
 - footer: footer sections, each {title, links[]}."""
 
+# //// Neoffice — `is_on_sale` also holds for a Pricing Rule discount (webshop_catalog/promotion.py).
 CARD_FIELDS = (
-	"title, url, image, hover_image, vendor, color, price, compare_at_price (empty unless on sale), "
-	"is_on_sale, is_available, is_sold_out, rating, review_count"
+	"title, url, image, hover_image, vendor, color, price, compare_at_price (empty unless a compare price is set), "
+	"is_on_sale (a compare price, or a Pricing Rule discount), is_available, is_sold_out, rating, review_count"
 )
 
 PAGE_KEYS = {

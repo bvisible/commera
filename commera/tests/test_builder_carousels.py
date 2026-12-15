@@ -5,12 +5,14 @@ import json
 from unittest.mock import patch
 from urllib.parse import quote
 
+import erpnext
 import frappe
 from bs4 import BeautifulSoup
 from frappe.utils.jinja import get_jenv
 
 from commera.localization import url
 from commera.sdk.format import money_html, product_url
+from commera.storefront_cache import bump_epochs
 from commera.tests.test_dormant import load_hooks, site_config
 from commera.tests.webshop_catalog_support import IsolatedOnboarding
 
@@ -107,6 +109,25 @@ class CarouselCase(IsolatedOnboarding):
 		if image:
 			self.add_picture(variant.name)
 		return variant
+
+	def make_pricing_rule(self, item_code, **values):
+		"""A selling Pricing Rule giving 10 % off the item, which counts as a promotion for every visitor."""
+		frappe.get_doc(
+			{
+				"doctype": "Pricing Rule",
+				"title": f"ZZ Carousel {frappe.generate_hash(length=8)}",
+				"apply_on": "Item Code",
+				"price_or_product_discount": "Price",
+				"selling": 1,
+				"currency": erpnext.get_default_currency(),
+				"rate_or_discount": "Discount Percentage",
+				"discount_percentage": 10,
+				"items": [{"item_code": item_code}],
+				**values,
+			}
+		).insert(ignore_permissions=True)
+		bump_epochs("catalog", "prices", "discounts", "shop", immediate=True)
+		self.addCleanup(bump_epochs, "catalog", "prices", "discounts", "shop", immediate=True)
 
 	def set_sale_price(self, item_code, rate):
 		price = frappe.new_doc("Item Price")
@@ -222,6 +243,17 @@ class TestProductCarousel(CarouselCase):
 		self.assertIn(soup(money_html(80, currency)).get_text(), price.get_text())
 		self.assertIn(soup(money_html(100, currency)).get_text(), price.select_one("s").get_text())
 		self.assertEqual(soup(html).select_one(".wsp-card__link")["href"], product_url(reduced.route))
+
+	def test_a_product_a_pricing_rule_discounts_says_it_is_on_sale(self):
+		self.make_product("Plain", price=100)
+		self.make_pricing_rule(self.make_product("Ruled", price=100).item_style)
+		self.make_pricing_rule(self.make_product("Break", price=100).item_style, min_qty=10)
+
+		html = render(PRODUCTS, carousel_brand=self.brand, show_discounted_only=True)
+
+		self.assertEqual(sorted(texts(html, ".wsp-card__title")), ["Break", "Ruled"])
+		self.assertEqual(sorted(texts(html, ".discount-badge")), ["On sale", "On sale from 10 pieces"])
+		self.assertEqual(len(soup(render(PRODUCTS, carousel_brand=self.brand)).select(".discount-badge")), 2)
 
 	def test_a_card_shows_the_picture_brand_link_and_price_of_the_shop(self):
 		product = self.make_product("Parka", price=45)

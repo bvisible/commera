@@ -18,7 +18,8 @@ def get_card(card: dict) -> dict:
 		"color": card["color"] or "",
 		"price": money(card["price"], card["currency"]),
 		"compare_at_price": money(compare_at, card["currency"]) if compare_at else "",
-		"is_on_sale": bool(compare_at),
+		# //// Neoffice — a product a Pricing Rule discounts is on sale too (webshop_catalog/promotion.py).
+		"is_on_sale": bool(compare_at) or bool(card.get("promotion")),
 		"is_available": card["available"],
 		# Builder shows a block only when a key is true, so the opposite needs its own key
 		"is_sold_out": not card["available"],

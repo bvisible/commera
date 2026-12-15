@@ -11,6 +11,7 @@ from babel.messages.pofile import read_po
 from frappe.utils import add_days, today
 
 from commera import sdk, utils
+from commera.builder_themes.cards import get_card as get_builder_card
 from commera.sdk import catalog
 from commera.shop_themes.render import render_themed_template
 from commera.storefront_cache import bump_epochs
@@ -272,3 +273,23 @@ class TestPromotionPillTranslation(unittest.TestCase):
 
 				self.assertTrue(message and message.string, f"{lang}.po does not translate the pill")
 				self.assertIn("{0}", message.string)
+
+
+class TestPromotionBuilderCard(unittest.TestCase):
+	def test_a_card_a_rule_discounts_is_on_sale_on_a_builder_page(self):
+		card = {
+			"title": "Parka",
+			"handle": "parka",
+			"image": None,
+			"hover_image": None,
+			"vendor": None,
+			"color": None,
+			"price": 45,
+			"currency": "CHF",
+			"compare_at_price": None,
+			"available": True,
+			"rating": {"average": 0, "count": 0},
+		}
+
+		self.assertFalse(get_builder_card(card)["is_on_sale"])
+		self.assertTrue(get_builder_card({**card, "promotion": {"min_qty": 0}})["is_on_sale"])

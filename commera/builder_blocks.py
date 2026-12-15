@@ -213,6 +213,7 @@ def get_card(card: dict) -> dict:
 		"unit": card["unit"],
 		"price_on_request": bool(card.get("price_on_request")),
 		"prices_hidden": bool(card.get("prices_hidden")),  # //// Neoffice — see guest_gates.py
+		"promotion": card.get("promotion"),
 		"available": card["available"],
 	}
 
