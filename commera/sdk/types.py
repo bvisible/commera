@@ -385,6 +385,10 @@ class ProductCard(TypedDict):
 	updated_at: str | None
 	# //// Neoffice — set only when the shop has switched price on request on and the product is on request.
 	price_on_request: NotRequired[bool]
+	# //// Neoffice — set only for a visitor of a shop that hides its prices (price is None), or in a shop that
+	# //// takes quote requests (guest_gates.py).
+	prices_hidden: NotRequired[bool]
+	quote_mode: NotRequired[bool]
 	# //// Neoffice — the point of the picture a cropped card keeps, as a CSS object-position.
 	image_position: NotRequired[str]
 	# //// Neoffice — set only while `commera_promotion_rules` is on and a Pricing Rule discounts the product.
@@ -483,6 +487,7 @@ class ProductVariant(TypedDict):
 	quantity_available: float | None
 	# //// Neoffice — set only when the part is on: no price but a way to ask, or sold beyond an empty shelf.
 	price_on_request: NotRequired[bool]
+	prices_hidden: NotRequired[bool]  # //// Neoffice — see ProductCard
 	backorder: NotRequired[bool]
 	# //// Neoffice — the translated condition of a used or refurbished size; absent on a new one.
 	condition: NotRequired[str]
@@ -513,6 +518,8 @@ class Product(TypedDict):
 	updated_at: str
 	# //// Neoffice — set only when the part is on: no size priced, one flagged; `contact` says where to ask.
 	price_on_request: NotRequired[bool]
+	prices_hidden: NotRequired[bool]  # //// Neoffice — see ProductCard
+	quote_mode: NotRequired[bool]
 	contact: NotRequired[dict]
 	backorder: NotRequired[bool]
 	# //// Neoffice — the parts that are on and hold something: short_description, specifications, videos, tabs, offers.

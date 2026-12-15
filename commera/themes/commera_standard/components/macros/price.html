@@ -8,6 +8,9 @@
 {#- //// Neoffice — price on request: a product with no price and a way to ask says so. -#}
 {%- if product.price_on_request -%}
 <span class="text-ink-gray-6">{{ _("Price on request") }}</span>
+{#- //// Neoffice — a shop that hides its prices from a visitor says where to see them (guest_gates.py). -#}
+{%- elif product.prices_hidden -%}
+<span class="text-ink-gray-6">{{ _("Sign in to see the price") }}</span>
 {%- elif product.price is none -%}
 <span class="text-ink-gray-6">{{ _("Unavailable") }}</span>
 {%- else -%}

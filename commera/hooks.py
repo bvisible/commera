@@ -24,11 +24,17 @@ website_redirects = [
 # website_path_resolver here: Frappe keeps only the last app's, so ours would replace Builder's.
 before_request = [
 	"commera.item_price_guard.install_guard",
+	# //// Neoffice — the website's own search lists the categories of a shop closed to visitors (storefront_access.py)
+	"commera.storefront_access.install_site_search_guard",
 	"commera.localization.routing.localize_request",
 ]
 before_job = ["commera.item_price_guard.install_guard"]
 # Frappe runs auth_hooks after its API key and OAuth checks, so a storefront API call knows its user.
-auth_hooks = ["commera.localization.routing.localize_api_request"]
+# //// Neoffice — the guard comes first: a closed shop, hidden prices or quote mode refuse a visitor on the API too.
+auth_hooks = [
+	"commera.storefront_access.guard_api_request",
+	"commera.localization.routing.localize_api_request",
+]
 
 website_route_rules = [
 	# SPA client-side routing: every /commera deep link resolves to the same shell so a reload does not 404.
@@ -61,6 +67,8 @@ on_login = "commera.roles.save_commera_default_app"
 # Runs before every core renderer (frappe/website/path_resolver.py); the private-store gate must stay first.
 page_renderer = [
 	"commera.storefront_access.PrivateStorefrontPage",
+	# //// Neoffice — the cart of a shop that takes quote requests, or that hides its prices, says so (guest_gates.py)
+	"commera.storefront_access.ClosedBuyingPage",
 	# //// Neoffice — an address the shop used to serve answers 301, before any page tries to render it
 	"commera.old_addresses.OldAddressRenderer",
 	"commera.markdown_pages.renderer.MarkdownPageRenderer",
@@ -627,6 +635,9 @@ jinja = {
 		"commera.seo_jinja",
 		# //// Neoffice — the shop's header section asks whether the Builder's header takes its place (shop_chrome.py).
 		"commera.shop_chrome.builder_header_on",
+		# //// Neoffice — the shop's header drops its cart where the shop takes quote requests (guest_gates.py).
+		"commera.guest_gates.is_quote_mode",
+		"commera.guest_gates.hides_prices",
 		"commera.shop_data.get_header_data",
 		"commera.shop_data.get_storefront_menu",
 		"commera.store_frame.get_shop_details",

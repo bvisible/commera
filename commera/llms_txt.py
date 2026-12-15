@@ -4,6 +4,7 @@ import frappe
 from frappe import _
 from frappe.utils import cstr, flt, get_url, nowdate
 
+from commera import guest_gates  # //// Neoffice — see product_line
 from commera.base_prices import memoize_public_rates
 from commera.commera_ecommerce.doctype.shop_web_page.shop_web_page import translate_pages
 from commera.localization.formatter import get_fraction_precision
@@ -181,7 +182,13 @@ def money(amount: float, currency: str) -> str:
 
 def product_line(product: dict) -> str:
 	details = [product["vendor"]] if product["vendor"] else []
-	if product["price"] is None:
+	# //// Neoffice — a price hidden from a visitor is not a product the market does not sell.
+	if product.get("prices_hidden"):
+		details += [
+			guest_gates.get_hidden_price_text(),
+			_("In stock") if product["available"] else _("Sold out"),
+		]
+	elif product["price"] is None:
 		details.append(_("Not sold in this market"))
 	else:
 		price = money(product["price"], product["currency"])

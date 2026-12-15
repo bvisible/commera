@@ -7,6 +7,7 @@ Every function answers an empty result when its part is off, so the payloads sta
 import frappe
 from frappe.utils import create_batch, flt
 
+from commera import guest_gates
 from commera.webshop_catalog.keys import is_on
 
 PRICE_ON_REQUEST_FIELD = "custom_price_on_request"
@@ -40,7 +41,9 @@ def has_item_field(fieldname: str) -> bool:
 def get_variant_flags(item_code: str, price: float | None, stock: dict) -> dict:
 	"""Flags for one size: on request when flagged and unpriced, on backorder when it sells beyond an empty shelf."""
 	flags = {}
-	if price is None and is_on_request(item_code):
+	if guest_gates.hides_prices():
+		flags["prices_hidden"] = True
+	elif price is None and is_on_request(item_code):
 		flags["price_on_request"] = True
 	if stock.get("backorder") and flt(stock.get("stock_qty")) <= 0:
 		flags["backorder"] = True
@@ -50,6 +53,12 @@ def get_variant_flags(item_code: str, price: float | None, stock: dict) -> dict:
 def get_product_flags(variants: list[dict]) -> dict:
 	"""Flags for a product page: on request when no size is priced and one is flagged, else per size."""
 	flags = {}
+	if guest_gates.hides_prices():
+		flags["prices_hidden"] = True
+	# //// Neoffice — a shop that takes quote requests: no cart on the page, the shop's contact details instead.
+	if guest_gates.is_quote_mode():
+		flags["quote_mode"] = True
+		flags["contact"] = get_contact()
 	if any(variant.get("price_on_request") for variant in variants) and all(
 		variant["price"] is None for variant in variants
 	):
@@ -63,7 +72,11 @@ def get_product_flags(variants: list[dict]) -> dict:
 def get_card_flags(card: dict, price: float | None) -> dict:
 	"""Flags for a product card, from the sizes it holds."""
 	flags = {}
-	if is_on("price_on_request") and price is None:
+	if guest_gates.hides_prices():
+		flags["prices_hidden"] = True
+	if guest_gates.is_quote_mode():
+		flags["quote_mode"] = True  # //// Neoffice — a shop that takes quote requests
+	if not flags.get("prices_hidden") and is_on("price_on_request") and price is None:
 		flagged = get_on_request_item_codes([size["item_code"] for size in card["sizes"]])
 		if flagged:
 			flags["price_on_request"] = True

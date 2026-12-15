@@ -51,7 +51,8 @@
 	<a href="#main" class="sr-only z-60 rounded-lg bg-surface-base px-4 py-3 text-md font-medium shadow-lg focus:not-sr-only focus:fixed focus:start-3 focus:top-3">{{ _("Skip to content") }}</a>
 	{% block header %}{{ render_layout("header_group") }}{% endblock %}
 	{% include "components/search_modal.html" %}
-	{% include "components/cart_drawer.html" %}
+	{#- //// Neoffice — no cart window where the shop takes quote requests or hides its prices from this visitor (guest_gates.py). #}
+	{% if not (is_quote_mode() or hides_prices()) %}{% include "components/cart_drawer.html" %}{% endif %}
 	<p x-data class="sr-only" role="status" aria-live="polite" data-message="{{ _('Added to your cart') }}" @open-cart.window="if ($event.detail?.added) { $el.textContent = ''; setTimeout(() => ($el.textContent = $el.dataset.message), 150) }"></p>
 	{% block auth_modal %}{% if frappe.session.user == "Guest" %}{% include "components/auth_modal.html" %}{% endif %}{% endblock %}
 

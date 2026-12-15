@@ -2,6 +2,7 @@ import frappe
 from frappe import _
 from frappe.utils import cstr, flt
 
+from commera import guest_gates  # //// Neoffice — see price_sizes
 from commera.api.admin.catalog import DEFAULT_OPTION_ATTRIBUTE
 from commera.base_prices import get_sales_units
 from commera.localization.market_prices import MarketPrices
@@ -116,6 +117,13 @@ def get_selected_item(available_sizes, selected_size):
 def price_sizes(sizes, prices):
 	"""Price each size in the market, per its sales unit. A size with no price today is not for sale."""
 	item_codes = [row["item_code"] for row in sizes]
+	# //// Neoffice — a visitor of a shop that hides its prices reads none, and no size turns "sold out" for it.
+	if guest_gates.hides_prices():
+		for row, unit in zip(
+			sizes, (get_sales_units(item_codes).get(code) for code in item_codes), strict=True
+		):
+			row.update(unit=unit, sale_rate=None, compare_at_rate=None, price=None, compare_at_price=None)
+		return
 	sale, compare_at = prices.get_base_rates(item_codes)
 	units = get_sales_units(item_codes)
 	for row in sizes:

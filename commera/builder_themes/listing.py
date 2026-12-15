@@ -5,6 +5,7 @@ import frappe
 from frappe import _
 from frappe.utils.data import cint, cstr
 
+from commera import guest_gates  # //// Neoffice — see get_sort_options
 from commera.builder_themes.cards import get_cards
 from commera.localization.urls import url
 from commera.sdk import catalog
@@ -26,6 +27,9 @@ def get_sort_options(is_search: bool) -> tuple:
 		("discount", _("Biggest discount")),
 		("name", _("Name")),
 	)
+	# //// Neoffice — no price sort for a visitor of a shop that hides its prices (guest_gates.py).
+	if guest_gates.hides_prices():
+		options = tuple(option for option in options if option[0] not in guest_gates.PRICE_SORTS)
 	return (("default", _("Relevance")), *options) if is_search else options
 
 

@@ -1,0 +1,276 @@
+# //// Neoffice — added file (no upstream equivalent)
+"""What a merchant chose in the webshop's settings for a visitor (prices, closed shop, quote mode, maintenance).
+Each choice is read here, where the webshop reads it; every surface of the shop asks this module."""
+
+import frappe
+from frappe import _
+from frappe.utils import cint, format_datetime, get_datetime, now_datetime
+
+from commera.webshop_catalog.keys import is_on
+
+SETTINGS = "Webshop Settings"
+# Who walks through a shop in maintenance, as the webshop's own veil lets them.
+BYPASS_ROLES = ("System Manager", "Website Manager", "Administrator")
+# The price sorts and filters of a grid: each one tells a visitor what a price is without showing it.
+PRICE_SORTS = ("price_low", "price_high", "discount")
+PRICE_FILTERS = ("min_price", "max_price", "has_discount")
+
+OPEN, CATALOGUE, BUYING = "open", "catalogue", "buying"
+
+# Every guest method by what it gives a visitor: a closed shop answers `open` ones only, hidden prices refuse
+# `buying` ones to a visitor, quote mode to everyone. A method in none of these lists fails a test.
+API_CLASSES = {
+	OPEN: (
+		# Sign in, sign up, one-time codes: how a visitor stops being one.
+		"api.signup.send_checkout_otp",
+		"api.signup.send_login_otp",
+		"api.signup.send_signup_otp",
+		"api.signup.verify_checkout_otp",
+		"api.signup.verify_login_otp",
+		"api.signup.verify_signup_otp",
+		"api.storefront.auth.log_in",
+		"api.storefront.auth.log_out",
+		"api.storefront.auth.send_login_code",
+		"api.storefront.auth.send_signup_code",
+		"api.storefront.auth.sign_up",
+		# Words, countries and address formats of the sign-in pages: no catalogue.
+		"api.storefront.translations.get_translations",
+		"localization.boot_translations.get_boot_translations",
+		"api.storefront.shop.get_localization",
+		"api.storefront.shop.list_countries",
+		"api.storefront.shop.list_other_market_countries",
+		"api.storefront.shop.get_address_format",
+		"api.analytics.capture",
+		# The newsletter and an order a customer follows by the link of his email: they hold no catalogue.
+		"api.storefront.shop.confirm_newsletter_subscription",
+		"api.storefront.shop.subscribe_to_newsletter",
+		"api.storefront.account.get_order",
+		"api.storefront.orders.get_order_tracking",
+		"api.storefront.orders.send_order_link",
+		"api.shipping.get_order_tracking",
+		"api.order_link.send_order_link",
+		"api.utils.get_order_detail",
+		# What a payment provider or a carrier calls: a shop in maintenance still receives its payments.
+		"commera_payment_gateways.api.handle_webhook",
+		"commera_payment_gateways.api.return_from_gateway",
+		"shipping.webhook.handle",
+	),
+	CATALOGUE: (
+		"api.reviews.get_reviews",
+		"api.search.typeahead",
+		"api.utils.get_search_results",
+		"api.storefront.collections.get_collection",
+		"api.storefront.collections.get_collections",
+		"api.storefront.images.get_resized_image",
+		"api.storefront.products.get_product",
+		"api.storefront.products.get_products",
+		"api.storefront.products.get_wishlist_prices",
+		"api.storefront.search.get_recommendations",
+		"api.storefront.search.get_typeahead",
+		"api.storefront.shop.get_page",
+		"api.storefront.shop.get_shop",
+		"api.storefront.shop.get_sitemap",
+		"api.storefront.shop.list_pages",
+	),
+	BUYING: (
+		"api.cart.get_detail_for_cart_items",
+		"api.cart.update_variant",
+		"api.cart.validate_cart_stock",
+		"api.checkout.apply_shipping_rule",
+		"api.payments.confirm_payment",
+		"api.payments.initiate_checkout_with_mode",
+		"api.payments.update_quotation_address",
+		"api.server_cart.apply_discount_code",
+		"api.server_cart.get_priced_server_cart",
+		"api.server_cart.get_server_cart",
+		"api.server_cart.remove_discount_code",
+		"api.server_cart.sync_server_cart",
+		"api.shipping.get_shipping_options",
+		"api.shipping.set_delivery_option",
+		"api.storefront.cart.add_discount_code",
+		"api.storefront.cart.add_lines",
+		"api.storefront.cart.claim_checkout_cart",
+		"api.storefront.cart.get_cart",
+		"api.storefront.cart.get_checkout_url",
+		"api.storefront.cart.open_checkout",
+		"api.storefront.cart.remove_discount_code",
+		"api.storefront.cart.remove_lines",
+		"api.storefront.cart.set_lines",
+		"api.storefront.cart.update_lines",
+		"api.storefront.checkout.complete",
+		"api.storefront.checkout.get",
+		"api.storefront.checkout.list_payment_methods",
+		"api.storefront.checkout.list_pickup_locations",
+		"api.storefront.checkout.list_shipping_options",
+		"api.storefront.checkout.set_addresses",
+		"api.storefront.checkout.set_shipping_option",
+		"api.storefront.checkout.set_store_pickup",
+		"api.storefront.checkout.start_payment",
+	),
+}
+METHOD_CLASS = {f"commera.{method}": kind for kind, methods in API_CLASSES.items() for method in methods}
+
+
+# What the webshop's settings say
+
+
+def reset() -> None:
+	"""Forget which fields the webshop's settings have (a test makes and drops the doctype)."""
+	frappe.local.commera_gate_fields = None
+
+
+def get_setting(fieldname: str):
+	"""A field of `Webshop Settings`, or None when the webshop's settings, or the field, do not exist."""
+	if fieldname not in _fields():
+		return None
+	return frappe.get_cached_doc(SETTINGS).get(fieldname)
+
+
+def _fields() -> frozenset[str]:
+	fields = getattr(frappe.local, "commera_gate_fields", None)
+	if fields is None:
+		fields = (
+			frozenset(df.fieldname for df in frappe.get_meta(SETTINGS).fields)
+			if frappe.db.exists("DocType", SETTINGS)
+			else frozenset()
+		)
+		frappe.local.commera_gate_fields = fields
+	return fields
+
+
+def is_visitor() -> bool:
+	return frappe.session.user == "Guest"
+
+
+def hides_public_prices() -> bool:
+	"""The merchant hides prices from a visitor. What every visitor gets alike (a feed, a text file for the
+	crawlers, a picture shared on a network) follows this, whoever asks."""
+	# The webshop's site profile can switch it on for one domain, never off (webshop_settings.py).
+	profile = getattr(frappe.local, "website_profile_doc", None)
+	return bool(
+		cint(get_setting("hide_price_for_guest")) or (profile and profile.get("hide_price_for_guest"))
+	)
+
+
+def hides_prices() -> bool:
+	"""This request is a visitor's and the merchant hides prices from visitors."""
+	return is_visitor() and hides_public_prices()
+
+
+def is_quote_mode() -> bool:
+	"""Orders are requests: the webshop's checkout is off. Behind `commera_quote_mode`, since a webshop that never
+	set `enable_checkout` has it off without meaning a quote."""
+	enabled = get_setting("enable_checkout")
+	return is_on("quote_mode") and enabled is not None and not cint(enabled)
+
+
+def is_in_maintenance() -> bool:
+	return is_on("maintenance") and bool(
+		cint(get_setting("maintenance_webshop")) or cint(get_setting("maintenance_website"))
+	)
+
+
+def can_bypass_maintenance() -> bool:
+	"""A signed-in member of the staff, when the merchant lets them through, as the webshop's veil does."""
+	if is_visitor() or not cint(get_setting("allow_system_users_during_maintenance")):
+		return False
+	return any(role in BYPASS_ROLES for role in frappe.get_roles(frappe.session.user))
+
+
+def is_service_route() -> bool:
+	"""The customer's service pages (a quotation to accept, a payment) stay open in maintenance, as frappe's own
+	maintenance page keeps them (neoffice-maintenance#2171)."""
+	try:
+		from frappe.website.path_resolver import customer_service_route
+	except ImportError:
+		return False
+	request = getattr(frappe.local, "request", None)
+	return bool(request and customer_service_route(request.path))
+
+
+def get_closure() -> str | None:
+	"""Why this request gets a closed page: "maintenance", "login" (the shop is for signed-in customers), or None."""
+	if is_in_maintenance() and not can_bypass_maintenance() and not is_service_route():
+		return "maintenance"
+	if is_visitor() and cint(get_setting("login_required_to_view_products")):
+		return "login"
+	return None
+
+
+def get_maintenance_context() -> dict:
+	"""The words of the maintenance page: the merchant's message and, when he gave one, when the shop is back."""
+	end_time = get_setting("maintenance_end_time")
+	remaining = None
+	if end_time:
+		remaining = max(int((get_datetime(end_time) - now_datetime()).total_seconds()), 0)
+	return {
+		"message": get_setting("maintenance_message")
+		or _("We are currently performing scheduled maintenance. We'll be back shortly!"),
+		"end_time": format_datetime(end_time) if end_time and remaining else None,
+		"retry_after": remaining or 3600,
+	}
+
+
+def get_cache_suffix() -> str:
+	"""Appended to the key of what the shop caches: a page or an answer cached for a visitor who may see prices must
+	not be served to one who may not, and the other way round. Empty while no choice applies."""
+	state = "".join(
+		code
+		for code, applies in (("p", hides_prices()), ("q", is_quote_mode()), ("c", get_closure() is not None))
+		if applies
+	)
+	return f"~{state}" if state else ""
+
+
+def get_contact() -> dict:
+	"""Where a shopper asks for a quote: the shop's own contact details (as a price on request does)."""
+	from commera.webshop_catalog.storefront import get_contact
+
+	return get_contact()
+
+
+def get_hidden_price_text() -> str:
+	"""What a text surface (a file for assistants, a markdown page) says where a visitor may not see a price."""
+	return _("Sign in to see the price")
+
+
+# Shaping what a visitor may not see
+
+
+def strip_price_oracles(filters: dict | None, sort_by: str = "default") -> tuple[dict | None, str]:
+	"""A grid without the price filters and sorts: "cheapest first" and "under 20" tell the price as well as a label."""
+	if not hides_prices():
+		return filters, sort_by
+	if filters:
+		filters = {key: value for key, value in filters.items() if key not in PRICE_FILTERS}
+	return filters, "default" if sort_by in PRICE_SORTS else sort_by
+
+
+def hide_card_prices(cards: list[dict]) -> list[dict]:
+	"""A product card of the grid without its price, its crossed-out price or its discount."""
+	if hides_prices():
+		for card in cards:
+			card.update(
+				effective_price=None, sale_price=None, default_price=None, discount_percent=0, has_discount=0
+			)
+	return cards
+
+
+# The API of the shop
+
+
+def get_method_class(method: str) -> str | None:
+	return METHOD_CLASS.get(method)
+
+
+def refuse(reason: str):
+	"""Refuse the call of a visitor. Maintenance is a 503, the rest a 403 that says what to do."""
+	if reason == "maintenance":
+		raise frappe.SessionStopped(get_maintenance_context()["message"])
+	messages = {
+		"login": _("Sign in to use the shop."),
+		"unpublished": _("The shop is not open yet."),
+		"prices": _("Sign in to see the prices and order."),
+		"quote": _("Orders are not taken online: send a quote request."),
+	}
+	frappe.throw(messages[reason], frappe.PermissionError)

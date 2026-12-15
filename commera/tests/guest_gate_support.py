@@ -1,0 +1,89 @@
+# //// Neoffice — added file (no upstream equivalent)
+"""Fixtures of the visitor-rules tests (guest_gates.py): a published product with prices and stock, the webshop's
+settings as stand-ins, and the three identities a rule is proved with — a visitor, a portal customer, a member of staff."""
+
+import frappe
+from frappe.core.doctype.user_permission.test_user_permission import create_user
+
+from commera import guest_gates
+from commera.roles import COMMERA_ADMIN
+from commera.storefront_cache import bump_epochs
+from commera.tests import webshop_stand_ins
+from commera.tests.webshop_catalog_support import IsolatedOnboarding
+
+CUSTOMER = "gate-customer@example.com"
+STAFF = "gate-staff@example.com"
+VISITOR = "Guest"
+IDENTITIES = (VISITOR, CUSTOMER, STAFF)
+PRODUCT = "Style Attribute Variant"
+DOMAINS = ("catalog", "shop", "prices", "stock", "discounts")
+PRICE = 4321.5
+SALE_PRICE = 3210.25
+# A price printed in any of the ways a page prints one: 4321.50, 4,321.50, 4 321,50, a Swiss apostrophe, "price": 4321.5.
+PRICE_DIGITS = r"4[\u2019'\u00a0\u202f ,.]?321|3[\u2019'\u00a0\u202f ,.]?210"
+
+
+def set_gate(**values) -> None:
+	"""Set fields of the webshop's settings for the rest of the test."""
+	for fieldname, value in values.items():
+		frappe.db.set_single_value("Webshop Settings", fieldname, value)
+	frappe.clear_document_cache("Webshop Settings", "Webshop Settings")
+	frappe.db.value_cache.pop("Webshop Settings", None)
+	guest_gates.reset()
+	bump_epochs(*DOMAINS, immediate=True)
+
+
+class GateCase(IsolatedOnboarding):
+	"""One published product of two sizes at PRICE, in stock, and the three identities. The merchant's choices start
+	off, so a test turns on the one it proves."""
+
+	@classmethod
+	def setUpClass(cls):
+		super().setUpClass()
+		cls.created_stand_ins = webshop_stand_ins.ensure()
+		guest_gates.reset()
+
+	@classmethod
+	def tearDownClass(cls):
+		super().tearDownClass()
+		webshop_stand_ins.drop(cls.created_stand_ins)
+		guest_gates.reset()
+
+	def setUp(self):
+		super().setUp()
+		frappe.local.lang = "en"
+		self.addCleanup(frappe.set_user, "Administrator")
+		self.addCleanup(guest_gates.reset)
+		self.addCleanup(bump_epochs, *DOMAINS, immediate=True)
+		guest_gates.reset()
+		create_user(STAFF, COMMERA_ADMIN)
+		create_user(CUSTOMER, "Customer")
+		frappe.db.set_value("User", CUSTOMER, "user_type", "Website User")
+		for item_code in self.size_item_codes:
+			self.set_price(item_code, PRICE)
+			self.set_sale_price(item_code, SALE_PRICE)
+			frappe.get_doc(
+				{"doctype": "Bin", "item_code": item_code, "warehouse": self.warehouse, "actual_qty": 5}
+			).insert(ignore_permissions=True)
+		frappe.db.set_value(PRODUCT, self.variant.name, "is_published", 1)
+		frappe.db.set_single_value("Commera Settings", "storefront_published", 1)
+		self.forget_settings()
+		set_gate(
+			show_price=1,
+			hide_price_for_guest=0,
+			login_required_to_view_products=0,
+			enable_checkout=1,
+			maintenance_webshop=0,
+			maintenance_website=0,
+		)
+		self.route = frappe.db.get_value(PRODUCT, self.variant.name, "route")
+
+	def set_sale_price(self, item_code, rate):
+		price = frappe.new_doc("Item Price")
+		price.item_code = item_code
+		price.price_list = self.sale_price_list
+		price.price_list_rate = rate
+		price.insert()
+
+	def as_user(self, user: str) -> None:
+		frappe.set_user(user)

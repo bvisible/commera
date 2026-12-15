@@ -53,6 +53,8 @@
 		{% if facets.condition or selected.condition %}
 		<label class="pill cursor-pointer gap-2"><input type="checkbox" name="condition" value="used" {{ "checked" if selected.condition }} class="size-4">{{ _("Second-hand") }}{% if facets.condition %}<span class="tabular text-base text-ink-gray-6">{{ facets.condition[0].count }}</span>{% endif %}</label>
 		{% endif %}
+		{#- //// Neoffice — a shop that hides its prices from a visitor offers him no price filter: its range is zero (guest_gates.py). #}
+		{% if facets.price.max %}
 		<div class="sm:relative">
 			<button type="button" @click="toggle('price')" data-filter="price" :aria-expanded="open === 'price'" class="pill">{{ _("Price") }}<span :class="open === 'price' && 'rotate-180'" class="transition-transform duration-200">{{ icon("down", "size-4") }}</span></button>
 			<div x-cloak x-show="open === 'price'" {{ popover() }} @change.stop class="absolute inset-x-0 top-full z-20 -mt-4 sm:inset-x-auto sm:start-0 sm:mt-2 sm:w-64 popover p-3">
@@ -68,6 +70,7 @@
 				<button type="submit" class="button-primary button-small mt-3 w-full">{{ _("Apply") }}</button>
 			</div>
 		</div>
+		{% endif %}{# //// Neoffice — closes the price filter branch #}
 	</div>
 	</div>
 	{% if chips %}

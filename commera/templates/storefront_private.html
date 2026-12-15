@@ -31,8 +31,25 @@
 	<main>
 		{% if logo %}<img src="{{ logo | e }}" alt="{{ store_name | e }}">{% endif %}
 		<h1><bdi>{{ (store_name or _("Coming soon")) | e }}</bdi></h1>
+		{# //// Neoffice — three reasons to be closed: a shop not open yet, in maintenance, or for signed-in customers only. #}
+		{% if reason == "maintenance" %}
+		<p>{{ maintenance.message | e }}</p>
+		{% if maintenance.end_time %}<p>{{ _("Expected back by {0}.").format(maintenance.end_time) | e }}</p>{% endif %}
+		{% elif reason == "login" %}
+		<p>{{ _("Sign in to see the shop.") }}</p>
+		<p><a href="/login?redirect-to={{ (next or "/") | urlencode }}">{{ _("Sign in") }}</a></p>
+		{% elif reason == "prices" %}
+		<p>{{ _("Sign in to see the prices and order.") }}</p>
+		<p><a href="/login?redirect-to={{ (next or "/") | urlencode }}">{{ _("Sign in") }}</a></p>
+		{% elif reason == "quote" %}
+		<p>{{ _("Orders are not taken online. Send us a request and we will come back with a quote.") }}</p>
+		{% if contact and contact.email %}<p><a href="mailto:{{ contact.email | e }}">{{ contact.email | e }}</a></p>{% endif %}
+		{% if contact and contact.phone %}<p><a href="tel:{{ contact.phone | e }}">{{ contact.phone | e }}</a></p>{% endif %}
+		{% else %}
 		<p>{{ _("We're getting the store ready. Check back soon.") }}</p>
-		<p class="staff"><a href="/login?redirect-to=/commera">{{ _("Store staff? Log in") }}</a></p>
+		{% endif %}
+		{# //// Neoffice — the staff link only where staff can be the reason of the closing #}
+		{% if reason in (None, "unpublished", "maintenance") %}<p class="staff"><a href="/login?redirect-to=/commera">{{ _("Store staff? Log in") }}</a></p>{% endif %}
 	</main>
 </body>
 </html>

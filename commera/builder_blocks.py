@@ -16,6 +16,7 @@ from pypika import Order, Table
 from pypika.functions import NullIf
 from pypika.terms import ExistsCriterion, ValueWrapper
 
+from commera import guest_gates  # //// Neoffice — see get_product_names
 from commera.localization import url
 from commera.product_collections import (
 	CATEGORY,
@@ -101,11 +102,14 @@ def get_product_names(
 		return []
 	variant = DocType("Style Attribute Variant")
 	filters = {}
+	# //// Neoffice — a visitor of a shop that hides its prices gets no "discounted only" and no price order: either
+	# //// would tell what a price is (guest_gates.py). The carousel keeps its default order.
+	hidden = guest_gates.hides_prices()
 	if brand:
 		filters["brands"] = [cstr(brand)]
-	if discounted_only:
+	if discounted_only and not hidden:
 		filters["has_discount"] = 1
-	by_price = sort_by == "standard_rate"
+	by_price = sort_by == "standard_rate" and not hidden
 	query = get_product_base_query(filters, with_card_prices=by_price, join_sizes=False, join_item=True)
 	if item_group:
 		query = query.where(get_category_condition(variant, cstr(item_group)))
@@ -208,6 +212,7 @@ def get_card(card: dict) -> dict:
 		"discount": round((1 - price / compare_at) * 100) if on_sale else 0,
 		"unit": card["unit"],
 		"price_on_request": bool(card.get("price_on_request")),
+		"prices_hidden": bool(card.get("prices_hidden")),  # //// Neoffice — see guest_gates.py
 		"available": card["available"],
 	}
 

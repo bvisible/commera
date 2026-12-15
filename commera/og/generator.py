@@ -71,8 +71,12 @@ def build_store_card_html():
 
 def build_variant_card_context(variant_doc, with_price=True):
 	"""`with_price` False drops the price: a secondary market's card would show the store price."""
+	from commera import guest_gates  # //// Neoffice — a card shared on a network is the same for everyone
 	from commera.product_detail import get_product_detail
 
+	# //// Neoffice — the card is a picture every visitor shares, so it follows the public view: a shop that hides
+	# //// its prices from visitors prints none, whoever asked for the card first.
+	with_price = with_price and not guest_gates.hides_public_prices()
 	detail = get_product_detail(variant_doc.route)
 	brand = ""
 	price = ""

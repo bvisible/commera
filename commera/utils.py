@@ -19,6 +19,7 @@ from pypika.analytics import Count as WindowCount
 from pypika.terms import ExistsCriterion, Field, ValueWrapper
 from rq.job import JobStatus
 
+from commera import guest_gates  # //// Neoffice — see get_product_list_with_total
 from commera.core import get_address_docs, get_party
 from commera.guest import is_guest, is_guest_checkout_enabled
 from commera.localization import url
@@ -125,6 +126,8 @@ def get_product_list_with_total(
 	from commera.search import query as search_query
 	from commera.search.engine_cache import get_search_engine
 
+	# //// Neoffice — no price filter and no price sort for a visitor of a shop that hides its prices.
+	filters, sort_by = guest_gates.strip_price_oracles(filters, sort_by)
 	if product_list is not None or search_query.use_qb_fallback(filters):
 		return get_product_list_qb_with_total(
 			filters, product_list, page, page_length, sort_by, include_total=include_total
@@ -162,6 +165,8 @@ def get_product_list_qb_with_total(
 	from commera.card_prices import card_discount_percent
 	from commera.search.record_builder import images_for_variants
 
+	# //// Neoffice — see get_product_list_with_total.
+	filters, sort_by = guest_gates.strip_price_oracles(filters, sort_by)
 	# Without a price sort or filter, pick the page first and price only its products.
 	priced_in_sql = sort_by in PRICE_SORTS or has_price_filter(filters)
 	query = get_product_base_query(
@@ -301,6 +306,9 @@ def _shape_product_cards(cards, *, prices_live: bool = False):
 			card["has_discount"] = 1 if card["default_price"] else 0
 		# frappe.qb returns a datetime where the index holds a string, and the card is json.dumps'd into HTML.
 		card["modified"] = cstr(card["modified"]) if card["modified"] else None
+	# //// Neoffice — every grid, the SDK's and the legacy pages', is shaped here: a visitor of a shop that hides
+	# //// its prices gets cards without them.
+	guest_gates.hide_card_prices(cards)
 	return set_product_titles(cards)
 
 
@@ -309,6 +317,8 @@ def get_total_product_count(filters=None, product_list=None):
 	from commera.search import query as search_query
 	from commera.search.engine_cache import get_search_engine
 
+	# //// Neoffice — the count must not tell what a price filter would have left.
+	filters, _sort = guest_gates.strip_price_oracles(filters)
 	if product_list is None and not search_query.use_qb_fallback(filters):
 		return search_query.read_or_fall_back(
 			lambda: get_search_engine().search_count(filters),
@@ -338,6 +348,9 @@ def get_product_base_query(
 	from commera.card_prices import card_prices_query
 	from commera.localization.market_prices import MarketPrices
 
+	# //// Neoffice — the one place every grid, count and Builder block reads its filters: no price filter here for a
+	# //// visitor of a shop that hides its prices, whoever calls.
+	filters, _sort = guest_gates.strip_price_oracles(filters)
 	query = filtered_products_query(filters, product_list, join_sizes=join_sizes, join_item=join_item)
 	prices = MarketPrices.current()
 	priced_only = searches_a_secondary_market(filters, prices)

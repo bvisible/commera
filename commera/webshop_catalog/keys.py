@@ -8,6 +8,10 @@ KEYS = {
 	"migration": "commera_webshop_migration",
 	"slug_from_name": "commera_slug_from_name",
 	"price_on_request": "commera_price_on_request",
+	# //// Neoffice — a shop whose merchant switched the webshop's checkout off takes requests, not orders
+	# //// (guest_gates.py); a shop the merchant put in maintenance answers 503 on every surface.
+	"quote_mode": "commera_quote_mode",
+	"maintenance": "commera_maintenance",
 	"stock_group": "commera_stock_warehouse_group",
 	"stock_uom_factor": "commera_stock_uom_factor",
 	"stock_expired_batches": "commera_stock_expired_batches",
@@ -51,6 +55,8 @@ SWITCHED_ANSWER_KEYS = frozenset(
 		"image_alts",
 		"image_position",
 		"price_on_request",
+		"prices_hidden",  # //// Neoffice — a visitor's read of a shop that hides its prices (guest_gates.py)
+		"quote_mode",  # //// Neoffice — a shop that takes quote requests
 		"promotion",
 		"slides",
 		"street_line",

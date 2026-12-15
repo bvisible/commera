@@ -96,10 +96,13 @@
 			{% if section.settings.show_wishlist %}
 			<a href="{{ url('/account/wishlist') | e }}" {% if is_guest %}@click.prevent="$dispatch('open-auth', { redirect: $el.pathname })"{% endif %} class="icon-button max-lg:hidden" aria-label="{{ _('Wishlist') }}">{{ icon("heart") }}</a>
 			{% endif %}
-			<a href="{{ url('/cart') | e }}" @click.prevent="$dispatch('open-cart')" class="icon-button relative" aria-label="{{ _('Cart') }}">
+			{#- //// Neoffice — a shop that takes quote requests has no cart to open (guest_gates.py). #}
+			{% if not is_quote_mode() %}
+			<a href="{{ url('/cart') | e }}" @click.prevent="$dispatch('{{ 'open-auth' if hides_prices() else 'open-cart' }}')" class="icon-button relative" aria-label="{{ _('Cart') }}">
 				{{ icon("bag") }}
 				<span x-cloak x-show="$store.cart.count" x-text="$store.cart.count > 99 ? '99+' : $store.cart.count" x-data="{ seen: null }" x-effect="const count = $store.cart.count; if (seen !== null && count > seen) { $el.classList.remove('animate-pop'); void $el.offsetWidth; $el.classList.add('animate-pop') } seen = count" class="tabular absolute -end-1 -top-1 grid h-4.5 min-w-4.5 place-content-center rounded-full bg-brand px-1 text-2xs font-semibold text-on-brand"></span>
 			</a>
+			{% endif %}{# //// Neoffice — closes the cart branch #}
 		</div>
 	</div>
 	{% include "components/mobile_menu.html" %}

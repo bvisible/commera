@@ -10,6 +10,7 @@ from frappe import _
 from frappe.core.utils import html2text
 from frappe.utils.data import cint, flt
 
+from commera import guest_gates  # //// Neoffice — see price_text
 from commera.api.admin.catalog import DEFAULT_SIZE_VALUE
 from commera.localization.formatter import get_money_precision
 from commera.markdown_pages.negotiation import MarkdownRoute
@@ -223,6 +224,9 @@ def collection_link(collection: dict | None) -> str | None:
 
 
 def price_text(price: float | None, compare_at: float | None, currency: str) -> str:
+	# //// Neoffice — a price hidden from a visitor is not a product the market does not sell.
+	if guest_gates.hides_prices():
+		return guest_gates.get_hidden_price_text()
 	if price is None:
 		return _("Not sold in this market")
 	if compare_at:

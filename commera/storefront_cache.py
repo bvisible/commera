@@ -16,6 +16,8 @@ from frappe.utils.response import json_handler
 from werkzeug.exceptions import HTTPException
 from werkzeug.wrappers import Response
 
+from commera import guest_gates  # //// Neoffice — see _locale_context
+
 EPOCHS_HASH_KEY = "commera:sf_epochs"
 ALL_DOMAINS = ("catalog", "prices", "stock", "discounts", "reviews", "shop", "theme", "party")
 CATALOG_READ_DOMAINS = ("catalog", "prices", "stock", "discounts", "shop")
@@ -310,7 +312,12 @@ def _locale_context() -> tuple[str, str, str]:
 	country = (loc.country or "").lower()
 	# //// Neoffice — a language of the Neoffice theme (`/de/`) leaves Commera's language at the default, yet the
 	# //// texts differ: its suffix keeps the entries of two languages apart. Empty without the theme or the key.
-	return loc.language.code + theme_content.get_cache_suffix(), market_handle, country
+	return (
+		# //// Neoffice — what a merchant hides from a visitor (guest_gates.py) keeps cached answers apart too.
+		loc.language.code + theme_content.get_cache_suffix() + guest_gates.get_cache_suffix(),
+		market_handle,
+		country,
+	)
 
 
 def _detect_http_api_version(endpoint: str | None) -> str | None:
@@ -619,7 +626,9 @@ def _ssr_cache_key(
 		# //// Neoffice — see _locale_context.
 		from commera.localization import theme_content
 
-		lang = loc.language.code + theme_content.get_cache_suffix()
+		lang = (
+			loc.language.code + theme_content.get_cache_suffix() + guest_gates.get_cache_suffix()
+		)  # //// Neoffice
 		market_handle = loc.market.handle if loc.market else "primary"
 		country = (loc.country or "").lower()
 	else:

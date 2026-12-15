@@ -58,6 +58,9 @@
 							<div class="product-price wsp-card__price">
 								{%- if card.price_on_request %}
 								<span class="product-price-unavailable">{{ _("Price on request") }}</span>
+								{#- //// Neoffice — a shop that hides its prices from a visitor says where to see them (guest_gates.py). #}
+								{%- elif card.prices_hidden %}
+								<span class="product-price-unavailable">{{ _("Sign in to see the price") }}</span>
 								{%- elif card.price_html is none %}
 								<span class="product-price-unavailable">{{ _("Unavailable") }}</span>
 								{%- else %}

@@ -4,6 +4,7 @@ from frappe.utils import create_batch
 from frappe.utils.caching import redis_cache
 from frappe.utils.data import cint, cstr, flt, sha256_hash
 
+from commera import guest_gates  # //// Neoffice — see get_variant
 from commera.api.admin.catalog import DEFAULT_OPTION_ATTRIBUTE, DEFAULT_OPTION_VALUE, DEFAULT_SIZE_VALUE
 from commera.base_prices import get_sales_units, memoize_public_rates
 from commera.localization import get_localization, theme_content, translate  # //// Neoffice — theme texts
@@ -135,6 +136,9 @@ def read_items(item_codes: list[str]) -> dict[str, CatalogItem]:
 def get_item_prices(prices: MarketPrices, sale: float | None, compare_at: float | None) -> dict:
 	# An item on neither list has no price, in the primary market too.
 	price = None if sale is None and compare_at is None else prices.price(sale, compare_at)
+	# //// Neoffice — a visitor of a shop that hides its prices gets none (guest_gates.py).
+	if guest_gates.hides_prices():
+		return {"price": None, "list_price": None}
 	return {"price": price, "list_price": prices.compare_at(price, compare_at)}
 
 
@@ -163,6 +167,11 @@ def list_products(
 	if sort not in SORT_KEYS:
 		frappe.throw(_("Sort must be one of {0}.").format(", ".join(SORT_KEYS)))
 	page, page_size = max(cint(page), 1), min(max(cint(page_size), 1), MAX_PAGE_SIZE)
+	# //// Neoffice — "cheapest first", "under 20" and "on sale" tell a price as well as a label does: a visitor of a
+	# //// shop that hides its prices gets none of them (guest_gates.py).
+	if guest_gates.hides_prices():
+		min_price, max_price, on_sale = None, None, False
+		sort = "default" if sort in guest_gates.PRICE_SORTS else sort
 	filters = {
 		"subcategory_collections": get_subcategory_collections(list(subcategories or [])),
 		"search": cstr(query).strip(),
@@ -302,6 +311,9 @@ def get_facets(filters: dict) -> dict[str, list[FacetValue]]:
 
 def get_market_price_facet() -> PriceFacet:
 	prices = MarketPrices.current()
+	# //// Neoffice — the cheapest and the dearest price are prices (guest_gates.py).
+	if guest_gates.hides_prices():
+		return {"min": 0.0, "max": 0.0, "currency": prices.currency}
 	facet = get_price_facet(prices.sale_price_list, prices.compare_at_price_list)
 	return {**facet, "currency": prices.currency}
 
@@ -519,7 +531,9 @@ def get_product_card(
 		"price": price,
 		"compare_at_price": prices.compare_at(price, compare_at),
 		"unit": get_shared_unit(units.get(size["item_code"]) for size in card["sizes"]),
-		"available": price is not None and any(size["item_code"] in sellable for size in card["sizes"]),
+		# //// Neoffice — a price hidden from a visitor is not a product the market does not sell.
+		"available": (price is not None or guest_gates.hides_prices())
+		and any(size["item_code"] in sellable for size in card["sizes"]),
 		"rating": {"average": flt(card["average_rating"]), "count": cint(card["review_count"])},
 		"updated_at": card["modified"],
 	}
@@ -592,17 +606,21 @@ def get_shared_unit(units) -> str | None:
 def get_variant(
 	prices: MarketPrices, size: dict, sale: float | None, compare_at: float | None, unit: str | None
 ) -> dict:
-	price = prices.price(sale, compare_at)
+	# //// Neoffice — a visitor of a shop that hides its prices gets none, and the size stays for sale.
+	hidden = guest_gates.hides_prices()
+	price = None if hidden else prices.price(sale, compare_at)
 	stock = size["stock_detail"]
 	# //// Neoffice — price on request and backorder are added to the size below.
+	# //// Neoffice — a hidden price leaves no regular price either.
+	compare_at_price = None if hidden else prices.compare_at(price, compare_at)
 	variant = {
 		"id": size["item_code"],
 		"title": translate_term(size["size"]),
 		"size": size["size"],
 		"price": price,
-		"compare_at_price": prices.compare_at(price, compare_at),
+		"compare_at_price": compare_at_price,  # //// Neoffice — hidden
 		"unit": unit,
-		"available": price is not None and bool(stock.get("in_stock")),
+		"available": (price is not None or hidden) and bool(stock.get("in_stock")),  # //// Neoffice — hidden
 		"quantity_available": get_quantity_available(stock),
 	}
 	# //// Neoffice — price on request and backorder, each behind its own key (none on by default).
