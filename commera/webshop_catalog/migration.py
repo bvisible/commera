@@ -23,7 +23,7 @@ from commera.commera_ecommerce.doctype.commera_menu.commera_menu import (
 )
 from commera.commera_ecommerce.doctype.commera_settings.commera_settings import create_configurator_log
 from commera.commera_ecommerce.doctype.product_review.product_review import write_variant_rating
-from commera.erpnext_import import check_import_settings, import_items
+from commera.erpnext_import import check_import_settings, import_items, plan_products
 from commera.order_access import NOT_A_PLACEHOLDER
 from commera.product_collections import COLLECTIONS_FIELD, add_category_collection, add_collection_products
 from commera.sdk import STORE_ORDER_TYPE
@@ -149,7 +149,18 @@ def run_steps(steps=None, codes=None) -> dict:
 				frappe.db.commit()  # nosemgrep: frappe-manual-commit  # a step is a checkpoint
 	finally:
 		frappe.local.webshop_migration_journal = None
+	if is_on("website_item_sync"):
+		clear_sitemaps()
 	return report
+
+
+def clear_sitemaps():
+	"""The webshop caches its sitemaps; they read each Website Item's address, which may just have changed."""
+	try:
+		from webshop.webshop.seo.sitemaps import clear_caches
+	except ImportError:
+		return
+	clear_caches()
 
 
 def get_included_products(codes=None) -> tuple[list[dict], dict]:
@@ -329,6 +340,8 @@ def run_products(journal, included, left_out) -> dict:
 		note_items_without_collections(journal, codes)
 		if codes:
 			import_items(codes, create_configurator_log().name)
+		if frappe.flags.get(FOLLOW_FLAG):
+			add_missing_sizes(journal, included)
 	pruned = prune_sizes(journal, included)
 	flagged = flag_price_on_request(journal, included)
 	return {
@@ -357,6 +370,63 @@ def note_items_without_collections(journal: dict, codes: list):
 	filed = set(frappe.get_all("Product Collection", filters={"parent": ["in", codes]}, pluck="parent"))
 	noted = journal["products"].setdefault("unfiled_items", [])
 	noted.extend(code for code in codes if code not in filed and code not in noted)
+
+
+def add_missing_sizes(journal: dict, included: list[dict]) -> int:
+	"""A variant made, or published again, after its product was made is sold on the page of its option:
+	the importer only creates."""
+	added = 0
+	for group in included:
+		configurator = frappe.db.get_value(CONFIGURATOR, {"item_template": group["product"]})
+		if group["kind"] != "template" or not configurator:
+			continue
+		have = set(
+			frappe.get_all(
+				"Color Size Item",
+				filters={"parenttype": PAGE, "item_code": ["in", group["item_codes"]]},
+				pluck="item_code",
+			)
+		)
+		if not (missing := set(group["item_codes"]) - have):
+			continue
+		(plan,) = plan_products([group["product"]])
+		for option, entry in plan["options"].items():
+			if sizes := [(label, code) for label, code in entry["sizes"] if code in missing]:
+				added += add_option_sizes(journal, plan, configurator, option, sizes)
+	return added
+
+
+def add_option_sizes(journal: dict, plan: dict, configurator: str, option: str, sizes: list) -> int:
+	page = frappe.db.get_value(PAGE, {"configurator": configurator, "attribute_value": option})
+	if not page:
+		doc = frappe.new_doc(PAGE)
+		doc.update(
+			{
+				"configurator": configurator,
+				"item_style": plan["item_code"],
+				"attribute_value": option,
+				"attribute_name": option,
+				"display_name": plan["item_name"],
+				"is_published": 0,
+			}
+		)
+		for label, code in sizes:
+			doc.append("sizes", {"size": label, "item_code": code})
+		doc.insert()
+		return len(sizes)
+	idx = frappe.db.count("Color Size Item", {"parent": page, "parenttype": PAGE})
+	for offset, (label, code) in enumerate(sizes, 1):
+		insert_child(
+			journal,
+			"sizes",
+			"Color Size Item",
+			page,
+			PAGE,
+			"sizes",
+			idx + offset,
+			{"size": label, "item_code": code},
+		)
+	return len(sizes)
 
 
 def prune_sizes(journal: dict, included: list[dict]) -> int:
@@ -1373,6 +1443,7 @@ def undo_pages(journal: dict) -> dict:
 		"blocks": BLOCK,
 		"specifications": SPECIFICATION,
 		"recommended": "Recommended Variant",
+		"sizes": "Color Size Item",
 	}
 	for bucket, doctype in rows.items():
 		frappe.db.delete(doctype, {"name": ["in", pages.get(bucket, [])]})

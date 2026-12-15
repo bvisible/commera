@@ -61,6 +61,97 @@ class TestThePublicationFollowsTheWebsiteItem(FollowCase):
 
 		self.assertEqual(self.get_live_sizes(self.template), [self.variants[0]])
 
+	def test_a_variant_published_later_is_sold_on_the_same_pages(self):
+		self.publish(self.template, self.variants[0])
+		self.sync(self.template)
+		self.assertEqual(self.get_live_sizes(self.template), [self.variants[0]])
+
+		self.publish(self.variants[1])
+		self.sync(self.template)
+
+		self.assertEqual(self.get_live_sizes(self.template), sorted(self.variants))
+
+	def test_a_variant_published_later_is_added_once(self):
+		self.publish(self.template, self.variants[0])
+		self.sync(self.template)
+		self.publish(self.variants[1])
+		self.sync(self.template)
+
+		self.sync(self.template)
+
+		sizes = [code for page in self.get_pages(self.template) for code in self.get_sizes(page.name)]
+		self.assertEqual(sorted(sizes), sorted(self.variants))
+
+	def make_coloured_template(self):
+		"""A template of two axes, colour and size, with the sizes A and B of the colour A."""
+		from erpnext.controllers.item_variant import create_variant
+
+		colour, size = self.make_attribute("Hue"), self.make_attribute("Width")
+		item = frappe.new_doc("Item")
+		item.item_code = f"FOL-TPL-{frappe.generate_hash(length=8).upper()}"
+		item.item_name = item.item_code
+		item.item_group = self.item_group
+		item.stock_uom = "Nos"
+		item.has_variants = 1
+		item.variant_based_on = "Item Attribute"
+		for attribute in (colour, size):
+			item.append("attributes", {"attribute": attribute})
+		item.insert()
+		variants = []
+		for value in ("A", "B"):
+			variant = create_variant(item.name, {colour: "A", size: value})
+			variant.insert()
+			self.make_price(variant.name, 10)
+			variants.append(variant.name)
+		return item.name, variants
+
+	def test_a_size_published_later_joins_the_page_of_its_colour(self):
+		template, (first, second) = self.make_coloured_template()
+		self.publish(template, first)
+		self.sync(template)
+		pages = self.get_pages(template)
+
+		self.publish(second)
+		self.sync(template)
+
+		self.assertEqual([page.name for page in self.get_pages(template)], [page.name for page in pages])
+		self.assertEqual(self.get_live_sizes(template), sorted([first, second]))
+
+	def test_the_undo_takes_a_later_size_away_again(self):
+		template, (first, second) = self.make_coloured_template()
+		self.publish(template, first)
+		self.sync(template)
+		self.publish(second)
+		self.sync(template)
+		self.assertTrue(
+			frappe.db.exists(
+				"Color Size Item", {"item_code": second, "parenttype": "Style Attribute Variant"}
+			)
+		)
+
+		with keys_on("migration"):
+			migration.rollback(["pages"])
+
+		self.assertFalse(
+			frappe.db.exists(
+				"Color Size Item", {"item_code": second, "parenttype": "Style Attribute Variant"}
+			)
+		)
+		self.assertTrue(
+			frappe.db.exists("Color Size Item", {"item_code": first, "parenttype": "Style Attribute Variant"})
+		)
+
+	def test_a_variant_taken_off_and_put_back_is_sold_again(self):
+		self.publish(self.template, *self.variants)
+		self.sync(self.template)
+		self.take_off(self.variants[1])
+		self.sync(self.template)
+
+		frappe.db.set_value("Website Item", {"item_code": self.variants[1]}, "published", 1)
+		self.sync(self.template)
+
+		self.assertEqual(self.get_live_sizes(self.template), sorted(self.variants))
+
 	def test_a_product_taken_off_is_withdrawn_and_its_page_is_kept(self):
 		self.publish(self.plain)
 		self.sync(self.plain)
@@ -457,3 +548,21 @@ class TestTheWebsiteItemTakesTheAddressOfItsPage(FollowCase):
 		self.run_migration("products", "pages", "publication", "redirects")
 
 		self.assertEqual(self.get_website_route(), self.NESTED)
+
+
+class TestTheSitemapsAreForgottenWhenAddressesMove(FollowCase):
+	def test_a_sync_forgets_the_cached_sitemaps(self):
+		self.publish(self.plain)
+
+		with patch.object(migration, "clear_sitemaps") as clear:
+			self.sync(self.plain)
+
+		clear.assert_called_once()
+
+	def test_a_run_without_the_key_leaves_them(self):
+		self.publish(self.plain)
+
+		with patch.object(migration, "clear_sitemaps") as clear:
+			self.run_migration("products", "pages")
+
+		clear.assert_not_called()

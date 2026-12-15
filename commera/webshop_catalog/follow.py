@@ -48,17 +48,7 @@ def sync_product(product: str) -> dict:
 		report = migration.run_steps(FOLLOW_STEPS, [product])
 	finally:
 		frappe.flags[migration.FOLLOW_FLAG] = False
-	clear_sitemaps()
 	return report
-
-
-def clear_sitemaps():
-	"""The webshop's sitemaps are cached: they read the Website Item's address, which may just have changed."""
-	try:
-		from webshop.webshop.seo.sitemaps import clear_caches
-	except ImportError:
-		return
-	clear_caches()
 
 
 def withdraw(product: str) -> int:
