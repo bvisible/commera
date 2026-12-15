@@ -2,13 +2,17 @@
 """A Swiss street address behind `commera_swiss_address`: where erpnextswiss keeps the house number apart
 (`custom_house_number`), this joins street and number again for every reader, and says whether a form asks for it."""
 
+import re
+
 import frappe
+from frappe import _
 from frappe.utils import cstr
 
 from commera.webshop_catalog.keys import is_on
 
 HOUSE_NUMBER_FIELD = "custom_house_number"
 SWITZERLAND = "Switzerland"
+SWISS_POSTCODE = re.compile(r"\d{4}")
 
 
 def is_active() -> bool:
@@ -65,6 +69,23 @@ def get_house_number_values(address: dict, current_line: str | None = None) -> d
 		return {HOUSE_NUMBER_FIELD: number}
 	line = address["address_line1"] if "address_line1" in address else current_line
 	return {"address_line1": compose_street_line(line, number)}
+
+
+def validate_postcode(values: dict, current=None) -> dict:
+	"""Refuse a Swiss NPA that is not four digits (key on) and trim it, in the `values` about to be written.
+
+	`current` is the Address being edited; a legacy value stays unless the request sends the country or the NPA."""
+	if not is_active() or not ({"pincode", "country"} & set(values)):
+		return values
+	country = values["country"] if "country" in values else getattr(current, "country", None)
+	if country != SWITZERLAND:
+		return values
+	pincode = cstr(values["pincode"] if "pincode" in values else getattr(current, "pincode", None)).strip()
+	if pincode and not SWISS_POSTCODE.fullmatch(pincode):
+		frappe.throw(_("A Swiss postal code (NPA) has four digits."))
+	if "pincode" in values:
+		values["pincode"] = pincode
+	return values
 
 
 def get_form_config() -> dict | None:

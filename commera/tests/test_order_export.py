@@ -10,6 +10,7 @@ from openpyxl import load_workbook
 
 from commera import order_export
 from commera.api.storefront import orders
+from commera.shop_themes.orders_view import build_order_detail_view
 from commera.tests.test_admin_orders import ITEM_RATE, make_test_sales_order
 from commera.tests.test_order_access import make_website_user
 from commera.tests.webshop_catalog_support import keys_on
@@ -60,6 +61,26 @@ class TestOrderExport(IntegrationTestCase):
 		self.assertEqual(summary["Customer"], self.sales_order.customer_name)
 		self.assertEqual(summary["Currency"], self.sales_order.currency)
 		self.assertEqual(summary["Grand Total"], self.sales_order.grand_total)
+
+	def test_the_file_says_what_the_order_page_says_for_status_and_total(self):
+		"""Seen on osiris: the file gave the ERP status and the unrounded total, the page the shopper's wording."""
+		rounded = round(self.sales_order.grand_total) + 0.05
+		self.sales_order.db_set(
+			{"rounded_total": rounded, "rounding_adjustment": rounded - self.sales_order.grand_total}
+		)
+		frappe.set_user(self.shopper)
+
+		with keys_on("order_export"):
+			label = build_order_detail_view(self.sales_order.name)["badge"]["label"]
+			orders.download_order_xlsx(self.sales_order.name)
+
+		summary = {row[0]: row[1] for row in read_sheet()[2:] if row and row[0]}
+		self.assertEqual(summary["Status"], label)
+		self.assertNotEqual(summary["Status"], self.sales_order.status)
+		self.assertEqual(summary["Grand Total"], rounded)
+		self.assertAlmostEqual(
+			summary["Rounding Adjustment"], rounded - self.sales_order.grand_total, places=2
+		)
 
 	def test_no_staff_field_leaves_in_the_file(self):
 		frappe.set_user(self.shopper)

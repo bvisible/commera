@@ -1,10 +1,7 @@
 # //// Neoffice — added file (no upstream equivalent)
 """What a screen test of the customer account (Swiss address form) found on 15.12.2026.
 
-The defect is tracked with `expectedFailure`: the test goes red ("unexpected success") the day it is fixed, and its
-marker is then removed."""
-
-import unittest
+Fixed since: a Swiss postal code is four digits (`street.validate_postcode`)."""
 
 import frappe
 from frappe.tests import IntegrationTestCase
@@ -26,9 +23,8 @@ class TestCustomerAccountScreenFindings(IntegrationTestCase):
 		self.addCleanup(frappe.db.rollback)
 		self.shopper = make_website_user()
 
-	@unittest.expectedFailure
 	def test_a_swiss_postal_code_is_four_digits(self):
-		"""Seen on osiris: « abcd » and « 1003123 » are saved for a Swiss address, by the form and by the method."""
+		"""Seen on osiris: « abcd » and « 1003123 » were saved for a Swiss address, by the form and by the method."""
 		frappe.set_user(self.shopper)
 		with keys_on("swiss_address"):
 			for pincode in ("abcd", "1003123"):

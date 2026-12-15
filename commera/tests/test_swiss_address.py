@@ -14,6 +14,7 @@ from commera.localization import street
 from commera.localization.address_states import get_address_format, get_state_codes
 from commera.plugin_events import read_shipping_addresses
 from commera.sdk import account
+from commera.sdk.checkout import get_address_input
 from commera.shipping.utils import get_address_payload
 from commera.shop_themes.theme_resolver import get_theme_environment
 from commera.tests.test_admin_orders import make_test_sales_order
@@ -248,6 +249,44 @@ class TestSwissAddress(IntegrationTestCase):
 		# The plain form stays for another country.
 		self.assertIn('x-if="!swiss_form', account_form)
 		self.assertIn("Apartment, suite, etc.", account_form)
+
+	def test_a_swiss_postal_code_has_four_digits_with_the_key_on(self):
+		with keys_on("swiss_address"):
+			for pincode in ("abcd", "1003123", "100", "10 03", ""):
+				with self.subTest(pincode=pincode):
+					if pincode:
+						with self.assertRaises(frappe.ValidationError):
+							self.make_address(pincode=pincode)
+			self.assertEqual(self.make_address(pincode=" 1003 ")["pincode"], "1003")
+			# Another country keeps its own format, and a legacy value is not refused when something else changes.
+			self.assertEqual(self.make_address(country="France", pincode="75008")["pincode"], "75008")
+			legacy = self.make_address()["name"]
+			frappe.db.set_value("Address", legacy, "pincode", "legacy-1")
+			self.assertTrue(
+				account.save_address({"name": legacy, "is_shipping_address": 1})["is_shipping_address"]
+			)
+			with self.assertRaises(frappe.ValidationError):
+				account.save_address({"name": legacy, "pincode": "legacy-2"})
+
+	def test_with_the_key_off_the_postal_code_is_not_checked(self):
+		self.assertEqual(self.make_address(pincode="abcd")["pincode"], "abcd")
+
+	def test_the_checkout_refuses_a_swiss_postal_code_that_is_not_four_digits(self):
+		frappe.set_user(self.shopper)
+		with keys_on("swiss_address"):
+			with self.assertRaises(frappe.ValidationError):
+				get_address_input({**MIDI, "pincode": "1003123"}, None)
+			self.assertEqual(get_address_input({**MIDI, "pincode": "1003"}, None)["po_box"], "1003")
+		self.assertEqual(get_address_input({**MIDI, "pincode": "1003123"}, None)["po_box"], "1003123")
+
+	def test_a_swiss_postal_code_field_asks_for_four_digits(self):
+		account_form = render_account_address(SWISS_FORM)
+		picker = render_checkout_address(SWISS_FORM)
+
+		for html in (account_form, picker):
+			self.assertIn('pattern="[0-9]{4}"', html)
+			self.assertIn('inputmode="numeric"', html)
+			self.assertIn("A Swiss postal code (NPA) has four digits.", html)
 
 	def test_the_canton_of_a_saved_address_is_selected_when_it_is_edited(self):
 		# The options are drawn after the model is set, so each one selects itself: a `required` select left

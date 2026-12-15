@@ -103,10 +103,12 @@ suggestions, and the postcode field. `kind` is the checkout's address ("shipping
 </div>
 {%- endmacro %}
 
-{% macro postcode_input(kind) -%}
+{# //// Neoffice — `swiss`: a Swiss NPA is four digits (`commera_swiss_address`). #}
+{% macro postcode_input(kind, swiss=False) -%}
 <label class="flex min-w-0 flex-col gap-2">
 	<span class="field-label" x-text="address_format(`{{ kind }}`).postcode_label"></span>
-	<input type="text" x-model="forms.{{ kind }}.pincode" autocomplete="{{ kind }} postal-code" maxlength="140" required class="field">
+	{# //// Neoffice — four digits for a Swiss NPA: numeric keypad, pattern and a hint. #}
+	<input type="text" x-model="forms.{{ kind }}.pincode" autocomplete="{{ kind }} postal-code" {% if swiss %}inputmode="numeric" pattern="[0-9]{4}" maxlength="4" title="{{ _("A Swiss postal code (NPA) has four digits.") | e }}"{% else %}maxlength="140"{% endif %} required class="field">
 </label>
 {%- endmacro %}
 
@@ -152,7 +154,7 @@ suggestions, and the postcode field. `kind` is the checkout's address ("shipping
 				{{ state_input(kind) }}
 				{# //// Neoffice — a Swiss address names the NPA before the locality. #}
 				{% if swiss %}
-				<template x-if="swiss_form(`{{ kind }}`)"><div class="contents">{{ postcode_input(kind) }}{{ address_input(kind, "city", _("City"), "address-level2") }}</div></template>
+				<template x-if="swiss_form(`{{ kind }}`)"><div class="contents">{{ postcode_input(kind, True) }}{{ address_input(kind, "city", _("City"), "address-level2") }}</div></template>
 				<template x-if="!swiss_form(`{{ kind }}`)"><div class="contents">{{ address_input(kind, "city", _("City"), "address-level2") }}{{ postcode_input(kind) }}</div></template>
 				{% else %}
 				{{ address_input(kind, "city", _("City"), "address-level2") }}

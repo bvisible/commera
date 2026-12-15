@@ -122,6 +122,7 @@ def save_address(address: dict) -> CustomerAddress:
 		doc = get_own_address(name)
 		# //// Neoffice — the house number a Swiss address form sends apart from the street (key `swiss_address`).
 		values |= street.get_house_number_values(address, doc.address_line1)
+		street.validate_postcode(values, doc)  # //// Neoffice — a Swiss NPA has four digits
 		doc.update(values)
 		# Guest checkouts file addresses the shopper does not own; the Customer link is the ownership check.
 		doc.save(ignore_permissions=True)
@@ -129,6 +130,7 @@ def save_address(address: dict) -> CustomerAddress:
 		values["address_type"] = values.get("address_type") or "Shipping"
 		values["address_title"] = values.get("address_title") or get_profile()["full_name"]
 		values |= street.get_house_number_values(address)  # //// Neoffice — see above
+		street.validate_postcode(values)  # //// Neoffice — a Swiss NPA has four digits
 		doc = add_customer_address(get_party(get_shopper()).name, values)
 	return get_address_result(doc)
 

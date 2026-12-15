@@ -52,7 +52,11 @@
 					{{ swiss_street("form", "geo", "", "address-line1", swiss.house_number) }}
 					{{ field("address_line2", _("Apartment, suite, etc."), "form.address_line2", autocomplete="address-line2") }}
 					<div class="grid gap-5 sm:grid-cols-2">
-						{{ field("pincode", _("Postal code (NPA)"), "form.pincode", required=True, autocomplete="postal-code") }}
+						{# //// Neoffice — a Swiss NPA is four digits: numeric keypad, pattern and a hint. #}
+						<label class="block">
+							<span class="field-label">{{ _("Postal code (NPA)") }}</span>
+							<input type="text" name="pincode" x-model="form.pincode" required autocomplete="postal-code" inputmode="numeric" pattern="[0-9]{4}" maxlength="4" title="{{ _("A Swiss postal code (NPA) has four digits.") | e }}" class="field mt-2">
+						</label>
 						{{ field("city", _("City"), "form.city", required=True, autocomplete="address-level2") }}
 					</div>
 					<div class="grid gap-5 sm:grid-cols-2">

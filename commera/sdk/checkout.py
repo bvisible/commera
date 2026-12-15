@@ -165,6 +165,7 @@ def get_address_input(address: dict | str, email: str | None) -> dict:
 		return {"is_saved": True, "address_id": address, "email": email}
 	if not isinstance(address, dict):
 		frappe.throw(_("Send an address as an object or as the name of a saved address."))
+	address = street.validate_postcode(dict(address))  # //// Neoffice — a Swiss NPA has four digits
 	return {
 		**{checkout_key: address.get(fieldname) for fieldname, checkout_key in CHECKOUT_ADDRESS_KEYS.items()},
 		"email": email,
