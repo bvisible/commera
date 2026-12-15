@@ -9,12 +9,15 @@
 
 <header x-data="{ scrolled: false }" @scroll.window.passive="scrolled = scrollY > 8" class="sticky top-0 z-40">
 	<div aria-hidden="true" :class="scrolled ? 'border-outline-gray-2 bg-surface-base/95 backdrop-blur-md backdrop-saturate-150' : 'border-transparent bg-surface-base'" class="absolute inset-0 -z-10 border-b transition-[background-color,border-color,backdrop-filter] duration-300"></div>
-	<div class="{{ 'flex items-center gap-6' if logo_at_start else 'grid grid-cols-[1fr_minmax(0,auto)_1fr] items-center' }} section-x h-[var(--header-height)] max-md:!px-2 md:max-lg:!px-9">
-		<div class="flex items-center gap-1 lg:-ms-2.5 xl:-ms-3">
+	{# //// Neoffice — minmax(0,1fr) on both sides: with 1fr a menu of dozens of entries widened its column to thousands of pixels and pushed the logo and the cart off the screen #}
+	<div class="{{ 'flex items-center gap-6' if logo_at_start else 'grid grid-cols-[minmax(0,1fr)_minmax(0,auto)_minmax(0,1fr)] items-center' }} section-x h-[var(--header-height)] max-md:!px-2 md:max-lg:!px-9">
+		{# //// Neoffice — priority navigation: on a wide screen the row measures the entries and the ones that do not fit go under "More" (`fit` = how many stay in the row). Invisible until measured, so no frame shows the long row #}
+		<div x-data="{ fit: {{ menu_items | length }}, measured: false, measure() { const count = {{ menu_items | length }}; this.fit = count; this.$nextTick(() => { const room = this.$el.clientWidth; const widths = [...this.$el.querySelectorAll('[data-menu-entry]')].map((entry) => entry.offsetWidth + 4); if (widths.reduce((sum, width) => sum + width, 0) - 4 > room) { let used = 52; let shown = 0; for (const width of widths) { if (used + width > room) break; used += width; shown++; } this.fit = shown; } this.measured = true; }); } }" x-init="measure(); document.fonts && document.fonts.ready.then(() => measure())" @resize.window.debounce.150ms="measure()" :class="measured ? '' : 'xl:invisible'" class="flex min-w-0 flex-1 items-center gap-1 lg:-ms-2.5 xl:-ms-3">
 			<button type="button" @click="$dispatch('open-menu')" class="icon-button xl:hidden" aria-label="{{ _('Menu') }}">{{ icon("menu") }}</button>
 			{% for item in menu_items %}
 			{% if item["items"] %}
-			<div x-data="{ open: false }" @click.outside="open = false" @keydown.escape="open = false" class="relative hidden xl:block">
+			{# //// Neoffice — numbered and wrapped for the measure above #}
+			<div data-menu-entry x-show="{{ loop.index0 }} < fit" x-data="{ open: false }" @click.outside="open = false" @keydown.escape="open = false" class="relative hidden xl:block">
 				<button type="button" @click="open = !open" :aria-expanded="open" :class="open && 'bg-surface-gray-4'" class="inline-flex h-10 items-center gap-1 whitespace-nowrap rounded-lg px-3 text-md text-ink-gray-8 hover:bg-surface-gray-3"><bdi>{{ item["title"] | e }}</bdi> <span :class="open && 'rotate-180'" class="transition-transform duration-200">{{ icon("down", "size-4") }}</span></button>
 				<div x-cloak x-show="open" {{ popover() }} class="absolute start-0 top-full z-50 mt-2 min-w-56 popover divide-y divide-outline-gray-2 text-start">
 					{% for group in item["items"] if group["items"] %}
@@ -31,9 +34,24 @@
 				</div>
 			</div>
 			{% else %}
-			{{ menu_link(item, "hidden h-10 items-center rounded-lg whitespace-nowrap px-3 text-md text-ink-gray-8 hover:bg-surface-gray-3 xl:inline-flex") }}
+			{# //// Neoffice — numbered and wrapped for the measure above #}
+			<div data-menu-entry x-show="{{ loop.index0 }} < fit" class="hidden xl:block">{{ menu_link(item, "inline-flex h-10 items-center rounded-lg whitespace-nowrap px-3 text-md text-ink-gray-8 hover:bg-surface-gray-3") }}</div>
 			{% endif %}
 			{% endfor %}
+			{# //// Neoffice — what the row has no room for; every entry stays reachable, a submenu's links are listed flat #}
+			<div data-menu-more x-cloak x-show="fit < {{ menu_items | length }}" x-data="{ open: false }" @click.outside="open = false" @keydown.escape="open = false" class="relative hidden xl:block">
+				<button type="button" @click="open = !open" :aria-expanded="open" :class="open && 'bg-surface-gray-4'" class="inline-flex h-10 items-center gap-1 whitespace-nowrap rounded-lg px-3 text-md text-ink-gray-8 hover:bg-surface-gray-3"><bdi>{{ _("More") }}</bdi> <span :class="open && 'rotate-180'" class="transition-transform duration-200">{{ icon("down", "size-4") }}</span></button>
+				<div x-cloak x-show="open" {{ popover() }} class="absolute start-0 top-full z-50 mt-2 max-h-[min(32rem,calc(100vh-var(--header-height)-1rem))] min-w-56 overflow-y-auto popover divide-y divide-outline-gray-2 text-start">
+					{% for item in menu_items %}
+					<div x-show="{{ loop.index0 }} >= fit" class="p-1.5">
+						{% if item["items"] %}
+						<p class="flex h-7 items-center px-2 text-base font-medium text-ink-gray-6">{{ menu_link(item, "") }}</p>
+						{% for link in item["items"] %}{% if link["items"] %}{% for sub in link["items"] %}{{ menu_link(sub, "flex h-10 items-center rounded-lg px-2.5 text-md text-ink-gray-8 hover:bg-surface-gray-3") }}{% endfor %}{% else %}{{ menu_link(link, "flex h-10 items-center rounded-lg px-2.5 text-md text-ink-gray-8 hover:bg-surface-gray-3") }}{% endif %}{% endfor %}
+						{% else %}{{ menu_link(item, "flex h-10 items-center rounded-lg px-2.5 text-md text-ink-gray-8 hover:bg-surface-gray-3") }}{% endif %}
+					</div>
+					{% endfor %}
+				</div>
+			</div>
 		</div>
 
 		<a href="{{ url('/') | e }}" class="{{ 'lg:order-first' if logo_at_start else 'justify-self-center text-center' }} inline-flex min-h-11 min-w-0 max-w-full items-center px-2 text-2xl font-semibold uppercase *:truncate tracking-widest">
