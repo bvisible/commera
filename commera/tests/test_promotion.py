@@ -1,0 +1,252 @@
+# //// Neoffice — added file (no upstream equivalent)
+"""The shop list's "On sale" filter and the card mark for the ERPNext Pricing Rules a visitor gets, behind
+`commera_promotion_rules`: a rule on the item or its group, with no customer, no cart condition."""
+
+from unittest.mock import patch
+
+import erpnext
+import frappe
+from frappe.utils import add_days, today
+
+from commera import sdk
+from commera.sdk import catalog
+from commera.shop_themes.render import render_themed_template
+from commera.storefront_cache import bump_epochs
+from commera.tests.webshop_catalog_support import IsolatedOnboarding, keys_on
+
+PRODUCT = "Style Attribute Variant"
+DOMAINS = ("catalog", "shop", "prices", "stock", "discounts")
+
+
+def render_card(card):
+	template = (
+		'{% from "components/macros/product_card.html" import product_card with context %}'
+		"{{ product_card(product) }}"
+	)
+	theme = frappe._dict(card_image_fit="Fit", show_vendor=1)
+	return render_themed_template(template, {"product": card, "theme": theme, "commera": sdk})
+
+
+class PromotionCase(IsolatedOnboarding):
+	"""Two published products: `self.variant` (a first template) and `self.second` (another one)."""
+
+	def setUp(self):
+		super().setUp()
+		frappe.local.lang = "en"
+		self.second_template = self.make_item_template()
+		self.second_size = self.make_size_item("S", self.second_template)
+		self.second = self.make_style_attribute_variant({"S": self.second_size}, self.second_template)
+		for page, item_codes in ((self.variant, self.size_item_codes), (self.second, [self.second_size])):
+			for item_code in item_codes:
+				self.set_price(item_code, 10)
+			frappe.db.set_value(PRODUCT, page.name, "is_published", 1)
+		self.refresh()
+		self.addCleanup(self.refresh)
+
+	def refresh(self):
+		bump_epochs(*DOMAINS, immediate=True)
+
+	def make_rule(self, item_codes=(), item_groups=(), **values):
+		"""A selling Pricing Rule giving 10 % off, on the items or the groups named."""
+		fields = {
+			"doctype": "Pricing Rule",
+			"title": f"ZZ Promotion {frappe.generate_hash(length=8)}",
+			"apply_on": "Item Group" if item_groups else "Item Code",
+			"price_or_product_discount": "Price",
+			"selling": 1,
+			"currency": erpnext.get_default_currency(),
+			"rate_or_discount": "Discount Percentage",
+			"discount_percentage": 10,
+			"items": [{"item_code": code} for code in item_codes],
+			"item_groups": [{"item_group": group} for group in item_groups],
+			**values,
+		}
+		rule = frappe.get_doc(fields).insert(ignore_permissions=True)
+		self.refresh()
+		return rule
+
+	def drop_rule(self, rule):
+		"""A rule that one case of a loop made must not reach the next case."""
+		if frappe.db.exists("Pricing Rule", rule.name):
+			frappe.delete_doc("Pricing Rule", rule.name, force=True, ignore_permissions=True)
+		self.refresh()
+
+	def make_group(self, name, parent, is_group):
+		group = frappe.new_doc("Item Group")
+		group.item_group_name = f"{name} {self.suffix}"
+		group.parent_item_group = parent
+		group.is_group = is_group
+		group.custom_displayname = group.item_group_name
+		group.insert()
+		return group.name
+
+	def get_on_sale(self, **arguments):
+		with keys_on("promotion_rules"):
+			page = catalog.list_products(on_sale=True, page_size=48, **arguments)
+		return {card["id"] for card in page["products"]}
+
+	def get_marks(self):
+		"""{page: its `promotion` mark or None} of the plain list read."""
+		with keys_on("promotion_rules"):
+			page = catalog.list_products(page_size=48)
+		return {card["id"]: card.get("promotion") for card in page["products"]}
+
+
+class TestPromotionRules(PromotionCase):
+	def test_a_rule_on_an_item_puts_its_page_on_sale(self):
+		self.make_rule([self.second_size])
+
+		self.assertEqual(self.get_on_sale(), {self.second.name})
+		marks = self.get_marks()
+		self.assertEqual(marks[self.second.name], {"min_qty": 0})
+		self.assertIsNone(marks[self.variant.name])
+
+	def test_a_rule_on_the_template_item_covers_the_pages_of_its_variants(self):
+		self.make_rule([self.second_template])
+
+		self.assertEqual(self.get_on_sale(), {self.second.name})
+
+	def test_a_rule_on_an_item_group_covers_the_pages_of_the_group_and_of_its_subgroups(self):
+		parent = self.make_group("Promotion parent", self.get_root_group(), 1)
+		child = self.make_group("Promotion child", parent, 0)
+		for item_code in (self.second_template, self.second_size):
+			frappe.db.set_value("Item", item_code, "item_group", child)
+		self.make_rule(item_groups=[parent])
+
+		self.assertEqual(self.get_on_sale(), {self.second.name})
+
+	def test_a_quantity_break_is_marked_from_how_many_pieces(self):
+		self.make_rule([self.second_size], min_qty=50)
+		self.make_rule([self.second_size], min_qty=10)
+
+		self.assertEqual(self.get_on_sale(), {self.second.name})
+		self.assertEqual(self.get_marks()[self.second.name], {"min_qty": 10})
+
+	def test_a_rule_for_one_piece_beats_a_quantity_break(self):
+		self.make_rule([self.second_size], min_qty=10)
+		self.make_rule([self.second_size], min_qty=1)
+
+		self.assertEqual(self.get_marks()[self.second.name], {"min_qty": 0})
+
+	def test_a_rule_that_waits_for_a_customer_or_a_cart_does_not_count(self):
+		# ERPNext empties a customer field on save unless `applicable_for` names it.
+		conditions = {
+			"customer group": {
+				"applicable_for": "Customer Group",
+				"customer_group": frappe.db.get_value("Customer Group", {}, "name"),
+			},
+			"territory": {
+				"applicable_for": "Territory",
+				"territory": frappe.db.get_value("Territory", {}, "name"),
+			},
+			"cart amount": {"min_amt": 100},
+			"price list": {"for_price_list": self.default_price_list},
+			"other item": {"apply_rule_on_other": "Item Code", "other_item_code": self.size_item_codes[0]},
+		}
+		for name, values in conditions.items():
+			with self.subTest(name):
+				rule = self.make_rule([self.second_size], **values)
+				self.addCleanup(self.drop_rule, rule)
+
+				self.assertEqual(self.get_on_sale(), set())
+				self.assertIsNone(self.get_marks()[self.second.name])
+				self.drop_rule(rule)
+
+	def test_a_rule_without_a_discount_does_not_count(self):
+		self.make_rule([self.second_size], discount_percentage=0)
+
+		self.assertEqual(self.get_on_sale(), set())
+
+	def test_a_rule_that_is_off_or_out_of_date_does_not_count(self):
+		rules = {
+			"disabled": {"disable": 1},
+			"ended": {"valid_from": add_days(today(), -9), "valid_upto": add_days(today(), -1)},
+			"not started": {"valid_from": add_days(today(), 1)},
+			"for buying": {"selling": 0, "buying": 1},
+		}
+		for name, values in rules.items():
+			with self.subTest(name):
+				rule = self.make_rule([self.second_size], **values)
+				self.addCleanup(self.drop_rule, rule)
+
+				self.assertEqual(self.get_on_sale(), set())
+				self.drop_rule(rule)
+
+	def test_a_rule_running_today_counts(self):
+		self.make_rule([self.second_size], valid_from=add_days(today(), -1), valid_upto=add_days(today(), 1))
+
+		self.assertEqual(self.get_on_sale(), {self.second.name})
+
+	def test_a_rule_made_after_a_read_shows_at_the_next_read(self):
+		self.assertEqual(self.get_on_sale(), set())
+
+		self.make_rule([self.second_size])
+
+		self.assertEqual(self.get_on_sale(), {self.second.name})
+
+	def test_with_the_key_off_a_rule_changes_nothing(self):
+		self.make_rule([self.second_size])
+
+		page = catalog.list_products(on_sale=True, page_size=48)
+		cards = catalog.list_products(page_size=48)["products"]
+
+		self.assertEqual(page["products"], [])
+		self.assertTrue(all("promotion" not in card for card in cards))
+
+	def test_a_text_search_narrowed_to_what_is_on_sale_keeps_the_pages_with_a_rule(self):
+		self.make_rule([self.second_size])
+
+		with keys_on("promotion_rules"):
+			page = catalog.search("Colour", on_sale=True, page_size=48)
+
+		self.assertEqual({card["id"] for card in page["products"]}, {self.second.name})
+
+	def test_a_list_read_asks_for_the_pricing_rules_once_whatever_the_number_of_cards(self):
+		self.make_rule([self.second_size])
+		read = frappe.db.sql
+		rule_queries = []
+
+		def spy(query, *args, **kwargs):
+			if "`tabPricing Rule`" in str(query):
+				rule_queries.append(query)
+			return read(query, *args, **kwargs)
+
+		with patch.object(frappe.db, "sql", spy):
+			cards = self.get_marks()
+
+		self.assertEqual(len(cards), 2)
+		self.assertEqual(len(rule_queries), 1)
+
+
+class TestPromotionBadge(PromotionCase):
+	def setUp(self):
+		super().setUp()
+		# A card with no stock says "Sold out" first: both pages need some.
+		for item_code in (*self.size_item_codes, self.second_size):
+			frappe.get_doc(
+				{"doctype": "Bin", "item_code": item_code, "warehouse": self.warehouse, "actual_qty": 5}
+			).insert(ignore_permissions=True)
+		self.refresh()
+
+	def get_card(self, page):
+		with keys_on("promotion_rules"):
+			cards = catalog.list_products(page_size=48)["products"]
+		return next(card for card in cards if card["id"] == page.name)
+
+	def test_the_card_of_a_promoted_product_says_it_is_on_sale(self):
+		self.make_rule([self.second_size])
+
+		html = render_card(self.get_card(self.second))
+
+		self.assertIn("On sale", html)
+		self.assertNotIn("pieces", html)
+
+	def test_the_card_of_a_quantity_break_says_from_how_many_pieces(self):
+		self.make_rule([self.second_size], min_qty=10)
+
+		self.assertIn("On sale from 10 pieces", render_card(self.get_card(self.second)))
+
+	def test_the_card_of_a_product_with_no_rule_says_nothing(self):
+		self.make_rule([self.second_size])
+
+		self.assertNotIn("On sale", render_card(self.get_card(self.variant)))

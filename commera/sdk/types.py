@@ -354,6 +354,11 @@ class Rating(TypedDict):
 	count: int
 
 
+class ProductPromotion(TypedDict):
+	# //// Neoffice — the fewest pieces that give a discount through an ERPNext Pricing Rule: 0 for one piece.
+	min_qty: int
+
+
 class ProductCard(TypedDict):
 	"""A published product as a shopper sees it in a grid. Image paths are site-relative or absolute."""
 
@@ -378,6 +383,8 @@ class ProductCard(TypedDict):
 	price_on_request: NotRequired[bool]
 	# //// Neoffice — the point of the picture a cropped card keeps, as a CSS object-position.
 	image_position: NotRequired[str]
+	# //// Neoffice — set only while `commera_promotion_rules` is on and a Pricing Rule discounts the product.
+	promotion: NotRequired[ProductPromotion]
 
 
 class FacetValue(TypedDict):

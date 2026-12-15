@@ -33,6 +33,7 @@ from commera.plugin_events import (
 from commera.shipping.shipment import get_shipment_sales_orders
 from commera.webshop_catalog import (
 	occasions,  # //// Neoffice — see filtered_products_query
+	promotion,  # //// Neoffice — see get_product_base_query
 	stock_filter,  # //// Neoffice — see filtered_products_query
 	tag_facet,  # //// Neoffice — see filtered_products_query
 )
@@ -358,7 +359,12 @@ def get_product_base_query(
 	if priced_only:
 		query = query.where(card.effective_price.notnull())
 	if filters.get("has_discount"):
-		query = query.where(card.default_price.notnull())
+		discounted = card.default_price.notnull()
+		# //// Neoffice — upstream's "On sale" reads the compare-at price list only: a product a Pricing Rule
+		# discounts is on sale too, behind `commera_promotion_rules` (webshop_catalog/promotion.py).
+		if promotion.is_ready():
+			discounted = discounted | promotion.variant_is_promoted(style_attribute_variant)
+		query = query.where(discounted)
 	if filters.get("min_price"):
 		query = query.where(card.effective_price >= filters["min_price"])
 	if filters.get("max_price"):

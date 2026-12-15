@@ -34,6 +34,7 @@ KEYS = {
 	"category_tree": "commera_category_tree",
 	"tag_facet": "commera_tag_facet",
 	"occasions": "commera_occasions",
+	"promotion_rules": "commera_promotion_rules",
 }
 
 # The keys a shopper read carries only while a part is switched on (NotRequired in `commera/sdk/types.py`):
@@ -47,6 +48,7 @@ SWITCHED_ANSWER_KEYS = frozenset(
 		"image_alts",
 		"image_position",
 		"price_on_request",
+		"promotion",
 		"slides",
 		"trust",
 	}

@@ -47,6 +47,7 @@ from commera.webshop_catalog import condition as webshop_condition  # //// Neoff
 from commera.webshop_catalog import content as webshop_content  # //// Neoffice — see get_product
 from commera.webshop_catalog import listing as webshop_listing  # //// Neoffice — see get_collection
 from commera.webshop_catalog import occasions as webshop_occasions  # //// Neoffice — see list_products
+from commera.webshop_catalog import promotion as webshop_promotion  # //// Neoffice — see get_product_cards
 from commera.webshop_catalog import storefront as webshop_storefront  # //// Neoffice — see get_variant
 from commera.webshop_catalog import tag_facet as webshop_tag_facet  # //// Neoffice — see list_products
 from commera.webshop_catalog import trust as webshop_trust  # //// Neoffice — see get_product
@@ -489,6 +490,11 @@ def get_product_cards(cards: list[dict]) -> list[ProductCard]:
 	for product_card in product_cards:
 		if product_card["id"] in positions:
 			product_card["image_position"] = positions[product_card["id"]]
+	# //// Neoffice — the Pricing Rules a visitor gets, behind `commera_promotion_rules`.
+	marks = webshop_promotion.get_marks([card["name"] for card in cards])
+	for product_card in product_cards:
+		if product_card["id"] in marks:
+			product_card["promotion"] = marks[product_card["id"]]
 	return product_cards
 
 
