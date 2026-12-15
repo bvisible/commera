@@ -22,6 +22,16 @@ CARD_LINK = re.compile(r"\]\((https?://[^)\s]+)\)")
 MAX_HOPS = 3
 
 
+def get_site_language_codes() -> set[str]:
+	"""The languages the website profile answers under a prefix. The theme serves /de/x as /x, so Commera does not
+	know them."""
+	try:
+		from neoffice_theme import localized
+	except ImportError:
+		return set()
+	return set(localized.site_languages())
+
+
 class ListedAddresses:
 	"""What this site answers at an address, read once for a whole list: the addresses recorded as moved, and
 	the product addresses that have a live page."""
@@ -40,6 +50,7 @@ class ListedAddresses:
 				limit_page_length=0,
 			)
 		)
+		self.site_languages = get_site_language_codes()
 		self.hosts = {urlsplit(frappe.utils.get_url()).netloc}
 		if request := getattr(frappe.local, "request", None):
 			self.hosts.add(request.host)
@@ -50,12 +61,13 @@ class ListedAddresses:
 		if parts.netloc and parts.netloc not in self.hosts:
 			return address
 		path = old_addresses.normalize(unquote(parts.path))
-		language, rest = strip_language_prefix(path)
-		target = old_addresses.find(rest, parts.query, self.moved.get)
+		prefix, rest = "", path
+		if not (target := old_addresses.find(path, parts.query, self.moved.get)):
+			prefix, rest = self.split_prefix(path)
+			target = prefix and old_addresses.find(rest, parts.query, self.moved.get)
 		if target and hops < MAX_HOPS:
 			if "://" in target:
 				return target
-			prefix = f"/{path.split('/')[0]}" if language else ""
 			origin = f"{parts.scheme}://{parts.netloc}" if parts.netloc else ""
 			return self.resolve(f"{origin}{prefix}{target}", hops + 1)
 		route = old_addresses.normalize(rest)
@@ -63,6 +75,14 @@ class ListedAddresses:
 		if route.startswith(PRODUCT_PREFIX) and route.removeprefix(PRODUCT_PREFIX) not in self.pages:
 			return None
 		return address
+
+	def split_prefix(self, path: str) -> tuple[str, str]:
+		"""The language prefix of a normalized path, as `/de`, and the rest: a language of the shop or of the site."""
+		first = path.split("/")[0]
+		language, rest = strip_language_prefix(path)
+		if not language and first not in self.site_languages:
+			return "", path
+		return f"/{first}", old_addresses.normalize(rest if language else path.removeprefix(first))
 
 	def resolve_xml(self, written: str) -> str | None:
 		"""`resolve` for an address as a sitemap writes it, with `&` written `&amp;`."""

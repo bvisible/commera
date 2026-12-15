@@ -52,6 +52,24 @@ class TestWhatASitemapListsAnswers(ListedCase):
 
 		self.assertEqual(self.listed("/fr/zz-old-group"), [get_url("/fr/products?category=zz_group")])
 
+	def test_a_language_the_site_answers_but_the_shop_does_not_know_is_followed_too(self):
+		# the theme serves /de/x as /x for the languages of the website profile: the shop never sees the prefix
+		old_addresses.remember("zz-old-group", "/products?category=zz_group")
+
+		with patch.object(listed_addresses, "get_site_language_codes", return_value={"de"}):
+			listed = self.listed(
+				"/de/zz-old-group", f"/de/products/{self.route}", "/de/products/zz-no-such-page", "/de/about"
+			)
+
+		self.assertEqual(
+			listed,
+			[
+				get_url("/de/products?category=zz_group"),
+				get_url(f"/de/products/{self.route}"),
+				get_url("/de/about"),
+			],
+		)
+
 	def test_an_address_leading_through_an_ampersand_is_written_for_xml(self):
 		old_addresses.remember("zz-old-pair", "/products?category=a&sizes=b")
 
