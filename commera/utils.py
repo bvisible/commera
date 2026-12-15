@@ -374,9 +374,8 @@ def get_product_base_query(
 	if filters.get("has_discount"):
 		discounted = card.default_price.notnull()
 		# //// Neoffice — upstream's "On sale" reads the compare-at price list only: a product a Pricing Rule
-		# discounts is on sale too, behind `commera_promotion_rules` (webshop_catalog/promotion.py).
-		if promotion.is_ready():
-			discounted = discounted | promotion.variant_is_promoted(style_attribute_variant)
+		# discounts is on sale too (webshop_catalog/promotion.py).
+		discounted = discounted | promotion.variant_is_promoted(style_attribute_variant)
 		query = query.where(discounted)
 	if filters.get("min_price"):
 		query = query.where(card.effective_price >= filters["min_price"])

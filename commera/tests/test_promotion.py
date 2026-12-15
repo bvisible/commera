@@ -1,18 +1,20 @@
 # //// Neoffice — added file (no upstream equivalent)
 """The shop list's "On sale" filter and the card mark for the ERPNext Pricing Rules a visitor gets, behind
-`commera_promotion_rules`: a rule on the item or its group, with no customer, no cart condition."""
+a rule on the item or its group, with no customer, no cart condition."""
 
+import unittest
 from unittest.mock import patch
 
 import erpnext
 import frappe
+from babel.messages.pofile import read_po
 from frappe.utils import add_days, today
 
-from commera import sdk
+from commera import sdk, utils
 from commera.sdk import catalog
 from commera.shop_themes.render import render_themed_template
 from commera.storefront_cache import bump_epochs
-from commera.tests.webshop_catalog_support import IsolatedOnboarding, keys_on
+from commera.tests.webshop_catalog_support import IsolatedOnboarding
 
 PRODUCT = "Style Attribute Variant"
 DOMAINS = ("catalog", "shop", "prices", "stock", "discounts")
@@ -81,14 +83,12 @@ class PromotionCase(IsolatedOnboarding):
 		return group.name
 
 	def get_on_sale(self, **arguments):
-		with keys_on("promotion_rules"):
-			page = catalog.list_products(on_sale=True, page_size=48, **arguments)
+		page = catalog.list_products(on_sale=True, page_size=48, **arguments)
 		return {card["id"] for card in page["products"]}
 
 	def get_marks(self):
 		"""{page: its `promotion` mark or None} of the plain list read."""
-		with keys_on("promotion_rules"):
-			page = catalog.list_products(page_size=48)
+		page = catalog.list_products(page_size=48)
 		return {card["id"]: card.get("promotion") for card in page["products"]}
 
 
@@ -152,6 +152,29 @@ class TestPromotionRules(PromotionCase):
 				self.assertIsNone(self.get_marks()[self.second.name])
 				self.drop_rule(rule)
 
+	def test_a_rule_for_another_currency_or_a_warehouse_does_not_count(self):
+		other_currency = frappe.db.get_value("Currency", {"name": ("!=", erpnext.get_default_currency())})
+		conditions = {
+			"currency": {"currency": other_currency},
+			"warehouse": {"warehouse": frappe.db.get_value("Warehouse", {"is_group": 0})},
+		}
+		for name, values in conditions.items():
+			with self.subTest(name):
+				rule = self.make_rule([self.second_size], **values)
+				self.addCleanup(self.drop_rule, rule)
+
+				self.assertEqual(self.get_on_sale(), set())
+				self.drop_rule(rule)
+
+	def test_a_rule_for_another_company_does_not_count_and_one_for_the_shop_company_does(self):
+		company = utils.get_store_company()
+		self.make_rule([self.second_size], company=company)
+		self.assertEqual(self.get_on_sale(), {self.second.name})
+
+		with patch("commera.utils.get_store_company", return_value=f"Not {company}"):
+			self.refresh()
+			self.assertEqual(self.get_on_sale(), set())
+
 	def test_a_rule_without_a_discount_does_not_count(self):
 		self.make_rule([self.second_size], discount_percentage=0)
 
@@ -184,20 +207,10 @@ class TestPromotionRules(PromotionCase):
 
 		self.assertEqual(self.get_on_sale(), {self.second.name})
 
-	def test_with_the_key_off_a_rule_changes_nothing(self):
-		self.make_rule([self.second_size])
-
-		page = catalog.list_products(on_sale=True, page_size=48)
-		cards = catalog.list_products(page_size=48)["products"]
-
-		self.assertEqual(page["products"], [])
-		self.assertTrue(all("promotion" not in card for card in cards))
-
 	def test_a_text_search_narrowed_to_what_is_on_sale_keeps_the_pages_with_a_rule(self):
 		self.make_rule([self.second_size])
 
-		with keys_on("promotion_rules"):
-			page = catalog.search("Colour", on_sale=True, page_size=48)
+		page = catalog.search("Colour", on_sale=True, page_size=48)
 
 		self.assertEqual({card["id"] for card in page["products"]}, {self.second.name})
 
@@ -229,8 +242,7 @@ class TestPromotionBadge(PromotionCase):
 		self.refresh()
 
 	def get_card(self, page):
-		with keys_on("promotion_rules"):
-			cards = catalog.list_products(page_size=48)["products"]
+		cards = catalog.list_products(page_size=48)["products"]
 		return next(card for card in cards if card["id"] == page.name)
 
 	def test_the_card_of_a_promoted_product_says_it_is_on_sale(self):
@@ -250,3 +262,13 @@ class TestPromotionBadge(PromotionCase):
 		self.make_rule([self.second_size])
 
 		self.assertNotIn("On sale", render_card(self.get_card(self.variant)))
+
+
+class TestPromotionPillTranslation(unittest.TestCase):
+	def test_the_quantity_break_pill_is_translated_in_every_language_of_the_shop(self):
+		for lang in ("fr", "de", "it"):
+			with self.subTest(lang), open(frappe.get_app_path("commera", "locale", f"{lang}.po"), "rb") as po:
+				message = read_po(po).get("On sale from {0} pieces")
+
+				self.assertTrue(message and message.string, f"{lang}.po does not translate the pill")
+				self.assertIn("{0}", message.string)

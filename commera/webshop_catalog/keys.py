@@ -41,7 +41,6 @@ KEYS = {
 	"address_book": "commera_address_book",
 	"order_export": "commera_order_export",
 	"occasions": "commera_occasions",
-	"promotion_rules": "commera_promotion_rules",
 }
 
 # The keys a shopper read carries only while a part is switched on (NotRequired in `commera/sdk/types.py`):

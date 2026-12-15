@@ -22072,3 +22072,8 @@ msgstr "Acceda per fare acquisti nel negozio."
 #: commera/guest_gates.py:272
 msgid "The shop is not open yet."
 msgstr "Il negozio non è ancora aperto."
+
+#: commera/themes/commera_standard/components/macros/product_card.html:26
+#, python-brace-format
+msgid "On sale from {0} pieces"
+msgstr "In saldo da {0} pezzi"

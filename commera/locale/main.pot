@@ -25597,3 +25597,8 @@ msgstr ""
 #: commera/themes/commera_standard/pages/account/address.html:77
 msgid "Use as my preferred delivery address"
 msgstr ""
+
+#: commera/themes/commera_standard/components/macros/product_card.html:26
+#, python-brace-format
+msgid "On sale from {0} pieces"
+msgstr ""

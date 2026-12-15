@@ -502,7 +502,7 @@ def get_product_cards(cards: list[dict]) -> list[ProductCard]:
 	for product_card in product_cards:
 		if product_card["id"] in positions:
 			product_card["image_position"] = positions[product_card["id"]]
-	# //// Neoffice — the Pricing Rules a visitor gets, behind `commera_promotion_rules`.
+	# //// Neoffice — the Pricing Rules a visitor gets (webshop_catalog/promotion.py).
 	# //// Neoffice — "on sale from 3 pieces" is a price said otherwise: a visitor of a shop that hides them gets none.
 	marks = (
 		{} if guest_gates.hides_prices() else webshop_promotion.get_marks([card["name"] for card in cards])

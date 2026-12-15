@@ -7,7 +7,6 @@ from frappe.query_builder import Criterion, DocType
 from frappe.utils import cint, flt, getdate, nowdate
 
 from commera.storefront_cache import get_or_compute
-from commera.webshop_catalog.keys import is_on
 
 CACHE_DOMAINS = ("catalog", "prices", "discounts", "shop")
 CACHE_SECONDS = 300
@@ -27,7 +26,10 @@ WAITING_FIELDS = (
 	"mixed_conditions",
 	"coupon_code_based",
 	"condition",
+	"warehouse",
 )
+# A rule that names one of these counts only when it names the shop's own.
+STORE_FIELDS = ("company", "currency")
 RULE_FIELDS = (
 	"name",
 	"apply_on",
@@ -38,16 +40,13 @@ RULE_FIELDS = (
 	"valid_from",
 	"valid_upto",
 	*WAITING_FIELDS,
+	*STORE_FIELDS,
 )
 
 
-def is_ready() -> bool:
-	return is_on("promotion_rules")
-
-
 def is_asked(filters) -> bool:
-	"""Whether the "On sale" filter is asked while this part is on: the rules widen what it keeps."""
-	return bool(filters and filters.get("has_discount")) and is_ready()
+	"""Whether the "On sale" filter is asked: the rules widen what it keeps."""
+	return bool(filters and filters.get("has_discount"))
 
 
 def get_rules() -> list[dict]:
@@ -71,8 +70,11 @@ def read_rules() -> list[dict]:
 		)
 		.run(as_dict=True)
 	)
+	from commera.utils import get_store_company, get_store_currency  # utils imports this module
+
 	today = getdate(nowdate())
-	counted = [row for row in rows if gives_a_discount_to_all(row, today)]
+	store = {"company": get_store_company(), "currency": get_store_currency()}
+	counted = [row for row in rows if gives_a_discount_to_all(row, today, store)]
 	if not counted:
 		return []
 
@@ -88,12 +90,14 @@ def read_rules() -> list[dict]:
 	return expand_groups(rules)
 
 
-def gives_a_discount_to_all(row: dict, today) -> bool:
+def gives_a_discount_to_all(row: dict, today, store: dict) -> bool:
 	if row.get("valid_from") and getdate(row["valid_from"]) > today:
 		return False
 	if row.get("valid_upto") and getdate(row["valid_upto"]) < today:
 		return False
 	if any(row.get(field) for field in WAITING_FIELDS):
+		return False
+	if any(row.get(field) and row[field] != store[field] for field in STORE_FIELDS):
 		return False
 	if row["rate_or_discount"] == "Discount Percentage":
 		return flt(row["discount_percentage"]) > 0
@@ -171,7 +175,7 @@ def variant_is_promoted(variant):
 def get_marks(page_names: list[str]) -> dict[str, dict]:
 	"""`{page: {"min_qty": n}}` for the pages a rule covers, `n` being the fewest pieces that give a discount
 	(0 for one piece). Two queries and the cached rules, whatever the number of pages."""
-	if not (is_ready() and page_names):
+	if not page_names:
 		return {}
 	rules = [(rule["min_qty"], set(rule["items"]), set(rule["groups"])) for rule in get_rules()]
 	if not rules:

@@ -1,15 +1,13 @@
 # //// Neoffice — added file (no upstream equivalent)
-"""The Pricing Rules a visitor gets (`commera_promotion_rules`), as the people of the shop meet them: a visitor with
+"""The Pricing Rules a visitor gets, as the people of the shop meet them: a visitor with
 no account, a customer of the portal. The list is public, so both read the same thing, and neither reads a rule."""
 
 import json
-import unittest
 
 import frappe
 
 from commera.api.storefront.products import get_products
-from commera.tests.test_promotion import PromotionCase, render_card
-from commera.tests.webshop_catalog_support import keys_on
+from commera.tests.test_promotion import PromotionCase
 
 try:
 	from frappe.tests.roles import as_role
@@ -29,7 +27,7 @@ class TestPromotionVisitors(PromotionCase):
 
 	def read_as(self, persona):
 		"""What the shop list gives this visitor: the pages on sale, the card marks, the API answer as text."""
-		with as_role(persona), keys_on("promotion_rules"):
+		with as_role(persona):
 			on_sale = {card["id"]: card.get("promotion") for card in get_products(on_sale=1)["products"]}
 			everything = {card["id"]: card.get("promotion") for card in get_products()["products"]}
 			text = json.dumps(get_products(on_sale=1), default=str)
@@ -62,10 +60,3 @@ class TestPromotionVisitors(PromotionCase):
 					frappe.get_list("Pricing Rule", fields=["name", "discount_percentage"])
 				with self.assertRaises(frappe.PermissionError):
 					frappe.get_doc("Pricing Rule", self.rule.name).check_permission("read")
-
-	@unittest.expectedFailure  # remove when the PO files translate "On sale from {0} pieces": today a French shop prints English
-	def test_the_quantity_break_pill_is_translated(self):
-		frappe.local.lang = "fr"
-		html = render_card(self.get_card(self.second))
-		self.assertNotIn("On sale", html)
-		self.assertIn("10", html)

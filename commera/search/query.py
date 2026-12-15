@@ -35,7 +35,7 @@ def use_qb_fallback(filters):
 		stock_filter.is_asked(filters)
 		or tag_facet.is_asked(filters)
 		or occasions.is_asked(filters)
-		or promotion.is_asked(filters)  # //// Neoffice — the "On sale" filter, while the rules count
+		or promotion.is_asked(filters)  # //// Neoffice — the "On sale" filter counts the Pricing Rules
 		or not relevance_sort_available(filters)
 	)
 

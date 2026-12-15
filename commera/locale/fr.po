@@ -20129,3 +20129,8 @@ msgstr "Connectez-vous pour utiliser la boutique."
 #: commera/guest_gates.py:272
 msgid "The shop is not open yet."
 msgstr "La boutique n'est pas encore ouverte."
+
+#: commera/themes/commera_standard/components/macros/product_card.html:26
+#, python-brace-format
+msgid "On sale from {0} pieces"
+msgstr "En promotion dès {0} pièces"

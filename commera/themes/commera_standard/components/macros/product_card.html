@@ -21,7 +21,7 @@
 			<span class="inline-flex h-6 items-center rounded-full bg-surface-base/90 px-2 text-xs font-medium text-ink-gray-8 shadow-sm backdrop-blur">{{ _("Unavailable") if product.price is none and not product.prices_hidden else _("Sold out") }}</span>
 			{% elif discount %}
 			<span dir="ltr" class="tabular inline-flex h-6 items-center rounded-full bg-surface-base/90 px-2 text-xs font-semibold text-ink-red-7 shadow-sm backdrop-blur">−{{ discount }}%</span>
-			{#- //// Neoffice — a Pricing Rule discounts the product (`commera_promotion_rules`): the card says so, with the pieces a quantity break asks. #}
+			{#- //// Neoffice — a Pricing Rule discounts the product: the card says so, with the pieces a quantity break asks. #}
 			{% elif product.promotion %}
 			<span class="inline-flex h-6 items-center rounded-full bg-surface-base/90 px-2 text-xs font-semibold text-ink-red-7 shadow-sm backdrop-blur">{{ _("On sale from {0} pieces").format(product.promotion.min_qty) if product.promotion.min_qty else _("On sale") }}</span>
 			{% endif %}

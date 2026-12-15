@@ -391,7 +391,7 @@ class ProductCard(TypedDict):
 	quote_mode: NotRequired[bool]
 	# //// Neoffice — the point of the picture a cropped card keeps, as a CSS object-position.
 	image_position: NotRequired[str]
-	# //// Neoffice — set only while `commera_promotion_rules` is on and a Pricing Rule discounts the product.
+	# //// Neoffice — set only when a Pricing Rule discounts the product (webshop_catalog/promotion.py).
 	promotion: NotRequired[ProductPromotion]
 
 
