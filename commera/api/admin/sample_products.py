@@ -84,7 +84,9 @@ def remove_sample_products():
 
 
 def get_sample_product_names():
-	return frappe.get_all("Item", filters={SAMPLE_FLAG: 1, "has_variants": 1}, pluck="name")
+	# //// Neoffice — the flag alone: a demo product without sizes is a plain item here (catalog.save_product),
+	# //// and it must be removed with the others. Only the product carries the flag, never its variants.
+	return frappe.get_all("Item", filters={SAMPLE_FLAG: 1}, pluck="name")
 
 
 def ensure_sample_collection():

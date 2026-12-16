@@ -53,8 +53,10 @@ class TestSampleProducts(ProductOnboardingTestCase):
 					{"parent": ["in", chain["variants"]], "image": ["like", "/assets/%"]},
 				)
 			)
+			# //// Neoffice — a product without sizes is its own only item, and it is the one flagged.
+			sizes = [code for code in chain["item_codes"] if code != row["item_template"]]
 			self.assertFalse(
-				frappe.db.exists("Item", {"name": ["in", chain["item_codes"]], SAMPLE_FLAG: 1}),
+				frappe.db.exists("Item", {"name": ["in", sizes], SAMPLE_FLAG: 1}),
 				"only the product carries the flag, never its sizes",
 			)
 
