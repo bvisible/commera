@@ -104,16 +104,24 @@ class IntentGateway(PaymentGatewayBase):
 		return REQUEST_STATUS.get(intent.status, "Pending")
 
 	def read_provider(self, intent):
+		# A provider that cannot be read says nothing about the money: the status stays as it was, and the
+		# checkout goes on.
+		try:
+			status = self.ask_provider(intent)
+		except Exception:
+			frappe.log_error(title="The payment could not be read at the provider", defer_insert=True)
+			return
+		if status in READ_INTENT_STATUSES:
+			intent.transition_to(status, event_source="poll", ignore_invalid=True)
+			intent.reload()
+
+	def ask_provider(self, intent) -> str | None:
+		"""What the provider says of this payment (Payrexx: its driver reads it), None if it does not say."""
 		from payments.drivers import registry
 
-		answer = registry.resolve_driver(intent.provider, intent.channel).get_status(
-			intent.provider_intent_id
-		)
-		# A provider that cannot be read says nothing about the money: the status stays as it was.
-		if answer.error_code or answer.status not in READ_INTENT_STATUSES:
-			return
-		intent.transition_to(answer.status, event_source="poll", ignore_invalid=True)
-		intent.reload()
+		driver = registry.resolve_driver(intent.provider, intent.channel)
+		answer = driver.get_status(intent.provider_intent_id)
+		return None if answer.error_code else answer.status
 
 	def cancel_session(self, session_id: str) -> bool:
 		from payments.api.intent import cancel_intent
@@ -200,6 +208,17 @@ class WalleeGateway(IntentGateway):
 			frappe.log_error(title="Wallee's payment form could not be read", defer_insert=True)
 			return None
 
+	def ask_provider(self, intent) -> str | None:
+		"""Wallee's web driver has no status call: the transaction is read as the payments app's poll reads it."""
+		from payments.drivers import registry
+		from payments.drivers.wallee.terminal_driver import _TX_STATE_TO_STATUS, _state_value
+
+		driver = registry.resolve_driver(intent.provider, intent.channel)
+		transaction = driver._services()[0].get_payment_transactions_id(
+			int(intent.provider_intent_id), driver._wallee_provider.space_id
+		)
+		return _TX_STATE_TO_STATUS.get(_state_value(transaction.state) or "")
+
 
 def read_wallee_form(mode: str, transaction_id: str, provider: str) -> dict | None:
 	from payments.integrations.wallee import api
@@ -234,3 +253,14 @@ class TwintGateway(IntentGateway):
 		if intent["status"] == "failed":
 			return None
 		return get_url(f"{TWINT_PAGE_PATH}?reference_id={quote(reference)}")
+
+	def ask_provider(self, intent) -> str | None:
+		"""TWINT's driver has no status call either, and a confirmed payment must be captured: the payments
+		app's own pass over one payment does both, and moves the intent itself."""
+		from payments.api.twint import _process_one_intent
+
+		fields = ("name", "provider", "channel", "amount", "provider_intent_id", "metadata_json", "creation")
+		row = {field: intent.get(field) for field in (*fields, "created_at", "status")}
+		_process_one_intent(row, {"checked": 0, "advanced": 0, "errors": 0, "skipped": 0})
+		intent.reload()
+		return None

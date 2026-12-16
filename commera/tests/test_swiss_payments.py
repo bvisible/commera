@@ -6,7 +6,8 @@ The provider is stubbed at the driver, so the whole path runs for real: intent, 
 """
 
 import unittest
-from unittest.mock import patch
+from types import SimpleNamespace
+from unittest.mock import MagicMock, patch
 
 import frappe
 from bwh_payments_core.contract import PaymentGatewayBase
@@ -472,3 +473,133 @@ class TestSwissRedirectAction(SwissGatewayCase):
 		self.assertEqual(
 			get_payment_action(quotation.name), {"action": "redirect", "qr_svg": None, "pairing_token": None}
 		)
+
+
+class TwintAsItIs:
+	"""Only what TWINT's real driver offers: it has no `get_status`, the payments app asks its bridge."""
+
+	create_intent = StubDriver.create_intent
+
+	def __init__(self):
+		self.requests, self.next_action = [], ("display_qr_payload", QR_PAYLOAD)
+		self.reading = {"success": True, "order_status": "IN_PROGRESS", "transaction_status": "ORDER_PENDING"}
+		self.calls = []
+
+	def _resolve_merchant_uuid(self, metadata):
+		return "zz-merchant"
+
+	def _call_bridge(self, operation, merchant_uuid, payload):
+		self.calls.append(operation)
+		return self.reading
+
+	def _map_status(self, raw_status):
+		from payments.drivers.twint.php_bridge_driver import TwintPHPBridgeDriver
+
+		return TwintPHPBridgeDriver._map_status(self, raw_status)
+
+	def cancel_intent(self, provider_intent_id):
+		from payments.drivers.base import DriverResponse
+
+		self.calls.append("cancel_payment")
+		return DriverResponse(status="canceled", provider_intent_id=provider_intent_id)
+
+
+class WalleeAsItIs:
+	"""Only what Wallee's real web driver offers: no `get_status`, the transaction is read on its service."""
+
+	cancel_intent = TwintAsItIs.cancel_intent
+
+	def __init__(self):
+		self.requests, self.next_action = [], None
+		self.calls = []
+		self.transaction = SimpleNamespace(state="PENDING")
+		self.service = MagicMock()
+		self.service.get_payment_transactions_id.return_value = self.transaction
+		self._wallee_provider = SimpleNamespace(space_id=1)
+
+	def _services(self):
+		return (self.service, None)
+
+	def create_intent(self, request):
+		answer = StubDriver.create_intent(self, request)
+		# Wallee numbers its transactions.
+		answer.provider_intent_id = self.transaction_id = str(int(frappe.generate_hash(length=8), 16))
+		return answer
+
+
+class TestSwissPaymentsAreReadAsTheProvidersAre(SwissGatewayCase):
+	def open_payment(self, driver, gateway: str, label: str):
+		for target in ("payments.api.intent.resolve_driver", "payments.drivers.registry.resolve_driver"):
+			patcher = patch(target, return_value=driver)
+			patcher.start()
+			self.addCleanup(patcher.stop)
+		# The bridge's job runs after the commit, inline in a test: held back, so that the release is seen as the
+		# buyer's own request sees it.
+		bridge = patch("commera.commera_swiss_payments.bridge.on_payment_intent_update")
+		bridge.start()
+		self.addCleanup(bridge.stop)
+		self.enable_gateway(gateway)
+		_quotation, request = self.make_quotation_and_request(label)
+		return request
+
+	def assert_paid_and_kept(self, request):
+		self.assertFalse(request.release_if_unpaid())
+		self.assertEqual(frappe.db.get_value(request.doctype, request.name, "status"), "Paid")
+
+	def test_a_twint_payment_left_open_makes_room_for_another(self):
+		driver = TwintAsItIs()
+		request = self.open_payment(driver, "twint", "TWINT")
+
+		self.assertTrue(request.release_if_unpaid())
+		self.assertEqual(driver.calls, ["monitor_status", "cancel_payment"])
+
+	def test_a_twint_payment_the_buyer_confirmed_is_paid(self):
+		driver = TwintAsItIs()
+		request = self.open_payment(driver, "twint", "TWINT")
+		driver.reading = {"success": True, "order_status": "SUCCESS", "transaction_status": "ORDER_OK"}
+
+		self.assert_paid_and_kept(request)
+		self.assertNotIn("cancel_payment", driver.calls)
+
+	def test_a_wallee_payment_left_open_makes_room_for_another(self):
+		driver = WalleeAsItIs()
+		request = self.open_payment(driver, "wallee", "Wallee")
+
+		self.assertTrue(request.release_if_unpaid())
+		driver.service.get_payment_transactions_id.assert_called_with(int(driver.transaction_id), 1)
+
+	def test_a_wallee_payment_that_was_made_is_paid(self):
+		driver = WalleeAsItIs()
+		request = self.open_payment(driver, "wallee", "Wallee")
+		driver.transaction.state = "FULFILL"
+
+		self.assert_paid_and_kept(request)
+		self.assertNotIn("cancel_payment", driver.calls)
+
+	def test_a_provider_that_cannot_be_read_does_not_break_the_checkout(self):
+		driver = WalleeAsItIs()
+		request = self.open_payment(driver, "wallee", "Wallee")
+		driver.service.get_payment_transactions_id.side_effect = ConnectionError
+
+		self.assertTrue(request.release_if_unpaid())  # the cancellation still answers
+
+	def test_the_providers_still_offer_what_is_called_on_them(self):
+		from payments.api import twint
+		from payments.drivers.payrexx.web_driver import PayrexxWebDriver
+		from payments.drivers.twint.web_driver import TwintWebDriver
+		from payments.drivers.wallee import terminal_driver
+		from payments.drivers.wallee.web_driver import WalleeWebDriver
+
+		for owner, name in (
+			(PayrexxWebDriver, "get_status"),
+			(TwintWebDriver, "_call_bridge"),
+			(TwintWebDriver, "_resolve_merchant_uuid"),
+			(TwintWebDriver, "cancel_intent"),
+			(WalleeWebDriver, "_services"),
+			(WalleeWebDriver, "_wallee_provider"),
+			(WalleeWebDriver, "cancel_intent"),
+			(twint, "_process_one_intent"),
+			(terminal_driver, "_state_value"),
+			(terminal_driver, "_TX_STATE_TO_STATUS"),
+		):
+			self.assertTrue(hasattr(owner, name), f"{owner.__name__}.{name}")
