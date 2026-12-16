@@ -360,25 +360,42 @@ function listing_scroll() {
 				},
 				{ rootMargin: '600px 0px' },
 			);
-			// //// Neoffice — leaving for a product: the place is kept.
+			// //// Neoffice — the place is kept as it moves, for the way back and for a reload.
 			this.$root.addEventListener('click', (event) => {
 				if (event.target.closest('[data-product-grid] a')) this.remember();
 			});
+			// //// Neoffice — saved once the scrolling pauses.
+			globalThis.addEventListener(
+				'scroll',
+				() => {
+					clearTimeout(this.timer);
+					this.timer = setTimeout(() => this.remember(), 200);
+				},
+				{ passive: true },
+			);
 			this.restore();
 		},
 
 		// Back from a product page: load what had been loaded, then go where the shopper was.
 		remember() {
-			if (this.loaded === 1) return;
-			history.scrollRestoration = 'manual';
+			// //// Neoffice — not while the pages are being loaded back.
+			if (this.restoring) return;
+			history.scrollRestoration = this.loaded > 1 ? 'manual' : 'auto';
 			const state = { listingPages: this.loaded, listingScroll: scrollY };
 			history.replaceState({ ...history.state, ...state }, '');
 		},
 
 		async restore() {
 			const { listingPages = 1, listingScroll = 0 } = history.state ?? {};
-			while (this.loaded < listingPages && (await this.load()));
-			if (this.loaded > 1) globalThis.scrollTo(0, listingScroll);
+			// //// Neoffice — page one alone is left to the browser.
+			if (listingPages > 1) {
+				this.restoring = true;
+				const start = scrollY;
+				while (this.loaded < listingPages && (await this.load()));
+				// A shopper who has moved in the meantime is left where they are.
+				if (scrollY === start) globalThis.scrollTo(0, listingScroll);
+				this.restoring = false;
+			}
 			this.observer.observe(this.$refs.end);
 		},
 

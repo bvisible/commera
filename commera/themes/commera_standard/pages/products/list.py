@@ -12,7 +12,12 @@ from commera import (
 from commera.localization import get_route_path  # //// Neoffice — see is_asked_second_hand
 from commera.sdk import catalog
 from commera.sdk.format import money_html, url
-from commera.utils import DEFAULT_PAGE_SIZE, finite_price, get_page_size  # //// Neoffice — see get_context
+from commera.utils import (  # //// Neoffice — see get_context
+	DEFAULT_PAGE_SIZE,
+	PAGE_SIZE_OPTIONS,
+	finite_price,
+	get_page_size,
+)
 from commera.webshop_catalog import (
 	category_pages as webshop_category_pages,  # //// Neoffice — see get_category_menu
 )
@@ -20,6 +25,7 @@ from commera.webshop_catalog import ranking as webshop_ranking  # //// Neoffice 
 from commera.webshop_catalog.listing import (  # //// Neoffice — see get_brand_of_listing, is_asked_second_hand
 	OCCASIONS_PATH,
 	get_brand_page,
+	opens_in_stock,
 )
 from commera.webshop_catalog.occasions import USED  # //// Neoffice — see is_asked_second_hand
 
@@ -50,12 +56,15 @@ def get_context(context):
 	context.query = cstr(form.get("search")).strip()
 	context.collection = catalog.get_collection(form.get("category")) if form.get("category") else None
 	# //// Neoffice — the shop may open its lists on what is in stock, and load the next page on scroll.
-	context.in_stock_by_default = is_set("custom_in_stock_by_default")
+	context.in_stock_by_default = opens_in_stock()
 	context.infinite_scroll = is_set("custom_infinite_scroll")
 	context.selected = get_selected_filters(form, context.in_stock_by_default)
 	# //// Neoffice — the merchant's products a page (Commera Settings); PAGE_SIZE stays the default.
 	chosen_size = get_page_size()
 	page_size = PAGE_SIZE if chosen_size == DEFAULT_PAGE_SIZE else chosen_size
+	# //// Neoffice — a size asked in the address stays in the list's links: page 2 would repeat products.
+	asked_size = cint(form.get("page_size"))
+	context.page_size_asked = asked_size if asked_size in PAGE_SIZE_OPTIONS else None
 	context.subcategory = cstr(form.get("subcategory"))
 	context.subcollection = catalog.get_subcollection(context.subcategory)
 	context.sort_options = get_sort_options(bool(context.query))
@@ -207,6 +216,7 @@ def get_listing_url(context, **overrides):
 		"in_stock": get_stock_param(context),  # //// Neoffice
 		"tags": ",".join(context.selected.tags),  # //// Neoffice
 		"condition": context.selected.condition,  # //// Neoffice
+		"page_size": context.page_size_asked,  # //// Neoffice
 		"sort_by": context.selected.sort_by
 		if context.selected.sort_by != context.sort_options[0][0]
 		else None,

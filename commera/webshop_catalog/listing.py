@@ -8,7 +8,7 @@ from urllib.parse import quote
 
 import frappe
 from frappe import _
-from frappe.utils import create_batch, cstr, strip_html
+from frappe.utils import cint, create_batch, cstr, strip_html
 from markupsafe import Markup
 
 from commera.sdk.format import image_url, url
@@ -115,6 +115,13 @@ def get_page_template(request_path: str) -> str | None:
 	return None
 
 
+def opens_in_stock() -> bool:
+	"""Whether the shop's lists open on what is in stock (Commera Settings)."""
+	return bool(
+		cint(frappe.db.get_single_value("Commera Settings", "custom_in_stock_by_default", cache=True))
+	)
+
+
 def get_categories_page() -> dict:
 	"""Every category, brand and collection that has something to show, as tiles."""
 	groups = [
@@ -145,8 +152,9 @@ def get_collection_tiles(group: str) -> list[dict]:
 		order_by="title asc",
 	)
 	tiles = []
+	in_stock = opens_in_stock()
 	for handle in handles:
-		products = catalog.list_products(collection=handle, page_size=1)
+		products = catalog.list_products(collection=handle, page_size=1, in_stock=in_stock)
 		if not products["total"]:
 			continue
 		collection = catalog.get_collection(handle)
@@ -206,7 +214,7 @@ def get_brand_tiles() -> list[dict]:
 	"""The brands the whole catalogue offers as a filter, with their logos and counts."""
 	from commera.sdk import catalog  # it imports this module
 
-	facets = catalog.list_products(page_size=1)["facets"]["brands"]
+	facets = catalog.list_products(page_size=1, in_stock=opens_in_stock())["facets"]["brands"]
 	names = [facet["value"] for facet in facets]
 	logos = dict(
 		frappe.get_all("Brand", filters={"name": ["in", names]}, fields=["name", "image"], as_list=True)

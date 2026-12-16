@@ -8,10 +8,12 @@
 {#- //// Neoffice — the tags of the visible products, one more facet (webshop_catalog/tag_facet.py). #}
 {% if facets.tags %}{% set facet_filters = facet_filters + [("tags", _("Product tags"), facets.tags)] %}{% endif %}
 
-<form id="listing-filters" action="{{ url('/products') | e }}" x-data="listing_filters" @submit.prevent="apply()" @change="apply()">
+{#- //// Neoffice — the boxes show what the page shows, also after "back": a browser keeps them as left. #}
+<form id="listing-filters" action="{{ url('/products') | e }}" autocomplete="off" x-data="listing_filters" @submit.prevent="apply()" @change="apply()" @pageshow.window="$el.reset(); open = ''">
 	{# //// Neoffice — the theme escapes nothing by itself: the searched words come from the address. #}
 	{% if query %}<input type="hidden" name="search" value="{{ query | e }}">{% endif %}
 	{% if collection %}<input type="hidden" name="category" value="{{ collection.handle }}">{% endif %}
+	{% if page_size_asked %}<input type="hidden" name="page_size" value="{{ page_size_asked }}">{% endif %}{# //// Neoffice #}
 	{% if section.settings.show_filters %}
 	<div class="relative mt-6 border-b border-outline-gray-2 pb-6" @click.outside="open = ''" @keydown.escape="close()">
 	<div class="-mx-5 flex gap-2 overflow-x-auto px-5 [scrollbar-width:none] sm:mx-0 sm:flex-wrap sm:overflow-visible sm:px-0 [&::-webkit-scrollbar]:hidden">
