@@ -22936,3 +22936,11 @@ msgstr "Richten Sie die Kamera Ihres Smartphones auf den QR-Code. Oder wählen S
 msgctxt "Shop order"
 msgid "Order"
 msgstr "Bestellung"
+
+#: commera/commera_ecommerce/customizations.py
+msgid "Made by a Guest Checkout"
+msgstr "Durch eine Gastbestellung erstellt"
+
+#: commera/commera_ecommerce/customizations.py
+msgid "A guest checkout with the same email uses this record again, until the customer has an account. Untick it before giving this customer special prices or terms."
+msgstr "Eine Gastbestellung mit derselben E-Mail-Adresse verwendet diesen Kundendatensatz erneut, bis der Kunde ein Konto hat. Deaktivieren Sie das Kästchen, bevor Sie diesem Kunden Sonderpreise oder besondere Konditionen gewähren."

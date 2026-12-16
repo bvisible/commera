@@ -76,7 +76,7 @@ from commera.core import (
 	COD_PAYMENT_MODE,
 	_get_cart_quotation,
 	create_party,
-	get_customer_contact,
+	get_guest_customer,  # //// Neoffice — upstream's get_customer_contact, see core
 	get_user_by_email,
 	get_user_email,
 	is_cod,
@@ -849,8 +849,9 @@ def set_guest_cart_party(quotation, customer_name: str, contact_name: str, email
 
 
 def get_guest_party(email: str, *, billing_address: dict | None = None) -> tuple[str, str]:
-	"""The customer and contact a guest's email already belongs to, else new ones with no User behind them."""
-	if customer_contact := get_customer_contact(email):
+	"""The record an earlier guest checkout made for this email, else new ones with no User behind them."""
+	# //// Neoffice — upstream returns the customer of any Contact with this email (see core.get_guest_customer).
+	if customer_contact := get_guest_customer(email):
 		return customer_contact
 
 	first_name = cstr((billing_address or {}).get("first_name")).strip()

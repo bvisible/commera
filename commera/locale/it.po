@@ -23010,3 +23010,11 @@ msgstr "Inquadri il codice QR con la fotocamera del suo smartphone. Oppure selez
 msgctxt "Shop order"
 msgid "Order"
 msgstr "Ordine"
+
+#: commera/commera_ecommerce/customizations.py
+msgid "Made by a Guest Checkout"
+msgstr "Creato da un ordine ospite"
+
+#: commera/commera_ecommerce/customizations.py
+msgid "A guest checkout with the same email uses this record again, until the customer has an account. Untick it before giving this customer special prices or terms."
+msgstr "Un ordine ospite con la stessa e-mail riutilizza questa anagrafica finché il cliente non ha un account. Deselezioni la casella prima di concedere a questo cliente prezzi o condizioni speciali."

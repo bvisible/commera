@@ -1,4 +1,15 @@
 CUSTOM_FIELDS = {
+	# //// Neoffice — which customers a guest checkout made: only those may a later guest reach (core.py).
+	"Customer": [
+		{
+			"fieldname": "custom_guest_checkout",
+			"fieldtype": "Check",
+			"label": "Made by a Guest Checkout",
+			"insert_after": "customer_group",
+			"no_copy": 1,
+			"description": "A guest checkout with the same email uses this record again, until the customer has an account. Untick it before giving this customer special prices or terms.",
+		}
+	],
 	"Address": [
 		{
 			"fieldname": "custom_store_location",

@@ -21063,3 +21063,11 @@ msgstr "Dirigez l'objectif de l'appareil photo de votre smartphone vers le code 
 msgctxt "Shop order"
 msgid "Order"
 msgstr "Commande"
+
+#: commera/commera_ecommerce/customizations.py
+msgid "Made by a Guest Checkout"
+msgstr "Créée par une commande sans compte"
+
+#: commera/commera_ecommerce/customizations.py
+msgid "A guest checkout with the same email uses this record again, until the customer has an account. Untick it before giving this customer special prices or terms."
+msgstr "Une commande sans compte avec la même adresse e-mail réutilise cette fiche, tant que le client n’a pas de compte. Décochez la case avant d’accorder à ce client des prix ou des conditions particuliers."

@@ -183,6 +183,10 @@ def _create_party_for_user(user: str):
 	return customer
 
 
+# //// Neoffice — added constant: the Check a guest checkout ticks on the Customer it makes (customizations).
+GUEST_CHECKOUT_FIELD = "custom_guest_checkout"
+
+
 def create_party(
 	email: str,
 	customer_name: str,
@@ -199,9 +203,11 @@ def create_party(
 			"customer_type": "Individual",
 			"customer_group": customer_group,
 			"territory": _get_default_territory(),
+			# //// Neoffice — see get_guest_customer.
+			GUEST_CHECKOUT_FIELD: 0 if portal_user else 1,
 		}
 	)
-	customer.flags.ignore_mandatory = True
+	# //// Neoffice — upstream sets ignore_mandatory: the ERP's required fields, the site's own included, hold here.
 	customer.insert(ignore_permissions=True)
 	if portal_user:
 		add_portal_user_after_linking_contacts(customer, portal_user)
@@ -215,7 +221,7 @@ def create_party(
 		contact_fields["last_name"] = last_name
 	contact.update(contact_fields)
 	contact.append("links", {"link_doctype": "Customer", "link_name": customer.name})
-	contact.flags.ignore_mandatory = True
+	# //// Neoffice — no ignore_mandatory on the contact either.
 	contact.insert(ignore_permissions=True, set_name=get_long_contact_name(contact))
 
 	return customer, contact
@@ -252,21 +258,42 @@ def add_portal_user_after_linking_contacts(customer, user: str):
 	customer.save(ignore_permissions=True)
 
 
-def get_customer_contact(email: str) -> tuple[str, str] | None:
-	"""The Customer an email already belongs to, and the Contact that links them."""
+# //// Neoffice — upstream returns any Customer whose Contact carries the email: a guest got its prices and
+# //// address book. An unverified email now reaches only a record a guest checkout made (is_guest_record).
+def get_customer_contacts(email: str) -> list[tuple[str, str]]:
+	"""Every (Customer, Contact) an email is written on."""
 	contact_names = frappe.get_all(
 		"Contact Email", filters={"email_id": email, "parenttype": "Contact"}, pluck="parent"
 	)
+	# //// Neoffice — an empty list, where upstream returns None.
 	if not contact_names:
-		return None
+		return []
 
+	# //// Neoffice — every link, oldest first: upstream kept the first one found.
 	links = frappe.get_all(
 		"Dynamic Link",
 		filters={"parenttype": "Contact", "parent": ("in", contact_names), "link_doctype": "Customer"},
 		fields=["link_name", "parent"],
-		limit=1,
+		order_by="creation",
 	)
-	return (links[0].link_name, links[0].parent) if links else None
+	# //// Neoffice — a list, so the callers choose which customer the email may reach.
+	return [(link.link_name, link.parent) for link in links]
+
+
+def is_guest_record(customer: str) -> bool:
+	"""Made by a guest checkout, and no account yet: the only record an unverified email may reach."""
+	return bool(frappe.db.get_value("Customer", customer, GUEST_CHECKOUT_FIELD)) and not frappe.db.exists(
+		"Portal User", {"parent": customer}
+	)
+
+
+# //// Neoffice — added: what a guest may reach, and what a signed-in shopper is given first.
+def get_guest_customer(email: str) -> tuple[str, str] | None:
+	return next((pair for pair in get_customer_contacts(email) if is_guest_record(pair[0])), None)
+
+
+def get_established_customer(email: str) -> str | None:
+	return next((name for name, _contact in get_customer_contacts(email) if not is_guest_record(name)), None)
 
 
 def clear_user_party_cache(*_args, **_kwargs):
@@ -348,8 +375,12 @@ def _resolve_existing_party_ref(user: str) -> list:
 			None,
 		)
 		if link and frappe.db.exists(link.link_doctype, link.link_name):
-			needs_portal_link = not frappe.db.exists("Portal User", {"parent": link.link_name, "user": user})
-			return [link.link_doctype, link.link_name, needs_portal_link]
+			party_name = link.link_name
+			# //// Neoffice — the record the ERP held wins over one a guest checkout made with the same email.
+			if link.link_doctype == "Customer" and is_guest_record(party_name):
+				party_name = get_established_customer(get_user_email(user)) or party_name
+			needs_portal_link = not frappe.db.exists("Portal User", {"parent": party_name, "user": user})
+			return [link.link_doctype, party_name, needs_portal_link]
 
 	if portal_party := frappe.db.get_value("Portal User", {"user": user}, "parent"):
 		if frappe.db.exists("Customer", portal_party):
