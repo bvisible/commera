@@ -63,6 +63,7 @@ API_CLASSES = {
 		"api.storefront.products.get_product",
 		"api.storefront.products.get_products",
 		"api.storefront.products.get_wishlist_prices",
+		"api.storefront.neo_cart_suggestions.get_cart_suggestions",
 		"api.storefront.search.get_recommendations",
 		"api.storefront.search.get_typeahead",
 		"api.storefront.shop.get_page",

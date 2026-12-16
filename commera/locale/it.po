@@ -22099,3 +22099,7 @@ msgstr "I prodotti successivi di una lista si caricano man mano che il cliente s
 #: commera/webshop_catalog/fields.py:221
 msgid "The shop's lists open on what is in stock; a shopper can untick the box to see the rest."
 msgstr "Le liste del negozio si aprono sugli articoli disponibili; il cliente può togliere la spunta per vedere anche gli altri."
+
+#: commera/themes/commera_standard/components/neo_cart_suggestions.html
+msgid "Frequently bought together"
+msgstr "Acquistati spesso insieme"

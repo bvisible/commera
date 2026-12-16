@@ -16,14 +16,27 @@ BOUGHT_AT_LEAST = 2  # one shared basket is a coincidence
 def get_proposed_pages(configurator: str, limit: int) -> list[str]:
 	"""Published pages of other products: the picks in their order, then the most often bought together."""
 	names = get_picked_pages(configurator) + get_bought_together_pages(configurator)
-	shown = set(
+	return keep_offered(names, [configurator], limit)
+
+
+def get_suggested_pages(configurators: list[str], limit: int) -> list[str]:
+	"""Published pages often bought with what the cart holds, line after line, none of the cart's own products."""
+	names = [name for configurator in configurators for name in get_bought_together_pages(configurator)]
+	return keep_offered(names, configurators, limit)
+
+
+def keep_offered(names: list[str], excluded: list[str], limit: int) -> list[str]:
+	"""Those of `names` that are published and sell another product than `excluded`, each once, in their order."""
+	if not names:
+		return []
+	offered = set(
 		frappe.get_all(
 			PAGE,
-			filters={"name": ("in", names), "is_published": 1, "configurator": ("!=", configurator)},
+			filters={"name": ("in", names), "is_published": 1, "configurator": ("not in", excluded)},
 			pluck="name",
 		)
 	)
-	return [name for name in dict.fromkeys(names) if name in shown][:limit]
+	return [name for name in dict.fromkeys(names) if name in offered][:limit]
 
 
 def get_cards_in_order(names: list[str]) -> list[dict]:

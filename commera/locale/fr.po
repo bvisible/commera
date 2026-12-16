@@ -20162,3 +20162,7 @@ msgstr "Les produits suivants d'une liste se chargent au fil du défilement."
 #: commera/webshop_catalog/fields.py:221
 msgid "The shop's lists open on what is in stock; a shopper can untick the box to see the rest."
 msgstr "Les listes de la boutique s'ouvrent sur les articles en stock ; un client peut décocher la case pour voir les autres."
+
+#: commera/themes/commera_standard/components/neo_cart_suggestions.html
+msgid "Frequently bought together"
+msgstr "Fréquemment achetés ensemble"

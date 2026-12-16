@@ -10,3 +10,8 @@ export async function get_recommendations(handle, limit) {
 	}
 	return get('search.get_recommendations', { handle, limit });
 }
+
+// //// Neoffice — what is often bought with the cart (commera/api/storefront/neo_cart_suggestions.py).
+export async function get_cart_suggestions(handles, limit) {
+	return get('neo_cart_suggestions.get_cart_suggestions', { handles, limit });
+}

@@ -1510,6 +1510,39 @@ function order_confirmation() {
 	};
 }
 
+// //// Neoffice — what is often bought with the cart (commera/api/storefront/neo_cart_suggestions.py), asked only while
+// //// the cart is on screen: in its window once open, at once on the cart page.
+function neo_cart_suggestions() {
+	return {
+		products: [],
+		asked: '',
+		async read(cart) {
+			if (this.$el.closest('[role="dialog"]') && !cart.open) return;
+			const handles = [
+				...new Set(
+					(cart.cart?.lines ?? [])
+						.map((line) => line.product?.handle)
+						.filter(Boolean),
+				),
+			];
+			const wanted = handles.join(' ');
+			if (wanted === this.asked) return;
+			this.asked = wanted;
+			if (!handles.length) {
+				this.products = [];
+				return;
+			}
+			try {
+				const products = await commera.search.get_cart_suggestions(handles, 4);
+				if (this.asked === wanted) this.products = products ?? [];
+			} catch {
+				// A suggestion is never worth an error in the cart.
+				this.products = [];
+			}
+		},
+	};
+}
+
 document.addEventListener('alpine:init', () => {
 	Alpine.store('cart', {
 		cart: null,
@@ -1614,6 +1647,8 @@ document.addEventListener('alpine:init', () => {
 	Alpine.data('checkout', checkout);
 	Alpine.data('order_confirmation', order_confirmation);
 	Alpine.data('cart_link', cart_link);
+	// //// Neoffice — bought together with the cart.
+	Alpine.data('neo_cart_suggestions', neo_cart_suggestions);
 
 	Alpine.data('search_modal', () => ({
 		...typeahead(),

@@ -1,0 +1,18 @@
+{# //// Neoffice — added file (no upstream equivalent): what is often bought with the cart, in the cart window and page. #}
+<li x-data="neo_cart_suggestions" x-effect="read($store.cart)" x-cloak x-show="products.length" class="py-5" data-neo-cart-suggestions>
+	<p class="text-md font-medium text-ink-gray-9">{{ _("Frequently bought together") }}</p>
+	<ul class="mt-3 flex gap-3 overflow-x-auto pb-1">
+		<template x-for="product in products" :key="product.handle">
+			<li class="w-24 shrink-0">
+				<a :href="$store.cart.product_url(product)" class="group block">
+					<span class="media grid aspect-[3/4] place-items-center overflow-hidden rounded-lg">
+						<img x-show="product.image" :src="product.image" alt="" loading="lazy" class="size-full object-cover object-top">
+					</span>
+					<span class="mt-2 line-clamp-2 text-base text-ink-gray-9 decoration-1 underline-offset-4 [overflow-wrap:anywhere] group-hover:underline"><bdi x-text="product.title"></bdi></span>
+					<span class="tabular mt-0.5 block text-base text-ink-gray-6" x-show="product.price != null" x-html="$store.cart.money(product.price)"></span>
+					<span class="mt-0.5 block text-base text-ink-gray-6" x-show="product.price_on_request">{{ _("Price on request") }}</span>
+				</a>
+			</li>
+		</template>
+	</ul>
+</li>

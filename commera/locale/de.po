@@ -22029,3 +22029,7 @@ msgstr "Die nächsten Produkte einer Liste werden geladen, sobald die Kundschaft
 #: commera/webshop_catalog/fields.py:221
 msgid "The shop's lists open on what is in stock; a shopper can untick the box to see the rest."
 msgstr "Die Listen des Shops öffnen sich auf Artikeln, die auf Lager sind. Die Kundschaft kann das Häkchen entfernen, um alle übrigen Artikel zu sehen."
+
+#: commera/themes/commera_standard/components/neo_cart_suggestions.html
+msgid "Frequently bought together"
+msgstr "Häufig zusammen gekauft"
