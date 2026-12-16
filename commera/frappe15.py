@@ -540,10 +540,11 @@ def _rate_limit():
 	def rate_limit(
 		key=None, limit=5, seconds=24 * 60 * 60, methods="ALL", ip_based=True, endpoint=None, user_based=False
 	):
-		if endpoint is None and not user_based:
-			return original(key, limit, seconds, methods, ip_based)
-
 		def decorator(fn):
+			# /api/v2 sends no `cmd`, so Frappe 15 counted every method on one counter: a buyer who had browsed
+			# was refused at the address step. The shop's methods count their own; the others stay Frappe's.
+			if endpoint is None and not user_based and not fn.__module__.startswith("commera."):
+				return original(key, limit, seconds, methods, ip_based)(fn)
 			counter = endpoint or f"{fn.__module__}.{fn.__qualname__}"
 
 			@wraps(fn)

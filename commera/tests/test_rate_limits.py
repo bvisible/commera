@@ -22,6 +22,13 @@ class TestRateLimits(IntegrationTestCase):
 		frappe.form_dict.update(kwargs)
 		return method(**kwargs)
 
+	# //// Neoffice — /api/v2 sends no `cmd`: Frappe 15 counted every method of the shop on one counter.
+	def test_each_method_has_its_own_counter(self):
+		for _attempt in range(10):
+			self.call(get_detail_for_cart_items, items=[])
+
+		self.call(send_order_link, order_number="SAL-ORD-ZZ-NONE", email="zz@example.com")
+
 	def test_a_limited_method_refuses_past_its_limit(self):
 		order_lookup = {"order_number": "SAL-ORD-ZZ-NONE", "email": "zz@example.com"}
 		for _attempt in range(10):
