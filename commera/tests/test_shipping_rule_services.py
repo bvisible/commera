@@ -114,7 +114,7 @@ class RuleServiceTestCase(IntegrationTestCase):
 		return previous
 
 	def make_item(self, **fields) -> str:
-		return self.insert(
+		name = self.insert(
 			{
 				"doctype": "Item",
 				"item_code": f"_Test Rule Item {frappe.generate_hash(length=6)}",
@@ -124,6 +124,16 @@ class RuleServiceTestCase(IntegrationTestCase):
 				**fields,
 			}
 		)
+		self.give_webshop_page(name)
+		return name
+
+	def give_webshop_page(self, item_code: str):
+		# A product sold on the site has its Website Item: the webshop app, where installed, refuses a cart without one.
+		if "webshop" not in frappe.get_installed_apps():
+			return
+		from webshop.webshop.doctype.website_item.website_item import make_website_item
+
+		make_website_item(frappe.get_doc("Item", item_code))
 
 	def make_quotation(self, rate: float = 80, qty: float = 1, item: str | None = None):
 		quotation = frappe.new_doc("Quotation")
@@ -346,12 +356,14 @@ class TestConstraintRulePrices(RuleServiceTestCase):  # role-check: ok the shop 
 				{
 					"condition_group": "Small",
 					"constraint_type": "Weight",
+					"min_value": 0,  # our fork's ERPNext requires it
 					"max_value": 500,
 					"shipping_amount": 8.5,
 				},
 				{
 					"condition_group": "Small",
 					"constraint_type": "Length",
+					"min_value": 0,
 					"max_value": 60,
 					"shipping_amount": 8.5,
 				},

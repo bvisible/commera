@@ -6,6 +6,9 @@ from frappe.utils.data import cstr, flt
 
 from commera.discounts.shipping import apply_shipping_discounts
 from commera.plugin_events import get_handlers, handle_hook_error
+
+# //// Neoffice
+from commera.shipping.fee_vat import split_fee_row
 from commera.utils import get_charge_account_head
 
 PLUGIN_FEE_FIELD = "commera_plugin_fee"
@@ -39,7 +42,9 @@ def apply_plugin_fees(quotation):
 		return
 
 	for fee_row in get_plugin_fee_rows(quotation, handlers, strict=bool(quotation.flags.strict_plugin_fees)):
-		quotation.append("taxes", fee_row)
+		# //// Neoffice — the fee and, on rows of its own, the VAT it includes.
+		for row in split_fee_row(quotation, fee_row):
+			quotation.append("taxes", row)
 	keep_shipping_rule_last(quotation)
 	quotation.calculate_taxes_and_totals()
 

@@ -16,6 +16,7 @@ from commera.discounts.selection import get_discount_codes
 from commera.discounts.shipping import apply_shipping_discounts, set_shipping_discount
 from commera.shipping.base_class import RateItem
 from commera.shipping.coverage import get_store_shipping_rule, ships_to_address
+from commera.shipping.fee_vat import split_fee_row  # //// Neoffice
 from commera.shipping.item_specs import get_parcel_dimensions, get_shipping_specs
 
 # //// Neoffice — see get_cart_parcels.
@@ -284,13 +285,15 @@ def set_delivery_charge_row(quotation, amount: float, title: str):
 
 	if amount > 0:
 		# //// Neoffice — an ERP-rule option posts the rows its rule writes: its account, and its VAT.
-		rows = get_option_rows(quotation, title, amount) or [
+		# //// Neoffice — a fee no rule priced carries the VAT of the store's rule.
+		rows = get_option_rows(quotation, title, amount) or split_fee_row(
+			quotation,
 			{
 				"description": f"{DELIVERY_CHARGE_DESCRIPTION} - {title}",
 				"account_head": get_charge_account(get_store_shipping_rule()),
 				"tax_amount": amount,
-			}
-		]
+			},
+		)  # //// Neoffice
 		# //// Neoffice — one row, or the rows of the ERP rule.
 		for row in rows:
 			quotation.append(
@@ -433,7 +436,12 @@ def get_charge_lines(taxes, shipping_rule: str | None, quotation=None) -> dict:
 		kind = get_charge_line_kind(row, rule, quotation)
 		amount = flt(row.tax_amount)
 		if kind == "plugin":
-			charge_lines["plugin_fees"].append({"description": description, "amount": amount})
+			fees = charge_lines["plugin_fees"]
+			# //// Neoffice — the VAT row of a fee reads with it, as one line for the buyer.
+			if fees and row.account_head and description.startswith(f"{fees[-1]['description']} - "):
+				fees[-1]["amount"] = flt(fees[-1]["amount"] + amount, 2)
+			else:
+				fees.append({"description": description, "amount": amount})
 		elif kind == "cod":
 			charge_lines["cod_charge"] += amount
 		elif kind == "shipping":
@@ -577,8 +585,9 @@ def get_cod_charge(quotation) -> float:
 def add_cod_charge(quotation, cod_charge: float, account_head: str | None):
 	quotation.taxes = [row for row in quotation.taxes if get_cart_charge_kind(row, quotation) != "cod"]
 	reindex_taxes(quotation)
-	quotation.append(
-		"taxes",
+	# //// Neoffice — the fee and, on rows of its own, the VAT it includes.
+	for row in split_fee_row(
+		quotation,
 		{
 			"doctype": "Sales Taxes and Charges",
 			"description": COD_CHARGE_DESCRIPTION,
@@ -591,7 +600,8 @@ def add_cod_charge(quotation, cod_charge: float, account_head: str | None):
 			# ERPNext's validate_inclusive_tax refuses an inclusive Actual charge; pinned against a site default of 1.
 			"included_in_print_rate": 0,
 		},
-	)
+	):
+		quotation.append("taxes", row)  # //// Neoffice
 	keep_shipping_rule_last(quotation)
 	quotation.calculate_taxes_and_totals()
 
