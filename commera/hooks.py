@@ -1263,3 +1263,6 @@ neoffice_trade_footprint = ["commera.neoffice_footprint.footprint"]
 # //// Neoffice — the shop's administrator may use the site editor (builder.site_editor.permissions): they already
 # //// edit the shop's menus.
 site_editor_roles = ["Commera Admin"]
+# //// Neoffice — and where the editor opens inside the shop: a link /site-editor/… sends a shop administrator who
+# //// builds no pages here (builder.site_editor.address).
+site_editor_address = ["/commera/storefront/site"]
