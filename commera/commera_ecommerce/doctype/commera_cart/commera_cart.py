@@ -11,7 +11,6 @@ from commera.commera_loyalty.product import check_card_line  # //// Neoffice
 from commera.discounts.allocations import get_allocations, get_price_discount_rows
 from commera.discounts.cart_context import get_cart_context
 from commera.discounts.codes import get_code_discount, normalize_code
-from commera.discounts.doctype.commera_discount.commera_discount import SHIPPING, DiscountCodeError
 from commera.discounts.preview import get_preview_quotation
 from commera.discounts.pricing import get_saving, select_discounts
 from commera.discounts.selection import (
@@ -22,6 +21,9 @@ from commera.discounts.selection import (
 	get_unusable_code_reason,
 	validate_new_discount_code,
 )
+
+# //// Neoffice — the engine left upstream's doctype.
+from commera.discounts.shop_discount import SHIPPING, DiscountCodeError
 from commera.guest import clear_guest_cart_cookie, get_guest_cart_key, is_guest, set_guest_cart_cookie
 from commera.localization.market_prices import MarketPrices
 from commera.plugin_events import fire_event, get_handlers

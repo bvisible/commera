@@ -19,7 +19,8 @@ PERFORMANCE_INDEXES: tuple[tuple[str, list[str], str], ...] = (
 	("Product Review", ["variant", "is_published", "creation"], "idx_pr_variant_pub_creation"),
 	("Product Review", ["variant", "owner"], "idx_pr_variant_owner"),
 	# Discounts & navigation
-	("Commera Discount", ["enabled", "method"], "idx_cd_enabled_method"),
+	# //// Neoffice — the shop's automatic discounts are Pricing Rules (discounts/records.py)
+	("Pricing Rule", ["custom_applied_by_shop", "disable"], "idx_commera_shop_rule"),
 	("Commera Collection", ["enabled", "route_slug"], "idx_ec_enabled_slug"),
 	("Commera Collection Item Group", ["item_group"], "idx_ecig_item_group"),
 	# Checkout & cart lookups

@@ -5,6 +5,9 @@ from frappe.utils.data import add_days, today
 
 from commera.api.admin import discounts as admin_discounts
 from commera.discounts.codes import MAX_CODES_IN_REQUEST, generate_codes
+
+# //// Neoffice — the discounts of this test are ERPNext's records (tests/shop_discounts.py).
+from commera.tests import shop_discounts
 from commera.tests.test_discount_codes import SHIRT_RATE, DiscountCodeTestCase
 
 
@@ -51,7 +54,8 @@ class TestAdminDiscounts(DiscountCodeTestCase):
 		updated = admin_discounts.save_discount({**saved, "code": "zz-second"})
 
 		self.assertEqual(updated["code"], "ZZ-SECOND")
-		self.assertFalse(frappe.db.exists("Commera Discount Code", "ZZ-FIRST"))
+		# //// Neoffice — the discounts of this test are ERPNext's records (tests/shop_discounts.py).
+		self.assertFalse(frappe.db.exists("Coupon Code", {"coupon_code": "ZZ-FIRST"}))
 
 	def test_specific_customers_are_saved_and_read_back_with_their_names(self):
 		saved = self.save(eligibility="Specific Customers", customers=[{"customer": self.customer.name}])
@@ -109,8 +113,9 @@ class TestAdminDiscounts(DiscountCodeTestCase):
 
 		admin_discounts.delete_discount(saved["name"])
 
-		self.assertFalse(frappe.db.exists("Commera Discount", saved["name"]))
-		self.assertFalse(frappe.db.exists("Commera Discount Code", "ZZ-GONE"))
+		# //// Neoffice — the discounts of this test are ERPNext's records (tests/shop_discounts.py).
+		self.assertFalse(frappe.db.exists("Pricing Rule", saved["name"]))
+		self.assertFalse(frappe.db.exists("Coupon Code", {"coupon_code": "ZZ-GONE"}))
 
 	def test_a_large_batch_of_codes_is_made_in_the_background(self):
 		saved = self.save()
@@ -173,9 +178,8 @@ class TestAdminDiscounts(DiscountCodeTestCase):
 	def test_search_finds_a_discount_by_one_of_its_generated_codes(self):
 		saved = self.save()
 		admin_discounts.create_codes(saved["name"], 2, "zz-gen-")
-		generated = frappe.get_all(
-			"Commera Discount Code", {"discount": saved["name"], "is_generated": 1}, pluck="name", limit=1
-		)[0]
+		# //// Neoffice — the discounts of this test are ERPNext's records (tests/shop_discounts.py).
+		generated = shop_discounts.get_codes(saved["name"], generated=1)[0]
 
 		found = admin_discounts.get_discounts(search=generated.lower())["discounts"]
 

@@ -81,10 +81,10 @@ test.describe('shopper buys', () => {
 					})
 					.catch(() =>
 						adminApi.post('frappe.client.set_value', {
-							doctype: 'Commera Discount',
+							doctype: 'Pricing Rule', // //// Neoffice — a shop discount is the ERP's rule
 							name: discount,
-							fieldname: 'enabled',
-							value: 0,
+							fieldname: 'disable',
+							value: 1,
 						}),
 					);
 			for (const user of users) await disableShopper(adminApi, user);

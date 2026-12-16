@@ -46,20 +46,3 @@ class TestDashboardOnABareSite(IntegrationTestCase):
 				if not frappe.db.exists("DocType", df.options):
 					missing.append(f"{doctype}.{df.fieldname} -> {df.options}")
 		self.assertEqual(missing, [])
-
-	def test_the_discount_campaign_is_plain_text_without_the_utm_doctype(self):
-		real_exists = frappe.db.exists
-
-		def exists(dt, *args, **kwargs):
-			return False if args and args[0] == "UTM Campaign" else real_exists(dt, *args, **kwargs)
-
-		def campaign_fieldtype():
-			return frappe.get_meta("Commera Discount").get_field("campaign").fieldtype
-
-		self.addCleanup(frappe.clear_cache, doctype="Commera Discount")
-		with patch.object(frappe.db, "exists", exists):
-			frappe15.adapt_campaign_link()
-		self.assertEqual(campaign_fieldtype(), "Data")
-		# where the doctype is there, upstream's link comes back
-		frappe15.adapt_campaign_link()
-		self.assertEqual(campaign_fieldtype(), "Link" if real_exists("DocType", "UTM Campaign") else "Data")

@@ -2,14 +2,16 @@ from dataclasses import dataclass
 
 import frappe
 from frappe import _
-from frappe.utils.data import cstr, flt
 
+# //// Neoffice — discounts and codes are read from ERPNext's records.
+from frappe.utils.data import cstr, flt, getdate
+
+from commera.discounts import records
 from commera.discounts.cart_context import get_cart_context
-from commera.discounts.codes import get_code_discount, get_discount_code_refusal, normalize_code
-from commera.discounts.doctype.commera_discount.commera_discount import (
-	CommeraDiscount,
-	DiscountCodeError,
-)
+
+# //// Neoffice — discounts and codes are read from ERPNext's records.
+from commera.discounts.codes import get_code_discount, get_coupon, get_discount_code_refusal, normalize_code
+from commera.discounts.shop_discount import DiscountCodeError, ShopDiscount
 from commera.discounts.usage import has_used_before, is_first_order
 
 MAX_DISCOUNT_CODES = 5
@@ -29,8 +31,9 @@ def get_automatic_discount_names() -> list[str]:
 		(),
 		("discounts",),
 		lambda: frappe.get_all(
-			"Commera Discount",
-			filters={"enabled": 1, "method": "Automatic"},
+			# //// Neoffice — discounts and codes are read from ERPNext's records.
+			"Pricing Rule",
+			filters={"custom_applied_by_shop": 1, "disable": 0, "custom_shop_method": "Automatic"},
 			pluck="name",
 			order_by="creation",
 		),
@@ -40,7 +43,8 @@ def get_automatic_discount_names() -> list[str]:
 
 @dataclass
 class Selection:
-	discount: CommeraDiscount
+	# //// Neoffice — discounts and codes are read from ERPNext's records.
+	discount: ShopDiscount
 	code: str | None = None
 
 
@@ -49,8 +53,9 @@ def get_discount_codes(doc) -> list[str]:
 	return [code for code in cstr(doc.get(fieldname)).splitlines() if code.strip()]
 
 
-def get_discount(name: str) -> CommeraDiscount:
-	return frappe.get_cached_doc("Commera Discount", name)
+# //// Neoffice — discounts and codes are read from ERPNext's records.
+def get_discount(name: str) -> ShopDiscount:
+	return records.get(name)
 
 
 def validate_new_discount_code(code: str, codes: list[str], active_codes: list[str] | None = None) -> str:
@@ -66,8 +71,9 @@ def validate_new_discount_code(code: str, codes: list[str], active_codes: list[s
 			_("A cart holds at most {0} discount codes.").format(MAX_DISCOUNT_CODES), DiscountCodeError
 		)
 
-	if is_single_use_spent(code):
-		frappe.throw(_("{0} has already been used.").format(code), DiscountCodeError)
+	# //// Neoffice — discounts and codes are read from ERPNext's records.
+	if reason := get_coupon_refusal(code):
+		frappe.throw(reason, DiscountCodeError)
 	discount = get_discount(discount_name)
 	discount.validate_usable()
 	for applied_code in codes:
@@ -88,8 +94,9 @@ def get_unusable_code_reason(doc, code: str) -> str | None:
 	discount_name = get_code_discount(code)
 	if not discount_name:
 		return _("{0} is no longer a valid discount code.").format(code)
-	if is_single_use_spent(code):
-		return _("{0} has already been used.").format(code)
+	# //// Neoffice — discounts and codes are read from ERPNext's records.
+	if reason := get_coupon_refusal(code, doc):
+		return reason
 	discount = get_discount(discount_name)
 	if reason := discount.get_unusable_reason():
 		return reason
@@ -98,11 +105,20 @@ def get_unusable_code_reason(doc, code: str) -> str | None:
 	return get_discount_code_refusal(doc, code)
 
 
-def is_single_use_spent(code: str) -> bool:
-	is_generated, times_used = frappe.get_cached_value(
-		"Commera Discount Code", code, ["is_generated", "times_used"]
-	)
-	return bool(is_generated and times_used)
+# //// Neoffice — what the ERP's coupon itself says; without a document its holder is not looked at.
+def get_coupon_refusal(code: str, doc=None) -> str | None:
+	coupon = get_coupon(code)
+	if not coupon:
+		return None
+	if coupon.custom_shop_generated and coupon.used:
+		return _("{0} has already been used.").format(code)
+	if coupon.valid_from and getdate(coupon.valid_from) > getdate():
+		return _("{0} is not active yet.").format(code)
+	if coupon.valid_upto and getdate(coupon.valid_upto) < getdate():
+		return _("{0} has expired.").format(code)
+	if doc is not None and coupon.customer and coupon.customer != get_cart_context(doc).customer:
+		return _("{0} is kept for another customer.").format(code)
+	return None
 
 
 def get_candidates(doc) -> list[Selection]:
@@ -112,13 +128,15 @@ def get_candidates(doc) -> list[Selection]:
 	candidates = []
 	for code in get_discount_codes(doc):
 		discount_name = get_code_discount(code)
-		if discount_name and not is_single_use_spent(code) and not get_discount_code_refusal(doc, code):
+		# //// Neoffice — discounts and codes are read from ERPNext's records.
+		if discount_name and not get_coupon_refusal(code, doc) and not get_discount_code_refusal(doc, code):
 			candidates.append(Selection(get_discount(discount_name), code))
 	automatic = get_automatic_discount_names()
 	return candidates + [Selection(get_discount(name)) for name in automatic]
 
 
-def get_unmet_reason(discount: CommeraDiscount, cart) -> str | None:
+# //// Neoffice — discounts and codes are read from ERPNext's records.
+def get_unmet_reason(discount: ShopDiscount, cart) -> str | None:
 	if reason := discount.get_unmet_condition(cart):
 		return reason
 	is_first = cart.doc.flags.commera_first_order

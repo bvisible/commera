@@ -18,7 +18,14 @@ def has_active_pricing_rules() -> bool:
 			"active_pricing_rules",
 			(),
 			("prices",),
-			lambda: int(bool(frappe.db.get_value("Pricing Rule", {"disable": 0, "selling": 1}, "name"))),
+			# //// Neoffice — the shop's rules are not the ERP engine's to price (discounts/records.py).
+			lambda: int(
+				bool(
+					frappe.db.get_value(
+						"Pricing Rule", {"disable": 0, "selling": 1, "custom_applied_by_shop": 0}, "name"
+					)
+				)
+			),
 			ttl=300,
 		)
 	)

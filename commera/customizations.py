@@ -9,10 +9,11 @@ from commera import unplaced_payments  # //// Neoffice
 from commera.commera_b2b import customizations as b2b  # //// Neoffice
 from commera.commera_ecommerce import customizations as ecommerce
 from commera.commera_loyalty import customizations as loyalty  # //// Neoffice
+from commera.discounts import customizations as discounts  # //// Neoffice
 from commera.shipping import customizations as shipping
 
-# //// Neoffice — offline payments, terms of sale, payments without an order, gift cards.
-MODULES = (ecommerce, shipping, b2b, unplaced_payments, loyalty)
+# //// Neoffice — offline payments, terms of sale, payments without an order, gift cards, the shop's discounts.
+MODULES = (ecommerce, shipping, b2b, unplaced_payments, loyalty, discounts)
 SALES_ORDER_LINKS = {"Gateway Payment Request": "ref_docname", "Tabby Payment Request": "ref_docname"}
 
 

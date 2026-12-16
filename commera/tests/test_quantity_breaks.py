@@ -5,7 +5,9 @@ from commera.api.payments import _make_sales_order, generate_quotation_for_cart,
 from commera.discounts.codes import get_code_discount
 from commera.discounts.preview import get_preview_quotation
 from commera.sdk import cart as cart_sdk
-from commera.tests import test_server_cart
+
+# //// Neoffice — the discounts of this test are ERPNext's records (tests/shop_discounts.py).
+from commera.tests import shop_discounts, test_server_cart
 from commera.tests.test_discount_codes import DiscountCodeTestCase
 
 LIST_RATE = 500.0
@@ -114,9 +116,8 @@ class TestQuantityBreaks(DiscountCodeTestCase):
 						(405, 45, 100, 3950),
 						doc.doctype,
 					)
-				self.assertEqual(
-					frappe.db.get_value("Commera Discount", get_code_discount(product), "discount_given"), 450
-				)
+				# //// Neoffice — the discounts of this test are ERPNext's records (tests/shop_discounts.py).
+				self.assertEqual(shop_discounts.get_counters(get_code_discount(product))[1], 450)
 
 	def place_and_bill(self, quotation):
 		quotation.submit()

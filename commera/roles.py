@@ -13,6 +13,9 @@ ADMIN_PERMISSIONS = {
 	"Item Group": ("read", "write", "create"),
 	"Item Attribute": ("read", "write", "create"),
 	"Item Price": ("read", "write", "create"),
+	# //// Neoffice — the shop's discounts and codes are the ERP's records (discounts/records.py)
+	"Pricing Rule": ("read", "write", "create", "delete"),
+	"Coupon Code": ("read", "write", "create", "delete"),
 	"Address": ("read",),
 	"Brand": ("read",),
 	"Customer": ("read", "write"),

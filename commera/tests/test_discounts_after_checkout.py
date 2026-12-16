@@ -3,6 +3,9 @@ from frappe.utils.data import flt
 
 from commera.api.payments import COD_PAYMENT_MODE, make_sales_invoice, place_order
 from commera.discounts.codes import get_code_discount
+
+# //// Neoffice — the discounts of this test are ERPNext's records (tests/shop_discounts.py).
+from commera.tests import shop_discounts
 from commera.tests.test_discount_codes import CAP_RATE, SHIRT_RATE, DiscountCodeTestCase
 
 try:
@@ -21,8 +24,8 @@ def keep_rows(doc, item_codes: tuple[str, ...]):
 class TestDiscountsAfterCheckout(DiscountCodeTestCase):
 	def change_discount(self, code: str, **values):
 		discount = get_code_discount(code)
-		frappe.db.set_value("Commera Discount", discount, values)
-		frappe.clear_document_cache("Commera Discount", discount)
+		# //// Neoffice — the discounts of this test are ERPNext's records (tests/shop_discounts.py).
+		shop_discounts.change(discount, **values)
 
 	def create_invoice(self, sales_order, item_codes: tuple[str, ...] | None = None):
 		sales_invoice = make_sales_invoice(sales_order.name)

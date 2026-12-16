@@ -191,7 +191,7 @@ CUSTOM_FIELDS = {
 			"fieldtype": "Link",
 			"label": "Discount",
 			"insert_after": "custom_code_discount",
-			"options": "Commera Discount",
+			"options": "Pricing Rule",  # //// Neoffice — the shop's discounts are the ERP's rules
 			"print_hide": 1,
 			"read_only": 1,
 		},
@@ -495,7 +495,7 @@ CUSTOM_FIELDS = {
 			"fieldtype": "Link",
 			"label": "Shipping Discount Rule",
 			"insert_after": "custom_shipping_discount",
-			"options": "Commera Discount",
+			"options": "Pricing Rule",  # //// Neoffice — the shop's discounts are the ERP's rules
 			"print_hide": 1,
 			"read_only": 1,
 		},

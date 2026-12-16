@@ -30,7 +30,8 @@ from commera.api.shipping import apply_delivery_option, get_checkout_summary
 from commera.core import new_cart_quotation
 from commera.discounts.allocations import get_allocations
 from commera.discounts.codes import add_code, generate_codes, get_code_discount
-from commera.discounts.doctype.commera_discount.commera_discount import DiscountCodeError
+
+# //// Neoffice — the discounts of this test are ERPNext's records (tests/shop_discounts.py).
 from commera.discounts.pricing import (
 	MAX_SEARCHED_SELECTIONS,
 	get_combinations,
@@ -39,12 +40,18 @@ from commera.discounts.pricing import (
 )
 from commera.discounts.selection import MAX_DISCOUNT_CODES, validate_new_discount_code
 from commera.discounts.shipping import apply_shipping_discounts
+
+# //// Neoffice — the discounts of this test are ERPNext's records (tests/shop_discounts.py).
+from commera.discounts.shop_discount import DiscountCodeError
 from commera.discounts.usage import (
 	DiscountLimitError,
 	add_usage,
 	record_discount_uses,
 	validate_discount_limits,
 )
+
+# //// Neoffice — the discounts of this test are ERPNext's records (tests/shop_discounts.py).
+from commera.tests import shop_discounts
 
 SHIRT_RATE = 90.0
 CAP_RATE = 40.0
@@ -127,9 +134,9 @@ class DiscountCodeTestCase(IntegrationTestCase):
 	def create_discount(
 		self, percentage: float = 0, amount: float = 0, item_codes: tuple[str, ...] = (), **fields
 	) -> str:
-		discount = frappe.get_doc(
+		# //// Neoffice — the discounts of this test are ERPNext's records (tests/shop_discounts.py).
+		return shop_discounts.create(
 			{
-				"doctype": "Commera Discount",
 				"title": f"ZZ {frappe.generate_hash(length=6)}",
 				"discount_type": "Amount Off Products" if item_codes else "Amount Off Order",
 				"applies_to": "Specific Products" if item_codes else "All Products",
@@ -141,13 +148,14 @@ class DiscountCodeTestCase(IntegrationTestCase):
 				],
 				**fields,
 			}
-		).insert(ignore_permissions=True)
-		return discount.name
+			# //// Neoffice — the discounts of this test are ERPNext's records (tests/shop_discounts.py).
+		)
 
 	def create_automatic_discount(self, percentage: float = 0, amount: float = 0, item_codes=(), **fields):
 		# Rows live until the class rolls back, and an automatic discount would price every later cart.
 		name = self.create_discount(percentage, amount, item_codes, method="Automatic", **fields)
-		self.addCleanup(frappe.db.set_value, "Commera Discount", name, "enabled", 0)
+		# //// Neoffice — the discounts of this test are ERPNext's records (tests/shop_discounts.py).
+		self.addCleanup(shop_discounts.switch_off, name)
 		return name
 
 	def create_code(self, percentage: float = 0, amount: float = 0, item_codes=(), **fields) -> str:
@@ -310,7 +318,8 @@ class TestDiscountCodes(DiscountCodeTestCase):
 			tiered=1,
 			tiers=[{"minimum_subtotal": 200, "value": 20}, {"minimum_subtotal": 100, "value": 10}],
 		)
-		frappe.clear_document_cache("Commera Discount", get_code_discount(code))
+		# //// Neoffice — the discounts of this test are ERPNext's records (tests/shop_discounts.py).
+		frappe.clear_document_cache("Pricing Rule", get_code_discount(code))
 
 		highest = self.create_quotation({self.shirt: 2, self.cap: 1}, (code,))
 		lowest = self.create_quotation({self.shirt: 1, self.cap: 1}, (code,))
@@ -550,13 +559,15 @@ class TestDiscountCodes(DiscountCodeTestCase):
 		self.assertEqual(flt(quotation.grand_total, 2), 138.06)
 		self.assertEqual(flt(sum(flt(row.net_amount) for row in quotation.items), 2), 117)
 
-	def test_a_desk_quotation_ignores_its_codes(self):
+	# //// Neoffice — upstream's desk ignores the shop's codes, ours applies them. role-check: ok judges amounts
+	def test_a_desk_quotation_applies_its_codes(self):
 		code = self.create_code(percentage=10)
 
 		quotation = self.create_quotation({self.shirt: 1}, (code,), order_type="Sales")
 
-		self.assertFalse(quotation.custom_code_order_discount)
-		self.assertEqual(quotation.net_total, SHIRT_RATE)
+		# //// Neoffice — the discounts of this test are ERPNext's records (tests/shop_discounts.py).
+		self.assertEqual(quotation.custom_code_order_discount, 9)
+		self.assertEqual(quotation.net_total, SHIRT_RATE - 9)
 
 
 class TestDiscountSelection(DiscountCodeTestCase):
@@ -570,8 +581,9 @@ class TestDiscountSelection(DiscountCodeTestCase):
 		self.assertEqual(validate_new_discount_code(open_order, [product]), open_order)
 
 	def test_many_automatic_discounts_are_searched_within_a_bound(self):
-		frappe.db.set_value("Commera Discount", {"method": "Automatic"}, "enabled", 0)
-		self.addCleanup(frappe.db.set_value, "Commera Discount", {"method": "Automatic"}, "enabled", 0)
+		# //// Neoffice — the discounts of this test are ERPNext's records (tests/shop_discounts.py).
+		shop_discounts.switch_off_automatic()
+		self.addCleanup(shop_discounts.switch_off_automatic)
 		for amount in range(1, 31):
 			self.create_discount(amount=amount, method="Automatic")
 
@@ -606,9 +618,10 @@ class TestDiscountSelection(DiscountCodeTestCase):
 		for percentage, net_total, wins in ((5, 120, "code"), (20, 104, "automatic")):
 			with self.subTest(percentage):
 				automatic = self.create_discount(percentage=percentage, method="Automatic")
-				self.addCleanup(frappe.db.set_value, "Commera Discount", automatic, "enabled", 0)
+				# //// Neoffice — the discounts of this test are ERPNext's records (tests/shop_discounts.py).
+				self.addCleanup(shop_discounts.switch_off, automatic)
 				quotation = self.create_quotation({self.shirt: 1, self.cap: 1}, (code,))
-				frappe.db.set_value("Commera Discount", automatic, "enabled", 0)
+				shop_discounts.switch_off(automatic)
 
 				self.assertEqual(quotation.net_total, net_total)
 				self.assertEqual(
@@ -656,14 +669,16 @@ class TestDiscountSelection(DiscountCodeTestCase):
 
 		self.assertEqual(validate_new_discount_code(f" {code.lower()} ", []), code)
 
-	def test_an_automatic_discount_applies_to_store_carts_only(self):
+	# //// Neoffice — upstream: store carts only; a Pricing Rule serves the desk too. role-check: ok amounts only
+	def test_an_automatic_discount_applies_to_carts_and_desk_quotations(self):
 		self.create_automatic_discount(percentage=10)
 
 		cart = self.create_quotation({self.shirt: 1})
 		desk_quotation = self.create_quotation({self.shirt: 1}, order_type="Sales")
 
 		self.assertEqual(cart.custom_code_order_discount, 9)
-		self.assertFalse(desk_quotation.custom_code_order_discount)
+		# //// Neoffice — the discounts of this test are ERPNext's records (tests/shop_discounts.py).
+		self.assertEqual(desk_quotation.custom_code_order_discount, 9)
 
 	def test_a_discount_that_gives_nothing_does_not_block_another(self):
 		self.create_automatic_discount(percentage=50, item_codes=(self.cap,))
@@ -684,7 +699,8 @@ class TestDiscountSelection(DiscountCodeTestCase):
 		self.assertFalse(quotation.custom_code_order_discount)
 
 	def test_cash_on_delivery_checkout_says_why_a_prepaid_code_gives_nothing(self):
-		frappe.db.set_value("Commera Discount", {"method": "Automatic"}, "enabled", 0)
+		# //// Neoffice — the discounts of this test are ERPNext's records (tests/shop_discounts.py).
+		shop_discounts.switch_off_automatic()
 		prepaid = self.create_code(percentage=20, payment_condition="Prepaid")
 		other = self.create_code(percentage=10)
 		quotation = self.create_quotation({self.shirt: 1}, (prepaid, other))
@@ -716,7 +732,8 @@ class TestDiscountSelection(DiscountCodeTestCase):
 		self.assertEqual(guest.net_total, 90.0)
 
 	def test_a_specific_customers_discount_skips_other_customers_and_guests(self):
-		frappe.db.set_value("Commera Discount", {"method": "Automatic"}, "enabled", 0)
+		# //// Neoffice — the discounts of this test are ERPNext's records (tests/shop_discounts.py).
+		shop_discounts.switch_off_automatic()
 		code = self.create_code(
 			percentage=10, eligibility="Specific Customers", customers=[{"customer": self.customer.name}]
 		)
@@ -793,7 +810,8 @@ class TestDiscountSelection(DiscountCodeTestCase):
 
 	def test_a_shipping_code_that_excludes_order_discounts_never_stacks_with_one(self):
 		self.set_charge_account_head()
-		frappe.db.set_value("Commera Discount", {"method": "Automatic"}, "enabled", 0)
+		# //// Neoffice — the discounts of this test are ERPNext's records (tests/shop_discounts.py).
+		shop_discounts.switch_off_automatic()
 		self.create_discount(
 			percentage=10, method="Automatic", combines_with_product=1, combines_with_shipping=1
 		)
@@ -812,7 +830,8 @@ class TestDiscountSelection(DiscountCodeTestCase):
 		self.assertEqual((cash_on_delivery["shipping"], cash_on_delivery["discount_amount"]), (60, 9))
 
 	def test_checkout_removes_a_used_up_code_and_says_why(self):
-		frappe.db.set_value("Commera Discount", {"method": "Automatic"}, "enabled", 0)
+		# //// Neoffice — the discounts of this test are ERPNext's records (tests/shop_discounts.py).
+		shop_discounts.switch_off_automatic()
 		code = self.create_code(amount=10, usage_limit=1)
 		quotation = self.create_quotation({self.shirt: 1}, (code,))
 		self.place_order(self.create_quotation({self.shirt: 1}, (code,)))
@@ -832,7 +851,8 @@ class TestDiscountSelection(DiscountCodeTestCase):
 		self.set_charge_account_head()
 		for payment_condition, shipping, cod_shipping in (("Prepaid", 0, 60), ("Cash On Delivery", 60, 0)):
 			with self.subTest(payment_condition):
-				frappe.db.set_value("Commera Discount", {"method": "Automatic"}, "enabled", 0)
+				# //// Neoffice — the discounts of this test are ERPNext's records (tests/shop_discounts.py).
+				shop_discounts.switch_off_automatic()
 				self.create_discount(
 					discount_type="Free Shipping",
 					method="Automatic",
@@ -950,17 +970,17 @@ class TestDiscountSelection(DiscountCodeTestCase):
 class TestDiscountCodeRules(DiscountCodeTestCase):
 	def test_a_code_made_in_desk_is_kept_upper_case(self):
 		discount = self.create_discount(amount=10)
-		code = frappe.get_doc({"doctype": "Commera Discount Code", "code": " save10 ", "discount": discount})
+		# //// Neoffice — the discounts of this test are ERPNext's records (tests/shop_discounts.py).
+		code = shop_discounts.desk_coupon(" save10 ", discount)
 
-		self.assertEqual(code.insert(ignore_permissions=True).name, "SAVE10")
+		self.assertEqual(code.insert(ignore_permissions=True).coupon_code, "SAVE10")
 
 	def test_a_code_with_a_space_or_too_long_is_refused(self):
 		discount = self.create_discount(amount=10)
 		for code in ("SAVE 10", "X" * 65, "  "):
 			with self.subTest(code), self.assertRaisesRegex(frappe.ValidationError, "1 to 64"):
-				frappe.get_doc(
-					{"doctype": "Commera Discount Code", "code": code, "discount": discount}
-				).insert(ignore_permissions=True)
+				# //// Neoffice — the discounts of this test are ERPNext's records (tests/shop_discounts.py).
+				shop_discounts.desk_coupon(code, discount).insert(ignore_permissions=True)
 
 	def test_an_automatic_discount_takes_no_code(self):
 		discount = self.create_discount(amount=10, method="Automatic", enabled=0)
@@ -971,8 +991,9 @@ class TestDiscountCodeRules(DiscountCodeTestCase):
 	def test_a_used_code_stays_with_its_discount(self):
 		code = self.create_code(amount=10)
 		self.place_order(self.create_quotation({self.shirt: 1}, (code,)))
-		code_doc = frappe.get_doc("Commera Discount Code", code)
-		code_doc.discount = self.create_discount(amount=20)
+		# //// Neoffice — the discounts of this test are ERPNext's records (tests/shop_discounts.py).
+		code_doc = frappe.get_doc("Coupon Code", code)
+		code_doc.pricing_rule = self.create_discount(amount=20)
 
 		with self.assertRaisesRegex(frappe.ValidationError, "stays with its discount"):
 			code_doc.save(ignore_permissions=True)
@@ -987,12 +1008,14 @@ class TestDiscountsOnOrders(DiscountCodeTestCase):
 		sales_order = self.place_order(quotation)
 		sales_order.submit()
 
-		discount = frappe.get_doc("Commera Discount", get_code_discount(product))
+		# //// Neoffice — the discounts of this test are ERPNext's records (tests/shop_discounts.py).
+		discount = shop_discounts.read(get_code_discount(product))
 		self.assertEqual(self.get_line(sales_order, self.shirt).rate, 81)
 		self.assertEqual(sales_order.custom_code_order_discount, 5)
 		self.assertEqual(sales_order.net_total, quotation.net_total)
 		self.assertEqual((discount.times_used, discount.discount_given), (1, 9))
-		self.assertEqual(frappe.db.get_value("Commera Discount Code", product, "times_used"), 1)
+		# //// Neoffice — the discounts of this test are ERPNext's records (tests/shop_discounts.py).
+		self.assertEqual(shop_discounts.get_uses(product), 1)
 
 	def test_a_placed_order_keeps_its_discount_use_whatever_happens_to_it_later(self):
 		discount = self.create_discount(amount=10, usage_limit=5)
@@ -1113,13 +1136,13 @@ class TestDiscountsOnOrders(DiscountCodeTestCase):
 		self.assertEqual(self.get_usage(discount, code), (1, 10, 1, [(sales_order.name, 10)]))
 
 	def get_usage(self, discount: str, code: str) -> tuple:
-		times_used, discount_given = frappe.db.get_value(
-			"Commera Discount", discount, ["times_used", "discount_given"]
-		)
+		# //// Neoffice — the discounts of this test are ERPNext's records (tests/shop_discounts.py).
+		times_used, discount_given, _sales = shop_discounts.get_counters(discount)
 		uses = frappe.get_all(
 			"Commera Discount Use", filters={"discount": discount}, fields=["sales_order", "amount"]
 		)
-		code_times_used = frappe.db.get_value("Commera Discount Code", code, "times_used")
+		# //// Neoffice — the discounts of this test are ERPNext's records (tests/shop_discounts.py).
+		code_times_used = shop_discounts.get_uses(code)
 		return times_used, discount_given, code_times_used, [(use.sales_order, use.amount) for use in uses]
 
 	def test_the_invoice_keeps_discounts_over_an_automatic_rule(self):
@@ -1138,8 +1161,8 @@ class TestDiscountsOnOrders(DiscountCodeTestCase):
 	def test_a_discount_changed_after_checkout_does_not_reprice_the_order(self):
 		code = self.create_code(percentage=10)
 		quotation = self.create_quotation({self.shirt: 1}, (code,))
-		frappe.db.set_value("Commera Discount", get_code_discount(code), "value", 50)
-		frappe.clear_document_cache("Commera Discount", get_code_discount(code))
+		# //// Neoffice — the discounts of this test are ERPNext's records (tests/shop_discounts.py).
+		shop_discounts.change(get_code_discount(code), value=50)
 
 		sales_order = self.place_order(quotation)
 		self.assertEqual(quotation.net_total, 81)
@@ -1433,8 +1456,8 @@ class TestDiscountsOnOrders(DiscountCodeTestCase):
 		code = self.create_code(amount=10, item_codes=(self.shirt,))
 		sales_order = self.place_order(self.create_quotation({self.shirt: 1}, (code,)))
 		sales_order.submit()
-		frappe.db.set_value("Commera Discount", get_code_discount(code), "enabled", 0)
-		frappe.clear_document_cache("Commera Discount", get_code_discount(code))
+		# //// Neoffice — the discounts of this test are ERPNext's records (tests/shop_discounts.py).
+		shop_discounts.switch_off(get_code_discount(code))
 
 		sales_invoice = make_sales_invoice(sales_order.name)
 		sales_invoice.insert(ignore_permissions=True)
@@ -1556,16 +1579,17 @@ class TestDiscountCurrency(DiscountCodeTestCase):
 		foreign_order.currency, foreign_order.conversion_rate = self.foreign, 80
 		foreign_order.base_grand_total = foreign_order.grand_total * 80
 		frappe.db.delete("Commera Discount Use", {"sales_order": foreign_order.name})
-		frappe.db.set_value(
-			"Commera Discount",
-			discount,
-			{"times_used": 1, "discount_given": 10, "sales": sales_order.base_grand_total},
+		# //// Neoffice — the discounts of this test are ERPNext's records (tests/shop_discounts.py).
+		shop_discounts.set_counters(
+			discount, times_used=1, discount_given=10, sales=sales_order.base_grand_total
 		)
-		frappe.db.set_value("Commera Discount Code", code, "times_used", 1)
+		# //// Neoffice — the discounts of this test are ERPNext's records (tests/shop_discounts.py).
+		frappe.db.set_value("Coupon Code", code, "used", 1)
 		record_discount_uses(foreign_order)
 
 		self.assertEqual(
-			frappe.db.get_value("Commera Discount", discount, ["times_used", "discount_given", "sales"]),
+			# //// Neoffice — the discounts of this test are ERPNext's records (tests/shop_discounts.py).
+			shop_discounts.get_counters(discount),
 			(2, 810, sales_order.grand_total + foreign_order.grand_total * 80),
 		)
 
@@ -1577,9 +1601,8 @@ class TestDiscountCurrency(DiscountCodeTestCase):
 			discounts.append(sales_order.custom_code_order_discount)
 
 		self.assertEqual(discounts, [80, 40, 0])
-		self.assertEqual(
-			frappe.db.get_value("Commera Discount", get_code_discount(code), "discount_given"), 120
-		)
+		# //// Neoffice — the discounts of this test are ERPNext's records (tests/shop_discounts.py).
+		self.assertEqual(shop_discounts.get_counters(get_code_discount(code))[1], 120)
 
 	def test_money_thresholds_in_another_currency_are_converted(self):
 		minimum = self.create_code(
@@ -1635,19 +1658,15 @@ class TestDiscountUsageAcrossRequests(IntegrationTestCase):
 	"""Commits on purpose: another connection only sees committed rows. Everything made here is deleted."""
 
 	def setUp(self):
-		self.discount = (
-			frappe.get_doc(
-				{
-					"doctype": "Commera Discount",
-					"title": f"ZZ Race {frappe.generate_hash(length=6)}",
-					"discount_type": "Amount Off Order",
-					"value_type": "Fixed Amount",
-					"value": 10,
-					"usage_limit": 1,
-				}
-			)
-			.insert(ignore_permissions=True)
-			.name
+		# //// Neoffice — the discounts of this test are ERPNext's records (tests/shop_discounts.py).
+		self.discount = shop_discounts.create(
+			{
+				"title": f"ZZ Race {frappe.generate_hash(length=6)}",
+				"discount_type": "Amount Off Order",
+				"value_type": "Fixed Amount",
+				"value": 10,
+				"usage_limit": 1,
+			}
 		)
 		self.code = add_code(self.discount, f"zz{frappe.generate_hash(length=8)}")
 		frappe.db.commit()
@@ -1655,34 +1674,32 @@ class TestDiscountUsageAcrossRequests(IntegrationTestCase):
 
 	def delete_committed(self):
 		frappe.db.rollback()
-		frappe.delete_doc("Commera Discount Code", self.code, ignore_permissions=True, force=True)
-		frappe.delete_doc("Commera Discount", self.discount, ignore_permissions=True, force=True)
+		# //// Neoffice — the discounts of this test are ERPNext's records (tests/shop_discounts.py).
+		frappe.delete_doc("Coupon Code", self.code, ignore_permissions=True, force=True)
+		frappe.delete_doc("Pricing Rule", self.discount, ignore_permissions=True, force=True)
 		frappe.db.commit()
 
 	def test_a_placement_sees_a_use_another_request_committed_after_it_started(self):
-		self.assertEqual(frappe.db.get_value("Commera Discount", self.discount, "times_used"), 0)
+		# //// Neoffice — the discounts of this test are ERPNext's records (tests/shop_discounts.py).
+		self.assertEqual(shop_discounts.get_counters(self.discount)[0], 0)
 
 		run_in_another_request(lambda: add_usage({self.discount: 10}, {self.code}, 100))
 
 		# This request's snapshot still says unused; only a locking read sees the other order.
-		self.assertEqual(frappe.db.get_value("Commera Discount", self.discount, "times_used"), 0)
+		# //// Neoffice — the discounts of this test are ERPNext's records (tests/shop_discounts.py).
+		self.assertEqual(shop_discounts.get_counters(self.discount)[0], 0)
 		with self.assertRaises(DiscountLimitError):
 			validate_discount_limits(
 				frappe.new_doc("Sales Order"), {(self.discount, self.code): 10}, {self.discount: 10}, []
 			)
 
 	def test_two_placements_committed_together_both_count(self):
-		self.assertEqual(frappe.db.get_value("Commera Discount", self.discount, "times_used"), 0)
+		# //// Neoffice — the discounts of this test are ERPNext's records (tests/shop_discounts.py).
+		self.assertEqual(shop_discounts.get_counters(self.discount)[0], 0)
 
 		run_in_another_request(lambda: add_usage({self.discount: 10}, {self.code}, 100))
 		add_usage({self.discount: 10}, {self.code}, 100)
 
-		self.assertEqual(
-			frappe.db.get_value(
-				"Commera Discount", self.discount, ["times_used", "discount_given", "sales"], for_update=True
-			),
-			(2, 20, 200),
-		)
-		self.assertEqual(
-			frappe.db.get_value("Commera Discount Code", self.code, "times_used", for_update=True), 2
-		)
+		# //// Neoffice — the discounts of this test are ERPNext's records (tests/shop_discounts.py).
+		self.assertEqual(shop_discounts.get_counters(self.discount, for_update=True), (2, 20, 200))
+		self.assertEqual(shop_discounts.get_uses(self.code, for_update=True), 2)

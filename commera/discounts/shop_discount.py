@@ -1,11 +1,11 @@
+# //// Neoffice — added file (upstream's Commera Discount controller, without its doctype). What a shop discount
+# //// gives: the record itself is an ERP Pricing Rule (discounts/records.py).
 import frappe
 from erpnext.setup.utils import get_exchange_rate
 from frappe import _
-from frappe.model.document import Document
 from frappe.utils.data import cint, flt, getdate, today
 from frappe.utils.nestedset import get_descendants_of
 
-from commera.discounts.codes import add_code, normalize_code
 from commera.product_collections import get_mirrored_categories, get_product_categories
 
 PRODUCT = "Product"
@@ -25,61 +25,14 @@ class DiscountCodeError(frappe.ValidationError):
 	pass
 
 
-class CommeraDiscount(Document):
-	"""flags.code: the code a new Code discount is made with; its title defaults to it."""
+class ShopDiscount:
+	"""The "Discounts" screen's record, read from a Pricing Rule or from a draft being tested."""
 
-	def validate(self):
-		self.validate_code()
-		self.validate_values()
-		if self.starts_on and self.ends_on and getdate(self.starts_on) > getdate(self.ends_on):
-			frappe.throw(_("Starts On must be on or before Ends On."))
-		self.tiers = sorted(self.tiers, key=lambda tier: flt(tier.minimum_subtotal))
-		self.validate_targets()
-		if self.enabled and self.eligibility == "Customer Groups" and not self.customer_groups:
-			frappe.throw(_("Choose at least one customer group, or let everyone use this discount."))
-		if self.enabled and self.eligibility == "Specific Customers" and not self.customers:
-			frappe.throw(_("Choose at least one customer, or let everyone use this discount."))
-		if len(self.customers) > MAX_CUSTOMERS:
-			frappe.throw(_("A discount can be limited to at most {0} customers.").format(MAX_CUSTOMERS))
+	def __init__(self, values: dict):
+		self.__dict__.update(values)
 
-	def validate_code(self):
-		code = normalize_code(self.flags.code)
-		if self.method != "Code":
-			if code:
-				frappe.throw(_("Only a code discount takes codes."))
-			return
-		if self.is_new() and "code" in self.flags and not code:
-			frappe.throw(_("A code discount needs a code."))
-		self.title = self.title or code or None
-
-	def after_insert(self):
-		if self.method == "Code" and normalize_code(self.flags.code):
-			add_code(self.name, self.flags.code)
-
-	def on_trash(self):
-		if frappe.db.exists("Commera Discount Use", {"discount": self.name}):
-			frappe.throw(
-				_("Orders used this discount, so it is kept for their records. Switch it off instead.")
-			)
-		for code in frappe.get_all("Commera Discount Code", filters={"discount": self.name}, pluck="name"):
-			frappe.delete_doc("Commera Discount Code", code, ignore_permissions=True)
-
-	def validate_values(self):
-		percentages = [self.shipping_percentage]
-		if self.value_type == PERCENTAGE:
-			percentages += [self.value, *(tier.value for tier in self.tiers)]
-		if self.get_value_type == PERCENTAGE:
-			percentages.append(self.get_value)
-		if any(flt(percentage) > 100 for percentage in percentages):
-			frappe.throw(_("A percentage cannot be more than 100."))
-
-	def validate_targets(self):
-		roles = {target.role for target in self.targets}
-		if self.discount_type == "Buy X Get Y":
-			if not {"Buys", "Gets"} <= roles or not flt(self.buy_value) or not cint(self.get_quantity):
-				frappe.throw(_("Buy X Get Y needs what the customer buys, how much, and what they get."))
-		elif roles & {"Buys", "Gets"}:
-			frappe.throw(_("Buys and Gets rows are only for Buy X Get Y."))
+	def get(self, field: str):
+		return getattr(self, field, None)
 
 	@property
 	def discount_class(self) -> str:
@@ -126,7 +79,7 @@ class CommeraDiscount(Document):
 		}
 		return messages[self.status].format(self.title) if self.status in messages else None
 
-	def can_combine_with(self, other: "CommeraDiscount") -> bool:
+	def can_combine_with(self, other: "ShopDiscount") -> bool:
 		return self.is_combinable_with(other.discount_class) and other.is_combinable_with(self.discount_class)
 
 	def is_combinable_with(self, discount_class: str) -> bool:

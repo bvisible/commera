@@ -44,7 +44,7 @@ from commera.sdk import cart as cart_sdk
 from commera.shipping.rates import get_rate_request, get_request_fingerprint
 
 # //// Neoffice — see ignore_erp_rule_options.
-from commera.tests import ignore_erp_rule_options
+from commera.tests import ignore_erp_rule_options, shop_discounts
 from commera.tests.test_admin_orders import ensure_fiscal_year
 from commera.utils import get_available_stocks, get_pickup_addresses
 from commera.www.cart.checkout import get_context as get_checkout_context
@@ -439,25 +439,26 @@ class TestCartCheckout(IntegrationTestCase):
 
 	def test_cash_on_delivery_refuses_a_total_that_rose_since_checkout(self):
 		ensure_fiscal_year()
-		discount = frappe.get_doc(
+		# //// Neoffice — the discounts of this test are ERPNext's records (tests/shop_discounts.py).
+		discount = shop_discounts.create(
 			{
-				"doctype": "Commera Discount",
 				"title": f"ZZ {frappe.generate_hash(length=6)}",
 				"method": "Automatic",
 				"discount_type": "Amount Off Order",
 				"value_type": "Fixed Amount",
 				"value": 5,
 			}
-		).insert(ignore_permissions=True)
-		self.addCleanup(frappe.db.set_value, "Commera Discount", discount.name, "enabled", 0)
+			# //// Neoffice — the discounts of this test are ERPNext's records (tests/shop_discounts.py).
+		)
+		self.addCleanup(shop_discounts.switch_off, discount)
 		frappe.set_user(self.shopper)
 		generate_quotation_for_cart({"items": [self.cart_line(self.discounted_item, 1)]})
 		update_quotation_address(self.address_payload())
 		initiate_checkout_with_mode(COD_PAYMENT_MODE)
 		self.addCleanup(frappe.cache.delete_value, get_cod_total_key(_get_cart_quotation().name))
 
-		frappe.db.set_value("Commera Discount", discount.name, "enabled", 0)
-		frappe.clear_document_cache("Commera Discount", discount.name)
+		# //// Neoffice — the discounts of this test are ERPNext's records (tests/shop_discounts.py).
+		shop_discounts.switch_off(discount)
 
 		with self.assertRaisesRegex(CheckoutPriceChangedError, "changed to"):
 			confirm_payment(_get_cart_quotation().name, payment_mode=COD_PAYMENT_MODE)
@@ -468,17 +469,18 @@ class TestCartCheckout(IntegrationTestCase):
 		cart_sdk.set_cart_attributes({"gift_message": "Happy birthday"})
 		sync_server_cart([{"item_code": self.discounted_item, "qty": 1}])
 		cart = get_session_cart()
-		discount = frappe.get_doc(
+		# //// Neoffice — the discounts of this test are ERPNext's records (tests/shop_discounts.py).
+		discount = shop_discounts.create(
 			{
-				"doctype": "Commera Discount",
 				"title": f"ZZ {frappe.generate_hash(length=6)}",
 				"discount_type": "Amount Off Order",
 				"applies_to": "All Products",
 				"value_type": "Fixed Amount",
 				"value": 1,
 			}
-		).insert(ignore_permissions=True)
-		code = add_code(discount.name, f"zz{frappe.generate_hash(length=8)}")
+			# //// Neoffice — the discounts of this test are ERPNext's records (tests/shop_discounts.py).
+		)
+		code = add_code(discount, f"zz{frappe.generate_hash(length=8)}")
 		frappe.db.set_value("Commera Cart", cart.name, "discount_codes", code, update_modified=False)
 		generate_quotation_for_cart({"items": [self.cart_line(self.discounted_item, 1)]})
 		update_quotation_address(self.address_payload())

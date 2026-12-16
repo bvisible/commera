@@ -1,12 +1,15 @@
 # //// Neoffice — added file (no upstream equivalent). The old shop's live promotional codes, taken into Commera.
-"""A code a customer holds at the switch keeps working: ERPNext's Coupon Code and its Pricing Rule become a
-Commera discount with the same value, dates, uses left and holder. What Commera cannot do is reported."""
+"""A code a customer holds at the switch keeps working: its ERP Pricing Rule becomes a shop rule, with the same value,
+dates, uses left and holder. What the shop cannot do is reported."""
 
 from unittest.mock import patch
 
 import frappe
 from frappe.utils.data import add_days, flt, getdate, today
 
+from commera.discounts import records
+from commera.discounts.codes import get_code_discount, get_coupon
+from commera.discounts.shop_discount import DiscountCodeError
 from commera.tests import test_payment_hooks as hooks
 from commera.tests.test_gift_cards import GiftCardCartCase
 from commera.webshop_catalog import coupons, migration
@@ -42,8 +45,8 @@ def make_coupon(code: str, rule: dict | None = None, **values):
 
 
 def discount_of(code: str):
-	name = frappe.db.get_value("Commera Discount Code", code, "discount")
-	return name and frappe.get_doc("Commera Discount", name)
+	name = get_code_discount(code)
+	return name and records.get(name)
 
 
 class CouponMigrationCase(GiftCardCartCase):
@@ -65,7 +68,8 @@ class TestCouponMigration(CouponMigrationCase):
 			(discount.method, discount.discount_type, discount.value_type, flt(discount.value)),
 			("Code", "Amount Off Order", "Percentage", 10),
 		)
-		self.assertEqual((discount.usage_limit, getdate(discount.ends_on)), (3, getdate(ends)))
+		coupon = get_coupon("ZZTEN")
+		self.assertEqual((coupon.maximum_use, coupon.used, getdate(coupon.valid_upto)), (5, 2, getdate(ends)))
 
 	def test_the_code_takes_its_part_off_a_cart(self):
 		make_coupon("ZZCART", {"rate_or_discount": "Discount Amount", "discount_amount": 7})
@@ -86,10 +90,16 @@ class TestCouponMigration(CouponMigrationCase):
 	def test_a_code_of_one_customer_stays_theirs(self):
 		make_coupon("ZZMINE", customer=self.customer, maximum_use=1)
 		self.migrate()
-		discount = discount_of("ZZMINE")
-		self.assertEqual(discount.eligibility, "Specific Customers")
-		self.assertEqual([row.customer for row in discount.customers], [self.customer])
-		self.assertEqual(discount.usage_limit, 1)
+		cart = frappe.get_doc(
+			{
+				"doctype": "Commera Cart",
+				"cart_key": frappe.generate_hash(length=20),
+				"lines": [{"item_code": self.item_code, "qty": 1, "selected": 1}],
+			}
+		)
+
+		with self.assertRaisesRegex(DiscountCodeError, "another customer"):
+			cart.add_discount_code("ZZMINE")
 
 	def test_a_code_on_some_items_keeps_them(self):
 		make_coupon("ZZITEM", {"apply_on": "Item Code", "items": [{"item_code": self.item_code}]})
@@ -137,7 +147,8 @@ class TestCouponMigration(CouponMigrationCase):
 		coupons.undo_codes(self.journal)
 
 		self.assertIsNone(discount_of("ZZONCE"))
-		self.assertFalse(frappe.db.exists("Commera Discount", first))
+		self.assertFalse(frappe.db.get_value("Pricing Rule", first, "custom_applied_by_shop"))
+		self.assertTrue(frappe.db.exists("Coupon Code", {"coupon_code": "ZZONCE", "pricing_rule": first}))
 
 
 class TestTheStep(CouponMigrationCase):

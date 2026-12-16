@@ -59,7 +59,7 @@ def read_rules() -> list[dict]:
 	rule = DocType("Pricing Rule")
 	meta = frappe.get_meta("Pricing Rule")
 	fields = [field for field in RULE_FIELDS if meta.has_field(field) or field == "name"]
-	rows = (
+	query = (
 		frappe.qb.from_(rule)
 		.select(*(rule[field] for field in fields))
 		.where(
@@ -68,8 +68,11 @@ def read_rules() -> list[dict]:
 			& (rule.price_or_product_discount == "Price")
 			& rule.apply_on.isin(list(APPLY_ON))
 		)
-		.run(as_dict=True)
 	)
+	# The shop's own rules are priced by the shop's engine, not by the ERP's (discounts/records.py).
+	if meta.has_field("custom_applied_by_shop"):
+		query = query.where(rule.custom_applied_by_shop == 0)
+	rows = query.run(as_dict=True)
 	from commera.utils import get_store_company, get_store_currency  # utils imports this module
 
 	today = getdate(nowdate())

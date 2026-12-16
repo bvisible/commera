@@ -21,7 +21,7 @@ from commera.localization.market_prices import MarketPrices
 from commera.sdk import cart as cart_sdk
 
 # //// Neoffice — see ignore_erp_rule_options.
-from commera.tests import ignore_erp_rule_options
+from commera.tests import ignore_erp_rule_options, shop_discounts
 from commera.tests.test_market_prices import MarketPriceTestCase, make_price_list
 from commera.tests.test_markets import make_market
 from commera.www.cart.checkout import cart_needs_refresh
@@ -75,7 +75,7 @@ class MarketCartTestCase(MarketPriceTestCase):
 
 	def make_code(self, *item_codes, **fields):
 		discount = {
-			"doctype": "Commera Discount",
+			# //// Neoffice — the discounts of this test are ERPNext's records (tests/shop_discounts.py).
 			"title": f"ZZ Market {frappe.generate_hash(length=6)}",
 			"discount_type": "Amount Off Products",
 			"applies_to": "Specific Products",
@@ -88,7 +88,8 @@ class MarketCartTestCase(MarketPriceTestCase):
 			],
 			**fields,
 		}
-		name = frappe.get_doc(discount).insert(ignore_permissions=True).name
+		# //// Neoffice — the discounts of this test are ERPNext's records (tests/shop_discounts.py).
+		name = shop_discounts.create(discount)
 		return add_code(name, f"zz{frappe.generate_hash(length=8)}")
 
 	def set_single(self, doctype, fieldname, value):

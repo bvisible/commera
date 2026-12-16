@@ -1,5 +1,7 @@
 import frappe
 
+# //// Neoffice — the SDK reads and writes ERPNext's records.
+from commera.discounts import records
 from commera.discounts.allocations import get_allocations
 from commera.discounts.codes import add_code as add_discount_code
 from commera.discounts.codes import generate_codes as generate_discount_codes
@@ -17,52 +19,38 @@ __all__ = [
 	"update_discount",
 ]
 
-DOCTYPE = "Commera Discount"
+# //// Neoffice — a shop discount is an ERP Pricing Rule (discounts/records.py).
+DOCTYPE = records.RULE
 
 
 def get_discount(name: str) -> Discount:
-	"""Needs read permission on Commera Discount."""
-	doc = frappe.get_doc(DOCTYPE, name)
-	doc.check_permission("read")
-	return as_discount(doc)
+	# //// Neoffice — the SDK reads and writes ERPNext's records.
+	"""Needs read permission on Pricing Rule."""
+	frappe.has_permission(DOCTYPE, "read", name, throw=True)
+	return as_discount(records.get(name))
 
 
 def list_discounts(status: str | None = None, limit: int = 100) -> list[Discount]:
 	"""status is computed, so it filters after the read (may return < limit)."""
-	rows = frappe.get_list(DOCTYPE, fields=["*"], order_by="creation desc", limit=limit)
-	if not rows:
-		return []
-	names = [row.name for row in rows]
-	tables = {}
-	for field in frappe.get_meta(DOCTYPE).get_table_fields():
-		for child in frappe.get_all(
-			field.options,
-			filters={"parent": ["in", names], "parenttype": DOCTYPE, "parentfield": field.fieldname},
-			fields=["*"],
-			order_by="idx asc",
-		):
-			tables.setdefault(child.parent, {}).setdefault(field.fieldname, []).append(child)
+	# //// Neoffice — the SDK reads and writes ERPNext's records.
+	names = frappe.get_list(
+		DOCTYPE, filters={records.SHOP: 1}, pluck="name", order_by="creation desc", limit=limit
+	)
 	codes = get_codes(names)
-	discounts = [
-		as_discount(frappe.get_doc({"doctype": DOCTYPE, **row, **tables.get(row.name, {})}), codes)
-		for row in rows
-	]
+	# //// Neoffice — the SDK reads and writes ERPNext's records.
+	discounts = [as_discount(records.get(name), codes) for name in names]
 	return [discount for discount in discounts if not status or discount["status"] == status]
 
 
 def create_discount(values: DiscountInput, code: str | None = None) -> Discount:
-	doc = frappe.get_doc({"doctype": DOCTYPE, "method": "Code", **values})
-	doc.flags.code = code
-	doc.insert()
-	return as_discount(doc)
+	# //// Neoffice — the SDK reads and writes ERPNext's records.
+	return as_discount(records.get(records.save({"method": "Code", **values, "code": code})))
 
 
 def update_discount(name: str, values: dict) -> Discount:
 	"""A table in values replaces the stored rows."""
-	doc = frappe.get_doc(DOCTYPE, name)
-	doc.update(values)
-	doc.save()
-	return as_discount(doc)
+	# //// Neoffice — the SDK reads and writes ERPNext's records.
+	return as_discount(records.get(records.save(values, name)))
 
 
 def add_code(discount: str, code: str) -> str:
@@ -105,25 +93,22 @@ def get_order_discounts(sales_order: str) -> list[DiscountAllocation]:
 
 def get_codes(discounts: list[str]) -> dict[str, list[str]]:
 	codes = {}
-	if not discounts:
-		return codes
-	for row in frappe.get_all(
-		"Commera Discount Code",
-		filters={"discount": ["in", discounts]},
-		fields=["name", "discount"],
-		order_by="creation asc",
-	):
-		codes.setdefault(row.discount, []).append(row.name)
+	# //// Neoffice — the SDK reads and writes ERPNext's records.
+	for row in records.get_codes(discounts):
+		codes.setdefault(row.discount, []).append(row.code)
 	return codes
 
 
-def as_discount(doc, codes: dict[str, list[str]] | None = None) -> Discount:
+# //// Neoffice — the SDK reads and writes ERPNext's records.
+def as_discount(discount, codes: dict[str, list[str]] | None = None) -> Discount:
 	if codes is None:
-		codes = get_codes([doc.name])
+		codes = get_codes([discount.name])
 	return {
-		**doc.as_dict(no_default_fields=True, no_child_table_fields=True),
-		"name": doc.name,
-		"status": doc.status,
-		"discount_class": doc.discount_class,
-		"codes": codes.get(doc.name, []),
+		# //// Neoffice — the SDK reads and writes ERPNext's records.
+		**{field: discount.get(field) for field in (*records.FIELDS, *records.COUNTERS)},
+		**{table: [dict(row) for row in discount.get(table)] for table in records.TABLES},
+		"name": discount.name,
+		"status": discount.status,
+		"discount_class": discount.discount_class,
+		"codes": codes.get(discount.name, []),
 	}

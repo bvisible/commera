@@ -9,6 +9,9 @@ from werkzeug.wrappers import Request
 from commera import seo, utils
 from commera.api.admin.catalog import create_product
 from commera.commera_ecommerce.doctype.commera_menu.commera_menu import create_entry
+
+# //// Neoffice — the discounts of this test are ERPNext's records (tests/shop_discounts.py).
+from commera.discounts import records
 from commera.product_collections import (
 	CATEGORY,
 	STORE_COLLECTIONS,
@@ -174,7 +177,8 @@ class TestCollectionStorefront(ProductOnboardingTestCase):
 		bags = self.make_group("Bags", parent=accessories)
 		sale = self.make_group("Sale")
 		products = [self.make_product([bags]), self.make_product([sale, bags]), self.make_product([sale])]
-		discount = frappe.new_doc("Commera Discount")
+		# //// Neoffice — the discounts of this test are ERPNext's records (tests/shop_discounts.py).
+		discount = records.draft({})
 
 		matches = []
 		for product in products:

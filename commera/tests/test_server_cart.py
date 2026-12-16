@@ -28,6 +28,9 @@ from commera.discounts.codes import generate_codes, get_code_discount
 from commera.discounts.shipping import apply_shipping_discounts
 from commera.guest import CART_TOKEN_HEADER, GUEST_CART_COOKIE
 from commera.sdk import cart as cart_sdk
+
+# //// Neoffice — the discounts of this test are ERPNext's records (tests/shop_discounts.py).
+from commera.tests import shop_discounts
 from commera.tests.test_delivery_option_charges import make_store_rule, set_store_rule
 from commera.tests.test_discount_codes import CAP_RATE, SHIRT_RATE, DiscountCodeTestCase
 from commera.www.cart.checkout import cart_needs_refresh, refresh_checkout_cart, set_cart_context
@@ -411,7 +414,8 @@ class TestServerCart(DiscountCodeTestCase):
 	def test_a_code_change_at_checkout_reprices_the_delivery_discount(self):
 		self.set_charge_account_head()
 		frappe.set_user("Administrator")
-		frappe.db.set_value("Commera Discount", {"method": "Automatic"}, "enabled", 0)
+		# //// Neoffice — the discounts of this test are ERPNext's records (tests/shop_discounts.py).
+		shop_discounts.switch_off_automatic()
 		free_shipping = self.create_code(discount_type="Free Shipping", shipping_percentage=100)
 		frappe.set_user(self.shopper)
 		cart_sdk.add_lines([{"item_code": self.shirt, "qty": 1}])
@@ -490,14 +494,16 @@ class TestServerCart(DiscountCodeTestCase):
 	def test_a_deleted_or_renamed_code_drops_off_with_a_message(self):
 		deleted = self.create_code(amount=10)
 		renamed = self.create_code(amount=5, combines_with_order=1)
-		frappe.db.set_value("Commera Discount", get_code_discount(deleted), "combines_with_order", 1)
+		# //// Neoffice — the discounts of this test are ERPNext's records (tests/shop_discounts.py).
+		shop_discounts.change(get_code_discount(deleted), combines_with_order=1)
 		kept = self.create_code(amount=3, combines_with_order=1)
 		cart_sdk.add_lines([{"item_code": self.shirt, "qty": 1}])
 		cart_sdk.add_discount_code(deleted)
 		cart_sdk.add_discount_code(renamed)
 		frappe.set_user("Administrator")
-		frappe.delete_doc("Commera Discount Code", deleted, force=True)
-		frappe.rename_doc("Commera Discount Code", renamed, f"{renamed}NEW", force=True)
+		# //// Neoffice — the discounts of this test are ERPNext's records (tests/shop_discounts.py).
+		frappe.delete_doc("Coupon Code", deleted, force=True)
+		frappe.db.set_value("Coupon Code", renamed, "coupon_code", f"{renamed}NEW")
 		frappe.set_user(self.shopper)
 
 		priced = cart_sdk.get_priced_cart()

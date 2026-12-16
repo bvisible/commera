@@ -335,14 +335,26 @@ doc_events = {
 		"on_update": "commera.cart_taxes.clear_tax_rules_cache",
 		"on_trash": "commera.cart_taxes.clear_tax_rules_cache",
 	},
+	"Coupon Code": {"validate": "commera.discounts.codes.keep_shop_coupon"},  # //// Neoffice
+	# //// Neoffice — a shop discount is a Pricing Rule (discounts/records.py): it stays out of the ERP's engine,
+	# //// and it is kept once orders used it.
 	"Pricing Rule": {
+		"validate": "commera.discounts.records.keep_out_of_the_erp_engine",
 		"on_update": [
 			"commera.discounts.preview.clear_pricing_rules_cache",
 			"commera.storefront_cache.bump_prices",
+			# //// Neoffice — an automatic discount is a Pricing Rule: its changes clear the cache.
+			"commera.discounts.selection.clear_automatic_discounts_cache",
+			"commera.storefront_cache.bump_discounts",
 		],
 		"on_trash": [
+			# //// Neoffice — an automatic discount is a Pricing Rule: its changes clear the cache.
+			"commera.discounts.records.refuse_used_or_drop_codes",
 			"commera.discounts.preview.clear_pricing_rules_cache",
 			"commera.storefront_cache.bump_prices",
+			# //// Neoffice — an automatic discount is a Pricing Rule: its changes clear the cache.
+			"commera.discounts.selection.clear_automatic_discounts_cache",
+			"commera.storefront_cache.bump_discounts",
 		],
 	},
 	"Item Tax Template": {
@@ -399,8 +411,9 @@ doc_events = {
 			"commera.discounts.pricing.apply_code_discounts",
 			"commera.paid_checkout.restore_accepted_addresses",
 		],
-		"after_insert": "commera.discounts.usage.record_discount_uses",
+		"after_insert": "commera.discounts.usage.record_uses_on_placement",  # //// Neoffice
 		"on_submit": [
+			"commera.discounts.usage.record_uses_on_submit",  # //// Neoffice — a desk order's uses
 			"commera.commera_loyalty.orders.spend_card",  # //// Neoffice — the card is spent once
 			"commera.commera_loyalty.points_orders.hold_points",  # //// Neoffice — until the invoice
 			"commera.utils.update_so_status_from_related_doc",
@@ -499,16 +512,6 @@ doc_events = {
 		"on_submit": "commera.utils.clear_pos_invoice_cache",
 		"on_cancel": "commera.utils.clear_pos_invoice_cache",
 		"on_update_after_submit": "commera.utils.clear_pos_invoice_cache",
-	},
-	"Commera Discount": {
-		"on_update": [
-			"commera.discounts.selection.clear_automatic_discounts_cache",
-			"commera.storefront_cache.bump_discounts",
-		],
-		"on_trash": [
-			"commera.discounts.selection.clear_automatic_discounts_cache",
-			"commera.storefront_cache.bump_discounts",
-		],
 	},
 	"Style Attribute Variant": {
 		"on_update": [

@@ -7,17 +7,24 @@ from frappe.utils.data import flt
 from commera.commera_loyalty.cart import apply_gift_card, remove_gift_card  # //// Neoffice
 from commera.commera_loyalty.points import apply_points, remove_points  # //// Neoffice
 from commera.compat import set_payment_schedule
+from commera.discounts import records  # //// Neoffice — the shop's rules are the ERP's
 from commera.discounts.allocations import ALLOCATIONS_FIELD, get_allocation, get_allocations, set_allocations
 from commera.discounts.cart_context import get_cart_context
-from commera.discounts.codes import get_code_discount
-from commera.discounts.doctype.commera_discount.commera_discount import ORDER, PRODUCT, SHIPPING
+
+# //// Neoffice — a shop discount is ERPNext's Pricing Rule, not upstream's doctype.
+from commera.discounts.codes import get_code_discount, normalize_code
 from commera.discounts.selection import (
 	Selection,
+	# //// Neoffice — a shop discount is ERPNext's Pricing Rule, not upstream's doctype.
+	get_automatic_discount_names,
 	get_candidates,
 	get_discount,
 	get_discount_codes,
 	get_unmet_reason,
 )
+
+# //// Neoffice — a shop discount is ERPNext's Pricing Rule, not upstream's doctype.
+from commera.discounts.shop_discount import ORDER, PRODUCT, SHIPPING
 
 MAX_PRICED_COMBINATIONS = 20
 # At most 3^(12/3) = 81 combinations, however many automatic discounts are live.
@@ -29,14 +36,62 @@ def is_storefront_cart(doc) -> bool:
 
 
 def is_repriced(doc) -> bool:
-	"""Only a cart being shopped picks and prices discounts; once submitted, its amounts are the order's."""
-	return doc.flags.commera_discounts is not None or (is_storefront_cart(doc) and doc.docstatus == 0)
+	"""A cart being shopped, or a document typed at the desk, picks and prices discounts; once submitted, its
+	amounts are the order's."""
+	if doc.flags.commera_discounts is not None:
+		return True
+	# //// Neoffice — the shop's rules are the ERP's, so the desk gets them too (is_desk_priced).
+	if is_storefront_cart(doc):
+		return doc.docstatus == 0
+	return is_desk_priced(doc)
+
+
+# //// Neoffice — upstream prices carts only; the ERP's own engine skips shop rules (records.NEVER), so this does.
+def is_desk_priced(doc) -> bool:
+	return is_typed_at_the_desk(doc) and bool(
+		get_discount_codes(doc) or get_allocations(doc) or get_automatic_discount_names()
+	)
+
+
+# //// Neoffice — added: not a return, a till sale, an amendment or what continues a cart, a quotation or an order.
+def is_typed_at_the_desk(doc) -> bool:
+	if doc.docstatus != 0 or doc.get("is_return") or doc.get("is_pos") or doc.get("ignore_pricing_rule"):
+		return False
+	# An amendment is the same placement: it keeps what was given.
+	if doc.get("amended_from") or doc.get("order_type") == "Shopping Cart":
+		return False
+	# Another company of the same ERP is not the shop's to discount.
+	if doc.get("company") != records.get_company():
+		return False
+	if doc.doctype in ("Quotation", "Sales Order"):
+		sources = ("prevdoc_docname",)
+	elif doc.doctype == "Sales Invoice":
+		sources = ("sales_order", "delivery_note")
+	else:
+		return False
+	return not any(item.get(source) for item in doc.items for source in sources)
+
+
+# //// Neoffice — added: a shop code typed in the ERP's "Coupon Code" field joins the shop's codes.
+def take_shop_coupon(doc):
+	coupon = doc.get("coupon_code")
+	# Only on what is priced here: elsewhere (the till) the ERP keeps its coupon and counts its use.
+	if not coupon or not (is_storefront_cart(doc) or is_typed_at_the_desk(doc)):
+		return
+	code = normalize_code(frappe.db.get_value("Coupon Code", coupon, "coupon_code"))
+	if not code or not get_code_discount(code):
+		return  # a coupon of the ERP's own: the ERP applies and counts it
+	codes = get_discount_codes(doc)
+	if code not in codes:
+		doc.custom_discount_codes = "\n".join([*codes, code])
+	doc.coupon_code = None
 
 
 def remove_code_discounts(doc, method=None):
 	# Clamped at zero: other code may already have reset these fields.
 	if doc.get("is_return"):
 		return
+	take_shop_coupon(doc)  # //// Neoffice — before the ERP reads its own coupon field
 	keep_lines = not is_repriced(doc)
 	if not keep_lines:
 		remove_gift_card(doc)  # //// Neoffice — the card is taken again after the codes (commera_loyalty)
@@ -131,6 +186,8 @@ def apply_code_discounts(doc, method=None):
 		doc.flags._commera_totals_calculated = True
 	allocations += get_shipping_allocations(doc)
 	set_allocations(doc, allocations)
+	if allocations and not is_storefront_cart(doc):
+		set_discount_links(doc, allocations)  # //// Neoffice — a desk invoice books them as its order would
 	# //// Neoffice — the gift card takes its part of what is left, after the codes (commera_loyalty)
 	taken = apply_gift_card(doc)
 	taken = apply_points(doc) or taken  # //// Neoffice — then the points, as a line of the totals
@@ -359,9 +416,14 @@ def set_discount_links(doc, allocations: list[dict]):
 	discounts = {
 		discount.name: discount
 		for discount in frappe.get_all(
-			"Commera Discount",
+			# //// Neoffice — a shop discount is ERPNext's Pricing Rule, not upstream's doctype.
+			"Pricing Rule",
 			filters={"name": ["in", list({row["discount"] for row in allocations})]},
-			fields=["name", "campaign", "discount_account"],
+			fields=[
+				"name",
+				"custom_shop_campaign as campaign",
+				"custom_shop_discount_account as discount_account",
+			],
 		)
 	}
 	if not doc.get("utm_campaign"):

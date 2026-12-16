@@ -458,7 +458,7 @@ def get_acquisition(first_order: str | None) -> dict | None:
 
 def read_customer_discount_uses(customer: str) -> list:
 	use = frappe.qb.DocType("Commera Discount Use")
-	discount = frappe.qb.DocType("Commera Discount")
+	discount = frappe.qb.DocType("Pricing Rule")  # //// Neoffice — a shop discount is the ERP's rule
 	return (
 		frappe.qb.from_(use)
 		.left_join(discount)

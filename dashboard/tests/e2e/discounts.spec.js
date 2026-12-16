@@ -249,7 +249,7 @@ describe('storefront discounts', () => {
     // A discount an order used cannot be deleted, and switching it off is what the dashboard offers instead.
     for (const discount of created.discounts) {
       await adminPost(page, 'discounts.delete_discount', { name: discount }).catch(() =>
-        updateResource(page, 'Commera Discount', discount, { enabled: 0 }),
+        updateResource(page, 'Pricing Rule', discount, { disable: 1 }), // //// Neoffice
       )
     }
     for (const user of created.users) {

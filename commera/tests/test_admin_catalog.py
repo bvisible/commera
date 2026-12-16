@@ -32,6 +32,9 @@ from commera.api.admin.catalog import (
 	save_product_options,
 	update_product,
 )
+
+# //// Neoffice — the discounts of this test are ERPNext's records (tests/shop_discounts.py).
+from commera.discounts import records
 from commera.patches import add_products_to_their_collection, move_collections_under_store_collections
 from commera.product_collections import (
 	CATEGORY,
@@ -468,9 +471,9 @@ class TestProductCollection(DeleteProductTestCase):
 		self.assertEqual(frappe.db.get_value("Item", self.item_template, "item_group"), self.other_group)
 
 	def test_a_discount_on_a_secondary_collection_applies_to_the_product(self):
-		discount = frappe.new_doc("Commera Discount")
-		discount.append(
-			"targets", {"role": "Applies To", "target_type": "Item Group", "target": self.other_group}
+		# //// Neoffice — the discounts of this test are ERPNext's records (tests/shop_discounts.py).
+		discount = records.draft(
+			{"targets": [{"role": "Applies To", "target_type": "Item Group", "target": self.other_group}]}
 		)
 		size = frappe._dict(
 			item_code=get_product_chain(self.item_template)["item_codes"][0], item_group=self.item_group

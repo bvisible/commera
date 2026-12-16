@@ -1,0 +1,352 @@
+# //// Neoffice — added file (no upstream equivalent). A shop discount IS the ERP's Pricing Rule and its codes are
+# //// Coupon Codes; only this module knows where each field of the "Discounts" screen sits on them.
+import frappe
+from frappe import _
+from frappe.utils.data import cint, flt, getdate, today
+from frappe.utils.nestedset import get_root_of
+
+from commera.discounts.codes import add_code, normalize_code
+from commera.discounts.shop_discount import PERCENTAGE, ShopDiscount
+
+RULE = "Pricing Rule"
+SHOP = "custom_applied_by_shop"
+# The ERP's own engine skips a rule whose condition is false: the shop applies its rules itself, to every document.
+NEVER = "0"
+MAX_CUSTOMERS = 100
+# What the screen has and the ERP has not: each sits in the "custom_shop_" field of the same name.
+SHOP_FIELDS = (
+	"method",
+	"discount_type",
+	"maximum_discount",
+	"fixed_applies_to",
+	"tiered",
+	"applies_to",
+	"exclude_sale_items",
+	"buy_requirement",
+	"buy_value",
+	"uses_per_order",
+	"get_quantity",
+	"get_value_type",
+	"get_value",
+	"delivery_options",
+	"shipping_percentage",
+	"maximum_shipping_rate",
+	"payment_condition",
+	"eligibility",
+	"combines_with_product",
+	"combines_with_order",
+	"combines_with_shipping",
+	"usage_limit",
+	"once_per_customer",
+	"budget",
+	"campaign",
+	"discount_account",
+)
+NOT_NEGATIVE = (
+	"value",
+	"maximum_discount",
+	"buy_value",
+	"uses_per_order",
+	"get_quantity",
+	"get_value",
+	"shipping_percentage",
+	"maximum_shipping_rate",
+	"minimum_subtotal",
+	"minimum_quantity",
+	"usage_limit",
+	"budget",
+)
+# Written by the orders that use the discount, never by the screen.
+COUNTERS = ("times_used", "discount_given", "sales")
+TABLES = {
+	"tiers": ("minimum_subtotal", "value"),
+	"targets": ("role", "target_type", "target"),
+	"customer_groups": ("customer_group",),
+	"customers": ("customer", "customer_name"),
+}
+# Held by the ERP's own fields, so a change made on the Pricing Rule itself is the shop's too.
+NATIVE_FIELDS = (
+	"title",
+	"currency",
+	"enabled",
+	"starts_on",
+	"ends_on",
+	"value_type",
+	"value",
+	"minimum_requirement",
+	"minimum_subtotal",
+	"minimum_quantity",
+)
+FIELDS = (*NATIVE_FIELDS, *SHOP_FIELDS)
+DEFAULTS = {
+	"method": "Code",
+	"enabled": 1,
+	"value_type": PERCENTAGE,
+	"fixed_applies_to": "Each Item",
+	"applies_to": "All Products",
+	"buy_requirement": "Quantity",
+	"get_quantity": 1,
+	"get_value_type": "Free",
+	"shipping_percentage": 100,
+	"minimum_requirement": "None",
+	"payment_condition": "Any",
+	"eligibility": "Everyone",
+	"combines_with_shipping": 1,
+}
+# The ERP table and column a kind of target is mirrored into.
+NATIVE_TARGETS = {
+	"Item": ("Item Code", "items", "item_code"),
+	"Item Group": ("Item Group", "item_groups", "item_group"),
+	"Brand": ("Brand", "brands", "brand"),
+}
+
+
+def shop_field(name: str) -> str:
+	return f"custom_shop_{name}"
+
+
+def is_shop_rule(name: str | None) -> bool:
+	return bool(name and frappe.get_cached_value(RULE, name, SHOP))
+
+
+def get(name: str) -> ShopDiscount:
+	rule = frappe.get_cached_doc(RULE, name)
+	if not rule.get(SHOP):
+		raise frappe.DoesNotExistError(_("{0} is not a shop discount.").format(name))
+	return ShopDiscount(as_values(rule))
+
+
+def as_values(rule) -> dict:
+	percentage = rule.rate_or_discount == "Discount Percentage"
+	values = {name: rule.get(shop_field(name)) for name in (*SHOP_FIELDS, *COUNTERS)}
+	values.update(
+		name=rule.name,
+		creation=rule.creation,
+		title=rule.title,
+		currency=rule.currency,
+		enabled=0 if cint(rule.disable) else 1,
+		starts_on=rule.valid_from,
+		ends_on=rule.valid_upto,
+		value_type=PERCENTAGE if percentage else "Fixed Amount",
+		value=flt(rule.discount_percentage if percentage else rule.discount_amount),
+		minimum_requirement="Subtotal" if flt(rule.min_amt) else "Quantity" if flt(rule.min_qty) else "None",
+		minimum_subtotal=flt(rule.min_amt),
+		minimum_quantity=cint(rule.min_qty),
+	)
+	for table, fields in TABLES.items():
+		values[table] = rows_of(rule.get(shop_field(table)), fields)
+	return values
+
+
+def rows_of(rows, fields: tuple[str, ...]) -> list:
+	return [frappe._dict({field: row.get(field) for field in fields}) for row in rows or []]
+
+
+def draft(values: dict) -> ShopDiscount:
+	"""A discount as typed, never saved: what the screen's test prices."""
+	record = dict.fromkeys(("name", *FIELDS))
+	record.update(dict.fromkeys(COUNTERS, 0))
+	record.update(DEFAULTS)
+	record.update({name: values[name] for name in FIELDS if values.get(name) is not None})
+	record.update({table: rows_of(values.get(table), fields) for table, fields in TABLES.items()})
+	record["tiers"].sort(key=lambda tier: flt(tier.minimum_subtotal))
+	return ShopDiscount(record)
+
+
+def save(values: dict, name: str | None = None, ignore_permissions: bool = False) -> str:
+	"""Writes the screen's record onto a new rule, or onto the rule it came from; `values` may hold a part."""
+	rule = frappe.get_doc(RULE, name) if name else frappe.new_doc(RULE)
+	if name and not rule.get(SHOP):
+		frappe.throw(_("{0} is not a shop discount.").format(name))
+	record = as_values(rule) if name else {**dict.fromkeys(FIELDS), **DEFAULTS, **no_rows()}
+	record.update({field: values[field] for field in (*FIELDS, *TABLES) if field in values})
+	if not name and "starts_on" not in values:
+		record["starts_on"] = today()
+
+	code = normalize_code(values.get("code"))
+	if record["method"] != "Code" and code:
+		frappe.throw(_("Only a code discount takes codes."))
+	if record["method"] == "Code" and not name and "code" in values and not code:
+		frappe.throw(_("A code discount needs a code."))
+	record["title"] = record["title"] or code or None
+	validate(record)
+
+	write(rule, record)
+	rule.save(ignore_permissions=ignore_permissions or None)
+	# One count for the shop, the till and the desk: the code's own number of uses.
+	for coupon in get_codes([rule.name]):
+		if not coupon.is_generated:
+			frappe.db.set_value("Coupon Code", coupon.name, "maximum_use", cint(record["usage_limit"]))
+	if not name and record["method"] == "Code" and code:
+		add_code(rule.name, code)
+	return rule.name
+
+
+def validate(record: dict):
+	if not record["discount_type"]:
+		frappe.throw(_("Choose what the discount gives."), frappe.MandatoryError)
+	if any(flt(record[name]) < 0 for name in NOT_NEGATIVE):
+		frappe.throw(_("A discount takes no negative number."), frappe.NonNegativeError)
+	if (
+		record["starts_on"]
+		and record["ends_on"]
+		and getdate(record["starts_on"]) > getdate(record["ends_on"])
+	):
+		frappe.throw(_("Starts On must be on or before Ends On."))
+
+	percentages = [record["shipping_percentage"]]
+	if record["value_type"] == PERCENTAGE:
+		percentages += [record["value"], *(tier.get("value") for tier in record["tiers"])]
+	if record["get_value_type"] == PERCENTAGE:
+		percentages.append(record["get_value"])
+	if any(flt(percentage) > 100 for percentage in percentages):
+		frappe.throw(_("A percentage cannot be more than 100."))
+
+	roles = {target.get("role") for target in record["targets"]}
+	if record["discount_type"] == "Buy X Get Y":
+		if not {"Buys", "Gets"} <= roles or not flt(record["buy_value"]) or not cint(record["get_quantity"]):
+			frappe.throw(_("Buy X Get Y needs what the customer buys, how much, and what they get."))
+	elif roles & {"Buys", "Gets"}:
+		frappe.throw(_("Buys and Gets rows are only for Buy X Get Y."))
+
+	if cint(record["enabled"]):
+		if record["eligibility"] == "Customer Groups" and not record["customer_groups"]:
+			frappe.throw(_("Choose at least one customer group, or let everyone use this discount."))
+		if record["eligibility"] == "Specific Customers" and not record["customers"]:
+			frappe.throw(_("Choose at least one customer, or let everyone use this discount."))
+	if len(record["customers"]) > MAX_CUSTOMERS:
+		frappe.throw(_("A discount can be limited to at most {0} customers.").format(MAX_CUSTOMERS))
+
+
+def adopt(name: str, settings: dict):
+	"""An ERP rule becomes the shop's and keeps its value, dates and minimum: only the shop's fields are written."""
+	rule = frappe.get_doc(RULE, name)
+	native = as_values(rule)
+	record = {
+		**dict.fromkeys(FIELDS),
+		**DEFAULTS,
+		**no_rows(),
+		**{field: native[field] for field in NATIVE_FIELDS},
+		**settings,
+	}
+	validate(record)
+	write_shop_fields(rule, record)
+	rule.save(ignore_permissions=True)
+
+
+def release(name: str, condition: str | None):
+	"""Back to the ERP's own engine; its codes never left."""
+	rule = frappe.get_doc(RULE, name)
+	rule.set(SHOP, 0)
+	rule.condition = condition
+	rule.save(ignore_permissions=True)
+
+
+def no_rows() -> dict:
+	return {table: [] for table in TABLES}
+
+
+def write_shop_fields(rule, record: dict):
+	rule.update({SHOP: 1, "condition": NEVER, **{shop_field(name): record[name] for name in SHOP_FIELDS}})
+	for table, fields in TABLES.items():
+		rows = rows_of(record[table], fields)
+		if table == "tiers":
+			rows.sort(key=lambda tier: flt(tier.minimum_subtotal))
+		rule.set(shop_field(table), rows)
+
+
+def get_company() -> str:
+	"""The shop sells for one company: its rules carry it, and only its documents are priced by them."""
+	return frappe.db.get_single_value("Commera Settings", "company") or frappe.defaults.get_global_default(
+		"company"
+	)
+
+
+def write(rule, record: dict):
+	company = get_company()
+	percentage = record["value_type"] == PERCENTAGE
+	write_shop_fields(rule, record)
+	rule.update(
+		{
+			"title": record["title"],
+			"selling": 1,
+			"buying": 0,
+			"company": company,
+			"currency": record["currency"] or frappe.get_cached_value("Company", company, "default_currency"),
+			"disable": 0 if cint(record["enabled"]) else 1,
+			"valid_from": record["starts_on"] or None,
+			"valid_upto": record["ends_on"] or None,
+			"coupon_code_based": 1 if record["method"] == "Code" else 0,
+			"price_or_product_discount": "Price",
+			"rate_or_discount": "Discount Percentage" if percentage else "Discount Amount",
+			"discount_percentage": flt(record["value"]) if percentage else 0,
+			"discount_amount": 0 if percentage else flt(record["value"]),
+			"min_amt": flt(record["minimum_subtotal"]) if record["minimum_requirement"] == "Subtotal" else 0,
+			"min_qty": cint(record["minimum_quantity"]) if record["minimum_requirement"] == "Quantity" else 0,
+		}
+	)
+	mirror_eligibility(rule, record)
+	mirror_targets(rule, record)
+	if rule.meta.has_field("one_time_per_customer"):
+		rule.one_time_per_customer = cint(record["once_per_customer"])
+
+
+def mirror_eligibility(rule, record: dict):
+	"""The ERP's "Applicable For" holds one customer or one group; the shop's lists are what decides."""
+	rule.applicable_for = ""
+	if record["eligibility"] == "Customer Groups" and len(record["customer_groups"]) == 1:
+		rule.applicable_for = "Customer Group"
+		rule.customer_group = record["customer_groups"][0].get("customer_group")
+	elif record["eligibility"] == "Specific Customers" and len(record["customers"]) == 1:
+		rule.applicable_for = "Customer"
+		rule.customer = record["customers"][0].get("customer")
+
+
+def mirror_targets(rule, record: dict):
+	"""The ERP asks a rule to name what it applies to; the shop's own targets are what decides."""
+	if record["discount_type"] in ("Amount Off Order", "Free Shipping"):
+		rule.apply_on = "Transaction"
+		return
+	role = "Gets" if record["discount_type"] == "Buy X Get Y" else "Applies To"
+	targets = [row for row in record["targets"] if row.get("role") == role]
+	if role == "Applies To" and record["applies_to"] == "All Products":
+		targets = []
+	kind = targets[0].get("target_type") if targets else "Item Group"
+	apply_on, table, column = NATIVE_TARGETS[kind]
+	named = [row.get("target") for row in targets if row.get("target_type") == kind]
+	rule.apply_on = apply_on
+	rule.set(table, [{column: value} for value in dict.fromkeys(named or [get_root_of("Item Group")])])
+
+
+def get_codes(rules: list[str]) -> list:
+	if not rules:
+		return []
+	return frappe.get_all(
+		"Coupon Code",
+		filters={"pricing_rule": ("in", rules)},
+		fields=[
+			"name",
+			"coupon_code as code",
+			"pricing_rule as discount",
+			"used as times_used",
+			"custom_shop_generated as is_generated",
+		],
+		order_by="creation asc",
+	)
+
+
+def keep_out_of_the_erp_engine(rule, method=None):
+	"""A rule the shop applies stays out of the ERP's own engine, whoever saves it, so it applies once; a change
+	made on the rule itself passes the screen's own checks."""
+	if rule.get(SHOP):
+		rule.condition = NEVER
+		validate(as_values(rule))
+
+
+def refuse_used_or_drop_codes(rule, method=None):
+	if not rule.get(SHOP):
+		return
+	if frappe.db.exists("Commera Discount Use", {"discount": rule.name}):
+		frappe.throw(_("Orders used this discount, so it is kept for their records. Switch it off instead."))
+	for coupon in get_codes([rule.name]):
+		frappe.delete_doc("Coupon Code", coupon.name, ignore_permissions=True)

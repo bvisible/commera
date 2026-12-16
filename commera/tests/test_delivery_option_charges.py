@@ -15,6 +15,7 @@ from commera.api.shipping import (
 )
 from commera.install import get_test_rule_vat  # //// Neoffice
 from commera.shipping.providers import use_providers
+from commera.tests import shop_discounts
 from commera.utils import get_delivery_configuration
 
 COMPANY = "Lifestyle Demo"
@@ -220,16 +221,17 @@ class TestDeliveryOptionCharges(IntegrationTestCase):
 		from commera.shipping.pricing import get_enabled_services
 
 		self.make_tiered_rule()
-		discount = frappe.get_doc(
+		# //// Neoffice — the discounts of this test are ERPNext's records (tests/shop_discounts.py).
+		discount = shop_discounts.create(
 			{
-				"doctype": "Commera Discount",
 				"title": f"_Test Half Shipping {frappe.generate_hash(length=6)}",
 				"method": "Automatic",
 				"discount_type": "Free Shipping",
 				"shipping_percentage": 50,
 			}
-		).insert(ignore_permissions=True)
-		self.addCleanup(frappe.db.set_value, "Commera Discount", discount.name, "enabled", 0)
+			# //// Neoffice — the discounts of this test are ERPNext's records (tests/shop_discounts.py).
+		)
+		self.addCleanup(shop_discounts.switch_off, discount)
 		quotation = self.make_quotation(rate=80)
 		self.choose(quotation, self.express)
 		quotation.save(ignore_permissions=True)

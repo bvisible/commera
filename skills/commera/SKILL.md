@@ -24,12 +24,14 @@ Item (product template, has_variants=1)       name = item_template
 - **Category**: the product's `Item.item_group`, a leaf `Item Group` under Store Collections. It is for accounting and does not change the collections.
 - **Order**: a `Sales Order`. Fulfilling it submits a Delivery Note.
 - **Customer**: a `Customer`. The store's private note is in `customer_details`.
-- **Discount**: a `Commera Discount` (not Pricing Rule or Coupon Code). Its codes are `Commera Discount Code` rows. `status` (Active, Scheduled, Expired, Used Up, Disabled) and `budget_left` are computed, not stored.
+<!-- //// Neoffice — a shop discount is ERPNext's Pricing Rule, its codes are Coupon Codes. -->
+- **Discount**: a `Pricing Rule` with "Applied by the Online Shop" ticked. Its codes are `Coupon Code` records. `status` (Active, Scheduled, Expired, Used Up, Disabled) and `budget_left` are computed, not stored. The desk and the till read the same records.
 - **Review**: a `Product Review` on an option (`variant`), with `rating`, `comment`, `is_published` and `seller_reply`.
 
 ## Rules
 
-- **Never `create`, `update` or `delete` an Item, Item Price, Bin, Style Attribute Variant, Style Attribute Configurator, Stock Entry, Delivery Note or Commera Discount with the generic record tools.** A product is many linked records. The Commera APIs below create the size Items, price rows and publish checks together. A direct write leaves a broken product.
+<!-- //// Neoffice — a shop discount is a Pricing Rule, so the generic tools leave it alone. -->
+- **Never `create`, `update` or `delete` an Item, Item Price, Bin, Style Attribute Variant, Style Attribute Configurator, Stock Entry, Delivery Note or a shop Pricing Rule with the generic record tools.** A product is many linked records. The Commera APIs below create the size Items, price rows and publish checks together. A direct write leaves a broken product.
 - Use the Commera APIs with `call_api` for products, prices, stock, orders, discounts and reports. Each one in the Read table runs without asking the user.
 - Use `read_records` for customers, reviews, collections and plain order lookups (see Read).
 - Every write needs the user's approval. Say what will change, with prices and quantities, before you call it.

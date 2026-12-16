@@ -86,7 +86,7 @@ def apply_card_code(cart, code: str) -> bool:
 	card = ledger.get_card(code)
 	if not card:
 		return False
-	from commera.discounts.doctype.commera_discount.commera_discount import DiscountCodeError
+	from commera.discounts.shop_discount import DiscountCodeError
 
 	if reason := ledger.refusal(card):
 		frappe.throw(reason, DiscountCodeError)

@@ -6,10 +6,11 @@
 def _own_fields():
 	"""[[doctype, fieldname], …] from the very lists create_customizations installs (customizations.py)."""
 	from commera.commera_ecommerce import customizations as ecommerce
+	from commera.discounts import customizations as discounts
 	from commera.shipping import customizations as shipping
 
 	pairs = []
-	for module in (ecommerce, shipping):
+	for module in (ecommerce, shipping, discounts):
 		for doctypes, fields in module.CUSTOM_FIELDS.items():
 			for doctype in (doctypes,) if isinstance(doctypes, str) else doctypes:
 				pairs += [[doctype, field["fieldname"]] for field in fields]

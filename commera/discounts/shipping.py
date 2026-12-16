@@ -1,8 +1,10 @@
 from frappe.utils.data import flt
 
 from commera.discounts.cart_context import get_cart_context
-from commera.discounts.doctype.commera_discount.commera_discount import SHIPPING
+
+# //// Neoffice — the engine left upstream's doctype.
 from commera.discounts.pricing import select_discounts
+from commera.discounts.shop_discount import SHIPPING
 
 
 def apply_shipping_discounts(quotation, options: list[dict]) -> list[dict]:

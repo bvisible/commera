@@ -4,10 +4,15 @@ from frappe.query_builder.functions import Count, Sum
 from frappe.utils.data import cint, flt
 
 from commera.core import latest_committed_reads
+
+# //// Neoffice — uses and spend are counted on ERPNext's rule and coupon.
+from commera.discounts import records
 from commera.discounts.allocations import get_allocations
 from commera.discounts.cart_context import get_cart_context
+
+# //// Neoffice — uses and spend are counted on ERPNext's rule and coupon.
+from commera.discounts.codes import get_coupon
 from commera.plugin_events import fire_event
-from commera.webshop_catalog.coupons import count_uses  # //// Neoffice
 
 
 class DiscountLimitError(frappe.ValidationError):
@@ -63,8 +68,21 @@ def get_earlier_orders(sales_order) -> list[str]:
 	return orders
 
 
+# //// Neoffice — added: an order typed at the desk is a draft in the making; its uses count when it is confirmed.
+def record_uses_on_placement(sales_order, method=None):
+	if sales_order.order_type == "Shopping Cart" or any(
+		item.get("prevdoc_docname") for item in sales_order.items
+	):
+		record_discount_uses(sales_order)
+
+
+def record_uses_on_submit(sales_order, method=None):
+	if not frappe.db.exists("Commera Discount Use", {"sales_order": sales_order.name}):
+		record_discount_uses(sales_order)
+
+
 def record_discount_uses(sales_order, method=None):
-	# A use counts from placement; cancel, amend, bill, return or delete never changes it.
+	# A use counts once; cancel, amend, bill, return or delete never changes it.
 	amounts = {}
 	for allocation in get_allocations(sales_order):
 		key = (allocation["discount"], allocation.get("code"))
@@ -99,7 +117,6 @@ def record_discount_uses(sales_order, method=None):
 			}
 		).insert(ignore_permissions=True)
 	add_usage(base_amounts, {code for _discount, code in amounts if code}, flt(sales_order.base_grand_total))
-	count_uses({code for _discount, code in amounts if code})  # //// Neoffice — the till's coupon too
 	for (discount, code), amount in amounts.items():
 		fire_event(
 			"discount_used",
@@ -117,16 +134,25 @@ def validate_discount_limits(sales_order, amounts: dict, base_amounts: dict, ear
 	labels = {discount: code for discount, code in amounts}
 	for discount_name in sorted(base_amounts):
 		counters = frappe.db.get_value(
-			"Commera Discount", discount_name, ["times_used", "discount_given"], as_dict=True, for_update=True
+			# //// Neoffice — uses and spend are counted on ERPNext's rule and coupon.
+			"Pricing Rule",
+			discount_name,
+			["custom_shop_times_used", "custom_shop_discount_given"],
+			as_dict=True,
+			for_update=True,
 		)
-		discount = frappe.get_cached_doc("Commera Discount", discount_name)
+		# //// Neoffice — uses and spend are counted on ERPNext's rule and coupon.
+		discount = records.get(discount_name)
 		label = labels[discount_name] or discount.title
 		earlier_uses, earlier_amount = get_earlier_usage({"discount": discount_name}, earlier_orders)
-		if discount.usage_limit and cint(counters.times_used) - earlier_uses >= cint(discount.usage_limit):
+		# //// Neoffice — uses and spend are counted on ERPNext's rule and coupon.
+		uses = cint(counters.custom_shop_times_used) - earlier_uses
+		if discount.usage_limit and uses >= cint(discount.usage_limit):
 			frappe.throw(_("{0} has been used up by other orders.").format(label), DiscountLimitError)
 		if flt(discount.budget):
 			budget = flt(discount.budget) * discount.get_company_exchange_rate()
-			given = flt(counters.discount_given) - earlier_amount + base_amounts[discount_name]
+			# //// Neoffice — uses and spend are counted on ERPNext's rule and coupon.
+			given = flt(counters.custom_shop_discount_given) - earlier_amount + base_amounts[discount_name]
 			if flt(given, 2) > flt(budget, 2):
 				frappe.throw(_("{0} has run out of budget.").format(label), DiscountLimitError)
 		if discount.once_per_customer and has_used_before(
@@ -137,13 +163,17 @@ def validate_discount_limits(sales_order, amounts: dict, base_amounts: dict, ear
 			)
 
 	for code in sorted(code for _discount, code in amounts if code):
-		is_generated, times_used = frappe.db.get_value(
-			"Commera Discount Code", code, ["is_generated", "times_used"], for_update=True
-		)
-		if is_generated and cint(times_used) - get_earlier_usage({"code": code}, earlier_orders)[0] > 0:
+		# //// Neoffice — uses and spend are counted on ERPNext's rule and coupon.
+		coupon = get_coupon(code, for_update=True)
+		# The till counts on the same coupon, so its uses bind the shop too.
+		uses = cint(coupon.used) - get_earlier_usage({"code": code}, earlier_orders)[0]
+		if coupon.custom_shop_generated and uses > 0:
 			frappe.throw(
 				_("{0} is a single-use code and another order has used it.").format(code), DiscountLimitError
 			)
+		# //// Neoffice — uses and spend are counted on ERPNext's rule and coupon.
+		if cint(coupon.maximum_use) and uses >= cint(coupon.maximum_use):
+			frappe.throw(_("{0} has been used up by other orders.").format(code), DiscountLimitError)
 
 
 def get_earlier_usage(filters: dict, earlier_orders: list[str]) -> tuple[int, float]:
@@ -164,21 +194,20 @@ def get_earlier_usage(filters: dict, earlier_orders: list[str]) -> tuple[int, fl
 @latest_committed_reads()
 def add_usage(base_amounts: dict[str, float], codes: set[str], base_order_total: float):
 	# Increments, not recounts: the update reads the latest committed counter, whatever this snapshot holds.
-	discount = frappe.qb.DocType("Commera Discount")
+	# //// Neoffice — uses and spend are counted on ERPNext's rule and coupon.
+	rule = frappe.qb.DocType("Pricing Rule")
 	for name, base_amount in base_amounts.items():
 		(
-			frappe.qb.update(discount)
-			.set(discount.times_used, discount.times_used + 1)
-			.set(discount.discount_given, discount.discount_given + base_amount)
-			.set(discount.sales, discount.sales + base_order_total)
-			.where(discount.name == name)
+			# //// Neoffice — uses and spend are counted on ERPNext's rule and coupon.
+			frappe.qb.update(rule)
+			.set(rule.custom_shop_times_used, rule.custom_shop_times_used + 1)
+			.set(rule.custom_shop_discount_given, rule.custom_shop_discount_given + base_amount)
+			.set(rule.custom_shop_sales, rule.custom_shop_sales + base_order_total)
+			.where(rule.name == name)
 		).run()
-		frappe.clear_document_cache("Commera Discount", name)
-	code_table = frappe.qb.DocType("Commera Discount Code")
+		# //// Neoffice — uses and spend are counted on ERPNext's rule and coupon.
+		frappe.clear_document_cache("Pricing Rule", name)
+	coupon = frappe.qb.DocType("Coupon Code")
 	for code in codes:
-		(
-			frappe.qb.update(code_table)
-			.set(code_table.times_used, code_table.times_used + 1)
-			.where(code_table.name == code)
-		).run()
-		frappe.clear_document_cache("Commera Discount Code", code)
+		# //// Neoffice — uses and spend are counted on ERPNext's rule and coupon.
+		(frappe.qb.update(coupon).set(coupon.used, coupon.used + 1).where(coupon.coupon_code == code)).run()

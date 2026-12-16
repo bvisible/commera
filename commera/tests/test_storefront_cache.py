@@ -9,7 +9,9 @@ from werkzeug.wrappers import Request, Response
 
 from commera import hooks as commera_hooks
 from commera import storefront_cache as sfc
-from commera.tests import get_test_configurator
+
+# //// Neoffice — the discounts of this test are ERPNext's records (tests/shop_discounts.py).
+from commera.tests import get_test_configurator, shop_discounts
 
 
 def _mock_get_request(path: str, *, query_string: str = "", headers: dict | None = None) -> Request:
@@ -697,9 +699,9 @@ class TestStorefrontCacheIntegration(IntegrationTestCase):
 		self.assertFalse(any(node["name"] == entry.name for node in get_menu_tree(menu, enabled_only=True)))
 
 		# Automatic discounts invalidation on real Commera Discount save
-		disc = frappe.get_doc(
+		# //// Neoffice — the discounts of this test are ERPNext's records (tests/shop_discounts.py).
+		disc = shop_discounts.create(
 			{
-				"doctype": "Commera Discount",
 				"title": f"ZZ Auto {suffix}",
 				"enabled": 1,
 				"method": "Automatic",
@@ -707,13 +709,14 @@ class TestStorefrontCacheIntegration(IntegrationTestCase):
 				"value_type": "Percentage",
 				"value": 5,
 			}
-		).insert(ignore_permissions=True)
+			# //// Neoffice — the discounts of this test are ERPNext's records (tests/shop_discounts.py).
+		)
 		frappe.db.after_commit.run()
-		self.assertIn(disc.name, get_automatic_discount_names())
-		disc.enabled = 0
-		disc.save(ignore_permissions=True)
+		self.assertIn(disc, get_automatic_discount_names())
+		shop_discounts.change(disc, enabled=0)
 		frappe.db.after_commit.run()
-		self.assertNotIn(disc.name, get_automatic_discount_names())
+		# //// Neoffice — the discounts of this test are ERPNext's records (tests/shop_discounts.py).
+		self.assertNotIn(disc, get_automatic_discount_names())
 
 	def test_signed_in_checkout_get_never_returns_guest_checkout(self):
 		"""B2: a guest checkout booked with a shopper's email must never be returned to that signed-in shopper."""
@@ -806,9 +809,9 @@ class TestStorefrontCacheIntegration(IntegrationTestCase):
 			}
 		).insert(ignore_permissions=True)
 
-		disc = frappe.get_doc(
+		# //// Neoffice — the discounts of this test are ERPNext's records (tests/shop_discounts.py).
+		disc = shop_discounts.create(
 			{
-				"doctype": "Commera Discount",
 				"title": f"ZZ B3 Auto {suffix}",
 				"enabled": 1,
 				"method": "Automatic",
@@ -816,7 +819,8 @@ class TestStorefrontCacheIntegration(IntegrationTestCase):
 				"value_type": "Percentage",
 				"value": 10,
 			}
-		).insert(ignore_permissions=True)
+			# //// Neoffice — the discounts of this test are ERPNext's records (tests/shop_discounts.py).
+		)
 
 		email = f"zz-b3-{suffix.lower()}@example.com"
 		customer, contact = create_party(email, "B3 Buyer")
@@ -839,8 +843,8 @@ class TestStorefrontCacheIntegration(IntegrationTestCase):
 		self.assertEqual(discounted_total, 180)
 
 		# Disable the automatic discount before payment start.
-		disc.enabled = 0
-		disc.save(ignore_permissions=True)
+		# //// Neoffice — the discounts of this test are ERPNext's records (tests/shop_discounts.py).
+		shop_discounts.change(disc, enabled=0)
 		frappe.db.after_commit.run()
 
 		quotation.reload()

@@ -4,60 +4,21 @@ from frappe.query_builder.functions import Count
 from frappe.utils.data import cint, cstr, flt, getdate, today
 
 from commera import telemetry
+
+# //// Neoffice — the Discounts screen works on ERPNext's Pricing Rules and Coupon Codes.
+from commera.discounts import records
 from commera.discounts.cart_context import get_cart_context
 from commera.discounts.codes import add_code, enqueue_codes, normalize_code
 from commera.discounts.preview import get_preview_quotation
 from commera.discounts.selection import get_unmet_reason
 
-DOCTYPE = "Commera Discount"
+# //// Neoffice — a shop discount is an ERP Pricing Rule (discounts/records.py).
+DOCTYPE = records.RULE
 PAGE_LENGTH = 20
 MAX_PAGE_LENGTH = 100
 MAX_TEST_LINES = 20
 
-EDITABLE_FIELDS = (
-	"title",
-	"method",
-	"discount_type",
-	"enabled",
-	"starts_on",
-	"ends_on",
-	"value_type",
-	"value",
-	"maximum_discount",
-	"fixed_applies_to",
-	"currency",
-	"tiered",
-	"applies_to",
-	"exclude_sale_items",
-	"buy_requirement",
-	"buy_value",
-	"uses_per_order",
-	"get_quantity",
-	"get_value_type",
-	"get_value",
-	"delivery_options",
-	"shipping_percentage",
-	"maximum_shipping_rate",
-	"minimum_requirement",
-	"minimum_subtotal",
-	"minimum_quantity",
-	"payment_condition",
-	"eligibility",
-	"combines_with_product",
-	"combines_with_order",
-	"combines_with_shipping",
-	"usage_limit",
-	"once_per_customer",
-	"budget",
-	"campaign",
-	"discount_account",
-)
-TABLES = {
-	"tiers": ("minimum_subtotal", "value"),
-	"targets": ("role", "target_type", "target"),
-	"customer_groups": ("customer_group",),
-	"customers": ("customer", "customer_name"),
-}
+# //// Neoffice — the Discounts screen works on ERPNext's Pricing Rules and Coupon Codes.
 LIST_FIELDS = (
 	"name",
 	"title",
@@ -101,89 +62,76 @@ def get_discounts(
 ):
 	frappe.has_permission(DOCTYPE, ptype="read", throw=True)
 
-	discount = frappe.qb.DocType(DOCTYPE)
-	condition = get_tab_condition(discount, tab)
+	# //// Neoffice — the Discounts screen works on ERPNext's Pricing Rules and Coupon Codes.
+	rule = frappe.qb.DocType(DOCTYPE)
+	condition = rule.custom_applied_by_shop == 1
+	if tab_condition := get_tab_condition(rule, tab):
+		condition &= tab_condition
 	if search:
 		matching = frappe.get_all(
-			"Commera Discount Code", filters={"code": ("like", f"%{cstr(search)}%")}, pluck="discount"
+			# //// Neoffice — the Discounts screen works on ERPNext's Pricing Rules and Coupon Codes.
+			"Coupon Code",
+			filters={"coupon_code": ("like", f"%{cstr(search)}%"), "pricing_rule": ("is", "set")},
+			pluck="pricing_rule",
 		)
-		by_text = discount.title.like(f"%{cstr(search)}%")
-		by_code = discount.name.isin(matching) if matching else None
-		search_condition = by_text | by_code if by_code is not None else by_text
-		condition = search_condition if condition is None else condition & search_condition
+		# //// Neoffice — the Discounts screen works on ERPNext's Pricing Rules and Coupon Codes.
+		by_text = rule.title.like(f"%{cstr(search)}%")
+		condition &= by_text | rule.name.isin(matching) if matching else by_text
 
-	query = frappe.qb.from_(discount).select(*(discount[field] for field in LIST_FIELDS))
-	count = frappe.qb.from_(discount).select(Count(discount.name))
-	if condition is not None:
-		query, count = query.where(condition), count.where(condition)
-	rows = (
-		query.orderby(discount.creation, order=frappe.qb.desc)
+	names = (
+		frappe.qb.from_(rule)
+		.select(rule.name)
+		.where(condition)
+		.orderby(rule.creation, order=frappe.qb.desc)
 		.limit(min(cint(page_length) or PAGE_LENGTH, MAX_PAGE_LENGTH))
 		.offset(cint(start))
-	).run(as_dict=True)
+		# //// Neoffice — the Discounts screen works on ERPNext's Pricing Rules and Coupon Codes.
+	).run(pluck=True)
 
-	names = [row.name for row in rows]
 	codes = get_code_summaries(names)
-	tiers = get_tiers(names)
 	return {
-		"discounts": [
-			{**row, **codes.get(row.name, {}), "tiers": tiers.get(row.name, []), "status": get_status(row)}
-			for row in rows
-		],
-		"total": count.run()[0][0],
+		# //// Neoffice — the Discounts screen works on ERPNext's Pricing Rules and Coupon Codes.
+		"discounts": [as_row(records.get(name), codes.get(name, {})) for name in names],
+		"total": frappe.qb.from_(rule).select(Count(rule.name)).where(condition).run()[0][0],
 	}
 
 
-def get_tab_condition(discount, tab: str):
+def as_row(discount, codes: dict) -> dict:
+	return {
+		**{field: discount.get(field) for field in LIST_FIELDS},
+		**codes,
+		"tiers": [dict(tier) for tier in discount.tiers],
+		"status": discount.status,
+	}
+
+
+# //// Neoffice — the Discounts screen works on ERPNext's Pricing Rules and Coupon Codes.
+def get_tab_condition(rule, tab: str):
 	day = getdate(today())
 	if tab in ("active", "used_up"):
-		started = discount.starts_on.isnull() | (discount.starts_on <= day)
-		running = discount.ends_on.isnull() | (discount.ends_on >= day)
-		used_up = ((discount.usage_limit > 0) & (discount.times_used >= discount.usage_limit)) | (
-			(discount.budget > 0) & (discount.discount_given >= discount.budget)
-		)
-		live = (discount.enabled == 1) & started & running
+		# //// Neoffice — the Discounts screen works on ERPNext's Pricing Rules and Coupon Codes.
+		started = rule.valid_from.isnull() | (rule.valid_from <= day)
+		running = rule.valid_upto.isnull() | (rule.valid_upto >= day)
+		used_up = (
+			(rule.custom_shop_usage_limit > 0) & (rule.custom_shop_times_used >= rule.custom_shop_usage_limit)
+		) | ((rule.custom_shop_budget > 0) & (rule.custom_shop_discount_given >= rule.custom_shop_budget))
+		live = (rule.disable == 0) & started & running
 		return live & used_up if tab == "used_up" else live & used_up.negate()
 	if tab == "scheduled":
-		return (discount.enabled == 1) & (discount.starts_on > day)
+		# //// Neoffice — the Discounts screen works on ERPNext's Pricing Rules and Coupon Codes.
+		return (rule.disable == 0) & (rule.valid_from > day)
 	if tab == "expired":
-		return discount.ends_on < day
+		return rule.valid_upto < day
 	if tab == "disabled":
-		return discount.enabled == 0
+		# //// Neoffice — the Discounts screen works on ERPNext's Pricing Rules and Coupon Codes.
+		return rule.disable == 1
 	return None
 
 
-def get_status(row) -> str:
-	return frappe.get_doc({"doctype": DOCTYPE, **row}).status
-
-
-def get_tiers(discounts: list[str]) -> dict[str, list[dict]]:
-	tiers = {}
-	if not discounts:
-		return tiers
-	for row in frappe.get_all(
-		"Commera Discount Tier",
-		filters={"parent": ("in", discounts), "parenttype": DOCTYPE},
-		fields=["parent", "minimum_subtotal", "value"],
-		order_by="idx asc",
-	):
-		tiers.setdefault(row.parent, []).append(
-			{"minimum_subtotal": row.minimum_subtotal, "value": row.value}
-		)
-	return tiers
-
-
+# //// Neoffice — the Discounts screen works on ERPNext's Pricing Rules and Coupon Codes.
 def get_code_summaries(discounts: list[str]) -> dict[str, dict]:
-	if not discounts:
-		return {}
-	rows = frappe.get_all(
-		"Commera Discount Code",
-		filters={"discount": ("in", discounts)},
-		fields=["discount", "code", "is_generated", "times_used"],
-		order_by="creation asc",
-	)
 	summaries = {}
-	for row in rows:
+	for row in records.get_codes(discounts):
 		summary = summaries.setdefault(
 			row.discount, {"code": None, "generated_codes": 0, "generated_codes_used": 0}
 		)
@@ -199,10 +147,11 @@ def get_code_summaries(discounts: list[str]) -> dict[str, dict]:
 @frappe.read_only()
 def get_discount(name: str) -> dict:
 	frappe.has_permission(DOCTYPE, ptype="read", throw=True)
-	discount = frappe.get_doc(DOCTYPE, name)
-	record = {field: discount.get(field) for field in EDITABLE_FIELDS}
-	for table, fields in TABLES.items():
-		record[table] = [{field: row.get(field) for field in fields} for row in discount.get(table)]
+	# //// Neoffice — the Discounts screen works on ERPNext's Pricing Rules and Coupon Codes.
+	discount = records.get(name)
+	record = {field: discount.get(field) for field in records.FIELDS}
+	for table in records.TABLES:
+		record[table] = [dict(row) for row in discount.get(table)]
 	return {
 		"name": discount.name,
 		**record,
@@ -226,40 +175,36 @@ def save_discount(discount: dict | str) -> dict:
 	name = values.get("name")
 	frappe.has_permission(DOCTYPE, ptype="write" if name else "create", throw=True)
 
-	doc = frappe.get_doc(DOCTYPE, name) if name else frappe.new_doc(DOCTYPE)
-	doc.update({field: values[field] for field in EDITABLE_FIELDS if field in values})
-	for table, fields in TABLES.items():
-		if table in values:
-			doc.set(table, [{field: row.get(field) for field in fields} for row in values[table]])
-	is_new = doc.is_new()
-	doc.flags.code = values.get("code")
-	doc.save()
+	# //// Neoffice — the Discounts screen works on ERPNext's Pricing Rules and Coupon Codes.
+	saved = records.save(values, name)
 
-	if is_new:
+	if not name:
 		telemetry.capture("discount_created")
-	if not is_new and doc.method == "Code" and values.get("code"):
-		set_single_code(doc.name, values["code"])
-	return get_discount(doc.name)
+	# //// Neoffice — the Discounts screen works on ERPNext's Pricing Rules and Coupon Codes.
+	elif values.get("code") and records.get(saved).method == "Code":
+		set_single_code(saved, values["code"])
+	return get_discount(saved)
 
 
 def set_single_code(discount: str, code: str):
 	# A used code is kept, not renamed, so its orders still link.
 	code = normalize_code(code)
-	current = frappe.get_all(
-		"Commera Discount Code",
-		filters={"discount": discount, "is_generated": 0},
-		fields=["name", "times_used"],
-	)
-	if any(row.name == code for row in current):
+	# //// Neoffice — the Discounts screen works on ERPNext's Pricing Rules and Coupon Codes.
+	current = [row for row in records.get_codes([discount]) if not row.is_generated]
+	if any(normalize_code(row.code) == code for row in current):
 		return
 	add_code(discount, code)
 	for row in current:
 		if not row.times_used:
-			frappe.delete_doc("Commera Discount Code", row.name, ignore_permissions=True)
+			# //// Neoffice — the Discounts screen works on ERPNext's Pricing Rules and Coupon Codes.
+			frappe.delete_doc("Coupon Code", row.name, ignore_permissions=True)
 
 
 @frappe.whitelist(methods=["POST"])
 def delete_discount(name: str):
+	# //// Neoffice — the Discounts screen works on ERPNext's Pricing Rules and Coupon Codes.
+	if not records.is_shop_rule(name):
+		frappe.throw(_("{0} is not a shop discount.").format(name))
 	frappe.delete_doc(DOCTYPE, name)
 
 
@@ -273,12 +218,8 @@ def create_codes(name: str, count: int, prefix: str | None = None) -> dict:
 @frappe.whitelist()
 def download_codes(name: str):
 	frappe.has_permission(DOCTYPE, ptype="read", throw=True)
-	rows = frappe.get_all(
-		"Commera Discount Code",
-		filters={"discount": name, "is_generated": 1},
-		fields=["code", "times_used"],
-		order_by="creation asc",
-	)
+	# //// Neoffice — the Discounts screen works on ERPNext's Pricing Rules and Coupon Codes.
+	rows = [row for row in records.get_codes([name]) if row.is_generated]
 	frappe.response["filename"] = f"{name}-codes.csv"
 	frappe.response["filecontent"] = "code,used\n" + "".join(
 		f"{row.code},{cint(row.times_used)}\n" for row in rows
@@ -307,12 +248,16 @@ def test_discount(
 	if not lines:
 		return {"lines": [], "subtotal": 0, "discount": 0, "total": 0, "reasons": []}
 
-	draft = frappe.get_doc({"doctype": DOCTYPE, **{field: values.get(field) for field in EDITABLE_FIELDS}})
-	for table, fields in TABLES.items():
-		draft.set(table, [{field: row.get(field) for field in fields} for row in values.get(table) or []])
+	# //// Neoffice — the Discounts screen works on ERPNext's Pricing Rules and Coupon Codes.
 	# The test shows the rules' effect today, whatever the switch and dates say.
-	draft.update(
-		{"enabled": 1, "starts_on": None, "ends_on": None, "title": draft.title or _("this discount")}
+	draft = records.draft(
+		{
+			**values,
+			"enabled": 1,
+			"starts_on": None,
+			"ends_on": None,
+			"title": values.get("title") or _("this discount"),
+		}
 	)
 	flags = {
 		"commera_discounts": [draft],
