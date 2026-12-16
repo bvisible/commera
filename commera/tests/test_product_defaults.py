@@ -17,6 +17,7 @@ from commera.shipping.item_specs import (
 	get_parcel_dimensions,
 	get_shared_specs,
 	get_shipping_specs,
+	save_package_specs,  # //// Neoffice
 )
 from commera.tests.test_admin_catalog import DeleteProductTestCase
 from commera.tests.test_product_onboarding import ProductOnboardingTestCase
@@ -101,7 +102,7 @@ class TestNewVariantValues(DeleteProductTestCase):
 	def test_a_new_variant_takes_the_shared_price_weight_and_size(self):
 		save_all_variant_values(self.item_template, weight=1.5, length=30, width=20)
 		medium = self.get_size("Crimson", "M")
-		frappe.db.set_value("Item", medium["item_code"], "custom_package_width", 25)
+		save_package_specs([medium["item_code"]], {"width": 25})  # //// Neoffice — through the writer
 
 		save_product_options(self.item_template, add=[{"option": "Crimson", "size": "L"}])
 
@@ -117,7 +118,7 @@ class TestShippingSpecs(ProductOnboardingTestCase):
 		save_all_variant_values(self.item_template, weight=2, length=40, width=30, height=20)
 
 	def test_each_variant_ships_at_its_own_weight_and_size(self):
-		frappe.db.set_value("Item", self.medium, {"weight_per_unit": 1, "custom_package_length": 50})
+		save_package_specs([self.medium], {"weight": 1, "length": 50})  # //// Neoffice — through the writer
 
 		specs = get_shipping_specs([self.small, self.medium])
 

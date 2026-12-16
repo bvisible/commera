@@ -221,6 +221,8 @@ CUSTOM_FIELDS = {
 			"fieldname": "custom_package_length",
 			"fieldtype": "Float",
 			"label": "Package Length (cm)",
+			# //// Neoffice — where the ERP item has its own size fields, one size is typed, there.
+			"depends_on": "eval:!frappe.meta.has_field('Item', 'length')",
 			"insert_after": "weight_uom",
 			"non_negative": 1,
 			"no_copy": 1,
@@ -229,6 +231,8 @@ CUSTOM_FIELDS = {
 			"fieldname": "custom_package_width",
 			"fieldtype": "Float",
 			"label": "Package Width (cm)",
+			# //// Neoffice — where the ERP item has its own size fields, one size is typed, there.
+			"depends_on": "eval:!frappe.meta.has_field('Item', 'length')",
 			"insert_after": "custom_package_length",
 			"non_negative": 1,
 			"no_copy": 1,
@@ -237,6 +241,8 @@ CUSTOM_FIELDS = {
 			"fieldname": "custom_package_height",
 			"fieldtype": "Float",
 			"label": "Package Height (cm)",
+			# //// Neoffice — where the ERP item has its own size fields, one size is typed, there.
+			"depends_on": "eval:!frappe.meta.has_field('Item', 'length')",
 			"insert_after": "custom_package_width",
 			"non_negative": 1,
 			"no_copy": 1,
