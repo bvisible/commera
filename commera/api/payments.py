@@ -767,7 +767,9 @@ def set_delivery_date(sales_order):
 def fix_payment_schedule_dates(doc):
 	today = getdate()
 	for term in doc.get("payment_schedule", []):
-		if term.due_date and term.due_date < today:
+		# //// Neoffice — the date can be text (an order mapped from its cart), which upstream compares to a
+		# date: with default terms of payment a paid cart never became an order.
+		if term.due_date and getdate(term.due_date) < today:
 			term.due_date = today
 
 
@@ -1411,7 +1413,9 @@ def get_party_address(party_name: str, values: dict) -> str | None:
 def update_quotation_payment_terms_due_date(quotation):
 	today = getdate()
 	for term in quotation.get("payment_schedule", []):
-		if term.due_date and term.due_date < today:
+		# //// Neoffice — the date can be text (an order mapped from its cart), which upstream compares to a
+		# date: with default terms of payment a paid cart never became an order.
+		if term.due_date and getdate(term.due_date) < today:
 			term.due_date = today
 
 

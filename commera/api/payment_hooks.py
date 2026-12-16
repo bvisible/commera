@@ -47,12 +47,31 @@ def on_payment_request_update(doc, method=None):
 	if reason := get_amount_mismatch(quotation, doc) or get_spent_elsewhere(quotation):
 		report_unplaced_payment(doc, reason)
 		return
-	sales_order = place_order(
-		quotation,
-		payment_mode=doc.gateway,
-		gateway_amount=flt(doc.amount),
-		gateway_reference=doc.order_ref,
-	)
+	# //// Neoffice — the money is taken: an order that cannot be created is kept Paid, flagged and told to
+	# the shop, where upstream let the error undo the payment's own status. A lock wait is retried as before.
+	frappe.db.savepoint("commera_placement")
+	try:
+		sales_order = place_order(
+			quotation,
+			payment_mode=doc.gateway,
+			gateway_amount=flt(doc.amount),
+			gateway_reference=doc.order_ref,
+		)
+	except (frappe.QueryDeadlockError, frappe.QueryTimeoutError):
+		raise
+	except Exception as error:
+		frappe.db.rollback(save_point="commera_placement")
+		frappe.clear_messages()
+		frappe.log_error(
+			title="The order of a paid cart could not be created",
+			reference_doctype=doc.doctype,
+			reference_name=doc.name,
+		)
+		reason = _(
+			"The order of the cart {0} could not be created: {1}. Place it by hand or refund the payment."
+		)
+		report_unplaced_payment(doc, reason.format(doc.ref_docname, error))
+		return
 
 	# Repointed with db_set rather than save() so this hook does not re-enter on its own write.
 	doc.db_set({"ref_doctype": "Sales Order", "ref_docname": sales_order.name}, update_modified=False)

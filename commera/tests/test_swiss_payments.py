@@ -12,11 +12,12 @@ from unittest.mock import MagicMock, patch
 import frappe
 from bwh_payments_core.contract import PaymentGatewayBase
 from frappe.tests import IntegrationTestCase
-from frappe.utils.data import flt
+from frappe.utils.data import flt, getdate
 from frappe.website.serve import get_response_content
 from werkzeug.test import EnvironBuilder
 from werkzeug.wrappers import Request
 
+from commera.api.payments import fix_payment_schedule_dates
 from commera.commera_payment_gateways.connectors import get_connector_class, get_connector_doctypes
 from commera.localization.routing import localize_request
 from commera.shop_themes.doctype.shop_theme.shop_theme import get_theme_context, render_theme_context
@@ -246,6 +247,57 @@ class TestSwissGatewayPayments(SwissGatewayCase):
 		self.assertEqual(len(entries), 1)
 		paid_to = frappe.db.get_value("Payment Entry", entries[0], "paid_to")
 		self.assertEqual(frappe.db.get_value("Account", paid_to, "account_name"), "Payrexx clearing account")
+
+	def test_a_paid_cart_with_payment_terms_places_the_order(self):
+		# A site with default terms of payment dates them on the cart: the order is still placed once paid.
+		if not frappe.db.exists("Payment Terms Template", "ZZ Net 30"):
+			frappe.get_doc(
+				{
+					"doctype": "Payment Terms Template",
+					"template_name": "ZZ Net 30",
+					"terms": [
+						{
+							"invoice_portion": 100,
+							"credit_days": 30,
+							"due_date_based_on": "Day(s) after invoice date",
+						}
+					],
+				}
+			).insert(ignore_permissions=True)
+		frappe.db.set_value("Company", hooks.COMPANY, "payment_terms", "ZZ Net 30")
+		quotation, request = self.make_quotation_and_request()
+		self.assertEqual(quotation.payment_terms_template, "ZZ Net 30")
+
+		self.settle(request)
+
+		self.assertEqual(request.status, "Paid")
+		self.assertEqual(len(self.submitted_sales_orders(quotation.name)), 1)
+
+	def test_due_dates_written_as_text_are_read_as_dates(self):
+		# An order mapped from its cart can hold the date as text.
+		order = frappe._dict(
+			payment_schedule=[frappe._dict(due_date="2020-01-01"), frappe._dict(due_date="2999-01-01")]
+		)
+
+		fix_payment_schedule_dates(order)
+
+		self.assertEqual(order.payment_schedule[0].due_date, getdate())
+		self.assertEqual(getdate(order.payment_schedule[1].due_date), getdate("2999-01-01"))
+
+	def test_a_paid_cart_whose_order_fails_stays_paid_and_is_told_to_the_shop(self):
+		quotation, request = self.make_quotation_and_request()
+
+		with (
+			patch("commera.api.payments._make_sales_order", side_effect=TypeError("broken order")),
+			patch("commera.unplaced_payments.tell_the_shop") as tell_the_shop,
+		):
+			self.settle(request)
+
+		self.assertEqual(request.status, "Paid")
+		self.assertIn("broken order", request.get("custom_unplaced_reason") or "")
+		self.assertEqual(frappe.db.get_value("Quotation", quotation.name, "docstatus"), 0)
+		self.assertEqual(self.submitted_sales_orders(quotation.name), [])
+		tell_the_shop.assert_called_once()
 
 	def test_the_buyer_coming_back_reads_the_provider_and_places_the_order(self):
 		quotation, request = self.make_quotation_and_request()

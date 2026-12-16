@@ -22944,3 +22944,7 @@ msgstr "Durch eine Gastbestellung erstellt"
 #: commera/commera_ecommerce/customizations.py
 msgid "A guest checkout with the same email uses this record again, until the customer has an account. Untick it before giving this customer special prices or terms."
 msgstr "Eine Gastbestellung mit derselben E-Mail-Adresse verwendet diesen Kundendatensatz erneut, bis der Kunde ein Konto hat. Deaktivieren Sie das Kästchen, bevor Sie diesem Kunden Sonderpreise oder besondere Konditionen gewähren."
+
+# //// Neoffice
+msgid "The order of the cart {0} could not be created: {1}. Place it by hand or refund the payment."
+msgstr "Die Bestellung für den Warenkorb {0} konnte nicht erstellt werden: {1}. Erfassen Sie sie von Hand oder zahlen Sie die Zahlung zurück."

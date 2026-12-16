@@ -26538,3 +26538,7 @@ msgstr ""
 msgctxt "Shop order"
 msgid "Order"
 msgstr ""
+
+# //// Neoffice
+msgid "The order of the cart {0} could not be created: {1}. Place it by hand or refund the payment."
+msgstr ""

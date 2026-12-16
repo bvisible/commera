@@ -4162,3 +4162,4 @@ Code valid for:,الرمز صالح لمدة:
 Open the TWINT app on your smartphone.,افتح تطبيق TWINT على هاتفك الذكي.
 Press the QR button at the bottom of the screen.,اضغط على زر QR في أسفل الشاشة.
 Point your smartphone's camera at the QR code. Or select 'Code' and enter the numeric code.,وجّه كاميرا هاتفك نحو رمز QR. أو اختر “Code” وأدخل الرمز الرقمي.
+The order of the cart {0} could not be created: {1}. Place it by hand or refund the payment.,تعذّر إنشاء طلب السلة {0}: {1}. أدخله يدويًا أو قم باسترداد الدفعة.
