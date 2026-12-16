@@ -8,11 +8,13 @@ import PageBody from '../../components/PageBody.vue'
 import EmptyState from '../../components/EmptyState.vue'
 import TranslationItemPicker from '../../components/translations/TranslationItemPicker.vue'
 import TranslationRecord from '../../components/translations/TranslationRecord.vue'
-import { getItems, saveTranslations, useTranslationOverview } from '../../data/translations'
+//// Neoffice — « add a language » goes where the store is (data/translations.js)
+import { addLanguage, getItems, saveTranslations, useTranslationOverview } from '../../data/translations'
 import { groupResources, languageChoices, parseFieldKey } from '../../data/translationStatus'
 import { changePending, useTranslationSave, useOpenedTranslation } from '../../data/translationEditorState'
 import { useTranslationItems } from '../../data/translationItems'
-import { onSettingsClose, openSettings } from '../../ia/settings'
+//// Neoffice — openSettings left this import: addLanguage opens what is needed
+import { onSettingsClose } from '../../ia/settings'
 import { confirmLeave } from '../../utils/confirmLeave'
 import { useIsMobile } from '../../utils/useIsMobile'
 import { errorMessage } from '../../data/errors'
@@ -151,7 +153,8 @@ const languageMenu = computed(() => [
   {
     group: __('More'),
     hideLabel: true,
-    options: [{ label: __('Add a language'), icon: 'lucide-plus', onClick: () => { if (!busy.value) openSettings('languages') } }],
+    //// Neoffice — the theme's screen when the theme holds the translations
+    options: [{ label: __('Add a language'), icon: 'lucide-plus', onClick: () => { if (!busy.value) addLanguage() } }],
   },
 ])
 </script>

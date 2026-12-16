@@ -8,9 +8,10 @@ import TranslationImportDialog from '../../components/translations/TranslationIm
 import TranslationCounts from '../../components/translations/TranslationCounts.vue'
 import { errorMessage } from '../../data/errors'
 import { exportTranslationsUrl, translatableLanguages } from '../../data/translationExchange'
-import { useTranslationOverview } from '../../data/translations'
+//// Neoffice — the languages are added where the translations are held (data/translations.js)
+import { addLanguage, useTranslationOverview } from '../../data/translations'
 import { groupResources, languageTotals } from '../../data/translationStatus'
-import { onSettingsClose, openSettings } from '../../ia/settings'
+import { onSettingsClose } from '../../ia/settings'
 import { __ } from '../../data/translation'
 
 const { overview, overviewError, loadOverview } = useTranslationOverview()
@@ -28,7 +29,8 @@ const totals = computed(() =>
   Object.fromEntries(languages.value.map(({ code }) => [code, languageTotals(overview.value.counts[code])])),
 )
 
-const csvLanguages = computed(() => translatableLanguages())
+// //// Neoffice — with neoffice_theme the languages are the theme's: the overview names them, not the shop's settings
+const csvLanguages = computed(() => (overview.value?.store === 'theme' ? languages.value : translatableLanguages()))
 const isImportOpen = ref(false)
 const csvMenu = computed(() => [
   {
@@ -58,12 +60,13 @@ function editorRoute(language, resource) {
       <Dropdown v-if="csvLanguages.length" :options="csvMenu" align="end">
         <Button :label="__('CSV')" icon-left="lucide-file-spreadsheet" icon-right="lucide-chevron-down" />
       </Dropdown>
+      <!-- //// Neoffice — the theme's own screen adds the language when it holds the translations -->
       <Button
         :label="__('Add language')"
         icon-left="lucide-plus"
         variant="solid"
         theme="gray"
-        @click="openSettings('languages')"
+        @click="addLanguage"
       />
     </template>
   </AppPageHeader>
@@ -93,7 +96,8 @@ function editorRoute(language, resource) {
       icon="lucide-languages"
       :title="__('Your storefront speaks {0} only', [overview.source.name])"
     >
-      <Button variant="solid" theme="gray" icon-left="lucide-plus" :label="__('Add a language')" @click="openSettings('languages')" />
+      <!-- //// Neoffice — the theme's own screen adds the language when it holds the translations -->
+      <Button variant="solid" theme="gray" icon-left="lucide-plus" :label="__('Add a language')" @click="addLanguage" />
     </EmptyState>
 
     <div v-else class="space-y-8">

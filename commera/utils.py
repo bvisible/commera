@@ -480,6 +480,11 @@ def search_condition(search):
 	# Short terms and indexes without the term's language land here, so translated titles match too.
 	if (translated := translated_title_matches(search)) is not None:
 		condition |= style_attribute_variant.name.isin(translated)
+	# //// Neoffice — and the names the theme translated, in the language of its address
+	from commera.localization.theme_store import matching_products
+
+	if found := matching_products(search):
+		condition |= style_attribute_variant.name.isin(found)
 	if collections := get_searched_collections(search):
 		from commera.product_collections import variant_in_categories
 

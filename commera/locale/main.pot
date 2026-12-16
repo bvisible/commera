@@ -26650,3 +26650,8 @@ msgstr ""
 # //// Neoffice
 msgid "Order with payment slip"
 msgstr ""
+
+# //// Neoffice
+#: commera/localization/theme_store.py:184
+msgid "Publish this product as a Website Item to translate it."
+msgstr ""

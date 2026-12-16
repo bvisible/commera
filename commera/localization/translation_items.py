@@ -11,17 +11,20 @@ import frappe
 from frappe import _
 from frappe.utils import cint, cstr, strip_html
 
+# //// Neoffice — StorefrontLanguages left this import: theme_store answers the languages
 from commera.localization.content import CURRENT, OUTDATED, SHOP_WIDE, get_sources
-from commera.localization.languages import StorefrontLanguages
 from commera.localization.resources import (
 	BATCH_SIZE,
 	DoctypeResource,
 	TranslatableResource,
 	TranslationEntry,
 	check_target_language,
-	get_translatable_resource,
-	get_translatable_resources,
 )
+
+# //// Neoffice — the page reads and writes the theme's store when the theme holds the translations
+from commera.localization.theme_store import get_languages, is_active
+from commera.localization.theme_store import get_resource as get_translatable_resource
+from commera.localization.theme_store import get_resources as get_translatable_resources
 from commera.localization.translation_fields import add_details, make_field
 from commera.localization.translation_queries import RecordQuery
 
@@ -41,9 +44,12 @@ HOME_THEME_PAGE = "index/"
 
 def get_overview() -> dict:
 	"""Each target language with its counts per resource type."""
-	languages = StorefrontLanguages.load()
+	# //// Neoffice — the languages of the store in use (theme_store)
+	languages = get_languages()
 	resources = get_translatable_resources()
 	return {
+		# //// Neoffice — who holds the translations: with the theme, its own screen adds the languages
+		"store": "theme" if is_active() else "commera",
 		"source": languages.default.as_dict(),
 		"languages": [
 			{**language.as_dict(), "published": language in languages.published}
@@ -237,8 +243,12 @@ class ItemList:
 
 	def with_urls(self, items: list[dict]) -> list[dict]:
 		paths = get_store_paths(self.resource, [item["name"] for item in items])
-		languages = StorefrontLanguages.load()
-		prefix = languages.prefix(languages.find(self.language, include_unpublished=True))
+		languages = get_languages()
+		language = languages.find(self.language, include_unpublished=True)
+		prefix = languages.prefix(language)
+		# //// Neoffice — the theme serves no page in a language no site publishes: nothing to link to
+		if is_active() and language not in languages.published:
+			paths = {}
 		for item in items:
 			path = paths.get(item["name"])
 			item["url"] = (prefix + path if path != "/" else prefix or "/") if path else None
@@ -297,6 +307,8 @@ def iter_matching_names(resource: TranslatableResource, language: str, text: str
 
 def get_store_paths(resource: TranslatableResource, names: list[str]) -> dict[str, str]:
 	"""{name: storefront path} for the records that have a page of their own."""
+	# //// Neoffice — a resource of the theme's store has the pages of the resource it reads
+	resource = getattr(resource, "base", resource)
 	if not isinstance(resource, DoctypeResource):
 		return {name: "/" for name in names if name.startswith(HOME_THEME_PAGE)}
 	if resource.doctype in HOME_DOCTYPES:

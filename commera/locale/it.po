@@ -23110,3 +23110,8 @@ msgstr "Conto transitorio {0}"
 # //// Neoffice
 msgid "Order with payment slip"
 msgstr "Ordine con bollettino QR"
+
+# //// Neoffice
+#: commera/localization/theme_store.py:184
+msgid "Publish this product as a Website Item to translate it."
+msgstr "Pubblichi questo prodotto come Articolo del sito per tradurlo."

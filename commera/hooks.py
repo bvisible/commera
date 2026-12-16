@@ -127,6 +127,9 @@ after_app_install = [
 before_app_install = "commera.commera_payment_gateways.connectors.refuse_bwh_payments"
 before_app_uninstall = "commera.shipping.providers.disable_app_profiles"
 
+# //// Neoffice — the texts the theme's translation cannot read from a column: the sections of the shop's theme
+neoffice_translation_sources = {"Shop Theme": "commera.localization.theme_units"}
+
 commera_hooks = {
 	# //// Neoffice — a code of the old shop is still a coupon at the till: its uses are counted once.
 	"validate_discount_code": ["commera.webshop_catalog.coupons.refuse_used_up_code"],
@@ -581,16 +584,36 @@ doc_events = {
 		"on_update": "commera.storefront_cache.bump_prices",
 		"on_trash": "commera.storefront_cache.bump_prices",
 	},
+	# //// Neoffice — the theme translates the section texts: a change of the theme asks it to read them again
 	"Shop Theme": {
-		"on_update": "commera.storefront_cache.bump_theme",
+		"on_update": [
+			"commera.storefront_cache.bump_theme",
+			"commera.localization.theme_units.mark_theme_texts",
+		],
 		"on_trash": "commera.storefront_cache.bump_theme",
 	},
+	# //// Neoffice — its texts and a layout's are read again too (mark_theme_texts)
 	"Shop Theme Settings": {
-		"on_update": "commera.storefront_cache.bump_theme",
+		"on_update": [
+			"commera.storefront_cache.bump_theme",
+			"commera.localization.theme_units.mark_theme_texts",
+		],
 	},
 	"Theme Layout": {
-		"on_update": "commera.storefront_cache.bump_theme",
-		"on_trash": "commera.storefront_cache.bump_theme",
+		"on_update": [
+			"commera.storefront_cache.bump_theme",
+			"commera.localization.theme_units.mark_theme_texts",
+		],
+		"on_trash": [
+			"commera.storefront_cache.bump_theme",
+			"commera.localization.theme_units.mark_theme_texts",
+		],
+	},
+	# //// Neoffice — a translation written in the theme's store (its Translations screen, the automatic
+	# //// translation or the shop's page): what shows the text is refreshed
+	"Content Translation": {
+		"on_update": "commera.localization.theme_store.translation_changed",
+		"on_trash": "commera.localization.theme_store.translation_changed",
 	},
 	"Commera Standard Settings": {
 		"on_update": "commera.storefront_cache.bump_theme",

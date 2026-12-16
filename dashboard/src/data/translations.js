@@ -1,5 +1,7 @@
 import { ref } from 'vue'
 import { createAdminCaller } from './adminCaller'
+//// Neoffice — used by addLanguage: the theme has its own screen for the languages
+import { openSettings } from '../ia/settingsRoute'
 
 const { attempt, call } = createAdminCaller('translations.')
 
@@ -12,6 +14,13 @@ async function loadOverview() {
   overviewError.value = error
   if (data) overview.value = data
   return data
+}
+
+// //// Neoffice — with neoffice_theme the shop's languages are set in Neoffice (its site profiles and the company's):
+// //// one added in Commera's own settings would serve no page
+export function addLanguage() {
+  if (overview.value?.store === 'theme') window.location.assign('/app/setup?tab=translation')
+  else openSettings('languages')
 }
 
 export function useTranslationOverview() {

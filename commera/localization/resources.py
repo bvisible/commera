@@ -24,8 +24,8 @@ from commera.localization.content import (
 	get_status,
 	register,
 )
-from commera.localization.languages import StorefrontLanguages
 
+# //// Neoffice — StorefrontLanguages is no longer imported above: see check_target_language
 HOOK_KEY = "translatable_resources"
 PAGE_SIZE = 50
 BATCH_SIZE = 500
@@ -453,7 +453,10 @@ def load_resource(entry: dict) -> TranslatableResource:
 def check_target_language(language: str, *, market_override: bool = False):
 	"""Translations go to a configured language other than the default, which holds the source;
 	only a market may override the default. Unpublished languages count, to translate before publishing."""
-	languages = StorefrontLanguages.load()
+	# //// Neoffice — the languages of the store that is written: the theme's when it holds the translations
+	from commera.localization.theme_store import get_languages
+
+	languages = get_languages()
 	if language == languages.default.code and not market_override:
 		frappe.throw(_("{0} is the default language, so it holds the source text.").format(language))
 	if not any(configured.code == language for configured in languages.configured):

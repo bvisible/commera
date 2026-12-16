@@ -50,18 +50,41 @@ def translate(
 	# The default language is the source: only a market may override it.
 	is_default = language == localization.default_language.code
 	if is_default and market == SHOP_WIDE:
-		return [{field: TranslatedValue(source[field], CURRENT) for field in fields} for source in sources]
+		shown = [{field: TranslatedValue(source[field], CURRENT) for field in fields} for source in sources]
+		# //// Neoffice — the theme's languages read the shop's own texts from the theme's translations
+		return read_theme_texts(doctype, records, fields, shown)
 
 	names = [record.get("name") for record in records]
 	translations = fetch_translations(doctype, names, fields, language, market, shop_wide=not is_default)
 	resolve = resolve_source if is_default else resolve_value
-	return [
+	# //// Neoffice — upstream returned this at once; the theme's texts are laid over it below
+	shown = [
 		{
 			field: resolve(source[field], translations.get((record.get("name"), field)), language)
 			for field in fields
 		}
 		for record, source in zip(records, sources, strict=True)
 	]
+	# //// Neoffice — see above: the theme's language lies over the shop's default one
+	return read_theme_texts(doctype, records, fields, shown) if is_default else shown
+
+
+# //// Neoffice — the shop's own records the theme translates (a product is read from its Website Item, theme_content)
+THEME_DOCTYPES = ("Commera Collection", "Commera Settings")
+
+
+def read_theme_texts(doctype: str, records: list, fields: list, shown: list[dict]) -> list[dict]:
+	"""`shown` with the Neoffice theme's translation in the language of the theme's address, where there is one."""
+	if doctype not in THEME_DOCTYPES:
+		return shown
+	from commera.localization import theme_content
+
+	found = theme_content.read(doctype, [record.get("name") for record in records], fields)
+	for record, values in zip(records, shown, strict=True):
+		for field in fields:
+			if text := found.get((record.get("name"), field)):
+				values[field] = TranslatedValue(text, CURRENT)
+	return shown
 
 
 def register(

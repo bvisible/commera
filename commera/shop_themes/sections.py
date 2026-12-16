@@ -213,6 +213,11 @@ def render_layout(context, page):
 	layout = editor_preview.layouts.get(page) if editor_preview else None
 	if layout is None:
 		layout = get_page_layout(theme_context, page)
+		# //// Neoffice — in a language of the theme's address, the section texts the theme translated
+		if not editor_preview:
+			from commera.localization.theme_units import localize_layout
+
+			layout = localize_layout(theme_context, page, layout)
 	section_context = {**context.get_all(), "commera": commera.sdk}
 	editor_group = page if editor_preview else None
 	html = [

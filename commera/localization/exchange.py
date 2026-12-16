@@ -11,13 +11,16 @@ import frappe
 from frappe import _
 from frappe.utils import cstr
 
+# //// Neoffice — StorefrontLanguages left this import: theme_store answers the languages
 from commera.localization.content import BATCH_SIZE, SHOP_WIDE, find_market_key
-from commera.localization.languages import StorefrontLanguages
 from commera.localization.resources import (
 	TranslatableResource,
 	TranslationEntry,
-	get_translatable_resources,
 )
+
+# //// Neoffice — the file is read and written through the store the Translations page shows (theme_store)
+from commera.localization.theme_store import get_languages
+from commera.localization.theme_store import get_resources as get_translatable_resources
 from commera.search.sync import batched_upserts
 
 COLUMNS = (
@@ -108,7 +111,8 @@ class ExchangeLanguage:
 
 def get_exchange_language(code: str) -> ExchangeLanguage:
 	"""A configured storefront language. The default one holds market overrides only."""
-	languages = StorefrontLanguages.load()
+	# //// Neoffice — the languages of the store in use (theme_store)
+	languages = get_languages()
 	language = languages.find(code, include_unpublished=True)
 	if not language:
 		frappe.throw(_("{0} is not a storefront language you translate into.").format(cstr(code)))
@@ -298,7 +302,8 @@ def decode(content: bytes | str) -> str:
 def iter_entries(language: str, types: Iterable[str] | None = None) -> Iterator[Entry]:
 	"""Each resource's entries, sourceless ones too, each shop-wide one followed by its market ones.
 	The default language holds only market overrides, so a resource without markets has none."""
-	is_default = language == StorefrontLanguages.load().default.code
+	# //// Neoffice — the languages of the store in use (theme_store)
+	is_default = language == get_languages().default.code
 	for resource in get_translatable_resources():
 		if (types is not None and resource.type not in types) or (is_default and not resource.has_markets):
 			continue

@@ -23036,3 +23036,8 @@ msgstr "Verrechnungskonto {0}"
 # //// Neoffice
 msgid "Order with payment slip"
 msgstr "Bestellung mit Einzahlungsschein"
+
+# //// Neoffice
+#: commera/localization/theme_store.py:184
+msgid "Publish this product as a Website Item to translate it."
+msgstr "Veröffentlichen Sie dieses Produkt als Webseiten-Artikel, um es zu übersetzen."

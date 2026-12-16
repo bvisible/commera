@@ -40,6 +40,10 @@ def get_translated_titles(doctype: str, records: list) -> dict:
 			title = values[title_field].value
 			if title and title != record.get(title_field):
 				titles[record.name][language.code] = title
+	# //// Neoffice — the theme's translations have their own languages: the index holds their titles too
+	from commera.localization.theme_store import add_search_titles
+
+	add_search_titles(doctype, records, titles)
 	return titles
 
 
