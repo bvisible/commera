@@ -5,6 +5,7 @@ import {
   isOriginalPriceValid,
   listedVariantCount,
   isSizeAttribute, // //// Neoffice
+  usualOptionNames, // //// Neoffice
   newProductPageOption,
   originalPriceError,
   priceInputRates,
@@ -92,4 +93,13 @@ test('sizes sort into size order and every other value sorts A to Z after them',
     sortBySize([{ value: 'L' }, { value: 'S' }], (option) => option.value),
     [{ value: 'S' }, { value: 'L' }],
   )
+})
+
+// //// Neoffice — the quick buttons hold one colour and one size, the shop's words first.
+test('the quick options are one colour and one size, in the shop language', () => {
+  const shown = ['Color', 'Couleur', 'Size', 'Taille', 'Style']
+
+  assert.deepEqual(usualOptionNames(shown, 'fr-CH', 'Style'), ['Couleur', 'Taille', 'Style'])
+  assert.deepEqual(usualOptionNames(shown, 'en', 'Style'), ['Color', 'Size', 'Style'])
+  assert.deepEqual(usualOptionNames(['Size'], 'fr', 'Style'), ['Size'])
 })

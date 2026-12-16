@@ -149,6 +149,15 @@ const SIZE_ATTRIBUTE_NAMES = new Set(['size', 'sizes', 'taille', 'tailles', 'gr�
 
 export const isSizeAttribute = (name) => SIZE_ATTRIBUTE_NAMES.has(String(name ?? '').trim().toLowerCase())
 
+// //// Neoffice — one colour and one size among the three quick buttons, the shop's own words first.
+const OPTION_WORDS = { fr: ['Couleur', 'Taille'], de: ['Farbe', 'Grösse'], it: ['Colore', 'Taglia'] }
+
+export function usualOptionNames(shown, language, example) {
+  const [colour, size] = OPTION_WORDS[String(language ?? '').slice(0, 2)] ?? []
+  const first = (names) => names.find((name) => shown.includes(name))
+  return [first([colour, 'Color', 'Couleur']), first([size, 'Size', 'Taille']), first([example])].filter(Boolean)
+}
+
 export function newProductPageOption(optionRows) {
   const [firstOption] = optionRows
   const sizesOnly = optionRows.length === 1 && isSizeAttribute(firstOption.attribute) // //// Neoffice

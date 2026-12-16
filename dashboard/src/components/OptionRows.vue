@@ -4,7 +4,8 @@ import { Button, ErrorMessage, Select } from 'frappe-ui'
 import Draggable from 'vuedraggable'
 import { useAdminRead } from '../data/api'
 import { MAX_PRODUCT_OPTIONS, moveOptionRow, moveOptionRowFirst, variantLimitError } from '../data/optionSizes'
-import { PLACEHOLDER_ATTRIBUTE, limitOptionNames, mergeOptionNames, sameName } from '../data/product'
+// //// Neoffice — usualOptionNames: see quickAttributes.
+import { PLACEHOLDER_ATTRIBUTE, limitOptionNames, mergeOptionNames, sameName, usualOptionNames } from '../data/product'
 import { storeExamples } from '../data/categoryExamples'
 import { __ } from '../data/translation'
 import { prefersReducedMotion } from '../utils/reveal'
@@ -104,9 +105,9 @@ const suggestedValues = (attribute) =>
 const QUICK_OPTION_COUNT = 3
 const quickAttributes = computed(() => {
   if (rows.value.length) return canAddOption.value ? suggestedNames.value.slice(0, QUICK_OPTION_COUNT) : []
-  // //// Neoffice — Couleur and Taille are suggested first too.
-  const usual = ['Color', 'Couleur', 'Size', 'Taille', storeExamples.optionName]
-  const preferred = usual.filter((name) => shownAttributes.value.includes(name))
+  // //// Neoffice — see usualOptionNames.
+  const language = document.documentElement.lang
+  const preferred = usualOptionNames(shownAttributes.value, language, storeExamples.optionName)
   return [...new Set([...suggestedNames.value, ...preferred, ...shownAttributes.value])].slice(0, QUICK_OPTION_COUNT)
 })
 
