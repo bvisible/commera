@@ -105,6 +105,7 @@ API_CLASSES = {
 		"api.storefront.checkout.set_shipping_option",
 		"api.storefront.checkout.set_store_pickup",
 		"api.storefront.checkout.start_payment",
+		"commera_b2b.terms.accept_terms",
 	),
 }
 METHOD_CLASS = {f"commera.{method}": kind for kind, methods in API_CLASSES.items() for method in methods}

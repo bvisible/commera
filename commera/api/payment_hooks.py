@@ -8,6 +8,9 @@ from commera.api.payments import get_charge_amount, place_order
 from commera.commera_payment_gateways.connectors import PROFILE_DOCTYPE
 from commera.notifications import send_payment_failed_email
 
+# //// Neoffice — money without an order is flagged and told to the shop.
+from commera.unplaced_payments import FLAG, report_paid_cart_without_order, report_unplaced_payment
+
 
 def on_payment_request_update(doc, method=None):
 	"""Turn a paid gateway request into a Sales Order, exactly once per payment."""
@@ -23,13 +26,21 @@ def on_payment_request_update(doc, method=None):
 
 	if doc.status != "Paid" or doc.ref_doctype != "Quotation":
 		return
+	# //// Neoffice — reported once: a flagged request is the shop's to settle (unplaced_payments.py).
+	if doc.get(FLAG):
+		return
 
 	# docstatus under for_update is the idempotency token: a replayed webhook and a confirm_payment poll race.
-	if frappe.db.get_value("Quotation", doc.ref_docname, "docstatus", for_update=True) != 0:
+	docstatus = frappe.db.get_value("Quotation", doc.ref_docname, "docstatus", for_update=True)
+	if docstatus != 0:
+		report_paid_cart_without_order(doc, docstatus)  # //// Neoffice — paid twice, or no cart
 		return
 
 	quotation = frappe.get_doc("Quotation", doc.ref_docname)
-	validate_charged_amount_matches_cart(quotation, doc)
+	# //// Neoffice — money taken for another amount: flagged, not retried in silence.
+	if reason := get_amount_mismatch(quotation, doc):
+		report_unplaced_payment(doc, reason)
+		return
 	sales_order = place_order(
 		quotation,
 		payment_mode=doc.gateway,
@@ -39,6 +50,16 @@ def on_payment_request_update(doc, method=None):
 
 	# Repointed with db_set rather than save() so this hook does not re-enter on its own write.
 	doc.db_set({"ref_doctype": "Sales Order", "ref_docname": sales_order.name}, update_modified=False)
+
+
+# //// Neoffice — the reason a paid amount cannot become this cart's order.
+def get_amount_mismatch(quotation, payment_request) -> str | None:
+	try:
+		validate_charged_amount_matches_cart(quotation, payment_request)
+	except frappe.ValidationError as error:
+		frappe.clear_last_message()
+		return str(error)
+	return None
 
 
 def capture_payment_failure(payment_request):

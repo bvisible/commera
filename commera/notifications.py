@@ -11,6 +11,7 @@ from frappe.utils.jinja import get_email_from_template
 from commera.api.payments import COD_PAYMENT_MODE
 from commera.api.shipping import get_charge_amount
 from commera.branding import get_configured_brand_assets
+from commera.commera_b2b.offline import get_payment_detail, is_offline  # //// Neoffice
 from commera.core import get_user_email
 from commera.discounts.allocations import get_price_discount_rows
 from commera.localization import StorefrontLanguages
@@ -541,6 +542,8 @@ def get_order_facts(sales_order, total: float) -> list[dict]:
 		payment_detail = _("Pay on delivery")
 	elif flt(sales_order.advance_paid) and flt(sales_order.advance_paid) >= flt(total):
 		payment_detail = _("Paid")
+	elif is_offline(payment_mode):  # //// Neoffice — how this order is to be paid (commera_b2b)
+		payment_detail = get_payment_detail(payment_mode)
 	else:
 		payment_detail = None
 	delivery = (

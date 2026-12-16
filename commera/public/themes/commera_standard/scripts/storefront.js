@@ -1547,8 +1547,11 @@ function order_confirmation() {
 			}
 			this.order = result.order;
 			this.details = details;
+			// //// Neoffice — money taken but no order placed (commera/unplaced_payments.py).
 			this.status =
-				{ Paid: 'paid', Pending: 'pending' }[result.status] ?? 'failed';
+				{ Paid: 'paid', Pending: 'pending', Unplaced: 'unplaced' }[
+					result.status
+				] ?? 'failed';
 		},
 
 		poll_again(reference_id) {

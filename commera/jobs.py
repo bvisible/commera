@@ -183,7 +183,12 @@ def delete_old_draft_quotations():
 	paying = set(
 		frappe.get_all(
 			"Gateway Payment Request",
-			filters={"ref_doctype": "Quotation", "ref_docname": ("in", old_drafts), "status": "Pending"},
+			# //// Neoffice — Paid on a cart is money without an order: its cart is kept too.
+			filters={
+				"ref_doctype": "Quotation",
+				"ref_docname": ("in", old_drafts),
+				"status": ("in", ("Pending", "Paid")),
+			},
 			pluck="ref_docname",
 		)
 		if old_drafts
@@ -198,17 +203,22 @@ def delete_old_draft_quotations():
 			frappe.log_error(title=frappe._("Error in deleting the quotation {0}: {1}").format(quotation, e))
 
 
-def sync_pending_gateway_payments():
+# //// Neoffice — the window is a parameter: the daily run below asks about older payments.
+def sync_pending_gateway_payments(oldest_hours: int = 6, newest_minutes: int = 10):
 	"""Settle checkouts the shopper's browser never confirmed, so captured money always reaches an order."""
-	# ponytail: a request older than the lookback is left to manual reconciliation. delete_old_draft_
-	# quotations keeps the draft cart of a Pending request, so the order can still be placed from it.
+	# //// Neoffice — past six hours the daily run below still asks, for a week; then it is manual.
+	# delete_old_draft_quotations keeps the draft cart of a Pending request, so it can still be ordered.
 	now = now_datetime()
 	pending_requests = frappe.get_all(
 		"Gateway Payment Request",
 		filters={
 			"status": "Pending",
 			# Upper bound skips requests too new to have settled - the shopper is likely still on the gateway.
-			"creation": ("between", [add_to_date(now, hours=-6), add_to_date(now, minutes=-10)]),
+			# //// Neoffice — the window of this run.
+			"creation": (
+				"between",
+				[add_to_date(now, hours=-oldest_hours), add_to_date(now, minutes=-newest_minutes)],
+			),
 		},
 		# Oldest money first: those are the requests closest to losing the draft cart they point at.
 		order_by="creation asc",
@@ -230,3 +240,8 @@ def sync_pending_gateway_payments():
 				reference_name=payment_request,
 			)
 			frappe.db.commit()
+
+
+# //// Neoffice — a payment confirmed after six hours (TWINT, bank transfer) is still ordered, for a week.
+def sync_late_gateway_payments():
+	sync_pending_gateway_payments(oldest_hours=7 * 24, newest_minutes=6 * 60)

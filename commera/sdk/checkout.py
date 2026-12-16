@@ -20,6 +20,8 @@ from commera.api.payments import (
 	validate_cart_is_not_in_checkout,
 )
 from commera.api.shipping import get_cart_shipping_options, get_priced_checkout_summary, save_delivery_option
+from commera.commera_b2b.offline import CHOICE_FIELD  # //// Neoffice
+from commera.commera_swiss_payments.actions import get_payment_action  # //// Neoffice
 from commera.core import COD_PAYMENT_MODE, is_cod, is_shoppers_address
 from commera.guest import is_guest, validate_guest_checkout_enabled
 from commera.localization import street  # //// Neoffice — the Swiss address (street.py)
@@ -261,7 +263,12 @@ def start_payment(
 			expected_total,
 			is_reviewed=expected_version is not None,
 		)
-	return {"redirect_url": session["order_url"], "reference_id": quotation.name}
+	# //// Neoffice — beside the address, what to do with it (commera_swiss_payments/actions.py).
+	return {
+		"redirect_url": session["order_url"],
+		"reference_id": quotation.name,
+		**get_payment_action(quotation.name),
+	}
 
 
 def complete(reference_id: str | None = None) -> CheckoutResult:
@@ -281,6 +288,9 @@ def complete(reference_id: str | None = None) -> CheckoutResult:
 def get_payment_mode(reference_id: str) -> str | None:
 	if get_open_gateway_payment_request(reference_id):
 		return None
+	# //// Neoffice — the offline method the buyer chose is placed by the confirmation (commera_b2b).
+	if method := frappe.db.get_value("Quotation", reference_id, CHOICE_FIELD):
+		return method
 	if frappe.cache.get_value(get_cod_total_key(reference_id)) is not None:
 		return COD_PAYMENT_MODE
 	# A reviewed start keeps its marker on the quotation, so a lost cache key still finds cash on delivery.

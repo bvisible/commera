@@ -1,0 +1,90 @@
+{% extends "components/base.html" %}
+{#- //// Neoffice — added file (no upstream equivalent). TWINT has no hosted payment page: the shop shows the QR code and the code to type itself. #}
+
+{% block head %}
+{#- A scanner needs dark on white, whatever the theme's colours are. #}
+<style>.twint-qr { background: #fff; } .twint-qr svg { display: block; width: 16rem; max-width: 100%; height: auto; }</style>
+{% endblock %}
+
+{% block uncontained_body %}
+<section x-data='twint_payment({{ twint_page_config | tojson }})' class="section-x pt-6 md:pt-10"><div class="mx-auto flex max-w-md flex-col items-center gap-6 text-center">
+	<h1 class="page-title">{{ _("Pay with TWINT") }}</h1>
+	<p class="tabular text-3xl">{{ amount_label }}</p>
+
+	<div x-show="status === 'waiting'" class="flex w-full flex-col items-center gap-6">
+		<div class="twint-qr rounded-2xl p-4">{{ payment.qr_svg | safe }}</div>
+		<p class="text-p-md text-ink-gray-6">{{ _("Scan this code with your TWINT app.") }}</p>
+		<p class="text-p-md text-ink-gray-6">{{ _("Or enter this code in the app:") }} <strong class="tabular text-ink-gray-9">{{ payment.pairing_token }}</strong></p>
+		<a x-cloak x-show="android_link" :href="android_link" class="button-primary">{{ _("Open the TWINT app") }}</a>
+		<div x-cloak x-show="is_ios" class="flex w-full flex-col gap-3">
+			<p class="text-p-md text-ink-gray-6">{{ _("Open the TWINT app of your bank:") }}</p>
+			<template x-for="app in config.apps" :key="app.scheme">
+				<a :href="ios_link(app.scheme)" class="button-secondary" x-text="app.display_name"></a>
+			</template>
+		</div>
+		<p class="text-p-md text-ink-gray-6" role="status">{{ _("This page moves on by itself once the payment is received.") }}</p>
+		<a href="{{ url('/cart/checkout') | e }}" class="underline">{{ _("Choose another payment method") }}</a>
+	</div>
+
+	<div x-cloak x-show="status === 'paid'" class="flex flex-col items-center gap-4" role="status">
+		<p class="text-p-md">{{ _("Your payment is received.") }}</p>
+		<a :href="config.confirmationUrl" class="button-primary">{{ _("Continue") }}</a>
+	</div>
+
+	<div x-cloak x-show="status === 'failed'" class="flex flex-col items-center gap-4" role="alert">
+		<p class="text-p-md text-ink-gray-6">{{ _("The TWINT payment did not go through. You have not been charged.") }}</p>
+		<a href="{{ url('/cart/checkout') | e }}" class="button-primary">{{ _("Back to checkout") }}</a>
+	</div>
+</div></section>
+{% endblock %}
+
+{% block script %}
+<script>
+document.addEventListener("alpine:init", () => {
+	Alpine.data("twint_payment", (config) => ({
+		config,
+		status: "waiting",
+		is_ios: /iphone|ipad|ipod/i.test(navigator.userAgent),
+		android_link: /android/i.test(navigator.userAgent)
+			? `intent://payment#Intent;action=ch.twint.action.TWINT_PAYMENT;scheme=twint;S.code=${config.code};S.startingOrigin=EXTERNAL_WEB_BROWSER;S.browser_fallback_url=;end`
+			: "",
+		init() {
+			this.read(config.status);
+			this.poll();
+		},
+		ios_link(scheme) {
+			const data = {
+				app_action_type: "TWINT_PAYMENT",
+				extras: { code: config.code },
+				referer_app_link: { target_url: "", url: "", app_name: "EXTERNAL_WEB_BROWSER" },
+				version: "6.0",
+			};
+			return `${scheme.replace(/:$/, "")}://applinks/?al_applink_data=${encodeURIComponent(JSON.stringify(data))}`;
+		},
+		read(intent_status) {
+			if (intent_status === "succeeded") {
+				this.status = "paid";
+				window.location.assign(config.confirmationUrl);
+			} else if (["failed", "canceled"].includes(intent_status)) {
+				this.status = "failed";
+			}
+		},
+		// Ends with the payment: TWINT cancels an order nobody paid after a few minutes.
+		async poll() {
+			const query = new URLSearchParams({ intent_name: config.intent, access_token: config.token });
+			while (this.status === "waiting") {
+				await new Promise((resolve) => setTimeout(resolve, 3000));
+				try {
+					const response = await fetch(`/api/method/payments.integrations.twint.api.get_intent_state?${query}`, {
+						headers: { Accept: "application/json" },
+					});
+					if (response.ok) this.read((await response.json()).message.status);
+				} catch (error) {
+					// A dropped connection is asked again on the next turn.
+				}
+			}
+		},
+	}));
+});
+</script>
+{% endblock %}

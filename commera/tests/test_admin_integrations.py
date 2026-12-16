@@ -55,6 +55,28 @@ BUILT_IN_CARDS = [
 		"https://telr.com/support/knowledge-base/hosted-payment-page-integration-guide/",
 	),
 	("tabby", "Tabby", "Buy now, pay later in four instalments. MENA.", "https://docs.tabby.ai/"),
+	# //// Neoffice — the Swiss gateways of the payments app
+	(
+		"payrexx",
+		"Payrexx",
+		"Cards, TWINT and other methods through your Payrexx account.",
+		"/app/payrexx-setup-wizard",
+	),
+	(
+		"wallee",
+		"Wallee",
+		"Cards, TWINT and other methods through your Wallee account.",
+		"/app/wallee-setup-wizard",
+	),
+	("twint", "TWINT", "TWINT directly, with a QR code. Swiss francs only.", "/app/twint-bridge-settings"),
+	# //// Neoffice — paying without a gateway (commera_b2b)
+	(
+		"transfer_before_shipping",
+		"Transfer Before Shipping",
+		"The order waits until the bank transfer arrives. Nothing ships before.",
+		None,
+	),
+	("on_account", "On Account", "Signed-in customers buy now and pay on their invoice terms.", None),
 ]
 PLUGIN_CONNECTOR_DOCTYPE = "Commera Settings"
 
@@ -298,9 +320,17 @@ class TestAdminPaymentIntegrations(IntegrationTestCase):
 	def test_every_registered_gateway_is_described(self):
 		cards = get_payment_integrations()
 
-		self.assertEqual([card["slug"] for card in cards], ["razorpay", "stripe", "telr", "tabby"])
+		# //// Neoffice — the Swiss gateways too; they are called back on the payments app, so they show no address
+		swiss = ["payrexx", "wallee", "twint"]
+		offline = ["transfer_before_shipping", "on_account"]
+		expected = ["razorpay", "stripe", "telr", "tabby", *swiss, *offline]
+		self.assertEqual([card["slug"] for card in cards], expected)
 		for card in cards:
 			self.assertTrue(card["available"], f"{card['slug']} settings doctype is missing")
+			# //// Neoffice — the Swiss and offline methods have no webhook of their own
+			if card["slug"] in (*swiss, *offline):
+				self.assertIsNone(card["webhook_url"])
+				continue
 			self.assertTrue(card["webhook_url"].endswith(f"gateway={card['label']}"))
 			self.assertTrue(card["groups"])
 			self.assertNotIn(

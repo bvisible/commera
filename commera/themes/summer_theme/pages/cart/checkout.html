@@ -497,7 +497,8 @@
 							</p>
 							<div class="form-group">
 								<div class="custom-control custom-checkbox d-flex m-b15">
-									<input type="checkbox" class="form-check-input" id="accept_terms" x-model="terms_accepted">
+									<!-- //// Neoffice — the accepted terms are recorded on the cart (commera_b2b). -->
+									<input type="checkbox" class="form-check-input" id="accept_terms" x-model="terms_accepted" onchange="window.commera_terms_request = fetch('/api/v2/method/commera.commera_b2b.terms.accept_terms', { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-Frappe-CSRF-Token': (window.commera_storefront_config || window.frappe || {}).csrf_token || '' }, body: JSON.stringify({ accepted: this.checked ? 1 : 0 }) })">
 									<label class="form-check-label" for="accept_terms">{{ _("I have read and agree to the website terms and conditions") }}</label>
 								</div>
 							</div>

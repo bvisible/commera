@@ -25684,3 +25684,217 @@ msgstr ""
 #: commera/themes/commera_standard/components/product_reviews.html
 msgid "Comment (optional)"
 msgstr ""
+
+#: commera/unplaced_payments.py:46
+#, python-brace-format
+msgid "The cart {0} was already ordered when this payment arrived. It has no order: check it is not a second payment, and refund it."
+msgstr ""
+
+#: commera/unplaced_payments.py:50
+#, python-brace-format
+msgid "The cart {0} no longer exists. This payment has no order: refund it."
+msgstr ""
+
+#: commera/unplaced_payments.py:77
+#, python-brace-format
+msgid "Payment received without an order: {0}"
+msgstr ""
+
+#: commera/unplaced_payments.py:78
+msgid "Open the payment request"
+msgstr ""
+
+#: commera/commera_b2b/offline.py:22
+msgid "Transfer Before Shipping"
+msgstr ""
+
+#: commera/commera_b2b/offline.py:22
+msgid "On Account"
+msgstr ""
+
+#: commera/commera_b2b/offline.py:34
+#, python-brace-format
+msgid "{0} places the order without a payment page."
+msgstr ""
+
+#: commera/commera_b2b/offline.py:40
+msgid "Refund this order with a Payment Entry."
+msgstr ""
+
+#: commera/commera_b2b/offline.py:63
+msgid "Payable on account"
+msgstr ""
+
+#: commera/commera_b2b/offline.py:65
+msgid "To be paid by bank transfer before shipping"
+msgstr ""
+
+#: commera/commera_b2b/offline.py:86
+msgid "Choose your payment method on the checkout page."
+msgstr ""
+
+#: commera/commera_b2b/offline.py:241
+msgid "This payment request is not submitted."
+msgstr ""
+
+#: commera/commera_b2b/offline.py:243
+msgid "This payment request is already settled."
+msgstr ""
+
+#: commera/commera_b2b/terms.py:25
+msgid "Please accept the terms and conditions to place your order."
+msgstr ""
+
+#. Name of a DocType
+#: commera/commera_b2b/doctype/on_account_payment_settings/on_account_payment_settings.json:41
+msgid "On Account Payment Settings"
+msgstr ""
+
+#. Label of a Link field in DocType 'On Account Payment Settings'
+#. Label of a Link field in DocType 'Transfer Before Shipping Payment Settings'
+#: commera/commera_b2b/doctype/on_account_payment_settings/on_account_payment_settings.json:22
+#: commera/commera_b2b/doctype/transfer_before_shipping_payment_settings/transfer_before_shipping_payment_settings.json:23
+msgid "Only for Customer Group"
+msgstr ""
+
+#. Description of the 'Only for Customer Group' (Link) field in DocType 'On
+#. Account Payment Settings'
+#. Description of the 'Only for Customer Group' (Link) field in DocType
+#. 'Transfer Before Shipping Payment Settings'
+#: commera/commera_b2b/doctype/on_account_payment_settings/on_account_payment_settings.json:24
+#: commera/commera_b2b/doctype/transfer_before_shipping_payment_settings/transfer_before_shipping_payment_settings.json:25
+msgid "Empty: every customer. Filled: this group and its sub-groups."
+msgstr ""
+
+#. Label of a Link field in DocType 'On Account Payment Settings'
+#. Label of a Link field in DocType 'Transfer Before Shipping Payment Settings'
+#: commera/commera_b2b/doctype/on_account_payment_settings/on_account_payment_settings.json:29
+#: commera/commera_b2b/doctype/transfer_before_shipping_payment_settings/transfer_before_shipping_payment_settings.json:30
+msgid "Payment Terms"
+msgstr ""
+
+#. Description of the 'Payment Terms' (Link) field in DocType 'On Account
+#. Payment Settings'
+#. Description of the 'Payment Terms' (Link) field in DocType 'Transfer Before
+#. Shipping Payment Settings'
+#: commera/commera_b2b/doctype/on_account_payment_settings/on_account_payment_settings.json:31
+#: commera/commera_b2b/doctype/transfer_before_shipping_payment_settings/transfer_before_shipping_payment_settings.json:32
+msgid "Empty: the terms of the customer or of their group apply."
+msgstr ""
+
+#. Name of a DocType
+#: commera/commera_b2b/doctype/transfer_before_shipping_payment_settings/transfer_before_shipping_payment_settings.json:48
+msgid "Transfer Before Shipping Payment Settings"
+msgstr ""
+
+#. Label of a Small Text field in DocType 'Transfer Before Shipping Payment
+#. Settings'
+#: commera/commera_b2b/doctype/transfer_before_shipping_payment_settings/transfer_before_shipping_payment_settings.json:37
+msgid "Bank Details for the Buyer"
+msgstr ""
+
+#. Description of the 'Bank Details for the Buyer' (Small Text) field in
+#. DocType 'Transfer Before Shipping Payment Settings'
+#: commera/commera_b2b/doctype/transfer_before_shipping_payment_settings/transfer_before_shipping_payment_settings.json:38
+msgid "Sent with the order confirmation: the account to transfer to."
+msgstr ""
+
+#: commera/commera_swiss_payments/gateway.py:41
+#, python-brace-format
+msgid "{0} needs the Payments app on this site."
+msgstr ""
+
+#: commera/commera_swiss_payments/gateway.py:44
+#, python-brace-format
+msgid "No {0} account is set up yet: set it up in the Payments app first."
+msgstr ""
+
+#: commera/commera_swiss_payments/gateway.py:83
+msgid "The payment could not be started. Please try again or choose another method."
+msgstr ""
+
+#: commera/commera_swiss_payments/gateway.py:91
+#, python-brace-format
+msgid "Order at {0}"
+msgstr ""
+
+#. Name of a DocType
+#: commera/commera_swiss_payments/doctype/payrexx_gateway_settings/payrexx_gateway_settings.json:25
+msgid "Payrexx Gateway Settings"
+msgstr ""
+
+#. Name of a DocType
+#: commera/commera_swiss_payments/doctype/twint_gateway_settings/twint_gateway_settings.json:25
+msgid "Twint Gateway Settings"
+msgstr ""
+
+#. Name of a DocType
+#: commera/commera_swiss_payments/doctype/wallee_gateway_settings/wallee_gateway_settings.json:25
+msgid "Wallee Gateway Settings"
+msgstr ""
+
+#: commera/public/js/extends/payment_request.js:14
+#: commera/themes/commera_standard/pages/account/orders/confirmation.html:82
+msgid "Payment received"
+msgstr ""
+
+#: commera/public/js/extends/payment_request.js:15
+msgid "Book this payment and raise the invoice?"
+msgstr ""
+
+#: commera/public/js/extends/payment_request.js:21
+msgid "Booking the payment…"
+msgstr ""
+
+#: commera/public/js/extends/payment_request.js:24
+msgid "Payment booked"
+msgstr ""
+
+#: commera/templates/includes/neo_checkout_terms.html:7
+msgid "I accept the terms and conditions of sale."
+msgstr ""
+
+#: commera/templates/includes/neo_checkout_terms.html:10
+msgid "Read the terms"
+msgstr ""
+
+#: commera/themes/commera_standard/pages/twint_pay.html:11
+#: commera/themes/commera_standard/pages/twint_pay.py:21
+msgid "Pay with TWINT"
+msgstr ""
+
+#: commera/themes/commera_standard/pages/twint_pay.html:16
+msgid "Scan this code with your TWINT app."
+msgstr ""
+
+#: commera/themes/commera_standard/pages/twint_pay.html:17
+msgid "Or enter this code in the app:"
+msgstr ""
+
+#: commera/themes/commera_standard/pages/twint_pay.html:18
+msgid "Open the TWINT app"
+msgstr ""
+
+#: commera/themes/commera_standard/pages/twint_pay.html:20
+msgid "Open the TWINT app of your bank:"
+msgstr ""
+
+#: commera/themes/commera_standard/pages/twint_pay.html:25
+msgid "This page moves on by itself once the payment is received."
+msgstr ""
+
+#: commera/themes/commera_standard/pages/twint_pay.html:26
+msgid "Choose another payment method"
+msgstr ""
+
+#: commera/themes/commera_standard/pages/twint_pay.html:30
+msgid "Your payment is received."
+msgstr ""
+
+#: commera/themes/commera_standard/pages/twint_pay.html:35
+msgid "The TWINT payment did not go through. You have not been charged."
+msgstr ""
+
+#: commera/themes/commera_standard/pages/account/orders/confirmation.html:83
+msgid "Your payment has arrived, but your order could not be placed automatically. We will contact you. Please do not pay again."
+msgstr ""

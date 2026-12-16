@@ -1,0 +1,81 @@
+# //// Neoffice — added file (no upstream equivalent). Money a gateway took that never became an order.
+"""A paid request with no order stays Paid, is flagged, keeps its cart and is told to the shop."""
+
+import frappe
+from frappe import _
+from frappe.utils import escape_html, get_url_to_form
+from frappe.utils.user import get_users_with_role
+
+from commera.roles import COMMERA_ADMIN
+
+REQUEST_DOCTYPE = "Gateway Payment Request"
+FLAG = "custom_unplaced_reason"
+
+CUSTOM_FIELDS = {
+	REQUEST_DOCTYPE: [
+		{
+			"fieldname": FLAG,
+			"fieldtype": "Small Text",
+			"label": "Order Not Placed",
+			"read_only": 1,
+			"no_copy": 1,
+			"insert_after": "status",
+		}
+	]
+}
+PROPERTY_SETTERS = []
+
+
+def is_unplaced(payment_request) -> bool:
+	"""Flagged, and its cart still not an order (a second payment's cart is ordered)."""
+	if not payment_request.get(FLAG) or payment_request.ref_doctype != "Quotation":
+		return False
+	return frappe.db.get_value("Quotation", payment_request.ref_docname, "docstatus") != 1
+
+
+def report_paid_cart_without_order(payment_request, docstatus: int | None):
+	"""Paid for a cart that cannot be ordered any more, unless this replays the payment that ordered it."""
+	saved = frappe.db.get_value(
+		REQUEST_DOCTYPE, payment_request.name, ["ref_doctype", FLAG], as_dict=True, for_update=True
+	)
+	if saved.ref_doctype != "Quotation" or saved.get(FLAG):
+		return
+
+	if docstatus == 1:
+		reason = _(
+			"The cart {0} was already ordered when this payment arrived. It has no order: check it is not a"
+			" second payment, and refund it."
+		)
+	else:
+		reason = _("The cart {0} no longer exists. This payment has no order: refund it.")
+	report_unplaced_payment(payment_request, reason.format(payment_request.ref_docname))
+
+
+def report_unplaced_payment(payment_request, reason: str):
+	payment_request.db_set(FLAG, reason, update_modified=False)
+	payment_request.add_comment("Info", reason)
+	frappe.log_error(
+		title="Payment without an order",
+		message=reason,
+		reference_doctype=REQUEST_DOCTYPE,
+		reference_name=payment_request.name,
+	)
+	try:
+		tell_the_shop(payment_request.name, reason)
+	except Exception:
+		frappe.log_error(title="Could not tell the shop about a payment without an order")
+
+
+def tell_the_shop(request_name: str, reason: str):
+	recipients = [user for user in get_users_with_role(COMMERA_ADMIN) if user != "Administrator"]
+	if not recipients:
+		return
+
+	link = get_url_to_form(REQUEST_DOCTYPE, request_name)
+	frappe.sendmail(
+		recipients=recipients,
+		subject=_("Payment received without an order: {0}").format(request_name),
+		message=f'<p>{escape_html(reason)}</p><p><a href="{link}">{_("Open the payment request")}</a></p>',
+		reference_doctype=REQUEST_DOCTYPE,
+		reference_name=request_name,
+	)

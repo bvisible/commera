@@ -77,6 +77,13 @@
 		</div>
 	</div>
 
+	<!-- //// Neoffice — paid but not ordered: no second payment is invited (unplaced_payments.py). -->
+	<div x-cloak x-show="status === 'unplaced'" class="flex flex-col items-start gap-4">
+		<h1 class="page-title">{{ _("Payment received") }}</h1>
+		<p class="text-p-md text-ink-gray-6" role="status">{{ _("Your payment has arrived, but your order could not be placed automatically. We will contact you. Please do not pay again.") }}</p>
+		<a href="{{ url('/products') | e }}" class="button-secondary">{{ _("Continue shopping") }}</a>
+	</div>
+
 	<div x-cloak x-show="status === 'pending' || status === 'failed'" class="flex flex-col items-start gap-4">
 		<h1 class="page-title"><span x-show="status === 'pending'">{{ _("Payment pending") }}</span><span x-show="status === 'failed' && !is_cash_on_delivery">{{ _("Payment not completed") }}</span><span x-show="status === 'failed' && is_cash_on_delivery">{{ _("Order not placed") }}</span></h1>
 		<p x-show="is_still_polling" class="text-p-md text-ink-gray-6" role="status">{{ _("We are waiting for your payment to be confirmed. This page updates by itself.") }}</p>

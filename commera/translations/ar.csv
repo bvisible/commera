@@ -3940,3 +3940,48 @@ Submit Review,إرسال التقييم
 No reviews yet.,لا توجد تقييمات بعد.
 Verified Purchase,عملية شراء موثّقة
 Load more reviews,تحميل المزيد من التقييمات
+Bank Details for the Buyer,بيانات الحساب البنكي للمشتري
+Book this payment and raise the invoice?,هل تريد تسجيل هذه الدفعة وإصدار الفاتورة؟
+Booking the payment…,جارٍ تسجيل الدفعة…
+Choose another payment method,اختر طريقة دفع أخرى
+Choose your payment method on the checkout page.,اختر طريقة الدفع في صفحة إتمام الطلب.
+Empty: every customer. Filled: this group and its sub-groups.,فارغ: كل العملاء. مملوء: هذه المجموعة ومجموعاتها الفرعية.
+Empty: the terms of the customer or of their group apply.,فارغ: تُطبَّق شروط العميل أو شروط مجموعته.
+I accept the terms and conditions of sale.,أوافق على شروط البيع والأحكام.
+No {0} account is set up yet: set it up in the Payments app first.,لم يُعدّ حساب {0} بعد: يُرجى إعداده أولاً في تطبيق Payments.
+On Account,الدفع على الحساب
+On Account Payment Settings,إعدادات الدفع على الحساب
+Only for Customer Group,خاص بمجموعة العملاء فقط
+Open the payment request,افتح طلب الدفع
+Open the TWINT app,افتح تطبيق TWINT
+Open the TWINT app of your bank:,افتح تطبيق TWINT لدى بنكك:
+Or enter this code in the app:,أو أدخل هذا الرمز في التطبيق:
+Order at {0},طلب لدى {0}
+Pay with TWINT,ادفع بواسطة TWINT
+Payable on account,قابل للدفع على الحساب
+Payment booked,تم تسجيل الدفعة
+Payment received,تم استلام الدفعة
+Payment received without an order: {0},تم استلام دفعة دون طلب: {0}
+Payment Terms,شروط الدفع
+Payrexx Gateway Settings,إعدادات بوابة Payrexx
+Please accept the terms and conditions to place your order.,يُرجى قبول شروط البيع والأحكام لإتمام طلبك.
+Read the terms,اقرأ الشروط
+Refund this order with a Payment Entry.,استرد مبلغ هذا الطلب بواسطة قيد دفع.
+Scan this code with your TWINT app.,امسح هذا الرمز بتطبيق TWINT الخاص بك.
+Sent with the order confirmation: the account to transfer to.,يُرسل مع تأكيد الطلب: الحساب المراد التحويل إليه.
+The cart {0} no longer exists. This payment has no order: refund it.,السلة {0} لم تعد موجودة. هذه الدفعة ليس لها طلب: يُرجى استردادها.
+"The cart {0} was already ordered when this payment arrived. It has no order: check it is not a second payment, and refund it.",كانت السلة {0} قد أُرسلت طلباً عند وصول هذه الدفعة، ولا يوجد لها طلب: يُرجى التحقق من أنها ليست دفعة ثانية، ثم استردادها.
+The payment could not be started. Please try again or choose another method.,تعذّر بدء الدفع. يُرجى المحاولة مرة أخرى أو اختيار طريقة أخرى.
+The TWINT payment did not go through. You have not been charged.,لم تكتمل دفعة TWINT. لم يُخصم أي مبلغ من حسابك.
+This page moves on by itself once the payment is received.,ستنتقل هذه الصفحة تلقائياً بمجرد استلام الدفعة.
+This payment request is already settled.,تمت تسوية طلب الدفع هذا بالفعل.
+This payment request is not submitted.,لم يُقدَّم طلب الدفع هذا.
+To be paid by bank transfer before shipping,يُدفع بتحويل بنكي قبل الشحن
+Transfer Before Shipping,التحويل قبل الشحن
+Transfer Before Shipping Payment Settings,إعدادات الدفع بالتحويل قبل الشحن
+Twint Gateway Settings,إعدادات بوابة Twint
+Wallee Gateway Settings,إعدادات بوابة Wallee
+"Your payment has arrived, but your order could not be placed automatically. We will contact you. Please do not pay again.",وصلت دفعتك، لكن تعذّر تسجيل طلبك تلقائياً. سنتواصل معك. يُرجى عدم الدفع مرة أخرى.
+Your payment is received.,تم استلام دفعتك.
+{0} needs the Payments app on this site.,يتطلب {0} تطبيق Payments على هذا الموقع.
+{0} places the order without a payment page.,يُسجّل {0} الطلب دون صفحة دفع.

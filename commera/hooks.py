@@ -76,6 +76,8 @@ page_renderer = [
 	"commera.markdown_pages.renderer.MarkdownPageRenderer",
 	"commera.builder_themes.renderer.BuilderThemePageRenderer",
 	"commera.shop_themes.theme_resolver.ThemePageRenderer",
+	# //// Neoffice — the Payrexx return of a payment opened here goes to the order confirmation (commera_swiss_payments)
+	"commera.commera_swiss_payments.return_page.ReturnPageRenderer",
 ]
 
 # Frappe Builder hooks (read only when Builder is installed): data and agent instructions for theme pages.
@@ -102,6 +104,8 @@ doctype_js = {
 	"Item": ["public/js/extends/item.js", "public/js/extends/ecommerce_tab.js"],
 	"Sales Order": "public/js/extends/sales_order.js",
 	"Delivery Note": "public/js/extends/delivery_note.js",
+	# //// Neoffice — "Payment received" on a transfer order's request (commera_b2b)
+	"Payment Request": "public/js/extends/payment_request.js",
 	"Shipment": "public/js/extends/shipment.js",
 	"Style Attribute Variant": "public/js/extends/seo_listing.js",
 	"Commera Collection": "public/js/extends/seo_listing.js",
@@ -189,7 +193,16 @@ commera_hooks = {
 		"Stripe Gateway Settings",
 		"Telr Gateway Settings",
 		"Tabby Gateway Settings",
+		# //// Neoffice — the Swiss gateways of the payments app (commera_swiss_payments)
+		"Payrexx Gateway Settings",
+		"Wallee Gateway Settings",
+		"Twint Gateway Settings",
+		# //// Neoffice — paying without a gateway (commera_b2b)
+		"Transfer Before Shipping Payment Settings",
+		"On Account Payment Settings",
 	],
+	# //// Neoffice — a method limited to a customer group is offered to it only (commera_b2b)
+	"payment_methods": ["commera.commera_b2b.audience.filter_methods_by_audience"],
 }
 setup_wizard_complete = [
 	"commera.swatches.drop_unused_colour_attribute",
@@ -355,6 +368,10 @@ doc_events = {
 	},
 	"Gateway Payment Request": {
 		"on_update": "commera.api.payment_hooks.on_payment_request_update",
+	},
+	# //// Neoffice — a payment the payments app confirms places the order here (commera_swiss_payments)
+	"Payment Intent": {
+		"on_update": "commera.commera_swiss_payments.bridge.on_payment_intent_update",
 	},
 	"Quotation": {
 		"before_validate": "commera.discounts.pricing.remove_code_discounts",
@@ -586,14 +603,24 @@ doc_events = {
 	"Sales Invoice": {
 		"before_mapping": "commera.item_price_guard.refuse_cart_quotation_invoice",
 		"before_insert": "commera.naming.set_return_series",
-		"before_validate": "commera.discounts.pricing.remove_code_discounts",
+		# //// Neoffice — the invoice of an account order takes its payment terms (commera_b2b)
+		"before_validate": [
+			"commera.discounts.pricing.remove_code_discounts",
+			"commera.commera_b2b.offline.take_order_terms",
+		],
 		"validate": [
 			"commera.discounts.pricing.apply_code_discounts",
 			"commera.paid_checkout.restore_accepted_addresses",
 		],
 		"on_submit": "commera.utils.update_so_status_from_related_doc",
 	},
-	"Payment Entry": {"on_submit": "commera.doc_events.payment_entry.on_submit"},
+	# //// Neoffice — money booked for a transfer order releases it (commera_b2b)
+	"Payment Entry": {
+		"on_submit": [
+			"commera.doc_events.payment_entry.on_submit",
+			"commera.commera_b2b.offline.release_orders_paid_by",
+		]
+	},
 	"Translation": {
 		"on_update": "commera.doc_events.translation.on_update",
 		"on_trash": "commera.doc_events.translation.on_trash",
@@ -940,6 +967,10 @@ scheduler_events = {
 	# slow gateway would otherwise sit on a worker the whole storefront shares.
 	"hourly_long": [
 		"commera.jobs.sync_pending_gateway_payments",
+	],
+	# //// Neoffice — payments confirmed after the hourly run gave up (jobs.py).
+	"daily_long": [
+		"commera.jobs.sync_late_gateway_payments",
 	],
 	"daily": [
 		"commera.jobs.delete_notified_oos",

@@ -1,0 +1,325 @@
+# //// Neoffice — added file (no upstream equivalent). Paying without a gateway, and the terms the buyer accepts.
+"""Offline settlements (transfer before shipping, on account) and the terms of sale of the checkout."""
+
+import frappe
+from erpnext.accounts.doctype.payment_entry.payment_entry import get_payment_entry
+from erpnext.selling.doctype.sales_order.sales_order import make_sales_invoice
+from frappe.tests import IntegrationTestCase
+from frappe.utils import add_days, getdate
+from frappe.utils.data import flt
+
+from commera.api.admin.fulfilment import record_payment
+from commera.api.admin.payments import save_payment_integration
+from commera.api.payments import (
+	get_checkout_payment_methods,
+	open_checkout,
+	resolve_checkout_payment,
+)
+from commera.commera_b2b import offline, terms
+from commera.commera_payment_gateways.connectors import get_connector_class, get_connector_doctypes
+from commera.tests import test_payment_hooks as hooks
+from commera.tests.test_swiss_payments import ensure_bank_account
+
+TRANSFER = "Transfer Before Shipping"
+ACCOUNT = "On Account"
+TERMS = "ZZ Checkout Terms"
+PAYMENT_TERMS = "ZZ 30 Days"
+METHODS = {"Transfer Before Shipping Payment Settings": TRANSFER, "On Account Payment Settings": ACCOUNT}
+
+
+class TestOfflineMethodRegistry(IntegrationTestCase):
+	def test_both_offline_methods_are_connectors_for_any_currency(self):
+		for settings_doctype, label in METHODS.items():
+			with self.subTest(label=label):
+				self.assertIn(settings_doctype, get_connector_doctypes())
+				self.assertEqual(get_connector_class(settings_doctype).label, label)
+				self.assertIsNone(frappe.get_single(settings_doctype).supported_currencies())
+
+
+class OfflineCase(IntegrationTestCase):
+	"""A signed-in buyer with a cart, and both offline methods switched on."""
+
+	create_item = hooks.TestPaymentHookIdempotency.create_item
+	create_customer = hooks.TestPaymentHookIdempotency.create_customer
+	create_contact = hooks.TestPaymentHookIdempotency.create_contact
+	create_cart_quotation = hooks.TestPaymentHookIdempotency.create_cart_quotation
+	create_shopper_user = hooks.TestPaymentHookIdempotency.create_shopper_user
+	submitted_sales_orders = hooks.TestPaymentHookIdempotency.submitted_sales_orders
+
+	@classmethod
+	def setUpClass(cls):
+		super().setUpClass()
+		frappe.clear_cache()
+		hooks.TestPaymentHookIdempotency.ensure_price_list()
+		hooks.TestPaymentHookIdempotency.ensure_fiscal_year()
+
+	def setUp(self):
+		self.addCleanup(frappe.set_user, frappe.session.user)
+		self.addCleanup(setattr, frappe.flags, "mute_emails", frappe.flags.mute_emails)
+		frappe.flags.mute_emails = True
+		self.addCleanup(
+			hooks.set_sale_price_list, frappe.db.get_single_value("Commera Settings", "sale_price_list")
+		)
+		hooks.set_sale_price_list(hooks.PRICE_LIST)
+		ensure_bank_account()
+		# Frappe 15 rolls back after the class, not after each test: nothing is inherited from the last one.
+		for settings_doctype in METHODS:
+			self.set_method(settings_doctype, only_customer_group="", payment_terms_template="")
+		for slug in ("transfer_before_shipping", "on_account"):
+			save_payment_integration(slug, 1, {})
+
+		self.item_code = self.create_item()
+		self.customer = self.create_customer()
+		self.contact_email = self.create_contact(self.customer)
+		self.quotation = self.create_cart_quotation()
+		self.shopper = self.create_shopper_user(self.contact_email)
+
+	def set_method(self, settings_doctype: str, **values):
+		settings = frappe.get_single(settings_doctype)
+		settings.update(values)
+		settings.save(ignore_permissions=True)
+
+	def offered(self, quotation=None) -> list[str]:
+		return get_checkout_payment_methods(quotation or self.quotation, strict=True)
+
+	def check_out(self, method: str = TRANSFER):
+		"""The buyer's own two requests: start the checkout, then confirm it on the confirmation page."""
+		frappe.set_user(self.shopper)
+		open_checkout(frappe.get_doc("Quotation", self.quotation.name), method)
+		result = resolve_checkout_payment(self.quotation.name, method)
+		frappe.set_user("Administrator")
+		orders = self.submitted_sales_orders(self.quotation.name)
+		self.assertEqual(len(orders), 1)
+		return result, frappe.get_doc("Sales Order", orders[0])
+
+
+class TestOfflineAudience(OfflineCase):
+	def test_an_enabled_method_is_offered_to_a_signed_in_buyer(self):
+		methods = self.offered()
+		self.assertIn(TRANSFER, methods)
+		self.assertIn(ACCOUNT, methods)
+
+	def test_on_account_is_never_offered_to_a_guest(self):
+		self.quotation.custom_guest_cart_key = "zz-guest"
+		methods = self.offered()
+		self.assertIn(TRANSFER, methods)
+		self.assertNotIn(ACCOUNT, methods)
+
+	def test_a_method_for_a_group_reaches_its_sub_groups_and_nobody_else(self):
+		parent = make_customer_group("ZZ Resellers", is_group=1)
+		child = make_customer_group("ZZ Gold Resellers", parent=parent)
+		other = make_customer_group("ZZ Retail")
+		self.set_method("On Account Payment Settings", only_customer_group=parent)
+
+		frappe.db.set_value("Customer", self.customer, "customer_group", child)
+		self.assertIn(ACCOUNT, self.offered())
+		frappe.db.set_value("Customer", self.customer, "customer_group", other)
+		self.assertNotIn(ACCOUNT, self.offered())
+		self.assertIn(TRANSFER, self.offered())
+
+	def test_a_group_method_is_hidden_from_a_guest_of_that_group(self):
+		group = make_customer_group("ZZ Retail")
+		frappe.db.set_value("Customer", self.customer, "customer_group", group)
+		self.set_method("Transfer Before Shipping Payment Settings", only_customer_group=group)
+		self.quotation.custom_guest_cart_key = "zz-guest"
+
+		self.assertNotIn(TRANSFER, self.offered())
+
+
+class TestOfflineOrders(OfflineCase):
+	def test_a_transfer_order_waits_on_hold_with_a_payment_request_and_no_invoice(self):
+		result, order = self.check_out(TRANSFER)
+
+		self.assertEqual(result["status"], "Paid")
+		self.assertEqual(order.status, "On Hold")
+		self.assertEqual(order.custom_ecommerce_payment_mode, TRANSFER)
+		self.assertFalse(frappe.db.exists("Sales Invoice Item", {"sales_order": order.name}))
+		request = payment_request_of(order.name)
+		self.assertEqual((request.docstatus, request.company), (1, order.company))
+		self.assertEqual(flt(request.grand_total), flt(order.rounded_total or order.grand_total))
+
+	def test_an_account_order_takes_the_method_s_payment_terms_and_ships_normally(self):
+		self.set_method("On Account Payment Settings", payment_terms_template=make_payment_terms())
+
+		_result, order = self.check_out(ACCOUNT)
+
+		self.assertNotEqual(order.status, "On Hold")
+		self.assertEqual(order.payment_terms_template, PAYMENT_TERMS)
+		self.assertEqual(
+			getdate(order.payment_schedule[0].due_date), getdate(add_days(order.transaction_date, 30))
+		)
+		self.assertIsNone(payment_request_of(order.name))
+
+	def test_the_invoice_of_an_account_order_keeps_its_terms(self):
+		self.set_method("On Account Payment Settings", payment_terms_template=make_payment_terms())
+		_result, order = self.check_out(ACCOUNT)
+
+		invoice = make_sales_invoice(order.name)
+		invoice.insert(ignore_permissions=True)
+
+		self.assertEqual(invoice.payment_terms_template, PAYMENT_TERMS)
+		self.assertEqual(getdate(invoice.due_date), getdate(add_days(invoice.posting_date, 30)))
+
+	def test_a_confirmation_the_buyer_never_started_places_nothing(self):
+		frappe.set_user(self.shopper)
+		with self.assertRaises(frappe.ValidationError):
+			resolve_checkout_payment(self.quotation.name, ACCOUNT)
+		self.assertEqual(self.submitted_sales_orders(self.quotation.name), [])
+
+	def test_a_second_confirmation_finds_the_first_order(self):
+		self.check_out(TRANSFER)
+		frappe.set_user(self.shopper)
+		again = resolve_checkout_payment(self.quotation.name, TRANSFER)
+
+		self.assertEqual(again["status"], "Paid")
+		self.assertEqual(len(self.submitted_sales_orders(self.quotation.name)), 1)
+
+	def test_the_sdk_completes_the_method_the_buyer_chose(self):
+		from commera.sdk.checkout import get_payment_mode
+
+		frappe.set_user(self.shopper)
+		open_checkout(frappe.get_doc("Quotation", self.quotation.name), ACCOUNT)
+
+		self.assertEqual(get_payment_mode(self.quotation.name), ACCOUNT)
+
+
+class TestOfflineSettlement(OfflineCase):
+	def test_recording_the_money_releases_the_hold_and_closes_the_request(self):
+		_result, order = self.check_out(TRANSFER)
+
+		record_payment(order.name, flt(order.rounded_total or order.grand_total), "Wire Transfer")
+
+		order.reload()
+		self.assertNotEqual(order.status, "On Hold")
+		self.assertTrue(frappe.db.exists("Sales Invoice Item", {"sales_order": order.name, "docstatus": 1}))
+		self.assertEqual(payment_request_of(order.name).status, "Paid")
+
+	def test_a_part_payment_keeps_the_order_on_hold(self):
+		_result, order = self.check_out(TRANSFER)
+
+		record_payment(order.name, 1, "Wire Transfer")
+
+		self.assertEqual(frappe.db.get_value("Sales Order", order.name, "status"), "On Hold")
+		self.assertEqual(payment_request_of(order.name).status, "Requested")
+
+	def test_money_booked_on_the_order_releases_it(self):
+		_result, order = self.check_out(TRANSFER)
+
+		payment = get_payment_entry("Sales Order", order.name)
+		payment.reference_no = "ZZ-BANK-1"
+		payment.reference_date = getdate()
+		payment.insert(ignore_permissions=True)
+		payment.submit()
+
+		self.assertNotEqual(frappe.db.get_value("Sales Order", order.name, "status"), "On Hold")
+		self.assertEqual(payment_request_of(order.name).status, "Paid")
+
+	def test_the_payment_request_button_books_the_money(self):
+		_result, order = self.check_out(TRANSFER)
+
+		offline.settle(payment_request_of(order.name).name)
+
+		self.assertEqual(payment_request_of(order.name).status, "Paid")
+		self.assertNotEqual(frappe.db.get_value("Sales Order", order.name, "status"), "On Hold")
+
+	def test_a_buyer_cannot_settle_their_own_request(self):
+		_result, order = self.check_out(TRANSFER)
+		request = payment_request_of(order.name).name
+		frappe.set_user(self.shopper)
+
+		with self.assertRaises(frappe.PermissionError):
+			offline.settle(request)
+
+
+class TestCheckoutTerms(OfflineCase):
+	def setUp(self):
+		super().setUp()
+		make_terms()
+		frappe.db.set_single_value("Commera Settings", "custom_checkout_terms", TERMS)
+
+	def test_no_payment_starts_before_the_terms_are_accepted(self):
+		frappe.set_user(self.shopper)
+		with self.assertRaisesRegex(frappe.ValidationError, "terms"):
+			open_checkout(frappe.get_doc("Quotation", self.quotation.name), TRANSFER)
+
+	def test_cash_on_delivery_needs_them_too(self):
+		frappe.db.set_single_value("Commera Settings", "cod_enabled", 1)
+		frappe.set_user(self.shopper)
+		with self.assertRaisesRegex(frappe.ValidationError, "terms"):
+			resolve_checkout_payment(self.quotation.name, "COD")
+
+	def test_the_checkout_shows_the_terms_to_accept(self):
+		html = frappe.render_template("templates/includes/neo_checkout_terms.html", {})
+
+		self.assertIn('type="checkbox" required', html)
+		self.assertIn("No returns after 14 days", html)
+		self.assertIn("accept_terms", html)
+
+	def test_the_checkout_shows_no_box_without_terms(self):
+		frappe.db.set_single_value("Commera Settings", "custom_checkout_terms", "")
+
+		html = frappe.render_template("templates/includes/neo_checkout_terms.html", {})
+
+		self.assertNotIn("checkbox", html)
+
+	def test_the_accepted_terms_travel_with_the_order(self):
+		frappe.set_user(self.shopper)
+		terms.record_acceptance(frappe.get_doc("Quotation", self.quotation.name))
+		open_checkout(frappe.get_doc("Quotation", self.quotation.name), TRANSFER)
+		resolve_checkout_payment(self.quotation.name, TRANSFER)
+		frappe.set_user("Administrator")
+
+		order = frappe.get_doc("Sales Order", self.submitted_sales_orders(self.quotation.name)[0])
+		self.assertEqual(order.tc_name, TERMS)
+		self.assertIn("No returns after 14 days", order.terms)
+		self.assertTrue(order.custom_terms_accepted_on)
+
+
+def payment_request_of(sales_order: str):
+	name = frappe.db.get_value(
+		"Payment Request", {"reference_doctype": "Sales Order", "reference_name": sales_order}
+	)
+	return frappe.get_doc("Payment Request", name) if name else None
+
+
+def make_customer_group(name: str, *, parent: str = "All Customer Groups", is_group: int = 0) -> str:
+	if not frappe.db.exists("Customer Group", name):
+		frappe.get_doc(
+			{
+				"doctype": "Customer Group",
+				"customer_group_name": name,
+				"parent_customer_group": parent,
+				"is_group": is_group,
+			}
+		).insert(ignore_permissions=True)
+	return name
+
+
+def make_payment_terms() -> str:
+	if not frappe.db.exists("Payment Terms Template", PAYMENT_TERMS):
+		frappe.get_doc(
+			{
+				"doctype": "Payment Terms Template",
+				"template_name": PAYMENT_TERMS,
+				"terms": [
+					{
+						"invoice_portion": 100,
+						"due_date_based_on": "Day(s) after invoice date",
+						"credit_days": 30,
+					}
+				],
+			}
+		).insert(ignore_permissions=True)
+	return PAYMENT_TERMS
+
+
+def make_terms():
+	if not frappe.db.exists("Terms and Conditions", TERMS):
+		frappe.get_doc(
+			{
+				"doctype": "Terms and Conditions",
+				"title": TERMS,
+				"selling": 1,
+				"terms": "No returns after 14 days.",
+			}
+		).insert(ignore_permissions=True)

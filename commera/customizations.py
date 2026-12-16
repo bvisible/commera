@@ -5,10 +5,13 @@ from frappe.custom.doctype.property_setter.property_setter import (
 	make_property_setter,
 )
 
+from commera import unplaced_payments  # //// Neoffice
+from commera.commera_b2b import customizations as b2b  # //// Neoffice
 from commera.commera_ecommerce import customizations as ecommerce
 from commera.shipping import customizations as shipping
 
-MODULES = (ecommerce, shipping)
+# //// Neoffice — offline payments, terms of sale, payments without an order.
+MODULES = (ecommerce, shipping, b2b, unplaced_payments)
 SALES_ORDER_LINKS = {"Gateway Payment Request": "ref_docname", "Tabby Payment Request": "ref_docname"}
 
 

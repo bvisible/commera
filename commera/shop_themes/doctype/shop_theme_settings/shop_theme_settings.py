@@ -63,6 +63,9 @@ DEFAULT_ROUTES = [
 		"template_path": "pages/account/orders/confirmation.html",
 		"requires_auth": 0,
 	},
+	# //// Neoffice — TWINT has no hosted page: the shop shows the QR code itself (commera_swiss_payments).
+	# //// requires_auth 0: a guest pays too, and the page's controller checks the payment is theirs.
+	{"url_pattern": r"^twint-pay$", "template_path": "pages/twint_pay.html", "requires_auth": 0},
 	{
 		"url_pattern": r"^account/wishlist$",
 		"template_path": "pages/account/wishlist.html",

@@ -143,11 +143,15 @@ class TestPaidMarketOrders(MarketCartTestCase):
 	def test_an_order_its_market_still_sells_gets_no_note(self):
 		self.assertIsNone(self.get_note(self.pay()))
 
+	# //// Neoffice — the money is taken: the request is flagged and the shop told, never retried.
 	def test_a_charge_that_does_not_match_the_cart_is_still_refused(self):
 		quotation = frappe.get_doc("Quotation", self.quotation.name)
-		with self.assertRaisesRegex(frappe.ValidationError, "reconcile or refund the payment"):
-			on_payment_request_update(self.make_payment_request(quotation, amount=250))
+		payment_request = self.make_payment_request(quotation, amount=250)
+		payment_request.add_comment = Mock()
+		on_payment_request_update(payment_request)
 
+		# //// Neoffice — flagged on the request instead of raised (unplaced_payments.py)
+		self.assertIn("reconcile or refund the payment", payment_request.db_set.call_args.args[1])
 		self.assertEqual(frappe.db.get_value("Quotation", quotation.name, "docstatus"), 0)
 
 	def pay(self):

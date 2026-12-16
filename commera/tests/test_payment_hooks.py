@@ -582,9 +582,13 @@ class TestPaymentHookIdempotency(IntegrationTestCase):
 		"""The same number in another currency is another amount."""
 		self.payment_request.db_set("currency_code", FOREIGN_CURRENCY, update_modified=False)
 
-		with self.assertRaisesRegex(frappe.ValidationError, f"collected in {FOREIGN_CURRENCY}"):
-			on_payment_request_update(self.payment_request)
+		# //// Neoffice — the money is taken: the request is flagged and the shop told, never retried.
+		on_payment_request_update(self.payment_request)
 
+		reason = frappe.db.get_value(
+			"Gateway Payment Request", self.payment_request.name, "custom_unplaced_reason"
+		)
+		self.assertIn(f"collected in {FOREIGN_CURRENCY}", reason)
 		self.assertEqual(self.submitted_sales_orders(), [])
 
 	def allow_multi_currency_invoices(self):
@@ -773,10 +777,12 @@ class TestPaymentHookIdempotency(IntegrationTestCase):
 
 		frappe.set_user(self.shopper)
 
-		with self.assertRaises(frappe.ValidationError):
-			confirm_payment(payment_request.name)
+		# //// Neoffice — the buyer is told the money arrived without an order, instead of an error.
+		result = confirm_payment(payment_request.name)
 
 		frappe.set_user("Administrator")
+		# //// Neoffice — paid, no order: the page is told so
+		self.assertEqual(result["status"], "Unplaced")
 		self.assertEqual(self.submitted_sales_orders(), [])
 		self.assertEqual(frappe.db.get_value("Quotation", self.quotation.name, "docstatus"), 0)
 

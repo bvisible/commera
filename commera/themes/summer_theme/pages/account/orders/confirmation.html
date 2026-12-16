@@ -54,6 +54,15 @@
 		</div>
 	</div>
 
+	<!-- //// Neoffice — money arrived but no order (unplaced_payments.py): never suggest paying again. -->
+	<div x-show="state === 'unplaced'" x-cloak role="alert">
+		<h4 class="mb-3">{{ _("Payment received") }}</h4>
+		<p class="mb-0">{{ _("Your payment has arrived, but your order could not be placed automatically. We will contact you. Please do not pay again.") }}</p>
+		<div class="mt-4 d-sm-flex gap-3 justify-content-center">
+			<a class="btn my-1 btn-secondary" href="{{ url('/products') | e }}">{{ _("Continue Shopping") }}</a>
+		</div>
+	</div>
+
 	<div x-show="state === 'failed'" x-cloak>
 		<div class="cancel-btn mx-auto m-b30"><i class="fa-solid fa-xmark" aria-hidden="true"></i></div>
 		<h4 class="mb-3">{{ _("Your payment did not go through") }}</h4>
@@ -175,6 +184,11 @@
 					}
 					if (["Not Paid", "Cancelled", "Expired"].includes(data.status)) {
 						this.state = "failed";
+						return;
+					}
+					// //// Neoffice — paid, no order: its own message (unplaced_payments.py).
+					if (data.status === "Unplaced") {
+						this.state = "unplaced";
 						return;
 					}
 					if (data.status !== "Paid") {

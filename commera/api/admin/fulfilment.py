@@ -15,6 +15,7 @@ from commera.api.payments import (
 	convert_invoice_amount,
 	keep_accepted_addresses,
 )
+from commera.commera_b2b.offline import OFFLINE_METHODS, transfer_hold_lifted  # //// Neoffice
 from commera.compat import make_delivery_note, make_sales_invoice
 from commera.core import COD_PAYMENT_MODE, latest_committed_reads, system_user_session
 
@@ -590,7 +591,8 @@ def read_fulfilment_events(sales_order: str, order, payments: list[dict], packag
 	for payment in payments:
 		if cstr(payment["at"])[:16] in has_payment_logs:
 			continue
-		is_online = order.custom_ecommerce_payment_mode != COD_PAYMENT_MODE
+		# //// Neoffice — a transfer or account payment was received, not paid online.
+		is_online = order.custom_ecommerce_payment_mode not in (COD_PAYMENT_MODE, *OFFLINE_METHODS)
 		label = (
 			_("{0} paid online · {1}").format(
 				format_amount(payment["amount"], order.currency), payment["method"]
@@ -1259,8 +1261,10 @@ def record_payment(sales_order: str, amount: float, method: str = "Cash"):
 		frappe.throw(_("Payment amount cannot exceed the due balance of {0}.").format(due))
 
 	display_method = cstr(method).strip() or _("Cash")
-	invoice = ensure_sales_invoice(order, paid_amount)
-	pe = submit_order_payment_entry(order, invoice, paid_amount, display_method)
+	# //// Neoffice — a transfer order waits On Hold, which ERPNext refuses to invoice (commera_b2b).
+	with transfer_hold_lifted(order):
+		invoice = ensure_sales_invoice(order, paid_amount)
+		pe = submit_order_payment_entry(order, invoice, paid_amount, display_method)
 
 	log_fulfilment_event(
 		order.name,

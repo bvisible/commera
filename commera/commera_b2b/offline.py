@@ -1,0 +1,251 @@
+# //// Neoffice — added file (no upstream equivalent). Paying without a gateway: before shipping, or on account.
+"""Offline settlements of the checkout (webshop's offline_payment.py, ported).
+
+A transfer order waits On Hold with a Payment Request until the money is in; an account order ships normally.
+"""
+
+from contextlib import contextmanager
+
+import frappe
+from bwh_payments_core.contract import PaymentGatewayBase
+from frappe import _, _lt
+from frappe.utils.data import flt
+
+from commera.commera_payment_gateways.connectors import PROFILE_DOCTYPE
+from commera.core import system_user_session
+from commera.roles import COMMERA_ADMIN
+
+TRANSFER = "Transfer Before Shipping"
+ACCOUNT = "On Account"
+OFFLINE_METHODS = (TRANSFER, ACCOUNT)
+# The buyer reads these names on the checkout, translated by sdk/checkout.py: listed for the template.
+METHOD_TITLES = (_lt("Transfer Before Shipping"), _lt("On Account"))
+# The method the buyer chose on the checkout, kept on the cart until the confirmation places it.
+CHOICE_FIELD = "custom_offline_method"
+SETTLING_ROLES = ("Accounts User", "Accounts Manager", "Sales User", "Sales Manager", "System Manager")
+
+
+class OfflineMethod(PaymentGatewayBase):
+	"""A method with no provider: the order is placed and the money comes later."""
+
+	commera_webhook = False
+
+	def create_session(self, amount, currency, reference=None, customer=None, return_url=None):
+		frappe.throw(_("{0} places the order without a payment page.").format(_(self.label)))
+
+	def get_payment_status(self, session_id: str) -> str:
+		return "Pending"
+
+	def refund_payment(self, session_id: str, amount: float, currency: str | None = None):
+		frappe.throw(_("Refund this order with a Payment Entry."))
+
+	def handle_webhook(self, payload: bytes, headers: dict):
+		return None
+
+
+class TransferBeforeShipping(OfflineMethod):
+	label = TRANSFER
+	description = "The order waits until the bank transfer arrives. Nothing ships before."
+
+
+class OnAccount(OfflineMethod):
+	label = ACCOUNT
+	description = "Signed-in customers buy now and pay on their invoice terms."
+
+
+def is_offline(payment_mode: str | None) -> bool:
+	return (payment_mode or "").strip() in OFFLINE_METHODS
+
+
+def get_payment_detail(method: str) -> str:
+	"""The line of the order e-mail saying how the order is to be paid."""
+	if method == ACCOUNT:
+		return _("Payable on account")
+	settings = get_method_settings(method)
+	return (settings and settings.get("instructions")) or _("To be paid by bank transfer before shipping")
+
+
+def get_method_settings(method: str):
+	settings_doctype = frappe.get_cached_value(PROFILE_DOCTYPE, method, "gateway_settings")
+	return frappe.get_cached_doc(settings_doctype) if settings_doctype else None
+
+
+def remember_offline_choice(quotation, method: str | None):
+	frappe.db.set_value("Quotation", quotation.name, CHOICE_FIELD, method or "", update_modified=False)
+	quotation.set(CHOICE_FIELD, method or "")
+
+
+def place_offline_order(quotation_name: str, method: str):
+	"""Place the cart's order outside any gateway, as the buyer chose it on the checkout."""
+	from commera.api import payments
+	from commera.commera_b2b.terms import require_accepted_terms
+
+	quotation = frappe.get_doc("Quotation", quotation_name)
+	# A crafted confirmation link must never order on a method the buyer did not choose.
+	if quotation.get(CHOICE_FIELD) != method:
+		payments.refuse_payment(_("Choose your payment method on the checkout page."), quotation_name)
+	payments.validate_persisted_address_countries(quotation)
+	payments.validate_cart_market(quotation)
+	payments.validate_reviewed_checkout(quotation)
+	require_accepted_terms(quotation)
+	quotation.flags.strict_plugin_fees = True
+	payments.update_delivery_charges(quotation)
+	payments.validate_cart(quotation)
+	if method not in payments.get_checkout_payment_methods(quotation, strict=True):
+		payments.refuse_payment(_("This payment method is not available for your order."), quotation_name)
+	payments.validate_invoice_currency(quotation)
+
+	with system_user_session(), payments.skip_auto_item_price():
+		payments.validate_cod_total(quotation)
+	sales_order = payments.place_order(quotation, method)
+	if method == TRANSFER:
+		with system_user_session():
+			hold_for_payment(sales_order)
+	return sales_order
+
+
+def set_order_payment_terms(sales_order, method: str):
+	"""ERPNext drops the template when it maps the cart: an account order takes its method's."""
+	settings = is_offline(method) and get_method_settings(method)
+	if settings and settings.payment_terms_template:
+		sales_order.payment_terms_template = settings.payment_terms_template
+		sales_order.set("payment_schedule", [])
+
+
+def take_order_terms(invoice, method=None):
+	"""Sales Invoice before_validate: a new invoice of an account order falls due as the order said."""
+	orders = list({row.sales_order for row in invoice.items if row.sales_order})
+	if not orders or invoice.get("is_return") or not invoice.is_new():
+		return
+	templates = frappe.get_all(
+		"Sales Order",
+		filters={
+			"name": ("in", orders),
+			"custom_ecommerce_payment_mode": ACCOUNT,
+			"payment_terms_template": ("is", "set"),
+		},
+		pluck="payment_terms_template",
+	)
+	if len(set(templates)) == 1:
+		invoice.payment_terms_template = templates[0]
+		invoice.set("payment_schedule", [])
+		invoice.due_date = None
+
+
+def hold_for_payment(sales_order):
+	sales_order.reload()
+	sales_order.update_status("On Hold")
+	raise_payment_request(sales_order)
+
+
+def raise_payment_request(sales_order) -> str:
+	"""The demand to pay: ERPNext's Payment Request on the order, never an invoice before the money."""
+	request = frappe.get_doc(
+		{
+			"doctype": "Payment Request",
+			"payment_request_type": "Inward",
+			"transaction_date": sales_order.transaction_date,
+			"reference_doctype": "Sales Order",
+			"reference_name": sales_order.name,
+			# Left out, ERPNext takes the default company and refuses an order of any other company.
+			"company": sales_order.company,
+			"party_type": "Customer",
+			"party": sales_order.customer,
+			"grand_total": flt(sales_order.rounded_total or sales_order.grand_total),
+			"currency": sales_order.currency,
+			# No gateway channel: ERPNext would otherwise e-mail a "pay online" link to a page we do not have.
+			"payment_channel": "",
+			"subject": _("Order {0}").format(sales_order.name),
+		}
+	)
+	request.flags.ignore_permissions = True
+	request.insert()
+	request.submit()
+	return request.name
+
+
+def get_open_request(sales_order_name: str) -> str | None:
+	return frappe.db.get_value(
+		"Payment Request",
+		{
+			"reference_doctype": "Sales Order",
+			"reference_name": sales_order_name,
+			"docstatus": 1,
+			"status": ("!=", "Paid"),
+		},
+		"name",
+	)
+
+
+def is_waiting_for_transfer(sales_order) -> bool:
+	return sales_order.custom_ecommerce_payment_mode == TRANSFER and sales_order.status == "On Hold"
+
+
+@contextmanager
+def transfer_hold_lifted(sales_order):
+	"""ERPNext refuses to invoice an order On Hold: lifted while the money is booked, back if some is due."""
+	from commera.api.admin.fulfilment import get_order_due
+
+	held = is_waiting_for_transfer(sales_order)
+	if held:
+		sales_order.update_status("Draft")
+	yield
+	if held:
+		sales_order.reload()
+		if get_order_due(sales_order) > 0 and sales_order.status != "On Hold":
+			sales_order.update_status("On Hold")
+
+
+def release_paid_transfer_order(sales_order_name: str):
+	"""Once the whole order is paid, it may ship: the hold goes and its Payment Request closes."""
+	from commera.api.admin.fulfilment import get_order_due
+
+	order = frappe.get_doc("Sales Order", sales_order_name)
+	if order.docstatus != 1 or order.custom_ecommerce_payment_mode != TRANSFER or get_order_due(order) > 0:
+		return
+	if order.status == "On Hold":
+		order.update_status("Draft")
+	if request := get_open_request(order.name):
+		frappe.db.set_value("Payment Request", request, {"status": "Paid", "outstanding_amount": 0})
+
+
+def release_orders_paid_by(payment_entry, method=None):
+	"""Payment Entry on_submit: money booked by hand or by a bank statement releases the order too."""
+	if payment_entry.payment_type != "Receive":
+		return
+	orders = {
+		row.reference_name for row in payment_entry.references if row.reference_doctype == "Sales Order"
+	}
+	invoices = [
+		row.reference_name for row in payment_entry.references if row.reference_doctype == "Sales Invoice"
+	]
+	if invoices:
+		orders.update(
+			frappe.get_all(
+				"Sales Invoice Item",
+				filters={"parent": ("in", invoices), "sales_order": ("is", "set")},
+				pluck="sales_order",
+			)
+		)
+	for order in sorted(orders):
+		release_paid_transfer_order(order)
+
+
+@frappe.whitelist(methods=["POST"])
+def settle(payment_request: str):
+	"""Book the money of a transfer order from its Payment Request: ERPNext's own "Set as Paid"
+	fails on an order On Hold."""
+	frappe.only_for((*SETTLING_ROLES, COMMERA_ADMIN))
+	request = frappe.get_doc("Payment Request", payment_request)
+	if request.docstatus != 1:
+		frappe.throw(_("This payment request is not submitted."))
+	if request.status == "Paid":
+		frappe.throw(_("This payment request is already settled."))
+	if request.reference_doctype == "Sales Order":
+		order = frappe.get_doc("Sales Order", request.reference_name)
+		if order.status == "On Hold":
+			order.update_status("Draft")
+
+	with system_user_session():
+		request.set_as_paid()
+	return {"status": frappe.db.get_value("Payment Request", payment_request, "status")}

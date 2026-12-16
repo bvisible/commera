@@ -1,0 +1,201 @@
+# //// Neoffice — added file (no upstream equivalent). The payments app's gateways (Payrexx, Wallee, TWINT) behind
+# //// Commera's checkout: the accounts, webhooks, refunds and bookkeeping the ERP already has.
+"""One Payment Intent per Gateway Payment Request. `payments` is imported lazily: a site may lack it."""
+
+from urllib.parse import quote
+
+import frappe
+from bwh_payments_core.contract import PaymentGatewayBase
+from bwh_payments_core.currency import to_minor_units
+from bwh_payments_core.models import CheckoutSession, RefundResult, WebhookEvent
+from frappe import _
+from frappe.utils import get_url
+from frappe.utils.data import flt
+
+REQUEST_DOCTYPE = "Gateway Payment Request"
+CONFIRMATION_PATH = "/account/orders/confirmation"
+CHECKOUT_PATH = "/cart/checkout"
+TWINT_PAGE_PATH = "/twint-pay"
+# A status the provider can still change. `failed` stays readable: a declined attempt can be followed by a paid one.
+CLOSED_INTENT_STATUSES = ("succeeded", "canceled", "refunded")
+READ_INTENT_STATUSES = ("processing", "succeeded", "failed", "canceled")
+REQUEST_STATUS = {"succeeded": "Paid", "refunded": "Paid", "failed": "Not Paid", "canceled": "Cancelled"}
+
+
+def has_payments() -> bool:
+	return "payments" in frappe.get_installed_apps()
+
+
+def confirmation_url(reference_id: str) -> str:
+	return get_url(f"{CONFIRMATION_PATH}?reference_id={quote(reference_id)}")
+
+
+class IntentGateway(PaymentGatewayBase):
+	# The provider calls the payments app's webhooks: the dashboard shows no Commera webhook address.
+	commera_webhook = False
+	channel: str
+	driver_modules: str
+
+	def validate_ready(self):
+		if not has_payments():
+			frappe.throw(_("{0} needs the Payments app on this site.").format(self.label))
+		if not self.find_provider():
+			frappe.throw(
+				_("No {0} account is set up yet: set it up in the Payments app first.").format(self.label)
+			)
+
+	def find_provider(self) -> str | None:
+		from payments.drivers.registry import pick_provider
+
+		return pick_provider(self.driver_modules, self.channel)
+
+	def create_session(
+		self,
+		amount: float,
+		currency: str,
+		reference: str | None = None,
+		customer: dict | None = None,
+		return_url: str | None = None,
+	) -> CheckoutSession:
+		from payments.api.intent import create_intent
+
+		self.validate_ready()
+		intent = create_intent(
+			provider=self.find_provider(),
+			channel=self.channel,
+			amount=to_minor_units(amount, currency),
+			currency=currency,
+			metadata=self.get_intent_metadata(reference, customer or {}),
+		)
+		# The request is not in the database yet when it asks for its session: the link is written afterwards.
+		frappe.db.set_value(
+			"Payment Intent",
+			intent["intent_name"],
+			{"reference_doctype": REQUEST_DOCTYPE, "reference_name": reference},
+			update_modified=False,
+		)
+		url = self.get_payment_url(intent, reference)
+		if intent["status"] == "failed" or not url:
+			frappe.log_error(
+				title="Payment could not be started",
+				message=f"{self.label} {intent['intent_name']}: {intent['error_code']} {intent['error_message']}",
+			)
+			frappe.throw(_("The payment could not be started. Please try again or choose another method."))
+		return CheckoutSession(session_id=intent["intent_name"], redirect_url=url)
+
+	def get_intent_metadata(self, reference: str | None, customer: dict) -> dict:
+		shop = frappe.db.get_single_value(
+			"Website Settings", "app_name"
+		) or frappe.defaults.get_global_default("company")
+		return {
+			"description": _("Order at {0}").format(shop),
+			"language": (frappe.local.lang or "en")[:2],
+		}
+
+	def get_payment_url(self, intent: dict, reference: str) -> str | None:
+		return (intent["next_action_payload"] or {}).get("url")
+
+	def get_payment_status(self, session_id: str) -> str:
+		intent = frappe.get_doc("Payment Intent", session_id)
+		if intent.status not in CLOSED_INTENT_STATUSES and intent.provider_intent_id:
+			self.read_provider(intent)
+		return REQUEST_STATUS.get(intent.status, "Pending")
+
+	def read_provider(self, intent):
+		from payments.drivers import registry
+
+		answer = registry.resolve_driver(intent.provider, intent.channel).get_status(
+			intent.provider_intent_id
+		)
+		# A provider that cannot be read says nothing about the money: the status stays as it was.
+		if answer.error_code or answer.status not in READ_INTENT_STATUSES:
+			return
+		intent.transition_to(answer.status, event_source="poll", ignore_invalid=True)
+		intent.reload()
+
+	def cancel_session(self, session_id: str) -> bool:
+		from payments.api.intent import cancel_intent
+
+		return cancel_intent(session_id, reason="cart_released")["status"] == "canceled"
+
+	def refund_payment(self, session_id: str, amount: float, currency: str | None = None) -> RefundResult:
+		from payments.api.intent import refund_intent
+
+		currency = currency or frappe.db.get_value("Payment Intent", session_id, "currency")
+		refunded = refund_intent(session_id, to_minor_units(amount, currency))
+		status = "succeeded" if refunded["status"] == "refunded" else refunded["status"]
+		return RefundResult(refund_id=session_id, status=status, amount=flt(amount))
+
+	def handle_webhook(self, payload: bytes, headers: dict) -> WebhookEvent | None:
+		# The providers call the payments app's webhooks; the intent's change reaches Commera from there (bridge.py).
+		return None
+
+	def get_transaction_ref(self, session_id: str) -> str | None:
+		return frappe.db.get_value("Payment Intent", session_id, "provider_intent_id")
+
+
+class PayrexxGateway(IntentGateway):
+	label = "Payrexx"
+	description = "Cards, TWINT and other methods through your Payrexx account."
+	docs_url = "/app/payrexx-setup-wizard"
+	channel = "payrexx_web"
+	driver_modules = "payments.drivers.payrexx.%"
+
+	def get_intent_metadata(self, reference: str | None, customer: dict) -> dict:
+		metadata = super().get_intent_metadata(reference, customer)
+		name = customer.get("name") or {}
+		fields = {
+			"forename": name.get("forenames"),
+			"surname": name.get("surname"),
+			"email": customer.get("email"),
+			"phone": customer.get("phone"),
+		}
+		# The hosted page refuses to submit without an email: what the shopper gave is filled in.
+		metadata["fields"] = {key: {"value": value} for key, value in fields.items() if value}
+		metadata["purpose"] = metadata["description"]
+		return metadata
+
+
+class WalleeGateway(IntentGateway):
+	label = "Wallee"
+	description = "Cards, TWINT and other methods through your Wallee account."
+	docs_url = "/app/wallee-setup-wizard"
+	channel = "wallee_web"
+	driver_modules = "payments.drivers.wallee.%"
+
+	def get_intent_metadata(self, reference: str | None, customer: dict) -> dict:
+		metadata = super().get_intent_metadata(reference, customer)
+		name = customer.get("name") or {}
+		address = customer.get("address") or {}
+		billing_address = {
+			"email_address": customer.get("email"),
+			"given_name": name.get("forenames"),
+			"family_name": name.get("surname"),
+			"street": address.get("line1"),
+			"city": address.get("city"),
+			"country": frappe.db.get_value("Country", address.get("country"), "code")
+			if address.get("country")
+			else None,
+		}
+		metadata["billing_address"] = {key: value for key, value in billing_address.items() if value}
+		# Wallee sends the buyer where the transaction says; Commera's confirmation reads the request by name.
+		metadata["success_url"] = confirmation_url(reference)
+		metadata["failed_url"] = get_url(CHECKOUT_PATH)
+		return metadata
+
+
+class TwintGateway(IntentGateway):
+	label = "TWINT"
+	description = "TWINT directly, with a QR code. Swiss francs only."
+	docs_url = "/app/twint-bridge-settings"
+	channel = "twint_web"
+	driver_modules = "payments.drivers.twint.%"
+
+	def supported_currencies(self) -> tuple[str, ...]:
+		return ("CHF",)
+
+	def get_payment_url(self, intent: dict, reference: str) -> str | None:
+		# TWINT has no hosted page: our page shows the QR code of the intent and waits for the payment.
+		if intent["status"] == "failed":
+			return None
+		return get_url(f"{TWINT_PAGE_PATH}?reference_id={quote(reference)}")

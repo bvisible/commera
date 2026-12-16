@@ -11,6 +11,7 @@ from commera.commera_ecommerce.doctype.commera_settings.navbar.navbar_manager im
 	seed_menu_when_empty,
 )
 from commera.commera_payment_gateways.connectors import get_available_payment_modes, validate_connectors
+from commera.commera_swiss_payments.accounting import wire_clearing_account  # //// Neoffice
 from commera.customizations import create_customizations
 from commera.dormant import is_active
 from commera.indexes import ensure_performance_indexes
@@ -172,6 +173,7 @@ def create_payment_modes():
 	payment_modes = dict.fromkeys(get_available_payment_modes(), "Bank")
 	payment_modes[COD_PAYMENT_MODE] = "Cash"
 	for mode_of_payment, payment_type in payment_modes.items():
+		wire_clearing_account(mode_of_payment)  # //// Neoffice — a Swiss provider keeps its clearing account
 		add_payment_mode(mode_of_payment, payment_type)
 
 

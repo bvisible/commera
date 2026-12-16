@@ -6,6 +6,7 @@ from frappe.utils import get_url
 
 from commera.api.admin.integrations import describe_integration, save_integration
 from commera.commera_payment_gateways.connectors import get_connector_class, get_connector_doctypes
+from commera.commera_swiss_payments.accounting import wire_clearing_account  # //// Neoffice
 from commera.migrate import add_payment_mode
 from commera.roles import COMMERA_ADMIN  # //// Neoffice
 
@@ -29,6 +30,8 @@ def add_gateway_payment_mode(integration):
 
 
 def add_gateway_setup(integration):
+	# //// Neoffice — a Swiss provider's money goes to its own clearing account, not to the cash account.
+	wire_clearing_account(integration["label"])
 	add_gateway_payment_mode(integration)
 	add_return_urls(integration["settings_doctype"])
 
@@ -69,7 +72,8 @@ def get_payment_entry(settings_doctype: str) -> dict:
 		"logo": connector.logo,
 		"profile_doctype": PROFILE_DOCTYPE,
 		"profile_settings_fieldname": PROFILE_SETTINGS_FIELDNAME,
-		"webhook_path": WEBHOOK_PATH,
+		# //// Neoffice — the Swiss gateways are called back on the payments app's webhooks, not on this one.
+		"webhook_path": WEBHOOK_PATH if getattr(connector, "commera_webhook", True) else None,
 		"on_enable": add_gateway_setup,
 		"field_defaults": get_return_urls,
 	}

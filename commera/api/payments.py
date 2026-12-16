@@ -43,6 +43,15 @@ from commera.checkout_hooks import (
 	filter_payment_methods,
 	get_cart_refusal,
 )
+
+# //// Neoffice — paying without a gateway, and the terms of sale (commera_b2b).
+from commera.commera_b2b.offline import (
+	is_offline,
+	place_offline_order,
+	remember_offline_choice,
+	set_order_payment_terms,
+)
+from commera.commera_b2b.terms import require_accepted_terms
 from commera.commera_ecommerce.doctype.commera_cart.commera_cart import (
 	clear_ordered_cart,
 	get_quantities_by_item_code,
@@ -88,9 +97,11 @@ from commera.order_access import get_order_link, set_order_access_key
 from commera.paid_checkout import keep_accepted_addresses, keep_accepted_checkout, note_checkout_changes
 from commera.plugin_events import fire_event, get_plugin_fieldnames
 from commera.sdk import STORE_ORDER_TYPE
+
 # //// Neoffice — see validate_delivery_available.
 from commera.shipping.coverage import get_store_shipping_rule, ships_to_address
 from commera.shipping.pricing import has_rule_options
+from commera.unplaced_payments import is_unplaced  # //// Neoffice
 from commera.utils import (
 	get_charge_account_head,
 	get_pickup_addresses,
@@ -206,6 +217,8 @@ def open_checkout(
 	update_delivery_charges(quotation)
 	validate_cart(quotation)
 	validate_expected_total(quotation, payment_mode, expected_total)
+	require_accepted_terms(quotation)  # //// Neoffice — terms of sale come first (commera_b2b)
+	remember_offline_choice(quotation, None)  # //// Neoffice — set again below when chosen offline
 	payment_methods = get_checkout_payment_methods(quotation, strict=True)
 
 	if is_cod(payment_mode):
@@ -234,6 +247,16 @@ def open_checkout(
 			currency=quotation.currency,
 		)
 	validate_invoice_currency(quotation)
+
+	# //// Neoffice — no gateway: the confirmation page places the order, as for cash on delivery.
+	if is_offline(gateway):
+		payable_total = get_payable_total(quotation, gateway)
+		frappe.cache.set_value(
+			get_cod_total_key(quotation.name), payable_total, expires_in_sec=COD_TOTAL_TTL_SECONDS
+		)
+		save_cod_review(quotation.name, payable_total if is_reviewed else None, quotation=quotation)
+		remember_offline_choice(quotation, gateway)
+		return {"order_url": get_confirmation_url(quotation.name, payment_mode=gateway)}
 
 	payment_request = frappe.get_doc(
 		{
@@ -582,6 +605,7 @@ def place_paid_order(quotation, payment_mode: str, gateway_amount=None, gateway_
 		sales_order = _make_sales_order(quotation.name, ignore_permissions=True)
 		keep_accepted_addresses(sales_order, quotation)
 		sales_order.custom_ecommerce_payment_mode = payment_mode
+		set_order_payment_terms(sales_order, payment_mode)  # //// Neoffice — on account (commera_b2b)
 		copy_delivery_option_to_order(quotation.name, sales_order)
 		set_delivery_date(sales_order)
 		fix_payment_schedule_dates(sales_order)
@@ -1121,7 +1145,7 @@ def resolve_checkout_payment(reference_id: str, payment_mode: str | None = None)
 	payment_request = get_gateway_payment_request(reference_id)
 	if payment_request:
 		validate_reference_owner(payment_request.ref_doctype, payment_request.ref_docname)
-		if is_cod(payment_mode):
+		if is_cod(payment_mode) or is_offline(payment_mode):  # //// Neoffice — nor on account
 			# payment_mode is attacker-controlled: without this, &payment_mode=COD double-books a paid cart.
 			refuse_payment(
 				_("A card payment is already in progress for this order."),
@@ -1131,6 +1155,9 @@ def resolve_checkout_payment(reference_id: str, payment_mode: str | None = None)
 		if payment_request.status == "Pending":
 			with system_user_session():
 				payment_request.sync_status()
+		# //// Neoffice — money taken but no order: the buyer is told, not shown an order.
+		if is_unplaced(payment_request):
+			return {"status": "Unplaced", **purchase_summary(payment_request)}
 		return {"status": payment_request.status, **purchase_summary(payment_request)}
 
 	validate_reference_owner("Quotation", reference_id)
@@ -1138,6 +1165,11 @@ def resolve_checkout_payment(reference_id: str, payment_mode: str | None = None)
 	# the order the first one placed instead of submitting the cart again.
 	if frappe.db.get_value("Quotation", reference_id, "docstatus", for_update=True) == 1:
 		return {"status": "Paid", **quotation_purchase_summary(reference_id)}
+
+	# //// Neoffice — a transfer or account order is placed here, on the method chosen at checkout.
+	if is_offline(payment_mode):
+		sales_order = place_offline_order(reference_id, payment_mode)
+		return {"status": "Paid", **sales_order_purchase_summary(sales_order)}
 
 	if not is_cod(payment_mode):
 		refuse_payment(_("No payment record found for this order."), reference_id)
@@ -1221,6 +1253,7 @@ def place_cod_order(quotation_name: str):
 	# A COD confirmation can be posted without opening checkout, after a market switch.
 	validate_cart_market(quotation)
 	validate_reviewed_checkout(quotation)
+	require_accepted_terms(quotation)  # //// Neoffice
 	shopper = get_order_shopper(quotation)
 	quotation.flags.strict_plugin_fees = True
 	update_delivery_charges(quotation)
