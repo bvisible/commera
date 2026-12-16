@@ -327,6 +327,7 @@ class CommeraSettings(Document):
 
 	@frappe.whitelist()
 	def enqueue_publish_all_variants(self, attribute: str):
+		self.check_permission("write")  # //// Neoffice — reading the settings is not writing the catalogue
 		log = create_configurator_log()
 		frappe.enqueue(
 			"commera.commera_ecommerce.doctype.commera_settings.commera_settings.generate_configurators_for_all_templates",
@@ -341,6 +342,7 @@ class CommeraSettings(Document):
 
 	@frappe.whitelist()
 	def sync_item_group_mapping_to_ecommerce_items(self):
+		self.check_permission("write")  # //// Neoffice
 		for mapping in self.ecommerce_item_group_mapping:
 			frappe.db.set_value(
 				"Style Attribute Variant",
@@ -356,6 +358,7 @@ class CommeraSettings(Document):
 		"""
 		from commera.install_summer_demo import get_currency_profile, get_demo_company, install_summer_demo
 
+		check_demo_allowed()  # //// Neoffice — it rewrites price lists, currencies and stock
 		# Refused here rather than in the job, so the merchant sees why nothing was seeded.
 		get_currency_profile(frappe.db.get_value("Company", get_demo_company(), "default_currency"))
 
@@ -373,6 +376,7 @@ class CommeraSettings(Document):
 		"""Publish all items to website"""
 		from commera.publish_demo_items import publish_all_demo_items
 
+		self.check_permission("write")  # //// Neoffice — it publishes every product
 		frappe.enqueue(
 			publish_all_demo_items,
 			queue="default",
@@ -530,3 +534,13 @@ def validate_store_price_list(doc, method=None):
 					doc.name, settings.meta.get_label(fieldname), get_store_currency(settings.company)
 				)
 			)
+
+
+# //// Neoffice — the Desk button had no guard: any desk account could run the seeder on a live ERP.
+def check_demo_allowed():
+	from commera.api.admin.settings import has_real_books
+
+	if frappe.session.user != "Administrator" and "System Manager" not in frappe.get_roles():
+		raise frappe.PermissionError
+	if has_real_books():
+		frappe.throw(frappe._("This site already keeps real accounts. Demo data would overwrite its setup."))

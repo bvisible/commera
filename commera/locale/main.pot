@@ -26111,3 +26111,7 @@ msgstr ""
 #: commera/themes/commera_standard/sections/main_product.html:125
 msgid "Another amount"
 msgstr ""
+
+#: commera/commera_ecommerce/doctype/commera_settings/commera_settings.py
+msgid "This site already keeps real accounts. Demo data would overwrite its setup."
+msgstr ""

@@ -266,7 +266,7 @@ def get_advanced_settings():
 	return {
 		"groups": groups,
 		"child_tables": child_tables,
-		"can_install_demo_data": not has_real_orders(),
+		"can_install_demo_data": not has_real_books(),  # //// Neoffice
 	}
 
 
@@ -291,6 +291,21 @@ def has_real_orders() -> bool:
 		"Sales Order", {"custom_analytics_session_id": ("like", f"{SESSION_PREFIX}%")}
 	) + frappe.db.count("Sales Order", {"custom_analytics_session_id": ("like", f"{LEGACY_SESSION_PREFIX}%")})
 	return total_orders > seeded_orders
+
+
+# //// Neoffice — a company that invoices without the shop has no Sales Order, but real accounts all the same.
+def has_real_books() -> bool:
+	"""Orders of the shop, or accounting entries on a site the demo never seeded."""
+	if has_real_orders():
+		return True
+	return not has_seeded_orders() and bool(frappe.db.exists("GL Entry", {"is_cancelled": 0}))
+
+
+def has_seeded_orders() -> bool:  # //// Neoffice
+	return any(
+		frappe.db.count("Sales Order", {"custom_analytics_session_id": ("like", f"{prefix}%")})
+		for prefix in (SESSION_PREFIX, LEGACY_SESSION_PREFIX)
+	)
 
 
 @frappe.whitelist(methods=["POST"])

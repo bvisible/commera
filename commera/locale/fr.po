@@ -20643,3 +20643,7 @@ msgstr "Votre carte cadeau : il reste {0}"
 #: commera/commera_loyalty/doctype/commera_gift_card_settings/commera_gift_card_settings.json:44
 msgid "Zero: the card never expires."
 msgstr "Zéro : la carte n'expire jamais."
+
+#: commera/commera_ecommerce/doctype/commera_settings/commera_settings.py
+msgid "This site already keeps real accounts. Demo data would overwrite its setup."
+msgstr "Ce site contient déjà de vraies écritures comptables. Les données de démonstration écraseraient sa configuration."
