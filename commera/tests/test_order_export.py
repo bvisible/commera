@@ -111,7 +111,10 @@ class TestOrderExport(IntegrationTestCase):
 
 		self.assertIn(function, frappe.whitelisted)
 		self.assertNotIn(function, frappe.guest_methods)
-		self.assertEqual(frappe.allowed_http_methods_for_whitelisted_func[function], ["GET"])
+		# A list, a tuple, or GET with QUERY: each Frappe keeps the methods in its own form. None of them writes.
+		methods = set(frappe.allowed_http_methods_for_whitelisted_func[function])
+		self.assertIn("GET", methods)
+		self.assertFalse(methods & {"POST", "PUT", "PATCH", "DELETE"}, methods)
 
 	def test_the_order_page_offers_the_download_to_its_owner_only(self):
 		owner = {"is_owner": True, "order": {"name": self.sales_order.name}}

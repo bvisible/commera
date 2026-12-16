@@ -4,7 +4,10 @@ quote mode, maintenance — proved on the pages and the API, as a visitor, a por
 
 import ast
 import re
+import sys
+from importlib.util import find_spec
 from pathlib import Path
+from unittest import skipUnless
 from unittest.mock import patch
 
 import frappe
@@ -311,10 +314,16 @@ class TestTheWebsiteSearchDoesNotListAClosedShop(PageCase):
 			with self.subTest(user=user):
 				self.assertEqual(self.search(user), ["products/shirts", "about"])
 
+	def test_a_frappe_without_a_website_search_still_answers(self):
+		"""Frappe 16 has no frappe.www.search, and the guard is set before every request."""
+		with patch.dict(sys.modules, {"frappe.www.search": None}):
+			with patch.object(storefront_access, "install_old_shop_guards") as old_shop:
+				storefront_access.install_site_search_guard()
+		old_shop.assert_called_once_with()
+
+	@skipUnless(find_spec("frappe.www.search"), "this Frappe has no website search")
 	def test_the_search_the_website_page_and_the_method_read_is_guarded(self):
 		import frappe.www.search as site_search
-
-		from commera import storefront_access
 
 		storefront_access.install_site_search_guard()
 		storefront_access.install_site_search_guard()

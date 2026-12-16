@@ -100,9 +100,11 @@ def guard_site_search(web_search):
 def install_site_search_guard():
 	"""before_request: wrap the website search once per process. frappe.www.search imported `web_search` by name, so
 	the page (/search?q=) and the method (get_search_results) both read the module's own copy."""
-	import frappe.www.search as site_search
-
-	if not getattr(site_search.web_search, "closes_the_shop", False):
+	try:
+		import frappe.www.search as site_search
+	except ImportError:  # //// Neoffice — Frappe 16 has no website search: nothing to guard there
+		site_search = None
+	if site_search and not getattr(site_search.web_search, "closes_the_shop", False):
 		site_search.web_search = guard_site_search(site_search.web_search)
 	install_old_shop_guards()
 
