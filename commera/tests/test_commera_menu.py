@@ -12,6 +12,7 @@ from commera.commera_ecommerce.doctype.commera_menu.commera_menu import (
 	THEME_SETTINGS,
 	get_menu_tree,
 )
+
 # //// Neoffice — the shop's places take menus of the site
 from commera.commera_ecommerce.doctype.commera_menu.menu_links import (
 	clear_menu_tree_cache,
@@ -24,6 +25,8 @@ from commera.tests.builder_header_support import without_builder_header
 from commera.www import footer_editor_preview, navbar_editor_preview
 
 PREFIX = "Test CM"
+# //// Neoffice — the second CI lane runs the upstream Builder, which has no site menus
+NO_SITE_MENUS = "the Builder installed here has no site menus"
 
 
 class CommeraMenuTestCase(IntegrationTestCase):
@@ -166,7 +169,7 @@ class TestMenuEditing(CommeraMenuTestCase):
 	def test_a_spare_menu_is_deleted_with_its_entries(self):
 		spare = self.make_menu()
 		self.add(spare, "Tab")
-# //// Neoffice — the shop's places take menus of the site
+		# //// Neoffice — the shop's places take menus of the site
 
 		menus.delete_menu(spare)
 
@@ -275,6 +278,9 @@ class TestMenuLinks(CommeraMenuTestCase):
 class TestThemeMenuSlots(CommeraMenuTestCase):
 	def setUp(self):
 		super().setUp()
+		# //// Neoffice — the places take menus of the site, which the upstream Builder does not have
+		if not frappe.db.exists("DocType", "Site Menu"):
+			self.skipTest(NO_SITE_MENUS)
 		self.switch_the_shop_on()
 		# the places of a shop set up before name its own menus until they are moved; here each test fills them
 		for slot in ("header_menu", "footer_menu"):

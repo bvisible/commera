@@ -2,9 +2,12 @@
 """The site's menus (Builder's Site Menu) on a shop: a category switched off is not in them, an entry can show its
 subcategories as the ERP arranges them, and the shop reads such a menu as it read its own."""
 
+import unittest
+from unittest.mock import patch
+
 import frappe
-from builder.site_menu import tree
 from frappe.custom.doctype.custom_field.custom_field import create_custom_fields
+from frappe.website import utils as website_utils
 
 from commera.commera_ecommerce.doctype.commera_menu.commera_menu import (
 	create_entry,
@@ -16,12 +19,19 @@ from commera.tests import test_shop_category_tree as category_case
 from commera.tests.test_category_pages import CategoryCase
 from commera.webshop_catalog.fields import install_fields
 
+# //// Neoffice — the second CI lane runs the upstream Builder, which has no site menus: nothing here runs there
+try:
+	from builder.site_menu import tree
+except ImportError:
+	tree = None
+
 
 def read(nodes):
 	"""What a reader of the shop's menu gets of each entry, level by level."""
 	return [(node["label"], node["href"], node["item_groups"], read(node["children"])) for node in nodes]
 
 
+@unittest.skipUnless(tree, "the Builder installed here has no site menus")
 class SiteMenuCase(CategoryCase):
 	"""Two categories under a parent, Commera on, and a menu of the site."""
 
@@ -139,11 +149,40 @@ class TestSiteMenuOnTheShop(SiteMenuCase):
 		self.category("Chairs", self.chairs)
 		self.drawn_before()
 
-		group = frappe.get_doc("Item Group", self.chairs)
-		group.custom_displayname = f"Seats {self.suffix}"
-		group.save(ignore_permissions=True)
+		# //// Neoffice — another installed app may clear the site's cache on a category: ours is asked for
+		with patch.object(
+			website_utils, "clear_website_cache", wraps=website_utils.clear_website_cache
+		) as drawn:
+			group = frappe.get_doc("Item Group", self.chairs)
+			group.custom_displayname = f"Seats {self.suffix}"
+			group.save(ignore_permissions=True)
 
+		drawn.assert_called()
 		self.assertIsNone(self.still_kept())
+
+	def test_a_category_removed_in_the_erp_draws_the_pages_again(self):
+		stools = self.make_group("Stools", self.parent)
+		self.category("Chairs", self.chairs)
+		self.drawn_before()
+
+		with patch.object(
+			website_utils, "clear_website_cache", wraps=website_utils.clear_website_cache
+		) as drawn:
+			frappe.delete_doc("Item Group", stools, ignore_permissions=True)
+
+		drawn.assert_called()
+		self.assertIsNone(self.still_kept())
+
+	def test_a_category_renamed_in_the_erp_keeps_its_entry(self):
+		# //// Neoffice — the entry holds the category's name as text, where the shop's own menu held a link
+		stools = self.make_group("Stools", self.parent)
+		both = self.category("Both", f"{self.tents}|{stools}")
+
+		frappe.rename_doc("Item Group", stools, f"Benches {self.suffix}", force=True)
+
+		self.assertEqual(
+			frappe.db.get_value("Site Menu", both, "link_value"), f"{self.tents}|Benches {self.suffix}"
+		)
 
 	def test_a_collection_changed_draws_the_pages_again(self):
 		self.add("Chairs", self.menu, link_type="collection", link_value=self.chairs_collection)

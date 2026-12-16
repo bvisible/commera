@@ -31,6 +31,8 @@ def kinds() -> dict:
 			"resolve": category_addresses,
 			"names": category_names,
 			"search": search_categories,
+			"doctype": "Item Group",
+			"separator": GROUPS,
 			"hidden": hidden_categories,
 			"branch": category_branches,
 			"branch_label": _("Show its subcategories"),
@@ -40,6 +42,7 @@ def kinds() -> dict:
 			"resolve": collection_addresses,
 			"names": collection_names,
 			"search": search_collections,
+			"doctype": COLLECTION,
 			"hidden": hidden_collections,
 		},
 		"product": {
@@ -47,17 +50,19 @@ def kinds() -> dict:
 			"resolve": product_addresses,
 			"names": product_names,
 			"search": search_products,
+			"doctype": "Style Attribute Configurator",
 		},
 		"brand": {
 			"label": _("Brand"),
 			"resolve": brand_addresses,
 			"names": brand_names,
 			"search": search_brands,
+			"doctype": "Brand",
 		},
 	}
 
 
-def forget_the_pages():
+def forget_the_pages(*_args, **_kwargs):
 	"""The site keeps the pages it draws for its visitors: with a menu that shows the catalogue, they are drawn again
 	when the catalogue changes, now and once the change is committed."""
 	if not frappe.db.exists("DocType", "Site Menu"):

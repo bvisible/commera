@@ -16,7 +16,12 @@ from commera.commera_ecommerce.doctype.commera_menu.commera_menu import (
 from commera.commera_ecommerce.doctype.commera_menu.site_menus import copy_of  # //// Neoffice
 from commera.localization.content import register
 from commera.patches import create_menus_from_categories_and_footer
-from commera.tests.test_commera_menu import PREFIX, CommeraMenuTestCase, find_by_label
+from commera.tests.test_commera_menu import (  # //// Neoffice — NO_SITE_MENUS
+	NO_SITE_MENUS,
+	PREFIX,
+	CommeraMenuTestCase,
+	find_by_label,
+)
 
 # Columns of the category tree a site had before collections became flat lists. A site that never had it lacks them.
 LEGACY_COLUMNS = {
@@ -165,6 +170,9 @@ class TestMenuPatch(CommeraMenuTestCase):
 		self.assertEqual(get_entry_count(menu), 0)
 
 	def test_the_patch_runs_twice_without_duplicating_and_points_empty_slots_at_its_menus(self):
+		# //// Neoffice — the places point at menus of the site, which the upstream Builder does not have
+		if not frappe.db.exists("DocType", "Site Menu"):
+			self.skipTest(NO_SITE_MENUS)
 		frappe.db.set_single_value(THEME_SETTINGS, {"header_menu": None, "footer_menu": None})
 		self.reset_caches()
 
@@ -184,6 +192,9 @@ class TestMenuPatch(CommeraMenuTestCase):
 		)
 
 	def test_the_patch_leaves_a_slot_the_merchant_already_picked(self):
+		# //// Neoffice — the places point at menus of the site, which the upstream Builder does not have
+		if not frappe.db.exists("DocType", "Site Menu"):
+			self.skipTest(NO_SITE_MENUS)
 		mine = create_menu(f"{PREFIX} {self.tag}", HEADER).name
 		frappe.db.set_single_value(THEME_SETTINGS, "header_menu", mine)
 		self.reset_caches()

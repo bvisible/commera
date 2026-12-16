@@ -285,16 +285,22 @@ doc_events = {
 			"commera.plugin_events.on_item_group_change",
 			"commera.discounts.preview.clear_item_tax_cache",
 			"commera.storefront_cache.bump_catalog_and_shop",
+			# //// Neoffice — the pages drawn with a site menu that shows the categories are drawn again
+			"commera.site_menu_links.forget_the_pages",
 		],
 		"on_trash": [
 			"commera.plugin_events.on_item_group_change",
 			"commera.discounts.preview.clear_item_tax_cache",
 			"commera.storefront_cache.bump_catalog_and_shop",
+			# //// Neoffice — the pages drawn with a site menu that shows the categories are drawn again
+			"commera.site_menu_links.forget_the_pages",
 		],
 		"after_rename": [
 			"commera.search.source_sync.on_collection_rename",
 			"commera.discounts.preview.clear_item_tax_cache",
 			"commera.storefront_cache.bump_catalog_and_shop",
+			# //// Neoffice — the pages drawn with a site menu that shows the categories are drawn again
+			"commera.site_menu_links.forget_the_pages",
 		],
 	},
 	"Shop Web Page": {
