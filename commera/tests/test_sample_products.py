@@ -2,7 +2,8 @@
 
 import frappe
 
-from commera.api.admin.catalog import get_product_chain
+# //// Neoffice — save_product_published: the merchant publishes a demo product by hand (test below).
+from commera.api.admin.catalog import get_product_chain, save_product_published
 from commera.api.admin.sample_products import (
 	SAMPLE_COLLECTION,
 	SAMPLE_FLAG,
@@ -31,7 +32,8 @@ class TestSampleProducts(ProductOnboardingTestCase):
 		frappe.db.rollback(save_point="sample_products_test")
 		super().tearDown()
 
-	def test_load_creates_published_flagged_products_with_photos(self):
+	# //// Neoffice — upstream's test expects them published.
+	def test_load_creates_unpublished_flagged_products_with_photos(self):
 		created = load_sample_products()["created"]
 
 		self.assertEqual({row["title"] for row in created}, SAMPLE_TITLES)
@@ -43,7 +45,8 @@ class TestSampleProducts(ProductOnboardingTestCase):
 				filters={"name": ["in", chain["variants"]]},
 				fields=["name", "is_published"],
 			)
-			self.assertTrue(all(variant.is_published for variant in variants), row["title"])
+			# //// Neoffice — a demo product is never a real article of the live shop until the merchant says so.
+			self.assertFalse(any(variant.is_published for variant in variants), row["title"])
 			self.assertTrue(
 				frappe.db.exists(
 					"Website Slideshow Item",
@@ -62,6 +65,15 @@ class TestSampleProducts(ProductOnboardingTestCase):
 			"Cozy Knit Cardigan Sweater - Pink - S",
 			frappe.get_all("Item", filters={"name": ["in", cardigan_items]}, pluck="item_name"),
 		)
+
+	# //// Neoffice — the way to show a demo product on the shop stays open: the merchant publishes it.
+	def test_a_demo_product_can_still_be_published_by_hand(self):
+		created = load_sample_products()["created"]
+
+		for row in created:
+			result, published = save_product_published(row["item_template"], 1)
+			self.assertFalse(result["skipped"], row["title"])
+			self.assertTrue(published, row["title"])
 
 	def test_a_second_load_is_refused(self):
 		load_sample_products()

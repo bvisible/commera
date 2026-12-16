@@ -11,7 +11,7 @@ from commera.api.admin.catalog import (
 	ensure_attribute_exists,
 	save_category,
 	save_product,
-	save_product_published,
+	# //// Neoffice — save_product_published is no longer imported: demo products stay drafts.
 )
 from commera.install_fashion_demo_data import FASHION_PRODUCTS, IMAGE_ROOT
 from commera.install_summer_demo import get_currency_profile, to_local_price
@@ -128,5 +128,6 @@ def save_sample_product(product, options, profile):
 			style_variant.append("images", {"image": f"{IMAGE_ROOT}/{image}"})
 		style_variant.save()
 
-	save_product_published(item_template, 1)
+	# //// Neoffice — upstream publishes them here: a demo product then sat in the live shop as a real article a
+	# //// visitor could order. It stays a draft, and the merchant publishes the ones they want to show.
 	return item_template
