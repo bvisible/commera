@@ -65,6 +65,8 @@ def after_install():
 	# install_app syncs before commera is in installed_apps, so our importable_doctypes hook is skipped.
 	sync_for("commera")
 	create_customizations()
+	# A site that is installed and never migrated (the CI site) needs the catalogue fields too: the lists read them.
+	install_active_fields()
 	ensure_performance_indexes()
 	create_payment_modes()
 	add_commera_roles()
