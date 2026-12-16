@@ -73,6 +73,13 @@ def list_pickup_locations() -> list[PickupLocation]:
 	)
 
 
+# //// Neoffice — see sdk/checkout.py refresh.
+@rate_limited_guest_api("POST", limit=600, seconds=60 * 60)
+@retry_on_deadlock
+def refresh() -> CheckoutState | None:
+	return checkout.refresh()
+
+
 @rate_limited_guest_api("POST", limit=100, seconds=60 * 60)
 @retry_on_deadlock
 def set_store_pickup(warehouse: str, email: str | None = None) -> CheckoutState:

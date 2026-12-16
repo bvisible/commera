@@ -101,6 +101,7 @@ API_CLASSES = {
 		"api.storefront.checkout.list_payment_methods",
 		"api.storefront.checkout.list_pickup_locations",
 		"api.storefront.checkout.list_shipping_options",
+		"api.storefront.checkout.refresh",  # //// Neoffice — sdk/checkout.py
 		"api.storefront.checkout.set_addresses",
 		"api.storefront.checkout.set_shipping_option",
 		"api.storefront.checkout.set_store_pickup",

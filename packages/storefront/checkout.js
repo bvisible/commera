@@ -4,6 +4,11 @@ export async function get() {
 	return get_request('checkout.get');
 }
 
+// //// Neoffice — the checkout brought to the cart as it is now (sdk/checkout.py refresh).
+export async function refresh() {
+	return post('checkout.refresh');
+}
+
 export async function set_addresses({
 	billing_address,
 	shipping_address,

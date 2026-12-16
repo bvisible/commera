@@ -970,7 +970,8 @@ function checkout(config) {
 				this.show_state(event.detail),
 			);
 			try {
-				this.state = await commera.checkout.get();
+				// //// Neoffice — the cart may have changed since the last step: bring the checkout to it first.
+				this.state = await commera.checkout.refresh();
 			} catch (error) {
 				this.sign_in_required = error.status === 403;
 				this.error = error.message;
@@ -1254,7 +1255,7 @@ function checkout(config) {
 			}
 			try {
 				await this.queue(async () => {
-					this.state = await commera.checkout.get();
+					this.state = await commera.checkout.refresh(); // //// Neoffice — the cart just changed
 					if (!this.editing_address) {
 						await this.load_options();
 					}
@@ -1352,8 +1353,8 @@ function checkout(config) {
 				() =>
 					this.queue(async () => {
 						this.state = await commera.checkout.set_shipping_option(option_id);
-						this.payment_methods =
-							await commera.checkout.list_payment_methods();
+						// //// Neoffice — the cart may have been brought in again: the option amounts follow it.
+						await this.load_options();
 					}),
 				`shipping:${option_id}`,
 			);

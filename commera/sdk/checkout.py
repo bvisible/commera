@@ -37,7 +37,7 @@ from commera.sdk.types import (
 	ShippingOptions,
 )
 from commera.utils import get_directions_url, get_pickup_addresses, get_pickup_warehouses
-from commera.www.cart.checkout import cart_needs_refresh
+from commera.www.cart.checkout import cart_needs_refresh, rebuild_checkout_cart  # //// Neoffice
 
 __all__ = [
 	"complete",
@@ -45,6 +45,7 @@ __all__ = [
 	"list_payment_methods",
 	"list_pickup_locations",
 	"list_shipping_options",
+	"refresh",  # //// Neoffice — see refresh()
 	"set_addresses",
 	"set_shipping_option",
 	"set_store_pickup",
@@ -77,6 +78,19 @@ NO_OPTIONS_REASONS = ("store_pickup", "connector_missing", "address_missing", "u
 
 def get() -> CheckoutState | None:
 	quotation = get_open_checkout()
+	return get_checkout_state(quotation) if quotation else None
+
+
+# //// Neoffice — the theme's checkout page reads the checkout itself: a cart changed since the last step left it
+# showing the old amounts, and the payment was refused with nothing on the page to move it on.
+def refresh() -> CheckoutState | None:
+	"""The checkout brought to the cart as it is now; a delivery option priced for the old cart is dropped."""
+	quotation = get_open_checkout()
+	if not quotation:
+		return None
+	if cart_needs_refresh(quotation):
+		rebuild_checkout_cart(quotation)
+		quotation = get_open_checkout()
 	return get_checkout_state(quotation) if quotation else None
 
 

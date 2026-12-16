@@ -44,6 +44,8 @@ const endpoint_calls = [
 		() => checkout.set_store_pickup({ warehouse: 'Stores - C' }),
 		{ warehouse: 'Stores - C' },
 	],
+	// //// Neoffice — see sdk/checkout.py refresh.
+	['checkout.refresh', 'POST', () => checkout.refresh(), {}],
 	[
 		'checkout.list_shipping_options',
 		'GET',

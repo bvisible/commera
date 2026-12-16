@@ -28,7 +28,9 @@ from commera.sdk.types import (
 	ShippingOption,
 	ShippingOptions,
 )
-from commera.tests import test_cart_checkout, test_plugin_events
+
+# //// Neoffice — see ignore_erp_rule_options.
+from commera.tests import ignore_erp_rule_options, test_cart_checkout, test_plugin_events
 from commera.tests.test_admin_orders import ensure_fiscal_year
 from commera.tests.test_cart_checkout import deadlock_once_after, roll_back_retries_to_a_savepoint
 from commera.tests.test_storefront_api import get_shopper_messages
@@ -68,6 +70,7 @@ class TestSdkCheckout(IntegrationTestCase):
 	def setUp(self):
 		self.addCleanup(frappe.set_user, "Administrator")
 		frappe.cache.delete_keys("rl:*127.0.0.1*")
+		ignore_erp_rule_options(self)  # //// Neoffice
 		self.shopper = self.create_shopper()
 		self.item = self.create_item(sale_rate=test_cart_checkout.SALE_RATE)
 		self.list_item(self.item)
@@ -263,6 +266,27 @@ class TestSdkCheckout(IntegrationTestCase):
 			checkout.set_shipping_option("ZZ Express")
 
 		self.assertEqual([row.qty for row in _get_cart_quotation().items], [3])
+
+	# //// Neoffice — the theme's checkout page showed a quotation older than the cart, which could not be paid.
+	def test_refresh_brings_a_changed_cart_into_checkout(self):
+		self.fill_cart()
+		checkout.set_addresses(BILLING_ADDRESS)
+		cart_sdk.add_lines([{"item_code": self.item, "qty": 2}])
+
+		state = checkout.refresh()
+
+		self.assertEqual([row.qty for row in _get_cart_quotation().items], [3])
+		self.assertEqual(state["version"], checkout.get()["version"])
+
+	# //// Neoffice — a checkout that still matches its cart keeps the option the buyer chose.
+	def test_refresh_leaves_a_matching_checkout_and_its_option(self):
+		self.fill_cart()
+		checkout.set_addresses(BILLING_ADDRESS)
+		with self.quote_express():
+			checkout.set_shipping_option("ZZ Express")
+			state = checkout.refresh()
+
+		self.assertEqual(state["shipping_option"], "ZZ Express")
 
 	def test_cash_on_delivery_is_listed_last(self):
 		self.set_commera_settings({"cod_enabled": 1, "cod_charge": 0})
