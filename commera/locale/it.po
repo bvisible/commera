@@ -22135,3 +22135,21 @@ msgstr "Prezzo definito dalla regola di spedizione ERP {0}"
 # //// Neoffice — delivery options priced by ERP Shipping Rules
 msgid "Priced by the ERP shipping rule {0}: weight, size, amount, countries and VAT."
 msgstr "Prezzo definito dalla regola di spedizione ERP {0}: peso, dimensioni, importo, paesi e IVA."
+
+#: commera/themes/commera_standard/components/product_reviews.html
+msgid "1 review"
+msgstr "1 recensione"
+
+#: commera/themes/commera_standard/components/product_reviews.html
+#, python-brace-format
+msgid "{0} reviews"
+msgstr "{0} recensioni"
+
+#: commera/themes/commera_standard/components/product_reviews.html
+#, python-brace-format
+msgid "{0} out of 5 stars"
+msgstr "{0} su 5 stelle"
+
+#: commera/themes/commera_standard/components/product_reviews.html
+msgid "Comment (optional)"
+msgstr "Commento (facoltativo)"

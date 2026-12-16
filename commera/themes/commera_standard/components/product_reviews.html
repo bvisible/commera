@@ -1,0 +1,94 @@
+{# //// Neoffice — added file (no upstream equivalent): the reviews of a product, read and written on its page. #}
+{# A visitor reads them and is asked to sign in; a signed-in customer writes one, shown once the shop accepts it. #}
+{% from "components/macros/icons.html" import icon, spinner %}
+
+{# Five stars filled up to `value`, an expression of the page's component. #}
+{% macro stars(value, size="size-4") %}
+<span class="flex gap-0.5" aria-hidden="true">{% for star in range(1, 6) %}<span :class="{{ value }} >= {{ star }} ? 'text-ink-gray-9 [&_svg]:fill-current' : 'text-ink-gray-4'">{{ icon("star", size) }}</span>{% endfor %}</span>
+{%- endmacro %}
+
+{% set is_guest = frappe.session.user == "Guest" %}
+<section id="reviews" x-data='neo_reviews({{ {"variant": product.id, "page": reviews} | tojson }})' class="section-x section-top scroll-mt-[calc(var(--header-height)+1rem)]">
+	<div class="grid gap-8 lg:grid-cols-[17rem_minmax(0,1fr)] lg:gap-16">
+		<div>
+			<h2 class="section-title">{{ _("Customer Reviews") }}</h2>
+			<div x-cloak x-show="review_count" class="mt-6">
+				<p class="flex items-center gap-3"><span class="tabular text-4xl font-semibold text-ink-gray-9" x-text="average_rating.toFixed(1)"></span>{{ stars("Math.round(average_rating)", "size-5") }}</p>
+				<p class="mt-1 text-base text-ink-gray-6" data-one="{{ _('1 review') }}" data-many="{{ _('{0} reviews') }}" x-text="review_count === 1 ? $el.dataset.one : $el.dataset.many.replace('{0}', review_count)"></p>
+				<ul class="mt-4 space-y-1.5">
+					{% for star in [5, 4, 3, 2, 1] %}
+					<li class="tabular flex items-center gap-2 text-base text-ink-gray-6">
+						<span class="w-2.5">{{ star }}</span>{{ icon("star", "size-3.5 fill-current") }}
+						<span class="h-1.5 flex-1 overflow-hidden rounded-full bg-surface-gray-2"><span class="block h-full bg-surface-gray-7" :style="{ width: percent({{ star }}) + '%' }"></span></span>
+						<span class="w-6 text-end" x-text="histogram[{{ star }}] || 0"></span>
+					</li>
+					{% endfor %}
+				</ul>
+			</div>
+			<div class="mt-6">
+				{% if is_guest %}
+				<button type="button" @click="$dispatch('open-auth')" class="button-secondary max-sm:w-full">{{ _("Sign in to write a review") }}</button>
+				{% else %}
+				<button type="button" x-show="!writing && !sent" @click="open_form()" class="button-secondary max-sm:w-full"><span x-show="!my_review">{{ _("Write a review") }}</span><span x-cloak x-show="my_review">{{ _("Edit your review") }}</span></button>
+				<p x-cloak x-show="!writing && (sent || (my_review && !my_review.is_published))" class="mt-3 text-base text-ink-gray-7" role="status">{{ _("Thanks! Your review is waiting for approval.") }}</p>
+				{% endif %}
+			</div>
+		</div>
+
+		<div class="min-w-0">
+			{% if not is_guest %}
+			<form x-cloak x-show="writing" x-collapse @submit.prevent="send()">
+				<div class="mb-8 space-y-4 rounded-2xl border border-outline-gray-2 p-5">
+					<fieldset>
+						<legend class="field-label">{{ _("Rating") }}</legend>
+						<div class="mt-2 flex gap-1">
+							{% for star in range(1, 6) %}
+							<label class="relative cursor-pointer rounded p-1 has-focus-visible:outline-2">
+								<input type="radio" name="rating" value="{{ star }}" x-model.number="form.rating" required class="absolute inset-0 cursor-pointer opacity-0">
+								<span aria-hidden="true" class="pointer-events-none" :class="form.rating >= {{ star }} ? 'text-ink-gray-9 [&_svg]:fill-current' : 'text-ink-gray-4'">{{ icon("star", "size-7") }}</span>
+								<span class="sr-only">{{ _("{0} out of 5 stars").format(star) }}</span>
+							</label>
+							{% endfor %}
+						</div>
+					</fieldset>
+					<label class="block">
+						<span class="field-label">{{ _("Review title (optional)") }}</span>
+						<input type="text" x-model="form.review_title" maxlength="140" class="field mt-2">
+					</label>
+					<label class="block">
+						<span class="field-label">{{ _("Comment (optional)") }}</span>
+						<textarea x-model="form.comment" maxlength="2000" rows="4" class="field mt-2 h-32! py-3"></textarea>
+					</label>
+					<p x-cloak x-show="error" x-text="error" class="text-base text-ink-red-7" role="alert"></p>
+					<div class="flex flex-wrap gap-2">
+						<button type="submit" :disabled="busy" :aria-busy="busy" class="button-primary relative max-sm:w-full aria-busy:text-transparent">{{ _("Submit Review") }}{{ spinner("busy", "size-5 text-on-brand", overlay=true) }}</button>
+						<button type="button" @click="writing = false" class="button-secondary max-sm:w-full">{{ _("Cancel") }}</button>
+					</div>
+				</div>
+			</form>
+			{% endif %}
+
+			<p x-show="!reviews.length" class="text-md text-ink-gray-6">{{ _("No reviews yet.") }}</p>
+			<ul class="divide-y divide-outline-gray-2">
+				<template x-for="review in reviews" :key="review.name">
+					<li class="py-5 first:pt-0">
+						<div class="flex flex-wrap items-center gap-x-3 gap-y-1">
+							{{ stars("review.rating") }}
+							<span class="sr-only" data-template="{{ _('{0} out of 5 stars') }}" x-text="$el.dataset.template.replace('{0}', review.rating)"></span>
+							<span x-show="review.verified_purchase" class="inline-flex h-6 items-center gap-1 rounded-full bg-surface-gray-2 px-2 text-xs font-semibold text-ink-gray-7">{{ icon("check", "size-3") }}{{ _("Verified Purchase") }}</span>
+						</div>
+						<p x-show="review.review_title" x-text="review.review_title" dir="auto" class="mt-2 text-md font-medium text-ink-gray-9 [overflow-wrap:anywhere]"></p>
+						<p x-show="review.comment" x-text="review.comment" dir="auto" class="mt-1 max-w-[62ch] whitespace-pre-line text-p-md text-ink-gray-7 [overflow-wrap:anywhere]"></p>
+						<p class="mt-2 text-base text-ink-gray-6"><bdi x-text="review.reviewer"></bdi> · <span x-text="commera.format.date(review.creation)"></span></p>
+						<div x-show="review.seller_reply" class="mt-3 rounded-lg bg-surface-gray-1 p-4">
+							<p class="text-base font-semibold text-ink-gray-8">{{ _("Seller reply") }}</p>
+							<p x-text="review.seller_reply" dir="auto" class="mt-1 max-w-[62ch] whitespace-pre-line text-p-md text-ink-gray-7"></p>
+						</div>
+					</li>
+				</template>
+			</ul>
+			<button type="button" x-cloak x-show="reviews.length < total" @click="load_more()" :disabled="loading" class="button-secondary mt-6">{{ _("Load more reviews") }}</button>
+			<p x-cloak x-show="load_error" x-text="load_error" class="mt-2 text-base text-ink-red-7" role="alert"></p>
+		</div>
+	</div>
+</section>

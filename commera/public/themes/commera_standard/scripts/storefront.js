@@ -285,6 +285,75 @@ function product_form(product) {
 	};
 }
 
+//// Neoffice — the reviews of the product page: read, write one, change your own.
+function neo_reviews({ variant, page }) {
+	return {
+		...page,
+		variant,
+		writing: false,
+		sent: false,
+		busy: false,
+		loading: false,
+		error: '',
+		load_error: '',
+		form: { rating: 0, review_title: '', comment: '' },
+
+		percent(star) {
+			return this.review_count
+				? Math.round(((this.histogram[star] || 0) * 100) / this.review_count)
+				: 0;
+		},
+
+		open_form() {
+			this.form = {
+				rating: this.my_review?.rating || 0,
+				review_title: this.my_review?.review_title || '',
+				comment: this.my_review?.comment || '',
+			};
+			this.error = '';
+			this.writing = true;
+		},
+
+		async send() {
+			this.busy = true;
+			this.error = '';
+			try {
+				if (this.my_review) {
+					// A changed review waits for the shop again, so it leaves the list.
+					const changed = await commera.reviews.update(
+						this.my_review.name,
+						this.form,
+					);
+					Object.assign(this, changed);
+				} else {
+					const name = await commera.reviews.submit(variant, this.form);
+					this.my_review = { name, ...this.form, is_published: false };
+				}
+				this.writing = false;
+				this.sent = true;
+			} catch (error) {
+				this.error = error.message;
+			} finally {
+				this.busy = false;
+			}
+		},
+
+		async load_more() {
+			this.loading = true;
+			this.load_error = '';
+			try {
+				const next = await commera.reviews.list(variant, this.reviews.length);
+				this.reviews = this.reviews.concat(next.reviews);
+				this.total = next.total;
+			} catch (error) {
+				this.load_error = error.message;
+			} finally {
+				this.loading = false;
+			}
+		},
+	};
+}
+
 function accordion(section_id) {
 	return {
 		open: 'description',

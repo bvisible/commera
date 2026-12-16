@@ -7,6 +7,7 @@ from commera import product_schema, seo
 from commera.localization import get_localization
 from commera.sdk import catalog, wishlist
 from commera.sdk.format import product_url, url
+from commera.www.products.details import get_reviews_for_context  # //// Neoffice
 
 cacheable_ssr = True
 ssr_query_params = frozenset({"size", "from"})
@@ -18,6 +19,8 @@ def get_context(context):
 		raise frappe.PageDoesNotExistError
 
 	context.product = product
+	# //// Neoffice — the reviews shown and written on the page.
+	context.reviews = get_reviews_for_context(product["id"])
 	context.in_wishlist = frappe.session.user != "Guest" and product["id"] in {
 		card["id"] for card in wishlist.get_wishlist()["products"]
 	}
@@ -99,6 +102,7 @@ def add_seo(context, product):
 			currency=product["currency"],
 			review_count=product["rating"]["count"],
 			average_rating=product["rating"]["average"],
+			reviews=context.reviews["reviews"],  # //// Neoffice — the review texts for search engines
 			variants=[{**variant, "sku": variant["id"]} for variant in product["variants"]],
 		),
 		seo.build_breadcrumb_json_ld(

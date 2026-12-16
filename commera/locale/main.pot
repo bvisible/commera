@@ -25666,3 +25666,21 @@ msgstr ""
 # //// Neoffice — delivery options priced by ERP Shipping Rules
 msgid "Priced by the ERP shipping rule {0}: weight, size, amount, countries and VAT."
 msgstr ""
+
+#: commera/themes/commera_standard/components/product_reviews.html
+msgid "1 review"
+msgstr ""
+
+#: commera/themes/commera_standard/components/product_reviews.html
+#, python-brace-format
+msgid "{0} reviews"
+msgstr ""
+
+#: commera/themes/commera_standard/components/product_reviews.html
+#, python-brace-format
+msgid "{0} out of 5 stars"
+msgstr ""
+
+#: commera/themes/commera_standard/components/product_reviews.html
+msgid "Comment (optional)"
+msgstr ""

@@ -9,6 +9,8 @@ export { localization, url } from './localization.js';
 export * as orders from './orders.js';
 export * as product from './product.js';
 export * as products from './products.js';
+//// Neoffice — the reviews of a product.
+export * as reviews from './reviews.js';
 export { StorefrontError } from './request.js';
 export * as search from './search.js';
 export * as shop from './shop.js';

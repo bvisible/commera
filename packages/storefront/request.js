@@ -17,7 +17,8 @@ export class StorefrontError extends Error {
 	}
 }
 
-export async function get(method, params = {}) {
+//// Neoffice — `root` for the endpoints that are not under the storefront API (reviews.js).
+export async function get(method, params = {}, root = API_ROOT) {
 	const query = new URLSearchParams();
 	for (const [key, value] of Object.entries(with_localization(params))) {
 		if (value !== undefined && value !== null) {
@@ -25,11 +26,12 @@ export async function get(method, params = {}) {
 		}
 	}
 	const search = query.size ? `?${query}` : '';
-	return request(`${API_ROOT}.${method}${search}`, { method: 'GET' });
+	return request(`${root}.${method}${search}`, { method: 'GET' }); //// Neoffice
 }
 
-export async function post(method, params = {}) {
-	return request(`${API_ROOT}.${method}`, {
+//// Neoffice — `root`, as in get().
+export async function post(method, params = {}, root = API_ROOT) {
+	return request(`${root}.${method}`, {
 		method: 'POST',
 		headers: {
 			'Content-Type': 'application/json',

@@ -60,7 +60,8 @@
 			{# //// Neoffice — nothing to check out on a product on request. #}
 			{% if not (product.price_on_request or product.prices_hidden or product.quote_mode) %}<p class="mt-1.5 text-base text-ink-gray-6">{{ _("Shipping and taxes calculated at checkout.") }}</p>{% endif %}
 			{% if section.settings.show_rating and product.rating.count %}
-			<p class="mt-2 flex items-center gap-1.5 text-base text-ink-gray-6">{{ icon("star", "size-4 fill-current text-ink-gray-9") }}{{ _("{0} · {1} reviews").format(product.rating.average | round(1), product.rating.count) }}</p>
+			{# //// Neoffice — the rating leads to the reviews below. #}
+			<p class="mt-2 text-base text-ink-gray-6"><a{% if section.settings.show_reviews %} href="#reviews"{% endif %} class="inline-flex items-center gap-1.5{{ ' hover:underline' if section.settings.show_reviews }}">{{ icon("star", "size-4 fill-current text-ink-gray-9") }}{{ _("{0} · {1} reviews").format(product.rating.average | round(1), product.rating.count) }}</a></p>
 			{% endif %}
 
 			{% if colour_option %}
@@ -177,4 +178,6 @@
 	</div>
 	{% endif %}{# //// Neoffice — closes the price-on-request branch #}
 </section>
+{# //// Neoffice — the reviews of the product. #}
+{% if section.settings.show_reviews %}{% include "components/product_reviews.html" %}{% endif %}
 {% endif %}
