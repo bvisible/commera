@@ -11,6 +11,7 @@ import EmptyState from '../components/EmptyState.vue'
 import SearchInput from '../components/SearchInput.vue'
 import CollectionDialog from '../components/CollectionDialog.vue'
 import { useAdminRead, useAdminAction, trySubmit } from '../data/api'
+import { bootValue } from '../data/boot'
 import { __ } from '../data/translation'
 import { ia } from '../ia/store'
 import { useIsMobile } from '../utils/useIsMobile'
@@ -98,6 +99,10 @@ function productCount(count) {
   </AppPageHeader>
 
   <PageBody>
+    <!-- //// Neoffice — the difference with a category, where the dashboard has the Categories page. -->
+    <p v-if="bootValue('neoffice_theme', false)" class="mb-3 max-w-2xl text-p-base text-ink-gray-6">
+      {{ __('A collection is a selection of products. To sort your whole catalogue, use Categories.') }}
+    </p>
     <SearchInput v-model="query" class="w-full sm:w-56" :placeholder="__('Search collections')" />
 
     <ScrollArea orientation="horizontal" class="mt-3">

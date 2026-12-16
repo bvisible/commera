@@ -390,14 +390,15 @@ def get_product(handle: str, size: str | None = None) -> Product | None:
 
 def list_collections(menu_only: bool = True) -> list[Collection]:
 	if not menu_only:
-		return get_collection_shapes(
-			frappe.get_all(
-				"Commera Collection",
-				filters=COLLECTION_FILTERS,
-				fields=COLLECTION_FIELDS,
-				order_by="title asc",
-			)
+		rows = frappe.get_all(
+			"Commera Collection",
+			filters=COLLECTION_FILTERS,
+			fields=COLLECTION_FIELDS,
+			order_by="title asc",
 		)
+		# //// Neoffice — a category switched off has no page: its collection is listed nowhere.
+		hidden = webshop_category_pages.get_hidden_collections()
+		return get_collection_shapes([row for row in rows if row.name not in hidden])
 
 	from commera.shop_data import get_storefront_menu
 
@@ -423,6 +424,9 @@ def get_collection(handle: str) -> Collection | None:
 	if not rows:
 		# //// Neoffice — a parent item group has a page of its own (webshop_catalog/category_pages.py).
 		return webshop_category_pages.get_group_page(cstr(handle), get_seo)
+	# //// Neoffice — a category switched off has no page, nor has what sits under it.
+	if rows[0].name in webshop_category_pages.get_hidden_collections():
+		return None
 	collection = get_collection_shapes(rows)[0]
 	# //// Neoffice — the category's slideshow, where it has one.
 	collection.update(webshop_listing.get_collection_slides(rows[0].name))

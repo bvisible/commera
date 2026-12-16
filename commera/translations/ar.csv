@@ -4269,3 +4269,30 @@ The payment provider refused the refund: nothing was booked.,رفض مزوّد �
 {0} was already sent back at the provider and is not booked: refund exactly that amount to book it.,تمّت إعادة {0} بالفعل لدى مزوّد الدفع ولم تُسجَّل في الحسابات: استرجِع هذا المبلغ بالضبط لتسجيله.
 "{0} sent money back for {1}, on its own side. Nothing is booked yet: check the amount there, then use Refund on the order for exactly that amount.",أرسل {0} مالاً مقابل {1} من جهته. لم يُسجَّل شيء في الحسابات بعد: تحقّق من المبلغ هناك، ثم استخدم « استرداد » على الطلب لهذا المبلغ بالضبط.
 Money sent back at the provider: {0},مبلغ مسترَد لدى مزوّد الدفع: {0}
+1 item,منتج واحد,Shop category
+A category above it is hidden: visitors cannot reach it.,توجد فئة أعلى منها مخفية: لا يستطيع الزوار الوصول إليها.
+"A collection is a selection of products. To sort your whole catalogue, use Categories.",المجموعة اختيار من المنتجات. لترتيب الكتالوج كاملًا، استخدم «الفئات».
+Add category,إضافة فئة
+Add one to sort what you sell.,أضف فئة لترتيب ما تبيعه.
+Add subcategory,إضافة فئة فرعية
+"Also shown, to reach it: {0}",معروضة أيضًا للوصول إليها: {0}
+First level,المستوى الأول
+Fold the branch,طيّ الفرع
+It is shown on the shop as soon as products are filed under it.,تظهر في المتجر بمجرد إدراج منتجات ضمنها.
+Its address on the shop does not change.,عنوانها في المتجر لا يتغير.
+Move,نقل,Shop category
+"Move ""{0}""",نقل «{0}»
+Move under…,نقل تحت…
+New category,فئة جديدة
+No categories match that search,لا توجد فئات تطابق هذا البحث
+No categories yet,لا توجد فئات بعد
+No item,لا منتج,Shop category
+On the shop: {0},في المتجر: {0}
+Only holds categories,تحتوي على فئات فقط
+Only the first {0} are shown.,لا يُعرض سوى أول {0}.
+Open in the ERP,فتح في ERP
+Open the branch,فتح الفرع
+Out of reach,غير قابلة للوصول,Shop category
+This is the category tree of your ERP: the shop’s category pages and menu follow it. A collection is a selection you make by hand.,هذه شجرة الفئات في ERP: صفحات الفئات وقائمة المتجر تتبعها. المجموعة اختيار تقوم به يدويًا.
+Under,تحت,Shop category
+{0} items,{0} منتجات,Shop category

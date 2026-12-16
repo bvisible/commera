@@ -9,6 +9,7 @@ from commera.commera_ecommerce.doctype.commera_menu.menu_links import (
 	add_link_targets,
 	clear_unused_link_targets,
 	drop_dead_links,
+	drop_hidden_categories,  # //// Neoffice
 	get_item_groups_by_entry,
 	set_hrefs,
 )
@@ -215,6 +216,8 @@ def get_menu_tree(menu, enabled_only=False):
 		node["children"].sort(key=get_sort_key)
 	roots.sort(key=get_sort_key)
 
+	if enabled_only:
+		roots = drop_hidden_categories(roots)  # //// Neoffice
 	for root in roots:
 		set_hrefs(root, root["route_slug"])
 

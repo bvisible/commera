@@ -138,6 +138,16 @@ def get_page_slides() -> list[dict]:
 	return get_slides(frappe.db.get_single_value("Commera Settings", CATEGORIES_SLIDESHOW_FIELD))
 
 
+def in_tree_order(handles: list[str]) -> list[str]:
+	"""The categories as the category tree orders them: a category before what sits under it, the siblings by the
+	shop's weight. A collection that is no category of the tree keeps its place, after them."""
+	from commera.webshop_catalog import category_pages
+
+	nodes = category_pages.sorted_nodes(category_pages.get_tree())
+	positions = {node["handle"]: position for position, node in enumerate(nodes)}
+	return sorted(handles, key=lambda handle: positions.get(handle, len(positions)))
+
+
 def get_collection_tiles(group: str) -> list[dict]:
 	"""One tile per enabled collection of the group, counted as its own page counts it: a card that leads to an
 	empty page is never drawn."""
@@ -151,13 +161,15 @@ def get_collection_tiles(group: str) -> list[dict]:
 		pluck="route_slug",
 		order_by="title asc",
 	)
+	if group == CATEGORY_GROUP:
+		handles = in_tree_order(handles)
 	tiles = []
 	in_stock = opens_in_stock()
 	for handle in handles:
 		products = catalog.list_products(collection=handle, page_size=1, in_stock=in_stock)
-		if not products["total"]:
+		# A category switched off has no page, so it draws no card.
+		if not products["total"] or not (collection := catalog.get_collection(handle)):
 			continue
-		collection = catalog.get_collection(handle)
 		first = products["products"][0] if products["products"] else {}
 		tiles.append(
 			{

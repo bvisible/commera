@@ -188,6 +188,9 @@ class TestThemeContentOnTheShop(IsolatedOnboarding):
 			self.assertNotEqual(self.get_card()["title"], "Drucker")
 
 	def test_the_category_shows_the_german_name(self):
+		# //// Neoffice — where the site has the shop's switch, only a category ticked « On the shop » has a page.
+		if frappe.get_meta("Item Group").has_field("show_in_website"):
+			frappe.db.set_value("Item Group", self.item_group, "show_in_website", 1)
 		collection = add_category_collection(self.item_group)
 		slug = frappe.db.get_value("Commera Collection", collection, "route_slug")
 

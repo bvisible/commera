@@ -182,6 +182,9 @@ def add_item_group(label: str, parent: str, parent_label: str, is_group: bool) -
 	group.parent_item_group = parent
 	group.is_group = int(is_group)
 	take_vat_type(group)  # //// Neoffice — the category is born with its VAT and accounts
+	# //// Neoffice — the shop draws only the categories switched on (the webshop's switch, off by default, ignored
+	# on a site without it): upstream has no switch, and a category picked in the taxonomy would have no page.
+	group.show_in_website = 1
 	group.insert()
 	return group.name
 

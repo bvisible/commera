@@ -23339,3 +23339,122 @@ msgstr "{0} hat für {1} Geld zurückgeschickt, auf seiner Seite. Noch nichts is
 # //// Neoffice
 msgid "Money sent back at the provider: {0}"
 msgstr "Zurückerstattung beim Anbieter: {0}"
+
+#: dashboard/src/components/CategoryBranch.vue:24
+msgctxt "Shop category"
+msgid "1 item"
+msgstr "1 Artikel"
+
+#: dashboard/src/components/CategoryBranch.vue:60
+msgid "A category above it is hidden: visitors cannot reach it."
+msgstr "Eine übergeordnete Kategorie ist ausgeblendet: Besucher können sie nicht erreichen."
+
+#: dashboard/src/pages/Collections.vue:104
+msgid "A collection is a selection of products. To sort your whole catalogue, use Categories."
+msgstr "Eine Kollektion ist eine Auswahl von Produkten. Um Ihren gesamten Katalog zu sortieren, verwenden Sie Kategorien."
+
+#: dashboard/src/pages/Categories.vue:76 dashboard/src/pages/Categories.vue:120
+msgid "Add category"
+msgstr "Kategorie hinzufügen"
+
+#: dashboard/src/pages/Categories.vue:153
+msgid "Add one to sort what you sell."
+msgstr "Fügen Sie eine hinzu, um Ihr Sortiment zu ordnen."
+
+#: dashboard/src/pages/Categories.vue:101
+msgid "Add subcategory"
+msgstr "Unterkategorie hinzufügen"
+
+#: dashboard/src/pages/Categories.vue:56
+#, python-brace-format
+msgid "Also shown, to reach it: {0}"
+msgstr "Ebenfalls angezeigt, um sie zu erreichen: {0}"
+
+#: dashboard/src/pages/Categories.vue:64
+msgid "First level"
+msgstr "Erste Ebene"
+
+#: dashboard/src/components/CategoryBranch.vue:39
+msgid "Fold the branch"
+msgstr "Zweig einklappen"
+
+#: dashboard/src/pages/Categories.vue:74
+msgid "It is shown on the shop as soon as products are filed under it."
+msgstr "Sie wird im Shop angezeigt, sobald Produkte darin eingeordnet sind."
+
+#: dashboard/src/pages/Categories.vue:87
+msgid "Its address on the shop does not change."
+msgstr "Ihre Adresse im Shop ändert sich nicht."
+
+#: dashboard/src/pages/Categories.vue:89
+msgctxt "Shop category"
+msgid "Move"
+msgstr "Verschieben"
+
+#: dashboard/src/pages/Categories.vue:86
+#, python-brace-format
+msgid "Move \"{0}\""
+msgstr "« {0} » verschieben"
+
+#: dashboard/src/pages/Categories.vue:106
+msgid "Move under…"
+msgstr "Verschieben unter…"
+
+#: dashboard/src/pages/Categories.vue:73
+msgid "New category"
+msgstr "Neue Kategorie"
+
+#: dashboard/src/pages/Categories.vue:155
+msgid "No categories match that search"
+msgstr "Keine Kategorie entspricht dieser Suche"
+
+#: dashboard/src/pages/Categories.vue:152
+msgid "No categories yet"
+msgstr "Noch keine Kategorien"
+
+#: dashboard/src/components/CategoryBranch.vue:23
+msgctxt "Shop category"
+msgid "No item"
+msgstr "Kein Artikel"
+
+#: dashboard/src/components/CategoryBranch.vue:66
+#, python-brace-format
+msgid "On the shop: {0}"
+msgstr "Im Shop: {0}"
+
+#: dashboard/src/components/CategoryBranch.vue:51
+msgid "Only holds categories"
+msgstr "Enthält nur Kategorien"
+
+#: dashboard/src/pages/Categories.vue:156
+#, python-brace-format
+msgid "Only the first {0} are shown."
+msgstr "Nur die ersten {0} werden angezeigt."
+
+#: dashboard/src/pages/Categories.vue:108
+msgid "Open in the ERP"
+msgstr "Im ERP öffnen"
+
+#: dashboard/src/components/CategoryBranch.vue:39
+msgid "Open the branch"
+msgstr "Zweig öffnen"
+
+#: dashboard/src/components/CategoryBranch.vue:59
+msgctxt "Shop category"
+msgid "Out of reach"
+msgstr "Nicht erreichbar"
+
+#: dashboard/src/pages/Categories.vue:131
+msgid "This is the category tree of your ERP: the shop’s category pages and menu follow it. A collection is a selection you make by hand."
+msgstr "Dies ist die Kategorienstruktur Ihres ERP: Die Kategorieseiten und das Menü des Shops folgen ihr. Eine Kollektion ist eine Auswahl, die Sie von Hand treffen."
+
+#: dashboard/src/pages/Categories.vue:62
+msgctxt "Shop category"
+msgid "Under"
+msgstr "Unter"
+
+#: dashboard/src/components/CategoryBranch.vue:25
+#, python-brace-format
+msgctxt "Shop category"
+msgid "{0} items"
+msgstr "{0} Artikel"

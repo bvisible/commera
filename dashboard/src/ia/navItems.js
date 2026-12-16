@@ -1,3 +1,4 @@
+import { bootValue } from '../data/boot.js'
 import { __ } from '../data/translation.js'
 import { moduleIcon } from './moduleIcons.js'
 
@@ -9,6 +10,11 @@ export const REPORTS = [
   { label: __('Storefront'), icon: moduleIcon('storefront'), to: '/analytics/storefront', keywords: ['report', 'sessions', 'funnel', 'traffic', 'visitors'] },
 ]
 
+// //// Neoffice — where the Categories page is, the words « category » lead there, not to the collections.
+function collectionWords(words) {
+  return bootValue('neoffice_theme', false) ? words.filter((word) => !word.startsWith('categor')) : words
+}
+
 export const NAV_ITEMS = {
   home: { label: __('Home'), icon: moduleIcon('home'), to: '/', keywords: ['overview', 'dashboard'] },
   orders: { label: __('Orders'), icon: moduleIcon('orders'), to: '/orders', keywords: ['sales', 'fulfil', 'shipments'] },
@@ -18,7 +24,9 @@ export const NAV_ITEMS = {
   // itself holds nothing, so opening it lands on the first report.
   analytics: { label: __('Analytics'), icon: moduleIcon('analytics'), to: '/analytics', children: REPORTS },
   products: { label: __('Products'), icon: moduleIcon('products'), to: '/products', keywords: ['catalogue', 'catalog', 'items'] },
-  collections: { label: __('Collections'), icon: moduleIcon('collections'), to: '/collections', keywords: ['category', 'categories', 'group'] },
+  // //// Neoffice — the ERP's category tree (pages/Categories.vue).
+  categories: { label: __('Categories'), icon: moduleIcon('categories'), to: '/categories', keywords: ['category', 'tree'] },
+  collections: { label: __('Collections'), icon: moduleIcon('collections'), to: '/collections', keywords: collectionWords(['category', 'categories', 'group']) },
   attributes: { label: __('Options'), icon: moduleIcon('options'), to: '/attributes', keywords: ['attribute', 'variant', 'option', 'size', 'colour', 'color'] },
   theme: { label: __('Themes'), icon: moduleIcon('themes'), to: '/storefront/theme', keywords: ['design', 'brand', 'template', 'look'] },
   navigation: { label: __('Menus'), icon: moduleIcon('menus'), to: '/storefront/menus', keywords: ['menu', 'navigation', 'header', 'footer', 'links'] },
@@ -27,12 +35,19 @@ export const NAV_ITEMS = {
   reviews: { label: __('Reviews'), icon: moduleIcon('reviews'), to: '/reviews', keywords: ['ratings', 'feedback', 'testimonials', 'approve'] },
 }
 
+// //// Neoffice — only where neoffice_theme is (commera/www/commera.py says so on the boot): it carries the tree.
+const categoryItems = bootValue('neoffice_theme', false) ? [NAV_ITEMS.categories] : []
+
 export const CORE_SECTIONS = [
   {
     id: 'primary',
     items: [NAV_ITEMS.home, NAV_ITEMS.orders, NAV_ITEMS.customers, NAV_ITEMS.discounts, NAV_ITEMS.analytics],
   },
-  { id: 'catalog', label: __('Catalog'), items: [NAV_ITEMS.products, NAV_ITEMS.collections, NAV_ITEMS.attributes] },
+  {
+    id: 'catalog',
+    label: __('Catalog'),
+    items: [NAV_ITEMS.products, ...categoryItems, NAV_ITEMS.collections, NAV_ITEMS.attributes],
+  },
   {
     id: 'storefront',
     label: __('Storefront'),

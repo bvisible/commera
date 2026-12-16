@@ -56,6 +56,12 @@
 		<path class="soft-accent-line" d="m3 12 9 5 9-5"/>
 		<path d="m3 16 9 5 9-5"/>
 	</symbol>
+	<symbol id="icon-commera-categories-soft" viewBox="0 0 24 24" class="soft-icon">
+		<rect class="soft-body" x="3.25" y="3.25" width="9" height="6" rx="1.75"/>
+		<path d="M6 9.25v8.25a1 1 0 0 0 1 1h4.5M6 12.75h5.5"/>
+		<rect class="soft-body" x="11.5" y="10.75" width="9.25" height="4" rx="1.5"/>
+		<rect class="soft-accent" x="11.5" y="16.5" width="9.25" height="4" rx="1.5"/>
+	</symbol>
 	<symbol id="icon-commera-options-soft" viewBox="0 0 24 24" class="soft-icon">
 		<path d="M11 16.25h8.5a1 1 0 0 1 1 1v2.5a1 1 0 0 1-1 1H7"/>
 		<path class="soft-layer" d="M10 12.5 16 6.5l4 4-10 10Z"/>

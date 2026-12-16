@@ -61,7 +61,11 @@ def get_item_groups_by_entry(entry_names, parenttype="Commera Menu"):
 
 
 def add_link_targets(entries):
+	# //// Neoffice — the collection of a category switched off has no page: its menu entry is a dead link too.
+	from commera.webshop_catalog.category_pages import get_hidden_collections
+
 	collections = get_linked_collections(link_targets(entries, "Collection", "link_collection"))
+	hidden = get_hidden_collections() if collections else set()
 	products = get_linked_products(link_targets(entries, "Product", "link_product"))
 	pages = get_linked_pages(link_targets(entries, "Page", "link_page"))
 
@@ -70,7 +74,7 @@ def add_link_targets(entries):
 			collection = collections[entry.link_collection]
 			entry.link_label = collection.title
 			entry.link_route = collection.route_slug
-			entry.link_resolved = collection.enabled
+			entry.link_resolved = collection.enabled and collection.name not in hidden  # //// Neoffice
 		elif entry.link_type == "Product" and entry.link_product in products:
 			product = products[entry.link_product]
 			entry.link_label = product.label
@@ -138,6 +142,25 @@ def get_linked_pages(names):
 			"Shop Web Page", filters={"name": ["in", names]}, fields=["name", "route", "published"]
 		)
 	}
+
+
+# //// Neoffice — the shop's categories (webshop_catalog/category_pages.py).
+def drop_hidden_categories(nodes):
+	"""The menu without the categories switched off: an entry that links only those leaves, with what sits under it."""
+	from commera.webshop_catalog.category_pages import get_hidden_groups
+
+	hidden = get_hidden_groups()
+	if not hidden:
+		return nodes
+	kept = []
+	for node in nodes:
+		if node["link_type"] == "Item Group" and node["item_groups"]:
+			node["item_groups"] = [group for group in node["item_groups"] if group not in hidden]
+			if not node["item_groups"]:
+				continue
+		node["children"] = drop_hidden_categories(node["children"])
+		kept.append(node)
+	return kept
 
 
 def drop_dead_links(nodes):

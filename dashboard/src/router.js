@@ -1,5 +1,5 @@
 import { createRouter, createWebHistory } from 'vue-router'
-import { isAdmin } from './data/boot'
+import { bootValue, isAdmin } from './data/boot'
 import { firstPageRoute, firstPluginRoute } from './ia/plugins'
 import { SETTINGS_TABS } from './ia/settings'
 import { attachSettingsRouter, DEFAULT_SETTINGS_TAB, failArrival, SETTINGS_ROUTE_NAME } from './ia/settingsRoute'
@@ -17,6 +17,13 @@ const routes = [
     path: '/collections/:id',
     name: 'CollectionDetail',
     redirect: (to) => ({ path: '/collections', query: { collection: to.params.id } }),
+  },
+  // //// Neoffice — the ERP's category tree (pages/Categories.vue): neoffice_theme reads and writes it.
+  {
+    path: '/categories',
+    name: 'Categories',
+    component: () => import('./pages/Categories.vue'),
+    beforeEnter: () => bootValue('neoffice_theme', false) || '/collections',
   },
   { path: '/attributes', name: 'Attributes', component: () => import('./pages/Attributes.vue') },
   { path: '/inventory', name: 'Inventory', component: () => import('./pages/Inventory.vue') },

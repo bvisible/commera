@@ -20,6 +20,11 @@ website_redirects = [
 	{"source": "/en-GB/(.*)", "target": r"/en/\1"},
 ]
 
+# //// Neoffice — neoffice_theme's Catégories screen draws the shop's category tree: Store Collections only holds
+# //// categories, and a change (a new order writes the weight without events) is drawn on the shop's pages at once.
+shop_category_holders = ["Store Collections"]
+shop_categories_changed = ["commera.storefront_cache.bump_catalog_and_shop"]
+
 # localize_request strips the language prefix and redirects before any path resolver runs. No
 # website_path_resolver here: Frappe keeps only the last app's, so ours would replace Builder's.
 before_request = [
@@ -270,6 +275,8 @@ doc_events = {
 		"on_trash": "commera.webshop_catalog.follow.on_website_item_change",
 	},
 	"Item Group": {
+		# //// Neoffice — a category made from the dashboard is on the shop (webshop_catalog/category_pages.py).
+		"before_insert": "commera.webshop_catalog.category_pages.show_new_category",
 		"before_validate": "commera.utils.set_item_group_displayname",
 		"on_update": [
 			"commera.product_collections.on_item_group_update",

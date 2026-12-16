@@ -46,6 +46,8 @@ class CategoryCase(IsolatedOnboarding):
 		group.parent_item_group = parent or self.get_root_group()
 		group.is_group = is_group
 		group.custom_displayname = group.item_group_name
+		# //// Neoffice — the shop draws only the categories switched on (where the site has the switch).
+		group.show_in_website = 1
 		return group.insert().name
 
 	def make_publishable(self, variant, item_codes):

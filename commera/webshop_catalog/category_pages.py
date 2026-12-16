@@ -3,6 +3,7 @@
 
 import frappe
 from frappe.query_builder import DocType
+from frappe.utils import cint
 from frappe.utils.nestedset import get_root_of
 
 from commera.storefront_cache import get_or_compute
@@ -20,9 +21,68 @@ def get_tree() -> list[dict]:
 	return get_or_compute("category_tree", None, ("catalog", "shop"), build_tree, ttl=CACHE_SECONDS)
 
 
-def build_tree() -> list[dict]:
-	"""The item group tree, pruned to the branches that hold a collection (a collection with no group stands alone)."""
+def get_holders() -> set[str]:
+	"""The groups that only hold categories and are none: the root, and Commera's Store Collections."""
 	from commera.product_collections import STORE_COLLECTIONS
+
+	return {get_root_of("Item Group"), STORE_COLLECTIONS}
+
+
+def get_hidden_groups() -> set[str]:
+	return set(
+		get_or_compute("hidden_groups", None, ("catalog", "shop"), find_hidden_groups, ttl=CACHE_SECONDS)
+	)
+
+
+def find_hidden_groups() -> list[str]:
+	"""The categories the shop does not show (the switch « On the shop » of neoffice_theme's Catégories screen, the
+	webshop's `show_in_website`): switched off, or under one that is. Empty on a site without the switch."""
+	if not frappe.get_meta("Item Group").has_field("show_in_website"):
+		return []
+	holders = get_holders()
+	hidden = set()
+	for name, parent, shown in frappe.get_all(
+		"Item Group",
+		fields=["name", "parent_item_group", "show_in_website"],
+		order_by="lft asc",
+		as_list=True,
+	):
+		if name not in holders and (parent in hidden or not cint(shown)):
+			hidden.add(name)
+	return sorted(hidden)
+
+
+def get_hidden_collections() -> set[str]:
+	"""The collections that are a hidden category: named as one (the tree attaches them by name) and not listed by the
+	merchant under « Collections », which keeps a selection of their own."""
+	return set(
+		get_or_compute(
+			"hidden_collections", None, ("catalog", "shop"), find_hidden_collections, ttl=CACHE_SECONDS
+		)
+	)
+
+
+def find_hidden_collections() -> list[str]:
+	from commera.webshop_catalog.listing import COLLECTION_GROUP, GROUP_FIELD
+
+	hidden = get_hidden_groups()
+	if not hidden:
+		return []
+	fields = ["name"]
+	if frappe.get_meta(COLLECTION).has_field(GROUP_FIELD):
+		fields.append(GROUP_FIELD)
+	rows = frappe.get_all(COLLECTION, filters={"title": ("in", list(hidden))}, fields=fields)
+	return [row.name for row in rows if row.get(GROUP_FIELD) != COLLECTION_GROUP]
+
+
+def node_order(node: dict) -> tuple[int, str]:
+	"""The order of the shop, as the Catégories screen sorts it: the heaviest first, then by name."""
+	return (-node["weight"], node["label"].casefold())
+
+
+def build_tree() -> list[dict]:
+	"""The item group tree, pruned to the branches that hold a collection (a collection with no group stands alone).
+	A hidden category is not on it, nor anything under it."""
 	from commera.shop_data import translate_categories
 
 	collections = frappe.get_all(
@@ -43,17 +103,28 @@ def build_tree() -> list[dict]:
 	for row, fields in zip(collections, translated, strict=True):
 		by_title.setdefault(row.title, (row, fields["label"]))
 
-	tops = {get_root_of("Item Group"), STORE_COLLECTIONS}
+	left_out = get_holders() | get_hidden_groups()
+	weighted = frappe.get_meta("Item Group").has_field("weightage")
 	nodes = {}
 	for group in frappe.get_all(
 		"Item Group",
-		fields=["name", "parent_item_group", "custom_displayname", "modified"],
+		fields=[
+			"name",
+			"parent_item_group",
+			"custom_displayname",
+			"modified",
+			*(["weightage"] if weighted else []),
+		],
 		order_by="lft asc",
 	):
-		if group.name not in tops:
+		if group.name not in left_out:
 			nodes[group.name] = new_node(group.name, group.custom_displayname or group.name, group.modified)
 			nodes[group.name]["parent_group"] = group.parent_item_group
+			nodes[group.name]["weight"] = cint(group.get("weightage"))
+	hidden_collections = get_hidden_collections()
 	for title, (row, label) in by_title.items():
+		if row.name in hidden_collections:
+			continue
 		node = nodes.get(title) or nodes.setdefault(title, new_node(title, label, row.modified))
 		node.update(handle=row.route_slug, label=label, collection=row.name, modified=row.modified)
 
@@ -61,7 +132,7 @@ def build_tree() -> list[dict]:
 	for node in nodes.values():
 		parent = nodes.get(node.pop("parent_group", None))
 		(parent["children"] if parent else roots).append(node)
-	roots = sorted(filter(None, (prune(node) for node in roots)), key=lambda node: node["label"].casefold())
+	roots = sorted(filter(None, (prune(node) for node in roots)), key=node_order)
 	set_handles(roots, {row.route_slug for row, _label in by_title.values()})
 	return roots
 
@@ -75,13 +146,14 @@ def new_node(group: str, label: str, modified) -> dict:
 		"collections": [],
 		"children": [],
 		"modified": modified,
+		"weight": 0,
 	}
 
 
 def prune(node: dict) -> dict | None:
 	"""The node with only the children that lead to a collection, or None when none does."""
 	children = [child for child in (prune(child) for child in node["children"]) if child]
-	node["children"] = sorted(children, key=lambda child: child["label"].casefold())
+	node["children"] = sorted(children, key=node_order)
 	node["collections"] = [
 		*([node["collection"]] if node["collection"] else []),
 		*(name for child in node["children"] for name in child["collections"]),
@@ -111,6 +183,14 @@ def find_node(handle: str | None) -> dict | None:
 	if not handle:
 		return None
 	return next((node for node in sorted_nodes(get_tree()) if node["handle"] == handle), None)
+
+
+def show_new_category(doc, method=None):
+	"""A category made from Commera is on the shop, as one added on the Catégories screen is: the switch is off by
+	default, and a product filed under it would have no category page to be found on."""
+	request = getattr(frappe.local, "request", None)
+	if request and "/commera.api.admin." in request.path and doc.meta.has_field("show_in_website"):
+		doc.show_in_website = 1
 
 
 def get_group_page(handle: str, get_seo) -> dict | None:

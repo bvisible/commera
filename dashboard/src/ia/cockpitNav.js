@@ -15,6 +15,7 @@ const ICON_OF = {
   '/analytics/inventory': 'warehouse',
   '/analytics/storefront': 'store',
   '/products': 'package',
+  '/categories': 'layout-grid',
   '/collections': 'gallery-vertical-end',
   '/attributes': 'sliders-horizontal',
   '/storefront/theme': 'sparkles',

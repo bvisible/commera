@@ -1,4 +1,5 @@
 import { openAddProduct } from '../data/addProduct.js'
+import { bootValue } from '../data/boot.js'
 import { __ } from '../data/translation.js'
 import { createRoute } from '../utils/useCreateQuery.js'
 import { openSettings } from './settingsRoute.js'
@@ -32,7 +33,7 @@ const CREATE_KEYWORDS = ['new', 'create', 'add']
 
 export const CREATE_COMMANDS = [
   { id: 'new-product', label: __('Add new product'), keywords: ['item', 'listing'], run: openAddProduct },
-  { id: 'new-collection', label: __('Add new collection'), keywords: ['category', 'group'], to: createRoute('/collections') },
+  { id: 'new-collection', label: __('Add new collection'), keywords: bootValue('neoffice_theme', false) ? ['group'] : ['category', 'group'], to: createRoute('/collections') }, // //// Neoffice — « category » is the Categories page
   { id: 'new-discount', label: __('Add new discount'), keywords: ['coupon', 'code', 'promo', 'offer'], to: createRoute('/discounts') },
   { id: 'new-attribute', label: __('Add new option'), keywords: ['attribute', 'variant', 'option', 'size', 'colour', 'color'], to: createRoute('/attributes') },
   { id: 'new-menu', label: __('Add new menu'), keywords: ['navigation', 'header', 'footer', 'links'], to: createRoute('/storefront/menus') },
