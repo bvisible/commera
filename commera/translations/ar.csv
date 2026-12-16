@@ -4132,6 +4132,17 @@ The one site-wide theme selector. Leave blank to render the storefront unthemed.
 The shape of product photos in grids. Use Square for products shot on white.,شكل صور المنتجات في الشبكات. استخدم «مربع» للمنتجات المصورة على خلفية بيضاء.
 Thumbnail position,موضع الصور المصغرة
 "When enabled, /foo/bar (and /ar/foo/bar) also looks for pages/foo/bar.html in the active theme if no route matches. Off by default: the route table is the supported surface.",عند التفعيل، يبحث المسار /foo/bar (وكذلك /ar/foo/bar) أيضًا عن pages/foo/bar.html في السمة النشطة إذا لم يطابق أي مسار. معطّل افتراضيًا: جدول المسارات هو الواجهة المعتمدة.
+An item with the code {0} already exists. Choose another code.,يوجد بالفعل صنف بالرمز {0}. اختر رمزاً آخر.
+The store keeps this product offline: {0},يُبقي المتجر هذا المنتج غير متصل: {0}
+Item code,رمز الصنف
+Use the title as the code,استخدام العنوان كرمز
+Buying price,سعر الشراء
+Unit,الوحدة
+Track stock,تتبّع المخزون
+Opening stock,المخزون الافتتاحي
+Change the item code to continue.,غيّر رمز الصنف للمتابعة.
+An item with this code already exists.,يوجد بالفعل صنف بهذا الرمز.
+Use {0} characters or fewer for the item code.,استخدم {0} حرفاً على الأكثر لرمز الصنف.
 Buyers are not offered your paid delivery prices or a cash-on-delivery fee: the store's Shipping Rule has no VAT template.,لا يُعرض على المشترين أسعار الشحن المدفوعة الخاصة بك ولا رسوم الدفع عند الاستلام: قاعدة الشحن الخاصة بالمتجر لا تملك قالب ضريبة القيمة المضافة.
 Buyers are not offered your paid delivery prices or a cash-on-delivery fee: the store has no Shipping Rule with a VAT template.,لا يُعرض على المشترين أسعار الشحن المدفوعة الخاصة بك ولا رسوم الدفع عند الاستلام: المتجر لا يملك أي قاعدة شحن بقالب ضريبة القيمة المضافة.
 The gift card of this cart no longer exists.,بطاقة الهدايا الخاصة بهذه السلة لم تعد موجودة.

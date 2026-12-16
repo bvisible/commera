@@ -10,7 +10,7 @@ from frappe import _
 from frappe.query_builder import Case, Order
 from frappe.query_builder.functions import Count, Sum
 from frappe.utils import add_days, create_batch, nowdate
-from frappe.utils.data import cint, cstr, flt
+from frappe.utils.data import cint, cstr, flt, strip_html  # //// Neoffice — strip_html: has_words
 from frappe.utils.nestedset import get_root_of
 from pypika.analytics import Count as WindowCount
 from pypika.terms import ExistsCriterion, PseudoColumn
@@ -48,6 +48,7 @@ from commera.product_collections import (
 	remove_collection_products,
 	save_legacy_collections,
 	set_collections,
+	sync_mirrored_categories,  # //// Neoffice — a product without options gets its page in save_product
 )
 from commera.product_options import (
 	MAX_PRODUCT_OPTIONS,
@@ -75,6 +76,7 @@ from commera.utils import (
 	get_product_covers,
 	get_store_currency,
 )
+from commera.webshop_catalog import website_items  # //// Neoffice — every product has its Website Item
 from commera.webshop_catalog.storefront import (
 	get_on_request_item_codes,  # //// Neoffice — see get_publish_blockers
 )
@@ -740,6 +742,8 @@ def get_product(item_template: str):
 	# //// Neoffice — imported here: the migration reads this module, so a top-level import is circular
 	from commera.webshop_catalog.follow import get_website_item
 
+	followed = get_website_item(item_template)
+
 	frappe.has_permission("Item", doc=item_template, ptype="read", throw=True)
 
 	template = frappe.db.get_value(
@@ -877,8 +881,9 @@ def get_product(item_template: str):
 			for row in variants
 		],
 		"recent_sales": get_recent_product_sales(item_codes),
-		# //// Neoffice — the Website Item the product follows: the screen says what is set there
-		"website_item": get_website_item(item_template),
+		# //// Neoffice — every product has a Website Item: the screen warns only when the one it follows holds content
+		# //// of its own, which replaces what is set here.
+		"website_item": followed if followed and website_items.has_own_content(followed) else None,
 	}
 
 
@@ -1822,6 +1827,8 @@ DEFAULT_OPTION_ATTRIBUTE = "Title"
 DEFAULT_OPTION_VALUE = "Standard"
 DEFAULT_SIZE_VALUE = "One Size"
 MAX_PRODUCT_VARIANTS = 100
+# //// Neoffice — the two axes a product's pages may have that the item itself need not carry.
+HIDDEN_AXIS_VALUES = {DEFAULT_OPTION_ATTRIBUTE: DEFAULT_OPTION_VALUE, SIZE_ATTRIBUTE: DEFAULT_SIZE_VALUE}
 MAX_CATEGORY_RESULTS = 100
 
 
@@ -1865,9 +1872,32 @@ def create_product(
 	sale_price: float | str | None = None,
 	combinations: list | str | None = None,
 	new_category: str | None = None,
+	# //// Neoffice — from here, the fields of the ERP's item window.
+	item_code: str | None = None,
+	description: str | None = None,
+	is_stock_item: int | str | None = None,
+	opening_stock: float | str | None = None,
+	warehouse: str | None = None,
+	buying_price: float | str | None = None,
+	stock_uom: str | None = None,
 ):
 	product = save_product(
-		title, category, collections, options, price, sale_price, combinations, new_category
+		title,
+		category,
+		collections,
+		options,
+		price,
+		sale_price,
+		combinations,
+		new_category,
+		# //// Neoffice — what the ERP's item window also asks, so a product made here is the ERP's item.
+		item_code=item_code,
+		description=description,
+		is_stock_item=is_stock_item,
+		opening_stock=opening_stock,
+		warehouse=warehouse,
+		buying_price=buying_price,
+		stock_uom=stock_uom,
 	)
 	telemetry.capture("product_created", {"source": "options" if frappe.parse_json(options) else "manual"})
 	return product
@@ -1882,27 +1912,41 @@ def save_product(
 	sale_price: float | str | None = None,
 	combinations: list | str | None = None,
 	new_category: str | None = None,
+	# //// Neoffice — from here, the fields of the ERP's item window.
+	item_code: str | None = None,
+	description: str | None = None,
+	is_stock_item: int | str | None = None,
+	opening_stock: float | str | None = None,
+	warehouse: str | None = None,
+	buying_price: float | str | None = None,
+	stock_uom: str | None = None,
 ):
+	"""//// Neoffice — the item of the ERP's item window: a single item without options, else a template with the chosen
+	attributes only (upstream made a template with hidden variants "STD-OS"). Each item gets its Website Item."""
 	frappe.has_permission("Item", ptype="create", throw=True)
 
 	title = cstr(title).strip()
 	if not title:
 		frappe.throw(_("Enter a product title"))
+	# //// Neoffice — the code is what names the item, as in the ERP; upstream named it after its title.
+	item_code = cstr(item_code).strip() or title
 
-	# An Item is named after its title (autoname "field:item_code"), so a reserved "New Item" prefix and a
-	# repeat title both surface from inside insert() as messages a shop owner cannot act on.
-	if title.startswith("New Item"):
+	# An Item is named after its code (autoname "field:item_code"), so a reserved "New Item" prefix and a
+	# repeated code both surface from inside insert() as messages a shop owner cannot act on.
+	if item_code.startswith("New Item"):
 		frappe.throw(
 			_(
 				'A product title cannot start with "New Item" - Frappe reserves that wording for documents it has not saved yet. Try another title.'
 			)
 		)
 
-	if frappe.db.exists("Item", title):
-		frappe.throw(
-			_("A product called {0} already exists. Give this one a different title.").format(title),
-			frappe.DuplicateEntryError,
-		)
+	# //// Neoffice — the refusal names what is taken: the product title, or the code typed for it.
+	if frappe.db.exists("Item", item_code):
+		if item_code == title:
+			message = _("A product called {0} already exists. Give this one a different title.").format(title)
+		else:
+			message = _("An item with the code {0} already exists. Choose another code.").format(item_code)
+		frappe.throw(message, frappe.DuplicateEntryError)
 
 	if new_category and not frappe.db.exists("Item Group", cstr(new_category).strip()):
 		category = save_category(new_category)["name"]
@@ -1914,45 +1958,151 @@ def save_product(
 	combinations = frappe.parse_json(combinations) if combinations is not None else None
 	if combinations is not None and not isinstance(combinations, list):
 		frappe.throw(_("Combinations could not be read"))
-	# A store that has never sold a garment has no "Size" attribute, and the hidden size still
-	# needs one to live on — otherwise a book is uncreatable on a fresh site.
-	ensure_attribute_exists(SIZE_ATTRIBUTE, DEFAULT_SIZE_VALUE, "OS")
+	# //// Neoffice — the hidden "Size" attribute is created below, only for a product with options.
 	options = parse_options(options, None if combinations is None else len(combinations))
-	axes = get_option_axes(
-		options, title_pages=[attribute for attribute, _values in options] in ([], [SIZE_ATTRIBUTE])
-	)
-	check_title_length(title, get_new_product_title_limit(*axes[0]))
-	wanted = get_wanted_combinations(options, axes, combinations)
 
-	item_template = frappe.new_doc("Item")
-	item_template.item_code = title
-	item_template.item_name = title
-	set_collections(item_template, [category])
-	item_template.stock_uom = get_default_stock_uom()
-	item_template.is_stock_item = 1
-	item_template.has_variants = 1
-	item_template.variant_based_on = "Item Attribute"
-	for attribute, _values in axes:
-		item_template.append("attributes", {"attribute": attribute})
-	item_template.insert()
+	if options:
+		# A store that has never sold a garment has no "Size" attribute, and the hidden size of a page
+		# still needs one to live on — otherwise a book is uncreatable on a fresh site.
+		ensure_attribute_exists(SIZE_ATTRIBUTE, DEFAULT_SIZE_VALUE, "OS")
+		axes = get_option_axes(
+			options, title_pages=[attribute for attribute, _values in options] in ([], [SIZE_ATTRIBUTE])
+		)
+		check_title_length(item_code, get_new_product_title_limit(*axes[0]))
+		wanted = get_wanted_combinations(options, axes, combinations)
+	else:
+		check_title_length(
+			item_code, get_new_product_title_limit(DEFAULT_OPTION_ATTRIBUTE, [DEFAULT_OPTION_VALUE])
+		)
+	check_title_length(title)
 
-	configurator = frappe.new_doc("Style Attribute Configurator")
-	configurator.item_template = item_template.name
-	configurator.item_attribute = axes[0][0]
-	configurator.flags.skip_variant_generation = True
-	configurator.insert()
-	set_product_variants(
-		item_template.name, configurator, [attribute for attribute, _values in axes], wanted, []
-	)
+	item = frappe.new_doc("Item")
+	item.item_code = item_code
+	item.item_name = title
+	set_collections(item, [category])
+	item.stock_uom = cstr(stock_uom).strip() or get_default_stock_uom()
+	opening_stock = flt(opening_stock)
+	item.is_stock_item = 1 if is_stock_item is None or opening_stock > 0 else cint(is_stock_item)
+	# //// Neoffice — the editor's empty value is markup without a word: the item then keeps its own default.
+	if has_words(description):
+		item.description = description
+
+	if options:
+		item.has_variants = 1
+		item.variant_based_on = "Item Attribute"
+		for attribute, _values in options:
+			item.append("attributes", {"attribute": attribute})
+		# The ERP's item window keeps the variants' rates on the template too.
+		for fieldname, rate in (("variant_selling_price", price), ("variant_buying_price", buying_price)):
+			if flt(rate) > 0 and item.meta.has_field(fieldname):
+				item.set(fieldname, flt(rate))
+	else:
+		item.standard_rate = flt(price)
+		if item.meta.has_field("buying_standard_rate"):
+			item.buying_standard_rate = flt(buying_price)
+		if opening_stock > 0:
+			item.opening_stock = opening_stock
+			# Read by Item.set_opening_stock, as the ERP's item window hands it over.
+			item.default_warehouse = cstr(warehouse).strip() or None
+	item.insert()
+
+	if options:
+		configurator = frappe.new_doc("Style Attribute Configurator")
+		configurator.item_template = item.name
+		configurator.item_attribute = axes[0][0]
+		configurator.flags.skip_variant_generation = True
+		configurator.insert()
+		set_product_variants(
+			item.name,
+			configurator,
+			[attribute for attribute, _values in axes],
+			wanted,
+			[],
+			keeps_stock=item.is_stock_item,
+		)
+	else:
+		# Imported late: the importer reads this module.
+		from commera.erpnext_import import add_product, plan_products
+
+		ensure_attribute_exists(DEFAULT_OPTION_ATTRIBUTE, DEFAULT_OPTION_VALUE, "STD")
+		configurator = add_product(plan_products([item.name])[0])
+		sync_mirrored_categories(configurator.name, [category])
 
 	if flt(price) > 0 or flt(sale_price) > 0:
-		set_variant_prices(item_template.name, default_rate=price, sale_rate=sale_price)
+		# //// Neoffice — `item` is the product's item, with or without variants.
+		set_variant_prices(item.name, default_rate=price, sale_rate=sale_price)
+	if options:
+		add_variant_erp_prices(item.name, price, buying_price)
 
 	if collections:
 		add_collection_products({name: [configurator.name] for name in collections})
-		save_legacy_collections([item_template.name])
+		save_legacy_collections([item.name])
 
-	return {"name": item_template.name}
+	website_items.ensure_website_items(item.name)
+
+	return {"name": item.name}
+
+
+def has_words(html) -> bool:
+	"""//// Neoffice — added: whether a rich text field holds anything a reader would see."""
+	html = cstr(html)
+	return bool(strip_html(html).strip()) or "<img" in html
+
+
+def add_variant_erp_prices(item_template: str, price, buying_price) -> None:
+	"""//// Neoffice — added: the rates the ERP's item window puts on its own price lists, one per variant (a
+	template carries no price). A list already priced by set_variant_prices is left as it is."""
+	item_codes = frappe.get_all("Item", filters={"variant_of": item_template}, pluck="name")
+	stock_uom = frappe.db.get_value("Item", item_template, "stock_uom")
+	for settings, fieldname, side, rate in (
+		("Selling Settings", "selling_price_list", "selling", price),
+		("Buying Settings", "buying_price_list", "buying", buying_price),
+	):
+		price_list = frappe.db.get_single_value(settings, fieldname)
+		if not price_list or flt(rate) <= 0 or not item_codes:
+			continue
+		priced = set(
+			frappe.get_all(
+				"Item Price",
+				filters={"price_list": price_list, "item_code": ["in", item_codes]},
+				pluck="item_code",
+			)
+		)
+		for item_code in item_codes:
+			if item_code in priced:
+				continue
+			frappe.get_doc(
+				{
+					"doctype": "Item Price",
+					"item_code": item_code,
+					"price_list": price_list,
+					"price_list_rate": flt(rate),
+					side: 1,
+					"uom": stock_uom,
+				}
+			).insert()
+
+
+@frappe.whitelist()
+def get_new_product_defaults() -> dict:
+	"""//// Neoffice — added: what the Add product window starts from, as the ERP's item window does."""
+	frappe.has_permission("Item", ptype="create", throw=True)
+	warehouse = frappe.defaults.get_user_default("default_warehouse") or frappe.db.get_single_value(
+		"Stock Settings", "default_warehouse"
+	)
+	company = frappe.defaults.get_user_default("company")
+	warehouses = frappe.get_all(
+		"Warehouse",
+		filters={"is_group": 0, "disabled": 0, **({"company": company} if company else {})},
+		pluck="name",
+		order_by="name asc",
+	)
+	return {
+		"stock_uom": get_default_stock_uom(),
+		"uoms": frappe.get_all("UOM", filters={"enabled": 1}, pluck="name", order_by="name asc"),
+		"warehouse": warehouse if warehouse in warehouses else (warehouses[0] if warehouses else None),
+		"warehouses": warehouses,
+	}
 
 
 def parse_options(options: list | str | None, variant_count: int | None = None) -> list:
@@ -2214,12 +2364,19 @@ def get_wanted_pairs(
 
 
 def set_product_variants(
-	item_template: str | int, configurator: dict, attributes: list, wanted: dict, replaced_codes: list
+	# //// Neoffice — keeps_stock: the new product's stock choice, handed down to its variants.
+	item_template: str | int,
+	configurator: dict,
+	attributes: list,
+	wanted: dict,
+	replaced_codes: list,
+	keeps_stock: int | None = None,
 ) -> dict:
 	if not wanted:
 		frappe.throw(_("Keep at least one variant on sale. A product cannot sell with none."))
 
-	add_template_attributes(item_template, attributes)
+	# //// Neoffice — a hidden axis lives on the pages only: it is not written on the item (get_stored_attributes).
+	add_template_attributes(item_template, get_stored_attributes(attributes, wanted))
 	items_by_key = get_variant_items_by_combination(item_template, attributes)
 	listed_codes_by_page = get_listed_item_codes_by_page(configurator.name)
 	wanted_codes = {items_by_key[key].name for key in wanted if key in items_by_key}
@@ -2244,7 +2401,8 @@ def set_product_variants(
 		bump_catalog()
 
 	item_code_by_key = {key: items_by_key[key].name for key in wanted if key in items_by_key}
-	created_codes = add_variant_items(item_template, attributes, wanted, item_code_by_key)
+	# //// Neoffice — keeps_stock reaches the variants made now.
+	created_codes = add_variant_items(item_template, attributes, wanted, item_code_by_key, keeps_stock)
 
 	pages_with_new_variants = sync_variant_options(
 		configurator.name, item_template, attributes, wanted, item_code_by_key, set(created_codes)
@@ -2254,6 +2412,13 @@ def set_product_variants(
 		sibling_codes = [code for codes in listed_codes_by_page.values() for code in codes]
 		save_package_specs(created_codes, get_shared_specs(list(get_shipping_specs(sibling_codes).values())))
 
+	# //// Neoffice — a variant made here has its Website Item, ticked as its page is.
+	website_items.ensure_website_items(item_template)
+	website_items.sync_published(
+		frappe.get_all("Style Attribute Variant", filters={"configurator": configurator.name}, pluck="name")
+	)
+	website_items.take_offline(disabled_codes)
+
 	return {
 		"created": len(created_codes),
 		"disabled": len(disabled_codes) + len(replaced_codes),
@@ -2262,9 +2427,19 @@ def set_product_variants(
 
 
 def add_variant_items(
-	item_template: str | int, attributes: list, wanted: dict, item_code_by_key: dict
+	# //// Neoffice — keeps_stock, see below.
+	item_template: str | int,
+	attributes: list,
+	wanted: dict,
+	item_code_by_key: dict,
+	keeps_stock: int | None = None,
 ) -> list:
 	title = frappe.db.get_value("Item", item_template, "item_name")
+	# //// Neoffice — the fork's create_variant leaves the stock flag to whoever creates the variants (the ERP asks
+	# //// "Manage Stock"): the choice made for a new product, or what the variants already there do.
+	if keeps_stock is None:
+		flags = frappe.get_all("Item", filters={"variant_of": item_template}, pluck="is_stock_item")
+		keeps_stock = 0 if flags and not any(flags) else None
 	created_codes = []
 	for key, values in wanted.items():
 		if key in item_code_by_key:
@@ -2272,6 +2447,9 @@ def add_variant_items(
 		variant_item = create_variant(item_template, dict(zip(attributes, values, strict=True)))
 		variant_item.item_name = get_variant_title(title, values)
 		fit_variant_names(variant_item, item_template, title)
+		# //// Neoffice — the stock choice found above.
+		if keeps_stock is not None:
+			variant_item.is_stock_item = cint(keeps_stock)
 		variant_item.insert()
 		item_code_by_key[key] = variant_item.name
 		created_codes.append(variant_item.name)
@@ -2313,6 +2491,17 @@ def get_current_options(page_attribute: str, item_codes: list, values_by_item: d
 	return sorted(values_by_attribute.items(), key=lambda option: option[0] != page_attribute)
 
 
+def get_stored_attributes(attributes: list, wanted: dict) -> list:
+	"""//// Neoffice — added: the attributes ERPNext keeps on the item. A hidden axis whose only wanted value is its
+	default makes no difference between variants, so the item does not carry it."""
+	return [
+		attribute
+		for index, attribute in enumerate(attributes)
+		if attribute not in HIDDEN_AXIS_VALUES
+		or any(values[index] != HIDDEN_AXIS_VALUES[attribute] for values in wanted.values())
+	]
+
+
 def add_template_attributes(item_template: str | int, attributes: list) -> None:
 	template = frappe.get_doc("Item", item_template)
 	missing = [
@@ -2338,11 +2527,16 @@ def get_template_attributes(item_template: str | int) -> list:
 
 
 def has_editable_options(template_attributes: list, option_attribute: str) -> bool:
+	# //// Neoffice — the item carries only real attributes (get_stored_attributes): a colour with no size, or sizes
+	# //// with no option, are edited here too. Upstream required both the option and the hidden size.
 	attributes = set(template_attributes)
-	editable = {option_attribute, SIZE_ATTRIBUTE}
-	return option_attribute != SIZE_ATTRIBUTE and editable <= attributes <= editable | {
-		DEFAULT_OPTION_ATTRIBUTE
-	}
+	carries_option = option_attribute == DEFAULT_OPTION_ATTRIBUTE or option_attribute in attributes
+	return (
+		option_attribute != SIZE_ATTRIBUTE
+		and carries_option
+		and bool(attributes)
+		and attributes <= {option_attribute, SIZE_ATTRIBUTE, DEFAULT_OPTION_ATTRIBUTE}
+	)
 
 
 def switch_option_attribute(item_template: str | int, configurator: dict, option_attribute: str) -> list:
@@ -2410,9 +2604,10 @@ def parse_option_size_pairs(pairs: list | str | None) -> list:
 def get_variant_items_by_combination(item_template: str | int, attributes: list) -> dict:
 	items = frappe.get_all("Item", filters={"variant_of": item_template}, fields=["name", "disabled"])
 	values_by_item = get_variant_values([item.name for item in items])
-	placeholder = (
-		{DEFAULT_OPTION_ATTRIBUTE: DEFAULT_OPTION_VALUE} if DEFAULT_OPTION_ATTRIBUTE in attributes else {}
-	)
+	# //// Neoffice — a variant without a value on a hidden axis has its default (get_stored_attributes).
+	placeholder = {
+		attribute: value for attribute, value in HIDDEN_AXIS_VALUES.items() if attribute in attributes
+	}
 
 	items_by_key = {}
 	for item in sorted(items, key=lambda item: not item.disabled):
@@ -2660,6 +2855,9 @@ def update_product(
 	frappe.has_permission("Item", doc=item_template, ptype="write", throw=True)
 
 	item = frappe.get_doc("Item", item_template)
+	# //// Neoffice — what the Website Item copied from the item is carried over (website_items.py).
+	copied_fields = ("item_name", "description", "item_group")
+	before = {field: item.get(field) for field in copied_fields}
 	if title is not None:
 		# Item.validate backfills a blank item_name from item_code, so a cleared title silently survives.
 		title = cstr(title).strip()
@@ -2677,6 +2875,8 @@ def update_product(
 	if disabled is not None:
 		item.disabled = cint(disabled)
 	item.save()
+	# //// Neoffice — after the save, so the Website Item takes what the item now says.
+	website_items.copy_to_website_item(item.name, before, {field: item.get(field) for field in copied_fields})
 
 	if collections is not None:
 		save_product_collections(item.name, collections)
@@ -2723,6 +2923,8 @@ def check_product_chain_is_deletable(chain: dict, item_template: str | int) -> N
 	from frappe.model.delete_doc import get_linked_docs, raise_link_exists_exception
 
 	documents = [
+		# //// Neoffice — the Website Items are part of what goes, so their links do not refuse the delete.
+		*(("Website Item", name) for name in chain.get("website_items", [])),
 		*(("Style Attribute Variant", name) for name in chain["variants"]),
 		*(("Style Attribute Configurator", name) for name in chain["configurators"]),
 		*(("Item", item_code) for item_code in chain["item_codes"]),
@@ -2757,6 +2959,8 @@ def delete_product(item_template: str | int):
 		{*chain["item_codes"], *frappe.get_all("Item", filters={"variant_of": item_template}, pluck="name")}
 	)
 	check_product_has_no_history(title, [cstr(item_template), *chain["item_codes"]])
+	# //// Neoffice — the product's Website Items go with it; what refers to one of them still refuses the delete.
+	chain["website_items"] = website_items.get_website_item_names([cstr(item_template), *chain["item_codes"]])
 	check_product_chain_is_deletable(chain, item_template)
 
 	# Options first, then their configurators, then the sellable items, then the product itself -
@@ -2765,6 +2969,9 @@ def delete_product(item_template: str | int):
 		frappe.delete_doc("Style Attribute Variant", variant_name)
 	for configurator in chain["configurators"]:
 		frappe.delete_doc("Style Attribute Configurator", configurator)
+	# //// Neoffice — before the items they stand for.
+	for website_item in chain["website_items"]:
+		frappe.delete_doc("Website Item", website_item, ignore_permissions=True)
 	for item_code in chain["item_codes"]:
 		frappe.delete_doc("Item", item_code)
 	frappe.delete_doc("Item", item_template)

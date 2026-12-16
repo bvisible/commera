@@ -22808,6 +22808,45 @@ msgstr "Badge"
 msgid "Text"
 msgstr "Text"
 
+#: commera/api/admin/catalog.py:1947
+#, python-brace-format
+msgid "An item with the code {0} already exists. Choose another code."
+msgstr "Ein Artikel mit dem Code {0} existiert bereits. Wählen Sie einen anderen Code."
+
+#: dashboard/src/components/AddProductDialog.vue:296
+msgid "An item with this code already exists."
+msgstr "Ein Artikel mit diesem Code existiert bereits."
+
+#: dashboard/src/components/AddProductDialog.vue:369
+msgid "Buying price"
+msgstr "Einkaufspreis"
+
+#: dashboard/src/components/AddProductDialog.vue:250
+msgid "Change the item code to continue."
+msgstr "Ändern Sie die Artikelnummer, um fortzufahren."
+
+#: dashboard/src/components/AddProductDialog.vue:387
+msgid "Opening stock"
+msgstr "Anfangsbestand"
+
+#: commera/webshop_catalog/website_items.py:145
+#, python-brace-format
+msgid "The store keeps this product offline: {0}"
+msgstr "Der Shop hält dieses Produkt offline: {0}"
+
+#: dashboard/src/components/AddProductDialog.vue:381
+msgid "Track stock"
+msgstr "Lagerbestand verfolgen"
+
+#: dashboard/src/components/AddProductDialog.vue:348
+msgid "Use the title as the code"
+msgstr "Titel als Code übernehmen"
+
+#: dashboard/src/data/product.js:47
+#, python-brace-format
+msgid "Use {0} characters or fewer for the item code."
+msgstr "Verwenden Sie für die Artikelnummer höchstens {0} Zeichen."
+
 # //// Neoffice
 msgctxt "Price"
 msgid "Free"

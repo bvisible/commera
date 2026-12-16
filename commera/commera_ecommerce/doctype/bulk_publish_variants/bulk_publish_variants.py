@@ -12,6 +12,7 @@ from commera.plugin_events import add_changed_products, get_handlers
 from commera.product_collections import variant_in_collections
 from commera.search.sync import enqueue_upsert_many
 from commera.utils import IN_CLAUSE_CHUNK_SIZE
+from commera.webshop_catalog import website_items  # //// Neoffice — see set_variants_published
 
 PRODUCT_DOCTYPE = "Style Attribute Variant"
 
@@ -80,7 +81,10 @@ def set_variants_published(publish: int | str, names: list | str):
 	if not names:
 		return {"updated_count": 0}
 
-	return {"updated_count": len(publish_variants(cint(publish), names=names))}
+	changed_names = publish_variants(cint(publish), names=names)
+	# //// Neoffice — the bulk write fires no event: tick the Website Items as the pages now are.
+	website_items.sync_published(changed_names)
+	return {"updated_count": len(changed_names)}
 
 
 class BulkPublishVariants(Document):
@@ -144,5 +148,7 @@ class BulkPublishVariants(Document):
 		query = query.distinct()
 		matched_names = [row["name"] for row in query.run(as_dict=True)]
 		changed_names = publish_variants(publish, names=matched_names) if matched_names else []
+		# //// Neoffice — as in set_variants_published.
+		website_items.sync_published(changed_names)
 
 		return {"updated_count": len(changed_names), "total_matched": len(matched_names)}

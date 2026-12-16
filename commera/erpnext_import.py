@@ -32,6 +32,7 @@ from commera.product_collections import (
 )
 from commera.swatches import COLOUR_ATTRIBUTE, DUPLICATE_COLOUR_ATTRIBUTE
 from commera.utils import IN_CLAUSE_CHUNK_SIZE
+from commera.webshop_catalog import website_items  # //// Neoffice — see queue_import
 from commera.webshop_migration import apply_webshop_extras
 
 JOB_ID = "commera-erpnext-import"
@@ -297,11 +298,17 @@ def queue_import(item_codes: list | None) -> dict:
 		item_codes=item_codes,
 		log_name=log.name,
 		import_id=JOB_ID,
+		# //// Neoffice — an item taken into the store from the ERP gets its Website Item. The webshop migration,
+		# //// which reads items that have theirs, calls import_items without it.
+		add_website_items=True,
 	)
 	return {"job_id": JOB_ID, "log": log.name}
 
 
-def import_items(item_codes: list | None, log_name: str, import_id: str = JOB_ID):
+# //// Neoffice — add_website_items: the items just imported get their Website Item (see queue_import).
+def import_items(
+	item_codes: list | None, log_name: str, import_id: str = JOB_ID, add_website_items: bool = False
+):
 	"""Background job. `import_id` is the job id: enqueue keeps `job_id` for itself."""
 	importable, _skipped = get_importable_items()
 	importable_codes = [row.item_code for row in importable]
@@ -322,6 +329,10 @@ def import_items(item_codes: list | None, log_name: str, import_id: str = JOB_ID
 	webshop_counts = {}
 	for batch in create_batch(importable_codes, BATCH_SIZE):
 		created = import_batch(plan_products(batch), log, progress["failed"])
+		# //// Neoffice — see queue_import.
+		if add_website_items:
+			for plan, _configurator in created:
+				website_items.ensure_website_items(plan["item_code"])
 		progress["folded"] += [
 			{"item_code": plan["item_code"], "item_name": plan["item_name"], "options": plan["folded"]}
 			for plan, _configurator in created

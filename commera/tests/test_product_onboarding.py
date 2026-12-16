@@ -725,18 +725,18 @@ class TestCreateSingleItemProduct(ProductOnboardingTestCase):
 		self.assertEqual(self.get_sizes_by_option(book["name"]), {DEFAULT_OPTION_VALUE: [DEFAULT_SIZE_VALUE]})
 		self.assertTrue(frappe.db.exists("Item Attribute", DEFAULT_OPTION_ATTRIBUTE))
 
-	def test_the_leaf_item_carries_a_real_size_attribute_row(self):
+	# //// Neoffice — the item carries the chosen option only, as in the ERP. The hidden size stays on the page, which
+	# //// checkout and order pages read when the item has none (upstream also wrote it on the item).
+	def test_the_leaf_item_carries_only_the_chosen_option(self):
 		book = self.add_book(options=[{"attribute": self.format_attribute, "values": ["Paperback"]}])
 
-		leaf_item_codes = frappe.get_all("Item", filters={"variant_of": book["name"]}, pluck="name")
-		self.assertEqual(len(leaf_item_codes), 1)
+		# //// Neoffice — the chosen option is the one attribute of the item.
+		[leaf] = frappe.get_all("Item", filters={"variant_of": book["name"]}, pluck="name")
+		attributes = frappe.get_all("Item Variant Attribute", filters={"parent": leaf}, pluck="attribute")
+		self.assertEqual(attributes, [self.format_attribute])
+		# //// Neoffice — and the hidden size is on the page.
 		self.assertEqual(
-			frappe.db.get_value(
-				"Item Variant Attribute",
-				{"parent": leaf_item_codes[0], "attribute": SIZE_ATTRIBUTE},
-				"attribute_value",
-			),
-			DEFAULT_SIZE_VALUE,
+			frappe.db.get_value("Color Size Item", {"item_code": leaf}, "size"), DEFAULT_SIZE_VALUE
 		)
 
 	def test_the_leaf_item_is_sellable_rather_than_a_template(self):

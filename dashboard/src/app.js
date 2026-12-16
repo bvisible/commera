@@ -1,6 +1,7 @@
 import { createApp } from 'vue'
 import { FrappeUI, frappeRequest, setConfig, useColorScheme } from 'frappe-ui'
 import { router } from './router'
+import { symbolFor } from './data/format' //// Neoffice
 import { applyDocumentDirection } from './data/boot'
 import { __, translation } from './data/translation'
 import { loadNeofficeAccent } from './utils/neofficeChrome' //// Neoffice
@@ -14,6 +15,9 @@ import App from './App.vue'
 // Restores the saved light/dark preference before the first paint. Settings →
 // Appearance writes it; this reads it back.
 useColorScheme()
+
+//// Neoffice — frappe-ui keeps a fixed room before a prefixed amount: a currency code such as "CHF" is wider.
+document.documentElement.toggleAttribute('data-wide-currency', symbolFor().length > 2)
 
 //// Neoffice — neoffice_theme repaints frappe-ui's blue scale with the Neoffice signal, where it is installed.
 loadNeofficeAccent()

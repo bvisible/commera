@@ -464,9 +464,18 @@ class TestErpnextImport(ProductOnboardingTestCase):
 			with self.assertRaisesRegex(frappe.ValidationError, "Ecommerce Warehouse"):
 				start_erpnext_import()
 
-	def test_editing_options_of_an_imported_size_only_product_is_refused(self):
-		template, _variants = self.make_template([SIZE_ATTRIBUTE], [{SIZE_ATTRIBUTE: "S"}])
+	# //// Neoffice — sizes alone are also the shape of a product made in Commera (no hidden "Title" on the item):
+	# //// both take a new size here. Upstream refused the imported one.
+	def test_a_size_is_added_to_an_imported_size_only_product(self):
+		template, [small] = self.make_template([SIZE_ATTRIBUTE], [{SIZE_ATTRIBUTE: "S"}])
 		self.run_import([template])
 
-		with self.assertRaisesRegex(frappe.ValidationError, "in ERPNext"):
-			save_product_options(template, add=[{"option": DEFAULT_OPTION_VALUE, "size": "M"}])
+		save_product_options(template, add=[{"option": DEFAULT_OPTION_VALUE, "size": "M"}])
+
+		# //// Neoffice — the size is added and the variant already there stays on sale.
+		self.assertEqual(frappe.db.get_value("Item", small, "disabled"), 0)
+		[added] = frappe.get_all(
+			"Item", filters={"variant_of": template, "name": ["!=", small]}, pluck="name"
+		)
+		attributes = frappe.get_all("Item Variant Attribute", filters={"parent": added}, pluck="attribute")
+		self.assertEqual(attributes, [SIZE_ATTRIBUTE])

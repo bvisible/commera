@@ -31,6 +31,22 @@ export function limitOptionNames(names, { query = '', storeNames = [], limit }) 
   })
 }
 
+//// Neoffice — the code an item gets from its name, as the ERP's item window proposes it (neoffice_theme,
+//// neoffice_item_code_slug): accents come off before anything else is replaced, no hyphen at either end.
+export function itemCodeFromName(name) {
+  return String(name || '')
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .replace(/[^a-zA-Z0-9]+/g, '-')
+    .replace(/^-+|-+$/g, '')
+    .toLowerCase()
+}
+
+//// Neoffice — page names are built from the item code, so the option's limit applies to it (see below).
+export function codeLengthError(code, max = TITLE_MAX_LENGTH) {
+  return (code ?? '').trim().length > max ? __('Use {0} characters or fewer for the item code.', [max]) : ''
+}
+
 export function titleLengthError(title, max = TITLE_MAX_LENGTH) {
   return (title ?? '').trim().length > max ? __('Use {0} characters or fewer for the title.', [max]) : ''
 }

@@ -260,6 +260,7 @@ doc_events = {
 		"before_insert": "commera.utils.prevent_welcome_email",
 	},
 	# //// Neoffice — the Website Item is the source of the catalogue: its product follows it.
+	# //// Neoffice — `published` ticked there puts the pages of its product online (follow.py).
 	"Website Item": {
 		"on_update": "commera.webshop_catalog.follow.on_website_item_change",
 		"on_trash": "commera.webshop_catalog.follow.on_website_item_change",
@@ -508,6 +509,8 @@ doc_events = {
 	},
 	"Style Attribute Variant": {
 		"on_update": [
+			# //// Neoffice — the publish switch of a page and its Website Items are one thing (website_items.py)
+			"commera.webshop_catalog.website_items.on_page_update",
 			# //// Neoffice — a page that changes its address keeps answering at the old one
 			"commera.old_addresses.record_route_change",
 			"commera.search.sync.on_update",

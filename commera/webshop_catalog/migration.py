@@ -1088,6 +1088,10 @@ def mirror_blocks(journal: dict, product: str, wanted: list) -> int:
 
 	if [flatten(block) for block in have] == [flatten(block) for block in values]:
 		return 0
+	# //// Neoffice — every product has a Website Item now, most with no block: an empty one takes off only what the
+	# //// follow had put there, never a block written on the product.
+	if not values and not {block.name for block in have} & set(journal.get("pages", {}).get("blocks", [])):
+		return 0
 	if have:
 		frappe.db.delete(BLOCK, {"name": ["in", [block.name for block in have]]})
 	idx = frappe.db.count(BLOCK, {"parent": product, "parenttype": "Item"})

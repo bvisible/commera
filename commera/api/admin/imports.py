@@ -34,6 +34,7 @@ from commera.api.variant_pricing import set_variant_prices
 from commera.commera_ecommerce.doctype.bulk_publish_variants.bulk_publish_variants import publish_variants
 from commera.commera_ecommerce.doctype.commera_settings.editor_input import parse_list
 from commera.utils import IN_CLAUSE_CHUNK_SIZE
+from commera.webshop_catalog import website_items  # //// Neoffice — see publish_drafts
 
 # Products with a color use this store's own Color attribute.
 OPTION_ATTRIBUTE = "Color"
@@ -525,6 +526,8 @@ def publish_drafts(drafts):
 	blockers = get_publish_blockers([draft.name for draft in drafts])
 	ready = [draft.name for draft in drafts if not blockers[draft.name]]
 	published = set(publish_variants(1, names=ready)) if ready else set()
+	# //// Neoffice — the bulk write fires no event: tick the Website Items of what went online.
+	website_items.sync_published(sorted(published))
 
 	reasons_by_product = {}
 	for draft in drafts:

@@ -1,0 +1,324 @@
+# //// Neoffice — added file (no upstream equivalent): a product made in Commera is the item of the ERP (no hidden
+# //// variants), it has its Website Item, and the publish switch and that item's flag are one thing.
+
+from types import SimpleNamespace
+
+import frappe
+from erpnext.stock.utils import get_stock_balance
+from frappe.core.doctype.user_permission.test_user_permission import create_user
+from frappe.utils import flt
+
+from commera.api.admin.catalog import (
+	SIZE_ATTRIBUTE,
+	create_product,
+	delete_product,
+	ensure_attribute_exists,
+	get_product,
+	get_template_attributes,
+	save_product_options,
+	set_product_published,
+	set_variant_published,
+	update_product,
+)
+from commera.roles import COMMERA_ADMIN, add_commera_roles
+from commera.tests.test_product_onboarding import ProductOnboardingTestCase
+from commera.webshop_catalog import preflight
+from commera.webshop_catalog.follow import sync_product
+
+MERCHANT = "like-erp-merchant@example.com"
+
+
+class ProductLikeErpTestCase(ProductOnboardingTestCase):
+	def setUp(self):
+		super().setUp()
+		if not preflight.is_webshop_installed():
+			self.skipTest("This site has no webshop app, so no Website Item")
+		ensure_attribute_exists("Color", "Red", "RED")
+		# Opening stock is booked in the company of the warehouse, and ERPNext wants the default company's.
+		company = frappe.defaults.get_defaults().get("company")
+		self.warehouse = frappe.db.get_value("Warehouse", {"is_group": 0, "company": company}, "name")
+		# What a migrate grants the role, on a site with the webshop.
+		add_commera_roles()
+		create_user(MERCHANT, COMMERA_ADMIN)
+		self.as_merchant()
+		self.addCleanup(frappe.set_user, "Administrator")
+
+	def as_merchant(self):
+		frappe.set_user(MERCHANT)
+
+	def add(self, **kwargs):
+		kwargs.setdefault("title", f"Like Erp {frappe.generate_hash(length=6).upper()}")
+		kwargs.setdefault("category", self.item_group)
+		return create_product(**kwargs)["name"]
+
+	def website_item(self, item_code) -> dict | None:
+		return frappe.db.get_value(
+			"Website Item",
+			{"item_code": item_code},
+			["name", "published", "web_item_name", "description"],
+			as_dict=True,
+		)
+
+	def published(self, item_code) -> int:
+		return self.website_item(item_code).published
+
+	def variants_of(self, item_template) -> list:
+		return frappe.get_all("Item", filters={"variant_of": item_template}, pluck="name", order_by="name")
+
+	def pages_of(self, item_template) -> dict:
+		return dict(
+			frappe.get_all(
+				"Style Attribute Variant",
+				filters={"item_style": item_template},
+				fields=["attribute_value", "name"],
+				as_list=True,
+			)
+		)
+
+	def save_website_item(self, item_code, **values):
+		"""As someone editing the Website Item form in the ERP."""
+		frappe.set_user("Administrator")
+		website_item = frappe.get_doc("Website Item", self.website_item(item_code).name)
+		website_item.update(values)
+		website_item.save()
+		self.as_merchant()
+
+
+class TestTheItemIsTheErps(ProductLikeErpTestCase):
+	def test_a_simple_product_is_one_item_without_variants(self):
+		item_code = self.add(price=12)
+
+		self.assertEqual(frappe.db.get_value("Item", item_code, "has_variants"), 0)
+		self.assertEqual(self.variants_of(item_code), [])
+		self.assertEqual(get_template_attributes(item_code), [])
+		[variant] = get_product(item_code)["variants"]
+		self.assertEqual(len(variant["sizes"]), 1)
+
+	def test_a_simple_product_takes_no_options(self):
+		item_code = self.add(price=12)
+
+		with self.assertRaises(frappe.ValidationError):
+			save_product_options(item_code, add=[{"option": "Red", "size": "S"}], option_attribute="Color")
+
+		self.assertEqual(self.variants_of(item_code), [])
+		self.assertFalse(get_product(item_code)["can_edit_options"])
+
+	def test_the_fields_of_the_window_reach_the_item(self):
+		code = f"like-erp-{frappe.generate_hash(length=6).lower()}"
+		uom = frappe.db.get_value("UOM", {"enabled": 1}, "name", order_by="name desc")
+
+		item_code = self.add(
+			item_code=code,
+			description="A plain cup",
+			is_stock_item=0,
+			price=12,
+			buying_price=5,
+			stock_uom=uom,
+		)
+
+		item = frappe.get_doc("Item", item_code)
+		self.assertEqual(item_code, code)
+		self.assertNotEqual(item.item_name, code)
+		self.assertEqual((item.is_stock_item, item.stock_uom), (0, uom))
+		self.assertIn("A plain cup", item.description)
+		self.assertEqual(flt(item.standard_rate), 12)
+		self.assertEqual(
+			flt(
+				frappe.db.get_value(
+					"Item Price",
+					{"item_code": code, "price_list": self.default_price_list},
+					"price_list_rate",
+				)
+			),
+			12,
+		)
+		buying_list = frappe.db.get_single_value("Buying Settings", "buying_price_list")
+		self.assertEqual(
+			flt(
+				frappe.db.get_value(
+					"Item Price", {"item_code": code, "price_list": buying_list}, "price_list_rate"
+				)
+			),
+			5,
+		)
+
+	def test_a_stock_item_starts_with_its_opening_stock(self):
+		item_code = self.add(
+			is_stock_item=1, opening_stock=4, warehouse=self.warehouse, price=12, buying_price=5
+		)
+
+		self.assertEqual(flt(get_stock_balance(item_code, self.warehouse)), 4)
+
+	def test_a_product_with_options_carries_only_the_chosen_attributes(self):
+		item_code = self.add(options=[{"attribute": "Color", "values": ["Black", "White"]}], price=20)
+
+		self.assertEqual(get_template_attributes(item_code), ["Color"])
+		variants = self.variants_of(item_code)
+		self.assertEqual(len(variants), 2)
+		for variant in variants:
+			self.assertEqual(
+				frappe.get_all("Item Variant Attribute", filters={"parent": variant}, pluck="attribute"),
+				["Color"],
+			)
+
+	def test_sizes_alone_add_no_hidden_option_to_the_item(self):
+		item_code = self.add(options=[{"attribute": SIZE_ATTRIBUTE, "values": ["S", "M"]}], price=20)
+
+		self.assertEqual(get_template_attributes(item_code), [SIZE_ATTRIBUTE])
+		self.assertEqual(len(self.variants_of(item_code)), 2)
+
+	def test_a_size_added_later_keeps_the_variant_already_sold(self):
+		item_code = self.add(options=[{"attribute": "Color", "values": ["Black"]}], price=20)
+		[first] = self.variants_of(item_code)
+
+		save_product_options(item_code, add=[{"option": "Black", "size": "M"}])
+
+		self.assertEqual(frappe.db.get_value("Item", first, "disabled"), 0)
+		self.assertEqual(len(self.variants_of(item_code)), 2)
+		for variant in self.variants_of(item_code):
+			self.assertTrue(self.website_item(variant), variant)
+
+	def test_a_code_already_taken_is_refused(self):
+		code = f"like-erp-{frappe.generate_hash(length=6).lower()}"
+		self.add(item_code=code)
+
+		with self.assertRaises(frappe.DuplicateEntryError):
+			self.add(item_code=code)
+
+
+class TestEveryProductHasItsWebsiteItem(ProductLikeErpTestCase):
+	def test_a_simple_product_has_one_that_is_not_online_yet(self):
+		item_code = self.add(price=12)
+
+		self.assertEqual(self.published(item_code), 0)
+
+	def test_a_product_with_options_has_one_for_the_template_and_each_variant(self):
+		item_code = self.add(options=[{"attribute": "Color", "values": ["Black", "White"]}], price=20)
+
+		self.assertEqual(self.published(item_code), 0)
+		for variant in self.variants_of(item_code):
+			self.assertEqual(self.published(variant), 0, variant)
+
+	def test_a_shop_cart_accepts_the_product(self):
+		from webshop.webshop.crud_events.quotation import validate_shopping_cart_items
+
+		simple = self.add(price=12)
+		options = self.add(options=[{"attribute": "Color", "values": ["Black"]}], price=20)
+		rows = [
+			frappe._dict(item_code=code, idx=idx)
+			for idx, code in enumerate([simple, *self.variants_of(options)], 1)
+		]
+
+		validate_shopping_cart_items.execute(SimpleNamespace(order_type="Shopping Cart", items=rows))
+
+	def test_deleting_the_product_takes_its_website_items(self):
+		item_code = self.add(options=[{"attribute": "Color", "values": ["Black"]}], price=20)
+		codes = [item_code, *self.variants_of(item_code)]
+
+		frappe.set_user("Administrator")
+		delete_product(item_code)
+
+		self.assertEqual(frappe.get_all("Website Item", filters={"item_code": ["in", codes]}), [])
+		self.assertFalse(frappe.db.exists("Item", item_code))
+
+	def test_a_new_title_and_description_reach_the_website_item(self):
+		item_code = self.add(price=12, description="Old words")
+		title = f"Renamed {frappe.generate_hash(length=6)}"
+
+		update_product(item_code, title=title, description="New words")
+
+		website_item = self.website_item(item_code)
+		self.assertEqual(website_item.web_item_name, title)
+		self.assertIn("New words", website_item.description)
+
+	def test_an_item_imported_from_erpnext_gets_one(self):
+		from commera import erpnext_import
+
+		frappe.set_user("Administrator")
+		item = frappe.new_doc("Item")
+		item.item_code = item.item_name = f"like-erp-import-{frappe.generate_hash(length=6).lower()}"
+		item.item_group = self.item_group
+		item.stock_uom = "Nos"
+		item.insert()
+		log = erpnext_import.create_configurator_log()
+
+		erpnext_import.import_items([item.name], log.name, add_website_items=True)
+
+		self.assertEqual(self.published(item.name), 0)
+
+
+class TestOnlineIsOneThing(ProductLikeErpTestCase):
+	def test_publishing_in_commera_publishes_the_website_item(self):
+		item_code = self.add(price=12)
+
+		set_product_published(item_code, 1)
+		self.assertEqual(self.published(item_code), 1)
+
+		set_product_published(item_code, 0)
+		self.assertEqual(self.published(item_code), 0)
+
+	def test_one_colour_online_publishes_the_template_and_that_colour_only(self):
+		item_code = self.add(options=[{"attribute": "Color", "values": ["Black", "White"]}], price=20)
+		black, white = (self.pages_of(item_code)[colour] for colour in ("Black", "White"))
+		variant_of_page = dict(
+			frappe.get_all(
+				"Color Size Item",
+				filters={"parent": ["in", [black, white]]},
+				fields=["parent", "item_code"],
+				as_list=True,
+			)
+		)
+
+		set_variant_published(black, 1)
+
+		self.assertEqual(self.published(item_code), 1)
+		self.assertEqual(self.published(variant_of_page[black]), 1)
+		self.assertEqual(self.published(variant_of_page[white]), 0)
+
+	def test_a_variant_taken_off_sale_is_no_longer_online(self):
+		item_code = self.add(options=[{"attribute": "Color", "values": ["Black", "White"]}], price=20)
+		set_product_published(item_code, 1)
+		white = self.pages_of(item_code)["White"]
+		[sold] = frappe.get_all("Color Size Item", filters={"parent": white}, pluck="item_code")
+		self.assertEqual(self.published(sold), 1)
+
+		save_product_options(item_code, options=[{"attribute": "Color", "values": ["Black"]}])
+
+		self.assertEqual(frappe.db.get_value("Item", sold, "disabled"), 1)
+		self.assertEqual(self.published(sold), 0)
+		self.assertEqual(self.published(item_code), 1)
+
+	def test_ticking_the_website_item_publishes_the_pages(self):
+		item_code = self.add(price=12)
+		[page] = self.pages_of(item_code).values()
+
+		self.save_website_item(item_code, published=1)
+		self.assertEqual(frappe.db.get_value("Style Attribute Variant", page, "is_published"), 1)
+
+		self.save_website_item(item_code, published=0)
+		self.assertEqual(frappe.db.get_value("Style Attribute Variant", page, "is_published"), 0)
+
+	def test_a_product_without_a_price_stays_offline_both_sides(self):
+		item_code = self.add()
+		[page] = self.pages_of(item_code).values()
+
+		self.save_website_item(item_code, published=1)
+
+		self.assertEqual(frappe.db.get_value("Style Attribute Variant", page, "is_published"), 0)
+		self.assertEqual(self.published(item_code), 0)
+
+	def test_an_empty_website_item_leaves_the_products_own_content(self):
+		item_code = self.add(price=12)
+		set_product_published(item_code, 1)
+		frappe.set_user("Administrator")
+		item = frappe.get_doc("Item", item_code)
+		item.append(
+			"custom_product_blocks", {"block_type": "Tab", "title": "Care", "content": "Wash by hand"}
+		)
+		item.save()
+
+		sync_product(item_code)
+
+		self.assertEqual(
+			frappe.get_all("Commera Product Block", filters={"parent": item_code}, pluck="title"), ["Care"]
+		)

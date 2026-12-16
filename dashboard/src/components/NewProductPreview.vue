@@ -272,6 +272,8 @@ const activeChoice = computed(() =>
 <style scoped>
 .preview-price {
   @apply flex cursor-text items-baseline rounded-2 px-0.5 transition-colors hover:bg-surface-gray-2 focus-within:bg-surface-gray-2 focus-within:focus-ring;
+  /* //// Neoffice — "CHF0" read as one word. */
+  gap: 0.25em;
 }
 .preview-price input {
   @apply min-w-[1ch] max-w-[12ch] border-0 bg-transparent p-0 text-inherit outline-none placeholder:text-ink-gray-4 focus:ring-0;

@@ -194,8 +194,10 @@ class TestAddProduct(AddProductTestCase):
 			self.assertFalse(options[DEFAULT_OPTION_ATTRIBUTE])
 
 	def test_the_pickers_never_offer_the_placeholder_values(self):
-		# A product with no options makes the Title/Standard and Size/One Size values it sells on.
+		# A product with no options makes the Title/Standard value it sells on.
 		self.add_product()
+		# //// Neoffice — Size/One Size is made by a colour without sizes: a simple product has no size.
+		self.add_product(options=[{"attribute": "Color", "values": ["Black"]}])
 		self.add_product(options=[{"attribute": SIZE_ATTRIBUTE, "values": ["S"]}])
 		self.assertTrue(
 			frappe.db.exists(
@@ -228,10 +230,13 @@ class TestAddProductOptions(AddProductTestCase):
 	def get_variant_names(self, item_template):
 		return frappe.get_all("Item", filters={"variant_of": item_template}, pluck="item_name")
 
-	def test_no_options_is_the_single_hidden_item(self):
+	# //// Neoffice — as in the ERP: without options the product is one item with no variants (upstream made a template).
+	def test_no_options_is_one_item_without_variants(self):
 		item_template = self.add_product(options=[])
 
-		self.assertEqual(get_template_attributes(item_template), [DEFAULT_OPTION_ATTRIBUTE, SIZE_ATTRIBUTE])
+		# //// Neoffice — one item, no hidden axis on it.
+		self.assertEqual(frappe.db.get_value("Item", item_template, "has_variants"), 0)
+		self.assertEqual(get_template_attributes(item_template), [])
 		self.assertEqual(
 			self.get_sizes_by_option(item_template), {DEFAULT_OPTION_VALUE: [DEFAULT_SIZE_VALUE]}
 		)
@@ -239,7 +244,8 @@ class TestAddProductOptions(AddProductTestCase):
 	def test_one_option_sells_each_value_on_the_hidden_size(self):
 		item_template = self.add_product(options=[{"attribute": self.shade, "values": ["Black", "Blue"]}])
 
-		self.assertEqual(get_template_attributes(item_template), [self.shade, SIZE_ATTRIBUTE])
+		# //// Neoffice — the item carries the chosen option only; the pages still sell on the hidden size.
+		self.assertEqual(get_template_attributes(item_template), [self.shade])
 		self.assertEqual(
 			self.get_sizes_by_option(item_template),
 			{"Black": [DEFAULT_SIZE_VALUE], "Blue": [DEFAULT_SIZE_VALUE]},

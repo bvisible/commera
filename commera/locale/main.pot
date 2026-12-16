@@ -26405,6 +26405,54 @@ msgstr ""
 msgid "Tile"
 msgstr ""
 
+#: commera/api/admin/catalog.py:1947
+msgid "An item with the code {0} already exists. Choose another code."
+msgstr ""
+
+#: commera/webshop_catalog/website_items.py:145
+msgid "The store keeps this product offline: {0}"
+msgstr ""
+
+#: dashboard/src/components/AddProductDialog.vue:342
+msgid "Item code"
+msgstr ""
+
+#: dashboard/src/components/AddProductDialog.vue:348
+msgid "Use the title as the code"
+msgstr ""
+
+#: dashboard/src/components/AddProductDialog.vue:369
+msgid "Buying price"
+msgstr ""
+
+#: dashboard/src/components/AddProductDialog.vue:376
+msgid "Unit"
+msgstr ""
+
+#: dashboard/src/components/AddProductDialog.vue:381
+msgid "Track stock"
+msgstr ""
+
+#: dashboard/src/components/AddProductDialog.vue:387
+msgid "Opening stock"
+msgstr ""
+
+#: dashboard/src/components/AddProductDialog.vue:185
+msgid "Warehouse"
+msgstr ""
+
+#: dashboard/src/components/AddProductDialog.vue:250
+msgid "Change the item code to continue."
+msgstr ""
+
+#: dashboard/src/components/AddProductDialog.vue:296
+msgid "An item with this code already exists."
+msgstr ""
+
+#: dashboard/src/data/product.js:47
+msgid "Use {0} characters or fewer for the item code."
+msgstr ""
+
 # //// Neoffice
 msgctxt "Price"
 msgid "Free"

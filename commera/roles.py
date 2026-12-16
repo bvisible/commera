@@ -38,6 +38,10 @@ def add_commera_roles():
 
 	for doctype, permission_types in ADMIN_PERMISSIONS.items():
 		add_admin_permission(doctype, permission_types)
+	# //// Neoffice — every product has a Website Item and the webshop saves it with the Item, so who manages
+	# //// products manages it too. Only where the webshop app is installed.
+	if frappe.db.exists("DocType", "Website Item"):
+		add_admin_permission("Website Item", ADMIN_PERMISSIONS["Item"])
 
 
 def add_admin_permission(doctype: str, permission_types: tuple[str, ...]):

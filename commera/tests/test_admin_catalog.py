@@ -556,9 +556,9 @@ class TestSaveProductOptions(DeleteProductTestCase):
 			sorted(names),
 			[f"{self.item_template} - {option}" for option in ("Crimson - M", "Crimson - S", "Teal - M")],
 		)
-		self.assertEqual(
-			frappe.get_all("Item", filters={"variant_of": book["name"]}, pluck="item_name"), [book["name"]]
-		)
+		# //// Neoffice — without options the product is one item, named by its title, with no variant.
+		self.assertEqual(frappe.db.get_value("Item", book["name"], "item_name"), book["name"])
+		self.assertFalse(frappe.db.exists("Item", {"variant_of": book["name"]}))
 
 	def test_a_new_option_gets_its_own_storefront_row(self):
 		result = save_product_options(self.item_template, add=[{"option": "Teal", "size": "M"}])
@@ -622,6 +622,9 @@ class TestFirstOption(DeleteProductTestCase):
 			category=self.item_group,
 			price=500,
 			sale_price=400,
+			# //// Neoffice — the hidden single variant of the products made before this change: a product without
+			# //// options is now a single item, which takes none, as in the ERP.
+			options=[{"attribute": "Size", "values": [DEFAULT_SIZE_VALUE]}],
 		)["name"]
 		self.single_item = frappe.get_all("Item", filters={"variant_of": self.book}, pluck="name")[0]
 

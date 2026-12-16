@@ -1,10 +1,10 @@
 <script setup>
 /**
- * Create a sellable product in one screen, beside the store pages it will make. catalog.create_product
- * builds the template, variants and prices, and resolves every ERPNext default server-side.
+ * Create a sellable product in one screen, beside the store pages it will make. catalog.create_product builds it.
+ * //// Neoffice — with the fields of the ERP's item window: the same item as one made in the ERP, and its Website Item.
  */
 import { computed, nextTick, onScopeDispose, ref, toRefs, watch } from 'vue'
-import { FormControl, toast } from 'frappe-ui'
+import { Button, Combobox, FormControl, toast } from 'frappe-ui'
 import { useRouter } from 'vue-router'
 import { toastUnlessDuplicate, trySubmit, useAdminAction, useAdminRead } from '../data/api'
 import { addProduct, closeAddProduct } from '../data/addProduct'
@@ -20,7 +20,11 @@ import { useDialogDraft } from '../data/useDialogDraft'
 import { MAX_PRODUCT_OPTIONS, countVariants, emptyOptionRow, optionPayload, variantLimitError } from '../data/optionSizes'
 import {
   PLACEHOLDER_ATTRIBUTE,
+  //// Neoffice — codeLengthError and itemCodeFromName: the item code field.
+  codeLengthError,
   hasPrice,
+  //// Neoffice — see above.
+  itemCodeFromName,
   newProductPageOption,
   newProductTitleLimit,
   originalPriceError,
@@ -28,6 +32,8 @@ import {
   titleLengthError,
 } from '../data/product'
 import { productRoute } from '../ia/routes'
+//// Neoffice — the currency of the buying price.
+import { symbolFor } from '../data/format'
 import { __ } from '../data/translation'
 import { captureEvent } from '../telemetry'
 import CategoryPicker from './CategoryPicker.vue'
@@ -35,8 +41,11 @@ import FormDialog from './FormDialog.vue'
 import NewProductPreview from './NewProductPreview.vue'
 import OptionRows from './OptionRows.vue'
 import PriceFields from './PriceFields.vue'
+//// Neoffice — the ERP's item description.
+import RichTextField from './RichTextField.vue'
 
 const router = useRouter()
+const currencySymbol = symbolFor() //// Neoffice — for the buying price
 
 const { draft, resetDraft } = useDialogDraft('add-product', () => ({
   title: '',
@@ -45,8 +54,19 @@ const { draft, resetDraft } = useDialogDraft('add-product', () => ({
   category: '',
   categoryPicked: false,
   optionRows: [],
+  //// Neoffice — the ERP's item fields. No code yet follows the title; no stock choice follows the options.
+  itemCode: null,
+  description: '',
+  tracksStock: '',
+  openingStock: null,
+  warehouse: '',
+  buyingPrice: null,
+  stockUom: '',
 }))
 const { title, price, originalPrice, category, categoryPicked, optionRows } = toRefs(draft)
+//// Neoffice — the same draft holds the ERP fields.
+const { itemCode, description, tracksStock, openingStock, warehouse, buyingPrice, stockUom } = toRefs(draft)
+const codeError = ref('')
 const titleError = ref('')
 const optionPickerOpen = ref(false)
 const categoryPickerOpen = ref(false)
@@ -93,7 +113,13 @@ async function matchTitle(text) {
 const isOptionRow = (row) =>
   typeof row?.attribute === 'string' && Array.isArray(row.values) && row.values.every((value) => typeof value === 'string')
 
+//// Neoffice — unit and warehouse start from the ERP's own defaults.
+const defaultsRequest = useAdminRead('catalog.get_new_product_defaults', { immediate: false })
+
 async function loadForm() {
+  codeError.value = ''
+  //// Neoffice — the ERP's defaults, read at each opening.
+  defaultsRequest.reload()
   titleError.value = ''
   optionRows.value = optionRows.value
     .filter(isOptionRow)
@@ -120,6 +146,10 @@ watch(
 )
 
 let titleTimer = null
+//// Neoffice — a new title or code lifts the refusal of the code.
+watch([title, itemCode], () => {
+  codeError.value = ''
+})
 watch(title, (text) => {
   titleError.value = ''
   clearTimeout(titleTimer)
@@ -129,8 +159,40 @@ onScopeDispose(() => clearTimeout(titleTimer))
 
 function discardDraft() {
   resetDraft()
+  //// Neoffice — both refusals go with the draft.
   titleError.value = ''
+  codeError.value = ''
 }
+
+//// Neoffice — the code proposed from the title, until the seller writes another.
+const shownCode = computed({
+  get: () => itemCode.value ?? itemCodeFromName(title.value),
+  set: (value) => {
+    itemCode.value = value
+  },
+})
+const codeSent = computed(() => shownCode.value.trim() || title.value.trim())
+
+//// Neoffice — the ERP's own defaults: a single item keeps no stock until asked, variants do.
+const hasOptions = computed(() => optionRows.value.length > 0)
+const keepsStock = computed({
+  get: () => (tracksStock.value === '' ? hasOptions.value : tracksStock.value === 'yes'),
+  set: (value) => {
+    tracksStock.value = value ? 'yes' : 'no'
+  },
+})
+const chosenUom = computed({
+  get: () => stockUom.value || defaultsRequest.data?.stock_uom || '',
+  set: (value) => {
+    stockUom.value = value ?? ''
+  },
+})
+const chosenWarehouse = computed({
+  get: () => warehouse.value || defaultsRequest.data?.warehouse || '',
+  set: (value) => {
+    warehouse.value = value ?? ''
+  },
+})
 
 const variantCount = computed(() => countVariants(optionRows.value))
 const emptyOption = computed(() => emptyOptionRow(optionRows.value))
@@ -153,6 +215,11 @@ const isDirty = computed(
     Boolean(title.value.trim()) ||
     hasValue(price.value) ||
     hasValue(originalPrice.value) ||
+    //// Neoffice — the ERP fields count as a draft worth keeping.
+    itemCode.value !== null ||
+    Boolean(description.value.replace(/<[^>]*>/g, '').trim() || tracksStock.value) ||
+    hasValue(openingStock.value) ||
+    hasValue(buyingPrice.value) ||
     optionRows.value.length > 0,
 )
 
@@ -171,11 +238,23 @@ async function focusTitle() {
 // create_product writes no Item Price for a zero rate, so the price is required. The first thing
 // still missing is named beside the button, so a disabled button is never silent.
 const titleLimit = computed(() => newProductTitleLimit(pageOption.value.attribute, pageOption.value.values))
-const shownTitleError = computed(() => titleError.value || titleLengthError(title.value, titleLimit.value))
+//// Neoffice — the pages are named from the code, which is the title only when no code differs.
+const shownTitleError = computed(
+  () =>
+    titleError.value ||
+    titleLengthError(title.value, codeSent.value === title.value.trim() ? titleLimit.value : undefined),
+)
+const shownCodeError = computed(
+  () =>
+    codeError.value ||
+    (codeSent.value === title.value.trim() ? '' : codeLengthError(codeSent.value, titleLimit.value)),
+)
 
 const missingReason = computed(() => {
   if (!title.value.trim()) return __('Add a title to continue.')
   if (shownTitleError.value) return __('Change the title to continue.')
+  //// Neoffice — the code's own refusal.
+  if (shownCodeError.value) return __('Change the item code to continue.')
   if (!hasPrice(price.value) && hasPrice(originalPrice.value)) return __('Enter a discounted price to continue.')
   if (!hasPrice(price.value)) return __('Enter a price above zero to continue.')
   if (priceError.value) return __('Fix the discounted price to continue.')
@@ -184,6 +263,21 @@ const missingReason = computed(() => {
   if (variantLimitError(optionRows.value)) return __('Remove some option values to continue.')
   return ''
 })
+
+//// Neoffice — what the ERP's item window sends beside the title, the category and the prices.
+function erpFields() {
+  const stocked = keepsStock.value
+  const opens = stocked && !hasOptions.value && Number(openingStock.value) > 0
+  return {
+    item_code: codeSent.value,
+    description: description.value,
+    is_stock_item: stocked ? 1 : 0,
+    opening_stock: opens ? Number(openingStock.value) : 0,
+    warehouse: opens ? chosenWarehouse.value : '',
+    buying_price: Number(buyingPrice.value) > 0 ? Number(buyingPrice.value) : 0,
+    stock_uom: chosenUom.value,
+  }
+}
 
 async function submit() {
   if (missingReason.value || createAction.loading) return
@@ -198,11 +292,18 @@ async function submit() {
     options: optionPayload(optionRows.value),
     price: rates.default_rate,
     sale_price: rates.sale_rate,
+    //// Neoffice — the ERP's item fields.
+    ...erpFields(),
   })
   if (!added) {
     if (createAction.error?.type === 'DuplicateEntryError') {
-      titleError.value = __('A product with this title already exists.')
-      focusTitle()
+      //// Neoffice — the refusal is under the field that caused it.
+      if (codeSent.value === productTitle) {
+        titleError.value = __('A product with this title already exists.')
+        focusTitle()
+      } else {
+        codeError.value = __('An item with this code already exists.')
+      }
     }
     return
   }
@@ -246,11 +347,62 @@ async function submit() {
           />
         </div>
 
+        <!-- //// Neoffice — the ERP's item code and description. -->
+        <FormControl v-model="shownCode" :label="__('Item code')" :error="shownCodeError">
+          <template #suffix>
+            <Button
+              size="xs"
+              variant="ghost"
+              icon="lucide-arrow-down"
+              :aria-label="__('Use the title as the code')"
+              :tooltip="__('Use the title as the code')"
+              @click="itemCode = null"
+            />
+          </template>
+        </FormControl>
+
+        <RichTextField v-model="description" :label="__('Description')" />
+
         <PriceFields
           v-model:price="price"
           v-model:original-price="originalPrice"
           :original-price-error="priceError"
         />
+
+        <!-- //// Neoffice — the ERP's buying price and unit. -->
+        <div class="grid grid-cols-1 items-start gap-4 sm:grid-cols-2">
+          <FormControl
+            v-model.number="buyingPrice"
+            type="number"
+            inputmode="decimal"
+            :label="__('Buying price')"
+            placeholder="0"
+          >
+            <template #prefix>
+              <span class="text-base text-ink-gray-6">{{ currencySymbol }}</span>
+            </template>
+          </FormControl>
+          <Combobox v-model="chosenUom" :options="defaultsRequest.data?.uoms ?? []" :label="__('Unit')" />
+        </div>
+
+        <!-- //// Neoffice — the ERP's stock line: variants receive their stock afterwards. -->
+        <div class="space-y-3">
+          <FormControl v-model="keepsStock" type="checkbox" :label="__('Track stock')" />
+          <div v-if="keepsStock && !hasOptions" class="grid grid-cols-1 items-start gap-4 sm:grid-cols-2">
+            <FormControl
+              v-model.number="openingStock"
+              type="number"
+              inputmode="decimal"
+              :label="__('Opening stock')"
+              placeholder="0"
+            />
+            <Combobox
+              v-model="chosenWarehouse"
+              :options="defaultsRequest.data?.warehouses ?? []"
+              :label="__('Warehouse')"
+            />
+          </div>
+        </div>
 
         <CategoryPicker
           v-model:open="categoryPickerOpen"
