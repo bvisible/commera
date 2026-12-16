@@ -8,11 +8,13 @@ from frappe.model.naming import append_number_if_name_exists
 from frappe.utils.data import cstr, flt
 from frappe.website.utils import cleanup_page_name
 
+from commera import stock_receipt  # //// Neoffice — see receive_stock
 from commera.api.variant_pricing import (
 	check_compare_at_not_below_price,
 	get_base_price_rows_by_key,
 	get_selling_price_lists,
 	insert_item_prices,
+	save_price_rate,  # //// Neoffice
 )
 from commera.plugin_events import add_changed_products
 from commera.product_options import MAX_PRODUCT_OPTIONS
@@ -202,7 +204,9 @@ class StyleAttributeVariant(Document):
 					{"item_code": item_code, "price_list": price_list, "price_list_rate": rate}
 				)
 			elif flt(existing_price.price_list_rate) != rate:
-				frappe.db.set_value("Item Price", existing_price.price_name, "price_list_rate", rate)
+				save_price_rate(
+					existing_price.price_name, rate
+				)  # //// Neoffice — on the document, as in the ERP
 				updated_count += 1
 
 		if updated_count:
@@ -213,9 +217,12 @@ class StyleAttributeVariant(Document):
 		return {"created": insert_item_prices(price_rows_to_insert), "updated": updated_count}
 
 	@frappe.whitelist(methods=["POST"])
-	def receive_stock(self, received_quantities: dict | str, valuation_rates: dict | str | None = None):
-		frappe.has_permission("Stock Entry", ptype="create", throw=True)
-
+	def receive_stock(
+		self,
+		received_quantities: dict | str,
+		valuation_rates: dict | str | None = None,
+		supplier: str | None = None,  # //// Neoffice — from a supplier it is a Purchase Receipt
+	):
 		received_quantities = frappe.parse_json(received_quantities)
 		if not isinstance(received_quantities, dict):
 			frappe.throw(_("received_quantities must map item codes to quantities"))
@@ -244,25 +251,8 @@ class StyleAttributeVariant(Document):
 		if not warehouse:
 			frappe.throw(_("Set Ecommerce Warehouse in Commera Settings before receiving stock"))
 
-		stock_entry = frappe.new_doc("Stock Entry")
-		stock_entry.stock_entry_type = "Material Receipt"
-		stock_entry.company = frappe.get_cached_value("Warehouse", warehouse, "company")
-		for item_code, quantity in receipt_quantities.items():
-			row = {"item_code": item_code, "qty": quantity, "t_warehouse": warehouse}
-			valuation_rate = flt(valuation_rates.get(item_code))
-			if valuation_rate < 0:
-				frappe.throw(_("Valuation Rate cannot be negative for {0}").format(item_code))
-			if valuation_rate:
-				row["basic_rate"] = valuation_rate
-				row["set_basic_rate_manually"] = 1
-			stock_entry.append("items", row)
-		stock_entry.insert()
-
-		for row in stock_entry.items:
-			if not row.basic_rate:
-				row.allow_zero_valuation_rate = 1
-		stock_entry.submit()
-		return stock_entry.name
+		# //// Neoffice — the ERP's own document, and never at zero (upstream allowed a zero valuation).
+		return stock_receipt.receive(receipt_quantities, valuation_rates, warehouse, supplier)
 
 	def unpublish_if_incomplete_data(self):
 		if not self.is_published:

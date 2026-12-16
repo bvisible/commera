@@ -167,7 +167,7 @@ def add_taxonomy_item_groups(category_id: str) -> str:
 		is_leaf = level is lineage[-1]
 		group = index.groups_by_path.get(level.path.casefold())
 		if group and not is_leaf and not group.is_group:
-			frappe.db.set_value("Item Group", group.name, "is_group", 1)
+			open_item_group(group.name)  # //// Neoffice — upstream wrote the flag beside the document
 		parent = (
 			group.name if group else add_item_group(level.name, parent, parent_label, is_group=not is_leaf)
 		)
@@ -181,8 +181,29 @@ def add_item_group(label: str, parent: str, parent_label: str, is_group: bool) -
 	group.custom_displayname = label
 	group.parent_item_group = parent
 	group.is_group = int(is_group)
+	take_vat_type(group)  # //// Neoffice — the category is born with its VAT and accounts
 	group.insert()
 	return group.name
+
+
+def open_item_group(name: str) -> None:
+	"""//// Neoffice — added: a category gets sub-categories through its document, as in the ERP."""
+	group = frappe.get_doc("Item Group", name)
+	group.is_group = 1
+	group.save()
+
+
+def take_vat_type(group) -> None:
+	"""//// Neoffice — added: a category takes the VAT type ("default_tax", neoffice_wizard) of the nearest one above
+	it. Without one the theme leaves a sub-category with no VAT template and no accounts."""
+	if not group.meta.has_field("default_tax") or group.get("default_tax"):
+		return
+	above = group.parent_item_group
+	while above:
+		vat_type, above = frappe.db.get_value("Item Group", above, ["default_tax", "parent_item_group"])
+		if vat_type:
+			group.default_tax = vat_type
+			return
 
 
 def get_free_item_group_name(label: str, parent_label: str) -> str:

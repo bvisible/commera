@@ -8,6 +8,7 @@ from frappe.query_builder.functions import Coalesce, Count, Lower, NullIf
 from frappe.utils import create_batch
 from frappe.utils.data import cint, cstr, flt
 
+from commera import stock_receipt  # //// Neoffice — see receive_stock
 from commera.utils import IN_CLAUSE_CHUNK_SIZE, get_first_option_photos
 
 PAGE_LENGTH = 50
@@ -157,9 +158,13 @@ def get_ecommerce_warehouse():
 
 
 @frappe.whitelist(methods=["POST"])
-def receive_stock(received_quantities: dict | str, valuation_rates: dict | str | None = None):
-	"""Take stock in across any mix of products in one receipt. A rate is optional per line: Style Attribute
-	Variant.receive_stock() falls back to the item's own valuation where none is given."""
+def receive_stock(
+	received_quantities: dict | str,
+	valuation_rates: dict | str | None = None,
+	supplier: str | None = None,
+):
+	"""//// Neoffice — takes stock in: one Purchase Receipt from a supplier, else a Stock Entry. A cost not typed
+	//// comes from the ERP, and one is required (stock_receipt.py)."""
 	received_quantities = frappe.parse_json(received_quantities)
 	if not isinstance(received_quantities, dict):
 		frappe.throw(_("received_quantities must map item codes to quantities"))
@@ -193,12 +198,46 @@ def receive_stock(received_quantities: dict | str, valuation_rates: dict | str |
 	if unknown:
 		frappe.throw(_("Not a sellable size: {0}").format(", ".join(unknown)))
 
+	# //// Neoffice — one delivery from a supplier is one document, whatever the pages it spans.
+	if cstr(supplier).strip():
+		warehouse = get_ecommerce_warehouse()
+		if not warehouse:
+			frappe.throw(_("Set Ecommerce Warehouse in Commera Settings before receiving stock"))
+		return {"purchase_receipt": stock_receipt.receive(wanted, valuation_rates, warehouse, supplier)}
+
 	stock_entries = []
 	for variant_name, quantities in quantities_by_variant.items():
 		variant = frappe.get_doc("Style Attribute Variant", variant_name)
 		stock_entries.append(variant.receive_stock(quantities, rates_by_variant.get(variant_name)))
 
 	return {"stock_entries": stock_entries}
+
+
+@frappe.whitelist()
+@frappe.read_only()
+def get_receive_costs(item_codes: list | str, supplier: str | None = None) -> dict:
+	"""//// Neoffice — added: what each item costs, for the Add stock window to start from."""
+	frappe.has_permission("Stock Entry", ptype="create", throw=True)
+	item_codes = [cstr(code) for code in frappe.parse_json(item_codes)]
+	warehouse = get_ecommerce_warehouse()
+	if not item_codes:
+		return {}
+	return stock_receipt.get_costs(item_codes, warehouse, from_supplier=bool(cstr(supplier).strip()))
+
+
+@frappe.whitelist()
+@frappe.read_only()
+def search_suppliers(search: str | None = None) -> list:
+	"""//// Neoffice — added: the ERP's suppliers, for a delivery received in the store."""
+	needle = f"%{cstr(search).strip()}%"
+	return frappe.get_list(
+		"Supplier",
+		filters={"disabled": 0},
+		or_filters={"name": ["like", needle], "supplier_name": ["like", needle]},
+		fields=["name as value", "supplier_name as label"],
+		order_by="supplier_name asc",
+		limit=20,
+	)
 
 
 # commera keeps no adjustment-with-reason ledger of its own, so get_stock_movements() below reads

@@ -26,6 +26,9 @@ ADMIN_PERMISSIONS = {
 	"Stock Entry": ("read", "write", "create", "submit"),
 	"Stock Ledger Entry": ("read",),
 	"Warehouse": ("read",),
+	# //// Neoffice — stock bought from a supplier is received on a Purchase Receipt, from the Add stock window.
+	"Supplier": ("read",),
+	"Purchase Receipt": ("read", "write", "create", "submit"),
 	# //// Neoffice — the doctype JSON grants Desk User, not All: a portal customer does not read the settings.
 	# Commera Admin stays here, so a site that already holds Custom DocPerm rows keeps its own row.
 	"Commera Settings": ("read",),

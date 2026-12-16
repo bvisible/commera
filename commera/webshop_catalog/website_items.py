@@ -4,8 +4,9 @@ publish switch and the `published` flag are one thing, whichever side is ticked.
 
 import frappe
 from frappe import _
-from frappe.utils import cint, create_batch
+from frappe.utils import cint, create_batch, cstr
 
+from commera import old_addresses
 from commera.utils import IN_CLAUSE_CHUNK_SIZE
 
 # The imports of the publish rules are inside the functions: the admin API, which creates the products, imports this
@@ -43,7 +44,7 @@ def has_website_items() -> bool:
 
 
 def ensure_website_items(product: str) -> list:
-	"""A Website Item, not online yet, for the product and for each of its variants that has none."""
+	"""A Website Item for the product and each variant that has none, online only where a published page sells it."""
 	if not has_website_items():
 		return []
 	codes = [product, *frappe.get_all("Item", filters={"variant_of": product}, pluck="name", order_by="name")]
@@ -58,6 +59,7 @@ def ensure_website_items(product: str) -> list:
 
 	sources = frappe.get_all("Item", filters={"name": ["in", missing]}, fields=list(WEBSITE_ITEM_SOURCES))
 	made = []
+	online = get_online_codes(product, missing)
 	for source in sources:
 		website_item = make_website_item(source, save=False)
 		# The field defaults to 1: the product is a draft until the seller publishes it.
@@ -65,7 +67,65 @@ def ensure_website_items(product: str) -> list:
 		# Who may create the Item may give it its Website Item; a shop role need not hold rights on the latter.
 		website_item.insert(ignore_permissions=True)
 		made.append(website_item.name)
+		if source.item_code in online:
+			frappe.db.set_value("Website Item", website_item.name, "published", 1)
 	return made
+
+
+def get_online_codes(product: str, item_codes: list) -> set:
+	"""Which of these items of the product a published page sells; the product itself when any page is online."""
+	pages = frappe.get_all(PAGE, filters={"item_style": product, "is_published": 1}, pluck="name")
+	if not pages:
+		return set()
+	listed = frappe.get_all(
+		"Color Size Item", filters={"parent": ["in", pages], "parenttype": PAGE}, pluck="item_code"
+	)
+	return (set(listed) | {product}) & set(item_codes)
+
+
+def put_back_on_sale(product: str, item_codes: list) -> None:
+	"""Tick the Website Items of variants the product sells again."""
+	if not item_codes or not has_website_items():
+		return
+	for chunk in create_batch(list(get_online_codes(product, item_codes)), IN_CLAUSE_CHUNK_SIZE):
+		frappe.db.set_value("Website Item", {"item_code": ["in", chunk]}, "published", 1)
+
+
+def get_variants_off_sale(item_codes: list) -> set:
+	"""The sizes the store must not offer: disabled in the ERP, or a variant unticked while its product is online."""
+	disabled, products = set(), {}
+	for chunk in create_batch([code for code in item_codes if code], IN_CLAUSE_CHUNK_SIZE):
+		for item in frappe.get_all(
+			"Item", filters={"name": ["in", chunk]}, fields=["name", "disabled", "variant_of"]
+		):
+			if item.disabled:
+				disabled.add(item.name)
+			elif item.variant_of:
+				products[item.name] = item.variant_of
+	if not products or not has_website_items():
+		return disabled
+	ticks = {}
+	for chunk in create_batch(list(set(products) | set(products.values())), IN_CLAUSE_CHUNK_SIZE):
+		filters = {"item_code": ["in", chunk]}
+		ticks.update(
+			frappe.get_all("Website Item", filters=filters, fields=["item_code", "published"], as_list=True)
+		)
+	return disabled | {
+		code for code, product in products.items() if ticks.get(code) == 0 and ticks.get(product)
+	}
+
+
+def keep_store_address(website_item, method=None) -> None:
+	"""A form opened before the page gave its address holds the former one: saving it would make the two
+	addresses redirect to each other."""
+	before = website_item.get_doc_before_save()
+	kept = cstr(before.route).strip("/") if before else ""
+	prefix = old_addresses.PRODUCT_PREFIX
+	if not kept.startswith(prefix) or cstr(website_item.route).strip("/").startswith(prefix):
+		return
+	product = get_product_code(website_item.item_code)
+	if frappe.db.exists(PAGE, {"route": kept.removeprefix(prefix), "item_style": product}):
+		website_item.route = before.route
 
 
 def get_product_code(item_code: str) -> str:
@@ -88,12 +148,15 @@ def sync_published(page_names: list) -> None:
 			)
 		)
 		online = {product: any(pages.values())}
-		for row in frappe.get_all(
+		rows = frappe.get_all(
 			"Color Size Item",
 			filters={"parent": ["in", list(pages)], "parenttype": PAGE},
 			fields=["parent", "item_code"],
-		):
-			if row.item_code and row.item_code != product:
+		)
+		# Only the variants of the pages named move: one unticked on another page stays so.
+		moved = {row.item_code for row in rows if row.parent in page_names}
+		for row in rows:
+			if row.item_code in moved and row.item_code != product:
 				online[row.item_code] = online.get(row.item_code) or bool(pages[row.parent])
 		for website_item in frappe.get_all(
 			"Website Item",
@@ -134,6 +197,7 @@ def apply_publication(website_item) -> None:
 	if not pages:
 		return
 	if website_item.item_code != product:
+		refresh_pages(get_pages_selling(pages, website_item.item_code, keep_if_another_is_online=False))
 		pages = get_pages_selling(pages, website_item.item_code, keep_if_another_is_online=not published)
 	if not pages:
 		return
@@ -141,7 +205,8 @@ def apply_publication(website_item) -> None:
 	from commera.api.admin.catalog import get_publish_blockers
 	from commera.commera_ecommerce.doctype.bulk_publish_variants.bulk_publish_variants import publish_variants
 
-	publish_variants(published, names=pages)
+	changed = publish_variants(published, names=pages)
+	blocked = {}
 	if published:
 		blocked = {name: reasons for name, reasons in get_publish_blockers(pages).items() if reasons}
 		if len(blocked) == len(pages):
@@ -154,7 +219,22 @@ def apply_publication(website_item) -> None:
 				title=_("Not published"),
 				indicator="orange",
 			)
-	sync_published(pages)
+	kept_offline = []
+	if blocked:
+		filters = {"name": ["in", list(blocked)], "is_published": 0}
+		kept_offline = frappe.get_all(PAGE, filters=filters, pluck="name")
+	sync_published([*changed, *kept_offline])
+
+
+def refresh_pages(pages: list) -> None:
+	"""A size left or came back: the cached pages and the search follow."""
+	if not pages:
+		return
+	from commera.search.sync import enqueue_upsert_many
+	from commera.storefront_cache import bump_catalog
+
+	enqueue_upsert_many(PAGE, pages)
+	bump_catalog()
 
 
 def get_pages_selling(pages: list, item_code: str, keep_if_another_is_online: bool) -> list:

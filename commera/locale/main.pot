@@ -26695,3 +26695,30 @@ msgstr ""
 #: commera/discounts/selection.py
 msgid "{0} is kept for another customer."
 msgstr ""
+
+msgid "Supplier (optional)"
+msgstr ""
+
+msgid "Search a supplier"
+msgstr ""
+
+msgid "Remove the supplier"
+msgstr ""
+
+msgid "Recorded as a purchase receipt. Enter the invoice in the ERP."
+msgstr ""
+
+msgid "Without a supplier it is a stock entry: opening stock or a correction."
+msgstr ""
+
+msgid "Cost per item"
+msgstr ""
+
+msgid "Enter what each item costs."
+msgstr ""
+
+msgid "Purchase receipt {0} created."
+msgstr ""
+
+msgid "Enter what one {0} costs: stock cannot come in at zero."
+msgstr ""

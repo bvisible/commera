@@ -7,6 +7,7 @@ from commera.api.admin.catalog import DEFAULT_OPTION_ATTRIBUTE
 from commera.base_prices import get_sales_units
 from commera.localization.market_prices import MarketPrices
 from commera.utils import get_available_stocks, get_discount_percent
+from commera.webshop_catalog import website_items  # //// Neoffice — sizes off sale
 
 DEFAULT_PRODUCT_IMAGE = "/assets/commera/images/no-image.svg"
 
@@ -87,9 +88,12 @@ def get_option_label(option_names, lang=None) -> str:
 
 
 def get_available_sizes(product_variant, warehouse):
-	if not product_variant.sizes:
+	# //// Neoffice — not a size disabled in the ERP, nor a variant unticked there (website_items.py).
+	off = website_items.get_variants_off_sale([size.item_code for size in product_variant.sizes])
+	listed = [size for size in product_variant.sizes if size.item_code not in off]
+	if not listed:
 		return []
-	item_codes = [size.item_code for size in product_variant.sizes]
+	item_codes = [size.item_code for size in listed]  # //// Neoffice
 	stocks = get_available_stocks(item_codes, warehouse)
 	sizes = [
 		{
@@ -99,7 +103,7 @@ def get_available_sizes(product_variant, warehouse):
 				cstr(size.item_code), {"stock_qty": 0.0, "in_stock": 0, "unlimited": 0}
 			),
 		}
-		for size in product_variant.sizes
+		for size in listed  # //// Neoffice
 	]
 
 	return sorted(sizes, key=lambda row: size_sort_key(row["size"]))

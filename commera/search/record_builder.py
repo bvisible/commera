@@ -6,6 +6,7 @@ from commera.product_collections import get_product_categories_by_product
 from commera.search.price_markets import prices_for_variants
 from commera.search.translations import get_market_titles, get_translated_titles
 from commera.utils import IN_CLAUSE_CHUNK_SIZE
+from commera.webshop_catalog import website_items  # //// Neoffice — sizes off sale
 
 # The only doctypes reachable from a variant (itself, its Item, its Style Attribute Configurator).
 ALLOWED_CONTENT_DOCTYPES = ("Item", "Style Attribute Variant", "Style Attribute Configurator")
@@ -257,7 +258,14 @@ def sizes_for_variants(variant_names):
 			sizes_by_variant.setdefault(row.parent, []).append(
 				{"size": row.size or "", "item_code": row.item_code or ""}
 			)
-	return sizes_by_variant
+	# //// Neoffice — the sizes the store offers (website_items.get_variants_off_sale).
+	off = website_items.get_variants_off_sale(
+		[size["item_code"] for sizes in sizes_by_variant.values() for size in sizes]
+	)
+	return {
+		name: [size for size in sizes if size["item_code"] not in off]
+		for name, sizes in sizes_by_variant.items()
+	}
 
 
 def images_for_variants(variant_names):

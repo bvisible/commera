@@ -23155,3 +23155,30 @@ msgstr "Uno sconto non accetta numeri negativi."
 #: commera/discounts/selection.py
 msgid "{0} is kept for another customer."
 msgstr "{0} è riservato a un altro cliente."
+
+msgid "Supplier (optional)"
+msgstr "Fornitore (facoltativo)"
+
+msgid "Search a supplier"
+msgstr "Cerca un fornitore"
+
+msgid "Remove the supplier"
+msgstr "Rimuovi il fornitore"
+
+msgid "Recorded as a purchase receipt. Enter the invoice in the ERP."
+msgstr "Registrato come ricevuta di acquisto. Inserisca la fattura nel gestionale ERP."
+
+msgid "Without a supplier it is a stock entry: opening stock or a correction."
+msgstr "Senza fornitore è un movimento di magazzino: giacenza iniziale o correzione."
+
+msgid "Cost per item"
+msgstr "Costo per articolo"
+
+msgid "Enter what each item costs."
+msgstr "Inserisca il costo di ogni articolo."
+
+msgid "Purchase receipt {0} created."
+msgstr "Ricevuta di acquisto {0} creata."
+
+msgid "Enter what one {0} costs: stock cannot come in at zero."
+msgstr "Inserisca il costo di un {0}: il magazzino non può entrare a costo zero."

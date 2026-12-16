@@ -21208,3 +21208,30 @@ msgstr "Une remise n'accepte pas de nombre négatif."
 #: commera/discounts/selection.py
 msgid "{0} is kept for another customer."
 msgstr "{0} est réservé à un autre client."
+
+msgid "Supplier (optional)"
+msgstr "Fournisseur (facultatif)"
+
+msgid "Search a supplier"
+msgstr "Rechercher un fournisseur"
+
+msgid "Remove the supplier"
+msgstr "Retirer le fournisseur"
+
+msgid "Recorded as a purchase receipt. Enter the invoice in the ERP."
+msgstr "Enregistré comme réception d'achat. Saisissez la facture dans l'ERP."
+
+msgid "Without a supplier it is a stock entry: opening stock or a correction."
+msgstr "Sans fournisseur, c'est une écriture de stock : stock de départ ou correction."
+
+msgid "Cost per item"
+msgstr "Coût par article"
+
+msgid "Enter what each item costs."
+msgstr "Saisissez le coût de chaque article."
+
+msgid "Purchase receipt {0} created."
+msgstr "Réception d'achat {0} créée."
+
+msgid "Enter what one {0} costs: stock cannot come in at zero."
+msgstr "Saisissez le coût d'un {0} : le stock ne peut pas entrer à zéro."

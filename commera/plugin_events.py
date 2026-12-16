@@ -652,7 +652,8 @@ def get_captured_orders(payment_entry, sales_order):
 
 def on_item_update(doc, method=None):
 	# A new Item is a product being created or a size being added; the option save that lists it announces it.
-	if not doc.flags.in_insert:
+	# //// Neoffice — nor the save of a variant taken off or back: the option save announces that too (catalog.py).
+	if not doc.flags.in_insert and not doc.flags.commera_announced_by_caller:
 		add_changed_products([doc.variant_of or doc.name], "details")
 
 

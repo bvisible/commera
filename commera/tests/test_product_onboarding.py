@@ -555,8 +555,11 @@ class TestRunningLowPanel(ProductOnboardingTestCase):
 	def setUp(self):
 		super().setUp()
 		self.well_stocked_item_code, self.running_low_item_code = self.size_item_codes
-		self.variant.receive_stock({self.well_stocked_item_code: LOW_STOCK_THRESHOLD + 20})
-		self.variant.receive_stock({self.running_low_item_code: 1})
+		# //// Neoffice — a cost is given: stock no longer comes in at zero (stock_receipt.py).
+		self.variant.receive_stock(
+			{self.well_stocked_item_code: LOW_STOCK_THRESHOLD + 20}, {self.well_stocked_item_code: 5}
+		)
+		self.variant.receive_stock({self.running_low_item_code: 1}, {self.running_low_item_code: 5})
 
 	def get_item_codes(self, **filters):
 		return {row["item_code"] for row in get_inventory(page_length=1000, **filters)["rows"]}

@@ -23,7 +23,7 @@ from commera.api.variant_pricing import (
 	set_variant_prices,
 )
 from commera.base_prices import get_public_rates
-from commera.category_tree import add_taxonomy_item_groups, get_choices
+from commera.category_tree import add_taxonomy_item_groups, get_choices, take_vat_type  # //// Neoffice
 from commera.data.product_taxonomy import (
 	CATEGORY_PREFIX,
 	SUPERSEDED_VALUES,
@@ -1196,6 +1196,7 @@ def save_category(title: str, top_level: bool = False):
 	category.item_group_name = title
 	category.parent_item_group = get_root_of("Item Group") if top_level else add_store_collections_parent()
 	category.custom_displayname = title
+	take_vat_type(category)  # //// Neoffice — the category is born with its VAT and accounts
 	category.insert()
 	return {"name": category.name}
 
@@ -2002,8 +2003,8 @@ def save_product(
 			item.buying_standard_rate = flt(buying_price)
 		if opening_stock > 0:
 			item.opening_stock = opening_stock
-			# Read by Item.set_opening_stock, as the ERP's item window hands it over.
-			item.default_warehouse = cstr(warehouse).strip() or None
+			# //// Neoffice — read by Item.set_opening_stock: the warehouse sent, else the store's.
+			item.default_warehouse = cstr(warehouse).strip() or get_shop_warehouse()
 	item.insert()
 
 	if options:
@@ -2083,14 +2084,26 @@ def add_variant_erp_prices(item_template: str, price, buying_price) -> None:
 			).insert()
 
 
+def get_shop_warehouse() -> str | None:
+	"""//// Neoffice — added: the warehouse the store sells from, when stock can be booked in it (not a group)."""
+	shop = frappe.db.get_single_value("Commera Settings", "ecommerce_warehouse")
+	return shop if shop and not frappe.db.get_value("Warehouse", shop, "is_group") else None
+
+
 @frappe.whitelist()
 def get_new_product_defaults() -> dict:
 	"""//// Neoffice — added: what the Add product window starts from, as the ERP's item window does."""
 	frappe.has_permission("Item", ptype="create", throw=True)
-	warehouse = frappe.defaults.get_user_default("default_warehouse") or frappe.db.get_single_value(
-		"Stock Settings", "default_warehouse"
+	# The store sells what is in its own warehouse: the ERP's defaults only where it has none.
+	shop = get_shop_warehouse()
+	warehouse = (
+		shop
+		or frappe.defaults.get_user_default("default_warehouse")
+		or frappe.db.get_single_value("Stock Settings", "default_warehouse")
 	)
-	company = frappe.defaults.get_user_default("company")
+	# //// Neoffice — the list is that of the store's company.
+	company = frappe.db.get_value("Warehouse", shop, "company") if shop else None
+	company = company or frappe.defaults.get_user_default("company")
 	warehouses = frappe.get_all(
 		"Warehouse",
 		filters={"is_group": 0, "disabled": 0, **({"company": company} if company else {})},
@@ -2390,11 +2403,12 @@ def set_product_variants(
 		for item_code in item_codes
 		if item_code not in wanted_codes and item_code in enabled_codes
 	]
-	restored_codes = [item_code for item_code in wanted_codes if item_code not in enabled_codes]
-	if disabled_codes:
-		frappe.db.set_value("Item", {"name": ["in", disabled_codes]}, "disabled", 1)
-	if restored_codes:
-		frappe.db.set_value("Item", {"name": ["in", restored_codes]}, "disabled", 0)
+	# //// Neoffice — only a combination added back comes on sale again: one still listed and disabled was disabled
+	# //// in the ERP, and stays so (upstream re-enabled it on any save).
+	listed_codes = {code for codes in listed_codes_by_page.values() for code in codes}
+	restored_codes = [code for code in wanted_codes if code not in enabled_codes and code not in listed_codes]
+	set_items_value(disabled_codes, "disabled", 1)
+	set_items_value(restored_codes, "disabled", 0)
 	if disabled_codes or restored_codes:
 		from commera.storefront_cache import bump_catalog
 
@@ -2414,9 +2428,7 @@ def set_product_variants(
 
 	# //// Neoffice — a variant made here has its Website Item, ticked as its page is.
 	website_items.ensure_website_items(item_template)
-	website_items.sync_published(
-		frappe.get_all("Style Attribute Variant", filters={"configurator": configurator.name}, pluck="name")
-	)
+	website_items.put_back_on_sale(item_template, restored_codes)
 	website_items.take_offline(disabled_codes)
 
 	return {
@@ -2424,6 +2436,21 @@ def set_product_variants(
 		"disabled": len(disabled_codes) + len(replaced_codes),
 		"restored": len(restored_codes),
 	}
+
+
+def set_items_value(item_codes: list, fieldname: str, value) -> None:
+	"""//// Neoffice — added: each item is saved as in the ERP (its history, its hooks, its Website Item)."""
+	for item_code in item_codes:
+		set_item_value(item_code, fieldname, value)
+
+
+def set_item_value(item_code: str, fieldname: str, value) -> None:
+	"""//// Neoffice — added: see set_items_value."""
+	item = frappe.get_doc("Item", item_code)
+	item.set(fieldname, value)
+	# The caller announces what it changes: this save is no change of the product's details (plugin_events.py).
+	item.flags.commera_announced_by_caller = True
+	item.save()
 
 
 def add_variant_items(
@@ -2558,8 +2585,7 @@ def switch_option_attribute(item_template: str | int, configurator: dict, option
 	switched_codes = frappe.get_all(
 		"Item", filters={"variant_of": item_template, "disabled": 0}, pluck="name"
 	)
-	if switched_codes:
-		frappe.db.set_value("Item", {"name": ["in", switched_codes]}, "disabled", 1)
+	set_items_value(switched_codes, "disabled", 1)  # //// Neoffice — through the Item, not beside it
 	from commera.storefront_cache import bump_catalog
 
 	bump_catalog()
@@ -2843,6 +2869,20 @@ def get_default_stock_uom():
 	return frappe.db.get_single_value("Stock Settings", "stock_uom") or "Nos"
 
 
+def retitle_pages(item_template: str, former: str, title: str) -> None:
+	"""//// Neoffice — added: the pages still showing the former title take the new one, online or not."""
+	filters = {"item_style": item_template, "display_name": former}
+	for name in frappe.get_all("Style Attribute Variant", filters=filters, pluck="name"):
+		retitle_page(name, title)
+
+
+def retitle_page(name: str, title: str) -> None:
+	"""//// Neoffice — added: see retitle_pages."""
+	page = frappe.get_doc("Style Attribute Variant", name)
+	page.display_name = title
+	page.save()
+
+
 @frappe.whitelist(methods=["POST"])
 def update_product(
 	item_template: str,
@@ -2877,6 +2917,8 @@ def update_product(
 	item.save()
 	# //// Neoffice — after the save, so the Website Item takes what the item now says.
 	website_items.copy_to_website_item(item.name, before, {field: item.get(field) for field in copied_fields})
+	if item.item_name != before["item_name"]:
+		retitle_pages(item.name, before["item_name"], item.item_name)  # //// Neoffice
 
 	if collections is not None:
 		save_product_collections(item.name, collections)
@@ -2993,7 +3035,7 @@ def set_restock_level(item_template: str | int, level: int | str):
 	if not item_codes:
 		frappe.throw(_("This product has no sizes to watch yet."))
 
-	frappe.db.set_value("Item", {"name": ["in", item_codes]}, "safety_stock", level)
+	set_items_value(item_codes, "safety_stock", level)  # //// Neoffice — upstream wrote the table
 	from commera.storefront_cache import bump_catalog
 
 	bump_catalog()

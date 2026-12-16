@@ -1,6 +1,6 @@
 <script setup>
 import { computed, ref } from 'vue'
-import { Button, ScrollArea, Switch, dialog, toast } from 'frappe-ui'
+import { Button, ScrollArea, Switch } from 'frappe-ui' // //// Neoffice — no prompt window left
 import { List, ListCell, ListHeader, ListHeaderCell, ListRow, ListRows } from 'frappe-ui/list'
 import AppPageHeader from '../components/AppPageHeader.vue'
 import PageBody from '../components/PageBody.vue'
@@ -10,7 +10,8 @@ import EmptyState from '../components/EmptyState.vue'
 import ListSkeleton from '../components/ListSkeleton.vue'
 import BulkBar from '../components/BulkBar.vue'
 import SearchInput from '../components/SearchInput.vue'
-import { useAdminRead, useAdminAction, trySubmit } from '../data/api'
+import { useAdminRead } from '../data/api' // //// Neoffice
+import ReceiveStockDialog from '../components/product/ReceiveStockDialog.vue' // //// Neoffice
 import { stockTone } from '../data/format'
 import { __ } from '../data/translation'
 import { ia } from '../ia/store'
@@ -47,34 +48,27 @@ function availableStock(item) {
   return item.stock - item.committed
 }
 
-const receiveAction = useAdminAction('inventory.receive_stock')
+// //// Neoffice — the product page's window, with its supplier and costs; upstream asked one quantity
+// //// and no cost in a prompt.
+const receiveOpen = ref(false)
+const receiveRows = ref([])
 
-// commera only exposes receiving stock in (Style Attribute Variant.receive_stock, additive) —
-// there is no "set on-hand to X" or reason-coded adjustment endpoint, so "Adjust quantity" here
-// can only mean a receipt: a dialog asks for one quantity, applied to every selected line, the
-// same one-value-to-many-rows pattern VariantEditor.vue's bulk price editor already uses.
+// //// Neoffice — the selected lines become the rows of the window.
 function adjust() {
-  const item_codes = [...selection.value]
-  if (!item_codes.length) return
+  receiveRows.value = rows.value
+    .filter((item) => selection.value.includes(item.item_code))
+    .map((item) => ({
+      id: item.item_code,
+      title: [item.product, item.option, item.size].filter(Boolean).join(' · '),
+      onHand: item.stock,
+    }))
+  if (receiveRows.value.length) receiveOpen.value = true
+}
 
-  dialog.prompt({
-    title: item_codes.length === 1 ? __('Add stock to 1 line') : __('Add stock to {0} lines', [item_codes.length]),
-    message: __('Adds this quantity to each selected line. There is no way to set stock to an exact number here.'),
-    fields: [{ name: 'value', label: __('Quantity to add'), type: 'number', required: true }],
-    onConfirm: async ({ values }) => {
-      const qty = Math.max(0, Number(values.value) || 0)
-      if (!qty) return
-
-      const received = await trySubmit(receiveAction, {
-        received_quantities: Object.fromEntries(item_codes.map((code) => [code, qty])),
-      })
-      if (!received) return
-
-      endSelecting()
-      toast.success(__('Adjustment recorded for {0} lines', [item_codes.length]))
-      inventoryRequest.reload()
-    },
-  })
+// //// Neoffice — once the window has added the stock.
+function received() {
+  endSelecting()
+  inventoryRequest.reload()
 }
 </script>
 
@@ -179,6 +173,8 @@ function adjust() {
       :filtered="isFiltered"
       :filtered-title="__('Nothing matches')"
     />
+    <!-- //// Neoffice — see adjust() -->
+    <ReceiveStockDialog v-model:open="receiveOpen" :rows="receiveRows" @received="received" />
   </PageBody>
 </template>
 

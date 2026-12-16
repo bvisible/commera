@@ -23081,3 +23081,30 @@ msgstr "Ein Rabatt akzeptiert keine negative Zahl."
 #: commera/discounts/selection.py
 msgid "{0} is kept for another customer."
 msgstr "{0} ist für einen anderen Kunden reserviert."
+
+msgid "Supplier (optional)"
+msgstr "Lieferant (optional)"
+
+msgid "Search a supplier"
+msgstr "Lieferanten suchen"
+
+msgid "Remove the supplier"
+msgstr "Lieferanten entfernen"
+
+msgid "Recorded as a purchase receipt. Enter the invoice in the ERP."
+msgstr "Als Wareneingang (Einkauf) erfasst. Erfassen Sie die Rechnung im ERP."
+
+msgid "Without a supplier it is a stock entry: opening stock or a correction."
+msgstr "Ohne Lieferant ist es eine Lagerbuchung: Eröffnungsbestand oder Korrektur."
+
+msgid "Cost per item"
+msgstr "Kosten pro Artikel"
+
+msgid "Enter what each item costs."
+msgstr "Erfassen Sie die Kosten jedes Artikels."
+
+msgid "Purchase receipt {0} created."
+msgstr "Wareneingang (Einkauf) {0} erstellt."
+
+msgid "Enter what one {0} costs: stock cannot come in at zero."
+msgstr "Erfassen Sie, was ein {0} kostet: Ware kann nicht zu null eingehen."

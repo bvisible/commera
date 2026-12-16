@@ -4201,3 +4201,12 @@ Choose what the discount gives.,اختر ما يمنحه الخصم.
 A discount takes no negative number.,لا يقبل الخصم رقمًا سالبًا.
 {0} is kept for another customer.,{0} محجوز لعميل آخر.
 
+Supplier (optional),المورد (اختياري)
+Search a supplier,ابحث عن مورد
+Remove the supplier,أزل المورد
+Recorded as a purchase receipt. Enter the invoice in the ERP.,سُجّل كإيصال شراء. أدخل الفاتورة في نظام ERP.
+Without a supplier it is a stock entry: opening stock or a correction.,بدون مورد، يكون هذا قيد مخزون: مخزون افتتاحي أو تصحيح.
+Cost per item,التكلفة لكل صنف
+Enter what each item costs.,أدخل تكلفة كل صنف.
+Purchase receipt {0} created.,تم إنشاء إيصال الشراء {0}.
+Enter what one {0} costs: stock cannot come in at zero.,أدخل تكلفة {0} الواحد: لا يمكن إدخال المخزون بتكلفة صفر.

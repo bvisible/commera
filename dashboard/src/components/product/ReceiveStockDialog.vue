@@ -2,15 +2,15 @@
 /**
  * Add stock to any mix of a product's sizes in one pass.
  *
- * Quantities are ADDED, never set: commera's only stock write is
- * `Style Attribute Variant.receive_stock`, a submitted Material Receipt into the
- * ecommerce warehouse. The cost per item is optional per line — left blank, the
- * item's own valuation stands.
+ * Quantities are ADDED, never set, into the ecommerce warehouse.
+ * //// Neoffice — from a supplier it is the ERP's Purchase Receipt, without one a Stock Entry, and
+ * //// every line carries a cost, started from what the ERP knows.
  */
 import { computed, nextTick, reactive, ref, watch } from 'vue'
-import { FormControl, toast } from 'frappe-ui'
+import { Button, Combobox, FormControl, toast } from 'frappe-ui' // //// Neoffice — Button, Combobox
+import { refDebounced } from '@vueuse/core' // //// Neoffice
 import FormDialog from '../FormDialog.vue'
-import { useAdminAction, trySubmit } from '../../data/api'
+import { useAdminAction, useAdminRead, trySubmit } from '../../data/api' // //// Neoffice — useAdminRead
 import { symbolFor } from '../../data/format'
 import { stockText, stockTone } from './stock'
 import { __ } from '../../data/translation'
@@ -36,7 +36,46 @@ const labelEachRow = computed(() => isMobile.value || props.rows.length === 1)
 
 const drafts = reactive({})
 const allVariants = reactive({ qty: '', rate: '' })
-const editedRows = { qty: new Set(), rate: new Set() }
+const editedRows = { qty: reactive(new Set()), rate: reactive(new Set()) } // //// Neoffice — reactive
+
+// //// Neoffice — the supplier of the delivery, and the costs the ERP knows of.
+const supplier = ref(null)
+const supplierQuery = ref('')
+const supplierSearch = refDebounced(supplierQuery, 300)
+const suppliersRequest = useAdminRead('inventory.search_suppliers', {
+  params: () => ({ search: supplierSearch.value }),
+  immediate: false,
+  refetch: true,
+})
+const supplierLabels = reactive({})
+const supplierOptions = computed(() => {
+  const found = suppliersRequest.data ?? []
+  for (const option of found) supplierLabels[option.value] = option.label
+  if (!supplier.value || found.some((option) => option.value === supplier.value)) return found
+  return [...found, { value: supplier.value, label: supplierLabels[supplier.value] ?? supplier.value }]
+})
+
+const costsRequest = useAdminRead('inventory.get_receive_costs', {
+  params: () => ({
+    item_codes: JSON.stringify(props.rows.map((row) => row.id)),
+    supplier: supplier.value || undefined,
+  }),
+  immediate: false,
+})
+watch(
+  () => costsRequest.data,
+  (costs) => {
+    if (!costs || allVariants.rate !== '') return
+    for (const row of props.rows)
+      if (drafts[row.id] && !editedRows.rate.has(row.id)) drafts[row.id].rate = costs[row.id] ?? ''
+  },
+)
+watch(supplier, () => open.value && costsRequest.reload())
+
+function clearSupplier() {
+  supplier.value = null
+  supplierQuery.value = ''
+}
 
 // Reset on every open rather than on mount: a dialog left half-filled and dismissed
 // must not come back carrying the abandoned numbers.
@@ -49,6 +88,9 @@ watch(
     Object.assign(allVariants, { qty: '', rate: '' })
     editedRows.qty.clear()
     editedRows.rate.clear()
+    clearSupplier() // //// Neoffice
+    suppliersRequest.reload() // //// Neoffice
+    costsRequest.reload() // //// Neoffice
   },
   { immediate: true },
 )
@@ -77,28 +119,45 @@ const lines = computed(() =>
 )
 
 // Anything typed, a cost included, is work a stray Escape would throw away.
-const isDirty = computed(() =>
-  props.rows.some((row) => Boolean(drafts[row.id]?.qty) || Boolean(drafts[row.id]?.rate)),
+// //// Neoffice — a cost the ERP prefilled is not something typed.
+const isDirty = computed(
+  () =>
+    props.rows.some((row) => Boolean(drafts[row.id]?.qty)) ||
+    editedRows.rate.size > 0 ||
+    allVariants.rate !== '' ||
+    Boolean(supplier.value),
 )
+
+// //// Neoffice — stock never comes in at zero.
+const missingCost = computed(() => lines.value.some((line) => !(Number(line.rate) > 0)))
+const blockedBecause = computed(() => {
+  if (!lines.value.length) return __('Enter a quantity to add.')
+  return missingCost.value ? __('Enter what each item costs.') : ''
+})
 
 const totalQty = computed(() => lines.value.reduce((sum, line) => sum + line.qty, 0))
 
 const resultingStock = (row) => (row.onHand ?? 0) + Math.max(0, Number(drafts[row.id]?.qty) || 0)
 
 async function receive() {
-  if (!lines.value.length || receiveAction.loading) return
+  if (blockedBecause.value || receiveAction.loading) return // //// Neoffice
   const received_quantities = Object.fromEntries(lines.value.map((line) => [line.itemCode, line.qty]))
   const valuation_rates = Object.fromEntries(
     lines.value.filter((line) => line.rate !== '' && line.rate != null).map((line) => [line.itemCode, Number(line.rate)]),
   )
 
-  const received = await trySubmit(receiveAction, { received_quantities, valuation_rates })
+  // //// Neoffice — with the supplier, if any
+  const params = { received_quantities, valuation_rates, supplier: supplier.value || undefined }
+  const received = await trySubmit(receiveAction, params)
   if (!received) return
+  const receipt = receiveAction.data?.purchase_receipt // //// Neoffice
 
   open.value = false
   toast.success(__('Stock added'), {
-    description:
-      lines.value.length === 1
+    // //// Neoffice — the receipt's number, to find it in the ERP
+    description: receipt
+      ? __('Purchase receipt {0} created.', [receipt])
+      : lines.value.length === 1
         ? __('Added {0}.', [totalQty.value])
         : __('Added {0} across {1} variants.', [totalQty.value, lines.value.length]),
   })
@@ -107,21 +166,46 @@ async function receive() {
 </script>
 
 <template>
+  <!-- //// Neoffice — the button says why it waits: every line needs a cost. -->
   <FormDialog
     v-model:open="open"
     :title="__('Add stock')"
     :description="__('Adds to what you already have.')"
     :primary-label="__('Add stock')"
-    :primary-disabled="!lines.length"
-    :reason="lines.length ? '' : __('Enter a quantity to add.')"
+    :primary-disabled="Boolean(blockedBecause)"
+    :reason="blockedBecause"
     :loading="receiveAction.loading"
     :dirty="isDirty"
     @submit="receive"
   >
+    <!-- //// Neoffice — who delivers decides which of the ERP's documents records it. -->
+    <div class="mb-4">
+      <div class="flex items-end gap-2">
+        <Combobox
+          v-model="supplier"
+          v-model:query="supplierQuery"
+          class="min-w-0 flex-1"
+          :label="__('Supplier (optional)')"
+          :placeholder="__('Search a supplier')"
+          :options="supplierOptions"
+          :filterable="false"
+          :loading="suppliersRequest.loading"
+          open-on-click
+        />
+        <Button v-if="supplier" variant="ghost" icon="lucide-x" :aria-label="__('Remove the supplier')" @click="clearSupplier" />
+      </div>
+      <p class="mt-1.5 text-sm text-ink-gray-6">
+        {{
+          supplier
+            ? __('Recorded as a purchase receipt. Enter the invoice in the ERP.')
+            : __('Without a supplier it is a stock entry: opening stock or a correction.')
+        }}
+      </p>
+    </div>
     <div v-if="!labelEachRow" class="flex gap-3 border-b border-outline-gray-1 pb-1.5 text-sm text-ink-gray-6">
       <span class="flex-1">{{ __('Variant') }}</span>
       <span class="w-28">{{ __('Quantity to add') }}</span>
-      <span class="w-40">{{ __('Cost per item (optional)') }}</span>
+      <span class="w-40">{{ __('Cost per item') }}</span> <!-- //// Neoffice — required -->
     </div>
     <div
       v-if="rows.length > 1"
@@ -143,13 +227,14 @@ async function receive() {
         :aria-label="__('Quantity to add for every variant')"
         @update:model-value="fillAllVariants('qty', $event)"
       />
+      <!-- //// Neoffice — a cost is required, no longer optional. -->
       <FormControl
         :model-value="allVariants.rate"
         class="sm:w-40"
         type="number"
         inputmode="decimal"
         min="0"
-        :label="labelEachRow ? __('Cost per item (optional)') : ''"
+        :label="labelEachRow ? __('Cost per item') : ''"
         :aria-label="__('Cost per item for every variant')"
         @update:model-value="fillAllVariants('rate', $event)"
       >
@@ -187,13 +272,14 @@ async function receive() {
           :aria-label="__('Quantity to add for {0}', [row.title])"
           @update:model-value="editedRows.qty.add(row.id)"
         />
+        <!-- //// Neoffice — a cost is required, no longer optional. -->
         <FormControl
           v-model="drafts[row.id].rate"
           class="sm:w-40"
           type="number"
           inputmode="decimal"
           min="0"
-          :label="labelEachRow ? __('Cost per item (optional)') : ''"
+          :label="labelEachRow ? __('Cost per item') : ''"
           :aria-label="__('Cost per item for {0}', [row.title])"
           @update:model-value="editedRows.rate.add(row.id)"
         >

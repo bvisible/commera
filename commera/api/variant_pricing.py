@@ -171,16 +171,18 @@ def check_compare_at_not_below_price(existing_price_by_key, new_rate_by_key, ove
 
 
 def set_item_price_rate(price_names, rate):
-	"""One set-based statement per chunk — the row count here is the whole catalogue on a big template."""
-	if not price_names:
-		return 0
-
-	item_price = frappe.qb.DocType("Item Price")
-	for price_name_chunk in create_batch(price_names, IN_CLAUSE_CHUNK_SIZE):
-		frappe.qb.update(item_price).set(item_price.price_list_rate, rate).where(
-			item_price.name.isin(price_name_chunk)
-		).run()
+	"""//// Neoffice — each price is saved on its document, as in the ERP: history, the shop's price cache, the hooks
+	of every app. Upstream updated the table with one statement."""
+	for price_name in price_names:
+		save_price_rate(price_name, rate)
 	return len(price_names)
+
+
+def save_price_rate(price_name: str, rate: float) -> None:
+	"""//// Neoffice — added: see set_item_price_rate."""
+	item_price = frappe.get_doc("Item Price", price_name)
+	item_price.price_list_rate = rate
+	item_price.save()
 
 
 def insert_item_prices(price_rows, commit_in_chunks=False):

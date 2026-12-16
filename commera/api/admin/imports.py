@@ -14,7 +14,10 @@ from frappe.utils import create_batch
 from frappe.utils.data import cint, cstr, flt, strip_html
 from frappe.utils.xlsxutils import build_xlsx_response
 
-from commera import telemetry
+from commera import (
+	stock_receipt,  # //// Neoffice — see receive_group_stock
+	telemetry,
+)
 from commera.api.admin.catalog import (
 	DEFAULT_OPTION_VALUE,
 	DEFAULT_SIZE_VALUE,
@@ -312,14 +315,23 @@ def receive_group_stock(item_template, rows):
 	item_code_by_variant_size = {(row.parent, cstr(row.size).casefold()): row.item_code for row in size_items}
 
 	quantities_by_variant = {}
+	selling_prices = {}  # //// Neoffice — see below
 	for row in rows_with_stock:
 		variant_name = variant_by_option.get(get_variant_option(row))
 		item_code = variant_name and item_code_by_variant_size.get((variant_name, get_variant_size(row)))
 		if item_code:
 			quantities_by_variant.setdefault(variant_name, {})[item_code] = flt(row["stock"])
+			selling_prices[item_code] = flt(row["sale_price"])  # //// Neoffice — the cost when none is known
 
+	# //// Neoffice — the file has no cost column: opening stock is valued as the ERP's item window values it, at
+	# //// the buying cost when one is known, else at the price. Never at zero.
+	warehouse = frappe.get_cached_value("Commera Settings", "Commera Settings", "ecommerce_warehouse")
+	costs = stock_receipt.get_costs(list(selling_prices), warehouse) if selling_prices else {}
 	for variant_name, quantities in quantities_by_variant.items():
-		frappe.get_doc("Style Attribute Variant", variant_name).receive_stock(quantities)
+		rates = {item_code: costs.get(item_code) or selling_prices[item_code] for item_code in quantities}
+		frappe.get_doc("Style Attribute Variant", variant_name).receive_stock(
+			quantities, rates
+		)  # //// Neoffice
 
 
 def get_option_prices(rows):

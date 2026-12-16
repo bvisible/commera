@@ -1,26 +1,42 @@
 # //// Neoffice — added file (no upstream equivalent): a product made in Commera is the item of the ERP (no hidden
 # //// variants), it has its Website Item, and the publish switch and that item's flag are one thing.
 
+import re
+from contextlib import contextmanager
 from types import SimpleNamespace
+from unittest.mock import patch
 
 import frappe
+from erpnext.setup.doctype.item_group.item_group import ItemGroup
 from erpnext.stock.utils import get_stock_balance
 from frappe.core.doctype.user_permission.test_user_permission import create_user
+from frappe.model.base_document import get_controller
 from frappe.utils import flt
+from frappe.utils.nestedset import get_root_of
 
+from commera.api.admin import inventory
 from commera.api.admin.catalog import (
 	SIZE_ATTRIBUTE,
+	create_category,
 	create_product,
 	delete_product,
 	ensure_attribute_exists,
+	get_new_product_defaults,
 	get_product,
 	get_template_attributes,
 	save_product_options,
 	set_product_published,
+	set_restock_level,
 	set_variant_published,
 	update_product,
 )
+from commera.api.variant_pricing import set_variant_prices
+from commera.category_tree import add_item_group, add_taxonomy_item_groups, get_item_group_index
+from commera.data.product_taxonomy import get_taxonomy
+from commera.product_collections import STORE_COLLECTIONS
+from commera.product_detail import get_available_sizes
 from commera.roles import COMMERA_ADMIN, add_commera_roles
+from commera.search.record_builder import sizes_for_variants
 from commera.tests.test_product_onboarding import ProductOnboardingTestCase
 from commera.webshop_catalog import preflight
 from commera.webshop_catalog.follow import sync_product
@@ -37,6 +53,8 @@ class ProductLikeErpTestCase(ProductOnboardingTestCase):
 		# Opening stock is booked in the company of the warehouse, and ERPNext wants the default company's.
 		company = frappe.defaults.get_defaults().get("company")
 		self.warehouse = frappe.db.get_value("Warehouse", {"is_group": 0, "company": company}, "name")
+		# The store sells from it, whatever warehouse the site's settings name.
+		frappe.db.set_single_value("Commera Settings", "ecommerce_warehouse", self.warehouse)
 		# What a migrate grants the role, on a site with the webshop.
 		add_commera_roles()
 		create_user(MERCHANT, COMMERA_ADMIN)
@@ -317,8 +335,332 @@ class TestOnlineIsOneThing(ProductLikeErpTestCase):
 		)
 		item.save()
 
-		sync_product(item_code)
+		with patch.object(frappe.db, "commit"):
+			sync_product(item_code)
 
 		self.assertEqual(
 			frappe.get_all("Commera Product Block", filters={"parent": item_code}, pluck="title"), ["Care"]
 		)
+
+
+class TestNoWriteBesideTheErp(ProductLikeErpTestCase):
+	def get_vat_type(self) -> str:
+		"""A VAT type of the site's categories (neoffice_wizard) that carries accounts."""
+		if not frappe.get_meta("Item Group").has_field("default_tax"):
+			self.skipTest("This site's categories have no VAT type")
+		vat_type = frappe.db.get_value("Item Default", {"parenttype": "Easy Tax and Accounting"}, "parent")
+		if not vat_type:
+			self.skipTest("No VAT type with accounts on this site")
+		return vat_type
+
+	def accounts_of(self, item_group) -> list:
+		return frappe.get_all(
+			"Item Default",
+			filters={"parent": item_group, "parenttype": "Item Group"},
+			fields=["company", "income_account", "expense_account"],
+			order_by="company",
+		)
+
+	def test_a_category_under_another_takes_its_vat_type_and_accounts(self):
+		vat_type = self.get_vat_type()
+		frappe.set_user("Administrator")
+		parent = frappe.new_doc("Item Group")
+		parent.item_group_name = f"Like Erp Parent {frappe.generate_hash(length=6)}"
+		parent.parent_item_group = get_root_of("Item Group")
+		parent.is_group = 1
+		parent.default_tax = vat_type
+		parent.insert()
+		self.as_merchant()
+
+		child = add_item_group(
+			f"Like Erp Child {frappe.generate_hash(length=6)}", parent.name, parent.name, False
+		)
+
+		self.assertEqual(frappe.db.get_value("Item Group", child, "default_tax"), vat_type)
+		self.assertTrue(self.accounts_of(child))
+		self.assertEqual(self.accounts_of(child), self.accounts_of(parent.name))
+		self.assertTrue(frappe.db.exists("Item Tax", {"parent": child, "parenttype": "Item Group"}))
+
+	def test_a_category_of_the_store_takes_the_vat_type_above_it(self):
+		self.get_vat_type()
+
+		name = create_category(f"Like Erp Category {frappe.generate_hash(length=6)}")["name"]
+
+		above = frappe.db.get_value("Item Group", STORE_COLLECTIONS, "default_tax")
+		if not above:
+			self.skipTest("The store's categories have no VAT type on this site")
+		self.assertEqual(frappe.db.get_value("Item Group", name, "default_tax"), above)
+		self.assertEqual(self.accounts_of(name), self.accounts_of(STORE_COLLECTIONS))
+
+	def test_a_category_that_gets_sub_categories_is_saved_as_in_the_erp(self):
+		taken = get_item_group_index().groups_by_path
+		categories = get_taxonomy().categories
+		for leaf in categories.values():
+			middle = categories.get(leaf.parent)
+			if middle and middle.parent and not {middle.path.casefold(), leaf.path.casefold()} & set(taken):
+				break
+		frappe.set_user("Administrator")
+		group = add_taxonomy_item_groups(middle.id)
+		self.assertEqual(frappe.db.get_value("Item Group", group, "is_group"), 0)
+
+		with patch.object(ItemGroup, "on_update", autospec=True) as on_update:
+			add_taxonomy_item_groups(leaf.id)
+
+		self.assertIn(group, [call.args[0].name for call in on_update.call_args_list])
+		self.assertEqual(frappe.db.get_value("Item Group", group, "is_group"), 1)
+
+	def add_two_shades(self) -> tuple[str, dict]:
+		item_template = self.add(price=10, options=[{"attribute": "Color", "values": ["Red", "Blue"]}])
+		codes = {
+			row.attribute_value: row.parent
+			for row in frappe.get_all(
+				"Item Variant Attribute",
+				filters={"parent": ["in", self.variants_of(item_template)], "attribute": "Color"},
+				fields=["parent", "attribute_value"],
+			)
+		}
+		return item_template, codes
+
+	def test_saving_options_leaves_off_what_the_erp_disabled(self):
+		ensure_attribute_exists("Color", "Green", "GRN")
+		item_template, codes = self.add_two_shades()
+		frappe.set_user("Administrator")
+		disabled = frappe.get_doc("Item", codes["Red"])
+		disabled.disabled = 1
+		disabled.save()
+		self.as_merchant()
+
+		save_product_options(item_template, add=[{"option": "Green", "size": "One Size"}])
+
+		self.assertEqual(frappe.db.get_value("Item", codes["Red"], "disabled"), 1)
+
+	@contextmanager
+	def saved_documents(self, doctype):
+		"""The names of the documents validated while inside: a write beside the document validates none."""
+		controller = get_controller(doctype)
+		saved = []
+		validate = controller.validate
+
+		def record(document):
+			saved.append(document.name)
+			validate(document)
+
+		with patch.object(controller, "validate", record):
+			yield saved
+
+	def price_of(self, item_code) -> str:
+		return frappe.db.get_value("Item Price", {"item_code": item_code}, "name")
+
+	def test_a_price_for_all_variants_is_saved_on_the_price_document(self):
+		item_template, codes = self.add_two_shades()
+
+		with self.saved_documents("Item Price") as saved:
+			set_variant_prices(item_template, default_rate=15, overwrite_existing=1)
+
+		self.assertIn(self.price_of(codes["Red"]), saved)
+		self.assertEqual(
+			flt(frappe.db.get_value("Item Price", self.price_of(codes["Red"]), "price_list_rate")), 15
+		)
+
+	def test_a_price_of_one_variant_is_saved_on_the_price_document(self):
+		item_template, codes = self.add_two_shades()
+		page = self.pages_of(item_template)["Red"]
+
+		with self.saved_documents("Item Price") as saved:
+			variant = frappe.get_doc("Style Attribute Variant", page)
+			variant.save_size_prices([{"item_code": codes["Red"], "default_rate": 17}])
+
+		self.assertIn(self.price_of(codes["Red"]), saved)
+		self.assertEqual(
+			flt(frappe.db.get_value("Item Price", self.price_of(codes["Red"]), "price_list_rate")), 17
+		)
+
+	def test_a_restock_level_is_saved_on_each_item(self):
+		item_template, codes = self.add_two_shades()
+
+		with self.saved_documents("Item") as saved:
+			set_restock_level(item_template, 4)
+
+		self.assertEqual(flt(frappe.db.get_value("Item", codes["Red"], "safety_stock")), 4)
+		self.assertIn(codes["Red"], saved)
+
+
+class TestStockComesInThroughTheErp(ProductLikeErpTestCase):
+	def in_the_shop(self, item_code) -> float:
+		warehouse = frappe.db.get_single_value("Commera Settings", "ecommerce_warehouse")
+		return flt(frappe.db.get_value("Bin", {"item_code": item_code, "warehouse": warehouse}, "actual_qty"))
+
+	def make_supplier(self) -> str:
+		frappe.set_user("Administrator")
+		supplier = frappe.new_doc("Supplier")
+		supplier.supplier_name = f"Like Erp Supplier {frappe.generate_hash(length=6)}"
+		supplier.supplier_group = frappe.db.get_value("Supplier Group", {"is_group": 0})
+		supplier.insert()
+		self.as_merchant()
+		return supplier.name
+
+	def entry_rate(self, result) -> float:
+		[entry] = result["stock_entries"]
+		self.assertEqual(frappe.db.get_value("Stock Entry", entry, "docstatus"), 1)
+		return flt(frappe.db.get_value("Stock Entry Detail", {"parent": entry}, "basic_rate"))
+
+	def test_stock_never_comes_in_at_zero(self):
+		item_code = self.add(price=10)
+
+		with self.assertRaisesRegex(frappe.ValidationError, "zero"):
+			inventory.receive_stock({item_code: 3})
+
+		self.assertEqual(self.in_the_shop(item_code), 0)
+
+	def test_without_a_supplier_a_stock_entry_takes_the_typed_cost(self):
+		item_code = self.add(price=10)
+
+		result = inventory.receive_stock({item_code: 3}, {item_code: 4})
+
+		self.assertEqual(self.entry_rate(result), 4)
+		self.assertEqual(self.in_the_shop(item_code), 3)
+
+	def test_a_cost_not_typed_is_the_buying_price(self):
+		item_code = self.add(price=10)
+		price_list = frappe.db.get_single_value("Buying Settings", "buying_price_list")
+		if not price_list:
+			self.skipTest("No buying price list on this site")
+		frappe.set_user("Administrator")
+		price = frappe.new_doc("Item Price")
+		price.update({"item_code": item_code, "price_list": price_list, "price_list_rate": 6})
+		price.insert()
+		self.as_merchant()
+
+		self.assertEqual(flt(inventory.get_receive_costs([item_code]).get(item_code)), 6)
+		self.assertEqual(self.entry_rate(inventory.receive_stock({item_code: 1})), 6)
+
+	def test_goods_from_a_supplier_come_in_on_a_purchase_receipt(self):
+		item_code = self.add(price=10)
+		supplier = self.make_supplier()
+
+		found = inventory.search_suppliers("Like Erp Supplier")
+		result = inventory.receive_stock({item_code: 2}, {item_code: 4}, supplier=supplier)
+
+		self.assertIn(supplier, [row["value"] for row in found])
+		receipt = frappe.db.get_value(
+			"Purchase Receipt", result["purchase_receipt"], ["docstatus", "supplier"], as_dict=True
+		)
+		self.assertEqual((receipt.docstatus, receipt.supplier), (1, supplier))
+		row_filters = {"parent": result["purchase_receipt"]}
+		self.assertEqual(flt(frappe.db.get_value("Purchase Receipt Item", row_filters, "rate")), 4)
+		self.assertEqual(self.in_the_shop(item_code), 2)
+
+
+class TestWhatTheScreenTestFound(ProductLikeErpTestCase):
+	def shop_warehouse(self) -> str:
+		return frappe.db.get_single_value("Commera Settings", "ecommerce_warehouse")
+
+	def test_a_new_product_starts_in_the_warehouse_the_store_sells_from(self):
+		shop = self.shop_warehouse()
+		company = frappe.db.get_value("Warehouse", shop, "company")
+		other = frappe.db.get_value("Warehouse", {"is_group": 0, "company": company, "name": ["!=", shop]})
+		before = frappe.db.get_single_value("Stock Settings", "default_warehouse")
+		frappe.db.set_single_value("Stock Settings", "default_warehouse", other)
+		self.addCleanup(frappe.db.set_single_value, "Stock Settings", "default_warehouse", before)
+
+		offered = get_new_product_defaults()["warehouse"]
+		item_code = self.add(price=10, opening_stock=3)
+
+		self.assertEqual(offered, shop)
+		self.assertEqual(get_stock_balance(item_code, shop), 3)
+
+	def test_a_group_of_warehouses_as_the_stores_takes_no_opening_stock(self):
+		company = frappe.db.get_value("Warehouse", self.shop_warehouse(), "company")
+		group = frappe.db.get_value("Warehouse", {"is_group": 1, "company": company})
+		frappe.db.set_single_value("Commera Settings", "ecommerce_warehouse", group)
+
+		item_code = self.add(price=10, opening_stock=3)
+
+		entries = frappe.get_all("Stock Ledger Entry", filters={"item_code": item_code}, pluck="warehouse")
+		self.assertEqual(len(entries), 1)
+		self.assertNotEqual(entries, [group])
+
+	def add_red_in_two_sizes(self) -> tuple[str, str, str, str]:
+		options = [
+			{"attribute": "Color", "values": ["Red"]},
+			{"attribute": SIZE_ATTRIBUTE, "values": ["S", "M"]},
+		]
+		item_template = self.add(price=10, options=options)
+		set_product_published(item_template, 1)
+		page = self.pages_of(item_template)["Red"]
+		small, medium = [row["item_code"] for row in sizes_for_variants([page])[page]]
+		return item_template, page, small, medium
+
+	def offered(self, page) -> set:
+		sizes = get_available_sizes(frappe.get_doc("Style Attribute Variant", page), self.shop_warehouse())
+		return {row["item_code"] for row in sizes}
+
+	def test_a_size_unticked_in_the_erp_leaves_the_store(self):
+		item_template, page, small, medium = self.add_red_in_two_sizes()
+
+		self.save_website_item(small, published=0)
+		save_product_options(item_template, add=[{"option": "Blue", "size": "S"}])
+
+		self.assertEqual(self.published(small), 0)
+		self.assertEqual(self.offered(page), {medium})
+		self.assertEqual([row["item_code"] for row in sizes_for_variants([page])[page]], [medium])
+
+		self.save_website_item(small, published=1)
+
+		self.assertEqual(self.offered(page), {small, medium})
+
+	def test_a_size_added_to_an_online_page_is_offered(self):
+		item_template, page, small, medium = self.add_red_in_two_sizes()
+
+		save_product_options(item_template, add=[{"option": "Red", "size": "L"}])
+
+		[large] = set(self.variants_of(item_template)) - {small, medium}
+		self.assertEqual(self.published(large), 1)
+		self.assertEqual(self.offered(page), {small, medium, large})
+
+	def test_a_size_disabled_in_the_erp_is_not_offered(self):
+		_template, page, small, medium = self.add_red_in_two_sizes()
+		frappe.set_user("Administrator")
+		item = frappe.get_doc("Item", small)
+		item.disabled = 1
+		item.save()
+
+		self.assertEqual(self.offered(page), {medium})
+
+	def test_a_form_left_open_does_not_write_the_former_address_back(self):
+		item_code = self.add(price=10)
+		frappe.set_user("Administrator")
+		website_item = frappe.get_doc("Website Item", self.website_item(item_code).name)
+		website_item.published = 1
+		website_item.save()
+		with patch.object(frappe.db, "commit"):
+			sync_product(item_code)
+		address = frappe.db.get_value("Website Item", website_item.name, "route")
+
+		website_item.published = 0  # the same form, still holding the address it was opened with
+		website_item.save()
+
+		self.assertTrue(address.startswith("products/"))
+		self.assertEqual(frappe.db.get_value("Website Item", website_item.name, "route"), address)
+		self.assertFalse(frappe.db.exists("Website Route Redirect", {"source": re.escape(address)}))
+
+	def title_of_the_page(self, item_template) -> str:
+		[page] = self.pages_of(item_template).values()
+		return frappe.db.get_value("Style Attribute Variant", page, "display_name")
+
+	def test_a_title_changed_offline_is_the_one_the_page_shows(self):
+		item_code = self.add(price=10)
+		title = f"Like Erp Renamed {frappe.generate_hash(length=6)}"
+
+		update_product(item_code, title=title)
+
+		self.assertEqual(self.title_of_the_page(item_code), title)
+
+	def test_a_title_written_on_the_page_stays(self):
+		item_code = self.add(price=10)
+		[page] = self.pages_of(item_code).values()
+		frappe.db.set_value("Style Attribute Variant", page, "display_name", "Written On The Page")
+
+		update_product(item_code, title=f"Like Erp Renamed {frappe.generate_hash(length=6)}")
+
+		self.assertEqual(self.title_of_the_page(item_code), "Written On The Page")

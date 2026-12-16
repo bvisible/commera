@@ -265,6 +265,7 @@ doc_events = {
 	# //// Neoffice — the Website Item is the source of the catalogue: its product follows it.
 	# //// Neoffice — `published` ticked there puts the pages of its product online (follow.py).
 	"Website Item": {
+		"validate": "commera.webshop_catalog.website_items.keep_store_address",
 		"on_update": "commera.webshop_catalog.follow.on_website_item_change",
 		"on_trash": "commera.webshop_catalog.follow.on_website_item_change",
 	},
