@@ -39,6 +39,9 @@ elif [[ -x "$bench_dir/env/bin/python" && -d "$bench_dir/apps/commera" && -d "$b
 	fi
 else
 	echo "::notice::Pilot bench cache MISS (${mode}) — initializing Pilot bench"
+	# //// Neoffice — a restored bench whose python is gone (the runner image moved a patch version) is no bench, and
+	# //// Pilot's installer refuses to install over what is left of it: start from nothing.
+	rm -rf "$HOME/pilot"
 	echo 'man-db man-db/auto-update boolean false' | sudo debconf-set-selections
 	curl -fsSL https://raw.githubusercontent.com/frappe/pilot/develop/install.sh | sh -s -- --ci
 	pilot new frappe-bench --frappe-branch develop --database mariadb
