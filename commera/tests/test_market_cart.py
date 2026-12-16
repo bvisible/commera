@@ -19,6 +19,9 @@ from commera.discounts.codes import add_code
 from commera.localization import pin_localization, resolve
 from commera.localization.market_prices import MarketPrices
 from commera.sdk import cart as cart_sdk
+
+# //// Neoffice — see ignore_erp_rule_options.
+from commera.tests import ignore_erp_rule_options
 from commera.tests.test_market_prices import MarketPriceTestCase, make_price_list
 from commera.tests.test_markets import make_market
 from commera.www.cart.checkout import cart_needs_refresh
@@ -31,6 +34,7 @@ class MarketCartTestCase(MarketPriceTestCase):
 		super().setUp()
 		self.make_exchange_rate()
 		self.addCleanup(frappe.set_user, "Administrator")
+		ignore_erp_rule_options(self)  # //// Neoffice
 
 	def make_exchange_rate(self):
 		# Named by date and currencies: an earlier test of the class may have made it.

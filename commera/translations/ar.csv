@@ -3985,3 +3985,7 @@ Wallee Gateway Settings,إعدادات بوابة Wallee
 Your payment is received.,تم استلام دفعتك.
 {0} needs the Payments app on this site.,يتطلب {0} تطبيق Payments على هذا الموقع.
 {0} places the order without a payment page.,يُسجّل {0} الطلب دون صفحة دفع.
+We can't deliver this order to this address. Try another address or change your cart.,لا يمكننا توصيل هذا الطلب إلى هذا العنوان. جرّب عنوانًا آخر أو عدّل سلتك.
+We cannot deliver this order to this address. Change your cart or choose another address.,لا يمكن توصيل هذا الطلب إلى هذا العنوان. عدّل سلتك أو اختر عنوانًا آخر.
+Please choose a delivery option before placing your order.,يرجى اختيار طريقة التوصيل قبل تقديم طلبك.
+Delivery Option Required,طريقة التوصيل مطلوبة

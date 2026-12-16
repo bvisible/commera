@@ -30,7 +30,9 @@ from commera.commera_payment_gateways.doctype.gateway_payment_request.test_gatew
 	remove_stripe_gateway,
 )
 from commera.core import _get_cart_quotation
-from commera.tests import test_cart_checkout
+
+# //// Neoffice — see ignore_erp_rule_options.
+from commera.tests import ignore_erp_rule_options, test_cart_checkout
 from commera.tests.test_admin_orders import ensure_fiscal_year
 from commera.tests.test_payment_hooks import patch_app_hooks
 from commera.www.cart.checkout import get_context as get_checkout_context
@@ -168,6 +170,7 @@ class TestCheckoutHooks(IntegrationTestCase):
 	def setUp(self):
 		self.addCleanup(frappe.set_user, "Administrator")
 		StubStripeClient.reset()
+		ignore_erp_rule_options(self)  # //// Neoffice
 		frappe.cache.delete_value(f"{queue_prefix}Error Log")
 		self.addCleanup(frappe.cache.delete_value, f"{queue_prefix}Error Log")
 		frappe.flags.commera_hooks_hook_calls = []

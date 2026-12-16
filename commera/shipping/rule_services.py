@@ -6,6 +6,7 @@ from frappe.utils.data import cint
 
 from commera.shipping.coverage import get_store_shipping_rule
 from commera.shipping.pricing import get_enabled_services
+from commera.utils import get_store_company
 
 SERVICE = "Shipping Service"
 OFFER_FIELD = "custom_offer_in_shop"
@@ -21,6 +22,8 @@ def is_offered(rule, prices_others: bool | None = None) -> bool:
 		and cint(rule.get(OFFER_FIELD))
 		and not prices_others
 		and rule.name != get_store_shipping_rule()
+		# A rule of another company prices no cart of the shop: its option would only refuse the orders.
+		and rule.company == (get_store_company() or rule.company)
 	)
 
 
@@ -32,7 +35,7 @@ def sync_rule_service(doc, method=None):
 	if not name:
 		ensure_rule_service(doc)
 	# The shop's own switch on the option stays, unless the rule itself changes its mind.
-	elif doc.has_value_changed("disabled") or doc.has_value_changed(OFFER_FIELD):
+	elif any(doc.has_value_changed(fieldname) for fieldname in ("disabled", "company", OFFER_FIELD)):
 		frappe.db.set_value(SERVICE, name, "enabled", cint(is_offered(doc)))
 		get_enabled_services.clear_cache()
 

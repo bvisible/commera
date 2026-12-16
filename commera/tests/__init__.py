@@ -106,3 +106,20 @@ def pick_test_menu(test, menu_type="Header"):
 	test.addCleanup(delete_subtree, menu)
 	test.addCleanup(set_slot, previous)
 	return menu
+
+
+# //// Neoffice — every selling Shipping Rule is a delivery option of the shop, ERPNext's own test records
+# included: they cover other countries, and a checkout under test would be refused.
+def ignore_erp_rule_options(testcase) -> None:
+	"""This test's shop offers no option priced by an ERP rule."""
+	from commera.shipping.pricing import get_enabled_services
+
+	offered = frappe.get_all(
+		"Shipping Service", filters={"enabled": 1, "custom_shipping_rule": ["is", "set"]}, pluck="name"
+	)
+	for name in offered:
+		frappe.db.set_value("Shipping Service", name, "enabled", 0)
+	get_enabled_services.clear_cache()
+	testcase.addCleanup(get_enabled_services.clear_cache)
+	for name in offered:
+		testcase.addCleanup(frappe.db.set_value, "Shipping Service", name, "enabled", 1)

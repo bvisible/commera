@@ -158,6 +158,20 @@ class TestRuleServices(RuleServiceTestCase):  # role-check: ok the shop writes t
 		self.assertEqual(service.name, rule.label)
 		self.assertEqual(service.enabled, 1)
 
+	def test_a_rule_of_another_company_is_no_option_of_the_shop(self):
+		other = frappe.db.get_value("Company", {"name": ["!=", get_company()]}, "name")
+		if not other:
+			self.skipTest("the site has one company")
+		previous = frappe.db.get_single_value("Commera Settings", "company")
+		self.addCleanup(frappe.clear_document_cache, "Commera Settings", "Commera Settings")
+		self.addCleanup(frappe.db.set_single_value, "Commera Settings", "company", previous)
+		frappe.db.set_single_value("Commera Settings", "company", other)
+		frappe.clear_document_cache("Commera Settings", "Commera Settings")
+
+		rule = make_rule(conditions=[band(0, 1000, 9)])
+
+		self.assertIsNone(get_service(rule))
+
 	def test_a_buying_rule_gets_no_delivery_option(self):
 		rule = make_rule("Fixed", shipping_amount=9, shipping_rule_type="Buying")
 
@@ -307,6 +321,10 @@ class TestConstraintRulePrices(RuleServiceTestCase):  # role-check: ok the shop 
 
 	def setUp(self):
 		super().setUp()
+		# A site fresh from the wizard has neither unit.
+		for unit in ("Cm", "Centimètre", "Gramme"):
+			if not frappe.db.exists("UOM", unit):
+				self.insert({"doctype": "UOM", "uom_name": unit})
 		self.parcel = self.make_item(
 			weight_per_unit=0.3, weight_uom="Kg", length=10, width=10, height=5, dimensions_uom="Cm"
 		)

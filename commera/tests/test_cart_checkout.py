@@ -42,6 +42,9 @@ from commera.core import _get_cart_quotation
 from commera.discounts.codes import add_code
 from commera.sdk import cart as cart_sdk
 from commera.shipping.rates import get_rate_request, get_request_fingerprint
+
+# //// Neoffice — see ignore_erp_rule_options.
+from commera.tests import ignore_erp_rule_options
 from commera.tests.test_admin_orders import ensure_fiscal_year
 from commera.utils import get_available_stocks, get_pickup_addresses
 from commera.www.cart.checkout import get_context as get_checkout_context
@@ -108,6 +111,7 @@ class TestCartCheckout(IntegrationTestCase):
 
 	def setUp(self):
 		self.addCleanup(frappe.set_user, "Administrator")
+		ignore_erp_rule_options(self)  # //// Neoffice
 		self.shopper = self.create_shopper()
 		self.discounted_item = self.create_item(sale_rate=SALE_RATE)
 		self.full_price_item = self.create_item(sale_rate=None)

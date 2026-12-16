@@ -1,6 +1,8 @@
 from types import SimpleNamespace
+from unittest.mock import patch  # //// Neoffice
 
 import frappe
+from erpnext.accounts.doctype.shipping_rule.shipping_rule import ShippingRule  # //// Neoffice
 
 from commera.api.admin.catalog import (
 	create_product,
@@ -134,6 +136,8 @@ class TestShippingSpecs(ProductOnboardingTestCase):
 	def test_a_delivery_uses_each_variant_weight_and_size(self):
 		delivery_note = SimpleNamespace(items=[frappe._dict(item_code=self.small, qty=3, total_weight=0)])
 
-		(parcel,) = build_parcels(delivery_note)
+		# //// Neoffice — our ERPNext stacks the lines into one parcel (packing.py); this is upstream's parcel.
+		with patch.object(ShippingRule, "calculate_optimal_packing", None, create=True):
+			(parcel,) = build_parcels(delivery_note)
 
 		self.assertEqual(parcel, {"length": 40, "width": 30, "height": 20, "weight": 6, "count": 1})
