@@ -264,7 +264,13 @@ class TwintGateway(IntentGateway):
 			"qr_svg": payment["qr_svg"],
 			"amount_label": money(payment["amount"], payment["currency"]),
 			"confirmation_url": payment["confirmation_url"],
-			"apps": get_ios_schemes()["schemes"],
+			# The payments list is all brand names but its last entry.
+			"apps": [
+				{**app, "display_name": f"{_('Other')} TWINT"}
+				if app["display_name"] == "Other TWINT"
+				else app
+				for app in get_ios_schemes()["schemes"]
+			],
 		}
 
 	def get_payment_url(self, intent: dict, reference: str) -> str | None:

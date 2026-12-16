@@ -192,6 +192,17 @@ class TestTwintOnThePage(swiss.SwissGatewayCase):
 		frappe.set_user(hooks.TestPaymentHookIdempotency.create_shopper_user(self, self.contact_email))
 		return request, get_payment_action(quotation.name, draws_form)
 
+	def test_the_bank_apps_are_named_in_the_buyers_language(self):
+		self.addCleanup(setattr, frappe.local, "lang", frappe.local.lang)
+		frappe.local.lang = "ar"
+
+		_request, action = self.open_twint(draws_form=True)
+
+		names = [app["display_name"] for app in action["embed"]["apps"]]
+		self.assertNotIn("Other TWINT", names)
+		self.assertIn(f"{frappe._('Other')} TWINT", names)
+		self.assertIn("UBS TWINT", names)
+
 	def test_the_code_is_shown_in_a_dialog_of_the_checkout(self):
 		from payments.api.intent_access import web_access_token
 

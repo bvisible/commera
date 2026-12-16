@@ -4,7 +4,11 @@
 	[data-twint-dialog] h3 { font-size: 1.25rem; font-weight: 600; }
 	/* The payments styles leave the cross with no height: a finger needs a target. */
 	[data-twint-dialog] .twint-dialog .close-btn { width: 44px; height: 44px; font-size: 36px; line-height: 1; flex: none; }
-	[data-twint-dialog] .instruction-step img, [data-twint-dialog] .company-logo img { margin-inline: auto; }
+	/* The dialog scrolls as a whole on a phone: its title and cross stay in reach. */
+	[data-twint-dialog] .twint-dialog-header { position: sticky; top: -20px; z-index: 2; background: #fff; margin: -20px 0 12px; padding: 20px 0 8px; }
+	[data-twint-dialog] .company-logo img { margin-inline: auto; }
+	/* Centred under each other only where the payments styles stack them. */
+	@media (min-width: 769px) { [data-twint-dialog] .instruction-step img { margin-inline: auto; } }
 	[data-twint-dialog] .twint-actions { display: flex; flex-wrap: wrap; justify-content: center; gap: .75rem; margin-top: 1rem; }
 	[data-twint-dialog] .twint-app { background: #ff0039; border-color: #ff0039; color: #fff; }
 	[data-twint-dialog] .twint-banks a { display: flex; flex-direction: column; align-items: center; gap: .25rem; width: 6rem; font-size: 12px; }
