@@ -12,6 +12,7 @@ def tax_row(description, amount, included=1, charge_type="On Net Total"):
 	return frappe._dict(
 		description=description,
 		tax_amount=amount,
+		tax_amount_after_discount_amount=amount,  # ERPNext fills it on every order, discounted or not
 		included_in_print_rate=included,
 		charge_type=charge_type,
 		account_head="ZZ VAT",

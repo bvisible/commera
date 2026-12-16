@@ -4315,10 +4315,11 @@ Give the discount a value above 0.,أدخل قيمة أكبر من 0 للخصم.
 A code cannot contain < or >.,لا يمكن أن يحتوي الرمز على < أو >.
 {0} is applied: {1} off.,تم تطبيق {0}: خصم {1}.
 {0} takes nothing off this document.,لا يمنح {0} أي خصم على هذا المستند.
-Refunded Order,أمر البيع المسترد
 Change Password,تغيير كلمة المرور
 Print,طباعة
 Attachments,المرفقات
 "{0}: {1} to ship, {2} in stock ({3}).",{0}: {1} للشحن، {2} في المخزون ({3}).
 Reserved for other orders: {0}.,محجوز لطلبات أخرى: {0}.
 "Receive the goods or correct the stock, then ship again.",استلم البضاعة أو صحّح المخزون، ثم أعد الشحن.
+This order holds money paid in advance and an invoice shared with another order: give it back in ERPNext.,يحتوي هذا الطلب على مبلغ مدفوع مسبقًا وفاتورة مشتركة مع طلب آخر: أرجعه في ERPNext.
+The provider has already sent {0} back: this entry has to keep that amount.,أعاد مزوّد الدفع بالفعل {0}: يجب أن يحتفظ هذا القيد بهذا المبلغ.

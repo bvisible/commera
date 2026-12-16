@@ -27,7 +27,7 @@ from commera.api.payments import create_sales_invoice
 from commera.compat import make_sales_invoice, make_sales_return  # //// Neoffice
 from commera.roles import COMMERA_ADMIN  # //// Neoffice
 from commera.sdk import STORE_ORDER_TYPE  # //// Neoffice
-from commera.tests.test_admin_orders import COMPANY, make_test_sales_order
+from commera.tests.test_admin_orders import COMPANY, acting_as, make_test_sales_order
 from commera.utils import get_rounded_or_grand_total
 
 try:
@@ -722,6 +722,245 @@ class TestOrderRefunds(IntegrationTestCase):
 			sorted(flt(row.paid_amount) for row in self.refunds_for(first)),
 			sorted([flt(first.grand_total), flt(second.grand_total)]),
 		)
+
+	# //// Neoffice — what a desk gesture detaches or leaves aside stays the order's money.
+	def pay_advance(self, order, amount: float):  # //// Neoffice
+		with acting_as("accountant"):
+			entry = get_payment_entry("Sales Order", order.name, bank_account=CASH_ACCOUNT)
+			entry.references[0].allocated_amount = amount
+			entry.paid_amount = entry.received_amount = amount
+			entry.reference_no = f"zz_advance_{frappe.generate_hash(length=10)}"
+			entry.reference_date = frappe.utils.nowdate()
+			entry.insert()
+			entry.submit()
+
+	def bill_at_the_desk(self, sales_order):  # //// Neoffice
+		with acting_as("accountant"):
+			invoice = make_sales_invoice(sales_order.name)
+			invoice.insert()
+			invoice.submit()
+		return invoice
+
+	def amend(self, doctype: str, name: str):  # //// Neoffice — cancel and amend, as at the desk
+		with acting_as("head_accountant"):  # cancelling a voucher is the accounts manager's
+			doc = frappe.get_doc(doctype, name)
+			doc.cancel()
+			amended = frappe.copy_doc(doc)
+			amended.amended_from, amended.docstatus = doc.name, 0  # copy_doc keeps the status in tests
+			amended.insert()
+			amended.submit()
+		return amended
+
+	def amounts_given_back(self, sales_order) -> list:  # //// Neoffice
+		return sorted(flt(row.paid_amount) for row in self.refunds_for(sales_order))
+
+	def test_a_cancelled_refund_entry_is_not_sent_back_twice(self):
+		with testing.without_commits():
+			sales_order, request = self.make_gateway_order()
+			half = flt(sales_order.grand_total) / 2
+			credit_part_of(sales_order, half)
+			self.act_as(COMMERA_ADMIN)
+			first = create_refund_payment_entry(sales_order.name, amount=half)
+			with acting_as("head_accountant"):
+				frappe.get_doc("Payment Entry", first).cancel()
+
+			second = create_refund_payment_entry(sales_order.name, amount=half)
+
+		self.assertEqual([row.payment_entry for row in self.gateway_refunds(request)], [second])
+
+	def test_an_amended_refund_entry_keeps_its_provider_refund(self):
+		with testing.without_commits():
+			sales_order, request = self.make_gateway_order()
+			half = flt(sales_order.grand_total) / 2
+			credit_part_of(sales_order, half)
+			self.act_as(COMMERA_ADMIN)
+			first = create_refund_payment_entry(sales_order.name, amount=half)
+			frappe.set_user("Administrator")
+
+			amended = self.amend("Payment Entry", first)
+
+		self.assertEqual([row.payment_entry for row in self.gateway_refunds(request)], [amended.name])
+
+	def test_an_advance_the_invoice_never_took_is_given_back_with_the_rest(self):
+		sales_order = make_test_sales_order()
+		total = flt(sales_order.grand_total)
+		self.pay_advance(sales_order, total * 0.4)
+		self.act_as(COMMERA_ADMIN)
+		record_payment(sales_order.name, total * 0.6)
+		frappe.set_user("Administrator")
+		self.act_as_shopper_of(sales_order)
+
+		cancel_order(sales_order.name)
+
+		self.assertEqual(sum(self.amounts_given_back(sales_order)), total)
+
+	def test_an_order_paid_in_advance_and_invoiced_at_the_desk_is_given_back(self):
+		sales_order = make_test_sales_order()
+		self.pay_advance(sales_order, flt(sales_order.grand_total))
+		invoice = self.bill_at_the_desk(sales_order)
+		self.act_as_shopper_of(sales_order)
+
+		cancel_order(sales_order.name)
+
+		self.assertEqual(self.amounts_given_back(sales_order), [flt(sales_order.grand_total)])
+		self.assertEqual(flt(frappe.db.get_value("Sales Invoice", invoice.name, "outstanding_amount")), 0)
+
+	def test_a_receipt_an_amended_invoice_lost_is_still_given_back(self):
+		with testing.without_commits():
+			sales_order, request = self.make_gateway_order()
+			self.amend("Sales Invoice", invoice_of(sales_order))
+			self.act_as_shopper_of(sales_order)
+
+			cancel_order(sales_order.name)
+
+		self.assertEqual(
+			[flt(row.amount) for row in self.gateway_refunds(request)], [flt(sales_order.grand_total)]
+		)
+
+	def test_a_recorded_payment_an_amended_invoice_lost_is_still_given_back(self):
+		sales_order = make_test_sales_order()
+		self.act_as(COMMERA_ADMIN)
+		record_payment(sales_order.name, flt(sales_order.grand_total))
+		frappe.set_user("Administrator")
+		self.amend("Sales Invoice", invoice_of(sales_order))
+		self.act_as_shopper_of(sales_order)
+
+		cancel_order(sales_order.name)
+
+		self.assertEqual(self.amounts_given_back(sales_order), [flt(sales_order.grand_total)])
+
+	def test_a_desk_refund_still_counts_once_its_credit_note_is_amended(self):
+		sales_order = self.make_paid_order()
+		half = flt(sales_order.grand_total) / 2
+		returned = make_sales_return(invoice_of(sales_order))  # one of the two units, so the rest can follow
+		returned.items[0].qty = -1
+		returned.insert(ignore_permissions=True)
+		returned.submit()
+		note = returned.name
+		with acting_as("accountant"):
+			entry = get_payment_entry("Sales Invoice", note, bank_account=CASH_ACCOUNT)
+			entry.reference_no = f"zz_desk_{frappe.generate_hash(length=10)}"
+			entry.reference_date = frappe.utils.nowdate()
+			entry.insert()
+			entry.submit()
+		self.amend("Sales Invoice", note)
+		self.act_as(COMMERA_ADMIN)
+
+		status = get_sales_order_refund_status(sales_order.name)
+
+		self.assertAlmostEqual(status["amount_refunded"], half)
+		# The note owes it again in the books: it was given back all the same, and is not given twice.
+		with self.assertRaisesRegex(frappe.ValidationError, "credit note"):
+			create_refund_payment_entry(sales_order.name, amount=half / 2)  # a part: not the whole rest
+
+		frappe.set_user("Administrator")
+		self.act_as_shopper_of(sales_order)
+		cancel_order(sales_order.name)  # the rest, and only the rest, goes back
+
+		self.assertEqual(sum(self.amounts_given_back(sales_order)), flt(sales_order.grand_total))
+
+	def test_a_part_refund_follows_an_advance_the_invoice_took(self):
+		sales_order = make_test_sales_order()
+		sales_order.db_set("order_type", STORE_ORDER_TYPE, update_modified=False)
+		total = flt(sales_order.grand_total)
+		self.pay_advance(sales_order, total * 0.4)
+		self.act_as(COMMERA_ADMIN)
+		record_payment(sales_order.name, total * 0.6)
+		frappe.set_user("Administrator")
+		credit_part_of(sales_order, total * 0.3)
+		self.act_as(COMMERA_ADMIN)
+
+		create_refund_payment_entry(sales_order.name, amount=total * 0.3)
+
+		self.assertEqual(self.amounts_given_back(sales_order), [flt(total * 0.3, 2)])
+
+	def test_a_refund_entry_amended_with_another_amount_is_refused(self):
+		with testing.without_commits():
+			sales_order, request = self.make_gateway_order()
+			half = flt(sales_order.grand_total) / 2
+			credit_part_of(sales_order, half)
+			self.act_as(COMMERA_ADMIN)
+			first = create_refund_payment_entry(sales_order.name, amount=half)
+			with acting_as("head_accountant"):
+				doc = frappe.get_doc("Payment Entry", first)
+				doc.cancel()
+				amended = frappe.copy_doc(doc)
+				amended.amended_from, amended.docstatus = doc.name, 0
+				amended.paid_amount = amended.received_amount = half - 10
+				amended.references[0].allocated_amount = -(half - 10)
+				amended.insert()
+
+				with self.assertRaisesRegex(frappe.ValidationError, "keep that amount"):
+					amended.submit()
+
+		self.assertEqual([row.payment_entry for row in self.gateway_refunds(request)], [first])
+
+	def test_an_advance_beside_a_shared_invoice_is_left_to_the_desk(self):
+		first = make_test_sales_order()
+		second = self.second_order_of(first)
+		self.pay_advance(first, flt(first.grand_total) * 0.4)
+		self.invoice_for_both(first, second)
+		self.act_as_shopper_of(first)
+
+		with self.assertRaisesRegex(frappe.ValidationError, "shared with another order"):
+			cancel_order(first.name)
+
+	def test_a_payment_booked_by_hand_an_amended_invoice_lost_is_still_given_back(self):
+		sales_order = make_test_sales_order()
+		invoice = self.bill_at_the_desk(sales_order)
+		self.pay_by_bank([invoice])  # its reference is the bank's, not the order's
+		self.amend("Sales Invoice", invoice.name)
+		self.act_as_shopper_of(sales_order)
+
+		cancel_order(sales_order.name)
+
+		self.assertEqual(self.amounts_given_back(sales_order), [flt(sales_order.grand_total)])
+
+	def test_an_advance_booked_on_its_own_account_is_given_back_too(self):
+		parent = frappe.db.get_value(
+			"Account", {"company": COMPANY, "root_type": "Liability", "is_group": 1}, "name"
+		)
+		values = {
+			"doctype": "Account",
+			"account_name": "ZZ Advances",
+			"parent_account": parent,
+			"company": COMPANY,
+			"account_type": "Receivable",
+		}
+		account = frappe.get_doc(values).insert(ignore_permissions=True)
+		settings = {
+			"book_advance_payments_in_separate_party_account": 1,
+			"default_advance_received_account": account.name,
+		}
+		before = frappe.db.get_value("Company", COMPANY, list(settings), as_dict=True)
+		self.addCleanup(frappe.clear_document_cache, "Company", COMPANY)
+		self.addCleanup(frappe.db.set_value, "Company", COMPANY, dict(before), update_modified=False)
+		frappe.db.set_value("Company", COMPANY, settings, update_modified=False)
+		frappe.clear_document_cache("Company", COMPANY)
+		sales_order = make_test_sales_order()
+		self.pay_advance(sales_order, flt(sales_order.grand_total))
+		self.bill_at_the_desk(sales_order)
+		self.act_as_shopper_of(sales_order)
+
+		cancel_order(sales_order.name)
+
+		self.assertEqual(self.amounts_given_back(sales_order), [flt(sales_order.grand_total)])
+
+	def test_a_shared_invoice_refund_keeps_its_order(self):  # role-check: ok only an unsaved entry is read
+		first = make_test_sales_order()
+		second = self.second_order_of(first)
+		invoice = self.invoice_for_both(first, second)
+		entry = frappe.new_doc("Payment Entry")
+		entry.update({"party_type": "Customer", refunds.SALES_ORDER_FIELD: first.name})
+		entry.append("references", {"reference_doctype": "Sales Invoice", "reference_name": invoice.name})
+
+		entry.payment_type = "Pay"
+		refunds.note_sales_order(entry)
+		self.assertEqual(entry.get(refunds.SALES_ORDER_FIELD), first.name)
+
+		entry.payment_type = "Receive"  # a transfer for both is neither's
+		refunds.note_sales_order(entry)
+		self.assertIsNone(entry.get(refunds.SALES_ORDER_FIELD))
 
 	# //// Neoffice — the provider is asked for what the books can take back, never more.
 	def invoice_for_both(self, first, second):

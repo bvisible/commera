@@ -27167,10 +27167,6 @@ msgstr ""
 msgid "{0} takes nothing off this document."
 msgstr ""
 
-# //// Neoffice
-msgid "Refunded Order"
-msgstr ""
-
 #: commera/webshop_catalog/supply.py
 msgid "{0}: {1} to ship, {2} in stock ({3})."
 msgstr ""
@@ -27185,4 +27181,12 @@ msgstr ""
 
 #: commera/site_menu_links.py
 msgid "Show its subcategories"
+msgstr ""
+
+# //// Neoffice
+msgid "This order holds money paid in advance and an invoice shared with another order: give it back in ERPNext."
+msgstr ""
+
+# //// Neoffice
+msgid "The provider has already sent {0} back: this entry has to keep that amount."
 msgstr ""

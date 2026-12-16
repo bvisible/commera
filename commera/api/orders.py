@@ -7,7 +7,7 @@ from commera import refunds, telemetry  # //// Neoffice — refunds: the ERP's w
 from commera.api.admin.fulfilment import require_payment_permission  # //// Neoffice
 from commera.api.payments import system_user_session
 from commera.api.shipping import get_charge_amount
-from commera.commera_b2b.customizations import REFUNDED_ORDER_FIELD  # //// Neoffice
+from commera.commera_b2b.customizations import SALES_ORDER_FIELD  # //// Neoffice
 from commera.order_access import is_shoppers_order
 from commera.plugin_events import fire_order_refunded
 from commera.sdk import STORE_ORDER_TYPE  # //// Neoffice
@@ -42,6 +42,9 @@ def cancel_held_order(order_id: str):  # //// Neoffice — upstream's cancel_ord
 			require_payment_permission(order_id)
 		if invoiced:
 			with system_user_session():
+				refunds.set_money_against_invoices(
+					order_id
+				)  # //// Neoffice — the money on its invoices first
 				refunds.require_whole_credit(order_id)
 			money = limit_to_credit(order_id, money)
 			cancelling = True
@@ -145,6 +148,7 @@ def build_refund_payment_entry(order_id: str, amount: float | None = None) -> st
 	full = is_full_refund(order_id, refund_amount, capture)
 	if refunds.get_invoices(order_id):
 		with system_user_session():
+			refunds.set_money_against_invoices(order_id)  # //// Neoffice
 			refunds.require_credit(order_id, refund_amount, full)
 			# //// Neoffice — a few cents of rounding stay with the order: the provider gets what gets booked.
 			refund_amount = min(refund_amount, refunds.get_credit_to_give(order_id, full))
@@ -235,7 +239,7 @@ def submit_refund_payment_entry(
 					"remarks": f"Refund for Sales Order {order_id}",
 				}
 			)
-		new_payment_entry.set(REFUNDED_ORDER_FIELD, order_id)  # //// Neoffice — which order it was for
+		new_payment_entry.set(SALES_ORDER_FIELD, order_id)  # //// Neoffice — which order it was for
 		new_payment_entry.insert(ignore_permissions=True)
 		# //// Neoffice — the provider already gave the money back: the entry's own hook must not ask again.
 		if provider_refund:
@@ -312,6 +316,10 @@ def get_order_payments(order_id: str | int) -> list:
 	for filters in reference_filters:
 		payment_entry_names.update(frappe.get_all("Payment Entry Reference", filters=filters, pluck="parent"))
 
+	# //// Neoffice — a payment booked for the order stays its money once ERPNext detaches it.
+	booked = {refunds.SALES_ORDER_FIELD: order_id, "payment_type": "Receive", "docstatus": 1}
+	payment_entry_names.update(frappe.get_all("Payment Entry", filters=booked, pluck="name"))
+
 	if not payment_entry_names:
 		return []
 
@@ -322,7 +330,17 @@ def get_order_payments(order_id: str | int) -> list:
 			"payment_type": "Receive",
 			"docstatus": 1,
 		},
-		fields=["name", "paid_amount", "reference_no", "mode_of_payment", "party_type", "party", "company"],
+		fields=[
+			"name",
+			"paid_amount",
+			"unallocated_amount",  # //// Neoffice — what ERPNext detached
+			refunds.SALES_ORDER_FIELD,  # //// Neoffice
+			"reference_no",
+			"mode_of_payment",
+			"party_type",
+			"party",
+			"company",
+		],
 		# Ordered so a second gateway attempt cannot change which entry a refund is modelled on.
 		order_by="creation asc",
 	)
@@ -357,8 +375,9 @@ def get_refund_status(order_id: str | int) -> dict:
 
 	# //// Neoffice — what came in bounds what may go back, whatever the order is worth; a payment for several
 	# //// orders gives each its share only.
-	received = refunds.get_received_amount(order_id, payments)
 	books = frappe.db.get_value("Payment Entry", payments[0].name, "paid_from_account_currency")
+	worth = get_charge_amount(order) * get_books_rate(order, books)  # //// Neoffice
+	received = refunds.get_received_amount(order_id, payments, worth)
 	total_refunded = refunds.get_refunded_amount(order_id, payments)
 
 	if total_refunded >= received:  # //// Neoffice — received money, not the order's total

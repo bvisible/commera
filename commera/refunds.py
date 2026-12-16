@@ -10,11 +10,12 @@ from functools import partial
 
 import frappe
 from erpnext.accounts.doctype.payment_entry.payment_entry import get_payment_entry
+from erpnext.accounts.party import get_party_account
 from filelock import FileLock, Timeout
 from frappe import _
 from frappe.utils import cint, flt, fmt_money, get_site_path, nowdate, sha256_hash
 
-from commera.commera_b2b.customizations import REFUNDED_ORDER_FIELD
+from commera.commera_b2b.customizations import SALES_ORDER_FIELD
 from commera.commera_loyalty.orders import give_card_back_against
 from commera.commera_swiss_payments.bridge import send_to_the_shop
 from commera.compat import make_sales_return
@@ -146,13 +147,16 @@ def get_order_amount(paid_amount: float, references: list, shares: dict) -> floa
 	return sum(abs(flt(row.allocated_amount)) * shares.get(row.reference_name, 0) for row in references)
 
 
-def get_received_amount(order_id: str, captures: list) -> float:
-	"""What came in for this order: a single transfer can pay several. Only what is set against the order's own
-	documents counts: ERPNext detaches a cancelled order's line, and what it paid is then no other order's."""
+def get_received_amount(order_id: str, captures: list, worth: float) -> float:
+	"""What came in for this order: a single transfer can pay several, so only what is set against the order's
+	own documents counts (ERPNext detaches a cancelled order's line). A payment booked for this order alone
+	stays its money once detached, up to what the order is worth."""
 	shares = get_order_shares(order_id)
 	references = get_entry_references([row.name for row in captures])
 	rows = (row for capture in captures for row in references.get(capture.name, []))
-	return flt(sum(abs(flt(row.allocated_amount)) * shares.get(row.reference_name, 0) for row in rows), 2)
+	set_against = sum(abs(flt(row.allocated_amount)) * shares.get(row.reference_name, 0) for row in rows)
+	apart = sum(flt(row.unallocated_amount) for row in captures if row.get(SALES_ORDER_FIELD) == order_id)
+	return flt(set_against + min(apart, max(0, worth - set_against)), 2)
 
 
 def get_account_total(invoice) -> float:
@@ -214,17 +218,19 @@ def get_refunded_amount(order_id: str, captures: list) -> float:
 		filters={"reference_name": ["in", list(shares)], "docstatus": 1},
 		pluck="parent",
 	)
+	# And those booked for it, whatever an amendment since left them naming.
+	booked = frappe.get_all("Payment Entry", filters={**filters, SALES_ORDER_FIELD: order_id}, pluck="name")
 	entries = frappe.get_all(
 		"Payment Entry",
-		filters={**filters, "name": ["in", [*by_reference, *naming] or [""]]},
-		fields=["name", "paid_amount", REFUNDED_ORDER_FIELD],
+		filters={**filters, "name": ["in", [*by_reference, *naming, *booked] or [""]]},
+		fields=["name", "paid_amount", SALES_ORDER_FIELD],
 	)
 	named = get_entry_references([row.name for row in entries])
 	# One that names no document is the order's it was booked for, not every order's of the same transfer.
 	amounts = (
 		get_order_amount(row.paid_amount, named.get(row.name, []), shares)
 		for row in entries
-		if named.get(row.name) or row[REFUNDED_ORDER_FIELD] in (None, "", order_id)
+		if named.get(row.name) or row[SALES_ORDER_FIELD] in (None, "", order_id)
 	)
 	return flt(sum(amounts), 2)
 
@@ -274,19 +280,9 @@ def ask_the_provider(order_id: str, capture, amount: float):
 		return None
 	rate = get_provider_rate(request.currency_code, request.amount, capture)
 
-	# A refund the provider took that the books never did (made there, or a failure after its yes). One still
-	# unanswered has no provider id.
-	unbooked = frappe.get_all(
-		"Gateway Refund",
-		filters={
-			"payment_request": request.name,
-			"payment_entry": ["is", "not set"],
-			"status": ["!=", "Failed"],
-			"refund_id": ["is", "set"],
-		},
-		fields=["name", "amount"],
-		order_by="creation asc",
-	)
+	# A refund the provider took that the books do not show (made there, a failure after its yes, or its entry
+	# cancelled since). One still unanswered has no provider id.
+	unbooked = [row for row in get_unbooked_refunds(request.name) if row.refund_id]
 	if unbooked:
 		match = next((row for row in unbooked if flt(row.amount, 2) == flt(amount * rate, 2)), None)
 		if not match:
@@ -313,28 +309,27 @@ def ask_the_provider(order_id: str, capture, amount: float):
 def refund_for_entry(entry):
 	"""A refund written at the desk: the provider is asked before the entry is submitted, in its own currency.
 	A refund it already took and the books did not is booked by this entry, never asked twice."""
-	if entry.payment_type != "Pay" or not entry.reference_no:
+	if entry.payment_type != "Pay":
 		return
-	# The order's Refund ties its own before submitting; an amended entry keeps its original's.
-	original = entry.name
-	while amended_from := frappe.db.get_value("Payment Entry", original, "amended_from"):
-		original = amended_from
-	asked = {"payment_entry": ["in", [entry.name, original]], "status": ["!=", "Failed"]}
-	if frappe.db.exists("Gateway Refund", asked):
+	# The order's Refund ties its own before submitting; an amendment takes over the one of the entry it replaces.
+	chain = [entry.name]
+	while amended_from := frappe.db.get_value("Payment Entry", chain[-1], "amended_from"):
+		chain.append(amended_from)
+	filters = {"payment_entry": ["in", chain], "status": ["!=", "Failed"]}
+	asked = frappe.db.get_value("Gateway Refund", filters, ["name", "payment_entry"], as_dict=True)
+	if asked:
+		if asked.payment_entry != entry.name:
+			keep_the_refunded_amount(entry, asked.payment_entry)
+			frappe.db.set_value("Gateway Refund", asked.name, "payment_entry", entry.name)
+		return
+	if not entry.reference_no:
 		return
 
 	filters = {"order_ref": entry.reference_no, "gateway": entry.mode_of_payment}
 	request = frappe.db.get_value("Gateway Payment Request", filters, ["name", "status"], as_dict=True)
 	if not request:
 		return
-	waiting = {
-		"payment_request": request.name,
-		"payment_entry": ["is", "not set"],
-		"status": ["!=", "Failed"],
-	}
-	if request.status not in ("Paid", "Partially Refunded") and not frappe.db.exists(
-		"Gateway Refund", waiting
-	):
+	if request.status not in ("Paid", "Partially Refunded") and not get_unbooked_refunds(request.name):
 		return
 
 	captures = frappe.get_all(
@@ -359,6 +354,86 @@ def refund_for_entry(entry):
 		if refund.status != "Processed":
 			frappe.throw(not_confirmed_yet())
 		refund.db_set("payment_entry", entry.name)
+
+
+def get_unbooked_refunds(payment_request: str) -> list:
+	"""The refunds the provider may have paid that no submitted entry shows: none booked yet, or the entry that
+	booked one was cancelled."""
+	sent = frappe.get_all(
+		"Gateway Refund",
+		filters={"payment_request": payment_request, "status": ["!=", "Failed"]},
+		fields=["name", "amount", "refund_id", "payment_entry"],
+		order_by="creation asc",
+	)
+	return [
+		row
+		for row in sent
+		if not row.payment_entry or frappe.db.get_value("Payment Entry", row.payment_entry, "docstatus") != 1
+	]
+
+
+def keep_the_refunded_amount(entry, replaced: str):
+	paid = flt(frappe.db.get_value("Payment Entry", replaced, "paid_amount"))
+	if abs(flt(entry.paid_amount) - paid) > TOLERANCE:
+		frappe.throw(
+			_("The provider has already sent {0} back: this entry has to keep that amount.").format(
+				fmt_money(paid, currency=entry.paid_from_account_currency)
+			)
+		)
+
+
+def note_sales_order(entry):
+	"""A payment or a refund keeps the order it was for: amending an invoice or a credit note detaches it."""
+	if entry.party_type != "Customer":
+		return
+	orders = {row.reference_name for row in entry.references if row.reference_doctype == "Sales Order"}
+	invoices = [row.reference_name for row in entry.references if row.reference_doctype == "Sales Invoice"]
+	if invoices:
+		billed = {"parent": ["in", invoices], "sales_order": ["is", "set"]}
+		orders.update(frappe.get_all("Sales Invoice Item", filters=billed, pluck="sales_order"))
+	if len(orders) == 1:
+		entry.set(SALES_ORDER_FIELD, orders.pop())
+	# A transfer for several orders is none's; a refund of a shared invoice keeps the order it was asked for.
+	elif orders and (entry.payment_type == "Receive" or entry.get(SALES_ORDER_FIELD) not in orders):
+		entry.set(SALES_ORDER_FIELD, None)
+
+
+def set_money_against_invoices(order_id: str):
+	"""The order's money that sits apart from its invoices goes onto the unpaid ones before any is given back: an
+	advance still set against the order, or a payment ERPNext detached (an invoice amended, an unreconcile)."""
+	filters = {
+		"reference_doctype": "Sales Order",
+		"reference_name": order_id,
+		"docstatus": 1,
+		"allocated_amount": [">", 0],
+	}
+	advances = frappe.get_all("Payment Entry Reference", filters=filters, fields=["name", "parent"])
+	booked = {SALES_ORDER_FIELD: order_id, "payment_type": "Receive", "docstatus": 1}
+	booked["unallocated_amount"] = [">", 0]
+	apart = set(frappe.get_all("Payment Entry", filters=booked, pluck="name"))
+	entries = sorted({row.parent for row in advances} | apart)
+	if not entries:
+		return
+	shares = get_order_shares(order_id)
+	rows = {row.name for row in advances}
+	for name in get_invoices(order_id):
+		if flt(frappe.db.get_value("Sales Invoice", name, "outstanding_amount")) <= 0:
+			continue
+		if shares[name] < 1:
+			frappe.throw(
+				_(
+					"This order holds money paid in advance and an invoice shared with another order: give it"
+					" back in ERPNext."
+				)
+			)
+		for entry in entries:
+			set_against(name, entry, partial(is_orders_money, entry=entry, rows=rows, apart=apart))
+
+
+def is_orders_money(row, entry: str, rows: set, apart: set) -> bool:
+	if row.reference_type != "Payment Entry" or row.reference_name != entry:
+		return False
+	return row.reference_row in rows if row.reference_row else entry in apart
 
 
 def get_rest_notes(order_id: str) -> list:
@@ -430,8 +505,10 @@ def require_whole_credit(order_id: str):
 def get_credit_to_give(order_id: str, full: bool = True) -> float:
 	"""What the credit notes owe the customer on this order; with `full`, what the rest of them would add."""
 	notes = get_open_credit_notes(order_id)
+	# What went back already and no note shows any more (amended, unreconciled) is not given twice.
+	apart = get_refunded_apart(order_id)
 	if not full:
-		return flt(sum(note.open for note in notes), 2)
+		return flt(max(0, sum(note.open for note in notes) - apart), 2)
 	owed = {}
 	for note in notes:
 		owed[note.return_against] = owed.get(note.return_against, 0) + note.open
@@ -445,7 +522,14 @@ def get_credit_to_give(order_id: str, full: bool = True) -> float:
 	for invoice, amount in owed.items():
 		outstanding = flt(frappe.db.get_value("Sales Invoice", invoice, "outstanding_amount"))
 		available += max(0, amount - max(0, outstanding))
-	return flt(available, 2)
+	return flt(max(0, available - apart), 2)
+
+
+def get_refunded_apart(order_id: str) -> float:
+	filters = {SALES_ORDER_FIELD: order_id, "payment_type": "Pay", "docstatus": 1}
+	filters["unallocated_amount"] = [">", 0]
+	amounts = frappe.get_all("Payment Entry", filters=filters, pluck="unallocated_amount")
+	return sum(flt(amount) for amount in amounts)
 
 
 def require_credit(order_id: str, amount: float, full: bool):
@@ -479,16 +563,23 @@ def credit_the_rest(order_id: str):
 
 
 def settle(invoice_name: str, note_name: str):
-	"""A credit note the invoice still owes is set against it, by ERPNext's own reconciliation."""
+	"""A credit note the invoice still owes is set against it."""
+	if flt(frappe.db.get_value("Sales Invoice", note_name, "outstanding_amount")) < 0:
+		set_against(invoice_name, note_name)
+
+
+def set_against(invoice_name: str, payment_name: str, takes=None):
+	"""One payment or credit note set against an unpaid invoice, by ERPNext's own reconciliation."""
 	invoice = frappe.db.get_value(
 		"Sales Invoice",
 		invoice_name,
 		["company", "customer", "debit_to", "outstanding_amount"],
 		as_dict=True,
 	)
-	note_owes = flt(frappe.db.get_value("Sales Invoice", note_name, "outstanding_amount"))
-	if flt(invoice.outstanding_amount) <= 0 or note_owes >= 0:
+	if flt(invoice.outstanding_amount) <= 0:
 		return
+	# Where a company books advances on an account of their own, ERPNext looks there when told to.
+	accounts = get_party_account("Customer", invoice.customer, invoice.company, include_advance=True)
 	reconciliation = frappe.get_single("Payment Reconciliation")
 	reconciliation.update(
 		{
@@ -496,17 +587,17 @@ def settle(invoice_name: str, note_name: str):
 			"party_type": "Customer",
 			"party": invoice.customer,
 			"receivable_payable_account": invoice.debit_to,
+			"default_advance_account": accounts[1] if len(accounts) > 1 else None,
 			"invoice_name": invoice_name,
-			"payment_name": note_name,
+			"payment_name": payment_name,
 		}
 	)
 	reconciliation.get_unreconciled_entries()
-	reconciliation.allocate_entries(
-		frappe._dict(
-			invoices=[row.as_dict() for row in reconciliation.invoices],
-			payments=[row.as_dict() for row in reconciliation.payments],
-		)
-	)
+	payments = [row.as_dict() for row in reconciliation.payments if not takes or takes(row)]
+	if not payments:
+		return
+	invoices = [row.as_dict() for row in reconciliation.invoices]
+	reconciliation.allocate_entries(frappe._dict(invoices=invoices, payments=payments))
 	reconciliation.validate_allocation()
 	reconciliation.reconcile_allocations()
 

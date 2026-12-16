@@ -21675,10 +21675,6 @@ msgstr "{0} est appliqué : {1} de rabais."
 msgid "{0} takes nothing off this document."
 msgstr "{0} n'accorde aucune réduction sur ce document."
 
-# //// Neoffice
-msgid "Refunded Order"
-msgstr "Commande remboursée"
-
 #: commera/webshop_catalog/supply.py
 msgid "Receive the goods or correct the stock, then ship again."
 msgstr "Réceptionnez la marchandise ou corrigez le stock, puis expédiez à nouveau."
@@ -21696,3 +21692,11 @@ msgstr "{0} : {1} à expédier, {2} en stock ({3})."
 #: commera/site_menu_links.py
 msgid "Show its subcategories"
 msgstr "Afficher ses sous-catégories"
+
+# //// Neoffice
+msgid "This order holds money paid in advance and an invoice shared with another order: give it back in ERPNext."
+msgstr "Cette commande contient un montant payé d'avance et une facture partagée avec une autre commande : restituez-la dans ERPNext."
+
+# //// Neoffice
+msgid "The provider has already sent {0} back: this entry has to keep that amount."
+msgstr "Le prestataire a déjà renvoyé {0} : cette écriture doit conserver ce montant."
