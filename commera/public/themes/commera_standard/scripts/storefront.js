@@ -344,6 +344,7 @@ function listing_scroll() {
 	return {
 		busy: false,
 		observer: null,
+		// //// Neoffice — how many pages of the list are on screen.
 		loaded: 1,
 
 		init() {
@@ -359,6 +360,7 @@ function listing_scroll() {
 				},
 				{ rootMargin: '600px 0px' },
 			);
+			// //// Neoffice — leaving for a product: the place is kept.
 			this.$root.addEventListener('click', (event) => {
 				if (event.target.closest('[data-product-grid] a')) this.remember();
 			});
@@ -386,6 +388,7 @@ function listing_scroll() {
 
 		async load() {
 			const next = this.$root.querySelector('[data-pagination] a[rel="next"]');
+			// //// Neoffice — false: nothing was added.
 			if (this.busy || !next) return false;
 			this.busy = true;
 			try {
@@ -407,6 +410,7 @@ function listing_scroll() {
 				const following = page.querySelector('[data-pagination]');
 				following.hidden = pages.hidden;
 				pages.replaceWith(following);
+				// //// Neoffice — one more page on screen.
 				this.loaded += 1;
 				this.busy = false;
 				// Observed again, so that a short page that leaves the end in sight loads the next one.
@@ -414,11 +418,13 @@ function listing_scroll() {
 				if (following.querySelector('a[rel="next"]')) {
 					this.observer.observe(this.$refs.end);
 				}
+				// //// Neoffice — see restore().
 				return true;
 			} catch {
 				this.busy = false;
 				this.observer.disconnect();
 				this.$root.querySelector('[data-pagination]').hidden = false;
+				// //// Neoffice — see restore().
 				return false;
 			}
 		},
