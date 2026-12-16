@@ -766,6 +766,32 @@ class TestAGroupOfWarehousesAsTheStores(ProductLikeErpTestCase):
 		queued.assert_called_once()
 		self.assertEqual(queued.call_args.kwargs["warehouse"], self.back)
 
+	def test_goods_held_under_the_group_for_another_stocks_line_are_counted(self):
+		item_code = self.add(price=10)
+		outside = frappe.db.get_value(
+			"Warehouse", {"is_group": 0, "name": ["not in", (self.front, self.back)]}
+		)
+		# The two rows alone: the reader joins them, and no order is needed to say what it counts.
+		line = frappe.new_doc("Sales Order Item")
+		line.update({"name": frappe.generate_hash(length=12), "item_code": item_code, "warehouse": outside})
+		line.db_insert()
+		held = frappe.new_doc("Stock Reservation Entry")
+		held.update(
+			{
+				"name": frappe.generate_hash(length=12),
+				"item_code": item_code,
+				"warehouse": self.back,
+				"voucher_type": "Sales Order",
+				"voucher_detail_no": line.name,
+				"reserved_qty": 2,
+				"status": "Reserved",
+				"docstatus": 1,
+			}
+		)
+		held.db_insert()
+
+		self.assertEqual(inventory.read_held_for_other_lines([item_code]), {item_code: 2})
+
 
 def list_values(attribute: str, values: list) -> None:
 	"""List these values in this order: a site may already have the attribute, with other values."""

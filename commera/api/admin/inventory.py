@@ -169,7 +169,8 @@ def read_held_for_other_lines(item_codes: list[str]) -> dict[str, float]:
 	Bin.reserved_qty counts those where the line is written, not where the goods are."""
 	sre = frappe.qb.DocType("Stock Reservation Entry")
 	line = frappe.qb.DocType("Sales Order Item")
-	warehouse = get_ecommerce_warehouse()
+	# //// Neoffice — the store's warehouses, a group included.
+	warehouses = get_store_warehouses(get_ecommerce_warehouse()) or [""]
 	return dict(
 		frappe.qb.from_(sre)
 		.inner_join(line)
@@ -179,8 +180,8 @@ def read_held_for_other_lines(item_codes: list[str]) -> dict[str, float]:
 			(sre.docstatus == 1)
 			& (sre.voucher_type == "Sales Order")
 			& sre.status.notin(["Delivered", "Cancelled"])
-			& (sre.warehouse == warehouse)
-			& (line.warehouse != warehouse)
+			& sre.warehouse.isin(warehouses)  # //// Neoffice
+			& line.warehouse.notin(warehouses)
 			& sre.item_code.isin(item_codes)
 		)
 		.groupby(sre.item_code)
