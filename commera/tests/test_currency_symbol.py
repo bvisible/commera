@@ -26,6 +26,12 @@ class TestCurrencySymbol(IntegrationTestCase):
 		frappe.clear_document_cache("Company", company)
 		frappe.clear_document_cache("Currency", currency_name)
 
+	def test_a_code_stored_as_the_symbol_keeps_its_gap(self):
+		# //// Neoffice — the Swiss record's symbol is its code: "CHF35.00" read as one word.
+		self.set_store_currency("XTS", "XTS")
+
+		self.assertEqual(get_currency_symbol(), "XTS\u00a0")
+
 	def test_currency_without_symbol_falls_back_to_its_code(self):
 		self.set_store_currency("XTS", None)
 		self.assertEqual(get_currency_symbol(), "XTS\u00a0")

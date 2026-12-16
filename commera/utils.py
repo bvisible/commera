@@ -631,7 +631,9 @@ def get_currency_symbol(currency: str | None = None):
 	if currency in CURRENCY_SIGNS:
 		return CURRENCY_SIGNS[currency]
 	# A code needs a gap before the amount; a plain space collapses inside the flex price wrappers.
-	return frappe.get_cached_value("Currency", currency, "symbol") or f"{currency}\u00a0"
+	symbol = frappe.get_cached_value("Currency", currency, "symbol")
+	# //// Neoffice — the Swiss record's symbol is the code itself, and "CHF35.00" reads as one word.
+	return symbol if symbol and symbol != currency else f"{currency}\u00a0"
 
 
 def is_currency_symbol_hidden() -> bool:
