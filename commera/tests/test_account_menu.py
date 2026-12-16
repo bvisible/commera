@@ -229,6 +229,8 @@ class TestThePortalPagesKeepTheMenu(AccountCase):
 
 class TestQuickOrderFillsTheShopsCart(IntegrationTestCase):
 	def setUp(self):
+		if "webshop" not in frappe.get_installed_apps():
+			self.skipTest("This site has no webshop app, so no quick order")
 		from webshop.webshop.quick_order import api as old_quick_order
 
 		self.old = old_quick_order

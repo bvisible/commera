@@ -4316,3 +4316,6 @@ A code cannot contain < or >.,لا يمكن أن يحتوي الرمز على < 
 {0} is applied: {1} off.,تم تطبيق {0}: خصم {1}.
 {0} takes nothing off this document.,لا يمنح {0} أي خصم على هذا المستند.
 Refunded Order,أمر البيع المسترد
+Change Password,تغيير كلمة المرور
+Print,طباعة
+Attachments,المرفقات

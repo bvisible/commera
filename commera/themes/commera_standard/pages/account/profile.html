@@ -19,6 +19,6 @@
 	<div>{{ submit_button(_("Save")) }}</div>
 </form>
 {# //// Neoffice — the password, which the old account let a customer change #}
-<p class="mt-6 text-sm"><a href="/update-password" class="text-ink-gray-9 link">{{ _("Change Password") }}</a></p>
+<p class="mt-6 text-sm"><a href="{{ url('/update-password') | e }}" class="text-ink-gray-9 link">{{ _("Change Password") }}</a></p>
 {% endcall %}
 {% endblock %}
