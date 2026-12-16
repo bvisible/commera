@@ -26542,3 +26542,95 @@ msgstr ""
 # //// Neoffice
 msgid "The order of the cart {0} could not be created: {1}. Place it by hand or refund the payment."
 msgstr ""
+
+# //// Neoffice
+msgid "Website revenue"
+msgstr ""
+
+# //// Neoffice
+msgid "Website orders"
+msgstr ""
+
+# //// Neoffice
+msgid "Website orders to ship"
+msgstr ""
+
+# //// Neoffice
+msgid "Website products live"
+msgstr ""
+
+# //// Neoffice
+msgid "1 website order to ship"
+msgstr ""
+
+# //// Neoffice
+msgid "{0} website orders to ship"
+msgstr ""
+
+# //// Neoffice
+msgid "Recent website orders"
+msgstr ""
+
+# //// Neoffice
+msgid "Top website products"
+msgstr ""
+
+# //// Neoffice
+msgid "Customers who have not ordered on your website yet show up here."
+msgstr ""
+
+# //// Neoffice
+msgid "Website orders, cancelled ones left out"
+msgstr ""
+
+# //// Neoffice
+msgid "Website stock"
+msgstr ""
+
+# //// Neoffice
+msgid "Orders placed on your website show up here."
+msgstr ""
+
+# //// Neoffice
+msgid "Website products"
+msgstr ""
+
+# //// Neoffice
+msgid "Stock value at selling price"
+msgstr ""
+
+# //// Neoffice
+msgid "Dead stock at selling price"
+msgstr ""
+
+# //// Neoffice
+msgid "What your website products are worth on the shelf, and how fast they sell. Sales from the website, the till and invoices all count. {0}."
+msgstr ""
+
+# //// Neoffice
+msgid "Stock value at selling price over time"
+msgstr ""
+
+# //// Neoffice
+msgid "Units sold in the last 30 days, on every channel, against what's on the shelf."
+msgstr ""
+
+# //// Neoffice
+msgid "Website products not sold on any channel in the last 30 days."
+msgstr ""
+
+# //// Neoffice
+msgid "Value at selling price"
+msgstr ""
+
+# //// Neoffice
+msgid "What your website earned, and what came back off the top. {0}."
+msgstr ""
+
+# //// Neoffice
+msgid "Website customers"
+msgstr ""
+
+# //// Neoffice
+msgid "People who order or create an account on your website show up here."
+msgstr ""

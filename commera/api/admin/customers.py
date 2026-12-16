@@ -100,7 +100,8 @@ def get_customers(
 	"""The whole Customers screen in one call."""
 	frappe.has_permission("Customer", ptype="read", throw=True)
 	order_by = get_list_order_by(CUSTOMER_SORT_FIELDS, sort_by, sort_order)
-	narrowing = get_customer_conditions(conditions)
+	# //// Neoffice — the screen is the website's: its customers, not every Customer of the ERP.
+	narrowing = [build_website_customer_condition(), *get_customer_conditions(conditions)]
 	filters = [*narrowing, *get_customer_tab_filters(tab)]
 	or_filters = get_customer_search_filters(search)
 
@@ -133,6 +134,17 @@ def get_customers(
 			for counted in COUNTED_TABS
 		},
 	}
+
+
+# //// Neoffice — added: upstream's shop is the whole business, ours shares its ERP with the desk and the till.
+def build_website_customer_condition():
+	"""A webshop order, or an account on the website (a Portal User)."""
+	customer = frappe.qb.DocType("Customer")
+	sales_order = frappe.qb.DocType("Sales Order")
+	buyers = frappe.qb.from_(sales_order).select(sales_order.customer).where(is_webshop_order(sales_order))
+	account = frappe.qb.DocType("Portal User")
+	holders = frappe.qb.from_(account).select(account.parent).where(account.parenttype == "Customer")
+	return customer.name.isin(buyers) | customer.name.isin(holders)
 
 
 def get_customer_row(row, address: dict) -> dict:

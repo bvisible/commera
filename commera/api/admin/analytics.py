@@ -387,43 +387,94 @@ def get_item_sales(from_date, to_date, item_codes):
 	return {row[0]: {"units": cint(row[1]), "revenue": flt(row[2]), "last_sold": row[3]} for row in rows}
 
 
-def get_item_sales_window_and_lifetime(window_start, to_date, item_codes):
-	"""30-day units and lifetime last_sold per item_code in one SQL pass without a giant IN (...) list."""
-	if not item_codes:
-		return {}, {}
+# //// Neoffice — upstream read website orders alone here, so an item sold at the till or invoiced at
+# //// the desk showed as dead stock: the stock report counts every sale of the ERP.
+def build_sale_queries() -> list[tuple]:
+	"""(query, line table, date) per document a sale can start on, so each sale counts once: its order,
+	else its delivery note, else its invoice. A till invoice counts until it is consolidated."""
 	from commera.api.admin.orders import is_webshop_order
 
+	order = frappe.qb.DocType("Sales Order")
+	order_line = frappe.qb.DocType("Sales Order Item")
+	note = frappe.qb.DocType("Delivery Note")
+	note_line = frappe.qb.DocType("Delivery Note Item")
+	invoice = frappe.qb.DocType("Sales Invoice")
+	invoice_line = frappe.qb.DocType("Sales Invoice Item")
+	till = frappe.qb.DocType("POS Invoice")
+	till_line = frappe.qb.DocType("POS Invoice Item")
+
+	def lines_of(parent, line, sold_on, is_a_sale) -> tuple:
+		query = frappe.qb.from_(parent).join(line).on(line.parent == parent.name).where(is_a_sale)
+		return query, line, sold_on
+
+	return [
+		# A website order counts while still a draft, as everywhere in the back office.
+		lines_of(
+			order,
+			order_line,
+			order.transaction_date,
+			is_webshop_order(order) | (order.docstatus == 1),
+		),
+		lines_of(
+			note,
+			note_line,
+			note.posting_date,
+			(note.docstatus == 1)
+			& (note.is_return == 0)
+			& (Coalesce(note_line.against_sales_order, "") == "")
+			& (Coalesce(note_line.against_sales_invoice, "") == ""),
+		),
+		lines_of(
+			invoice,
+			invoice_line,
+			invoice.posting_date,
+			(invoice.docstatus == 1)
+			& (invoice.is_return == 0)
+			& (Coalesce(invoice_line.sales_order, "") == "")
+			& (Coalesce(invoice_line.delivery_note, "") == ""),
+		),
+		lines_of(
+			till,
+			till_line,
+			till.posting_date,
+			(till.docstatus == 1)
+			& (till.is_return == 0)
+			& (Coalesce(till.consolidated_invoice, "") == "")
+			& (Coalesce(till_line.sales_order, "") == ""),
+		),
+	]
+
+
+def get_item_sales_window_and_lifetime(window_start, to_date, item_codes):
+	"""Window units and lifetime last_sold per item_code over every sale, without a giant IN (...) list."""
+	if not item_codes:
+		return {}, {}
+
 	wanted = set(item_codes)
-	sales_order = frappe.qb.DocType("Sales Order")
-	sales_order_item = frappe.qb.DocType("Sales Order Item")
-	query = (
-		frappe.qb.from_(sales_order)
-		.join(sales_order_item)
-		.on(sales_order_item.parent == sales_order.name)
-		.select(
-			sales_order_item.item_code,
-			Sum(
-				frappe.qb.terms.Case()
-				.when(sales_order.transaction_date >= window_start, sales_order_item.qty)
-				.else_(0)
-			),
-			Max(sales_order.transaction_date),
+	# //// Neoffice — one pass per document a sale starts on, in stock units.
+	units, last_sold = {}, {}
+	for query, line, sold_on in build_sale_queries():
+		query = (
+			query.select(
+				line.item_code,
+				Sum(frappe.qb.terms.Case().when(sold_on >= window_start, line.stock_qty).else_(0)),
+				Max(sold_on),
+			)
+			.where(sold_on <= to_date)
+			.groupby(line.item_code)
 		)
-		.where(is_webshop_order(sales_order))
-		.where(sales_order.transaction_date <= to_date)
-		.groupby(sales_order_item.item_code)
+		# //// Neoffice — the passes add up per item, and the latest day wins.
+		if len(wanted) <= 50:
+			query = query.where(line.item_code.isin(list(wanted)))
+		for item_code, sold_in_window, last_day in query.run():
+			if item_code not in wanted:
+				continue
+			units[item_code] = units.get(item_code, 0) + flt(sold_in_window)
+			last_sold[item_code] = max(last_sold.get(item_code) or last_day, last_day)
+	return (  # //// Neoffice — only items with units in the window
+		{code: {"units": qty} for code, qty in units.items() if qty > 0},
+		{code: {"last_sold": day} for code, day in last_sold.items()},
 	)
-	if len(wanted) <= 50:
-		query = query.where(sales_order_item.item_code.isin(list(wanted)))
-	rows = query.run()
-	sales_30d, sales_lifetime = {}, {}
-	for item_code, units_30d, last_sold in rows:
-		if item_code not in wanted:
-			continue
-		if cint(units_30d):
-			sales_30d[item_code] = {"units": cint(units_30d)}
-		sales_lifetime[item_code] = {"last_sold": last_sold}
-	return sales_30d, sales_lifetime
 
 
 def read_inventory_report_rows() -> list[tuple]:

@@ -79,7 +79,8 @@ function adjust() {
 </script>
 
 <template>
-  <AppPageHeader :title="__('Stock')">
+  <!-- //// Neoffice — only what the shop sells is listed -->
+  <AppPageHeader :title="__('Website stock')">
     <template #actions>
       <!-- A real destination, so it stays reachable on a phone rather than dropping out. -->
       <ResponsiveButton :label="__('Adjustments')" icon="lucide-history" route="/inventory/adjustments" />

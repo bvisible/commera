@@ -238,7 +238,8 @@ function collectionSummary(product) {
 </script>
 
 <template>
-  <AppPageHeader :title="__('Products')">
+  <!-- //// Neoffice — the products the website sells -->
+  <AppPageHeader :title="__('Website products')">
     <template #actions>
       <ResponsiveButton :label="__('Import')" icon="lucide-upload" @click="openImport" />
       <Button :label="__('Add product')" icon-left="lucide-plus" variant="solid" theme="gray" @click="openAddProduct" />

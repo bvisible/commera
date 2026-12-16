@@ -33,13 +33,15 @@ const TABS = [
 // What an empty tab says when nothing but the tab narrows the list.
 const EMPTY_TABS = {
   repeat: { title: __('No repeat customers yet'), description: __('Customers with two or more paid orders show up here.') },
-  no_orders: { title: __('Every customer has ordered'), description: __('Customers who have not ordered yet show up here.') },
+  //// Neoffice — who has not ordered on the website
+  no_orders: { title: __('Every customer has ordered'), description: __('Customers who have not ordered on your website yet show up here.') },
 }
 
 // Orders and Spent are figures the server works out per customer (customers.CUSTOMER_FILTER_FIELDS).
 const FILTER_FIELDS = [
   { fieldname: 'city', label: __('City'), fieldtype: 'Data' },
-  { fieldname: 'orders', label: __('Orders'), fieldtype: 'Int' },
+  //// Neoffice — the count is of website orders
+  { fieldname: 'orders', label: __('Website orders'), fieldtype: 'Int' },
   { fieldname: 'spent', label: __('Spent'), fieldtype: 'Currency' },
   { fieldname: 'creation', label: __('Customer since'), fieldtype: 'Date' },
 ]
@@ -135,7 +137,8 @@ const skeletonColumns = computed(() => {
 <template>
   <!-- No header actions: a customer record is created the moment a shopper checks out
        (commera/core.py's _create_party_for_user), and there is no export endpoint. -->
-  <AppPageHeader :title="__('Customers')" />
+  <!-- //// Neoffice — the customers of the website, not every customer of the ERP -->
+  <AppPageHeader :title="__('Website customers')" />
 
   <PageBody>
     <ListToolbar>
@@ -183,8 +186,9 @@ const skeletonColumns = computed(() => {
             :direction="directionFor('orders')"
             @click="toggleSort('orders')"
           >
-            <Tooltip :text="__('Every order except cancelled ones')">
-              <span>{{ __('Orders') }}</span>
+            <!-- //// Neoffice — the count is of website orders -->
+            <Tooltip :text="__('Website orders, cancelled ones left out')">
+              <span>{{ __('Website orders') }}</span>
             </Tooltip>
           </ListHeaderCellSort>
           <ListHeaderCellSort align="end" :direction="directionFor('spent')" @click="toggleSort('spent')">
@@ -246,11 +250,12 @@ const skeletonColumns = computed(() => {
 
     <ListPagination v-if="total" v-model:page="page" v-model:page-size="pageSize" :total="total" />
 
+    <!-- //// Neoffice — an order or an account on the website puts a customer here -->
     <EmptyState
       v-if="!customersRequest.loading && !rows.length"
       icon="lucide-users"
       :title="__('No customers yet')"
-      :description="__('Shoppers show up here once they check out.')"
+      :description="__('People who order or create an account on your website show up here.')"
       :filtered="isFiltered"
       :filtered-icon="isSearched ? 'lucide-search-x' : 'lucide-users'"
       :filtered-title="emptyFiltered.title"

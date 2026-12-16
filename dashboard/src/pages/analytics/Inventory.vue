@@ -33,7 +33,8 @@ const deadStock = computed(() => report.value?.dead_stock ?? [])
 const stats = computed(() => {
   const stat = report.value?.stats ?? {}
   return [
-    { label: __('Stock value'), value: compactMoney(stat.stock_value?.value ?? 0), delta: null, up: true },
+    //// Neoffice — both values are priced at the selling price, not at cost
+    { label: __('Stock value at selling price'), value: compactMoney(stat.stock_value?.value ?? 0), delta: null, up: true },
     { label: __('Units on hand'), value: count(stat.units_on_hand?.value), delta: null, up: true },
     {
       label: __('Days of cover'),
@@ -41,7 +42,8 @@ const stats = computed(() => {
       delta: null,
       up: true,
     },
-    { label: __('Capital in dead stock'), value: compactMoney(stat.dead_stock_value?.value ?? 0), delta: null, up: false },
+    //// Neoffice — priced at the selling price, not at cost
+    { label: __('Dead stock at selling price'), value: compactMoney(stat.dead_stock_value?.value ?? 0), delta: null, up: false },
   ]
 })
 
@@ -61,13 +63,16 @@ const noCoverState = {
 </script>
 
 <template>
-  <ReportHeader :title="__('Inventory')" v-model:range="range" v-model:compare="compare" />
+  <!-- //// Neoffice — the report covers what the website sells, and counts every sale -->
+  <ReportHeader :title="__('Website stock')" v-model:range="range" v-model:compare="compare" />
 
   <PageBody width="narrow">
+    <!-- //// Neoffice — the title and the line under it say the figures are the website's -->
     <div>
-      <h1 class="text-2xl text-ink-gray-9">{{ __('Inventory') }}</h1>
+      <h1 class="text-2xl text-ink-gray-9">{{ __('Website stock') }}</h1>
+      <!-- //// Neoffice — what the figures cover -->
       <p class="mt-1 text-p-base text-ink-gray-6">
-        {{ __('How much capital the shelves are holding, and how fast it turns. {0}.', [__(range)]) }}
+        {{ __('What your website products are worth on the shelf, and how fast they sell. Sales from the website, the till and invoices all count. {0}.', [__(range)]) }}
       </p>
     </div>
 
@@ -81,7 +86,8 @@ const noCoverState = {
     <!-- The skeleton, the empty state and the plot share one height, so a card keeps its size while it
          loads and when a new range empties it or fills it. -->
     <section class="mt-6 rounded-5 border border-outline-gray-1 p-4">
-      <h2 class="text-lg-semibold text-ink-gray-8">{{ __('Stock value over time') }}</h2>
+      <!-- //// Neoffice — priced at the selling price -->
+      <h2 class="text-lg-semibold text-ink-gray-8">{{ __('Stock value at selling price over time') }}</h2>
       <Skeleton v-if="reportRequest.loading && !stockValueByMonth.length" class="h-72 w-full rounded-4" />
       <EmptyState
         v-else-if="!hasValues(stockValueByMonth, 'value')"
@@ -99,7 +105,8 @@ const noCoverState = {
     <div class="mt-6 grid gap-6 lg:grid-cols-2">
       <section class="rounded-5 border border-outline-gray-1 p-4">
         <h2 class="text-lg-semibold text-ink-gray-8">{{ __('Sell-through rate') }}</h2>
-        <p class="mt-1 text-sm text-ink-gray-5">{{ __("Units sold in the last 30 days against what's on the shelf.") }}</p>
+        <!-- //// Neoffice — till and desk sales count too -->
+        <p class="mt-1 text-sm text-ink-gray-5">{{ __("Units sold in the last 30 days, on every channel, against what's on the shelf.") }}</p>
         <Skeleton v-if="reportRequest.loading && !velocity.length" class="h-64 w-full rounded-4" />
         <EmptyState v-else-if="!hasValues(velocity, 'rate')" class="h-64" compact v-bind="noSellThroughState" />
         <div v-else class="h-64">
@@ -121,7 +128,8 @@ const noCoverState = {
       <div class="flex items-center justify-between px-4 py-3">
         <div>
           <h2 class="text-lg-semibold text-ink-gray-8">{{ __('Dead stock') }}</h2>
-          <p class="mt-1 text-sm text-ink-gray-5">{{ __('Products with no sales in the last 30 days.') }}</p>
+          <!-- //// Neoffice — till and desk sales count too -->
+          <p class="mt-1 text-sm text-ink-gray-5">{{ __('Website products not sold on any channel in the last 30 days.') }}</p>
         </div>
         <Button :label="__('Open inventory')" icon-right="lucide-arrow-right rtl:-scale-x-100" route="/inventory" />
       </div>
@@ -136,7 +144,8 @@ const noCoverState = {
             <ListHeaderCell>{{ __('Variant') }}</ListHeaderCell>
             <ListHeaderCell>{{ __('On hand') }}</ListHeaderCell>
             <ListHeaderCell>{{ __('Last sold') }}</ListHeaderCell>
-            <ListHeaderCell>{{ __('Tied-up value') }}</ListHeaderCell>
+            <!-- //// Neoffice — priced at the selling price, not at cost -->
+            <ListHeaderCell>{{ __('Value at selling price') }}</ListHeaderCell>
           </ListHeader>
           <ListSkeleton v-if="reportRequest.loading && !deadStock.length" :columns="5" />
           <ListRows v-else :items="deadStock" row-key="sku" v-slot="{ item }">

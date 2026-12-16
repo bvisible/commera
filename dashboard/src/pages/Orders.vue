@@ -234,7 +234,8 @@ function printDeliveryNotes() {
 <template>
   <!-- No header actions: a shopper places their own order (the ownership rule in
        commera/utils.py), and there is no export endpoint. -->
-  <AppPageHeader :title="__('Orders')" />
+  <!-- //// Neoffice — desk and till orders are not listed here -->
+  <AppPageHeader :title="__('Website orders')" />
 
   <PageBody>
     <ListToolbar>
@@ -369,11 +370,12 @@ function printDeliveryNotes() {
       :total="total"
     />
 
+    <!-- //// Neoffice — website orders only -->
     <EmptyState
       v-if="!ordersRequest.loading && !rows.length"
       icon="lucide-shopping-bag"
       :title="__('No orders yet')"
-      :description="__('Orders your customers place show up here.')"
+      :description="__('Orders placed on your website show up here.')"
       :filtered="isFiltered"
       :filtered-icon="isSearched ? 'lucide-search-x' : 'lucide-inbox'"
       :filtered-title="emptyFiltered.title"

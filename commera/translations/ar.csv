@@ -4163,3 +4163,26 @@ Open the TWINT app on your smartphone.,افتح تطبيق TWINT على هاتف
 Press the QR button at the bottom of the screen.,اضغط على زر QR في أسفل الشاشة.
 Point your smartphone's camera at the QR code. Or select 'Code' and enter the numeric code.,وجّه كاميرا هاتفك نحو رمز QR. أو اختر “Code” وأدخل الرمز الرقمي.
 The order of the cart {0} could not be created: {1}. Place it by hand or refund the payment.,تعذّر إنشاء طلب السلة {0}: {1}. أدخله يدويًا أو قم باسترداد الدفعة.
+Website revenue,إيرادات الموقع الإلكتروني
+Website orders,طلبات الموقع الإلكتروني
+Website orders to ship,طلبات الموقع الإلكتروني بانتظار الشحن
+Website products live,المنتجات المنشورة على الموقع الإلكتروني
+1 website order to ship,طلب واحد من الموقع الإلكتروني بانتظار الشحن
+{0} website orders to ship,{0} طلبًا من الموقع الإلكتروني بانتظار الشحن
+Recent website orders,أحدث طلبات الموقع الإلكتروني
+Top website products,أفضل منتجات الموقع الإلكتروني
+Customers who have not ordered on your website yet show up here.,يظهر هنا العملاء الذين لم يطلبوا من موقعك الإلكتروني بعد.
+"Website orders, cancelled ones left out",طلبات الموقع الإلكتروني، باستثناء الطلبات الملغاة
+Website stock,مخزون الموقع الإلكتروني
+Orders placed on your website show up here.,تظهر هنا الطلبات التي تُجرى على موقعك الإلكتروني.
+Website products,منتجات الموقع الإلكتروني
+Stock value at selling price,قيمة المخزون بسعر البيع
+Dead stock at selling price,المخزون الراكد بسعر البيع
+"What your website products are worth on the shelf, and how fast they sell. Sales from the website, the till and invoices all count. {0}.",قيمة منتجات موقعك الإلكتروني على الرف، وسرعة بيعها. تُحتسب المبيعات من الموقع الإلكتروني ومن الصندوق ومن الفواتير. {0}.
+Stock value at selling price over time,قيمة المخزون بسعر البيع عبر الزمن
+"Units sold in the last 30 days, on every channel, against what's on the shelf.",الكميات المباعة خلال الأيام الثلاثين الأخيرة، عبر جميع القنوات، مقارنةً بما هو موجود على الرف.
+Website products not sold on any channel in the last 30 days.,منتجات الموقع الإلكتروني التي لم تُبَع عبر أي قناة خلال الأيام الثلاثين الأخيرة.
+Value at selling price,القيمة بسعر البيع
+"What your website earned, and what came back off the top. {0}.",ما حققه موقعك الإلكتروني من أرباح، وما أُعيد منه. {0}.
+Website customers,عملاء الموقع الإلكتروني
+People who order or create an account on your website show up here.,يظهر هنا الأشخاص الذين يُجرون طلباً أو ينشئون حساباً على موقعك الإلكتروني.

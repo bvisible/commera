@@ -46,7 +46,8 @@ const stats = computed(() => {
   const refunds = totals.value.refunds
   return [
     { label: __('Gross revenue'), value: compactMoney(revenue?.value ?? 0), delta: deltaLabel(revenue), up: (delta(revenue) ?? 0) >= 0 },
-    { label: __('Orders'), value: count(orders?.value), delta: deltaLabel(orders), up: (delta(orders) ?? 0) >= 0 },
+    //// Neoffice — the report reads website orders alone
+    { label: __('Website orders'), value: count(orders?.value), delta: deltaLabel(orders), up: (delta(orders) ?? 0) >= 0 },
     { label: __('Avg. order value'), value: money(aov?.value ?? 0), delta: deltaLabel(aov), up: (delta(aov) ?? 0) >= 0 },
     { label: __('Refunded'), value: compactMoney(refunds?.value ?? 0), delta: deltaLabel(refunds), up: (delta(refunds) ?? 0) <= 0 },
   ]
@@ -68,13 +69,16 @@ const noRevenueState = {
 </script>
 
 <template>
-  <ReportHeader :title="__('Revenue')" v-model:range="range" v-model:compare="compare" />
+  <!-- //// Neoffice — the report reads website orders alone -->
+  <ReportHeader :title="__('Website revenue')" v-model:range="range" v-model:compare="compare" />
 
   <PageBody width="narrow">
+    <!-- //// Neoffice — the title and the line under it say the figures are the website's -->
     <div>
-      <h1 class="text-2xl text-ink-gray-9">{{ __('Revenue') }}</h1>
+      <h1 class="text-2xl text-ink-gray-9">{{ __('Website revenue') }}</h1>
+      <!-- //// Neoffice — what the figures cover -->
       <p class="mt-1 text-p-base text-ink-gray-6">
-        {{ __('What the store earned, and what came back off the top. {0}.', [__(range)]) }}
+        {{ __('What your website earned, and what came back off the top. {0}.', [__(range)]) }}
       </p>
     </div>
 

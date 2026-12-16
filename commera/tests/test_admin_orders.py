@@ -34,6 +34,7 @@ from commera.api.admin.orders import (
 from commera.api.analytics_dashboard import get_period_kpis
 from commera.compat import make_delivery_note
 from commera.roles import COMMERA_ADMIN
+from commera.sdk import STORE_ORDER_TYPE  # //// Neoffice — the list is the website's
 from commera.shipping.testing import insert_shipment_record
 from commera.tests import get_test_configurator, get_test_item
 from commera.tests.test_discount_codes import run_in_another_request
@@ -491,7 +492,7 @@ class TestToFulfilAgreement(IntegrationTestCase):
 	"""The badge, the tab, the Home figure and the fulfil button all have to tell the same story."""
 
 	def setUp(self):
-		self.sales_order = make_test_sales_order()
+		self.sales_order = make_test_sales_order(order_type=STORE_ORDER_TYPE)  # //// Neoffice
 
 	def test_an_open_order_is_in_the_to_fulfil_tab(self):
 		self.assertIn(self.sales_order.name, to_fulfil_names())
@@ -1090,8 +1091,8 @@ class TestOrderListControls(UnitTestCase):
 
 class TestOrderListFilter(IntegrationTestCase):
 	def test_a_customer_condition_narrows_the_list_and_its_count(self):
-		wanted = make_test_sales_order()
-		make_test_sales_order()
+		wanted = make_test_sales_order(order_type=STORE_ORDER_TYPE)  # //// Neoffice
+		make_test_sales_order(order_type=STORE_ORDER_TYPE)  # //// Neoffice
 
 		page = get_orders(conditions=[["customer", "=", wanted.customer]])
 
@@ -1126,12 +1127,12 @@ class TestOrderTabs(IntegrationTestCase):
 		self.assertEqual(self.tabs_of(make_cod_order()), ["to_ship"])
 
 	def test_a_prepaid_order_nobody_has_paid_for_is_unpaid(self):
-		sales_order = make_test_sales_order()
+		sales_order = make_test_sales_order(order_type=STORE_ORDER_TYPE)  # //// Neoffice
 		sales_order.db_set("custom_ecommerce_payment_mode", "Bank Draft", update_modified=False)
 		self.assertEqual(self.tabs_of(sales_order), ["unpaid"])
 
 	def test_an_unpaid_order_is_on_hold_rather_than_to_ship(self):
-		sales_order = make_test_sales_order()
+		sales_order = make_test_sales_order(order_type=STORE_ORDER_TYPE)  # //// Neoffice
 		sales_order.db_set("custom_ecommerce_payment_mode", "Bank Draft", update_modified=False)
 		row = get_orders(conditions=[["customer", "=", sales_order.customer]])["orders"][0]
 		self.assertEqual(row["state"]["key"], "awaiting_payment")
@@ -1165,7 +1166,7 @@ class TestOrderTabs(IntegrationTestCase):
 		self.assertEqual(self.tabs_of(sales_order), ["closed"])
 
 	def test_a_cancelled_order_is_closed_and_still_in_all(self):
-		sales_order = make_test_sales_order()
+		sales_order = make_test_sales_order(order_type=STORE_ORDER_TYPE)  # //// Neoffice
 		sales_order.cancel()
 		self.assertEqual(self.tabs_of(sales_order), ["closed"])
 
@@ -1210,7 +1211,7 @@ class TestPaymentState(IntegrationTestCase):
 		self.assertEqual(summary["spent"], sales_order.rounded_total or sales_order.grand_total)
 
 	def test_a_cancelled_order_that_took_no_money_is_not_charged(self):
-		sales_order = make_test_sales_order()
+		sales_order = make_test_sales_order(order_type=STORE_ORDER_TYPE)  # //// Neoffice
 		sales_order.cancel()
 		self.assertEqual(self.row_of(sales_order)["payment_state"]["key"], "not_charged")
 

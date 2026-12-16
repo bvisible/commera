@@ -70,7 +70,8 @@ const stats = computed(() => {
   const record = customer.value
   return [
     {
-      label: __('Orders'),
+      //// Neoffice — the count is of website orders
+      label: __('Website orders'),
       value: count(record.orders),
       note: orderCountNote(record),
       subnote: record.cancelled_orders ? __('Plus {0} cancelled', [record.cancelled_orders]) : null,
@@ -154,7 +155,8 @@ const foldPart = computed(() => {
   if (!isMobile.value) return 'all'
   return hasNoteOnTop.value ? 'note' : null
 })
-const breadcrumbs = computed(() => [{ label: __('Customers'), route: listRoute('/customers') }, { label: customer.value.name }])
+//// Neoffice — the list these customers come from is the website's
+const breadcrumbs = computed(() => [{ label: __('Website customers'), route: listRoute('/customers') }, { label: customer.value.name }])
 
 // The rows are the top few products, so the caption says when the unit total covers more than them.
 const mostBoughtCaption = computed(() => {
@@ -257,7 +259,8 @@ const unitCount = (value) => (value === 1 ? __('1 unit') : __('{0} units', [coun
             </section>
 
             <section v-if="theirOrders.length">
-              <h2 class="text-lg-semibold text-ink-gray-8">{{ __('Recent orders') }}</h2>
+              <!-- //// Neoffice — website orders only -->
+              <h2 class="text-lg-semibold text-ink-gray-8">{{ __('Recent website orders') }}</h2>
               <ul class="mt-2 divide-y divide-outline-gray-1 rounded-5 border border-outline-gray-1">
                 <li v-for="order in theirOrders" :key="order.name">
                   <!-- Below xl the badges take a second line, so the order number is never squeezed. -->
@@ -390,17 +393,19 @@ const unitCount = (value) => (value === 1 ? __('1 unit') : __('{0} units', [coun
        first frame and only the record below waits on the request — the same
        decision the order, product and variant screens make. -->
   <template v-else-if="customerRequest.loading">
+    <!-- //// Neoffice — the list is the website's customers -->
     <AppPageHeader
       :title="route.params.id"
       :back-to="listRoute('/customers')"
-      :breadcrumbs="[{ label: __('Customers'), route: listRoute('/customers') }, { label: route.params.id }]"
+      :breadcrumbs="[{ label: __('Website customers'), route: listRoute('/customers') }, { label: route.params.id }]"
     />
 
     <div class="flex min-h-0 flex-1 overflow-hidden">
       <ScrollArea class="min-w-0 flex-1">
         <PageBody width="narrow">
           <Skeleton class="h-4 w-56 rounded-4" />
-          <ReportStats class="mt-4" :stats="[{ label: __('Orders') }, { label: __('Spent') }, { label: __('Avg order') }, { label: __('Last order') }]" wide-from="lg" loading />
+          <!-- //// Neoffice — the count is of website orders -->
+          <ReportStats class="mt-4" :stats="[{ label: __('Website orders') }, { label: __('Spent') }, { label: __('Avg order') }, { label: __('Last order') }]" wide-from="lg" loading />
 
           <section class="mt-6">
             <Skeleton class="h-5 w-32 rounded-4" />
@@ -429,10 +434,11 @@ const unitCount = (value) => (value === 1 ? __('1 unit') : __('{0} units', [coun
   <!-- The request has settled with nothing to show. Without this branch a bad id
        or a refusal falls through every branch above and paints an empty screen. -->
   <template v-else>
+    <!-- //// Neoffice — the list is the website's customers -->
     <AppPageHeader
       :title="route.params.id"
       :back-to="listRoute('/customers')"
-      :breadcrumbs="[{ label: __('Customers'), route: listRoute('/customers') }, { label: route.params.id }]"
+      :breadcrumbs="[{ label: __('Website customers'), route: listRoute('/customers') }, { label: route.params.id }]"
     />
 
     <PageBody width="narrow">

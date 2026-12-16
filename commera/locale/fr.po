@@ -21075,3 +21075,75 @@ msgstr "Une commande sans compte avec la même adresse e-mail réutilise cette f
 # //// Neoffice
 msgid "The order of the cart {0} could not be created: {1}. Place it by hand or refund the payment."
 msgstr "La commande du panier {0} n'a pas pu être créée : {1}. Passez-la à la main ou remboursez le paiement."
+
+msgid "1 website order to ship"
+msgstr "1 commande du site à expédier"
+
+msgid "Customers who have not ordered on your website yet show up here."
+msgstr "Les clients qui n'ont pas encore commandé sur votre site apparaissent ici."
+
+msgid "Dead stock at selling price"
+msgstr "Stock dormant au prix de vente"
+
+msgid "Orders placed on your website show up here."
+msgstr "Les commandes passées sur votre site apparaissent ici."
+
+msgid "Recent website orders"
+msgstr "Commandes récentes du site"
+
+msgid "Stock value at selling price"
+msgstr "Valeur du stock au prix de vente"
+
+msgid "Stock value at selling price over time"
+msgstr "Valeur du stock au prix de vente dans le temps"
+
+msgid "Top website products"
+msgstr "Meilleurs produits du site"
+
+msgid "Units sold in the last 30 days, on every channel, against what's on the shelf."
+msgstr "Unités vendues ces 30 derniers jours, sur tous les canaux, comparées à ce qui reste en rayon."
+
+msgid "Value at selling price"
+msgstr "Valeur au prix de vente"
+
+msgid "Website orders"
+msgstr "Commandes du site"
+
+msgid "Website orders to ship"
+msgstr "Commandes du site à expédier"
+
+msgid "Website orders, cancelled ones left out"
+msgstr "Commandes du site, annulées exclues"
+
+msgid "Website products"
+msgstr "Produits du site"
+
+msgid "Website products live"
+msgstr "Produits du site en ligne"
+
+msgid "Website products not sold on any channel in the last 30 days."
+msgstr "Produits du site qui ne se sont vendus sur aucun canal ces 30 derniers jours."
+
+msgid "Website revenue"
+msgstr "Chiffre d'affaires du site"
+
+msgid "Website stock"
+msgstr "Stock des produits du site"
+
+#, python-brace-format
+msgid "What your website earned, and what came back off the top. {0}."
+msgstr "Ce que la boutique a gagné, et ce qui a été remboursé. {0}."
+
+#, python-brace-format
+msgid "What your website products are worth on the shelf, and how fast they sell. Sales from the website, the till and invoices all count. {0}."
+msgstr "Ce que valent vos produits du site en rayon, et leur vitesse de vente. Les ventes du site, de la caisse et des factures comptent toutes. {0}."
+
+#, python-brace-format
+msgid "{0} website orders to ship"
+msgstr "{0} commandes du site à expédier"
+
+msgid "People who order or create an account on your website show up here."
+msgstr "Les personnes qui passent une commande ou créent un compte sur votre site apparaissent ici."
+
+msgid "Website customers"
+msgstr "Clients du site"

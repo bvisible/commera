@@ -16,6 +16,7 @@ from commera.tests.test_admin_customers import (
 	make_webshop_order,
 	pay_for,
 )
+from commera.tests.test_order_access import make_website_user  # //// Neoffice
 
 
 class TestCustomerList(IntegrationTestCase):
@@ -31,6 +32,10 @@ class TestCustomerList(IntegrationTestCase):
 		self.repeat = make_customer(name=f"{self.prefix} Cy")
 		self.refunded = make_customer(name=f"{self.prefix} Di")
 		self.unpaid = make_customer(name=f"{self.prefix} Ed")
+		# //// Neoffice — the list is the website's: a customer with no order needs an account to be on it.
+		record = frappe.get_doc("Customer", self.none)
+		record.append("portal_users", {"user": make_website_user()})
+		record.save(ignore_permissions=True)
 		self.pay(self.once, qty=5)
 		self.pay(self.repeat)
 		self.pay(self.repeat)

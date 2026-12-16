@@ -869,8 +869,9 @@ def _list_terms():
 		args.fields = ", ".join([args.fields, *compiled] if args.fields else compiled)
 		if criteria:
 			conditions = [f"({args.conditions})"] if args.conditions else []
+			# //// Neoffice — each criterion keeps its brackets: a top-level OR would swallow its neighbours.
 			args.conditions = " and ".join(
-				[*conditions, *(compile_sql(criterion, subquery=True) for criterion in criteria)]
+				[*conditions, *(f"({compile_sql(criterion, subquery=True)})" for criterion in criteria)]
 			)
 		return args
 

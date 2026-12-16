@@ -62,7 +62,8 @@ const attention = computed(() => {
     {
       count: toFulfilCount,
       icon: 'lucide-package-open',
-      title: toFulfilCount === 1 ? __('1 order to ship') : __('{0} orders to ship', [toFulfilCount]),
+      //// Neoffice — these screens are the website's, and say so
+      title: toFulfilCount === 1 ? __('1 website order to ship') : __('{0} website orders to ship', [toFulfilCount]),
       note: toFulfil?.note,
       action: __('Ship orders'),
       to: '/orders?tab=to_ship',
@@ -142,7 +143,8 @@ const revenueByMonth = computed(() => revenueRequest.data?.months ?? [])
          loads and when a new range empties it or fills it. -->
     <section class="mt-6 rounded-5 border border-outline-gray-1 p-4">
       <div class="flex items-center justify-between">
-        <h2 class="text-lg-semibold text-ink-gray-8">{{ __('Revenue') }}</h2>
+        <!-- //// Neoffice — the website's revenue, not the company's -->
+        <h2 class="text-lg-semibold text-ink-gray-8">{{ __('Website revenue') }}</h2>
         <div class="flex items-center gap-2">
           <span class="text-sm text-ink-gray-5">{{ __('Last 12 months') }}</span>
           <Button
@@ -168,7 +170,8 @@ const revenueByMonth = computed(() => revenueRequest.data?.months ?? [])
 
     <section class="mt-6 rounded-5 border border-outline-gray-1">
       <div class="flex items-center justify-between px-4 py-3">
-        <h2 class="text-lg-semibold text-ink-gray-8">{{ __('Recent orders') }}</h2>
+        <!-- //// Neoffice — website orders only -->
+        <h2 class="text-lg-semibold text-ink-gray-8">{{ __('Recent website orders') }}</h2>
         <Button variant="ghost" :label="__('View all')" icon-right="lucide-arrow-right rtl:-scale-x-100" route="/orders" />
       </div>
       <ScrollArea orientation="horizontal" viewport-class="px-2 pb-2">
@@ -233,7 +236,8 @@ const revenueByMonth = computed(() => revenueRequest.data?.months ?? [])
 
     <section class="mt-6 rounded-5 border border-outline-gray-1">
       <div class="flex items-center justify-between px-4 py-3">
-        <h2 class="text-lg-semibold text-ink-gray-8">{{ __('Top products') }}</h2>
+        <!-- //// Neoffice — website products only -->
+        <h2 class="text-lg-semibold text-ink-gray-8">{{ __('Top website products') }}</h2>
         <Button variant="ghost" :label="__('All products')" icon-right="lucide-arrow-right rtl:-scale-x-100" route="/products" />
       </div>
       <div class="divide-y divide-outline-gray-1 border-t border-outline-gray-1">

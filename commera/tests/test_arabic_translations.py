@@ -63,10 +63,11 @@ class TestArabicCatalog(IntegrationTestCase):
 		messages = {message.text for message in extract_messages(path)}
 		self.assertTrue(
 			{
-				"Revenue",
-				"Orders",
-				"Orders to ship",
-				"Products live",
+				# //// Neoffice — Home says each figure is the website's.
+				"Website revenue",
+				"Website orders",
+				"Website orders to ship",
+				"Website products live",
 				"Nothing waiting",
 				"Oldest waiting since {0}",
 				"Confirmation pending",

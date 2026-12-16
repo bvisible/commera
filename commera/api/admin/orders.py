@@ -30,6 +30,7 @@ from commera.core import latest_committed_reads
 from commera.discounts.allocations import get_allocations, get_discount_rows, get_order_discount_rows
 from commera.notifications import get_invoice_print_format
 from commera.order_access import NOT_A_PLACEHOLDER, is_not_a_placeholder  # //// Neoffice
+from commera.sdk import STORE_ORDER_TYPE  # //// Neoffice
 from commera.utils import get_address_lines, get_item_images, get_lines_the_store_ships, get_store_currency
 
 PAGE_LENGTH = 20
@@ -146,6 +147,10 @@ OVERVIEW_PANEL_LENGTH = 5
 OVERVIEW_WINDOW_DAYS = 30
 
 
+# //// Neoffice — these screens are the website's. Upstream listed every order of the company here, desk
+# //// and till included, while Home's revenue counted website orders only.
+WEB_ORDER_FILTERS = (["order_type", "=", STORE_ORDER_TYPE], NOT_A_PLACEHOLDER)
+
 # The columns the merchant can sort the list by, and the Sales Order fields behind them.
 ORDER_SORT_FIELDS = {"date": "transaction_date", "total": "grand_total", "customer": "customer_name"}
 
@@ -189,7 +194,7 @@ def get_orders(
 		frappe.throw(_("Unknown orders tab {0}.").format(status))
 
 	filters = parse_list_conditions(conditions, ORDER_FILTER_FIELDS)
-	filters.append(NOT_A_PLACEHOLDER)  # //// Neoffice
+	filters.extend(WEB_ORDER_FILTERS)  # //// Neoffice
 
 	or_filters = (
 		[["name", "like", f"%{search}%"], ["customer_name", "like", f"%{search}%"]] if search else None
@@ -1220,7 +1225,7 @@ def get_overview(order_status: str | None = None):
 	previous_window = read_sales_window(previous_start, previous_end)
 
 	# The same orders as the list's To ship tab, so the figure and the tab never disagree.
-	to_ship_filters = [NOT_A_PLACEHOLDER, build_order_tab() == "to_ship"]  # //// Neoffice
+	to_ship_filters = [*WEB_ORDER_FILTERS, build_order_tab() == "to_ship"]  # //// Neoffice
 	to_fulfil = frappe.db.count("Sales Order", to_ship_filters)
 	oldest_open = frappe.db.get_value(
 		"Sales Order",
@@ -1244,24 +1249,25 @@ def get_overview(order_status: str | None = None):
 	return {
 		"currency": get_store_currency(),
 		"window_days": OVERVIEW_WINDOW_DAYS,
+		# //// Neoffice — each figure says it is the website's: a shop owner read them as the company's.
 		"stats": [
 			{
 				"key": "revenue",
-				"label": _("Revenue"),
+				"label": _("Website revenue"),  # //// Neoffice
 				"value": flt(current_window.revenue),
 				"format": "currency",
 				"delta": percent_change(current_window.revenue, previous_window.revenue),
 			},
 			{
 				"key": "orders",
-				"label": _("Orders"),
+				"label": _("Website orders"),  # //// Neoffice
 				"value": cint(current_window.orders),
 				"format": "number",
 				"delta": percent_change(current_window.orders, previous_window.orders),
 			},
 			{
 				"key": "to_fulfil",
-				"label": _("Orders to ship"),
+				"label": _("Website orders to ship"),  # //// Neoffice
 				"value": to_fulfil,
 				"format": "number",
 				"delta": None,
@@ -1275,7 +1281,7 @@ def get_overview(order_status: str | None = None):
 			},
 			{
 				"key": "products_live",
-				"label": _("Products live"),
+				"label": _("Website products live"),  # //// Neoffice
 				"value": published_now,
 				"format": "number",
 				"delta": percent_change(published_now, published_now - published_new),
