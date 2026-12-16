@@ -83,22 +83,19 @@ class TestStockSupply(IntegrationTestCase):
 		frappe.db.set_value("Purchase Order Item", purchase_order.items[0].name, "received_qty", qty)
 		return purchase_order.name
 
-	def merchant(self):
-		return self.set_user(MERCHANT)
-
 	def test_the_inventory_tells_the_suppliers_stock_apart(self):
-		item_code = make_test_sales_order(submit=False).items[0].item_code
-		sources.get_engine().quantities[item_code] = {self.store: 2, self.supplier_stock: 10}
-		rows = [{"item_code": item_code}]
+		sources.get_engine().quantities["ZZ-SUPPLY-ITEM"] = {self.store: 2, self.supplier_stock: 10}
+		rows = [{"item_code": "ZZ-SUPPLY-ITEM"}]
 
-		self.assertTrue(add_source_columns(rows))
+		with self.set_user(MERCHANT):
+			self.assertTrue(add_source_columns(rows))
 
 		self.assertEqual((rows[0]["at_supplier"], rows[0]["sellable"], rows[0]["on_order"]), (10, 12, 0))
 
 	def test_a_supplier_line_waits_for_its_goods(self):
 		order = self.make_order(self.supplier_stock)
 
-		with self.merchant():
+		with self.set_user(MERCHANT):
 			with self.assertRaisesRegex(frappe.ValidationError, "expected from the supplier"):
 				fulfil_items(order.name)
 			with self.assertRaisesRegex(frappe.ValidationError, "expected from the supplier"):
@@ -114,7 +111,7 @@ class TestStockSupply(IntegrationTestCase):
 		order = self.make_order(self.supplier_stock)
 		purchase_order = self.receive(order, order.items[0], 2)
 
-		with self.merchant():
+		with self.set_user(MERCHANT):
 			detail = get_order(order.name)
 			note = fulfil_items(order.name)["delivery_note"]
 
@@ -128,7 +125,7 @@ class TestStockSupply(IntegrationTestCase):
 		self.receive(order, order.items[0], 1)
 		line = order.items[0]
 
-		with self.merchant():
+		with self.set_user(MERCHANT):
 			with self.assertRaisesRegex(frappe.ValidationError, "still expected"):
 				fulfil_items(order.name, [{"so_detail": line.name, "qty": 2}])
 			note = fulfil_items(order.name)["delivery_note"]
@@ -139,7 +136,7 @@ class TestStockSupply(IntegrationTestCase):
 		order = self.make_order(self.store, self.supplier_stock)
 		store_line, supplier_line = order.items
 
-		with self.merchant():
+		with self.set_user(MERCHANT):
 			note = fulfil_items(order.name)["delivery_note"]
 			detail = get_order(order.name)
 
