@@ -344,6 +344,7 @@ function listing_scroll() {
 	return {
 		busy: false,
 		observer: null,
+		loaded: 1,
 
 		init() {
 			const pages = this.$root.querySelector('[data-pagination]');
@@ -358,6 +359,24 @@ function listing_scroll() {
 				},
 				{ rootMargin: '600px 0px' },
 			);
+			this.$root.addEventListener('click', (event) => {
+				if (event.target.closest('[data-product-grid] a')) this.remember();
+			});
+			this.restore();
+		},
+
+		// Back from a product page: load what had been loaded, then go where the shopper was.
+		remember() {
+			if (this.loaded === 1) return;
+			history.scrollRestoration = 'manual';
+			const state = { listingPages: this.loaded, listingScroll: scrollY };
+			history.replaceState({ ...history.state, ...state }, '');
+		},
+
+		async restore() {
+			const { listingPages = 1, listingScroll = 0 } = history.state ?? {};
+			while (this.loaded < listingPages && (await this.load()));
+			if (this.loaded > 1) globalThis.scrollTo(0, listingScroll);
 			this.observer.observe(this.$refs.end);
 		},
 
@@ -367,7 +386,7 @@ function listing_scroll() {
 
 		async load() {
 			const next = this.$root.querySelector('[data-pagination] a[rel="next"]');
-			if (this.busy || !next) return;
+			if (this.busy || !next) return false;
 			this.busy = true;
 			try {
 				const response = await fetch(next.href, { credentials: 'same-origin' });
@@ -388,15 +407,19 @@ function listing_scroll() {
 				const following = page.querySelector('[data-pagination]');
 				following.hidden = pages.hidden;
 				pages.replaceWith(following);
+				this.loaded += 1;
 				this.busy = false;
+				// Observed again, so that a short page that leaves the end in sight loads the next one.
 				this.observer.disconnect();
 				if (following.querySelector('a[rel="next"]')) {
 					this.observer.observe(this.$refs.end);
 				}
+				return true;
 			} catch {
 				this.busy = false;
 				this.observer.disconnect();
 				this.$root.querySelector('[data-pagination]').hidden = false;
+				return false;
 			}
 		},
 	};
