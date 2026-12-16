@@ -1,16 +1,6 @@
-{% from "components/macros/icons.html" import spinner %}
-{% set account_links = [
-	("orders", _("Orders"), url("/account/orders")),
-	("profile", _("Profile"), url("/account/profile")),
-	("address", _("Addresses"), url("/account/address")),
-	("wishlist", _("Wishlist"), url("/account/wishlist")),
-] %}
-{# //// Neoffice — gift cards, where the shop sells them or the shopper holds one (commera_loyalty). #}
-{% if get_my_points() %}{% set account_links = account_links + [("loyalty_points", _("Loyalty points"), url("/account/loyalty-points"))] %}{% endif %}{# //// Neoffice — the shopper's points, where the shop offers them (commera_loyalty). #}
-{% if get_gift_card_offer() or get_my_gift_cards() %}
-{% set account_links = account_links + [("gift_cards", _("Gift cards"), url("/account/gift-cards"))] %}
-{% endif %}
-
+{% from "components/macros/icons.html" import icon, spinner %}
+{# //// Neoffice — upstream writes four links by hand: the menu is now the portal's, with the shop's pages
+   in place of those they replaced (account_menu.py). On a phone it opens from the name of the page. #}
 {% macro account_shell(active, title="", show_nav=True, lede="") %}
 <section class="section-x pt-6 md:pt-10">
 	{% if title %}
@@ -19,11 +9,20 @@
 	{% endif %}
 	<div class="{{ 'mt-8 md:mt-10' if title else 'mt-0' }} flex flex-col gap-8 md:flex-row md:gap-12 lg:gap-16">
 		{% if show_nav %}
-		<nav class="-mx-5 flex shrink-0 gap-1 overflow-x-auto px-5 [scrollbar-width:none] max-md:ltr:mask-r-from-78% max-md:rtl:mask-l-from-78% md:mx-0 md:w-48 md:flex-col md:px-0 [&::-webkit-scrollbar]:hidden" aria-label="{{ _('Account') }}">
-			{% for key, label, href in account_links %}
-			<a href="{{ href | e }}" {% if key == active %}aria-current="page"{% endif %} class="{{ 'bg-surface-gray-3 font-medium text-ink-gray-9' if key == active else 'text-ink-gray-7 hover:bg-surface-gray-2 hover:text-ink-gray-9' }} inline-flex h-11 shrink-0 items-center rounded-lg px-3 text-base md:h-10 md:px-3.5 md:text-md">{{ label }}</a>
-			{% endfor %}
-			<button type="button" x-data="log_out_button" @click="log_out()" :disabled="busy" :aria-busy="busy" class="relative inline-flex h-11 shrink-0 items-center rounded-lg px-3 text-base text-ink-gray-7 hover:bg-surface-gray-2 hover:text-ink-gray-9 md:h-10 md:px-3.5 md:text-md">{{ _("Log out") }}{{ spinner("busy", "size-4 text-ink-gray-7") }}</button>
+		{# //// Neoffice — the portal's menu in place of upstream's four links (account_menu.py) #}
+		{% set account_links = get_account_menu() %}
+		{% set current = account_links | selectattr("key", "equalto", active) | list %}
+		<nav x-data="{ open: false }" class="shrink-0 md:w-48" aria-label="{{ _('Account') }}">
+			<button type="button" @click="open = !open" :aria-expanded="open" aria-controls="account-menu" class="flex h-12 w-full items-center justify-between rounded-lg border border-outline-gray-2 px-3.5 text-base font-medium text-ink-gray-9 md:hidden">
+				<span class="min-w-0 truncate">{{ (current[0].label if current else _("Account")) | e }}</span>
+				<span :class="open && 'rotate-180'" class="transition-transform duration-200">{{ icon("down", "size-4") }}</span>
+			</button>
+			<div id="account-menu" :class="open && 'max-md:flex'" class="mt-2 hidden flex-col gap-1 md:mt-0 md:flex">
+				{% for entry in account_links %}
+				<a href="{{ entry.route | e }}" {% if entry.key == active %}aria-current="page"{% endif %} class="{{ 'bg-surface-gray-3 font-medium text-ink-gray-9' if entry.key == active else 'text-ink-gray-7 hover:bg-surface-gray-2 hover:text-ink-gray-9' }} flex min-h-11 items-center rounded-lg px-3 py-2 text-base md:min-h-10 md:px-3.5 md:text-md"><bdi>{{ entry.label | e }}</bdi></a>
+				{% endfor %}
+				<button type="button" x-data="log_out_button" @click="log_out()" :disabled="busy" :aria-busy="busy" class="relative flex min-h-11 items-center rounded-lg px-3 text-base text-ink-gray-7 hover:bg-surface-gray-2 hover:text-ink-gray-9 md:min-h-10 md:px-3.5 md:text-md">{{ _("Log out") }}{{ spinner("busy", "size-4 text-ink-gray-7") }}</button>
+			</div>
 		</nav>
 		{% endif %}
 		<div class="min-w-0 flex-1">{{ caller() }}</div>

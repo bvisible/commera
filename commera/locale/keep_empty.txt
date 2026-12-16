@@ -948,3 +948,8 @@ yesterday
 {0}–{1} of {2}
 Supplier
 Warehouse
+Print
+Attachments
+Change Password
+Quick order
+This item is not available in this shop.

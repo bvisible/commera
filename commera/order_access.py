@@ -11,6 +11,8 @@ from commera.localization import StorefrontLanguages
 OWNER_ACCESS = "owner"
 FULL_ACCESS = "full"
 LIMITED_ACCESS = "limited"
+# //// Neoffice — an order of the customer this portal account orders for, which someone else placed: read only.
+CUSTOMER_ACCESS = "customer"
 
 # //// Neoffice — the old shop raised a card payment on a draft order named this way: nothing was bought.
 PLACEHOLDER_PREFIX = "PENDING-"
@@ -55,6 +57,8 @@ def get_order_access(order_name: str | int, key: str | None = None) -> str | Non
 		return None
 	if is_shoppers_order(order):
 		return OWNER_ACCESS
+	if is_customers_order(order):  # //// Neoffice — see CUSTOMER_ACCESS
+		return CUSTOMER_ACCESS
 	return get_key_access(order, key)
 
 
@@ -94,6 +98,37 @@ def get_shopper_order_condition(user: str):
 		(Lower(sales_order.contact_email) == email) & sales_order.name.isin(guest_orders)
 	)
 	return placed_by_the_shopper & is_not_a_placeholder(sales_order)  # //// Neoffice
+
+
+def is_customers_order(order) -> bool:  # //// Neoffice — see CUSTOMER_ACCESS
+	user = frappe.session.user
+	if user == "Guest":
+		return False
+	sales_order = DocType("Sales Order")
+	return bool(
+		frappe.qb.from_(sales_order)
+		.select(sales_order.name)
+		.where((sales_order.name == order.name) & get_customer_order_condition(user))
+		.run()
+	)
+
+
+def get_customer_order_condition(user: str):
+	"""//// Neoffice — submitted orders of the customers the portal links this account to: what ERPNext's /orders
+	listed, an order taken at the office among them. The same rule, so the same rights as before."""
+	sales_order = DocType("Sales Order")
+	customers = []
+	if user != "Guest" and frappe.get_cached_value("User", user, "user_type") == "Website User":
+		from erpnext.controllers.website_list_for_contact import get_customers_suppliers
+
+		customers = get_customers_suppliers("Sales Order", user)[0]
+	if not customers:
+		return sales_order.name.isnull()
+	return (
+		sales_order.customer.isin(customers)
+		& (sales_order.docstatus == 1)
+		& is_not_a_placeholder(sales_order)
+	)
 
 
 def is_not_a_placeholder(sales_order):  # //// Neoffice — see PLACEHOLDER_PREFIX

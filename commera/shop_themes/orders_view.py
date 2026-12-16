@@ -17,11 +17,17 @@ from commera.api.admin.orders import (
 	describe_payment_state,
 	read_paid_orders,
 )
-from commera.commera_b2b.offline import get_order_to_pay_url  # //// Neoffice
+from commera.commera_b2b.offline import TRANSFER, get_order_to_pay_url  # //// Neoffice
 from commera.discounts.allocations import get_order_discount_rows
 from commera.localization import url as localized_url
 from commera.localization.formatter import Formatter
-from commera.order_access import OWNER_ACCESS, get_shopper_order_condition
+from commera.order_access import (
+	CUSTOMER_ACCESS,  # //// Neoffice
+	OWNER_ACCESS,
+	get_customer_order_condition,
+	get_shopper_order_condition,
+)
+from commera.order_documents import get_order_documents  # //// Neoffice
 from commera.sdk import account as shopper_account
 from commera.sdk.orders import read_order_results
 from commera.utils import get_return_deadline
@@ -366,6 +372,25 @@ def _build_list_next_step(
 	return "", False, ""
 
 
+def describe_customer_payment(order, paid_orders: dict) -> dict:
+	"""//// Neoffice — an order taken at the office carries the cash-on-delivery a new order gets by default
+	(order_access.set_default_payment_mode): nobody chose it, so the customer is not told to pay at the door."""
+	state = describe_payment_state(order, paid_orders)
+	if state["key"] == "cod" and order.order_type != "Shopping Cart":
+		return {"key": "pending", "label": _("Payment pending")}
+	return state
+
+
+def is_payable(order, state_key: str, paid_amount: float) -> bool:
+	"""//// Neoffice — no « Pay » for what is paid another way: cash on delivery, a bank transfer with its slip, money
+	booked on the invoice (ERPNext's amount only counts what was paid against the order itself)."""
+	if order.get("custom_ecommerce_payment_mode") == TRANSFER:
+		return False
+	if state_key == "partially_paid":
+		return abs(paid_amount - flt(order.advance_paid)) < 0.01
+	return state_key == "pending"
+
+
 def build_order_list_view(page: int = 1, page_size: int = 10, status_filter: str = "all") -> dict:
 	shopper = shopper_account.get_shopper()
 	status_filter = status_filter if status_filter in LIST_FILTERS else "all"
@@ -375,7 +400,8 @@ def build_order_list_view(page: int = 1, page_size: int = 10, status_filter: str
 	sales_order = frappe.qb.DocType("Sales Order")
 	from pypika import Order as PypikaOrder
 
-	condition = get_shopper_order_condition(shopper)
+	# //// Neoffice — and the customer's orders, which the old /orders listed (order_access.CUSTOMER_ACCESS)
+	condition = get_shopper_order_condition(shopper) | get_customer_order_condition(shopper)
 	all_names = (
 		frappe.qb.from_(sales_order)
 		.select(sales_order.name)
@@ -413,6 +439,7 @@ def build_order_list_view(page: int = 1, page_size: int = 10, status_filter: str
 				"grand_total",
 				"rounded_total",
 				"custom_ecommerce_payment_mode",
+				"order_type",  # //// Neoffice — see describe_customer_payment
 			],
 		)
 	}
@@ -427,7 +454,8 @@ def build_order_list_view(page: int = 1, page_size: int = 10, status_filter: str
 		sig = signals.get(name, {})
 		meta = so_meta.get(name)
 		payment_state = (
-			describe_payment_state(meta, paid_orders) if meta else {"key": "paid", "label": _("Paid")}
+			# //// Neoffice — describe_customer_payment
+			describe_customer_payment(meta, paid_orders) if meta else {"key": "paid", "label": _("Paid")}
 		)
 		badge = _resolve_customer_stage(order, sig)
 		bucket = _resolve_bucket(badge["key"])
@@ -874,7 +902,7 @@ def build_order_detail_view(order_id: str, order_key: str | None = None) -> dict
 
 	paid_orders = read_paid_orders([order_name], orders={order_name: so_doc})
 	payment_totals = paid_orders.get(order_name) or frappe._dict(received=0.0, refunded=0.0, refunded_on=None)
-	payment_state = describe_payment_state(so_doc, paid_orders)
+	payment_state = describe_customer_payment(so_doc, paid_orders)  # //// Neoffice
 	total_amount = flt(order.get("rounded_total") or order.get("grand_total"))
 	refunded_amount = flt(payment_totals.get("refunded"))
 	paid_amount = flt(payment_totals.get("received"))
@@ -884,6 +912,8 @@ def build_order_detail_view(order_id: str, order_key: str | None = None) -> dict
 		else 0.0
 	)
 	payment_method = None if is_limited else describe_payment_method(order.get("payment_mode"))
+	if so_doc.order_type != "Shopping Cart" and order.get("payment_mode") == "COD":
+		payment_method = None  # //// Neoffice — see describe_customer_payment
 
 	payment_summary = {
 		"state_key": payment_state["key"],
@@ -1025,6 +1055,11 @@ def build_order_detail_view(order_id: str, order_key: str | None = None) -> dict
 		"short_id": short_order_id(order_name),
 		"is_owner": is_owner,
 		"is_limited": is_limited,
+		# //// Neoffice — the shopper's order or their customer's: the account's menu and the order's papers
+		"is_mine": is_owner or order["access"] == CUSTOMER_ACCESS,
+		"documents": get_order_documents(so_doc, is_payable(so_doc, payment_state["key"], paid_amount))
+		if is_owner or order["access"] == CUSTOMER_ACCESS
+		else None,
 		"is_terminal": badge["key"] in ("cancelled", "returned"),
 		"badge": badge,
 		"hero_headline": hero_headline,

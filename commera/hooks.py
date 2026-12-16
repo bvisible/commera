@@ -78,6 +78,8 @@ page_renderer = [
 	"commera.storefront_access.ClosedBuyingPage",
 	# //// Neoffice — an address the shop used to serve answers 301, before any page tries to render it
 	"commera.old_addresses.OldAddressRenderer",
+	# //// Neoffice — a portal page the shop's account replaced sends a customer to the shop's page (account_menu.py)
+	"commera.account_menu.OldAccountPageRenderer",
 	"commera.markdown_pages.renderer.MarkdownPageRenderer",
 	"commera.builder_themes.renderer.BuilderThemePageRenderer",
 	"commera.shop_themes.theme_resolver.ThemePageRenderer",
@@ -722,6 +724,8 @@ doc_events = {
 jinja = {
 	"filters": ["commera.utils.can_return"],
 	"methods": [
+		# //// Neoffice — the shop account's menu (account_menu.py)
+		"commera.account_menu.get_account_menu",
 		"commera.analytics.ai_referrers.get_ai_assistant_sources",
 		"commera.branding.get_brand_assets",
 		# //// Neoffice — the gift card's page and the account's list of cards (commera_loyalty).
@@ -775,6 +779,8 @@ update_website_context = [
 	"commera.website_context.update_website_context",
 	"commera.roles.redirect_commera_users_from_desk",
 	"commera.onboarding.redirect_from_desk_before_setup",
+	# //// Neoffice — the portal's pages draw the shop account's menu (account_menu.py)
+	"commera.account_menu.update_website_context",
 ]
 
 # GDPR erasure: the event log stores the signed-in email as plain Data, so core is told which column to redact.
@@ -964,6 +970,8 @@ before_tests = "commera.install.before_tests"
 # ------------------------------
 
 override_whitelisted_methods = {
+	# //// Neoffice — the old shop's quick order fills the shop's cart, not the old one (quick_order.py)
+	"webshop.webshop.quick_order.api.add_lines": "commera.quick_order.add_lines",
 	# Carriers set up before the move still post to the bwh_shipping URL; drop once they use the new one.
 	"bwh_shipping.bwh_shipping.webhook.handle": "commera.shipping.webhook.handle",
 	# Gateway dashboards set up before the move still post to the bwh_payments URL.

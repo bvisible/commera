@@ -1,0 +1,175 @@
+# //// Neoffice — added file (no upstream equivalent): the shop's account holds what our account offered.
+"""The shop's account menu is the portal's (same rows, same roles), with Commera's page where it replaced one.
+Nothing moves where the active theme draws no account (components/account_shell.html)."""
+
+from urllib.parse import urlencode
+
+import frappe
+from frappe import _
+from frappe.website.utils import get_portal_sidebar_items
+from werkzeug.wrappers import Response
+
+from commera.commera_loyalty.account import get_my_gift_cards
+from commera.commera_loyalty.points import get_my_points
+from commera.commera_loyalty.product import get_gift_card_offer
+from commera.guest_gates import is_quote_mode
+from commera.localization import get_route_path, url
+from commera.shop_themes.doctype.shop_theme.shop_theme import get_render_theme_context
+from commera.shop_themes.theme_resolver import find_theme_file
+
+ACCOUNT_SHELL = "components/account_shell.html"
+QUICK_ORDER_ROUTE = "/quick-order"
+
+# A portal page -> the key of the shop's page that replaced it.
+REPLACED_PAGES = {
+	"/orders": "orders",
+	"/addresses": "address",
+	"/my-addresses": "address",
+	"/my_addresses": "address",
+	"/address": "address",
+	"/wishlist": "wishlist",
+	"/gift-cards": "gift_cards",
+	"/gift_cards": "gift_cards",
+	"/loyalty-points": "loyalty_points",
+	"/loyalty_points": "loyalty_points",
+}
+
+
+def shop_account_is_on() -> bool:
+	"""Whether the shop's theme draws an account of its own, which is where the portal's pages move."""
+	theme = get_render_theme_context()
+	return bool(theme["theme_name"] and find_theme_file(theme["dirs"], ACCOUNT_SHELL))
+
+
+def is_portal_customer() -> bool:
+	"""A signed-in website user. The office keeps the portal's pages: its order list shows every order it may read."""
+	user = frappe.session.user
+	return user != "Guest" and frappe.get_cached_value("User", user, "user_type") == "Website User"
+
+
+def get_shop_pages() -> dict:
+	"""The shop's account pages this shopper has, as {key: (label, address)}. Gift cards and points only where
+	Commera sells or holds them: elsewhere the old shop's pages stay, so that nothing the customer had is lost."""
+	pages = {
+		"orders": (_("Orders"), url("/account/orders")),
+		"address": (_("Addresses"), url("/account/address")),
+		"wishlist": (_("Wishlist"), url("/account/wishlist")),
+		"profile": (_("Profile"), url("/account/profile")),
+	}
+	if get_my_points():
+		pages["loyalty_points"] = (_("Loyalty points"), url("/account/loyalty-points"))
+	if get_gift_card_offer() or get_my_gift_cards():
+		pages["gift_cards"] = (_("Gift cards"), url("/account/gift-cards"))
+	return pages
+
+
+def get_portal_items() -> list:
+	"""The portal menu as webshop draws it: the rows this account may see, renamed, moved and filtered."""
+	items = get_portal_sidebar_items()
+	if "webshop" not in frappe.get_installed_apps():
+		return items
+
+	from webshop.webshop.utils.account_menu import adapt_menu, heal_stale_roles
+
+	if heal_stale_roles(frappe.session.user):
+		items = get_portal_sidebar_items()
+	return adapt_menu(items)
+
+
+def quick_order_is_offered() -> bool:
+	"""The old shop's quick order, which fills the shop's cart (quick_order.py). No cart in quote mode."""
+	if "webshop" not in frappe.get_installed_apps() or is_quote_mode():
+		return False
+
+	from webshop.webshop.quick_order.api import quick_order_offered
+
+	return quick_order_offered()
+
+
+def get_account_menu() -> list[dict]:
+	"""The signed-in shopper's account menu: orders first, then the portal's rows with the shop's page in place of
+	each one it replaced, the shop's other pages, the quick order and the profile. Each address once."""
+	if frappe.session.user == "Guest":
+		return []
+
+	pages = get_shop_pages()
+	entries = [_shop_entry("orders", pages)]
+	for item in get_portal_items():
+		route = item.get("route")
+		key = REPLACED_PAGES.get(route)
+		if key in pages:
+			entries.append(_shop_entry(key, pages))
+		else:
+			title = item.get("title")
+			entries.append(frappe._dict(key=route, label=_(title), title=title, route=route))
+	entries += [
+		_shop_entry(key, pages)
+		for key in ("address", "wishlist", "loyalty_points", "gift_cards")
+		if key in pages
+	]
+	if quick_order_is_offered():
+		label = _("Quick order")
+		entries.append(frappe._dict(key="quick_order", label=label, title=label, route=QUICK_ORDER_ROUTE))
+	entries.append(_shop_entry("profile", pages))
+
+	first_of_each_address = {}
+	for entry in entries:
+		first_of_each_address.setdefault(entry.route, entry)
+	return list(first_of_each_address.values())
+
+
+def _shop_entry(key: str, pages: dict) -> dict:
+	label, route = pages[key]
+	return frappe._dict(key=key, label=label, title=label, route=route)
+
+
+class OldAccountPageRenderer:
+	"""A portal page the shop replaced sends a signed-in customer to the shop's page."""
+
+	def __init__(self, path, http_status_code=None):
+		self.path = path
+		self.target = None
+
+	def can_render(self):
+		# Every request of the website comes through here: the address is read before the session is.
+		request = getattr(frappe.local, "request", None)
+		if not request or request.method != "GET":
+			return False
+		self.target = get_replacement(get_route_path())
+		return bool(self.target)
+
+	def render(self):
+		return Response(status=302, headers={"Location": self.target, "Cache-Control": "no-store"})
+
+
+def get_replacement(path: str) -> str | None:
+	"""Where the portal page at `path` lives now for this session, or None when it stays."""
+	route = "/" + path.strip("/")
+	order_name = route.removeprefix("/orders/") if route.startswith("/orders/") else None
+	key = "address" if route.startswith("/address/") else REPLACED_PAGES.get(route)
+	if not (order_name or key) or not is_portal_customer() or not shop_account_is_on():
+		return None
+	if order_name:
+		return url("/account/orders/detail") + "?" + urlencode({"order_id": order_name})
+	page = get_shop_pages().get(key)
+	return page[1] if page else None
+
+
+def update_website_context(context):
+	"""The portal's pages draw the same menu as the shop's account, so a customer never loses their way back."""
+	if not is_portal_customer() or not shop_account_is_on():
+		return
+
+	request = getattr(frappe.local, "request", None)
+	if request and request.path.rstrip("/") == QUICK_ORDER_ROUTE:
+		# A page with no side menu: its breadcrumb leads back.
+		context["parents"] = [{"name": _("My Account"), "route": url("/account/orders")}]
+		return
+
+	if context.get("sidebar_items") or context.get("show_sidebar"):
+		# "Profile" is left to Frappe's own "My account" link, which closes its sidebar.
+		context["sidebar_items"] = [
+			frappe._dict(title=entry.title, route=entry.route)
+			for entry in get_account_menu()
+			if entry.key != "profile"
+		]

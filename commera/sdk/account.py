@@ -18,6 +18,7 @@ from commera.core import get_address_docs, get_party, is_shoppers_address
 from commera.guest import is_guest
 from commera.localization import street  # //// Neoffice — the Swiss address key (street.py)
 from commera.order_access import (
+	CUSTOMER_ACCESS,  # //// Neoffice
 	FULL_ACCESS,
 	LIMITED_ACCESS,
 	OWNER_ACCESS,
@@ -181,12 +182,20 @@ def list_orders(page: int = 1, page_size: int = 10) -> ShopperOrderPage:
 
 
 def get_order(name: str, key: str | None = None) -> ShopperOrderDetail:
-	validate_document_access("Sales Order", name, key)
-	access = get_order_access(name, key) or FULL_ACCESS
+	access = validate_order_read(name, key)  # //// Neoffice
 	order = without_staff_fields(read_order_results([name], (), include_tags=False)[cstr(name)])
 	if access == LIMITED_ACCESS:
 		order.update(dict.fromkeys(LIMITED_LINK_HIDDEN_FIELDS))
 	return {**order, "access": access}
+
+
+def validate_order_read(name: str, key: str | None) -> str:
+	"""//// Neoffice — the access level of an order this session may read. CUSTOMER_ACCESS skips
+	validate_document_access, which also opens returns and cancels: those stay the shopper's."""
+	access = get_order_access(name, key)
+	if access != CUSTOMER_ACCESS:
+		validate_document_access("Sales Order", name, key)
+	return access or FULL_ACCESS
 
 
 def get_own_order(name: str) -> str:
@@ -237,7 +246,7 @@ def get_invoice_url(name: str) -> str | None:
 
 
 def get_order_tracking(name: str, key: str | None = None) -> OrderTracking:
-	validate_document_access("Sales Order", name, key)
+	validate_order_read(name, key)  # //// Neoffice
 	return read_order_tracking(cstr(name))
 
 

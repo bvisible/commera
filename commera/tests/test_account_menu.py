@@ -1,0 +1,386 @@
+# //// Neoffice — added file (no upstream equivalent): the shop's account holds what our account offered.
+import json
+from unittest.mock import patch
+
+import frappe
+from frappe.tests import IntegrationTestCase
+from werkzeug.test import EnvironBuilder
+from werkzeug.wrappers import Request
+
+from commera import account_menu, quick_order
+from commera.api.storefront import account, orders
+from commera.commera_b2b.offline import TRANSFER
+from commera.localization import url
+from commera.order_access import CUSTOMER_ACCESS, OWNER_ACCESS, get_order_access
+from commera.shop_themes.doctype.shop_theme.shop_theme import render_theme_context
+from commera.shop_themes.orders_view import build_order_detail_view, build_order_list_view
+from commera.shop_themes.theme_resolver import ThemePageRenderer
+from commera.tests import get_test_item
+from commera.tests.builder_header_support import without_builder_header
+from commera.tests.test_admin_orders import make_test_sales_order
+from commera.tests.test_order_access import make_website_user
+
+PORTAL_ROWS = [
+	("Quotations", "/quotations"),
+	("Orders", "/orders"),
+	("Invoices", "/invoices"),
+	# Two rows for one page: the menu draws it once.
+	("Addresses", "/addresses"),
+	("Addresses", "/my-addresses"),
+	("Tickets", "/my-requests"),
+	("Shipments", "/shipments"),
+	("Gift cards", "/gift-cards"),
+	("Loyalty points", "/loyalty-points"),
+]
+
+
+def portal_rows():
+	return [frappe._dict(title=title, route=route) for title, route in PORTAL_ROWS]
+
+
+def use_request(test, path, method="GET"):
+	test.addCleanup(setattr, frappe.local, "request", getattr(frappe.local, "request", None))
+	frappe.local.request = Request(EnvironBuilder(path=path, method=method).get_environ())
+
+
+class AccountCase(IntegrationTestCase):
+	def setUp(self):
+		self.addCleanup(frappe.set_user, "Administrator")
+		self.shopper = make_website_user()
+		self.enterContext(patch.object(account_menu, "shop_account_is_on", return_value=True))
+		self.enterContext(patch.object(account_menu, "get_portal_items", side_effect=portal_rows))
+		# Nothing of Commera's cards, points or quick order unless a test says so.
+		self.offer(gift_cards=False, points=False, quick=False)
+
+	def offer(self, gift_cards=False, points=False, quick=False):
+		for name, value in (
+			("get_gift_card_offer", {"item_code": "ZZ-CARD"} if gift_cards else None),
+			("get_my_gift_cards", []),
+			("get_my_points", {"balance": 10} if points else None),
+			("quick_order_is_offered", quick),
+		):
+			self.enterContext(patch.object(account_menu, name, return_value=value))
+
+
+class TestAccountMenu(AccountCase):
+	def routes(self):
+		frappe.set_user(self.shopper)
+		return [entry["route"] for entry in account_menu.get_account_menu()]
+
+	def test_the_menu_leads_with_the_shops_pages_and_keeps_the_portals(self):
+		routes = self.routes()
+
+		self.assertEqual(routes[0], url("/account/orders"))
+		self.assertEqual(routes[-1], url("/account/profile"))
+		for replaced in ("/orders", "/addresses", "/my-addresses"):
+			self.assertNotIn(replaced, routes)
+		for kept in ("/quotations", "/invoices", "/my-requests", "/shipments"):
+			self.assertIn(kept, routes)
+		self.assertEqual(routes.count(url("/account/address")), 1)
+		self.assertIn(url("/account/wishlist"), routes)
+		self.assertEqual(len(routes), len(set(routes)))
+
+	def test_a_visitor_has_no_menu(self):
+		frappe.set_user("Guest")
+
+		self.assertEqual(account_menu.get_account_menu(), [])
+
+	def test_the_old_gift_card_and_points_pages_stay_until_commera_offers_them(self):
+		routes = self.routes()
+		self.assertIn("/gift-cards", routes)
+		self.assertIn("/loyalty-points", routes)
+		self.assertNotIn(url("/account/gift-cards"), routes)
+
+		self.offer(gift_cards=True, points=True)
+		routes = self.routes()
+		self.assertIn(url("/account/gift-cards"), routes)
+		self.assertIn(url("/account/loyalty-points"), routes)
+		self.assertNotIn("/gift-cards", routes)
+		self.assertNotIn("/loyalty-points", routes)
+
+	def test_the_quick_order_is_in_the_menu_where_the_shop_offers_it(self):
+		self.assertNotIn("/quick-order", self.routes())
+
+		self.offer(quick=True)
+		self.assertIn("/quick-order", self.routes())
+
+
+class TestOldAccountPages(AccountCase):
+	def moved_to(self, path, user=None, method="GET"):
+		frappe.set_user(user or self.shopper)
+		use_request(self, path, method)
+		renderer = account_menu.OldAccountPageRenderer(path.strip("/"))
+		if not renderer.can_render():
+			return None
+		response = renderer.render()
+		self.assertEqual(response.status_code, 302)
+		return response.headers["Location"]
+
+	def test_each_replaced_page_sends_a_customer_to_the_shops_page(self):
+		for path, target in (
+			("/orders", url("/account/orders")),
+			("/orders/SAL-ORD-2026-00001", url("/account/orders/detail") + "?order_id=SAL-ORD-2026-00001"),
+			("/addresses", url("/account/address")),
+			("/my-addresses", url("/account/address")),
+			("/address/ZZ-Address-Billing/edit", url("/account/address")),
+			("/wishlist", url("/account/wishlist")),
+		):
+			with self.subTest(path):
+				self.assertEqual(self.moved_to(path), target)
+
+	def test_the_other_portal_pages_stay(self):
+		for path in ("/quotations", "/invoices", "/my-requests", "/me", "/orders-archive"):
+			with self.subTest(path):
+				self.assertIsNone(self.moved_to(path))
+
+	def test_gift_cards_and_points_move_only_where_commera_offers_them(self):
+		self.assertIsNone(self.moved_to("/gift-cards"))
+		self.assertIsNone(self.moved_to("/loyalty-points"))
+
+		self.offer(gift_cards=True, points=True)
+		self.assertEqual(self.moved_to("/gift-cards"), url("/account/gift-cards"))
+		self.assertEqual(self.moved_to("/loyalty-points"), url("/account/loyalty-points"))
+
+	def test_nothing_moves_for_a_visitor_the_office_or_a_write(self):
+		self.assertIsNone(self.moved_to("/orders", user="Guest"))
+		# The office reads every order on the old list: it keeps its page.
+		self.assertIsNone(self.moved_to("/orders", user="Administrator"))
+		self.assertIsNone(self.moved_to("/orders", method="POST"))
+
+	def test_nothing_moves_where_the_theme_draws_no_account(self):
+		self.enterContext(patch.object(account_menu, "shop_account_is_on", return_value=False))
+
+		self.assertIsNone(self.moved_to("/orders"))
+
+
+class TestThePortalPagesKeepTheMenu(AccountCase):
+	def test_a_portal_page_draws_the_shops_menu(self):
+		frappe.set_user(self.shopper)
+		context = frappe._dict(show_sidebar=1, sidebar_items=portal_rows())
+
+		account_menu.update_website_context(context)
+
+		routes = [item["route"] for item in context.sidebar_items]
+		self.assertIn(url("/account/orders"), routes)
+		self.assertIn("/quotations", routes)
+		self.assertNotIn("/orders", routes)
+		# Frappe's own "My account" link closes the sidebar already.
+		self.assertNotIn(url("/account/profile"), routes)
+
+	def test_a_page_without_a_menu_gets_none(self):
+		frappe.set_user(self.shopper)
+		use_request(self, "/about")
+		context = frappe._dict()
+
+		account_menu.update_website_context(context)
+
+		self.assertFalse(context.get("sidebar_items"))
+
+	def test_the_quick_order_leads_back_to_the_account(self):
+		frappe.set_user(self.shopper)
+		use_request(self, "/quick-order")
+		context = frappe._dict()
+
+		account_menu.update_website_context(context)
+
+		self.assertEqual(context.parents[0]["route"], url("/account/orders"))
+
+	def test_the_account_page_draws_the_menu(self):
+		starter = frappe.get_app_path("commera", "themes", "commera_standard")
+		theme = {
+			"theme_name": "Commera Standard",
+			"theme_type": "Sections",
+			"names": ["Commera Standard"],
+			"dirs": [starter],
+			"apps": {"Commera Standard": "commera"},
+			"settings_doctype": None,
+		}
+		frappe.set_user(self.shopper)
+		use_request(self, "/account/profile")
+		with render_theme_context(theme), without_builder_header():
+			renderer = ThemePageRenderer("account/profile")
+			renderer.theme_dirs = [starter]
+			renderer.template_path = "pages/account/profile.html"
+			renderer.requires_auth = True
+			html = renderer.render().get_data(as_text=True)
+
+		self.assertIn('href="/quotations"', html)
+		self.assertIn(f'href="{url("/account/orders")}"', html)
+		self.assertNotIn('href="/orders"', html)
+		self.assertIn('href="/update-password"', html)
+
+	def test_the_hooks_are_declared(self):
+		self.assertIn("commera.account_menu.OldAccountPageRenderer", frappe.get_hooks("page_renderer"))
+		self.assertIn(
+			"commera.account_menu.update_website_context", frappe.get_hooks("update_website_context")
+		)
+		self.assertIn("commera.account_menu.get_account_menu", frappe.get_hooks("jinja")["methods"])
+		self.assertEqual(
+			frappe.get_hooks("override_whitelisted_methods")["webshop.webshop.quick_order.api.add_lines"][-1],
+			"commera.quick_order.add_lines",
+		)
+
+
+class TestQuickOrderFillsTheShopsCart(IntegrationTestCase):
+	def setUp(self):
+		from webshop.webshop.quick_order import api as old_quick_order
+
+		self.old = old_quick_order
+		self.addCleanup(frappe.set_user, "Administrator")
+		self.shopper = make_website_user()
+		self.item = get_test_item()
+		self.enterContext(patch.object(account_menu, "shop_account_is_on", return_value=True))
+		for name, value in (
+			("require_shopper", frappe._dict(name="ZZ-PARTY")),
+			("require_login_to_buy", None),
+			("cart_settings", frappe._dict()),
+			("customer_price_list", None),
+			("_check_lines", ([(self.item, None, 2)], [], [])),
+		):
+			self.enterContext(patch.object(old_quick_order, name, return_value=value))
+
+	def add(self):
+		frappe.set_user(self.shopper)
+		return quick_order.add_lines(json.dumps([{"item_code": self.item, "qty": 2}]))
+
+	def cart_lines(self):
+		name = frappe.db.get_value("Commera Cart", {"user": self.shopper})
+		if not name:
+			return []
+		return [(line.item_code, line.qty) for line in frappe.get_doc("Commera Cart", name).lines]
+
+	def test_the_lines_land_in_the_cart_the_shop_reads(self):
+		with (
+			patch.object(quick_order, "get_listed_items", return_value={self.item}),
+			patch("commera.sdk.cart.get_listed_items", return_value={self.item}),
+			patch("commera.sdk.cart.validate_market_prices"),
+		):
+			result = self.add()
+
+		self.assertEqual(self.cart_lines(), [(self.item, 2)])
+		self.assertEqual(result["added"], [{"item_code": self.item, "qty": 2}])
+		self.assertEqual(result["cart"]["qty"], 2)
+		self.assertEqual(result["cart"]["url"], url("/cart"))
+
+	def test_an_item_the_shop_does_not_sell_is_named_and_left_out(self):
+		with patch.object(quick_order, "get_listed_items", return_value=set()):
+			result = self.add()
+
+		self.assertEqual(self.cart_lines(), [])
+		self.assertEqual(result["added"], [])
+		self.assertEqual([line["item_code"] for line in result["refused"]], [self.item])
+
+	def test_a_line_the_cart_refuses_leaves_the_others_in(self):
+		priceless = "ZZ Test Item Without A Price"
+		if not frappe.db.exists("Item", priceless):
+			item = frappe.new_doc("Item")
+			group = frappe.db.get_value("Item", self.item, "item_group")
+			item.update({"item_code": priceless, "item_name": priceless, "item_group": group})
+			item.update({"stock_uom": "Nos", "is_stock_item": 0})
+			item.insert(ignore_permissions=True)
+
+		def refuse_the_priceless(item_codes):
+			if priceless in item_codes:
+				frappe.throw("No price in this market")
+
+		accepted = ([(priceless, None, 1), (self.item, None, 2)], [], [])
+		listed = {self.item, priceless}
+		with (
+			patch.object(self.old, "_check_lines", return_value=accepted),
+			patch.object(quick_order, "get_listed_items", return_value=listed),
+			patch("commera.sdk.cart.get_listed_items", return_value=listed),
+			patch("commera.sdk.cart.validate_market_prices", side_effect=refuse_the_priceless),
+		):
+			result = self.add()
+
+		self.assertEqual(self.cart_lines(), [(self.item, 2)])
+		self.assertEqual(result["added"], [{"item_code": self.item, "qty": 2}])
+		self.assertEqual([line["item_code"] for line in result["refused"]], [priceless])
+		self.assertEqual(frappe.message_log, [])
+
+	def test_without_the_shops_account_the_old_cart_is_filled_as_before(self):
+		self.enterContext(patch.object(account_menu, "shop_account_is_on", return_value=False))
+		with patch.object(self.old, "add_lines", return_value={"added": []}) as old:
+			quick_order.add_lines("[]")
+
+		old.assert_called_once_with("[]")
+
+
+class TestTheCustomersOfficeOrders(IntegrationTestCase):
+	"""An order taken at the office for the customer was on /orders: it stays readable in the shop."""
+
+	def setUp(self):
+		self.addCleanup(frappe.set_user, "Administrator")
+		self.shopper = make_website_user()
+		frappe.get_doc("User", self.shopper).add_roles("Customer")
+		self.order = make_test_sales_order().name
+		self.draft = make_test_sales_order(submit=False).name
+		self.foreign = make_test_sales_order().name
+		customer = frappe.db.get_value("Sales Order", self.order, "customer")
+		frappe.db.set_value("Sales Order", self.draft, "customer", customer)
+		frappe.db.set_value("Sales Order", self.order, "custom_ecommerce_payment_mode", "COD")
+		doc = frappe.get_doc("Customer", customer)
+		doc.append("portal_users", {"user": self.shopper})
+		doc.save(ignore_permissions=True)
+
+	def test_it_is_listed_and_opens(self):
+		frappe.set_user(self.shopper)
+
+		self.assertEqual(get_order_access(self.order), CUSTOMER_ACCESS)
+		listed = {row["name"]: row for row in build_order_list_view()["orders"]}
+		self.assertEqual(set(listed), {self.order})
+		self.assertEqual(account.get_order(self.order)["access"], CUSTOMER_ACCESS)
+		# Nobody chose cash on delivery on an order taken at the office.
+		self.assertEqual(listed[self.order]["payment_state"]["key"], "pending")
+		view = build_order_detail_view(self.order)
+		self.assertEqual(view["payment_summary"]["state_key"], "pending")
+		self.assertIsNone(view["payment_summary"]["method"])
+
+	def test_it_is_read_only(self):
+		frappe.set_user(self.shopper)
+		view = build_order_detail_view(self.order)
+
+		self.assertFalse(view["is_owner"])
+		self.assertEqual((view["can_cancel"], view["can_return"], view["invoice_url"]), (False, False, None))
+		with self.assertRaises(frappe.DoesNotExistError):
+			orders.cancel_order(self.order)
+
+	def test_it_can_be_printed_and_paid_as_on_the_old_page(self):
+		frappe.set_user(self.shopper)
+		# Whether the site offers paying online at all is ERPNext's setting: said either way here.
+		with patch("erpnext.templates.pages.order.get_payment_details", return_value=(False, 0)):
+			documents = build_order_detail_view(self.order)["documents"]
+
+		self.assertIn("/printview?", documents["print_url"])
+		self.assertIsNone(documents["pay_url"])
+		with patch("erpnext.templates.pages.order.get_payment_details", return_value=(True, 12)):
+			self.assertIn("make_payment_request", build_order_detail_view(self.order)["documents"]["pay_url"])
+			# Cash on delivery chosen on the shop: nothing is owed online.
+			frappe.db.set_value("Sales Order", self.order, "order_type", "Shopping Cart")
+			self.assertIsNone(build_order_detail_view(self.order)["documents"]["pay_url"])
+			# A bank transfer is paid with the order's slip: no second way to pay it.
+			transfer = {"order_type": "Sales", "custom_ecommerce_payment_mode": TRANSFER}
+			frappe.db.set_value("Sales Order", self.order, transfer)
+			self.assertIsNone(build_order_detail_view(self.order)["documents"]["pay_url"])
+
+	def test_a_draft_and_another_customers_order_stay_closed(self):
+		frappe.set_user(self.shopper)
+
+		for name in (self.draft, self.foreign):
+			with self.subTest(name):
+				self.assertIsNone(get_order_access(name))
+				with self.assertRaises(frappe.PermissionError):
+					account.get_order(name)
+
+	def test_an_order_the_shopper_placed_is_still_theirs(self):
+		frappe.db.set_value("Sales Order", self.order, "owner", self.shopper)
+		frappe.set_user(self.shopper)
+
+		self.assertEqual(get_order_access(self.order), OWNER_ACCESS)
+
+	def test_a_portal_account_without_the_customer_role_sees_nothing_of_the_office(self):
+		stranger = make_website_user()
+		frappe.set_user(stranger)
+
+		self.assertIsNone(get_order_access(self.order))
+		self.assertEqual(build_order_list_view()["orders"], [])

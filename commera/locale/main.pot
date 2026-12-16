@@ -27115,3 +27115,23 @@ msgstr ""
 # //// Neoffice
 msgid "Gift card given back for order {0}"
 msgstr ""
+
+#: commera/themes/commera_standard/pages/account/orders/detail.html
+msgid "Print"
+msgstr ""
+
+#: commera/themes/commera_standard/pages/account/orders/detail.html
+msgid "Attachments"
+msgstr ""
+
+#: commera/themes/commera_standard/pages/account/profile.html
+msgid "Change Password"
+msgstr ""
+
+#: commera/account_menu.py
+msgid "Quick order"
+msgstr ""
+
+#: commera/quick_order.py
+msgid "This item is not available in this shop."
+msgstr ""
