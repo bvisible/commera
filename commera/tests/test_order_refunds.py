@@ -691,6 +691,38 @@ class TestOrderRefunds(IntegrationTestCase):
 			sorted([flt(first.grand_total), flt(second.grand_total)]),
 		)
 
+	# //// Neoffice — ERPNext detaches a cancelled order's line from the transfer: what it paid is then nobody's.
+	def test_a_cancelled_order_of_a_transfer_leaves_the_other_only_its_share(self):
+		first = make_test_sales_order()
+		second = self.second_order_of(first)
+		self.pay_orders_by_bank([first, second])
+		self.act_as_shopper_of(first, second)
+
+		cancel_order(first.name)
+		cancel_order(second.name)
+
+		self.assertEqual(
+			sorted(flt(row.paid_amount) for row in self.refunds_for(first)),
+			sorted([flt(first.grand_total), flt(second.grand_total)]),
+		)
+
+	def test_a_refunded_order_of_a_transfer_gets_nothing_more_when_cancelled(self):
+		first = make_test_sales_order()
+		second = self.second_order_of(first)
+		self.pay_orders_by_bank([first, second])
+		self.act_as(COMMERA_ADMIN)
+		create_refund_payment_entry(first.name)
+		frappe.set_user("Administrator")
+		self.act_as_shopper_of(first, second)
+
+		cancel_order(second.name)
+		cancel_order(first.name)
+
+		self.assertEqual(
+			sorted(flt(row.paid_amount) for row in self.refunds_for(first)),
+			sorted([flt(first.grand_total), flt(second.grand_total)]),
+		)
+
 	# //// Neoffice — the provider is asked for what the books can take back, never more.
 	def invoice_for_both(self, first, second):
 		invoice = make_sales_invoice(first.name, ignore_permissions=True)

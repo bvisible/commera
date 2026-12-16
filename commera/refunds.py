@@ -147,11 +147,12 @@ def get_order_amount(paid_amount: float, references: list, shares: dict) -> floa
 
 
 def get_received_amount(order_id: str, captures: list) -> float:
-	"""What came in for this order: a single transfer can pay several."""
+	"""What came in for this order: a single transfer can pay several. Only what is set against the order's own
+	documents counts: ERPNext detaches a cancelled order's line, and what it paid is then no other order's."""
 	shares = get_order_shares(order_id)
 	references = get_entry_references([row.name for row in captures])
-	amounts = (get_order_amount(row.paid_amount, references.get(row.name, []), shares) for row in captures)
-	return flt(sum(amounts), 2)
+	rows = (row for capture in captures for row in references.get(capture.name, []))
+	return flt(sum(abs(flt(row.allocated_amount)) * shares.get(row.reference_name, 0) for row in rows), 2)
 
 
 def get_account_total(invoice) -> float:
