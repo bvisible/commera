@@ -103,6 +103,19 @@ class RuleServiceTestCase(IntegrationTestCase):
 		self.address = address.insert(ignore_permissions=True).name
 		self.item = self.make_item()
 
+	def make_vat_account(self) -> str:
+		# A site fresh from the wizard has no account of type Tax to put on a VAT template.
+		parent = frappe.db.get_value("Account", get_account("Liability"), "parent_account")
+		return self.insert(
+			{
+				"doctype": "Account",
+				"account_name": f"_Test VAT {frappe.generate_hash(length=6)}",
+				"parent_account": parent,
+				"company": get_company(),
+				"account_type": "Tax",
+			}
+		)
+
 	def insert(self, values: dict) -> str:
 		return frappe.get_doc(values).insert(ignore_permissions=True).name
 
@@ -343,7 +356,7 @@ class TestConstraintRulePrices(RuleServiceTestCase):  # role-check: ok the shop 
 				"doctype": "Item Tax Template",
 				"title": f"_Test Ship VAT {frappe.generate_hash(length=6)}",
 				"company": get_company(),
-				"taxes": [{"tax_type": get_account("Liability", "Tax"), "tax_rate": 8.1}],
+				"taxes": [{"tax_type": self.make_vat_account(), "tax_rate": 8.1}],
 			}
 		)
 		self.rule = make_rule(

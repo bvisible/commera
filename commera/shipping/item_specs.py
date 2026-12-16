@@ -88,7 +88,7 @@ def save_package_specs(item_codes: list, specs: dict) -> None:
 	sides = [axis for axis in PACKAGE_FIELDS if axis in specs]
 	unit = None
 	if sides and has_erp_sizes():
-		unit = frappe.db.get_value("UOM", {"name": ["in", CENTIMETRE_UOMS]})
+		unit = next((uom for uom in CENTIMETRE_UOMS if frappe.db.exists("UOM", uom)), None)  # //// Neoffice
 	current = get_shipping_specs(item_codes) if unit else {}
 	for item_code in item_codes:
 		item = frappe.get_doc("Item", item_code)

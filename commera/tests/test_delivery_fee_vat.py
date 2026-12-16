@@ -43,18 +43,6 @@ class TestDeliveryFeeVat(RuleServiceTestCase):  # role-check: ok the shop writes
 		frappe.db.set_single_value("Commera Settings", "charge_account_head", self.store_rule.account)
 		frappe.clear_document_cache("Commera Settings", "Commera Settings")
 
-	def make_vat_account(self) -> str:
-		parent = frappe.db.get_value("Account", get_account("Liability"), "parent_account")
-		return self.insert(
-			{
-				"doctype": "Account",
-				"account_name": f"_Test Fee VAT {frappe.generate_hash(length=6)}",
-				"parent_account": parent,
-				"company": get_company(),
-				"account_type": "Tax",
-			}
-		)
-
 	def rows_of(self, quotation, kind: str) -> list[tuple]:
 		return [
 			(row.account_head, flt(row.tax_amount, 2))
