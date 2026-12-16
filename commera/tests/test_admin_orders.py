@@ -1184,9 +1184,10 @@ def make_cod_order(submit=True):
 def ship_and_record(sales_order):
 	from commera.tests.test_cod_invoicing import deliver
 
-	# //// Neoffice — delivery books no money: the shop records it.
+	# //// Neoffice — delivery books no money: the merchant records it, by the app's own role (a desk persona asks
+	# //// for the theme's roles, which the app's CI does not install).
 	sales_order = deliver(sales_order)
-	with acting_as("client_admin"):
+	with acting_as(create_user("record-merchant@example.com", COMMERA_ADMIN).name):
 		record_payment(
 			sales_order.name, flt(sales_order.rounded_total or sales_order.grand_total), "Cash on delivery"
 		)
