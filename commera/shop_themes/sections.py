@@ -146,7 +146,10 @@ def get_setting_value(setting, value, theme_context):
 		)
 		return escape(image_url or "")
 	if setting_type in TEXT_TYPES:
-		return escape(get_text(value) or "")
+		# //// Neoffice — a text still at the theme's default reads in the page language; the merchant's own stays.
+		text = get_text(value) or ""
+		as_shipped = setting_type != "url" and text and text == setting.get("default")
+		return escape(_(text) if as_shipped else text)
 	if setting_type == "number":
 		return flt(value)
 	if setting_type == "checkbox":
