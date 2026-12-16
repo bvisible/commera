@@ -16,10 +16,10 @@ async function loadOverview() {
   return data
 }
 
-// //// Neoffice — with neoffice_theme the shop's languages are set in Neoffice (its site profiles and the company's):
-// //// one added in Commera's own settings would serve no page
+// //// Neoffice — the theme's languages are set on its Translation Settings form: one added in Commera would serve no
+// //// page, and the Settings space (/app/setup) is the administrator's, so it sends a merchant home
 export function addLanguage() {
-  if (overview.value?.store === 'theme') window.location.assign('/app/setup?tab=translation')
+  if (overview.value?.store === 'theme') window.location.assign('/app/translation-settings')
   else openSettings('languages')
 }
 
