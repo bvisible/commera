@@ -1,1 +1,0 @@
-import{D as e}from"./context-DuqLtskI.js";var t=e(`commera:home-dismissed-tasks`,[]),n=e(`commera:home-task-layout`,`cards`),r={entrance:`load`};function i(e){t.value.includes(e)||(t.value=[...t.value,e])}function a(){t.value=[]}export{a,n as i,t as n,r,i as t};
