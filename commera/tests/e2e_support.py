@@ -14,7 +14,7 @@ from commera.api.admin.theme import activate_theme
 from commera.api.payments import get_gateway_payment_request, open_checkout
 from commera.core import _get_cart_quotation, get_otp_key, get_user_by_email
 from commera.install import before_tests
-from commera.migrate import DEFAULT_THEME
+from commera.migrate import DEFAULT_THEME, get_shop_company  # //// Neoffice
 from commera.roles import COMMERA_ADMIN
 
 EMAIL_ACCOUNT = "E2E Outgoing"
@@ -34,6 +34,7 @@ def seed():
 	save_store_switches()
 	save_merchant_user()
 	save_website_customer()  # //// Neoffice
+	save_bank_account()  # //// Neoffice
 	activate_theme(DEFAULT_THEME)
 	frappe.db.commit()  # nosemgrep: frappe-manual-commit -- bench execute does not commit
 	print("E2E_SEED_OK")
@@ -135,6 +136,22 @@ def save_website_customer():
 	customer.customer_name = "E2E Website Customer"
 	customer.append("portal_users", {"user": user.name})
 	customer.insert(ignore_permissions=True)
+
+
+# //// Neoffice — money paid online books to the company's bank account where no payments app keeps a clearing one:
+# //// without it a paid cart gets no order (e28e4e47). A real shop has one; the demo company is born with none.
+def save_bank_account():
+	company = get_shop_company()
+	if frappe.get_cached_value("Company", company, "default_bank_account"):
+		return
+
+	account = frappe.new_doc("Account")
+	account.update({"account_name": "E2E Bank", "company": company, "account_type": "Bank"})
+	account.parent_account = frappe.db.get_value(
+		"Account", {"company": company, "account_type": "Bank", "is_group": 1}
+	)
+	account.insert(ignore_permissions=True)
+	frappe.db.set_value("Company", company, "default_bank_account", account.name)
 
 
 def save_merchant_user():
