@@ -22892,3 +22892,8 @@ msgstr "Tippen Sie unten auf dem Bildschirm auf die Schaltfläche QR."
 # //// Neoffice
 msgid "Point your smartphone's camera at the QR code. Or select 'Code' and enter the numeric code."
 msgstr "Richten Sie die Kamera Ihres Smartphones auf den QR-Code. Oder wählen Sie «Code» und geben Sie den Zahlencode ein."
+
+# //// Neoffice
+msgctxt "Shop order"
+msgid "Order"
+msgstr "Bestellung"

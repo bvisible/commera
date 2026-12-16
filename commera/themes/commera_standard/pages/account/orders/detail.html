@@ -72,7 +72,7 @@
 		<div class="flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">
 			<div class="min-w-0">
 				<div class="flex flex-wrap items-center gap-3">
-					<h1 class="page-title">{{ _("Order") }} <bdi class="tabular whitespace-nowrap">{{ v.short_id }}</bdi></h1>
+					<h1 class="page-title">{{ _("Order", context="Shop order") }} <!-- //// Neoffice — not a sorting order --><bdi class="tabular whitespace-nowrap">{{ v.short_id }}</bdi></h1>
 					{{ order_status(v.badge) }}
 				</div>
 				<p class="mt-2 text-sm text-ink-gray-6">{{ _("Placed on {0}").format("<bdi>" ~ commera.format.date(order.placed_on) ~ "</bdi>") }}</p>

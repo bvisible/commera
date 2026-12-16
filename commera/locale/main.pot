@@ -26485,3 +26485,8 @@ msgstr ""
 # //// Neoffice
 msgid "Point your smartphone's camera at the QR code. Or select 'Code' and enter the numeric code."
 msgstr ""
+
+# //// Neoffice
+msgctxt "Shop order"
+msgid "Order"
+msgstr ""

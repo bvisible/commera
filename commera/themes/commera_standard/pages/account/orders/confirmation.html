@@ -15,7 +15,8 @@
 		<div class="flex flex-col items-start gap-4">
 			<span class="grid size-12 place-items-center rounded-full bg-brand text-on-brand">{{ icon("check", "size-6") }}</span>
 			<h1 class="page-title">{{ _("Thank you for your order") }}</h1>
-			<p x-show="order" class="text-p-md text-ink-gray-6">{{ _("Order") }} <span class="text-ink-gray-9"><bdi x-text="order?.name"></bdi></span></p>
+			<!-- //// Neoffice — "Order" alone is read as a sorting order in French. -->
+			<p x-show="order" class="text-p-md text-ink-gray-6">{{ _("Order", context="Shop order") }} <span class="text-ink-gray-9"><bdi x-text="order?.name"></bdi></span></p>
 			<p x-show="!order" class="text-p-md text-ink-gray-6">{{ _("Your payment is received. Your order number will be in your confirmation email.") }}</p>
 		</div>
 
@@ -58,7 +59,8 @@
 				</div>
 				<div x-show="details?.payment_mode" class="flex justify-between gap-3 border-t border-outline-gray-2 pt-3">
 					<span class="min-w-0 [overflow-wrap:anywhere]">{{ _("Payment") }}</span>
-					<span class="text-ink-gray-7"><bdi x-text="details?.payment_mode"></bdi></span>
+					<!-- //// Neoffice — cash on delivery is stored as a code, the buyer reads its name. -->
+					<span class="text-ink-gray-7"><bdi x-text="details?.payment_mode === 'COD' ? $el.dataset.cod : details?.payment_mode" data-cod="{{ _('Cash on Delivery') | e }}"></bdi></span>
 				</div>
 				<div class="mt-2 flex justify-between gap-3 border-t border-outline-gray-2 pt-4 text-2xl font-medium">
 					<span class="min-w-0 [overflow-wrap:anywhere]">{{ _("Order total") }}</span>

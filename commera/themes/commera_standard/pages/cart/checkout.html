@@ -171,7 +171,7 @@
 				<div x-show="!needs_shipping_option && !payment_form" role="radiogroup" class="flex flex-col gap-2">
 					<template x-for="method in payment_methods" :key="method.id">
 						<label class="choice-card items-center text-md">
-							<input type="radio" name="payment_method" :value="method.id" x-model="payment_method" class="size-4">
+							<input type="radio" name="payment_method" :value="method.id" x-model="payment_method" @change="error = ''" class="size-4"><!-- //// Neoffice — the other method's refusal leaves with it -->
 							<span><bdi x-text="method.title"></bdi></span>
 						</label>
 					</template>
