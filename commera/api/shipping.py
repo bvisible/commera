@@ -460,7 +460,8 @@ def get_charge_lines(taxes, shipping_rule: str | None, quotation=None) -> dict:
 			included = bool(row.get("included_in_print_rate"))
 			if included:
 				after_discount = row.get("tax_amount_after_discount_amount")
-				if quotation and flt(quotation.discount_amount) and after_discount is not None:
+				# //// Neoffice — an order is read without its cart, and its discount counts all the same
+				if after_discount is not None and (quotation is None or flt(quotation.discount_amount)):
 					amount = flt(after_discount)
 			add_tax_line(charge_lines["taxes"], tax_label(description), amount, included)  # //// Neoffice
 	return charge_lines
@@ -660,6 +661,7 @@ def read_order_taxes(order_names: list) -> dict[str, list]:
 			"account_head",
 			"cost_center",
 			"tax_amount",
+			"tax_amount_after_discount_amount",  # //// Neoffice — the VAT an order's buyer pays
 			"included_in_print_rate",
 			PLUGIN_FEE_FIELD,
 			CART_CHARGE_FIELD,

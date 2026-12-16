@@ -7,6 +7,7 @@ import frappe
 from frappe.utils.data import add_days, flt, today
 
 from commera.api.admin import discounts as admin_discounts
+from commera.api.shipping import get_order_charge_lines
 from commera.discounts.pricing import is_typed_at_the_desk, take_shop_coupon
 from commera.notifications import get_order_totals
 from commera.tests import shop_discounts
@@ -354,6 +355,30 @@ class TestShopDiscountsAreTheErps(DiscountCodeTestCase):
 
 		cart.reload()
 		self.assertEqual(flt(cart.grand_total), flt(SHIRT_RATE), "the cart is priced again without it")
+
+	def test_an_order_page_reads_the_vat_after_the_discount(self):
+		company = frappe.db.get_single_value("Commera Settings", "company")
+		self.save(code="zz-vat-page")
+		order = self.desk_order({self.shirt: 1}, coupon=self.get_coupon("ZZ-VAT-PAGE").name)
+		order.append(
+			"taxes",
+			{
+				"charge_type": "On Net Total",
+				"description": "VAT 8.1% included",
+				"account_head": frappe.db.get_value(
+					"Account",
+					{"company": company, "root_type": "Liability", "account_type": "", "is_group": 0},
+				),
+				"rate": 8.1,
+				"included_in_print_rate": 1,
+			},
+		)
+		with as_role("sales_manager"):
+			order.save()
+
+		shown = get_order_charge_lines(order.name, order.shipping_rule)["taxes"]
+
+		self.assertEqual([row["amount"] for row in shown], [flt(flt(order.grand_total) * 8.1 / 108.1, 2)])
 
 	def test_the_confirmation_reads_the_vat_after_the_discount(self):
 		tax = frappe._dict(

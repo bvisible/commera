@@ -384,12 +384,16 @@ def release_open_carts(rule):
 
 	rule.db_set("disable", 1)
 	clear_automatic_discounts_cache()
-	for name in carts:
-		cart = frappe.get_doc("Quotation", name)
-		# A quote typed at the desk keeps naming its rule, and the ERP keeps the rule for it.
-		if cart.order_type == "Shopping Cart":
-			cart.flags.ignore_permissions = True
-			cart.save()
+	# A quote typed at the desk keeps naming its rule, and the ERP keeps the rule for it.
+	shop_carts = {"name": ("in", list(carts)), "order_type": "Shopping Cart"}
+	for name in frappe.get_all("Quotation", filters=shop_carts, pluck="name"):
+		price_cart_again(name)
+
+
+def price_cart_again(name: str):
+	cart = frappe.get_doc("Quotation", name)
+	cart.flags.ignore_permissions = True
+	cart.save()
 
 
 def mirror_codes(rule, method=None):
