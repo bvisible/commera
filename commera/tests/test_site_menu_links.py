@@ -11,6 +11,7 @@ from commera.commera_ecommerce.doctype.commera_menu.commera_menu import (
 	create_menu,
 	get_menu_tree,
 )
+from commera.site_menu_links import search_categories
 from commera.tests import test_shop_category_tree as category_case
 from commera.tests.test_category_pages import CategoryCase
 from commera.webshop_catalog.fields import install_fields
@@ -80,6 +81,14 @@ class TestSiteMenuOnTheShop(CategoryCase):
 		self.switch(self.chairs, show_in_website=0)
 
 		self.assertEqual(self.shown(), [])
+
+	def test_the_editor_offers_a_subcategory_under_the_name_of_its_parent(self):
+		def offered(group):
+			return {row["value"]: row["label"] for row in search_categories(group)}[group]
+
+		self.assertEqual(offered(self.chairs), f"{self.parent} › {self.chairs}")  # noqa: RUF001
+		# the root of all categories says nothing about the one under it
+		self.assertEqual(offered(self.parent), self.parent)
 
 	def test_an_entry_showing_its_subcategories_follows_the_erp(self):
 		self.category("Hire", self.parent, with_branch=1)

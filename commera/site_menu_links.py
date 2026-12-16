@@ -178,11 +178,27 @@ def search_categories(text: str, website_profile: str | None = None) -> list:
 		"Item Group",
 		filters={"name": ("not in", out)} if out else {},
 		or_filters={"name": ("like", like), "custom_displayname": ("like", like)},
-		fields=["name", "custom_displayname"],
+		fields=["name", "custom_displayname", "parent_item_group"],
 		order_by="lft asc",
 		limit=CHOICES,
 	)
-	return [{"value": group.name, "label": group.custom_displayname or group.name} for group in groups]
+	# two subcategories may bear the same name: each is offered with the category above it, the root left out
+	parents = [group.parent_item_group for group in groups if group.parent_item_group]
+	above = {
+		row.name: row.custom_displayname or row.name
+		for row in frappe.get_all(
+			"Item Group",
+			filters={"name": ("in", parents), "parent_item_group": ("is", "set")},
+			fields=["name", "custom_displayname"],
+		)
+	}
+	found = []
+	for group in groups:
+		label = group.custom_displayname or group.name
+		if group.parent_item_group in above:
+			label = f"{above[group.parent_item_group]} › {label}"  # noqa: RUF001 (a path mark, on screen)
+		found.append({"value": group.name, "label": label})
+	return found
 
 
 def shown_collections(values: list) -> list:
