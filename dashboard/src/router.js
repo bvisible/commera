@@ -65,6 +65,9 @@ const routes = [
   // rare enough to live with, and the editor is still reachable from the list row.
   { path: '/storefront/pages/new', name: 'StorefrontPageNew', component: () => import('./pages/storefront/PageDetail.vue') },
   { path: '/storefront/pages/:name', name: 'StorefrontPageDetail', component: () => import('./pages/storefront/PageDetail.vue') },
+  // //// Neoffice — the site editor (menus, footer, appearance, information pages) is the Builder's bundle,
+  // //// mounted here as Builder mounts it: one editor and one data, with or without a shop.
+  { path: '/storefront/site/:path(.*)*', name: 'StorefrontSiteEditor', component: () => import('./pages/storefront/SiteEditor.vue') },
   // No component on purpose: RouterView renders nothing for a matched record without one,
   // so the page App.vue hands it stays mounted behind the modal.
   {

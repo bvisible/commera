@@ -1236,3 +1236,7 @@ def __dir__():
 # //// Neoffice — what the online shop owns, so that a site that has not switched it on shows none of it (14.12.2026): the
 # //// theme's `neoffice_trade_footprint` hook, which nothing reads on a site without the theme. Upstream has no such hook.
 neoffice_trade_footprint = ["commera.neoffice_footprint.footprint"]
+
+# //// Neoffice — the shop's administrator may use the site editor (builder.site_editor.permissions): they already
+# //// edit the shop's menus.
+site_editor_roles = ["Commera Admin"]
