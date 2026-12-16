@@ -296,12 +296,12 @@ def ensure_warehouse_exists():
 	warehouse_name = f"Stores - {company_abbr}"
 
 	if not frappe.db.exists("Warehouse", warehouse_name):
-		warehouse = frappe.get_doc(
-			{"doctype": "Warehouse", "warehouse_name": "Stores", "company": company, "is_group": 0}
-		)
-		warehouse.insert(ignore_permissions=True)
-		print(f"    ✓ Warehouse '{warehouse_name}' created")
-		return warehouse.name
+		# //// Neoffice — under the company's root group, as onboarding.create_store_warehouse makes it.
+		from commera.onboarding import create_store_warehouse
+
+		warehouse = create_store_warehouse(company, "Stores")
+		print(f"    ✓ Warehouse '{warehouse}' created")
+		return warehouse
 
 	return warehouse_name
 

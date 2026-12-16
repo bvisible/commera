@@ -269,9 +269,40 @@ def get_or_create_selling_price_list(name: str, currency: str) -> str:
 	return name
 
 
-def create_store_warehouse(company: str) -> str:
+# //// Neoffice — warehouse_name added: the demo data makes its warehouse here too.
+def create_store_warehouse(company: str, warehouse_name: str = STORE_WAREHOUSE_NAME) -> str:
 	return (
-		frappe.get_doc({"doctype": "Warehouse", "warehouse_name": STORE_WAREHOUSE_NAME, "company": company})
+		frappe.get_doc(
+			{
+				"doctype": "Warehouse",
+				"warehouse_name": warehouse_name,
+				"company": company,
+				# //// Neoffice — upstream gives the warehouse no parent, which makes a second root beside the
+				# //// company's tree: ERPNext keeps every warehouse of a company under one group.
+				"parent_warehouse": get_root_warehouse(company),
+			}
+		)
+		.insert(ignore_permissions=True)
+		.name
+	)
+
+
+# //// Neoffice — added function (no upstream equivalent), see create_store_warehouse.
+def get_root_warehouse(company: str) -> str:
+	"""The group every warehouse of the company hangs from, made as ERPNext's company setup makes it."""
+	roots = frappe.get_all(
+		"Warehouse",
+		filters={"company": company, "is_group": 1, "parent_warehouse": ["is", "not set"]},
+		pluck="name",
+		order_by="lft",
+		limit=1,
+	)
+	if roots:
+		return roots[0]
+	return (
+		frappe.get_doc(
+			{"doctype": "Warehouse", "warehouse_name": _("All Warehouses"), "company": company, "is_group": 1}
+		)
 		.insert(ignore_permissions=True)
 		.name
 	)

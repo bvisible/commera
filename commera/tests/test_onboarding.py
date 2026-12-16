@@ -697,6 +697,51 @@ class ExistingStorePicksTestCase(IntegrationTestCase):
 		)
 		self.assertEqual(frappe.db.get_value("Warehouse", "commera_store - ZZOBC", "company"), BARE_COMPANY)
 
+	# //// Neoffice — ERPNext keeps every warehouse of a company under one root group ("All Warehouses"):
+	# //// a warehouse of the shop's beside it is left out of the tree's reports and of the stock account.
+	def test_the_warehouse_the_shop_makes_sits_under_the_companys_root_group(self):
+		onboarding_api.start_store_setup(**STORE, company=BARE_COMPANY)
+
+		made = frappe.get_doc("Warehouse", self.adopted().ecommerce_warehouse)
+		self.assertTrue(made.parent_warehouse, "the warehouse has no parent")
+		root = frappe.get_doc("Warehouse", made.parent_warehouse)
+		self.assertEqual(
+			(root.company, root.is_group, root.parent_warehouse or None), (BARE_COMPANY, 1, None)
+		)
+
+	def test_the_warehouse_the_shop_makes_uses_the_companys_own_root_group(self):
+		frappe.get_doc(
+			{"doctype": "Warehouse", "warehouse_name": "Zz Root", "company": BARE_COMPANY, "is_group": 1}
+		).insert(ignore_permissions=True)
+		onboarding_api.start_store_setup(**STORE, company=BARE_COMPANY)
+
+		made = frappe.get_doc("Warehouse", self.adopted().ecommerce_warehouse)
+		self.assertEqual(made.parent_warehouse, "Zz Root - ZZOBC")
+		self.assertEqual(
+			frappe.db.count("Warehouse", {"company": BARE_COMPANY, "parent_warehouse": ["is", "not set"]}), 1
+		)
+
+	def test_the_demo_warehouse_sits_under_the_companys_root_group(self):
+		# The demo data makes a warehouse only on a site that has none yet.
+		from commera import install_demo_data
+
+		read = frappe.db.get_value
+
+		def no_warehouse_yet(doctype, *args, **kwargs):
+			if doctype == "Warehouse" and args and args[0] == {"is_group": 0}:
+				return None
+			return read(doctype, *args, **kwargs)
+
+		with (
+			patch.object(frappe.db, "get_value", no_warehouse_yet),
+			patch.object(frappe.defaults, "get_user_default", return_value=BARE_COMPANY),
+		):
+			name = install_demo_data.ensure_warehouse_exists()
+
+		made = frappe.get_doc("Warehouse", name)
+		self.assertEqual(made.company, BARE_COMPANY)
+		self.assertTrue(made.parent_warehouse, "the warehouse has no parent")
+
 	def test_a_second_run_keeps_the_first_picks(self):
 		onboarding_api.start_store_setup(**STORE, price_list=SALE_PRICE_LIST)
 		first = self.adopted()
