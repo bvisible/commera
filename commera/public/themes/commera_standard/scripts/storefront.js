@@ -126,6 +126,9 @@ function product_form(product) {
 		add_button_passed: false,
 		added: false,
 		stock_limit_variant: null,
+		// //// Neoffice — the gift card: the amount chosen on the page (commera_loyalty).
+		gift_amount: product.gift_card?.amounts[0] ?? null,
+		gift_custom: !!product.gift_card && !product.gift_card.amounts.length,
 
 		init() {
 			// The root starts under the sticky header and reaches far below the viewport,
@@ -189,6 +192,8 @@ function product_form(product) {
 		},
 
 		get price() {
+			// //// Neoffice — a gift card costs the amount chosen.
+			if (product.gift_card && this.gift_amount > 0) return this.gift_amount;
 			// A variant the market does not sell has a null price, never another variant's.
 			return this.variant ? this.variant.price : product.price;
 		},
@@ -246,8 +251,13 @@ function product_form(product) {
 				if (!this.quantity_left) return;
 			}
 			await this.save(async () => {
+				// //// Neoffice — the gift card line names its amount.
+				const gift = product.gift_card && {
+					attributes: { gift_card_amount: this.gift_amount ?? 0 },
+				};
 				await commera.cart.add_lines([
-					{ item_code: this.variant.id, qty: this.qty },
+					// //// Neoffice — and that amount goes with the line.
+					{ item_code: this.variant.id, qty: this.qty, ...gift },
 				]);
 				this.added = true;
 				setTimeout(() => {

@@ -4,6 +4,7 @@ import frappe
 from frappe import _
 from frappe.utils.data import flt
 
+from commera.commera_loyalty.cart import apply_gift_card, remove_gift_card  # //// Neoffice
 from commera.compat import set_payment_schedule
 from commera.discounts.allocations import ALLOCATIONS_FIELD, get_allocation, get_allocations, set_allocations
 from commera.discounts.cart_context import get_cart_context
@@ -36,6 +37,8 @@ def remove_code_discounts(doc, method=None):
 	if doc.get("is_return"):
 		return
 	keep_lines = not is_repriced(doc)
+	if not keep_lines:
+		remove_gift_card(doc)  # //// Neoffice — the card is taken again after the codes (commera_loyalty)
 	for item in doc.items:
 		if flt(item.get("custom_code_discount")):
 			item.discount_amount = max(flt(item.discount_amount) - flt(item.custom_code_discount), 0)
@@ -126,7 +129,8 @@ def apply_code_discounts(doc, method=None):
 		doc.flags._commera_totals_calculated = True
 	allocations += get_shipping_allocations(doc)
 	set_allocations(doc, allocations)
-	if allocations:
+	# //// Neoffice — the gift card takes its part of what is left, after the codes (commera_loyalty)
+	if apply_gift_card(doc) or allocations:
 		set_amounts_from_grand_total(doc)
 
 

@@ -7,3 +7,5 @@ Commera Payment Gateways
 # //// Neoffice — the Swiss gateways and the offline payments of the shop
 Commera Swiss Payments
 Commera B2B
+# //// Neoffice — gift cards of the shop
+Commera Loyalty

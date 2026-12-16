@@ -264,11 +264,13 @@ class TestPreflightBlockers(StandInTestCase):
 
 		self.assertEqual(self.get_blocked(get_preflight_report(), "not_new"), [conditions["Damaged"]])
 
-	def test_a_gift_card_blocks(self):
+	def test_a_gift_card_moves_like_any_product(self):
 		card = self.make_priced_plain_item()
 		self.make_website_item(card, published=1, is_gift_card=1)
 
-		self.assertEqual(self.get_blocked(get_preflight_report(), "gift_card"), [card])
+		report = get_preflight_report()
+
+		self.assertEqual((report["blockers"].get("gift_card"), report["ready_products"]), (None, 1))
 
 	def test_a_product_with_several_blockers_is_blocked_once(self):
 		item_code = self.make_priced_plain_item(disabled=1)
@@ -279,7 +281,6 @@ class TestPreflightBlockers(StandInTestCase):
 		self.assertEqual(report["blocked_products"], 1)
 		self.assertEqual(report["ready_products"], 0)
 		self.assertEqual(self.get_blocked(report, "not_for_sale"), [item_code])
-		self.assertEqual(self.get_blocked(report, "gift_card"), [item_code])
 
 	def test_ready_products_are_the_ones_nothing_blocks(self):
 		fine = self.make_priced_plain_item()
@@ -413,15 +414,15 @@ class TestPreflightRender(StandInTestCase):
 	def test_the_text_report_names_every_count_and_every_blocker_found(self):
 		template, variants = self.make_template()
 		self.publish_template(template, variants)
-		gift = self.make_priced_plain_item()
-		self.make_website_item(gift, published=1, is_gift_card=1)
+		disabled = self.make_priced_plain_item(disabled=1)
+		self.make_website_item(disabled, published=1)
 
 		text = render_report(get_preflight_report())
 
 		self.assertIn("4 published items", text)
 		self.assertIn("2 products", text)
-		self.assertIn("gift_card", text)
-		self.assertIn(gift, text)
+		self.assertIn("not_for_sale", text)
+		self.assertIn(disabled, text)
 		self.assertNotIn("manufacturer_variants", text)
 
 

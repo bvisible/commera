@@ -6,6 +6,7 @@ from frappe.website.utils import delete_page_cache
 
 from commera import frappe15  # //// Neoffice — see frappe15.py
 from commera.api.payments import COD_PAYMENT_MODE
+from commera.commera_b2b.offline import GIFT_CARD  # //// Neoffice
 from commera.commera_ecommerce.doctype.commera_menu.legacy_menus import add_default_menus
 from commera.commera_ecommerce.doctype.commera_settings.navbar.navbar_manager import (
 	seed_menu_when_empty,
@@ -172,6 +173,8 @@ def create_payment_modes():
 	"""Every gateway needs a Mode of Payment of the same name for its Payment Entries to post."""
 	payment_modes = dict.fromkeys(get_available_payment_modes(), "Bank")
 	payment_modes[COD_PAYMENT_MODE] = "Cash"
+	# //// Neoffice — an order its gift card pays in full (commera_loyalty)
+	payment_modes[GIFT_CARD] = "General"
 	for mode_of_payment, payment_type in payment_modes.items():
 		wire_clearing_account(mode_of_payment)  # //// Neoffice — a Swiss provider keeps its clearing account
 		add_payment_mode(mode_of_payment, payment_type)

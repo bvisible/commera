@@ -210,6 +210,7 @@ def save_discount_codes(cart: CommeraCart) -> PricedCart:
 		with cart_write_lock(quotation):
 			validate_cart_is_not_in_checkout(quotation.name)
 			quotation.custom_discount_codes = cart.discount_codes
+			quotation.custom_gift_card = cart.get("custom_gift_card")  # //// Neoffice (commera_loyalty)
 			# The delivery discount was chosen with the old codes.
 			reprice_shipping_discount(quotation)
 			save_cart_quotation(quotation)

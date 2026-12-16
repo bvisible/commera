@@ -17,9 +17,10 @@ from commera.roles import COMMERA_ADMIN
 
 TRANSFER = "Transfer Before Shipping"
 ACCOUNT = "On Account"
-OFFLINE_METHODS = (TRANSFER, ACCOUNT)
+GIFT_CARD = "Gift Card"  # a cart its gift card pays in full (commera_loyalty): nothing to charge
+OFFLINE_METHODS = (TRANSFER, ACCOUNT, GIFT_CARD)
 # The buyer reads these names on the checkout, translated by sdk/checkout.py: listed for the template.
-METHOD_TITLES = (_lt("Transfer Before Shipping"), _lt("On Account"))
+METHOD_TITLES = (_lt("Transfer Before Shipping"), _lt("On Account"), _lt("Gift Card"))
 # The method the buyer chose on the checkout, kept on the cart until the confirmation places it.
 CHOICE_FIELD = "custom_offline_method"
 SETTLING_ROLES = ("Accounts User", "Accounts Manager", "Sales User", "Sales Manager", "System Manager")
@@ -61,6 +62,8 @@ def get_payment_detail(method: str) -> str:
 	"""The line of the order e-mail saying how the order is to be paid."""
 	if method == ACCOUNT:
 		return _("Payable on account")
+	if method == GIFT_CARD:
+		return _("Paid by gift card")
 	settings = get_method_settings(method)
 	return (settings and settings.get("instructions")) or _("To be paid by bank transfer before shipping")
 
@@ -140,6 +143,8 @@ def hold_for_payment(sales_order):
 
 def raise_payment_request(sales_order) -> str:
 	"""The demand to pay: ERPNext's Payment Request on the order, never an invoice before the money."""
+	from commera.api.admin.fulfilment import get_order_due  # what a gift card paid is not asked again
+
 	request = frappe.get_doc(
 		{
 			"doctype": "Payment Request",
@@ -151,7 +156,7 @@ def raise_payment_request(sales_order) -> str:
 			"company": sales_order.company,
 			"party_type": "Customer",
 			"party": sales_order.customer,
-			"grand_total": flt(sales_order.rounded_total or sales_order.grand_total),
+			"grand_total": get_order_due(sales_order),
 			"currency": sales_order.currency,
 			# No gateway channel: ERPNext would otherwise e-mail a "pay online" link to a page we do not have.
 			"payment_channel": "",

@@ -16,6 +16,7 @@ from commera.api.payments import (
 	keep_accepted_addresses,
 )
 from commera.commera_b2b.offline import OFFLINE_METHODS, transfer_hold_lifted  # //// Neoffice
+from commera.commera_loyalty.orders import get_card_receipts  # //// Neoffice
 from commera.compat import make_delivery_note, make_sales_invoice
 from commera.core import COD_PAYMENT_MODE, latest_committed_reads, system_user_session
 
@@ -444,6 +445,11 @@ def read_orders_payments_batch(
 			bucket = per_order_entries.setdefault(so_name, {}).setdefault(entry_name, [0.0, 0.0])
 			bucket[0] += order_amt
 			bucket[1] += base_amt
+
+	# //// Neoffice — what a gift card paid is booked by journal, not by Payment Entry (commera_loyalty)
+	for so_name, entry_name, amount, details in get_card_receipts(orders_by_name):
+		entries_meta[entry_name] = details
+		per_order_entries.setdefault(so_name, {})[entry_name] = [amount, amount]
 
 	result: dict[str, frappe._dict] = {}
 	for so_name, entry_map in per_order_entries.items():

@@ -19,7 +19,6 @@ BLOCKERS = {
 	"too_many_attributes": f"more than {MAX_PRODUCT_OPTIONS} attributes, the extra ones are folded into a label",
 	"not_for_sale": "an item is disabled or not for sale",
 	"not_new": "an item has a condition the shop cannot show",
-	"gift_card": "a gift card: its balance has no place in Commera yet",
 	"no_variants": "a template with no published variant",
 }
 WARNINGS = {
@@ -46,7 +45,7 @@ CONTENTS = (
 	("backorder", "on_backorder", "value"),
 	("video_link", "neoffice_video_url", "value"),
 )
-OPTIONAL_FIELDS = ("sold", "item_condition", "is_gift_card", "website_warehouse")
+OPTIONAL_FIELDS = ("sold", "item_condition", "website_warehouse")
 # A value the webshop writes on every item by default is not content.
 DEFAULT_VALUES = {"image_focus": "center"}
 
@@ -252,8 +251,6 @@ def get_blockers(group: dict, items: dict, rates: dict) -> dict:
 		blockers["not_for_sale"] = {"item_codes": unsellable, "detail": None}
 	if not_new := get_not_new(group, items, checked):
 		blockers["not_new"] = {"item_codes": not_new, "detail": None}
-	if gift_cards := sorted({row.item_code for row in group["website_rows"] if row.get("is_gift_card")}):
-		blockers["gift_card"] = {"item_codes": gift_cards, "detail": None}
 	return blockers
 
 

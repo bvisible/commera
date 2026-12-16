@@ -8,6 +8,7 @@ from frappe.utils.data import add_days, date_diff, flt, nowdate
 
 from commera.base_prices import is_valid_on
 from commera.cart_taxes import apply_market_taxes
+from commera.commera_loyalty.product import price_gift_card_lines  # //// Neoffice
 from commera.localization.market_prices import MarketPrices
 from commera.localization.markets import PRIMARY_MARKET, Market, StorefrontMarkets
 from commera.localization.resolver import get_localization
@@ -63,6 +64,8 @@ def get_market_handle(doc) -> str:
 def price_regular_lines(quotation, prices: MarketPrices, *, set_all_prices: bool = False):
 	"""Before ERPNext prices new lines from the sale list: a line the sale list has no row for takes its
 	price from the compare-at list. ERPNext keeps a price_list_rate that is set, and derives the rate."""
+	# //// Neoffice — the gift card costs the amount chosen (commera_loyalty)
+	price_gift_card_lines(quotation)
 	unpriced_items = [item for item in quotation.items if not flt(item.price_list_rate)]
 	if not unpriced_items or not prices.price_lists:
 		return

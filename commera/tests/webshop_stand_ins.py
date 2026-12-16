@@ -83,6 +83,7 @@ STAND_INS = {
 			("recommended_items", "Table", "Recommended Items"),
 		],
 	),
+	"Gift Card Amount": (False, False, [("amount", "Currency", None)]),
 	"Webshop Settings": (
 		False,
 		True,
@@ -118,6 +119,9 @@ STAND_INS = {
 			("enable_stock_filter", "Check", None),
 			("stock_filter_default_checked", "Check", None),
 			("products_per_page", "Int", None),
+			("enable_custom_amount", "Check", None),
+			("number_of_valid_months", "Int", None),
+			("gift_card_notification", "Link", "Notification"),
 		],
 	),
 }

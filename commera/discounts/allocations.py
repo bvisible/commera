@@ -3,6 +3,8 @@ import json
 import frappe
 from frappe.utils.data import flt
 
+from commera.commera_loyalty.cart import get_gift_card_rows  # //// Neoffice
+
 ALLOCATIONS_FIELD = "custom_discount_allocations"
 
 
@@ -39,6 +41,7 @@ def get_discount_rows(allocations: list[dict], classes: tuple = (), line: int | 
 
 def get_order_discount_rows(doc) -> list[dict]:
 	rows = get_discount_rows(get_allocations(doc), ("Order",))
+	rows += get_gift_card_rows(doc)  # //// Neoffice — the card's own line (commera_loyalty)
 	# A discount ERPNext gave on its own, such as a Pricing Rule, has no allocation to name it.
 	other = flt(flt(doc.get("discount_amount")) - sum(row["amount"] for row in rows), 2)
 	return [*rows, {"label": None, "amount": other}] if other > 0 else rows

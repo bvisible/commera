@@ -8,14 +8,16 @@ from frappe.custom.doctype.property_setter.property_setter import (
 from commera import unplaced_payments  # //// Neoffice
 from commera.commera_b2b import customizations as b2b  # //// Neoffice
 from commera.commera_ecommerce import customizations as ecommerce
+from commera.commera_loyalty import customizations as loyalty  # //// Neoffice
 from commera.shipping import customizations as shipping
 
-# //// Neoffice — offline payments, terms of sale, payments without an order.
-MODULES = (ecommerce, shipping, b2b, unplaced_payments)
+# //// Neoffice — offline payments, terms of sale, payments without an order, gift cards.
+MODULES = (ecommerce, shipping, b2b, unplaced_payments, loyalty)
 SALES_ORDER_LINKS = {"Gateway Payment Request": "ref_docname", "Tabby Payment Request": "ref_docname"}
 
 
 def create_customizations():
+	loyalty.ensure_balance_field()  # //// Neoffice — a card's balance, shared with the till and the webshop
 	for module in MODULES:
 		create_custom_fields(module.CUSTOM_FIELDS)
 		for setter in module.PROPERTY_SETTERS:

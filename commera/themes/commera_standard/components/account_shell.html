@@ -5,6 +5,10 @@
 	("address", _("Addresses"), url("/account/address")),
 	("wishlist", _("Wishlist"), url("/account/wishlist")),
 ] %}
+{# //// Neoffice — gift cards, where the shop sells them or the shopper holds one (commera_loyalty). #}
+{% if get_gift_card_offer() or get_my_gift_cards() %}
+{% set account_links = account_links + [("gift_cards", _("Gift cards"), url("/account/gift-cards"))] %}
+{% endif %}
 
 {% macro account_shell(active, title="", show_nav=True, lede="") %}
 <section class="section-x pt-6 md:pt-10">

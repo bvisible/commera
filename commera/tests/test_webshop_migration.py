@@ -182,6 +182,30 @@ class TestSettings(MigrationCase):
 				self.assertFalse(self.get_setting("storefront_published"))
 				frappe.db.set_single_value("Webshop Settings", closed, 0)
 
+	def test_the_gift_card_of_the_old_shop_is_set_up_and_undone(self):
+		card = self.make_priced_plain_item()
+		self.publish(card, is_gift_card=1)
+		for amount in (100, 50):
+			frappe.get_doc({"doctype": "Gift Card Amount", "amount": amount}).insert(ignore_permissions=True)
+		webshop = frappe.get_doc("Webshop Settings")
+		webshop.update({"enable_custom_amount": 1, "number_of_valid_months": 12})
+		webshop.save()
+		for fieldname in ("gift_card_item", "amounts", "allow_custom_amount", "valid_months"):
+			frappe.db.set_single_value("Commera Gift Card Settings", fieldname, None)
+
+		self.run_migration("settings")
+
+		self.assertEqual(self.get_card_settings(), [card, "50,100", 1, 12])
+
+		migration.rollback(["settings"])
+
+		self.assertEqual(self.get_card_settings(), [None, None, 0, 0])
+
+	def get_card_settings(self) -> list:
+		settings = frappe.get_doc("Commera Gift Card Settings")
+		values = [settings.gift_card_item or None, settings.amounts or None]
+		return [*values, cint(settings.allow_custom_amount), cint(settings.valid_months)]
+
 	def test_empty_settings_are_filled_from_the_webshop(self):
 		report = self.run_migration("settings")
 
@@ -345,8 +369,10 @@ class TestProducts(MigrationCase):
 
 		report = self.run_migration("products")
 
-		self.assertIn(self.plain, report["products"]["left_out"])
-		self.assertEqual(self.get_pages(self.plain), [])
+		# Its price is the amount the buyer chooses: the page moves, never as "price on request".
+		self.assertNotIn(self.plain, report["products"]["left_out"])
+		self.assertEqual(len(self.get_pages(self.plain)), 1)
+		self.assertFalse(frappe.db.get_value("Item", self.plain, "custom_price_on_request"))
 
 
 class TestPages(MigrationCase):

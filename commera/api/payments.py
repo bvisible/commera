@@ -48,6 +48,7 @@ from commera.checkout_hooks import (
 
 # //// Neoffice — paying without a gateway, and the terms of sale (commera_b2b).
 from commera.commera_b2b.offline import (
+	GIFT_CARD,
 	is_offline,
 	place_offline_order,
 	remember_offline_choice,
@@ -59,6 +60,8 @@ from commera.commera_ecommerce.doctype.commera_cart.commera_cart import (
 	get_quantities_by_item_code,
 	get_session_cart,
 )
+from commera.commera_loyalty.cart import is_paid_by_gift_card  # //// Neoffice
+from commera.commera_loyalty.orders import get_amount_paid_by_card  # //// Neoffice
 from commera.commera_payment_gateways.connectors import (
 	PROFILE_DOCTYPE,
 	get_available_payment_modes,
@@ -234,6 +237,9 @@ def open_checkout(
 		return {"order_url": get_confirmation_url(quotation.name, payment_mode=COD_PAYMENT_MODE)}
 
 	gateway = resolve_payment_mode(payment_mode)
+	# //// Neoffice — a cart its gift card pays in full has no gateway to choose (commera_loyalty)
+	if payment_mode == GIFT_CARD and payment_methods == [GIFT_CARD]:
+		gateway = GIFT_CARD
 	if not gateway:
 		refuse_payment(
 			_("Please select a valid payment mode."),
@@ -306,6 +312,8 @@ def get_checkout_payment_methods(quotation, strict: bool = False) -> list[str]:
 		return payment_methods
 	if is_delivery_unavailable(quotation):
 		return []
+	if is_paid_by_gift_card(quotation):  # //// Neoffice — nothing left to charge (commera_loyalty)
+		return [GIFT_CARD]
 	return filter_payment_methods(quotation, payment_methods, strict)
 
 
@@ -620,7 +628,11 @@ def place_paid_order(quotation, payment_mode: str, gateway_amount=None, gateway_
 		note_checkout_changes(sales_order, changes)
 
 		# A cart discounted to nothing is settled at placement, so it is billed and paid like a charged one.
-		paid = flt(gateway_amount) > 0 or flt(sales_order.grand_total) <= 0
+		# //// Neoffice — what a gift card paid as money leaves nothing to collect for it (commera_loyalty)
+		paid = (
+			flt(gateway_amount) > 0
+			or flt(sales_order.grand_total) - get_amount_paid_by_card(sales_order) <= 0
+		)
 		if paid:
 			create_sales_invoice(sales_order, payment_mode, flt(gateway_amount), gateway_reference)
 

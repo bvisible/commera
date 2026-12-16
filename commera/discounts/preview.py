@@ -178,7 +178,13 @@ def get_preview_quotation(
 	for line in lines:
 		quotation.append(
 			"items",
-			{"item_code": line["item_code"], "qty": line["qty"], "warehouse": settings.ecommerce_warehouse},
+			{
+				"item_code": line["item_code"],
+				"qty": line["qty"],
+				"warehouse": settings.ecommerce_warehouse,
+				# //// Neoffice — the chosen amount of a gift card prices its line (commera_loyalty)
+				"custom_line_attributes": line.get("custom_line_attributes"),
+			},
 		)
 	use_fast_path = can_fast_price_preview([line["item_code"] for line in lines])
 	price_regular_lines(quotation, prices, set_all_prices=use_fast_path)

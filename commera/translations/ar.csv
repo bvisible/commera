@@ -3989,3 +3989,48 @@ We can't deliver this order to this address. Try another address or change your 
 We cannot deliver this order to this address. Change your cart or choose another address.,لا يمكن توصيل هذا الطلب إلى هذا العنوان. عدّل سلتك أو اختر عنوانًا آخر.
 Please choose a delivery option before placing your order.,يرجى اختيار طريقة التوصيل قبل تقديم طلبك.
 Delivery Option Required,طريقة التوصيل مطلوبة
+Gift Card,بطاقة الهدايا
+Paid by gift card,دُفع بواسطة بطاقة الهدايا
+A gift card pays in {0} only.,لا تصلح بطاقة الهدايا للدفع إلا بالعملة {0}.
+Thank you for your purchase. Here is your gift card.,شكرًا على طلبك. إليك بطاقة الهدايا الخاصة بك.
+"Code {0}, worth {1}",الرمز {0}، بقيمة {1}
+Valid until: {0},صالحة حتى: {0}
+Enter the code at checkout. It pays your orders until the balance is used up.,أدخِل الرمز عند إتمام الطلب. يسدّد طلباتك حتى يُستنفد الرصيد.
+Your gift card,بطاقة الهدايا الخاصة بك
+Your gift card {0} paid {1} of your order {2}.,بطاقة الهدايا {0} سدّدت {1} من طلبك {2}.
+Left on the card: {0},المتبقي في البطاقة: {0}
+Keep the code of the card: it pays your next orders until the balance is used up.,احتفظ برمز البطاقة: فهو يسدّد طلباتك القادمة حتى يُستنفد الرصيد.
+The card is now used up.,استُنفدت البطاقة.
+Your gift card: {0} left,بطاقة الهدايا الخاصة بك: المتبقي {0}
+This gift card is not valid yet.,بطاقة الهدايا هذه غير صالحة بعد.
+This gift card has expired.,انتهت صلاحية بطاقة الهدايا هذه.
+This gift card has no balance left.,لم يعد في بطاقة الهدايا هذه أي رصيد.
+Spent: {0}. Left on the card: {1}.,المصروف: {0}. المتبقي في البطاقة: {1}.
+Given back: {0}. Left on the card: {1}.,أُعيد: {0}. المتبقي في البطاقة: {1}.
+The account of this gift card's sale cannot take its payment.,الحساب المرتبط ببيع بطاقة الهدايا هذه لا يمكنه استلام الدفعة.
+Gift card {0} paid {1} of order {2},بطاقة الهدايا {0} سدّدت {1} من الطلب {2}
+Choose the amount of the gift card on its page.,اختر مبلغ بطاقة الهدايا من صفحتها.
+This gift card amount is not available.,مبلغ بطاقة الهدايا هذا غير متاح.
+Please try again,يُرجى المحاولة مرة أخرى.
+Gift card {0} has already been used: {1} of {2} is left on it. Its sale cannot be cancelled or returned.,بطاقة الهدايا {0} استُعملت من قبل: المتبقي عليها {1} من {2}. لا يمكن إلغاء بيعها أو إرجاعه.
+Gift card already used,بطاقة الهدايا مستعملة من قبل
+Voided: {0} took back the sale of this gift card.,أُلغي: قام {0} باسترداد بيع بطاقة الهدايا هذه.
+Given back: {0} no longer holds this gift card's sale back.,أُعيد: {0} لم يعد يحتجز بيع بطاقة الهدايا هذه.
+Commera Gift Card Settings,إعدادات بطاقات الهدايا في Commera
+Selling Gift Cards,بيع بطاقات الهدايا
+Gift Card Item,صنف بطاقة الهدايا
+Every paid sale of this item creates a gift card.,كل عملية بيع مدفوعة لهذا الصنف تُنشئ بطاقة هدايا.
+Amounts Offered,المبالغ المعروضة
+"Separated by commas: 25, 50, 100.",مفصولة بفواصل: 25، 50، 100.
+Let The Customer Choose The Amount,السماح للعميل باختيار المبلغ
+Valid For (Months),مدة الصلاحية (بالأشهر)
+Zero: the card never expires.,صفر: لا تنتهي صلاحية البطاقة أبدًا.
+Email With The Card,إرسال بريد إلكتروني مع البطاقة
+"Write the amounts of the gift card as numbers above zero, separated by commas.",اكتب مبالغ بطاقة الهدايا أرقامًا أكبر من صفر، مفصولة بفواصل.
+"Give at least one amount, or let the customer choose one.",أدخل مبلغًا واحدًا على الأقل، أو اترك للعميل حرية اختيار مبلغ.
+Gift cards,بطاقات الهدايا
+Buy a gift card,شراء بطاقة هدايا
+You have no gift card yet,ليست لديك بطاقة هدايا بعد
+A card you buy appears here with what is left on it.,تظهر هنا البطاقة التي تشتريها مع المتبقي عليها.
+Amount of the gift card,مبلغ بطاقة الهدايا
+Another amount,مبلغ آخر

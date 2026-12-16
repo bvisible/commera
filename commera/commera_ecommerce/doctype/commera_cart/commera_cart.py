@@ -5,6 +5,8 @@ from frappe.utils import create_batch
 from frappe.utils.data import add_days, cint, cstr, flt, get_datetime, now_datetime
 
 from commera.api.cart import validate_stock_available
+from commera.commera_loyalty.cart import apply_card_code, drop_card_code, get_card_states  # //// Neoffice
+from commera.commera_loyalty.product import check_card_line  # //// Neoffice
 from commera.discounts.allocations import get_allocations, get_price_discount_rows
 from commera.discounts.cart_context import get_cart_context
 from commera.discounts.codes import get_code_discount, normalize_code
@@ -88,6 +90,7 @@ class CommeraCart(Document):
 	def add_lines(self, lines: list[dict]):
 		for line in lines:
 			attributes = parse_attributes(line.get("attributes"))
+			check_card_line(line["item_code"], attributes)  # //// Neoffice — the gift card names its amount
 			qty = cint(line.get("qty") or 1)
 			selected = cint(line.get("selected", 1))
 			existing_line = next(
@@ -185,6 +188,9 @@ class CommeraCart(Document):
 		self.flags.dropped_codes = dropped
 
 	def add_discount_code(self, code: str):
+		# //// Neoffice — a gift card goes in the same field (commera_loyalty)
+		if apply_card_code(self, code):
+			return
 		codes = [applied_code for applied_code in get_discount_codes(self) if get_code_discount(applied_code)]
 		preview = self.get_quotation_preview()
 		# A code that does not combine still joins the cart: pricing keeps whichever saves the shopper more.
@@ -194,6 +200,8 @@ class CommeraCart(Document):
 		self.discount_codes = "\n".join([*codes, code])
 
 	def remove_discount_code(self, code: str):
+		if drop_card_code(self, code):  # //// Neoffice (commera_loyalty)
+			return
 		code = normalize_code(code)
 		self.discount_codes = "\n".join(name for name in get_discount_codes(self) if name != code)
 
@@ -225,7 +233,12 @@ class CommeraCart(Document):
 			"attributes": parse_attributes(self.attributes),
 			"market": self.market,
 			"currency": quotation.currency,
-			"discount_codes": [*get_code_states(quotation), *(self.flags.dropped_codes or [])],
+			# //// Neoffice — the gift card is listed with the codes (commera_loyalty)
+			"discount_codes": [
+				*get_code_states(quotation),
+				*get_card_states(self, quotation),
+				*(self.flags.dropped_codes or []),
+			],
 			"automatic_discounts": get_automatic_discounts(quotation),
 			"discounts": get_price_discount_rows(quotation),
 			"lines": [
@@ -242,6 +255,7 @@ class CommeraCart(Document):
 	def get_quotation_preview(self, lines: list | None = None):
 		lines = self.get_payable_lines() if lines is None else lines
 		fields = {**frappe.parse_json(self.plugin_fields or "{}"), "custom_cart_attributes": self.attributes}
+		fields["custom_gift_card"] = self.get("custom_gift_card")  # //// Neoffice (commera_loyalty)
 		return get_preview_quotation(get_preview_lines(lines), self.discount_codes, self.user, fields=fields)
 
 	def update_quotation(self, quotation):
@@ -262,6 +276,7 @@ class CommeraCart(Document):
 		quotation.set("items", items)
 		quotation.custom_discount_codes = self.discount_codes
 		quotation.custom_cart_attributes = self.attributes
+		quotation.custom_gift_card = self.get("custom_gift_card")  # //// Neoffice (commera_loyalty)
 		quotation.update(frappe.parse_json(self.plugin_fields or "{}"))
 
 	def set_attributes(self, values: dict):
@@ -279,7 +294,11 @@ class CommeraCart(Document):
 
 
 def get_preview_lines(rows: list) -> list[dict]:
-	return [{"item_code": row.item_code, "qty": row.qty} for row in rows]
+	# //// Neoffice — a line's attributes price it too: the chosen amount of a gift card (commera_loyalty)
+	return [
+		{"item_code": row.item_code, "qty": row.qty, "custom_line_attributes": row.get("attributes")}
+		for row in rows
+	]
 
 
 def get_quantities_by_item_code(rows: list) -> dict[str, int]:
@@ -428,9 +447,10 @@ def clear_ordered_cart(quotation, shopper: str | None):
 	cart_name = frappe.qb.from_(cart).select(cart.name).where(condition).run(pluck=True)
 	if not cart_name:
 		return
+	# //// Neoffice — the gift card leaves the cart with the order (commera_loyalty)
 	frappe.qb.update(cart).set(cart.discount_codes, None).set(cart.attributes, None).set(
-		cart.revision, cart.revision + 1
-	).where(cart.name == cart_name[0]).run()
+		cart.custom_gift_card, None
+	).set(cart.revision, cart.revision + 1).where(cart.name == cart_name[0]).run()
 	# The webhook can place the order while the shopper never comes back to sync the browser cart.
 	remove_ordered_quantities(cart_name[0], quotation.get("items") or [])
 

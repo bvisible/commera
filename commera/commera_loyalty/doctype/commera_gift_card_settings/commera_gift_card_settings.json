@@ -1,0 +1,89 @@
+{
+ "actions": [],
+ "allow_rename": 0,
+ "creation": "2026-12-16 00:00:00.000000",
+ "doctype": "DocType",
+ "engine": "InnoDB",
+ "field_order": [
+  "sale_section",
+  "gift_card_item",
+  "amounts",
+  "allow_custom_amount",
+  "valid_months",
+  "notification"
+ ],
+ "fields": [
+  {
+   "fieldname": "sale_section",
+   "fieldtype": "Section Break",
+   "label": "Selling Gift Cards"
+  },
+  {
+   "fieldname": "gift_card_item",
+   "fieldtype": "Link",
+   "label": "Gift Card Item",
+   "options": "Item",
+   "description": "Every paid sale of this item creates a gift card."
+  },
+  {
+   "fieldname": "amounts",
+   "fieldtype": "Data",
+   "label": "Amounts Offered",
+   "description": "Separated by commas: 25, 50, 100."
+  },
+  {
+   "fieldname": "allow_custom_amount",
+   "fieldtype": "Check",
+   "label": "Let The Customer Choose The Amount"
+  },
+  {
+   "fieldname": "valid_months",
+   "fieldtype": "Int",
+   "label": "Valid For (Months)",
+   "default": "0",
+   "description": "Zero: the card never expires."
+  },
+  {
+   "fieldname": "notification",
+   "fieldtype": "Link",
+   "label": "Email With The Card",
+   "options": "Notification"
+  }
+ ],
+ "grid_page_length": 50,
+ "index_web_pages_for_search": 1,
+ "issingle": 1,
+ "links": [],
+ "modified": "2026-12-16 00:00:00.000000",
+ "modified_by": "Administrator",
+ "module": "Commera Loyalty",
+ "name": "Commera Gift Card Settings",
+ "owner": "Administrator",
+ "permissions": [
+  {
+   "create": 1,
+   "delete": 1,
+   "email": 1,
+   "print": 1,
+   "read": 1,
+   "role": "System Manager",
+   "share": 1,
+   "write": 1
+  },
+  {
+   "create": 1,
+   "delete": 1,
+   "email": 1,
+   "print": 1,
+   "read": 1,
+   "role": "Commera Admin",
+   "share": 1,
+   "write": 1
+  }
+ ],
+ "row_format": "Dynamic",
+ "rows_threshold_for_grid_search": 20,
+ "sort_field": "creation",
+ "sort_order": "DESC",
+ "states": []
+}

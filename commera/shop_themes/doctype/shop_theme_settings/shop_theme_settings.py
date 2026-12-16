@@ -71,6 +71,12 @@ DEFAULT_ROUTES = [
 		"template_path": "pages/account/wishlist.html",
 		"requires_auth": 1,
 	},
+	# //// Neoffice — the shopper's gift cards (commera_loyalty).
+	{
+		"url_pattern": r"^account/gift-cards$",
+		"template_path": "pages/account/gift_cards.html",
+		"requires_auth": 1,
+	},
 	{
 		"url_pattern": r"^account/address$",
 		"template_path": "pages/account/address.html",

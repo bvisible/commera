@@ -1,0 +1,194 @@
+# //// Neoffice — added file (no upstream equivalent). A gift card on the shop's orders (commera_loyalty).
+"""The card is spent once, when the order is placed, and given back when the order is cancelled.
+
+A card sold without VAT pays as a payment (the order keeps its full price and a journal entry books the card),
+any other card is a discount: the same rule as the till's.
+"""
+
+from unittest.mock import patch
+
+import frappe
+from frappe.custom.doctype.custom_field.custom_field import create_custom_field
+from frappe.utils.data import flt
+
+from commera.api.admin.fulfilment import get_order_due
+from commera.api.admin.payments import save_payment_integration
+from commera.api.payments import place_order
+from commera.commera_loyalty import emails
+from commera.core import COD_PAYMENT_MODE
+from commera.tests import test_payment_hooks as hooks
+from commera.tests.test_gift_cards import GiftCardCartCase, balance_of, make_card
+from commera.tests.test_offline_payments import make_staff
+from commera.tests.test_swiss_payments import ensure_bank_account
+
+LIABILITY = "ZZ Gift Cards Sold"
+GATEWAY = "Wire Transfer"  # a mode of payment ERPNext ships with
+
+
+class GiftCardOrderCase(GiftCardCartCase):
+	def setUp(self):
+		super().setUp()
+		ensure_bank_account()
+		# A gateway's money is booked on the account of its Mode of Payment.
+		mode = frappe.get_doc("Mode of Payment", GATEWAY)
+		if not any(row.company == hooks.COMPANY for row in mode.accounts):
+			account = {"company": hooks.COMPANY, "default_account": hooks.DEFAULT_CASH_ACCOUNT}
+			mode.append("accounts", account)
+			mode.save(ignore_permissions=True)
+
+	def place(self, card, mode=COD_PAYMENT_MODE, gateway_amount=None):
+		"""Placed as the gateway's webhook or the confirmation page does, with no rights of its own."""
+		quotation = self.with_card(card)
+		frappe.set_user("Guest")
+		order = place_order(quotation, mode, gateway_amount, "ZZ-REF" if gateway_amount else None)
+		frappe.set_user("Administrator")
+		return frappe.get_doc("Sales Order", order.name)
+
+	def cancel(self, order):
+		frappe.set_user(make_staff())
+		frappe.get_doc("Sales Order", order.name).cancel()
+		frappe.set_user("Administrator")
+
+	def total(self) -> float:
+		return flt(self.quotation.rounded_total or self.quotation.grand_total)
+
+	def invoice_of(self, order):
+		name = frappe.db.get_value(
+			"Sales Invoice Item", {"sales_order": order.name, "docstatus": 1}, "parent"
+		)
+		return name and frappe.get_doc("Sales Invoice", name)
+
+
+class TestGiftCardAsDiscount(GiftCardOrderCase):
+	def test_the_order_takes_the_card_once(self):
+		card = make_card(30)
+		order = self.place(card)
+		self.assertEqual(order.custom_gift_card, card.name)
+		self.assertEqual(flt(order.grand_total, 2), flt(self.total() - 30, 2))
+		self.assertEqual(balance_of(card), 0)
+		self.assertFalse(order.custom_gift_card_journal)
+
+	def test_the_holder_is_written_to_after_the_commit(self):
+		card = make_card(30)
+		with patch("frappe.enqueue") as enqueue:
+			order = self.place(card)
+		calls = [c.kwargs for c in enqueue.call_args_list if c.args and c.args[0] == emails.send_balance]
+		sent = [(c["order"], c["spent"], c["left"], c["enqueue_after_commit"]) for c in calls]
+		self.assertEqual(sent, [(order.name, 30, 0, True)])
+
+	def test_a_card_pays_only_what_the_order_costs(self):
+		card = make_card(self.total() + 40)
+		order = self.place(card, "Gift Card")
+		self.assertEqual(flt(order.grand_total), 0)
+		self.assertEqual(balance_of(card), 40)
+		self.assertEqual(flt(self.invoice_of(order).outstanding_amount), 0)
+
+	def test_the_gateway_charges_the_rest_and_the_invoice_is_paid(self):
+		card = make_card(30)
+		order = self.place(card, GATEWAY, self.total() - 30)
+		self.assertEqual(flt(self.invoice_of(order).outstanding_amount), 0)
+
+	def test_a_cancelled_order_gives_the_card_back(self):
+		card = make_card(100)
+		order = self.place(card)
+		self.cancel(order)
+		self.assertEqual(balance_of(card), 100)
+
+	def test_a_duplicate_of_the_order_takes_neither_the_card_nor_its_discount(self):
+		card = make_card(100)
+		order = self.place(card)
+		frappe.set_user(make_staff())
+		copy = frappe.copy_doc(order)
+		copy.insert()
+		frappe.set_user("Administrator")
+		self.assertFalse(copy.custom_gift_card)
+		self.assertEqual(flt(copy.grand_total, 2), self.total())
+
+
+class TestGiftCardAsPayment(GiftCardOrderCase):
+	@classmethod
+	def setUpClass(cls):
+		# Before the transaction of the tests starts: a column commits.
+		for fieldname, fieldtype, options in (
+			("pos_next_origin", "Select", "\nSold with VAT\nSold without VAT"),
+			("pos_next_sale_account", "Link", "Account"),
+		):
+			if not frappe.get_meta("Coupon Code").has_field(fieldname):
+				create_custom_field(
+					"Coupon Code",
+					{"fieldname": fieldname, "label": fieldname, "fieldtype": fieldtype, "options": options},
+				)
+		super().setUpClass()
+
+	def sold_without_vat(self, amount):
+		company = self.quotation.company
+		account = frappe.db.get_value("Account", {"company": company, "account_name": LIABILITY})
+		if not account:
+			parent = frappe.db.get_value(
+				"Account", {"company": company, "root_type": "Liability", "is_group": 1}
+			)
+			account = (
+				frappe.get_doc(
+					{
+						"doctype": "Account",
+						"account_name": LIABILITY,
+						"parent_account": parent,
+						"company": company,
+					}
+				)
+				.insert(ignore_permissions=True)
+				.name
+			)
+		card = make_card(amount)
+		values = {"pos_next_origin": "Sold without VAT", "pos_next_sale_account": account}
+		frappe.db.set_value("Coupon Code", card.name, values)
+		card.account = account
+		return card
+
+	def test_the_order_keeps_its_price_and_the_journal_books_the_card(self):
+		card = self.sold_without_vat(30)
+		order = self.place(card)
+		self.assertEqual(flt(order.rounded_total or order.grand_total, 2), self.total())
+		self.assertEqual(flt(order.discount_amount), 0)
+		journal = frappe.get_doc("Journal Entry", order.custom_gift_card_journal)
+		self.assertEqual(journal.docstatus, 1)
+		debits = {row.account: flt(row.debit) for row in journal.accounts if flt(row.debit)}
+		self.assertEqual(debits, {card.account: 30})
+		self.assertEqual(balance_of(card), 0)
+		self.assertEqual(flt(get_order_due(order), 2), flt(self.total() - 30, 2))
+
+	def test_the_invoice_of_a_gateway_order_takes_the_card(self):
+		card = self.sold_without_vat(30)
+		order = self.place(card, GATEWAY, self.total() - 30)
+		invoice = self.invoice_of(order)
+		self.assertEqual(flt(invoice.outstanding_amount), 0)
+		self.assertEqual(flt(invoice.rounded_total or invoice.grand_total, 2), self.total())
+
+	def test_a_card_covering_the_order_leaves_nothing_to_pay(self):
+		card = self.sold_without_vat(self.total() + 10)
+		order = self.place(card, "Gift Card")
+		self.assertEqual(flt(self.invoice_of(order).outstanding_amount), 0)
+		self.assertEqual(balance_of(card), 10)
+
+	def test_a_transfer_order_asks_for_the_rest_only(self):
+		save_payment_integration("transfer_before_shipping", 1, {})
+		card = self.sold_without_vat(30)
+		order = self.place(card, "Transfer Before Shipping")
+		frappe.set_user("Guest")
+		from commera.commera_b2b.offline import hold_for_payment
+		from commera.core import system_user_session
+
+		with system_user_session():
+			hold_for_payment(frappe.get_doc("Sales Order", order.name))
+		frappe.set_user("Administrator")
+		asked = frappe.db.get_value(
+			"Payment Request", {"reference_name": order.name, "docstatus": 1}, "grand_total"
+		)
+		self.assertEqual(flt(asked, 2), flt(self.total() - 30, 2))
+
+	def test_cancelling_the_order_cancels_the_journal_and_gives_the_card_back(self):
+		card = self.sold_without_vat(30)
+		order = self.place(card)
+		self.cancel(order)
+		self.assertEqual(frappe.db.get_value("Journal Entry", order.custom_gift_card_journal, "docstatus"), 2)
+		self.assertEqual(balance_of(card), 30)

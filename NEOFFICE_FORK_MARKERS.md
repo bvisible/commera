@@ -45,6 +45,7 @@ Upstream asks Frappe 16; `version-15` runs on Frappe 15 through the shims of `co
 | `commera/commera_swiss_payments/doctype/twint_gateway_settings/twint_gateway_settings.json` | **Added file** (JSON takes no comment). A single doctype with one field, `enabled`: the switch of this Swiss gateway; its credentials stay in the payments app. | Nothing upstream to merge with. |
 | `commera/commera_b2b/doctype/transfer_before_shipping_payment_settings/transfer_before_shipping_payment_settings.json` | **Added file** (JSON takes no comment). The settings of one offline payment method: audience, payment terms. | Nothing upstream to merge with. |
 | `commera/commera_b2b/doctype/on_account_payment_settings/on_account_payment_settings.json` | **Added file** (JSON takes no comment). The settings of one offline payment method: audience, payment terms. | Nothing upstream to merge with. |
+| `commera/commera_loyalty/doctype/commera_gift_card_settings/commera_gift_card_settings.json` | **Added file** (JSON takes no comment). The settings of the shop's gift cards: the item sold as a card, the amounts offered, how long a card is valid, the e-mails. The cards themselves stay ERPNext's `Coupon Code`. | Nothing upstream to merge with. |
 | `commera/modules.txt` | Two lines, `Commera Swiss Payments` and `Commera B2B`, the modules of the Swiss gateways and of the offline payments (a module list takes no comment). | Keep the lines. |
 
 ### Build artifacts — mark the SOURCE, never the artifact

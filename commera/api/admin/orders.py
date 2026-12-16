@@ -23,6 +23,7 @@ from commera.api.admin.fulfilment import (
 from commera.api.admin.inventory import get_inventory
 from commera.api.admin.plugins import query_deliveries
 from commera.api.shipping import get_order_charge_lines
+from commera.commera_loyalty.orders import get_card_fields  # //// Neoffice
 from commera.compat import make_delivery_note
 from commera.core import latest_committed_reads
 from commera.discounts.allocations import get_allocations, get_discount_rows, get_order_discount_rows
@@ -1021,6 +1022,8 @@ def read_orders(order_names: list, extra_fields: list | tuple = (), *, include_t
 	if not order_names:
 		return {}
 
+	# //// Neoffice — what a gift card paid is read with the order: no query of its own (commera_loyalty)
+	extra_fields = [*extra_fields, *get_card_fields()]
 	orders = {
 		cstr(order.name): order
 		for order in frappe.get_all(

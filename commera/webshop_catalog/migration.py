@@ -48,6 +48,7 @@ STEPS = (
 	"reviews",
 )
 THEME_SETTINGS = "Commera Standard Settings"
+CARD_SETTINGS = "Commera Gift Card Settings"
 SHOP_COLLECTION = "Item Collection"
 CATEGORIES_URL = f"/{listing.CATEGORIES_PATH}"
 JOURNAL_FIELD = "custom_webshop_migration_journal"
@@ -233,8 +234,34 @@ def run_settings(journal, included, left_out) -> dict:
 		done["products_per_page"] = size
 	if count := copy_trust_items(journal):
 		done["custom_trust_items"] = count
+	if card := copy_gift_card_settings(journal, webshop):
+		done["gift_card_item"] = card["gift_card_item"]
 	frappe.clear_document_cache("Commera Settings", "Commera Settings")
 	return {"set": done, "theme": set_picture_settings(journal, webshop)}
+
+
+def copy_gift_card_settings(journal: dict, webshop: dict) -> dict:
+	"""The old shop's gift card (item, amounts, validity, e-mail), where Commera has no card item yet."""
+	settings = frappe.get_doc(CARD_SETTINGS)
+	if settings.gift_card_item or not frappe.get_meta("Website Item").has_field("is_gift_card"):
+		return {}
+	item = frappe.db.get_value("Website Item", {"is_gift_card": 1, "published": 1}, "item_code")
+	if not item:
+		return {}
+	amounts = []
+	if frappe.db.exists("DocType", "Gift Card Amount"):
+		amounts = sorted(flt(amount) for amount in frappe.get_all("Gift Card Amount", pluck="amount"))
+	wanted = {
+		"gift_card_item": item,
+		"amounts": ",".join(f"{amount:g}" for amount in amounts),
+		"allow_custom_amount": cint(webshop.get("enable_custom_amount")),
+		"valid_months": cint(webshop.get("number_of_valid_months")),
+		"notification": webshop.get("gift_card_notification"),
+	}
+	journal["gift_card_settings"] = {fieldname: settings.get(fieldname) for fieldname in wanted}
+	settings.update(wanted)
+	settings.save(ignore_permissions=True)
+	return wanted
 
 
 def copy_page_size(journal: dict, webshop: dict) -> str | None:
@@ -341,6 +368,9 @@ def get_webshop_settings() -> dict:
 			"enable_stock_filter",
 			"stock_filter_default_checked",
 			"products_per_page",
+			"enable_custom_amount",
+			"number_of_valid_months",
+			"gift_card_notification",
 			"login_required_to_view_products",
 			"maintenance_webshop",
 		)
@@ -482,9 +512,14 @@ def flag_price_on_request(journal: dict, included: list[dict]) -> int:
 	if not frappe.get_meta("Item").has_field("custom_price_on_request"):
 		return 0
 	count = 0
+	# A gift card has no listed price either: the buyer chooses the amount, so it is never "on request".
+	gift_cards = set()
+	if frappe.get_meta("Website Item").has_field("is_gift_card"):
+		gift_cards = set(frappe.get_all("Website Item", filters={"is_gift_card": 1}, pluck="item_code"))
 	for group in included:
 		for item_code in (group["blockers"].get("no_public_price") or {}).get("item_codes", []):
-			count += set_value(journal, "Item", item_code, "custom_price_on_request", 1)
+			if item_code not in gift_cards:
+				count += set_value(journal, "Item", item_code, "custom_price_on_request", 1)
 	return count
 
 
@@ -1404,6 +1439,9 @@ def undo_settings(journal: dict) -> dict:
 			frappe.db.set_single_value(THEME_SETTINGS, fieldname, old)
 		clear_theme_cache()
 	frappe.db.delete(TRUST, {"name": ["in", journal.pop("settings_rows", {}).get("trust", [])]})
+	if card_settings := journal.pop("gift_card_settings", None):
+		frappe.db.set_single_value(CARD_SETTINGS, card_settings)
+		frappe.clear_document_cache(CARD_SETTINGS, CARD_SETTINGS)
 	frappe.clear_document_cache("Commera Settings", "Commera Settings")
 	return {"restored": sorted(journal.get("settings", {}))}
 

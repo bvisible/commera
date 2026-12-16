@@ -384,6 +384,7 @@ doc_events = {
 		"before_insert": [
 			"commera.order_access.set_default_payment_mode",  # //// Neoffice
 			"commera.discounts.pricing.drop_copied_discounts",
+			"commera.commera_loyalty.orders.prepare_order",  # //// Neoffice — the gift card (commera_loyalty)
 		],
 		"before_validate": "commera.discounts.pricing.remove_code_discounts",
 		"validate": [
@@ -392,6 +393,7 @@ doc_events = {
 		],
 		"after_insert": "commera.discounts.usage.record_discount_uses",
 		"on_submit": [
+			"commera.commera_loyalty.orders.spend_card",  # //// Neoffice — the card is spent once
 			"commera.utils.update_so_status_from_related_doc",
 			"commera.plugin_events.on_sales_order_stock_reservation",
 			"commera.storefront_cache.bump_stock",
@@ -401,6 +403,7 @@ doc_events = {
 			"commera.plugin_events.on_sales_order_cancel",
 			"commera.plugin_events.on_sales_order_stock_reservation",
 			"commera.storefront_cache.bump_stock",
+			"commera.commera_loyalty.orders.give_card_back",  # //// Neoffice
 		],
 		"on_update_after_submit": [
 			"commera.plugin_events.on_sales_order_update_after_submit",
@@ -409,6 +412,8 @@ doc_events = {
 		"on_change": "commera.doc_events.sales_order.on_change",
 		"on_trash": "commera.doc_events.sales_order.on_trash",
 	},
+	# //// Neoffice — a cancelled journal of a gift card gives the card its balance back (commera_loyalty)
+	"Journal Entry": {"on_cancel": "commera.commera_loyalty.orders.give_back_for_journal"},
 	"Stock Ledger Entry": {
 		"after_insert": [
 			"commera.jobs.send_product_back_in_stock_email",
@@ -607,18 +612,24 @@ doc_events = {
 		"before_validate": [
 			"commera.discounts.pricing.remove_code_discounts",
 			"commera.commera_b2b.offline.take_order_terms",
+			"commera.commera_loyalty.orders.take_card_advance",  # //// Neoffice — the gift card's journal
 		],
 		"validate": [
 			"commera.discounts.pricing.apply_code_discounts",
 			"commera.paid_checkout.restore_accepted_addresses",
 		],
-		"on_submit": "commera.utils.update_so_status_from_related_doc",
+		"on_submit": [
+			"commera.utils.update_so_status_from_related_doc",
+			"commera.commera_loyalty.sales.on_invoice_submit",  # //// Neoffice — the gift cards of the sale
+		],
+		"on_cancel": "commera.commera_loyalty.sales.on_invoice_cancel",  # //// Neoffice
 	},
 	# //// Neoffice — money booked for a transfer order releases it (commera_b2b)
 	"Payment Entry": {
 		"on_submit": [
 			"commera.doc_events.payment_entry.on_submit",
 			"commera.commera_b2b.offline.release_orders_paid_by",
+			"commera.commera_loyalty.sales.mint_paid_by",  # //// Neoffice — the gift cards of a paid sale
 		]
 	},
 	"Translation": {
@@ -653,6 +664,10 @@ jinja = {
 	"methods": [
 		"commera.analytics.ai_referrers.get_ai_assistant_sources",
 		"commera.branding.get_brand_assets",
+		# //// Neoffice — the gift card's page and the account's list of cards (commera_loyalty).
+		"commera.commera_loyalty.product.get_gift_card_offer",
+		"commera.commera_loyalty.product.get_gift_card_url",
+		"commera.commera_loyalty.account.get_my_gift_cards",
 		"commera.builder_themes.head.commera_builder_head",
 		"commera.guest.is_guest_checkout_enabled",
 		"commera.localization.cart_currency.get_cart_currency",
