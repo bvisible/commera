@@ -18,9 +18,15 @@ from commera.roles import COMMERA_ADMIN
 TRANSFER = "Transfer Before Shipping"
 ACCOUNT = "On Account"
 GIFT_CARD = "Gift Card"  # a cart its gift card pays in full (commera_loyalty): nothing to charge
-OFFLINE_METHODS = (TRANSFER, ACCOUNT, GIFT_CARD)
+LOYALTY = "Loyalty Points"  # a cart the shopper's points pay in full (commera_loyalty)
+OFFLINE_METHODS = (TRANSFER, ACCOUNT, GIFT_CARD, LOYALTY)
 # The buyer reads these names on the checkout, translated by sdk/checkout.py: listed for the template.
-METHOD_TITLES = (_lt("Transfer Before Shipping"), _lt("On Account"), _lt("Gift Card"))
+METHOD_TITLES = (
+	_lt("Transfer Before Shipping"),
+	_lt("On Account"),
+	_lt("Gift Card"),
+	_lt("Loyalty Points"),
+)
 # The method the buyer chose on the checkout, kept on the cart until the confirmation places it.
 CHOICE_FIELD = "custom_offline_method"
 SETTLING_ROLES = ("Accounts User", "Accounts Manager", "Sales User", "Sales Manager", "System Manager")
@@ -64,6 +70,8 @@ def get_payment_detail(method: str) -> str:
 		return _("Payable on account")
 	if method == GIFT_CARD:
 		return _("Paid by gift card")
+	if method == LOYALTY:
+		return _("Paid with loyalty points")
 	settings = get_method_settings(method)
 	return (settings and settings.get("instructions")) or _("To be paid by bank transfer before shipping")
 

@@ -385,6 +385,7 @@ doc_events = {
 			"commera.order_access.set_default_payment_mode",  # //// Neoffice
 			"commera.discounts.pricing.drop_copied_discounts",
 			"commera.commera_loyalty.orders.prepare_order",  # //// Neoffice — the gift card (commera_loyalty)
+			"commera.commera_loyalty.points_orders.prepare_order",  # //// Neoffice
 		],
 		"before_validate": "commera.discounts.pricing.remove_code_discounts",
 		"validate": [
@@ -394,6 +395,7 @@ doc_events = {
 		"after_insert": "commera.discounts.usage.record_discount_uses",
 		"on_submit": [
 			"commera.commera_loyalty.orders.spend_card",  # //// Neoffice — the card is spent once
+			"commera.commera_loyalty.points_orders.hold_points",  # //// Neoffice — until the invoice
 			"commera.utils.update_so_status_from_related_doc",
 			"commera.plugin_events.on_sales_order_stock_reservation",
 			"commera.storefront_cache.bump_stock",
@@ -404,6 +406,7 @@ doc_events = {
 			"commera.plugin_events.on_sales_order_stock_reservation",
 			"commera.storefront_cache.bump_stock",
 			"commera.commera_loyalty.orders.give_card_back",  # //// Neoffice
+			"commera.commera_loyalty.points_orders.release_on_cancel",  # //// Neoffice
 		],
 		"on_update_after_submit": [
 			"commera.plugin_events.on_sales_order_update_after_submit",
@@ -613,6 +616,7 @@ doc_events = {
 			"commera.discounts.pricing.remove_code_discounts",
 			"commera.commera_b2b.offline.take_order_terms",
 			"commera.commera_loyalty.orders.take_card_advance",  # //// Neoffice — the gift card's journal
+			"commera.commera_loyalty.points_orders.redeem_on_invoice",  # //// Neoffice — ERPNext books the points
 		],
 		"validate": [
 			"commera.discounts.pricing.apply_code_discounts",
@@ -621,8 +625,13 @@ doc_events = {
 		"on_submit": [
 			"commera.utils.update_so_status_from_related_doc",
 			"commera.commera_loyalty.sales.on_invoice_submit",  # //// Neoffice — the gift cards of the sale
+			"commera.commera_loyalty.points_orders.hold_again",  # //// Neoffice — what is left to bill
 		],
-		"on_cancel": "commera.commera_loyalty.sales.on_invoice_cancel",  # //// Neoffice
+		"on_update": "commera.commera_loyalty.points_orders.hold_again_for_draft",  # //// Neoffice
+		"on_cancel": [  # //// Neoffice
+			"commera.commera_loyalty.sales.on_invoice_cancel",
+			"commera.commera_loyalty.points_orders.hold_again",
+		],
 	},
 	# //// Neoffice — money booked for a transfer order releases it (commera_b2b)
 	"Payment Entry": {
@@ -668,6 +677,8 @@ jinja = {
 		"commera.commera_loyalty.product.get_gift_card_offer",
 		"commera.commera_loyalty.product.get_gift_card_url",
 		"commera.commera_loyalty.account.get_my_gift_cards",
+		"commera.commera_loyalty.points.get_my_points",  # //// Neoffice — the loyalty points
+		"commera.commera_loyalty.points.get_earn_estimate",  # //// Neoffice
 		"commera.builder_themes.head.commera_builder_head",
 		"commera.guest.is_guest_checkout_enabled",
 		"commera.localization.cart_currency.get_cart_currency",

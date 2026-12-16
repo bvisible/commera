@@ -24,6 +24,7 @@ from commera.api.admin.inventory import get_inventory
 from commera.api.admin.plugins import query_deliveries
 from commera.api.shipping import get_order_charge_lines
 from commera.commera_loyalty.orders import get_card_fields  # //// Neoffice
+from commera.commera_loyalty.points import as_discount_rows  # //// Neoffice
 from commera.compat import make_delivery_note
 from commera.core import latest_committed_reads
 from commera.discounts.allocations import get_allocations, get_discount_rows, get_order_discount_rows
@@ -820,11 +821,16 @@ def get_order_charges(order):
 	cod_charge = flt(charge_lines["cod_charge"], precision)
 	plugin_fees = charge_lines["plugin_fees"]
 	plugin_fee_total = flt(sum(fee["amount"] for fee in plugin_fees), precision)
+	loyalty = flt(charge_lines["loyalty"], precision)  # //// Neoffice — the points' line, below zero
 	return {
+		"loyalty": loyalty,  # //// Neoffice
 		"shipping": shipping,
 		"cod_charge": cod_charge,
 		"plugin_fees": plugin_fees,
-		"tax": flt(flt(order.total_taxes_and_charges) - shipping - cod_charge - plugin_fee_total, precision),
+		# //// Neoffice — the points are not a tax
+		"tax": flt(
+			flt(order.total_taxes_and_charges) - shipping - cod_charge - plugin_fee_total - loyalty, precision
+		),
 	}
 
 
@@ -863,7 +869,8 @@ def get_order(sales_order: str):
 		"total": flt(order.total),
 		"net_total": flt(order.net_total),
 		"shipping": charges["shipping"],
-		"order_discounts": get_order_discount_rows(order),
+		# //// Neoffice — the order read here has no tax rows: the points come from its charges
+		"order_discounts": [*get_order_discount_rows(order), *as_discount_rows(-charges["loyalty"])],
 		"shipping_discounts": get_discount_rows(allocations, ("Shipping",)),
 		# The delivery option the shopper actually chose and paid for. Empty on an order placed
 		# before the shipping connector was installed, or one that took the flat Shipping Rule.

@@ -22514,3 +22514,116 @@ msgstr "Null: Die Karte läuft nie ab."
 #: commera/commera_ecommerce/doctype/commera_settings/commera_settings.py
 msgid "This site already keeps real accounts. Demo data would overwrite its setup."
 msgstr "Diese Website enthält bereits echte Buchungen. Demodaten würden ihre Einrichtung überschreiben."
+
+#: commera/themes/commera_standard/pages/account/loyalty_points.html:21
+msgid "Adjustment"
+msgstr "Anpassung"
+
+#. Name of a DocType
+#: commera/commera_loyalty/doctype/commera_loyalty_settings/commera_loyalty_settings.json:46
+msgid "Commera Loyalty Settings"
+msgstr "Commera Treue-Einstellungen"
+
+#: commera/themes/commera_standard/sections/main_product.html:64
+#, python-brace-format
+msgid "Earn {0} points with this purchase."
+msgstr "Mit diesem Einkauf sammeln Sie {0} Treuepunkte."
+
+#: commera/commera_loyalty/doctype/commera_loyalty_settings/commera_loyalty_settings.py:15
+msgid "Give the program an expense account and a conversion factor to offer points."
+msgstr "Geben Sie dem Programm ein Aufwandkonto und einen Umrechnungsfaktor, damit es Punkte anbieten kann."
+
+#: commera/themes/commera_standard/pages/account/loyalty_points.html:19
+#, python-brace-format
+msgid "Held for order {0}"
+msgstr "Für Bestellung {0} reserviert"
+
+#. Label of a Check field in DocType 'Commera Loyalty Settings'
+#: commera/commera_loyalty/doctype/commera_loyalty_settings/commera_loyalty_settings.json:23
+msgid "Let Customers See And Spend Their Points"
+msgstr "Kunden erlauben, ihre Punkte zu sehen und einzulösen"
+
+#. Label of a Section Break field in DocType 'Commera Loyalty Settings'
+#: commera/commera_b2b/offline.py:28
+#: commera/commera_loyalty/doctype/commera_loyalty_settings/commera_loyalty_settings.json:17
+msgid "Loyalty Points"
+msgstr "Treuepunkte"
+
+#: commera/commera_loyalty/points.py:106 commera/commera_loyalty/points.py:160
+#: commera/themes/commera_standard/components/account_shell.html:9
+#: commera/themes/commera_standard/pages/account/loyalty_points.html:8
+#: commera/themes/commera_standard/pages/account/loyalty_points.py:11
+msgid "Loyalty points"
+msgstr "Treuepunkte"
+
+#. Label of a Link field in DocType 'Commera Loyalty Settings'
+#: commera/commera_loyalty/doctype/commera_loyalty_settings/commera_loyalty_settings.json:29
+msgid "Loyalty Program"
+msgstr "Treueprogramm"
+
+#: commera/commera_b2b/offline.py:74
+msgid "Paid with loyalty points"
+msgstr "Mit Treuepunkten bezahlt"
+
+#: commera/themes/commera_standard/components/order_summary.html:57
+msgid "Remove loyalty points"
+msgstr "Treuepunkte entfernen"
+
+#. Label of a Check field in DocType 'Commera Loyalty Settings'
+#: commera/commera_loyalty/doctype/commera_loyalty_settings/commera_loyalty_settings.json:36
+msgid "Show Visitors What A Purchase Earns"
+msgstr "Besuchern zeigen, was ein Einkauf einbringt"
+
+#. Description of the 'Loyalty Program' (Link) field in DocType 'Commera
+#. Loyalty Settings'
+#: commera/commera_loyalty/doctype/commera_loyalty_settings/commera_loyalty_settings.json:26
+msgid "The shop shows what a purchase earns with this program."
+msgstr "Der Shop zeigt, was ein Einkauf mit diesem Programm einbringt."
+
+#: commera/themes/commera_standard/components/order_summary.html:67
+#, python-brace-format
+msgid "This cart earns you {0} points."
+msgstr "Dieser Warenkorb bringt Ihnen {0} Treuepunkte."
+
+#: commera/themes/commera_standard/components/order_summary.html:63
+#, python-brace-format
+msgid "Use {0} points"
+msgstr "{0} Punkte einlösen"
+
+#: commera/themes/commera_standard/pages/account/loyalty_points.html:12
+#, python-brace-format
+msgid "Worth {0} at checkout."
+msgstr "Im Wert von {0} an der Kasse."
+
+#: commera/commera_loyalty/points.py:87
+msgid "You have no loyalty points to use."
+msgstr "Sie haben keine Treuepunkte zum Einlösen."
+
+#: commera/themes/commera_standard/pages/account/loyalty_points.html:31
+msgid "You have no points yet"
+msgstr "Sie haben noch keine Punkte."
+
+#: commera/commera_loyalty/points.py:89
+#: commera/commera_loyalty/points_orders.py:44
+#, python-brace-format
+msgid "You have {0} loyalty points."
+msgstr "Sie haben {0} Treuepunkte."
+
+#: commera/themes/commera_standard/components/order_summary.html:62
+#, python-brace-format
+msgid "You have {0} points."
+msgstr "Sie haben {0} Punkte."
+
+#: commera/themes/commera_standard/pages/account/loyalty_points.html:31
+msgid "Your purchases earn points that pay part of a later order."
+msgstr "Ihre Einkäufe bringen Punkte, die einen Teil einer späteren Bestellung bezahlen."
+
+#: commera/themes/commera_standard/pages/account/loyalty_points.html:10
+#, python-brace-format
+msgid "{0} points"
+msgstr "{0} Punkte"
+
+#: commera/themes/commera_standard/components/order_summary.html:56
+#, python-brace-format
+msgid "{0} points used"
+msgstr "{0} Punkte eingelöst"

@@ -565,6 +565,19 @@ function order_summary() {
 			return this.summary?.discounts ?? this.cart?.discounts ?? [];
 		},
 
+		// //// Neoffice — the shopper's loyalty points (commera_loyalty).
+		get loyalty() {
+			return this.cart?.loyalty ?? null;
+		},
+
+		async use_points(points) {
+			await save_change(
+				this,
+				() => commera.cart.use_points(points),
+				'points',
+			);
+		},
+
 		get cart_taxes() {
 			return this.summary ? [] : this.cart?.taxes ?? [];
 		},

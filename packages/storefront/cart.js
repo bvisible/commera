@@ -28,6 +28,11 @@ export async function remove_discount(code) {
 	return save_cart('cart.remove_discount_code', { code });
 }
 
+// //// Neoffice — the shopper's loyalty points on the cart; 0 gives them back to the balance.
+export async function use_points(points) {
+	return save_cart('neo_loyalty_points.set_cart_points', { points });
+}
+
 export async function go_to_checkout() {
 	const { path } = await post('cart.get_checkout_url');
 	globalThis.location.assign(path);

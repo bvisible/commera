@@ -40,6 +40,17 @@ def document_fields(insert_after: str) -> list[dict]:
 	return [{**field, "no_copy": 0} for field in fields]
 
 
+def points_fields(insert_after: str) -> list[dict]:
+	# Copied from the cart to its order (points_orders.py); ERPNext's own loyalty fields stay ERPNext's.
+	fields = [
+		card_field("custom_loyalty_points", "Shop Loyalty Points", insert_after, fieldtype="Int"),
+		card_field(
+			"custom_loyalty_amount", "Paid With Shop Points", "custom_loyalty_points", fieldtype="Currency"
+		),
+	]
+	return [{**field, "no_copy": 0} for field in fields]
+
+
 CUSTOM_FIELDS = {
 	# The cards the shop sold: by which invoice line, for how much, and what took them back (sales.py).
 	"Coupon Code": [
@@ -56,10 +67,12 @@ CUSTOM_FIELDS = {
 		card_field(
 			"custom_gift_card", "Gift Card", "discount_codes", fieldtype="Link", options="Coupon Code"
 		),
+		card_field("custom_loyalty_points", "Loyalty Points", "custom_gift_card", fieldtype="Int"),
 	],
-	"Quotation": document_fields("discount_amount"),
+	"Quotation": [*document_fields("discount_amount"), *points_fields("custom_gift_card_discount")],
 	"Sales Order": [
 		*document_fields("discount_amount"),
+		*points_fields("custom_gift_card_discount"),
 		card_field(
 			"custom_gift_card_journal",
 			"Gift Card Journal Entry",

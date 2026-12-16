@@ -20647,3 +20647,111 @@ msgstr "Zéro : la carte n'expire jamais."
 #: commera/commera_ecommerce/doctype/commera_settings/commera_settings.py
 msgid "This site already keeps real accounts. Demo data would overwrite its setup."
 msgstr "Ce site contient déjà de vraies écritures comptables. Les données de démonstration écraseraient sa configuration."
+
+#: commera/themes/commera_standard/pages/account/loyalty_points.html:21
+msgid "Adjustment"
+msgstr "Ajustement"
+
+#. Name of a DocType
+#: commera/commera_loyalty/doctype/commera_loyalty_settings/commera_loyalty_settings.json:46
+msgid "Commera Loyalty Settings"
+msgstr "Réglages de fidélité Commera"
+
+#: commera/themes/commera_standard/sections/main_product.html:64
+#, python-brace-format
+msgid "Earn {0} points with this purchase."
+msgstr "Gagnez {0} points avec cet achat."
+
+#: commera/commera_loyalty/doctype/commera_loyalty_settings/commera_loyalty_settings.py:15
+msgid "Give the program an expense account and a conversion factor to offer points."
+msgstr "Indiquez au programme un compte de charge et un facteur de conversion pour qu'il offre des points."
+
+#: commera/themes/commera_standard/pages/account/loyalty_points.html:19
+#, python-brace-format
+msgid "Held for order {0}"
+msgstr "Réservés pour la commande {0}"
+
+#. Label of a Check field in DocType 'Commera Loyalty Settings'
+#: commera/commera_loyalty/doctype/commera_loyalty_settings/commera_loyalty_settings.json:23
+msgid "Let Customers See And Spend Their Points"
+msgstr "Permettre aux clients de voir et d'utiliser leurs points"
+
+#. Label of a Section Break field in DocType 'Commera Loyalty Settings'
+#: commera/commera_b2b/offline.py:28
+#: commera/commera_loyalty/doctype/commera_loyalty_settings/commera_loyalty_settings.json:17
+msgid "Loyalty Points"
+msgstr "Points de fidélité"
+
+#: commera/commera_loyalty/points.py:106 commera/commera_loyalty/points.py:160
+#: commera/themes/commera_standard/components/account_shell.html:9
+#: commera/themes/commera_standard/pages/account/loyalty_points.html:8
+#: commera/themes/commera_standard/pages/account/loyalty_points.py:11
+msgid "Loyalty points"
+msgstr "Points de fidélité"
+
+#. Label of a Link field in DocType 'Commera Loyalty Settings'
+#: commera/commera_loyalty/doctype/commera_loyalty_settings/commera_loyalty_settings.json:29
+msgid "Loyalty Program"
+msgstr "Programme de fidélité"
+
+#: commera/commera_b2b/offline.py:74
+msgid "Paid with loyalty points"
+msgstr "Payé avec des points de fidélité"
+
+#: commera/themes/commera_standard/components/order_summary.html:57
+msgid "Remove loyalty points"
+msgstr "Retirer les points de fidélité"
+
+#. Label of a Check field in DocType 'Commera Loyalty Settings'
+#: commera/commera_loyalty/doctype/commera_loyalty_settings/commera_loyalty_settings.json:36
+msgid "Show Visitors What A Purchase Earns"
+msgstr "Afficher aux visiteurs les points gagnés à l'achat"
+
+#. Description of the 'Loyalty Program' (Link) field in DocType 'Commera
+#. Loyalty Settings'
+#: commera/commera_loyalty/doctype/commera_loyalty_settings/commera_loyalty_settings.json:26
+msgid "The shop shows what a purchase earns with this program."
+msgstr "La boutique affiche les points gagnés à l'achat avec ce programme."
+
+#: commera/themes/commera_standard/components/order_summary.html:67
+#, python-brace-format
+msgid "This cart earns you {0} points."
+msgstr "Ce panier vous fait gagner {0} points."
+
+#: commera/themes/commera_standard/components/order_summary.html:63
+#, python-brace-format
+msgid "Use {0} points"
+msgstr "Utiliser {0} points"
+
+#: commera/themes/commera_standard/pages/account/loyalty_points.html:12
+#, python-brace-format
+msgid "Worth {0} at checkout."
+msgstr "Valant {0} à la caisse."
+
+#: commera/commera_loyalty/points.py:87
+msgid "You have no loyalty points to use."
+msgstr "Vous n'avez aucun point de fidélité à utiliser."
+
+#: commera/themes/commera_standard/pages/account/loyalty_points.html:31
+msgid "You have no points yet"
+msgstr "Vous n'avez pas encore de points."
+
+#: commera/commera_loyalty/points.py:89
+#: commera/commera_loyalty/points_orders.py:44
+#, python-brace-format
+msgid "You have {0} loyalty points."
+msgstr "Vous avez {0} points de fidélité."
+
+#: commera/themes/commera_standard/components/order_summary.html:62
+#, python-brace-format
+msgid "You have {0} points."
+msgstr "Vous avez {0} points."
+
+#: commera/themes/commera_standard/pages/account/loyalty_points.html:31
+msgid "Your purchases earn points that pay part of a later order."
+msgstr "Vos achats vous font gagner des points qui couvrent une partie d'une commande ultérieure."
+
+#: commera/themes/commera_standard/components/order_summary.html:56
+#, python-brace-format
+msgid "{0} points used"
+msgstr "{0} points utilisés"

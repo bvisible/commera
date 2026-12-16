@@ -6,6 +6,7 @@
 	("wishlist", _("Wishlist"), url("/account/wishlist")),
 ] %}
 {# //// Neoffice — gift cards, where the shop sells them or the shopper holds one (commera_loyalty). #}
+{% if get_my_points() %}{% set account_links = account_links + [("loyalty_points", _("Loyalty points"), url("/account/loyalty-points"))] %}{% endif %}{# //// Neoffice — the shopper's points, where the shop offers them (commera_loyalty). #}
 {% if get_gift_card_offer() or get_my_gift_cards() %}
 {% set account_links = account_links + [("gift_cards", _("Gift cards"), url("/account/gift-cards"))] %}
 {% endif %}

@@ -48,6 +48,27 @@
 		</template>
 	</ul>
 
+	{# //// Neoffice — the shopper's loyalty points (commera_loyalty). #}
+	<template x-if="loyalty">
+		<div class="mt-2 flex flex-col items-start gap-2">
+			<template x-if="loyalty.used">
+				<span class="inline-flex min-h-10 max-w-full items-center gap-1 rounded-lg bg-surface-gray-3 ps-3 text-base font-medium text-ink-gray-8">
+					<span class="min-w-0 [overflow-wrap:anywhere]" data-message="{{ _('{0} points used') | e }}" x-text="$el.dataset.message.replace('{0}', loyalty.used)"></span>
+					<button type="button" @click="use_points(0)" :disabled="busy" :aria-busy="busy === 'points'" class="relative grid size-10 shrink-0 aria-busy:text-transparent place-items-center rounded-lg text-ink-gray-6 hover:text-ink-gray-9" aria-label="{{ _('Remove loyalty points') }}">{{ icon("close", "size-4") }}{{ spinner("busy === 'points'", "size-4 text-ink-gray-6", overlay=true) }}</button>
+				</span>
+			</template>
+			<template x-if="!loyalty.used && loyalty.usable">
+				<div class="flex flex-col items-start gap-2">
+					<p class="text-base text-ink-gray-6" data-message="{{ _('You have {0} points.') | e }}" x-text="$el.dataset.message.replace('{0}', loyalty.points)"></p>
+					<button type="button" @click="use_points(loyalty.usable)" :disabled="busy" :aria-busy="busy === 'points'" class="button-secondary relative shrink-0"><span data-message="{{ _('Use {0} points') | e }}" x-text="$el.dataset.message.replace('{0}', loyalty.usable)"></span>{{ spinner("busy === 'points'", "size-5 text-ink-gray-8") }}</button>
+				</div>
+			</template>
+			<template x-if="loyalty.earn">
+				<p class="text-base text-ink-gray-6" data-message="{{ _('This cart earns you {0} points.') | e }}" x-text="$el.dataset.message.replace('{0}', loyalty.earn.points)"></p>
+			</template>
+		</div>
+	</template>
+
 	<div class="mt-2 flex justify-between gap-3 border-t border-outline-gray-2 pt-4 text-2xl font-medium">
 		<span class="min-w-0 [overflow-wrap:anywhere]" title="{{ _("Order total") }}">{{ _("Order total") }}</span>
 		<span class="shrink-0 whitespace-nowrap" x-show="!({{ unavailable }})" x-html="money({{ total }})"></span>

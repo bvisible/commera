@@ -49,6 +49,7 @@ STEPS = (
 )
 THEME_SETTINGS = "Commera Standard Settings"
 CARD_SETTINGS = "Commera Gift Card Settings"
+POINTS_SETTINGS = "Commera Loyalty Settings"
 SHOP_COLLECTION = "Item Collection"
 CATEGORIES_URL = f"/{listing.CATEGORIES_PATH}"
 JOURNAL_FIELD = "custom_webshop_migration_journal"
@@ -236,6 +237,8 @@ def run_settings(journal, included, left_out) -> dict:
 		done["custom_trust_items"] = count
 	if card := copy_gift_card_settings(journal, webshop):
 		done["gift_card_item"] = card["gift_card_item"]
+	if points := copy_loyalty_settings(journal, webshop):
+		done.update(points)
 	frappe.clear_document_cache("Commera Settings", "Commera Settings")
 	return {"set": done, "theme": set_picture_settings(journal, webshop)}
 
@@ -346,6 +349,28 @@ def copy_trust_items(journal: dict) -> int:
 	return count
 
 
+def copy_loyalty_settings(journal: dict, webshop: dict) -> dict:
+	"""The old shop's loyalty points, only where it offered them and ERPNext can book them."""
+	settings = frappe.get_doc(POINTS_SETTINGS)
+	if settings.enabled or not cint(webshop.get("enable_loyalty_points")):
+		return {}
+	program = webshop.get("loyalty_program")
+	values = program and frappe.db.get_value(
+		"Loyalty Program", program, ["expense_account", "conversion_factor"]
+	)
+	if not (values and values[0] and flt(values[1])):
+		return {}
+	wanted = {
+		"enabled": 1,
+		"loyalty_program": program,
+		"show_to_guests": cint(webshop.get("show_loyalty_points_for_guests")),
+	}
+	journal["loyalty_settings"] = {fieldname: settings.get(fieldname) for fieldname in wanted}
+	settings.update(wanted)
+	settings.save(ignore_permissions=True)
+	return {"loyalty_points": program}
+
+
 def get_webshop_settings() -> dict:
 	if not frappe.db.exists("DocType", "Webshop Settings"):
 		return {}
@@ -371,6 +396,9 @@ def get_webshop_settings() -> dict:
 			"enable_custom_amount",
 			"number_of_valid_months",
 			"gift_card_notification",
+			"enable_loyalty_points",
+			"loyalty_program",
+			"show_loyalty_points_for_guests",
 			"login_required_to_view_products",
 			"maintenance_webshop",
 		)
@@ -1442,6 +1470,9 @@ def undo_settings(journal: dict) -> dict:
 	if card_settings := journal.pop("gift_card_settings", None):
 		frappe.db.set_single_value(CARD_SETTINGS, card_settings)
 		frappe.clear_document_cache(CARD_SETTINGS, CARD_SETTINGS)
+	if points_settings := journal.pop("loyalty_settings", None):
+		frappe.db.set_single_value(POINTS_SETTINGS, points_settings)
+		frappe.clear_document_cache(POINTS_SETTINGS, POINTS_SETTINGS)
 	frappe.clear_document_cache("Commera Settings", "Commera Settings")
 	return {"restored": sorted(journal.get("settings", {}))}
 

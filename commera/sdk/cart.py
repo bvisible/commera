@@ -7,6 +7,7 @@ from commera.api.shipping import get_priced_checkout_summary, reprice_shipping_d
 from commera.cart_prices import describe_items, validate_available
 from commera.checkout_hooks import apply_plugin_fees
 from commera.commera_ecommerce.doctype.commera_cart.commera_cart import CommeraCart, get_session_cart
+from commera.commera_loyalty.points import set_cart_points  # //// Neoffice
 from commera.core import _get_cart_quotation
 from commera.discounts.allocations import get_allocations
 from commera.guest import get_guest_cart_name, is_guest
@@ -204,6 +205,13 @@ def remove_discount_code(code: str) -> PricedCart:
 	return save_discount_codes(cart)
 
 
+# //// Neoffice — the shopper's points on the cart, or back to their balance with 0 (commera_loyalty)
+def set_loyalty_points(points: int) -> PricedCart:
+	cart = get_existing_cart()
+	set_cart_points(cart, points)
+	return save_discount_codes(cart)
+
+
 def save_discount_codes(cart: CommeraCart) -> PricedCart:
 	"""Codes also go on an open checkout: it copies the cart's codes only when it is made."""
 	if quotation := get_open_cart_quotation():
@@ -211,6 +219,7 @@ def save_discount_codes(cart: CommeraCart) -> PricedCart:
 			validate_cart_is_not_in_checkout(quotation.name)
 			quotation.custom_discount_codes = cart.discount_codes
 			quotation.custom_gift_card = cart.get("custom_gift_card")  # //// Neoffice (commera_loyalty)
+			quotation.custom_loyalty_points = cint(cart.get("custom_loyalty_points"))  # //// Neoffice
 			# The delivery discount was chosen with the old codes.
 			reprice_shipping_discount(quotation)
 			save_cart_quotation(quotation)

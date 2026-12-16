@@ -287,6 +287,20 @@ class DiscountRow(TypedDict):
 	amount: float
 
 
+# //// Neoffice — the shopper's loyalty points (commera_loyalty)
+class LoyaltyState(TypedDict):
+	# Absent for a visitor who has no balance here.
+	points: NotRequired[int]
+	usable: NotRequired[int]
+	factor: NotRequired[float]
+	value: NotRequired[float]
+	program: NotRequired[str]
+	used: NotRequired[int]
+	used_value: NotRequired[float]
+	# The points this cart earns.
+	earn: dict | None
+
+
 class PricedCart(TypedDict):
 	"""Before shipping and exclusive tax; inclusive tax stays in the line price."""
 
@@ -295,6 +309,7 @@ class PricedCart(TypedDict):
 	# Counts every change, lines cleared by a placed order included; set_lines takes it.
 	revision: int
 	attributes: dict[str, str]
+	loyalty: NotRequired[LoyaltyState]  # //// Neoffice
 	# The handle of the market the cart is priced in; its currency, never converted.
 	market: str | None
 	currency: str

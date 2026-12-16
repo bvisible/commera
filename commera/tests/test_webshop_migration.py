@@ -12,6 +12,7 @@ from frappe.website.utils import cleanup_page_name
 
 from commera import old_addresses, webshop_migration
 from commera.tests import webshop_stand_ins
+from commera.tests.test_loyalty_points import ensure_program  # //// Neoffice
 from commera.tests.test_webshop_preflight import PreflightTestCase
 from commera.webshop_catalog import migration
 from commera.webshop_catalog.fields import install_fields
@@ -200,6 +201,40 @@ class TestSettings(MigrationCase):
 		migration.rollback(["settings"])
 
 		self.assertEqual(self.get_card_settings(), [None, None, 0, 0])
+
+	def test_the_loyalty_points_of_the_old_shop_are_offered_and_undone(self):
+		program = ensure_program()
+		frappe.db.set_single_value("Commera Loyalty Settings", "enabled", 0)
+		frappe.db.set_single_value("Commera Loyalty Settings", "loyalty_program", None)
+		frappe.db.set_single_value("Commera Loyalty Settings", "show_to_guests", 0)
+		webshop = frappe.get_doc("Webshop Settings")
+		webshop.update(
+			{"enable_loyalty_points": 1, "loyalty_program": program, "show_loyalty_points_for_guests": 1}
+		)
+		webshop.save()
+
+		self.run_migration("settings")
+
+		self.assertEqual(self.get_loyalty_settings(), [1, program, 1])
+
+		migration.rollback(["settings"])
+
+		self.assertEqual(self.get_loyalty_settings(), [0, None, 0])
+
+	def test_points_the_old_shop_did_not_offer_stay_off(self):
+		program = ensure_program()
+		frappe.db.set_single_value("Commera Loyalty Settings", "enabled", 0)
+		webshop = frappe.get_doc("Webshop Settings")
+		webshop.update({"enable_loyalty_points": 0, "loyalty_program": program})
+		webshop.save()
+
+		self.run_migration("settings")
+
+		self.assertEqual(self.get_loyalty_settings()[0], 0)
+
+	def get_loyalty_settings(self) -> list:
+		settings = frappe.get_doc("Commera Loyalty Settings")
+		return [cint(settings.enabled), settings.loyalty_program or None, cint(settings.show_to_guests)]
 
 	def get_card_settings(self) -> list:
 		settings = frappe.get_doc("Commera Gift Card Settings")

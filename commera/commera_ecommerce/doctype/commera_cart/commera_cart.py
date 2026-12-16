@@ -6,6 +6,7 @@ from frappe.utils.data import add_days, cint, cstr, flt, get_datetime, now_datet
 
 from commera.api.cart import validate_stock_available
 from commera.commera_loyalty.cart import apply_card_code, drop_card_code, get_card_states  # //// Neoffice
+from commera.commera_loyalty.points import get_loyalty_block, get_net_after_points  # //// Neoffice
 from commera.commera_loyalty.product import check_card_line  # //// Neoffice
 from commera.discounts.allocations import get_allocations, get_price_discount_rows
 from commera.discounts.cart_context import get_cart_context
@@ -188,6 +189,8 @@ class CommeraCart(Document):
 		self.flags.dropped_codes = dropped
 
 	def add_discount_code(self, code: str):
+		# //// Neoffice — a code or a gift card takes the points' place (commera_loyalty)
+		self.custom_loyalty_points = 0
 		# //// Neoffice — a gift card goes in the same field (commera_loyalty)
 		if apply_card_code(self, code):
 			return
@@ -241,13 +244,15 @@ class CommeraCart(Document):
 			],
 			"automatic_discounts": get_automatic_discounts(quotation),
 			"discounts": get_price_discount_rows(quotation),
+			**get_loyalty_block(self, quotation),  # //// Neoffice — the shopper's points (commera_loyalty)
 			"lines": [
 				get_priced_line(row, items_by_row[row.name], row.item_code not in unavailable)
 				for row in self.lines
 			],
 			"subtotal": flt(quotation.total),
 			"order_discount": flt(quotation.custom_code_order_discount),
-			"total": summary["total"] if inclusive else flt(quotation.net_total),
+			# //// Neoffice — before tax, the points come off the net shown (commera_loyalty)
+			"total": summary["total"] if inclusive else get_net_after_points(quotation),
 			**({"items_total": summary["items_total"], "taxes": summary["taxes"]} if inclusive else {}),
 			**get_free_delivery(quotation),
 		}
@@ -256,6 +261,7 @@ class CommeraCart(Document):
 		lines = self.get_payable_lines() if lines is None else lines
 		fields = {**frappe.parse_json(self.plugin_fields or "{}"), "custom_cart_attributes": self.attributes}
 		fields["custom_gift_card"] = self.get("custom_gift_card")  # //// Neoffice (commera_loyalty)
+		fields["custom_loyalty_points"] = cint(self.get("custom_loyalty_points"))  # //// Neoffice
 		return get_preview_quotation(get_preview_lines(lines), self.discount_codes, self.user, fields=fields)
 
 	def update_quotation(self, quotation):
@@ -277,6 +283,7 @@ class CommeraCart(Document):
 		quotation.custom_discount_codes = self.discount_codes
 		quotation.custom_cart_attributes = self.attributes
 		quotation.custom_gift_card = self.get("custom_gift_card")  # //// Neoffice (commera_loyalty)
+		quotation.custom_loyalty_points = cint(self.get("custom_loyalty_points"))  # //// Neoffice
 		quotation.update(frappe.parse_json(self.plugin_fields or "{}"))
 
 	def set_attributes(self, values: dict):
@@ -450,7 +457,9 @@ def clear_ordered_cart(quotation, shopper: str | None):
 	# //// Neoffice — the gift card leaves the cart with the order (commera_loyalty)
 	frappe.qb.update(cart).set(cart.discount_codes, None).set(cart.attributes, None).set(
 		cart.custom_gift_card, None
-	).set(cart.revision, cart.revision + 1).where(cart.name == cart_name[0]).run()
+	).set(cart.custom_loyalty_points, 0).set(cart.revision, cart.revision + 1).where(
+		cart.name == cart_name[0]
+	).run()
 	# The webhook can place the order while the shopper never comes back to sync the browser cart.
 	remove_ordered_quantities(cart_name[0], quotation.get("items") or [])
 

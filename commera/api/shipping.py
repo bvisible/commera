@@ -431,6 +431,7 @@ def get_charge_lines(taxes, shipping_rule: str | None, quotation=None) -> dict:
 	"""Use cart provenance for checkout and retain the historical order fallback without a quotation."""
 	rule = get_shipping_rule_accounts(shipping_rule)
 	charge_lines = {"shipping": 0.0, "cod_charge": 0.0, "plugin_fees": [], "taxes": []}
+	charge_lines["loyalty"] = 0.0  # //// Neoffice — the points' line, listed with the discounts
 	for row in taxes:
 		description = cstr(row.description).strip()
 		kind = get_charge_line_kind(row, rule, quotation)
@@ -446,6 +447,8 @@ def get_charge_lines(taxes, shipping_rule: str | None, quotation=None) -> dict:
 			charge_lines["cod_charge"] += amount
 		elif kind == "shipping":
 			charge_lines["shipping"] += amount
+		elif kind == "loyalty":  # //// Neoffice
+			charge_lines["loyalty"] += amount
 		else:
 			included = bool(row.get("included_in_print_rate"))
 			if included:
@@ -466,6 +469,8 @@ def get_charge_lines(taxes, shipping_rule: str | None, quotation=None) -> dict:
 def get_charge_line_kind(row, rule, quotation=None) -> str:
 	description = cstr(row.description).strip()
 	kind = get_cart_charge_kind(row, quotation) if quotation else row.get(CART_CHARGE_FIELD)
+	if kind == "loyalty":  # //// Neoffice — the shopper's points (commera_loyalty)
+		return "loyalty"
 	if kind == "plugin" or (quotation is None and row.get(PLUGIN_FEE_FIELD)):
 		return "plugin"
 	if kind == "cod" or (quotation is None and description == COD_CHARGE_DESCRIPTION.strip()):
@@ -543,6 +548,7 @@ def get_charge_summary(quotation) -> dict:
 		for line in charge_lines["taxes"] + charge_lines["plugin_fees"]
 		if not line.get("included")
 	)
+	charges += charge_lines["loyalty"]  # //// Neoffice — below zero: the subtotal stays before the points
 	discount_amount = flt(quotation.discount_amount)
 	# Derived rather than read: with a Grand Total discount the stored net_total is already partly discounted.
 	subtotal = flt(flt(quotation.grand_total) + discount_amount - charges, quotation.precision("grand_total"))
