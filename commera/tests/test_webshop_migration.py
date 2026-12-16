@@ -7,6 +7,7 @@ from unittest.mock import patch
 
 import frappe
 from frappe.custom.doctype.custom_field.custom_field import create_custom_fields
+from frappe.utils.data import cint
 from frappe.website.utils import cleanup_page_name
 
 from commera import old_addresses, webshop_migration
@@ -103,6 +104,10 @@ class TestSettings(MigrationCase):
 			"promise_note",
 			"slideshow",
 			"allow_items_not_in_stock",
+			"enable_infinite_scroll",
+			"enable_stock_filter",
+			"stock_filter_default_checked",
+			"products_per_page",
 		):
 			webshop.set(fieldname, None)
 		webshop.set("trust_items", [])
@@ -111,6 +116,41 @@ class TestSettings(MigrationCase):
 
 	def get_setting(self, fieldname):
 		return frappe.db.get_single_value("Commera Settings", fieldname)
+
+	def set_list_options(self, **values):
+		for fieldname in ("custom_in_stock_by_default", "custom_infinite_scroll"):
+			frappe.db.set_single_value("Commera Settings", fieldname, 0)
+		frappe.db.set_single_value("Commera Settings", "products_per_page", "24")
+		webshop = frappe.get_doc("Webshop Settings")
+		webshop.update(values)
+		webshop.save()
+
+	def test_the_old_shop_s_way_of_listing_comes_over_and_a_rollback_undoes_it(self):
+		self.set_list_options(
+			enable_infinite_scroll=1,
+			enable_stock_filter=1,
+			stock_filter_default_checked=1,
+			products_per_page=6,
+		)
+
+		self.run_migration("settings")
+
+		self.assertEqual(cint(self.get_setting("custom_infinite_scroll")), 1)
+		self.assertEqual(cint(self.get_setting("custom_in_stock_by_default")), 1)
+		self.assertEqual(cint(self.get_setting("products_per_page")), 12)
+
+		migration.rollback(["settings"])
+
+		self.assertEqual(cint(self.get_setting("custom_infinite_scroll")), 0)
+		self.assertEqual(cint(self.get_setting("products_per_page")), 24)
+
+	def test_a_stock_box_the_old_shop_never_showed_hides_nothing(self):
+		self.set_list_options(stock_filter_default_checked=1)
+
+		self.run_migration("settings")
+
+		self.assertEqual(cint(self.get_setting("custom_in_stock_by_default")), 0)
+		self.assertEqual(cint(self.get_setting("products_per_page")), 24)
 
 	def test_the_shop_that_was_open_stays_open_and_a_rollback_closes_it_again(self):
 		# Commera starts private: visitors would get 503 on the home page, the products and the cart

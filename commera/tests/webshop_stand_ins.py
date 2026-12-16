@@ -114,6 +114,10 @@ STAND_INS = {
 			("product_image_aspect_ratio", "Data", None),
 			("enable_reviews", "Check", None),
 			("enable_wishlist", "Check", None),
+			("enable_infinite_scroll", "Check", None),
+			("enable_stock_filter", "Check", None),
+			("stock_filter_default_checked", "Check", None),
+			("products_per_page", "Int", None),
 		],
 	),
 }

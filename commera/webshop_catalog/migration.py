@@ -28,7 +28,7 @@ from commera.order_access import NOT_A_PLACEHOLDER
 from commera.product_collections import COLLECTIONS_FIELD, add_category_collection, add_collection_products
 from commera.sdk import STORE_ORDER_TYPE
 from commera.storefront_cache import bump_catalog, bump_theme
-from commera.utils import get_fulfilment_status
+from commera.utils import DEFAULT_PAGE_SIZE, PAGE_SIZE_OPTIONS, get_fulfilment_status
 from commera.webshop_catalog import content, listing, preflight, ranking, slug, trust
 
 STEPS = ("settings", "products", "categories", "pages", "publication", "redirects", "orders", "reviews")
@@ -192,6 +192,10 @@ def run_settings(journal, included, left_out) -> dict:
 	}
 	if cint(webshop.get("allow_items_not_in_stock")):
 		wanted["custom_allow_items_not_in_stock"] = 1
+	wanted["custom_infinite_scroll"] = cint(webshop.get("enable_infinite_scroll"))
+	# The old shop ticked "In stock" by itself only where it showed that filter.
+	if cint(webshop.get("enable_stock_filter")) and cint(webshop.get("stock_filter_default_checked")):
+		wanted["custom_in_stock_by_default"] = 1
 	wanted["custom_delivery_delay"] = webshop.get("delivery_delay")
 	wanted["custom_return_days"] = webshop.get("return_days")
 	wanted["custom_promise_note"] = webshop.get("promise_note")
@@ -210,10 +214,26 @@ def run_settings(journal, included, left_out) -> dict:
 		saved.setdefault(fieldname, None)
 		frappe.db.set_single_value("Commera Settings", fieldname, value)
 		done[fieldname] = value
+	if size := copy_page_size(journal, webshop):
+		done["products_per_page"] = size
 	if count := copy_trust_items(journal):
 		done["custom_trust_items"] = count
 	frappe.clear_document_cache("Commera Settings", "Commera Settings")
 	return {"set": done, "theme": set_picture_settings(journal, webshop)}
+
+
+def copy_page_size(journal: dict, webshop: dict) -> str | None:
+	"""The old shop's products a page, as the nearest of Commera's sizes; a size the merchant chose stays."""
+	old = cint(webshop.get("products_per_page"))
+	current = cint(frappe.db.get_single_value("Commera Settings", "products_per_page")) or DEFAULT_PAGE_SIZE
+	if old <= 0 or current != DEFAULT_PAGE_SIZE:
+		return None
+	size = min(PAGE_SIZE_OPTIONS, key=lambda option: abs(option - old))
+	if size == current:
+		return None
+	journal["settings"].setdefault("products_per_page", str(current))
+	frappe.db.set_single_value("Commera Settings", "products_per_page", str(size))
+	return str(size)
 
 
 def set_picture_settings(journal: dict, webshop: dict) -> dict:
@@ -302,6 +322,10 @@ def get_webshop_settings() -> dict:
 			"delivery_delay",
 			"return_days",
 			"promise_note",
+			"enable_infinite_scroll",
+			"enable_stock_filter",
+			"stock_filter_default_checked",
+			"products_per_page",
 			"login_required_to_view_products",
 			"maintenance_webshop",
 		)

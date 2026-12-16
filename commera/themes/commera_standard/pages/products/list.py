@@ -12,7 +12,7 @@ from commera import (
 from commera.localization import get_route_path  # //// Neoffice — see is_asked_second_hand
 from commera.sdk import catalog
 from commera.sdk.format import money_html, url
-from commera.utils import finite_price  # //// Neoffice — see get_selected_filters
+from commera.utils import DEFAULT_PAGE_SIZE, finite_price, get_page_size  # //// Neoffice — see get_context
 from commera.webshop_catalog import (
 	category_pages as webshop_category_pages,  # //// Neoffice — see get_category_menu
 )
@@ -49,7 +49,13 @@ def get_context(context):
 	form = frappe.form_dict
 	context.query = cstr(form.get("search")).strip()
 	context.collection = catalog.get_collection(form.get("category")) if form.get("category") else None
-	context.selected = get_selected_filters(form)
+	# //// Neoffice — the shop may open its lists on what is in stock, and load the next page on scroll.
+	context.in_stock_by_default = is_set("custom_in_stock_by_default")
+	context.infinite_scroll = is_set("custom_infinite_scroll")
+	context.selected = get_selected_filters(form, context.in_stock_by_default)
+	# //// Neoffice — the merchant's products a page (Commera Settings); PAGE_SIZE stays the default.
+	chosen_size = get_page_size()
+	page_size = PAGE_SIZE if chosen_size == DEFAULT_PAGE_SIZE else chosen_size
 	context.subcategory = cstr(form.get("subcategory"))
 	context.subcollection = catalog.get_subcollection(context.subcategory)
 	context.sort_options = get_sort_options(bool(context.query))
@@ -72,7 +78,7 @@ def get_context(context):
 		"tags": context.selected.tags,  # //// Neoffice — the tags filter (tag_facet.py)
 		"condition": context.selected.condition,  # //// Neoffice — the second-hand filter (occasions.py)
 		"page": max(cint(form.get("page")), 1),
-		"page_size": PAGE_SIZE,
+		"page_size": page_size,  # //// Neoffice
 	}
 	if context.query:
 		context.listing = catalog.search(context.query, **arguments)
@@ -87,14 +93,13 @@ def get_context(context):
 	context.update(get_category_menu(context))  # //// Neoffice
 	if not context.listing["products"] or (form.get("category") and not context.collection):
 		context.skip_ssr_cache = True
-	context.last_page = ceil(context.listing["total"] / PAGE_SIZE)
+	context.last_page = ceil(context.listing["total"] / page_size)  # //// Neoffice
 	context.page_url = lambda page: get_listing_url(context, page=page)
 	context.chips = get_chips(context)
+	# //// Neoffice — "reset" shows everything, also what a shop's own stock tick would hide.
+	cleared = dict.fromkeys((*LIST_FILTERS, "min", "max", "has_discount", "tags", "condition"))
 	context.reset_url = get_listing_url(
-		context,
-		**dict.fromkeys(
-			(*LIST_FILTERS, "min", "max", "has_discount", "in_stock", "tags", "condition")
-		),  # //// Neoffice
+		context, **cleared, in_stock="0" if context.in_stock_by_default else None
 	)
 	add_seo(context)
 	return context
@@ -130,7 +135,12 @@ def add_category_links(context, nodes, selected):
 		add_category_links(context, node["children"], selected)
 
 
-def get_selected_filters(form):
+# //// Neoffice — a tick of Commera Settings that a site may not have yet.
+def is_set(fieldname) -> bool:
+	return bool(cint(frappe.db.get_single_value("Commera Settings", fieldname, cache=True)))
+
+
+def get_selected_filters(form, in_stock_by_default=False):
 	# //// Neoffice — a brand whose name holds a comma is one value: the categories page links to it.
 	selected = frappe._dict(
 		{key: [value for value in cstr(form.get(key)).split(",") if value] for key in LIST_FILTERS},
@@ -144,7 +154,8 @@ def get_selected_filters(form):
 		selected.min = selected.max = None
 		selected.has_discount = False
 	# //// Neoffice — the "In stock" filter (webshop_catalog/stock_filter.py).
-	selected.in_stock = form.get("in_stock") == "1"
+	asked = cstr(form.get("in_stock"))
+	selected.in_stock = asked == "1" or (not asked and in_stock_by_default)
 	# //// Neoffice — the tags filter (webshop_catalog/tag_facet.py).
 	selected.tags = [tag for tag in cstr(form.get("tags")).split(",") if tag]
 	# //// Neoffice — the second-hand filter (webshop_catalog/occasions.py): asked in the address or by /occasions.
@@ -193,7 +204,7 @@ def get_listing_url(context, **overrides):
 		"min": context.selected.min,
 		"max": context.selected.max,
 		"has_discount": "1" if context.selected.has_discount else None,
-		"in_stock": "1" if context.selected.in_stock else None,  # //// Neoffice
+		"in_stock": get_stock_param(context),  # //// Neoffice
 		"tags": ",".join(context.selected.tags),  # //// Neoffice
 		"condition": context.selected.condition,  # //// Neoffice
 		"sort_by": context.selected.sort_by
@@ -206,6 +217,13 @@ def get_listing_url(context, **overrides):
 	query_string = urlencode({key: value for key, value in values.items() if value not in (None, "")})
 	path = url("/products")
 	return f"{path}?{query_string}" if query_string else path
+
+
+# //// Neoffice — the address names the stock choice only where it differs from what the list opens on.
+def get_stock_param(context):
+	if context.selected.in_stock == context.in_stock_by_default:
+		return None
+	return "1" if context.selected.in_stock else "0"
 
 
 def get_chips(context):
@@ -232,7 +250,8 @@ def get_chips(context):
 	if context.selected.has_discount:
 		chips.append({"label": _("On sale"), "url": get_listing_url(context, has_discount=None)})
 	if context.selected.in_stock:  # //// Neoffice
-		chips.append({"label": _("In stock"), "url": get_listing_url(context, in_stock=None)})
+		every = "0" if context.in_stock_by_default else None
+		chips.append({"label": _("In stock"), "url": get_listing_url(context, in_stock=every)})
 	if context.selected.condition:  # //// Neoffice
 		chips.append({"label": _("Second-hand"), "url": get_listing_url(context, condition=None)})
 	# //// Neoffice — a chosen tag is a chip that drops it.

@@ -22083,3 +22083,19 @@ msgstr "In saldo da {0} pezzi"
 #: commera/themes/commera_standard/pages/account/address.html:58
 msgid "A Swiss postal code (NPA) has four digits."
 msgstr "Un codice postale (NPA) svizzero è composto da quattro cifre."
+
+#: commera/webshop_catalog/fields.py:226
+msgid "Infinite Scroll"
+msgstr "Scorrimento infinito"
+
+#: commera/webshop_catalog/fields.py:219
+msgid "Open Lists On Items In Stock"
+msgstr "Apri le liste sugli articoli disponibili"
+
+#: commera/webshop_catalog/fields.py:228
+msgid "The next products of a list load as the shopper scrolls down."
+msgstr "I prodotti successivi di una lista si caricano man mano che il cliente scorre verso il basso."
+
+#: commera/webshop_catalog/fields.py:221
+msgid "The shop's lists open on what is in stock; a shopper can untick the box to see the rest."
+msgstr "Le liste del negozio si aprono sugli articoli disponibili; il cliente può togliere la spunta per vedere anche gli altri."

@@ -2,7 +2,8 @@
 
 {% macro pagination(page, last_page, page_url) %}
 {% if last_page > 1 %}
-<nav class="tabular mt-16 flex items-center justify-center gap-1" aria-label="{{ _('Pages') }}">
+{#- //// Neoffice — data-pagination and rel="next": what infinite scroll follows (storefront.js). #}
+<nav data-pagination class="tabular mt-16 flex items-center justify-center gap-1" aria-label="{{ _('Pages') }}">
 	{% if page > 1 %}
 	<a href="{{ page_url(page - 1) | e }}" class="icon-button" aria-label="{{ _('Previous page') }}">{{ icon("left", "size-4 rtl:-scale-x-100") }}</a>
 	{% endif %}
@@ -16,7 +17,8 @@
 	{% endif %}
 	{% endfor %}
 	{% if page < last_page %}
-	<a href="{{ page_url(page + 1) | e }}" class="icon-button" aria-label="{{ _('Next page') }}">{{ icon("right", "size-4 rtl:-scale-x-100") }}</a>
+	{#- //// Neoffice — rel="next", see above. #}
+	<a href="{{ page_url(page + 1) | e }}" rel="next" class="icon-button" aria-label="{{ _('Next page') }}">{{ icon("right", "size-4 rtl:-scale-x-100") }}</a>
 	{% endif %}
 </nav>
 {% endif %}

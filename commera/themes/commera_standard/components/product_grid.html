@@ -1,5 +1,5 @@
 {% from "components/macros/transitions.html" import popover %}
-{% from "components/macros/icons.html" import icon %}
+{% from "components/macros/icons.html" import icon, spinner %}{#- //// Neoffice — spinner: the next page loading. #}
 {% from "components/macros/pagination.html" import pagination %}
 {% from "components/macros/product_card.html" import product_card with context %}
 {% set facets = listing.facets %}
@@ -46,7 +46,8 @@
 		</div>
 		{% endfor %}
 		{# //// Neoffice — the "In stock" filter, one tap: no panel to open for a yes or no. #}
-		<label class="pill cursor-pointer gap-2"><input type="checkbox" name="in_stock" value="1" {{ "checked" if selected.in_stock }} class="size-4">{{ _("In stock") }}</label>
+		{#- //// Neoffice — where the shop ticks it by itself, unticking it has to be said in the address. #}
+		<label class="pill cursor-pointer gap-2"><input type="checkbox" name="in_stock" value="1" {{ "checked" if selected.in_stock }} {% if in_stock_by_default %}data-unticked="0"{% endif %} class="size-4">{{ _("In stock") }}</label>
 		{#- //// Neoffice — the second-hand products, one tap, with how many a visitor finds (webshop_catalog/occasions.py). #}
 		{% if facets.condition or selected.condition %}
 		<label class="pill cursor-pointer gap-2"><input type="checkbox" name="condition" value="used" {{ "checked" if selected.condition }} class="size-4">{{ _("Second-hand") }}{% if facets.condition %}<span class="tabular text-base text-ink-gray-6">{{ facets.condition[0].count }}</span>{% endif %}</label>
@@ -82,10 +83,13 @@
 	{% endif %}
 </form>
 
-<div class="mt-8 grid grid-cols-2 gap-x-3 gap-y-10 md:gap-x-6 md:gap-y-14 {{ 'md:grid-cols-3 xl:grid-cols-4' if section.settings.columns == '4' else 'md:grid-cols-3' }}">
+{#- //// Neoffice — with infinite scroll the next pages are added to this grid (storefront.js, listing_scroll). #}
+<div {% if infinite_scroll %}x-data="listing_scroll" data-infinite-scroll{% endif %}>
+<div data-product-grid class="mt-8 grid grid-cols-2 gap-x-3 gap-y-10 md:gap-x-6 md:gap-y-14 {{ 'md:grid-cols-3 xl:grid-cols-4' if section.settings.columns == '4' else 'md:grid-cols-3' }}">
 	{% for product in listing.products %}
 	{{ product_card(product, loading="eager" if loop.index <= 4 else "lazy", fetchpriority="high" if loop.index <= 2 else "", from_handle=from_handle) }}
 	{% endfor %}
 </div>
-
+{% if infinite_scroll %}<div x-ref="end" class="flex justify-center">{{ spinner("busy", "size-6 text-ink-gray-6") }}</div>{% endif %}{#- //// Neoffice #}
 {{ pagination(listing.page, last_page, page_url) }}
+</div>{#- //// Neoffice — closes the infinite scroll wrapper #}

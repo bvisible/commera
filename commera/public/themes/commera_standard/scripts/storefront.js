@@ -324,10 +324,80 @@ function listing_filters() {
 					values[key] = values[key] ? `${values[key]},${value}` : value;
 				}
 			}
+			// //// Neoffice — a box the list ticks by itself says when the shopper unticks it.
+			for (const box of this.$el.querySelectorAll(
+				'input[data-unticked]:not(:checked)',
+			)) {
+				values[box.name] = box.dataset.unticked;
+			}
 			const query = new URLSearchParams(values).toString();
 			globalThis.location.assign(
 				query ? `${this.$el.action}?${query}` : this.$el.action,
 			);
+		},
+	};
+}
+
+// //// Neoffice — infinite scroll: the next page of a list is added under this one as the shopper nears
+// //// its end. The page links stay in the HTML for search engines, and come back if a load fails.
+function listing_scroll() {
+	return {
+		busy: false,
+		observer: null,
+
+		init() {
+			const pages = this.$root.querySelector('[data-pagination]');
+			if (!pages?.querySelector('a[rel="next"]')) return;
+			// A visit that starts further down keeps its page links: nothing else leads back up.
+			pages.hidden =
+				pages.querySelector('[aria-current="page"]')?.textContent.trim() ===
+				'1';
+			this.observer = new IntersectionObserver(
+				(entries) => {
+					if (entries.some((entry) => entry.isIntersecting)) this.load();
+				},
+				{ rootMargin: '600px 0px' },
+			);
+			this.observer.observe(this.$refs.end);
+		},
+
+		destroy() {
+			this.observer?.disconnect();
+		},
+
+		async load() {
+			const next = this.$root.querySelector('[data-pagination] a[rel="next"]');
+			if (this.busy || !next) return;
+			this.busy = true;
+			try {
+				const response = await fetch(next.href, { credentials: 'same-origin' });
+				if (!response.ok) throw new Error(response.status);
+				const page = new DOMParser().parseFromString(
+					await response.text(),
+					'text/html',
+				);
+				const cards = [...page.querySelector('[data-product-grid]').children];
+				for (const image of cards.flatMap((card) => [
+					...card.querySelectorAll('img'),
+				])) {
+					image.loading = 'lazy';
+					image.removeAttribute('fetchpriority');
+				}
+				this.$root.querySelector('[data-product-grid]').append(...cards);
+				const pages = this.$root.querySelector('[data-pagination]');
+				const following = page.querySelector('[data-pagination]');
+				following.hidden = pages.hidden;
+				pages.replaceWith(following);
+				this.busy = false;
+				this.observer.disconnect();
+				if (following.querySelector('a[rel="next"]')) {
+					this.observer.observe(this.$refs.end);
+				}
+			} catch {
+				this.busy = false;
+				this.observer.disconnect();
+				this.$root.querySelector('[data-pagination]').hidden = false;
+			}
 		},
 	};
 }
@@ -1491,6 +1561,8 @@ document.addEventListener('alpine:init', () => {
 	Alpine.data('typeahead', typeahead);
 	Alpine.data('product_form', product_form);
 	Alpine.data('listing_filters', listing_filters);
+	// //// Neoffice — infinite scroll.
+	Alpine.data('listing_scroll', listing_scroll);
 	Alpine.data('accordion', accordion);
 	Alpine.data('order_summary', order_summary);
 	Alpine.data('checkout', checkout);

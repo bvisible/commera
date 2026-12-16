@@ -211,6 +211,24 @@ FIELDS = {
 			},
 		]
 	},
+	"listing": {
+		"Commera Settings": [
+			{
+				"fieldname": "custom_in_stock_by_default",
+				"fieldtype": "Check",
+				"label": "Open Lists On Items In Stock",
+				"insert_after": "products_per_page",
+				"description": "The shop's lists open on what is in stock; a shopper can untick the box to see the rest.",
+			},
+			{
+				"fieldname": "custom_infinite_scroll",
+				"fieldtype": "Check",
+				"label": "Infinite Scroll",
+				"insert_after": "custom_in_stock_by_default",
+				"description": "The next products of a list load as the shopper scrolls down.",
+			},
+		]
+	},
 	"videos": {"Item": BLOCKS_FIELDS},
 	"tabs": {"Item": BLOCKS_FIELDS},
 	"offers": {"Item": BLOCKS_FIELDS},
