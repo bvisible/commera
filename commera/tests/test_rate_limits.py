@@ -5,6 +5,7 @@ from werkzeug.wrappers import Request
 
 from commera.api.cart import get_detail_for_cart_items, validate_cart_stock
 from commera.api.order_link import send_order_link
+from commera.api.reviews import submit_review  # //// Neoffice
 
 
 class TestRateLimits(IntegrationTestCase):
@@ -28,6 +29,16 @@ class TestRateLimits(IntegrationTestCase):
 			self.call(get_detail_for_cart_items, items=[])
 
 		self.call(send_order_link, order_number="SAL-ORD-ZZ-NONE", email="zz@example.com")
+
+	# //// Neoffice — the case seen on screen: a customer who had browsed was refused their review (ten an hour).
+	def test_a_shopper_who_browsed_can_still_send_a_review(self):
+		for _attempt in range(10):
+			self.call(get_detail_for_cart_items, items=[])
+		frappe.set_user("zz-shopper@example.com")
+
+		# The method answers for itself: this product does not exist, and no limit refused the call first.
+		with self.assertRaisesRegex(frappe.ValidationError, frappe._("Product not found")):
+			self.call(submit_review, variant="ZZ-NONE", rating=5)
 
 	def test_a_limited_method_refuses_past_its_limit(self):
 		order_lookup = {"order_number": "SAL-ORD-ZZ-NONE", "email": "zz@example.com"}
