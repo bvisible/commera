@@ -6,7 +6,7 @@ import frappe
 
 from commera.api.payments import get_open_gateway_payment_request
 from commera.commera_payment_gateways.connectors import PROFILE_DOCTYPE
-from commera.commera_swiss_payments.gateway import REQUEST_DOCTYPE
+from commera.commera_swiss_payments.gateway import REQUEST_DOCTYPE, has_payments
 
 QR_ACTION = "display_qr_payload"
 
@@ -41,7 +41,8 @@ def get_payment_action(quotation_name: str, draws_form: bool = False) -> dict:
 		and (form := get_embedded_form(request.gateway, request.order_ref))
 	):
 		return {"action": "embed", "embed": form, "qr_svg": None, "pairing_token": None}
-	intent_name = request and request.order_ref
+	# Only the payments app has Payment Intents: without it (Frappe 16) the order_ref is the gateway's own.
+	intent_name = request and request.order_ref if has_payments() else None
 	intent = intent_name and frappe.db.get_value(
 		"Payment Intent", intent_name, ["next_action_type", "next_action_payload"], as_dict=True
 	)

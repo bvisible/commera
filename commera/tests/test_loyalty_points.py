@@ -55,6 +55,7 @@ def give_points(customer, amount):
 			"loyalty_program": PROGRAM,
 			"customer": customer,
 			"loyalty_points": amount,
+			"invoice_type": "Sales Invoice",  # mandatory since ERPNext 16
 			"expiry_date": add_days(today(), 365),
 			"posting_date": today(),
 			"company": hooks.COMPANY,

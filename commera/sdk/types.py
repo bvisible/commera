@@ -780,7 +780,7 @@ class PaymentSession(TypedDict):
 	# //// Neoffice — what the buyer's screen does next: "redirect", "qr" with TWINT's code to show in place, or
 	# "embed" with the form of the gateway (Stripe, Wallee) to draw in the page, described by `embed`.
 	action: str
-	embed: NotRequired[dict]
+	embed: dict | None
 	qr_svg: str | None
 	pairing_token: str | None
 

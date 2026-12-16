@@ -285,6 +285,7 @@ def start_payment(
 	return {
 		"redirect_url": session["order_url"],
 		"reference_id": quotation.name,
+		"embed": None,  # //// Neoffice — every session has the key, the action fills it when it embeds a form
 		**get_payment_action(quotation.name, draws_payment_form),  # //// Neoffice
 	}
 

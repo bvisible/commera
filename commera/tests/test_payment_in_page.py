@@ -109,6 +109,22 @@ class TestStripeOnThePage(IntegrationTestCase):
 		self.assertFalse(request.order_url.endswith("/cart/checkout"))
 		self.assertEqual(get_payment_action(self.quotation.name)["action"], "redirect")
 
+	def test_a_site_without_the_payments_app_reads_no_payment_intent(self):
+		self.open_request()
+		installed = [app for app in frappe.get_installed_apps() if app != "payments"]
+		read = frappe.db.get_value
+
+		def no_such_table(doctype, *args, **kwargs):
+			if doctype == "Payment Intent":
+				raise AssertionError("Payment Intent read without the payments app")
+			return read(doctype, *args, **kwargs)
+
+		with (
+			patch.object(frappe, "get_installed_apps", return_value=installed),
+			patch.object(frappe.db, "get_value", side_effect=no_such_table),
+		):
+			self.assertEqual(get_payment_action(self.quotation.name)["action"], "redirect")
+
 	def test_stripe_is_asked_for_a_form_without_the_addresses_of_its_own_page(self):
 		live = LiveStripeClient("sk_test_x")
 		live.client = MagicMock()  # nothing leaves the test
