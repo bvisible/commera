@@ -355,7 +355,9 @@ def get_product(handle: str, size: str | None = None) -> Product | None:
 		"vendor": vendor,  # //// Neoffice — the brand in the theme's language (see above)
 		"color": get_option_color(product_variant.attribute_value),
 		# //// Neoffice — the long page text of the webshop replaces the item description where there is one.
-		"description_html": get_long_text(item.name, page_texts) or content["description"],
+		"description_html": get_long_text(item.name, page_texts)
+		or theme_content.get_item_description(item.name)
+		or content["description"],
 		"images": detail["images"],
 		"collection": get_product_collection(product_variant.configurator),
 		"currency": prices.currency,

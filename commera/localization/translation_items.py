@@ -47,9 +47,12 @@ def get_overview() -> dict:
 	# //// Neoffice — the languages of the store in use (theme_store)
 	languages = get_languages()
 	resources = get_translatable_resources()
+	in_theme = is_active()
 	return {
 		# //// Neoffice — who holds the translations: with the theme, its own screen adds the languages
-		"store": "theme" if is_active() else "commera",
+		"store": "theme" if in_theme else "commera",
+		# //// Neoffice — the theme's languages are set on a form not every shop account may open
+		"can_add_language": not in_theme or bool(frappe.has_permission("Translation Settings", "write")),
 		"source": languages.default.as_dict(),
 		"languages": [
 			{**language.as_dict(), "published": language in languages.published}

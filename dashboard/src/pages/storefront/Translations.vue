@@ -60,8 +60,9 @@ function editorRoute(language, resource) {
       <Dropdown v-if="csvLanguages.length" :options="csvMenu" align="end">
         <Button :label="__('CSV')" icon-left="lucide-file-spreadsheet" icon-right="lucide-chevron-down" />
       </Dropdown>
-      <!-- //// Neoffice — the theme's own screen adds the language when it holds the translations -->
+      <!-- //// Neoffice — the theme's screen adds the language; offered only to who may open it -->
       <Button
+        v-if="overview?.can_add_language !== false"
         :label="__('Add language')"
         icon-left="lucide-plus"
         variant="solid"
@@ -96,8 +97,15 @@ function editorRoute(language, resource) {
       icon="lucide-languages"
       :title="__('Your storefront speaks {0} only', [overview.source.name])"
     >
-      <!-- //// Neoffice — the theme's own screen adds the language when it holds the translations -->
-      <Button variant="solid" theme="gray" icon-left="lucide-plus" :label="__('Add a language')" @click="addLanguage" />
+      <!-- //// Neoffice — the theme's screen adds the language; offered only to who may open it -->
+      <Button
+        v-if="overview.can_add_language !== false"
+        variant="solid"
+        theme="gray"
+        icon-left="lucide-plus"
+        :label="__('Add a language')"
+        @click="addLanguage"
+      />
     </EmptyState>
 
     <div v-else class="space-y-8">

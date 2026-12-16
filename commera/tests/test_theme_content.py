@@ -3,9 +3,10 @@
 # The shop's names and texts come from the Neoffice theme's content translations (`/de/...`). The bench has no
 # theme: a stand-in module takes the place of `neoffice_theme.localized`.
 
+import importlib
 import sys
 import types
-from contextlib import contextmanager
+from contextlib import contextmanager, suppress
 from types import SimpleNamespace
 from unittest.mock import patch
 
@@ -15,7 +16,7 @@ from werkzeug.test import EnvironBuilder
 from werkzeug.wrappers import Request
 
 from commera import storefront_cache as sfc
-from commera.localization import get_localization, theme_content
+from commera.localization import get_localization, theme_content, theme_store
 from commera.merchant_feed import MerchantFeed
 from commera.product_collections import add_category_collection
 from commera.sdk import catalog
@@ -56,7 +57,11 @@ class FakeTheme:
 
 @contextmanager
 def theme_installed(theme):
+	# a developer site reads each app's hooks anew: the real ones stay importable under the stand-in
+	with suppress(ImportError):
+		importlib.import_module("neoffice_theme.hooks")
 	package = types.ModuleType("neoffice_theme")
+	package.__file__ = __file__  # frappe._ reads an installed app's folder while the stand-in is in place
 	package.localized = theme
 	with patch.dict(sys.modules, {"neoffice_theme": package, "neoffice_theme.localized": theme}):
 		yield theme
@@ -132,6 +137,48 @@ class TestThemeContentOnTheShop(IsolatedOnboarding):
 		return catalog.get_product(self.variant.route)
 
 	# --- what a visitor reads ----------------------------------------------------------------------------------
+
+	def test_a_page_with_no_long_text_shows_the_german_description_of_the_item(self):
+		frappe.db.set_value("Item", self.item_template, "custom_long_description", "")
+		frappe.db.set_value("Item", self.item_template, "description", "<p>Toner</p>")
+		frappe.clear_document_cache("Item", self.item_template)
+		rows = {**self.rows, ("Item", self.item_template, "description"): "<p>Tinte</p>"}
+		with self.in_german(rows):
+			self.assertEqual(self.get_product()["description_html"], "<p>Tinte</p>")
+
+	def test_the_translations_screen_offers_the_description_the_page_shows(self):
+		frappe.db.set_value("Website Item", self.website_item, "web_long_description", "<p>Web long</p>")
+		frappe.db.set_value("Item", self.item_template, "description", "<p>Toner</p>")
+		# the webshop's long text is on the page: its source is the one the theme translates, on the Website Item
+		shown, saved = self.screen_description()
+		self.assertEqual(shown, ["<p>Web long</p>"])
+		self.assertEqual(saved, [("Website Item", self.website_item, "web_long_description", "de", "X", "")])
+
+		# no long text: the page shows the item's description
+		frappe.db.set_value("Item", self.item_template, "custom_long_description", "")
+		shown, saved = self.screen_description()
+		self.assertEqual(shown, ["<p>Toner</p>"])
+		self.assertEqual(saved, [("Item", self.item_template, "description", "de", "X", "")])
+
+		# a long text the theme has no source for: offering it would write what no page reads
+		frappe.db.set_value("Item", self.item_template, "custom_long_description", "<p>Long</p>")
+		frappe.db.set_value("Website Item", self.website_item, "web_long_description", "")
+		self.assertEqual(self.screen_description(), ([], []))
+
+	def screen_description(self) -> tuple[list, list]:
+		"""The sources the Translations screen shows for the product's description, and what writing it saves."""
+		# imported here: that module takes its fake theme from this one
+		from commera.tests.test_theme_shop_texts import FakeShopStore, theme_installed
+
+		store = FakeShopStore()
+		switch = patch.dict(frappe.local.conf, {"commera_active": 1})
+		with switch, theme_installed(store=store):
+			resource = theme_store.get_resource("product")
+			page = resource.list_entries("de", filters={"name": self.variant.name})
+			shown = [entry.source for entry in page.entries if entry.field == "description"]
+			if shown:
+				resource.write(self.variant.name, "description", "de", "X")
+		return shown, store.saved
 
 	def test_the_card_shows_the_german_name(self):
 		with self.in_german():

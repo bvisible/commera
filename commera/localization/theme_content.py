@@ -172,6 +172,11 @@ def get_page_texts(item_style: str) -> dict[str, str]:
 	}
 
 
+def get_item_description(item_code: str) -> str | None:
+	"""The item's description in the language of the request: what a page with no long text shows."""
+	return read("Item", [item_code], ["description"]).get((item_code, "description"))
+
+
 def localize_cards(cards: list[dict]) -> list[dict]:
 	"""The brand and the item group a card prints, in the language of the request. A filter keeps the stored
 	name: only the card's own copy changes."""

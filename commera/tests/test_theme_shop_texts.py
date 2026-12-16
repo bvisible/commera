@@ -3,9 +3,10 @@
 # The shop's own texts are read from and written to the theme's translations.
 # The CI bench has no theme: stand-ins take the place of `neoffice_theme.localized` and `.translation.shop`.
 
+import importlib
 import sys
 import types
-from contextlib import contextmanager
+from contextlib import contextmanager, suppress
 from types import SimpleNamespace
 from unittest.mock import patch
 
@@ -15,6 +16,7 @@ from frappe.tests import IntegrationTestCase
 from commera.localization import theme_content, theme_store, theme_units
 from commera.localization.content import translate
 from commera.localization.languages import StorefrontLanguages
+from commera.localization.translation_items import get_overview
 from commera.search.translations import get_translated_titles
 from commera.shop_data import translate_categories
 from commera.shop_themes.doctype.shop_theme.shop_theme import get_theme_context
@@ -62,6 +64,9 @@ class FakeShopStore:
 
 @contextmanager
 def theme_installed(theme=None, store=None):
+	# a developer site reads each app's hooks anew: the real ones stay importable under the stand-in
+	with suppress(ImportError):
+		importlib.import_module("neoffice_theme.hooks")
 	package = types.ModuleType("neoffice_theme")
 	package.__file__ = __file__  # frappe._ reads an installed app's folder while the stand-in is in place
 	translation = types.ModuleType("neoffice_theme.translation")
@@ -74,8 +79,13 @@ def theme_installed(theme=None, store=None):
 		"neoffice_theme.translation": translation,
 		"neoffice_theme.translation.shop": translation.shop,
 	}
-	with patch.dict(sys.modules, modules):
-		yield package
+	# Frappe keeps the hooks for one request, and a test run is one long request: read them again
+	frappe.local.request_cache.clear()
+	try:
+		with patch.dict(sys.modules, modules):
+			yield package
+	finally:
+		frappe.local.request_cache.clear()
 
 
 class TestTheShopsOwnTextsInTheThemesStore(IntegrationTestCase):
@@ -153,6 +163,19 @@ class TestTheShopsOwnTextsInTheThemesStore(IntegrationTestCase):
 			store.saved, [("Commera Collection", self.collection, "title", "de", "Sommerzeit", "")]
 		)
 
+	def test_only_who_may_set_the_languages_is_offered_to_add_one(self):
+		allowed = frappe.has_permission
+		for may in (True, False):
+
+			def has_permission(doctype=None, *args, may=may, **kwargs):
+				return may if doctype == "Translation Settings" else allowed(doctype, *args, **kwargs)
+
+			with (
+				theme_installed(store=FakeShopStore()),
+				patch.object(frappe, "has_permission", has_permission),
+			):
+				self.assertEqual(get_overview()["can_add_language"], may)
+
 	def test_a_shop_with_a_language_the_theme_does_not_have_keeps_its_own_screen(self):
 		own = StorefrontLanguages("fr", [("ar", True)])
 		with (
@@ -175,4 +198,11 @@ class TestTheShopsOwnTextsInTheThemesStore(IntegrationTestCase):
 		):
 			theme_store.translation_changed(row)
 		upsert.assert_called_once_with("Commera Collection", self.collection)
+		bump.assert_called_once()
+
+		# a product page shows the item's description where it has no long text
+		with patch("commera.storefront_cache.bump_catalog") as bump:
+			theme_store.translation_changed(
+				SimpleNamespace(ref_doctype="Item", ref_name="X", fieldname="description")
+			)
 		bump.assert_called_once()

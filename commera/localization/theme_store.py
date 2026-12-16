@@ -20,13 +20,15 @@ from commera.localization.resources import (
 	get_translatable_resource,
 	get_translatable_resources,
 )
+from commera.webshop_catalog import content as webshop_content
 
 # What the theme's store holds. Menus, info pages and the footer are not in it: listed here, they would be written
 # where no page reads them.
 STORED_TYPES = ("product", "collection", "shop", "theme_section")
 SETTINGS = "Commera Settings"
 SHOP_THEME = "Shop Theme"
-# A product field of the shop and the Website Item field the theme translates for it.
+# A product field of the shop and the Website Item field the theme translates for it. The description is
+# the Website Item's only where the item holds a long text: else the page shows the item's own (get_product_targets).
 PRODUCT_FIELDS = {**theme_content.PRODUCT_FIELDS, "description": "web_long_description"}
 # The states of a theme row whose text a page may show.
 VISIBLE = ("Machine", "Reviewed", "Edited", "Stale")
@@ -92,11 +94,13 @@ class ThemeStoreResource(TranslatableResource):
 		for batch in batched(self.base.scan(language, filters, after, batch_size), batch_size):
 			targets = self.get_targets([entry for entry, _key in batch])
 			rows = read_rows(targets.values(), language)
+			# What was translated is the source to show: a product's texts are columns of other records.
+			shown = read_sources(targets) if self.type == "product" else sources
 			for entry, key in batch:
 				if not (target := targets.get((entry.name, entry.field))):
 					continue
 				# A theme's own text is translated from the shop's language, not from the English it ships with.
-				entry = replace(entry, source=sources.get((entry.name, entry.field), entry.source))
+				entry = replace(entry, source=shown.get((entry.name, entry.field), entry.source))
 				yield self.from_store(entry, rows.get(target)), key
 
 	def theme_sources(self) -> dict:
@@ -112,28 +116,10 @@ class ThemeStoreResource(TranslatableResource):
 		return self.base.theme or resolve_active_theme()
 
 	def get_targets(self, entries: list[TranslationEntry]) -> dict:
-		"""{(name, field): (doctype, name, row name, field name)} of the theme's row of each entry. A product with no
-		published Website Item has none: the theme translates the Website Item."""
+		"""{(name, field): (doctype, name, row name, field name)} of the theme's row of each entry. An entry the
+		theme has no row for has none, and is not offered."""
 		if self.type == "product":
-			styles = dict(
-				frappe.get_all(
-					"Style Attribute Variant",
-					filters={"name": ["in", [entry.name for entry in entries]]},
-					fields=["name", "item_style"],
-					as_list=True,
-				)
-			)
-			items = theme_content.get_website_items(list(styles.values()))
-			return {
-				(entry.name, entry.field): (
-					"Website Item",
-					items[styles[entry.name]],
-					"",
-					PRODUCT_FIELDS[entry.field],
-				)
-				for entry in entries
-				if styles.get(entry.name) in items and entry.field in PRODUCT_FIELDS
-			}
+			return get_product_targets(entries)
 		if self.type == "collection":
 			categories = get_published_categories([e.source for e in entries if e.field == "title"])
 			return {
@@ -185,6 +171,66 @@ class ThemeStoreResource(TranslatableResource):
 			)
 		ref_doctype, ref_name, row_name, fieldname = target
 		get_store().save(ref_doctype, ref_name, fieldname, language, value, row_name=row_name)
+
+
+def get_product_targets(entries: list[TranslationEntry]) -> dict:
+	"""The row behind each product text a page shows: the Website Item's name and search texts; for the
+	description, the Website Item's long text where the item holds one, else the item's own."""
+	styles = dict(
+		frappe.get_all(
+			"Style Attribute Variant",
+			filters={"name": ["in", [entry.name for entry in entries]]},
+			fields=["name", "item_style"],
+			as_list=True,
+		)
+	)
+	items = theme_content.get_website_items(list(styles.values()))
+	long_field = webshop_content.LONG_DESCRIPTION_FIELD
+	long_items = set()
+	if webshop_content.has_item_field(long_field):
+		long_items = get_holding("Item", list(styles.values()), long_field)
+	web_long = get_holding("Website Item", list(items.values()), PRODUCT_FIELDS["description"])
+	targets = {}
+	for entry in entries:
+		style = styles.get(entry.name)
+		if not style or entry.field not in PRODUCT_FIELDS:
+			continue
+		if entry.field == "description" and style not in long_items:
+			targets[(entry.name, entry.field)] = ("Item", style, "", "description")
+		elif style in items and (entry.field != "description" or items[style] in web_long):
+			targets[(entry.name, entry.field)] = (
+				"Website Item",
+				items[style],
+				"",
+				PRODUCT_FIELDS[entry.field],
+			)
+	return targets
+
+
+def get_holding(doctype: str, names: list, fieldname: str) -> set:
+	"""The records among `names` whose `fieldname` holds a text."""
+	if not names:
+		return set()
+	filters = {"name": ["in", names], fieldname: ["is", "set"]}
+	return set(frappe.get_all(doctype, filters=filters, pluck="name"))
+
+
+def read_sources(targets: dict) -> dict:
+	"""{(name, field): text} of the column behind each target, where it holds one."""
+	wanted = defaultdict(lambda: (set(), set()))
+	for doctype, name, _row_name, fieldname in targets.values():
+		wanted[doctype][0].add(name)
+		wanted[doctype][1].add(fieldname)
+	found = {}
+	for doctype, (names, fields) in wanted.items():
+		filters = {"name": ["in", sorted(names)]}
+		for record in frappe.get_all(doctype, filters=filters, fields=["name", *sorted(fields)]):
+			found.update({(doctype, record.name, field): record.get(field) for field in fields})
+	return {
+		key: found[(doctype, name, fieldname)]
+		for key, (doctype, name, _row_name, fieldname) in targets.items()
+		if found.get((doctype, name, fieldname))
+	}
 
 
 def read_rows(targets, language: str) -> dict:
@@ -277,6 +323,8 @@ def translation_changed(doc, method=None):
 		storefront_cache.bump_shop()
 	elif doc.ref_doctype == SHOP_THEME:
 		storefront_cache.bump_theme()
+	elif doc.ref_doctype == "Item" and doc.fieldname == "description":
+		storefront_cache.bump_catalog()
 	elif doc.ref_doctype == "Item Group" and doc.fieldname == "name":
 		storefront_cache.bump_catalog_and_shop()
 		for name in frappe.get_all("Commera Collection", filters={"title": doc.ref_name}, pluck="name"):
