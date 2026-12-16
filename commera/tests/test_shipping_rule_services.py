@@ -302,9 +302,7 @@ class TestRulePrices(RuleServiceTestCase):  # role-check: ok the shop writes the
 
 
 @unittest.skipUnless(HAS_CONSTRAINTS, "weight and size brackets are our ERPNext fork's")
-class TestConstraintRulePrices(
-	RuleServiceTestCase
-):  # role-check: ok the shop writes the cart, not the shopper
+class TestConstraintRulePrices(RuleServiceTestCase):  # role-check: ok the shop writes the cart
 	"""The parcel rules of a shop: brackets of weight and size, priced VAT included."""
 
 	def setUp(self):
