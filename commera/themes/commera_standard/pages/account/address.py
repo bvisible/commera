@@ -30,6 +30,6 @@ def get_country_titles(countries: list, other_markets: list) -> dict[str, str]:
 	offered = [*countries, *(country for market in other_markets for country in market["countries"])]
 	titles = {country["name"]: country["title"] for country in offered}
 	saved = [] if frappe.session.user == "Guest" else account.list_addresses()
-	# A name the extractor cannot read: a subscript inside _() is taken for a text to translate.
+	# //// Neoffice — the names go through a variable: a subscript inside _() is taken for a text to translate.
 	names = {address["country"] for address in saved if address["country"]}
 	return titles | {name: _(name) for name in names}
