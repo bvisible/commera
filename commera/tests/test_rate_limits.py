@@ -1,8 +1,10 @@
 import frappe
+import frappe.rate_limiter  # //// Neoffice
 from frappe.tests import IntegrationTestCase
 from werkzeug.test import EnvironBuilder
 from werkzeug.wrappers import Request
 
+from commera import frappe15  # //// Neoffice
 from commera.api.cart import get_detail_for_cart_items, validate_cart_stock
 from commera.api.order_link import send_order_link
 from commera.api.reviews import submit_review  # //// Neoffice
@@ -39,6 +41,43 @@ class TestRateLimits(IntegrationTestCase):
 		# The method answers for itself: this product does not exist, and no limit refused the call first.
 		with self.assertRaisesRegex(frappe.ValidationError, frappe._("Product not found")):
 			self.call(submit_review, variant="ZZ-NONE", rating=5)
+
+	# //// Neoffice — the Suite app adds `user_based` to Frappe 15's decorator before Commera loads. Commera took
+	# that for Frappe 16 and left every method of the shop on one counter.
+	def test_another_apps_graft_does_not_leave_the_shop_on_one_counter(self):
+		shared = []
+
+		def graft(key=None, limit=5, seconds=60, methods="ALL", ip_based=True, user_based=False):
+			def decorator(fn):
+				def wrapper(*args, **kwargs):
+					shared.append(fn)
+					if len(shared) > limit:
+						raise frappe.RateLimitExceededError
+					return fn(*args, **kwargs)
+
+				return wrapper
+
+			return decorator
+
+		self.addCleanup(setattr, frappe.rate_limiter, "rate_limit", frappe.rate_limiter.rate_limit)
+		frappe.rate_limiter.rate_limit = graft
+		frappe15._rate_limit()
+		browse, review = (self.limited(name) for name in ("browse", "review"))
+
+		browse()
+		browse()
+		review()
+
+		with self.assertRaises(frappe.RateLimitExceededError):
+			browse()
+
+	def limited(self, name):
+		def method():
+			return name
+
+		method.__module__ = "commera.tests.test_rate_limits"
+		method.__qualname__ = f"{name}_{frappe.generate_hash(length=6)}"
+		return frappe.rate_limiter.rate_limit(limit=2, seconds=60)(method)
 
 	def test_a_limited_method_refuses_past_its_limit(self):
 		order_lookup = {"order_number": "SAL-ORD-ZZ-NONE", "email": "zz@example.com"}

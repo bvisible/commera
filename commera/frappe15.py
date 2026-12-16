@@ -534,7 +534,12 @@ def _rate_limit():
 	import frappe.rate_limiter as rate_limiter
 
 	original = rate_limiter.rate_limit
-	if "user_based" in inspect.signature(original).parameters:
+	# //// Neoffice — only Frappe 16's own decorator is left alone. Suite adds `user_based` to Frappe 15's before
+	# Commera loads: taken for Frappe 16, it left every method of the shop on one counter.
+	accepts_user_based = "user_based" in inspect.signature(original).parameters
+	if getattr(original, "commera_counts", False) or (
+		accepts_user_based and original.__module__ == "frappe.rate_limiter"
+	):
 		return
 
 	def rate_limit(
@@ -543,8 +548,10 @@ def _rate_limit():
 		def decorator(fn):
 			# /api/v2 sends no `cmd`, so Frappe 15 counted every method on one counter: a buyer who had browsed
 			# was refused at the address step. The shop's methods count their own; the others stay Frappe's.
-			if endpoint is None and not user_based and not fn.__module__.startswith("commera."):
-				return original(key, limit, seconds, methods, ip_based)(fn)
+			ours = endpoint is not None or fn.__module__.startswith("commera.")
+			if not ours and (accepts_user_based or not user_based):
+				extra = {"user_based": user_based} if user_based else {}
+				return original(key, limit, seconds, methods, ip_based, **extra)(fn)
 			counter = endpoint or f"{fn.__module__}.{fn.__qualname__}"
 
 			@wraps(fn)
@@ -599,6 +606,7 @@ def _rate_limit():
 
 		return decorator
 
+	rate_limit.commera_counts = True  # //// Neoffice — never wrapped twice
 	rate_limiter.rate_limit = rate_limit
 
 
