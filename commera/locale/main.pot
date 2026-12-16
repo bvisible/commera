@@ -27190,3 +27190,11 @@ msgstr ""
 # //// Neoffice
 msgid "The provider has already sent {0} back: this entry has to keep that amount."
 msgstr ""
+
+# //// Neoffice
+msgid "This order cannot be cancelled online. Please contact the shop."
+msgstr ""
+
+# //// Neoffice
+msgid "This customer has money tied to no order and no invoice: {0}. Reconcile it in ERPNext, then try again."
+msgstr ""

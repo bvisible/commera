@@ -32,6 +32,14 @@ def get_amount_paid_by_card(order) -> float:
 	return flt(order.get(TAKEN), 2)
 
 
+def get_card_accounts() -> list[str]:
+	"""The accounts the cards sold without VAT sit on: an entry on one of them moves a card's value."""
+	if not frappe.get_meta("Coupon Code").has_field(SALE_ACCOUNT):
+		return []
+	filters = {SALE_ACCOUNT: ["is", "set"]}
+	return frappe.get_all("Coupon Code", filters=filters, pluck=SALE_ACCOUNT, distinct=True)
+
+
 def get_paying_account(card_name: str, company: str) -> str | None:
 	"""The account to debit when the card pays as money, None when it is a discount."""
 	meta = frappe.get_meta("Coupon Code")

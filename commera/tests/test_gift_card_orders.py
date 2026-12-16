@@ -12,6 +12,7 @@ from frappe.core.doctype.user_permission.test_user_permission import create_user
 from frappe.custom.doctype.custom_field.custom_field import create_custom_field
 from frappe.utils.data import flt
 
+from commera import refunds  # //// Neoffice
 from commera.api.admin.fulfilment import get_order_due
 from commera.api.admin.payments import save_payment_integration
 from commera.api.orders import cancel_order  # //// Neoffice
@@ -19,6 +20,7 @@ from commera.api.payments import place_order
 from commera.commera_loyalty import emails
 from commera.core import COD_PAYMENT_MODE
 from commera.tests import test_payment_hooks as hooks
+from commera.tests.test_admin_orders import acting_as  # //// Neoffice
 from commera.tests.test_gift_cards import GiftCardCartCase, balance_of, make_card
 from commera.tests.test_offline_payments import make_staff
 from commera.tests.test_swiss_payments import ensure_bank_account
@@ -165,6 +167,37 @@ class TestGiftCardAsPayment(GiftCardOrderCase):
 		invoice = self.invoice_of(order)
 		self.assertEqual(flt(invoice.outstanding_amount), 0)
 		self.assertEqual(flt(invoice.rounded_total or invoice.grand_total, 2), self.total())
+
+	def test_a_cards_own_journal_is_not_the_customers_money(self):
+		"""The part of a card given back that no credit note took sits on the customer: it is the card's."""
+		card = self.sold_without_vat(30)
+		order = self.place(card, GATEWAY, self.total() - 30)
+		self.book_on_the_customer(order, card.account, 10)
+
+		refunds.require_no_loose_money(order)
+
+		self.book_on_the_customer(order, hooks.DEFAULT_CASH_ACCOUNT, 10)
+		with self.assertRaisesRegex(frappe.ValidationError, "tied to no order"):
+			refunds.require_no_loose_money(order)
+
+	def book_on_the_customer(self, order, against: str, amount: float):
+		receivable = frappe.db.get_value("Sales Invoice", self.invoice_of(order).name, "debit_to")
+		party = {"account": receivable, "party_type": "Customer", "party": order.customer}
+		with acting_as("accountant"):
+			journal = frappe.get_doc(
+				{
+					"doctype": "Journal Entry",
+					"voucher_type": "Journal Entry",
+					"company": order.company,
+					"posting_date": frappe.utils.nowdate(),
+					"accounts": [
+						{**party, "debit_in_account_currency": amount},
+						{"account": against, "credit_in_account_currency": amount},
+					],
+				}
+			)
+			journal.insert()
+			journal.submit()
 
 	def test_a_card_covering_the_order_leaves_nothing_to_pay(self):
 		card = self.sold_without_vat(self.total() + 10)

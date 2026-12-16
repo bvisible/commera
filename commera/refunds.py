@@ -5,6 +5,7 @@
 Callers authorize access first and run the writing calls inside system_user_session().
 """
 
+from collections import defaultdict  # //// Neoffice
 from contextlib import contextmanager
 from functools import partial
 
@@ -13,10 +14,11 @@ from erpnext.accounts.doctype.payment_entry.payment_entry import get_payment_ent
 from erpnext.accounts.party import get_party_account
 from filelock import FileLock, Timeout
 from frappe import _
+from frappe.query_builder.functions import Sum  # //// Neoffice
 from frappe.utils import cint, flt, fmt_money, get_site_path, nowdate, sha256_hash
 
 from commera.commera_b2b.customizations import SALES_ORDER_FIELD
-from commera.commera_loyalty.orders import give_card_back_against
+from commera.commera_loyalty.orders import get_card_accounts, give_card_back_against
 from commera.commera_swiss_payments.bridge import send_to_the_shop
 from commera.compat import make_sales_return
 from commera.core import system_user_session
@@ -396,6 +398,82 @@ def note_sales_order(entry):
 	# A transfer for several orders is none's; a refund of a shared invoice keeps the order it was asked for.
 	elif orders and (entry.payment_type == "Receive" or entry.get(SALES_ORDER_FIELD) not in orders):
 		entry.set(SALES_ORDER_FIELD, None)
+
+
+def require_no_loose_money(order):
+	"""Refuse while the customer holds money tied to no order and no invoice, booked since this order: an entry
+	from before the order was kept on it, a transfer for several orders or a journal entry ERPNext detached may
+	be this order's. Giving back or cancelling then would leave it unpaid, or pay it twice."""
+	loose = [*get_loose_payments(order), *get_loose_journals(order)]
+	untied = sum(flt(row.amount) for row in loose)  # what came in counts up, what went back counts down
+	# A cancel frees its order's money from a shared transfer: what was given back then stands against it.
+	if -CENT <= untied <= get_freed_money_given_back(order) + CENT:
+		return
+	if not frappe.has_permission("Payment Entry"):
+		frappe.throw(_("This order cannot be cancelled online. Please contact the shop."))
+	message = _(
+		"This customer has money tied to no order and no invoice: {0}. Reconcile it in ERPNext, then try again."
+	)
+	frappe.throw(message.format(", ".join(row.name for row in loose)))
+
+
+def get_customer_entries(order, or_filters=None, **filters) -> list:
+	"""The customer's submitted payment entries that hold money against no document."""
+	filters.update(
+		party_type="Customer",
+		party=order.customer,
+		company=order.company,
+		docstatus=1,
+		unallocated_amount=[">", 0],
+		payment_type=["in", ["Receive", "Pay"]],
+	)
+	fields = ["name", "payment_type", "unallocated_amount", SALES_ORDER_FIELD]
+	rows = frappe.get_all("Payment Entry", filters=filters, or_filters=or_filters, fields=fields)
+	for row in rows:
+		row.amount = flt(row.unallocated_amount) * (1 if row.payment_type == "Receive" else -1)
+	return rows
+
+
+def get_loose_payments(order) -> list:
+	# Booked since the order, or detached since then: ERPNext stamps an entry it unlinks.
+	since = [["posting_date", ">=", order.transaction_date], ["modified", ">=", order.creation]]
+	return get_customer_entries(order, or_filters=since, **{SALES_ORDER_FIELD: ["is", "not set"]})
+
+
+def get_freed_money_given_back(order) -> float:
+	"""What went back for cancelled orders beyond the money still booked to them."""
+	given = defaultdict(float)
+	for row in get_customer_entries(order, **{SALES_ORDER_FIELD: ["is", "set"]}):
+		given[row.get(SALES_ORDER_FIELD)] -= row.amount
+	filters = {"name": ["in", list(given) or [""]], "docstatus": 2}
+	return sum(max(given[name], 0) for name in frappe.get_all("Sales Order", filters=filters, pluck="name"))
+
+
+def get_loose_journals(order) -> list:
+	"""Journal entries with a line on the customer that names nothing. A gift card's own entries are the card's."""
+	line = frappe.qb.DocType("Journal Entry Account")
+	journal = frappe.qb.DocType("Journal Entry")
+	amount = Sum(line.credit_in_account_currency - line.debit_in_account_currency)
+	rows = (
+		frappe.qb.from_(line)
+		.join(journal)
+		.on(journal.name == line.parent)
+		.select(line.parent.as_("name"), amount.as_("amount"))
+		.where(journal.docstatus == 1)
+		.where(journal.company == order.company)
+		.where((journal.posting_date >= order.transaction_date) | (line.modified >= order.creation))
+		.where(line.party_type == "Customer")
+		.where(line.party == order.customer)
+		.where(line.reference_type.isnull() | (line.reference_type == ""))
+		.groupby(line.parent)
+	).run(as_dict=True)
+	rows = [row for row in rows if abs(flt(row.amount)) > CENT]
+	accounts = get_card_accounts()
+	if not (rows and accounts):
+		return rows
+	filters = {"parent": ["in", [row.name for row in rows]], "account": ["in", accounts]}
+	cards = set(frappe.get_all("Journal Entry Account", filters=filters, pluck="parent"))
+	return [row for row in rows if row.name not in cards]
 
 
 def set_money_against_invoices(order_id: str):

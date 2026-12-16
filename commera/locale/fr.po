@@ -21700,3 +21700,11 @@ msgstr "Cette commande contient un montant payé d'avance et une facture partag�
 # //// Neoffice
 msgid "The provider has already sent {0} back: this entry has to keep that amount."
 msgstr "Le prestataire a déjà renvoyé {0} : cette écriture doit conserver ce montant."
+
+# //// Neoffice
+msgid "This order cannot be cancelled online. Please contact the shop."
+msgstr "Cette commande ne peut pas être annulée en ligne. Veuillez contacter la boutique."
+
+# //// Neoffice
+msgid "This customer has money tied to no order and no invoice: {0}. Reconcile it in ERPNext, then try again."
+msgstr "Ce client a un montant qui n'est lié à aucune commande ni à aucune facture : {0}. Rapprochez-le dans ERPNext, puis réessayez."

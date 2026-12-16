@@ -24,6 +24,7 @@ from commera.api.orders import (
 	get_sales_order_refund_status,
 )
 from commera.api.payments import create_sales_invoice
+from commera.commera_b2b.customizations import SALES_ORDER_FIELD  # //// Neoffice
 from commera.compat import make_sales_invoice, make_sales_return  # //// Neoffice
 from commera.roles import COMMERA_ADMIN  # //// Neoffice
 from commera.sdk import STORE_ORDER_TYPE  # //// Neoffice
@@ -1209,6 +1210,170 @@ class TestOrderRefunds(IntegrationTestCase):
 		self.assertEqual(
 			frappe.db.get_value("Sales Order", sales_order.name, "custom_ecommerce_status"), "Cancelled"
 		)
+
+	# //// Neoffice — money nothing ties to an order (an older entry, a transfer for several orders, a journal
+	# //// entry) may be this order's: nothing is given back or cancelled until it is tied in ERPNext.
+	def forget_the_order_of_its_entries(self, sales_order):
+		"""As an entry booked before the order was kept on it."""
+		frappe.db.set_value("Payment Entry", {SALES_ORDER_FIELD: sales_order.name}, SALES_ORDER_FIELD, None)
+
+	def return_one_unit(self, sales_order) -> str:
+		returned = make_sales_return(invoice_of(sales_order))
+		returned.items[0].qty = -1
+		returned.insert(ignore_permissions=True)
+		returned.submit()
+		return returned.name
+
+	def refund_at_the_desk(self, note: str):
+		with acting_as("accountant"):
+			entry = get_payment_entry("Sales Invoice", note, bank_account=CASH_ACCOUNT)
+			entry.reference_no = f"zz_desk_{frappe.generate_hash(length=10)}"
+			entry.reference_date = frappe.utils.nowdate()
+			entry.insert()
+			entry.submit()
+
+	def refund_by_journal(self, note: str, amount: float):
+		customer, receivable = frappe.db.get_value("Sales Invoice", note, ["customer", "debit_to"])
+		party = {"account": receivable, "party_type": "Customer", "party": customer}
+		against = {"reference_type": "Sales Invoice", "reference_name": note}
+		with acting_as("accountant"):
+			journal = frappe.get_doc(
+				{
+					"doctype": "Journal Entry",
+					"voucher_type": "Bank Entry",
+					"company": COMPANY,
+					"posting_date": frappe.utils.nowdate(),
+					"cheque_no": f"zz_journal_{frappe.generate_hash(length=10)}",
+					"cheque_date": frappe.utils.nowdate(),
+					"accounts": [
+						{**party, **against, "debit_in_account_currency": amount},
+						{"account": CASH_ACCOUNT, "credit_in_account_currency": amount},
+					],
+				}
+			)
+			journal.insert()
+			journal.submit()
+
+	def receive_on_account(self, sales_order, amount: float, posting_date=None) -> str:
+		"""Money of the customer booked against no document, as a bank import does."""
+		unbilled = frappe.copy_doc(sales_order, ignore_no_copy=False)  # its customer's: party and accounts
+		unbilled.delivery_date = frappe.utils.add_days(unbilled.transaction_date, 7)
+		for row in unbilled.items:
+			row.delivery_date = unbilled.delivery_date
+		unbilled.insert(ignore_permissions=True)
+		unbilled.submit()
+		with acting_as("accountant"):
+			entry = get_payment_entry("Sales Order", unbilled.name, bank_account=CASH_ACCOUNT)
+			entry.references = []
+			entry.posting_date = posting_date or frappe.utils.nowdate()
+			entry.paid_amount = entry.received_amount = amount
+			entry.reference_no = f"zz_account_{frappe.generate_hash(length=10)}"
+			entry.reference_date = entry.posting_date
+			entry.insert()
+			entry.submit()
+		return entry.name
+
+	def test_a_receipt_tied_to_nothing_holds_the_cancel(self):
+		with testing.without_commits():
+			sales_order, request = self.make_gateway_order()
+			self.forget_the_order_of_its_entries(sales_order)
+			self.amend("Sales Invoice", invoice_of(sales_order))
+			self.act_as_shopper_of(sales_order)
+
+			with self.assertRaisesRegex(frappe.ValidationError, "contact the shop"):
+				cancel_order(sales_order.name)
+
+		self.assertEqual(self.gateway_refunds(request), [])
+		self.assertEqual(frappe.db.get_value("Sales Order", sales_order.name, "docstatus"), 1)
+
+	def test_a_refund_tied_to_nothing_is_not_paid_again(self):
+		sales_order = self.make_paid_order()
+		note = self.return_one_unit(sales_order)
+		self.refund_at_the_desk(note)
+		self.forget_the_order_of_its_entries(sales_order)
+		self.amend("Sales Invoice", note)
+		self.act_as(COMMERA_ADMIN)
+
+		with self.assertRaisesRegex(frappe.ValidationError, "tied to no order"):
+			create_refund_payment_entry(sales_order.name, amount=flt(sales_order.grand_total) / 2)
+
+	def test_a_transfer_for_two_orders_left_loose_holds_the_cancel(self):
+		first = make_test_sales_order()
+		second = self.second_order_of(first)
+		invoices = [self.bill_at_the_desk(order) for order in (first, second)]
+		self.pay_by_bank(invoices)
+		self.amend("Sales Invoice", invoices[0].name)
+		self.act_as_shopper_of(first)
+
+		with self.assertRaisesRegex(frappe.ValidationError, "contact the shop"):
+			cancel_order(first.name)
+
+		self.assertEqual(frappe.db.get_value("Sales Order", first.name, "docstatus"), 1)
+
+	def test_a_journal_refund_that_lost_its_note_is_not_paid_again(self):
+		sales_order = self.make_paid_order()
+		half = flt(sales_order.grand_total) / 2
+		note = self.return_one_unit(sales_order)
+		self.refund_by_journal(note, half)
+		self.amend("Sales Invoice", note)
+		self.act_as(COMMERA_ADMIN)
+
+		with self.assertRaisesRegex(frappe.ValidationError, "tied to no order"):
+			create_refund_payment_entry(sales_order.name, amount=half)
+
+	def test_money_on_account_holds_the_cancel_until_it_is_tied(self):
+		sales_order = make_test_sales_order()
+		invoice = self.bill_at_the_desk(sales_order)
+		entry = self.receive_on_account(sales_order, flt(sales_order.grand_total))
+		self.act_as_shopper_of(sales_order)
+		with self.assertRaisesRegex(frappe.ValidationError, "contact the shop"):
+			cancel_order(sales_order.name)
+
+		with acting_as("head_accountant"):  # the merchant ties it to its invoice
+			refunds.set_against(invoice.name, entry)
+		self.act_as_shopper_of(sales_order)
+		cancel_order(sales_order.name)
+
+		self.assertEqual(self.amounts_given_back(sales_order), [flt(sales_order.grand_total)])
+
+	def test_what_was_given_back_for_a_cancelled_order_explains_no_other_money(self):
+		first = make_test_sales_order()
+		second = self.second_order_of(first)
+		self.pay_orders_by_bank([first])
+		self.act_as_shopper_of(first)
+		cancel_order(first.name)
+		frappe.set_user("Administrator")
+		self.receive_on_account(second, flt(second.grand_total))
+		self.act_as_shopper_of(second)
+
+		with self.assertRaisesRegex(frappe.ValidationError, "contact the shop"):
+			cancel_order(second.name)
+
+	def test_an_earlier_payment_detached_from_the_order_still_holds_the_cancel(self):
+		sales_order = make_test_sales_order()
+		invoice = self.bill_at_the_desk(sales_order)
+		yesterday = frappe.utils.add_days(sales_order.transaction_date, -1)
+		entry = self.receive_on_account(sales_order, flt(sales_order.grand_total), posting_date=yesterday)
+		with acting_as("head_accountant"):
+			refunds.set_against(invoice.name, entry)
+		self.amend("Sales Invoice", invoice.name)
+		self.act_as_shopper_of(sales_order)
+
+		with self.assertRaisesRegex(frappe.ValidationError, "contact the shop"):
+			cancel_order(sales_order.name)
+
+	def test_money_on_account_from_before_the_order_holds_nothing(self):
+		sales_order = self.make_paid_order()
+		yesterday = frappe.utils.add_days(sales_order.transaction_date, -1)
+		credit = self.receive_on_account(sales_order, 7, posting_date=yesterday)
+		frappe.db.set_value(
+			"Payment Entry", credit, "modified", yesterday, update_modified=False
+		)  # untouched
+		self.act_as_shopper_of(sales_order)
+
+		cancel_order(sales_order.name)
+
+		self.assertEqual(self.amounts_given_back(sales_order), [flt(sales_order.grand_total)])
 
 
 # //// Neoffice

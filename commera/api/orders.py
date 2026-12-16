@@ -27,6 +27,7 @@ def cancel_order(order_id: str):
 def cancel_held_order(order_id: str):  # //// Neoffice — upstream's cancel_order, under the order's lock
 	order_doc = frappe.get_doc("Sales Order", order_id, for_update=True)
 	validate_can_cancel(order_doc)
+	refunds.require_no_loose_money(order_doc)  # //// Neoffice — money that may be this order's is tied first
 
 	cancelling = False
 	try:
@@ -144,6 +145,7 @@ def build_refund_payment_entry(order_id: str, amount: float | None = None) -> st
 	# //// Neoffice — on an invoiced order the money goes back against a credit note (commera/refunds.py): a
 	# //// full refund makes it, a part of the money needs the merchant's. The provider is asked before anything is
 	# //// written, and only once what it would pay is known to be bookable.
+	refunds.require_no_loose_money(frappe.get_doc("Sales Order", order_id))  # //// Neoffice — tied first
 	capture, refund_amount = get_refund_plan(order_id, amount)
 	full = is_full_refund(order_id, refund_amount, capture)
 	if refunds.get_invoices(order_id):

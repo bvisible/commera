@@ -4323,3 +4323,5 @@ Reserved for other orders: {0}.,محجوز لطلبات أخرى: {0}.
 "Receive the goods or correct the stock, then ship again.",استلم البضاعة أو صحّح المخزون، ثم أعد الشحن.
 This order holds money paid in advance and an invoice shared with another order: give it back in ERPNext.,يحتوي هذا الطلب على مبلغ مدفوع مسبقًا وفاتورة مشتركة مع طلب آخر: أرجعه في ERPNext.
 The provider has already sent {0} back: this entry has to keep that amount.,أعاد مزوّد الدفع بالفعل {0}: يجب أن يحتفظ هذا القيد بهذا المبلغ.
+This order cannot be cancelled online. Please contact the shop.,لا يمكن إلغاء هذا الطلب عبر الإنترنت. يرجى التواصل مع المتجر.
+"This customer has money tied to no order and no invoice: {0}. Reconcile it in ERPNext, then try again.",لدى هذا العميل مبلغ غير مرتبط بأي طلب أو فاتورة: {0}. قم بمطابقته في ERPNext، ثم أعد المحاولة.

@@ -23565,3 +23565,11 @@ msgstr "Diese Bestellung enthält einen im Voraus bezahlten Betrag und eine Rech
 # //// Neoffice
 msgid "The provider has already sent {0} back: this entry has to keep that amount."
 msgstr "Der Zahlungsdienstleister hat bereits {0} zurückerstattet: Dieser Zahlungseintrag muss diesen Betrag beibehalten."
+
+# //// Neoffice
+msgid "This order cannot be cancelled online. Please contact the shop."
+msgstr "Diese Bestellung kann nicht online storniert werden. Bitte kontaktieren Sie den Shop."
+
+# //// Neoffice
+msgid "This customer has money tied to no order and no invoice: {0}. Reconcile it in ERPNext, then try again."
+msgstr "Dieser Kunde hat einen Betrag, der weder einer Bestellung noch einer Rechnung zugeordnet ist: {0}. Gleichen Sie ihn in ERPNext ab und versuchen Sie es dann erneut."
