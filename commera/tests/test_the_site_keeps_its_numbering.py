@@ -10,7 +10,11 @@ from commera import migrate
 from commera.core import new_cart_quotation
 from commera.naming import TRANSACTION_SERIES, add_naming_series, get_series_options
 from commera.patches import add_transaction_naming_series, give_the_site_its_numbering_back
-from commera.tests.test_admin_orders import make_test_sales_order
+
+try:
+	from frappe.tests.roles import as_role
+except ImportError:  # upstream Frappe, which the second CI lane runs, has no personas
+	as_role = None
 
 
 def series_of_the_site() -> dict:
@@ -53,11 +57,17 @@ class TestTheSiteKeepsItsNumbering(IntegrationTestCase):
 			self.assertEqual(default, options.split("\n")[0], doctype)
 
 	def test_a_cart_has_the_number_of_the_shop_and_a_quotation_the_one_of_the_site(self):
-		customer = frappe.get_doc("Customer", make_test_sales_order().customer)
-		cart = new_cart_quotation(customer, "cart-number@example.com")
-		written_in_the_desk = frappe.new_doc("Quotation")
-		for quotation in (cart, written_in_the_desk):
-			set_new_name(quotation)
+		if as_role is None:
+			self.skipTest("personas need the Neoffice frappe fork")
+		customer = frappe.get_doc(
+			{"doctype": "Customer", "customer_name": f"ZZ Cart Shopper {frappe.generate_hash(length=6)}"}
+		).insert(ignore_permissions=True)
+		with as_role("portal_customer", customer=customer.name) as shopper:
+			cart = new_cart_quotation(customer, shopper)
+			set_new_name(cart)
+		with as_role("sales_user"):
+			written_in_the_desk = frappe.new_doc("Quotation")
+			set_new_name(written_in_the_desk)
 
 		self.assertTrue(cart.name.startswith("CART-"), cart.name)
 		self.assertFalse(written_in_the_desk.name.startswith("CART-"), written_in_the_desk.name)
