@@ -169,6 +169,7 @@ class TestExpiredBatches(StockSeamCase):
 			item_code=self.item, qty=qty, target=self.warehouse, batch_no=batch, rate=1, company=self.company
 		)
 
+	# role-check: ok the stock receipt is scenery, the act under test is a shopper reading the stock
 	def test_an_expired_batch_is_taken_out(self):
 		self.make_batches()
 		self.put_batch_stock(self.fresh, 4)
@@ -176,6 +177,7 @@ class TestExpiredBatches(StockSeamCase):
 
 		self.assertEqual(self.get_stock(self.warehouse)["stock_qty"], 4)
 
+	# role-check: ok the stock receipt is scenery, the act under test is a shopper reading the stock
 	def test_reading_the_stock_leaves_the_shoppers_request_as_it_was(self):
 		# ERPNext's batch quantities need Administrator: the switch must not lose what the request holds.
 		for has_batches in (False, True):

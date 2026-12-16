@@ -39,7 +39,7 @@ def get_invoice_url(name: str) -> str | None:
 # //// Neoffice — a file, not JSON: the order page links to it; refused to a visitor.
 @frappe.whitelist(methods=["GET"])
 @rate_limit(limit=30, seconds=60 * 60, user_based=True)
-def download_order_xlsx(name: str) -> None:
+def download_order_xlsx(name: str) -> None:  # permission-check: ok only the order's own customer passes
 	order_export.download_order_xlsx(cstr(name))
 
 
