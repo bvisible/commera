@@ -102,7 +102,8 @@ def add_seo(context, product):
 			currency=product["currency"],
 			review_count=product["rating"]["count"],
 			average_rating=product["rating"]["average"],
-			reviews=context.reviews["reviews"],  # //// Neoffice — the review texts for search engines
+			# //// Neoffice — the review texts for search engines. A caller that only builds the head passes none.
+			reviews=(context.reviews or {}).get("reviews"),
 			variants=[{**variant, "sku": variant["id"]} for variant in product["variants"]],
 		),
 		seo.build_breadcrumb_json_ld(
