@@ -349,6 +349,9 @@ class TestConstraintRulePrices(RuleServiceTestCase):  # role-check: ok the shop 
 		for unit in ("Cm", "Centimètre", "Gramme"):
 			if not frappe.db.exists("UOM", unit):
 				self.insert({"doctype": "UOM", "uom_name": unit})
+		# Without a factor our ERPNext reads a weight unconverted, with no error: 0.9 kg is priced as 0.9 g.
+		for from_uom, to_uom, value in (("Kg", "Gramme", 1000), ("Cm", "Centimètre", 1)):
+			self.make_uom_factor(from_uom, to_uom, value)
 		self.parcel = self.make_item(
 			weight_per_unit=0.3, weight_uom="Kg", length=10, width=10, height=5, dimensions_uom="Cm"
 		)
@@ -389,6 +392,21 @@ class TestConstraintRulePrices(RuleServiceTestCase):  # role-check: ok the shop 
 					"shipping_amount": 11.5,
 				},
 			],
+		)
+
+	def make_uom_factor(self, from_uom: str, to_uom: str, value: float):
+		if frappe.db.exists("UOM Conversion Factor", {"from_uom": from_uom, "to_uom": to_uom}):
+			return
+		if not frappe.db.exists("UOM Category", "_Test Ship"):
+			self.insert({"doctype": "UOM Category", "category_name": "_Test Ship"})
+		self.insert(
+			{
+				"doctype": "UOM Conversion Factor",
+				"category": "_Test Ship",
+				"from_uom": from_uom,
+				"to_uom": to_uom,
+				"value": value,
+			}
 		)
 
 	def test_the_bracket_is_chosen_by_weight_and_the_vat_is_split_as_on_the_invoice(self):
