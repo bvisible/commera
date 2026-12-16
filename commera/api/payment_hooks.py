@@ -11,7 +11,10 @@ from commera.notifications import send_payment_failed_email
 # //// Neoffice — money without an order is flagged and told to the shop.
 from commera.unplaced_payments import (
 	FLAG,
+	RETRIED_ERRORS,
+	forget_queued_since,
 	get_spent_elsewhere,
+	queued_for_commit,  # //// Neoffice
 	report_paid_cart_without_order,
 	report_unplaced_payment,
 )
@@ -48,7 +51,9 @@ def on_payment_request_update(doc, method=None):
 		report_unplaced_payment(doc, reason)
 		return
 	# //// Neoffice — the money is taken: an order that cannot be created is kept Paid, flagged and told to
-	# the shop, where upstream let the error undo the payment's own status. A lock wait is retried as before.
+	# the shop, where upstream let the error undo the payment's own status. An error that passes by itself is
+	# retried as before.
+	queued = queued_for_commit()
 	frappe.db.savepoint("commera_placement")
 	try:
 		sales_order = place_order(
@@ -57,10 +62,11 @@ def on_payment_request_update(doc, method=None):
 			gateway_amount=flt(doc.amount),
 			gateway_reference=doc.order_ref,
 		)
-	except (frappe.QueryDeadlockError, frappe.QueryTimeoutError):
+	except RETRIED_ERRORS:  # //// Neoffice
 		raise
 	except Exception as error:
 		frappe.db.rollback(save_point="commera_placement")
+		forget_queued_since(queued)  # //// Neoffice — see unplaced_payments.py
 		frappe.clear_messages()
 		frappe.log_error(
 			title="The order of a paid cart could not be created",

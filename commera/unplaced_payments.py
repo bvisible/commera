@@ -2,9 +2,12 @@
 """A paid request with no order stays Paid, is flagged, keeps its cart and is told to the shop."""
 
 import frappe
+import redis
+import requests
 from frappe import _
 from frappe.utils import escape_html, get_url_to_form
 from frappe.utils.user import get_users_with_role
+from rq.timeouts import JobTimeoutException
 
 from commera.roles import COMMERA_ADMIN
 
@@ -24,6 +27,42 @@ CUSTOM_FIELDS = {
 	]
 }
 PROPERTY_SETTERS = []
+
+# Errors that pass by themselves: the payment is left to be read again, not flagged for the shop.
+RETRIED_ERRORS = (
+	frappe.QueryDeadlockError,
+	frappe.QueryTimeoutError,
+	frappe.TimestampMismatchError,
+	frappe.DocumentLockedError,
+	redis.exceptions.ConnectionError,
+	redis.exceptions.TimeoutError,
+	requests.ConnectionError,
+	requests.Timeout,
+	JobTimeoutException,
+)
+# Frappe keeps what these send after the commit beside its queue of callbacks.
+LOCAL_QUEUES = ("_webhook_queue", "_realtime_log")
+
+
+def queued_for_commit() -> tuple[list, dict]:
+	"""What waits for the commit, for `forget_queued_since`."""
+	callbacks = [list(queue._functions) for queue in (frappe.db.before_commit, frappe.db.after_commit)]
+	lists = {name: getattr(frappe.local, name, None) for name in LOCAL_QUEUES}
+	return callbacks, {name: None if value is None else list(value) for name, value in lists.items()}
+
+
+def forget_queued_since(queued: tuple[list, dict]):
+	"""Frappe empties that queue on a full rollback only: back to a savepoint, the webhooks, notifications
+	and jobs of an undone order would still be sent."""
+	callbacks, lists = queued
+	for queue, functions in zip((frappe.db.before_commit, frappe.db.after_commit), callbacks, strict=True):
+		queue._functions.clear()
+		queue._functions.extend(functions)
+	for name, value in lists.items():
+		if value is not None:
+			setattr(frappe.local, name, value)
+		elif hasattr(frappe.local, name):
+			delattr(frappe.local, name)
 
 
 def is_unplaced(payment_request) -> bool:

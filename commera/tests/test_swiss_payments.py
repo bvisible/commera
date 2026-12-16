@@ -10,6 +10,8 @@ from types import SimpleNamespace
 from unittest.mock import MagicMock, patch
 
 import frappe
+import redis
+import requests
 from bwh_payments_core.contract import PaymentGatewayBase
 from frappe.tests import IntegrationTestCase
 from frappe.utils.data import flt, getdate
@@ -298,6 +300,58 @@ class TestSwissGatewayPayments(SwissGatewayCase):
 		self.assertEqual(frappe.db.get_value("Quotation", quotation.name, "docstatus"), 0)
 		self.assertEqual(self.submitted_sales_orders(quotation.name), [])
 		tell_the_shop.assert_called_once()
+
+	def test_an_order_that_is_undone_leaves_nothing_to_send(self):
+		frappe.get_doc(
+			{
+				"doctype": "Webhook",
+				"__newname": "zz-commera-order-hook",
+				"webhook_doctype": "Sales Order",
+				"webhook_docevent": "on_submit",
+				"request_url": "https://example.invalid/order",
+			}
+		).insert(ignore_permissions=True)
+		self.addCleanup(frappe.cache.delete_value, "webhooks")
+		_quotation, request = self.make_quotation_and_request()
+		undone = []
+
+		def fail_after_the_order(sales_order, *args, **kwargs):
+			undone.append(sales_order.name)
+			raise TypeError("late failure")
+
+		def queued_before():
+			pass
+
+		frappe.db.after_commit.add(queued_before)
+		with (
+			patch("commera.api.payments.create_sales_invoice", side_effect=fail_after_the_order),
+			patch("commera.unplaced_payments.tell_the_shop"),
+		):
+			self.settle(request)
+
+		self.assertIn("late failure", request.get("custom_unplaced_reason") or "")
+		webhooks = [queued.doc.name for queued in getattr(frappe.local, "_webhook_queue", None) or []]
+		self.assertNotIn(undone[0], webhooks)
+		left = repr(getattr(frappe.local, "_realtime_log", [])) + repr(
+			list(frappe.db.after_commit._functions)
+		)
+		self.assertNotIn(undone[0], left)
+		self.assertIn(queued_before, frappe.db.after_commit._functions)
+
+	def test_an_error_that_passes_leaves_the_payment_to_be_read_again(self):
+		for error in (frappe.TimestampMismatchError, redis.exceptions.ConnectionError, requests.Timeout):
+			with self.subTest(error.__name__):
+				_quotation, request = self.make_quotation_and_request()
+				with (
+					patch("commera.api.payments._make_sales_order", side_effect=error("for a moment")),
+					patch("commera.unplaced_payments.tell_the_shop") as tell_the_shop,
+					self.assertRaises(error),
+				):
+					self.settle(request)
+
+				request.reload()
+				self.assertFalse(request.get("custom_unplaced_reason"))
+				tell_the_shop.assert_not_called()
 
 	def test_the_buyer_coming_back_reads_the_provider_and_places_the_order(self):
 		quotation, request = self.make_quotation_and_request()
