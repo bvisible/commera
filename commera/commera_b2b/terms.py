@@ -42,7 +42,7 @@ def record_acceptance(quotation, accepted: bool = True):
 # Guest checkout: only the caller's own cart, rate limited.
 @frappe.whitelist(allow_guest=True, methods=["POST"])  # nosemgrep: guest-whitelisted-method
 @rate_limit(limit=200, seconds=60 * 60)
-def accept_terms(accepted: int = 1):
+def accept_terms(accepted: int = 1):  # permission-check: ok guest checkout, the caller's own cart only
 	from commera.api.payments import cart_write_lock
 	from commera.sdk.checkout import get_open_checkout
 

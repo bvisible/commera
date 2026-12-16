@@ -68,6 +68,15 @@ class TestUnplacedPayments(IntegrationTestCase):
 		self.payment_request = self.create_paid_payment_request(self.quotation)
 		self.shopper = self.create_shopper_user(self.contact_email)
 
+	def webhook(self, payment_request):
+		"""The gateway's update comes anonymously, as Guest."""
+		user = frappe.session.user
+		frappe.set_user("Guest")
+		try:
+			on_payment_request_update(payment_request)
+		finally:
+			frappe.set_user(user)
+
 	def reason_of(self, payment_request) -> str:
 		return frappe.db.get_value("Gateway Payment Request", payment_request.name, unplaced_payments.FLAG)
 
@@ -85,7 +94,7 @@ class TestUnplacedPayments(IntegrationTestCase):
 		return self.payment_request
 
 	def test_a_wrong_amount_places_no_order_and_is_flagged(self):
-		on_payment_request_update(self.undercharged())
+		self.webhook(self.undercharged())
 
 		self.assertEqual(self.submitted_sales_orders(), [])
 		self.assertIn(self.quotation.name, self.reason_of(self.payment_request))
@@ -100,13 +109,13 @@ class TestUnplacedPayments(IntegrationTestCase):
 
 	def test_a_flagged_payment_is_reported_once(self):
 		payment_request = self.undercharged()
-		on_payment_request_update(payment_request)
-		on_payment_request_update(frappe.get_doc("Gateway Payment Request", payment_request.name))
+		self.webhook(payment_request)
+		self.webhook(frappe.get_doc("Gateway Payment Request", payment_request.name))
 
 		self.assertEqual(len(self.shop_mails()), 1)
 
 	def test_the_buyer_is_told_the_order_is_not_placed(self):
-		on_payment_request_update(self.undercharged())
+		self.webhook(self.undercharged())
 		frappe.set_user(self.shopper)
 
 		result = resolve_checkout_payment(self.payment_request.name)
@@ -114,11 +123,11 @@ class TestUnplacedPayments(IntegrationTestCase):
 		self.assertEqual(result["status"], "Unplaced")
 
 	def test_a_second_payment_for_an_ordered_cart_is_flagged(self):
-		on_payment_request_update(self.payment_request)
+		self.webhook(self.payment_request)
 		first = self.submitted_sales_orders()
 		second = self.create_paid_payment_request(self.quotation)
 
-		on_payment_request_update(second)
+		self.webhook(second)
 
 		self.assertEqual(self.submitted_sales_orders(), first)
 		self.assertIn("already ordered", self.reason_of(second))
@@ -126,17 +135,17 @@ class TestUnplacedPayments(IntegrationTestCase):
 		self.assertEqual(len(self.shop_mails()), 1)
 
 	def test_the_replay_of_the_payment_that_placed_the_order_is_not_flagged(self):
-		on_payment_request_update(self.payment_request)
+		self.webhook(self.payment_request)
 		replayed = frappe.get_doc("Gateway Payment Request", self.payment_request.name)
 		replayed.ref_doctype, replayed.ref_docname = "Quotation", self.quotation.name
 
-		on_payment_request_update(replayed)
+		self.webhook(replayed)
 
 		self.assertFalse(self.reason_of(self.payment_request))
 		self.assertEqual(self.shop_mails(), [])
 
 	def test_the_cart_of_a_flagged_payment_is_kept(self):
-		on_payment_request_update(self.undercharged())
+		self.webhook(self.undercharged())
 		frappe.db.set_value(
 			"Quotation", self.quotation.name, "creation", add_to_date(now_datetime(), hours=-7)
 		)

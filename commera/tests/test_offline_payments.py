@@ -26,6 +26,8 @@ TERMS = "ZZ Checkout Terms"
 PAYMENT_TERMS = "ZZ 30 Days"
 METHODS = {"Transfer Before Shipping Payment Settings": TRANSFER, "On Account Payment Settings": ACCOUNT}
 
+STAFF = "zz-shop-staff@example.com"
+
 
 class TestOfflineMethodRegistry(IntegrationTestCase):
 	def test_both_offline_methods_are_connectors_for_any_currency(self):
@@ -34,6 +36,16 @@ class TestOfflineMethodRegistry(IntegrationTestCase):
 				self.assertIn(settings_doctype, get_connector_doctypes())
 				self.assertEqual(get_connector_class(settings_doctype).label, label)
 				self.assertIsNone(frappe.get_single(settings_doctype).supported_currencies())
+
+
+def make_staff() -> str:
+	"""Whoever records the money of the shop: its admin, with the accounts and sales rights."""
+	if not frappe.db.exists("User", STAFF):
+		user = frappe.get_doc(
+			{"doctype": "User", "email": STAFF, "first_name": "ZZ Shop Staff", "send_welcome_email": 0}
+		).insert(ignore_permissions=True)
+		user.add_roles("Commera Admin", "Accounts User", "Sales User")
+	return STAFF
 
 
 class OfflineCase(IntegrationTestCase):
@@ -154,8 +166,9 @@ class TestOfflineOrders(OfflineCase):
 		self.set_method("On Account Payment Settings", payment_terms_template=make_payment_terms())
 		_result, order = self.check_out(ACCOUNT)
 
+		frappe.set_user(make_staff())
 		invoice = make_sales_invoice(order.name)
-		invoice.insert(ignore_permissions=True)
+		invoice.insert()
 
 		self.assertEqual(invoice.payment_terms_template, PAYMENT_TERMS)
 		self.assertEqual(getdate(invoice.due_date), getdate(add_days(invoice.posting_date, 30)))
@@ -187,6 +200,7 @@ class TestOfflineSettlement(OfflineCase):
 	def test_recording_the_money_releases_the_hold_and_closes_the_request(self):
 		_result, order = self.check_out(TRANSFER)
 
+		frappe.set_user(make_staff())
 		record_payment(order.name, flt(order.rounded_total or order.grand_total), "Wire Transfer")
 
 		order.reload()
@@ -197,6 +211,7 @@ class TestOfflineSettlement(OfflineCase):
 	def test_a_part_payment_keeps_the_order_on_hold(self):
 		_result, order = self.check_out(TRANSFER)
 
+		frappe.set_user(make_staff())
 		record_payment(order.name, 1, "Wire Transfer")
 
 		self.assertEqual(frappe.db.get_value("Sales Order", order.name, "status"), "On Hold")
@@ -205,10 +220,11 @@ class TestOfflineSettlement(OfflineCase):
 	def test_money_booked_on_the_order_releases_it(self):
 		_result, order = self.check_out(TRANSFER)
 
+		frappe.set_user(make_staff())
 		payment = get_payment_entry("Sales Order", order.name)
 		payment.reference_no = "ZZ-BANK-1"
 		payment.reference_date = getdate()
-		payment.insert(ignore_permissions=True)
+		payment.insert()
 		payment.submit()
 
 		self.assertNotEqual(frappe.db.get_value("Sales Order", order.name, "status"), "On Hold")
@@ -217,7 +233,9 @@ class TestOfflineSettlement(OfflineCase):
 	def test_the_payment_request_button_books_the_money(self):
 		_result, order = self.check_out(TRANSFER)
 
-		offline.settle(payment_request_of(order.name).name)
+		request = payment_request_of(order.name).name
+		frappe.set_user(make_staff())
+		offline.settle(request)
 
 		self.assertEqual(payment_request_of(order.name).status, "Paid")
 		self.assertNotEqual(frappe.db.get_value("Sales Order", order.name, "status"), "On Hold")

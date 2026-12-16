@@ -160,6 +160,7 @@ class SwissGatewayCase(IntegrationTestCase):
 		self.customer = self.create_customer()
 		self.contact_email = self.create_contact(self.customer)
 		quotation = self.create_cart_quotation()
+		frappe.set_user("Guest")  # a shopper who is not signed in opens the checkout
 		request = frappe.get_doc(
 			{
 				"doctype": "Gateway Payment Request",
@@ -173,11 +174,17 @@ class SwissGatewayCase(IntegrationTestCase):
 				"customer_email": self.contact_email,
 			}
 		).insert(ignore_permissions=True)
+		frappe.set_user("Administrator")
 		return quotation, request
 
 	def settle(self, request, status: str = "succeeded"):
 		intent = frappe.get_doc("Payment Intent", request.order_ref)
-		intent.transition_to(status, event_source="webhook")
+		user = frappe.session.user
+		frappe.set_user("Guest")  # the provider's webhook comes anonymously
+		try:
+			intent.transition_to(status, event_source="webhook")
+		finally:
+			frappe.set_user(user)
 		request.reload()
 		return intent
 
