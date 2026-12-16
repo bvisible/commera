@@ -4296,3 +4296,6 @@ Out of reach,غير قابلة للوصول,Shop category
 This is the category tree of your ERP: the shop’s category pages and menu follow it. A collection is a selection you make by hand.,هذه شجرة الفئات في ERP: صفحات الفئات وقائمة المتجر تتبعها. المجموعة اختيار تقوم به يدويًا.
 Under,تحت,Shop category
 {0} items,{0} منتجات,Shop category
+"Drag a category by its handle to move it, or use Alt and the arrow keys.",اسحب الفئة من مقبضها لنقلها، أو استخدم Alt ومفاتيح الأسهم في لوحة المفاتيح.
+Drag to move,اسحب للنقل
+Move {0},نقل {0},Shop category

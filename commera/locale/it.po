@@ -23532,3 +23532,17 @@ msgstr "Sotto"
 msgctxt "Shop category"
 msgid "{0} items"
 msgstr "{0} articoli"
+
+#: dashboard/src/pages/Categories.vue
+msgid "Drag a category by its handle to move it, or use Alt and the arrow keys."
+msgstr "Trascini una categoria tramite la relativa maniglia per spostarla, oppure usi Alt e i tasti freccia."
+
+#: dashboard/src/components/CategoryBranch.vue
+msgid "Drag to move"
+msgstr "Trascini per spostare"
+
+#: dashboard/src/components/CategoryBranch.vue
+#, python-brace-format
+msgctxt "Shop category"
+msgid "Move {0}"
+msgstr "Sposti {0}"

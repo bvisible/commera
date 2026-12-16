@@ -2,7 +2,7 @@
 <script setup>
 // The tree is the ERP's Item Groups, as neoffice_theme reads and writes it (shop_categories.py, the screen of the
 // Website space): the same rules and the same rights. This page decides nothing and keeps no rule of its own.
-import { computed, ref, watch } from 'vue'
+import { computed, nextTick, ref } from 'vue'
 import { Button, dialog, toast } from 'frappe-ui'
 import AppPageHeader from '../components/AppPageHeader.vue'
 import PageBody from '../components/PageBody.vue'
@@ -11,13 +11,11 @@ import EmptyState from '../components/EmptyState.vue'
 import SearchInput from '../components/SearchInput.vue'
 import CategoryBranch from '../components/CategoryBranch.vue'
 import { useMethodAction, useMethodRead, trySubmit } from '../data/api'
-import { indexTree, matching, moveTarget, parentOptions } from '../data/categoryTree'
+import { dropTarget, indexTree, keyTarget, matching, moveTarget, parentOptions, within } from '../data/categoryTree'
 import { __ } from '../data/translation'
 import { useCreateQuery } from '../utils/useCreateQuery'
 
 const API = 'neoffice_theme.shop_categories.'
-// A tree comes open whole when it is this small; a larger one shows its first level.
-const OPEN_WHOLE = 60
 
 const categoriesRequest = useMethodRead(API + 'get_categories')
 const shownAction = useMethodAction(API + 'set_shown')
@@ -30,13 +28,42 @@ const rights = computed(() => data.value?.rights ?? {})
 const busy = computed(() => shownAction.loading || addAction.loading || moveAction.loading)
 const query = ref('')
 const kept = computed(() => matching(tree.value, query.value))
+// The tree comes open whole: the hierarchy is what the page is there to show.
 const folded = ref(new Set())
+const drag = ref(null)
 
-const unfolded = watch(data, (answer) => {
-  if (!answer?.nodes) return
-  if (answer.nodes.length > OPEN_WHOLE) folded.value = new Set(tree.value.byName.keys())
-  unfolded()
-})
+function foldAll() {
+  folded.value = new Set([...tree.value.byName.keys()].filter((name) => tree.value.children.get(name).length))
+}
+
+function lift(name) {
+  drag.value = { moved: name, over: null, zone: null }
+}
+
+function dragOver(over, zone) {
+  if (!drag.value || within(tree.value, over, drag.value.moved)) return
+  if (drag.value.over !== over || drag.value.zone !== zone) drag.value = { ...drag.value, over, zone }
+}
+
+async function drop(over, zone) {
+  const moved = drag.value?.moved
+  drag.value = null
+  if (moved) await move(dropTarget(tree.value, data.value.root, moved, over, zone))
+}
+
+async function arrow(name, direction) {
+  if (busy.value) return
+  if (!(await move(keyTarget(tree.value, data.value.root, name, direction)))) return
+  await nextTick()
+  document.querySelector(`[data-grip="${CSS.escape(name)}"]`)?.focus()
+}
+
+// What was moved stays in view: the category it went into is opened.
+async function move(params) {
+  if (!params || !(await write(moveAction, params))) return false
+  if (folded.value.has(params.parent)) toggle(params.parent)
+  return true
+}
 
 function toggle(name) {
   const next = new Set(folded.value)
@@ -76,6 +103,7 @@ function addCategory(under) {
     confirmLabel: __('Add category'),
     onConfirm: async ({ values }) => {
       if (!(await write(addAction, { title: values.title, parent: values.parent, shown: 1 }))) return
+      if (folded.value.has(values.parent)) toggle(values.parent)
       toast.success(__('"{0}" created', [values.title.trim()]))
     },
   })
@@ -88,7 +116,7 @@ function moveUnder(node) {
     fields: [parentField(node.name, node.parent ?? data.value.root)],
     confirmLabel: __('Move', null, 'Shop category'),
     onConfirm: async ({ values }) => {
-      await write(moveAction, { name: node.name, parent: values.parent, before: null })
+      await move({ name: node.name, parent: values.parent, before: null })
     },
   })
 }
@@ -101,8 +129,8 @@ function menu(node) {
     actions.push({ label: __('Add subcategory'), icon: 'lucide-plus', onClick: () => addCategory(node.name) })
   }
   if (rights.value.write) {
-    if (up) actions.push({ label: __('Move up'), icon: 'lucide-arrow-up', onClick: () => write(moveAction, up) })
-    if (down) actions.push({ label: __('Move down'), icon: 'lucide-arrow-down', onClick: () => write(moveAction, down) })
+    if (up) actions.push({ label: __('Move up'), icon: 'lucide-arrow-up', onClick: () => move(up) })
+    if (down) actions.push({ label: __('Move down'), icon: 'lucide-arrow-down', onClick: () => move(down) })
     actions.push({ label: __('Move under…'), icon: 'lucide-folder-input', onClick: () => moveUnder(node) })
   }
   actions.push({ label: __('Open in the ERP'), icon: 'lucide-arrow-up-right', onClick: () => window.open(node.open, '_blank') })
@@ -130,12 +158,27 @@ useCreateQuery(() => addCategory())
     <p class="max-w-2xl text-p-base text-ink-gray-6">
       {{ __('This is the category tree of your ERP: the shop’s category pages and menu follow it. A collection is a selection you make by hand.') }}
     </p>
-    <SearchInput v-model="query" class="mt-3 w-full sm:w-56" :placeholder="__('Search categories')" />
+    <div class="mt-3 flex flex-wrap items-center gap-2">
+      <SearchInput v-model="query" class="w-full sm:w-56" :placeholder="__('Search categories')" />
+      <template v-if="tree.roots.length && !kept">
+        <Button :label="__('Expand all')" icon-left="lucide-chevrons-up-down" @click="folded = new Set()" />
+        <Button :label="__('Collapse all')" icon-left="lucide-chevrons-down-up" @click="foldAll" />
+      </template>
+    </div>
+    <p v-if="rights.write && tree.roots.length && !kept" class="mt-2 text-sm text-ink-gray-5">
+      {{ __('Drag a category by its handle to move it, or use Alt and the arrow keys.') }}
+    </p>
 
     <ListSkeleton v-if="categoriesRequest.loading && !data" :columns="3" class="mt-3" />
     <CategoryBranch
       v-else-if="tree.roots.length"
-      class="mt-3"
+      class="mt-3 max-w-4xl rounded-lg border border-outline-gray-2 p-2"
+      :drag="drag"
+      @lift="lift"
+      @over="dragOver"
+      @drop="drop"
+      @settle="drag = null"
+      @key="arrow"
       :names="tree.roots"
       :tree="tree"
       :kept="kept"

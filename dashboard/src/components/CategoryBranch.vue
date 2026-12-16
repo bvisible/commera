@@ -1,6 +1,7 @@
 <!-- //// Neoffice — added file (no upstream equivalent): one level of the Categories page's tree, and what sits under it. -->
 <script setup>
 import { Badge, Button, Dropdown, Switch } from 'frappe-ui'
+import { dropZone } from '../data/categoryTree'
 import { __ } from '../data/translation'
 
 defineOptions({ name: 'CategoryBranch' })
@@ -15,8 +16,13 @@ defineProps({
   rights: { type: Object, required: true },
   busy: { type: Boolean, default: false },
   menu: { type: Function, required: true },
+  // { moved, over, zone } while a category is dragged, else null.
+  drag: { type: Object, default: null },
+  level: { type: Number, default: 0 },
 })
-const emit = defineEmits(['toggle', 'show'])
+const emit = defineEmits(['toggle', 'show', 'lift', 'over', 'drop', 'settle', 'key'])
+
+const ARROWS = { ArrowUp: 'up', ArrowDown: 'down', ArrowRight: 'in', ArrowLeft: 'out' }
 
 function itemsSaid(count) {
   // The context keeps these the shop's words: other apps translate the bare ones their own way.
@@ -24,27 +30,123 @@ function itemsSaid(count) {
   if (count === 1) return __('1 item', null, 'Shop category')
   return __('{0} items', [count], 'Shop category')
 }
+
+function lift(event, name) {
+  event.dataTransfer.effectAllowed = 'move'
+  // Firefox starts no drag without data.
+  event.dataTransfer.setData('text/plain', name)
+  event.dataTransfer.setDragImage(event.target.closest('[data-row]'), 24, 20)
+  emit('lift', name)
+}
+
+function zoneOf(event) {
+  const row = event.currentTarget.getBoundingClientRect()
+  return dropZone((event.clientY - row.top) / Math.max(row.height, 1))
+}
+
+function arrow(event, name) {
+  let direction = ARROWS[event.key]
+  if (!event.altKey || !direction) return
+  event.preventDefault()
+  // Right goes deeper where the text runs from the left; the other way round where it does not.
+  if (getComputedStyle(event.target).direction === 'rtl') {
+    direction = { in: 'out', out: 'in' }[direction] ?? direction
+  }
+  emit('key', name, direction)
+}
 </script>
 
 <template>
-  <ul>
+  <ul :role="level ? 'group' : 'tree'">
     <template v-for="name in names" :key="name">
-      <li v-if="!kept || kept.has(name)" class="py-0.5">
-        <div class="flex min-h-10 items-center gap-2">
+      <li
+        v-if="!kept || kept.has(name)"
+        role="treeitem"
+        :aria-expanded="tree.children.get(name).length ? !folded.has(name) : undefined"
+        class="relative"
+        :class="level ? 'ps-3' : ''"
+      >
+        <!-- the elbow from the guide line of the category above -->
+        <span
+          v-if="level"
+          class="pointer-events-none absolute start-0 top-6 w-3 border-t border-outline-gray-2"
+          aria-hidden="true"
+        />
+        <div
+          data-row
+          class="relative flex min-h-12 items-center gap-2 rounded px-1 hover:bg-surface-gray-1"
+          :class="drag?.over === name && drag.zone === 'inside' ? 'bg-surface-gray-3' : ''"
+          @dragover="drag && (($event.preventDefault(), emit('over', name, zoneOf($event))))"
+          @drop.prevent="emit('drop', name, zoneOf($event))"
+        >
+          <span
+            v-if="drag?.over === name && drag.zone !== 'inside'"
+            class="pointer-events-none absolute inset-x-0 h-0.5 bg-surface-gray-7"
+            :class="drag.zone === 'before' ? 'top-0' : 'bottom-0'"
+            aria-hidden="true"
+          />
           <Button
             v-if="tree.children.get(name).length"
             variant="ghost"
             size="sm"
             :icon="folded.has(name) && !kept ? 'lucide-chevron-right' : 'lucide-chevron-down'"
             :aria-label="folded.has(name) ? __('Open the branch') : __('Fold the branch')"
-            :aria-expanded="!folded.has(name)"
             @click="emit('toggle', name)"
           />
           <span v-else class="size-7 shrink-0" />
 
+          <!-- A span, not a button: Firefox does not start a drag from a button. No drag under a search. -->
+          <span
+            v-if="rights.write && !kept"
+            role="button"
+            tabindex="0"
+            :draggable="!busy"
+            :data-grip="name"
+            class="flex h-7 w-5 shrink-0 cursor-grab items-center justify-center rounded text-ink-gray-4 hover:text-ink-gray-7"
+            :aria-label="__('Move {0}', [tree.byName.get(name).title], 'Shop category')"
+            :title="__('Drag to move')"
+            @dragstart="lift($event, name)"
+            @dragend="emit('settle')"
+            @keydown="arrow($event, name)"
+          >
+            <span class="lucide-grip-vertical size-4" aria-hidden="true" />
+          </span>
+
+          <span
+            class="flex size-8 shrink-0 items-center justify-center overflow-hidden rounded bg-surface-gray-2 text-ink-gray-6"
+            :class="tree.byName.get(name).shown || tree.byName.get(name).holder ? '' : 'opacity-50'"
+            aria-hidden="true"
+          >
+            <img
+              v-if="tree.byName.get(name).image"
+              :src="tree.byName.get(name).image"
+              alt=""
+              class="size-full object-cover"
+            />
+            <span
+              v-else
+              class="size-4"
+              :class="
+                tree.children.get(name).length
+                  ? folded.has(name) && !kept
+                    ? 'lucide-folder'
+                    : 'lucide-folder-open'
+                  : 'lucide-tag'
+              "
+            />
+          </span>
+
           <!-- min-w-0: the title truncates instead of pushing the switch out of the row -->
           <div class="min-w-0 flex-1">
-            <p class="truncate text-start text-base text-ink-gray-8" dir="auto" :title="tree.byName.get(name).title">
+            <p
+              class="truncate text-start text-base"
+              :class="[
+                tree.children.get(name).length ? 'font-medium' : '',
+                tree.byName.get(name).shown || tree.byName.get(name).holder ? 'text-ink-gray-8' : 'text-ink-gray-5',
+              ]"
+              dir="auto"
+              :title="tree.byName.get(name).title"
+            >
               {{ tree.byName.get(name).title }}
             </p>
             <p class="text-sm text-ink-gray-5">
@@ -77,7 +179,7 @@ function itemsSaid(count) {
 
         <CategoryBranch
           v-if="tree.children.get(name).length && (kept || !folded.has(name))"
-          class="ms-3 border-s border-outline-gray-1 ps-3"
+          class="ms-4 border-s border-outline-gray-2"
           :names="tree.children.get(name)"
           :tree="tree"
           :kept="kept"
@@ -85,8 +187,15 @@ function itemsSaid(count) {
           :rights="rights"
           :busy="busy"
           :menu="menu"
+          :drag="drag"
+          :level="level + 1"
           @toggle="(child) => emit('toggle', child)"
           @show="(child) => emit('show', child)"
+          @lift="(child) => emit('lift', child)"
+          @over="(child, zone) => emit('over', child, zone)"
+          @drop="(child, zone) => emit('drop', child, zone)"
+          @settle="emit('settle')"
+          @key="(child, direction) => emit('key', child, direction)"
         />
       </li>
     </template>
