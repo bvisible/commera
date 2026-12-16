@@ -20967,3 +20967,11 @@ msgstr "Le panier utilise {0} points de fidélité, et il en reste {1}."
 # //// Neoffice
 msgid "The payment form could not be loaded. Please try again or choose another method."
 msgstr "Le formulaire de paiement n'a pas pu être chargé. Veuillez réessayer ou choisir un autre mode de paiement."
+
+#: dashboard/src/components/settings/ShippingSections.vue
+msgid "Open the rule"
+msgstr "Ouvrir la règle"
+
+#: dashboard/src/components/settings/ShippingSections.vue
+msgid "Choose the rule"
+msgstr "Choisir la règle"

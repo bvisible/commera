@@ -26433,3 +26433,11 @@ msgstr ""
 # //// Neoffice
 msgid "The payment form could not be loaded. Please try again or choose another method."
 msgstr ""
+
+#: dashboard/src/components/settings/ShippingSections.vue
+msgid "Open the rule"
+msgstr ""
+
+#: dashboard/src/components/settings/ShippingSections.vue
+msgid "Choose the rule"
+msgstr ""

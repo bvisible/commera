@@ -22836,3 +22836,11 @@ msgstr "Im Warenkorb werden {0} Treuepunkte verwendet, es bleiben {1}."
 # //// Neoffice
 msgid "The payment form could not be loaded. Please try again or choose another method."
 msgstr "Das Zahlungsformular konnte nicht geladen werden. Bitte versuchen Sie es erneut oder wählen Sie eine andere Zahlungsart."
+
+#: dashboard/src/components/settings/ShippingSections.vue
+msgid "Open the rule"
+msgstr "Regel öffnen"
+
+#: dashboard/src/components/settings/ShippingSections.vue
+msgid "Choose the rule"
+msgstr "Regel auswählen"

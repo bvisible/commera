@@ -49,7 +49,10 @@ const feeVatMessage = computed(() =>
 )
 function openFeeVatRule() {
   const rule = store.feeVatGap.value?.rule
-  window.location.href = rule ? `/app/shipping-rule/${encodeURIComponent(rule)}` : '/app/commera-settings'
+  // //// Neoffice — without a rule, the desk opens on the field and lights it up.
+  window.location.href = rule
+    ? `/app/shipping-rule/${encodeURIComponent(rule)}`
+    : '/app/commera-settings#shipping_rule'
 }
 
 const groups = computed(() => {
@@ -264,7 +267,11 @@ function confirmDeleteService(option) {
           class="mb-3 flex items-center justify-between gap-3 rounded-md bg-surface-amber-1 p-3"
         >
           <p class="text-p-sm text-ink-gray-8">{{ feeVatMessage }}</p>
-          <Button :label="__('Open')" @click="openFeeVatRule" />
+          <!-- //// Neoffice — the button names what it does -->
+          <Button
+            :label="store.feeVatGap.value.rule ? __('Open the rule') : __('Choose the rule')"
+            @click="openFeeVatRule"
+          />
         </div>
         <SettingsSkeleton v-if="!store.loaded.value && !store.loadError.value" :rows="3" :lines="2" />
         <!-- //// Neoffice — read-only passed down -->
