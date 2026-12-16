@@ -4,6 +4,7 @@ import { router } from './router'
 import { applyDocumentDirection } from './data/boot'
 import { __, translation } from './data/translation'
 import { loadNeofficeAccent } from './utils/neofficeChrome' //// Neoffice
+import './data/dateLocale' //// Neoffice — relative and long dates in the user's language
 import { scrollFade } from './utils/scrollFade'
 import { installTelemetry } from './telemetry'
 import { createSocket } from './socket'
