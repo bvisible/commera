@@ -52,6 +52,22 @@ class TestThemeEditorLabels(IntegrationTestCase):
 
 		self.assertEqual((field["label"], field["description"]), ("said:Primary color", "said:Buttons"))
 
+	def test_the_choices_of_a_settings_list_are_said_and_keep_their_value(self):
+		docfield = frappe._dict(
+			fieldname="corners",
+			label="Corners",
+			fieldtype="Select",
+			options="Square\nDefault",
+			description=None,
+			reqd=0,
+		)
+
+		with patch.object(docfields, "_", said):
+			field = docfields.build_field(docfield, frappe._dict())
+
+		self.assertEqual(field["options"], "Square\nDefault")
+		self.assertEqual(field["option_labels"], {"Square": "said:Square", "Default": "said:Default"})
+
 	def test_the_words_of_the_section_schemas_are_checked_for_missing_translations(self):
 		texts = {message.text for message in get_messages()}
 

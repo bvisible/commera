@@ -43,7 +43,7 @@ def build_field(docfield, settings):
 	stored_value = settings.get(docfield.fieldname)
 	is_secret = docfield.fieldtype == "Password"
 
-	return {
+	field = {  # //// Neoffice — named, to add the choices' labels below
 		"fieldname": docfield.fieldname,
 		# //// Neoffice — upstream sends the DocType's English words as they are.
 		"label": _(docfield.label) if docfield.label else docfield.label,
@@ -56,6 +56,10 @@ def build_field(docfield, settings):
 		"is_secret": is_secret,
 		"is_set": stored_value not in (None, ""),
 	}
+	# //// Neoffice — the choices of a list are said in the reader's language; the stored values stay.
+	if docfield.fieldtype == "Select" and docfield.options:
+		field["option_labels"] = {value: _(value) for value in docfield.options.split("\n") if value}
+	return field
 
 
 def build_field_groups(settings_doctype, settings, excluded_fieldnames=frozenset()):
