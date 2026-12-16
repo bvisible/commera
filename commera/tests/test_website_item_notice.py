@@ -29,6 +29,8 @@ class TestTheProductScreenNamesItsWebsiteItem(FollowCase):
 
 	def test_a_template_names_the_website_item_of_its_variant_when_it_has_none(self):
 		self.publish(*self.variants, short_description="Solid oak")
+		# The webshop may give the template its own when a variant is published: this case is the one without.
+		frappe.db.delete("Website Item", {"item_code": self.template})
 		self.sync(self.template)
 
 		# Website Items are named by the database: which variant's comes first is not the order of the variants.
