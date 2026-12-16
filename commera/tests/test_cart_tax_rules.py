@@ -144,6 +144,50 @@ class TestCartTaxRules(MarketTaxTestCase):
 			self.assertEqual(get_market_country(localization.market), OTHER_COUNTRY)
 			self.assertIsNone(get_tax_rule_template(quotation, localization.market))
 
+	# //// Neoffice — the category of a foreign address stayed on the cart, and a home order was taxed at 0%.
+	def test_a_left_address_takes_its_tax_category_away(self):  # role-check: ok signed-in shopper
+		abroad = make_tax_category()
+		self.make_tax_rule(self.vat)
+		self.make_tax_rule(self.make_template(0), tax_category=abroad)
+		home_rate, export_rate = self.make_item_tax_template(15), self.make_item_tax_template(0)
+		item = frappe.get_doc("Item", self.item_code)
+		item.set(
+			"taxes",
+			[{"item_tax_template": home_rate}, {"item_tax_template": export_rate, "tax_category": abroad}],
+		)
+		item.save(ignore_permissions=True)
+		self.quote_in_store()
+		update_quotation_address(self.new_address(self.store_country))
+		home = _get_cart_quotation().customer_address
+		update_quotation_address(self.new_address(OTHER_COUNTRY))
+		away = _get_cart_quotation().customer_address
+		frappe.db.set_value("Address", away, "tax_category", abroad)
+		update_quotation_address(self.saved_address(away))
+		self.assertEqual(_get_cart_quotation().tax_category, abroad)
+
+		update_quotation_address(self.saved_address(home))
+
+		quotation = _get_cart_quotation()
+		self.assertFalse(quotation.tax_category)
+		self.assertEqual(
+			(quotation.items[0].item_tax_template, quotation.taxes_and_charges, quotation.grand_total),
+			(home_rate, self.vat, 92),
+		)
+
+	def make_item_tax_template(self, rate):
+		return (
+			frappe.get_doc(
+				{
+					"doctype": "Item Tax Template",
+					"title": f"ZZ Item Tax {frappe.generate_hash(length=6)}",
+					"company": self.company,
+					"taxes": [{"tax_type": self.account, "tax_rate": rate}],
+				}
+			)
+			.insert(ignore_permissions=True)
+			.name
+		)
+
 	def quote_in_store(self):
 		self.sign_in_shopper()
 		self.add(self.item_code)

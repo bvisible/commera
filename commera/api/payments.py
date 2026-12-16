@@ -37,7 +37,9 @@ from commera.cart_prices import (
 	price_regular_lines,
 	validate_available,
 )
-from commera.cart_taxes import apply_market_taxes, clear_address_taxes
+
+# //// Neoffice — see save_quotation_address.
+from commera.cart_taxes import apply_address_tax_category, apply_market_taxes, clear_address_taxes
 from commera.checkout_hooks import (
 	apply_plugin_fees,
 	filter_payment_methods,
@@ -988,6 +990,7 @@ def save_quotation_address(quotation, address: dict):
 
 	quotation.shipping_address_name = shipping_address_name
 	clear_delivery_option(quotation, recalculate=False)
+	apply_address_tax_category(quotation)  # //// Neoffice — the category follows the address
 	clear_address_taxes(quotation)
 	set_gst_details(quotation)
 	apply_market_taxes(quotation, get_document_market(quotation), switched=False)

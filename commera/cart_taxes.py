@@ -73,6 +73,23 @@ def clear_address_taxes(quotation):
 		set_tax_template(quotation, None)
 
 
+# //// Neoffice — ERPNext fills an empty tax category and keeps it: a cart that had a foreign address went on at 0% VAT.
+def apply_address_tax_category(quotation):
+	"""The tax category of the cart's current address; the item templates of the one left behind go with it."""
+	customer_category = None
+	if quotation.quotation_to == "Customer" and quotation.party_name:
+		customer_category = frappe.get_cached_value("Customer", quotation.party_name, "tax_category")
+	category = get_address_tax_category(
+		customer_category, quotation.customer_address, quotation.shipping_address_name
+	)
+	if category == (quotation.tax_category or ""):
+		return
+	quotation.tax_category = category
+	for item in quotation.items:
+		item.item_tax_template = None
+		item.item_tax_rate = "{}"
+
+
 def has_address_taxes(quotation) -> bool:
 	"""Taxes that regional code, such as India's GST, set for the cart's address. They stand until the
 	address or the market changes. Commera's own charges, and a template the market put on the cart, do not count."""
