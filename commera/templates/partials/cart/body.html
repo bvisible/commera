@@ -233,7 +233,7 @@
 							</p>
 					</div>
 					<div x-show="delivery_charge <= 0 || $store.cart.delivery_status === 'free'">
-						<p class="text-base font-medium flex">{{ _("Free") }}</p>
+						<p class="text-base font-medium flex">{{ _("Free", context="Price") }}</p> {# //// Neoffice — "Free" as a price #}
 					</div>
 					<div x-show="delivery_charge > 0 && ($store.cart.delivery_status === 'pending' || $store.cart.delivery_status === 'failed')">
 						<p class="text-base font-medium flex">&hellip;</p>

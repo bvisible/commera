@@ -101,7 +101,7 @@
 	<tr class="discount"><td>{{ discount_label(discount) }}</td><td class="num">&minus;{{ money(discount.amount) }}</td></tr>
 	{% endfor %}
 	{% for charge in totals.charges %}
-	<tr><td>{{ charge.label }}</td><td class="num">{{ money(charge.amount) if charge.amount else _("Free") }}</td></tr>
+	<tr><td>{{ charge.label }}</td><td class="num">{{ money(charge.amount) if charge.amount else _("Free", context="Price") }}</td></tr> {# //// Neoffice — "Free" as a price #}
 	{% endfor %}
 	<tr class="grand"><td>{{ _("Total") }}</td><td class="num">{{ money(totals.total) }}</td></tr>
 	{% for tax in totals.included_taxes %}
@@ -178,7 +178,7 @@
 	<tr class="{{ 'discount' if highlight_discount }}"><td>{{ discount_label(discount) }}</td><td class="num">&minus;{{ money(discount.amount) }}</td></tr>
 	{% endfor %}
 	{% for charge in doc.charges %}
-	<tr><td>{{ charge.label }}</td><td class="num">{{ money(charge.amount) if charge.amount else _("Free") }}</td></tr>
+	<tr><td>{{ charge.label }}</td><td class="num">{{ money(charge.amount) if charge.amount else _("Free", context="Price") }}</td></tr> {# //// Neoffice — "Free" as a price #}
 	{% endfor %}
 	{% if doc.taxes and not doc.taxes_included %}
 	{% if doc.discounts or doc.charges %}

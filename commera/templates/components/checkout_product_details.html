@@ -25,7 +25,7 @@
                         {% if cart_currency.is_sign %}<bdi dir="ltr">{% endif %}{{ cart_currency.symbol }}{% if not cart_currency.is_sign %}
                         {% endif %}<span>{{ cart_currency.amount(cart_item.price_list_rate) }}</span>{{ cart_currency.symbol_after }}{% if cart_currency.is_sign %}</bdi>{% endif %}
                         {% else %}
-                        {{_('Free')}}
+                        {{_('Free', context='Price')}} {# //// Neoffice — "Free" as a price #}
                         {% endif %}
                     </span>
                 </div>
@@ -55,7 +55,7 @@
             </span>
             <span class="font-medium" x-show="is_free_delivery"
                 x-transition x-cloak>
-                {{_('Free')}}</span>
+                {{_('Free', context='Price')}}</span> {# //// Neoffice — "Free" as a price #}
         </div>
         <template x-for="(tax, index) in charge_summary.taxes" :key="index">
             <div class="flex justify-between text-gray-500 text-base">

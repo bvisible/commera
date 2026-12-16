@@ -26404,3 +26404,8 @@ msgstr ""
 #: commera/themes/commera_standard/sections/collection_tiles.json:1
 msgid "Tile"
 msgstr ""
+
+# //// Neoffice
+msgctxt "Price"
+msgid "Free"
+msgstr ""

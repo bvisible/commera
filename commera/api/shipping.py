@@ -450,20 +450,36 @@ def get_charge_lines(taxes, shipping_rule: str | None, quotation=None) -> dict:
 		elif kind == "loyalty":  # //// Neoffice
 			charge_lines["loyalty"] += amount
 		else:
+			# //// Neoffice — the buyer reads the rate alone: no "(included)", no account suffix, no empty line
 			included = bool(row.get("included_in_print_rate"))
 			if included:
-				description = _("{0} (included)").format(description)
 				after_discount = row.get("tax_amount_after_discount_amount")
 				if quotation and flt(quotation.discount_amount) and after_discount is not None:
 					amount = flt(after_discount)
-			charge_lines["taxes"].append(
-				{
-					"description": description,
-					"amount": amount,
-					**({"included": True} if included else {}),
-				}
-			)
+			add_tax_line(charge_lines["taxes"], tax_label(description), amount, included)  # //// Neoffice
 	return charge_lines
+
+
+# //// Neoffice — the VAT lines a buyer reads
+def tax_label(description) -> str:
+	"""The rate alone: an account name such as "VAT 8.1% - Due" reads "VAT 8.1%"."""
+	name = cstr(description).strip()
+	head, separator, _suffix = name.partition(" - ")
+	return head if separator and "%" in head else name
+
+
+def add_tax_line(lines: list[dict], label: str, amount: float, included: bool) -> None:
+	"""None for a rate that takes nothing, one line for the rows of one rate."""
+	if not flt(amount, 2):
+		return
+	for line in lines if "%" in label else []:
+		if line["description"] == label and line.get("included", False) == included:
+			line["amount"] = flt(line["amount"] + amount, 2)
+			return
+	lines.append({"description": label, "amount": amount, **({"included": True} if included else {})})
+
+
+# //// Neoffice — end
 
 
 def get_charge_line_kind(row, rule, quotation=None) -> str:

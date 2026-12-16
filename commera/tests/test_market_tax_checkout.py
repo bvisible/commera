@@ -92,9 +92,8 @@ class TestMarketTaxCheckout(test_market_taxes.TestMarketOrderRecords):
 			self.assertIsNone(checkout_api.get())
 			if inclusive:
 				self.assertEqual(priced["items_total"], 699.95)
-				self.assertEqual(
-					priced["taxes"][0]["description"], (description or "VAT 15%") + " (included)"
-				)
+				# //// Neoffice — the rate alone, without "(included)"
+				self.assertEqual(priced["taxes"][0]["description"], description or "VAT 15%")
 			state = checkout_api.set_addresses(
 				{**BILLING_ADDRESS, "country": "United Arab Emirates", "city": "Dubai"}
 			)
@@ -114,10 +113,7 @@ class TestMarketTaxCheckout(test_market_taxes.TestMarketOrderRecords):
 			)
 			self.assertEqual(summary["subtotal"], 699.95)
 			self.assertEqual(summary["total"], quotation.rounded_total or quotation.grand_total)
-			self.assertEqual(
-				summary["taxes"][0]["description"],
-				(description or "VAT 15%") + (" (included)" if inclusive else ""),
-			)
+			self.assertEqual(summary["taxes"][0]["description"], description or "VAT 15%")  # //// Neoffice
 			self.assertEqual(summary["shipping"], delivery)
 			if inclusive:
 				self.assertTrue(summary["taxes"][0]["included"])

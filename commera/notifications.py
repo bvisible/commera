@@ -9,7 +9,7 @@ from frappe.utils import cint, flt, formatdate, get_url, strip_html
 from frappe.utils.jinja import get_email_from_template
 
 from commera.api.payments import COD_PAYMENT_MODE
-from commera.api.shipping import get_charge_amount
+from commera.api.shipping import get_charge_amount, tax_label  # //// Neoffice
 from commera.branding import get_configured_brand_assets
 from commera.commera_b2b.offline import get_payment_detail, is_offline  # //// Neoffice
 from commera.core import get_user_email
@@ -485,16 +485,22 @@ def get_variant_labels(item_codes: list[str]) -> dict:
 
 
 def get_order_totals(sales_order, items: list[dict], total: float) -> dict:
-	charges = [tax for tax in sales_order.taxes if not tax.included_in_print_rate]
-	included = [tax for tax in sales_order.taxes if tax.included_in_print_rate]
+	# //// Neoffice — a VAT row that takes nothing is not listed, the others read their rate alone
+	rows = [tax for tax in sales_order.taxes if tax.charge_type == "Actual" or flt(tax.tax_amount, 2)]
+	charges = [tax for tax in rows if not tax.included_in_print_rate]
+	included = [tax for tax in rows if tax.included_in_print_rate]
 	return {
 		"subtotal": sum(item["amount"] for item in items),
 		"discounts": get_price_discount_rows(sales_order),
+		# //// Neoffice — a VAT line reads its rate alone
 		"charges": [
-			{"label": tax.description or tax.account_head, "amount": flt(tax.tax_amount)} for tax in charges
+			{"label": tax_label(tax.description or tax.account_head), "amount": flt(tax.tax_amount)}
+			for tax in charges
 		],
+		# //// Neoffice — a VAT line reads its rate alone
 		"included_taxes": [
-			{"label": tax.description or tax.account_head, "amount": flt(tax.tax_amount)} for tax in included
+			{"label": tax_label(tax.description or tax.account_head), "amount": flt(tax.tax_amount)}
+			for tax in included
 		],
 		"total": total,
 	}

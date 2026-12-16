@@ -228,7 +228,8 @@ class CommeraCart(Document):
 		from commera.api.shipping import get_charge_summary
 
 		summary = get_charge_summary(quotation)
-		inclusive = any(tax.get("included") for tax in summary["taxes"])
+		# //// Neoffice — read on the rows: the summary drops the VAT lines that take nothing
+		inclusive = any(cint(row.included_in_print_rate) for row in quotation.taxes)
 		return {
 			"name": self.name,
 			"version": self.version,

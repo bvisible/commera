@@ -22877,3 +22877,8 @@ msgstr "Badge"
 #, fuzzy
 msgid "Slide"
 msgstr "Slide"
+
+# //// Neoffice
+msgctxt "Price"
+msgid "Free"
+msgstr "Gratuito"

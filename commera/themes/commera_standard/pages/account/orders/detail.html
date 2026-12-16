@@ -437,12 +437,12 @@
 					{% if order.shipping %}
 					{{ summary_row(_("Shipping"), order.shipping) }}
 					{% else %}
-					<div class="flex justify-between gap-3"><dt class="min-w-0 [overflow-wrap:anywhere]">{{ _("Shipping") }}</dt><dd class="shrink-0 whitespace-nowrap font-medium text-ink-green-8">{{ _("Free") }}</dd></div>
+					<div class="flex justify-between gap-3"><dt class="min-w-0 [overflow-wrap:anywhere]">{{ _("Shipping") }}</dt><dd class="shrink-0 whitespace-nowrap font-medium text-ink-green-8">{{ _("Free", context="Price") }}</dd></div> {# //// Neoffice — "Free" as a price #}
 					{% endif %}
 					{% if order.cod_charge %}{{ summary_row(_("Cash on delivery fee"), order.cod_charge) }}{% endif %}
 					{% for charge in order.taxes + order.plugin_fees %}
-						{% if charge.get("included") %}
-						<div class="flex justify-between gap-3"><dt class="min-w-0 [overflow-wrap:anywhere]"><bdi>{{ charge.description | replace(' (included)', '') | e }}</bdi> <span class="text-ink-gray-5">({{ _("included") }})</span></dt><dd class="shrink-0 whitespace-nowrap text-ink-gray-6"><bdi>{{ commera.format.money_html(charge.amount, order.currency) }}</bdi></dd></div>
+						{% if charge.get("included") %} {# //// Neoffice — the rate alone, no "(included)" #}
+						<div class="flex justify-between gap-3"><dt class="min-w-0 [overflow-wrap:anywhere]"><bdi>{{ charge.description | e }}</bdi></dt><dd class="shrink-0 whitespace-nowrap text-ink-gray-6"><bdi>{{ commera.format.money_html(charge.amount, order.currency) }}</bdi></dd></div>
 						{% else %}
 						{{ summary_row(charge.description, charge.amount) }}
 						{% endif %}

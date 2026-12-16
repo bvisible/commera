@@ -181,7 +181,7 @@
 {{ total_line(_("Discount ({0})").format(discount.label) if discount.label else _("Discount"), "−" ~ email_money(discount.amount, currency), "#258c5c") }}
 {%- endfor %}
 {%- for charge in totals_value.charges %}
-{{ total_line(charge.label, email_money(charge.amount, currency) if charge.amount else _("Free")) }}
+{{ total_line(charge.label, email_money(charge.amount, currency) if charge.amount else _("Free", context="Price")) }} {# //// Neoffice — "Free" as a price #}
 {%- endfor %}
 <hr style="{{ hr }}">
 <table {{ table }}><tr>

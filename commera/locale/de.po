@@ -22807,3 +22807,8 @@ msgstr "Badge"
 #, fuzzy
 msgid "Text"
 msgstr "Text"
+
+# //// Neoffice
+msgctxt "Price"
+msgid "Free"
+msgstr "Gratis"

@@ -20933,3 +20933,13 @@ msgstr "Vignette"
 #, fuzzy
 msgid "Badge"
 msgstr "Badge"
+
+# //// Neoffice
+msgctxt "Price"
+msgid "Free"
+msgstr "Gratuit"
+
+# no opinion on purpose
+#, fuzzy
+msgid "{0} points"
+msgstr "{0} points"
