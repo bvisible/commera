@@ -27148,3 +27148,23 @@ msgstr ""
 #, python-brace-format
 msgid "Still with the supplier: {0}. The rest can ship."
 msgstr ""
+
+#: commera/discounts/records.py
+msgid "Give the discount a value above 0."
+msgstr ""
+
+#: commera/discounts/codes.py
+msgid "A code cannot contain < or >."
+msgstr ""
+
+#: commera/discounts/pricing.py
+#, python-brace-format
+msgid "{0} is applied: {1} off."
+msgstr ""
+
+#: commera/discounts/pricing.py
+#, python-brace-format
+msgid "{0} takes nothing off this document."
+msgstr ""
+
+

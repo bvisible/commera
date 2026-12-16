@@ -342,22 +342,26 @@ const unitCount = (value) => (value === 1 ? __('1 unit') : __('{0} units', [coun
                 <span class="text-sm text-ink-gray-6">{{ __('{0} saved all time', [money(customer.discount_saved)]) }}</span>
               </div>
               <ul class="mt-2 divide-y divide-outline-gray-1 rounded-5 border border-outline-gray-1">
-                <li v-for="use in discountUses" :key="`${use.sales_order}-${use.code}-${use.title}`">
-                  <router-link
-                    :to="orderRoute(use.sales_order)"
+                <li v-for="use in discountUses" :key="`${use.sales_order || use.sales_invoice}-${use.code}-${use.title}`">
+                  <!-- //// Neoffice — a sale billed straight at the desk has no order to open -->
+                  <component
+                    :is="use.sales_order ? 'router-link' : 'div'"
+                    :to="use.sales_order ? orderRoute(use.sales_order) : undefined"
                     class="flex items-center gap-4 rounded-4 px-4 py-2.5 hover:bg-surface-gray-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-outline-gray-3"
                   >
                     <div class="min-w-0 flex-1">
                       <p class="truncate text-base text-ink-gray-8">{{ use.code || use.title || __('Discount') }}</p>
+                      <!-- //// Neoffice — the order's name, or the invoice's -->
                       <p class="mt-0.5 truncate text-sm text-ink-gray-6">
-                        {{ use.sales_order }} · {{ shortDate(use.used_on) }}
+                        {{ use.sales_order || use.sales_invoice }} · {{ shortDate(use.used_on) }}
                       </p>
                     </div>
                     <p class="shrink-0 text-end text-base text-ink-gray-8 tabular-nums">
                       {{ discountMoney(use.amount) }}
                     </p>
-                    <span class="lucide-chevron-right size-4 shrink-0 text-ink-gray-4 rtl:-scale-x-100" aria-hidden="true" />
-                  </router-link>
+                    <!-- //// Neoffice — no chevron where there is no order to open -->
+                    <span v-if="use.sales_order" class="lucide-chevron-right size-4 shrink-0 text-ink-gray-4 rtl:-scale-x-100" aria-hidden="true" />
+                  </component>
                 </li>
               </ul>
             </section>

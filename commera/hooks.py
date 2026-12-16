@@ -356,6 +356,7 @@ doc_events = {
 			# //// Neoffice — an automatic discount is a Pricing Rule: its changes clear the cache.
 			"commera.discounts.selection.clear_automatic_discounts_cache",
 			"commera.storefront_cache.bump_discounts",
+			"commera.discounts.records.mirror_codes",  # //// Neoffice — its codes follow its dates
 		],
 		"on_trash": [
 			# //// Neoffice — an automatic discount is a Pricing Rule: its changes clear the cache.
@@ -669,6 +670,7 @@ doc_events = {
 			"commera.paid_checkout.restore_accepted_addresses",
 		],
 		"on_submit": [
+			"commera.discounts.usage.record_uses_on_invoice",  # //// Neoffice — a sale billed at the desk
 			"commera.utils.update_so_status_from_related_doc",
 			"commera.commera_loyalty.sales.on_invoice_submit",  # //// Neoffice — the gift cards of the sale
 			"commera.commera_loyalty.points_orders.hold_again",  # //// Neoffice — what is left to bill
@@ -912,13 +914,16 @@ app_include_icons = [f"{_assets}commera/icons/module-icons.svg"]
 # Permissions
 # -----------
 
-# permission_query_conditions = {
-# 	"Event": "frappe.desk.doctype.event.event.get_permission_query_conditions",
-# }
-#
-# has_permission = {
-# 	"Event": "frappe.desk.doctype.event.event.has_permission",
-# }
+# //// Neoffice — the shop's administrator reaches the shop's rules and codes, not the ERP's others nor gift cards.
+permission_query_conditions = {
+	"Pricing Rule": "commera.discounts.permissions.get_rule_conditions",
+	"Coupon Code": "commera.discounts.permissions.get_code_conditions",
+}
+
+has_permission = {
+	"Pricing Rule": "commera.discounts.permissions.has_rule_permission",
+	"Coupon Code": "commera.discounts.permissions.has_code_permission",
+}
 
 # DocType Class
 # ---------------

@@ -23525,3 +23525,21 @@ msgstr "Artikelcode"
 #: dashboard/src/components/AddProductDialog.vue:385
 msgid "Unit"
 msgstr "Einheit"
+
+#: commera/discounts/records.py
+msgid "Give the discount a value above 0."
+msgstr "Geben Sie dem Rabatt einen Wert grösser als 0 an."
+
+#: commera/discounts/codes.py
+msgid "A code cannot contain < or >."
+msgstr "Ein Code darf kein < oder > enthalten."
+
+#: commera/discounts/pricing.py
+#, python-brace-format
+msgid "{0} is applied: {1} off."
+msgstr "{0} wird angewendet: {1} Rabatt."
+
+#: commera/discounts/pricing.py
+#, python-brace-format
+msgid "{0} takes nothing off this document."
+msgstr "{0} gewährt auf diesem Dokument keinen Rabatt."

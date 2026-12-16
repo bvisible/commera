@@ -31,7 +31,9 @@ def has_used_before(
 		return False
 	query = frappe.qb.from_(use).select(use.name).where((use.discount == discount) & identity).limit(1)
 	if excluded_orders:
-		query = query.where(use.sales_order.notin(excluded_orders))
+		# //// Neoffice — a use is on an order or on an invoice
+		for column in (use.sales_order, use.sales_invoice):
+			query = query.where(column.isnull() | column.notin(excluded_orders))
 	if for_update:
 		query = query.for_update()
 	return bool(query.run())
@@ -59,13 +61,24 @@ def is_first_order(cart) -> bool:
 	return not query.run()
 
 
-def get_earlier_orders(sales_order) -> list[str]:
+# //// Neoffice — an amended order or invoice
+def get_earlier_orders(doc) -> list[str]:
 	orders = []
-	name = sales_order.amended_from
+	name = doc.amended_from
 	while name:
 		orders.append(name)
-		name = frappe.db.get_value("Sales Order", name, "amended_from")
+		# //// Neoffice — order or invoice
+		name = frappe.db.get_value(doc.doctype, name, "amended_from")
 	return orders
+
+
+# //// Neoffice — added: a sale billed straight at the desk is a use too.
+def record_uses_on_invoice(invoice, method=None):
+	# One that continues an order was counted there, and the till counts its own.
+	if invoice.is_return or invoice.is_pos:
+		return
+	if not any(item.get("sales_order") or item.get("delivery_note") for item in invoice.items):
+		record_discount_uses(invoice)
 
 
 # //// Neoffice — added: an order typed at the desk is a draft in the making; its uses count when it is confirmed.
@@ -83,6 +96,8 @@ def record_uses_on_submit(sales_order, method=None):
 
 def record_discount_uses(sales_order, method=None):
 	# A use counts once; cancel, amend, bill, return or delete never changes it.
+	# //// Neoffice — the document is a sales order, or an invoice made straight at the desk.
+	link = "sales_invoice" if sales_order.doctype == "Sales Invoice" else "sales_order"
 	amounts = {}
 	for allocation in get_allocations(sales_order):
 		key = (allocation["discount"], allocation.get("code"))
@@ -97,7 +112,8 @@ def record_discount_uses(sales_order, method=None):
 	for (discount, _code), amount in amounts.items():
 		base_amounts[discount] = base_amounts.get(discount, 0) + flt(amount * conversion_rate, 2)
 	validate_discount_limits(sales_order, amounts, base_amounts, earlier_orders)
-	if earlier_orders and frappe.db.exists("Commera Discount Use", {"sales_order": ["in", earlier_orders]}):
+	# //// Neoffice — order or invoice
+	if earlier_orders and frappe.db.exists("Commera Discount Use", {link: ["in", earlier_orders]}):
 		return
 
 	for (discount, code), amount in amounts.items():
@@ -106,21 +122,24 @@ def record_discount_uses(sales_order, method=None):
 				"doctype": "Commera Discount Use",
 				"discount": discount,
 				"code": code,
-				"sales_order": sales_order.name,
+				# //// Neoffice — order or invoice
+				link: sales_order.name,
 				"amount": amount,
 				"order_total": flt(sales_order.grand_total),
 				"base_amount": flt(amount * conversion_rate, 2),
 				"base_order_total": flt(sales_order.base_grand_total),
 				"customer": sales_order.customer,
 				"email": (sales_order.contact_email or "").lower() or None,
-				"phone": sales_order.contact_mobile or sales_order.contact_phone or None,
+				# //// Neoffice — an invoice has no contact_phone
+				"phone": sales_order.get("contact_mobile") or sales_order.get("contact_phone") or None,
 			}
 		).insert(ignore_permissions=True)
 	add_usage(base_amounts, {code for _discount, code in amounts if code}, flt(sales_order.base_grand_total))
 	for (discount, code), amount in amounts.items():
+		# //// Neoffice — the event names the order or the invoice
 		fire_event(
 			"discount_used",
-			"Sales Order",
+			sales_order.doctype,
 			sales_order.name,
 			data={"discount": discount, "code": code, "amount": amount},
 			key=f"{discount}-{code or ''}",
@@ -183,7 +202,8 @@ def get_earlier_usage(filters: dict, earlier_orders: list[str]) -> tuple[int, fl
 	query = (
 		frappe.qb.from_(use)
 		.select(Count(use.name), Sum(use.base_amount))
-		.where(use.sales_order.isin(earlier_orders))
+		# //// Neoffice — order or invoice
+		.where(use.sales_order.isin(earlier_orders) | use.sales_invoice.isin(earlier_orders))
 	)
 	for field, value in filters.items():
 		query = query.where(use[field] == value)

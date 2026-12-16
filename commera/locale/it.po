@@ -23595,3 +23595,21 @@ msgstr "Il tempo di consegna (giorni lavorativi) non può essere negativo."
 #: dashboard/src/components/AddProductDialog.vue:385
 msgid "Unit"
 msgstr "Unità"
+
+#: commera/discounts/records.py
+msgid "Give the discount a value above 0."
+msgstr "Inserisca per lo sconto un valore superiore a 0."
+
+#: commera/discounts/codes.py
+msgid "A code cannot contain < or >."
+msgstr "Un codice non può contenere < o >."
+
+#: commera/discounts/pricing.py
+#, python-brace-format
+msgid "{0} is applied: {1} off."
+msgstr "{0} applicato: sconto di {1}."
+
+#: commera/discounts/pricing.py
+#, python-brace-format
+msgid "{0} takes nothing off this document."
+msgstr "{0} non applica alcuno sconto a questo documento."

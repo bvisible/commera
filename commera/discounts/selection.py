@@ -114,7 +114,10 @@ def get_coupon_refusal(code: str, doc=None) -> str | None:
 		return _("{0} has already been used.").format(code)
 	if coupon.valid_from and getdate(coupon.valid_from) > getdate():
 		return _("{0} is not active yet.").format(code)
-	if coupon.valid_upto and getdate(coupon.valid_upto) < getdate():
+	# A switched-off discount's code carries a past date for the till; the discount itself says it is off.
+	# //// Neoffice — see above
+	past = coupon.valid_upto and getdate(coupon.valid_upto) < getdate()
+	if past and not frappe.get_cached_value("Pricing Rule", coupon.pricing_rule, "disable"):
 		return _("{0} has expired.").format(code)
 	if doc is not None and coupon.customer and coupon.customer != get_cart_context(doc).customer:
 		return _("{0} is kept for another customer.").format(code)

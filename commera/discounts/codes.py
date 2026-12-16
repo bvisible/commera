@@ -2,7 +2,9 @@ import secrets
 
 import frappe
 from frappe import _
-from frappe.utils.data import cint, cstr
+
+# //// Neoffice — dates of a switched-off discount's codes
+from frappe.utils.data import add_days, cint, cstr, today
 
 from commera.plugin_events import get_handlers, handle_hook_error
 
@@ -40,6 +42,20 @@ def get_coupon(code: str, fields: list[str] | None = None, for_update: bool = Fa
 def validate_code_shape(code: str):
 	if not code or len(code) > MAX_CODE_LENGTH or any(char.isspace() for char in code):
 		frappe.throw(_("A code needs 1 to {0} characters and no spaces.").format(MAX_CODE_LENGTH))
+	# Frappe refuses them in a record's name, with a message no shop owner can read.
+	# //// Neoffice — a character a record's name cannot hold
+	if "<" in code or ">" in code:
+		frappe.throw(_("A code cannot contain < or >."))
+
+
+def code_terms(rule) -> dict:
+	"""What the till and the ERP read on a code itself: the discount's dates and its one customer."""
+	return {
+		"valid_from": rule.valid_from or None,
+		# Neither looks at the rule's "Disable": the code of a switched-off discount has run out.
+		"valid_upto": add_days(today(), -1) if cint(rule.disable) else rule.valid_upto or None,
+		"customer": rule.customer if rule.applicable_for == "Customer" else None,
+	}
 
 
 # //// Neoffice — a Coupon Code of a shop rule keeps the shop's shape, whoever writes it (screen or desk).
@@ -71,10 +87,21 @@ def add_code(discount: str, code: str, is_generated: bool = False) -> str:
 	validate_code_shape(code)
 	if frappe.db.exists("Coupon Code", {"coupon_code": code}) or frappe.db.exists("Coupon Code", code):
 		frappe.throw(_("The code {0} is already in use.").format(code), frappe.DuplicateEntryError)
+	# //// Neoffice — the code takes its discount's terms
 	rule = frappe.db.get_value(
 		"Pricing Rule",
 		discount,
-		["custom_applied_by_shop", "custom_shop_method", "custom_shop_usage_limit"],
+		[
+			"custom_applied_by_shop",
+			"custom_shop_method",
+			"custom_shop_usage_limit",
+			# //// Neoffice — what a new code takes from its discount
+			"disable",
+			"valid_from",
+			"valid_upto",
+			"applicable_for",
+			"customer",
+		],
 		as_dict=True,
 	)
 	if not rule or not rule.custom_applied_by_shop or rule.custom_shop_method != "Code":
@@ -88,6 +115,8 @@ def add_code(discount: str, code: str, is_generated: bool = False) -> str:
 			"pricing_rule": discount,
 			"maximum_use": 1 if is_generated else cint(rule.custom_shop_usage_limit),
 			"custom_shop_generated": cint(is_generated),
+			# //// Neoffice — dates and customer, read by the till on the code
+			**code_terms(rule),
 		}
 	)
 	# //// Neoffice — a shop code is ERPNext's Coupon Code, not a row of upstream's doctype.

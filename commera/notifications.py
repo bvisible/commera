@@ -502,7 +502,12 @@ def get_variant_labels(item_codes: list[str]) -> dict:
 
 def get_order_totals(sales_order, items: list[dict], total: float) -> dict:
 	# //// Neoffice — a VAT row that takes nothing is not listed, the others read their rate alone
-	rows = [tax for tax in sales_order.taxes if tax.charge_type == "Actual" or flt(tax.tax_amount, 2)]
+	# //// Neoffice — a discount on the order lowers its VAT: the figure after it is the one owed.
+	rows = [
+		tax
+		for tax in sales_order.taxes
+		if tax.charge_type == "Actual" or flt(tax.tax_amount_after_discount_amount, 2)
+	]
 	charges = [tax for tax in rows if not tax.included_in_print_rate]
 	included = [tax for tax in rows if tax.included_in_print_rate]
 	return {
@@ -510,12 +515,18 @@ def get_order_totals(sales_order, items: list[dict], total: float) -> dict:
 		"discounts": get_price_discount_rows(sales_order),
 		# //// Neoffice — a VAT line reads its rate alone
 		"charges": [
-			{"label": tax_label(tax.description or tax.account_head), "amount": flt(tax.tax_amount)}
+			{
+				"label": tax_label(tax.description or tax.account_head),
+				"amount": flt(tax.tax_amount_after_discount_amount),
+			}
 			for tax in charges
 		],
 		# //// Neoffice — a VAT line reads its rate alone
 		"included_taxes": [
-			{"label": tax_label(tax.description or tax.account_head), "amount": flt(tax.tax_amount)}
+			{
+				"label": tax_label(tax.description or tax.account_head),
+				"amount": flt(tax.tax_amount_after_discount_amount),
+			}
 			for tax in included
 		],
 		"total": total,

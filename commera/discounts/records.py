@@ -1,11 +1,14 @@
 # //// Neoffice — added file (no upstream equivalent). A shop discount IS the ERP's Pricing Rule and its codes are
 # //// Coupon Codes; only this module knows where each field of the "Discounts" screen sits on them.
+import json
+
 import frappe
 from frappe import _
 from frappe.utils.data import cint, flt, getdate, today
 from frappe.utils.nestedset import get_root_of
 
-from commera.discounts.codes import add_code, normalize_code
+from commera.discounts.allocations import ALLOCATIONS_FIELD
+from commera.discounts.codes import add_code, code_terms, normalize_code
 from commera.discounts.shop_discount import PERCENTAGE, ShopDiscount
 
 RULE = "Pricing Rule"
@@ -182,9 +185,18 @@ def save(values: dict, name: str | None = None, ignore_permissions: bool = False
 	return rule.name
 
 
+def has_own_value(record: dict) -> bool:
+	"""Whether the discount's one value is what it takes off: not a delivery, a free article or a tier."""
+	if record["discount_type"] == "Amount Off Order":
+		return not cint(record["tiered"])
+	return record["discount_type"] == "Amount Off Products"
+
+
 def validate(record: dict):
 	if not record["discount_type"]:
 		frappe.throw(_("Choose what the discount gives."), frappe.MandatoryError)
+	if cint(record["enabled"]) and has_own_value(record) and flt(record["value"]) <= 0:
+		frappe.throw(_("Give the discount a value above 0."))
 	if any(flt(record[name]) < 0 for name in NOT_NEGATIVE):
 		frappe.throw(_("A discount takes no negative number."), frappe.NonNegativeError)
 	if (
@@ -265,6 +277,8 @@ def get_company() -> str:
 def write(rule, record: dict):
 	company = get_company()
 	percentage = record["value_type"] == PERCENTAGE
+	# The till reads the rule's own value: a discount whose value is not what it takes off keeps 0 there.
+	value = flt(record["value"]) if has_own_value(record) else 0
 	write_shop_fields(rule, record)
 	rule.update(
 		{
@@ -279,8 +293,8 @@ def write(rule, record: dict):
 			"coupon_code_based": 1 if record["method"] == "Code" else 0,
 			"price_or_product_discount": "Price",
 			"rate_or_discount": "Discount Percentage" if percentage else "Discount Amount",
-			"discount_percentage": flt(record["value"]) if percentage else 0,
-			"discount_amount": 0 if percentage else flt(record["value"]),
+			"discount_percentage": value if percentage else 0,
+			"discount_amount": 0 if percentage else value,
 			"min_amt": flt(record["minimum_subtotal"]) if record["minimum_requirement"] == "Subtotal" else 0,
 			"min_qty": cint(record["minimum_quantity"]) if record["minimum_requirement"] == "Quantity" else 0,
 		}
@@ -350,3 +364,44 @@ def refuse_used_or_drop_codes(rule, method=None):
 		frappe.throw(_("Orders used this discount, so it is kept for their records. Switch it off instead."))
 	for coupon in get_codes([rule.name]):
 		frappe.delete_doc("Coupon Code", coupon.name, ignore_permissions=True)
+	release_open_carts(rule)
+
+
+def release_open_carts(rule):
+	"""A cart still being shopped is priced again without the discount, so its lines stop naming the rule."""
+	carts = set()
+	for doctype, filters, column in (
+		("Quotation Item", {"custom_discount": rule.name}, "parent"),
+		("Pricing Rule Detail", {"pricing_rule": rule.name, "parenttype": "Quotation"}, "parent"),
+		("Quotation", {"custom_shipping_discount_id": rule.name}, "name"),
+		# A discount on the whole order names its rule nowhere but in what the cart was given.
+		("Quotation", {ALLOCATIONS_FIELD: ("like", f'%"discount": {json.dumps(rule.name)}%')}, "name"),
+	):
+		carts.update(frappe.get_all(doctype, filters={**filters, "docstatus": 0}, pluck=column))
+	if not carts:
+		return
+	from commera.discounts.selection import clear_automatic_discounts_cache  # selection imports this module
+
+	rule.db_set("disable", 1)
+	clear_automatic_discounts_cache()
+	for name in carts:
+		cart = frappe.get_doc("Quotation", name)
+		# A quote typed at the desk keeps naming its rule, and the ERP keeps the rule for it.
+		if cart.order_type == "Shopping Cart":
+			cart.flags.ignore_permissions = True
+			cart.save()
+
+
+def mirror_codes(rule, method=None):
+	"""A change of the discount's dates or customer reaches its codes, where the till and the ERP read them."""
+	before = rule.get_doc_before_save()
+	# A new discount has no code yet, and an ERP rule taken over leaves its codes their own terms.
+	if not (before and before.get(SHOP) and rule.get(SHOP)):
+		return
+	old = code_terms(before)
+	changed = {
+		key: value for key, value in code_terms(rule).items() if str(value or "") != str(old[key] or "")
+	}
+	if changed:
+		for coupon in get_codes([rule.name]):
+			frappe.db.set_value("Coupon Code", coupon.name, changed)

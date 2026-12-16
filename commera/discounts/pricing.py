@@ -2,7 +2,9 @@ import math
 
 import frappe
 from frappe import _
-from frappe.utils.data import flt
+
+# //// Neoffice — the amount said at the desk
+from frappe.utils.data import flt, fmt_money
 
 from commera.commera_loyalty.cart import apply_gift_card, remove_gift_card  # //// Neoffice
 from commera.commera_loyalty.points import apply_points, remove_points  # //// Neoffice
@@ -21,6 +23,8 @@ from commera.discounts.selection import (
 	get_discount,
 	get_discount_codes,
 	get_unmet_reason,
+	# //// Neoffice — why a typed code gave nothing
+	get_unusable_code_reason,
 )
 
 # //// Neoffice — a shop discount is ERPNext's Pricing Rule, not upstream's doctype.
@@ -85,6 +89,24 @@ def take_shop_coupon(doc):
 	if code not in codes:
 		doc.custom_discount_codes = "\n".join([*codes, code])
 	doc.coupon_code = None
+	doc.flags.commera_typed_code = code
+
+
+# //// Neoffice — added: the code left the ERP's field, so what it did is said; one that gave nothing is not kept.
+def report_typed_code(doc, allocations: list[dict]):
+	code = doc.flags.pop("commera_typed_code", None)
+	if not code:
+		return
+	taken = sum(flt(row["amount"]) for row in allocations if row.get("code") == code)
+	if taken:
+		amount = fmt_money(taken, currency=doc.currency)
+		frappe.msgprint(_("{0} is applied: {1} off.").format(code, amount), alert=True, indicator="green")
+		return
+	doc.custom_discount_codes = "\n".join(kept for kept in get_discount_codes(doc) if kept != code)
+	reason = get_unusable_code_reason(doc, code) or get_unmet_reason(
+		get_discount(get_code_discount(code)), get_cart_context(doc)
+	)
+	frappe.msgprint(reason or _("{0} takes nothing off this document.").format(code), indicator="orange")
 
 
 def remove_code_discounts(doc, method=None):
@@ -186,6 +208,8 @@ def apply_code_discounts(doc, method=None):
 		doc.flags._commera_totals_calculated = True
 	allocations += get_shipping_allocations(doc)
 	set_allocations(doc, allocations)
+	if not is_storefront_cart(doc):
+		report_typed_code(doc, allocations)  # //// Neoffice
 	if allocations and not is_storefront_cart(doc):
 		set_discount_links(doc, allocations)  # //// Neoffice — a desk invoice books them as its order would
 	# //// Neoffice — the gift card takes its part of what is left, after the codes (commera_loyalty)

@@ -465,6 +465,7 @@ def read_customer_discount_uses(customer: str) -> list:
 		.on(discount.name == use.discount)
 		.select(
 			use.sales_order,
+			use.sales_invoice,  # //// Neoffice — a sale billed straight at the desk
 			use.code,
 			use.base_amount.as_("amount"),
 			use.creation.as_("used_on"),
