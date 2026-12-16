@@ -150,6 +150,24 @@ def hold_for_payment(sales_order):
 	raise_payment_request(sales_order)
 
 
+def get_qr_modes() -> list:
+	"""The enabled modes of payment a Swiss QR bill is drawn for, on a regular IBAN: an order has no invoice
+	number yet, and a QR-IBAN takes no bill without a reference."""
+	if not frappe.get_meta("Mode of Payment").has_field("is_swiss_iban"):
+		return []
+	filters = {"enabled": 1, "is_swiss_iban": 1}
+	return frappe.get_all("Mode of Payment", filters=filters, order_by="name", pluck="name")
+
+
+def get_qr_mode() -> str | None:
+	"""The mode the merchant chose, else the only one there is: the order's print draws its bill with it."""
+	settings = get_method_settings(TRANSFER)
+	if settings and settings.get("mode_of_payment"):
+		return settings.mode_of_payment
+	modes = get_qr_modes()
+	return modes[0] if len(modes) == 1 else None
+
+
 def raise_payment_request(sales_order) -> str:
 	"""The demand to pay: ERPNext's Payment Request on the order, never an invoice before the money."""
 	from commera.api.admin.fulfilment import get_order_due  # what a gift card paid is not asked again
@@ -169,6 +187,8 @@ def raise_payment_request(sales_order) -> str:
 			"currency": sales_order.currency,
 			# No gateway channel: ERPNext would otherwise e-mail a "pay online" link to a page we do not have.
 			"payment_channel": "",
+			# The QR bill on the order's print is drawn with the request's mode of payment.
+			"mode_of_payment": get_qr_mode(),
 			"subject": _("Order {0}").format(sales_order.name),
 		}
 	)

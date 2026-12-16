@@ -15,7 +15,11 @@ from frappe.utils.data import flt
 from frappe.utils.file_lock import release_document_locks
 
 from commera import refunds  # //// Neoffice
-from commera.api.admin.fulfilment import mark_processing, record_payment  # //// Neoffice
+from commera.api.admin.fulfilment import (  # //// Neoffice
+	fulfil_items,  # //// Neoffice
+	mark_processing,
+	record_payment,
+)
 from commera.api.admin.orders import describe_payment_state, get_order, read_order  # //// Neoffice
 from commera.api.orders import (
 	cancel_order,
@@ -222,6 +226,15 @@ class TestOrderRefunds(IntegrationTestCase):
 
 		with self.assertRaises(frappe.ValidationError):
 			create_refund_payment_entry(sales_order.name, amount=flt(sales_order.grand_total) + 0.01)
+
+	# //// Neoffice — goods whose money went back in full do not leave the shop.
+	def test_an_order_refunded_in_full_is_not_shipped(self):
+		sales_order = self.make_paid_order()
+		self.act_as(COMMERA_ADMIN)
+		create_refund_payment_entry(sales_order.name)
+
+		with self.assertRaisesRegex(frappe.ValidationError, "refunded in full"):
+			fulfil_items(sales_order.name)
 
 	def test_a_second_refund_after_a_full_refund_is_refused(self):
 		sales_order = self.make_paid_order()

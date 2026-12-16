@@ -27210,3 +27210,53 @@ msgstr ""
 #: commera/site_menu_links.py:403
 msgid "Bottom of the shop's pages"
 msgstr ""
+
+# //// Neoffice
+#: commera/commera_b2b/doctype/transfer_before_shipping_payment_settings/transfer_before_shipping_payment_settings.json
+msgid "Mode of Payment of the QR Bill"
+msgstr ""
+
+# //// Neoffice
+#: commera/commera_b2b/doctype/transfer_before_shipping_payment_settings/transfer_before_shipping_payment_settings.json
+msgid "The order's QR bill asks to be paid on the account of this mode of payment."
+msgstr ""
+
+# //// Neoffice
+#: commera/commera_b2b/doctype/transfer_before_shipping_payment_settings/transfer_before_shipping_payment_settings.py
+msgid "Choose the mode of payment whose account the order's QR bill asks to be paid: {0}."
+msgstr ""
+
+# //// Neoffice
+#: commera/refunds.py
+msgid "Order {0} was refunded in full: it cannot be shipped."
+msgstr ""
+
+# //// Neoffice
+#: commera/public/js/extends/sales_order.js
+msgid "Refund Options"
+msgstr ""
+
+# //// Neoffice
+#: commera/public/js/extends/sales_order.js
+msgid "Refund Original Amount"
+msgstr ""
+
+# //// Neoffice
+#: commera/public/js/extends/sales_order.js
+msgid "Refund Charges"
+msgstr ""
+
+# //// Neoffice
+#: commera/public/js/extends/sales_order.js
+msgid "Proceed with Refund"
+msgstr ""
+
+# //// Neoffice
+#: commera/public/js/extends/sales_order.js
+msgid "Are you sure you want to refund?"
+msgstr ""
+
+# //// Neoffice
+#: commera/api/admin/fulfilment.py
+msgid "Bank transfer"
+msgstr ""

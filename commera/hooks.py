@@ -442,6 +442,7 @@ doc_events = {
 			"commera.storefront_cache.bump_stock",
 			"commera.commera_loyalty.orders.give_card_back",  # //// Neoffice
 			"commera.commera_loyalty.points_orders.release_on_cancel",  # //// Neoffice
+			"commera.refunds.keep_paid_requests_on_cancel",  # //// Neoffice
 		],
 		"on_update_after_submit": [
 			"commera.plugin_events.on_sales_order_update_after_submit",
@@ -707,6 +708,8 @@ doc_events = {
 	},
 	"Delivery Note": {
 		"before_insert": "commera.naming.set_return_series",
+		# //// Neoffice — goods whose money went back in full do not leave.
+		"before_submit": "commera.refunds.refuse_shipping_a_refunded_order",
 		"before_validate": "commera.discounts.pricing.remove_code_discounts",
 		"validate": "commera.discounts.pricing.apply_code_discounts",
 		"after_insert": "commera.utils.update_so_status_from_related_doc",

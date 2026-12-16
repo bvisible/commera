@@ -15,13 +15,13 @@ frappe.ui.form.on('Sales Order', {
 
 		frm.add_custom_button(__('Refund'), () => {
 			const d = new frappe.ui.Dialog({
-				title: 'Refund Options',
+				title: __('Refund Options'), // //// Neoffice — translated
 				fields: [
 					{
 						fieldname: 'original_amount',
 						label: !r.only_charges
-							? 'Refund Original Amount'
-							: 'Refund Charges',
+							? __('Refund Original Amount') // //// Neoffice — translated
+							: __('Refund Charges'), // //// Neoffice — translated
 						fieldtype: 'Check',
 						default: 1,
 						read_only: 1,
@@ -30,7 +30,7 @@ frappe.ui.form.on('Sales Order', {
 						? [
 								{
 									fieldname: 'refund_charges',
-									label: 'Refund Charges',
+									label: __('Refund Charges'), // //// Neoffice — translated
 									fieldtype: 'Check',
 									default: 1,
 									change: () => {
@@ -46,7 +46,7 @@ frappe.ui.form.on('Sales Order', {
 						: []),
 					{
 						fieldname: 'refund_amount',
-						label: 'Refund Amount',
+						label: __('Refund Amount'), // //// Neoffice — translated
 						fieldtype: 'Currency',
 						default: r.refundable_amount ? r.refundable_amount : frm.doc.total,
 						reqd: 1,
@@ -77,7 +77,7 @@ frappe.ui.form.on('Sales Order', {
 						},
 					},
 				],
-				primary_action_label: 'Proceed with Refund',
+				primary_action_label: __('Proceed with Refund'), // //// Neoffice — translated
 				primary_action(values) {
 					const amount = values.refund_amount;
 					const max = r.refundable_amount || frm.doc.grand_total;
@@ -112,7 +112,8 @@ async function get_refund_status(order_id) {
 }
 
 async function confirm_and_process_refund(frm, amount) {
-	frappe.confirm('Are you sure you want to refund?', async () => {
+	// //// Neoffice — translated
+	frappe.confirm(__('Are you sure you want to refund?'), async () => {
 		const response = await frappe.call({
 			method: 'commera.api.orders.create_refund_payment_entry',
 			args: {

@@ -1378,12 +1378,14 @@ def ensure_sales_invoice(order, paid_amount=0):
 
 def resolve_mode_of_payment(display_method: str, company: str) -> tuple[str | None, str | None, str | None]:
 	"""Find the best matching Mode of Payment with a configured account for the company."""
+	# //// Neoffice — the delivery dialog names the method in the staff's language: read it back to its key.
+	method = {_(key): key for key in PAYMENT_MODE_FALLBACKS}.get(display_method, display_method)
 	# //// Neoffice — only cash methods fall back to the cash modes and the cash account.
-	is_cash = display_method in (*CASH_METHODS, COD_PAYMENT_MODE, _("Cash"))
+	is_cash = method in (*CASH_METHODS, COD_PAYMENT_MODE) or display_method == _("Cash")
 	cash_modes = ("Cash", COD_PAYMENT_MODE) if is_cash else ()
 	candidates = list(
 		# //// Neoffice — a transfer or an online method never falls back to cash.
-		dict.fromkeys([display_method, *PAYMENT_MODE_FALLBACKS.get(display_method, ()), *cash_modes])
+		dict.fromkeys([display_method, method, *PAYMENT_MODE_FALLBACKS.get(method, ()), *cash_modes])
 	)
 	for candidate in candidates:
 		if not candidate or not frappe.db.exists("Mode of Payment", candidate):

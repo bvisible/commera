@@ -1,6 +1,8 @@
 # //// Neoffice — added file (no upstream equivalent). Paying without a gateway, and the terms the buyer accepts.
 """Offline settlements (transfer before shipping, on account) and the terms of sale of the checkout."""
 
+from unittest.mock import patch  # //// Neoffice
+
 import frappe
 from erpnext.accounts.doctype.payment_entry.payment_entry import get_payment_entry
 from erpnext.selling.doctype.sales_order.sales_order import make_sales_invoice
@@ -10,6 +12,7 @@ from frappe.utils.data import flt
 
 from commera.api.admin.fulfilment import record_payment
 from commera.api.admin.payments import save_payment_integration
+from commera.api.orders import cancel_order  # //// Neoffice
 from commera.api.payments import (
 	get_checkout_payment_methods,
 	open_checkout,
@@ -238,6 +241,77 @@ class TestOfflineOrders(OfflineCase):
 		open_checkout(frappe.get_doc("Quotation", self.quotation.name), ACCOUNT)
 
 		self.assertEqual(get_payment_mode(self.quotation.name), ACCOUNT)
+
+
+# //// Neoffice — what a screen test of the shop's money found (16.12.2026).
+class TestOfflineOrderPapers(OfflineCase):
+	def request_of(self, order) -> str:
+		return frappe.db.get_value("Payment Request", {"reference_name": order.name}, "name")
+
+	def make_mode(self, name: str) -> str:
+		if not frappe.db.exists("Mode of Payment", name):
+			frappe.get_doc({"doctype": "Mode of Payment", "mode_of_payment": name, "type": "Bank"}).insert(
+				ignore_permissions=True
+			)
+		return name
+
+	def test_the_request_names_the_mode_its_qr_bill_is_drawn_with(self):
+		mode = self.make_mode("ZZ Swiss Transfer")
+		self.set_method("Transfer Before Shipping Payment Settings", mode_of_payment=mode)
+		self.addCleanup(self.set_method, "Transfer Before Shipping Payment Settings", mode_of_payment="")
+
+		_result, order = self.check_out(TRANSFER)
+
+		self.assertEqual(
+			frappe.db.get_value("Payment Request", self.request_of(order), "mode_of_payment"), mode
+		)
+
+	def test_the_only_swiss_mode_is_taken_when_none_is_chosen(self):
+		mode = self.make_mode("ZZ Swiss Transfer")
+		with patch.object(offline, "get_qr_modes", return_value=[mode]):
+			_result, order = self.check_out(TRANSFER)
+
+		self.assertEqual(
+			frappe.db.get_value("Payment Request", self.request_of(order), "mode_of_payment"), mode
+		)
+
+	def test_several_swiss_modes_ask_which_one_the_bill_is_drawn_with(self):
+		with patch.object(offline, "get_qr_modes", return_value=["ZZ A", "ZZ B"]):
+			with self.assertRaisesRegex(frappe.ValidationError, "QR bill"):
+				self.set_method("Transfer Before Shipping Payment Settings", mode_of_payment="")
+
+	def test_a_cancelled_order_asks_for_no_more_money(self):
+		_result, order = self.check_out(TRANSFER)
+		request = self.request_of(order)
+		frappe.set_user(self.shopper)
+		cancel_order(order.name)
+		frappe.set_user("Administrator")
+
+		self.assertEqual(frappe.db.get_value("Payment Request", request, "status"), "Cancelled")
+
+	def test_a_transfer_order_paid_before_its_invoice_is_still_cancelled(self):
+		_result, order = self.check_out(TRANSFER)
+		frappe.set_user(make_staff())
+		payment = get_payment_entry("Sales Order", order.name)
+		payment.reference_no = f"ZZ-BANK-{frappe.generate_hash(length=8)}"
+		payment.reference_date = getdate()
+		payment.insert()
+		payment.submit()
+		frappe.set_user(self.shopper)
+		cancel_order(order.name)
+		frappe.set_user("Administrator")
+
+		self.assertEqual(frappe.db.get_value("Sales Order", order.name, "docstatus"), 2)
+		filters = {"payment_type": "Pay", "docstatus": 1, "reference_no": payment.reference_no}
+		self.assertTrue(frappe.db.exists("Payment Entry", filters))
+
+	def test_an_account_order_is_paid_with_its_invoice_not_from_its_page(self):
+		_result, order = self.check_out(ACCOUNT)
+		frappe.set_user(self.shopper)
+		view = build_order_detail_view(order.name)
+		frappe.set_user("Administrator")
+
+		self.assertIsNone(view["documents"]["pay_url"])
 
 
 class TestOfflineSettlement(OfflineCase):

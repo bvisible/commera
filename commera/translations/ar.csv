@@ -4326,3 +4326,13 @@ The provider has already sent {0} back: this entry has to keep that amount.,أع
 This order cannot be cancelled online. Please contact the shop.,لا يمكن إلغاء هذا الطلب عبر الإنترنت. يرجى التواصل مع المتجر.
 "This customer has money tied to no order and no invoice: {0}. Reconcile it in ERPNext, then try again.",لدى هذا العميل مبلغ غير مرتبط بأي طلب أو فاتورة: {0}. قم بمطابقته في ERPNext، ثم أعد المحاولة.
 Freed by a Cancelled Order,محرّر من طلب ملغى
+Mode of Payment of the QR Bill,طريقة الدفع لفاتورة QR
+The order's QR bill asks to be paid on the account of this mode of payment.,تطلب فاتورة QR الخاصة بالطلب الدفع إلى حساب طريقة الدفع هذه.
+Choose the mode of payment whose account the order's QR bill asks to be paid: {0}.,اختر طريقة الدفع التي يجب استخدام حسابها لفاتورة QR الخاصة بالطلب: {0}.
+Order {0} was refunded in full: it cannot be shipped.,تم استرداد الطلب {0} بالكامل: لا يمكن شحنه.
+Refund Options,خيارات الاسترداد
+Refund Original Amount,استرداد المبلغ الأصلي
+Refund Charges,استرداد الرسوم
+Proceed with Refund,متابعة الاسترداد
+Are you sure you want to refund?,هل أنت متأكد من رغبتك في الاسترداد؟
+Bank transfer,تحويل مصرفي

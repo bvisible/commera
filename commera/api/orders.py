@@ -64,6 +64,8 @@ def cancel_held_order(order_id: str):  # //// Neoffice — upstream's cancel_ord
 		# submit, which a shopper lacks and ignore_permissions does not reach.
 		with system_user_session():
 			refunds.note_freed_money(order_id)  # //// Neoffice — what the cancel detaches stays this order's
+			refunds.cancel_open_requests(order_id)  # //// Neoffice
+			order_doc.flags.commera_cancel = True  # //// Neoffice
 			if order_doc.docstatus == 1:
 				order_doc.cancel()
 			elif order_doc.docstatus == 0:
@@ -116,6 +118,7 @@ def cancel_by_credit_note(order_doc, money: tuple | None):
 	if money:
 		submit_refund_payment_entry(order_id, *money, provider_refund)
 	with system_user_session():
+		refunds.cancel_open_requests(order_id)  # //// Neoffice
 		refunds.close_order(order_doc)
 	update_sales_order_ecommerce_status(order_id)
 

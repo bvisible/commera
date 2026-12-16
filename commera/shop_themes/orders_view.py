@@ -17,7 +17,7 @@ from commera.api.admin.orders import (
 	describe_payment_state,
 	read_paid_orders,
 )
-from commera.commera_b2b.offline import TRANSFER, get_order_to_pay_url  # //// Neoffice
+from commera.commera_b2b.offline import ACCOUNT, TRANSFER, get_order_to_pay_url, is_offline  # //// Neoffice
 from commera.discounts.allocations import get_order_discount_rows
 from commera.localization import url as localized_url
 from commera.localization.formatter import Formatter
@@ -382,9 +382,10 @@ def describe_customer_payment(order, paid_orders: dict) -> dict:
 
 
 def is_payable(order, state_key: str, paid_amount: float) -> bool:
-	"""//// Neoffice — no « Pay » for what is paid another way: cash on delivery, a bank transfer with its slip, money
-	booked on the invoice (ERPNext's amount only counts what was paid against the order itself)."""
-	if order.get("custom_ecommerce_payment_mode") == TRANSFER:
+	"""//// Neoffice — no « Pay » for what is paid another way: cash on delivery, a bank transfer with its slip, an
+	account order paid with its invoice, money booked on the invoice (ERPNext's amount only counts what was paid
+	against the order itself)."""
+	if order.get("custom_ecommerce_payment_mode") in (TRANSFER, ACCOUNT):
 		return False
 	if state_key == "partially_paid":
 		return abs(paid_amount - flt(order.advance_paid)) < 0.01
@@ -920,6 +921,10 @@ def build_order_detail_view(order_id: str, order_key: str | None = None) -> dict
 		"state_key": payment_state["key"],
 		"label": payment_state["label"],
 		"method": payment_method,
+		# //// Neoffice — only a provider gets the money back itself: nothing is « refunded to On Account ».
+		"refunded_to": None
+		if is_offline(order.get("payment_mode")) or order.get("payment_mode") == "COD"
+		else payment_method,
 		"paid_amount": paid_amount,
 		"refunded_amount": refunded_amount,
 		"net_paid": max(paid_amount - refunded_amount, 0.0),
@@ -1031,10 +1036,10 @@ def build_order_detail_view(order_id: str, order_key: str | None = None) -> dict
 	# Specific cancel confirmation message using real payment state & amount
 	if payment_summary["paid_amount"] > 0:
 		paid_str = format_money_plain(payment_summary["paid_amount"], order["currency"])
-		if payment_summary["method"]:
+		if payment_summary["refunded_to"]:  # //// Neoffice
 			cancel_notice = _(
 				"This cannot be undone. {0} will be refunded to your {1} once the cancellation is processed."
-			).format(paid_str, payment_summary["method"])
+			).format(paid_str, payment_summary["refunded_to"])  # //// Neoffice
 		else:
 			cancel_notice = _(
 				"This cannot be undone. {0} will be refunded to your original payment method once processed."

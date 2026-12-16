@@ -8,6 +8,7 @@
   "enabled",
   "only_customer_group",
   "payment_terms_template",
+  "mode_of_payment",
   "instructions"
  ],
  "fields": [
@@ -32,6 +33,13 @@
    "description": "Empty: the terms of the customer or of their group apply."
   },
   {
+   "fieldname": "mode_of_payment",
+   "fieldtype": "Link",
+   "label": "Mode of Payment of the QR Bill",
+   "options": "Mode of Payment",
+   "description": "The order's QR bill asks to be paid on the account of this mode of payment."
+  },
+  {
    "fieldname": "instructions",
    "fieldtype": "Small Text",
    "label": "Bank Details for the Buyer",
@@ -42,7 +50,7 @@
  "index_web_pages_for_search": 1,
  "issingle": 1,
  "links": [],
- "modified": "2026-12-16 00:00:00.000000",
+ "modified": "2026-12-17 01:00:00.000000",
  "modified_by": "Administrator",
  "module": "Commera B2B",
  "name": "Transfer Before Shipping Payment Settings",

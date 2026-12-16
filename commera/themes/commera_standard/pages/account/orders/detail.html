@@ -496,7 +496,8 @@
 					{% if v.payment_summary.state_key == "refunded" %}
 					<p class="mt-2 flex items-center gap-1.5 text-sm font-medium text-ink-green-8">
 						{{ icon("check", "size-4 shrink-0") }}
-						<span>{% if v.payment_summary.method %}{{ _("Refunded to {0}").format(v.payment_summary.method) }}{% else %}{{ _("Refunded") }}{% endif %}</span>
+						<!-- //// Neoffice — only a provider gets the money back itself. -->
+						<span>{% if v.payment_summary.refunded_to %}{{ _("Refunded to {0}").format(v.payment_summary.refunded_to) }}{% else %}{{ _("Refunded") }}{% endif %}</span>
 					</p>
 					{% if v.payment_summary.refunded_on_label %}
 					<p class="mt-0.5 text-xs text-ink-gray-6">{{ v.payment_summary.refunded_on_label }}</p>

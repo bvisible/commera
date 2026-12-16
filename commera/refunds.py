@@ -814,3 +814,41 @@ def on_gateway_refund_update(refund, method=None):
 	if refund.status == "Pending" or refund.payment_entry:
 		return
 	frappe.enqueue("commera.refunds.report_unbooked", refund=refund.name, enqueue_after_commit=True)
+
+
+# //// Neoffice — goods whose money went back in full do not leave the shop.
+def refuse_shipping_a_refunded_order(delivery_note, method=None):
+	"""Delivery Note before_submit."""
+	from commera.api.admin.orders import read_paid_orders
+
+	if delivery_note.is_return:
+		return
+	for name in {row.against_sales_order for row in delivery_note.items if row.against_sales_order}:
+		order = frappe.get_doc("Sales Order", name)
+		if not order.get("custom_ecommerce_payment_mode"):
+			continue
+		with system_user_session():
+			totals = read_paid_orders([name], orders={name: order}).get(name)
+		if totals and totals.refunded >= totals.received - CENT:
+			frappe.throw(_("Order {0} was refunded in full: it cannot be shipped.").format(name))
+
+
+# //// Neoffice — a cancelled order asks for no more money, and ERPNext refuses to cancel an order whose
+# //// Payment Request is still submitted. A paid one stays, as the trace of the money that is given back.
+def cancel_open_requests(order_id: str):
+	filters = {
+		"reference_doctype": "Sales Order",
+		"reference_name": order_id,
+		"docstatus": 1,
+		"status": ["!=", "Paid"],
+	}
+	for name in frappe.get_all("Payment Request", filters=filters, pluck="name"):
+		request = frappe.get_doc("Payment Request", name)
+		request.flags.ignore_permissions = True
+		request.cancel()
+
+
+def keep_paid_requests_on_cancel(order, method=None):
+	"""Sales Order on_cancel, after ERPNext's: the shop's own cancel leaves a paid Payment Request in place."""
+	if order.flags.commera_cancel:
+		order.ignore_linked_doctypes = (*(order.get("ignore_linked_doctypes") or ()), "Payment Request")
