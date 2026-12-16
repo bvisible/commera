@@ -22812,3 +22812,11 @@ msgstr "Text"
 msgctxt "Price"
 msgid "Free"
 msgstr "Gratis"
+
+#: dashboard/src/components/settings/ShippingSections.vue
+msgid "Buyers are not offered your paid delivery prices or a cash-on-delivery fee: the store's Shipping Rule has no VAT template."
+msgstr "Den Käufern werden weder Ihre kostenpflichtigen Versandkosten noch eine Nachnahmegebühr angeboten: Die Versandregel Ihres Shops hat keine MWST-Vorlage."
+
+#: dashboard/src/components/settings/ShippingSections.vue
+msgid "Buyers are not offered your paid delivery prices or a cash-on-delivery fee: the store has no Shipping Rule with a VAT template."
+msgstr "Den Käufern werden weder Ihre kostenpflichtigen Versandkosten noch eine Nachnahmegebühr angeboten: Ihr Shop hat keine Versandregel mit einer MWST-Vorlage."

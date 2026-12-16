@@ -15,6 +15,7 @@ from commera.api.admin.shipping_rates import (
 	save_rule_row,
 )
 from commera.roles import COMMERA_ADMIN  # //// Neoffice
+from commera.shipping.fee_vat import get_fee_vat_gap  # //// Neoffice
 from commera.shipping.providers import find_offline_profile, get_enabled_profiles, is_offline_provider
 from commera.utils import get_store_currency
 
@@ -63,6 +64,7 @@ def build_screen() -> dict:
 		"providers": get_enabled_profiles(),
 		"offline_provider": find_offline_profile(),
 		"currency": get_store_currency(),
+		"fee_vat_gap": get_fee_vat_gap(),  # //// Neoffice — the rule to complete, if any
 	}
 
 

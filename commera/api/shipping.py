@@ -16,7 +16,9 @@ from commera.discounts.selection import get_discount_codes
 from commera.discounts.shipping import apply_shipping_discounts, set_shipping_discount
 from commera.shipping.base_class import RateItem
 from commera.shipping.coverage import get_store_shipping_rule, ships_to_address
-from commera.shipping.fee_vat import split_fee_row  # //// Neoffice
+
+# //// Neoffice — the VAT of a fee, and the refusal of a fee without one.
+from commera.shipping.fee_vat import drop_unchargeable_options, has_fee_vat, split_fee_row
 from commera.shipping.item_specs import get_parcel_dimensions, get_shipping_specs
 
 # //// Neoffice — see get_cart_parcels.
@@ -84,6 +86,9 @@ def is_delivery_unavailable(quotation) -> bool:
 	"""No delivery option is chosen, and the store's Shipping Rule does not deliver to the shipping address."""
 	if quotation.custom_is_store_pickup or quotation.custom_delivery_option:
 		return False
+	# //// Neoffice — every paid option was dropped for want of VAT: the cart is not delivered for free.
+	if not has_fee_vat(quotation) and has_delivery_options() and get_cart_rule_options(quotation) == []:
+		return True
 	shipping_rule = get_store_shipping_rule()
 	# //// Neoffice — with no store rule, ERP-rule options are the only price: a cart none covers is not delivered.
 	if not shipping_rule:
@@ -102,7 +107,8 @@ def get_cart_rule_options(quotation) -> list[dict] | None:
 
 
 def get_delivery_options(quotation) -> list[dict]:
-	return apply_delivery_option_hooks(quotation, get_quoted_options(quotation), strict=False)
+	options = apply_delivery_option_hooks(quotation, get_quoted_options(quotation), strict=False)
+	return drop_unchargeable_options(quotation, options)  # //// Neoffice
 
 
 def get_quoted_options(quotation) -> list[dict]:
@@ -604,6 +610,16 @@ def get_cod_charge(quotation) -> float:
 	return flt(flt(cod_charge) / conversion_rate, quotation.precision("tax_amount", "taxes"))
 
 
+# //// Neoffice — a fee for paying on delivery waits for the VAT of a Shipping Rule.
+def is_cod_chargeable(quotation) -> bool:
+	if not quotation or has_fee_vat():
+		return True
+	# Only then is the cart read: it can be a summary of it, and a sale abroad needs no VAT.
+	if not isinstance(quotation, Document):
+		quotation = frappe.get_doc("Quotation", quotation.name)
+	return has_fee_vat(quotation) or not get_cod_charge(quotation)
+
+
 def add_cod_charge(quotation, cod_charge: float, account_head: str | None):
 	quotation.taxes = [row for row in quotation.taxes if get_cart_charge_kind(row, quotation) != "cod"]
 	reindex_taxes(quotation)
@@ -708,6 +724,7 @@ def reprice_selected_option(quotation) -> bool:
 		]
 
 	options = apply_delivery_option_hooks(quotation, options, strict=bool(quotation.flags.strict_plugin_fees))
+	options = drop_unchargeable_options(quotation, options)  # //// Neoffice
 	for option in options:
 		if option["title"] == quotation.custom_delivery_option:
 			apply_delivery_option(quotation, option)

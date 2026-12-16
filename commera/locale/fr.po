@@ -20943,3 +20943,11 @@ msgstr "Gratuit"
 #, fuzzy
 msgid "{0} points"
 msgstr "{0} points"
+
+#: dashboard/src/components/settings/ShippingSections.vue
+msgid "Buyers are not offered your paid delivery prices or a cash-on-delivery fee: the store's Shipping Rule has no VAT template."
+msgstr "Les acheteurs ne se voient pas proposer vos frais de port payants ni les frais de contre-remboursement : la règle de port de votre boutique n'a pas de modèle de TVA."
+
+#: dashboard/src/components/settings/ShippingSections.vue
+msgid "Buyers are not offered your paid delivery prices or a cash-on-delivery fee: the store has no Shipping Rule with a VAT template."
+msgstr "Les acheteurs ne se voient pas proposer vos frais de port payants ni les frais de contre-remboursement : votre boutique n'a aucune règle de port avec un modèle de TVA."

@@ -9,6 +9,7 @@ import frappe
 from frappe.utils.data import cstr, flt
 
 from commera.shipping.coverage import get_store_shipping_rule
+from commera.shipping.rule_price import get_option_rule
 
 
 def split_fee_row(quotation, row: dict) -> list[dict]:
@@ -43,6 +44,36 @@ def get_fee_vat_rates(quotation) -> list[tuple[str, float]]:
 		return []
 	rows = frappe.get_cached_doc("Item Tax Template", template).taxes
 	return [(row.tax_type, flt(row.tax_rate)) for row in rows if flt(row.tax_rate) > 0]
+
+
+def has_fee_vat(quotation=None) -> bool:
+	"""Whether a fee no ERP rule priced can be charged: the books know its VAT, or the sale bears none."""
+	if quotation and is_sale_abroad(quotation):
+		return True
+	# A stock ERPNext's Shipping Rule writes no VAT on anyone's delivery: there is nothing to ask for.
+	if not frappe.get_meta("Shipping Rule").has_field("taxable_account"):
+		return True
+	rule_name = get_store_shipping_rule()
+	if not rule_name:
+		return False
+	rule = frappe.get_cached_doc("Shipping Rule", rule_name)
+	# A guest's cart is read as a summary with no company: the store's own answers for it.
+	company = (quotation and quotation.get("company")) or frappe.db.get_single_value(
+		"Commera Settings", "company"
+	)
+	return bool(rule.get("taxable_account")) and rule.company == company
+
+
+def drop_unchargeable_options(quotation, options: list[dict]) -> list[dict]:
+	"""An option an ERP rule priced brings its own VAT and a free one needs none; the others need the store's."""
+	if has_fee_vat(quotation):
+		return options
+	return [row for row in options if flt(row.get("amount")) <= 0 or get_option_rule(row["title"])]
+
+
+def get_fee_vat_gap() -> dict | None:
+	"""For the shop's admin: the rule to complete before the shop's own fees are offered."""
+	return None if has_fee_vat() else {"rule": get_store_shipping_rule()}
 
 
 def is_sale_abroad(quotation) -> bool:

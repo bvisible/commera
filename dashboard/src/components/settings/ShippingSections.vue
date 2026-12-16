@@ -37,6 +37,21 @@ watch(
 
 const offline = computed(() => store.offlineProvider.value)
 
+//// Neoffice — says which record to complete, and opens it
+const feeVatMessage = computed(() =>
+  store.feeVatGap.value?.rule
+    ? __(
+        "Buyers are not offered your paid delivery prices or a cash-on-delivery fee: the store's Shipping Rule has no VAT template.",
+      )
+    : __(
+        'Buyers are not offered your paid delivery prices or a cash-on-delivery fee: the store has no Shipping Rule with a VAT template.',
+      ),
+)
+function openFeeVatRule() {
+  const rule = store.feeVatGap.value?.rule
+  window.location.href = rule ? `/app/shipping-rule/${encodeURIComponent(rule)}` : '/app/commera-settings'
+}
+
 const groups = computed(() => {
   const servicesByProvider = {}
   for (const option of store.options.value) {
@@ -243,6 +258,14 @@ function confirmDeleteService(option) {
         <p v-if="store.readOnly.value" class="mb-3 text-p-sm text-ink-gray-5">
           {{ __('Read only. Your administrator changes these.') }}
         </p>
+        <!-- //// Neoffice — the shop's own fees wait for the VAT of a Shipping Rule -->
+        <div
+          v-if="store.feeVatGap.value"
+          class="mb-3 flex items-center justify-between gap-3 rounded-md bg-surface-amber-1 p-3"
+        >
+          <p class="text-p-sm text-ink-gray-8">{{ feeVatMessage }}</p>
+          <Button :label="__('Open')" @click="openFeeVatRule" />
+        </div>
         <SettingsSkeleton v-if="!store.loaded.value && !store.loadError.value" :rows="3" :lines="2" />
         <!-- //// Neoffice — read-only passed down -->
         <ShippingServicesList

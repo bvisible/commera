@@ -22882,3 +22882,11 @@ msgstr "Slide"
 msgctxt "Price"
 msgid "Free"
 msgstr "Gratuito"
+
+#: dashboard/src/components/settings/ShippingSections.vue
+msgid "Buyers are not offered your paid delivery prices or a cash-on-delivery fee: the store's Shipping Rule has no VAT template."
+msgstr "Ai clienti non vengono proposte le sue spese di spedizione a pagamento né una commissione di contrassegno: la regola di spedizione del negozio non ha un modello IVA."
+
+#: dashboard/src/components/settings/ShippingSections.vue
+msgid "Buyers are not offered your paid delivery prices or a cash-on-delivery fee: the store has no Shipping Rule with a VAT template."
+msgstr "Ai clienti non vengono proposte le sue spese di spedizione a pagamento né una commissione di contrassegno: il negozio non ha una regola di spedizione con un modello IVA."

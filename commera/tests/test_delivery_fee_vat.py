@@ -6,12 +6,24 @@ from unittest.mock import patch
 import frappe
 from frappe.utils.data import flt
 
-from commera.api.shipping import add_cod_charge, get_charge_summary, set_delivery_charge_row
+from commera.api.admin.delivery_options import build_screen
+from commera.api.payments import CheckoutPriceChangedError, get_checkout_payment_methods
+from commera.api.shipping import (
+	add_cod_charge,
+	get_cart_shipping_options,
+	get_charge_summary,
+	get_delivery_options,
+	is_delivery_unavailable,
+	reprice_selected_option,
+	set_delivery_charge_row,
+)
 from commera.checkout_hooks import apply_plugin_fees
+from commera.core import COD_PAYMENT_MODE
 from commera.tests.test_shipping_rule_services import (
 	RuleServiceTestCase,
 	get_account,
 	get_company,
+	get_service,
 	make_rule,
 )
 
@@ -53,23 +65,25 @@ class TestDeliveryFeeVat(RuleServiceTestCase):  # role-check: ok the shop writes
 	def test_a_delivery_fee_of_the_shop_carries_the_vat_of_its_rule(self):
 		quotation = self.make_quotation(rate=80)
 
+		before = flt(quotation.grand_total)  # a real site has VAT on the goods
 		set_delivery_charge_row(quotation, FEE, "Courier")
 
 		self.assertEqual(
 			self.rows_of(quotation, "delivery"), [(self.store_rule.account, 10.0), (self.vat_account, 0.81)]
 		)
-		self.assertEqual(flt(quotation.grand_total, 2), 90.81)
+		self.assertEqual(flt(quotation.grand_total - before, 2), FEE)
 		self.assertEqual(flt(get_charge_summary(quotation)["shipping"], 2), FEE)
 
 	def test_a_cash_on_delivery_fee_carries_the_vat_too(self):
 		quotation = self.make_quotation(rate=80)
 
+		before = flt(quotation.grand_total)  # a real site has VAT on the goods
 		add_cod_charge(quotation, FEE, self.store_rule.account)
 
 		self.assertEqual(
 			self.rows_of(quotation, "cod"), [(self.store_rule.account, 10.0), (self.vat_account, 0.81)]
 		)
-		self.assertEqual(flt(quotation.grand_total, 2), 90.81)
+		self.assertEqual(flt(quotation.grand_total - before, 2), FEE)
 		self.assertEqual(flt(get_charge_summary(quotation)["cod_charge"], 2), FEE)
 
 	def test_a_plugin_fee_carries_the_vat_and_reads_as_one_line(self):
@@ -77,20 +91,155 @@ class TestDeliveryFeeVat(RuleServiceTestCase):  # role-check: ok the shop writes
 		fees = [f"{__name__}.one_fee"]
 		quotation.flags.strict_plugin_fees = True  # a failing hook fails the test
 
+		before = flt(quotation.grand_total)  # a real site has VAT on the goods
 		with patch("commera.checkout_hooks.get_handlers", return_value=fees):
 			apply_plugin_fees(quotation)
 			apply_plugin_fees(quotation)
 
 		self.assertEqual([amount for _account, amount in self.rows_of(quotation, "plugin")], [10.0, 0.81])
-		self.assertEqual(flt(quotation.grand_total, 2), 90.81)
+		self.assertEqual(flt(quotation.grand_total - before, 2), FEE)
 		self.assertEqual(
 			get_charge_summary(quotation)["plugin_fees"], [{"description": "Gift wrap", "amount": FEE}]
 		)
 
-	def test_a_store_rule_without_a_vat_template_leaves_the_fee_whole(self):
+	def test_a_store_rule_without_a_vat_template_leaves_another_app_s_fee_whole(self):
 		self.set_store_rule(make_rule("Fixed", shipping_amount=0).name)
 		quotation = self.make_quotation(rate=80)
 
-		set_delivery_charge_row(quotation, FEE, "Courier")
+		with patch("commera.checkout_hooks.get_handlers", return_value=[f"{__name__}.one_fee"]):
+			apply_plugin_fees(quotation)
 
-		self.assertEqual([amount for _account, amount in self.rows_of(quotation, "delivery")], [FEE])
+		self.assertEqual([amount for _account, amount in self.rows_of(quotation, "plugin")], [FEE])
+
+
+def paid_and_free_quotes(quotation) -> list[dict]:
+	return [{"title": "_Test Courier", "amount": 9.0}, {"title": "_Test Free Courier", "amount": 0.0}]
+
+
+def paid_quotes(quotation) -> list[dict]:
+	return [{"title": "_Test Courier", "amount": 9.0}]
+
+
+class TestFeeWithoutVatIsRefused(RuleServiceTestCase):  # role-check: ok the shop writes the cart
+	"""A fee no ERP rule priced is not charged while the store's Shipping Rule has no VAT template."""
+
+	def setUp(self):
+		super().setUp()
+		if not frappe.get_meta("Shipping Rule").has_field("taxable_account"):
+			self.skipTest("this ERPNext's Shipping Rule carries no VAT template")
+		self.store_rule = make_rule("Fixed", shipping_amount=0)
+		self.set_store_rule(self.store_rule.name)
+
+	def give_the_store_rule_its_vat(self):
+		template = self.insert(
+			{
+				"doctype": "Item Tax Template",
+				"title": f"_Test Fee VAT {frappe.generate_hash(length=6)}",
+				"company": get_company(),
+				"taxes": [{"tax_type": self.make_vat_account(), "tax_rate": 8.1}],
+			}
+		)
+		frappe.db.set_value("Shipping Rule", self.store_rule.name, "taxable_account", template)
+		frappe.clear_document_cache("Shipping Rule", self.store_rule.name)
+
+	def titles(self, options: list[dict]) -> list[str]:
+		return [option["title"] for option in options]
+
+	def test_a_paid_option_of_the_shop_is_offered_only_with_the_vat_of_a_rule(self):
+		quotation = self.make_quotation(rate=80)
+
+		with patch("commera.api.shipping.get_quoted_options", paid_and_free_quotes):
+			without = self.titles(get_delivery_options(quotation))
+			self.set_store_rule(None)
+			no_rule = self.titles(get_delivery_options(quotation))
+			self.set_store_rule(self.store_rule.name)
+			self.give_the_store_rule_its_vat()
+			with_vat = self.titles(get_delivery_options(quotation))
+
+		self.assertEqual(without, ["_Test Free Courier"])
+		self.assertEqual(no_rule, ["_Test Free Courier"])
+		self.assertEqual(with_vat, ["_Test Courier", "_Test Free Courier"])
+
+	def test_an_option_an_erp_rule_priced_stays(self):
+		rule = make_rule("Fixed", shipping_amount=9)
+		quotation = self.make_quotation(rate=80)
+
+		self.assertIn(get_service(rule).name, self.titles(get_delivery_options(quotation)))
+
+	def test_a_chosen_option_that_lost_its_vat_is_refused_at_payment(self):
+		quotation = self.make_quotation(rate=80)
+		quotation.custom_delivery_option = "_Test Courier"
+		quotation.custom_delivery_charge = 9
+
+		with patch("commera.api.shipping.get_quoted_options", paid_quotes):
+			with self.assertRaises(CheckoutPriceChangedError):
+				reprice_selected_option(quotation)
+
+	def test_a_cart_whose_only_options_cannot_be_charged_is_not_delivered(self):
+		quotation = self.make_quotation(rate=80)
+
+		with (
+			patch("commera.api.shipping.get_quoted_options", paid_quotes),
+			patch("commera.api.shipping.has_delivery_options", return_value=True),
+		):
+			self.assertTrue(is_delivery_unavailable(quotation))
+			self.assertEqual(get_cart_shipping_options(quotation), {"options": [], "unavailable": True})
+
+	def test_cash_on_delivery_with_a_fee_waits_for_the_vat(self):
+		frappe.db.set_single_value("Commera Settings", "cod_enabled", 1)
+		frappe.clear_document_cache("Commera Settings", "Commera Settings")
+		quotation = self.make_quotation(rate=80)
+
+		with patch("commera.api.shipping.get_cod_configuration", return_value=(100000, 5.0)):
+			without = get_checkout_payment_methods(quotation)
+			self.give_the_store_rule_its_vat()
+			with_vat = get_checkout_payment_methods(quotation)
+
+		self.assertNotIn(COD_PAYMENT_MODE, without)
+		self.assertIn(COD_PAYMENT_MODE, with_vat)
+
+	def test_a_guest_s_cart_read_as_a_summary_lists_the_payment_methods(self):
+		frappe.db.set_single_value("Commera Settings", "cod_enabled", 1)
+		frappe.clear_document_cache("Commera Settings", "Commera Settings")
+		quotation = self.make_quotation(rate=80)
+		# What the SDK reads for a guest: a few fields, no document.
+		summary = frappe._dict(
+			{
+				"name": quotation.name,
+				"currency": quotation.currency,
+				"custom_is_store_pickup": 0,
+				"custom_delivery_option": None,
+				"shipping_address_name": quotation.shipping_address_name,
+			}
+		)
+
+		with patch("commera.api.shipping.get_cod_configuration", return_value=(100000, 5.0)):
+			without = get_checkout_payment_methods(summary)
+			self.give_the_store_rule_its_vat()
+			with_vat = get_checkout_payment_methods(summary)
+
+		self.assertNotIn(COD_PAYMENT_MODE, without)
+		self.assertIn(COD_PAYMENT_MODE, with_vat)
+
+	def test_the_shop_admin_is_told_which_rule_to_complete(self):
+		before = build_screen()["fee_vat_gap"]
+		self.give_the_store_rule_its_vat()
+
+		self.assertEqual(before, {"rule": self.store_rule.name})
+		self.assertIsNone(build_screen()["fee_vat_gap"])
+
+	def test_a_sale_abroad_bears_no_vat_so_needs_no_template(self):
+		if not frappe.get_meta("Tax Category").has_field("vat_foreign"):
+			self.skipTest("this ERPNext's Tax Category does not say a sale is abroad")
+		category = self.insert(
+			{
+				"doctype": "Tax Category",
+				"title": f"_Test Abroad {frappe.generate_hash(length=6)}",
+				"vat_foreign": 1,
+			}
+		)
+		quotation = self.make_quotation(rate=80)
+		quotation.tax_category = category
+
+		with patch("commera.api.shipping.get_quoted_options", paid_quotes):
+			self.assertEqual(self.titles(get_delivery_options(quotation)), ["_Test Courier"])

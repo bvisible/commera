@@ -255,13 +255,14 @@ class TestRulePrices(RuleServiceTestCase):  # role-check: ok the shop writes the
 	def test_choosing_the_option_posts_the_fee_on_the_rules_account(self):
 		rule = make_rule(conditions=[band(0, 500, 12)])
 		quotation = self.make_quotation(rate=80)
+		before = flt(quotation.grand_total)  # a real site has VAT on the goods
 
 		self.choose(quotation, rule)
 
 		rows = self.get_delivery_rows(quotation)
 		self.assertEqual([(row.account_head, flt(row.tax_amount)) for row in rows], [(rule.account, 12)])
 		self.assertEqual(flt(quotation.custom_delivery_charge), 12)
-		self.assertEqual(flt(quotation.grand_total), 92)
+		self.assertEqual(flt(quotation.grand_total - before, 2), 12)
 		self.assertEqual(flt(get_charge_summary(quotation)["shipping"]), 12)
 
 	def test_a_discounted_fee_still_posts_on_the_rules_account(self):

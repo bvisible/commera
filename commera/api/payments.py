@@ -23,6 +23,7 @@ from commera.api.shipping import (
 	get_checkout_summary,
 	get_cod_charge,
 	get_priced_checkout_summary,
+	is_cod_chargeable,  # //// Neoffice
 	is_delivery_unavailable,
 	reprice_selected_option,
 	reprice_shipping_discount,
@@ -309,7 +310,8 @@ def get_checkout_payment_methods(quotation, strict: bool = False) -> list[str]:
 	currency = quotation.currency if quotation else MarketPrices.current().currency
 	payment_methods = get_payment_modes_for_currency(currency)
 	if frappe.get_cached_value("Commera Settings", "Commera Settings", "cod_enabled"):
-		payment_methods.append(COD_PAYMENT_MODE)
+		if is_cod_chargeable(quotation):  # //// Neoffice — see its definition
+			payment_methods.append(COD_PAYMENT_MODE)
 	if not quotation:
 		return payment_methods
 	if is_delivery_unavailable(quotation):

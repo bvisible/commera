@@ -13,6 +13,7 @@ from commera.api.shipping import (
 	get_quoted_options,
 	reprice_selected_option,
 )
+from commera.install import get_test_rule_vat  # //// Neoffice
 from commera.shipping.providers import use_providers
 from commera.utils import get_delivery_configuration
 
@@ -51,6 +52,7 @@ def make_store_rule(bands: list[dict], account: str | None = None):
 	rule.company = COMPANY
 	rule.account = account or get_expense_account()
 	rule.cost_center = frappe.db.get_value("Cost Center", {"company": COMPANY, "is_group": 0}, "name")
+	rule.update(get_test_rule_vat(COMPANY))  # //// Neoffice — its fees carry VAT
 	for band in bands:
 		rule.append("conditions", band)
 	rule.insert(ignore_permissions=True)

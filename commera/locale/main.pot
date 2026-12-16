@@ -26409,3 +26409,11 @@ msgstr ""
 msgctxt "Price"
 msgid "Free"
 msgstr ""
+
+#: dashboard/src/components/settings/ShippingSections.vue
+msgid "Buyers are not offered your paid delivery prices or a cash-on-delivery fee: the store's Shipping Rule has no VAT template."
+msgstr ""
+
+#: dashboard/src/components/settings/ShippingSections.vue
+msgid "Buyers are not offered your paid delivery prices or a cash-on-delivery fee: the store has no Shipping Rule with a VAT template."
+msgstr ""

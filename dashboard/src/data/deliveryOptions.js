@@ -13,6 +13,8 @@ const offlineProvider = ref('')
 const currency = ref('')
 //// Neoffice — the shop's own admin reads this screen and changes nothing on it
 const readOnly = ref(false)
+//// Neoffice — the Shipping Rule to complete before the shop's own fees are offered
+const feeVatGap = ref(null)
 
 // A refused read leaves `options` empty, which reads as "this store has no delivery
 // options" unless the failure is kept.
@@ -36,6 +38,7 @@ function apply(data) {
   offlineProvider.value = data.offline_provider ?? ''
   currency.value = data.currency ?? ''
   readOnly.value = Boolean(data.read_only) //// Neoffice
+  feeVatGap.value = data.fee_vat_gap ?? null //// Neoffice
 }
 
 async function load() {
@@ -70,6 +73,7 @@ export function useDeliveryOptions() {
     offlineProvider,
     currency,
     readOnly, //// Neoffice
+    feeVatGap, //// Neoffice
     loadError,
     loaded,
     loading,
