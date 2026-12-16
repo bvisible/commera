@@ -32,6 +32,8 @@ jobs:
       switch_on_keys: commera_active
       # frappe's catalogues are compiled by nothing else here: a test places an order in Arabic.
       also_compile: frappe
+      # //// Neoffice — the whole suite no longer fits in the default 45 minutes (cancelled on 16.12.2026).
+      tests_timeout_minutes: 150
       test_args: ${{ inputs.test_args || '' }}
     # inherit: CI_REPORT_SECRET (deps are public bvisible forks: no read token needed)
     secrets: inherit
