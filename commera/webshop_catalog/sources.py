@@ -1,0 +1,181 @@
+# //// Neoffice — added file (no upstream equivalent)
+"""The one door Commera reads several stocks (store, supplier) through: webshop's `multi_warehouse` engine.
+A site without it, or with the feature off, sells from the shop warehouse alone."""
+
+import frappe
+from frappe import _
+from frappe.utils import cstr, flt, formatdate
+
+ENGINE = "webshop.webshop.multi_warehouse.sources"
+
+
+def get_engine():
+	"""The webshop's source module when this site sells from several sources, else None."""
+	if "webshop" not in frappe.get_installed_apps():
+		return None
+	engine = frappe.get_module(ENGINE)
+	return engine if engine.is_enabled() else None
+
+
+def get_shop_warehouse() -> str | None:
+	return frappe.get_cached_value("Commera Settings", "Commera Settings", "ecommerce_warehouse")
+
+
+def get_item_sources(item_code: str) -> list[frappe._dict]:
+	"""The sources the item is sold from, the store first; [] when the shop warehouse alone sells it."""
+	engine = get_engine()
+	if not engine:
+		return []
+	item_sources = engine.get_item_warehouse_sources(item_code)
+	shop = get_shop_warehouse()
+	# A product with no warehouse of its own is held by the shop's, as everywhere else in Commera.
+	if item_sources and shop and not any(source.is_primary for source in item_sources):
+		others = [source for source in item_sources if source.warehouse != shop]
+		return [make_shop_source(engine, item_code, shop), *others]
+	return item_sources
+
+
+def make_shop_source(engine, item_code: str, warehouse: str) -> frappe._dict:
+	row = engine.get_source_for_warehouse(warehouse)
+	quantity = flt(engine.get_source_qty(item_code, row or frappe._dict(warehouse=warehouse)))
+	return frappe._dict(
+		warehouse=warehouse,
+		label=engine.get_source_label(warehouse),
+		is_primary=1,
+		is_supplier_source=0,
+		supplier=None,
+		stock_qty=quantity,
+		in_stock=int(quantity > 0),
+		lead_days=engine.estimate_lead_days(row) if row else 0,
+		estimated_delivery=str(engine.estimate_delivery_date(row)) if row else None,
+	)
+
+
+def choose_warehouse(item_code: str, qty: float, wanted: str | None = None, held=()) -> str | None:
+	"""The source a line of the item is sold from: the one asked for, else one the cart already holds, else
+	the first that covers `qty`. None when the item has no source."""
+	item_sources = {source.warehouse: source for source in get_item_sources(item_code)}
+	if not item_sources:
+		return None
+	if wanted:
+		if wanted not in item_sources:
+			frappe.throw(_("Invalid stock source for {0}").format(item_code))
+		return wanted
+	for warehouse in held:
+		if warehouse in item_sources:
+			return warehouse
+	covering = (name for name, source in item_sources.items() if flt(source.stock_qty) >= flt(qty))
+	return next(covering, next(iter(item_sources)))
+
+
+def keep_if_listed(item_code: str, warehouse: str | None) -> str | None:
+	"""`warehouse` while the item is still sold from it, so a line can be chosen again otherwise."""
+	if warehouse and any(source.warehouse == warehouse for source in get_item_sources(item_code)):
+		return warehouse
+	return None
+
+
+def get_line_quantity(item_code: str, warehouse: str | None, stock: dict) -> float:
+	"""What a line's source can promise, or the product's stock when the item has no source."""
+	item_sources = get_item_sources(item_code) if warehouse else []
+	if not item_sources:
+		return flt(stock.get("stock_qty"))
+	return next((flt(s.stock_qty) for s in item_sources if s.warehouse == warehouse), 0.0)
+
+
+def get_total_quantity(item_code: str) -> float | None:
+	"""The item's stock over all its sources; None when the shop warehouse alone sells it."""
+	item_sources = get_item_sources(cstr(item_code))
+	return sum(flt(source.stock_qty) for source in item_sources) if item_sources else None
+
+
+def describe_source(warehouse: str | None) -> dict | None:
+	"""What the shopper reads about the source of a line: its name and its delay."""
+	engine = get_engine() if warehouse else None
+	if not engine:
+		return None
+	row = engine.get_source_for_warehouse(warehouse)
+	return {
+		"warehouse": warehouse,
+		"label": engine.get_source_label(warehouse),
+		"delivery_days": engine.estimate_lead_days(row) if row else None,
+		"estimated_delivery": str(engine.estimate_delivery_date(row)) if row else None,
+	}
+
+
+def get_delivery_note(days: int | None) -> str:
+	if not days:
+		return ""
+	return _("Delivery in about 1 day") if days == 1 else _("Delivery in about {0} days").format(days)
+
+
+def get_stock_note(quantity: float | None) -> str:
+	if quantity is None:
+		return ""
+	return _("{0} in stock").format(f"{quantity:g}") if quantity > 0 else _("Sold out")
+
+
+def to_stock_source(described: dict, quantity: float | None) -> dict:
+	"""`sdk.types.StockSource`, from what describe_source says of a source and what it holds."""
+	return {
+		"warehouse": described["warehouse"],
+		"label": described["label"],
+		"quantity_available": quantity,
+		"available": quantity is None or quantity > 0,
+		"delivery_days": described["delivery_days"],
+		"delivery_note": get_delivery_note(described["delivery_days"]),
+		"stock_note": get_stock_note(quantity),
+	}
+
+
+def get_choices(item_code: str, unlimited: bool) -> list[dict]:
+	"""What the product page offers to choose between; [] when the item comes from one stock only."""
+	item_sources = get_item_sources(item_code)
+	if len(item_sources) < 2:
+		return []
+	return [
+		to_stock_source(describe_source(source.warehouse), None if unlimited else flt(source.stock_qty))
+		for source in item_sources
+	]
+
+
+def get_line_note(warehouse: str | None) -> str | None:
+	"""Under a cart line: the name of its source, then its delay."""
+	described = describe_source(warehouse)
+	if not described:
+		return None
+	return " · ".join(filter(None, [described["label"], get_delivery_note(described["delivery_days"])]))
+
+
+def get_order_line_notes(line_names: list[str]) -> dict[str, str]:
+	"""Under an ordered line: the name of its source, then the date written on the order."""
+	engine = get_engine() if line_names else None
+	if not engine:
+		return {}
+	notes = {}
+	for line in frappe.get_all(
+		"Sales Order Item",
+		filters={"name": ["in", line_names]},
+		fields=["name", "warehouse", "delivery_date"],
+	):
+		if engine.get_source_for_warehouse(line.warehouse):
+			expected = line.delivery_date and _("Expected delivery: {0}").format(
+				formatdate(line.delivery_date)
+			)
+			notes[line.name] = " · ".join(filter(None, [engine.get_source_label(line.warehouse), expected]))
+	return notes
+
+
+def set_delivery_dates(sales_order):
+	"""Each line of a Sales Order gets the date its source can deliver it; the order, the latest of them."""
+	engine = get_engine()
+	if not engine:
+		return
+	dates = []
+	for line in sales_order.get("items"):
+		row = engine.get_source_for_warehouse(line.warehouse)
+		if row:
+			line.delivery_date = engine.estimate_delivery_date(row)
+			dates.append(line.delivery_date)
+	if dates:
+		sales_order.delivery_date = max(dates)

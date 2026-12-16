@@ -47,6 +47,8 @@
 					{% endif %}
 					<span x-cloak x-show='pending_items.includes({{ line.item_code | tojson }})' class="inline-flex h-6 items-center gap-1.5 rounded-full bg-surface-amber-2 px-2.5 text-xs font-medium text-ink-amber-9"><span class="size-1.5 rounded-full bg-current" aria-hidden="true"></span>{{ _("Return requested") }}</span>
 				</div>
+				{# //// Neoffice — where the line comes from and when it is expected. #}
+				{% if line.source_note %}<p class="mt-1 text-sm text-ink-gray-6 [overflow-wrap:anywhere]"><bdi>{{ line.source_note }}</bdi></p>{% endif %}
 			</div>
 			<p class="tabular shrink-0 whitespace-nowrap text-md font-medium text-ink-gray-9"><bdi>{{ commera.format.money_html(line.amount, order.currency) }}</bdi></p>
 		</div>

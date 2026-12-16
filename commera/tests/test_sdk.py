@@ -178,6 +178,7 @@ PUBLIC_NAMES = {
 		"Sitemap",
 		"SitemapEntry",
 		"Stage",
+		"StockSource",  # //// Neoffice
 		"TrackingEvent",
 		"Typeahead",
 		"TypeaheadLink",

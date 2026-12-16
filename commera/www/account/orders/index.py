@@ -13,6 +13,7 @@ from commera.localization import url
 from commera.order_access import get_shopper_order_condition
 from commera.sdk.lines import LineProducts
 from commera.utils import get_current_page, get_rounded_or_grand_total
+from commera.webshop_catalog import sources  # //// Neoffice — the store and the supplier stock
 
 # "return" is a keyword, so the module cannot be named in an import statement.
 get_return_state = importlib.import_module("commera.api.return").get_return_state
@@ -74,6 +75,8 @@ def get_orders_list(order_id_list=None, page=1, page_length=6, owned_only=True):
 		.limit(1)
 	)
 	json_object_args = [
+		"line_id",  # //// Neoffice — to say which stock the line comes from
+		sales_order_item.name,
 		"brand",
 		item.brand,
 		"item_name",
@@ -177,9 +180,13 @@ def add_line_titles(orders):
 	"""Give each order line a `title` in the request language. Lines stay a JSON string, as the pages parse it."""
 	lines_by_order = {order.name: frappe.parse_json(order["items"]) or [] for order in orders}
 	products = LineProducts([line["item_code"] for lines in lines_by_order.values() for line in lines])
+	# //// Neoffice — the stock each line comes from, and the date it is expected
+	all_lines = [line for lines in lines_by_order.values() for line in lines]
+	notes = sources.get_order_line_notes([line["line_id"] for line in all_lines if line.get("line_id")])
 	for order in orders:
 		lines = lines_by_order[order.name]
 		for line in lines:
 			product = products.products.get(line["item_code"])
 			line["title"] = (product and product.title) or line.get("item_name")
+			line["source_note"] = notes.get(line.get("line_id"))  # //// Neoffice
 		order["items"] = json.dumps(lines)

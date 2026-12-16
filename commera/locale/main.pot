@@ -26722,3 +26722,31 @@ msgstr ""
 
 msgid "Enter what one {0} costs: stock cannot come in at zero."
 msgstr ""
+
+#: commera/webshop_catalog/sources.py:114
+msgid "Delivery in about 1 day"
+msgstr ""
+
+#: commera/webshop_catalog/sources.py:114
+msgid "Delivery in about {0} days"
+msgstr ""
+
+#: commera/webshop_catalog/sources.py:167
+msgid "Expected delivery: {0}"
+msgstr ""
+
+#: commera/webshop_catalog/sources.py:67
+msgid "Invalid stock source for {0}"
+msgstr ""
+
+#: commera/themes/commera_standard/sections/main_product.html:117
+msgid "Where it comes from"
+msgstr ""
+
+#: commera/commera_ecommerce/doctype/commera_cart_line/commera_cart_line.json:29
+msgid "Stock Source"
+msgstr ""
+
+#: commera/commera_ecommerce/doctype/commera_cart_line/commera_cart_line.json:26
+msgid "The stock the line is sold from, when the shop sells from several."
+msgstr ""

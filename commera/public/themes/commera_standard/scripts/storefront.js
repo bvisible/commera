@@ -126,6 +126,8 @@ function product_form(product) {
 		add_button_passed: false,
 		added: false,
 		stock_limit_variant: null,
+		// //// Neoffice — the stock the shopper picked, when two hold the size.
+		chosen: null,
 		// //// Neoffice — the gift card: the amount chosen on the page (commera_loyalty).
 		gift_amount: product.gift_card?.amounts[0] ?? null,
 		gift_custom: !!product.gift_card && !product.gift_card.amounts.length,
@@ -172,10 +174,34 @@ function product_form(product) {
 			return commera.product.select_variant(product, selected);
 		},
 
+		//// Neoffice — the stocks to choose between, and the one the next line is taken from.
+		get sources() {
+			return this.variant?.sources ?? [];
+		},
+
+		get source() {
+			const held = this.sources.filter((source) => source.available);
+			return (
+				held.find((source) => source.warehouse === this.chosen) ??
+				held[0] ??
+				null
+			);
+		},
+
+		//// Neoffice — what the chosen stock holds, else what the size holds.
+		get available_quantity() {
+			return this.source
+				? this.source.quantity_available
+				: this.variant?.quantity_available;
+		},
+
 		get quantity_left() {
-			const available = this.variant?.quantity_available;
+			const available = this.available_quantity; // //// Neoffice — per stock
 			if (available == null) return null;
-			const in_cart = Alpine.store('cart').quantity_of(this.variant.id);
+			const in_cart = Alpine.store('cart').quantity_of(
+				this.variant.id,
+				this.source?.warehouse, // //// Neoffice
+			);
 			return Math.max(Math.floor(available) - in_cart, 0);
 		},
 
@@ -255,9 +281,13 @@ function product_form(product) {
 				const gift = product.gift_card && {
 					attributes: { gift_card_amount: this.gift_amount ?? 0 },
 				};
+				// //// Neoffice — and the line says which stock it comes from.
+				const from_stock = this.source && {
+					warehouse: this.source.warehouse,
+				};
 				await commera.cart.add_lines([
 					// //// Neoffice — and that amount goes with the line.
-					{ item_code: this.variant.id, qty: this.qty, ...gift },
+					{ item_code: this.variant.id, qty: this.qty, ...gift, ...from_stock },
 				]);
 				this.added = true;
 				setTimeout(() => {
@@ -1814,9 +1844,14 @@ document.addEventListener('alpine:init', () => {
 			return save_change(this, change, action);
 		},
 
-		quantity_of(item_code) {
+		//// Neoffice — of one stock when it is named.
+		quantity_of(item_code, warehouse) {
 			return (this.cart?.lines ?? [])
-				.filter((line) => line.item_code === item_code)
+				.filter(
+					(line) =>
+						line.item_code === item_code &&
+						(!warehouse || line.warehouse === warehouse),
+				)
 				.reduce((sum, line) => sum + line.qty, 0);
 		},
 
@@ -1824,7 +1859,9 @@ document.addEventListener('alpine:init', () => {
 			const available = line.quantity_available;
 			if (
 				available != null &&
-				this.quantity_of(line.item_code) >= Math.floor(available)
+				// //// Neoffice — each stock has its own limit
+				this.quantity_of(line.item_code, line.warehouse) >=
+					Math.floor(available)
 			) {
 				this.stock_limit_line = line.line_id;
 				return;

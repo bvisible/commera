@@ -4210,3 +4210,10 @@ Cost per item,التكلفة لكل صنف
 Enter what each item costs.,أدخل تكلفة كل صنف.
 Purchase receipt {0} created.,تم إنشاء إيصال الشراء {0}.
 Enter what one {0} costs: stock cannot come in at zero.,أدخل تكلفة {0} الواحد: لا يمكن إدخال المخزون بتكلفة صفر.
+Delivery in about 1 day,التسليم خلال يوم تقريباً
+Delivery in about {0} days,التسليم خلال نحو {0} أيام
+Expected delivery: {0},التسليم المتوقع: {0}
+Invalid stock source for {0},مصدر المخزون غير صالح لـ {0}
+Stock Source,مصدر المخزون
+"The stock the line is sold from, when the shop sells from several.",المخزون الذي يُباع منه هذا البند، عندما يبيع المتجر من عدة مخازن.
+Where it comes from,مصدر المنتج

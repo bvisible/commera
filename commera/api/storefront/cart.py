@@ -58,12 +58,13 @@ def get_cart() -> PricedCart | None:
 
 @rate_limited_guest_api("POST", limit=600, seconds=60 * 60)
 def add_lines(lines: list | str | None = None) -> PricedCart:
-	"""Add `[{item_code, qty, attributes}]`; only items a published product sells."""
+	"""Add `[{item_code, qty, attributes, warehouse}]`; only items a published product sells."""
 	lines = [
 		{
 			"item_code": cstr(line.get("item_code")),
 			"qty": cint(line["qty"]) if "qty" in line else 1,
 			"attributes": line.get("attributes"),
+			"warehouse": cstr(line.get("warehouse")) or None,  # //// Neoffice — the stock chosen
 		}
 		for line in get_list_of(lines, dict, _("Send the lines as a list of objects."))
 	]
@@ -93,6 +94,7 @@ def set_lines(lines: list | str | None = None, revision: int | None = None) -> P
 			"item_code": cstr(line.get("item_code")),
 			"qty": cint(line["qty"]),
 			"attributes": line.get("attributes"),
+			"warehouse": cstr(line.get("warehouse")) or None,  # //// Neoffice — the stock chosen
 		}
 		for line in lines
 	]

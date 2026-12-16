@@ -12,6 +12,7 @@ from commera.sdk.types import Order
 from commera.shipping.fulfilment import get_provider_pickup_address, new_shipment
 from commera.shipping.shipment import append_tracking_events, apply_status, get_order_shipments, lock_booking
 from commera.shipping.status import validate_status
+from commera.webshop_catalog import sources  # //// Neoffice — the store and the supplier stock
 
 __all__ = ["get_order", "get_orders", "record_shipment"]
 
@@ -52,12 +53,24 @@ def read_order_results(sales_orders: list, extra_fields, *, include_tags: bool =
 		if line.item_code and line.get("_variant_parent")
 	]
 	products = LineProducts([line.item_code for line in all_lines], size_rows=size_rows)
-	return {
+	# //// Neoffice — each order line says which stock it comes from.
+	results = {
 		name: get_order_result(
 			order, paid_orders, taxes_by_order.get(name, []), addresses.get(name), extra_fields, products
 		)
 		for name, order in orders.items()
 	}
+	add_source_notes(results.values())  # //// Neoffice
+	return results
+
+
+# //// Neoffice — the whole function: which stock each ordered line comes from, and when it is expected
+def add_source_notes(orders):
+	lines = [line for order in orders for line in order["items"]]
+	notes = sources.get_order_line_notes([line["line_id"] for line in lines])
+	for line in lines:
+		if note := notes.get(line["line_id"]):
+			line["source_note"] = note
 
 
 def get_order_result(

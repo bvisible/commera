@@ -6,6 +6,7 @@ from frappe.utils.data import cstr, flt
 from commera.localization.market_prices import MarketPrices
 from commera.product_detail import get_available_sizes, get_selected_item
 from commera.utils import get_available_stocks
+from commera.webshop_catalog import sources  # //// Neoffice — the store and the supplier stock
 
 
 def validate_lines_of_one_cart(items):
@@ -46,10 +47,13 @@ def get_stock_shortfalls(items) -> list[str]:
 		if not item_code or stock_detail.get("unlimited"):
 			continue
 
-		available_qty = flt(stock_detail.get("stock_qty", 0))
+		source = entry.get("warehouse")  # //// Neoffice — a line is checked against its own source
+		available_qty = sources.get_line_quantity(item_code, source, stock_detail)  # //// Neoffice
 		requested_qty = flt(entry.get("qty", 1))
 		if requested_qty > available_qty:
 			item_name = entry.get("item", {}).get("display_name") or item_code
+			if described := sources.describe_source(source):  # //// Neoffice
+				item_name = f"{item_name} ({described['label']})"
 			shortfalls.append(
 				_("{0} - Requested: {1}, In Stock: {2}").format(
 					item_name, f"{requested_qty:g}", f"{available_qty:g}"

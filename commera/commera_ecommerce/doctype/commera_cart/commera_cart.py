@@ -28,6 +28,7 @@ from commera.guest import clear_guest_cart_cookie, get_guest_cart_key, is_guest,
 from commera.localization.market_prices import MarketPrices
 from commera.plugin_events import fire_event, get_handlers
 from commera.utils import get_available_stocks, get_free_delivery
+from commera.webshop_catalog import sources  # //// Neoffice — the store and the supplier stock
 
 MAX_CART_LINES = 50
 # Discount pricing slows down with every unit, so even an item that never runs out has a limit.
@@ -59,26 +60,31 @@ class CommeraCart(Document):
 	def validate_stock(self):
 		# Only what grew: a line stock fell under since it was added must not block every other cart edit.
 		previous = self.get_doc_before_save()
-		previous_quantities = get_quantities_by_item_code(previous.lines) if previous else {}
+		# //// Neoffice — counted per source: the store cannot sell what only the supplier holds.
+		previous_quantities = get_quantities_by_source(previous.lines) if previous else {}
 		grown = {
-			item_code: qty
-			for item_code, qty in get_quantities_by_item_code(self.lines).items()
-			if qty > previous_quantities.get(item_code, 0)
+			key: qty
+			for key, qty in get_quantities_by_source(self.lines).items()
+			if qty > previous_quantities.get(key, 0)
 		}
+		# //// Neoffice — each line is checked against its own stock (store or supplier).
 		if grown:
-			validate_stock_available(
-				[{"variant": {"item_code": item_code}, "qty": qty} for item_code, qty in grown.items()]
-			)
+			validate_stock_available(get_stock_entries(grown))
 
 	def cap_at_stock(self):
-		quantities = get_quantities_by_item_code(self.lines)
+		quantities = get_quantities_by_source(self.lines)  # //// Neoffice — per source
 		warehouse = frappe.get_cached_value("Commera Settings", "Commera Settings", "ecommerce_warehouse")
-		stock_by_item_code = get_available_stocks(list(quantities), warehouse)
-		for item_code, qty in quantities.items():
+		stock_by_item_code = get_available_stocks([item_code for item_code, _source in quantities], warehouse)
+		for (item_code, source), qty in quantities.items():
 			stock = stock_by_item_code.get(item_code, {})
-			available = max(cint(stock.get("stock_qty")), 0)
+			available = max(cint(sources.get_line_quantity(item_code, source, stock)), 0)  # //// Neoffice
 			if not stock.get("unlimited") and qty > available:
-				rows = [row for row in self.lines if row.item_code == item_code]
+				rows = [
+					row
+					for row in self.lines
+					if row.item_code == item_code
+					and (row.get("warehouse") or None) == source  # //// Neoffice
+				]
 				change_quantity_from_the_end(self, rows, available - qty)
 
 	def after_insert(self):
@@ -96,15 +102,22 @@ class CommeraCart(Document):
 			check_card_line(line["item_code"], attributes)  # //// Neoffice — the gift card names its amount
 			qty = cint(line.get("qty") or 1)
 			selected = cint(line.get("selected", 1))
-			existing_line = next(
-				(
-					row
-					for row in self.lines
-					if row.item_code == line["item_code"] and parse_attributes(row.attributes) == attributes
-				),
-				None,
+			same_lines = [
+				row
+				for row in self.lines
+				if row.item_code == line["item_code"] and parse_attributes(row.attributes) == attributes
+			]
+			# //// Neoffice — one line per source of the product; see webshop_catalog/sources.py
+			warehouse = sources.choose_warehouse(
+				line["item_code"],
+				qty,
+				wanted=line.get("warehouse"),
+				held=[row.get("warehouse") for row in same_lines],
 			)
+			# //// Neoffice — the same item from another stock is another line.
+			existing_line = find_line_of_source(same_lines, warehouse)
 			if existing_line:
+				existing_line.warehouse = warehouse  # //// Neoffice
 				existing_line.qty = cint(existing_line.qty) + qty
 				existing_line.selected = cint(existing_line.selected) or selected
 			else:
@@ -113,6 +126,7 @@ class CommeraCart(Document):
 					{
 						"item_code": line["item_code"],
 						"qty": qty,
+						"warehouse": warehouse,  # //// Neoffice
 						"attributes": attributes,
 						"selected": selected,
 					},
@@ -151,7 +165,8 @@ class CommeraCart(Document):
 				continue
 			changed = True
 			if not rows:
-				self.append("lines", {"item_code": item_code, "qty": cint(qty)})
+				warehouse = sources.choose_warehouse(item_code, cint(qty))  # //// Neoffice
+				self.append("lines", {"item_code": item_code, "qty": cint(qty), "warehouse": warehouse})
 				continue
 			change_quantity_from_the_end(self, rows, delta)
 		return changed
@@ -276,9 +291,18 @@ class CommeraCart(Document):
 			row = {"item_code": item.item_code, "warehouse": item.warehouse}
 			if len(lines) > 1 and sum(cint(line.qty) for line in lines) == cint(item.qty):
 				items.extend(
-					{**row, "qty": line.qty, "custom_line_attributes": line.attributes} for line in lines
+					{
+						**row,
+						# //// Neoffice — each line is sold from its own source
+						"warehouse": line.get("warehouse") or item.warehouse,
+						"qty": line.qty,
+						"custom_line_attributes": line.attributes,
+					}
+					for line in lines
 				)
 			else:
+				if lines and lines[0].get("warehouse"):  # //// Neoffice
+					row["warehouse"] = lines[0].get("warehouse")
 				items.append(
 					{**row, "qty": item.qty, "custom_line_attributes": lines[0].attributes if lines else None}
 				)
@@ -316,6 +340,29 @@ def get_quantities_by_item_code(rows: list) -> dict[str, int]:
 	for row in rows:
 		quantities[row.item_code] = quantities.get(row.item_code, 0) + cint(row.qty)
 	return quantities
+
+
+# //// Neoffice — the three functions below: a cart line is sold from a stock source
+def get_quantities_by_source(rows: list) -> dict[tuple[str, str | None], int]:
+	quantities = {}
+	for row in rows:
+		key = (row.item_code, row.get("warehouse") or None)
+		quantities[key] = quantities.get(key, 0) + cint(row.qty)
+	return quantities
+
+
+def get_stock_entries(quantities: dict[tuple[str, str | None], int]) -> list[dict]:
+	"""The quantities as the stock check reads them (api.cart.get_stock_shortfalls)."""
+	return [
+		{"variant": {"item_code": item_code}, "qty": qty, "warehouse": warehouse}
+		for (item_code, warehouse), qty in quantities.items()
+	]
+
+
+def find_line_of_source(rows: list, warehouse: str | None):
+	"""The line already on this source, else one that names none (added before the shop had sources)."""
+	exact = next((row for row in rows if (row.get("warehouse") or None) == warehouse), None)
+	return exact or next((row for row in rows if not warehouse or not row.get("warehouse")), None)
 
 
 def change_quantity_from_the_end(cart, rows: list, delta: int):
@@ -400,6 +447,7 @@ def get_priced_line(row, item, available: bool) -> dict:
 		"title": item.item_name,
 		"qty": cint(row.qty),
 		"selected": bool(cint(row.selected)),
+		"warehouse": row.get("warehouse") or None,  # //// Neoffice
 		"attributes": parse_attributes(row.attributes),
 		"price": flt(item.price_list_rate),
 		"rate": flt(item.rate),
@@ -473,7 +521,7 @@ def remove_ordered_quantities(cart_name: str, ordered_items):
 	lines = frappe.get_all(
 		"Commera Cart Line",
 		filters={"parent": cart_name, "parenttype": "Commera Cart", "selected": 1},
-		fields=["name", "item_code", "qty", "attributes"],
+		fields=["name", "item_code", "qty", "attributes", "warehouse"],  # //// Neoffice
 		order_by="idx",
 	)
 	if not ordered_items:
@@ -484,7 +532,11 @@ def remove_ordered_quantities(cart_name: str, ordered_items):
 		attributes = parse_attributes(item.get("custom_line_attributes"))
 		candidates = sorted(
 			(row for row in lines if row.item_code == item.get("item_code")),
-			key=lambda row: parse_attributes(row.attributes) != attributes,
+			# //// Neoffice — after the attributes, the source that was ordered
+			key=lambda row: (
+				parse_attributes(row.attributes) != attributes,
+				(row.warehouse or None) != item.get("warehouse"),
+			),
 		)
 		for row in candidates:
 			taken = min(qty, remaining[row.name])
@@ -557,6 +609,8 @@ def merge_carts(guest_cart: CommeraCart, account_cart: CommeraCart):
 				"qty": row.qty,
 				"attributes": parse_attributes(row.attributes),
 				"selected": row.selected,
+				# //// Neoffice — kept while still sold from there, chosen again otherwise
+				"warehouse": sources.keep_if_listed(row.item_code, row.get("warehouse")),
 			}
 			for row in guest_cart.lines
 		]

@@ -23182,3 +23182,34 @@ msgstr "Ricevuta di acquisto {0} creata."
 
 msgid "Enter what one {0} costs: stock cannot come in at zero."
 msgstr "Inserisca il costo di un {0}: il magazzino non può entrare a costo zero."
+
+#: commera/webshop_catalog/sources.py:114
+msgid "Delivery in about 1 day"
+msgstr "Consegna in circa 1 giorno"
+
+#: commera/webshop_catalog/sources.py:114
+#, python-brace-format
+msgid "Delivery in about {0} days"
+msgstr "Consegna in circa {0} giorni"
+
+#: commera/webshop_catalog/sources.py:167
+#, python-brace-format
+msgid "Expected delivery: {0}"
+msgstr "Consegna prevista: {0}"
+
+#: commera/webshop_catalog/sources.py:67
+#, python-brace-format
+msgid "Invalid stock source for {0}"
+msgstr "Fonte di magazzino non valida per {0}"
+
+#: commera/commera_ecommerce/doctype/commera_cart_line/commera_cart_line.json:29
+msgid "Stock Source"
+msgstr "Fonte di magazzino"
+
+#: commera/commera_ecommerce/doctype/commera_cart_line/commera_cart_line.json:26
+msgid "The stock the line is sold from, when the shop sells from several."
+msgstr "Il magazzino da cui è venduta la riga, quando il negozio vende da più magazzini."
+
+#: commera/themes/commera_standard/sections/main_product.html:117
+msgid "Where it comes from"
+msgstr "Provenienza"

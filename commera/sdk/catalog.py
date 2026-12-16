@@ -50,6 +50,7 @@ from commera.webshop_catalog import content as webshop_content  # //// Neoffice 
 from commera.webshop_catalog import listing as webshop_listing  # //// Neoffice — see get_collection
 from commera.webshop_catalog import occasions as webshop_occasions  # //// Neoffice — see list_products
 from commera.webshop_catalog import promotion as webshop_promotion  # //// Neoffice — see get_product_cards
+from commera.webshop_catalog import sources  # //// Neoffice — the store and the supplier stock
 from commera.webshop_catalog import storefront as webshop_storefront  # //// Neoffice — see get_variant
 from commera.webshop_catalog import tag_facet as webshop_tag_facet  # //// Neoffice — see list_products
 from commera.webshop_catalog import trust as webshop_trust  # //// Neoffice — see get_product
@@ -630,6 +631,9 @@ def get_variant(
 	}
 	# //// Neoffice — price on request and backorder (webshop_catalog/storefront.py).
 	variant.update(webshop_storefront.get_variant_flags(size["item_code"], price, stock))
+	# //// Neoffice — the shopper picks where it comes from when the shop holds it in two places
+	if choices := sources.get_choices(size["item_code"], bool(stock.get("unlimited"))):
+		variant["sources"] = choices
 	return variant
 
 

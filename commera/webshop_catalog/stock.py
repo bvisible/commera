@@ -10,6 +10,8 @@ import frappe
 from frappe.query_builder import DocType
 from frappe.utils import cint, create_batch, cstr, flt, today
 
+from commera.webshop_catalog import sources
+
 IN_CLAUSE_CHUNK_SIZE = 1000
 
 
@@ -47,7 +49,21 @@ def get_available_stocks(item_codes, warehouse, get_warehouse_stocks) -> dict:
 		}
 		if item_code in backorder_codes:
 			stocks[item_code].update({"in_stock": 1, "unlimited": 1, "backorder": 1})
+	if warehouse == sources.get_shop_warehouse():
+		count_every_source(stocks)
 	return stocks
+
+
+def count_every_source(stocks: dict):
+	"""A shop that sells from the store and from a supplier: the product's stock is what both hold."""
+	if not sources.get_engine():
+		return
+	for item_code, stock in stocks.items():
+		if stock["unlimited"]:
+			continue
+		quantity = sources.get_total_quantity(item_code)
+		if quantity is not None:
+			stock.update({"stock_qty": quantity, "in_stock": int(quantity > 0)})
 
 
 def get_leaf_warehouses(warehouse: str) -> list[str]:

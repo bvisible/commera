@@ -61,7 +61,9 @@ from commera.commera_b2b.terms import require_accepted_terms
 from commera.commera_ecommerce.doctype.commera_cart.commera_cart import (
 	clear_ordered_cart,
 	get_quantities_by_item_code,
+	get_quantities_by_source,  # //// Neoffice
 	get_session_cart,
+	get_stock_entries,  # //// Neoffice
 )
 from commera.commera_loyalty.cart import is_paid_by_gift_card  # //// Neoffice
 from commera.commera_loyalty.orders import get_amount_paid_by_card  # //// Neoffice
@@ -119,6 +121,7 @@ from commera.utils import (
 	get_untranslated_address_name,
 	to_ascii_digits,
 )
+from commera.webshop_catalog import sources  # //// Neoffice — the store and the supplier stock
 
 
 class CheckoutPriceChangedError(frappe.ValidationError):
@@ -483,7 +486,8 @@ def get_checkout_version(quotation, addresses: dict | None = None) -> str:
 			for name, addr in addresses.items()
 		}
 	content = {
-		"lines": [(row.item_code, flt(row.qty), flt(row.rate)) for row in quotation.items],
+		# //// Neoffice — and the source: moving a line to another one is another checkout
+		"lines": [(row.item_code, flt(row.qty), flt(row.rate), row.warehouse) for row in quotation.items],
 		"email": quotation.contact_email,
 		"billing_address": addresses.get(quotation.customer_address),
 		"shipping_address": addresses.get(quotation.shipping_address_name),
@@ -763,6 +767,8 @@ def convert_invoice_amount(sales_invoice, amount: float, currency: str | None) -
 
 
 def set_delivery_date(sales_order):
+	# //// Neoffice — a line sold from a source is dated by that source's delay (webshop_catalog/sources.py)
+	sources.set_delivery_dates(sales_order)
 	# ERPNext fills these only for order type "Sales"; drop-ship Purchase Orders copy them into Required By.
 	sales_order.delivery_date = sales_order.delivery_date or sales_order.transaction_date or getdate()
 	for item in sales_order.items:
@@ -794,14 +800,17 @@ def _generate_quotation_for_cart(cart: dict, *, defer_save: bool = False, existi
 def get_checkout_cart(cart: dict) -> dict:
 	"""The server cart's ticked lines; the browser's only without a server cart, or when a guest's is empty."""
 	cart = frappe.parse_json(cart) or {}
+	per_source = None  # //// Neoffice
 	if (server_cart := get_session_cart()) and (server_cart.lines or not is_guest()):
 		cart["items"] = [
 			{"variant": {"item_code": item_code}, "qty": qty}
 			for item_code, qty in get_quantities_by_item_code(server_cart.get_selected_lines()).items()
 		]
+		# //// Neoffice — each source must hold its own lines
+		per_source = get_stock_entries(get_quantities_by_source(server_cart.get_selected_lines()))
 	if len(cart.get("items", [])) < 1:
 		frappe.throw(_("Can't checkout with empty cart"))
-	validate_stock_available(cart["items"])
+	validate_stock_available(per_source or cart["items"])  # //// Neoffice
 	return cart
 
 
@@ -892,7 +901,9 @@ def get_quotation_for_cart(cart: dict, unsaved_quotation_doc, *, defer_save: boo
 			{
 				"item_code": item["variant"]["item_code"],
 				"qty": item["qty"],
-				"warehouse": ecommerce_warehouse,
+				# //// Neoffice — the source that covers it; a server cart's lines then name their own
+				"warehouse": sources.choose_warehouse(item["variant"]["item_code"], item["qty"])
+				or ecommerce_warehouse,
 			},
 		)
 	if server_cart := get_session_cart():

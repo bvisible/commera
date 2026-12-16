@@ -17,6 +17,7 @@ from commera.plugin_events import get_listed_items, get_plugin_fieldnames, valid
 from commera.sdk.lines import LineProducts
 from commera.sdk.types import Cart, CheckoutSummary, NewCartLine, PricedCart
 from commera.utils import get_available_stocks, get_quantity_available
+from commera.webshop_catalog import sources  # //// Neoffice — the store and the supplier stock
 
 __all__ = [
 	"add_discount_code",
@@ -251,5 +252,13 @@ def price_cart(cart: CommeraCart) -> PricedCart:
 		line["title"] = line_products.get_title(line["item_code"], line["title"])
 		line["product"] = products.get(line["item_code"])
 		line["quantity_available"] = get_quantity_available(stocks[cstr(line["item_code"])])
+		# //// Neoffice — a line sold from a source: what that source holds, its name and its delay
+		if note := sources.get_line_note(line.get("warehouse")):
+			line["source_note"] = note
+			if line["quantity_available"] is not None:
+				stock = stocks[cstr(line["item_code"])]
+				line["quantity_available"] = sources.get_line_quantity(
+					line["item_code"], line["warehouse"], stock
+				)
 	priced["total_quantity"] = sum(line["qty"] for line in priced["lines"])
 	return priced

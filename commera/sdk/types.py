@@ -61,6 +61,7 @@ __all__ = [
 	"Sitemap",
 	"SitemapEntry",
 	"Stage",
+	"StockSource",  # //// Neoffice
 	"TrackingEvent",
 	"Typeahead",
 	"TypeaheadLink",
@@ -110,6 +111,8 @@ class OrderLine(TypedDict):
 	image: str | None
 	discount: float
 	attributes: dict[str, str]
+	# //// Neoffice — the stock the line comes from and the date it is expected, ready to show.
+	source_note: NotRequired[str]
 
 
 class ShopperOrder(TypedDict):
@@ -248,6 +251,8 @@ class NewCartLine(TypedDict, total=False):
 	attributes: dict[str, str]
 	# Whether the line goes to checkout; True when left out.
 	selected: bool
+	# //// Neoffice — the stock source chosen; left out, the first one that covers the quantity.
+	warehouse: str | None
 
 
 class CartLineProduct(TypedDict):
@@ -266,6 +271,9 @@ class PricedCartLine(TypedDict):
 	title: str
 	qty: int
 	selected: bool
+	# //// Neoffice — the stock the line is sold from, and what the shopper reads about it.
+	warehouse: str | None
+	source_note: NotRequired[str]
 	attributes: dict[str, str]
 	price: float
 	rate: float
@@ -484,6 +492,20 @@ class ProductOption(TypedDict):
 	values: list[ProductOptionValue]
 
 
+# //// Neoffice — the whole class: one of the stocks a product is sold from, the store or a supplier's
+class StockSource(TypedDict):
+	warehouse: str
+	label: str
+	# None when the item is sold without stock tracking or beyond its stock.
+	quantity_available: float | None
+	available: bool
+	# None when the source states no delay.
+	delivery_days: int | None
+	# Ready to show, in the request language; "" when there is nothing to say.
+	delivery_note: str
+	stock_note: str
+
+
 class ProductVariant(TypedDict):
 	"""One size of a product."""
 
@@ -504,6 +526,8 @@ class ProductVariant(TypedDict):
 	price_on_request: NotRequired[bool]
 	prices_hidden: NotRequired[bool]  # //// Neoffice — see ProductCard
 	backorder: NotRequired[bool]
+	# //// Neoffice — set when the shopper picks where the size comes from (two stocks or more).
+	sources: NotRequired[list[StockSource]]
 	# //// Neoffice — the translated condition of a used or refurbished size; absent on a new one.
 	condition: NotRequired[str]
 
