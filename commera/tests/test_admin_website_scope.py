@@ -17,7 +17,7 @@ def get_home_stats() -> dict:
 	return {stat["key"]: stat for stat in get_overview()["stats"]}
 
 
-class TestOrdersScreenIsTheWebsite(IntegrationTestCase):
+class TestOrdersScreenIsTheWebsite(IntegrationTestCase):  # role-check: ok only the reading is tested
 	"""An order taken at the desk or the till belongs to the ERP, not to the shop's screens."""
 
 	def list_of(self, sales_order) -> list:
@@ -73,7 +73,7 @@ class TestOrdersScreenIsTheWebsite(IntegrationTestCase):
 		)
 
 
-class TestStockReportCountsEverySale(IntegrationTestCase):
+class TestStockReportCountsEverySale(IntegrationTestCase):  # role-check: ok only the reading is tested
 	"""An item sold at the till or on a desk order is not dead stock."""
 
 	def sales_of(self, item_code) -> tuple:
@@ -166,7 +166,7 @@ class TestStockReportCountsEverySale(IntegrationTestCase):
 		self.assertEqual(self.sales_of(sales_order.items[0].item_code), (2, getdate()))
 
 
-class TestCustomersScreenIsTheWebsite(IntegrationTestCase):
+class TestCustomersScreenIsTheWebsite(IntegrationTestCase):  # role-check: ok only the reading is tested
 	"""A customer of the ERP who never used the website stays in the ERP."""
 
 	def make_customer(self) -> str:
