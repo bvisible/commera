@@ -26646,3 +26646,7 @@ msgstr ""
 # //// Neoffice
 msgid "{0} clearing account"
 msgstr ""
+
+# //// Neoffice
+msgid "Order with payment slip"
+msgstr ""

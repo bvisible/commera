@@ -23032,3 +23032,7 @@ msgstr "Legen Sie vor der Erfassung einer Zahlung per {1} ein Bankkonto für {0}
 # //// Neoffice
 msgid "{0} clearing account"
 msgstr "Verrechnungskonto {0}"
+
+# //// Neoffice
+msgid "Order with payment slip"
+msgstr "Bestellung mit Einzahlungsschein"

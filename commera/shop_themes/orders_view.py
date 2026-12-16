@@ -17,6 +17,7 @@ from commera.api.admin.orders import (
 	describe_payment_state,
 	read_paid_orders,
 )
+from commera.commera_b2b.offline import get_order_to_pay_url  # //// Neoffice
 from commera.discounts.allocations import get_order_discount_rows
 from commera.localization import url as localized_url
 from commera.localization.formatter import Formatter
@@ -1042,6 +1043,8 @@ def build_order_detail_view(order_id: str, order_key: str | None = None) -> dict
 		"delivery_option": delivery_option,
 		"recipient_name": recipient_name,
 		"invoice_url": invoice_url,
+		# //// Neoffice — a transfer order is paid from the order itself (commera_b2b).
+		"order_to_pay_url": get_order_to_pay_url(so_doc) if is_owner and not order["is_cancelled"] else None,
 		"can_cancel": can_cancel,
 		"cancel_notice": cancel_notice,
 		"can_return": can_return,

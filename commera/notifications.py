@@ -11,7 +11,12 @@ from frappe.utils.jinja import get_email_from_template
 from commera.api.payments import COD_PAYMENT_MODE
 from commera.api.shipping import get_charge_amount, tax_label  # //// Neoffice
 from commera.branding import get_configured_brand_assets
-from commera.commera_b2b.offline import get_payment_detail, is_offline  # //// Neoffice
+from commera.commera_b2b.offline import (  # //// Neoffice
+	TRANSFER,
+	get_order_print_format,
+	get_payment_detail,
+	is_offline,
+)
 from commera.core import get_user_email
 from commera.discounts.allocations import get_price_discount_rows
 from commera.localization import StorefrontLanguages
@@ -384,6 +389,17 @@ def get_order_attachments(email: str, sales_order) -> list[dict]:
 		order_by="`tabSales Invoice`.creation desc",
 		limit=1,
 	)
+	# //// Neoffice — a transfer order has no invoice before the money: its buyer gets the order, with its QR bill.
+	if not invoices and not is_return and sales_order.custom_ecommerce_payment_mode == TRANSFER:
+		return [
+			{
+				"print_format_attachment": 1,
+				"doctype": "Sales Order",
+				"name": sales_order.name,
+				"print_format": get_order_print_format(),
+				"lang": frappe.local.lang,
+			}
+		]
 	return [
 		{
 			"print_format_attachment": 1,

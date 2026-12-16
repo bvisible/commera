@@ -21159,3 +21159,7 @@ msgstr "Définissez un compte bancaire pour {0} avant d'enregistrer un paiement 
 # //// Neoffice
 msgid "{0} clearing account"
 msgstr "Compte d'attente {0}"
+
+# //// Neoffice
+msgid "Order with payment slip"
+msgstr "Commande avec bulletin QR"

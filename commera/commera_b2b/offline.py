@@ -5,6 +5,7 @@ A transfer order waits On Hold with a Payment Request until the money is in; an 
 """
 
 from contextlib import contextmanager
+from urllib.parse import urlencode
 
 import frappe
 from bwh_payments_core.contract import PaymentGatewayBase
@@ -190,6 +191,25 @@ def get_open_request(sales_order_name: str) -> str | None:
 	)
 
 
+def get_order_print_format() -> str:
+	"""The ERP's own print of an order: on a Swiss site it carries the QR bill of the money still asked."""
+	return frappe.get_meta("Sales Order").default_print_format or "Standard"
+
+
+def get_order_to_pay_url(sales_order) -> str | None:
+	"""Where the buyer of a transfer order downloads it while money is still due."""
+	from commera.api.admin.fulfilment import get_order_due
+
+	if sales_order.docstatus != 1 or sales_order.custom_ecommerce_payment_mode != TRANSFER:
+		return None
+	if get_order_due(sales_order) <= 0:
+		return None
+	query = urlencode(
+		{"doctype": "Sales Order", "name": sales_order.name, "format": get_order_print_format()}
+	)
+	return f"/api/method/frappe.utils.print_format.download_pdf?{query}"
+
+
 def is_waiting_for_transfer(sales_order) -> bool:
 	return sales_order.custom_ecommerce_payment_mode == TRANSFER and sales_order.status == "On Hold"
 
@@ -209,8 +229,37 @@ def transfer_hold_lifted(sales_order):
 			sales_order.update_status("On Hold")
 
 
+def link_transfer_request(payment_entry, method=None):
+	"""Payment Entry before_submit: the money of a transfer order is booked against its Payment Request, so ERPNext
+	updates the request itself, and reopens it if the entry is cancelled."""
+	if payment_entry.payment_type != "Receive":
+		return
+	for row in payment_entry.references:
+		if row.get("payment_request") or not (order := get_referenced_order(row)):
+			continue
+		if not (request := get_open_request(order)):
+			continue
+		# ERPNext refuses more than the request still asks.
+		outstanding = frappe.db.get_value("Payment Request", request, "outstanding_amount")
+		if flt(row.allocated_amount) <= flt(outstanding):
+			row.payment_request = request
+
+
+def get_referenced_order(row) -> str | None:
+	"""The transfer order this Payment Entry line pays, directly or through its invoice."""
+	if row.reference_doctype == "Sales Order":
+		order = row.reference_name
+	elif row.reference_doctype == "Sales Invoice":
+		filters = {"parent": row.reference_name, "sales_order": ("is", "set")}
+		order = frappe.db.get_value("Sales Invoice Item", filters, "sales_order")
+	else:
+		return None
+	mode = order and frappe.db.get_value("Sales Order", order, "custom_ecommerce_payment_mode")
+	return order if mode == TRANSFER else None
+
+
 def release_paid_transfer_order(sales_order_name: str):
-	"""Once the whole order is paid, it may ship: the hold goes and its Payment Request closes."""
+	"""Once the whole order is paid, it may ship: the hold goes."""
 	from commera.api.admin.fulfilment import get_order_due
 
 	order = frappe.get_doc("Sales Order", sales_order_name)
@@ -218,8 +267,6 @@ def release_paid_transfer_order(sales_order_name: str):
 		return
 	if order.status == "On Hold":
 		order.update_status("Draft")
-	if request := get_open_request(order.name):
-		frappe.db.set_value("Payment Request", request, {"status": "Paid", "outstanding_amount": 0})
 
 
 def release_orders_paid_by(payment_entry, method=None):

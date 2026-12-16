@@ -18,6 +18,7 @@ from commera.api.admin.catalog import (
 	set_variant_price,
 	set_variant_published,
 )
+from commera.api.admin.fulfilment import record_payment  # //// Neoffice
 from commera.api.orders import cancel_order, make_refund_payment_entry
 from commera.api.payment_hooks import on_payment_request_update
 from commera.api.payments import create_payment_entry
@@ -45,7 +46,7 @@ from commera.sdk import API_VERSION
 from commera.shipping.testing import insert_shipment_record
 from commera.tests import test_admin_catalog
 from commera.tests import test_payment_hooks as payment_hooks
-from commera.tests.test_admin_orders import make_test_sales_order
+from commera.tests.test_admin_orders import acting_as, make_test_sales_order  # //// Neoffice
 from commera.tests.test_payment_hooks import COMPANY, CURRENCY, ITEM_GROUP, patch_app_hooks
 from commera.tests.test_product_onboarding import ProductOnboardingTestCase
 from commera.utils import update_sales_order_ecommerce_status
@@ -128,10 +129,16 @@ class TestPluginEvents(payment_hooks.TestPaymentHookIdempotency):
 		self.assertEqual(
 			frappe.db.get_value("Sales Order", sales_order, "custom_ecommerce_status"), "Delivered"
 		)
+		# //// Neoffice — delivery brings no money in: order_paid comes when the shop records it.
 		self.assertEqual(
-			self.event_names(sales_order),
-			["order_delivered", "order_fulfilled", "order_paid", "order_placed"],
+			self.event_names(sales_order), ["order_delivered", "order_fulfilled", "order_placed"]
 		)
+
+		# //// Neoffice — the money is recorded by the shop: the order is paid then.
+		order = frappe.get_doc("Sales Order", sales_order)
+		with acting_as("client_admin"):
+			record_payment(sales_order, order.rounded_total or order.grand_total, "Cash on delivery")
+		self.assertIn("order_paid", self.event_names(sales_order))
 
 	def test_an_order_shipped_without_a_carrier_is_announced_fulfilled_then_delivered(self):
 		patch_app_hooks(
@@ -244,8 +251,7 @@ class TestPluginEvents(payment_hooks.TestPaymentHookIdempotency):
 			[
 				"order_delivered",
 				"order_fulfilled",
-				"order_paid",
-				"order_placed",
+				"order_placed",  # //// Neoffice — no order_paid before the money is recorded
 				"order_returned",
 				"order_returned",
 			],

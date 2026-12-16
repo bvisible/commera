@@ -17,6 +17,8 @@ from commera.api.payments import (
 )
 from commera.commera_b2b import offline, terms
 from commera.commera_payment_gateways.connectors import get_connector_class, get_connector_doctypes
+from commera.notifications import get_order_attachments
+from commera.shop_themes.orders_view import build_order_detail_view
 from commera.tests import test_payment_hooks as hooks
 from commera.tests.test_swiss_payments import ensure_bank_account
 
@@ -162,16 +164,58 @@ class TestOfflineOrders(OfflineCase):
 		)
 		self.assertIsNone(payment_request_of(order.name))
 
-	def test_the_invoice_of_an_account_order_keeps_its_terms(self):
+	# On account the invoice is born with the order, and the money comes later.
+	def test_an_account_order_is_invoiced_when_it_is_placed_on_its_terms(self):
 		self.set_method("On Account Payment Settings", payment_terms_template=make_payment_terms())
+
 		_result, order = self.check_out(ACCOUNT)
 
-		frappe.set_user(make_staff())
-		invoice = make_sales_invoice(order.name)
-		invoice.insert()
-
+		[name] = invoices_of(order.name)
+		invoice = frappe.get_doc("Sales Invoice", name)
+		self.assertEqual(flt(invoice.outstanding_amount), flt(invoice.rounded_total or invoice.grand_total))
 		self.assertEqual(invoice.payment_terms_template, PAYMENT_TERMS)
 		self.assertEqual(getdate(invoice.due_date), getdate(add_days(invoice.posting_date, 30)))
+		receipts = {"reference_name": ("in", [order.name, name]), "docstatus": 1}
+		self.assertFalse(frappe.db.exists("Payment Entry Reference", receipts))
+
+	def test_the_request_of_a_transfer_order_follows_its_payment_as_in_erpnext(self):
+		_result, order = self.check_out(TRANSFER)
+		request = payment_request_of(order.name).name
+		frappe.set_user(make_staff())
+		total = flt(order.rounded_total or order.grand_total)
+		entry = record_payment(order.name, total, "Bank transfer")["payment_entry"]
+		frappe.set_user("Administrator")
+		self.assertEqual(frappe.db.get_value("Payment Request", request, "status"), "Paid")
+
+		frappe.get_doc("Payment Entry", entry).cancel()
+
+		self.assertNotEqual(frappe.db.get_value("Payment Request", request, "status"), "Paid")
+
+	# The buyer of a transfer order gets the order itself, which carries its QR bill.
+	def test_the_confirmation_of_a_transfer_order_carries_the_order_to_pay(self):
+		_result, order = self.check_out(TRANSFER)
+
+		[attachment] = get_order_attachments("order_confirmation", order)
+
+		self.assertEqual((attachment["doctype"], attachment["name"]), ("Sales Order", order.name))
+		erp_format = frappe.get_meta("Sales Order").default_print_format or "Standard"
+		self.assertEqual(attachment["print_format"], erp_format)
+
+	def test_the_order_page_offers_the_owner_of_a_transfer_order_the_order_to_pay(self):
+		_result, order = self.check_out(TRANSFER)
+
+		frappe.set_user(self.shopper)
+		url = build_order_detail_view(order.name)["order_to_pay_url"]
+
+		self.assertIn("doctype=Sales+Order", url)
+		self.assertTrue(
+			frappe.has_permission("Sales Order", "read", order.name) or order.owner == self.shopper
+		)
+
+		frappe.set_user("Administrator")
+		record_payment(order.name, flt(order.rounded_total or order.grand_total), "Bank transfer")
+		frappe.set_user(self.shopper)
+		self.assertIsNone(build_order_detail_view(order.name)["order_to_pay_url"])
 
 	def test_a_confirmation_the_buyer_never_started_places_nothing(self):
 		frappe.set_user(self.shopper)
@@ -215,7 +259,7 @@ class TestOfflineSettlement(OfflineCase):
 		record_payment(order.name, 1, "Wire Transfer")
 
 		self.assertEqual(frappe.db.get_value("Sales Order", order.name, "status"), "On Hold")
-		self.assertEqual(payment_request_of(order.name).status, "Requested")
+		self.assertEqual(payment_request_of(order.name).status, "Partially Paid")
 
 	def test_money_booked_on_the_order_releases_it(self):
 		_result, order = self.check_out(TRANSFER)
@@ -341,3 +385,8 @@ def make_terms():
 				"terms": "No returns after 14 days.",
 			}
 		).insert(ignore_permissions=True)
+
+
+def invoices_of(order_name: str) -> list[str]:
+	filters = {"sales_order": order_name, "docstatus": 1}
+	return list(set(frappe.get_all("Sales Invoice Item", filters=filters, pluck="parent")))

@@ -4189,3 +4189,4 @@ People who order or create an account on your website show up here.,يظهر ه�
 "This order is paid on delivery: once delivered, it can be refunded when its payment is recorded.",يُدفع هذا الطلب عند التسليم: بعد التسليم، يمكن استرداد قيمته عند تسجيل دفعته.
 Set a bank account for {0} before recording a payment by {1}.,عيّن حسابًا بنكيًا لـ {0} قبل تسجيل دفعة عبر {1}.
 {0} clearing account,حساب انتظار {0}
+Order with payment slip,الطلب مع قسيمة الدفع QR

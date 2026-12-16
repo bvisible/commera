@@ -23106,3 +23106,7 @@ msgstr "Imposti un conto bancario per {0} prima di registrare un pagamento trami
 # //// Neoffice
 msgid "{0} clearing account"
 msgstr "Conto transitorio {0}"
+
+# //// Neoffice
+msgid "Order with payment slip"
+msgstr "Ordine con bollettino QR"

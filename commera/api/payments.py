@@ -48,7 +48,8 @@ from commera.checkout_hooks import (
 )
 
 # //// Neoffice — paying without a gateway, and the terms of sale (commera_b2b).
-from commera.commera_b2b.offline import (
+from commera.commera_b2b.offline import (  # //// Neoffice
+	ACCOUNT,
 	GIFT_CARD,
 	LOYALTY,
 	is_offline,
@@ -642,6 +643,9 @@ def place_paid_order(quotation, payment_mode: str, gateway_amount=None, gateway_
 		)
 		if paid:
 			create_sales_invoice(sales_order, payment_mode, flt(gateway_amount), gateway_reference)
+		# //// Neoffice — on account, the invoice is born with the order; its money comes on the terms.
+		elif payment_mode == ACCOUNT:
+			create_sales_invoice(sales_order, payment_mode, 0, None)
 
 	# Outside the switch: hand ownership to the shopper and log the purchase under their account.
 	stamp_order_owner(sales_order, shopper)
