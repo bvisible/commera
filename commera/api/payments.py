@@ -109,6 +109,7 @@ from commera.sdk import STORE_ORDER_TYPE
 # //// Neoffice — see validate_delivery_available.
 from commera.shipping.coverage import get_store_shipping_rule, ships_to_address
 from commera.shipping.pricing import has_rule_options
+from commera.shipping.rule_price import delivers  # //// Neoffice
 from commera.unplaced_payments import is_unplaced  # //// Neoffice
 from commera.utils import (
 	get_charge_account_head,
@@ -896,6 +897,11 @@ def get_quotation_for_cart(cart: dict, unsaved_quotation_doc, *, defer_save: boo
 	if defer_save:
 		return unsaved_quotation_doc
 
+	# //// Neoffice — the cart changed: a store rule that no longer takes it would fail this very save.
+	from commera.api.shipping import drop_undeliverable_shipping_rule
+
+	drop_undeliverable_shipping_rule(unsaved_quotation_doc)
+
 	from commera.plugin_events import get_handlers
 
 	if get_handlers("commera_hooks", "cart_fees"):
@@ -918,7 +924,8 @@ def set_charges(quotation):
 
 		remove_shipping_rule_row(quotation)
 		# Left off where it does not deliver, so the cart still saves: payment then refuses the cart.
-		quotation.shipping_rule = shipping_rule if ships_to_address(quotation, shipping_rule) else None
+		# //// Neoffice — nor is a rule the ERP cannot compute put on the cart.
+		quotation.shipping_rule = shipping_rule if delivers(quotation, shipping_rule) else None
 		keep_shipping_rule_last(quotation)
 		quotation.calculate_taxes_and_totals()
 	apply_plugin_fees(quotation)
@@ -1448,7 +1455,7 @@ def validate_delivery_available(quotation):
 	if is_delivery_unavailable(quotation):
 		# Not refuse_payment: the shopper can fix this, so it is no error to log.
 		# //// Neoffice — without a store rule the cart itself can be what no rule takes, not the country.
-		if not get_store_shipping_rule():
+		if not get_store_shipping_rule() or ships_to_address(quotation, get_store_shipping_rule()):
 			frappe.throw(
 				_(
 					"We cannot deliver this order to this address. Change your cart or choose another address."

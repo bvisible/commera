@@ -2,6 +2,7 @@
 """Price a delivery option from an ERP Shipping Rule, as the rule prices a sales document."""
 
 import frappe
+from frappe.model.document import Document
 from frappe.utils.data import cint, cstr, flt
 
 from commera.shipping.coverage import ships_to_address
@@ -46,16 +47,44 @@ def get_option_rows(quotation, title: str, amount: float) -> list[dict]:
 	return rows
 
 
+def delivers(quotation, rule_name: str) -> bool:
+	"""The store rule can go on this cart: it ships to the address, and the ERP can compute it."""
+	return ships_to_address(quotation, rule_name) and can_price_rule(quotation, rule_name)
+
+
+def can_price_rule(quotation, rule_name: str) -> bool:
+	"""False when the ERP refuses to compute the rule for this cart, as for a unit with no conversion factor."""
+	rule = frappe.get_cached_doc("Shipping Rule", rule_name)
+	if rule.calculate_based_on != CONSTRAINTS:
+		return True
+	if not isinstance(quotation, Document):
+		quotation = frappe.get_doc("Quotation", quotation.name)
+	shown = len(frappe.local.message_log)
+	try:
+		get_rule_amount(rule, quotation)
+	except frappe.ValidationError:
+		log_unpriced_rule(shown)
+		return False
+	return True
+
+
+def log_unpriced_rule(shown: int) -> None:
+	"""The ERP's message names what the merchant has to fix: it goes to the Error Log, not to the buyer."""
+	del frappe.local.message_log[shown:]
+	frappe.log_error("Delivery option could not be priced by its shipping rule", frappe.get_traceback())
+
+
 def get_rule_rows(quotation, rule_name: str) -> list[dict] | None:
 	"""The tax rows the rule adds to this cart, or None when it does not deliver it."""
 	rule = get_shop_rule(rule_name, quotation)
 	if not rule:
 		return None
+	shown = len(frappe.local.message_log)
 	try:
 		amount = get_rule_amount(rule, quotation)
 		return None if amount is None else build_rows(rule, quotation, amount)
 	except Exception:
-		frappe.log_error("Delivery option could not be priced by its shipping rule", frappe.get_traceback())
+		log_unpriced_rule(shown)
 		return None
 
 

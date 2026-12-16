@@ -15,7 +15,7 @@ from commera.discounts.pricing import refresh_code_discounts
 from commera.discounts.selection import get_discount_codes
 from commera.discounts.shipping import apply_shipping_discounts, set_shipping_discount
 from commera.shipping.base_class import RateItem
-from commera.shipping.coverage import get_store_shipping_rule, ships_to_address
+from commera.shipping.coverage import get_store_shipping_rule  # //// Neoffice
 
 # //// Neoffice — the VAT of a fee, and the refusal of a fee without one.
 from commera.shipping.fee_vat import drop_unchargeable_options, has_fee_vat, split_fee_row
@@ -28,7 +28,7 @@ from commera.shipping.pricing import get_charge_amount as get_option_charge_amou
 
 # //// Neoffice — options priced by an ERP Shipping Rule.
 from commera.shipping.pricing import has_delivery_options, has_rule_options, quote_services
-from commera.shipping.rule_price import get_option_rows, get_option_rule
+from commera.shipping.rule_price import delivers, get_option_rows, get_option_rule
 from commera.shipping.shipment import get_order_shipments
 from commera.shipping.utils import get_address_payload
 from commera.utils import (
@@ -94,7 +94,7 @@ def is_delivery_unavailable(quotation) -> bool:
 	if not shipping_rule:
 		# No address yet is nothing to judge: None, unlike an empty list, is not a refusal.
 		return has_rule_options() and get_cart_rule_options(quotation) == []
-	return not ships_to_address(quotation, shipping_rule)
+	return not delivers(quotation, shipping_rule)  # //// Neoffice — nor when the ERP cannot compute it
 
 
 # //// Neoffice — the options of a cart, which may be a summary of it read without loading it.
@@ -275,7 +275,7 @@ def clear_delivery_option(quotation, *, recalculate: bool = True):
 def drop_undeliverable_shipping_rule(quotation):
 	"""A new address can be outside the rule's countries, and ERPNext's Shipping Rule throws on every
 	recalculation then. Checkout refuses payment instead: see is_delivery_unavailable."""
-	if quotation.shipping_rule and not ships_to_address(quotation, quotation.shipping_rule):
+	if quotation.shipping_rule and not delivers(quotation, quotation.shipping_rule):  # //// Neoffice
 		remove_shipping_rule_row(quotation)
 		quotation.shipping_rule = None
 

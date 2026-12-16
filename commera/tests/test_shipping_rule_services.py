@@ -2,6 +2,7 @@
 # Delivery options priced by an ERP Shipping Rule: weight, size, amount, countries and VAT as the rule has them.
 
 import unittest
+from unittest.mock import patch
 
 import frappe
 from erpnext.accounts.doctype.shipping_rule.shipping_rule import ShippingRule
@@ -11,6 +12,7 @@ from frappe.utils.data import flt
 from commera.api.payments import CheckoutPriceChangedError, validate_delivery_available
 from commera.api.shipping import (
 	apply_delivery_option,
+	drop_undeliverable_shipping_rule,
 	find_option,
 	get_cart_parcels,
 	get_charge_summary,
@@ -22,6 +24,7 @@ from commera.api.shipping import (
 from commera.shipping.item_specs import get_shipping_specs
 from commera.shipping.pricing import get_enabled_services
 from commera.shipping.providers import use_providers
+from commera.shipping.rule_price import CONSTRAINT_METHOD, CONSTRAINTS, get_rule_rows
 from commera.webshop_catalog import migration
 
 # Weight, size and price brackets are our ERPNext fork's: upstream ERPNext has no such mode.
@@ -462,3 +465,42 @@ class TestShippingMigration(RuleServiceTestCase):
 		self.assertEqual(frappe.db.get_value("Shipping Service", title, "enabled"), 0)
 		migration.undo_shipping(journal)
 		self.assertIsNone(get_service(rule))
+
+
+class TestRuleTheErpRefusesToPrice(unittest.TestCase):
+	"""The ERP refuses a rule it cannot compute (a unit with no factor). Nothing of the site is read or written."""
+
+	def setUp(self):
+		self.quotation = frappe.new_doc("Quotation")
+		self.rule = frappe._dict(name="_Test Refused Rule", calculate_based_on=CONSTRAINTS)
+		self.rule[CONSTRAINT_METHOD] = lambda quotation: frappe.throw(
+			"No conversion factor between Kg and Gram"
+		)
+		self.messages = list(frappe.local.message_log)
+		log_error = patch.object(frappe, "log_error")
+		self.log_error = log_error.start()
+		self.addCleanup(log_error.stop)
+
+	def test_its_option_is_not_offered_and_the_buyer_is_not_told_why(self):
+		with patch("commera.shipping.rule_price.get_shop_rule", return_value=self.rule):
+			self.assertIsNone(get_rule_rows(self.quotation, self.rule.name))
+
+		self.assertEqual(frappe.local.message_log, self.messages)
+		self.log_error.assert_called_once()
+
+	def test_the_store_rule_leaves_the_cart_so_the_cart_still_saves(self):
+		self.quotation.shipping_rule = self.rule.name
+
+		with patch.object(frappe, "get_cached_doc", return_value=self.rule):
+			drop_undeliverable_shipping_rule(self.quotation)
+
+		self.assertIsNone(self.quotation.shipping_rule)
+		self.assertEqual(frappe.local.message_log, self.messages)
+
+	def test_the_cart_of_the_store_rule_is_not_payable(self):
+		with (
+			patch("commera.api.shipping.has_fee_vat", return_value=True),
+			patch("commera.api.shipping.get_store_shipping_rule", return_value=self.rule.name),
+			patch.object(frappe, "get_cached_doc", return_value=self.rule),
+		):
+			self.assertTrue(is_delivery_unavailable(self.quotation))
