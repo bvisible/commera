@@ -22103,3 +22103,35 @@ msgstr "Le liste del negozio si aprono sugli articoli disponibili; il cliente pu
 #: commera/themes/commera_standard/components/neo_cart_suggestions.html
 msgid "Frequently bought together"
 msgstr "Acquistati spesso insieme"
+
+# //// Neoffice — delivery options priced by ERP Shipping Rules
+msgid "We can't deliver this order to this address. Try another address or change your cart."
+msgstr "Non possiamo consegnare questo ordine a questo indirizzo. Provi un altro indirizzo o modifichi il carrello."
+
+# //// Neoffice — delivery options priced by ERP Shipping Rules
+msgid "We cannot deliver this order to this address. Change your cart or choose another address."
+msgstr "Non possiamo consegnare questo ordine a questo indirizzo. Modifichi il carrello o scelga un altro indirizzo."
+
+# //// Neoffice — delivery options priced by ERP Shipping Rules
+msgid "Please choose a delivery option before placing your order."
+msgstr "Scelga un'opzione di consegna prima di inviare il suo ordine."
+
+# //// Neoffice — delivery options priced by ERP Shipping Rules
+msgid "Delivery Option Required"
+msgstr "Opzione di consegna richiesta"
+
+# //// Neoffice — delivery options priced by ERP Shipping Rules
+msgid "Offer in the Online Shop"
+msgstr "Offrire nel negozio online"
+
+# //// Neoffice — delivery options priced by ERP Shipping Rules
+msgid "The ERP Shipping Rule prices this option: weight, size, amount, countries and VAT."
+msgstr "La regola di spedizione ERP determina il prezzo di questa opzione: peso, dimensioni, importo, paesi e IVA."
+
+# //// Neoffice — delivery options priced by ERP Shipping Rules
+msgid "Priced by the ERP shipping rule {0}"
+msgstr "Prezzo definito dalla regola di spedizione ERP {0}"
+
+# //// Neoffice — delivery options priced by ERP Shipping Rules
+msgid "Priced by the ERP shipping rule {0}: weight, size, amount, countries and VAT."
+msgstr "Prezzo definito dalla regola di spedizione ERP {0}: peso, dimensioni, importo, paesi e IVA."

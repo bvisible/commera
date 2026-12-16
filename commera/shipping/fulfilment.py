@@ -5,6 +5,9 @@ from frappe.utils.data import cint, cstr, flt, today
 
 from commera.compat import is_linked_to_party
 from commera.shipping.item_specs import get_parcel_dimensions, get_shipping_specs
+
+# //// Neoffice — see build_parcels.
+from commera.shipping.packing import get_packed_dimensions
 from commera.shipping.providers import get_available_shipping_providers, get_provider, is_offline_provider
 
 DEFAULT_ITEM_WEIGHT_KG = 0.5
@@ -150,6 +153,8 @@ def build_parcels(delivery_note) -> list[dict]:
 	return [
 		{
 			**get_parcel_dimensions(list(specs.values())),
+			# //// Neoffice — the parcel the ERP packs the delivery into, as at checkout.
+			**get_packed_dimensions(delivery_note, specs),
 			"weight": get_delivery_weight(delivery_note, specs),
 			"count": 1,
 		}

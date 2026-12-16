@@ -343,8 +343,15 @@ doc_events = {
 	},
 	"Shipping Rule": {
 		"validate": ["commera.localization.market_setup.validate_shipping_rule"],
-		"on_update": "commera.storefront_cache.bump_shop",
-		"on_trash": "commera.storefront_cache.bump_shop",
+		# //// Neoffice — a selling rule is a delivery option of the shop (shipping/rule_services.py).
+		"on_update": [
+			"commera.storefront_cache.bump_shop",
+			"commera.shipping.rule_services.sync_rule_service",
+		],
+		"on_trash": [
+			"commera.storefront_cache.bump_shop",
+			"commera.shipping.rule_services.release_rule_service",
+		],
 	},
 	"Gateway Payment Request": {
 		"on_update": "commera.api.payment_hooks.on_payment_request_update",

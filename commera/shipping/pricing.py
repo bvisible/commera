@@ -19,6 +19,8 @@ SERVICE_FIELDS = [
 	"backup_charge",
 	"courier_choice",
 	"delivery_time",
+	# //// Neoffice — an option priced by an ERP Shipping Rule (shipping/rule_price.py).
+	"custom_shipping_rule",
 ]
 
 CHEAPEST = "Cheapest"
@@ -52,6 +54,8 @@ def quote_services(
 	cart: dict,
 	cod: bool = False,
 	shipping_rule: str | None = None,
+	# //// Neoffice — the cart an ERP-rule option is priced from.
+	quotation=None,
 ) -> list[dict]:
 	services = get_enabled_services()
 	open_profiles = get_open_rate_profiles()
@@ -68,8 +72,14 @@ def quote_services(
 	rule = get_shipping_rule(shipping_rule)
 	bands_by_service = get_rule_bands(rule)
 	band_value = get_band_value(rule, cart)
+	# //// Neoffice — an ERP-rule option asks its rule; the others keep upstream's pricing.
+	from commera.shipping.rule_price import price_rule_row
+
 	rows = [
-		price_row(
+		# //// Neoffice — the rule's price, or upstream's.
+		price_rule_row(service, quotation)
+		if service.get("custom_shipping_rule")
+		else price_row(
 			service,
 			quote,
 			cart,
@@ -83,6 +93,11 @@ def quote_services(
 
 def has_delivery_options() -> bool:
 	return bool(get_enabled_services() or get_open_rate_profiles())
+
+
+# //// Neoffice — whether an ERP Shipping Rule prices one of the options.
+def has_rule_options() -> bool:
+	return any(service.get("custom_shipping_rule") for service in get_enabled_services())
 
 
 def quote_key(service: dict, quote: dict | None = None) -> tuple:

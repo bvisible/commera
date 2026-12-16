@@ -186,6 +186,27 @@ CUSTOM_FIELDS = {
 			"read_only": 1,
 		},
 	],
+	# //// Neoffice — an ERP selling rule is a delivery option of the shop, priced by the rule itself.
+	"Shipping Service": [
+		{
+			"fieldname": "custom_shipping_rule",
+			"fieldtype": "Link",
+			"label": "Shipping Rule",
+			"insert_after": "backup_charge",
+			"options": "Shipping Rule",
+			"description": "The ERP Shipping Rule prices this option: weight, size, amount, countries and VAT.",
+		},
+	],
+	# //// Neoffice — the merchant keeps a rule out of the shop without disabling it in the ERP.
+	"Shipping Rule": [
+		{
+			"fieldname": "custom_offer_in_shop",
+			"fieldtype": "Check",
+			"label": "Offer in the Online Shop",
+			"insert_after": "disabled",
+			"default": "1",
+		},
+	],
 	"Shipping Rule Condition": [
 		{
 			"fieldname": "shipping_service",

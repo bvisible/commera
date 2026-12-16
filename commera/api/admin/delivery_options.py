@@ -35,6 +35,8 @@ OPTION_FIELDS = (
 	"markup_percent",
 	"handling_fee",
 	"backup_charge",
+	# //// Neoffice — an option priced by an ERP Shipping Rule shows which one.
+	"custom_shipping_rule",
 )
 
 

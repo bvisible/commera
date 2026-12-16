@@ -11,6 +11,9 @@ WEIGHT_IN_KG = {
 	"kilogram": 1.0,
 	"g": 0.001,
 	"gram": 0.001,
+	# //// Neoffice — the unit names a French-speaking ERP writes.
+	"gramme": 0.001,
+	"kilogramme": 1.0,
 	"lb": 0.45359237,
 	"lbs": 0.45359237,
 	"pound": 0.45359237,
@@ -25,6 +28,10 @@ LENGTH_IN_CM = {
 	"millimeter": 0.1,
 	"m": 100.0,
 	"meter": 100.0,
+	# //// Neoffice — the unit names a French-speaking ERP writes.
+	"centimètre": 1.0,
+	"millimètre": 0.1,
+	"mètre": 100.0,
 	"in": 2.54,
 	"inch": 2.54,
 	"ft": 30.48,

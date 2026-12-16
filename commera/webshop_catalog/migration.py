@@ -27,11 +27,26 @@ from commera.erpnext_import import check_import_settings, import_items, plan_pro
 from commera.order_access import NOT_A_PLACEHOLDER
 from commera.product_collections import COLLECTIONS_FIELD, add_category_collection, add_collection_products
 from commera.sdk import STORE_ORDER_TYPE
+
+# //// Neoffice — the "shipping" step.
+from commera.shipping.pricing import get_enabled_services
+from commera.shipping.rule_services import create_missing_rule_services
 from commera.storefront_cache import bump_catalog, bump_theme
 from commera.utils import DEFAULT_PAGE_SIZE, PAGE_SIZE_OPTIONS, get_fulfilment_status
 from commera.webshop_catalog import content, listing, preflight, ranking, slug, trust
 
-STEPS = ("settings", "products", "categories", "pages", "publication", "redirects", "orders", "reviews")
+# //// Neoffice — "shipping": the shop's Shipping Rules become its delivery options.
+STEPS = (
+	"settings",
+	"shipping",
+	"products",
+	"categories",
+	"pages",
+	"publication",
+	"redirects",
+	"orders",
+	"reviews",
+)
 THEME_SETTINGS = "Commera Standard Settings"
 SHOP_COLLECTION = "Item Collection"
 CATEGORIES_URL = f"/{listing.CATEGORIES_PATH}"
@@ -1474,6 +1489,23 @@ UNDO = {
 	"pages": undo_pages,
 	"publication": undo_publication,
 }
+
+
+def run_shipping(journal, included, left_out) -> dict:
+	"""The webshop offered every selling Shipping Rule: each becomes a delivery option of Commera."""
+	created = create_missing_rule_services()
+	journal.setdefault("shipping", {}).setdefault("created", []).extend(created)
+	return {"options": len(created)}
+
+
+def undo_shipping(journal: dict) -> dict:
+	created = journal.get("shipping", {}).get("created", [])
+	removed = remove_documents({"Shipping Service": created}, ("Shipping Service",))
+	get_enabled_services.clear_cache()
+	return {"removed": removed}
+
+
+RUNNERS["shipping"], UNDO["shipping"] = run_shipping, undo_shipping
 
 
 def run_and_print():

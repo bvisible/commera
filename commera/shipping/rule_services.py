@@ -1,0 +1,86 @@
+# //// Neoffice — added file (no upstream equivalent)
+"""Each selling Shipping Rule of the ERP is a delivery option of the shop, priced by the rule itself."""
+
+import frappe
+from frappe.utils.data import cint
+
+from commera.shipping.coverage import get_store_shipping_rule
+from commera.shipping.pricing import get_enabled_services
+
+SERVICE = "Shipping Service"
+OFFER_FIELD = "custom_offer_in_shop"
+
+
+def is_offered(rule, prices_others: bool | None = None) -> bool:
+	"""The store rule, and a table whose bands price other options, are not options themselves."""
+	if prices_others is None:
+		prices_others = any(row.get("shipping_service") for row in rule.get("conditions"))
+	return bool(
+		rule.shipping_rule_type == "Selling"
+		and not rule.disabled
+		and cint(rule.get(OFFER_FIELD))
+		and not prices_others
+		and rule.name != get_store_shipping_rule()
+	)
+
+
+def sync_rule_service(doc, method=None):
+	# A rule can be saved by a patch before the fields are installed.
+	if not frappe.get_meta(SERVICE).has_field("custom_shipping_rule"):
+		return
+	name = frappe.db.get_value(SERVICE, {"custom_shipping_rule": doc.name})
+	if not name:
+		ensure_rule_service(doc)
+	# The shop's own switch on the option stays, unless the rule itself changes its mind.
+	elif doc.has_value_changed("disabled") or doc.has_value_changed(OFFER_FIELD):
+		frappe.db.set_value(SERVICE, name, "enabled", cint(is_offered(doc)))
+		get_enabled_services.clear_cache()
+
+
+def ensure_rule_service(rule) -> str | None:
+	"""Create the option of an offered rule that has none; returns its name when created now."""
+	if frappe.db.exists(SERVICE, {"custom_shipping_rule": rule.name}) or not is_offered(rule):
+		return None
+	return create_rule_service(rule)
+
+
+def create_missing_rule_services() -> list[str]:
+	"""One option for each offered rule that has none; returns the names created."""
+	rules = frappe.get_all(
+		"Shipping Rule",
+		filters={"shipping_rule_type": "Selling", "disabled": 0},
+		fields=["name", "label", "company", "shipping_rule_type", "disabled", OFFER_FIELD],
+		order_by="creation asc",
+	)
+	banded = frappe.get_all(
+		"Shipping Rule Condition",
+		filters={"parenttype": "Shipping Rule", "shipping_service": ["is", "set"]},
+		pluck="parent",
+	)
+	linked = frappe.get_all(
+		SERVICE, filters={"custom_shipping_rule": ["is", "set"]}, pluck="custom_shipping_rule"
+	)
+	return [
+		create_rule_service(rule)
+		for rule in rules
+		if rule.name not in linked and is_offered(rule, rule.name in banded)
+	]
+
+
+def create_rule_service(rule) -> str:
+	title = rule.label
+	if frappe.db.exists(SERVICE, title):
+		title = f"{title} - {rule.company}"
+	service = frappe.get_doc(
+		{"doctype": SERVICE, "title": title, "enabled": 1, "custom_shipping_rule": rule.name}
+	)
+	return service.insert(ignore_permissions=True).name
+
+
+def release_rule_service(doc, method=None):
+	"""A deleted rule leaves its option switched off, never a link that would block the deletion."""
+	if not frappe.get_meta(SERVICE).has_field("custom_shipping_rule"):
+		return
+	for name in frappe.get_all(SERVICE, filters={"custom_shipping_rule": doc.name}, pluck="name"):
+		frappe.db.set_value(SERVICE, name, {"enabled": 0, "custom_shipping_rule": None})
+	get_enabled_services.clear_cache()

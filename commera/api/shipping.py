@@ -1,6 +1,9 @@
 import erpnext
 import frappe
 from frappe import _
+
+# //// Neoffice — see get_cart_rule_options.
+from frappe.model.document import Document
 from frappe.rate_limiter import rate_limit
 from frappe.utils.data import cstr, flt
 
@@ -14,9 +17,15 @@ from commera.discounts.shipping import apply_shipping_discounts, set_shipping_di
 from commera.shipping.base_class import RateItem
 from commera.shipping.coverage import get_store_shipping_rule, ships_to_address
 from commera.shipping.item_specs import get_parcel_dimensions, get_shipping_specs
+
+# //// Neoffice — see get_cart_parcels.
+from commera.shipping.packing import get_packed_dimensions
 from commera.shipping.pricing import get_charge_account as get_rule_account
 from commera.shipping.pricing import get_charge_amount as get_option_charge_amount
-from commera.shipping.pricing import has_delivery_options, quote_services
+
+# //// Neoffice — options priced by an ERP Shipping Rule.
+from commera.shipping.pricing import has_delivery_options, has_rule_options, quote_services
+from commera.shipping.rule_price import get_option_rows, get_option_rule
 from commera.shipping.shipment import get_order_shipments
 from commera.shipping.utils import get_address_payload
 from commera.utils import (
@@ -75,7 +84,20 @@ def is_delivery_unavailable(quotation) -> bool:
 	if quotation.custom_is_store_pickup or quotation.custom_delivery_option:
 		return False
 	shipping_rule = get_store_shipping_rule()
-	return bool(shipping_rule) and not ships_to_address(quotation, shipping_rule)
+	# //// Neoffice — with no store rule, ERP-rule options are the only price: a cart none covers is not delivered.
+	if not shipping_rule:
+		# No address yet is nothing to judge: None, unlike an empty list, is not a refusal.
+		return has_rule_options() and get_cart_rule_options(quotation) == []
+	return not ships_to_address(quotation, shipping_rule)
+
+
+# //// Neoffice — the options of a cart, which may be a summary of it read without loading it.
+def get_cart_rule_options(quotation) -> list[dict] | None:
+	if not quotation.shipping_address_name:
+		return None
+	if not isinstance(quotation, Document):
+		quotation = frappe.get_doc("Quotation", quotation.name)
+	return get_delivery_options(quotation)
 
 
 def get_delivery_options(quotation) -> list[dict]:
@@ -98,6 +120,8 @@ def quote_options(quotation) -> list[dict]:
 		get_cart_context(quotation),
 		cod=False,
 		shipping_rule=get_store_shipping_rule(),
+		# //// Neoffice — the cart an ERP-rule option is priced from.
+		quotation=quotation,
 	)
 
 
@@ -153,6 +177,8 @@ def get_cart_parcels(quotation) -> list[dict]:
 	return [
 		{
 			**get_parcel_dimensions(list(specs.values())),
+			# //// Neoffice — the parcel the ERP packs the cart into, when every line has its size.
+			**get_packed_dimensions(quotation, specs),
 			"weight": get_items_weight(get_cart_items(quotation, specs)) or DEFAULT_ITEM_WEIGHT_KG,
 			"count": 1,
 		}
@@ -257,19 +283,27 @@ def set_delivery_charge_row(quotation, amount: float, title: str):
 	remove_delivery_charge_row(quotation)
 
 	if amount > 0:
-		quotation.append(
-			"taxes",
+		# //// Neoffice — an ERP-rule option posts the rows its rule writes: its account, and its VAT.
+		rows = get_option_rows(quotation, title, amount) or [
 			{
-				"doctype": "Sales Taxes and Charges",
 				"description": f"{DELIVERY_CHARGE_DESCRIPTION} - {title}",
-				CART_CHARGE_FIELD: "delivery",
-				"charge_type": "Actual",
 				"account_head": get_charge_account(get_store_shipping_rule()),
 				"tax_amount": amount,
-				# ERPNext refuses an inclusive Actual charge, and a site default of 1 would fail checkout.
-				"included_in_print_rate": 0,
-			},
-		)
+			}
+		]
+		# //// Neoffice — one row, or the rows of the ERP rule.
+		for row in rows:
+			quotation.append(
+				"taxes",
+				{
+					"doctype": "Sales Taxes and Charges",
+					CART_CHARGE_FIELD: "delivery",
+					"charge_type": "Actual",
+					# ERPNext refuses an inclusive Actual charge, and a site default of 1 would fail checkout.
+					"included_in_print_rate": 0,
+					**row,
+				},
+			)
 
 	quotation.calculate_taxes_and_totals()
 
@@ -619,7 +653,10 @@ def reprice_selected_option(quotation) -> bool:
 	from commera.api.payments import CheckoutPriceChangedError
 
 	options = get_quoted_options(quotation)
-	if not any(option["title"] == quotation.custom_delivery_option for option in options):
+	# //// Neoffice — an ERP-rule option outside its brackets is gone: it has no stored price to fall back on.
+	if not any(
+		option["title"] == quotation.custom_delivery_option for option in options
+	) and not get_option_rule(quotation.custom_delivery_option):
 		# No longer quotable for this address, so fall back to its stored price rather than lose the charge.
 		amount = get_option_charge_amount(
 			quotation.custom_delivery_option,

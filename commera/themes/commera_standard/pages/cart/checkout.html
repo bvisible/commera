@@ -141,7 +141,7 @@
 
 			<div x-show="!editing_address && !state?.is_store_pickup" class="flex flex-col gap-4 border-t border-outline-gray-2 py-8">
 				<h2 class="text-3xl">{{ _("Delivery option") }}</h2>
-				<p x-show="!shipping_options.length && shipping_reason === 'unavailable'" class="text-md text-ink-gray-6">{{ _("We can't deliver to this address yet. Try another address.") }}</p>
+				<p x-show="!shipping_options.length && shipping_reason === 'unavailable'" class="text-md text-ink-gray-6">{{ _("We can't deliver this order to this address. Try another address or change your cart.") }}</p><!-- //// Neoffice — the cart's weight or size can be what no rule takes -->
 				<p x-show="!shipping_options.length && shipping_reason !== 'unavailable'" class="text-md text-ink-gray-6">{{ _("Standard delivery. The charge is shown in your order summary.") }}</p>
 				<div role="radiogroup" class="flex flex-col gap-2">
 					<template x-for="option in shipping_options" :key="option.id">

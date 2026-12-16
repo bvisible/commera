@@ -88,7 +88,9 @@ from commera.order_access import get_order_link, set_order_access_key
 from commera.paid_checkout import keep_accepted_addresses, keep_accepted_checkout, note_checkout_changes
 from commera.plugin_events import fire_event, get_plugin_fieldnames
 from commera.sdk import STORE_ORDER_TYPE
-from commera.shipping.coverage import ships_to_address
+# //// Neoffice — see validate_delivery_available.
+from commera.shipping.coverage import get_store_shipping_rule, ships_to_address
+from commera.shipping.pricing import has_rule_options
 from commera.utils import (
 	get_charge_account_head,
 	get_pickup_addresses,
@@ -1386,9 +1388,23 @@ def update_delivery_charges(quotation):
 def validate_delivery_available(quotation):
 	if is_delivery_unavailable(quotation):
 		# Not refuse_payment: the shopper can fix this, so it is no error to log.
+		# //// Neoffice — without a store rule the cart itself can be what no rule takes, not the country.
+		if not get_store_shipping_rule():
+			frappe.throw(
+				_(
+					"We cannot deliver this order to this address. Change your cart or choose another address."
+				),
+				title=_("Delivery Not Available"),
+			)
 		frappe.throw(
 			_("We do not deliver to {0}. Please choose another address.").format(
 				_(quotation.get_shipping_address().get("country"))
 			),
 			title=_("Delivery Not Available"),
+		)
+	# //// Neoffice — an ERP-rule option is charged only once chosen: without a choice the order would ship free.
+	if not get_store_shipping_rule() and has_rule_options() and quotation.shipping_address_name:
+		frappe.throw(
+			_("Please choose a delivery option before placing your order."),
+			title=_("Delivery Option Required"),
 		)

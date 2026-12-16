@@ -12,7 +12,10 @@ const props = defineProps({
 
 defineEmits(['edit', 'delete', 'toggle', 'add-to-rule'])
 
-const isHidden = computed(() => !props.rowCount && !props.option.is_live)
+//// Neoffice — an option its ERP Shipping Rule prices needs no row of the store's rule.
+const isHidden = computed(
+  () => !props.rowCount && !props.option.is_live && !props.option.custom_shipping_rule,
+)
 
 const details = computed(() =>
   [props.option.carrier, props.option.delivery_time || props.option.description].filter(Boolean).join(' · '),
@@ -30,6 +33,10 @@ const isOn = computed(() => Boolean(props.option.enabled))
         <Badge v-if="option.is_live && !rowCount" :label="__('Live price')" theme="gray" variant="subtle" />
       </div>
       <p v-if="details" class="mt-1 truncate text-sm text-ink-gray-5">{{ details }}</p>
+      <!-- //// Neoffice — the ERP rule that prices this option -->
+      <p v-if="option.custom_shipping_rule" class="mt-1 truncate text-sm text-ink-gray-5">
+        {{ __('Priced by the ERP shipping rule {0}', [option.custom_shipping_rule]) }}
+      </p>
       <p v-if="isHidden" class="mt-1 flex items-center gap-1.5 text-sm text-ink-amber-7">
         <span class="lucide-eye-off size-3.5 shrink-0" aria-hidden="true" />
         {{ __("Not in the rule, shoppers won't see it") }}

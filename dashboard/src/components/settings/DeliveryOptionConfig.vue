@@ -80,9 +80,14 @@ async function save() {
   <SettingsConfigHeader
     :title="isEdit ? option.title : __('Add a service')"
     :description="
-      isLive
-        ? __('A way you ship. Checkout shows its live price unless a rule row prices it.')
-        : __('A way you ship. Checkout shows it only where a rule row prices it.')
+      // //// Neoffice — an ERP-rule option is priced by its rule, not by the rows below
+      option?.custom_shipping_rule
+        ? __('Priced by the ERP shipping rule {0}: weight, size, amount, countries and VAT.', [
+            option.custom_shipping_rule,
+          ])
+        : isLive
+          ? __('A way you ship. Checkout shows its live price unless a rule row prices it.')
+          : __('A way you ship. Checkout shows it only where a rule row prices it.')
     "
     @back="emit('back')"
   >

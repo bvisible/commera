@@ -1,0 +1,404 @@
+# //// Neoffice — added file (no upstream equivalent)
+# Delivery options priced by an ERP Shipping Rule: weight, size, amount, countries and VAT as the rule has them.
+
+import unittest
+
+import frappe
+from erpnext.accounts.doctype.shipping_rule.shipping_rule import ShippingRule
+from frappe.tests import IntegrationTestCase
+from frappe.utils.data import flt
+
+from commera.api.payments import CheckoutPriceChangedError, validate_delivery_available
+from commera.api.shipping import (
+	apply_delivery_option,
+	find_option,
+	get_cart_parcels,
+	get_charge_summary,
+	get_quoted_options,
+	is_delivery_unavailable,
+	reprice_selected_option,
+	set_delivery_charge_row,
+)
+from commera.shipping.item_specs import get_shipping_specs
+from commera.shipping.pricing import get_enabled_services
+from commera.shipping.providers import use_providers
+from commera.webshop_catalog import migration
+
+# Weight, size and price brackets are our ERPNext fork's: upstream ERPNext has no such mode.
+HAS_CONSTRAINTS = hasattr(ShippingRule, "get_shipping_amount_from_multiple_constraints")
+
+
+def get_company() -> str:
+	return frappe.db.exists("Company", "Lifestyle Demo") or frappe.defaults.get_global_default("company")
+
+
+def get_account(root_type: str, account_type: str | None = None) -> str:
+	filters = {"company": get_company(), "is_group": 0, "root_type": root_type}
+	if account_type:
+		filters["account_type"] = account_type
+	return frappe.db.get_value("Account", filters, "name")
+
+
+def make_rule(calculate_based_on: str = "Net Total", conditions=(), countries=(), **fields):
+	rule = frappe.new_doc("Shipping Rule")
+	rule.update(
+		{
+			"label": f"_Test Rule {frappe.generate_hash(length=6)}",
+			"shipping_rule_type": "Selling",
+			"calculate_based_on": calculate_based_on,
+			"company": get_company(),
+			"account": get_account("Expense"),
+			"cost_center": frappe.db.get_value("Cost Center", {"company": get_company(), "is_group": 0}),
+			**fields,
+		}
+	)
+	for condition in conditions:
+		rule.append("conditions", condition)
+	for country in countries:
+		rule.append("countries", {"country": country})
+	return rule.insert(ignore_permissions=True)
+
+
+def get_service(rule) -> dict | None:
+	return frappe.db.get_value(
+		"Shipping Service", {"custom_shipping_rule": rule.name}, ["name", "enabled"], as_dict=True
+	)
+
+
+def band(from_value: float, to_value: float, amount: float) -> dict:
+	return {"from_value": from_value, "to_value": to_value, "shipping_amount": amount}
+
+
+class RuleServiceTestCase(IntegrationTestCase):
+	def setUp(self):
+		self.enterContext(use_providers({}))
+		self.addCleanup(get_enabled_services.clear_cache)
+		# Only the options this test makes may answer for the cart.
+		for name in frappe.get_all("Shipping Service", filters={"enabled": 1}, pluck="name"):
+			frappe.db.set_value("Shipping Service", name, "enabled", 0)
+		get_enabled_services.clear_cache()
+		self.set_store_rule(None)
+
+		self.customer = self.insert(
+			{
+				"doctype": "Customer",
+				"customer_name": f"_Test Rule Customer {frappe.generate_hash(length=6)}",
+				"customer_type": "Individual",
+				# Named here: the site's default group is whatever the last test module left.
+				"customer_group": frappe.db.get_value("Customer Group", {"is_group": 0}, "name"),
+			}
+		)
+		address = frappe.get_doc(
+			{
+				"doctype": "Address",
+				"address_title": "_Test Rule Address",
+				"address_type": "Shipping",
+				"address_line1": "Rue du Test 1",
+				"city": "Sion",
+				"country": "Switzerland",
+				"pincode": "1950",
+				"links": [{"link_doctype": "Customer", "link_name": self.customer}],
+			}
+		)
+		self.address = address.insert(ignore_permissions=True).name
+		self.item = self.make_item()
+
+	def insert(self, values: dict) -> str:
+		return frappe.get_doc(values).insert(ignore_permissions=True).name
+
+	def set_store_rule(self, rule: str | None):
+		previous = frappe.db.get_single_value("Commera Settings", "shipping_rule")
+		frappe.db.set_single_value("Commera Settings", "shipping_rule", rule)
+		frappe.clear_document_cache("Commera Settings", "Commera Settings")
+		self.addCleanup(frappe.clear_document_cache, "Commera Settings", "Commera Settings")
+		return previous
+
+	def make_item(self, **fields) -> str:
+		return self.insert(
+			{
+				"doctype": "Item",
+				"item_code": f"_Test Rule Item {frappe.generate_hash(length=6)}",
+				"item_group": frappe.get_all("Item Group", {"is_group": 0}, pluck="name", limit=1)[0],
+				"stock_uom": "Nos",
+				"is_stock_item": 0,
+				**fields,
+			}
+		)
+
+	def make_quotation(self, rate: float = 80, qty: float = 1, item: str | None = None):
+		quotation = frappe.new_doc("Quotation")
+		quotation.quotation_to = "Customer"
+		quotation.party_name = self.customer
+		quotation.company = get_company()
+		quotation.order_type = "Shopping Cart"
+		quotation.currency = frappe.get_cached_value("Company", get_company(), "default_currency")
+		quotation.conversion_rate = 1
+		quotation.shipping_address_name = self.address
+		quotation.append("items", {"item_code": item or self.item, "qty": qty, "rate": rate})
+		quotation.insert(ignore_permissions=True)
+		return quotation
+
+	def get_option(self, quotation, rule) -> dict | None:
+		title = get_service(rule).name
+		return next((option for option in get_quoted_options(quotation) if option["title"] == title), None)
+
+	def choose(self, quotation, rule):
+		apply_delivery_option(quotation, find_option(quotation, get_service(rule).name))
+
+	def get_delivery_rows(self, quotation) -> list:
+		return [row for row in quotation.taxes if row.get("commera_cart_charge") == "delivery"]
+
+
+class TestRuleServices(RuleServiceTestCase):  # role-check: ok the shop writes the cart, not the shopper
+	def test_a_new_selling_rule_is_offered_as_a_delivery_option(self):
+		rule = make_rule("Fixed", shipping_amount=9)
+
+		service = get_service(rule)
+
+		self.assertEqual(service.name, rule.label)
+		self.assertEqual(service.enabled, 1)
+
+	def test_a_buying_rule_gets_no_delivery_option(self):
+		rule = make_rule("Fixed", shipping_amount=9, shipping_rule_type="Buying")
+
+		self.assertIsNone(get_service(rule))
+
+	def test_a_rule_whose_bands_price_other_options_is_no_option_itself(self):
+		other = make_rule("Fixed", shipping_amount=9)
+
+		table = make_rule(conditions=[{**band(0, 100, 5), "shipping_service": get_service(other).name}])
+
+		self.assertIsNone(get_service(table))
+
+	def test_unticking_the_rule_takes_its_option_off_checkout(self):
+		rule = make_rule("Fixed", shipping_amount=9)
+		quotation = self.make_quotation()
+		self.assertIsNotNone(self.get_option(quotation, rule))
+
+		rule.custom_offer_in_shop = 0
+		rule.save(ignore_permissions=True)
+
+		self.assertEqual(get_service(rule).enabled, 0)
+		self.assertIsNone(self.get_option(quotation, rule))
+
+	def test_deleting_a_rule_is_not_blocked_by_its_option(self):
+		rule = make_rule("Fixed", shipping_amount=9)
+		title = get_service(rule).name
+
+		frappe.delete_doc("Shipping Rule", rule.name, ignore_permissions=True)
+
+		self.assertEqual(frappe.db.get_value("Shipping Service", title, "enabled"), 0)
+
+
+class TestRulePrices(RuleServiceTestCase):  # role-check: ok the shop writes the cart, not the shopper
+	def test_the_option_is_priced_by_its_rule(self):
+		rule = make_rule(conditions=[band(0, 500, 12), band(500.01, 0, 20)])
+
+		self.assertEqual(self.get_option(self.make_quotation(rate=80), rule)["amount"], 12)
+		self.assertEqual(self.get_option(self.make_quotation(rate=600), rule)["amount"], 20)
+
+	def test_a_rule_that_does_not_cover_the_cart_is_not_offered(self):
+		rule = make_rule(conditions=[band(100, 200, 10)])
+
+		self.assertIsNone(self.get_option(self.make_quotation(rate=80), rule))
+
+	def test_a_free_rule_is_offered_free(self):
+		rule = make_rule("Fixed", shipping_amount=0)
+
+		option = self.get_option(self.make_quotation(), rule)
+
+		self.assertTrue(option["is_free"])
+		self.assertEqual(option["amount"], 0)
+
+	def test_a_rule_for_other_countries_is_not_offered(self):
+		rule = make_rule("Fixed", shipping_amount=9, countries=["France"])
+
+		self.assertIsNone(self.get_option(self.make_quotation(), rule))
+
+	def test_choosing_the_option_posts_the_fee_on_the_rules_account(self):
+		rule = make_rule(conditions=[band(0, 500, 12)])
+		quotation = self.make_quotation(rate=80)
+
+		self.choose(quotation, rule)
+
+		rows = self.get_delivery_rows(quotation)
+		self.assertEqual([(row.account_head, flt(row.tax_amount)) for row in rows], [(rule.account, 12)])
+		self.assertEqual(flt(quotation.custom_delivery_charge), 12)
+		self.assertEqual(flt(quotation.grand_total), 92)
+		self.assertEqual(flt(get_charge_summary(quotation)["shipping"]), 12)
+
+	def test_a_discounted_fee_still_posts_on_the_rules_account(self):
+		rule = make_rule(conditions=[band(0, 500, 12)])
+		quotation = self.make_quotation(rate=80)
+		self.choose(quotation, rule)
+
+		set_delivery_charge_row(quotation, 6, get_service(rule).name)
+
+		rows = self.get_delivery_rows(quotation)
+		self.assertEqual([(row.account_head, flt(row.tax_amount)) for row in rows], [(rule.account, 6)])
+
+	def test_saving_a_rule_keeps_an_option_the_shop_switched_off(self):
+		rule = make_rule("Fixed", shipping_amount=9)
+		title = get_service(rule).name
+		frappe.db.set_value("Shipping Service", title, "enabled", 0)
+
+		rule.shipping_amount = 10
+		rule.save(ignore_permissions=True)
+
+		self.assertEqual(frappe.db.get_value("Shipping Service", title, "enabled"), 0)
+
+	def test_a_guest_cart_read_as_a_summary_is_judged_too(self):
+		make_rule(conditions=[band(0, 100, 12)])
+		quotation = self.make_quotation(rate=900)
+		summary = frappe._dict(
+			name=quotation.name,
+			currency=quotation.currency,
+			custom_is_store_pickup=0,
+			custom_delivery_option=None,
+			shipping_address_name=self.address,
+		)
+
+		self.assertTrue(is_delivery_unavailable(summary))
+
+	def test_a_weight_in_grams_reaches_the_parcel(self):
+		if not frappe.db.exists("UOM", "Gramme"):
+			self.insert({"doctype": "UOM", "uom_name": "Gramme"})
+		item = self.make_item(weight_per_unit=500, weight_uom="Gramme")
+
+		self.assertEqual(get_shipping_specs([item])[item]["weight"], 0.5)
+
+	def test_a_chosen_option_the_cart_outgrew_is_refused_not_kept_at_its_old_price(self):
+		rule = make_rule(conditions=[band(0, 500, 12)])
+		quotation = self.make_quotation(rate=80)
+		self.choose(quotation, rule)
+		quotation.items[0].rate = 900
+		quotation.save(ignore_permissions=True)
+
+		with self.assertRaises(CheckoutPriceChangedError):
+			reprice_selected_option(quotation)
+
+	def test_a_cart_no_rule_delivers_cannot_be_placed(self):
+		make_rule(conditions=[band(0, 100, 12)])
+		quotation = self.make_quotation(rate=900)
+
+		self.assertTrue(is_delivery_unavailable(quotation))
+		with self.assertRaises(frappe.ValidationError):
+			validate_delivery_available(quotation)
+
+	def test_a_cart_is_not_placed_without_choosing_among_the_rule_options(self):
+		make_rule("Fixed", shipping_amount=9)
+		quotation = self.make_quotation()
+
+		self.assertFalse(is_delivery_unavailable(quotation))
+		with self.assertRaises(frappe.ValidationError):
+			validate_delivery_available(quotation)
+
+	def test_a_cart_with_no_address_yet_is_not_judged_undeliverable(self):
+		make_rule("Fixed", shipping_amount=9)
+		quotation = self.make_quotation()
+		quotation.shipping_address_name = None
+
+		self.assertFalse(is_delivery_unavailable(quotation))
+
+
+@unittest.skipUnless(HAS_CONSTRAINTS, "weight and size brackets are our ERPNext fork's")
+class TestConstraintRulePrices(
+	RuleServiceTestCase
+):  # role-check: ok the shop writes the cart, not the shopper
+	"""The parcel rules of a shop: brackets of weight and size, priced VAT included."""
+
+	def setUp(self):
+		super().setUp()
+		self.parcel = self.make_item(
+			weight_per_unit=0.3, weight_uom="Kg", length=10, width=10, height=5, dimensions_uom="Cm"
+		)
+		self.vat = self.insert(
+			{
+				"doctype": "Item Tax Template",
+				"title": f"_Test Ship VAT {frappe.generate_hash(length=6)}",
+				"company": get_company(),
+				"taxes": [{"tax_type": get_account("Liability", "Tax"), "tax_rate": 8.1}],
+			}
+		)
+		self.rule = make_rule(
+			"Multiple Constraints",
+			weight_uom="Gramme",
+			dimensions_uom="Centimètre",
+			taxable_account=self.vat,
+			tax_is_included=1,
+			condition_multiple_constraints=[
+				{
+					"condition_group": "Small",
+					"constraint_type": "Weight",
+					"max_value": 500,
+					"shipping_amount": 8.5,
+				},
+				{
+					"condition_group": "Small",
+					"constraint_type": "Length",
+					"max_value": 60,
+					"shipping_amount": 8.5,
+				},
+				{
+					"condition_group": "Large",
+					"constraint_type": "Weight",
+					"min_value": 500.01,
+					"max_value": 2000,
+					"shipping_amount": 11.5,
+				},
+			],
+		)
+
+	def test_the_bracket_is_chosen_by_weight_and_the_vat_is_split_as_on_the_invoice(self):
+		quotation = self.make_quotation(item=self.parcel)
+		self.assertEqual(self.get_option(quotation, self.rule)["amount"], 8.5)
+
+		self.choose(quotation, self.rule)
+
+		rows = self.get_delivery_rows(quotation)
+		self.assertEqual([flt(row.tax_amount) for row in rows], [7.86, 0.64])
+		self.assertEqual(rows[0].account_head, self.rule.account)
+		self.assertEqual(flt(quotation.custom_delivery_charge), 8.5)
+		self.assertEqual(flt(get_charge_summary(quotation)["shipping"]), 8.5)
+
+	def test_a_discounted_fee_keeps_the_split_of_the_vat(self):
+		quotation = self.make_quotation(item=self.parcel)
+		self.choose(quotation, self.rule)
+
+		set_delivery_charge_row(quotation, 5, get_service(self.rule).name)
+
+		rows = self.get_delivery_rows(quotation)
+		self.assertEqual(len(rows), 2)
+		self.assertEqual(flt(sum(row.tax_amount for row in rows), 2), 5)
+
+	def test_the_item_sizes_of_the_erp_make_the_parcel(self):
+		parcel = get_cart_parcels(self.make_quotation(item=self.parcel))[0]
+
+		self.assertEqual((parcel["length"], parcel["width"], parcel["height"]), (10, 10, 5))
+
+	def test_a_heavier_cart_takes_the_next_bracket(self):
+		quotation = self.make_quotation(item=self.parcel, qty=3)
+
+		self.assertEqual(self.get_option(quotation, self.rule)["amount"], 11.5)
+
+	def test_a_cart_over_every_bracket_is_not_offered_the_rule(self):
+		quotation = self.make_quotation(item=self.parcel, qty=10)
+
+		self.assertIsNone(self.get_option(quotation, self.rule))
+
+
+class TestShippingMigration(RuleServiceTestCase):
+	def test_the_rules_the_shop_already_had_become_options_once(self):
+		rule = make_rule("Fixed", shipping_amount=9)
+		frappe.db.delete("Shipping Service", {"custom_shipping_rule": rule.name})
+		journal = {}
+
+		migration.run_shipping(journal, [], {})
+		title = get_service(rule).name
+		frappe.db.set_value("Shipping Service", title, "enabled", 0)
+		again = migration.run_shipping(journal, [], {})
+
+		self.assertEqual(again["options"], 0)
+		self.assertEqual(frappe.db.get_value("Shipping Service", title, "enabled"), 0)
+		migration.undo_shipping(journal)
+		self.assertIsNone(get_service(rule))

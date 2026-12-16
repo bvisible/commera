@@ -32,10 +32,22 @@ def get_specs(row) -> dict:
 
 
 def get_weight_in_kg(row) -> float:
-	factor = WEIGHT_IN_KG.get((row.weight_uom or "kg").strip().casefold())
+	# //// Neoffice — see get_unit_factor.
+	factor = get_unit_factor(WEIGHT_IN_KG, row.weight_uom, "Kg")
 	if factor is None:
 		return 0.0
 	return flt(row.weight_per_unit) * factor
+
+
+# //// Neoffice — a unit the table does not name converts by the ERP's own UOM Conversion Factors.
+def get_unit_factor(table: dict, unit: str | None, base: str) -> float | None:
+	factor = table.get((unit or base).strip().casefold())
+	if factor is not None:
+		return factor
+	if direct := frappe.db.get_value("UOM Conversion Factor", {"from_uom": unit, "to_uom": base}, "value"):
+		return flt(direct)
+	reverse = frappe.db.get_value("UOM Conversion Factor", {"from_uom": base, "to_uom": unit}, "value")
+	return 1 / flt(reverse) if flt(reverse) else None
 
 
 def get_shared_specs(specs) -> dict:

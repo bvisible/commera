@@ -25634,3 +25634,35 @@ msgstr ""
 #: commera/themes/commera_standard/components/neo_cart_suggestions.html
 msgid "Frequently bought together"
 msgstr ""
+
+# //// Neoffice — delivery options priced by ERP Shipping Rules
+msgid "We can't deliver this order to this address. Try another address or change your cart."
+msgstr ""
+
+# //// Neoffice — delivery options priced by ERP Shipping Rules
+msgid "We cannot deliver this order to this address. Change your cart or choose another address."
+msgstr ""
+
+# //// Neoffice — delivery options priced by ERP Shipping Rules
+msgid "Please choose a delivery option before placing your order."
+msgstr ""
+
+# //// Neoffice — delivery options priced by ERP Shipping Rules
+msgid "Delivery Option Required"
+msgstr ""
+
+# //// Neoffice — delivery options priced by ERP Shipping Rules
+msgid "Offer in the Online Shop"
+msgstr ""
+
+# //// Neoffice — delivery options priced by ERP Shipping Rules
+msgid "The ERP Shipping Rule prices this option: weight, size, amount, countries and VAT."
+msgstr ""
+
+# //// Neoffice — delivery options priced by ERP Shipping Rules
+msgid "Priced by the ERP shipping rule {0}"
+msgstr ""
+
+# //// Neoffice — delivery options priced by ERP Shipping Rules
+msgid "Priced by the ERP shipping rule {0}: weight, size, amount, countries and VAT."
+msgstr ""
