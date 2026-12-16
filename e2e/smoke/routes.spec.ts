@@ -12,8 +12,9 @@ const ROUTES = [
 	['/discounts', 'Create discount'],
 	['/customers', 'Customer since'],
 	['/reviews', 'Submitted'],
-	['/analytics/revenue', 'What the store earned'],
-	['/analytics/inventory', 'How much capital'],
+	// //// Neoffice — these screens say their figures are the website's (commit 5e418f90).
+	['/analytics/revenue', 'What your website earned'],
+	['/analytics/inventory', 'What your website products are worth'],
 	['/analytics/storefront', 'Who reaches the store'],
 	['/storefront/theme', 'Built with sections'],
 	['/storefront/menus', 'Create menu'],

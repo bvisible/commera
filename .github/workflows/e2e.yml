@@ -333,3 +333,11 @@ jobs:
         run: |
           cat web-*.log worker*.log socketio.log stripe.log "$RUNNER_TEMP"/mariadbd.log "$RUNNER_TEMP"/redis-*.log || true
           cat logs/*.log || true
+          # //// Neoffice — what the failing pages showed and what the sites logged, without fetching the artifact.
+          find "$GITHUB_WORKSPACE/e2e/test-results" -name error-context.md -exec head -n 80 {} \; || true
+          for site in test_site test_site_2 test_site_3 test_site_4; do
+            echo "== error log of $site"
+            bench_py=../env/bin/python
+            (cd sites && $bench_py -m frappe.utils.bench_helper frappe --site "$site" execute frappe.get_all \
+              --args '["Error Log"]' --kwargs '{"fields": ["creation", "method", "error"], "order_by": "creation desc", "limit_page_length": 6}') || true
+          done

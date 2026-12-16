@@ -18,6 +18,7 @@ from commera.migrate import DEFAULT_THEME
 from commera.roles import COMMERA_ADMIN
 
 EMAIL_ACCOUNT = "E2E Outgoing"
+CUSTOMER_EMAIL = "customer@e2e.commera.test"  # //// Neoffice
 MERCHANT_EMAIL = os.environ.get("COMMERA_MERCHANT_EMAIL", "merchant@e2e.commera.test")
 MERCHANT_PASSWORD = os.environ.get("COMMERA_MERCHANT_PASSWORD", "admin")
 
@@ -32,6 +33,7 @@ def seed():
 	update_site_config("mute_emails", 1)
 	save_store_switches()
 	save_merchant_user()
+	save_website_customer()  # //// Neoffice
 	activate_theme(DEFAULT_THEME)
 	frappe.db.commit()  # nosemgrep: frappe-manual-commit -- bench execute does not commit
 	print("E2E_SEED_OK")
@@ -119,6 +121,20 @@ def save_store_switches():
 	)
 	frappe.db.set_single_value("System Settings", "enable_telemetry", 0)
 	frappe.clear_document_cache("System Settings", "System Settings")
+
+
+# //// Neoffice — the Customers screen lists the website's customers only: the store gets one, with an account.
+def save_website_customer():
+	if frappe.db.exists("Portal User", {"user": CUSTOMER_EMAIL, "parenttype": "Customer"}):
+		return
+
+	user = frappe.new_doc("User")
+	user.update({"email": CUSTOMER_EMAIL, "first_name": "E2E Customer", "send_welcome_email": 0})
+	user.insert(ignore_permissions=True)
+	customer = frappe.new_doc("Customer")
+	customer.customer_name = "E2E Website Customer"
+	customer.append("portal_users", {"user": user.name})
+	customer.insert(ignore_permissions=True)
 
 
 def save_merchant_user():
