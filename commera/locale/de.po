@@ -23319,3 +23319,23 @@ msgstr "Warten auf den Lieferanten: {0}"
 #, python-brace-format
 msgid "{0} still expected from the supplier stay on the order."
 msgstr "{0} noch vom Lieferanten erwartet, bleiben in dieser Bestellung offen."
+
+# //// Neoffice
+msgid "The payment provider refused the refund: nothing was booked."
+msgstr "Der Zahlungsanbieter hat die Rückerstattung abgelehnt: Es wurde nichts verbucht."
+
+# //// Neoffice
+msgid "Create the credit note on invoice {0} first, with the lines and VAT to give back: Refund then pays it."
+msgstr "Erstellen Sie zuerst die Gutschrift zur Rechnung {0} mit den Positionen und der zurückzugebenden MWST. Danach zahlt « Rückerstattung » sie aus."
+
+# //// Neoffice
+msgid "{0} was already sent back at the provider and is not booked: refund exactly that amount to book it."
+msgstr "{0} wurde beim Anbieter bereits zurückgezahlt und ist nicht verbucht: Erstatten Sie genau diesen Betrag, um ihn zu verbuchen."
+
+# //// Neoffice
+msgid "{0} sent money back for {1}, on its own side. Nothing is booked yet: check the amount there, then use Refund on the order for exactly that amount."
+msgstr "{0} hat für {1} Geld zurückgeschickt, auf seiner Seite. Noch nichts ist verbucht: Prüfen Sie dort den Betrag und verwenden Sie dann « Rückerstattung » auf der Bestellung für genau diesen Betrag."
+
+# //// Neoffice
+msgid "Money sent back at the provider: {0}"
+msgstr "Zurückerstattung beim Anbieter: {0}"

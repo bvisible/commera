@@ -26930,3 +26930,23 @@ msgstr ""
 #: dashboard/src/components/settings/StockSettings.vue:106
 msgid "Supplier"
 msgstr ""
+
+# //// Neoffice
+msgid "The payment provider refused the refund: nothing was booked."
+msgstr ""
+
+# //// Neoffice
+msgid "Create the credit note on invoice {0} first, with the lines and VAT to give back: Refund then pays it."
+msgstr ""
+
+# //// Neoffice
+msgid "{0} was already sent back at the provider and is not booked: refund exactly that amount to book it."
+msgstr ""
+
+# //// Neoffice
+msgid "{0} sent money back for {1}, on its own side. Nothing is booked yet: check the amount there, then use Refund on the order for exactly that amount."
+msgstr ""
+
+# //// Neoffice
+msgid "Money sent back at the provider: {0}"
+msgstr ""

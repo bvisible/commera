@@ -7,6 +7,7 @@ from commera.api.admin.orders import MAX_PAGE_LENGTH, describe_state, read_order
 from commera.api.shipping import get_charge_lines, read_order_taxes
 from commera.discounts.allocations import get_allocations
 from commera.plugin_events import read_shipping_addresses, validate_plugin_fieldnames
+from commera.refunds import is_cancelled  # //// Neoffice
 from commera.sdk.lines import LineProducts
 from commera.sdk.types import Order
 from commera.shipping.fulfilment import get_provider_pickup_address, new_shipment
@@ -96,7 +97,8 @@ def get_order_result(
 		"base_rounded_total": flt(order.base_rounded_total),
 		"payment_mode": order.custom_ecommerce_payment_mode,
 		"is_paid": cstr(order.name) in paid_orders,
-		"is_cancelled": cint(order.docstatus) == 2,
+		# //// Neoffice — an invoiced order is cancelled by a credit note, its document stays submitted.
+		"is_cancelled": is_cancelled(order),
 		"status": order.custom_ecommerce_status,
 		"stage": describe_state(order, order.lifecycle),
 		"shipping": charge_lines["shipping"],

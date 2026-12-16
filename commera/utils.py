@@ -1111,14 +1111,19 @@ def update_sales_order_ecommerce_status(sales_order_name):
 	order = frappe.db.get_value(
 		"Sales Order",
 		sales_order_name,
-		["docstatus", "custom_ecommerce_status", "order_type", "modified"],
+		["docstatus", "custom_ecommerce_status", "order_type", "modified", "status"],  # //// Neoffice
 		as_dict=True,
 		for_update=True,
 	)
 	if not order:
 		return
 
-	if order.docstatus == 2:
+	from commera.refunds import is_closed_by_credit_note  # //// Neoffice — refunds imports this module
+
+	# //// Neoffice — an invoiced order is cancelled by a credit note, then closed (commera/refunds.py).
+	if order.status == "Closed" and is_closed_by_credit_note(sales_order_name):
+		new_status = "Cancelled"
+	elif order.docstatus == 2:
 		new_status = "Cancelled"
 	elif order.docstatus == 0:
 		new_status = "Waiting for Approval"

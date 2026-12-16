@@ -333,8 +333,11 @@ class TestSwissGatewayPayments(SwissGatewayCase):
 					undone.append(sales_order.name)
 					raise error("late failure")
 
-				while _flush_pending_commit_bumps in callbacks:
-					callbacks.remove(_flush_pending_commit_bumps)
+				# Nothing commits in a test: what earlier ones queued, under the same order names, is dropped.
+				callbacks.clear()
+				callbacks.append(queued_before)
+				frappe.local._realtime_log = []
+				frappe.local._webhook_queue = []
 				frappe.local._commera_sf_hooks_registered = False
 				with (
 					patch("commera.api.payments.create_sales_invoice", side_effect=fail_after_the_order),
@@ -409,6 +412,46 @@ class TestSwissGatewayPayments(SwissGatewayCase):
 		self.assertEqual(
 			frappe.db.get_value("Gateway Refund", {"payment_request": request.name}, "status"), "Processed"
 		)
+
+	# //// Neoffice — money the provider sends back by itself is told to the shop and booked without a second ask.
+	def test_money_sent_back_at_the_provider_is_told_to_the_shop(self):
+		quotation, request = self.make_quotation_and_request()
+		intent = self.settle(request)
+		(order,) = self.submitted_sales_orders(quotation.name)
+
+		with patch("commera.commera_swiss_payments.bridge.send_to_the_shop") as send_to_the_shop:
+			intent.transition_to("refunded", event_source="webhook")
+
+		self.assertEqual(self.driver.refunds, [])
+		send_to_the_shop.assert_called_once()
+		self.assertIn(order, send_to_the_shop.call_args.args[0])
+		self.assertIn("sent money back", " ".join(self.comments_on("Sales Order", order)))
+
+	def test_a_refund_made_at_the_provider_is_booked_without_asking_again(self):
+		_quotation, request = self.make_quotation_and_request()
+		intent = self.settle(request)
+		with patch("commera.commera_swiss_payments.bridge.send_to_the_shop"):
+			intent.transition_to("refunded", event_source="webhook")
+
+		request.refund(flt(request.amount))
+
+		self.assertEqual(self.driver.refunds, [])
+		self.assertEqual(
+			frappe.db.get_value("Gateway Refund", {"payment_request": request.name}, "status"), "Processed"
+		)
+
+	def test_a_refund_of_ours_tells_nobody(self):
+		_quotation, request = self.make_quotation_and_request()
+		self.settle(request)
+
+		with patch("commera.commera_swiss_payments.bridge.send_to_the_shop") as send_to_the_shop:
+			request.refund(flt(request.amount))
+
+		send_to_the_shop.assert_not_called()
+
+	def comments_on(self, doctype: str, name: str) -> list[str]:
+		filters = {"reference_doctype": doctype, "reference_name": name, "comment_type": "Info"}
+		return frappe.get_all("Comment", filters=filters, pluck="content")
 
 	def test_the_payments_reconciliation_leaves_the_checkout_to_commera(self):
 		from payments.api.reconciliation import reconcile_payment_intent

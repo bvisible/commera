@@ -22,6 +22,7 @@ from commera.tests.test_admin_orders import (
 	ensure_fiscal_year,
 )
 from commera.tests.test_order_access import make_website_user
+from commera.tests.test_order_refunds import credit_part_of  # //// Neoffice
 
 ITEM_RATE = 100.0
 
@@ -325,6 +326,7 @@ class TestCustomerSpent(IntegrationTestCase):
 
 	def test_a_part_refunded_order_is_still_a_paid_order(self):
 		order = pay_for(make_webshop_order(self.customer, self.item_code, qty=2, submit=True))
+		credit_part_of(order, ITEM_RATE)  # //// Neoffice — a part of the money goes back against a note
 		make_refund_payment_entry(order.name, amount=ITEM_RATE)
 
 		profile = get_customer(self.customer)
@@ -353,6 +355,7 @@ class TestCustomerSpent(IntegrationTestCase):
 	def test_the_list_and_the_profile_agree(self):
 		refunded = pay_for(make_webshop_order(self.customer, self.item_code, submit=True))
 		pay_for(make_webshop_order(self.customer, self.item_code, qty=2, submit=True))
+		credit_part_of(refunded, ITEM_RATE / 2)  # //// Neoffice
 		make_refund_payment_entry(refunded.name, amount=ITEM_RATE / 2)
 		name = frappe.db.get_value("Customer", self.customer, "customer_name")
 

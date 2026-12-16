@@ -32,6 +32,7 @@ from commera.core import latest_committed_reads
 from commera.discounts.allocations import get_allocations, get_discount_rows, get_order_discount_rows
 from commera.notifications import get_invoice_print_format
 from commera.order_access import NOT_A_PLACEHOLDER, is_not_a_placeholder  # //// Neoffice
+from commera.refunds import is_cancelled  # //// Neoffice
 from commera.sdk import STORE_ORDER_TYPE  # //// Neoffice
 from commera.utils import get_address_lines, get_item_images, get_lines_the_store_ships, get_store_currency
 from commera.webshop_catalog import supply  # //// Neoffice
@@ -488,7 +489,7 @@ def describe_payment_state(order, paid_orders: dict) -> dict:
 	"""paid | cod | pending | not_charged | refunded | partially_refunded, the one payment wording for
 	the list and the order. `paid_orders` comes from read_paid_orders."""
 	totals = paid_orders.get(cstr(order.name))
-	if not (totals and totals.received) and cint(order.docstatus) == 2:
+	if not (totals and totals.received) and is_cancelled(order):  # //// Neoffice
 		return {"key": "not_charged", "label": _("Not charged")}
 	if not (totals and totals.received) and order.custom_ecommerce_payment_mode == "COD":
 		return {"key": "cod", "label": _("Cash on delivery")}
@@ -561,7 +562,7 @@ def describe_state(order, lifecycle=None, payment_state: dict | None = None):
 
 def pick_stage(order, lifecycle) -> str:
 	"""The furthest rung this order has reached, tried from the top of the ladder down."""
-	if cint(order.docstatus) == 2:
+	if is_cancelled(order):  # //// Neoffice — by a credit note too
 		return "cancelled"
 	stage_from_shipment = lifecycle.get("stage_from_shipment")
 	if stage_from_shipment == "returned" or (stage_from_shipment and not is_part_shipped(order)):
@@ -683,7 +684,7 @@ def read_step_timestamps(order, lifecycle) -> dict:
 		"returned": lifecycle.get("returned_on") or lifecycle.get("carrier_returned_on"),
 		# Cancelling is the last thing that can be done to a Sales Order.
 		# ponytail: modified stands in for a cancellation timestamp, revisit if a version log is read here
-		"cancelled": order.get("modified") if cint(order.docstatus) == 2 else None,
+		"cancelled": order.get("modified") if is_cancelled(order) else None,  # //// Neoffice
 	}
 
 
@@ -1323,6 +1324,8 @@ def is_webshop_order(sales_order):
 	# //// Neoffice — a draft the old shop raised a payment on is not a sale (order_access.py).
 	return (
 		(sales_order.docstatus < 2)
+		# //// Neoffice — an order cancelled by a credit note stays submitted: it is not a sale either.
+		& (Coalesce(sales_order.custom_ecommerce_status, "") != "Cancelled")
 		& (sales_order.order_type == "Shopping Cart")
 		& is_not_a_placeholder(sales_order)
 	)

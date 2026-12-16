@@ -47,6 +47,7 @@ from commera.shipping.testing import insert_shipment_record
 from commera.tests import test_admin_catalog
 from commera.tests import test_payment_hooks as payment_hooks
 from commera.tests.test_admin_orders import acting_as, make_test_sales_order  # //// Neoffice
+from commera.tests.test_order_refunds import credit_part_of  # //// Neoffice
 from commera.tests.test_payment_hooks import COMPANY, CURRENCY, ITEM_GROUP, patch_app_hooks
 from commera.tests.test_product_onboarding import ProductOnboardingTestCase
 from commera.utils import update_sales_order_ecommerce_status
@@ -283,6 +284,8 @@ class TestPluginEvents(payment_hooks.TestPaymentHookIdempotency):
 		patch_app_hooks(self, {"commera_events": {"order_refunded": []}})
 		on_payment_request_update(self.payment_request)
 		sales_order = self.submitted_sales_orders()[0]
+		# //// Neoffice — a part of the money goes back against the merchant's credit note: both refunds are in it.
+		credit_part_of(frappe.get_doc("Sales Order", sales_order), 80)
 
 		store_refund = make_refund_payment_entry(sales_order, 50)
 		desk_refund = self.create_refund_payment_entry(30)

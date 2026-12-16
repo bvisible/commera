@@ -10,6 +10,7 @@ from commera.api.orders import create_refund_payment_entry, get_sales_order_refu
 from commera.core import COD_PAYMENT_MODE
 from commera.tests.test_admin_orders import acting_as, make_test_sales_order  # //// Neoffice
 from commera.tests.test_cod_invoicing import deliver, make_cod_order
+from commera.tests.test_order_refunds import credit_part_of  # //// Neoffice
 
 
 def make_cod_order_with_fee(cod_charge=25.0):
@@ -63,11 +64,14 @@ class TestCodRefunds(IntegrationTestCase):
 	def test_a_partial_cod_refund_leaves_the_balance_refundable(self):
 		sales_order = deliver_and_collect(make_cod_order())  # //// Neoffice
 		order_total = flt(sales_order.rounded_total or sales_order.grand_total)
+		# //// Neoffice — a part goes back against the merchant's credit note.
+		credit_part_of(sales_order, 100)
 
 		create_refund_payment_entry(sales_order.name, 100)
 
 		status = get_sales_order_refund_status(sales_order.name)
 		self.assertEqual(flt(status["refundable_amount"]), order_total - 100)
 		self.assertEqual(describe_payment(sales_order)["key"], "partially_refunded")
-		with self.assertRaises(frappe.ValidationError):
+		# //// Neoffice — the refusal is the money's, not another one.
+		with self.assertRaisesRegex(frappe.ValidationError, "must be between"):
 			create_refund_payment_entry(sales_order.name, order_total)

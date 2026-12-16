@@ -31,6 +31,15 @@ def confirmation_url(reference_id: str) -> str:
 	return get_url(f"{CONFIRMATION_PATH}?reference_id={quote(reference_id)}")
 
 
+def was_sent_back_by_the_provider(intent_name: str) -> bool:
+	"""The intent reads refunded and no refund of the shop's made it so: the one being recorded now is the first."""
+	if frappe.db.get_value("Payment Intent", intent_name, "status") != "refunded":
+		return False
+	request = frappe.db.get_value(REQUEST_DOCTYPE, {"order_ref": intent_name}, "name")
+	refunds = {"payment_request": request, "status": ["!=", "Failed"]}
+	return bool(request) and frappe.db.count("Gateway Refund", refunds) <= 1
+
+
 class IntentGateway(PaymentGatewayBase):
 	# The provider calls the payments app's webhooks: the dashboard shows no Commera webhook address.
 	commera_webhook = False
@@ -130,6 +139,10 @@ class IntentGateway(PaymentGatewayBase):
 
 	def refund_payment(self, session_id: str, amount: float, currency: str | None = None) -> RefundResult:
 		from payments.api.intent import refund_intent
+
+		# The provider already sent it back on its own side: it is booked, never asked a second time.
+		if was_sent_back_by_the_provider(session_id):
+			return RefundResult(refund_id=session_id, status="succeeded", amount=flt(amount))
 
 		currency = currency or frappe.db.get_value("Payment Intent", session_id, "currency")
 		refunded = refund_intent(session_id, to_minor_units(amount, currency))

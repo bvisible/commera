@@ -668,8 +668,12 @@ doc_events = {
 	},
 	# //// Neoffice — money booked for a transfer order releases it (commera_b2b)
 	"Payment Entry": {
-		# //// Neoffice — a transfer order's money closes its Payment Request the ERPNext way (commera_b2b).
-		"before_submit": "commera.commera_b2b.offline.link_transfer_request",
+		# //// Neoffice — a transfer order's money closes its Payment Request the ERPNext way (commera_b2b), and a
+		# //// refund is asked of the provider before the entry is submitted.
+		"before_submit": [
+			"commera.commera_b2b.offline.link_transfer_request",
+			"commera.doc_events.payment_entry.before_submit",
+		],
 		"on_submit": [
 			"commera.doc_events.payment_entry.on_submit",
 			"commera.commera_b2b.offline.release_orders_paid_by",

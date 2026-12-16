@@ -21446,3 +21446,23 @@ msgstr "En attente du fournisseur : {0}"
 #, python-brace-format
 msgid "{0} still expected from the supplier stay on the order."
 msgstr "{0} encore attendu(s) du fournisseur restent à expédier sur cette commande."
+
+# //// Neoffice
+msgid "The payment provider refused the refund: nothing was booked."
+msgstr "Le prestataire de paiement a refusé le remboursement : rien n'a été comptabilisé."
+
+# //// Neoffice
+msgid "Create the credit note on invoice {0} first, with the lines and VAT to give back: Refund then pays it."
+msgstr "Créez d'abord la note de crédit sur la facture {0}, avec les lignes et la TVA à rembourser : « Rembourser » la paie ensuite."
+
+# //// Neoffice
+msgid "{0} was already sent back at the provider and is not booked: refund exactly that amount to book it."
+msgstr "{0} a déjà été remboursé chez le prestataire et n'est pas comptabilisé : remboursez exactement ce montant pour le comptabiliser."
+
+# //// Neoffice
+msgid "{0} sent money back for {1}, on its own side. Nothing is booked yet: check the amount there, then use Refund on the order for exactly that amount."
+msgstr "{0} a renvoyé de l'argent pour {1}, de son côté. Rien n'est encore comptabilisé : vérifiez le montant chez lui, puis utilisez « Rembourser » sur la commande pour ce montant exact."
+
+# //// Neoffice
+msgid "Money sent back at the provider: {0}"
+msgstr "Montant remboursé chez le prestataire : {0}"

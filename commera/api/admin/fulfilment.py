@@ -25,6 +25,7 @@ from commera.frappe15 import get_default_bank_cash_account
 from commera.localization.formatter import Formatter
 from commera.notifications import get_order_recipient, send_order_email
 from commera.plugin_events import fire_event
+from commera.refunds import is_cancelled  # //// Neoffice
 from commera.roles import is_commera_admin
 from commera.shipping.shipment import CANCELLABLE_STATUSES, lock_booking
 from commera.utils import get_lines_the_store_ships, update_sales_order_ecommerce_status
@@ -1267,7 +1268,7 @@ def record_payment(sales_order: str, amount: float, method: str = "Cash"):
 	require_payment_permission(sales_order)
 
 	order = lock_sales_order(sales_order)
-	if order.docstatus == 2:
+	if is_cancelled(order):  # //// Neoffice — by a credit note too
 		frappe.throw(_("Cannot record a payment on a cancelled order."))
 
 	precision = frappe.get_precision("Payment Entry", "paid_amount")

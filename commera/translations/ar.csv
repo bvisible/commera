@@ -4264,3 +4264,8 @@ On order,قيد الطلب
 Sellable,قابل للبيع
 Site,موقع
 The site editor could not open. Reload the page.,تعذّر فتح محرر الموقع. أعد تحميل الصفحة.
+The payment provider refused the refund: nothing was booked.,رفض مزوّد الدفع الاسترداد: لم يُسجَّل شيء في الحسابات.
+"Create the credit note on invoice {0} first, with the lines and VAT to give back: Refund then pays it.",أنشئ أولاً إشعاراً دائناً على الفاتورة {0}، مع البنود وضريبة القيمة المضافة المراد ردّها، ثم يقوم « استرداد » بتسديده.
+{0} was already sent back at the provider and is not booked: refund exactly that amount to book it.,تمّت إعادة {0} بالفعل لدى مزوّد الدفع ولم تُسجَّل في الحسابات: استرجِع هذا المبلغ بالضبط لتسجيله.
+"{0} sent money back for {1}, on its own side. Nothing is booked yet: check the amount there, then use Refund on the order for exactly that amount.",أرسل {0} مالاً مقابل {1} من جهته. لم يُسجَّل شيء في الحسابات بعد: تحقّق من المبلغ هناك، ثم استخدم « استرداد » على الطلب لهذا المبلغ بالضبط.
+Money sent back at the provider: {0},مبلغ مسترَد لدى مزوّد الدفع: {0}

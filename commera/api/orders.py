@@ -1,9 +1,9 @@
+# //// Neoffice — an order's payments are no longer unlinked: a cancellation is done the ERP's way.
 import frappe
-from erpnext.accounts.utils import unlink_ref_doc_from_payment_entries
 from frappe import _
 from frappe.utils import flt
 
-from commera import telemetry
+from commera import refunds, telemetry  # //// Neoffice — refunds: the ERP's way of giving money back
 from commera.api.admin.fulfilment import require_payment_permission  # //// Neoffice
 from commera.api.payments import system_user_session
 from commera.api.shipping import get_charge_amount
@@ -19,12 +19,19 @@ def cancel_order(order_id: str):
 
 	cancelling = False
 	try:
-		refund = None
-		if order_doc.custom_ecommerce_payment_mode != "COD":
-			refund = get_refund_plan(order_id)
+		# //// Neoffice — the money that came in goes back. An invoiced order is undone by a credit note, never by
+		# //// cancelling its invoice: ERPNext keeps both and the order is closed (commera/refunds.py).
+		money = get_refund_plan(order_id) if get_refund_status(order_id)["can_refund"] else None
+		if refunds.get_invoices(order_id):
+			cancelling = True
+			# An app that refuses a cancellation is asked before any money moves.
+			order_doc.run_method("before_cancel")
+			cancel_by_credit_note(order_doc, money)
+			return
 
-		if cancel_order_invoices(order_id):
-			order_doc.reload()
+		provider_refund = None
+		if money:
+			provider_refund, order_doc = ask_the_provider_for_a_cancel(order_doc, money)  # //// Neoffice
 
 		order_doc.flags.ignore_permissions = True
 		cancelling = True
@@ -41,8 +48,8 @@ def cancel_order(order_id: str):
 		# The on_cancel hook only enqueues this, so the page would reload onto the old status.
 		update_sales_order_ecommerce_status(order_id)
 
-		if refund:
-			submit_refund_payment_entry(order_id, *refund)
+		if money:
+			submit_refund_payment_entry(order_id, *money, provider_refund)  # //// Neoffice
 	except Exception as error:
 		# A refusal from the order's own cancel (an app's before_cancel) is meant for the user, not a bug.
 		if not (cancelling and isinstance(error, frappe.ValidationError)):
@@ -52,21 +59,34 @@ def cancel_order(order_id: str):
 		raise
 
 
-def cancel_order_invoices(order_id: str):
-	invoice_names = frappe.get_all(
-		"Sales Invoice Item",
-		filters={"sales_order": order_id, "docstatus": 1},
-		pluck="parent",
-		distinct=True,
-	)
-	with system_user_session():
-		for invoice_name in invoice_names:
-			sales_invoice = frappe.get_doc("Sales Invoice", invoice_name)
-			unlink_ref_doc_from_payment_entries(sales_invoice)
-			sales_invoice.flags.ignore_permissions = True
-			sales_invoice.cancel()
+# //// Neoffice — the provider takes seconds and its call releases the order's row: the file lock a refund takes
+# //// (make_refund_payment_entry) keeps a second click out meanwhile, then the row is locked again.
+def ask_the_provider_for_a_cancel(order_doc, money: tuple) -> tuple:
+	order_doc.lock()
+	try:
+		provider_refund = refunds.ask_the_provider(*money)
+		locked = frappe.get_doc("Sales Order", order_doc.name, for_update=True)
+	finally:
+		# Before the cancel: a locked document cannot be saved.
+		order_doc.unlock()
+	validate_can_cancel(locked)
+	return provider_refund, locked
 
-	return invoice_names
+
+# //// Neoffice — an invoiced order keeps its invoice: a credit note, the money back, the order closed.
+def cancel_by_credit_note(order_doc, money: tuple | None):
+	order_id = order_doc.name
+	provider_refund = None
+	if money:
+		provider_refund, order_doc = ask_the_provider_for_a_cancel(order_doc, money)
+
+	with system_user_session():
+		refunds.credit_the_rest(order_id)
+	if money:
+		submit_refund_payment_entry(order_id, *money, provider_refund)
+	with system_user_session():
+		refunds.close_order(order_doc)
+	update_sales_order_ecommerce_status(order_id)
 
 
 def resolve_refund_amount(refundable_amount: float, amount: float | None) -> float:
@@ -97,7 +117,27 @@ def make_refund_payment_entry(order_id: str, amount: float | None = None) -> str
 
 def build_refund_payment_entry(order_id: str, amount: float | None = None) -> str:
 	"""The refund itself. Call make_refund_payment_entry, which holds the lock around this."""
-	return submit_refund_payment_entry(order_id, *get_refund_plan(order_id, amount))
+	# //// Neoffice — on an invoiced order the money goes back against a credit note (commera/refunds.py): a
+	# //// full refund makes it, a part of the money needs the merchant's. The provider is asked before anything is
+	# //// written, and only once what it would pay is known to be bookable.
+	capture, refund_amount = get_refund_plan(order_id, amount)
+	full = is_full_refund(order_id, refund_amount)
+	if refunds.get_invoices(order_id):
+		with system_user_session():
+			refunds.require_credit(order_id, refund_amount, full)
+	provider_refund = refunds.ask_the_provider(capture, refund_amount)
+	return submit_refund_payment_entry(order_id, capture, refund_amount, provider_refund, full)
+
+
+# //// Neoffice
+def is_full_refund(order_id: str, amount: float) -> bool:
+	"""All the money the order was to bring in goes back."""
+	status = get_refund_status(order_id)
+	to_bring_in = get_charge_amount(frappe.get_doc("Sales Order", order_id))
+	return (
+		flt(status["refundable_amount"] - amount, 2) <= 0
+		and flt(to_bring_in - status["amount_refunded"] - amount, 2) <= 0
+	)
 
 
 def get_refund_plan(order_id: str, amount: float | None = None) -> tuple:
@@ -121,31 +161,49 @@ def get_refund_plan(order_id: str, amount: float | None = None) -> tuple:
 	return payment_entry_doc, refund_amount
 
 
-def submit_refund_payment_entry(order_id: str, payment_entry_doc, refund_amount: float) -> str:
+# //// Neoffice — the refund as ERPNext books it: against the order's credit notes when it was invoiced.
+def submit_refund_payment_entry(
+	order_id: str,
+	payment_entry_doc,
+	refund_amount: float,
+	provider_refund=None,
+	full: bool = False,
+) -> str:
 	with system_user_session():
-		new_payment_entry = frappe.get_doc(
-			{
-				"doctype": "Payment Entry",
-				"payment_type": "Pay",
-				"mode_of_payment": payment_entry_doc.mode_of_payment,
-				"party_type": payment_entry_doc.party_type,
-				"party": payment_entry_doc.party,
-				"company": payment_entry_doc.company,
-				"paid_from": payment_entry_doc.paid_to,
-				"paid_to": payment_entry_doc.paid_from,
-				"paid_amount": refund_amount,
-				# validate_mandatory() runs before set_amounts(), so set_received_amount() never gets
-				# to derive this and the entry cannot insert. Equal currencies make the two the same.
-				"received_amount": refund_amount,
-				"reference_no": payment_entry_doc.reference_no,
-				"reference_date": frappe.utils.nowdate(),
-				"remarks": f"Refund for Sales Order {order_id}",
-			}
-		)
+		# //// Neoffice — an invoiced order's money goes back against its credit notes.
+		new_payment_entry = None
+		if refunds.get_invoices(order_id):
+			if full:
+				refunds.credit_the_rest(order_id)
+			new_payment_entry = refunds.pay_credit_notes(order_id, payment_entry_doc, refund_amount)
+		if not new_payment_entry:
+			# No invoice: the money was an advance on the order, and goes back as one.
+			new_payment_entry = frappe.get_doc(
+				{
+					"doctype": "Payment Entry",
+					"payment_type": "Pay",
+					"mode_of_payment": payment_entry_doc.mode_of_payment,
+					"party_type": payment_entry_doc.party_type,
+					"party": payment_entry_doc.party,
+					"company": payment_entry_doc.company,
+					"paid_from": payment_entry_doc.paid_to,
+					"paid_to": payment_entry_doc.paid_from,
+					"paid_amount": refund_amount,
+					# validate_mandatory() runs before set_amounts(), so set_received_amount() never gets
+					# to derive this and the entry cannot insert. Equal currencies make the two the same.
+					"received_amount": refund_amount,
+					"reference_no": payment_entry_doc.reference_no,
+					"reference_date": frappe.utils.nowdate(),
+					"remarks": f"Refund for Sales Order {order_id}",
+				}
+			)
 		new_payment_entry.insert(ignore_permissions=True)
+		# //// Neoffice — the provider already gave the money back: the entry's own hook must not ask again.
+		if provider_refund:
+			provider_refund.db_set("payment_entry", new_payment_entry.name)
 		new_payment_entry.submit()
 
-	# Fired here too: cancel_order unlinks the capture first, so the Payment Entry hook can't find the order.
+	# Fired here too: an entry that pays no invoice does not lead the Payment Entry hook to the order.
 	order = frappe.db.get_value(
 		"Sales Order", order_id, ["name", "currency", "conversion_rate"], as_dict=True
 	)
@@ -254,29 +312,15 @@ def get_refund_status(order_id: str | int) -> dict:
 	if not payments:
 		return get_refund_refusal(order, _("No payment has been captured for this order yet."))
 
-	capture = payments[0]
-	refund_payment_entries = frappe.get_all(
-		"Payment Entry",
-		filters={
-			"payment_type": "Pay",
-			"reference_no": capture.reference_no,
-			# Gateways reuse reference numbers across parties; an unscoped match pulls in another's refund.
-			"party_type": capture.party_type,
-			"party": capture.party,
-			"company": capture.company,
-			"docstatus": 1,
-		},
-		fields=["paid_amount"],
-	)
+	# //// Neoffice — what came in bounds what may go back, whatever the order is worth.
+	received = flt(sum(flt(payment.paid_amount) for payment in payments), 2)
+	total_refunded = refunds.get_refunded_amount(order_id, payments)
 
-	total_refunded = sum(flt(pe.paid_amount) for pe in refund_payment_entries)
-	payable_total = get_charge_amount(order)
-
-	if total_refunded >= payable_total:
+	if total_refunded >= received:  # //// Neoffice — received money, not the order's total
 		return get_refund_refusal(order, _("This order has already been refunded in full."), total_refunded)
 
 	only_charges = total_refunded >= order.net_total
-	refundable_amount = payable_total - total_refunded
+	refundable_amount = flt(received - total_refunded, 2)  # //// Neoffice
 
 	return {
 		"can_refund": True,
