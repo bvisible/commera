@@ -5,13 +5,14 @@ it would give them that customer's prices and terms, and write their addresses i
 from unittest.mock import patch
 
 import frappe
+from erpnext.selling.doctype.customer.customer import Customer
 from frappe.auth import CookieManager
 from frappe.tests import IntegrationTestCase
 from werkzeug.test import EnvironBuilder
 from werkzeug.wrappers import Request
 
 from commera.api.payments import get_guest_party, save_guest_cart
-from commera.core import _create_party_for_user, create_party, get_party
+from commera.core import _create_party_for_user, get_party
 from commera.tests import ignore_erp_rule_options, test_cart_checkout
 from commera.tests.test_admin_orders import ensure_fiscal_year
 
@@ -160,17 +161,20 @@ class TestGuestCustomer(IntegrationTestCase):
 
 		self.assertEqual(get_party(self.email).name, established)
 
-	# -- the ERP's own rules ----------------------------------------------------------------------
+	# -- the order the two records are written in -------------------------------------------------
 
-	def test_the_shop_makes_no_customer_that_skips_a_field_the_site_requires(self):
-		frappe.db.savepoint("zz_reqd_field")
-		self.addCleanup(frappe.clear_cache, doctype="Customer")
-		from frappe.custom.doctype.property_setter.property_setter import make_property_setter
+	def test_a_site_that_requires_an_email_on_a_new_customer_still_gets_its_shoppers(self):
+		"""neoffice_theme refuses a new customer without an email, and steps aside for ignore_mandatory: the
+		shop writes the customer first and its contact, which carries the email, right after."""
+		original = Customer.validate
 
-		make_property_setter("Customer", "tax_id", "reqd", 1, "Check", validate_fields_for_doctype=False)
-		frappe.clear_cache(doctype="Customer")
+		def require_an_email(customer):
+			original(customer)
+			if customer.is_new() and not customer.flags.ignore_mandatory and not customer.email_id:
+				frappe.throw("A customer needs an email address")
 
-		with self.assertRaises(frappe.MandatoryError):
-			create_party(self.email, "ZZ Guest")
+		with patch.object(Customer, "validate", require_an_email):
+			guest = get_guest_party(self.email)[0]
+			account = self.account_customer()
 
-		self.assertFalse(frappe.db.exists("Contact Email", {"email_id": self.email}))
+		self.assertNotEqual(guest, account)

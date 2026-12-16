@@ -207,7 +207,9 @@ def create_party(
 			GUEST_CHECKOUT_FIELD: 0 if portal_user else 1,
 		}
 	)
-	# //// Neoffice — upstream sets ignore_mandatory: the ERP's required fields, the site's own included, hold here.
+	# //// Neoffice — upstream's flag stays: the theme requires an email on a new customer and waits for this flag,
+	# //// because the contact that carries the email is written right after, as the ERP's own shop code does.
+	customer.flags.ignore_mandatory = True
 	customer.insert(ignore_permissions=True)
 	if portal_user:
 		add_portal_user_after_linking_contacts(customer, portal_user)
@@ -221,7 +223,8 @@ def create_party(
 		contact_fields["last_name"] = last_name
 	contact.update(contact_fields)
 	contact.append("links", {"link_doctype": "Customer", "link_name": customer.name})
-	# //// Neoffice — no ignore_mandatory on the contact either.
+	# //// Neoffice — see the customer above.
+	contact.flags.ignore_mandatory = True
 	contact.insert(ignore_permissions=True, set_name=get_long_contact_name(contact))
 
 	return customer, contact
