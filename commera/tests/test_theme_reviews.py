@@ -73,6 +73,8 @@ class TestThemeReviews(ProductDetailPriceTestCase):
 
 		self.assertIn("No reviews yet.", html)
 		self.assertIn("Sign in to write a review", html)
+		# Signing in from here brings the customer back to the product.
+		self.assertIn("$dispatch('open-auth', { redirect: window.location.pathname })", html)
 		self.assertNotIn("Submit Review", html)
 
 	def test_a_signed_in_customer_gets_the_form(self):
