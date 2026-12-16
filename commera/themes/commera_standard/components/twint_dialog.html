@@ -2,6 +2,8 @@
 <style>
 	[data-twint-dialog] .twint-dialog { max-width: 760px !important; }
 	[data-twint-dialog] h3 { font-size: 1.25rem; font-weight: 600; }
+	/* The payments styles leave the cross with no height: a finger needs a target. */
+	[data-twint-dialog] .twint-dialog .close-btn { width: 44px; height: 44px; font-size: 36px; line-height: 1; flex: none; }
 	[data-twint-dialog] .instruction-step img, [data-twint-dialog] .company-logo img { margin-inline: auto; }
 	[data-twint-dialog] .twint-actions { display: flex; flex-wrap: wrap; justify-content: center; gap: .75rem; margin-top: 1rem; }
 	[data-twint-dialog] .twint-app { background: #ff0039; border-color: #ff0039; color: #fff; }
