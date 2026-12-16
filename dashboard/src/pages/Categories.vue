@@ -165,7 +165,7 @@ useCreateQuery(() => addCategory())
         <Button :label="__('Collapse all')" icon-left="lucide-chevrons-down-up" @click="foldAll" />
       </template>
     </div>
-    <p v-if="rights.write && tree.roots.length && !kept" class="mt-2 text-sm text-ink-gray-5">
+    <p v-if="rights.write && tree.roots.length && !kept" class="mt-2 hidden text-sm text-ink-gray-5 sm:block">
       {{ __('Drag a category by its handle to move it, or use Alt and the arrow keys.') }}
     </p>
 

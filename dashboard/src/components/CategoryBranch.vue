@@ -64,12 +64,12 @@ function arrow(event, name) {
         role="treeitem"
         :aria-expanded="tree.children.get(name).length ? !folded.has(name) : undefined"
         class="relative"
-        :class="level ? 'ps-3' : ''"
+        :class="level ? 'ps-1 sm:ps-3' : ''"
       >
         <!-- the elbow from the guide line of the category above -->
         <span
           v-if="level"
-          class="pointer-events-none absolute start-0 top-6 w-3 border-t border-outline-gray-2"
+          class="pointer-events-none absolute start-0 top-6 w-1 border-t border-outline-gray-2 sm:w-3"
           aria-hidden="true"
         />
         <div
@@ -95,14 +95,14 @@ function arrow(event, name) {
           />
           <span v-else class="size-7 shrink-0" />
 
-          <!-- A span, not a button: Firefox does not start a drag from a button. No drag under a search. -->
+          <!-- A span, not a button: Firefox drags no button. A phone moves through the menu; no drag under a search. -->
           <span
             v-if="rights.write && !kept"
             role="button"
             tabindex="0"
             :draggable="!busy"
             :data-grip="name"
-            class="flex h-7 w-5 shrink-0 cursor-grab items-center justify-center rounded text-ink-gray-4 hover:text-ink-gray-7"
+            class="hidden h-7 w-5 shrink-0 cursor-grab items-center justify-center rounded text-ink-gray-4 hover:text-ink-gray-7 sm:flex"
             :aria-label="__('Move {0}', [tree.byName.get(name).title], 'Shop category')"
             :title="__('Drag to move')"
             @dragstart="lift($event, name)"
@@ -152,12 +152,16 @@ function arrow(event, name) {
             <p class="text-sm text-ink-gray-5">
               <template v-if="tree.byName.get(name).holder">{{ __('Only holds categories') }} · </template>
               {{ itemsSaid(tree.byName.get(name).items) }}
+              <span v-if="tree.byName.get(name).shown && !tree.byName.get(name).reachable" class="sm:hidden">
+                · {{ __('Out of reach', null, 'Shop category') }}
+              </span>
             </p>
           </div>
 
           <Badge
             v-if="tree.byName.get(name).shown && !tree.byName.get(name).reachable"
             theme="orange"
+            class="hidden sm:inline-flex"
             :label="__('Out of reach', null, 'Shop category')"
             :title="__('A category above it is hidden: visitors cannot reach it.')"
           />
@@ -179,7 +183,7 @@ function arrow(event, name) {
 
         <CategoryBranch
           v-if="tree.children.get(name).length && (kept || !folded.has(name))"
-          class="ms-4 border-s border-outline-gray-2"
+          class="ms-3 border-s border-outline-gray-2 sm:ms-4"
           :names="tree.children.get(name)"
           :tree="tree"
           :kept="kept"
