@@ -33,7 +33,7 @@ from commera.shipping.pricing import get_enabled_services
 from commera.shipping.rule_services import create_missing_rule_services
 from commera.storefront_cache import bump_catalog, bump_theme
 from commera.utils import DEFAULT_PAGE_SIZE, PAGE_SIZE_OPTIONS, get_fulfilment_status
-from commera.webshop_catalog import content, listing, preflight, ranking, slug, trust
+from commera.webshop_catalog import content, coupons, listing, preflight, ranking, slug, trust
 
 # //// Neoffice — "shipping": the shop's Shipping Rules become its delivery options.
 STEPS = (
@@ -46,6 +46,7 @@ STEPS = (
 	"redirects",
 	"orders",
 	"reviews",
+	"codes",
 )
 THEME_SETTINGS = "Commera Standard Settings"
 CARD_SETTINGS = "Commera Gift Card Settings"
@@ -1436,6 +1437,7 @@ def undo_redirects(journal: dict) -> dict:
 RUNNERS = {
 	"orders": run_orders,
 	"reviews": run_reviews,
+	"codes": lambda journal, included, left_out: coupons.run_codes(journal),
 	"redirects": run_redirects,
 	"settings": run_settings,
 	"products": run_products,
@@ -1549,6 +1551,7 @@ def undo_publication(journal: dict) -> dict:
 
 
 UNDO = {
+	"codes": coupons.undo_codes,  # //// Neoffice
 	"orders": undo_orders,
 	"reviews": undo_reviews,
 	"redirects": undo_redirects,

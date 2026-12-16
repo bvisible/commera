@@ -67,7 +67,25 @@ def get_empty_report() -> dict:
 		"contents": {},
 		"blocked_products": 0,
 		"ready_products": 0,
+		"payment_methods_not_carried": [],
 	}
+
+
+def get_dropped_payment_methods() -> list[str]:
+	"""The old shop's ways to pay that Commera does not have (PayPal): to replace before the switch."""
+	if not frappe.db.exists("DocType", "Webshop Payment Method"):
+		return []
+	rows = frappe.get_all(
+		"Webshop Payment Method",
+		filters={"parenttype": "Webshop Settings"},
+		pluck="payment_gateway_account",
+	)
+	if not (accounts := [name for name in rows if name]):
+		return []
+	gateways = frappe.get_all(
+		"Payment Gateway Account", filters={"name": ["in", accounts]}, pluck="payment_gateway"
+	)
+	return sorted({gateway for gateway in gateways if "paypal" in cstr(gateway).lower()})
 
 
 def get_preflight_report() -> dict:
@@ -77,6 +95,7 @@ def get_preflight_report() -> dict:
 		return report
 
 	report["webshop_installed"] = True
+	report["payment_methods_not_carried"] = get_dropped_payment_methods()
 	website_items = get_published_website_items()
 	report["published_items"] = len(website_items)
 	if not website_items:
@@ -386,6 +405,10 @@ def render_report(report: dict) -> str:
 		f"{products['sizes']} sellable sizes, {products['pages']} colour pages for the products nothing blocks.",
 		f"{report['ready_products']} products ready, {report['blocked_products']} blocked.",
 	]
+	if dropped := report["payment_methods_not_carried"]:
+		lines.append(
+			f"Ways to pay Commera does not have, to replace before the switch: {', '.join(dropped)}."
+		)
 	for title, bucket in (("Blockers", report["blockers"]), ("Warnings", report["warnings"])):
 		if not bucket:
 			continue

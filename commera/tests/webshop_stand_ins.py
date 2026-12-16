@@ -84,6 +84,11 @@ STAND_INS = {
 		],
 	),
 	"Gift Card Amount": (False, False, [("amount", "Currency", None)]),
+	"Webshop Payment Method": (
+		True,
+		False,
+		[("payment_gateway_account", "Link", "Payment Gateway Account")],
+	),
 	"Webshop Settings": (
 		False,
 		True,
@@ -125,6 +130,7 @@ STAND_INS = {
 			("show_loyalty_points_for_guests", "Check", None),
 			("number_of_valid_months", "Int", None),
 			("gift_card_notification", "Link", "Notification"),
+			("payment_methods", "Table", "Webshop Payment Method"),
 		],
 	),
 }

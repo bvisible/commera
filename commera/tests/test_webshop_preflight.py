@@ -374,6 +374,20 @@ class TestPreflightWarningsAndContents(StandInTestCase):
 		self.assertEqual(get_preflight_report()["contents"]["image_focus"], 1)
 
 
+class TestPreflightPayments(StandInTestCase):
+	def test_paypal_of_the_old_shop_is_named_to_replace(self):
+		for name, gateway in (("ZZ PayPal account", "PayPal ZZ"), ("ZZ Card account", "Stripe ZZ")):
+			values = {"doctype": "Payment Gateway Account", "name": name, "payment_gateway": gateway}
+			frappe.get_doc(values).db_insert()
+		webshop = frappe.get_doc("Webshop Settings")
+		for name in ("ZZ PayPal account", "ZZ Card account"):
+			webshop.append("payment_methods", {"payment_gateway_account": name})
+		webshop.flags.ignore_links = True
+		webshop.save()
+
+		self.assertEqual(get_preflight_report()["payment_methods_not_carried"], ["PayPal ZZ"])
+
+
 class TestPreflightIsReadOnly(StandInTestCase):
 	def test_the_report_runs_no_write_statement(self):
 		template, variants = self.make_template()
