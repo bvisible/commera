@@ -23573,3 +23573,7 @@ msgstr "Diese Bestellung kann nicht online storniert werden. Bitte kontaktieren 
 # //// Neoffice
 msgid "This customer has money tied to no order and no invoice: {0}. Reconcile it in ERPNext, then try again."
 msgstr "Dieser Kunde hat einen Betrag, der weder einer Bestellung noch einer Rechnung zugeordnet ist: {0}. Gleichen Sie ihn in ERPNext ab und versuchen Sie es dann erneut."
+
+# //// Neoffice
+msgid "Freed by a Cancelled Order"
+msgstr "Freigegeben durch eine stornierte Bestellung"

@@ -1362,6 +1362,43 @@ class TestOrderRefunds(IntegrationTestCase):
 		with self.assertRaisesRegex(frappe.ValidationError, "contact the shop"):
 			cancel_order(sales_order.name)
 
+	# //// Neoffice — what a cancel frees from a shared transfer stays that order's, never an allowance.
+	def cancel_one_order_of_a_shared_transfer(self) -> tuple:
+		"""One transfer for two orders, one of them cancelled by its shopper: its part is freed and given back."""
+		first = make_test_sales_order()
+		second = self.second_order_of(first)
+		later = self.second_order_of(first)
+		self.pay_orders_by_bank([first, second])
+		transfer = frappe.db.get_value("Payment Entry Reference", {"reference_name": first.name}, "parent")
+		self.act_as_shopper_of(first)
+		cancel_order(first.name)
+		frappe.set_user("Administrator")
+		return later, transfer
+
+	def test_money_freed_by_a_cancel_covers_no_untied_refund(self):
+		later, _transfer = self.cancel_one_order_of_a_shared_transfer()
+		sales_order = self.make_paid_order(later)
+		half = flt(sales_order.grand_total) / 2
+		note = self.return_one_unit(sales_order)
+		self.refund_by_journal(note, half)
+		self.amend("Sales Invoice", note)
+		self.act_as(COMMERA_ADMIN)
+
+		with self.assertRaisesRegex(frappe.ValidationError, "tied to no order"):
+			create_refund_payment_entry(sales_order.name, amount=half)
+
+	def test_money_freed_by_a_cancel_explains_no_later_receipt(self):
+		later, transfer = self.cancel_one_order_of_a_shared_transfer()
+		yesterday = frappe.utils.add_days(later.transaction_date, -1)
+		old = {"posting_date": yesterday, "modified": yesterday}  # as a transfer of long ago
+		frappe.db.set_value("Payment Entry", transfer, old, update_modified=False)
+		self.bill_at_the_desk(later)
+		self.receive_on_account(later, flt(later.grand_total))
+		self.act_as_shopper_of(later)
+
+		with self.assertRaisesRegex(frappe.ValidationError, "contact the shop"):
+			cancel_order(later.name)
+
 	def test_money_on_account_from_before_the_order_holds_nothing(self):
 		sales_order = self.make_paid_order()
 		yesterday = frappe.utils.add_days(sales_order.transaction_date, -1)

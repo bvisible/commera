@@ -23643,3 +23643,7 @@ msgstr "Questo ordine non può essere annullato online. La preghiamo di contatta
 # //// Neoffice
 msgid "This customer has money tied to no order and no invoice: {0}. Reconcile it in ERPNext, then try again."
 msgstr "Questo cliente ha un importo non collegato a nessun ordine né a nessuna fattura: {0}. Lo riconcili in ERPNext, poi riprovi."
+
+# //// Neoffice
+msgid "Freed by a Cancelled Order"
+msgstr "Liberato da un ordine annullato"

@@ -63,6 +63,7 @@ def cancel_held_order(order_id: str):  # //// Neoffice — upstream's cancel_ord
 		# Ownership is checked above. ERPNext's get_item_details checks Item permission directly on
 		# submit, which a shopper lacks and ignore_permissions does not reach.
 		with system_user_session():
+			refunds.note_freed_money(order_id)  # //// Neoffice — what the cancel detaches stays this order's
 			if order_doc.docstatus == 1:
 				order_doc.cancel()
 			elif order_doc.docstatus == 0:

@@ -5,7 +5,6 @@
 Callers authorize access first and run the writing calls inside system_user_session().
 """
 
-from collections import defaultdict  # //// Neoffice
 from contextlib import contextmanager
 from functools import partial
 
@@ -17,7 +16,7 @@ from frappe import _
 from frappe.query_builder.functions import Sum  # //// Neoffice
 from frappe.utils import cint, flt, fmt_money, get_site_path, nowdate, sha256_hash
 
-from commera.commera_b2b.customizations import SALES_ORDER_FIELD
+from commera.commera_b2b.customizations import FREED_AMOUNT_FIELD, SALES_ORDER_FIELD
 from commera.commera_loyalty.orders import get_card_accounts, give_card_back_against
 from commera.commera_swiss_payments.bridge import send_to_the_shop
 from commera.compat import make_sales_return
@@ -405,9 +404,8 @@ def require_no_loose_money(order):
 	from before the order was kept on it, a transfer for several orders or a journal entry ERPNext detached may
 	be this order's. Giving back or cancelling then would leave it unpaid, or pay it twice."""
 	loose = [*get_loose_payments(order), *get_loose_journals(order)]
-	untied = sum(flt(row.amount) for row in loose)  # what came in counts up, what went back counts down
-	# A cancel frees its order's money from a shared transfer: what was given back then stands against it.
-	if -CENT <= untied <= get_freed_money_given_back(order) + CENT:
+	# What came in counts up and what went back counts down: a payment given back by hand cancels itself out.
+	if abs(sum(flt(row.amount) for row in loose)) <= CENT:
 		return
 	if not frappe.has_permission("Payment Entry"):
 		frappe.throw(_("This order cannot be cancelled online. Please contact the shop."))
@@ -417,36 +415,45 @@ def require_no_loose_money(order):
 	frappe.throw(message.format(", ".join(row.name for row in loose)))
 
 
-def get_customer_entries(order, or_filters=None, **filters) -> list:
-	"""The customer's submitted payment entries that hold money against no document."""
-	filters.update(
-		party_type="Customer",
-		party=order.customer,
-		company=order.company,
-		docstatus=1,
-		unallocated_amount=[">", 0],
-		payment_type=["in", ["Receive", "Pay"]],
-	)
-	fields = ["name", "payment_type", "unallocated_amount", SALES_ORDER_FIELD]
-	rows = frappe.get_all("Payment Entry", filters=filters, or_filters=or_filters, fields=fields)
-	for row in rows:
-		row.amount = flt(row.unallocated_amount) * (1 if row.payment_type == "Receive" else -1)
-	return rows
-
-
 def get_loose_payments(order) -> list:
+	filters = {
+		"party_type": "Customer",
+		"party": order.customer,
+		"company": order.company,
+		"docstatus": 1,
+		"payment_type": ["in", ["Receive", "Pay"]],
+		"unallocated_amount": [">", 0],
+		SALES_ORDER_FIELD: ["is", "not set"],
+	}
 	# Booked since the order, or detached since then: ERPNext stamps an entry it unlinks.
 	since = [["posting_date", ">=", order.transaction_date], ["modified", ">=", order.creation]]
-	return get_customer_entries(order, or_filters=since, **{SALES_ORDER_FIELD: ["is", "not set"]})
+	fields = ["name", "payment_type", "unallocated_amount", FREED_AMOUNT_FIELD]
+	rows = frappe.get_all("Payment Entry", filters=filters, or_filters=since, fields=fields)
+	for row in rows:
+		if row.payment_type == "Pay":
+			row.amount = -flt(row.unallocated_amount)
+		else:
+			row.amount = max(flt(row.unallocated_amount) - flt(row.get(FREED_AMOUNT_FIELD)), 0)
+	return [row for row in rows if abs(row.amount) > CENT]
 
 
-def get_freed_money_given_back(order) -> float:
-	"""What went back for cancelled orders beyond the money still booked to them."""
-	given = defaultdict(float)
-	for row in get_customer_entries(order, **{SALES_ORDER_FIELD: ["is", "set"]}):
-		given[row.get(SALES_ORDER_FIELD)] -= row.amount
-	filters = {"name": ["in", list(given) or [""]], "docstatus": 2}
-	return sum(max(given[name], 0) for name in frappe.get_all("Sales Order", filters=filters, pluck="name"))
+def note_freed_money(order_id: str):
+	"""Before the order's cancel: what an entry of several orders, or of none, holds for this one is about to be
+	freed from it, and stays this order's. Kept on the entry, so that it is not taken for another order's."""
+	filters = {
+		"reference_doctype": "Sales Order",
+		"reference_name": order_id,
+		"docstatus": 1,
+		"allocated_amount": [">", 0],
+	}
+	for row in frappe.get_all(
+		"Payment Entry Reference", filters=filters, fields=["parent", "allocated_amount"]
+	):
+		fields = [SALES_ORDER_FIELD, FREED_AMOUNT_FIELD]
+		entry = frappe.db.get_value("Payment Entry", row.parent, fields, as_dict=True)
+		if entry.get(SALES_ORDER_FIELD) != order_id:
+			freed = flt(entry.get(FREED_AMOUNT_FIELD)) + flt(row.allocated_amount)
+			frappe.db.set_value("Payment Entry", row.parent, FREED_AMOUNT_FIELD, freed, update_modified=False)
 
 
 def get_loose_journals(order) -> list:

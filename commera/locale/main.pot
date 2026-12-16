@@ -27198,3 +27198,7 @@ msgstr ""
 # //// Neoffice
 msgid "This customer has money tied to no order and no invoice: {0}. Reconcile it in ERPNext, then try again."
 msgstr ""
+
+# //// Neoffice
+msgid "Freed by a Cancelled Order"
+msgstr ""
