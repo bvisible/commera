@@ -362,7 +362,8 @@ class TestMixedOrderStatus(IntegrationTestCase):
 		self.book_parcel(sales_order, "Delivered")
 		self.assertEqual(self.status_of(sales_order), "Delivered")
 		self.assertEqual(self.status_of(sales_order), "Delivered")
-		self.assertEqual(self.fired_events(sales_order), ["order_fulfilled", "order_delivered", "order_paid"])
+		# //// Neoffice — delivery brings no money in: order_paid comes when the shop records it.
+		self.assertEqual(self.fired_events(sales_order), ["order_fulfilled", "order_delivered"])
 
 	def test_the_store_carrier_parcel_is_not_read_as_the_supplier_parcel(self):
 		sales_order = self.make_mixed_order()
@@ -375,7 +376,8 @@ class TestMixedOrderStatus(IntegrationTestCase):
 		deliver(sales_order)
 		self.mark_supplier_lines_received(sales_order)
 		self.assertEqual(self.status_of(sales_order), "Delivered")
-		self.assertEqual(self.fired_events(sales_order), ["order_fulfilled", "order_delivered", "order_paid"])
+		# //// Neoffice — delivery brings no money in: order_paid comes when the shop records it.
+		self.assertEqual(self.fired_events(sales_order), ["order_fulfilled", "order_delivered"])
 
 	def test_a_drop_ship_only_order_follows_its_supplier_parcel(self):
 		sales_order = make_drop_ship_order()

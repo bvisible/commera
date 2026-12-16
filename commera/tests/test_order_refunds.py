@@ -6,6 +6,7 @@
 from unittest.mock import patch
 
 import frappe
+from frappe.core.doctype.user_permission.test_user_permission import create_user  # //// Neoffice
 from frappe.tests import IntegrationTestCase
 from frappe.utils.data import flt
 from frappe.utils.file_lock import release_document_locks
@@ -17,6 +18,7 @@ from commera.api.orders import (
 	get_sales_order_refund_status,
 )
 from commera.api.payments import create_sales_invoice
+from commera.roles import COMMERA_ADMIN  # //// Neoffice
 from commera.tests.test_admin_orders import COMPANY, make_test_sales_order
 from commera.utils import get_rounded_or_grand_total
 
@@ -138,6 +140,33 @@ class TestOrderRefunds(IntegrationTestCase):
 
 		self.assertFalse(status["can_refund"])
 		self.assertIn("no payment", status["reason"].lower())
+
+	def act_as(self, role: str):
+		email = f"zz-refund-{frappe.scrub(role)}@example.com"
+		create_user(email, role)
+		frappe.set_user(email)
+		self.addCleanup(frappe.set_user, "Administrator")
+
+	# //// Neoffice — writing an order was enough to pay its money back.
+	def test_writing_an_order_is_not_enough_to_refund_it(self):
+		sales_order = self.make_paid_order()
+		self.act_as("Sales User")
+		self.assertTrue(frappe.has_permission("Sales Order", ptype="write", doc=sales_order.name))
+
+		with self.assertRaises(frappe.PermissionError):
+			create_refund_payment_entry(sales_order.name)
+
+		refunds = {"payment_type": "Pay", "reference_no": self.gateway_reference, "docstatus": 1}
+		self.assertFalse(frappe.db.exists("Payment Entry", refunds))
+
+	# //// Neoffice
+	def test_the_shop_admin_refunds_as_it_records_payments(self):
+		sales_order = self.make_paid_order()
+		self.act_as(COMMERA_ADMIN)
+
+		entry = create_refund_payment_entry(sales_order.name)
+
+		self.assertEqual(frappe.db.get_value("Payment Entry", entry, "docstatus"), 1)
 
 	def test_a_full_refund_creates_a_matching_pay_payment_entry(self):
 		sales_order = self.make_paid_order()

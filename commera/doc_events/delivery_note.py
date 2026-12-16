@@ -18,7 +18,10 @@ def create_credit_notes(return_note):
 	if not returned_qty:
 		return
 
+	# //// Neoffice — a line billed on two invoices was credited on each: every invoice takes what is left.
 	for invoice_name in get_invoices_for_order_lines(list(returned_qty)):
+		if not any(returned_qty.values()):
+			break
 		with system_user_session():
 			save_credit_note(invoice_name, returned_qty)
 
@@ -35,15 +38,21 @@ def get_invoices_for_order_lines(so_details: list) -> list:
 		.where(sales_invoice_item.so_detail.isin(so_details))
 		.where(sales_invoice.docstatus == 1)
 		.where(sales_invoice.is_return == 0)
+		.orderby(sales_invoice.creation)  # //// Neoffice — the oldest invoice is credited first
 	).run(as_dict=True)
 	return [row.name for row in rows]
 
 
 def save_credit_note(invoice_name: str, returned_qty: dict):
+	"""Credits this invoice and takes what it credited out of `returned_qty`."""  # //// Neoffice
 	invoice = frappe.get_doc("Sales Invoice", invoice_name)
+	# //// Neoffice — an invoice with nothing left to credit on these lines is skipped before ERPNext is asked.
+	if not get_lines_left_to_credit(invoice, returned_qty):
+		return None
 	credit_note = make_sales_return(invoice_name)
 
-	credit_note.items = [item for item in credit_note.items if item.so_detail in returned_qty]
+	# //// Neoffice — an invoice with nothing left is not credited again.
+	credit_note.items = [item for item in credit_note.items if returned_qty.get(item.so_detail)]
 	for item in credit_note.items:
 		item.qty = -min(returned_qty[item.so_detail], abs(flt(item.qty)))
 	if not credit_note.items:
@@ -66,4 +75,23 @@ def save_credit_note(invoice_name: str, returned_qty: dict):
 	credit_note.flags.ignore_permissions = True
 	credit_note.insert()
 	credit_note.submit()
+	# //// Neoffice
+	for item in credit_note.items:
+		returned_qty[item.so_detail] = flt(returned_qty[item.so_detail] + flt(item.qty), 6)
 	return credit_note
+
+
+# //// Neoffice
+def get_lines_left_to_credit(invoice, returned_qty: dict) -> list:
+	rows = [row for row in invoice.items if returned_qty.get(row.so_detail)]
+	if not rows:
+		return []
+	credited = frappe.get_all(
+		"Sales Invoice Item",
+		filters={"sales_invoice_item": ("in", [row.name for row in rows]), "docstatus": 1},
+		fields=["sales_invoice_item", "qty"],
+	)
+	back = {}
+	for line in credited:
+		back[line.sales_invoice_item] = back.get(line.sales_invoice_item, 0) + abs(flt(line.qty))
+	return [row for row in rows if flt(row.qty) - back.get(row.name, 0) > 0]

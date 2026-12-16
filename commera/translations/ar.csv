@@ -4186,3 +4186,6 @@ Value at selling price,القيمة بسعر البيع
 "What your website earned, and what came back off the top. {0}.",ما حققه موقعك الإلكتروني من أرباح، وما أُعيد منه. {0}.
 Website customers,عملاء الموقع الإلكتروني
 People who order or create an account on your website show up here.,يظهر هنا الأشخاص الذين يُجرون طلباً أو ينشئون حساباً على موقعك الإلكتروني.
+"This order is paid on delivery: once delivered, it can be refunded when its payment is recorded.",يُدفع هذا الطلب عند التسليم: بعد التسليم، يمكن استرداد قيمته عند تسجيل دفعته.
+Set a bank account for {0} before recording a payment by {1}.,عيّن حسابًا بنكيًا لـ {0} قبل تسجيل دفعة عبر {1}.
+{0} clearing account,حساب انتظار {0}

@@ -8,6 +8,7 @@ from commera.compat import make_delivery_note, make_sales_invoice
 from commera.doc_events.delivery_note import save_credit_note
 from commera.tests.test_admin_orders import (
 	ITEM_RATE,
+	acting_as,  # //// Neoffice
 	get_company_account,
 	make_shipping_rule,
 	make_test_sales_order,
@@ -130,6 +131,24 @@ class TestReturnCreditNotes(IntegrationTestCase):
 			[flt(note.outstanding_amount) for note in credit_notes],
 			[flt(note.grand_total) for note in credit_notes],
 		)
+
+	# //// Neoffice — a line billed on two invoices was credited on each of them.
+	def test_a_line_billed_on_two_invoices_is_credited_once(self):
+		sales_order = make_order()
+		invoices = []
+		for _unit in range(2):
+			sales_invoice = make_sales_invoice(sales_order.name)
+			sales_invoice.items[0].qty = 1
+			sales_invoice.insert()
+			sales_invoice.submit()
+			invoices.append(sales_invoice)
+
+		delivery_note = ship(sales_order)
+		with acting_as("warehouse"):
+			return_items(delivery_note, 1)
+
+		credited = [note for sales_invoice in invoices for note in get_credit_notes(sales_invoice)]
+		self.assertEqual([flt(note.items[0].qty) for note in credited], [-1])
 
 	def test_a_return_on_an_order_with_no_invoice_makes_no_credit_note(self):
 		sales_order = make_order()

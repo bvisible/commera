@@ -2,6 +2,7 @@ import frappe
 from frappe import _
 from frappe.utils import flt
 
+from commera.compat import make_delivery_return  # //// Neoffice
 from commera.core import latest_committed_reads, system_user_session
 from commera.order_access import is_shoppers_order
 from commera.utils import can_return, validate_document_access
@@ -42,7 +43,8 @@ def return_items(sales_order_id: str, items: list | str):
 		frappe.throw(_("Some of these items have already been returned."))
 
 	item_map = {item["item_code"]: item for item in items}
-	delivered_notes = frappe.get_all(
+	# //// Neoffice — the delivered lines, not the notes.
+	delivered_lines = frappe.get_all(
 		"Delivery Note Item",
 		filters={
 			"against_sales_order": sales_order_id,
@@ -50,61 +52,64 @@ def return_items(sales_order_id: str, items: list | str):
 			"docstatus": 1,
 			"qty": [">", 0],
 		},
-		fields=["parent", "item_code"],
-		order_by="creation asc",
+		# //// Neoffice — each line with its quantity, in delivery order.
+		fields=["name", "parent", "item_code", "qty"],
+		order_by="creation asc, idx asc",
 	)
-	if not delivered_notes:
+	# //// Neoffice — no line delivered.
+	if not delivered_lines:
 		frappe.throw(_("No Delivery Note found for this Sales Order."))
 
-	note_names = list(dict.fromkeys(row.parent for row in delivered_notes if row.item_code in item_map))
-	if not note_names:
+	# //// Neoffice — a line shipped in two deliveries was returned once per delivery: 2 back for 1 asked.
+	plan = plan_return(delivered_lines, item_map)
+	if not plan:
 		frappe.throw(_("None of the items to return were found in the original Delivery Note."))
+	# //// Neoffice — one quantity per delivery line.
 
-	return_notes = [make_return_note(frappe.get_doc("Delivery Note", name), item_map) for name in note_names]
 	with system_user_session():
-		for return_note in return_notes:
-			return_note.insert(ignore_permissions=True)
+		# //// Neoffice — one return note per delivery, each with its own share.
+		for note_name, quantities in plan.items():
+			make_return_note(note_name, quantities, item_map).insert(ignore_permissions=True)
 
 	return {"success": True}
 
 
-def make_return_note(original_dn, item_map: dict):
-	return_dn = frappe.copy_doc(original_dn)
-	return_dn.docstatus = 0
-	return_dn.set("is_return", 1)
-	return_dn.set("return_against", original_dn.name)
-	return_dn.set("items", [])
-	for item in original_dn.items:
-		if item.item_code in item_map:
-			meta = item_map[item.item_code]
-			return_dn.append(
-				"items",
-				{
-					"item_code": item.item_code,
-					"qty": -get_return_qty(item, meta.get("qty")),
-					"against_sales_order": item.against_sales_order,
-					"so_detail": item.so_detail,
-					"dn_detail": item.name,
-					"price_list_rate": item.price_list_rate,
-					"rate": item.rate,
-					"warehouse": item.warehouse,
-					"is_free_item": item.is_free_item,
-					"custom_reason_for_return": meta.get("reason"),
-					"custom_return_remarks": meta.get("comment"),
-				},
-			)
-	return return_dn
+# //// Neoffice
+def plan_return(delivered_lines: list, item_map: dict) -> dict:
+	"""{delivery note: {its line: units to take back}}, each asked quantity taken once, oldest delivery first."""
+	plan = {}
+	for item_code, meta in item_map.items():
+		lines = [line for line in delivered_lines if line.item_code == item_code]
+		if not lines:
+			continue
+		left = get_return_qty(item_code, sum(flt(line.qty) for line in lines), meta.get("qty"))
+		for line in lines:
+			taken = min(left, flt(line.qty))
+			if taken > 0:
+				plan.setdefault(line.parent, {})[line.name] = taken
+				left = flt(left - taken, 6)
+	return plan
 
 
-def get_return_qty(delivered_item, requested_qty) -> float:
+# //// Neoffice — ERPNext's own return mapping keeps the unit, the batch and the serials of each line.
+def make_return_note(delivery_note: str, quantities: dict, item_map: dict):
+	return_note = make_delivery_return(delivery_note)
+	return_note.items = [row for row in return_note.items if row.dn_detail in quantities]
+	for index, row in enumerate(return_note.items, start=1):
+		meta = item_map[row.item_code]
+		row.idx = index
+		row.qty = -quantities[row.dn_detail]
+		row.custom_reason_for_return = meta.get("reason")
+		row.custom_return_remarks = meta.get("comment")
+	return return_note
+
+
+# //// Neoffice — the limit counts every delivery of the item.
+def get_return_qty(item_code: str, delivered_qty: float, requested_qty) -> float:
 	if requested_qty in (None, ""):
-		return flt(delivered_item.qty)
-	if not 0 < flt(requested_qty) <= flt(delivered_item.qty):
-		frappe.throw(
-			_("Return between 1 and {0} of {1}.").format(
-				f"{flt(delivered_item.qty):g}", delivered_item.item_code
-			)
-		)
+		return flt(delivered_qty)
+	if not 0 < flt(requested_qty) <= flt(delivered_qty):
+		frappe.throw(_("Return between 1 and {0} of {1}.").format(f"{flt(delivered_qty):g}", item_code))
 	return flt(requested_qty)
 
 

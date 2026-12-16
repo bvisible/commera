@@ -1331,14 +1331,10 @@ def invoice_cod_order(sales_order_name: str):
 	if frappe.db.exists("Sales Invoice Item", {"sales_order": sales_order.name, "docstatus": ["<", 2]}):
 		return
 
+	# //// Neoffice — delivery bills the order, it does not bring the money in: the courier's cash or remittance
+	# //// is recorded when it arrives (record_payment), which is when the order is paid.
 	with print_language(sales_order.language), system_user_session(), skip_auto_item_price():
-		create_sales_invoice(
-			sales_order,
-			COD_PAYMENT_MODE,
-			flt(sales_order.rounded_total or sales_order.grand_total),
-			sales_order.name,
-		)
-	fire_event("order_paid", "Sales Order", sales_order.name)
+		create_sales_invoice(sales_order, COD_PAYMENT_MODE, 0, sales_order.name)
 
 
 def add_billing_address(party_name, address):

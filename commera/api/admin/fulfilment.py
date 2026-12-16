@@ -35,11 +35,13 @@ PAYMENT_REMARK_PREFIX = "Commera payment · "
 PAYMENT_MODE_FALLBACKS = {
 	"Cash": ("Cash", COD_PAYMENT_MODE),
 	"Cash on delivery": (COD_PAYMENT_MODE, "Cash"),
-	"UPI": ("UPI", "Bank Transfer", "Cash", COD_PAYMENT_MODE),
-	"UPI on delivery": ("UPI", COD_PAYMENT_MODE, "Cash"),
-	"Bank transfer": ("Bank Transfer", "Wire Transfer", "Bank Draft", "Cash"),
-	"Courier remittance": ("Bank Transfer", "Wire Transfer", COD_PAYMENT_MODE, "Cash"),
+	# //// Neoffice — money that goes to the bank never falls back to the cash drawer.
+	"UPI": ("UPI", "Bank Transfer"),
+	"UPI on delivery": ("UPI", "Bank Transfer"),
+	"Bank transfer": ("Bank Transfer", "Wire Transfer", "Bank Draft"),
+	"Courier remittance": ("Bank Transfer", "Wire Transfer"),
 }
+CASH_METHODS = ("Cash", "Cash on delivery")  # //// Neoffice
 
 HOLD_REASONS = (
 	"Waiting for stock",
@@ -1358,10 +1360,12 @@ def ensure_sales_invoice(order, paid_amount=0):
 
 def resolve_mode_of_payment(display_method: str, company: str) -> tuple[str | None, str | None, str | None]:
 	"""Find the best matching Mode of Payment with a configured account for the company."""
+	# //// Neoffice — only cash methods fall back to the cash modes and the cash account.
+	is_cash = display_method in (*CASH_METHODS, COD_PAYMENT_MODE, _("Cash"))
+	cash_modes = ("Cash", COD_PAYMENT_MODE) if is_cash else ()
 	candidates = list(
-		dict.fromkeys(
-			[display_method, *PAYMENT_MODE_FALLBACKS.get(display_method, ()), "Cash", COD_PAYMENT_MODE]
-		)
+		# //// Neoffice — a transfer or an online method never falls back to cash.
+		dict.fromkeys([display_method, *PAYMENT_MODE_FALLBACKS.get(display_method, ()), *cash_modes])
 	)
 	for candidate in candidates:
 		if not candidate or not frappe.db.exists("Mode of Payment", candidate):
@@ -1374,8 +1378,15 @@ def resolve_mode_of_payment(display_method: str, company: str) -> tuple[str | No
 		if bank and bank.get("account"):
 			return candidate, bank.get("account"), bank.get("account_currency")
 
-	bank = get_default_bank_cash_account(company, "Cash", fetch_balance=False)
-	return None, bank.get("account") if bank else None, bank.get("account_currency") if bank else None
+	# //// Neoffice
+	bank = get_default_bank_cash_account(company, "Cash" if is_cash else "Bank", fetch_balance=False)
+	if not bank or not bank.get("account"):
+		frappe.throw(
+			_("Set a bank account for {0} before recording a payment by {1}.").format(
+				company, _(display_method)
+			)
+		)
+	return None, bank.get("account"), bank.get("account_currency")
 
 
 def submit_order_payment_entry(order, invoices, paid_amount: float, display_method: str):

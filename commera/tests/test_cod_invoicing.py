@@ -4,10 +4,11 @@ import frappe
 from frappe.tests import IntegrationTestCase
 from frappe.utils.data import flt
 
+from commera.api.admin.fulfilment import record_payment  # //// Neoffice
 from commera.api.admin.orders import confirm_order, describe_payment, fulfil_order, read_order_invoices
 from commera.api.orders import get_order_payments
 from commera.core import COD_PAYMENT_MODE
-from commera.tests.test_admin_orders import make_test_sales_order
+from commera.tests.test_admin_orders import acting_as, make_test_sales_order  # //// Neoffice
 from commera.tests.test_order_status import deliver as ship_lines
 from commera.utils import update_sales_order_ecommerce_status
 
@@ -36,14 +37,29 @@ class TestCodInvoicing(IntegrationTestCase):
 		self.assertEqual(get_order_payments(sales_order.name), [])
 		self.assertEqual(describe_payment(sales_order)["label"], "Cash on delivery")
 
-	def test_delivery_invoices_the_order_and_books_the_cash(self):
-		sales_order = deliver(make_cod_order())
+	# //// Neoffice — upstream books the cash at delivery; the money is booked when the shop records it.
+	def test_delivery_invoices_the_order_and_books_no_money(self):
+		sales_order = make_cod_order()
+		with acting_as("client_admin"):
+			sales_order = deliver(sales_order)
 
 		invoices = read_order_invoices(sales_order.name)
 		self.assertEqual(len(invoices), 1)
 		invoice = frappe.get_doc("Sales Invoice", invoices[0])
-		self.assertEqual(invoice.outstanding_amount, 0)
+		# //// Neoffice — billed and still owed.
+		self.assertEqual(flt(invoice.outstanding_amount), flt(invoice.rounded_total or invoice.grand_total))
 		self.assertEqual(flt(invoice.grand_total), flt(sales_order.grand_total))
+		self.assertEqual(get_order_payments(sales_order.name), [])  # //// Neoffice
+		self.assertEqual(
+			frappe.db.get_value("Sales Order", sales_order.name, "custom_ecommerce_status"), "Delivered"
+		)
+
+		with acting_as("client_admin"):
+			record_payment(
+				sales_order.name,
+				flt(sales_order.rounded_total or sales_order.grand_total),
+				"Cash on delivery",
+			)
 
 		payments = get_order_payments(sales_order.name)
 		self.assertEqual(len(payments), 1)
@@ -52,10 +68,8 @@ class TestCodInvoicing(IntegrationTestCase):
 		self.assertEqual(
 			flt(payments[0].paid_amount), flt(sales_order.rounded_total or sales_order.grand_total)
 		)
-		self.assertEqual(
-			frappe.db.get_value("Sales Order", sales_order.name, "custom_ecommerce_status"), "Delivered"
-		)
-		self.assertEqual(describe_payment(sales_order)["key"], "paid")
+		# //// Neoffice — paid once the shop recorded it.
+		self.assertEqual(describe_payment(sales_order.reload())["key"], "paid")
 
 	def test_a_second_delivered_recompute_bills_nothing_more(self):
 		sales_order = deliver(make_cod_order())
@@ -65,7 +79,7 @@ class TestCodInvoicing(IntegrationTestCase):
 		update_sales_order_ecommerce_status(sales_order.name)
 
 		self.assertEqual(len(read_order_invoices(sales_order.name)), 1)
-		self.assertEqual(len(get_order_payments(sales_order.name)), 1)
+		self.assertEqual(get_order_payments(sales_order.name), [])  # //// Neoffice
 
 	def test_a_carrier_delivery_invoices_the_order(self):
 		sales_order = make_cod_order()
@@ -80,7 +94,7 @@ class TestCodInvoicing(IntegrationTestCase):
 		update_sales_order_ecommerce_status(sales_order.name)
 
 		self.assertEqual(len(read_order_invoices(sales_order.name)), 1)
-		self.assertEqual(len(get_order_payments(sales_order.name)), 1)
+		self.assertEqual(get_order_payments(sales_order.name), [])  # //// Neoffice
 
 	def test_a_shipped_cod_order_is_not_invoiced_yet(self):
 		sales_order = make_cod_order()

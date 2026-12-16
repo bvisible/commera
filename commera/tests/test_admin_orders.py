@@ -1,13 +1,22 @@
 # Copyright (c) 2026, company@bwhstudios.com and Contributors
 # Tests for the fulfilment ladder behind every order badge (api/admin/orders.py).
 
+from contextlib import nullcontext  # //// Neoffice
 from unittest.mock import patch
 
 import frappe
 from frappe.core.doctype.user_permission.test_user_permission import create_user
 from frappe.tests import IntegrationTestCase, UnitTestCase
-from frappe.utils.data import add_days, cstr, get_year_ending, get_year_start, getdate
+from frappe.utils.data import (  # //// Neoffice — cstr, flt: the money the shop records.
+	add_days,
+	cstr,
+	flt,
+	get_year_ending,
+	get_year_start,
+	getdate,
+)
 
+from commera.api.admin.fulfilment import record_payment  # //// Neoffice
 from commera.api.admin.orders import (
 	MAX_PAGE_LENGTH,
 	OPEN_STATUSES,
@@ -39,6 +48,19 @@ from commera.shipping.testing import insert_shipment_record
 from commera.tests import get_test_configurator, get_test_item
 from commera.tests.test_discount_codes import run_in_another_request
 from commera.utils import COD_CHARGE_DESCRIPTION
+
+# //// Neoffice — the acts are played by the people who do them.
+try:
+	from frappe.tests.roles import as_role
+except ImportError:  # upstream Frappe, which the second CI lane runs, has no personas
+	as_role = None
+
+
+# //// Neoffice
+def acting_as(persona: str, **kwargs):
+	"""The act as the person who does it; the upstream Frappe lane keeps Administrator."""
+	return as_role(persona, **kwargs) if as_role else nullcontext()
+
 
 return_items = frappe.get_attr("commera.api.return.return_items")
 
@@ -676,6 +698,59 @@ class TestReturnItems(IntegrationTestCase):
 
 		self.assertEqual(self.get_returned_quantities(), [(self.item_code, -2)])
 
+	def ship_one_by_one(self):
+		for _unit in range(2):
+			delivery_note = make_delivery_note(self.sales_order.name)
+			delivery_note.items[0].qty = 1
+			delivery_note.insert()
+			delivery_note.submit()
+
+	# //// Neoffice
+	def return_as_shopper(self, item_code: str, qty: float):
+		if as_role is None:
+			self.skipTest("personas need the Neoffice frappe fork")
+		with as_role("portal_customer", customer=self.sales_order.customer) as shopper:
+			self.sales_order.db_set("owner", shopper)  # the order they placed
+			return_items(self.sales_order.name, [{"item_code": item_code, "qty": qty, "reason": "Size"}])
+
+	# //// Neoffice
+	def test_a_line_shipped_in_two_deliveries_is_returned_once(self):
+		self.ship_one_by_one()
+
+		self.return_as_shopper(self.item_code, 1)
+
+		self.assertEqual(self.get_returned_quantities(), [(self.item_code, -1)])
+
+	# //// Neoffice
+	def test_every_unit_of_a_line_shipped_in_two_deliveries_is_returned(self):
+		self.ship_one_by_one()
+
+		self.return_as_shopper(self.item_code, 2)
+
+		self.assertEqual(self.get_returned_quantities(), [(self.item_code, -1), (self.item_code, -1)])
+
+	# //// Neoffice
+	def test_a_return_keeps_the_unit_the_line_was_sold_in(self):
+		order = make_test_sales_order(submit=False)
+		item = frappe.get_doc("Item", order.items[0].item_code)
+		item.append("uoms", {"uom": "Box", "conversion_factor": 10})
+		item.save(ignore_permissions=True)
+		order.items[0].uom = "Box"
+		order.items[0].conversion_factor = 10
+		order.save()
+		order.submit()
+		self.sales_order = order
+		fulfil_order(order.name)
+
+		self.return_as_shopper(item.name, 1)
+
+		returned = frappe.db.get_value(
+			"Delivery Note Item",
+			{"against_sales_order": order.name, "qty": ["<", 0]},
+			["qty", "uom", "conversion_factor"],
+		)
+		self.assertEqual(returned, (-1, "Box", 10))
+
 	def test_a_line_shipped_in_a_later_delivery_is_returned_against_it(self):
 		order = make_test_sales_order(submit=False)
 		other_item = frappe.copy_doc(frappe.get_doc("Item", order.items[0].item_code))
@@ -1109,7 +1184,13 @@ def make_cod_order(submit=True):
 def ship_and_record(sales_order):
 	from commera.tests.test_cod_invoicing import deliver
 
-	return deliver(sales_order)
+	# //// Neoffice — delivery books no money: the shop records it.
+	sales_order = deliver(sales_order)
+	with acting_as("client_admin"):
+		record_payment(
+			sales_order.name, flt(sales_order.rounded_total or sales_order.grand_total), "Cash on delivery"
+		)
+	return sales_order.reload()
 
 
 class TestOrderTabs(IntegrationTestCase):

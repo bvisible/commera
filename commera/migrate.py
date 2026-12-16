@@ -1,18 +1,20 @@
 import traceback
 
 import frappe
+from frappe import _  # //// Neoffice
 from frappe.model.sync import sync_for
 from frappe.website.utils import delete_page_cache
 
 from commera import frappe15  # //// Neoffice — see frappe15.py
 from commera.api.payments import COD_PAYMENT_MODE
-from commera.commera_b2b.offline import GIFT_CARD, LOYALTY  # //// Neoffice
+from commera.commera_b2b.offline import GIFT_CARD, LOYALTY, OFFLINE_METHODS  # //// Neoffice
 from commera.commera_ecommerce.doctype.commera_menu.legacy_menus import add_default_menus
 from commera.commera_ecommerce.doctype.commera_settings.navbar.navbar_manager import (
 	seed_menu_when_empty,
 )
 from commera.commera_payment_gateways.connectors import get_available_payment_modes, validate_connectors
 from commera.commera_swiss_payments.accounting import wire_clearing_account  # //// Neoffice
+from commera.commera_swiss_payments.gateway import has_payments  # //// Neoffice
 from commera.customizations import create_customizations
 from commera.dormant import is_active
 from commera.indexes import ensure_performance_indexes
@@ -194,15 +196,38 @@ def add_payment_mode(mode_of_payment: str, payment_type: str):
 
 	# ERPNext refuses a Payment Entry for a Mode of Payment with no account for the company.
 	company = get_shop_company()
-	default_cash_account = company and frappe.get_cached_value("Company", company, "default_cash_account")
-	if not default_cash_account:
+	# //// Neoffice — every gateway was wired to the cash drawer. Money paid online waits on an account of its
+	# //// own until the payout, a transfer lands on the bank: only cash on delivery is cash.
+	account = company and get_payment_mode_account(company, mode_of_payment, payment_type)
+	if not account:
 		return
 
 	payment_mode = frappe.get_doc("Mode of Payment", mode_of_payment)
-	if any(row.company == company for row in payment_mode.accounts):
+	# //// Neoffice — the row of the company, moved off the cash drawer.
+	row = next((row for row in payment_mode.accounts if row.company == company), None)
+	if not row:
+		payment_mode.append("accounts", {"company": company, "default_account": account})
+	elif (
+		row.default_account == frappe.get_cached_value("Company", company, "default_cash_account") != account
+	):
+		row.default_account = account
+	else:
+		# //// Neoffice — saved only when it changed.
 		return
-	payment_mode.append("accounts", {"company": company, "default_account": default_cash_account})
 	payment_mode.save(ignore_permissions=True)
+
+
+# //// Neoffice
+def get_payment_mode_account(company: str, mode_of_payment: str, payment_type: str) -> str | None:
+	if payment_type != "Bank":
+		return frappe.get_cached_value("Company", company, "default_cash_account")
+	account = None
+	if has_payments() and mode_of_payment not in OFFLINE_METHODS:
+		from payments.setup.provider_setup import ensure_clearing_account
+
+		account = ensure_clearing_account(company, _("{0} clearing account").format(mode_of_payment))
+	bank = None if account else frappe15.get_default_bank_cash_account(company, "Bank", fetch_balance=False)
+	return account or (bank or {}).get("account")
 
 
 def get_shop_company() -> str | None:

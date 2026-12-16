@@ -4,6 +4,7 @@ from frappe import _
 from frappe.utils import flt
 
 from commera import telemetry
+from commera.api.admin.fulfilment import require_payment_permission  # //// Neoffice
 from commera.api.payments import system_user_session
 from commera.api.shipping import get_charge_amount
 from commera.order_access import is_shoppers_order
@@ -158,7 +159,8 @@ def submit_refund_payment_entry(order_id: str, payment_entry_doc, refund_amount:
 def create_refund_payment_entry(order_id: str, amount: float | None = None) -> str:
 	"""Refund an order from the Sales Order form. Staff only."""
 	# The Desk dialog's bound is browser-side only; make_refund_payment_entry clamps for real.
-	frappe.has_permission("Sales Order", ptype="write", doc=order_id, throw=True)
+	# //// Neoffice — writing the order was enough to pay its money back: the right that records money is asked.
+	require_payment_permission(order_id)
 
 	return make_refund_payment_entry(order_id, amount)
 
@@ -243,7 +245,11 @@ def get_refund_status(order_id: str | int) -> dict:
 	payments = get_order_payments(order_id)
 	if not payments and order.custom_ecommerce_payment_mode == "COD":
 		return get_refund_refusal(
-			order, _("This order is paid on delivery, so it can be refunded once it has been delivered.")
+			# //// Neoffice — delivery no longer books the money.
+			order,
+			_(
+				"This order is paid on delivery: once delivered, it can be refunded when its payment is recorded."
+			),
 		)
 	if not payments:
 		return get_refund_refusal(order, _("No payment has been captured for this order yet."))

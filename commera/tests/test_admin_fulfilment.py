@@ -33,6 +33,7 @@ from commera.core import COD_PAYMENT_MODE
 from commera.roles import COMMERA_ADMIN
 from commera.shipping.testing import insert_shipment_record
 from commera.tests.test_admin_orders import ITEM_RATE, make_test_sales_order
+from commera.tests.test_swiss_payments import ensure_bank_account  # //// Neoffice
 
 
 def make_multi_item_order(is_cod=False):
@@ -55,6 +56,9 @@ def make_multi_item_order(is_cod=False):
 
 
 class TestAdminFulfilment(IntegrationTestCase):
+	def setUp(self):
+		ensure_bank_account()  # //// Neoffice — a transfer is booked on a bank account, never on the cash
+
 	def test_processing_add_unpack_and_partial_split_lifecycle(self):
 		order = make_multi_item_order()
 		line1, line2 = order.items[0], order.items[1]

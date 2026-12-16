@@ -23094,3 +23094,15 @@ msgstr "Le persone che effettuano un ordine o creano un account sul Suo sito com
 
 msgid "Website customers"
 msgstr "Clienti del sito"
+
+# //// Neoffice
+msgid "This order is paid on delivery: once delivered, it can be refunded when its payment is recorded."
+msgstr "Questo ordine è pagato alla consegna: una volta consegnato, può essere rimborsato quando il suo pagamento è registrato."
+
+# //// Neoffice
+msgid "Set a bank account for {0} before recording a payment by {1}."
+msgstr "Imposti un conto bancario per {0} prima di registrare un pagamento tramite {1}."
+
+# //// Neoffice
+msgid "{0} clearing account"
+msgstr "Conto transitorio {0}"

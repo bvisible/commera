@@ -26634,3 +26634,15 @@ msgstr ""
 # //// Neoffice
 msgid "People who order or create an account on your website show up here."
 msgstr ""
+
+# //// Neoffice
+msgid "This order is paid on delivery: once delivered, it can be refunded when its payment is recorded."
+msgstr ""
+
+# //// Neoffice
+msgid "Set a bank account for {0} before recording a payment by {1}."
+msgstr ""
+
+# //// Neoffice
+msgid "{0} clearing account"
+msgstr ""

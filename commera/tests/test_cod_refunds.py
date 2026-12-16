@@ -4,10 +4,11 @@ import frappe
 from frappe.tests import IntegrationTestCase
 from frappe.utils.data import flt
 
+from commera.api.admin.fulfilment import record_payment  # //// Neoffice
 from commera.api.admin.orders import describe_payment
 from commera.api.orders import create_refund_payment_entry, get_sales_order_refund_status
 from commera.core import COD_PAYMENT_MODE
-from commera.tests.test_admin_orders import make_test_sales_order
+from commera.tests.test_admin_orders import acting_as, make_test_sales_order  # //// Neoffice
 from commera.tests.test_cod_invoicing import deliver, make_cod_order
 
 
@@ -16,6 +17,15 @@ def make_cod_order_with_fee(cod_charge=25.0):
 	sales_order.db_set("custom_ecommerce_payment_mode", COD_PAYMENT_MODE, update_modified=False)
 	sales_order.reload().submit()
 	return sales_order
+
+
+# //// Neoffice — delivery books no money: the shop records what the courier brought in.
+def deliver_and_collect(sales_order):
+	sales_order = deliver(sales_order)
+	total = flt(sales_order.rounded_total or sales_order.grand_total)
+	with acting_as("client_admin"):
+		record_payment(sales_order.name, total, "Cash on delivery")
+	return sales_order.reload()
 
 
 class TestCodRefunds(IntegrationTestCase):
@@ -30,7 +40,7 @@ class TestCodRefunds(IntegrationTestCase):
 			create_refund_payment_entry(sales_order.name)
 
 	def test_a_delivered_cod_order_refunds_its_total_with_the_cod_fee_in_cash(self):
-		sales_order = deliver(make_cod_order_with_fee())
+		sales_order = deliver_and_collect(make_cod_order_with_fee())  # //// Neoffice
 		order_total = flt(sales_order.rounded_total or sales_order.grand_total)
 
 		status = get_sales_order_refund_status(sales_order.name)
@@ -51,7 +61,7 @@ class TestCodRefunds(IntegrationTestCase):
 		self.assertFalse(get_sales_order_refund_status(sales_order.name)["can_refund"])
 
 	def test_a_partial_cod_refund_leaves_the_balance_refundable(self):
-		sales_order = deliver(make_cod_order())
+		sales_order = deliver_and_collect(make_cod_order())  # //// Neoffice
 		order_total = flt(sales_order.rounded_total or sales_order.grand_total)
 
 		create_refund_payment_entry(sales_order.name, 100)
