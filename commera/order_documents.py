@@ -12,7 +12,10 @@ PAY_METHOD = "/api/method/erpnext.accounts.doctype.payment_request.payment_reque
 def get_order_documents(sales_order, payable: bool) -> dict:
 	"""{"print_url", "pay_url", "pay_fields", "pay_amount", "attachments"} of an order this session owns or orders
 	for. `payable`: the shop still waits for this order's payment. ERPNext takes the payment by POST only."""
-	from erpnext.templates.pages.order import get_attachments, get_payment_details
+	try:
+		from erpnext.templates.pages.order import get_attachments, get_payment_details
+	except ImportError:  # ERPNext 17 removed its order page, and paying from it (erpnext 7dd82b8c).
+		get_attachments, get_payment_details = get_public_files, offer_no_payment
 
 	documents = {"print_url": None, "pay_url": None, "pay_fields": {}, "pay_amount": 0, "attachments": []}
 	# The check `/printview` itself makes: no button that would answer « Not permitted ».
@@ -36,3 +39,16 @@ def get_order_documents(sales_order, payable: bool) -> dict:
 			}
 		documents["attachments"] = get_attachments(sales_order.doctype, sales_order.name)
 	return documents
+
+
+def get_public_files(doctype: str, name: str) -> list:
+	"""The order's public files, as ERPNext's order page listed them."""
+	return frappe.get_all(
+		"File",
+		fields=["name", "file_name", "file_url", "is_private"],
+		filters={"attached_to_name": name, "attached_to_doctype": doctype, "is_private": 0},
+	)
+
+
+def offer_no_payment(doc) -> tuple[bool, float]:
+	return False, 0

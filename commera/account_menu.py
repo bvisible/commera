@@ -6,7 +6,6 @@ from urllib.parse import urlencode
 
 import frappe
 from frappe import _
-from frappe.website.utils import get_portal_sidebar_items
 from werkzeug.wrappers import Response
 
 from commera.commera_loyalty.account import get_my_gift_cards
@@ -16,6 +15,15 @@ from commera.guest_gates import is_quote_mode
 from commera.localization import get_route_path, url
 from commera.shop_themes.doctype.shop_theme.shop_theme import get_render_theme_context
 from commera.shop_themes.theme_resolver import find_theme_file
+
+# Frappe 17 removed the Portal (frappe c98c6372): there is no portal menu to mirror there.
+try:
+	from frappe.website.utils import get_portal_sidebar_items
+except ImportError:
+
+	def get_portal_sidebar_items() -> list:
+		return []
+
 
 ACCOUNT_SHELL = "components/account_shell.html"
 QUICK_ORDER_ROUTE = "/quick-order"
