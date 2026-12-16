@@ -6,6 +6,7 @@ from io import StringIO
 from unittest.mock import patch
 
 import frappe
+from bwh_payments_core import testing  # //// Neoffice
 from erpnext.accounts.doctype.payment_entry.payment_entry import get_payment_entry
 from frappe.tests import IntegrationTestCase
 from frappe.utils import add_days, add_to_date, now_datetime, nowdate
@@ -287,7 +288,9 @@ class TestPluginEvents(payment_hooks.TestPaymentHookIdempotency):
 		# //// Neoffice — a part of the money goes back against the merchant's credit note: both refunds are in it.
 		credit_part_of(frappe.get_doc("Sales Order", sales_order), 80)
 
-		store_refund = make_refund_payment_entry(sales_order, 50)
+		# //// Neoffice — the provider's call commits: here the test must stay one transaction.
+		with testing.without_commits():
+			store_refund = make_refund_payment_entry(sales_order, 50)
 		desk_refund = self.create_refund_payment_entry(30)
 		on_payment_entry_submit(desk_refund)
 
@@ -313,7 +316,8 @@ class TestPluginEvents(payment_hooks.TestPaymentHookIdempotency):
 		sales_order = self.submitted_sales_orders()[0]
 		frappe.set_user(frappe.db.get_value("Sales Order", sales_order, "owner"))
 
-		cancel_order(sales_order)
+		with testing.without_commits():  # //// Neoffice — the provider's call commits
+			cancel_order(sales_order)
 
 		frappe.set_user("Administrator")
 		(refund,) = self.refunds_announced(sales_order)
@@ -690,6 +694,9 @@ class TestPluginEvents(payment_hooks.TestPaymentHookIdempotency):
 				"module": module,
 			}
 		).db_insert()
+		# //// Neoffice — a later test's commit (a provider refund) would keep a field that has no column.
+		self.addCleanup(frappe.clear_cache, doctype=dt)
+		self.addCleanup(frappe.db.delete, "Custom Field", {"name": f"{dt}-{fieldname}"})
 
 	def test_custom_fields_an_app_adds_without_its_prefix_are_listed(self):
 		patch_app_declarations(

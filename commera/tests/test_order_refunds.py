@@ -437,6 +437,10 @@ class TestOrderRefunds(IntegrationTestCase):
 
 	# //// Neoffice — the provider takes seconds and its call releases the order's row: nobody else may refund then.
 	def test_a_cancel_keeps_other_refunds_out_while_the_provider_answers(self):
+		with testing.without_commits():  # //// Neoffice — the provider's call commits
+			self.assert_a_cancel_holds_the_order()
+
+	def assert_a_cancel_holds_the_order(self):  # //// Neoffice
 		orders = [self.make_paid_order(), self.make_gateway_order()[0]]
 		self.act_as_shopper_of(*orders)
 		for sales_order in orders:
