@@ -1,6 +1,6 @@
 import frappe
 from frappe import _
-from frappe.utils.data import cstr, flt
+from frappe.utils.data import cint, cstr, flt  # //// Neoffice — cint
 
 from commera.api.storefront import rate_limited_guest_api
 from commera.core import retry_on_deadlock
@@ -115,12 +115,16 @@ def list_payment_methods() -> list[PaymentMethod]:
 
 @rate_limited_guest_api("POST", limit=100, seconds=60 * 60)
 def start_payment(
-	payment_method: str, expected_total: float | None = None, expected_version: str | None = None
+	payment_method: str,
+	expected_total: float | None = None,
+	expected_version: str | None = None,
+	draws_payment_form: bool = False,  # //// Neoffice — asked by a checkout that draws the gateway's form
 ) -> PaymentSession:
 	return checkout.start_payment(
 		cstr(payment_method),
 		None if expected_total in (None, "") else flt(expected_total),
 		cstr(expected_version) or None,
+		bool(cint(draws_payment_form)),  # //// Neoffice
 	)
 
 

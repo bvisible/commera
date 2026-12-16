@@ -45,11 +45,13 @@ export async function start_payment({
 	payment_method,
 	expected_total,
 	expected_version,
+	draws_payment_form, // //// Neoffice — the page can draw the gateway's form itself
 }) {
 	return post('checkout.start_payment', {
 		payment_method,
 		expected_total,
 		expected_version,
+		draws_payment_form, // //// Neoffice
 	});
 }
 

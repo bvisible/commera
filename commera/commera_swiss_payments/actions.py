@@ -1,16 +1,47 @@
 # //// Neoffice — added file (no upstream equivalent). What the buyer's screen must do next to pay, beside the
 # //// address to go to: a theme may show TWINT's QR code in place instead of following the redirect.
+from contextlib import contextmanager
+
 import frappe
 
 from commera.api.payments import get_open_gateway_payment_request
+from commera.commera_payment_gateways.connectors import PROFILE_DOCTYPE
 from commera.commera_swiss_payments.gateway import REQUEST_DOCTYPE
 
 QR_ACTION = "display_qr_payload"
 
 
-def get_payment_action(quotation_name: str) -> dict:
-	request = get_open_gateway_payment_request(quotation_name)
-	intent_name = request and frappe.db.get_value(REQUEST_DOCTYPE, request, "order_ref")
+@contextmanager
+def page_draws_forms(draws: bool):
+	"""While a payment is started: the page asking can draw a gateway's form itself.
+
+	Any other caller (another theme, an agent) keeps the gateway's own page, so this is never assumed.
+	"""
+	frappe.flags.commera_draws_payment_form = draws
+	try:
+		yield
+	finally:
+		frappe.flags.commera_draws_payment_form = False
+
+
+def get_embedded_form(gateway: str, order_ref: str) -> dict | None:
+	"""The gateway's own form, for one that draws it inside the checkout (Stripe, Wallee)."""
+	settings = frappe.get_cached_value(PROFILE_DOCTYPE, gateway, "gateway_settings")
+	draw = settings and getattr(frappe.get_cached_doc(settings), "get_embedded_form", None)
+	return draw(order_ref) if draw else None
+
+
+def get_payment_action(quotation_name: str, draws_form: bool = False) -> dict:
+	name = get_open_gateway_payment_request(quotation_name)
+	request = name and frappe.db.get_value(REQUEST_DOCTYPE, name, ["gateway", "order_ref"], as_dict=True)
+	if (
+		draws_form
+		and request
+		and request.order_ref
+		and (form := get_embedded_form(request.gateway, request.order_ref))
+	):
+		return {"action": "embed", "embed": form, "qr_svg": None, "pairing_token": None}
+	intent_name = request and request.order_ref
 	intent = intent_name and frappe.db.get_value(
 		"Payment Intent", intent_name, ["next_action_type", "next_action_payload"], as_dict=True
 	)

@@ -9,7 +9,12 @@ from commera.commera_payment_gateways.connectors import PROFILE_DOCTYPE
 from commera.notifications import send_payment_failed_email
 
 # //// Neoffice — money without an order is flagged and told to the shop.
-from commera.unplaced_payments import FLAG, report_paid_cart_without_order, report_unplaced_payment
+from commera.unplaced_payments import (
+	FLAG,
+	get_spent_elsewhere,
+	report_paid_cart_without_order,
+	report_unplaced_payment,
+)
 
 
 def on_payment_request_update(doc, method=None):
@@ -37,8 +42,9 @@ def on_payment_request_update(doc, method=None):
 		return
 
 	quotation = frappe.get_doc("Quotation", doc.ref_docname)
-	# //// Neoffice — money taken for another amount: flagged, not retried in silence.
-	if reason := get_amount_mismatch(quotation, doc):
+	# //// Neoffice — money taken for another amount, or for a card, points or a code spent since: flagged,
+	# not retried in silence.
+	if reason := get_amount_mismatch(quotation, doc) or get_spent_elsewhere(quotation):
 		report_unplaced_payment(doc, reason)
 		return
 	sales_order = place_order(

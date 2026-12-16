@@ -128,6 +128,8 @@ before_app_install = "commera.commera_payment_gateways.connectors.refuse_bwh_pay
 before_app_uninstall = "commera.shipping.providers.disable_app_profiles"
 
 commera_hooks = {
+	# //// Neoffice — a code of the old shop is still a coupon at the till: its uses are counted once.
+	"validate_discount_code": ["commera.webshop_catalog.coupons.refuse_used_up_code"],
 	"shipping_providers": [
 		"Offline Shipping Settings",
 		"Shiprocket Shipping Settings",
@@ -387,6 +389,7 @@ doc_events = {
 			"commera.commera_loyalty.orders.prepare_order",  # //// Neoffice — the gift card (commera_loyalty)
 			"commera.commera_loyalty.points_orders.prepare_order",  # //// Neoffice
 		],
+		"before_change": "commera.commera_loyalty.points_orders.follow_closing",  # //// Neoffice — points
 		"before_validate": "commera.discounts.pricing.remove_code_discounts",
 		"validate": [
 			"commera.discounts.pricing.apply_code_discounts",
@@ -639,7 +642,8 @@ doc_events = {
 			"commera.doc_events.payment_entry.on_submit",
 			"commera.commera_b2b.offline.release_orders_paid_by",
 			"commera.commera_loyalty.sales.mint_paid_by",  # //// Neoffice — the gift cards of a paid sale
-		]
+		],
+		"on_cancel": "commera.commera_loyalty.sales.void_unpaid",  # //// Neoffice — the sale is unpaid again
 	},
 	"Translation": {
 		"on_update": "commera.doc_events.translation.on_update",

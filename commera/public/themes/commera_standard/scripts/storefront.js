@@ -935,6 +935,28 @@ function selected_title(event) {
 	return event?.target?.selectedOptions?.[0]?.text?.trim();
 }
 
+// //// Neoffice — the gateways that draw their form in the page (commera_swiss_payments/actions.py).
+const STRIPE_SCRIPT = 'https://js.stripe.com/v3/';
+const payment_scripts = new Map();
+
+function load_payment_script(src) {
+	if (!payment_scripts.has(src)) {
+		const loaded = new Promise((resolve, reject) => {
+			const script = document.createElement('script');
+			script.src = src;
+			script.onload = resolve;
+			script.onerror = () => {
+				payment_scripts.delete(src);
+				script.remove();
+				reject(new Error('payment script'));
+			};
+			document.head.append(script);
+		});
+		payment_scripts.set(src, loaded);
+	}
+	return payment_scripts.get(src);
+}
+
 function checkout(config) {
 	return {
 		...market_switch(config.market_switches),
@@ -988,6 +1010,8 @@ function checkout(config) {
 			}
 			this.load_address_format(this.forms.shipping.country);
 			this.$watch('delivery_method', () => this.offer_address_market());
+			// //// Neoffice — a checkout that changed has another total: the gateway's open form would charge the old one.
+			this.$watch('state', () => this.payment_form && this.close_payment_form());
 			globalThis.addEventListener('commera:cart-updated', () => this.refresh());
 			globalThis.addEventListener('commera:checkout-updated', (event) =>
 				this.show_state(event.detail),
@@ -1400,7 +1424,14 @@ function checkout(config) {
 							const session = await commera.checkout.start_payment({
 								payment_method: this.payment_method,
 								expected_total: this.total,
+								// //// Neoffice — only a template with the frame can draw a form.
+								draws_payment_form: Boolean(this.$refs.payment_frame),
 							});
+							// //// Neoffice — Stripe and Wallee draw their form here.
+							if (session.action === 'embed') {
+								await this.open_payment_form(session);
+								return;
+							}
 							globalThis.location.assign(session.redirect_url);
 						} catch (error) {
 							price_changed = error.exc_type === 'CheckoutPriceChangedError';
@@ -1409,9 +1440,94 @@ function checkout(config) {
 					}),
 				'pay',
 			);
+			// //// Neoffice — the buyer stays on the page to fill in the gateway's form.
+			if (this.payment_form) {
+				this.busy = false;
+				leaving_states.delete(this);
+			}
 			if (price_changed) {
 				await this.refresh();
 			}
+		},
+
+		// //// Neoffice — the gateway's own form, drawn in the page.
+		payment_form: null,
+		payment_sending: false,
+		wallee_method: null,
+
+		async open_payment_form({ embed, redirect_url }) {
+			const unreadable = this.$refs.payment_frame.dataset.unreadable;
+			this.payment_form = embed;
+			try {
+				await load_payment_script(embed.script_url ?? STRIPE_SCRIPT);
+				await this.$nextTick();
+				await this.draw_payment_form(embed);
+			} catch {
+				this.close_payment_form();
+				// Wallee's own page takes the same transaction; Stripe has none for an embedded form.
+				if (embed.provider === 'wallee') {
+					globalThis.location.assign(redirect_url);
+					return;
+				}
+				throw new Error(unreadable);
+			}
+		},
+
+		async draw_payment_form(embed) {
+			if (embed.provider === 'stripe') {
+				const stripe = globalThis.Stripe(embed.publishable_key);
+				this.stripe_form = await stripe.initEmbeddedCheckout({
+					clientSecret: embed.client_secret,
+				});
+				this.stripe_form.mount(this.$refs.payment_frame);
+			} else if (embed.mode === 'lightbox') {
+				this.open_lightbox();
+			} else {
+				this.draw_wallee_method(embed.methods[0].id);
+			}
+		},
+
+		open_lightbox() {
+			const failed = () => {
+				this.error = this.$refs.payment_frame.dataset.unreadable;
+			};
+			globalThis.LightboxCheckoutHandler.startPayment(undefined, failed);
+		},
+
+		draw_wallee_method(id) {
+			const frame = this.$refs.payment_frame;
+			frame.replaceChildren();
+			this.wallee_method = id;
+			this.payment_sending = false;
+			const handler = globalThis.IframeCheckoutHandler(id);
+			handler.setValidationCallback((result) => {
+				if (result.success) {
+					handler.submit();
+					return;
+				}
+				this.payment_sending = false;
+				this.error = (result.errors ?? [result.message]).filter(Boolean).join(' ');
+			});
+			handler.setHeightChangeCallback((height) => {
+				frame.style.minHeight = `${height}px`;
+			});
+			handler.create(frame.id);
+			this.wallee_handler = handler;
+		},
+
+		send_payment_form() {
+			this.error = '';
+			this.payment_sending = true;
+			this.wallee_handler.validate();
+		},
+
+		close_payment_form() {
+			this.stripe_form?.destroy();
+			this.stripe_form = null;
+			this.wallee_handler = null;
+			this.$refs.payment_frame.replaceChildren();
+			this.payment_form = null;
+			this.payment_sending = false;
 		},
 
 		get is_cash_on_delivery() {

@@ -19,7 +19,8 @@ TWINT_PAGE_PATH = "/twint-pay"
 # A status the provider can still change. `failed` stays readable: a declined attempt can be followed by a paid one.
 CLOSED_INTENT_STATUSES = ("succeeded", "canceled", "refunded")
 READ_INTENT_STATUSES = ("processing", "succeeded", "failed", "canceled")
-REQUEST_STATUS = {"succeeded": "Paid", "refunded": "Paid", "failed": "Not Paid", "canceled": "Cancelled"}
+# Money given back before the shop heard of it places no order.
+REQUEST_STATUS = {"succeeded": "Paid", "refunded": "Cancelled", "failed": "Not Paid", "canceled": "Cancelled"}
 
 
 def has_payments() -> bool:
@@ -79,6 +80,7 @@ class IntentGateway(PaymentGatewayBase):
 			frappe.log_error(
 				title="Payment could not be started",
 				message=f"{self.label} {intent['intent_name']}: {intent['error_code']} {intent['error_message']}",
+				defer_insert=True,  # the refusal below rolls this request back
 			)
 			frappe.throw(_("The payment could not be started. Please try again or choose another method."))
 		return CheckoutSession(session_id=intent["intent_name"], redirect_url=url)
@@ -182,6 +184,39 @@ class WalleeGateway(IntentGateway):
 		metadata["success_url"] = confirmation_url(reference)
 		metadata["failed_url"] = get_url(CHECKOUT_PATH)
 		return metadata
+
+	def get_embedded_form(self, session_id: str) -> dict | None:
+		"""Wallee's lightbox or iFrame, as `Wallee Settings` says; None to go to Wallee's own page."""
+		mode = frappe.db.get_single_value("Wallee Settings", "payment_mode")
+		if mode not in ("Lightbox", "iFrame"):
+			return None
+		intent = frappe.db.get_value(
+			"Payment Intent", session_id, ["provider", "provider_intent_id"], as_dict=True
+		)
+		try:
+			return read_wallee_form(mode, intent.provider_intent_id, intent.provider)
+		except Exception:
+			# The payment page Wallee gave with the transaction still takes the money.
+			frappe.log_error(title="Wallee's payment form could not be read", defer_insert=True)
+			return None
+
+
+def read_wallee_form(mode: str, transaction_id: str, provider: str) -> dict | None:
+	from payments.integrations.wallee import api
+
+	if mode == "Lightbox":
+		script = api._lightbox_javascript_url(transaction_id, provider)
+		return {"provider": "wallee", "mode": "lightbox", "script_url": script}
+	# The iFrame draws one payment method at a time.
+	methods = api._payment_method_configurations(transaction_id, "IFRAME", provider)
+	if not methods:
+		return None
+	return {
+		"provider": "wallee",
+		"mode": "iframe",
+		"script_url": api._iframe_javascript_url(transaction_id, provider),
+		"methods": [{"id": method["id"], "name": method.get("name")} for method in methods],
+	}
 
 
 class TwintGateway(IntentGateway):

@@ -21,7 +21,7 @@ from commera.api.payments import (
 )
 from commera.api.shipping import get_cart_shipping_options, get_priced_checkout_summary, save_delivery_option
 from commera.commera_b2b.offline import CHOICE_FIELD  # //// Neoffice
-from commera.commera_swiss_payments.actions import get_payment_action  # //// Neoffice
+from commera.commera_swiss_payments.actions import get_payment_action, page_draws_forms  # //// Neoffice
 from commera.core import COD_PAYMENT_MODE, is_cod, is_shoppers_address
 from commera.guest import is_guest, validate_guest_checkout_enabled
 from commera.localization import street  # //// Neoffice — the Swiss address (street.py)
@@ -253,7 +253,10 @@ def list_payment_methods() -> list[PaymentMethod]:
 
 
 def start_payment(
-	payment_method: str, expected_total: float | None = None, expected_version: str | None = None
+	payment_method: str,
+	expected_total: float | None = None,
+	expected_version: str | None = None,
+	draws_payment_form: bool = False,  # //// Neoffice — the page can draw Stripe's or Wallee's form itself
 ) -> PaymentSession:
 	"""`expected_version` is the checkout version the buyer reviewed; any change since is refused."""
 	quotation = get_checkout_quotation()
@@ -270,18 +273,19 @@ def start_payment(
 				title=_("Checkout Changed"),
 				exc=CheckoutPriceChangedError,
 			)
-		session = open_checkout(
-			quotation,
-			cstr(payment_method),
-			quotation.custom_delivery_option,
-			expected_total,
-			is_reviewed=expected_version is not None,
-		)
+		with page_draws_forms(draws_payment_form):  # //// Neoffice
+			session = open_checkout(
+				quotation,
+				cstr(payment_method),
+				quotation.custom_delivery_option,
+				expected_total,
+				is_reviewed=expected_version is not None,
+			)
 	# //// Neoffice — beside the address, what to do with it (commera_swiss_payments/actions.py).
 	return {
 		"redirect_url": session["order_url"],
 		"reference_id": quotation.name,
-		**get_payment_action(quotation.name),
+		**get_payment_action(quotation.name, draws_payment_form),  # //// Neoffice
 	}
 
 

@@ -7,6 +7,7 @@ from commera.core import latest_committed_reads
 from commera.discounts.allocations import get_allocations
 from commera.discounts.cart_context import get_cart_context
 from commera.plugin_events import fire_event
+from commera.webshop_catalog.coupons import count_uses  # //// Neoffice
 
 
 class DiscountLimitError(frappe.ValidationError):
@@ -98,6 +99,7 @@ def record_discount_uses(sales_order, method=None):
 			}
 		).insert(ignore_permissions=True)
 	add_usage(base_amounts, {code for _discount, code in amounts if code}, flt(sales_order.base_grand_total))
+	count_uses({code for _discount, code in amounts if code})  # //// Neoffice — the till's coupon too
 	for (discount, code), amount in amounts.items():
 		fire_event(
 			"discount_used",

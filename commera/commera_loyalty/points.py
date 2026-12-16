@@ -87,7 +87,7 @@ def set_cart_points(cart, amount) -> None:
 		frappe.throw(_("You have no loyalty points to use."))
 	if amount > balance["points"]:
 		frappe.throw(_("You have {0} loyalty points.").format(balance["points"]))
-	cart.custom_loyalty_points = amount
+	cart.custom_loyalty_points = amount - amount % STEP  # a number typed between two tens would not fit cents
 	cart.custom_gift_card = None
 	cart.discount_codes = None
 

@@ -12,7 +12,7 @@ from frappe.utils.data import cint, flt, today
 
 from commera.commera_loyalty import points
 from commera.commera_loyalty.orders import is_the_carts_order
-from commera.core import COD_PAYMENT_MODE
+from commera.core import COD_PAYMENT_MODE, latest_committed_reads
 
 HOLD_TYPE = "Sales Order"
 NEVER = "9999-12-31"  # ERPNext's own date for points that never expire
@@ -45,6 +45,51 @@ def hold_points(order, method=None):
 		wanted = available
 	if wanted > 0:
 		write_hold(order, program.name, wanted)
+
+
+def get_points_shortfall(quotation) -> str | None:
+	"""Why the cart's points can no longer be held: another order took them since. The customer stays locked
+	until this cart is ordered."""
+	wanted = cint(quotation.get(points.USED)) if points.get_points_rows(quotation) else 0
+	if wanted <= 0:
+		return None
+	with latest_committed_reads():
+		frappe.db.get_value("Customer", quotation.party_name, "name", for_update=True)
+		program = points.get_program(quotation.party_name, quotation.company)
+		left = read_points_left(quotation.party_name, program.name, quotation.company) if program else 0
+	if wanted <= left:
+		return None
+	return _("The cart uses {0} loyalty points and {1} are left.").format(wanted, max(left, 0))
+
+
+def read_points_left(customer: str, program: str, company: str) -> int:
+	"""ERPNext's balance, read under a lock: a plain read would keep what this transaction saw first."""
+	filters = {
+		"customer": customer,
+		"loyalty_program": program,
+		"company": company,
+		"expiry_date": [">=", today()],
+	}
+	rows = frappe.db.get_values("Loyalty Point Entry", filters, "loyalty_points", for_update=True)
+	return sum(cint(row[0]) for row in rows)
+
+
+def follow_closing(order, method=None):
+	"""Sales Order before_change: ERPNext closes and reopens with db_set, which runs no other hook. A closed
+	order is billed no further, so its points go back; reopened, it takes them again."""
+	if cint(order.get(points.USED)) <= 0 or order.docstatus != 1:
+		return
+	was_closed = frappe.db.get_value("Sales Order", order.name, "status") == "Closed"
+	if order.status == "Closed" and not was_closed:
+		release(order.name)
+	elif was_closed and order.status != "Closed":
+		program = points.get_program(order.customer, order.company)
+		left = get_points_left(order.name) if program else 0
+		if left > 0:
+			left = min(left, points.get_points(order.customer, program.name, order.company))
+		release(order.name)
+		if left > 0 and flt(order.per_billed) < 100:
+			write_hold(order, program.name, left)
 
 
 def write_hold(order, program: str, amount: int):
@@ -150,5 +195,5 @@ def hold_again(invoice, method=None):
 		left = get_points_left(order_name)
 		release(order_name)
 		billed = invoice.docstatus == 1 and flt(order.per_billed) >= 100
-		if order.docstatus == 1 and left > 0 and not billed:
+		if order.docstatus == 1 and order.status != "Closed" and left > 0 and not billed:
 			write_hold(order, program.name, left)

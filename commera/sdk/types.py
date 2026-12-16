@@ -777,8 +777,10 @@ class PickupLocation(TypedDict):
 class PaymentSession(TypedDict):
 	redirect_url: str
 	reference_id: str
-	# //// Neoffice — what the buyer's screen does next: "redirect", or "qr" with TWINT's code to show in place.
+	# //// Neoffice — what the buyer's screen does next: "redirect", "qr" with TWINT's code to show in place, or
+	# "embed" with the form of the gateway (Stripe, Wallee) to draw in the page, described by `embed`.
 	action: str
+	embed: NotRequired[dict]
 	qr_svg: str | None
 	pairing_token: str | None
 

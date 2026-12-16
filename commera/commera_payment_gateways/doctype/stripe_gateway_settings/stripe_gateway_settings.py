@@ -4,6 +4,9 @@
 from bwh_payments_core.connectors.stripe.gateway import StripeGateway
 from frappe.model.document import Document
 
+# //// Neoffice — the card is typed on the checkout page.
+from commera.commera_payment_gateways.stripe_embedded import EmbeddedStripeClient
+
 
 class StripeGatewaySettings(Document, StripeGateway):
 	# begin: auto-generated types
@@ -22,3 +25,11 @@ class StripeGatewaySettings(Document, StripeGateway):
 		success_url: DF.Data | None
 		webhook_secret: DF.Password | None
 	# end: auto-generated types
+
+	# //// Neoffice — Stripe's form inside the checkout (stripe_embedded.py).
+	def get_client(self):
+		return EmbeddedStripeClient(super().get_client())
+
+	def get_embedded_form(self, session_id: str) -> dict | None:
+		secret = self.get_client().get_client_secret(session_id)
+		return secret and {"provider": "stripe", "publishable_key": self.public_key, "client_secret": secret}

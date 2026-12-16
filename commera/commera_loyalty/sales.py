@@ -61,6 +61,26 @@ def mint_paid_by(entry, method=None):
 		mint_for(frappe.get_doc("Sales Invoice", name))
 
 
+def void_unpaid(entry, method=None):
+	"""Payment Entry on_cancel: a sale unpaid again takes its cards back, and keeps its payment once one was
+	used."""
+	if not frappe.get_meta("Coupon Code").has_field(SOLD_INVOICE):
+		return
+	for name in {row.reference_name for row in entry.references if row.reference_doctype == "Sales Invoice"}:
+		if flt(frappe.db.get_value("Sales Invoice", name, "outstanding_amount"), 2) <= 0:
+			continue
+		cards = [card for card in sold_cards(name) if not card.get(VOIDED_BY)]
+		for card in cards:
+			if not is_unspent(card):
+				refuse_spent(card)
+		for card in cards:
+			void(card, entry.name)
+
+
+def is_voided_by_payment(card) -> bool:
+	return bool(card.get(VOIDED_BY)) and bool(frappe.db.exists("Payment Entry", card.get(VOIDED_BY)))
+
+
 def mint_for(invoice):
 	"""Create the cards a paid sale still owes. A sale of the till creates none: the till makes its own."""
 	if invoice.docstatus != 1 or invoice.get("is_return") or invoice.get("is_pos"):
@@ -72,6 +92,9 @@ def mint_for(invoice):
 	# Two payments of one sale arrive together: the second waits here, then finds the cards.
 	if flt(frappe.db.get_value("Sales Invoice", invoice.name, "outstanding_amount", for_update=True), 2) > 0:
 		return
+	# Paid again after its payment was cancelled: the same cards, with the same codes.
+	for card in filter(is_voided_by_payment, sold_cards(invoice.name)):
+		restore(card, card.get(VOIDED_BY))
 	if invoice.get("amended_from"):
 		give_back_to_amendment(invoice, rows)
 	new = []
@@ -205,6 +228,9 @@ def on_invoice_cancel(invoice, method=None):
 			if card.get(VOIDED_BY) == invoice.name:
 				restore(card, invoice.name)
 		return
+	# Cards a cancelled payment took are the sale's now, so that its amendment finds them.
+	for card in filter(is_voided_by_payment, sold_cards(invoice.name)):
+		frappe.db.set_value("Coupon Code", card.name, VOIDED_BY, invoice.name, update_modified=False)
 	cards = [card for card in sold_cards(invoice.name) if not card.get(VOIDED_BY)]
 	for card in cards:
 		if not is_unspent(card):

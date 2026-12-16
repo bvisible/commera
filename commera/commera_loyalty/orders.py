@@ -13,7 +13,7 @@ from frappe.utils.data import cstr, flt, today
 
 from commera.commera_loyalty import emails, ledger
 from commera.commera_loyalty.cart import ADDED, CARD, TAKEN
-from commera.core import COD_PAYMENT_MODE, system_user_session
+from commera.core import COD_PAYMENT_MODE, latest_committed_reads, system_user_session
 
 JOURNAL = "custom_gift_card_journal"
 ORIGIN = "pos_next_origin"  # POS Next's columns on Coupon Code: without them a card is always a discount
@@ -75,6 +75,26 @@ def prepare_order(order, method=None):
 	if order.currency == company_currency and get_paying_account(order.get(CARD), order.company):
 		order.discount_amount = discount
 		order.set(ADDED, 0)
+
+
+def get_card_shortfall(quotation) -> str | None:
+	"""Why the cart's card can no longer pay what it priced: another order spent it since. The card stays
+	locked until this cart is ordered."""
+	amount = flt(quotation.get(TAKEN), 2)
+	if not quotation.get(CARD) or amount <= 0:
+		return None
+	with latest_committed_reads():
+		card = ledger.read_card(quotation.get(CARD), for_update=True)
+	if not card:
+		return _("The gift card of this cart no longer exists.")
+	balance = flt(card.get(ledger.BALANCE), 2)
+	if reason := ledger.refusal(card):
+		return reason
+	if balance >= amount:
+		return None
+	return _("The gift card of this cart no longer covers {0}: {1} is left on it.").format(
+		ledger.money(amount), ledger.money(balance)
+	)
 
 
 def spend_card(order, method=None):

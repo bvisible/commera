@@ -1,7 +1,10 @@
 import frappe
 from bwh_payments_core.contract import PaymentGatewayBase
 from frappe import _
-from frappe.utils.caching import site_cache
+
+# //// Neoffice — one list for every web worker: upstream's site_cache left a method switched on unseen by the
+# others for an hour.
+from frappe.utils.caching import redis_cache
 
 from commera.plugins import providers as registry
 
@@ -17,7 +20,7 @@ def get_connector_class(settings_doctype: str) -> type[PaymentGatewayBase]:
 	return registry.get_provider_class(KIND, settings_doctype, PaymentGatewayBase)
 
 
-@site_cache(ttl=60 * 60)
+@redis_cache(ttl=60 * 60)  # //// Neoffice
 def get_available_payment_modes() -> list[str]:
 	return frappe.get_all(PROFILE_DOCTYPE, filters={"enabled": 1}, pluck="name")
 

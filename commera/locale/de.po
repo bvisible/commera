@@ -22820,3 +22820,19 @@ msgstr "Den Käufern werden weder Ihre kostenpflichtigen Versandkosten noch eine
 #: dashboard/src/components/settings/ShippingSections.vue
 msgid "Buyers are not offered your paid delivery prices or a cash-on-delivery fee: the store has no Shipping Rule with a VAT template."
 msgstr "Den Käufern werden weder Ihre kostenpflichtigen Versandkosten noch eine Nachnahmegebühr angeboten: Ihr Shop hat keine Versandregel mit einer MWST-Vorlage."
+
+# //// Neoffice
+msgid "The gift card of this cart no longer exists."
+msgstr "Die Geschenkkarte dieses Warenkorbs existiert nicht mehr."
+
+# //// Neoffice
+msgid "The gift card of this cart no longer covers {0}: {1} is left on it."
+msgstr "Die Geschenkkarte dieses Warenkorbs deckt {0} nicht mehr: Darauf bleiben {1} übrig."
+
+# //// Neoffice
+msgid "The cart uses {0} loyalty points and {1} are left."
+msgstr "Im Warenkorb werden {0} Treuepunkte verwendet, es bleiben {1}."
+
+# //// Neoffice
+msgid "The payment form could not be loaded. Please try again or choose another method."
+msgstr "Das Zahlungsformular konnte nicht geladen werden. Bitte versuchen Sie es erneut oder wählen Sie eine andere Zahlungsart."

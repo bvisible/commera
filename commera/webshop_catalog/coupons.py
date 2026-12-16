@@ -7,8 +7,10 @@ spent through its balance (commera_loyalty).
 """
 
 import frappe
+from frappe import _
 from frappe.utils.data import cint, flt, getdate, today
 
+from commera.core import latest_committed_reads
 from commera.discounts.codes import normalize_code
 
 DISCOUNT = "Commera Discount"
@@ -74,6 +76,35 @@ def undo_codes(journal: dict) -> dict:
 			removed.append(code)
 	journal.pop("codes", None)
 	return {"removed": removed, "switched_off": switched_off}
+
+
+def get_till_coupon(code: str, for_update: bool = False) -> frappe._dict | None:
+	"""The ERPNext coupon a code was taken from: the till and the desk still spend it."""
+	filters = {"coupon_code": code, "coupon_type": "Promotional"}
+	fields = ["name", "used", "maximum_use"]
+	return frappe.db.get_value("Coupon Code", filters, fields, as_dict=True, for_update=for_update)
+
+
+def get_used_up_reason(code: str, for_update: bool = False) -> str | None:
+	coupon = get_till_coupon(code, for_update)
+	if coupon and cint(coupon.maximum_use) and cint(coupon.used) >= cint(coupon.maximum_use):
+		return _("{0} has been used up by other orders.").format(code)
+	return None
+
+
+def refuse_used_up_code(quotation, code: str) -> str | None:
+	"""commera_hooks["validate_discount_code"]: the till may have taken the last use."""
+	return get_used_up_reason(code)
+
+
+def count_uses(codes: set[str]) -> None:
+	"""An order's codes count on the till's coupon too: one number of uses for both."""
+	for code in sorted(codes):
+		with latest_committed_reads():
+			coupon = get_till_coupon(code, for_update=True)
+			if coupon and cint(coupon.maximum_use):
+				used = cint(coupon.used) + 1
+				frappe.db.set_value("Coupon Code", coupon.name, "used", used, update_modified=False)
 
 
 def get_live_coupons() -> list:

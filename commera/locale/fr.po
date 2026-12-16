@@ -20951,3 +20951,19 @@ msgstr "Les acheteurs ne se voient pas proposer vos frais de port payants ni les
 #: dashboard/src/components/settings/ShippingSections.vue
 msgid "Buyers are not offered your paid delivery prices or a cash-on-delivery fee: the store has no Shipping Rule with a VAT template."
 msgstr "Les acheteurs ne se voient pas proposer vos frais de port payants ni les frais de contre-remboursement : votre boutique n'a aucune règle de port avec un modèle de TVA."
+
+# //// Neoffice
+msgid "The gift card of this cart no longer exists."
+msgstr "La carte cadeau de ce panier n'existe plus."
+
+# //// Neoffice
+msgid "The gift card of this cart no longer covers {0}: {1} is left on it."
+msgstr "La carte cadeau de ce panier ne couvre plus {0} : il reste {1} dessus."
+
+# //// Neoffice
+msgid "The cart uses {0} loyalty points and {1} are left."
+msgstr "Le panier utilise {0} points de fidélité, et il en reste {1}."
+
+# //// Neoffice
+msgid "The payment form could not be loaded. Please try again or choose another method."
+msgstr "Le formulaire de paiement n'a pas pu être chargé. Veuillez réessayer ou choisir un autre mode de paiement."

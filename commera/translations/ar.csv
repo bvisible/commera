@@ -4133,3 +4133,7 @@ Thumbnail position,موضع الصور المصغرة
 "When enabled, /foo/bar (and /ar/foo/bar) also looks for pages/foo/bar.html in the active theme if no route matches. Off by default: the route table is the supported surface.",عند التفعيل، يبحث المسار /foo/bar (وكذلك /ar/foo/bar) أيضًا عن pages/foo/bar.html في السمة النشطة إذا لم يطابق أي مسار. معطّل افتراضيًا: جدول المسارات هو الواجهة المعتمدة.
 Buyers are not offered your paid delivery prices or a cash-on-delivery fee: the store's Shipping Rule has no VAT template.,لا يُعرض على المشترين أسعار الشحن المدفوعة الخاصة بك ولا رسوم الدفع عند الاستلام: قاعدة الشحن الخاصة بالمتجر لا تملك قالب ضريبة القيمة المضافة.
 Buyers are not offered your paid delivery prices or a cash-on-delivery fee: the store has no Shipping Rule with a VAT template.,لا يُعرض على المشترين أسعار الشحن المدفوعة الخاصة بك ولا رسوم الدفع عند الاستلام: المتجر لا يملك أي قاعدة شحن بقالب ضريبة القيمة المضافة.
+The gift card of this cart no longer exists.,بطاقة الهدايا الخاصة بهذه السلة لم تعد موجودة.
+The gift card of this cart no longer covers {0}: {1} is left on it.,بطاقة الهدايا الخاصة بهذه السلة لم تعد تغطي {0}: يتبقى عليها {1}.
+The cart uses {0} loyalty points and {1} are left.,تستخدم السلة {0} من نقاط الولاء، ويتبقى منها {1}.
+The payment form could not be loaded. Please try again or choose another method.,تعذّر تحميل نموذج الدفع. يُرجى المحاولة مرة أخرى أو اختيار طريقة دفع أخرى.
