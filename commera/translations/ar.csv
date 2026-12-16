@@ -4319,3 +4319,6 @@ Refunded Order,أمر البيع المسترد
 Change Password,تغيير كلمة المرور
 Print,طباعة
 Attachments,المرفقات
+"{0}: {1} to ship, {2} in stock ({3}).",{0}: {1} للشحن، {2} في المخزون ({3}).
+Reserved for other orders: {0}.,محجوز لطلبات أخرى: {0}.
+"Receive the goods or correct the stock, then ship again.",استلم البضاعة أو صحّح المخزون، ثم أعد الشحن.

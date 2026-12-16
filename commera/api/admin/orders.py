@@ -1212,6 +1212,7 @@ def fulfil_order(sales_order: str):
 	# //// Neoffice — a supplier's goods not received yet stay off the delivery note.
 	delivery_note = make_delivery_note_of_what_is_there(order)
 	delivery_note.insert()
+	supply.refuse_short_stock(delivery_note)  # //// Neoffice — the refusal names the short line
 	delivery_note.submit()
 	telemetry.capture("order_fulfilled")
 

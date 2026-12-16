@@ -859,6 +859,7 @@ def fulfil_items(sales_order: str, items: str | list | None = None):
 	dn.custom_fulfilment_status = "Fulfilled"
 	dn.custom_fulfilled_at = now_datetime()
 	dn.insert()
+	supply.refuse_short_stock(dn)  # //// Neoffice — the refusal names the short line
 	dn.submit()
 
 	total_units = sum(selected.values())
@@ -930,6 +931,7 @@ def mark_package_fulfilled(sales_order: str, delivery_note: str):
 	dn.custom_fulfilment_status = "Fulfilled"
 	dn.custom_fulfilled_at = now_datetime()
 	dn.save()
+	supply.refuse_short_stock(dn)  # //// Neoffice — the refusal names the short line
 	dn.submit()
 
 	total_units = sum(flt(row.qty) for row in dn.items)

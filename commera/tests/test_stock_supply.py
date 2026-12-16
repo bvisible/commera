@@ -4,12 +4,14 @@
 from unittest.mock import patch
 
 import frappe
+from erpnext.stock.doctype.stock_entry.stock_entry_utils import make_stock_entry
+from erpnext.stock.stock_ledger import NegativeStockError
 from frappe.core.doctype.user_permission.test_user_permission import create_user
 from frappe.tests import IntegrationTestCase
 from frappe.utils import getdate
 
 from commera.api.admin import inventory
-from commera.api.admin.fulfilment import fulfil_items, mark_processing
+from commera.api.admin.fulfilment import fulfil_items, mark_package_fulfilled, mark_processing
 from commera.api.admin.inventory import add_source_columns
 from commera.api.admin.orders import fulfil_order, get_order
 from commera.roles import COMMERA_ADMIN
@@ -89,6 +91,80 @@ class TestStockSupply(IntegrationTestCase):
 		frappe.get_doc(
 			{"doctype": "Bin", "item_code": item_code, "warehouse": warehouse, "actual_qty": qty}
 		).insert(ignore_permissions=True)
+
+	def test_a_shipment_short_of_stock_says_which_line_and_what_to_do(self):
+		order = self.make_stock_order(3)
+
+		with self.set_user(MERCHANT):
+			for ship in (fulfil_items, fulfil_order):
+				with self.assertRaises(NegativeStockError) as refusal:
+					ship(order.name)
+				self.assertIn("ZZ Short Item: 3 to ship, 0 in stock (Store).", str(refusal.exception))
+				self.assertIn("then ship again", str(refusal.exception))
+
+	def test_a_package_short_of_stock_is_refused_the_same_way(self):
+		order = self.make_stock_order(3)
+
+		with self.set_user(MERCHANT):
+			note = mark_processing(order.name)["delivery_note"]
+			with self.assertRaisesRegex(NegativeStockError, "3 to ship, 0 in stock"):
+				mark_package_fulfilled(order.name, note)
+
+	def test_stock_reserved_for_another_order_is_named_as_such(self):
+		order = self.make_stock_order(3)
+		line = order.items[0]
+		other = self.make_stock_order(3, line.item_code)
+		self.stock(line.item_code, 3)
+		self.reserve_in_store(other, other.items[0], 3)
+
+		with self.set_user(MERCHANT), self.assertRaises(NegativeStockError) as refusal:
+			fulfil_items(order.name)
+
+		self.assertIn("3 to ship, 3 in stock (Store).", str(refusal.exception))
+		self.assertIn("Reserved for other orders: 3.", str(refusal.exception))
+
+	def test_a_shipment_with_its_stock_there_leaves(self):
+		order = self.make_stock_order(3)
+		self.stock(order.items[0].item_code, 3)
+
+		with self.set_user(MERCHANT):
+			note = fulfil_items(order.name)["delivery_note"]
+
+		self.assertEqual(frappe.db.get_value("Delivery Note", note, "docstatus"), 1)
+
+	def stock(self, item_code: str, qty: float):
+		make_stock_entry(item_code=item_code, to_warehouse=self.store, qty=qty, company=COMPANY, rate=10)
+
+	def make_stock_order(self, qty: float, item_code: str | None = None):
+		"""A submitted order of an item kept in stock; without stock of its own unless a test brings it."""
+		order = make_test_sales_order(order_type="Shopping Cart", submit=False)
+		if not item_code:
+			item_code = f"ZZ-SHORT-{frappe.generate_hash(length=8)}"
+			frappe.get_doc(
+				{
+					"doctype": "Item",
+					"item_code": item_code,
+					"item_name": "ZZ Short Item",
+					"item_group": frappe.db.get_value("Item", order.items[0].item_code, "item_group"),
+					"stock_uom": "Nos",
+					"is_stock_item": 1,
+					"valuation_rate": 10,
+				}
+			).insert(ignore_permissions=True)
+		order.items = []
+		order.append(
+			"items",
+			{
+				"item_code": item_code,
+				"qty": qty,
+				"rate": 10,
+				"warehouse": self.store,
+				"delivery_date": getdate(),
+			},
+		)
+		order.save(ignore_permissions=True)
+		order.submit()
+		return order.reload()
 
 	def test_the_inventory_tells_the_suppliers_stock_apart(self):
 		sources.get_engine().quantities["ZZ-SUPPLY-ITEM"] = {self.store: 2, self.supplier_stock: 10}

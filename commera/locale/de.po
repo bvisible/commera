@@ -23547,3 +23547,17 @@ msgstr "{0} gewährt auf diesem Dokument keinen Rabatt."
 # //// Neoffice
 msgid "Refunded Order"
 msgstr "Erstatteter Kundenauftrag"
+
+#: commera/webshop_catalog/supply.py
+msgid "Receive the goods or correct the stock, then ship again."
+msgstr "Nehmen Sie die Ware entgegen oder korrigieren Sie den Lagerbestand, und versenden Sie danach erneut."
+
+#: commera/webshop_catalog/supply.py
+#, python-brace-format
+msgid "Reserved for other orders: {0}."
+msgstr "Für andere Bestellungen reserviert: {0}."
+
+#: commera/webshop_catalog/supply.py
+#, python-brace-format
+msgid "{0}: {1} to ship, {2} in stock ({3})."
+msgstr "{0}: {1} zum Versand, {2} auf Lager ({3})."

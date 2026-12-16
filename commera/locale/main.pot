@@ -27170,3 +27170,15 @@ msgstr ""
 # //// Neoffice
 msgid "Refunded Order"
 msgstr ""
+
+#: commera/webshop_catalog/supply.py
+msgid "{0}: {1} to ship, {2} in stock ({3})."
+msgstr ""
+
+#: commera/webshop_catalog/supply.py
+msgid "Reserved for other orders: {0}."
+msgstr ""
+
+#: commera/webshop_catalog/supply.py
+msgid "Receive the goods or correct the stock, then ship again."
+msgstr ""

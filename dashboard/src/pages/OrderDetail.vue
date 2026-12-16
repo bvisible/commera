@@ -206,9 +206,12 @@ const activePackage = computed(() => packages.value.find((pkg) => pkg.id === ui.
 // Admin write actions.
 const confirmAction = useAdminAction('orders.confirm_order')
 const markProcessingAction = useAdminAction('fulfilment.mark_processing')
-const fulfilItemsAction = useAdminAction('fulfilment.fulfil_items')
+// //// Neoffice — a refused shipment says which line is short and what to do: 4 seconds do not read it.
+const SHIPPING_REFUSAL = { errorDuration: 15000 }
+const fulfilItemsAction = useAdminAction('fulfilment.fulfil_items', SHIPPING_REFUSAL)
 const addToPackageAction = useAdminAction('fulfilment.add_to_package')
-const markPackageFulfilledAction = useAdminAction('fulfilment.mark_package_fulfilled')
+// //// Neoffice — the same for a package.
+const markPackageFulfilledAction = useAdminAction('fulfilment.mark_package_fulfilled', SHIPPING_REFUSAL)
 const unpackPackageAction = useAdminAction('fulfilment.unpack_package')
 const cancelFulfilmentAction = useAdminAction('fulfilment.cancel_package_fulfilment')
 const holdPackageAction = useAdminAction('fulfilment.hold_package')

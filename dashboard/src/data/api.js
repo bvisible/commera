@@ -46,14 +46,16 @@ export function useMethodRead(method, options = {}) {
 
 // A POST write of any whitelisted method, by its full dotted path.
 export function useMethodAction(method, options = {}) {
-  const { onError, quiet = false, ...rest } = options
+  // //// Neoffice — `errorDuration`: a refusal that says what to do stays long enough to be read.
+  const { onError, quiet = false, errorDuration, ...rest } = options
   return useCall({
     url: METHOD_PREFIX + method,
     method: 'POST',
     immediate: false,
     onError: (error) => {
       if (wasAborted(error)) return
-      if (!quiet) toast.error(errorMessage(error))
+      // //// Neoffice — see `errorDuration` above.
+      if (!quiet) toast.error(errorMessage(error), errorDuration && { duration: errorDuration })
       onError?.(error)
     },
     ...rest,

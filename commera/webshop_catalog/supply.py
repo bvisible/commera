@@ -2,6 +2,8 @@
 """What an order line held by a supplier's stock can ship today: only what has arrived for it."""
 
 import frappe
+from erpnext.stock.stock_ledger import NegativeStockError, is_negative_stock_allowed
+from frappe import _
 from frappe.utils import cstr, flt
 
 from commera.webshop_catalog import sources
@@ -127,3 +129,66 @@ def split_waiting(sales_order: str, unfulfilled: list[dict], supply: dict | None
 		ready = max(flt(supply[row["so_detail"]].ready) - packed, 0)
 		row["waiting"] = max(flt(row["qty"]) - ready, 0)
 	return unfulfilled
+
+
+def refuse_short_stock(delivery_note) -> None:
+	"""Name each short line and what to do, in words a merchant can act on, before ERPNext refuses in its own.
+	Same rule as the stock ledger (on hand, less what other orders reserved): nothing it ships is refused."""
+	needed, names = {}, {}
+	for row in [*delivery_note.items, *(delivery_note.get("packed_items") or [])]:
+		if not row.warehouse or not frappe.db.get_value("Item", row.item_code, "is_stock_item", cache=True):
+			continue
+		if is_negative_stock_allowed(item_code=row.item_code):
+			continue
+		key = (row.item_code, row.warehouse)
+		needed[key] = needed.get(key, 0) + flt(row.get("stock_qty") or row.qty)
+		names[row.item_code] = row.item_name or row.item_code
+
+	own_lines = {row.so_detail for row in delivery_note.items if row.so_detail}
+	short = []
+	for (item_code, warehouse), qty in needed.items():
+		held = flt(frappe.db.get_value("Bin", {"item_code": item_code, "warehouse": warehouse}, "actual_qty"))
+		reserved = read_reserved_elsewhere(item_code, warehouse, own_lines, qty)
+		if qty - (held - reserved) <= 0.0001:
+			continue
+		short.append(
+			_("{0}: {1} to ship, {2} in stock ({3}).").format(
+				names[item_code], as_count(qty), as_count(held), read_stock_label(warehouse)
+			)
+		)
+		if min(reserved, held) > 0:
+			short.append(
+				_("Reserved for other orders: {0}.").format(as_count(min(reserved, held)))
+			)
+
+	if short:
+		short.append(_("Receive the goods or correct the stock, then ship again."))
+		frappe.throw(" ".join(short), NegativeStockError)
+
+
+def read_reserved_elsewhere(item_code: str, warehouse: str, own_lines: set, qty: float) -> float:
+	"""Units of this stock that this shipment of `qty` may not take: reserved for other order lines."""
+	own = others = 0.0
+	for row in frappe.get_all(
+		"Stock Reservation Entry",
+		filters={"item_code": item_code, "warehouse": warehouse, "docstatus": 1, "status": OPEN_RESERVATION},
+		fields=["voucher_detail_no", "reserved_qty", "delivered_qty"],
+	):
+		left = flt(row.reserved_qty) - flt(row.delivered_qty)
+		if row.voucher_detail_no in own_lines:
+			own += left
+		else:
+			others += left
+	return others + max(own - qty, 0)
+
+
+def read_stock_label(warehouse: str) -> str:
+	"""The name the order page gives this stock, else the warehouse's own."""
+	engine = sources.get_engine()
+	if engine and engine.get_source_for_warehouse(warehouse):
+		return engine.get_source_label(warehouse)
+	return frappe.db.get_value("Warehouse", warehouse, "warehouse_name", cache=True) or warehouse
+
+
+def as_count(qty: float) -> str:
+	return f"{flt(qty, 3):g}"
