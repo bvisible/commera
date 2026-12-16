@@ -15,6 +15,7 @@ from frappe.utils.nestedset import get_root_of
 
 from commera.guest import get_guest_cart_name, is_guest, validate_guest_checkout_enabled
 from commera.localization import street  # //// Neoffice — the Swiss address (street.py)
+from commera.naming import TRANSACTION_SERIES  # //// Neoffice — the series of a cart
 from commera.plugin_events import get_plugin_fieldnames
 
 COD_PAYMENT_MODE = "COD"
@@ -419,6 +420,8 @@ def new_cart_quotation(party, email: str, contact_person: str | None = None):
 	quotation_doc.quotation_to = party.doctype
 	quotation_doc.company = company
 	quotation_doc.order_type = "Shopping Cart"
+	# //// Neoffice — a cart alone has the shop's series: an abandoned one leaves no hole in the site's quotations
+	quotation_doc.naming_series = TRANSACTION_SERIES["Quotation"]
 	quotation_doc.party_name = party.name
 	quotation_doc.contact_person = contact_person or frappe.db.get_value("Contact", {"email_id": email})
 	quotation_doc.contact_email = email
