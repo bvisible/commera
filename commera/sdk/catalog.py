@@ -390,6 +390,7 @@ def get_product(handle: str, size: str | None = None) -> Product | None:
 
 def list_collections(menu_only: bool = True) -> list[Collection]:
 	if not menu_only:
+		# //// Neoffice — the rows are read first: those of a category switched off are left out below.
 		rows = frappe.get_all(
 			"Commera Collection",
 			filters=COLLECTION_FILTERS,

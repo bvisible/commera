@@ -1,5 +1,5 @@
 import { openAddProduct } from '../data/addProduct.js'
-import { bootValue } from '../data/boot.js'
+import { bootValue } from '../data/boot.js' // //// Neoffice — the Categories page
 import { __ } from '../data/translation.js'
 import { createRoute } from '../utils/useCreateQuery.js'
 import { openSettings } from './settingsRoute.js'

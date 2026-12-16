@@ -1,5 +1,5 @@
 import { createRouter, createWebHistory } from 'vue-router'
-import { bootValue, isAdmin } from './data/boot'
+import { bootValue, isAdmin } from './data/boot' // //// Neoffice — bootValue: the Categories route
 import { firstPageRoute, firstPluginRoute } from './ia/plugins'
 import { SETTINGS_TABS } from './ia/settings'
 import { attachSettingsRouter, DEFAULT_SETTINGS_TAB, failArrival, SETTINGS_ROUTE_NAME } from './ia/settingsRoute'

@@ -1,4 +1,4 @@
-import { bootValue } from '../data/boot.js'
+import { bootValue } from '../data/boot.js' // //// Neoffice — the Categories page
 import { __ } from '../data/translation.js'
 import { moduleIcon } from './moduleIcons.js'
 
@@ -43,6 +43,7 @@ export const CORE_SECTIONS = [
     id: 'primary',
     items: [NAV_ITEMS.home, NAV_ITEMS.orders, NAV_ITEMS.customers, NAV_ITEMS.discounts, NAV_ITEMS.analytics],
   },
+  // //// Neoffice — the Categories page joins the catalogue where neoffice_theme is.
   {
     id: 'catalog',
     label: __('Catalog'),

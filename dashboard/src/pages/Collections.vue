@@ -11,7 +11,7 @@ import EmptyState from '../components/EmptyState.vue'
 import SearchInput from '../components/SearchInput.vue'
 import CollectionDialog from '../components/CollectionDialog.vue'
 import { useAdminRead, useAdminAction, trySubmit } from '../data/api'
-import { bootValue } from '../data/boot'
+import { bootValue } from '../data/boot' // //// Neoffice — the Categories page
 import { __ } from '../data/translation'
 import { ia } from '../ia/store'
 import { useIsMobile } from '../utils/useIsMobile'
