@@ -436,6 +436,11 @@ class TestSwissTwintCheckout(SwissGatewayCase):
 		self.assertIn(QR_PAYLOAD["qr_svg"], html)
 		self.assertIn(QR_PAYLOAD["pairing_token"], html)
 		self.assertIn(f"reference_id={request.name}", html)
+		# The amount is written like every price of the shop, currency included, whatever the desk hides.
+		from commera.sdk.format import money
+
+		price = money(request.amount, request.currency_code)
+		self.assertIn(f'<p class="tabular text-3xl">{price}</p>', html)
 
 	def test_the_twint_page_shows_a_stranger_nothing(self):
 		_quotation, request = self.make_quotation_and_request("TWINT")
