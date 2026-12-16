@@ -1,1 +1,0 @@
-export{Mt as router}from"./app-D0Uad3gn.js";
