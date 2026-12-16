@@ -40,6 +40,10 @@ def clear_menu_tree_cache(*_args, **_kwargs):
 	if hasattr(frappe.local, "commera_storefront_menu"):
 		delattr(frappe.local, "commera_storefront_menu")
 	bump_catalog_and_shop()
+	# //// Neoffice — a menu of the site that shows the catalogue is drawn again for visitors
+	from commera.site_menu_links import forget_the_pages
+
+	forget_the_pages()
 
 
 def get_item_groups_by_entry(entry_names, parenttype="Commera Menu"):

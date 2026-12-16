@@ -27182,3 +27182,7 @@ msgstr ""
 #: commera/webshop_catalog/supply.py
 msgid "Receive the goods or correct the stock, then ship again."
 msgstr ""
+
+#: commera/site_menu_links.py
+msgid "Show its subcategories"
+msgstr ""

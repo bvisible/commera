@@ -21692,3 +21692,7 @@ msgstr "Réservés pour d'autres commandes : {0}."
 #, python-brace-format
 msgid "{0}: {1} to ship, {2} in stock ({3})."
 msgstr "{0} : {1} à expédier, {2} en stock ({3})."
+
+#: commera/site_menu_links.py
+msgid "Show its subcategories"
+msgstr "Afficher ses sous-catégories"

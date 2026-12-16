@@ -170,7 +170,10 @@ def get_menu_root(name):
 def fetch_menu_entries(menu, enabled_only=False):
 	bounds = frappe.db.get_value(MENU_DOCTYPE, menu, ["lft", "rgt"])
 	if not bounds:
-		return [], {}
+		# //// Neoffice — a menu of the site (the Builder's Site Menu), read in the shape of the shop's own
+		from commera.site_menu_links import menu_entries
+
+		return menu_entries(menu, enabled_only)
 
 	filters = {"lft": (">", bounds[0]), "rgt": ("<", bounds[1])}
 	if enabled_only:
@@ -254,6 +257,7 @@ def build_node(entry, item_groups):
 		"visible": bool(cint(entry.enabled)),
 		"display_order": entry.display_order,
 		"lft": entry.lft,
+		"site_entry": entry.site_entry or "",  # //// Neoffice — from a menu of the site (site_menu_links.py)
 		"children": [],
 	}
 
@@ -272,6 +276,10 @@ def translate_menu(menu, localization: Localization | None = None):
 	for node, fields in zip(nodes, translate(records, ["title"], localization, MENU_DOCTYPE), strict=True):
 		node["source_label"] = node["label"]
 		node["label"] = fields["title"].value
+	# //// Neoffice — the words of a menu of the site are translated as the header shows them
+	from commera.site_menu_links import translate_entries
+
+	translate_entries(nodes)
 	return menu
 
 

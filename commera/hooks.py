@@ -559,6 +559,11 @@ doc_events = {
 			"commera.storefront_cache.bump_catalog_and_shop",
 		],
 	},
+	# //// Neoffice — the shop reads the site's menus too (commera.site_menu_links).
+	"Site Menu": {
+		"on_update": "commera.commera_ecommerce.doctype.commera_menu.menu_links.clear_menu_tree_cache",
+		"on_trash": "commera.commera_ecommerce.doctype.commera_menu.menu_links.clear_menu_tree_cache",
+	},
 	"Commera Menu": {
 		"on_update": [
 			"commera.plugin_events.on_menu_change",
@@ -1265,6 +1270,8 @@ def __dir__():
 # //// theme's `neoffice_trade_footprint` hook, which nothing reads on a site without the theme. Upstream has no such hook.
 neoffice_trade_footprint = ["commera.neoffice_footprint.footprint"]
 
+# //// Neoffice — what an entry of the site's menus opens on this shop (builder.site_menu.link_types).
+site_menu_link_types = ["commera.site_menu_links.kinds"]
 # //// Neoffice — the shop's administrator may use the site editor (builder.site_editor.permissions): they already
 # //// edit the shop's menus.
 site_editor_roles = ["Commera Admin"]

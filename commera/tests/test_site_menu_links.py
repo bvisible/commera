@@ -1,0 +1,143 @@
+# //// Neoffice — added file (no upstream equivalent)
+"""The site's menus (Builder's Site Menu) on a shop: a category switched off is not in them, an entry can show its
+subcategories as the ERP arranges them, and the shop reads such a menu as it read its own."""
+
+import frappe
+from builder.site_menu import tree
+from frappe.custom.doctype.custom_field.custom_field import create_custom_fields
+
+from commera.commera_ecommerce.doctype.commera_menu.commera_menu import (
+	create_entry,
+	create_menu,
+	get_menu_tree,
+)
+from commera.tests import test_shop_category_tree as category_case
+from commera.tests.test_category_pages import CategoryCase
+from commera.webshop_catalog.fields import install_fields
+
+
+def read(nodes):
+	"""What a reader of the shop's menu gets of each entry, level by level."""
+	return [(node["label"], node["href"], node["item_groups"], read(node["children"])) for node in nodes]
+
+
+class TestSiteMenuOnTheShop(CategoryCase):
+	switch_commera_on = category_case.TestShopCategoryTree.switch_commera_on
+	forget_hooks = category_case.TestShopCategoryTree.forget_hooks
+
+	@classmethod
+	def setUpClass(cls):
+		super().setUpClass()
+		meta = frappe.get_meta("Item Group")
+		cls.added_fields = [
+			dict(field) for field in category_case.SHOP_FIELDS if not meta.has_field(field["fieldname"])
+		]
+		if cls.added_fields:
+			create_custom_fields({"Item Group": [dict(field) for field in cls.added_fields]})
+		install_fields()
+		frappe.db.commit()  # nosemgrep: frappe-manual-commit
+
+	@classmethod
+	def tearDownClass(cls):
+		super().tearDownClass()
+		for field in cls.added_fields:
+			frappe.delete_doc("Custom Field", f"Item Group-{field['fieldname']}", force=True)
+		frappe.db.commit()  # nosemgrep: frappe-manual-commit
+
+	def setUp(self):
+		super().setUp()
+		self.switch_commera_on()
+		self.menu = self.add(f"Shop categories {self.suffix}", None)
+
+	def add(self, title, parent, **fields):
+		entry = {"doctype": "Site Menu", "title": title, "parent_site_menu": parent, **fields}
+		return frappe.get_doc(entry).insert(ignore_permissions=True).name
+
+	def category(self, title, group, parent=None, **fields):
+		return self.add(title, parent or self.menu, link_type="category", link_value=group, **fields)
+
+	def switch(self, group, **values):
+		frappe.db.set_value("Item Group", group, values)
+		self.refresh()
+
+	def shown(self):
+		return [(node.label, [child.label for child in node.children]) for node in tree.tree(self.menu)]
+
+	def test_a_switched_off_category_is_not_in_the_menu(self):
+		chairs = self.category("Chairs", self.chairs)
+		self.add("Buying guide", chairs, link_type="url", link_url="/guide")
+		self.category("Tents", self.tents)
+		self.assertEqual(self.shown(), [("Chairs", ["Buying guide"]), ("Tents", [])])
+
+		self.switch(self.chairs, show_in_website=0)
+
+		self.assertEqual(self.shown(), [("Tents", [])])
+
+	def test_the_collection_of_a_switched_off_category_is_not_in_the_menu(self):
+		self.add("Chairs", self.menu, link_type="collection", link_value=self.chairs_collection)
+		self.assertEqual(self.shown(), [("Chairs", [])])
+
+		self.switch(self.chairs, show_in_website=0)
+
+		self.assertEqual(self.shown(), [])
+
+	def test_an_entry_showing_its_subcategories_follows_the_erp(self):
+		self.category("Hire", self.parent, with_branch=1)
+		self.assertEqual(self.shown(), [("Hire", [self.chairs, self.tents])])
+
+		self.switch(self.tents, weightage=10)
+		self.assertEqual(self.shown(), [("Hire", [self.tents, self.chairs])])
+
+		chairs = frappe.get_doc("Item Group", self.chairs)
+		chairs.parent_item_group = self.get_root_group()
+		chairs.save(ignore_permissions=True)
+		self.refresh()
+		self.assertEqual(self.shown(), [("Hire", [self.tents])])
+
+		self.switch(self.tents, show_in_website=0)
+		self.assertEqual(self.shown(), [("Hire", [])])
+
+	def test_the_shop_reads_a_site_menu_as_it_read_its_own(self):
+		own = create_menu(f"Own {self.suffix}", "Header").name
+		hire = create_entry(own, "Hire", "Item Group", [self.parent]).name
+		create_entry(hire, "Tents", "Item Group", [self.tents])
+		create_entry(own, "Both", "Item Group", [self.tents, self.chairs])
+		create_entry(own, "Chairs", "Item Group", [self.chairs])
+
+		hire = self.category("Hire", self.parent)
+		self.category("Tents", self.tents, hire)
+		self.category("Both", f"{self.tents}|{self.chairs}")
+		self.category("Chairs", self.chairs)
+
+		for group_state in (1, 0):
+			self.switch(self.chairs, show_in_website=group_state)
+			self.assertEqual(
+				read(get_menu_tree(self.menu, enabled_only=True)), read(get_menu_tree(own, enabled_only=True))
+			)
+
+	def drawn_before(self):
+		"""A page the site keeps for its visitors."""
+		frappe.cache.hset("website_page", f"essai-menu-{self.suffix}", "drawn before")
+
+	def still_kept(self):
+		return frappe.cache.hget("website_page", f"essai-menu-{self.suffix}")
+
+	def test_a_category_changed_in_the_erp_draws_the_pages_again(self):
+		self.category("Chairs", self.chairs)
+		self.drawn_before()
+
+		group = frappe.get_doc("Item Group", self.chairs)
+		group.custom_displayname = f"Seats {self.suffix}"
+		group.save(ignore_permissions=True)
+
+		self.assertIsNone(self.still_kept())
+
+	def test_a_collection_changed_draws_the_pages_again(self):
+		self.add("Chairs", self.menu, link_type="collection", link_value=self.chairs_collection)
+		self.drawn_before()
+
+		collection = frappe.get_doc("Commera Collection", self.chairs_collection)
+		collection.enabled = 0
+		collection.save(ignore_permissions=True)
+
+		self.assertIsNone(self.still_kept())
