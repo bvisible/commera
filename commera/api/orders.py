@@ -7,6 +7,7 @@ from commera import refunds, telemetry  # //// Neoffice — refunds: the ERP's w
 from commera.api.admin.fulfilment import require_payment_permission  # //// Neoffice
 from commera.api.payments import system_user_session
 from commera.api.shipping import get_charge_amount
+from commera.commera_b2b.customizations import REFUNDED_ORDER_FIELD  # //// Neoffice
 from commera.order_access import is_shoppers_order
 from commera.plugin_events import fire_order_refunded
 from commera.sdk import STORE_ORDER_TYPE  # //// Neoffice
@@ -33,8 +34,11 @@ def cancel_held_order(order_id: str):  # //// Neoffice — upstream's cancel_ord
 		# //// cancelling its invoice: ERPNext keeps both and the order is closed (commera/refunds.py).
 		money = get_refund_plan(order_id) if get_refund_status(order_id)["can_refund"] else None
 		invoiced = bool(refunds.get_invoices(order_id))
-		if (money or invoiced) and order_doc.order_type != STORE_ORDER_TYPE:
-			# A desk order's money and books are not its author's to give back.
+		# //// Neoffice — who may give an order's money back.
+		desk = order_doc.order_type != STORE_ORDER_TYPE or frappe.has_permission("Sales Order", "create")
+		if (money or invoiced) and desk:
+			# A desk order's money and books are not its author's to give back, and staff who write orders
+			# could give theirs the shop's type.
 			require_payment_permission(order_id)
 		if invoiced:
 			with system_user_session():
@@ -142,6 +146,8 @@ def build_refund_payment_entry(order_id: str, amount: float | None = None) -> st
 	if refunds.get_invoices(order_id):
 		with system_user_session():
 			refunds.require_credit(order_id, refund_amount, full)
+			# //// Neoffice — a few cents of rounding stay with the order: the provider gets what gets booked.
+			refund_amount = min(refund_amount, refunds.get_credit_to_give(order_id, full))
 	provider_refund = refunds.ask_the_provider(order_id, capture, refund_amount)  # //// Neoffice
 	# //// Neoffice — a refund the provider has not confirmed is booked once it is: the money may still not leave.
 	if provider_refund and provider_refund.status != "Processed":
@@ -229,6 +235,7 @@ def submit_refund_payment_entry(
 					"remarks": f"Refund for Sales Order {order_id}",
 				}
 			)
+		new_payment_entry.set(REFUNDED_ORDER_FIELD, order_id)  # //// Neoffice — which order it was for
 		new_payment_entry.insert(ignore_permissions=True)
 		# //// Neoffice — the provider already gave the money back: the entry's own hook must not ask again.
 		if provider_refund:

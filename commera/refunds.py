@@ -14,6 +14,7 @@ from filelock import FileLock, Timeout
 from frappe import _
 from frappe.utils import cint, flt, fmt_money, get_site_path, nowdate, sha256_hash
 
+from commera.commera_b2b.customizations import REFUNDED_ORDER_FIELD
 from commera.commera_loyalty.orders import give_card_back_against
 from commera.commera_swiss_payments.bridge import send_to_the_shop
 from commera.compat import make_sales_return
@@ -191,7 +192,7 @@ def get_open_credit_notes(order_id: str) -> list:
 
 def get_refunded_amount(order_id: str, captures: list) -> float:
 	"""Money already given back for this order: the payments out that carry a capture's reference and name no
-	other order, and those that pay this order's invoices and credit notes."""
+	document nor another order, and those that pay this order's invoices and credit notes."""
 	capture = captures[0]
 	filters = {
 		"payment_type": "Pay",
@@ -215,10 +216,15 @@ def get_refunded_amount(order_id: str, captures: list) -> float:
 	entries = frappe.get_all(
 		"Payment Entry",
 		filters={**filters, "name": ["in", [*by_reference, *naming] or [""]]},
-		fields=["name", "paid_amount"],
+		fields=["name", "paid_amount", REFUNDED_ORDER_FIELD],
 	)
 	named = get_entry_references([row.name for row in entries])
-	amounts = (get_order_amount(row.paid_amount, named.get(row.name, []), shares) for row in entries)
+	# One that names no document is the order's it was booked for, not every order's of the same transfer.
+	amounts = (
+		get_order_amount(row.paid_amount, named.get(row.name, []), shares)
+		for row in entries
+		if named.get(row.name) or row[REFUNDED_ORDER_FIELD] in (None, "", order_id)
+	)
 	return flt(sum(amounts), 2)
 
 
@@ -422,15 +428,22 @@ def require_whole_credit(order_id: str):
 
 def get_credit_to_give(order_id: str, full: bool = True) -> float:
 	"""What the credit notes owe the customer on this order; with `full`, what the rest of them would add."""
-	available = sum(note.open for note in get_open_credit_notes(order_id))
-	if full:
-		shares = get_order_shares(order_id)
-		for note in get_rest_notes(order_id):
-			fields = ["outstanding_amount", "party_account_currency"]
-			invoice = frappe.db.get_value("Sales Invoice", note.return_against, fields, as_dict=True)
-			note.party_account_currency = invoice.party_account_currency
-			owed = flt(invoice.outstanding_amount) * shares.get(note.return_against, 0)
-			available += max(0, -get_account_total(note) - owed)
+	notes = get_open_credit_notes(order_id)
+	if not full:
+		return flt(sum(note.open for note in notes), 2)
+	owed = {}
+	for note in notes:
+		owed[note.return_against] = owed.get(note.return_against, 0) + note.open
+	for note in get_rest_notes(order_id):
+		currency = frappe.db.get_value("Sales Invoice", note.return_against, "party_account_currency")
+		note.party_account_currency = currency
+		owed[note.return_against] = owed.get(note.return_against, 0) - get_account_total(note)
+	# Settling sets the notes against all their invoice still asks, another order's part included: one customer
+	# owes it. Only what is left comes back.
+	available = 0.0
+	for invoice, amount in owed.items():
+		outstanding = flt(frappe.db.get_value("Sales Invoice", invoice, "outstanding_amount"))
+		available += max(0, amount - max(0, outstanding))
 	return flt(available, 2)
 
 
@@ -503,7 +516,11 @@ def pay_credit_notes(order_id: str, capture, amount: float):
 	notes = get_open_credit_notes(order_id)
 	if not notes:
 		return None
-	amount = min(amount, flt(sum(note.open for note in notes), 2))
+	available = flt(sum(note.open for note in notes), 2)
+	# Never less than what was asked for: money the provider gave back would be left out of the books in silence.
+	if flt(amount - available, 2) > TOLERANCE:
+		return None
+	amount = min(amount, available)
 	first = min(amount, notes[0].open)
 	entry = get_payment_entry(
 		"Sales Invoice", notes[0].name, party_amount=-first, bank_account=capture.paid_to

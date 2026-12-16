@@ -27167,4 +27167,6 @@ msgstr ""
 msgid "{0} takes nothing off this document."
 msgstr ""
 
-
+# //// Neoffice
+msgid "Refunded Order"
+msgstr ""

@@ -23613,3 +23613,7 @@ msgstr "{0} applicato: sconto di {1}."
 #, python-brace-format
 msgid "{0} takes nothing off this document."
 msgstr "{0} non applica alcuno sconto a questo documento."
+
+# //// Neoffice
+msgid "Refunded Order"
+msgstr "Ordine rimborsato"

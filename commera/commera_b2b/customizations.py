@@ -3,6 +3,9 @@
 from commera.commera_b2b.offline import CHOICE_FIELD
 from commera.commera_b2b.terms import ACCEPTED_FIELD, SETTING
 
+# The order a refund was booked for: an entry that names no order cannot tell the orders of one transfer apart.
+REFUNDED_ORDER_FIELD = "commera_refunded_order"
+
 # The gateway settings of upstream and of commera_swiss_payments: each one may be limited to a group too.
 GATEWAY_SETTINGS = (
 	"Razorpay Gateway Settings",
@@ -15,6 +18,19 @@ GATEWAY_SETTINGS = (
 )
 
 CUSTOM_FIELDS = {
+	# Text, not a link: the entry is booked after its order is cancelled.
+	"Payment Entry": [
+		{
+			"fieldname": REFUNDED_ORDER_FIELD,
+			"fieldtype": "Data",
+			"label": "Refunded Order",
+			"read_only": 1,
+			"no_copy": 1,
+			"print_hide": 1,
+			"depends_on": f"eval:doc.{REFUNDED_ORDER_FIELD}",
+			"insert_after": "reference_date",
+		}
+	],
 	"Commera Settings": [
 		{
 			"fieldname": SETTING,
