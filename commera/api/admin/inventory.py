@@ -4,12 +4,15 @@
 import frappe
 from frappe import _
 from frappe.query_builder import Case, Order
-from frappe.query_builder.functions import Coalesce, Count, Lower, NullIf
+
+# //// Neoffice — Sum: what is on order at the supplier.
+from frappe.query_builder.functions import Coalesce, Count, Lower, NullIf, Sum
 from frappe.utils import create_batch
 from frappe.utils.data import cint, cstr, flt
 
 from commera import stock_receipt  # //// Neoffice — see receive_stock
 from commera.utils import IN_CLAUSE_CHUNK_SIZE, get_first_option_photos
+from commera.webshop_catalog import sources  # //// Neoffice — the store and supplier stocks
 
 PAGE_LENGTH = 50
 LOW_STOCK_THRESHOLD = 5
@@ -127,7 +130,27 @@ def get_inventory(
 		"rows": rows,
 		"total": total,
 		"low_stock_threshold": LOW_STOCK_THRESHOLD,
+		"several_stocks": add_source_columns(rows),  # //// Neoffice
 	}
+
+
+def add_source_columns(rows: list[dict]) -> bool:
+	"""//// Neoffice — beside the store's stock: the supplier's, what was ordered from it, what can be sold."""
+	if not sources.get_engine():
+		return False
+	bin_dt = frappe.qb.DocType("Bin")
+	ordered = dict(
+		frappe.qb.from_(bin_dt)
+		.select(bin_dt.item_code, Sum(bin_dt.ordered_qty))
+		.where(bin_dt.item_code.isin([row["item_code"] for row in rows]))
+		.groupby(bin_dt.item_code)
+		.run()
+	)
+	for row in rows:
+		row.update(
+			sources.get_stock_columns(cstr(row["item_code"])), on_order=flt(ordered.get(row["item_code"]))
+		)
+	return True
 
 
 def get_low_stock_levels(item_codes) -> dict:

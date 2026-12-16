@@ -4,7 +4,8 @@ import { computed, ref } from 'vue'
 import { useResizeObserver } from '@vueuse/core'
 import { Button, Checkbox } from 'frappe-ui'
 import Thumb from '../Thumb.vue'
-import { discountMoney } from '../../data/format'
+//// Neoffice — formatDate: when a supplier's goods are expected.
+import { discountMoney, formatDate } from '../../data/format'
 import { __ } from '../../data/translation'
 
 /**
@@ -19,6 +20,9 @@ const props = defineProps({
   indent: { type: Boolean, default: false },
   picked: { type: Number, default: 0 },
   showDiscounts: { type: Boolean, default: false },
+  // //// Neoffice — units still expected from the supplier, which cannot be picked.
+  waiting: { type: Number, default: 0 },
+  disabled: { type: Boolean, default: false },
 })
 const money = (amount) => moneyIn(amount, props.currency)
 const emit = defineEmits(['toggle', 'step'])
@@ -37,6 +41,14 @@ const lineTotal = computed(() => {
     return (Number(props.item.amount) * props.qty) / orderedQty
   }
   return (Number(props.item.rate) || 0) * props.qty
+})
+
+// //// Neoffice — where the line is sold from and when it is due.
+const sourceLine = computed(() => {
+  const source = props.item.source
+  if (!source) return ''
+  const expected = source.is_supplier && source.expected_date
+  return [source.label, expected && __('Expected delivery: {0}', [formatDate(expected)])].filter(Boolean).join(' · ')
 })
 
 const variantParts = computed(() => {
@@ -59,8 +71,10 @@ const tooltipText = computed(() =>
     ]"
     @click="selectable && emit('toggle')"
   >
+    <!-- //// Neoffice — nothing of the line has arrived: it cannot be ticked. -->
     <div v-if="selectable" class="flex shrink-0 items-center" @click.stop>
       <Checkbox
+        :disabled="disabled"
         :model-value="picked > 0"
         :aria-label="__('Select {0}', [item.title])"
         @update:model-value="emit('toggle')"
@@ -96,6 +110,23 @@ const tooltipText = computed(() =>
         <span class="lucide-tag size-3 shrink-0" aria-hidden="true" />
         {{ discount.label }} · {{ discountMoney(discount.amount, money) }}
       </p>
+      <!-- //// Neoffice — the line's stock, its purchase orders and what the supplier still owes. -->
+      <p v-if="sourceLine" class="mt-0.5 flex flex-wrap items-center gap-x-1 text-sm text-ink-gray-6">
+        <span class="lucide-warehouse size-3 shrink-0" aria-hidden="true" />
+        {{ sourceLine }}
+        <a
+          v-for="name in item.source.purchase_orders"
+          :key="name"
+          :href="`/app/purchase-order/${encodeURIComponent(name)}`"
+          target="_blank"
+          rel="noopener"
+          class="underline underline-offset-2"
+          @click.stop
+        >
+          {{ name }}
+        </a>
+      </p>
+      <p v-if="waiting" class="mt-0.5 text-sm text-ink-amber-8">{{ __('Waiting for the supplier: {0}', [waiting]) }}</p>
     </div>
 
     <div v-if="picked && qty > 1" class="flex shrink-0 items-center gap-1" @click.stop>
@@ -108,7 +139,7 @@ const tooltipText = computed(() =>
         size="sm"
         icon="lucide-plus"
         :label="__('One more')"
-        :disabled="picked === qty"
+        :disabled="picked >= qty - waiting /* //// Neoffice: awaited units cannot be picked */"
         @click="emit('step', 1)"
       />
     </div>

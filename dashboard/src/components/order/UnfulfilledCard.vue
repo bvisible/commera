@@ -23,7 +23,11 @@ const emit = defineEmits(['mark-processing', 'fulfil-now', 'add-to-package', 'pr
 
 const isPhone = useMediaQuery('(max-width: 639px)')
 const count = computed(() => sumLinesUnits(props.lines))
-const selectable = computed(() => props.canAct && count.value > 1)
+// //// Neoffice — what a supplier still owes stays on the order: only the rest can be picked or packed.
+const shippable = (line) => line.qty - (line.waiting || 0)
+const ready = computed(() => props.lines.reduce((sum, line) => sum + shippable(line), 0))
+const waiting = computed(() => count.value - ready.value)
+const selectable = computed(() => props.canAct && ready.value > 1)
 const packing = computed(() => props.packages.filter((pkg) => pkg.status === 'in_progress' && !pkg.held))
 const nextNo = computed(() => props.packages.length + 1)
 const nextName = computed(() => __('Package {0}', [nextNo.value]))
@@ -32,8 +36,9 @@ const picks = reactive({})
 const clearPicks = () => {
   for (const key of Object.keys(picks)) delete picks[key]
 }
+//// Neoffice — the picks start over when what has arrived changes too.
 watch(
-  () => props.lines.map((line) => `${line.so_detail}:${line.qty}`).join(),
+  () => props.lines.map((line) => `${line.so_detail}:${line.qty}:${line.waiting || 0}`).join(),
   clearPicks,
 )
 
@@ -41,16 +46,19 @@ const pickList = computed(() =>
   Object.entries(picks).map(([so_detail, qty]) => ({ so_detail, qty })),
 )
 const picked = computed(() => pickList.value.reduce((sum, pick) => sum + pick.qty, 0))
-const allPicked = computed(() => picked.value > 0 && picked.value === count.value)
+//// Neoffice — "all" is all that can leave today.
+const allPicked = computed(() => picked.value > 0 && picked.value === ready.value)
 const somePicked = computed(() => picked.value > 0 && !allPicked.value)
 
+//// Neoffice — a tick takes what has arrived.
 function toggle(line) {
   if (picks[line.so_detail]) delete picks[line.so_detail]
-  else picks[line.so_detail] = line.qty
+  else if (shippable(line) > 0) picks[line.so_detail] = shippable(line)
 }
 
+//// Neoffice — the stepper stops at what has arrived.
 function step(line, change) {
-  const qty = Math.min(line.qty, (picks[line.so_detail] || 0) + change)
+  const qty = Math.min(shippable(line), (picks[line.so_detail] || 0) + change)
   if (qty <= 0) delete picks[line.so_detail]
   else picks[line.so_detail] = qty
 }
@@ -58,7 +66,8 @@ function step(line, change) {
 function toggleAll() {
   if (picked.value) clearPicks()
   else {
-    for (const line of props.lines) picks[line.so_detail] = line.qty
+    //// Neoffice — "select all" takes what has arrived.
+    for (const line of props.lines) if (shippable(line) > 0) picks[line.so_detail] = shippable(line)
   }
 }
 
@@ -90,6 +99,9 @@ const fulfilLabel = computed(() =>
 
 const hint = computed(() => {
   if (props.confirmationPending) return __('Confirm this order before packing or fulfilling items.')
+  // //// Neoffice
+  if (!ready.value) return __('Waiting for the supplier. Receive the goods before shipping them.')
+  if (waiting.value && !picked.value) return __('{0} still expected from the supplier stay on the order.', [unitsLabel(waiting.value)])
   if (picked.value) {
     return allPicked.value
       ? __('They become {0}.', [nextName.value])
@@ -150,6 +162,8 @@ const hint = computed(() => {
         :item="itemsByDetail[line.so_detail]"
         :qty="line.qty"
         :selectable="selectable"
+        :disabled="shippable(line) <= 0 /* //// Neoffice: nothing of it has arrived */"
+        :waiting="line.waiting || 0"
         :picked="picks[line.so_detail] || 0"
         show-discounts
         @toggle="toggle(line)"
@@ -199,7 +213,7 @@ const hint = computed(() => {
           theme="gray"
           :label="processLabel"
           :loading="busyAction === 'mark_processing'"
-          :disabled="Boolean(busyAction && busyAction !== 'mark_processing')"
+          :disabled="!ready /* //// Neoffice: nothing to pack yet */ || Boolean(busyAction && busyAction !== 'mark_processing')"
           @click="markProcessing"
         />
         <Button
@@ -208,7 +222,7 @@ const hint = computed(() => {
           :variant="picked ? 'outline' : 'subtle'"
           :label="fulfilLabel"
           :loading="busyAction === 'fulfil_items'"
-          :disabled="Boolean(busyAction && busyAction !== 'fulfil_items')"
+          :disabled="!ready /* //// Neoffice: nothing to ship yet */ || Boolean(busyAction && busyAction !== 'fulfil_items')"
           @click="fulfilNow"
         />
       </div>

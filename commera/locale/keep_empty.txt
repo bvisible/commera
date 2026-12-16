@@ -946,3 +946,5 @@ yesterday
 {0} units
 {0} variants
 {0}–{1} of {2}
+Supplier
+Warehouse

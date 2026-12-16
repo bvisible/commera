@@ -26,6 +26,7 @@ import PluginsSettings from './PluginsSettings.vue'
 import IntegrationTabPanel from './IntegrationTabPanel.vue'
 import LanguagesSettings from './LanguagesSettings.vue'
 import LocationsSettings from './LocationsSettings.vue'
+import StockSettings from './StockSettings.vue' // //// Neoffice — the store and supplier stocks
 import MarketsSettings from './markets/MarketsSettings.vue'
 import SettingsPanelHeader from './SettingsPanelHeader.vue'
 import ShippingSections from './ShippingSections.vue'
@@ -160,6 +161,11 @@ watch(
               <span class="text-sm text-ink-gray-5 tabular-nums">{{ pickupLocations.activeCount.value }}</span>
             </template>
           </SettingsNavItem>
+          <!-- //// Neoffice — selling from the store's stock and a supplier's. -->
+          <SettingsNavItem value="stock">
+            <template #prefix><span class="lucide-warehouse size-4" aria-hidden="true" /></template>
+            {{ __('Stock and sources') }}
+          </SettingsNavItem>
           <SettingsNavItem value="checkout">
             <template #prefix><span class="lucide-shopping-cart size-4" aria-hidden="true" /></template>
             {{ __('General') }}
@@ -228,6 +234,11 @@ watch(
 
         <SettingsPanel value="locations" class="min-w-0">
           <LocationsSettings :active="settings.open && settings.tab === 'locations'" />
+        </SettingsPanel>
+
+        <!-- //// Neoffice — the store and supplier stocks. -->
+        <SettingsPanel value="stock" class="min-w-0">
+          <StockSettings :active="settings.open && settings.tab === 'stock'" />
         </SettingsPanel>
 
         <SettingsPanel value="checkout" class="min-w-0">

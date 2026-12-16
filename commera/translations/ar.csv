@@ -4217,3 +4217,48 @@ Invalid stock source for {0},مصدر المخزون غير صالح لـ {0}
 Stock Source,مصدر المخزون
 "The stock the line is sold from, when the shop sells from several.",المخزون الذي يُباع منه هذا البند، عندما يبيع المتجر من عدة مخازن.
 Where it comes from,مصدر المنتج
+Selling from several stocks needs the Webshop app.,البيع من عدة مخازن يتطلب تطبيق المتجر الإلكتروني (Webshop).
+Choose a warehouse that holds stock.,اختر مستودعًا يحتوي على مخزون.
+Choose among the stocks listed in the settings.,اختر من بين المخازن المدرجة في الإعدادات.
+Unknown list {0},قائمة غير معروفة {0}
+Unknown choice {0},خيار غير معروف {0}
+Stock saved,تم حفظ المخزون
+Stock removed,تمت إزالة المخزون
+Stock and sources,المخزون والمصادر
+Sell from your store and from your supplier's stock.,البيع من متجرك الفعلي ومن مخزون مورّدك.
+The stocks may still be set. This panel just cannot say.,قد تظل المخازن قابلة للضبط، لكن هذه اللوحة لا تستطيع ببساطة قول ذلك.
+One stock only,مخزن واحد فقط
+Sell from several stocks,البيع من عدة مخازن
+"Shoppers choose where their order comes from, with its delay.",يختار المتسوقون مصدر طلبهم مع مدة التوصيل الخاصة به.
+Add a stock first.,أضف مخزنًا أولًا.
+Supplier,المورّد
+Add a stock,إضافة مخزن
+Prepare supplier orders,تحضير طلبات الشراء من المورّدين
+A draft purchase order for every order that takes goods from a supplier. Nothing is sent.,مسودة أمر شراء لكل طلب يسحب بضائع من مورّد. لا يُرسل شيء.
+Reserve received goods,حجز البضائع المستلمة
+Goods received from the supplier are kept for the customer's order.,تُحفظ البضائع المستلمة من المورّد لطلب الزبون.
+A warehouse the shop can sell from.,مستودع يمكن للمتجر البيع منه.
+Name shoppers read,الاسم الذي يقرؤه المتسوقون
+"For example: Our store, or Supplier stock.",مثلاً: متجرنا الفعلي، أو مخزون المورّد.
+Delivery delay (business days),مدة التوصيل (أيام العمل)
+Shown to shoppers. 0 says nothing.,يُعرض للمتسوقين. القيمة 0 لا تعرض شيئًا.
+A supplier's stock,مخزون مورّد
+Goods the store orders from a supplier once a customer has ordered them.,بضائع يطلبها المتجر الفعلي من مورّد بعد أن يطلبها الزبون.
+Offer it when it has stock,اعرضه عندما يتوفر منه مخزون
+"Every product with a quantity there offers this stock, with nothing to set on the product.",كل منتج له كمية هناك يعرض هذا المخزون، دون الحاجة إلى ضبط أي شيء على المنتج.
+Shown on,يظهر في
+Automatic: every stock that has it,تلقائي: كل مخزون يتوفر عليه المنتج
+The stocks I choose,المخازن التي أختارها
+The store only,المتجر الفعلي فقط
+Sold from,يُباع من
+All sites,كل المواقع
+B2B sites only,مواقع B2B فقط
+Public sites only,المواقع العامة فقط
+These items are still expected from the supplier.,ما زال المورّد مطلوبًا لتوريد هذه العناصر.
+Some of these units are still expected from the supplier.,ما زال المورّد مطلوبًا لتوريد بعض هذه الوحدات.
+Waiting for the supplier: {0},بانتظار المورّد: {0}
+Waiting for the supplier. Receive the goods before shipping them.,بانتظار المورّد. استلم البضاعة قبل شحنها.
+{0} still expected from the supplier stay on the order.,{0} ما زال منتظرًا من المورّد، ويبقى في الطلب بانتظار الشحن.
+At supplier,لدى المورّد
+On order,قيد الطلب
+Sellable,قابل للبيع

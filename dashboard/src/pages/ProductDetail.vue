@@ -17,6 +17,7 @@ import ProductOrganization from '../components/product/ProductOrganization.vue'
 import ProductSummaryPanel from '../components/product/ProductSummaryPanel.vue'
 import ProductNeedsStock from '../components/product/ProductNeedsStock.vue'
 import ProductWebsiteItemNotice from '../components/product/ProductWebsiteItemNotice.vue' // //// Neoffice — see its header
+import ProductStockSources from '../components/product/ProductStockSources.vue' // //// Neoffice — see its header
 import ProductSectionNav from '../components/product/ProductSectionNav.vue'
 import { hasNoStock, lowStockRows, productFromResponse, unitsToShip } from '../components/product/productDetail'
 import PluginActionDialog from '../components/PluginActionDialog.vue'
@@ -563,6 +564,8 @@ const loadFailure = computed(() =>
             />
             <VariantEditor ref="variantEditor" :product="product" @saved="reloadProduct" />
             <ProductShipping v-if="hasSizes" :draft="draft" :varies="shared.varies" :has-variants="!singleItem" />
+            <!-- //// Neoffice — the store and supplier stocks of this product, where the shop sells from several. -->
+            <ProductStockSources v-if="product.website_item" :key="product.id" :item="product.id" />
             <!-- From xl up it sits at the top of the rail, beside the form. -->
             <ProductOrganization class="xl:hidden" :draft="draft" />
           </div>

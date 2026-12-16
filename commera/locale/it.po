@@ -23213,3 +23213,183 @@ msgstr "Il magazzino da cui è venduta la riga, quando il negozio vende da più 
 #: commera/themes/commera_standard/sections/main_product.html:117
 msgid "Where it comes from"
 msgstr "Provenienza"
+
+#: dashboard/src/components/settings/StockSettings.vue:118
+msgid "A draft purchase order for every order that takes goods from a supplier. Nothing is sent."
+msgstr "Una bozza di ordine d'acquisto per ogni ordine che prende merce da un fornitore. Non viene inviato nulla."
+
+#: dashboard/src/components/settings/StockSourceConfig.vue:91
+msgid "A supplier's stock"
+msgstr "Il magazzino di un fornitore"
+
+#: dashboard/src/components/settings/StockSourceConfig.vue:48
+msgid "A warehouse the shop can sell from."
+msgstr "Un magazzino da cui il negozio può vendere."
+
+#: dashboard/src/components/settings/StockSettings.vue:88
+msgid "Add a stock"
+msgstr "Aggiungere un magazzino"
+
+#: dashboard/src/components/settings/StockSettings.vue:88
+msgid "Add a stock first."
+msgstr "Aggiunga prima un magazzino."
+
+#: dashboard/src/components/settings/StockSourceConfig.vue:30
+msgid "All sites"
+msgstr "Tutti i siti"
+
+#: dashboard/src/components/product/ProductStockSources.vue:28
+msgid "Automatic: every stock that has it"
+msgstr "Automatico: ogni magazzino che lo ha"
+
+#: commera/webshop_catalog/sources.py:1
+msgid "B2B sites only"
+msgstr "Solo siti B2B"
+
+#: commera/api/admin/stock_sources.py:94
+msgid "Choose a warehouse that holds stock."
+msgstr "Scelga un magazzino con giacenza."
+
+#: commera/api/admin/stock_sources.py:172
+msgid "Choose among the stocks listed in the settings."
+msgstr "Scelga tra i magazzini elencati nelle impostazioni."
+
+#: dashboard/src/components/settings/StockSourceConfig.vue:85
+msgid "Delivery delay (business days)"
+msgstr "Tempo di consegna (giorni lavorativi)"
+
+#: dashboard/src/components/settings/StockSourceConfig.vue:98
+msgid "Every product with a quantity there offers this stock, with nothing to set on the product."
+msgstr "Ogni prodotto con una quantità presente in questo magazzino offre questo magazzino, senza nulla da impostare sul prodotto."
+
+#: dashboard/src/components/settings/StockSourceConfig.vue:79
+msgid "For example: Our store, or Supplier stock."
+msgstr "Ad esempio: il nostro negozio, oppure Magazzino fornitore."
+
+#: dashboard/src/components/settings/StockSettings.vue:129
+msgid "Goods received from the supplier are kept for the customer's order."
+msgstr "La merce ricevuta dal fornitore viene riservata per l'ordine del cliente."
+
+#: dashboard/src/components/settings/StockSourceConfig.vue:92
+msgid "Goods the store orders from a supplier once a customer has ordered them."
+msgstr "Merce che il negozio ordina a un fornitore una volta che un cliente l'ha ordinata."
+
+#: dashboard/src/components/settings/StockSourceConfig.vue:78
+msgid "Name shoppers read"
+msgstr "Nome letto dagli acquirenti"
+
+#: dashboard/src/components/settings/StockSourceConfig.vue:97
+msgid "Offer it when it has stock"
+msgstr "Proporlo quando ha giacenza"
+
+#: dashboard/src/components/settings/StockSettings.vue:78
+msgid "One stock only"
+msgstr "Un solo magazzino"
+
+#: dashboard/src/components/settings/StockSettings.vue:117
+msgid "Prepare supplier orders"
+msgstr "Preparare gli ordini ai fornitori"
+
+#: commera/webshop_catalog/sources.py:1
+msgid "Public sites only"
+msgstr "Solo siti pubblici"
+
+#: dashboard/src/components/settings/StockSettings.vue:128
+msgid "Reserve received goods"
+msgstr "Riservare la merce ricevuta"
+
+#: dashboard/src/components/settings/StockSettings.vue:84
+msgid "Sell from several stocks"
+msgstr "Vendere da più magazzini"
+
+#: dashboard/src/components/settings/StockSettings.vue:58
+msgid "Sell from your store and from your supplier's stock."
+msgstr "Venda dal suo negozio e dal magazzino del suo fornitore."
+
+#: commera/api/admin/stock_sources.py:42
+msgid "Selling from several stocks needs the Webshop app."
+msgstr "Vendere da più magazzini richiede l'app Webshop."
+
+#: dashboard/src/components/settings/StockSettings.vue:87
+msgid "Shoppers choose where their order comes from, with its delay."
+msgstr "Gli acquirenti scelgono da dove arriva il loro ordine, con il relativo tempo di consegna."
+
+#: dashboard/src/components/settings/StockSourceConfig.vue:112
+msgid "Shown on"
+msgstr "Mostrato su"
+
+#: dashboard/src/components/settings/StockSourceConfig.vue:86
+msgid "Shown to shoppers. 0 says nothing."
+msgstr "Mostrato agli acquirenti. 0 non mostra nulla."
+
+#: dashboard/src/components/product/ProductStockSources.vue:56
+msgid "Sold from"
+msgstr "Venduto da"
+
+#: dashboard/src/components/settings/StockSettings.vue:57
+msgid "Stock and sources"
+msgstr "Magazzini e fonti"
+
+#: dashboard/src/components/settings/StockSettings.vue:39
+msgid "Stock removed"
+msgstr "Magazzino rimosso"
+
+#: dashboard/src/components/settings/StockSettings.vue:33
+msgid "Stock saved"
+msgstr "Magazzino salvato"
+
+#: dashboard/src/components/product/ProductStockSources.vue:29
+msgid "The stocks I choose"
+msgstr "I magazzini che scelgo"
+
+#: dashboard/src/components/settings/StockSettings.vue:67
+msgid "The stocks may still be set. This panel just cannot say."
+msgstr "I magazzini possono ancora essere impostati. Questo pannello semplicemente non può dirlo."
+
+#: dashboard/src/components/product/ProductStockSources.vue:30
+msgid "The store only"
+msgstr "Solo il negozio"
+
+#: commera/api/admin/stock_sources.py:168
+#, python-brace-format
+msgid "Unknown choice {0}"
+msgstr "Scelta sconosciuta {0}"
+
+#: commera/api/admin/stock_sources.py:121
+#, python-brace-format
+msgid "Unknown list {0}"
+msgstr "Elenco sconosciuto {0}"
+
+#: dashboard/src/pages/Inventory.vue:144
+msgid "At supplier"
+msgstr "Presso fornitore"
+
+#: dashboard/src/pages/Inventory.vue:145
+msgid "On order"
+msgstr "Ordinato"
+
+#: dashboard/src/pages/Inventory.vue:146
+msgid "Sellable"
+msgstr "Vendibile"
+
+#: commera/api/admin/fulfilment.py:736
+msgid "Some of these units are still expected from the supplier."
+msgstr "Alcune di queste unità sono ancora attese dal fornitore."
+
+#: commera/api/admin/fulfilment.py:720
+msgid "These items are still expected from the supplier."
+msgstr "Questi articoli sono ancora attesi dal fornitore."
+
+#: dashboard/src/components/order/UnfulfilledCard.vue:98
+msgid "Waiting for the supplier. Receive the goods before shipping them."
+msgstr "In attesa del fornitore. Riceva la merce prima di spedirla."
+
+#: dashboard/src/components/order/FulfilmentItemRow.vue:127
+#, python-brace-format
+msgid "Waiting for the supplier: {0}"
+msgstr "In attesa del fornitore: {0}"
+
+#: dashboard/src/components/order/UnfulfilledCard.vue:99
+#, python-brace-format
+msgid "{0} still expected from the supplier stay on the order."
+msgstr "{0} ancora attesi dal fornitore restano da spedire su questo ordine."

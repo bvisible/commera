@@ -13,6 +13,8 @@ from frappe.utils.data import add_days, cint, cstr, flt, formatdate, get_datetim
 from commera import telemetry
 from commera.api.admin.catalog import DEFAULT_OPTION_VALUE, get_unpublishable_options
 from commera.api.admin.fulfilment import (
+	# //// Neoffice — ships only what has arrived from a supplier.
+	build_delivery_note_for_picks,
 	can_record_payment,
 	log_fulfilment_event,
 	read_fulfilment_events,
@@ -32,6 +34,7 @@ from commera.notifications import get_invoice_print_format
 from commera.order_access import NOT_A_PLACEHOLDER, is_not_a_placeholder  # //// Neoffice
 from commera.sdk import STORE_ORDER_TYPE  # //// Neoffice
 from commera.utils import get_address_lines, get_item_images, get_lines_the_store_ships, get_store_currency
+from commera.webshop_catalog import supply  # //// Neoffice
 
 PAGE_LENGTH = 20
 
@@ -854,6 +857,9 @@ def get_order(sales_order: str):
 	state = describe_state(order, lifecycle, payment_state)
 	allocations = get_allocations(order)
 	packages, unfulfilled_lines = read_order_packages(order.name, order.lines)
+	# //// Neoffice — each line's stock, and the units its supplier still owes.
+	line_supply = supply.read_line_supply(order.name)
+	supply.split_waiting(order.name, unfulfilled_lines, line_supply)
 	payments = read_order_payments_detail(
 		order.name, fallback_method=describe_payment_method(order.custom_ecommerce_payment_mode)
 	)
@@ -916,6 +922,8 @@ def get_order(sales_order: str):
 				"amount": flt(row.amount),
 				"image": row.image,
 				"discounts": get_discount_rows(allocations, line=row.idx),
+				# //// Neoffice — the line's stock, its expected date and its purchase orders.
+				"source": line_supply.get(row.name),
 			}
 			for row in order.lines
 		],
@@ -1200,12 +1208,26 @@ def fulfil_order(sales_order: str):
 	if state["key"] in SETTLED_STAGES:
 		frappe.throw(_("This order is already {0} and needs nothing shipped.").format(state["label"]))
 
-	delivery_note = make_delivery_note(sales_order)
+	# //// Neoffice — a supplier's goods not received yet stay off the delivery note.
+	delivery_note = make_delivery_note_of_what_is_there(order)
 	delivery_note.insert()
 	delivery_note.submit()
 	telemetry.capture("order_fulfilled")
 
 	return {"delivery_note": delivery_note.name}
+
+
+def make_delivery_note_of_what_is_there(order):
+	"""//// Neoffice — the whole order, less what a supplier still owes."""
+	unfulfilled = read_order_packages(order.name, order.items)[1]
+	remaining = {row["so_detail"]: flt(row["qty"]) for row in unfulfilled}
+	if not any(held.is_supplier for held in supply.read_line_supply(order.name).values()):
+		return make_delivery_note(order.name)
+
+	shippable = supply.get_shippable(order.name, remaining)
+	if not shippable:
+		frappe.throw(_("These items are still expected from the supplier."))
+	return build_delivery_note_for_picks(order.name, shippable)
 
 
 @frappe.whitelist()

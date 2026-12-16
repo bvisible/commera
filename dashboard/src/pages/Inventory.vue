@@ -44,6 +44,13 @@ const rows = computed(() => inventoryRequest.data?.rows ?? [])
 // state this list is most often first seen in.
 const isFiltered = computed(() => lowOnly.value || Boolean(query.value))
 
+// //// Neoffice — the supplier's columns, when the shop sells from several stocks.
+const severalStocks = computed(() => Boolean(inventoryRequest.data?.several_stocks))
+const columns = computed(() => [
+  '1fr', '11rem', '6rem', '6rem', '7rem',
+  ...(severalStocks.value ? ['7rem', '6rem', '6rem'] : []),
+])
+
 function availableStock(item) {
   return item.stock - item.committed
 }
@@ -113,12 +120,13 @@ function received() {
     </BulkBar>
 
     <ScrollArea orientation="horizontal" class="mt-3">
+      <!-- //// Neoffice — three more columns with several stocks, so a wider table. -->
       <List
       v-model:selection="selection"
-      class="min-w-[56rem]"
+      :class="severalStocks ? 'min-w-[75rem]' : 'min-w-[56rem]'"
       :selectable="selecting"
       :row-height="Math.max(ia.density, 44)"
-      :columns="['1fr', '11rem', '6rem', '6rem', '7rem']"
+      :columns="columns /* //// Neoffice: see the three more columns */"
     >
       <ListHeader>
         <ListHeaderCell>{{ __('Product') }}</ListHeaderCell>
@@ -126,11 +134,18 @@ function received() {
         <ListHeaderCell>{{ __('Committed') }}</ListHeaderCell>
         <ListHeaderCell>{{ __('Available') }}</ListHeaderCell>
         <ListHeaderCell>{{ __('On hand') }}</ListHeaderCell>
+        <!-- //// Neoffice — several stocks: at the supplier, on order, sellable online. -->
+        <template v-if="severalStocks">
+          <ListHeaderCell>{{ __('At supplier') }}</ListHeaderCell>
+          <ListHeaderCell>{{ __('On order') }}</ListHeaderCell>
+          <ListHeaderCell>{{ __('Sellable') }}</ListHeaderCell>
+        </template>
       </ListHeader>
       <!-- `loading` flips on every param change and the request keeps the previous
            `data`, so guarding on it alone would blank a loaded table on each keystroke
            in the search box. The skeleton means first load only. -->
-      <ListSkeleton v-if="inventoryRequest.loading && !rows.length" :columns="5" />
+      <!-- //// Neoffice — one skeleton column per column shown. -->
+      <ListSkeleton v-if="inventoryRequest.loading && !rows.length" :columns="columns.length" />
       <ListRows v-else :items="rows" row-key="item_code" v-slot="{ item }">
         <ListRow :value="item.item_code">
           <ListCell>
@@ -161,6 +176,12 @@ function received() {
             </span>
           </ListCell>
           <ListCell><span class="text-base text-ink-gray-8 tabular-nums">{{ item.stock }}</span></ListCell>
+          <!-- //// Neoffice — the same three columns as the header. -->
+          <template v-if="severalStocks">
+            <ListCell><span class="text-base text-ink-gray-8 tabular-nums">{{ item.at_supplier ?? '—' }}</span></ListCell>
+            <ListCell><span class="text-base text-ink-gray-5 tabular-nums">{{ item.on_order }}</span></ListCell>
+            <ListCell><span class="text-base text-ink-gray-8 tabular-nums">{{ item.sellable ?? '—' }}</span></ListCell>
+          </template>
         </ListRow>
       </ListRows>
     </List>

@@ -26750,3 +26750,183 @@ msgstr ""
 #: commera/commera_ecommerce/doctype/commera_cart_line/commera_cart_line.json:26
 msgid "The stock the line is sold from, when the shop sells from several."
 msgstr ""
+
+#: commera/api/admin/stock_sources.py:42
+msgid "Selling from several stocks needs the Webshop app."
+msgstr ""
+
+#: commera/api/admin/stock_sources.py:94
+msgid "Choose a warehouse that holds stock."
+msgstr ""
+
+#: commera/api/admin/stock_sources.py:172
+msgid "Choose among the stocks listed in the settings."
+msgstr ""
+
+#: commera/api/admin/stock_sources.py:121
+msgid "Unknown list {0}"
+msgstr ""
+
+#: commera/api/admin/stock_sources.py:168
+msgid "Unknown choice {0}"
+msgstr ""
+
+#: dashboard/src/components/settings/StockSettings.vue:33
+msgid "Stock saved"
+msgstr ""
+
+#: dashboard/src/components/settings/StockSettings.vue:39
+msgid "Stock removed"
+msgstr ""
+
+#: dashboard/src/components/settings/StockSettings.vue:57
+msgid "Stock and sources"
+msgstr ""
+
+#: dashboard/src/components/settings/StockSettings.vue:58
+msgid "Sell from your store and from your supplier's stock."
+msgstr ""
+
+#: dashboard/src/components/settings/StockSettings.vue:67
+msgid "The stocks may still be set. This panel just cannot say."
+msgstr ""
+
+#: dashboard/src/components/settings/StockSettings.vue:78
+msgid "One stock only"
+msgstr ""
+
+#: dashboard/src/components/settings/StockSettings.vue:84
+msgid "Sell from several stocks"
+msgstr ""
+
+#: dashboard/src/components/settings/StockSettings.vue:87
+msgid "Shoppers choose where their order comes from, with its delay."
+msgstr ""
+
+#: dashboard/src/components/settings/StockSettings.vue:88
+msgid "Add a stock first."
+msgstr ""
+
+#: dashboard/src/components/settings/StockSettings.vue:88
+msgid "Add a stock"
+msgstr ""
+
+#: dashboard/src/components/settings/StockSettings.vue:117
+msgid "Prepare supplier orders"
+msgstr ""
+
+#: dashboard/src/components/settings/StockSettings.vue:118
+msgid "A draft purchase order for every order that takes goods from a supplier. Nothing is sent."
+msgstr ""
+
+#: dashboard/src/components/settings/StockSettings.vue:128
+msgid "Reserve received goods"
+msgstr ""
+
+#: dashboard/src/components/settings/StockSettings.vue:129
+msgid "Goods received from the supplier are kept for the customer's order."
+msgstr ""
+
+#: dashboard/src/components/settings/StockSourceConfig.vue:48
+msgid "A warehouse the shop can sell from."
+msgstr ""
+
+#: dashboard/src/components/settings/StockSourceConfig.vue:78
+msgid "Name shoppers read"
+msgstr ""
+
+#: dashboard/src/components/settings/StockSourceConfig.vue:79
+msgid "For example: Our store, or Supplier stock."
+msgstr ""
+
+#: dashboard/src/components/settings/StockSourceConfig.vue:85
+msgid "Delivery delay (business days)"
+msgstr ""
+
+#: dashboard/src/components/settings/StockSourceConfig.vue:86
+msgid "Shown to shoppers. 0 says nothing."
+msgstr ""
+
+#: dashboard/src/components/settings/StockSourceConfig.vue:91
+msgid "A supplier's stock"
+msgstr ""
+
+#: dashboard/src/components/settings/StockSourceConfig.vue:92
+msgid "Goods the store orders from a supplier once a customer has ordered them."
+msgstr ""
+
+#: dashboard/src/components/settings/StockSourceConfig.vue:97
+msgid "Offer it when it has stock"
+msgstr ""
+
+#: dashboard/src/components/settings/StockSourceConfig.vue:98
+msgid "Every product with a quantity there offers this stock, with nothing to set on the product."
+msgstr ""
+
+#: dashboard/src/components/settings/StockSourceConfig.vue:112
+msgid "Shown on"
+msgstr ""
+
+#: dashboard/src/components/product/ProductStockSources.vue:28
+msgid "Automatic: every stock that has it"
+msgstr ""
+
+#: dashboard/src/components/product/ProductStockSources.vue:29
+msgid "The stocks I choose"
+msgstr ""
+
+#: dashboard/src/components/product/ProductStockSources.vue:30
+msgid "The store only"
+msgstr ""
+
+#: dashboard/src/components/product/ProductStockSources.vue:56
+msgid "Sold from"
+msgstr ""
+
+#: dashboard/src/components/settings/StockSourceConfig.vue:30
+msgid "All sites"
+msgstr ""
+
+#: commera/webshop_catalog/sources.py:1
+msgid "B2B sites only"
+msgstr ""
+
+#: commera/webshop_catalog/sources.py:1
+msgid "Public sites only"
+msgstr ""
+
+#: commera/api/admin/fulfilment.py:720
+msgid "These items are still expected from the supplier."
+msgstr ""
+
+#: commera/api/admin/fulfilment.py:736
+msgid "Some of these units are still expected from the supplier."
+msgstr ""
+
+#: dashboard/src/components/order/FulfilmentItemRow.vue:127
+msgid "Waiting for the supplier: {0}"
+msgstr ""
+
+#: dashboard/src/components/order/UnfulfilledCard.vue:98
+msgid "Waiting for the supplier. Receive the goods before shipping them."
+msgstr ""
+
+#: dashboard/src/components/order/UnfulfilledCard.vue:99
+msgid "{0} still expected from the supplier stay on the order."
+msgstr ""
+
+#: dashboard/src/pages/Inventory.vue:144
+msgid "At supplier"
+msgstr ""
+
+#: dashboard/src/pages/Inventory.vue:145
+msgid "On order"
+msgstr ""
+
+#: dashboard/src/pages/Inventory.vue:146
+msgid "Sellable"
+msgstr ""
+
+#: dashboard/src/components/settings/StockSettings.vue:106
+msgid "Supplier"
+msgstr ""

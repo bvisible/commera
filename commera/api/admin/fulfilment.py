@@ -28,6 +28,7 @@ from commera.plugin_events import fire_event
 from commera.roles import is_commera_admin
 from commera.shipping.shipment import CANCELLABLE_STATUSES, lock_booking
 from commera.utils import get_lines_the_store_ships, update_sales_order_ecommerce_status
+from commera.webshop_catalog import supply  # //// Neoffice — a supplier's goods ship once they arrived
 
 FULFILMENT_LOG_SUBJECT = "commera_fulfilment"
 PAYMENT_REMARK_PREFIX = "Commera payment · "
@@ -715,10 +716,15 @@ def resolve_picks_against_order(order, items) -> dict[str, float]:
 	remaining = get_remaining_unfulfilled(order)
 	if not remaining:
 		frappe.throw(_("All items on this order are already in packages."))
+	# //// Neoffice — what a supplier still owes cannot leave the store.
+	shippable = supply.get_shippable(order.name, remaining)
+	if not shippable:
+		frappe.throw(_("These items are still expected from the supplier."))
 
+	# //// Neoffice — what a supplier still owes does not leave: only the rest of the order ships.
 	picks = parse_item_picks(items)
 	if picks is None:
-		return remaining
+		return shippable
 
 	selected: dict[str, float] = {}
 	for pick in picks:
@@ -729,6 +735,9 @@ def resolve_picks_against_order(order, items) -> dict[str, float]:
 	for detail, qty in selected.items():
 		if qty > remaining[detail]:
 			frappe.throw(_("Cannot select more units than remain unfulfilled."))
+		# //// Neoffice — units still expected from the supplier cannot be picked.
+		if qty > shippable.get(detail, 0):
+			frappe.throw(_("Some of these units are still expected from the supplier."))
 	return selected
 
 
@@ -743,6 +752,10 @@ def build_delivery_note_for_picks(sales_order: str, selected: dict[str, float]):
 	if not kept:
 		frappe.throw(_("None of the selected items could be added to a package."))
 	dn.items = kept
+	# //// Neoffice — a supplier's goods leave from the warehouse that received them.
+	arrived_in = supply.read_ship_warehouses(sales_order)
+	for row in dn.items:
+		row.warehouse = arrived_in.get(cstr(row.so_detail)) or row.warehouse
 	for index, row in enumerate(dn.items, start=1):
 		row.idx = index
 	dn.calculate_taxes_and_totals()

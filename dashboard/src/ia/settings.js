@@ -71,6 +71,13 @@ export const SETTINGS_TABS = [
     icon: 'lucide-map-pin',
     keywords: ['pickup', 'warehouse', 'collect', 'store pickup', 'branch', 'address'],
   },
+  // //// Neoffice — the store and supplier stocks.
+  {
+    value: 'stock',
+    label: __('Stock and sources'),
+    icon: 'lucide-warehouse',
+    keywords: ['stock', 'supplier', 'warehouse', 'source', 'delivery delay', 'inventory', 'dropshipping'],
+  },
   {
     value: 'checkout',
     label: __('Checkout', null, 'Storefront checkout'),

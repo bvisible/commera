@@ -52,6 +52,7 @@ class FakeEngine:
 				warehouse=warehouse,
 				label=self.get_source_label(warehouse),
 				is_primary=int(warehouse == self.store),
+				is_supplier_source=self.rows[warehouse].is_supplier_source,
 				stock_qty=held.get(warehouse, 0),
 				lead_days=self.rows[warehouse].days,
 				estimated_delivery=str(self.estimate_delivery_date(self.rows[warehouse])),

@@ -89,6 +89,17 @@ def get_total_quantity(item_code: str) -> float | None:
 	return sum(flt(source.stock_qty) for source in item_sources) if item_sources else None
 
 
+def get_stock_columns(item_code: str) -> dict:
+	"""For the inventory: what the supplier holds and what the shop can sell; {} for a one-stock product."""
+	item_sources = get_item_sources(item_code)
+	if not item_sources:
+		return {}
+	return {
+		"at_supplier": sum(flt(s.stock_qty) for s in item_sources if s.get("is_supplier_source")),
+		"sellable": sum(flt(s.stock_qty) for s in item_sources),
+	}
+
+
 def describe_source(warehouse: str | None) -> dict | None:
 	"""What the shopper reads about the source of a line: its name and its delay."""
 	engine = get_engine() if warehouse else None
