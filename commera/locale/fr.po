@@ -21644,3 +21644,15 @@ msgstr "Encore chez le fournisseur : {0}. Le reste peut être expédié."
 #: commera/api/admin/stock_sources.py:87
 msgid "The delay cannot be negative."
 msgstr "Le délai ne peut pas être négatif."
+
+#: dashboard/src/components/AddProductDialog.vue:351
+msgid "Item code"
+msgstr "Code article"
+
+#: dashboard/src/components/AddProductDialog.vue:378
+msgid "Buying price"
+msgstr "Prix d'achat"
+
+#: dashboard/src/components/AddProductDialog.vue:385
+msgid "Unit"
+msgstr "Unité"

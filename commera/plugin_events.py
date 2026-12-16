@@ -18,6 +18,7 @@ from commera.sdk import API_VERSION, STORE_ORDER_TYPE, as_plugin_user
 from commera.sdk.events import HANDLER_HOOKS, CommeraEvent
 from commera.webhooks import HANDLER as WEBHOOK_HANDLER
 from commera.webhooks import is_subscribed
+from commera.webshop_catalog.stock import get_store_warehouses  # //// Neoffice — a group of warehouses
 
 PLUGINS_USER = "commera-plugins@commera.local"
 RETRY_DELAYS_IN_MINUTES = (1, 5, 30, 120, 360)
@@ -798,14 +799,14 @@ def get_listed_items(item_codes: list[str], sellable_only: bool = False) -> set[
 
 
 def on_stock_ledger_entry_insert(doc, method=None):
-	if doc.warehouse == get_ecommerce_warehouse():
+	if doc.warehouse in get_store_warehouses(get_ecommerce_warehouse()):  # //// Neoffice — a group too
 		add_changed_items([doc.item_code])
 
 
 def on_sales_order_stock_reservation(doc, method=None):
 	"""Submitting or cancelling an order reserves or releases stock without touching the stock ledger."""
-	warehouse = get_ecommerce_warehouse()
-	add_changed_items([row.item_code for row in doc.items if row.warehouse == warehouse])
+	warehouses = get_store_warehouses(get_ecommerce_warehouse())  # //// Neoffice — a group too
+	add_changed_items([row.item_code for row in doc.items if row.warehouse in warehouses])
 
 
 def add_changed_items(item_codes: list[str]):
@@ -838,7 +839,9 @@ def fire_inventory_changed(item_code: str):
 		return
 
 	warehouse = get_ecommerce_warehouse()
-	actual_qty = frappe.db.get_value("Bin", {"item_code": item_code, "warehouse": warehouse}, "actual_qty")
+	# //// Neoffice — the sum over the store's warehouses (a group holds none itself).
+	bins = {"item_code": item_code, "warehouse": ["in", get_store_warehouses(warehouse)]}
+	actual_qty = sum(flt(qty) for qty in frappe.get_all("Bin", filters=bins, pluck="actual_qty"))
 	fire_event(
 		"inventory_changed",
 		"Item",

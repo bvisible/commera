@@ -4,6 +4,7 @@ import { countVariants, sortBySize, variantLimitError } from '../../src/data/opt
 import {
   isOriginalPriceValid,
   listedVariantCount,
+  isSizeAttribute, // //// Neoffice
   newProductPageOption,
   originalPriceError,
   priceInputRates,
@@ -61,6 +62,17 @@ test('sizes alone sell on one hidden page, any other first option makes the page
   assert.deepEqual(newProductPageOption([{ attribute: 'Color', values: [] }]), hidden)
   assert.deepEqual(newProductPageOption([color, size]), color)
   assert.deepEqual(newProductPageOption([size, color]), size)
+})
+
+// //// Neoffice — a shop names its sizes in its language: Taille alone makes no page per size.
+test('sizes named in the shop language alone make one page', () => {
+  const hidden = { attribute: 'Title', values: ['Standard'] }
+  const taille = { attribute: 'Taille', values: ['S', 'M'] }
+  const couleur = { attribute: 'Couleur', values: ['Rouge'] }
+  assert.deepEqual(newProductPageOption([taille]), hidden)
+  assert.deepEqual(newProductPageOption([couleur, taille]), couleur)
+  assert.equal(isSizeAttribute('Grösse'), true)
+  assert.equal(isSizeAttribute('Couleur'), false)
 })
 
 test('past 100 variants the options are refused before the server sees them', () => {

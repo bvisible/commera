@@ -144,9 +144,14 @@ export const PLACEHOLDER_ATTRIBUTE = 'Title'
 export const PLACEHOLDER_OPTION = 'Standard'
 export const PLACEHOLDER_SIZE = 'One Size'
 
+// //// Neoffice — a shop names its sizes in its language: the same names as SIZE_ATTRIBUTE_NAMES (catalog.py).
+const SIZE_ATTRIBUTE_NAMES = new Set(['size', 'sizes', 'taille', 'tailles', 'grösse', 'größe', 'taglia'])
+
+export const isSizeAttribute = (name) => SIZE_ATTRIBUTE_NAMES.has(String(name ?? '').trim().toLowerCase())
+
 export function newProductPageOption(optionRows) {
   const [firstOption] = optionRows
-  const sizesOnly = optionRows.length === 1 && firstOption.attribute === 'Size'
+  const sizesOnly = optionRows.length === 1 && isSizeAttribute(firstOption.attribute) // //// Neoffice
   return firstOption?.values.length && !sizesOnly
     ? firstOption
     : { attribute: PLACEHOLDER_ATTRIBUTE, values: [PLACEHOLDER_OPTION] }

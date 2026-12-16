@@ -8,6 +8,7 @@ from contextlib import contextmanager
 
 import frappe
 from frappe.query_builder import DocType
+from frappe.query_builder.functions import Sum
 from frappe.utils import cint, create_batch, cstr, flt, today
 
 from commera.webshop_catalog import sources
@@ -75,6 +76,44 @@ def get_leaf_warehouses(warehouse: str) -> list[str]:
 	return frappe.get_all(
 		"Warehouse", filters={"name": ["in", get_child_warehouses(warehouse)], "is_group": 0}, pluck="name"
 	)
+
+
+def get_store_warehouses(shop: str | None) -> list[str]:
+	"""The warehouses whose stock is the store's: the one set, or every one under it when it is a group."""
+	return (get_leaf_warehouses(shop) or [shop]) if shop else []
+
+
+def get_shop_bins(warehouses: list):
+	"""Bin as the store reads it, to join on: one row per item, summed over its warehouses."""
+	bins = DocType("Bin")
+	return (
+		frappe.qb.from_(bins)
+		.select(
+			bins.item_code,
+			Sum(bins.actual_qty).as_("actual_qty"),
+			Sum(bins.reserved_qty).as_("reserved_qty"),
+		)
+		.where(bins.warehouse.isin(warehouses))
+		.groupby(bins.item_code)
+	).as_("shop_bins")
+
+
+def get_receiving_warehouse() -> str | None:
+	"""Where stock for the store is booked: its warehouse, or one under it when it is a group."""
+	shop = frappe.db.get_single_value("Commera Settings", "ecommerce_warehouse")
+	if not shop or not frappe.db.get_value("Warehouse", shop, "is_group"):
+		return shop or None
+	leaves = frappe.get_all(
+		"Warehouse",
+		filters={"name": ["in", get_leaf_warehouses(shop)], "disabled": 0},
+		pluck="name",
+		order_by="lft asc",
+	)
+	preferred = (
+		frappe.defaults.get_user_default("default_warehouse"),
+		frappe.db.get_single_value("Stock Settings", "default_warehouse"),
+	)
+	return next((name for name in preferred if name in leaves), leaves[0] if leaves else None)
 
 
 def get_sales_unit_factors(item_codes) -> dict[str, float]:

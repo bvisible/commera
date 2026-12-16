@@ -4310,3 +4310,4 @@ Gift card given back for order {0},بطاقة هدايا مُعادة للطلب
 The delay cannot be negative.,لا يمكن أن تكون مدة التوصيل (أيام العمل) سالبة.
 No supplier order yet.,لا يوجد طلب شراء لدى المورد حتى الآن.
 Still with the supplier: {0}. The rest can ship.,ما زال لدى المورد: {0}. يمكن شحن الباقي.
+Set Ecommerce Warehouse in Commera Settings before receiving stock,قم بتعيين مستودع التجارة الإلكترونية في Commera Settings قبل استلام المخزون

@@ -19,6 +19,7 @@ from commera.api.admin.inventory import get_ecommerce_warehouse
 from commera.api.admin.orders import is_webshop_order
 from commera.roles import COMMERA_ADMIN
 from commera.utils import get_store_currency
+from commera.webshop_catalog.stock import get_store_warehouses  # //// Neoffice
 
 KNOWN_PROVIDER_ERRORS = {
 	"meta": "Meta denied pixel stats — the token needs ads_read AND the pixel's connected ad account assigned to the system user",
@@ -747,6 +748,7 @@ def get_stock_movement(from_date: str, to_date: str):
 	days = get_days(start, end)
 	if not warehouse:
 		return {"warehouse": None, "labels": days, "units_in": [], "units_out": [], "on_hand": []}
+	warehouses = get_store_warehouses(warehouse)  # //// Neoffice — a group counts them all
 
 	stock_ledger = frappe.qb.DocType("Stock Ledger Entry")
 	incoming = Sum(Case().when(stock_ledger.actual_qty > 0, stock_ledger.actual_qty).else_(0))
@@ -754,7 +756,7 @@ def get_stock_movement(from_date: str, to_date: str):
 	movement = (
 		frappe.qb.from_(stock_ledger)
 		.select(stock_ledger.posting_date, incoming.as_("units_in"), outgoing.as_("units_out"))
-		.where(stock_ledger.warehouse == warehouse)
+		.where(stock_ledger.warehouse.isin(warehouses))  # //// Neoffice
 		.where(stock_ledger.is_cancelled == 0)
 		.where(stock_ledger.posting_date >= start)
 		.where(stock_ledger.posting_date < end)
@@ -768,14 +770,16 @@ def get_stock_movement(from_date: str, to_date: str):
 	# Bin only knows today, so the level on each past day is walked back from it through the ledger.
 	bin_table = frappe.qb.DocType("Bin")
 	on_hand_now = (
-		frappe.qb.from_(bin_table).select(Sum(bin_table.actual_qty)).where(bin_table.warehouse == warehouse)
+		frappe.qb.from_(bin_table)
+		.select(Sum(bin_table.actual_qty))
+		.where(bin_table.warehouse.isin(warehouses))  # //// Neoffice
 	).run()
 	closing = flt(on_hand_now[0][0]) if on_hand_now else 0.0
 
 	since_window = (
 		frappe.qb.from_(stock_ledger)
 		.select(Sum(stock_ledger.actual_qty))
-		.where(stock_ledger.warehouse == warehouse)
+		.where(stock_ledger.warehouse.isin(warehouses))  # //// Neoffice
 		.where(stock_ledger.is_cancelled == 0)
 		.where(stock_ledger.posting_date >= end)
 	).run()

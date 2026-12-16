@@ -77,6 +77,7 @@ from commera.utils import (
 	get_store_currency,
 )
 from commera.webshop_catalog import website_items  # //// Neoffice — every product has its Website Item
+from commera.webshop_catalog.stock import get_receiving_warehouse, get_store_warehouses  # //// Neoffice
 from commera.webshop_catalog.storefront import (
 	get_on_request_item_codes,  # //// Neoffice — see get_publish_blockers
 )
@@ -444,15 +445,21 @@ def get_ecommerce_stock(item_codes):
 
 	warehouse = frappe.get_cached_value("Commera Settings", "Commera Settings", "ecommerce_warehouse")
 	if not warehouse:
-		# ponytail: stock reads as zero until the warehouse is set, revisit if multi-warehouse lands
+		# ponytail: stock reads as zero until the warehouse is set
 		return {}
 
 	rows = frappe.get_all(
 		"Bin",
-		filters={"item_code": ["in", item_codes], "warehouse": warehouse},
+		# //// Neoffice — a group of warehouses holds what every warehouse under it holds.
+		filters={"item_code": ["in", item_codes], "warehouse": ["in", get_store_warehouses(warehouse)]},
 		fields=["item_code", "actual_qty"],
 	)
-	return {cstr(row.item_code): flt(row.actual_qty) for row in rows}
+	# //// Neoffice — summed: a group gives one Bin row per warehouse.
+	stock = {}
+	for row in rows:
+		code = cstr(row.item_code)
+		stock[code] = stock.get(code, 0) + flt(row.actual_qty)
+	return stock
 
 
 def get_size_prices(item_codes):
@@ -484,13 +491,17 @@ def get_size_stock(item_codes):
 
 	rows = frappe.get_all(
 		"Bin",
-		filters={"item_code": ["in", item_codes], "warehouse": warehouse},
+		# //// Neoffice — a group of warehouses holds what every warehouse under it holds.
+		filters={"item_code": ["in", item_codes], "warehouse": ["in", get_store_warehouses(warehouse)]},
 		fields=["item_code", "actual_qty", "reserved_qty"],
 	)
-	return {
-		cstr(row.item_code): {"stock": flt(row.actual_qty), "committed": flt(row.reserved_qty)}
-		for row in rows
-	}
+	# //// Neoffice — summed: a group gives one Bin row per warehouse.
+	stock = {}
+	for row in rows:
+		held = stock.setdefault(cstr(row.item_code), {"stock": 0, "committed": 0})
+		held["stock"] += flt(row.actual_qty)
+		held["committed"] += flt(row.reserved_qty)
+	return stock
 
 
 def get_restock_level(item_codes):
@@ -781,6 +792,7 @@ def get_product(item_template: str):
 				order_by="idx asc",
 			),
 			lambda row: row.size,
+			get_size_attribute(get_template_attributes(item_template)),  # //// Neoffice
 		)
 		if variant_names
 		else []
@@ -1501,6 +1513,7 @@ def get_attributes():
 			"used_by": usage_by_attribute.get(name, 0),
 			"is_colour": name == COLOUR_ATTRIBUTE,
 			"is_option": is_option_attribute(name, attribute_names),
+			"is_size": is_size_attribute(name),  # //// Neoffice — see SIZE_ATTRIBUTE_NAMES
 		}
 		for name in attribute_names
 	]
@@ -1515,10 +1528,26 @@ def is_placeholder_value(attribute: str, value: str) -> bool:
 	)
 
 
+def is_size_attribute(name: str) -> bool:
+	"""//// Neoffice — added: see SIZE_ATTRIBUTE_NAMES."""
+	return cstr(name).strip().casefold() in SIZE_ATTRIBUTE_NAMES
+
+
+def is_colour_attribute(name: str) -> bool:
+	"""//// Neoffice — added: see SIZE_ATTRIBUTE_NAMES."""
+	return cstr(name).strip().casefold() in COLOUR_ATTRIBUTE_NAMES
+
+
+def get_size_attribute(attributes: list) -> str:
+	"""//// Neoffice — added: the size a product carries, else the hidden Size of its pages."""
+	return next((name for name in attributes if is_size_attribute(name)), SIZE_ATTRIBUTE)
+
+
 def is_option_attribute(name: str, attribute_names: list) -> bool:
 	"""Whether a product can vary by this attribute. Size is the fixed second axis, the placeholder only
 	holds products with no options, and ERPNext's British "Colour" is a second spelling of Color."""
-	if name in (SIZE_ATTRIBUTE, DEFAULT_OPTION_ATTRIBUTE):
+	# //// Neoffice — a size in any language (upstream compared with "Size" alone).
+	if name == DEFAULT_OPTION_ATTRIBUTE or is_size_attribute(name):
 		return False
 	return not (name == DUPLICATE_COLOUR_ATTRIBUTE and COLOUR_ATTRIBUTE in attribute_names)
 
@@ -1824,6 +1853,11 @@ def search_product_categories(query: str, limit: int = 20, excluded_verticals: s
 # A product that sells as a single item still needs both variant axes present: Color Size Item.size is
 # reqd, checkout drops a line whose Item has no "Size" attribute row, and empty sizes unpublish a variant.
 SIZE_ATTRIBUTE = "Size"
+# //// Neoffice — a shop names its attributes in its language: these are sizes and colours too.
+SIZE_ATTRIBUTE_NAMES = frozenset({"size", "sizes", "taille", "tailles", "grösse", "taglia"})
+COLOUR_ATTRIBUTE_NAMES = frozenset(
+	{"color", "colors", "colour", "colours", "couleur", "couleurs", "farbe", "colore"}
+)
 DEFAULT_OPTION_ATTRIBUTE = "Title"
 DEFAULT_OPTION_VALUE = "Standard"
 DEFAULT_SIZE_VALUE = "One Size"
@@ -1966,9 +2000,8 @@ def save_product(
 		# A store that has never sold a garment has no "Size" attribute, and the hidden size of a page
 		# still needs one to live on — otherwise a book is uncreatable on a fresh site.
 		ensure_attribute_exists(SIZE_ATTRIBUTE, DEFAULT_SIZE_VALUE, "OS")
-		axes = get_option_axes(
-			options, title_pages=[attribute for attribute, _values in options] in ([], [SIZE_ATTRIBUTE])
-		)
+		# //// Neoffice — sizes alone make one page, whatever the shop calls them.
+		axes = get_option_axes(options, title_pages=len(options) == 1 and is_size_attribute(options[0][0]))
 		check_title_length(item_code, get_new_product_title_limit(*axes[0]))
 		wanted = get_wanted_combinations(options, axes, combinations)
 	else:
@@ -2004,7 +2037,7 @@ def save_product(
 		if opening_stock > 0:
 			item.opening_stock = opening_stock
 			# //// Neoffice — read by Item.set_opening_stock: the warehouse sent, else the store's.
-			item.default_warehouse = cstr(warehouse).strip() or get_shop_warehouse()
+			item.default_warehouse = cstr(warehouse).strip() or get_receiving_warehouse()
 	item.insert()
 
 	if options:
@@ -2084,18 +2117,12 @@ def add_variant_erp_prices(item_template: str, price, buying_price) -> None:
 			).insert()
 
 
-def get_shop_warehouse() -> str | None:
-	"""//// Neoffice — added: the warehouse the store sells from, when stock can be booked in it (not a group)."""
-	shop = frappe.db.get_single_value("Commera Settings", "ecommerce_warehouse")
-	return shop if shop and not frappe.db.get_value("Warehouse", shop, "is_group") else None
-
-
 @frappe.whitelist()
 def get_new_product_defaults() -> dict:
 	"""//// Neoffice — added: what the Add product window starts from, as the ERP's item window does."""
 	frappe.has_permission("Item", ptype="create", throw=True)
 	# The store sells what is in its own warehouse: the ERP's defaults only where it has none.
-	shop = get_shop_warehouse()
+	shop = get_receiving_warehouse()
 	warehouse = (
 		shop
 		or frappe.defaults.get_user_default("default_warehouse")
@@ -2164,7 +2191,7 @@ def get_option_axes(options: list, title_pages: bool) -> list:
 	axes = list(options)
 	if title_pages:
 		axes.insert(0, get_hidden_axis(DEFAULT_OPTION_ATTRIBUTE, DEFAULT_OPTION_VALUE, "STD"))
-	if len(axes) == 1 and axes[0][0] != SIZE_ATTRIBUTE:
+	if len(axes) == 1 and not is_size_attribute(axes[0][0]):  # //// Neoffice
 		axes.append(get_hidden_axis(SIZE_ATTRIBUTE, DEFAULT_SIZE_VALUE, "OS"))
 	return axes
 
@@ -2341,7 +2368,7 @@ def get_wanted_pairs(
 	check_option_names_fit(
 		item_template, option_attribute if switching else None, {option for option, _size in add_rows}
 	)
-	if switching and option_attribute == SIZE_ATTRIBUTE:
+	if switching and is_size_attribute(option_attribute):  # //// Neoffice
 		frappe.throw(_("{0} cannot be an option of a product").format(option_attribute))
 	replaced_codes = (
 		switch_option_attribute(item_template, configurator, option_attribute) if switching else []
@@ -2358,12 +2385,14 @@ def get_wanted_pairs(
 	if not add_rows and not remove_keys:
 		frappe.throw(_("Nothing to change"))
 
-	attributes = [configurator.item_attribute, SIZE_ATTRIBUTE]
+	# //// Neoffice — the product's own size attribute (Taille), not always "Size".
+	size_attribute = get_size_attribute(get_template_attributes(item_template))
+	attributes = [configurator.item_attribute, size_attribute]
 	sizes_by_option = {}
 	for option, size in add_rows:
 		sizes_by_option.setdefault(option, []).append(size)
 	option_sizes = (
-		resolve_option_sizes(attributes[0], SIZE_ATTRIBUTE, list(sizes_by_option.items()))
+		resolve_option_sizes(attributes[0], size_attribute, list(sizes_by_option.items()))  # //// Neoffice
 		if sizes_by_option
 		else []
 	)
@@ -2558,11 +2587,12 @@ def has_editable_options(template_attributes: list, option_attribute: str) -> bo
 	# //// with no option, are edited here too. Upstream required both the option and the hidden size.
 	attributes = set(template_attributes)
 	carries_option = option_attribute == DEFAULT_OPTION_ATTRIBUTE or option_attribute in attributes
+	size_attribute = get_size_attribute(template_attributes)  # //// Neoffice — Taille too
 	return (
-		option_attribute != SIZE_ATTRIBUTE
+		not is_size_attribute(option_attribute)
 		and carries_option
 		and bool(attributes)
-		and attributes <= {option_attribute, SIZE_ATTRIBUTE, DEFAULT_OPTION_ATTRIBUTE}
+		and attributes <= {option_attribute, size_attribute, DEFAULT_OPTION_ATTRIBUTE}  # //// Neoffice
 	)
 
 
@@ -2791,7 +2821,8 @@ def get_value_ranks(attributes: list) -> list:
 	return [ranks[attribute] for attribute in attributes]
 
 
-def sort_by_size_order(rows: list, get_size) -> list:
+# //// Neoffice — size_attribute: a product in "Taille" is sorted as that attribute lists its values.
+def sort_by_size_order(rows: list, get_size, size_attribute: str = SIZE_ATTRIBUTE) -> list:
 	"""Sizes in the Size attribute's own order (S, M, L), not the order their items were made in. A
 	size the attribute does not list keeps its place after the listed ones."""
 	size_rank = {
@@ -2799,7 +2830,7 @@ def sort_by_size_order(rows: list, get_size) -> list:
 		for rank, value in enumerate(
 			frappe.get_all(
 				"Item Attribute Value",
-				filters={"parent": SIZE_ATTRIBUTE},
+				filters={"parent": size_attribute},  # //// Neoffice
 				order_by="idx asc",
 				pluck="attribute_value",
 			)

@@ -81,7 +81,8 @@ const isPicked = (name) => rows.value.some((row) => sameName(row.attribute, name
 const attributeNames = computed(() => (attributesRequest.data ?? []).map((attribute) => attribute.name))
 const shownAttributes = computed(() =>
   (attributesRequest.data ?? [])
-    .filter((attribute) => (attribute.is_option || attribute.name === 'Size') && !isPicked(attribute.name))
+    // //// Neoffice — is_size: a size in any language is offered here (upstream compared with 'Size').
+    .filter((attribute) => (attribute.is_option || attribute.is_size) && !isPicked(attribute.name))
     .map((attribute) => attribute.name),
 )
 const allOptionNames = computed(() =>
@@ -103,7 +104,9 @@ const suggestedValues = (attribute) =>
 const QUICK_OPTION_COUNT = 3
 const quickAttributes = computed(() => {
   if (rows.value.length) return canAddOption.value ? suggestedNames.value.slice(0, QUICK_OPTION_COUNT) : []
-  const preferred = ['Color', 'Size', storeExamples.optionName].filter((name) => shownAttributes.value.includes(name))
+  // //// Neoffice — Couleur and Taille are suggested first too.
+  const usual = ['Color', 'Couleur', 'Size', 'Taille', storeExamples.optionName]
+  const preferred = usual.filter((name) => shownAttributes.value.includes(name))
   return [...new Set([...suggestedNames.value, ...preferred, ...shownAttributes.value])].slice(0, QUICK_OPTION_COUNT)
 })
 

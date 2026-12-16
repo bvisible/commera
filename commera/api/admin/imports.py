@@ -38,6 +38,7 @@ from commera.commera_ecommerce.doctype.bulk_publish_variants.bulk_publish_varian
 from commera.commera_ecommerce.doctype.commera_settings.editor_input import parse_list
 from commera.utils import IN_CLAUSE_CHUNK_SIZE
 from commera.webshop_catalog import website_items  # //// Neoffice — see publish_drafts
+from commera.webshop_catalog.stock import get_receiving_warehouse  # //// Neoffice
 
 # Products with a color use this store's own Color attribute.
 OPTION_ATTRIBUTE = "Color"
@@ -325,7 +326,7 @@ def receive_group_stock(item_template, rows):
 
 	# //// Neoffice — the file has no cost column: opening stock is valued as the ERP's item window values it, at
 	# //// the buying cost when one is known, else at the price. Never at zero.
-	warehouse = frappe.get_cached_value("Commera Settings", "Commera Settings", "ecommerce_warehouse")
+	warehouse = get_receiving_warehouse()
 	costs = stock_receipt.get_costs(list(selling_prices), warehouse) if selling_prices else {}
 	for variant_name, quantities in quantities_by_variant.items():
 		rates = {item_code: costs.get(item_code) or selling_prices[item_code] for item_code in quantities}

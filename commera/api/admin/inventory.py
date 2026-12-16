@@ -13,6 +13,11 @@ from frappe.utils.data import cint, cstr, flt
 from commera import stock_receipt  # //// Neoffice — see receive_stock
 from commera.utils import IN_CLAUSE_CHUNK_SIZE, get_first_option_photos
 from commera.webshop_catalog import sources  # //// Neoffice — the store and supplier stocks
+from commera.webshop_catalog.stock import (  # //// Neoffice — the store's warehouses
+	get_receiving_warehouse,
+	get_shop_bins,
+	get_store_warehouses,
+)
 
 PAGE_LENGTH = 50
 LOW_STOCK_THRESHOLD = 5
@@ -31,12 +36,13 @@ def get_inventory(
 	"""Every sellable size and what is left of it."""
 	frappe.has_permission("Item", ptype="read", throw=True)
 
-	warehouse = get_ecommerce_warehouse()
+	# //// Neoffice — the store's warehouses (a group counts them all), summed per item before the join.
+	warehouses = get_store_warehouses(get_ecommerce_warehouse())
 	csi = frappe.qb.DocType("Color Size Item")
 	sav = frappe.qb.DocType("Style Attribute Variant")
 	tpl = frappe.qb.DocType("Item").as_("tpl_item")
 	var_item = frappe.qb.DocType("Item").as_("var_item")
-	bin_dt = frappe.qb.DocType("Bin")
+	bin_dt = get_shop_bins(warehouses or [""])  # //// Neoffice
 	needs_var_item = sort or availability == "low"
 
 	product_expr = Coalesce(NullIf(tpl.item_name, ""), sav.item_style)
@@ -45,8 +51,9 @@ def get_inventory(
 		if needs_var_item
 		else frappe.qb.terms.ValueWrapper(LOW_STOCK_THRESHOLD)
 	)
-	stock_expr = Coalesce(bin_dt.actual_qty, 0) if warehouse else frappe.qb.terms.ValueWrapper(0)
-	committed_expr = Coalesce(bin_dt.reserved_qty, 0) if warehouse else frappe.qb.terms.ValueWrapper(0)
+	# //// Neoffice — the store's warehouses, a group included.
+	stock_expr = Coalesce(bin_dt.actual_qty, 0) if warehouses else frappe.qb.terms.ValueWrapper(0)
+	committed_expr = Coalesce(bin_dt.reserved_qty, 0) if warehouses else frappe.qb.terms.ValueWrapper(0)
 
 	def build_base():
 		q = (
@@ -59,8 +66,8 @@ def get_inventory(
 		)
 		if needs_var_item:
 			q = q.left_join(var_item).on(var_item.name == csi.item_code)
-		if warehouse:
-			q = q.left_join(bin_dt).on((bin_dt.item_code == csi.item_code) & (bin_dt.warehouse == warehouse))
+		if warehouses:
+			q = q.left_join(bin_dt).on(bin_dt.item_code == csi.item_code)  # //// Neoffice
 		if availability == "out":
 			q = q.where(stock_expr <= 0)
 		elif availability == "low":
@@ -87,7 +94,7 @@ def get_inventory(
 	)
 	if sort:
 		# //// Neoffice — with no store warehouse the stock is the constant 0, and ORDER BY 0 is an SQL error.
-		if warehouse:
+		if warehouses:
 			page_query = page_query.orderby(stock_expr, order=Order.asc)
 		page_query = page_query.orderby(product_expr, order=Order.asc)
 	page_rows = page_query.limit(page_length).offset(start).run(as_dict=True)
@@ -251,7 +258,7 @@ def receive_stock(
 
 	# //// Neoffice — one delivery from a supplier is one document, whatever the pages it spans.
 	if cstr(supplier).strip():
-		warehouse = get_ecommerce_warehouse()
+		warehouse = get_receiving_warehouse()  # //// Neoffice — a warehouse stock can be booked in
 		if not warehouse:
 			frappe.throw(_("Set Ecommerce Warehouse in Commera Settings before receiving stock"))
 		return {"purchase_receipt": stock_receipt.receive(wanted, valuation_rates, warehouse, supplier)}
@@ -270,7 +277,7 @@ def get_receive_costs(item_codes: list | str, supplier: str | None = None) -> di
 	"""//// Neoffice — added: what each item costs, for the Add stock window to start from."""
 	frappe.has_permission("Stock Entry", ptype="create", throw=True)
 	item_codes = [cstr(code) for code in frappe.parse_json(item_codes)]
-	warehouse = get_ecommerce_warehouse()
+	warehouse = get_receiving_warehouse()
 	if not item_codes:
 		return {}
 	return stock_receipt.get_costs(item_codes, warehouse, from_supplier=bool(cstr(supplier).strip()))
@@ -314,11 +321,11 @@ def get_stock_movements(start: int = 0, page_length: int = PAGE_LENGTH):
 	# is narrower than the role the dashboard runs under actually needs for this read.
 	frappe.has_permission("Item", ptype="read", throw=True)
 
-	warehouse = get_ecommerce_warehouse()
-	if not warehouse:
+	warehouses = get_store_warehouses(get_ecommerce_warehouse())  # //// Neoffice — see get_inventory
+	if not warehouses:
 		return {"rows": [], "total": 0}
 
-	filters = {"warehouse": warehouse, "is_cancelled": 0}
+	filters = {"warehouse": ["in", warehouses], "is_cancelled": 0}  # //// Neoffice
 	total = frappe.db.count("Stock Ledger Entry", filters)
 
 	entries = frappe.get_all(

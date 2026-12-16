@@ -19,6 +19,7 @@ from commera.api.variant_pricing import (
 from commera.plugin_events import add_changed_products
 from commera.product_options import MAX_PRODUCT_OPTIONS
 from commera.webshop_catalog import slug as webshop_slug  # //// Neoffice — see before_save
+from commera.webshop_catalog.stock import get_receiving_warehouse  # //// Neoffice — see receive_stock
 
 
 class StyleAttributeVariant(Document):
@@ -247,7 +248,7 @@ class StyleAttributeVariant(Document):
 		if not receipt_quantities:
 			frappe.throw(_("Enter a Receive Qty for at least one size"))
 
-		warehouse = frappe.get_cached_value("Commera Settings", "Commera Settings", "ecommerce_warehouse")
+		warehouse = get_receiving_warehouse()  # //// Neoffice — under it when the store's is a group
 		if not warehouse:
 			frappe.throw(_("Set Ecommerce Warehouse in Commera Settings before receiving stock"))
 

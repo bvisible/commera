@@ -35,6 +35,7 @@ from commera.api.analytics_dashboard import (
 from commera.discounts.allocations import get_allocations
 from commera.roles import COMMERA_ADMIN
 from commera.utils import get_store_currency
+from commera.webshop_catalog.stock import get_shop_bins, get_store_warehouses  # //// Neoffice
 
 ANALYTICS_SETTINGS_DOCTYPE = "Analytics Settings"
 
@@ -479,14 +480,16 @@ def get_item_sales_window_and_lifetime(window_start, to_date, item_codes):
 
 def read_inventory_report_rows() -> list[tuple]:
 	"""Slim tuple query for get_inventory_report: avoids building thousands of full UI dicts or sorting."""
-	warehouse = frappe.get_cached_value("Commera Settings", "Commera Settings", "ecommerce_warehouse")
+	# //// Neoffice — the store's warehouses (a group counts them all), summed per item before the join.
+	shop = frappe.get_cached_value("Commera Settings", "Commera Settings", "ecommerce_warehouse")
+	warehouses = get_store_warehouses(shop)
 	csi = frappe.qb.DocType("Color Size Item")
 	sav = frappe.qb.DocType("Style Attribute Variant")
 	tpl = frappe.qb.DocType("Item").as_("tpl_item")
-	bin_dt = frappe.qb.DocType("Bin")
+	bin_dt = get_shop_bins(warehouses or [""])  # //// Neoffice
 	product_expr = Coalesce(NullIf(tpl.item_name, ""), sav.item_style)
 	option_expr = Coalesce(NullIf(sav.attribute_value, ""), sav.display_name)
-	stock_expr = Coalesce(bin_dt.actual_qty, 0) if warehouse else frappe.qb.terms.ValueWrapper(0)
+	stock_expr = Coalesce(bin_dt.actual_qty, 0) if warehouses else frappe.qb.terms.ValueWrapper(0)
 	query = (
 		frappe.qb.from_(csi)
 		.join(sav)
@@ -495,10 +498,8 @@ def read_inventory_report_rows() -> list[tuple]:
 		.on(tpl.name == sav.item_style)
 		.where((csi.parenttype == "Style Attribute Variant") & (Coalesce(csi.item_code, "") != ""))
 	)
-	if warehouse:
-		query = query.left_join(bin_dt).on(
-			(bin_dt.item_code == csi.item_code) & (bin_dt.warehouse == warehouse)
-		)
+	if warehouses:
+		query = query.left_join(bin_dt).on(bin_dt.item_code == csi.item_code)  # //// Neoffice
 	return query.select(csi.item_code, product_expr, sav.item_style, option_expr, stock_expr).run()
 
 

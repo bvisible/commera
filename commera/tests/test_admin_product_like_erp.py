@@ -14,13 +14,17 @@ from frappe.model.base_document import get_controller
 from frappe.utils import flt
 from frappe.utils.nestedset import get_root_of
 
-from commera.api.admin import inventory
+from commera import jobs, plugin_events
+from commera.api import analytics_dashboard
+from commera.api.admin import analytics, inventory
 from commera.api.admin.catalog import (
 	SIZE_ATTRIBUTE,
 	create_category,
 	create_product,
 	delete_product,
 	ensure_attribute_exists,
+	get_attributes,
+	get_ecommerce_stock,
 	get_new_product_defaults,
 	get_product,
 	get_template_attributes,
@@ -32,7 +36,9 @@ from commera.api.admin.catalog import (
 )
 from commera.api.variant_pricing import set_variant_prices
 from commera.category_tree import add_item_group, add_taxonomy_item_groups, get_item_group_index
+from commera.commera_ecommerce.report.items_without_stock import items_without_stock
 from commera.data.product_taxonomy import get_taxonomy
+from commera.erpnext_import import get_kind, get_option_attribute
 from commera.product_collections import STORE_COLLECTIONS
 from commera.product_detail import get_available_sizes
 from commera.roles import COMMERA_ADMIN, add_commera_roles
@@ -569,17 +575,6 @@ class TestWhatTheScreenTestFound(ProductLikeErpTestCase):
 		self.assertEqual(offered, shop)
 		self.assertEqual(get_stock_balance(item_code, shop), 3)
 
-	def test_a_group_of_warehouses_as_the_stores_takes_no_opening_stock(self):
-		company = frappe.db.get_value("Warehouse", self.shop_warehouse(), "company")
-		group = frappe.db.get_value("Warehouse", {"is_group": 1, "company": company})
-		frappe.db.set_single_value("Commera Settings", "ecommerce_warehouse", group)
-
-		item_code = self.add(price=10, opening_stock=3)
-
-		entries = frappe.get_all("Stock Ledger Entry", filters={"item_code": item_code}, pluck="warehouse")
-		self.assertEqual(len(entries), 1)
-		self.assertNotEqual(entries, [group])
-
 	def add_red_in_two_sizes(self) -> tuple[str, str, str, str]:
 		options = [
 			{"attribute": "Color", "values": ["Red"]},
@@ -664,3 +659,175 @@ class TestWhatTheScreenTestFound(ProductLikeErpTestCase):
 		update_product(item_code, title=f"Like Erp Renamed {frappe.generate_hash(length=6)}")
 
 		self.assertEqual(self.title_of_the_page(item_code), "Written On The Page")
+
+
+class TestAGroupOfWarehousesAsTheStores(ProductLikeErpTestCase):
+	"""The store sells what every warehouse under its group holds, as the shop page counts it."""
+
+	def setUp(self):
+		super().setUp()
+		frappe.set_user("Administrator")
+		self.company = frappe.db.get_value("Warehouse", self.warehouse, "company")
+		tag = frappe.generate_hash(length=6)
+		self.group = self.make_warehouse(f"Like Erp Shop {tag}", is_group=1)
+		self.front = self.make_warehouse(f"Like Erp Front {tag}", parent_warehouse=self.group)
+		self.back = self.make_warehouse(f"Like Erp Back {tag}", parent_warehouse=self.group)
+		frappe.db.set_single_value("Commera Settings", "ecommerce_warehouse", self.group)
+		self.as_merchant()
+
+	def make_warehouse(self, warehouse_name, **values) -> str:  # role-check: ok the warehouses of the test
+		doc = frappe.get_doc(
+			{"doctype": "Warehouse", "warehouse_name": warehouse_name, "company": self.company, **values}
+		)
+		return doc.insert(ignore_permissions=True).name
+
+	def add_with_stock(self, front=2, back=3) -> str:
+		item_code = self.add(price=10)
+		for warehouse, qty in ((self.front, front), (self.back, back)):
+			self.book(item_code, warehouse, qty)
+		return item_code
+
+	def book(self, item_code, warehouse, qty):  # role-check: ok stock already in the two warehouses
+		frappe.set_user("Administrator")
+		entry = frappe.get_doc(
+			{
+				"doctype": "Stock Entry",
+				"stock_entry_type": "Material Receipt",
+				"company": self.company,
+				"items": [{"item_code": item_code, "t_warehouse": warehouse, "qty": qty, "basic_rate": 4}],
+			}
+		)
+		entry.insert()
+		entry.submit()
+		self.as_merchant()
+
+	def booked_in(self, item_code) -> set:
+		return set(frappe.get_all("Stock Ledger Entry", filters={"item_code": item_code}, pluck="warehouse"))
+
+	def test_the_product_screens_add_up_the_warehouses_under_the_group(self):
+		item_code = self.add_with_stock()
+
+		self.assertEqual(get_ecommerce_stock([item_code]), {item_code: 5})
+		[variant] = get_product(item_code)["variants"]
+		self.assertEqual([size["stock"] for size in variant["sizes"]], [5])
+
+	def test_the_inventory_adds_up_the_warehouses_under_the_group(self):
+		item_code = self.add_with_stock()
+
+		[row] = inventory.get_inventory(search=item_code)["rows"]
+		self.assertEqual(row["stock"], 5)
+		self.assertEqual(inventory.get_inventory(search=item_code, availability="out")["rows"], [])
+
+	def test_the_reports_add_up_the_warehouses_under_the_group(self):
+		item_code = self.add_with_stock()
+
+		stocks = {row[0]: row[4] for row in analytics.read_inventory_report_rows()}
+		self.assertEqual(stocks[item_code], 5)
+		# Offline with stock in hand: the report names it, with what the two warehouses hold.
+		set_product_published(item_code, 0)
+		reported = {row["item_style"]: row["available_qty"] for row in items_without_stock.get_data()}
+		self.assertEqual(reported.get(item_code), 5)
+
+	def test_the_movements_are_those_of_the_warehouses_under_the_group(self):
+		item_code = self.add_with_stock()
+
+		moved = [row for row in inventory.get_stock_movements()["rows"] if row["sku"] == item_code]
+		self.assertEqual(len(moved), 2)
+		today = frappe.utils.today()
+		self.assertEqual(analytics_dashboard.get_stock_movement(today, today)["on_hand"][-1], 5)
+
+	def test_opening_stock_goes_into_a_warehouse_of_the_group(self):
+		offered = get_new_product_defaults()["warehouse"]
+		item_code = self.add(price=10, opening_stock=3)
+
+		self.assertIn(offered, (self.front, self.back))
+		self.assertEqual(self.booked_in(item_code), {offered})
+		self.assertEqual(get_ecommerce_stock([item_code]), {item_code: 3})
+
+	def test_a_delivery_is_received_into_a_warehouse_of_the_group(self):
+		item_code = self.add(price=10)
+
+		inventory.receive_stock({item_code: 4}, {item_code: 6})
+
+		self.assertTrue(self.booked_in(item_code) <= {self.front, self.back})
+		self.assertEqual(get_ecommerce_stock([item_code]), {item_code: 4})
+
+	def test_a_movement_under_the_group_is_the_stores(self):
+		entry = SimpleNamespace(
+			warehouse=self.back, item_code="X", voucher_type="Stock Entry", voucher_no="X"
+		)
+
+		with patch.object(plugin_events, "add_changed_items") as announced:
+			plugin_events.on_stock_ledger_entry_insert(entry)
+		with patch.object(jobs.frappe, "enqueue") as queued:
+			jobs.send_product_back_in_stock_email(entry, None)
+
+		announced.assert_called_once_with(["X"])
+		queued.assert_called_once()
+		self.assertEqual(queued.call_args.kwargs["warehouse"], self.back)
+
+
+def list_values(attribute: str, values: list) -> None:
+	"""List these values in this order: a site may already have the attribute, with other values."""
+	doc = frappe.get_doc("Item Attribute", attribute)
+	listed = {row.attribute_value for row in doc.item_attribute_values}
+	for value, abbr in values:
+		if value not in listed:
+			doc.append("item_attribute_values", {"attribute_value": value, "abbr": abbr})
+	doc.save()
+
+
+class TestAShopNamesItsSizesInItsLanguage(ProductLikeErpTestCase):
+	"""A size is a size whether the shop calls the attribute Size or Taille."""
+
+	def setUp(self):
+		super().setUp()
+		frappe.set_user("Administrator")
+		ensure_attribute_exists("Couleur", "Rouge", "ROU")
+		tag = frappe.generate_hash(length=5)
+		# The attribute lists the small one first: the order every screen shows them in.
+		self.small, self.large = f"Petit {tag}", f"Grand {tag}"
+		ensure_attribute_exists("Taille", self.small, f"P{tag}")
+		list_values("Taille", [(self.small, f"P{tag}"), (self.large, f"G{tag}")])
+		self.as_merchant()
+
+	def add_in_sizes(self, *colours) -> str:
+		options = [{"attribute": "Taille", "values": [self.large, self.small]}]
+		if colours:
+			options.insert(0, {"attribute": "Couleur", "values": list(colours)})
+		return self.add(price=10, options=options)
+
+	def test_a_product_in_sizes_only_has_one_page(self):
+		template = self.add_in_sizes()
+
+		self.assertEqual(list(self.pages_of(template)), ["Standard"])
+		self.assertEqual(get_template_attributes(template), ["Taille"])
+
+	def test_the_sizes_are_listed_in_the_order_of_their_attribute(self):
+		template = self.add_in_sizes()
+
+		self.assertEqual(get_product(template)["size_order"], [self.small, self.large])
+
+	def test_its_options_are_edited_from_the_store(self):
+		template = self.add_in_sizes("Rouge")
+
+		self.assertTrue(get_product(template)["can_edit_options"])
+		save_product_options(template, remove=[{"option": "Rouge", "size": self.large}])
+
+		self.assertEqual(
+			frappe.db.get_value("Item", {"variant_of": template, "disabled": 1}, "variant_of"), template
+		)
+
+	def test_the_attribute_is_offered_as_a_size_not_as_the_pages(self):
+		rows = {row["name"]: row for row in get_attributes()}
+
+		self.assertTrue(rows["Taille"]["is_size"])
+		self.assertFalse(rows["Taille"]["is_option"])
+		self.assertFalse(rows["Couleur"]["is_size"])
+
+	def test_an_item_of_the_erp_is_imported_with_a_page_per_colour(self):
+		kind = get_kind(True, ["Taille", "Couleur"])
+
+		self.assertEqual(kind, "colour_size")
+		self.assertEqual(get_option_attribute(kind, ["Taille", "Couleur"]), "Couleur")
+		self.assertEqual(get_kind(True, ["Taille"]), "size_only")

@@ -23517,3 +23517,11 @@ msgstr "Noch beim Lieferanten: {0}. Der Rest kann versendet werden."
 #: commera/api/admin/stock_sources.py:87
 msgid "The delay cannot be negative."
 msgstr "Die Lieferfrist (Werktage) darf nicht negativ sein."
+
+#: dashboard/src/components/AddProductDialog.vue:351
+msgid "Item code"
+msgstr "Artikelcode"
+
+#: dashboard/src/components/AddProductDialog.vue:385
+msgid "Unit"
+msgstr "Einheit"

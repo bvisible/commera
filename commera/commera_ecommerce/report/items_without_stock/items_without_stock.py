@@ -9,6 +9,8 @@ from frappe.query_builder.functions import Count
 from pypika.functions import Sum
 from pypika.terms import Case
 
+from commera.webshop_catalog.stock import get_store_warehouses  # //// Neoffice
+
 
 def execute(filters=None):
 	columns, data = get_columns(), get_data(filters)
@@ -113,7 +115,11 @@ def get_data(filters=None):
 		.left_join(website_slideshow_item)
 		.on(website_slideshow_item.parent == style_attribute_variant.name)
 		.left_join(bin)
-		.on((color_size_item.item_code == bin.item_code) & (bin.warehouse == ecommerce_warehouse))
+		# //// Neoffice — a group of warehouses holds what every warehouse under it holds.
+		.on(
+			(color_size_item.item_code == bin.item_code)
+			& bin.warehouse.isin(get_store_warehouses(ecommerce_warehouse) or [""])
+		)
 		.select(
 			style_attribute_variant.name,
 			style_attribute_variant.display_name,

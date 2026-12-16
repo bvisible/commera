@@ -16,11 +16,13 @@ from commera.api.admin.catalog import (
 	DEFAULT_OPTION_VALUE,
 	DEFAULT_SIZE_VALUE,
 	MAX_PRODUCT_OPTIONS,
-	SIZE_ATTRIBUTE,
+	# //// Neoffice — SIZE_ATTRIBUTE is no longer read here: see is_size_attribute.
 	ensure_attribute_exists,
 	get_ecommerce_stock,
 	get_selling_rates,
 	get_size_label,
+	is_colour_attribute,  # //// Neoffice
+	is_size_attribute,  # //// Neoffice
 )
 from commera.api.admin.imports import publish_drafts
 from commera.commera_ecommerce.doctype.commera_settings.commera_settings import create_configurator_log
@@ -30,7 +32,6 @@ from commera.product_collections import (
 	add_category_collection,
 	add_collection_products,
 )
-from commera.swatches import COLOUR_ATTRIBUTE, DUPLICATE_COLOUR_ATTRIBUTE
 from commera.utils import IN_CLAUSE_CHUNK_SIZE
 from commera.webshop_catalog import website_items  # //// Neoffice — see queue_import
 from commera.webshop_migration import apply_webshop_extras
@@ -41,7 +42,7 @@ STATUS_SECONDS = 24 * 60 * 60
 BATCH_SIZE = 50
 LOG_DOCTYPE = "Bulk Style Attribute Configurator Creation Log"
 PRODUCT_DOCTYPE = "Style Attribute Variant"
-COLOUR_ATTRIBUTES = (COLOUR_ATTRIBUTE, DUPLICATE_COLOUR_ATTRIBUTE)
+# //// Neoffice — upstream's COLOUR_ATTRIBUTES is gone: see is_colour_attribute.
 REQUIRED_SETTINGS = ("company", "default_price_list", "sale_price_list", "ecommerce_warehouse")
 LIVE_JOB_STATUSES = (JobStatus.QUEUED, JobStatus.STARTED, JobStatus.DEFERRED, JobStatus.SCHEDULED)
 
@@ -173,8 +174,9 @@ def plan_products(item_codes: list) -> list:
 def get_kind(has_variants, attributes: list) -> str:
 	if not has_variants:
 		return "plain"
-	has_colour = any(attribute in COLOUR_ATTRIBUTES for attribute in attributes)
-	has_size = SIZE_ATTRIBUTE in attributes
+	# //// Neoffice — sizes and colours in the shop's language (Taille, Couleur).
+	has_colour = any(is_colour_attribute(attribute) for attribute in attributes)
+	has_size = any(is_size_attribute(attribute) for attribute in attributes)
 	if has_colour and has_size:
 		return "colour_size"
 	if has_size:
@@ -188,7 +190,7 @@ def get_option_attribute(kind: str, attributes: list) -> str:
 	if kind in ("plain", "size_only"):
 		return DEFAULT_OPTION_ATTRIBUTE
 	if kind in ("colour_size", "colour_only"):
-		return next(attribute for attribute in attributes if attribute in COLOUR_ATTRIBUTES)
+		return next(attribute for attribute in attributes if is_colour_attribute(attribute))  # //// Neoffice
 	return attributes[0]
 
 

@@ -23591,3 +23591,7 @@ msgstr "Ancora presso il fornitore: {0}. Il resto può essere spedito."
 #: commera/api/admin/stock_sources.py:87
 msgid "The delay cannot be negative."
 msgstr "Il tempo di consegna (giorni lavorativi) non può essere negativo."
+
+#: dashboard/src/components/AddProductDialog.vue:385
+msgid "Unit"
+msgstr "Unità"

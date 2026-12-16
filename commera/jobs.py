@@ -3,13 +3,15 @@ from frappe.utils import add_to_date, get_url, now_datetime
 
 from commera.localization import StorefrontLanguages
 from commera.notifications import get_back_in_stock_context, is_customer_email_enabled, send_customer_email
+from commera.webshop_catalog.stock import get_store_warehouses  # //// Neoffice
 
 
 def send_product_back_in_stock_email(doc, method):
 	ecommerce_warehouse = frappe.get_cached_value(
 		"Commera Settings", "Commera Settings", "ecommerce_warehouse"
 	)
-	if doc.warehouse != ecommerce_warehouse:
+	# //// Neoffice — any warehouse of the store's group; the voucher is read for the one that moved.
+	if doc.warehouse not in get_store_warehouses(ecommerce_warehouse):
 		return
 	# The jobs read the voucher, which a worker sees only after this transaction commits.
 	if doc.voucher_type == "Stock Entry":
@@ -17,7 +19,7 @@ def send_product_back_in_stock_email(doc, method):
 			send_product_in_stock_email_stock_entry,
 			enqueue_after_commit=True,
 			doc=doc,
-			warehouse=ecommerce_warehouse,
+			warehouse=doc.warehouse,  # //// Neoffice
 		)
 
 	if doc.voucher_type == "Purchase Receipt":
@@ -25,7 +27,7 @@ def send_product_back_in_stock_email(doc, method):
 			send_product_in_stock_email_purchase_receipt,
 			enqueue_after_commit=True,
 			doc=doc,
-			warehouse=ecommerce_warehouse,
+			warehouse=doc.warehouse,  # //// Neoffice
 		)
 
 	if doc.voucher_type == "Stock Reconciliation":
@@ -33,7 +35,7 @@ def send_product_back_in_stock_email(doc, method):
 			send_product_in_stock_email_stock_reconciliation,
 			enqueue_after_commit=True,
 			doc=doc,
-			warehouse=ecommerce_warehouse,
+			warehouse=doc.warehouse,  # //// Neoffice
 		)
 
 
