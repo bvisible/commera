@@ -142,6 +142,11 @@ class IntentGateway(PaymentGatewayBase):
 
 		# The provider already sent it back on its own side: it is booked, never asked a second time.
 		if was_sent_back_by_the_provider(session_id):
+			frappe.msgprint(
+				_(
+					"The provider had already sent money back itself: nothing was asked. Check the amount there."
+				)
+			)
 			return RefundResult(refund_id=session_id, status="succeeded", amount=flt(amount))
 
 		currency = currency or frappe.db.get_value("Payment Intent", session_id, "currency")

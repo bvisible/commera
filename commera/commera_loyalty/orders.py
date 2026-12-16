@@ -174,6 +174,69 @@ def give_card_back(order, method=None):
 	ledger.give_back(order.get(CARD), order.name, order.get(TAKEN))
 
 
+# //// Neoffice — an invoiced order keeps its invoice, which took the card's journal as an advance: the journal
+# //// cannot be cancelled any more, so the card's part is booked back against the credit notes.
+def give_card_back_against(order, notes: list):
+	"""`notes` are the order's credit notes still owing money, each with its `open` amount."""
+	card, journal = order.get(CARD), order.get(JOURNAL) if order.meta.has_field(JOURNAL) else None
+	taken_by_invoice = {"reference_type": "Journal Entry", "reference_name": journal, "docstatus": 1}
+	if not (card and journal and frappe.db.exists("Sales Invoice Advance", taken_by_invoice)):
+		give_card_back(order)
+		return
+	if ledger.was_noted(card, f"back {order.name}"):
+		return
+	amount = flt(order.get(TAKEN), 2)
+	line = frappe.db.get_value(
+		"Journal Entry Account",
+		{"parent": journal, "debit_in_account_currency": [">", 0]},
+		["account", "cost_center"],
+		as_dict=True,
+	)
+	rows = [{"account": line.account, "credit_in_account_currency": amount}]
+	left = amount
+	for note in notes:
+		share = min(left, flt(note.open, 2))
+		if share <= 0:
+			continue
+		rows.append(
+			{
+				"account": frappe.db.get_value("Sales Invoice", note.name, "debit_to"),
+				"party_type": "Customer",
+				"party": order.customer,
+				"debit_in_account_currency": share,
+				"reference_type": "Sales Invoice",
+				"reference_name": note.name,
+			}
+		)
+		left = flt(left - share, 2)
+	if left > 0:
+		from erpnext.accounts.party import get_party_account
+
+		rows.append(
+			{
+				"account": get_party_account("Customer", order.customer, order.company),
+				"party_type": "Customer",
+				"party": order.customer,
+				"debit_in_account_currency": left,
+			}
+		)
+	with system_user_session():
+		entry = frappe.get_doc(
+			{
+				"doctype": "Journal Entry",
+				"voucher_type": "Journal Entry",
+				"company": order.company,
+				"posting_date": today(),
+				"user_remark": _("Gift card given back for order {0}").format(order.name),
+				"accounts": [{**row, "cost_center": line.cost_center} for row in rows],
+			}
+		)
+		entry.flags.ignore_permissions = True
+		entry.insert(ignore_permissions=True)
+		entry.submit()
+	ledger.give_back(card, order.name, amount)
+
+
 def give_back_for_journal(journal, method=None):
 	"""Journal Entry on_cancel, however the journal was cancelled."""
 	if not frappe.get_meta("Sales Order").has_field(JOURNAL):

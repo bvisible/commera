@@ -25,7 +25,7 @@ from commera.frappe15 import get_default_bank_cash_account
 from commera.localization.formatter import Formatter
 from commera.notifications import get_order_recipient, send_order_email
 from commera.plugin_events import fire_event
-from commera.refunds import is_cancelled  # //// Neoffice
+from commera.refunds import hold_order, is_cancelled  # //// Neoffice
 from commera.roles import is_commera_admin
 from commera.shipping.shipment import CANCELLABLE_STATUSES, lock_booking
 from commera.utils import get_lines_the_store_ships, update_sales_order_ecommerce_status
@@ -698,6 +698,8 @@ def parse_item_picks(items) -> list[dict] | None:
 
 def lock_sales_order(sales_order: str):
 	frappe.has_permission("Sales Order", doc=sales_order, ptype="read", throw=True)
+	# //// Neoffice — a parcel is not started while a cancel or a refund of the order runs (commera/refunds.py).
+	hold_order(sales_order)
 	with latest_committed_reads():
 		return frappe.get_doc("Sales Order", sales_order, for_update=True)
 

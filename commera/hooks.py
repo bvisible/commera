@@ -395,6 +395,10 @@ doc_events = {
 	"Gateway Payment Request": {
 		"on_update": "commera.api.payment_hooks.on_payment_request_update",
 	},
+	# //// Neoffice — a refund the provider confirms or gives up later is told to the shop (commera/refunds.py)
+	"Gateway Refund": {
+		"on_update": "commera.refunds.on_gateway_refund_update",
+	},
 	# //// Neoffice — a payment the payments app confirms places the order here (commera_swiss_payments)
 	"Payment Intent": {
 		"on_update": "commera.commera_swiss_payments.bridge.on_payment_intent_update",

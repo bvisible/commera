@@ -27083,3 +27083,35 @@ msgstr ""
 msgctxt "Shop category"
 msgid "Move {0}"
 msgstr ""
+
+# //// Neoffice
+msgid "The provider has taken the refund but not confirmed it yet: nothing is booked. Use Refund for the same amount once it confirms."
+msgstr ""
+
+# //// Neoffice
+msgid "Another operation is running on this order: try again in a moment."
+msgstr ""
+
+# //// Neoffice
+msgid "The provider gave up the refund of {0} for {1}: the money is still owed to the customer."
+msgstr ""
+
+# //// Neoffice
+msgid "The provider sent {0} back for {1} and nothing is booked: use Refund for exactly that amount."
+msgstr ""
+
+# //// Neoffice
+msgid "The credit notes of invoice {0} take back its quantities but not its whole amount: the shop has to finish the credit before the order can be cancelled."
+msgstr ""
+
+# //// Neoffice
+msgid "Order already closed!"
+msgstr ""
+
+# //// Neoffice
+msgid "The provider had already sent money back itself: nothing was asked. Check the amount there."
+msgstr ""
+
+# //// Neoffice
+msgid "Gift card given back for order {0}"
+msgstr ""

@@ -9,11 +9,21 @@ from commera.api.payments import system_user_session
 from commera.api.shipping import get_charge_amount
 from commera.order_access import is_shoppers_order
 from commera.plugin_events import fire_order_refunded
+from commera.sdk import STORE_ORDER_TYPE  # //// Neoffice
 from commera.utils import update_sales_order_ecommerce_status, validate_document_access
 
 
 @frappe.whitelist()
 def cancel_order(order_id: str):
+	# //// Neoffice — one money or shipping gesture at a time on an order (commera/refunds.py). A stranger is
+	# //// refused before they can hold it.
+	if not is_shoppers_order(frappe.get_doc("Sales Order", order_id)):
+		frappe.throw(_("Action not allowed"))
+	with refunds.order_money_lock(order_id):
+		cancel_held_order(order_id)
+
+
+def cancel_held_order(order_id: str):  # //// Neoffice — upstream's cancel_order, under the order's lock
 	order_doc = frappe.get_doc("Sales Order", order_id, for_update=True)
 	validate_can_cancel(order_doc)
 
@@ -22,7 +32,14 @@ def cancel_order(order_id: str):
 		# //// Neoffice — the money that came in goes back. An invoiced order is undone by a credit note, never by
 		# //// cancelling its invoice: ERPNext keeps both and the order is closed (commera/refunds.py).
 		money = get_refund_plan(order_id) if get_refund_status(order_id)["can_refund"] else None
-		if refunds.get_invoices(order_id):
+		invoiced = bool(refunds.get_invoices(order_id))
+		if (money or invoiced) and order_doc.order_type != STORE_ORDER_TYPE:
+			# A desk order's money and books are not its author's to give back.
+			require_payment_permission(order_id)
+		if invoiced:
+			with system_user_session():
+				refunds.require_whole_credit(order_id)
+			money = limit_to_credit(order_id, money)
 			cancelling = True
 			# An app that refuses a cancellation is asked before any money moves.
 			order_doc.run_method("before_cancel")
@@ -59,18 +76,23 @@ def cancel_order(order_id: str):
 		raise
 
 
-# //// Neoffice — the provider takes seconds and its call releases the order's row: the file lock a refund takes
-# //// (make_refund_payment_entry) keeps a second click out meanwhile, then the row is locked again.
+# //// Neoffice — the provider takes seconds and its call commits, releasing the order's row: the order's money
+# //// lock keeps every other gesture out meanwhile, then the row is locked again.
 def ask_the_provider_for_a_cancel(order_doc, money: tuple) -> tuple:
-	order_doc.lock()
-	try:
-		provider_refund = refunds.ask_the_provider(*money)
-		locked = frappe.get_doc("Sales Order", order_doc.name, for_update=True)
-	finally:
-		# Before the cancel: a locked document cannot be saved.
-		order_doc.unlock()
+	provider_refund = refunds.ask_the_provider(order_doc.name, *money)
+	locked = frappe.get_doc("Sales Order", order_doc.name, for_update=True)
 	validate_can_cancel(locked)
 	return provider_refund, locked
+
+
+# //// Neoffice — no more goes back than the order's credit notes can owe: a note already paid back stays so.
+def limit_to_credit(order_id: str, money: tuple | None) -> tuple | None:
+	if not money:
+		return None
+	capture, amount = money
+	with system_user_session():
+		amount = min(amount, refunds.get_credit_to_give(order_id))
+	return (capture, amount) if amount > refunds.CENT else None
 
 
 # //// Neoffice — an invoiced order keeps its invoice: a credit note, the money back, the order closed.
@@ -105,14 +127,9 @@ def resolve_refund_amount(refundable_amount: float, amount: float | None) -> flo
 def make_refund_payment_entry(order_id: str, amount: float | None = None) -> str:
 	"""Submit the Payment Entry that reverses a paid order. Callers must authorize access first."""
 	# Without this lock two concurrent refunds both see the pre-refund balance and both pay out.
-	sales_order = frappe.get_doc("Sales Order", order_id)
-	sales_order.lock()
-	try:
+	# //// Neoffice — the lock a cancel and a shipment take too, held until the books are committed.
+	with refunds.order_money_lock(order_id):
 		return build_refund_payment_entry(order_id, amount)
-	finally:
-		# The lock is a file, so a rollback does not clear it: without this a refused refund locks
-		# the order for good.
-		sales_order.unlock()
 
 
 def build_refund_payment_entry(order_id: str, amount: float | None = None) -> str:
@@ -121,23 +138,32 @@ def build_refund_payment_entry(order_id: str, amount: float | None = None) -> st
 	# //// full refund makes it, a part of the money needs the merchant's. The provider is asked before anything is
 	# //// written, and only once what it would pay is known to be bookable.
 	capture, refund_amount = get_refund_plan(order_id, amount)
-	full = is_full_refund(order_id, refund_amount)
+	full = is_full_refund(order_id, refund_amount, capture)
 	if refunds.get_invoices(order_id):
 		with system_user_session():
 			refunds.require_credit(order_id, refund_amount, full)
-	provider_refund = refunds.ask_the_provider(capture, refund_amount)
+	provider_refund = refunds.ask_the_provider(order_id, capture, refund_amount)  # //// Neoffice
+	# //// Neoffice — a refund the provider has not confirmed is booked once it is: the money may still not leave.
+	if provider_refund and provider_refund.status != "Processed":
+		frappe.throw(refunds.not_confirmed_yet())
 	return submit_refund_payment_entry(order_id, capture, refund_amount, provider_refund, full)
 
 
 # //// Neoffice
-def is_full_refund(order_id: str, amount: float) -> bool:
+def is_full_refund(order_id: str, amount: float, capture) -> bool:
 	"""All the money the order was to bring in goes back."""
 	status = get_refund_status(order_id)
-	to_bring_in = get_charge_amount(frappe.get_doc("Sales Order", order_id))
+	order = frappe.get_doc("Sales Order", order_id)  # //// Neoffice
+	to_bring_in = get_charge_amount(order) * get_books_rate(order, capture.paid_from_account_currency)
 	return (
 		flt(status["refundable_amount"] - amount, 2) <= 0
-		and flt(to_bring_in - status["amount_refunded"] - amount, 2) <= 0
+		and flt(to_bring_in - status["amount_refunded"] - amount, 2) <= refunds.TOLERANCE  # //// Neoffice
 	)
+
+
+# //// Neoffice — the books hold a foreign order in their own currency: money is compared in that one.
+def get_books_rate(order, books_currency: str) -> float:
+	return 1.0 if books_currency == order.currency else flt(order.conversion_rate)
 
 
 def get_refund_plan(order_id: str, amount: float | None = None) -> tuple:
@@ -168,15 +194,21 @@ def submit_refund_payment_entry(
 	refund_amount: float,
 	provider_refund=None,
 	full: bool = False,
-) -> str:
+) -> str | None:
+	# //// Neoffice — nothing is booked while the provider has not confirmed: the merchant books it then.
+	if provider_refund and provider_refund.status != "Processed":
+		frappe.msgprint(refunds.not_confirmed_yet())
+		return None
+
 	with system_user_session():
 		# //// Neoffice — an invoiced order's money goes back against its credit notes.
-		new_payment_entry = None
 		if refunds.get_invoices(order_id):
 			if full:
 				refunds.credit_the_rest(order_id)
 			new_payment_entry = refunds.pay_credit_notes(order_id, payment_entry_doc, refund_amount)
-		if not new_payment_entry:
+			if not new_payment_entry:  # //// Neoffice — never a bare refund on an invoiced order
+				refunds.throw_credit_note_needed(order_id)
+		else:
 			# No invoice: the money was an advance on the order, and goes back as one.
 			new_payment_entry = frappe.get_doc(
 				{
@@ -226,6 +258,10 @@ def create_refund_payment_entry(order_id: str, amount: float | None = None) -> s
 def validate_can_cancel(order_doc):
 	if order_doc.docstatus > 1:
 		frappe.throw(_("Order already cancelled!"))
+
+	# //// Neoffice — an invoiced order is closed rather than cancelled: a second cancel would credit it again.
+	if order_doc.status == "Closed" or order_doc.custom_ecommerce_status == "Cancelled":
+		frappe.throw(_("Order already closed!"))
 
 	if order_doc.status == "To Bill":
 		frappe.throw(_("Order already shipped!"))
@@ -312,20 +348,25 @@ def get_refund_status(order_id: str | int) -> dict:
 	if not payments:
 		return get_refund_refusal(order, _("No payment has been captured for this order yet."))
 
-	# //// Neoffice — what came in bounds what may go back, whatever the order is worth.
-	received = flt(sum(flt(payment.paid_amount) for payment in payments), 2)
+	# //// Neoffice — what came in bounds what may go back, whatever the order is worth; a payment for several
+	# //// orders gives each its share only.
+	received = refunds.get_received_amount(order_id, payments)
+	books = frappe.db.get_value("Payment Entry", payments[0].name, "paid_from_account_currency")
 	total_refunded = refunds.get_refunded_amount(order_id, payments)
 
 	if total_refunded >= received:  # //// Neoffice — received money, not the order's total
-		return get_refund_refusal(order, _("This order has already been refunded in full."), total_refunded)
+		refusal = get_refund_refusal(
+			order, _("This order has already been refunded in full."), total_refunded
+		)
+		return {**refusal, "currency": books}  # //// Neoffice — the amounts are the books'
 
-	only_charges = total_refunded >= order.net_total
+	only_charges = total_refunded >= order.net_total * get_books_rate(order, books)  # //// Neoffice
 	refundable_amount = flt(received - total_refunded, 2)  # //// Neoffice
 
 	return {
 		"can_refund": True,
 		"reason": None,
-		"currency": order.currency,
+		"currency": books,  # //// Neoffice — the currency the money came into the books in
 		"only_charges": only_charges,
 		"amount_refunded": total_refunded,
 		"refundable_amount": refundable_amount,

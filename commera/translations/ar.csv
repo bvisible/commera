@@ -4299,3 +4299,11 @@ Under,تحت,Shop category
 "Drag a category by its handle to move it, or use Alt and the arrow keys.",اسحب الفئة من مقبضها لنقلها، أو استخدم Alt ومفاتيح الأسهم في لوحة المفاتيح.
 Drag to move,اسحب للنقل
 Move {0},نقل {0},Shop category
+The provider has taken the refund but not confirmed it yet: nothing is booked. Use Refund for the same amount once it confirms.,أخذ مزوّد الدفع مبلغ الاسترداد لكنه لم يؤكده بعد: لم يُسجَّل أي شيء في المحاسبة. استخدم زر الاسترداد لنفس المبلغ بعد تأكيده.
+Another operation is running on this order: try again in a moment.,تجري عملية أخرى على هذا الطلب: حاول مرة أخرى بعد لحظة.
+The provider gave up the refund of {0} for {1}: the money is still owed to the customer.,تخلّى مزوّد الدفع عن استرداد {0} لـ {1}: المبلغ ما زال مستحقًا للعميل.
+The provider sent {0} back for {1} and nothing is booked: use Refund for exactly that amount.,أعاد مزوّد الدفع {0} عن {1} ولم يُسجَّل شيء: استخدم زر الاسترداد لهذا المبلغ بالضبط.
+The credit notes of invoice {0} take back its quantities but not its whole amount: the shop has to finish the credit before the order can be cancelled.,تسترجع إشعارات الدائن للفاتورة {0} كمياتها دون مبلغها الكامل: يجب على المتجر إتمام إشعار الدائن قبل أن يمكن إلغاء الطلب.
+Order already closed!,الطلب مغلق بالفعل!
+The provider had already sent money back itself: nothing was asked. Check the amount there.,كان مزوّد الدفع قد أعاد المال بنفسه من تلقاء نفسه: لم يُطلب شيء. تحقّق من المبلغ لديه.
+Gift card given back for order {0},بطاقة هدايا مُعادة للطلب {0}

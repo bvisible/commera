@@ -8,11 +8,13 @@ any other card is a discount: the same rule as the till's.
 from unittest.mock import patch
 
 import frappe
+from frappe.core.doctype.user_permission.test_user_permission import create_user  # //// Neoffice
 from frappe.custom.doctype.custom_field.custom_field import create_custom_field
 from frappe.utils.data import flt
 
 from commera.api.admin.fulfilment import get_order_due
 from commera.api.admin.payments import save_payment_integration
+from commera.api.orders import cancel_order  # //// Neoffice
 from commera.api.payments import place_order
 from commera.commera_loyalty import emails
 from commera.core import COD_PAYMENT_MODE
@@ -185,6 +187,44 @@ class TestGiftCardAsPayment(GiftCardOrderCase):
 			"Payment Request", {"reference_name": order.name, "docstatus": 1}, "grand_total"
 		)
 		self.assertEqual(flt(asked, 2), flt(self.total() - 30, 2))
+
+	# //// Neoffice — an invoiced order keeps its invoice: the card's part goes back against the credit note.
+	def cancel_as_its_shopper(self, order):
+		shopper = create_user("zz-card-shopper@example.com", "Customer").name
+		order.db_set("owner", shopper, update_modified=False)
+		frappe.set_user(shopper)
+		cancel_order(order.name)
+		frappe.set_user("Administrator")
+
+	def assert_nothing_left_open(self, order):
+		open_amounts = frappe.get_all(
+			"Sales Invoice", filters={"customer": order.customer, "docstatus": 1}, pluck="outstanding_amount"
+		)
+		self.assertEqual([flt(amount, 2) for amount in open_amounts if flt(amount, 2)], [])
+
+	def test_a_paid_order_cancelled_gives_the_sold_card_and_the_money_back(self):
+		card = self.sold_without_vat(30)
+		order = self.place(card, GATEWAY, self.total() - 30)
+
+		self.cancel_as_its_shopper(order)
+
+		self.assertEqual(balance_of(card), 30)
+		refunded = frappe.get_all(
+			"Payment Entry",
+			filters={"party": order.customer, "payment_type": "Pay", "docstatus": 1},
+			pluck="paid_amount",
+		)
+		self.assertEqual([flt(amount, 2) for amount in refunded], [flt(self.total() - 30, 2)])
+		self.assert_nothing_left_open(order)
+
+	def test_an_order_a_sold_card_paid_entirely_can_be_cancelled(self):
+		card = self.sold_without_vat(self.total() + 10)
+		order = self.place(card, "Gift Card")
+
+		self.cancel_as_its_shopper(order)
+
+		self.assertEqual(balance_of(card), flt(self.total() + 10, 2))
+		self.assert_nothing_left_open(order)
 
 	def test_cancelling_the_order_cancels_the_journal_and_gives_the_card_back(self):
 		card = self.sold_without_vat(30)

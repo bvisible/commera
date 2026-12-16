@@ -21599,3 +21599,35 @@ msgstr "Glisser pour déplacer"
 msgctxt "Shop category"
 msgid "Move {0}"
 msgstr "Déplacer {0}"
+
+# //// Neoffice
+msgid "The provider has taken the refund but not confirmed it yet: nothing is booked. Use Refund for the same amount once it confirms."
+msgstr "Le prestataire a pris le remboursement mais ne l'a pas encore confirmé : rien n'est comptabilisé. Utilisez Rembourser pour le même montant une fois confirmé."
+
+# //// Neoffice
+msgid "Another operation is running on this order: try again in a moment."
+msgstr "Une autre opération est en cours sur cette commande : réessayez dans un instant."
+
+# //// Neoffice
+msgid "The provider gave up the refund of {0} for {1}: the money is still owed to the customer."
+msgstr "Le prestataire a renoncé au remboursement de {0} pour {1} : le montant est toujours dû au client."
+
+# //// Neoffice
+msgid "The provider sent {0} back for {1} and nothing is booked: use Refund for exactly that amount."
+msgstr "Le prestataire a renvoyé {0} pour {1} et rien n'est comptabilisé : utilisez Rembourser pour exactement ce montant."
+
+# //// Neoffice
+msgid "The credit notes of invoice {0} take back its quantities but not its whole amount: the shop has to finish the credit before the order can be cancelled."
+msgstr "Les avoirs de la facture {0} reprennent ses quantités mais pas son montant total : la boutique doit terminer l'avoir avant que la commande puisse être annulée."
+
+# //// Neoffice
+msgid "Order already closed!"
+msgstr "Commande déjà clôturée !"
+
+# //// Neoffice
+msgid "The provider had already sent money back itself: nothing was asked. Check the amount there."
+msgstr "Le prestataire avait déjà renvoyé l'argent de lui-même : aucune demande n'a été faite. Vérifiez le montant chez lui."
+
+# //// Neoffice
+msgid "Gift card given back for order {0}"
+msgstr "Carte cadeau restituée pour la commande {0}"
