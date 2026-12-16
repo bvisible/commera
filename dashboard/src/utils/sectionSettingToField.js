@@ -1,3 +1,5 @@
+import { __ } from '../data/translation.js' //// Neoffice — the option names are translated
+
 const FIELDTYPES = {
   text: 'Data',
   textarea: 'Small Text',
@@ -25,7 +27,7 @@ export function sectionSettingToField(setting) {
     options: setting.type === 'select' ? (setting.options ?? []).join('\n') : undefined,
     option_labels:
       setting.type === 'select'
-        ? Object.fromEntries((setting.options ?? []).map((option) => [option, readableName(option)]))
+        ? Object.fromEntries((setting.options ?? []).map((option) => [option, __(readableName(option))])) //// Neoffice — translated
         : undefined,
     default: setting.default,
   }

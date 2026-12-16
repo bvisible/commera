@@ -42,12 +42,26 @@ def validate_page(theme_context, page):
 		frappe.throw(_("{0} has no layout for page {1}.").format(theme_context["theme_name"], page))
 
 
+# //// Neoffice — the editor says the names, categories, labels and help written in the section schemas in the reader's
+# //// language. The check of missing translations reads the same words (gettext_extractors.theme_schema_labels).
+def translate_schema(schema):
+	said = dict(schema)
+	for key in ("name", "category", "label", "info"):
+		if said.get(key):
+			said[key] = _(said[key])
+	if "settings" in said:
+		said["settings"] = [translate_schema(setting) for setting in said["settings"]]
+	if "blocks" in said:
+		said["blocks"] = {kind: translate_schema(block) for kind, block in said["blocks"].items()}
+	return said
+
+
 def get_section_schemas(theme_dirs):
 	schemas = []
 	for section_type in list_theme_files(theme_dirs, "sections"):
 		schema = get_section_schema(theme_dirs, section_type)
 		if schema:
-			schemas.append({**schema, "type": section_type})
+			schemas.append(translate_schema({**schema, "type": section_type}))  # //// Neoffice — translated
 	return sorted(schemas, key=lambda schema: (schema.get("category") or "", schema.get("name") or ""))
 
 

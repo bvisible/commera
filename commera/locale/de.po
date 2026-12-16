@@ -22627,3 +22627,183 @@ msgstr "{0} Punkte"
 #, python-brace-format
 msgid "{0} points used"
 msgstr "{0} Punkte eingelöst"
+
+#: commera/themes/commera_standard/sections:1
+msgid "Announcement bar"
+msgstr "Ankündigungsleiste"
+
+#: commera/themes/commera_standard/sections:1
+msgid "Banners"
+msgstr "Banner"
+
+#: commera/themes/commera_standard/sections:1
+msgid "Bottom"
+msgstr "Unten"
+
+#: commera/themes/commera_standard/sections:1
+msgid "Button label"
+msgstr "Beschriftung der Schaltfläche"
+
+#: commera/themes/commera_standard/sections:1
+msgid "Button link"
+msgstr "Link der Schaltfläche"
+
+#: commera/themes/commera_standard/sections:1
+msgid "Center"
+msgstr "Mitte"
+
+#: commera/themes/commera_standard/sections:1
+msgid "Collapsible text"
+msgstr "Aufklappbarer Text"
+
+#: commera/themes/commera_standard/sections:1
+msgid "Collection tiles"
+msgstr "Kollektions-Kacheln"
+
+#: commera/themes/commera_standard/sections:1
+msgid "Copyright text"
+msgstr "Copyright-Text"
+
+#: commera/themes/commera_standard/sections:1
+msgid "Field placeholder"
+msgstr "Platzhalter im Feld"
+
+#: commera/themes/commera_standard/sections:1
+msgid "Forms"
+msgstr "Formulare"
+
+#: commera/themes/commera_standard/sections:1
+msgid "Hand picked"
+msgstr "Handverlesen"
+
+#: commera/themes/commera_standard/sections:1
+msgid "Hero"
+msgstr "Hauptbanner"
+
+#: commera/themes/commera_standard/sections:1
+msgid "Image description"
+msgstr "Bildbeschreibung"
+
+#: commera/themes/commera_standard/sections:1
+msgid "Image with text"
+msgstr "Bild mit Text"
+
+#: commera/themes/commera_standard/sections:1
+msgid "Link label"
+msgstr "Link-Beschriftung"
+
+#: commera/themes/commera_standard/sections:1
+msgid "Logo position"
+msgstr "Logo-Position"
+
+#: commera/themes/commera_standard/sections:1
+msgid "Menu columns"
+msgstr "Menüspalten"
+
+#: commera/themes/commera_standard/sections:1
+msgid "Page content"
+msgstr "Seiteninhalt"
+
+#: commera/themes/commera_standard/sections:1
+msgid "Product list"
+msgstr "Produktliste"
+
+#: commera/themes/commera_standard/sections:1
+msgid "Product recommendations"
+msgstr "Produktempfehlungen"
+
+#: commera/themes/commera_standard/sections:1
+msgid "Products per row on desktop"
+msgstr "Produkte pro Zeile auf dem Desktop"
+
+#: commera/themes/commera_standard/sections:1
+msgid "Products to show"
+msgstr "Anzuzeigende Produkte"
+
+#: commera/themes/commera_standard/sections:1
+msgid "Search results"
+msgstr "Suchresultate"
+
+#: commera/themes/commera_standard/sections:1
+msgid "Second button label"
+msgstr "Beschriftung der zweiten Schaltfläche"
+
+#: commera/themes/commera_standard/sections:1
+msgid "Second button link"
+msgstr "Link der zweiten Schaltfläche"
+
+#: commera/themes/commera_standard/sections:1
+msgid "Show account"
+msgstr "Konto anzeigen"
+
+#: commera/themes/commera_standard/sections:1
+msgid "Show filters"
+msgstr "Filter anzeigen"
+
+#: commera/themes/commera_standard/sections:1
+msgid "Show quantity"
+msgstr "Menge anzeigen"
+
+#: commera/themes/commera_standard/sections:1
+msgid "Show rating"
+msgstr "Bewertung anzeigen"
+
+#: commera/themes/commera_standard/sections:1
+msgid "Show reviews"
+msgstr "Bewertungen anzeigen"
+
+#: commera/themes/commera_standard/sections:1
+msgid "Show search"
+msgstr "Suche anzeigen"
+
+#: commera/themes/commera_standard/sections:1
+msgid "Show sorting"
+msgstr "Sortierung anzeigen"
+
+#: commera/themes/commera_standard/sections:1
+msgid "Show title"
+msgstr "Titel anzeigen"
+
+#: commera/themes/commera_standard/sections:1
+msgid "Show wishlist"
+msgstr "Wunschliste anzeigen"
+
+#: commera/themes/commera_standard/sections:1
+msgid "Show wishlist button"
+msgstr "Schaltfläche Wunschliste anzeigen"
+
+#: commera/themes/commera_standard/sections:1
+msgid "Side"
+msgstr "Seite"
+
+#: commera/themes/commera_standard/sections:1
+msgid "Slide"
+msgstr "Folie"
+
+#: commera/themes/commera_standard/sections:1
+msgid "Start"
+msgstr "Anfang"
+
+#: commera/themes/commera_standard/sections:1
+msgid "Text column"
+msgstr "Textspalte"
+
+#: commera/themes/commera_standard/sections:1
+msgid "Thumbnail position"
+msgstr "Position der Vorschaubilder"
+
+#: commera/themes/commera_standard/sections:1
+msgid "Tile"
+msgstr "Kachel"
+
+# no opinion on purpose: reads the same
+#: commera/themes/commera_standard/sections
+#, fuzzy
+msgid "Badge"
+msgstr "Badge"
+
+# no opinion on purpose: reads the same
+#: commera/themes/commera_standard/sections
+#, fuzzy
+msgid "Text"
+msgstr "Text"

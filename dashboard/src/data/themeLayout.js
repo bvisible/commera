@@ -96,7 +96,7 @@ const GROUP_LABELS = { header_group: __('Header group'), footer_group: __('Foote
 export function pageLabel(page) {
   if (GROUP_LABELS[page]) return GROUP_LABELS[page]
   if (page === 'index') return __('Home page')
-  return readableName(page)
+  return __(readableName(page)) //// Neoffice — "Product", "Search"… in the reader's language
 }
 
 const PART_ORDER = ['header_group', null, 'footer_group']

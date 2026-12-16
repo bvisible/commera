@@ -5,6 +5,7 @@
 Adding a docfield surfaces it on every screen that edits a Single this way - integrations, theme settings."""
 
 import frappe
+from frappe import _  # //// Neoffice — the settings' labels are said in the reader's language
 from frappe.utils.data import cstr
 
 # Fieldtypes the generic renderer cannot express as a single input.
@@ -44,10 +45,12 @@ def build_field(docfield, settings):
 
 	return {
 		"fieldname": docfield.fieldname,
-		"label": docfield.label,
+		# //// Neoffice — upstream sends the DocType's English words as they are.
+		"label": _(docfield.label) if docfield.label else docfield.label,
 		"fieldtype": docfield.fieldtype,
 		"options": docfield.options,
-		"description": docfield.description,
+		"description": _(docfield.description) if docfield.description else docfield.description,
+		# ////
 		"required": bool(docfield.reqd),
 		"value": None if is_secret else stored_value,
 		"is_secret": is_secret,
@@ -63,7 +66,7 @@ def build_field_groups(settings_doctype, settings, excluded_fieldnames=frozenset
 	for group_label, docfield in get_editable_docfields(settings_doctype, excluded_fieldnames):
 		group = group_by_label.get(group_label)
 		if group is None:
-			group = {"label": group_label, "fields": []}
+			group = {"label": _(group_label), "fields": []}  # //// Neoffice — translated
 			group_by_label[group_label] = group
 			groups.append(group)
 

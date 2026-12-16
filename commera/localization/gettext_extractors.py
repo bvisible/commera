@@ -1,6 +1,6 @@
 # //// Neoffice — added file (no upstream equivalent)
 """Babel extractors (`babel_extractors.csv`): Frappe's one plus static `t()` calls of the storefront,
-dashboard and theme, and one for the labels of custom field definitions, which no call marks."""
+dashboard and theme, custom field labels and the words of the theme's section schemas, which no call marks."""
 
 import ast
 import io
@@ -11,7 +11,7 @@ from frappe.gettext.extractors.javascript import extract as extract_javascript
 from frappe.gettext.extractors.python import extract as extract_python
 
 from commera.localization.javascript import extract_client_t_messages
-from commera.localization.untranslated import SKIPPED_DIRS
+from commera.localization.untranslated import SKIPPED_DIRS, theme_schema_labels
 
 
 def extract(fileobj, keywords, comment_tags, options):
@@ -45,3 +45,9 @@ def extract_field_labels(fileobj, keywords, comment_tags, options):
 				continue
 			if isinstance(value, ast.Constant) and value.value:
 				yield value.lineno, "gettext", value.value, []
+
+
+def extract_theme_labels(fileobj, keywords, comment_tags, options):
+	"""The words of a section schema, for `bench generate-pot-file`."""
+	for word in theme_schema_labels(fileobj.read().decode("utf-8")):
+		yield 1, "gettext", word, []

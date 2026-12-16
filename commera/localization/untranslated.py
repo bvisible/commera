@@ -5,6 +5,7 @@ with missing translations or broken markup in an app translation file."""
 # a CSV), Arabic stays the upstream CSV. This module reads both, so the same check holds for the four languages.
 
 import io
+import json  # //// Neoffice — reads the section schemas of the theme
 import os
 import re
 from collections import Counter
@@ -182,13 +183,47 @@ def get_source_files() -> list[Path]:
 		for base, dirs, names in os.walk(path):
 			dirs[:] = sorted(name for name in dirs if name not in SKIPPED_DIRS)
 			files.extend(Path(base, name) for name in sorted(names) if name.endswith(EXTENSIONS))
+	# //// Neoffice — the theme editor says the words written in the section schemas.
+	files.extend(sorted((APP_ROOT / "commera" / "themes" / "commera_standard" / "sections").glob("*.json")))
 	return files
+
+
+# //// Neoffice — added: the words of the theme's section schemas (also `gettext_extractors.extract_theme_labels`).
+
+
+def readable_name(code: str) -> str:
+	"""The name the editor shows for an option or a page code, as the dashboard builds it (`readableName`)."""
+	words = code.replace("_", " ").replace("-", " ")
+	return words[:1].upper() + words[1:]
+
+
+def theme_schema_labels(content: str) -> list[str]:
+	"""The words a section schema of a theme shows in the theme editor: the names, categories, labels and help of the
+	section, its settings and its blocks, and the names of the options and pages it lists."""
+	words = []
+
+	def walk(node):
+		words.extend(
+			node[key] for key in ("name", "category", "label", "info") if isinstance(node.get(key), str)
+		)
+		for code in [*node.get("options", []), *node.get("pages", [])]:
+			if isinstance(code, str) and not code.isdigit():
+				words.append(readable_name(code))
+		for setting in node.get("settings", []):
+			walk(setting)
+		for block in node.get("blocks", {}).values():
+			walk(block)
+
+	walk(json.loads(content))
+	return [word for word in words if word]
 
 
 def extract_messages(path: Path) -> list[Message]:
 	"""Frappe's own extractors, as `bench get-untranslated` runs them, plus `t()` calls."""
 	code = path.read_text(encoding="utf-8")
-	if path.suffix == ".py":
+	if path.suffix == ".json":  # //// Neoffice — a section schema of the theme
+		found = [(1, word, None) for word in theme_schema_labels(code)]
+	elif path.suffix == ".py":
 		found = extract_python_messages(code)
 	else:
 		found = [tuple(row) for row in extract_messages_from_code(code)]

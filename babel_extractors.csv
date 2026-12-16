@@ -5,3 +5,4 @@ dashboard/src/**.vue,commera.localization.gettext_extractors.extract
 commera/themes/commera_standard/**.html,commera.localization.gettext_extractors.extract
 commera/templates/macros/language_switcher.html,commera.localization.gettext_extractors.extract
 commera/webshop_catalog/fields.py,commera.localization.gettext_extractors.extract_field_labels
+commera/themes/commera_standard/sections/*.json,commera.localization.gettext_extractors.extract_theme_labels

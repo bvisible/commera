@@ -26228,3 +26228,179 @@ msgstr ""
 #, python-brace-format
 msgid "Earn {0} points with this purchase."
 msgstr ""
+
+#: commera/themes/commera_standard/sections/announcement_bar.json:1
+msgid "Announcement bar"
+msgstr ""
+
+#: commera/themes/commera_standard/sections/hero.json:1
+msgid "Badge"
+msgstr ""
+
+#: commera/themes/commera_standard/sections/hero.json:1
+msgid "Banners"
+msgstr ""
+
+#: commera/themes/commera_standard/sections/main_product.json:1
+msgid "Bottom"
+msgstr ""
+
+#: commera/themes/commera_standard/sections/hero.json:1
+msgid "Button label"
+msgstr ""
+
+#: commera/themes/commera_standard/sections/hero.json:1
+msgid "Button link"
+msgstr ""
+
+#: commera/themes/commera_standard/sections/header.json:1
+msgid "Center"
+msgstr ""
+
+#: commera/themes/commera_standard/sections/main_product.json:1
+msgid "Collapsible text"
+msgstr ""
+
+#: commera/themes/commera_standard/sections/collection_tiles.json:1
+msgid "Collection tiles"
+msgstr ""
+
+#: commera/themes/commera_standard/sections/footer.json:1
+msgid "Copyright text"
+msgstr ""
+
+#: commera/themes/commera_standard/sections/newsletter.json:1
+msgid "Field placeholder"
+msgstr ""
+
+#: commera/themes/commera_standard/sections/newsletter.json:1
+msgid "Forms"
+msgstr ""
+
+#: commera/themes/commera_standard/sections/featured_products.json:1
+msgid "Hand picked"
+msgstr ""
+
+#: commera/themes/commera_standard/sections/hero.json:1
+msgid "Hero"
+msgstr ""
+
+#: commera/themes/commera_standard/sections/hero.json:1
+msgid "Image description"
+msgstr ""
+
+#: commera/themes/commera_standard/sections/image_with_text.json:1
+msgid "Image with text"
+msgstr ""
+
+#: commera/themes/commera_standard/sections/featured_products.json:1
+msgid "Link label"
+msgstr ""
+
+#: commera/themes/commera_standard/sections/header.json:1
+msgid "Logo position"
+msgstr ""
+
+#: commera/themes/commera_standard/sections/footer.json:1
+msgid "Menu columns"
+msgstr ""
+
+#: commera/themes/commera_standard/sections/main_page.json:1
+msgid "Page content"
+msgstr ""
+
+#: commera/themes/commera_standard/sections/main_collection.json:1
+msgid "Product list"
+msgstr ""
+
+#: commera/themes/commera_standard/sections/product_recommendations.json:1
+msgid "Product recommendations"
+msgstr ""
+
+#: commera/themes/commera_standard/sections/main_collection.json:1
+msgid "Products per row on desktop"
+msgstr ""
+
+#: commera/themes/commera_standard/sections/featured_products.json:1
+msgid "Products to show"
+msgstr ""
+
+#: commera/themes/commera_standard/sections/main_search.json:1
+msgid "Search results"
+msgstr ""
+
+#: commera/themes/commera_standard/sections/hero.json:1
+msgid "Second button label"
+msgstr ""
+
+#: commera/themes/commera_standard/sections/hero.json:1
+msgid "Second button link"
+msgstr ""
+
+#: commera/themes/commera_standard/sections/header.json:1
+msgid "Show account"
+msgstr ""
+
+#: commera/themes/commera_standard/sections/main_collection.json:1
+msgid "Show filters"
+msgstr ""
+
+#: commera/themes/commera_standard/sections/main_product.json:1
+msgid "Show quantity"
+msgstr ""
+
+#: commera/themes/commera_standard/sections/main_product.json:1
+msgid "Show rating"
+msgstr ""
+
+#: commera/themes/commera_standard/sections/main_product.json:1
+msgid "Show reviews"
+msgstr ""
+
+#: commera/themes/commera_standard/sections/header.json:1
+msgid "Show search"
+msgstr ""
+
+#: commera/themes/commera_standard/sections/main_collection.json:1
+msgid "Show sorting"
+msgstr ""
+
+#: commera/themes/commera_standard/sections/main_page.json:1
+msgid "Show title"
+msgstr ""
+
+#: commera/themes/commera_standard/sections/header.json:1
+msgid "Show wishlist"
+msgstr ""
+
+#: commera/themes/commera_standard/sections/main_product.json:1
+msgid "Show wishlist button"
+msgstr ""
+
+#: commera/themes/commera_standard/sections/main_product.json:1
+msgid "Side"
+msgstr ""
+
+#: commera/themes/commera_standard/sections/hero.json:1
+msgid "Slide"
+msgstr ""
+
+#: commera/themes/commera_standard/sections/header.json:1
+msgid "Start"
+msgstr ""
+
+#: commera/themes/commera_standard/sections/announcement_bar.json:1
+msgid "Text"
+msgstr ""
+
+#: commera/themes/commera_standard/sections/footer.json:1
+msgid "Text column"
+msgstr ""
+
+#: commera/themes/commera_standard/sections/main_product.json:1
+msgid "Thumbnail position"
+msgstr ""
+
+#: commera/themes/commera_standard/sections/collection_tiles.json:1
+msgid "Tile"
+msgstr ""
