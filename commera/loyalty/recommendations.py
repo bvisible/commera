@@ -19,9 +19,9 @@ def get_proposed_pages(configurator: str, limit: int) -> list[str]:
 	return keep_offered(names, [configurator], limit)
 
 
-def get_suggested_pages(configurators: list[str], limit: int) -> list[str]:
+def get_suggested_pages(configurators: list[str], limit: int, looked_up: int) -> list[str]:
 	"""Published pages often bought with what the cart holds, line after line, none of the cart's own products."""
-	names = [name for configurator in configurators for name in get_bought_together_pages(configurator)]
+	names = [name for held in configurators[:looked_up] for name in get_bought_together_pages(held)]
 	return keep_offered(names, configurators, limit)
 
 
