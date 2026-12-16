@@ -6,6 +6,7 @@ The provider is stubbed at the driver, so the whole path runs for real: intent, 
 """
 
 import unittest
+from contextlib import suppress
 from types import SimpleNamespace
 from unittest.mock import MagicMock, patch
 
@@ -24,6 +25,7 @@ from commera.commera_payment_gateways.connectors import get_connector_class, get
 from commera.localization.routing import localize_request
 from commera.shop_themes.doctype.shop_theme.shop_theme import get_theme_context, render_theme_context
 from commera.shop_themes.doctype.shop_theme_settings.shop_theme_settings import seed_default_routes
+from commera.storefront_cache import _flush_pending_commit_bumps
 from commera.tests import test_payment_hooks as hooks
 
 SWISS_GATEWAYS = {
@@ -302,6 +304,8 @@ class TestSwissGatewayPayments(SwissGatewayCase):
 		tell_the_shop.assert_called_once()
 
 	def test_an_order_that_is_undone_leaves_nothing_to_send(self):
+		frappe.flags.enable_storefront_cache_in_test = True
+		self.addCleanup(frappe.flags.pop, "enable_storefront_cache_in_test", None)
 		frappe.get_doc(
 			{
 				"doctype": "Webhook",
@@ -312,31 +316,41 @@ class TestSwissGatewayPayments(SwissGatewayCase):
 			}
 		).insert(ignore_permissions=True)
 		self.addCleanup(frappe.cache.delete_value, "webhooks")
-		_quotation, request = self.make_quotation_and_request()
-		undone = []
-
-		def fail_after_the_order(sales_order, *args, **kwargs):
-			undone.append(sales_order.name)
-			raise TypeError("late failure")
 
 		def queued_before():
 			pass
 
 		frappe.db.after_commit.add(queued_before)
-		with (
-			patch("commera.api.payments.create_sales_invoice", side_effect=fail_after_the_order),
-			patch("commera.unplaced_payments.tell_the_shop"),
-		):
-			self.settle(request)
+		callbacks = frappe.db.after_commit._functions
 
-		self.assertIn("late failure", request.get("custom_unplaced_reason") or "")
-		webhooks = [queued.doc.name for queued in getattr(frappe.local, "_webhook_queue", None) or []]
-		self.assertNotIn(undone[0], webhooks)
-		left = repr(getattr(frappe.local, "_realtime_log", [])) + repr(
-			list(frappe.db.after_commit._functions)
-		)
-		self.assertNotIn(undone[0], left)
-		self.assertIn(queued_before, frappe.db.after_commit._functions)
+		# Flagged for good, or left to be read again: whoever catches it commits what is still queued.
+		for error in (TypeError, redis.exceptions.ConnectionError):
+			with self.subTest(error.__name__):
+				_quotation, request = self.make_quotation_and_request()
+				undone = []
+
+				def fail_after_the_order(sales_order, *args, error=error, undone=undone, **kwargs):
+					undone.append(sales_order.name)
+					raise error("late failure")
+
+				while _flush_pending_commit_bumps in callbacks:
+					callbacks.remove(_flush_pending_commit_bumps)
+				frappe.local._commera_sf_hooks_registered = False
+				with (
+					patch("commera.api.payments.create_sales_invoice", side_effect=fail_after_the_order),
+					patch("commera.unplaced_payments.tell_the_shop"),
+					suppress(redis.exceptions.ConnectionError),
+				):
+					self.settle(request)
+
+				webhooks = [queued.doc.name for queued in getattr(frappe.local, "_webhook_queue", None) or []]
+				self.assertNotIn(undone[0], webhooks)
+				left = repr(getattr(frappe.local, "_realtime_log", [])) + repr(list(callbacks))
+				self.assertNotIn(undone[0], left)
+				self.assertIn(queued_before, callbacks)
+				self.assertEqual(
+					frappe.local._commera_sf_hooks_registered, _flush_pending_commit_bumps in callbacks
+				)
 
 	def test_an_error_that_passes_leaves_the_payment_to_be_read_again(self):
 		for error in (frappe.TimestampMismatchError, redis.exceptions.ConnectionError, requests.Timeout):

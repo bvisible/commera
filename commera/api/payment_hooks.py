@@ -62,7 +62,9 @@ def on_payment_request_update(doc, method=None):
 			gateway_amount=flt(doc.amount),
 			gateway_reference=doc.order_ref,
 		)
-	except RETRIED_ERRORS:  # //// Neoffice
+	# //// Neoffice — the sweep and the webhook engine catch it, undo their rows and commit what is queued.
+	except RETRIED_ERRORS:
+		forget_queued_since(queued)
 		raise
 	except Exception as error:
 		frappe.db.rollback(save_point="commera_placement")
