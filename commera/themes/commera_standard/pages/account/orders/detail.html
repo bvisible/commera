@@ -87,9 +87,15 @@
 			<div class="{{ 'grid grid-cols-2 gap-2 sm:flex sm:w-auto sm:flex-wrap' if action_count >= 2 else 'flex flex-wrap gap-2' }} items-center">
 				{# //// Neoffice — pay and print, as the old order page (order_documents.py) #}
 				{% if documents.pay_url %}
-				<a href="{{ documents.pay_url | e }}" class="button-primary button-small min-h-11 px-3 sm:min-h-10 sm:px-4">
-					<span>{{ _("Pay") }} <bdi>{{ commera.format.money_html(documents.pay_amount, order.currency) }}</bdi></span>
-				</a>
+				<form method="post" action="{{ documents.pay_url | e }}" class="contents">
+					<input type="hidden" name="csrf_token" value="{{ pay_csrf_token | e }}">
+					{% for name, value in documents.pay_fields.items() %}
+					<input type="hidden" name="{{ name }}" value="{{ value | e }}">
+					{% endfor %}
+					<button type="submit" class="button-primary button-small min-h-11 px-3 sm:min-h-10 sm:px-4">
+						<span>{{ _("Pay") }} <bdi>{{ commera.format.money_html(documents.pay_amount, order.currency) }}</bdi></span>
+					</button>
+				</form>
 				{% endif %}
 				{% if documents.print_url %}
 				<a href="{{ documents.print_url | e }}" target="_blank" rel="noopener" class="button-secondary button-small min-h-11 px-3 sm:min-h-10 sm:px-4">

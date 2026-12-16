@@ -1,5 +1,6 @@
 # //// Neoffice — added file (no upstream equivalent): the shop's account holds what our account offered.
 import json
+import re
 from unittest.mock import patch
 
 import frappe
@@ -41,6 +42,25 @@ def portal_rows():
 def use_request(test, path, method="GET"):
 	test.addCleanup(setattr, frappe.local, "request", getattr(frappe.local, "request", None))
 	frappe.local.request = Request(EnvironBuilder(path=path, method=method).get_environ())
+
+
+def render_starter_page(path):
+	"""An account page of the starter theme, as a signed-in customer gets it."""
+	starter = frappe.get_app_path("commera", "themes", "commera_standard")
+	theme = {
+		"theme_name": "Commera Standard",
+		"theme_type": "Sections",
+		"names": ["Commera Standard"],
+		"dirs": [starter],
+		"apps": {"Commera Standard": "commera"},
+		"settings_doctype": None,
+	}
+	with render_theme_context(theme), without_builder_header():
+		renderer = ThemePageRenderer(path)
+		renderer.theme_dirs = [starter]
+		renderer.template_path = f"pages/{path}.html"
+		renderer.requires_auth = True
+		return renderer.render().get_data(as_text=True)
 
 
 class AccountCase(IntegrationTestCase):
@@ -186,23 +206,9 @@ class TestThePortalPagesKeepTheMenu(AccountCase):
 		self.assertEqual(context.parents[0]["route"], url("/account/orders"))
 
 	def test_the_account_page_draws_the_menu(self):
-		starter = frappe.get_app_path("commera", "themes", "commera_standard")
-		theme = {
-			"theme_name": "Commera Standard",
-			"theme_type": "Sections",
-			"names": ["Commera Standard"],
-			"dirs": [starter],
-			"apps": {"Commera Standard": "commera"},
-			"settings_doctype": None,
-		}
 		frappe.set_user(self.shopper)
 		use_request(self, "/account/profile")
-		with render_theme_context(theme), without_builder_header():
-			renderer = ThemePageRenderer("account/profile")
-			renderer.theme_dirs = [starter]
-			renderer.template_path = "pages/account/profile.html"
-			renderer.requires_auth = True
-			html = renderer.render().get_data(as_text=True)
+		html = render_starter_page("account/profile")
 
 		self.assertIn('href="/quotations"', html)
 		self.assertIn(f'href="{url("/account/orders")}"', html)
@@ -362,6 +368,28 @@ class TestTheCustomersOfficeOrders(IntegrationTestCase):
 			transfer = {"order_type": "Sales", "custom_ecommerce_payment_mode": TRANSFER}
 			frappe.db.set_value("Sales Order", self.order, transfer)
 			self.assertIsNone(build_order_detail_view(self.order)["documents"]["pay_url"])
+
+	def test_pay_is_sent_as_the_old_page_sent_it(self):
+		"""ERPNext takes a payment request by POST with the session's token: a link to it answers 403."""
+		frappe.set_user(self.shopper)
+		use_request(self, "/account/orders/detail")
+		self.addCleanup(setattr, frappe.local, "form_dict", frappe.local.form_dict)
+		frappe.local.form_dict = frappe._dict(order_id=self.order)
+		with patch("erpnext.templates.pages.order.get_payment_details", return_value=(True, 12)):
+			html = render_starter_page("account/orders/detail")
+
+		self.assertNotIn('href="/api/method/', html)
+		form = re.search(r'<form[^>]*make_payment_request"[^>]*>.*?</form>', html, re.S)
+		self.assertIsNotNone(form)
+		self.assertIn('method="post"', form.group(0))
+		fields = dict(re.findall(r'name="(\w+)" value="([^"]*)"', form.group(0)))
+		token = fields.pop("csrf_token", "")
+		self.assertEqual(token, frappe.local.session.data.csrf_token)
+		self.assertTrue(token)
+		self.assertEqual(
+			fields,
+			{"dn": self.order, "dt": "Sales Order", "submit_doc": "1", "order_type": "Shopping Cart"},
+		)
 
 	def test_a_draft_and_another_customers_order_stay_closed(self):
 		frappe.set_user(self.shopper)

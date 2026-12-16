@@ -10,11 +10,11 @@ PAY_METHOD = "/api/method/erpnext.accounts.doctype.payment_request.payment_reque
 
 
 def get_order_documents(sales_order, payable: bool) -> dict:
-	"""{"print_url", "pay_url", "pay_amount", "attachments"} of an order this session owns or orders for.
-	`payable`: the shop still waits for this order's payment."""
+	"""{"print_url", "pay_url", "pay_fields", "pay_amount", "attachments"} of an order this session owns or orders
+	for. `payable`: the shop still waits for this order's payment. ERPNext takes the payment by POST only."""
 	from erpnext.templates.pages.order import get_attachments, get_payment_details
 
-	documents = {"print_url": None, "pay_url": None, "pay_amount": 0, "attachments": []}
+	documents = {"print_url": None, "pay_url": None, "pay_fields": {}, "pay_amount": 0, "attachments": []}
 	# The check `/printview` itself makes: no button that would answer « Not permitted ».
 	if frappe.has_website_permission(sales_order) or sales_order.has_permission("print"):
 		documents["print_url"] = "/printview?" + urlencode(
@@ -27,13 +27,12 @@ def get_order_documents(sales_order, payable: bool) -> dict:
 		show_pay, amount = get_payment_details(sales_order)
 		if show_pay and payable and sales_order.docstatus == 1:
 			documents["pay_amount"] = amount
-			documents["pay_url"] = f"{PAY_METHOD}?" + urlencode(
-				{
-					"dn": sales_order.name,
-					"dt": sales_order.doctype,
-					"submit_doc": 1,
-					"order_type": "Shopping Cart",
-				}
-			)
+			documents["pay_url"] = PAY_METHOD
+			documents["pay_fields"] = {
+				"dn": sales_order.name,
+				"dt": sales_order.doctype,
+				"submit_doc": 1,
+				"order_type": "Shopping Cart",
+			}
 		documents["attachments"] = get_attachments(sales_order.doctype, sales_order.name)
 	return documents
