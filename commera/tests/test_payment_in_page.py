@@ -18,7 +18,9 @@ from commera.commera_payment_gateways.doctype.gateway_payment_request.test_gatew
 )
 from commera.commera_payment_gateways.stripe_embedded import API_VERSION, EmbeddedStripeClient
 from commera.commera_swiss_payments.actions import get_payment_action, page_draws_forms
+from commera.commera_swiss_payments.gateway import confirmation_url
 from commera.sdk import checkout as sdk_checkout
+from commera.sdk.format import money
 from commera.tests import test_payment_hooks as hooks
 from commera.tests import test_swiss_payments as swiss
 
@@ -176,6 +178,46 @@ class TestWalleeOnThePage(swiss.SwissGatewayCase):
 			action = self.action_of("Lightbox")
 
 		self.assertEqual(action["action"], "redirect")
+
+
+class TestTwintOnThePage(swiss.SwissGatewayCase):
+	def setUp(self):
+		super().setUp()
+		self.enable_gateway("twint")
+		self.driver.next_action = ("display_qr_payload", swiss.QR_PAYLOAD)
+
+	def open_twint(self, draws_form: bool):
+		quotation, request = self.make_quotation_and_request("TWINT")
+		# The page is asked by its buyer: the dialog's data is theirs alone.
+		frappe.set_user(hooks.TestPaymentHookIdempotency.create_shopper_user(self, self.contact_email))
+		return request, get_payment_action(quotation.name, draws_form)
+
+	def test_the_code_is_shown_in_a_dialog_of_the_checkout(self):
+		from payments.api.intent_access import web_access_token
+
+		request, action = self.open_twint(draws_form=True)
+
+		self.assertEqual(action["action"], "embed")
+		embed = action["embed"]
+		apps = embed.pop("apps")
+		self.assertTrue(apps and all(app["scheme"] and app["display_name"] for app in apps))
+		self.assertEqual(
+			embed,
+			{
+				"provider": "twint",
+				"intent": request.order_ref,
+				"access_token": web_access_token(request.order_ref),
+				"pairing_token": "12345",
+				"qr_svg": "<svg>zz</svg>",
+				"amount_label": money(request.amount, request.currency_code),
+				"confirmation_url": confirmation_url(request.name),
+			},
+		)
+
+	def test_a_caller_that_draws_nothing_keeps_the_code_it_can_show(self):
+		_request, action = self.open_twint(draws_form=False)
+
+		self.assertEqual((action["action"], action["pairing_token"]), ("qr", "12345"))
 
 
 class TestWhoIsGivenAForm(IntegrationTestCase):

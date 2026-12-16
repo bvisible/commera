@@ -22914,3 +22914,51 @@ msgstr "Aprire la regola"
 #: dashboard/src/components/settings/ShippingSections.vue
 msgid "Choose the rule"
 msgstr "Scegliere la regola"
+
+# //// Neoffice
+msgid "The payment could not be cancelled. If you have confirmed it in TWINT, keep this page open."
+msgstr "Impossibile annullare il pagamento. Se lo ha confermato in TWINT, lasci aperta questa pagina."
+
+# //// Neoffice
+msgid "Close"
+msgstr "Chiudi"
+
+# //// Neoffice
+msgid "Waiting for payment..."
+msgstr "In attesa del pagamento..."
+
+# //// Neoffice
+msgid "The QR code has expired."
+msgstr "Il codice QR è scaduto."
+
+# //// Neoffice
+msgid "Do you really want to cancel this payment?"
+msgstr "Vuole davvero annullare questo pagamento?"
+
+# //// Neoffice
+msgid "Yes, cancel the payment"
+msgstr "Sì, annulli il pagamento"
+
+# //// Neoffice
+msgid "Keep waiting"
+msgstr "Continua ad attendere"
+
+# //// Neoffice
+msgid "Show a new code"
+msgstr "Mostra un nuovo codice"
+
+# //// Neoffice
+msgid "Code valid for:"
+msgstr "Codice valido ancora:"
+
+# //// Neoffice
+msgid "Open the TWINT app on your smartphone."
+msgstr "Apra l'app TWINT sul suo smartphone."
+
+# //// Neoffice
+msgid "Press the QR button at the bottom of the screen."
+msgstr "Prema il pulsante QR in fondo allo schermo."
+
+# //// Neoffice
+msgid "Point your smartphone's camera at the QR code. Or select 'Code' and enter the numeric code."
+msgstr "Inquadri il codice QR con la fotocamera del suo smartphone. Oppure selezioni «Code» e inserisca il codice numerico."

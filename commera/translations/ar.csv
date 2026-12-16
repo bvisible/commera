@@ -4139,3 +4139,14 @@ The cart uses {0} loyalty points and {1} are left.,تستخدم السلة {0} �
 The payment form could not be loaded. Please try again or choose another method.,تعذّر تحميل نموذج الدفع. يُرجى المحاولة مرة أخرى أو اختيار طريقة دفع أخرى.
 Open the rule,فتح القاعدة
 Choose the rule,اختيار القاعدة
+"The payment could not be cancelled. If you have confirmed it in TWINT, keep this page open.",تعذّر إلغاء الدفع. إذا كنت قد أكدته في TWINT، فأبقِ هذه الصفحة مفتوحة.
+Waiting for payment...,في انتظار الدفع...
+The QR code has expired.,انتهت صلاحية رمز QR.
+Do you really want to cancel this payment?,هل تريد فعلاً إلغاء هذه الدفعة؟
+"Yes, cancel the payment",نعم، إلغاء الدفع
+Keep waiting,متابعة الانتظار
+Show a new code,عرض رمز جديد
+Code valid for:,الرمز صالح لمدة:
+Open the TWINT app on your smartphone.,افتح تطبيق TWINT على هاتفك الذكي.
+Press the QR button at the bottom of the screen.,اضغط على زر QR في أسفل الشاشة.
+Point your smartphone's camera at the QR code. Or select 'Code' and enter the numeric code.,وجّه كاميرا هاتفك نحو رمز QR. أو اختر “Code” وأدخل الرمز الرقمي.

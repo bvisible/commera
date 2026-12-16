@@ -1,0 +1,249 @@
+{#- //// Neoffice — added file (no upstream equivalent). TWINT as a dialog over the checkout: the drawing of the payments app's TWINT dialog (its classes, stylesheet and pictures), driven by Commera's own payment. #}
+<style>
+	[data-twint-dialog] .twint-dialog { max-width: 760px !important; }
+	[data-twint-dialog] h3 { font-size: 1.25rem; font-weight: 600; }
+	[data-twint-dialog] .instruction-step img, [data-twint-dialog] .company-logo img { margin-inline: auto; }
+	[data-twint-dialog] .twint-actions { display: flex; flex-wrap: wrap; justify-content: center; gap: .75rem; margin-top: 1rem; }
+	[data-twint-dialog] .twint-app { background: #ff0039; border-color: #ff0039; color: #fff; }
+	[data-twint-dialog] .twint-banks a { display: flex; flex-direction: column; align-items: center; gap: .25rem; width: 6rem; font-size: 12px; }
+	[data-twint-dialog] .twint-banks img { width: 60px; height: 60px; padding: 5px; border: 1px solid #eee; border-radius: 10px; background: #fff; }
+</style>
+<div data-twint-dialog x-data="twint_dialog" @commera:twint-open.window="open($event.detail)" data-not-cancelled="{{ _('The payment could not be cancelled. If you have confirmed it in TWINT, keep this page open.') | e }}">
+	<template x-if="payment">
+		<div class="twint-dialog-overlay" @keydown.escape.window="ask_cancel()">
+			<div class="twint-dialog" role="dialog" aria-modal="true" aria-labelledby="twint-dialog-title">
+				<div class="twint-dialog-header">
+					<h3 id="twint-dialog-title">{{ _("Pay with TWINT") }}</h3>
+					<button type="button" class="close-btn" aria-label="{{ _('Close') | e }}" @click="ask_cancel()">&times;</button>
+				</div>
+				<div class="twint-dialog-content">
+					<div class="twint-payment-container">
+						<img class="twint-line" src="/assets/payments/images/twint/line.png" alt="">
+						<div class="payment-status-container" role="status">
+							<div x-show="status === 'waiting' && !expired && !asking">
+								<div class="loading-spinner"></div>
+								<div style="margin-top: 10px;">{{ _("Waiting for payment...") }}</div>
+							</div>
+							<div x-show="status === 'paid'" class="alert alert-success">{{ _("Your payment is received.") }}</div>
+							<div x-show="status === 'failed'" class="alert alert-danger">{{ _("The TWINT payment did not go through. You have not been charged.") }}</div>
+							<div x-show="status === 'waiting' && expired" class="alert alert-danger">{{ _("The QR code has expired.") }}</div>
+							<div x-show="notice" x-text="notice" class="alert alert-danger"></div>
+						</div>
+						<div x-show="asking" class="alert alert-danger">
+							<p>{{ _("Do you really want to cancel this payment?") }}</p>
+							<div class="twint-actions">
+								<button type="button" class="button-primary" :disabled="cancelling" :aria-busy="cancelling" @click="cancel()">{{ _("Yes, cancel the payment") }}</button>
+								<button type="button" class="button-secondary" @click="asking = false">{{ _("Keep waiting") }}</button>
+							</div>
+						</div>
+						<div x-show="status === 'waiting' && expired" class="twint-actions">
+							<button type="button" class="button-primary" @click="retry()">{{ _("Show a new code") }}</button>
+						</div>
+						<div x-show="status === 'failed'" class="twint-actions">
+							<button type="button" class="button-primary" @click="close()">{{ _("Choose another payment method") }}</button>
+						</div>
+						<template x-if="status === 'waiting' && !expired">
+							<div>
+								<div x-show="is_android" class="twint-actions" style="margin-bottom: 1rem;">
+									<a :href="android_link" class="button-primary twint-app">{{ _("Open the TWINT app") }}</a>
+								</div>
+								<div x-show="is_ios" style="margin-bottom: 1rem;">
+									<p>{{ _("Open the TWINT app of your bank:") }}</p>
+									<div class="twint-actions twint-banks">
+										<template x-for="app in payment.apps" :key="app.scheme">
+											<a :href="ios_link(app.scheme)">
+												<template x-if="bank_icon(app)"><img :src="bank_icon(app)" alt=""></template>
+												<span x-text="app.display_name"></span>
+											</a>
+										</template>
+									</div>
+								</div>
+								<div class="payment-content">
+									<div class="qr-section visible">
+										<div class="qr-code" x-html="payment.qr_svg"></div>
+										<div class="pairing-token" x-text="payment.pairing_token"></div>
+										<div class="timer-container">
+											<div class="timer-text">{{ _("Code valid for:") }} <span class="timer-value" x-text="timer_label"></span></div>
+											<div class="timer-bar"><div class="timer-progress" :style="`width: ${seconds / 3}%`"></div></div>
+										</div>
+									</div>
+									<div class="payment-info">
+										<div class="amount-section visible">
+											<div class="amount-display" x-html="payment.amount_label"></div>
+										</div>
+										<div class="company-logo-section visible">
+											<div class="company-logo"><img src="/assets/payments/images/twint/twint-app-icon.png" alt="TWINT"></div>
+										</div>
+									</div>
+								</div>
+								<div class="twint-instructions">
+									<div class="instruction-step">
+										<div class="icon-app"></div>
+										<p>{{ _("Open the TWINT app on your smartphone.") }}</p>
+									</div>
+									<div class="instruction-step">
+										<img src="/assets/payments/images/twint/qr-code-icon.svg" alt="">
+										<p>{{ _("Press the QR button at the bottom of the screen.") }}</p>
+									</div>
+									<div class="instruction-step">
+										<img src="/assets/payments/images/twint/camera-icon.svg" alt="">
+										<p>{{ _("Point your smartphone's camera at the QR code. Or select 'Code' and enter the numeric code.") }}</p>
+									</div>
+								</div>
+							</div>
+						</template>
+					</div>
+				</div>
+			</div>
+		</div>
+	</template>
+</div>
+<script>
+document.addEventListener("alpine:init", () => {
+	const SECONDS = 300;
+	const API = "/api/method/payments.integrations.twint.api";
+	const BANKS = { ubs: "ubs", raiffeisen: "raiffeisen", postfinance: "pf", zkb: "zkb", "credit suisse": "cs", bcv: "bcv" };
+	let stylesheet = null;
+	const load_stylesheet = () => {
+		stylesheet ??= new Promise((resolve) => {
+			const link = document.createElement("link");
+			link.rel = "stylesheet";
+			link.href = "/assets/payments/css/twint_dialog.css";
+			link.onload = link.onerror = resolve;
+			document.head.appendChild(link);
+		});
+		return stylesheet;
+	};
+
+	Alpine.data("twint_dialog", () => ({
+		payment: null,
+		status: "waiting",
+		asking: false,
+		cancelling: false,
+		refused: false,
+		notice: "",
+		seconds: 0,
+		run: 0,
+		timer: null,
+		is_ios: /iphone|ipad|ipod/i.test(navigator.userAgent),
+		is_android: /android/i.test(navigator.userAgent),
+
+		get expired() {
+			return this.seconds <= 0;
+		},
+
+		get timer_label() {
+			return `${Math.floor(this.seconds / 60)}:${String(this.seconds % 60).padStart(2, "0")}`;
+		},
+
+		get android_link() {
+			return `intent://payment#Intent;action=ch.twint.action.TWINT_PAYMENT;scheme=twint;S.code=${this.payment.pairing_token};S.startingOrigin=EXTERNAL_WEB_BROWSER;S.browser_fallback_url=;end`;
+		},
+
+		ios_link(scheme) {
+			const data = {
+				app_action_type: "TWINT_PAYMENT",
+				extras: { code: this.payment.pairing_token },
+				referer_app_link: { target_url: "", url: "", app_name: "EXTERNAL_WEB_BROWSER" },
+				version: "6.0",
+			};
+			return `${scheme.replace(/:$/, "")}://applinks/?al_applink_data=${encodeURIComponent(JSON.stringify(data))}`;
+		},
+
+		bank_icon(app) {
+			const name = app.display_name.toLowerCase();
+			const bank = Object.keys(BANKS).find((key) => name.includes(key));
+			return bank ? `/assets/payments/images/twint/${BANKS[bank]}.svg` : "";
+		},
+
+		async open(payment) {
+			await load_stylesheet();
+			this.stop();
+			Object.assign(this, { payment, status: "waiting", asking: false, cancelling: false, refused: false, notice: "", seconds: SECONDS });
+			document.documentElement.style.overflow = "hidden";
+			this.timer = setInterval(() => {
+				if (this.seconds > 0) this.seconds -= 1;
+			}, 1000);
+			this.$nextTick(() => this.$root.querySelector(".close-btn")?.focus());
+			this.poll(this.run, payment);
+		},
+
+		// The server settles the payment (webhook, TWINT's own poll): this only reads it, until it ends.
+		async poll(run, payment) {
+			const query = new URLSearchParams({ intent_name: payment.intent, access_token: payment.access_token });
+			while (this.run === run) {
+				await new Promise((resolve) => setTimeout(resolve, 3000));
+				if (this.run !== run) return;
+				try {
+					const response = await fetch(`${API}.get_intent_state?${query}`, { headers: { Accept: "application/json" } });
+					if (!response.ok || this.run !== run) continue;
+					const { status } = (await response.json()).message;
+					if (status === "succeeded") {
+						Object.assign(this, { status: "paid", asking: false });
+						this.stop();
+						location.assign(payment.confirmation_url);
+					} else if (status === "failed" || status === "canceled") {
+						Object.assign(this, { status: "failed", asking: false });
+						this.stop();
+					}
+				} catch {
+					// A dropped connection is asked again on the next turn.
+				}
+			}
+		},
+
+		stop() {
+			this.run += 1;
+			clearInterval(this.timer);
+		},
+
+		// A live payment asks before it is left; an ended or expired one, or one TWINT would not cancel, just closes.
+		ask_cancel() {
+			if (this.status === "waiting" && !this.expired && !this.refused) {
+				this.asking = true;
+			} else {
+				this.close();
+			}
+		},
+
+		async cancel() {
+			const { intent, access_token } = this.payment;
+			this.cancelling = true;
+			try {
+				const response = await fetch(`${API}.cancel_web_transaction`, {
+					method: "POST",
+					headers: {
+						Accept: "application/json",
+						"Content-Type": "application/json",
+						"X-Frappe-CSRF-Token": globalThis.commera_storefront_config?.csrf_token ?? "",
+					},
+					body: JSON.stringify({ intent_name: intent, access_token }),
+				});
+				if (response.ok && (await response.json()).message?.success) {
+					this.close();
+					return;
+				}
+			} catch {
+				// Not answered: as a refusal.
+			}
+			// TWINT refuses once the buyer has confirmed in the app: the dialog keeps waiting for that payment.
+			Object.assign(this, { cancelling: false, asking: false, refused: true, notice: this.$root.dataset.notCancelled });
+		},
+
+		close() {
+			this.leave("commera:twint-closed");
+		},
+
+		retry() {
+			this.leave("commera:twint-retry");
+		},
+
+		leave(event) {
+			this.stop();
+			document.documentElement.style.overflow = "";
+			this.$dispatch(event);
+			this.payment = null;
+		},
+	}));
+});
+</script>

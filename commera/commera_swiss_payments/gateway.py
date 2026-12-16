@@ -248,6 +248,25 @@ class TwintGateway(IntentGateway):
 	def supported_currencies(self) -> tuple[str, ...]:
 		return ("CHF",)
 
+	def get_embedded_form(self, order_ref: str) -> dict:
+		"""What the checkout's TWINT dialog shows, for the page that draws it."""
+		from payments.integrations.twint.api import get_ios_schemes
+
+		from commera.commera_swiss_payments.twint_page import get_page_data
+		from commera.sdk.format import money
+
+		payment = get_page_data(frappe.db.get_value(REQUEST_DOCTYPE, {"order_ref": order_ref}, "name"))
+		return {
+			"provider": "twint",
+			"intent": payment["intent_name"],
+			"access_token": payment["access_token"],
+			"pairing_token": payment["pairing_token"],
+			"qr_svg": payment["qr_svg"],
+			"amount_label": money(payment["amount"], payment["currency"]),
+			"confirmation_url": payment["confirmation_url"],
+			"apps": get_ios_schemes()["schemes"],
+		}
+
 	def get_payment_url(self, intent: dict, reference: str) -> str | None:
 		# TWINT has no hosted page: our page shows the QR code of the intent and waits for the payment.
 		if intent["status"] == "failed":

@@ -1441,7 +1441,7 @@ function checkout(config) {
 				'pay',
 			);
 			// //// Neoffice — the buyer stays on the page to fill in the gateway's form.
-			if (this.payment_form) {
+			if (this.payment_form || this.waiting_for_twint) {
 				this.busy = false;
 				leaving_states.delete(this);
 			}
@@ -1452,10 +1452,23 @@ function checkout(config) {
 
 		// //// Neoffice — the gateway's own form, drawn in the page.
 		payment_form: null,
+		// //// Neoffice — the TWINT dialog is open over the page.
+		waiting_for_twint: false,
 		payment_sending: false,
 		wallee_method: null,
 
 		async open_payment_form({ embed, redirect_url }) {
+			// //// Neoffice — TWINT is a dialog over the checkout (components/twint_dialog.html); a page without
+			// //// it keeps TWINT's own page.
+			if (embed.provider === 'twint') {
+				if (!document.querySelector('[data-twint-dialog]')) {
+					globalThis.location.assign(redirect_url);
+					return;
+				}
+				this.waiting_for_twint = true;
+				this.$dispatch('commera:twint-open', embed);
+				return;
+			}
 			const unreadable = this.$refs.payment_frame.dataset.unreadable;
 			this.payment_form = embed;
 			try {
