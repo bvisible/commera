@@ -15,8 +15,7 @@ from commera.customizations import create_customizations
 from commera.dormant import is_active
 from commera.indexes import ensure_performance_indexes
 from commera.localization import StorefrontLanguages
-from commera.naming import add_naming_series
-from commera.notifications import seed_customer_emails
+from commera.notifications import seed_customer_emails  # //// Neoffice — see after_install
 from commera.plugin_events import add_plugin_user, validate_plugins
 from commera.plugins.registry import get_registry
 from commera.print_views import set_default_invoice_print_format
@@ -70,7 +69,8 @@ def after_install():
 	ensure_performance_indexes()
 	create_payment_modes()
 	add_commera_roles()
-	add_naming_series()
+	# //// Neoffice — upstream puts its own series (INV-, ORD-, CART-…) first here, for every document of the site.
+	# Ours are set in one place, Document Naming Settings: the shop takes the site's, it never adds one.
 	seed_customer_emails()
 	set_default_invoice_print_format()
 	populate_search_settings()

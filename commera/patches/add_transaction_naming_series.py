@@ -1,5 +1,6 @@
-from commera.naming import add_naming_series
+# //// Neoffice — upstream calls commera.naming.add_naming_series here: its series became the default of every
+# quotation, order, invoice, delivery, payment and stock entry of the site. A site keeps its own (see migrate.py).
 
 
 def execute():
-	add_naming_series()
+	pass  # //// Neoffice — add_naming_series() upstream
