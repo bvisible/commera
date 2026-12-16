@@ -23647,3 +23647,11 @@ msgstr "Questo cliente ha un importo non collegato a nessun ordine né a nessuna
 # //// Neoffice
 msgid "Freed by a Cancelled Order"
 msgstr "Liberato da un ordine annullato"
+
+#: commera/site_menu_links.py:403
+msgid "Menu of the shop"
+msgstr "Menu del negozio"
+
+#: commera/site_menu_links.py:403
+msgid "Bottom of the shop's pages"
+msgstr "Fondo delle pagine del negozio"

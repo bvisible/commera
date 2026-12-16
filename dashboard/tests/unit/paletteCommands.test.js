@@ -15,7 +15,7 @@ function sidebarTargets(sections) {
 
 test('every sidebar destination has a palette command', () => {
   const targets = sidebarTargets(CORE_SECTIONS)
-  assert.ok(targets.includes('/storefront/menus'))
+  assert.ok(targets.includes('/storefront/site/menus')) // //// Neoffice — the site editor
   for (const to of targets) assert.ok(commandTargets.includes(to), `no command for ${to}`)
 })
 
@@ -41,7 +41,7 @@ test('command ids are unique', () => {
 })
 
 test('Navigation is found by the words merchants type', () => {
-  const navigation = commands.find((command) => command.to === '/storefront/menus')
+  const navigation = commands.find((command) => command.to === '/storefront/site/menus') // //// Neoffice
   for (const word of ['menu', 'header', 'footer']) assert.ok(navigation.keywords.includes(word))
 })
 
@@ -61,8 +61,8 @@ test('every ?new=1 target page opens its dialog from the query', () => {
     '/collections': 'pages/Collections.vue',
     '/discounts': 'pages/Discounts.vue',
     '/attributes': 'pages/Attributes.vue',
+    // //// Neoffice — its screen is left for the site editor
     '/storefront/theme': 'pages/storefront/Themes.vue',
-    '/storefront/menus': 'pages/storefront/Navigation.vue',
   }
   for (const command of CREATE_COMMANDS.filter((each) => each.to?.query?.new)) {
     const file = pages[command.to.path]
@@ -70,4 +70,16 @@ test('every ?new=1 target page opens its dialog from the query', () => {
     const source = readFileSync(new URL(`../../src/${file}`, import.meta.url), 'utf8')
     assert.match(source, /useCreateQuery\(/, `${file} ignores ?new=1`)
   }
+})
+
+// //// Neoffice — the shop's menus are the site's: its own menu screen is left for the site editor.
+test('the old menu addresses and "add new menu" lead to the site editor, and its screens are no longer routed', () => {
+  const router = readFileSync(new URL('../../src/router.js', import.meta.url), 'utf8')
+  for (const screen of ['storefront/Navigation.vue', 'storefront/NavigationMenu.vue']) {
+    assert.ok(!router.includes(screen), `${screen} is still routed`)
+  }
+  for (const path of ['/storefront/menus', '/storefront/menus/:menu', '/storefront/navigation', '/storefront/navigation/:menu']) {
+    assert.ok(router.includes(`{ path: '${path}', redirect: '/storefront/site/menus' }`), `${path} leads nowhere`)
+  }
+  assert.equal(CREATE_COMMANDS.find((command) => command.id === 'new-menu').to, '/storefront/site/menus')
 })

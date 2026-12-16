@@ -37,14 +37,14 @@
    "fieldname": "header_menu",
    "fieldtype": "Link",
    "label": "Header Menu",
-   "options": "Commera Menu"
+   "options": "Site Menu"
   },
   {
    "description": "The Footer menu the storefront shows in its footer: top-level entries are the columns.",
    "fieldname": "footer_menu",
    "fieldtype": "Link",
    "label": "Footer Menu",
-   "options": "Commera Menu"
+   "options": "Site Menu"
   },
   {
    "fieldname": "section_break_routes",
@@ -61,7 +61,7 @@
  "index_web_pages_for_search": 1,
  "issingle": 1,
  "links": [],
- "modified": "2026-12-10 12:00:00.000000",
+ "modified": "2026-12-16 23:30:00.000000",
  "modified_by": "Administrator",
  "module": "Shop Themes",
  "name": "Shop Theme Settings",

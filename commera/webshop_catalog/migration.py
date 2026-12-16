@@ -671,6 +671,10 @@ def build_menu(groups: list, collections: dict) -> int:
 		title = group.get("custom_displayname") or group.name
 		known[collection] = create_entry(parent, title, "Collection", collection, len(known) + 1).name
 		entries += 1
+	# //// Neoffice — the shop's menus are the site's (Site Menu): the one made here is edited in the site editor
+	from commera.commera_ecommerce.doctype.commera_menu.site_menus import copy_menu
+
+	copy_menu(root)
 	return entries
 
 
@@ -1504,6 +1508,10 @@ def undo_categories(journal: dict) -> dict:
 		filters={"name": ["in", created.get("Commera Menu", [])], "parent_commera_menu": ("is", "not set")},
 		pluck="name",
 	):
+		# //// Neoffice — the site's copy of the menu goes with it
+		from commera.commera_ecommerce.doctype.commera_menu.site_menus import forget_copies
+
+		forget_copies((root,))
 		delete_subtree(root)
 	removed = remove_documents(created, ("Collection Product", "Commera Collection"))
 	return {"removed_collections": removed}

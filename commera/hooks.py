@@ -1272,6 +1272,8 @@ neoffice_trade_footprint = ["commera.neoffice_footprint.footprint"]
 
 # //// Neoffice — what an entry of the site's menus opens on this shop (builder.site_menu.link_types).
 site_menu_link_types = ["commera.site_menu_links.kinds"]
+# //// Neoffice — where the shop shows a menu of the site, said in the site editor's list of menus.
+site_menu_places = ["commera.site_menu_links.shop_places"]
 # //// Neoffice — the shop's administrator may use the site editor (builder.site_editor.permissions): they already
 # //// edit the shop's menus.
 site_editor_roles = ["Commera Admin"]

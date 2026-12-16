@@ -49,16 +49,12 @@ const routes = [
     component: () => import('./pages/storefront/ThemeLayoutEditor.vue'),
     meta: { fullscreen: true },
   },
-  { path: '/storefront/navigation', redirect: '/storefront/menus' },
-  { path: '/storefront/navigation/:menu', redirect: (to) => `/storefront/menus/${to.params.menu}` },
-  { path: '/storefront/menus', name: 'StorefrontNavigation', component: () => import('./pages/storefront/Navigation.vue') },
-  {
-    path: '/storefront/menus/:menu',
-    name: 'StorefrontNavigationMenu',
-    component: () => import('./pages/storefront/NavigationMenu.vue'),
-    props: true,
-    meta: { split: true },
-  },
+  // //// Neoffice — the shop's menus are the site's: its own menu screens (pages/storefront/Navigation*.vue, kept
+  // //// as upstream wrote them) are left for the site editor, the one Builder opens too.
+  { path: '/storefront/navigation', redirect: '/storefront/site/menus' },
+  { path: '/storefront/navigation/:menu', redirect: '/storefront/site/menus' },
+  { path: '/storefront/menus', redirect: '/storefront/site/menus' },
+  { path: '/storefront/menus/:menu', redirect: '/storefront/site/menus' },
   { path: '/storefront/translations', name: 'StorefrontTranslations', component: () => import('./pages/storefront/Translations.vue') },
   {
     path: '/storefront/translations/:lang/:resource',

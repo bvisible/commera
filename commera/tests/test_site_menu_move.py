@@ -1,0 +1,124 @@
+# //// Neoffice — added file (no upstream equivalent)
+"""The shop's menus moved into the site's (Site Menu): the shop reads them as before, then follows the ERP's tree."""
+
+from unittest.mock import patch
+
+import frappe
+
+from commera.commera_ecommerce.doctype.commera_menu.commera_menu import (
+	create_entry,
+	create_menu,
+	get_menu_tree,
+)
+from commera.commera_ecommerce.doctype.commera_menu.site_menus import move_to_site_menus
+from commera.tests.test_site_menu_links import SiteMenuCase, read
+
+SLOT = ("Shop Theme Settings", "header_menu")
+
+
+def read_patches() -> list[str]:
+	with open(frappe.get_app_path("commera", "patches.txt")) as handle:
+		return [line.split()[0] for line in handle if line.startswith("commera.")]
+
+
+class TestShopMenusMove(SiteMenuCase):
+	def setUp(self):
+		super().setUp()
+		self.own = create_menu(f"Own {self.suffix}", "Header").name
+		# the parent group with what the ERP says it contains, in its order; a choice of two; a page of the site
+		hire = create_entry(self.own, self.parent, "Item Group", [self.parent]).name
+		create_entry(hire, self.chairs, "Item Group", [self.chairs])
+		create_entry(hire, self.tents, "Item Group", [self.tents])
+		create_entry(self.own, "Both", "Item Group", [self.tents, self.chairs])
+		create_entry(self.own, "Guide", "URL", "/guide")
+		frappe.db.set_single_value(*SLOT, self.own)
+
+	def shop_menu(self, menu):
+		return read(get_menu_tree(menu, enabled_only=True))
+
+	def test_the_shop_reads_the_same_menu_after_the_move(self):
+		before = self.shop_menu(self.own)
+
+		copy = move_to_site_menus()[self.own]
+
+		self.assertEqual(self.shop_menu(copy), before)
+		self.assertEqual(frappe.db.get_single_value(*SLOT), copy)
+
+	def test_a_moved_menu_follows_the_erp(self):
+		copy = move_to_site_menus()[self.own]
+
+		self.switch(self.tents, weightage=10)
+
+		hire = self.shop_menu(copy)[0]
+		self.assertEqual([entry[0] for entry in hire[3]], [self.tents, self.chairs])
+
+	def test_a_branch_with_a_switched_off_category_follows_the_erp_too(self):
+		self.switch(self.chairs, show_in_website=0)
+		before = self.shop_menu(self.own)
+
+		copy = move_to_site_menus()[self.own]
+
+		self.assertEqual(self.shop_menu(copy), before)
+		stools = self.make_group("Stools", self.parent)
+		self.refresh()
+		hire = self.shop_menu(copy)[0]
+		self.assertIn(stools, [entry[0] for entry in hire[3]])
+
+	def test_a_second_move_makes_nothing_twice(self):
+		first = move_to_site_menus()
+		menus = frappe.db.count("Site Menu")
+
+		second = move_to_site_menus()
+
+		self.assertEqual(second, first)
+		self.assertEqual(frappe.db.count("Site Menu"), menus)
+
+	def test_a_move_that_was_undone_is_made_again(self):
+		# a migrate that fails after the move rolls it back: the mark of the move must not outlive it
+		frappe.db.savepoint("undone_move")
+		move_to_site_menus()
+		frappe.db.get_default("currency")  # anything read after the move fills the cache of the defaults
+		frappe.db.rollback(save_point="undone_move")
+
+		copy = move_to_site_menus().get(self.own)
+
+		self.assertTrue(copy and frappe.db.exists("Site Menu", copy))
+
+	def test_a_shop_installed_before_gets_its_menus_moved_by_a_patch(self):
+		# nothing else runs the move on a site already installed, and its old menu screens are gone
+		self.assertIn("commera.patches.move_shop_menus_to_the_site", read_patches())
+
+		frappe.get_attr("commera.patches.move_shop_menus_to_the_site.execute")()
+
+		copy = frappe.db.get_single_value(*SLOT)
+		self.assertNotEqual(copy, self.own)
+		self.assertTrue(frappe.db.exists("Site Menu", copy))
+
+	def test_the_site_editor_is_told_where_the_shop_shows_a_menu(self):
+		from commera import hooks
+		from commera.site_menu_links import shop_places
+
+		copy = move_to_site_menus()[self.own]
+
+		self.assertEqual(shop_places().get(copy), frappe._("Menu of the shop"))
+		self.assertIn("commera.site_menu_links.shop_places", hooks.site_menu_places)
+
+	def test_the_translations_screen_no_longer_offers_the_shops_old_menus(self):
+		from commera.api.admin import translations
+
+		# a shop that holds its own languages: the screen that lists every resource
+		with patch("commera.localization.theme_store.get_store", return_value=None):
+			offered = [resource["type"] for resource in translations.get_overview()["resources"]]
+
+		self.assertIn("footer_link", offered)
+		self.assertNotIn("menu", offered)
+
+	def test_the_themes_screen_offers_and_takes_the_sites_menus(self):
+		from commera.api.admin.theme import build_menu_group, save_menu_slots
+
+		copy = move_to_site_menus()[self.own]
+
+		header = build_menu_group()["fields"][0]
+		self.assertEqual((header["fieldname"], header["value"]), ("header_menu", copy))
+		self.assertIn(copy, header["options"].split("\n"))
+		save_menu_slots({"header_menu": copy})

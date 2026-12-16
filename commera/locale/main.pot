@@ -27202,3 +27202,11 @@ msgstr ""
 # //// Neoffice
 msgid "Freed by a Cancelled Order"
 msgstr ""
+
+#: commera/site_menu_links.py:403
+msgid "Menu of the shop"
+msgstr ""
+
+#: commera/site_menu_links.py:403
+msgid "Bottom of the shop's pages"
+msgstr ""

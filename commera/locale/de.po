@@ -23577,3 +23577,11 @@ msgstr "Dieser Kunde hat einen Betrag, der weder einer Bestellung noch einer Rec
 # //// Neoffice
 msgid "Freed by a Cancelled Order"
 msgstr "Freigegeben durch eine stornierte Bestellung"
+
+#: commera/site_menu_links.py:403
+msgid "Menu of the shop"
+msgstr "Menü des Shops"
+
+#: commera/site_menu_links.py:403
+msgid "Bottom of the shop's pages"
+msgstr "Fusszeile der Shop-Seiten"

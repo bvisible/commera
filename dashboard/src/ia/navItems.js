@@ -29,7 +29,8 @@ export const NAV_ITEMS = {
   collections: { label: __('Collections'), icon: moduleIcon('collections'), to: '/collections', keywords: collectionWords(['category', 'categories', 'group']) },
   attributes: { label: __('Options'), icon: moduleIcon('options'), to: '/attributes', keywords: ['attribute', 'variant', 'option', 'size', 'colour', 'color'] },
   theme: { label: __('Themes'), icon: moduleIcon('themes'), to: '/storefront/theme', keywords: ['design', 'brand', 'template', 'look'] },
-  navigation: { label: __('Menus'), icon: moduleIcon('menus'), to: '/storefront/menus', keywords: ['menu', 'navigation', 'header', 'footer', 'links'] },
+  // //// Neoffice — « Menus » opens the site editor: the same menus here and in Builder.
+  navigation: { label: __('Menus'), icon: moduleIcon('menus'), to: '/storefront/site/menus', keywords: ['menu', 'navigation', 'header', 'footer', 'links'] },
   pages: { label: __('Info Pages'), icon: moduleIcon('pages'), to: '/storefront/pages', keywords: ['about', 'policy', 'returns', 'terms', 'privacy', 'content'] },
   translations: { label: __('Translations'), icon: moduleIcon('translations'), to: '/storefront/translations', keywords: ['translate', 'language', 'arabic', 'localize', 'rtl'] },
   reviews: { label: __('Reviews'), icon: moduleIcon('reviews'), to: '/reviews', keywords: ['ratings', 'feedback', 'testimonials', 'approve'] },

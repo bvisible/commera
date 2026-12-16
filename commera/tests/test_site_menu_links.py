@@ -22,7 +22,9 @@ def read(nodes):
 	return [(node["label"], node["href"], node["item_groups"], read(node["children"])) for node in nodes]
 
 
-class TestSiteMenuOnTheShop(CategoryCase):
+class SiteMenuCase(CategoryCase):
+	"""Two categories under a parent, Commera on, and a menu of the site."""
+
 	switch_commera_on = category_case.TestShopCategoryTree.switch_commera_on
 	forget_hooks = category_case.TestShopCategoryTree.forget_hooks
 
@@ -64,6 +66,15 @@ class TestSiteMenuOnTheShop(CategoryCase):
 	def shown(self):
 		return [(node.label, [child.label for child in node.children]) for node in tree.tree(self.menu)]
 
+	def drawn_before(self):
+		"""A page the site keeps for its visitors."""
+		frappe.cache.hset("website_page", f"essai-menu-{self.suffix}", "drawn before")
+
+	def still_kept(self):
+		return frappe.cache.hget("website_page", f"essai-menu-{self.suffix}")
+
+
+class TestSiteMenuOnTheShop(SiteMenuCase):
 	def test_a_switched_off_category_is_not_in_the_menu(self):
 		chairs = self.category("Chairs", self.chairs)
 		self.add("Buying guide", chairs, link_type="url", link_url="/guide")
@@ -123,13 +134,6 @@ class TestSiteMenuOnTheShop(CategoryCase):
 			self.assertEqual(
 				read(get_menu_tree(self.menu, enabled_only=True)), read(get_menu_tree(own, enabled_only=True))
 			)
-
-	def drawn_before(self):
-		"""A page the site keeps for its visitors."""
-		frappe.cache.hset("website_page", f"essai-menu-{self.suffix}", "drawn before")
-
-	def still_kept(self):
-		return frappe.cache.hget("website_page", f"essai-menu-{self.suffix}")
 
 	def test_a_category_changed_in_the_erp_draws_the_pages_again(self):
 		self.category("Chairs", self.chairs)

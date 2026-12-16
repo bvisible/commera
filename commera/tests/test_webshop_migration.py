@@ -11,6 +11,7 @@ from frappe.utils.data import cint
 from frappe.website.utils import cleanup_page_name
 
 from commera import old_addresses, webshop_migration
+from commera.commera_ecommerce.doctype.commera_menu.commera_menu import delete_subtree  # //// Neoffice
 from commera.tests import webshop_stand_ins
 from commera.tests.test_loyalty_points import ensure_program  # //// Neoffice
 from commera.tests.test_webshop_preflight import PreflightTestCase
@@ -749,6 +750,25 @@ class TestCategories(MigrationCase):
 
 		self.assertEqual(self.get_menu()[0].menu_type, "Header")
 		self.assertEqual(frappe.db.get_single_value("Shop Theme Settings", "header_menu"), live)
+
+	def get_site_menus(self):
+		return frappe.get_all(
+			"Site Menu", filters={"title": migration.MENU_TITLE, "parent_site_menu": ("is", "not set")}
+		)
+
+	def test_the_menu_is_made_for_the_site_too_and_rolling_back_removes_it(self):
+		# //// Neoffice — the shop's menus are the site's: the one made here is edited in the site editor
+		for left in self.get_menu():  # one an earlier run left would be reused, not made
+			delete_subtree(left.name)
+		before = len(self.get_site_menus())
+
+		self.run_migration("categories")
+		made = len(self.get_site_menus())
+		self.run_migration("categories")
+
+		self.assertEqual((made, len(self.get_site_menus())), (before + 1, before + 1))
+		migration.rollback(["categories"])
+		self.assertEqual(len(self.get_site_menus()), before)
 
 	def test_the_item_groups_are_never_moved(self):
 		parents = dict(frappe.get_all("Item Group", fields=["name", "parent_item_group"], as_list=True))

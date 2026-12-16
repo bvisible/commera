@@ -293,12 +293,10 @@ def get_slot_menu(menu_type):
 def set_preview_menu(menu_type, menu):
 	if not menu:
 		return
-	if (
-		frappe.db.get_value(
-			MENU_DOCTYPE, {"name": menu, "parent_commera_menu": ("is", "not set")}, "menu_type"
-		)
-		!= menu_type
-	):
+	# //// Neoffice — the shop's places take a menu of the site
+	from commera.commera_ecommerce.doctype.commera_menu.site_menus import is_site_menu
+
+	if not is_site_menu(menu):
 		frappe.throw(frappe._("Pick a {0} menu.").format(frappe._(menu_type)))
 	frappe.flags.commera_preview_menus = {**(frappe.flags.commera_preview_menus or {}), menu_type: menu}
 

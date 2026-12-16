@@ -40,13 +40,22 @@ STORE_PATHS = {
 # Resources shown on the homepage. A theme section is there when it sits on the index layout.
 HOME_DOCTYPES = ("Commera Settings", "Landing Page Settings")
 HOME_THEME_PAGE = "index/"
+# //// Neoffice — the shop's menus are the site's now: its old ones are shown nowhere, so the screen leaves them out.
+# The resource stays declared (hooks.py): what was translated is kept, and the CSV still carries it.
+OFF_SCREEN = ("menu",)
+
+
+# //// Neoffice
+def get_screen_resources() -> list:
+	"""The resources the Translations screen lists."""
+	return [resource for resource in get_translatable_resources() if resource.type not in OFF_SCREEN]
 
 
 def get_overview() -> dict:
 	"""Each target language with its counts per resource type."""
 	# //// Neoffice — the languages of the store in use (theme_store)
 	languages = get_languages()
-	resources = get_translatable_resources()
+	resources = get_screen_resources()  # //// Neoffice
 	in_theme = is_active()
 	return {
 		# //// Neoffice — who holds the translations: with the theme, its own screen adds the languages
@@ -101,7 +110,7 @@ def search(language: str, text: str) -> list[dict]:
 	if not text:
 		return []
 	results = []
-	for resource in get_translatable_resources():
+	for resource in get_screen_resources():  # //// Neoffice
 		query = RecordQuery.for_resource(resource, language)
 		names = (
 			query.search(text, SEARCH_RESULTS_PER_RESOURCE)

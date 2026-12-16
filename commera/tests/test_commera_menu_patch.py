@@ -13,6 +13,7 @@ from commera.commera_ecommerce.doctype.commera_menu.commera_menu import (
 	get_entry_count,
 	get_menu_tree,
 )
+from commera.commera_ecommerce.doctype.commera_menu.site_menus import copy_of  # //// Neoffice
 from commera.localization.content import register
 from commera.patches import create_menus_from_categories_and_footer
 from commera.tests.test_commera_menu import PREFIX, CommeraMenuTestCase, find_by_label
@@ -173,11 +174,13 @@ class TestMenuPatch(CommeraMenuTestCase):
 
 		self.assertEqual(count_menus(), first)
 		settings = frappe.get_doc(THEME_SETTINGS)
+		# //// Neoffice — the places point at the copies among the site's menus
 		self.assertEqual(
-			frappe.db.get_value(MENU_DOCTYPE, settings.header_menu, "title"), legacy_menus.MAIN_MENU
+			frappe.db.get_value("Site Menu", settings.header_menu, "title"), legacy_menus.MAIN_MENU
 		)
+		# //// Neoffice — the footer's copy too
 		self.assertEqual(
-			frappe.db.get_value(MENU_DOCTYPE, settings.footer_menu, "title"), legacy_menus.FOOTER_MENU
+			frappe.db.get_value("Site Menu", settings.footer_menu, "title"), legacy_menus.FOOTER_MENU
 		)
 
 	def test_the_patch_leaves_a_slot_the_merchant_already_picked(self):
@@ -187,7 +190,8 @@ class TestMenuPatch(CommeraMenuTestCase):
 
 		create_menus_from_categories_and_footer.execute()
 
-		self.assertEqual(frappe.db.get_single_value(THEME_SETTINGS, "header_menu"), mine)
+		# //// Neoffice — the merchant's pick stays, as its copy among the site's menus
+		self.assertEqual(frappe.db.get_single_value(THEME_SETTINGS, "header_menu"), copy_of(mine))
 
 
 def count_menus():

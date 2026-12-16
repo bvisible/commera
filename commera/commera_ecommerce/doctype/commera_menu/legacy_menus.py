@@ -20,6 +20,10 @@ from commera.commera_ecommerce.doctype.commera_menu.menu_links import (
 	clear_menu_tree_cache,
 	get_item_groups_by_entry,
 )
+from commera.commera_ecommerce.doctype.commera_menu.site_menus import (  # //// Neoffice
+	forget_copies,
+	move_to_site_menus,
+)
 from commera.localization.content import DOCTYPE as TRANSLATION_DOCTYPE
 from commera.localization.content import register
 
@@ -35,6 +39,7 @@ def add_default_menus(replace=False):
 	footer = get_or_create_menu(FOOTER_MENU, FOOTER)
 
 	if replace:
+		forget_copies((header, footer))  # //// Neoffice — the site's copies are rebuilt with them
 		remove_entries(header)
 		remove_entries(footer)
 	if not get_entry_count(header):
@@ -42,7 +47,9 @@ def add_default_menus(replace=False):
 	if not get_entry_count(footer):
 		copy_footer_sections(footer)
 
-	set_empty_slots({HEADER: header, FOOTER: footer})
+	# //// Neoffice — the shop's menus are the site's (Site Menu): copied once, and the places point at the copies
+	copies = move_to_site_menus()
+	set_empty_slots({HEADER: copies.get(header), FOOTER: copies.get(footer)})
 	clear_menu_tree_cache()
 
 

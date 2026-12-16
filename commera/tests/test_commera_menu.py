@@ -12,7 +12,10 @@ from commera.commera_ecommerce.doctype.commera_menu.commera_menu import (
 	THEME_SETTINGS,
 	get_menu_tree,
 )
-from commera.commera_ecommerce.doctype.commera_menu.menu_links import clear_menu_tree_cache
+# //// Neoffice — the shop's places take menus of the site
+from commera.commera_ecommerce.doctype.commera_menu.menu_links import (
+	clear_menu_tree_cache,
+)
 from commera.shop_data import get_header_data, get_storefront_menu
 from commera.store_frame import get_storefront_footer
 
@@ -107,14 +110,16 @@ class TestMenuEditing(CommeraMenuTestCase):
 		self.assertEqual(menus.get_delete_preview(tab["name"])["count"], 1)
 		self.assertEqual(menus.delete_node(tab["name"])["menu"], [])
 
-	def test_the_menu_list_counts_entries_and_flags_the_live_menu(self):
+	# //// Neoffice — three tests of a "live" menu of the shop are gone: the shop's places name menus of the site now
+	def test_the_menu_list_counts_entries(self):
 		menu = self.make_menu()
 		tab = self.add(menu, "Tab")
+		# //// Neoffice — the shop's places take menus of the site
 		self.add(menu, "Child", parent=tab["name"])
-		self.pick(header_menu=menu)
 
 		row = next(row for row in menus.get_menus() if row["name"] == menu)
-		self.assertEqual((row["menu_type"], row["entries"], row["in_use"]), (HEADER, 2, True))
+		# //// Neoffice — the shop's places take menus of the site
+		self.assertEqual((row["menu_type"], row["entries"]), (HEADER, 2))
 
 	def test_a_new_header_menu_starts_with_a_main_menu_section(self):
 		header = menus.create_menu(f"{PREFIX} Seeded {self.tag}", HEADER)["name"]
@@ -157,21 +162,14 @@ class TestMenuEditing(CommeraMenuTestCase):
 		self.assertEqual([child["label"] for child in tree[0]["children"]], ["Clothing", "Dresses"])
 		self.assertEqual(menus.get_type_change_preview(menu, FOOTER)["entries_to_move"], 0)
 
-	def test_a_live_menu_keeps_its_type(self):
-		menu = self.make_menu(HEADER)
-		self.pick(header_menu=menu)
-
-		with self.assertRaises(frappe.ValidationError):
-			menus.set_menu_type(menu, FOOTER)
-
-	def test_a_live_menu_cannot_be_deleted_but_a_spare_one_can(self):
-		live, spare = self.make_menu(), self.make_menu()
+	# //// Neoffice — the shop's places take menus of the site
+	def test_a_spare_menu_is_deleted_with_its_entries(self):
+		spare = self.make_menu()
 		self.add(spare, "Tab")
-		self.pick(header_menu=live)
+# //// Neoffice — the shop's places take menus of the site
 
-		with self.assertRaises(frappe.ValidationError):
-			menus.delete_menu(live)
 		menus.delete_menu(spare)
+
 		self.assertFalse(frappe.db.exists("Commera Menu", {"parent_commera_menu": spare}))
 		self.assertFalse(frappe.db.exists("Commera Menu", spare))
 
@@ -183,7 +181,13 @@ class TestMenuEditing(CommeraMenuTestCase):
 class TestMenuLinks(CommeraMenuTestCase):
 	def test_a_collection_entry_opens_the_collection_and_carries_its_handle(self):
 		collection = self.make_collection("Summer")
-		entry = self.add(self.make_menu(), "Summer", link_type="Collection", link_target=collection.name)
+		# //// Neoffice — the shop's places take menus of the site
+		entry = self.add(
+			self.make_menu(),
+			"Summer",
+			link_type="Collection",
+			link_target=collection.name,
+		)
 
 		self.assertEqual(entry["href"], f"/products?category={collection.route_slug}")
 		self.assertEqual(entry["route_slug"], collection.route_slug)
@@ -209,18 +213,37 @@ class TestMenuLinks(CommeraMenuTestCase):
 		collection = self.make_collection("Women")
 		menu = self.make_menu()
 		tab = self.add(menu, "Women", link_type="Collection", link_target=collection.name)
-		self.add(menu, "All", parent=tab["name"], link_type="Item Group", link_target=["All Item Groups"])
+		# //// Neoffice — the shop's places take menus of the site
+		self.add(
+			menu,
+			"All",
+			parent=tab["name"],
+			link_type="Item Group",
+			link_target=["All Item Groups"],
+		)
 
 		child = find_by_label(get_menu_tree(menu), "All")
 		self.assertTrue(child["href"].startswith(f"/products?category={collection.route_slug}&subcategory="))
 
 	def test_a_script_url_is_refused(self):
 		with self.assertRaises(frappe.ValidationError):
-			self.add(self.make_menu(), "Bad", link_type="URL", link_target="javascript:alert(1)")
+			# //// Neoffice — the shop's places take menus of the site
+			self.add(
+				self.make_menu(),
+				"Bad",
+				link_type="URL",
+				link_target="javascript:alert(1)",
+			)
 
 	def test_switching_the_link_type_clears_the_old_target(self):
 		collection = self.make_collection("Old")
-		entry = self.add(self.make_menu(), "Entry", link_type="Collection", link_target=collection.name)
+		# //// Neoffice — the shop's places take menus of the site
+		entry = self.add(
+			self.make_menu(),
+			"Entry",
+			link_type="Collection",
+			link_target=collection.name,
+		)
 
 		menus.update_node(entry["name"], link_type="URL", link_target="https://example.com")
 
@@ -230,7 +253,11 @@ class TestMenuLinks(CommeraMenuTestCase):
 	def test_each_target_link_type_needs_a_target(self):
 		menu = self.make_menu()
 		for link_type in ("Collection", "Product", "Page"):
-			with self.subTest(link_type=link_type), self.assertRaises(frappe.ValidationError):
+			# //// Neoffice — the shop's places take menus of the site
+			with (
+				self.subTest(link_type=link_type),
+				self.assertRaises(frappe.ValidationError),
+			):
 				self.add(menu, f"Entry {link_type}", link_type=link_type, link_target="")
 
 	def test_a_hidden_entry_takes_its_children_off_the_storefront(self):
@@ -244,58 +271,113 @@ class TestMenuLinks(CommeraMenuTestCase):
 		self.assertFalse(find_by_label(get_menu_tree(menu), "Tab")["visible"])
 
 
+# //// Neoffice — the shop's two places take a menu of the site (the Builder's Site Menu)
 class TestThemeMenuSlots(CommeraMenuTestCase):
-	def test_theme_settings_offer_each_slot_only_menus_of_its_type(self):
-		header, footer = self.make_menu(HEADER), self.make_menu(FOOTER)
+	def setUp(self):
+		super().setUp()
+		self.switch_the_shop_on()
+		# the places of a shop set up before name its own menus until they are moved; here each test fills them
+		for slot in ("header_menu", "footer_menu"):
+			frappe.db.set_single_value(THEME_SETTINGS, slot, "")
+		self.reset_caches()
 
-		group = theme.build_menu_group()
-		fields = {field["fieldname"]: field for field in group["fields"]}
-		self.assertIn(header, fields["header_menu"]["option_labels"])
-		self.assertNotIn(footer, fields["header_menu"]["option_labels"])
-		self.assertEqual(fields["footer_menu"]["option_labels"][footer], f"{PREFIX} {FOOTER} {self.tag}")
+	# //// Neoffice — the shop's places take menus of the site
+	def switch_the_shop_on(self):
+		"""A sleeping Commera hides its hooks, among them the one that draws the shop again after a menu is saved."""
 
-	def test_a_slot_refuses_a_menu_of_the_other_type(self):
-		with self.assertRaises(frappe.ValidationError):
-			self.pick(header_menu=self.make_menu(FOOTER))
+		# //// Neoffice — the shop's places take menus of the site
+		def forget_hooks():
+			frappe.cache.delete_value("app_hooks")
+			if hasattr(frappe.local, "doc_events_hooks"):
+				del frappe.local.doc_events_hooks
+
+		before = frappe.local.conf.get("commera_active")
+
+		def restore():
+			frappe.local.conf["commera_active"] = before
+			forget_hooks()
+
+		frappe.local.conf["commera_active"] = 1
+		forget_hooks()
+		self.addCleanup(restore)
+
+	def site_menu(self, *entries):
+		"""A menu of the site holding these entries, each (title, address, entries under it)."""
+
+		def insert(title, parent, order, address):
+			values = {
+				"doctype": "Site Menu",
+				"title": title,
+				"parent_site_menu": parent,
+			}
+			if address:
+				values.update(link_type="url", link_url=address)
+			return frappe.get_doc({**values, "display_order": order, "enabled": 1}).insert().name
+
+		def add(under, rows):
+			for order, (title, address, children) in enumerate(rows, 1):
+				add(insert(title, under, order, address), children)
+
+		menu = insert(f"{PREFIX} Site {frappe.generate_hash(length=6)}", None, 0, None)
+		add(menu, entries)
+		return menu
+
+	def test_theme_settings_offer_each_slot_the_sites_menus(self):
+		menu, own = self.site_menu(), self.make_menu()
+
+		fields = {field["fieldname"]: field for field in theme.build_menu_group()["fields"]}
+		for slot in ("header_menu", "footer_menu"):
+			self.assertIn(menu, fields[slot]["option_labels"])
+			self.assertNotIn(own, fields[slot]["option_labels"])
+
+	def test_a_slot_refuses_what_is_not_a_menu_of_the_site(self):
+		menu = self.site_menu(("Entry", "/entry", ()))
+		entry = frappe.db.get_value("Site Menu", {"parent_site_menu": menu})
+
+		for refused in (self.make_menu(), entry):
+			with self.subTest(menu=refused), self.assertRaises(frappe.ValidationError):
+				self.pick(header_menu=refused)
 
 	def test_the_storefront_header_shows_the_picked_menu(self):
-		menu = self.make_menu()
-		self.add(menu, f"Picked {self.tag}")
-		self.pick(header_menu=menu)
+		# //// Neoffice — the shop's places take menus of the site
+		self.pick(header_menu=self.site_menu((f"Picked {self.tag}", "/picked", ())))
 
 		labels = [node["label"] for node in get_header_data().navigation_menu]
 		self.assertEqual(labels, [f"Picked {self.tag}"])
 
 	def test_a_saved_entry_reaches_the_storefront_without_a_stale_cache(self):
-		menu = self.make_menu()
-		entry = self.add(menu, "Before")
+		# //// Neoffice — the shop's places take menus of the site
+		menu = self.site_menu(("Before", "/before", ()))
 		self.pick(header_menu=menu)
 		self.assertEqual([node["label"] for node in get_storefront_menu()], ["Before"])
 
-		menus.update_node(entry["name"], display_name="After")
+		# //// Neoffice — the shop's places take menus of the site
+		entry = frappe.get_doc("Site Menu", frappe.db.get_value("Site Menu", {"parent_site_menu": menu}))
+		entry.title = "After"
+		entry.save()
 
 		self.assertEqual([node["label"] for node in get_storefront_menu()], ["After"])
 
 	def test_the_storefront_footer_shows_the_picked_menu_as_columns_of_links(self):
-		menu = self.make_menu(FOOTER)
-		column = self.add(menu, "Help")
-		self.add(menu, "Returns", parent=column["name"], link_type="URL", link_target="/returns")
-		self.add(menu, "Hidden", parent=column["name"], link_type="URL", link_target="/hidden")
-		hidden = find_by_label(menus.get_editor_data(menu)["menu"], "Hidden")
-		menus.set_visibility(hidden["name"], 0)
+		# //// Neoffice — the shop's places take menus of the site
+		menu = self.site_menu(("Help", None, (("Returns", "/returns", ()), ("Hidden", "/hidden", ()))))
+		hidden = frappe.db.get_value("Site Menu", {"title": "Hidden", "link_url": "/hidden"})
+		frappe.db.set_value("Site Menu", hidden, "enabled", 0)
 		self.pick(footer_menu=menu)
 
 		footer = get_storefront_footer()
 		self.assertEqual([column.title for column in footer], ["Help"])
-		self.assertEqual([(link.title, link.url) for link in footer[0].links], [("Returns", "/returns")])
+		# //// Neoffice — the shop's places take menus of the site
+		self.assertEqual(
+			[(link.title, link.url) for link in footer[0].links],
+			[("Returns", "/returns")],
+		)
 
 	def test_the_rendered_header_and_footer_show_the_menu_being_edited(self):
 		# //// Neoffice — the header read here is the shop's own, not the bar of the Builder that takes its place.
 		self.enterContext(without_builder_header())
-		header, footer = self.make_menu(HEADER), self.make_menu(FOOTER)
-		self.add(header, f"Tab {self.tag}")
-		column = self.add(footer, f"Column {self.tag}")
-		self.add(footer, f"Link {self.tag}", parent=column["name"], link_type="URL", link_target="/link")
+		header = self.site_menu((f"Tab {self.tag}", "/tab", ()))
+		footer = self.site_menu((f"Column {self.tag}", None, ((f"Link {self.tag}", "/link", ()),)))
 
 		header_html = render_preview(navbar_editor_preview, menu=header)
 		footer_html = render_preview(footer_editor_preview, menu=footer)
@@ -304,7 +386,8 @@ class TestThemeMenuSlots(CommeraMenuTestCase):
 		self.assertIn(f"Column {self.tag}", footer_html)
 		self.assertIn(f"Link {self.tag}", footer_html)
 
-	def test_a_preview_refuses_a_menu_of_the_other_type(self):
+	# //// Neoffice — the shop's places take menus of the site
+	def test_a_preview_refuses_what_is_not_a_menu_of_the_site(self):
 		with self.assertRaises(frappe.ValidationError):
 			render_preview(navbar_editor_preview, menu=self.make_menu(FOOTER))
 
@@ -319,8 +402,15 @@ class TestMenuEntryDirectWrites(CommeraMenuTestCase):
 		return entry.insert()
 
 	def test_a_script_scheme_url_is_refused(self):
-		for unsafe_url in ("javascript:alert(1)", "data:text/html,<script>alert(1)</script>"):
-			with self.subTest(url=unsafe_url), self.assertRaises(frappe.ValidationError):
+		# //// Neoffice — the shop's places take menus of the site
+		for unsafe_url in (
+			"javascript:alert(1)",
+			"data:text/html,<script>alert(1)</script>",
+		):
+			with (
+				self.subTest(url=unsafe_url),
+				self.assertRaises(frappe.ValidationError),
+			):
 				self.make_entry("URL", unsafe_url)
 
 	def test_an_http_url_and_a_relative_path_are_both_accepted(self):

@@ -36,7 +36,7 @@ export const CREATE_COMMANDS = [
   { id: 'new-collection', label: __('Add new collection'), keywords: bootValue('neoffice_theme', false) ? ['group'] : ['category', 'group'], to: createRoute('/collections') }, // //// Neoffice — « category » is the Categories page
   { id: 'new-discount', label: __('Add new discount'), keywords: ['coupon', 'code', 'promo', 'offer'], to: createRoute('/discounts') },
   { id: 'new-attribute', label: __('Add new option'), keywords: ['attribute', 'variant', 'option', 'size', 'colour', 'color'], to: createRoute('/attributes') },
-  { id: 'new-menu', label: __('Add new menu'), keywords: ['navigation', 'header', 'footer', 'links'], to: createRoute('/storefront/menus') },
+  { id: 'new-menu', label: __('Add new menu'), keywords: ['navigation', 'header', 'footer', 'links'], to: '/storefront/site/menus' }, // //// Neoffice — the site editor
   { id: 'new-page', label: __('Add new info page'), keywords: ['about', 'policy', 'terms', 'privacy', 'content'], to: '/storefront/pages/new' },
   { id: 'new-theme', label: __('Add new theme'), keywords: ['design', 'builder', 'template'], to: createRoute('/storefront/theme') },
   { id: 'new-language', label: __('Add new language'), keywords: ['translation', 'locale', 'arabic', 'rtl'], run: () => openSettings('languages') },

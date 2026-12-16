@@ -69,3 +69,5 @@ commera.patches.limit_commera_settings_read_to_desk_users
 commera.patches.seed_customer_emails #newsletter-confirmation-email
 # //// Neoffice — the titles the theme translated enter the search index
 commera.patches.index_theme_titles
+# //// Neoffice — a shop installed before: its menus are copied into the site's, where the one editor holds them
+commera.patches.move_shop_menus_to_the_site

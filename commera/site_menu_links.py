@@ -113,10 +113,11 @@ def category_names(values: list) -> dict:
 	return found
 
 
-def shop_children() -> dict[str, list[dict]]:
+def shop_children(everything: bool = False) -> dict[str, list[dict]]:
 	"""{category: the categories directly under it that the shop shows}, as the ERP arranges them now. A group that
-	only holds categories is not one: what it holds counts as being under its own parent."""
-	holders, off = get_holders(), get_hidden_groups()
+	only holds categories is not one: what it holds counts as being under its own parent. `everything` also gives
+	those switched off."""
+	holders, off = get_holders(), set() if everything else get_hidden_groups()
 	weighted = frappe.get_meta("Item Group").has_field("weightage")
 	lifted, children = {}, {}
 	for group in frappe.get_all(
@@ -386,3 +387,23 @@ def translate_entries(nodes: list):
 		source = node["source_label"]
 		held = node["site_entry"] == "held"
 		node["label"] = labels.get(source, source) if held else menu_label(node["name"], source)
+
+
+def shop_places() -> dict:
+	"""{menu of the site: where the shop shows it}, for the site editor (hook site_menu_places)."""
+	from commera.commera_ecommerce.doctype.commera_menu.commera_menu import (
+		FOOTER,
+		HEADER,
+		SLOT_FIELDS,
+		THEME_SETTINGS,
+	)
+
+	if not frappe.db.exists("DocType", "Site Menu"):
+		return {}
+	labels = {HEADER: _("Menu of the shop"), FOOTER: _("Bottom of the shop's pages")}
+	settings = frappe.get_cached_doc(THEME_SETTINGS)
+	found = {}
+	for menu_type, field in SLOT_FIELDS.items():
+		if menu := settings.get(field):
+			found[menu] = f"{found[menu]} · {labels[menu_type]}" if menu in found else labels[menu_type]
+	return found
