@@ -222,7 +222,8 @@ def get_product_list_qb_with_total(
 	elif sort_by == "name":
 		query = query.orderby(style_attribute_variant.display_name, order=Order.asc)
 	elif sort_by == "new_arrival":
-		query = query.orderby(style_attribute_variant.modified, order=Order.desc)
+		# //// Neoffice — newest is the date the page was made, as on the old shop: a saved page is not new again.
+		query = query.orderby(style_attribute_variant.creation, order=Order.desc)
 	elif sort_by == "discount":
 		query = query.orderby(discount_expr, order=Order.desc)
 	# //// Neoffice — in the default order a merchant's ranking comes first (part ranking, off by default).
@@ -634,6 +635,9 @@ def get_currency_symbol(currency: str | None = None):
 
 
 def is_currency_symbol_hidden() -> bool:
+	# //// Neoffice — the webshop's own setting wins over Global Defaults, as on the old shop (empty follows them).
+	if chosen := guest_gates.get_setting("hide_currency_symbol_in_shop"):
+		return chosen == "Yes"
 	return frappe.defaults.get_global_default("hide_currency_symbol") in ("1", "Yes")
 
 

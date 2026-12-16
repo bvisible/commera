@@ -614,6 +614,7 @@ def apply_page_data(product_codes: list, journal: dict | None = None, is_run: bo
 			"images",
 			"alts",
 			"ranking",
+			"dates",
 			"focus",
 			"descriptions",
 			"specifications",
@@ -648,7 +649,7 @@ def get_website_rows(product_codes: list) -> dict[str, dict]:
 	if not product_codes or not frappe.db.exists("DocType", "Website Item"):
 		return {}
 	meta = frappe.get_meta("Website Item")
-	fields = ["name", "item_code"] + [name for name in WEBSHOP_FIELDS if meta.has_field(name)]
+	fields = ["name", "item_code", "creation"] + [name for name in WEBSHOP_FIELDS if meta.has_field(name)]
 	variants = dict(
 		frappe.get_all(
 			"Item", filters={"variant_of": ["in", product_codes]}, fields=["name", "variant_of"], as_list=True
@@ -733,6 +734,9 @@ def write_page(
 		counts["routes"] += set_route(journal, page)
 	if is_first:
 		counts["addresses"] += set_website_item_route(journal, page, row)
+	# "Newest" means what it meant on the old shop: the date of the Website Item, not the day of the migration.
+	if created := row.get("creation"):
+		counts["dates"] += set_value(journal, PAGE, page, "creation", created)
 	# //// Neoffice — the Website Item is the source: a ranking taken away there leaves the page too.
 	if "ranking" in row and ranking.is_ready():
 		counts["ranking"] += set_value(journal, PAGE, page, ranking.FIELD, cint(row["ranking"]))

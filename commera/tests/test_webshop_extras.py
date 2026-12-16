@@ -7,8 +7,9 @@ from unittest.mock import patch
 
 import frappe
 
-from commera import guest_gates
+from commera import guest_gates, utils
 from commera.sdk import catalog
+from commera.search import record_builder
 from commera.tests.test_webshop_storefront_pages import render_section
 from commera.tests.webshop_catalog_support import IsolatedOnboarding
 from commera.themes.commera_standard.pages.products import list as shop_page
@@ -52,6 +53,22 @@ class TestRanking(ExtrasCase):
 		frappe.db.set_value("Style Attribute Variant", self.first, "custom_ranking", 2)
 
 		self.assertEqual(self.list_names("default"), [self.last, self.first])
+
+	def test_newest_is_the_date_a_page_was_made_not_of_its_last_save(self):
+		frappe.db.set_value(
+			"Style Attribute Variant", self.first, "creation", "2020-01-01 00:00:00", update_modified=False
+		)
+		frappe.db.set_value("Style Attribute Variant", self.first, "display_name", "Saved again")
+
+		self.assertEqual(self.list_names("new_arrival"), [self.last, self.first])
+
+	def test_the_search_index_dates_a_product_by_when_its_page_was_made(self):
+		frappe.db.set_value(
+			"Style Attribute Variant", self.first, "creation", "2020-01-01 00:00:00", update_modified=False
+		)
+
+		record = record_builder.build_product_search_records([self.first])[0]
+		self.assertTrue(record["detail"]["modified"].startswith("2020-01-01"), record["detail"]["modified"])
 
 	def test_pages_with_no_ranking_keep_the_name_order_behind_the_ranked_ones(self):
 		self.assertEqual(self.list_names("default"), self.names)
@@ -97,6 +114,18 @@ class TestRankingOnTheShopPage(ExtrasCase):
 
 		self.assertNotIn("default", dict(options))
 		self.assertEqual(options[0][0], "new_arrival")
+
+
+class TestCurrencySymbol(ExtrasCase):
+	def test_the_webshop_setting_wins_over_global_defaults(self):
+		cases = (("No", "1", False), ("Yes", "0", True), ("", "1", True), (None, "0", False))
+		for chosen, global_value, hidden in cases:
+			with self.subTest(chosen=chosen, global_value=global_value):
+				with (
+					patch.object(guest_gates, "get_setting", return_value=chosen),
+					patch.object(frappe.defaults, "get_global_default", return_value=global_value),
+				):
+					self.assertEqual(utils.is_currency_symbol_hidden(), hidden)
 
 
 class TestImageAlt(ExtrasCase):

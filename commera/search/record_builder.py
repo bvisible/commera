@@ -89,6 +89,8 @@ def build_product_search_records(variant_names=None, price_markets=None):
 		"item_style",
 		"route",
 		"modified",
+		# //// Neoffice — read for the "newest" sort, see build_product_detail.
+		"creation",
 		"configurator",
 	]
 	# `is_published` stays ANDed with the name filter so a since-unpublished variant is deleted, not re-added.
@@ -182,7 +184,8 @@ def build_product_detail(variant, item, sizes, images, prices):
 		"hover_image": images.get("hover_image") or "",
 		"item_group": variant.item_group or "",
 		"color": variant.attribute_value or "",
-		"modified": cstr(variant.modified) if variant.modified else None,
+		# //// Neoffice — only the "newest" sort reads this key: it holds the date the page was made, as the shop does.
+		"modified": cstr(variant.creation) if variant.creation else None,
 	}
 	detail.update(prices)
 	return detail

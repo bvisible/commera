@@ -538,6 +538,15 @@ class TestPages(MigrationCase):
 		self.apply()
 		self.assertEqual(self.get_page_value("custom_ranking"), 7)
 
+	def test_the_page_takes_the_date_of_its_website_item(self):
+		made = "2024-03-02 10:00:00"
+		frappe.db.set_value(
+			"Website Item", {"item_code": self.plain}, "creation", made, update_modified=False
+		)
+
+		self.apply()
+		self.assertEqual(str(self.get_page_value("creation")), made)
+
 	def test_a_ranking_taken_away_leaves_the_page(self):
 		frappe.db.set_value("Website Item", {"item_code": self.plain}, "ranking", 7)
 		self.apply()
