@@ -1497,6 +1497,8 @@ function checkout(config) {
 		draw_wallee_method(id) {
 			const frame = this.$refs.payment_frame;
 			frame.replaceChildren();
+			// //// Neoffice — the height of the form just removed would stay as a blank.
+			frame.style.minHeight = '';
 			this.wallee_method = id;
 			this.payment_sending = false;
 			const handler = globalThis.IframeCheckoutHandler(id);
@@ -1526,6 +1528,8 @@ function checkout(config) {
 			this.stripe_form = null;
 			this.wallee_handler = null;
 			this.$refs.payment_frame.replaceChildren();
+			// //// Neoffice — the height of the form just removed would stay as a blank.
+			this.$refs.payment_frame.style.minHeight = '';
 			this.payment_form = null;
 			this.payment_sending = false;
 		},

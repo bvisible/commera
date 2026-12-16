@@ -190,7 +190,8 @@
 						</div>
 					</template>
 				</div>
-				<div id="commera-payment-frame" x-ref="payment_frame" data-unreadable="{{ _('The payment form could not be loaded. Please try again or choose another method.') | e }}"></div>
+				<!-- //// Neoffice — takes no room until a form is drawn in it. -->
+				<div id="commera-payment-frame" x-ref="payment_frame" x-cloak x-show="payment_form" data-unreadable="{{ _('The payment form could not be loaded. Please try again or choose another method.') | e }}"></div>
 				<div x-cloak x-show="payment_form" class="flex flex-col gap-3">
 					<button type="button" x-show="payment_form?.mode === 'iframe'" @click="send_payment_form()" :disabled="payment_sending" :aria-busy="payment_sending" class="button-primary w-full">{{ _("Pay") }}&nbsp;<span x-html="money(total)"></span></button>
 					<button type="button" x-show="payment_form?.mode === 'lightbox'" @click="open_lightbox()" class="button-primary w-full">{{ _("Pay") }}&nbsp;<span x-html="money(total)"></span></button>
