@@ -763,6 +763,12 @@ class TestCartCheckout(IntegrationTestCase):
 
 		self.assertEqual(shortfalls, ["ZZ Cart Item - Requested: 9, In Stock: 4"])
 
+	# //// Neoffice — a refusal at payment named the item by its code.
+	def test_a_line_sent_without_its_name_is_named_by_the_item(self):
+		line = {"variant": {"item_code": self.discounted_item}, "qty": 9}
+
+		self.assertEqual(get_stock_shortfalls([line]), ["ZZ Cart Item - Requested: 9, In Stock: 4"])
+
 	def test_a_stock_item_with_no_stock_is_unavailable(self):
 		item_code = self.create_item(sale_rate=None, stock_qty=0)
 

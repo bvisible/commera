@@ -75,6 +75,7 @@ function save() {
       />
       <FormControl
         v-model="values.display_label"
+        maxlength="140"
         :label="__('Name shoppers read')"
         :description="__('For example: Our store, or Supplier stock.')"
       />

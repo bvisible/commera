@@ -84,6 +84,8 @@ def read_source_values(values: dict) -> dict:
 			if fieldname in values
 		}
 	)
+	if read.get("lead_time_days", 0) < 0:
+		frappe.throw(_("The delay cannot be negative."))
 	return read
 
 

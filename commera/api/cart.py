@@ -51,7 +51,9 @@ def get_stock_shortfalls(items) -> list[str]:
 		available_qty = sources.get_line_quantity(item_code, source, stock_detail)  # //// Neoffice
 		requested_qty = flt(entry.get("qty", 1))
 		if requested_qty > available_qty:
-			item_name = entry.get("item", {}).get("display_name") or item_code
+			item_name = entry.get("item", {}).get("display_name")
+			# //// Neoffice — a line sent without its name (at payment) named the item by its code.
+			item_name = item_name or frappe.get_cached_value("Item", item_code, "item_name") or item_code
 			if described := sources.describe_source(source):  # //// Neoffice
 				item_name = f"{item_name} ({described['label']})"
 			shortfalls.append(

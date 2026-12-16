@@ -48,7 +48,7 @@ const isFiltered = computed(() => lowOnly.value || Boolean(query.value))
 const severalStocks = computed(() => Boolean(inventoryRequest.data?.several_stocks))
 const columns = computed(() => [
   '1fr', '11rem', '6rem', '6rem', '7rem',
-  ...(severalStocks.value ? ['7rem', '6rem', '6rem'] : []),
+  ...(severalStocks.value ? ['9rem', '6rem', '6rem'] : []), //// Neoffice: the French header fits in 9rem
 ])
 
 function availableStock(item) {
@@ -123,7 +123,7 @@ function received() {
       <!-- //// Neoffice — three more columns with several stocks, so a wider table. -->
       <List
       v-model:selection="selection"
-      :class="severalStocks ? 'min-w-[75rem]' : 'min-w-[56rem]'"
+      :class="severalStocks ? 'min-w-[77rem]' : 'min-w-[56rem]'"
       :selectable="selecting"
       :row-height="Math.max(ia.density, 44)"
       :columns="columns /* //// Neoffice: see the three more columns */"

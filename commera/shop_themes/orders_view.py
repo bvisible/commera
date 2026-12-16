@@ -782,6 +782,7 @@ def build_order_detail_view(order_id: str, order_key: str | None = None) -> dict
 			"amount": amount,
 			"is_returned": code in returned_set,
 			"is_return_pending": code in pending_return_set,
+			"source_note": base.get("source_note"),  # //// Neoffice — the stock the line comes from, its date
 		}
 
 	unfulfilled_items = (

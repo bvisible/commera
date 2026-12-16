@@ -21631,3 +21631,16 @@ msgstr "Le prestataire avait déjà renvoyé l'argent de lui-même : aucune dema
 # //// Neoffice
 msgid "Gift card given back for order {0}"
 msgstr "Carte cadeau restituée pour la commande {0}"
+
+#: dashboard/src/components/order/FulfilmentItemRow.vue:130
+msgid "No supplier order yet."
+msgstr "Aucune commande fournisseur pour l'instant."
+
+#: dashboard/src/components/order/UnfulfilledCard.vue:99
+#, python-brace-format
+msgid "Still with the supplier: {0}. The rest can ship."
+msgstr "Encore chez le fournisseur : {0}. Le reste peut être expédié."
+
+#: commera/api/admin/stock_sources.py:87
+msgid "The delay cannot be negative."
+msgstr "Le délai ne peut pas être négatif."

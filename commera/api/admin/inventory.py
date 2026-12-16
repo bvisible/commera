@@ -138,6 +138,7 @@ def add_source_columns(rows: list[dict]) -> bool:
 	"""//// Neoffice — beside the store's stock: the supplier's, what was ordered from it, what can be sold."""
 	if not sources.get_engine():
 		return False
+	held = read_held_for_other_lines([row["item_code"] for row in rows])
 	bin_dt = frappe.qb.DocType("Bin")
 	ordered = dict(
 		frappe.qb.from_(bin_dt)
@@ -150,7 +151,34 @@ def add_source_columns(rows: list[dict]) -> bool:
 		row.update(
 			sources.get_stock_columns(cstr(row["item_code"])), on_order=flt(ordered.get(row["item_code"]))
 		)
+		# //// Neoffice — goods held for another stock's line are not available to anyone else.
+		if reserved := held.get(row["item_code"]):
+			row["committed"] = flt(row.get("committed")) + flt(reserved)
 	return True
+
+
+def read_held_for_other_lines(item_codes: list[str]) -> dict[str, float]:
+	"""//// Neoffice — what the store holds for order lines of another stock (received from a supplier):
+	Bin.reserved_qty counts those where the line is written, not where the goods are."""
+	sre = frappe.qb.DocType("Stock Reservation Entry")
+	line = frappe.qb.DocType("Sales Order Item")
+	warehouse = get_ecommerce_warehouse()
+	return dict(
+		frappe.qb.from_(sre)
+		.inner_join(line)
+		.on(line.name == sre.voucher_detail_no)
+		.select(sre.item_code, Sum(sre.reserved_qty - sre.delivered_qty))
+		.where(
+			(sre.docstatus == 1)
+			& (sre.voucher_type == "Sales Order")
+			& sre.status.notin(["Delivered", "Cancelled"])
+			& (sre.warehouse == warehouse)
+			& (line.warehouse != warehouse)
+			& sre.item_code.isin(item_codes)
+		)
+		.groupby(sre.item_code)
+		.run()
+	)
 
 
 def get_low_stock_levels(item_codes) -> dict:

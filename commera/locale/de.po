@@ -23504,3 +23504,16 @@ msgstr "Der Zahlungsanbieter hatte das Geld bereits von sich aus zurückgesendet
 # //// Neoffice
 msgid "Gift card given back for order {0}"
 msgstr "Geschenkkarte für Bestellung {0} zurückgegeben"
+
+#: dashboard/src/components/order/FulfilmentItemRow.vue:130
+msgid "No supplier order yet."
+msgstr "Noch keine Lieferantenbestellung."
+
+#: dashboard/src/components/order/UnfulfilledCard.vue:99
+#, python-brace-format
+msgid "Still with the supplier: {0}. The rest can ship."
+msgstr "Noch beim Lieferanten: {0}. Der Rest kann versendet werden."
+
+#: commera/api/admin/stock_sources.py:87
+msgid "The delay cannot be negative."
+msgstr "Die Lieferfrist (Werktage) darf nicht negativ sein."

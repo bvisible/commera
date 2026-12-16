@@ -27135,3 +27135,16 @@ msgstr ""
 #: commera/quick_order.py
 msgid "This item is not available in this shop."
 msgstr ""
+
+#: commera/api/admin/stock_sources.py:87
+msgid "The delay cannot be negative."
+msgstr ""
+
+#: dashboard/src/components/order/FulfilmentItemRow.vue:130
+msgid "No supplier order yet."
+msgstr ""
+
+#: dashboard/src/components/order/UnfulfilledCard.vue:99
+#, python-brace-format
+msgid "Still with the supplier: {0}. The rest can ship."
+msgstr ""

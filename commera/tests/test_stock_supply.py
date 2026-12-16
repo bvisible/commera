@@ -8,10 +8,12 @@ from frappe.core.doctype.user_permission.test_user_permission import create_user
 from frappe.tests import IntegrationTestCase
 from frappe.utils import getdate
 
+from commera.api.admin import inventory
 from commera.api.admin.fulfilment import fulfil_items, mark_processing
 from commera.api.admin.inventory import add_source_columns
 from commera.api.admin.orders import fulfil_order, get_order
 from commera.roles import COMMERA_ADMIN
+from commera.shop_themes.orders_view import build_order_detail_view
 from commera.tests.test_admin_orders import COMPANY, make_test_sales_order
 from commera.tests.test_stock_sources import FakeEngine
 from commera.webshop_catalog import sources
@@ -83,6 +85,11 @@ class TestStockSupply(IntegrationTestCase):
 		frappe.db.set_value("Purchase Order Item", purchase_order.items[0].name, "received_qty", qty)
 		return purchase_order.name
 
+	def hold_in_stock(self, item_code: str, warehouse: str, qty: float):
+		frappe.get_doc(
+			{"doctype": "Bin", "item_code": item_code, "warehouse": warehouse, "actual_qty": qty}
+		).insert(ignore_permissions=True)
+
 	def test_the_inventory_tells_the_suppliers_stock_apart(self):
 		sources.get_engine().quantities["ZZ-SUPPLY-ITEM"] = {self.store: 2, self.supplier_stock: 10}
 		rows = [{"item_code": "ZZ-SUPPLY-ITEM"}]
@@ -91,6 +98,40 @@ class TestStockSupply(IntegrationTestCase):
 			self.assertTrue(add_source_columns(rows))
 
 		self.assertEqual((rows[0]["at_supplier"], rows[0]["sellable"], rows[0]["on_order"]), (10, 12, 0))
+
+	def test_goods_reserved_for_a_supplier_line_are_committed_in_the_store(self):
+		"""Received for an order whose line stays on the supplier's warehouse: not available to anyone else."""
+		order = self.make_order(self.supplier_stock)
+		line = order.items[0]
+		self.reserve_in_store(order, line, 2)
+		rows = [{"item_code": line.item_code, "committed": 1}]
+
+		with (
+			self.set_user(MERCHANT),
+			patch.object(inventory, "get_ecommerce_warehouse", return_value=self.store),
+		):
+			add_source_columns(rows)
+
+		self.assertEqual(rows[0]["committed"], 3)
+
+	def reserve_in_store(self, order, line, qty: float):
+		"""The row ERPNext writes when goods received for an order line are held in the store."""
+		frappe.get_doc(
+			{
+				"doctype": "Stock Reservation Entry",
+				"name": f"ZZ-SRE-{frappe.generate_hash(length=8)}",
+				"docstatus": 1,
+				"status": "Reserved",
+				"item_code": line.item_code,
+				"warehouse": self.store,
+				"voucher_type": "Sales Order",
+				"voucher_no": order.name,
+				"voucher_detail_no": line.name,
+				"reserved_qty": qty,
+				"delivered_qty": 0,
+				"company": COMPANY,
+			}
+		).db_insert()
 
 	def test_a_supplier_line_waits_for_its_goods(self):
 		order = self.make_order(self.supplier_stock)
@@ -106,6 +147,27 @@ class TestStockSupply(IntegrationTestCase):
 
 		self.assertEqual(detail["unfulfilled_lines"][0]["waiting"], 2)
 		self.assertEqual(detail["items"][0]["source"]["label"], "Supplier")
+
+	def test_the_buyers_order_page_names_each_lines_stock(self):
+		order = self.make_order(self.store, self.supplier_stock)
+
+		with self.set_user(MERCHANT):
+			view = build_order_detail_view(order.name)
+
+		notes = [line["source_note"].split(" ")[0] for line in view["unfulfilled_items"]]
+		self.assertEqual(notes, ["Store", "Supplier"])
+
+	def test_the_suppliers_own_stock_ships_nothing(self):
+		"""No purchase order was placed, or its draft was deleted: nothing arrived, whatever it holds."""
+		order = self.make_order(self.supplier_stock)
+		self.hold_in_stock(order.items[0].item_code, self.supplier_stock, 5)
+
+		with self.set_user(MERCHANT):
+			with self.assertRaisesRegex(frappe.ValidationError, "expected from the supplier"):
+				fulfil_order(order.name)
+			detail = get_order(order.name)
+
+		self.assertEqual(detail["unfulfilled_lines"][0]["waiting"], 2)
 
 	def test_received_goods_ship_from_where_they_arrived(self):
 		order = self.make_order(self.supplier_stock)

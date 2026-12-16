@@ -20,7 +20,7 @@ def read_line_supply(sales_order: str) -> dict[str, frappe._dict]:
 	for line in frappe.get_all(
 		"Sales Order Item",
 		filters={"parent": sales_order, "parenttype": "Sales Order"},
-		fields=["name", "item_code", "warehouse", "delivery_date", "delivered_qty"],
+		fields=["name", "warehouse", "delivery_date", "delivered_qty"],
 	):
 		row = engine.get_source_for_warehouse(line.warehouse)
 		if row:
@@ -74,9 +74,9 @@ def read_reservations(sales_order: str, line_names: list[str]) -> dict[str, list
 	return reservations
 
 
-def read_arrived(line, purchases: list | None, reservations: list | None) -> tuple[float, str]:
+def read_arrived(line, purchases: list | None, reservations: list | None) -> tuple[float, str | None]:
 	"""(quantity still to ship that is there, its warehouse): the goods reserved for the line, else what its
-	purchase orders received, else, with no purchase order, what the supplier's warehouse holds itself."""
+	purchase orders received. With neither, nothing arrived: what the supplier holds is not here."""
 	if reservations:
 		left = {}
 		for row in reservations:
@@ -89,10 +89,7 @@ def read_arrived(line, purchases: list | None, reservations: list | None) -> tup
 		fullest = max(left, key=left.get)
 		left[fullest] -= flt(line.delivered_qty)
 	else:
-		held = frappe.db.get_value(
-			"Bin", {"item_code": line.item_code, "warehouse": line.warehouse}, "actual_qty"
-		)
-		left = {line.warehouse: flt(held)}
+		return 0, None
 
 	warehouse = max(left, key=left.get)
 	return max(left[warehouse], 0), warehouse

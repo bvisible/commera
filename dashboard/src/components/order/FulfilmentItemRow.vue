@@ -47,7 +47,7 @@ const lineTotal = computed(() => {
 const sourceLine = computed(() => {
   const source = props.item.source
   if (!source) return ''
-  const expected = source.is_supplier && source.expected_date
+  const expected = source.expected_date //// Neoffice: the store's lines are dated too
   return [source.label, expected && __('Expected delivery: {0}', [formatDate(expected)])].filter(Boolean).join(' · ')
 })
 
@@ -126,7 +126,11 @@ const tooltipText = computed(() =>
           {{ name }}
         </a>
       </p>
-      <p v-if="waiting" class="mt-0.5 text-sm text-ink-amber-8">{{ __('Waiting for the supplier: {0}', [waiting]) }}</p>
+      <!-- //// Neoffice — an awaited line without a supplier order says so. -->
+      <p v-if="waiting" class="mt-0.5 text-sm text-ink-amber-8">
+        {{ __('Waiting for the supplier: {0}', [waiting]) }}
+        <span v-if="item.source && !item.source.purchase_orders.length">· {{ __('No supplier order yet.') }}</span>
+      </p>
     </div>
 
     <div v-if="picked && qty > 1" class="flex shrink-0 items-center gap-1" @click.stop>

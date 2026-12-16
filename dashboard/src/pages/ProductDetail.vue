@@ -565,7 +565,7 @@ const loadFailure = computed(() =>
             <VariantEditor ref="variantEditor" :product="product" @saved="reloadProduct" />
             <ProductShipping v-if="hasSizes" :draft="draft" :varies="shared.varies" :has-variants="!singleItem" />
             <!-- //// Neoffice — the store and supplier stocks of this product, where the shop sells from several. -->
-            <ProductStockSources v-if="product.website_item" :key="product.id" :item="product.id" />
+            <ProductStockSources :key="product.id" :item="product.id" />
             <!-- From xl up it sits at the top of the rail, beside the form. -->
             <ProductOrganization class="xl:hidden" :draft="draft" />
           </div>

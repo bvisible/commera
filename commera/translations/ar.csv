@@ -4307,3 +4307,6 @@ The credit notes of invoice {0} take back its quantities but not its whole amoun
 Order already closed!,الطلب مغلق بالفعل!
 The provider had already sent money back itself: nothing was asked. Check the amount there.,كان مزوّد الدفع قد أعاد المال بنفسه من تلقاء نفسه: لم يُطلب شيء. تحقّق من المبلغ لديه.
 Gift card given back for order {0},بطاقة هدايا مُعادة للطلب {0}
+The delay cannot be negative.,لا يمكن أن تكون مدة التوصيل (أيام العمل) سالبة.
+No supplier order yet.,لا يوجد طلب شراء لدى المورد حتى الآن.
+Still with the supplier: {0}. The rest can ship.,ما زال لدى المورد: {0}. يمكن شحن الباقي.

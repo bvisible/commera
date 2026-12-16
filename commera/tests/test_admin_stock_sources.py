@@ -41,6 +41,12 @@ class TestStockSettingsAccess(IntegrationTestCase):
 				stock_sources.save_stock_switches(enable_multi_warehouse=1)
 
 
+class TestStockSourceValues(IntegrationTestCase):
+	def test_a_negative_delay_is_refused(self):
+		with self.assertRaisesRegex(frappe.ValidationError, "cannot be negative"):
+			stock_sources.read_source_values({"lead_time_days": -7})
+
+
 @unittest.skipUnless(
 	"webshop" in frappe.get_installed_apps(), "the engine of the several stocks is webshop's"
 )

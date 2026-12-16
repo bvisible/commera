@@ -101,7 +101,7 @@ const hint = computed(() => {
   if (props.confirmationPending) return __('Confirm this order before packing or fulfilling items.')
   // //// Neoffice
   if (!ready.value) return __('Waiting for the supplier. Receive the goods before shipping them.')
-  if (waiting.value && !picked.value) return __('{0} still expected from the supplier stay on the order.', [unitsLabel(waiting.value)])
+  if (waiting.value && !picked.value) return __('Still with the supplier: {0}. The rest can ship.', [unitsLabel(waiting.value)])
   if (picked.value) {
     return allPicked.value
       ? __('They become {0}.', [nextName.value])
