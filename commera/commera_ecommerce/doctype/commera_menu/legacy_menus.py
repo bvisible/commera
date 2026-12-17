@@ -23,6 +23,7 @@ from commera.commera_ecommerce.doctype.commera_menu.menu_links import (
 from commera.commera_ecommerce.doctype.commera_menu.site_menus import (  # //// Neoffice
 	forget_copies,
 	move_to_site_menus,
+	place_for,
 )
 from commera.localization.content import DOCTYPE as TRANSLATION_DOCTYPE
 from commera.localization.content import register
@@ -49,7 +50,7 @@ def add_default_menus(replace=False):
 
 	# //// Neoffice — the shop's menus are the site's (Site Menu): copied once, and the places point at the copies
 	copies = move_to_site_menus()
-	set_empty_slots({HEADER: copies.get(header), FOOTER: copies.get(footer)})
+	set_empty_slots({HEADER: place_for(header, copies), FOOTER: place_for(footer, copies)})
 	clear_menu_tree_cache()
 
 

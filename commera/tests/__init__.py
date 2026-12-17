@@ -109,14 +109,29 @@ def pick_test_menu(test, menu_type="Header"):
 
 
 # //// Neoffice — since the shop's two places take a menu of the site, a test that saves the shop's settings
-# //// fills them as a shop does. Skipped where the Builder installed has no site menus (upstream).
+# //// fills them as a shop does. Where the Builder has no site menus (upstream) the places keep the shop's own.
 def pick_site_menu(test, menu_type, *entries):
-	"""Put a menu of the site holding these entries, each (title, address, entries under it), in the shop's place."""
-	from commera.commera_ecommerce.doctype.commera_menu.commera_menu import SLOT_FIELDS, THEME_SETTINGS
+	"""Put a menu holding these entries, each (title, address, entries under it), in the shop's place."""
+	from commera.commera_ecommerce.doctype.commera_menu.commera_menu import (
+		SLOT_FIELDS,
+		THEME_SETTINGS,
+		create_entry,
+	)
 	from commera.commera_ecommerce.doctype.commera_menu.menu_links import clear_menu_tree_cache
 
 	if not frappe.db.exists("DocType", "Site Menu"):
-		test.skipTest("the Builder installed here has no site menus")
+		# //// Neoffice — upstream Builder: the places take the shop's own menus, filled the same way
+
+		def add_entries(parent, rows):
+			for title, address, children in rows:
+				entry = (
+					create_entry(parent, title, "URL", address) if address else create_entry(parent, title)
+				)
+				add_entries(entry.name, children)
+
+		menu = pick_test_menu(test, menu_type)
+		add_entries(menu, entries)
+		return menu
 
 	made = []
 

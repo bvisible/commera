@@ -1,6 +1,9 @@
 # //// Neoffice — added file (no upstream equivalent): the shop's menus become menus of the site (the Builder's Site
 # //// Menu), so that one editor holds them all. Run again, it makes nothing twice; nothing is erased.
-"""Commera Menu → Site Menu, and the shop's two places for a menu point at the copies."""
+"""Commera Menu → Site Menu, and the shop's two places for a menu point at the copies.
+
+Where the Builder has no Site Menu (the Builder upstream), nothing is copied: the two places keep the shop's own menus,
+as before, and `has_site_menus` is the one question every function here asks."""
 
 import frappe
 
@@ -24,9 +27,43 @@ MOVED = "commera_site_menu:"
 VALUE_LENGTH = 140
 
 
+def has_site_menus() -> bool:
+	"""Whether the Builder here has menus of the site (ours has; the Builder upstream has none)."""
+	return bool(frappe.db.exists("DocType", "Site Menu"))
+
+
+def menu_doctype() -> str:
+	"""What the shop's two places take: a menu of the site, or the shop's own where the Builder has no site menus."""
+	return "Site Menu" if has_site_menus() else MENU_DOCTYPE
+
+
+def point_places_at_menus() -> None:
+	"""Shop Theme Settings links its two places to Site Menu. A bench without that doctype would stop on the link, in
+	the desk and in Frappe's test runner: there the places go back to the shop's own menu (a property of the fields,
+	made at every install and migrate, taken off again where the Builder has site menus)."""
+	from frappe.custom.doctype.property_setter.property_setter import make_property_setter
+
+	target = menu_doctype()
+	for field in SLOT_FIELDS.values():
+		filters = {"doc_type": THEME_SETTINGS, "field_name": field, "property": "options"}
+		held = frappe.db.get_value("Property Setter", filters, "value")
+		if target == MENU_DOCTYPE and held != target:
+			make_property_setter(
+				THEME_SETTINGS, field, "options", target, "Text", validate_fields_for_doctype=False
+			)
+		elif target != MENU_DOCTYPE and held:
+			frappe.db.delete("Property Setter", filters)
+			frappe.clear_cache(doctype=THEME_SETTINGS)
+
+
+def place_for(menu: str, copies: dict) -> str | None:
+	"""The menu a place takes for a menu of the shop: its copy in the site's menus, or the menu itself without them."""
+	return copies.get(menu) if has_site_menus() else menu
+
+
 def move_to_site_menus() -> dict[str, str]:
 	"""Copy every menu of the shop that was never copied; answers {menu of the shop: its copy}."""
-	if not frappe.db.exists("DocType", "Site Menu"):
+	if not has_site_menus():
 		return {}
 	copies = {}
 	for menu in frappe.get_all(
@@ -48,7 +85,7 @@ def move_to_site_menus() -> dict[str, str]:
 def copy_menu(menu: str) -> str | None:
 	"""The copy of one menu of the shop, made now when it never was; the shop's places are left as they are. A copy
 	someone removed since is not brought back."""
-	if not frappe.db.exists("DocType", "Site Menu"):
+	if not has_site_menus():
 		return None
 	if mark_of(menu):
 		return copy_of(menu)
@@ -83,7 +120,13 @@ def forget_copies(menus: tuple):
 		frappe.db.set_default(MOVED + menu, "")
 
 
-def site_menus() -> list:
+def site_menus(menu_type: str | None = None) -> list:
+	"""What a place can take: the menus of the site, or the shop's own (of this type) where the Builder has none."""
+	if not has_site_menus():
+		filters = {"parent_commera_menu": ("is", "not set")}
+		if menu_type:
+			filters["menu_type"] = menu_type
+		return frappe.get_all(MENU_DOCTYPE, filters=filters, fields=["name", "title"], order_by="title asc")
 	return frappe.get_all(
 		"Site Menu",
 		filters={"parent_site_menu": ("is", "not set")},
@@ -92,7 +135,13 @@ def site_menus() -> list:
 	)
 
 
-def is_site_menu(name: str) -> bool:
+def is_site_menu(name: str, menu_type: str | None = None) -> bool:
+	"""Whether a place can take this menu: a menu of the site, or the shop's own (of this type) without site menus."""
+	if not has_site_menus():
+		filters = {"name": name, "parent_commera_menu": ("is", "not set")}
+		if menu_type:
+			filters["menu_type"] = menu_type
+		return bool(frappe.db.get_value(MENU_DOCTYPE, filters))
 	return bool(frappe.db.get_value("Site Menu", {"name": name, "parent_site_menu": ("is", "not set")}))
 
 

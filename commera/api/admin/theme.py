@@ -18,7 +18,10 @@ from commera.builder_themes.pages import (
 )
 from commera.builder_themes.theme import create_builder_theme as create_theme_in_builder
 from commera.commera_ecommerce.doctype.commera_menu.commera_menu import MENU_DOCTYPE, SLOT_FIELDS
-from commera.commera_ecommerce.doctype.commera_menu.site_menus import is_site_menu, site_menus  # //// Neoffice
+from commera.commera_ecommerce.doctype.commera_menu.site_menus import (  # //// Neoffice
+	is_site_menu,
+	site_menus,
+)
 from commera.shop_themes.doctype.shop_theme.shop_theme import (
 	BASE_THEME,
 	BUILDER_THEME_TYPE,
@@ -178,13 +181,13 @@ def save_theme_settings(theme: str, **values):
 
 def build_menu_group():
 	settings = frappe.get_cached_doc(THEME_SETTINGS_DOCTYPE)
-	# //// Neoffice — the shop's menus are the site's (Site Menu), edited in the site editor
-	menus = site_menus() if frappe.has_permission(MENU_DOCTYPE, "read") else []
+	# //// Neoffice — the permission is read once; the menus offered depend on the place (see below)
+	can_read = frappe.has_permission(MENU_DOCTYPE, "read")
 	meta = frappe.get_meta(THEME_SETTINGS_DOCTYPE)
 	fields = []
 	for fieldname, menu_type in MENU_FIELDS.items():
-		# //// Neoffice — the menus of the site are offered
-		options = {menu.name: menu.title for menu in menus}
+		# //// Neoffice — the shop's menus are the site's (Site Menu), edited in the site editor: those are offered
+		options = {menu.name: menu.title for menu in (site_menus(menu_type) if can_read else [])}
 		docfield = meta.get_field(fieldname)
 		fields.append(
 			{
@@ -208,7 +211,7 @@ def save_menu_slots(values):
 	settings = frappe.get_doc(THEME_SETTINGS_DOCTYPE)
 	for fieldname, menu in values.items():
 		menu_type = MENU_FIELDS[fieldname]
-		if menu and not is_site_menu(menu):  # //// Neoffice — a menu of the site
+		if menu and not is_site_menu(menu, menu_type):  # //// Neoffice — a menu of the site
 			frappe.throw(frappe._("Pick a {0} menu.").format(frappe._(menu_type)))
 		settings.set(fieldname, menu or None)
 	settings.save()

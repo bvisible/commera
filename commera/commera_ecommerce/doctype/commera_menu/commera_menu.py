@@ -296,7 +296,7 @@ def set_preview_menu(menu_type, menu):
 	# //// Neoffice — the shop's places take a menu of the site
 	from commera.commera_ecommerce.doctype.commera_menu.site_menus import is_site_menu
 
-	if not is_site_menu(menu):
+	if not is_site_menu(menu, menu_type):
 		frappe.throw(frappe._("Pick a {0} menu.").format(frappe._(menu_type)))
 	frappe.flags.commera_preview_menus = {**(frappe.flags.commera_preview_menus or {}), menu_type: menu}
 

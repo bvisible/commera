@@ -9,6 +9,7 @@ from commera import frappe15  # //// Neoffice — see frappe15.py
 from commera.api.payments import COD_PAYMENT_MODE
 from commera.commera_b2b.offline import GIFT_CARD, LOYALTY, OFFLINE_METHODS  # //// Neoffice
 from commera.commera_ecommerce.doctype.commera_menu.legacy_menus import add_default_menus
+from commera.commera_ecommerce.doctype.commera_menu.site_menus import point_places_at_menus  # //// Neoffice
 from commera.commera_ecommerce.doctype.commera_settings.navbar.navbar_manager import (
 	seed_menu_when_empty,
 )
@@ -69,6 +70,7 @@ def after_install():
 	# install_app syncs before commera is in installed_apps, so our importable_doctypes hook is skipped.
 	sync_for("commera")
 	create_customizations()
+	point_places_at_menus()  # //// Neoffice — the shop's menu places, where the Builder has no site menus
 	# //// Neoffice — an install marks the patches done: an ERP already set up says its colour and size here.
 	designate_default_attributes()
 	# //// Neoffice — a site installed and never migrated (the CI site) needs the catalogue fields: lists read them.
@@ -115,6 +117,7 @@ def after_migrate():
 	# //// Neoffice — same as after_install: Frappe 15 skips the importable_doctypes hook.
 	frappe15.import_shop_themes()
 	create_customizations()
+	point_places_at_menus()  # //// Neoffice — the shop's menu places, where the Builder has no site menus
 	# //// Neoffice — the custom fields the webshop migration needs.
 	install_active_fields()
 	ensure_performance_indexes()
