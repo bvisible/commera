@@ -13,6 +13,7 @@ from commera.commera_ecommerce.doctype.shop_web_page.shop_web_page import DOCTYP
 from commera.install import SALE_PRICE_LIST, TEST_ABBR, TEST_COMPANY
 from commera.migrate import set_default_app
 from commera.roles import COMMERA_ADMIN
+from commera.shop_pages_move import LEGAL, has_site_editor  # //// Neoffice
 from commera.tests.test_discount_codes import run_in_another_request
 from commera.www.commera import get_boot
 
@@ -49,6 +50,12 @@ def remove_policy_pages():
 		DOCTYPE, or_filters={"route": ["in", list(DEFAULT_PAGES)], "name": ["in", titles]}, pluck="name"
 	):
 		frappe.delete_doc(DOCTYPE, name, force=True)
+
+
+# //// Neoffice — the policies of a new shop are pages of the site where the Builder has the site editor
+def remove_site_policy_pages():
+	for name in frappe.get_all("Builder Page", filters={"route": ["in", list(DEFAULT_PAGES)]}, pluck="name"):
+		frappe.delete_doc("Builder Page", name, force=True, ignore_permissions=True)
 
 
 def make_other_company():
@@ -657,6 +664,8 @@ class ExistingStorePicksTestCase(IntegrationTestCase):
 		self.assertFalse(frappe.db.exists("Item Price", {"price_list": "Zz Onboarding Store Sale"}))
 
 	def test_an_adopted_store_starts_with_policy_drafts(self):
+		# //// Neoffice — the shop's own pages path, not the site editor's
+		self.enterContext(without_site_editor())
 		remove_policy_pages()
 		frappe.db.set_single_value(SETTINGS, "onboarding_completed", 0)
 		onboarding_api.start_store_setup(**STORE, price_list="Standard Selling")
@@ -669,11 +678,46 @@ class ExistingStorePicksTestCase(IntegrationTestCase):
 		)
 
 	def test_a_finished_store_does_not_get_deleted_drafts_back(self):
+		# //// Neoffice — the shop's own pages path, not the site editor's
+		self.enterContext(without_site_editor())
 		remove_policy_pages()
 		frappe.db.set_single_value(SETTINGS, "onboarding_completed", 1)
 		onboarding_api.start_store_setup(**STORE, price_list="Standard Selling")
 
 		self.assertFalse(frappe.db.exists(DOCTYPE, {"route": ["in", list(DEFAULT_PAGES)]}))
+
+	# //// Neoffice — with the site editor, the two policies of a new shop are draft pages of the site, of the legal
+	# //// kind their address says, and no Shop Web Page (2867e3ec). The Builder upstream has no site editor.
+	def test_an_adopted_store_starts_with_policy_drafts_as_pages_of_the_site(self):
+		if not has_site_editor():
+			self.skipTest("the Builder here has no site editor")
+		remove_policy_pages()
+		remove_site_policy_pages()
+		frappe.db.set_single_value(SETTINGS, "onboarding_completed", 0)
+		onboarding_api.start_store_setup(**STORE, price_list="Standard Selling")
+
+		pages = frappe.get_all(
+			"Builder Page",
+			filters={"route": ["in", list(DEFAULT_PAGES)]},
+			fields=["route", "published", "page_nature", "legal_type"],
+			order_by="route",
+		)
+		self.assertEqual(
+			[(page.route, page.published, page.page_nature, page.legal_type) for page in pages],
+			[(route, 0, "Legal", LEGAL[route]) for route in sorted(DEFAULT_PAGES)],
+		)
+		self.assertFalse(frappe.db.exists(DOCTYPE, {"route": ["in", list(DEFAULT_PAGES)]}))
+
+	# //// Neoffice — a finished store does not get the policy pages of the site back either
+	def test_a_finished_store_does_not_get_deleted_policy_pages_of_the_site_back(self):
+		if not has_site_editor():
+			self.skipTest("the Builder here has no site editor")
+		remove_policy_pages()
+		remove_site_policy_pages()
+		frappe.db.set_single_value(SETTINGS, "onboarding_completed", 1)
+		onboarding_api.start_store_setup(**STORE, price_list="Standard Selling")
+
+		self.assertFalse(frappe.db.exists("Builder Page", {"route": ["in", list(DEFAULT_PAGES)]}))
 
 	def test_several_price_lists_need_a_pick(self):
 		self.assertGreater(len(onboarding.get_selling_price_lists("Zz Onboarding Store", "INR")), 1)

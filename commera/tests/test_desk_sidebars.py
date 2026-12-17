@@ -16,8 +16,9 @@ except (
 MODULES = ("Commera Ecommerce", "Shop Themes", "Discounts", "Shipping")
 
 # //// Neoffice — the shop's menus are the site's (Site Menu), edited in the site editor: the former records are
-# //// kept and no screen offers them.
-RETIRED = {"Commera Menu"}
+# //// kept and no screen offers them. The footer editor is gone the same way: its documents stay for the update
+# //// that copies their values into the site's footer, and only its place in the menu left.
+RETIRED = {"Commera Menu", "Footer Section Config"}
 
 
 def read_shipped_sidebar(module: str) -> dict:
