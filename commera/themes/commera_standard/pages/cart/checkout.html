@@ -21,7 +21,8 @@
 	<a href="{{ url('/products') | e }}" class="button-primary">{{ _("Start shopping") }}</a>
 	{% endcall %}
 
-	<div x-show="is_loading" aria-busy="true" class="mt-6 grid grid-cols-[minmax(0,1fr)] gap-8 lg:grid-cols-[minmax(0,40rem)_24rem] lg:items-start lg:justify-between lg:gap-12">
+	{#- //// Neoffice — the two columns are a fluid column and the summary, one gap between them: upstream capped the form at 40rem and pushed the summary to the right edge, so a wide page left 300px of nothing between them (2026-12-17). #}
+	<div x-show="is_loading" aria-busy="true" class="mt-6 grid grid-cols-[minmax(0,1fr)] gap-8 lg:grid-cols-[minmax(0,1fr)_24rem] lg:items-start lg:gap-12">
 		<span class="sr-only">{{ _("Loading checkout") }}</span>
 		<div class="flex flex-col gap-5">
 			{{ skeleton("h-7 w-28 rounded-lg") }}
@@ -64,7 +65,8 @@
 		</div>
 	</div>
 
-	<div x-cloak x-show="ready && !sign_in_required && $store.cart.count" class="mt-6 grid grid-cols-[minmax(0,1fr)] gap-8 lg:grid-cols-[minmax(0,40rem)_24rem] lg:items-start lg:justify-between lg:gap-12">
+	{#- //// Neoffice — the same two columns as the loading skeleton above: one gap, no cap on the form (2026-12-17). #}
+	<div x-cloak x-show="ready && !sign_in_required && $store.cart.count" class="mt-6 grid grid-cols-[minmax(0,1fr)] gap-8 lg:grid-cols-[minmax(0,1fr)_24rem] lg:items-start lg:gap-12">
 		<div class="flex flex-col">
 			<form @submit.prevent="save_address()" class="flex flex-col gap-5 pb-8">
 				<div class="flex items-center justify-between gap-3">

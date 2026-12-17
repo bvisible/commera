@@ -344,10 +344,18 @@
 	}
 }
 
+/* //// Neoffice — the page gutter is the site grid of the Builder (--container-width and the three gutters, set in
+   //// builder/templates/includes/header_footer/theme_variables.html), the one the header, the footer and the blocks
+   //// sit on. Upstream gave the pages a width of their own (96rem, full width below it): a title at x=48 under a menu
+   //// that started at x=184, a checkout pushed to both edges (2026-12-17). The fallbacks are the Builder's own, so a
+   //// site without those variables keeps the same edges as its header. The thresholds are the Builder's (577px, 769px). */
 @utility section-x {
-	padding-inline: max(1.25rem, calc((100% - var(--page-width)) / 2));
-	@media (width >= 48rem) {
-		padding-inline: max(3rem, calc((100% - var(--page-width)) / 2));
+	padding-inline: calc(max(0px, (100% - var(--container-width, 1280px)) / 2) + var(--container-padding-phone, 16px));
+	@media (width >= 577px) {
+		padding-inline: calc(max(0px, (100% - var(--container-width, 1280px)) / 2) + var(--container-padding-tablet, 16px));
+	}
+	@media (width >= 769px) {
+		padding-inline: calc(max(0px, (100% - var(--container-width, 1280px)) / 2) + var(--container-padding, 24px));
 	}
 }
 
@@ -563,7 +571,7 @@
 	:root {
 		--corner-scale: 1;
 		--section-gap: clamp(3.5rem, 7vw, 6.5rem);
-		--page-width: 96rem;
+		/* //// Neoffice — upstream's page width variable (96rem) is gone: section-x reads the Builder's container (2026-12-17) */
 		--header-height: 4.5rem;
 		-webkit-tap-highlight-color: transparent;
 		text-rendering: optimizeLegibility;
