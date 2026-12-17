@@ -58,7 +58,20 @@ def is_first_order(cart) -> bool:
 	)
 	if cart.doc.doctype == "Sales Order" and cart.doc.name:
 		query = query.where(sales_order.name != cart.doc.name)
-	return not query.run()
+	if query.run():
+		return False
+	# //// Neoffice — a sale already billed to the customer, at the till or at the desk, is an order too: without it the
+	# //// till would give a first-order discount to a customer who has bought there every week.
+	if not cart.customer:
+		return True
+	invoice = frappe.qb.DocType("Sales Invoice")
+	billed = (
+		frappe.qb.from_(invoice)
+		.select(invoice.name)
+		.where((invoice.customer == cart.customer) & (invoice.docstatus == 1) & (invoice.is_return == 0))
+		.limit(1)
+	)
+	return not billed.run()
 
 
 # //// Neoffice — an amended order or invoice
@@ -74,8 +87,9 @@ def get_earlier_orders(doc) -> list[str]:
 
 # //// Neoffice — added: a sale billed straight at the desk is a use too.
 def record_uses_on_invoice(invoice, method=None):
-	# One that continues an order was counted there, and the till counts its own.
-	if invoice.is_return or invoice.is_pos:
+	# One that continues an order was counted there.
+	# //// Neoffice — a till sale counts too: one priced without the shop's discounts has no allocation and counts nothing.
+	if invoice.is_return:
 		return
 	if not any(item.get("sales_order") or item.get("delivery_note") for item in invoice.items):
 		record_discount_uses(invoice)
@@ -96,8 +110,7 @@ def record_uses_on_submit(sales_order, method=None):
 
 def record_discount_uses(sales_order, method=None):
 	# A use counts once; billing or returning it never changes it.
-	# //// Neoffice — a cancel or a deletion gives it back (release_discount_uses), and an amendment counts its own.
-	# //// Neoffice — the document is a sales order, or an invoice made straight at the desk.
+	# //// Neoffice — a cancel or a deletion gives it back (release_discount_uses); the document is an order or a desk invoice.
 	link = "sales_invoice" if sales_order.doctype == "Sales Invoice" else "sales_order"
 	amounts = {}
 	for allocation in get_allocations(sales_order):
@@ -185,6 +198,39 @@ def release_discount_uses(document, method=None):
 			.where((coupon.coupon_code == code) & (coupon.used > 0))
 		).run()
 	frappe.db.delete("Commera Discount Use", {"name": ("in", [row.name for row in rows])})
+
+
+# //// Neoffice — added: a till sale that is returned in full gives its uses back, as its cancellation does. A part of it
+# //// returned leaves them: the customer kept the rest, and with it the discount.
+def release_uses_on_full_return(invoice, method=None):
+	if not (invoice.get("is_return") and invoice.get("return_against")):
+		return
+	original = frappe.db.get_value(
+		"Sales Invoice", invoice.return_against, ["name", "is_pos", "docstatus"], as_dict=True
+	)
+	if (
+		not original
+		or not original.is_pos
+		or original.docstatus != 1
+		or not is_returned_in_full(original.name)
+	):
+		return
+	release_discount_uses(frappe._dict(doctype="Sales Invoice", name=original.name))
+
+
+def is_returned_in_full(invoice: str) -> bool:
+	sold = {}
+	for row in frappe.get_all("Sales Invoice Item", filters={"parent": invoice}, fields=["item_code", "qty"]):
+		sold[row.item_code] = sold.get(row.item_code, 0) + flt(row.qty)
+	returns = frappe.get_all(
+		"Sales Invoice", filters={"return_against": invoice, "is_return": 1, "docstatus": 1}, pluck="name"
+	)
+	returned = {}
+	for row in frappe.get_all(
+		"Sales Invoice Item", filters={"parent": ["in", returns or [""]]}, fields=["item_code", "qty"]
+	):
+		returned[row.item_code] = returned.get(row.item_code, 0) + abs(flt(row.qty))
+	return bool(sold) and all(flt(returned.get(item_code)) >= qty for item_code, qty in sold.items())
 
 
 @latest_committed_reads()

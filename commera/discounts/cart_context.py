@@ -82,6 +82,9 @@ def get_sale_states(doc, item_codes: list[str]) -> dict[str, bool]:
 
 def get_cart_context(doc) -> CartContext:
 	customer = doc.get("customer") or (doc.party_name if doc.get("quotation_to") == "Customer" else None)
+	# //// Neoffice — the till's customer of passage is nobody: what is kept for a customer does not reach it (discounts/till.py).
+	if doc.flags.commera_anonymous:
+		customer = None
 	return CartContext(
 		doc=doc,
 		payment_kind=get_payment_kind(doc),

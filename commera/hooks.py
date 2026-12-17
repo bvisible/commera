@@ -692,7 +692,8 @@ doc_events = {
 			"commera.paid_checkout.restore_accepted_addresses",
 		],
 		"on_submit": [
-			"commera.discounts.usage.record_uses_on_invoice",  # //// Neoffice — a sale billed at the desk
+			"commera.discounts.usage.record_uses_on_invoice",  # //// Neoffice — a sale billed at the desk or at the till
+			"commera.discounts.usage.release_uses_on_full_return",  # //// Neoffice — a till sale returned in full
 			"commera.utils.update_so_status_from_related_doc",
 			"commera.commera_loyalty.sales.on_invoice_submit",  # //// Neoffice — the gift cards of the sale
 			"commera.commera_loyalty.points_orders.hold_again",  # //// Neoffice — what is left to bill
@@ -1276,6 +1277,10 @@ website_components = [
 # //// Neoffice — the Builder's site header leads its cart, search and account to the shop: the bridge the Builder reads
 # //// (builder/shop_bridge.py).
 shop_chrome_bridge = "commera.shop_chrome.get_bridge"
+
+# //// Neoffice — the till prices a sale with the shop's own discounts: POS Next reads the functions this gives it
+# //// (discounts/till.py), and a site that has not switched Commera on does not see the hook (dormant.py).
+pos_next_shop_discounts = ["commera.discounts.till.get_provider"]
 
 # //// Neoffice — a site that has not switched Commera on (site_config `commera_active`) sees none of the hooks above.
 # See dormant.py. A hook added here is hidden the same way; nothing else to do.

@@ -44,6 +44,10 @@ def is_repriced(doc) -> bool:
 	amounts are the order's."""
 	if doc.flags.commera_discounts is not None:
 		return True
+	# //// Neoffice — a till sale that asked for the shop's discounts (discounts/till.py) is priced as a desk draft is;
+	# //// submitted, its amounts are the sale's. One that did not ask is left as the till made it.
+	if doc.flags.commera_till_priced:
+		return doc.docstatus == 0 and doc.doctype == "Sales Invoice" and not doc.get("is_return")
 	# //// Neoffice — the shop's rules are the ERP's, so the desk gets them too (is_desk_priced).
 	if is_storefront_cart(doc):
 		return doc.docstatus == 0

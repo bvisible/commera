@@ -142,6 +142,11 @@ def get_candidates(doc) -> list[Selection]:
 def get_unmet_reason(discount: ShopDiscount, cart) -> str | None:
 	if reason := discount.get_unmet_condition(cart):
 		return reason
+	# //// Neoffice — a first order and a use per customer cannot be told of a customer of passage (the till's, discounts/till.py).
+	if cart.doc.flags.commera_anonymous and (
+		discount.eligibility == "First Order" or discount.once_per_customer
+	):
+		return _("{0} needs a customer.").format(discount.title)
 	is_first = cart.doc.flags.commera_first_order
 	if discount.eligibility == "First Order" and not (
 		is_first if is_first is not None else is_first_order(cart)

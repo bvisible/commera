@@ -21826,3 +21826,18 @@ msgstr "Les couleurs s'affichent en pastilles. Les tailles ne créent pas de fic
 #: commera/commera_b2b/doctype/transfer_before_shipping_payment_settings/transfer_before_shipping_payment_settings.py
 msgid "The mode of payment {0} cannot draw the QR bill: it must be enabled, use a regular Swiss IBAN and have an account of the company {1}."
 msgstr "Le mode de paiement {0} ne peut pas générer la QR-facture : il doit être activé, utiliser un IBAN suisse ordinaire et disposer d'un compte de la société {1}."
+
+#: commera/discounts/till.py:202
+#, python-brace-format
+msgid "{0} cannot be combined with the other discounts of this sale."
+msgstr "Le code {0} ne peut pas être combiné aux autres remises de cette vente."
+
+#: commera/discounts/selection.py:147
+#, python-brace-format
+msgid "{0} needs a customer."
+msgstr "Le code {0} requiert un client."
+
+#: commera/discounts/till.py:201
+#, python-brace-format
+msgid "{0} takes nothing off this sale."
+msgstr "Le code {0} n'enlève rien à cette vente."
