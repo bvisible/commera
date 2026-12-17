@@ -19,6 +19,12 @@
   </a>
 </div>
 {% block storefront_footer %}
+{# //// Neoffice — one footer for the site: the Builder's site footer takes this one's place, as its header does.
+   //// The shop keeps its own where the Builder has none, and in the footer editor's preview of its own fields. #}
+{%- set builder_footer = render_site_footer() if render_site_footer is defined and not (preview_settings is defined and preview_settings) else "" -%}
+{% if builder_footer | trim %}
+{{ builder_footer }}
+{% else %}
 <footer class="bg-footer text-footer">
   <div class="max-w-7xl mx-auto px-6 md:px-10 mt-14 py-12">
     <div class="hidden items-start justify-start md:flex mb-12">
@@ -132,4 +138,6 @@
     </div>
   </div>
 </footer>
+{# //// Neoffice — closes the branch that keeps the shop's own footer #}
+{% endif %}
 {% endblock %}

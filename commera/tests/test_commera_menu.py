@@ -21,7 +21,7 @@ from commera.shop_data import get_header_data, get_storefront_menu
 from commera.store_frame import get_storefront_footer
 
 # //// Neoffice — see builder_header_support.py
-from commera.tests.builder_header_support import without_builder_header
+from commera.tests.builder_header_support import without_builder_chrome
 from commera.www import footer_editor_preview, navbar_editor_preview
 
 PREFIX = "Test CM"
@@ -380,8 +380,8 @@ class TestThemeMenuSlots(CommeraMenuTestCase):
 		)
 
 	def test_the_rendered_header_and_footer_show_the_menu_being_edited(self):
-		# //// Neoffice — the header read here is the shop's own, not the bar of the Builder that takes its place.
-		self.enterContext(without_builder_header())
+		# //// Neoffice — the header and footer read here are the shop's own, not the Builder's that take their place.
+		self.enterContext(without_builder_chrome())
 		header = self.site_menu((f"Tab {self.tag}", "/tab", ()))
 		footer = self.site_menu((f"Column {self.tag}", None, ((f"Link {self.tag}", "/link", ()),)))
 

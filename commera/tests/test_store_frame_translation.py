@@ -15,6 +15,9 @@ from commera.localization.content import CURRENT, translate
 from commera.sdk import shop
 from commera.shop_data import get_header_data
 from commera.tests import pick_test_menu
+
+# //// Neoffice — see builder_header_support.py
+from commera.tests.builder_header_support import without_builder_footer
 from commera.tests.test_content_translation import use_storefront_language
 from commera.tests.test_localization import use_storefront_languages
 
@@ -134,7 +137,9 @@ class TestStoreFrameTranslation(StoreFrameTestCase):
 
 	def test_the_footer_template_renders_translations_escaped(self):
 		register(MENU, self.returns.name, "title", "ar", "<b>الإرجاع</b>")
-		html = frappe.render_template(FOOTER_TEMPLATE, {"localization": resolve("/ar")[0]})
+		# //// Neoffice — the shop's own footer: the site's footer takes its place where one is configured
+		with without_builder_footer():
+			html = frappe.render_template(FOOTER_TEMPLATE, {"localization": resolve("/ar")[0]})
 
 		self.assertIn("مساعدة", html)
 		self.assertIn("><bdi>الشحن</bdi></a>", html)
