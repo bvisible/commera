@@ -2,6 +2,7 @@
 # //// provider gives pos_next is what the web cart and the desk give, and its limits hold.
 """A shop discount gives the same amount at the till as in the web cart and at the desk, and keeps its limits there."""
 
+import contextlib
 from unittest.mock import patch
 
 import frappe
@@ -376,6 +377,26 @@ class TestTillDiscounts(DiscountCodeTestCase):
 
 		self.assertEqual(self.till["shop_total"](invoice), 7.0)
 
+	@contextlib.contextmanager
+	def as_a_buyer_who_holds_no_role(self):
+		"""A real session of a user with no role, on every Frappe: upstream Frappe has no personas, so as_role would play Administrator."""
+		user = frappe.get_doc(
+			{
+				"doctype": "User",
+				"email": f"zz-buyer-{frappe.generate_hash(length=6)}@example.com",
+				"first_name": "ZZ Buyer",
+				"user_type": "Website User",
+				"send_welcome_email": 0,
+			}
+		).insert()
+		self.addCleanup(frappe.delete_doc, "User", user.name, force=True)
+		before = frappe.session.user
+		frappe.set_user(user.name)
+		try:
+			yield user.name
+		finally:
+			frappe.set_user(before)
+
 	def test_a_buyer_who_cannot_read_the_tax_template_still_gets_the_discount(self):
 		company = frappe.db.get_single_value("Commera Settings", "company")
 		account = frappe.db.get_value(
@@ -403,7 +424,7 @@ class TestTillDiscounts(DiscountCodeTestCase):
 		code = self.create_code(percentage=10)
 		cart = {**self.cart({self.shirt: 1}, codes=[code]), "taxes_and_charges": template.name}
 
-		with as_role("portal_customer", customer=self.customer.name):
+		with self.as_a_buyer_who_holds_no_role():
 			self.assertFalse(frappe.has_permission("Sales Taxes and Charges Template", "select"))
 			priced = self.till["price_cart"](cart)
 
