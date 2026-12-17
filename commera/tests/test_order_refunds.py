@@ -170,6 +170,18 @@ class TestOrderRefunds(IntegrationTestCase):
 		frappe.set_user(shopper)
 		self.addCleanup(frappe.set_user, "Administrator")
 
+	# //// Neoffice — a cancel pays out only what a provider gave back. Money nobody has sent back (a transfer,
+	# //// a payment the merchant recorded) stays the order's under a credit note: the merchant gives it back once
+	# //// it is sent, which is what this does for the shopper's cancel.
+	def cancel_and_give_back(self, order):
+		shopper = frappe.session.user
+		cancel_order(order.name)
+		frappe.set_user("Administrator")
+		self.act_as(COMMERA_ADMIN)
+		if get_sales_order_refund_status(order.name)["can_refund"]:
+			create_refund_payment_entry(order.name)
+		frappe.set_user(shopper)
+
 	# //// Neoffice — writing an order was enough to pay its money back.
 	def test_writing_an_order_is_not_enough_to_refund_it(self):
 		sales_order = self.make_paid_order()
@@ -617,7 +629,7 @@ class TestOrderRefunds(IntegrationTestCase):
 		self.pay_by_bank([create_sales_invoice(order, "COD", 0, None) for order in (first, second)])
 		self.act_as_shopper_of(first)
 
-		cancel_order(first.name)
+		self.cancel_and_give_back(first)  # //// Neoffice
 
 		self.assertEqual([flt(row.paid_amount) for row in self.refunds_for(first)], [flt(first.grand_total)])
 		self.act_as(COMMERA_ADMIN)
@@ -634,7 +646,7 @@ class TestOrderRefunds(IntegrationTestCase):
 		self.pay_by_bank([invoice])
 		self.act_as_shopper_of(first)
 
-		cancel_order(first.name)
+		self.cancel_and_give_back(first)  # //// Neoffice
 
 		notes = self.credit_notes_of(invoice.name)
 		self.assertEqual([flt(note.grand_total) for note in notes], [-flt(first.grand_total)])
@@ -753,7 +765,7 @@ class TestOrderRefunds(IntegrationTestCase):
 		status = get_sales_order_refund_status(second.name)
 		frappe.set_user("Administrator")
 		self.act_as_shopper_of(second)
-		cancel_order(second.name)
+		self.cancel_and_give_back(second)  # //// Neoffice
 
 		self.assertAlmostEqual(status["refundable_amount"], flt(second.grand_total))
 		self.assertEqual(
@@ -768,8 +780,8 @@ class TestOrderRefunds(IntegrationTestCase):
 		self.pay_orders_by_bank([first, second])
 		self.act_as_shopper_of(first, second)
 
-		cancel_order(first.name)
-		cancel_order(second.name)
+		self.cancel_and_give_back(first)  # //// Neoffice
+		self.cancel_and_give_back(second)  # //// Neoffice
 
 		self.assertEqual(
 			sorted(flt(row.paid_amount) for row in self.refunds_for(first)),
@@ -785,8 +797,8 @@ class TestOrderRefunds(IntegrationTestCase):
 		frappe.set_user("Administrator")
 		self.act_as_shopper_of(first, second)
 
-		cancel_order(second.name)
-		cancel_order(first.name)
+		self.cancel_and_give_back(second)  # //// Neoffice
+		self.cancel_and_give_back(first)  # //// Neoffice
 
 		self.assertEqual(
 			sorted(flt(row.paid_amount) for row in self.refunds_for(first)),
@@ -860,7 +872,7 @@ class TestOrderRefunds(IntegrationTestCase):
 		frappe.set_user("Administrator")
 		self.act_as_shopper_of(sales_order)
 
-		cancel_order(sales_order.name)
+		self.cancel_and_give_back(sales_order)  # //// Neoffice
 
 		self.assertEqual(sum(self.amounts_given_back(sales_order)), total)
 
@@ -870,7 +882,7 @@ class TestOrderRefunds(IntegrationTestCase):
 		invoice = self.bill_at_the_desk(sales_order)
 		self.act_as_shopper_of(sales_order)
 
-		cancel_order(sales_order.name)
+		self.cancel_and_give_back(sales_order)  # //// Neoffice
 
 		self.assertEqual(self.amounts_given_back(sales_order), [flt(sales_order.grand_total)])
 		self.assertEqual(flt(frappe.db.get_value("Sales Invoice", invoice.name, "outstanding_amount")), 0)
@@ -895,7 +907,7 @@ class TestOrderRefunds(IntegrationTestCase):
 		self.amend("Sales Invoice", invoice_of(sales_order))
 		self.act_as_shopper_of(sales_order)
 
-		cancel_order(sales_order.name)
+		self.cancel_and_give_back(sales_order)  # //// Neoffice
 
 		self.assertEqual(self.amounts_given_back(sales_order), [flt(sales_order.grand_total)])
 
@@ -925,7 +937,7 @@ class TestOrderRefunds(IntegrationTestCase):
 
 		frappe.set_user("Administrator")
 		self.act_as_shopper_of(sales_order)
-		cancel_order(sales_order.name)  # the rest, and only the rest, goes back
+		self.cancel_and_give_back(sales_order)  # //// Neoffice — the rest, and only the rest, goes back
 
 		self.assertEqual(sum(self.amounts_given_back(sales_order)), flt(sales_order.grand_total))
 
@@ -982,7 +994,7 @@ class TestOrderRefunds(IntegrationTestCase):
 		self.amend("Sales Invoice", invoice.name)
 		self.act_as_shopper_of(sales_order)
 
-		cancel_order(sales_order.name)
+		self.cancel_and_give_back(sales_order)  # //// Neoffice
 
 		self.assertEqual(self.amounts_given_back(sales_order), [flt(sales_order.grand_total)])
 
@@ -1012,7 +1024,7 @@ class TestOrderRefunds(IntegrationTestCase):
 		self.bill_at_the_desk(sales_order)
 		self.act_as_shopper_of(sales_order)
 
-		cancel_order(sales_order.name)
+		self.cancel_and_give_back(sales_order)  # //// Neoffice
 
 		self.assertEqual(self.amounts_given_back(sales_order), [flt(sales_order.grand_total)])
 
@@ -1070,9 +1082,10 @@ class TestOrderRefunds(IntegrationTestCase):
 		asked = self.amounts_asked_to_the_provider()
 		self.act_as_shopper_of(first)
 
-		cancel_order(first.name)
+		self.cancel_and_give_back(first)  # //// Neoffice
 
-		self.assertEqual(asked, [flt(second.grand_total) / 2])
+		# //// Neoffice — asked at the cancel and again at the merchant's refund (no provider holds this money).
+		self.assertEqual(set(asked), {flt(second.grand_total) / 2})
 		self.assertEqual(
 			[flt(row.paid_amount) for row in self.refunds_for(first)], [flt(second.grand_total) / 2]
 		)
@@ -1211,7 +1224,7 @@ class TestOrderRefunds(IntegrationTestCase):
 		)[0]
 		capture_name = get_order_payments(sales_order.name)[0].name
 
-		cancel_order(sales_order.name)
+		self.cancel_and_give_back(sales_order)  # //// Neoffice
 
 		# //// Neoffice — the invoice stays, a credit note undoes it, and ERPNext closes the order.
 		order_row = frappe.db.get_value(
@@ -1242,15 +1255,23 @@ class TestOrderRefunds(IntegrationTestCase):
 	def test_the_customer_owes_nothing_after_a_cancelled_paid_order(self):
 		sales_order = self.make_paid_order()
 
+		# //// Neoffice — the books of the customer, read twice: after the cancel, then after the merchant's refund.
+		def owed_by_the_customer() -> float:
+			ledger = frappe.get_all(
+				"GL Entry",
+				filters={"party_type": "Customer", "party": sales_order.customer, "is_cancelled": 0},
+				fields=["debit", "credit"],
+			)
+			self.assertTrue(ledger)
+			return sum(flt(row.debit) - flt(row.credit) for row in ledger)
+
 		cancel_order(sales_order.name)
 
-		ledger = frappe.get_all(
-			"GL Entry",
-			filters={"party_type": "Customer", "party": sales_order.customer, "is_cancelled": 0},
-			fields=["debit", "credit"],
-		)
-		self.assertTrue(ledger)
-		self.assertAlmostEqual(sum(flt(row.debit) - flt(row.credit) for row in ledger), 0)
+		# //// Neoffice — the money nobody has sent back is the shop's debt, in the customer's account, until it is.
+		self.assertAlmostEqual(owed_by_the_customer(), -flt(sales_order.grand_total))
+		self.act_as(COMMERA_ADMIN)
+		create_refund_payment_entry(sales_order.name)
+		self.assertAlmostEqual(owed_by_the_customer(), 0)
 
 	def test_an_order_being_packed_is_refused_before_any_refund(self):
 		sales_order = self.make_paid_order()
@@ -1401,7 +1422,7 @@ class TestOrderRefunds(IntegrationTestCase):
 		with acting_as("head_accountant"):  # the merchant ties it to its invoice
 			refunds.set_against(invoice.name, entry)
 		self.act_as_shopper_of(sales_order)
-		cancel_order(sales_order.name)
+		self.cancel_and_give_back(sales_order)  # //// Neoffice
 
 		self.assertEqual(self.amounts_given_back(sales_order), [flt(sales_order.grand_total)])
 
@@ -1477,7 +1498,7 @@ class TestOrderRefunds(IntegrationTestCase):
 		)  # untouched
 		self.act_as_shopper_of(sales_order)
 
-		cancel_order(sales_order.name)
+		self.cancel_and_give_back(sales_order)  # //// Neoffice
 
 		self.assertEqual(self.amounts_given_back(sales_order), [flt(sales_order.grand_total)])
 

@@ -11,15 +11,17 @@ from frappe.tests import IntegrationTestCase
 from frappe.utils import add_days, getdate
 from frappe.utils.data import flt
 
+from commera import refunds  # //// Neoffice
 from commera.api.admin.fulfilment import record_payment
 from commera.api.admin.payments import save_payment_integration
-from commera.api.orders import cancel_order  # //// Neoffice
+from commera.api.orders import cancel_order, create_refund_payment_entry, get_refund_status  # //// Neoffice
 from commera.api.payments import (
 	get_checkout_payment_methods,
 	open_checkout,
 	resolve_checkout_payment,
 )
 from commera.commera_b2b import offline, terms
+from commera.commera_b2b.customizations import SALES_ORDER_FIELD  # //// Neoffice
 from commera.commera_payment_gateways.connectors import get_connector_class, get_connector_doctypes
 from commera.notifications import get_order_attachments
 from commera.shop_themes.orders_view import build_order_detail_view
@@ -369,10 +371,20 @@ class TestOfflineOrderPapers(OfflineCase):
 		frappe.set_user("Administrator")
 
 		self.assertEqual(frappe.db.get_value("Sales Order", order.name, "docstatus"), 2)
+		# No provider holds this money: the cancel does not pay it out, nobody has sent it back yet.
 		filters = {"payment_type": "Pay", "docstatus": 1, "reference_no": payment.reference_no}
-		self.assertTrue(frappe.db.exists("Payment Entry", filters))
+		self.assertFalse(frappe.db.exists("Payment Entry", filters))
 		# ERPNext detaches the money first, which puts the request back to « Requested »: no order, no request.
 		self.assertEqual(self.request_status(order), "Cancelled")
+		# It stays the order's, for the merchant to give back once the transfer back is made.
+		status = get_refund_status(order.name)
+		self.assertTrue(status["can_refund"])
+		self.assertAlmostEqual(status["refundable_amount"], payment.paid_amount)
+		frappe.set_user(make_staff())
+		create_refund_payment_entry(order.name)
+		frappe.set_user("Administrator")
+		self.assertTrue(frappe.db.exists("Payment Entry", filters))
+		self.assertFalse(get_refund_status(order.name)["can_refund"])
 
 	def request_status(self, order) -> str:
 		return frappe.db.get_value("Payment Request", self.request_of(order), "status")
@@ -407,6 +419,44 @@ class TestOfflineOrderPapers(OfflineCase):
 		frappe.set_user("Administrator")
 
 		self.assertEqual(self.request_status(order), "Cancelled")
+
+	def money_paid_out(self, order) -> list[str]:
+		filters = {"payment_type": "Pay", "docstatus": 1, SALES_ORDER_FIELD: order.name}
+		return frappe.get_all("Payment Entry", filters, pluck="name")
+
+	def test_cancelling_a_paid_transfer_order_credits_it_and_sends_nothing_back_by_itself(self):
+		_result, order = self.check_out(TRANSFER)
+		total = flt(order.rounded_total or order.grand_total)
+		frappe.set_user(make_staff())
+		record_payment(order.name, total, "Wire Transfer")
+		invoices = refunds.get_invoices(order.name)
+		frappe.set_user(self.shopper)
+		with patch("commera.api.orders.fire_order_refunded") as fired:
+			cancel_order(order.name)
+		frappe.set_user("Administrator")
+
+		# The books are right: the invoice is credited, and no money has left the bank that did not leave it.
+		notes = frappe.get_all(
+			"Sales Invoice",
+			{"is_return": 1, "docstatus": 1, "return_against": ["in", invoices]},
+			["name", "outstanding_amount"],
+		)
+		self.assertEqual(len(notes), 1)
+		self.assertAlmostEqual(notes[0].outstanding_amount, -total, places=2)
+		self.assertEqual(self.money_paid_out(order), [])
+		fired.assert_not_called()  # the shopper is not told « refunded » about money that is still there
+		# The merchant gives it back when the transfer back is made.
+		status = get_refund_status(order.name)
+		self.assertTrue(status["can_refund"])
+		self.assertAlmostEqual(status["refundable_amount"], total, places=2)
+		frappe.set_user(make_staff())
+		with patch("commera.api.orders.fire_order_refunded") as fired:
+			create_refund_payment_entry(order.name)
+		frappe.set_user("Administrator")
+		self.assertEqual(len(self.money_paid_out(order)), 1)
+		self.assertEqual(frappe.db.get_value("Sales Invoice", notes[0].name, "outstanding_amount"), 0)
+		self.assertFalse(get_refund_status(order.name)["can_refund"])
+		fired.assert_called_once()
 
 	def test_an_account_order_is_paid_with_its_invoice_not_from_its_page(self):
 		_result, order = self.check_out(ACCOUNT)

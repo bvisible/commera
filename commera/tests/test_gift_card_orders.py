@@ -245,11 +245,13 @@ class TestGiftCardAsPayment(GiftCardOrderCase):
 		self.cancel_as_its_shopper(order)
 
 		self.assertEqual(balance_of(card), 30)
-		refunded = frappe.get_all(
-			"Payment Entry",
-			filters={"party": order.customer, "payment_type": "Pay", "docstatus": 1},
-			pluck="paid_amount",
-		)
+		paid_out = {"party": order.customer, "payment_type": "Pay", "docstatus": 1}
+		# //// Neoffice — no provider holds the money part: nobody has sent it back yet, the merchant does.
+		self.assertEqual(frappe.get_all("Payment Entry", filters=paid_out, pluck="paid_amount"), [])
+		frappe.set_user(make_staff())
+		create_refund_payment_entry(order.name)
+		frappe.set_user("Administrator")
+		refunded = frappe.get_all("Payment Entry", filters=paid_out, pluck="paid_amount")
 		self.assertEqual([flt(amount, 2) for amount in refunded], [flt(self.total() - 30, 2)])
 		self.assert_nothing_left_open(order)
 

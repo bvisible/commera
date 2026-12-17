@@ -76,8 +76,11 @@ def cancel_held_order(order_id: str):  # //// Neoffice — upstream's cancel_ord
 		# The on_cancel hook only enqueues this, so the page would reload onto the old status.
 		update_sales_order_ecommerce_status(order_id)
 
-		if money:
-			submit_refund_payment_entry(order_id, *money, provider_refund)  # //// Neoffice
+		# //// Neoffice — what a provider gave back is booked as paid out at once. Money nobody has sent back (a
+		# //// transfer, cash) stays this order's, for the merchant to give back once it is sent: unless the order can
+		# //// no longer find it (a transfer that paid several orders is detached from the cancelled one).
+		if money and (provider_refund or not get_refund_status(order_id)["can_refund"]):
+			submit_refund_payment_entry(order_id, *money, provider_refund)
 	except Exception as error:
 		# A refusal from the order's own cancel (an app's before_cancel) is meant for the user, not a bug.
 		if not (cancelling and isinstance(error, frappe.ValidationError)):
@@ -115,7 +118,8 @@ def cancel_by_credit_note(order_doc, money: tuple | None):
 
 	with system_user_session():
 		refunds.credit_the_rest(order_id)
-	if money:
+	# //// Neoffice — the credit note waits for the money that nobody has sent back: a provider's is booked at once.
+	if provider_refund:
 		submit_refund_payment_entry(order_id, *money, provider_refund)
 	with system_user_session():
 		refunds.void_payment_requests(order_id)  # //// Neoffice
@@ -153,6 +157,17 @@ def build_refund_payment_entry(order_id: str, amount: float | None = None) -> st
 	# //// written, and only once what it would pay is known to be bookable.
 	refunds.require_no_loose_money(frappe.get_doc("Sales Order", order_id))  # //// Neoffice — tied first
 	capture, refund_amount = get_refund_plan(order_id, amount)
+	# //// Neoffice — a cancelled order gives back what its credit notes owe: on an invoice shared with another
+	# //// order, a part of the money received is that other order's.
+	order_row = frappe.db.get_value(
+		"Sales Order", order_id, ["docstatus", "status", "custom_ecommerce_status"], as_dict=True
+	)
+	ended = order_row.status == "Closed" or refunds.is_cancelled(order_row)
+	if amount is None and refunds.get_invoices(order_id) and ended:
+		with system_user_session():
+			refund_amount = min(refund_amount, refunds.get_credit_to_give(order_id))
+		if refund_amount <= refunds.CENT:
+			frappe.throw(_("This order cannot be refunded."))
 	full = is_full_refund(order_id, refund_amount, capture)
 	if refunds.get_invoices(order_id):
 		with system_user_session():
