@@ -268,13 +268,39 @@ def get_pages_selling(pages: list, item_code: str, keep_if_another_is_online: bo
 
 def has_own_content(name: str) -> bool:
 	"""Whether this Website Item says something that replaces what is set on the store's screens."""
-	website_item = frappe.get_doc("Website Item", name)
-	if any(website_item.get(field) for field in OWN_CONTENT_FIELDS):
-		return True
-	if any(website_item.get(table) for table in OWN_CONTENT_TABLES):
-		return True
-	description = frappe.db.get_value("Item", website_item.item_code, "description")
-	return bool(website_item.description) and website_item.description != description
+	return bool(get_with_own_content([name]))
+
+
+def get_with_own_content(names: list) -> list:
+	"""The ones among these that say something of their own, in the same order, read in a few queries."""
+	if not names:
+		return []
+	meta = frappe.get_meta("Website Item")
+	fields = [field for field in OWN_CONTENT_FIELDS if meta.has_field(field)]
+	rows = {
+		row.name: row
+		for row in frappe.get_all(
+			"Website Item",
+			filters={"name": ["in", names]},
+			fields=["name", "item_code", "description", *fields],
+		)
+	}
+	with_tables = set()
+	for table in OWN_CONTENT_TABLES:
+		if field := meta.get_field(table):
+			filters = {"parent": ["in", names], "parenttype": "Website Item", "parentfield": table}
+			with_tables.update(frappe.get_all(field.options, filters=filters, pluck="parent"))
+	codes = [row.item_code for row in rows.values()]
+	of_items = dict(
+		frappe.get_all("Item", filters={"name": ["in", codes]}, fields=["name", "description"], as_list=True)
+	)
+
+	def says_something(row):
+		if row.name in with_tables or any(row.get(field) for field in fields):
+			return True
+		return bool(row.description) and row.description != of_items.get(row.item_code)
+
+	return [name for name in names if name in rows and says_something(rows[name])]
 
 
 def copy_to_website_item(item_code: str, before: dict, after: dict) -> None:

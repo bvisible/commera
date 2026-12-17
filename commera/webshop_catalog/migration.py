@@ -33,7 +33,9 @@ from commera.shipping.pricing import get_enabled_services
 from commera.shipping.rule_services import create_missing_rule_services
 from commera.storefront_cache import bump_catalog, bump_theme
 from commera.utils import DEFAULT_PAGE_SIZE, PAGE_SIZE_OPTIONS, get_fulfilment_status
-from commera.webshop_catalog import content, coupons, listing, preflight, ranking, slug, trust
+
+# //// Neoffice — website_items: what a Website Item says on its own (fill_from_variants).
+from commera.webshop_catalog import content, coupons, listing, preflight, ranking, slug, trust, website_items
 
 # //// Neoffice — "shipping": the shop's Shipping Rules become its delivery options.
 STEPS = (
@@ -753,6 +755,7 @@ def apply_page_data(product_codes: list, journal: dict | None = None, is_run: bo
 
 def get_website_rows(product_codes: list) -> dict[str, dict]:
 	"""The published Website Item of each product (its first published variant's when it has none)."""
+	# //// Neoffice — what the product's own sheet leaves empty comes from its variants', see fill_from_variants.
 	if not product_codes or not frappe.db.exists("DocType", "Website Item"):
 		return {}
 	meta = frappe.get_meta("Website Item")
@@ -776,18 +779,42 @@ def get_website_rows(product_codes: list) -> dict[str, dict]:
 		variant_rows = {
 			code: by_code[code] for code, parent in variants.items() if parent == product and code in by_code
 		}
-		row = by_code.get(product) or next(
-			iter(sorted(variant_rows.values(), key=lambda found: found.name)), None
-		)
+		ordered = sorted(variant_rows.values(), key=lambda found: found.name)  # //// Neoffice
+		row = by_code.get(product) or next(iter(ordered), None)
 		if not row:
 			continue
 		row["variant_rows"] = variant_rows
 		row["children"] = {
 			field: get_child_rows(row.name, field, doctype) for field, doctype in CHILD_TABLES.items()
 		}
+		if row.item_code == product:
+			fill_from_variants(row, ordered)  # //// Neoffice
 		row["website_item_groups"] = row["children"]["website_item_groups"]
 		rows[product] = row
 	return rows
+
+
+# //// Neoffice — added: webshop makes the template's sheet, empty, when a variant is published first.
+def fill_from_variants(row: dict, variant_rows: list):
+	"""What the product's own Website Item leaves empty is read from its first published variant that says it."""
+	if not variant_rows:
+		return
+	for field in website_items.OWN_CONTENT_FIELDS:
+		source = next((found for found in variant_rows if found.get(field)), None)
+		if row.get(field) or not source:
+			continue
+		row[field] = source[field]
+		if field == "website_image":
+			row["website_image_alt"], row["image_focus"] = (
+				source.get("website_image_alt"),
+				source.get("image_focus"),
+			)
+	# No description here: the sheet's is fetched from its item at every save.
+	for table in website_items.OWN_CONTENT_TABLES:
+		if row["children"].get(table):
+			continue
+		filled = (get_child_rows(found.name, table, CHILD_TABLES[table]) for found in variant_rows)
+		row["children"][table] = next((rows for rows in filled if rows), [])
 
 
 def get_child_rows(parent: str, field: str, doctype: str) -> list:

@@ -50,15 +50,21 @@ def sync_product(product: str) -> dict:
 
 
 def get_website_item(product: str) -> str | None:
-	"""The published Website Item the product follows (its own, else its first variant's), for the seller's screen."""
+	"""The published Website Item the product's content comes from, for the seller's screen: its own, else the first
+	variant's; when its own says nothing, the first that says something (migration.fill_from_variants)."""
 	if not frappe.db.exists("DocType", "Website Item"):
 		return None
+	names = []
 	for codes in ([product], frappe.get_all("Item", filters={"variant_of": product}, pluck="name")):
-		if name := frappe.db.get_value(
-			"Website Item", {"item_code": ["in", codes], "published": 1}, "name", order_by="name asc"
-		):
-			return name
-	return None
+		if codes:
+			names += frappe.get_all(
+				"Website Item",
+				filters={"item_code": ["in", codes], "published": 1},
+				pluck="name",
+				order_by="name asc",
+			)
+	said = website_items.get_with_own_content(names)
+	return next(iter(said or names), None)
 
 
 def withdraw(product: str) -> int:
