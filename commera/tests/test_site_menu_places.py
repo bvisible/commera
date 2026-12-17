@@ -37,6 +37,9 @@ class TestShopMenuPlaces(IntegrationTestCase):
 	@contextmanager
 	def without_site_menus(self):
 		"""This bench as the Builder upstream leaves it: its places pointed again, as an install or a migrate does."""
+		# a bench without site menus never put one in a place: what an install on ours left there is put aside
+		frappe.db.set_single_value(THEME_SETTINGS, {"header_menu": None, "footer_menu": None})
+		frappe.clear_document_cache(THEME_SETTINGS, THEME_SETTINGS)
 		with patch.object(site_menus, "has_site_menus", return_value=False):
 			site_menus.point_places_at_menus()
 			yield

@@ -758,6 +758,9 @@ class TestCategories(MigrationCase):
 
 	def test_the_menu_is_made_for_the_site_too_and_rolling_back_removes_it(self):
 		# //// Neoffice — the shop's menus are the site's: the one made here is edited in the site editor
+		# //// Neoffice — the Builder upstream has no site menus: nothing to make there
+		if not frappe.db.exists("DocType", "Site Menu"):
+			self.skipTest("the Builder installed here has no site menus")
 		for left in self.get_menu():  # one an earlier run left would be reused, not made
 			delete_subtree(left.name)
 		before = len(self.get_site_menus())
