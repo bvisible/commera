@@ -238,6 +238,13 @@ FIELDS = {
 				"insert_after": "custom_infinite_scroll",
 				"description": "Where the shop's product lists show their filters: as pills above the products, in a column beside them, or in a drawer a button opens.",
 			},
+			{
+				"fieldname": "custom_shown_filters",
+				"fieldtype": "Small Text",
+				"label": "Filters Shown",
+				"insert_after": "custom_filters_layout",
+				"description": "The filters the lists show, one per line and in this order: categories, size, colour, brand, tags, in stock, second-hand, price. Leave it empty to show them all.",
+			},
 		]
 	},
 	"videos": {"Item": BLOCKS_FIELDS},

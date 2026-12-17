@@ -119,7 +119,8 @@ class Listing:
 				"name": labels[key],
 				"values": [self.get_filter_value(key, facet) for facet in facets.get(key, [])],
 			}
-			for key in FILTER_KEYS
+			# //// Neoffice — the merchant's list of filters decides which boxes show, and in what order.
+			for key in filter_layout.get_shown_facet_keys()
 			if facets.get(key)
 		]
 

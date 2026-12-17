@@ -15,10 +15,12 @@ from commera.builder_themes.recipes import get_recipes
 from commera.builder_themes.renderer import BuilderThemePageRenderer
 from commera.builder_themes.theme import create_builder_theme
 from commera.localization.routing import localize_request
+from commera.shop_themes.render import render_themed_template
 from commera.storefront_cache import bump_epochs
 from commera.tests.test_product_details import ProductDetailPriceTestCase
 from commera.tests.test_tag_facet import DOMAINS, PRODUCT, TagCase
 from commera.tests.webshop_catalog_support import IsolatedOnboarding
+from commera import sdk
 from commera.webshop_catalog import filter_layout
 from commera.webshop_catalog.fields import install_fields
 
@@ -333,3 +335,224 @@ class TestBuilderListingPage(ProductDetailPriceTestCase):
 
 		self.assertNotIn("<aside", html)
 		self.assertIn(">Filters</summary>", html)
+
+
+def set_shown_filters(text):
+	"""The merchant's list of filters, as typed in Commera Settings."""
+	frappe.db.set_single_value("Commera Settings", filter_layout.FILTERS_FIELD, text)
+	frappe.clear_document_cache("Commera Settings", "Commera Settings")
+	bump_epochs(*DOMAINS, "prices", "shop", immediate=True)
+
+
+EVERY_FILTER = ["category", "sizes", "colors", "brands", "tags", "in_stock", "condition", "price"]
+
+
+class TestShownFilters(IsolatedOnboarding):
+	@classmethod
+	def setUpClass(cls):
+		super().setUpClass()
+		install_fields("listing")
+		frappe.db.commit()
+
+	def setUp(self):
+		super().setUp()
+		self.addCleanup(set_shown_filters, "")
+
+	def test_a_shop_that_never_chose_shows_every_filter_as_it_always_did(self):
+		set_shown_filters("")
+
+		self.assertEqual(filter_layout.get_shown_filters(), EVERY_FILTER)
+
+	def test_the_merchant_lists_the_filters_he_wants_in_his_order(self):
+		set_shown_filters("price\ntags\nsizes")
+
+		self.assertEqual(filter_layout.get_shown_filters(), ["price", "tags", "sizes"])
+
+	def test_a_word_that_names_no_filter_is_ignored_and_a_filter_is_listed_once(self):
+		set_shown_filters("Tags, tags\nnonsense\n  PRICE  \n\n")
+
+		self.assertEqual(filter_layout.get_shown_filters(), ["tags", "price"])
+
+	def test_the_names_a_merchant_would_write_are_understood(self):
+		set_shown_filters("Categories\nColours\nIn stock\nSecond-hand\nBrand\nSize")
+
+		self.assertEqual(
+			filter_layout.get_shown_filters(),
+			["category", "colors", "in_stock", "condition", "brands", "sizes"],
+		)
+
+	def test_the_words_of_the_shop_languages_are_understood(self):
+		# Written backwards: a word that is not understood would give every filter, in today's order.
+		for text in (
+			"Prix\nOccasion\nEn stock\nÉtiquettes\nMarque\nCouleur\nTaille\nCatégories",
+			"Preis\nGebraucht\nAuf Lager\nSchlagwörter\nMarke\nFarbe\nGrösse\nKategorien",
+			"Prezzo\nUsato\nDisponibile\nEtichette\nMarca\nColore\nTaglia\nCategorie",
+		):
+			with self.subTest(text=text.split("\n")[0]):
+				set_shown_filters(text)
+
+				self.assertEqual(filter_layout.get_shown_filters(), EVERY_FILTER[::-1])
+
+	def test_a_list_with_no_known_filter_shows_every_filter(self):
+		set_shown_filters("nonsense\nanother one")
+
+		self.assertEqual(filter_layout.get_shown_filters(), EVERY_FILTER)
+
+	def test_a_list_of_boxes_the_products_do_not_offer_is_left_out(self):
+		groups = filter_layout.get_facet_groups({"tags": [{"value": "a", "count": 1}], "sizes": []})
+		set_shown_filters("sizes\nprice\ntags")
+
+		items = filter_layout.get_filter_items(groups)
+
+		self.assertEqual([item["key"] for item in items], ["price", "tags"])
+		self.assertEqual(items[1]["group"]["options"], [{"value": "a", "count": 1}])
+
+
+class TestShownFiltersPage(TagCase):
+	@classmethod
+	def setUpClass(cls):
+		super().setUpClass()
+		install_fields("listing")
+		frappe.db.commit()
+
+	def setUp(self):
+		super().setUp()
+		self.tag(self.summer, PRODUCT, self.variant.name)
+		self.tag(self.sale, PRODUCT, self.second.name)
+		self.addCleanup(set_shown_filters, "")
+		self.addCleanup(set_layout, "")
+
+	shop_page = TestFiltersLayoutPage.shop_page
+	get_aside = TestFiltersLayoutPage.get_aside
+
+	def get_pills(self, html):
+		form = re.search(r'<form id="listing-filters".*?</form>', html, re.S).group(0)
+		return re.findall(r'data-filter="([a-z_]+)"', form)
+
+	def test_the_pills_show_the_chosen_filters_in_the_chosen_order(self):
+		set_shown_filters("price\ntags")
+
+		pills = self.get_pills(self.shop_page("top"))
+
+		self.assertEqual(pills, ["price", "tags"])
+
+	def test_the_pills_are_those_of_today_when_nothing_is_chosen(self):
+		set_shown_filters("")
+
+		pills = self.get_pills(self.shop_page("top"))
+
+		self.assertEqual(pills, ["sizes", "colors", "tags", "price"])
+
+	def test_the_side_column_follows_the_same_choice(self):
+		set_shown_filters("tags\nin_stock")
+
+		aside = self.get_aside(self.shop_page("side_and_top"))
+
+		self.assertEqual(re.findall(r'data-side-filter="([a-z_]+)"', aside), ["tags", "in_stock"])
+		self.assertNotIn('name="min"', aside)
+
+	def test_a_filter_the_merchant_left_out_is_still_applied_from_the_address(self):
+		set_shown_filters("price")
+
+		html = self.shop_page("top", tags=self.summer)
+
+		self.assertEqual(self.get_pills(html), ["price"])
+		self.assertIn(self.summer, html)
+		self.assertRegex(html, r"\b1 products?\b")
+
+
+class TestBuilderShownFilters(TagCase):
+	@classmethod
+	def setUpClass(cls):
+		super().setUpClass()
+		install_fields("listing")
+		frappe.db.commit()
+
+	def setUp(self):
+		super().setUp()
+		self.tag(self.summer, PRODUCT, self.variant.name)
+		self.addCleanup(set_shown_filters, "")
+
+	def test_the_builder_list_offers_the_chosen_filters_it_has(self):
+		set_shown_filters("price\ntags")
+
+		names = [group["name"] for group in get_data_for(PRODUCT_LISTING, {})["filters"]]
+
+		self.assertEqual(names, ["Product tags"])
+
+	def test_the_builder_list_has_no_boxes_when_none_of_its_filters_is_chosen(self):
+		set_shown_filters("price")
+
+		self.assertEqual(get_data_for(PRODUCT_LISTING, {})["filters"], [])
+
+
+COLUMN_SETTINGS = ("main_collection", "main_search")
+
+
+def read_section(name):
+	import json
+	from pathlib import Path
+
+	path = (
+		Path(filter_layout.__file__).parents[1] / "themes" / "commera_standard" / "sections" / f"{name}.json"
+	)
+	return {setting["id"]: setting for setting in json.loads(path.read_text())["settings"]}
+
+
+class TestProductsPerRow(IsolatedOnboarding):
+	def test_a_merchant_picks_two_to_five_a_row_on_a_desktop_and_one_or_two_on_a_phone(self):
+		for name in COLUMN_SETTINGS:
+			with self.subTest(section=name):
+				settings = read_section(name)
+
+				self.assertEqual(settings["columns"]["options"], ["2", "3", "4", "5"])
+				self.assertEqual(settings["columns_mobile"]["options"], ["1", "2"])
+				self.assertEqual(settings["columns_mobile"]["default"], "2")
+
+	def render_grid(self, columns, columns_mobile):
+		facets = {"sizes": [], "colors": [], "brands": [], "tags": [], "condition": [], "price": {"max": 0}}
+		context = {
+			"commera": sdk,
+			"section": frappe._dict(
+				settings=frappe._dict(
+					show_filters=1, show_sort=1, columns=columns, columns_mobile=columns_mobile
+				)
+			),
+			"filters_layout": "top",
+			"filters_layout_flags": filter_layout.get_layout_flags("top"),
+			"facet_groups": [],
+			"filter_items": filter_layout.get_filter_items([]),
+			"listing": {"facets": facets, "products": [], "page": 1},
+			"selected": frappe._dict(sizes=[], colors=[], brands=[], tags=[], min=None, max=None),
+			"chips": [],
+			"swatches": None,
+			"theme": frappe._dict(),
+			"query": "",
+			"last_page": 1,
+			"page_url": lambda page: "/products",
+		}
+		html = render_themed_template("theme://components/product_grid.html", context)
+		return re.search(r'<div data-product-grid class="([^"]*)"', html).group(1).split()
+
+	def test_the_grid_has_the_columns_of_the_section(self):
+		for columns, expected in (
+			("2", ["md:grid-cols-2"]),
+			("3", ["md:grid-cols-3"]),
+			("4", ["md:grid-cols-3", "xl:grid-cols-4"]),
+			("5", ["md:grid-cols-3", "lg:grid-cols-4", "xl:grid-cols-5"]),
+		):
+			with self.subTest(columns=columns):
+				classes = self.render_grid(columns, "2")
+
+				self.assertTrue(set(expected) <= set(classes), classes)
+				self.assertNotIn("grid-cols-1", classes)
+
+	def test_the_grid_has_the_columns_of_a_phone(self):
+		self.assertIn("grid-cols-1", self.render_grid("4", "1"))
+		self.assertIn("grid-cols-2", self.render_grid("4", "2"))
+
+	def test_a_section_saved_before_the_setting_existed_keeps_two_on_a_phone(self):
+		classes = self.render_grid("4", None)
+
+		self.assertIn("grid-cols-2", classes)
+		self.assertIn("xl:grid-cols-4", classes)

@@ -105,6 +105,8 @@ def get_context(context):
 
 	context.brand_page = get_brand_of_listing(context)  # //// Neoffice
 	context.facet_groups = filter_layout.get_facet_groups(context.listing["facets"])  # //// Neoffice
+	# //// Neoffice — the filters the merchant shows, in his order, for the pills and the side column.
+	context.filter_items = filter_layout.get_filter_items(context.facet_groups)
 	context.update(get_category_menu(context))  # //// Neoffice
 	if not context.listing["products"] or (form.get("category") and not context.collection):
 		context.skip_ssr_cache = True

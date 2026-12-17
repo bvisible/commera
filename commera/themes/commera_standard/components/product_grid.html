@@ -5,8 +5,6 @@
 {% from "components/macros/filter_blocks.html" import facet_rows, category_links, in_stock_box, condition_box, price_fields with context %}{#- //// Neoffice — the boxes, drawn once for the pills and the side column. #}
 {% set facets = listing.facets %}
 {% set from_handle = "" if query else (subcollection or collection or {}).handle %}
-{#- //// Neoffice — the lists of boxes (sizes, colours, brands and the tags of the visible products, webshop_catalog/tag_facet.py) come from filter_layout.py, the same for the pills and the side column. #}
-{% set facet_filters = facet_groups %}
 {#- //// Neoffice — where the filters sit is the merchant's choice (Commera Settings, webshop_catalog/filter_layout.py): the pills on top, a side column beside the products (a drawer on a phone), or a drawer a button opens. #}
 {% set flags = filters_layout_flags %}
 {% set has_top = section.settings.show_filters and flags.top %}
@@ -30,24 +28,36 @@
 		<button type="button" @click="drawer = false" class="icon-button" aria-label="{{ _('Close') }}">{{ icon("close") }}</button>
 	</div>
 	{% endif %}
+	{#- //// Neoffice — the column follows the merchant's list of filters, in his order (filter_layout.get_filter_items). #}
+	{% for item in filter_items %}
+	{% if item.key == "category" %}
 	{% if category_rows %}
 	<section data-side-filter="category" class="border-b border-outline-gray-2 py-4 first:pt-0">
 		<h2 class="px-2.5 pb-1 text-md font-medium text-ink-gray-9">{{ _("Categories") }}</h2>
 		<div class="max-h-72 overflow-y-auto">{{ category_links(category_rows, category_all_url, collection) }}</div>
 	</section>
 	{% endif %}
-	{% for group in facet_filters %}
-	<section data-side-filter="{{ group.key }}" class="border-b border-outline-gray-2 py-4 first:pt-0">
-		<h2 class="px-2.5 pb-1 text-md font-medium text-ink-gray-9">{{ group.label }}</h2>
-		<div class="max-h-72 overflow-y-auto">{{ facet_rows(group.key, group.options, selected, swatches, true) }}</div>
+	{% elif item.group %}
+	{#- //// Neoffice — a list of boxes (sizes, colours, brands, tags), by its key. #}
+	<section data-side-filter="{{ item.group.key }}" class="border-b border-outline-gray-2 py-4 first:pt-0">
+		<h2 class="px-2.5 pb-1 text-md font-medium text-ink-gray-9">{{ item.group.label }}</h2>
+		<div class="max-h-72 overflow-y-auto">{{ facet_rows(item.group.key, item.group.options, selected, swatches, true) }}</div>
 	</section>
-	{% endfor %}
-	<section data-side-filter="availability" class="border-b border-outline-gray-2 py-4 first:pt-0">
+	{#- //// Neoffice — the column takes each filter in the merchant's order, the stock one here. #}
+	{% elif item.key == "in_stock" %}
+	<section data-side-filter="in_stock" class="border-b border-outline-gray-2 py-4 first:pt-0">
 		<label class="flex min-h-10 items-center gap-2.5 rounded-lg px-2.5 py-2 text-md text-ink-gray-8 hover:bg-surface-gray-3">{{ in_stock_box(selected, in_stock_by_default, true) }}{{ _("In stock") }}</label>
-		{% if facets.condition or selected.condition %}
-		<label class="flex min-h-10 items-center gap-2.5 rounded-lg px-2.5 py-2 text-md text-ink-gray-8 hover:bg-surface-gray-3">{{ condition_box(selected, true) }}{{ _("Second-hand") }}{% if facets.condition %}<span class="tabular ms-auto text-base text-ink-gray-6">{{ facets.condition[0].count }}</span>{% endif %}</label>
-		{% endif %}
+	{#- //// Neoffice — closes the box of the stock filter. #}
 	</section>
+	{% elif item.key == "condition" %}
+	{% if facets.condition or selected.condition %}
+	<section data-side-filter="condition" class="border-b border-outline-gray-2 py-4 first:pt-0">
+		{#- //// Neoffice — the second-hand box of the column. #}
+		<label class="flex min-h-10 items-center gap-2.5 rounded-lg px-2.5 py-2 text-md text-ink-gray-8 hover:bg-surface-gray-3">{{ condition_box(selected, true) }}{{ _("Second-hand") }}{% if facets.condition %}<span class="tabular ms-auto text-base text-ink-gray-6">{{ facets.condition[0].count }}</span>{% endif %}</label>
+	</section>
+	{#- //// Neoffice — closes the second-hand branch of the column. #}
+	{% endif %}
+	{% elif item.key == "price" %}
 	{% if facets.price.max %}
 	<section data-side-filter="price" data-apply-later class="py-4 last:pb-0">
 		<h2 class="px-2.5 pb-2 text-md font-medium text-ink-gray-9">{{ _("Price") }}</h2>
@@ -55,6 +65,9 @@
 		<button type="submit" form="listing-filters" class="button-primary button-small mt-3 w-full">{{ _("Apply") }}</button>
 	</section>
 	{% endif %}
+	{#- //// Neoffice — closes the chain of filters of the column. #}
+	{% endif %}
+	{% endfor %}
 </aside>
 {% endif %}
 <div class="min-w-0">
@@ -71,6 +84,9 @@
 	{% if has_top %}
 	<div class="relative mt-6 border-b border-outline-gray-2 pb-6" @click.outside="open = ''" @keydown.escape="close()">
 	<div class="-mx-5 flex gap-2 overflow-x-auto px-5 [scrollbar-width:none] sm:mx-0 sm:flex-wrap sm:overflow-visible sm:px-0 [&::-webkit-scrollbar]:hidden">
+		{#- //// Neoffice — the pills come in the order the merchant listed the filters (filter_layout.get_filter_items); a list the products do not offer is left out. #}
+		{% for item in filter_items %}
+		{% if item.key == "category" %}
 		{#- //// Neoffice — the category tree, each category with what a visitor finds in it (webshop_catalog/category_pages.py). #}
 		{% if category_rows %}
 		<div class="sm:relative">
@@ -81,22 +97,27 @@
 			</div>
 		</div>
 		{% endif %}
-		{#- //// Neoffice — one pill for each list of boxes the lists offer (filter_layout.get_facet_groups), tags included. #}
-		{% for group in facet_filters %}
+		{#- //// Neoffice — one pill for each list of boxes the merchant shows. #}
+		{% elif item.group %}
 		<div class="sm:relative">
-			<button type="button" @click="toggle('{{ group.key }}')" data-filter="{{ group.key }}" :aria-expanded="open === '{{ group.key }}'" class="pill">{{ group.label }}<span :class="open === '{{ group.key }}' && 'rotate-180'" class="transition-transform duration-200">{{ icon("down", "size-4") }}</span></button>
-			<div x-cloak x-show="open === '{{ group.key }}'" {{ popover() }} class="absolute inset-x-0 top-full z-20 -mt-4 max-h-80 sm:inset-x-auto sm:start-0 sm:mt-2 sm:w-64 overflow-y-auto popover p-1.5">
-				{{ facet_rows(group.key, group.options, selected, swatches) }}
+			{#- //// Neoffice — the pill of one list of boxes. #}
+			<button type="button" @click="toggle('{{ item.group.key }}')" data-filter="{{ item.group.key }}" :aria-expanded="open === '{{ item.group.key }}'" class="pill">{{ item.group.label }}<span :class="open === '{{ item.group.key }}' && 'rotate-180'" class="transition-transform duration-200">{{ icon("down", "size-4") }}</span></button>
+			<div x-cloak x-show="open === '{{ item.group.key }}'" {{ popover() }} class="absolute inset-x-0 top-full z-20 -mt-4 max-h-80 sm:inset-x-auto sm:start-0 sm:mt-2 sm:w-64 overflow-y-auto popover p-1.5">
+				{{ facet_rows(item.group.key, item.group.options, selected, swatches) }}
 			</div>
 		</div>
-		{% endfor %}
+		{#- //// Neoffice — the stock pill: one tap, no panel. #}
+		{% elif item.key == "in_stock" %}
 		{# //// Neoffice — the "In stock" filter, one tap: no panel to open for a yes or no. #}
 		{#- //// Neoffice — where the shop ticks it by itself, unticking it has to be said in the address. #}
 		<label class="pill cursor-pointer gap-2">{{ in_stock_box(selected, in_stock_by_default) }}{{ _("In stock") }}</label>
+		{% elif item.key == "condition" %}
 		{#- //// Neoffice — the second-hand products, one tap, with how many a visitor finds (webshop_catalog/occasions.py). #}
 		{% if facets.condition or selected.condition %}
 		<label class="pill cursor-pointer gap-2">{{ condition_box(selected) }}{{ _("Second-hand") }}{% if facets.condition %}<span class="tabular text-base text-ink-gray-6">{{ facets.condition[0].count }}</span>{% endif %}</label>
 		{% endif %}
+		{#- //// Neoffice — the price pill, last in the default order. #}
+		{% elif item.key == "price" %}
 		{#- //// Neoffice — a shop that hides its prices from a visitor offers him no price filter: its range is zero (guest_gates.py). #}
 		{% if facets.price.max %}
 		<div class="sm:relative">
@@ -108,6 +129,8 @@
 			</div>
 		</div>
 		{% endif %}{# //// Neoffice — closes the price filter branch #}
+		{% endif %}
+		{% endfor %}
 	</div>
 	</div>
 	{% endif %}{#- //// Neoffice — closes the pills on top #}
@@ -124,7 +147,10 @@
 
 {#- //// Neoffice — with infinite scroll the next pages are added to this grid (storefront.js, listing_scroll). #}
 <div {% if infinite_scroll %}x-data="listing_scroll" data-infinite-scroll{% endif %}>
-<div data-product-grid class="mt-8 grid grid-cols-2 gap-x-3 gap-y-10 md:gap-x-6 md:gap-y-14 {{ 'md:grid-cols-3 xl:grid-cols-4' if section.settings.columns == '4' else 'md:grid-cols-3' }}">
+{#- //// Neoffice — products per row, on a desktop (2 to 5) and on a phone (1 or 2), as the section says; a section saved before keeps its two on a phone. #}
+{% set row_of_phone = 'grid-cols-1' if section.settings.columns_mobile | string == '1' else 'grid-cols-2' %}
+{% set row_of_desktop = {'2': 'md:grid-cols-2', '4': 'md:grid-cols-3 xl:grid-cols-4', '5': 'md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5'}.get(section.settings.columns | string, 'md:grid-cols-3') %}
+<div data-product-grid class="mt-8 grid {{ row_of_phone }} gap-x-3 gap-y-10 md:gap-x-6 md:gap-y-14 {{ row_of_desktop }}">
 	{% for product in listing.products %}
 	{{ product_card(product, loading="eager" if loop.index <= 4 else "lazy", fetchpriority="high" if loop.index <= 2 else "", from_handle=from_handle) }}
 	{% endfor %}

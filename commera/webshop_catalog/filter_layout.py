@@ -2,10 +2,14 @@
 """Where the product lists show their filters, as the merchant chose it in Commera Settings.
 The standard theme and the Builder list both read it here: one setting, one set of facets."""
 
+import re
+import unicodedata
+
 import frappe
 from frappe import _
 
 FIELD = "custom_filters_layout"
+FILTERS_FIELD = "custom_shown_filters"
 # What the merchant picks (the words of the Select) and the layout it stands for.
 LAYOUT_OPTIONS = {
 	"Filters on top": "top",
@@ -25,6 +29,34 @@ FLAGS = {
 }
 # The facets that are a list of boxes to tick, in the order the lists show them.
 FACET_KEYS = ("sizes", "colors", "brands", "tags")
+
+
+# Every filter of a list, in the order they come in when the merchant chose none.
+ALL_FILTERS = ("category", *FACET_KEYS, "in_stock", "condition", "price")
+# What a merchant may write for a filter, in the languages of the shop; accents and case do not count.
+FILTER_NAMES = {
+	"category": "category", "categories": "category", "categorie": "category", "kategorie": "category",
+	"kategorien": "category",
+	"size": "sizes", "sizes": "sizes", "taille": "sizes", "tailles": "sizes", "grosse": "sizes",
+	"grossen": "sizes", "taglia": "sizes", "taglie": "sizes",
+	"colour": "colors", "colours": "colors", "color": "colors", "colors": "colors", "couleur": "colors",
+	"couleurs": "colors", "farbe": "colors", "farben": "colors", "colore": "colors", "colori": "colors",
+	"brand": "brands", "brands": "brands", "marque": "brands", "marques": "brands", "marke": "brands",
+	"marken": "brands", "marca": "brands", "marche": "brands",
+	"tag": "tags", "tags": "tags", "product tags": "tags", "etiquette": "tags", "etiquettes": "tags",
+	"schlagwort": "tags", "schlagworter": "tags", "etichetta": "tags", "etichette": "tags",
+	"in stock": "in_stock", "in_stock": "in_stock", "stock": "in_stock", "en stock": "in_stock",
+	"auf lager": "in_stock", "disponibile": "in_stock", "disponibili": "in_stock",
+	"second-hand": "condition", "second hand": "condition", "condition": "condition", "used": "condition",
+	"occasion": "condition", "gebraucht": "condition", "usato": "condition",
+	"price": "price", "prix": "price", "preis": "price", "prezzo": "price",
+}  # fmt: skip
+
+
+def normalize_filter_name(word: str) -> str:
+	"""A word as a merchant may type it, lower case and without accents: "Grösse" and "grosse" are one."""
+	plain = unicodedata.normalize("NFKD", word.strip().lower().replace("ß", "ss"))
+	return "".join(char for char in plain if not unicodedata.combining(char))
 
 
 def get_filters_layout() -> str:
@@ -49,3 +81,31 @@ def get_facet_groups(facets: dict) -> list[dict]:
 	return [
 		{"key": key, "label": labels[key], "options": facets[key]} for key in FACET_KEYS if facets.get(key)
 	]
+
+
+def get_shown_filters() -> list[str]:
+	"""The filters of the lists, in the order the merchant wrote them (one per line); all of them when none is known."""
+	text = frappe.db.get_single_value("Commera Settings", FILTERS_FIELD, cache=True) or ""
+	chosen = []
+	for word in re.split(r"[\n,;]", text):
+		key = FILTER_NAMES.get(normalize_filter_name(word))
+		if key and key not in chosen:
+			chosen.append(key)
+	return chosen or list(ALL_FILTERS)
+
+
+def get_filter_items(groups: list[dict]) -> list[dict]:
+	"""What a list draws, in order: a key, and for a list of boxes its group; a list the products do not offer is left out."""
+	by_key = {group["key"]: group for group in groups}
+	items = []
+	for key in get_shown_filters():
+		if key not in FACET_KEYS:
+			items.append({"key": key})
+		elif key in by_key:
+			items.append({"key": key, "group": by_key[key]})
+	return items
+
+
+def get_shown_facet_keys() -> list[str]:
+	"""The lists of boxes the merchant shows, in order: the Builder list has no other filter."""
+	return [key for key in get_shown_filters() if key in FACET_KEYS]

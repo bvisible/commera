@@ -21865,3 +21865,15 @@ msgstr "Filtres en haut"
 #: commera/webshop_catalog/fields.py:239
 msgid "Where the shop's product lists show their filters: as pills above the products, in a column beside them, or in a drawer a button opens."
 msgstr "Où les listes de produits de la boutique affichent leurs filtres : en pastilles au-dessus des produits, dans une colonne à côté d'eux, ou dans un tiroir qu'un bouton ouvre."
+
+#: commera/webshop_catalog/fields.py:245
+msgid "Filters Shown"
+msgstr "Filtres affichés"
+
+#: commera/themes/commera_standard/sections/main_collection.json:1
+msgid "Products per row on phones"
+msgstr "Produits par ligne sur téléphone"
+
+#: commera/webshop_catalog/fields.py:249
+msgid "The filters the lists show, one per line and in this order: categories, size, colour, brand, tags, in stock, second-hand, price. Leave it empty to show them all."
+msgstr "Les filtres affichés dans les listes, un par ligne et dans cet ordre : catégories, taille, couleur, marque, étiquettes, en stock, occasion, prix. Laissez vide pour tous les afficher."

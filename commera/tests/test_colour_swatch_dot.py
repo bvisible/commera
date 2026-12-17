@@ -9,6 +9,7 @@ import frappe
 from frappe.tests import IntegrationTestCase
 
 from commera import sdk
+from commera.webshop_catalog import filter_layout
 from commera.shop_themes.render import render_themed_template
 from commera.tests.test_webshop_storefront_pages import StorefrontPageCase, render_section
 
@@ -119,22 +120,29 @@ class TestColourDotOnTheProductPage(StorefrontPageCase):
 
 class TestColourDotInTheFilter(IntegrationTestCase):
 	def filter_rows(self, swatches):
+		facets = {
+			"sizes": [],
+			"colors": [
+				{"value": "Burgundy", "count": 3},
+				{"value": "Denim", "count": 2},
+				{"value": "Plain", "count": 1},
+			],
+			"brands": [],
+			"tags": [],
+			"condition": [],
+			"price": {"min": 0, "max": 0, "currency": "CHF"},
+		}
+		groups = filter_layout.get_facet_groups(facets)
 		context = {
 			"commera": sdk,
 			"section": frappe._dict(settings=frappe._dict(show_filters=1, columns="3")),
+			# //// Neoffice — what the page controller adds for the filters (pages/products/list.py).
+			"filters_layout": "top",
+			"filters_layout_flags": filter_layout.get_layout_flags("top"),
+			"facet_groups": groups,
+			"filter_items": filter_layout.get_filter_items(groups),
 			"listing": {
-				"facets": {
-					"sizes": [],
-					"colors": [
-						{"value": "Burgundy", "count": 3},
-						{"value": "Denim", "count": 2},
-						{"value": "Plain", "count": 1},
-					],
-					"brands": [],
-					"tags": [],
-					"condition": [],
-					"price": {"min": 0, "max": 0, "currency": "CHF"},
-				},
+				"facets": facets,
 				"products": [],
 				"page": 1,
 			},

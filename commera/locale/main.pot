@@ -25639,6 +25639,14 @@ msgstr ""
 msgid "Where the shop's product lists show their filters: as pills above the products, in a column beside them, or in a drawer a button opens."
 msgstr ""
 
+#: commera/webshop_catalog/fields.py:245
+msgid "Filters Shown"
+msgstr ""
+
+#: commera/webshop_catalog/fields.py:249
+msgid "The filters the lists show, one per line and in this order: categories, size, colour, brand, tags, in stock, second-hand, price. Leave it empty to show them all."
+msgstr ""
+
 #: commera/webshop_catalog/filter_layout.py
 msgid "Filters on top"
 msgstr ""
@@ -26347,6 +26355,10 @@ msgstr ""
 
 #: commera/themes/commera_standard/sections/main_collection.json:1
 msgid "Products per row on desktop"
+msgstr ""
+
+#: commera/themes/commera_standard/sections/main_collection.json:1
+msgid "Products per row on phones"
 msgstr ""
 
 #: commera/themes/commera_standard/sections/featured_products.json:1
