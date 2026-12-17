@@ -17,7 +17,9 @@ from frappe.query_builder.functions import Sum  # //// Neoffice
 from frappe.utils import cint, flt, fmt_money, get_site_path, nowdate, sha256_hash
 
 from commera.commera_b2b.customizations import FREED_AMOUNT_FIELD, SALES_ORDER_FIELD
-from commera.commera_loyalty.orders import get_card_accounts, give_card_back_against
+from commera.commera_loyalty import ledger  # //// Neoffice
+from commera.commera_loyalty.cart import CARD  # //// Neoffice
+from commera.commera_loyalty.orders import get_card_accounts, get_card_receipts, give_card_back_against
 from commera.commera_swiss_payments.bridge import send_to_the_shop
 from commera.compat import make_sales_return
 from commera.core import system_user_session
@@ -818,18 +820,29 @@ def on_gateway_refund_update(refund, method=None):
 
 # //// Neoffice — goods whose money went back in full do not leave the shop.
 def refuse_shipping_a_refunded_order(delivery_note, method=None):
-	"""Delivery Note before_submit. The order page's own arithmetic decides: it counts each refund once, the ones
-	made at the desk too, this order's share of a transfer only, in the books' currency."""
-	from commera.api.orders import get_refund_status
-
+	"""Delivery Note before_submit."""
 	if delivery_note.is_return:
 		return
 	for name in {row.against_sales_order for row in delivery_note.items if row.against_sales_order}:
 		if not frappe.db.get_value("Sales Order", name, "custom_ecommerce_payment_mode"):
 			continue
-		status = get_refund_status(name)
-		if not status["can_refund"] and flt(status.get("amount_refunded")) > CENT:
+		if nothing_is_paid_any_more(name):
 			frappe.throw(_("Order {0} was refunded in full: it cannot be shipped.").format(name))
+
+
+def nothing_is_paid_any_more(order_id: str) -> bool:
+	"""All the money went back, and nothing else still pays for the goods."""
+	from commera.api.orders import get_refund_status
+
+	# The order page's own arithmetic: each refund once, the desk's too, this order's share of a transfer only.
+	status = get_refund_status(order_id)
+	if status["can_refund"] or flt(status.get("amount_refunded")) <= CENT:
+		return False
+	# A gift card or points pay without money: what they paid stays paid until a credit note takes it back.
+	if invoices := get_invoices(order_id):
+		return all(is_credited_back(name) for name in invoices)
+	order = frappe.get_doc("Sales Order", order_id)
+	return not get_card_receipts({order_id: order}) or ledger.was_noted(order.get(CARD), f"back {order_id}")
 
 
 # //// Neoffice — a cancelled order asks for no more money: its request would print a QR bill for money given back.

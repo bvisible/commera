@@ -8,21 +8,24 @@ any other card is a discount: the same rule as the till's.
 from unittest.mock import patch
 
 import frappe
+from erpnext.accounts.doctype.payment_entry.payment_entry import get_payment_entry  # //// Neoffice
 from frappe.core.doctype.user_permission.test_user_permission import create_user  # //// Neoffice
 from frappe.custom.doctype.custom_field.custom_field import create_custom_field
 from frappe.utils.data import flt
 
 from commera import refunds  # //// Neoffice
-from commera.api.admin.fulfilment import get_order_due
+from commera.api.admin.fulfilment import fulfil_items, get_order_due  # //// Neoffice
 from commera.api.admin.payments import save_payment_integration
-from commera.api.orders import cancel_order  # //// Neoffice
+from commera.api.orders import cancel_order, create_refund_payment_entry  # //// Neoffice
 from commera.api.payments import place_order
 from commera.commera_loyalty import emails
+from commera.compat import make_sales_return  # //// Neoffice
 from commera.core import COD_PAYMENT_MODE
 from commera.tests import test_payment_hooks as hooks
 from commera.tests.test_admin_orders import acting_as  # //// Neoffice
 from commera.tests.test_gift_cards import GiftCardCartCase, balance_of, make_card
 from commera.tests.test_offline_payments import make_staff
+from commera.tests.test_order_refunds import credit_part_of  # //// Neoffice
 from commera.tests.test_swiss_payments import ensure_bank_account
 
 LIABILITY = "ZZ Gift Cards Sold"
@@ -258,6 +261,43 @@ class TestGiftCardAsPayment(GiftCardOrderCase):
 
 		self.assertEqual(balance_of(card), flt(self.total() + 10, 2))
 		self.assert_nothing_left_open(order)
+
+	# //// Neoffice — goods a gift card paid for still leave when only the money part was given back.
+	def mixed_order(self):
+		"""Four fifths paid by a card sold without VAT, the rest by the gateway: invoiced and paid at once."""
+		by_card = flt(self.total() * 0.8, 2)
+		money = flt(self.total() - by_card, 2)
+		order = self.place(self.sold_without_vat(by_card), GATEWAY, money)
+		return order, money
+
+	def test_the_rest_ships_once_only_the_money_part_is_given_back(self):
+		order, money = self.mixed_order()
+		with acting_as("accountant"):
+			credit_part_of(order, money)
+		frappe.set_user(make_staff())
+		create_refund_payment_entry(order.name, amount=money)
+
+		self.assertTrue(fulfil_items(order.name)["delivery_note"])
+		frappe.set_user("Administrator")
+
+	def test_an_order_all_taken_back_is_not_shipped_whatever_paid_it(self):
+		order, money = self.mixed_order()
+		with acting_as("accountant"):
+			note = make_sales_return(self.invoice_of(order).name)
+			note.insert()
+			note.submit()
+			entry = get_payment_entry("Sales Invoice", note.name)
+			entry.paid_amount = entry.received_amount = money
+			entry.references[0].allocated_amount = -money
+			entry.reference_no = f"ZZ-DESK-{frappe.generate_hash(length=8)}"
+			entry.reference_date = frappe.utils.nowdate()
+			entry.insert()
+			entry.submit()
+		frappe.set_user(make_staff())
+
+		with self.assertRaisesRegex(frappe.ValidationError, "refunded in full"):
+			fulfil_items(order.name)
+		frappe.set_user("Administrator")
 
 	def test_cancelling_the_order_cancels_the_journal_and_gives_the_card_back(self):
 		card = self.sold_without_vat(30)
