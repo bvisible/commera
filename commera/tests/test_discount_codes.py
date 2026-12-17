@@ -1,3 +1,4 @@
+import contextlib  # //// Neoffice — the persona fallback below
 import threading
 import time
 from types import SimpleNamespace
@@ -20,6 +21,8 @@ except ImportError:
 		make_sales_invoice as make_sales_invoice_from_delivery_note,
 	)
 
+# //// Neoffice — the shopper's own cancel
+from commera.api.orders import cancel_order
 from commera.api.payments import (
 	CheckoutPriceChangedError,
 	_make_sales_order,
@@ -52,6 +55,14 @@ from commera.discounts.usage import (
 
 # //// Neoffice — the discounts of this test are ERPNext's records (tests/shop_discounts.py).
 from commera.tests import shop_discounts
+
+try:  # //// Neoffice — the act is played by who does it
+	from frappe.tests.roles import as_role
+except ImportError:  # upstream Frappe has no personas
+
+	def as_role(persona: str, **kwargs):
+		return contextlib.nullcontext()
+
 
 SHIRT_RATE = 90.0
 CAP_RATE = 40.0
@@ -1059,20 +1070,52 @@ class TestDiscountsOnOrders(DiscountCodeTestCase):
 				self.assertEqual(get_allocations(sales_order), [])
 				self.assertIn("no longer applies", str(frappe.message_log[-1]))
 
-	def test_a_cancelled_order_keeps_its_discount_use(self):
+	# //// Neoffice — upstream's test_a_cancelled_order_keeps_its_discount_use, turned round: the ERP gives a
+	# //// coupon back when its order is cancelled, and so does the shop.
+	def test_a_cancelled_order_gives_its_use_back(self):  # role-check: ok the order is the scene
 		discount = self.create_discount(amount=10, usage_limit=5)
 		code = generate_codes(discount, 1)[0]
 		sales_order = self.place_order(self.create_quotation({self.shirt: 1}, (code,)))
 		sales_order.submit()
-		sales_order.cancel()
+		# //// Neoffice — the cancel is the desk's, and everything the order used comes back.
+		with as_role("sales_manager"):
+			sales_order.cancel()
 
-		self.assertEqual(self.get_usage(discount, code), (1, 10, 1, [(sales_order.name, 10)]))
+		self.assertEqual(self.get_usage(discount, code), (0, 0, 0, []))
+		self.assertEqual(shop_discounts.get_counters(discount), (0, 0, 0))
+		# //// Neoffice — so the single-use code serves again.
 		reorder = self.place_order(self.create_quotation({self.shirt: 1}, (code,)))
-		self.assertEqual(reorder.custom_code_order_discount, 0)
+		self.assertEqual(reorder.custom_code_order_discount, 10)
+		self.assertEqual(self.get_usage(discount, code), (1, 10, 1, [(reorder.name, 10)]))
 
-		amended = self.amend(sales_order)
-		self.assertEqual(amended.custom_code_order_discount, 10)
-		self.assertEqual(self.get_usage(discount, code), (1, 10, 1, [(sales_order.name, 10)]))
+	# //// Neoffice — added: a draft order counts when it is placed, so deleting it gives the use back.
+	def test_a_deleted_draft_gives_its_use_back(self):  # role-check: ok the order is the scene
+		discount = self.create_discount(amount=10, once_per_customer=1, usage_limit=1)
+		code = add_code(discount, f"zz{frappe.generate_hash(length=8)}")
+		sales_order = self.place_order(self.create_quotation({self.shirt: 1}, (code,)))
+		self.assertEqual(self.get_usage(discount, code)[:3], (1, 10, 1))
+
+		with as_role("sales_manager"):
+			frappe.delete_doc("Sales Order", sales_order.name)
+
+		self.assertEqual(self.get_usage(discount, code), (0, 0, 0, []))
+		again = self.place_order(self.create_quotation({self.shirt: 1}, (code,)))
+		self.assertEqual(again.custom_code_order_discount, 10)
+
+	# //// Neoffice — added: a billed order is cancelled by a credit note, and its use comes back too.
+	def test_a_billed_order_cancelled_gives_its_use_back(self):  # role-check: ok the order is the scene
+		discount = self.create_discount(amount=10, usage_limit=5)
+		code = generate_codes(discount, 1)[0]
+		sales_order = self.place_order(self.create_quotation({self.shirt: 1}, (code,)))
+		sales_order.submit()
+		self.create_invoice(sales_order)
+
+		with as_role("portal_customer", customer=sales_order.customer):
+			# A shop order belongs to the shopper who placed it.
+			frappe.db.set_value("Sales Order", sales_order.name, "owner", frappe.session.user)
+			cancel_order(sales_order.name)
+
+		self.assertEqual(self.get_usage(discount, code), (0, 0, 0, []))
 
 	def test_a_draft_order_with_storefront_analytics_can_be_deleted(self):
 		sales_order = self.place_order(self.create_quotation({self.shirt: 1}))
@@ -1089,14 +1132,8 @@ class TestDiscountsOnOrders(DiscountCodeTestCase):
 
 		self.assertIsNone(frappe.db.get_value("Storefront Analytics Event", event.name, "order_id"))
 
-	def test_a_deleted_order_keeps_its_discount_use(self):
-		discount = self.create_discount(amount=10, usage_limit=5)
-		code = generate_codes(discount, 1)[0]
-		sales_order = self.place_order(self.create_quotation({self.shirt: 1}, (code,)))
-
-		frappe.delete_doc("Sales Order", sales_order.name, ignore_permissions=True)
-
-		self.assertEqual(self.get_usage(discount, code), (1, 10, 1, [(sales_order.name, 10)]))
+	# //// Neoffice — upstream's test_a_deleted_order_keeps_its_discount_use is turned round above
+	# //// (test_a_deleted_draft_gives_its_use_back): a deleted order no longer holds a use.
 
 	def test_a_limit_used_up_between_checkout_and_placement_refuses_the_order(self):
 		limits = {

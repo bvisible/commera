@@ -1,8 +1,6 @@
 # //// Neoffice — added file (no upstream equivalent). A shop discount IS the ERP's Pricing Rule and Coupon Code.
 """What the shop's "Discounts" screen saves is what the desk and the till read, and gives the same amount there."""
 
-import contextlib
-
 import frappe
 from frappe.utils.data import add_days, flt, today
 
@@ -11,14 +9,7 @@ from commera.api.shipping import get_order_charge_lines
 from commera.discounts.pricing import is_typed_at_the_desk, take_shop_coupon
 from commera.notifications import get_order_totals
 from commera.tests import shop_discounts
-from commera.tests.test_discount_codes import SHIRT_RATE, DiscountCodeTestCase
-
-try:
-	from frappe.tests.roles import as_role
-except ImportError:  # upstream Frappe has no personas
-
-	def as_role(persona: str):
-		return contextlib.nullcontext()
+from commera.tests.test_discount_codes import SHIRT_RATE, DiscountCodeTestCase, as_role
 
 
 class TestShopDiscountsAreTheErps(DiscountCodeTestCase):
@@ -334,6 +325,18 @@ class TestShopDiscountsAreTheErps(DiscountCodeTestCase):
 		self.assertEqual(shop_discounts.get_counters(saved["name"])[0], 1)
 		second = self.direct_invoice("ZZ-INVOICED")
 		self.assertEqual(flt(second.net_total), flt(SHIRT_RATE), "the limit holds on invoices too")
+
+	def test_a_cancelled_desk_invoice_gives_its_use_back(self):
+		saved = self.save(code="zz-cancelled", usage_limit=1)
+		invoice = self.direct_invoice("ZZ-CANCELLED")
+
+		with as_role("head_accountant"):  # cancelling a booked invoice is the head accountant's
+			invoice.cancel()
+
+		self.assertEqual(shop_discounts.get_uses("ZZ-CANCELLED"), 0)
+		self.assertEqual(shop_discounts.get_counters(saved["name"]), (0, 0, 0))
+		again = self.direct_invoice("ZZ-CANCELLED")
+		self.assertEqual(flt(again.net_total), flt(SHIRT_RATE * 0.9))
 
 	def test_a_code_the_desk_cannot_use_says_why(self):
 		self.save(code="zz-late", ends_on=add_days(today(), -1), starts_on=add_days(today(), -9))

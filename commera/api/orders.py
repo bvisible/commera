@@ -8,6 +8,7 @@ from commera.api.admin.fulfilment import require_payment_permission  # //// Neof
 from commera.api.payments import system_user_session
 from commera.api.shipping import get_charge_amount
 from commera.commera_b2b.customizations import SALES_ORDER_FIELD  # //// Neoffice
+from commera.discounts.usage import release_discount_uses  # //// Neoffice
 from commera.order_access import is_shoppers_order
 from commera.plugin_events import fire_order_refunded
 from commera.sdk import STORE_ORDER_TYPE  # //// Neoffice
@@ -119,6 +120,8 @@ def cancel_by_credit_note(order_doc, money: tuple | None):
 	with system_user_session():
 		refunds.void_payment_requests(order_id)  # //// Neoffice
 		refunds.close_order(order_doc)
+		# //// Neoffice — the order is closed, not cancelled: no hook gives its discount codes back.
+		release_discount_uses(order_doc)
 	update_sales_order_ecommerce_status(order_id)
 
 

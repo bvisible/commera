@@ -95,7 +95,8 @@ def record_uses_on_submit(sales_order, method=None):
 
 
 def record_discount_uses(sales_order, method=None):
-	# A use counts once; cancel, amend, bill, return or delete never changes it.
+	# A use counts once; billing or returning it never changes it.
+	# //// Neoffice — a cancel or a deletion gives it back (release_discount_uses), and an amendment counts its own.
 	# //// Neoffice — the document is a sales order, or an invoice made straight at the desk.
 	link = "sales_invoice" if sales_order.doctype == "Sales Invoice" else "sales_order"
 	amounts = {}
@@ -144,6 +145,46 @@ def record_discount_uses(sales_order, method=None):
 			data={"discount": discount, "code": code, "amount": amount},
 			key=f"{discount}-{code or ''}",
 		)
+
+
+# //// Neoffice — added: a cancelled or deleted order gives its uses back, as ERPNext gives back its coupon's.
+@latest_committed_reads()
+def release_discount_uses(document, method=None):
+	use = frappe.qb.DocType("Commera Discount Use")
+	column = use.sales_invoice if document.doctype == "Sales Invoice" else use.sales_order
+	# A locking read: two cancellations of one order give a use back once.
+	rows = (
+		frappe.qb.from_(use)
+		.select(use.name, use.discount, use.code, use.base_amount, use.base_order_total)
+		.where(column == document.name)
+		.for_update()
+		.run(as_dict=True)
+	)
+	if not rows:
+		return
+	rule = frappe.qb.DocType("Pricing Rule")
+	for name in {row.discount for row in rows}:
+		own = [row for row in rows if row.discount == name]
+		(
+			frappe.qb.update(rule)
+			.set(rule.custom_shop_times_used, rule.custom_shop_times_used - 1)
+			.set(
+				rule.custom_shop_discount_given,
+				rule.custom_shop_discount_given - sum(flt(row.base_amount) for row in own),
+			)
+			.set(rule.custom_shop_sales, rule.custom_shop_sales - flt(own[0].base_order_total))
+			.where((rule.name == name) & (rule.custom_shop_times_used > 0))
+		).run()
+		frappe.clear_document_cache("Pricing Rule", name)
+	coupon = frappe.qb.DocType("Coupon Code")
+	for code in {row.code for row in rows if row.code}:
+		# The counter ERPNext itself counts on, and like it never below zero.
+		(
+			frappe.qb.update(coupon)
+			.set(coupon.used, coupon.used - 1)
+			.where((coupon.coupon_code == code) & (coupon.used > 0))
+		).run()
+	frappe.db.delete("Commera Discount Use", {"name": ("in", [row.name for row in rows])})
 
 
 @latest_committed_reads()

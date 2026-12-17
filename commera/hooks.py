@@ -455,13 +455,17 @@ doc_events = {
 			"commera.commera_loyalty.orders.give_card_back",  # //// Neoffice
 			"commera.commera_loyalty.points_orders.release_on_cancel",  # //// Neoffice
 			"commera.refunds.void_requests_on_cancel",  # //// Neoffice
+			"commera.discounts.usage.release_discount_uses",  # //// Neoffice — the codes come back
 		],
 		"on_update_after_submit": [
 			"commera.plugin_events.on_sales_order_update_after_submit",
 			"commera.doc_events.sales_order.on_update_after_submit",
 		],
 		"on_change": "commera.doc_events.sales_order.on_change",
-		"on_trash": "commera.doc_events.sales_order.on_trash",
+		"on_trash": [
+			"commera.doc_events.sales_order.on_trash",
+			"commera.discounts.usage.release_discount_uses",  # //// Neoffice — a placed draft is deleted
+		],
 	},
 	# //// Neoffice — a cancelled journal of a gift card gives the card its balance back (commera_loyalty)
 	"Journal Entry": {"on_cancel": "commera.commera_loyalty.orders.give_back_for_journal"},
@@ -697,6 +701,7 @@ doc_events = {
 		"on_cancel": [  # //// Neoffice
 			"commera.commera_loyalty.sales.on_invoice_cancel",
 			"commera.commera_loyalty.points_orders.hold_again",
+			"commera.discounts.usage.release_discount_uses",  # //// Neoffice — a sale billed at the desk
 		],
 	},
 	# //// Neoffice — money booked for a transfer order releases it (commera_b2b)
@@ -823,7 +828,7 @@ ignore_links_on_delete = [
 	"Commera Event",
 	"Commera Event Delivery",
 	"Commera Webhook Log",
-	# A use is never given back, so its row outlives a deleted order.
+	# //// Neoffice — a use leaves with its order (discounts/usage.py); it must never hold a record.
 	"Commera Discount Use",
 	# Lets a record go even when its app does not hook delete_translations on on_trash.
 	"Commera Content Translation",
