@@ -17,7 +17,7 @@ from frappe.website.serve import get_response
 from commera import guest_gates, storefront_access
 from commera.merchant_feed import FEED_PATH
 from commera.storefront_access import guard_api_request
-from commera.tests.guest_gate_support import CUSTOMER, PRICE_DIGITS, STAFF, VISITOR, GateCase, set_gate
+from commera.tests.guest_gate_support import CUSTOMER, STAFF, VISITOR, GateCase, prints_a_price, set_gate
 from commera.tests.test_localization import use_storefront_languages
 
 PACKAGE = Path(__file__).resolve().parents[1]
@@ -212,7 +212,7 @@ class TestThePagesThatSellAreClosedWhereTheShopDoesNotSellHere(PageCase):
 			with self.subTest(path=path):
 				response = self.get_page(VISITOR, path)
 				self.assertEqual(response.status_code, 403)
-				self.assertFalse(re.search(PRICE_DIGITS, response.get_data(as_text=True)))
+				self.assertFalse(prints_a_price(response.get_data(as_text=True)))
 				self.assertIn("/login?redirect-to=", response.get_data(as_text=True))
 		for user in (CUSTOMER, STAFF):
 			with self.subTest(user=user):
@@ -245,7 +245,7 @@ class TestTheProductPageSwapsItsButtons(PageCase):
 		body = self.get_body(VISITOR)
 		self.assertIn("Sign in to see the price", body)
 		self.assertNotIn(self.ADD_TO_CART, body)
-		self.assertFalse(re.search(PRICE_DIGITS, body))
+		self.assertFalse(prints_a_price(body))
 		for user in (CUSTOMER, STAFF):
 			with self.subTest(user=user):
 				body = self.get_body(user)
@@ -274,7 +274,7 @@ class TestTheProductPageSwapsItsButtons(PageCase):
 		bridge = shop_chrome.get_bridge()
 		self.assertIsNotNone(bridge)
 		blob = " ".join(str(value) for value in bridge.values())
-		self.assertFalse(re.search(PRICE_DIGITS, blob))
+		self.assertFalse(prints_a_price(blob))
 		self.assertNotIn(self.variant.display_name, blob)
 		# The search leads to the website's own search, which leaves a closed shop out of its results.
 		self.assertEqual(self.get_status(VISITOR, bridge["cart_url"]), 403)

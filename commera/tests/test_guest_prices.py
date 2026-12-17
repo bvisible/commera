@@ -7,6 +7,7 @@ import re
 from unittest import mock
 
 import frappe
+from frappe.tests import IntegrationTestCase
 from frappe.utils import set_request
 from frappe.website.serve import get_response
 
@@ -19,10 +20,11 @@ from commera.merchant_feed import FEED_PATH
 from commera.sdk import catalog
 from commera.tests.guest_gate_support import (
 	CUSTOMER,
-	PRICE_DIGITS,
+	PRODUCT,
 	STAFF,
 	VISITOR,
 	GateCase,
+	prints_a_price,
 	set_gate,
 )
 from commera.tests.test_localization import use_storefront_languages
@@ -34,7 +36,39 @@ CHEAP_PRICE = 100.0
 
 def shows_a_price(payload) -> bool:
 	text = payload if isinstance(payload, str) else json.dumps(payload, default=str)
-	return bool(re.search(PRICE_DIGITS, text))
+	return prints_a_price(text)
+
+
+class TestWhatTakesForAPrice(IntegrationTestCase):
+	"""The check that proves a visitor is given no price must not read a date as one, and must still read every price."""
+
+	DATES = (
+		"2099-12-31T10:25:04.321000",
+		"2099-12-31T10:25:03.210555",
+		"2099-12-31 10:25:04.432155",
+		"2099-12-31T10:25:04.321000+00:00",
+		'{"modified": "2026-12-17 14:32:04.321999"}',
+	)
+	PRICES = (
+		"CHF 4'321.50",
+		"4321.50",
+		"4,321.50",
+		"4 321,50",
+		"4\u2019321.50",
+		'{"price": 4321.5}',
+		"3210.25",
+		"<lastmod>2099-12-31T10:25:04.321000</lastmod><span>CHF 4'321.50</span>",
+	)
+
+	def test_a_date_is_not_a_price(self):
+		for text in self.DATES:
+			with self.subTest(text=text):
+				self.assertFalse(shows_a_price(text))
+
+	def test_a_price_is_a_price_in_every_notation_and_next_to_a_date(self):
+		for text in self.PRICES:
+			with self.subTest(text=text):
+				self.assertTrue(shows_a_price(text))
 
 
 class PricesCase(GateCase):
@@ -190,6 +224,17 @@ class TestHiddenPricesOnThePagesAndTheFiles(PricesCase):
 		for path in (*PAGES, f"/products/{self.route}", f"/products/{self.route}.md"):
 			with self.subTest(path=path):
 				self.assertFalse(shows_a_price(self.get_body(VISITOR, path)))
+
+	def test_a_date_of_the_sitemap_is_not_taken_for_a_price(self):
+		"""The sitemap index tells when the catalogue last changed, to the microsecond: the digits of a price can be in it."""
+		set_gate(hide_price_for_guest=1)
+		for date in ("2099-12-31 10:25:04.321000", "2099-12-31 10:25:03.210555"):
+			for name in (self.variant.name, self.second_page):
+				frappe.db.set_value(PRODUCT, name, "modified", date, update_modified=False)
+			with self.subTest(date=date):
+				body = self.get_body(VISITOR, "/sitemap.xml")
+				self.assertIn(date.replace(" ", "T"), body)
+				self.assertFalse(shows_a_price(body))
 
 	def test_the_same_pages_give_a_customer_and_the_staff_the_prices(self):
 		set_gate(hide_price_for_guest=1)

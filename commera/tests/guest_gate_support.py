@@ -2,6 +2,8 @@
 """Fixtures of the visitor-rules tests (guest_gates.py): a published product with prices and stock, the webshop's
 settings as stand-ins, and the three identities a rule is proved with — a visitor, a portal customer, a member of staff."""
 
+import re
+
 import frappe
 from frappe.core.doctype.user_permission.test_user_permission import create_user
 
@@ -21,6 +23,14 @@ PRICE = 4321.5
 SALE_PRICE = 3210.25
 # A price printed in any of the ways a page prints one: 4321.50, 4,321.50, 4 321,50, a Swiss apostrophe, "price": 4321.5.
 PRICE_DIGITS = r"4[\u2019'\u00a0\u202f ,.]?321|3[\u2019'\u00a0\u202f ,.]?210"
+# A date and time as a sitemap or a feed prints it (2099-12-31T10:25:04.321000, with its offset when it has one): the seconds and
+# the microseconds can spell the digits of a price, and no price is written inside a date.
+TIMESTAMP = r"\d{4}-\d{2}-\d{2}[T ]\d{2}:\d{2}:\d{2}(?:\.\d+)?(?:Z|[+-]\d{2}:\d{2})?"
+
+
+def prints_a_price(text: str) -> bool:
+	"""Whether `text` prints a price of the test product, in any notation, outside the dates it carries."""
+	return bool(re.search(PRICE_DIGITS, re.sub(TIMESTAMP, " ", text)))
 
 
 def set_gate(**values) -> None:
