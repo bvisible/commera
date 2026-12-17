@@ -5,10 +5,12 @@ column alone, or a drawer. One filter form and one engine answer all four: only 
 import re
 
 import frappe
+from bs4 import BeautifulSoup
 from frappe.website.serve import get_response_content
 from werkzeug.test import EnvironBuilder
 from werkzeug.wrappers import Request
 
+from commera import sdk
 from commera.builder_themes.page_data import get_data_for
 from commera.builder_themes.pages import PRODUCT_LISTING, get_theme_pages
 from commera.builder_themes.recipes import get_recipes
@@ -20,7 +22,6 @@ from commera.storefront_cache import bump_epochs
 from commera.tests.test_product_details import ProductDetailPriceTestCase
 from commera.tests.test_tag_facet import DOMAINS, PRODUCT, TagCase
 from commera.tests.webshop_catalog_support import IsolatedOnboarding
-from commera import sdk
 from commera.webshop_catalog import filter_layout
 from commera.webshop_catalog.fields import install_fields
 
@@ -215,6 +216,29 @@ class TestFiltersLayoutPage(TagCase):
 
 			self.assertIsNotNone(aside, user)
 			self.assertEqual(self.get_tag_counts(aside), visitor, user)
+
+	def test_the_price_fields_of_the_column_line_up_with_its_titles(self):
+		html = self.shop_page("side_and_top")
+
+		price = BeautifulSoup(html, "html.parser").select_one('[data-side-filter="price"]')
+
+		self.assertIsNotNone(price)
+		title = price.select_one("h2")
+		field = price.select_one('input[name="min"]')
+		self.assertIn("px-2.5", title["class"])
+		self.assertIn("px-2.5", [cls for parent in field.parents for cls in parent.get("class", [])])
+
+	def test_a_list_with_no_product_says_so_beside_the_column(self):
+		for layout in ("side_and_top", "side"):
+			for query in ({"tags": "no-such-tag"}, {"search": "zzzz", "tags": "no-such-tag"}):
+				with self.subTest(layout=layout, **query):
+					html = self.shop_page(layout, **query)
+
+					box = BeautifulSoup(html, "html.parser").select_one("[data-filters-layout]")
+
+					self.assertIsNotNone(box)
+					self.assertRegex(box.get_text(" "), r"No products match these filters|No results")
+					self.assertNotIn("product-card", html)
 
 
 class TestBuilderListingLayout(TagCase):

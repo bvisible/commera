@@ -9,9 +9,9 @@ import frappe
 from frappe.tests import IntegrationTestCase
 
 from commera import sdk
-from commera.webshop_catalog import filter_layout
 from commera.shop_themes.render import render_themed_template
 from commera.tests.test_webshop_storefront_pages import StorefrontPageCase, render_section
+from commera.webshop_catalog import filter_layout
 
 BURGUNDY = "#8B1E2D"
 IMAGE = "/files/denim.png"

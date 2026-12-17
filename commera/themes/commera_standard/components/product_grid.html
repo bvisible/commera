@@ -61,8 +61,11 @@
 	{% if facets.price.max %}
 	<section data-side-filter="price" data-apply-later class="py-4 last:pb-0">
 		<h2 class="px-2.5 pb-2 text-md font-medium text-ink-gray-9">{{ _("Price") }}</h2>
-		{{ price_fields(facets, selected, true) }}
-		<button type="submit" form="listing-filters" class="button-primary button-small mt-3 w-full">{{ _("Apply") }}</button>
+		{#- //// Neoffice — the fields start where the titles of the other boxes start. #}
+		<div class="px-2.5">
+			{{ price_fields(facets, selected, true) }}
+			<button type="submit" form="listing-filters" class="button-primary button-small mt-3 w-full">{{ _("Apply") }}</button>
+		</div>
 	</section>
 	{% endif %}
 	{#- //// Neoffice — closes the chain of filters of the column. #}
@@ -158,5 +161,7 @@
 {% if infinite_scroll %}<div x-ref="end" class="flex justify-center">{{ spinner("busy", "size-6 text-ink-gray-6") }}</div>{% endif %}{#- //// Neoffice #}
 {{ pagination(listing.page, last_page, page_url) }}
 </div>{#- //// Neoffice — closes the infinite scroll wrapper #}
+{#- //// Neoffice — an empty list says so here, beside the filters (the section hands it over in empty_list_state). #}
+{% if not listing.products and empty_list_state is defined %}{{ empty_list_state }}{% endif %}
 </div>{#- //// Neoffice — closes the main column #}
 </div>{#- //// Neoffice — closes the box that says where the filters are #}

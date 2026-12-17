@@ -8,13 +8,17 @@
 		<p class="tabular text-md text-ink-gray-6">{{ _("1 product") if listing.total == 1 else _("{0} products").format(listing.total) }}</p>
 		{% if section.settings.show_sort and listing.products %}{% include "components/sort_select.html" %}{% endif %}
 	</div>
-	{% if listing.products or chips %}
-	{% include "components/product_grid.html" %}
-	{% endif %}
-	{% if not listing.products %}
+	{#- //// Neoffice — the message of an empty list is drawn by the grid, in the column beside the filters, not under all of them. #}
+	{% set empty_list_state %}
 	{% call empty_state(_("No results"), _("Nothing matches your search. Try another word."), "search") %}
 	{{ search_form(query) }}
 	{% endcall %}
+	{% endset %}
+	{#- //// Neoffice — the grid draws that message when filters empty the list; with none, it stands alone. #}
+	{% if listing.products or chips %}
+	{% include "components/product_grid.html" %}
+	{% else %}
+	{{ empty_list_state }}
 	{% endif %}
 </section>
 {% endif %}
