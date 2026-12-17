@@ -836,7 +836,9 @@ def nothing_is_paid_any_more(order_id: str) -> bool:
 
 	# The order page's own arithmetic: each refund once, the desk's too, this order's share of a transfer only.
 	status = get_refund_status(order_id)
-	if status["can_refund"] or flt(status.get("amount_refunded")) <= CENT:
+	# //// Neoffice — what an open credit note owes is the customer's already: the money is as good as back.
+	owed = get_credit_to_give(order_id, full=False) if get_invoices(order_id) else 0.0
+	if flt(status["refundable_amount"]) - owed > CENT or flt(status.get("amount_refunded")) + owed <= CENT:
 		return False
 	# A gift card or points pay without money: what they paid stays paid until a credit note takes it back. Judged
 	# on this order's own lines, credit notes counted in: an invoice can bill other orders too.

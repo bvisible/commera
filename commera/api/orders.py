@@ -77,9 +77,9 @@ def cancel_held_order(order_id: str):  # //// Neoffice — upstream's cancel_ord
 		update_sales_order_ecommerce_status(order_id)
 
 		# //// Neoffice — what a provider gave back is booked as paid out at once. Money nobody has sent back (a
-		# //// transfer, cash) stays this order's, for the merchant to give back once it is sent: unless the order can
-		# //// no longer find it (a transfer that paid several orders is detached from the cancelled one).
-		if money and (provider_refund or not get_refund_status(order_id)["can_refund"]):
+		# //// transfer, cash) stays this order's, for the merchant to give back once it is sent: unless the cancel
+		# //// took a part of it out of the order's reach (a transfer that paid several orders).
+		if money and (provider_refund or not keeps_its_money(order_id, money)):
 			submit_refund_payment_entry(order_id, *money, provider_refund)
 	except Exception as error:
 		# A refusal from the order's own cancel (an app's before_cancel) is meant for the user, not a bug.
@@ -88,6 +88,13 @@ def cancel_held_order(order_id: str):  # //// Neoffice — upstream's cancel_ord
 				title="Order cancellation failed", reference_doctype="Sales Order", reference_name=order_id
 			)
 		raise
+
+
+# //// Neoffice — the cancelled order still finds all the money it was to give back. A transfer that paid several
+# //// orders is detached from it by the cancel, wholly or in part: the merchant could not find that money after.
+def keeps_its_money(order_id: str, money: tuple) -> bool:
+	status = get_refund_status(order_id)
+	return bool(status["can_refund"]) and flt(status["refundable_amount"] - money[1], 2) >= -refunds.CENT
 
 
 # //// Neoffice — the provider takes seconds and its call commits, releasing the order's row: the order's money
@@ -157,17 +164,6 @@ def build_refund_payment_entry(order_id: str, amount: float | None = None) -> st
 	# //// written, and only once what it would pay is known to be bookable.
 	refunds.require_no_loose_money(frappe.get_doc("Sales Order", order_id))  # //// Neoffice — tied first
 	capture, refund_amount = get_refund_plan(order_id, amount)
-	# //// Neoffice — a cancelled order gives back what its credit notes owe: on an invoice shared with another
-	# //// order, a part of the money received is that other order's.
-	order_row = frappe.db.get_value(
-		"Sales Order", order_id, ["docstatus", "status", "custom_ecommerce_status"], as_dict=True
-	)
-	ended = order_row.status == "Closed" or refunds.is_cancelled(order_row)
-	if amount is None and refunds.get_invoices(order_id) and ended:
-		with system_user_session():
-			refund_amount = min(refund_amount, refunds.get_credit_to_give(order_id))
-		if refund_amount <= refunds.CENT:
-			frappe.throw(_("This order cannot be refunded."))
 	full = is_full_refund(order_id, refund_amount, capture)
 	if refunds.get_invoices(order_id):
 		with system_user_session():
@@ -411,6 +407,18 @@ def get_refund_status(order_id: str | int) -> dict:
 
 	only_charges = total_refunded >= order.net_total * get_books_rate(order, books)  # //// Neoffice
 	refundable_amount = flt(received - total_refunded, 2)  # //// Neoffice
+
+	# //// Neoffice — a cancelled or closed order offers what its credit notes owe, nothing more: on an invoice
+	# //// shared with another order, a part of the money received is that other order's. The screens, the desk
+	# //// and the refund itself read this one number.
+	if refunds.get_invoices(order_id) and (order.status == "Closed" or refunds.is_cancelled(order)):
+		with system_user_session():
+			refundable_amount = min(refundable_amount, refunds.get_credit_to_give(order_id))
+		if refundable_amount <= refunds.CENT:
+			refusal = get_refund_refusal(
+				order, _("This order has already been refunded in full."), total_refunded
+			)
+			return {**refusal, "currency": books}
 
 	return {
 		"can_refund": True,

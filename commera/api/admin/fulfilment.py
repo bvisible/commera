@@ -15,6 +15,7 @@ from commera.api.payments import (
 	convert_invoice_amount,
 	keep_accepted_addresses,
 )
+from commera.commera_b2b.customizations import SALES_ORDER_FIELD  # //// Neoffice
 from commera.commera_b2b.offline import OFFLINE_METHODS, transfer_hold_lifted  # //// Neoffice
 from commera.commera_loyalty.orders import get_card_receipts  # //// Neoffice
 from commera.compat import make_delivery_note, make_sales_invoice
@@ -449,6 +450,44 @@ def read_orders_payments_batch(
 			bucket = per_order_entries.setdefault(so_name, {}).setdefault(entry_name, [0.0, 0.0])
 			bucket[0] += order_amt
 			bucket[1] += base_amt
+
+	# //// Neoffice — a payment booked for an order stays its money once ERPNext detaches it from a cancelled
+	# //// one: the list reads it as received, not as "not charged".
+	for row in frappe.get_all(
+		"Payment Entry",
+		filters={SALES_ORDER_FIELD: ["in", found_names], "payment_type": "Receive", "docstatus": 1},
+		fields=[
+			"name as entry_name",
+			SALES_ORDER_FIELD,
+			"unallocated_amount",
+			"paid_from_account_currency",
+			"source_exchange_rate",
+			"mode_of_payment",
+			"reference_no",
+			"party_type",
+			"party",
+			"company",
+			"posting_date",
+			"creation",
+			"remarks",
+		],
+	):
+		so_name = cstr(row.get(SALES_ORDER_FIELD))
+		order_row = orders_by_name.get(so_name)
+		if (
+			not order_row
+			or row.entry_name in per_order_entries.get(so_name, {})
+			or flt(row.unallocated_amount) <= 0
+		):
+			continue
+		entries_meta[row.entry_name] = row
+		base_amt = flt(row.unallocated_amount) * flt(row.source_exchange_rate or 1)
+		order_amt = (
+			flt(row.unallocated_amount)
+			if row.paid_from_account_currency == order_row.currency
+			else base_amt / flt(order_row.conversion_rate or 1)
+		)
+		per_order_entries.setdefault(so_name, {})[row.entry_name] = [order_amt, base_amt]
 
 	# //// Neoffice — what a gift card paid is booked by journal, not by Payment Entry (commera_loyalty)
 	for so_name, entry_name, amount, details in get_card_receipts(orders_by_name):

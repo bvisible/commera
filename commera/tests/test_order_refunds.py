@@ -20,11 +20,17 @@ from commera.api.admin.fulfilment import (  # //// Neoffice
 	mark_processing,
 	record_payment,
 )
-from commera.api.admin.orders import describe_payment_state, get_order, read_order  # //// Neoffice
+from commera.api.admin.orders import (  # //// Neoffice
+	describe_payment_state,
+	get_order,
+	read_order,
+	read_paid_orders,
+)
 from commera.api.orders import (
 	cancel_order,
 	create_refund_payment_entry,
 	get_order_payments,
+	get_refund_status,  # //// Neoffice
 	get_sales_order_refund_status,
 )
 from commera.api.payments import create_sales_invoice
@@ -1089,6 +1095,97 @@ class TestOrderRefunds(IntegrationTestCase):
 		self.assertEqual(
 			[flt(row.paid_amount) for row in self.refunds_for(first)], [flt(second.grand_total) / 2]
 		)
+
+	# //// Neoffice — the screens offer what the credit notes owe, the same number the refund pays.
+	def test_a_shared_invoice_offers_only_what_its_note_leaves_open(self):
+		first = make_test_sales_order()
+		second = self.second_order_of(first)
+		invoice = self.invoice_for_both(first, second)
+		self.pay_on_invoice(invoice, flt(first.grand_total))
+		self.pay_on_invoice(invoice, flt(second.grand_total) / 2)
+		self.act_as_shopper_of(first)
+		cancel_order(first.name)
+		frappe.set_user("Administrator")
+		self.act_as(COMMERA_ADMIN)
+
+		owed = flt(second.grand_total) / 2
+		self.assertAlmostEqual(get_sales_order_refund_status(first.name)["refundable_amount"], owed)
+		with self.assertRaisesRegex(frappe.ValidationError, "between 0 and"):
+			create_refund_payment_entry(first.name, amount=owed + 1)
+		create_refund_payment_entry(first.name, amount=owed)
+		release_document_locks()
+
+		self.assertFalse(get_sales_order_refund_status(first.name)["can_refund"])
+
+	# //// Neoffice — a cancel detaches a shared transfer from the order: what it holds goes back at once.
+	def pay_split_by_bank(self, shares: dict):
+		(first, first_amount), *others = shares.items()
+		entry = get_payment_entry("Sales Order", first.name, bank_account=CASH_ACCOUNT)
+		entry.references[0].allocated_amount = first_amount
+		for order, amount in others:
+			entry.append(
+				"references",
+				{
+					"reference_doctype": "Sales Order",
+					"reference_name": order.name,
+					"total_amount": order.grand_total,
+					"outstanding_amount": order.grand_total,
+					"allocated_amount": amount,
+				},
+			)
+		entry.paid_amount = entry.received_amount = sum(shares.values())
+		entry.reference_no = f"zz_bank_{frappe.generate_hash(length=10)}"
+		entry.reference_date = frappe.utils.nowdate()
+		entry.insert(ignore_permissions=True)
+		entry.submit()
+
+	def test_money_a_cancel_detaches_from_the_order_is_not_left_out_of_reach(self):
+		first = make_test_sales_order()
+		second = self.second_order_of(first)
+		total = flt(first.grand_total)
+		part = flt(total * 0.6, 2)
+		self.pay_advance(first, part)  # booked for this order alone
+		self.pay_split_by_bank({first: flt(total - part, 2), second: flt(second.grand_total)})
+		self.act_as_shopper_of(first)
+
+		cancel_order(first.name)
+		frappe.set_user("Administrator")
+
+		status = get_refund_status(first.name)
+		left = status["refundable_amount"] if status["can_refund"] else 0
+		given = sum(flt(row.paid_amount) for row in self.refunds_for(first))
+		self.assertAlmostEqual(given + left, total)
+
+	# //// Neoffice — a cancelled order that holds the shopper's money is seen as paid, not as never charged.
+	def test_the_list_sees_the_money_a_cancelled_unbilled_order_holds(self):
+		sales_order = make_test_sales_order()
+		self.pay_advance(sales_order, flt(sales_order.grand_total))
+		self.act_as_shopper_of(sales_order)
+		cancel_order(sales_order.name)
+		frappe.set_user("Administrator")
+
+		held = read_paid_orders([sales_order.name]).get(sales_order.name)
+
+		self.assertTrue(held)
+		self.assertAlmostEqual(held.received, flt(sales_order.grand_total))
+		self.assertAlmostEqual(held.refunded, 0)
+		self.act_as(COMMERA_ADMIN)
+		create_refund_payment_entry(sales_order.name)
+		frappe.set_user("Administrator")
+		given = read_paid_orders([sales_order.name])[sales_order.name]
+		self.assertAlmostEqual(given.refunded, flt(sales_order.grand_total))
+
+	# //// Neoffice — a credit note that owes the whole order keeps its goods in the shop, reopened or not.
+	def test_a_cancelled_order_credited_in_full_is_not_shipped_when_reopened(self):
+		sales_order = self.make_paid_order()
+		self.act_as_shopper_of(sales_order)
+		cancel_order(sales_order.name)
+		frappe.set_user("Administrator")
+		frappe.get_doc("Sales Order", sales_order.name).update_status("Draft")  # the merchant reopens it
+		self.act_as(COMMERA_ADMIN)
+
+		with self.assertRaisesRegex(frappe.ValidationError, "refunded in full"):
+			fulfil_items(sales_order.name)
 
 	def test_a_shared_invoice_still_owed_in_full_takes_the_money_of_the_cancelled_order(self):
 		first = make_test_sales_order()
