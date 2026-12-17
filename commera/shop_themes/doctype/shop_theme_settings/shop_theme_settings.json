@@ -33,7 +33,7 @@
    "label": "Menus"
   },
   {
-   "description": "The Header menu the storefront shows in its navigation bar.",
+   "description": "Only used when the site has no header of its own: the header made in the site editor comes first.",
    "fieldname": "header_menu",
    "fieldtype": "Link",
    "label": "Header Menu",

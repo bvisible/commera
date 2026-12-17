@@ -13969,8 +13969,8 @@ msgstr "Les articles sont déjà entièrement remboursés. Il ne reste que la li
 #. Description of the 'Header Menu' (Link) field in DocType 'Shop Theme
 #. Settings'
 #: commera/shop_themes/doctype/shop_theme_settings/shop_theme_settings.json:36
-msgid "The Header menu the storefront shows in its navigation bar."
-msgstr "Le menu d'en-tête que la boutique affiche dans sa barre de navigation."
+msgid "Only used when the site has no header of its own: the header made in the site editor comes first."
+msgstr "Utilisé uniquement si le site n'a pas d'en-tête propre : l'en-tête créé dans l'éditeur du site passe en premier."
 
 #. Description of the 'Linked Site' (Data) field in DocType 'Commera Cloud
 #. Settings'

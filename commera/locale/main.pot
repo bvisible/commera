@@ -19080,7 +19080,7 @@ msgstr ""
 #. Description of the 'Header Menu' (Link) field in DocType 'Shop Theme
 #. Settings'
 #: commera/shop_themes/doctype/shop_theme_settings/shop_theme_settings.json:36
-msgid "The Header menu the storefront shows in its navigation bar."
+msgid "Only used when the site has no header of its own: the header made in the site editor comes first."
 msgstr ""
 
 #. Description of the 'Provider Settings' (Link) field in DocType 'Shipping

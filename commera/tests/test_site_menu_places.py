@@ -113,3 +113,12 @@ class TestShopMenuPlaces(IntegrationTestCase):
 			with self.subTest(field=field):
 				place = frappe.db.get_single_value(THEME_SETTINGS, field)
 				self.assertTrue(frappe.db.exists(MENU_DOCTYPE, place), place)
+
+	def test_the_header_place_says_the_sites_own_header_comes_first(self):
+		self.addCleanup(setattr, frappe.local, "lang", frappe.local.lang)
+		frappe.local.lang = "en"
+
+		fields = {field["fieldname"]: field for field in build_menu_group()["fields"]}
+
+		self.assertIn("no header of its own", fields["header_menu"]["description"])
+		self.assertNotIn("no header of its own", fields["footer_menu"]["description"])
