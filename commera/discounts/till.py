@@ -2,6 +2,7 @@
 # //// discounts/pricing.py, which the web cart and the desk run. POS Next reads this by the `pos_next_shop_discounts` hook.
 import frappe
 from frappe import _
+from frappe.model import child_table_fields, default_fields
 from frappe.utils.data import flt, today
 
 from commera.discounts import records
@@ -16,6 +17,8 @@ from commera.discounts.selection import (
 	get_unmet_reason,
 	get_unusable_code_reason,
 )
+
+not_a_tax_field = {*default_fields, *child_table_fields}
 
 
 def get_provider() -> dict:
@@ -140,12 +143,12 @@ def build_cart(cart: dict, codes: list[str]):
 	doc.flags.commera_till_priced = True
 	doc.flags.commera_anonymous = bool(cart.get("walk_in"))
 
-	# The VAT the till works in decides what an order discount is taken from (net or gross).
+	# The VAT the till works in decides what an order discount is taken from (net or gross); read as the system: a cashier has no right on the template.
 	if template := cart.get("taxes_and_charges"):
-		from erpnext.controllers.accounts_controller import get_taxes_and_charges
-
-		for row in get_taxes_and_charges("Sales Taxes and Charges Template", template):
-			doc.append("taxes", row)
+		for row in frappe.get_cached_doc("Sales Taxes and Charges Template", template).get("taxes"):
+			doc.append(
+				"taxes", {key: value for key, value in row.as_dict().items() if key not in not_a_tax_field}
+			)
 
 	positions = []
 	for index, row in enumerate(cart.get("items") or []):

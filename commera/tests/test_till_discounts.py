@@ -375,3 +375,37 @@ class TestTillDiscounts(DiscountCodeTestCase):
 		)
 
 		self.assertEqual(self.till["shop_total"](invoice), 7.0)
+
+	def test_a_buyer_who_cannot_read_the_tax_template_still_gets_the_discount(self):
+		company = frappe.db.get_single_value("Commera Settings", "company")
+		account = frappe.db.get_value(
+			"Account", {"company": company, "account_type": "Tax", "is_group": 0}, "name"
+		) or frappe.db.get_value(
+			"Account", {"company": company, "root_type": "Liability", "is_group": 0}, "name"
+		)
+		with as_role("head_accountant"):
+			template = frappe.get_doc(
+				{
+					"doctype": "Sales Taxes and Charges Template",
+					"title": f"ZZ Till VAT {frappe.generate_hash(length=6)}",
+					"company": company,
+					"taxes": [
+						{
+							"charge_type": "On Net Total",
+							"account_head": account,
+							"description": "VAT",
+							"rate": 10,
+						}
+					],
+				}
+			).insert()
+		self.addCleanup(frappe.delete_doc, "Sales Taxes and Charges Template", template.name, force=True)
+		code = self.create_code(percentage=10)
+		cart = {**self.cart({self.shirt: 1}, codes=[code]), "taxes_and_charges": template.name}
+
+		with as_role("portal_customer", customer=self.customer.name):
+			self.assertFalse(frappe.has_permission("Sales Taxes and Charges Template", "select"))
+			priced = self.till["price_cart"](cart)
+
+		self.assertTrue(priced["codes"][0]["applied"])
+		self.assertEqual(priced["order_discount"], flt(SHIRT_RATE * 0.1, 2))
