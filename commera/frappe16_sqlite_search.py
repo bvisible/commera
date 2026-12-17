@@ -2112,10 +2112,7 @@ def get_search_classes() -> list[type[SQLiteSearch]]:
 
 	for search_class in search_classes:
 		# validate if search classes extend from SQLiteSearch
-		# //// Neoffice — a class imported before this module replaced the native one extends the native base
-		# (`NATIVE_SQLITE_SEARCH`, set by commera/frappe15.py); it has the methods the two hooks below call.
-		bases = (SQLiteSearch, globals().get("NATIVE_SQLITE_SEARCH") or SQLiteSearch)
-		if not issubclass(search_class, bases):
+		if not issubclass(search_class, SQLiteSearch):
 			raise TypeError(f"Search class {search_class.__name__} must extend SQLiteSearch")
 
 	return search_classes
