@@ -268,6 +268,29 @@ class TestThemeContentOnTheShop(IsolatedOnboarding):
 
 	# --- nothing changes without the theme or a language --------------------------------------------------------
 
+	def test_the_shops_promise_under_the_buy_buttons_reads_in_german(self):
+		for field, text in (
+			("custom_delivery_delay", "2 to 4 working days"),
+			("custom_promise_note", "Packed by hand"),
+		):
+			frappe.db.set_single_value("Commera Settings", field, text)
+		frappe.clear_document_cache("Commera Settings", "Commera Settings")
+		self.addCleanup(frappe.clear_document_cache, "Commera Settings", "Commera Settings")
+		rows = {
+			**self.rows,
+			("Commera Settings", "Commera Settings", "custom_delivery_delay"): "2 bis 4 Werktage",
+			("Commera Settings", "Commera Settings", "custom_promise_note"): "Von Hand verpackt",
+		}
+
+		with self.in_german(rows):
+			german = self.get_product()["trust"]
+		source = self.get_product()["trust"]
+
+		self.assertEqual(german["delivery_delay"], "2 bis 4 Werktage")
+		self.assertEqual(german["note"], "Von Hand verpackt")
+		self.assertEqual(source["delivery_delay"], "2 to 4 working days")
+		self.assertEqual(source["note"], "Packed by hand")
+
 	def test_without_the_theme_nothing_changes_and_nothing_fails(self):
 		before = self.get_product()
 

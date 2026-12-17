@@ -63,7 +63,11 @@ class StoreFrameTestCase(IntegrationTestCase):
 class TestStoreFrameTranslation(StoreFrameTestCase):
 	def test_the_registry_declares_the_footer_and_the_shop_details(self):
 		self.assertEqual(get_translatable_fields(MENU), {"title"})
-		self.assertEqual(get_translatable_fields(SETTINGS), {"store_name", "default_meta_description"})
+		# //// Neoffice — the delivery time and the promise note of the product pages are translated too
+		self.assertEqual(
+			get_translatable_fields(SETTINGS),
+			{"store_name", "default_meta_description", "custom_delivery_delay", "custom_promise_note"},
+		)
 
 	def test_a_single_and_a_menu_entry_are_keyed_by_their_own_names(self):
 		arabic = resolve("/ar")[0]

@@ -3,6 +3,8 @@
 
 import frappe
 
+from commera.localization.content import translate
+
 ICON_OPTIONS = (
 	"Check",
 	"Store",
@@ -28,13 +30,18 @@ ICONS = {
 }
 
 
+# The shop's own sentences: a visitor reads them in their language.
+TEXT_FIELDS = ["custom_delivery_delay", "custom_promise_note"]
+
+
 def get_trust() -> dict | None:
 	"""Delivery time, return days, a note and the trust items, when the shop set any."""
 	settings = frappe.get_cached_doc("Commera Settings")
+	texts = translate([settings], TEXT_FIELDS, doctype="Commera Settings")[0]
 	trust = {
-		"delivery_delay": settings.get("custom_delivery_delay"),
+		"delivery_delay": texts["custom_delivery_delay"].value,
 		"return_days": settings.get("custom_return_days"),
-		"note": settings.get("custom_promise_note"),
+		"note": texts["custom_promise_note"].value,
 		"items": [
 			{"label": row.label, "icon": ICONS.get(row.icon, "check")}
 			for row in settings.get("custom_trust_items") or []

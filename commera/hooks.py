@@ -178,7 +178,13 @@ commera_hooks = {
 		{
 			"type": "shop",
 			"doctype": "Commera Settings",
-			"fields": ["store_name", "default_meta_description"],
+			# //// Neoffice — and the two texts under a product's buy buttons (webshop_catalog/trust.py)
+			"fields": [
+				"store_name",
+				"default_meta_description",
+				"custom_delivery_delay",
+				"custom_promise_note",
+			],
 			"label": "Shop",
 		},
 		# The un-themed homepage. An image or link translation swaps the file or target per language.
