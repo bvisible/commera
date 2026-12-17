@@ -12,7 +12,7 @@ from commera.shop_themes.sections import get_theme_json, validate_layout
 from commera.shop_themes.theme_resolver import ThemePageRenderer, build_base_context
 
 # //// Neoffice — see builder_header_support.py
-from commera.tests.builder_header_support import without_builder_header
+from commera.tests.builder_header_support import without_builder_chrome
 from commera.tests.test_localization import use_storefront_languages
 
 STARTER = "Commera Standard"
@@ -37,8 +37,9 @@ PRODUCT_CARD = {
 
 class IntegrationTestCommeraStandard(IntegrationTestCase):
 	def setUp(self):
-		# //// Neoffice — these tests read the header of the shop, not the bar of the Builder that takes its place.
-		self.enterContext(without_builder_header())
+		# //// Neoffice — these tests read the header and the footer of the shop, not the bar and the footer of the
+		# //// Builder that take their place.
+		self.enterContext(without_builder_chrome())
 		self.theme_context = {
 			"theme_name": STARTER,
 			"theme_type": "Sections",

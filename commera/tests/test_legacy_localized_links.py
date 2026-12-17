@@ -1,8 +1,10 @@
 """Legacy pages and the summer theme link through url() and switch through switch_url()."""
 
 import re
+from contextlib import contextmanager  # //// Neoffice
 from html.parser import HTMLParser
 from pathlib import Path
+from unittest.mock import patch  # //// Neoffice
 from urllib.parse import quote
 
 import frappe
@@ -18,6 +20,7 @@ from commera.api.payments import get_confirmation_url
 from commera.commera_ecommerce.doctype.commera_menu.commera_menu import FOOTER  # //// Neoffice
 from commera.localization.routing import localize_request
 from commera.tests import pick_site_menu  # //// Neoffice
+from commera.tests.builder_header_support import without_builder_footer  # //// Neoffice
 from commera.tests.test_content_translation import use_storefront_language
 from commera.tests.test_localization import use_storefront_languages
 from commera.tests.test_order_access import make_website_user
@@ -34,6 +37,26 @@ SURFACES = (
 	"api/storefront",
 )
 SKIPPED: set[str] = set()
+
+
+# //// Neoffice — the shop's pages wear the site's footer (92e4c9a5), which these tests do not read: they read the links of
+# //// the shop's own footer. Without this the tests fail wherever the Builder is ours (Frappe 15) and the site has a footer.
+@contextmanager
+def without_the_site_footer():
+	"""The shop's own footer, as a Builder with no footer shows it.
+
+	The site's footer takes the shop's place wherever the Builder has one. A page served as a real request builds its
+	template environment again, so the stand-in also goes to the function that environment is built from."""
+	with without_builder_footer():
+		try:
+			from builder.hf_utils import header_footer
+		except ImportError:
+			yield
+			return
+		with patch.object(header_footer, "render_site_footer", lambda **kwargs: "", create=True):
+			yield
+
+
 # The shared macros, which the theme engine imports; the pages here use only the language one.
 SWITCHER_MACROS = "templates/macros/language_switcher.html"
 THEMES = ("Shop Default Theme", "Summer Theme")
@@ -85,6 +108,7 @@ class TestLegacyLinkSources(IntegrationTestCase):
 class TestLegacyLocalizedLinks(ProductDetailPriceTestCase):
 	def setUp(self):
 		super().setUp()
+		self.enterContext(without_the_site_footer())  # //// Neoffice
 		use_storefront_languages(self, "en", published=("en", "ar", "fr"), unpublished=("de",))
 		self.route = self.make_priced_variant("LINKS", default_rate=30)
 		self.set_footer_link("/en/page/shipping")
