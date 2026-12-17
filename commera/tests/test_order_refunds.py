@@ -1187,6 +1187,23 @@ class TestOrderRefunds(IntegrationTestCase):
 		with self.assertRaisesRegex(frappe.ValidationError, "refunded in full"):
 			fulfil_items(sales_order.name)
 
+	# //// Neoffice — reopened, an order of a shared invoice credited in full is not shipped, whatever it was paid.
+	def test_a_reopened_order_of_a_shared_invoice_credited_in_full_is_not_shipped(self):
+		first = make_test_sales_order()
+		second = self.second_order_of(first)
+		invoice = self.invoice_for_both(first, second)
+		first.db_set("custom_ecommerce_payment_mode", "Transfer Before Shipping", update_modified=False)
+		self.pay_on_invoice(invoice, flt(first.grand_total))
+		self.pay_on_invoice(invoice, flt(second.grand_total) / 2)
+		self.act_as_shopper_of(first)
+		cancel_order(first.name)
+		frappe.set_user("Administrator")
+		frappe.get_doc("Sales Order", first.name).update_status("Draft")  # the merchant reopens it
+		self.act_as(COMMERA_ADMIN)
+
+		with self.assertRaisesRegex(frappe.ValidationError, "refunded in full"):
+			fulfil_items(first.name)
+
 	def test_a_shared_invoice_still_owed_in_full_takes_the_money_of_the_cancelled_order(self):
 		first = make_test_sales_order()
 		second = self.second_order_of(first)
