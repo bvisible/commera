@@ -3,6 +3,7 @@
 column alone, or a drawer. One filter form and one engine answer all four: only where the boxes sit changes."""
 
 import re
+from unittest.mock import patch
 
 import frappe
 from bs4 import BeautifulSoup
@@ -22,6 +23,7 @@ from commera.storefront_cache import bump_epochs
 from commera.tests.test_product_details import ProductDetailPriceTestCase
 from commera.tests.test_tag_facet import DOMAINS, PRODUCT, TagCase
 from commera.tests.webshop_catalog_support import IsolatedOnboarding
+from commera.webshop_catalog import category_pages as webshop_category_pages
 from commera.webshop_catalog import filter_layout
 from commera.webshop_catalog.fields import install_fields
 
@@ -401,6 +403,17 @@ def set_shown_filters(text):
 
 
 EVERY_FILTER = ["category", "sizes", "colors", "brands", "tags", "in_stock", "condition", "price"]
+# One row of the category tree of a list, as category_pages.get_rows draws it.
+CATEGORY_ROWS = [
+	{
+		"label": "Tops",
+		"url": "/products?category=tops",
+		"count": 2,
+		"depth": 0,
+		"selected": False,
+		"children": [],
+	}
+]
 
 
 class TestShownFilters(IsolatedOnboarding):
@@ -519,9 +532,19 @@ class TestShownFiltersPage(TagCase):
 	def test_the_pills_are_those_of_today_when_nothing_is_chosen(self):
 		set_shown_filters("")
 
-		pills = self.get_pills(self.shop_page("top"))
+		# Whether a list shows a category pill is the site's Item Groups, which this test does not own: no tree here.
+		with patch.object(webshop_category_pages, "get_rows", return_value=[]):
+			pills = self.get_pills(self.shop_page("top"))
 
 		self.assertEqual(pills, ["sizes", "colors", "tags", "price"])
+
+	def test_a_shop_with_a_category_tree_opens_its_pills_with_the_categories(self):
+		set_shown_filters("")
+
+		with patch.object(webshop_category_pages, "get_rows", return_value=CATEGORY_ROWS):
+			pills = self.get_pills(self.shop_page("top"))
+
+		self.assertEqual(pills, ["category", "sizes", "colors", "tags", "price"])
 
 	def test_the_side_column_follows_the_same_choice(self):
 		set_shown_filters("tags\nin_stock")

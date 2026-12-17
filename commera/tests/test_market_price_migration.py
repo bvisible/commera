@@ -141,13 +141,22 @@ class TestListingCurrency(MarketPriceTestCase):
 
 	def test_the_price_inputs_format_in_the_facet_currency(self):
 		path = os.path.join(frappe.get_app_path("commera"), "themes", "commera_standard", "components")
+		# The two price fields are drawn once, by the macro that the pills and the side column both call.
+		with open(
+			os.path.join(path, "macros", "filter_blocks.html")
+		) as template:  # nosemgrep: frappe-security-file-traversal
+			macro = template.read()
 		with open(
 			os.path.join(path, "product_grid.html")
 		) as template:  # nosemgrep: frappe-security-file-traversal
-			source = template.read()
+			grid = template.read()
 
-		self.assertIn("money(facets.price.min, facets.price.currency)", source)
-		self.assertIn("money(facets.price.max, facets.price.currency)", source)
+		self.assertIn("money(facets.price.min, facets.price.currency)", macro)
+		self.assertIn("money(facets.price.max, facets.price.currency)", macro)
+		# The grid draws no price field of its own, which would be formatted in the store's currency.
+		self.assertIn("price_fields(facets,", grid)
+		self.assertNotIn('name="min"', grid)
+		self.assertNotIn('name="max"', grid)
 
 
 class TestMarketOgCard(MarketPriceTestCase):
