@@ -2,7 +2,7 @@
 """A defect seen on a French shop: cash taken on delivery was booked to the bank."""
 
 import frappe
-from frappe.tests.utils import FrappeTestCase
+from frappe.tests import IntegrationTestCase
 
 from commera.api.admin.fulfilment import resolve_mode_of_payment
 
@@ -11,7 +11,7 @@ def cash_account(company: str) -> str:
 	return frappe.db.get_value("Company", company, "default_cash_account")
 
 
-class TestCashTakenOnDelivery(FrappeTestCase):
+class TestCashTakenOnDelivery(IntegrationTestCase):
 	def setUp(self):
 		self.company = frappe.db.get_single_value("Commera Settings", "company") or frappe.db.get_value(
 			"Company", {"default_cash_account": ("is", "set")}, "name"
