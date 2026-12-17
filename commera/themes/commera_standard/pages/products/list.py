@@ -12,6 +12,7 @@ from commera import (
 from commera.localization import get_route_path  # //// Neoffice — see is_asked_second_hand
 from commera.sdk import catalog
 from commera.sdk.format import money_html, url
+from commera.swatches import get_swatch_map  # //// Neoffice — see get_context
 from commera.utils import (  # //// Neoffice — see get_context
 	DEFAULT_PAGE_SIZE,
 	PAGE_SIZE_OPTIONS,
@@ -110,6 +111,8 @@ def get_context(context):
 	context.reset_url = get_listing_url(
 		context, **cleared, in_stock="0" if context.in_stock_by_default else None
 	)
+	# //// Neoffice — the colours of the filter are drawn with their swatch (components/product_grid.html).
+	context.swatches = get_swatch_map() if context.listing["facets"].get("colors") else {}
 	add_seo(context)
 	return context
 

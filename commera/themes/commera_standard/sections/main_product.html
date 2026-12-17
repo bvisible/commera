@@ -2,6 +2,8 @@
 {% from "components/macros/breadcrumbs.html" import breadcrumbs %}
 {% from "components/macros/icons.html" import icon, spinner %}
 {% from "components/macros/image.html" import image with context %}
+{# //// Neoffice — the flat colour of a swatch (the image keeps precedence). #}
+{% from "components/macros/swatch_dot.html" import colour_dot %}
 {# //// Neoffice — the webshop's extra panels (specifications, tabs, offers, videos) and the shop's promises. #}
 {% from "components/macros/product_extras.html" import extra_panels, trust_strip with context %}
 {% if product is defined and product %}
@@ -77,7 +79,7 @@
 				<div class="mt-3 flex flex-wrap gap-2">
 					{% for value in colour_option["values"] %}
 					<a href="{{ commera.format.product_url(value.handle) }}" {{ 'aria-current="page"' | safe if value.selected }}{{ ' aria-disabled="true"' | safe if not value.available }} class="chip">
-						{% if value.swatch and value.swatch.image %}{{ image(value.swatch.image, "", 64, "size-5 rounded-full object-cover") }}{% endif %}
+						{% if value.swatch and value.swatch.image %}{{ image(value.swatch.image, "", 64, "size-5 rounded-full object-cover") }}{% elif value.swatch %}{{ colour_dot(value.swatch.color) }}{% endif %}{#- //// Neoffice — upstream drew the swatch's image only: a colour without an image, the case of every colour a seller picks in Options, showed as a bare text chip. #}
 						<bdi>{{ value.name }}</bdi>
 					</a>
 					{% endfor %}

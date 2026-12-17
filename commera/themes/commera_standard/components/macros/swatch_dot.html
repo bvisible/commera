@@ -1,0 +1,9 @@
+{# //// Neoffice — added file (no upstream equivalent): the flat colour of a swatch, drawn as a round dot before the name of an option value. #}
+{#- A swatch's colour is typed by a seller (api/admin/catalog.py set_swatch keeps what it is given): only a hex number reaches the style attribute, anything else draws no dot. -#}
+{% macro colour_dot(colour, size="size-5") -%}
+{%- set value = (colour or "") | string | trim -%}
+{%- set digits = value[1:] | lower -%}
+{%- if value[:1] == "#" and (digits | length) in (3, 4, 6, 8) and not (digits | reject("in", "0123456789abcdef") | list) -%}
+<span aria-hidden="true" class="{{ size }} shrink-0 rounded-full border border-outline-gray-3" style="background-color: {{ value | e }}"></span>
+{%- endif -%}
+{%- endmacro %}
