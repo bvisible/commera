@@ -113,9 +113,7 @@
   "vat_certificate_image",
   "section_break_copyright",
   "copyright_text",
-  "section_break_footer_sections",
   "footer_sections",
-  "footer_editor",
   "color_scheme_tab",
   "primary_color",
   "primary_hover_color",
@@ -506,11 +504,6 @@
    "fieldname": "copyright_text",
    "fieldtype": "Data",
    "label": "Copyright Text"
-  },
-  {
-   "fieldname": "section_break_footer_sections",
-   "fieldtype": "Section Break",
-   "label": "Footer Sections"
   },
   {
    "fieldname": "footer_sections",
@@ -913,12 +906,6 @@
    "fieldname": "enable_webmcp",
    "fieldtype": "Check",
    "label": "Enable WebMCP Tools for Browser AI Agents"
-  },
-  {
-   "fieldname": "footer_editor",
-   "fieldtype": "HTML",
-   "label": "Footer Editor",
-   "description": "Manage footer columns and links here instead of jumping between Footer Section Config and Footer Link."
   },
   {
    "default": "1",

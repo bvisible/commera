@@ -332,22 +332,6 @@
    "indent": 0,
    "is_default_module": 0,
    "keep_closed": 0,
-   "label": "Footer Section Config",
-   "link_to": "Footer Section Config",
-   "link_type": "DocType",
-   "open_in_new_tab": 0,
-   "show_arrow": 0,
-   "type": "Link"
-  },
-  {
-   "added": 0,
-   "child": 1,
-   "collapsible": 1,
-   "hidden": 0,
-   "icon": null,
-   "indent": 0,
-   "is_default_module": 0,
-   "keep_closed": 0,
    "label": "OG Image Template",
    "link_to": "OG Image Template",
    "link_type": "DocType",
@@ -688,7 +672,7 @@
    "type": "Link"
   }
  ],
- "modified": "2026-12-16 18:00:00.000000",
+ "modified": "2026-12-17 12:00:00.000000",
  "modified_by": "Administrator",
  "module": "Commera Ecommerce",
  "name": "Commera Ecommerce",

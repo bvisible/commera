@@ -1,7 +1,7 @@
 # Copyright (c) 2026, company@bwhstudios.com and Contributors
 # See license.txt
 
-"""The dashboard Pages API, and the footer picker that offers those pages as links."""
+"""The dashboard Pages API."""
 
 from unittest.mock import patch
 
@@ -17,9 +17,8 @@ from commera.api.admin.pages import (
 	get_pages,
 	save_page,
 )
-from commera.commera_ecommerce.doctype.commera_settings.footer.footer_preview import (
-	get_footer_editor_data,
-)
+
+# //// Neoffice — the footer picker's import is gone with the footer editor of the settings form.
 from commera.commera_ecommerce.doctype.shop_web_page.shop_web_page import DuplicatePageRouteError
 from commera.tests.test_order_access import make_website_user
 
@@ -176,38 +175,4 @@ class TestAdminPages(IntegrationTestCase):
 			delete_page(created["name"])
 
 
-class TestFooterPagePicker(IntegrationTestCase):
-	def setUp(self):
-		self.addCleanup(frappe.db.rollback)
-
-	def test_the_picker_offers_shop_web_pages_and_no_web_page_docs(self):
-		published = save_page(title=f"{PREFIX} Footer Linked", content="<p>hi</p>", route="zz-footer-linked")
-		save_page(
-			title=f"{PREFIX} Footer Draft",
-			content="<p>hi</p>",
-			route="zz-footer-draft",
-			published=0,
-		)
-		web_page = frappe.get_doc(
-			{
-				"doctype": "Web Page",
-				"title": f"{PREFIX} Core Web Page",
-				"route": "zz-core-web-page",
-				"published": 1,
-			}
-		).insert(ignore_permissions=True)
-
-		pages = get_footer_editor_data()["pages"]
-		routes = [row["route"] for row in pages]
-
-		self.assertIn("/page/zz-footer-linked", routes)
-		# Unpublished pages are not offered, and a core Web Page renders outside the storefront theme.
-		self.assertNotIn("/page/zz-footer-draft", routes)
-		self.assertNotIn(web_page.route, routes)
-		self.assertNotIn(web_page.name, [row["name"] for row in pages])
-
-		self.assertIn("/en/products", routes)
-		self.assertEqual(
-			next(row["name"] for row in pages if row["route"] == "/page/zz-footer-linked"),
-			published["name"],
-		)
+# //// Neoffice — TestFooterPagePicker is gone: it tested the page list of the footer editor, which is removed.

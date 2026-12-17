@@ -116,10 +116,8 @@ doctype_js = {
 	"Shipment": "public/js/extends/shipment.js",
 	"Style Attribute Variant": "public/js/extends/seo_listing.js",
 	"Commera Collection": "public/js/extends/seo_listing.js",
-	"Commera Settings": [
-		"public/js/extends/seo_listing.js",
-		"public/js/extends/footer_manager.js",
-	],
+	# //// Neoffice — the footer editor of this form (footer_manager.js) is gone: the site editor holds the footer.
+	"Commera Settings": ["public/js/extends/seo_listing.js"],
 }
 
 after_install = ["commera.migrate.after_install", "commera.cloud.link.queue_initial_link"]
