@@ -1,1 +1,0 @@
-export{jt as router}from"./app-j71cH3yJ.js";

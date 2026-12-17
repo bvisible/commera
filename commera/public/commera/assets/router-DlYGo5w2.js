@@ -1,0 +1,1 @@
+export{jt as router}from"./app-D2gLav56.js";
