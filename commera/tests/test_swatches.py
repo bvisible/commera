@@ -4,6 +4,9 @@
 
 import frappe
 from erpnext.controllers.item_variant import create_variant
+
+# //// Neoffice — for the seller test below.
+from frappe.core.doctype.user_permission.test_user_permission import create_user
 from frappe.tests import IntegrationTestCase
 
 from commera.api.admin.catalog import (
@@ -13,6 +16,9 @@ from commera.api.admin.catalog import (
 	rename_attribute_value,
 	set_swatch,
 )
+
+# //// Neoffice — for the seller test below.
+from commera.roles import COMMERA_ADMIN, add_commera_roles
 from commera.swatches import (
 	CACHE_KEY,
 	COLOUR_ATTRIBUTE,
@@ -67,6 +73,26 @@ class TestSwatchDocument(SwatchTestCase):
 		swatch = get_swatch_map(self.attribute)["Denim"]
 		self.assertEqual(swatch["color"], "#3B5A7A")
 		self.assertEqual(swatch["image"], "/files/denim.webp")
+
+
+# //// Neoffice — the Options window saves a colour as the seller, who holds Commera Admin and is not a
+# //// System Manager; the Swatch doctype granted System Manager alone, so every colour was a 403.
+class TestSwatchRights(SwatchTestCase):
+	SELLER = "swatch-seller@example.com"
+
+	def test_a_seller_without_system_manager_sets_and_clears_a_swatch(self):
+		add_commera_roles()
+		create_user(self.SELLER, COMMERA_ADMIN)
+		frappe.set_user(self.SELLER)
+		self.addCleanup(frappe.set_user, "Administrator")
+		self.assertNotIn("System Manager", frappe.get_roles())
+		where = {"attribute": self.attribute, "attribute_value": "Navy"}
+
+		set_swatch(self.attribute, "Navy", color="#000080")
+		self.assertEqual(frappe.db.get_value("Swatch", where, "color"), "#000080")
+
+		clear_swatch(self.attribute, "Navy")
+		self.assertFalse(frappe.db.exists("Swatch", where))
 
 
 class TestSwatchReads(SwatchTestCase):
