@@ -21766,3 +21766,8 @@ msgstr "Procéder au remboursement"
 #: commera/public/js/extends/sales_order.js
 msgid "Are you sure you want to refund?"
 msgstr "Voulez-vous vraiment rembourser ?"
+
+# //// Neoffice — the site editor opened inside the shop
+#: dashboard/src/pages/storefront/SiteEditor.vue
+msgid "The site editor could not open. Reload the page."
+msgstr "L'éditeur de site n'a pas pu s'ouvrir. Rechargez la page."

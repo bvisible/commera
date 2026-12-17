@@ -23636,3 +23636,8 @@ msgstr "Möchten Sie wirklich zurückerstatten?"
 #: commera/api/admin/fulfilment.py
 msgid "Bank transfer"
 msgstr "Banküberweisung"
+
+# //// Neoffice — the site editor opened inside the shop
+#: dashboard/src/pages/storefront/SiteEditor.vue
+msgid "The site editor could not open. Reload the page."
+msgstr "Der Website-Editor konnte nicht geöffnet werden. Laden Sie die Seite neu."
