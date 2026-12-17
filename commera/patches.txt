@@ -75,3 +75,5 @@ commera.patches.move_shop_menus_to_the_site
 commera.patches.designate_shop_option_kinds
 # //// Neoffice — a shop installed before: its contact, hours, payment methods and networks are copied into the site's footer, where the one editor holds them
 commera.patches.move_shop_footer_to_the_site
+# //// Neoffice — a shop installed before: its information pages become the site's own pages, and their old address leads to them (301)
+commera.patches.move_shop_pages_to_the_site

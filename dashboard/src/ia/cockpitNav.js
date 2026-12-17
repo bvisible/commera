@@ -20,7 +20,7 @@ const ICON_OF = {
   '/attributes': 'sliders-horizontal',
   '/storefront/theme': 'sparkles',
   '/storefront/site/menus': 'signpost', // //// Neoffice — the site editor
-  '/storefront/pages': 'file-text',
+  '/storefront/site/pages': 'file-text', // //// Neoffice — the site editor
   '/storefront/translations': 'globe',
   '/reviews': 'star',
 }

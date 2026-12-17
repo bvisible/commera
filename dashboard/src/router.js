@@ -63,11 +63,11 @@ const routes = [
     // The editor's two panes scroll on their own, under a header that stays put.
     meta: { split: true },
   },
-  { path: '/storefront/pages', name: 'StorefrontPages', component: () => import('./pages/storefront/Pages.vue') },
-  // A Shop Web Page is named by its title, so this shadows a page literally titled "new" —
-  // rare enough to live with, and the editor is still reachable from the list row.
-  { path: '/storefront/pages/new', name: 'StorefrontPageNew', component: () => import('./pages/storefront/PageDetail.vue') },
-  { path: '/storefront/pages/:name', name: 'StorefrontPageDetail', component: () => import('./pages/storefront/PageDetail.vue') },
+  // //// Neoffice — the shop's information pages are the site's own pages, written in the site editor: its own page
+  // //// screens (the Pages and PageDetail views, kept as upstream wrote them) are left for the editor.
+  { path: '/storefront/pages', redirect: '/storefront/site/pages' },
+  { path: '/storefront/pages/new', redirect: '/storefront/site/pages' },
+  { path: '/storefront/pages/:name', redirect: '/storefront/site/pages' },
   // //// Neoffice — the site editor (menus, footer, appearance, information pages) is the Builder's bundle,
   // //// mounted here as Builder mounts it: one editor and one data, with or without a shop.
   { path: '/storefront/site/:path(.*)*', name: 'StorefrontSiteEditor', component: () => import('./pages/storefront/SiteEditor.vue') },

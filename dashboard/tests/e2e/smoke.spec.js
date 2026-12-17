@@ -22,7 +22,7 @@ const ROUTES = [
   ['/analytics/storefront', 'Storefront'],
   ['/storefront/theme', 'Shoppers only see the live theme'],
   ['/storefront/menus', 'Menus'],
-  ['/storefront/pages', 'Info Pages'],
+  ['/storefront/pages', 'Information pages'], // //// Neoffice — the site editor
 ]
 
 describe('smoke', () => {

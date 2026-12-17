@@ -4,6 +4,7 @@ import frappe
 from frappe.utils.data import escape_html
 
 from commera.commera_ecommerce.doctype.shop_web_page.shop_web_page import DOCTYPE
+from commera.shop_pages_move import has_site_editor, make_page  # //// Neoffice — the site's own pages
 
 TEMPLATE_NOTE = (
 	"<p><em>This is a template. Replace every [bracketed] placeholder with your store's details, "
@@ -59,6 +60,9 @@ DEFAULT_PAGES = {
 
 
 def add_default_pages():
+	# //// Neoffice — with the site editor, the policies a new shop starts with are pages of the site, not Shop Web Pages
+	if has_site_editor():
+		return add_default_site_pages()
 	existing = frappe.get_all(
 		DOCTYPE,
 		or_filters={
@@ -79,3 +83,11 @@ def add_default_pages():
 		page.published = 0
 		page.content = TEMPLATE_NOTE + body.format(store_name=store_name)
 		page.insert(ignore_permissions=True)
+
+
+# //// Neoffice — the policies of a new shop, made as pages of the site (the Builder's site editor) instead of Shop Web Pages.
+def add_default_site_pages():
+	"""The same two draft policies, made as pages of the site; a page already at the address is kept."""
+	store_name = escape_html(frappe.db.get_single_value("Commera Settings", "store_name") or "[Store name]")
+	for route, (title, body) in DEFAULT_PAGES.items():
+		make_page(title, route, TEMPLATE_NOTE + body.format(store_name=store_name), published=0)

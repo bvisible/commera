@@ -406,43 +406,6 @@ describe('state flows', () => {
     }
   })
 
-  uiTest(session, 'pages: after a failed move to another page, Save is gone and writes nothing', async () => {
-    const { page } = session
-    const pageA = { name: 'E2E Page A', route: 'e2e-page-a', published: 0, content: '<p>Page A</p>' }
-    const saves = []
-    const onRequest = (request) => {
-      if (request.isInterceptResolutionHandled()) return
-      const url = request.url()
-      if (url.includes('pages.save_page')) {
-        saves.push(request.postData())
-        return request.respond({ status: 200, contentType: 'application/json', body: JSON.stringify({ data: pageA }) })
-      }
-      if (!url.includes('pages.get_page')) return request.continue()
-      const asked = new URL(url).searchParams.get('name') ?? JSON.parse(request.postData() || '{}').name
-      if (asked === pageA.name) {
-        return request.respond({ status: 200, contentType: 'application/json', body: JSON.stringify({ data: pageA }) })
-      }
-      request.respond({
-        status: 404,
-        contentType: 'application/json',
-        body: JSON.stringify({ errors: [{ type: 'DoesNotExistError', message: 'Web Page E2E Page B not found' }] }),
-      })
-    }
-    await page.setRequestInterception(true)
-    page.on('request', onRequest)
-    try {
-      await goto(page, `/storefront/pages/${encodeURIComponent(pageA.name)}`)
-      assert.ok(await findByText(page, 'button', 'Publish'), 'page A did not load its primary action')
-      await page.evaluate(() =>
-        document.querySelector('#app').__vue_app__.config.globalProperties.$router.push('/storefront/pages/E2E%20Page%20B'),
-      )
-      await waitFor(async () => (await text(page)).includes('Page not found'), { label: 'the load error' })
-      assert.equal(await findByText(page, 'button', 'Save'), null, 'Save is still offered after the failed load')
-      assert.equal(await findByText(page, 'button', 'Publish'), null, 'Publish is still offered after the failed load')
-      assert.deepEqual(saves, [], 'something was saved')
-    } finally {
-      page.off('request', onRequest)
-      await page.setRequestInterception(false)
-    }
-  })
+  // //// Neoffice — the shop's information pages are the site's own pages now: their old screen is no longer routed,
+  // //// so the failed-move test of that screen is gone with it (the site editor is tested in the Builder).
 })

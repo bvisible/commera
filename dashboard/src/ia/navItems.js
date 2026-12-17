@@ -31,7 +31,8 @@ export const NAV_ITEMS = {
   theme: { label: __('Themes'), icon: moduleIcon('themes'), to: '/storefront/theme', keywords: ['design', 'brand', 'template', 'look'] },
   // //// Neoffice — « Menus » opens the site editor: the same menus here and in Builder.
   navigation: { label: __('Menus'), icon: moduleIcon('menus'), to: '/storefront/site/menus', keywords: ['menu', 'navigation', 'header', 'footer', 'links'] },
-  pages: { label: __('Info Pages'), icon: moduleIcon('pages'), to: '/storefront/pages', keywords: ['about', 'policy', 'returns', 'terms', 'privacy', 'content'] },
+  // //// Neoffice — « Info Pages » opens the site editor: the same pages here and in Builder.
+  pages: { label: __('Info Pages'), icon: moduleIcon('pages'), to: '/storefront/site/pages', keywords: ['about', 'policy', 'returns', 'terms', 'privacy', 'content'] },
   translations: { label: __('Translations'), icon: moduleIcon('translations'), to: '/storefront/translations', keywords: ['translate', 'language', 'arabic', 'localize', 'rtl'] },
   reviews: { label: __('Reviews'), icon: moduleIcon('reviews'), to: '/reviews', keywords: ['ratings', 'feedback', 'testimonials', 'approve'] },
 }

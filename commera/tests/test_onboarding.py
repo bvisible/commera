@@ -35,6 +35,14 @@ FIXTURE_SAVEPOINT = "existing_store_fixtures"
 TEST_SAVEPOINT = "existing_store_test"
 
 
+# //// Neoffice — these tests are about the shop's own pages: a Builder with the site editor makes pages of the site instead.
+def without_site_editor():
+	"""These pages are the shop's own: a Builder with the site editor makes the policies as pages of the site."""
+	return patch(
+		"commera.commera_ecommerce.doctype.shop_web_page.default_pages.has_site_editor", return_value=False
+	)
+
+
 def remove_policy_pages():
 	titles = [title for title, _body in DEFAULT_PAGES.values()]
 	for name in frappe.get_all(
@@ -302,6 +310,8 @@ class StartStoreSetupTestCase(IntegrationTestCase):
 		)
 
 	def test_new_store_starts_with_draft_policy_pages_once(self):
+		# //// Neoffice — the shop's own pages path, not the site editor's
+		self.enterContext(without_site_editor())
 		routes = list(DEFAULT_PAGES)
 		self.addCleanup(frappe.db.rollback)
 		remove_policy_pages()
@@ -331,6 +341,8 @@ class StartStoreSetupTestCase(IntegrationTestCase):
 			self.assertIn("[contact email]", page.content)
 
 	def test_a_page_already_on_a_policy_route_is_kept(self):
+		# //// Neoffice — the shop's own pages path, not the site editor's
+		self.enterContext(without_site_editor())
 		self.addCleanup(frappe.db.rollback)
 		remove_policy_pages()
 		own_page = frappe.new_doc(DOCTYPE)
@@ -349,6 +361,8 @@ class StartStoreSetupTestCase(IntegrationTestCase):
 		self.assertTrue(frappe.db.exists(DOCTYPE, {"route": "return-policy", "published": 0}))
 
 	def test_a_differently_cased_policy_title_does_not_break_setup(self):
+		# //// Neoffice — the shop's own pages path, not the site editor's
+		self.enterContext(without_site_editor())
 		self.addCleanup(frappe.db.rollback)
 		remove_policy_pages()
 		own_page = frappe.new_doc(DOCTYPE)

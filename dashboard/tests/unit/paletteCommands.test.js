@@ -83,3 +83,18 @@ test('the old menu addresses and "add new menu" lead to the site editor, and its
   }
   assert.equal(CREATE_COMMANDS.find((command) => command.id === 'new-menu').to, '/storefront/site/menus')
 })
+
+// //// Neoffice — the shop's information pages are the site's own pages: their screens are left for the site editor.
+test('the old page addresses, the sidebar and "add new info page" lead to the site editor', () => {
+  const router = readFileSync(new URL('../../src/router.js', import.meta.url), 'utf8')
+  for (const screen of ['storefront/Pages.vue', 'storefront/PageDetail.vue']) {
+    assert.ok(!router.includes(screen), `${screen} is still routed`)
+  }
+  for (const path of ['/storefront/pages', '/storefront/pages/new', '/storefront/pages/:name']) {
+    assert.ok(router.includes(`{ path: '${path}', redirect: '/storefront/site/pages' }`), `${path} leads nowhere`)
+  }
+  assert.equal(CREATE_COMMANDS.find((command) => command.id === 'new-page').to, '/storefront/site/pages')
+  assert.ok(commandTargets.includes('/storefront/site/pages'))
+  assert.ok(!commandTargets.includes('/storefront/pages'))
+})
+
