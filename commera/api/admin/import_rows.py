@@ -19,6 +19,7 @@ from commera.api.admin.catalog import (
 	get_default_stock_uom,
 	get_new_product_title_limit,
 )
+from commera.option_kinds import COLOUR, get_shop_attribute  # //// Neoffice
 
 THOUSANDS_SEPARATED = re.compile(r"^[+-]?\d{1,3}(,\d{3})+(\.\d*)?$")
 
@@ -326,9 +327,9 @@ class RowChecker:
 		title = parsed["title"]
 		if title.startswith("New Item"):
 			return error(_('A product title cannot start with "New Item". Rename it in your file.'))
-		# Color is the import's option axis (imports.OPTION_ATTRIBUTE); a row with none hangs on the hidden one.
+		# //// Neoffice — the colour column is the option axis (imports.py); a row with none hangs on the hidden one.
 		limit = get_new_product_title_limit(
-			"Color" if parsed["color"] else DEFAULT_OPTION_ATTRIBUTE,
+			get_shop_attribute(COLOUR) if parsed["color"] else DEFAULT_OPTION_ATTRIBUTE,
 			[parsed["color"] or DEFAULT_OPTION_VALUE],
 		)
 		if len(title) > limit:

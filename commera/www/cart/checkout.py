@@ -29,6 +29,7 @@ from commera.localization.address_countries import AddressCountries
 from commera.localization.cart_currency import get_cart_delivery_configuration
 from commera.localization.market_prices import MarketPrices
 from commera.localization.resolver import get_localization
+from commera.option_kinds import SIZE, get_attributes_of_kind  # //// Neoffice
 from commera.sdk.catalog import set_product_titles
 from commera.utils import (
 	format_addresses,
@@ -238,7 +239,9 @@ def get_checkout_items(cart_quotation):
 		.left_join(item_variant_attribute)
 		.on(
 			(item_variant_attribute.parent == quotation_item.item_code)
-			& (item_variant_attribute.attribute == "Size")
+			& (
+				item_variant_attribute.attribute.isin(get_attributes_of_kind(SIZE) or ["Size"])
+			)  # //// Neoffice
 		)
 		.where(quotation_item.parent == cart_quotation.name)
 		.select(

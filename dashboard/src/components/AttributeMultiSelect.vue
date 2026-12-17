@@ -9,6 +9,7 @@ import { Button, MultiSelect } from 'frappe-ui'
 import SwatchDot from './SwatchDot.vue'
 import { useAdminRead } from '../data/api'
 import { bootValue } from '../data/boot.js'
+import { optionKinds } from '../data/optionKinds' // //// Neoffice
 import { sortBySize } from '../data/optionSizes'
 
 const props = defineProps({
@@ -65,8 +66,8 @@ watch(
   },
 )
 
-const defaultSwatches = bootValue('default_swatches', { attribute: '', colors: {} })
-const isColour = computed(() => props.attribute === defaultSwatches.attribute)
+const defaultSwatches = bootValue('default_swatches', { colors: {} })
+const isColour = computed(() => optionKinds.colour.includes(props.attribute)) // //// Neoffice — designated
 const defaultColour = (value) => (isColour.value ? defaultSwatches.colors[value.trim().toLowerCase()] : undefined)
 
 const options = computed(() => {

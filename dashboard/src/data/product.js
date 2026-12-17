@@ -1,4 +1,5 @@
 import { computed, unref } from 'vue'
+import { optionKinds } from './optionKinds.js' // //// Neoffice
 import { __ } from './translation.js'
 
 // An Item's code and name are 140-character columns, and a product is named after its title, so a
@@ -144,23 +145,16 @@ export const PLACEHOLDER_ATTRIBUTE = 'Title'
 export const PLACEHOLDER_OPTION = 'Standard'
 export const PLACEHOLDER_SIZE = 'One Size'
 
-// //// Neoffice — a shop names its sizes in its language: the same names as SIZE_ATTRIBUTE_NAMES (catalog.py).
-const SIZE_ATTRIBUTE_NAMES = new Set(['size', 'sizes', 'taille', 'tailles', 'grösse', 'größe', 'taglia'])
-
-export const isSizeAttribute = (name) => SIZE_ATTRIBUTE_NAMES.has(String(name ?? '').trim().toLowerCase())
-
-// //// Neoffice — one colour and one size among the three quick buttons, the shop's own words first.
-const OPTION_WORDS = { fr: ['Couleur', 'Taille'], de: ['Farbe', 'Grösse'], it: ['Colore', 'Taglia'] }
-
-export function usualOptionNames(shown, language, example) {
-  const [colour, size] = OPTION_WORDS[String(language ?? '').slice(0, 2)] ?? []
+// //// Neoffice — one designated colour and one designated size among the three quick buttons.
+export function usualOptionNames(shown, kinds, example) {
   const first = (names) => names.find((name) => shown.includes(name))
-  return [first([colour, 'Color', 'Couleur']), first([size, 'Size', 'Taille']), first([example])].filter(Boolean)
+  return [first(kinds.colour), first(kinds.size), first([example])].filter(Boolean)
 }
 
-export function newProductPageOption(optionRows) {
+// //// Neoffice — sizes: the designated attributes, not a name.
+export function newProductPageOption(optionRows, sizes = optionKinds.size) {
   const [firstOption] = optionRows
-  const sizesOnly = optionRows.length === 1 && isSizeAttribute(firstOption.attribute) // //// Neoffice
+  const sizesOnly = optionRows.length === 1 && sizes.includes(firstOption.attribute) // //// Neoffice
   return firstOption?.values.length && !sizesOnly
     ? firstOption
     : { attribute: PLACEHOLDER_ATTRIBUTE, values: [PLACEHOLDER_OPTION] }

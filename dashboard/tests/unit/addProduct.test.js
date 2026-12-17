@@ -4,7 +4,6 @@ import { countVariants, sortBySize, variantLimitError } from '../../src/data/opt
 import {
   isOriginalPriceValid,
   listedVariantCount,
-  isSizeAttribute, // //// Neoffice
   usualOptionNames, // //// Neoffice
   newProductPageOption,
   originalPriceError,
@@ -65,15 +64,15 @@ test('sizes alone sell on one hidden page, any other first option makes the page
   assert.deepEqual(newProductPageOption([size, color]), size)
 })
 
-// //// Neoffice — a shop names its sizes in its language: Taille alone makes no page per size.
-test('sizes named in the shop language alone make one page', () => {
+// //// Neoffice — the sizes are the attributes the shop designated, whatever they are called.
+test('a designated size alone makes one page', () => {
   const hidden = { attribute: 'Title', values: ['Standard'] }
-  const taille = { attribute: 'Taille', values: ['S', 'M'] }
-  const couleur = { attribute: 'Couleur', values: ['Rouge'] }
-  assert.deepEqual(newProductPageOption([taille]), hidden)
-  assert.deepEqual(newProductPageOption([couleur, taille]), couleur)
-  assert.equal(isSizeAttribute('Grösse'), true)
-  assert.equal(isSizeAttribute('Couleur'), false)
+  const pointure = { attribute: 'Pointure', values: ['42', '43'] }
+  const teinte = { attribute: 'Teinte', values: ['Grenat'] }
+  assert.deepEqual(newProductPageOption([pointure], ['Size', 'Pointure']), hidden)
+  assert.deepEqual(newProductPageOption([teinte, pointure], ['Size', 'Pointure']), teinte)
+  // A name says nothing: not designated, it makes a page per value like any option.
+  assert.deepEqual(newProductPageOption([{ attribute: 'Taille', values: ['S'] }], ['Size']), { attribute: 'Taille', values: ['S'] })
 })
 
 test('past 100 variants the options are refused before the server sees them', () => {
@@ -95,11 +94,12 @@ test('sizes sort into size order and every other value sorts A to Z after them',
   )
 })
 
-// //// Neoffice — the quick buttons hold one colour and one size, the shop's words first.
-test('the quick options are one colour and one size, in the shop language', () => {
-  const shown = ['Color', 'Couleur', 'Size', 'Taille', 'Style']
+// //// Neoffice — the quick buttons hold one designated colour and one designated size.
+test('the quick options are one designated colour and one designated size', () => {
+  const shown = ['Color', 'Couleur', 'Pointure', 'Size', 'Style']
 
-  assert.deepEqual(usualOptionNames(shown, 'fr-CH', 'Style'), ['Couleur', 'Taille', 'Style'])
-  assert.deepEqual(usualOptionNames(shown, 'en', 'Style'), ['Color', 'Size', 'Style'])
-  assert.deepEqual(usualOptionNames(['Size'], 'fr', 'Style'), ['Size'])
+  // //// Neoffice — a name counts only when it is designated.
+  assert.deepEqual(usualOptionNames(shown, { colour: ['Couleur'], size: ['Pointure'] }, 'Style'), ['Couleur', 'Pointure', 'Style'])
+  assert.deepEqual(usualOptionNames(shown, { colour: ['Color'], size: ['Size'] }, 'Style'), ['Color', 'Size', 'Style'])
+  assert.deepEqual(usualOptionNames(['Size'], { colour: [], size: ['Size'] }, 'Style'), ['Size'])
 })

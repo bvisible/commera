@@ -1,5 +1,16 @@
 CUSTOM_FIELDS = {
 	# //// Neoffice — which customers a guest checkout made: only those may a later guest reach (core.py).
+	# //// Neoffice — what an attribute is in the shop, said on the attribute (option_kinds.py): its name says nothing.
+	"Item Attribute": [
+		{
+			"fieldname": "custom_shop_option_kind",
+			"fieldtype": "Select",
+			"label": "In the Shop",
+			"options": "\nColour\nSize",
+			"insert_after": "attribute_name",
+			"description": "Colours show as dots and swatches. Sizes make no product page of their own.",
+		}
+	],
 	"Customer": [
 		{
 			"fieldname": "custom_guest_checkout",

@@ -71,3 +71,5 @@ commera.patches.seed_customer_emails #newsletter-confirmation-email
 commera.patches.index_theme_titles
 # //// Neoffice — a shop installed before: its menus are copied into the site's, where the one editor holds them
 commera.patches.move_shop_menus_to_the_site
+# //// Neoffice — the shop's colour and size attributes are designated on the attribute, filled in once
+commera.patches.designate_shop_option_kinds

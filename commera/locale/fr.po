@@ -21771,3 +21771,53 @@ msgstr "Voulez-vous vraiment rembourser ?"
 #: dashboard/src/pages/storefront/SiteEditor.vue
 msgid "The site editor could not open. Reload the page."
 msgstr "L'éditeur de site n'a pas pu s'ouvrir. Rechargez la page."
+
+# //// Neoffice
+#: dashboard/src/components/AttributeValuesDialog.vue
+msgid "Colours"
+msgstr "Couleurs"
+
+# //// Neoffice
+#: dashboard/src/components/AttributeValuesDialog.vue
+msgid "Sizes"
+msgstr "Tailles"
+
+# //// Neoffice
+#: dashboard/src/components/AttributeValuesDialog.vue
+msgid "Other"
+msgstr "Autre"
+
+# //// Neoffice
+#: dashboard/src/components/AttributeValuesDialog.vue
+msgid "In the shop"
+msgstr "Dans la boutique"
+
+# //// Neoffice
+#: commera/commera_ecommerce/customizations.py
+msgid "In the Shop"
+msgstr "Dans la boutique"
+
+# //// Neoffice
+#: commera/commera_ecommerce/customizations.py
+msgid "Colour"
+msgstr "Couleur"
+
+# //// Neoffice
+#: commera/api/admin/catalog.py
+msgid "Choose Colour or Size."
+msgstr "Choisissez Couleur ou Taille."
+
+# //// Neoffice
+#: dashboard/src/components/AttributeValuesDialog.vue
+msgid "Shown as colour swatches in the shop."
+msgstr "Affichées en pastilles de couleur dans la boutique."
+
+# //// Neoffice
+#: dashboard/src/components/AttributeValuesDialog.vue
+msgid "Picked on the product page. Makes no page of its own."
+msgstr "Se choisit sur la fiche produit, sans créer de fiche à part."
+
+# //// Neoffice
+#: commera/commera_ecommerce/customizations.py
+msgid "Colours show as dots and swatches. Sizes make no product page of their own."
+msgstr "Les couleurs s'affichent en pastilles. Les tailles ne créent pas de fiche produit à part."

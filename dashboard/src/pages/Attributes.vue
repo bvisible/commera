@@ -1,6 +1,7 @@
 <script setup>
 import { computed, ref } from 'vue'
-import { Button, Skeleton, Tooltip, dialog, toast } from 'frappe-ui'
+// //// Neoffice — Badge: what the shop reads the attribute as.
+import { Badge, Button, Skeleton, Tooltip, dialog, toast } from 'frappe-ui'
 import AppPageHeader from '../components/AppPageHeader.vue'
 import PageBody from '../components/PageBody.vue'
 import EmptyState from '../components/EmptyState.vue'
@@ -83,7 +84,11 @@ function editAttribute(attribute) {
         @keyup.enter="editAttribute(attribute)"
       >
         <div class="min-w-0 flex-1">
-          <p class="text-base text-ink-gray-8">{{ attribute.name }}</p>
+          <div class="flex items-center gap-2">
+            <p class="text-base text-ink-gray-8">{{ attribute.name }}</p>
+            <!-- //// Neoffice — what the shop reads it as, set in the window a click opens. -->
+            <Badge v-if="attribute.kind" :label="attribute.kind === 'Colour' ? __('Colours') : __('Sizes')" />
+          </div>
           <p class="mt-1 text-sm text-ink-gray-5">{{ attribute.used_by === 1 ? __('Used by 1 product') : __('Used by {0} products', [attribute.used_by]) }}</p>
           <div class="mt-2 flex flex-wrap gap-1.5">
             <span

@@ -16,10 +16,11 @@ from commera.localization.boot_translations import get_translation_version
 from commera.localization.formatter import Formatter
 from commera.localization.languages import Language, is_rtl_language
 from commera.onboarding import is_onboarding_pending
+from commera.option_kinds import COLOUR, SIZE, get_attributes_of_kind  # //// Neoffice
 from commera.plugins.registry import get_visible_plugins
 from commera.roles import is_commera_admin
 from commera.storefront_access import is_storefront_published
-from commera.swatches import COLOUR_ATTRIBUTE, DEFAULT_SWATCHES
+from commera.swatches import DEFAULT_SWATCHES  # //// Neoffice — the Color attribute's name is no longer sent
 from commera.utils import get_selling_currencies, get_store_currency
 
 no_cache = 1
@@ -88,7 +89,9 @@ def get_boot():
 			"store_category": store_category,
 			"category_slices": get_category_slice_urls(store_category),
 			"american_words": get_taxonomy().american_words,
-			"default_swatches": {"attribute": COLOUR_ATTRIBUTE, "colors": DEFAULT_SWATCHES},
+			"default_swatches": {"colors": DEFAULT_SWATCHES},
+			# //// Neoffice — the attributes designated as colours and sizes (option_kinds.py).
+			"option_kinds": {"colour": get_attributes_of_kind(COLOUR), "size": get_attributes_of_kind(SIZE)},
 			# The sidebar header draws it on first paint; fetched after mount, it pushed the title up 8px.
 			"store_name": frappe.get_cached_doc("Commera Settings").store_name or "",
 			# Home draws its publish button before its own read lands, so who may publish rides along.

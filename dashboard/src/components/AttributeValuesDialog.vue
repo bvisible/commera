@@ -1,9 +1,11 @@
 <script setup>
 import { computed, nextTick, ref, watch } from 'vue'
-import { Button, ErrorMessage, TextInput, Tooltip } from 'frappe-ui'
+// //// Neoffice — TabButtons: the colour or size choice.
+import { Button, ErrorMessage, TabButtons, TextInput, Tooltip } from 'frappe-ui'
 import DialogShell from './DialogShell.vue'
 import SwatchPicker from './SwatchPicker.vue'
 import { useAdminAction, trySubmit } from '../data/api'
+import { setOptionKind } from '../data/optionKinds' // //// Neoffice
 import { __ } from '../data/translation'
 
 const props = defineProps({
@@ -17,6 +19,7 @@ const setAction = useAdminAction('catalog.set_swatch')
 const clearAction = useAdminAction('catalog.clear_swatch')
 const renameAction = useAdminAction('catalog.rename_attribute_value')
 const addAction = useAdminAction('catalog.add_attribute_value')
+const kindAction = useAdminAction('catalog.set_attribute_kind') // //// Neoffice
 
 const rows = ref([])
 const nameInputs = ref({})
@@ -28,12 +31,38 @@ const newSwatch = ref({ color: '', image: '' })
 const rowElements = ref({})
 const addedValue = ref('')
 
-const isColour = computed(() => Boolean(props.attribute?.is_colour))
+// //// Neoffice — what the attribute is in the shop, said here and kept on the Item Attribute: no name decides it.
+const KINDS = [
+  { label: __('Colours'), value: 'Colour' },
+  { label: __('Sizes'), value: 'Size' },
+  { label: __('Other'), value: 'Other' },
+]
+const HINTS = {
+  Colour: __('Shown as colour swatches in the shop.'),
+  Size: __('Picked on the product page. Makes no page of its own.'),
+}
+const kind = ref('')
+const isColour = computed(() => kind.value === 'Colour')
+
+async function setKind(choice) {
+  const next = choice === 'Other' ? '' : choice
+  if (next === kind.value) return
+  const saved = await trySubmit(kindAction, { attribute: props.attribute.name, kind: next })
+  if (!saved) return
+  kind.value = kindAction.data.kind
+  setOptionKind(props.attribute.name, kindAction.data.kind)
+  for (const { value, color, image } of kindAction.data.values) {
+    const row = rows.value.find((each) => each.value === value)
+    if (row) Object.assign(row, { color, image })
+  }
+  emit('saved')
+}
 
 watch(
   () => props.attribute,
   (attribute) => {
     rows.value = (attribute?.values ?? []).map((entry) => ({ ...entry }))
+    kind.value = attribute?.kind ?? '' // //// Neoffice
     editingValue.value = ''
     newValue.value = ''
     newSwatch.value = { color: '', image: '' }
@@ -144,6 +173,19 @@ function usageMessage(row) {
     close-button="always"
   >
     <template v-if="attribute" #header>
+      <!-- //// Neoffice — not for Commera's own Color and Size: it writes those itself, their kind is fixed. -->
+      <div v-if="!attribute.is_own" class="mt-3 text-start">
+        <div class="flex flex-wrap items-center gap-x-3 gap-y-2">
+          <span class="text-sm text-ink-gray-7">{{ __('In the shop') }}</span>
+          <TabButtons
+            :model-value="kind || 'Other'"
+            :options="KINDS"
+            :aria-label="__('In the shop')"
+            @update:model-value="setKind"
+          />
+        </div>
+        <p v-if="HINTS[kind]" class="mt-1 text-p-sm text-ink-gray-5">{{ HINTS[kind] }}</p>
+      </div>
       <p v-if="!isColour" class="mt-1 text-p-sm text-ink-gray-5">
         {{ __('The choices a shopper picks from. Click a name to rename one.') }}
       </p>

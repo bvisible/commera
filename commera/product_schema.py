@@ -6,7 +6,7 @@ from frappe.utils import cint, cstr, flt, get_url, getdate
 from commera.localization import get_localization
 from commera.localization.formatter import get_fraction_precision
 from commera.localization.markets import get_store_country
-from commera.swatches import COLOUR_ATTRIBUTE, DUPLICATE_COLOUR_ATTRIBUTE
+from commera.option_kinds import is_colour_attribute  # //// Neoffice
 from commera.webshop_catalog.condition import SCHEMA_URLS  # //// Neoffice
 
 NEW_CONDITION = "https://schema.org/NewCondition"
@@ -14,7 +14,7 @@ FINITE_RETURN_WINDOW = "https://schema.org/MerchantReturnFiniteReturnWindow"
 SIZE_PROPERTY = "https://schema.org/size"
 REVIEWS_IN_JSON_LD = 5
 BEST_RATING = 5
-COLOUR_ATTRIBUTES = {COLOUR_ATTRIBUTE.casefold(), DUPLICATE_COLOUR_ATTRIBUTE.casefold()}
+# //// Neoffice — upstream's COLOUR_ATTRIBUTES set of names is gone: see option_kinds.is_colour_attribute.
 
 
 def get_organization_id() -> str:
@@ -138,10 +138,7 @@ def build_review(review: dict) -> dict | None:
 	return json_ld
 
 
-def is_colour_attribute(attribute: str | None) -> bool:
-	return cstr(attribute).strip().casefold() in COLOUR_ATTRIBUTES
-
-
+# //// Neoffice — upstream's is_colour_attribute compared names; it is option_kinds' now, imported above.
 def get_color(product_variant) -> str | None:
 	"""The product's option value as a schema.org colour: only a colour axis names one, not Scent or Material."""
 	# sdk.catalog imports this module through www.products.details and seo: import it where used.

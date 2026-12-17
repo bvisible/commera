@@ -20,6 +20,7 @@ from commera.dormant import is_active
 from commera.indexes import ensure_performance_indexes
 from commera.localization import StorefrontLanguages
 from commera.notifications import seed_customer_emails  # //// Neoffice — see after_install
+from commera.option_kinds import designate_default_attributes  # //// Neoffice
 from commera.plugin_events import add_plugin_user, validate_plugins
 from commera.plugins.registry import get_registry
 from commera.print_views import set_default_invoice_print_format
@@ -68,6 +69,8 @@ def after_install():
 	# install_app syncs before commera is in installed_apps, so our importable_doctypes hook is skipped.
 	sync_for("commera")
 	create_customizations()
+	# //// Neoffice — an install marks the patches done: an ERP already set up says its colour and size here.
+	designate_default_attributes()
 	# //// Neoffice — a site installed and never migrated (the CI site) needs the catalogue fields: lists read them.
 	install_active_fields()
 	ensure_performance_indexes()

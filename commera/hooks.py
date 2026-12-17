@@ -224,6 +224,8 @@ commera_hooks = {
 }
 setup_wizard_complete = [
 	"commera.swatches.drop_unused_colour_attribute",
+	# //// Neoffice — ERPNext's own presets are filled in as colour and size (option_kinds.py).
+	"commera.option_kinds.designate_default_attributes",
 	"commera.cloud.link.queue_initial_link",
 	"commera.plugin_events.add_plugin_user",
 ]

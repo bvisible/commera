@@ -7,6 +7,7 @@ import { MAX_PRODUCT_OPTIONS, moveOptionRow, moveOptionRowFirst, variantLimitErr
 // //// Neoffice — usualOptionNames: see quickAttributes.
 import { PLACEHOLDER_ATTRIBUTE, limitOptionNames, mergeOptionNames, sameName, usualOptionNames } from '../data/product'
 import { storeExamples } from '../data/categoryExamples'
+import { optionKinds } from '../data/optionKinds' // //// Neoffice
 import { __ } from '../data/translation'
 import { prefersReducedMotion } from '../utils/reveal'
 import AddOptionPicker from './AddOptionPicker.vue'
@@ -106,8 +107,7 @@ const QUICK_OPTION_COUNT = 3
 const quickAttributes = computed(() => {
   if (rows.value.length) return canAddOption.value ? suggestedNames.value.slice(0, QUICK_OPTION_COUNT) : []
   // //// Neoffice — see usualOptionNames.
-  const language = document.documentElement.lang
-  const preferred = usualOptionNames(shownAttributes.value, language, storeExamples.optionName)
+  const preferred = usualOptionNames(shownAttributes.value, optionKinds, storeExamples.optionName)
   return [...new Set([...suggestedNames.value, ...preferred, ...shownAttributes.value])].slice(0, QUICK_OPTION_COUNT)
 })
 

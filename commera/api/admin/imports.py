@@ -36,11 +36,12 @@ from commera.api.admin.import_rows import (
 from commera.api.variant_pricing import set_variant_prices
 from commera.commera_ecommerce.doctype.bulk_publish_variants.bulk_publish_variants import publish_variants
 from commera.commera_ecommerce.doctype.commera_settings.editor_input import parse_list
+from commera.option_kinds import COLOUR, SIZE, get_shop_attribute  # //// Neoffice
 from commera.utils import IN_CLAUSE_CHUNK_SIZE
 from commera.webshop_catalog import website_items  # //// Neoffice — see publish_drafts
 from commera.webshop_catalog.stock import get_receiving_warehouse  # //// Neoffice
 
-# Products with a color use this store's own Color attribute.
+# //// Neoffice — the fallback only: the colour column goes into get_shop_attribute(COLOUR), this one when none is.
 OPTION_ATTRIBUTE = "Color"
 
 
@@ -62,11 +63,9 @@ def download_product_template():
 
 
 def get_product_options(rows):
-	columns = [
-		(attribute, column)
-		for attribute, column in ((OPTION_ATTRIBUTE, "color"), (SIZE_ATTRIBUTE, "size"))
-		if any(row[column] for row in rows)
-	]
+	# //// Neoffice — see get_shop_attribute.
+	wanted = ((get_shop_attribute(COLOUR), "color"), (get_shop_attribute(SIZE), "size"))
+	columns = [(attribute, column) for attribute, column in wanted if any(row[column] for row in rows)]
 	options = [
 		{"attribute": attribute, "values": list(dict.fromkeys(row[column] for row in rows))}
 		for attribute, column in columns
@@ -367,13 +366,15 @@ def price_group_variants(item_template, prices_by_option):
 
 def create_group_product(group):
 	options, combinations = get_product_options(group["rows"])
+	colour_attribute = get_shop_attribute(COLOUR)  # //// Neoffice
 	if (
 		options
-		and options[0]["attribute"] == OPTION_ATTRIBUTE
-		and not frappe.db.exists("Item Attribute", OPTION_ATTRIBUTE)
+		and options[0]["attribute"] == colour_attribute
+		and not frappe.db.exists("Item Attribute", colour_attribute)
 	):
+		# //// Neoffice — the designated colour attribute, when the store names one that is gone.
 		frappe.throw(
-			_('This store has no Item Attribute named "{0}". Create it first.').format(OPTION_ATTRIBUTE)
+			_('This store has no Item Attribute named "{0}". Create it first.').format(colour_attribute)
 		)
 	prices_by_option = get_option_prices(group["rows"])
 	created_product = save_product(

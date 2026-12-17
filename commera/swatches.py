@@ -50,7 +50,15 @@ DEFAULT_SWATCHES = {
 }
 
 
-def get_swatch_map(attribute: str = COLOUR_ATTRIBUTE) -> dict[str, dict]:
+# //// Neoffice — with no attribute: the swatches of every attribute designated as a colour (upstream: Color's).
+def get_swatch_map(attribute: str | None = None) -> dict[str, dict]:
+	if attribute is None:
+		from commera.option_kinds import COLOUR, get_attributes_of_kind
+
+		merged = {}
+		for name in reversed(get_attributes_of_kind(COLOUR)):
+			merged.update(get_swatch_map(name))
+		return merged
 	return frappe.cache.hget(CACHE_KEY, attribute, generator=lambda: build_swatch_map(attribute))
 
 
@@ -69,7 +77,9 @@ def get_default_colour(value: str) -> str | None:
 
 def ensure_default_swatch(attribute: str, value: str):
 	"""Give a recognised colour name its swatch. Never overwrites one an owner has already set."""
-	if attribute != COLOUR_ATTRIBUTE:
+	from commera.option_kinds import is_colour_attribute  # //// Neoffice — it imports this module
+
+	if not is_colour_attribute(attribute):  # //// Neoffice
 		return
 
 	colour = get_default_colour(value)

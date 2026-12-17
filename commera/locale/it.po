@@ -23711,3 +23711,43 @@ msgstr "Bonifico bancario"
 #: dashboard/src/pages/storefront/SiteEditor.vue
 msgid "The site editor could not open. Reload the page."
 msgstr "Impossibile aprire l'editor del sito. Ricaricare la pagina."
+
+# //// Neoffice
+#: dashboard/src/components/AttributeValuesDialog.vue
+msgid "Other"
+msgstr "Altro"
+
+# //// Neoffice
+#: dashboard/src/components/AttributeValuesDialog.vue
+msgid "In the shop"
+msgstr "Nel negozio"
+
+# //// Neoffice
+#: commera/commera_ecommerce/customizations.py
+msgid "In the Shop"
+msgstr "Nel negozio"
+
+# //// Neoffice
+#: commera/commera_ecommerce/customizations.py
+msgid "Colour"
+msgstr "Colore"
+
+# //// Neoffice
+#: commera/api/admin/catalog.py
+msgid "Choose Colour or Size."
+msgstr "Scelga Colore o Taglia."
+
+# //// Neoffice
+#: dashboard/src/components/AttributeValuesDialog.vue
+msgid "Shown as colour swatches in the shop."
+msgstr "Visualizzati nel negozio come campioni di colore."
+
+# //// Neoffice
+#: dashboard/src/components/AttributeValuesDialog.vue
+msgid "Picked on the product page. Makes no page of its own."
+msgstr "Si sceglie nella pagina prodotto e non crea una pagina a sé."
+
+# //// Neoffice
+#: commera/commera_ecommerce/customizations.py
+msgid "Colours show as dots and swatches. Sizes make no product page of their own."
+msgstr "I colori appaiono come campioni. Le taglie non creano una pagina prodotto a sé."

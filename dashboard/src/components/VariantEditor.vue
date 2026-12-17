@@ -17,6 +17,7 @@ import { variantTableLayout } from './product/productDetail'
 import SwatchDot from './SwatchDot.vue'
 import { useAdminAction, useAdminRead, trySubmit } from '../data/api'
 import { errorMessage } from '../data/errors'
+import { optionKinds } from '../data/optionKinds' // //// Neoffice
 import { exactMoney, symbolFor } from '../data/format'
 import {
   PLACEHOLDER_ATTRIBUTE,
@@ -130,7 +131,7 @@ const variantsHint = computed(() => {
 // what it counts. Only Color has a plural the dashboard can say in a whole translated sentence.
 const selectionLabel = computed(() => {
   const count = selection.value.length
-  if (optionName.value !== 'Color') return __('{0} selected', [count])
+  if (!optionKinds.colour.includes(optionName.value)) return __('{0} selected', [count]) // //// Neoffice
   return count === 1 ? __('1 color selected') : __('{0} colors selected', [count])
 })
 

@@ -804,7 +804,7 @@ def list_values(attribute: str, values: list) -> None:
 
 
 class TestAShopNamesItsSizesInItsLanguage(ProductLikeErpTestCase):
-	"""A size is a size whether the shop calls the attribute Size or Taille."""
+	"""An attribute designated as the sizes is one, whatever the shop calls it."""
 
 	def setUp(self):
 		super().setUp()
@@ -815,6 +815,9 @@ class TestAShopNamesItsSizesInItsLanguage(ProductLikeErpTestCase):
 		self.small, self.large = f"Petit {tag}", f"Grand {tag}"
 		ensure_attribute_exists("Taille", self.small, f"P{tag}")
 		list_values("Taille", [(self.small, f"P{tag}"), (self.large, f"G{tag}")])
+		# The shop says what its attributes are: a name says nothing.
+		frappe.db.set_value("Item Attribute", "Taille", "custom_shop_option_kind", "Size")
+		frappe.db.set_value("Item Attribute", "Couleur", "custom_shop_option_kind", "Colour")
 		self.as_merchant()
 
 	def add_in_sizes(self, *colours) -> str:

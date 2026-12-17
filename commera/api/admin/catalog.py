@@ -33,6 +33,20 @@ from commera.data.product_taxonomy import (
 	get_store_category_groups,
 	search_categories,
 )
+
+# //// Neoffice — colour and size are designated on the attribute (option_kinds.py).
+from commera.option_kinds import (
+	COLOUR,
+	FIELD,
+	KINDS,
+	SIZE,
+	get_designations,
+	get_shop_attribute,
+	is_colour_attribute,
+	is_own_attribute,
+	is_size_attribute,
+	resolve_kind,
+)
 from commera.plugin_events import add_changed_products
 from commera.product_collections import (
 	CATEGORY,
@@ -62,7 +76,7 @@ from commera.shipping.item_specs import (
 	get_shipping_specs,
 	save_package_specs,
 )
-from commera.storefront_cache import bump_catalog
+from commera.storefront_cache import bump_catalog, bump_catalog_and_shop  # //// Neoffice
 from commera.swatches import (
 	COLOUR_ATTRIBUTE,
 	DUPLICATE_COLOUR_ATTRIBUTE,
@@ -1433,7 +1447,7 @@ def get_attribute_values(attribute: str):
 		decorate_value_with_swatch(value, swatches, usage.get((attribute, value), 0))
 		for value in get_picker_values(attribute, values, usage)
 	]
-	if attribute == COLOUR_ATTRIBUTE:
+	if is_colour_attribute(attribute):  # //// Neoffice
 		# A colour added without a swatch (an import, older demo data) still gets its dot from its name.
 		for row in rows:
 			if not row["color"] and not row["image"]:
@@ -1474,12 +1488,15 @@ def get_attributes():
 	Three queries however many attributes exist; never per attribute."""
 	frappe.has_permission("Item Attribute", ptype="read", throw=True)
 
-	attribute_names = frappe.get_all(
+	# //// Neoffice — the designation is read with the names: the screen keeps its number of queries.
+	fields = ["name", FIELD] if frappe.db.has_column("Item Attribute", FIELD) else ["name"]
+	attributes = frappe.get_all(
 		"Item Attribute",
 		filters={"name": ["!=", DEFAULT_OPTION_ATTRIBUTE]},
-		pluck="name",
+		fields=fields,  # //// Neoffice
 		order_by="name asc",
 	)
+	attribute_names = [row.name for row in attributes]  # //// Neoffice
 	if not attribute_names:
 		return []
 
@@ -1497,6 +1514,7 @@ def get_attributes():
 	usage_by_attribute = get_attribute_usage_counts(attribute_names)
 	usage_by_value, products_by_value = get_value_usage(attribute_names)
 	swatches_by_attribute = get_swatches_for_attributes(attribute_names)
+	designations = {row.name: row[FIELD] for row in attributes if row.get(FIELD)}  # //// Neoffice
 
 	return [
 		{
@@ -1511,9 +1529,12 @@ def get_attributes():
 				for value in get_picker_values(name, values_by_attribute.get(name, []), usage_by_value)
 			],
 			"used_by": usage_by_attribute.get(name, 0),
-			"is_colour": name == COLOUR_ATTRIBUTE,
-			"is_option": is_option_attribute(name, attribute_names),
-			"is_size": is_size_attribute(name),  # //// Neoffice — see SIZE_ATTRIBUTE_NAMES
+			# //// Neoffice — colour and size as designated on the attribute (option_kinds.py).
+			"is_colour": resolve_kind(name, designations) == COLOUR,
+			"is_option": is_option_attribute(name, attribute_names, designations),
+			"is_size": resolve_kind(name, designations) == SIZE,
+			"kind": resolve_kind(name, designations),
+			"is_own": is_own_attribute(name),
 		}
 		for name in attribute_names
 	]
@@ -1528,26 +1549,20 @@ def is_placeholder_value(attribute: str, value: str) -> bool:
 	)
 
 
-def is_size_attribute(name: str) -> bool:
-	"""//// Neoffice — added: see SIZE_ATTRIBUTE_NAMES."""
-	return cstr(name).strip().casefold() in SIZE_ATTRIBUTE_NAMES
-
-
-def is_colour_attribute(name: str) -> bool:
-	"""//// Neoffice — added: see SIZE_ATTRIBUTE_NAMES."""
-	return cstr(name).strip().casefold() in COLOUR_ATTRIBUTE_NAMES
-
-
 def get_size_attribute(attributes: list) -> str:
 	"""//// Neoffice — added: the size a product carries, else the hidden Size of its pages."""
-	return next((name for name in attributes if is_size_attribute(name)), SIZE_ATTRIBUTE)
+	designations = get_designations()
+	sizes = [name for name in attributes if resolve_kind(name, designations) == SIZE]
+	return sizes[0] if sizes else SIZE_ATTRIBUTE
 
 
-def is_option_attribute(name: str, attribute_names: list) -> bool:
+# //// Neoffice — designations: read once by a caller that asks for every attribute.
+def is_option_attribute(name: str, attribute_names: list, designations: dict | None = None) -> bool:
 	"""Whether a product can vary by this attribute. Size is the fixed second axis, the placeholder only
 	holds products with no options, and ERPNext's British "Colour" is a second spelling of Color."""
-	# //// Neoffice — a size in any language (upstream compared with "Size" alone).
-	if name == DEFAULT_OPTION_ATTRIBUTE or is_size_attribute(name):
+	# //// Neoffice — a designated size, whatever its name (upstream compared with "Size" alone).
+	designations = get_designations() if designations is None else designations
+	if name == DEFAULT_OPTION_ATTRIBUTE or resolve_kind(name, designations) == SIZE:
 		return False
 	return not (name == DUPLICATE_COLOUR_ATTRIBUTE and COLOUR_ATTRIBUTE in attribute_names)
 
@@ -1829,7 +1844,40 @@ def get_option_suggestions(product_type: str):
 	frappe.has_permission("Item Attribute", ptype="read", throw=True)
 
 	category = find_category(cstr(product_type))
-	return get_category_options(category) if category else []
+	# //// Neoffice — the taxonomy's Color and Size are the shop's own colour and size attributes.
+	return use_shop_attributes(get_category_options(category)) if category else []
+
+
+def use_shop_attributes(options: list) -> list:
+	"""//// Neoffice — added: see get_option_suggestions."""
+	names = {COLOUR_ATTRIBUTE: get_shop_attribute(COLOUR), SIZE_ATTRIBUTE: get_shop_attribute(SIZE)}
+	return [{**option, "name": names.get(option["name"], option["name"])} for option in options]
+
+
+@frappe.whitelist(methods=["POST"])
+def set_attribute_kind(attribute: str, kind: str = ""):
+	"""//// Neoffice — added: what this attribute is in the shop (a colour, a size, or neither)."""
+	frappe.has_permission("Item Attribute", doc=attribute, ptype="write", throw=True)
+	if kind and kind not in KINDS:
+		frappe.throw(_("Choose Colour or Size."))
+
+	attribute_doc = frappe.get_doc("Item Attribute", attribute)
+	attribute_doc.set(FIELD, kind)
+	attribute_doc.save()
+	if kind == COLOUR:
+		for row in attribute_doc.item_attribute_values:
+			ensure_default_swatch(attribute_doc.name, row.attribute_value)
+	bump_catalog_and_shop()
+
+	swatches = get_swatch_map(attribute_doc.name)
+	return {
+		"name": attribute_doc.name,
+		"kind": resolve_kind(attribute_doc.name, get_designations()),
+		"values": [
+			decorate_value_with_swatch(row.attribute_value, swatches)
+			for row in attribute_doc.item_attribute_values
+		],
+	}
 
 
 @frappe.whitelist()
@@ -1853,11 +1901,6 @@ def search_product_categories(query: str, limit: int = 20, excluded_verticals: s
 # A product that sells as a single item still needs both variant axes present: Color Size Item.size is
 # reqd, checkout drops a line whose Item has no "Size" attribute row, and empty sizes unpublish a variant.
 SIZE_ATTRIBUTE = "Size"
-# //// Neoffice — a shop names its attributes in its language: these are sizes and colours too.
-SIZE_ATTRIBUTE_NAMES = frozenset({"size", "sizes", "taille", "tailles", "grösse", "taglia"})
-COLOUR_ATTRIBUTE_NAMES = frozenset(
-	{"color", "colors", "colour", "colours", "couleur", "couleurs", "farbe", "colore"}
-)
 DEFAULT_OPTION_ATTRIBUTE = "Title"
 DEFAULT_OPTION_VALUE = "Standard"
 DEFAULT_SIZE_VALUE = "One Size"

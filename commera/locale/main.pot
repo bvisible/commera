@@ -27269,4 +27269,33 @@ msgstr ""
 # //// Neoffice — the site editor opened inside the shop
 #: dashboard/src/pages/storefront/SiteEditor.vue
 msgid "The site editor could not open. Reload the page."
+
+# //// Neoffice
+#: dashboard/src/components/AttributeValuesDialog.vue
+msgid "In the shop"
+msgstr ""
+
+# //// Neoffice
+#: commera/commera_ecommerce/customizations.py
+msgid "In the Shop"
+msgstr ""
+
+# //// Neoffice
+#: commera/api/admin/catalog.py
+msgid "Choose Colour or Size."
+msgstr ""
+
+# //// Neoffice
+#: dashboard/src/components/AttributeValuesDialog.vue
+msgid "Shown as colour swatches in the shop."
+msgstr ""
+
+# //// Neoffice
+#: dashboard/src/components/AttributeValuesDialog.vue
+msgid "Picked on the product page. Makes no page of its own."
+msgstr ""
+
+# //// Neoffice
+#: commera/commera_ecommerce/customizations.py
+msgid "Colours show as dots and swatches. Sizes make no product page of their own."
 msgstr ""
