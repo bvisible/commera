@@ -261,6 +261,22 @@ class TestOrderRefunds(IntegrationTestCase):
 
 		self.assertTrue(fulfil_items(first.name)["delivery_note"])
 
+	# //// Neoffice — one invoice bills two orders: the other one's lines say nothing about this one.
+	def test_an_order_refunded_in_full_out_of_a_shared_invoice_is_not_shipped(self):
+		first = make_test_sales_order()
+		second = self.second_order_of(first)
+		invoice = make_sales_invoice(first.name, ignore_permissions=True)
+		invoice = make_sales_invoice(second.name, target_doc=invoice, ignore_permissions=True)
+		invoice.insert(ignore_permissions=True)
+		invoice.submit()
+		self.pay_by_bank([invoice])
+		first.db_set("custom_ecommerce_payment_mode", "Transfer Before Shipping", update_modified=False)
+		self.act_as(COMMERA_ADMIN)
+		create_refund_payment_entry(first.name)
+
+		with self.assertRaisesRegex(frappe.ValidationError, "refunded in full"):
+			fulfil_items(first.name)
+
 	def test_a_foreign_order_refunded_in_full_is_not_shipped(self):
 		frappe.db.set_single_value(
 			"Accounts Settings", "allow_multi_currency_invoices_against_single_party_account", 1

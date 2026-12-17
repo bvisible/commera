@@ -838,9 +838,12 @@ def nothing_is_paid_any_more(order_id: str) -> bool:
 	status = get_refund_status(order_id)
 	if status["can_refund"] or flt(status.get("amount_refunded")) <= CENT:
 		return False
-	# A gift card or points pay without money: what they paid stays paid until a credit note takes it back.
-	if invoices := get_invoices(order_id):
-		return all(is_credited_back(name) for name in invoices)
+	# A gift card or points pay without money: what they paid stays paid until a credit note takes it back. Judged
+	# on this order's own lines, credit notes counted in: an invoice can bill other orders too.
+	if get_invoices(order_id):
+		filters = {"sales_order": order_id, "docstatus": 1}
+		lines = frappe.get_all("Sales Invoice Item", filters=filters, pluck="base_net_amount")
+		return flt(sum(flt(amount) for amount in lines), 2) <= TOLERANCE
 	order = frappe.get_doc("Sales Order", order_id)
 	return not get_card_receipts({order_id: order}) or ledger.was_noted(order.get(CARD), f"back {order_id}")
 
