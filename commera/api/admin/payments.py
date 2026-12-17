@@ -7,9 +7,12 @@ from frappe.utils import get_url
 from commera.api.admin.integrations import describe_integration, save_integration
 from commera.commera_payment_gateways.connectors import get_connector_class, get_connector_doctypes
 from commera.commera_swiss_payments.accounting import wire_clearing_account  # //// Neoffice
+from commera.core import system_user_session  # //// Neoffice
 from commera.migrate import add_payment_mode
 from commera.roles import COMMERA_ADMIN  # //// Neoffice
 
+# //// Neoffice — the modes with no provider: no credential to protect.
+OFFLINE_SLUGS = ("transfer_before_shipping", "on_account")
 PROFILE_DOCTYPE = "Payment Gateway Profile"
 PROFILE_SETTINGS_FIELDNAME = "gateway_settings"
 WEBHOOK_PATH = "/api/method/commera.commera_payment_gateways.api.handle_webhook?gateway={profile}"
@@ -99,6 +102,14 @@ def get_payment_integrations():
 @frappe.whitelist(methods=["POST"])
 def save_payment_integration(slug: str, enabled: int | str, values: dict | str | None = None):
 	"""Save one gateway's credentials and turn it on or off. Returns the refreshed card."""
+	# //// Neoffice — the shop's admin turns on and off the two modes that hold no secret (a transfer, an
+	# //// invoice on account), as Jérémy decided on 2026-12-17; a gateway's credentials stay the system manager's.
+	if slug in OFFLINE_SLUGS:
+		frappe.only_for(("System Manager", COMMERA_ADMIN))
+		with system_user_session():
+			return save_integration(
+				get_payment_integration(slug), enabled, frappe.parse_json(values) if values else {}
+			)
 	frappe.only_for("System Manager")
 
 	return save_integration(

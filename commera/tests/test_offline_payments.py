@@ -113,6 +113,55 @@ class OfflineCase(IntegrationTestCase):
 		return result, frappe.get_doc("Sales Order", orders[0])
 
 
+# //// Neoffice — the shop's admin turns on the two modes that hold no secret, and only those.
+class TestOfflineSettingsRights(OfflineCase):
+	def make_admin_only(self) -> str:
+		email = "zz-shop-admin-only@example.com"
+		if not frappe.db.exists("User", email):
+			user = frappe.get_doc(
+				{"doctype": "User", "email": email, "first_name": "ZZ Admin Only", "send_welcome_email": 0}
+			).insert(ignore_permissions=True)
+			user.add_roles("Commera Admin")
+		return email
+
+	def test_the_shop_admin_turns_the_two_offline_modes_on_and_off(self):
+		frappe.set_user(self.make_admin_only())
+
+		for slug, settings_doctype in (
+			("transfer_before_shipping", "Transfer Before Shipping Payment Settings"),
+			("on_account", "On Account Payment Settings"),
+		):
+			with self.subTest(slug=slug):
+				save_payment_integration(slug, 0, {})
+				self.assertFalse(frappe.db.get_single_value(settings_doctype, "enabled"))
+				save_payment_integration(slug, 1, {})
+				self.assertTrue(frappe.db.get_single_value(settings_doctype, "enabled"))
+
+	def test_the_shop_admin_still_cannot_write_a_gateway_with_credentials(self):
+		frappe.set_user(self.make_admin_only())
+
+		with self.assertRaises(frappe.PermissionError):
+			save_payment_integration("razorpay", 0, {})
+
+	def test_a_sales_user_cannot_turn_an_offline_mode_off(self):
+		frappe.set_user(make_staff_without_admin())
+
+		with self.assertRaises(frappe.PermissionError):
+			save_payment_integration("on_account", 0, {})
+		frappe.set_user("Administrator")
+		self.assertTrue(frappe.db.get_single_value("On Account Payment Settings", "enabled"))
+
+
+def make_staff_without_admin() -> str:
+	email = "zz-shop-sales-only@example.com"
+	if not frappe.db.exists("User", email):
+		user = frappe.get_doc(
+			{"doctype": "User", "email": email, "first_name": "ZZ Sales Only", "send_welcome_email": 0}
+		).insert(ignore_permissions=True)
+		user.add_roles("Sales User")
+	return email
+
+
 class TestOfflineAudience(OfflineCase):
 	def test_an_enabled_method_is_offered_to_a_signed_in_buyer(self):
 		methods = self.offered()
