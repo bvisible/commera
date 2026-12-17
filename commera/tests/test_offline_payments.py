@@ -335,9 +335,12 @@ class TestOfflineOrderPapers(OfflineCase):
 		self.choose_qr_mode(mode)
 		frappe.db.set_value("Mode of Payment", mode, "enabled", 0)
 
-		_result, order = self.check_out(TRANSFER)
+		with patch("frappe.log_error") as log:
+			_result, order = self.check_out(TRANSFER)
 
 		self.assertFalse(frappe.db.get_value("Payment Request", self.request_of(order), "mode_of_payment"))
+		# Said once per order in the Error Log: the merchant learns why the bills are gone.
+		self.assertEqual([call.args[0] for call in log.call_args_list], ["Transfer order without a QR bill"])
 
 	def test_several_swiss_modes_ask_which_one_the_bill_is_drawn_with(self):
 		with patch.object(offline, "get_qr_modes", return_value=["ZZ A", "ZZ B"]):

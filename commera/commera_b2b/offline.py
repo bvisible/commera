@@ -174,8 +174,14 @@ def get_qr_mode(company: str | None = None) -> str | None:
 	payment request on it, and the order must still be taken."""
 	modes = get_qr_modes(company)
 	settings = get_method_settings(TRANSFER)
-	if settings and settings.get("mode_of_payment") in modes:
-		return settings.mode_of_payment
+	chosen = settings and settings.get("mode_of_payment")
+	if chosen in modes:
+		return chosen
+	if chosen:
+		frappe.log_error(
+			"Transfer order without a QR bill",
+			f"The mode of payment {chosen} is switched off, or has no account of {company}: choose another one in the transfer settings.",
+		)
 	return modes[0] if len(modes) == 1 else None
 
 
