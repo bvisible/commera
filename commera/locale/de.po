@@ -23686,3 +23686,27 @@ msgstr "Farben werden als Muster angezeigt. Grössen erstellen keine eigene Prod
 #: commera/commera_b2b/doctype/transfer_before_shipping_payment_settings/transfer_before_shipping_payment_settings.py
 msgid "The mode of payment {0} cannot draw the QR bill: it must be enabled, use a regular Swiss IBAN and have an account of the company {1}."
 msgstr "Die Zahlungsart {0} kann keine QR-Rechnung erstellen: Sie muss aktiviert sein, eine gewöhnliche Schweizer IBAN verwenden und über ein Konto der Firma {1} verfügen."
+
+#: commera/webshop_catalog/filter_layout.py
+msgid "Filters in a drawer"
+msgstr "Filter in einer Schublade"
+
+#: commera/webshop_catalog/fields.py:235
+msgid "Filters Layout"
+msgstr "Filter-Anordnung"
+
+#: commera/webshop_catalog/filter_layout.py
+msgid "Filters on the side"
+msgstr "Filter seitlich"
+
+#: commera/webshop_catalog/filter_layout.py
+msgid "Filters on the side and on top"
+msgstr "Filter seitlich und oben"
+
+#: commera/webshop_catalog/filter_layout.py
+msgid "Filters on top"
+msgstr "Filter oben"
+
+#: commera/webshop_catalog/fields.py:239
+msgid "Where the shop's product lists show their filters: as pills above the products, in a column beside them, or in a drawer a button opens."
+msgstr "Wo die Produktlisten des Shops ihre Filter anzeigen: als Pastillen oberhalb der Produkte, in einer Spalte daneben oder in einer Schublade, die eine Schaltfläche öffnet."

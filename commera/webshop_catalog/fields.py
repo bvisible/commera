@@ -4,6 +4,8 @@
 import frappe
 from frappe.custom.doctype.custom_field.custom_field import create_custom_fields, delete_custom_fields
 
+from commera.webshop_catalog import filter_layout  # //// Neoffice — the layouts a merchant can pick
+
 # The mark of the fields Commera makes. A field of the same name made by another app (the webshop had
 # some) is read as it is: never relabelled, never removed.
 MODULE = "Commera Ecommerce"
@@ -226,6 +228,15 @@ FIELDS = {
 				"label": "Infinite Scroll",
 				"insert_after": "custom_in_stock_by_default",
 				"description": "The next products of a list load as the shopper scrolls down.",
+			},
+			{
+				"fieldname": "custom_filters_layout",
+				"fieldtype": "Select",
+				"label": "Filters Layout",
+				"options": "\n".join(filter_layout.LAYOUT_OPTIONS),
+				"default": filter_layout.DEFAULT_OPTION,
+				"insert_after": "custom_infinite_scroll",
+				"description": "Where the shop's product lists show their filters: as pills above the products, in a column beside them, or in a drawer a button opens.",
 			},
 		]
 	},

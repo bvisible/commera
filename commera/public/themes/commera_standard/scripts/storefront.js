@@ -426,12 +426,46 @@ function listing_filters() {
 			this.open = '';
 		},
 
+		// //// Neoffice — the side column's boxes sit outside this form (form="listing-filters"), so its events
+		// //// are listened to here; a box shown twice (pills and column) is told to its twin.
+		init() {
+			this.outside = (event) => {
+				const field = event.target;
+				if (field.form !== this.$el || this.$el.contains(field)) return;
+				if (event.type === 'input') this.mirror(field);
+				else if (!field.closest('[data-apply-later]')) this.apply();
+			};
+			document.addEventListener('input', this.outside);
+			document.addEventListener('change', this.outside);
+		},
+
+		destroy() {
+			document.removeEventListener('input', this.outside);
+			document.removeEventListener('change', this.outside);
+		},
+
+		mirror(field) {
+			if (field.type !== 'checkbox' && field.type !== 'number') return;
+			for (const twin of this.$el.elements) {
+				if (
+					twin === field ||
+					twin.name !== field.name ||
+					twin.type !== field.type
+				)
+					continue;
+				if (field.type === 'number') twin.value = field.value;
+				else if (twin.value === field.value) twin.checked = field.checked;
+			}
+		},
+
 		apply() {
 			const values = {};
+			// //// Neoffice — the pills and the side column hold the same boxes: a value is sent once.
+			const sent = {};
 			for (const [key, value] of new FormData(this.$el)) {
-				if (value !== '') {
-					values[key] = values[key] ? `${values[key]},${value}` : value;
-				}
+				if (value === '' || sent[key]?.has(value)) continue;
+				sent[key] = (sent[key] || new Set()).add(value);
+				values[key] = values[key] ? `${values[key]},${value}` : value;
 			}
 			// //// Neoffice — a box the list ticks by itself says when the shopper unticks it.
 			for (const box of this.$el.querySelectorAll(

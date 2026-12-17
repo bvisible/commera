@@ -25631,6 +25631,34 @@ msgstr ""
 msgid "The shop's lists open on what is in stock; a shopper can untick the box to see the rest."
 msgstr ""
 
+#: commera/webshop_catalog/fields.py:235
+msgid "Filters Layout"
+msgstr ""
+
+#: commera/webshop_catalog/fields.py:239
+msgid "Where the shop's product lists show their filters: as pills above the products, in a column beside them, or in a drawer a button opens."
+msgstr ""
+
+#: commera/webshop_catalog/filter_layout.py
+msgid "Filters on top"
+msgstr ""
+
+#: commera/webshop_catalog/filter_layout.py
+msgid "Filters on the side and on top"
+msgstr ""
+
+#: commera/webshop_catalog/filter_layout.py
+msgid "Filters on the side"
+msgstr ""
+
+#: commera/webshop_catalog/filter_layout.py
+msgid "Filters in a drawer"
+msgstr ""
+
+#: commera/themes/commera_standard/components/product_grid.html:23
+msgid "Filters"
+msgstr ""
+
 #: commera/themes/commera_standard/components/neo_cart_suggestions.html
 msgid "Frequently bought together"
 msgstr ""

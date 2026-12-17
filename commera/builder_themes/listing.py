@@ -9,14 +9,17 @@ from commera import guest_gates  # //// Neoffice — see get_sort_options
 from commera.builder_themes.cards import get_cards
 from commera.localization.urls import url
 from commera.sdk import catalog
+from commera.webshop_catalog import filter_layout  # //// Neoffice — shared with the theme's list
 
 PAGE_SIZE = 24
 # Facet key and query parameter, in the order a filter sidebar lists them.
-FILTER_KEYS = ("colors", "sizes", "brands")
+# //// Neoffice — the facets (filter_layout), in the order and with the tags the theme's own list offers.
+FILTER_KEYS = filter_layout.FACET_KEYS
 
 
+# //// Neoffice — the headings of the theme's own list, tags included.
 def get_filter_labels() -> dict[str, str]:
-	return {"colors": _("Colour"), "sizes": _("Size"), "brands": _("Brand")}
+	return filter_layout.get_facet_labels()
 
 
 def get_sort_options(is_search: bool) -> tuple:
@@ -58,10 +61,12 @@ class Listing:
 			"is_empty": not listing["total"],
 			"products": get_cards(listing["products"]),
 			"collections": self.get_collection_links(),
+			"layout": filter_layout.get_layout_flags(),  # //// Neoffice — where the shop shows its filters
 			"filters": self.get_filters(listing["facets"]),
 			"active_filters": self.get_active_filters(),
 			"has_active_filters": bool(self.get_active_filters()),
-			"clear_filters_url": self.get_url(colors=None, sizes=None, brands=None, has_discount=None),
+			# //// Neoffice — Clear all drops every facet key, tags included.
+			"clear_filters_url": self.get_url(**dict.fromkeys(FILTER_KEYS), has_discount=None),
 			"sort_options": [
 				{"label": label, "url": self.get_url(sort_by=key), "is_active": key == self.sort}
 				for key, label in self.sort_options
@@ -74,6 +79,7 @@ class Listing:
 			"brands": self.selected["brands"],
 			"colors": self.selected["colors"],
 			"sizes": self.selected["sizes"],
+			"tags": self.selected["tags"],  # //// Neoffice — the theme's list filters on tags too
 			"on_sale": self.on_sale,
 			"sort": self.sort,
 			"page": self.page,

@@ -21841,3 +21841,27 @@ msgstr "Le code {0} requiert un client."
 #, python-brace-format
 msgid "{0} takes nothing off this sale."
 msgstr "Le code {0} n'enlève rien à cette vente."
+
+#: commera/webshop_catalog/filter_layout.py
+msgid "Filters in a drawer"
+msgstr "Filtres dans un tiroir"
+
+#: commera/webshop_catalog/fields.py:235
+msgid "Filters Layout"
+msgstr "Disposition des filtres"
+
+#: commera/webshop_catalog/filter_layout.py
+msgid "Filters on the side"
+msgstr "Filtres sur le côté"
+
+#: commera/webshop_catalog/filter_layout.py
+msgid "Filters on the side and on top"
+msgstr "Filtres sur le côté et en haut"
+
+#: commera/webshop_catalog/filter_layout.py
+msgid "Filters on top"
+msgstr "Filtres en haut"
+
+#: commera/webshop_catalog/fields.py:239
+msgid "Where the shop's product lists show their filters: as pills above the products, in a column beside them, or in a drawer a button opens."
+msgstr "Où les listes de produits de la boutique affichent leurs filtres : en pastilles au-dessus des produits, dans une colonne à côté d'eux, ou dans un tiroir qu'un bouton ouvre."

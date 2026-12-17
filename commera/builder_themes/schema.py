@@ -60,6 +60,8 @@ PAGE_KEYS = {
 		"is_empty": None,
 		"products": [CARD],
 		"collections": [fields("title", "url", "is_active")],
+		# //// Neoffice — where the shop shows its filters (webshop_catalog/filter_layout.py).
+		"layout": fields("top", "side", "phone_drawer", "drawer"),
 		"filters": [{"name": None, "values": [fields("label", "count", "url", "is_active")]}],
 		"active_filters": [fields("label", "url")],
 		"has_active_filters": None,

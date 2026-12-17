@@ -22,6 +22,7 @@ from commera.utils import (  # //// Neoffice — see get_context
 from commera.webshop_catalog import (
 	category_pages as webshop_category_pages,  # //// Neoffice — see get_category_menu
 )
+from commera.webshop_catalog import filter_layout  # //// Neoffice — see get_context
 from commera.webshop_catalog import ranking as webshop_ranking  # //// Neoffice — see get_sort_options
 from commera.webshop_catalog.listing import (  # //// Neoffice — see get_brand_of_listing, is_asked_second_hand
 	OCCASIONS_PATH,
@@ -59,6 +60,9 @@ def get_context(context):
 	# //// Neoffice — the shop may open its lists on what is in stock, and load the next page on scroll.
 	context.in_stock_by_default = opens_in_stock()
 	context.infinite_scroll = is_set("custom_infinite_scroll")
+	# //// Neoffice — where the filters sit: pills on top, a side column, or a drawer (webshop_catalog/filter_layout.py).
+	context.filters_layout = filter_layout.get_filters_layout()
+	context.filters_layout_flags = filter_layout.get_layout_flags(context.filters_layout)
 	context.selected = get_selected_filters(form, context.in_stock_by_default)
 	# //// Neoffice — the merchant's products a page (Commera Settings); PAGE_SIZE stays the default.
 	chosen_size = get_page_size()
@@ -100,6 +104,7 @@ def get_context(context):
 		)
 
 	context.brand_page = get_brand_of_listing(context)  # //// Neoffice
+	context.facet_groups = filter_layout.get_facet_groups(context.listing["facets"])  # //// Neoffice
 	context.update(get_category_menu(context))  # //// Neoffice
 	if not context.listing["products"] or (form.get("category") and not context.collection):
 		context.skip_ssr_cache = True
