@@ -34,7 +34,8 @@ return_items = frappe.get_module("commera.api.return").return_items
 
 
 def make_paid_order():
-	sales_order = make_test_sales_order()
+	# //// Neoffice — the list is the website's
+	sales_order = make_test_sales_order(order_type=STORE_ORDER_TYPE)
 	sales_invoice = make_sales_invoice(sales_order.name, ignore_permissions=True)
 	sales_invoice.flags.ignore_permissions = True
 	sales_invoice.insert()

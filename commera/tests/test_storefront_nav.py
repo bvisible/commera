@@ -50,6 +50,8 @@ class TestStorefrontNav(IntegrationTestCase):
 					"item_group_name": name,
 					"custom_displayname": name,
 					"is_group": 0,
+					# //// Neoffice — the shop draws only the categories switched on (b0ba5d1a): this one is shown.
+					"show_in_website": 1,
 				}
 			)
 			.insert()

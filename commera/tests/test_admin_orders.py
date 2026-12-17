@@ -1,7 +1,7 @@
 # Copyright (c) 2026, company@bwhstudios.com and Contributors
 # Tests for the fulfilment ladder behind every order badge (api/admin/orders.py).
 
-from contextlib import nullcontext  # //// Neoffice
+from contextlib import contextmanager  # //// Neoffice
 from unittest.mock import patch
 
 import frappe
@@ -57,9 +57,22 @@ except ImportError:  # upstream Frappe, which the second CI lane runs, has no pe
 
 
 # //// Neoffice
+@contextmanager
+def as_administrator():
+	"""The upstream Frappe lane has no personas: the act is Administrator's, and whoever acted before takes over
+	again. It stayed with the user of the moment, a shopper or the shop's administrator, who may not do it."""
+	before = frappe.session.user
+	frappe.set_user("Administrator")
+	try:
+		yield
+	finally:
+		frappe.set_user(before)
+
+
+# //// Neoffice
 def acting_as(persona: str, **kwargs):
-	"""The act as the person who does it; the upstream Frappe lane keeps Administrator."""
-	return as_role(persona, **kwargs) if as_role else nullcontext()
+	"""The act as the person who does it; the upstream Frappe lane acts as Administrator."""
+	return as_role(persona, **kwargs) if as_role else as_administrator()
 
 
 return_items = frappe.get_attr("commera.api.return.return_items")

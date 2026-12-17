@@ -55,6 +55,7 @@ DATA_KEYS = frozenset(
 		"promotion",
 		"quote_mode",
 		"slides",
+		"sources",  # //// Neoffice — the stock sources of a variant (58d071cf)
 		"trust",
 	}
 )
@@ -317,6 +318,8 @@ class TestStorefrontApi(ProductDetailPriceTestCase):
 		item_group.custom_displayname = name
 		item_group.parent_item_group = parent
 		item_group.is_group = is_group
+		# //// Neoffice — the shop draws only the categories switched on (b0ba5d1a): this one is shown.
+		item_group.show_in_website = 1
 		item_group.insert()
 		return item_group.name
 

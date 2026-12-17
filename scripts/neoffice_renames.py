@@ -46,6 +46,12 @@ TEXT = [
 ]
 MODULES_TXT = ("commera/modules.txt", "Payment Gateways", "Commera Payment Gateways")
 SKIP = {"scripts/neoffice_renames.py", "commera/tests/test_neoffice_renames.py", "docs/frappe-15.md"}
+# neoffice_theme's own doctype is named "Content Translation" (the shop listens to it, 85f7e794): the lines that mean
+# it, by what they start with, are not the old name. A rename never reaches them.
+KEEP = {
+	"commera/hooks.py": ('"Content Translation": {',),
+	"commera/localization/theme_store.py": ('"""Content Translation (the theme\'s store)',),
+}
 
 
 def tracked_files() -> list[str]:
@@ -60,6 +66,25 @@ def read(path: pathlib.Path) -> str | None:
 		return None
 
 
+def shield(name: str, text: str) -> tuple[str, list[str]]:
+	"""The lines of KEEP swapped for placeholders, and the lines they stood for."""
+	kept = []
+
+	def hide(match):
+		kept.append(match.group(0))
+		return f"\0kept{len(kept) - 1}\0"
+
+	for start in KEEP.get(name, ()):
+		text = re.sub(rf"^[ \t]*{re.escape(start)}.*$", hide, text, flags=re.M)
+	return text, kept
+
+
+def unshield(text: str, kept: list[str]) -> str:
+	for index, line in enumerate(kept):
+		text = text.replace(f"\0kept{index}\0", line)
+	return text
+
+
 def leftovers() -> list[str]:
 	"""Files that still carry an old name, as `path: pattern`."""
 	found = []
@@ -67,6 +92,7 @@ def leftovers() -> list[str]:
 		text = read(ROOT / name)
 		if text is None:
 			continue
+		text, _kept = shield(name, text)
 		for old, _new in TEXT:
 			if re.search(old, text):
 				found.append(f"{name}: {old}")
@@ -91,9 +117,10 @@ def apply() -> int:
 		text = read(path)
 		if text is None:
 			continue
-		new_text = text
+		new_text, kept = shield(name, text)
 		for old, new in TEXT:
 			new_text = re.sub(old, new, new_text)
+		new_text = unshield(new_text, kept)
 		if name == MODULES_TXT[0]:
 			new_text = re.sub(rf"^{MODULES_TXT[1]}$", MODULES_TXT[2], new_text, flags=re.M)
 		if new_text != text:

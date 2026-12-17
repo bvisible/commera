@@ -129,9 +129,13 @@ class LineProducts:
 
 
 def read_variants(names: list[str]) -> dict[str, frappe._dict]:
+	# //// Neoffice — lines of plain items have no variant to read: no query (`IN ('')` would cost a page of orders one more).
+	names = list(set(names))
+	if not names:
+		return {}
 	variants = frappe.get_all(
 		"Style Attribute Variant",
-		filters={"name": ("in", list(set(names)) or [""])},
+		filters={"name": ("in", names)},  # //// Neoffice — never the `[""]` stand-in
 		fields=["name", "route", "display_name", "item_style", "is_published", "attribute_value"],
 	)
 	titles = translate_products(variants)

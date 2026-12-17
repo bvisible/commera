@@ -21,6 +21,24 @@ class TestNeofficeRenames(IntegrationTestCase):
 		spec.loader.exec_module(module)
 		self.assertEqual(module.leftovers(), [])
 
+	# //// Neoffice — the theme's own doctype is named "Content Translation": hooks.py listens to it (85f7e794).
+	def test_a_line_naming_the_themes_own_doctype_is_not_an_old_name(self):
+		if not SCRIPT.exists():
+			self.skipTest("the repository scripts are not shipped with the installed app")
+		spec = importlib.util.spec_from_file_location("neoffice_renames", SCRIPT)
+		module = importlib.util.module_from_spec(spec)
+		spec.loader.exec_module(module)
+		text = '\t"Content Translation": {\n\t\t"on_update": "x",\n\t},\n'
+		text += '\t"Commera Content Translation": {},\n'
+
+		shielded, kept = module.shield("commera/hooks.py", text)
+
+		self.assertEqual(len(kept), 1)
+		self.assertNotIn('"Content Translation"', shielded.replace('"Commera Content Translation"', ""))
+		self.assertEqual(module.unshield(shielded, kept), text)
+		# a file that does not name the theme's doctype is read whole
+		self.assertEqual(module.shield("commera/api/admin/orders.py", text), (text, []))
+
 	def test_no_module_or_doctype_of_commera_is_owned_by_another_app_on_the_site(self):
 		modules = {line.strip() for line in (APP / "modules.txt").read_text().splitlines() if line.strip()}
 		for module in modules:

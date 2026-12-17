@@ -23,6 +23,7 @@ from commera.sdk import catalog
 from commera.sdk.lines import LineProducts
 from commera.shop_data import translate_categories
 from commera.tests import webshop_stand_ins
+from commera.tests.test_localization import use_storefront_languages  # //// Neoffice
 from commera.tests.webshop_catalog_support import IsolatedOnboarding
 from commera.utils import get_product_list
 from commera.webshop_catalog.fields import install_fields
@@ -92,6 +93,10 @@ class TestThemeContentOnTheShop(IsolatedOnboarding):
 		# A failing theme is left alone for the rest of a request; a test process is one long request.
 		self.addCleanup(frappe.local.cache.pop, theme_content.FAILED_FLAG, None)
 		frappe.db.set_value("Style Attribute Variant", self.variant.name, "is_published", 1)
+		# //// Neoffice — a colour with no price cannot go online (e3ef9e28), and a Website Item follows its colour:
+		# //// the one made below would be unticked again.
+		for item_code in self.size_item_codes:
+			self.set_price(item_code, 10)
 		self.website_item = self.make_website_item(
 			self.item_template,
 			web_item_name="Printer",
@@ -171,6 +176,9 @@ class TestThemeContentOnTheShop(IsolatedOnboarding):
 		from commera.tests.test_theme_shop_texts import FakeShopStore, theme_installed
 
 		store = FakeShopStore()
+		# //// Neoffice — the theme holds the shop's translations only if it speaks every language the shop speaks: the
+		# //// bench site also holds Arabic from other tests, which the stand-in store (German alone) lacks.
+		use_storefront_languages(self, "en", published=("en",))
 		switch = patch.dict(frappe.local.conf, {"commera_active": 1})
 		with switch, theme_installed(store=store):
 			resource = theme_store.get_resource("product")

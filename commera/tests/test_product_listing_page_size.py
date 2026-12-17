@@ -67,6 +67,8 @@ class ProductListingPageSizeTestCase(IntegrationTestCase):
 		item_group.is_group = 0
 		# commera makes the storefront display name mandatory on Item Group.
 		item_group.custom_displayname = item_group.item_group_name
+		# //// Neoffice — the shop draws only the categories switched on (b0ba5d1a): this one is shown.
+		item_group.show_in_website = 1
 		item_group.insert()
 		return item_group.name
 

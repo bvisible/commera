@@ -342,7 +342,10 @@ class TestOfflineOrderPapers(OfflineCase):
 
 		self.assertFalse(frappe.db.get_value("Payment Request", self.request_of(order), "mode_of_payment"))
 		# Said once per order in the Error Log: the merchant learns why the bills are gone.
-		self.assertEqual([call.args[0] for call in log.call_args_list], ["Transfer order without a QR bill"])
+		# The patch holds every `frappe.log_error` of the request, and Frappe 16's own PDF engine logs through it
+		# too (with `title=` as a keyword): only the shop's own message counts here.
+		titles = [call.args[0] if call.args else call.kwargs.get("title") for call in log.call_args_list]
+		self.assertEqual(titles.count("Transfer order without a QR bill"), 1, msg=repr(log.call_args_list))
 
 	def test_several_swiss_modes_ask_which_one_the_bill_is_drawn_with(self):
 		with patch.object(offline, "get_qr_modes", return_value=["ZZ A", "ZZ B"]):

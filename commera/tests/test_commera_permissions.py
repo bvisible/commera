@@ -78,9 +78,10 @@ class TestCommeraAdminRights(PermissionsTestCase):
 
 
 class TestCommeraCustomDocPerm(PermissionsTestCase):
-	def test_admin_permissions_name_commera_settings_as_the_only_commera_doctype(self):
+	# //// Neoffice — Swatch joins Commera Settings: a site with Custom DocPerm rows for it ignores the doctype JSON (b5ddf740).
+	def test_admin_permissions_name_commera_settings_and_swatch_as_the_only_commera_doctypes(self):
 		commera_doctypes = [doctype for doctype in ADMIN_PERMISSIONS if get_app(doctype) == "commera"]
-		self.assertEqual(commera_doctypes, ["Commera Settings"])
+		self.assertEqual(commera_doctypes, ["Commera Settings", "Swatch"])
 
 	def test_adding_the_roles_leaves_commera_doctypes_without_custom_docperm(self):
 		frappe.db.delete("Custom DocPerm", {"parent": ["in", drop_commera_custom_docperms.COMMERA_DOCTYPES]})

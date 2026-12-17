@@ -16,17 +16,18 @@ def only_the_shop_role(doctype: str, user: str | None) -> bool:
 	return not roles & (opening - {COMMERA_ADMIN})
 
 
+# A hook that has no objection answers True: Frappe 15 reads None as "no opinion", Frappe 16 reads it as a refusal.
 def has_rule_permission(doc, ptype=None, user=None, debug=False):
 	if not only_the_shop_role("Pricing Rule", user):
-		return None
+		return True
 	# What is stored counts too: an ERP rule is not taken over by ticking the shop's box.
 	stored = frappe.db.get_value("Pricing Rule", doc.name, records.SHOP) if doc.name else None
-	return None if doc.get(records.SHOP) and stored != 0 else False
+	return bool(doc.get(records.SHOP) and stored != 0)
 
 
 def has_code_permission(doc, ptype=None, user=None, debug=False):
 	if not only_the_shop_role("Coupon Code", user):
-		return None
+		return True
 	# A gift card is money, whatever rule it hangs from.
 	fields = ["coupon_type", "pricing_rule"]
 	if frappe.get_meta("Coupon Code").has_field("pos_next_gift_card"):
@@ -37,7 +38,7 @@ def has_code_permission(doc, ptype=None, user=None, debug=False):
 			return False
 		if not records.is_shop_rule(coupon.get("pricing_rule")):
 			return False
-	return None
+	return True
 
 
 def get_rule_conditions(user=None) -> str:

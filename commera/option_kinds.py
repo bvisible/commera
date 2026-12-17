@@ -5,6 +5,7 @@ Its name decides nothing, save the attributes Commera creates and writes itself.
 
 import frappe
 from frappe import _
+from frappe.query_builder.functions import Count
 from frappe.utils import cstr
 
 from commera.swatches import COLOUR_ATTRIBUTE, DUPLICATE_COLOUR_ATTRIBUTE
@@ -69,14 +70,15 @@ def get_shop_attribute(kind: str) -> str:
 	named = [name for name, found in get_designations().items() if found == kind]
 	if not named:
 		return COLOUR_ATTRIBUTE if kind == COLOUR else SIZE
+	# Frappe 16 refuses an SQL function written as a string in `get_all` fields, and Frappe 15 has no dict form of it:
+	# the query builder says it the same on both.
+	table = frappe.qb.DocType("Item Variant Attribute")
 	uses = dict(
-		frappe.get_all(
-			"Item Variant Attribute",
-			filters={"attribute": ["in", named]},
-			fields=["attribute", "count(name) as uses"],
-			group_by="attribute",
-			as_list=True,
-		)
+		frappe.qb.from_(table)
+		.select(table.attribute, Count(table.name))
+		.where(table.attribute.isin(named))
+		.groupby(table.attribute)
+		.run()
 	)
 	return min(named, key=lambda name: (-uses.get(name, 0), name))
 
