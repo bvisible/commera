@@ -31,8 +31,10 @@ FLAGS = {
 FACET_KEYS = ("sizes", "colors", "brands", "tags")
 
 
-# Every filter of a list, in the order they come in when the merchant chose none.
+# Every filter of a list, in the order they come in when the merchant chose none. The sale box is no filter of its
+# own then: it stays inside the price filter, as it always was. The merchant may list it on its own.
 ALL_FILTERS = ("category", *FACET_KEYS, "in_stock", "condition", "price")
+ON_SALE = "on_sale"
 # What a merchant may write for a filter, in the languages of the shop; accents and case do not count.
 FILTER_NAMES = {
 	"category": "category", "categories": "category", "categorie": "category", "kategorie": "category",
@@ -50,6 +52,11 @@ FILTER_NAMES = {
 	"second-hand": "condition", "second hand": "condition", "condition": "condition", "used": "condition",
 	"occasion": "condition", "gebraucht": "condition", "usato": "condition",
 	"price": "price", "prix": "price", "preis": "price", "prezzo": "price",
+	"on sale": ON_SALE, "on_sale": ON_SALE, "sale": ON_SALE, "sales": ON_SALE, "discount": ON_SALE,
+	"discounts": ON_SALE, "promo": ON_SALE, "promotion": ON_SALE, "promotions": ON_SALE,
+	"en promotion": ON_SALE, "soldes": ON_SALE, "angebot": ON_SALE, "angebote": ON_SALE,
+	"im angebot": ON_SALE, "aktion": ON_SALE, "aktionen": ON_SALE, "promozione": ON_SALE,
+	"promozioni": ON_SALE, "in offerta": ON_SALE, "offerta": ON_SALE, "saldi": ON_SALE,
 }  # fmt: skip
 
 
@@ -83,23 +90,32 @@ def get_facet_groups(facets: dict) -> list[dict]:
 	]
 
 
-def get_shown_filters() -> list[str]:
-	"""The filters of the lists, in the order the merchant wrote them (one per line); all of them when none is known."""
+def get_chosen_filters() -> list[str]:
+	"""The filters the merchant wrote (one per line), in his order; none when he wrote none that is known."""
 	text = frappe.db.get_single_value("Commera Settings", FILTERS_FIELD, cache=True) or ""
 	chosen = []
 	for word in re.split(r"[\n,;]", text):
 		key = FILTER_NAMES.get(normalize_filter_name(word))
 		if key and key not in chosen:
 			chosen.append(key)
-	return chosen or list(ALL_FILTERS)
+	return chosen
+
+
+def get_shown_filters() -> list[str]:
+	"""The filters of the lists, in the order the merchant wrote them; all of them when none is known."""
+	return get_chosen_filters() or list(ALL_FILTERS)
 
 
 def get_filter_items(groups: list[dict]) -> list[dict]:
-	"""What a list draws, in order: a key, and for a list of boxes its group; a list the products do not offer is left out."""
+	"""What a list draws, in order: a key, and for a list of boxes its group; a list the products do not offer is
+	left out. With none chosen the price filter keeps the sale box (`with_sale`); a chosen one has it if listed."""
 	by_key = {group["key"]: group for group in groups}
+	chosen = get_chosen_filters()
 	items = []
-	for key in get_shown_filters():
-		if key not in FACET_KEYS:
+	for key in chosen or ALL_FILTERS:
+		if key == "price" and not chosen:
+			items.append({"key": key, "with_sale": True})
+		elif key not in FACET_KEYS:
 			items.append({"key": key})
 		elif key in by_key:
 			items.append({"key": key, "group": by_key[key]})

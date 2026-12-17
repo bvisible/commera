@@ -1295,6 +1295,10 @@ def __dir__():
 # //// theme's `neoffice_trade_footprint` hook, which nothing reads on a site without the theme. Upstream has no such hook.
 neoffice_trade_footprint = ["commera.neoffice_footprint.footprint"]
 
+# //// Neoffice — the gear of the website space (neoffice_theme's settings window) leads to the shop's
+# product list settings.
+neoffice_document_settings_sections = ["commera.neoffice_settings.document_settings_sections"]
+
 # //// Neoffice — what an entry of the site's menus opens on this shop (builder.site_menu.link_types).
 site_menu_link_types = ["commera.site_menu_links.kinds"]
 # //// Neoffice — where the shop shows a menu of the site, said in the site editor's list of menus.

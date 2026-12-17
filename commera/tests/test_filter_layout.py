@@ -26,6 +26,13 @@ from commera.webshop_catalog import filter_layout
 from commera.webshop_catalog.fields import install_fields
 
 FIELD = filter_layout.FIELD
+# What keeps the side column in view on a wide screen: under the sticky header, and as tall as what is left of it.
+STICKY_COLUMN = (
+	"lg:sticky",
+	"lg:top-[calc(var(--header-height)+1.5rem)]",
+	"lg:max-h-[calc(100vh-var(--header-height)-3rem)]",
+	"lg:overflow-y-auto",
+)
 OPTION_OF = {layout: option for option, layout in filter_layout.LAYOUT_OPTIONS.items()}
 
 
@@ -240,6 +247,31 @@ class TestFiltersLayoutPage(TagCase):
 					self.assertRegex(box.get_text(" "), r"No products match these filters|No results")
 					self.assertNotIn("product-card", html)
 
+	def test_the_column_stays_in_view_under_the_header_and_scrolls_on_its_own(self):
+		for layout in ("side_and_top", "side"):
+			with self.subTest(layout=layout):
+				aside = BeautifulSoup(self.shop_page(layout), "html.parser").select_one(
+					"[data-filters-aside]"
+				)
+
+				for name in STICKY_COLUMN:
+					self.assertIn(name, aside["class"])
+
+	def test_the_drawer_is_fixed_to_the_screen_and_does_not_stick(self):
+		aside = BeautifulSoup(self.shop_page("drawer"), "html.parser").select_one("[data-filters-aside]")
+
+		self.assertNotIn("lg:sticky", aside["class"])
+		self.assertIn("fixed", aside["class"])
+
+	def test_the_stylesheet_has_every_class_of_the_column(self):
+		path = frappe.get_app_path("commera", "public", "themes", "commera_standard", "tailwind.output.css")
+		with open(path, encoding="utf-8") as stylesheet:
+			css = stylesheet.read()
+
+		for name in STICKY_COLUMN:
+			with self.subTest(name=name):
+				self.assertIn("." + re.sub(r"([:\[\]()+.])", r"\\\1", name), css)
+
 
 class TestBuilderListingLayout(TagCase):
 	"""The Builder list reads the same setting and offers the same facets as the theme's own list."""
@@ -431,6 +463,30 @@ class TestShownFilters(IsolatedOnboarding):
 		self.assertEqual([item["key"] for item in items], ["price", "tags"])
 		self.assertEqual(items[1]["group"]["options"], [{"value": "a", "count": 1}])
 
+	def test_on_sale_is_a_filter_of_its_own_in_the_words_of_the_shop_languages(self):
+		for word in (
+			"On sale", "Sale", "Promotion", "En promotion", "Soldes", "Angebot", "Im Angebot", "Promozione", "In offerta",
+		):  # fmt: skip
+			with self.subTest(word=word):
+				set_shown_filters(word)
+
+				self.assertEqual(filter_layout.get_shown_filters(), ["on_sale"])
+
+	def test_a_shop_that_chose_nothing_keeps_the_sale_box_inside_its_price_filter(self):
+		set_shown_filters("")
+
+		items = filter_layout.get_filter_items([])
+
+		self.assertNotIn("on_sale", [item["key"] for item in items])
+		self.assertTrue(next(item for item in items if item["key"] == "price").get("with_sale"))
+
+	def test_the_price_the_merchant_lists_has_no_sale_box_unless_he_lists_it_too(self):
+		set_shown_filters("price")
+		self.assertEqual(filter_layout.get_filter_items([]), [{"key": "price"}])
+
+		set_shown_filters("price\non sale")
+		self.assertEqual(filter_layout.get_filter_items([]), [{"key": "price"}, {"key": "on_sale"}])
+
 
 class TestShownFiltersPage(TagCase):
 	@classmethod
@@ -483,6 +539,56 @@ class TestShownFiltersPage(TagCase):
 		self.assertEqual(self.get_pills(html), ["price"])
 		self.assertIn(self.summer, html)
 		self.assertRegex(html, r"\b1 products?\b")
+
+	def get_sale_boxes(self, html):
+		return BeautifulSoup(html, "html.parser").select('input[name="has_discount"]')
+
+	def test_the_sale_box_stays_inside_the_price_filter_when_nothing_is_chosen(self):
+		set_shown_filters("")
+
+		soup = BeautifulSoup(self.shop_page("side_and_top"), "html.parser")
+
+		self.assertTrue(soup.select_one('[data-side-filter="price"] input[name="has_discount"]'))
+		self.assertTrue(
+			soup.select_one('#listing-filters [data-filter="price"] ~ div input[name="has_discount"]')
+		)
+		self.assertIsNone(soup.select_one('[data-side-filter="on_sale"]'))
+
+	def test_the_price_alone_has_no_sale_box(self):
+		set_shown_filters("price")
+
+		for layout in ("top", "side_and_top"):
+			with self.subTest(layout=layout):
+				html = self.shop_page(layout)
+
+				self.assertIn('name="min"', html)
+				self.assertEqual(self.get_sale_boxes(html), [])
+
+	def test_the_sale_alone_has_its_box_and_no_price_fields(self):
+		set_shown_filters("On sale")
+
+		for layout in ("top", "side"):
+			with self.subTest(layout=layout):
+				html = self.shop_page(layout)
+
+				self.assertEqual(len(self.get_sale_boxes(html)), 1)
+				self.assertNotIn('name="min"', html)
+				self.assertNotIn('data-filter="price"', html)
+
+	def test_the_sale_box_is_in_the_column_where_the_merchant_put_it(self):
+		set_shown_filters("On sale\ntags\nprice")
+
+		aside = self.get_aside(self.shop_page("side_and_top"))
+
+		self.assertEqual(re.findall(r'data-side-filter="([a-z_]+)"', aside), ["on_sale", "tags", "price"])
+
+	def test_a_sale_asked_in_the_address_is_ticked_in_its_box(self):
+		set_shown_filters("On sale")
+
+		boxes = self.get_sale_boxes(self.shop_page("side", has_discount="1"))
+
+		self.assertTrue(all(box.has_attr("checked") for box in boxes))
+		self.assertTrue(boxes)
 
 
 class TestBuilderShownFilters(TagCase):
@@ -580,3 +686,50 @@ class TestProductsPerRow(IsolatedOnboarding):
 
 		self.assertIn("grid-cols-2", classes)
 		self.assertIn("xl:grid-cols-4", classes)
+
+
+class TestTheSaleBoxFollowsThePrices(IsolatedOnboarding):
+	"""A shop that hides its prices from a visitor offers him no price range: it offers no sale box either."""
+
+	def render_filters(self, price, layout="top"):
+		facets = {"sizes": [], "colors": [], "brands": [], "tags": [], "condition": [], "price": price}
+		context = {
+			"commera": sdk,
+			"section": frappe._dict(
+				settings=frappe._dict(show_filters=1, show_sort=1, columns="4", columns_mobile="2")
+			),
+			"filters_layout": layout,
+			"filters_layout_flags": filter_layout.get_layout_flags(layout),
+			"facet_groups": [],
+			"filter_items": filter_layout.get_filter_items([]),
+			"listing": {"facets": facets, "products": [], "page": 1},
+			"selected": frappe._dict(sizes=[], colors=[], brands=[], tags=[], min=None, max=None),
+			"chips": [],
+			"swatches": None,
+			"theme": frappe._dict(),
+			"query": "",
+			"last_page": 1,
+			"page_url": lambda page: "/products",
+		}
+		return render_themed_template("theme://components/product_grid.html", context)
+
+	def setUp(self):
+		super().setUp()
+		self.addCleanup(set_shown_filters, "")
+
+	def test_a_visitor_who_sees_no_price_gets_no_sale_box_alone_or_with_the_price(self):
+		for text in ("", "On sale\nPrice", "On sale"):
+			for layout in ("top", "side"):
+				with self.subTest(text=text, layout=layout):
+					set_shown_filters(text)
+
+					html = self.render_filters({"min": 0, "max": 0, "currency": "CHF"}, layout)
+
+					self.assertNotIn('name="has_discount"', html)
+
+	def test_a_visitor_who_sees_the_prices_gets_the_sale_box(self):
+		set_shown_filters("On sale")
+
+		html = self.render_filters({"min": 5, "max": 90, "currency": "CHF"}, "top")
+
+		self.assertIn('name="has_discount"', html)

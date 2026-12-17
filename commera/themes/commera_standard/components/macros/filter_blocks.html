@@ -35,7 +35,8 @@
 <input type="checkbox" name="condition" value="used" {{ "checked" if selected.condition }}{% if outside %} form="listing-filters"{% endif %} class="size-4">
 {%- endmacro %}
 
-{% macro price_fields(facets, selected, outside=false) %}
+{#- The sale box rides with the price fields only where the merchant chose no filters: listed, it is a filter of its own (on_sale_box). -#}
+{% macro price_fields(facets, selected, outside=false, with_sale=false) %}
 <div class="grid grid-cols-2 gap-2">
 	<label class="text-xs font-medium text-ink-gray-7">{{ _("From") }}
 		<input type="number" name="min" min="0" step="any" inputmode="decimal" value="{{ selected.min if selected.min is not none }}" placeholder="{{ commera.format.money(facets.price.min, facets.price.currency) | e }}"{% if outside %} form="listing-filters"{% endif %} class="field mt-1 h-10 font-normal">
@@ -44,5 +45,10 @@
 		<input type="number" name="max" min="0" step="any" inputmode="decimal" value="{{ selected.max if selected.max is not none }}" placeholder="{{ commera.format.money(facets.price.max, facets.price.currency) | e }}"{% if outside %} form="listing-filters"{% endif %} class="field mt-1 h-10 font-normal">
 	</label>
 </div>
-<label class="mt-2 flex min-h-10 items-center gap-2 text-md text-ink-gray-8"><input type="checkbox" name="has_discount" value="1" {{ "checked" if selected.has_discount }}{% if outside %} form="listing-filters"{% endif %} class="size-4 shrink-0">{{ _("On sale only") }}</label>
+{% if with_sale %}<label class="mt-2 flex min-h-10 items-center gap-2 text-md text-ink-gray-8"><input type="checkbox" name="has_discount" value="1" {{ "checked" if selected.has_discount }}{% if outside %} form="listing-filters"{% endif %} class="size-4 shrink-0">{{ _("On sale only") }}</label>{% endif %}
 {% endmacro %}
+
+{#- The sale box on its own, one tap: the same box the price filter holds when no filters are chosen. -#}
+{% macro on_sale_box(selected, outside=false) -%}
+<input type="checkbox" name="has_discount" value="1" {{ "checked" if selected.has_discount }}{% if outside %} form="listing-filters"{% endif %} class="size-4">
+{%- endmacro %}

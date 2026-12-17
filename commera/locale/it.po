@@ -23792,3 +23792,23 @@ msgstr "Prodotti per riga su smartphone"
 #: commera/webshop_catalog/fields.py:249
 msgid "The filters the lists show, one per line and in this order: categories, size, colour, brand, tags, in stock, second-hand, price. Leave it empty to show them all."
 msgstr "I filtri mostrati nelle liste, uno per riga e in quest'ordine: categorie, taglia, colore, marca, etichette, disponibile, usato, prezzo. Lasciare vuoto per mostrarli tutti."
+
+#: commera/neoffice_settings.py:30
+msgid "Open the product list settings"
+msgstr "Aprire le impostazioni dell'elenco prodotti"
+
+#: commera/neoffice_settings.py:34
+msgid "Open the shop themes"
+msgstr "Aprire i temi del negozio"
+
+#: commera/webshop_catalog/fields.py:249
+msgid "The filters the lists show, one per line and in this order: categories, size, colour, brand, tags, in stock, second-hand, price, on sale. Leave it empty to show them all."
+msgstr "I filtri mostrati nelle liste, uno per riga e in quest'ordine: categorie, taglia, colore, marca, etichette, disponibile, usato, prezzo, in saldo. Lasciare vuoto per mostrarli tutti."
+
+#: commera/neoffice_settings.py:26
+msgid "Where the filters sit, which ones show, and how many products a row holds."
+msgstr "Dove si trovano i filtri, quali si mostrano e quanti prodotti stanno in una riga."
+
+#: commera/neoffice_settings.py:24
+msgid "Your shop's product list"
+msgstr "L'elenco prodotti del Suo negozio"

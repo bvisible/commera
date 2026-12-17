@@ -11858,8 +11858,16 @@ msgstr ""
 msgid "Open settings"
 msgstr ""
 
+#: commera/neoffice_settings.py:30
+msgid "Open the product list settings"
+msgstr ""
+
 #: dashboard/src/components/order/OrderTotals.vue:75
 msgid "Open the refund in ERPNext"
+msgstr ""
+
+#: commera/neoffice_settings.py:34
+msgid "Open the shop themes"
 msgstr ""
 
 #: dashboard/src/components/settings/LanguagesSettings.vue:202
@@ -21841,6 +21849,10 @@ msgstr ""
 msgid "Where shoppers can collect their order."
 msgstr ""
 
+#: commera/neoffice_settings.py:26
+msgid "Where the filters sit, which ones show, and how many products a row holds."
+msgstr ""
+
 #: dashboard/src/pages/analytics/Storefront.vue:138
 msgid "Where they come from"
 msgstr ""
@@ -22409,6 +22421,10 @@ msgstr ""
 
 #: commera/templates/emails/commera_order_returned.html:6
 msgid "Your returned items reached us. We'll email you again when your refund is on its way."
+msgstr ""
+
+#: commera/neoffice_settings.py:24
+msgid "Your shop's product list"
 msgstr ""
 
 #: commera/templates/emails/commera_sign_in_code.html:5
@@ -25644,7 +25660,7 @@ msgid "Filters Shown"
 msgstr ""
 
 #: commera/webshop_catalog/fields.py:249
-msgid "The filters the lists show, one per line and in this order: categories, size, colour, brand, tags, in stock, second-hand, price. Leave it empty to show them all."
+msgid "The filters the lists show, one per line and in this order: categories, size, colour, brand, tags, in stock, second-hand, price, on sale. Leave it empty to show them all."
 msgstr ""
 
 #: commera/webshop_catalog/filter_layout.py

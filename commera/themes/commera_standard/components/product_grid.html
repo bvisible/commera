@@ -2,7 +2,7 @@
 {% from "components/macros/icons.html" import icon, spinner %}{#- //// Neoffice — spinner: the next page loading. #}
 {% from "components/macros/pagination.html" import pagination %}
 {% from "components/macros/product_card.html" import product_card with context %}
-{% from "components/macros/filter_blocks.html" import facet_rows, category_links, in_stock_box, condition_box, price_fields with context %}{#- //// Neoffice — the boxes, drawn once for the pills and the side column. #}
+{% from "components/macros/filter_blocks.html" import facet_rows, category_links, in_stock_box, condition_box, price_fields, on_sale_box with context %}{#- //// Neoffice — the boxes, drawn once for the pills and the side column. #}
 {% set facets = listing.facets %}
 {% set from_handle = "" if query else (subcollection or collection or {}).handle %}
 {#- //// Neoffice — where the filters sit is the merchant's choice (Commera Settings, webshop_catalog/filter_layout.py): the pills on top, a side column beside the products (a drawer on a phone), or a drawer a button opens. #}
@@ -10,6 +10,8 @@
 {% set has_top = section.settings.show_filters and flags.top %}
 {% set has_side = section.settings.show_filters and (flags.side or flags.drawer) %}
 {% set has_drawer = flags.drawer or flags.phone_drawer %}
+{#- //// Neoffice — on a wide screen the column stays under the sticky header and scrolls on its own when it is taller than what is left of the screen. #}
+{% set sticky_column = "lg:sticky lg:top-[calc(var(--header-height)+1.5rem)] lg:max-h-[calc(100vh-var(--header-height)-3rem)] lg:overflow-y-auto" %}
 
 {#- //// Neoffice — the whole list sits in one box that says where its filters are; a side column or a drawer sits beside the products, the one filter form below stays the only one (its boxes may sit outside it and name it). #}
 <div data-filters-layout="{{ filters_layout }}"{% if has_side %} x-data="{ drawer: false }" @keydown.escape.window="drawer = false"{% endif %} class="{{ 'lg:grid lg:grid-cols-[minmax(13rem,16rem)_minmax(0,1fr)] lg:items-start lg:gap-x-10' if has_side and flags.side }}">
@@ -20,8 +22,8 @@
 {% endif %}
 <aside data-filters-aside aria-label="{{ _('Filters') }}"
 	{% if flags.drawer %}x-trap.noscroll="drawer" :class="drawer ? 'translate-x-0' : 'invisible ltr:-translate-x-full rtl:translate-x-full'" class="fixed inset-y-0 start-0 z-50 w-80 max-w-[85vw] overflow-y-auto bg-surface-elevation-1 p-5 shadow-xl transition-transform duration-300 ease-drawer"
-	{% elif flags.top %}class="hidden lg:block"
-	{% else %}x-trap.noscroll="drawer" :class="drawer ? 'max-lg:translate-x-0' : 'max-lg:invisible max-lg:ltr:-translate-x-full max-lg:rtl:translate-x-full'" class="max-lg:fixed max-lg:inset-y-0 max-lg:start-0 max-lg:z-50 max-lg:w-80 max-lg:max-w-[85vw] max-lg:overflow-y-auto max-lg:bg-surface-elevation-1 max-lg:p-5 max-lg:shadow-xl max-lg:transition-transform max-lg:duration-300 max-lg:ease-drawer lg:mt-8"{% endif %}>
+	{% elif flags.top %}{#- //// Neoffice — the column sticks under the header, as a drawer does not. #}class="hidden lg:block {{ sticky_column }}"
+	{% else %}x-trap.noscroll="drawer" :class="drawer ? 'max-lg:translate-x-0' : 'max-lg:invisible max-lg:ltr:-translate-x-full max-lg:rtl:translate-x-full'" class="max-lg:fixed max-lg:inset-y-0 max-lg:start-0 max-lg:z-50 max-lg:w-80 max-lg:max-w-[85vw] max-lg:overflow-y-auto max-lg:bg-surface-elevation-1 max-lg:p-5 max-lg:shadow-xl max-lg:transition-transform max-lg:duration-300 max-lg:ease-drawer lg:mt-8 {{ sticky_column }}"{% endif %}>
 	{% if has_drawer %}
 	<div class="mb-2 flex items-center justify-between {{ 'lg:hidden' if flags.side }}">
 		<p class="text-3xl font-medium">{{ _("Filters") }}</p>
@@ -63,9 +65,17 @@
 		<h2 class="px-2.5 pb-2 text-md font-medium text-ink-gray-9">{{ _("Price") }}</h2>
 		{#- //// Neoffice — the fields start where the titles of the other boxes start. #}
 		<div class="px-2.5">
-			{{ price_fields(facets, selected, true) }}
+			{#- //// Neoffice — the sale box rides here only where the merchant chose no filters. #}
+			{{ price_fields(facets, selected, true, item.with_sale) }}
 			<button type="submit" form="listing-filters" class="button-primary button-small mt-3 w-full">{{ _("Apply") }}</button>
 		</div>
+	</section>
+	{% endif %}
+	{#- //// Neoffice — the sale box as a filter of its own, where the merchant lists it; a visitor who sees no price has none. #}
+	{% elif item.key == "on_sale" %}
+	{% if facets.price.max %}
+	<section data-side-filter="on_sale" class="border-b border-outline-gray-2 py-4 first:pt-0 last:border-b-0 last:pb-0">
+		<label class="flex min-h-10 items-center gap-2.5 rounded-lg px-2.5 py-2 text-md text-ink-gray-8 hover:bg-surface-gray-3">{{ on_sale_box(selected, true) }}{{ _("On sale only") }}</label>
 	</section>
 	{% endif %}
 	{#- //// Neoffice — closes the chain of filters of the column. #}
@@ -127,11 +137,16 @@
 			<button type="button" @click="toggle('price')" data-filter="price" :aria-expanded="open === 'price'" class="pill">{{ _("Price") }}<span :class="open === 'price' && 'rotate-180'" class="transition-transform duration-200">{{ icon("down", "size-4") }}</span></button>
 			<div x-cloak x-show="open === 'price'" {{ popover() }} @change.stop class="absolute inset-x-0 top-full z-20 -mt-4 sm:inset-x-auto sm:start-0 sm:mt-2 sm:w-64 popover p-3">
 				{#- //// Neoffice — the price fields, drawn by the macro the side column shares. #}
-				{{ price_fields(facets, selected) }}
+				{{ price_fields(facets, selected, false, item.with_sale) }}{#- //// Neoffice — the sale box rides here only where the merchant chose no filters. #}
 				<button type="submit" class="button-primary button-small mt-3 w-full">{{ _("Apply") }}</button>
 			</div>
 		</div>
 		{% endif %}{# //// Neoffice — closes the price filter branch #}
+		{#- //// Neoffice — the sale pill, one tap like the stock one, where the merchant lists it; none for a visitor who sees no price. #}
+		{% elif item.key == "on_sale" %}
+		{% if facets.price.max %}
+		<label class="pill cursor-pointer gap-2">{{ on_sale_box(selected) }}{{ _("On sale") }}</label>
+		{% endif %}
 		{% endif %}
 		{% endfor %}
 	</div>

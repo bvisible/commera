@@ -243,7 +243,7 @@ FIELDS = {
 				"fieldtype": "Small Text",
 				"label": "Filters Shown",
 				"insert_after": "custom_filters_layout",
-				"description": "The filters the lists show, one per line and in this order: categories, size, colour, brand, tags, in stock, second-hand, price. Leave it empty to show them all.",
+				"description": "The filters the lists show, one per line and in this order: categories, size, colour, brand, tags, in stock, second-hand, price, on sale. Leave it empty to show them all.",
 			},
 		]
 	},

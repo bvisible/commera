@@ -250,16 +250,20 @@ def get_advanced_settings():
 			group_by_label[current_group_label] = group
 			groups.append(group)
 
-		group["fields"].append(
-			{
-				"fieldname": docfield.fieldname,
-				"label": docfield.label,
-				"fieldtype": docfield.fieldtype,
-				"options": docfield.options,
-				"description": docfield.description,
-				"value": settings.get(docfield.fieldname),
+		field = {  # //// Neoffice — named, to add the choices' labels below
+			"fieldname": docfield.fieldname,
+			"label": docfield.label,
+			"fieldtype": docfield.fieldtype,
+			"options": docfield.options,
+			"description": docfield.description,
+			"value": settings.get(docfield.fieldname),
+		}
+		# //// Neoffice — the choices of a list are said in the reader's language, as docfields.build_field does.
+		if docfield.fieldtype == "Select" and docfield.options:
+			field["option_labels"] = {
+				value: frappe._(value) for value in docfield.options.split("\n") if value
 			}
-		)
+		group["fields"].append(field)  # //// Neoffice — the field built above, with its choices' labels
 
 	# The flag rides this answer rather than costing the tab its own round trip: the panel
 	# already re-reads on activation, so it cannot go stale while the tab is open.

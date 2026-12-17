@@ -12,6 +12,8 @@ from commera.api.permission import has_app_permission
 from commera.patches import (
 	add_commera_admin_to_item_writers,
 	grant_commera_admin_delivery_note_cancel_delete,
+	# //// Neoffice — the patch that lets the shop's owner write the settings.
+	grant_commera_admin_settings_write,
 	grant_commera_admin_stock_write,
 	grant_commera_admin_translation_rights,
 )
@@ -187,6 +189,40 @@ class TestCommeraRoles(IntegrationTestCase):
 		frappe.clear_cache(user=GRANTED_ADMIN)
 		for doctype in ("Delivery Note", "Stock Entry"):
 			self.assertTrue(frappe.has_permission(doctype, "write", user=GRANTED_ADMIN), doctype)
+
+	# //// Neoffice — the dashboard saves the settings as the shop's owner, who holds no Website Manager.
+	def test_the_settings_patch_lets_an_existing_shop_owner_write_the_settings_and_nothing_wider(self):
+		self.addCleanup(frappe.db.rollback)
+		add_commera_roles()
+		key = {"parent": "Commera Settings", "role": COMMERA_ADMIN, "permlevel": 0}
+		frappe.db.set_value("Custom DocPerm", key, {"read": 1, "write": 0, "create": 0, "delete": 0})
+		other_roles = get_other_role_rows("Commera Settings")
+
+		for _run in range(2):
+			grant_commera_admin_settings_write.execute()
+
+		row = frappe.db.get_value("Custom DocPerm", key, ["read", "write", "create", "delete"])
+		self.assertEqual(row, (1, 1, 0, 0))
+		self.assertEqual(get_other_role_rows("Commera Settings"), other_roles)
+		create_user(GRANTED_ADMIN, COMMERA_ADMIN)
+		frappe.clear_cache(user=GRANTED_ADMIN)
+		self.assertTrue(frappe.has_permission("Commera Settings", "write", user=GRANTED_ADMIN))
+
+	def test_the_settings_patch_leaves_a_right_the_merchant_took_away_from_another_role(self):
+		self.addCleanup(frappe.db.rollback)
+		add_commera_roles()
+		frappe.db.set_value(
+			"Custom DocPerm", {"parent": "Commera Settings", "role": "Website Manager"}, "write", 0
+		)
+
+		grant_commera_admin_settings_write.execute()
+
+		self.assertEqual(
+			frappe.db.get_value(
+				"Custom DocPerm", {"parent": "Commera Settings", "role": "Website Manager"}, "write"
+			),
+			0,
+		)
 
 	def test_the_delivery_note_patch_grants_cancel_and_delete_to_existing_admins(self):
 		self.addCleanup(frappe.db.rollback)

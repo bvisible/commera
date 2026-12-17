@@ -30,8 +30,8 @@ ADMIN_PERMISSIONS = {
 	"Supplier": ("read",),
 	"Purchase Receipt": ("read", "write", "create", "submit"),
 	# //// Neoffice — the doctype JSON grants Desk User, not All: a portal customer does not read the settings.
-	# Commera Admin stays here, so a site that already holds Custom DocPerm rows keeps its own row.
-	"Commera Settings": ("read",),
+	# //// Commera Admin writes them too: the dashboard saves them as the shop's owner, who is no Website Manager.
+	"Commera Settings": ("read", "write"),
 	# //// Neoffice — the Options window saves a colour as the seller, who is no System Manager. A site that holds
 	# //// Custom DocPerm rows for Swatch ignores the doctype JSON, so the grant is made here, like Commera Settings'.
 	"Swatch": ("read", "write", "create", "delete"),

@@ -77,3 +77,5 @@ commera.patches.designate_shop_option_kinds
 commera.patches.move_shop_footer_to_the_site
 # //// Neoffice — a shop installed before: its information pages become the site's own pages, and their old address leads to them (301)
 commera.patches.move_shop_pages_to_the_site
+# //// Neoffice — the shop's owner (Commera Admin) writes Commera Settings: the dashboard saves them as him
+commera.patches.grant_commera_admin_settings_write
