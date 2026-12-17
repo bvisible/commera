@@ -89,6 +89,19 @@ class TestShopMenuPlaces(IntegrationTestCase):
 			with self.assertRaises(frappe.ValidationError):
 				save_menu_slots({"footer_menu": header})
 
+	def test_a_menu_of_a_site_is_offered_with_the_name_of_its_site(self):
+		rows = [
+			frappe._dict(name="a", title="Main menu", website_profile="Shop site"),
+			frappe._dict(name="b", title="Main menu", website_profile=None),
+		]
+		with (
+			patch.object(site_menus, "has_site_menus", return_value=True),
+			patch.object(site_menus.frappe, "get_all", return_value=rows),
+		):
+			offered = {menu.name: menu.title for menu in site_menus.site_menus("Header")}
+
+		self.assertEqual(offered, {"a": "Main menu (Shop site)", "b": "Main menu"})
+
 	def test_the_default_menus_take_the_places_where_there_are_no_site_menus(self):
 		frappe.db.set_single_value(THEME_SETTINGS, {"header_menu": None, "footer_menu": None})
 		frappe.clear_document_cache(THEME_SETTINGS, THEME_SETTINGS)

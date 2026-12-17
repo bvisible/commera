@@ -127,12 +127,17 @@ def site_menus(menu_type: str | None = None) -> list:
 		if menu_type:
 			filters["menu_type"] = menu_type
 		return frappe.get_all(MENU_DOCTYPE, filters=filters, fields=["name", "title"], order_by="title asc")
-	return frappe.get_all(
+	menus = frappe.get_all(
 		"Site Menu",
 		filters={"parent_site_menu": ("is", "not set")},
-		fields=["name", "title"],
+		fields=["name", "title", "website_profile"],
 		order_by="title asc",
 	)
+	for menu in menus:
+		# every site has menus of its own, often of the same name: say whose it is
+		if menu.website_profile:
+			menu.title = f"{menu.title} ({menu.website_profile})"
+	return menus
 
 
 def is_site_menu(name: str, menu_type: str | None = None) -> bool:
