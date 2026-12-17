@@ -16,12 +16,21 @@ ORDERS = THEME / "pages" / "account" / "orders"
 
 
 class TestAccountOneShell(TestCase):
-	def test_the_shell_takes_the_width_of_the_site_not_a_width_of_its_own(self):
-		self.assertIn("var(--container-width", SHELL)
-		self.assertIn("var(--container-padding", SHELL)
-		self.assertNotIn("section-x", SHELL)
+	def test_the_shell_takes_the_gutter_of_the_site_not_a_width_of_its_own(self):
+		# section-x is the gutter every page of the shop uses: the site's --container-width and --container-padding,
+		# narrowed under 768px and 576px like the header's (a gutter of 64px on a phone left the account 262px wide)
 		section = re.search(r"<section[^>]*>", SHELL).group(0)
-		self.assertNotRegex(section, r"max-w-")  # no width in a class either
+		self.assertRegex(section, r'class="[^"]*\bsection-x\b')
+		self.assertNotRegex(
+			section, r"max-w|max-width|padding-inline"
+		)  # no width of its own, in a class or inline
+
+	def test_the_button_for_a_guest_order_may_wrap_on_a_phone(self):
+		# its label is longer than a phone's column and a button never wraps: this one must, or it leaves the column
+		source = (ORDERS / "index.html").read_text()
+		button = re.search(r"<a [^>]*track-order[^>]*>", source).group(0)
+		self.assertIn("white-space: normal", button)
+		self.assertIn("max-w-full", button)
 
 	def test_the_title_is_the_first_thing_of_the_content_column_beside_the_menu(self):
 		column = SHELL.index('<div class="min-w-0 flex-1" data-account-main>')

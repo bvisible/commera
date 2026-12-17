@@ -119,7 +119,8 @@
 	<div class="py-4">
 		{% call empty_state(_("No orders yet"), _("When you place an order, you'll be able to track packages, download invoices, and manage returns here."), "package") %}
 		<a href="{{ url('/products') | e }}" class="button-primary">{{ _("Start shopping") }}</a>
-		<a href="{{ url('/track-order') | e }}" class="button-secondary">{{ _("Find an order placed as a guest") }}</a>
+		{# //// Neoffice — the label is longer than a phone's column and the button never wraps: it may here (a screen test of 17.12, 390px) #}
+		<a href="{{ url('/track-order') | e }}" class="button-secondary max-w-full text-center" style="height: auto; min-height: 3rem; padding-block: 0.5rem; white-space: normal;">{{ _("Find an order placed as a guest") }}</a>
 		{% endcall %}
 	</div>
 	{% endif %}
