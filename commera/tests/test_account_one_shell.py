@@ -1,0 +1,61 @@
+# //// Neoffice — added file (no upstream equivalent)
+"""The shop's account pages wear the same shell as the portal's (17.12.2026).
+
+One menu column, one title at the top of the content column, the width of the site (the same variables the site header
+reads), and the actions of an order on one row. The portal's side is webshop's `webshop_account.scss`; the screen test
+`scenarios/account-one-shell.mjs` of neoffice-devops measures both on a real page, these tests keep the template honest
+on their own (no site needed)."""
+
+import re
+from pathlib import Path
+from unittest import TestCase
+
+THEME = Path(__file__).resolve().parents[1] / "themes" / "commera_standard"
+SHELL = (THEME / "components" / "account_shell.html").read_text()
+ORDERS = THEME / "pages" / "account" / "orders"
+
+
+class TestAccountOneShell(TestCase):
+	def test_the_shell_takes_the_width_of_the_site_not_a_width_of_its_own(self):
+		self.assertIn("var(--container-width", SHELL)
+		self.assertIn("var(--container-padding", SHELL)
+		self.assertNotIn("section-x", SHELL)
+		section = re.search(r"<section[^>]*>", SHELL).group(0)
+		self.assertNotRegex(section, r"max-w-")  # no width in a class either
+
+	def test_the_title_is_the_first_thing_of_the_content_column_beside_the_menu(self):
+		column = SHELL.index('<div class="min-w-0 flex-1" data-account-main>')
+		title = SHELL.index("page-title", column)
+		self.assertLess(column, title)
+		self.assertLess(title, SHELL.index("caller()", title))
+		# and not above the menu: the nav comes first in the markup, the column second
+		self.assertLess(SHELL.index("<nav"), column)
+
+	def test_every_page_gives_the_shell_its_title_and_none_prints_a_second_one(self):
+		for page in (THEME / "pages").rglob("*.html"):
+			source = page.read_text()
+			for call in re.finditer(r"call account_shell\((.*?)\) ?%\}", source):
+				args = call.group(1)
+				if "orders" in page.parts[-2:] and page.name == "detail.html":
+					continue  # the order's own header carries its title, with its status
+				self.assertRegex(args, r'_\("', f"{page.name} gives its title")
+				body = source[call.end() :]
+				self.assertNotIn(
+					'<h1 class="page-title', body.split("endcall")[0], f"{page.name} prints no second title"
+				)
+
+	def test_the_actions_of_an_order_sit_on_one_row(self):
+		detail = (ORDERS / "detail.html").read_text()
+		row = re.search(r"<div class=\"[^\"]*\" data-order-actions>", detail)
+		self.assertIsNotNone(row, "the actions have their row")
+		self.assertIn("flex-nowrap", row.group(0))
+		# the row ends at the first closing tag that sits at its own indentation
+		actions = detail[row.end() :].split("\n\t\t\t</div>\n")[0]
+		controls = re.findall(r'<(?:button|a) [^>]*class="[^"]*button-(?:primary|secondary)[^"]*"', actions)
+		self.assertGreaterEqual(len(controls), 4, "pay, print, invoice, cancel: every one is counted")
+		for control in controls:
+			self.assertIn("whitespace-nowrap", control)
+			self.assertIn("shrink-0", control)
+
+	def test_the_order_list_cards_are_marked_for_the_screen_test(self):
+		self.assertIn("data-account-card", (ORDERS / "index.html").read_text())

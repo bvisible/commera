@@ -20,10 +20,9 @@
 ] %}
 
 {% block body %}
-{% call account_shell("orders", "") %}
-<div class="max-w-5xl">
-	<h1 class="page-title mb-6">{{ _("Orders") }}</h1>
-
+{# //// Neoffice — the shell prints the title, in the content column, and the column has the whole width of the site's container (the list was capped at 64rem inside a shell wider than it) #}
+{% call account_shell("orders", _("Orders")) %}
+<div>
 	{% if view.all_total %}
 		{% if view.attention_orders and view.filter == "all" %}
 		{% set first_urgent = view.attention_orders[0] %}
@@ -70,7 +69,8 @@
 		<ul class="flex flex-col gap-3">
 			{% for order in view.orders %}
 			<li>
-				<a href="{{ orders_url | e }}/detail?order_id={{ order.name | urlencode }}" class="group grid grid-cols-[4rem_minmax(0,1fr)] items-start gap-x-4 gap-y-3 rounded-2xl border {{ 'border-outline-red-3 bg-surface-base hover:border-outline-red-5' if order.is_urgent else 'border-outline-gray-2 bg-surface-base hover:border-outline-gray-4 hover:bg-surface-gray-1/60' }} p-4 transition-colors sm:grid-cols-[4.5rem_minmax(0,1fr)_auto_auto_auto] sm:items-center sm:gap-x-5 sm:gap-y-0 sm:p-5">
+				{# //// Neoffice — data-account-card: the card the screen test of the account shell measures (same width and corner as the portal's lists) #}
+				<a href="{{ orders_url | e }}/detail?order_id={{ order.name | urlencode }}" data-account-card class="group grid grid-cols-[4rem_minmax(0,1fr)] items-start gap-x-4 gap-y-3 rounded-2xl border {{ 'border-outline-red-3 bg-surface-base hover:border-outline-red-5' if order.is_urgent else 'border-outline-gray-2 bg-surface-base hover:border-outline-gray-4 hover:bg-surface-gray-1/60' }} p-4 transition-colors sm:grid-cols-[4.5rem_minmax(0,1fr)_auto_auto_auto] sm:items-center sm:gap-x-5 sm:gap-y-0 sm:p-5">
 					{# Status + total on mobile top bar; seamlessly moves into right lanes on desktop #}
 					<div class="col-span-2 flex items-center justify-between gap-3 sm:contents">
 						<div class="sm:order-3 sm:justify-self-end">

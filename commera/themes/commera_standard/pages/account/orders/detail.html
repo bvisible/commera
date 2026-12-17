@@ -61,7 +61,7 @@
 
 {% block body %}
 {% call account_shell("orders", "", show_nav=v.is_mine) %}{# //// Neoffice — their customer's order too #}
-<div x-data='order_detail({{ detail_config | tojson }})' class="flex max-w-5xl flex-col gap-6">
+<div x-data='order_detail({{ detail_config | tojson }})' class="flex flex-col gap-6">
 	{# Polite screen-reader live region for copy & return feedback #}
 	<p id="order-detail-live-region" class="sr-only" role="status" aria-live="polite" x-text="live_announcement"></p>
 
@@ -74,7 +74,9 @@
 		</a>
 		{% endif %}
 
-		<div class="flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">
+		{# //// Neoffice — the title, then the actions on a row of their own: beside the title they had no room in the
+		     site's width and « Cancel order » fell onto a second line (17.12). One row, nothing wraps, nothing shrinks. #}
+		<div class="flex flex-col gap-4">
 			<div class="min-w-0">
 				<div class="flex flex-wrap items-center gap-3">
 					<h1 class="page-title">{{ _("Order", context="Shop order") }} <!-- //// Neoffice — not a sorting order --><bdi class="tabular whitespace-nowrap">{{ v.short_id }}</bdi></h1>
@@ -84,7 +86,7 @@
 			</div>
 
 			{% if v.is_mine and action_count > 0 %}{# //// Neoffice — their customer's order too; the rest is the owner's alone #}
-			<div class="{{ 'grid grid-cols-2 gap-2 sm:flex sm:w-auto sm:flex-wrap' if action_count >= 2 else 'flex flex-wrap gap-2' }} items-center">
+			<div class="{{ 'grid grid-cols-2 gap-2 sm:flex sm:w-auto' if action_count >= 2 else 'flex gap-2' }} flex-nowrap items-center overflow-x-auto" data-order-actions>
 				{# //// Neoffice — pay and print, as the old order page (order_documents.py) #}
 				{% if documents.pay_url %}
 				<form method="post" action="{{ documents.pay_url | e }}" class="contents">
@@ -92,45 +94,50 @@
 					{% for name, value in documents.pay_fields.items() %}
 					<input type="hidden" name="{{ name }}" value="{{ value | e }}">
 					{% endfor %}
-					<button type="submit" class="button-primary button-small min-h-11 px-3 sm:min-h-10 sm:px-4">
+					{# //// Neoffice — shrink-0 whitespace-nowrap: the actions of an order stay on one row, each button keeping its width (the one account shell) #}
+					<button type="submit" class="button-primary button-small shrink-0 whitespace-nowrap min-h-11 px-3 sm:min-h-10 sm:px-4">
 						<span>{{ _("Pay") }} <bdi>{{ commera.format.money_html(documents.pay_amount, order.currency) }}</bdi></span>
 					</button>
 				</form>
 				{% endif %}
 				{% if documents.print_url %}
-				<a href="{{ documents.print_url | e }}" target="_blank" rel="noopener" class="button-secondary button-small min-h-11 px-3 sm:min-h-10 sm:px-4">
+				{# //// Neoffice — shrink-0 whitespace-nowrap: same row, same rule #}
+				<a href="{{ documents.print_url | e }}" target="_blank" rel="noopener" class="button-secondary button-small shrink-0 whitespace-nowrap min-h-11 px-3 sm:min-h-10 sm:px-4">
 					{{ icon("download", "size-4 shrink-0 text-ink-gray-6") }}
 					<span>{{ _("Print") }}</span>
 				</a>
 				{% endif %}
 				{% if v.invoice_url %}
-				<a href="{{ v.invoice_url | e }}" target="_blank" rel="noopener" class="button-secondary button-small min-h-11 px-3 sm:min-h-10 sm:px-4">
+				{# //// Neoffice — shrink-0 whitespace-nowrap: same row, same rule #}
+				<a href="{{ v.invoice_url | e }}" target="_blank" rel="noopener" class="button-secondary button-small shrink-0 whitespace-nowrap min-h-11 px-3 sm:min-h-10 sm:px-4">
 					{{ icon("download", "size-4 shrink-0 text-ink-gray-6") }}
 					<span>{{ _("Invoice") }}</span>
 				</a>
 				{% endif %}
 				{# //// Neoffice — a transfer order is paid from the order itself: it carries the QR bill. #}
 				{% if v.order_to_pay_url %}
-				<a href="{{ v.order_to_pay_url | e }}" target="_blank" rel="noopener" class="button-secondary button-small min-h-11 px-3 sm:min-h-10 sm:px-4">
+				<a href="{{ v.order_to_pay_url | e }}" target="_blank" rel="noopener" class="button-secondary button-small shrink-0 whitespace-nowrap min-h-11 px-3 sm:min-h-10 sm:px-4">
 					{{ icon("download", "size-4 shrink-0 text-ink-gray-6") }}
 					<span>{{ _("Order with payment slip") }}</span>
 				</a>
 				{% endif %}
 				{# //// Neoffice — "Spreadsheet": the order as an .xlsx for the owner. #}
 				{% if order_export_url %}
-				<a href="{{ order_export_url | e }}" class="button-secondary button-small min-h-11 px-3 sm:min-h-10 sm:px-4">
+				<a href="{{ order_export_url | e }}" class="button-secondary button-small shrink-0 whitespace-nowrap min-h-11 px-3 sm:min-h-10 sm:px-4">
 					{{ icon("download", "size-4 shrink-0 text-ink-gray-6") }}
 					<span>{{ _("Spreadsheet") }}</span>
 				</a>
 				{% endif %}
 				{% if v.can_return %}
-				<button type="button" x-ref="returnTrigger" x-show="returnable_items.length" @click="toggle_return()" :aria-expanded="show_return" aria-controls="return-items-panel" :class="show_return && '!border-outline-gray-9 !bg-surface-gray-3 !text-ink-gray-9'" class="button-secondary button-small min-h-11 px-3 sm:min-h-10 sm:px-4">
+				{# //// Neoffice — shrink-0 whitespace-nowrap: same row, same rule #}
+				<button type="button" x-ref="returnTrigger" x-show="returnable_items.length" @click="toggle_return()" :aria-expanded="show_return" aria-controls="return-items-panel" :class="show_return && '!border-outline-gray-9 !bg-surface-gray-3 !text-ink-gray-9'" class="button-secondary button-small shrink-0 whitespace-nowrap min-h-11 px-3 sm:min-h-10 sm:px-4">
 					<span :class="show_return ? 'text-ink-gray-9' : 'text-ink-gray-6'">{{ icon("rotate_ccw", "size-4 shrink-0") }}</span>
 					<span>{{ _("Return items") }}</span>
 				</button>
 				{% endif %}
 				{% if v.can_cancel %}
-				<button type="button" x-ref="cancelTrigger" @click="toggle_cancel()" :aria-expanded="confirm_cancel" aria-controls="cancel-order-panel" :class="confirm_cancel && '!border-outline-red-7 !bg-surface-red-2 !text-ink-red-8'" class="button-secondary button-small min-h-11 px-3 text-ink-red-8 hover:border-outline-red-5 sm:min-h-10 sm:px-4">
+				{# //// Neoffice — shrink-0 whitespace-nowrap: same row, same rule #}
+				<button type="button" x-ref="cancelTrigger" @click="toggle_cancel()" :aria-expanded="confirm_cancel" aria-controls="cancel-order-panel" :class="confirm_cancel && '!border-outline-red-7 !bg-surface-red-2 !text-ink-red-8'" class="button-secondary button-small shrink-0 whitespace-nowrap min-h-11 px-3 text-ink-red-8 hover:border-outline-red-5 sm:min-h-10 sm:px-4">
 					{{ _("Cancel order") }}
 				</button>
 				{% endif %}
