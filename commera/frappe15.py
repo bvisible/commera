@@ -332,6 +332,10 @@ def _sqlite_search():
 	module = importlib.util.module_from_spec(spec)
 	sys.modules["frappe.search.sqlite_search"] = module
 	spec.loader.exec_module(module)
+	# //// Neoffice — keep the native class: a search class (Raven, Helpdesk...) imported before this shim replaced the module
+	# extends the native `SQLiteSearch`, and `get_search_classes()` of the shim refused it (`must extend SQLiteSearch`),
+	# which made every document deletion fail. To remove when the fleet runs Frappe 16.
+	module.NATIVE_SQLITE_SEARCH = native.SQLiteSearch
 	frappe.search.sqlite_search = module
 
 
