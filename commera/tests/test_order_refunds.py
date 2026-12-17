@@ -236,6 +236,46 @@ class TestOrderRefunds(IntegrationTestCase):
 		with self.assertRaisesRegex(frappe.ValidationError, "refunded in full"):
 			fulfil_items(sales_order.name)
 
+	# //// Neoffice — a refund made at the desk carries the bank's reference, and counts all the same.
+	def test_an_order_refunded_at_the_desk_is_not_shipped(self):
+		sales_order = self.make_paid_order()
+		note = make_sales_return(invoice_of(sales_order))
+		note.insert(ignore_permissions=True)
+		note.submit()
+		self.refund_at_the_desk(note.name)
+		self.act_as(COMMERA_ADMIN)
+
+		with self.assertRaisesRegex(frappe.ValidationError, "refunded in full"):
+			fulfil_items(sales_order.name)
+
+	# //// Neoffice — the other order of a shared transfer gave its own money back, not this one's.
+	def test_the_other_order_of_a_shared_transfer_is_still_shipped(self):
+		first = make_test_sales_order()
+		second = self.second_order_of(first)
+		for order in (first, second):
+			order.db_set("custom_ecommerce_payment_mode", "Transfer Before Shipping", update_modified=False)
+		self.pay_orders_by_bank([first, second])
+		self.act_as_shopper_of(second)
+		cancel_order(second.name)
+		self.act_as(COMMERA_ADMIN)
+
+		self.assertTrue(fulfil_items(first.name)["delivery_note"])
+
+	def test_a_foreign_order_refunded_in_full_is_not_shipped(self):
+		frappe.db.set_single_value(
+			"Accounts Settings", "allow_multi_currency_invoices_against_single_party_account", 1
+		)
+		sales_order = make_test_sales_order(submit=False)
+		sales_order.currency, sales_order.conversion_rate = "EUR", 0.9
+		sales_order.save(ignore_permissions=True)
+		sales_order.submit()
+		sales_order = self.make_paid_order(sales_order)
+		self.act_as(COMMERA_ADMIN)
+		create_refund_payment_entry(sales_order.name)
+
+		with self.assertRaisesRegex(frappe.ValidationError, "refunded in full"):
+			fulfil_items(sales_order.name)
+
 	def test_a_second_refund_after_a_full_refund_is_refused(self):
 		sales_order = self.make_paid_order()
 		create_refund_payment_entry(sales_order.name)

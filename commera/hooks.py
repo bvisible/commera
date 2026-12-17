@@ -448,7 +448,7 @@ doc_events = {
 			"commera.storefront_cache.bump_stock",
 			"commera.commera_loyalty.orders.give_card_back",  # //// Neoffice
 			"commera.commera_loyalty.points_orders.release_on_cancel",  # //// Neoffice
-			"commera.refunds.keep_paid_requests_on_cancel",  # //// Neoffice
+			"commera.refunds.void_requests_on_cancel",  # //// Neoffice
 		],
 		"on_update_after_submit": [
 			"commera.plugin_events.on_sales_order_update_after_submit",

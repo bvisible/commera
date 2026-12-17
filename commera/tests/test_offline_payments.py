@@ -304,6 +304,42 @@ class TestOfflineOrderPapers(OfflineCase):
 		self.assertEqual(frappe.db.get_value("Sales Order", order.name, "docstatus"), 2)
 		filters = {"payment_type": "Pay", "docstatus": 1, "reference_no": payment.reference_no}
 		self.assertTrue(frappe.db.exists("Payment Entry", filters))
+		# ERPNext detaches the money first, which puts the request back to « Requested »: no order, no request.
+		self.assertEqual(self.request_status(order), "Cancelled")
+
+	def request_status(self, order) -> str:
+		return frappe.db.get_value("Payment Request", self.request_of(order), "status")
+
+	def pay_part_of(self, order):
+		frappe.set_user(make_staff())
+		payment = get_payment_entry("Sales Order", order.name)
+		part = flt(order.rounded_total or order.grand_total) - 5  # as a bank that kept its fee
+		payment.paid_amount = payment.received_amount = part
+		payment.references[0].allocated_amount = part
+		payment.reference_no = f"ZZ-BANK-{frappe.generate_hash(length=8)}"
+		payment.reference_date = getdate()
+		payment.insert()
+		payment.submit()
+
+	def test_a_transfer_order_paid_in_part_is_still_cancelled(self):
+		_result, order = self.check_out(TRANSFER)
+		self.pay_part_of(order)
+		frappe.set_user(self.shopper)
+		cancel_order(order.name)
+		frappe.set_user("Administrator")
+
+		self.assertEqual(frappe.db.get_value("Sales Order", order.name, "docstatus"), 2)
+		self.assertEqual(self.request_status(order), "Cancelled")
+
+	def test_an_invoiced_transfer_order_paid_in_part_is_still_cancelled(self):
+		_result, order = self.check_out(TRANSFER)
+		frappe.set_user(make_staff())
+		record_payment(order.name, flt(order.rounded_total or order.grand_total) - 5, "Wire Transfer")
+		frappe.set_user(self.shopper)
+		cancel_order(order.name)
+		frappe.set_user("Administrator")
+
+		self.assertEqual(self.request_status(order), "Cancelled")
 
 	def test_an_account_order_is_paid_with_its_invoice_not_from_its_page(self):
 		_result, order = self.check_out(ACCOUNT)
