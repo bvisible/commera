@@ -50,6 +50,9 @@ class TestCollectionStorefront(ProductOnboardingTestCase):
 		group.custom_displayname = label
 		group.parent_item_group = parent
 		group.is_group = is_group
+		# //// Neoffice — the shop draws only the categories switched on (b0ba5d1a): this one is shown, whatever
+		# //// the cache of hidden categories held when the test began.
+		group.show_in_website = 1
 		group.insert()
 		return group.name
 
