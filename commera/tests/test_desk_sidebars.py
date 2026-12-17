@@ -15,6 +15,10 @@ except (
 
 MODULES = ("Commera Ecommerce", "Shop Themes", "Discounts", "Shipping")
 
+# //// Neoffice — the shop's menus are the site's (Site Menu), edited in the site editor: the former records are
+# //// kept and no screen offers them.
+RETIRED = {"Commera Menu"}
+
 
 def read_shipped_sidebar(module: str) -> dict:
 	folder = frappe.scrub(module)
@@ -51,7 +55,10 @@ class TestDeskSidebars(IntegrationTestCase):
 				filters={"module": module, "istable": 0, "custom": 0, "read_only": 0},
 				pluck="name",
 			)
-			self.assertEqual(sorted(set(doctypes) - listed), [], f"{module} sidebar leaves these out")
+			# //// Neoffice — see RETIRED above
+			self.assertEqual(
+				sorted(set(doctypes) - listed - RETIRED), [], f"{module} sidebar leaves these out"
+			)
 
 	def test_module_icons_resolve_in_the_desk_sprite(self):
 		# //// Neoffice — Frappe 15 puts "/assets/" before an icon file itself; Frappe 16 takes the path whole.

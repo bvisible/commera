@@ -108,6 +108,47 @@ def pick_test_menu(test, menu_type="Header"):
 	return menu
 
 
+# //// Neoffice — since the shop's two places take a menu of the site, a test that saves the shop's settings
+# //// fills them as a shop does. Skipped where the Builder installed has no site menus (upstream).
+def pick_site_menu(test, menu_type, *entries):
+	"""Put a menu of the site holding these entries, each (title, address, entries under it), in the shop's place."""
+	from commera.commera_ecommerce.doctype.commera_menu.commera_menu import SLOT_FIELDS, THEME_SETTINGS
+	from commera.commera_ecommerce.doctype.commera_menu.menu_links import clear_menu_tree_cache
+
+	if not frappe.db.exists("DocType", "Site Menu"):
+		test.skipTest("the Builder installed here has no site menus")
+
+	made = []
+
+	def insert(title, parent, order, address):
+		values = {"doctype": "Site Menu", "title": title, "parent_site_menu": parent}
+		if address:
+			values.update(link_type="url", link_url=address)
+		made.append(frappe.get_doc({**values, "display_order": order, "enabled": 1}).insert().name)
+		return made[-1]
+
+	def add(under, rows):
+		for order, (title, address, children) in enumerate(rows, 1):
+			add(insert(title, under, order, address), children)
+
+	def set_slot(menu):
+		frappe.db.set_single_value(THEME_SETTINGS, SLOT_FIELDS[menu_type], menu)
+		frappe.clear_document_cache(THEME_SETTINGS, THEME_SETTINGS)
+		clear_menu_tree_cache()
+
+	def delete():
+		for name in reversed(made):
+			frappe.delete_doc_if_exists("Site Menu", name, force=True)
+
+	menu = insert(f"Test Site Menu {frappe.generate_hash(length=8)}", None, 0, None)
+	add(menu, entries)
+	previous = frappe.db.get_single_value(THEME_SETTINGS, SLOT_FIELDS[menu_type])
+	set_slot(menu)
+	test.addCleanup(delete)
+	test.addCleanup(set_slot, previous)
+	return menu
+
+
 # //// Neoffice — every selling Shipping Rule is a delivery option of the shop, ERPNext's own test records
 # included: they cover other countries, and a checkout under test would be refused.
 def ignore_erp_rule_options(testcase) -> None:

@@ -15,9 +15,9 @@ from werkzeug.wrappers import Request
 from commera import utils
 from commera.api.admin.theme import activate_theme
 from commera.api.payments import get_confirmation_url
-from commera.commera_ecommerce.doctype.commera_menu.commera_menu import FOOTER, create_entry
+from commera.commera_ecommerce.doctype.commera_menu.commera_menu import FOOTER  # //// Neoffice
 from commera.localization.routing import localize_request
-from commera.tests import pick_test_menu
+from commera.tests import pick_site_menu  # //// Neoffice
 from commera.tests.test_content_translation import use_storefront_language
 from commera.tests.test_localization import use_storefront_languages
 from commera.tests.test_order_access import make_website_user
@@ -147,8 +147,9 @@ class TestLegacyLocalizedLinks(ProductDetailPriceTestCase):
 				self.assertNotRegex(html, BARE_ITEM_NAME)
 
 	def set_footer_link(self, link_url):
-		column = create_entry(pick_test_menu(self, FOOTER), f"Help {frappe.generate_hash(length=8)}")
-		create_entry(column.name, "Shipping", "URL", link_url)
+		column = f"Help {frappe.generate_hash(length=8)}"
+		# //// Neoffice — the shop's footer takes a menu of the site: these tests activate themes, which saves it
+		pick_site_menu(self, FOOTER, (column, None, (("Shipping", link_url, ()),)))
 
 	def render_page(self, path, user="Guest"):
 		"""The HTML `user` gets for `path`, routed and localized as a real request."""
