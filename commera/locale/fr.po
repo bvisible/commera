@@ -21821,3 +21821,8 @@ msgstr "Se choisit sur la fiche produit, sans créer de fiche à part."
 #: commera/commera_ecommerce/customizations.py
 msgid "Colours show as dots and swatches. Sizes make no product page of their own."
 msgstr "Les couleurs s'affichent en pastilles. Les tailles ne créent pas de fiche produit à part."
+
+# //// Neoffice
+#: commera/commera_b2b/doctype/transfer_before_shipping_payment_settings/transfer_before_shipping_payment_settings.py
+msgid "The mode of payment {0} cannot draw the QR bill: it must be enabled, use a regular Swiss IBAN and have an account of the company {1}."
+msgstr "Le mode de paiement {0} ne peut pas générer la QR-facture : il doit être activé, utiliser un IBAN suisse ordinaire et disposer d'un compte de la société {1}."

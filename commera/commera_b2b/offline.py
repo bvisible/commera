@@ -150,21 +150,32 @@ def hold_for_payment(sales_order):
 	raise_payment_request(sales_order)
 
 
-def get_qr_modes() -> list:
+def get_qr_modes(company: str | None = None) -> list:
 	"""The enabled modes of payment a Swiss QR bill is drawn for, on a regular IBAN: an order has no invoice
-	number yet, and a QR-IBAN takes no bill without a reference."""
+	number yet, and a QR-IBAN takes no bill without a reference. With a company, only the modes that have an
+	account of it: another company's bank must not end up on this shop's bill."""
 	if not frappe.get_meta("Mode of Payment").has_field("is_swiss_iban"):
 		return []
 	filters = {"enabled": 1, "is_swiss_iban": 1}
-	return frappe.get_all("Mode of Payment", filters=filters, order_by="name", pluck="name")
+	modes = frappe.get_all("Mode of Payment", filters=filters, order_by="name", pluck="name")
+	if not company or not modes:
+		return modes
+	with_account = frappe.get_all(
+		"Mode of Payment Account",
+		filters={"parent": ["in", modes], "company": company, "default_account": ["is", "set"]},
+		pluck="parent",
+	)
+	return [mode for mode in modes if mode in with_account]
 
 
-def get_qr_mode() -> str | None:
-	"""The mode the merchant chose, else the only one there is: the order's print draws its bill with it."""
+def get_qr_mode(company: str | None = None) -> str | None:
+	"""The mode the merchant chose, else the only one there is: the order's print draws its bill with it.
+	A chosen mode switched off since, or without an account of the company, is left out: ERPNext refuses a
+	payment request on it, and the order must still be taken."""
+	modes = get_qr_modes(company)
 	settings = get_method_settings(TRANSFER)
-	if settings and settings.get("mode_of_payment"):
+	if settings and settings.get("mode_of_payment") in modes:
 		return settings.mode_of_payment
-	modes = get_qr_modes()
 	return modes[0] if len(modes) == 1 else None
 
 
@@ -188,7 +199,7 @@ def raise_payment_request(sales_order) -> str:
 			# No gateway channel: ERPNext would otherwise e-mail a "pay online" link to a page we do not have.
 			"payment_channel": "",
 			# The QR bill on the order's print is drawn with the request's mode of payment.
-			"mode_of_payment": get_qr_mode(),
+			"mode_of_payment": get_qr_mode(sales_order.company),
 			"subject": _("Order {0}").format(sales_order.name),
 		}
 	)

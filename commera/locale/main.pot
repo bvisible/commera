@@ -27299,3 +27299,8 @@ msgstr ""
 #: commera/commera_ecommerce/customizations.py
 msgid "Colours show as dots and swatches. Sizes make no product page of their own."
 msgstr ""
+
+# //// Neoffice
+#: commera/commera_b2b/doctype/transfer_before_shipping_payment_settings/transfer_before_shipping_payment_settings.py
+msgid "The mode of payment {0} cannot draw the QR bill: it must be enabled, use a regular Swiss IBAN and have an account of the company {1}."
+msgstr ""

@@ -24,14 +24,25 @@ class TransferBeforeShippingPaymentSettings(Document, TransferBeforeShipping):
 	# end: auto-generated types
 
 	def validate(self):
-		if not self.enabled or self.mode_of_payment:
+		if not self.enabled:
 			return
-		modes = offline.get_qr_modes()
-		if len(modes) == 1:
-			self.mode_of_payment = modes[0]
-		elif modes:
+		from commera.onboarding import get_default_company
+
+		company = get_default_company()
+		modes = offline.get_qr_modes(company)
+		if self.mode_of_payment in modes:
+			return
+		if modes and (self.mode_of_payment or len(modes) > 1):
 			frappe.throw(
 				_(
 					"Choose the mode of payment whose account the order's QR bill asks to be paid: {0}."
 				).format(", ".join(modes))
 			)
+		if self.mode_of_payment:
+			frappe.throw(
+				_(
+					"The mode of payment {0} cannot draw the QR bill: it must be enabled, use a regular Swiss IBAN and have an account of the company {1}."
+				).format(self.mode_of_payment, company)
+			)
+		if modes:
+			self.mode_of_payment = modes[0]

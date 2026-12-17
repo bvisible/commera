@@ -23751,3 +23751,8 @@ msgstr "Si sceglie nella pagina prodotto e non crea una pagina a sé."
 #: commera/commera_ecommerce/customizations.py
 msgid "Colours show as dots and swatches. Sizes make no product page of their own."
 msgstr "I colori appaiono come campioni. Le taglie non creano una pagina prodotto a sé."
+
+# //// Neoffice
+#: commera/commera_b2b/doctype/transfer_before_shipping_payment_settings/transfer_before_shipping_payment_settings.py
+msgid "The mode of payment {0} cannot draw the QR bill: it must be enabled, use a regular Swiss IBAN and have an account of the company {1}."
+msgstr "Il modo di pagamento {0} non può generare la fattura con codice QR: deve essere attivo, utilizzare un IBAN svizzero ordinario e disporre di un conto della società {1}."

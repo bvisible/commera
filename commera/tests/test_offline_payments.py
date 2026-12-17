@@ -6,6 +6,7 @@ from unittest.mock import patch  # //// Neoffice
 import frappe
 from erpnext.accounts.doctype.payment_entry.payment_entry import get_payment_entry
 from erpnext.selling.doctype.sales_order.sales_order import make_sales_invoice
+from frappe.custom.doctype.custom_field.custom_field import create_custom_field  # //// Neoffice
 from frappe.tests import IntegrationTestCase
 from frappe.utils import add_days, getdate
 from frappe.utils.data import flt
@@ -248,6 +249,16 @@ class TestOfflineOrderPapers(OfflineCase):
 	def request_of(self, order) -> str:
 		return frappe.db.get_value("Payment Request", {"reference_name": order.name}, "name")
 
+	@classmethod
+	def setUpClass(cls):
+		# Before the transaction of the tests starts: a column commits. The site of a shop that draws QR bills has it.
+		if not frappe.get_meta("Mode of Payment").has_field("is_swiss_iban"):
+			create_custom_field(
+				"Mode of Payment",
+				{"fieldname": "is_swiss_iban", "label": "Swiss IBAN", "fieldtype": "Check", "default": "0"},
+			)
+		super().setUpClass()
+
 	def make_mode(self, name: str) -> str:
 		if not frappe.db.exists("Mode of Payment", name):
 			frappe.get_doc({"doctype": "Mode of Payment", "mode_of_payment": name, "type": "Bank"}).insert(
@@ -255,10 +266,35 @@ class TestOfflineOrderPapers(OfflineCase):
 			)
 		return name
 
-	def test_the_request_names_the_mode_its_qr_bill_is_drawn_with(self):
-		mode = self.make_mode("ZZ Swiss Transfer")
+	def make_swiss_mode(self, name: str, enabled: int = 1, with_account: bool = True) -> str:
+		"""A mode of payment on a regular Swiss IBAN, taken out of the site again at the end of the test."""
+		mode = frappe.get_doc(
+			{
+				"doctype": "Mode of Payment",
+				"mode_of_payment": name,
+				"type": "Bank",
+				"enabled": enabled,
+				"is_swiss_iban": 1,
+			}
+		)
+		if with_account:
+			mode.append("accounts", {"company": hooks.COMPANY, "default_account": hooks.DEFAULT_CASH_ACCOUNT})
+		mode.insert(ignore_permissions=True)
+		self.addCleanup(self.drop_swiss_mode, name)
+		return name
+
+	def drop_swiss_mode(self, name: str):
+		settings = "Transfer Before Shipping Payment Settings"
+		if frappe.db.get_single_value(settings, "mode_of_payment") == name:
+			frappe.db.set_single_value(settings, "mode_of_payment", "")
+		frappe.delete_doc("Mode of Payment", name, force=True, ignore_permissions=True)
+
+	def choose_qr_mode(self, mode: str):
 		self.set_method("Transfer Before Shipping Payment Settings", mode_of_payment=mode)
-		self.addCleanup(self.set_method, "Transfer Before Shipping Payment Settings", mode_of_payment="")
+
+	def test_the_request_names_the_mode_its_qr_bill_is_drawn_with(self):
+		mode = self.make_swiss_mode("ZZ Swiss Chosen")
+		self.choose_qr_mode(mode)
 
 		_result, order = self.check_out(TRANSFER)
 
@@ -274,6 +310,34 @@ class TestOfflineOrderPapers(OfflineCase):
 		self.assertEqual(
 			frappe.db.get_value("Payment Request", self.request_of(order), "mode_of_payment"), mode
 		)
+
+	# //// Neoffice — a QR bill asks for the money on the account of a mode that is switched on, of this company.
+	def test_only_an_enabled_mode_with_an_account_of_the_company_draws_the_bill(self):
+		mine = self.make_swiss_mode("ZZ Swiss Mine")
+		off = self.make_swiss_mode("ZZ Swiss Off", enabled=0)
+		elsewhere = self.make_swiss_mode("ZZ Swiss Elsewhere", with_account=False)
+
+		modes = offline.get_qr_modes(hooks.COMPANY)
+
+		self.assertIn(mine, modes)
+		self.assertNotIn(off, modes)
+		self.assertNotIn(elsewhere, modes)
+
+	def test_the_settings_refuse_a_mode_that_cannot_draw_the_bill(self):
+		off = self.make_swiss_mode("ZZ Swiss Off", enabled=0)
+		elsewhere = self.make_swiss_mode("ZZ Swiss Elsewhere", with_account=False)
+		for mode in (off, elsewhere):
+			with self.subTest(mode=mode), self.assertRaisesRegex(frappe.ValidationError, "cannot draw"):
+				self.set_method("Transfer Before Shipping Payment Settings", mode_of_payment=mode)
+
+	def test_an_order_is_still_taken_when_the_chosen_mode_was_switched_off_since(self):
+		mode = self.make_swiss_mode("ZZ Swiss Mine")
+		self.choose_qr_mode(mode)
+		frappe.db.set_value("Mode of Payment", mode, "enabled", 0)
+
+		_result, order = self.check_out(TRANSFER)
+
+		self.assertFalse(frappe.db.get_value("Payment Request", self.request_of(order), "mode_of_payment"))
 
 	def test_several_swiss_modes_ask_which_one_the_bill_is_drawn_with(self):
 		with patch.object(offline, "get_qr_modes", return_value=["ZZ A", "ZZ B"]):
