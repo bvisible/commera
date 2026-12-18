@@ -141,7 +141,8 @@ class TestListingCurrency(MarketPriceTestCase):
 
 	def test_the_price_inputs_format_in_the_facet_currency(self):
 		path = os.path.join(frappe.get_app_path("commera"), "themes", "commera_standard", "components")
-		# The two price fields are drawn once, by the macro that the pills and the side column both call.
+		# //// Neoffice — upstream read the price placeholders in product_grid.html; the filters lot moved the two
+		# fields into the macro filter_blocks.html (pills and side column share it), so the test reads the macro.
 		with open(
 			os.path.join(path, "macros", "filter_blocks.html")
 		) as template:  # nosemgrep: frappe-security-file-traversal
@@ -153,7 +154,8 @@ class TestListingCurrency(MarketPriceTestCase):
 
 		self.assertIn("money(facets.price.min, facets.price.currency)", macro)
 		self.assertIn("money(facets.price.max, facets.price.currency)", macro)
-		# The grid draws no price field of its own, which would be formatted in the store's currency.
+		# //// Neoffice — the grid only calls the macro now: it must draw no price field of its own, which would
+		# be formatted in the store's currency instead of the facet's.
 		self.assertIn("price_fields(facets,", grid)
 		self.assertNotIn('name="min"', grid)
 		self.assertNotIn('name="max"', grid)
