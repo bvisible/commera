@@ -287,7 +287,8 @@ def get_charge_lines(taxes, shipping_rule: str | None, quotation=None) -> dict:
 		elif kind == "loyalty":  # //// Neoffice
 			charge_lines["loyalty"] += amount
 		else:
-			label = get_tax_label(description, row.get("account_head"), abbr)
+			# //// Neoffice — the buyer reads the rate alone here too: "VAT 8.1% - Due" is the account's name
+			label = tax_label(get_tax_label(description, row.get("account_head"), abbr))
 			included = bool(row.get("included_in_print_rate"))
 			if included:
 				after_discount = row.get("tax_amount_after_discount_amount")
@@ -299,7 +300,16 @@ def get_charge_lines(taxes, shipping_rule: str | None, quotation=None) -> dict:
 			# empty line, one line per rate. Upstream lists each row under its own label with "(included)" and
 			# keeps the buyer-facing grouping in `tax_summary`; both are returned.
 			add_tax_line(charge_lines["taxes"], tax_label(description), amount, included)
-	charge_lines["tax_summary"] = summarize_taxes(tax_lines)
+	# //// Neoffice — one line per rate in the buyer's disclosure too (rows of one rate read as one)
+	one_line_per_rate = []
+	for line in tax_lines:
+		add_tax_line(one_line_per_rate, line["label"], line["amount"], line["included"])
+	charge_lines["tax_summary"] = summarize_taxes(
+		[
+			{"label": line["description"], "amount": line["amount"], "included": line.get("included", False)}
+			for line in one_line_per_rate
+		]
+	)
 	return charge_lines
 
 

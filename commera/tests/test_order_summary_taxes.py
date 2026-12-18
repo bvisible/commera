@@ -49,6 +49,21 @@ class TestOrderSummaryTaxes(IntegrationTestCase):
 			[{"description": "Eco fee - batteries", "amount": 2.0}],
 		)
 
+	def test_the_disclosure_of_the_checkout_reads_the_same_lines(self):
+		summary = get_charge_lines(
+			[
+				tax_row("TVA 8.1% - Due", 3.37),
+				tax_row("TVA 8.1% - Shipping", 0.75),
+				tax_row("TVA 2.6% - Due", 0.51),
+				tax_row("TVA 3.8% - Due", 0),
+			],
+			None,
+		)["tax_summary"]
+		self.assertEqual(
+			[(line["label"], line["amount"]) for line in summary["included"]["lines"]],
+			[("TVA 8.1%", 4.12), ("TVA 2.6%", 0.51)],
+		)
+
 	def test_the_order_email_lists_the_same_lines(self):
 		order = frappe._dict(
 			doctype="Sales Order",
