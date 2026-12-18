@@ -9,6 +9,10 @@
     <meta name="theme-color" media="(prefers-color-scheme: light)" content="#ffffff" />
     <meta name="theme-color" media="(prefers-color-scheme: dark)" content="#171717" />
     <link rel="icon" type="image/svg+xml" href="/assets/commera/commera/assets/commera-BBq66n5F.svg" />
+    <!-- Paths under public/: Vite serves them from the base, so they resolve to /assets/commera/commera/ once built.
+         The manifest is what lets Chrome offer Install instead of only a shortcut. -->
+    <link rel="manifest" href="/assets/commera/commera/manifest.webmanifest" />
+    <link rel="apple-touch-icon" href="/assets/commera/commera/icons/apple-touch-icon.png" />
     <title>Commera</title>
 
     <!-- The app paints `bg-surface-base` only once Vue has mounted, so a cold load left the
@@ -46,15 +50,15 @@
     <script type="importmap">{
   "imports": {
     "vue": "/assets/commera/commera/assets/runtime-vue-Ceq5XsQy.js",
-    "frappe-ui": "/assets/commera/commera/assets/runtime-frappe-ui-CwhnMPUV.js",
+    "frappe-ui": "/assets/commera/commera/assets/runtime-frappe-ui-CY6vTJg5.js",
     "frappe-ui/list": "/assets/commera/commera/assets/runtime-frappe-ui-list-CHuKcH6g.js",
-    "frappe-ui/charts": "/assets/commera/commera/assets/runtime-frappe-ui-charts-6oEMwlMz.js",
-    "@commera/admin": "/assets/commera/commera/assets/runtime-commera-admin-c87pYfV2.js"
+    "frappe-ui/charts": "/assets/commera/commera/assets/runtime-frappe-ui-charts-DldgLYcw.js",
+    "@commera/admin": "/assets/commera/commera/assets/runtime-commera-admin-D1NiQyA8.js"
   }
 }</script>
-    <script type="module" crossorigin src="/assets/commera/commera/assets/index-D4uYfDJW.js"></script>
+    <script type="module" crossorigin src="/assets/commera/commera/assets/index-czBnxJ1T.js"></script>
     <link rel="modulepreload" crossorigin href="/assets/commera/commera/assets/vue.runtime.esm-bundler-DfE959Yv.js">
-    <link rel="modulepreload" crossorigin href="/assets/commera/commera/assets/translation-CcWOXUr4.js">
+    <link rel="modulepreload" crossorigin href="/assets/commera/commera/assets/translation-HJdZjxhA.js">
     <link rel="modulepreload" crossorigin href="/assets/commera/commera/assets/preload-helper-aSP7blmh.js">
   </head>
   <body>

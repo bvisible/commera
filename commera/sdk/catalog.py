@@ -1,12 +1,11 @@
 import frappe
 from frappe import _
 from frappe.utils import create_batch
-from frappe.utils.caching import redis_cache
 from frappe.utils.data import cint, cstr, flt, sha256_hash
 
 from commera import guest_gates  # //// Neoffice — see get_variant
-from commera.api.admin.catalog import DEFAULT_OPTION_ATTRIBUTE, DEFAULT_OPTION_VALUE, DEFAULT_SIZE_VALUE
 from commera.base_prices import get_sales_units, memoize_public_rates
+from commera.catalog.recommendations import get_recommended_products
 from commera.localization import get_localization, theme_content, translate  # //// Neoffice — theme texts
 from commera.localization.market_prices import MarketPrices
 from commera.plugin_events import get_ecommerce_warehouse, get_listed_items
@@ -16,6 +15,7 @@ from commera.product_collections import (
 	product_in_collection,
 )
 from commera.product_detail import get_option_label, get_product_detail
+from commera.product_options import DEFAULT_OPTION_ATTRIBUTE, DEFAULT_OPTION_VALUE, DEFAULT_SIZE_VALUE
 from commera.sdk.types import (
 	CatalogItem,
 	Collection,
@@ -54,7 +54,6 @@ from commera.webshop_catalog import sources  # //// Neoffice — the store and t
 from commera.webshop_catalog import storefront as webshop_storefront  # //// Neoffice — see get_variant
 from commera.webshop_catalog import tag_facet as webshop_tag_facet  # //// Neoffice — see list_products
 from commera.webshop_catalog import trust as webshop_trust  # //// Neoffice — see get_product
-from commera.www.products.details import get_recommended_products
 
 __all__ = [
 	"SORT_KEYS",
@@ -163,6 +162,8 @@ def list_products(
 	in_stock: bool = False,  # //// Neoffice — the "In stock" filter (webshop_catalog/stock_filter.py)
 	tags: list[str] | None = None,  # //// Neoffice — the tags filter (webshop_catalog/tag_facet.py)
 	condition: str | None = None,  # //// Neoffice — the second-hand filter (webshop_catalog/occasions.py)
+	*,
+	include_facets: bool = True,
 ) -> ProductPage:
 	"""One page of published products, as the storefront grid lists them, with the facets of the whole
 	result. `collection` is a collection handle; an unknown one raises DoesNotExistError."""
@@ -195,16 +196,17 @@ def list_products(
 		from commera import utils as commera_utils
 
 		cards, total = commera_utils.get_product_list_with_total(
-			filters=filters, page=page, page_length=page_size, sort_by=sort
+			filters=filters, page=page, page_length=page_size, sort_by=sort, include_total=include_facets
 		)
-		if total is None:
+		if include_facets and total is None:
 			if page == 1 and len(cards) < page_size:
 				total = len(cards)
 			else:
 				total = get_total_product_count(filters=filters)
+		products = get_product_cards(cards)
 		return {
-			"products": get_product_cards(cards),
-			"total": total,
+			"products": products,
+			"total": len(products) if total is None else total,
 			"page": page,
 			"page_size": page_size,
 			"facets": {
@@ -216,7 +218,9 @@ def list_products(
 				**webshop_tag_facet.get_facets(filters),
 				# //// Neoffice — the second-hand products (webshop_catalog/occasions.py).
 				**webshop_occasions.get_facets(filters),
-			},
+			}
+			if include_facets
+			else {},
 		}
 
 
@@ -255,18 +259,32 @@ def get_typeahead(query: str, limit: int = 6) -> Typeahead:
 
 
 def get_recommendations(handle: str, limit: int = 8) -> list[ProductCard]:
-	product_variant = frappe.db.get_value(
-		"Style Attribute Variant",
-		{"route": cstr(handle), "is_published": 1},
-		["item_group", "configurator"],
-		as_dict=True,
-	)
-	if not product_variant:
-		return []
-	with memoize_public_rates():
-		return get_product_cards(
-			get_recommended_products(product_variant, limit=min(max(cint(limit), 1), MAX_PAGE_SIZE))
+	norm_limit = min(max(cint(limit), 1), MAX_PAGE_SIZE)
+
+	def _compute():
+		product_variant = frappe.db.get_value(
+			"Style Attribute Variant",
+			{"route": cstr(handle), "is_published": 1},
+			["item_group", "configurator"],
+			as_dict=True,
 		)
+		if not product_variant:
+			return []
+		with memoize_public_rates():
+			return get_product_cards(get_recommended_products(product_variant, limit=norm_limit))
+
+	if not handle or norm_limit > 12 or MarketPrices.current().wholesale:
+		return _compute()
+	from commera.storefront_cache import CATALOG_READ_DOMAINS, _locale_context, get_epoch_cached
+
+	return get_epoch_cached(
+		"recommendations",
+		(_locale_context(), cstr(handle), norm_limit),
+		CATALOG_READ_DOMAINS,
+		_compute,
+		ttl=60,
+		should_cache=bool,
+	)
 
 
 def get_product_cards_for(item_codes: list[str] | None = None, limit: int = 8) -> list[ProductCard]:
@@ -302,14 +320,31 @@ def list_brands() -> list[dict]:
 
 
 def get_facets(filters: dict) -> dict[str, list[FacetValue]]:
-	# The price filters read the market's sale price list.
+	def _compute():
+		return {key: get_facet_values(counts) for key, counts in get_listing_facet_counts(filters).items()}
+
+	# Free-text search and continuous price bounds have unbounded keys, so skip cache writes.
+	if filters.get("search") or "min_price" in filters or "max_price" in filters:
+		return _compute()
+
 	key = frappe.as_json({"filters": filters, "prices": MarketPrices.current().cache_key})
-	cache_key = f"{FACETS_CACHE_PREFIX}{sha256_hash(key)}"
-	facets = frappe.cache.get_value(cache_key)
-	if facets is None:
-		facets = {key: get_facet_values(counts) for key, counts in get_listing_facet_counts(filters).items()}
-		frappe.cache.set_value(cache_key, facets, expires_in_sec=FACETS_CACHE_SECONDS)
-	return facets
+	key_hash = sha256_hash(key)
+	if frappe.flags.in_test and not frappe.flags.get("enable_storefront_cache_in_test"):
+		cache_key = f"{FACETS_CACHE_PREFIX}{key_hash}"
+		facets = frappe.cache.get_value(cache_key)
+		if facets is None:
+			facets = _compute()
+			frappe.cache.set_value(cache_key, facets, expires_in_sec=FACETS_CACHE_SECONDS)
+		return facets
+	from commera.storefront_cache import get_epoch_cached
+
+	return get_epoch_cached(
+		"facets",
+		key_hash,
+		("catalog", "prices"),
+		_compute,
+		ttl=FACETS_CACHE_SECONDS,
+	)
 
 
 def get_market_price_facet() -> PriceFacet:
@@ -321,10 +356,20 @@ def get_market_price_facet() -> PriceFacet:
 	return {**facet, "currency": prices.currency}
 
 
-@redis_cache(ttl=FACETS_CACHE_SECONDS)
 def get_price_facet(sale_price_list: str | None, compare_at_price_list: str | None = None) -> dict:
-	price_range = get_price_range(sale_price_list, compare_at_price_list)
-	return {"min": flt(price_range.get("min_price")), "max": flt(price_range.get("max_price"))}
+	from commera.storefront_cache import get_epoch_cached
+
+	def _compute():
+		price_range = get_price_range(sale_price_list, compare_at_price_list)
+		return {"min": flt(price_range.get("min_price")), "max": flt(price_range.get("max_price"))}
+
+	return get_epoch_cached(
+		"price_facet",
+		(sale_price_list or "", compare_at_price_list or ""),
+		("catalog", "prices"),
+		_compute,
+		ttl=FACETS_CACHE_SECONDS,
+	)
 
 
 def get_facet_values(counts: dict[str, int]) -> list[FacetValue]:
@@ -581,7 +626,7 @@ def translate_products(
 
 def set_product_titles(rows: list[dict]) -> list[dict]:
 	"""Set each product row's `title`: its `display_name` in the request language, else its `item_name`.
-	The legacy pages and the summer theme read titles here, so they match the SDK's cards."""
+	Legacy pages read titles here, so they match the SDK's cards."""
 	for row, content in zip(rows, translate_products(rows), strict=True):
 		row["title"] = content["display_name"] or row.get("item_name") or ""
 	return rows

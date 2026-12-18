@@ -8,6 +8,7 @@ import frappe
 from frappe import _
 from werkzeug.wrappers import Response
 
+from commera.b2b.settings import get_b2b_context
 from commera.commera_loyalty.account import get_my_gift_cards
 from commera.commera_loyalty.points import get_my_points
 from commera.commera_loyalty.product import get_gift_card_offer
@@ -68,6 +69,14 @@ def get_shop_pages() -> dict:
 		pages["loyalty_points"] = (_("Loyalty points"), url("/account/loyalty-points"))
 	if get_gift_card_offer() or get_my_gift_cards():
 		pages["gift_cards"] = (_("Gift cards"), url("/account/gift-cards"))
+	# //// Neoffice — upstream's account shell lists the wholesale quotes (an approved buyer, quotes allowed) and the
+	# wholesale application (b2b on) as menu rows; this menu replaced that shell's list, so it carries them too.
+	# Nothing to remove while upstream keeps those two rows in components/account_shell.html.
+	b2b = get_b2b_context()
+	if b2b["quotes_enabled"]:
+		pages["quotes"] = (_("Quotes"), url("/account/quotes"))
+	if b2b["enabled"]:
+		pages["wholesale"] = (_("Wholesale"), url("/b2b/apply"))
 	return pages
 
 
@@ -102,6 +111,8 @@ def get_account_menu() -> list[dict]:
 
 	pages = get_shop_pages()
 	entries = [_shop_entry("orders", pages)]
+	if "quotes" in pages:
+		entries.append(_shop_entry("quotes", pages))
 	for item in get_portal_items():
 		route = item.get("route")
 		key = REPLACED_PAGES.get(route)
@@ -112,7 +123,7 @@ def get_account_menu() -> list[dict]:
 			entries.append(frappe._dict(key=route, label=_(title), title=title, route=route))
 	entries += [
 		_shop_entry(key, pages)
-		for key in ("address", "wishlist", "loyalty_points", "gift_cards")
+		for key in ("address", "wishlist", "loyalty_points", "gift_cards", "wholesale")
 		if key in pages
 	]
 	if quick_order_is_offered():

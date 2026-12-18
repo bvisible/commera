@@ -4,13 +4,14 @@
  *
  * Quantities are ADDED, never set, into the ecommerce warehouse.
  * //// Neoffice — from a supplier it is the ERP's Purchase Receipt, without one a Stock Entry, and
- * //// every line carries a cost, started from what the ERP knows.
+ * //// every line carries a cost (required, never left to the item's valuation), started from what
+ * //// the ERP knows. Upstream: a Material Receipt with an optional cost behind an "Add cost" button.
  */
 import { computed, nextTick, reactive, ref, watch } from 'vue'
-import { Button, Combobox, FormControl, toast } from 'frappe-ui' // //// Neoffice — Button, Combobox
+import { Button, Combobox, FormControl, toast } from 'frappe-ui' // //// Neoffice — Combobox (the supplier picker)
 import { refDebounced } from '@vueuse/core' // //// Neoffice
 import FormDialog from '../FormDialog.vue'
-import { useAdminAction, useAdminRead, trySubmit } from '../../data/api' // //// Neoffice — useAdminRead
+import { useAdminAction, useAdminRead, trySubmit, newRequestKey } from '../../data/api' // //// Neoffice — useAdminRead
 import { symbolFor } from '../../data/format'
 import { stockText, stockTone } from './stock'
 import { __ } from '../../data/translation'
@@ -36,7 +37,11 @@ const labelEachRow = computed(() => isMobile.value || props.rows.length === 1)
 
 const drafts = reactive({})
 const allVariants = reactive({ qty: '', rate: '' })
+// //// Neoffice — the cost column is always there: a cost is required on every line (upstream hides it
+// //// behind an "Add cost" button until asked for). Remove when stock may come in at no cost again.
+const showCost = ref(true)
 const editedRows = { qty: reactive(new Set()), rate: reactive(new Set()) } // //// Neoffice — reactive
+let requestKey = ''
 
 // //// Neoffice — the supplier of the delivery, and the costs the ERP knows of.
 const supplier = ref(null)
@@ -86,8 +91,10 @@ watch(
     for (const key of Object.keys(drafts)) delete drafts[key]
     for (const row of props.rows) drafts[row.id] = { qty: '', rate: '' }
     Object.assign(allVariants, { qty: '', rate: '' })
+    showCost.value = true // //// Neoffice — see showCost above
     editedRows.qty.clear()
     editedRows.rate.clear()
+    requestKey = newRequestKey()
     clearSupplier() // //// Neoffice
     suppliersRequest.reload() // //// Neoffice
     costsRequest.reload() // //// Neoffice
@@ -99,13 +106,21 @@ watch(
 // The dialog focuses itself first as it opens; this waits for that, so it is not taken back.
 const body = ref(null)
 function focusQuantity(framesLeft = 30) {
-  const input = body.value?.querySelector('input')
-  if (input && body.value.closest('[role="dialog"]')?.contains(document.activeElement)) input.focus()
+  const dialog = body.value?.closest('[role="dialog"]')
+  // //// Neoffice — the supplier picker comes first in this dialog: focus the first number input, a quantity.
+  if (dialog?.contains(document.activeElement)) dialog.querySelector('input[type="number"]')?.focus()
   else if (framesLeft) requestAnimationFrame(() => focusQuantity(framesLeft - 1))
 }
 watch(open, (isOpen) => {
-  if (isOpen && props.rows.length === 1) nextTick(() => focusQuantity())
+  if (isOpen && (props.rows.length === 1 || !isMobile.value)) nextTick(() => focusQuantity())
 })
+
+async function addCost(event) {
+  const dialog = event.currentTarget.closest('[role="dialog"]')
+  showCost.value = true
+  await nextTick()
+  dialog.querySelector('input[data-cost]')?.focus()
+}
 
 function fillAllVariants(field, value) {
   allVariants[field] = value
@@ -146,9 +161,12 @@ async function receive() {
     lines.value.filter((line) => line.rate !== '' && line.rate != null).map((line) => [line.itemCode, Number(line.rate)]),
   )
 
-  // //// Neoffice — with the supplier, if any
-  const params = { received_quantities, valuation_rates, supplier: supplier.value || undefined }
-  const received = await trySubmit(receiveAction, params)
+  const received = await trySubmit(receiveAction, {
+    received_quantities,
+    valuation_rates,
+    supplier: supplier.value || undefined, // //// Neoffice — with the supplier, if any
+    request_key: requestKey,
+  })
   if (!received) return
   const receipt = receiveAction.data?.purchase_receipt // //// Neoffice
 
@@ -202,11 +220,16 @@ async function receive() {
         }}
       </p>
     </div>
-    <div v-if="!labelEachRow" class="flex gap-3 border-b border-outline-gray-1 pb-1.5 text-sm text-ink-gray-6">
+    <div v-if="!labelEachRow" class="flex h-9 items-center gap-3 border-b border-outline-gray-1 text-sm text-ink-gray-6">
       <span class="flex-1">{{ __('Variant') }}</span>
       <span class="w-28">{{ __('Quantity to add') }}</span>
-      <span class="w-40">{{ __('Cost per item') }}</span> <!-- //// Neoffice — required -->
+      <span class="w-40">
+        <!-- //// Neoffice — required, no longer "(optional)" -->
+        <template v-if="showCost">{{ __('Cost per item') }}</template>
+        <Button v-else class="-ms-2" variant="ghost" icon-left="lucide-plus" :label="__('Add cost')" @click="addCost" />
+      </span>
     </div>
+    <Button v-else-if="!showCost" class="mb-2 -ms-2" variant="ghost" icon-left="lucide-plus" :label="__('Add cost')" @click="addCost" />
     <div
       v-if="rows.length > 1"
       class="-mx-2 mb-3 grid grid-cols-2 gap-3 rounded-5 bg-surface-gray-1 p-2 sm:flex"
@@ -219,6 +242,7 @@ async function receive() {
       <FormControl
         :model-value="allVariants.qty"
         class="sm:w-28"
+        :class="{ 'max-sm:col-span-2': !showCost }"
         type="number"
         inputmode="numeric"
         min="0"
@@ -229,6 +253,8 @@ async function receive() {
       />
       <!-- //// Neoffice — a cost is required, no longer optional. -->
       <FormControl
+        v-if="showCost"
+        data-cost
         :model-value="allVariants.rate"
         class="sm:w-40"
         type="number"
@@ -242,6 +268,7 @@ async function receive() {
           <span class="text-base text-ink-gray-6">{{ currencySymbol }}</span>
         </template>
       </FormControl>
+      <span v-else-if="!labelEachRow" class="w-40" />
     </div>
     <div ref="body" class="divide-y divide-outline-gray-1">
       <!-- One labelled row lines its inputs up on their bottom edge, under their labels; rows under
@@ -264,6 +291,7 @@ async function receive() {
         <FormControl
           v-model="drafts[row.id].qty"
           class="sm:w-28"
+          :class="{ 'max-sm:col-span-2': !showCost }"
           type="number"
           inputmode="numeric"
           min="0"
@@ -274,6 +302,8 @@ async function receive() {
         />
         <!-- //// Neoffice — a cost is required, no longer optional. -->
         <FormControl
+          v-if="showCost"
+          data-cost
           v-model="drafts[row.id].rate"
           class="sm:w-40"
           type="number"
@@ -287,6 +317,7 @@ async function receive() {
             <span class="text-base text-ink-gray-6">{{ currencySymbol }}</span>
           </template>
         </FormControl>
+        <span v-else-if="!labelEachRow" class="w-40" />
       </div>
     </div>
   </FormDialog>

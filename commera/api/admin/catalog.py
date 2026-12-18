@@ -16,16 +16,25 @@ from pypika.analytics import Count as WindowCount
 from pypika.terms import ExistsCriterion, PseudoColumn
 
 from commera import telemetry
-from commera.api.variant_pricing import (
-	get_base_price_rows_by_key,
-	get_selling_price_lists,
+from commera.api.admin.files import parse_image_urls
+from commera.api.variant_pricing import set_variant_prices
+from commera.catalog.pricing import (
 	get_size_item_codes,
-	set_variant_prices,
+	get_size_prices,
 )
-from commera.base_prices import get_public_rates
-from commera.category_tree import add_taxonomy_item_groups, get_choices, take_vat_type  # //// Neoffice
+from commera.catalog.publish import get_publish_blockers
+from commera.catalog.variants import (
+	get_category,
+	get_combination_key,
+	get_ecommerce_stock,
+	get_variant_names,
+	sync_variant_options,
+)
+
+# //// Neoffice — take_vat_type: a category is born with its VAT type and accounts (see save_category).
+from commera.category_tree import get_choices, get_item_group_category, take_vat_type
+from commera.core import get_unreserved_name, run_once_per_request_key, stock_receipt_payload
 from commera.data.product_taxonomy import (
-	CATEGORY_PREFIX,
 	SUPERSEDED_VALUES,
 	find_category,
 	get_category_options,
@@ -65,10 +74,20 @@ from commera.product_collections import (
 	sync_mirrored_categories,  # //// Neoffice — a product without options gets its page in save_product
 )
 from commera.product_options import (
+	DEFAULT_OPTION_ATTRIBUTE,
+	DEFAULT_OPTION_VALUE,
+	DEFAULT_SIZE_VALUE,
 	MAX_PRODUCT_OPTIONS,
-	OPTION_ROW_FIELDS,
-	OPTION_VALUES_FIELD,
-	VARIANT_OPTION_VALUE,
+	SIZE_ATTRIBUTE,
+	TITLE_MAX_LENGTH,
+	ensure_attribute_exists,
+	get_default_stock_uom,
+	get_new_product_title_limit,
+	get_product_name,
+	get_value_usage_counts,
+	get_variant_title,
+	make_unique_abbreviation,
+	size_sort_key,
 )
 from commera.shipping.item_specs import (
 	SPEC_KEYS,
@@ -84,6 +103,15 @@ from commera.swatches import (
 	get_default_colour,
 	get_swatch_map,
 )
+from commera.taxes.service import (
+	apply_product_tax,
+	copy_template_tax_to_variant,
+	is_hsn_shown,
+	read_product_tax,
+	set_new_product_hsn,
+	set_new_product_tax,
+	sync_variants,
+)
 from commera.utils import (
 	IN_CLAUSE_CHUNK_SIZE,
 	get_first_option_photos,
@@ -92,9 +120,6 @@ from commera.utils import (
 )
 from commera.webshop_catalog import website_items  # //// Neoffice — every product has its Website Item
 from commera.webshop_catalog.stock import get_receiving_warehouse, get_store_warehouses  # //// Neoffice
-from commera.webshop_catalog.storefront import (
-	get_on_request_item_codes,  # //// Neoffice — see get_publish_blockers
-)
 
 PAGE_LENGTH = 20
 BULK_PRODUCT_LIMIT = 100
@@ -424,75 +449,6 @@ def get_item_codes_by_variant(variant_names: list) -> dict:
 	return item_codes_by_variant
 
 
-def get_default_rates(item_codes):
-	if not item_codes:
-		return {}
-
-	default_price_list, _sale_price_list = get_selling_price_lists()
-	price_rows_by_key = get_base_price_rows_by_key(item_codes, [default_price_list])
-	return {
-		item_code: flt(row.price_list_rate) for (item_code, _price_list), row in price_rows_by_key.items()
-	}
-
-
-def get_selling_rates(item_codes):
-	"""The rate a shopper actually pays: the sale rate where one is set, the default otherwise.
-	get_default_rates() is the list price - quoting that advertises the struck-through figure."""
-	if not item_codes:
-		return {}
-
-	default_price_list, sale_price_list = get_selling_price_lists()
-	price_rows_by_key = get_base_price_rows_by_key(item_codes, [default_price_list, sale_price_list])
-
-	rates = {}
-	for (item_code, price_list), row in price_rows_by_key.items():
-		if price_list == sale_price_list:
-			rates[item_code] = flt(row.price_list_rate)
-		elif price_list == default_price_list:
-			rates.setdefault(item_code, flt(row.price_list_rate))
-	return rates
-
-
-def get_ecommerce_stock(item_codes):
-	if not item_codes:
-		return {}
-
-	warehouse = frappe.get_cached_value("Commera Settings", "Commera Settings", "ecommerce_warehouse")
-	if not warehouse:
-		# ponytail: stock reads as zero until the warehouse is set
-		return {}
-
-	rows = frappe.get_all(
-		"Bin",
-		# //// Neoffice — a group of warehouses holds what every warehouse under it holds.
-		filters={"item_code": ["in", item_codes], "warehouse": ["in", get_store_warehouses(warehouse)]},
-		fields=["item_code", "actual_qty"],
-	)
-	# //// Neoffice — summed: a group gives one Bin row per warehouse.
-	stock = {}
-	for row in rows:
-		code = cstr(row.item_code)
-		stock[code] = stock.get(code, 0) + flt(row.actual_qty)
-	return stock
-
-
-def get_size_prices(item_codes):
-	if not item_codes:
-		return {}
-
-	default_price_list, sale_price_list = get_selling_price_lists()
-	price_rows_by_key = get_base_price_rows_by_key(item_codes, [default_price_list, sale_price_list])
-
-	prices = {}
-	for (item_code, price_list), row in price_rows_by_key.items():
-		bucket = prices.setdefault(item_code, {"default_rate": None, "sale_rate": None})
-		if price_list == default_price_list:
-			bucket["default_rate"] = flt(row.price_list_rate)
-		elif price_list == sale_price_list:
-			bucket["sale_rate"] = flt(row.price_list_rate)
-	return prices
-
-
 def get_size_stock(item_codes):
 	"""On-hand and committed (Bin.reserved_qty) for a set of sizes, keyed by item_code - a superset
 	of get_ecommerce_stock() above, which only serves the list screen's summed total."""
@@ -558,17 +514,6 @@ def get_product_chain(item_template: str | int):
 		"variants": variant_names,
 		"item_codes": list({row.item_code for row in sizes if row.item_code}),
 	}
-
-
-def get_category(category: str) -> str:
-	category = cstr(category).strip()
-	if category.startswith(CATEGORY_PREFIX):
-		return add_taxonomy_item_groups(category.removeprefix(CATEGORY_PREFIX))
-	if not frappe.db.exists("Item Group", category):
-		frappe.throw(_("Category {0} does not exist.").format(category))
-	if category in (get_root_of("Item Group"), STORE_COLLECTIONS):
-		frappe.throw(_("{0} holds other categories, so products cannot be filed under it.").format(category))
-	return category
 
 
 def get_collection(collection: str) -> str:
@@ -646,21 +591,6 @@ def get_collection_titles(collections) -> dict[str, str]:
 	)
 
 
-def get_variant_names(item_templates: list) -> list:
-	"""Every option of a set of products, in two queries however many products are passed."""
-	if not item_templates:
-		return []
-
-	configurators = frappe.get_all(
-		"Style Attribute Configurator", filters={"item_template": ["in", item_templates]}, pluck="name"
-	)
-	if not configurators:
-		return []
-	return frappe.get_all(
-		"Style Attribute Variant", filters={"configurator": ["in", configurators]}, pluck="name"
-	)
-
-
 def save_variant_collections(item_templates: list) -> None:
 	for variant_name in get_variant_names(item_templates):
 		# ponytail: one save per option so update_item_group and the search sync hooks run; move to
@@ -711,7 +641,8 @@ def get_pricing_rows(
 		"Style Attribute Variant",
 		filters=variant_filters,
 		fields=["name", "configurator", "attribute_value", "display_name"],
-		order_by="modified desc",
+		# The name breaks ties, so variants saved together cannot repeat or vanish across pages.
+		order_by="modified desc, name desc",
 		start=start,
 		page_length=page_length,
 	)
@@ -873,12 +804,14 @@ def get_product(item_template: str):
 	]
 	variants = sort_by_first_item(variants, sizes_by_variant)
 	blockers = get_publish_blockers([row.name for row in variants])
+	product_type = get_item_group_category(template.item_group)
 
 	return {
 		"name": template.name,
 		"title": template.item_name,
 		"image": template.image,
 		"category": template.item_group,
+		"product_type": product_type.id if product_type else "",
 		"collections": get_collections_by_product([row.name for row in configurators]).get(
 			configurators[0].name if configurators else None, []
 		),
@@ -906,7 +839,10 @@ def get_product(item_template: str):
 			}
 			for row in variants
 		],
-		"recent_sales": get_recent_product_sales(item_codes),
+		"recent_sales": get_recent_product_sales(item_codes)
+		if frappe.has_permission("Sales Order", ptype="read")
+		else None,
+		"tax": read_product_tax(template.name, template.item_group, template.item_name),
 		# //// Neoffice — every product has a Website Item: the screen warns only when the one it follows holds content
 		# //// of its own, which replaces what is set here.
 		"website_item": followed if followed and website_items.has_own_content(followed) else None,
@@ -939,6 +875,8 @@ def sort_by_first_item(variants: list, sizes_by_variant: dict) -> list:
 def get_recent_product_sales(item_codes, window_days: int = 30):
 	"""Units/orders/revenue for one product's own sizes over the trailing window - a single query
 	scoped to one product's item codes, not the store-wide scan orders.get_overview() runs."""
+	from commera.api.admin.orders import get_permitted_orders_query
+
 	if not item_codes:
 		return {"window_days": window_days, "units_sold": 0, "order_count": 0, "revenue": 0}
 
@@ -951,6 +889,7 @@ def get_recent_product_sales(item_codes, window_days: int = 30):
 		.select(sales_order_item.qty, sales_order_item.amount, sales_order.name)
 		.where(
 			(sales_order_item.item_code.isin(item_codes))
+			& sales_order.name.isin(get_permitted_orders_query(["name"]))
 			& (sales_order.docstatus == 1)
 			& (sales_order.transaction_date >= add_days(nowdate(), -window_days))
 		)
@@ -974,8 +913,9 @@ def get_top_products(limit: int = TOP_PRODUCTS_LIMIT):
 	"""Home screen bestsellers, one row per product template. A Sales Order Item's item_code is a single
 	size, so this walks size -> variant -> configurator and sums in SQL; drafts count, as is_webshop_order does."""
 	frappe.has_permission("Item", ptype="read", throw=True)
+	frappe.has_permission("Sales Order", ptype="read", throw=True)
 
-	from commera.api.admin.orders import is_webshop_order
+	from commera.api.admin.orders import get_permitted_orders_query, is_webshop_order
 
 	sales_order = frappe.qb.DocType("Sales Order")
 	sales_order_item = frappe.qb.DocType("Sales Order Item")
@@ -999,6 +939,7 @@ def get_top_products(limit: int = TOP_PRODUCTS_LIMIT):
 		.on(configurator.name == variant.configurator)
 		.select(configurator.item_template, Sum(sales_order_item.qty), revenue)
 		.where(is_webshop_order(sales_order))
+		.where(sales_order.name.isin(get_permitted_orders_query(["name"])))
 		.groupby(configurator.item_template)
 		.orderby(revenue, order=Order.desc)
 		.limit(cint(limit) or TOP_PRODUCTS_LIMIT)
@@ -1066,71 +1007,6 @@ def get_top_products(limit: int = TOP_PRODUCTS_LIMIT):
 		],
 		"currency": currency,
 	}
-
-
-def get_item_templates_by_item_code(item_codes):
-	"""One batched hop from a sellable size (Sales Order Item.item_code / Bin.item_code) up to its product
-	template - the same size -> variant -> configurator join get_top_products does inline."""
-	if not item_codes:
-		return {}
-
-	color_size_item = frappe.qb.DocType("Color Size Item")
-	variant = frappe.qb.DocType("Style Attribute Variant")
-	configurator = frappe.qb.DocType("Style Attribute Configurator")
-	rows = (
-		frappe.qb.from_(color_size_item)
-		.join(variant)
-		.on(variant.name == color_size_item.parent)
-		.join(configurator)
-		.on(configurator.name == variant.configurator)
-		.select(color_size_item.item_code, configurator.item_template)
-		.where(color_size_item.parenttype == "Style Attribute Variant")
-		.where(color_size_item.item_code.isin(item_codes))
-		.run()
-	)
-	return {row[0]: row[1] for row in rows}
-
-
-def get_publish_blockers(variant_names: list) -> dict[str, list[str]]:
-	"""What keeps each color off the store, by Style Attribute Variant name: no sizes, or a size a shopper
-	cannot pay for. Every publish path asks here, so the rules live in one place."""
-	if not variant_names:
-		return {}
-
-	item_codes_by_variant = {name: [] for name in variant_names}
-	for chunk in create_batch(list(item_codes_by_variant), IN_CLAUSE_CHUNK_SIZE):
-		for row in frappe.get_all(
-			"Color Size Item",
-			filters={"parent": ["in", chunk], "parenttype": "Style Attribute Variant"},
-			fields=["parent", "item_code"],
-		):
-			item_codes_by_variant[row.parent].append(cstr(row.item_code))
-
-	all_item_codes = [code for codes in item_codes_by_variant.values() for code in codes]
-	rates = get_buyable_rates(all_item_codes)
-	# //// Neoffice — a size flagged "price on request" is published with no price.
-	on_request = get_on_request_item_codes(all_item_codes)
-	blockers = {}
-	for name, item_codes in item_codes_by_variant.items():
-		if not item_codes:
-			blockers[name] = [_("Add at least one size")]
-		# //// Neoffice — a size on request needs no price.
-		elif any(rates.get(item_code, 0) <= 0 and item_code not in on_request for item_code in item_codes):
-			blockers[name] = [_("Add a price before publishing")]
-		else:
-			blockers[name] = []
-	return blockers
-
-
-def get_buyable_rates(item_codes: list) -> dict[str, float]:
-	"""The rate a shopper pays today per item, as the storefront reads it (template rows included): the
-	sale list where it has a row, else the default list. An item with neither is missing."""
-	settings = frappe.get_cached_doc("Commera Settings")
-	sale_rates, default_rates = {}, {}
-	for row in get_public_rates(item_codes, [settings.default_price_list, settings.sale_price_list]):
-		rates = sale_rates if row.price_list == settings.sale_price_list else default_rates
-		rates[cstr(row.item_code)] = flt(row.rate)
-	return {**default_rates, **sale_rates}
 
 
 @frappe.whitelist()
@@ -1207,21 +1083,26 @@ def get_category_choices(search_text: str | None = None, parent: str | None = No
 
 
 @frappe.whitelist(methods=["POST"])
-def create_category(title: str, top_level: bool | int = False):
+def create_category(title: str, top_level: bool | int = False, gst_hsn_code: str | None = None):
 	frappe.has_permission("Item Group", ptype="create", throw=True)
-	return save_category(title, cint(top_level))
+	return save_category(title, cint(top_level), gst_hsn_code)
 
 
-def save_category(title: str, top_level: bool = False):
+def save_category(title: str, top_level: bool = False, gst_hsn_code: str | None = None):
 	title = cstr(title).strip()
 	if not title:
 		frappe.throw(_("Enter a category name"))
 	if frappe.db.exists("Item Group", title):
 		frappe.throw(_("A category with this name already exists."), frappe.DuplicateEntryError)
+	gst_hsn_code = cstr(gst_hsn_code).strip()
+	if top_level and not gst_hsn_code and is_hsn_shown():
+		frappe.throw(_("Choose an HSN / SAC code for this category."))
 	category = frappe.new_doc("Item Group")
 	category.item_group_name = title
 	category.parent_item_group = get_root_of("Item Group") if top_level else add_store_collections_parent()
 	category.custom_displayname = title
+	if top_level and gst_hsn_code:
+		category.gst_hsn_code = gst_hsn_code
 	take_vat_type(category)  # //// Neoffice — the category is born with its VAT and accounts
 	category.insert()
 	return {"name": category.name}
@@ -1428,8 +1309,6 @@ def get_attribute_values(attribute: str):
 	"""The colours and sizes this store already uses, so the create form suggests instead of retypes."""
 	frappe.has_permission("Item Attribute", doc=attribute, ptype="read", throw=True)
 
-	from commera.product_detail import size_sort_key
-
 	values = frappe.get_all(
 		"Item Attribute Value",
 		filters={"parent": attribute, "parenttype": "Item Attribute"},
@@ -1603,33 +1482,6 @@ def get_attribute_usage_counts(attribute_names):
 	).run(as_dict=True)
 
 	return {row.attribute: row.used_by for row in rows}
-
-
-def get_value_usage_counts(attribute_names):
-	"""Distinct product templates using each (attribute, value) pair, in one grouped query.
-	The Attributes screen needs this per value, not per attribute, to know which names are safe to rename."""
-	# //// Neoffice — an empty IN () is a syntax error: a site without Item Attributes failed its onboarding.
-	if not attribute_names:
-		return {}
-
-	item_variant_attribute = frappe.qb.DocType("Item Variant Attribute")
-	item = frappe.qb.DocType("Item")
-
-	rows = (
-		frappe.qb.from_(item_variant_attribute)
-		.join(item)
-		.on(item.name == item_variant_attribute.parent)
-		.select(
-			item_variant_attribute.attribute,
-			item_variant_attribute.attribute_value,
-			Count(item.variant_of).distinct().as_("used_by"),
-		)
-		.where(item_variant_attribute.attribute.isin(attribute_names))
-		.where(item.variant_of.isnotnull())
-		.groupby(item_variant_attribute.attribute, item_variant_attribute.attribute_value)
-	).run(as_dict=True)
-
-	return {(row.attribute, row.attribute_value): row.used_by for row in rows}
 
 
 def get_value_usage(attribute_names, limit: int = 2):
@@ -1898,21 +1750,10 @@ def search_product_categories(query: str, limit: int = 20, excluded_verticals: s
 	)
 
 
-# A product that sells as a single item still needs both variant axes present: Color Size Item.size is
-# reqd, checkout drops a line whose Item has no "Size" attribute row, and empty sizes unpublish a variant.
-SIZE_ATTRIBUTE = "Size"
-DEFAULT_OPTION_ATTRIBUTE = "Title"
-DEFAULT_OPTION_VALUE = "Standard"
-DEFAULT_SIZE_VALUE = "One Size"
 MAX_PRODUCT_VARIANTS = 100
 # //// Neoffice — the two axes a product's pages may have that the item itself need not carry.
 HIDDEN_AXIS_VALUES = {DEFAULT_OPTION_ATTRIBUTE: DEFAULT_OPTION_VALUE, SIZE_ATTRIBUTE: DEFAULT_SIZE_VALUE}
 MAX_CATEGORY_RESULTS = 100
-
-
-# Item code and name are 140-character columns: past that, ERPNext refuses in its own words ("Item Code
-# ... will get truncated"), naming a field the seller never saw.
-TITLE_MAX_LENGTH = 140
 
 
 def check_title_length(title: str, limit: int = TITLE_MAX_LENGTH):
@@ -1931,13 +1772,6 @@ def check_option_names_fit(item_template: str, option_attribute: str | None, opt
 			frappe.throw(
 				_("“{0}” is too long for this product. Use {1} characters or fewer.").format(option, room - 3)
 			)
-
-
-def get_new_product_title_limit(option_attribute: str, options: list) -> int:
-	"""A new product also names "<title> <option>" (its configurator) and "<title> - <value>" (each value's
-	page), so the longest of those must fit in 140 as well. Mirrors newProductTitleLimit() in product.js."""
-	suffixes = [f" {option_attribute}", *(f" - {option}" for option in options)]
-	return TITLE_MAX_LENGTH - max(len(suffix) for suffix in suffixes)
 
 
 @frappe.whitelist(methods=["POST"])
@@ -2009,18 +1843,14 @@ def save_product(
 	# //// Neoffice — the code is what names the item, as in the ERP; upstream named it after its title.
 	item_code = cstr(item_code).strip() or title
 
-	# An Item is named after its code (autoname "field:item_code"), so a reserved "New Item" prefix and a
-	# repeated code both surface from inside insert() as messages a shop owner cannot act on.
-	if item_code.startswith("New Item"):
-		frappe.throw(
-			_(
-				'A product title cannot start with "New Item" - Frappe reserves that wording for documents it has not saved yet. Try another title.'
-			)
-		)
+	# //// Neoffice — a code or title Frappe reserves ("New Item…") is renamed as upstream does for a title (the old
+	# //// refusal of such a title is gone), whether the code was typed or taken from the title.
+	typed_code = item_code != title
+	item_code = get_unreserved_name("Item", item_code)
 
 	# //// Neoffice — the refusal names what is taken: the product title, or the code typed for it.
 	if frappe.db.exists("Item", item_code):
-		if item_code == title:
+		if not typed_code:
 			message = _("A product called {0} already exists. Give this one a different title.").format(title)
 		else:
 			message = _("An item with the code {0} already exists. Choose another code.").format(item_code)
@@ -2081,6 +1911,9 @@ def save_product(
 			item.opening_stock = opening_stock
 			# //// Neoffice — read by Item.set_opening_stock: the warehouse sent, else the store's.
 			item.default_warehouse = cstr(warehouse).strip() or get_receiving_warehouse()
+	# //// Neoffice — upstream sets these on the template it makes; the item made here is the product's own item.
+	set_new_product_tax(item)
+	set_new_product_hsn(item)
 	item.insert()
 
 	if options:
@@ -2113,7 +1946,7 @@ def save_product(
 
 	if collections:
 		add_collection_products({name: [configurator.name] for name in collections})
-		save_legacy_collections([item.name])
+		save_legacy_collections([item.name])  # //// Neoffice — `item` is the product's item
 
 	website_items.ensure_website_items(item.name)
 
@@ -2269,10 +2102,6 @@ def get_wanted_combinations(options: list, axes: list, combinations: list | None
 			frappe.throw(_("Combinations could not be read"))
 		wanted.setdefault(get_combination_key(values), values)
 	return wanted
-
-
-def get_size_label(values: list) -> str:
-	return " / ".join(value for value in values if value) or DEFAULT_SIZE_VALUE
 
 
 def resolve_option_sizes(option_attribute: str, size_attribute: str, option_sizes: list):
@@ -2482,8 +2311,6 @@ def set_product_variants(
 	set_items_value(disabled_codes, "disabled", 1)
 	set_items_value(restored_codes, "disabled", 0)
 	if disabled_codes or restored_codes:
-		from commera.storefront_cache import bump_catalog
-
 		bump_catalog()
 
 	item_code_by_key = {key: items_by_key[key].name for key in wanted if key in items_by_key}
@@ -2544,6 +2371,7 @@ def add_variant_items(
 		if key in item_code_by_key:
 			continue
 		variant_item = create_variant(item_template, dict(zip(attributes, values, strict=True)))
+		copy_template_tax_to_variant(item_template, variant_item)
 		variant_item.item_name = get_variant_title(title, values)
 		fit_variant_names(variant_item, item_template, title)
 		# //// Neoffice — the stock choice found above.
@@ -2553,10 +2381,6 @@ def add_variant_items(
 		item_code_by_key[key] = variant_item.name
 		created_codes.append(variant_item.name)
 	return created_codes
-
-
-def get_combination_key(values) -> tuple:
-	return tuple(cstr(value).casefold() for value in values)
 
 
 def get_variant_values(item_codes: list) -> dict:
@@ -2659,8 +2483,6 @@ def switch_option_attribute(item_template: str | int, configurator: dict, option
 		"Item", filters={"variant_of": item_template, "disabled": 0}, pluck="name"
 	)
 	set_items_value(switched_codes, "disabled", 1)  # //// Neoffice — through the Item, not beside it
-	from commera.storefront_cache import bump_catalog
-
 	bump_catalog()
 	return switched_codes
 
@@ -2673,17 +2495,6 @@ def fit_variant_names(size_item, item_template: str, title: str):
 		if frappe.db.exists("Item", size_item.item_code):
 			unique = f"-{frappe.generate_hash(length=4).upper()}"
 			size_item.item_code = stem[: -len(unique)] + unique + suffix
-
-
-def get_variant_title(title: str, values: list) -> str:
-	shown_values = [
-		cstr(value) for value in values if cstr(value) not in ("", DEFAULT_OPTION_VALUE, DEFAULT_SIZE_VALUE)
-	]
-	name = " - ".join(part for part in (title, *shown_values[:1], " / ".join(shown_values[1:])) if part)
-	if len(name) <= TITLE_MAX_LENGTH:
-		return name
-	suffix = name[len(title) :]
-	return (title[: max(TITLE_MAX_LENGTH - len(suffix) - 1, 0)] + "…" + suffix)[:TITLE_MAX_LENGTH]
 
 
 def parse_option_size_pairs(pairs: list | str | None) -> list:
@@ -2744,126 +2555,6 @@ def get_listed_combinations(item_template: str | int, configurator: str, attribu
 	}
 
 
-def sync_variant_options(
-	configurator: str,
-	item_template: str | int,
-	attributes: list,
-	wanted: dict,
-	item_code_by_key: dict,
-	created_codes: set,
-) -> list:
-	rows_by_page = get_page_rows(attributes, wanted, item_code_by_key)
-	option_rows_by_page = get_page_option_rows(attributes, wanted, item_code_by_key)
-	variants = frappe.get_all(
-		"Style Attribute Variant",
-		filters={"configurator": configurator},
-		fields=["name", "attribute_value"],
-	)
-	current_rows = frappe.get_all(
-		"Color Size Item",
-		filters={"parenttype": "Style Attribute Variant", "parent": ["in", [row.name for row in variants]]},
-		fields=["parent", "size", "item_code"],
-		order_by="idx asc",
-	)
-	current_by_variant = {}
-	for row in current_rows:
-		current_by_variant.setdefault(row.parent, []).append((row.size, row.item_code))
-	current_option_rows = frappe.get_all(
-		VARIANT_OPTION_VALUE,
-		filters={"parenttype": "Style Attribute Variant", "parent": ["in", [row.name for row in variants]]},
-		fields=["parent", *OPTION_ROW_FIELDS],
-		order_by="idx asc",
-	)
-	current_options_by_variant = {}
-	for row in current_option_rows:
-		current_options_by_variant.setdefault(row.parent, []).append(
-			tuple(row[field] for field in OPTION_ROW_FIELDS)
-		)
-
-	pages_with_new_variants = []
-	for variant in variants:
-		page_key = cstr(variant.attribute_value).casefold()
-		_value, listed = rows_by_page.pop(page_key, (None, []))
-		option_rows = option_rows_by_page.get(page_key, [])
-		if any(item_code in created_codes for _label, item_code in listed):
-			pages_with_new_variants.append(variant.name)
-		if listed == current_by_variant.get(
-			variant.name, []
-		) and option_rows == current_options_by_variant.get(variant.name, []):
-			continue
-
-		variant_doc = frappe.get_doc("Style Attribute Variant", variant.name)
-		variant_doc.sizes = []
-		for label, item_code in listed:
-			variant_doc.append("sizes", {"size": label, "item_code": item_code})
-		variant_doc.set(
-			OPTION_VALUES_FIELD, [dict(zip(OPTION_ROW_FIELDS, row, strict=True)) for row in option_rows]
-		)
-		variant_doc.save()
-
-	display_name = frappe.db.get_value("Item", item_template, "item_name") or item_template
-	for value, listed in rows_by_page.values():
-		page = frappe.get_doc(
-			{
-				"doctype": "Style Attribute Variant",
-				"display_name": display_name,
-				"configurator": configurator,
-				"attribute_value": value,
-				"attribute_name": value,
-				"is_published": 0,
-				"sizes": [{"size": label, "item_code": item_code} for label, item_code in listed],
-				OPTION_VALUES_FIELD: [
-					dict(zip(OPTION_ROW_FIELDS, row, strict=True))
-					for row in option_rows_by_page.get(cstr(value).casefold(), [])
-				],
-			}
-		).insert()
-		pages_with_new_variants.append(page.name)
-
-	return pages_with_new_variants
-
-
-def get_page_option_rows(attributes: list, wanted: dict, item_code_by_key: dict) -> dict:
-	rows_by_page = {}
-	for key, values in wanted.items():
-		rows_by_page.setdefault(cstr(values[0]).casefold(), []).extend(
-			(item_code_by_key[key], attribute, value, position)
-			for position, (attribute, value) in enumerate(
-				zip(attributes[1:], values[1:], strict=True), start=2
-			)
-		)
-	return rows_by_page
-
-
-def get_page_rows(attributes: list, wanted: dict, item_code_by_key: dict) -> dict:
-	ranks = get_value_ranks(attributes[1:])
-	rows_by_page = {cstr(values[0]).casefold(): (values[0], []) for values in wanted.values()}
-	for values in sorted(
-		wanted.values(),
-		key=lambda values: [
-			rank.get(cstr(value).casefold(), len(rank)) for rank, value in zip(ranks, values[1:], strict=True)
-		],
-	):
-		rows_by_page[cstr(values[0]).casefold()][1].append(
-			(get_size_label(list(values[1:])), item_code_by_key[get_combination_key(values)])
-		)
-	return rows_by_page
-
-
-def get_value_ranks(attributes: list) -> list:
-	rows = frappe.get_all(
-		"Item Attribute Value",
-		filters={"parent": ["in", attributes]},
-		fields=["parent", "attribute_value"],
-		order_by="idx asc",
-	)
-	ranks = {attribute: {} for attribute in attributes}
-	for row in rows:
-		rank = ranks[row.parent]
-		rank.setdefault(cstr(row.attribute_value).casefold(), len(rank))
-	return [ranks[attribute] for attribute in attributes]
-
-
 # //// Neoffice — size_attribute: a product in "Taille" is sorted as that attribute lists its values.
 def sort_by_size_order(rows: list, get_size, size_attribute: str = SIZE_ATTRIBUTE) -> list:
 	"""Sizes in the Size attribute's own order (S, M, L), not the order their items were made in. A
@@ -2910,53 +2601,6 @@ def get_copyable_compare_at(size_price: dict) -> float | None:
 	return compare_at
 
 
-def ensure_attribute_exists(attribute_name: str, seed_value: str, abbreviation: str):
-	"""An axis a product falls back to, created on first use. generate_variants() skips a product whose
-	configurator axis is empty, leaving it with no storefront page at all."""
-	if not frappe.db.exists("Item Attribute", attribute_name):
-		attribute_doc = frappe.new_doc("Item Attribute")
-		attribute_doc.attribute_name = attribute_name
-		attribute_doc.append("item_attribute_values", {"attribute_value": seed_value, "abbr": abbreviation})
-		attribute_doc.insert()
-
-	return attribute_name
-
-
-def make_unique_abbreviation(value: str, taken: set, base: str | None = None):
-	base = (
-		base
-		or "".join(
-			next((char for char in part if char.isalnum()), "") for part in cstr(value).split()
-		).upper()
-		or "X"
-	)
-	if base.casefold() not in taken:
-		return base
-
-	suffix = 2
-	while f"{base}{suffix}".casefold() in taken:
-		suffix += 1
-	return f"{base}{suffix}"
-
-
-def get_default_stock_uom():
-	return frappe.db.get_single_value("Stock Settings", "stock_uom") or "Nos"
-
-
-def retitle_pages(item_template: str, former: str, title: str) -> None:
-	"""//// Neoffice — added: the pages still showing the former title take the new one, online or not."""
-	filters = {"item_style": item_template, "display_name": former}
-	for name in frappe.get_all("Style Attribute Variant", filters=filters, pluck="name"):
-		retitle_page(name, title)
-
-
-def retitle_page(name: str, title: str) -> None:
-	"""//// Neoffice — added: see retitle_pages."""
-	page = frappe.get_doc("Style Attribute Variant", name)
-	page.display_name = title
-	page.save()
-
-
 @frappe.whitelist(methods=["POST"])
 def update_product(
 	item_template: str,
@@ -2965,13 +2609,17 @@ def update_product(
 	description: str | None = None,
 	disabled: int | str | None = None,
 	collections: list | str | None = None,
+	tax_template: str | None = None,
+	gst_hsn_code: str | None = None,
 ):
+	"""`tax_template` "" resets the product to its category's rate; `gst_hsn_code` "" clears the code."""
 	frappe.has_permission("Item", doc=item_template, ptype="write", throw=True)
 
 	item = frappe.get_doc("Item", item_template)
 	# //// Neoffice — what the Website Item copied from the item is carried over (website_items.py).
 	copied_fields = ("item_name", "description", "item_group")
 	before = {field: item.get(field) for field in copied_fields}
+	previous_title = item.item_name
 	if title is not None:
 		# Item.validate backfills a blank item_name from item_code, so a cleared title silently survives.
 		title = cstr(title).strip()
@@ -2988,12 +2636,18 @@ def update_product(
 		item.description = description
 	if disabled is not None:
 		item.disabled = cint(disabled)
+	changes_tax = tax_template is not None or gst_hsn_code is not None
+	previous_tax = (
+		apply_product_tax(item, tax_template=tax_template, hsn_code=gst_hsn_code) if changes_tax else None
+	)
 	item.save()
+	if changes_tax:
+		sync_variants(item, previous_tax, tax_template=tax_template, hsn_code=gst_hsn_code)
 	# //// Neoffice — after the save, so the Website Item takes what the item now says.
 	website_items.copy_to_website_item(item.name, before, {field: item.get(field) for field in copied_fields})
-	if item.item_name != before["item_name"]:
-		retitle_pages(item.name, before["item_name"], item.item_name)  # //// Neoffice
 
+	if item.item_name != previous_title:
+		rename_product_options(item.name, previous_title, item.item_name)
 	if collections is not None:
 		save_product_collections(item.name, collections)
 	if item.item_group != previous_category:
@@ -3001,6 +2655,18 @@ def update_product(
 		add_to_category_collection(item.name, item.item_group)
 
 	return {"name": item.name}
+
+
+def rename_product_options(item_template: str, previous_title: str, title: str) -> None:
+	for option in frappe.get_all(
+		"Style Attribute Variant",
+		filters={"item_style": item_template},
+		fields=["name", "attribute_value", "display_name"],
+	):
+		if option.display_name in (previous_title, get_product_name(previous_title, option.attribute_value)):
+			variant = frappe.get_doc("Style Attribute Variant", option.name)
+			variant.display_name = get_product_name(title, option.attribute_value)
+			variant.save()
 
 
 def add_to_category_collection(item_template: str, item_group: str) -> None:
@@ -3110,8 +2776,6 @@ def set_restock_level(item_template: str | int, level: int | str):
 		frappe.throw(_("This product has no sizes to watch yet."))
 
 	set_items_value(item_codes, "safety_stock", level)  # //// Neoffice — upstream wrote the table
-	from commera.storefront_cache import bump_catalog
-
 	bump_catalog()
 
 	return {"item_codes": item_codes, "level": level}
@@ -3141,7 +2805,8 @@ def set_variant_published(style_attribute_variant: str, publish: int | str):
 def add_product_images(style_attribute_variant: str, file_urls: list | str):
 	"""Attach already-uploaded files to an option, then report what still blocks publishing."""
 	variant = frappe.get_doc("Style Attribute Variant", style_attribute_variant)
-	variant.add_images(file_urls)
+	variant.check_permission("write")
+	variant.add_images(parse_image_urls(file_urls))
 	variant.reload()
 
 	return {
@@ -3244,11 +2909,19 @@ def save_all_variant_values(
 
 @frappe.whitelist(methods=["POST"])
 def receive_product_stock(
-	style_attribute_variant: str, received_quantities: dict | str, valuation_rates: dict | str | None = None
+	style_attribute_variant: str,
+	received_quantities: dict | str,
+	valuation_rates: dict | str | None = None,
+	request_key: str | None = None,
 ):
 	"""Take stock in against one option - a submitted Material Receipt into the shop warehouse."""
 	variant = frappe.get_doc("Style Attribute Variant", style_attribute_variant)
-	return {"stock_entry": variant.receive_stock(received_quantities, valuation_rates)}
+	return run_once_per_request_key(
+		"catalog.receive_stock",
+		request_key,
+		[variant.name, *stock_receipt_payload(received_quantities, valuation_rates)],
+		lambda: {"stock_entry": variant.book_stock_receipt(received_quantities, valuation_rates)},
+	)
 
 
 @frappe.whitelist(methods=["POST"])
@@ -3299,60 +2972,3 @@ def save_product_published(item_template: str, publish: int | str) -> tuple[dict
 
 	went_live = bool(publish) and any(not row.is_published and not blockers.get(row.name) for row in variants)
 	return {"updated": updated, "skipped": skipped}, went_live
-
-
-def get_unpublishable_options(limit: int = 5):
-	"""Options that cannot go live yet, with the reason, across the whole catalogue.
-	`limit=0` returns every one, so a caller showing a preview can still count the rest in one pass."""
-	variants = frappe.get_all(
-		"Style Attribute Variant",
-		filters={"is_published": 0},
-		fields=["name", "configurator", "attribute_value", "display_name"],
-		order_by="modified desc",
-	)
-	if not variants:
-		return []
-
-	blockers_by_variant = get_publish_blockers([row.name for row in variants])
-
-	templates_by_configurator = {
-		row.name: row.item_template
-		for row in frappe.get_all(
-			"Style Attribute Configurator",
-			filters={"name": ["in", list({row.configurator for row in variants if row.configurator})]},
-			fields=["name", "item_template"],
-		)
-	}
-	titles = {
-		row.name: row.item_name
-		for row in frappe.get_all(
-			"Item",
-			filters={"name": ["in", list(set(templates_by_configurator.values()))]},
-			fields=["name", "item_name"],
-		)
-	}
-
-	blocked = []
-	for row in variants:
-		blockers = blockers_by_variant[row.name]
-		if not blockers:
-			continue
-
-		template = templates_by_configurator.get(row.configurator)
-		if not template:
-			# An option whose configurator or template is gone has no product screen to link to.
-			continue
-
-		blocked.append(
-			{
-				"variant": row.name,
-				"product": template,
-				"title": titles.get(template) or template,
-				"option": row.attribute_value or row.display_name,
-				"blockers": blockers,
-			}
-		)
-		if cint(limit) and len(blocked) >= cint(limit):
-			break
-
-	return blocked

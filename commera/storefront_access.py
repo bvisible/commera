@@ -7,10 +7,10 @@ from frappe.website.utils import build_response
 from werkzeug.wrappers import Response  # //// Neoffice — see StorefrontCaseRedirect
 
 from commera import guest_gates  # //// Neoffice — guards
-from commera.api.permission import has_app_permission
 from commera.builder_themes.pages import is_builder_theme_path
 from commera.localization import StorefrontLanguages, get_request_path, strip_language_prefix
 from commera.localization.routing import get_api_method, is_page_path  # //// Neoffice — API guard
+from commera.roles import has_app_permission
 
 SETTINGS_DOCTYPE = "Commera Settings"
 
@@ -29,6 +29,7 @@ STOREFRONT_SEGMENTS = frozenset(
 		"products.md",
 		"cart",
 		"account",
+		"b2b",
 		"page",
 		"track-order",
 		"storefront-cart",
@@ -51,7 +52,17 @@ def get_store_name() -> str:
 
 
 def is_storefront_published() -> bool:
-	return bool(frappe.get_cached_doc(SETTINGS_DOCTYPE).storefront_published)
+	from commera.storefront_cache import get_epoch_cached
+
+	return bool(
+		get_epoch_cached(
+			"storefront_published",
+			(),
+			("shop", "prices"),
+			lambda: int(bool(frappe.get_cached_doc(SETTINGS_DOCTYPE).storefront_published)),
+			ttl=60,
+		)
+	)
 
 
 def get_closure() -> str | None:

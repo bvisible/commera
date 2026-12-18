@@ -1,11 +1,10 @@
 <script setup>
-import { moneyIn } from '../../data/formatter'
 import { computed, ref } from 'vue'
 import { useResizeObserver } from '@vueuse/core'
 import { Button, Checkbox } from 'frappe-ui'
 import Thumb from '../Thumb.vue'
 //// Neoffice — formatDate: when a supplier's goods are expected.
-import { discountMoney, formatDate } from '../../data/format'
+import { discountMoney, formatDate, moneyIn } from '../../data/format'
 import { __ } from '../../data/translation'
 
 /**
@@ -76,7 +75,7 @@ const tooltipText = computed(() =>
       <Checkbox
         :disabled="disabled"
         :model-value="picked > 0"
-        :aria-label="__('Select {0}', [item.title])"
+        :aria-label="__('Select {0}', [[item.title, variantParts].filter(Boolean).join(' · ')])"
         @update:model-value="emit('toggle')"
       />
     </div>
@@ -133,9 +132,19 @@ const tooltipText = computed(() =>
       </p>
     </div>
 
-    <div v-if="picked && qty > 1" class="flex shrink-0 items-center gap-1" @click.stop>
-      <Button variant="outline" size="sm" icon="lucide-minus" :label="__('One fewer')" @click="emit('step', -1)" />
-      <span class="w-12 text-center text-sm tabular-nums text-ink-gray-8">
+    <div v-if="selectable && qty > 1" class="flex shrink-0 items-center gap-1" @click.stop>
+      <Button
+        variant="outline"
+        size="sm"
+        icon="lucide-minus"
+        :label="__('One fewer')"
+        :disabled="picked <= 0"
+        @click="emit('step', -1)"
+      />
+      <span
+        class="w-12 text-center text-sm tabular-nums"
+        :class="picked > 0 ? 'font-medium text-ink-gray-9' : 'text-ink-gray-5'"
+      >
         {{ __('{0} of {1}', [picked, qty]) }}
       </span>
       <Button
@@ -143,14 +152,14 @@ const tooltipText = computed(() =>
         size="sm"
         icon="lucide-plus"
         :label="__('One more')"
-        :disabled="picked >= qty - waiting /* //// Neoffice: awaited units cannot be picked */"
+        :disabled="picked >= qty - waiting - 1e-9 /* //// Neoffice: awaited units cannot be picked */"
         @click="emit('step', 1)"
       />
     </div>
 
     <div class="flex shrink-0 flex-col items-end gap-1 sm:flex-row sm:items-center sm:gap-3">
       <span
-        v-if="!(picked && qty > 1)"
+        v-if="!(selectable && qty > 1)"
         class="rounded-4 py-0.5 text-sm font-medium tabular-nums"
         :class="
           qty > 1

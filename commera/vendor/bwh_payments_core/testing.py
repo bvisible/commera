@@ -1,4 +1,4 @@
-# //// Neoffice — vendored copy of bwh-payments-core 0.1.1 (MIT); see VENDORED.md. To remove when the fleet runs Python 3.14.
+# //// Neoffice — vendored copy of bwh-payments-core 0.2.1 (MIT); see VENDORED.md. To remove when the fleet runs Python 3.14.
 # Refunds and webhook logs commit: use without_commits(), or remove_test_gateway() after rollback.
 
 from contextlib import contextmanager

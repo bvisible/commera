@@ -8,7 +8,9 @@ from unittest.mock import patch
 import frappe
 
 from commera import old_addresses
-from commera.tests.test_webshop_migration import MigrationCase
+
+# //// Neoffice — our M1-M5 test lives in test_webshop_catalog_migration.py (upstream owns test_webshop_migration.py).
+from commera.tests.test_webshop_catalog_migration import MigrationCase
 from commera.webshop_catalog import follow, migration
 
 FOLLOW_JOB = "commera.webshop_catalog.follow.sync_product"

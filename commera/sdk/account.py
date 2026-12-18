@@ -1,4 +1,3 @@
-import importlib
 from urllib.parse import urlencode
 
 import frappe
@@ -14,7 +13,7 @@ from commera.api.payments import add_customer_address
 from commera.api.shipping import read_order_tracking
 from commera.api.signup import validate_user_names
 from commera.api.users import delete_user_address
-from commera.core import get_address_docs, get_party, is_shoppers_address
+from commera.core import get_address_docs, get_party, get_recipient_name, is_shoppers_address
 from commera.guest import is_guest
 from commera.localization import street  # //// Neoffice — the Swiss address key (street.py)
 from commera.order_access import (
@@ -25,6 +24,7 @@ from commera.order_access import (
 	get_order_access,
 	get_shopper_order_condition,
 )
+from commera.orders.returns import get_returned_items_map, return_items
 from commera.plugin_events import get_plugin_fieldnames, validate_plugin_fieldnames
 from commera.sdk.orders import read_order_results
 from commera.sdk.types import (
@@ -69,9 +69,7 @@ ADDRESS_FIELDS = (
 	"is_shipping_address",
 )
 MAX_ORDER_PAGE_SIZE = 50
-LIMITED_LINK_HIDDEN_FIELDS = ("shipping_address", "email", "phone", "payment_mode")
-
-return_api = importlib.import_module("commera.api.return")
+LIMITED_LINK_HIDDEN_FIELDS = ("shipping_address", "email", "phone", "payment_mode", "payment_receipt")
 
 
 def get_shopper() -> str:
@@ -108,7 +106,7 @@ def update_profile(
 def list_addresses() -> list[CustomerAddress]:
 	"""Addresses of the shopper's Customer. Reading never creates the Customer."""
 	party = get_party(get_shopper(), create=False)
-	return [get_address_result(address) for address in get_address_docs(party)] if party else []
+	return [get_address_result(address, party) for address in get_address_docs(party)] if party else []
 
 
 def save_address(address: dict) -> CustomerAddress:
@@ -127,13 +125,15 @@ def save_address(address: dict) -> CustomerAddress:
 		doc.update(values)
 		# Guest checkouts file addresses the shopper does not own; the Customer link is the ownership check.
 		doc.save(ignore_permissions=True)
+		party = get_party(get_shopper(), create=False)
 	else:
 		values["address_type"] = values.get("address_type") or "Shipping"
 		values["address_title"] = values.get("address_title") or get_profile()["full_name"]
 		values |= street.get_house_number_values(address)  # //// Neoffice — see above
 		street.validate_postcode(values)  # //// Neoffice — a Swiss NPA has four digits
-		doc = add_customer_address(get_party(get_shopper()).name, values)
-	return get_address_result(doc)
+		party = get_party(get_shopper())
+		doc = add_customer_address(party.name, values)
+	return get_address_result(doc, party)
 
 
 def get_own_address(name: str):
@@ -146,8 +146,9 @@ def delete_address(name: str) -> None:
 	delete_user_address(name)
 
 
-def get_address_result(address) -> CustomerAddress:
+def get_address_result(address, party=None) -> CustomerAddress:
 	result = {"name": address.name, **{fieldname: address.get(fieldname) for fieldname in ADDRESS_FIELDS}}
+	result["recipient_name"] = get_recipient_name(address, party)
 	for fieldname in ("is_primary_address", "is_shipping_address"):
 		result[fieldname] = bool(cint(result[fieldname]))
 	result["plugin_fields"] = {
@@ -214,7 +215,7 @@ def get_return_options(name: str) -> ReturnOptions:
 	name = get_own_order(name)
 	settings = frappe.get_cached_doc("Commera Settings")
 	return_by = get_return_deadline(name, settings.return_period) if settings.return_period else None
-	returned = return_api.get_returned_items(name)
+	returned = get_returned_items_map(name)
 	return {
 		"can_return": bool(return_by) and frappe.utils.now_datetime() <= return_by,
 		"return_by": return_by,
@@ -227,7 +228,7 @@ def get_return_options(name: str) -> ReturnOptions:
 
 
 def request_return(name: str, items: list[dict]) -> ReturnOptions:
-	return_api.return_items(get_own_order(name), items)
+	return_items(get_own_order(name), items)
 	return get_return_options(name)
 
 

@@ -277,7 +277,7 @@ def ask_the_provider(order_id: str, capture, amount: float):
 		return None
 	filters = {"order_ref": capture.reference_no, "gateway": capture.mode_of_payment}
 	request = frappe.db.get_value(
-		"Gateway Payment Request", filters, ["name", "currency_code", "amount"], as_dict=True
+		"Gateway Payment Request", filters, ["name", "currency_code", "amount", "status"], as_dict=True
 	)
 	if not request:
 		return None
@@ -296,6 +296,11 @@ def ask_the_provider(order_id: str, capture, amount: float):
 				).format(flt(unbooked[0].amount / rate, 2))
 			)
 		return frappe.get_doc("Gateway Refund", match.name)
+
+	# //// Neoffice — a request that has not taken the money (still pending, expired) holds none to give back, and
+	# the engine refuses to refund it: the payment came in by another way. refund_for_entry reads it the same way.
+	if request.status not in ("Paid", "Partially Refunded"):
+		return None
 
 	refund = frappe.get_doc("Gateway Payment Request", request.name).create_refund(flt(amount * rate, 2))
 	if refund.status == "Failed":
@@ -354,6 +359,8 @@ def refund_for_entry(entry):
 	order_id = get_refund_order(request.name)
 	with order_money_lock(order_id or request.name):
 		refund = ask_the_provider(order_id, capture, flt(entry.paid_amount))
+		if refund is None:  # //// Neoffice — ask_the_provider found no money at the provider to give back
+			return
 		if refund.status != "Processed":
 			frappe.throw(not_confirmed_yet())
 		refund.db_set("payment_entry", entry.name)
@@ -838,12 +845,14 @@ def nothing_is_paid_any_more(order_id: str) -> bool:
 	status = get_refund_status(order_id)
 	# //// Neoffice — what an open credit note owes is the customer's already: the money is as good as back. An
 	# //// invoice shared with another order owes this one less than it was paid, a reopened order included.
-	refundable, owed = flt(status["refundable_amount"]), 0.0
+	# //// Neoffice — the status counts in the order's currency, the credit notes in the books': one to the other.
+	to_books = flt(status.get("receipt_conversion")) or 1.0
+	refundable, owed = flt(status["refundable_amount"]) * to_books, 0.0
 	if get_invoices(order_id):
 		owed = get_credit_to_give(order_id, False)
 		with system_user_session():
 			refundable = min(refundable, get_credit_to_give(order_id))
-	if refundable - owed > CENT or flt(status.get("amount_refunded")) + owed <= CENT:
+	if refundable - owed > CENT or flt(status.get("amount_refunded")) * to_books + owed <= CENT:
 		return False
 	# A gift card or points pay without money: what they paid stays paid until a credit note takes it back. Judged
 	# on this order's own lines, credit notes counted in: an invoice can bill other orders too.

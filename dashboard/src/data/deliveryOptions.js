@@ -10,6 +10,7 @@ const options = ref([])
 const ruleRows = ref([])
 const providers = ref([])
 const offlineProvider = ref('')
+const country = ref('')
 const currency = ref('')
 //// Neoffice — the shop's own admin reads this screen and changes nothing on it
 const readOnly = ref(false)
@@ -36,6 +37,7 @@ function apply(data) {
   ruleRows.value = data.rule_rows ?? []
   providers.value = data.providers ?? []
   offlineProvider.value = data.offline_provider ?? ''
+  country.value = data.country ?? ''
   currency.value = data.currency ?? ''
   readOnly.value = Boolean(data.read_only) //// Neoffice
   feeVatGap.value = data.fee_vat_gap ?? null //// Neoffice
@@ -71,6 +73,7 @@ export function useDeliveryOptions() {
     rowCounts,
     providers,
     offlineProvider,
+    country,
     currency,
     readOnly, //// Neoffice
     feeVatGap, //// Neoffice

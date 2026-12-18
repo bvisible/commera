@@ -157,9 +157,7 @@ def refuse_short_stock(delivery_note) -> None:
 			)
 		)
 		if min(reserved, held) > 0:
-			short.append(
-				_("Reserved for other orders: {0}.").format(as_count(min(reserved, held)))
-			)
+			short.append(_("Reserved for other orders: {0}.").format(as_count(min(reserved, held))))
 
 	if short:
 		short.append(_("Receive the goods or correct the stock, then ship again."))

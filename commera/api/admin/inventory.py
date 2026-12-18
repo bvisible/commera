@@ -2,6 +2,7 @@
 # For license information, please see license.txt
 
 import frappe
+from erpnext.stock.utils import get_or_make_bin
 from frappe import _
 from frappe.query_builder import Case, Order
 
@@ -10,7 +11,8 @@ from frappe.query_builder.functions import Coalesce, Count, Lower, NullIf, Sum
 from frappe.utils import create_batch
 from frappe.utils.data import cint, cstr, flt
 
-from commera import stock_receipt  # //// Neoffice — see receive_stock
+from commera import stock_receipt  # //// Neoffice — see book_stock_receipts
+from commera.core import retry_on_deadlock, run_once_per_request_key, stock_receipt_payload
 from commera.utils import IN_CLAUSE_CHUNK_SIZE, get_first_option_photos
 from commera.webshop_catalog import sources  # //// Neoffice — the store and supplier stocks
 from commera.webshop_catalog.stock import (  # //// Neoffice — the store's warehouses
@@ -220,10 +222,25 @@ def get_ecommerce_warehouse():
 def receive_stock(
 	received_quantities: dict | str,
 	valuation_rates: dict | str | None = None,
-	supplier: str | None = None,
+	request_key: str | None = None,
+	supplier: str | None = None,  # //// Neoffice — from a supplier it is a Purchase Receipt
 ):
-	"""//// Neoffice — takes stock in: one Purchase Receipt from a supplier, else a Stock Entry. A cost not typed
-	//// comes from the ERP, and one is required (stock_receipt.py)."""
+	"""Take stock in across any mix of products in one receipt. A rate is optional per line: Style Attribute
+	Variant.receive_stock() falls back to the item's own valuation where none is given."""
+	return run_once_per_request_key(
+		"inventory.receive_stock",
+		request_key,
+		# //// Neoffice — the supplier is part of what a request key stands for (as in Style Attribute Variant)
+		[*stock_receipt_payload(received_quantities, valuation_rates), cstr(supplier).strip()],
+		lambda: book_stock_receipts(received_quantities, valuation_rates, supplier),
+	)
+
+
+# //// Neoffice — takes stock in: one Purchase Receipt from a supplier, else a Stock Entry. A cost not typed
+# //// comes from the ERP, and one is required (stock_receipt.py). Upstream's version has no supplier.
+def book_stock_receipts(
+	received_quantities: dict | str, valuation_rates: dict | str | None, supplier: str | None = None
+) -> dict:
 	received_quantities = frappe.parse_json(received_quantities)
 	if not isinstance(received_quantities, dict):
 		frappe.throw(_("received_quantities must map item codes to quantities"))
@@ -296,6 +313,93 @@ def search_suppliers(search: str | None = None) -> list:
 		fields=["name as value", "supplier_name as label"],
 		order_by="supplier_name asc",
 		limit=20,
+	)
+
+
+@frappe.whitelist(methods=["POST"])
+@retry_on_deadlock
+def set_stock(counts: list | str):
+	frappe.has_permission("Stock Entry", ptype="create", throw=True)
+	counts = frappe.parse_json(counts)
+	if not isinstance(counts, list) or not counts:
+		frappe.throw(_("counts must list item_code, quantity and expected_quantity"))
+
+	# //// Neoffice — the store's stock is the total of its warehouses (a group counts them all, as the list shows
+	# //// it); a change is booked in the one warehouse stock is received into (upstream reads and books one).
+	store_warehouses = get_store_warehouses(get_ecommerce_warehouse())
+	warehouse = get_receiving_warehouse()
+	if not store_warehouses or not warehouse:
+		frappe.throw(_("Set Ecommerce Warehouse in Commera Settings before changing stock"))
+
+	wanted = {cstr(count["item_code"]): count for count in counts}
+	sizes = dict(
+		frappe.get_all(
+			"Color Size Item",
+			filters={"item_code": ["in", list(wanted)], "parenttype": "Style Attribute Variant"},
+			fields=["item_code", "size"],
+			as_list=True,
+		)
+	)
+	unknown = sorted(set(wanted) - set(sizes))
+	if unknown:
+		frappe.throw(_("Not a sellable size: {0}").format(", ".join(unknown)))
+
+	changes = {}
+	for item_code in sorted(wanted):
+		quantity = flt(wanted[item_code]["quantity"])
+		if quantity < 0:
+			frappe.throw(_("Stock cannot be negative."))
+		stock_uom = frappe.get_cached_value("Item", item_code, "stock_uom")
+		if quantity % 1 and frappe.get_cached_value("UOM", stock_uom, "must_be_whole_number"):
+			frappe.throw(_("Enter a whole number."))
+
+		bin_name = get_or_make_bin(item_code, warehouse)
+		# //// Neoffice — the booked bin is locked, the quantity compared is the store's total (see above)
+		frappe.db.get_value("Bin", bin_name, "actual_qty", for_update=True)
+		current_quantity = get_store_quantity(item_code, store_warehouses)
+		if quantity == current_quantity:
+			continue
+		if flt(wanted[item_code]["expected_quantity"]) != current_quantity:
+			shown = int(current_quantity) if current_quantity.is_integer() else current_quantity
+			if len(wanted) > 1:
+				frappe.throw(
+					_(
+						"Stock of {0} changed to {1} while you were editing. Check the numbers and save again."
+					).format(sizes[item_code], shown)
+				)
+			frappe.throw(
+				_("Stock changed to {0} while you were editing. Check the number and save again.").format(
+					shown
+				)
+			)
+		changes[item_code] = quantity - current_quantity
+
+	receipts = {item_code: change for item_code, change in changes.items() if change > 0}
+	if receipts:
+		book_stock_receipts(receipts, None)
+	for item_code, change in changes.items():
+		if change < 0:
+			book_stock_removal(item_code, -change, warehouse)
+	return {"stock": {item_code: flt(count["quantity"]) for item_code, count in wanted.items()}}
+
+
+def book_stock_removal(item_code: str, quantity: float, warehouse: str):
+	stock_entry = frappe.new_doc("Stock Entry")
+	stock_entry.stock_entry_type = "Material Issue"
+	stock_entry.company = frappe.get_cached_value("Warehouse", warehouse, "company")
+	stock_entry.append("items", {"item_code": item_code, "qty": quantity, "s_warehouse": warehouse})
+	stock_entry.insert()
+	stock_entry.submit()
+
+
+def get_store_quantity(item_code: str, warehouses: list[str]) -> float:
+	"""//// Neoffice — what the store holds of one item: its stock summed over its warehouses."""
+	bin_dt = frappe.qb.DocType("Bin")
+	return flt(
+		frappe.qb.from_(bin_dt)
+		.select(Sum(bin_dt.actual_qty))
+		.where((bin_dt.item_code == item_code) & bin_dt.warehouse.isin(warehouses))
+		.run()[0][0]
 	)
 
 

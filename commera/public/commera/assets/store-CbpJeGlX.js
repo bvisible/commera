@@ -1,1 +1,0 @@
-import{Ct as e,Jn as t,Rn as n,yn as r}from"./vue.runtime.esm-bundler-DfE959Yv.js";n(),e();var i={density:60,sidebarCollapsed:!1},a=`commera:ui`;function o(){try{return{...i,...JSON.parse(localStorage.getItem(a)||`{}`)}}catch{return{...i}}}var s=t(o());r(s,e=>{try{localStorage.setItem(a,JSON.stringify(e))}catch{}},{immediate:!0,deep:!0});export{s as t};

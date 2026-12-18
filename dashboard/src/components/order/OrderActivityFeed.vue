@@ -1,10 +1,10 @@
 <script setup>
 import { computed, ref } from 'vue'
-import { Avatar, Button, Dropdown, Textarea, call, dayjs, toast } from 'frappe-ui'
-import { useActivityTimeline } from '@framework/ui/ActivityTimeline'
+import { Avatar, Button, Dropdown, Textarea, dayjs, toast } from 'frappe-ui'
+import { useMethodAction, useMethodRead } from '../../data/api'
 import { bootValue } from '../../data/boot'
 import { errorMessage } from '../../data/errors'
-import { initialOf, money } from '../../data/format'
+import { initialOf, moneyIn } from '../../data/format'
 import { __ } from '../../data/translation'
 import { whenTime } from './fulfilmentView'
 
@@ -20,7 +20,15 @@ const LIMIT = 8
 const userEmail = bootValue('user', '')
 const userFullName = bootValue('user_full_name', userEmail || 'Team')
 
-const { activities, reload } = useActivityTimeline('Sales Order', props.order.name, ['comment', 'email'])
+const timelineRequest = useMethodRead('frappe.desk.form.activity.get_activity_timeline', {
+  params: () => ({ doctype: 'Sales Order', name: props.order.name, visible_types: ['comment', 'email'] }),
+  refetch: true,
+  quiet: true,
+})
+const activities = computed(() => timelineRequest.data?.activities ?? [])
+const reload = () => timelineRequest.reload()
+const addCommentAction = useMethodAction('frappe.desk.form.utils.add_comment', { quiet: true })
+const deleteCommentAction = useMethodAction('frappe.client.delete', { quiet: true })
 
 const draft = ref('')
 const focused = ref(false)
@@ -28,7 +36,30 @@ const posting = ref(false)
 const showAll = ref(false)
 const open = computed(() => focused.value || draft.value.length > 0)
 
-const TONE = { green: 'bg-surface-green-2 text-ink-green-6' }
+const TONE = { green: 'bg-surface-green-2 text-ink-green-7' }
+
+// Literal class names keep Tailwind from purging icons that only originate in Python timeline logs.
+const EVENT_ICONS = {
+  'lucide-ban': 'lucide-ban',
+  'lucide-banknote': 'lucide-banknote',
+  'lucide-circle-check': 'lucide-circle-check',
+  'lucide-circle-dashed': 'lucide-circle-dashed',
+  'lucide-circle-dot': 'lucide-circle-dot',
+  'lucide-circle-pause': 'lucide-circle-pause',
+  'lucide-circle-play': 'lucide-circle-play',
+  'lucide-mail': 'lucide-mail',
+  'lucide-map-pin': 'lucide-map-pin',
+  'lucide-package-minus': 'lucide-package-minus',
+  'lucide-package-open': 'lucide-package-open',
+  'lucide-package-plus': 'lucide-package-plus',
+  'lucide-phone': 'lucide-phone',
+  'lucide-printer': 'lucide-printer',
+  'lucide-rotate-ccw': 'lucide-rotate-ccw',
+  'lucide-shopping-bag': 'lucide-shopping-bag',
+  'lucide-split': 'lucide-split',
+  'lucide-truck': 'lucide-truck',
+  'lucide-undo-2': 'lucide-undo-2',
+}
 
 function htmlToPlainText(html) {
   if (!html) return ''
@@ -67,7 +98,7 @@ const timelineEvents = computed(() => {
       kind: 'event',
       at: refund.date,
       ts: dayjs(refund.date).valueOf() || 0,
-      text: __('Refunded · {0}', [money(refund.amount)]),
+      text: __('Refunded · {0}', [moneyIn(refund.amount, props.order.currency)]),
       icon: 'lucide-rotate-ccw',
     })
   }
@@ -124,7 +155,7 @@ async function postComment() {
   if (!text || posting.value) return
   posting.value = true
   try {
-    await call('frappe.desk.form.utils.add_comment', {
+    await addCommentAction.submit({
       reference_doctype: 'Sales Order',
       reference_name: props.order.name,
       content: text,
@@ -144,7 +175,7 @@ async function postComment() {
 async function deleteComment(event) {
   if (!event.commentName) return
   try {
-    await call('frappe.client.delete', { doctype: 'Comment', name: event.commentName })
+    await deleteCommentAction.submit({ doctype: 'Comment', name: event.commentName })
     toast.success(__('Comment deleted'))
     await reload()
   } catch (error) {
@@ -236,7 +267,7 @@ const commentMenu = (event) => [
             class="relative flex size-6 shrink-0 items-center justify-center rounded-full"
             :class="TONE[event.tone] || 'bg-surface-gray-2 text-ink-gray-6'"
           >
-            <span :class="event.icon || 'lucide-circle-dot'" class="size-3.5" aria-hidden="true" />
+            <span :class="EVENT_ICONS[event.icon] || 'lucide-circle-dot'" class="size-3.5" aria-hidden="true" />
           </span>
           <div class="flex min-w-0 flex-1 flex-col gap-0.5 pt-0.5 sm:flex-row sm:items-baseline sm:justify-between sm:gap-3">
             <p class="min-w-0 text-p-sm text-ink-gray-8">

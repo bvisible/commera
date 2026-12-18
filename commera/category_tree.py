@@ -64,6 +64,11 @@ def get_item_group_index() -> ItemGroupIndex:
 	return ItemGroupIndex(groups_by_name, groups_by_path, children_by_path)
 
 
+def get_item_group_category(item_group: str) -> TaxonomyCategory | None:
+	group = get_item_group_index().groups_by_name.get(item_group)
+	return get_taxonomy().categories_by_path.get(group.key) if group else None
+
+
 def get_parent_key(key: str) -> str:
 	return key.rpartition(PATH_SEPARATOR)[0]
 
@@ -169,13 +174,19 @@ def add_taxonomy_item_groups(category_id: str) -> str:
 		if group and not is_leaf and not group.is_group:
 			open_item_group(group.name)  # //// Neoffice — upstream wrote the flag beside the document
 		parent = (
-			group.name if group else add_item_group(level.name, parent, parent_label, is_group=not is_leaf)
+			group.name
+			if group
+			else add_item_group(
+				level.name, parent, parent_label, is_group=not is_leaf, hsn_code=get_category_hsn(level)
+			)
 		)
 		parent_label = level.name
 	return parent
 
 
-def add_item_group(label: str, parent: str, parent_label: str, is_group: bool) -> str:
+def add_item_group(
+	label: str, parent: str, parent_label: str, is_group: bool, hsn_code: str | None = None
+) -> str:
 	group = frappe.new_doc("Item Group")
 	group.item_group_name = get_free_item_group_name(label, parent_label)
 	group.custom_displayname = label
@@ -185,6 +196,8 @@ def add_item_group(label: str, parent: str, parent_label: str, is_group: bool) -
 	# //// Neoffice — the shop draws only the categories switched on (the webshop's switch, off by default, ignored
 	# on a site without it): upstream has no switch, and a category picked in the taxonomy would have no page.
 	group.show_in_website = 1
+	if hsn_code:
+		group.gst_hsn_code = hsn_code
 	group.insert()
 	return group.name
 
@@ -207,6 +220,12 @@ def take_vat_type(group) -> None:
 		if vat_type:
 			group.default_tax = vat_type
 			return
+
+
+def get_category_hsn(category: TaxonomyCategory) -> str | None:
+	if not category.hsn_code or not frappe.get_meta("Item Group").has_field("gst_hsn_code"):
+		return None
+	return category.hsn_code if frappe.db.exists("GST HSN Code", category.hsn_code) else None
 
 
 def get_free_item_group_name(label: str, parent_label: str) -> str:

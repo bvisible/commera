@@ -1,4 +1,4 @@
-# //// Neoffice — vendored copy of bwh-payments-core 0.1.1 (MIT); see VENDORED.md. To remove when the fleet runs Python 3.14.
+# //// Neoffice — vendored copy of bwh-payments-core 0.2.1 (MIT); see VENDORED.md. To remove when the fleet runs Python 3.14.
 from abc import ABC, abstractmethod
 
 from bwh_payments_core.connectors import GatewayModel

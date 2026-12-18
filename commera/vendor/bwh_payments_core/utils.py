@@ -1,4 +1,4 @@
-# //// Neoffice — vendored copy of bwh-payments-core 0.1.1 (MIT); see VENDORED.md. To remove when the fleet runs Python 3.14.
+# //// Neoffice — vendored copy of bwh-payments-core 0.2.1 (MIT); see VENDORED.md. To remove when the fleet runs Python 3.14.
 import re
 from contextlib import contextmanager
 from urllib.parse import parse_qsl, urlencode, urlsplit, urlunsplit

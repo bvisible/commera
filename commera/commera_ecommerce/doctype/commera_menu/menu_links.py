@@ -69,7 +69,9 @@ def add_link_targets(entries):
 	from commera.webshop_catalog.category_pages import get_hidden_collections
 
 	collections = get_linked_collections(link_targets(entries, "Collection", "link_collection"))
-	hidden = get_hidden_collections() if collections else set()  # //// Neoffice — a category switched off has no page
+	hidden = (
+		get_hidden_collections() if collections else set()
+	)  # //// Neoffice — a category switched off has no page
 	products = get_linked_products(link_targets(entries, "Product", "link_product"))
 	pages = get_linked_pages(link_targets(entries, "Page", "link_page"))
 
@@ -78,7 +80,9 @@ def add_link_targets(entries):
 			collection = collections[entry.link_collection]
 			entry.link_label = collection.title
 			entry.link_route = collection.route_slug
-			entry.link_resolved = collection.enabled and collection.name not in hidden  # //// Neoffice — a category switched off has no page
+			entry.link_resolved = (
+				collection.enabled and collection.name not in hidden
+			)  # //// Neoffice — a category switched off has no page
 		elif entry.link_type == "Product" and entry.link_product in products:
 			product = products[entry.link_product]
 			entry.link_label = product.label

@@ -1,5 +1,9 @@
-"""What Bob, Builder's agent, is told about a Commera theme page, through the builder_agent_context hook."""
+"""What Bob, Builder's agent, is told about a Commera theme page, through CommeraWorkspace."""
 
+# //// Neoffice — bwhtech/commera#837 (open upstream) moves this text from the deprecated builder_agent_context hook to a
+# //// CommeraWorkspace. Builder's final contract splits it in two: a static `guide` (Bob's cached system prompt: GUIDE below)
+# //// and the per-page text (get_page_context: get_agent_context below). To remove when upstream merges a workspace of its own.
+import importlib.util
 import json
 
 import frappe
@@ -118,6 +122,12 @@ Rules:
 - Cart, checkout and account are Commera's own pages; link to them, never build them. A cart drawer is
   not a cart page: it is fine to build."""
 
+# //// Neoffice — from bwhtech/commera#837: publishing is the one thing a theme page needs besides its design.
+PUBLISHING = """\
+Never publish an empty theme page (one with no sections yet): an unpublished page falls back to the parent
+theme. Publishing pages updates them, but does not activate a draft theme: tell the user to activate it from
+the Commera bar if it is not live yet."""
+
 BLOCKS = f"""\
 Start from Commera's blocks: before you build a header, footer, hero, product cards, collections, the listing
 (filters, sort, pagination), the gallery or the buy box, call {GET_BLOCK} and build from its markup. Its
@@ -128,8 +138,18 @@ Done means checked: before you finish a turn that changed this page, call {CHECK
 it lists, then call it again. Check each other theme page you edited too, with its page id."""
 
 
+# //// Neoffice — Bob's system prompt carries this guide in every turn at every home, and the provider caches it: it
+# //// is short, static and holds no site data. What a theme page needs (keys, sample, rules) is get_agent_context.
+GUIDE = (
+	"Commera is this site's online store. Its storefront pages (the Home, Product Listing and Product Detail pages of a "
+	"Commera theme) are Builder pages: when one is the working page, the page context says what its data holds and how "
+	f"to build it. {GET_BLOCK} and {CHECK_PAGE} work on those pages only."
+)
+
+
+# //// Neoffice — the per-page text, under Builder's final contract (see the header of this file).
 def get_agent_context(page_id: str | None) -> str | None:
-	"""The builder_agent_context hook: None for a page outside every Commera theme, and for a chat with no page."""
+	"""The theme guide for Bob: None for a page outside every Commera theme, and for a chat with no page."""
 	role = get_page_role(page_id) if page_id else None
 	if not role:
 		return None
@@ -143,10 +163,20 @@ def get_agent_context(page_id: str | None) -> str | None:
 			BEHAVIOURS,
 			CART_DRAWER,
 			RULES.format(prefix=frappe.scrub(role.theme).replace("_", "-")),
+			# //// Neoffice — the legacy context carries the publishing rules itself; the workspace guide carries them once (agent_workspace.py).
+			PUBLISHING,
 			BLOCKS,
 			CHECK,
 		]
 	)
+
+
+# //// Neoffice — from bwhtech/commera#837: the deprecated hook answers nothing where the workspace answers.
+def get_legacy_agent_context(page_id: str | None) -> str | None:
+	"""Legacy builder_agent_context hook for Builder v1.40.x without builder_agent_workspace."""
+	if has_agent_workspace():
+		return None
+	return get_agent_context(page_id)
 
 
 def get_role_text(role, pages: dict) -> str:
@@ -193,3 +223,11 @@ def trim(value):
 	if isinstance(value, str) and len(value) > SAMPLE_TEXT_LENGTH:
 		return value[:SAMPLE_TEXT_LENGTH] + "…"
 	return value
+
+
+# //// Neoffice — from bwhtech/commera#837.
+def has_agent_workspace() -> bool:
+	try:
+		return importlib.util.find_spec("builder.ai.agent.workspace") is not None
+	except ModuleNotFoundError:
+		return False

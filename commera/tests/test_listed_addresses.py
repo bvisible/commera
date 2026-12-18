@@ -13,7 +13,9 @@ from werkzeug.wrappers import Response
 
 from commera import listed_addresses, old_addresses
 from commera.tests.test_localization import use_storefront_languages
-from commera.tests.test_webshop_migration import MigrationCase
+
+# //// Neoffice — our M1-M5 test lives in test_webshop_catalog_migration.py (upstream owns test_webshop_migration.py).
+from commera.tests.test_webshop_catalog_migration import MigrationCase
 
 SITEMAP_NAMESPACE = {"s": "http://www.sitemaps.org/schemas/sitemap/0.9"}
 

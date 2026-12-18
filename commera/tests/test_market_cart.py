@@ -12,8 +12,9 @@ from commera.api.payments import (
 	validate_cart_market,
 )
 from commera.cart_prices import MARKET_FIELD, get_document_prices, is_priced_in
+from commera.checkout_state import cart_needs_refresh
 from commera.commera_ecommerce.doctype.commera_cart.commera_cart import get_session_cart
-from commera.core import _get_cart_quotation
+from commera.core import get_cart_quotation
 from commera.discounts.cart_context import get_cart_context
 from commera.discounts.codes import add_code
 from commera.localization import pin_localization, resolve
@@ -24,7 +25,6 @@ from commera.sdk import cart as cart_sdk
 from commera.tests import ignore_erp_rule_options, shop_discounts
 from commera.tests.test_market_prices import MarketPriceTestCase, make_price_list
 from commera.tests.test_markets import make_market
-from commera.www.cart.checkout import cart_needs_refresh
 
 
 class MarketCartTestCase(MarketPriceTestCase):
@@ -247,7 +247,7 @@ class TestMarketCheckout(MarketCartTestCase):
 		self.add(regular_only)
 
 		quotation = generate_quotation_for_cart({})
-		save_cart_quotation(_get_cart_quotation())
+		save_cart_quotation(get_cart_quotation())
 
 		quotation.reload()
 		self.assertEqual((quotation.items[0].price_list_rate, quotation.items[0].rate), (100, 100))

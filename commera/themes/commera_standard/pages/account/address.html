@@ -1,6 +1,6 @@
 {% extends "components/base.html" %}
 {% from "components/account_shell.html" import account_shell with context %}
-{% from "components/macros/form.html" import field, checkbox, select, submit_button, form_message %}
+{% from "components/macros/form.html" import field, checkbox, required_mark, select, submit_button, form_message %}
 {% from "components/macros/icons.html" import icon %}
 {% from "components/macros/address_picker.html" import country_options, market_offer, swiss_street %}{# //// Neoffice — swiss_street #}
 {% set addresses = commera.account.list_addresses() %}
@@ -13,7 +13,7 @@
 		<p x-cloak x-show="error" x-text="error" class="mb-4 text-base text-ink-red-7" role="alert"></p>
 		<div class="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
 			<template x-for="address in addresses" :key="address.name">
-				<div>{% include "components/address_card.html" %}</div>
+				<div class="min-w-0">{% include "components/address_card.html" %}</div>
 			</template>
 			<button type="button" @click="edit()" class="flex min-h-40 flex-col items-center justify-center gap-2 rounded-xl border border-dashed border-outline-gray-3 text-md text-ink-gray-7 hover:bg-surface-gray-1">{{ icon("plus") }} {{ _("Add address") }}</button>
 		</div>
@@ -27,7 +27,7 @@
 				{# //// Neoffice — the country select and the plain fields are macros, for the plain and the Swiss branch. #}
 				{% macro country_select() %}
 				<label class="block">
-					<span class="field-label">{{ _("Country") }}</span>
+					<span class="field-label">{{ _("Country") }}{{ required_mark() }}</span>
 					{% call select('name="country" x-model="form.country" @change="choose_country($event)" required autocomplete="country-name"', "mt-2") %}
 						<option value="">{{ _("Select a country") }}</option>
 						{{ country_options(countries, other_markets) }}
@@ -53,14 +53,15 @@
 					<div class="grid gap-5 sm:grid-cols-2">
 						{# //// Neoffice — a Swiss NPA is four digits: numeric keypad, pattern and a hint. #}
 						<label class="block">
-							<span class="field-label">{{ _("Postal code (NPA)") }}</span>
+							<span class="field-label">{{ _("Postal code (NPA)") }}{{ required_mark() }}</span>
 							<input type="text" name="pincode" x-model="form.pincode" required autocomplete="postal-code" inputmode="numeric" pattern="[0-9]{4}" maxlength="4" title="{{ _("A Swiss postal code (NPA) has four digits.") | e }}" class="field mt-2">
 						</label>
 						{{ field("city", _("City"), "form.city", required=True, autocomplete="address-level2") }}
 					</div>
 					<div class="grid gap-5 sm:grid-cols-2">
 						<label class="block">
-							<span class="field-label">{{ _("Canton") }}</span>
+							{# //// Neoffice — our wording of the label, with upstream's required mark. #}
+							<span class="field-label">{{ _("Canton") }}{{ required_mark() }}</span>
 							{% call select('name="state" x-model="form.state" required autocomplete="address-level1"', "mt-2") %}
 								<option value="">{{ _("Select") }}</option>
 								{# //// Neoffice — each option selects itself: they are drawn after the model is set, and a `required` select left empty refuses the save of an address that has its canton. #}

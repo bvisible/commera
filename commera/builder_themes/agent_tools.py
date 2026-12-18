@@ -1,4 +1,7 @@
-"""The tools Commera gives Bob, Builder's agent, on a theme page, through the builder_agent_tools hook."""
+"""The tools Commera gives Bob, Builder's agent, on a theme page, through CommeraWorkspace."""
+
+# //// Neoffice — bwhtech/commera#837 (open upstream): the tools reach Bob through CommeraWorkspace, no longer through the
+# //// deprecated builder_agent_tools hook. To remove when upstream merges a workspace of its own.
 
 import json
 
@@ -74,19 +77,9 @@ def is_theme_page(ctx) -> bool:
 	return bool(page and get_page_role(page))
 
 
-# //// Neoffice — Builder's develop branch keeps the turn's page, tree and held edits on `ctx.workspace`; the fork we run
-# //// (v1.40.1) keeps them on the turn itself. Reading only the first left both tools unavailable in the fork.
-# //// To remove when the fleet runs a Builder whose turns all have a workspace.
-def get_turn_state(ctx):
-	"""What holds the turn's page, its working tree and the edits kept for other pages."""
-	workspace = getattr(ctx, "workspace", None)
-	return ctx if workspace is None else workspace
-
-
 def get_working_page(ctx) -> str | None:
 	"""The page this turn works on. A chat off the editor has none until Bob takes one with work_on_page."""
-	# //// Neoffice — the page id is read from where this Builder keeps it (get_turn_state)
-	return getattr(get_turn_state(ctx), "page_id", None)
+	return getattr(getattr(ctx, "workspace", None), "page_id", None)
 
 
 def run_check_page(ctx, args: dict) -> str:
@@ -135,14 +128,11 @@ def find_theme_page(ctx, reference: str | None) -> tuple[str | None, frappe._dic
 
 def get_root(ctx, page: str) -> dict | None:
 	"""The page with this turn's edits: Bob checks what it built, not what was saved before."""
-	# //// Neoffice — the tree is read from where this Builder keeps it (get_turn_state)
-	state = get_turn_state(ctx)
-	tree = getattr(state, "tree", None)
-	if page == get_working_page(ctx) and tree:
-		return tree.root
+	workspace = ctx.workspace
+	if page == get_working_page(ctx) and workspace.tree:
+		return workspace.tree.root
 	# edits to another page wait for the user's OK, so Builder holds them apart from the page
-	# //// Neoffice — the held edits are read from where this Builder keeps them (get_turn_state)
-	held = state.page_changes.tree_of(page) if hasattr(state, "page_changes") else None
+	held = workspace.page_changes.tree_of(page) if hasattr(workspace, "page_changes") else None
 	return held.root if held else get_saved_root(page)
 
 

@@ -92,7 +92,9 @@ def place_offline_order(quotation_name: str, method: str):
 	from commera.api import payments
 	from commera.commera_b2b.terms import require_accepted_terms
 
-	quotation = frappe.get_doc("Quotation", quotation_name)
+	quotation = frappe.get_doc("Quotation", quotation_name, for_update=True)
+	# //// Neoffice — as place_cod_order does: no payment may be in progress on the cart being ordered.
+	payments.recheck_cart_checkout(quotation, set())
 	# A crafted confirmation link must never order on a method the buyer did not choose.
 	if quotation.get(CHOICE_FIELD) != method:
 		payments.refuse_payment(_("Choose your payment method on the checkout page."), quotation_name)
@@ -103,6 +105,9 @@ def place_offline_order(quotation_name: str, method: str):
 	quotation.flags.strict_plugin_fees = True
 	payments.update_delivery_charges(quotation)
 	payments.validate_cart(quotation)
+	payments.validate_cart_hooks(
+		quotation
+	)  # //// Neoffice — split from validate_cart by upstream's checkout refactor
 	if method not in payments.get_checkout_payment_methods(quotation, strict=True):
 		payments.refuse_payment(_("This payment method is not available for your order."), quotation_name)
 	payments.validate_invoice_currency(quotation)

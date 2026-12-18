@@ -1,5 +1,6 @@
 import frappe
 
+from commera.localization.market_prices import MarketPrices
 from commera.product_detail import size_sort_key
 from commera.search.engine_cache import get_search_engine
 from commera.search.http_client import SearchServerError
@@ -24,7 +25,7 @@ def relevance_sort_available(filters):
 	# //// Neoffice — the engine does not know the codes: the grid answers a code typed whole
 	if referenced_products(term):
 		return False
-	return get_search_engine().can_rank(term)
+	return not MarketPrices.current().wholesale and get_search_engine().can_rank(term)
 
 
 def use_qb_fallback(filters):

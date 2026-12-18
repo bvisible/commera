@@ -59,6 +59,30 @@ NOT_NEGATIVE = (
 	"usage_limit",
 	"budget",
 )
+# //// Neoffice — the fields of the screen that hold a switch or a count, and those that hold an amount (see draft).
+WHOLE_NUMBERS = (
+	"enabled",
+	"tiered",
+	"exclude_sale_items",
+	"combines_with_product",
+	"combines_with_order",
+	"combines_with_shipping",
+	"once_per_customer",
+	"uses_per_order",
+	"get_quantity",
+	"minimum_quantity",
+	"usage_limit",
+)
+DECIMALS = (
+	"value",
+	"maximum_discount",
+	"buy_value",
+	"get_value",
+	"shipping_percentage",
+	"maximum_shipping_rate",
+	"minimum_subtotal",
+	"budget",
+)
 # Written by the orders that use the discount, never by the screen.
 COUNTERS = ("times_used", "discount_given", "sales")
 TABLES = {
@@ -152,6 +176,16 @@ def draft(values: dict) -> ShopDiscount:
 	record.update(DEFAULTS)
 	record.update({name: values[name] for name in FIELDS if values.get(name) is not None})
 	record.update({table: rows_of(values.get(table), fields) for table, fields in TABLES.items()})
+	# //// Neoffice — the form sends numbers as text and this draft has no Document to cast them (upstream calls
+	# //// _fix_numeric_types on its draft): a "0" would read as a limit. Ported from api/admin/discounts.py.
+	for name in WHOLE_NUMBERS:
+		if record.get(name) is not None:
+			record[name] = cint(record[name])
+	for name in DECIMALS:
+		if record.get(name) is not None:
+			record[name] = flt(record[name])
+	for tier in record["tiers"]:
+		tier.minimum_subtotal, tier.value = flt(tier.minimum_subtotal), flt(tier.value)
 	record["tiers"].sort(key=lambda tier: flt(tier.minimum_subtotal))
 	return ShopDiscount(record)
 

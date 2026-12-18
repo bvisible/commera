@@ -1,4 +1,4 @@
-# //// Neoffice — vendored copy of bwh-payments-core 0.1.1 (MIT); see VENDORED.md. To remove when the fleet runs Python 3.14.
+# //// Neoffice — vendored copy of bwh-payments-core 0.2.1 (MIT); see VENDORED.md. To remove when the fleet runs Python 3.14.
 from pathlib import Path
 
 LOGO_DIRECTORY = Path(__file__).parent

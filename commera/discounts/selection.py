@@ -126,7 +126,10 @@ def get_coupon_refusal(code: str, doc=None) -> str | None:
 
 def get_candidates(doc) -> list[Selection]:
 	if doc.flags.commera_discounts is not None:
-		return [Selection(discount) for discount in doc.flags.commera_discounts]
+		return [
+			discount if isinstance(discount, Selection) else Selection(discount)
+			for discount in doc.flags.commera_discounts
+		]
 
 	candidates = []
 	for code in get_discount_codes(doc):

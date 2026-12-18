@@ -1,6 +1,7 @@
 {% from "components/macros/icons.html" import icon, spinner %}
 {# //// Neoffice — upstream writes four links by hand: the menu is now the portal's, with the shop's pages
-   in place of those they replaced (account_menu.py). On a phone it opens from the name of the page. #}
+   in place of those they replaced (account_menu.py). On a phone it opens from the name of the page.
+   Upstream's two b2b rows (Quotes, Wholesale) are in that menu too: get_b2b_context() is read there, not here. #}
 {% macro account_shell(active, title="", show_nav=True, lede="") %}
 {# //// Neoffice — the account has ONE shell, whoever serves the page (this one, ERPNext's portal lists, the
    theme's support and bookings, the activity app's projects: webshop_account.scss draws the same shell on

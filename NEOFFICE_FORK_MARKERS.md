@@ -15,9 +15,8 @@ change (13.12.2026); the base commit and the other sections come with the fork-m
 |---|---|
 | our branch | `bvisible/commera` `version-15` |
 | upstream | `bwhtech/commera`, branch `develop` |
-| divergence base | `fb4e99b1fe57e74809facbcc397b79686c5737eb` (2026-12-12, "Merge pull request #789 from bwhtech/t3/polish-menu-editor"), contained in our branch |
-| our commits since | 36 (counted on 2026-12-14) |
-| upstream not yet merged | 15 commits, tip `e001a988` (2026-12-14); the upstream is merged whole, never picked |
+| divergence base | `eb3528497560f9daa70627ea1f4bf7ab9b6c2ae7` (2026-12-18, tip of `bwhtech/commera` `develop` when it was merged whole), contained in our branch |
+| upstream not yet merged | 0 commits at the merge of 2026-12-18 (448 commits, 141 conflicts); the upstream is merged whole, never picked. The method and the traps are in the vault: `Neoffice/Webshop/` note "La fusion de l'amont de Commera : la méthode" |
 
 Upstream asks Frappe 16; `version-15` runs on Frappe 15 through the shims of `commera/frappe15.py`, each marked.
 
@@ -41,7 +40,8 @@ Upstream asks Frappe 16; `version-15` runs on Frappe 15 through the shims of `co
 | `commera/commera_ecommerce/workspace/commera_ecommerce/commera_ecommerce.json` | **Added file** (JSON takes no comment), written from the sidebar by `commera/desk_workspaces.py` | Never edit it by hand: run the generator. |
 | `commera/commera_ecommerce/doctype/commera_old_address/commera_old_address.json` | **Added file** (JSON takes no comment). The addresses the shop used to serve, answered 301 by `commera/old_addresses.py` | Nothing upstream to merge with. |
 | `commera/shop_themes/doctype/shop_theme_settings/shop_theme_settings.json` | `header_menu` and `footer_menu` link to `Site Menu` (Builder's menus) instead of `Commera Menu`: the shop's menus are edited in the one site editor. Where the Builder has no `Site Menu` (the Builder upstream), `site_menus.point_places_at_menus` gives the two fields their former option again, at every install and migrate | Keep the two options, and `modified` newer than upstream's. |
-| `commera/commera_ecommerce/doctype/commera_settings/commera_settings.json` | The check `search_supplier_references` (tab Search): a supplier's reference typed whole finds the product (`commera/search/references.py`). Off by default. The HTML field `footer_editor` and its section break are removed: the footer editor of this form is gone, the site editor holds the footer (the hidden table `footer_sections` stays, the update that copies the old columns reads it) | Keep the field after `search_content_fields`, and keep the footer editor out. |
+| `commera/commera_ecommerce/doctype/commera_settings/commera_settings.json` | The check `search_supplier_references` (tab Search): a supplier's reference typed whole finds the product (`commera/search/references.py`). Off by default. The HTML field `footer_editor` and its section break are removed: the footer editor of this form is gone, the site editor holds the footer (the hidden table `footer_sections` stays, the update that copies the old columns reads it) | The `Commera Admin` permission row is `read` + `write` (upstream: `read` only): the dashboard saves the settings as the shop owner, who is not a Website Manager (`commera/roles.py`). Upstream dropped the row of the role `All`, and its desk forms read the settings through `get_form_settings`. | Keep the field after `search_content_fields`, keep the footer editor out, keep `write` for `Commera Admin`. |
+| `commera/commera_ecommerce/doctype/commera_email/commera_email.json` | The option `newsletter_confirmation` of the field `email_type` (the double opt-in mail of the newsletter), next to upstream's `quote_ready`. | Keep both options. |
 | `commera/commera_ecommerce/doctype/commera_collection/commera_collection.json` | `Commera Admin` creates, writes and deletes collections (upstream: read and export only, so a merchant without System Manager could not even rename one in the dashboard) | Keep the three rights on the `Commera Admin` row, and `modified` newer than upstream's. |
 | `commera/commera_ecommerce/doctype/commera_cart_line/commera_cart_line.json` | The field `warehouse` (Stock Source, read only) after `qty`: the stock a cart line is sold from when a product is held in two (the store, a supplier). Read and written by `commera/webshop_catalog/sources.py` through the engine of `webshop` (`multi_warehouse`) | Keep the field; `modified` newer than upstream's, so `bench migrate` reloads the child table. |
 | `commera/shop_themes/doctype/commera_standard_settings/commera_standard_settings.json` | The field `color_scheme` (Colour Scheme) is `hidden`: the storefront is light only, `themes/commera_standard/components/base.html` ignores the choice (our Builder pages have no dark mode, so a dark shop sat next to light pages of the same site). | Keep `hidden` while the shop is light only. When dark mode comes back, for the shop and the Builder together, remove it and restore the script of `base.html` (marked there). |
@@ -55,6 +55,17 @@ Upstream asks Frappe 16; `version-15` runs on Frappe 15 through the shims of `co
 | `commera/commera_loyalty/doctype/commera_gift_card_settings/commera_gift_card_settings.json` | **Added file** (JSON takes no comment). The settings of the shop's gift cards: the item sold as a card, the amounts offered, how long a card is valid, the e-mails. The cards themselves stay ERPNext's `Coupon Code`. | Nothing upstream to merge with. |
 | `commera/commera_loyalty/doctype/commera_loyalty_settings/commera_loyalty_settings.json` | **Added file** (JSON takes no comment). Whether the shop shows and takes loyalty points, the program it estimates with, and whether visitors see it. The points themselves stay ERPNext's. | Nothing upstream to merge with. |
 | `commera/modules.txt` | Two lines, `Commera Swiss Payments` and `Commera B2B`, the modules of the Swiss gateways and of the offline payments (a module list takes no comment). | Keep the lines. |
+| `biome.json` | The ignore list also names `public/js/lib/**/*` and `**/scripts/lib/**/*`: our vendored libraries live in `lib/`, not `vendor/` (the web server denies `/vendor/` paths). | Keep both lines next to upstream's `vendor` ones; drop them with the rename. |
+
+### Contracts (read by `fork_contracts.py`)
+
+What the merge of 2026-12-18 decided on purpose, and what the next upstream merge must not undo without saying so.
+
+| Contract | Rule | Pattern | Why |
+| --- | --- | --- | --- |
+| `commera/hooks.py` | absent | `^before_install\s*=` | Installing Commera must not switch Webshop off: every instance carries the same apps and a client keeps Webshop until its own move is decided (upstream: `before_install = switch_off_webshop`). |
+| `commera/hooks.py` | present | `^builder_agent_workspace\s*=` | Bob reaches Commera through Builder's workspace hook (guide, tools, theme-page context), never through the deprecated hooks. |
+| `commera/hooks.py` | absent | `^builder_agent_tools\s*=` | The deprecated Builder hook runs the tools of a second, older registry: Builder warns and would offer them twice. |
 
 ### Build artifacts — mark the SOURCE, never the artifact
 
@@ -63,6 +74,7 @@ and the checker skips them because this table is headed `Artifact`, the only wor
 
 | Artifact | Produced by | Source that carries the marker |
 |---|---|---|
+| `commera/vendor/bwh_payments_core/**` | `pip download --no-deps --python-version 3.14 --only-binary=:all: bwh-payments-core==X`, unzipped here (recipe and version: `commera/vendor/bwh_payments_core/VENDORED.md`) | each `.py` carries the one marker line of the vendored copy; the only edits to the wheel's code are marked where they stand (`connectors/stripe/live.py`, `connectors/mpesa/gateway.py`) and `pyproject.toml` (the floor) |
 | `commera/public/commera/**`, `commera/www/commera.html` | `vite build` in `dashboard/` (`buildConfig.outDir`, `indexHtmlPath`), committed by `.github/workflows/build-frontend.yml` | `dashboard/vite.config.js` (marked: no sourcemaps) and `.gitignore` (marked: the ignores are commented out on purpose) |
 | `commera/public/plugin-host/**` | the `commera-shared-runtime` plugin of `dashboard/vite.config.js` | the same two files |
 | `commera/public/core_plugins/**` | `node core_plugins/build.js <app>`, run by `dashboard/buildPlugins.js` | `.gitignore` (marked) |

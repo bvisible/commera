@@ -33,6 +33,15 @@ from commera.plugin_events import (
 	get_order_snapshot,
 )
 from commera.shipping.shipment import get_shipment_sales_orders
+from commera.store_config import (
+	CURRENCY_SIGNS,
+	CURRENCY_TEXT_SYMBOLS,
+	IN_CLAUSE_CHUNK_SIZE,
+	clear_selling_currencies_cache,
+	get_selling_currencies,
+	get_store_company,
+	get_store_currency,
+)
 from commera.webshop_catalog import (
 	occasions,  # //// Neoffice — see filtered_products_query
 	promotion,  # //// Neoffice — see get_product_base_query
@@ -44,13 +53,9 @@ from commera.webshop_catalog import (
 )
 from commera.webshop_catalog import stock as webshop_stock  # //// Neoffice — see get_available_stocks
 
-# Ceiling for any IN (...) list this app sends to MariaDB/Postgres.
-IN_CLAUSE_CHUNK_SIZE = 1000
 # Grid sorts and filters on the card price: these need the price inside the grid query.
 PRICE_SORTS = ("price_low", "price_high", "discount")
 PRICE_FILTERS = ("has_discount", "min_price", "max_price")
-# Unicode 17 and 18 signs, newer than the Currency records. public/fonts/currency-signs draws them.
-CURRENCY_SIGNS = {"SAR": "\u20c1", "AED": "\u20c3"}
 
 
 # //// Neoffice — a bound typed in an address may be "inf", "nan" or "1e400", which SQL reads as a column name.
@@ -248,13 +253,31 @@ def get_product_list_qb_with_total(
 
 
 def set_card_prices(cards):
-	"""card_prices_query's columns on `cards`, aggregated over these products only."""
-	from commera.card_prices import card_prices_query, get_discount
+	"""card_prices_query's columns on `cards`, sharing memoize_public_rates() when active."""
+	from commera.card_prices import card_prices_query, get_card_price, get_discount
 	from commera.localization.market_prices import MarketPrices
 
 	if not cards:
 		return cards
 	prices = MarketPrices.current()
+	if getattr(frappe.local, "commera_public_rates_cache", None) is not None:
+		from commera.search.record_builder import sizes_for_variants
+
+		unsized = [card["name"] for card in cards if card.get("sizes") is None]
+		sizes_by_variant = sizes_for_variants(unsized) if unsized else {}
+		card_sizes = [
+			card["sizes"] if card.get("sizes") is not None else sizes_by_variant.get(card["name"], [])
+			for card in cards
+		]
+		item_codes = [size["item_code"] for sizes in card_sizes for size in sizes]
+		sale_rates, compare_at_rates = prices.get_base_rates(item_codes) if item_codes else ({}, {})
+		for card, sizes in zip(cards, card_sizes, strict=True):
+			size_rates = [
+				(sale_rates.get(size["item_code"]), compare_at_rates.get(size["item_code"])) for size in sizes
+			]
+			card.update(get_card_price(size_rates))
+		return cards
+
 	rows = card_prices_query(
 		prices.sale_price_list, prices.compare_at_price_list, [card["name"] for card in cards]
 	).run(as_dict=True)
@@ -616,18 +639,6 @@ def format_theme_css():
 	return frappe.get_cached_doc("Commera Settings", "Commera Settings").generate_theme_css()
 
 
-def get_store_company() -> str | None:
-	return frappe.get_cached_value("Commera Settings", "Commera Settings", "company") or (
-		frappe.defaults.get_global_default("company")
-	)
-
-
-def get_store_currency(company: str | None = None) -> str:
-	company = company or get_store_company()
-	currency = frappe.get_cached_value("Company", company, "default_currency") if company else None
-	return currency or frappe.defaults.get_global_default("currency")
-
-
 def get_currency_symbol(currency: str | None = None):
 	"""The symbol the storefront prints. None when Global Defaults hide the symbols, as fmt_money does."""
 	currency = currency or get_store_currency()
@@ -635,6 +646,8 @@ def get_currency_symbol(currency: str | None = None):
 		return ""
 	if currency in CURRENCY_SIGNS:
 		return CURRENCY_SIGNS[currency]
+	if currency in CURRENCY_TEXT_SYMBOLS:
+		return CURRENCY_TEXT_SYMBOLS[currency]
 	# A code needs a gap before the amount; a plain space collapses inside the flex price wrappers.
 	symbol = frappe.get_cached_value("Currency", currency, "symbol")
 	# //// Neoffice — the Swiss record's symbol is the code itself, and "CHF35.00" reads as one word.
@@ -653,24 +666,6 @@ def get_currency_symbols() -> dict[str, str]:
 	return {currency: get_currency_symbol(currency) for currency in get_selling_currencies()}
 
 
-def clear_selling_currencies_cache(*_args, **_kwargs):
-	from commera.storefront_cache import bump_prices_and_shop
-
-	bump_prices_and_shop()
-
-
-def get_selling_currencies() -> set[str]:
-	from commera.storefront_cache import get_epoch_cached
-
-	def _load() -> list[str]:
-		currencies = frappe.get_all(
-			"Price List", filters={"enabled": 1, "selling": 1}, pluck="currency", distinct=True
-		)
-		return sorted({*currencies, get_store_currency()})
-
-	return set(get_epoch_cached("selling_currencies", (), ("prices", "shop"), _load, ttl=300))
-
-
 def get_addresses(party=None, address_type="Billing"):
 	if not party:
 		party = get_party()
@@ -683,6 +678,7 @@ def format_addresses(addresses, address_type):
 		{
 			"name": address.name,
 			"title": address.address_title,
+			"recipient_name": address.get("recipient_name"),
 			"display": ", ".join(
 				[
 					part
@@ -1409,3 +1405,17 @@ def pick_product_covers(templates: list, options: list) -> dict:
 			(option.photo for option in options if option.template == template and option.photo), None
 		)
 	return covers
+
+
+def get_rows(doctype: str, fieldname: str, values: list, fields: list, filters: dict | None = None) -> dict:
+	"""Rows whose `fieldname` is one of `values`, grouped by that value, in IN (...) sized batches."""
+	grouped = {}
+	for chunk in create_batch(list(dict.fromkeys(values)), IN_CLAUSE_CHUNK_SIZE):
+		for row in frappe.get_all(
+			doctype,
+			filters={**(filters or {}), fieldname: ["in", chunk]},
+			fields=list(dict.fromkeys([fieldname, *fields])),
+			order_by="idx asc" if frappe.get_meta(doctype).istable else "creation asc",
+		):
+			grouped.setdefault(row[fieldname], []).append(row)
+	return grouped

@@ -21,6 +21,7 @@ export function productFromResponse(data) {
     description: data.description,
     collections: data.collections,
     category: data.category,
+    product_type: data.product_type, //// Neoffice — upstream's product page reads it; the field list moved here from ProductDetail.vue
     status: data.disabled ? 'archived' : isLive ? 'live' : 'draft',
     restock_level: data.restock_level,
     variants: data.variants,
@@ -30,6 +31,7 @@ export function productFromResponse(data) {
     can_edit_options: data.can_edit_options,
     recent_sales: data.recent_sales,
     website_item: data.website_item ?? null,
+    tax: data.tax, //// Neoffice — upstream's product page reads it; the field list moved here from ProductDetail.vue
   }
 }
 

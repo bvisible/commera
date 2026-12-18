@@ -1,11 +1,16 @@
 # Copyright (c) 2026, company@bwhstudios.com and contributors
 # For license information, please see license.txt
 
+from functools import partial
+from urllib.parse import quote
+
 import frappe
+from frappe.rate_limiter import rate_limit
 from frappe.utils import get_url
 
-from commera.api.admin.integrations import describe_integration, save_integration
+from commera.api.admin.integrations import describe_integration, save_integration, test_integration
 from commera.commera_payment_gateways.connectors import get_connector_class, get_connector_doctypes
+from commera.commera_payment_gateways.readiness import get_gateway_activity, get_mpesa_readiness
 from commera.commera_swiss_payments.accounting import wire_clearing_account  # //// Neoffice
 from commera.core import system_user_session  # //// Neoffice
 from commera.migrate import add_payment_mode
@@ -25,6 +30,12 @@ RETURN_PATHS = {
 	"declined_url": CHECKOUT_PATH,
 	"cancelled_url": CHECKOUT_PATH,
 }
+GATEWAY_EXTRAS = {
+	"Mpesa Gateway Settings": {
+		"verified_fields": ("consumer_key", "consumer_secret", "test_mode"),
+		"readiness": get_mpesa_readiness,
+	},
+}
 
 
 def add_gateway_payment_mode(integration):
@@ -36,25 +47,39 @@ def add_gateway_setup(integration):
 	# //// Neoffice — a Swiss provider's money goes to its own clearing account, not to the cash account.
 	wire_clearing_account(integration["label"])
 	add_gateway_payment_mode(integration)
-	add_return_urls(integration["settings_doctype"])
+	add_return_urls(integration["settings_doctype"], integration["label"])
 
 
-def get_return_urls(settings_doctype: str) -> dict:
+def get_return_urls(settings_doctype: str, label: str | None = None) -> dict:
 	meta = frappe.get_meta(settings_doctype)
-	return {fieldname: get_url(path) for fieldname, path in RETURN_PATHS.items() if meta.has_field(fieldname)}
+	defaults = {
+		fieldname: get_url(path) for fieldname, path in RETURN_PATHS.items() if meta.has_field(fieldname)
+	}
+	if label and meta.has_field("callback_url"):
+		defaults["callback_url"] = get_url(WEBHOOK_PATH.format(profile=quote(label, safe="")))
+	return defaults
 
 
-def add_return_urls(settings_doctype: str):
+def add_return_urls(settings_doctype: str, label: str | None = None):
 	settings = frappe.get_single(settings_doctype)
-	empty_urls = {
+	updates = {
 		fieldname: url
-		for fieldname, url in get_return_urls(settings_doctype).items()
+		for fieldname, url in get_return_urls(settings_doctype, label).items()
 		if not settings.get(fieldname)
 	}
-	if not empty_urls:
+	meta = frappe.get_meta(settings_doctype)
+	# Gateways that send their callback URL per request need a secret ready without manual webhook setup.
+	if (
+		meta.has_field("callback_url")
+		and meta.has_field("webhook_secret")
+		and not settings.get_password("webhook_secret", raise_exception=False)
+	):
+		updates["webhook_secret"] = frappe.generate_hash(length=32)
+
+	if not updates:
 		return
 
-	settings.update(empty_urls)
+	settings.update(updates)
 	settings.save()
 
 
@@ -65,6 +90,10 @@ def get_payment_registry():
 def get_payment_entry(settings_doctype: str) -> dict:
 	connector = get_connector_class(settings_doctype)
 	label = connector.label or settings_doctype
+	try:
+		has_callback_url = bool(frappe.get_meta(settings_doctype).has_field("callback_url"))
+	except frappe.DoesNotExistError:
+		has_callback_url = False
 	return {
 		"kind": "payment",
 		"slug": frappe.scrub(label),
@@ -75,10 +104,16 @@ def get_payment_entry(settings_doctype: str) -> dict:
 		"logo": connector.logo,
 		"profile_doctype": PROFILE_DOCTYPE,
 		"profile_settings_fieldname": PROFILE_SETTINGS_FIELDNAME,
-		# //// Neoffice — the Swiss gateways are called back on the payments app's webhooks, not on this one.
-		"webhook_path": WEBHOOK_PATH if getattr(connector, "commera_webhook", True) else None,
+		# //// Neoffice — the Swiss gateways are called back on the payments app's webhooks, not on this one;
+		# upstream's own rule (a gateway with a callback_url field sends it per request) still applies.
+		"webhook_path": None
+		if has_callback_url or not getattr(connector, "commera_webhook", True)
+		else WEBHOOK_PATH,
 		"on_enable": add_gateway_setup,
-		"field_defaults": get_return_urls,
+		"field_defaults": partial(get_return_urls, label=label),
+		"activity": partial(get_gateway_activity, label),
+		"offers_connection_test": True,
+		**GATEWAY_EXTRAS.get(settings_doctype, {}),
 	}
 
 
@@ -115,3 +150,12 @@ def save_payment_integration(slug: str, enabled: int | str, values: dict | str |
 	return save_integration(
 		get_payment_integration(slug), enabled, frappe.parse_json(values) if values else {}
 	)
+
+
+@frappe.whitelist(methods=["POST"])
+@rate_limit(limit=5, seconds=60)
+def test_payment_integration(slug: str, values: dict | str | None = None):
+	"""Test the typed keys with the gateway without saving them."""
+	frappe.only_for("System Manager")
+
+	return test_integration(get_payment_integration(slug), frappe.parse_json(values) if values else {})

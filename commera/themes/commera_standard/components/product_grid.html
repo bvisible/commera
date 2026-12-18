@@ -1,3 +1,4 @@
+{% from "components/macros/wholesale.html" import price_notice %}
 {% from "components/macros/transitions.html" import popover %}
 {% from "components/macros/icons.html" import icon, spinner %}{#- //// Neoffice — spinner: the next page loading. #}
 {% from "components/macros/pagination.html" import pagination %}
@@ -87,8 +88,9 @@
 {% if has_side and has_drawer %}
 <button type="button" data-filters-open @click="drawer = true" :aria-expanded="drawer" class="pill mt-6 gap-2 {{ 'lg:hidden' if flags.side }}">{{ icon("filters", "size-4") }}{{ _("Filters") }}</button>
 {% endif %}
-{#- //// Neoffice — the boxes show what the page shows, also after "back": a browser keeps them as left. #}
-<form id="listing-filters" action="{{ url('/products') | e }}" autocomplete="off" x-data="listing_filters" @submit.prevent="apply()" @input="mirror($event.target)" @change="apply()" @pageshow.window="$el.reset(); open = ''">
+{{ price_notice(get_b2b_context(), "mt-3") }}
+{#- //// Neoffice — the boxes show what the page shows, also after "back": a browser keeps them as left. Upstream's listing_path (a listing served at another address than /products) is the form's action. #}
+<form id="listing-filters" action="{{ (listing_path or url('/products')) | e }}" autocomplete="off" x-data="listing_filters" @submit.prevent="apply()" @input="mirror($event.target)" @change="apply()" @pageshow.window="$el.reset(); open = ''">
 	{# //// Neoffice — the theme escapes nothing by itself: the searched words come from the address. #}
 	{% if query %}<input type="hidden" name="search" value="{{ query | e }}">{% endif %}
 	{% if collection %}<input type="hidden" name="category" value="{{ collection.handle }}">{% endif %}
@@ -163,6 +165,8 @@
 	{% endif %}
 </form>
 
+{#- //// Neoffice — upstream draws nothing but the empty states when the page has no product (components/product_listing.html): the grid and its pagination only for a page that has some. #}
+{% if listing.products %}
 {#- //// Neoffice — with infinite scroll the next pages are added to this grid (storefront.js, listing_scroll). #}
 <div {% if infinite_scroll %}x-data="listing_scroll" data-infinite-scroll{% endif %}>
 {#- //// Neoffice — products per row, on a desktop (2 to 5) and on a phone (1 or 2), as the section says; a section saved before keeps its two on a phone. #}
@@ -176,6 +180,7 @@
 {% if infinite_scroll %}<div x-ref="end" class="flex justify-center">{{ spinner("busy", "size-6 text-ink-gray-6") }}</div>{% endif %}{#- //// Neoffice #}
 {{ pagination(listing.page, last_page, page_url) }}
 </div>{#- //// Neoffice — closes the infinite scroll wrapper #}
+{% endif %}{#- //// Neoffice — closes the page that has products #}
 {#- //// Neoffice — an empty list says so here, beside the filters (the section hands it over in empty_list_state). #}
 {% if not listing.products and empty_list_state is defined %}{{ empty_list_state }}{% endif %}
 </div>{#- //// Neoffice — closes the main column #}

@@ -15,7 +15,9 @@ from commera.sdk import catalog
 from commera.sdk.catalog import FACETS_CACHE_PREFIX
 from commera.shop_themes import theme_resolver
 from commera.shop_themes.render import render_themed_template
-from commera.tests.test_webshop_migration import MigrationCase
+
+# //// Neoffice — our M1-M5 test lives in test_webshop_catalog_migration.py (upstream owns test_webshop_migration.py).
+from commera.tests.test_webshop_catalog_migration import MigrationCase
 from commera.tests.webshop_catalog_support import IsolatedOnboarding
 from commera.utils import get_product_list
 from commera.webshop_catalog import listing, migration

@@ -5,11 +5,13 @@
 
 import unittest
 from types import SimpleNamespace
+from unittest.mock import patch  # //// Neoffice — the workspace tests stub a Builder turn
 
 import frappe
 
-from commera.builder_themes.agent_context import get_agent_context
-from commera.builder_themes.agent_tools import CHECK_PAGE
+# //// Neoffice — the legacy context and the page tools are tested beside the workspace.
+from commera.builder_themes.agent_context import get_agent_context, get_legacy_agent_context
+from commera.builder_themes.agent_tools import CHECK_PAGE, GET_BLOCK
 from commera.builder_themes.cards import get_card
 from commera.builder_themes.checks import check_page
 from commera.builder_themes.listing import Listing
@@ -28,7 +30,7 @@ from commera.builder_themes.pages import (
 )
 from commera.builder_themes.schema import CARD, MENU_LINK, PAGE_KEYS, ROOT_KEY, get_page_schema
 from commera.builder_themes.theme import create_builder_theme
-from commera.tests.builder_turns import hold_edits, make_turn, needs_the_page_workspace, offered
+from commera.tests.builder_turns import hold_edits, make_turn, offered
 from commera.tests.test_product_details import ProductDetailPriceTestCase
 
 THEME = "Test Checked Theme"
@@ -362,7 +364,6 @@ class TestThemePageChecks(ProductDetailPriceTestCase):
 
 
 @unittest.skipUnless(is_builder_installed(), "Frappe Builder is not installed on this site")
-@needs_the_page_workspace
 class TestBobChecksThemePages(ProductDetailPriceTestCase):
 	def setUp(self):
 		super().setUp()
@@ -376,7 +377,7 @@ class TestBobChecksThemePages(ProductDetailPriceTestCase):
 		return build_default_registry().get(CHECK_PAGE)
 
 	def check(self, page_type, root, **args):
-		return self.get_tool().handler(make_turn(self.pages[page_type], root), args)
+		return self.get_tool().handler(make_turn(self.pages[page_type], root).tool_context, args)
 
 	def save_draft(self, page_type, root):
 		frappe.db.set_value("Builder Page", self.pages[page_type], "draft_blocks", frappe.as_json([root]))
@@ -389,14 +390,14 @@ class TestBobChecksThemePages(ProductDetailPriceTestCase):
 
 	def test_a_chat_with_no_page_gets_the_tool_once_it_takes_a_theme_page(self):
 		turn = make_turn()
-		turn.workspace.take(turn, self.pages[HOME])
+		turn.workspace.take(turn.tool_context, self.pages[HOME])
 		self.assertIn(CHECK_PAGE, offered(turn))
 		turn.workspace.close(turn)
 
 	def test_bob_calls_the_tool_through_the_turn(self):
 		self.save_draft(PRODUCT_DETAIL, product_page())
 		turn = make_turn(self.pages[PRODUCT_DETAIL], product_page())
-		reply = turn.run_op({"tool_name": CHECK_PAGE, "args": {}}, {})
+		reply = turn.run_op({"tool_name": CHECK_PAGE, "args": {}})
 		self.assertEqual(reply, "OK: the Product Detail page passes Commera's checks.")
 
 	def test_a_chat_with_no_page_is_told_nothing_about_themes(self):
@@ -404,6 +405,76 @@ class TestBobChecksThemePages(ProductDetailPriceTestCase):
 
 	def test_bob_is_told_to_check_before_it_finishes(self):
 		self.assertIn(f"call {CHECK_PAGE}", get_agent_context(self.pages[HOME]))
+
+	def test_bob_is_told_not_to_publish_empty_pages_or_assume_the_theme_is_live(self):
+		guide = get_agent_context(self.pages[HOME])
+		self.assertIn("Never publish an empty theme page", guide)
+		self.assertIn("does not activate a draft theme", guide)
+
+	def test_commera_workspace_provides_tools_and_supports_the_plugin_home(self):
+		from builder.ai.agent.page.workspace import PageWorkspace
+		from builder.ai.agent.registry import build_default_registry
+		from builder.ai.agent.workspace import get_installed_workspaces, get_workspace_class
+
+		from commera.builder_themes.agent_workspace import CommeraWorkspace
+
+		self.assertEqual(frappe.get_hooks("builder_agent_tools", app_name="commera"), [])
+		self.assertIn(CommeraWorkspace, get_installed_workspaces())
+		self.assertTrue(issubclass(CommeraWorkspace, PageWorkspace))
+
+		registry = build_default_registry()
+		self.assertIsNotNone(registry.get(CHECK_PAGE))
+		self.assertIsNotNone(registry.get(GET_BLOCK))
+
+		if existing := frappe.db.get_value("Builder Plugin", {"plugin": "bwhtech/commera"}, "name"):
+			frappe.db.set_value("Builder Plugin", existing, {"enabled": 1, "source_app": "commera"})
+		else:
+			frappe.get_doc(
+				{
+					"doctype": "Builder Plugin",
+					"plugin": "bwhtech/commera",
+					"source": "App",
+					"source_app": "commera",
+					"enabled": 1,
+					"version": "1.0.0",
+				}
+			).insert()
+		self.assertIs(get_workspace_class("bwhtech/commera"), CommeraWorkspace)
+
+	# //// Neoffice — Builder's final workspace contract: a static guide in the system prompt, the theme text per page.
+	def test_the_guide_is_in_bobs_system_prompt_once_and_holds_no_site_data(self):
+		from builder.ai.agent.workspace import get_app_guides
+
+		from commera.builder_themes.agent_workspace import CommeraWorkspace
+
+		self.assertIn(CommeraWorkspace.guide, get_app_guides())
+		self.assertEqual(make_turn(self.pages[HOME]).system_prompt.count(CommeraWorkspace.guide), 1)
+		self.assertIn(CHECK_PAGE, CommeraWorkspace.guide)
+		self.assertNotIn(self.pages[HOME], CommeraWorkspace.guide)
+		self.assertNotIn('"commera"', CommeraWorkspace.guide)
+
+	# //// Neoffice — the same contract: the theme text is the workspace's page context, for a theme page only.
+	def test_the_workspace_tells_the_theme_text_for_a_theme_page_and_nothing_for_another(self):
+		from commera.builder_themes.agent_workspace import CommeraWorkspace
+
+		other = frappe.get_doc({"doctype": "Builder Page", "page_title": "Not a theme page"}).insert()
+
+		self.assertEqual(
+			CommeraWorkspace.get_page_context(self.pages[HOME]), get_agent_context(self.pages[HOME])
+		)
+		self.assertIsNone(CommeraWorkspace.get_page_context(other.name))
+
+	def test_guide_context_runs_once_and_legacy_hook_falls_back_on_older_builder(self):
+		from builder.ai.agent.context import GuideContext
+
+		expected = get_agent_context(self.pages[HOME])
+		guide = GuideContext(self.pages[HOME]).text(make_turn(self.pages[HOME]))
+		self.assertEqual(guide.count(expected), 1)
+		self.assertEqual(GuideContext(None).text(make_turn()), "")
+		self.assertIsNone(get_legacy_agent_context(self.pages[HOME]))
+
+		with patch("commera.builder_themes.agent_context.importlib.util.find_spec", return_value=None):
+			self.assertEqual(get_legacy_agent_context(self.pages[HOME]), expected)
 
 	def test_the_tool_checks_this_turns_edits_not_the_saved_page(self):
 		self.save_draft(PRODUCT_DETAIL, product_page())
@@ -421,7 +492,7 @@ class TestBobChecksThemePages(ProductDetailPriceTestCase):
 		listing = self.pages[PRODUCT_LISTING]
 		turn = make_turn(self.pages[HOME], block("div"))
 		hold_edits(turn, listing, listing_page())
-		reply = self.get_tool().handler(turn, {"page": listing})
+		reply = self.get_tool().handler(turn.tool_context, {"page": listing})
 		self.assertEqual(reply, "OK: the Product Listing page passes Commera's checks.")
 
 	def test_warnings_alone_do_not_fail(self):

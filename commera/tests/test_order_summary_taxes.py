@@ -4,7 +4,7 @@
 import frappe
 from frappe.tests import IntegrationTestCase
 
-from commera.api.shipping import get_charge_lines
+from commera.cart_charges import get_charge_lines
 from commera.notifications import get_order_totals
 
 

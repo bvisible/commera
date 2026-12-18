@@ -4,7 +4,7 @@ from frappe.utils.data import add_days, today
 from commera.api.payments import generate_quotation_for_cart, update_quotation_address
 from commera.commera_ecommerce.doctype.commera_cart.commera_cart import get_session_cart
 from commera.commera_ecommerce.doctype.commera_market.commera_market import get_country_code
-from commera.core import _get_cart_quotation, get_party
+from commera.core import get_cart_quotation, get_party
 from commera.localization import pin_localization, resolve
 from commera.tests.test_market_taxes import TEMPLATE_DOCTYPE, MarketTaxTestCase
 from commera.tests.test_markets import UAE
@@ -25,7 +25,7 @@ class TestCartTaxRules(MarketTaxTestCase):
 		self.set_market_template(self.make_template(10))
 		self.quote_in_store()
 		update_quotation_address(self.new_address(self.store_country))
-		home = _get_cart_quotation().customer_address
+		home = get_cart_quotation().customer_address
 		with self.in_market():
 			generate_quotation_for_cart({})
 			update_quotation_address(self.new_address(UAE))
@@ -33,7 +33,7 @@ class TestCartTaxRules(MarketTaxTestCase):
 		generate_quotation_for_cart({})
 		update_quotation_address(self.saved_address(home))
 
-		quotation = _get_cart_quotation()
+		quotation = get_cart_quotation()
 		self.assertEqual(quotation.taxes_and_charges, self.vat)
 		self.assertEqual(self.get_taxes(quotation), [("VAT 15%", 12)])
 		self.assertEqual(quotation.grand_total, 92)
@@ -57,7 +57,7 @@ class TestCartTaxRules(MarketTaxTestCase):
 
 		update_quotation_address(self.new_address(OTHER_COUNTRY))
 
-		quotation = _get_cart_quotation()
+		quotation = get_cart_quotation()
 		self.assertEqual((quotation.taxes_and_charges, self.get_taxes(quotation)), (None, []))
 		self.assertEqual(quotation.grand_total, 80)
 
@@ -158,16 +158,17 @@ class TestCartTaxRules(MarketTaxTestCase):
 		item.save(ignore_permissions=True)
 		self.quote_in_store()
 		update_quotation_address(self.new_address(self.store_country))
-		home = _get_cart_quotation().customer_address
+		# //// Neoffice — upstream renamed _get_cart_quotation to get_cart_quotation.
+		home = get_cart_quotation().customer_address
 		update_quotation_address(self.new_address(OTHER_COUNTRY))
-		away = _get_cart_quotation().customer_address
+		away = get_cart_quotation().customer_address
 		frappe.db.set_value("Address", away, "tax_category", abroad)
 		update_quotation_address(self.saved_address(away))
-		self.assertEqual(_get_cart_quotation().tax_category, abroad)
+		self.assertEqual(get_cart_quotation().tax_category, abroad)  # //// Neoffice
 
 		update_quotation_address(self.saved_address(home))
 
-		quotation = _get_cart_quotation()
+		quotation = get_cart_quotation()  # //// Neoffice
 		self.assertFalse(quotation.tax_category)
 		self.assertEqual(
 			(quotation.items[0].item_tax_template, quotation.taxes_and_charges, quotation.grand_total),

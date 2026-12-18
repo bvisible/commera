@@ -1,1 +1,0 @@
-import{t as e}from"./translation-CcWOXUr4.js";import{t}from"./confirmDialog-CROW7RtE.js";function n(n,r,i=e(`Leave`,null,`Leave the page`)){return t({title:n,message:r,confirmLabel:i,cancelLabel:e(`Keep editing`)})}export{n as t};

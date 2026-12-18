@@ -165,7 +165,20 @@ class TestMenuEditing(CommeraMenuTestCase):
 		self.assertEqual([child["label"] for child in tree[0]["children"]], ["Clothing", "Dresses"])
 		self.assertEqual(menus.get_type_change_preview(menu, FOOTER)["entries_to_move"], 0)
 
-	# //// Neoffice — the shop's places take menus of the site
+	def test_a_slot_holds_only_a_top_level_menu_of_its_own_type(self):
+		footer = self.make_menu(FOOTER)
+		entry = self.add(self.make_menu(HEADER), "Tab")["name"]
+		settings = frappe.get_doc(THEME_SETTINGS)
+		for menu in (footer, entry):
+			settings.header_menu = menu
+			self.assertRaises(frappe.ValidationError, settings.save)
+
+		# A menu stored in the wrong slot before this check is still live, so it keeps its type.
+		frappe.db.set_single_value(THEME_SETTINGS, "header_menu", footer)
+		self.reset_caches()
+		self.assertRaises(frappe.ValidationError, menus.set_menu_type, footer, HEADER)
+
+	# //// Neoffice — the shop's places take menus of the site: a spare menu is the only kind left to delete here
 	def test_a_spare_menu_is_deleted_with_its_entries(self):
 		spare = self.make_menu()
 		self.add(spare, "Tab")

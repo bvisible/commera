@@ -338,7 +338,9 @@ def _sqlite_search():
 	# Classes already imported (Raven, Helpdesk...) extend the native base: move them onto the copy, so one base serves
 	# every search class, whatever the import order.
 	for search_class in native.SQLiteSearch.__subclasses__():
-		search_class.__bases__ = tuple(module.SQLiteSearch if base is native.SQLiteSearch else base for base in search_class.__bases__)
+		search_class.__bases__ = tuple(
+			module.SQLiteSearch if base is native.SQLiteSearch else base for base in search_class.__bases__
+		)
 	frappe.search.sqlite_search = module
 
 

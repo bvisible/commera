@@ -1,4 +1,6 @@
-import frappe  # //// Neoffice
+import frappe  # //// Neoffice — the asset prefix below reads the Frappe version (Frappe 15 serves assets without /assets/)
+
+from commera.sdk.events import build_commera_events_hook
 
 app_name = "commera"
 app_title = "Commera"
@@ -32,6 +34,9 @@ before_request = [
 	# //// Neoffice — the website's own search lists the categories of a shop closed to visitors (storefront_access.py)
 	"commera.storefront_access.install_site_search_guard",
 	"commera.localization.routing.localize_request",
+]
+after_request = [
+	"commera.search.engine_cache.close_search_engine",
 ]
 before_job = ["commera.item_price_guard.install_guard"]
 # Frappe runs auth_hooks after its API key and OAuth checks, so a storefront API call knows its user.
@@ -87,10 +92,13 @@ page_renderer = [
 	"commera.commera_swiss_payments.return_page.ReturnPageRenderer",
 ]
 
-# Frappe Builder hooks (read only when Builder is installed): data and agent instructions for theme pages.
+# Frappe Builder hooks (read only when Builder is installed): data and agent workspace for theme pages.
 builder_page_data = ["commera.builder_themes.page_data.get_page_data"]
-builder_agent_context = ["commera.builder_themes.agent_context.get_agent_context"]
-builder_agent_tools = ["commera.builder_themes.agent_tools.get_tools"]
+# //// Neoffice — bwhtech/commera#837 (open upstream): Bob's tools and guide through a workspace, as Builder asks since it
+# //// deprecated builder_agent_tools and builder_agent_context. To remove when upstream merges a workspace of its own.
+builder_agent_workspace = "commera.builder_themes.agent_workspace.CommeraWorkspace"
+# Fallback for Builder v1.40.x before builder_agent_workspace; drop once pyproject raises the builder floor.
+builder_agent_context = ["commera.builder_themes.agent_context.get_legacy_agent_context"]
 # The theme bar in the Builder editor. `bench build` builds it into public/builder_plugins/builder_plugin.
 builder_plugins = ["builder_plugin"]
 
@@ -102,6 +110,7 @@ clear_cache = [
 	"commera.storefront_plugins.clear_storefront_plugin_cache",
 	"commera.base_prices.clear_base_prices_cache",
 	"commera.storefront_cache.clear_all_storefront_caches",
+	"commera.search.sqlite_product_search.clear_sqlite_meta_cache",
 ]
 
 # Without this, records of a custom doctype never import on migrate (frappe/model/sync.py).
@@ -120,10 +129,18 @@ doctype_js = {
 	"Commera Settings": ["public/js/extends/seo_listing.js"],
 }
 
+# //// Neoffice — upstream switches Webshop off on the site when Commera is installed (before_install =
+# //// "commera.webshop_migration.switch_off_webshop"). Every instance of the fleet carries the same apps, and a
+# //// client keeps Webshop until its own move to Commera is decided: installing Commera must never remove it.
+# //// The function stays (its tests and the migration command use it). To remove when every shop runs Commera.
 after_install = ["commera.migrate.after_install", "commera.cloud.link.queue_initial_link"]
+extend_bootinfo = "commera.cloud.link.queue_link_on_boot"
 
 after_migrate = "commera.migrate.after_migrate"
-before_uninstall = "commera.customizations.delete_customizations"
+before_uninstall = [
+	"commera.customizations.delete_customizations",
+	"commera.roles.remove_commera_permissions",
+]
 after_app_install = [
 	"commera.storefront_plugins.sync_storefront_apps",
 	"commera.shipping.providers.validate_providers",
@@ -209,6 +226,7 @@ commera_hooks = {
 		"Stripe Gateway Settings",
 		"Telr Gateway Settings",
 		"Tabby Gateway Settings",
+		"Mpesa Gateway Settings",
 		# //// Neoffice — the Swiss gateways of the payments app (commera_swiss_payments)
 		"Payrexx Gateway Settings",
 		"Wallee Gateway Settings",
@@ -229,38 +247,7 @@ setup_wizard_complete = [
 ]
 
 # Commera Webhooks: the handler counts only while an enabled webhook subscribes to the event.
-commera_events = {
-	event: ["commera.webhooks.deliver"]
-	+ (
-		["commera.notifications.send"]
-		if event
-		in (
-			"order_placed",
-			"order_cancelled",
-			"order_shipment_dispatched",
-			"order_delivered",
-			"order_refunded",
-			"order_returned",
-		)
-		else []
-	)
-	for event in (
-		"order_placed",
-		"order_paid",
-		"order_cancelled",
-		"order_refunded",
-		"order_fulfilled",
-		"order_shipment_dispatched",
-		"order_delivered",
-		"order_returned",
-		"order_updated",
-		"product_updated",
-		"inventory_changed",
-		"collection_updated",
-		"page_updated",
-		"menu_updated",
-	)
-}
+commera_events = build_commera_events_hook()
 
 
 doc_events = {
@@ -272,6 +259,12 @@ doc_events = {
 		"validate": "commera.localization.redirect_rules.canonicalize_redirect_targets",
 		"on_update": "commera.storefront_cache.bump_shop",
 	},
+	"Company": {
+		"on_update": "commera.storefront_cache.bump_shop",
+	},
+	"System Settings": {
+		"on_update": "commera.storefront_cache.bump_shop",
+	},
 	"User": {
 		"before_insert": "commera.utils.prevent_welcome_email",
 	},
@@ -281,6 +274,9 @@ doc_events = {
 		"validate": "commera.webshop_catalog.website_items.keep_store_address",
 		"on_update": "commera.webshop_catalog.follow.on_website_item_change",
 		"on_trash": "commera.webshop_catalog.follow.on_website_item_change",
+	},
+	"Address": {
+		"validate": "commera.core.validate_address_links",
 	},
 	"Item Group": {
 		# //// Neoffice — a category made from the dashboard is on the shop (webshop_catalog/category_pages.py).
@@ -334,19 +330,19 @@ doc_events = {
 	"Commera Settings": {
 		"on_update": [
 			"commera.plugin_events.on_menu_change",
-			"commera.utils.clear_selling_currencies_cache",
+			"commera.store_config.clear_selling_currencies_cache",
 			"commera.storefront_cache.bump_prices_and_shop",
 		]
 	},
 	"Price List": {
 		"validate": "commera.doc_events.price_list.validate",
 		"on_update": [
-			"commera.utils.clear_selling_currencies_cache",
-			"commera.storefront_cache.bump_prices",
+			"commera.store_config.clear_selling_currencies_cache",
+			"commera.storefront_cache.bump_prices_and_shop",
 		],
 		"on_trash": [
-			"commera.utils.clear_selling_currencies_cache",
-			"commera.storefront_cache.bump_prices",
+			"commera.store_config.clear_selling_currencies_cache",
+			"commera.storefront_cache.bump_prices_and_shop",
 		],
 		"after_rename": [
 			"commera.search.price_sync.on_price_list_rename",
@@ -394,6 +390,8 @@ doc_events = {
 	},
 	"Sales Taxes and Charges Template": {
 		"validate": "commera.localization.market_setup.validate_tax_template",
+		"on_update": "commera.storefront_cache.bump_prices_and_shop",
+		"on_trash": "commera.storefront_cache.bump_prices_and_shop",
 	},
 	"Shipping Rule": {
 		"validate": ["commera.localization.market_setup.validate_shipping_rule"],
@@ -408,7 +406,7 @@ doc_events = {
 		],
 	},
 	"Gateway Payment Request": {
-		"on_update": "commera.api.payment_hooks.on_payment_request_update",
+		"on_update": "commera.doc_events.payment_request.on_payment_request_update",
 	},
 	# //// Neoffice — a refund the provider confirms or gives up later is told to the shop (commera/refunds.py)
 	"Gateway Refund": {
@@ -423,7 +421,9 @@ doc_events = {
 		"validate": [
 			"commera.discounts.pricing.apply_code_discounts",
 			"commera.paid_checkout.restore_accepted_addresses",
+			"commera.taxes.business.validate_identity_fields",
 		],
+		"on_late_payment": "commera.commera_payment_gateways.late_payments.notify_store_owners",
 	},
 	"Sales Order": {
 		"before_insert": [
@@ -433,10 +433,14 @@ doc_events = {
 			"commera.commera_loyalty.points_orders.prepare_order",  # //// Neoffice
 		],
 		"before_change": "commera.commera_loyalty.points_orders.follow_closing",  # //// Neoffice — points
-		"before_validate": "commera.discounts.pricing.remove_code_discounts",
+		"before_validate": [
+			"commera.discounts.pricing.remove_code_discounts",
+			"commera.taxes.business.attach_on_confirmation",
+		],
 		"validate": [
 			"commera.discounts.pricing.apply_code_discounts",
 			"commera.paid_checkout.restore_accepted_addresses",
+			"commera.taxes.business.validate_identity_fields",
 		],
 		"after_insert": "commera.discounts.usage.record_uses_on_placement",  # //// Neoffice
 		"on_submit": [
@@ -446,6 +450,7 @@ doc_events = {
 			"commera.utils.update_so_status_from_related_doc",
 			"commera.plugin_events.on_sales_order_stock_reservation",
 			"commera.storefront_cache.bump_stock",
+			"commera.order_confirmation.on_sales_order_submit",
 		],
 		"on_cancel": [
 			"commera.utils.update_so_status_from_related_doc",
@@ -466,6 +471,7 @@ doc_events = {
 			"commera.doc_events.sales_order.on_trash",
 			"commera.discounts.usage.release_discount_uses",  # //// Neoffice — a placed draft is deleted
 		],
+		"on_late_payment": "commera.commera_payment_gateways.late_payments.notify_store_owners",
 	},
 	# //// Neoffice — a cancelled journal of a gift card gives the card its balance back (commera_loyalty)
 	"Journal Entry": {"on_cancel": "commera.commera_loyalty.orders.give_back_for_journal"},
@@ -663,9 +669,6 @@ doc_events = {
 		"on_update": "commera.storefront_cache.bump_catalog",
 		"on_trash": "commera.storefront_cache.bump_catalog",
 	},
-	"Summer Theme Settings": {
-		"on_update": "commera.storefront_cache.bump_theme",
-	},
 	"Shop Default Theme Settings": {
 		"on_update": "commera.storefront_cache.bump_theme",
 	},
@@ -679,6 +682,7 @@ doc_events = {
 	},
 	"Sales Invoice": {
 		"before_mapping": "commera.item_price_guard.refuse_cart_quotation_invoice",
+		"after_mapping": "commera.taxes.business.copy_pickup_gst_on_mapping",
 		"before_insert": "commera.naming.set_return_series",
 		# //// Neoffice — the invoice of an account order takes its payment terms (commera_b2b)
 		"before_validate": [
@@ -686,10 +690,12 @@ doc_events = {
 			"commera.commera_b2b.offline.take_order_terms",
 			"commera.commera_loyalty.orders.take_card_advance",  # //// Neoffice — the gift card's journal
 			"commera.commera_loyalty.points_orders.redeem_on_invoice",  # //// Neoffice — ERPNext books the points
+			"commera.taxes.business.preserve_invoice_pickup_gst",
 		],
 		"validate": [
 			"commera.discounts.pricing.apply_code_discounts",
 			"commera.paid_checkout.restore_accepted_addresses",
+			"commera.taxes.business.validate_identity_fields",
 		],
 		"on_submit": [
 			"commera.discounts.usage.record_uses_on_invoice",  # //// Neoffice — a sale billed at the desk or at the till
@@ -755,6 +761,7 @@ jinja = {
 		# //// Neoffice — the shop account's menu (account_menu.py)
 		"commera.account_menu.get_account_menu",
 		"commera.analytics.ai_referrers.get_ai_assistant_sources",
+		"commera.b2b.settings.get_b2b_context",
 		"commera.branding.get_brand_assets",
 		# //// Neoffice — the gift card's page and the account's list of cards (commera_loyalty).
 		"commera.commera_loyalty.product.get_gift_card_offer",
@@ -772,6 +779,7 @@ jinja = {
 		"commera.localization.switch_url",
 		"commera.localization.url",
 		"commera.print_views.get_commera_print_view",
+		"commera.taxes.get_store_tax_context",
 		"commera.utils.format_theme_css",
 		"commera.utils.get_currency_symbol",
 		"commera.search.result_card.get_search_result_fields",
@@ -790,6 +798,7 @@ jinja = {
 		"commera.shop_themes.jinja_helpers.shop_theme_asset_url",
 		"commera.shop_themes.jinja_helpers.shop_theme_config",
 		"commera.shop_themes.jinja_helpers.format_shop_theme_css",
+		"commera.shop_themes.jinja_helpers.get_theme_editor_url",
 		"commera.shop_themes.sections.render_layout",
 		"commera.shop_themes.storefront_header.render_storefront_header",
 		"commera.storefront_plugins.format_plugin_includes",
@@ -846,7 +855,7 @@ add_to_apps_screen = [
 		"logo": "/assets/commera/images/commera.svg",
 		"title": "Commera",
 		"route": "/commera",
-		"has_permission": "commera.api.permission.has_app_permission",
+		"has_permission": "commera.roles.has_app_permission",
 	}
 ]
 
@@ -957,6 +966,7 @@ has_permission = {
 
 
 extend_doctype_class = {
+	"Payment Entry": ["commera.doc_events.payment_entry.OrderPaymentEntry"],
 	"Shipping Rule": ["commera.shipping.shipping_rule.StoreShippingRule"],
 }
 
@@ -997,6 +1007,9 @@ extend_doctype_class = {
 
 before_tests = "commera.install.before_tests"
 
+# Run after a store order is confirmed and committed. Each gets the Sales Order name.
+commera_order_confirmed = ["commera.taxes.verification.schedule_gstin_check"]
+
 # Overriding Methods
 # ------------------------------
 
@@ -1005,8 +1018,6 @@ override_whitelisted_methods = {
 	"webshop.webshop.quick_order.api.add_lines": "commera.quick_order.add_lines",
 	# Carriers set up before the move still post to the bwh_shipping URL; drop once they use the new one.
 	"bwh_shipping.bwh_shipping.webhook.handle": "commera.shipping.webhook.handle",
-	# Gateway dashboards set up before the move still post to the bwh_payments URL.
-	"bwh_payments.bwh_payments.webhook.handle": "commera.commera_payment_gateways.api.handle_webhook",
 }
 #
 # each overriding function accepts a `data` argument;
@@ -1077,6 +1088,9 @@ scheduler_events = {
 	},
 	"hourly": [
 		"commera.plugin_events.sweep_missed_cod_payments",
+	],
+	# Per-site hash offset avoids every site on a shared Frappe Cloud server hitting the exchange at :00.
+	"hourly_maintenance": [
 		"commera.cloud.link.queue_link_if_pending",
 	],
 	# Long queue, not the short one: sync_status() is a gateway round-trip per pending request, so a

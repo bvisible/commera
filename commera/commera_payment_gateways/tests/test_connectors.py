@@ -12,6 +12,7 @@ GATEWAY_SETTINGS = [
 	"Stripe Gateway Settings",
 	"Telr Gateway Settings",
 	"Tabby Gateway Settings",
+	"Mpesa Gateway Settings",
 	# //// Neoffice — the Swiss gateways of the payments app
 	"Payrexx Gateway Settings",
 	"Wallee Gateway Settings",
@@ -23,7 +24,7 @@ GATEWAY_SETTINGS = [
 
 
 class TestPaymentConnectors(IntegrationTestCase):
-	def test_commera_offers_its_four_gateways(self):  # //// Neoffice — nine with the Swiss and offline ones
+	def test_commera_offers_its_built_in_gateways(self):  # //// Neoffice — plus the Swiss and offline ones
 		self.assertEqual(connectors.get_connector_doctypes(), GATEWAY_SETTINGS)
 
 	def test_each_single_declares_every_field_its_connector_reads(self):

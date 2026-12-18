@@ -8,7 +8,9 @@ from frappe.utils import now
 from commera.api.admin.orders import get_orders, is_webshop_order
 from commera.commera_ecommerce.customizations import CUSTOM_FIELDS
 from commera.order_access import get_shopper_order_condition
-from commera.tests.test_webshop_migration import MigrationCase
+
+# //// Neoffice — our M1-M5 test lives in test_webshop_catalog_migration.py (upstream owns test_webshop_migration.py).
+from commera.tests.test_webshop_catalog_migration import MigrationCase
 from commera.webshop_catalog import migration
 
 SHOPPER = "zz-old-shopper@example.com"

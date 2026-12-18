@@ -1,1 +1,0 @@
-var e={"Last 7 days":1,"Last 30 days":1,"Last 12 months":12,"All time":36};function t(t){return e[t]??e[`Last 12 months`]}function n(e,...t){return e.some(e=>t.some(t=>Number(e[t])>0))}export{t as n,n as t};

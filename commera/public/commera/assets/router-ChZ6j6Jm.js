@@ -1,0 +1,1 @@
+export{Lt as router}from"./app-0v_ecIG3.js";

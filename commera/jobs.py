@@ -211,37 +211,44 @@ def sync_pending_gateway_payments(oldest_hours: int = 6, newest_minutes: int = 1
 	# //// Neoffice — past six hours the daily run below still asks, for a week; then it is manual.
 	# delete_old_draft_quotations keeps the draft cart of a Pending request, so it can still be ordered.
 	now = now_datetime()
+	# Upper bound skips requests too new to have settled - the shopper is likely still on the gateway.
+	# //// Neoffice — the window of this run (parameters above).
+	window = ("between", [add_to_date(now, hours=-oldest_hours), add_to_date(now, minutes=-newest_minutes)])
+	# Oldest money first: those are the requests closest to losing the draft cart they point at.
 	pending_requests = frappe.get_all(
 		"Gateway Payment Request",
-		filters={
-			"status": "Pending",
-			# Upper bound skips requests too new to have settled - the shopper is likely still on the gateway.
-			# //// Neoffice — the window of this run.
-			"creation": (
-				"between",
-				[add_to_date(now, hours=-oldest_hours), add_to_date(now, minutes=-newest_minutes)],
-			),
-		},
-		# Oldest money first: those are the requests closest to losing the draft cart they point at.
+		filters={"status": "Pending", "creation": window},
 		order_by="creation asc",
 		pluck="name",
 	)
-
 	for payment_request in pending_requests:
-		# Savepoint, not a bare rollback: a full rollback would discard every order the sweep already placed.
-		savepoint = f"sweep_{payment_request}"
-		try:
-			frappe.db.savepoint(savepoint)
-			frappe.get_doc("Gateway Payment Request", payment_request).sync_status()
-			frappe.db.commit()
-		except Exception:
-			frappe.db.rollback(save_point=savepoint)
-			frappe.log_error(
-				title="Pending gateway payment sweep failed",
-				reference_doctype="Gateway Payment Request",
-				reference_name=payment_request,
-			)
-			frappe.db.commit()
+		sweep_payment_request(payment_request, "sync_status")
+
+	# An unconfirmed request expired while the gateway still said processing; it may settle later.
+	unconfirmed_requests = frappe.get_all(
+		"Gateway Payment Request",
+		filters={"status": "Expired", "status_reason_code": "unconfirmed", "creation": window},
+		pluck="name",
+	)
+	for payment_request in unconfirmed_requests:
+		sweep_payment_request(payment_request, "record_late_payment")
+
+
+def sweep_payment_request(payment_request: str, method: str):
+	# Savepoint, not a bare rollback: a full rollback would discard every order the sweep already placed.
+	savepoint = f"sweep_{payment_request}"
+	try:
+		frappe.db.savepoint(savepoint)
+		getattr(frappe.get_doc("Gateway Payment Request", payment_request), method)()
+		frappe.db.commit()
+	except Exception:
+		frappe.db.rollback(save_point=savepoint)
+		frappe.log_error(
+			title="Pending gateway payment sweep failed",
+			reference_doctype="Gateway Payment Request",
+			reference_name=payment_request,
+		)
+		frappe.db.commit()
 
 
 # //// Neoffice — a payment confirmed after six hours (TWINT, bank transfer) is still ordered, for a week.

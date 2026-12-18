@@ -1,4 +1,4 @@
-# //// Neoffice — vendored copy of bwh-payments-core 0.1.1 (MIT); see VENDORED.md. To remove when the fleet runs Python 3.14.
+# //// Neoffice — vendored copy of bwh-payments-core 0.2.1 (MIT); see VENDORED.md. To remove when the fleet runs Python 3.14.
 from pydantic import BaseModel, ConfigDict, model_validator
 
 
@@ -22,6 +22,16 @@ class RefundResult(GatewayResult):
 	amount: float | None = None
 
 
+class PaymentResult(GatewayResult):
+	"""A payment status with the gateway's reason. Only `status` is always set."""
+
+	status: str
+	reason_code: str | None = None
+	gateway_code: str | None = None
+	gateway_message: str | None = None
+	transaction_ref: str | None = None
+
+
 class WebhookEvent(GatewayResult):
 	"""A payment event carries `session_id`; a refund event carries `refund_id` instead.
 
@@ -38,6 +48,12 @@ class WebhookEvent(GatewayResult):
 	refund_amount: float | None = None
 	# The settled payment's id, which finds the request for a refund raised outside this app.
 	transaction_ref: str | None = None
+	# When the gateway echoes a signed request name, webhook handling verifies it matches the matched row.
+	reference: str | None = None
+	# Why a payment did not complete, as in PaymentResult.
+	reason_code: str | None = None
+	gateway_code: str | None = None
+	gateway_message: str | None = None
 
 	@model_validator(mode="after")
 	def require_session_or_refund(self):

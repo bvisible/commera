@@ -10,7 +10,7 @@ from frappe.tests import IntegrationTestCase
 from frappe.utils.data import flt
 
 from commera.api.payments import CheckoutPriceChangedError, validate_delivery_available
-from commera.api.shipping import (
+from commera.cart_charges import (
 	apply_delivery_option,
 	drop_undeliverable_shipping_rule,
 	find_option,
@@ -499,8 +499,8 @@ class TestRuleTheErpRefusesToPrice(unittest.TestCase):
 
 	def test_the_cart_of_the_store_rule_is_not_payable(self):
 		with (
-			patch("commera.api.shipping.has_fee_vat", return_value=True),
-			patch("commera.api.shipping.get_store_shipping_rule", return_value=self.rule.name),
+			patch("commera.cart_charges.has_fee_vat", return_value=True),
+			patch("commera.cart_charges.get_store_shipping_rule", return_value=self.rule.name),
 			patch.object(frappe, "get_cached_doc", return_value=self.rule),
 		):
 			self.assertTrue(is_delivery_unavailable(self.quotation))

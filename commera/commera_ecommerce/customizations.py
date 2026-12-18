@@ -1,5 +1,4 @@
 CUSTOM_FIELDS = {
-	# //// Neoffice — which customers a guest checkout made: only those may a later guest reach (core.py).
 	# //// Neoffice — what an attribute is in the shop, said on the attribute (option_kinds.py): its name says nothing.
 	"Item Attribute": [
 		{
@@ -11,6 +10,15 @@ CUSTOM_FIELDS = {
 			"description": "Colours show as dots and swatches. Sizes make no product page of their own.",
 		}
 	],
+	"Address": [
+		{
+			"fieldname": "custom_store_location",
+			"fieldtype": "Geolocation",
+			"label": "Store Location",
+			"insert_after": "disabled",
+		}
+	],
+	# //// Neoffice — which customers a guest checkout made: only those may a later guest reach (core.py).
 	"Customer": [
 		{
 			"fieldname": "custom_guest_checkout",
@@ -19,15 +27,42 @@ CUSTOM_FIELDS = {
 			"insert_after": "customer_group",
 			"no_copy": 1,
 			"description": "A guest checkout with the same email uses this record again, until the customer has an account. Untick it before giving this customer special prices or terms.",
-		}
-	],
-	"Address": [
+		},  # //// Neoffice — our guest-checkout flag and upstream's wholesale fields share one Customer list
 		{
-			"fieldname": "custom_store_location",
-			"fieldtype": "Geolocation",
-			"label": "Store Location",
-			"insert_after": "disabled",
-		}
+			"fieldname": "commera_b2b_status",
+			"fieldtype": "Select",
+			"label": "Wholesale Status",
+			"options": "\nPending\nApproved\nRejected",
+			"insert_after": "customer_details",
+			"search_index": 1,
+			"no_copy": 1,
+			"read_only": 1,
+		},
+		{
+			"fieldname": "commera_b2b_company_name",
+			"fieldtype": "Data",
+			"label": "Wholesale Business Name",
+			"insert_after": "commera_b2b_status",
+			"no_copy": 1,
+			"read_only": 1,
+		},
+		{
+			"fieldname": "commera_b2b_notes",
+			"fieldtype": "Small Text",
+			"label": "Wholesale Application Notes",
+			"insert_after": "commera_b2b_company_name",
+			"no_copy": 1,
+			"read_only": 1,
+		},
+		{
+			"fieldname": "commera_b2b_price_list",
+			"fieldtype": "Link",
+			"label": "Wholesale Price List",
+			"options": "Price List",
+			"insert_after": "commera_b2b_notes",
+			"no_copy": 1,
+			"read_only": 1,
+		},
 	],
 	"Delivery Note": [
 		{
@@ -389,8 +424,90 @@ CUSTOM_FIELDS = {
 			"read_only": 1,
 			"report_hide": 1,
 		},
+		{
+			"fieldname": "commera_b2b_po_no",
+			"fieldtype": "Data",
+			"label": "Buyer PO Number",
+			"insert_after": "custom_reviewed_total",
+			"no_copy": 1,
+			"read_only": 1,
+		},
+		{
+			"fieldname": "commera_is_b2b_quote",
+			"fieldtype": "Check",
+			"label": "Wholesale Quote",
+			"insert_after": "commera_b2b_po_no",
+			"default": "0",
+			"read_only": 1,
+		},
+		{
+			"fieldname": "commera_b2b_quote_status",
+			"fieldtype": "Select",
+			"label": "Quote Status",
+			"insert_after": "commera_is_b2b_quote",
+			"options": "\nRequested\nQuoted\nAccepted\nDeclined\nSuperseded",
+			"allow_on_submit": 1,
+			"no_copy": 1,
+			"read_only": 1,
+		},
+		{
+			"fieldname": "commera_b2b_needed_by",
+			"fieldtype": "Date",
+			"label": "Needed By",
+			"insert_after": "commera_b2b_quote_status",
+			"read_only": 1,
+		},
+		{
+			"fieldname": "commera_b2b_buyer_note",
+			"fieldtype": "Small Text",
+			"label": "Buyer Note",
+			"insert_after": "commera_b2b_needed_by",
+			"read_only": 1,
+		},
+		{
+			"fieldname": "commera_b2b_merchant_note",
+			"fieldtype": "Small Text",
+			"label": "Seller Note",
+			"insert_after": "commera_b2b_buyer_note",
+		},
+		{
+			"fieldname": "commera_quote_shipping",
+			"fieldtype": "Currency",
+			"label": "Quoted Shipping Fee",
+			"insert_after": "commera_b2b_merchant_note",
+			"options": "currency",
+			"default": "0",
+		},
+		{
+			"fieldname": "commera_b2b_sales_order",
+			"fieldtype": "Link",
+			"label": "Placed Sales Order",
+			"insert_after": "commera_quote_shipping",
+			"options": "Sales Order",
+			"allow_on_submit": 1,
+			"no_copy": 1,
+			"read_only": 1,
+		},
+		{
+			"fieldname": "commera_b2b_superseded_by",
+			"fieldtype": "Link",
+			"label": "Superseded By Quote",
+			"insert_after": "commera_b2b_sales_order",
+			"options": "Quotation",
+			"allow_on_submit": 1,
+			"no_copy": 1,
+			"read_only": 1,
+		},
 	],
 	("Quotation", "Sales Order"): [
+		{
+			"fieldname": "commera_is_wholesale",
+			"fieldtype": "Check",
+			"label": "Wholesale Order",
+			"insert_after": "custom_ecommerce_tab",
+			"read_only": 1,
+			"default": "0",
+		},
 		{
 			"fieldname": "custom_fulfilment_section",
 			"fieldtype": "Section Break",
@@ -592,6 +709,15 @@ CUSTOM_FIELDS = {
 			"insert_after": "custom_ecommerce_status",
 		},
 		{
+			"fieldname": "commera_b2b_quote",
+			"fieldtype": "Link",
+			"label": "Wholesale Quote",
+			"insert_after": "custom_is_store_pickup",
+			"options": "Quotation",
+			"no_copy": 1,
+			"read_only": 1,
+		},
+		{
 			"fieldname": "custom_ecommerce_tab",
 			"fieldtype": "Tab Break",
 			"label": "Ecommerce",
@@ -685,6 +811,25 @@ CUSTOM_FIELDS = {
 			"print_hide": 1,
 			"read_only": 1,
 			"report_hide": 1,
+		},
+	],
+	("Quotation", "Sales Order", "Sales Invoice"): [
+		{
+			"fieldname": "commera_billing_name",
+			"fieldtype": "Data",
+			"label": "Business Name",
+			"description": "Legal name the buyer gave at checkout for the invoice.",
+			"insert_after": "customer_name",
+			"print_hide": 1,
+		},
+		{
+			"fieldname": "commera_billing_tax_id",
+			"fieldtype": "Data",
+			"label": "Buyer Tax ID",
+			"description": "Tax ID or GSTIN the buyer gave at checkout. Checked offline before the order.",
+			"insert_after": "commera_billing_name",
+			"length": 32,
+			"print_hide": 1,
 		},
 	],
 	"Sales Taxes and Charges": [

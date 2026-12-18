@@ -1,11 +1,12 @@
-# //// Neoffice — vendored copy of bwh-payments-core 0.1.1 (MIT); see VENDORED.md. To remove when the fleet runs Python 3.14.
+# //// Neoffice — vendored copy of bwh-payments-core 0.2.1 (MIT); see VENDORED.md. To remove when the fleet runs Python 3.14.
 import frappe
 from frappe import _
 from frappe.integrations.utils import create_request_log
 
-from bwh_payments_core.connectors import GatewayUnavailableError
+from bwh_payments_core.connectors import GatewayUnavailableError, PaidNotConfirmedError
 from bwh_payments_core.engine import DEFAULT_DOCTYPES, Doctypes
-from bwh_payments_core.models import WebhookEvent
+from bwh_payments_core.engine.payment_request import CLOSED_STATUSES
+from bwh_payments_core.models import PaymentResult, WebhookEvent
 from bwh_payments_core.utils import run_as_administrator
 
 WEBHOOK_ACCEPTED = {"status": "ok"}
@@ -40,6 +41,13 @@ def handle(doctypes: Doctypes = DEFAULT_DOCTYPES):
 		return WEBHOOK_ACCEPTED
 
 	request_name = find_payment_request(event, doctypes)
+	if event.reference and request_name != event.reference:
+		frappe.log_error(
+			title=f"{gateway} webhook reference mismatch",
+			message=f"Webhook reference: {event.reference}, matched request: {request_name}",
+		)
+		log_webhook(gateway, event=event, status="Failed", doctypes=doctypes)
+		return reject()
 	if not request_name:
 		log_webhook(gateway, event=event, status="Failed", doctypes=doctypes)
 		return WEBHOOK_ACCEPTED
@@ -56,7 +64,11 @@ def handle(doctypes: Doctypes = DEFAULT_DOCTYPES):
 	# The gateway resends until it gets a 2xx, so a redelivery must not queue the event twice.
 	if event.event_id and frappe.db.exists(
 		"Integration Request",
-		{"integration_request_service": f"{gateway} Webhook", "request_id": event.event_id},
+		{
+			"integration_request_service": f"{gateway} Webhook",
+			"request_id": event.event_id,
+			"status": ["in", ["Queued", "Completed"]],
+		},
 	):
 		return WEBHOOK_ACCEPTED
 
@@ -94,6 +106,8 @@ def enqueue_webhook(integration_request: str):
 		queue="short",
 		integration_request=integration_request,
 		now=frappe.in_test,
+		# Queued only after commit, so the job never reads a log the request has not saved yet.
+		enqueue_after_commit=True,
 	)
 
 
@@ -121,6 +135,10 @@ def process_webhook(integration_request: str):
 		log.handle_failure({"error": repr(error)})
 		return
 
+	if payment_request.flags.late_payment:
+		# Failed, so the log list shows it; the receipt and the Error Log stay.
+		log.handle_failure({"error": "Paid after the request closed"})
+		return
 	log.db_set("status", "Completed")
 
 
@@ -139,10 +157,38 @@ def apply_event_as_administrator(payment_request, event: WebhookEvent):
 	with run_as_administrator():
 		if event.refund_id:
 			apply_refund_event(payment_request, event)
-		elif event.sync_status:
-			payment_request.sync_status()
 		else:
-			payment_request.apply_webhook_status(event.status, event.event_id)
+			apply_payment_event(payment_request, event)
+
+
+def apply_payment_event(payment_request, event: WebhookEvent):
+	if event.sync_status:
+		if event.transaction_ref:
+			payment_request.flags.webhook_transaction_ref = event.transaction_ref
+		payment_request.flags.paid_callback = event.status == "Paid"
+		payment_request.sync_status()
+		if event.status == "Paid" and payment_request.status == "Pending":
+			# The gateway's own query does not say paid yet, so the job runs again later.
+			# Each retry applies the receipt again; once retries run out, the Failed log keeps it.
+			raise PaidNotConfirmedError(
+				_("{0} is still processing this payment").format(payment_request.gateway)
+			)
+	else:
+		payment_request.apply_webhook_status(
+			event.status,
+			event.event_id,
+			event.transaction_ref,
+			details=PaymentResult(
+				status=event.status,
+				reason_code=event.reason_code,
+				gateway_code=event.gateway_code,
+				gateway_message=event.gateway_message,
+				transaction_ref=event.transaction_ref,
+			),
+		)
+
+	if event.status == "Paid" and payment_request.status in CLOSED_STATUSES:
+		payment_request.record_late_payment(event.transaction_ref, retry_while_pending=True)
 
 
 def apply_refund_event(payment_request, event: WebhookEvent):
@@ -183,5 +229,6 @@ def log_webhook(
 		status=status,
 		reference_doctype=doctypes.payment_request,
 		reference_docname=reference_docname,
-		request_id=event.event_id if event else None,
+		# Only queued deliveries claim request_id, so a failed or rejected attempt cannot poison dedup.
+		request_id=event.event_id if event and status == "Queued" else None,
 	)

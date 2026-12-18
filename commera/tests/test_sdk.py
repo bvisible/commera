@@ -199,7 +199,7 @@ PUBLIC_NAMES = {
 		"list_payment_methods",
 		"list_pickup_locations",
 		"list_shipping_options",
-		"refresh",  # //// Neoffice — sdk/checkout.py
+		"refresh",
 		"set_addresses",
 		"set_shipping_option",
 		"set_store_pickup",
@@ -443,7 +443,7 @@ class TestSdk(IntegrationTestCase):
 		order_names = [self.make_store_order().name for _ in range(3)]
 		orders.get_orders(order_names[:1])
 
-		with self.assertQueryCount(16):
+		with self.assertQueryCount(17):
 			page = orders.get_orders([*order_names, "ZZ-NO-SUCH-ORDER"])
 
 		self.assertEqual(sorted(page), sorted(order_names))

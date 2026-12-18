@@ -1,4 +1,4 @@
-<!-- //// Neoffice — vendored copy of bwh-payments-core 0.1.1 (MIT), unchanged but for the marker line of each .py file -->
+<!-- //// Neoffice — vendored copy of bwh-payments-core 0.2.1 (MIT), unchanged but for the marker line of each .py file -->
 # bwh_payments_core, vendored
 
 Upstream: https://github.com/bwhtech/bwh_payments_core (MIT, see `license.txt`).

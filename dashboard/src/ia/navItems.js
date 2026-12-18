@@ -6,7 +6,7 @@ import { moduleIcon } from './moduleIcons.js'
 // them repeats them: each answers a question Home deliberately does not.
 export const REPORTS = [
   { label: __('Revenue'), icon: moduleIcon('revenue'), to: '/analytics/revenue', keywords: ['report', 'sales', 'refunds'] },
-  { label: __('Inventory'), icon: moduleIcon('inventory'), to: '/analytics/inventory', keywords: ['report', 'stock', 'dead stock', 'cover'] },
+  { label: __('Inventory report'), icon: moduleIcon('inventory'), to: '/analytics/inventory', keywords: ['report', 'stock', 'dead stock', 'cover'] },
   { label: __('Storefront'), icon: moduleIcon('storefront'), to: '/analytics/storefront', keywords: ['report', 'sessions', 'funnel', 'traffic', 'visitors'] },
 ]
 
@@ -18,12 +18,19 @@ function collectionWords(words) {
 export const NAV_ITEMS = {
   home: { label: __('Home'), icon: moduleIcon('home'), to: '/', keywords: ['overview', 'dashboard'] },
   orders: { label: __('Orders'), icon: moduleIcon('orders'), to: '/orders', keywords: ['sales', 'fulfil', 'shipments'] },
+  quotes: {
+    label: __('Quotes'),
+    icon: moduleIcon('quotes'),
+    to: '/quotes',
+    keywords: ['b2b', 'rfq', 'quotation', 'wholesale', 'quote'],
+  },
   customers: { label: __('Customers'), icon: moduleIcon('customers'), to: '/customers', keywords: ['people', 'buyers', 'shoppers'] },
   discounts: { label: __('Discounts'), icon: moduleIcon('discounts'), to: '/discounts', keywords: ['coupon', 'code', 'promo', 'offer'] },
   // A parent with children is a disclosure, not a destination: /analytics
   // itself holds nothing, so opening it lands on the first report.
   analytics: { label: __('Analytics'), icon: moduleIcon('analytics'), to: '/analytics', children: REPORTS },
   products: { label: __('Products'), icon: moduleIcon('products'), to: '/products', keywords: ['catalogue', 'catalog', 'items'] },
+  stock: { label: __('Stock'), icon: moduleIcon('stock'), to: '/inventory', keywords: ['inventory', 'warehouse'] },
   // //// Neoffice — the ERP's category tree (pages/Categories.vue).
   categories: { label: __('Categories'), icon: moduleIcon('categories'), to: '/categories', keywords: ['category', 'tree'] },
   collections: { label: __('Collections'), icon: moduleIcon('collections'), to: '/collections', keywords: collectionWords(['category', 'categories', 'group']) },
@@ -43,13 +50,14 @@ const categoryItems = bootValue('neoffice_theme', false) ? [NAV_ITEMS.categories
 export const CORE_SECTIONS = [
   {
     id: 'primary',
-    items: [NAV_ITEMS.home, NAV_ITEMS.orders, NAV_ITEMS.customers, NAV_ITEMS.discounts, NAV_ITEMS.analytics],
+    items: [NAV_ITEMS.home, NAV_ITEMS.orders, NAV_ITEMS.quotes, NAV_ITEMS.customers, NAV_ITEMS.discounts, NAV_ITEMS.analytics],
   },
   // //// Neoffice — the Categories page joins the catalogue where neoffice_theme is.
   {
     id: 'catalog',
     label: __('Catalog'),
-    items: [NAV_ITEMS.products, ...categoryItems, NAV_ITEMS.collections, NAV_ITEMS.attributes],
+    // //// Neoffice — Stock sits in the catalogue, before the categories (ours), beside upstream's collections and attributes.
+    items: [NAV_ITEMS.products, NAV_ITEMS.stock, ...categoryItems, NAV_ITEMS.collections, NAV_ITEMS.attributes],
   },
   {
     id: 'storefront',

@@ -18,7 +18,7 @@ from commera.builder_themes.recipes import ALL_PAGES, RECIPES, TEMPLATE_INDEX, g
 from commera.builder_themes.renderer import BuilderThemePageRenderer
 from commera.builder_themes.theme import create_builder_theme
 from commera.tests import pick_site_menu  # //// Neoffice — the shop's places take a menu of the site
-from commera.tests.builder_turns import make_turn, needs_the_page_workspace, offered
+from commera.tests.builder_turns import make_turn, offered
 from commera.tests.test_product_details import ProductDetailPriceTestCase
 
 THEME = "Test Recipe Theme"
@@ -185,7 +185,6 @@ class TestRecipePages(ProductDetailPriceTestCase):
 		self.assertIn(f'href="{menu["items"][0]["items"][0]["url"]}"', html)
 
 
-@needs_the_page_workspace
 class TestBobGetsBlocks(ProductDetailPriceTestCase):
 	def setUp(self):
 		super().setUp()
@@ -194,7 +193,7 @@ class TestBobGetsBlocks(ProductDetailPriceTestCase):
 		self.pages = get_theme_pages(THEME)
 
 	def get_blocks(self, page_type, **args):
-		return make_turn(self.pages[page_type]).run_op({"tool_name": GET_BLOCK, "args": args}, {})
+		return make_turn(self.pages[page_type]).run_op({"tool_name": GET_BLOCK, "args": args})
 
 	def test_bob_gets_the_page_sections_and_the_names_of_the_smaller_blocks(self):
 		reply = self.get_blocks(PRODUCT_LISTING)

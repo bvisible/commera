@@ -8,7 +8,7 @@ from frappe.utils.data import flt
 
 from commera.api.admin.delivery_options import build_screen
 from commera.api.payments import CheckoutPriceChangedError, get_checkout_payment_methods
-from commera.api.shipping import (
+from commera.cart_charges import (
 	add_cod_charge,
 	get_cart_shipping_options,
 	get_charge_summary,
@@ -148,7 +148,7 @@ class TestFeeWithoutVatIsRefused(RuleServiceTestCase):  # role-check: ok the sho
 	def test_a_paid_option_of_the_shop_is_offered_only_with_the_vat_of_a_rule(self):
 		quotation = self.make_quotation(rate=80)
 
-		with patch("commera.api.shipping.get_quoted_options", paid_and_free_quotes):
+		with patch("commera.cart_charges.get_quoted_options", paid_and_free_quotes):
 			without = self.titles(get_delivery_options(quotation))
 			self.set_store_rule(None)
 			no_rule = self.titles(get_delivery_options(quotation))
@@ -171,7 +171,7 @@ class TestFeeWithoutVatIsRefused(RuleServiceTestCase):  # role-check: ok the sho
 		quotation.custom_delivery_option = "_Test Courier"
 		quotation.custom_delivery_charge = 9
 
-		with patch("commera.api.shipping.get_quoted_options", paid_quotes):
+		with patch("commera.cart_charges.get_quoted_options", paid_quotes):
 			with self.assertRaises(CheckoutPriceChangedError):
 				reprice_selected_option(quotation)
 
@@ -179,8 +179,8 @@ class TestFeeWithoutVatIsRefused(RuleServiceTestCase):  # role-check: ok the sho
 		quotation = self.make_quotation(rate=80)
 
 		with (
-			patch("commera.api.shipping.get_quoted_options", paid_quotes),
-			patch("commera.api.shipping.has_delivery_options", return_value=True),
+			patch("commera.cart_charges.get_quoted_options", paid_quotes),
+			patch("commera.cart_charges.has_delivery_options", return_value=True),
 		):
 			self.assertTrue(is_delivery_unavailable(quotation))
 			self.assertEqual(get_cart_shipping_options(quotation), {"options": [], "unavailable": True})
@@ -190,7 +190,7 @@ class TestFeeWithoutVatIsRefused(RuleServiceTestCase):  # role-check: ok the sho
 		frappe.clear_document_cache("Commera Settings", "Commera Settings")
 		quotation = self.make_quotation(rate=80)
 
-		with patch("commera.api.shipping.get_cod_configuration", return_value=(100000, 5.0)):
+		with patch("commera.cart_charges.get_cod_configuration", return_value=(100000, 5.0)):
 			without = get_checkout_payment_methods(quotation)
 			self.give_the_store_rule_its_vat()
 			with_vat = get_checkout_payment_methods(quotation)
@@ -213,7 +213,7 @@ class TestFeeWithoutVatIsRefused(RuleServiceTestCase):  # role-check: ok the sho
 			}
 		)
 
-		with patch("commera.api.shipping.get_cod_configuration", return_value=(100000, 5.0)):
+		with patch("commera.cart_charges.get_cod_configuration", return_value=(100000, 5.0)):
 			without = get_checkout_payment_methods(summary)
 			self.give_the_store_rule_its_vat()
 			with_vat = get_checkout_payment_methods(summary)
@@ -241,5 +241,5 @@ class TestFeeWithoutVatIsRefused(RuleServiceTestCase):  # role-check: ok the sho
 		quotation = self.make_quotation(rate=80)
 		quotation.tax_category = category
 
-		with patch("commera.api.shipping.get_quoted_options", paid_quotes):
+		with patch("commera.cart_charges.get_quoted_options", paid_quotes):
 			self.assertEqual(self.titles(get_delivery_options(quotation)), ["_Test Courier"])

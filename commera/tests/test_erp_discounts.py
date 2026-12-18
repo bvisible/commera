@@ -5,7 +5,7 @@ import frappe
 from frappe.utils.data import add_days, flt, today
 
 from commera.api.admin import discounts as admin_discounts
-from commera.api.shipping import get_order_charge_lines
+from commera.cart_charges import get_order_charge_lines
 from commera.discounts.pricing import is_typed_at_the_desk, take_shop_coupon
 from commera.notifications import get_order_totals
 from commera.tests import shop_discounts
