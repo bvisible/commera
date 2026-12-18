@@ -146,13 +146,14 @@ class TestTaxSettingsSave(StoreRateTestCase):
 
 	def test_saving_the_same_values_again_writes_nothing(self):
 		template = self.use_store_rate(12)
-		modified = frappe.db.get_single_value(SETTINGS, "modified")
+		# //// Neoffice — Frappe 15 does not read `modified` of a Single through get_single_value.
+		modified = frappe.get_doc(SETTINGS).modified
 
 		with patch.object(type(frappe.get_doc(SETTINGS)), "save") as save:
 			service.save_tax_settings({"default_tax_template": template, "prices_include_tax": ""})
 
 		save.assert_not_called()
-		self.assertEqual(frappe.db.get_single_value(SETTINGS, "modified"), modified)
+		self.assertEqual(frappe.get_doc(SETTINGS).modified, modified)  # //// Neoffice
 
 	def test_clearing_the_store_rate_turns_it_off(self):
 		self.use_store_rate(12)

@@ -211,7 +211,8 @@ class TestAStartThatFails(swiss.SwissGatewayCase):
 
 class TestPaymentMethodsOfEveryWorker(IntegrationTestCase):
 	def test_the_list_is_kept_where_every_worker_reads_and_clears_it(self):
-		kept = "commera.commera_payment_gateways.connectors.get_available_payment_modes"
+		# //// Neoffice — upstream caches the list in `_get_enabled_payment_modes`, under the override check.
+		kept = "commera.commera_payment_gateways.connectors._get_enabled_payment_modes"
 		connectors.clear_available_payment_modes()
 
 		connectors.get_available_payment_modes()

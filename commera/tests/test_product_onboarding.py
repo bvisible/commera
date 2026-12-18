@@ -555,7 +555,8 @@ class TestSetStock(ProductOnboardingTestCase):
 			"Stock Entry",
 			filters=[["Stock Entry Detail", "item_code", "=", self.small], ["docstatus", "=", 1]],
 			pluck="stock_entry_type",
-			order_by="creation asc",
+			# //// Neoffice — Frappe 15 joins the child table and cannot tell which `creation` is meant.
+			order_by="`tabStock Entry`.creation asc",
 		)
 
 	def test_books_only_the_difference_up_down_and_to_zero(self):

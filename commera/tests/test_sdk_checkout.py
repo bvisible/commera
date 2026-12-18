@@ -38,6 +38,7 @@ from commera.sdk.types import (
 # //// Neoffice — see ignore_erp_rule_options.
 from commera.tests import (
 	ignore_erp_rule_options,
+	shop_discounts,  # //// Neoffice — the discounts are the ERP's records
 	test_cart_checkout,  # //// Neoffice
 	test_discount_codes,
 	test_payment_hooks,
@@ -289,7 +290,7 @@ class TestSdkCheckout(IntegrationTestCase):
 
 		state = checkout.refresh()
 
-		# //// Neoffice — upstream renamed _get_cart_quotation to get_cart_quotation.
+		# //// Neoffice — upstream made the cart quotation getter public.
 		self.assertEqual([row.qty for row in get_cart_quotation().items], [3])
 		self.assertEqual(state["version"], checkout.get()["version"])
 
@@ -548,8 +549,8 @@ class TestSdkCheckout(IntegrationTestCase):
 		total = payments.get_charge_amount(quotation)
 		request_name = self.create_payment_request(cart_name, "Pending")
 		frappe.db.set_value("Gateway Payment Request", request_name, "amount", total)
-		frappe.db.set_value("Commera Discount", discount, "ends_on", add_days(today(), -1))
-		frappe.clear_document_cache("Commera Discount", discount)
+		# //// Neoffice — the discount is the ERP's Pricing Rule, ended through the shop's own records.
+		shop_discounts.change(discount, ends_on=add_days(today(), -1))
 
 		with (
 			patch.object(frappe.db, "commit"),

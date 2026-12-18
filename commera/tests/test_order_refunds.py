@@ -1738,7 +1738,14 @@ class TestOrderRefunds(IntegrationTestCase):
 		status = get_refund_status(first.name)
 		left = status["refundable_amount"] if status["can_refund"] else 0
 		given = sum(flt(row.paid_amount) for row in self.refunds_for(first))
-		self.assertAlmostEqual(given + left, total)
+		# //// Neoffice — what the cancel left, said when the two do not add up to the order's money.
+		entries = frappe.get_all(
+			"Payment Entry",
+			filters={"party": first.customer, "docstatus": 1},
+			fields=["name", "payment_type", "paid_amount", "unallocated_amount", SALES_ORDER_FIELD],
+		)
+		said = {key: status.get(key) for key in ("can_refund", "refundable_amount", "receipt", "reason")}
+		self.assertAlmostEqual(given + left, total, msg=f"{said} given={given} entries={entries}")
 
 	# //// Neoffice — a cancelled order that holds the shopper's money is seen as paid, not as never charged.
 	def test_the_list_sees_the_money_a_cancelled_unbilled_order_holds(self):
@@ -2461,10 +2468,25 @@ def invoice_of(sales_order) -> str:
 
 def credit_part_of(sales_order, amount: float) -> str:
 	"""The merchant's own credit note on the invoice: a price given back, no goods."""
-	note = make_sales_return(invoice_of(sales_order))
-	rate = amount / abs(flt(note.items[0].qty))
-	note.items[0].rate = rate
-	note.items[0].price_list_rate = rate
+	# //// Neoffice — the merchant's credit note is made by the system, whoever the test acts as (a staff user may
+	# not read the invoice).
+	user = frappe.session.user
+	frappe.set_user("Administrator")
+	try:
+		note = make_sales_return(invoice_of(sales_order))
+	finally:
+		frappe.set_user(user)
+	# //// Neoffice — a credit above the first line's worth runs on to the next ones, none above its own rate.
+	left, given_lines = flt(amount), []
+	for item in note.items:
+		quantity = abs(flt(item.qty))
+		given = min(left, quantity * flt(item.rate))
+		if given <= 0:
+			break
+		item.rate = item.price_list_rate = given / quantity
+		given_lines.append(item)
+		left -= given
+	note.set("items", given_lines)
 	note.set("taxes", [])
 	note.insert(ignore_permissions=True)
 	note.submit()

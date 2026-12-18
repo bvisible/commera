@@ -74,7 +74,7 @@ class TestUpwardImportsAndWave1Leftovers(IntegrationTestCase):
 			"commera/merchant_feed.py",
 			"commera/commera_ecommerce/doctype/product_review/product_review.py",
 			"commera/seo.py",
-			"commera/commera_ecommerce/doctype/commera_settings/footer/footer_preview.py",
+			# //// Neoffice — the shop settings' footer editor is gone (the site editor holds the footer): no footer_preview.py.
 			"commera/reviews.py",
 			"commera/shop_pages.py",
 		)

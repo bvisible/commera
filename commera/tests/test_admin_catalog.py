@@ -552,7 +552,9 @@ class TestSaveProductOptions(DeleteProductTestCase):
 					create_product(title=title, category=self.item_group)
 
 	def test_a_reserved_title_leaves_room_for_its_prefix(self):
-		with self.assertRaisesRegex(frappe.ValidationError, "Use 124 characters or fewer"):
+		# //// Neoffice — the refusal names the limit of the renamed code (a reserved title takes a prefix), not of the
+		# title: the title still keeps 124 characters, as upstream.
+		with self.assertRaisesRegex(frappe.ValidationError, "Use 129 characters or fewer"):
 			create_product(title="New Item ".ljust(125, "x"), category=self.item_group)
 		title = "New Item ".ljust(124, "x")
 		name = create_product(title=title, category=self.item_group)["name"]

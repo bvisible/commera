@@ -158,7 +158,7 @@ class TestCartTaxRules(MarketTaxTestCase):
 		item.save(ignore_permissions=True)
 		self.quote_in_store()
 		update_quotation_address(self.new_address(self.store_country))
-		# //// Neoffice — upstream renamed _get_cart_quotation to get_cart_quotation.
+		# //// Neoffice — upstream made the cart quotation getter public.
 		home = get_cart_quotation().customer_address
 		update_quotation_address(self.new_address(OTHER_COUNTRY))
 		away = get_cart_quotation().customer_address

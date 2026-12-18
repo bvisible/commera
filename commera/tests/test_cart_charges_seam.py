@@ -1,5 +1,6 @@
 import ast
 from pathlib import Path
+from unittest.mock import patch  # //// Neoffice
 
 import frappe
 from frappe.tests import IntegrationTestCase
@@ -45,6 +46,9 @@ class TestCartChargesSeam(IntegrationTestCase):
 		self.addCleanup(frappe.set_user, "Administrator")
 		self.addCleanup(frappe.clear_document_cache, "Commera Settings", "Commera Settings")
 		frappe.cache.delete_keys("rl:*127.0.0.1*")
+		# //// Neoffice — a fee for paying on delivery waits for the VAT of a Shipping Rule: this test sets the fee, and
+		# the VAT of a fee is the subject of test_delivery_fee_vat.
+		self.enterContext(patch("commera.cart_charges.has_fee_vat", return_value=True))
 		self.company = get_store_company()
 		self.rule_account, self.charge_account = frappe.get_all(
 			"Account",

@@ -319,7 +319,9 @@ def is_single_use_spent(code: str) -> bool:
 
 
 def get_test_selections(draft, values: dict, codes: list[str]) -> list[Selection]:
-	is_code_discount = draft.method == "Code"
+	# //// Neoffice — upstream's draft has no method until the form sends one, so it is priced as an automatic
+	# //// discount; ours is born with the method "Code" (records.draft), which would price nothing without a code.
+	is_code_discount = draft.method == "Code" and "method" in values
 	selections = [] if is_code_discount else [Selection(draft)]
 	applied_codes = []
 	for code in [normalize_code(code) for code in codes]:

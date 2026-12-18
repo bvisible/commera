@@ -163,6 +163,8 @@ class TestStarterFooter(IntegrationTestCase):
 			"ensure_storefront_search_index",
 		):
 			self.enterContext(patch.object(migrate, step))
+		# //// Neoffice — Frappe 16 does nothing on a commit inside a test; Frappe 15 would end the savepoint of the test.
+		self.enterContext(patch.object(frappe.db, "commit"))
 		migrate.after_install()
 
 	def get_footer(self):
