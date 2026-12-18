@@ -8,7 +8,7 @@ from frappe import _
 from frappe.query_builder import Case
 from frappe.query_builder.functions import Coalesce, Max, NullIf, Sum
 from frappe.utils.data import cint, cstr, flt, getdate
-from pypika import Field, Table
+from pypika import Table
 from pypika.terms import Criterion, ExistsCriterion, Function, Term
 
 from commera.commera_b2b.customizations import SALES_ORDER_FIELD  # //// Neoffice
@@ -231,8 +231,8 @@ def read_orders_payments_batch(
 	# //// one: the list reads it as received, not as "not charged". Ported from api/admin/fulfilment.py, where
 	# //// upstream (08316a32) moved this function; the user's payment scope and the row lock apply as above.
 	detached = frappe.qb.DocType("Payment Entry")
-	# //// Neoffice — `Table.field` is a pypika attribute, not a method: a column named at run time is a Field.
-	order_field = Field(SALES_ORDER_FIELD, table=detached)
+	# //// Neoffice — `Table.field` is a pypika attribute, not a method: read a column named at run time with getattr.
+	order_field = getattr(detached, SALES_ORDER_FIELD)
 	detached_query = (
 		frappe.qb.from_(detached)
 		.select(

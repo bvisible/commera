@@ -11,6 +11,7 @@
 					:rows="3"
 					placeholder="Warm and calm, cream and olive, big product photos" />
 				<p class="text-p-sm text-ink-gray-5">
+					<!-- //// Neoffice — the hint names the assistant of the instance (Nora on Neoffice), not always Bob. -->
 					{{
 						description.trim()
 							? `Its Home page opens next, with your description ready in the chat. Send it, and ${assistant} builds all three pages.`
@@ -76,6 +77,7 @@ async function create() {
 			return;
 		}
 		openTheme(theme.theme);
+		//// Neoffice — the toast names the assistant of the instance, not always Bob.
 		if (prompt) toast.warning(`The theme was made, but you cannot open its pages, so ${assistant} cannot build it yet.`);
 	} catch (error) {
 		failure.value = errorMessage(error, 'Could not create the theme');

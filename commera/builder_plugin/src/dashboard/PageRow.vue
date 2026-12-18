@@ -22,6 +22,7 @@
 			</button>
 			<p class="mt-1 flex items-center gap-1.5 text-sm text-ink-gray-5">
 				<span class="size-1.5 shrink-0 rounded-full" :class="STATUS_DOTS[status]" />
+				<!-- //// Neoffice — the hint names the assistant of the instance (Nora on Neoffice), not always Bob. -->
 				<span class="truncate">{{ page.is_empty ? `Empty. Open it to ask ${assistant} to design it.` : STATUS_HINTS[status] }}</span>
 			</p>
 		</div>
