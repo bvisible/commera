@@ -12,7 +12,8 @@
    five pages and inside the column on the orders), in the site's body font like the menu under it.
    data-account-main marks the column for the screen test (scenarios/account-one-shell.mjs). #}
 {# //// Neoffice — section-x: the site's own gutter, narrowed on a tablet and a phone as the header's is #}
-<section class="section-x w-full pt-6 md:pt-10" style="padding-bottom: 4rem; font-family: 'Commera Currency Signs', var(--body-font, var(--font-sans));">
+{# //// Neoffice — no bottom of its own (it was 4rem here): the end of the page takes the site's section gap, as on every page (2026-12-18) #}
+<section class="section-x w-full pt-6 md:pt-10" style="font-family: 'Commera Currency Signs', var(--body-font, var(--font-sans));">
 	<div class="flex flex-col gap-8 md:flex-row">
 		{% if show_nav %}
 		{# //// Neoffice — the portal's menu in place of upstream's four links (account_menu.py) #}

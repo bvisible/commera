@@ -605,7 +605,12 @@
 	p {
 		text-wrap: pretty;
 	}
-	main > :is(section, article):last-child {
+	/* //// Neoffice — the end of a page takes the site's section gap whatever follows its last section (2026-12-18).
+	   Upstream keyed it on :last-child; the checkout's section is followed by a <style>, a <div> and a <script>, so it was
+	   never the last child and its summary card ended where the footer began. The last section or article of <main> is
+	   now the one no other section or article follows. A page that writes a bottom of its own wins (utilities sit above
+	   this layer): the pages write the same token or nothing. */
+	main > :is(section, article):not(:has(~ :is(section, article))) {
 		padding-bottom: var(--section-gap);
 	}
 	a,

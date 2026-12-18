@@ -4,7 +4,8 @@
 {% block auth_modal %}{% endblock %}
 
 {% block body %}
-<section class="section-x py-10 md:py-24">
+{# //// Neoffice — the top only: the end of the page takes the site's section gap, as on every page (it was py-10 and md:py-24) (2026-12-18) #}
+<section class="section-x pt-10 md:pt-24">
 	<div class="mx-auto max-w-md md:rounded-2xl md:border md:border-outline-gray-2 md:p-10 md:shadow-sm">{{ auth_form("signup", redirect_to, heading="h1") }}</div>
 </section>
 {% endblock %}
