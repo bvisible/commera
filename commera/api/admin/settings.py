@@ -336,8 +336,7 @@ def get_linked_doctypes():
 
 @frappe.whitelist()
 def get_link_options(doctype: str, search_text: str | None = None):
-	"""Options for a Link control on the settings screen. Only a user who can save the settings needs
-	them, and get_list shows only the records that user may select or read."""
+	"""Options for a Link control on the settings screen. Only a user who can save the settings needs them."""
 	frappe.has_permission(SETTINGS_DOCTYPE, ptype="write", throw=True)
 
 	if doctype not in get_linked_doctypes() | PICKUP_LINK_DOCTYPES:
@@ -349,7 +348,11 @@ def get_link_options(doctype: str, search_text: str | None = None):
 
 	# ponytail: first 100 matches only - the picker searches server-side, so anything further
 	# down is reachable by typing; paginate if a doctype outgrows even a searched list
-	records = frappe.get_list(doctype, filters=filters, pluck="name", order_by="name asc", limit=100)
+	# //// Neoffice — upstream lists through get_list, so the options are only the records the user may read. The shop
+	# //// owner (Commera Admin, no Website Manager: patch grant_commera_admin_settings_write) saves these settings but
+	# //// reads no Terms and Conditions or Item Tax Template: every such picker answered him 403. The write check above
+	# //// already limits the caller to who may save the settings, and what he picks is saved as he types it.
+	records = frappe.get_all(doctype, filters=filters, pluck="name", order_by="name asc", limit=100)
 	return [{"label": name, "value": name} for name in records]
 
 

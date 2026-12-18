@@ -337,6 +337,7 @@ def get_card_receipts(orders: dict) -> list[tuple]:
 				posting_date=entry.posting_date,
 				mode_of_payment="Gift Card",
 				reference_no="",
+				booked_by_journal=1,  # a Journal Entry, not a Payment Entry: nothing of it to lock for a refund
 			)
 			receipts.append((name, entry.name, flt(row.get(TAKEN), 2), details))
 	return receipts

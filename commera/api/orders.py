@@ -166,7 +166,8 @@ def validate_can_cancel(order_doc):
 def plan_the_money_back(order_id: str, gateway_requests) -> tuple | None:
 	with latest_committed_reads():
 		status = get_refund_status(order_id, for_update=True, gateway_requests=gateway_requests)
-	if not (status["pending"] or status["can_refund"] or flt(status["remaining_captured"]) > 0):
+	# //// Neoffice — money no provider can give back (a transfer, cash) is not a reason to refuse: it stays the order's.
+	if not (status["pending"] or status["can_refund"]):
 		return None
 	return get_refund_plan(order_id, gateway_requests=gateway_requests, cancelling=True)
 
@@ -337,8 +338,9 @@ def get_refund_plan(
 				frappe.throw(_("A refund is pending for this order. Try cancelling again when it settles."))
 			if refund_status["fully_refunded"]:
 				return None
-			if refund_status["refundable_amount"] < refund_status["remaining_captured"]:
-				frappe.throw(_("This order cannot be fully refunded online. Contact the store to cancel it."))
+			# //// Neoffice — upstream refuses a cancel that cannot give ALL the money back online. Here the provider gives
+			# back what it can and the rest stays the order's money (a transfer, cash, a shared invoice's other share), for
+			# the merchant to give back once it is sent (keeps_its_money): the cancel goes on with what is refundable.
 		if not refund_status["can_refund"]:
 			frappe.throw(
 				_("This order cannot be refunded. {0}").format(refund_status["reason"])
@@ -924,7 +926,11 @@ def get_refund_status(
 		if (
 			receipt_names - locked_receipts
 			or order_names - locked_orders
-			or any(row["id"] not in receipt_names for row in payments)
+			# //// Neoffice — a gift card's part is booked by journal: no Payment Entry of it to be locked.
+			or any(
+				row["id"] not in receipt_names and not row["entry"].get("booked_by_journal")
+				for row in payments
+			)
 		):
 			frappe.throw(_("Payments changed while preparing the refund. Please try again."))
 	refund_entries = read_refund_entries(

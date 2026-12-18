@@ -309,7 +309,8 @@ class TestCustomerAccess(IntegrationTestCase):
 
 		frappe.set_user("Administrator")
 		frappe.set_user(make_staff_user(COMMERA_ADMIN))
-		self.assertTrue(frappe.has_permission("Commera Discount", ptype="read"))
+		# //// Neoffice — the Commera Discount doctype is gone (a discount is a Pricing Rule): the uses are what is read.
+		self.assertTrue(frappe.has_permission("Commera Discount Use", ptype="read"))
 		self.assertNotIn("discount_uses", get_customer(self.customer))
 
 	def test_permitted_order_scope_applies_to_history_and_customer_totals(self):

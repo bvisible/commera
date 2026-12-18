@@ -27,7 +27,11 @@ def get_cancel_block_reason(
 
 	if order_doc.status == "Closed":
 		return _("Order cannot be cancelled while it is {0}.").format(_("Closed"))
-	if order_doc.status == "On Hold":
+	# //// Neoffice — a transfer order waits On Hold until its money is in (commera_b2b/offline.py): its shopper may
+	# //// still cancel it, which only the shop's own hold refuses.
+	from commera.commera_b2b.offline import is_waiting_for_transfer
+
+	if order_doc.status == "On Hold" and not is_waiting_for_transfer(order_doc):
 		return _("Order cannot be cancelled while it is {0}.").format(_("On hold"))
 
 	if has_held_packages:

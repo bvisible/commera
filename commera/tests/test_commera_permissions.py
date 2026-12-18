@@ -217,16 +217,26 @@ class TestCommeraSettingsReaders(PermissionsTestCase):  # //// Neoffice
 
 
 class TestSettingsLinkOptions(PermissionsTestCase):
-	def test_options_need_settings_write_and_list_only_what_the_user_may_select(self):
+	# //// Neoffice — the shop owner (Commera Admin alone) saves the settings (patch grant_commera_admin_settings_write):
+	# //// he gets the options, even of a doctype he cannot read; whoever cannot save the settings is refused.
+	def test_options_need_settings_write_and_a_shop_owner_gets_them(self):
 		create_user(COMMERA_ADMIN_USER, COMMERA_ADMIN)
 		create_user(WEBSITE_MANAGER, "Website Manager")
+		# //// Neoffice — an item editor cannot save the settings; the JSON's rows are the ones judged.
+		create_user(ITEM_MANAGER, "Item Manager")
+		self.use_json_permissions("Commera Settings")
 
-		with self.set_user(COMMERA_ADMIN_USER), self.assertRaises(frappe.PermissionError):
-			get_link_options("Warehouse")
+		# //// Neoffice — the shop owner gets the options, whatever he may read.
+		with self.set_user(COMMERA_ADMIN_USER):
+			self.assertIsInstance(get_link_options("Terms and Conditions"), list)
+			self.assertTrue(get_link_options("Warehouse"))
+			with self.assertRaises(frappe.ValidationError):
+				get_link_options("Sales Invoice")
 		with self.set_user(WEBSITE_MANAGER):
 			self.assertTrue(get_link_options("Warehouse"))
-			with self.assertRaises(frappe.PermissionError):
-				get_link_options("Account")
+		# //// Neoffice — whoever cannot save the settings is refused.
+		with self.set_user(ITEM_MANAGER), self.assertRaises(frappe.PermissionError):
+			get_link_options("Warehouse")
 
 
 class TestFormSettings(PermissionsTestCase):

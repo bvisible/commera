@@ -18,6 +18,12 @@ from commera.tests.test_market_prices import make_price_list
 BUSY = sqlite3.OperationalError("database is locked")
 
 
+# //// Neoffice — see the cleanup in test_the_retry_reruns_the_whole_read_and_write.
+def delete_leftover_job():
+	if hasattr(frappe.local, "job"):
+		del frappe.local.job
+
+
 class PriceJobTestCase(SearchPriceTestCase):
 	"""Runs a change, commits it, and hands back the jobs it queued, unrun."""
 
@@ -218,6 +224,10 @@ class TestBusyIndexRetries(PriceJobTestCase):
 			execute_job(
 				frappe.local.site, "commera.search.sync.upsert_docs", None, "t", kwargs, is_async=False
 			)
+			# //// Neoffice — Frappe 15 keeps `frappe.local.job` after a job run in this process (it destroys the local only
+			# //// for an async one), and its HTTP method check lets every call through "in a background job": the tests
+			# //// that ran after this one saw no check. Frappe 16 clears it. To remove with Frappe 15.
+			self.addCleanup(delete_leftover_job)
 		self.assertEqual(len(attempts), 2)
 		sleep.assert_called_once_with(1)
 		self.assertEqual(self.gulf_price(), 210)
