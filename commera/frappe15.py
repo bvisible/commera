@@ -762,6 +762,43 @@ def _query_or_filters():
 	Engine.get_query = get_query
 
 
+def _query_ignore_permissions():
+	"""`frappe.qb.get_query(…, ignore_permissions=False)` is Frappe 16: the Frappe 15 query engine takes no such argument
+	and narrows nothing. With `False`, the conditions that `get_list` puts on a doctype (role permissions, User
+	Permissions, the `permission_query_conditions` hooks) are added to the query, so the admin screens list what their
+	user may read and a user who may read nothing of it is refused. Without it, or with `True`, nothing is added."""
+	import inspect
+
+	from frappe.database.query import Engine
+	from frappe.desk.reportview import build_match_conditions
+	from pypika.terms import Criterion
+
+	original = Engine.get_query
+	if "ignore_permissions" in inspect.signature(original).parameters:
+		return
+
+	class MatchConditions(Criterion):
+		"""The conditions `build_match_conditions` wrote, as SQL on the doctype's own table."""
+
+		def __init__(self, sql):
+			super().__init__()
+			self.sql = sql
+
+		def get_sql(self, **kwargs):
+			return self.sql
+
+	@wraps(original)
+	def get_query(self, table, *args, ignore_permissions=True, user=None, **kwargs):
+		query = original(self, table, *args, **kwargs)
+		if ignore_permissions:
+			return query
+		doctype = str(getattr(table, "_table_name", table)).removeprefix("tab")
+		conditions = build_match_conditions(doctype, user=user)
+		return query.where(MatchConditions(conditions)) if conditions else query
+
+	Engine.get_query = get_query
+
+
 def _lists_with_database_query() -> bool:
 	"""Frappe 16 lists with its own engine, though its `get_list` docstring still names the old module: read the call."""
 	import inspect
@@ -1081,6 +1118,7 @@ def apply():
 	_sendmail_wrapper()
 	_free_items()
 	_query_or_filters()
+	_query_ignore_permissions()
 	_list_terms()
 	_order_by_term_aliases()
 	_list_offset()
