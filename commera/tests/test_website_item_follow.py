@@ -7,7 +7,7 @@ from unittest.mock import patch
 
 import frappe
 
-from commera import old_addresses
+from commera import old_addresses, webshop_migration  # //// Neoffice
 
 # //// Neoffice — our M1-M5 test lives in test_webshop_catalog_migration.py (upstream owns test_webshop_migration.py).
 from commera.tests.test_webshop_catalog_migration import MigrationCase
@@ -465,6 +465,11 @@ class TestTheWebsiteItemTakesTheAddressOfItsPage(FollowCase):
 
 	def setUp(self):
 		super().setUp()
+		# //// Neoffice — upstream's importer gives a page the address its Website Item had, when it fits (140
+		# //// characters); the page here is the one that takes another address, so the limit is set under this one's.
+		patcher = patch.object(webshop_migration, "MAX_ROUTE_LENGTH", 20)
+		patcher.start()
+		self.addCleanup(patcher.stop)
 		self.publish(self.plain, route=self.NESTED)
 
 	def get_website_route(self):

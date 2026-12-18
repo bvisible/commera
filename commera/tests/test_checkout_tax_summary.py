@@ -132,15 +132,21 @@ class TestPaidOrderConfirmation(test_market_orders.TestPaidMarketOrders):
 
 	def test_a_refused_payment_confirms_nothing(self, _get_hooks):
 		quotation = frappe.get_doc("Quotation", self.quotation.name)
-		with self.assertRaises(frappe.ValidationError):
-			self.pay_amount(quotation, 1)
+		# //// Neoffice — upstream raises when the money taken is not the cart's price; here the payment is kept,
+		# flagged on its request and told to the shop (unplaced_payments.py), and nothing is confirmed.
+		request = self.pay_amount(quotation, 1)
 
+		request.add_comment.assert_called_once()  # //// Neoffice — the refusal is noted on the request
 		self.assertEqual(get_pending_confirmations(), [])
 
 	def pay_amount(self, quotation, amount):
 		from commera.doc_events.payment_request import on_payment_request_update
 
-		on_payment_request_update(self.make_payment_request(quotation, amount))
+		request = self.make_payment_request(
+			quotation, amount
+		)  # //// Neoffice — returned, to read what it was told
+		on_payment_request_update(request)
+		return request
 
 
 # The inherited cases already run in their own module.

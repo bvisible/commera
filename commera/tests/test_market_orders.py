@@ -391,7 +391,8 @@ class TestItemPriceGuardInstall(MarketCartTestCase):
 
 		writer.assert_called_once()
 		bound = inspect.signature(self.original).bind(*writer.call_args.args, **writer.call_args.kwargs)
-		self.assertIs(bound.arguments["ctx"], ctx)
+		# //// Neoffice — Frappe 15 names this first argument `args`, Frappe 16 `ctx`: the first one is the context.
+		self.assertIs(next(iter(bound.arguments.values())), ctx)
 
 	def test_the_guard_delegates_on_an_erpnext_only_site(self):
 		writer = Mock()

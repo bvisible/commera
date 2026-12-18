@@ -631,8 +631,9 @@ class TestPages(MigrationCase):
 
 		migration.rollback(["pages"])
 
-		item_name = frappe.db.get_value("Item", self.plain, "item_name")
-		self.assertEqual(self.get_page_value("display_name"), item_name)
+		# //// Neoffice — the name comes from upstream's importer, in the products step: the pages step did not
+		# //// write it, so its undo leaves it. What the pages step wrote (the meta tags, the rest) goes back.
+		self.assertEqual(self.get_page_value("display_name"), "Oak Table")
 		self.assertFalse(self.get_page_value("meta_title"))
 		self.assertEqual(self.get_page_value("route"), route)
 		self.assertFalse(frappe.db.get_value("Item", self.plain, "custom_short_description"))
@@ -903,6 +904,12 @@ class TestEverythingTogether(MigrationCase):
 class TestRedirects(MigrationCase):
 	def setUp(self):
 		super().setUp()
+		# //// Neoffice — upstream's importer gives a page the address its Website Item had, when it fits (140
+		# //// characters): the old address then answers itself and nothing redirects. A limit under this one's
+		# //// length makes it a page that moves, which is the case a redirect is for.
+		patcher = patch.object(webshop_migration, "MAX_ROUTE_LENGTH", 20)
+		patcher.start()
+		self.addCleanup(patcher.stop)
 		frappe.db.delete("Commera Old Address")
 		self.publish(self.plain, route="products/old-shop/plain-thing-x7k2q")
 
@@ -917,6 +924,17 @@ class TestRedirects(MigrationCase):
 			old_addresses.get_recorded("products/old-shop/plain-thing-x7k2q"), f"/products/{page}"
 		)
 		self.assertEqual(report["redirects"]["products"], 1)
+
+	# //// Neoffice — the page keeps the address its Website Item had (upstream's importer): it answers there, so
+	# //// no redirect is recorded and the product is not counted.
+	def test_an_address_that_fits_stays_the_one_of_its_page_and_redirects_nothing(self):
+		with patch.object(webshop_migration, "MAX_ROUTE_LENGTH", 140):
+			report = self.migrate()
+
+		page = frappe.db.get_value("Style Attribute Variant", {"item_style": self.plain}, "route")
+		self.assertEqual(page, "old-shop/plain-thing-x7k2q")
+		self.assertIsNone(old_addresses.get_recorded("products/old-shop/plain-thing-x7k2q"))
+		self.assertEqual(report["redirects"]["products"], 0)
 
 	def test_a_rerun_adds_nothing_and_a_rollback_removes_them(self):
 		self.migrate()

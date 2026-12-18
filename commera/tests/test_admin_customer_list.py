@@ -70,7 +70,9 @@ class TestCustomerList(IntegrationTestCase):
 		]
 		self.assertTrue(parents)
 		self.assertEqual({row.key for row in parents}, {"PRIMARY"})
-		self.assertTrue(frappe.db.has_index("tabGateway Refund", "payment_entry_index"))
+		# //// Neoffice — a table made by an install names its index after the field, one changed by a migrate adds
+		# //// "_index" (Frappe 15): the index is what counts, not its name.
+		self.assertTrue(frappe.db.get_column_index("tabGateway Refund", "payment_entry", unique=False))
 
 	def pay(self, customer, qty=1):
 		return pay_for(make_webshop_order(customer, self.item_code, qty=qty, submit=True))
