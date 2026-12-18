@@ -69,6 +69,8 @@ What the merge of 2026-12-18 decided on purpose, and what the next upstream merg
 | `commera/hooks.py` | absent | `^before_install\s*=` | Installing Commera must not switch Webshop off: every instance carries the same apps and a client keeps Webshop until its own move is decided (upstream: `before_install = switch_off_webshop`). |
 | `commera/hooks.py` | present | `^builder_agent_workspace\s*=` | Bob reaches Commera through Builder's workspace hook (guide, tools, theme-page context), never through the deprecated hooks. |
 | `commera/hooks.py` | absent | `^builder_agent_tools\s*=` | The deprecated Builder hook runs the tools of a second, older registry: Builder warns and would offer them twice. |
+| `commera/commera_ecommerce/customizations.py` | absent | `"commera_billing_name",(\s*#[^\n]*)*\s*"fieldtype": "Data"` | The business-name field of the Sales Invoice is Small Text: a Data field is a varchar that counts whole against MariaDB's row limit, and a Sales Invoice with our other apps' fields has no room (osiris, 18.12.2026: `bench migrate` died with "Row size too large"). |
+| `commera/commera_ecommerce/customizations.py` | absent | `"commera_billing_tax_id",\s*"fieldtype": "Data"` | Same reason, for the buyer's tax ID. |
 
 ### Build artifacts — mark the SOURCE, never the artifact
 

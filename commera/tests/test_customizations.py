@@ -1,6 +1,7 @@
 import frappe
 from frappe.tests import IntegrationTestCase
 
+from commera.commera_ecommerce import customizations as ecommerce  # //// Neoffice
 from commera.customizations import (
 	MODULES,
 	create_customizations,
@@ -71,3 +72,25 @@ class TestCustomizations(IntegrationTestCase):
 		self.assertEqual(get_present_setters(), [])
 		self.assertFalse(frappe.get_meta("Shipment").get_field("custom_sales_order"))
 		self.assertFalse(has_payment_request_link())
+
+
+# //// Neoffice — added test: a Data field is a varchar and counts whole against MariaDB's row limit; Sales Invoice has no room left.
+class TestBillingFieldsStayTextColumns(IntegrationTestCase):
+	def test_the_business_billing_fields_are_text_columns_on_every_document(self):
+		by_doctype = get_fields_by_doctype(ecommerce.CUSTOM_FIELDS)
+		for doctype in ("Quotation", "Sales Order", "Sales Invoice"):
+			fields = {field["fieldname"]: field["fieldtype"] for field in by_doctype[doctype]}
+			self.assertEqual(fields["commera_billing_name"], "Small Text", doctype)
+			self.assertEqual(fields["commera_billing_tax_id"], "Small Text", doctype)
+
+	def test_the_sales_invoice_keeps_room_for_the_billing_fields(self):
+		"""The failure was on a site, not in the declaration: the table must take both columns."""
+		for fieldname in ("commera_billing_name", "commera_billing_tax_id"):
+			if not frappe.db.has_column("Sales Invoice", fieldname):
+				continue
+			data_type = frappe.db.sql(
+				"select data_type from information_schema.columns "
+				"where table_schema = database() and table_name = 'tabSales Invoice' and column_name = %s",
+				fieldname,
+			)[0][0]
+			self.assertIn(data_type, ("text", "tinytext", "mediumtext", "longtext"), fieldname)

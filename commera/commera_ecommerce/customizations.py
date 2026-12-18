@@ -816,7 +816,11 @@ CUSTOM_FIELDS = {
 	("Quotation", "Sales Order", "Sales Invoice"): [
 		{
 			"fieldname": "commera_billing_name",
-			"fieldtype": "Data",
+			# //// Neoffice — Small Text, not Data (upstream): a Data field is a varchar that counts whole against
+			# //// Neoffice — MariaDB's 65535-byte row limit, and Sales Invoice has no room left once our other apps
+			# //// Neoffice — have added theirs (osiris: 64016 bytes used), so `bench migrate` died on this field.
+			# //// Neoffice — A text column counts about 10 bytes. Held by a contract in NEOFFICE_FORK_MARKERS.md.
+			"fieldtype": "Small Text",
 			"label": "Business Name",
 			"description": "Legal name the buyer gave at checkout for the invoice.",
 			"insert_after": "customer_name",
@@ -824,11 +828,10 @@ CUSTOM_FIELDS = {
 		},
 		{
 			"fieldname": "commera_billing_tax_id",
-			"fieldtype": "Data",
+			"fieldtype": "Small Text",  # //// Neoffice — Small Text, as the business name above (no row room left)
 			"label": "Buyer Tax ID",
 			"description": "Tax ID or GSTIN the buyer gave at checkout. Checked offline before the order.",
 			"insert_after": "commera_billing_name",
-			"length": 32,
 			"print_hide": 1,
 		},
 	],
