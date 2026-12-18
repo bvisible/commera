@@ -2,15 +2,18 @@
 # //// `neoffice_trade_footprint` hook so that a site without `commera_active` shows none of it (14.12.2026).
 """What the online shop owns, for neoffice_theme's trade_footprint.py. Hidden, never deleted. Plain data."""
 
+import frappe
+
 
 def _own_fields():
-	"""[[doctype, fieldname], …] from the very lists create_customizations installs (customizations.py)."""
-	from commera.commera_ecommerce import customizations as ecommerce
-	from commera.discounts import customizations as discounts
-	from commera.shipping import customizations as shipping
+	"""[[doctype, fieldname], …] from the lists create_customizations installs (customizations.py), every part.
+
+	Never three parts picked by hand: gift cards, terms of sale and offline payments were left out of it.
+	"""
+	from commera.customizations import MODULES
 
 	pairs = []
-	for module in (ecommerce, shipping, discounts):
+	for module in MODULES:
 		for doctypes, fields in module.CUSTOM_FIELDS.items():
 			for doctype in (doctypes,) if isinstance(doctypes, str) else doctypes:
 				pairs += [[doctype, field["fieldname"]] for field in fields]
@@ -25,16 +28,9 @@ def footprint():
 		{
 			"name": "commera",
 			"owns": {
-				# The doctypes, the six reports, the analytics page, the print formats, the dashboard, its charts and
-				# number cards: all in these modules
-				"modules": [
-					"Commera",
-					"Commera Ecommerce",
-					"Commera Payment Gateways",
-					"Discounts",
-					"Shipping",
-					"Shop Themes",
-				],
+				# The doctypes, reports, analytics page, print formats and dashboard: all in the modules of the app,
+				# read from modules.txt so that a module added later is declared by itself
+				"modules": frappe.get_module_list("commera"),
 				"apps": ["commera"],
 				# The fields the shop put on the base's forms (Item, Item Group…), by their prefix or their link to a
 				# doctype of the shop
