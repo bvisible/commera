@@ -955,3 +955,49 @@ Attachments
 Change Password
 Quick order
 This item is not available in this shop.
+Accepted
+AI agents
+Applied
+Approve
+Approved
+Buyer
+By day
+Choose an address
+Current
+Customize
+Decline
+Declined
+Editing
+Estimated total
+Index
+Not applied
+Not set yet
+On
+Only a System Manager can change these settings.
+optional
+Quote
+Quote requests
+Quote {0}
+Quoted
+Quotes
+Remove access
+Replaced
+Request sent
+Requested
+required
+Revert
+Save draft
+Search by file name
+Selling
+Tax rate
+Test mode
+Testing…
+to
+Too Many Requests
+Turning on…
+Unit price
+Valid until
+Valid until {0}
+View {0}
+{0} item
+{0} still due

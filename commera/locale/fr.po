@@ -13970,7 +13970,7 @@ msgstr "Les articles sont déjà entièrement remboursés. Il ne reste que la li
 #. Settings'
 #: commera/shop_themes/doctype/shop_theme_settings/shop_theme_settings.json:36
 msgid "Only used when the site has no header of its own: the header made in the site editor comes first."
-msgstr "Utilisé uniquement si le site n'a pas d'en-tête propre : l'en-tête créé dans l'éditeur du site passe en premier."
+msgstr "Utilisé uniquement si le site n'a pas d'en-tête propre : l'en-tête créé dans l'éditeur du site passe en premier."
 
 #. Description of the 'Linked Site' (Data) field in DocType 'Commera Cloud
 #. Settings'
@@ -19931,7 +19931,7 @@ msgstr "L'ancienne adresse est une page de ce site, sans rien après un point d'
 
 #: commera/old_addresses.py
 msgid "{0} cannot be redirected: the system answers there."
-msgstr "{0} ne peut pas être redirigée : le système répond à cet endroit."
+msgstr "{0} ne peut pas être redirigée : le système répond à cet endroit."
 
 #: commera/old_addresses.py
 msgid "Where it leads cannot hold a line break."
@@ -19943,7 +19943,7 @@ msgstr "Cette redirection ferait tourner le visiteur en rond."
 
 #: commera/commera_ecommerce/doctype/commera_old_address/commera_old_address.py
 msgid "{0} already leads somewhere: change that line instead."
-msgstr "{0} mène déjà quelque part : modifiez plutôt cette ligne."
+msgstr "{0} mène déjà quelque part : modifiez plutôt cette ligne."
 
 #: commera/webshop_catalog/fields.py
 msgid "Item Condition"
@@ -20190,7 +20190,7 @@ msgstr "Proposer dans la boutique en ligne"
 
 # //// Neoffice — delivery options priced by ERP Shipping Rules
 msgid "The ERP Shipping Rule prices this option: weight, size, amount, countries and VAT."
-msgstr "La règle de livraison ERP fixe le prix de cette option : poids, dimensions, montant, pays et TVA."
+msgstr "La règle de livraison ERP fixe le prix de cette option : poids, dimensions, montant, pays et TVA."
 
 # //// Neoffice — delivery options priced by ERP Shipping Rules
 msgid "Priced by the ERP shipping rule {0}"
@@ -20198,7 +20198,7 @@ msgstr "Prix défini par la règle de livraison ERP {0}"
 
 # //// Neoffice — delivery options priced by ERP Shipping Rules
 msgid "Priced by the ERP shipping rule {0}: weight, size, amount, countries and VAT."
-msgstr "Prix défini par la règle de livraison ERP {0} : poids, dimensions, montant, pays et TVA."
+msgstr "Prix défini par la règle de livraison ERP {0} : poids, dimensions, montant, pays et TVA."
 
 #: commera/themes/commera_standard/components/product_reviews.html
 msgid "1 review"
@@ -20982,11 +20982,11 @@ msgstr "{0} points"
 
 #: dashboard/src/components/settings/ShippingSections.vue
 msgid "Buyers are not offered your paid delivery prices or a cash-on-delivery fee: the store's Shipping Rule has no VAT template."
-msgstr "Les acheteurs ne se voient pas proposer vos frais de port payants ni les frais de contre-remboursement : la règle de port de votre boutique n'a pas de modèle de TVA."
+msgstr "Les acheteurs ne se voient pas proposer vos frais de port payants ni les frais de contre-remboursement : la règle de port de votre boutique n'a pas de modèle de TVA."
 
 #: dashboard/src/components/settings/ShippingSections.vue
 msgid "Buyers are not offered your paid delivery prices or a cash-on-delivery fee: the store has no Shipping Rule with a VAT template."
-msgstr "Les acheteurs ne se voient pas proposer vos frais de port payants ni les frais de contre-remboursement : votre boutique n'a aucune règle de port avec un modèle de TVA."
+msgstr "Les acheteurs ne se voient pas proposer vos frais de port payants ni les frais de contre-remboursement : votre boutique n'a aucune règle de port avec un modèle de TVA."
 
 # //// Neoffice
 msgid "The gift card of this cart no longer exists."
@@ -20994,7 +20994,7 @@ msgstr "La carte cadeau de ce panier n'existe plus."
 
 # //// Neoffice
 msgid "The gift card of this cart no longer covers {0}: {1} is left on it."
-msgstr "La carte cadeau de ce panier ne couvre plus {0} : il reste {1} dessus."
+msgstr "La carte cadeau de ce panier ne couvre plus {0} : il reste {1} dessus."
 
 # //// Neoffice
 msgid "The cart uses {0} loyalty points and {1} are left."
@@ -21030,7 +21030,7 @@ msgstr "Le code QR a expiré."
 
 # //// Neoffice
 msgid "Do you really want to cancel this payment?"
-msgstr "Voulez-vous vraiment annuler ce paiement ?"
+msgstr "Voulez-vous vraiment annuler ce paiement ?"
 
 # //// Neoffice
 msgid "Yes, cancel the payment"
@@ -21046,7 +21046,7 @@ msgstr "Afficher un nouveau code"
 
 # //// Neoffice
 msgid "Code valid for:"
-msgstr "Code valable encore :"
+msgstr "Code valable encore :"
 
 # //// Neoffice
 msgid "Open the TWINT app on your smartphone."
@@ -21058,7 +21058,7 @@ msgstr "Appuyez sur le bouton QR en bas de l'écran."
 
 # //// Neoffice
 msgid "Point your smartphone's camera at the QR code. Or select 'Code' and enter the numeric code."
-msgstr "Dirigez l'objectif de l'appareil photo de votre smartphone vers le code QR. Ou sélectionnez « Code » et saisissez le code numérique."
+msgstr "Dirigez l'objectif de l'appareil photo de votre smartphone vers le code QR. Ou sélectionnez « Code » et saisissez le code numérique."
 
 # //// Neoffice
 msgctxt "Shop order"
@@ -21075,7 +21075,7 @@ msgstr "Une commande sans compte avec la même adresse e-mail réutilise cette f
 
 # //// Neoffice
 msgid "The order of the cart {0} could not be created: {1}. Place it by hand or refund the payment."
-msgstr "La commande du panier {0} n'a pas pu être créée : {1}. Passez-la à la main ou remboursez le paiement."
+msgstr "La commande du panier {0} n'a pas pu être créée : {1}. Passez-la à la main ou remboursez le paiement."
 
 msgid "1 website order to ship"
 msgstr "1 commande du site à expédier"
@@ -21151,7 +21151,7 @@ msgstr "Clients du site"
 
 # //// Neoffice
 msgid "This order is paid on delivery: once delivered, it can be refunded when its payment is recorded."
-msgstr "Cette commande est payée à la livraison : une fois livrée, elle peut être remboursée lorsque son paiement est enregistré."
+msgstr "Cette commande est payée à la livraison : une fois livrée, elle peut être remboursée lorsque son paiement est enregistré."
 
 # //// Neoffice
 msgid "Set a bank account for {0} before recording a payment by {1}."
@@ -21184,7 +21184,7 @@ msgstr "Appliquée par la boutique en ligne"
 
 #: commera/discounts/customizations.py
 msgid "The online shop applies this rule to sales documents, and the ERP's own engine skips it. What it applies to is set in the \"Online Shop\" section; \"Apply On\" only mirrors it."
-msgstr "La boutique en ligne applique cette règle aux documents de vente, et le moteur de l'ERP l'ignore. Ce à quoi elle s'applique se règle dans la section « Boutique en ligne » ; « Appliquer sur » ne fait que le refléter."
+msgstr "La boutique en ligne applique cette règle aux documents de vente, et le moteur de l'ERP l'ignore. Ce à quoi elle s'applique se règle dans la section « Boutique en ligne » ; « Appliquer sur » ne fait que le refléter."
 
 #: commera/discounts/customizations.py
 msgid "Generated by the Online Shop"
@@ -21223,7 +21223,7 @@ msgid "Recorded as a purchase receipt. Enter the invoice in the ERP."
 msgstr "Enregistré comme réception d'achat. Saisissez la facture dans l'ERP."
 
 msgid "Without a supplier it is a stock entry: opening stock or a correction."
-msgstr "Sans fournisseur, c'est une écriture de stock : stock de départ ou correction."
+msgstr "Sans fournisseur, c'est une écriture de stock : stock de départ ou correction."
 
 msgid "Cost per item"
 msgstr "Coût par article"
@@ -21235,7 +21235,7 @@ msgid "Purchase receipt {0} created."
 msgstr "Réception d'achat {0} créée."
 
 msgid "Enter what one {0} costs: stock cannot come in at zero."
-msgstr "Saisissez le coût d'un {0} : le stock ne peut pas entrer à zéro."
+msgstr "Saisissez le coût d'un {0} : le stock ne peut pas entrer à zéro."
 
 #: commera/webshop_catalog/sources.py:114
 msgid "Delivery in about 1 day"
@@ -21450,23 +21450,23 @@ msgstr "{0} encore attendu(s) du fournisseur restent à expédier sur cette comm
 
 # //// Neoffice
 msgid "The payment provider refused the refund: nothing was booked."
-msgstr "Le prestataire de paiement a refusé le remboursement : rien n'a été comptabilisé."
+msgstr "Le prestataire de paiement a refusé le remboursement : rien n'a été comptabilisé."
 
 # //// Neoffice
 msgid "Create the credit note on invoice {0} first, with the lines and VAT to give back: Refund then pays it."
-msgstr "Créez d'abord la note de crédit sur la facture {0}, avec les lignes et la TVA à rembourser : « Rembourser » la paie ensuite."
+msgstr "Créez d'abord la note de crédit sur la facture {0}, avec les lignes et la TVA à rembourser : « Rembourser » la paie ensuite."
 
 # //// Neoffice
 msgid "{0} was already sent back at the provider and is not booked: refund exactly that amount to book it."
-msgstr "{0} a déjà été remboursé chez le prestataire et n'est pas comptabilisé : remboursez exactement ce montant pour le comptabiliser."
+msgstr "{0} a déjà été remboursé chez le prestataire et n'est pas comptabilisé : remboursez exactement ce montant pour le comptabiliser."
 
 # //// Neoffice
 msgid "{0} sent money back for {1}, on its own side. Nothing is booked yet: check the amount there, then use Refund on the order for exactly that amount."
-msgstr "{0} a renvoyé de l'argent pour {1}, de son côté. Rien n'est encore comptabilisé : vérifiez le montant chez lui, puis utilisez « Rembourser » sur la commande pour ce montant exact."
+msgstr "{0} a renvoyé de l'argent pour {1}, de son côté. Rien n'est encore comptabilisé : vérifiez le montant chez lui, puis utilisez « Rembourser » sur la commande pour ce montant exact."
 
 # //// Neoffice
 msgid "Money sent back at the provider: {0}"
-msgstr "Montant remboursé chez le prestataire : {0}"
+msgstr "Montant remboursé chez le prestataire : {0}"
 
 #: dashboard/src/components/CategoryBranch.vue:24
 msgctxt "Shop category"
@@ -21603,31 +21603,31 @@ msgstr "Déplacer {0}"
 
 # //// Neoffice
 msgid "The provider has taken the refund but not confirmed it yet: nothing is booked. Use Refund for the same amount once it confirms."
-msgstr "Le prestataire a pris le remboursement mais ne l'a pas encore confirmé : rien n'est comptabilisé. Utilisez Rembourser pour le même montant une fois confirmé."
+msgstr "Le prestataire a pris le remboursement mais ne l'a pas encore confirmé : rien n'est comptabilisé. Utilisez Rembourser pour le même montant une fois confirmé."
 
 # //// Neoffice
 msgid "Another operation is running on this order: try again in a moment."
-msgstr "Une autre opération est en cours sur cette commande : réessayez dans un instant."
+msgstr "Une autre opération est en cours sur cette commande : réessayez dans un instant."
 
 # //// Neoffice
 msgid "The provider gave up the refund of {0} for {1}: the money is still owed to the customer."
-msgstr "Le prestataire a renoncé au remboursement de {0} pour {1} : le montant est toujours dû au client."
+msgstr "Le prestataire a renoncé au remboursement de {0} pour {1} : le montant est toujours dû au client."
 
 # //// Neoffice
 msgid "The provider sent {0} back for {1} and nothing is booked: use Refund for exactly that amount."
-msgstr "Le prestataire a renvoyé {0} pour {1} et rien n'est comptabilisé : utilisez Rembourser pour exactement ce montant."
+msgstr "Le prestataire a renvoyé {0} pour {1} et rien n'est comptabilisé : utilisez Rembourser pour exactement ce montant."
 
 # //// Neoffice
 msgid "The credit notes of invoice {0} take back its quantities but not its whole amount: the shop has to finish the credit before the order can be cancelled."
-msgstr "Les avoirs de la facture {0} reprennent ses quantités mais pas son montant total : la boutique doit terminer l'avoir avant que la commande puisse être annulée."
+msgstr "Les avoirs de la facture {0} reprennent ses quantités mais pas son montant total : la boutique doit terminer l'avoir avant que la commande puisse être annulée."
 
 # //// Neoffice
 msgid "Order already closed!"
-msgstr "Commande déjà clôturée !"
+msgstr "Commande déjà clôturée !"
 
 # //// Neoffice
 msgid "The provider had already sent money back itself: nothing was asked. Check the amount there."
-msgstr "Le prestataire avait déjà renvoyé l'argent de lui-même : aucune demande n'a été faite. Vérifiez le montant chez lui."
+msgstr "Le prestataire avait déjà renvoyé l'argent de lui-même : aucune demande n'a été faite. Vérifiez le montant chez lui."
 
 # //// Neoffice
 msgid "Gift card given back for order {0}"
@@ -21640,7 +21640,7 @@ msgstr "Aucune commande fournisseur pour l'instant."
 #: dashboard/src/components/order/UnfulfilledCard.vue:99
 #, python-brace-format
 msgid "Still with the supplier: {0}. The rest can ship."
-msgstr "Encore chez le fournisseur : {0}. Le reste peut être expédié."
+msgstr "Encore chez le fournisseur : {0}. Le reste peut être expédié."
 
 #: commera/api/admin/stock_sources.py:87
 msgid "The delay cannot be negative."
@@ -21669,7 +21669,7 @@ msgstr "Un code ne peut pas contenir < ni >."
 #: commera/discounts/pricing.py
 #, python-brace-format
 msgid "{0} is applied: {1} off."
-msgstr "{0} est appliqué : {1} de rabais."
+msgstr "{0} est appliqué : {1} de rabais."
 
 #: commera/discounts/pricing.py
 #, python-brace-format
@@ -21696,11 +21696,11 @@ msgstr "Afficher ses sous-catégories"
 
 # //// Neoffice
 msgid "This order holds money paid in advance and an invoice shared with another order: give it back in ERPNext."
-msgstr "Cette commande contient un montant payé d'avance et une facture partagée avec une autre commande : restituez-la dans ERPNext."
+msgstr "Cette commande contient un montant payé d'avance et une facture partagée avec une autre commande : restituez-la dans ERPNext."
 
 # //// Neoffice
 msgid "The provider has already sent {0} back: this entry has to keep that amount."
-msgstr "Le prestataire a déjà renvoyé {0} : cette écriture doit conserver ce montant."
+msgstr "Le prestataire a déjà renvoyé {0} : cette écriture doit conserver ce montant."
 
 # //// Neoffice
 msgid "This order cannot be cancelled online. Please contact the shop."
@@ -21708,7 +21708,7 @@ msgstr "Cette commande ne peut pas être annulée en ligne. Veuillez contacter l
 
 # //// Neoffice
 msgid "This customer has money tied to no order and no invoice: {0}. Reconcile it in ERPNext, then try again."
-msgstr "Ce client a un montant qui n'est lié à aucune commande ni à aucune facture : {0}. Rapprochez-le dans ERPNext, puis réessayez."
+msgstr "Ce client a un montant qui n'est lié à aucune commande ni à aucune facture : {0}. Rapprochez-le dans ERPNext, puis réessayez."
 
 # //// Neoffice
 msgid "Freed by a Cancelled Order"
@@ -21735,12 +21735,12 @@ msgstr "La QR-facture de la commande demande à être payée sur le compte de ce
 # //// Neoffice
 #: commera/commera_b2b/doctype/transfer_before_shipping_payment_settings/transfer_before_shipping_payment_settings.py
 msgid "Choose the mode of payment whose account the order's QR bill asks to be paid: {0}."
-msgstr "Choisissez le mode de paiement dont le compte doit être utilisé pour la QR-facture de la commande : {0}."
+msgstr "Choisissez le mode de paiement dont le compte doit être utilisé pour la QR-facture de la commande : {0}."
 
 # //// Neoffice
 #: commera/refunds.py
 msgid "Order {0} was refunded in full: it cannot be shipped."
-msgstr "La commande {0} a été remboursée intégralement : elle ne peut pas être expédiée."
+msgstr "La commande {0} a été remboursée intégralement : elle ne peut pas être expédiée."
 
 # //// Neoffice
 #: commera/public/js/extends/sales_order.js
@@ -21765,7 +21765,7 @@ msgstr "Procéder au remboursement"
 # //// Neoffice
 #: commera/public/js/extends/sales_order.js
 msgid "Are you sure you want to refund?"
-msgstr "Voulez-vous vraiment rembourser ?"
+msgstr "Voulez-vous vraiment rembourser ?"
 
 # //// Neoffice — the site editor opened inside the shop
 #: dashboard/src/pages/storefront/SiteEditor.vue
@@ -21825,7 +21825,7 @@ msgstr "Les couleurs s'affichent en pastilles. Les tailles ne créent pas de fic
 # //// Neoffice
 #: commera/commera_b2b/doctype/transfer_before_shipping_payment_settings/transfer_before_shipping_payment_settings.py
 msgid "The mode of payment {0} cannot draw the QR bill: it must be enabled, use a regular Swiss IBAN and have an account of the company {1}."
-msgstr "Le mode de paiement {0} ne peut pas générer la QR-facture : il doit être activé, utiliser un IBAN suisse ordinaire et disposer d'un compte de la société {1}."
+msgstr "Le mode de paiement {0} ne peut pas générer la QR-facture : il doit être activé, utiliser un IBAN suisse ordinaire et disposer d'un compte de la société {1}."
 
 #: commera/discounts/till.py:202
 #, python-brace-format
@@ -21897,3 +21897,3235 @@ msgstr "Où se placent les filtres, lesquels s'affichent et combien de produits 
 #: commera/neoffice_settings.py:24
 msgid "Your shop's product list"
 msgstr "La liste de produits de votre boutique"
+
+#: commera/taxes/service.py:343
+msgid "0% (nil-rated)"
+msgstr "0 % (taux nul)"
+
+#: dashboard/src/data/importCounts.js:39
+msgid "1 product published"
+msgstr "1 produit publié"
+
+#: commera/themes/commera_standard/pages/account/quotes/index.html:39
+msgid "1 quote is ready to review"
+msgstr "1 devis est prêt à être examiné"
+
+#: commera/vendor/bwh_payments_core/connectors/mpesa/gateway.py:151
+msgid "174379 is the Daraja sandbox shortcode. Enter your Paybill or Store Number, or turn on Test Mode."
+msgstr "174379 est le code court du bac à sable Daraja. Saisissez votre numéro Paybill ou de magasin, ou activez le mode test."
+
+#: dashboard/src/components/GstAddressFields.vue:36
+msgid "6-digit PIN"
+msgstr "Code PIN à 6 chiffres"
+
+#: commera/sdk/cart.py:134
+#, python-brace-format
+msgid "A cart replacement accepts at most {0} entries."
+msgstr "Un remplacement de panier accepte au plus {0} lignes."
+
+#: commera/taxes/regional/india.py:633
+msgid "A GST business address is only for stores in India."
+msgstr "L'adresse d'entreprise GST ne concerne que les boutiques en Inde."
+
+#: commera/api/orders.py:337
+msgid "A refund is pending for this order. Try cancelling again when it settles."
+msgstr "Un remboursement est en attente pour cette commande. Réessayez l'annulation une fois celui-ci réglé."
+
+#: dashboard/src/components/order/PackageCard.vue:211
+msgid "A shipping label was already printed for this package. Reprint it after changing its items."
+msgstr "Une étiquette d'expédition a déjà été imprimée pour ce colis. Réimprimez-la après avoir modifié ses articles."
+
+#: commera/commera_payment_gateways/late_payments.py:91
+#, python-brace-format
+msgid "A {0} payment of {1} arrived after the checkout closed."
+msgstr "Un paiement {0} de {1} est arrivé après la fermeture du paiement."
+
+#: commera/themes/commera_standard/pages/b2b/apply.html:44
+msgid "About your business"
+msgstr "À propos de votre entreprise"
+
+#: dashboard/src/data/variantPhotos.js:25
+msgid "Add 1 photo"
+msgstr "Ajouter 1 photo"
+
+#: commera/commera_payment_gateways/readiness.py:23
+msgid "Add a market that sells in KES."
+msgstr "Ajoutez un marché qui vend en KES."
+
+#: commera/themes/commera_standard/pages/account/orders/detail.html:259
+msgid "Add a note (optional)"
+msgstr "Ajouter une note (facultatif)"
+
+#: commera/b2b/quotes.py:292
+msgid "Add at least one item before requesting a quote."
+msgstr "Ajoutez au moins un article avant de demander un devis."
+
+#: commera/b2b/quotes.py:854
+msgid "Add at least one item before sending a quote."
+msgstr "Ajoutez au moins un article avant d'envoyer un devis."
+
+#: dashboard/src/components/product/ReceiveStockDialog.vue:229
+#: dashboard/src/components/product/ReceiveStockDialog.vue:232
+msgid "Add cost"
+msgstr "Ajouter le coût"
+
+#: dashboard/src/pages/Home.vue:162
+msgid "Add GSTIN"
+msgstr "Ajouter le GSTIN"
+
+#: dashboard/src/pages/Home.vue:161
+msgid "Add it again to charge GST."
+msgstr "Ajoutez-la à nouveau pour facturer la GST."
+
+#: commera/themes/commera_standard/pages/account/quotes/index.html:128
+msgid "Add items to your cart and request a quote for custom pricing."
+msgstr "Ajoutez des articles à votre panier et demandez un devis pour un tarif personnalisé."
+
+#: commera/themes/commera_standard/pages/account/quotes/detail.html:87
+msgid "Add items to your cart to request updated pricing."
+msgstr "Ajoutez des articles à votre panier pour demander un tarif mis à jour."
+
+#: dashboard/src/pages/Home.vue:111
+msgid "Add stock to take orders or publish a sold-out catalog."
+msgstr "Ajoutez du stock pour prendre des commandes ou publier un catalogue épuisé."
+
+#: dashboard/src/components/settings/TaxSettings.vue:106
+msgid "Add tax at checkout"
+msgstr "Ajouter la taxe au paiement"
+
+#: dashboard/src/components/settings/TaxSettings.vue:160
+msgid "Add tax rate"
+msgstr "Ajouter un taux de taxe"
+
+#: commera/taxes/regional/india.py:531
+#, python-brace-format
+msgid "Add the business address for GSTIN {0}. Without it, shoppers cannot check out."
+msgstr "Ajoutez l'adresse de l'entreprise pour le GSTIN {0}. Sans elle, les clients ne peuvent pas payer."
+
+#: dashboard/src/components/settings/IndiaGstSettings.vue:97
+#: dashboard/src/pages/Home.vue:153
+msgid "Add the business address for your GSTIN."
+msgstr "Ajoutez l'adresse de l'entreprise pour votre GSTIN."
+
+#: commera/taxes/business.py:114
+msgid "Add the buyer's tax ID, or clear the business name."
+msgstr "Ajoutez le numéro de TVA de l'acheteur, ou effacez la raison sociale."
+
+#: dashboard/src/components/order/UnfulfilledCard.vue:90
+#, python-brace-format
+msgid "Add to Package {0} · reprint label"
+msgstr "Ajouter au colis {0} · réimprimer l'étiquette"
+
+#: dashboard/src/pages/Home.vue:113
+msgid "Add your first product"
+msgstr "Ajoutez votre premier produit"
+
+#: dashboard/src/data/variantPhotos.js:25
+#, python-brace-format
+msgid "Add {0} photos"
+msgstr "Ajouter {0} photos"
+
+#: commera/public/commera/assets/DiscountDetail-ByJdiFx9.js:3
+#: dashboard/src/components/discounts/DiscountTestCart.vue:189
+msgid "After discount"
+msgstr "Après remise"
+
+#: dashboard/src/components/settings/AiAgentsSettings.vue:260
+#: dashboard/src/components/settings/AiAgentsSettings.vue:278
+msgid "Agent instructions"
+msgstr "Instructions de l'agent"
+
+#: dashboard/src/components/settings/TaxSettings.vue:143
+#: dashboard/src/components/settings/TaxSettings.vue:228
+msgid "All prices include tax"
+msgstr "Tous les prix incluent la taxe"
+
+#. Label of a Check field in DocType 'Commera Settings'
+#: commera/commera_ecommerce/doctype/commera_settings/commera_settings.json:1055
+msgid "Allow Quote Requests"
+msgstr "Autoriser les demandes de devis"
+
+#: dashboard/src/components/settings/B2BSettings.vue:106
+#: dashboard/src/components/settings/B2BSettings.vue:111
+msgid "Allow quote requests"
+msgstr "Autoriser les demandes de devis"
+
+#: commera/api/admin/fulfilment.py:1192
+msgid "Already delivered. Refresh this order before recording a payment."
+msgstr "Déjà livrée. Actualisez cette commande avant d'enregistrer un paiement."
+
+#: commera/templates/partials/checkout/body.html:406
+msgid "An M-Pesa payment prompt will be sent to your phone."
+msgstr "Une demande de paiement M-Pesa sera envoyée sur votre téléphone."
+
+#: commera/b2b/quotes.py:933
+msgid "An order has already been placed for this quote."
+msgstr "Une commande a déjà été passée pour ce devis."
+
+#: dashboard/src/components/settings/AppsSettings.vue:124
+#: dashboard/src/ia/settings.js:115
+msgid "Analytics & pixels"
+msgstr "Statistiques et pixels"
+
+#: commera/commera_payment_gateways/shopper_payment.py:59
+#, python-brace-format
+msgid "Another M-Pesa payment is open on {0}. Finish or cancel it, then send a new prompt."
+msgstr "Un autre paiement M-Pesa est ouvert sur {0}. Terminez-le ou annulez-le, puis envoyez une nouvelle demande."
+
+#: dashboard/src/components/customer/CustomerB2BCard.vue:192
+msgid "Application note"
+msgstr "Note de la demande"
+
+#: dashboard/src/components/customer/CustomerB2BCard.vue:55
+msgid "Applied from storefront."
+msgstr "Saisi depuis la vitrine en ligne."
+
+#: dashboard/src/components/settings/TaxSettings.vue:212
+msgid "Applied to new products."
+msgstr "Appliqué aux nouveaux produits."
+
+#: commera/themes/commera_standard/pages/b2b/apply.html:35
+msgid "Applying as"
+msgstr "Demande en tant que"
+
+#: dashboard/src/components/settings/B2BSettings.vue:107
+msgid "Approved buyers can request custom pricing from cart."
+msgstr "Les acheteurs approuvés peuvent demander un tarif personnalisé depuis le panier."
+
+#: dashboard/src/pages/Quotes.vue:260
+msgid "Approved wholesale buyers can request a quote from their cart."
+msgstr "Les grossistes approuvés peuvent demander un devis depuis leur panier."
+
+#: dashboard/src/pages/Customers.vue:40
+msgid "Approved wholesale customers show here."
+msgstr "Les clients grossistes approuvés apparaissent ici."
+
+#: dashboard/src/pages/Home.vue:221
+msgid "Ask a system manager to publish this store."
+msgstr "Demandez à un gestionnaire système de publier cette boutique."
+
+#. Description of the 'Webhook Secret' (Password) field in DocType 'Mpesa
+#. Gateway Settings'
+#: commera/commera_payment_gateways/doctype/mpesa_gateway_settings/mpesa_gateway_settings.json:129
+msgid "Auto-generated on enable to authenticate Safaricom callbacks."
+msgstr "Généré automatiquement à l'activation pour authentifier les rappels Safaricom."
+
+#: commera/cloud/link.py:97
+msgid "Automatic Frappe Cloud linking is not enabled for this site."
+msgstr "La liaison automatique avec Frappe Cloud n'est pas activée pour ce site."
+
+#: dashboard/src/components/settings/TaxSettings.vue:197
+msgid "Automatic · India GST"
+msgstr "Automatique · GST Inde"
+
+#: dashboard/src/pages/Orders.vue:187
+msgid "Awaiting confirmation"
+msgstr "En attente de confirmation"
+
+#: commera/themes/commera_standard/pages/account/quotes/detail.html:18
+msgid "Back to quotes"
+msgstr "Retour aux devis"
+
+#: dashboard/src/components/settings/TaxSettings.vue:77
+msgid "Based on the delivery state."
+msgstr "Selon l'État de livraison."
+
+#: commera/themes/commera_standard/pages/account/quotes/detail.html:89
+msgid "Browse products"
+msgstr "Parcourir les produits"
+
+#: commera/api/admin/ai_agents.py:58
+msgid "Built-in MCP server requires Frappe Framework v16.62 or newer."
+msgstr "Le serveur MCP intégré requiert Frappe Framework v16.62 ou plus récent."
+
+#: dashboard/src/components/settings/IndiaGstSettings.vue:237
+#: dashboard/src/components/settings/IndiaGstSettings.vue:246
+#: dashboard/src/components/settings/IndiaGstSettings.vue:291
+msgid "Business address"
+msgstr "Adresse de l'entreprise"
+
+#. Label of a Section Break field in DocType 'Mpesa Gateway Settings'
+#: commera/commera_payment_gateways/doctype/mpesa_gateway_settings/mpesa_gateway_settings.json:76
+msgid "Business Details"
+msgstr "Détails de l'entreprise"
+
+#: commera/themes/commera_standard/pages/b2b/apply.html:40
+#: dashboard/src/components/customer/CustomerB2BCard.vue:170
+msgctxt "Wholesale application"
+msgid "Business name"
+msgstr "Raison sociale"
+
+#: commera/b2b/quotes.py:921
+#, python-brace-format
+msgid "Buyer declined quote: {0}"
+msgstr "L'acheteur a refusé le devis : {0}"
+
+#: dashboard/src/components/quote/QuoteRail.vue:44
+msgid "Buyer note"
+msgstr "Note de l'acheteur"
+
+#: dashboard/src/pages/Quotes.vue:144
+msgid "Buyers can't request quotes."
+msgstr "Les acheteurs ne peuvent pas demander de devis."
+
+#: dashboard/src/components/settings/B2BSettings.vue:120
+msgid "Buyers must add a PO at checkout."
+msgstr "Les acheteurs doivent saisir un bon de commande au paiement."
+
+#: commera/themes/commera_standard/pages/cart/checkout.html:154
+#, python-brace-format
+msgid "Buying for a business? Add your {0}"
+msgstr "Vous achetez pour une entreprise ? Ajoutez votre {0}"
+
+#: commera/themes/commera_standard/pages/b2b/apply.html:34
+msgid "Buying for a business? Apply for wholesale prices."
+msgstr "Vous achetez pour une entreprise ? Demandez des prix de gros."
+
+#: commera/themes/commera_standard/pages/b2b/apply.html:16
+#, python-brace-format
+msgid "Buying for {0}."
+msgstr "Achat pour {0}."
+
+#: commera/themes/commera_standard/pages/b2b/apply.html:16
+#, python-brace-format
+msgid "Buying for {0}. Wholesale prices apply while signed in."
+msgstr "Achat pour {0}. Les prix de gros s'appliquent lorsque vous êtes connecté."
+
+#: commera/themes/commera_standard/pages/cart/checkout.html:286
+msgid "Calculated after address"
+msgstr "Calculé après l'adresse"
+
+#. Label of a Data field in DocType 'Mpesa Gateway Settings'
+#: commera/commera_payment_gateways/doctype/mpesa_gateway_settings/mpesa_gateway_settings.json:115
+msgid "Callback URL"
+msgstr "URL de rappel"
+
+#: commera/commera_payment_gateways/doctype/mpesa_gateway_settings/mpesa_gateway_settings.py:66
+msgid "Callback URL must be a valid HTTP(S) URL."
+msgstr "L'URL de rappel doit être une URL HTTP(S) valide."
+
+#: commera/commera_payment_gateways/doctype/mpesa_gateway_settings/mpesa_gateway_settings.py:71
+msgid "Callback URL must not include token or reference query parameters."
+msgstr "L'URL de rappel ne doit pas contenir de paramètres de requête token ou reference."
+
+#: commera/commera_payment_gateways/doctype/mpesa_gateway_settings/mpesa_gateway_settings.py:68
+msgid "Callback URL must use https:// when Test Mode is disabled."
+msgstr "L'URL de rappel doit utiliser https:// lorsque le mode test est désactivé."
+
+#: commera/api/admin/fulfilment.py:302
+#, python-brace-format
+msgid "Cancel Packing Slip {0} in ERPNext before unpacking this package."
+msgstr "Annulez le Packing Slip {0} dans ERPNext avant de déballer ce colis."
+
+#: dashboard/src/components/order/PackageCard.vue:152
+msgid "Cancel shipment"
+msgstr "Annuler l'expédition"
+
+#: commera/api/admin/fulfilment.py:707
+#, python-brace-format
+msgid "Cancel shipment {0} with the carrier before changing this package."
+msgstr "Annulez l'envoi {0} auprès du transporteur avant de modifier ce colis."
+
+#: commera/api/admin/fulfilment.py:368
+#, python-brace-format
+msgid "Cannot change items linked to draft Packing Slip {0}. Update or delete it in ERPNext first."
+msgstr "Impossible de modifier les articles liés au Packing Slip brouillon {0}. Mettez-le à jour ou supprimez-le d'abord dans ERPNext."
+
+#: commera/api/admin/fulfilment.py:361
+#, python-brace-format
+msgid "Cannot change items packed on Packing Slip {0}. Cancel it in ERPNext first."
+msgstr "Impossible de modifier les articles emballés sur le Packing Slip {0}. Annulez-le d'abord dans ERPNext."
+
+#: commera/api/admin/fulfilment.py:1337
+msgid "Cannot print a label for a cancelled package."
+msgstr "Impossible d'imprimer une étiquette pour un colis annulé."
+
+#: commera/api/admin/fulfilment.py:355
+#, python-brace-format
+msgid "Cannot reduce {0} below its packed quantity of {1}. Cancel the linked Packing Slip in ERPNext first."
+msgstr "Impossible de réduire {0} en dessous de sa quantité emballée, soit {1}. Annulez d'abord le Packing Slip lié dans ERPNext."
+
+#: commera/api/admin/fulfilment.py:263 commera/api/admin/fulfilment.py:284
+msgid "Cannot select more units than are in this package."
+msgstr "Impossible de sélectionner plus d'unités que n'en contient ce colis."
+
+#: commera/api/admin/fulfilment.py:232
+msgid "Cannot select more units than remain to ship."
+msgstr "Impossible de sélectionner plus d'unités qu'il n'en reste à expédier."
+
+#. Label of a Link field in DocType 'Gateway Payment Request'
+#: commera/commera_payment_gateways/doctype/gateway_payment_request/gateway_payment_request.json:205
+msgid "Capture Payment Entry"
+msgstr "Écriture de paiement (encaissement)"
+
+#: dashboard/src/data/home.js:20
+msgid "Cash on delivery is on. Add an online method if you want to take prepaid orders."
+msgstr "Le paiement à la livraison est activé. Ajoutez un moyen de paiement en ligne si vous voulez accepter des commandes payées d'avance."
+
+#: commera/themes/commera_standard/pages/account/orders/confirmation.html:129
+msgid "Change number"
+msgstr "Modifier le numéro"
+
+#: dashboard/src/components/settings/TaxSettings.vue:184
+msgid "Charge tax on store orders and set a default tax for new products."
+msgstr "Facturer la taxe sur les commandes de la boutique et définir une taxe par défaut pour les nouveaux produits."
+
+#: dashboard/src/components/import/ImportCorrections.vue:83
+msgid "Check corrections"
+msgstr "Vérifier les corrections"
+
+#: dashboard/src/components/settings/DeliveryTest.vue:47
+msgid "Check rate"
+msgstr "Vérifier le tarif"
+
+#: dashboard/src/data/importCounts.js:58
+msgid "Check stock and delivery before sharing your store."
+msgstr "Vérifiez le stock et la livraison avant de partager votre boutique."
+
+#: dashboard/src/components/import/ImportDialog.vue:134
+msgid "Check your corrections before importing."
+msgstr "Vérifiez vos corrections avant d'importer."
+
+#: commera/templates/macros/auth_script.html:206
+msgid "Check your email. If you already have an account, we sent you a link to sign in instead."
+msgstr "Consultez vos e-mails. Si vous avez déjà un compte, nous vous avons plutôt envoyé un lien de connexion."
+
+#: commera/themes/commera_standard/pages/account/orders/confirmation.html:99
+#: commera/www/account/orders/confirmation.html:11
+msgid "Check your phone"
+msgstr "Consultez votre téléphone"
+
+#: dashboard/src/pages/Home.vue:110
+msgid "Check your published products"
+msgstr "Vérifiez vos produits publiés"
+
+#: dashboard/src/components/settings/IndiaGstSettings.vue:202
+#: dashboard/src/pages/Home.vue:152
+msgid "Checkout is blocked"
+msgstr "Le paiement est bloqué"
+
+#: commera/taxes/regional/india.py:516
+msgid "Choose a GST registration status."
+msgstr "Choisissez un statut d'immatriculation à la GST."
+
+#: commera/themes/commera_standard/pages/account/quotes/detail.html:267
+msgid "Choose a payment method to confirm this quote."
+msgstr "Choisissez un moyen de paiement pour confirmer ce devis."
+
+#: commera/themes/commera_standard/pages/cart/checkout.html:228
+msgid "Choose a payment method to continue."
+msgstr "Choisissez un moyen de paiement pour continuer."
+
+#: dashboard/src/components/import/ImportCorrections.vue:14
+msgid "Choose a replacement"
+msgstr "Choisir un remplacement"
+
+#: commera/api/admin/delivery_options.py:187
+msgid "Choose a valid country."
+msgstr "Choisissez un pays valide."
+
+#: commera/api/admin/b2b.py:57
+msgid "Choose a valid wholesale status."
+msgstr "Choisissez un statut de grossiste valide."
+
+#: commera/taxes/service.py:291
+msgid "Choose an active invoice layout."
+msgstr "Choisissez une mise en page de facture active."
+
+#: commera/b2b/settings.py:26
+msgid "Choose an active selling price list."
+msgstr "Choisissez une liste de prix de vente active."
+
+#: commera/taxes/service.py:279 commera/taxes/service.py:527
+msgid "Choose an active tax rate of your store."
+msgstr "Choisissez un taux de taxe actif de votre boutique."
+
+#: commera/localization/market_setup.py:296
+#, python-brace-format
+msgid "Choose an enabled tax template of the store company {0}."
+msgstr "Choisissez un modèle de taxe activé pour la société de la boutique {0}."
+
+#: commera/api/admin/catalog.py:1099
+msgid "Choose an HSN / SAC code for this category."
+msgstr "Choisissez un code HSN / SAC pour cette catégorie."
+
+#: commera/taxes/service.py:532
+msgid "Choose an HSN / SAC code from the list."
+msgstr "Choisissez un code HSN / SAC dans la liste."
+
+#: dashboard/src/components/NewCategoryDialog.vue:45
+msgid "Choose an HSN / SAC code to continue."
+msgstr "Choisissez un code HSN / SAC pour continuer."
+
+#: commera/themes/commera_standard/sections/main_product.html:184
+msgid "Choose an option first."
+msgstr "Choisissez d'abord une option."
+
+#: dashboard/src/components/ImageFilePickerDialog.vue:37
+#: dashboard/src/components/VariantDialog.vue:132
+msgid "Choose at least one photo."
+msgstr "Choisissez au moins une photo."
+
+#: dashboard/src/components/VariantMedia.vue:84
+#: dashboard/src/components/VariantMedia.vue:191
+msgid "Choose from files"
+msgstr "Choisir dans les fichiers"
+
+#: dashboard/src/components/AppearanceDialog.vue:11
+msgid "Choose how the dashboard looks on this device."
+msgstr "Choisissez l'apparence du tableau de bord sur cet appareil."
+
+#: dashboard/src/components/GstAddressFields.vue:28
+msgid "Choose state"
+msgstr "Choisir l'État"
+
+#: commera/b2b/quotes.py:795
+msgid "Choose today or a future expiry date."
+msgstr "Choisissez aujourd'hui ou une date d'expiration future."
+
+#: commera/b2b/quotes.py:285
+msgid "Choose today or a future needed-by date."
+msgstr "Choisissez aujourd'hui ou une date de besoin future."
+
+#: commera/taxes/service.py:286
+msgid "Choose whether prices include tax."
+msgstr "Choisissez si les prix incluent la taxe."
+
+#: commera/themes/commera_standard/sections/main_product.html:184
+#, python-brace-format
+msgid "Choose {0} first."
+msgstr "Choisissez d'abord {0}."
+
+#: dashboard/src/components/settings/AiAgentsSettings.vue:44
+msgid "Clients sign in with a store account and follow its permissions."
+msgstr "Les clients se connectent avec un compte de boutique et suivent ses autorisations."
+
+#: dashboard/src/components/settings/AiAgentsSettings.vue:43
+msgid "Clients sign in with a store account and follow its permissions. Turning this off disconnects them."
+msgstr "Les clients se connectent avec un compte de boutique et suivent ses autorisations. Désactiver cette option les déconnecte."
+
+#: dashboard/src/pages/QuoteDetail.vue:619
+msgid "Closing this request tells the buyer you will not send a quote."
+msgstr "Clôturer cette demande indique à l'acheteur que vous n'enverrez pas de devis."
+
+#: commera/public/commera/assets/DiscountDetail-ByJdiFx9.js:3
+#: dashboard/src/components/discounts/DiscountTestCart.vue:192
+msgid "COD fee"
+msgstr "Frais de paiement à la livraison"
+
+#: dashboard/src/components/order/DeliverDialog.vue:81
+#: dashboard/src/components/order/PaymentDialog.vue:51
+#, python-brace-format
+msgid "Collect {0} now · {1} left"
+msgstr "Encaisser {0} maintenant · {1} restant"
+
+#: commera/themes/commera_standard/pages/account/orders/detail.html:259
+msgid "Comment for returning"
+msgstr "Commentaire pour le retour"
+
+#: commera/commera_payment_gateways/late_payments.py:94
+#, python-brace-format
+msgid "Commera did not change the cart or the order. Find the payment in your {0} account."
+msgstr "Commera n'a pas modifié le panier ni la commande. Retrouvez le paiement dans votre compte {0}."
+
+#: commera/taxes/service.py:255
+msgid "Commera Invoice (branded)"
+msgstr "Facture Commera (de marque)"
+
+#: commera/webshop_migration.py:52
+#, python-brace-format
+msgid "Commera replaces webshop, but {0} still needs it on this site."
+msgstr "Commera remplace webshop, mais {0} en a encore besoin sur ce site."
+
+#: dashboard/src/components/settings/IndiaGstSettings.vue:63
+msgid "Composition scheme"
+msgstr "Régime de composition"
+
+#: commera/themes/commera_standard/pages/account/quotes/detail.html:425
+msgid "Confirm decline"
+msgstr "Confirmer le refus"
+
+#: dashboard/src/components/order/UnfulfilledCard.vue:189
+msgid "Confirm this order before packing or shipping items."
+msgstr "Confirmez cette commande avant d'emballer ou d'expédier les articles."
+
+#: commera/api/admin/fulfilment.py:204
+msgid "Confirm this order before packing or shipping its items."
+msgstr "Confirmez cette commande avant d'emballer ou d'expédier ses articles."
+
+#: commera/themes/commera_standard/pages/account/quotes/detail.html:146
+msgid "Confirm withdrawal"
+msgstr "Confirmer le retrait"
+
+#: dashboard/src/components/settings/AiAgentsSettings.vue:131
+msgid "Connect AI clients like Claude or ChatGPT to your store over MCP."
+msgstr "Connectez des clients d'IA comme Claude ou ChatGPT à votre boutique via MCP."
+
+#: commera/commera_payment_gateways/doctype/mpesa_gateway_settings/mpesa_gateway_settings.py:47
+msgid "Connected to Safaricom Production."
+msgstr "Connecté à la production Safaricom."
+
+#: commera/commera_payment_gateways/doctype/mpesa_gateway_settings/mpesa_gateway_settings.py:49
+msgid "Connected to the Daraja sandbox."
+msgstr "Connecté au bac à sable Daraja."
+
+#: dashboard/src/components/settings/IntegrationConfig.vue:47
+msgid "Connected."
+msgstr "Connecté."
+
+#: commera/themes/commera_standard/pages/account/quotes/detail.html:59
+msgid "Continue to order"
+msgstr "Passer à la commande"
+
+#: commera/themes/commera_standard/pages/account/quotes/detail.html:60
+msgid "Continue to pay"
+msgstr "Continuer vers le paiement"
+
+#: commera/themes/commera_standard/pages/account/orders/detail.html:540
+#, python-brace-format
+msgid "Copy M-Pesa receipt {0}"
+msgstr "Copier le reçu M-Pesa {0}"
+
+#: dashboard/src/components/import/ImportCorrections.vue:89
+msgid "Corrections checked. The original file is unchanged."
+msgstr "Corrections vérifiées. Le fichier d'origine n'a pas été modifié."
+
+#: dashboard/src/components/settings/IntegrationConfig.vue:48
+msgid "Could not connect."
+msgstr "Connexion impossible."
+
+#: dashboard/src/components/product/HsnPicker.vue:80
+msgid "Could not load HSN / SAC codes."
+msgstr "Impossible de charger les codes HSN / SAC."
+
+#: dashboard/src/components/settings/AiAgentsSettings.vue:148
+msgid "Could not load MCP settings"
+msgstr "Impossible de charger les paramètres MCP"
+
+#: dashboard/src/components/customer/CustomerB2BCard.vue:131
+msgid "Could not load wholesale details"
+msgstr "Impossible de charger les détails du grossiste"
+
+#: dashboard/src/components/ImageFilePicker.vue:79
+msgid "Could not load your images"
+msgstr "Impossible de charger vos images"
+
+#: dashboard/src/components/settings/GeneralSettings.vue:74
+msgid "Could not save. Adjust the value or revert."
+msgstr "Enregistrement impossible. Corrigez la valeur ou annulez."
+
+#: commera/api/admin/inventory.py:325
+msgid "counts must list item_code, quantity and expected_quantity"
+msgstr "counts doit lister item_code, quantity et expected_quantity"
+
+#: dashboard/src/pages/QuoteDetail.vue:374
+msgid "Create a revision to set a new expiry date and resend."
+msgstr "Créez une révision pour définir une nouvelle date d'expiration et renvoyer."
+
+#: dashboard/src/components/order/ReturnDialog.vue:46
+msgid "Create return draft"
+msgstr "Créer un brouillon de retour"
+
+#: dashboard/src/components/settings/IntegrationConfig.vue:101
+msgid "Customers cannot pay with real money."
+msgstr "Les clients ne peuvent pas payer avec de l'argent réel."
+
+#: commera/themes/commera_standard/pages/account/quotes/detail.html:397
+msgid "Decline quote"
+msgstr "Refuser le devis"
+
+#: dashboard/src/pages/QuoteDetail.vue:126
+msgid "Decline request"
+msgstr "Refuser la demande"
+
+#: dashboard/src/components/customer/CustomerB2BCard.vue:95
+msgid "Decline this request?"
+msgstr "Refuser cette demande ?"
+
+#: dashboard/src/pages/Quotes.vue:51
+msgid "Declined, expired, and replaced quotes appear here."
+msgstr "Les devis refusés, expirés et remplacés apparaissent ici."
+
+#: dashboard/src/components/customer/CustomerB2BCard.vue:37
+msgid "Default (not set)"
+msgstr "Par défaut (non défini)"
+
+#: dashboard/src/components/settings/B2BSettings.vue:91
+#: dashboard/src/components/settings/B2BSettings.vue:101
+msgid "Default price list"
+msgstr "Liste de prix par défaut"
+
+#: dashboard/src/components/settings/TaxSettings.vue:212
+#: dashboard/src/components/settings/TaxSettings.vue:219
+msgid "Default product tax"
+msgstr "Taxe par défaut des produits"
+
+#. Label of a Link field in DocType 'Commera Settings'
+#: commera/commera_ecommerce/doctype/commera_settings/commera_settings.json:364
+msgid "Default Product Tax Template"
+msgstr "Modèle de taxe produit par défaut"
+
+#. Label of a Link field in DocType 'Commera Settings'
+#: commera/commera_ecommerce/doctype/commera_settings/commera_settings.json:1042
+msgid "Default Wholesale Price List"
+msgstr "Liste de prix de gros par défaut"
+
+#: dashboard/src/components/customer/CustomerB2BCard.vue:37
+#, python-brace-format
+msgid "Default · {0}"
+msgstr "Par défaut · {0}"
+
+#: commera/public/commera/assets/DiscountDetail-ByJdiFx9.js:3
+#: dashboard/src/components/discounts/DiscountTestCart.vue:167
+msgid "Delivery after discounts"
+msgstr "Livraison après remises"
+
+#: commera/themes/commera_standard/pages/account/quotes/detail.html:276
+#: commera/themes/commera_standard/pages/account/quotes/detail.html:287
+#: commera/themes/commera_standard/pages/account/quotes/detail.html:439
+#: dashboard/src/components/quote/QuoteRail.vue:86
+msgid "Delivery and billing address"
+msgstr "Adresse de livraison et de facturation"
+
+#: dashboard/src/pages/QuoteDetail.vue:577
+msgid "Delivery timeline, volume terms, or packaging details"
+msgstr "Délais de livraison, conditions de volume ou détails d'emballage"
+
+#: commera/templates/emails/commera_account_exists.html:8
+msgid "Didn't try to sign up? You can ignore this email. Your account is safe."
+msgstr "Vous n'avez pas essayé de vous inscrire ? Vous pouvez ignorer ce message. Votre compte est en sécurité."
+
+#. Label of a Check field in DocType 'Commera Cloud Settings'
+#: commera/commera_ecommerce/doctype/commera_cloud_settings/commera_cloud_settings.json:23
+msgid "Disable Commera Cloud"
+msgstr "Désactiver Commera Cloud"
+
+#: dashboard/src/components/import/ImportCorrections.vue:66
+msgid "Download skipped rows"
+msgstr "Télécharger les lignes ignorées"
+
+#: dashboard/src/pages/QuoteDetail.vue:208
+msgid "Draft revision created"
+msgstr "Révision brouillon créée"
+
+#: dashboard/src/components/AddProductDialog.vue:328
+msgid "Draft saved on this device."
+msgstr "Brouillon enregistré sur cet appareil."
+
+#: commera/checkout_state.py:328
+#, python-brace-format
+msgid "Each cart line needs a whole quantity from 1 to {0}."
+msgstr "Chaque ligne du panier doit avoir une quantité entière comprise entre 1 et {0}."
+
+#: commera/api/payments.py:418
+msgid "Each cart line needs a whole quantity of at least 1. Please review your cart."
+msgstr "Chaque ligne du panier doit avoir une quantité entière d'au moins 1. Veuillez vérifier votre panier."
+
+#: commera/b2b/quotes.py:178
+msgid "Each line needs a valid item and whole quantity of at least 1."
+msgstr "Chaque ligne doit avoir un article valide et une quantité entière d'au moins 1."
+
+#: dashboard/src/components/settings/TaxSettings.vue:110
+msgid "Each tax template will determine how prices include tax."
+msgstr "Chaque modèle de taxe détermine comment les prix incluent la taxe."
+
+#: dashboard/src/components/product/EditableColorStock.vue:69
+#: dashboard/src/components/product/EditableStock.vue:40
+#, python-brace-format
+msgid "Edit stock of {0}"
+msgstr "Modifier le stock de {0}"
+
+#: commera/themes/commera_standard/components/base.html:68
+msgid "Edit this page"
+msgstr "Modifier cette page"
+
+#: dashboard/src/components/settings/AiAgentsSettings.vue:164
+msgid "Enable MCP"
+msgstr "Activer MCP"
+
+#. Label of a Check field in DocType 'Commera Settings'
+#: commera/commera_ecommerce/doctype/commera_settings/commera_settings.json:351
+msgid "Enable Taxes"
+msgstr "Activer les taxes"
+
+#: dashboard/src/components/settings/TaxSettings.vue:183
+msgid "Enable taxes"
+msgstr "Activer les taxes"
+
+#. Label of a Check field in DocType 'Commera Settings'
+#: commera/commera_ecommerce/doctype/commera_settings/commera_settings.json:1037
+msgid "Enable Wholesale"
+msgstr "Activer la vente en gros"
+
+#: dashboard/src/components/settings/B2BSettings.vue:71
+#: dashboard/src/components/settings/B2BSettings.vue:76
+msgid "Enable wholesale"
+msgstr "Activer la vente en gros"
+
+#: dashboard/src/components/product/EditableColorStock.vue:32
+#: dashboard/src/components/product/EditableStock.vue:21
+msgid "Enter 0 or more."
+msgstr "Saisissez 0 ou plus."
+
+#: commera/api/storefront/wholesale.py:31
+msgid "Enter a business name of up to 140 characters and notes of up to 2,000 characters."
+msgstr "Saisissez une raison sociale de 140 caractères au plus et des notes de 2 000 caractères au plus."
+
+#: commera/vendor/bwh_payments_core/connectors/mpesa/gateway.py:351
+msgid "Enter a Kenyan mobile number, for example 0712 345 678."
+msgstr "Saisissez un numéro de mobile kényan, par exemple 0712 345 678."
+
+#: commera/api/admin/discounts.py:476
+msgid "Enter a non-negative delivery charge."
+msgstr "Saisissez des frais de livraison positifs ou nuls."
+
+#: commera/api/admin/delivery_options.py:184
+msgid "Enter a non-negative subtotal and weight."
+msgstr "Saisissez un sous-total et un poids positifs ou nuls."
+
+#: commera/api/payments.py:422 commera/b2b/quotes.py:1001
+msgid "Enter a purchase order number before placing your order."
+msgstr "Saisissez un numéro de bon de commande avant de passer commande."
+
+#: commera/public/commera/assets/DiscountDetail-ByJdiFx9.js:3
+#: dashboard/src/components/discounts/DiscountTestCart.vue:168
+msgid "Enter a rate to estimate checkout"
+msgstr "Saisissez un tarif pour estimer le paiement"
+
+#: commera/taxes/tax_ids.py:24
+msgid "Enter a tax ID of 2 to 32 letters and digits."
+msgstr "Saisissez un numéro de TVA de 2 à 32 lettres et chiffres."
+
+#: commera/taxes/tax_ids.py:30
+#: dashboard/src/components/onboarding/steps/StepStore.vue:338
+#: dashboard/src/components/settings/IndiaGstSettings.vue:139
+msgid "Enter a valid 15-character GSTIN."
+msgstr "Saisissez un GSTIN valide de 15 caractères."
+
+#: dashboard/src/components/settings/GeneralSettings.vue:68
+msgid "Enter a valid email address. This change is unsaved."
+msgstr "Saisissez une adresse e-mail valide. Cette modification n'est pas enregistrée."
+
+#: commera/api/admin/inventory.py:354
+msgid "Enter a whole number."
+msgstr "Saisissez un nombre entier."
+
+#: commera/b2b/quotes.py:779
+msgid "Enter a whole quantity of at least 1."
+msgstr "Saisissez une quantité entière d'au moins 1."
+
+#: dashboard/src/components/order/fulfilmentView.js:130
+msgid "Enter an amount above zero."
+msgstr "Saisissez un montant supérieur à zéro."
+
+#: dashboard/src/components/import/ImportCorrections.vue:79
+msgid "Enter price"
+msgstr "Saisir le prix"
+
+#: commera/vendor/bwh_payments_core/connectors/mpesa/gateway.py:285
+msgid "Enter the Till Number to use Buy Goods. If your till and store number are the same, enter the number in both fields."
+msgstr "Saisissez le numéro de caisse pour utiliser Buy Goods. Si votre caisse et votre numéro de magasin sont identiques, saisissez-le dans les deux champs."
+
+#: commera/taxes/business.py:41
+msgid "Enter your business GSTIN, not the seller's GSTIN."
+msgstr "Saisissez le GSTIN de votre entreprise, et non celui du vendeur."
+
+#: commera/taxes/regional/india.py:523
+msgid "Enter your GSTIN to register for GST."
+msgstr "Saisissez votre GSTIN pour vous immatriculer à la GST."
+
+#: commera/vendor/bwh_payments_core/connectors/mpesa/gateway.py:348
+msgid "Enter your M-Pesa phone number."
+msgstr "Saisissez votre numéro de téléphone M-Pesa."
+
+#: commera/themes/commera_standard/pages/account/quotes/index.html:108
+#: dashboard/src/pages/Quotes.vue:234
+msgid "Est."
+msgstr "Estim."
+
+#: commera/public/commera/assets/DiscountDetail-ByJdiFx9.js:3
+#: dashboard/src/components/discounts/DiscountTestCart.vue:196
+msgid "Estimated checkout"
+msgstr "Estimation du paiement"
+
+#: commera/taxes/regional/india.py:614
+#: dashboard/src/components/onboarding/steps/StepStore.vue:345
+msgid "Fill in the address, city, state and PIN code."
+msgstr "Renseignez l'adresse, la ville, l'État et le code PIN."
+
+#: commera/themes/commera_standard/pages/account/quotes/index.html:56
+msgid "Filter quotes"
+msgstr "Filtrer les devis"
+
+#: dashboard/src/components/import/ImportCorrections.vue:65
+msgid "Fix skipped rows"
+msgstr "Corriger les lignes ignorées"
+
+#: dashboard/src/components/import/ImportDialog.vue:135
+msgid "Fix the skipped rows to continue."
+msgstr "Corrigez les lignes ignorées pour continuer."
+
+#: commera/commera_ecommerce/doctype/bulk_image_upload/bulk_image_upload.py:79
+#, python-brace-format
+msgid "Folder {0} has no matching colour {1} for product {2}."
+msgstr "Le dossier {0} n'a pas de couleur {1} correspondante pour le produit {2}."
+
+#. Description of the 'Till Number' (Data) field in DocType 'Mpesa Gateway
+#. Settings'
+#: commera/commera_payment_gateways/doctype/mpesa_gateway_settings/mpesa_gateway_settings.json:100
+msgid "For Buy Goods only. The till number that customers pay to."
+msgstr "Uniquement pour Buy Goods. Le numéro de caisse auquel les clients paient."
+
+#: dashboard/src/components/settings/AiAgentsSettings.vue:276
+msgid "For example: shipping policies, return rules, or how your team handles orders."
+msgstr "Par exemple : politiques d'expédition, règles de retour ou façon dont votre équipe traite les commandes."
+
+#. Description of the 'Business Shortcode' (Data) field in DocType 'Mpesa
+#. Gateway Settings'
+#: commera/commera_payment_gateways/doctype/mpesa_gateway_settings/mpesa_gateway_settings.json:79
+msgid "For Pay Bill, your Paybill number. For Buy Goods, your Store Number (Head Office number). Digits only."
+msgstr "Pour Pay Bill, votre numéro Paybill. Pour Buy Goods, votre numéro de magasin (numéro du siège). Chiffres uniquement."
+
+#: dashboard/src/components/settings/IndiaGstSettings.vue:219
+msgid "Format checked when saved."
+msgstr "Format vérifié à l'enregistrement."
+
+#: dashboard/src/components/customer/CustomerContact.vue:40
+#, python-brace-format
+msgid "From order {0}"
+msgstr "De la commande {0}"
+
+#. Description of the 'Consumer Secret' (Password) field in DocType 'Mpesa
+#. Gateway Settings'
+#: commera/commera_payment_gateways/doctype/mpesa_gateway_settings/mpesa_gateway_settings.json:58
+msgid "From the same app as the Consumer Key. This is not the Security Credential or the Initiator Password."
+msgstr "Provenant de la même application que la Consumer Key. Ce n'est ni le Security Credential ni le mot de passe de l'initiateur."
+
+#: dashboard/src/components/product/ProductTax.vue:45
+#, python-brace-format
+msgid "From {0} · {1}"
+msgstr "De {0} · {1}"
+
+#: commera/themes/commera_standard/pages/cart/cart.html:52
+msgid "Get custom pricing on this cart."
+msgstr "Obtenez un tarif personnalisé pour ce panier."
+
+#: dashboard/src/components/customer/CustomerB2BCard.vue:159
+msgid "Give access"
+msgstr "Donner l'accès"
+
+#: dashboard/src/pages/analytics/Revenue.vue:58
+msgid "Gross order value"
+msgstr "Valeur brute des commandes"
+
+#: dashboard/src/components/settings/IndiaGstSettings.vue:90
+msgid "GST accounts in GST Settings"
+msgstr "Comptes GST dans les paramètres GST"
+
+#: dashboard/src/components/settings/IndiaGstSettings.vue:336
+msgid "GST compliance"
+msgstr "Conformité GST"
+
+#: commera/taxes/service.py:270
+msgid "GST is charged automatically while you are registered for GST."
+msgstr "La GST est facturée automatiquement tant que vous êtes immatriculé à la GST."
+
+#: dashboard/src/components/settings/IndiaGstSettings.vue:93
+#, python-brace-format
+msgid "GST needs {0} before it can be charged."
+msgstr "La GST nécessite {0} avant de pouvoir être facturée."
+
+#: commera/taxes/regional/india.py:620 commera/taxes/service.py:298
+msgid "GST registration is only for stores in India with India Compliance."
+msgstr "L'immatriculation à la GST ne concerne que les boutiques en Inde avec India Compliance."
+
+#: dashboard/src/components/settings/IndiaGstSettings.vue:132
+#: dashboard/src/components/settings/IndiaGstSettings.vue:206
+msgid "GST status"
+msgstr "Statut GST"
+
+#: commera/taxes/service.py:255
+msgid "GST Tax Invoice"
+msgstr "Facture fiscale GST"
+
+#: dashboard/src/components/settings/IndiaGstSettings.vue:363
+msgid "GST templates"
+msgstr "Modèles GST"
+
+#: dashboard/src/components/onboarding/steps/StepStore.vue:333
+msgid "GSTIN (optional)"
+msgstr "GSTIN (facultatif)"
+
+#: dashboard/src/components/settings/IndiaGstSettings.vue:107
+msgid "GSTIN check after orders"
+msgstr "Vérification du GSTIN après les commandes"
+
+#: commera/taxes/verification.py:72
+#, python-brace-format
+msgid "GSTIN {0} checked on the GST portal: {1}, {2}."
+msgstr "GSTIN {0} vérifié sur le portail GST : {1}, {2}."
+
+#: commera/taxes/verification.py:44
+#, python-brace-format
+msgid "GSTIN {0} could not be checked because the GST portal did not respond. Check it in ERP."
+msgstr "Le GSTIN {0} n'a pas pu être vérifié car le portail GST n'a pas répondu. Vérifiez-le dans ERP."
+
+#: commera/taxes/regional/india.py:304
+#, python-brace-format
+msgid "GSTIN {0} is on this pickup order without a buyer billing address. Add a billing address before generating an e-Invoice."
+msgstr "Le GSTIN {0} figure sur cette commande d'enlèvement sans adresse de facturation de l'acheteur. Ajoutez une adresse de facturation avant de générer une e-Invoice."
+
+#: commera/taxes/regional/india.py:290
+#, python-brace-format
+msgid "GSTIN {0} is printed on the order, but no billing address could carry it."
+msgstr "Le GSTIN {0} figure sur la commande, mais aucune adresse de facturation ne peut le porter."
+
+#: commera/taxes/tax_ids.py:33
+#, python-brace-format
+msgid "GSTIN {0} is registered in another state than the billing address."
+msgstr "Le GSTIN {0} est immatriculé dans un autre État que l'adresse de facturation."
+
+#: commera/taxes/regional/india.py:271
+#, python-brace-format
+msgid "GSTIN {0} matches the seller's GSTIN, so it was not attached to the order."
+msgstr "Le GSTIN {0} correspond à celui du vendeur ; il n'a donc pas été rattaché à la commande."
+
+#: dashboard/src/components/product/HsnPicker.vue:100
+#: dashboard/src/components/product/HsnPicker.vue:129
+msgid "HSN / SAC code"
+msgstr "Code HSN / SAC"
+
+#: dashboard/src/components/settings/IndiaGstSettings.vue:105
+msgid "HSN / SAC digits"
+msgstr "Chiffres HSN / SAC"
+
+#: commera/templates/print/macros.html:155
+msgid "HSN / SAC tax summary"
+msgstr "Récapitulatif des taxes HSN / SAC"
+
+#: dashboard/src/components/settings/IndiaGstSettings.vue:106
+msgid "HSN code required"
+msgstr "Code HSN requis"
+
+#: dashboard/src/components/product/ProductTax.vue:131
+msgid "HSN required"
+msgstr "HSN requis"
+
+#: commera/templates/macros/auth_script.html:207
+msgid "If this email has an account, we sent a code to it."
+msgstr "Si cette adresse e-mail a un compte, nous lui avons envoyé un code."
+
+#: commera/api/admin/files.py:77
+msgid "Images must be sent as a list of file URLs"
+msgstr "Les images doivent être envoyées sous forme de liste d'URL de fichiers"
+
+#: dashboard/src/components/ImageFilePicker.vue:88
+msgid "Images you upload appear here, so you can use them again."
+msgstr "Les images que vous téléversez apparaissent ici, afin de pouvoir les réutiliser."
+
+#: dashboard/src/components/import/steps/ErpnextPickStep.vue:127
+msgid "Import reviews"
+msgstr "Vérifier l'import"
+
+#: dashboard/src/components/product/EditableColorStock.vue:93
+#, python-brace-format
+msgid "In stock of {0}"
+msgstr "En stock de {0}"
+
+#: dashboard/src/components/settings/TaxSettings.vue:106
+msgid "Include tax in prices"
+msgstr "Inclure la taxe dans les prix"
+
+#: dashboard/src/components/settings/TaxSettings.vue:231
+msgid "Include tax in product prices instead of adding it at checkout."
+msgstr "Inclure la taxe dans les prix des produits au lieu de l'ajouter au paiement."
+
+#: commera/themes/commera_standard/components/order_summary.html:8
+#, python-brace-format
+msgid "Includes {0}"
+msgstr "Comprend {0}"
+
+#: commera/themes/commera_standard/sections/main_product.html:79
+msgid "Inclusive of all taxes. Shipping calculated at checkout."
+msgstr "Toutes taxes comprises. Frais de port calculés au paiement."
+
+#: dashboard/src/components/settings/IndiaGstSettings.vue:194
+msgid "India GST"
+msgstr "GST Inde"
+
+#: commera/api/admin/import_rows.py:193 commera/api/admin/import_rows.py:205
+msgid "Invalid corrections."
+msgstr "Corrections invalides."
+
+#: commera/taxes/business.py:41 commera/taxes/business.py:43
+#: commera/taxes/tax_ids.py:30 commera/taxes/tax_ids.py:34
+msgid "Invalid GSTIN"
+msgstr "GSTIN invalide"
+
+#: commera/api/admin/import_rows.py:196
+msgid "Invalid row selection."
+msgstr "Sélection de lignes invalide."
+
+#: commera/taxes/tax_ids.py:24
+msgid "Invalid Tax ID"
+msgstr "Numéro de TVA invalide"
+
+#: dashboard/src/ia/navItems.js:9
+msgid "Inventory report"
+msgstr "Rapport d'inventaire"
+
+#. Description of the 'Default Product Tax Template' (Link) field in DocType
+#. 'Commera Settings'
+#: commera/commera_ecommerce/doctype/commera_settings/commera_settings.json:361
+msgid "Item Tax Template applied automatically to newly created products when taxes are enabled."
+msgstr "Item Tax Template appliqué automatiquement aux produits nouvellement créés lorsque les taxes sont activées."
+
+#: commera/api/admin/fulfilment.py:762
+msgid "Items can only be added to a package that is still being packed."
+msgstr "Des articles ne peuvent être ajoutés qu'à un colis en cours d'emballage."
+
+#: dashboard/src/components/order/UnfulfilledCard.vue:142
+msgid "Items to ship actions"
+msgstr "Actions sur les articles à expédier"
+
+#: commera/taxes/verification.py:67
+#, python-brace-format
+msgid "its registration is {0}"
+msgstr "son immatriculation est {0}"
+
+#: dashboard/src/components/customer/CustomerB2BCard.vue:92
+msgid "Keep access"
+msgstr "Conserver l'accès"
+
+#: commera/themes/commera_standard/pages/account/quotes/detail.html:428
+msgid "Keep quote"
+msgstr "Conserver le devis"
+
+#: commera/themes/commera_standard/pages/account/quotes/detail.html:149
+msgid "Keep request"
+msgstr "Conserver la demande"
+
+#: commera/themes/commera_standard/pages/b2b/apply.html:19
+#: commera/themes/commera_standard/pages/b2b/apply.html:26
+#: commera/themes/commera_standard/pages/b2b/apply.html:55
+msgid "Keep shopping"
+msgstr "Continuer mes achats"
+
+#: dashboard/src/components/order/PackageCard.vue:49
+msgid "Label printed"
+msgstr "Étiquette imprimée"
+
+#: dashboard/src/pages/analytics/Storefront.vue:180
+msgid "Landing sessions"
+msgstr "Sessions d'arrivée"
+
+#: dashboard/src/components/ReportHeader.vue:26
+msgid "Last 36 months"
+msgstr "36 derniers mois"
+
+#: dashboard/src/components/settings/IntegrationConfig.vue:53
+#, python-brace-format
+msgid "Last callback from {0}: {1}"
+msgstr "Dernier rappel de {0} : {1}"
+
+#: dashboard/src/components/order/PackageCard.vue:91
+msgid "Leave at least 1 unit to split, or unpack all back to To ship."
+msgstr "Laissez au moins 1 unité à scinder, ou désemballez tout pour revenir à À expédier."
+
+#: commera/api/admin/fulfilment.py:825
+msgid "Leave at least one unit in this package when splitting."
+msgstr "Laissez au moins une unité dans ce colis lors de la scission."
+
+#: dashboard/src/pages/QuoteDetail.vue:404
+#, python-brace-format
+msgid "List {0}"
+msgstr "Liste {0}"
+
+#: dashboard/src/components/settings/IndiaGstSettings.vue:50
+msgid "Looking up…"
+msgstr "Recherche en cours…"
+
+#: commera/vendor/bwh_payments_core/connectors/mpesa/gateway.py:231
+msgid "M-Pesa callback carried an unreadable body"
+msgstr "Le rappel M-Pesa contenait un corps illisible"
+
+#: commera/vendor/bwh_payments_core/connectors/mpesa/gateway.py:242
+msgid "M-Pesa callback carried no CheckoutRequestID"
+msgstr "Le rappel M-Pesa ne contenait pas de CheckoutRequestID"
+
+#: commera/vendor/bwh_payments_core/connectors/mpesa/gateway.py:247
+msgid "M-Pesa callback carried no ResultCode"
+msgstr "Le rappel M-Pesa ne contenait pas de ResultCode"
+
+#: commera/vendor/bwh_payments_core/connectors/mpesa/gateway.py:447
+msgid "M-Pesa callback token does not match"
+msgstr "Le jeton du rappel M-Pesa ne correspond pas"
+
+#: commera/commera_payment_gateways/shopper_payment.py:47
+#, python-brace-format
+msgid "M-Pesa cannot take a payment of {0} from this account. Choose another payment method."
+msgstr "M-Pesa ne peut pas débiter {0} de ce compte. Choisissez un autre mode de paiement."
+
+#: commera/vendor/bwh_payments_core/connectors/mpesa/gateway.py:323
+#, python-brace-format
+msgid "M-Pesa cannot take payment in {0}. It supports {1}."
+msgstr "M-Pesa ne peut pas encaisser en {0}. Il accepte {1}."
+
+#: commera/vendor/bwh_payments_core/connectors/mpesa/gateway.py:109
+msgid "M-Pesa checks the passkey and shortcode on the first payment."
+msgstr "M-Pesa vérifie la passkey et le shortcode lors du premier paiement."
+
+#: commera/commera_payment_gateways/shopper_payment.py:64
+msgid "M-Pesa could not send the prompt. Wait 1 minute, then try again."
+msgstr "M-Pesa n’a pas pu envoyer la demande. Patientez 1 minute, puis réessayez."
+
+#: commera/commera_payment_gateways/shopper_payment.py:77
+msgid "M-Pesa did not complete the payment."
+msgstr "M-Pesa n’a pas abouti au paiement."
+
+#: commera/commera_payment_gateways/shopper_payment.py:45
+msgid "M-Pesa did not confirm the payment in time. If money left your account, the store will contact you."
+msgstr "M-Pesa n’a pas confirmé le paiement à temps. Si de l’argent a quitté votre compte, la boutique vous contactera."
+
+#: commera/vendor/bwh_payments_core/connectors/mpesa/live.py:120
+msgid "M-Pesa did not send an access token. Try again later."
+msgstr "M-Pesa n’a pas envoyé de jeton d’accès. Réessayez plus tard."
+
+#: commera/vendor/bwh_payments_core/connectors/mpesa/gateway.py:272
+msgid "M-Pesa does not support automatic refunds from here. Reverse the transaction from the M-Pesa portal and record the refund manually."
+msgstr "M-Pesa ne permet pas de rembourser automatiquement depuis cet écran. Annulez la transaction depuis le portail M-Pesa, puis enregistrez le remboursement manuellement."
+
+#: commera/commera_payment_gateways/shopper_payment.py:74
+#: commera/vendor/bwh_payments_core/connectors/mpesa/base.py:91
+msgid "M-Pesa is not available for this store right now. Choose another payment method."
+msgstr "M-Pesa n’est pas disponible pour cette boutique pour le moment. Choisissez un autre mode de paiement."
+
+#: commera/vendor/bwh_payments_core/connectors/mpesa/live.py:214
+#, python-brace-format
+msgid "M-Pesa is temporarily unavailable: {0}"
+msgstr "M-Pesa est temporairement indisponible : {0}"
+
+#: commera/api/payments.py:311
+msgid "M-Pesa only supports whole-shilling totals. Enable rounded totals for this store or choose another payment method."
+msgstr "M-Pesa n’accepte que des montants entiers en shillings. Activez les totaux arrondis pour cette boutique ou choisissez un autre mode de paiement."
+
+#: commera/themes/commera_standard/pages/account/orders/confirmation.html:122
+#: commera/themes/commera_standard/pages/account/quotes/detail.html:329
+#: commera/themes/commera_standard/pages/cart/checkout.html:215
+msgid "M-Pesa phone number"
+msgstr "Numéro de téléphone M-Pesa"
+
+#: commera/themes/commera_standard/pages/account/orders/detail.html:540
+msgid "M-Pesa receipt copied"
+msgstr "Reçu M-Pesa copié"
+
+#: commera/vendor/bwh_payments_core/connectors/mpesa/base.py:89
+msgid "M-Pesa refused the store setup"
+msgstr "M-Pesa a refusé la configuration de la boutique"
+
+#: commera/vendor/bwh_payments_core/connectors/mpesa/live.py:54
+#: commera/vendor/bwh_payments_core/connectors/mpesa/live.py:191
+#: commera/vendor/bwh_payments_core/connectors/mpesa/live.py:217
+#: commera/vendor/bwh_payments_core/connectors/mpesa/stub.py:94
+#: commera/vendor/bwh_payments_core/connectors/mpesa/stub.py:110
+#, python-brace-format
+msgid "M-Pesa rejected the request: {0}"
+msgstr "M-Pesa a rejeté la demande : {0}"
+
+#: commera/vendor/bwh_payments_core/connectors/mpesa/gateway.py:306
+msgid "M-Pesa requires a payment reference to sign the callback URL"
+msgstr "M-Pesa exige une référence de paiement pour signer l’URL de rappel"
+
+#: commera/vendor/bwh_payments_core/connectors/mpesa/gateway.py:402
+msgid "M-Pesa requires an amount of at least 1 KES."
+msgstr "M-Pesa exige un montant d’au moins 1 KES."
+
+#: commera/vendor/bwh_payments_core/connectors/mpesa/live.py:182
+msgid "M-Pesa returned an unreadable response"
+msgstr "M-Pesa a renvoyé une réponse illisible"
+
+#: commera/vendor/bwh_payments_core/connectors/mpesa/results.py:86
+#, python-brace-format
+msgid "M-Pesa returned result code {0}"
+msgstr "M-Pesa a renvoyé le code de résultat {0}"
+
+#: commera/themes/commera_standard/pages/account/orders/confirmation.html:22
+#: commera/www/account/orders/confirmation.html:51
+msgid "M-Pesa sends the receipt number to your phone by SMS."
+msgstr "M-Pesa envoie le numéro de reçu sur votre téléphone par SMS."
+
+#: commera/commera_payment_gateways/readiness.py:23
+msgid "M-Pesa takes only KES."
+msgstr "M-Pesa n’accepte que le KES."
+
+#: commera/commera_payment_gateways/readiness.py:19
+msgid "M-Pesa takes whole shillings only."
+msgstr "M-Pesa n’accepte que des shillings entiers."
+
+#: dashboard/src/components/settings/IndiaGstSettings.vue:391
+msgid "Manage GST settings"
+msgstr "Gérer les réglages GST"
+
+#: dashboard/src/components/settings/TaxSettings.vue:151
+msgid "Manage tax rates and pricing."
+msgstr "Gérer les taux de taxe et les prix."
+
+#: dashboard/src/components/settings/TaxSettings.vue:287
+msgid "Manage tax templates, rules, and accounts."
+msgstr "Gérer les modèles, les règles et les comptes de taxes."
+
+#: dashboard/src/components/settings/TaxSettings.vue:293
+msgid "Manage taxes"
+msgstr "Gérer les taxes"
+
+#: commera/api/admin/fulfilment.py:972
+msgid "Mark the package as not delivered before cancelling its shipment."
+msgstr "Marquez le colis comme non livré avant d’annuler son expédition."
+
+#: commera/api/admin/fulfilment.py:1091
+msgid "Mark the package as shipped before adding tracking."
+msgstr "Marquez le colis comme expédié avant d’ajouter un suivi."
+
+#: dashboard/src/components/settings/AiAgentsSettings.vue:290
+msgid "MCP is off. Ask a System Manager to turn it on."
+msgstr "Le MCP est désactivé. Demandez à un System Manager de l’activer."
+
+#: dashboard/src/components/settings/AiAgentsSettings.vue:94
+msgid "MCP server"
+msgstr "Serveur MCP"
+
+#: commera/vendor/bwh_payments_core/connectors/mpesa/gateway.py:443
+msgid "Missing M-Pesa callback reference"
+msgstr "Référence de rappel M-Pesa manquante"
+
+#: commera/vendor/bwh_payments_core/connectors/mpesa/gateway.py:441
+msgid "Missing M-Pesa callback token"
+msgstr "Jeton de rappel M-Pesa manquant"
+
+#: commera/taxes/business.py:114
+msgid "Missing Tax ID"
+msgstr "Numéro d’identification fiscale manquant"
+
+#: dashboard/src/components/VariantMedia.vue:153
+msgid "Move left"
+msgstr "Déplacer à gauche"
+
+#: dashboard/src/components/VariantMedia.vue:154
+msgid "Move right"
+msgstr "Déplacer à droite"
+
+#: dashboard/src/components/order/PackageCard.vue:90
+msgid "Move them to a new package or return them to To ship."
+msgstr "Déplacez-les vers un nouveau colis ou renvoyez-les dans À expédier."
+
+#: dashboard/src/components/order/PackageCard.vue:92
+msgid "Move to a new package or return to To ship."
+msgstr "Déplacez-le vers un nouveau colis ou renvoyez-le dans À expédier."
+
+#: dashboard/src/components/order/PackageCard.vue:309
+msgid "Move to new package"
+msgstr "Déplacer vers un nouveau colis"
+
+#: commera/api/admin/fulfilment.py:845
+#, python-brace-format
+msgid "Moved {0} from Package {1} to Package {2}"
+msgstr "{0} déplacé(s) du colis {1} vers le colis {2}"
+
+#: dashboard/src/pages/OrderDetail.vue:328
+#: dashboard/src/pages/OrderDetail.vue:331
+#, python-brace-format
+msgid "Moved {0} to Package {1}"
+msgstr "{0} déplacé(s) vers le colis {1}"
+
+#: commera/themes/commera_standard/pages/cart/cart.html:58
+#: dashboard/src/components/quote/QuoteRail.vue:60
+msgid "Needed by"
+msgstr "Attendu le"
+
+#: commera/themes/commera_standard/pages/account/quotes/detail.html:49
+#, python-brace-format
+msgid "Needed by {0}"
+msgstr "Attendu le {0}"
+
+#: dashboard/src/components/settings/IndiaGstSettings.vue:291
+msgid "New business address"
+msgstr "Nouvelle adresse de l’entreprise"
+
+#: dashboard/src/pages/Quotes.vue:39
+msgid "New requests from wholesale buyers appear here."
+msgstr "Les nouvelles demandes des acheteurs professionnels apparaissent ici."
+
+#: dashboard/src/pages/Customers.vue:41
+msgid "New wholesale requests show here."
+msgstr "Les nouvelles demandes professionnelles s’affichent ici."
+
+#: dashboard/src/pages/OrderDetail.vue:579
+msgid "Next order"
+msgstr "Commande suivante"
+
+#: dashboard/src/pages/Quotes.vue:46
+msgid "No accepted quotes yet"
+msgstr "Aucun devis accepté pour le moment"
+
+#: dashboard/src/components/settings/AiAgentsSettings.vue:268
+msgid "No agent instructions set."
+msgstr "Aucune instruction pour les agents n’est définie."
+
+#: dashboard/src/pages/Home.vue:110
+msgid "No available stock"
+msgstr "Aucun stock disponible"
+
+#: dashboard/src/components/settings/IndiaGstSettings.vue:271
+msgid "No business address yet."
+msgstr "Pas encore d’adresse de l’entreprise."
+
+#: dashboard/src/components/settings/IntegrationConfig.vue:54
+#, python-brace-format
+msgid "No callback from {0} yet."
+msgstr "Aucun rappel de {0} pour le moment."
+
+#: dashboard/src/pages/Quotes.vue:50
+msgid "No closed quotes"
+msgstr "Aucun devis clos"
+
+#: dashboard/src/components/ImageFilePicker.vue:90
+#, python-brace-format
+msgid "No images match “{0}”."
+msgstr "Aucune image ne correspond à « {0} »."
+
+#: dashboard/src/components/ImageFilePicker.vue:87
+msgid "No images on your site yet"
+msgstr "Aucune image sur votre site pour le moment"
+
+#: dashboard/src/components/settings/DeliveryTest.vue:51
+msgid "No local rate covers this cart."
+msgstr "Aucun tarif local ne couvre ce panier."
+
+#: dashboard/src/components/product/HsnPicker.vue:80
+msgid "No matching HSN / SAC codes"
+msgstr "Aucun code HSN / SAC correspondant"
+
+#: commera/commera_payment_gateways/shopper_payment.py:79
+msgid "No money was taken. Your cart is still saved."
+msgstr "Aucun argent n’a été débité. Votre panier est toujours enregistré."
+
+#: dashboard/src/pages/Quotes.vue:38
+msgid "No open quote requests"
+msgstr "Aucune demande de devis en cours"
+
+#: commera/themes/commera_standard/pages/account/quotes/detail.html:326
+msgid "No payment methods are available for this currency. Please contact the store."
+msgstr "Aucun moyen de paiement n’est disponible pour cette devise. Veuillez contacter la boutique."
+
+#: dashboard/src/components/settings/TaxSettings.vue:222
+msgid "No product tax templates yet."
+msgstr "Aucun modèle de taxe produit pour le moment."
+
+#: dashboard/src/pages/Products.vue:53
+msgid "No products published yet"
+msgstr "Aucun produit publié pour le moment"
+
+#: commera/themes/commera_standard/pages/account/quotes/index.html:125
+msgid "No quotes in this view"
+msgstr "Aucun devis dans cette vue"
+
+#: dashboard/src/pages/Quotes.vue:106
+#, python-brace-format
+msgid "No quotes match \"{0}\""
+msgstr "Aucun devis ne correspond à « {0} »"
+
+#: dashboard/src/pages/Quotes.vue:42
+msgid "No quotes waiting on buyers"
+msgstr "Aucun devis en attente de l’acheteur"
+
+#: commera/themes/commera_standard/pages/account/quotes/index.html:128
+#: dashboard/src/pages/Quotes.vue:256
+msgid "No quotes yet"
+msgstr "Aucun devis pour le moment"
+
+#: dashboard/src/components/settings/TaxSettings.vue:208
+msgid "No tax rates yet. Use Add tax rate above to create one."
+msgstr "Aucun taux de taxe pour le moment. Utilisez Ajouter un taux de taxe ci-dessus pour en créer un."
+
+#: dashboard/src/pages/Customers.vue:40
+msgid "No wholesale customers yet"
+msgstr "Aucun client professionnel pour le moment"
+
+#: commera/themes/commera_standard/sections/main_product.html:59
+msgid "No wholesale price for this item. Contact the store to order."
+msgstr "Pas de prix de gros pour cet article. Contactez la boutique pour commander."
+
+#: dashboard/src/pages/Customers.vue:41
+msgid "No wholesale requests"
+msgstr "Aucune demande professionnelle"
+
+#: dashboard/src/components/settings/IndiaGstSettings.vue:64
+msgid "Not registered"
+msgstr "Non inscrit"
+
+#: commera/taxes/service.py:344
+msgid "Not taxed (non-GST)"
+msgstr "Non taxé (hors GST)"
+
+#: commera/themes/commera_standard/pages/account/quotes/detail.html:415
+msgid "Note for the seller"
+msgstr "Note pour le vendeur"
+
+#: commera/themes/commera_standard/pages/account/quotes/detail.html:167
+msgid "Note from seller"
+msgstr "Note du vendeur"
+
+#: dashboard/src/pages/QuoteDetail.vue:572
+msgid "Note to buyer"
+msgstr "Note pour l’acheteur"
+
+#: dashboard/src/pages/OrderDetail.vue:631
+#, python-brace-format
+msgid "of {0} shipped"
+msgstr "sur {0} expédiés"
+
+#: commera/taxes/regional/india.py:273
+#, python-brace-format
+msgid "OIDAR GSTIN {0} cannot be billed on a store order, so it was not attached."
+msgstr "Le GSTIN OIDAR {0} ne peut pas être facturé sur une commande de la boutique : il n’a donc pas été rattaché."
+
+#: commera/taxes/business.py:43
+msgid "OIDAR GSTINs cannot be used for store orders."
+msgstr "Les GSTIN OIDAR ne peuvent pas être utilisés pour les commandes de la boutique."
+
+#. Description of the 'Consumer Key' (Data) field in DocType 'Mpesa Gateway
+#. Settings'
+#: commera/commera_payment_gateways/doctype/mpesa_gateway_settings/mpesa_gateway_settings.json:46
+msgid "On the Daraja portal, open My Apps and select your app. Copy the Consumer Key."
+msgstr "Sur le portail Daraja, ouvrez My Apps et sélectionnez votre application. Copiez la Consumer Key."
+
+#. Description of the 'Test Mode' (Check) field in DocType 'Mpesa Gateway
+#. Settings'
+#: commera/commera_payment_gateways/doctype/mpesa_gateway_settings/mpesa_gateway_settings.json:40
+msgid "On: use the Daraja sandbox and the keys of a sandbox app. Off: take real payments with the keys of your Production (Go Live) app."
+msgstr "Activé : utilisez le bac à sable Daraja et les clés d’une application sandbox. Désactivé : encaissez de vrais paiements avec les clés de votre application Production (Go Live)."
+
+#: commera/api/admin/fulfilment.py:701
+msgid "Only a package being packed can be changed."
+msgstr "Seul un colis en cours de préparation peut être modifié."
+
+#: commera/api/admin/fulfilment.py:943
+msgid "Only a package being packed can be unpacked."
+msgstr "Seul un colis en cours de préparation peut être désemballé."
+
+#: commera/b2b/quotes.py:880
+msgid "Only a sent or expired quote without an order can be revised."
+msgstr "Seul un devis envoyé ou expiré, sans commande, peut être révisé."
+
+#: commera/b2b/quotes.py:940
+msgid "Only a sent quote can be paid."
+msgstr "Seul un devis envoyé peut être payé."
+
+#: commera/api/admin/fulfilment.py:1194
+msgid "Only a shipped package can be marked as delivered."
+msgstr "Seul un colis expédié peut être marqué comme livré."
+
+#: commera/api/admin/fulfilment.py:968
+msgid "Only a shipped package can have its shipment cancelled."
+msgstr "Seul un colis expédié peut voir son expédition annulée."
+
+#: dashboard/src/components/settings/AiAgentsSettings.vue:49
+msgid "Only a System Manager can change these settings. You can still copy the server URL."
+msgstr "Seul un System Manager peut modifier ces réglages. Vous pouvez tout de même copier l’URL du serveur."
+
+#: commera/b2b/quotes.py:769
+msgid "Only open quote requests can be edited. Revise a sent quote instead."
+msgstr "Seules les demandes de devis ouvertes peuvent être modifiées. Révisez plutôt un devis envoyé."
+
+#: dashboard/src/components/order/fulfilmentView.js:131
+#, python-brace-format
+msgid "Only {0} remains. Enter {0} or less."
+msgstr "Il ne reste que {0}. Saisissez {0} ou moins."
+
+#. Description of the 'Enable Taxes' (Check) field in DocType 'Commera
+#. Settings'
+#: commera/commera_ecommerce/doctype/commera_settings/commera_settings.json:348
+msgid "Opt in to charging the store tax rate on orders and applying the default product tax to new products."
+msgstr "Acceptez de facturer le taux de taxe de la boutique sur les commandes et d’appliquer la taxe produit par défaut aux nouveaux produits."
+
+#: commera/orders/cancellation.py:29 commera/orders/cancellation.py:31
+#, python-brace-format
+msgid "Order cannot be cancelled while it is {0}."
+msgstr "La commande ne peut pas être annulée lorsqu’elle est {0}."
+
+#: commera/themes/commera_standard/pages/account/quotes/detail.html:95
+#, python-brace-format
+msgid "Order {0} was created from this quote."
+msgstr "La commande {0} a été créée à partir de ce devis."
+
+#: dashboard/src/pages/Quotes.vue:47
+msgid "Orders placed from quotes appear here."
+msgstr "Les commandes issues de devis apparaissent ici."
+
+#: commera/public/commera/assets/DiscountDetail-ByJdiFx9.js:3
+#: dashboard/src/components/discounts/DiscountTestCart.vue:193
+msgid "Other charges and tax"
+msgstr "Autres frais et taxes"
+
+#: dashboard/src/components/order/UnfulfilledCard.vue:228
+msgid "Pack selected"
+msgstr "Emballer la sélection"
+
+#: dashboard/src/pages/OrderDetail.vue:304
+#: dashboard/src/pages/OrderDetail.vue:329
+#: dashboard/src/pages/OrderDetail.vue:353
+#, python-brace-format
+msgid "Package {0} changed — reprint its shipping label."
+msgstr "Le colis {0} a changé : réimprimez son étiquette d’expédition."
+
+#: commera/api/admin/fulfilment.py:927 commera/orders/packages.py:152
+#: commera/orders/packages.py:529 dashboard/src/pages/OrderDetail.vue:284
+#: dashboard/src/pages/OrderDetail.vue:366
+#, python-brace-format
+msgid "Package {0} marked as shipped · {1}"
+msgstr "Colis {0} marqué comme expédié · {1}"
+
+#: commera/api/admin/fulfilment.py:876 commera/api/admin/fulfilment.py:953
+#: dashboard/src/pages/OrderDetail.vue:349
+#: dashboard/src/pages/OrderDetail.vue:376
+#, python-brace-format
+msgid "Package {0} unpacked · items back in To ship"
+msgstr "Colis {0} désemballé · articles renvoyés dans À expédier"
+
+#: commera/orders/lifecycle.py:74 commera/orders/lifecycle.py:96
+#: dashboard/src/components/order/fulfilmentView.js:6
+#: dashboard/src/components/order/fulfilmentView.js:15
+msgid "Packing"
+msgstr "Emballage"
+
+#: dashboard/src/components/order/UnfulfilledCard.vue:107
+msgid "Packs all items into one package."
+msgstr "Emballe tous les articles dans un seul colis."
+
+#: dashboard/src/components/order/UnfulfilledCard.vue:109
+msgid "Packs into a new package. 1 unit stays in To ship."
+msgstr "Emballe dans un nouveau colis. 1 unité reste dans À expédier."
+
+#: dashboard/src/components/order/UnfulfilledCard.vue:110
+#, python-brace-format
+msgid "Packs into a new package. {0} units stay in To ship."
+msgstr "Emballe dans un nouveau colis. {0} unités restent dans À expédier."
+
+#: commera/themes/commera_standard/pages/account/orders/detail.html:549
+msgid "Paid from"
+msgstr "Payé depuis"
+
+#: dashboard/src/components/settings/AiAgentsSettings.vue:202
+msgid "Paste this into your AI client, then sign in to grant access."
+msgstr "Collez ceci dans votre client IA, puis connectez-vous pour accorder l’accès."
+
+#. Description of the 'Transaction Type' (Select) field in DocType 'Mpesa
+#. Gateway Settings'
+#: commera/commera_payment_gateways/doctype/mpesa_gateway_settings/mpesa_gateway_settings.json:92
+msgid "Pay Bill: customers pay to a Paybill. Buy Goods: customers pay to a till."
+msgstr "Pay Bill : les clients paient sur un Paybill. Buy Goods : les clients paient sur un numéro de caisse (till)."
+
+#: commera/themes/commera_standard/pages/account/quotes/detail.html:269
+msgid "Pay now to confirm this quote."
+msgstr "Payez maintenant pour confirmer ce devis."
+
+#: commera/themes/commera_standard/pages/account/quotes/detail.html:268
+msgid "Pay when your order arrives."
+msgstr "Payez à la livraison de votre commande."
+
+#: commera/api/orders.py:929
+msgid "Payments changed while preparing the refund. Please try again."
+msgstr "Les paiements ont changé pendant la préparation du remboursement. Veuillez réessayer."
+
+#: dashboard/src/pages/CustomerDetail.vue:93
+msgid "Per order with net receipts"
+msgstr "Par commande, encaissements nets"
+
+#: packages/storefront/webmcp/checkout_tools.js:261
+msgid "Phone to charge: the billing phone number"
+msgstr "Téléphone à débiter : le numéro de téléphone de facturation"
+
+#: packages/storefront/webmcp/checkout_tools.js:260
+#, python-brace-format
+msgid "Phone to charge: {0}"
+msgstr "Téléphone à débiter : {0}"
+
+#: dashboard/src/components/customer/CustomerB2BCard.vue:187
+msgid "Pick a price list to approve."
+msgstr "Choisissez une liste de prix pour approuver."
+
+#: dashboard/src/components/onboarding/steps/StepStore.vue:52
+#: dashboard/src/components/onboarding/steps/StepStore.vue:290
+msgid "Pick a warehouse"
+msgstr "Choisissez un entrepôt"
+
+#: dashboard/src/components/order/UnfulfilledCard.vue:106
+msgid "Pick the items or quantities to pack together."
+msgstr "Choisissez les articles ou les quantités à emballer ensemble."
+
+#: commera/themes/commera_standard/pages/account/orders/detail.html:573
+msgid "Pickup & contact"
+msgstr "Retrait et contact"
+
+#: dashboard/src/ia/settings.js:152
+msgid "Plan & billing"
+msgstr "Forfait et facturation"
+
+#: commera/api/signup.py:66
+msgid "Please log in with your password."
+msgstr "Veuillez vous connecter avec votre mot de passe."
+
+#: commera/vendor/bwh_payments_core/connectors/mpesa/gateway.py:294
+msgid "Please set the Business Shortcode in M-Pesa Gateway Settings"
+msgstr "Renseignez le Business Shortcode dans M-Pesa Gateway Settings"
+
+#: commera/vendor/bwh_payments_core/connectors/mpesa/gateway.py:299
+msgid "Please set the Callback URL in M-Pesa Gateway Settings"
+msgstr "Renseignez l’URL de rappel dans M-Pesa Gateway Settings"
+
+#: commera/vendor/bwh_payments_core/connectors/mpesa/gateway.py:420
+msgid "Please set the Online Passkey in M-Pesa Gateway Settings"
+msgstr "Renseignez l’Online Passkey dans M-Pesa Gateway Settings"
+
+#: commera/vendor/bwh_payments_core/connectors/mpesa/gateway.py:316
+msgid "Please set the Success URL in M-Pesa Gateway Settings"
+msgstr "Renseignez l’URL de succès dans M-Pesa Gateway Settings"
+
+#: commera/vendor/bwh_payments_core/connectors/mpesa/live.py:214
+msgid "please try again"
+msgstr "réessayez"
+
+#: commera/themes/commera_standard/pages/account/quotes/detail.html:352
+#: commera/themes/commera_standard/pages/cart/cart.html:54
+#: commera/themes/commera_standard/pages/cart/checkout.html:220
+#: dashboard/src/components/quote/QuoteRail.vue:64
+#: dashboard/src/components/settings/B2BSettings.vue:127
+msgid "PO number"
+msgstr "Numéro de bon de commande"
+
+#: commera/themes/commera_standard/components/macros/quote_status.html:15
+#: dashboard/src/pages/OrderDetail.vue:117
+#, python-brace-format
+msgid "PO {0}"
+msgstr "BC {0}"
+
+#: dashboard/src/components/storefront/LayoutPreviewFrame.vue:215
+msgid "Preview out of date. Your changes are kept."
+msgstr "Aperçu périmé. Vos modifications sont conservées."
+
+#: dashboard/src/pages/OrderDetail.vue:579
+msgid "Previous order"
+msgstr "Commande précédente"
+
+#: dashboard/src/components/import/ImportCorrections.vue:79
+#, python-brace-format
+msgid "Price for row {0}"
+msgstr "Prix de la ligne {0}"
+
+#: dashboard/src/components/customer/CustomerB2BCard.vue:80
+msgid "Price list updated"
+msgstr "Liste de prix mise à jour"
+
+#. Label of a Select field in DocType 'Commera Settings'
+#: commera/commera_ecommerce/doctype/commera_settings/commera_settings.json:371
+msgid "Prices Include Tax"
+msgstr "Les prix incluent la taxe"
+
+#: dashboard/src/components/product/ProductTax.vue:69
+msgid "Prices include tax"
+msgstr "Les prix incluent la taxe"
+
+#: commera/themes/commera_standard/pages/cart/checkout.html:167
+msgid "Printed on your tax invoice."
+msgstr "Imprimé sur votre facture fiscale."
+
+#: dashboard/src/pages/storefront/ThemeLayoutEditor.vue:184
+msgid "Publish theme"
+msgstr "Publier le thème"
+
+#: dashboard/src/pages/storefront/ThemeLayoutEditor.vue:178
+msgid "Publish theme changes?"
+msgstr "Publier les modifications du thème ?"
+
+#: dashboard/src/pages/ProductDetail.vue:393
+msgid "Published · Sold out"
+msgstr "Publié · Épuisé"
+
+#: dashboard/src/pages/ProductDetail.vue:392
+msgid "Published · Store private"
+msgstr "Publié · Boutique privée"
+
+#: dashboard/src/pages/ProductDetail.vue:283
+#, python-brace-format
+msgid "Published, except {0}. {1}."
+msgstr "Publié, sauf {0}. {1}."
+
+#: dashboard/src/components/import/steps/RunStep.vue:95
+msgid "Publishing these products will keep your store private."
+msgstr "La publication de ces produits gardera votre boutique privée."
+
+#: dashboard/src/pages/QuoteDetail.vue:421
+#, python-brace-format
+msgid "Quantity for {0}"
+msgstr "Quantité pour {0}"
+
+#: dashboard/src/pages/QuoteDetail.vue:310
+msgid "Quote could not be loaded"
+msgstr "Le devis n’a pas pu être chargé"
+
+#: dashboard/src/pages/QuoteDetail.vue:538
+msgid "Quote details"
+msgstr "Détails du devis"
+
+#: dashboard/src/pages/QuoteDetail.vue:373
+#, python-brace-format
+msgid "Quote expired on {0}"
+msgstr "Devis expiré le {0}"
+
+#: commera/themes/commera_standard/pages/account/quotes/detail.html:18
+msgid "Quote not available"
+msgstr "Devis indisponible"
+
+#: commera/b2b/quotes.py:122
+#: commera/themes/commera_standard/pages/account/quotes/detail.py:13
+#: commera/themes/commera_standard/pages/account/quotes/detail.py:23
+msgid "Quote not found."
+msgstr "Devis introuvable."
+
+#: commera/notifications.py:93
+#: commera/themes/commera_standard/components/macros/quote_status.html:4
+#: commera/themes/commera_standard/pages/account/quotes/index.html:19
+msgid "Quote ready"
+msgstr "Devis prêt"
+
+#: dashboard/src/pages/QuoteDetail.vue:221
+msgid "Quote request declined"
+msgstr "Demande de devis refusée"
+
+#: dashboard/src/pages/Quotes.vue:141
+msgid "Quote requests are off"
+msgstr "Les demandes de devis sont désactivées"
+
+#: dashboard/src/pages/QuoteDetail.vue:203
+msgid "Quote sent to buyer"
+msgstr "Devis envoyé à l’acheteur"
+
+#: commera/templates/emails/commera_quote_ready.html:7
+msgid "Quote total"
+msgstr "Total du devis"
+
+#: dashboard/src/pages/QuoteDetail.vue:221
+msgid "Quote withdrawn"
+msgstr "Devis retiré"
+
+#: commera/templates/emails/commera_quote_ready.html:11
+#: commera/themes/commera_standard/pages/account/quotes/detail.html:175
+#: dashboard/src/pages/QuoteDetail.vue:380
+msgid "Quoted items"
+msgstr "Articles devisés"
+
+#: dashboard/src/pages/Quotes.vue:165
+msgid "Quotes could not be loaded"
+msgstr "Les devis n’ont pas pu être chargés"
+
+#: commera/themes/commera_standard/pages/account/quotes/index.html:35
+msgid "Quotes ready for review"
+msgstr "Devis à examiner"
+
+#: dashboard/src/components/import/steps/ReviewStep.vue:58
+msgid "Ready · No stock"
+msgstr "Prêt · Sans stock"
+
+#: dashboard/src/pages/QuoteDetail.vue:626
+msgid "Reason (optional)"
+msgstr "Motif (facultatif)"
+
+#: dashboard/src/components/order/ReturnDialog.vue:41
+msgid "Reason for return"
+msgstr "Motif du retour"
+
+#: commera/commera_payment_gateways/late_payments.py:93
+#, python-brace-format
+msgid "Receipt: {0}"
+msgstr "Reçu : {0}"
+
+#: dashboard/src/components/RefundDialog.vue:80
+msgid "Record refund"
+msgstr "Enregistrer le remboursement"
+
+#: dashboard/src/components/RefundDialog.vue:56
+#, python-brace-format
+msgid "Record {0} returned to the customer for {1}. Return the money separately. Stock will stay unchanged."
+msgstr "Enregistrer le retour de {0} au client pour {1}. Remboursez l’argent séparément. Le stock reste inchangé."
+
+#: dashboard/src/components/settings/IndiaGstSettings.vue:62
+msgid "Registered for GST"
+msgstr "Inscrit à la GST"
+
+#: commera/api/admin/fulfilment.py:970
+msgid "Release the hold before cancelling this package's shipment."
+msgstr "Levez la mise en attente avant d’annuler l’expédition de ce colis."
+
+#: commera/api/admin/fulfilment.py:915
+msgid "Release the hold before marking this package as shipped."
+msgstr "Levez la mise en attente avant de marquer ce colis comme expédié."
+
+#: commera/api/admin/fulfilment.py:945
+msgid "Release the hold before unpacking this package."
+msgstr "Levez la mise en attente avant de désemballer ce colis."
+
+#: commera/api/admin/fulfilment.py:703
+msgid "Release the hold on this package before changing it."
+msgstr "Levez la mise en attente de ce colis avant de le modifier."
+
+#: dashboard/src/components/order/PackageCard.vue:299
+msgid "Remove from package"
+msgstr "Retirer du colis"
+
+#: commera/api/admin/fulfilment.py:410
+#, python-brace-format
+msgid "Remove the Serial and Batch Bundle on {0} in ERPNext before changing this package."
+msgstr "Supprimez le Serial and Batch Bundle sur {0} dans ERPNext avant de modifier ce colis."
+
+#: dashboard/src/components/customer/CustomerB2BCard.vue:89
+msgid "Remove wholesale access?"
+msgstr "Retirer l’accès professionnel ?"
+
+#: dashboard/src/pages/OrderDetail.vue:352
+#: dashboard/src/pages/OrderDetail.vue:355
+#, python-brace-format
+msgid "Removed {0} from Package {1}"
+msgstr "{0} retiré(s) du colis {1}"
+
+#: commera/api/admin/fulfilment.py:893
+#, python-brace-format
+msgid "Removed {0} from Package {1} · back in To ship"
+msgstr "{0} retiré(s) du colis {1} · remis dans À expédier"
+
+#: dashboard/src/components/import/ImportCorrections.vue:70
+#, python-brace-format
+msgid "Replace {0} · {1} rows"
+msgstr "Remplacer {0} · {1} lignes"
+
+#: dashboard/src/pages/QuoteDetail.vue:330
+msgid "Replaced by a newer revision"
+msgstr "Remplacé par une révision plus récente"
+
+#: dashboard/src/components/import/ImportCorrections.vue:73
+msgid "Replacement collection"
+msgstr "Collecte de remplacement"
+
+#: dashboard/src/components/customer/CustomerB2BCard.vue:102
+msgid "Request declined"
+msgstr "Demande refusée"
+
+#: commera/themes/commera_standard/pages/b2b/apply.html:23
+msgid "Request pending"
+msgstr "Demande en attente"
+
+#: commera/themes/commera_standard/pages/account/quotes/detail.html:175
+#: dashboard/src/pages/QuoteDetail.vue:380
+msgid "Requested items"
+msgstr "Articles demandés"
+
+#: commera/themes/commera_standard/pages/account/quotes/detail.html:43
+#: commera/themes/commera_standard/pages/account/quotes/index.html:95
+#, python-brace-format
+msgid "Requested {0}"
+msgstr "Demandé {0}"
+
+#: dashboard/src/components/settings/B2BSettings.vue:119
+#: dashboard/src/components/settings/B2BSettings.vue:124
+msgid "Require PO number"
+msgstr "Exiger le numéro de bon de commande"
+
+#. Label of a Check field in DocType 'Commera Settings'
+#: commera/commera_ecommerce/doctype/commera_settings/commera_settings.json:1049
+msgid "Require PO Number at Checkout"
+msgstr "Exiger le numéro de bon de commande au paiement"
+
+#: dashboard/src/components/product/ProductTax.vue:65
+msgid "Required for GST invoices."
+msgstr "Obligatoire pour les factures GST."
+
+#: commera/themes/commera_standard/pages/b2b/apply.html:54
+msgid "Retail prices apply while we review your request."
+msgstr "Les prix de détail s’appliquent pendant l’examen de votre demande."
+
+#: dashboard/src/components/customer/CustomerB2BCard.vue:57
+msgid "Retail prices. You can still give access."
+msgstr "Prix de détail. Vous pouvez tout de même donner l’accès."
+
+#: dashboard/src/components/import/steps/RunStep.vue:148
+msgid "Retry skipped rows"
+msgstr "Relancer les lignes ignorées"
+
+#: dashboard/src/components/order/ReturnDialog.vue:25
+msgid "Return draft created"
+msgstr "Brouillon de retour créé"
+
+#: dashboard/src/pages/OrderDetail.vue:737
+#, python-brace-format
+msgid "Returned · {0}"
+msgstr "Retourné · {0}"
+
+#: commera/themes/commera_standard/pages/account/quotes/detail.html:264
+msgid "Review and pay"
+msgstr "Vérifier et payer"
+
+#: commera/themes/commera_standard/pages/account/quotes/detail.html:263
+msgid "Review and place order"
+msgstr "Vérifier et passer la commande"
+
+#: dashboard/src/components/order/ReturnDialog.vue:35
+msgid "Review and submit the draft in ERPNext to restock. This step does not issue a refund."
+msgstr "Vérifiez et validez le brouillon dans ERPNext pour remettre en stock. Cette étape ne rembourse pas."
+
+#: dashboard/src/data/home.js:125
+msgid "Review delivery and payment options before opening your store."
+msgstr "Vérifiez les options de livraison et de paiement avant d’ouvrir votre boutique."
+
+#: commera/taxes/verification.py:71
+#, python-brace-format
+msgid "Review GSTIN {0} before issuing a tax invoice: {1}."
+msgstr "Vérifiez le GSTIN {0} avant d’émettre une facture fiscale : {1}."
+
+#: dashboard/src/components/import/ImportCorrections.vue:90
+msgid "Review photos"
+msgstr "Voir les photos"
+
+#: commera/templates/emails/commera_quote_ready.html:8
+#: commera/themes/commera_standard/pages/account/quotes/index.html:50
+msgid "Review quote"
+msgstr "Voir le devis"
+
+#: dashboard/src/pages/OrderDetail.vue:737
+#, python-brace-format
+msgid "Review return draft · {0}"
+msgstr "Revoir le brouillon de retour · {0}"
+
+#: dashboard/src/pages/Home.vue:103
+msgid "Review stock"
+msgstr "Vérifier le stock"
+
+#: dashboard/src/pages/QuoteDetail.vue:354
+msgid "Review updated terms and send when ready."
+msgstr "Vérifiez les nouvelles conditions et envoyez-les quand vous êtes prêt."
+
+#: commera/templates/emails/commera_quote_ready.html:6
+#, python-brace-format
+msgid "Review your custom pricing and complete checkout before {0}."
+msgstr "Vérifiez vos prix personnalisés et finalisez votre commande avant le {0}."
+
+#: commera/templates/emails/commera_quote_ready.html:6
+msgid "Review your custom pricing and complete checkout when you're ready."
+msgstr "Vérifiez vos prix personnalisés et finalisez votre commande quand vous voulez."
+
+#: commera/themes/commera_standard/pages/account/quotes/detail.html:73
+#, python-brace-format
+msgid "Review {0} for your updated pricing."
+msgstr "Consultez {0} pour vos nouveaux prix."
+
+#: dashboard/src/pages/QuoteDetail.vue:281
+msgid "Revise quote"
+msgstr "Réviser le devis"
+
+#: commera/themes/commera_standard/pages/account/quotes/detail.html:157
+#: dashboard/src/pages/QuoteDetail.vue:347
+#, python-brace-format
+msgid "Revised from {0}"
+msgstr "Révisé depuis {0}"
+
+#: commera/vendor/bwh_payments_core/connectors/mpesa/base.py:77
+#, python-brace-format
+msgid "Safaricom did not accept the Consumer Key and Consumer Secret for {0}. Copy both values from your app on the Daraja portal (My Apps)."
+msgstr "Safaricom n’a pas accepté la Consumer Key et le Consumer Secret pour {0}. Copiez les deux valeurs depuis votre application sur le portail Daraja (My Apps)."
+
+#: commera/commera_payment_gateways/doctype/gateway_payment_request/test_gateway_payment_request.py:644
+msgid "Safaricom did not answer"
+msgstr "Safaricom n’a pas répondu"
+
+#. Description of the 'Online Passkey' (Password) field in DocType 'Mpesa
+#. Gateway Settings'
+#: commera/commera_payment_gateways/doctype/mpesa_gateway_settings/mpesa_gateway_settings.json:66
+msgid "Safaricom sends the Lipa Na M-Pesa Online passkey by email after Go Live. For the sandbox, use the passkey on the Daraja test page."
+msgstr "Safaricom envoie la Lipa Na M-Pesa Online passkey par e-mail après la mise en production. Pour le bac à sable, utilisez la passkey de la page de test Daraja."
+
+#: commera/api/admin/customer_emails.py:206
+msgid "Sample Buyer"
+msgstr "Acheteur exemple"
+
+#: dashboard/src/components/settings/IndiaGstSettings.vue:313
+msgid "Save GST registration"
+msgstr "Enregistrer l’immatriculation GST"
+
+#: dashboard/src/components/settings/DeliveryTest.vue:41
+msgid "Saved local rates by country. Excludes carrier quotes, discounts and tax."
+msgstr "Taux locaux enregistrés par pays. Exclut les tarifs des transporteurs, les remises et la taxe."
+
+#: dashboard/src/pages/QuoteDetail.vue:528
+#, python-brace-format
+msgid "Saved {0} vs. list"
+msgstr "{0} par rapport à la liste"
+
+#: commera/themes/commera_standard/pages/account/quotes/detail.html:250
+#, python-brace-format
+msgid "Savings in this revision: {0}"
+msgstr "Économies dans cette révision : {0}"
+
+#: dashboard/src/components/product/HsnPicker.vue:117
+msgid "Search HSN code or product type"
+msgstr "Rechercher un code HSN ou un type de produit"
+
+#: dashboard/src/pages/Quotes.vue:158
+msgid "Search quotes"
+msgstr "Rechercher des devis"
+
+#: dashboard/src/components/customer/CustomerB2BCard.vue:56
+msgid "Sees wholesale prices."
+msgstr "Voit les prix de gros."
+
+#: commera/api/admin/b2b.py:65
+msgid "Select a price list and enable this customer before approving wholesale access."
+msgstr "Choisissez une liste de prix et activez ce client avant d’approuver l’accès professionnel."
+
+#: dashboard/src/components/product/ProductTax.vue:64
+msgid "Select an HSN / SAC code."
+msgstr "Choisissez un code HSN / SAC."
+
+#: commera/api/admin/fulfilment.py:243
+msgid "Select at least one item."
+msgstr "Sélectionnez au moins un article."
+
+#: dashboard/src/components/product/HsnPicker.vue:145
+msgid "Select HSN / SAC"
+msgstr "Choisir HSN / SAC"
+
+#: dashboard/src/components/order/UnfulfilledCard.vue:196
+msgid "Select items for a new package"
+msgstr "Sélectionner des articles pour un nouveau colis"
+
+#: dashboard/src/components/order/PackageCard.vue:288
+#, python-brace-format
+msgid "Select items to move out of {0}"
+msgstr "Sélectionner des articles à sortir de {0}"
+
+#: commera/vendor/bwh_payments_core/connectors/mpesa/gateway.py:410
+msgid "Select Pay Bill or Buy Goods."
+msgstr "Choisissez Pay Bill ou Buy Goods."
+
+#: dashboard/src/components/settings/B2BSettings.vue:100
+msgid "Select price list"
+msgstr "Choisir la liste de prix"
+
+#: dashboard/src/components/settings/AiAgentsSettings.vue:237
+msgid "Select the URL to copy it."
+msgstr "Sélectionnez l’URL pour la copier."
+
+#: commera/api/admin/fulfilment.py:228
+msgid "Selected item is no longer available to pack."
+msgstr "L’article sélectionné n’est plus disponible à emballer."
+
+#: commera/api/admin/fulfilment.py:261 commera/api/admin/fulfilment.py:272
+msgid "Selected item is not in this package."
+msgstr "L’article sélectionné ne fait pas partie de ce colis."
+
+#: dashboard/src/components/settings/B2BSettings.vue:53
+msgid "Sell to approved businesses at wholesale prices."
+msgstr "Vendez aux entreprises agréées à des prix de gros."
+
+#: commera/b2b/quotes.py:921
+#, python-brace-format
+msgid "Seller declined quote: {0}"
+msgstr "Le vendeur a refusé le devis : {0}"
+
+#: dashboard/src/pages/QuoteDetail.vue:538
+msgid "Seller note"
+msgstr "Note du vendeur"
+
+#: commera/sdk/checkout.py:135
+msgid "Send business details as an object with a name and a tax ID."
+msgstr "Envoyez les coordonnées de l’entreprise sous forme d’objet avec un nom et un numéro d’identification fiscale."
+
+#: commera/themes/commera_standard/pages/account/orders/confirmation.html:124
+#: commera/themes/commera_standard/pages/account/orders/confirmation.html:128
+msgid "Send new prompt"
+msgstr "Envoyer une nouvelle invite"
+
+#: dashboard/src/pages/QuoteDetail.vue:273
+msgid "Send quote"
+msgstr "Envoyer le devis"
+
+#: commera/themes/commera_standard/pages/b2b/apply.html:49
+#: commera/themes/commera_standard/pages/cart/cart.html:69
+msgid "Send request"
+msgstr "Envoyer la demande"
+
+#: dashboard/src/pages/Quotes.vue:43
+msgid "Sent quotes awaiting payment appear here."
+msgstr "Les devis envoyés en attente de paiement apparaissent ici."
+
+#: dashboard/src/components/settings/AiAgentsSettings.vue:261
+msgid "Sent to agents when they connect. Describe your store and how your team works."
+msgstr "Envoyé aux agents lors de leur connexion. Décrivez votre boutique et la façon dont votre équipe travaille."
+
+#. Description of the 'Callback URL' (Data) field in DocType 'Mpesa Gateway
+#. Settings'
+#: commera/commera_payment_gateways/doctype/mpesa_gateway_settings/mpesa_gateway_settings.json:112
+msgid "Sent to Safaricom with each STK Push request. Must be a public HTTPS URL."
+msgstr "Envoyé à Safaricom avec chaque requête STK Push. Doit être une URL HTTPS publique."
+
+#: commera/notifications.py:94
+msgid "Sent when a wholesale quote is ready for the buyer to review and pay."
+msgstr "Envoyé lorsqu’un devis de gros est prêt à être examiné et payé par l’acheteur."
+
+#: dashboard/src/components/settings/AiAgentsSettings.vue:243
+#: dashboard/src/components/settings/AiAgentsSettings.vue:255
+msgid "Server name"
+msgstr "Nom du serveur"
+
+#: dashboard/src/components/settings/AiAgentsSettings.vue:239
+msgid "Server URL copied"
+msgstr "URL du serveur copiée"
+
+#: dashboard/src/components/settings/AiAgentsSettings.vue:234
+msgid "Server URL unavailable. Reload the page to try again."
+msgstr "URL du serveur indisponible. Rechargez la page pour réessayer."
+
+#: dashboard/src/pages/analytics/Storefront.vue:197
+msgid "Sessions appear once shoppers browse the storefront."
+msgstr "Les sessions apparaissent dès que des clients consultent la vitrine."
+
+#: commera/api/admin/taxes.py:62 commera/taxes/service.py:262
+msgid "Set a business in General settings first."
+msgstr "Définissez d’abord une entreprise dans les réglages généraux."
+
+#: dashboard/src/components/settings/TaxSettings.vue:232
+msgid "Set a tax rate without fixed amounts to choose this."
+msgstr "Définissez un taux de taxe sans montants fixes pour choisir cette option."
+
+#: commera/themes/commera_standard/pages/account/quotes/detail.html:218
+msgid "Set by seller"
+msgstr "Défini par le vendeur"
+
+#: commera/api/admin/inventory.py:332
+msgid "Set Ecommerce Warehouse in Commera Settings before changing stock"
+msgstr "Définissez l’entrepôt e-commerce dans les réglages Commera avant de modifier le stock"
+
+#: dashboard/src/components/product/ProductTax.vue:68
+msgid "Set up taxes"
+msgstr "Configurer les taxes"
+
+#: dashboard/src/pages/Home.vue:255
+msgid "Set up your store"
+msgstr "Configurez votre boutique"
+
+#: dashboard/src/pages/QuoteDetail.vue:501
+msgid "Set when quoted"
+msgstr "Défini à l’établissement du devis"
+
+#: dashboard/src/components/settings/IndiaGstSettings.vue:206
+msgid "Sets how GST is charged."
+msgstr "Détermine le mode de calcul de la GST."
+
+#: dashboard/src/components/settings/IndiaGstSettings.vue:237
+msgid "Sets your GST state."
+msgstr "Définit votre état GST."
+
+#: dashboard/src/components/settings/AiAgentsSettings.vue:135
+msgid "Setup guide"
+msgstr "Guide de configuration"
+
+#: dashboard/src/components/order/PackageCard.vue:337
+#, python-brace-format
+msgid "Ship package {0}"
+msgstr "Expédier le colis {0}"
+
+#: dashboard/src/components/order/UnfulfilledCard.vue:247
+msgid "Ship remaining items"
+msgstr "Expédier les articles restants"
+
+#: dashboard/src/components/order/UnfulfilledCard.vue:218
+msgid "Ship selected"
+msgstr "Expédier la sélection"
+
+#: commera/api/admin/fulfilment.py:992 dashboard/src/pages/OrderDetail.vue:386
+#, python-brace-format
+msgid "Shipment of Package {0} cancelled · items back in To ship"
+msgstr "Expédition du colis {0} annulée · articles renvoyés dans À expédier"
+
+#: commera/themes/commera_standard/sections/main_product.html:79
+msgid "Shipping calculated at checkout."
+msgstr "Frais de port calculés au paiement."
+
+#: dashboard/src/pages/QuoteDetail.vue:544
+msgid "Shipping fee"
+msgstr "Frais de livraison"
+
+#: commera/b2b/quotes.py:788
+msgid "Shipping fee cannot be negative."
+msgstr "Les frais de livraison ne peuvent pas être négatifs."
+
+#: dashboard/src/pages/Orders.vue:185
+msgid "Shipping stage"
+msgstr "Étape d’expédition"
+
+#: commera/themes/commera_standard/pages/b2b/apply.html:19
+msgid "Shop wholesale"
+msgstr "Acheter en gros"
+
+#: dashboard/src/components/settings/B2BSettings.vue:72
+msgid "Shoppers apply on the storefront. Approve requests in Customers."
+msgstr "Les acheteurs postulent sur la vitrine. Approuvez les demandes dans Clients."
+
+#: dashboard/src/components/settings/TaxSettings.vue:102
+msgid "Shoppers will pay less"
+msgstr "Les acheteurs paieront moins"
+
+#: dashboard/src/components/settings/TaxSettings.vue:102
+msgid "Shoppers will pay more"
+msgstr "Les acheteurs paieront davantage"
+
+#: dashboard/src/pages/storefront/ThemeLayoutEditor.vue:182
+msgid "Shoppers will see the new layout immediately."
+msgstr "Les clients verront immédiatement la nouvelle mise en page."
+
+#: dashboard/src/components/customer/CustomerB2BCard.vue:58
+msgid "Shops at retail prices."
+msgstr "Achète au prix de détail."
+
+#: dashboard/src/components/settings/AiAgentsSettings.vue:244
+msgid "Shown in AI clients."
+msgstr "Visible dans les clients IA."
+
+#: commera/themes/commera_standard/pages/account/quotes/detail.html:372
+#: commera/themes/commera_standard/pages/cart/checkout.html:222
+msgid "Shown on your order."
+msgstr "Affiché sur votre commande."
+
+#: commera/templates/emails/commera_account_exists.html:6
+#, python-brace-format
+msgid "Someone tried to sign up at {0} with this email address. It already has an account, so log in instead."
+msgstr "Quelqu’un a tenté de s’inscrire sur {0} avec cette adresse e-mail. Un compte existe déjà : connectez-vous plutôt."
+
+#: dashboard/src/components/order/UnfulfilledCard.vue:99
+#: dashboard/src/components/order/UnfulfilledCard.vue:238
+msgid "Split into packages"
+msgstr "Répartir en colis"
+
+#: dashboard/src/components/order/PackageCard.vue:119
+#: dashboard/src/components/order/PackageCard.vue:319
+msgid "Split package"
+msgstr "Diviser le colis"
+
+#: dashboard/src/components/order/UnfulfilledCard.vue:257
+msgid "Start packing"
+msgstr "Commencer l’emballage"
+
+#: dashboard/src/components/AddProductDialog.vue:337
+msgid "Start with a draft. Add photos and stock on the next screen."
+msgstr "Commencez par un brouillon. Ajoutez des photos et du stock à l’écran suivant."
+
+#: commera/api/admin/fulfilment.py:729 commera/orders/packages.py:518
+#: dashboard/src/pages/OrderDetail.vue:273
+#, python-brace-format
+msgid "Started packing Package {0} · {1}"
+msgstr "Début de la préparation du colis {0} · {1}"
+
+#. Label of a Small Text field in DocType 'Gateway Payment Request'
+#: commera/commera_payment_gateways/doctype/gateway_payment_request/gateway_payment_request.json:76
+msgid "Status Reason"
+msgstr "Motif du statut"
+
+#. Label of a Data field in DocType 'Gateway Payment Request'
+#: commera/commera_payment_gateways/doctype/gateway_payment_request/gateway_payment_request.json:69
+msgid "Status Reason Code"
+msgstr "Code du motif du statut"
+
+#: commera/api/admin/inventory.py:351
+msgid "Stock cannot be negative."
+msgstr "Le stock ne peut pas être négatif."
+
+#: commera/api/admin/inventory.py:371
+#, python-brace-format
+msgid "Stock changed to {0} while you were editing. Check the number and save again."
+msgstr "Le stock est passé à {0} pendant que vous modifiiez la fiche. Vérifiez le nombre et enregistrez à nouveau."
+
+#: commera/api/admin/inventory.py:367
+#, python-brace-format
+msgid "Stock of {0} changed to {1} while you were editing. Check the numbers and save again."
+msgstr "Le stock de {0} est passé à {1} pendant que vous modifiiez la fiche. Vérifiez les nombres et enregistrez à nouveau."
+
+#: dashboard/src/pages/analytics/Inventory.vue:76
+#, python-brace-format
+msgid "Stock today · Sales over 30 days · Stock chart {0}"
+msgstr "Stock aujourd'hui · Ventes sur 30 jours · Graphique de stock {0}"
+
+#: dashboard/src/components/product/EditableColorStock.vue:52
+#: dashboard/src/components/product/EditableStock.vue:30
+msgid "Stock updated"
+msgstr "Stock mis à jour"
+
+#. Description of the 'Disable Commera Cloud' (Check) field in DocType 'Commera
+#. Cloud Settings'
+#: commera/commera_ecommerce/doctype/commera_cloud_settings/commera_cloud_settings.json:20
+msgid "Stop this site from linking to Commera Cloud and clear the stored site key."
+msgstr "Empêche ce site de se connecter à Commera Cloud et supprime la clé de site enregistrée."
+
+#: dashboard/src/components/storefront/ThemeRow.vue:79
+#: dashboard/src/pages/storefront/ThemeLayoutEditor.vue:264
+msgid "Store private"
+msgstr "Boutique privée"
+
+#: dashboard/src/components/product/ProductTax.vue:46
+msgid "Store rate"
+msgstr "Taux de la boutique"
+
+#: dashboard/src/components/settings/TaxSettings.vue:195
+#: dashboard/src/components/settings/TaxSettings.vue:205
+msgid "Store tax rate"
+msgstr "Taux de TVA de la boutique"
+
+#. Label of a Link field in DocType 'Commera Settings'
+#: commera/commera_ecommerce/doctype/commera_settings/commera_settings.json:357
+msgid "Store Tax Template"
+msgstr "Modèle de taxe de la boutique"
+
+#: dashboard/src/components/settings/DeliveryTest.vue:45
+#, python-brace-format
+msgid "Subtotal ({0})"
+msgstr "Sous-total ({0})"
+
+#: dashboard/src/components/product/ProductTax.vue:200
+#, python-brace-format
+msgid "Suggested {0} · {1}"
+msgstr "Suggéré {0} · {1}"
+
+#: commera/themes/commera_standard/pages/cart/cart.html:63
+msgid "Target price, delivery date, or packaging details"
+msgstr "Prix cible, date de livraison ou détails de l'emballage"
+
+#: dashboard/src/components/product/ProductTax.vue:69
+msgid "Tax added at checkout"
+msgstr "Taxe ajoutée au paiement"
+
+#: dashboard/src/components/product/ProductTax.vue:163
+msgid "Tax options could not be loaded."
+msgstr "Les options de taxe n'ont pas pu être chargées."
+
+#: commera/templates/print/macros.html:203
+msgid "Tax payable on reverse charge basis."
+msgstr "TVA due par le preneur, en autoliquidation."
+
+#: dashboard/src/components/settings/TaxSettings.vue:80
+msgid "Tax Rules or market templates decide unless set here."
+msgstr "Les règles de taxe ou les modèles du marché décident, sauf réglage ici."
+
+#: dashboard/src/components/settings/TaxSettings.vue:287
+msgid "Tax setup"
+msgstr "Configuration des taxes"
+
+#: commera/localization/market_setup.py:264
+#, python-brace-format
+msgid "Tax template {0} is the store's tax rate, so it must stay enabled in the store company. Choose another rate in Settings → Taxes first."
+msgstr "Le modèle de taxe {0} est le taux de TVA de la boutique : il doit rester activé dans la société de la boutique. Choisissez d'abord un autre taux dans Réglages → Taxes."
+
+#: commera/taxes/service.py:342
+msgid "Tax-free (exempt)"
+msgstr "Exonéré de taxe"
+
+#: dashboard/src/components/product/ProductTax.vue:206
+msgid "Taxes are off for your store. A rate set here applies once you turn them on."
+msgstr "Les taxes sont désactivées pour votre boutique. Un taux défini ici s'appliquera dès que vous les activerez."
+
+#. Description of the 'Store Tax Template' (Link) field in DocType 'Commera
+#. Settings'
+#: commera/commera_ecommerce/doctype/commera_settings/commera_settings.json:354
+msgid "Taxes of the primary market when no Tax Rule matches. Ignored while India Compliance charges GST."
+msgstr "Taxes du marché principal lorsqu'aucune règle de taxe ne correspond. Ignoré tant qu'India Compliance facture la GST."
+
+#: dashboard/src/components/settings/IntegrationConfig.vue:74
+msgid "Test connection"
+msgstr "Tester la connexion"
+
+#: dashboard/src/components/settings/DeliveryTest.vue:39
+msgid "Test delivery rate"
+msgstr "Tester le tarif de livraison"
+
+#: dashboard/src/components/settings/IntegrationConfig.vue:100
+msgid "Test mode is on."
+msgstr "Le mode test est activé."
+
+#: commera/taxes/regional/india.py:578
+msgid "That address does not belong to your business."
+msgstr "Cette adresse ne correspond pas à votre entreprise."
+
+#: commera/api/admin/fulfilment.py:1301
+msgid "The balance changed. Refresh the order and check its payments."
+msgstr "Le solde a changé. Actualisez la commande et vérifiez ses paiements."
+
+#: commera/vendor/bwh_payments_core/connectors/mpesa/gateway.py:143
+msgid "The Business Shortcode must contain only digits."
+msgstr "Le Business Shortcode ne doit contenir que des chiffres."
+
+#: commera/taxes/business.py:89
+msgid "The buyer's business details could not be attached to the billing address."
+msgstr "Les coordonnées professionnelles de l'acheteur n'ont pas pu être rattachées à l'adresse de facturation."
+
+#: commera/vendor/bwh_payments_core/connectors/mpesa/gateway.py:383
+msgid "The Consumer Key and Consumer Secret are the same. Copy each value again from the Daraja portal."
+msgstr "Le Consumer Key et le Consumer Secret sont identiques. Copiez à nouveau chaque valeur depuis le portail Daraja."
+
+#: commera/vendor/bwh_payments_core/connectors/mpesa/gateway.py:378
+msgid "The Consumer Secret looks like a Security Credential. Use the Consumer Secret of your app on the Daraja portal (My Apps)."
+msgstr "Le Consumer Secret ressemble à un Security Credential. Utilisez le Consumer Secret de votre application sur le portail Daraja (My Apps)."
+
+#: commera/vendor/bwh_payments_core/connectors/mpesa/base.py:74
+msgid "the Daraja sandbox"
+msgstr "le bac à sable Daraja"
+
+#: commera/api/orders.py:910
+msgid "The gateway receipt for this cancelled order could not be verified."
+msgstr "Le reçu de la passerelle pour cette commande annulée n'a pas pu être vérifié."
+
+#. Description of the 'Status Reason' (Small Text) field in DocType 'Gateway
+#. Payment Request'
+#: commera/commera_payment_gateways/doctype/gateway_payment_request/gateway_payment_request.json:73
+msgid "The gateway's own text for the result."
+msgstr "Le texte renvoyé par la passerelle pour le résultat."
+
+#: commera/taxes/verification.py:69
+#, python-brace-format
+msgid "the GST portal names {0}, not {1}"
+msgstr "le portail GST indique {0}, et non {1}"
+
+#: dashboard/src/components/import/steps/SourceStep.vue:28
+msgid "The items on your Webshop, with their photos and links."
+msgstr "Les articles de votre boutique en ligne, avec leurs photos et leurs liens."
+
+#: dashboard/src/pages/storefront/ThemeLayoutEditor.vue:183
+msgid "The layout will update. Your store will stay private."
+msgstr "La mise en page sera mise à jour. Votre boutique restera privée."
+
+#: commera/commera_payment_gateways/shopper_payment.py:54
+msgid "The M-Pesa PIN was not correct."
+msgstr "Le code PIN M-Pesa n'est pas correct."
+
+#: commera/vendor/bwh_payments_core/connectors/mpesa/gateway.py:133
+msgid "The Online Passkey usually has 64 characters (0-9 and a-f). Make sure that you copied all of it."
+msgstr "La Online Passkey compte généralement 64 caractères (chiffres 0 à 9 et lettres a à f). Vérifiez que vous les avez tous copiés."
+
+#: commera/commera_payment_gateways/shopper_payment.py:50
+#, python-brace-format
+msgid "The prompt did not reach {0}. Make sure that the phone is on and has network, and that the number is correct."
+msgstr "La demande n'a pas atteint {0}. Vérifiez que le téléphone est allumé et qu'il a du réseau, et que le numéro est correct."
+
+#: commera/commera_payment_gateways/shopper_payment.py:53
+#, python-brace-format
+msgid "The prompt on {0} expired before you entered your PIN."
+msgstr "La demande sur {0} a expiré avant que vous ne saisissiez votre code PIN."
+
+#: commera/api/orders.py:906
+msgid "The recorded gateway receipt has no verified submitted replacement."
+msgstr "Le reçu de passerelle enregistré n'a pas de remplaçant soumis et vérifié."
+
+#: commera/themes/commera_standard/pages/account/quotes/detail.html:75
+msgid "The seller is preparing an updated quote for you."
+msgstr "Le vendeur prépare un devis mis à jour pour vous."
+
+#: commera/vendor/bwh_payments_core/connectors/mpesa/gateway.py:145
+msgid "The Till Number must contain only digits."
+msgstr "Le Till Number ne doit contenir que des chiffres."
+
+#: dashboard/src/pages/storefront/ThemeLayoutEditor.vue:193
+msgid "Theme updated. Store still private."
+msgstr "Thème mis à jour. La boutique reste privée."
+
+#: commera/commera_payment_gateways/late_payments.py:97
+msgid "Then refund the payment, or make the order yourself."
+msgstr "Remboursez ensuite le paiement, ou passez vous-même la commande."
+
+#: commera/api/admin/fulfilment.py:206
+msgid "There are no store-shipped items left to ship on this order."
+msgstr "Il ne reste aucun article expédié par la boutique à expédier sur cette commande."
+
+#: commera/vendor/bwh_payments_core/connectors/mpesa/base.py:96
+msgid "There is already an M-Pesa prompt on this phone. Wait 1 minute, then try again."
+msgstr "Une demande M-Pesa est déjà en cours sur ce téléphone. Attendez 1 minute, puis réessayez."
+
+#: commera/api/admin/files.py:85
+#, python-brace-format
+msgid "These files are not images: {0}"
+msgstr "Ces fichiers ne sont pas des images : {0}"
+
+#: commera/api/admin/files.py:106
+#, python-brace-format
+msgid "These images are not available. Upload them again: {0}"
+msgstr "Ces images ne sont plus disponibles. Téléversez-les à nouveau : {0}"
+
+#: commera/vendor/bwh_payments_core/connectors/mpesa/gateway.py:391
+msgid "These keys belong to a Production app, but Test Mode is on. Turn off Test Mode to take real payments."
+msgstr "Ces clés appartiennent à une application de production, mais le mode test est activé. Désactivez le mode test pour encaisser de vrais paiements."
+
+#: commera/vendor/bwh_payments_core/connectors/mpesa/gateway.py:394
+msgid "These keys belong to the Daraja sandbox, but Test Mode is off. Turn on Test Mode, or use the keys of your Production app."
+msgstr "Ces clés appartiennent au bac à sable Daraja, mais le mode test est désactivé. Activez le mode test, ou utilisez les clés de votre application de production."
+
+#: dashboard/src/components/customer/CustomerB2BCard.vue:90
+msgid "They return to retail prices. Past orders stay the same."
+msgstr "Ils reviennent aux prix de détail. Les commandes passées ne changent pas."
+
+#: dashboard/src/components/customer/CustomerB2BCard.vue:96
+msgid "They stay on retail prices and can apply again."
+msgstr "Ils restent aux prix de détail et peuvent refaire une demande."
+
+#: commera/api/admin/fulfilment.py:1375
+#, python-brace-format
+msgid "This carrier label was booked as prepaid, but {0} is due on delivery. Cancel and rebook shipment {1} before printing its label."
+msgstr "Cette étiquette de transporteur a été réservée comme payée d'avance, mais {0} est dû à la livraison. Annulez et réservez à nouveau l'envoi {1} avant d'imprimer son étiquette."
+
+#: dashboard/src/components/order/LabelDialog.vue:46
+#, python-brace-format
+msgid "This carrier label was booked as prepaid, but {0} is due on delivery. Cancel and rebook the shipment before printing."
+msgstr "Cette étiquette de transporteur a été réservée comme payée d'avance, mais {0} est dû à la livraison. Annulez et réservez à nouveau l'envoi avant d'imprimer."
+
+#: commera/api/admin/fulfilment.py:1369
+#, python-brace-format
+msgid "This carrier label was booked to collect {0} COD, but no cash is due now. Cancel and rebook shipment {1} before printing its label."
+msgstr "Cette étiquette de transporteur a été réservée pour encaisser {0} à la livraison (contre-remboursement), mais aucun montant n'est dû maintenant. Annulez et réservez à nouveau l'envoi {1} avant d'imprimer son étiquette."
+
+#: commera/api/admin/fulfilment.py:1380
+#, python-brace-format
+msgid "This carrier label was booked to collect {0} COD, but {1} is now due. Cancel and rebook shipment {2} before printing its label."
+msgstr "Cette étiquette de transporteur a été réservée pour encaisser {0} à la livraison (contre-remboursement), mais {1} est maintenant dû. Annulez et réservez à nouveau l'envoi {2} avant d'imprimer son étiquette."
+
+#: dashboard/src/components/order/LabelDialog.vue:40
+#, python-brace-format
+msgid "This carrier label was booked to collect {0} on delivery, but no cash is due now. Cancel and rebook the shipment before printing."
+msgstr "Cette étiquette de transporteur a été réservée pour encaisser {0} à la livraison, mais aucun montant n'est dû maintenant. Annulez et réservez à nouveau l'envoi avant d'imprimer."
+
+#: dashboard/src/components/order/LabelDialog.vue:51
+#, python-brace-format
+msgid "This carrier label was booked to collect {0} on delivery, but {1} is now due. Cancel and rebook the shipment before printing."
+msgstr "Cette étiquette de transporteur a été réservée pour encaisser {0} à la livraison, mais {1} est maintenant dû. Annulez et réservez à nouveau l'envoi avant d'imprimer."
+
+#: commera/commera_ecommerce/doctype/style_attribute_variant/style_attribute_variant.py:119
+#, python-brace-format
+msgid "This image is not available. Upload it again: {0}"
+msgstr "Cette image n'est plus disponible. Téléversez-la à nouveau : {0}"
+
+#: commera/themes/commera_standard/pages/account/orders/confirmation.html:108
+msgid "This is taking longer than usual. We will email you once the payment goes through, or you can check again."
+msgstr "Cela prend plus de temps que d'habitude. Nous vous enverrons un e-mail dès que le paiement sera passé, ou vous pouvez vérifier à nouveau."
+
+#: commera/api/orders.py:341
+msgid "This order cannot be fully refunded online. Contact the store to cancel it."
+msgstr "Cette commande ne peut pas être entièrement remboursée en ligne. Contactez la boutique pour l'annuler."
+
+#: commera/api/orders.py:344
+#, python-brace-format
+msgid "This order cannot be refunded. {0}"
+msgstr "Cette commande ne peut pas être remboursée. {0}"
+
+#: commera/api/admin/fulfilment.py:1359
+msgid "This package changed since the label was opened. Reload and print the updated label."
+msgstr "Ce colis a changé depuis l'ouverture de l'étiquette. Rechargez la page et imprimez l'étiquette mise à jour."
+
+#: commera/api/admin/fulfilment.py:913
+msgid "This package has already been shipped."
+msgstr "Ce colis a déjà été expédié."
+
+#: commera/themes/commera_standard/pages/account/orders/confirmation.html:104
+#: commera/www/account/orders/confirmation.html:16
+msgid "This page updates by itself."
+msgstr "Cette page se met à jour toute seule."
+
+#: commera/api/admin/integrations.py:217
+msgid "This provider cannot test its connection."
+msgstr "Ce fournisseur ne peut pas tester sa connexion."
+
+#: commera/api/admin/b2b.py:84 commera/api/admin/b2b.py:139
+#: commera/b2b/quotes.py:818 commera/b2b/quotes.py:844
+#: commera/b2b/quotes.py:877
+msgid "This quotation is not a wholesale quote."
+msgstr "Ce devis n'est pas un devis grossiste."
+
+#: commera/b2b/quotes.py:912
+msgid "This quote can no longer be declined."
+msgstr "Ce devis ne peut plus être refusé."
+
+#: commera/themes/commera_standard/pages/account/quotes/detail.html:18
+msgid "This quote could not be found."
+msgstr "Ce devis est introuvable."
+
+#: commera/b2b/quotes.py:910
+msgid "This quote has already been converted to an order."
+msgstr "Ce devis a déjà été transformé en commande."
+
+#: commera/themes/commera_standard/pages/account/quotes/detail.html:70
+msgid "This quote has been revised"
+msgstr "Ce devis a été révisé"
+
+#: commera/b2b/quotes.py:938
+msgid "This quote has been revised. Review the latest version to pay."
+msgstr "Ce devis a été révisé. Consultez la dernière version pour payer."
+
+#: commera/themes/commera_standard/pages/account/quotes/detail.html:86
+msgid "This quote has expired"
+msgstr "Ce devis a expiré"
+
+#: commera/b2b/quotes.py:936
+msgid "This quote has expired. Request a new quote to continue."
+msgstr "Ce devis a expiré. Demandez un nouveau devis pour continuer."
+
+#: commera/b2b/quotes.py:1155
+msgid "This quote is no longer available to order."
+msgstr "Ce devis n'est plus disponible à la commande."
+
+#: commera/core.py:121
+msgid "This request key was already used with different booking details."
+msgstr "Cette clé de requête a déjà été utilisée avec d'autres détails de réservation."
+
+#: commera/cloud/client.py:30
+msgid "This site's hostname changed since it linked to Commera Cloud."
+msgstr "Le nom d'hôte de ce site a changé depuis qu'il est relié à Commera Cloud."
+
+#: commera/checkout_state.py:271
+msgid "This store can't take orders right now. Please contact the store."
+msgstr "Cette boutique ne peut pas prendre de commandes pour le moment. Veuillez contacter la boutique."
+
+#: dashboard/src/pages/storefront/ThemeLayoutEditor.vue:180
+msgid "This theme will stay inactive until you switch to it."
+msgstr "Ce thème restera inactif tant que vous ne l'aurez pas activé."
+
+#: dashboard/src/pages/QuoteDetail.vue:331
+#, python-brace-format
+msgid "This version is closed. Continue on {0}."
+msgstr "Cette version est fermée. Continuez sur {0}."
+
+#: commera/commera_ecommerce/doctype/commera_settings/commera_settings.js:73
+msgid "This will seed the demo storefront: catalogue, menu, footer, banners and settings. Continue?"
+msgstr "Cela va remplir la vitrine de démonstration : catalogue, menu, pied de page, bannières et réglages. Continuer ?"
+
+#: commera/themes/commera_standard/pages/account/quotes/detail.html:159
+msgid "Total updated from"
+msgstr "Total mis à jour depuis"
+
+#: commera/themes/commera_standard/pages/account/orders/confirmation.html:138
+#: commera/themes/commera_standard/pages/account/orders/confirmation.html:151
+msgid "Track your order"
+msgstr "Suivre votre commande"
+
+#: dashboard/src/components/settings/B2BSettings.vue:62
+msgid "Try again to check whether wholesale is enabled."
+msgstr "Réessayez pour vérifier si le grossiste est activé."
+
+#: commera/themes/commera_standard/pages/account/quotes/index.html:125
+msgid "Try another filter to see your quotes."
+msgstr "Essayez un autre filtre pour voir vos devis."
+
+#: dashboard/src/pages/Quotes.vue:107
+msgid "Try another search or switch tabs."
+msgstr "Essayez une autre recherche ou changez d'onglet."
+
+#: commera/commera_payment_gateways/readiness.py:19
+msgid "Turn on rounded totals."
+msgstr "Activez les totaux arrondis."
+
+#: dashboard/src/components/settings/AiAgentsSettings.vue:291
+msgid "Turn on to get your server URL and configure agent instructions."
+msgstr "Activez pour obtenir l'URL de votre serveur et configurer les instructions des agents."
+
+#: dashboard/src/components/settings/AiAgentsSettings.vue:55
+msgid "Turning off…"
+msgstr "Désactivation en cours…"
+
+#: commera/themes/commera_standard/pages/b2b/apply.html:24
+#, python-brace-format
+msgid "Under review for {0}. Retail prices apply until approved."
+msgstr "En cours d'examen pour {0}. Les prix de détail s'appliquent jusqu'à approbation."
+
+#: dashboard/src/components/import/ImportCorrections.vue:91
+msgid "Undo corrections"
+msgstr "Annuler les corrections"
+
+#: commera/b2b/quotes.py:784
+msgid "Unit price cannot be negative."
+msgstr "Le prix unitaire ne peut pas être négatif."
+
+#: dashboard/src/pages/QuoteDetail.vue:434
+#, python-brace-format
+msgid "Unit price for {0}"
+msgstr "Prix unitaire pour {0}"
+
+#: dashboard/src/components/order/PackageCard.vue:122
+msgid "Unpack"
+msgstr "Désemballer"
+
+#: dashboard/src/components/order/PackageCard.vue:299
+msgid "Unpack package"
+msgstr "Désemballer le colis"
+
+#: commera/api/admin/fulfilment.py:385
+#, python-brace-format
+msgid "Update serial numbers on {0} in ERPNext before splitting this row."
+msgstr "Mettez à jour les numéros de série sur {0} dans ERPNext avant de scinder cette ligne."
+
+#: dashboard/src/components/PriceUpdateItem.vue:32
+msgid "updated prices"
+msgstr "prix mis à jour"
+
+#: dashboard/src/components/VariantMedia.vue:83
+msgid "Upload from device"
+msgstr "Téléverser depuis l'appareil"
+
+#: dashboard/src/components/product/ProductTax.vue:202
+msgid "Use"
+msgstr "Utiliser"
+
+#: commera/api/storefront/wholesale.py:61 commera/b2b/quotes.py:278
+#: commera/b2b/quotes.py:999
+msgid "Use at most 140 characters for your PO number."
+msgstr "Utilisez 140 caractères au plus pour votre numéro de bon de commande."
+
+#: commera/b2b/quotes.py:280 commera/b2b/quotes.py:800
+msgid "Use at most 2,000 characters for your note."
+msgstr "Utilisez 2 000 caractères au plus pour votre note."
+
+#: dashboard/src/components/settings/TaxSettings.vue:78
+#: dashboard/src/components/settings/TaxSettings.vue:82
+msgid "Used for orders in your main market."
+msgstr "Utilisé pour les commandes de votre marché principal."
+
+#: dashboard/src/components/settings/IndiaGstSettings.vue:198
+msgid "Used on your GST invoices."
+msgstr "Utilisé sur vos factures GST."
+
+#: dashboard/src/components/settings/IndiaGstSettings.vue:199
+msgid "Used on your GST invoices. You need company write access to change these."
+msgstr "Utilisé sur vos factures GST. Vous avez besoin d'un droit d'écriture sur la société pour modifier ces champs."
+
+#: dashboard/src/components/settings/B2BSettings.vue:92
+msgid "Used unless a customer has their own list."
+msgstr "Utilisé à défaut si un client n'a pas sa propre liste."
+
+#: commera/themes/commera_standard/pages/account/quotes/index.html:125
+#: dashboard/src/pages/Quotes.vue:266
+msgid "View all quotes"
+msgstr "Voir tous les devis"
+
+#: dashboard/src/components/settings/IntegrationConfig.vue:141
+msgid "View error logs"
+msgstr "Voir le journal des erreurs"
+
+#: commera/themes/commera_standard/pages/account/quotes/detail.html:80
+msgid "View latest quote"
+msgstr "Voir le dernier devis"
+
+#: dashboard/src/pages/analytics/Revenue.vue:95
+msgid "View orders in this period"
+msgstr "Voir les commandes de cette période"
+
+#: commera/themes/commera_standard/pages/account/quotes/index.html:50
+msgid "View ready quotes"
+msgstr "Voir les devis prêts"
+
+#: dashboard/src/components/settings/AiAgentsSettings.vue:159
+msgid "View-only access"
+msgstr "Accès en lecture seule"
+
+#: commera/api/admin/customer_emails.py:209
+msgid "Volume pricing applied."
+msgstr "Prix par volume appliqués."
+
+#: commera/themes/commera_standard/pages/account/quotes/detail.html:105
+msgid "Waiting for the seller"
+msgstr "En attente du vendeur"
+
+#: commera/themes/commera_standard/pages/account/quotes/detail.html:347
+msgid "We send a payment prompt to this phone."
+msgstr "Nous envoyons une demande de paiement sur ce téléphone."
+
+#: commera/themes/commera_standard/pages/cart/checkout.html:217
+msgid "We send a payment prompt to this phone. Enter your M-Pesa PIN on that phone to pay."
+msgstr "Nous envoyons une demande de paiement sur ce téléphone. Saisissez votre code PIN M-Pesa sur ce téléphone pour payer."
+
+#: commera/themes/commera_standard/pages/account/orders/confirmation.html:102
+#: commera/www/account/orders/confirmation.html:14
+#, python-brace-format
+msgid "We sent an M-Pesa prompt to {0}. Enter your M-Pesa PIN on that phone to pay {1}."
+msgstr "Nous avons envoyé une demande M-Pesa à {0}. Saisissez votre code PIN M-Pesa sur ce téléphone pour payer {1}."
+
+#: commera/checkout_state.py:233
+#, python-brace-format
+msgid "We sent an M-Pesa prompt to {0}. Wait for it to end, then try again."
+msgstr "Nous avons envoyé une demande M-Pesa à {0}. Attendez qu'elle se termine, puis réessayez."
+
+#: commera/themes/commera_standard/pages/account/quotes/detail.html:106
+msgid "We'll email you when your pricing is ready."
+msgstr "Nous vous enverrons un e-mail dès que vos prix seront prêts."
+
+#: commera/vendor/bwh_payments_core/connectors/mpesa/gateway.py:224
+msgid "Webhook secret is not configured in M-Pesa Gateway Settings"
+msgstr "Le secret du webhook n'est pas configuré dans les réglages de la passerelle M-Pesa"
+
+#: commera/themes/commera_standard/pages/b2b/apply.html:46
+msgid "What you sell, where, and typical order size."
+msgstr "Ce que vous vendez, où, et la taille typique de vos commandes."
+
+#. Description of the 'Prices Include Tax' (Select) field in DocType 'Commera
+#. Settings'
+#: commera/commera_ecommerce/doctype/commera_settings/commera_settings.json:368
+msgid "Whether storefront prices include tax. Blank keeps each tax template's own setting. Applies to store carts only."
+msgstr "Indique si les prix de la boutique incluent la taxe. Vide : chaque modèle de taxe garde son propre réglage. S'applique seulement aux paniers de la boutique."
+
+#. Label of a Tab Break field in DocType 'Commera Settings'
+#: commera/account_menu.py:79
+#: commera/commera_ecommerce/doctype/commera_settings/commera_settings.json:1031
+#: commera/themes/commera_standard/components/mobile_menu.html:43
+#: commera/themes/commera_standard/pages/b2b/apply.html:8
+#: commera/themes/commera_standard/pages/b2b/apply.py:14
+#: commera/themes/commera_standard/sections/header.html:93
+#: dashboard/src/components/customer/CustomerB2BCard.vue:142
+#: dashboard/src/components/settings/B2BSettings.vue:39
+#: dashboard/src/components/settings/B2BSettings.vue:52
+#: dashboard/src/data/format.js:98 dashboard/src/ia/settings.js:108
+#: dashboard/src/pages/Customers.vue:31
+msgid "Wholesale"
+msgstr "Grossiste"
+
+#: dashboard/src/components/customer/CustomerB2BCard.vue:83
+msgid "Wholesale access given"
+msgstr "Accès grossiste accordé"
+
+#: dashboard/src/components/customer/CustomerB2BCard.vue:102
+msgid "Wholesale access removed"
+msgstr "Accès grossiste retiré"
+
+#: commera/themes/commera_standard/pages/b2b/apply.html:15
+msgid "Wholesale account active"
+msgstr "Compte grossiste actif"
+
+#: commera/themes/commera_standard/pages/b2b/apply.html:11
+msgid "Wholesale accounts are not available right now."
+msgstr "Les comptes grossistes ne sont pas disponibles pour le moment."
+
+#: dashboard/src/data/format.js:100
+msgid "Wholesale declined"
+msgstr "Grossiste refusé"
+
+#: dashboard/src/pages/Quotes.vue:141
+msgid "Wholesale is off"
+msgstr "Le grossiste est désactivé"
+
+#: commera/themes/commera_standard/sections/main_product.html:65
+msgid "Wholesale price"
+msgstr "Prix grossiste"
+
+#: commera/themes/commera_standard/components/macros/wholesale.html:14
+msgid "Wholesale prices"
+msgstr "Prix grossistes"
+
+#: commera/themes/commera_standard/components/macros/wholesale.html:4
+#, python-brace-format
+msgid "Wholesale prices are not available in {0}. Retail prices apply."
+msgstr "Les prix grossistes ne sont pas disponibles en {0}. Les prix de détail s'appliquent."
+
+#: dashboard/src/data/format.js:99
+msgid "Wholesale request"
+msgstr "Demande grossiste"
+
+#: dashboard/src/pages/Customers.vue:32
+msgid "Wholesale requests"
+msgstr "Demandes grossistes"
+
+#: dashboard/src/pages/Quotes.vue:125
+msgid "Wholesale settings"
+msgstr "Réglages grossiste"
+
+#. Description of the 'Status Reason Code' (Data) field in DocType 'Gateway
+#. Payment Request'
+#: commera/commera_payment_gateways/doctype/gateway_payment_request/gateway_payment_request.json:66
+msgid "Why the payment did not complete, such as phone_unreachable or wrong_pin."
+msgstr "Pourquoi le paiement n'a pas abouti, par exemple phone_unreachable ou wrong_pin."
+
+#: dashboard/src/components/settings/DeliveryTest.vue:54
+#, python-brace-format
+msgid "With delivery {0}"
+msgstr "Avec livraison {0}"
+
+#: dashboard/src/pages/QuoteDetail.vue:126
+msgid "Withdraw quote"
+msgstr "Retirer le devis"
+
+#: commera/themes/commera_standard/pages/account/quotes/detail.html:118
+msgid "Withdraw request"
+msgstr "Retirer la demande"
+
+#: commera/themes/commera_standard/pages/account/quotes/detail.html:136
+msgid "Withdrawing closes this request so the seller will not price it."
+msgstr "Retirer la demande la clôt, et le vendeur ne la chiffrera pas."
+
+#: dashboard/src/pages/QuoteDetail.vue:620
+msgid "Withdrawing this quote stops the buyer from checking out with these prices."
+msgstr "Retirer ce devis empêche l'acheteur de payer avec ces prix."
+
+#: commera/themes/commera_standard/pages/account/orders/confirmation.html:103
+#: commera/www/account/orders/confirmation.html:15
+msgid "Wrong number? Wait for this prompt to end, then change the number."
+msgstr "Mauvais numéro ? Attendez la fin de cette demande, puis changez le numéro."
+
+#: commera/templates/emails/commera_account_exists.html:5
+msgid "You already have an account"
+msgstr "Vous avez déjà un compte"
+
+#: commera/notifications.py:198
+#, python-brace-format
+msgid "You already have an account at {0}"
+msgstr "Vous avez déjà un compte sur {0}"
+
+#: commera/templates/emails/commera_account_exists.html:2
+#, python-brace-format
+msgid "You already have an account at {0}. Log in instead."
+msgstr "Vous avez déjà un compte sur {0}. Connectez-vous plutôt."
+
+#: dashboard/src/components/import/steps/SourceStep.vue:42
+msgid "You can import again later from another one."
+msgstr "Vous pourrez importer à nouveau plus tard, depuis une autre source."
+
+#: commera/core.py:583
+msgid "You can link an address only to your own account."
+msgstr "Vous ne pouvez rattacher une adresse qu'à votre propre compte."
+
+#: commera/api/payments.py:335
+#, python-brace-format
+msgid "You can send a new prompt to {0} in {1} minutes."
+msgstr "Vous pourrez envoyer une nouvelle demande à {0} dans {1} minutes."
+
+#: commera/commera_payment_gateways/shopper_payment.py:52
+msgid "You cancelled the M-Pesa prompt."
+msgstr "Vous avez annulé la demande M-Pesa."
+
+#: commera/themes/commera_standard/pages/account/quotes/detail.py:21
+msgid "You don't have access to this quote."
+msgstr "Vous n'avez pas accès à ce devis."
+
+#: commera/themes/commera_standard/pages/account/quotes/detail.html:252
+#, python-brace-format
+msgid "You save {0} vs. list"
+msgstr "Vous économisez {0} par rapport à la liste."
+
+#: commera/commera_payment_gateways/shopper_payment.py:62
+msgid "You sent a prompt for this amount less than 2 minutes ago. Wait 2 minutes, then send a new prompt."
+msgstr "Vous avez envoyé une demande pour ce montant il y a moins de 2 minutes. Attendez 2 minutes, puis envoyez une nouvelle demande."
+
+#: commera/templates/emails/commera_account_exists.html:10
+#, python-brace-format
+msgid "You're receiving this because someone tried to sign up at {0} with this email address."
+msgstr "Vous recevez ce message parce que quelqu'un a tenté de s'inscrire sur {0} avec cette adresse e-mail."
+
+#: commera/templates/emails/commera_quote_ready.html:14
+#, python-brace-format
+msgid "You're receiving this because you requested a quote at {0}."
+msgstr "Vous recevez ce message parce que vous avez demandé un devis sur {0}."
+
+#: commera/commera_payment_gateways/shopper_payment.py:80
+msgid "Your cart is still saved."
+msgstr "Votre panier est toujours enregistré."
+
+#: commera/api/admin/integrations.py:254
+#, python-brace-format
+msgid "Your changes are not saved. {0}"
+msgstr "Vos modifications ne sont pas enregistrées. {0}"
+
+#: dashboard/src/components/settings/IndiaGstSettings.vue:89
+msgid "your GSTIN"
+msgstr "votre GSTIN"
+
+#: dashboard/src/pages/Home.vue:160
+msgid "Your GSTIN was not saved"
+msgstr "Votre GSTIN n'a pas été enregistré"
+
+#: commera/themes/commera_standard/pages/b2b/apply.html:32
+msgid "Your last request was not approved. You can apply again."
+msgstr "Votre dernière demande n'a pas été approuvée. Vous pouvez postuler à nouveau."
+
+#: commera/commera_payment_gateways/shopper_payment.py:66
+msgid "Your M-Pesa account is locked. Contact Safaricom, or choose another payment method."
+msgstr "Votre compte M-Pesa est bloqué. Contactez Safaricom, ou choisissez un autre mode de paiement."
+
+#: commera/commera_payment_gateways/shopper_payment.py:56
+#, python-brace-format
+msgid "Your M-Pesa balance is too low to pay {0}. Add money, then send a new prompt."
+msgstr "Le solde M-Pesa est insuffisant pour payer {0}. Ajoutez de l'argent, puis envoyez une nouvelle demande."
+
+#: commera/themes/commera_standard/pages/account/quotes/detail.html:455
+msgid "Your note"
+msgstr "Votre note"
+
+#: dashboard/src/pages/QuoteDetail.vue:643
+msgid "Your quote edits have not been saved yet."
+msgstr "Vos modifications du devis ne sont pas encore enregistrées."
+
+#: commera/templates/emails/commera_quote_ready.html:5
+msgid "Your quote is ready."
+msgstr "Votre devis est prêt."
+
+#: commera/b2b/quotes.py:1016
+#, python-brace-format
+msgid "Your quote total is {0}. Please review it before placing your order."
+msgstr "Le total de votre devis est {0}. Veuillez le vérifier avant de passer votre commande."
+
+#: commera/templates/emails/commera_quote_ready.html:2
+#, python-brace-format
+msgid "Your quote {0} is ready to review."
+msgstr "Votre devis {0} est prêt à être consulté."
+
+#: commera/notifications.py:44
+#, python-brace-format
+msgid "Your quote {quote_id} is ready"
+msgstr "Votre devis {quote_id} est prêt"
+
+#: dashboard/src/components/settings/AiAgentsSettings.vue:149
+msgid "Your settings are unchanged. Check your connection and try again."
+msgstr "Vos réglages sont inchangés. Vérifiez votre connexion et réessayez."
+
+#: dashboard/src/data/importCounts.js:57 dashboard/src/pages/Products.vue:187
+msgid "Your store is private. Preview your products before opening it to shoppers."
+msgstr "Votre boutique est privée. Prévisualisez vos produits avant de l'ouvrir aux clients."
+
+#: dashboard/src/components/settings/TaxSettings.vue:172
+msgid "Your tax settings are unchanged."
+msgstr "Vos réglages de taxes sont inchangés."
+
+#: commera/api/admin/integrations.py:246
+#, python-brace-format
+msgid "{0} did not answer, so the keys are not tested. Use Test connection later."
+msgstr "{0} n'a pas répondu, les clés ne sont donc pas testées. Utilisez Tester la connexion plus tard."
+
+#: commera/onboarding.py:211
+#, python-brace-format
+msgid "{0} is not an enabled warehouse of {1}"
+msgstr "{0} n'est pas un entrepôt activé de {1}"
+
+#: commera/api/admin/integrations.py:252
+#, python-brace-format
+msgid "{0} is still off. {1}"
+msgstr "{0} est toujours désactivé. {1}"
+
+#: commera/vendor/bwh_payments_core/engine/payment_request.py:188
+#: commera/vendor/bwh_payments_core/engine/webhook.py:174
+#, python-brace-format
+msgid "{0} is still processing this payment"
+msgstr "{0} traite encore ce paiement"
+
+#: commera/api/admin/discounts.py:345
+#, python-brace-format
+msgid "{0} only discounts delivery. Enter the final rate in Delivery after discounts."
+msgstr "{0} n'applique de remise que sur la livraison. Saisissez le tarif final dans Livraison après remises."
+
+#: dashboard/src/components/customer/customerView.js:48
+#, python-brace-format
+msgid "{0} partly paid"
+msgstr "{0} partiellement payé"
+
+#: commera/commera_payment_gateways/late_payments.py:32
+#, python-brace-format
+msgid "{0} payment received after the checkout closed: {1} ({2})"
+msgstr "Paiement de {0} reçu après la fermeture du paiement : {1} ({2})"
+
+#: commera/vendor/bwh_payments_core/engine/payment_request.py:204
+#, python-brace-format
+msgid "{0} payment received for a closed request {1}"
+msgstr "Paiement de {0} reçu pour une demande close {1}"
+
+#: dashboard/src/data/importCounts.js:39
+#, python-brace-format
+msgid "{0} products published"
+msgstr "{0} produits publiés"
+
+#: commera/themes/commera_standard/pages/account/quotes/index.html:41
+#, python-brace-format
+msgid "{0} quotes are ready to review"
+msgstr "{0} devis sont prêts à être consultés"
+
+#: commera/api/utils.py:116
+#, python-brace-format
+msgid "{0} shows no Commera Settings"
+msgstr "{0} n'affiche aucun réglage Commera"
+
+#: commera/themes/commera_standard/pages/account/quotes/index.html:97
+#, python-brace-format
+msgid "{0} unit"
+msgstr "{0} unité"
+
+#: dashboard/src/components/product/EditableColorStock.vue:83
+#, python-brace-format
+msgid "{0} · In stock"
+msgstr "{0} · En stock"
+
+#: dashboard/src/pages/analytics/Revenue.vue:90
+#, python-brace-format
+msgid "{0} · Order value includes unconfirmed orders. Refunds follow the order date."
+msgstr "{0} · La valeur des commandes inclut des commandes non confirmées. Les remboursements suivent la date de commande."
+
+#: dashboard/src/pages/QuoteDetail.vue:443
+#: dashboard/src/pages/QuoteDetail.vue:465
+#, python-brace-format, python-format
+msgid "{0}% off list"
+msgstr "{0} % sous le prix de liste"
+
+#: dashboard/src/components/ImageFilePicker.vue:104
+#, python-brace-format
+msgid "{0}, already added"
+msgstr "{0}, déjà ajouté"
+
+#: commera/templates/emails/commera_quote_ready.html:5
+#, python-brace-format
+msgid "{0}, your quote is ready."
+msgstr "{0}, votre devis est prêt."
+
+# no opinion on purpose: reads the same, or is a brand, a code, a unit or a
+# sigle
+#: dashboard/src/components/settings/IndiaGstSettings.vue:108
+#, fuzzy
+msgid "e-Invoice"
+msgstr "e-Invoice"
+
+# no opinion on purpose: reads the same, or is a brand, a code, a unit or a
+# sigle
+#: dashboard/src/components/settings/IndiaGstSettings.vue:109
+#, fuzzy
+msgid "e-Waybill"
+msgstr "e-Waybill"
+
+# no opinion on purpose: reads the same, or is a brand, a code, a unit or a
+# sigle
+#: commera/taxes/service.py:137
+#: dashboard/src/components/settings/IndiaGstSettings.vue:148
+#: dashboard/src/components/settings/IndiaGstSettings.vue:219
+#, fuzzy
+msgid "GSTIN"
+msgstr "GSTIN"
+
+# no opinion on purpose: reads the same, or is a brand, a code, a unit or a
+# sigle
+#: dashboard/src/components/product/ProductTax.vue:127
+#, fuzzy, python-brace-format
+msgid "HSN {0}"
+msgstr "HSN {0}"
+
+# no opinion on purpose: reads the same, or is a brand, a code, a unit or a
+# sigle
+#: commera/themes/commera_standard/sections/product_list.json:1
+#, fuzzy
+msgid "Index"
+msgstr "Index"
+
+# no opinion on purpose: reads the same, or is a brand, a code, a unit or a
+# sigle
+#: commera/themes/commera_standard/components/order_summary.html:21
+#: dashboard/src/components/product/EditableColorStock.vue:100
+#, fuzzy, python-brace-format
+msgid "Total {0}"
+msgstr "Total {0}"
