@@ -109,7 +109,11 @@ FORM_SETTINGS_FIELDS = {
 }
 
 
-@frappe.whitelist(methods=["GET"])
+# //// Neoffice — upstream asks for GET alone because its Desk forms call this through
+# `frappe.xcall(method, args, "GET")`. Frappe 15's `xcall` has no third argument, so the same call goes out as
+# POST and every Item, collection and Commera Settings form was refused (403). Remove POST once the fleet
+# runs Frappe 16.
+@frappe.whitelist(methods=["GET", "POST"])
 def get_form_settings(doctype: str) -> dict:
 	fieldnames = FORM_SETTINGS_FIELDS.get(doctype)
 	if not fieldnames:

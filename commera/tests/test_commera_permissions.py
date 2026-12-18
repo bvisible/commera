@@ -238,6 +238,12 @@ class TestFormSettings(PermissionsTestCase):
 			with self.assertRaises(frappe.PermissionError):
 				get_form_settings("Commera Settings")
 
+	# //// Neoffice — Frappe 15's `frappe.xcall` ignores its request type, so the Desk forms reach this method by POST.
+	def test_the_desk_forms_reach_the_settings_by_post_as_frappe_15_sends_it(self):
+		allowed = frappe.allowed_http_methods_for_whitelisted_func[get_form_settings]
+		self.assertIn("POST", allowed)
+		self.assertIn("GET", allowed)
+
 
 def read_json_permissions(doc: Document) -> list[dict]:
 	path = get_doc_path(doc.module, "DocType", doc.name) / f"{frappe.scrub(doc.name)}.json"
