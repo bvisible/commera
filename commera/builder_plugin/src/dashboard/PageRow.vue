@@ -22,7 +22,7 @@
 			</button>
 			<p class="mt-1 flex items-center gap-1.5 text-sm text-ink-gray-5">
 				<span class="size-1.5 shrink-0 rounded-full" :class="STATUS_DOTS[status]" />
-				<span class="truncate">{{ page.is_empty ? 'Empty. Open it to ask Bob to design it.' : STATUS_HINTS[status] }}</span>
+				<span class="truncate">{{ page.is_empty ? `Empty. Open it to ask ${assistant} to design it.` : STATUS_HINTS[status] }}</span>
 			</p>
 		</div>
 		<component :is="ChevronIcon" class="!size-4 shrink-0 text-ink-gray-5 rtl:-scale-x-100" />
@@ -32,6 +32,7 @@
 <script setup>
 import { lucideIcon } from 'builder';
 import { computed } from 'vue';
+import { assistantName } from '../assistant'; //// Neoffice — the assistant is not always called Bob
 import { STATUS_DOTS, STATUS_HINTS, pageStatus } from '../pageStatus';
 import { openPage } from '../storeThemes';
 
@@ -41,4 +42,6 @@ const ChevronIcon = lucideIcon('lucide-chevron-right');
 const ImageIcon = lucideIcon('lucide-image');
 const SparklesIcon = lucideIcon('lucide-sparkles');
 const status = computed(() => pageStatus(props.page));
+//// Neoffice — the instance names its assistant (Nora on Neoffice); upstream's text said Bob everywhere.
+const assistant = assistantName();
 </script>

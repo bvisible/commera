@@ -35,7 +35,7 @@
 					v-else-if="!themes.length"
 					:icon="PaletteIcon"
 					title="No store themes yet"
-					description="A new theme starts with empty Home, Listing and Product pages. Ask Bob to design them.">
+					:description="`A new theme starts with empty Home, Listing and Product pages. Ask ${assistant} to design them.`"> <!-- //// Neoffice — the assistant's name comes from the instance -->
 					<Button
 						v-if="canCreateThemes()"
 						label="New theme"
@@ -78,6 +78,7 @@ import { lucideIcon } from 'builder';
 import { Button, PageHeader, Skeleton } from 'frappe-ui';
 import { computed, ref } from 'vue';
 import { errorMessage, getThemes } from '../api';
+import { assistantName } from '../assistant'; //// Neoffice — the assistant is not always called Bob
 import { canCreateThemes } from '../storeThemes';
 import EmptyState from './EmptyState.vue';
 import NewThemeDialog from './NewThemeDialog.vue';
@@ -86,6 +87,8 @@ import ThemeRow from './ThemeRow.vue';
 import { useSwitchTheme } from './useSwitchTheme';
 
 const emit = defineEmits(['open']);
+//// Neoffice — the instance names its assistant (Nora on Neoffice); upstream's text said Bob everywhere.
+const assistant = assistantName();
 
 const PlusIcon = lucideIcon('lucide-plus');
 const AlertIcon = lucideIcon('lucide-triangle-alert');

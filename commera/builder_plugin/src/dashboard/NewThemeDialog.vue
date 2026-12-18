@@ -13,8 +13,8 @@
 				<p class="text-p-sm text-ink-gray-5">
 					{{
 						description.trim()
-							? 'Its Home page opens next, with your description ready in the chat. Send it, and Bob builds all three pages.'
-							: 'Its Home page opens next, where you can describe the design to Bob.'
+							? `Its Home page opens next, with your description ready in the chat. Send it, and ${assistant} builds all three pages.`
+							: `Its Home page opens next, where you can describe the design to ${assistant}.`
 					}}
 				</p>
 				<ErrorMessage v-if="failure" :message="failure" />
@@ -38,6 +38,7 @@
 import { Button, Dialog, ErrorMessage, FormControl, toast } from 'frappe-ui';
 import { ref, useId, watch } from 'vue';
 import { createTheme, errorMessage } from '../api';
+import { assistantName } from '../assistant'; //// Neoffice — the assistant is not always called Bob
 import { openPage, openTheme } from '../storeThemes';
 
 const open = defineModel('open', { type: Boolean, required: true });
@@ -47,6 +48,8 @@ const formId = useId();
 
 const themeName = ref('');
 const description = ref('');
+//// Neoffice — the instance names its assistant (Nora on Neoffice); upstream's text said Bob everywhere.
+const assistant = assistantName();
 const creating = ref(false);
 const failure = ref('');
 
@@ -73,7 +76,7 @@ async function create() {
 			return;
 		}
 		openTheme(theme.theme);
-		if (prompt) toast.warning('The theme was made, but you cannot open its pages, so Bob cannot build it yet.');
+		if (prompt) toast.warning(`The theme was made, but you cannot open its pages, so ${assistant} cannot build it yet.`);
 	} catch (error) {
 		failure.value = errorMessage(error, 'Could not create the theme');
 	} finally {
