@@ -34,7 +34,7 @@ class TestStoreFrameRendering(StoreFrameTestCase):
 	def write_unsafe_name(self):
 		"""Straight to the database: saving a translation strips tags, a direct write does not."""
 		name = register(SETTINGS, SETTINGS, "store_name", "ar", "placeholder")
-		# //// Neoffice — the doctype is named "Commera Content Translation" here: upstream's "Content Translation" collides with another app's on a site (b3e6b363).
+		# //// Neoffice — the doctype is named "Commera Content Translation" here: upstream's name collides with another app's on a site (b3e6b363).
 		frappe.db.set_value("Commera Content Translation", name, "translated_value", UNSAFE_NAME)
 
 	def assert_name_escaped(self, html):

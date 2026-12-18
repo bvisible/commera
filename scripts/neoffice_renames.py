@@ -51,6 +51,9 @@ SKIP = {"scripts/neoffice_renames.py", "commera/tests/test_neoffice_renames.py",
 KEEP = {
 	"commera/hooks.py": ('"Content Translation": {',),
 	"commera/localization/theme_store.py": ('"""Content Translation (the theme\'s store)',),
+	# //// Neoffice — the module `payments` owns is named "Payment Gateways" on purpose: these two lines name it to hand it over.
+	"commera/patches/rename_payment_gateways_module.py": ('OLD_MODULE = "Payment Gateways"',),
+	"commera/webshop_migration.py": ('PAYMENTS_MODULE = "Payment Gateways"',),
 }
 
 

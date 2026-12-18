@@ -58,7 +58,7 @@ def make_user(role: str) -> str:
 
 def translations_of(name: str) -> list[dict]:
 	return frappe.get_all(
-		# //// Neoffice — the doctype is named "Commera Content Translation" here: upstream's "Content Translation" collides with another app's on a site (b3e6b363).
+		# //// Neoffice — the doctype is named "Commera Content Translation" here: upstream's name collides with another app's on a site (b3e6b363).
 		"Commera Content Translation",
 		filters={"reference_name": name},
 		fields=["reference_field", "market", "translated_value", "source_hash", "modified"],
@@ -84,7 +84,7 @@ class TestTranslationExchange(IntegrationTestCase):
 
 	def stored(self, name, field="title", market=""):
 		filters = {"reference_name": name, "reference_field": field, "language": "ar", "market": market}
-		# //// Neoffice — the doctype is named "Commera Content Translation" here: upstream's "Content Translation" collides with another app's on a site (b3e6b363).
+		# //// Neoffice — the doctype is named "Commera Content Translation" here: upstream's name collides with another app's on a site (b3e6b363).
 		return frappe.db.get_value("Commera Content Translation", filters, "translated_value")
 
 	def rows_of(self, content, name=None, field=None):
@@ -405,7 +405,7 @@ class TestTranslationExchange(IntegrationTestCase):
 		self.assertEqual(report.updated, 1)
 		self.assertEqual([error["row"] for error in report.errors], [2])
 		filters = {"reference_name": self.note.name, "language": "en"}
-		# //// Neoffice — the doctype is named "Commera Content Translation" here: upstream's "Content Translation" collides with another app's on a site (b3e6b363).
+		# //// Neoffice — the doctype is named "Commera Content Translation" here: upstream's name collides with another app's on a site (b3e6b363).
 		stored = frappe.get_all("Commera Content Translation", filters, ["market", "translated_value"])
 		self.assertEqual([(row.market, row.translated_value) for row in stored], [("gulf", "Gulf note")])
 
@@ -540,7 +540,7 @@ class TestProductTranslationExchange(ProductDetailPriceTestCase):
 		self.assertEqual((title["Type"], title["Status"]), ("product", CURRENT))
 		self.assertEqual((report.updated, report.errors), (1, []))
 		stored = frappe.db.get_value(
-			# //// Neoffice — the doctype is named "Commera Content Translation" here: upstream's "Content Translation" collides with another app's on a site (b3e6b363).
+			# //// Neoffice — the doctype is named "Commera Content Translation" here: upstream's name collides with another app's on a site (b3e6b363).
 			"Commera Content Translation",
 			{"reference_name": product.name, "reference_field": "display_name", "language": "ar"},
 			"translated_value",

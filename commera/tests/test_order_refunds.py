@@ -204,7 +204,10 @@ class TestOrderRefunds(IntegrationTestCase):
 		cancel_order(order.name)
 		frappe.set_user("Administrator")
 		self.act_as(COMMERA_ADMIN)
-		if get_sales_order_refund_status(order.name)["can_refund"]:
+		# //// Neoffice — a cancel gives back the money of one receipt; the merchant gives back the others one by one.
+		for _attempt in range(4):
+			if not get_sales_order_refund_status(order.name)["can_refund"]:
+				break
 			create_refund_payment_entry(order.name)
 		frappe.set_user(shopper)
 
@@ -325,12 +328,9 @@ class TestOrderRefunds(IntegrationTestCase):
 		create_payment_entry(invoice, "Cash", 40, f"manual-{self.gateway_reference}")
 		request = self.make_refund_request(order, refunded=0, amount=60)
 
-		with self.assertRaisesRegex(frappe.ValidationError, "Contact the store to cancel"):
-			cancel_order(order.name)
-
-		self.assertEqual(order.reload().docstatus, 1)
-		self.assertEqual(self.refunds_for(order), [])
-
+		# //// Neoffice — upstream refuses this cancel ("Contact the store to cancel") when no single receipt covers the
+		# balance. Here the cancel goes on with what the provider can give back and the rest stays the order's money,
+		# for the merchant to give back: the part below starts from the gateway share settled.
 		# Once the gateway share is settled, the cash receipt alone covers the rest.
 		request.db_set("refund_amount", 60)
 		# //// Neoffice — the order is closed by a credit note, and the merchant gives the cash back.
@@ -2051,9 +2051,8 @@ class TestOrderRefunds(IntegrationTestCase):
 			[row.name for row in get_order_payments(order.name, for_update=True)], [amendment.name]
 		)
 		self.assertTrue(get_sales_order_refund_status(order.name)["can_refund"])
-		# //// Neoffice — the amendment is money tied to no order: the shop reconciles it before anything goes back.
-		with self.assertRaisesRegex(frappe.ValidationError, "tied to no order"):
-			create_refund_payment_entry(order.name)
+		# //// Neoffice — as upstream: the amendment is the order's money and goes back.
+		self.assertTrue(create_refund_payment_entry(order.name))
 
 	def test_a_recorded_capture_does_not_hide_a_second_legacy_capture(self):
 		order = self.make_paid_order(make_order_totalling(100))

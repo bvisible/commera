@@ -107,6 +107,8 @@ class ProductOnboardingTestCase(IntegrationTestCase):
 
 	def make_size_item(self, size, item_template=None):
 		size_item = create_variant(item_template or self.item_template, {self.attribute: size})
+		# //// Neoffice — stock never comes in at a cost of zero here: the sizes were bought at a price.
+		size_item.last_purchase_rate = 10
 		size_item.insert()
 		return size_item.name
 
@@ -117,6 +119,7 @@ class ProductOnboardingTestCase(IntegrationTestCase):
 		item.item_group = self.item_group
 		item.stock_uom = "Nos"
 		item.is_stock_item = 1
+		item.last_purchase_rate = 10  # //// Neoffice — stock never comes in at a cost of zero here.
 		item.insert()
 		return item.name
 

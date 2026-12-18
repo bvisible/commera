@@ -57,7 +57,7 @@ class StoreFrameTestCase(IntegrationTestCase):
 
 	def has_translations(self, doctype, name):
 		return bool(
-			# //// Neoffice — the doctype is named "Commera Content Translation" here: upstream's "Content Translation" collides with another app's on a site (b3e6b363).
+			# //// Neoffice — the doctype is named "Commera Content Translation" here: upstream's name collides with another app's on a site (b3e6b363).
 			frappe.db.exists(
 				"Commera Content Translation", {"reference_doctype": doctype, "reference_name": name}
 			)

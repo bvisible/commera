@@ -1,4 +1,4 @@
-# //// Neoffice — our doctype is `Commera Content Translation` (upstream: `Content Translation`).
+# //// Neoffice — our doctype is `Commera Content Translation` (upstream drops the prefix).
 """Legacy pages and search read product titles from Commera Content Translation."""
 
 import json
@@ -72,7 +72,7 @@ class TestLegacyTitleReaders(ProductDetailPriceTestCase):
 		[record] = record_builder.build_product_search_records([self.product.name])
 		self.assertEqual(product_document(record)["title_ar"], ARABIC_TITLE)
 
-		# //// Neoffice — the doctype is named "Commera Content Translation" here: upstream's "Content Translation" collides with another app's on a site (b3e6b363).
+		# //// Neoffice — the doctype is named "Commera Content Translation" here: upstream's name collides with another app's on a site (b3e6b363).
 		frappe.db.delete(
 			"Commera Content Translation", {"reference_name": self.product.name, "language": "ar"}
 		)

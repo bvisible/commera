@@ -29,7 +29,7 @@ def add_titles():
 
 
 def move_title_translations():
-	# //// Neoffice — the doctype is named "Commera Content Translation" here: upstream's "Content Translation" collides with another app's on a site (b3e6b363).
+	# //// Neoffice — the doctype is named "Commera Content Translation" here: upstream's name collides with another app's on a site (b3e6b363).
 	translation = frappe.qb.DocType("Commera Content Translation")
 	(
 		frappe.qb.update(translation)

@@ -95,7 +95,7 @@ class TestMarketTranslationLookup(IntegrationTestCase):
 		second = register("Note", self.note.name, "title", "ar", "ثانية", market="PRIMARY")
 
 		self.assertEqual(first, second)
-		# //// Neoffice — the doctype is named "Commera Content Translation" here: upstream's "Content Translation" collides with another app's on a site (b3e6b363).
+		# //// Neoffice — the doctype is named "Commera Content Translation" here: upstream's name collides with another app's on a site (b3e6b363).
 		self.assertEqual(frappe.db.get_value("Commera Content Translation", first, "market"), "")
 		self.assertEqual(self.title(self.note, self.gulf), ("ثانية", CURRENT))
 
@@ -105,7 +105,7 @@ class TestMarketTranslationLookup(IntegrationTestCase):
 		with self.assertRaises(frappe.DoesNotExistError):
 			frappe.get_doc(
 				{
-					# //// Neoffice — the doctype is named "Commera Content Translation" here: upstream's "Content Translation" collides with another app's on a site (b3e6b363).
+					# //// Neoffice — the doctype is named "Commera Content Translation" here: upstream's name collides with another app's on a site (b3e6b363).
 					"doctype": "Commera Content Translation",
 					"reference_doctype": "Note",
 					"reference_name": self.note.name,
@@ -121,7 +121,7 @@ class TestMarketTranslationLookup(IntegrationTestCase):
 		second = register("Note", self.note.name, "title", "ar", "ثانية", market="gulf")
 
 		self.assertEqual(first, second)
-		# //// Neoffice — the doctype is named "Commera Content Translation" here: upstream's "Content Translation" collides with another app's on a site (b3e6b363).
+		# //// Neoffice — the doctype is named "Commera Content Translation" here: upstream's name collides with another app's on a site (b3e6b363).
 		self.assertEqual(frappe.db.get_value("Commera Content Translation", first, "market"), "gulf")
 
 	def test_a_disabled_market_translation_shows_in_an_admin_preview_only(self):
@@ -159,7 +159,7 @@ class TestMarketTranslationLookup(IntegrationTestCase):
 
 		frappe.delete_doc("Commera Market", "gulf", ignore_permissions=True)
 
-		# //// Neoffice — the doctype is named "Commera Content Translation" here: upstream's "Content Translation" collides with another app's on a site (b3e6b363).
+		# //// Neoffice — the doctype is named "Commera Content Translation" here: upstream's name collides with another app's on a site (b3e6b363).
 		markets = frappe.get_all(
 			"Commera Content Translation", {"reference_name": self.note.name}, pluck="market"
 		)

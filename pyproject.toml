@@ -24,6 +24,9 @@ builder = ">=1.40.0,<2.0.0"
 [tool.bench]
 validation-ignore = [
     "commera/public/fonts/*",
+    # //// Neoffice — this module imports Builder's workspace base at module level: Builder loads it only when it has the
+    # //// builder_agent_workspace hook, and the nightly E2E bench validates Commera before it installs Builder.
+    "commera/builder_themes/agent_workspace.py",
 ]
 
 [build-system]

@@ -969,6 +969,9 @@ def get_refund_status(
 			continue
 		for row in group:
 			payment = row["entry"]
+			# //// Neoffice — a gift card's part is booked by journal: no Payment Entry of it to give back online.
+			if payment.get("booked_by_journal"):
+				continue
 			limit, conversion = receipt_refund_limit(payment, group_captures, balance, order.currency, rate)
 			if flt(min(limit, group_remaining), precision) > 0:
 				receipt, receipt_limit = payment.entry_name, min(limit, group_remaining)

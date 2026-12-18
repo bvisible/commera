@@ -14,7 +14,7 @@ class TestTranslationsPageDetails(TranslationsPageCase):
 
 	def stored_source_text(self, note, fieldname):
 		return frappe.db.get_value(
-			# //// Neoffice — the doctype is named "Commera Content Translation" here: upstream's "Content Translation" collides with another app's on a site (b3e6b363).
+			# //// Neoffice — the doctype is named "Commera Content Translation" here: upstream's name collides with another app's on a site (b3e6b363).
 			"Commera Content Translation",
 			{"reference_doctype": "Note", "reference_name": note.name, "reference_field": fieldname},
 			"source_text",
@@ -48,7 +48,7 @@ class TestTranslationsPageDetails(TranslationsPageCase):
 		note = self.make_note("Gift note")
 		register("Note", note.name, "title", "ar", "ملاحظة الهدية")
 		frappe.db.set_value(
-			# //// Neoffice — the doctype is named "Commera Content Translation" here: upstream's "Content Translation" collides with another app's on a site (b3e6b363).
+			# //// Neoffice — the doctype is named "Commera Content Translation" here: upstream's name collides with another app's on a site (b3e6b363).
 			"Commera Content Translation",
 			{"reference_name": note.name},
 			"source_text",
@@ -75,7 +75,7 @@ class TestTranslationsPageDetails(TranslationsPageCase):
 				result = method(meta, *args, **kwargs)
 				return (
 					[field for field in result if field != "source_text"]
-					# //// Neoffice — the doctype is named "Commera Content Translation" here: upstream's "Content Translation" collides with another app's on a site (b3e6b363).
+					# //// Neoffice — the doctype is named "Commera Content Translation" here: upstream's name collides with another app's on a site (b3e6b363).
 					if meta.name == "Commera Content Translation"
 					else result
 				)
@@ -85,7 +85,7 @@ class TestTranslationsPageDetails(TranslationsPageCase):
 		def column_exists(db, doctype, column):
 			return (
 				False
-				# //// Neoffice — the doctype is named "Commera Content Translation" here: upstream's "Content Translation" collides with another app's on a site (b3e6b363).
+				# //// Neoffice — the doctype is named "Commera Content Translation" here: upstream's name collides with another app's on a site (b3e6b363).
 				if (doctype, column) == ("Commera Content Translation", "source_text")
 				else has_column(db, doctype, column)
 			)
@@ -157,7 +157,7 @@ class TestTranslationsPageDetails(TranslationsPageCase):
 		self.assertTrue(text.endswith("…"))
 
 	def test_a_file_field_keeps_no_source_text(self):
-		# //// Neoffice — the doctype is named "Commera Content Translation" here: upstream's "Content Translation" collides with another app's on a site (b3e6b363).
+		# //// Neoffice — the doctype is named "Commera Content Translation" here: upstream's name collides with another app's on a site (b3e6b363).
 		frappe.db.delete("Commera Content Translation", {"reference_doctype": "Landing Page Settings"})
 		frappe.db.set_single_value(
 			"Landing Page Settings", {"gif_1": "/files/sale.gif", "gif_url_1": "/sale"}
@@ -169,7 +169,7 @@ class TestTranslationsPageDetails(TranslationsPageCase):
 
 		texts = dict(
 			frappe.get_all(
-				# //// Neoffice — the doctype is named "Commera Content Translation" here: upstream's "Content Translation" collides with another app's on a site (b3e6b363).
+				# //// Neoffice — the doctype is named "Commera Content Translation" here: upstream's name collides with another app's on a site (b3e6b363).
 				"Commera Content Translation",
 				filters={"reference_doctype": "Landing Page Settings", "language": "ar"},
 				fields=["reference_field", "source_text"],

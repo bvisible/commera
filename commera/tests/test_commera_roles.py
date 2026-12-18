@@ -44,7 +44,7 @@ GRANTED_USER = "roles-granted-user@example.com"
 DESK = "/app" if int(frappe.__version__.split(".")[0]) < 16 else "/desk"
 LANDING_PICKER = "roles-landing-picker@example.com"
 LANDING_ADMIN = "roles-landing-admin@example.com"
-# //// Neoffice — the doctype is named "Commera Content Translation" here: upstream's "Content Translation" collides with another app's on a site (b3e6b363).
+# //// Neoffice — the doctype is named "Commera Content Translation" here: upstream's name collides with another app's on a site (b3e6b363).
 TRANSLATION_ROW = {"parent": "Commera Content Translation", "role": COMMERA_ADMIN, "permlevel": 0}
 ITEM_ROW = {"parent": "Item", "role": COMMERA_ADMIN, "permlevel": 0}
 
@@ -160,7 +160,7 @@ class TestCommeraRoles(IntegrationTestCase):
 
 	def test_the_translation_rights_patch_sets_only_the_missing_rights(self):
 		self.addCleanup(frappe.db.rollback)
-		# //// Neoffice — the doctype is named "Commera Content Translation" here: upstream's "Content Translation" collides with another app's on a site (b3e6b363).
+		# //// Neoffice — the doctype is named "Commera Content Translation" here: upstream's name collides with another app's on a site (b3e6b363).
 		customize_permissions("Commera Content Translation")
 		frappe.db.set_value("Custom DocPerm", TRANSLATION_ROW, {"delete": 0, "export": 1, "if_owner": 1})
 		other_roles = get_other_role_rows("Commera Content Translation")
@@ -171,7 +171,7 @@ class TestCommeraRoles(IntegrationTestCase):
 		row = frappe.db.get_value("Custom DocPerm", TRANSLATION_ROW, ["*"], as_dict=True)
 		self.assertEqual([row[right] for right in ("read", "write", "create", "delete")], [1] * 4)
 		self.assertEqual((row.export, row.if_owner, row.submit), (1, 1, 0))
-		# //// Neoffice — the doctype is named "Commera Content Translation" here: upstream's "Content Translation" collides with another app's on a site (b3e6b363).
+		# //// Neoffice — the doctype is named "Commera Content Translation" here: upstream's name collides with another app's on a site (b3e6b363).
 		self.assertEqual(get_other_role_rows("Commera Content Translation"), other_roles)
 
 	def test_the_translation_rights_patch_adds_a_missing_row(self):
@@ -187,7 +187,7 @@ class TestCommeraRoles(IntegrationTestCase):
 
 	def test_the_translation_rights_patch_leaves_json_permissions_alone(self):
 		self.addCleanup(frappe.db.rollback)
-		# //// Neoffice — the doctype is named "Commera Content Translation" here: upstream's "Content Translation" collides with another app's on a site (b3e6b363).
+		# //// Neoffice — the doctype is named "Commera Content Translation" here: upstream's name collides with another app's on a site (b3e6b363).
 		frappe.db.delete(
 			"Custom DocPerm", {"parent": ["in", ["Commera Content Translation", "Theme Layout"]]}
 		)
@@ -195,7 +195,7 @@ class TestCommeraRoles(IntegrationTestCase):
 		grant_commera_admin_translation_rights.execute()
 
 		self.assertFalse(
-			# //// Neoffice — the doctype is named "Commera Content Translation" here: upstream's "Content Translation" collides with another app's on a site (b3e6b363).
+			# //// Neoffice — the doctype is named "Commera Content Translation" here: upstream's name collides with another app's on a site (b3e6b363).
 			frappe.db.exists(
 				"Custom DocPerm", {"parent": ["in", ["Commera Content Translation", "Theme Layout"]]}
 			)

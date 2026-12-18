@@ -1,3 +1,4 @@
+import json  # //// Neoffice — the tax rows of Frappe 15 (see add_legacy_rate_buckets)
 from functools import partial
 
 import frappe
@@ -214,7 +215,32 @@ def get_rate_buckets(invoice) -> dict[str, dict[float, dict]]:
 		)
 		bucket["amount"] += flt(detail.amount) / conversion
 		bucket["taxable_value"] += flt(detail.taxable_amount) / conversion
+	# //// Neoffice — Frappe 15 keeps the rates of a tax row as JSON on the row ({item: [rate, tax]}), not as a table:
+	# without this, a row taxing lines at several rates printed as one line at the first rate. To remove with Frappe 15.
+	if not buckets:
+		add_legacy_rate_buckets(invoice, buckets)
 	return buckets
+
+
+# //// Neoffice — see get_rate_buckets: the rates of each tax row on Frappe 15, in the document's currency.
+def add_legacy_rate_buckets(invoice, buckets: dict) -> None:
+	net_by_item: dict[str, float] = {}
+	for item in invoice.get("items") or []:
+		key = item.get("item_code") or item.get("item_name")
+		net_by_item[key] = net_by_item.get(key, 0.0) + flt(item.get("net_amount"))
+	for row in invoice.get("taxes") or []:
+		try:
+			details = json.loads(row.get("item_wise_tax_detail") or "{}")
+		except ValueError:
+			continue
+		for key, detail in details.items():
+			if key not in net_by_item or not isinstance(detail, list | tuple) or len(detail) < 2:
+				continue
+			bucket = buckets.setdefault(row.name, {}).setdefault(
+				flt(detail[0]), {"amount": 0.0, "taxable_value": 0.0}
+			)
+			bucket["amount"] += flt(detail[1])
+			bucket["taxable_value"] += net_by_item[key]
 
 
 def get_packing_slip_view(delivery_note) -> dict:

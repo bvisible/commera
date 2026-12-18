@@ -68,7 +68,7 @@ class ArabicArchiveTestCase(IntegrationTestCase):
 
 	def translations(self, doctype, name):
 		rows = frappe.get_all(
-			# //// Neoffice — the doctype is named "Commera Content Translation" here: upstream's "Content Translation" collides with another app's on a site (b3e6b363).
+			# //// Neoffice — the doctype is named "Commera Content Translation" here: upstream's name collides with another app's on a site (b3e6b363).
 			"Commera Content Translation",
 			filters={"reference_doctype": doctype, "reference_name": name, "language": "ar"},
 			fields=["reference_field", "translated_value", "source_hash"],
@@ -97,7 +97,7 @@ class TestMoveWebPageArabicContent(ArabicArchiveTestCase):
 		return page
 
 	def delete_pages(self):
-		# //// Neoffice — the doctype is named "Commera Content Translation" here: upstream's "Content Translation" collides with another app's on a site (b3e6b363).
+		# //// Neoffice — the doctype is named "Commera Content Translation" here: upstream's name collides with another app's on a site (b3e6b363).
 		frappe.db.delete("Commera Content Translation", {"reference_name": ("in", self.pages or [""])})
 		for name in self.pages:
 			frappe.delete_doc(PAGE, name, force=True, ignore_permissions=True)
@@ -145,7 +145,7 @@ class TestMoveWebPageArabicContent(ArabicArchiveTestCase):
 			(kept.route, ARABIC, "a translation was already saved"),
 		)
 		[log] = [frappe.get_doc("Error Log", name) for name in self.archive_logs()]
-		# //// Neoffice — the doctype is named "Commera Content Translation" here: upstream's "Content Translation" collides with another app's on a site (b3e6b363).
+		# //// Neoffice — the doctype is named "Commera Content Translation" here: upstream's name collides with another app's on a site (b3e6b363).
 		self.assertIn("Commera Content Translation: 1.", log.error)
 		self.assertIn(frappe.db.get_value("File", self.archive_files()[0], "file_name"), log.error)
 

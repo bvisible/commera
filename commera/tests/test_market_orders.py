@@ -175,6 +175,9 @@ class TestPaidMarketOrders(MarketCartTestCase):
 			order_ref="pi_zz_market",
 		)
 		payment_request.db_set = Mock()
+		payment_request.add_comment = (
+			Mock()
+		)  # //// Neoffice — an order refused after payment is noted on its request
 		return payment_request
 
 	def get_note(self, sales_order):

@@ -37,7 +37,7 @@ class TestMoveLandingPageArabicFields(ArabicArchiveTestCase):
 
 	def delete_translations(self):
 		frappe.db.delete(
-			# //// Neoffice — the doctype is named "Commera Content Translation" here: upstream's "Content Translation" collides with another app's on a site (b3e6b363).
+			# //// Neoffice — the doctype is named "Commera Content Translation" here: upstream's name collides with another app's on a site (b3e6b363).
 			"Commera Content Translation",
 			{"reference_doctype": LANDING_PAGE, "creation": (">=", self.started)},
 		)
@@ -149,7 +149,7 @@ class TestMoveLandingPageArabicFields(ArabicArchiveTestCase):
 			],
 		)
 		[log] = [frappe.get_doc("Error Log", name) for name in self.archive_logs()]
-		# //// Neoffice — the doctype is named "Commera Content Translation" here: upstream's "Content Translation" collides with another app's on a site (b3e6b363).
+		# //// Neoffice — the doctype is named "Commera Content Translation" here: upstream's name collides with another app's on a site (b3e6b363).
 		self.assertIn("Commera Content Translation: 2.", log.error)
 		assert_fields_removed(self)
 

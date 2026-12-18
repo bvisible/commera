@@ -76,7 +76,8 @@ class TestRetailTaxAmounts(MarketTaxTestCase):
 		quotation = self.quote_in_market()
 		summary = get_charge_summary(quotation)
 
-		self.assertEqual(summary["taxes"][0]["description"], "VAT 10% (included)")
+		# //// Neoffice — the buyer reads the rate alone in `taxes`: no "(included)" (the `included` flag says it).
+		self.assertEqual(summary["taxes"][0]["description"], "VAT 10%")
 		self.assertTrue(summary["taxes"][0]["included"])
 		self.assertEqual(flt(summary["tax_summary"]["included"]["total"], 2), 27.27)
 		self.assertEqual(summary["tax_summary"]["included"]["lines"][0]["label"], "VAT 10%")

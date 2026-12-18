@@ -103,7 +103,7 @@ class Archive:
 		if not self.files:
 			return
 		message = (
-			# //// Neoffice — the doctype is named "Commera Content Translation" here: upstream's "Content Translation" collides with another app's on a site (b3e6b363).
+			# //// Neoffice — the doctype is named "Commera Content Translation" here: upstream's name collides with another app's on a site (b3e6b363).
 			f"{self.label} not copied into Commera Content Translation: {self.count}. "
 			f"The values are in the private files {', '.join(self.files)} attached to {SETTINGS}."
 		)
