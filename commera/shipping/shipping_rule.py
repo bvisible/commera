@@ -24,6 +24,13 @@ class StoreShippingRule:
 
 		self.add_shipping_rule_to_tax_table(doc, shipping_amount)
 
+	# //// Neoffice — ERPNext 15's ShippingRule has no `get_net_total` (16 adds it, for a Grand Total discount) and its
+	# `apply` reads `doc.base_net_total`; the `apply` above calls it, so it answers that here, and ERPNext's own where it has one.
+	# To remove once the fleet runs Frappe 16 (the `super()` branch is then the only one).
+	def get_net_total(self, doc):
+		parent = getattr(super(), "get_net_total", None)
+		return parent(doc) if parent else doc.base_net_total
+
 	def validate_countries(self, doc):
 		if not self.countries:
 			return

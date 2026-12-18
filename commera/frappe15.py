@@ -799,6 +799,26 @@ def _query_ignore_permissions():
 	Engine.get_query = get_query
 
 
+def _has_permission_print_logs():
+	"""`frappe.permissions.has_permission(…, print_logs=False)` is Frappe 16: it says whether a refusal explains itself
+	in a message. Frappe 15 calls that `verbose` and never prints by default, so the argument is read and passed on."""
+	import inspect
+
+	from frappe import permissions
+
+	original = permissions.has_permission
+	if "print_logs" in inspect.signature(original).parameters:
+		return
+
+	@wraps(original)
+	def has_permission(*args, print_logs=None, **kwargs):
+		if print_logs is not None:
+			kwargs.setdefault("verbose", print_logs)
+		return original(*args, **kwargs)
+
+	permissions.has_permission = has_permission
+
+
 def _lists_with_database_query() -> bool:
 	"""Frappe 16 lists with its own engine, though its `get_list` docstring still names the old module: read the call."""
 	import inspect
@@ -1119,6 +1139,7 @@ def apply():
 	_free_items()
 	_query_or_filters()
 	_query_ignore_permissions()
+	_has_permission_print_logs()
 	_list_terms()
 	_order_by_term_aliases()
 	_list_offset()
