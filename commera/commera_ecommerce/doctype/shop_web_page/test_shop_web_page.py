@@ -260,7 +260,9 @@ class TestShopWebPageTranslation(ShopWebPageTestCase):
 
 		self.assertFalse(
 			frappe.db.exists(
-				"Commera Content Translation", {"reference_doctype": PAGE, "reference_name": self.page.name}
+				# //// Neoffice — the doctype is named "Commera Content Translation" here: upstream's "Content Translation" collides with another app's on a site (b3e6b363).
+				"Commera Content Translation",
+				{"reference_doctype": PAGE, "reference_name": self.page.name},
 			)
 		)
 

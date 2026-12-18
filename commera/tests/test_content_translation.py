@@ -108,6 +108,7 @@ class TestContentTranslation(ProductDetailPriceTestCase):
 		second = register(PRODUCT, product.name, "display_name", "ar", "قميص الكتان")
 
 		self.assertEqual(first, second)
+		# //// Neoffice — the doctype is named "Commera Content Translation" here: upstream's "Content Translation" collides with another app's on a site (b3e6b363).
 		self.assertEqual(
 			frappe.db.get_value("Commera Content Translation", first, "translated_value"), "قميص الكتان"
 		)
@@ -120,6 +121,7 @@ class TestContentTranslation(ProductDetailPriceTestCase):
 		product = self.make_product("DESK")
 		translation = frappe.get_doc(
 			{
+				# //// Neoffice — the doctype is named "Commera Content Translation" here: upstream's "Content Translation" collides with another app's on a site (b3e6b363).
 				"doctype": "Commera Content Translation",
 				"reference_doctype": PRODUCT,
 				"reference_name": product.name,
@@ -146,6 +148,7 @@ class TestContentTranslation(ProductDetailPriceTestCase):
 
 		def miss_the_first_lookup(doctype, *args, **kwargs):
 			# The other request inserted its row after this one looked.
+			# //// Neoffice — the doctype is named "Commera Content Translation" here: upstream's "Content Translation" collides with another app's on a site (b3e6b363).
 			if doctype == "Commera Content Translation" and not lookups:
 				lookups.append(doctype)
 				return None
@@ -155,6 +158,7 @@ class TestContentTranslation(ProductDetailPriceTestCase):
 			second = register(PRODUCT, product.name, "display_name", "ar", "قميص الكتان")
 
 		self.assertEqual(second, first)
+		# //// Neoffice — the doctype is named "Commera Content Translation" here: upstream's "Content Translation" collides with another app's on a site (b3e6b363).
 		self.assertEqual(
 			frappe.db.get_value("Commera Content Translation", first, "translated_value"), "قميص الكتان"
 		)
@@ -282,6 +286,7 @@ class TestContentTranslation(ProductDetailPriceTestCase):
 
 		frappe.delete_doc(PRODUCT, product.name)
 
+		# //// Neoffice — the doctype is named "Commera Content Translation" here: upstream's "Content Translation" collides with another app's on a site (b3e6b363).
 		self.assertFalse(frappe.db.exists("Commera Content Translation", {"reference_name": product.name}))
 
 

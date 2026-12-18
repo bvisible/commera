@@ -113,6 +113,7 @@ class CommeraMarket(Document):
 		rebuild_if_market_prices_change(self, None)
 		reindex_market_records(self.name)
 		# An export would list them under a market an import refuses.
+		# //// Neoffice — the doctype is named "Commera Content Translation" here: upstream's "Content Translation" collides with another app's on a site (b3e6b363).
 		frappe.db.delete("Commera Content Translation", {"market": self.name})
 
 	def after_delete(self):

@@ -55,6 +55,7 @@ class TestStorefrontAccess(IntegrationTestCase):
 			"/index",
 			"/account/dashboard",
 			"/storefront-cart",
+			# //// Neoffice — the page of the newsletter confirmation link is a storefront page too.
 			"/storefront-newsletter",
 			"/sitemap.xml",
 			"/sitemap-product-1.xml",

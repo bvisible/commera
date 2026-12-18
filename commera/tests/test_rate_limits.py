@@ -87,6 +87,7 @@ class TestRateLimits(IntegrationTestCase):
 		with self.assertRaises(frappe.RateLimitExceededError):
 			self.call(send_order_link, **order_lookup)
 
+	# //// Neoffice — ours: the guest stock and price checks are rate limited (upstream: no limit).
 	def test_the_stock_and_price_checks_of_a_guest_cart_are_limited(self):
 		for method in (get_detail_for_cart_items, validate_cart_stock):
 			frappe.local.request_ip = f"10.{frappe.generate_hash(length=6)}"

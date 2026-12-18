@@ -11,6 +11,7 @@
 				<button type="submit" :aria-busy="busy" class="button-primary relative shrink-0 aria-busy:opacity-80"><bdi>{{ section.settings.button_label | e }}</bdi>{{ spinner("busy", "size-5 text-on-brand") }}</button>
 			</div>
 			<p x-cloak x-show="error" x-text="error" class="mt-2 text-base text-ink-red-7" role="alert"></p>
+			{# //// Neoffice — double opt-in: the address joins after the mail's link, so this thank-you line asks the reader to check the inbox. #}
 			<p x-cloak x-show="subscribed" x-transition.opacity.duration.300ms class="flex min-h-12 items-center justify-center gap-2 text-md text-ink-gray-8" role="status">{{ icon("check", "size-5") }}{{ _("Thanks. Check your inbox to confirm your subscription.") }}</p>
 		</form>
 	</div>

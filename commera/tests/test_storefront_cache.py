@@ -659,6 +659,8 @@ class TestStorefrontCacheIntegration(IntegrationTestCase):
 			frappe.session.data["csrf_token"] = orig_csrf
 			frappe.set_user("Administrator")
 
+	# //// Neoffice — upstream keys a cache entry on any text a guest sends as a country or as a page;
+	# ours only on a real country and a sitemap page with entries.
 	def test_a_made_up_country_and_an_empty_sitemap_page_leave_l1_and_l2_empty(self):
 		"""A guest sends any text as a country and any number as a page: only real ones key a cache entry."""
 		from commera.api.storefront import shop

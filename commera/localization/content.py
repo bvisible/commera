@@ -17,6 +17,7 @@ from commera.localization.markets import MARKET_DOCTYPE, PRIMARY_MARKET, Market
 from commera.localization.resolver import Localization, get_localization
 
 Sha2 = CustomFunction("SHA2", ["value", "length"])
+# //// Neoffice — the doctype is named "Commera Content Translation" here: upstream's "Content Translation" collides with another app's on a site (b3e6b363).
 DOCTYPE = "Commera Content Translation"
 MISSING, OUTDATED, CURRENT = "missing", "outdated", "current"
 SHOP_WIDE = ""

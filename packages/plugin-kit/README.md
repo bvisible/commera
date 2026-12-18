@@ -222,7 +222,7 @@ commera_hooks = {
 | --- | --- |
 | `type` | A short name, unique across apps. The translation CSV names the resource by it. |
 | `doctype` | The doctype that holds the records. |
-| `fields` | The fields a merchant can translate. Only these fields take a Commera Content Translation. |
+| `fields` | The fields a merchant can translate. Only these fields take a Commera Content Translation. <!-- //// Neoffice — the doctype is Commera Content Translation here: upstream's name collides with another app's --> |
 | `label` | The name the merchant sees. Defaults to the doctype. |
 
 Each translation is a Commera Content Translation record. Read the fields in the shopper's language with `translate()`:

@@ -1,9 +1,9 @@
-from urllib.parse import urlencode
+from urllib.parse import urlencode  # //// Neoffice — the query string of the confirmation link
 
 import frappe
 from frappe import _
 from frappe.utils import add_to_date, get_datetime, get_url, now_datetime, validate_email_address
-from frappe.utils.data import cint, cstr, sha256_hash
+from frappe.utils.data import cint, cstr, sha256_hash  # //// Neoffice — newsletter double opt-in
 
 from commera import localization
 from commera.branding import get_brand_assets
@@ -35,7 +35,7 @@ from commera.store_frame import get_shop_details, get_storefront_footer
 from commera.utils import get_country_list, get_store_company, get_store_currency
 
 __all__ = [
-	"confirm_newsletter_subscription",
+	"confirm_newsletter_subscription",  # //// Neoffice — the link of the confirmation mail lands here
 	"get_address_format",
 	"get_localization",
 	"get_menu",
@@ -49,6 +49,7 @@ __all__ = [
 ]
 
 NEWSLETTER_EMAIL_GROUP = "Newsletter"
+# //// Neoffice — newsletter double opt-in: the pending confirmations, their life in days, the mail cap per address.
 NEWSLETTER_CONFIRMATION = "Commera Newsletter Confirmation"
 NEWSLETTER_CONFIRMATION_DAYS = 3
 NEWSLETTER_REQUESTS_PREFIX = "commera:newsletter_requests:"

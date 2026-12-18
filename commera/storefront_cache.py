@@ -40,7 +40,7 @@ NON_CACHEABLE_SSR_PREFIXES = (
 	"signup",
 	"storefront-cart",
 	"storefront-login",
-	"storefront-newsletter",
+	"storefront-newsletter",  # //// Neoffice — carries a single-use code: never served from the shared guest cache
 	"track-order",
 	"og-image",
 	"commera",

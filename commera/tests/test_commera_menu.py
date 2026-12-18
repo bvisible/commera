@@ -165,6 +165,8 @@ class TestMenuEditing(CommeraMenuTestCase):
 		self.assertEqual([child["label"] for child in tree[0]["children"]], ["Clothing", "Dresses"])
 		self.assertEqual(menus.get_type_change_preview(menu, FOOTER)["entries_to_move"], 0)
 
+	# //// Neoffice — test_a_live_menu_keeps_its_type is gone: no Commera Menu is "live" now,
+	# the shop's places take menus of the site.
 	def test_a_slot_holds_only_a_top_level_menu_of_its_own_type(self):
 		footer = self.make_menu(FOOTER)
 		entry = self.add(self.make_menu(HEADER), "Tab")["name"]

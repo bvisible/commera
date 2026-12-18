@@ -77,7 +77,7 @@
 			{% if not (product.price_on_request or product.prices_hidden or product.quote_mode) %}
 			{% set store_tax = get_store_tax_context() %}
 			<p class="mt-1.5 text-base text-ink-gray-6">{% if store_tax.prices_include_tax %}{{ _("Inclusive of all taxes. Shipping calculated at checkout.") }}{% elif store_tax.taxes_enabled %}{{ _("Shipping and taxes calculated at checkout.") }}{% else %}{{ _("Shipping calculated at checkout.") }}{% endif %}</p>
-			{% endif %}
+			{% endif %}{# //// Neoffice — closes the "nothing to check out" branch #}
 			{% if section.settings.show_rating and product.rating.count %}
 			{# //// Neoffice — the rating leads to the reviews below. #}
 			<p class="mt-2 text-base text-ink-gray-6"><a{% if section.settings.show_reviews %} href="#reviews"{% endif %} class="inline-flex items-center gap-1.5{{ ' hover:underline' if section.settings.show_reviews }}">{{ icon("star", "size-4 fill-current text-ink-gray-9") }}{{ _("{0} · {1} reviews").format(product.rating.average | round(1), product.rating.count) }}</a></p>

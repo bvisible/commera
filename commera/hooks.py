@@ -572,6 +572,7 @@ doc_events = {
 			"commera.storefront_cache.bump_catalog",
 		],
 	},
+	# //// Neoffice — the doctype is named "Commera Content Translation" here: upstream's "Content Translation" collides with another app's on a site (b3e6b363).
 	"Commera Content Translation": {
 		"on_update": [
 			"commera.search.translations.on_translation_change",

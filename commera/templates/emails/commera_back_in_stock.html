@@ -1,3 +1,4 @@
+{#- //// Neoffice — commera_macros.html is upstream's emails/macros.html: that bare name won another app's import. -#}
 {%- import "commera/templates/emails/commera_macros.html" as email -%}
 {%- call email.layout(_("{0} is back.").format(product.item_name), language, lookbook=True) -%}
 {{ email.header(brand, lookbook=True) }}

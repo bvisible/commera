@@ -196,6 +196,7 @@ class RemoteEngineTests(SearchCatalogue):
 		self.wait_for_writes()
 
 		def restore():
+			# //// Neoffice — the doctype is named "Commera Content Translation" here: upstream's "Content Translation" collides with another app's on a site (b3e6b363).
 			frappe.db.delete("Commera Content Translation", {"name": ("in", names)})
 			self.engine.index_docs("Style Attribute Variant", [self.red])
 			self.wait_for_writes()

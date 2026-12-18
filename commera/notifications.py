@@ -34,6 +34,7 @@ EMAIL_SUBJECTS = {
 	"back_in_stock": _lt("{item_name} is back in stock"),
 	"order_link": _lt("Your link to order {order_number}"),
 	"sign_in_code": _lt("Your {store_name} sign-in code"),
+	# //// Neoffice — the double opt-in mail of the newsletter (see commera/sdk/shop.py).
 	"newsletter_confirmation": _lt("Confirm your {store_name} newsletter subscription"),
 	"order_shipped": _lt("Your order {order_number} has shipped"),
 	"order_delivered": _lt("Your order {order_number} was delivered"),
@@ -63,6 +64,7 @@ EMAIL_LABELS = {
 		"label": _lt("Sign-in code"),
 		"description": _lt("Sent when a shopper signs in with their email address."),
 	},
+	# //// Neoffice — label of the newsletter double opt-in mail.
 	"newsletter_confirmation": {
 		"label": _lt("Newsletter confirmation"),
 		"description": _lt("Sent when someone subscribes to your newsletter, to confirm their address."),
@@ -93,6 +95,7 @@ EMAIL_LABELS = {
 	},
 }
 CUSTOMER_EMAILS = tuple(EMAIL_SUBJECTS)
+# //// Neoffice — the newsletter confirmation cannot be turned off: without its mail nobody can subscribe.
 ALWAYS_ON_EMAILS = ("order_link", "sign_in_code", "newsletter_confirmation")
 EVENT_EMAILS = {
 	"order_placed": "order_confirmation",

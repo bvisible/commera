@@ -21,7 +21,7 @@ from commera.discounts.codes import (
 from commera.discounts.preview import get_preview_quotation
 from commera.discounts.selection import (
 	Selection,
-	get_unmet_reason,
+	get_unmet_reason,  # //// Neoffice — upstream's is_single_use_spent is defined in this file: codes are Coupon Codes here
 	validate_new_discount_code,
 )
 from commera.discounts.selection import (

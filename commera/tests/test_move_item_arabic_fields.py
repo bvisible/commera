@@ -83,6 +83,7 @@ class TestMoveItemArabicFields(IntegrationTestCase):
 		return product
 
 	def delete_records(self):
+		# //// Neoffice — the doctype is named "Commera Content Translation" here: upstream's "Content Translation" collides with another app's on a site (b3e6b363).
 		frappe.db.delete("Commera Content Translation", {"reference_name": ("in", self.products or [""])})
 		for name in self.products:
 			frappe.delete_doc(PRODUCT, name, force=True, ignore_permissions=True)
@@ -103,6 +104,7 @@ class TestMoveItemArabicFields(IntegrationTestCase):
 
 	def translations(self, product):
 		rows = frappe.get_all(
+			# //// Neoffice — the doctype is named "Commera Content Translation" here: upstream's "Content Translation" collides with another app's on a site (b3e6b363).
 			"Commera Content Translation",
 			filters={"reference_doctype": PRODUCT, "reference_name": product, "language": "ar"},
 			fields=["reference_field", "translated_value", "source_hash"],
@@ -199,6 +201,7 @@ class TestMoveItemArabicFields(IntegrationTestCase):
 			(loose, ARABIC_NAME, ARABIC_DESCRIPTION, "no product uses this Item"),
 		)
 		[log] = [frappe.get_doc("Error Log", name) for name in self.archive_logs()]
+		# //// Neoffice — the doctype is named "Commera Content Translation" here: upstream's "Content Translation" collides with another app's on a site (b3e6b363).
 		self.assertIn("Commera Content Translation: 1.", log.error)
 		self.assertIn(archive.file_name, log.error)
 
@@ -243,6 +246,7 @@ class TestMoveItemArabicFields(IntegrationTestCase):
 		parts = [[row["item_code"] for row in read_archive(name)] for name in self.archive_files()]
 		self.assertEqual(sorted(parts), [[item] for item in loose])
 		[log] = [frappe.get_doc("Error Log", name) for name in self.archive_logs()]
+		# //// Neoffice — the doctype is named "Commera Content Translation" here: upstream's "Content Translation" collides with another app's on a site (b3e6b363).
 		self.assertIn("Commera Content Translation: 3.", log.error)
 		for name in files:
 			self.assertIn(name, log.error)
@@ -317,6 +321,7 @@ class TestMoveItemArabicFields(IntegrationTestCase):
 		# Rolled back before delete_records commits, so other Arabic rows survive.
 		frappe.db.savepoint("no_arabic")
 		self.addCleanup(frappe.db.rollback, save_point="no_arabic")
+		# //// Neoffice — the doctype is named "Commera Content Translation" here: upstream's "Content Translation" collides with another app's on a site (b3e6b363).
 		frappe.db.delete("Commera Content Translation", {"reference_doctype": PRODUCT, "language": "ar"})
 
 		rebuild = self.run_patch()

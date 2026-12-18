@@ -540,6 +540,7 @@ def translated_title_matches(search):
 	from commera.search.translations import TITLE_FIELDS, get_search_languages, get_search_markets
 
 	languages = StorefrontLanguages.load()
+	# //// Neoffice — the doctype is named "Commera Content Translation" here: upstream's "Content Translation" collides with another app's on a site (b3e6b363).
 	translation = DocType("Commera Content Translation")
 	conditions = [
 		(translation.market == market)

@@ -450,6 +450,9 @@ class TestOrderRefunds(IntegrationTestCase):
 		refund_call = "bwh_payments_core.engine.payment_request.GatewayPaymentRequestMixin.create_refund"
 		with patch(refund_call, return_value=Mock(status="Processed")) as asked:
 			cancel_order(order.name)
+		# //// Neoffice — the provider is asked first, for the whole 100, and answers Processed; the order ends
+		# Closed (a credit note, never a cancel) and the payout is booked at once, where upstream booked
+		# the payout first and mirrored it to the provider.
 		self.assertEqual(asked.call_args.args, (100,))
 		self.assertEqual(
 			frappe.db.get_value("Sales Order", order.name, ["docstatus", "status"]), (1, "Closed")

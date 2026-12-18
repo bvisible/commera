@@ -341,7 +341,7 @@ def get_customer_contacts(email: str) -> list[tuple[str, str]]:
 		"Dynamic Link",
 		filters={"parenttype": "Contact", "parent": ("in", contact_names), "link_doctype": "Customer"},
 		fields=["link_name", "parent"],
-		order_by="creation",
+		order_by="creation",  # //// Neoffice — oldest first (upstream: limit=1, the first link found)
 	)
 	# //// Neoffice — a list, so the callers choose which customer the email may reach.
 	return [(link.link_name, link.parent) for link in links]

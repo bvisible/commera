@@ -1,6 +1,6 @@
 # The store's own charges at checkout: the Shipping Rule, the cash on delivery fee and delivery option fees.
 
-import sys
+import sys  # //// Neoffice — for the Contact spy below, which reads the frame of its caller
 from unittest.mock import patch
 
 import frappe
@@ -147,6 +147,8 @@ class TestCashOnDeliveryAccount(ShippingRuleTestCase):
 
 		with (
 			patch("commera.checkout_hooks.get_handlers", return_value=["test.fee"]),
+			# //// Neoffice — upstream stubs get_attr for every path; ours answers only test.fee and lets
+			# the other paths through (see get_the_fee_handler).
 			patch("frappe.get_attr", new=get_the_fee_handler),
 		):
 			apply_plugin_fees(quotation)
@@ -275,9 +277,13 @@ class TestContactAfterSignup(ShippingRuleTestCase):
 				contact_loads.append(kwargs)
 			return get_doc(*args, **kwargs)
 
+		# //// Neoffice — a spy function replaces upstream's wraps=get_doc, so that a cached Contact read
+		# of Frappe 15 is not counted as a load.
 		with patch("frappe.get_doc", new=spy):
 			checkout.set_addresses(BILLING_ADDRESS)
 
+		# //// Neoffice — upstream builds contact_loads here from spy.call_args_list; ours collects them
+		# in the spy above.
 		self.assertTrue(contact_loads)
 		self.assertTrue(all(kwargs.get("for_update") for kwargs in contact_loads))
 

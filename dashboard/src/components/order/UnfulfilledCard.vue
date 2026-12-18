@@ -49,9 +49,11 @@ const {
   clearPicks,
   enterSplit,
   exitSplit,
+  //// Neoffice — upstream's toggle and step are wrapped below: they work on what has arrived.
   toggle: toggleLine,
   step: stepLine,
 } = usePackageSplit(
+  //// Neoffice — the picks work on the lines that have arrived (shippableLines), not on all of them.
   shippableLines,
   canSplit,
   //// Neoffice — the picks start over when what has arrived changes too.
@@ -71,6 +73,7 @@ function toggleAll() {
   else for (const line of shippableLines.value) if (line.qty > 0) picks[line.so_detail] = line.qty
 }
 
+//// Neoffice — units still with the supplier stay remaining even when every line that has arrived is picked.
 const remaining = computed(() =>
   allPicked.value && !waiting.value ? 0 : Math.max(Math.round((count.value - picked.value) * 1e6) / 1e6, 0),
 )

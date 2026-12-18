@@ -133,6 +133,7 @@ class TestCategoryTranslation(IntegrationTestCase):
 		frappe.delete_doc(CATEGORY, entry)
 
 		self.assertFalse(
+			# //// Neoffice — the doctype is named "Commera Content Translation" here: upstream's "Content Translation" collides with another app's on a site (b3e6b363).
 			frappe.db.exists(
 				"Commera Content Translation", {"reference_doctype": CATEGORY, "reference_name": entry}
 			)
@@ -158,6 +159,7 @@ class TestCategoryTranslation(IntegrationTestCase):
 		self.assertEqual(dispatch.call_args.args, ("rename",))
 		self.assertTrue(frappe.db.exists(CATEGORY, other.name))
 		self.assertEqual(
+			# //// Neoffice — the doctype is named "Commera Content Translation" here: upstream's "Content Translation" collides with another app's on a site (b3e6b363).
 			frappe.db.get_value(
 				"Commera Content Translation", {"reference_name": other.name}, "translated_value"
 			),
@@ -172,6 +174,7 @@ class TestCategoryTranslation(IntegrationTestCase):
 		frappe.db.rollback(save_point="translation_merge")
 		self.assertTrue(frappe.db.exists(CATEGORY, other.name))
 		self.assertEqual(
+			# //// Neoffice — the doctype is named "Commera Content Translation" here: upstream's "Content Translation" collides with another app's on a site (b3e6b363).
 			frappe.db.get_value(
 				"Commera Content Translation", {"reference_name": other.name}, "translated_value"
 			),
@@ -187,7 +190,10 @@ class TestCategoryTranslation(IntegrationTestCase):
 			frappe.rename_doc(CATEGORY, self.entry.name, self.entry.name, merge=True)
 		self.assertEqual(
 			frappe.db.get_value(
-				"Commera Content Translation", {"reference_name": self.entry.name}, "translated_value"
+				# //// Neoffice — the doctype is named "Commera Content Translation" here: upstream's "Content Translation" collides with another app's on a site (b3e6b363).
+				"Commera Content Translation",
+				{"reference_name": self.entry.name},
+				"translated_value",
 			),
 			"قمصان",
 		)
@@ -196,6 +202,7 @@ class TestCategoryTranslation(IntegrationTestCase):
 		old = self.entry.name
 		new = f"renamed-{frappe.generate_hash(length=10)}"
 		frappe.rename_doc(CATEGORY, old, new)
+		# //// Neoffice — the doctype is named "Commera Content Translation" here: upstream's "Content Translation" collides with another app's on a site (b3e6b363).
 		self.assertFalse(frappe.db.exists("Commera Content Translation", {"reference_name": old}))
 		self.assertEqual(
 			frappe.db.get_value("Commera Content Translation", {"reference_name": new}, "translated_value"),
@@ -210,6 +217,7 @@ class TestCategoryTranslation(IntegrationTestCase):
 		frappe.rename_doc(CATEGORY, other.name, self.entry.name, merge=True)
 
 		translations = frappe.get_all(
+			# //// Neoffice — the doctype is named "Commera Content Translation" here: upstream's "Content Translation" collides with another app's on a site (b3e6b363).
 			"Commera Content Translation",
 			filters={"reference_doctype": CATEGORY, "reference_name": ("in", [other.name, self.entry.name])},
 			fields=["reference_name", "reference_field", "translated_value"],

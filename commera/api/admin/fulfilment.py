@@ -1,7 +1,7 @@
 # Copyright (c) 2026, company@bwhstudios.com and contributors
 # For license information, please see license.txt
 
-import frappe
+import frappe  # //// Neoffice — get_default_bank_cash_account is imported from commera.frappe15 below (ERPNext 15)
 from erpnext.accounts.doctype.payment_entry.payment_entry import get_payment_entry
 from erpnext.stock.doctype.serial_no.serial_no import get_serial_nos
 from frappe import _

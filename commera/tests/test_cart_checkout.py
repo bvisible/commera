@@ -1012,6 +1012,8 @@ class TestCartCheckout(IntegrationTestCase):
 
 
 class TestCartGuestAccess(IntegrationTestCase):
+	# //// Neoffice — upstream answers a guest's stock and price check for any number of lines; ours
+	# refuses a list longer than one cart holds (guests reach these checks without signing in).
 	def test_the_stock_and_price_checks_refuse_a_list_longer_than_a_cart_holds(self):
 		"""A visitor asks for the lines of one cart, not for the stock of the whole catalogue."""
 		lines = [{"variant": {"item_code": f"ZZ-NOT-A-CART-LINE-{index}"}, "qty": 1} for index in range(51)]

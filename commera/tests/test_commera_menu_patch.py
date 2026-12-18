@@ -220,6 +220,7 @@ class TestMenuPatch(LegacyCategoryTestCase):
 		)
 		self.assertEqual(
 			frappe.db.get_value(
+				# //// Neoffice — the doctype is named "Commera Content Translation" here: upstream's "Content Translation" collides with another app's on a site (b3e6b363).
 				"Commera Content Translation",
 				{"reference_doctype": MENU_DOCTYPE, "reference_name": column["name"], "language": "ar"},
 				"translated_value",

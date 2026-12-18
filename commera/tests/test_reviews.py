@@ -235,6 +235,7 @@ class TestRecountVariantRating(ReviewsTestCase):
 		self.assertEqual((summary.average_rating, summary.review_count), (0, 0))
 
 
+# //// Neoffice — ours: the public reviews show a display name, never an email address.
 class TestGetReviewsPublicNames(ReviewsTestCase):
 	"""A visitor reads reviews without signing in, so no email address may come with them."""
 

@@ -19,7 +19,7 @@ class CommeraEmail(Document):
 			"back_in_stock",
 			"order_link",
 			"sign_in_code",
-			"newsletter_confirmation",
+			"newsletter_confirmation",  # //// Neoffice — the double opt-in mail of the newsletter
 			"order_shipped",
 			"order_delivered",
 			"order_refunded",

@@ -11,6 +11,7 @@ from commera.localization.resources import get_translatable_fields
 KEY_FIELDS = ["reference_doctype", "reference_name", "reference_field", "language", "market"]
 
 
+# //// Neoffice — upstream's class is ContentTranslation: renamed with its doctype, another app owns that name.
 class CommeraContentTranslation(Document):
 	# begin: auto-generated types
 	# This code is auto-generated. Do not modify anything in this block.
@@ -43,6 +44,7 @@ class CommeraContentTranslation(Document):
 		if self.flags.refresh_source_hash or self.source_changed():
 			source = read_source(self.reference_doctype, self.reference_name, self.reference_field)
 			self.source_hash = get_source_hash(source)
+			# //// Neoffice — the doctype is named "Commera Content Translation" here: upstream's "Content Translation" collides with another app's on a site (b3e6b363).
 			if frappe.db.has_column("Commera Content Translation", "source_text"):
 				self.source_text = get_source_text(self.reference_doctype, self.reference_field, source)
 
@@ -55,6 +57,7 @@ class CommeraContentTranslation(Document):
 
 
 def on_doctype_update():
+	# //// Neoffice — the doctype is named "Commera Content Translation" here: upstream's "Content Translation" collides with another app's on a site (b3e6b363).
 	frappe.db.add_unique(
 		"Commera Content Translation", KEY_FIELDS, constraint_name="unique_content_translation"
 	)

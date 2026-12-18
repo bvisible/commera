@@ -66,6 +66,8 @@ class TestOrderAccess(IntegrationTestCase):
 		with self.assertRaises(frappe.PermissionError):
 			get_order_detail(self.sales_order.name)
 
+	# //// Neoffice — `Guest` owns what any guest session made (a QR-code table order): owning it proves
+	# nothing for a guest, who may not open it (upstream lets the owner in).
 	def test_a_guest_cannot_open_an_order_a_guest_session_owns(self):
 		"""An order made by a guest session, such as a table ordered by QR code, is owned by `Guest`."""
 		frappe.db.set_value("Sales Order", self.sales_order.name, "owner", "Guest", update_modified=False)

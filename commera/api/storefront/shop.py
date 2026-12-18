@@ -2,7 +2,7 @@ from urllib.parse import quote
 
 import frappe
 from frappe import _
-from frappe.utils.data import cint, cstr
+from frappe.utils.data import cint, cstr  # //// Neoffice — cint: get_sitemap normalises the page number
 
 from commera.api.storefront import rate_limited_guest_api
 from commera.localization import url
@@ -95,11 +95,14 @@ def get_sitemap(kind: str | None = None, page: int = 1) -> Sitemap:
 	norm_page = max(cint(page), 1)
 	return cached_guest_api(
 		"shop.get_sitemap",
+		# //// Neoffice — the key holds the normalised page number, never the raw one a guest sent.
 		(kind or "", norm_page),
 		("catalog", "shop"),
+		# //// Neoffice — the SDK is asked for the same normalised page.
 		lambda: shop.get_sitemap(kind=kind or None, page=norm_page),
 		endpoint="commera.api.storefront.shop.get_sitemap",
 		ttl=300,
+		# //// Neoffice — only a page with entries is stored: a guest cannot fill the cache with empty pages.
 		should_cache=lambda sitemap: any(sitemap.get(each_kind) for each_kind in shop.SITEMAP_KINDS),
 	)
 
@@ -126,8 +129,10 @@ def get_address_format(country: str) -> AddressFormat:
 		return shop.get_address_format(name)
 	return cached_guest_api(
 		"shop.get_address_format",
+		# //// Neoffice — the key is the name of a real country, never the text a guest sent.
 		known_country,
 		("shop",),
+		# //// Neoffice — the SDK is asked for the same country.
 		lambda: shop.get_address_format(known_country),
 		endpoint="commera.api.storefront.shop.get_address_format",
 		ttl=3600,
@@ -176,6 +181,7 @@ def subscribe_to_newsletter(email: str) -> None:
 	shop.subscribe_to_newsletter(email)
 
 
+# //// Neoffice — the page of the confirmation mail posts its code here (double opt-in, see commera.sdk.shop).
 @rate_limited_guest_api("POST", limit=30, seconds=60 * 60)
 def confirm_newsletter_subscription(code: str):
 	"""The page of the mail link posts its code here, and the browser comes back to that page with the outcome."""

@@ -1,4 +1,4 @@
-import tempfile
+import tempfile  # //// Neoffice — for the two-letter message test below (upstream has no such test)
 from pathlib import Path
 from unittest.mock import patch
 

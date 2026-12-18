@@ -20,7 +20,7 @@ from commera.notifications import (
 	render_customer_email,
 )
 from commera.sdk import STORE_ORDER_TYPE
-from commera.sdk.shop import NEWSLETTER_CONFIRMATION_DAYS
+from commera.sdk.shop import NEWSLETTER_CONFIRMATION_DAYS  # //// Neoffice — newsletter double opt-in mail
 
 SETTINGS_DOCTYPE = "Commera Settings"
 SAMPLE_SIGN_IN_CODE = "482913"
@@ -142,6 +142,7 @@ def get_sign_in_code_args() -> dict:
 	}
 
 
+# //// Neoffice — sample data of the newsletter confirmation mail (double opt-in, see commera/sdk/shop.py).
 def get_newsletter_confirmation_args() -> dict:
 	brand = get_brand_context()
 	return {
@@ -212,7 +213,7 @@ def get_quote_ready_args() -> dict:
 
 SAMPLE_EMAIL_ARGS = {
 	"sign_in_code": get_sign_in_code_args,
-	"newsletter_confirmation": get_newsletter_confirmation_args,
+	"newsletter_confirmation": get_newsletter_confirmation_args,  # //// Neoffice — newsletter double opt-in
 	"back_in_stock": get_back_in_stock_args,
 	"quote_ready": get_quote_ready_args,
 }

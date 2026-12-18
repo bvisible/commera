@@ -9,6 +9,8 @@ from babel.dates import format_date
 from frappe import _
 from frappe.locale import get_number_format
 from frappe.model.meta import get_field_precision
+
+# //// Neoffice — get_currency_precision serves get_money_precision below (a Frappe 15 workaround).
 from frappe.utils.data import cstr, flt, fmt_money, get_currency_precision, getdate
 from frappe.utils.number_format import NumberFormat
 
