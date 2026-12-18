@@ -345,7 +345,8 @@ class TestStorefrontAccount(IntegrationTestCase):
 
 		html = self.render_standard_order_page(order, key=key)
 
-		self.assertIn("mx-auto w-full flex max-w-5xl flex-col gap-6", html)
+		# //// Neoffice — the page caps its width when it has no menu, and takes the shell's width with one (detail.html).
+		self.assertIn("mx-auto w-full max-w-5xl flex flex-col gap-6", html)
 		self.assertNotIn("LGR7OWQX0R", html)
 		self.assertNotIn("Paid from", html)
 

@@ -1241,7 +1241,8 @@ class TestOrderRefunds(IntegrationTestCase):
 		self.assertEqual([flt(note.grand_total) for note in notes], [-flt(first.grand_total)])
 		self.assertEqual([flt(row.paid_amount) for row in self.refunds_for(first)], [flt(first.grand_total)])
 
-	def test_a_credit_note_already_paid_back_is_not_paid_again(self):
+	# //// Neoffice — the journal entry that pays the credit back is the scenery; the shopper's cancel is the act.
+	def test_a_credit_note_already_paid_back_is_not_paid_again(self):  # role-check: ok the entry is scenery
 		sales_order = self.make_paid_order()
 		note = credit_part_of(sales_order, flt(sales_order.grand_total))
 		account = frappe.db.get_value("Sales Invoice", note, "debit_to")

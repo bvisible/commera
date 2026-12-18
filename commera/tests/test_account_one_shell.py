@@ -47,6 +47,9 @@ class TestAccountOneShell(TestCase):
 				args = call.group(1)
 				if "orders" in page.parts[-2:] and page.name == "detail.html":
 					continue  # the order's own header carries its title, with its status
+				# //// Neoffice — the quotes pages (a wholesale feature of this fork) print their own title, the quote's, beside its status.
+				if "quotes" in page.parts[-2:]:
+					continue
 				self.assertRegex(args, r'_\("', f"{page.name} gives its title")
 				body = source[call.end() :]
 				self.assertNotIn(
