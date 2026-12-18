@@ -30,7 +30,12 @@ from commera.builder_themes.pages import (
 )
 from commera.builder_themes.schema import CARD, MENU_LINK, PAGE_KEYS, ROOT_KEY, get_page_schema
 from commera.builder_themes.theme import create_builder_theme
-from commera.tests.builder_turns import hold_edits, make_turn, offered
+from commera.tests.builder_turns import (  # //// Neoffice — has_page_workspace
+	has_page_workspace,
+	hold_edits,
+	make_turn,
+	offered,
+)
 from commera.tests.test_product_details import ProductDetailPriceTestCase
 
 THEME = "Test Checked Theme"
@@ -363,7 +368,11 @@ class TestThemePageChecks(ProductDetailPriceTestCase):
 		self.assertEqual(check_page(PRODUCT_DETAIL, page), [])
 
 
-@unittest.skipUnless(is_builder_installed(), "Frappe Builder is not installed on this site")
+# //// Neoffice — and a Builder whose agent has a page workspace (the 1.40 tags have none, see has_page_workspace).
+@unittest.skipUnless(
+	is_builder_installed() and has_page_workspace(),
+	"Frappe Builder is not installed on this site, or too old",
+)
 class TestBobChecksThemePages(ProductDetailPriceTestCase):
 	def setUp(self):
 		super().setUp()

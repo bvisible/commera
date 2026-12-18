@@ -5,6 +5,7 @@
 
 import json
 import os
+import unittest  # //// Neoffice — TestBobGetsBlocks skips on a Builder without the page workspace
 
 import frappe
 
@@ -18,7 +19,7 @@ from commera.builder_themes.recipes import ALL_PAGES, RECIPES, TEMPLATE_INDEX, g
 from commera.builder_themes.renderer import BuilderThemePageRenderer
 from commera.builder_themes.theme import create_builder_theme
 from commera.tests import pick_site_menu  # //// Neoffice — the shop's places take a menu of the site
-from commera.tests.builder_turns import make_turn, offered
+from commera.tests.builder_turns import has_page_workspace, make_turn, offered  # //// Neoffice
 from commera.tests.test_product_details import ProductDetailPriceTestCase
 
 THEME = "Test Recipe Theme"
@@ -185,6 +186,8 @@ class TestRecipePages(ProductDetailPriceTestCase):
 		self.assertIn(f'href="{menu["items"][0]["items"][0]["url"]}"', html)
 
 
+# //// Neoffice — the 1.40 Builder tags have no page workspace for the agent (see has_page_workspace).
+@unittest.skipUnless(has_page_workspace(), "the Builder installed has no page workspace for the agent")
 class TestBobGetsBlocks(ProductDetailPriceTestCase):
 	def setUp(self):
 		super().setUp()

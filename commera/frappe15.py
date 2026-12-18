@@ -886,12 +886,21 @@ def _list_terms():
 
 	from frappe.model.db_query import DatabaseQuery
 	from frappe.query_builder.terms import NamedParameterWrapper
-	from pypika.terms import Criterion
+	from pypika.terms import Criterion, Field, Function, Star
 
 	if not (hasattr(DatabaseQuery, "prepare_args") and hasattr(DatabaseQuery, "validate_generated_query")):
 		return
 	prepare_args = DatabaseQuery.prepare_args
 	validate_generated_query = DatabaseQuery.validate_generated_query
+
+	def get_function_term(field: dict):
+		"""Frappe 16 asks for a function as `{"MIN": "file_name", "as": "first"}`: Frappe 15 only reads a string or a term."""
+		functions = [key for key in field if key != "as"]
+		if len(functions) != 1 or not isinstance(field[functions[0]], str):
+			return field
+		argument = field[functions[0]]
+		term = Function(functions[0].upper(), Star() if argument == "*" else Field(argument))
+		return term.as_(field["as"]) if field.get("as") else term
 
 	def compile_sql(term, **options):
 		wrapper = NamedParameterWrapper()
@@ -903,6 +912,8 @@ def _list_terms():
 	@wraps(prepare_args)
 	def prepare_args_with_terms(self):
 		fields, filters = self.fields, self.filters
+		if isinstance(fields, list | tuple) and any(isinstance(field, dict) for field in fields):
+			fields = self.fields = [get_function_term(f) if isinstance(f, dict) else f for f in fields]
 		terms = [field for field in fields or () if not isinstance(field, str) and field is not None]
 		if isinstance(fields, str):
 			terms = []

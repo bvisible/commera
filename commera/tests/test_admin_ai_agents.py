@@ -22,6 +22,9 @@ from commera.www import commera as dashboard
 
 class TestAdminAiAgents(IntegrationTestCase):
 	def setUp(self):
+		# //// Neoffice — the MCP server settings are Frappe 16's (System Settings has no `enable_mcp` on 15).
+		if not frappe.get_meta(SYSTEM_SETTINGS_DOCTYPE).has_field("enable_mcp"):
+			self.skipTest("this Frappe has no MCP server settings")
 		settings = frappe.get_doc(SYSTEM_SETTINGS_DOCTYPE)
 		original = {
 			"enable_mcp": settings.enable_mcp,

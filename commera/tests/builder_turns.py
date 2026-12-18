@@ -1,6 +1,17 @@
 """Bob's turns as Builder makes them, for tests of the tools Commera gives Bob."""
 
 
+def has_page_workspace() -> bool:
+	# //// Neoffice — the Builder tags (1.40) have no page workspace for the agent: the Frappe 16 lane of the CI
+	# //// installs a tag, and Bob's tests of Commera's tools need the develop one. To remove once the lane pins it.
+	import importlib.util
+
+	try:
+		return importlib.util.find_spec("builder.ai.agent.page") is not None
+	except ImportError:
+		return False
+
+
 def make_turn(page_id: str | None = None, root: dict | None = None, home: str = "dashboard"):
 	"""A turn on the page's own home with `root` as its working tree, or a chat at `home` with no page."""
 	from builder.ai.agent.loop import AgentRunner

@@ -45,3 +45,35 @@ class TestShippingRuleNetTotal(IntegrationTestCase):
 		self.assertEqual(
 			rule.get_shipping_amount_from_rules(rule.get_net_total(frappe._dict(base_net_total=120))), 5
 		)
+
+
+class TestListFieldsAsDicts(IntegrationTestCase):
+	"""The shim that takes query terms in `fields` leaves Frappe 15's own way to ask for a function, a dict, to Frappe."""
+
+	def test_a_function_asked_for_as_a_dict_is_answered(self):
+		rows = frappe.get_list(
+			"DocType",
+			fields=["module", {"COUNT": "name", "as": "total"}],
+			group_by="module",
+			order_by="total desc",
+			limit=3,
+		)
+
+		self.assertTrue(rows)
+		self.assertGreaterEqual(rows[0].total, rows[-1].total)
+
+	def test_a_query_term_beside_a_dict_is_answered_too(self):
+		from frappe.query_builder import DocType
+		from frappe.query_builder.functions import Count
+
+		table = DocType("DocType")
+		rows = frappe.get_list(
+			"DocType",
+			fields=["module", {"MAX": "creation", "as": "last"}, Count(table.name).as_("total")],
+			group_by="module",
+			limit=3,
+		)
+
+		self.assertTrue(rows)
+		self.assertIn("last", rows[0])
+		self.assertIn("total", rows[0])

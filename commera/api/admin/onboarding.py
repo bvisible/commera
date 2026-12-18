@@ -45,7 +45,9 @@ def get_existing_store(settings) -> dict:
 				"abbr",
 				"chart_of_accounts",
 				"default_currency",
-				"default_warehouse",
+				# //// Neoffice — ERPNext 15's Company has no `default_warehouse` (16 adds it): selecting it fails the whole read.
+				# //// To remove once the fleet runs Frappe 16.
+				*(["default_warehouse"] if frappe.db.has_column("Company", "default_warehouse") else []),
 				"country",
 				*(["gstin"] if india.is_installed() else []),
 			],

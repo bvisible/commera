@@ -664,6 +664,10 @@ class TestProductsPerRow(IsolatedOnboarding):
 
 	def render_grid(self, columns, columns_mobile):
 		facets = {"sizes": [], "colors": [], "brands": [], "tags": [], "condition": [], "price": {"max": 0}}
+		# A page without a product draws no grid (its empty states only), so the grid needs one product to draw.
+		product = frappe._dict(
+			handle="a-product", title="A product", image=None, available=True, price=10, compare_at_price=None
+		)
 		context = {
 			"commera": sdk,
 			"section": frappe._dict(
@@ -675,7 +679,7 @@ class TestProductsPerRow(IsolatedOnboarding):
 			"filters_layout_flags": filter_layout.get_layout_flags("top"),
 			"facet_groups": [],
 			"filter_items": filter_layout.get_filter_items([]),
-			"listing": {"facets": facets, "products": [], "page": 1},
+			"listing": {"facets": facets, "products": [product], "page": 1},
 			"selected": frappe._dict(sizes=[], colors=[], brands=[], tags=[], min=None, max=None),
 			"chips": [],
 			"swatches": None,

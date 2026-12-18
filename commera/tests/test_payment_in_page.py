@@ -258,7 +258,7 @@ class TestWhoIsGivenAForm(IntegrationTestCase):
 		quotation = frappe._dict(name="QTN-IN-PAGE", custom_delivery_option=None)
 		with (
 			patch.object(sdk_checkout, "get_checkout_quotation", return_value=quotation),
-			patch.object(sdk_checkout, "cart_write_lock"),
+			patch.object(sdk_checkout, "checkout_payment_start_lock"),
 			patch.object(sdk_checkout, "cart_needs_refresh", return_value=False),
 			patch.object(sdk_checkout, "open_checkout", open_checkout),
 			patch.object(sdk_checkout, "get_payment_action", return_value={}) as action,

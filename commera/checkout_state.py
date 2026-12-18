@@ -214,14 +214,13 @@ def get_current_cart_payment_requests(quotation_name: str):
 		cur_db_name=frappe.conf.db_name,
 	)
 	try:
-		return connection.get_values(
-			"Gateway Payment Request",
-			{
-				"ref_doctype": "Quotation",
-				"ref_docname": quotation_name,
-				"status": ["in", ["Paid", "Pending"]],
-			},
-			["name", "status", "gateway", "customer_phone"],
+		# //// Neoffice — Frappe 15's `get_values` builds a query that runs on the request's own connection
+		# //// (`frappe.db`), not on this one: the snapshot was never fresh, and a payment committed after the
+		# //// request began was missed. The query is sent on this connection. To remove with Frappe 15.
+		return connection.sql(
+			"select name, status, gateway, customer_phone from `tabGateway Payment Request`"
+			" where ref_doctype = 'Quotation' and ref_docname = %s and status in ('Paid', 'Pending')",
+			quotation_name,
 			as_dict=True,
 		)
 	finally:

@@ -55,6 +55,7 @@ STAND_INS = {
 			("published", "Check", None),
 			("sold", "Check", None),
 			("item_code", "Link", "Item"),
+			("variant_of", "Link", "Item"),
 			("item_group", "Link", "Item Group"),
 			("website_warehouse", "Link", "Warehouse"),
 			("description", "Text Editor", None),
