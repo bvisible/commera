@@ -22,6 +22,13 @@ class TestHasPermissionPrintLogs(IntegrationTestCase):
 			)
 		)
 
+	def test_a_refusal_prints_nothing_when_asked_not_to(self):
+		self.addCleanup(frappe.set_user, "Administrator")
+		frappe.set_user("Guest")
+		printed = len(frappe.local.message_log)
+		self.assertFalse(frappe.permissions.has_permission("ToDo", ptype="read", print_logs=False))
+		self.assertEqual(len(frappe.local.message_log), printed)
+
 
 class TestShippingRuleNetTotal(IntegrationTestCase):
 	"""`StoreShippingRule.apply` reads the net total from `get_net_total`, which ERPNext 15's Shipping Rule lacks."""

@@ -801,7 +801,8 @@ def _query_ignore_permissions():
 
 def _has_permission_print_logs():
 	"""`frappe.permissions.has_permission(…, print_logs=False)` is Frappe 16: it says whether a refusal explains itself
-	in a message. Frappe 15 calls that `verbose` and never prints by default, so the argument is read and passed on."""
+	in a message. Frappe 15 has no such argument: it prints the reasons of a refusal unless `raise_exception` is False,
+	so `print_logs` is read and becomes that."""
 	import inspect
 
 	from frappe import permissions
@@ -812,8 +813,9 @@ def _has_permission_print_logs():
 
 	@wraps(original)
 	def has_permission(*args, print_logs=None, **kwargs):
-		if print_logs is not None:
-			kwargs.setdefault("verbose", print_logs)
+		# `raise_exception` is the fifth argument: a call that gave it by position is left as it is.
+		if print_logs is not None and len(args) < 5:
+			kwargs.setdefault("raise_exception", bool(print_logs))
 		return original(*args, **kwargs)
 
 	permissions.has_permission = has_permission
