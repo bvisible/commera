@@ -238,6 +238,44 @@ def get_refunded_amount(order_id: str, captures: list) -> float:
 	return flt(sum(amounts), 2)
 
 
+def get_desk_refunds(order, entries: list, counted) -> dict[str, float]:
+	"""{payment out: what it gave back for this order, in the order's currency} for the payments the provider's refund
+	engine does not read. A refund made at the desk carries the bank's own reference, not the capture's: it is found
+	by the invoices and credit notes it pays, or by the order it was booked for. `counted` are the ones already read."""
+	capture = entries[0]
+	filters = {
+		"payment_type": "Pay",
+		"docstatus": 1,
+		"party_type": capture["party_type"],
+		"party": capture["party"],
+		"company": capture["company"],
+	}
+	shares = get_order_shares(order.name)
+	naming = frappe.get_all(
+		"Payment Entry Reference",
+		filters={"reference_name": ["in", list(shares)], "docstatus": 1},
+		pluck="parent",
+	)
+	booked = frappe.get_all("Payment Entry", filters={**filters, SALES_ORDER_FIELD: order.name}, pluck="name")
+	rows = frappe.get_all(
+		"Payment Entry",
+		filters={**filters, "name": ["in", sorted({*naming, *booked} - set(counted)) or [""]]},
+		fields=["name", "paid_amount", "base_paid_amount", "paid_from_account_currency", SALES_ORDER_FIELD],
+	)
+	named = get_entry_references([row.name for row in rows])
+	rate = flt(order.conversion_rate) or 1
+	refunded = {}
+	for row in rows:
+		# One that names no document is the order's it was booked for, not every order's of the same transfer.
+		if not (named.get(row.name) or row[SALES_ORDER_FIELD] in (None, "", order.name)):
+			continue
+		amount = get_order_amount(row.paid_amount, named.get(row.name, []), shares)
+		if row.paid_from_account_currency != order.currency and flt(row.paid_amount):
+			amount = flt(row.base_paid_amount) * amount / flt(row.paid_amount) / rate
+		refunded[row.name] = flt(amount)
+	return refunded
+
+
 def get_provider_rate(currency: str, request_amount: float, capture) -> float:
 	"""Units of the provider's currency for one of the books': the books hold a foreign order in their own."""
 	if currency == capture.paid_from_account_currency:

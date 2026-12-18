@@ -17,9 +17,7 @@ class TestHasPermissionPrintLogs(IntegrationTestCase):
 
 	def test_a_user_without_the_right_gets_no(self):
 		self.assertFalse(
-			frappe.permissions.has_permission(
-				"ToDo", ptype="read", user="Guest", print_logs=False, raise_exception=False
-			)
+			frappe.permissions.has_permission("ToDo", ptype="read", user="Guest", print_logs=False)
 		)
 
 	def test_a_refusal_prints_nothing_when_asked_not_to(self):
@@ -48,7 +46,7 @@ class TestShippingRuleNetTotal(IntegrationTestCase):
 
 
 class TestListFieldsAsDicts(IntegrationTestCase):
-	"""The shim that takes query terms in `fields` leaves Frappe 15's own way to ask for a function, a dict, to Frappe."""
+	"""The shim that takes query terms in `fields` turns Frappe 15's own way to ask for a function, a dict, into a query term."""
 
 	def test_a_function_asked_for_as_a_dict_is_answered(self):
 		rows = frappe.get_list(

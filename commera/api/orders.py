@@ -975,6 +975,15 @@ def get_refund_status(
 				receipt_conversion = conversion
 				break
 
+	# //// Neoffice — a refund made at the desk carries the bank's own reference, not the capture's, so the provider's
+	# engine never reads it: what paid back the order's invoices and credit notes, or was booked for it, counts all the
+	# same, once. Upstream counts the payouts of the capture's reference only.
+	counted = {entry["name"] for rows in refund_entries.values() for entry in rows}
+	for name, amount in refunds.get_desk_refunds(order, [row["entry"] for row in payments], counted).items():
+		total_refunded += amount
+		if permitted_payments is None or name in permitted_payments:
+			displayed_refunded += amount
+
 	total_refunded = flt(total_refunded, precision)
 	displayed_refunded = flt(displayed_refunded, precision)
 	remaining_captured = flt(sum(row["amount"] for row in payments) - total_refunded, precision)

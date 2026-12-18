@@ -646,11 +646,11 @@ class TestOrderRefunds(IntegrationTestCase):
 		frappe.db.set_value("Payment Entry", refund, "mode_of_payment", "Wire Transfer")
 
 		self.assertEqual(get_sales_order_refund_status(order.name)["refundable_amount"], 40)
-		cancel_order(order.name)
-		# //// Neoffice — closed by a credit note, not cancelled.
-		self.assertEqual(
-			frappe.db.get_value("Sales Order", order.name, ["docstatus", "status"]), (1, "Closed")
-		)
+		# //// Neoffice — a price given back on the only unit leaves no quantity to credit the rest with: the cancel is
+		# refused and the shop finishes the credit (refunds.require_whole_credit), where upstream cancels the invoice.
+		with self.assertRaisesRegex(frappe.ValidationError, "take back its quantities"):
+			cancel_order(order.name)
+		self.assertEqual(frappe.db.get_value("Sales Order", order.name, "docstatus"), 1)
 
 	# //// Neoffice — upstream's test_cancellation_refuses_a_shared_invoice_before_touching_payments is gone: an invoice
 	# is credited, never cancelled, so a shared one is no reason to refuse. The credit of only the cancelled order's
@@ -1122,6 +1122,9 @@ class TestOrderRefunds(IntegrationTestCase):
 
 	def test_a_refund_still_unanswered_is_not_booked_as_given_back(self):
 		sales_order, request = self.make_gateway_order()
+		# //// Neoffice — a checkout's request belongs to its order: the provider's engine holds a pending refund for the
+		# order its request names (the helper's stand-in names a ToDo).
+		request.db_set({"ref_doctype": "Sales Order", "ref_docname": sales_order.name}, update_modified=False)
 		frappe.get_doc(
 			{
 				"doctype": "Gateway Refund",
@@ -1155,6 +1158,9 @@ class TestOrderRefunds(IntegrationTestCase):
 				patch("commera.refunds.credit_the_rest", side_effect=RuntimeError("books")),
 				patch("frappe.enqueue") as enqueue,
 			):
+				# //// Neoffice — only what the cancel registers runs below: a callback left pending by the setup (or by a
+				# test before this one) would run with the real queue.
+				frappe.db.after_rollback.reset()
 				with self.assertRaises(RuntimeError):
 					cancel_order(sales_order.name)
 				frappe.db.after_rollback.run()
@@ -1971,7 +1977,8 @@ class TestOrderRefunds(IntegrationTestCase):
 
 		unlink_ref_doc_from_payment_entries(invoice)
 		duplicate = frappe.copy_doc(frappe.get_doc("Payment Entry", capture))
-		duplicate.update({"name": frappe.generate_hash(length=12), "docstatus": 1})
+		# //// Neoffice — the capture is booked for its order; a duplicate carrying that booking would be the order's too.
+		duplicate.update({"name": frappe.generate_hash(length=12), "docstatus": 1, SALES_ORDER_FIELD: None})
 		duplicate.db_insert()
 		self.assertEqual([entry.name for entry in get_order_payments(order.name)], [capture])
 
@@ -2000,7 +2007,8 @@ class TestOrderRefunds(IntegrationTestCase):
 		)
 		duplicate.db_insert()
 		self.assertEqual(get_order_payments(order.name), [])
-		with self.assertRaisesRegex(frappe.ValidationError, "gateway receipt"):
+		# //// Neoffice — money tied to no order is refused first (refunds.require_no_loose_money), whatever receipt it is.
+		with self.assertRaisesRegex(frappe.ValidationError, "gateway receipt|tied to no order"):
 			create_refund_payment_entry(order.name)
 
 	def test_legacy_recovery_refuses_a_replacement_with_the_same_reference(self):
@@ -2027,7 +2035,10 @@ class TestOrderRefunds(IntegrationTestCase):
 		self.record_failed_payout(request, self.refunds_for(order)[0].name)
 		capture.reload().cancel()
 
-		with self.assertRaisesRegex(frappe.ValidationError, "no verified submitted replacement"):
+		# //// Neoffice — money tied to no order is refused first (refunds.require_no_loose_money), whatever receipt it is.
+		with self.assertRaisesRegex(
+			frappe.ValidationError, "no verified submitted replacement|tied to no order"
+		):
 			create_refund_payment_entry(order.name)
 
 		amendment = frappe.copy_doc(capture)
@@ -2040,7 +2051,9 @@ class TestOrderRefunds(IntegrationTestCase):
 			[row.name for row in get_order_payments(order.name, for_update=True)], [amendment.name]
 		)
 		self.assertTrue(get_sales_order_refund_status(order.name)["can_refund"])
-		self.assertTrue(create_refund_payment_entry(order.name))
+		# //// Neoffice — the amendment is money tied to no order: the shop reconciles it before anything goes back.
+		with self.assertRaisesRegex(frappe.ValidationError, "tied to no order"):
+			create_refund_payment_entry(order.name)
 
 	def test_a_recorded_capture_does_not_hide_a_second_legacy_capture(self):
 		order = self.make_paid_order(make_order_totalling(100))
@@ -2088,6 +2101,9 @@ class TestOrderRefunds(IntegrationTestCase):
 		).db_insert()
 
 	def test_retry_cleanup_sees_a_failed_payout_committed_after_its_snapshot(self):
+		# //// Neoffice — callbacks a test before this one left pending (its transaction control was off) are not run
+		# here: they would reach the real queue with that test's stand-ins.
+		frappe.db.after_rollback.reset()
 		frappe.db.rollback()
 		if frappe.db.db_type != "mariadb" or not frappe.db.sql(
 			"SHOW SESSION VARIABLES LIKE 'innodb_snapshot_isolation'"
@@ -2158,6 +2174,15 @@ class TestOrderRefunds(IntegrationTestCase):
 			self.assertEqual(status["refundable_amount"], 100)
 
 			gateway.refund_payment.side_effect = None
+			# //// Neoffice — the provider's yes is booked on the request, which saves with its gateway's profile found.
+			if not frappe.db.exists("Payment Gateway Profile", GATEWAY):
+				frappe.get_doc(
+					{
+						"doctype": "Payment Gateway Profile",
+						"name": GATEWAY,
+						"gateway_settings": "Mpesa Gateway Settings",
+					}
+				).db_insert()
 			# //// Neoffice — a refund is booked once the provider confirms it.
 			gateway.refund_payment.return_value = {"refund_id": "re_zz_retry", "status": "processed"}
 			create_refund_payment_entry(order.name)
