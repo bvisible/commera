@@ -1,1 +1,0 @@
-import{A as e,h as t}from"./context-D4QhsUIn.js";import{t as n}from"./translation-CLzI43y1.js";function r(e){return(e??0)<=0?{text:n(`Sold out`),tone:t.out}:{text:n(`{0} left`,[e]),tone:t.low}}var i=e=>(e??0)<=0?n(`Sold out`):String(e);function a(t,i){return e(t,i)===`in_stock`?n(`{0} in stock`,[t]):r(t).text}export{i as n,a as r,r as t};

@@ -1,0 +1,1 @@
+export{Rt as router}from"./app-CPvaQLb5.js";
