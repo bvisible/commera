@@ -916,7 +916,7 @@ def save_contact_details(quotation, address: dict):
 
 	# //// Neoffice — a cart opened by a user whose Contact the site never made (see core.get_or_create_user_contact).
 	if not quotation.contact_person:
-		quotation.contact_person = get_or_create_user_contact(quotation.contact_email)
+		quotation.contact_person = get_or_create_user_contact(quotation.contact_email, quotation.party_name)
 
 	# Locked: Frappe's User.on_update enqueues create_contact, which re-saves this Contact. Right after sign-up,
 	# that job saving between this load and the save below would fail the shopper's address step.

@@ -227,28 +227,39 @@ def get_user_by_email(email: str | None) -> str | None:
 
 # //// Neoffice — added function. Frappe 16 makes a user's Contact when the user is saved; our Frappe 15 only
 # //// updates a Contact that exists, so a colleague who joins a company's Customer has none and the address step
-# //// of the checkout had no Contact to fill. To remove once the fleet runs Frappe 16.
-def get_or_create_user_contact(email: str | None) -> str | None:
-	"""The Contact written on an email, made for the user of that email when the site has none."""
+# //// of the checkout had no Contact to fill. ERPNext then wants that Contact linked to the Customer of the cart,
+# //// which the colleague reaches as one of its portal users (the same link add_portal_user_after_linking_contacts
+# //// writes for the Contacts the site already has). To remove once the fleet runs Frappe 16.
+def get_or_create_user_contact(email: str | None, customer: str | None = None) -> str | None:
+	"""The Contact written on an email, made for the user of that email when the site has none, and linked to
+	the Customer the user is a portal user of."""
 	if not email:
 		return None
-	if contact_name := frappe.db.get_value("Contact", {"email_id": email}):
-		return contact_name
-	if not (user := get_user_by_email(email)):
-		return None
-	user_doc = frappe.get_cached_doc("User", user)
-	contact = frappe.new_doc("Contact")
-	contact.update(
-		{
-			"first_name": user_doc.first_name or email,
-			"last_name": user_doc.last_name,
-			"user": user,
-			"email_ids": [{"email_id": email, "is_primary": 1}],
-		}
-	)
-	contact.flags.ignore_mandatory = True
-	contact.insert(ignore_permissions=True, set_name=get_long_contact_name(contact))
-	return contact.name
+	# //// Neoffice — found first, made only for a user, then linked to the Customer the user is a portal user of.
+	user = get_user_by_email(email)
+	contact_name = frappe.db.get_value("Contact", {"email_id": email})
+	if not contact_name:
+		if not user:
+			return None
+		user_doc = frappe.get_cached_doc("User", user)
+		contact = frappe.new_doc("Contact")
+		contact.update(
+			{
+				"first_name": user_doc.first_name or email,
+				"last_name": user_doc.last_name,
+				"user": user,
+				"email_ids": [{"email_id": email, "is_primary": 1}],
+			}
+		)
+		contact.flags.ignore_mandatory = True
+		contact.insert(ignore_permissions=True, set_name=get_long_contact_name(contact))
+		contact_name = contact.name
+	if customer and user and frappe.db.exists("Portal User", {"parent": customer, "user": user}):
+		contact_doc = frappe.get_doc("Contact", contact_name, for_update=True)
+		if not contact_doc.has_link("Customer", customer):
+			contact_doc.append("links", {"link_doctype": "Customer", "link_name": customer})
+			contact_doc.save(ignore_permissions=True)
+	return contact_name
 
 
 def _create_party_for_user(user: str):
