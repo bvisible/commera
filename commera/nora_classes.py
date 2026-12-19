@@ -1,0 +1,298 @@
+# //// Neoffice — added file (no upstream equivalent)
+"""What Nora may do with each method of the merchant's dashboard: L read, A draft then click, B done then kept or undone, C click only, X never.
+A method added without a class turns tests/test_nora_classes.py red."""
+
+import ast
+import os
+
+# The dashboard's files that are not in `api/admin/`: key -> path under the package. Every file of `api/admin/` is a module
+# of its own, named by its stem, so a file added there is in scope at once.
+FIXED_MODULES = {
+	"api_orders": "api/orders.py",
+	"dashboard": "api/analytics_dashboard.py",
+	"returns": "api/return.py",
+	"variant_pricing": "api/variant_pricing.py",
+}
+
+# A method whose name starts so reads and writes nothing (checked by problems(), and by the test that plays them).
+READ_PREFIXES = (
+	"get_",
+	"list_",
+	"search_",
+	"preview_",
+	"download_",
+	"validate_",
+	"look_up_",
+	"find_",
+	"export_",
+)
+READ_NAMES = frozenset({"test_discount"})
+
+# What a read must never call (a direct call only: the test that plays the reads watches the writes the helpers make).
+WRITE_CALLS = frozenset(
+	{
+		"insert",
+		"save",
+		"submit",
+		"cancel",
+		"delete",
+		"delete_doc",
+		"set_value",
+		"db_set",
+		"db_insert",
+		"db_update",
+		"rename_doc",
+		"sendmail",
+		"enqueue",
+		"commit",
+		"run_method",
+	}
+)
+
+# "<module>.<method>" -> class, for everything that is not a plain read. An explicit entry wins over the name rule.
+CLASSES = {
+	# A: Nora does the first half; the merchant's click does the second. What she prepares is a draft nobody sees yet (a discount that is not switched on,
+	# a parcel in preparation, a quotation not sent, a theme not published) and it goes live on the merchant's click.
+	"b2b.revise_quote": "A",
+	"b2b.save_quote_pricing": "A",
+	"builder_theme.create_theme": "A",
+	"catalog.create_product": "A",
+	"discounts.save_discount": "A",
+	"erpnext_import.start_erpnext_import": "A",
+	"fulfilment.add_to_package": "A",
+	"fulfilment.mark_processing": "A",
+	"fulfilment.remove_from_package": "A",
+	"fulfilment.split_package": "A",
+	"fulfilment.unpack_package": "A",
+	"imports.run_import": "A",
+	"theme.create_builder_theme": "A",
+	"theme_layout.save_draft": "A",
+	# B: Nora does it, the merchant sees a card and keeps it or undoes it afterwards (the card says so when a change cannot be taken back).
+	"ai_agents.save_ai_agent_settings": "B",
+	"analytics.save_analytics_settings": "B",
+	"b2b.decline_quote": "B",
+	"b2b.save_customer_b2b": "B",
+	"b2b.send_quote": "B",
+	"builder_theme.make_theme_live": "B",
+	"builder_theme.publish_theme": "B",
+	"catalog.add_attribute_value": "B",
+	"catalog.add_product_images": "B",
+	"catalog.add_products_to_collection": "B",
+	"catalog.clear_swatch": "B",
+	"catalog.create_attribute": "B",
+	"catalog.create_category": "B",
+	"catalog.create_collection": "B",
+	"catalog.delete_collection": "B",
+	"catalog.move_product_image": "B",
+	"catalog.receive_product_stock": "B",
+	"catalog.remove_product_image": "B",
+	"catalog.remove_products_from_collection": "B",
+	"catalog.rename_attribute_value": "B",
+	"catalog.rename_collection": "B",
+	"catalog.save_all_variant_values": "B",
+	"catalog.save_product_options": "B",
+	"catalog.save_product_prices": "B",
+	"catalog.set_attribute_kind": "B",
+	"catalog.set_product_published": "B",
+	"catalog.set_restock_level": "B",
+	"catalog.set_swatch": "B",
+	"catalog.set_variant_price": "B",
+	"catalog.set_variant_published": "B",
+	"catalog.update_product": "B",
+	"collection_listing.save_settings": "B",
+	"customer_emails.send_test_email": "B",
+	"customer_emails.set_email_enabled": "B",
+	"customer_emails.set_email_template": "B",
+	"customers.save_customer_note": "B",
+	"delivery_options.delete_delivery_option": "B",
+	"delivery_options.delete_shipping_rule_row": "B",
+	"delivery_options.save_delivery_option": "B",
+	"delivery_options.save_shipping_rule_row": "B",
+	"delivery_options.toggle_delivery_option": "B",
+	"discounts.create_codes": "B",
+	"discounts.delete_discount": "B",
+	"erpnext_import.publish_imported_products": "B",
+	"fulfilment.cancel_package_fulfilment": "B",
+	"fulfilment.fulfil_items": "B",
+	"fulfilment.hold_package": "B",
+	"fulfilment.mark_package_delivered": "B",
+	"fulfilment.mark_package_fulfilled": "B",
+	"fulfilment.mark_package_not_delivered": "B",
+	"fulfilment.record_label_printed": "B",
+	"fulfilment.release_package_hold": "B",
+	"fulfilment.set_package_tracking": "B",
+	"home.set_storefront_published": "B",
+	"imports.match_import_images": "B",
+	"imports.publish_imported_products": "B",
+	"inventory.receive_stock": "B",
+	"inventory.set_stock": "B",
+	"language.set_language": "B",
+	"markets.create_market": "B",
+	"markets.delete_market": "B",
+	"markets.update_market": "B",
+	"menus.add_node": "B",
+	"menus.create_menu": "B",
+	"menus.delete_menu": "B",
+	"menus.delete_node": "B",
+	"menus.move_node": "B",
+	"menus.rename_menu": "B",
+	"menus.set_menu_type": "B",
+	"menus.set_visibility": "B",
+	"menus.update_node": "B",
+	"onboarding.complete_onboarding": "B",
+	"onboarding.save_brand": "B",
+	"onboarding.save_profile": "B",
+	"onboarding.start_store_setup": "B",
+	"orders.confirm_order": "B",
+	"orders.fulfil_order": "B",
+	"pages.delete_page": "B",
+	"pages.save_page": "B",
+	"plugins.save_plugin_setting": "B",
+	"plugins.set_storefront_enabled": "B",
+	"reviews.save_reply": "B",
+	"reviews.set_published": "B",
+	"sample_products.load_sample_products": "B",
+	"sample_products.remove_sample_products": "B",
+	"settings.install_demo_data": "B",
+	"settings.save_advanced_settings": "B",
+	"settings.save_pickup_address": "B",
+	"settings.save_profile": "B",
+	"settings.save_store_pickup": "B",
+	"settings.save_store_settings": "B",
+	"settings.save_tab_settings": "B",
+	"settings.save_warehouse_pickup": "B",
+	"stock_sources.delete_stock_source": "B",
+	"stock_sources.save_product_stock_sources": "B",
+	"stock_sources.save_stock_source": "B",
+	"stock_sources.save_stock_switches": "B",
+	"storefront_languages.add_storefront_language": "B",
+	"storefront_languages.move_storefront_language": "B",
+	"storefront_languages.remove_storefront_language": "B",
+	"storefront_languages.set_default_storefront_language": "B",
+	"storefront_languages.set_storefront_language_published": "B",
+	"taxes.save_company_gst_address": "B",
+	"taxes.save_tax_settings": "B",
+	"theme.activate_theme": "B",
+	"theme.save_theme_settings": "B",
+	"theme_layout.discard": "B",
+	"theme_layout.publish": "B",
+	"theme_layout.save_thumbnail": "B",
+	"translations.import_translations": "B",
+	"translations.save_translations": "B",
+	"variant_pricing.set_variant_prices": "B",
+	"webhooks.create_webhook": "B",
+	"webhooks.delete_webhook": "B",
+	"webhooks.replay": "B",
+	"webhooks.retry_failed": "B",
+	"webhooks.send_test": "B",
+	"webhooks.update_webhook": "B",
+	# C: Nora prepares it and moves nothing: money, goods, a cancelled order, a deleted product. The merchant's own click does it, with his rights.
+	"api_orders.cancel_order": "C",
+	"api_orders.create_refund_payment_entry": "C",
+	"catalog.delete_product": "C",
+	"fulfilment.record_payment": "C",
+	"returns.return_items": "C",
+	# X: Nora never does it and never names it: secrets, payment and shipping integrations, a plugin's commands, a webhook's secret.
+	"payments.get_payment_integrations": "X",
+	"payments.save_payment_integration": "X",
+	"payments.test_payment_integration": "X",
+	"plugins.run_command": "X",
+	"plugins.run_record_action": "X",
+	"shipping.get_shipping_integrations": "X",
+	"shipping.save_shipping_integration": "X",
+	"webhooks.reveal_secret": "X",
+	"webhooks.rotate_secret": "X",
+}
+
+
+def package_dir() -> str:
+	return os.path.dirname(os.path.abspath(__file__))
+
+
+def module_files(root: str | None = None) -> dict[str, str]:
+	"""module key -> path of its file under the package, the admin files by their stem."""
+	root = root or package_dir()
+	files = dict(FIXED_MODULES)
+	admin = os.path.join(root, "api", "admin")
+	for name in sorted(os.listdir(admin)):
+		if name.endswith(".py") and not name.startswith("_"):
+			files[name[:-3]] = f"api/admin/{name}"
+	return files
+
+
+def _is_whitelisted_without_guest(node: ast.FunctionDef) -> bool:
+	for decorator in node.decorator_list:
+		target = decorator.func if isinstance(decorator, ast.Call) else decorator
+		if getattr(target, "attr", getattr(target, "id", "")) != "whitelist":
+			continue
+		if isinstance(decorator, ast.Call):
+			for keyword in decorator.keywords:
+				if keyword.arg == "allow_guest":
+					try:
+						if ast.literal_eval(keyword.value):
+							return False
+					except ValueError:
+						pass
+		return True
+	return False
+
+
+def functions(root: str | None = None) -> dict[str, ast.FunctionDef]:
+	"""'<module>.<method>' -> the function, for every whitelisted method of the dashboard that guests cannot call."""
+	root = root or package_dir()
+	found = {}
+	for key, rel in module_files(root).items():
+		with open(os.path.join(root, rel), encoding="utf-8") as handle:
+			tree = ast.parse(handle.read())
+		for node in tree.body:
+			if isinstance(node, ast.FunctionDef) and _is_whitelisted_without_guest(node):
+				found[f"{key}.{node.name}"] = node
+	return found
+
+
+def classify(method_key: str) -> str | None:
+	"""L, A, B, C or X for '<module>.<method>'; None when nobody has placed it."""
+	if method_key in CLASSES:
+		return CLASSES[method_key]
+	name = method_key.split(".", 1)[1]
+	if name.startswith(READ_PREFIXES) or name in READ_NAMES:
+		return "L"
+	return None
+
+
+def dotted_path(method_key: str, root: str | None = None) -> str:
+	"""The path frappe.get_attr takes for '<module>.<method>'."""
+	key, name = method_key.split(".", 1)
+	rel = module_files(root)[key]
+	return "commera." + rel[: -len(".py")].replace("/", ".") + "." + name
+
+
+def _calls_a_write(node: ast.FunctionDef) -> list[str]:
+	names = set()
+	for child in ast.walk(node):
+		if isinstance(child, ast.Call):
+			target = child.func
+			name = getattr(target, "attr", getattr(target, "id", ""))
+			if name in WRITE_CALLS:
+				names.add(name)
+	return sorted(names)
+
+
+def problems(root: str | None = None) -> list[str]:
+	"""Everything that keeps the table from describing the code: empty when it does."""
+	found = functions(root)
+	out = []
+	for key in sorted(found):
+		cls = classify(key)
+		if cls is None:
+			out.append(f"{key}: no class (add it to CLASSES in commera/nora_classes.py)")
+		elif cls == "L":
+			writes = _calls_a_write(found[key])
+			if writes:
+				out.append(f"{key}: read by its name, but it calls {', '.join(writes)}")
+	for key, cls in sorted(CLASSES.items()):
+		if key not in found:
+			out.append(f"{key}: classified {cls}, but no such whitelisted method")
+		if cls not in ("A", "B", "C", "X"):
+			out.append(f"{key}: class {cls!r} is not A, B, C or X")
+	return out

@@ -1,0 +1,85 @@
+# //// Neoffice — added file (no upstream equivalent): the table of what Nora may do with each dashboard method.
+import os
+import shutil
+import tempfile
+import unittest
+
+from commera import nora_classes
+
+
+def _write(root, rel, text):
+	path = os.path.join(root, rel)
+	os.makedirs(os.path.dirname(path), exist_ok=True)
+	with open(path, "w", encoding="utf-8") as handle:
+		handle.write(text)
+
+
+class TestNoraClasses(unittest.TestCase):
+	def test_every_dashboard_method_has_a_class_and_every_class_has_its_method(self):
+		self.assertEqual(nora_classes.problems(), [])
+
+	def test_a_method_added_without_a_class_is_named_in_the_report(self):
+		root = tempfile.mkdtemp()
+		self.addCleanup(shutil.rmtree, root, True)
+		for rel in nora_classes.FIXED_MODULES.values():
+			_write(root, rel, "")
+		_write(
+			root,
+			"api/admin/shop_extras.py",
+			"import frappe\n"
+			"@frappe.whitelist()\n"
+			"def archive_everything():\n"
+			"\treturn 1\n"
+			"@frappe.whitelist()\n"
+			"def get_something(name):\n"
+			"\tfrappe.get_doc('Item', name).save()\n"
+			"@frappe.whitelist(allow_guest=True)\n"
+			"def anyone_may_call_this():\n"
+			"\treturn 1\n"
+			"def not_whitelisted():\n"
+			"\treturn 1\n",
+		)
+		report = nora_classes.problems(root)
+		self.assertIn(
+			"shop_extras.archive_everything: no class (add it to CLASSES in commera/nora_classes.py)", report
+		)
+		self.assertIn("shop_extras.get_something: read by its name, but it calls save", report)
+		self.assertFalse(
+			[line for line in report if "anyone_may_call_this" in line or "not_whitelisted" in line]
+		)
+
+	def test_a_class_that_names_no_method_is_reported(self):
+		saved = dict(nora_classes.CLASSES)
+		self.addCleanup(lambda: (nora_classes.CLASSES.clear(), nora_classes.CLASSES.update(saved)))
+		nora_classes.CLASSES["discounts.no_such_method"] = "B"
+		self.assertIn(
+			"discounts.no_such_method: classified B, but no such whitelisted method", nora_classes.problems()
+		)
+
+	def test_a_read_by_its_name_is_L_and_an_explicit_class_wins(self):
+		self.assertEqual(nora_classes.classify("catalog.get_product"), "L")
+		self.assertEqual(nora_classes.classify("payments.get_payment_integrations"), "X")
+		self.assertEqual(nora_classes.classify("discounts.save_discount"), "A")
+		self.assertEqual(nora_classes.classify("fulfilment.record_payment"), "C")
+		self.assertIsNone(nora_classes.classify("catalog.archive_everything"))
+
+	def test_the_five_methods_that_move_money_or_goods_wait_for_the_merchant(self):
+		self.assertEqual(
+			sorted(key for key, cls in nora_classes.CLASSES.items() if cls == "C"),
+			[
+				"api_orders.cancel_order",
+				"api_orders.create_refund_payment_entry",
+				"catalog.delete_product",
+				"fulfilment.record_payment",
+				"returns.return_items",
+			],
+		)
+
+	def test_the_dotted_path_is_the_one_frappe_calls(self):
+		self.assertEqual(
+			nora_classes.dotted_path("discounts.save_discount"), "commera.api.admin.discounts.save_discount"
+		)
+		self.assertEqual(nora_classes.dotted_path("returns.return_items"), "commera.api.return.return_items")
+		self.assertEqual(
+			nora_classes.dotted_path("dashboard.get_overview"), "commera.api.analytics_dashboard.get_overview"
+		)
