@@ -1,5 +1,6 @@
 // //// Neoffice — added file (no upstream equivalent): how the dashboard opens Nora's Quick Chat and sends her starters.
 import assert from 'node:assert/strict'
+import { readFileSync } from 'node:fs'
 import { afterEach, test } from 'node:test'
 import { NORA_STARTERS, openNora } from '../../src/data/nora.js'
 
@@ -54,4 +55,11 @@ test('the three starters carry a label and an ordinary sentence, never a command
     assert.ok(starter.label && starter.prompt, starter.id)
     assert.ok(!/^[/!]/.test(starter.prompt), `${starter.id} is a sentence Nora reads, not a command`)
   }
+})
+
+test('the orb component binds its image paths: a literal /assets path in a template fails the frontend build', () => {
+  const source = readFileSync(new URL('../../src/components/NoraIcon.vue', import.meta.url), 'utf8')
+  assert.ok(!/\s(src|srcset)="\//.test(source), 'a literal path would be resolved by the bundler as a module')
+  assert.match(source, /:srcset="/)
+  assert.match(source, /:src="/)
 })
