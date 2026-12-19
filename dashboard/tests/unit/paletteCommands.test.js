@@ -1,7 +1,8 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { readFileSync } from 'node:fs'
-import { CREATE_COMMANDS, EXTRA_DESTINATIONS, NORA_COMMANDS, navigationCommands } from '../../src/ia/commands.js' //// Neoffice — Nora's rows
+//// Neoffice — the Nora rows left the palette with it: the shell's bar carries her
+import { CREATE_COMMANDS, EXTRA_DESTINATIONS, navigationCommands } from '../../src/ia/commands.js'
 import { CORE_SECTIONS } from '../../src/ia/navItems.js'
 
 const commands = navigationCommands(CORE_SECTIONS)
@@ -97,15 +98,4 @@ test('the old page addresses, the sidebar and "add new info page" lead to the si
   assert.ok(commandTargets.includes('/storefront/site/pages'))
   assert.ok(!commandTargets.includes('/storefront/pages'))
 })
-
-//// Neoffice — Nora's rows in the palette.
-test('Nora rows run, draw her orb, answer to her name and share no id with the other commands', () => {
-  const ids = [...commands, ...CREATE_COMMANDS, ...NORA_COMMANDS].map((command) => command.id)
-  assert.equal(new Set(ids).size, ids.length)
-  assert.ok(NORA_COMMANDS.length >= 4, 'the chat itself and her three starters')
-  for (const command of NORA_COMMANDS) {
-    assert.equal(typeof command.run, 'function', command.id)
-    assert.equal(command.orb, true, command.id)
-    assert.ok(command.keywords.includes('nora'), command.id)
-  }
-})
+//// Neoffice — the test of the Nora rows went with NORA_COMMANDS

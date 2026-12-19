@@ -25150,3 +25150,11 @@ msgstr "Planifier un réassort"
 #: dashboard/src/data/nora.js:16
 msgid "Plan a restock of my low-stock products"
 msgstr "Planifie un réassort de mes produits dont le stock est bas"
+
+#: dashboard/src/data/shellProvider.js:90
+msgid "In Commera"
+msgstr "Dans Commera"
+
+#: dashboard/src/components/ShellSearch.vue:95
+msgid "Search could not open. Reload the page and try again."
+msgstr "La recherche n'a pas pu s'ouvrir. Rechargez la page et réessayez."

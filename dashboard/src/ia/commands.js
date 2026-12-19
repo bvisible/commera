@@ -1,6 +1,5 @@
 import { openAddProduct } from '../data/addProduct.js'
 import { bootValue } from '../data/boot.js' // //// Neoffice — the Categories page
-import { NORA_NAME, NORA_STARTERS, openNora } from '../data/nora.js' //// Neoffice — Nora's rows
 import { __ } from '../data/translation.js'
 import { createRoute } from '../utils/useCreateQuery.js'
 import { openSettings } from './settingsRoute.js'
@@ -41,14 +40,3 @@ export const CREATE_COMMANDS = [
   { id: 'new-theme', label: __('Add new theme'), keywords: ['design', 'builder', 'template'], to: createRoute('/storefront/theme') },
   { id: 'new-language', label: __('Add new language'), keywords: ['translation', 'locale', 'arabic', 'rtl'], run: () => openSettings('languages') },
 ].map((command) => ({ icon: 'lucide-plus', ...command, keywords: [...CREATE_KEYWORDS, ...command.keywords] }))
-
-//// Neoffice — Nora's rows in the palette: her chat, then her starters, which she reads as ordinary sentences.
-export const NORA_COMMANDS = [
-  { id: 'nora-open', label: __('Ask Nora'), keywords: ['assistant', 'help', 'chat'], run: () => openNora() },
-  ...NORA_STARTERS.map((starter) => ({
-    id: `nora-${starter.id}`,
-    label: starter.label,
-    keywords: ['assistant', 'ask'],
-    run: () => openNora(starter.prompt),
-  })),
-].map((command) => ({ orb: true, ...command, keywords: [NORA_NAME.toLowerCase(), ...command.keywords] }))

@@ -27240,3 +27240,11 @@ msgstr "Pianifica un rifornimento dei miei prodotti con scorta bassa"
 #: dashboard/src/data/nora.js:13
 msgid "Where are my parcels at?"
 msgstr "Dove sono i miei pacchi?"
+
+#: dashboard/src/data/shellProvider.js:90
+msgid "In Commera"
+msgstr "In Commera"
+
+#: dashboard/src/components/ShellSearch.vue:95
+msgid "Search could not open. Reload the page and try again."
+msgstr "Impossibile aprire la ricerca. Ricarichi la pagina e riprovi."

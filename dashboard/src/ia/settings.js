@@ -18,7 +18,8 @@ export function onSettingsClose(reset) {
   )
 }
 
-// Single source of truth for AppSettingsDialog sidebar nav, router validation, and SearchPalette.
+// Single source of truth for AppSettingsDialog sidebar nav, router validation, and the search bar.
+//// Neoffice — the palette is gone: the search is the shell's bar (ShellSearch.vue)
 export const SETTINGS_TABS = [
   {
     value: 'general',

@@ -36,7 +36,6 @@ const SCREENS_WITH_CENTIMES = [
   'pages/Products.vue',
   'pages/Discounts.vue',
   'pages/OrderDetail.vue',
-  'components/SearchPalette.vue',
   'components/discounts/DiscountSummary.vue',
   'components/settings/ShippingRuleTable.vue',
   'data/deliveryOptions.js',
@@ -53,8 +52,8 @@ for (const file of SCREENS_WITH_CENTIMES) {
   })
 }
 
-test('a price or a price range in the products list and in the search keeps its centimes', () => {
-  for (const file of ['pages/Products.vue', 'components/SearchPalette.vue']) {
+test('a price or a price range in the products list keeps its centimes', () => {
+  for (const file of ['pages/Products.vue']) {
     const { priceRange } = moneyFunctionsOf(file)
 
     assert.equal(priceRange(19.9, 19.9), 'CHF19.90')

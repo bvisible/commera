@@ -55,7 +55,8 @@ function renderApp({ fullscreen = false, arriving = false, failed = false, route
     },
     AppShell: shellStub('desktop-shell'),
     AppSettingsDialog: nothing,
-    SearchPalette: nothing,
+    //// Neoffice — the search is the shell's bar
+    ShellSearch: nothing,
     ImportDialog: nothing,
     AddProductDialog: nothing,
     AppearanceDialog: nothing,

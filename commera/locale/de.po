@@ -27188,3 +27188,11 @@ msgstr "Plane eine Nachbestellung für meine Produkte mit niedrigem Lagerbestand
 #: dashboard/src/data/nora.js:13
 msgid "Where are my parcels at?"
 msgstr "Wo sind meine Pakete?"
+
+#: dashboard/src/data/shellProvider.js:90
+msgid "In Commera"
+msgstr "In Commera"
+
+#: dashboard/src/components/ShellSearch.vue:95
+msgid "Search could not open. Reload the page and try again."
+msgstr "Die Suche konnte nicht geöffnet werden. Laden Sie die Seite neu und versuchen Sie es erneut."

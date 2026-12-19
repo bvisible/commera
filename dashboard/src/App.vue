@@ -13,7 +13,7 @@ import { isFullscreenAt, useIsMobile } from './utils/useIsMobile'
 import AppShell from './components/AppShell.vue'
 import PageLoadError from './components/PageLoadError.vue'
 import AppSettingsDialog from './components/settings/AppSettingsDialog.vue'
-import SearchPalette from './components/SearchPalette.vue'
+import ShellSearch from './components/ShellSearch.vue' //// Neoffice — the search is the shell's bar (Nora's), not upstream's palette
 import ImportDialog from './components/import/ImportDialog.vue'
 import AddProductDialog from './components/AddProductDialog.vue'
 import AppearanceDialog from './components/AppearanceDialog.vue'
@@ -97,7 +97,8 @@ provide(routeLocationKey, shallowReactive(injectedRoute))
     <template v-if="isAdmin">
       <template v-if="!onboardingOpen">
         <AppSettingsDialog />
-        <SearchPalette />
+        <!-- //// Neoffice — the shell's search bar replaces the palette -->
+        <ShellSearch />
       </template>
       <ImportDialog />
       <AddProductDialog v-if="canAddProducts" />

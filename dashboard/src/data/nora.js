@@ -1,5 +1,5 @@
-//// Neoffice — added file (no upstream equivalent): the dashboard's way into Nora's Quick Chat, the one the shared chrome
-//// carries; her starters are sent in it as ordinary sentences, never through a route of their own.
+//// Neoffice — added file (no upstream equivalent): the dashboard's way to Nora, in the shell's search bar (nora_shell_bar.js);
+//// her starters are sent in it as ordinary sentences, never through a route of their own.
 import { __ } from './translation.js'
 
 export const NORA_NAME = 'Nora'
@@ -30,9 +30,8 @@ function chatWhenLoaded() {
   })
 }
 
-// The rows the merchant has ticked on a list page (the orders to ship): told to the chat as facts, so « ces commandes » is
-// five names Nora reads and never a guess. Kept here too, because the chat module loads only when the orb is first used:
-// the rows ticked before that are told to it as it opens. A page that leaves, or an emptied list, takes them back.
+// The rows ticked on a list page (the orders to ship), told to the chat as facts: « ces commandes » is names, never a guess.
+// Kept here too: the chat loads only when asked, and takes the rows ticked before as it opens. A left page takes them back.
 let ticked = null
 
 export function declareSelection(doctype, names) {
@@ -48,25 +47,38 @@ function tellSelection(chat) {
   if (ticked) chat.setSelection?.(ticked.doctype, ticked.names)
 }
 
-// Opens the chat, and sends `prompt` in it when there is one. The first time, the chrome's own orb button loads the chat
-// module and opens it; the sentence follows once the module is there.
+// What the bar asks of the page when it needs the conversation and has not got it: the chrome's own orb loads the chat
+// module (the whole chat, the bar included) and the call waits for it.
+export function loadChatByPill() {
+  const chat = quickChat()
+  if (chat) return Promise.resolve(chat)
+  const orb = globalThis.document?.querySelector('.nc-nora')
+  if (!orb) {
+    console.warn('Nora: the Quick Chat is not loaded and the chrome has no Nora button to load it')
+    return Promise.resolve(undefined)
+  }
+  orb.click()
+  return chatWhenLoaded()
+}
+
+// Opens Nora in the shell's search bar, and sends `prompt` in it when there is one. The bar fetches the conversation by
+// the chrome's orb the first time; the sentence follows once it is there.
 export function openNora(prompt) {
   const chat = quickChat()
   if (chat) {
     tellSelection(chat)
     return prompt ? chat.ask(prompt) : chat.show()
   }
-  const orb = globalThis.document?.querySelector('.nc-nora')
-  if (!orb) {
+  const bar = globalThis.nora?.shell_bar
+  if (bar) return bar.open({ mode: 'talk', prompt })
+  if (!globalThis.document?.querySelector('.nc-nora')) {
     console.warn('Nora: the Quick Chat is not loaded and the chrome has no Nora button to load it')
     return undefined
   }
-  orb.click()
-  if (!prompt) return undefined
-  return chatWhenLoaded().then((loaded) => {
+  return loadChatByPill().then((loaded) => {
     if (loaded) {
       tellSelection(loaded)
-      loaded.ask(prompt)
+      if (prompt) loaded.ask(prompt)
     } else console.warn('Nora: the Quick Chat did not load, so the sentence was not sent')
   })
 }
