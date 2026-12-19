@@ -1,0 +1,1 @@
+export{Lt as router}from"./app-DCboBAuY.js";
