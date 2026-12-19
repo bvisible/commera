@@ -28809,3 +28809,27 @@ msgstr ""
 msgid "“{0}” is too long for this product. Use {1} characters or fewer."
 msgstr ""
 
+#: dashboard/src/components/SearchPalette.vue:48
+#: dashboard/src/ia/commands.js:47
+msgid "Ask Nora"
+msgstr ""
+
+#: dashboard/src/data/nora.js:12
+msgid "Create a discount for me"
+msgstr ""
+
+#: dashboard/src/data/nora.js:13
+msgid "Orders to ship"
+msgstr ""
+
+#: dashboard/src/data/nora.js:14
+msgid "Plan a restock"
+msgstr ""
+
+#: dashboard/src/data/nora.js:14
+msgid "Plan a restock of my low-stock products"
+msgstr ""
+
+#: dashboard/src/data/nora.js:13
+msgid "Where are my parcels at?"
+msgstr ""

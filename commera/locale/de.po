@@ -27167,3 +27167,24 @@ msgstr "optional"
 #, fuzzy, python-brace-format
 msgid "Total {0}"
 msgstr "Total {0}"
+
+#: dashboard/src/components/SearchPalette.vue:48
+#: dashboard/src/ia/commands.js:47
+msgid "Ask Nora"
+msgstr "Nora fragen"
+
+#: dashboard/src/data/nora.js:12
+msgid "Create a discount for me"
+msgstr "Erstelle mir einen Rabatt"
+
+#: dashboard/src/data/nora.js:14
+msgid "Plan a restock"
+msgstr "Nachbestellung planen"
+
+#: dashboard/src/data/nora.js:14
+msgid "Plan a restock of my low-stock products"
+msgstr "Plane eine Nachbestellung für meine Produkte mit niedrigem Lagerbestand"
+
+#: dashboard/src/data/nora.js:13
+msgid "Where are my parcels at?"
+msgstr "Wo sind meine Pakete?"

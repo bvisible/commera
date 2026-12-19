@@ -27219,3 +27219,24 @@ msgstr "HSN {0}"
 #, fuzzy, python-brace-format
 msgid "PO {0}"
 msgstr "PO {0}"
+
+#: dashboard/src/components/SearchPalette.vue:48
+#: dashboard/src/ia/commands.js:47
+msgid "Ask Nora"
+msgstr "Chiedere a Nora"
+
+#: dashboard/src/data/nora.js:12
+msgid "Create a discount for me"
+msgstr "Fammi uno sconto"
+
+#: dashboard/src/data/nora.js:14
+msgid "Plan a restock"
+msgstr "Pianificare un rifornimento"
+
+#: dashboard/src/data/nora.js:14
+msgid "Plan a restock of my low-stock products"
+msgstr "Pianifica un rifornimento dei miei prodotti con scorta bassa"
+
+#: dashboard/src/data/nora.js:13
+msgid "Where are my parcels at?"
+msgstr "Dove sono i miei pacchi?"

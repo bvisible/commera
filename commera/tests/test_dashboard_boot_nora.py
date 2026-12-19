@@ -45,11 +45,13 @@ class TestDashboardNoraEntry(IntegrationTestCase):
 		self.assertFalse(self.can_use_nora(STORE_ADMIN, active=False))
 
 	def test_the_boot_carries_the_flag_the_sidebar_reads(self):
-		others = [app for app in frappe.get_installed_apps() if app != "nora"]
-		with (
-			self.set_user(STORE_ADMIN),
-			patch.object(frappe.db, "commit"),
-			patch.object(frappe, "get_installed_apps", return_value=[*others, "nora"]),
-			patch("commera.dormant.is_active", return_value=True),
-		):
-			self.assertIs(dashboard.get_boot().can_use_nora, True)
+		# The answer of can_use_nora is the boot's flag, whatever it says: patched whole, so that a site without the nora
+		# app on its path (the CI of this app) never has frappe look for its hooks.
+		for answer in (True, False):
+			with (
+				self.subTest(answer=answer),
+				self.set_user(STORE_ADMIN),
+				patch.object(frappe.db, "commit"),
+				patch.object(dashboard, "can_use_nora", return_value=answer),
+			):
+				self.assertIs(dashboard.get_boot().can_use_nora, answer)
