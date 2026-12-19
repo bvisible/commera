@@ -38,6 +38,9 @@ let ticked = null
 export function declareSelection(doctype, names) {
   const list = Array.isArray(names) ? [...names] : []
   ticked = list.length ? { doctype, names: list } : null
+  // Left on the page too: the orb of the chrome loads the chat only when the merchant asks, after the rows were ticked,
+  // and a chat that did not exist then reads them here (nora_quick_chat.js, _publishedSelection).
+  globalThis.neoPageSelection = ticked
   quickChat()?.setSelection?.(doctype, list)
 }
 

@@ -109,3 +109,11 @@ test('rows taken back are not told again, and a chat without the selection door 
   openNora()
   assert.deepEqual(calls, [['show'], ['show']])
 })
+
+test('the ticked rows are left on the page for a chat that does not exist yet, and taken back with the list', () => {
+  globalThis.frappe = { ui: {} } // no chat loaded: the orb loads it only when the merchant asks
+  declareSelection('Sales Order', ['SO-1', 'SO-2'])
+  assert.deepEqual(globalThis.neoPageSelection, { doctype: 'Sales Order', names: ['SO-1', 'SO-2'] })
+  declareSelection('Sales Order', [])
+  assert.equal(globalThis.neoPageSelection, null)
+})
