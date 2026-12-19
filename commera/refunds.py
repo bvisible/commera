@@ -484,15 +484,17 @@ def get_loose_payments(order) -> list:
 	return [row for row in rows if abs(row.amount) > CENT]
 
 
-def note_freed_money(order_id: str):
+def note_freed_money(order_id: str) -> float:
 	"""Before the order's cancel: what an entry of several orders, or of none, holds for this one is about to be
-	freed from it, and stays this order's. Kept on the entry, so that it is not taken for another order's."""
+	freed from it, and stays this order's. Kept on the entry, so that it is not taken for another order's.
+	Returns what is freed: money that leaves the order's reach with its cancel."""
 	filters = {
 		"reference_doctype": "Sales Order",
 		"reference_name": order_id,
 		"docstatus": 1,
 		"allocated_amount": [">", 0],
 	}
+	left_reach = 0.0
 	for row in frappe.get_all(
 		"Payment Entry Reference", filters=filters, fields=["parent", "allocated_amount"]
 	):
@@ -501,6 +503,8 @@ def note_freed_money(order_id: str):
 		if entry.get(SALES_ORDER_FIELD) != order_id:
 			freed = flt(entry.get(FREED_AMOUNT_FIELD)) + flt(row.allocated_amount)
 			frappe.db.set_value("Payment Entry", row.parent, FREED_AMOUNT_FIELD, freed, update_modified=False)
+			left_reach += flt(row.allocated_amount)
+	return left_reach
 
 
 def get_loose_journals(order) -> list:

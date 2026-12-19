@@ -122,8 +122,13 @@ def cancel_held_order(order_id: str):  # //// Neoffice — upstream's cancel_ord
 		cancelling = True
 		# Ownership is checked above. ERPNext's get_item_details checks Item permission directly on
 		# submit, which a shopper lacks and ignore_permissions does not reach.
+		# //// Neoffice — the whole of the order's money, said before the cancel: a transfer that paid several orders
+		# loses this order's part with it, and what is out of the order's reach goes back at once (see below).
+		whole = get_the_whole_of_its_money(order_id) if money else 0.0
 		with system_user_session():
-			refunds.note_freed_money(order_id)  # //// Neoffice — what the cancel detaches stays this order's
+			left_reach = refunds.note_freed_money(
+				order_id
+			)  # //// Neoffice — what the cancel detaches stays this order's
 			order_doc.flags.commera_cancel = True  # //// Neoffice — voids its Payment Request (refunds.py)
 			if order_doc.docstatus == 1:
 				order_doc.cancel()
@@ -138,10 +143,17 @@ def cancel_held_order(order_id: str):  # //// Neoffice — upstream's cancel_ord
 		# //// Neoffice — what a provider gave back is booked as paid out at once. Money nobody has sent back (a
 		# transfer, cash) stays this order's, for the merchant to give back once it is sent: unless the cancel took
 		# a part of it out of the order's reach (a transfer that paid several orders).
-		if money and (provider_refund or not keeps_its_money(order_id, money)):
+		# //// Neoffice — a part of the order's money left its reach with the cancel (a transfer that paid several
+		# orders): all of the order's money goes back at once, as it did before the receipts were read one by one.
+		out_of_reach = bool(money and left_reach > refunds.CENT and not provider_refund)
+		if money and (provider_refund or out_of_reach or not keeps_its_money(order_id, money)):
 			# //// Neoffice — the payout carries the locked gateway requests, so a failed one is cancelled first.
 			submit_refund_payment_entry(
-				order_id, *money, provider_refund=provider_refund, gateway_requests=gateway_requests[2]
+				order_id,
+				money[0],
+				max(money[1], whole) if out_of_reach else money[1],  # //// Neoffice
+				provider_refund=provider_refund,
+				gateway_requests=gateway_requests[2],
 			)
 	except Exception as error:
 		# A refusal from the order's own cancel (an app's before_cancel) is meant for the user, not a bug.
@@ -160,6 +172,16 @@ def validate_can_cancel(order_doc):
 	):
 		frappe.throw(_("Order already closed!"))
 	validate_shop_can_cancel(order_doc)
+
+
+# //// Neoffice — everything the order holds, in the receipt's currency: what a cancel gives back when a part of it
+# leaves the order's reach, where the status offers one receipt's worth at a time.
+def get_the_whole_of_its_money(order_id: str) -> float:
+	with latest_committed_reads():
+		status = get_refund_status(order_id)
+	if not status["can_refund"]:
+		return 0.0
+	return flt(status["remaining_captured"]) * flt(status["receipt_conversion"] or 1)
 
 
 # //// Neoffice — what a cancel gives back: the whole of the order's money, or nothing when nobody has paid it.

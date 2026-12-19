@@ -11,6 +11,17 @@ from commera.shop_themes.tests import test_commera_standard_catalog
 from commera.shop_themes.theme_resolver import load_page_controller
 
 DETAIL_TEMPLATE = "pages/account/orders/detail.html"
+# //// Neoffice — what the reviews of a product nobody reviewed come to.
+NO_REVIEWS = {
+	"reviews": [],
+	"total": 0,
+	"average_rating": 0.0,
+	"review_count": 0,
+	"histogram": {},
+	"my_review": None,
+	"has_reviewed": False,
+	"can_review": False,
+}
 
 
 class IntegrationTestCommeraStandardParity(IntegrationTestCase):
@@ -72,6 +83,8 @@ class IntegrationTestCommeraStandardParity(IntegrationTestCase):
 		with (
 			patch("commera.sdk.catalog.get_product", return_value=product),
 			patch("commera.sdk.wishlist.get_wishlist", return_value={"products": []}),
+			# //// Neoffice — the page also shows the product's reviews: none, for a product that is not saved.
+			patch("commera.www.products.details.get_reviews", return_value=NO_REVIEWS),
 		):
 			status, html = self.render(
 				"pages/products/details.html", "/en/products/zz-parity-prod", route="zz-parity-prod"

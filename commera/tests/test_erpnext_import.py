@@ -272,7 +272,10 @@ class TestErpnextImport(ProductOnboardingTestCase):
 		manufacturer.variant_based_on = "Manufacturer"
 		manufacturer.insert()
 
-		preview = get_erpnext_import_preview(search="IMPORT-")
+		# //// Neoffice — a site that holds webshop pages preselects only what the webshop published: this item is
+		# no one's page, so the preview is read as on a site with none.
+		with patch("commera.erpnext_import.get_webshop_published_items", return_value=None):
+			preview = get_erpnext_import_preview(search="IMPORT-")
 
 		kinds = {row["item_code"]: (row["kind"], row["preselected"]) for row in preview["items"]}
 		self.assertEqual(kinds[colour_only], ("colour_only", True))

@@ -114,14 +114,30 @@ class StyleAttributeVariant(Document):
 			file_urls = frappe.parse_json(file_urls)
 
 		existing = {row.image for row in self.images}
+		added = []  # //// Neoffice — see attach_added_images
 		for file_url in file_urls:
 			if not can_read_file_url(file_url):
 				frappe.throw(_("This image is not available. Upload it again: {0}").format(file_url))
 			if file_url not in existing:
 				existing.add(file_url)
+				added.append(file_url)  # //// Neoffice
 				self.append("images", {"image": file_url})
 
 		self.save()
+		self.attach_added_images(added)  # //// Neoffice
+
+	# //// Neoffice — added method (no upstream equivalent): Frappe 15 attaches the files of a document's own fields,
+	# never those of a table's rows. Each photo added gets its own File row, so that deleting the record it was
+	# taken from does not delete the file under this product. Frappe 16 makes that row itself: the check keeps one.
+	def attach_added_images(self, file_urls: list[str]):
+		for file_url in file_urls:
+			filters = {
+				"file_url": file_url,
+				"attached_to_doctype": self.doctype,
+				"attached_to_name": self.name,
+			}
+			if not frappe.db.exists("File", filters):
+				frappe.get_doc({"doctype": "File", **filters}).insert(ignore_permissions=True)
 
 	@frappe.whitelist(methods=["POST"])
 	def remove_image(self, file_url: str):

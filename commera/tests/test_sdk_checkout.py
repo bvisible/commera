@@ -550,7 +550,7 @@ class TestSdkCheckout(IntegrationTestCase):
 		request_name = self.create_payment_request(cart_name, "Pending")
 		frappe.db.set_value("Gateway Payment Request", request_name, "amount", total)
 		# //// Neoffice — the discount is the ERP's Pricing Rule, ended through the shop's own records.
-		shop_discounts.change(discount, ends_on=add_days(today(), -1))
+		shop_discounts.change(discount, starts_on=add_days(today(), -3), ends_on=add_days(today(), -1))
 
 		with (
 			patch.object(frappe.db, "commit"),

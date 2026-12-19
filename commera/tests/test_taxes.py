@@ -280,7 +280,9 @@ class TestTaxOptInAndProductDefaults(StoreRateTestCase):
 		on_title = f"ZZ OptIn {frappe.generate_hash(length=6)}"
 		on_product = create_product(title=on_title, category=item_group)["name"]
 		self.assertEqual(service.read_product_tax(on_product, item_group)["tax_template"], item_template)
-		variants = frappe.get_all("Item", filters={"variant_of": on_product}, pluck="name")
+		# //// Neoffice — a product without options is a single item, its own row carries the tax (upstream made
+		# hidden variants of it).
+		variants = frappe.get_all("Item", filters={"variant_of": on_product}, pluck="name") or [on_product]
 		self.assertTrue(variants)
 		for variant in variants:
 			row = service.get_base_tax_row(frappe.get_doc("Item", variant).taxes, self.company)

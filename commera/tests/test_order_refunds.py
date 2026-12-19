@@ -2489,8 +2489,13 @@ def credit_part_of(sales_order, amount: float) -> str:
 		left -= given
 	note.set("items", given_lines)
 	note.set("taxes", [])
-	note.insert(ignore_permissions=True)
-	note.submit()
+	# //// Neoffice — saved and submitted by the system too: the party's account is not the staff user's to read.
+	frappe.set_user("Administrator")
+	try:
+		note.insert(ignore_permissions=True)
+		note.submit()
+	finally:
+		frappe.set_user(user)
 	return note.name
 
 
