@@ -1739,14 +1739,8 @@ class TestOrderRefunds(IntegrationTestCase):
 		status = get_refund_status(first.name)
 		left = status["refundable_amount"] if status["can_refund"] else 0
 		given = sum(flt(row.paid_amount) for row in self.refunds_for(first))
-		# //// Neoffice — what the cancel left, said when the two do not add up to the order's money.
-		entries = frappe.get_all(
-			"Payment Entry",
-			filters={"party": first.customer, "docstatus": 1},
-			fields=["name", "payment_type", "paid_amount", "unallocated_amount", SALES_ORDER_FIELD],
-		)
-		said = {key: status.get(key) for key in ("can_refund", "refundable_amount", "receipt", "reason")}
-		self.assertAlmostEqual(given + left, total, msg=f"{said} given={given} entries={entries}")
+		# //// Neoffice — the whole of the money, back or still refundable
+		self.assertAlmostEqual(given + left, total)
 
 	# //// Neoffice — a cancelled order that holds the shopper's money is seen as paid, not as never charged.
 	def test_the_list_sees_the_money_a_cancelled_unbilled_order_holds(self):

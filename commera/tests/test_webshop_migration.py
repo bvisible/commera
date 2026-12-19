@@ -318,7 +318,10 @@ class TestWebshopMigration(ProductOnboardingTestCase):
 				"Webshop Settings", field, value
 			).run()
 
-		store = get_existing_store(frappe.new_doc("Commera Settings"))
+		settings = frappe.new_doc("Commera Settings")
+		# //// Neoffice — a new Single carries the user's default company, which is not "none chosen yet".
+		settings.company = None
+		store = get_existing_store(settings)
 		self.assertEqual((store["company"], store["price_list"]), (company, self.default_price_list))
 		self.assertEqual(store["warehouse"], warehouse.name)
 

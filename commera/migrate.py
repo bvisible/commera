@@ -96,7 +96,8 @@ def after_install():
 	frappe15.import_shop_themes()
 	set_live_theme(DEFAULT_THEME)
 	seed_menu_when_empty()
-	add_default_menus()
+	# //// Neoffice — the starter links are in the site's copy of the footer
+	add_default_menus(seed_footer=True)
 	seed_footer_when_empty()
 	add_plugin_user()
 	set_default_app()

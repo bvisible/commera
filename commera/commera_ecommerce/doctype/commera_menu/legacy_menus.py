@@ -39,7 +39,7 @@ STARTER_FOOTER_COLUMNS = {
 }
 
 
-def add_default_menus(replace=False):
+def add_default_menus(replace=False, seed_footer=False):  # //// Neoffice — seed_footer, see below
 	header = get_or_create_menu(MAIN_MENU, HEADER)
 	footer = get_or_create_menu(FOOTER_MENU, FOOTER)
 
@@ -51,6 +51,10 @@ def add_default_menus(replace=False):
 		copy_category_menu(header)
 	if not get_entry_count(footer):
 		copy_footer_sections(footer)
+	# //// Neoffice — a new install's starter links go in before the copy below: a copy taken of an empty
+	# //// footer stays empty, and the shop shows the copy.
+	if seed_footer:
+		seed_footer_when_empty()
 
 	# //// Neoffice — the shop's menus are the site's (Site Menu): copied once, and the places point at the copies
 	copies = move_to_site_menus()

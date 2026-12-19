@@ -181,8 +181,14 @@ class IntegrationTestCommeraStandardParity(IntegrationTestCase):
 				}
 			],
 		}
+		# //// Neoffice — the controller keeps the function it imported: a page another test rendered first
+		# //// holds the real one, so the patch goes on the loaded controller.
+		controller = load_page_controller(
+			[test_commera_standard_catalog.STARTER_DIR], "pages/account/orders/confirmation.html"
+		)
 		with (
-			patch("commera.order_access.get_order_access", return_value="owner"),
+			# //// Neoffice — the loaded controller
+			patch.object(controller, "get_order_access", return_value="owner"),
 			patch("commera.sdk.account.get_order", return_value=owned_order),
 		):
 			status, html = self.render(

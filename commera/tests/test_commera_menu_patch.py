@@ -57,9 +57,17 @@ BETA_8_CATEGORY_COLUMNS = {
 }
 
 
+# //// Neoffice — Frappe 15 keeps a table's columns in the client cache, which clear_cache(doctype) leaves
+# //// alone: without this the table keeps the columns it had, and a row is inserted without the new ones.
+def forget_columns():
+	frappe.clear_cache(doctype=CATEGORY)
+	frappe.client_cache.delete_value(f"table_columns::tab{CATEGORY}")
+
+
 def drop_column(column):
 	frappe.db.sql_ddl(f"alter table `tab{CATEGORY}` drop column if exists `{column}`")
 	frappe.clear_cache(doctype=CATEGORY)
+	forget_columns()  # //// Neoffice
 
 
 class LegacyCategoryTestCase(CommeraMenuTestCase):
@@ -73,6 +81,7 @@ class LegacyCategoryTestCase(CommeraMenuTestCase):
 			cls.addClassCleanup(drop_column, column)
 			add_column(CATEGORY, column, cls.COLUMNS[column])
 		frappe.clear_cache(doctype=CATEGORY)
+		forget_columns()  # //// Neoffice
 
 	def insert_category_row(self, label, parent=None, display_order=0, enabled=1, **values):
 		name = frappe.generate_hash(length=10)

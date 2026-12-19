@@ -10,6 +10,11 @@ from commera.commera_ecommerce.report.items_without_stock.items_without_stock im
 from commera.tests.test_order_access import make_website_user
 from commera.tests.test_product_onboarding import ProductOnboardingTestCase
 
+# //// Neoffice — the records of Brand's links walk Company, Warehouse and Customer down to the Payment Gateway
+# //// doctype, which only the payments app carries: the CI lane without it died in setUpClass. These tests
+# //// make their own items, and need no Brand record.
+IGNORE_TEST_RECORD_DEPENDENCIES = ["Brand"]
+
 
 class TestBulkPublishVariants(ProductOnboardingTestCase):
 	def test_a_shopper_cannot_publish_or_unpublish_from_the_stock_report(self):

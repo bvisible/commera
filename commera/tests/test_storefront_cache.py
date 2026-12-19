@@ -459,9 +459,13 @@ class TestStorefrontCacheIntegration(IntegrationTestCase):
 	def test_http_v1_and_v2_miss_hit_l1_hit_l2_match_uncached(self):
 		"""B6 + B4: MISS == HIT-L1 == HIT-L2 == uncached across v1 and v2 envelopes, no Cache-Control: public."""
 		from commera.api.storefront import collections, products, search, shop
+		from commera.sdk.catalog import FACETS_CACHE_PREFIX  # //// Neoffice
 
 		self._insert_published_variant("ZZ-HTTP")
 		sfc.clear_all_storefront_caches()
+		# //// Neoffice — under test the facet counts live in a plain cache that survives the test which wrote
+		# //// them: the uncached read would take another test's counts, not this catalogue's.
+		frappe.cache.delete_keys(FACETS_CACHE_PREFIX)
 
 		endpoints = [
 			("commera.api.storefront.shop.get_shop", lambda: shop.get_shop()),

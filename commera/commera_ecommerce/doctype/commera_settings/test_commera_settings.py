@@ -6,6 +6,25 @@ from frappe.tests import IntegrationTestCase
 
 from commera.tests.test_order_access import make_website_user
 
+# //// Neoffice — the records of these links walk Company, Warehouse and Customer down to the Payment Gateway
+# //// doctype, which only the payments app carries: the CI lane without it died in setUpClass. The tests run
+# //// the settings actions as a shopper and need no record of any of them.
+IGNORE_TEST_RECORD_DEPENDENCIES = [
+	"Account",
+	"Company",
+	"Email Template",
+	"Footer Section Config",
+	"Item Attribute",
+	"Item Group",
+	"Item Tax Template",
+	"OAuth Client",
+	"Price List",
+	"Print Format",
+	"Sales Taxes and Charges Template",
+	"Shipping Rule",
+	"Warehouse",
+]
+
 
 class TestCommeraSettings(IntegrationTestCase):
 	def test_a_shopper_cannot_run_the_settings_actions(self):

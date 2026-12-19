@@ -17,7 +17,7 @@ class TestFooterPreviewPage(IntegrationTestCase):
 	@classmethod
 	def setUpClass(cls):
 		super().setUpClass()
-		activate_theme("Summer Theme")
+		activate_theme("Shop Default Theme")  # the footer preview's own theme: Summer Theme went upstream
 
 	def test_the_storefront_footer_shows_a_renamed_column(self):
 		menu = pick_test_menu(self, FOOTER)
