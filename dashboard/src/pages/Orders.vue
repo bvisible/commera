@@ -22,7 +22,10 @@ import { SORT_CHOICES } from '../components/order/orderView'
 import { useAdminAction } from '../data/api'
 import { useResourceList } from '../data/useResourceList'
 import { printUrl } from '../data/erpnext'
-import { money, shortDate } from '../data/format'
+//// Neoffice — the Total column shows each order to the centime: 26.90 reads CHF26.90, never CHF27.
+//// Upstream's `money` rounds to whole units, so the list disagreed with the order's own page, the refund window and the books.
+//// To remove when upstream's `money` keeps the cents of an amount that has some.
+import { exactMoney as money, shortDate } from '../data/format'
 import { __ } from '../data/translation'
 import { useBulkAction } from '../utils/useBulkAction'
 import { ia } from '../ia/store'

@@ -2,7 +2,11 @@
 import { ref } from 'vue'
 import { Button, Dialog, toast } from 'frappe-ui'
 import { useMethodAction, trySubmit } from '../data/api'
-import { money } from '../data/format'
+//// Neoffice — this window moves money, so it shows the amount to the centime: 26.90 reads CHF26.90, never CHF27.
+//// Upstream's `money` rounds to whole units, and the owner then reads a sum that is not the one paid back
+//// (the click sends no amount: the server refunds `refundable_amount`, to the centime).
+//// To remove when upstream's `money` keeps the cents of an amount that has some.
+import { exactMoney as money } from '../data/format'
 import { __ } from '../data/translation'
 
 const props = defineProps({

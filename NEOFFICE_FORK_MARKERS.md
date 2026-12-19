@@ -71,6 +71,8 @@ What the merge of 2026-12-18 decided on purpose, and what the next upstream merg
 | `commera/hooks.py` | absent | `^builder_agent_tools\s*=` | The deprecated Builder hook runs the tools of a second, older registry: Builder warns and would offer them twice. |
 | `commera/commera_ecommerce/customizations.py` | absent | `"commera_billing_name",(\s*#[^\n]*)*\s*"fieldtype": "Data"` | The business-name field of the Sales Invoice is Small Text: a Data field is a varchar that counts whole against MariaDB's row limit, and a Sales Invoice with our other apps' fields has no room (osiris, 18.12.2026: `bench migrate` died with "Row size too large"). |
 | `commera/commera_ecommerce/customizations.py` | absent | `"commera_billing_tax_id",\s*"fieldtype": "Data"` | Same reason, for the buyer's tax ID. |
+| `dashboard/src/components/RefundDialog.vue` | present | `exactMoney as money` | The window that moves money shows an amount to the centime: 26.90 reads CHF26.90, never CHF27 (upstream's `money` rounds to whole units, and the owner read a sum that was not the one paid back). |
+| `dashboard/src/pages/Orders.vue` | present | `exactMoney as money` | The Total column of the orders list shows each order to the centime, like the order's own page (upstream's `money` rounds to whole units). |
 
 ### Build artifacts — mark the SOURCE, never the artifact
 
