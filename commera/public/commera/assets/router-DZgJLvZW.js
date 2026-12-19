@@ -1,0 +1,1 @@
+export{Lt as router}from"./app-BCi4Ji2A.js";
