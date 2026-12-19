@@ -1,0 +1,1 @@
+export{Rt as router}from"./app-D-e-eydO.js";
