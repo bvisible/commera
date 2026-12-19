@@ -13,7 +13,9 @@ import StatusBadge from '../components/StatusBadge.vue'
 import DiscountTypeDialog from '../components/discounts/DiscountTypeDialog.vue'
 import { discountHeading, discountTypeLabel, statusKey, summaryLines } from '../data/discounts'
 import { useAdminRead } from '../data/api'
-import { money } from '../data/format'
+//// Neoffice — what a discount has given reads to the centime in the discounts list: 2.55 reads CHF2.55, never CHF3.
+//// Upstream's `money` rounds to whole units. To remove when upstream's `money` keeps the cents of an amount that has some.
+import { exactMoney as money } from '../data/format'
 import { __ } from '../data/translation'
 import { ia } from '../ia/store'
 import { useIsMobile } from '../utils/useIsMobile'

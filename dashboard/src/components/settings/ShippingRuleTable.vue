@@ -2,7 +2,9 @@
 import { computed } from 'vue'
 import { Badge, Button } from 'frappe-ui'
 import { chargeLabel } from '../../data/deliveryOptions'
-import { money } from '../../data/format'
+//// Neoffice — the edge of a delivery band reads to the centime: 49.90 reads CHF49.90, never CHF50.
+//// Upstream's `money` rounds to whole units. To remove when upstream's `money` keeps the cents of an amount that has some.
+import { exactMoney as money } from '../../data/format'
 import { __ } from '../../data/translation'
 
 const props = defineProps({

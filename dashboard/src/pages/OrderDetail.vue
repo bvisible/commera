@@ -33,7 +33,9 @@ import {
 import { useAdminAction, useAdminRead, useMethodRead, trySubmit } from '../data/api'
 import { erpnextLink, printUrl } from '../data/erpnext'
 import { errorMessage } from '../data/errors'
-import { money, shortDate } from '../data/format'
+//// Neoffice — the toast that says what was just recorded reads the amount that was typed: 26.90 reads CHF26.90, never CHF27.
+//// Upstream's `money` rounds to whole units. To remove when upstream's `money` keeps the cents of an amount that has some.
+import { exactMoney as money, shortDate } from '../data/format'
 import { emailCustomer } from '../data/recordEmail'
 import { useRecordPlugins } from '../data/recordPlugins'
 import { __ } from '../data/translation'

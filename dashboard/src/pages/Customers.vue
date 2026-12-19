@@ -18,7 +18,9 @@ import FilterChips from '../components/list/FilterChips.vue'
 import { SORT_CHOICES, orderCountLine } from '../components/customer/customerView'
 import { useResourceList } from '../data/useResourceList'
 import { b2bEnabled } from '../data/boot'
-import { money, shortDate, wholesaleStatus } from '../data/format'
+//// Neoffice — the Spent column of the customers list reads to the centime: 251.01 reads CHF251.01, never CHF251.
+//// Upstream's `money` rounds to whole units. To remove when upstream's `money` keeps the cents of an amount that has some.
+import { exactMoney as money, shortDate, wholesaleStatus } from '../data/format'
 import { __ } from '../data/translation'
 import { useIsMobile } from '../utils/useIsMobile'
 import { ia } from '../ia/store'

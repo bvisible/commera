@@ -1,7 +1,9 @@
 import { computed, ref } from 'vue'
 import { createAdminCaller } from './adminCaller'
 import { wasAborted } from './api'
-import { money } from './format'
+//// Neoffice — the charge of a delivery band reads to the centime: 7.90 reads CHF7.90, never CHF8.
+//// Upstream's `money` rounds to whole units. To remove when upstream's `money` keeps the cents of an amount that has some.
+import { exactMoney as money } from './format'
 import { __ } from './translation'
 import { singleFlight } from '../utils/sequence'
 

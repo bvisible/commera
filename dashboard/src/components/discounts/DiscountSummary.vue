@@ -2,7 +2,9 @@
 import { computed } from 'vue'
 import { NumberCard } from 'frappe-ui/charts'
 import StatusBadge from '../StatusBadge.vue'
-import { money, moneyIn } from '../../data/format'
+//// Neoffice — a discount's figures read to the centime: 2.55 given reads CHF2.55, never CHF3.
+//// Upstream's `money` rounds to whole units. To remove when upstream's `money` keeps the cents of an amount that has some.
+import { exactMoney as money, moneyIn } from '../../data/format'
 import { discountHeading, discountTypeLabel, statusKey, summaryLines } from '../../data/discounts'
 
 const props = defineProps({ discount: { type: Object, required: true } })

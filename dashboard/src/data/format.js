@@ -168,10 +168,12 @@ export function quoteDisplayId(name) {
 
 export const statusTheme = (key) => THEMES[key] ?? 'gray'
 
+//// Neoffice — a price, or the two ends of a price range, reads to the centime: 19.90 reads CHF19.90, never CHF20.
+//// Upstream's `money` rounds to whole units. To remove when upstream's `money` keeps the cents of an amount that has some.
 export function priceRange(low, high) {
   if (low == null && high == null) return __('No price')
-  if (low === high) return money(low)
-  return `${money(low)} – ${money(high)}`
+  if (low === high) return exactMoney(low)
+  return `${exactMoney(low)} – ${exactMoney(high)}`
 }
 
 // Store default (inventory.LOW_STOCK_THRESHOLD) when a product sets no custom low-stock level.

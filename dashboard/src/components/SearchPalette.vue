@@ -13,7 +13,9 @@ import {
 } from 'frappe-ui/experimental'
 import EmptyState from './EmptyState.vue'
 import { useAdminRead } from '../data/api'
-import { money, priceRange } from '../data/format'
+//// Neoffice — an order found by the search reads its total to the centime: 26.90 reads CHF26.90, never CHF27.
+//// Upstream's `money` rounds to whole units. To remove when upstream's `money` keeps the cents of an amount that has some.
+import { exactMoney as money, priceRange } from '../data/format'
 import { openAppearancePicker } from '../ia/appearancePicker'
 import { SETTINGS_TABS, openSettings } from '../ia/settings'
 import { search } from '../ia/search'

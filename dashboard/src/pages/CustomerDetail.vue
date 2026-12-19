@@ -25,7 +25,9 @@ import { b2bEnabled } from '../data/boot'
 import { erpnextLink } from '../data/erpnext'
 import { emailCustomer } from '../data/recordEmail'
 import { errorMessage } from '../data/errors'
-import { count, discountMoney, longDate, money, moneyIn, shortDate } from '../data/format'
+//// Neoffice — a customer's file reads what they spent, bought and saved to the centime: 251.01 reads CHF251.01, never CHF251.
+//// Upstream's `money` rounds to whole units. To remove when upstream's `money` keeps the cents of an amount that has some.
+import { count, discountMoney, longDate, exactMoney as money, moneyIn, shortDate } from '../data/format'
 import { orderRoute, productRoute } from '../ia/routes'
 import { useRecordPlugins } from '../data/recordPlugins'
 import { __ } from '../data/translation'
@@ -371,8 +373,9 @@ const unitCount = (value) => (value === 1 ? __('1 unit') : __('{0} units', [coun
                         {{ use.sales_order || use.sales_invoice }} · {{ shortDate(use.used_on) }}
                       </p>
                     </div>
+                    <!-- //// Neoffice — `discountMoney` alone rounds to whole units: it gets the function that keeps the centimes -->
                     <p class="shrink-0 text-end text-base text-ink-gray-8 tabular-nums">
-                      {{ discountMoney(use.amount) }}
+                      {{ discountMoney(use.amount, money) }}
                     </p>
                     <!-- //// Neoffice — no chevron where there is no order to open -->
                     <span v-if="use.sales_order" class="lucide-chevron-right size-4 shrink-0 text-ink-gray-4 rtl:-scale-x-100" aria-hidden="true" />

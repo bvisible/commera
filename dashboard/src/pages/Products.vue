@@ -31,7 +31,9 @@ import {
 import { useAdminRead, useAdminAction } from '../data/api'
 import { useResourceList } from '../data/useResourceList'
 import { pickCollectionFor, useCollections } from '../data/collections'
-import { money, priceRange } from '../data/format'
+//// Neoffice — the crossed-out price of the products list reads to the centime: 19.90 reads CHF19.90, never CHF20.
+//// Upstream's `money` rounds to whole units. To remove when upstream's `money` keeps the cents of an amount that has some.
+import { exactMoney as money, priceRange } from '../data/format'
 import { listedVariantCount } from '../data/product'
 import { useIsMobile } from '../utils/useIsMobile'
 import { ia } from '../ia/store'

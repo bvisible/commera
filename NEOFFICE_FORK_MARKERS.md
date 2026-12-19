@@ -73,6 +73,16 @@ What the merge of 2026-12-18 decided on purpose, and what the next upstream merg
 | `commera/commera_ecommerce/customizations.py` | absent | `"commera_billing_tax_id",\s*"fieldtype": "Data"` | Same reason, for the buyer's tax ID. |
 | `dashboard/src/components/RefundDialog.vue` | present | `exactMoney as money` | The window that moves money shows an amount to the centime: 26.90 reads CHF26.90, never CHF27 (upstream's `money` rounds to whole units, and the owner read a sum that was not the one paid back). |
 | `dashboard/src/pages/Orders.vue` | present | `exactMoney as money` | The Total column of the orders list shows each order to the centime, like the order's own page (upstream's `money` rounds to whole units). |
+| `dashboard/src/pages/CustomerDetail.vue` | present | `exactMoney as money` | A customer's file reads what they spent, bought and saved to the centime, discount lines included (upstream's `money` rounds to whole units). |
+| `dashboard/src/pages/Customers.vue` | present | `exactMoney as money` | The Spent column of the customers list reads to the centime (upstream's `money` rounds to whole units). |
+| `dashboard/src/pages/Products.vue` | present | `exactMoney as money` | The crossed-out price of the products list reads to the centime (upstream's `money` rounds to whole units). |
+| `dashboard/src/pages/Discounts.vue` | present | `exactMoney as money` | What a discount has given reads to the centime in the discounts list (upstream's `money` rounds to whole units). |
+| `dashboard/src/pages/OrderDetail.vue` | present | `exactMoney as money` | The toast that says what was just recorded reads the amount that was typed (upstream's `money` rounds to whole units). |
+| `dashboard/src/components/SearchPalette.vue` | present | `exactMoney as money` | An order found by the search reads its total to the centime (upstream's `money` rounds to whole units). |
+| `dashboard/src/components/discounts/DiscountSummary.vue` | present | `exactMoney as money` | A discount's figures read to the centime (upstream's `money` rounds to whole units). |
+| `dashboard/src/components/settings/ShippingRuleTable.vue` | present | `exactMoney as money` | The edge of a delivery band reads to the centime (upstream's `money` rounds to whole units). |
+| `dashboard/src/data/deliveryOptions.js` | present | `exactMoney as money` | The charge of a delivery band reads to the centime (upstream's `money` rounds to whole units). |
+| `dashboard/src/data/format.js` | present | `exactMoney\(low\)` | `priceRange` (products list, search, product panel) reads a price to the centime: 19.90 is CHF19.90, never CHF20 (upstream's `money` rounds to whole units). |
 
 ### Build artifacts — mark the SOURCE, never the artifact
 
