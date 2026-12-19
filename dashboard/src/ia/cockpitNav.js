@@ -35,6 +35,9 @@ export function cockpitIcon(item) {
 // The search row is the chrome's own search bar here (`onSearch` opens the dashboard's palette), so it is not repeated.
 const isSearchRow = (item) => !item.to && item.shortcut === 'Mod+K'
 
+// Nora is the chrome's own orb button here (her icon is the orb, which a row of the chrome cannot draw): no second row.
+const isNoraRow = (item) => item.nora === true
+
 function row(item, { activeTarget, go }) {
   return {
     label: item.label,
@@ -59,7 +62,7 @@ export function cockpitSections(sections, context) {
     const own = { label: section.label, items: [] }
     const after = []
     for (const item of section.items) {
-      if (isSearchRow(item)) continue
+      if (isSearchRow(item) || isNoraRow(item)) continue
       if (item.children) {
         after.push({ label: item.label, items: item.children.map((child) => row(child, context)) })
       } else {

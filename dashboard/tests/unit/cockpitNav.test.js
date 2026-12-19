@@ -66,3 +66,14 @@ test('an action row without a destination runs its own action and is never lit',
 test('a section left with no row is dropped', () => {
   assert.deepEqual(cockpitSections([{ id: 'empty', label: 'Nothing', items: [search] }], { go }), [])
 })
+
+//// Neoffice — Nora's row is not drawn: the chrome's own orb button opens her, and a row cannot draw the orb.
+test('Nora is the chrome orb button, so her row is not drawn a second time', () => {
+  const nora = { label: 'Nora', icon: () => null, shortcut: 'Mod+I', nora: true, onClick: () => {} }
+  const home = CORE_SECTIONS[0].items[0]
+  const menu = cockpitSections([{ id: 'primary', items: [home, nora] }], { activeTarget: undefined, go })
+  assert.deepEqual(
+    menu[0].items.map((item) => item.label),
+    [home.label],
+  )
+})

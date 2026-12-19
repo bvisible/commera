@@ -12,6 +12,7 @@ import {
   CommandPaletteList,
 } from 'frappe-ui/experimental'
 import EmptyState from './EmptyState.vue'
+import NoraIcon from './NoraIcon.vue' //// Neoffice — Nora's orb in her rows
 import { useAdminRead } from '../data/api'
 //// Neoffice — an order found by the search reads its total to the centime: 26.90 reads CHF26.90, never CHF27.
 //// Upstream's `money` rounds to whole units. To remove when upstream's `money` keeps the cents of an amount that has some.
@@ -20,13 +21,14 @@ import { openAppearancePicker } from '../ia/appearancePicker'
 import { SETTINGS_TABS, openSettings } from '../ia/settings'
 import { search } from '../ia/search'
 import { sections } from '../ia/nav'
-import { CREATE_COMMANDS, navigationCommands } from '../ia/commands'
+import { CREATE_COMMANDS, NORA_COMMANDS, navigationCommands } from '../ia/commands' //// Neoffice — Nora's rows
 import { pluginCommands, pluginPageCommands } from '../ia/plugins'
 import { customerRoute, orderRoute, productRoute } from '../ia/routes'
 import { openImport } from '../data/importFlow'
-import { isAdmin } from '../data/boot'
+import { canUseNora, isAdmin } from '../data/boot' //// Neoffice — Nora's entry
 import { confirmInstallDemoData } from '../data/demoData'
 import { usePluginRun } from '../data/recordPlugins'
+import { NORA_NAME, openNora } from '../data/nora' //// Neoffice
 import { __ } from '../data/translation'
 
 const LIMIT = 5
@@ -40,6 +42,11 @@ useKeyboardShortcut({
   handler: () => (search.open = !search.open),
   allowInInput: true,
 })
+
+//// Neoffice — Nora's key, which Flow's own panel binds on Frappe 16: here the dashboard opens her Quick Chat.
+if (canUseNora) {
+  useKeyboardShortcut({ combo: 'Mod+I', description: __('Ask Nora'), handler: () => openNora() })
+}
 
 const needle = computed(() => query.value.trim())
 
@@ -144,7 +151,11 @@ async function startPlugin(entry) {
 
 const PLUGINS = pluginCommands().map((command) => ({ ...command, suffix: command.appTitle, run: () => startPlugin(command.entry) }))
 
+//// Neoffice — her rows (the chat and her starters) only where her entry is.
+const NORA = canUseNora ? NORA_COMMANDS : []
+
 const ALL = [
+  { label: NORA_NAME, commands: NORA }, //// Neoffice — Nora first
   { label: __('Go to'), commands: GO_TO },
   { label: __('Create'), commands: CREATE },
   { label: __('Settings'), commands: SETTINGS },
@@ -159,6 +170,7 @@ const SUGGESTED_GO_TO = ['/', '/orders', '/customers', '/products', '/inventory'
 const SUGGESTED_CREATE_IDS = ['new-product', 'import']
 
 const SUGGESTED = [
+  { label: NORA_NAME, commands: NORA }, //// Neoffice — Nora first
   { label: __('Jump to'), commands: SUGGESTED_GO_TO.map((to) => GO_TO.find((command) => command.to === to)).filter(Boolean) },
   { label: __('Create'), commands: CREATE.filter((command) => SUGGESTED_CREATE_IDS.includes(command.id)) },
   { label: __('Settings'), commands: SETTINGS.filter((command) => SUGGESTED_SETTING_IDS.includes(command.id)) },
@@ -278,7 +290,9 @@ function onSelect(value) {
           :value="{ kind: 'command', id: command.id }"
         >
           <template #prefix>
-            <Icon :name="command.icon" class="me-2.5 size-4 shrink-0 text-ink-gray-5" />
+            <!-- //// Neoffice — Nora's rows draw her orb, the one icon she has. -->
+            <NoraIcon v-if="command.orb" class="me-2.5" />
+            <Icon v-else :name="command.icon" class="me-2.5 size-4 shrink-0 text-ink-gray-5" />
           </template>
           {{ command.label }}
           <template v-if="command.suffix" #suffix>

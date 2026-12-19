@@ -25129,3 +25129,24 @@ msgstr "Index"
 #, fuzzy, python-brace-format
 msgid "Total {0}"
 msgstr "Total {0}"
+
+#: dashboard/src/ia/commands.js:44
+#: dashboard/src/components/SearchPalette.vue:48
+msgid "Ask Nora"
+msgstr "Demander à Nora"
+
+#: dashboard/src/data/nora.js:14
+msgid "Create a discount for me"
+msgstr "Fais-moi une remise"
+
+#: dashboard/src/data/nora.js:15
+msgid "Where are my parcels at?"
+msgstr "Où en sont les colis ?"
+
+#: dashboard/src/data/nora.js:16
+msgid "Plan a restock"
+msgstr "Planifier un réassort"
+
+#: dashboard/src/data/nora.js:16
+msgid "Plan a restock of my low-stock products"
+msgstr "Planifie un réassort de mes produits dont le stock est bas"

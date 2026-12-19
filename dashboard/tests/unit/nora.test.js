@@ -1,0 +1,57 @@
+// //// Neoffice — added file (no upstream equivalent): how the dashboard opens Nora's Quick Chat and sends her starters.
+import assert from 'node:assert/strict'
+import { afterEach, test } from 'node:test'
+import { NORA_STARTERS, openNora } from '../../src/data/nora.js'
+
+afterEach(() => {
+  delete globalThis.frappe
+  delete globalThis.document
+})
+
+const loadedChat = (calls) => ({
+  ui: { NoraQuickChat: { show: () => calls.push(['show']), ask: (prompt) => calls.push(['ask', prompt]) } },
+})
+
+test('with the chat loaded, the entry opens it and a starter is asked in it', () => {
+  const calls = []
+  globalThis.frappe = loadedChat(calls)
+  openNora()
+  openNora('Where are my parcels at?')
+  assert.deepEqual(calls, [['show'], ['ask', 'Where are my parcels at?']])
+})
+
+test('with the chat not loaded, the chrome orb loads it and the sentence goes once it is there', async () => {
+  const calls = []
+  let clicks = 0
+  const orb = {
+    click: () => {
+      clicks += 1
+      setTimeout(() => (globalThis.frappe = loadedChat(calls)), 150)
+    },
+  }
+  globalThis.document = { querySelector: (selector) => (selector === '.nc-nora' ? orb : null) }
+  await openNora('Create a discount for me')
+  assert.equal(clicks, 1)
+  assert.deepEqual(calls, [['ask', 'Create a discount for me']])
+})
+
+test('without the chat and without the chrome orb it says so in the console and sends nothing', () => {
+  globalThis.document = { querySelector: () => null }
+  const warnings = []
+  const warn = console.warn
+  console.warn = (message) => warnings.push(message)
+  try {
+    assert.equal(openNora('Hello'), undefined)
+  } finally {
+    console.warn = warn
+  }
+  assert.equal(warnings.length, 1)
+})
+
+test('the three starters carry a label and an ordinary sentence, never a command', () => {
+  assert.equal(NORA_STARTERS.length, 3)
+  for (const starter of NORA_STARTERS) {
+    assert.ok(starter.label && starter.prompt, starter.id)
+    assert.ok(!/^[/!]/.test(starter.prompt), `${starter.id} is a sentence Nora reads, not a command`)
+  }
+})

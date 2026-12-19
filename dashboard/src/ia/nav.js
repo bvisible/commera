@@ -1,6 +1,8 @@
 import { markRaw } from 'vue'
 import FlowIcon from '../components/FlowIcon.vue'
-import { canUseFlow, isAdmin } from '../data/boot'
+import NoraIcon from '../components/NoraIcon.vue' //// Neoffice — Nora's orb
+import { canUseFlow, canUseNora, isAdmin } from '../data/boot'
+import { NORA_NAME, openNora } from '../data/nora' //// Neoffice
 import { __ } from '../data/translation'
 import { CORE_SECTIONS } from './navItems'
 import { pluginNavItems } from './plugins'
@@ -19,12 +21,23 @@ const ITEM = {
     shortcut: 'Mod+I',
     onClick: () => window.flow?.toggle(),
   },
+  //// Neoffice — Flow exists on Frappe 16 only: Nora opens her Quick Chat in its place.
+  //// `nora: true` keeps the chrome's orb button from getting a second row (ia/cockpitNav.js).
+  nora: {
+    label: NORA_NAME,
+    icon: markRaw(NoraIcon),
+    shortcut: 'Mod+I',
+    nora: true,
+    onClick: () => openNora(),
+  },
 }
 
 const [primary, ...groupedSections] = CORE_SECTIONS
 const [home, ...dailyItems] = primary.items
+//// Neoffice — one assistant entry, never two: Nora where she is available, else Flow where upstream's flag says so.
+const assistantItems = canUseNora ? [ITEM.nora] : canUseFlow ? [ITEM.flow] : []
 const coreSections = [
-  { ...primary, items: [home, ITEM.search, ...(canUseFlow ? [ITEM.flow] : []), ...dailyItems] },
+  { ...primary, items: [home, ITEM.search, ...assistantItems, ...dailyItems] },
   ...groupedSections,
 ]
 

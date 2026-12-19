@@ -5,7 +5,7 @@ import frappe
 from frappe import _
 
 import commera
-from commera import telemetry
+from commera import dormant, telemetry  # //// Neoffice — `dormant` for the Nora entry's flag
 from commera.api.admin.ai_agents import is_mcp_settings_available
 from commera.api.admin.home import PUBLISH_ROLE
 from commera.api.admin.language import get_dashboard_language
@@ -82,6 +82,8 @@ def get_boot():
 			"plugins": get_visible_plugins(frappe.session.user),
 			"is_admin": is_commera_admin(),
 			"can_use_flow": can_use_flow(),
+			# //// Neoffice — the dashboard's Nora entry, which takes Flow's place (Frappe 15 has no Flow).
+			"can_use_nora": can_use_nora(),
 			"onboarding_pending": is_onboarding_pending(),
 			"cloud_settings": get_cloud_settings(),
 			"mcp_settings_available": is_mcp_settings_available(),
@@ -120,6 +122,11 @@ def get_text_currency_symbols() -> dict[str, str]:
 
 def can_use_flow() -> bool:
 	return bool(frappe.db.exists("DocType", "Flow Session")) and frappe.has_permission("Flow Session", "read")
+
+
+# //// Neoffice — Nora's entry shows for a store admin on a site that runs Commera and has the nora app.
+def can_use_nora() -> bool:
+	return dormant.is_active() and is_commera_admin() and "nora" in frappe.get_installed_apps()
 
 
 def get_cloud_settings() -> dict:
