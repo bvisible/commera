@@ -2,9 +2,10 @@
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { afterEach, test } from 'node:test'
-import { NORA_STARTERS, openNora } from '../../src/data/nora.js'
+import { NORA_STARTERS, declareSelection, openNora } from '../../src/data/nora.js'
 
 afterEach(() => {
+  declareSelection('Sales Order', []) // a test never leaves its ticked rows to the next
   delete globalThis.frappe
   delete globalThis.document
 })
@@ -62,4 +63,49 @@ test('the orb component binds its image paths: a literal /assets path in a templ
   assert.ok(!/\s(src|srcset)="\//.test(source), 'a literal path would be resolved by the bundler as a module')
   assert.match(source, /:srcset="/)
   assert.match(source, /:src="/)
+})
+
+const chatWithSelection = (calls) => ({
+  ui: {
+    NoraQuickChat: {
+      show: () => calls.push(['show']),
+      ask: (prompt) => calls.push(['ask', prompt]),
+      setSelection: (doctype, names) => calls.push(['selection', doctype, names]),
+    },
+  },
+})
+
+test('the rows ticked on a list reach the chat as facts, and emptying them takes them back', () => {
+  const calls = []
+  globalThis.frappe = chatWithSelection(calls)
+  declareSelection('Sales Order', ['SO-1', 'SO-2'])
+  declareSelection('Sales Order', [])
+  assert.deepEqual(calls, [
+    ['selection', 'Sales Order', ['SO-1', 'SO-2']],
+    ['selection', 'Sales Order', []],
+  ])
+})
+
+test('rows ticked before the chat was loaded are told to it when the entry opens it', () => {
+  const calls = []
+  declareSelection('Sales Order', ['SO-1', 'SO-3'])
+  globalThis.frappe = chatWithSelection(calls)
+  openNora('Prepare the shipping of these orders')
+  assert.deepEqual(calls, [
+    ['selection', 'Sales Order', ['SO-1', 'SO-3']],
+    ['ask', 'Prepare the shipping of these orders'],
+  ])
+})
+
+test('rows taken back are not told again, and a chat without the selection door is left alone', () => {
+  const calls = []
+  declareSelection('Sales Order', ['SO-1'])
+  declareSelection('Sales Order', [])
+  globalThis.frappe = chatWithSelection(calls)
+  openNora()
+  assert.deepEqual(calls, [['show']])
+  globalThis.frappe = loadedChat(calls) // an older Nora without setSelection
+  declareSelection('Sales Order', ['SO-9'])
+  openNora()
+  assert.deepEqual(calls, [['show'], ['show']])
 })

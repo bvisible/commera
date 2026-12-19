@@ -1,5 +1,5 @@
 <script setup>
-import { computed } from 'vue'
+import { computed, onBeforeUnmount, watch } from 'vue' //// Neoffice — watch and onBeforeUnmount for the ticked orders told to Nora
 import { usePageQuery } from '../utils/pageWidth'
 import { Button, ScrollArea, toast } from 'frappe-ui'
 import { List, ListCell, ListHeader, ListHeaderCell, ListHeaderCellSort, ListRow, ListRows } from 'frappe-ui/list'
@@ -29,6 +29,7 @@ import { exactMoney as money, shortDate } from '../data/format'
 import { __ } from '../data/translation'
 import { useBulkAction } from '../utils/useBulkAction'
 import { ia } from '../ia/store'
+import { declareSelection } from '../data/nora' //// Neoffice
 import { orderRoute } from '../ia/routes'
 
 // Each tab is a server-side rule (orders.build_order_tab): every order is in All and in exactly one other.
@@ -101,6 +102,10 @@ const {
   }),
 })
 
+//// Neoffice — the orders ticked here are told to Nora's chat as facts (« prépare l'expédition de ces commandes »); a page
+//// that is left takes them back, so they never follow the merchant to another page.
+watch(selection, (names) => declareSelection('Sales Order', names), { deep: true })
+onBeforeUnmount(() => declareSelection('Sales Order', []))
 
 // Below lg the sidebar leaves under 500px, so rows stack; the skeleton draws the cells that are shown.
 const isStacked = usePageQuery('(max-width: 1023.98px)')

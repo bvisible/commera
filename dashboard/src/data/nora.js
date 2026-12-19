@@ -30,11 +30,29 @@ function chatWhenLoaded() {
   })
 }
 
+// The rows the merchant has ticked on a list page (the orders to ship): told to the chat as facts, so « ces commandes » is
+// five names Nora reads and never a guess. Kept here too, because the chat module loads only when the orb is first used:
+// the rows ticked before that are told to it as it opens. A page that leaves, or an emptied list, takes them back.
+let ticked = null
+
+export function declareSelection(doctype, names) {
+  const list = Array.isArray(names) ? [...names] : []
+  ticked = list.length ? { doctype, names: list } : null
+  quickChat()?.setSelection?.(doctype, list)
+}
+
+function tellSelection(chat) {
+  if (ticked) chat.setSelection?.(ticked.doctype, ticked.names)
+}
+
 // Opens the chat, and sends `prompt` in it when there is one. The first time, the chrome's own orb button loads the chat
 // module and opens it; the sentence follows once the module is there.
 export function openNora(prompt) {
   const chat = quickChat()
-  if (chat) return prompt ? chat.ask(prompt) : chat.show()
+  if (chat) {
+    tellSelection(chat)
+    return prompt ? chat.ask(prompt) : chat.show()
+  }
   const orb = globalThis.document?.querySelector('.nc-nora')
   if (!orb) {
     console.warn('Nora: the Quick Chat is not loaded and the chrome has no Nora button to load it')
@@ -43,7 +61,9 @@ export function openNora(prompt) {
   orb.click()
   if (!prompt) return undefined
   return chatWhenLoaded().then((loaded) => {
-    if (loaded) loaded.ask(prompt)
-    else console.warn('Nora: the Quick Chat did not load, so the sentence was not sent')
+    if (loaded) {
+      tellSelection(loaded)
+      loaded.ask(prompt)
+    } else console.warn('Nora: the Quick Chat did not load, so the sentence was not sent')
   })
 }
