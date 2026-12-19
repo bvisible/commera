@@ -123,6 +123,7 @@ from commera.core import (
 	get_cart_quotation,
 	get_checkout_address_title,
 	get_guest_customer,  # //// Neoffice — upstream's get_customer_contact, see core.get_guest_customer
+	get_or_create_user_contact,  # //// Neoffice
 	get_user_by_email,
 	get_user_email,
 	is_cod,
@@ -912,6 +913,10 @@ def save_contact_details(quotation, address: dict):
 	# Only the account holder edits their own contact; a guest who typed their email must not.
 	if quotation.custom_guest_cart_key and get_user_by_email(quotation.contact_email):
 		return
+
+	# //// Neoffice — a cart opened by a user whose Contact the site never made (see core.get_or_create_user_contact).
+	if not quotation.contact_person:
+		quotation.contact_person = get_or_create_user_contact(quotation.contact_email)
 
 	# Locked: Frappe's User.on_update enqueues create_contact, which re-saves this Contact. Right after sign-up,
 	# that job saving between this load and the save below would fail the shopper's address step.

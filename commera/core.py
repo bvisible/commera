@@ -225,6 +225,32 @@ def get_user_by_email(email: str | None) -> str | None:
 	return frappe.db.get_value("User", {"email": email}, "name") or frappe.db.exists("User", email)
 
 
+# //// Neoffice — added function. Frappe 16 makes a user's Contact when the user is saved; our Frappe 15 only
+# //// updates a Contact that exists, so a colleague who joins a company's Customer has none and the address step
+# //// of the checkout had no Contact to fill. To remove once the fleet runs Frappe 16.
+def get_or_create_user_contact(email: str | None) -> str | None:
+	"""The Contact written on an email, made for the user of that email when the site has none."""
+	if not email:
+		return None
+	if contact_name := frappe.db.get_value("Contact", {"email_id": email}):
+		return contact_name
+	if not (user := get_user_by_email(email)):
+		return None
+	user_doc = frappe.get_cached_doc("User", user)
+	contact = frappe.new_doc("Contact")
+	contact.update(
+		{
+			"first_name": user_doc.first_name or email,
+			"last_name": user_doc.last_name,
+			"user": user,
+			"email_ids": [{"email_id": email, "is_primary": 1}],
+		}
+	)
+	contact.flags.ignore_mandatory = True
+	contact.insert(ignore_permissions=True, set_name=get_long_contact_name(contact))
+	return contact.name
+
+
 def _create_party_for_user(user: str):
 	email = get_user_email(user)
 	customer, contact = create_party(email, get_fullname(user) or email, portal_user=user)

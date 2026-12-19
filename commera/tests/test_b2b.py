@@ -1,7 +1,6 @@
 # Copyright (c) 2026, company@bwhstudios.com and Contributors
 
 import frappe
-from frappe.core.doctype.user.user import create_contact  # //// Neoffice
 from frappe.tests import IntegrationTestCase
 
 from commera.api.admin import b2b as admin_b2b
@@ -245,8 +244,7 @@ class TestB2BMode(IntegrationTestCase):
 
 	def test_two_buyers_share_prices_but_keep_their_own_carts(self):
 		colleague = self.create_shopper()
-		# //// Neoffice — Frappe 15 makes a user's Contact in a background job a test never runs.
-		create_contact(frappe.get_doc("User", colleague), ignore_mandatory=True)
+		# //// Neoffice — the colleague has no Contact on our Frappe 15: the checkout makes it (core.get_or_create_user_contact).
 		customer = self.approve()
 		buyer = frappe.session.user
 		frappe.set_user("Administrator")
