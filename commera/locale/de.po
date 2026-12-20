@@ -27191,7 +27191,7 @@ msgstr "Wo sind meine Pakete?"
 
 #: dashboard/src/data/shellProvider.js:90
 msgid "In Commera"
-msgstr "In Commera"
+msgstr ""
 
 #: dashboard/src/components/ShellSearch.vue:95
 msgid "Search could not open. Reload the page and try again."
