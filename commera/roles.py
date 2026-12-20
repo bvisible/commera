@@ -27,6 +27,11 @@ ADMIN_PERMISSIONS = {
 	# //// A shop installed before gets the same rights from the patch grant_commera_admin_supplier_order_and_invoice_drafts.
 	"Sales Invoice": ("read", "write", "create"),
 	"Purchase Order": ("read", "write", "create"),
+	# //// Neoffice — ERPNext checks, as the shop's owner, what a draft reads while it is filled: the buying tax template of a
+	# //// supplier order and the customer's receivable account of an invoice made from an order. Select only: he picks
+	# //// them, never writes them. Without them Nora's draft is refused with "Not permitted" (measured 20.12.2026).
+	"Purchase Taxes and Charges Template": ("select",),
+	"Account": ("select",),
 	"Payment Entry": ("read",),
 	"Stock Entry": ("read", "write", "create", "submit"),
 	"Stock Ledger Entry": ("read",),
