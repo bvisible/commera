@@ -7,7 +7,8 @@ import { isFullscreenAt } from '../../src/utils/useIsMobile.js'
 const shellStub = (type) => ({ render() { return Vue.h(type, this.$slots.default?.()) } })
 const nothing = { render: () => null }
 
-function renderApp({ fullscreen = false, arriving = false, failed = false, route = { meta: { fullscreen } }, mobile = false } = {}) {
+//// Neoffice — `admin` and `onboarding` are options: the shell's bar is mounted for every person, whatever their rights
+function renderApp({ fullscreen = false, arriving = false, failed = false, route = { meta: { fullscreen } }, mobile = false, admin = false, onboarding = false } = {}) {
   const isMobile = Vue.ref(mobile)
   const counts = { mounted: 0, unmounted: 0 }
   let firstShell = null
@@ -35,9 +36,11 @@ function renderApp({ fullscreen = false, arriving = false, failed = false, route
     routeLocationKey: Symbol('route'),
     FrappeUIProvider: shellStub('provider'),
     moduleIcons: '',
-    isAdmin: false,
+    //// Neoffice — the person's rights are an option of the test
+    isAdmin: admin,
     storeSetup: {},
-    onboardingOpen: Vue.ref(false),
+    //// Neoffice — so is the onboarding that replaces the shell
+    onboardingOpen: Vue.ref(onboarding),
     visibleRoute: Vue.computed(() => ({ meta: {} })),
     shellRoute: Vue.computed(() => route),
     findPage: (app, page) => (app === 'tools' && page === 'counter' ? { fullscreen: 'mobile' } : undefined),
@@ -56,7 +59,7 @@ function renderApp({ fullscreen = false, arriving = false, failed = false, route
     AppShell: shellStub('desktop-shell'),
     AppSettingsDialog: nothing,
     //// Neoffice — the search is the shell's bar
-    ShellSearch: nothing,
+    ShellSearch: { render: () => Vue.h('shell-search') },
     ImportDialog: nothing,
     AddProductDialog: nothing,
     AppearanceDialog: nothing,
@@ -144,4 +147,27 @@ test("a plugin page with fullscreen: 'mobile' drops the shell on a phone only", 
   const desktop = renderApp({ route })
   await Vue.nextTick()
   assert.equal(desktop.shellOf(), 'desktop-shell')
+})
+
+// //// Neoffice — the shell's field is on every page of the shell, so the bar answers it for every person: an employee
+// with no shop page (no admin right) had a field and ⌘K that opened nothing.
+test('the shell\'s bar is mounted for a person without admin rights, who has the field like anyone', async () => {
+  const { root } = renderApp({ admin: false })
+  await Vue.nextTick()
+  assert.ok(findNode(root, (node) => node.type === 'shell-search'))
+})
+
+test('the shell\'s bar is mounted for the store admin too, and only once', async () => {
+  const { root } = renderApp({ admin: true })
+  await Vue.nextTick()
+  const bars = []
+  const walk = (node) => { if (node.type === 'shell-search') bars.push(node); node.children.forEach(walk) }
+  walk(root)
+  assert.equal(bars.length, 1)
+})
+
+test('the shell\'s bar waits for the onboarding, which replaces the shell', async () => {
+  const { root } = renderApp({ admin: true, onboarding: true })
+  await Vue.nextTick()
+  assert.equal(findNode(root, (node) => node.type === 'shell-search'), undefined)
 })

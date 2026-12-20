@@ -19,6 +19,7 @@ import { CREATE_COMMANDS, navigationCommands } from '../ia/commands'
 import { sections } from '../ia/nav'
 import { pluginCommands, pluginPageCommands } from '../ia/plugins'
 import { search } from '../ia/search'
+import { offeredCommands, shopReads } from '../ia/searchScope'
 import { SETTINGS_TABS, openSettings } from '../ia/settings'
 
 const router = useRouter()
@@ -35,9 +36,13 @@ const CREATE = [
   { id: 'demo-data', label: __('Install demo data'), icon: 'lucide-database', keywords: ['demo', 'sample', 'seed', 'example'], run: confirmInstallDemoData },
 ]
 
+// The appearance picker is mounted for everyone; the settings dialog is the store admin's.
+const APPEARANCE = [
+  { id: 'appearance', label: __('Appearance'), icon: 'lucide-sun-moon', keywords: ['theme', 'dark', 'light', 'colour', 'color', 'mode', 'settings'], run: openAppearancePicker },
+]
+
 const SETTINGS = [
   { id: 'settings', label: __('Open settings'), icon: 'lucide-settings', keywords: ['preferences', 'config'], run: () => openSettings() },
-  { id: 'appearance', label: __('Appearance'), icon: 'lucide-sun-moon', keywords: ['theme', 'dark', 'light', 'colour', 'color', 'mode', 'settings'], run: openAppearancePicker },
   ...SETTINGS_TABS.map((tab) => ({
     id: `settings-${tab.value}`,
     label: tab.label,
@@ -54,7 +59,7 @@ const PLUGINS = pluginCommands().map((command) => ({ ...command, suffix: command
 // What is typed picks the commands: the bar's own filter only sorts the rows the reads answered.
 function matchingCommands(text) {
   const needle = text.trim().toLowerCase()
-  return [...GO_TO, ...CREATE, ...SETTINGS, ...PLUGINS].filter((command) =>
+  return offeredCommands({ isAdmin, goTo: GO_TO, create: CREATE, appearance: APPEARANCE, settings: SETTINGS, plugins: PLUGINS }).filter((command) =>
     [command.label, command.suffix ?? '', ...command.keywords].some((word) => word.toLowerCase().includes(needle)),
   )
 }
@@ -65,12 +70,12 @@ const read = (caller, method) => async (params) => (await caller.attempt(method,
 
 const provider = commeraProvider({
   push,
-  reads: {
+  reads: shopReads(isAdmin, {
     products: read(callers.catalog, 'get_products'),
     orders: read(callers.orders, 'get_orders'),
     customers: read(callers.customers, 'get_customers'),
     collections: read(callers.catalog, 'list_collections'),
-  },
+  }),
   commands: matchingCommands,
   starters: canUseNora ? NORA_STARTERS : [],
 })

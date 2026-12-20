@@ -121,13 +121,11 @@ test('the ticked rows are left on the page for a chat that does not exist yet, a
 
 test('with the shell bar on the page and the chat not loaded, the entry opens the bar on Nora with the sentence', async () => {
   const opened = []
-  globalThis.nora = { shell_bar: { open: (options) => opened.push(options) } }
+  // The door's own entry opens the bar on Nora (`openTalk`), with the sentence when there is one.
+  globalThis.nora = { shell_bar: { openTalk: (prompt) => opened.push(prompt) } }
   await openNora('Where are my parcels at?')
   openNora()
-  assert.deepEqual(opened, [
-    { mode: 'talk', prompt: 'Where are my parcels at?' },
-    { mode: 'talk', prompt: undefined },
-  ])
+  assert.deepEqual(opened, ['Where are my parcels at?', undefined])
 })
 
 test('the bar asks the page for the conversation: the chrome orb loads it, and a chat already there is handed back at once', async () => {
