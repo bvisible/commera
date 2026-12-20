@@ -1,9 +1,9 @@
-//// Neoffice — added file (no upstream equivalent): loads nora's search bar (nora_shell_bar.js) on the shop's pages and hands
-//// its group to it. nora names the files and their versions (nora.api.spa_assets.shell_bar_assets), never this app.
+//// Neoffice — added file (no upstream equivalent): loads nora's door to the desk's answering bar (nora_shell_bar.js) on the shop's
+//// pages and hands its group to it. nora names the files and their versions (nora.api.spa_assets.shell_bar_assets), never this
+//// app; the door then asks nora for the bar itself (nora.api.spa_assets.desk_bar_assets) when the bar is first wanted.
 import { effectScope } from 'vue'
 import { useMethodRead } from './api.js'
 import { canUseNora } from './boot.js'
-import { loadChatByPill } from './nora.js'
 
 // A file nora serves for its own pages and nothing else: the list is data from a server, never a way to load any script.
 const NORA_ASSET = /^\/assets\/nora\/[A-Za-z0-9_\-./]+(\?v=\d+)?$/
@@ -70,5 +70,5 @@ export function whenShellBar(callback) {
 
 // Where Nora is not offered (`can_use_nora` off) the bar only searches.
 export function configureShellBar(bar) {
-  bar.configure({ talk: canUseNora, loadChat: loadChatByPill })
+  bar.configure({ talk: canUseNora })
 }

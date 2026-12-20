@@ -11,36 +11,28 @@ Object.assign(globalThis, {
   money_formats: { CHF: { precision: 2, fraction_precision: 2 } },
   date_formats: {},
 })
-const { commeraProvider, orderRow, productRow, customerRow, collectionRow, toneOf, REST_PLACES } = await import('../../src/data/shellProvider.js')
+const { commeraProvider, orderRow, productRow, customerRow, collectionRow, commandRow, interleave, toneOf } = await import('../../src/data/shellProvider.js')
 
 const nothing = async () => null
-const places = REST_PLACES.concat('/inventory').map((to) => ({ to, label: to.slice(1), run: () => {} }))
-
 const build = (overrides = {}) =>
   commeraProvider({
     push: () => {},
     reads: { products: nothing, orders: nothing, customers: nothing, collections: nothing },
     commands: () => [],
-    places: () => places,
     starters: [],
-    where: () => 'Commera · Orders',
     ...overrides,
   })
 
-test('the group is the shop, here, and says where the person is in the conversation head', () => {
+test('the group is the shop, and it is here wherever the person is in the dashboard', () => {
   const provider = build()
   assert.equal(provider.id, 'commera')
+  assert.equal(provider.label, 'In Commera')
   assert.equal(provider.here(), true)
-  assert.equal(provider.context(), 'Commera · Orders')
 })
 
-test('at rest it offers the four places of the shop and Nora\'s starters, never a place it has not got', () => {
+test('at rest it offers Nora\'s starters as they are, and nothing where Nora is not offered', () => {
   const starters = [{ id: 'parcels', label: 'Orders to ship', prompt: 'Where are my parcels at?' }]
-  const rest = build({ starters }).rest()
-  assert.deepEqual(rest.goTo.map((place) => place.id), ['/orders', '/products', '/customers', '/discounts'])
-  assert.deepEqual(rest.starters, starters)
-  const fewer = build({ places: () => places.filter((place) => place.to !== '/discounts') }).rest()
-  assert.deepEqual(fewer.goTo.map((place) => place.id), ['/orders', '/products', '/customers'])
+  assert.deepEqual(build({ starters }).rest().starters, starters)
   assert.deepEqual(build().rest().starters, [])
 })
 
@@ -59,6 +51,8 @@ test('a name finds the products, orders, customers and collections, then the com
   const rows = await provider.search(' chair ')
   assert.deepEqual(rows.map((row) => row.id), ['product:chair-1', 'order:SO-1', 'customer:CUST-1', 'collection:chairs', 'command:new-product'])
   assert.deepEqual(rows.map((row) => row.kind), ['record', 'record', 'record', 'record', 'command'])
+  // each row says which kind of document it is, for the icon of the bar's cards
+  assert.deepEqual(rows.map((row) => row.doctype), ['Item', 'Sales Order', 'Customer', undefined, 'Page'])
   rows[0].run()
   rows[1].run()
   rows[2].run()
@@ -88,4 +82,26 @@ test('nothing typed finds nothing, and the state of an order says its tone in th
   assert.deepEqual(await build().search('   '), [])
   assert.equal(toneOf('delivered'), 'ok')
   assert.equal(toneOf('no-such-state'), 'plain')
+})
+
+test('the first rows the bar shows cover every kind the words found, one of each in turn', async () => {
+  const many = (kind, count) => Array.from({ length: count }, (_, at) => ({ id: `${kind}${at}`, kind }))
+  assert.deepEqual(
+    interleave([many('p', 3), many('o', 1), [], many('c', 2)]).map((row) => row.id),
+    ['p0', 'o0', 'c0', 'p1', 'c1', 'p2'],
+  )
+  assert.deepEqual(interleave([[], []]), [])
+  // three of each kind at most reach the bar: five products do not push the orders and the gestes away
+  const provider = build({
+    reads: {
+      products: async () => ({ products: Array.from({ length: 5 }, (_, at) => ({ name: `p${at}`, title: `P${at}`, price_from: 1, price_to: 1 })) }),
+      orders: async () => ({ orders: [{ name: 'SO-1', customer: 'A', total: 1 }] }),
+      customers: nothing,
+      collections: nothing,
+    },
+    commands: () => [{ id: 'go:orders', label: 'Orders', run: () => {} }],
+  })
+  const ids = (await provider.search('x')).map((row) => row.id)
+  assert.deepEqual(ids.slice(0, 3), ['product:p0', 'order:SO-1', 'command:go:orders'])
+  assert.equal(commandRow({ id: 'go:orders', label: 'Orders' }).doctype, 'Page')
 })

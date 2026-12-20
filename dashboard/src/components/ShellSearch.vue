@@ -1,8 +1,9 @@
-<!-- //// Neoffice — added file (no upstream equivalent): replaces SearchPalette.vue. The search is the shell's bar (nora_shell_bar.js):
-//// one field, « In Commera » first, then « In Neoffice », and Nora under the same field. This file only gives it the shop's group. -->
+<!-- //// Neoffice — added file (no upstream equivalent): replaces SearchPalette.vue. The search is the desk's own answering bar, brought
+//// here by nora's door (nora_shell_bar.js): one field, « In Commera » first, then « In Neoffice », and Nora in the same bar.
+//// This file only gives it the shop's group. -->
 <script setup>
 import { onMounted, watch } from 'vue'
-import { useRoute, useRouter } from 'vue-router'
+import { useRouter } from 'vue-router'
 import { toast, useKeyboardShortcut } from 'frappe-ui'
 import { createAdminCaller } from '../data/adminCaller'
 import { canUseNora, isAdmin } from '../data/boot'
@@ -15,13 +16,12 @@ import { configureShellBar, loadShellBar, shellBar, whenShellBar } from '../data
 import { __ } from '../data/translation'
 import { openAppearancePicker } from '../ia/appearancePicker'
 import { CREATE_COMMANDS, navigationCommands } from '../ia/commands'
-import { activeNavTarget, productName, sections } from '../ia/nav'
+import { sections } from '../ia/nav'
 import { pluginCommands, pluginPageCommands } from '../ia/plugins'
 import { search } from '../ia/search'
 import { SETTINGS_TABS, openSettings } from '../ia/settings'
 
 const router = useRouter()
-const route = useRoute()
 const push = (target) => router.push(target)
 
 const withRun = (command) => ({ ...command, run: command.run ?? (() => push(command.to)) })
@@ -72,12 +72,7 @@ const provider = commeraProvider({
     collections: read(callers.catalog, 'list_collections'),
   },
   commands: matchingCommands,
-  places: () => GO_TO,
   starters: canUseNora ? NORA_STARTERS : [],
-  where: () => {
-    const page = GO_TO.find((command) => command.to === activeNavTarget(route.path))
-    return page ? `${productName} · ${page.label}` : productName
-  },
 })
 
 const registered = new WeakSet()
@@ -96,7 +91,7 @@ async function openBar() {
     return
   }
   offerGroup(bar)
-  bar.open({ mode: 'search' })
+  if (!(await bar.open())) toast.error(__('Search could not open. Reload the page and try again.'))
 }
 
 function toggleBar() {

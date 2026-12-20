@@ -1,5 +1,5 @@
-//// Neoffice — added file (no upstream equivalent): the dashboard's way to Nora, in the shell's search bar (nora_shell_bar.js);
-//// her starters are sent in it as ordinary sentences, never through a route of their own.
+//// Neoffice — added file (no upstream equivalent): the dashboard's way to Nora, in the desk's own answering bar that nora's door
+//// (nora_shell_bar.js) brings to this page; her starters are sent in it as ordinary sentences, never through a route of their own.
 import { __ } from './translation.js'
 
 export const NORA_NAME = 'Nora'
@@ -61,8 +61,8 @@ export function loadChatByPill() {
   return chatWhenLoaded()
 }
 
-// Opens Nora in the shell's search bar, and sends `prompt` in it when there is one. The bar fetches the conversation by
-// the chrome's orb the first time; the sentence follows once it is there.
+// Opens Nora in the answering bar, and sends `prompt` in it when there is one. The door brings the bar and the conversation
+// the first time; the sentence follows once they are there.
 export function openNora(prompt) {
   const chat = quickChat()
   if (chat) {
@@ -70,7 +70,7 @@ export function openNora(prompt) {
     return prompt ? chat.ask(prompt) : chat.show()
   }
   const bar = globalThis.nora?.shell_bar
-  if (bar) return bar.open({ mode: 'talk', prompt })
+  if (bar) return bar.openTalk(prompt)
   if (!globalThis.document?.querySelector('.nc-nora')) {
     console.warn('Nora: the Quick Chat is not loaded and the chrome has no Nora button to load it')
     return undefined

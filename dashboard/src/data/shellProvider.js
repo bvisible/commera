@@ -1,22 +1,31 @@
-//// Neoffice — added file (no upstream equivalent): the shop's group « In Commera » of the shell's search bar (nora_shell_bar.js).
-//// It holds no server call and no component: the page hands it the reads, the commands and the router.
+//// Neoffice — added file (no upstream equivalent): the shop's group « In Commera » of the desk's own answering bar, which nora's
+//// door (nora_shell_bar.js) brings to this page. It holds no server call and no component: the page hands it the reads, the
+//// commands and the router. The bar draws it first (the shop's rows), then its own groups (« In Neoffice »).
 import { exactMoney, priceRange, statusTheme } from './format.js'
 import { __ } from './translation.js'
 import { customerRoute, orderRoute, productRoute } from '../ia/routes.js'
 
-const RECORDS_PER_KIND = 5
-const COMMANDS_SHOWN = 6
+const RECORDS_PER_KIND = 3
+const COMMANDS_SHOWN = 3
 
 // The pill's colour is the order screens' own: the theme of its state, in the bar's four tones.
 const TONES = { green: 'ok', amber: 'warn', orange: 'warn', red: 'danger', blue: 'info' }
 
 export const toneOf = (stateKey) => TONES[statusTheme(stateKey)] ?? 'plain'
 
-// The places offered before anything is typed; a place the shop does not have is left out.
-export const REST_PLACES = ['/orders', '/products', '/customers', '/discounts']
+// The bar's cards wear the icon of a document's kind: each row says which kind it is (the product is an Item, the order a
+// Sales Order); a collection and a command are no document.
+const DOCTYPES = { product: 'Item', order: 'Sales Order', customer: 'Customer', command: 'Page' }
 
-// What a ticked row is called in the bar's chip (« Orders · 3 ticked »).
-const SELECTION_LABELS = () => ({ 'Sales Order': __('Orders'), Item: __('Products'), Customer: __('Customers') })
+// One of each kind in turn (a product, an order, a customer, a collection, a gesture, then the second of each...): the first
+// rows the bar shows cover everything the words found, not five products and nothing else.
+export function interleave(lists) {
+  const rows = []
+  for (let at = 0; lists.some((list) => at < list.length); at += 1) {
+    lists.forEach((list) => at < list.length && rows.push(list[at]))
+  }
+  return rows
+}
 
 const commandIcon = (command) => {
   if (command.id.startsWith('go:')) return 'go'
@@ -29,6 +38,7 @@ export function productRow(product, push) {
     id: `product:${product.name}`,
     kind: 'record',
     icon: 'box',
+    doctype: DOCTYPES.product,
     title: product.title,
     sub: priceRange(product.price_from, product.price_to),
     run: () => push(productRoute(product.name)),
@@ -42,6 +52,7 @@ export function orderRow(order, push) {
     id: `order:${order.name}`,
     kind: 'record',
     icon: 'order',
+    doctype: DOCTYPES.order,
     title: order.name,
     sub: [customer, total].filter(Boolean).join(' · '),
     pill: order.state?.label ? { text: order.state.label, tone: toneOf(order.state.key) } : undefined,
@@ -54,6 +65,7 @@ export function customerRow(customer, push) {
     id: `customer:${customer.id}`,
     kind: 'record',
     icon: 'user',
+    doctype: DOCTYPES.customer,
     title: customer.name,
     sub: customer.city ?? '',
     run: () => push(customerRoute(customer.id)),
@@ -76,29 +88,23 @@ export function commandRow(command) {
     id: `command:${command.id}`,
     kind: 'command',
     icon: commandIcon(command),
+    doctype: DOCTYPES.command,
     title: command.label,
     sub: command.suffix ?? '',
     run: command.run,
   }
 }
 
-// `reads`: four `(params) => Promise<answer | null>` (a refusal is `null`); `starters`: empty where Nora is not offered.
-export function commeraProvider({ push, reads, commands, places, starters, where }) {
+// `reads`: four `(params) => Promise<answer | null>` (a refusal is `null`); `starters`: empty where Nora is not offered
+// (the bar's home writes them as its examples, her conversation offers them on an empty thread).
+export function commeraProvider({ push, reads, commands, starters }) {
   return {
     id: 'commera',
     get label() {
       return __('In Commera')
     },
     here: () => true,
-    get placeholder() {
-      return __('Search products, orders and customers, or type a command…')
-    },
-    context: () => where(),
-    selectionLabel: (doctype) => SELECTION_LABELS()[doctype] ?? doctype,
     rest: () => ({
-      goTo: REST_PLACES.map((to) => places().find((place) => place.to === to))
-        .filter(Boolean)
-        .map((place) => ({ id: place.to, label: place.label, run: place.run })),
       starters: starters.map((starter) => ({ id: starter.id, label: starter.label, prompt: starter.prompt })),
     }),
     async search(text) {
@@ -111,13 +117,13 @@ export function commeraProvider({ push, reads, commands, places, starters, where
         reads.customers(params),
         reads.collections(params),
       ])
-      return [
-        ...(products?.products ?? []).map((product) => productRow(product, push)),
-        ...(orders?.orders ?? []).map((order) => orderRow(order, push)),
-        ...(customers?.customers ?? []).map((customer) => customerRow(customer, push)),
-        ...(collections?.collections ?? []).map((collection) => collectionRow(collection, push)),
-        ...commands(search).slice(0, COMMANDS_SHOWN).map(commandRow),
-      ]
+      return interleave([
+        (products?.products ?? []).map((product) => productRow(product, push)),
+        (orders?.orders ?? []).map((order) => orderRow(order, push)),
+        (customers?.customers ?? []).map((customer) => customerRow(customer, push)),
+        (collections?.collections ?? []).slice(0, 2).map((collection) => collectionRow(collection, push)),
+        commands(search).slice(0, COMMANDS_SHOWN).map(commandRow),
+      ])
     },
   }
 }
