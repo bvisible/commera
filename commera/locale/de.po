@@ -27189,9 +27189,12 @@ msgstr "Plane eine Nachbestellung für meine Produkte mit niedrigem Lagerbestand
 msgid "Where are my parcels at?"
 msgstr "Wo sind meine Pakete?"
 
+# no opinion on purpose: reads the same, or is a brand, a code, a unit or a
+# sigle
 #: dashboard/src/data/shellProvider.js:90
+#, fuzzy
 msgid "In Commera"
-msgstr ""
+msgstr "In Commera"
 
 #: dashboard/src/components/ShellSearch.vue:95
 msgid "Search could not open. Reload the page and try again."
