@@ -22,7 +22,11 @@ ADMIN_PERMISSIONS = {
 	"Quotation": ("read", "write", "create", "submit", "cancel", "amend"),
 	"Sales Order": ("read", "write", "submit"),
 	"Delivery Note": ("read", "write", "create", "submit", "cancel", "delete"),
-	"Sales Invoice": ("read",),
+	# //// Neoffice — the shop's owner has Nora draft a sales invoice and a supplier order (restocking) from the dashboard,
+	# //// as himself: he holds no Accounts User or Purchase User. Create and write only; nothing is validated, cancelled or deleted.
+	# //// A shop installed before gets the same rights from the patch grant_commera_admin_supplier_order_and_invoice_drafts.
+	"Sales Invoice": ("read", "write", "create"),
+	"Purchase Order": ("read", "write", "create"),
 	"Payment Entry": ("read",),
 	"Stock Entry": ("read", "write", "create", "submit"),
 	"Stock Ledger Entry": ("read",),

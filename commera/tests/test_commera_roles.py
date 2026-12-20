@@ -15,6 +15,8 @@ from commera.patches import (
 	# //// Neoffice — the patch that lets the shop's owner write the settings.
 	grant_commera_admin_settings_write,
 	grant_commera_admin_stock_write,
+	# //// Neoffice — the patch that lets the shop's owner draft a supplier order and a sales invoice.
+	grant_commera_admin_supplier_order_and_invoice_drafts,
 	grant_commera_admin_translation_rights,
 )
 from commera.roles import (
@@ -47,6 +49,10 @@ LANDING_ADMIN = "roles-landing-admin@example.com"
 # //// Neoffice — the doctype is named "Commera Content Translation" here: upstream's name collides with another app's on a site (b3e6b363).
 TRANSLATION_ROW = {"parent": "Commera Content Translation", "role": COMMERA_ADMIN, "permlevel": 0}
 ITEM_ROW = {"parent": "Item", "role": COMMERA_ADMIN, "permlevel": 0}
+# //// Neoffice — what Nora drafts in the dashboard as the shop's owner, who holds no Purchase User or Accounts User.
+DRAFT_DOCTYPES = ("Purchase Order", "Sales Invoice")
+DRAFT_RIGHTS = ("read", "write", "create")
+VALIDATE_RIGHTS = ("submit", "cancel", "delete", "amend")
 
 
 def get_other_role_rows(doctype):
@@ -249,6 +255,62 @@ class TestCommeraRoles(IntegrationTestCase):
 			),
 			0,
 		)
+
+	# //// Neoffice — Nora drafts a supplier order and a sales invoice as the shop's owner, who holds no Purchase User or Accounts User.
+	def test_a_new_shops_owner_drafts_a_supplier_order_and_a_sales_invoice_and_validates_neither(self):
+		self.addCleanup(frappe.db.rollback)
+		frappe.db.delete("Custom DocPerm", {"parent": ["in", list(DRAFT_DOCTYPES)], "role": COMMERA_ADMIN})
+		add_commera_roles()
+		create_user(GRANTED_ADMIN, COMMERA_ADMIN)
+		frappe.clear_cache(user=GRANTED_ADMIN)
+
+		for doctype in DRAFT_DOCTYPES:
+			for ptype in DRAFT_RIGHTS:
+				with self.subTest(doctype=doctype, ptype=ptype):
+					self.assertTrue(frappe.has_permission(doctype, ptype, user=GRANTED_ADMIN))
+			for ptype in VALIDATE_RIGHTS:
+				with self.subTest(doctype=doctype, ptype=ptype):
+					self.assertFalse(frappe.has_permission(doctype, ptype, user=GRANTED_ADMIN))
+
+	def test_nobody_else_drafts_them_not_a_commera_user_nor_a_portal_account_nor_a_guest(self):
+		self.addCleanup(frappe.db.rollback)
+		add_commera_roles()
+		create_user(GRANTED_USER, COMMERA_USER)
+		make_website_user(PATCH_WEBSITE_USER, COMMERA_USER)
+		for email in (GRANTED_USER, PATCH_WEBSITE_USER):
+			frappe.clear_cache(user=email)
+
+		for user in (GRANTED_USER, PATCH_WEBSITE_USER, "Guest"):
+			for doctype in DRAFT_DOCTYPES:
+				for ptype in ("write", "create", *VALIDATE_RIGHTS):
+					with self.subTest(user=user, doctype=doctype, ptype=ptype):
+						self.assertFalse(frappe.has_permission(doctype, ptype, user=user))
+
+	def test_the_drafts_patch_lets_an_existing_shop_owner_draft_and_nothing_wider(self):
+		self.addCleanup(frappe.db.rollback)
+		add_commera_roles()
+		for doctype in DRAFT_DOCTYPES:
+			setup_custom_perms(doctype)
+		sales_key = {"parent": "Sales Invoice", "role": COMMERA_ADMIN, "permlevel": 0}
+		# A shop installed before: the invoice row only reads, and the supplier order has no row for the role.
+		frappe.db.set_value("Custom DocPerm", sales_key, {"read": 1, "write": 0, "create": 0, "export": 1})
+		frappe.db.delete("Custom DocPerm", {"parent": "Purchase Order", "role": COMMERA_ADMIN})
+		other_roles = {doctype: get_other_role_rows(doctype) for doctype in DRAFT_DOCTYPES}
+
+		for _run in range(2):
+			grant_commera_admin_supplier_order_and_invoice_drafts.execute()
+
+		for doctype in DRAFT_DOCTYPES:
+			key = {"parent": doctype, "role": COMMERA_ADMIN, "permlevel": 0}
+			rights = frappe.db.get_value("Custom DocPerm", key, [*DRAFT_RIGHTS, *VALIDATE_RIGHTS[:3]])
+			self.assertEqual(rights, (1, 1, 1, 0, 0, 0), doctype)
+			self.assertEqual(get_other_role_rows(doctype), other_roles[doctype], doctype)
+		self.assertEqual(frappe.db.get_value("Custom DocPerm", sales_key, "export"), 1)
+		create_user(GRANTED_ADMIN, COMMERA_ADMIN)
+		frappe.clear_cache(user=GRANTED_ADMIN)
+		for doctype in DRAFT_DOCTYPES:
+			self.assertTrue(frappe.has_permission(doctype, "create", user=GRANTED_ADMIN), doctype)
+			self.assertFalse(frappe.has_permission(doctype, "submit", user=GRANTED_ADMIN), doctype)
 
 	def test_the_delivery_note_patch_grants_cancel_and_delete_to_existing_admins(self):
 		self.addCleanup(frappe.db.rollback)

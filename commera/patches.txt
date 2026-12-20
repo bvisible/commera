@@ -88,3 +88,5 @@ commera.patches.move_shop_footer_to_the_site
 commera.patches.move_shop_pages_to_the_site
 # //// Neoffice — the shop's owner (Commera Admin) writes Commera Settings: the dashboard saves them as him
 commera.patches.grant_commera_admin_settings_write
+# //// Neoffice — the shop's owner drafts a supplier order and a sales invoice from the dashboard: create and write, nothing more
+commera.patches.grant_commera_admin_supplier_order_and_invoice_drafts
