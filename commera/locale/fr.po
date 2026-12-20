@@ -2948,7 +2948,7 @@ msgstr "Se cumule avec les remises sur la livraison"
 #: dashboard/src/data/discounts.js:164
 #, python-brace-format
 msgid "Combines with {0} discounts"
-msgstr "Se cumule avec {0} remises"
+msgstr "Se cumule avec les remises {0}"
 
 #: dashboard/src/pages/Attributes.vue:24
 msgid "Comma separated"

@@ -68,8 +68,15 @@ def set_email_template(email: str, email_template: str | None = None) -> dict:
 def get_email_template_options(search_text: str | None = None) -> list[dict]:
 	frappe.has_permission(SETTINGS_DOCTYPE, ptype="read", throw=True)
 	filters = {"name": ("like", f"%{cstr(search_text)}%")} if search_text else {}
+	# //// Neoffice — whoever may read the shop's settings picks a template by its name. A shop owner holds Commera Admin and
+	# no ERPNext role, and Email Template reads for Sales, Accounts and Purchase User only: the list answered 403 and the picker stayed empty.
 	names = frappe.get_list(
-		"Email Template", filters=filters, pluck="name", order_by="name asc", limit=TEMPLATE_OPTION_LIMIT
+		"Email Template",
+		filters=filters,
+		pluck="name",
+		order_by="name asc",
+		limit=TEMPLATE_OPTION_LIMIT,
+		ignore_permissions=True,
 	)
 	return [{"label": name, "value": name} for name in names]
 

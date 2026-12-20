@@ -74,7 +74,8 @@ const attention = computed(() => {
       title: lowStockCount === 1 ? __('1 variant low on stock') : __('{0} variants low on stock', [lowStockCount]),
       note: __('At or below five units'),
       action: __('Restock'),
-      to: '/inventory',
+      //// Neoffice — the Stock list has tabs here: this card counts the low sizes, so it opens on the Low stock tab, not on All.
+      to: '/inventory?tab=low',
     },
     {
       count: needsAttentionCount,

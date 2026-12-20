@@ -103,6 +103,26 @@ class TestAdminCustomerEmails(IntegrationTestCase):
 
 		self.assertEqual(options, [{"label": template, "value": template}])
 
+	# //// Neoffice — added test: a shop owner is Commera Admin and nothing else, and still finds the templates.
+	def test_the_template_picker_serves_a_shop_owner_without_erpnext_roles(self):
+		template = self.make_email_template()
+		owner = frappe.get_doc(
+			{
+				"doctype": "User",
+				"email": f"owner-{frappe.generate_hash(length=6)}@example.com",
+				"first_name": "Owner",
+				"enabled": 1,
+				"user_type": "System User",
+				"send_welcome_email": 0,
+			}
+		).insert(ignore_permissions=True)
+		owner.add_roles(COMMERA_ADMIN)
+		frappe.set_user(owner.name)
+
+		options = customer_emails.get_email_template_options(template)
+
+		self.assertEqual(options, [{"label": template, "value": template}])
+
 	def test_an_order_email_previews_the_latest_store_order(self):
 		sales_order = self.make_order()
 
