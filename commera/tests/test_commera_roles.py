@@ -279,7 +279,8 @@ class TestCommeraRoles(IntegrationTestCase):
 		for doctype in SELECT_DOCTYPES:
 			with self.subTest(doctype=doctype, ptype="select"):
 				self.assertTrue(frappe.has_permission(doctype, "select", user=GRANTED_ADMIN))
-			for ptype in ("write", "create", "delete", *VALIDATE_RIGHTS):
+			# //// Neoffice — "read" too: he picks them in a field, he does not open them
+			for ptype in ("read", "write", "create", "delete", *VALIDATE_RIGHTS):
 				with self.subTest(doctype=doctype, ptype=ptype):
 					self.assertFalse(frappe.has_permission(doctype, ptype, user=GRANTED_ADMIN))
 
@@ -330,10 +331,12 @@ class TestCommeraRoles(IntegrationTestCase):
 		# //// Neoffice — the patch adds the select right only, and leaves the other roles' rows as they were
 		for doctype in SELECT_DOCTYPES:
 			key = {"parent": doctype, "role": COMMERA_ADMIN, "permlevel": 0}
+			# //// Neoffice — select only: the "read" a new row gets by default is cleared
 			rights = frappe.db.get_value(
-				"Custom DocPerm", key, ["select", "write", "create", "delete", "submit"]
+				"Custom DocPerm", key, ["select", "read", "write", "create", "delete", "submit"]
 			)
-			self.assertEqual(rights, (1, 0, 0, 0, 0), doctype)
+			# //// Neoffice — the select right alone
+			self.assertEqual(rights, (1, 0, 0, 0, 0, 0), doctype)
 			self.assertEqual(get_other_role_rows(doctype), other_roles[doctype], doctype)
 		self.assertEqual(frappe.db.get_value("Custom DocPerm", sales_key, "export"), 1)
 		create_user(GRANTED_ADMIN, COMMERA_ADMIN)
@@ -344,6 +347,7 @@ class TestCommeraRoles(IntegrationTestCase):
 		# //// Neoffice — and the patched owner picks them, writes none
 		for doctype in SELECT_DOCTYPES:
 			self.assertTrue(frappe.has_permission(doctype, "select", user=GRANTED_ADMIN), doctype)
+			self.assertFalse(frappe.has_permission(doctype, "read", user=GRANTED_ADMIN), doctype)
 			self.assertFalse(frappe.has_permission(doctype, "write", user=GRANTED_ADMIN), doctype)
 
 	def test_the_delivery_note_patch_grants_cancel_and_delete_to_existing_admins(self):

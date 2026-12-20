@@ -76,6 +76,9 @@ def add_admin_permission(doctype: str, permission_types: tuple[str, ...]):
 			"parentfield": "permissions",
 			"role": COMMERA_ADMIN,
 			"permlevel": 0,
+			# //// Neoffice — Frappe gives a new row "read" by default: a doctype the role only selects (the account and the
+			# //// buying tax template a draft is filled with) must stay unreadable, so every right is set, "read" included.
+			"read": 0,
 			**dict.fromkeys(permission_types, 1),
 		}
 	).insert(ignore_permissions=True)
