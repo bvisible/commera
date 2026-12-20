@@ -17,6 +17,10 @@ export const toneOf = (stateKey) => TONES[statusTheme(stateKey)] ?? 'plain'
 // Sales Order); a collection and a command are no document.
 const DOCTYPES = { product: 'Item', order: 'Sales Order', customer: 'Customer', command: 'Page' }
 
+// The documents the shop shows in its own screens: the bar opens one of these here, never in the desk (the shop's person
+// asked from the shop). A kind the shop has no screen for goes to the desk, as it does everywhere else.
+const OPENERS = { Item: productRoute, 'Sales Order': orderRoute, Customer: customerRoute }
+
 // One of each kind in turn (a product, an order, a customer, a collection, a gesture, then the second of each...): the first
 // rows the bar shows cover everything the words found, not five products and nothing else.
 export function interleave(lists) {
@@ -104,6 +108,13 @@ export function commeraProvider({ push, reads, commands, starters }) {
       return __('In Commera')
     },
     here: () => true,
+    // `true` when the shop opened it: nora's door (nora_shell_bar.js) then leaves the desk's address alone.
+    open(doctype, name) {
+      const routeOf = OPENERS[doctype]
+      if (!routeOf || !name) return false
+      push(routeOf(name))
+      return true
+    },
     rest: () => ({
       starters: starters.map((starter) => ({ id: starter.id, label: starter.label, prompt: starter.prompt })),
     }),

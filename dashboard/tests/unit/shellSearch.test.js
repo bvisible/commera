@@ -105,3 +105,15 @@ test('the first rows the bar shows cover every kind the words found, one of each
   assert.deepEqual(ids.slice(0, 3), ['product:p0', 'order:SO-1', 'command:go:orders'])
   assert.equal(commandRow({ id: 'go:orders', label: 'Orders' }).doctype, 'Page')
 })
+
+test('a document of a kind the shop shows is opened in the shop, any other is left to the desk', () => {
+  const moved = []
+  const provider = build({ push: (target) => moved.push(target) })
+  assert.equal(provider.open('Sales Order', 'SO-1'), true)
+  assert.equal(provider.open('Customer', 'Anna Keller'), true)
+  assert.equal(provider.open('Item', 'chair/1'), true)
+  assert.deepEqual(moved, ['/orders/SO-1', '/customers/Anna%20Keller', '/products/chair%2F1'])
+  assert.equal(provider.open('Task', 'T-1'), false)
+  assert.equal(provider.open('Customer', ''), false)
+  assert.equal(moved.length, 3)
+})
