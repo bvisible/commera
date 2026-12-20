@@ -45,7 +45,7 @@ def get_inventory(
 	tpl = frappe.qb.DocType("Item").as_("tpl_item")
 	var_item = frappe.qb.DocType("Item").as_("var_item")
 	bin_dt = get_shop_bins(warehouses or [""])  # //// Neoffice
-	needs_var_item = sort or availability == "low"
+	needs_var_item = sort or availability in ("low", "restock")  # //// Neoffice — restock reads the level
 
 	product_expr = Coalesce(NullIf(tpl.item_name, ""), sav.item_style)
 	low_level_expr = (
@@ -74,6 +74,10 @@ def get_inventory(
 			q = q.where(stock_expr <= 0)
 		elif availability == "low":
 			q = q.where((stock_expr > 0) & (stock_expr <= low_level_expr))
+		elif availability == "restock":
+			# //// Neoffice — what to restock: every size at or under its level, empty or not.
+			# Nora reads this list as it is: the gap is counted here, by the shop, never by her.
+			q = q.where(stock_expr <= low_level_expr)
 		if search:
 			needle = f"%{cstr(search).casefold()}%"
 			q = q.where(Lower(product_expr).like(needle) | Lower(csi.item_code).like(needle))
@@ -96,7 +100,10 @@ def get_inventory(
 	)
 	if sort:
 		# //// Neoffice — with no store warehouse the stock is the constant 0, and ORDER BY 0 is an SQL error.
-		if warehouses:
+		if availability == "restock":
+			# //// Neoffice — the biggest gap first (the level minus the stock), then by name.
+			page_query = page_query.orderby(low_level_expr - stock_expr, order=Order.desc)
+		elif warehouses:
 			page_query = page_query.orderby(stock_expr, order=Order.asc)
 		page_query = page_query.orderby(product_expr, order=Order.asc)
 	page_rows = page_query.limit(page_length).offset(start).run(as_dict=True)
@@ -131,6 +138,7 @@ def get_inventory(
 				"committed": flt(row.committed),
 				"is_published": bool(row.is_published),
 				"low_stock_level": low_level,
+				"to_restock": max(low_level - quantity, 0),  # //// Neoffice — the gap to the level
 				"availability": describe_availability(quantity, low_level),
 			}
 		)

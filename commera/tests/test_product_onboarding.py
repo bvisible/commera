@@ -6,6 +6,7 @@ from unittest.mock import patch
 
 import frappe
 from erpnext.controllers.item_variant import create_variant
+from erpnext.stock.utils import get_or_make_bin  # //// Neoffice — TestRestockList puts the stock in a bin
 from frappe.core.doctype.user_permission.test_user_permission import create_user
 from frappe.tests import IntegrationTestCase
 from frappe.utils import add_days, today
@@ -75,7 +76,11 @@ class ProductOnboardingTestCase(IntegrationTestCase):
 	def make_item_group(self):
 		item_group = frappe.new_doc("Item Group")
 		item_group.item_group_name = f"Onboarding Group {self.suffix}"
-		item_group.parent_item_group = "All Item Groups"
+		# //// Neoffice — the root of the site's item groups, whatever the site's language calls it.
+		item_group.parent_item_group = (
+			frappe.db.get_value("Item Group", {"is_group": 1, "parent_item_group": ("in", ("", None))})
+			or "All Item Groups"
+		)
 		item_group.is_group = 0
 		# commera makes the storefront display name mandatory on Item Group.
 		item_group.custom_displayname = item_group.item_group_name
@@ -744,6 +749,55 @@ class TestRunningLowPanel(ProductOnboardingTestCase):
 
 	def test_a_size_just_under_the_threshold_is_what_the_low_filter_is_for(self):
 		self.assertIn(self.running_low_item_code, self.get_item_codes(availability="low"))
+
+
+class TestRestockList(ProductOnboardingTestCase):
+	"""//// Neoffice — what to restock first: the list reads straight from the dashboard, the biggest gap first."""
+
+	def setUp(self):
+		super().setUp()
+		self.big_gap_item_code, self.small_gap_item_code = self.size_item_codes
+
+	def put_stock(self, item_code, quantity):
+		# The stock as the bin holds it: the list is read, no delivery is booked.
+		frappe.db.set_value("Bin", get_or_make_bin(item_code, self.warehouse), "actual_qty", quantity)
+
+	def listed(self, **filters):
+		return get_inventory(search=self.item_template, page_length=1000, **filters)
+
+	def test_the_biggest_gap_comes_first_not_the_smallest_stock(self):
+		# Level 20 with 3 left is a gap of 17; the default level 5 with 1 left is a gap of 4.
+		frappe.db.set_value("Item", self.big_gap_item_code, "safety_stock", 20)
+		self.put_stock(self.big_gap_item_code, 3)
+		self.put_stock(self.small_gap_item_code, 1)
+
+		rows = self.listed(availability="restock")["rows"]
+
+		self.assertEqual(
+			[row["item_code"] for row in rows], [self.big_gap_item_code, self.small_gap_item_code]
+		)
+		self.assertEqual([row["to_restock"] for row in rows], [17, 4])
+		self.assertEqual([row["stock"] for row in rows], [3, 1])
+
+	def test_a_size_with_nothing_left_is_on_the_list_and_a_well_stocked_one_is_not(self):
+		self.put_stock(self.big_gap_item_code, LOW_STOCK_THRESHOLD + 20)
+
+		listed = self.listed(availability="restock")
+
+		self.assertEqual([row["item_code"] for row in listed["rows"]], [self.small_gap_item_code])
+		self.assertEqual(listed["total"], 1)
+		self.assertEqual(listed["rows"][0]["stock"], 0)
+		self.assertEqual(listed["rows"][0]["to_restock"], LOW_STOCK_THRESHOLD)
+
+	def test_the_other_lists_keep_their_rows_and_say_the_gap_too(self):
+		self.put_stock(self.big_gap_item_code, 25)
+		self.put_stock(self.small_gap_item_code, 1)
+
+		rows = {row["item_code"]: row["to_restock"] for row in self.listed()["rows"]}
+
+		self.assertEqual(rows, {self.big_gap_item_code: 0, self.small_gap_item_code: LOW_STOCK_THRESHOLD - 1})
+		low = {row["item_code"] for row in self.listed(availability="low")["rows"]}
+		self.assertEqual(low, {self.small_gap_item_code})
 
 
 class TestCreateProduct(ProductOnboardingTestCase):
