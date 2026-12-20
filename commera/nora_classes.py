@@ -68,8 +68,11 @@ CLASSES = {
 	"theme.create_builder_theme": "A",
 	"theme_layout.save_draft": "A",
 	# B: Nora does it, the merchant sees a card and keeps it or undoes it afterwards (the card says so when a change cannot be taken back).
+	"abandoned_checkouts.save_recovery_settings": "B",
+	"abandoned_checkouts.send_recovery_email_now": "B",
 	"ai_agents.save_ai_agent_settings": "B",
 	"analytics.save_analytics_settings": "B",
+	"automations.set_automation_enabled": "B",
 	"b2b.decline_quote": "B",
 	"b2b.save_customer_b2b": "B",
 	"b2b.send_quote": "B",
@@ -89,6 +92,7 @@ CLASSES = {
 	"catalog.remove_products_from_collection": "B",
 	"catalog.rename_attribute_value": "B",
 	"catalog.rename_collection": "B",
+	"catalog.retry_variant_job": "B",
 	"catalog.save_all_variant_values": "B",
 	"catalog.save_product_options": "B",
 	"catalog.save_product_prices": "B",
@@ -189,6 +193,7 @@ CLASSES = {
 	# C: Nora prepares it and moves nothing: money, goods, a cancelled order, a deleted product. The merchant's own click does it, with his rights.
 	"api_orders.cancel_order": "C",
 	"api_orders.create_refund_payment_entry": "C",
+	"automations.delete_automation": "C",
 	"catalog.delete_product": "C",
 	"fulfilment.record_payment": "C",
 	"returns.return_items": "C",

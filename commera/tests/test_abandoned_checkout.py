@@ -45,7 +45,7 @@ from commera.notifications import (
 	seed_customer_emails,
 	send_abandoned_checkout_email,
 )
-from commera.roles import COMMERA_ADMIN, add_commera_roles
+from commera.roles import COMMERA_ADMIN, COMMERA_USER, add_commera_roles  # //// Neoffice — COMMERA_USER
 from commera.shop_themes.doctype.shop_theme_settings.shop_theme_settings import DEFAULT_ROUTES
 from commera.tests.test_admin_customers import make_customer, make_webshop_order
 from commera.tests.test_product_details import ProductDetailPriceTestCase
@@ -227,7 +227,9 @@ class TestAbandonedCheckout(ProductDetailPriceTestCase):
 		self.assertEqual(updated["delay_hours"], 24)
 		self.assertEqual(updated["audience"], AUDIENCE_ANYONE)
 
-		# Settings write requires System Manager / Website Manager, matching CheckoutSettings.
+		# //// Neoffice — Commera Admin owns Commera Settings here (upstream gives it read only), so the refusal is
+		# //// for the dashboard's plain user: he reads the shop and writes nothing of its settings.
+		frappe.set_user(self.make_user_with_roles(COMMERA_USER))
 		with self.assertRaises(frappe.PermissionError):
 			abandoned_checkouts.save_recovery_settings(enabled=False)
 
@@ -376,7 +378,11 @@ class TestAbandonedCheckout(ProductDetailPriceTestCase):
 		)
 
 	def test_suppression_rules_cover_subscribers_unsubscribe_duplicate_and_oos(self):
-		abandoned_checkouts.save_recovery_settings(enabled=True, audience=AUDIENCE_SUBSCRIBERS)
+		# //// Neoffice — Frappe 15 has no flow to save: the email is switched on by its own row of the settings.
+		if has_automation_engine():
+			abandoned_checkouts.save_recovery_settings(enabled=True, audience=AUDIENCE_SUBSCRIBERS)
+		else:
+			abandoned_checkouts.sync_abandoned_checkout_email_enabled(True)
 		email = f"guard-{frappe.generate_hash(length=6)}@example.com"
 		checkout = self.make_abandoned_checkout(email)
 

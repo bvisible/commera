@@ -42,6 +42,8 @@ API_CLASSES = {
 		# The newsletter and an order a customer follows by the link of his email: they hold no catalogue.
 		"api.storefront.shop.confirm_newsletter_subscription",
 		"api.storefront.shop.subscribe_to_newsletter",
+		# Opting out of a recovery email by the signed link of that email: it must work in a closed shop too.
+		"api.checkout.confirm_abandoned_checkout_unsubscribe",
 		"api.storefront.account.get_order",
 		"api.storefront.orders.get_order_tracking",
 		"api.storefront.orders.send_order_link",
@@ -76,6 +78,9 @@ API_CLASSES = {
 		"api.cart.update_variant",
 		"api.cart.validate_cart_stock",
 		"api.checkout.apply_shipping_rule",
+		# The checkout's email field and the link of a recovery email both lead back to a cart that buys.
+		"api.checkout.capture_checkout_email",
+		"api.checkout.restore_abandoned_checkout",
 		"api.payments.confirm_payment",
 		"api.payments.initiate_checkout_with_mode",
 		"api.payments.update_quotation_address",

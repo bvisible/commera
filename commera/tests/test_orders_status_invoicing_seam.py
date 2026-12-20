@@ -169,17 +169,12 @@ class TestOrdersStatusAndInvoicingSeam(IntegrationTestCase):
 		invoices = read_order_invoices(sales_order.name)
 		self.assertEqual(len(invoices), 1)
 		invoice = frappe.get_doc("Sales Invoice", invoices[0])
-		self.assertEqual(invoice.outstanding_amount, 0)
 		self.assertEqual(flt(invoice.grand_total), flt(sales_order.grand_total))
 
-		payments = get_order_payments(sales_order.name)
-		self.assertEqual(len(payments), 1)
-		self.assertEqual(payments[0].mode_of_payment, COD_PAYMENT_MODE)
-		self.assertEqual(payments[0].reference_no, sales_order.name)
-		self.assertEqual(
-			flt(payments[0].paid_amount),
-			flt(sales_order.rounded_total or sales_order.grand_total),
-		)
+		# //// Neoffice — delivery bills the order and brings no money in: the courier's cash or remittance is
+		# //// recorded when it arrives (record_payment), so the invoice stays due and no payment is booked here.
+		self.assertEqual(flt(invoice.outstanding_amount), flt(invoice.rounded_total or invoice.grand_total))
+		self.assertEqual(len(get_order_payments(sales_order.name)), 0)
 
 	def test_thinned_order_and_payment_api_modules_have_no_unused_imports(self):
 		targets = (

@@ -22,6 +22,7 @@ from commera.patches import (
 )
 from commera.roles import (
 	ADMIN_PERMISSIONS,
+	AUTOMATION_DOCTYPES,  # //// Neoffice — Frappe 16 doctypes
 	COMMERA_ADMIN,
 	COMMERA_USER,
 	add_admin_permission,
@@ -138,7 +139,13 @@ class TestCommeraRoles(IntegrationTestCase):
 
 		self.assertCountEqual(roles, [COMMERA_ADMIN, COMMERA_USER])
 		self.assertEqual(frappe.get_all("Custom DocPerm", filters=admin_rows, fields=["parent"]), permissions)
-		self.assertCountEqual([row.parent for row in permissions], ADMIN_PERMISSIONS)
+		# //// Neoffice — Frappe 15 has no Automation Flow or Automation Run to hold a right
+		expected = [
+			doctype
+			for doctype in ADMIN_PERMISSIONS
+			if doctype not in AUTOMATION_DOCTYPES or frappe.db.exists("DocType", doctype)
+		]
+		self.assertCountEqual([row.parent for row in permissions], expected)
 
 	def test_a_migrate_never_grants_back_a_revoked_right(self):
 		self.addCleanup(frappe.db.rollback)

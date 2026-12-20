@@ -34,7 +34,8 @@ class TestThePagesSitOnTheSiteGrid(unittest.TestCase):
 		"""The theme sheet is compiled by hand and committed: the rule must be in it, at the Builder's thresholds."""
 		css = SHEET.read_text(encoding="utf-8")
 		gutters = re.findall(
-			r"\.section-x\{padding-inline:calc\(max\(0px,\(100% - var\(--container-width,1280px\)\)/2\) \+ var\((--container-padding[a-z-]*),(\d+px)\)\)\}",
+			# the build puts spaces around the "/" and after the comma; the rule is the same
+			r"\.section-x\{padding-inline:calc\(max\(0px,\s*\(100% - var\(--container-width,1280px\)\)\s*/\s*2\) \+ var\((--container-padding[a-z-]*),(\d+px)\)\)\}",
 			css,
 		)
 		self.assertEqual(

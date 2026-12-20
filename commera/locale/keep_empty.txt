@@ -1001,3 +1001,35 @@ Valid until {0}
 View {0}
 {0} item
 {0} still due
+# The second merge of upstream (2026-12-20): the texts of the automation engine, the stock adjustments and the recovery email that Frappe's own catalogs already translate.
+1 hour
+1 step
+24 hours
+Automation
+Automations
+Document
+Enable {0}
+Low stock
+Manual
+New automation
+No runs yet
+On a date
+On a schedule
+Page {0} of {1}
+Paused
+Priority
+Received
+Refresh
+Removed
+Runs
+Send to
+Sold
+Stock count
+Succeeded
+Transferred
+Trigger
+Unsubscribe
+View cart
+Waiting
+Workflow
+{0} steps
