@@ -25158,3 +25158,817 @@ msgstr "Dans Commera"
 #: dashboard/src/components/ShellSearch.vue:95
 msgid "Search could not open. Reload the page and try again."
 msgstr "La recherche n'a pas pu s'ouvrir. Rechargez la page et réessayez."
+
+#: dashboard/src/pages/Automations.vue:127
+#, python-brace-format
+msgid "\"{0}\" disabled"
+msgstr "« {0} » désactivée"
+
+#: dashboard/src/pages/Automations.vue:127
+#, python-brace-format
+msgid "\"{0}\" enabled"
+msgstr "« {0} » activée"
+
+#: dashboard/src/components/automations/automationView.js:92
+msgid "1 run"
+msgstr "1 exécution"
+
+#: dashboard/src/data/abandonedCheckouts.js:14
+msgid "10 hours (recommended)"
+msgstr "10 heures (recommandé)"
+
+#: dashboard/src/data/abandonedCheckouts.js:13
+msgid "6 hours"
+msgstr "6 heures"
+
+#. Label of a Datetime field in DocType 'Commera Abandoned Checkout'
+#: commera/commera_ecommerce/doctype/commera_abandoned_checkout/commera_abandoned_checkout.json:233
+msgid "Abandoned At"
+msgstr "Abandonné le"
+
+#: commera/notifications.py:98
+msgid "Abandoned checkout"
+msgstr "Panier abandonné"
+
+#: commera/notifications.py:778
+msgid "Abandoned checkout email is turned off."
+msgstr "L'e-mail de panier abandonné est désactivé."
+
+#: dashboard/src/components/settings/CheckoutSettings.vue:128
+msgid "Abandoned checkout emails"
+msgstr "E-mails de panier abandonné"
+
+#: dashboard/src/components/settings/CheckoutSettings.vue:161
+msgid "Abandoned checkout emails are off"
+msgstr "Les e-mails de panier abandonné sont désactivés"
+
+#: dashboard/src/components/settings/CheckoutSettings.vue:161
+msgid "Abandoned checkout emails are on"
+msgstr "Les e-mails de panier abandonné sont activés"
+
+#: commera/automation/reference_flows.py:160
+msgid "Abandoned checkout emails need the automation engine, which this version of Frappe does not have."
+msgstr "Les e-mails de panier abandonné nécessitent le moteur d'automatisation, absent de cette version de Frappe."
+
+#: dashboard/src/ia/commands.js:37
+msgid "Add new automation"
+msgstr "Ajouter une automatisation"
+
+#: commera/templates/emails/commera_abandoned_checkout.html:12
+#, python-brace-format
+msgid "And {0} more item(s) in your cart."
+msgstr "Et {0} autre(s) article(s) dans votre panier."
+
+#: dashboard/src/data/abandonedCheckouts.js:8
+msgid "Anyone at checkout"
+msgstr "Toute personne au moment du paiement"
+
+#: dashboard/src/components/settings/CheckoutSettings.vue:137
+msgid "Automatically email shoppers who leave checkout after entering their email address."
+msgstr "Envoyer automatiquement un e-mail aux clients qui quittent le paiement après avoir saisi leur adresse e-mail."
+
+#: dashboard/src/components/automations/AutomationRunsDialog.vue:36
+msgid "Automation runs"
+msgstr "Exécutions de l'automatisation"
+
+#: dashboard/src/pages/Inventory.vue:38
+msgid "Available, low to high"
+msgstr "Disponibilité, du plus faible au plus élevé"
+
+#: dashboard/src/pages/Automations.vue:197
+msgid "Build visual workflows that react to abandoned checkouts, orders, reviews, and other store events."
+msgstr "Créez des flux visuels qui réagissent aux paniers abandonnés, aux commandes, aux avis et aux autres événements de la boutique."
+
+#: dashboard/src/pages/Quotes.vue:46
+msgid "Buyer, A to Z"
+msgstr "Acheteur, de A à Z"
+
+#: commera/list_query.py:113
+#, python-brace-format
+msgid "Cannot filter a date with {0}."
+msgstr "Impossible de filtrer une date avec {0}."
+
+#: commera/list_query.py:102
+#, python-brace-format
+msgid "Cannot filter a number with {0}."
+msgstr "Impossible de filtrer un nombre avec {0}."
+
+#: commera/api/admin/inventory.py:212
+#, python-brace-format
+msgid "Cannot filter by availability with {0}."
+msgstr "Impossible de filtrer par disponibilité avec {0}."
+
+#: commera/catalog/collections.py:386
+#, python-brace-format
+msgid "Cannot filter by collection with {0}."
+msgstr "Impossible de filtrer par collection avec {0}."
+
+#: commera/api/admin/inventory.py:629
+#, python-brace-format
+msgid "Cannot filter by reason with {0}."
+msgstr "Impossible de filtrer par motif avec {0}."
+
+#: commera/list_query.py:145
+#, python-brace-format
+msgid "Cannot filter with {0}."
+msgstr "Impossible de filtrer avec {0}."
+
+#: commera/abandoned_checkout/recovery.py:216
+msgid "Cart has no payable total."
+msgstr "Le panier n'a aucun total à payer."
+
+#: commera/themes/commera_standard/pages/cart/recover.html:30
+#: commera/www/cart/recover.html:28
+msgid "Cart link unavailable"
+msgstr "Lien du panier indisponible"
+
+#. Label of a Section Break field in DocType 'Commera Abandoned Checkout'
+#: commera/commera_ecommerce/doctype/commera_abandoned_checkout/commera_abandoned_checkout.json:111
+msgid "Cart Summary"
+msgstr "Récapitulatif du panier"
+
+#: dashboard/src/components/automations/automationView.js:19
+msgid "Checkout abandoned"
+msgstr "Panier abandonné"
+
+#: commera/abandoned_checkout/recovery.py:197
+msgid "Checkout is no longer abandoned."
+msgstr "Le panier n'est plus abandonné."
+
+#: dashboard/src/components/automations/automationView.js:21
+msgid "Checkout recovered"
+msgstr "Panier récupéré"
+
+#: dashboard/src/pages/AutomationEditor.vue:33
+msgid "Checkout settings"
+msgstr "Réglages du paiement"
+
+#: commera/automation/reference_flows.py:184
+msgid "Choose a recovery delay of 1, 6, 10, or 24 hours."
+msgstr "Choisissez un délai de relance de 1, 6, 10 ou 24 heures."
+
+#: commera/list_query.py:100
+msgid "Choose at least one value."
+msgstr "Choisissez au moins une valeur."
+
+#: commera/automation/actions.py:57 commera/automation/reference_flows.py:197
+msgid "Choose Email Subscribers or Anyone."
+msgstr "Choisissez « Abonnés aux e-mails » ou « Toute personne »."
+
+#: commera/list_query.py:78
+msgid "Choose where the range starts and ends."
+msgstr "Choisissez où la plage commence et se termine."
+
+#: dashboard/src/components/settings/CheckoutSettings.vue:170
+msgid "Choose whether to email only marketing subscribers or anyone who enters an email at checkout."
+msgstr "Choisissez d'envoyer l'e-mail uniquement aux abonnés marketing ou à toute personne qui saisit une adresse e-mail au paiement."
+
+#: commera/themes/commera_standard/sections/main_product.json:1
+msgid "Combined"
+msgstr "Combiné"
+
+#: commera/templates/emails/commera_abandoned_checkout.html:7
+msgid "Complete your purchase"
+msgstr "Finalisez votre achat"
+
+#: dashboard/src/data/variantJobState.js:44
+msgid "Could not create variants."
+msgstr "Impossible de créer les variantes."
+
+#: commera/catalog/variant_jobs.py:454
+msgid "Could not finish creating variants. Please try again."
+msgstr "La création des variantes n'a pas pu se terminer. Veuillez réessayer."
+
+#: dashboard/src/components/automations/AutomationRunsDialog.vue:78
+msgid "Could not load run history"
+msgstr "Impossible de charger l'historique des exécutions"
+
+#: dashboard/src/components/list/ResourceList.vue:198
+msgid "Could not load this list"
+msgstr "Impossible de charger cette liste"
+
+#: dashboard/src/components/list/ResourceList.vue:187
+msgid "Could not refresh this list"
+msgstr "Impossible d'actualiser cette liste"
+
+#: commera/api/admin/abandoned_checkouts.py:109
+msgid "Could not send recovery email."
+msgstr "Impossible d'envoyer l'e-mail de relance."
+
+#: dashboard/src/pages/Adjustments.vue:35
+msgid "Counts that reset stock to an exact number show up here."
+msgstr "Les inventaires qui ramènent le stock à un nombre exact apparaissent ici."
+
+#: dashboard/src/data/variantJobState.js:40
+#, python-brace-format
+msgid "Creating variants ({0} of {1})…"
+msgstr "Création des variantes ({0} sur {1})…"
+
+#: dashboard/src/data/variantJobState.js:45
+msgid "Creating variants…"
+msgstr "Création des variantes…"
+
+#: dashboard/src/components/settings/CheckoutSettings.vue:197
+msgid "Custom workflow"
+msgstr "Flux personnalisé"
+
+#: dashboard/src/components/settings/CheckoutSettings.vue:220
+msgid "Customize email"
+msgstr "Personnaliser l'e-mail"
+
+#: dashboard/src/components/settings/CheckoutSettings.vue:131
+msgid "Customized flow"
+msgstr "Flux personnalisé"
+
+#: dashboard/src/pages/Automations.vue:137
+msgid "Delete automation"
+msgstr "Supprimer l'automatisation"
+
+#: dashboard/src/pages/AutomationEditor.vue:50
+msgid "Discard unsaved automation changes?"
+msgstr "Abandonner les modifications non enregistrées de l'automatisation ?"
+
+#: dashboard/src/pages/Pricing.vue:26
+msgid "Discounted price, low to high"
+msgstr "Prix remisé, du plus bas au plus haut"
+
+#: dashboard/src/pages/Automations.vue:150
+msgid "Edit in builder"
+msgstr "Modifier dans l'éditeur"
+
+#: dashboard/src/components/settings/CheckoutSettings.vue:208
+msgid "Edit workflow"
+msgstr "Modifier le flux"
+
+#: dashboard/src/components/settings/CheckoutSettings.vue:214
+msgid "Email design"
+msgstr "Design de l'e-mail"
+
+#: dashboard/src/data/abandonedCheckouts.js:7
+msgid "Email subscribers"
+msgstr "Abonnés aux e-mails"
+
+#: dashboard/src/pages/Quotes.vue:49
+msgid "Expiring soonest"
+msgstr "Expire le plus tôt"
+
+#: dashboard/src/pages/Collections.vue:25
+msgid "Fewest products"
+msgstr "Le moins de produits"
+
+#: dashboard/src/data/variantJobState.js:43
+msgid "Finished creating variants."
+msgstr "Création des variantes terminée."
+
+#: dashboard/src/pages/Reviews.vue:32
+msgid "Highest rated"
+msgstr "Mieux notés"
+
+#: dashboard/src/components/settings/CheckoutSettings.vue:201
+msgid "Inspect steps, run a test, or add follow-up actions in the visual automation builder."
+msgstr "Examinez les étapes, lancez un test ou ajoutez des actions de suivi dans l'éditeur visuel d'automatisations."
+
+#: commera/templates/emails/commera_abandoned_checkout.html:10
+msgid "Items in your cart"
+msgstr "Articles dans votre panier"
+
+#: dashboard/src/pages/Adjustments.vue:42
+msgid "Largest decrease"
+msgstr "Plus forte baisse"
+
+#: dashboard/src/pages/Adjustments.vue:41
+msgid "Largest increase"
+msgstr "Plus forte hausse"
+
+#. Label of a Datetime field in DocType 'Commera Abandoned Checkout'
+#: commera/commera_ecommerce/doctype/commera_abandoned_checkout/commera_abandoned_checkout.json:222
+msgid "Last Activity At"
+msgstr "Dernière activité le"
+
+#: dashboard/src/pages/Reviews.vue:33
+msgid "Lowest rated"
+msgstr "Moins bien notés"
+
+#: commera/abandoned_checkout/recovery.py:201
+msgid "Missing or invalid email address."
+msgstr "Adresse e-mail absente ou invalide."
+
+#: dashboard/src/pages/Discounts.vue:30
+msgid "Most given"
+msgstr "Les plus accordées"
+
+#: dashboard/src/pages/Collections.vue:24
+msgid "Most products"
+msgstr "Le plus de produits"
+
+#: dashboard/src/pages/Quotes.vue:48
+msgid "Most units"
+msgstr "Le plus d'unités"
+
+#: dashboard/src/pages/Discounts.vue:29
+msgid "Most used"
+msgstr "Les plus utilisées"
+
+#: dashboard/src/components/automations/automationView.js:91
+msgid "Never run"
+msgstr "Jamais exécutée"
+
+#: dashboard/src/pages/Automations.vue:87
+msgid "No automations match"
+msgstr "Aucune automatisation ne correspond"
+
+#: dashboard/src/pages/Automations.vue:196
+msgid "No automations yet"
+msgstr "Aucune automatisation pour l'instant"
+
+#: commera/abandoned_checkout/recovery.py:214
+msgid "No items remain in stock."
+msgstr "Plus aucun article en stock."
+
+#: commera/notifications.py:794
+msgid "No outgoing email account is configured."
+msgstr "Aucun compte d'envoi d'e-mails n'est configuré."
+
+#: dashboard/src/pages/Adjustments.vue:35
+msgid "No stock counts yet"
+msgstr "Aucun inventaire pour l'instant"
+
+#: dashboard/src/pages/Adjustments.vue:32
+msgid "No stock received yet"
+msgstr "Aucune entrée de stock pour l'instant"
+
+#: dashboard/src/pages/Adjustments.vue:34
+msgid "No stock removed yet"
+msgstr "Aucune sortie de stock pour l'instant"
+
+#: dashboard/src/pages/Adjustments.vue:33
+msgid "No stock sold yet"
+msgstr "Aucun stock vendu pour l'instant"
+
+#: dashboard/src/pages/Inventory.vue:32
+msgid "Nothing is in stock yet"
+msgstr "Rien n'est encore en stock"
+
+#: dashboard/src/pages/Inventory.vue:31
+msgid "Nothing is out of stock"
+msgstr "Aucune rupture de stock"
+
+#: dashboard/src/pages/Inventory.vue:30
+msgid "Nothing is running low"
+msgstr "Aucun stock faible"
+
+#: dashboard/src/components/automations/automationView.js:14
+msgid "On event"
+msgstr "Sur événement"
+
+#. Label of a Password field in DocType 'Mpesa Gateway Settings'
+#: commera/commera_payment_gateways/doctype/mpesa_gateway_settings/mpesa_gateway_settings.json:70
+msgid "Online Passkey"
+msgstr "Passkey en ligne"
+
+#: commera/abandoned_checkout/recovery.py:208
+msgid "Order already placed."
+msgstr "Commande déjà passée."
+
+#: commera/catalog/products.py:149
+msgid "Original price cannot be lower than the sale price."
+msgstr "Le prix d'origine ne peut pas être inférieur au prix promotionnel."
+
+#: dashboard/src/components/automations/automationView.js:59
+msgid "Partly failed"
+msgstr "Partiellement échoué"
+
+#: dashboard/src/components/settings/CheckoutSettings.vue:152
+msgid "Powered by a Frappe Automation Flow that waits for an order before emailing the shopper."
+msgstr "Fonctionne avec un flux d'automatisation Frappe qui attend une commande avant d'envoyer l'e-mail au client."
+
+#: dashboard/src/components/settings/CheckoutSettings.vue:215
+msgid "Preview the abandoned checkout email, send yourself a test, or pick a custom Email Template."
+msgstr "Prévisualisez l'e-mail de panier abandonné, envoyez-vous un test ou choisissez un modèle d'e-mail personnalisé."
+
+#: commera/catalog/variant_jobs.py:387
+msgid "Product configurator not found."
+msgstr "Configurateur de produit introuvable."
+
+#: dashboard/src/pages/Adjustments.vue:43 dashboard/src/pages/Inventory.vue:39
+msgid "Product, A to Z"
+msgstr "Produit, de A à Z"
+
+#: dashboard/src/data/variantJobState.js:39
+#, python-brace-format
+msgid "Queued {0} variants…"
+msgstr "{0} variantes en file d'attente…"
+
+#: dashboard/src/components/automations/AutomationRunsDialog.vue:61
+msgid "Recent executions for this workflow."
+msgstr "Exécutions récentes de ce flux."
+
+#: dashboard/src/pages/Automations.vue:36
+msgid "Recently updated"
+msgstr "Récemment modifiés"
+
+#. Option for the 'Status' (Select) field in DocType 'Commera Abandoned
+#. Checkout'
+#: commera/commera_ecommerce/doctype/commera_abandoned_checkout/commera_abandoned_checkout.json:49
+msgid "Recovered"
+msgstr "Récupéré"
+
+#. Label of a Link field in DocType 'Commera Abandoned Checkout'
+#: commera/commera_ecommerce/doctype/commera_abandoned_checkout/commera_abandoned_checkout.json:197
+msgid "Recovered Order"
+msgstr "Commande récupérée"
+
+#. Label of a Check field in DocType 'Commera Abandoned Checkout'
+#: commera/commera_ecommerce/doctype/commera_abandoned_checkout/commera_abandoned_checkout.json:211
+msgid "Recovered via Email"
+msgstr "Récupéré par e-mail"
+
+#: dashboard/src/components/settings/CheckoutSettings.vue:177
+msgid "Recovery audience saved"
+msgstr "Audience de relance enregistrée"
+
+#: dashboard/src/components/settings/CheckoutSettings.vue:145
+msgid "Recovery automation paused"
+msgstr "Automatisation de relance suspendue"
+
+#: dashboard/src/components/settings/CheckoutSettings.vue:190
+msgid "Recovery delay saved"
+msgstr "Délai de relance enregistré"
+
+#: commera/abandoned_checkout/recovery.py:210
+msgid "Recovery email already sent recently."
+msgstr "E-mail de relance déjà envoyé récemment."
+
+#: commera/abandoned_checkout/recovery.py:199
+msgid "Recovery email already sent."
+msgstr "E-mail de relance déjà envoyé."
+
+#. Label of a Datetime field in DocType 'Commera Abandoned Checkout'
+#: commera/commera_ecommerce/doctype/commera_abandoned_checkout/commera_abandoned_checkout.json:174
+msgid "Recovery Email Sent At"
+msgstr "E-mail de relance envoyé le"
+
+#. Label of a Select field in DocType 'Commera Abandoned Checkout'
+#: commera/commera_ecommerce/doctype/commera_abandoned_checkout/commera_abandoned_checkout.json:167
+msgid "Recovery Email Status"
+msgstr "Statut de l'e-mail de relance"
+
+#. Label of a Int field in DocType 'Commera Abandoned Checkout'
+#: commera/commera_ecommerce/doctype/commera_abandoned_checkout/commera_abandoned_checkout.json:191
+msgid "Recovery Link Clicks"
+msgstr "Clics sur le lien de relance"
+
+#. Label of a Data field in DocType 'Commera Abandoned Checkout'
+#: commera/commera_ecommerce/doctype/commera_abandoned_checkout/commera_abandoned_checkout.json:104
+msgid "Recovery Token"
+msgstr "Jeton de relance"
+
+#: commera/themes/commera_standard/pages/cart/recover.py:11
+#: commera/www/cart/recover.py:22
+msgid "Restore your cart"
+msgstr "Restaurez votre panier"
+
+#: commera/themes/commera_standard/pages/cart/recover.html:8
+#: commera/www/cart/recover.html:6
+msgid "Restoring your cart"
+msgstr "Restauration de votre panier"
+
+#: commera/themes/commera_standard/pages/abandoned_checkout_unsubscribe.html:10
+#: commera/themes/commera_standard/pages/abandoned_checkout_unsubscribe.html:33
+#: commera/www/abandoned-checkout-unsubscribe.html:11
+#: commera/www/abandoned-checkout-unsubscribe.html:32
+msgid "Return to store"
+msgstr "Retour à la boutique"
+
+#: dashboard/src/components/automations/AutomationRunsDialog.vue:93
+msgid "Runs appear here once this automation triggers or finishes a test run."
+msgstr "Les exécutions apparaissent ici dès que cette automatisation se déclenche ou termine un test."
+
+#: dashboard/src/components/automations/AutomationRunsDialog.vue:36
+#, python-brace-format
+msgid "Runs — {0}"
+msgstr "Exécutions — {0}"
+
+#: dashboard/src/pages/storefront/Navigation.vue:88
+msgid "Search all menus"
+msgstr "Rechercher dans tous les menus"
+
+#: dashboard/src/pages/Adjustments.vue:104
+msgid "Search all movements"
+msgstr "Rechercher tous les mouvements"
+
+#: dashboard/src/pages/storefront/Pages.vue:251
+msgid "Search all pages"
+msgstr "Rechercher dans toutes les pages"
+
+#: dashboard/src/pages/Inventory.vue:179
+msgid "Search all stock"
+msgstr "Rechercher dans tout le stock"
+
+#: dashboard/src/pages/Automations.vue:192
+msgid "Search automations"
+msgstr "Rechercher des automatisations"
+
+#: dashboard/src/pages/Pricing.vue:198
+msgid "Search products or SKU"
+msgstr "Rechercher un produit ou une réf."
+
+#: dashboard/src/components/settings/CheckoutSettings.vue:151
+msgid "Send abandoned checkout emails"
+msgstr "Envoyer les e-mails de panier abandonné"
+
+#: dashboard/src/components/settings/CheckoutSettings.vue:182
+msgid "Send after"
+msgstr "Envoyer après"
+
+#: commera/automation/actions.py:96
+#, python-brace-format
+msgid "Sent recovery email to {0}"
+msgstr "E-mail de relance envoyé à {0}"
+
+#: commera/notifications.py:99
+msgid "Sent when a shopper leaves checkout before completing their order."
+msgstr "Envoyé lorsqu'un client quitte le paiement avant de finaliser sa commande."
+
+#: commera/themes/commera_standard/sections/main_product.json:1
+msgid "Separate"
+msgstr "Séparé"
+
+#: dashboard/src/data/variantJobState.js:41
+msgid "Setting variant prices…"
+msgstr "Définition des prix des variantes…"
+
+#: commera/abandoned_checkout/recovery.py:205
+msgid "Shopper is not subscribed to email marketing."
+msgstr "Le client n'est pas abonné au marketing par e-mail."
+
+#: commera/abandoned_checkout/recovery.py:203
+msgid "Shopper unsubscribed from recovery emails."
+msgstr "Le client s'est désabonné des e-mails de relance."
+
+#: dashboard/src/pages/Inventory.vue:32
+msgid "Sizes above their low stock level show up here."
+msgstr "Les tailles dont le stock est supérieur à leur seuil d'alerte apparaissent ici."
+
+#: dashboard/src/pages/Inventory.vue:30
+msgid "Sizes at or under their low stock level show up here."
+msgstr "Les tailles dont le stock atteint ou est inférieur à leur seuil d'alerte apparaissent ici."
+
+#: dashboard/src/pages/Inventory.vue:31
+msgid "Sizes with no stock left show up here."
+msgstr "Les tailles sans stock restant apparaissent ici."
+
+#: dashboard/src/pages/Inventory.vue:40
+msgid "SKU, A to Z"
+msgstr "Réf., de A à Z"
+
+#: dashboard/src/pages/Adjustments.vue:33
+msgid "Stock that leaves with orders shows up here."
+msgstr "Le stock qui sort avec les commandes apparaît ici."
+
+#: dashboard/src/pages/Adjustments.vue:32
+msgid "Stock you add shows up here."
+msgstr "Le stock que vous ajoutez apparaît ici."
+
+#: dashboard/src/pages/Adjustments.vue:34
+msgid "Stock you take away shows up here."
+msgstr "Le stock que vous retirez apparaît ici."
+
+#: dashboard/src/pages/Inventory.vue:37
+msgid "Stock, high to low"
+msgstr "Stock, du plus élevé au plus bas"
+
+#: commera/themes/commera_standard/pages/abandoned_checkout_unsubscribe.html:14
+#: commera/www/abandoned-checkout-unsubscribe.html:16
+#, python-brace-format
+msgid "Stop receiving abandoned checkout reminder emails at {0}."
+msgstr "Ne plus recevoir les e-mails de rappel de panier abandonné à {0}."
+
+#: commera/automation/actions.py:90
+#, python-brace-format
+msgid "Suppressed: {0}"
+msgstr "Bloqué : {0}"
+
+#. Label of a Data field in DocType 'Commera Abandoned Checkout'
+#: commera/commera_ecommerce/doctype/commera_abandoned_checkout/commera_abandoned_checkout.json:180
+msgid "Suppression Reason"
+msgstr "Motif du blocage"
+
+#: commera/themes/commera_standard/pages/cart/recover.html:10
+#: commera/www/cart/recover.html:7
+msgid "Taking you back to checkout with your saved items."
+msgstr "Retour à votre panier avec vos articles enregistrés."
+
+#: commera/automation/reference_flows.py:200
+msgid "This automation flow was customized. Edit its audience directly in Automation Flow."
+msgstr "Ce flux d'automatisation a été personnalisé. Modifiez son audience directement dans le flux d'automatisation."
+
+#: commera/automation/reference_flows.py:187
+msgid "This automation flow was customized. Edit its delay directly in Automation Flow."
+msgstr "Ce flux d'automatisation a été personnalisé. Modifiez son délai directement dans le flux d'automatisation."
+
+#: commera/api/admin/automations.py:116
+msgid "This automation has run history and cannot be deleted. Disable it instead."
+msgstr "Cette automatisation a un historique d'exécutions et ne peut pas être supprimée. Désactivez-la à la place."
+
+#: commera/catalog/variant_jobs.py:238
+msgid "This failed job is no longer current. Refresh the product to see its latest options."
+msgstr "Cette tâche échouée n'est plus à jour. Actualisez le produit pour voir ses dernières options."
+
+#: commera/themes/commera_standard/pages/cart/recover.html:32
+#: commera/www/cart/recover.html:29
+msgid "This recovery link is missing or no longer valid."
+msgstr "Ce lien de relance est absent ou n'est plus valide."
+
+#: dashboard/src/pages/Automations.vue:135
+msgid "This removes the abandoned checkout recovery workflow. You can recreate it anytime by turning recovery back on in Checkout settings."
+msgstr "Cela supprime le flux de relance de panier abandonné. Vous pourrez le recréer à tout moment en réactivant la relance dans les réglages du paiement."
+
+#: commera/api/checkout.py:77
+#: commera/themes/commera_standard/pages/abandoned_checkout_unsubscribe.html:31
+#: commera/www/abandoned-checkout-unsubscribe.html:30
+msgid "This unsubscribe link is invalid or has expired."
+msgstr "Ce lien de désabonnement est invalide ou a expiré."
+
+#: commera/catalog/variant_jobs.py:226
+msgid "This variant job has already finished."
+msgstr "Cette tâche de variantes est déjà terminée."
+
+#: dashboard/src/pages/Automations.vue:136
+msgid "This workflow and its steps will be permanently removed."
+msgstr "Ce flux et ses étapes seront supprimés définitivement."
+
+#: dashboard/src/components/settings/CheckoutSettings.vue:200
+msgid "Timing and audience are managed directly on the customized automation flow."
+msgstr "Le délai et l'audience se gèrent directement sur le flux d'automatisation personnalisé."
+
+#: dashboard/src/components/automations/AutomationRunsDialog.vue:79
+msgid "Try refreshing to fetch the latest runs for this automation."
+msgstr "Essayez d'actualiser pour récupérer les dernières exécutions de cette automatisation."
+
+#: commera/api/admin/inventory.py:215
+#, python-brace-format
+msgid "Unknown availability {0}."
+msgstr "Disponibilité inconnue : {0}."
+
+#: commera/automation/relationships.py:18
+#, python-brace-format
+msgid "Unknown Commera relationship: {0}"
+msgstr "Relation Commera inconnue : {0}"
+
+#: commera/automation/actions.py:61
+#, python-brace-format
+msgid "Unknown Email Template: {0}"
+msgstr "Modèle d'e-mail inconnu : {0}"
+
+#: commera/api/admin/inventory.py:632
+#, python-brace-format
+msgid "Unknown reason {0}."
+msgstr "Motif inconnu : {0}."
+
+#: commera/api/admin/inventory.py:525
+#, python-brace-format
+msgid "Unknown stock movements tab {0}."
+msgstr "Onglet de mouvements de stock inconnu : {0}."
+
+#: commera/themes/commera_standard/pages/abandoned_checkout_unsubscribe.html:12
+#: commera/themes/commera_standard/pages/abandoned_checkout_unsubscribe.py:11
+#: commera/www/abandoned-checkout-unsubscribe.html:14
+#: commera/www/abandoned_checkout_unsubscribe.py:27
+msgid "Unsubscribe from checkout reminders"
+msgstr "Se désabonner des rappels de panier"
+
+#: commera/themes/commera_standard/pages/abandoned_checkout_unsubscribe.html:29
+#: commera/www/abandoned-checkout-unsubscribe.html:29
+msgid "Unsubscribe link unavailable"
+msgstr "Lien de désabonnement indisponible"
+
+#: dashboard/src/data/variantJobState.js:42
+msgid "Updating product pages…"
+msgstr "Mise à jour des pages produit…"
+
+#: dashboard/src/data/variantJobState.js:39
+msgid "Updating variants…"
+msgstr "Mise à jour des variantes…"
+
+#: commera/catalog/variant_jobs.py:317 commera/catalog/variant_jobs.py:332
+msgid "Variant creation stopped unexpectedly. Please try again."
+msgstr "La création des variantes s'est arrêtée de façon inattendue. Veuillez réessayer."
+
+#: commera/catalog/variant_jobs.py:215 commera/catalog/variant_jobs.py:284
+msgid "Variant job not found."
+msgstr "Tâche de variantes introuvable."
+
+#: commera/themes/commera_standard/sections/main_product.json:1
+msgid "Variant picker"
+msgstr "Sélecteur de variantes"
+
+#: commera/catalog/variant_jobs.py:55 commera/catalog/variant_jobs.py:65
+#: commera/catalog/variant_jobs.py:71 commera/catalog/variant_jobs.py:230
+msgid "Variants for this product are still being created. Wait for it to finish before editing options again."
+msgstr "Les variantes de ce produit sont encore en cours de création. Attendez la fin avant de modifier à nouveau les options."
+
+#: dashboard/src/data/variantJobState.js:186
+msgid "View product"
+msgstr "Voir le produit"
+
+#: dashboard/src/pages/Automations.vue:155
+msgid "View runs"
+msgstr "Voir les exécutions"
+
+#: dashboard/src/components/settings/CheckoutSettings.vue:183
+msgid "Wait this long after checkout is abandoned before sending the reminder."
+msgstr "Attendre ce délai après l'abandon du panier avant d'envoyer le rappel."
+
+#: commera/templates/emails/commera_abandoned_checkout.html:6
+msgid "We saved the items in your cart so you can pick up right where you left off."
+msgstr "Nous avons conservé les articles de votre panier pour que vous puissiez reprendre là où vous vous étiez arrêté."
+
+#: commera/themes/commera_standard/pages/abandoned_checkout_unsubscribe.html:8
+#: commera/www/abandoned-checkout-unsubscribe.html:8
+#, python-brace-format
+msgid "We will no longer send abandoned checkout reminder emails to {0}."
+msgstr "Nous n'enverrons plus d'e-mails de rappel de panier abandonné à {0}."
+
+#: dashboard/src/components/automations/automationView.js:8
+msgid "When a field changes"
+msgstr "Lorsqu'un champ change"
+
+#: dashboard/src/components/automations/automationView.js:11
+msgid "When cancelled"
+msgstr "Lorsqu'il est annulé"
+
+#: dashboard/src/components/automations/automationView.js:6
+msgid "When created"
+msgstr "Lors de la création"
+
+#: dashboard/src/components/automations/automationView.js:9
+msgid "When deleted"
+msgstr "Lors de la suppression"
+
+#: dashboard/src/components/automations/automationView.js:10
+msgid "When submitted"
+msgstr "Lors de la validation"
+
+#: dashboard/src/components/automations/automationView.js:7
+msgid "When updated"
+msgstr "Lors de la mise à jour"
+
+#: dashboard/src/components/automations/automationView.js:78
+#, python-brace-format
+msgid "When {0} changes"
+msgstr "Lorsque {0} change"
+
+#: commera/automation/actions.py:82
+#, python-brace-format
+msgid "Would email {0}"
+msgstr "Enverrait un e-mail à {0}"
+
+#: commera/automation/actions.py:77
+#, python-brace-format
+msgid "Would suppress: {0}"
+msgstr "Bloquerait : {0}"
+
+#: commera/themes/commera_standard/pages/abandoned_checkout_unsubscribe.html:6
+#: commera/www/abandoned-checkout-unsubscribe.html:6
+msgid "You are unsubscribed"
+msgstr "Votre désabonnement est confirmé."
+
+#: commera/templates/emails/commera_abandoned_checkout.html:2
+#, python-brace-format
+msgid "You left items in your cart at {0}. Your bag is waiting whenever you're ready."
+msgstr "Vous avez laissé des articles dans votre panier à {0}. Votre panier vous attend quand vous voulez."
+
+#: commera/notifications.py:45
+#, python-brace-format
+msgid "You left items in your cart at {store_name}"
+msgstr "Vous avez laissé des articles dans votre panier chez {store_name}"
+
+#: commera/templates/emails/commera_abandoned_checkout.html:5
+msgid "You left something behind."
+msgstr "Vous avez oublié quelque chose."
+
+#: commera/templates/emails/commera_abandoned_checkout.html:18
+#, python-brace-format
+msgid "You're receiving this because you entered your email at checkout on {0}."
+msgstr "Vous recevez ce message parce que vous avez saisi votre adresse e-mail lors du paiement sur {0}."
+
+#: commera/automation/actions.py:52
+#, python-brace-format
+msgid "{0} must target {1}."
+msgstr "{0} doit cibler {1}."
+
+#: commera/automation/actions.py:68
+#, python-brace-format
+msgid "{0} requires an abandoned checkout."
+msgstr "{0} nécessite un panier abandonné."
+
+#: dashboard/src/components/automations/automationView.js:93
+#, python-brace-format
+msgid "{0} runs"
+msgstr "{0} exécutions"
+
+#: commera/templates/emails/commera_abandoned_checkout.html:5
+#, python-brace-format
+msgid "{0}, you left something behind."
+msgstr "{0}, vous avez oublié quelque chose."
