@@ -72,6 +72,7 @@ CLASSES = {
 	"abandoned_checkouts.send_recovery_email_now": "B",
 	"ai_agents.save_ai_agent_settings": "B",
 	"analytics.save_analytics_settings": "B",
+	"automations.delete_automation": "B",
 	"automations.set_automation_enabled": "B",
 	"b2b.decline_quote": "B",
 	"b2b.save_customer_b2b": "B",
@@ -193,7 +194,6 @@ CLASSES = {
 	# C: Nora prepares it and moves nothing: money, goods, a cancelled order, a deleted product. The merchant's own click does it, with his rights.
 	"api_orders.cancel_order": "C",
 	"api_orders.create_refund_payment_entry": "C",
-	"automations.delete_automation": "C",
 	"catalog.delete_product": "C",
 	"fulfilment.record_payment": "C",
 	"returns.return_items": "C",
