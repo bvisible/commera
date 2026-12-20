@@ -5,13 +5,13 @@ import frappe
 from frappe.tests import IntegrationTestCase
 from frappe.utils.data import flt
 
-from commera.api.admin.fulfilment import get_order_due, record_payment
-from commera.api.payments import invoice_cod_order
+from commera.api.admin.fulfilment import record_payment
 from commera.core import COD_PAYMENT_MODE
 from commera.migrate import add_payment_mode
+from commera.orders.invoicing import get_order_due, invoice_cod_order  # //// Neoffice — moved by upstream
+from commera.sdk import STORE_ORDER_TYPE  # //// Neoffice — commera.utils no longer imports it (status moved)
 from commera.tests.test_admin_orders import COMPANY, acting_as, make_test_sales_order
 from commera.tests.test_swiss_payments import ensure_bank_account
-from commera.utils import STORE_ORDER_TYPE
 
 
 def get_mode_account(mode_of_payment: str) -> str | None:

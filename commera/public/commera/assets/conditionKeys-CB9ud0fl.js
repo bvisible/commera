@@ -1,0 +1,1 @@
+function e(e,t={}){return e.map(([e,n,r])=>{let i=t[e];if(!i||n===`is`)return[e,n,r];let a=e=>i[e]??e;return[e,n,Array.isArray(r)?r.map(a):a(r)]})}function t(e=[]){return Object.fromEntries(e.map(e=>[e.label,e.value]))}export{e as n,t};

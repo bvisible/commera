@@ -5,7 +5,6 @@ import frappe
 from frappe.tests import IntegrationTestCase
 
 from commera.api.signup import (
-	MAX_OTP_ATTEMPTS,
 	create_shopper_user,
 	send_checkout_otp,
 	verify_checkout_otp,
@@ -20,6 +19,7 @@ from commera.core import (
 	send_otp,
 )
 from commera.sdk import auth
+from commera.shopper_auth import MAX_OTP_ATTEMPTS  # //// Neoffice — upstream moved it out of api.signup
 
 CODE = 123456
 WRONG_CODE = "000001"

@@ -14,7 +14,6 @@ from frappe.website.utils import cleanup_page_name
 
 from commera import old_addresses
 from commera.api.admin.imports import publish_drafts
-from commera.api.payments import COD_PAYMENT_MODE
 from commera.commera_ecommerce.doctype.bulk_publish_variants.bulk_publish_variants import publish_variants
 from commera.commera_ecommerce.doctype.commera_menu.commera_menu import (
 	create_entry,
@@ -23,8 +22,12 @@ from commera.commera_ecommerce.doctype.commera_menu.commera_menu import (
 )
 from commera.commera_ecommerce.doctype.commera_settings.commera_settings import create_configurator_log
 from commera.commera_ecommerce.doctype.product_review.product_review import write_variant_rating
+from commera.core import (
+	COD_PAYMENT_MODE,  # //// Neoffice — upstream's commera.api.payments no longer re-exports it
+)
 from commera.erpnext_import import check_import_settings, import_items, plan_products
 from commera.order_access import NOT_A_PLACEHOLDER
+from commera.orders.status import get_fulfilment_status  # //// Neoffice — moved out of commera.utils upstream
 from commera.product_collections import COLLECTIONS_FIELD, add_category_collection, add_collection_products
 from commera.sdk import STORE_ORDER_TYPE
 
@@ -32,7 +35,7 @@ from commera.sdk import STORE_ORDER_TYPE
 from commera.shipping.pricing import get_enabled_services
 from commera.shipping.rule_services import create_missing_rule_services
 from commera.storefront_cache import bump_catalog, bump_theme
-from commera.utils import DEFAULT_PAGE_SIZE, PAGE_SIZE_OPTIONS, get_fulfilment_status
+from commera.utils import DEFAULT_PAGE_SIZE, PAGE_SIZE_OPTIONS
 
 # //// Neoffice — website_items: what a Website Item says on its own (fill_from_variants).
 from commera.webshop_catalog import content, coupons, listing, preflight, ranking, slug, trust, website_items

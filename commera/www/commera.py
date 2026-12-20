@@ -13,6 +13,7 @@ from commera.api.admin.orders import get_reporting_currency_symbol
 from commera.api.permission import has_app_permission
 from commera.b2b.settings import is_b2b_enabled, is_b2b_quotes_enabled
 from commera.data.product_taxonomy import get_category_slice_urls, get_taxonomy
+from commera.frappe15 import has_automation_engine  # //// Neoffice — see can_use_automations
 from commera.localization import StorefrontLanguages
 from commera.localization.boot_translations import get_translation_version
 from commera.localization.formatter import Formatter
@@ -81,9 +82,12 @@ def get_boot():
 			"currency_symbols": get_text_currency_symbols(),
 			"plugins": get_visible_plugins(frappe.session.user),
 			"is_admin": is_commera_admin(),
+			"is_system_manager": "System Manager" in frappe.get_roles(),
 			"can_use_flow": can_use_flow(),
 			# //// Neoffice — the dashboard's Nora entry, which takes Flow's place (Frappe 15 has no Flow).
 			"can_use_nora": can_use_nora(),
+			# //// Neoffice — the Automations screen reads Frappe 16's automation engine, which Frappe 15 does not have.
+			"can_use_automations": has_automation_engine(),
 			"onboarding_pending": is_onboarding_pending(),
 			"cloud_settings": get_cloud_settings(),
 			"mcp_settings_available": is_mcp_settings_available(),

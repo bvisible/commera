@@ -161,6 +161,24 @@ def _cloud_settings():
 		)
 
 
+def _automation_engine():
+	"""Frappe 16 ships an automation engine (`frappe.automation_engine`, the doctype Automation Flow); Frappe 15 has none.
+	Commera emits its abandoned checkout events to it. Without the engine no flow exists to hear them: emit nothing."""
+	if not _has("frappe.automation_engine"):
+		_install("frappe.automation_engine", is_enabled=lambda: False, emit=lambda *args, **kwargs: None)
+
+
+def has_automation_engine() -> bool:
+	"""True where Frappe has the automation engine (Frappe 16); the stub of `_automation_engine` does not count."""
+	import importlib
+
+	try:
+		importlib.import_module("frappe.automation_engine.runner")
+	except ImportError:
+		return False
+	return True
+
+
 def _http_cache():
 	import frappe.utils.caching as caching
 
@@ -1165,6 +1183,7 @@ def apply():
 	_number_format_and_locale()
 	_client_cache()
 	_cloud_settings()
+	_automation_engine()
 	_http_cache()
 	_get_controller()
 	_extended_doctype_classes()

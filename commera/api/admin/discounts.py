@@ -1,6 +1,7 @@
 import frappe
 from frappe import _
-from frappe.query_builder.functions import Count
+from frappe.query_builder import Case
+from frappe.query_builder.functions import Count, Sum
 from frappe.utils.data import cint, cstr, flt, getdate, today
 
 from commera import telemetry
@@ -30,6 +31,7 @@ from commera.discounts.selection import (
 
 # //// Neoffice — SHIPPING and DiscountCodeError live in shop_discount.py (the Commera Discount doctype is gone).
 from commera.discounts.shop_discount import SHIPPING, DiscountCodeError
+from commera.list_query import parse_list_conditions
 
 # //// Neoffice — a shop discount is an ERP Pricing Rule (discounts/records.py).
 DOCTYPE = records.RULE
@@ -37,7 +39,19 @@ PAGE_LENGTH = 20
 MAX_PAGE_LENGTH = 100
 MAX_TEST_LINES = 20
 
-# //// Neoffice — the Discounts screen works on ERPNext's Pricing Rules and Coupon Codes.
+# //// Neoffice — the Discounts screen works on ERPNext's Pricing Rules and Coupon Codes: what the editor edits and the
+# tables it saves are records.FIELDS and records.TABLES, so upstream's EDITABLE_FIELDS and TABLES are gone.
+# The Discounts list's sortable columns and filterable fields; `creation` breaks ties.
+DISCOUNT_SORT_FIELDS = {
+	"created": "creation",
+	"title": "title",
+	# //// Neoffice — the counters sit in the "custom_shop_" columns of the Pricing Rule (records.shop_field).
+	"used": records.shop_field("times_used"),
+	"given": records.shop_field("discount_given"),
+}
+DISCOUNT_FILTER_FIELDS = ("method", "discount_type", "times_used", "discount_given")
+# //// Neoffice — upstream's EDITABLE_FIELDS and TABLES tuples are gone: records.FIELDS and records.TABLES are the editor's lists.
+DISCOUNT_COUNTED_TABS = ("active", "scheduled")
 LIST_FIELDS = (
 	"name",
 	"title",
@@ -77,41 +91,39 @@ LIST_FIELDS = (
 @frappe.whitelist()
 @frappe.read_only()
 def get_discounts(
-	tab: str = "all", search: str | None = None, start: int = 0, page_length: int = PAGE_LENGTH
+	tab: str = "all",
+	search: str | None = None,
+	start: int = 0,
+	page_length: int = PAGE_LENGTH,
+	sort_by: str = "created",
+	sort_order: str = "desc",
+	conditions: list | str | None = None,
 ):
 	frappe.has_permission(DOCTYPE, ptype="read", throw=True)
+	if sort_by not in DISCOUNT_SORT_FIELDS:
+		frappe.throw(_("Cannot sort by {0}.").format(sort_by))
 
-	# //// Neoffice — the Discounts screen works on ERPNext's Pricing Rules and Coupon Codes.
+	# //// Neoffice — the Discounts screen works on ERPNext's Pricing Rules and Coupon Codes: the list is read as names, and each
+	# row is built from the shop's own record (records.get) so that the tiers and the status come from one place.
 	rule = frappe.qb.DocType(DOCTYPE)
-	condition = rule.custom_applied_by_shop == 1
-	if tab_condition := get_tab_condition(rule, tab):
-		condition &= tab_condition
-	if search:
-		matching = frappe.get_all(
-			# //// Neoffice — the Discounts screen works on ERPNext's Pricing Rules and Coupon Codes.
-			"Coupon Code",
-			filters={"coupon_code": ("like", f"%{cstr(search)}%"), "pricing_rule": ("is", "set")},
-			pluck="pricing_rule",
-		)
-		# //// Neoffice — the Discounts screen works on ERPNext's Pricing Rules and Coupon Codes.
-		by_text = rule.title.like(f"%{cstr(search)}%")
-		condition &= by_text | rule.name.isin(matching) if matching else by_text
-
-	names = (
-		frappe.qb.from_(rule)
-		.select(rule.name)
-		.where(condition)
-		.orderby(rule.creation, order=frappe.qb.desc)
-		.limit(min(cint(page_length) or PAGE_LENGTH, MAX_PAGE_LENGTH))
-		.offset(cint(start))
-		# //// Neoffice — the Discounts screen works on ERPNext's Pricing Rules and Coupon Codes.
-	).run(pluck=True)
+	narrowing = get_narrowing_condition(rule, search, conditions)
+	condition = join_conditions(narrowing, get_tab_condition(rule, tab))
+	order = frappe.qb.asc if sort_order == "asc" else frappe.qb.desc
+	# //// Neoffice — the rows are listed by name, ordered on the Pricing Rule's own columns (the counters are custom_shop_ ones).
+	query = frappe.qb.from_(rule).select(rule.name).where(condition)
+	query = query.orderby(rule[DISCOUNT_SORT_FIELDS[sort_by]], order=order)
+	if sort_by != "created":
+		# //// Neoffice — creation breaks ties on every sort but the default one.
+		query = query.orderby(rule.creation, order=order)
+	query = query.limit(min(cint(page_length) or PAGE_LENGTH, MAX_PAGE_LENGTH)).offset(cint(start))
+	names = query.run(pluck=True)
 
 	codes = get_code_summaries(names)
 	return {
 		# //// Neoffice — the Discounts screen works on ERPNext's Pricing Rules and Coupon Codes.
 		"discounts": [as_row(records.get(name), codes.get(name, {})) for name in names],
 		"total": frappe.qb.from_(rule).select(Count(rule.name)).where(condition).run()[0][0],
+		"tab_counts": count_discount_tabs(rule, narrowing),
 	}
 
 
@@ -122,6 +134,52 @@ def as_row(discount, codes: dict) -> dict:
 		"tiers": [dict(tier) for tier in discount.tiers],
 		"status": discount.status,
 	}
+
+
+# //// Neoffice — the screen's fields sit in "custom_shop_" columns of the Pricing Rule, and only the shop's own rules are
+# listed: the ERP's other pricing rules never appear here, nor in the counts of the tabs.
+def get_narrowing_condition(rule, search: str | None, conditions: list | str | None):
+	"""What the search box and the Filter control leave, before a tab narrows it further."""
+	# //// Neoffice — only the shop's own Pricing Rules are listed.
+	condition = rule.custom_applied_by_shop == 1
+	parsed = parse_list_conditions(conditions, DISCOUNT_FILTER_FIELDS)
+	if parsed:
+		# //// Neoffice — the Filter control reads the custom_shop_ columns.
+		filters = [[records.shop_field(field), operator, value] for field, operator, value in parsed]
+		filtered = frappe.qb.get_query(DOCTYPE, fields=["name"], filters=filters)
+		condition = condition & rule.name.isin(filtered)
+	if search:
+		matching = frappe.get_all(
+			# //// Neoffice — the codes are Coupon Codes, each pointing at its Pricing Rule.
+			"Coupon Code",
+			filters={"coupon_code": ("like", f"%{cstr(search)}%"), "pricing_rule": ("is", "set")},
+			pluck="pricing_rule",
+		)
+		# //// Neoffice — a search also matches the Coupon Codes of a rule.
+		by_text = rule.title.like(f"%{cstr(search)}%")
+		condition = join_conditions(condition, by_text | rule.name.isin(matching) if matching else by_text)
+	return condition
+
+
+def join_conditions(first, second):
+	if first is None or second is None:
+		return second if first is None else first
+	return first & second
+
+
+# //// Neoffice — the Active and Scheduled tab sizes count the shop's Pricing Rules.
+def count_discount_tabs(rule, narrowing) -> dict:
+	"""The Active and Scheduled tabs' sizes under the same search and filters, in one pass."""
+	# //// Neoffice — one pass over the Pricing Rule table, with the tab conditions of get_tab_condition.
+	active, scheduled = (
+		Sum(Case().when(get_tab_condition(rule, tab), 1).else_(0)) for tab in DISCOUNT_COUNTED_TABS
+	)
+	# //// Neoffice — the counts run on the Pricing Rule table, narrowed like the list.
+	query = frappe.qb.from_(rule).select(active, scheduled)
+	if narrowing is not None:
+		query = query.where(narrowing)
+	counts = query.run()[0]
+	return dict(zip(DISCOUNT_COUNTED_TABS, (cint(count) for count in counts), strict=True))
 
 
 # //// Neoffice — the Discounts screen works on ERPNext's Pricing Rules and Coupon Codes.

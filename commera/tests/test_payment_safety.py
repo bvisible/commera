@@ -9,7 +9,7 @@ from bwh_payments_core.connectors.stripe.stub import StubStripeClient
 from frappe.tests import IntegrationTestCase
 from frappe.utils.data import flt
 
-from commera.api.payments import place_order
+from commera.checkout.payments import place_order  # //// Neoffice — moved by upstream
 from commera.commera_loyalty import ledger, points
 from commera.commera_payment_gateways import connectors
 from commera.commera_payment_gateways.doctype.gateway_payment_request.test_gateway_payment_request import (

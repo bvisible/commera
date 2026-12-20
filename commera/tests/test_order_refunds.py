@@ -16,35 +16,35 @@ from frappe.utils.data import flt
 from frappe.utils.file_lock import release_document_locks  # //// Neoffice
 
 from commera import refunds  # //// Neoffice
-from commera.api.admin.fulfilment import (  # //// Neoffice
-	fulfil_items,  # //// Neoffice
-	log_fulfilment_event,
-	mark_processing,
-	record_payment,
-)
-from commera.api.admin.orders import (  # //// Neoffice
-	describe_payment_state,
+from commera.api.admin.fulfilment import fulfil_items, mark_processing, record_payment  # //// Neoffice
+from commera.api.admin.orders import (
 	get_customer_summary,
 	get_order,
-	get_orders,  # //// Neoffice
-	read_order,
+	get_orders,
 	read_paid_orders,
 )
 from commera.api.orders import (
-	cancel_failed_refund_entries,
 	cancel_order,
 	create_refund_payment_entry,
-	get_order_payments,
-	get_refund_status,  # //// Neoffice
 	get_sales_order_refund_status,
-	submit_refund_payment_entry,  # //// Neoffice — see cancel_the_legacy_way
 )
-from commera.api.payments import create_payment_entry, create_sales_invoice
 from commera.commera_b2b.customizations import SALES_ORDER_FIELD  # //// Neoffice
 from commera.commera_payment_gateways.doctype.gateway_payment_request.gateway_payment_request import (
 	GatewayPaymentRequest,
 )
 from commera.compat import make_sales_invoice, make_sales_return  # //// Neoffice
+from commera.orders.invoicing import create_payment_entry, create_sales_invoice
+from commera.orders.lifecycle import (
+	read_order,  # //// Neoffice — upstream's api.admin.orders no longer re-exports it
+)
+from commera.orders.packages import log_fulfilment_event
+from commera.orders.payments import describe_payment_state  # //// Neoffice — same
+from commera.orders.refunds import (  # //// Neoffice — the refund engine, moved out of api.orders by upstream
+	cancel_failed_refund_entries,
+	get_order_payments,
+	get_refund_status,
+	submit_refund_payment_entry,  # see cancel_the_legacy_way
+)
 from commera.roles import COMMERA_ADMIN
 from commera.sdk import STORE_ORDER_TYPE  # //// Neoffice
 from commera.tests.test_admin_customers import make_customer, make_item, make_webshop_order
@@ -488,7 +488,7 @@ class TestOrderRefunds(IntegrationTestCase):
 		with (
 			patch("commera.refunds.ask_the_provider", return_value=Mock(status="Processed")),
 			patch("commera.refunds.credit_the_rest"),
-			patch("commera.api.orders.submit_refund_payment_entry") as submit,
+			patch("commera.orders.refunds.submit_refund_payment_entry") as submit,
 		):
 			cancel_order(order.name)
 		name, capture, amount = submit.call_args.args
@@ -579,7 +579,7 @@ class TestOrderRefunds(IntegrationTestCase):
 				frappe.db.sql("SET SESSION innodb_snapshot_isolation = ON")
 				self.addCleanup(frappe.db.sql, "SET SESSION innodb_snapshot_isolation = OFF")
 		with (
-			patch("commera.api.orders.get_order_payments", return_value=[]),
+			patch("commera.orders.refunds.get_order_payments", return_value=[]),
 			self.assertRaisesRegex(frappe.ValidationError, "Payments changed"),
 		):
 			create_refund_payment_entry(order.name, 10)
@@ -658,7 +658,7 @@ class TestOrderRefunds(IntegrationTestCase):
 
 	def test_a_refund_reports_it(self):
 		sales_order = self.make_paid_order()
-		with patch("commera.api.orders.telemetry.capture") as capture:
+		with patch("commera.orders.refunds.telemetry.capture") as capture:
 			create_refund_payment_entry(sales_order.name)
 
 		capture.assert_called_once_with("refund_issued")
@@ -666,7 +666,7 @@ class TestOrderRefunds(IntegrationTestCase):
 	def test_a_refused_refund_reports_nothing(self):
 		sales_order = self.make_paid_order()
 		with (
-			patch("commera.api.orders.telemetry.capture") as capture,
+			patch("commera.orders.refunds.telemetry.capture") as capture,
 			self.assertRaises(frappe.ValidationError),
 		):
 			create_refund_payment_entry(sales_order.name, amount=flt(sales_order.grand_total) + 0.01)

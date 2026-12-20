@@ -11,8 +11,6 @@ from frappe.tests import IntegrationTestCase
 from commera.api.admin.orders import get_order_charges
 from commera.api.checkout import apply_shipping_rule
 from commera.api.payments import (
-	COD_PAYMENT_MODE,
-	CheckoutPriceChangedError,
 	confirm_payment,
 	generate_quotation_for_cart,
 	initiate_checkout_with_mode,
@@ -20,12 +18,13 @@ from commera.api.payments import (
 )
 from commera.api.shipping import get_shipping_options, set_delivery_option
 from commera.cart_charges import get_checkout_summary, get_order_charge_lines
+from commera.checkout_state import CheckoutPriceChangedError
 from commera.commera_payment_gateways.doctype.gateway_payment_request.test_gateway_payment_request import (
 	GATEWAY,
 	configure_stripe_gateway,
 	remove_stripe_gateway,
 )
-from commera.core import get_cart_quotation
+from commera.core import COD_PAYMENT_MODE, get_cart_quotation
 
 # //// Neoffice — see ignore_erp_rule_options.
 from commera.tests import ignore_erp_rule_options, test_cart_checkout

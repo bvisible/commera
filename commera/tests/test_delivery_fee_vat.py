@@ -7,7 +7,6 @@ import frappe
 from frappe.utils.data import flt
 
 from commera.api.admin.delivery_options import build_screen
-from commera.api.payments import CheckoutPriceChangedError, get_checkout_payment_methods
 from commera.cart_charges import (
 	add_cod_charge,
 	get_cart_shipping_options,
@@ -17,7 +16,9 @@ from commera.cart_charges import (
 	reprice_selected_option,
 	set_delivery_charge_row,
 )
+from commera.checkout.payments import get_checkout_payment_methods  # //// Neoffice — moved by upstream
 from commera.checkout_hooks import apply_plugin_fees
+from commera.checkout_state import CheckoutPriceChangedError  # //// Neoffice — moved by upstream
 from commera.core import COD_PAYMENT_MODE
 from commera.tests.test_shipping_rule_services import (
 	RuleServiceTestCase,

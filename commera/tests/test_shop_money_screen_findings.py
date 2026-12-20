@@ -4,7 +4,7 @@
 import frappe
 from frappe.tests import IntegrationTestCase
 
-from commera.api.admin.fulfilment import resolve_mode_of_payment
+from commera.orders.invoicing import resolve_mode_of_payment  # //// Neoffice — moved by upstream
 
 
 def cash_account(company: str) -> str:

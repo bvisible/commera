@@ -881,7 +881,8 @@ def refuse_shipping_a_refunded_order(delivery_note, method=None):
 
 def nothing_is_paid_any_more(order_id: str) -> bool:
 	"""All the money went back, and nothing else still pays for the goods."""
-	from commera.api.orders import get_refund_status
+	# //// Neoffice — the refund engine lives in commera/orders/refunds.py since upstream's decomposition of the orders API.
+	from commera.orders.refunds import get_refund_status
 
 	# The order page's own arithmetic: each refund once, the desk's too, this order's share of a transfer only.
 	status = get_refund_status(order_id)

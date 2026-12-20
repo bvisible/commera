@@ -6,6 +6,7 @@ from frappe.model.sync import sync_for
 from frappe.website.utils import delete_page_cache
 
 from commera import frappe15  # //// Neoffice — see frappe15.py
+from commera.automation.reference_flows import ensure_abandoned_checkout_flow
 from commera.commera_b2b.offline import GIFT_CARD, LOYALTY, OFFLINE_METHODS  # //// Neoffice
 from commera.commera_ecommerce.doctype.commera_menu.legacy_menus import (
 	add_default_menus,
@@ -86,6 +87,7 @@ def after_install():
 	# //// Neoffice — upstream puts its own series (INV-, ORD-, CART-…) first here, for every document of the site.
 	# Ours are set in one place, Document Naming Settings: the shop takes the site's, it never adds one.
 	seed_customer_emails()
+	ensure_abandoned_checkout_flow()
 	set_default_invoice_print_format()
 	populate_search_settings()
 	ensure_storefront_search_index()
@@ -131,6 +133,8 @@ def after_migrate():
 	sync_storefront_apps()
 	create_payment_modes()
 	add_commera_roles()
+	seed_customer_emails()
+	ensure_abandoned_checkout_flow()
 	add_plugin_user()
 	populate_search_settings()
 	ensure_storefront_search_index()

@@ -2,17 +2,17 @@ import frappe
 from frappe import _
 from frappe.utils.data import cstr, flt
 
-from commera.api.payments import (
-	get_checkout_payment_methods,
-	open_checkout,
-	resolve_checkout_payment,
-	save_guest_cart,
-	save_quotation_address,
-)
+from commera.abandoned_checkout.tracker import record_checkout_activity
 from commera.cart_charges import (
 	get_cart_shipping_options,
 	get_priced_checkout_summary,
 	save_locked_delivery_option,
+)
+from commera.checkout.addresses import save_guest_cart, save_quotation_address
+from commera.checkout.payments import (
+	get_checkout_payment_methods,
+	open_checkout,
+	resolve_checkout_payment,
 )
 from commera.checkout_state import (
 	REVIEWED_CHECKOUT_FIELD,
@@ -94,6 +94,8 @@ def refresh() -> CheckoutState | None:
 	quotation = get_open_checkout()
 	if not quotation or rebuild_changed_checkout(quotation) == "empty":
 		return None
+	if not is_guest():
+		record_checkout_activity(email=quotation.contact_email, quotation=quotation)
 	return get_checkout_state(quotation)
 
 

@@ -3,6 +3,7 @@
 
 import frappe
 from frappe import _
+from frappe.utils import create_batch
 from frappe.utils.data import cstr, flt
 from frappe.utils.nestedset import get_root_of
 
@@ -14,6 +15,7 @@ from commera.product_options import (
 	get_product_name,
 	get_size_label,
 )
+from commera.utils import IN_CLAUSE_CHUNK_SIZE
 from commera.webshop_catalog.stock import get_store_warehouses  # //// Neoffice
 
 STORE_COLLECTIONS = "Store Collections"
@@ -56,18 +58,20 @@ def get_ecommerce_stock(item_codes) -> dict[str, float]:
 		# ponytail: stock reads as zero until the warehouse is set, revisit if multi-warehouse lands
 		return {}
 
-	# //// Neoffice — upstream moved this function here (08316a32); our group-of-warehouses edit moved with it.
-	rows = frappe.get_all(
-		"Bin",
-		# //// Neoffice — a group of warehouses holds what every warehouse under it holds.
-		filters={"item_code": ["in", item_codes], "warehouse": ["in", get_store_warehouses(warehouse)]},
-		fields=["item_code", "actual_qty"],
-	)
-	# //// Neoffice — summed: a group gives one Bin row per warehouse.
+	# //// Neoffice — upstream moved this function here (08316a32) and chunked its IN clause (#885); our
+	# //// group-of-warehouses edit moved with it: a group holds what every warehouse under it holds.
+	warehouses = get_store_warehouses(warehouse)
 	stock = {}
-	for row in rows:
-		code = cstr(row.item_code)
-		stock[code] = stock.get(code, 0) + flt(row.actual_qty)
+	for chunk in create_batch(list(item_codes), IN_CLAUSE_CHUNK_SIZE):
+		rows = frappe.get_all(
+			"Bin",
+			filters={"item_code": ["in", chunk], "warehouse": ["in", warehouses]},  # //// Neoffice
+			fields=["item_code", "actual_qty"],
+		)
+		# //// Neoffice — summed: a group gives one Bin row per warehouse.
+		for row in rows:
+			code = cstr(row.item_code)
+			stock[code] = stock.get(code, 0) + flt(row.actual_qty)
 	return stock
 
 
@@ -77,8 +81,10 @@ def sync_variant_options(
 	attributes: list,
 	wanted: dict,
 	item_code_by_key: dict,
-	created_codes: set,
-) -> list[str]:
+	*,
+	on_progress=None,
+	commit_chunk_size: int = 0,
+) -> None:
 	rows_by_page = get_page_rows(attributes, wanted, item_code_by_key)
 	option_rows_by_page = get_page_option_rows(attributes, wanted, item_code_by_key)
 	variants = frappe.get_all(
@@ -90,23 +96,33 @@ def sync_variant_options(
 	current_by_variant = get_current_size_rows(variant_names)
 	current_options_by_variant = get_current_option_rows(variant_names)
 
-	pages_with_new_variants = []
+	updates = []
 	for variant in variants:
 		page_key = cstr(variant.attribute_value).casefold()
 		_value, listed = rows_by_page.pop(page_key, (None, []))
 		option_rows = option_rows_by_page.get(page_key, [])
-		if any(item_code in created_codes for _label, item_code in listed):
-			pages_with_new_variants.append(variant.name)
 		if listed == current_by_variant.get(
 			variant.name, []
 		) and option_rows == current_options_by_variant.get(variant.name, []):
 			continue
+		updates.append((variant.name, listed, option_rows))
 
-		save_variant_rows(variant.name, listed, option_rows)
+	new_pages = list(rows_by_page.values())
+	total_pages = len(updates) + len(new_pages)
+	done_pages = 0
+
+	for variant_name, listed, option_rows in updates:
+		save_variant_rows(variant_name, listed, option_rows)
+		done_pages += 1
+		if commit_chunk_size and (done_pages % commit_chunk_size == 0 or done_pages == total_pages):
+			# nosemgrep: frappe-manual-commit  # job only — flush page updates before emitting progress
+			frappe.db.commit()
+			if on_progress:
+				on_progress(done_pages, total_pages)
 
 	title = frappe.db.get_value("Item", item_template, "item_name") or item_template
-	for value, listed in rows_by_page.values():
-		page = frappe.get_doc(
+	for value, listed in new_pages:
+		frappe.get_doc(
 			{
 				"doctype": "Style Attribute Variant",
 				"display_name": get_product_name(title, value),
@@ -121,9 +137,15 @@ def sync_variant_options(
 				],
 			}
 		).insert()
-		pages_with_new_variants.append(page.name)
+		done_pages += 1
+		if commit_chunk_size and (done_pages % commit_chunk_size == 0 or done_pages == total_pages):
+			# nosemgrep: frappe-manual-commit  # job only — flush new pages before emitting progress
+			frappe.db.commit()
+			if on_progress:
+				on_progress(done_pages, total_pages)
 
-	return pages_with_new_variants
+	if total_pages == 0 and on_progress:
+		on_progress(0, 0)
 
 
 def get_combination_key(values) -> tuple:
@@ -175,13 +197,14 @@ def get_current_size_rows(variant_names: list[str]) -> dict[str, list[tuple[str,
 	if not variant_names:
 		return {}
 	current_by_variant = {}
-	for row in frappe.get_all(
-		"Color Size Item",
-		filters={"parenttype": "Style Attribute Variant", "parent": ["in", variant_names]},
-		fields=["parent", "size", "item_code"],
-		order_by="idx asc",
-	):
-		current_by_variant.setdefault(row.parent, []).append((row.size, row.item_code))
+	for chunk in create_batch(variant_names, IN_CLAUSE_CHUNK_SIZE):
+		for row in frappe.get_all(
+			"Color Size Item",
+			filters={"parenttype": "Style Attribute Variant", "parent": ["in", chunk]},
+			fields=["parent", "size", "item_code"],
+			order_by="idx asc",
+		):
+			current_by_variant.setdefault(row.parent, []).append((row.size, row.item_code))
 	return current_by_variant
 
 
@@ -189,15 +212,16 @@ def get_current_option_rows(variant_names: list[str]) -> dict[str, list[tuple]]:
 	if not variant_names:
 		return {}
 	current_options_by_variant = {}
-	for row in frappe.get_all(
-		VARIANT_OPTION_VALUE,
-		filters={"parenttype": "Style Attribute Variant", "parent": ["in", variant_names]},
-		fields=["parent", *OPTION_ROW_FIELDS],
-		order_by="idx asc",
-	):
-		current_options_by_variant.setdefault(row.parent, []).append(
-			tuple(row[field] for field in OPTION_ROW_FIELDS)
-		)
+	for chunk in create_batch(variant_names, IN_CLAUSE_CHUNK_SIZE):
+		for row in frappe.get_all(
+			VARIANT_OPTION_VALUE,
+			filters={"parenttype": "Style Attribute Variant", "parent": ["in", chunk]},
+			fields=["parent", *OPTION_ROW_FIELDS],
+			order_by="idx asc",
+		):
+			current_options_by_variant.setdefault(row.parent, []).append(
+				tuple(row[field] for field in OPTION_ROW_FIELDS)
+			)
 	return current_options_by_variant
 
 

@@ -11,15 +11,14 @@ import re
 import frappe
 from frappe import _
 from frappe.utils import create_batch
-from frappe.utils.data import cint, cstr, flt, strip_html
+from frappe.utils.data import cstr, flt, strip_html
 from frappe.utils.xlsxutils import build_xlsx_response
 
 from commera import (
 	stock_receipt,  # //// Neoffice — see receive_group_stock
 	telemetry,
 )
-from commera.api.admin.catalog import get_categories, save_product
-from commera.api.admin.files import validate_image_urls
+from commera.api.admin.catalog import get_categories
 from commera.api.admin.import_rows import (
 	FIELD_LABELS,
 	TEMPLATE_HEADERS,
@@ -28,6 +27,8 @@ from commera.api.admin.import_rows import (
 	parse_and_validate,
 )
 from commera.api.variant_pricing import set_variant_prices
+from commera.catalog.media import validate_image_urls
+from commera.catalog.products import save_product
 from commera.catalog.publish import publish_drafts
 from commera.commera_ecommerce.doctype.commera_settings.editor_input import parse_list
 from commera.option_kinds import COLOUR, SIZE, get_shop_attribute  # //// Neoffice
@@ -345,6 +346,7 @@ def create_group_product(group):
 		category=group["collection"],
 		options=options,
 		combinations=combinations,
+		allow_background=False,
 	)
 	price_group_variants(created_product["name"], prices_by_option)
 	receive_group_stock(created_product["name"], group["rows"])

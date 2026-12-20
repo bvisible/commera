@@ -22,12 +22,9 @@ from commera.api.admin.catalog import (
 	create_category,
 	create_product,
 	delete_product,
-	ensure_attribute_exists,
 	get_attributes,
-	get_ecommerce_stock,
 	get_new_product_defaults,
 	get_product,
-	get_template_attributes,
 	save_product_options,
 	set_product_published,
 	set_restock_level,
@@ -35,12 +32,17 @@ from commera.api.admin.catalog import (
 	update_product,
 )
 from commera.api.variant_pricing import set_variant_prices
+
+# //// Neoffice — these three moved out of api/admin/catalog.py in the upstream split (#865).
+from commera.catalog.options import get_template_attributes
+from commera.catalog.variants import get_ecommerce_stock
 from commera.category_tree import add_item_group, add_taxonomy_item_groups, get_item_group_index
 from commera.commera_ecommerce.report.items_without_stock import items_without_stock
 from commera.data.product_taxonomy import get_taxonomy
 from commera.erpnext_import import get_kind, get_option_attribute
 from commera.product_collections import STORE_COLLECTIONS
 from commera.product_detail import get_available_sizes
+from commera.product_options import ensure_attribute_exists  # //// Neoffice — see above
 from commera.roles import COMMERA_ADMIN, add_commera_roles
 from commera.search.record_builder import sizes_for_variants
 from commera.tests.test_product_onboarding import ProductOnboardingTestCase

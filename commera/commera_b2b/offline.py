@@ -89,32 +89,47 @@ def remember_offline_choice(quotation, method: str | None):
 
 def place_offline_order(quotation_name: str, method: str):
 	"""Place the cart's order outside any gateway, as the buyer chose it on the checkout."""
-	from commera.api import payments
+	# //// Neoffice — the checkout engine moved out of commera.api.payments (upstream's decomposition of the API
+	# modules, which leaves no upward imports in the domain modules): each helper is read from its new module.
+	from commera.checkout.addresses import update_delivery_charges, validate_persisted_address_countries
+	from commera.checkout.payments import (
+		get_checkout_payment_methods,
+		place_order,
+		validate_cart,
+		validate_cart_hooks,
+		validate_cart_market,
+		validate_invoice_currency,
+	)
+	from commera.checkout_state import (
+		recheck_cart_checkout,
+		refuse_payment,
+		validate_cod_total,
+		validate_reviewed_checkout,
+	)
 	from commera.commera_b2b.terms import require_accepted_terms
+	from commera.item_price_guard import skip_auto_item_price
 
 	quotation = frappe.get_doc("Quotation", quotation_name, for_update=True)
 	# //// Neoffice — as place_cod_order does: no payment may be in progress on the cart being ordered.
-	payments.recheck_cart_checkout(quotation, set())
+	recheck_cart_checkout(quotation, set())
 	# A crafted confirmation link must never order on a method the buyer did not choose.
 	if quotation.get(CHOICE_FIELD) != method:
-		payments.refuse_payment(_("Choose your payment method on the checkout page."), quotation_name)
-	payments.validate_persisted_address_countries(quotation)
-	payments.validate_cart_market(quotation)
-	payments.validate_reviewed_checkout(quotation)
+		refuse_payment(_("Choose your payment method on the checkout page."), quotation_name)
+	validate_persisted_address_countries(quotation)
+	validate_cart_market(quotation)
+	validate_reviewed_checkout(quotation)
 	require_accepted_terms(quotation)
 	quotation.flags.strict_plugin_fees = True
-	payments.update_delivery_charges(quotation)
-	payments.validate_cart(quotation)
-	payments.validate_cart_hooks(
-		quotation
-	)  # //// Neoffice — split from validate_cart by upstream's checkout refactor
-	if method not in payments.get_checkout_payment_methods(quotation, strict=True):
-		payments.refuse_payment(_("This payment method is not available for your order."), quotation_name)
-	payments.validate_invoice_currency(quotation)
+	update_delivery_charges(quotation)
+	validate_cart(quotation)
+	validate_cart_hooks(quotation)  # //// Neoffice — split from validate_cart by upstream's checkout refactor
+	if method not in get_checkout_payment_methods(quotation, strict=True):
+		refuse_payment(_("This payment method is not available for your order."), quotation_name)
+	validate_invoice_currency(quotation)
 
-	with system_user_session(), payments.skip_auto_item_price():
-		payments.validate_cod_total(quotation)
-	sales_order = payments.place_order(quotation, method)
+	with system_user_session(), skip_auto_item_price():
+		validate_cod_total(quotation)
+	sales_order = place_order(quotation, method)
 	if method == TRANSFER:
 		with system_user_session():
 			hold_for_payment(sales_order)
@@ -192,7 +207,8 @@ def get_qr_mode(company: str | None = None) -> str | None:
 
 def raise_payment_request(sales_order) -> str:
 	"""The demand to pay: ERPNext's Payment Request on the order, never an invoice before the money."""
-	from commera.api.admin.fulfilment import get_order_due  # what a gift card paid is not asked again
+	# //// Neoffice — upstream moved get_order_due out of the admin API module, into the invoicing domain module.
+	from commera.orders.invoicing import get_order_due  # what a gift card paid is not asked again
 
 	request = frappe.get_doc(
 		{
@@ -240,7 +256,9 @@ def get_order_print_format() -> str:
 
 def get_order_to_pay_url(sales_order) -> str | None:
 	"""Where the buyer of a transfer order downloads it while money is still due."""
-	from commera.api.admin.fulfilment import get_order_due
+	from commera.orders.invoicing import (
+		get_order_due,  # //// Neoffice — moved by upstream, see raise_payment_request
+	)
 
 	if sales_order.docstatus != 1 or sales_order.custom_ecommerce_payment_mode != TRANSFER:
 		return None
@@ -259,7 +277,9 @@ def is_waiting_for_transfer(sales_order) -> bool:
 @contextmanager
 def transfer_hold_lifted(sales_order):
 	"""ERPNext refuses to invoice an order On Hold: lifted while the money is booked, back if some is due."""
-	from commera.api.admin.fulfilment import get_order_due
+	from commera.orders.invoicing import (
+		get_order_due,  # //// Neoffice — moved by upstream, see raise_payment_request
+	)
 
 	held = is_waiting_for_transfer(sales_order)
 	if held:
@@ -302,7 +322,9 @@ def get_referenced_order(row) -> str | None:
 
 def release_paid_transfer_order(sales_order_name: str):
 	"""Once the whole order is paid, it may ship: the hold goes."""
-	from commera.api.admin.fulfilment import get_order_due
+	from commera.orders.invoicing import (
+		get_order_due,  # //// Neoffice — moved by upstream, see raise_payment_request
+	)
 
 	order = frappe.get_doc("Sales Order", sales_order_name)
 	if order.docstatus != 1 or order.custom_ecommerce_payment_mode != TRANSFER or get_order_due(order) > 0:

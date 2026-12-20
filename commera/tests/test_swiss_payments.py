@@ -20,7 +20,7 @@ from frappe.website.serve import get_response_content
 from werkzeug.test import EnvironBuilder
 from werkzeug.wrappers import Request
 
-from commera.api.payments import fix_payment_schedule_dates
+from commera.checkout_state import fix_payment_schedule_dates  # //// Neoffice — moved by upstream
 from commera.commera_payment_gateways.connectors import get_connector_class, get_connector_doctypes
 from commera.localization.routing import localize_request
 from commera.shop_themes.doctype.shop_theme.shop_theme import get_theme_context, render_theme_context
@@ -292,7 +292,7 @@ class TestSwissGatewayPayments(SwissGatewayCase):
 		quotation, request = self.make_quotation_and_request()
 
 		with (
-			patch("commera.api.payments._make_sales_order", side_effect=TypeError("broken order")),
+			patch("commera.checkout.payments._make_sales_order", side_effect=TypeError("broken order")),
 			patch("commera.unplaced_payments.tell_the_shop") as tell_the_shop,
 		):
 			self.settle(request)
@@ -340,7 +340,7 @@ class TestSwissGatewayPayments(SwissGatewayCase):
 				frappe.local._webhook_queue = []
 				frappe.local._commera_sf_hooks_registered = False
 				with (
-					patch("commera.api.payments.create_sales_invoice", side_effect=fail_after_the_order),
+					patch("commera.checkout.payments.create_sales_invoice", side_effect=fail_after_the_order),
 					patch("commera.unplaced_payments.tell_the_shop"),
 					suppress(redis.exceptions.ConnectionError),
 				):
@@ -360,7 +360,7 @@ class TestSwissGatewayPayments(SwissGatewayCase):
 			with self.subTest(error.__name__):
 				_quotation, request = self.make_quotation_and_request()
 				with (
-					patch("commera.api.payments._make_sales_order", side_effect=error("for a moment")),
+					patch("commera.checkout.payments._make_sales_order", side_effect=error("for a moment")),
 					patch("commera.unplaced_payments.tell_the_shop") as tell_the_shop,
 					self.assertRaises(error),
 				):

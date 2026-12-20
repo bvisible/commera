@@ -8,7 +8,7 @@ import frappe
 from frappe.tests import IntegrationTestCase
 from frappe.utils.data import add_days, flt, today
 
-from commera.api.payments import get_checkout_payment_methods
+from commera.checkout.payments import get_checkout_payment_methods  # //// Neoffice — moved by upstream
 from commera.commera_loyalty import cart, ledger
 from commera.tests import test_payment_hooks as hooks
 from commera.tests.test_offline_payments import make_staff

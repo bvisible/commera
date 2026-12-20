@@ -11,7 +11,8 @@ from frappe.tests import IntegrationTestCase
 from werkzeug.test import EnvironBuilder
 from werkzeug.wrappers import Request
 
-from commera.api.payments import get_guest_party, save_guest_cart
+from commera.api.payments import save_guest_cart
+from commera.checkout.addresses import get_guest_party  # //// Neoffice — moved by upstream
 from commera.core import _create_party_for_user, get_party
 from commera.tests import ignore_erp_rule_options, test_cart_checkout
 from commera.tests.test_admin_orders import ensure_fiscal_year

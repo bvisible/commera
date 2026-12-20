@@ -1,79 +1,143 @@
 <script setup>
-import { computed, ref } from 'vue'
-import { Button, ScrollArea, Switch } from 'frappe-ui' // //// Neoffice — no prompt window left
-import { List, ListCell, ListHeader, ListHeaderCell, ListRow, ListRows } from 'frappe-ui/list'
+import { computed, ref } from 'vue' // //// Neoffice — ref: the window that receives the stock
+import { Button, toast } from 'frappe-ui' // //// Neoffice — no prompt window left (upstream's `dialog`)
+import { ListCell, ListRow } from 'frappe-ui/list'
 import AppPageHeader from '../components/AppPageHeader.vue'
+import EditableValue from '../components/EditableValue.vue'
 import PageBody from '../components/PageBody.vue'
-import Thumb from '../components/Thumb.vue'
+import ResourceList from '../components/list/ResourceList.vue'
 import ResponsiveButton from '../components/ResponsiveButton.vue'
-import EmptyState from '../components/EmptyState.vue'
-import ListSkeleton from '../components/ListSkeleton.vue'
-import BulkBar from '../components/BulkBar.vue'
-import SearchInput from '../components/SearchInput.vue'
-import { useAdminRead } from '../data/api' // //// Neoffice
-import ReceiveStockDialog from '../components/product/ReceiveStockDialog.vue' // //// Neoffice
+import Thumb from '../components/Thumb.vue'
+import ReceiveStockDialog from '../components/product/ReceiveStockDialog.vue' // //// Neoffice — see addStock()
+import { useAdminAction } from '../data/api' // //// Neoffice — no `newRequestKey`: the window above holds the request key
+import { useCollections } from '../data/collections'
+import { errorMessage } from '../data/errors'
 import { stockTone } from '../data/format'
 import { __ } from '../data/translation'
+import { useResourceList } from '../data/useResourceList'
 import { ia } from '../ia/store'
+import { productRoute } from '../ia/routes'
+import { collectionKeys, labelsToKeys } from '../utils/conditionKeys'
 
-const lowOnly = ref(false)
-const query = ref('')
-const selecting = ref(false)
-const selection = ref([])
+const TABS = [
+  { label: __('All'), value: 'all' },
+  { label: __('Low stock'), value: 'low', counted: true },
+  { label: __('Out of stock'), value: 'out', counted: true },
+  { label: __('In stock'), value: 'in_stock' },
+]
 
-function endSelecting() {
-  selecting.value = false
-  selection.value = []
+const EMPTY_TABS = {
+  low: { title: __('Nothing is running low'), description: __('Sizes at or under their low stock level show up here.') },
+  out: { title: __('Nothing is out of stock'), description: __('Sizes with no stock left show up here.') },
+  in_stock: { title: __('Nothing is in stock yet'), description: __('Sizes above their low stock level show up here.') },
 }
 
-// Single-warehouse inventory list without pagination; fetch one generous page of 500 rows.
-const inventoryRequest = useAdminRead('inventory.get_inventory', {
-  params: () => ({
-    availability: lowOnly.value ? 'low' : undefined,
-    search: query.value || undefined,
-    page_length: 500,
-  }),
-  refetch: true,
-})
+const SORT_CHOICES = [
+  { key: 'stock', direction: 'asc', label: __('Stock, low to high') },
+  { key: 'stock', direction: 'desc', label: __('Stock, high to low') },
+  { key: 'available', direction: 'asc', label: __('Available, low to high') },
+  { key: 'product', direction: 'asc', label: __('Product, A to Z') },
+  { key: 'sku', direction: 'asc', label: __('SKU, A to Z') },
+]
 
-const rows = computed(() => inventoryRequest.data?.rows ?? [])
+const { collectionOptions, load: loadCollections } = useCollections()
+loadCollections()
 
-// "Clear the filters" is a lie on a store with nothing stocked yet, which is the
-// state this list is most often first seen in.
-const isFiltered = computed(() => lowOnly.value || Boolean(query.value))
-
-// //// Neoffice — the supplier's columns, when the shop sells from several stocks.
-const severalStocks = computed(() => Boolean(inventoryRequest.data?.several_stocks))
-const columns = computed(() => [
-  '1fr', '11rem', '6rem', '6rem', '7rem',
-  ...(severalStocks.value ? ['9rem', '6rem', '6rem'] : []), //// Neoffice: the French header fits in 9rem
+// Collection, stock and available are server-side figures, not Item fields the Filter could read.
+const fields = computed(() => [
+  {
+    fieldname: 'collection',
+    label: __('Collection'),
+    fieldtype: 'Select',
+    options: collectionOptions.value.map((option) => option.label).join('\n'),
+  },
+  { fieldname: 'stock', label: __('On hand'), fieldtype: 'Int' },
+  { fieldname: 'available', label: __('Available'), fieldtype: 'Int' },
 ])
 
-function availableStock(item) {
-  return item.stock - item.committed
+const list = useResourceList({
+  endpoint: 'inventory.get_inventory',
+  rowsKey: 'rows',
+  rowKey: 'item_code',
+  tabs: TABS,
+  emptyTabs: EMPTY_TABS,
+  defaultSort: { key: 'stock', direction: 'asc' },
+  ascSortKeys: ['stock', 'available', 'committed', 'product', 'sku'],
+  filterFields: fields,
+  quiet: true,
+  params: ({ tab, search, sort, page, pageSize, filters }) => ({
+    availability: tab === 'all' ? undefined : tab,
+    search: search || undefined,
+    sort_by: sort.key,
+    sort_order: sort.direction,
+    conditions: filters.length
+      ? JSON.stringify(labelsToKeys(filters, { collection: collectionKeys(collectionOptions.value) }))
+      : undefined,
+    start: (page - 1) * pageSize,
+    page_length: pageSize,
+  }),
+})
+
+//// Neoffice — the supplier's columns, when the shop sells from several stocks (the answer says so).
+const severalStocks = computed(() => Boolean(list.request.data?.several_stocks))
+
+const columns = computed(() => [
+  { key: 'product', label: __('Product'), width: { base: 'minmax(0,1fr)', sm: 'minmax(14rem,1fr)' }, sortKey: 'product' },
+  { key: 'sku', label: __('SKU'), width: '10rem', hideBelow: 'lg', sortKey: 'sku' },
+  { key: 'committed', label: __('Committed'), width: '6.5rem', hideBelow: 'sm', align: 'end', sortKey: 'committed' },
+  { key: 'available', label: __('Available'), width: '6.5rem', hideBelow: 'sm', align: 'end', sortKey: 'available' },
+  { key: 'stock', label: __('On hand'), width: { base: 'auto', sm: '7rem' }, align: 'end', sortKey: 'stock' },
+  //// Neoffice — at the supplier, on order, sellable online (the French header fits in 9rem); they hide below lg.
+  { key: 'at_supplier', label: __('At supplier'), width: '9rem', hideBelow: 'lg', align: 'end', hidden: !severalStocks.value },
+  { key: 'on_order', label: __('On order'), width: '6rem', hideBelow: 'lg', align: 'end', hidden: !severalStocks.value },
+  { key: 'sellable', label: __('Sellable'), width: '6rem', hideBelow: 'lg', align: 'end', hidden: !severalStocks.value },
+])
+
+const availableStock = (item) => item.stock - item.committed
+const availableTone = (item) => stockTone(availableStock(item), item.low_stock_level) || 'text-ink-gray-7'
+const optionLine = (item) => [item.option, item.size].filter(Boolean).join(' · ')
+const sizeName = (item) => [item.product, optionLine(item)].filter(Boolean).join(' · ')
+const rowRoute = (item) => (item.product_name ? productRoute(item.product_name) : null)
+const selectedLabel = (count) => (count === 1 ? __('1 line selected') : __('{0} lines selected', [count]))
+
+const stockAction = useAdminAction('inventory.set_stock', { quiet: true })
+
+// Resolves to '' once saved, or the refusal (such as stock changed meanwhile) for the popover to show.
+async function saveStock(item, quantity) {
+  if (quantity === null || quantity < 0) return __('Enter 0 or more.')
+  try {
+    await stockAction.submit({
+      counts: [{ item_code: item.item_code, quantity, expected_quantity: item.stock }],
+    })
+  } catch (refusal) {
+    list.reload()
+    return errorMessage(refusal)
+  }
+  toast.success(__('Stock updated'))
+  list.reload()
+  return ''
 }
 
-// //// Neoffice — the product page's window, with its supplier and costs; upstream asked one quantity
-// //// and no cost in a prompt.
+//// Neoffice — the product page's window, with its supplier and costs; upstream asked one quantity and no cost in a
+//// prompt (see addStock).
 const receiveOpen = ref(false)
 const receiveRows = ref([])
+let receiveView = 0
 
-// //// Neoffice — the selected lines become the rows of the window.
-function adjust() {
-  receiveRows.value = rows.value
-    .filter((item) => selection.value.includes(item.item_code))
-    .map((item) => ({
-      id: item.item_code,
-      title: [item.product, item.option, item.size].filter(Boolean).join(' · '),
-      onHand: item.stock,
-    }))
-  if (receiveRows.value.length) receiveOpen.value = true
+//// Neoffice — the selected lines become the rows of that window; upstream's prompt added one quantity to each.
+function addStock() {
+  receiveRows.value = list.rows.value
+    .filter((item) => list.selection.value.includes(item.item_code))
+    .map((item) => ({ id: item.item_code, title: sizeName(item), onHand: item.stock }))
+  if (!receiveRows.value.length) return
+  receiveView = list.listView.value
+  receiveOpen.value = true
 }
 
-// //// Neoffice — once the window has added the stock.
-function received() {
-  endSelecting()
-  inventoryRequest.reload()
+//// Neoffice — once the window has added the stock (upstream's prompt did the same in its `onConfirm`).
+function stockReceived() {
+  if (receiveView === list.listView.value) list.endSelecting()
+  list.reload()
 }
 </script>
 
@@ -88,108 +152,107 @@ function received() {
         icon-left="lucide-plus"
         variant="solid"
         theme="gray"
-        @click="selecting = true"
+        @click="list.selecting.value = true"
       />
     </template>
   </AppPageHeader>
 
   <PageBody>
-    <div class="flex flex-wrap items-center gap-3">
-      <Switch v-model="lowOnly" :label="__('Low stock only')" size="sm" />
-      <SearchInput v-model="query" class="min-w-0 flex-1 basis-40 max-sm:order-last max-sm:basis-full sm:ms-auto sm:w-56 sm:flex-none sm:basis-auto" :placeholder="__('Search SKU or product')" />
-      <ResponsiveButton
-        class="max-sm:ms-auto"
-        :label="selecting ? __('Cancel selection') : __('Select')"
-        icon="lucide-list-checks"
-        :variant="selecting ? 'solid' : 'subtle'"
-        theme="gray"
-        @click="selecting ? endSelecting() : (selecting = true)"
-      />
-    </div>
-
-    <BulkBar
-      v-if="selecting"
-      :count="selection.length"
-      :selected-label="selection.length === 1 ? __('1 line selected') : __('{0} lines selected', [selection.length])"
-      :empty-label="__('Select lines to act on them')"
-      @done="endSelecting"
+    <!-- //// Neoffice — :list-class: three more columns with several stocks (21rem), so a wider table; no
+         :bulk-busy, the receiving window shows its own progress. -->
+    <ResourceList
+      :list="list"
+      :columns="columns"
+      row-key="item_code"
+      :row-route="rowRoute"
+      :row-height="{ desktop: Math.max(ia.density, 44) }"
+      :list-class="severalStocks ? 'sm:min-w-[36rem] lg:min-w-[67rem]' : 'sm:min-w-[36rem] lg:min-w-[46rem]'"
+      :search-placeholder="__('Search SKU or product')"
+      filter-doctype="Item"
+      :sort-choices="SORT_CHOICES"
+      selectable
+      :bulk-selected-label="selectedLabel"
+      :bulk-empty-label="__('Select lines to act on them')"
+      :skeleton="{ thumb: 'size-7', lines: 2 }"
+      empty-icon="lucide-boxes"
+      :empty-title="__('No stock yet')"
+      :search-all-label="__('Search all stock')"
     >
-      <Button :label="__('Adjust quantity')" @click="adjust" />
-    </BulkBar>
+      <template #bulk-actions>
+        <!-- //// Neoffice — no `:loading`: the receiving window shows its own progress. -->
+        <Button :label="__('Add stock')" @click="addStock" />
+      </template>
 
-    <ScrollArea orientation="horizontal" class="mt-3">
-      <!-- //// Neoffice — three more columns with several stocks, so a wider table. -->
-      <List
-      v-model:selection="selection"
-      :class="severalStocks ? 'min-w-[77rem]' : 'min-w-[56rem]'"
-      :selectable="selecting"
-      :row-height="Math.max(ia.density, 44)"
-      :columns="columns /* //// Neoffice: see the three more columns */"
-    >
-      <ListHeader>
-        <ListHeaderCell>{{ __('Product') }}</ListHeaderCell>
-        <ListHeaderCell>{{ __('SKU') }}</ListHeaderCell>
-        <ListHeaderCell>{{ __('Committed') }}</ListHeaderCell>
-        <ListHeaderCell>{{ __('Available') }}</ListHeaderCell>
-        <ListHeaderCell>{{ __('On hand') }}</ListHeaderCell>
-        <!-- //// Neoffice — several stocks: at the supplier, on order, sellable online. -->
-        <template v-if="severalStocks">
-          <ListHeaderCell>{{ __('At supplier') }}</ListHeaderCell>
-          <ListHeaderCell>{{ __('On order') }}</ListHeaderCell>
-          <ListHeaderCell>{{ __('Sellable') }}</ListHeaderCell>
-        </template>
-      </ListHeader>
-      <!-- Skeleton on first load only; `loading` flips on param changes while previous `data` stays. -->
-      <!-- //// Neoffice — one skeleton column per column shown. -->
-      <ListSkeleton v-if="inventoryRequest.loading && !rows.length" :columns="columns.length" />
-      <ListRows v-else :items="rows" row-key="item_code" v-slot="{ item }">
-        <ListRow :value="item.item_code">
+      <template #row="{ item, keyboardRow }">
+        <!-- A row link can hold no control, so one stretched link sits under the z-10 stock cell. -->
+        <ListRow
+          :value="item.item_code"
+          :data-keyboard-row="keyboardRow"
+          class="relative max-sm:py-2.5"
+          :class="{
+            'transition-colors duration-150 active:bg-surface-gray-2 sm:rounded-5 sm:hover:bg-surface-gray-1':
+              !list.selecting.value && item.product_name,
+          }"
+        >
+          <RouterLink
+            v-if="!list.selecting.value && item.product_name"
+            :to="productRoute(item.product_name)"
+            :aria-label="sizeName(item)"
+            class="absolute inset-0 focus-visible:outline focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ink-gray-8 sm:rounded-5"
+          />
           <ListCell>
             <div class="flex min-w-0 items-center gap-2.5">
               <Thumb :image="item.image" size="size-7" />
               <div class="min-w-0">
-                <p class="truncate text-base text-ink-gray-8">{{ item.product }}</p>
-                <!-- Show available count inline on mobile because the column scrolls off-screen. -->
-                <p class="flex min-w-0 items-center text-sm text-ink-gray-5">
-                  <span class="truncate">{{ item.option }} · {{ item.size }}</span>
-                  <span
-                    class="shrink-0 tabular-nums sm:hidden"
-                    :class="stockTone(availableStock(item), item.restock_level) || 'text-ink-gray-7'"
-                  >
+                <p class="truncate text-base-medium text-ink-gray-8" dir="auto" :title="item.product">
+                  {{ item.product }}
+                </p>
+                <!-- Phones hide the Available column, so the count rides on the subline. -->
+                <p class="flex min-w-0 items-center text-sm text-ink-gray-6">
+                  <span class="truncate" dir="auto">{{ optionLine(item) }}</span>
+                  <span class="shrink-0 tabular-nums sm:hidden" :class="availableTone(item)">
                     &nbsp;· {{ __('{0} available', [availableStock(item)]) }}
                   </span>
                 </p>
               </div>
             </div>
           </ListCell>
-          <ListCell><span class="truncate text-base text-ink-gray-5">{{ item.item_code }}</span></ListCell>
-          <ListCell><span class="text-base text-ink-gray-5 tabular-nums">{{ item.committed }}</span></ListCell>
-          <ListCell>
-            <span class="text-base tabular-nums" :class="stockTone(availableStock(item), item.restock_level) || 'text-ink-gray-7'">
-              {{ availableStock(item) }}
-            </span>
+          <ListCell class="max-lg:hidden">
+            <span class="truncate text-base text-ink-gray-7">{{ item.item_code }}</span>
           </ListCell>
-          <ListCell><span class="text-base text-ink-gray-8 tabular-nums">{{ item.stock }}</span></ListCell>
-          <!-- //// Neoffice — the same three columns as the header. -->
+          <ListCell class="justify-end text-end max-sm:hidden">
+            <span class="text-base text-ink-gray-7 tabular-nums">{{ item.committed }}</span>
+          </ListCell>
+          <ListCell class="justify-end text-end max-sm:hidden">
+            <span class="text-base tabular-nums" :class="availableTone(item)">{{ availableStock(item) }}</span>
+          </ListCell>
+          <ListCell class="relative z-10 justify-end text-end">
+            <EditableValue
+              align="end"
+              :model-value="item.stock"
+              :readonly="list.selecting.value"
+              :label="__('On hand')"
+              :trigger-label="__('Edit stock of {0}', [sizeName(item)])"
+              :submit="(quantity) => saveStock(item, quantity)"
+            />
+          </ListCell>
+          <!-- //// Neoffice — the same three columns as the header, shown when the shop sells from several stocks. -->
           <template v-if="severalStocks">
-            <ListCell><span class="text-base text-ink-gray-8 tabular-nums">{{ item.at_supplier ?? '—' }}</span></ListCell>
-            <ListCell><span class="text-base text-ink-gray-5 tabular-nums">{{ item.on_order }}</span></ListCell>
-            <ListCell><span class="text-base text-ink-gray-8 tabular-nums">{{ item.sellable ?? '—' }}</span></ListCell>
+            <ListCell class="justify-end text-end max-lg:hidden">
+              <span class="text-base text-ink-gray-8 tabular-nums">{{ item.at_supplier ?? '—' }}</span>
+            </ListCell>
+            <ListCell class="justify-end text-end max-lg:hidden">
+              <span class="text-base text-ink-gray-5 tabular-nums">{{ item.on_order }}</span>
+            </ListCell>
+            <ListCell class="justify-end text-end max-lg:hidden">
+              <span class="text-base text-ink-gray-8 tabular-nums">{{ item.sellable ?? '—' }}</span>
+            </ListCell>
           </template>
         </ListRow>
-      </ListRows>
-    </List>
-    </ScrollArea>
+      </template>
+    </ResourceList>
 
-    <EmptyState
-      v-if="!inventoryRequest.loading && !rows.length"
-      icon="lucide-boxes"
-      :title="__('No stock yet')"
-      :filtered="isFiltered"
-      :filtered-title="__('Nothing matches')"
-    />
-    <!-- //// Neoffice — see adjust() -->
-    <ReceiveStockDialog v-model:open="receiveOpen" :rows="receiveRows" @received="received" />
+    <!-- //// Neoffice — see addStock() -->
+    <ReceiveStockDialog v-model:open="receiveOpen" :rows="receiveRows" @received="stockReceived" />
   </PageBody>
 </template>
-

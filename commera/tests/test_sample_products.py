@@ -5,8 +5,6 @@ import unittest
 import frappe
 from frappe.utils.nestedset import get_descendants_of
 
-# //// Neoffice — save_product_published: the merchant publishes a demo product by hand (test below).
-from commera.api.admin.catalog import get_product_chain, save_product_published
 from commera.api.admin.sample_products import (
 	SAMPLE_COLLECTION,
 	SAMPLE_FLAG,
@@ -15,6 +13,8 @@ from commera.api.admin.sample_products import (
 	load_sample_products,
 	remove_sample_products,
 )
+from commera.catalog.listing import get_product_chain
+from commera.catalog.products import save_product_published  # //// Neoffice — published by hand (test below)
 from commera.install_fashion_demo_data import FASHION_PRODUCTS
 from commera.taxes.regional import india
 from commera.tests.test_product_onboarding import ProductOnboardingTestCase

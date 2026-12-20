@@ -14,13 +14,14 @@ from frappe.custom.doctype.custom_field.custom_field import create_custom_field
 from frappe.utils.data import flt
 
 from commera import refunds  # //// Neoffice
-from commera.api.admin.fulfilment import fulfil_items, get_order_due  # //// Neoffice
+from commera.api.admin.fulfilment import fulfil_items  # //// Neoffice
 from commera.api.admin.payments import save_payment_integration
 from commera.api.orders import cancel_order, create_refund_payment_entry  # //// Neoffice
-from commera.api.payments import place_order
+from commera.checkout.payments import place_order  # //// Neoffice — moved by upstream
 from commera.commera_loyalty import emails
 from commera.compat import make_sales_return  # //// Neoffice
 from commera.core import COD_PAYMENT_MODE
+from commera.orders.invoicing import get_order_due  # //// Neoffice — moved by upstream
 from commera.tests import test_payment_hooks as hooks
 from commera.tests.test_admin_orders import acting_as  # //// Neoffice
 from commera.tests.test_gift_cards import GiftCardCartCase, balance_of, make_card

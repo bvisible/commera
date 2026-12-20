@@ -56,7 +56,7 @@
    "hidden": 0,
    "is_query_report": 0,
    "label": "Shoppers",
-   "link_count": 4,
+   "link_count": 5,
    "link_type": "DocType",
    "onboard": 0,
    "type": "Card Break"
@@ -67,6 +67,16 @@
    "label": "Commera Cart",
    "link_count": 0,
    "link_to": "Commera Cart",
+   "link_type": "DocType",
+   "onboard": 0,
+   "type": "Link"
+  },
+  {
+   "hidden": 0,
+   "is_query_report": 0,
+   "label": "Commera Abandoned Checkout",
+   "link_count": 0,
+   "link_to": "Commera Abandoned Checkout",
    "link_type": "DocType",
    "onboard": 0,
    "type": "Link"
@@ -357,7 +367,7 @@
    "type": "Link"
   }
  ],
- "modified": "2026-12-17 12:00:00.000000",
+ "modified": "2026-12-20 10:35:00.000000",
  "modified_by": "Administrator",
  "module": "Commera Ecommerce",
  "name": "Commera Ecommerce",

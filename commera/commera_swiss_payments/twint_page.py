@@ -3,7 +3,9 @@ import frappe
 from frappe.utils import get_url
 from frappe.utils.data import flt
 
-from commera.api.payments import validate_reference_owner
+from commera.checkout.payments import (
+	validate_reference_owner,  # //// Neoffice — moved out of commera.api.payments
+)
 from commera.commera_swiss_payments.gateway import (
 	CHECKOUT_PATH,
 	REQUEST_DOCTYPE,

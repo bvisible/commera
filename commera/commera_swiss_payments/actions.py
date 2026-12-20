@@ -4,7 +4,9 @@ from contextlib import contextmanager
 
 import frappe
 
-from commera.api.payments import get_open_gateway_payment_request
+from commera.checkout_state import (
+	get_open_gateway_payment_request,  # //// Neoffice — moved out of commera.api.payments
+)
 from commera.commera_payment_gateways.connectors import PROFILE_DOCTYPE
 from commera.commera_swiss_payments.gateway import REQUEST_DOCTYPE, has_payments
 

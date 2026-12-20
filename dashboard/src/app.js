@@ -8,7 +8,7 @@ import { loadNeofficeAccent } from './utils/neofficeChrome' //// Neoffice
 import './data/dateLocale' //// Neoffice — relative and long dates in the user's language
 import { scrollFade } from './utils/scrollFade'
 import { installTelemetry } from './telemetry'
-import { createSocket } from './socket'
+import { getSocket } from './socket'
 import './style.css'
 import App from './App.vue'
 
@@ -32,7 +32,7 @@ setConfig('resourceFetcher', frappeRequest)
 globalThis.__ = __
 
 const app = createApp(App)
-app.config.globalProperties.$socket = createSocket()
+app.config.globalProperties.$socket = getSocket()
 app.use(router)
 app.use(FrappeUI)
 app.use(translation)

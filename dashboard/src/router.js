@@ -1,5 +1,5 @@
 import { createRouter, createWebHistory } from 'vue-router'
-import { bootValue, isAdmin } from './data/boot' // //// Neoffice — bootValue: the Categories route
+import { bootValue, canUseAutomations, isAdmin } from './data/boot' // //// Neoffice — bootValue: the Categories route; canUseAutomations: the automation engine
 import { firstPageRoute, firstPluginRoute } from './ia/plugins'
 import { ia } from './ia/store'
 import { SETTINGS_TABS } from './ia/settings'
@@ -35,6 +35,16 @@ const routes = [
   { path: '/discounts', name: 'Discounts', component: () => import('./pages/Discounts.vue') },
   { path: '/discounts/new/:type', name: 'DiscountNew', component: () => import('./pages/DiscountDetail.vue') },
   { path: '/discounts/:id', name: 'DiscountDetail', component: () => import('./pages/DiscountDetail.vue') },
+  // //// Neoffice — both automation routes lead home where Frappe has no automation engine (Frappe 15).
+  { path: '/automations', name: 'Automations', component: () => import('./pages/Automations.vue'), beforeEnter: () => canUseAutomations || '/' },
+  // Single route record covers `/automations/new` and `/automations/:id` so useUnsavedGuard survives first save.
+  {
+    path: '/automations/:id',
+    name: 'AutomationEditor',
+    component: () => import('./pages/AutomationEditor.vue'),
+    meta: { fullscreen: true },
+    beforeEnter: () => canUseAutomations || '/', // //// Neoffice — see above
+  },
   { path: '/customers', name: 'Customers', component: () => import('./pages/Customers.vue') },
   { path: '/customers/:id', name: 'CustomerDetail', component: () => import('./pages/CustomerDetail.vue'), meta: { split: true } },
   { path: '/reviews', name: 'Reviews', component: () => import('./pages/Reviews.vue') },

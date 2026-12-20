@@ -35,6 +35,7 @@ import { productRoute } from '../ia/routes'
 //// Neoffice — the currency of the buying price.
 import { symbolFor } from '../data/format'
 import { __ } from '../data/translation'
+import { startVariantJob } from '../data/variantJob'
 import { captureEvent } from '../telemetry'
 import CategoryPicker from './CategoryPicker.vue'
 import FormDialog from './FormDialog.vue'
@@ -307,7 +308,11 @@ async function submit() {
 
   const created = createAction.data
   discardDraft()
-  toast.success(__('"{0}" created', [productTitle]))
+  if (created?.queued) {
+    startVariantJob(created, { title: productTitle })
+  } else {
+    toast.success(__('"{0}" created', [productTitle]))
+  }
   // The dialog cannot be dismissed while this runs, but it can be closed from elsewhere (a route
   // change, the onboarding finishing); then the merchant has moved on and is not pulled back.
   if (!addProduct.open) return

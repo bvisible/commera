@@ -15,7 +15,7 @@ from commera import refunds  # //// Neoffice
 from commera.api.admin.fulfilment import record_payment
 from commera.api.admin.payments import save_payment_integration
 from commera.api.orders import cancel_order, create_refund_payment_entry, get_refund_status  # //// Neoffice
-from commera.api.payments import (
+from commera.checkout.payments import (  # //// Neoffice — moved by upstream
 	get_checkout_payment_methods,
 	open_checkout,
 	resolve_checkout_payment,
@@ -483,7 +483,7 @@ class TestOfflineOrderPapers(OfflineCase):
 		record_payment(order.name, total, "Wire Transfer")
 		invoices = refunds.get_invoices(order.name)
 		frappe.set_user(self.shopper)
-		with patch("commera.api.orders.fire_order_refunded") as fired:
+		with patch("commera.orders.refunds.fire_order_refunded") as fired:
 			cancel_order(order.name)
 		frappe.set_user("Administrator")
 
@@ -502,7 +502,7 @@ class TestOfflineOrderPapers(OfflineCase):
 		self.assertTrue(status["can_refund"])
 		self.assertAlmostEqual(status["refundable_amount"], total, places=2)
 		frappe.set_user(make_staff())
-		with patch("commera.api.orders.fire_order_refunded") as fired:
+		with patch("commera.orders.refunds.fire_order_refunded") as fired:
 			create_refund_payment_entry(order.name)
 		frappe.set_user("Administrator")
 		self.assertEqual(len(self.money_paid_out(order)), 1)

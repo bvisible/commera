@@ -9,7 +9,7 @@ from frappe.tests import IntegrationTestCase
 from frappe.utils.data import flt
 
 from commera.api.orders import create_refund_payment_entry, get_sales_order_refund_status
-from commera.api.payments import create_sales_invoice
+from commera.orders.invoicing import create_sales_invoice  # //// Neoffice — moved by upstream
 from commera.roles import COMMERA_ADMIN
 from commera.tests import test_order_refunds as refund_tests
 from commera.tests.test_admin_orders import make_test_sales_order

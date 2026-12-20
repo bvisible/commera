@@ -5,9 +5,9 @@ from frappe.tests import IntegrationTestCase
 from frappe.utils.data import flt
 
 from commera.api.admin.fulfilment import record_payment  # //// Neoffice
-from commera.api.admin.orders import describe_payment
 from commera.api.orders import create_refund_payment_entry, get_sales_order_refund_status
 from commera.core import COD_PAYMENT_MODE
+from commera.orders.payments import describe_payment
 from commera.tests.test_admin_orders import acting_as, make_test_sales_order  # //// Neoffice
 from commera.tests.test_cod_invoicing import deliver, make_cod_order
 from commera.tests.test_order_refunds import credit_part_of  # //// Neoffice

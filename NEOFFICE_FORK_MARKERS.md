@@ -15,8 +15,8 @@ change (13.12.2026); the base commit and the other sections come with the fork-m
 |---|---|
 | our branch | `bvisible/commera` `version-15` |
 | upstream | `bwhtech/commera`, branch `develop` |
-| divergence base | `eb3528497560f9daa70627ea1f4bf7ab9b6c2ae7` (2026-12-18, tip of `bwhtech/commera` `develop` when it was merged whole), contained in our branch |
-| upstream not yet merged | 0 commits at the merge of 2026-12-18 (448 commits, 141 conflicts); the upstream is merged whole, never picked. The method and the traps are in the vault: `Neoffice/Webshop/` note "La fusion de l'amont de Commera : la méthode" |
+| divergence base | `e41cb6b7f42d377fc3707c82818bc7a06540202f` (2026-12-20, tip of `bwhtech/commera` `develop` when it was merged whole), contained in our branch |
+| upstream not yet merged | 0 commits at the merge of 2026-12-20 (59 commits, 52 conflict files; before it, 2026-12-18: 448 commits, 141 conflicts); the upstream is merged whole, never picked. The method and the traps are in the vault: `Neoffice/Webshop/` note "La fusion de l'amont de Commera : la méthode" |
 
 Upstream asks Frappe 16; `version-15` runs on Frappe 15 through the shims of `commera/frappe15.py`, each marked.
 
@@ -42,7 +42,7 @@ Upstream asks Frappe 16; `version-15` runs on Frappe 15 through the shims of `co
 | `commera/commera_ecommerce/doctype/commera_old_address/commera_old_address.json` | **Added file** (JSON takes no comment). The addresses the shop used to serve, answered 301 by `commera/old_addresses.py` | Nothing upstream to merge with. |
 | `commera/shop_themes/doctype/shop_theme_settings/shop_theme_settings.json` | `header_menu` and `footer_menu` link to `Site Menu` (Builder's menus) instead of `Commera Menu`: the shop's menus are edited in the one site editor. Where the Builder has no `Site Menu` (the Builder upstream), `site_menus.point_places_at_menus` gives the two fields their former option again, at every install and migrate | Keep the two options, and `modified` newer than upstream's. |
 | `commera/commera_ecommerce/doctype/commera_settings/commera_settings.json` | The check `search_supplier_references` (tab Search): a supplier's reference typed whole finds the product (`commera/search/references.py`). Off by default. The HTML field `footer_editor` and its section break are removed: the footer editor of this form is gone, the site editor holds the footer (the hidden table `footer_sections` stays, the update that copies the old columns reads it) | The `Commera Admin` permission row is `read` + `write` (upstream: `read` only): the dashboard saves the settings as the shop owner, who is not a Website Manager (`commera/roles.py`). Upstream dropped the row of the role `All`, and its desk forms read the settings through `get_form_settings`. | Keep the field after `search_content_fields`, keep the footer editor out, keep `write` for `Commera Admin`. |
-| `commera/commera_ecommerce/doctype/commera_email/commera_email.json` | The option `newsletter_confirmation` of the field `email_type` (the double opt-in mail of the newsletter), next to upstream's `quote_ready`. | Keep both options. |
+| `commera/commera_ecommerce/doctype/commera_email/commera_email.json` | The option `newsletter_confirmation` of the field `email_type` (the double opt-in mail of the newsletter), next to upstream's `quote_ready`; and upstream's `abandoned_checkout` after it. | Keep all options; bump `modified` when one is added. |
 | `commera/commera_ecommerce/doctype/commera_collection/commera_collection.json` | `Commera Admin` creates, writes and deletes collections (upstream: read and export only, so a merchant without System Manager could not even rename one in the dashboard) | Keep the three rights on the `Commera Admin` row, and `modified` newer than upstream's. |
 | `commera/commera_ecommerce/doctype/commera_cart_line/commera_cart_line.json` | The field `warehouse` (Stock Source, read only) after `qty`: the stock a cart line is sold from when a product is held in two (the store, a supplier). Read and written by `commera/webshop_catalog/sources.py` through the engine of `webshop` (`multi_warehouse`) | Keep the field; `modified` newer than upstream's, so `bench migrate` reloads the child table. |
 | `commera/shop_themes/doctype/commera_standard_settings/commera_standard_settings.json` | The field `color_scheme` (Colour Scheme) is `hidden`: the storefront is light only, `themes/commera_standard/components/base.html` ignores the choice (our Builder pages have no dark mode, so a dark shop sat next to light pages of the same site). | Keep `hidden` while the shop is light only. When dark mode comes back, for the shop and the Builder together, remove it and restore the script of `base.html` (marked there). |
@@ -63,7 +63,7 @@ Upstream asks Frappe 16; `version-15` runs on Frappe 15 through the shims of `co
 
 ### Contracts (read by `fork_contracts.py`)
 
-What the merge of 2026-12-18 decided on purpose, and what the next upstream merge must not undo without saying so.
+What the merges of 2026-12-18 and 2026-12-20 decided on purpose, and what the next upstream merge must not undo without saying so.
 
 | Contract | Rule | Pattern | Why |
 | --- | --- | --- | --- |
@@ -83,6 +83,12 @@ What the merge of 2026-12-18 decided on purpose, and what the next upstream merg
 | `dashboard/src/components/settings/ShippingRuleTable.vue` | present | `exactMoney as money` | The edge of a delivery band reads to the centime (upstream's `money` rounds to whole units). |
 | `dashboard/src/data/deliveryOptions.js` | present | `exactMoney as money` | The charge of a delivery band reads to the centime (upstream's `money` rounds to whole units). |
 | `dashboard/src/data/format.js` | present | `exactMoney\(low\)` | `priceRange` (products list, search, product panel) reads a price to the centime: 19.90 is CHF19.90, never CHF20 (upstream's `money` rounds to whole units). |
+| `commera/frappe15.py` | present | `def _automation_engine` | Frappe 15 has no `frappe.automation_engine`: without this stub, the abandoned checkout sweep and every order placed fail on the import (merge of 2026-12-20). |
+| `commera/roles.py` | present | `AUTOMATION_DOCTYPES` | Frappe 15 has no Automation Flow or Automation Run: granting them to Commera Admin would stop `bench migrate`. |
+| `dashboard/src/ia/navItems.js` | present | `canUseAutomations` | The Automations screen reads Frappe 16's automation engine; where it is missing the screen, its command and its route stay out of the dashboard. |
+| `commera/orders/refunds.py` | present | `def cancel_by_credit_note` | An invoiced order is undone by a credit note and closed, the provider asked before the books are written; upstream cancels the invoice. The engine lives here since upstream split `api/orders.py` (2026-12-20). |
+| `commera/cart_charges.py` | present | `def get_goods_total` | The discount basis is the goods priced on the shop's prices (2c885ec3): a discount never reads the delivery or the tax. |
+| `commera/orders/queries.py` | present | `def is_webshop_order` | One definition of a webshop order for Home, Orders, Analytics and Customers (cancelled status, placeholders). |
 
 ### Build artifacts — mark the SOURCE, never the artifact
 

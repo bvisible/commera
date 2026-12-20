@@ -8,7 +8,10 @@ import frappe
 from frappe.tests import IntegrationTestCase
 from frappe.utils import add_days, getdate
 
-from commera.api.payments import _generate_quotation_for_cart, set_delivery_date
+from commera.checkout_state import (  # //// Neoffice — moved by upstream
+	_generate_quotation_for_cart,
+	set_delivery_date,
+)
 from commera.commera_ecommerce.doctype.commera_cart.commera_cart import (
 	get_session_cart,
 	remove_ordered_quantities,

@@ -1,7 +1,9 @@
 # //// Neoffice — added file (no upstream equivalent)
 from frappe.tests import IntegrationTestCase
 
-from commera.api.admin.catalog import get_attribute_usage_counts, get_value_usage, get_value_usage_counts
+# //// Neoffice — these moved out of api/admin/catalog.py in the upstream split (#865).
+from commera.catalog.attributes import get_attribute_usage_counts, get_value_usage
+from commera.product_options import get_value_usage_counts
 
 
 class TestUsageOfNoAttribute(IntegrationTestCase):

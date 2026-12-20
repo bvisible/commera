@@ -5,6 +5,10 @@ from frappe.permissions import reset_perms, setup_custom_perms
 
 COMMERA_ADMIN = "Commera Admin"
 COMMERA_USER = "Commera User"
+AUTOMATION_DOCTYPES = (
+	"Automation Flow",
+	"Automation Run",
+)  # //// Neoffice — Frappe 16 doctypes, see add_commera_roles
 
 # A Custom DocPerm row replaces all of a doctype's own DocPerm rows, so Commera's own doctypes grant
 # Commera Admin in their doctype JSON instead.
@@ -47,6 +51,8 @@ ADMIN_PERMISSIONS = {
 	# //// Neoffice — the Options window saves a colour as the seller, who is no System Manager. A site that holds
 	# //// Custom DocPerm rows for Swatch ignores the doctype JSON, so the grant is made here, like Commera Settings'.
 	"Swatch": ("read", "write", "create", "delete"),
+	"Automation Flow": ("read", "write", "create", "delete"),
+	"Automation Run": ("read",),
 }
 
 
@@ -58,6 +64,9 @@ def add_commera_roles():
 			)
 
 	for doctype, permission_types in ADMIN_PERMISSIONS.items():
+		# //// Neoffice — Frappe 15 has no automation engine, so no Automation Flow or Automation Run to grant.
+		if doctype in AUTOMATION_DOCTYPES and not frappe.db.exists("DocType", doctype):
+			continue
 		add_admin_permission(doctype, permission_types)
 	# //// Neoffice — every product has a Website Item and the webshop saves it with the Item, so who manages
 	# //// products manages it too. Only where the webshop app is installed.

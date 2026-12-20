@@ -31,7 +31,7 @@ export const LINKS = {
 	site: 'https://commera.app/',
 	plans: 'https://frappe.io/cloud/pricing',
 	helpdesk: 'https://frappe.io/helpdesk',
-	signup: 'https://dashboard.frappe.io/dashboard/signup?product=commera',
+	signup: 'https://dashboard.frappe.io/r/b97f2b75c8?product=commera&utm_source=commera.app',
 	storefront: 'https://demo.commera.app',
 	dashboard: 'https://demo.commera.app/demo',
 	docs,
@@ -41,6 +41,8 @@ export const LINKS = {
 	github: 'https://github.com/bwhtech/commera',
 	fulfilment: '/features/order-fulfilment/',
 	aiAgents: '/features/ai-agents/',
+	accounting: '/features/accounting/',
+	inventory: '/features/inventory-management/',
 	privacy: '/privacy/',
 	terms: '/terms/',
 } as const;
@@ -58,7 +60,6 @@ export const NAV_LINKS = [
 	{ href: '/#integrations', label: 'Integrations' },
 	{ href: '/#agents', label: 'AI agents' },
 	{ href: '/#platform', label: 'Dashboard' },
-	{ href: '/#features', label: 'Features' },
 	{ href: '/#pricing', label: 'Pricing' },
 	{ href: '/changelog/', label: 'Changelog' },
 ] as const;

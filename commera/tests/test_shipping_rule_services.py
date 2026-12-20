@@ -9,7 +9,6 @@ from erpnext.accounts.doctype.shipping_rule.shipping_rule import ShippingRule
 from frappe.tests import IntegrationTestCase
 from frappe.utils.data import flt
 
-from commera.api.payments import CheckoutPriceChangedError, validate_delivery_available
 from commera.cart_charges import (
 	apply_delivery_option,
 	drop_undeliverable_shipping_rule,
@@ -21,6 +20,8 @@ from commera.cart_charges import (
 	reprice_selected_option,
 	set_delivery_charge_row,
 )
+from commera.checkout.addresses import validate_delivery_available  # //// Neoffice — moved by upstream
+from commera.checkout_state import CheckoutPriceChangedError  # //// Neoffice — moved by upstream
 from commera.shipping.item_specs import get_shipping_specs
 from commera.shipping.pricing import get_enabled_services
 from commera.shipping.providers import use_providers

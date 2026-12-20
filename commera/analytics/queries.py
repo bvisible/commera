@@ -6,12 +6,11 @@ from collections import defaultdict
 
 import frappe
 from frappe.query_builder import Case, Order
-from frappe.query_builder.functions import Cast_, Coalesce, Count, Sum  # //// Neoffice
+from frappe.query_builder.functions import Cast_, Count, Sum
 from frappe.utils.data import add_days, cint, date_diff, flt, getdate
 
 from commera.analytics import facebook, ga4
-from commera.order_access import is_not_a_placeholder  # //// Neoffice
-from commera.sdk import STORE_ORDER_TYPE
+from commera.orders.queries import is_webshop_order
 from commera.webshop_catalog.stock import (
 	get_store_warehouses,  # //// Neoffice — a warehouse group counts them all
 )
@@ -33,18 +32,6 @@ TRAFFIC_SOURCES_LIMIT = 50
 ENGAGEMENT_CANDIDATE_LIMIT = 100
 ITEM_SOURCES_LIMIT = 10
 RECENT_ORDERS_LIMIT = 5
-
-
-def is_webshop_order(sales_order):
-	"""Drafts count: a COD order is placed as a draft and is real revenue; only cancelled orders are out."""
-	# //// Neoffice — the sale Home counts (api/admin/orders.py): an order cancelled by a credit note stays
-	# //// submitted, and a draft the old shop raised a payment on was never placed. Two screens, one definition.
-	return (
-		(sales_order.docstatus < 2)
-		& (Coalesce(sales_order.custom_ecommerce_status, "") != "Cancelled")
-		& (sales_order.order_type == STORE_ORDER_TYPE)
-		& is_not_a_placeholder(sales_order)
-	)
 
 
 def get_ecommerce_warehouse():

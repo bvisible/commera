@@ -88,8 +88,9 @@ class TestPastOrders(OrderCase):
 		before = frappe.db.count("Email Queue")
 
 		with (
-			patch("commera.utils.fire_status_events") as events,
-			patch("commera.api.payments.invoice_cod_order") as invoice,
+			# //// Neoffice — the status recompute moved to commera.orders.status, with its two collaborators.
+			patch("commera.orders.status.fire_status_events") as events,
+			patch("commera.orders.status.invoice_cod_order") as invoice,
 		):
 			self.run_migration("orders")
 

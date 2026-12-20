@@ -1,5 +1,6 @@
 import frappe  # //// Neoffice — the asset prefix below reads the Frappe version (Frappe 15 serves assets without /assets/)
 
+from commera.automation.events import AUTOMATION_EVENTS
 from commera.sdk.events import build_commera_events_hook
 
 app_name = "commera"
@@ -55,6 +56,7 @@ website_route_rules = [
 	# -> Cart / Checkout
 	{"from_route": "/cart", "to_route": "/cart/cart.html"},
 	{"from_route": "/cart/checkout", "to_route": "/cart/checkout.html"},
+	{"from_route": "/cart/recover", "to_route": "/cart/recover"},
 	{"from_route": "/cart/<path:codes>", "to_route": "/cart/permalink.html"},
 	# -> Account
 	{"from_route": "/account/dashboard", "to_route": "/account/dashboard.html"},
@@ -248,6 +250,11 @@ setup_wizard_complete = [
 
 # Commera Webhooks: the handler counts only while an enabled webhook subscribes to the event.
 commera_events = build_commera_events_hook()
+
+# Frappe automation_engine hooks (Automation Flow actions, events, and relationships).
+automation_actions = ["commera.automation.actions.SendAbandonedCheckoutEmail"]
+automation_relationships = ["commera.automation.relationships.CommeraRelationshipProvider"]
+automation_events = [AUTOMATION_EVENTS]
 
 
 doc_events = {
@@ -447,13 +454,13 @@ doc_events = {
 			"commera.discounts.usage.record_uses_on_submit",  # //// Neoffice — a desk order's uses
 			"commera.commera_loyalty.orders.spend_card",  # //// Neoffice — the card is spent once
 			"commera.commera_loyalty.points_orders.hold_points",  # //// Neoffice — until the invoice
-			"commera.utils.update_so_status_from_related_doc",
+			"commera.orders.status.update_so_status_from_related_doc",
 			"commera.plugin_events.on_sales_order_stock_reservation",
 			"commera.storefront_cache.bump_stock",
 			"commera.order_confirmation.on_sales_order_submit",
 		],
 		"on_cancel": [
-			"commera.utils.update_so_status_from_related_doc",
+			"commera.orders.status.update_so_status_from_related_doc",
 			"commera.plugin_events.on_sales_order_cancel",
 			"commera.plugin_events.on_sales_order_stock_reservation",
 			"commera.storefront_cache.bump_stock",
@@ -550,6 +557,10 @@ doc_events = {
 		"on_submit": "commera.utils.clear_pos_invoice_cache",
 		"on_cancel": "commera.utils.clear_pos_invoice_cache",
 		"on_update_after_submit": "commera.utils.clear_pos_invoice_cache",
+		# //// Neoffice — upstream's "Commera Discount" hooks are gone with the doctype: a shop discount is a Pricing Rule (discounts/records.py).
+	},
+	"Automation Flow": {
+		"on_update": "commera.automation.reference_flows.sync_abandoned_checkout_email_on_flow_update",
 	},
 	"Style Attribute Variant": {
 		"on_update": [
@@ -701,7 +712,7 @@ doc_events = {
 		"on_submit": [
 			"commera.discounts.usage.record_uses_on_invoice",  # //// Neoffice — a sale billed at the desk or at the till
 			"commera.discounts.usage.release_uses_on_full_return",  # //// Neoffice — a till sale returned in full
-			"commera.utils.update_so_status_from_related_doc",
+			"commera.orders.status.update_so_status_from_related_doc",
 			"commera.commera_loyalty.sales.on_invoice_submit",  # //// Neoffice — the gift cards of the sale
 			"commera.commera_loyalty.points_orders.hold_again",  # //// Neoffice — what is left to bill
 		],
@@ -737,13 +748,13 @@ doc_events = {
 		"before_submit": "commera.refunds.refuse_shipping_a_refunded_order",
 		"before_validate": "commera.discounts.pricing.remove_code_discounts",
 		"validate": "commera.discounts.pricing.apply_code_discounts",
-		"after_insert": "commera.utils.update_so_status_from_related_doc",
+		"after_insert": "commera.orders.status.update_so_status_from_related_doc",
 		"on_submit": [
-			"commera.utils.update_so_status_from_related_doc",
+			"commera.orders.status.update_so_status_from_related_doc",
 			"commera.doc_events.delivery_note.on_submit",
 		],
-		"on_cancel": "commera.utils.update_so_status_from_related_doc",
-		"on_trash": "commera.utils.update_so_status_from_related_doc",
+		"on_cancel": "commera.orders.status.update_so_status_from_related_doc",
+		"on_trash": "commera.orders.status.update_so_status_from_related_doc",
 	},
 	"Shipment": {
 		"validate": "commera.doc_events.shipment.validate",
@@ -828,6 +839,11 @@ user_data_fields = [
 		"filter_by": "visitor_user",
 		"redact_fields": ["visitor_user"],
 	},
+	{
+		"doctype": "Commera Abandoned Checkout",
+		"filter_by": "email",
+		"redact_fields": ["email", "customer_name", "user"],
+	},
 ]
 
 # Deliberately NOT frappe's `sqlite_search` hook: it enlists a global `*` doc_events probe on every save.
@@ -836,6 +852,7 @@ user_data_fields = [
 ignore_links_on_delete = [
 	"Bulk Image Upload Log",
 	"Bulk Style Attribute Configurator Creation Log",
+	"Commera Abandoned Checkout",
 	"Commera Event",
 	"Commera Event Delivery",
 	"Commera Webhook Log",
@@ -1086,6 +1103,7 @@ scheduler_events = {
 	# so a retry due after 1 minute really runs up to a tick later.
 	"cron": {
 		"* * * * *": ["commera.plugin_events.run_due_deliveries"],
+		"*/5 * * * *": ["commera.abandoned_checkout.tracker.sweep_abandoned_checkouts"],
 	},
 	"hourly": [
 		"commera.plugin_events.sweep_missed_cod_payments",
@@ -1109,6 +1127,7 @@ scheduler_events = {
 		# //// Neoffice — pending Newsletter confirmations are rows of a table, not cache entries.
 		"commera.jobs.delete_expired_newsletter_confirmations",
 		"commera.commera_ecommerce.doctype.commera_cart.commera_cart.delete_abandoned_guest_carts",
+		"commera.abandoned_checkout.tracker.cleanup_old_abandoned_checkouts",
 		"commera.search.build.rebuild_index_nightly",
 		"commera.og.generator.clear_old_cards",
 	],

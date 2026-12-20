@@ -1,4 +1,4 @@
-import { bootValue } from '../data/boot.js' // //// Neoffice — the Categories page
+import { bootValue, canUseAutomations } from '../data/boot.js' // //// Neoffice — the Categories page, and the automation engine
 import { __ } from '../data/translation.js'
 import { moduleIcon } from './moduleIcons.js'
 
@@ -26,6 +26,12 @@ export const NAV_ITEMS = {
   },
   customers: { label: __('Customers'), icon: moduleIcon('customers'), to: '/customers', keywords: ['people', 'buyers', 'shoppers'] },
   discounts: { label: __('Discounts'), icon: moduleIcon('discounts'), to: '/discounts', keywords: ['coupon', 'code', 'promo', 'offer'] },
+  automations: {
+    label: __('Automations'),
+    icon: moduleIcon('automations'),
+    to: '/automations',
+    keywords: ['workflow', 'flow', 'automation', 'abandoned checkout', 'trigger', 'rule'],
+  },
   // A parent with children is a disclosure, not a destination: /analytics
   // itself holds nothing, so opening it lands on the first report.
   analytics: { label: __('Analytics'), icon: moduleIcon('analytics'), to: '/analytics', children: REPORTS },
@@ -50,7 +56,16 @@ const categoryItems = bootValue('neoffice_theme', false) ? [NAV_ITEMS.categories
 export const CORE_SECTIONS = [
   {
     id: 'primary',
-    items: [NAV_ITEMS.home, NAV_ITEMS.orders, NAV_ITEMS.quotes, NAV_ITEMS.customers, NAV_ITEMS.discounts, NAV_ITEMS.analytics],
+    items: [
+      NAV_ITEMS.home,
+      NAV_ITEMS.orders,
+      NAV_ITEMS.quotes,
+      NAV_ITEMS.customers,
+      NAV_ITEMS.discounts,
+      // //// Neoffice — the Automations screen reads Frappe 16's automation engine: Frappe 15 has none, so no entry.
+      ...(canUseAutomations ? [NAV_ITEMS.automations] : []),
+      NAV_ITEMS.analytics,
+    ],
   },
   // //// Neoffice — the Categories page joins the catalogue where neoffice_theme is.
   {
