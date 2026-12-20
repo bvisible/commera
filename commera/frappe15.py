@@ -168,6 +168,18 @@ def _automation_engine():
 		_install("frappe.automation_engine", is_enabled=lambda: False, emit=lambda *args, **kwargs: None)
 
 
+def _redis_pickle_protocol():
+	"""Frappe 16 names the pickle protocol of its cache values (`frappe.utils.redis_wrapper.DEFAULT_PICKLE_PROTOCOL`);
+	the variant jobs compare and swap those values by their bytes. Frappe 15 pickles with the interpreter's default,
+	so that is the protocol its cache holds."""
+	import pickle
+
+	from frappe.utils import redis_wrapper
+
+	if not hasattr(redis_wrapper, "DEFAULT_PICKLE_PROTOCOL"):
+		redis_wrapper.DEFAULT_PICKLE_PROTOCOL = pickle.DEFAULT_PROTOCOL
+
+
 def has_automation_engine() -> bool:
 	"""True where Frappe has the automation engine (Frappe 16); the stub of `_automation_engine` does not count."""
 	import importlib
@@ -1184,6 +1196,7 @@ def apply():
 	_client_cache()
 	_cloud_settings()
 	_automation_engine()
+	_redis_pickle_protocol()
 	_http_cache()
 	_get_controller()
 	_extended_doctype_classes()

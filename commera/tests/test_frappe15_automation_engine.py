@@ -59,3 +59,16 @@ class TestWithoutTheAutomationEngine(IntegrationTestCase):
 		seed_customer_emails()
 
 		self.assertNotIn("abandoned_checkout", [row["email"] for row in get_customer_emails()])
+
+
+@unittest.skipUnless(FRAPPE_15, "Frappe 16 names the pickle protocol itself")
+class TestRedisPickleProtocol(IntegrationTestCase):
+	def test_the_variant_jobs_import_and_use_the_protocol_the_cache_holds(self):
+		import pickle
+
+		from frappe.utils.redis_wrapper import DEFAULT_PICKLE_PROTOCOL
+
+		from commera.catalog import variant_jobs
+
+		self.assertEqual(DEFAULT_PICKLE_PROTOCOL, pickle.DEFAULT_PROTOCOL)
+		self.assertEqual(variant_jobs.DEFAULT_PICKLE_PROTOCOL, DEFAULT_PICKLE_PROTOCOL)
