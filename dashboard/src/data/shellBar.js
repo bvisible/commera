@@ -3,7 +3,6 @@
 //// app; the door then asks nora for the bar itself (nora.api.spa_assets.desk_bar_assets) when the bar is first wanted.
 import { effectScope } from 'vue'
 import { useMethodRead } from './api.js'
-import { canUseNora } from './boot.js'
 
 // A file nora serves for its own pages and nothing else: the list is data from a server, never a way to load any script.
 const NORA_ASSET = /^\/assets\/nora\/[A-Za-z0-9_\-./]+(\?v=\d+)?$/
@@ -66,9 +65,4 @@ export function whenShellBar(callback) {
   if (shellBar()) return callback(shellBar())
   document.addEventListener(READY_EVENT, () => callback(shellBar()), { once: true })
   return undefined
-}
-
-// Where Nora is not offered (`can_use_nora` off) the bar only searches.
-export function configureShellBar(bar) {
-  bar.configure({ talk: canUseNora })
 }

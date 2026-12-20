@@ -12,7 +12,7 @@ import { openImport } from '../data/importFlow'
 import { NORA_STARTERS, openNora, setDoorLoader } from '../data/nora'
 import { usePluginRun } from '../data/recordPlugins'
 import { commeraProvider } from '../data/shellProvider'
-import { configureShellBar, loadShellBar, shellBar, whenShellBar } from '../data/shellBar'
+import { loadShellBar, shellBar, whenShellBar } from '../data/shellBar'
 import { __ } from '../data/translation'
 import { openAppearancePicker } from '../ia/appearancePicker'
 import { CREATE_COMMANDS, navigationCommands } from '../ia/commands'
@@ -89,7 +89,9 @@ function offerGroup(bar) {
   if (registered.has(bar)) return
   registered.add(bar)
   bar.register(provider)
-  configureShellBar(bar)
+  //// Neoffice — the door talks to every person the shop offers its bar to, never switched off by `can_use_nora`: that flag is the store
+  //// admin's entry (sidebar row, starters, Mod+I). A lone `Commera User` saw the shell's Nora button open nothing but a toast
+  //// (the door refused to talk); Nora herself refuses what the person may not read. Nothing to withdraw: this keeps the door's default.
 }
 
 async function openBar() {
