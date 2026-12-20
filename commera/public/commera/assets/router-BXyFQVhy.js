@@ -1,0 +1,1 @@
+export{Rt as router}from"./app-DgBJI4jz.js";
