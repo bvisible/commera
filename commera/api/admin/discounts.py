@@ -287,8 +287,13 @@ def test_discount(
 		if selection.code and (refusal := get_discount_code_refusal(quotation, selection.code)):
 			frappe.throw(refusal, DiscountCodeError)
 	code_states, reasons = get_test_outcome(quotation, selections)
+	# //// Neoffice — the subtotal is the list price, so the total is read on the same basis: a tax-inclusive
+	# //// price holds its VAT, which the net total leaves out (8.00 at 15 % showed 1.71 off and 6.29, not 1.20 and 6.80).
 	subtotal = sum(flt(item.price_list_rate) * flt(item.qty) for item in quotation.items)
-	estimate = preview_payable(quotation, delivery, payment_kind) if delivery is not None else None
+	from commera.cart_charges import get_goods_total
+
+	total = get_goods_total(quotation)
+	estimate = preview_payable(quotation, delivery, payment_kind, total) if delivery is not None else None
 	return {
 		"estimate": estimate,
 		"lines": [
@@ -304,8 +309,9 @@ def test_discount(
 		],
 		"currency": quotation.currency,
 		"subtotal": subtotal,
-		"discount": subtotal - flt(quotation.net_total),
-		"total": flt(quotation.net_total),
+		# //// Neoffice — the discount and the total on the basis the subtotal is read (see above).
+		"discount": subtotal - total,
+		"total": total,
 		"codes": code_states,
 		"reasons": reasons,
 	}
@@ -462,7 +468,8 @@ def search_targets(target_type: str, search: str | None = None, sellable: int = 
 	frappe.throw(_("Unknown target type {0}.").format(target_type))
 
 
-def preview_payable(quotation, delivery: float, payment_kind: str) -> dict:
+# //// Neoffice — goods_total is the goods on their prices' own basis (get_goods_total): the tax line is what is left.
+def preview_payable(quotation, delivery: float, payment_kind: str, goods_total: float) -> dict:
 	"""The test rate is the final delivery charge after any shipping discounts."""
 	from math import isfinite
 
@@ -485,9 +492,8 @@ def preview_payable(quotation, delivery: float, payment_kind: str) -> dict:
 	return {
 		"delivery": delivery,
 		"cod": fee,
-		"tax": flt(
-			quotation.grand_total - quotation.net_total - delivery - fee, quotation.precision("grand_total")
-		),
+		# //// Neoffice — only what the goods' prices do not already hold: the goods total carries its own VAT.
+		"tax": flt(quotation.grand_total - goods_total - delivery - fee, quotation.precision("grand_total")),
 		"rounding": flt(payable - quotation.grand_total, quotation.precision("grand_total")),
 		"payable": payable,
 	}

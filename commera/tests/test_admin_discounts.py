@@ -1,14 +1,15 @@
 from unittest.mock import patch
 
 import frappe
-from frappe.utils.data import add_days, today
+from frappe.utils.data import add_days, flt, today  # //// Neoffice — flt rounds the preview's money
 
 from commera.api.admin import discounts as admin_discounts
 from commera.discounts.codes import MAX_CODES_IN_REQUEST, generate_codes
+from commera.taxes import service  # //// Neoffice — the store's tax settings, for the tax-inclusive tests
 
 # //// Neoffice — the discounts of this test are ERPNext's records (tests/shop_discounts.py).
 from commera.tests import shop_discounts
-from commera.tests.test_discount_codes import CAP_RATE, SHIRT_RATE, DiscountCodeTestCase
+from commera.tests.test_discount_codes import CAP_RATE, SHIRT_RATE, DiscountCodeTestCase, as_role
 
 
 class TestAdminDiscounts(DiscountCodeTestCase):
@@ -155,6 +156,103 @@ class TestAdminDiscounts(DiscountCodeTestCase):
 		self.assertEqual((prepaid["subtotal"], prepaid["discount"]), (2 * SHIRT_RATE, 18))
 		self.assertEqual(cod["discount"], 0)
 		self.assertEqual(len(cod["reasons"]), 1)
+
+	# //// Neoffice — the test cart reads its three figures on the basis the prices are written in, as the
+	# //// cart does: a tax-inclusive price holds its VAT, so the discount is what it takes off that price.
+	def test_the_test_cart_of_a_tax_inclusive_shop_takes_its_discount_off_the_price(self):
+		self.use_store_rate(8.1, prices_include_tax="Yes")
+		draft = {"discount_type": "Amount Off Order", "value_type": "Percentage", "value": 15}
+		cases = {8: (1.20, 6.80), 10: (1.50, 8.50), 12: (1.80, 10.20)}
+
+		for price, (discount, total) in cases.items():
+			with self.subTest(price=price):
+				item = self.create_item(price)
+				with as_role("sales_manager"):  # role-check: ok the preview reads, it writes nothing
+					result = admin_discounts.test_discount(draft, [{"item_code": item, "qty": 1}])
+
+				self.assertEqual(
+					(result["subtotal"], flt(result["discount"], 2), flt(result["total"], 2)),
+					(price, discount, total),
+				)
+
+	def test_a_code_discount_without_its_code_takes_nothing_off_a_tax_inclusive_price(self):
+		self.use_store_rate(8.1, prices_include_tax="Yes")
+		draft = {
+			"method": "Code",
+			"discount_type": "Amount Off Order",
+			"value_type": "Percentage",
+			"value": 15,
+		}
+
+		with as_role("sales_manager"):  # role-check: ok the preview reads, it writes nothing
+			result = admin_discounts.test_discount(draft, [{"item_code": self.create_item(8), "qty": 1}])
+
+		self.assertEqual((result["subtotal"], flt(result["discount"], 2), flt(result["total"], 2)), (8, 0, 8))
+
+	def test_the_estimate_of_a_tax_inclusive_shop_counts_its_tax_once(self):
+		self.use_store_rate(8.1, prices_include_tax="Yes")
+		draft = {"discount_type": "Amount Off Order", "value_type": "Percentage", "value": 15}
+		account = frappe.db.get_value("Account", {"root_type": "Income", "is_group": 0})
+		with patch("commera.cart_charges.get_charge_account", return_value=account):
+			with as_role("sales_manager"):  # role-check: ok the preview reads, it writes nothing
+				result = admin_discounts.test_discount(
+					draft, [{"item_code": self.create_item(8), "qty": 1}], delivery=5
+				)
+
+		estimate = result["estimate"]
+		self.assertEqual(flt(result["total"], 2), 6.80)
+		self.assertEqual(
+			flt(result["total"] + 5 + estimate["tax"] + estimate["rounding"], 2), estimate["payable"]
+		)
+		self.assertEqual(flt(estimate["tax"], 2), 0)
+
+	def test_the_test_cart_of_a_tax_exclusive_shop_keeps_its_net_basis(self):
+		self.use_store_rate(8.1, prices_include_tax="No")
+		draft = {"discount_type": "Amount Off Order", "value_type": "Percentage", "value": 15}
+
+		with as_role("sales_manager"):  # role-check: ok the preview reads, it writes nothing
+			result = admin_discounts.test_discount(
+				draft, [{"item_code": self.create_item(8), "qty": 1}], delivery=0
+			)
+
+		self.assertEqual(
+			(result["subtotal"], flt(result["discount"], 2), flt(result["total"], 2)), (8, 1.2, 6.8)
+		)
+		self.assertEqual(flt(result["estimate"]["tax"], 2), 0.55)
+
+	def use_store_rate(self, rate: float, prices_include_tax: str):
+		company = frappe.get_cached_doc("Commera Settings").get(
+			"company"
+		) or frappe.defaults.get_global_default("company")
+		template = frappe.get_doc(
+			{
+				"doctype": "Sales Taxes and Charges Template",
+				"title": f"ZZ Preview Tax {frappe.generate_hash(length=8)}",
+				"company": company,
+				"taxes": [
+					{
+						"charge_type": "On Net Total",
+						"account_head": frappe.db.get_value(
+							"Account",
+							{"company": company, "root_type": "Liability", "account_type": "", "is_group": 0},
+						),
+						"rate": rate,
+						"description": f"VAT {rate}%",
+					}
+				],
+			}
+		).insert(ignore_permissions=True)
+		keys = ("taxes_enabled", "default_tax_template", "prices_include_tax")
+		before = {key: frappe.db.get_single_value("Commera Settings", key) for key in keys}
+		self.addCleanup(self.restore_store_rate, before)
+		service.save_tax_settings(
+			{"default_tax_template": template.name, "prices_include_tax": prices_include_tax}
+		)
+
+	def restore_store_rate(self, before: dict):
+		for key, value in before.items():
+			frappe.db.set_single_value("Commera Settings", key, value)
+		frappe.clear_document_cache("Commera Settings", "Commera Settings")
 
 	def test_test_cart_can_price_a_rate_without_saving_a_quotation(self):
 		draft = {"discount_type": "Amount Off Order", "value_type": "Percentage", "value": 10}

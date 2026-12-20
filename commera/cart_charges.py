@@ -232,8 +232,9 @@ def get_checkout_summary(quotation) -> dict:
 	return _get_checkout_summary(quotation, is_copy=False)
 
 
-def get_charge_summary(quotation) -> dict:
-	charge_lines = get_charge_lines(quotation.taxes, quotation.shipping_rule, quotation)
+# //// Neoffice — what sits on top of the goods, read in one place by the cart's summary and by the discount test
+# //// cart: both give the goods on the basis their prices are written in (a tax-inclusive price holds its tax).
+def get_added_charges(charge_lines: dict) -> float:
 	charges = charge_lines["shipping"] + charge_lines["cod_charge"]
 	charges += sum(
 		line["amount"]
@@ -241,6 +242,20 @@ def get_charge_summary(quotation) -> dict:
 		if not line.get("included")
 	)
 	charges += charge_lines["loyalty"]  # //// Neoffice — below zero: the subtotal stays before the points
+	return charges
+
+
+def get_goods_total(quotation) -> float:
+	"""The goods after every discount, before delivery, fees and the tax their prices do not hold."""
+	charge_lines = get_charge_lines(quotation.taxes, quotation.shipping_rule, quotation)
+	return flt(
+		flt(quotation.grand_total) - get_added_charges(charge_lines), quotation.precision("grand_total")
+	)
+
+
+def get_charge_summary(quotation) -> dict:
+	charge_lines = get_charge_lines(quotation.taxes, quotation.shipping_rule, quotation)
+	charges = get_added_charges(charge_lines)
 	discount_amount = flt(quotation.discount_amount)
 	# Derived rather than read: with a Grand Total discount the stored net_total is already partly discounted.
 	subtotal = flt(flt(quotation.grand_total) + discount_amount - charges, quotation.precision("grand_total"))
