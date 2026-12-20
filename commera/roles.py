@@ -23,10 +23,12 @@ ADMIN_PERMISSIONS = {
 	"Sales Order": ("read", "write", "submit"),
 	"Delivery Note": ("read", "write", "create", "submit", "cancel", "delete"),
 	# //// Neoffice — the shop's owner has Nora draft a sales invoice and a supplier order (restocking) from the dashboard,
-	# //// as himself: he holds no Accounts User or Purchase User. Create and write only; nothing is validated, cancelled or deleted.
-	# //// A shop installed before gets the same rights from the patch grant_commera_admin_supplier_order_and_invoice_drafts.
-	"Sales Invoice": ("read", "write", "create"),
-	"Purchase Order": ("read", "write", "create"),
+	# //// as himself: he holds no Accounts User or Purchase User. Create, write and delete: the card's "Undo" throws a draft
+	# //// away, and a validated document cannot be deleted (it must be cancelled first, which he cannot). Nothing is validated
+	# //// or cancelled. A shop installed before gets the rights from the patches grant_commera_admin_supplier_order_and_invoice_drafts
+	# //// (read, write, create) and grant_commera_admin_supplier_order_and_invoice_delete (delete).
+	"Sales Invoice": ("read", "write", "create", "delete"),
+	"Purchase Order": ("read", "write", "create", "delete"),
 	# //// Neoffice — ERPNext checks, as the shop's owner, what a draft reads while it is filled: the buying tax template of a
 	# //// supplier order and the customer's receivable account of an invoice made from an order. Select only: he picks
 	# //// them, never writes them. Without them Nora's draft is refused with "Not permitted" (measured 20.12.2026).

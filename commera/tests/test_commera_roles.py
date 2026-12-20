@@ -15,7 +15,8 @@ from commera.patches import (
 	# //// Neoffice — the patch that lets the shop's owner write the settings.
 	grant_commera_admin_settings_write,
 	grant_commera_admin_stock_write,
-	# //// Neoffice — the patch that lets the shop's owner draft a supplier order and a sales invoice.
+	# //// Neoffice — the patches that let the shop's owner draft a supplier order and a sales invoice, then throw a draft away.
+	grant_commera_admin_supplier_order_and_invoice_delete,
 	grant_commera_admin_supplier_order_and_invoice_drafts,
 	grant_commera_admin_translation_rights,
 )
@@ -52,7 +53,9 @@ ITEM_ROW = {"parent": "Item", "role": COMMERA_ADMIN, "permlevel": 0}
 # //// Neoffice — what Nora drafts in the dashboard as the shop's owner, who holds no Purchase User or Accounts User.
 DRAFT_DOCTYPES = ("Purchase Order", "Sales Invoice")
 DRAFT_RIGHTS = ("read", "write", "create")
-VALIDATE_RIGHTS = ("submit", "cancel", "delete", "amend")
+# //// Neoffice — the card's "Undo" throws a draft away: a validated document cannot be deleted, so this reaches drafts only
+DELETE_RIGHT = ("delete",)
+VALIDATE_RIGHTS = ("submit", "cancel", "amend")
 # //// Neoffice — what ERPNext reads for the shop's owner while a draft is filled: picked, never written
 SELECT_DOCTYPES = ("Purchase Taxes and Charges Template", "Account")
 
@@ -269,7 +272,8 @@ class TestCommeraRoles(IntegrationTestCase):
 		frappe.clear_cache(user=GRANTED_ADMIN)
 
 		for doctype in DRAFT_DOCTYPES:
-			for ptype in DRAFT_RIGHTS:
+			# //// Neoffice — a draft is thrown away by the card's "Undo"
+			for ptype in (*DRAFT_RIGHTS, *DELETE_RIGHT):
 				with self.subTest(doctype=doctype, ptype=ptype):
 					self.assertTrue(frappe.has_permission(doctype, ptype, user=GRANTED_ADMIN))
 			for ptype in VALIDATE_RIGHTS:
@@ -295,7 +299,7 @@ class TestCommeraRoles(IntegrationTestCase):
 		for user in (GRANTED_USER, PATCH_WEBSITE_USER, "Guest"):
 			# //// Neoffice — the account and the template are no more writable by them than the drafts
 			for doctype in (*DRAFT_DOCTYPES, *SELECT_DOCTYPES):
-				for ptype in ("write", "create", *VALIDATE_RIGHTS):
+				for ptype in ("write", "create", *DELETE_RIGHT, *VALIDATE_RIGHTS):
 					with self.subTest(user=user, doctype=doctype, ptype=ptype):
 						self.assertFalse(frappe.has_permission(doctype, ptype, user=user))
 			# //// Neoffice — the shop's owner's select on the account and the template is his alone
@@ -325,7 +329,8 @@ class TestCommeraRoles(IntegrationTestCase):
 
 		for doctype in DRAFT_DOCTYPES:
 			key = {"parent": doctype, "role": COMMERA_ADMIN, "permlevel": 0}
-			rights = frappe.db.get_value("Custom DocPerm", key, [*DRAFT_RIGHTS, *VALIDATE_RIGHTS[:3]])
+			# //// Neoffice — this patch sets read, write and create; deleting a draft comes from the next patch
+			rights = frappe.db.get_value("Custom DocPerm", key, [*DRAFT_RIGHTS, "submit", "cancel", "delete"])
 			self.assertEqual(rights, (1, 1, 1, 0, 0, 0), doctype)
 			self.assertEqual(get_other_role_rows(doctype), other_roles[doctype], doctype)
 		# //// Neoffice — the patch adds the select right only, and leaves the other roles' rows as they were
@@ -344,11 +349,44 @@ class TestCommeraRoles(IntegrationTestCase):
 		for doctype in DRAFT_DOCTYPES:
 			self.assertTrue(frappe.has_permission(doctype, "create", user=GRANTED_ADMIN), doctype)
 			self.assertFalse(frappe.has_permission(doctype, "submit", user=GRANTED_ADMIN), doctype)
+			# //// Neoffice — the drafts patch alone does not delete
+			self.assertFalse(frappe.has_permission(doctype, "delete", user=GRANTED_ADMIN), doctype)
 		# //// Neoffice — and the patched owner picks them, writes none
 		for doctype in SELECT_DOCTYPES:
 			self.assertTrue(frappe.has_permission(doctype, "select", user=GRANTED_ADMIN), doctype)
 			self.assertFalse(frappe.has_permission(doctype, "read", user=GRANTED_ADMIN), doctype)
 			self.assertFalse(frappe.has_permission(doctype, "write", user=GRANTED_ADMIN), doctype)
+
+	# //// Neoffice — a shop that already ran the drafts patch lets its owner throw a draft away from the card's "Undo"
+	def test_the_delete_patch_lets_an_existing_shop_owner_delete_a_draft_and_nothing_wider(self):
+		self.addCleanup(frappe.db.rollback)
+		add_commera_roles()
+		for doctype in DRAFT_DOCTYPES:
+			setup_custom_perms(doctype)
+			key = {"parent": doctype, "role": COMMERA_ADMIN, "permlevel": 0}
+			# the state the drafts patch leaves: read, write and create, nothing else
+			frappe.db.set_value(
+				"Custom DocPerm", key, {"read": 1, "write": 1, "create": 1, "delete": 0, "export": 1}
+			)
+		other_roles = {doctype: get_other_role_rows(doctype) for doctype in DRAFT_DOCTYPES}
+
+		for _run in range(2):
+			grant_commera_admin_supplier_order_and_invoice_delete.execute()
+
+		for doctype in DRAFT_DOCTYPES:
+			key = {"parent": doctype, "role": COMMERA_ADMIN, "permlevel": 0}
+			rights = frappe.db.get_value(
+				"Custom DocPerm", key, [*DRAFT_RIGHTS, *DELETE_RIGHT, *VALIDATE_RIGHTS]
+			)
+			self.assertEqual(rights, (1, 1, 1, 1, 0, 0, 0), doctype)
+			self.assertEqual(frappe.db.get_value("Custom DocPerm", key, "export"), 1, doctype)
+			self.assertEqual(get_other_role_rows(doctype), other_roles[doctype], doctype)
+		create_user(GRANTED_ADMIN, COMMERA_ADMIN)
+		frappe.clear_cache(user=GRANTED_ADMIN)
+		for doctype in DRAFT_DOCTYPES:
+			self.assertTrue(frappe.has_permission(doctype, "delete", user=GRANTED_ADMIN), doctype)
+			for ptype in VALIDATE_RIGHTS:
+				self.assertFalse(frappe.has_permission(doctype, ptype, user=GRANTED_ADMIN), (doctype, ptype))
 
 	def test_the_delivery_note_patch_grants_cancel_and_delete_to_existing_admins(self):
 		self.addCleanup(frappe.db.rollback)
