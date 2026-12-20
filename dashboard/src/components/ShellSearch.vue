@@ -9,7 +9,7 @@ import { createAdminCaller } from '../data/adminCaller'
 import { canUseNora, isAdmin } from '../data/boot'
 import { confirmInstallDemoData } from '../data/demoData'
 import { openImport } from '../data/importFlow'
-import { NORA_STARTERS, openNora } from '../data/nora'
+import { NORA_STARTERS, openNora, setDoorLoader } from '../data/nora'
 import { usePluginRun } from '../data/recordPlugins'
 import { commeraProvider } from '../data/shellProvider'
 import { configureShellBar, loadShellBar, shellBar, whenShellBar } from '../data/shellBar'
@@ -79,6 +79,9 @@ const provider = commeraProvider({
   commands: matchingCommands,
   starters: canUseNora ? NORA_STARTERS : [],
 })
+
+//// Neoffice — a press on Nora's button that comes before the door is on the page asks for it through this loader (data/nora.js)
+setDoorLoader(loadShellBar)
 
 const registered = new WeakSet()
 

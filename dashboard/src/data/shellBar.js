@@ -60,8 +60,8 @@ export function loadShellBar() {
   return loading
 }
 
-// `callback(bar)` runs once the bar is on the page, whoever loaded it (this file, or the chrome's Nora button, which loads
-// the whole chat with it).
+// `callback(bar)` runs once the door is on the page, whoever loaded it (this file, or the cockpit's Nora button, which loads
+// the door too). The door is the one loader of the bar and of her conversation: nothing else of nora's is loaded here.
 export function whenShellBar(callback) {
   if (shellBar()) return callback(shellBar())
   document.addEventListener(READY_EVENT, () => callback(shellBar()), { once: true })
