@@ -119,14 +119,17 @@ function usage(row) {
 
   <PageBody>
     <!-- Min widths keep the 1fr discount track from collapsing under the fixed columns. -->
+    <!-- //// Neoffice — the Commera Discount doctype is deleted (a shop discount is a Pricing Rule): the Filter asked the server
+         for the meta of a doctype that does not exist and every visit ended in a 403. FILTER_FIELDS are declarations,
+         so the Filter needs only a doctype that exists. -->
     <ResourceList
+      filter-doctype="Pricing Rule"
       :list="list"
       :columns="columns"
       :row-route="discountRoute"
       :row-height="Math.max(ia.density, 56)"
       list-class="sm:min-w-[46rem] lg:min-w-[54rem]"
       :search-placeholder="__('Search titles and codes')"
-      filter-doctype="Commera Discount"
       :sort-choices="SORT_CHOICES"
       empty-icon="lucide-badge-percent"
       :empty-title="__('No discounts yet')"

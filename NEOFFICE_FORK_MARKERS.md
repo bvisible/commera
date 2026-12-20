@@ -89,6 +89,7 @@ What the merges of 2026-12-18 and 2026-12-20 decided on purpose, and what the ne
 | `commera/orders/refunds.py` | present | `def cancel_by_credit_note` | An invoiced order is undone by a credit note and closed, the provider asked before the books are written; upstream cancels the invoice. The engine lives here since upstream split `api/orders.py` (2026-12-20). |
 | `commera/cart_charges.py` | present | `def get_goods_total` | The discount basis is the goods priced on the shop's prices (2c885ec3): a discount never reads the delivery or the tax. |
 | `commera/orders/queries.py` | present | `def is_webshop_order` | One definition of a webshop order for Home, Orders, Analytics and Customers (cancelled status, placeholders). |
+| `dashboard/src/pages/Discounts.vue` | absent | `filter-doctype="Commera Discount"` | The Commera Discount doctype is deleted (a shop discount is a Pricing Rule): the Filter asked the server for its meta and every visit of Discounts ended in a 403. |
 
 ### Build artifacts — mark the SOURCE, never the artifact
 
