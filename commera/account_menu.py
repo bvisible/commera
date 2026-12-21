@@ -73,8 +73,12 @@ def get_shop_pages() -> dict:
 	# wholesale application (b2b on) as menu rows; this menu replaced that shell's list, so it carries them too.
 	# Nothing to remove while upstream keeps those two rows in components/account_shell.html.
 	b2b = get_b2b_context()
-	if b2b["quotes_enabled"]:
-		pages["quotes"] = (_("Quotes"), url("/account/quotes"))
+	# //// Neoffice — a withdrawn buyer keeps the way back to their quotes; and "Quotes" read "Devis" like the
+	# //// ERP's own quotations in the same menu, so the shop's entry names the requests.
+	from commera.b2b.quotes import has_buyer_quotes
+
+	if b2b["quotes_enabled"] or has_buyer_quotes():
+		pages["quotes"] = (_("Quote requests"), url("/account/quotes"))
 	if b2b["enabled"]:
 		pages["wholesale"] = (_("Wholesale"), url("/b2b/apply"))
 	return pages

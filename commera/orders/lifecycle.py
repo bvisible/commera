@@ -170,7 +170,7 @@ def describe_state(order, lifecycle=None, payment_state: dict | None = None):
 	if key == "to_fulfil" and (payment_state or {}).get("key") == "pending":
 		return {"key": "awaiting_payment", "label": _("On hold")}
 	label = STAGE_LABELS.get(key)
-	return {"key": key, "label": _(label) if label else cstr(order.status)}
+	return {"key": key, "label": _(label or cstr(order.status))}  # //// Neoffice — "On Hold" too
 
 
 def pick_stage(order, lifecycle) -> str:

@@ -8,12 +8,15 @@ from commera.b2b.quotes import (
 )
 from commera.b2b.quotes import (
 	format_quote_detail,
+	is_buyer_for_quote,  # //// Neoffice
 	list_buyer_quotes,
 	load_buyer_quote,
 	start_buyer_quote_payment,
 	submit_quote_request,
 )
-from commera.b2b.settings import get_wholesale_customer, get_wholesale_list, is_b2b_enabled
+
+# //// Neoffice — plain_line: what a buyer types is kept without markup
+from commera.b2b.settings import get_wholesale_customer, get_wholesale_list, is_b2b_enabled, plain_line
 from commera.checkout_state import checkout_write_lock, save_cart_quotation
 from commera.core import get_existing_party_ref, get_party
 from commera.sdk.cart import get_open_cart_quotation
@@ -25,7 +28,7 @@ def apply_for_b2b(company_name: str, notes: str | None = None) -> dict:
 	"""The applicant may request review of their own account, never edit its ERP identity or terms."""
 	if frappe.session.user == "Guest" or not is_b2b_enabled():
 		raise frappe.PermissionError
-	company_name = cstr(company_name).strip()
+	company_name = plain_line(company_name)  # //// Neoffice
 	notes = cstr(notes).strip()
 	if not company_name or len(company_name) > 140 or len(notes) > 2000:
 		frappe.throw(_("Enter a business name of up to 140 characters and notes of up to 2,000 characters."))
@@ -56,7 +59,7 @@ def set_checkout_po_number(po_no: str | None = None) -> dict:
 	quotation = get_open_cart_quotation()
 	if not quotation:
 		frappe.throw(_("Enter your address first."), frappe.DoesNotExistError)
-	value = cstr(po_no).strip()
+	value = plain_line(po_no)  # //// Neoffice
 	if len(value) > 140:
 		frappe.throw(_("Use at most 140 characters for your PO number."))
 	with checkout_write_lock(quotation):
@@ -134,4 +137,7 @@ def start_quote_payment(
 @rate_limit(limit=30, seconds=3600, user_based=True)
 def decline_quote(quote_name: str, reason: str | None = None) -> dict:
 	quotation, _ = load_buyer_quote(quote_name, for_update=True)
+	# //// Neoffice — a withdrawn buyer still reads their quote (load_buyer_quote); acting on it stays closed.
+	if not is_buyer_for_quote(quotation):
+		raise frappe.PermissionError
 	return decline_quote_doc(quotation, reason=reason, by_buyer=True)

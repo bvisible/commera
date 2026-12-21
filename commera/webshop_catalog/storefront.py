@@ -35,12 +35,12 @@ def has_item_field(fieldname: str) -> bool:
 	return bool(frappe.get_meta("Item").has_field(fieldname))
 
 
-def get_variant_flags(item_code: str, price: float | None, stock: dict) -> dict:
+def get_variant_flags(item_code: str, price: float | None, stock: dict, wholesale: bool = False) -> dict:
 	"""Flags for one size: on request when flagged and unpriced, on backorder when it sells beyond an empty shelf."""
 	flags = {}
 	if guest_gates.hides_prices():
 		flags["prices_hidden"] = True
-	elif price is None and is_on_request(item_code):
+	elif price is None and (wholesale or is_on_request(item_code)):  # //// Neoffice — wholesale: no price
 		flags["price_on_request"] = True
 	if stock.get("backorder") and flt(stock.get("stock_qty")) <= 0:
 		flags["backorder"] = True
@@ -66,7 +66,7 @@ def get_product_flags(variants: list[dict]) -> dict:
 	return flags
 
 
-def get_card_flags(card: dict, price: float | None) -> dict:
+def get_card_flags(card: dict, price: float | None, wholesale: bool = False) -> dict:
 	"""Flags for a product card, from the sizes it holds."""
 	flags = {}
 	if guest_gates.hides_prices():
@@ -74,8 +74,8 @@ def get_card_flags(card: dict, price: float | None) -> dict:
 	if guest_gates.is_quote_mode():
 		flags["quote_mode"] = True  # //// Neoffice — a shop that takes quote requests
 	if not flags.get("prices_hidden") and price is None:
-		flagged = get_on_request_item_codes([size["item_code"] for size in card["sizes"]])
-		if flagged:
+		# //// Neoffice — a wholesale buyer's unpriced item is on request, as the old shop showed it.
+		if wholesale or get_on_request_item_codes([size["item_code"] for size in card["sizes"]]):
 			flags["price_on_request"] = True
 	return flags
 

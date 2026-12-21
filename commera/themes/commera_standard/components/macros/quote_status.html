@@ -12,5 +12,6 @@
 {%- endmacro %}
 
 {% macro format_po(po) -%}
-{% if po.upper().startswith(("PO-", "PO#", "PO ")) %}{{ po }}{% else %}{{ _("PO {0}").format(po) }}{% endif %}
+{#- //// Neoffice — the theme's templates do not escape by themselves: the number reads as typed. -#}
+{% if po.upper().startswith(("PO-", "PO#", "PO ")) %}{{ po | e }}{% else %}{{ _("PO {0}").format(po) | e }}{% endif %}
 {%- endmacro %}

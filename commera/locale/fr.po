@@ -25972,3 +25972,37 @@ msgstr "{0} exécutions"
 #, python-brace-format
 msgid "{0}, you left something behind."
 msgstr "{0}, vous avez oublié quelque chose."
+
+#: commera/b2b/quotes.py:884
+msgid "Enter a unit price above zero for every line."
+msgstr "Saisissez un prix unitaire supérieur à zéro pour chaque ligne."
+
+#: commera/public/themes/commera_standard/scripts/storefront.js:2541
+msgid "Enter your M-Pesa phone number to continue."
+msgstr "Saisissez votre numéro de téléphone M-Pesa pour continuer."
+
+#: commera/public/themes/commera_standard/scripts/storefront.js:1904
+msgid "Enter your PO number."
+msgstr "Saisissez votre numéro de bon de commande."
+
+#: commera/themes/commera_standard/pages/account/orders/confirmation.html:87
+msgid "How to pay"
+msgstr "Comment payer"
+
+#: commera/themes/commera_standard/pages/cart/cart.html:55
+msgid "required when you order"
+msgstr "obligatoire à la commande"
+
+#: commera/themes/commera_standard/components/auth_form.html:14
+msgid "Sign in, or create an account, to apply for wholesale prices."
+msgstr "Connectez-vous, ou créez un compte, pour demander les prix de gros."
+
+#: commera/b2b/quotes.py:894
+msgid "This customer no longer has wholesale access. Approve them again before sending the quote."
+msgstr "Ce client n’a plus accès aux prix de gros. Réapprouvez-le avant d’envoyer le devis."
+
+#: dashboard/src/components/customer/CustomerB2BCard.vue:196
+#: dashboard/src/components/settings/B2BSettings.vue:117
+#, python-brace-format
+msgid "{0} of {1} products have no price on this list: wholesale buyers see “Price on request” and cannot order them."
+msgstr "{0} produits sur {1} n’ont aucun prix dans cette liste de prix : les grossistes voient « Prix sur demande » et ne peuvent pas les commander."

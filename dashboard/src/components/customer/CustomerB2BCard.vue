@@ -41,6 +41,12 @@ const priceListOptions = computed(() => {
   ]
 })
 const priceList = computed(() => account.value?.price_list || STORE_DEFAULT)
+// //// Neoffice — what this customer's list leaves unpriced, said where the list is chosen.
+const priceGap = useAdminRead('b2b.get_wholesale_price_gap', {
+  params: () => ({ price_list: account.value?.price_list || account.value?.default_price_list || '' }),
+  refetch: true,
+  quiet: true,
+})
 // Approval needs a list: the customer's own, or the store default from Settings › Wholesale.
 const hasPriceList = computed(() => Boolean(account.value?.price_list || account.value?.default_price_list))
 
@@ -185,6 +191,10 @@ async function reject() {
           />
           <p v-if="!hasPriceList" class="mt-1 text-sm text-ink-gray-6">
             {{ __('Pick a price list to approve.') }}
+          </p>
+          <!-- //// Neoffice — what this list leaves unpriced is what its buyers cannot order -->
+          <p v-else-if="priceGap.data?.unpriced" class="mt-1 text-p-sm text-ink-amber-7">
+            {{ __('{0} of {1} products have no price on this list: wholesale buyers see “Price on request” and cannot order them.', [priceGap.data.unpriced, priceGap.data.total]) }}
           </p>
         </dd>
       </div>

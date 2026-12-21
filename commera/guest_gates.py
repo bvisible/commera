@@ -113,6 +113,7 @@ API_CLASSES = {
 		"api.storefront.checkout.start_payment",
 		"commera_b2b.terms.accept_terms",
 		"quick_order.add_lines",  # //// Neoffice — the old shop's quick order, into the shop's cart
+		"quick_order.get_matrix",  # //// Neoffice — and its grid, which shows prices
 	),
 }
 METHOD_CLASS = {f"commera.{method}": kind for kind, methods in API_CLASSES.items() for method in methods}

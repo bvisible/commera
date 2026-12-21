@@ -6,13 +6,16 @@ import frappe
 from bwh_payments_core.connectors.stripe.stub import StubStripeClient
 from frappe.tests import IntegrationTestCase
 from frappe.utils import add_days, flt, nowdate
+from frappe.utils.jinja import get_jenv  # //// Neoffice
 
+from commera import account_menu, hooks, quick_order  # //// Neoffice
 from commera.api.admin import b2b as admin_b2b
 from commera.api.admin import orders as admin_orders
 from commera.api.storefront import checkout as checkout_api
 from commera.api.storefront import wholesale as b2b_api
-from commera.b2b.quotes import effective_quote_status
+from commera.b2b.quotes import effective_quote_status, get_buyer_quote_payment_context  # //// Neoffice
 from commera.checkout.payments import resolve_checkout_payment
+from commera.commera_b2b.offline import ACCOUNT, TRANSFER  # //// Neoffice
 from commera.commera_ecommerce.doctype.commera_cart.commera_cart import get_session_cart
 from commera.commera_payment_gateways.doctype.gateway_payment_request.test_gateway_payment_request import (
 	GATEWAY,
@@ -20,8 +23,12 @@ from commera.commera_payment_gateways.doctype.gateway_payment_request.test_gatew
 )
 from commera.core import COD_PAYMENT_MODE, get_party
 from commera.doc_events.payment_request import on_payment_request_update
+from commera.localization import url  # //// Neoffice
 from commera.sdk import cart as cart_sdk
+from commera.sdk import catalog as sdk_catalog  # //// Neoffice
+from commera.shop_themes.theme_resolver import get_theme_environment  # //// Neoffice
 from commera.tests import test_cart_checkout, test_market_taxes
+from commera.tests.test_account_menu import render_starter_page  # //// Neoffice
 from commera.tests.test_admin_orders import ensure_fiscal_year
 from commera.tests.test_market_prices import make_price_list
 from commera.tests.test_order_access import make_staff_user
@@ -391,6 +398,191 @@ class TestB2BQuotes(IntegrationTestCase):
 		declined = admin_b2b.decline_quote(sent["name"], reason="Out of stock")
 		self.assertEqual(declined["status"], "Declined")
 		self.assertEqual(declined["docstatus"], 2)
+
+	# //// Neoffice — added tests: the wholesale defects a walkthrough of the shop found.
+	def requested_quote(self) -> tuple[str, str, str, str]:
+		"""An approved buyer's pending request: (buyer, customer, quote, its line)."""
+		buyer, customer = self.make_approved_buyer()
+		cart_sdk.add_lines([{"item_code": self.item, "qty": 2}])
+		quote = b2b_api.request_quote()
+		return buyer, customer, quote["name"], quote["items"][0]["name"]
+
+	def test_a_quote_never_goes_out_at_a_price_of_nothing(self):
+		_buyer, _customer, quote, line = self.requested_quote()
+		frappe.set_user(make_staff_user("Commera Admin"))
+		free = [{"name": line, "qty": 2, "rate": 0}]
+
+		with self.assertRaises(frappe.ValidationError):
+			admin_b2b.save_quote_pricing(quote, items=free)
+		with self.assertRaises(frappe.ValidationError):
+			admin_b2b.send_quote(quote, items=free)
+
+		# The screen still shows the figures while a price is being typed.
+		preview = admin_b2b.save_quote_pricing(quote, items=free, preview_only=1)
+		self.assertEqual(flt(preview["subtotal"]), 0)
+		self.assertEqual(frappe.db.get_value("Quotation", quote, "docstatus"), 0)
+
+	def test_a_quote_is_not_sent_to_a_buyer_whose_access_was_withdrawn(self):
+		_buyer, customer, quote, _line = self.requested_quote()
+		frappe.set_user("Administrator")
+		admin_b2b.save_customer_b2b(customer, "Rejected")
+		frappe.set_user(make_staff_user("Commera Admin"))
+
+		with self.assertRaises(frappe.ValidationError):
+			admin_b2b.send_quote(quote)
+		self.assertEqual(frappe.db.get_value("Quotation", quote, "docstatus"), 0)
+
+	def test_a_quote_request_takes_only_what_the_shop_sells_to_the_buyer(self):
+		offline = self.create_item(sale_rate=100.0, stock_qty=5.0)
+		self.set_price(offline, self.wholesale_list, 50.0)
+		unpriced = self.create_item(sale_rate=100.0, stock_qty=5.0)
+		self.publish_variant(unpriced)
+		_buyer, customer = self.make_approved_buyer()
+
+		for item_code in (offline, unpriced, "ZZ-NO-SUCH-ITEM"):
+			with self.subTest(item_code=item_code), self.assertRaises(frappe.ValidationError):
+				b2b_api.request_quote(lines=[{"item_code": item_code, "qty": 1}])
+		self.assertEqual(frappe.get_all("Quotation", filters={"party_name": customer}), [])
+
+	def test_a_withdrawn_buyer_reads_their_quotes_but_can_no_longer_order(self):
+		buyer, customer, quote, _line = self.requested_quote()
+		frappe.set_user(make_staff_user("Commera Admin"))
+		admin_b2b.send_quote(quote)
+		frappe.set_user("Administrator")
+		admin_b2b.save_customer_b2b(customer, "Rejected")
+		frappe.set_user(buyer)
+
+		self.assertEqual([row["name"] for row in b2b_api.get_buyer_quotes()["quotes"]], [quote])
+		detail = b2b_api.get_buyer_quote(quote)
+		self.assertEqual((detail["can_pay"], detail["can_decline"]), (False, False))
+		self.assertIn(url("/account/quotes"), [entry["route"] for entry in account_menu.get_account_menu()])
+		with self.assertRaises(frappe.PermissionError):
+			b2b_api.decline_quote(quote)
+		with self.assertRaises(frappe.ValidationError):
+			resolve_checkout_payment(quote, COD_PAYMENT_MODE)
+		self.assertEqual(frappe.get_all("Sales Order", filters={"commera_b2b_quote": quote}), [])
+
+	def test_markup_a_buyer_types_is_not_kept(self):
+		frappe.set_user(self.create_shopper())
+		b2b_api.apply_for_b2b('Café <Genève> & Fils "Gros" SA', "Bulk orders")
+		customer = get_party().name
+		self.assertEqual(
+			frappe.db.get_value("Customer", customer, "commera_b2b_company_name"),
+			'Café Genève & Fils "Gros" SA',
+		)
+		frappe.set_user("Administrator")
+		admin_b2b.save_customer_b2b(customer, "Approved")
+		frappe.set_user(frappe.db.get_value("Portal User", {"parent": customer}, "user"))
+		cart_sdk.add_lines([{"item_code": self.item, "qty": 1}])
+
+		quote = b2b_api.request_quote(po_no="PO-<b>é&1</b>")
+
+		stored = frappe.db.get_value("Quotation", quote["name"], "commera_b2b_po_no")
+		self.assertEqual(stored, "PO-bé&1/b")
+
+	def test_the_quick_order_grid_shows_the_price_of_the_buyer_s_own_list(self):
+		unpriced = self.create_item(sale_rate=50.0, stock_qty=5.0)
+		self.publish_variant(unpriced)
+		self.make_approved_buyer()
+		retail = {
+			"price": 100.0,
+			"formatted_price": "100.00",
+			"list_price": 120.0,
+			"formatted_list_price": "120.00",
+		}
+		grid = {
+			"currency": self.currency,
+			"variants": [{"item_code": code, "uom": "Nos", **retail} for code in (self.item, unpriced)],
+		}
+
+		with (
+			patch("webshop.webshop.quick_order.api.get_matrix", return_value=grid),
+			patch.object(account_menu, "shop_account_is_on", return_value=True),
+		):
+			rows = {row["item_code"]: row for row in quick_order.get_matrix("ZZ-TEMPLATE")["variants"]}
+
+		self.assertEqual(rows[self.item]["price"], 75.0)
+		self.assertIn("75", rows[self.item]["formatted_price"])
+		self.assertIsNone(rows[self.item]["formatted_list_price"])
+		self.assertEqual((rows[unpriced]["price"], rows[unpriced]["formatted_price"]), (None, None))
+		# The old page calls webshop's path: the override is what brings it here.
+		overrides = hooks.override_whitelisted_methods
+		self.assertEqual(
+			overrides["webshop.webshop.quick_order.api.get_matrix"], "commera.quick_order.get_matrix"
+		)
+
+	def test_an_article_without_a_wholesale_price_reads_price_on_request(self):
+		unpriced = self.create_item(sale_rate=50.0, stock_qty=5.0)
+		slug = self.publish_variant(unpriced)
+		self.make_approved_buyer()
+
+		[card] = sdk_catalog.get_product_cards_for([slug.upper()])
+		product = sdk_catalog.get_product(slug)
+
+		self.assertIsNone(card["price"])
+		self.assertTrue(card.get("price_on_request"))
+		self.assertTrue(product.get("price_on_request"))
+
+	def test_the_shop_admin_is_told_what_wholesale_buyers_cannot_order(self):
+		staff = make_staff_user("Commera Admin")
+		frappe.set_user(staff)
+		before = admin_b2b.get_wholesale_price_gap()
+		frappe.set_user("Administrator")
+		unpriced = self.create_item(sale_rate=50.0, stock_qty=5.0)
+		self.publish_variant(unpriced)
+		frappe.set_user(staff)
+
+		after = admin_b2b.get_wholesale_price_gap()
+
+		self.assertEqual(after["price_list"], self.wholesale_list)
+		self.assertEqual(after["unpriced"] - before["unpriced"], 1)
+		self.assertEqual(after["total"] - before["total"], 1)
+
+	def test_the_payment_methods_of_a_quote_are_named_in_the_buyer_s_language(self):
+		_buyer, _customer, quote, _line = self.requested_quote()
+		self.addCleanup(setattr, frappe.local, "lang", frappe.local.lang)
+		frappe.local.lang = "fr"
+
+		with patch(
+			"commera.checkout.payments.get_checkout_payment_methods", return_value=[TRANSFER, ACCOUNT]
+		):
+			context = get_buyer_quote_payment_context(frappe.get_doc("Quotation", quote))
+
+		titles = [method["title"] for method in context["payment_methods"]]
+		self.assertEqual(titles, ["Virement avant expédition", "Sur compte"])
+
+	def test_a_required_po_number_is_not_called_optional_on_the_quote_request(self):
+		self.make_approved_buyer()
+		self.set_settings(b2b_require_po_number=1)
+		cart_sdk.add_lines([{"item_code": self.item, "qty": 1}])
+		self.addCleanup(setattr, frappe.local, "lang", frappe.local.lang)
+		frappe.local.lang = "en"
+
+		page = render_starter_page("cart/cart")
+
+		field = page.split('id="cart-quote-request"', 1)[1].split("Needed by", 1)[0]
+		self.assertIn("required when you order", field)
+		self.assertNotIn("(optional)", field)
+
+	def test_a_visitor_finds_the_wholesale_application_from_the_login(self):
+		self.addCleanup(setattr, frappe.local, "lang", frappe.local.lang)
+		frappe.local.lang = "en"
+		frappe.set_user("Guest")
+		link = f'href="{url("/b2b/apply")}"'
+
+		self.assertIn(link, render_login_form(""))
+		self.assertIn("apply for wholesale prices", render_login_form(url("/b2b/apply")))
+		frappe.set_user("Administrator")
+		self.set_settings(b2b_enabled=0)
+		frappe.set_user("Guest")
+		self.assertNotIn(link, render_login_form(""))
+
+
+def render_login_form(redirect: str) -> str:
+	"""//// Neoffice — the starter theme's sign-in form, as the login page and window draw it."""
+	starter = frappe.get_app_path("commera", "themes", "commera_standard")
+	template = '{% from "components/auth_form.html" import auth_form %}{{ auth_form("login", redirect) }}'
+	return get_theme_environment(get_jenv(), [starter]).from_string(template).render(redirect=redirect)
 
 
 class TestQuoteDirectParity(test_market_taxes.MarketTaxTestCase):

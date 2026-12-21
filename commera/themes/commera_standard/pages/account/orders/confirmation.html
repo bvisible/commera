@@ -82,6 +82,13 @@
 			<span x-html="money(order?.grand_total)"></span>
 		</div>
 
+		{# //// Neoffice — a transfer or account order says here how it is paid, as its e-mail does. #}
+		<div x-cloak x-show="details?.payment_instructions" class="flex flex-col items-start gap-3 rounded-2xl border border-outline-gray-2 p-6">
+			<h2 class="text-3xl">{{ _("How to pay") }}</h2>
+			<p class="whitespace-pre-line text-p-md text-ink-gray-7 [overflow-wrap:anywhere]" x-text="details?.payment_instructions"></p>
+			<a x-show="details?.payment_slip_url" :href="details?.payment_slip_url" target="_blank" rel="noopener" class="button-secondary">{{ _("Order with payment slip") }}</a>
+		</div>
+
 		<div class="flex flex-wrap gap-3">
 			<a x-show="order?.link" :href="order?.link" class="button-primary">{{ _("View order") }}</a>
 			<a href="{{ url('/products') | e }}" class="button-secondary">{{ _("Continue shopping") }}</a>

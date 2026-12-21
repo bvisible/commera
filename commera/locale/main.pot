@@ -7,8 +7,8 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Commera VERSION\n"
 "Report-Msgid-Bugs-To: rahul@buildwithhussain.com\n"
-"POT-Creation-Date: 2026-12-20 17:37+0000\n"
-"PO-Revision-Date: 2026-12-20 17:37+0000\n"
+"POT-Creation-Date: 2026-12-21 12:36+0000\n"
+"PO-Revision-Date: 2026-12-21 12:36+0000\n"
 "Last-Translator: rahul@buildwithhussain.com\n"
 "Language-Team: rahul@buildwithhussain.com\n"
 "MIME-Version: 1.0\n"
@@ -125,7 +125,7 @@ msgstr ""
 msgid "1 in transit"
 msgstr ""
 
-#: dashboard/src/pages/QuoteDetail.vue:383
+#: dashboard/src/pages/QuoteDetail.vue:385
 msgid "1 item"
 msgstr ""
 
@@ -163,7 +163,7 @@ msgstr ""
 msgid "1 linked group"
 msgstr ""
 
-#: dashboard/src/components/settings/IntegrationsPanel.vue:73
+#: dashboard/src/components/settings/IntegrationsPanel.vue:78
 msgid "1 needs keys"
 msgstr ""
 
@@ -264,7 +264,7 @@ msgstr ""
 msgid "1 product archived"
 msgstr ""
 
-#: dashboard/src/components/home/StoreOverview.vue:84
+#: dashboard/src/components/home/StoreOverview.vue:85
 msgid "1 product needs attention"
 msgstr ""
 
@@ -318,7 +318,7 @@ msgstr ""
 
 #: commera/orders/packages.py:48 commera/shop_themes/orders_view.py:144
 #: dashboard/src/components/order/fulfilmentView.js:88
-#: dashboard/src/pages/CustomerDetail.vue:191
+#: dashboard/src/pages/CustomerDetail.vue:197
 #: dashboard/src/pages/Quotes.vue:118
 msgid "1 unit"
 msgstr ""
@@ -862,7 +862,7 @@ msgstr ""
 msgid "Abandonment rate"
 msgstr ""
 
-#: commera/api/admin/onboarding.py:221
+#: commera/api/admin/onboarding.py:229
 #, python-brace-format
 msgid "Abbreviation {0} is already used by another company"
 msgstr ""
@@ -949,7 +949,7 @@ msgstr ""
 msgid "Activate"
 msgstr ""
 
-#: commera/public/commera/assets/ThemeLayoutEditor-yGHXvJgy.js:1
+#: commera/public/commera/assets/ThemeLayoutEditor-D62FEZ_Z.js:1
 #: dashboard/src/components/storefront/ThemeSettingsPanel.vue:67
 #, python-brace-format
 msgid "Activate {0} to change its settings."
@@ -1116,11 +1116,11 @@ msgstr ""
 msgid "Add at least one country."
 msgstr ""
 
-#: commera/b2b/quotes.py:307
+#: commera/b2b/quotes.py:327
 msgid "Add at least one item before requesting a quote."
 msgstr ""
 
-#: commera/b2b/quotes.py:898
+#: commera/b2b/quotes.py:950
 msgid "Add at least one item before sending a quote."
 msgstr ""
 
@@ -1275,7 +1275,7 @@ msgstr ""
 msgid "Add one to tell a headless storefront or another app when products, stock or orders change."
 msgstr ""
 
-#: commera/public/commera/assets/app-hdqrJpiO.js:143
+#: commera/public/commera/assets/app-BZNm5boI.js:143
 #: dashboard/src/components/AddOptionPicker.vue:32
 msgctxt "Product option"
 msgid "Add option"
@@ -1518,7 +1518,7 @@ msgstr ""
 msgid "Add {0} to a collection"
 msgstr ""
 
-#: commera/public/commera/assets/app-hdqrJpiO.js:143
+#: commera/public/commera/assets/app-BZNm5boI.js:143
 #: dashboard/src/components/AttributeMultiSelect.vue:155
 #, python-brace-format
 msgid "Add “{0}”"
@@ -1632,7 +1632,7 @@ msgstr ""
 msgid "Address {0} is no longer linked to {1}"
 msgstr ""
 
-#: commera/sdk/account.py:140 commera/sdk/checkout.py:199
+#: commera/sdk/account.py:141 commera/sdk/checkout.py:199
 #, python-brace-format
 msgid "Address {0} not found"
 msgstr ""
@@ -1768,7 +1768,7 @@ msgstr ""
 msgid "All"
 msgstr ""
 
-#: commera/onboarding.py:327
+#: commera/onboarding.py:328
 msgid "All Warehouses"
 msgstr ""
 
@@ -1788,7 +1788,7 @@ msgstr ""
 msgid "All info pages are published"
 msgstr ""
 
-#: commera/public/commera/assets/TranslationEditor-D3yNS1y4.js:1
+#: commera/public/commera/assets/TranslationEditor-Ch1HCrUl.js:1
 #: dashboard/src/components/translations/TranslationRecord.vue:38
 msgid "All items"
 msgstr ""
@@ -1818,7 +1818,7 @@ msgstr ""
 msgid "All prices include tax"
 msgstr ""
 
-#: commera/builder_themes/editor.py:102 commera/builder_themes/listing.py:99
+#: commera/builder_themes/editor.py:104 commera/builder_themes/listing.py:99
 #: commera/builder_themes/listing.py:103 commera/llms_txt.py:81
 #: commera/markdown_pages/pages.py:66 commera/markdown_pages/pages.py:137
 #: commera/public/commera/assets/DiscountDetail-CN3b2ijn.js:1
@@ -1826,7 +1826,7 @@ msgstr ""
 #: commera/themes/commera_standard/components/macros/filter_blocks.html:20
 #: commera/themes/commera_standard/sections/main_collection.html:9
 #: dashboard/src/components/discounts/AppliesToSection.vue:21
-#: dashboard/src/components/home/StoreOverview.vue:241
+#: dashboard/src/components/home/StoreOverview.vue:242
 msgid "All products"
 msgstr ""
 
@@ -1877,8 +1877,8 @@ msgstr ""
 msgid "Allow guest checkout"
 msgstr ""
 
-#: dashboard/src/components/settings/B2BSettings.vue:106
-#: dashboard/src/components/settings/B2BSettings.vue:111
+#: dashboard/src/components/settings/B2BSettings.vue:122
+#: dashboard/src/components/settings/B2BSettings.vue:127
 msgid "Allow quote requests"
 msgstr ""
 
@@ -1898,7 +1898,7 @@ msgstr ""
 msgid "Already delivered. Refresh this order before recording a payment."
 msgstr ""
 
-#: commera/themes/commera_standard/components/auth_form.html:52
+#: commera/themes/commera_standard/components/auth_form.html:56
 msgid "Already have an account?"
 msgstr ""
 
@@ -2015,7 +2015,7 @@ msgstr ""
 msgid "An order for this shipment already exists at {0} ({1}), and it cannot finish a partial booking. Cancel that order in the carrier's dashboard before trying again."
 msgstr ""
 
-#: commera/b2b/quotes.py:977
+#: commera/b2b/quotes.py:1030
 msgid "An order has already been placed for this quote."
 msgstr ""
 
@@ -2040,7 +2040,7 @@ msgstr ""
 msgid "Analytics Settings"
 msgstr ""
 
-#: commera/templates/emails/commera_abandoned_checkout.html:12
+#: commera/templates/emails/commera_abandoned_checkout.html:13
 #, python-brace-format
 msgid "And {0} more item(s) in your cart."
 msgstr ""
@@ -2124,7 +2124,7 @@ msgstr ""
 msgid "Appearance"
 msgstr ""
 
-#: dashboard/src/components/customer/CustomerB2BCard.vue:192
+#: dashboard/src/components/customer/CustomerB2BCard.vue:201
 msgid "Application note"
 msgstr ""
 
@@ -2137,7 +2137,7 @@ msgstr ""
 msgid "Applied filters"
 msgstr ""
 
-#: dashboard/src/components/customer/CustomerB2BCard.vue:55
+#: dashboard/src/components/customer/CustomerB2BCard.vue:61
 msgid "Applied from storefront."
 msgstr ""
 
@@ -2173,15 +2173,15 @@ msgstr ""
 msgid "Applying as"
 msgstr ""
 
-#: dashboard/src/components/customer/CustomerB2BCard.vue:159
+#: dashboard/src/components/customer/CustomerB2BCard.vue:165
 msgid "Approve"
 msgstr ""
 
-#: dashboard/src/components/customer/CustomerB2BCard.vue:49
+#: dashboard/src/components/customer/CustomerB2BCard.vue:55
 msgid "Approved"
 msgstr ""
 
-#: dashboard/src/components/settings/B2BSettings.vue:107
+#: dashboard/src/components/settings/B2BSettings.vue:123
 msgid "Approved buyers can request custom pricing from cart."
 msgstr ""
 
@@ -2288,7 +2288,7 @@ msgstr ""
 msgid "At a discounted value"
 msgstr ""
 
-#: dashboard/src/components/customer/CustomerPanel.vue:43
+#: dashboard/src/components/customer/CustomerPanel.vue:52
 #: dashboard/src/components/product/ProductSummaryPanel.vue:28
 msgid "At a glance"
 msgstr ""
@@ -2439,7 +2439,7 @@ msgid "Average order value"
 msgstr ""
 
 #: dashboard/src/pages/CustomerDetail.vue:93
-#: dashboard/src/pages/CustomerDetail.vue:435
+#: dashboard/src/pages/CustomerDetail.vue:444
 msgid "Avg order"
 msgstr ""
 
@@ -2488,12 +2488,12 @@ msgstr ""
 msgid "Back in stock"
 msgstr ""
 
-#: commera/themes/commera_standard/pages/account/orders/confirmation.html:136
+#: commera/themes/commera_standard/pages/account/orders/confirmation.html:143
 #: commera/themes/commera_standard/pages/twint_pay.html:36
 msgid "Back to checkout"
 msgstr ""
 
-#: dashboard/src/pages/CustomerDetail.vue:477
+#: dashboard/src/pages/CustomerDetail.vue:486
 msgid "Back to customers"
 msgstr ""
 
@@ -3021,7 +3021,7 @@ msgid "Business name"
 msgstr ""
 
 #: commera/themes/commera_standard/pages/b2b/apply.html:40
-#: dashboard/src/components/customer/CustomerB2BCard.vue:170
+#: dashboard/src/components/customer/CustomerB2BCard.vue:176
 msgctxt "Wholesale application"
 msgid "Business name"
 msgstr ""
@@ -3089,7 +3089,7 @@ msgstr ""
 msgid "Buyer"
 msgstr ""
 
-#: commera/b2b/quotes.py:965
+#: commera/b2b/quotes.py:1018
 #, python-brace-format
 msgid "Buyer declined quote: {0}"
 msgstr ""
@@ -3114,7 +3114,7 @@ msgstr ""
 msgid "Buyers can't request quotes."
 msgstr ""
 
-#: dashboard/src/components/settings/B2BSettings.vue:120
+#: dashboard/src/components/settings/B2BSettings.vue:136
 msgid "Buyers must add a PO at checkout."
 msgstr ""
 
@@ -3123,6 +3123,7 @@ msgstr ""
 msgid "Buying for a business? Add your {0}"
 msgstr ""
 
+#: commera/themes/commera_standard/components/auth_form.html:60
 #: commera/themes/commera_standard/pages/b2b/apply.html:34
 msgid "Buying for a business? Apply for wholesale prices."
 msgstr ""
@@ -3248,16 +3249,16 @@ msgid "Can't checkout with empty cart"
 msgstr ""
 
 #: commera/public/commera/assets/EditableValue-CkNcQpEh.js:1
-#: commera/public/commera/assets/PluginSlot-CaW2i0zN.js:1
+#: commera/public/commera/assets/PluginSlot-BCkwFNR2.js:1
 #: commera/templates/partials/products_details/body.html:390
 #: commera/themes/commera_standard/components/product_reviews.html:65
 #: commera/themes/commera_standard/pages/account/orders/detail.html:282
-#: commera/themes/commera_standard/pages/cart/cart.html:67
+#: commera/themes/commera_standard/pages/cart/cart.html:68
 #: commera/www/storefront-cart.html:20
 #: dashboard/src/components/EditableValue.vue:143
 #: dashboard/src/components/FormDialog.vue:119
 #: dashboard/src/components/PluginActionDialog.vue:93
-#: dashboard/src/components/customer/CustomerB2BCard.vue:98
+#: dashboard/src/components/customer/CustomerB2BCard.vue:104
 #: dashboard/src/components/order/DeliverDialog.vue:86
 #: dashboard/src/components/order/HoldDialog.vue:44
 #: dashboard/src/components/order/LabelDialog.vue:274
@@ -3276,7 +3277,7 @@ msgstr ""
 #: dashboard/src/ia/productActions.js:99 dashboard/src/ia/productActions.js:117
 #: dashboard/src/pages/Automations.vue:138
 #: dashboard/src/pages/Collections.vue:99
-#: dashboard/src/pages/QuoteDetail.vue:610
+#: dashboard/src/pages/QuoteDetail.vue:612
 #: dashboard/src/pages/storefront/PageDetail.vue:499
 #: dashboard/src/pages/storefront/Pages.vue:171
 #: packages/storefront/webmcp/confirm.js:156
@@ -3487,7 +3488,7 @@ msgstr ""
 
 #: commera/api/admin/automations.py:70 commera/api/admin/discounts.py:104
 #: commera/api/admin/inventory.py:58 commera/api/admin/inventory.py:527
-#: commera/b2b/quotes.py:727 commera/catalog/collections.py:127
+#: commera/b2b/quotes.py:756 commera/catalog/collections.py:127
 #: commera/catalog/listing.py:103 commera/catalog/listing.py:526
 #: commera/list_query.py:31
 #, python-brace-format
@@ -3583,7 +3584,7 @@ msgstr ""
 msgid "Cash on Delivery"
 msgstr ""
 
-#: commera/b2b/quotes.py:559 commera/orders/fulfilment_actions.py:540
+#: commera/b2b/quotes.py:587 commera/orders/fulfilment_actions.py:540
 #: commera/orders/packages.py:583 commera/orders/payments.py:368
 #: commera/orders/payments.py:444 commera/orders/payments.py:460
 #: commera/public/commera/assets/DiscountDetail-CN3b2ijn.js:3
@@ -3609,7 +3610,7 @@ msgstr ""
 msgid "Cash on delivery fee"
 msgstr ""
 
-#: commera/b2b/quotes.py:1072 commera/b2b/quotes.py:1201
+#: commera/b2b/quotes.py:1125 commera/b2b/quotes.py:1256
 #: commera/checkout/payments.py:145 commera/checkout/payments.py:560
 #: commera/checkout/payments.py:576 commera/checkout/payments.py:697
 msgid "Cash on delivery is not available."
@@ -3703,7 +3704,7 @@ msgstr ""
 msgid "Change at most {0} products at a time."
 msgstr ""
 
-#: commera/themes/commera_standard/components/auth_form.html:46
+#: commera/themes/commera_standard/components/auth_form.html:50
 msgid "Change email"
 msgstr ""
 
@@ -3711,7 +3712,7 @@ msgstr ""
 msgid "Change in Theme"
 msgstr ""
 
-#: commera/themes/commera_standard/pages/account/orders/confirmation.html:129
+#: commera/themes/commera_standard/pages/account/orders/confirmation.html:136
 msgid "Change number"
 msgstr ""
 
@@ -3807,7 +3808,7 @@ msgstr ""
 msgid "Chart of accounts"
 msgstr ""
 
-#: commera/api/admin/onboarding.py:173
+#: commera/api/admin/onboarding.py:177
 #, python-brace-format
 msgid "Chart of accounts {0} is not available for {1}"
 msgstr ""
@@ -3823,7 +3824,7 @@ msgstr ""
 msgid "Check"
 msgstr ""
 
-#: commera/themes/commera_standard/pages/account/orders/confirmation.html:135
+#: commera/themes/commera_standard/pages/account/orders/confirmation.html:142
 #: commera/www/account/orders/confirmation.html:22
 #: dashboard/src/components/import/steps/ErpnextRunStep.vue:94
 #: dashboard/src/components/onboarding/OnboardingFlow.vue:276
@@ -3860,7 +3861,7 @@ msgid "Check this"
 msgstr ""
 
 #: commera/themes/commera_standard/components/cart_contents.html:9
-#: commera/themes/commera_standard/pages/account/orders/confirmation.html:109
+#: commera/themes/commera_standard/pages/account/orders/confirmation.html:116
 #: commera/themes/commera_standard/pages/cart/checkout.html:27
 #: commera/www/account/orders/confirmation.html:40
 #: dashboard/src/pages/storefront/PageDetail.vue:221
@@ -3879,7 +3880,7 @@ msgstr ""
 msgid "Check your email. If you already have an account, we sent you a link to sign in instead."
 msgstr ""
 
-#: commera/themes/commera_standard/pages/account/orders/confirmation.html:99
+#: commera/themes/commera_standard/pages/account/orders/confirmation.html:106
 #: commera/www/account/orders/confirmation.html:11
 msgid "Check your phone"
 msgstr ""
@@ -3980,7 +3981,7 @@ msgstr ""
 msgid "Choose CSV file"
 msgstr ""
 
-#: commera/api/admin/catalog.py:309
+#: commera/api/admin/catalog.py:312
 msgid "Choose Colour or Size."
 msgstr ""
 
@@ -4004,6 +4005,7 @@ msgstr ""
 msgid "Choose a payment method to confirm this quote."
 msgstr ""
 
+#: commera/public/themes/commera_standard/scripts/storefront.js:2533
 #: commera/themes/commera_standard/pages/cart/checkout.html:228
 msgid "Choose a payment method to continue."
 msgstr ""
@@ -4028,11 +4030,11 @@ msgstr ""
 msgid "Choose a replacement"
 msgstr ""
 
-#: commera/api/admin/delivery_options.py:187
+#: commera/api/admin/delivery_options.py:186
 msgid "Choose a valid country."
 msgstr ""
 
-#: commera/api/admin/b2b.py:57
+#: commera/api/admin/b2b.py:59
 msgid "Choose a valid wholesale status."
 msgstr ""
 
@@ -4060,7 +4062,7 @@ msgstr ""
 msgid "Choose an active invoice layout."
 msgstr ""
 
-#: commera/b2b/settings.py:26
+#: commera/b2b/settings.py:31
 msgid "Choose an active selling price list."
 msgstr ""
 
@@ -4090,7 +4092,7 @@ msgid "Choose an option first."
 msgstr ""
 
 #: commera/themes/commera_standard/components/twint_dialog.html:49
-#: commera/themes/commera_standard/pages/account/orders/confirmation.html:131
+#: commera/themes/commera_standard/pages/account/orders/confirmation.html:138
 #: commera/themes/commera_standard/pages/cart/checkout.html:244
 #: commera/themes/commera_standard/pages/twint_pay.html:26
 #: commera/www/account/orders/confirmation.html:35
@@ -4173,11 +4175,11 @@ msgstr ""
 msgid "Choose the rule"
 msgstr ""
 
-#: commera/b2b/quotes.py:839
+#: commera/b2b/quotes.py:868
 msgid "Choose today or a future expiry date."
 msgstr ""
 
-#: commera/b2b/quotes.py:300
+#: commera/b2b/quotes.py:320
 msgid "Choose today or a future needed-by date."
 msgstr ""
 
@@ -4197,7 +4199,7 @@ msgstr ""
 msgid "Choose whether to email only marketing subscribers or anyone who enters an email at checkout."
 msgstr ""
 
-#: commera/commera_b2b/offline.py:117
+#: commera/commera_b2b/offline.py:127
 msgid "Choose your payment method on the checkout page."
 msgstr ""
 
@@ -4255,7 +4257,7 @@ msgstr ""
 msgid "Classic themes hardcode their pages. Sections themes build pages from sections/ and layouts/ that shops can rearrange. Builder themes render their home, listing and product pages from Frappe Builder pages and inherit every other page from their parent theme."
 msgstr ""
 
-#: commera/public/commera/assets/app-hdqrJpiO.js:143
+#: commera/public/commera/assets/app-BZNm5boI.js:143
 #: dashboard/src/components/AttributeMultiSelect.vue:158
 #: dashboard/src/components/VariantEditor.vue:445
 #: dashboard/src/components/order/SplitFooter.vue:30
@@ -4339,7 +4341,7 @@ msgstr ""
 msgid "Close"
 msgstr ""
 
-#: commera/public/commera/assets/ThemeLayoutEditor-yGHXvJgy.js:1
+#: commera/public/commera/assets/ThemeLayoutEditor-D62FEZ_Z.js:1
 #: dashboard/src/components/storefront/ThemeSettingsPanel.vue:61
 msgid "Close theme settings"
 msgstr ""
@@ -4350,14 +4352,14 @@ msgstr ""
 msgid "Closed"
 msgstr ""
 
-#: dashboard/src/pages/QuoteDetail.vue:619
+#: dashboard/src/pages/QuoteDetail.vue:621
 msgid "Closing this request tells the buyer you will not send a quote."
 msgstr ""
 
 #. Label of a Data field in DocType 'Commera Discount Use'
 #: commera/discounts/doctype/commera_discount_use/commera_discount_use.json:33
 #: commera/public/commera/assets/DiscountDetail-CN3b2ijn.js:3
-#: commera/themes/commera_standard/components/auth_form.html:32
+#: commera/themes/commera_standard/components/auth_form.html:36
 #: dashboard/src/components/discounts/CodeSection.vue:46
 #: dashboard/src/components/discounts/DiscountSummary.vue:23
 #: dashboard/src/pages/Discounts.vue:34
@@ -4413,7 +4415,7 @@ msgstr ""
 #. Option for the 'Link Type' (Select) field in DocType 'Commera Menu'
 #. Label of a Link field in DocType 'Commera Menu'
 #. Label of a Link field in DocType 'Product Collection'
-#: commera/builder_themes/editor.py:107
+#: commera/builder_themes/editor.py:109
 #: commera/commera_ecommerce/doctype/commera_menu/commera_menu.json:85
 #: commera/commera_ecommerce/doctype/commera_menu/commera_menu.json:115
 #: commera/commera_ecommerce/doctype/product_collection/product_collection.json:13
@@ -4629,6 +4631,7 @@ msgid "Commera Abandoned Checkout Line"
 msgstr ""
 
 #. Name of a role
+#: commera/commera_ecommerce/doctype/analytics_settings/analytics_settings.json:114
 #: commera/commera_ecommerce/doctype/commera_abandoned_checkout/commera_abandoned_checkout.json:264
 #: commera/commera_ecommerce/doctype/commera_collection/commera_collection.json:136
 #: commera/commera_ecommerce/doctype/commera_content_translation/commera_content_translation.json:114
@@ -4644,8 +4647,10 @@ msgstr ""
 #: commera/commera_loyalty/doctype/commera_gift_card_settings/commera_gift_card_settings.json:79
 #: commera/commera_loyalty/doctype/commera_loyalty_settings/commera_loyalty_settings.json:65
 #: commera/discounts/doctype/commera_discount_use/commera_discount_use.json:114
+#: commera/shipping/doctype/shipping_service/shipping_service.json:145
 #: commera/shop_themes/doctype/commera_standard_settings/commera_standard_settings.json:194
 #: commera/shop_themes/doctype/shop_default_theme_settings/shop_default_theme_settings.json:164
+#: commera/shop_themes/doctype/shop_theme/shop_theme.json:165
 #: commera/shop_themes/doctype/shop_theme_settings/shop_theme_settings.json:93
 #: commera/shop_themes/doctype/theme_layout/theme_layout.json:70
 msgid "Commera Admin"
@@ -4956,7 +4961,7 @@ msgstr ""
 msgid "Compare-at prices"
 msgstr ""
 
-#: commera/templates/emails/commera_abandoned_checkout.html:7
+#: commera/templates/emails/commera_abandoned_checkout.html:8
 msgid "Complete your purchase"
 msgstr ""
 
@@ -5103,7 +5108,7 @@ msgstr ""
 #: commera/themes/commera_standard/pages/account/orders/detail.html:605
 #: commera/themes/commera_standard/pages/account/orders/detail.html:657
 #: commera/themes/commera_standard/pages/cart/checkout.html:83
-#: dashboard/src/components/customer/CustomerPanel.vue:27
+#: dashboard/src/components/customer/CustomerPanel.vue:29
 msgid "Contact"
 msgstr ""
 
@@ -5183,9 +5188,9 @@ msgid "Continue Shopping"
 msgstr ""
 
 #: commera/themes/commera_standard/components/cart_contents.html:51
-#: commera/themes/commera_standard/pages/account/orders/confirmation.html:87
-#: commera/themes/commera_standard/pages/account/orders/confirmation.html:95
-#: commera/themes/commera_standard/pages/account/orders/confirmation.html:157
+#: commera/themes/commera_standard/pages/account/orders/confirmation.html:94
+#: commera/themes/commera_standard/pages/account/orders/confirmation.html:102
+#: commera/themes/commera_standard/pages/account/orders/confirmation.html:164
 #: commera/themes/commera_standard/pages/account/quotes/index.html:128
 msgid "Continue shopping"
 msgstr ""
@@ -5459,7 +5464,7 @@ msgstr ""
 msgid "Could not load variants — check console."
 msgstr ""
 
-#: dashboard/src/components/customer/CustomerB2BCard.vue:131
+#: dashboard/src/components/customer/CustomerB2BCard.vue:137
 msgid "Could not load wholesale details"
 msgstr ""
 
@@ -5651,11 +5656,11 @@ msgstr ""
 msgid "Create"
 msgstr ""
 
-#: dashboard/src/pages/Discounts.vue:133
+#: dashboard/src/pages/Discounts.vue:136
 msgid "Create a code shoppers type at checkout, or a discount that applies on its own."
 msgstr ""
 
-#: commera/public/commera/assets/Discounts-CSaUpI_E.js:1
+#: commera/public/commera/assets/Discounts-CugbEGKw.js:1
 #: dashboard/src/components/discounts/DiscountTypeDialog.vue:16
 #: dashboard/src/data/nora.js:9
 msgid "Create a discount"
@@ -5669,11 +5674,11 @@ msgstr ""
 msgid "Create a page"
 msgstr ""
 
-#: dashboard/src/pages/QuoteDetail.vue:374
+#: dashboard/src/pages/QuoteDetail.vue:376
 msgid "Create a revision to set a new expiry date and resend."
 msgstr ""
 
-#: commera/themes/commera_standard/components/auth_form.html:37
+#: commera/themes/commera_standard/components/auth_form.html:41
 msgid "Create account"
 msgstr ""
 
@@ -5684,7 +5689,7 @@ msgid "Create an API user under Settings > API in Shiprocket. A normal login doe
 msgstr ""
 
 #: commera/themes/commera_standard/components/auth_form.html:9
-#: commera/themes/commera_standard/components/auth_form.html:51
+#: commera/themes/commera_standard/components/auth_form.html:55
 #: commera/themes/commera_standard/pages/account/signup.py:16
 msgid "Create an account"
 msgstr ""
@@ -5698,7 +5703,7 @@ msgstr ""
 msgid "Create collection"
 msgstr ""
 
-#: dashboard/src/pages/Discounts.vue:116 dashboard/src/pages/Discounts.vue:165
+#: dashboard/src/pages/Discounts.vue:116 dashboard/src/pages/Discounts.vue:168
 msgid "Create discount"
 msgstr ""
 
@@ -5728,7 +5733,7 @@ msgstr ""
 msgid "Create option"
 msgstr ""
 
-#: commera/public/commera/assets/app-hdqrJpiO.js:143
+#: commera/public/commera/assets/app-BZNm5boI.js:143
 #: dashboard/src/components/AddOptionPicker.vue:35
 #, python-brace-format
 msgid "Create option “{0}”"
@@ -5918,10 +5923,10 @@ msgstr ""
 #: commera/public/commera/assets/DiscountDetail-CN3b2ijn.js:3
 #: commera/shipping/doctype/shiprocket_shipping_settings/shiprocket_shipping_settings.py:444
 #: dashboard/src/components/discounts/DiscountTestCart.vue:109
-#: dashboard/src/components/home/StoreOverview.vue:189
+#: dashboard/src/components/home/StoreOverview.vue:190
 #: dashboard/src/components/order/OrderRail.vue:244
 #: dashboard/src/components/order/OrderRail.vue:245
-#: dashboard/src/pages/CustomerDetail.vue:129
+#: dashboard/src/pages/CustomerDetail.vue:135
 #: dashboard/src/pages/Customers.vue:108 dashboard/src/pages/Orders.vue:43
 #: dashboard/src/pages/Orders.vue:94
 msgid "Customer"
@@ -5940,6 +5945,8 @@ msgstr ""
 
 #. Label of a Link field in DocType 'Commera Discount Customer Group'
 #: commera/discounts/doctype/commera_discount_customer_group/commera_discount_customer_group.json:13
+#: dashboard/src/components/customer/CustomerGroup.vue:40
+#: dashboard/src/components/customer/CustomerPanel.vue:42
 msgid "Customer Group"
 msgstr ""
 
@@ -6000,7 +6007,7 @@ msgstr ""
 msgid "Customer since {0}"
 msgstr ""
 
-#: commera/api/admin/customers.py:432
+#: commera/api/admin/customers.py:433
 #, python-brace-format
 msgid "Customer {0} not found"
 msgstr ""
@@ -6129,8 +6136,8 @@ msgstr ""
 msgid "Dead stock at selling price"
 msgstr ""
 
-#: dashboard/src/components/customer/CustomerB2BCard.vue:97
-#: dashboard/src/components/customer/CustomerB2BCard.vue:151
+#: dashboard/src/components/customer/CustomerB2BCard.vue:103
+#: dashboard/src/components/customer/CustomerB2BCard.vue:157
 msgid "Decline"
 msgstr ""
 
@@ -6142,12 +6149,12 @@ msgstr ""
 msgid "Decline request"
 msgstr ""
 
-#: dashboard/src/components/customer/CustomerB2BCard.vue:95
+#: dashboard/src/components/customer/CustomerB2BCard.vue:101
 msgid "Decline this request?"
 msgstr ""
 
 #: commera/themes/commera_standard/components/macros/quote_status.html:6
-#: dashboard/src/components/customer/CustomerB2BCard.vue:50
+#: dashboard/src/components/customer/CustomerB2BCard.vue:56
 #: dashboard/src/data/format.js:120
 msgid "Declined"
 msgstr ""
@@ -6222,7 +6229,7 @@ msgid "Default Wholesale Price List"
 msgstr ""
 
 #: commera/themes/commera_standard/components/address_card.html:15
-#: dashboard/src/components/customer/CustomerPanel.vue:32
+#: dashboard/src/components/customer/CustomerPanel.vue:34
 msgid "Default address"
 msgstr ""
 
@@ -6238,8 +6245,8 @@ msgstr ""
 msgid "Default language {0} is not published. Choose a published default language."
 msgstr ""
 
-#: dashboard/src/components/settings/B2BSettings.vue:91
 #: dashboard/src/components/settings/B2BSettings.vue:101
+#: dashboard/src/components/settings/B2BSettings.vue:111
 msgid "Default price list"
 msgstr ""
 
@@ -6425,7 +6432,7 @@ msgstr ""
 msgid "Delivery Not Available"
 msgstr ""
 
-#: commera/cart_charges.py:651 commera/checkout/payments.py:417
+#: commera/cart_charges.py:668 commera/checkout/payments.py:417
 msgid "Delivery Option Changed"
 msgstr ""
 
@@ -6501,7 +6508,7 @@ msgstr ""
 msgid "Delivery option {0} cannot be priced for this order. Set a Backup Charge on it, or a band on the store's Shipping Rule that covers this cart."
 msgstr ""
 
-#: commera/cart_charges.py:775
+#: commera/cart_charges.py:792
 #, python-brace-format
 msgid "Delivery option {0} is not available for this address."
 msgstr ""
@@ -6521,7 +6528,7 @@ msgstr ""
 msgid "Delivery time"
 msgstr ""
 
-#: dashboard/src/pages/QuoteDetail.vue:577
+#: dashboard/src/pages/QuoteDetail.vue:579
 msgid "Delivery timeline, volume terms, or packaging details"
 msgstr ""
 
@@ -6667,7 +6674,7 @@ msgstr ""
 #: dashboard/src/pages/DiscountDetail.vue:194
 #: dashboard/src/pages/ProductDetail.vue:227
 #: dashboard/src/pages/ProductDetail.vue:481
-#: dashboard/src/pages/QuoteDetail.vue:637
+#: dashboard/src/pages/QuoteDetail.vue:639
 #: dashboard/src/pages/storefront/PageDetail.vue:312
 #: dashboard/src/pages/storefront/PageDetail.vue:615
 #: dashboard/src/pages/storefront/PageDetail.vue:910
@@ -6698,7 +6705,7 @@ msgstr ""
 
 #: dashboard/src/pages/DiscountDetail.vue:110
 #: dashboard/src/pages/ProductDetail.vue:225
-#: dashboard/src/pages/QuoteDetail.vue:634
+#: dashboard/src/pages/QuoteDetail.vue:636
 #: dashboard/src/pages/storefront/PageDetail.vue:310
 msgid "Discard unsaved changes?"
 msgstr ""
@@ -6729,7 +6736,7 @@ msgstr ""
 #: commera/www/account/orders/detail.html:105
 #: dashboard/src/components/discounts/DiscountTestCart.vue:186
 #: dashboard/src/components/order/OrderRail.vue:106
-#: dashboard/src/pages/CustomerDetail.vue:370
+#: dashboard/src/pages/CustomerDetail.vue:378
 #: dashboard/src/pages/Discounts.vue:65
 #: dashboard/src/pages/analytics/Revenue.vue:148
 msgid "Discount"
@@ -6830,7 +6837,7 @@ msgstr ""
 msgid "Discounts given"
 msgstr ""
 
-#: dashboard/src/pages/CustomerDetail.vue:358
+#: dashboard/src/pages/CustomerDetail.vue:366
 msgid "Discounts used"
 msgstr ""
 
@@ -6838,7 +6845,7 @@ msgstr ""
 msgid "Discover"
 msgstr ""
 
-#: commera/public/commera/assets/Home-B_COaL2Q.js:1
+#: commera/public/commera/assets/Home-DLAr78KP.js:1
 #: dashboard/src/components/home/TaskCard.vue:15
 #: dashboard/src/components/home/TaskCard.vue:20
 msgid "Dismiss card"
@@ -6925,8 +6932,8 @@ msgstr ""
 #. Option for the 'Status' (Select) field in DocType 'Commera Webhook Log'
 #: commera/commera_ecommerce/doctype/commera_event_delivery/commera_event_delivery.json:40
 #: commera/commera_ecommerce/doctype/commera_webhook_log/commera_webhook_log.json:81
-#: commera/public/commera/assets/Translations-ByYqNbKs.js:1
-#: commera/public/commera/assets/useResourceList-C5UMcDnp.js:1
+#: commera/public/commera/assets/Translations-PMyqFNvY.js:1
+#: commera/public/commera/assets/useResourceList-DuiSN_J5.js:1
 #: dashboard/src/components/BulkBar.vue:52
 #: dashboard/src/components/translations/TranslationCounts.vue:15
 msgid "Done"
@@ -6967,11 +6974,11 @@ msgstr ""
 msgid "Draft kept"
 msgstr ""
 
-#: dashboard/src/pages/QuoteDetail.vue:208
+#: dashboard/src/pages/QuoteDetail.vue:210
 msgid "Draft revision created"
 msgstr ""
 
-#: dashboard/src/pages/QuoteDetail.vue:197
+#: dashboard/src/pages/QuoteDetail.vue:199
 #: dashboard/src/pages/storefront/ThemeLayoutEditor.vue:172
 #: dashboard/src/pages/storefront/ThemeLayoutEditor.vue:262
 msgid "Draft saved"
@@ -7091,7 +7098,7 @@ msgstr ""
 msgid "Each item selection must name an order line."
 msgstr ""
 
-#: commera/b2b/quotes.py:193
+#: commera/b2b/quotes.py:210
 msgid "Each line needs a valid item and whole quantity of at least 1."
 msgstr ""
 
@@ -7261,7 +7268,7 @@ msgstr ""
 msgid "Editing"
 msgstr ""
 
-#: commera/frappe15.py:597
+#: commera/frappe15.py:609
 msgid "Either key, IP flag, or User flag is required."
 msgstr ""
 
@@ -7309,12 +7316,12 @@ msgstr ""
 msgid "Email With The Card"
 msgstr ""
 
-#: commera/themes/commera_standard/components/auth_form.html:21
+#: commera/themes/commera_standard/components/auth_form.html:25
 #: commera/themes/commera_standard/pages/track_order.html:9
 msgid "Email address"
 msgstr ""
 
-#: dashboard/src/pages/CustomerDetail.vue:132
+#: dashboard/src/pages/CustomerDetail.vue:138
 #: dashboard/src/pages/OrderDetail.vue:149
 msgid "Email customer"
 msgstr ""
@@ -7337,7 +7344,7 @@ msgstr ""
 
 #: dashboard/src/components/customer/CustomerContact.vue:19
 #: dashboard/src/components/order/OrderRail.vue:266
-#: dashboard/src/pages/CustomerDetail.vue:252
+#: dashboard/src/pages/CustomerDetail.vue:258
 #, python-brace-format
 msgid "Email {0}"
 msgstr ""
@@ -7452,8 +7459,8 @@ msgstr ""
 msgid "Enable taxes"
 msgstr ""
 
-#: dashboard/src/components/settings/B2BSettings.vue:71
-#: dashboard/src/components/settings/B2BSettings.vue:76
+#: dashboard/src/components/settings/B2BSettings.vue:80
+#: dashboard/src/components/settings/B2BSettings.vue:85
 msgid "Enable wholesale"
 msgstr ""
 
@@ -7560,7 +7567,7 @@ msgstr ""
 msgid "Enter a URL for this link."
 msgstr ""
 
-#: commera/api/storefront/wholesale.py:31
+#: commera/api/storefront/wholesale.py:32
 msgid "Enter a business name of up to 140 characters and notes of up to 2,000 characters."
 msgstr ""
 
@@ -7593,7 +7600,7 @@ msgstr ""
 msgid "Enter a non-negative delivery charge."
 msgstr ""
 
-#: commera/api/admin/delivery_options.py:184
+#: commera/api/admin/delivery_options.py:183
 msgid "Enter a non-negative subtotal and weight."
 msgstr ""
 
@@ -7618,7 +7625,8 @@ msgstr ""
 msgid "Enter a product title"
 msgstr ""
 
-#: commera/b2b/quotes.py:1045 commera/checkout/payments.py:337
+#: commera/b2b/quotes.py:1098 commera/checkout/payments.py:337
+#: commera/public/themes/commera_standard/scripts/storefront.js:2547
 msgid "Enter a purchase order number before placing your order."
 msgstr ""
 
@@ -7652,6 +7660,10 @@ msgstr ""
 msgid "Enter a tracking ID."
 msgstr ""
 
+#: commera/b2b/quotes.py:884
+msgid "Enter a unit price above zero for every line."
+msgstr ""
+
 #: commera/taxes/tax_ids.py:30
 #: dashboard/src/components/onboarding/steps/StepStore.vue:338
 #: dashboard/src/components/settings/IndiaGstSettings.vue:139
@@ -7679,7 +7691,7 @@ msgstr ""
 msgid "Enter a whole number."
 msgstr ""
 
-#: commera/b2b/quotes.py:823
+#: commera/b2b/quotes.py:852
 msgid "Enter a whole quantity of at least 1."
 msgstr ""
 
@@ -7730,11 +7742,19 @@ msgstr ""
 msgid "Enter your GSTIN to register for GST."
 msgstr ""
 
+#: commera/public/themes/commera_standard/scripts/storefront.js:2541
+msgid "Enter your M-Pesa phone number to continue."
+msgstr ""
+
 #: commera/vendor/bwh_payments_core/connectors/mpesa/gateway.py:348
 msgid "Enter your M-Pesa phone number."
 msgstr ""
 
-#: commera/api/storefront/wholesale.py:58 commera/sdk/checkout.py:244
+#: commera/public/themes/commera_standard/scripts/storefront.js:1904
+msgid "Enter your PO number."
+msgstr ""
+
+#: commera/api/storefront/wholesale.py:59 commera/sdk/checkout.py:244
 #: commera/sdk/checkout.py:365
 msgid "Enter your address first."
 msgstr ""
@@ -7800,7 +7820,7 @@ msgid "Estimated refund:"
 msgstr ""
 
 #: commera/themes/commera_standard/pages/account/quotes/detail.html:243
-#: dashboard/src/pages/QuoteDetail.vue:523
+#: dashboard/src/pages/QuoteDetail.vue:525
 msgid "Estimated total"
 msgstr ""
 
@@ -7902,7 +7922,7 @@ msgstr ""
 msgid "Every size of this product reads as Low stock on the Stock screen at or below this number. Nobody is notified."
 msgstr ""
 
-#: commera/api/admin/analytics.py:104
+#: commera/api/admin/analytics.py:105
 msgid "Every tracking script needs a title and a snippet"
 msgstr ""
 
@@ -8156,7 +8176,7 @@ msgstr ""
 msgid "Fill in the address, city, state and PIN code."
 msgstr ""
 
-#: commera/api/admin/integrations.py:265
+#: commera/api/admin/integrations.py:270
 #, python-brace-format
 msgid "Fill in {0} before enabling {1}"
 msgstr ""
@@ -8259,7 +8279,7 @@ msgid "First level"
 msgstr ""
 
 #: commera/templates/macros/address_form.html:8
-#: commera/themes/commera_standard/components/auth_form.html:17
+#: commera/themes/commera_standard/components/auth_form.html:21
 #: commera/themes/commera_standard/components/macros/address_picker.html:143
 #: commera/themes/commera_standard/pages/account/profile.html:10
 #: commera/www/account/dashboard.html:14 commera/www/account/profile.html:15
@@ -8280,7 +8300,7 @@ msgstr ""
 msgid "First-party"
 msgstr ""
 
-#: commera/api/admin/onboarding.py:175
+#: commera/api/admin/onboarding.py:179
 msgid "Fiscal year start month must be between 1 and 12"
 msgstr ""
 
@@ -8550,7 +8570,7 @@ msgstr ""
 #: dashboard/src/components/discounts/BuyXGetYSection.vue:31
 #: dashboard/src/components/order/OrderRail.vue:113
 #: dashboard/src/data/deliveryOptions.js:92
-#: dashboard/src/pages/QuoteDetail.vue:502
+#: dashboard/src/pages/QuoteDetail.vue:504
 msgid "Free"
 msgstr ""
 
@@ -8642,7 +8662,7 @@ msgstr ""
 msgid "Full catalogue"
 msgstr ""
 
-#: commera/api/admin/onboarding.py:150
+#: commera/api/admin/onboarding.py:151
 msgid "Full name is required"
 msgstr ""
 
@@ -8977,7 +8997,7 @@ msgstr ""
 msgid "Gifts"
 msgstr ""
 
-#: dashboard/src/components/customer/CustomerB2BCard.vue:159
+#: dashboard/src/components/customer/CustomerB2BCard.vue:165
 msgid "Give access"
 msgstr ""
 
@@ -9432,7 +9452,7 @@ msgstr ""
 
 #. Option for the 'Page Type' (Select) field in DocType 'Shop Theme Builder
 #. Page'
-#: commera/builder_themes/editor.py:75
+#: commera/builder_themes/editor.py:77
 #: commera/shop_themes/doctype/shop_theme_builder_page/shop_theme_builder_page.json:18
 #: commera/shop_themes/section_titles.py:38
 #: commera/templates/components/breadcrumb.html:6
@@ -9512,6 +9532,10 @@ msgstr ""
 msgid "How shoppers check out."
 msgstr ""
 
+#: commera/themes/commera_standard/pages/account/orders/confirmation.html:87
+msgid "How to pay"
+msgstr ""
+
 #: dashboard/src/components/settings/GeneralSettings.vue:103
 msgid "How your storefront names itself, and how customers reach you."
 msgstr ""
@@ -9550,7 +9574,7 @@ msgstr ""
 msgid "If No Live Price"
 msgstr ""
 
-#: commera/themes/commera_standard/components/auth_form.html:28
+#: commera/themes/commera_standard/components/auth_form.html:32
 msgid "If an account exists for this email, we have sent it a code."
 msgstr ""
 
@@ -9575,7 +9599,7 @@ msgstr ""
 msgid "If this email has an account, we sent a code to it."
 msgstr ""
 
-#: commera/themes/commera_standard/pages/account/orders/confirmation.html:148
+#: commera/themes/commera_standard/pages/account/orders/confirmation.html:155
 msgid "If you checked out with an account, sign in to confirm it. Otherwise you can look the order up with its number and your email."
 msgstr ""
 
@@ -9933,7 +9957,7 @@ msgstr ""
 msgid "Install Frappe Builder on this site to design themes in it"
 msgstr ""
 
-#: dashboard/src/components/settings/IntegrationsPanel.vue:107
+#: dashboard/src/components/settings/IntegrationsPanel.vue:112
 msgid "Install a payments or delivery app to see it here."
 msgstr ""
 
@@ -10139,7 +10163,7 @@ msgstr ""
 #: commera/templates/partials/checkout/body.html:288
 #: dashboard/src/components/import/steps/ErpnextPickStep.vue:195
 #: dashboard/src/components/import/steps/ErpnextPickStep.vue:259
-#: dashboard/src/pages/Pricing.vue:62 dashboard/src/pages/QuoteDetail.vue:390
+#: dashboard/src/pages/Pricing.vue:62 dashboard/src/pages/QuoteDetail.vue:392
 msgid "Item"
 msgstr ""
 
@@ -10316,7 +10340,7 @@ msgstr ""
 msgid "Items can only be added to a package that is still being packed."
 msgstr ""
 
-#: commera/templates/emails/commera_abandoned_checkout.html:10
+#: commera/templates/emails/commera_abandoned_checkout.html:11
 msgid "Items in your cart"
 msgstr ""
 
@@ -10419,7 +10443,7 @@ msgstr ""
 msgid "Jump to"
 msgstr ""
 
-#: dashboard/src/components/customer/CustomerB2BCard.vue:92
+#: dashboard/src/components/customer/CustomerB2BCard.vue:98
 msgid "Keep access"
 msgstr ""
 
@@ -10435,7 +10459,7 @@ msgstr ""
 msgid "Keep at least one variant on sale. A product cannot sell with none."
 msgstr ""
 
-#: dashboard/src/pages/QuoteDetail.vue:636
+#: dashboard/src/pages/QuoteDetail.vue:638
 #: dashboard/src/utils/confirmLeave.js:10
 msgid "Keep editing"
 msgstr ""
@@ -10624,7 +10648,7 @@ msgid "Largest increase"
 msgstr ""
 
 #: dashboard/src/components/ReportHeader.vue:25
-#: dashboard/src/components/home/StoreOverview.vue:149
+#: dashboard/src/components/home/StoreOverview.vue:150
 msgid "Last 12 months"
 msgstr ""
 
@@ -10677,7 +10701,7 @@ msgid "Last edited"
 msgstr ""
 
 #: commera/templates/macros/address_form.html:16
-#: commera/themes/commera_standard/components/auth_form.html:18
+#: commera/themes/commera_standard/components/auth_form.html:22
 #: commera/themes/commera_standard/components/macros/address_picker.html:144
 #: commera/themes/commera_standard/pages/account/profile.html:11
 #: commera/www/account/dashboard.html:16 commera/www/account/profile.html:23
@@ -10685,7 +10709,7 @@ msgid "Last name"
 msgstr ""
 
 #: dashboard/src/pages/CustomerDetail.vue:98
-#: dashboard/src/pages/CustomerDetail.vue:435
+#: dashboard/src/pages/CustomerDetail.vue:444
 #: dashboard/src/pages/Customers.vue:142
 msgid "Last order"
 msgstr ""
@@ -10713,7 +10737,7 @@ msgstr ""
 msgid "Last tried with {0}."
 msgstr ""
 
-#: dashboard/src/pages/CustomerDetail.vue:268
+#: dashboard/src/pages/CustomerDetail.vue:275
 #, python-brace-format
 msgid "Last {0} months"
 msgstr ""
@@ -10934,7 +10958,7 @@ msgstr ""
 msgid "Lipsticks"
 msgstr ""
 
-#: dashboard/src/pages/QuoteDetail.vue:404
+#: dashboard/src/pages/QuoteDetail.vue:406
 #, python-brace-format
 msgid "List {0}"
 msgstr ""
@@ -10947,7 +10971,7 @@ msgstr ""
 msgid "Listed under Collections"
 msgstr ""
 
-#: commera/builder_themes/editor.py:75
+#: commera/builder_themes/editor.py:77
 msgid "Listing"
 msgstr ""
 
@@ -10957,7 +10981,7 @@ msgstr ""
 
 #. Option for the 'Mode' (Select) field in DocType 'Stripe Gateway Settings'
 #: commera/commera_payment_gateways/doctype/stripe_gateway_settings/stripe_gateway_settings.json:71
-#: commera/public/commera/assets/Home-B_COaL2Q.js:1
+#: commera/public/commera/assets/Home-DLAr78KP.js:1
 #: dashboard/src/components/VariantEditor.vue:607
 #: dashboard/src/components/home/StorefrontPreview.vue:88
 #: dashboard/src/components/settings/IntegrationCard.vue:30
@@ -11016,7 +11040,7 @@ msgstr ""
 msgid "Loading your items…"
 msgstr ""
 
-#: commera/public/commera/assets/app-hdqrJpiO.js:146 dashboard/src/App.vue:77
+#: commera/public/commera/assets/app-BZNm5boI.js:146 dashboard/src/App.vue:77
 #: dashboard/src/components/import/ImportDialog.vue:102
 msgid "Loading…"
 msgstr ""
@@ -11050,8 +11074,8 @@ msgstr ""
 
 #: commera/templates/emails/commera_account_exists.html:8
 #: commera/themes/commera_standard/components/auth_form.html:8
-#: commera/themes/commera_standard/components/auth_form.html:36
-#: commera/themes/commera_standard/components/auth_form.html:52
+#: commera/themes/commera_standard/components/auth_form.html:40
+#: commera/themes/commera_standard/components/auth_form.html:56
 #: commera/themes/commera_standard/components/auth_modal.html:6
 #: commera/themes/commera_standard/pages/account/login.py:16
 msgid "Log in"
@@ -11223,7 +11247,7 @@ msgstr ""
 msgid "M-Pesa only supports whole-shilling totals. Enable rounded totals for this store or choose another payment method."
 msgstr ""
 
-#: commera/themes/commera_standard/pages/account/orders/confirmation.html:122
+#: commera/themes/commera_standard/pages/account/orders/confirmation.html:129
 #: commera/themes/commera_standard/pages/account/quotes/detail.html:329
 #: commera/themes/commera_standard/pages/cart/checkout.html:215
 msgid "M-Pesa phone number"
@@ -11288,11 +11312,11 @@ msgstr ""
 msgid "Made from the name when empty."
 msgstr ""
 
-#: commera/api/admin/theme.py:78
+#: commera/api/admin/theme.py:79
 msgid "Made on this site"
 msgstr ""
 
-#: commera/public/commera/assets/OnboardingFlow-BaAU2-ll.js:1
+#: commera/public/commera/assets/OnboardingFlow-X22wl9IB.js:1
 #: dashboard/src/components/onboarding/StoreCanvas.vue:132
 msgid "Made with care."
 msgstr ""
@@ -11573,7 +11597,7 @@ msgid "Menu type updated"
 msgstr ""
 
 #. Label of a Section Break field in DocType 'Shop Theme Settings'
-#: commera/api/admin/theme.py:203
+#: commera/api/admin/theme.py:204
 #: commera/shop_themes/doctype/shop_theme_settings/shop_theme_settings.json:33
 #: dashboard/src/data/translationStatus.js:21 dashboard/src/ia/navItems.js:46
 #: dashboard/src/pages/storefront/Navigation.vue:73
@@ -11695,7 +11719,7 @@ msgstr ""
 msgid "Missing Tax ID"
 msgstr ""
 
-#: dashboard/src/components/home/StoreOverview.vue:86
+#: dashboard/src/components/home/StoreOverview.vue:87
 msgid "Missing a size before it can publish"
 msgstr ""
 
@@ -11768,15 +11792,15 @@ msgstr ""
 msgid "More"
 msgstr ""
 
-#: commera/public/commera/assets/PluginPage-9J5_WXSv.js:1
+#: commera/public/commera/assets/PluginPage-57QdUIkn.js:1
 #: dashboard/src/components/PluginPageFrame.vue:95
 #: dashboard/src/components/settings/markets/MarketEditor.vue:88
 #: dashboard/src/components/settings/webhooks/WebhookDetail.vue:195
-#: dashboard/src/pages/CustomerDetail.vue:223
+#: dashboard/src/pages/CustomerDetail.vue:229
 #: dashboard/src/pages/DiscountDetail.vue:191
 #: dashboard/src/pages/OrderDetail.vue:598
 #: dashboard/src/pages/ProductDetail.vue:475
-#: dashboard/src/pages/QuoteDetail.vue:298
+#: dashboard/src/pages/QuoteDetail.vue:300
 #: dashboard/src/pages/storefront/PageDetail.vue:597
 msgid "More actions"
 msgstr ""
@@ -11806,7 +11830,7 @@ msgstr ""
 msgid "Most Units per Cart Line"
 msgstr ""
 
-#: dashboard/src/pages/CustomerDetail.vue:320
+#: dashboard/src/pages/CustomerDetail.vue:327
 msgid "Most bought"
 msgstr ""
 
@@ -11916,7 +11940,7 @@ msgstr ""
 msgid "Must be lower than the price."
 msgstr ""
 
-#: commera/account_menu.py:185
+#: commera/account_menu.py:189
 #: commera/templates/components/user_dashboard_sidebar.html:4
 #: commera/templates/includes/footer.html:51 commera/www/account/address.py:21
 #: commera/www/account/dashboard.py:20 commera/www/account/orders/detail.py:44
@@ -11929,8 +11953,8 @@ msgstr ""
 msgid "My account"
 msgstr ""
 
-#: commera/themes/commera_standard/pages/account/orders/confirmation.html:140
-#: commera/themes/commera_standard/pages/account/orders/confirmation.html:156
+#: commera/themes/commera_standard/pages/account/orders/confirmation.html:147
+#: commera/themes/commera_standard/pages/account/orders/confirmation.html:163
 #: commera/www/account/orders/confirmation.html:23
 #: commera/www/account/orders/confirmation.html:46
 msgid "My orders"
@@ -11989,7 +12013,7 @@ msgstr ""
 msgid "Need to change something? Write to us and quote the order number."
 msgstr ""
 
-#: commera/themes/commera_standard/pages/cart/cart.html:58
+#: commera/themes/commera_standard/pages/cart/cart.html:59
 #: dashboard/src/components/quote/QuoteRail.vue:60
 msgid "Needed by"
 msgstr ""
@@ -12003,7 +12027,7 @@ msgstr ""
 msgid "Needs an address, so hidden at checkout"
 msgstr ""
 
-#: dashboard/src/components/home/StoreOverview.vue:127
+#: dashboard/src/components/home/StoreOverview.vue:128
 msgid "Needs attention"
 msgstr ""
 
@@ -12106,7 +12130,7 @@ msgstr ""
 msgid "New discount"
 msgstr ""
 
-#: commera/themes/commera_standard/components/auth_form.html:51
+#: commera/themes/commera_standard/components/auth_form.html:55
 msgid "New here?"
 msgstr ""
 
@@ -12144,7 +12168,7 @@ msgstr ""
 msgid "New shopper"
 msgstr ""
 
-#: commera/public/commera/assets/Home-B_COaL2Q.js:1
+#: commera/public/commera/assets/Home-DLAr78KP.js:1
 #: dashboard/src/components/home/TaskList.vue:59
 #: dashboard/src/components/home/TaskListSkeleton.vue:33
 msgid "New suggestions show up here as your store grows."
@@ -12286,7 +12310,7 @@ msgstr ""
 msgid "No accepted quotes yet"
 msgstr ""
 
-#: dashboard/src/components/customer/CustomerPanel.vue:34
+#: dashboard/src/components/customer/CustomerPanel.vue:36
 msgid "No address on file."
 msgstr ""
 
@@ -12380,7 +12404,7 @@ msgstr ""
 msgid "No comments or changes yet."
 msgstr ""
 
-#: dashboard/src/pages/CustomerDetail.vue:405
+#: dashboard/src/pages/CustomerDetail.vue:413
 msgid "No comments or emails yet."
 msgstr ""
 
@@ -12448,7 +12472,7 @@ msgstr ""
 msgid "No discounts match"
 msgstr ""
 
-#: dashboard/src/pages/Discounts.vue:132
+#: dashboard/src/pages/Discounts.vue:135
 msgid "No discounts yet"
 msgstr ""
 
@@ -12493,7 +12517,7 @@ msgstr ""
 msgid "No info pages yet"
 msgstr ""
 
-#: dashboard/src/components/settings/IntegrationsPanel.vue:106
+#: dashboard/src/components/settings/IntegrationsPanel.vue:111
 msgid "No integrations available"
 msgstr ""
 
@@ -12640,7 +12664,7 @@ msgstr ""
 #: commera/themes/commera_standard/pages/account/orders/index.html:120
 #: dashboard/src/components/customer/customerView.js:16
 #: dashboard/src/components/customer/customerView.js:62
-#: dashboard/src/components/home/StoreOverview.vue:231
+#: dashboard/src/components/home/StoreOverview.vue:232
 #: dashboard/src/pages/Customers.vue:20 dashboard/src/pages/Orders.vue:184
 msgid "No orders yet"
 msgstr ""
@@ -12823,7 +12847,7 @@ msgstr ""
 msgid "No products yet."
 msgstr ""
 
-#: commera/api/admin/integrations.py:363
+#: commera/api/admin/integrations.py:385
 #, python-brace-format
 msgid "No provider setting links to {0}."
 msgstr ""
@@ -12874,7 +12898,7 @@ msgstr ""
 msgid "No revenue in this period"
 msgstr ""
 
-#: dashboard/src/components/home/StoreOverview.vue:163
+#: dashboard/src/components/home/StoreOverview.vue:164
 msgid "No revenue yet"
 msgstr ""
 
@@ -12912,7 +12936,7 @@ msgstr ""
 msgid "No sales pace yet"
 msgstr ""
 
-#: dashboard/src/components/home/StoreOverview.vue:281
+#: dashboard/src/components/home/StoreOverview.vue:282
 msgid "No sales yet"
 msgstr ""
 
@@ -13082,7 +13106,7 @@ msgstr ""
 msgid "Not Paid"
 msgstr ""
 
-#: commera/frappe15.py:406 commera/order_export.py:25
+#: commera/frappe15.py:418 commera/order_export.py:25
 msgid "Not Permitted"
 msgstr ""
 
@@ -13102,7 +13126,7 @@ msgstr ""
 msgid "Not an advanced setting: {0}"
 msgstr ""
 
-#: commera/api/admin/analytics.py:127
+#: commera/api/admin/analytics.py:128
 #, python-brace-format
 msgid "Not an analytics secret: {0}"
 msgstr ""
@@ -13234,7 +13258,7 @@ msgstr ""
 msgid "Not yet"
 msgstr ""
 
-#: commera/themes/commera_standard/pages/cart/cart.html:62
+#: commera/themes/commera_standard/pages/cart/cart.html:63
 #: dashboard/src/components/customer/CustomerNote.vue:80
 #: dashboard/src/components/order/HoldDialog.vue:37
 msgid "Note"
@@ -13248,7 +13272,7 @@ msgstr ""
 msgid "Note from seller"
 msgstr ""
 
-#: dashboard/src/pages/QuoteDetail.vue:572
+#: dashboard/src/pages/QuoteDetail.vue:574
 msgid "Note to buyer"
 msgstr ""
 
@@ -13340,7 +13364,7 @@ msgstr ""
 msgid "Nothing to ship"
 msgstr ""
 
-#: commera/public/commera/assets/Translations-ByYqNbKs.js:1
+#: commera/public/commera/assets/Translations-PMyqFNvY.js:1
 #: dashboard/src/components/translations/TranslationCounts.vue:12
 msgid "Nothing to translate"
 msgstr ""
@@ -13737,11 +13761,11 @@ msgstr ""
 msgid "Only a queued or failed payment webhook can be retried"
 msgstr ""
 
-#: commera/b2b/quotes.py:924
+#: commera/b2b/quotes.py:977
 msgid "Only a sent or expired quote without an order can be revised."
 msgstr ""
 
-#: commera/b2b/quotes.py:984
+#: commera/b2b/quotes.py:1037
 msgid "Only a sent quote can be paid."
 msgstr ""
 
@@ -13788,7 +13812,7 @@ msgstr ""
 msgid "Only if your Telr store authorises and captures in one step."
 msgstr ""
 
-#: commera/b2b/quotes.py:813
+#: commera/b2b/quotes.py:842
 msgid "Only open quote requests can be edited. Revise a sent quote instead."
 msgstr ""
 
@@ -13865,7 +13889,7 @@ msgstr ""
 msgid "Open Lists On Items In Stock"
 msgstr ""
 
-#: dashboard/src/components/home/StoreOverview.vue:87
+#: dashboard/src/components/home/StoreOverview.vue:88
 msgid "Open catalogue"
 msgstr ""
 
@@ -13874,7 +13898,7 @@ msgid "Open domains"
 msgstr ""
 
 #: dashboard/src/components/order/PackageCard.vue:142
-#: dashboard/src/pages/CustomerDetail.vue:146
+#: dashboard/src/pages/CustomerDetail.vue:152
 #: dashboard/src/pages/OrderDetail.vue:182
 #: dashboard/src/pages/ProductDetail.vue:357
 msgid "Open in ERPNext"
@@ -13938,7 +13962,7 @@ msgstr ""
 
 #: commera/public/js/extends/ecommerce_tab.js:1195
 #: dashboard/src/components/import/NotPublishedList.vue:33
-#: dashboard/src/pages/QuoteDetail.vue:335
+#: dashboard/src/pages/QuoteDetail.vue:337
 #, python-brace-format
 msgid "Open {0}"
 msgstr ""
@@ -14021,7 +14045,7 @@ msgstr ""
 #: commera/commera_ecommerce/page/ecommerce_analytics/ecommerce_analytics.js:1403
 #: commera/templates/print/credit_note.html:18
 #: commera/templates/print/tax_invoice.html:17
-#: dashboard/src/components/home/StoreOverview.vue:187
+#: dashboard/src/components/home/StoreOverview.vue:188
 #: dashboard/src/components/order/LabelDialog.vue:164
 #: dashboard/src/components/order/LabelDialog.vue:228
 #: dashboard/src/components/quote/QuoteRail.vue:68
@@ -14068,7 +14092,7 @@ msgstr ""
 msgid "Order Total (Company Currency)"
 msgstr ""
 
-#: commera/b2b/quotes.py:1063 commera/checkout/payments.py:436
+#: commera/b2b/quotes.py:1116 commera/checkout/payments.py:436
 #: commera/checkout_state.py:452
 msgid "Order Total Changed"
 msgstr ""
@@ -14162,7 +14186,7 @@ msgstr ""
 msgid "Order not found"
 msgstr ""
 
-#: commera/themes/commera_standard/pages/account/orders/confirmation.html:99
+#: commera/themes/commera_standard/pages/account/orders/confirmation.html:106
 msgid "Order not placed"
 msgstr ""
 
@@ -14235,11 +14259,12 @@ msgstr ""
 msgid "Order value"
 msgstr ""
 
+#: commera/themes/commera_standard/pages/account/orders/confirmation.html:89
 #: commera/themes/commera_standard/pages/account/orders/detail.html:122
 msgid "Order with payment slip"
 msgstr ""
 
-#: commera/commera_b2b/offline.py:230
+#: commera/commera_b2b/offline.py:240
 #: commera/shipping/doctype/shiprocket_shipping_settings/shiprocket_shipping_settings.py:433
 #: commera/shop_themes/orders_view.py:547
 #: commera/templates/emails/commera_order_cancelled.html:4
@@ -14270,7 +14295,7 @@ msgid "Order {0} is priced in {1} but the payment was collected in {2}. The orde
 msgstr ""
 
 #: commera/order_export.py:27 commera/orders/lifecycle.py:443
-#: commera/sdk/account.py:204 commera/sdk/orders.py:30
+#: commera/sdk/account.py:206 commera/sdk/orders.py:30
 #, python-brace-format
 msgid "Order {0} not found"
 msgstr ""
@@ -14346,7 +14371,7 @@ msgstr ""
 msgid "Orders are not taken online. Send us a request and we will come back with a quote."
 msgstr ""
 
-#: commera/guest_gates.py:311
+#: commera/guest_gates.py:317
 msgid "Orders are not taken online: send a quote request."
 msgstr ""
 
@@ -14555,14 +14580,14 @@ msgid "PO box"
 msgstr ""
 
 #: commera/themes/commera_standard/pages/account/quotes/detail.html:352
-#: commera/themes/commera_standard/pages/cart/cart.html:54
+#: commera/themes/commera_standard/pages/cart/cart.html:55
 #: commera/themes/commera_standard/pages/cart/checkout.html:220
 #: dashboard/src/components/quote/QuoteRail.vue:64
-#: dashboard/src/components/settings/B2BSettings.vue:127
+#: dashboard/src/components/settings/B2BSettings.vue:143
 msgid "PO number"
 msgstr ""
 
-#: commera/themes/commera_standard/components/macros/quote_status.html:15
+#: commera/themes/commera_standard/components/macros/quote_status.html:16
 #: dashboard/src/pages/OrderDetail.vue:119
 #, python-brace-format
 msgid "PO {0}"
@@ -14917,7 +14942,7 @@ msgid "Partly shipped"
 msgstr ""
 
 #. Label of a Password field in DocType 'Shiprocket Shipping Settings'
-#: commera/public/commera/assets/OnboardingFlow-BaAU2-ll.js:1
+#: commera/public/commera/assets/OnboardingFlow-X22wl9IB.js:1
 #: commera/shipping/doctype/shiprocket_shipping_settings/shiprocket_shipping_settings.json:65
 #: dashboard/src/components/onboarding/steps/StepYou.vue:27
 msgid "Password"
@@ -15029,7 +15054,7 @@ msgstr ""
 #: commera/themes/commera_standard/pages/cart/checkout.html:202
 #: dashboard/src/components/discounts/ConditionsSections.vue:97
 #: dashboard/src/components/discounts/DiscountTestCart.vue:116
-#: dashboard/src/components/home/StoreOverview.vue:190
+#: dashboard/src/components/home/StoreOverview.vue:191
 #: dashboard/src/components/order/OrderRail.vue:76
 #: dashboard/src/pages/Orders.vue:99
 msgid "Payment"
@@ -15101,7 +15126,7 @@ msgstr ""
 msgid "Payment method"
 msgstr ""
 
-#: commera/themes/commera_standard/pages/account/orders/confirmation.html:99
+#: commera/themes/commera_standard/pages/account/orders/confirmation.html:106
 msgid "Payment not completed"
 msgstr ""
 
@@ -15110,13 +15135,13 @@ msgid "Payment not found"
 msgstr ""
 
 #: commera/orders/payments.py:446 commera/shop_themes/orders_view.py:382
-#: commera/themes/commera_standard/pages/account/orders/confirmation.html:99
+#: commera/themes/commera_standard/pages/account/orders/confirmation.html:106
 #: dashboard/src/data/format.js:91
 msgid "Payment pending"
 msgstr ""
 
 #: commera/public/js/extends/payment_request.js:14
-#: commera/themes/commera_standard/pages/account/orders/confirmation.html:93
+#: commera/themes/commera_standard/pages/account/orders/confirmation.html:100
 msgid "Payment received"
 msgstr ""
 
@@ -15156,7 +15181,7 @@ msgstr ""
 #. Option for the 'Status' (Select) field in DocType 'Gateway Refund'
 #: commera/commera_payment_gateways/doctype/gateway_payment_request/gateway_payment_request.json:62
 #: commera/commera_payment_gateways/doctype/gateway_refund/gateway_refund.json:41
-#: dashboard/src/components/customer/CustomerB2BCard.vue:48
+#: dashboard/src/components/customer/CustomerB2BCard.vue:54
 msgid "Pending"
 msgstr ""
 
@@ -15277,7 +15302,7 @@ msgstr ""
 msgid "Pick a price list"
 msgstr ""
 
-#: dashboard/src/components/customer/CustomerB2BCard.vue:187
+#: dashboard/src/components/customer/CustomerB2BCard.vue:193
 msgid "Pick a price list to approve."
 msgstr ""
 
@@ -15356,7 +15381,7 @@ msgstr ""
 msgid "Pick the column that holds it in the list next to that column."
 msgstr ""
 
-#: commera/onboarding.py:194
+#: commera/onboarding.py:195
 #: dashboard/src/components/onboarding/steps/StepStore.vue:272
 msgid "Pick the company your store sells for"
 msgstr ""
@@ -15369,11 +15394,11 @@ msgstr ""
 msgid "Pick the items to bring in"
 msgstr ""
 
-#: commera/onboarding.py:256
+#: commera/onboarding.py:257
 msgid "Pick the price list your store sells at"
 msgstr ""
 
-#: commera/api/admin/shipping_rates.py:172
+#: commera/api/admin/shipping_rates.py:174
 #: dashboard/src/components/settings/ShippingRuleRowConfig.vue:60
 msgid "Pick the service this row prices."
 msgstr ""
@@ -15495,7 +15520,7 @@ msgstr ""
 msgid "Place a test order first"
 msgstr ""
 
-#: commera/api/admin/customer_emails.py:97
+#: commera/api/admin/customer_emails.py:104
 msgid "Place a test order on your store first. This email shows an order."
 msgstr ""
 
@@ -15517,7 +15542,7 @@ msgid "Place this order?"
 msgstr ""
 
 #: commera/orders/lifecycle.py:105 commera/shop_themes/orders_view.py:675
-#: dashboard/src/components/home/StoreOverview.vue:188
+#: dashboard/src/components/home/StoreOverview.vue:189
 msgid "Placed"
 msgstr ""
 
@@ -15613,7 +15638,7 @@ msgstr ""
 msgid "Please log in with your password."
 msgstr ""
 
-#: commera/b2b/quotes.py:1085 commera/checkout/payments.py:160
+#: commera/b2b/quotes.py:1138 commera/checkout/payments.py:160
 msgid "Please select a valid payment mode."
 msgstr ""
 
@@ -15670,7 +15695,7 @@ msgstr ""
 msgid "Please sign in to check out."
 msgstr ""
 
-#: commera/sdk/account.py:76
+#: commera/sdk/account.py:77
 msgid "Please sign in."
 msgstr ""
 
@@ -15687,7 +15712,7 @@ msgstr ""
 msgid "Plugin Fields"
 msgstr ""
 
-#: commera/api/admin/plugins.py:161
+#: commera/api/admin/plugins.py:162
 #, python-brace-format
 msgid "Plugin action {0} not found"
 msgstr ""
@@ -15702,7 +15727,7 @@ msgstr ""
 msgid "Plugins built for Commera show up here once they are installed on this site."
 msgstr ""
 
-#: commera/api/admin/plugins.py:140
+#: commera/api/admin/plugins.py:141
 #, python-brace-format
 msgid "Plugins can't extend {0} records"
 msgstr ""
@@ -15854,7 +15879,7 @@ msgstr ""
 msgid "Preview out of date. Your changes are kept."
 msgstr ""
 
-#: commera/public/commera/assets/Home-B_COaL2Q.js:1
+#: commera/public/commera/assets/Home-DLAr78KP.js:1
 #: dashboard/src/components/home/StorefrontPreview.vue:68
 msgid "Preview store"
 msgstr ""
@@ -15872,7 +15897,7 @@ msgstr ""
 msgid "Preview with {0}"
 msgstr ""
 
-#: commera/public/commera/assets/Home-B_COaL2Q.js:1
+#: commera/public/commera/assets/Home-DLAr78KP.js:1
 #: dashboard/src/components/home/StorefrontPreview.vue:30
 msgid "Preview your storefront"
 msgstr ""
@@ -15992,16 +16017,16 @@ msgstr ""
 msgid "Price is missing."
 msgstr ""
 
-#: dashboard/src/components/customer/CustomerB2BCard.vue:175
+#: dashboard/src/components/customer/CustomerB2BCard.vue:181
 #: dashboard/src/components/onboarding/steps/StepStore.vue:278
 msgid "Price list"
 msgstr ""
 
-#: dashboard/src/components/customer/CustomerB2BCard.vue:80
+#: dashboard/src/components/customer/CustomerB2BCard.vue:86
 msgid "Price list updated"
 msgstr ""
 
-#: commera/onboarding.py:266
+#: commera/onboarding.py:267
 #, python-brace-format
 msgid "Price list {0} already exists and is not an enabled selling list in {1}"
 msgstr ""
@@ -16197,7 +16222,7 @@ msgstr ""
 msgid "Priority"
 msgstr ""
 
-#: commera/public/commera/assets/Home-B_COaL2Q.js:1
+#: commera/public/commera/assets/Home-DLAr78KP.js:1
 #: dashboard/src/components/home/StorefrontPreview.vue:88
 msgid "Private"
 msgstr ""
@@ -16223,7 +16248,7 @@ msgstr ""
 #. Option for the 'Link Type' (Select) field in DocType 'Commera Menu'
 #. Label of a Link field in DocType 'Commera Menu'
 #. Label of a Link field in DocType 'Commera Wishlist Item'
-#: commera/builder_themes/editor.py:75 commera/builder_themes/editor.py:100
+#: commera/builder_themes/editor.py:77 commera/builder_themes/editor.py:102
 #: commera/commera_ecommerce/doctype/collection_product/collection_product.json:15
 #: commera/commera_ecommerce/doctype/commera_menu/commera_menu.json:85
 #: commera/commera_ecommerce/doctype/commera_menu/commera_menu.json:122
@@ -16790,9 +16815,9 @@ msgstr ""
 #: commera/templates/print/packing_slip.html:35
 #: commera/templates/print/tax_invoice.html:22
 #: commera/themes/commera_standard/pages/account/orders/detail.html:237
-#: dashboard/src/pages/QuoteDetail.vue:391
-#: dashboard/src/pages/QuoteDetail.vue:415
-#: dashboard/src/pages/QuoteDetail.vue:458
+#: dashboard/src/pages/QuoteDetail.vue:393
+#: dashboard/src/pages/QuoteDetail.vue:417
+#: dashboard/src/pages/QuoteDetail.vue:460
 msgid "Qty"
 msgstr ""
 
@@ -16818,7 +16843,7 @@ msgstr ""
 msgid "Quantity"
 msgstr ""
 
-#: dashboard/src/pages/QuoteDetail.vue:421
+#: dashboard/src/pages/QuoteDetail.vue:423
 #, python-brace-format
 msgid "Quantity for {0}"
 msgstr ""
@@ -16873,7 +16898,7 @@ msgstr ""
 msgid "Queued {0} variants…"
 msgstr ""
 
-#: commera/account_menu.py:130
+#: commera/account_menu.py:134
 msgid "Quick order"
 msgstr ""
 
@@ -16888,15 +16913,15 @@ msgstr ""
 msgid "Quote"
 msgstr ""
 
-#: dashboard/src/pages/QuoteDetail.vue:310
+#: dashboard/src/pages/QuoteDetail.vue:312
 msgid "Quote could not be loaded"
 msgstr ""
 
-#: dashboard/src/pages/QuoteDetail.vue:538
+#: dashboard/src/pages/QuoteDetail.vue:540
 msgid "Quote details"
 msgstr ""
 
-#: dashboard/src/pages/QuoteDetail.vue:373
+#: dashboard/src/pages/QuoteDetail.vue:375
 #, python-brace-format
 msgid "Quote expired on {0}"
 msgstr ""
@@ -16905,7 +16930,7 @@ msgstr ""
 msgid "Quote not available"
 msgstr ""
 
-#: commera/b2b/quotes.py:137
+#: commera/b2b/quotes.py:154
 #: commera/themes/commera_standard/pages/account/quotes/detail.py:13
 #: commera/themes/commera_standard/pages/account/quotes/detail.py:23
 msgid "Quote not found."
@@ -16917,11 +16942,15 @@ msgstr ""
 msgid "Quote ready"
 msgstr ""
 
-#: dashboard/src/pages/QuoteDetail.vue:221
+#: dashboard/src/pages/QuoteDetail.vue:223
 msgid "Quote request declined"
 msgstr ""
 
-#: dashboard/src/components/settings/B2BSettings.vue:45
+#: commera/account_menu.py:81
+#: commera/themes/commera_standard/pages/account/quotes/detail.html:14
+#: commera/themes/commera_standard/pages/account/quotes/index.html:28
+#: commera/themes/commera_standard/pages/account/quotes/index.py:9
+#: dashboard/src/components/settings/B2BSettings.vue:54
 msgid "Quote requests"
 msgstr ""
 
@@ -16929,7 +16958,7 @@ msgstr ""
 msgid "Quote requests are off"
 msgstr ""
 
-#: dashboard/src/pages/QuoteDetail.vue:203
+#: dashboard/src/pages/QuoteDetail.vue:205
 msgid "Quote sent to buyer"
 msgstr ""
 
@@ -16937,7 +16966,7 @@ msgstr ""
 msgid "Quote total"
 msgstr ""
 
-#: dashboard/src/pages/QuoteDetail.vue:221
+#: dashboard/src/pages/QuoteDetail.vue:223
 msgid "Quote withdrawn"
 msgstr ""
 
@@ -16953,14 +16982,10 @@ msgstr ""
 
 #: commera/templates/emails/commera_quote_ready.html:12
 #: commera/themes/commera_standard/pages/account/quotes/detail.html:175
-#: dashboard/src/pages/QuoteDetail.vue:380
+#: dashboard/src/pages/QuoteDetail.vue:382
 msgid "Quoted items"
 msgstr ""
 
-#: commera/account_menu.py:77
-#: commera/themes/commera_standard/pages/account/quotes/detail.html:14
-#: commera/themes/commera_standard/pages/account/quotes/index.html:28
-#: commera/themes/commera_standard/pages/account/quotes/index.py:9
 #: dashboard/src/ia/navItems.js:22 dashboard/src/pages/QuoteDetail.vue:122
 #: dashboard/src/pages/Quotes.vue:123
 msgid "Quotes"
@@ -17060,7 +17085,7 @@ msgstr ""
 msgid "Razorpay webhook signature does not match"
 msgstr ""
 
-#: dashboard/src/components/settings/IntegrationsPanel.vue:112
+#: dashboard/src/components/settings/IntegrationsPanel.vue:118
 #: dashboard/src/components/settings/ShippingSections.vue:265
 msgid "Read only. Your administrator changes these."
 msgstr ""
@@ -17102,7 +17127,7 @@ msgstr ""
 msgid "Reason"
 msgstr ""
 
-#: dashboard/src/pages/QuoteDetail.vue:626
+#: dashboard/src/pages/QuoteDetail.vue:628
 msgid "Reason (optional)"
 msgstr ""
 
@@ -17190,8 +17215,8 @@ msgstr ""
 msgid "Recent orders"
 msgstr ""
 
-#: dashboard/src/components/home/StoreOverview.vue:174
-#: dashboard/src/pages/CustomerDetail.vue:277
+#: dashboard/src/components/home/StoreOverview.vue:175
+#: dashboard/src/pages/CustomerDetail.vue:284
 msgid "Recent website orders"
 msgstr ""
 
@@ -17602,8 +17627,8 @@ msgstr ""
 msgid "Remove a language you no longer sell in to add another."
 msgstr ""
 
-#: dashboard/src/components/customer/CustomerB2BCard.vue:91
-#: dashboard/src/components/customer/CustomerB2BCard.vue:151
+#: dashboard/src/components/customer/CustomerB2BCard.vue:97
+#: dashboard/src/components/customer/CustomerB2BCard.vue:157
 msgid "Remove access"
 msgstr ""
 
@@ -17725,7 +17750,7 @@ msgstr ""
 msgid "Remove tier {0}"
 msgstr ""
 
-#: dashboard/src/components/customer/CustomerB2BCard.vue:89
+#: dashboard/src/components/customer/CustomerB2BCard.vue:95
 msgid "Remove wholesale access?"
 msgstr ""
 
@@ -17828,7 +17853,7 @@ msgstr ""
 msgid "Replaced"
 msgstr ""
 
-#: dashboard/src/pages/QuoteDetail.vue:330
+#: dashboard/src/pages/QuoteDetail.vue:332
 msgid "Replaced by a newer revision"
 msgstr ""
 
@@ -17923,7 +17948,7 @@ msgstr ""
 msgid "Request a quote"
 msgstr ""
 
-#: dashboard/src/components/customer/CustomerB2BCard.vue:102
+#: dashboard/src/components/customer/CustomerB2BCard.vue:108
 msgid "Request declined"
 msgstr ""
 
@@ -17951,7 +17976,7 @@ msgid "Requested"
 msgstr ""
 
 #: commera/themes/commera_standard/pages/account/quotes/detail.html:175
-#: dashboard/src/pages/QuoteDetail.vue:380
+#: dashboard/src/pages/QuoteDetail.vue:382
 msgid "Requested items"
 msgstr ""
 
@@ -17970,12 +17995,12 @@ msgstr ""
 msgid "Require PO Number at Checkout"
 msgstr ""
 
-#: dashboard/src/components/settings/B2BSettings.vue:119
-#: dashboard/src/components/settings/B2BSettings.vue:124
+#: dashboard/src/components/settings/B2BSettings.vue:135
+#: dashboard/src/components/settings/B2BSettings.vue:140
 msgid "Require PO number"
 msgstr ""
 
-#: commera/public/commera/assets/OnboardingFlow-BaAU2-ll.js:1
+#: commera/public/commera/assets/OnboardingFlow-X22wl9IB.js:1
 #: dashboard/src/components/onboarding/steps/StepStore.vue:196
 #: dashboard/src/components/onboarding/steps/StepStore.vue:231
 #: dashboard/src/components/onboarding/steps/StepStore.vue:282
@@ -18004,11 +18029,11 @@ msgstr ""
 msgid "Resend"
 msgstr ""
 
-#: commera/themes/commera_standard/components/auth_form.html:42
+#: commera/themes/commera_standard/components/auth_form.html:46
 msgid "Resend code"
 msgstr ""
 
-#: commera/themes/commera_standard/components/auth_form.html:43
+#: commera/themes/commera_standard/components/auth_form.html:47
 msgid "Resend code in"
 msgstr ""
 
@@ -18105,7 +18130,7 @@ msgstr ""
 msgid "Retail prices apply while we review your request."
 msgstr ""
 
-#: dashboard/src/components/customer/CustomerB2BCard.vue:57
+#: dashboard/src/components/customer/CustomerB2BCard.vue:63
 msgid "Retail prices. You can still give access."
 msgstr ""
 
@@ -18285,7 +18310,7 @@ msgstr ""
 msgid "Revenue over time"
 msgstr ""
 
-#: dashboard/src/components/home/StoreOverview.vue:152
+#: dashboard/src/components/home/StoreOverview.vue:153
 msgid "Revenue report"
 msgstr ""
 
@@ -18373,7 +18398,7 @@ msgstr ""
 msgid "Review title (optional)"
 msgstr ""
 
-#: dashboard/src/pages/QuoteDetail.vue:354
+#: dashboard/src/pages/QuoteDetail.vue:356
 msgid "Review updated terms and send when ready."
 msgstr ""
 
@@ -18399,12 +18424,12 @@ msgstr ""
 msgid "Reviews"
 msgstr ""
 
-#: dashboard/src/pages/QuoteDetail.vue:281
+#: dashboard/src/pages/QuoteDetail.vue:283
 msgid "Revise quote"
 msgstr ""
 
 #: commera/themes/commera_standard/pages/account/quotes/detail.html:157
-#: dashboard/src/pages/QuoteDetail.vue:347
+#: dashboard/src/pages/QuoteDetail.vue:349
 #, python-brace-format
 msgid "Revised from {0}"
 msgstr ""
@@ -18454,7 +18479,7 @@ msgstr ""
 #: commera/themes/commera_standard/pages/cart/checkout.html:294
 #: dashboard/src/components/discounts/DiscountTestCart.vue:194
 #: dashboard/src/components/order/OrderRail.vue:139
-#: dashboard/src/pages/QuoteDetail.vue:513
+#: dashboard/src/pages/QuoteDetail.vue:515
 msgid "Rounding"
 msgstr ""
 
@@ -18523,7 +18548,7 @@ msgstr ""
 msgid "Rows per page"
 msgstr ""
 
-#: commera/public/commera/assets/useResourceList-C5UMcDnp.js:1
+#: commera/public/commera/assets/useResourceList-DuiSN_J5.js:1
 #: dashboard/src/components/BulkBar.vue:42
 msgid "Rows pick instead of opening while this is on."
 msgstr ""
@@ -18704,13 +18729,13 @@ msgstr ""
 msgid "Same price for every variant."
 msgstr ""
 
-#: commera/api/admin/customer_emails.py:223
+#: commera/api/admin/customer_emails.py:230
 msgid "Sample Buyer"
 msgstr ""
 
-#: commera/api/admin/customer_emails.py:189
-#: commera/api/admin/customer_emails.py:191
-#: commera/api/admin/customer_emails.py:271
+#: commera/api/admin/customer_emails.py:196
+#: commera/api/admin/customer_emails.py:198
+#: commera/api/admin/customer_emails.py:278
 msgid "Sample product"
 msgstr ""
 
@@ -18730,7 +18755,7 @@ msgid "Saturation {0}%, brightness {1}%"
 msgstr ""
 
 #: commera/public/commera/assets/EditableValue-CkNcQpEh.js:1
-#: commera/public/commera/assets/ThemeLayoutEditor-yGHXvJgy.js:1
+#: commera/public/commera/assets/ThemeLayoutEditor-D62FEZ_Z.js:1
 #: commera/public/js/extends/ecommerce_tab.js:530
 #: commera/public/js/extends/ecommerce_tab.js:617
 #: commera/public/js/extends/ecommerce_tab.js:649
@@ -18776,7 +18801,7 @@ msgid "Save changes"
 msgstr ""
 
 #: dashboard/src/pages/QuoteDetail.vue:133
-#: dashboard/src/pages/QuoteDetail.vue:263
+#: dashboard/src/pages/QuoteDetail.vue:265
 #: dashboard/src/pages/storefront/ThemeLayoutEditor.vue:213
 msgid "Save draft"
 msgstr ""
@@ -18826,7 +18851,7 @@ msgstr ""
 msgid "Saved {0} price(s)"
 msgstr ""
 
-#: dashboard/src/pages/QuoteDetail.vue:528
+#: dashboard/src/pages/QuoteDetail.vue:530
 #, python-brace-format
 msgid "Saved {0} vs. list"
 msgstr ""
@@ -19128,7 +19153,7 @@ msgstr ""
 msgid "Search title"
 msgstr ""
 
-#: dashboard/src/pages/Discounts.vue:128
+#: dashboard/src/pages/Discounts.vue:132
 msgid "Search titles and codes"
 msgstr ""
 
@@ -19137,7 +19162,7 @@ msgstr ""
 msgid "Search {0}"
 msgstr ""
 
-#: commera/public/commera/assets/app-hdqrJpiO.js:143
+#: commera/public/commera/assets/app-BZNm5boI.js:143
 #: dashboard/src/components/AddOptionPicker.vue:27
 #, python-brace-format
 msgid "Search, or type a new one like {0}"
@@ -19249,7 +19274,7 @@ msgstr ""
 msgid "Sections"
 msgstr ""
 
-#: dashboard/src/components/customer/CustomerB2BCard.vue:56
+#: dashboard/src/components/customer/CustomerB2BCard.vue:62
 msgid "Sees wholesale prices."
 msgstr ""
 
@@ -19275,7 +19300,7 @@ msgstr ""
 msgid "Select a country"
 msgstr ""
 
-#: commera/api/admin/b2b.py:65
+#: commera/api/admin/b2b.py:67
 msgid "Select a price list and enable this customer before approving wholesale access."
 msgstr ""
 
@@ -19350,7 +19375,7 @@ msgstr ""
 msgid "Select orders to act on them"
 msgstr ""
 
-#: dashboard/src/components/settings/B2BSettings.vue:100
+#: dashboard/src/components/settings/B2BSettings.vue:110
 msgid "Select price list"
 msgstr ""
 
@@ -19423,7 +19448,7 @@ msgstr ""
 msgid "Sell this in more than one size or color."
 msgstr ""
 
-#: dashboard/src/components/settings/B2BSettings.vue:53
+#: dashboard/src/components/settings/B2BSettings.vue:62
 msgid "Sell to approved businesses at wholesale prices."
 msgstr ""
 
@@ -19444,12 +19469,12 @@ msgstr ""
 msgid "Seller Reply"
 msgstr ""
 
-#: commera/b2b/quotes.py:965
+#: commera/b2b/quotes.py:1018
 #, python-brace-format
 msgid "Seller declined quote: {0}"
 msgstr ""
 
-#: dashboard/src/pages/QuoteDetail.vue:538
+#: dashboard/src/pages/QuoteDetail.vue:540
 msgid "Seller note"
 msgstr ""
 
@@ -19506,7 +19531,7 @@ msgstr ""
 msgid "Send business details as an object with a name and a tax ID."
 msgstr ""
 
-#: commera/themes/commera_standard/components/auth_form.html:23
+#: commera/themes/commera_standard/components/auth_form.html:27
 msgid "Send code"
 msgstr ""
 
@@ -19523,21 +19548,21 @@ msgstr ""
 msgid "Send events to Meta"
 msgstr ""
 
-#: commera/themes/commera_standard/pages/account/orders/confirmation.html:124
-#: commera/themes/commera_standard/pages/account/orders/confirmation.html:128
+#: commera/themes/commera_standard/pages/account/orders/confirmation.html:131
+#: commera/themes/commera_standard/pages/account/orders/confirmation.html:135
 msgid "Send new prompt"
 msgstr ""
 
-#: commera/sdk/account.py:116
+#: commera/sdk/account.py:117
 msgid "Send plugin_fields as an object."
 msgstr ""
 
-#: dashboard/src/pages/QuoteDetail.vue:273
+#: dashboard/src/pages/QuoteDetail.vue:275
 msgid "Send quote"
 msgstr ""
 
 #: commera/themes/commera_standard/pages/b2b/apply.html:49
-#: commera/themes/commera_standard/pages/cart/cart.html:69
+#: commera/themes/commera_standard/pages/cart/cart.html:70
 msgid "Send request"
 msgstr ""
 
@@ -19932,7 +19957,7 @@ msgstr ""
 msgid "Set up your store"
 msgstr ""
 
-#: dashboard/src/pages/QuoteDetail.vue:501
+#: dashboard/src/pages/QuoteDetail.vue:503
 msgid "Set when quoted"
 msgstr ""
 
@@ -20102,7 +20127,7 @@ msgstr ""
 msgid "Shipper Account ID"
 msgstr ""
 
-#: commera/b2b/quotes.py:240
+#: commera/b2b/quotes.py:258
 #: commera/themes/commera_standard/components/address_card.html:7
 #: commera/themes/commera_standard/components/macros/address_picker.html:117
 #: commera/themes/commera_standard/pages/account/orders/confirmation.html:45
@@ -20110,12 +20135,12 @@ msgstr ""
 #: commera/themes/commera_standard/pages/account/orders/detail.html:481
 #: commera/themes/commera_standard/pages/account/quotes/detail.html:215
 #: commera/themes/commera_standard/pages/cart/checkout.html:267
-#: dashboard/src/components/home/StoreOverview.vue:191
+#: dashboard/src/components/home/StoreOverview.vue:192
 #: dashboard/src/components/order/OrderRail.vue:111
 #: dashboard/src/components/product/ProductShipping.vue:40
 #: dashboard/src/ia/settings.js:73 dashboard/src/pages/Orders.vue:100
 #: dashboard/src/pages/ProductDetail.vue:388
-#: dashboard/src/pages/QuoteDetail.vue:492
+#: dashboard/src/pages/QuoteDetail.vue:494
 msgid "Shipping"
 msgstr ""
 
@@ -20139,7 +20164,7 @@ msgstr ""
 msgid "Shipping Address"
 msgstr ""
 
-#: commera/shipping/shipping_rule.py:43
+#: commera/shipping/shipping_rule.py:47
 msgid "Shipping Address does not have country, which is required for this Shipping Rule"
 msgstr ""
 
@@ -20245,11 +20270,11 @@ msgstr ""
 msgid "Shipping discounts"
 msgstr ""
 
-#: dashboard/src/pages/QuoteDetail.vue:544
+#: dashboard/src/pages/QuoteDetail.vue:546
 msgid "Shipping fee"
 msgstr ""
 
-#: commera/b2b/quotes.py:832
+#: commera/b2b/quotes.py:861
 msgid "Shipping fee cannot be negative."
 msgstr ""
 
@@ -20271,7 +20296,7 @@ msgstr ""
 msgid "Shipping rule"
 msgstr ""
 
-#: commera/shipping/shipping_rule.py:47
+#: commera/shipping/shipping_rule.py:51
 #, python-brace-format
 msgid "Shipping rule not applicable for country {0} in Shipping Address"
 msgstr ""
@@ -20334,7 +20359,7 @@ msgid "Shirts"
 msgstr ""
 
 #: commera/llms_txt.py:79
-#: commera/public/commera/assets/OnboardingFlow-BaAU2-ll.js:1
+#: commera/public/commera/assets/OnboardingFlow-X22wl9IB.js:1
 #: commera/tests/test_admin_locations.py:111
 #: commera/tests/test_admin_locations.py:120
 #: dashboard/src/components/onboarding/StoreCanvas.vue:143
@@ -20434,7 +20459,7 @@ msgstr ""
 msgid "Shoppers always see the default language."
 msgstr ""
 
-#: dashboard/src/components/settings/B2BSettings.vue:72
+#: dashboard/src/components/settings/B2BSettings.vue:81
 msgid "Shoppers apply on the storefront. Approve requests in Customers."
 msgstr ""
 
@@ -20519,7 +20544,7 @@ msgstr ""
 msgid "Shoppers will see the new layout immediately."
 msgstr ""
 
-#: dashboard/src/components/customer/CustomerB2BCard.vue:58
+#: dashboard/src/components/customer/CustomerB2BCard.vue:64
 msgid "Shops at retail prices."
 msgstr ""
 
@@ -20649,7 +20674,7 @@ msgstr ""
 msgid "Show {0}"
 msgstr ""
 
-#: commera/public/commera/assets/Home-B_COaL2Q.js:1
+#: commera/public/commera/assets/Home-DLAr78KP.js:1
 #: dashboard/src/components/home/TaskHeading.vue:32
 #, python-brace-format
 msgid "Show {0} dismissed"
@@ -20792,7 +20817,7 @@ msgstr ""
 
 #: commera/templates/storefront_private.html:40
 #: commera/templates/storefront_private.html:43
-#: commera/themes/commera_standard/pages/account/orders/confirmation.html:150
+#: commera/themes/commera_standard/pages/account/orders/confirmation.html:157
 #: commera/themes/commera_standard/pages/cart/checkout.html:25
 msgid "Sign in"
 msgstr ""
@@ -20805,7 +20830,7 @@ msgstr ""
 msgid "Sign in to edit your review"
 msgstr ""
 
-#: commera/guest_gates.py:269
+#: commera/guest_gates.py:275
 #: commera/templates/includes/product_carousel.html:171
 #: commera/themes/commera_standard/components/macros/price.html:13
 #: commera/themes/commera_standard/sections/main_product.html:64
@@ -20813,7 +20838,7 @@ msgstr ""
 msgid "Sign in to see the price"
 msgstr ""
 
-#: commera/guest_gates.py:310 commera/templates/storefront_private.html:42
+#: commera/guest_gates.py:316 commera/templates/storefront_private.html:42
 msgid "Sign in to see the prices and order."
 msgstr ""
 
@@ -20821,7 +20846,7 @@ msgstr ""
 msgid "Sign in to see the shop."
 msgstr ""
 
-#: commera/guest_gates.py:308
+#: commera/guest_gates.py:314
 msgid "Sign in to use the shop."
 msgstr ""
 
@@ -20829,6 +20854,10 @@ msgstr ""
 #: commera/templates/partials/products_details/body.html:353
 #: commera/themes/commera_standard/components/product_reviews.html:30
 msgid "Sign in to write a review"
+msgstr ""
+
+#: commera/themes/commera_standard/components/auth_form.html:14
+msgid "Sign in, or create an account, to apply for wholesale prices."
 msgstr ""
 
 #: commera/notifications.py:65
@@ -21186,12 +21215,12 @@ msgid "Spend more, save more"
 msgstr ""
 
 #: dashboard/src/pages/CustomerDetail.vue:91
-#: dashboard/src/pages/CustomerDetail.vue:435
+#: dashboard/src/pages/CustomerDetail.vue:444
 #: dashboard/src/pages/Customers.vue:39 dashboard/src/pages/Customers.vue:133
 msgid "Spent"
 msgstr ""
 
-#: dashboard/src/pages/CustomerDetail.vue:267
+#: dashboard/src/pages/CustomerDetail.vue:274
 msgid "Spent by month"
 msgstr ""
 
@@ -21595,7 +21624,7 @@ msgstr ""
 msgid "Store name"
 msgstr ""
 
-#: commera/api/admin/onboarding.py:165 commera/api/admin/onboarding.py:206
+#: commera/api/admin/onboarding.py:169 commera/api/admin/onboarding.py:210
 msgid "Store name is required"
 msgstr ""
 
@@ -21637,16 +21666,16 @@ msgstr ""
 msgid "Store setup failed"
 msgstr ""
 
-#: commera/onboarding.py:456
+#: commera/onboarding.py:457
 #, python-brace-format
 msgid "Store setup failed: {0}"
 msgstr ""
 
-#: commera/onboarding.py:75
+#: commera/onboarding.py:76
 msgid "Store setup in progress"
 msgstr ""
 
-#: commera/onboarding.py:363
+#: commera/onboarding.py:364
 msgid "Store setup stopped before it finished. Please try again."
 msgstr ""
 
@@ -21809,7 +21838,7 @@ msgstr ""
 #: commera/themes/commera_standard/pages/account/quotes/detail.html:211
 #: dashboard/src/components/discounts/ConditionsSections.vue:59
 #: dashboard/src/components/discounts/DiscountTestCart.vue:184
-#: dashboard/src/pages/QuoteDetail.vue:486
+#: dashboard/src/pages/QuoteDetail.vue:488
 msgid "Subtotal"
 msgstr ""
 
@@ -22071,7 +22100,7 @@ msgstr ""
 msgid "Tablet"
 msgstr ""
 
-#: dashboard/src/components/customer/CustomerPanel.vue:56
+#: dashboard/src/components/customer/CustomerPanel.vue:65
 #: dashboard/src/components/order/OrderRail.vue:324
 #: dashboard/src/components/order/OrderRail.vue:325
 msgid "Tags"
@@ -22112,7 +22141,7 @@ msgstr ""
 msgid "Target Type"
 msgstr ""
 
-#: commera/themes/commera_standard/pages/cart/cart.html:63
+#: commera/themes/commera_standard/pages/cart/cart.html:64
 msgid "Target price, delivery date, or packaging details"
 msgstr ""
 
@@ -22986,7 +23015,7 @@ msgstr ""
 msgid "The shape of product photos in grids. Use Square for products shot on white."
 msgstr ""
 
-#: commera/guest_gates.py:309
+#: commera/guest_gates.py:315
 msgid "The shop is not open yet."
 msgstr ""
 
@@ -23112,7 +23141,7 @@ msgstr ""
 msgid "Their amount does not count towards the discount."
 msgstr ""
 
-#: dashboard/src/pages/CustomerDetail.vue:246
+#: dashboard/src/pages/CustomerDetail.vue:252
 msgid "Their orders, spending and favourite products will show here."
 msgstr ""
 
@@ -23174,7 +23203,7 @@ msgstr ""
 msgid "Theme section {0} failed to render"
 msgstr ""
 
-#: commera/public/commera/assets/ThemeLayoutEditor-yGHXvJgy.js:1
+#: commera/public/commera/assets/ThemeLayoutEditor-D62FEZ_Z.js:1
 #: dashboard/src/components/storefront/ThemeSettingsPanel.vue:60
 #: dashboard/src/pages/storefront/ThemeLayoutEditor.vue:349
 #: dashboard/src/pages/storefront/ThemeLayoutEditor.vue:384
@@ -23195,12 +23224,12 @@ msgstr ""
 msgid "Theme {0} has no folder yet. Create the theme with bench commera theme new, or turn on developer mode."
 msgstr ""
 
-#: commera/api/admin/theme.py:171
+#: commera/api/admin/theme.py:172
 #, python-brace-format
 msgid "Theme {0} has no settings to save"
 msgstr ""
 
-#: commera/api/admin/theme.py:127 commera/api/admin/theme.py:162
+#: commera/api/admin/theme.py:128 commera/api/admin/theme.py:163
 #: commera/api/admin/theme_layout.py:32
 #, python-brace-format
 msgid "Theme {0} is not installed on this site"
@@ -23243,11 +23272,11 @@ msgstr ""
 msgid "There is already an M-Pesa prompt on this phone. Wait 1 minute, then try again."
 msgstr ""
 
-#: commera/shop_themes/doctype/theme_layout/theme_layout.py:28
+#: commera/shop_themes/doctype/theme_layout/theme_layout.py:29
 msgid "There is no draft to publish."
 msgstr ""
 
-#: commera/api/admin/customer_emails.py:122
+#: commera/api/admin/customer_emails.py:129
 #, python-brace-format
 msgid "There is no {0} email."
 msgstr ""
@@ -23282,7 +23311,7 @@ msgstr ""
 msgid "These could not be loaded"
 msgstr ""
 
-#: dashboard/src/components/settings/IntegrationsPanel.vue:84
+#: dashboard/src/components/settings/IntegrationsPanel.vue:89
 msgid "These could not be loaded."
 msgstr ""
 
@@ -23335,11 +23364,11 @@ msgstr ""
 msgid "These settings could not be loaded"
 msgstr ""
 
-#: dashboard/src/components/customer/CustomerB2BCard.vue:90
+#: dashboard/src/components/customer/CustomerB2BCard.vue:96
 msgid "They return to retail prices. Past orders stay the same."
 msgstr ""
 
-#: dashboard/src/components/customer/CustomerB2BCard.vue:96
+#: dashboard/src/components/customer/CustomerB2BCard.vue:102
 msgid "They stay on retail prices and can apply again."
 msgstr ""
 
@@ -23351,7 +23380,7 @@ msgstr ""
 msgid "This account is disabled."
 msgstr ""
 
-#: commera/frappe15.py:402
+#: commera/frappe15.py:414
 #, python-brace-format
 msgid "This action is only allowed for {}"
 msgstr ""
@@ -23439,11 +23468,11 @@ msgstr ""
 msgid "This collection is not published yet, so shoppers do not see this entry."
 msgstr ""
 
-#: commera/themes/commera_standard/pages/account/orders/confirmation.html:154
+#: commera/themes/commera_standard/pages/account/orders/confirmation.html:161
 msgid "This confirmation link has expired. Your orders page shows the current status of every order you have placed."
 msgstr ""
 
-#: dashboard/src/components/settings/B2BSettings.vue:61
+#: dashboard/src/components/settings/B2BSettings.vue:70
 #: dashboard/src/components/settings/CashOnDeliverySettings.vue:41
 #: dashboard/src/components/settings/CheckoutSettings.vue:88
 #: dashboard/src/components/settings/StockSettings.vue:66
@@ -23459,6 +23488,10 @@ msgstr ""
 #: commera/refunds.py:460
 #, python-brace-format
 msgid "This customer has money tied to no order and no invoice: {0}. Reconcile it in ERPNext, then try again."
+msgstr ""
+
+#: commera/b2b/quotes.py:894
+msgid "This customer no longer has wholesale access. Approve them again before sending the quote."
 msgstr ""
 
 #: dashboard/src/data/sampleProducts.js:25
@@ -23522,7 +23555,7 @@ msgstr ""
 msgid "This is taking longer than usual. We will email you once the payment goes through, and your orders page shows its status."
 msgstr ""
 
-#: commera/themes/commera_standard/pages/account/orders/confirmation.html:108
+#: commera/themes/commera_standard/pages/account/orders/confirmation.html:115
 msgid "This is taking longer than usual. We will email you once the payment goes through, or you can check again."
 msgstr ""
 
@@ -23534,7 +23567,7 @@ msgstr ""
 msgid "This item does not have variants"
 msgstr ""
 
-#: commera/quick_order.py:51
+#: commera/quick_order.py:56
 msgid "This item is not available in this shop."
 msgstr ""
 
@@ -23563,7 +23596,7 @@ msgstr ""
 msgid "This menu has {0} levels and a {1} menu holds {2}. Move some entries up first."
 msgstr ""
 
-#: commera/www/commera.py:45
+#: commera/www/commera.py:44
 msgid "This method is only meant for developer mode"
 msgstr ""
 
@@ -23605,7 +23638,7 @@ msgstr ""
 msgid "This order holds money paid in advance and an invoice shared with another order: give it back in ERPNext."
 msgstr ""
 
-#: commera/cart_charges.py:138
+#: commera/cart_charges.py:144
 msgid "This order is a store pickup, so it has no delivery option."
 msgstr ""
 
@@ -23688,7 +23721,7 @@ msgstr ""
 msgid "This page updates by itself as soon as the payment goes through."
 msgstr ""
 
-#: commera/themes/commera_standard/pages/account/orders/confirmation.html:104
+#: commera/themes/commera_standard/pages/account/orders/confirmation.html:111
 #: commera/www/account/orders/confirmation.html:16
 msgid "This page updates by itself."
 msgstr ""
@@ -23701,8 +23734,8 @@ msgstr ""
 msgid "This payment crossed currencies; refund it from the accounts desk instead."
 msgstr ""
 
-#: commera/b2b/quotes.py:1092 commera/checkout/payments.py:167
-#: commera/commera_b2b/offline.py:127
+#: commera/b2b/quotes.py:1145 commera/checkout/payments.py:167
+#: commera/commera_b2b/offline.py:137
 msgid "This payment method is not available for your order."
 msgstr ""
 
@@ -23710,11 +23743,11 @@ msgstr ""
 msgid "This payment method is not available."
 msgstr ""
 
-#: commera/commera_b2b/offline.py:367
+#: commera/commera_b2b/offline.py:377
 msgid "This payment request is already settled."
 msgstr ""
 
-#: commera/commera_b2b/offline.py:365
+#: commera/commera_b2b/offline.py:375
 msgid "This payment request is not submitted."
 msgstr ""
 
@@ -23752,17 +23785,17 @@ msgstr ""
 msgid "This product's name is too long to switch to {0}."
 msgstr ""
 
-#: commera/api/admin/integrations.py:217
+#: commera/api/admin/integrations.py:222
 msgid "This provider cannot test its connection."
 msgstr ""
 
-#: commera/api/admin/b2b.py:100 commera/api/admin/b2b.py:155
-#: commera/b2b/quotes.py:862 commera/b2b/quotes.py:888
-#: commera/b2b/quotes.py:921
+#: commera/api/admin/b2b.py:129 commera/api/admin/b2b.py:184
+#: commera/b2b/quotes.py:912 commera/b2b/quotes.py:939
+#: commera/b2b/quotes.py:974
 msgid "This quotation is not a wholesale quote."
 msgstr ""
 
-#: commera/b2b/quotes.py:956
+#: commera/b2b/quotes.py:1009
 msgid "This quote can no longer be declined."
 msgstr ""
 
@@ -23770,7 +23803,7 @@ msgstr ""
 msgid "This quote could not be found."
 msgstr ""
 
-#: commera/b2b/quotes.py:954
+#: commera/b2b/quotes.py:1007
 msgid "This quote has already been converted to an order."
 msgstr ""
 
@@ -23778,7 +23811,7 @@ msgstr ""
 msgid "This quote has been revised"
 msgstr ""
 
-#: commera/b2b/quotes.py:982
+#: commera/b2b/quotes.py:1035
 msgid "This quote has been revised. Review the latest version to pay."
 msgstr ""
 
@@ -23786,11 +23819,11 @@ msgstr ""
 msgid "This quote has expired"
 msgstr ""
 
-#: commera/b2b/quotes.py:980
+#: commera/b2b/quotes.py:1033
 msgid "This quote has expired. Request a new quote to continue."
 msgstr ""
 
-#: commera/b2b/quotes.py:1199
+#: commera/b2b/quotes.py:1254
 msgid "This quote is no longer available to order."
 msgstr ""
 
@@ -23846,8 +23879,8 @@ msgstr ""
 msgid "This shipment was never booked, so there is nothing to cancel"
 msgstr ""
 
-#: commera/api/admin/shipping_rates.py:165
-#: commera/api/admin/shipping_rates.py:197
+#: commera/api/admin/shipping_rates.py:167
+#: commera/api/admin/shipping_rates.py:201
 msgid "This shipping rule row no longer exists. Reload and try again."
 msgstr ""
 
@@ -23890,7 +23923,7 @@ msgstr ""
 msgid "This store has no Item Attribute named \"{0}\". Create it first."
 msgstr ""
 
-#: commera/onboarding.py:76
+#: commera/onboarding.py:77
 msgid "This store is still being set up. Ask the store owner to finish setup."
 msgstr ""
 
@@ -23905,7 +23938,7 @@ msgstr ""
 msgid "This theme has no {0} page to preview."
 msgstr ""
 
-#: commera/public/commera/assets/ThemeLayoutEditor-yGHXvJgy.js:1
+#: commera/public/commera/assets/ThemeLayoutEditor-D62FEZ_Z.js:1
 #: dashboard/src/components/storefront/ThemeSettingsPanel.vue:70
 msgid "This theme ships no settings of its own."
 msgstr ""
@@ -23924,7 +23957,7 @@ msgstr ""
 msgid "This variant job has already finished."
 msgstr ""
 
-#: dashboard/src/pages/QuoteDetail.vue:331
+#: dashboard/src/pages/QuoteDetail.vue:333
 #, python-brace-format
 msgid "This version is closed. Continue on {0}."
 msgstr ""
@@ -24122,11 +24155,11 @@ msgstr ""
 msgid "Top sources"
 msgstr ""
 
-#: dashboard/src/components/home/StoreOverview.vue:240
+#: dashboard/src/components/home/StoreOverview.vue:241
 msgid "Top website products"
 msgstr ""
 
-#: dashboard/src/pages/CustomerDetail.vue:180
+#: dashboard/src/pages/CustomerDetail.vue:186
 #, python-brace-format
 msgid "Top {0} of {1} products · {2}"
 msgstr ""
@@ -24141,12 +24174,12 @@ msgstr ""
 #: commera/templates/print/macros.html:106
 #: commera/templates/print/tax_invoice.html:26
 #: commera/themes/commera_standard/pages/account/quotes/detail.html:243
-#: dashboard/src/components/home/StoreOverview.vue:192
+#: dashboard/src/components/home/StoreOverview.vue:193
 #: dashboard/src/pages/Orders.vue:44 dashboard/src/pages/Orders.vue:102
-#: dashboard/src/pages/QuoteDetail.vue:393
-#: dashboard/src/pages/QuoteDetail.vue:447
-#: dashboard/src/pages/QuoteDetail.vue:469
-#: dashboard/src/pages/QuoteDetail.vue:523 dashboard/src/pages/Quotes.vue:59
+#: dashboard/src/pages/QuoteDetail.vue:395
+#: dashboard/src/pages/QuoteDetail.vue:449
+#: dashboard/src/pages/QuoteDetail.vue:471
+#: dashboard/src/pages/QuoteDetail.vue:525 dashboard/src/pages/Quotes.vue:59
 #: dashboard/src/pages/Quotes.vue:92
 msgid "Total"
 msgstr ""
@@ -24229,8 +24262,8 @@ msgstr ""
 msgid "Track visits in Commera"
 msgstr ""
 
-#: commera/themes/commera_standard/pages/account/orders/confirmation.html:138
-#: commera/themes/commera_standard/pages/account/orders/confirmation.html:151
+#: commera/themes/commera_standard/pages/account/orders/confirmation.html:145
+#: commera/themes/commera_standard/pages/account/orders/confirmation.html:158
 msgid "Track your order"
 msgstr ""
 
@@ -24353,12 +24386,12 @@ msgstr ""
 
 #: commera/templates/macros/search_bar_modal.html:83
 #: commera/themes/commera_standard/components/cart_contents.html:10
-#: commera/themes/commera_standard/pages/account/orders/confirmation.html:135
+#: commera/themes/commera_standard/pages/account/orders/confirmation.html:142
 #: commera/themes/commera_standard/pages/cart/checkout.html:28
 #: commera/www/account/orders/confirmation.html:41
 #: dashboard/src/components/RecordActivity.vue:179
 #: dashboard/src/components/automations/AutomationRunsDialog.vue:81
-#: dashboard/src/components/customer/CustomerB2BCard.vue:134
+#: dashboard/src/components/customer/CustomerB2BCard.vue:140
 #: dashboard/src/components/customer/CustomerNote.vue:106
 #: dashboard/src/components/import/steps/MapStep.vue:83
 #: dashboard/src/components/list/ResourceList.vue:191
@@ -24366,12 +24399,12 @@ msgstr ""
 #: dashboard/src/components/onboarding/OnboardingFlow.vue:247
 #: dashboard/src/components/product/ProductTax.vue:168
 #: dashboard/src/components/settings/AiAgentsSettings.vue:59
-#: dashboard/src/components/settings/B2BSettings.vue:64
+#: dashboard/src/components/settings/B2BSettings.vue:73
 #: dashboard/src/components/settings/CashOnDeliverySettings.vue:44
 #: dashboard/src/components/settings/CheckoutSettings.vue:91
 #: dashboard/src/components/settings/CustomerEmailDetail.vue:114
 #: dashboard/src/components/settings/CustomerEmailsSettings.vue:96
-#: dashboard/src/components/settings/IntegrationsPanel.vue:85
+#: dashboard/src/components/settings/IntegrationsPanel.vue:90
 #: dashboard/src/components/settings/LanguagesSettings.vue:145
 #: dashboard/src/components/settings/LocationsSettings.vue:85
 #: dashboard/src/components/settings/PluginSettingsPanel.vue:65
@@ -24381,13 +24414,13 @@ msgstr ""
 #: dashboard/src/components/settings/TaxSettings.vue:174
 #: dashboard/src/components/settings/markets/MarketList.vue:54
 #: dashboard/src/components/storefront/NavigationEditor.vue:535
-#: dashboard/src/pages/QuoteDetail.vue:313
+#: dashboard/src/pages/QuoteDetail.vue:315
 #: dashboard/src/pages/storefront/PageDetail.vue:722
 #: dashboard/src/pages/storefront/ThemeLayoutEditor.vue:302
 msgid "Try again"
 msgstr ""
 
-#: dashboard/src/components/settings/B2BSettings.vue:62
+#: dashboard/src/components/settings/B2BSettings.vue:71
 msgid "Try again to check whether wholesale is enabled."
 msgstr ""
 
@@ -24635,17 +24668,17 @@ msgstr ""
 msgid "Unit"
 msgstr ""
 
-#: dashboard/src/pages/QuoteDetail.vue:392
-#: dashboard/src/pages/QuoteDetail.vue:427
-#: dashboard/src/pages/QuoteDetail.vue:462
+#: dashboard/src/pages/QuoteDetail.vue:394
+#: dashboard/src/pages/QuoteDetail.vue:429
+#: dashboard/src/pages/QuoteDetail.vue:464
 msgid "Unit price"
 msgstr ""
 
-#: commera/b2b/quotes.py:828
+#: commera/b2b/quotes.py:857
 msgid "Unit price cannot be negative."
 msgstr ""
 
-#: dashboard/src/pages/QuoteDetail.vue:434
+#: dashboard/src/pages/QuoteDetail.vue:436
 #, python-brace-format
 msgid "Unit price for {0}"
 msgstr ""
@@ -24704,17 +24737,17 @@ msgstr ""
 msgid "Unknown choice {0}"
 msgstr ""
 
-#: commera/onboarding.py:197
+#: commera/onboarding.py:198
 #, python-brace-format
 msgid "Unknown company {0}"
 msgstr ""
 
-#: commera/api/admin/onboarding.py:167
+#: commera/api/admin/onboarding.py:171
 #, python-brace-format
 msgid "Unknown country {0}"
 msgstr ""
 
-#: commera/api/admin/onboarding.py:169
+#: commera/api/admin/onboarding.py:173
 #, python-brace-format
 msgid "Unknown currency {0}"
 msgstr ""
@@ -24734,7 +24767,7 @@ msgstr ""
 msgid "Unknown orders tab {0}."
 msgstr ""
 
-#: commera/api/admin/payments.py:125
+#: commera/api/admin/payments.py:130
 #, python-brace-format
 msgid "Unknown payment gateway {0}"
 msgstr ""
@@ -24779,7 +24812,7 @@ msgstr ""
 msgid "Unknown target type {0}."
 msgstr ""
 
-#: commera/api/admin/onboarding.py:171
+#: commera/api/admin/onboarding.py:175
 #, python-brace-format
 msgid "Unknown time zone {0}"
 msgstr ""
@@ -24835,7 +24868,7 @@ msgstr ""
 msgid "Unsaved changes"
 msgstr ""
 
-#: commera/templates/emails/commera_abandoned_checkout.html:19
+#: commera/templates/emails/commera_abandoned_checkout.html:20
 #: commera/themes/commera_standard/pages/abandoned_checkout_unsubscribe.html:26
 #: commera/www/abandoned-checkout-unsubscribe.html:25
 msgid "Unsubscribe"
@@ -25015,12 +25048,12 @@ msgstr ""
 msgid "Use as my preferred delivery address"
 msgstr ""
 
-#: commera/api/storefront/wholesale.py:61 commera/b2b/quotes.py:293
-#: commera/b2b/quotes.py:1043
+#: commera/api/storefront/wholesale.py:62 commera/b2b/quotes.py:313
+#: commera/b2b/quotes.py:1096
 msgid "Use at most 140 characters for your PO number."
 msgstr ""
 
-#: commera/b2b/quotes.py:295 commera/b2b/quotes.py:844
+#: commera/b2b/quotes.py:315 commera/b2b/quotes.py:873
 msgid "Use at most 2,000 characters for your note."
 msgstr ""
 
@@ -25075,7 +25108,7 @@ msgstr ""
 msgid "Use {0} points"
 msgstr ""
 
-#: commera/public/commera/assets/app-hdqrJpiO.js:143
+#: commera/public/commera/assets/app-BZNm5boI.js:143
 #: dashboard/src/components/AddOptionPicker.vue:34
 #, python-brace-format
 msgid "Use “{0}”"
@@ -25140,7 +25173,7 @@ msgstr ""
 msgid "Used on your GST invoices. You need company write access to change these."
 msgstr ""
 
-#: dashboard/src/components/settings/B2BSettings.vue:92
+#: dashboard/src/components/settings/B2BSettings.vue:102
 msgid "Used unless a customer has their own list."
 msgstr ""
 
@@ -25202,7 +25235,7 @@ msgid "Valid For (Months)"
 msgstr ""
 
 #: dashboard/src/components/quote/QuoteRail.vue:56
-#: dashboard/src/pages/QuoteDetail.vue:562 dashboard/src/pages/Quotes.vue:85
+#: dashboard/src/pages/QuoteDetail.vue:564 dashboard/src/pages/Quotes.vue:85
 msgid "Valid until"
 msgstr ""
 
@@ -25391,12 +25424,12 @@ msgstr ""
 #: commera/themes/commera_standard/components/mobile_menu.html:33
 #: commera/themes/commera_standard/sections/header.html:40
 #: commera/www/account/dashboard.html:30
-#: dashboard/src/components/home/StoreOverview.vue:175
+#: dashboard/src/components/home/StoreOverview.vue:176
 msgid "View all"
 msgstr ""
 
 #: commera/themes/commera_standard/pages/account/orders/index.html:115
-#: dashboard/src/pages/CustomerDetail.vue:312
+#: dashboard/src/pages/CustomerDetail.vue:319
 msgid "View all orders"
 msgstr ""
 
@@ -25426,7 +25459,7 @@ msgstr ""
 msgid "View latest quote"
 msgstr ""
 
-#: commera/public/commera/assets/TranslationEditor-D3yNS1y4.js:1
+#: commera/public/commera/assets/TranslationEditor-Ch1HCrUl.js:1
 #: dashboard/src/components/translations/TranslationRecord.vue:47
 #: dashboard/src/ia/productActions.js:36
 #: dashboard/src/pages/ProductDetail.vue:466
@@ -25438,10 +25471,10 @@ msgstr ""
 msgid "View on store"
 msgstr ""
 
-#: commera/themes/commera_standard/pages/account/orders/confirmation.html:86
+#: commera/themes/commera_standard/pages/account/orders/confirmation.html:93
 #: commera/themes/commera_standard/pages/account/quotes/detail.html:63
 #: commera/themes/commera_standard/pages/account/quotes/detail.html:98
-#: dashboard/src/pages/QuoteDetail.vue:289
+#: dashboard/src/pages/QuoteDetail.vue:291
 msgid "View order"
 msgstr ""
 
@@ -25472,7 +25505,7 @@ msgstr ""
 msgid "View status"
 msgstr ""
 
-#: commera/public/commera/assets/Home-B_COaL2Q.js:1
+#: commera/public/commera/assets/Home-DLAr78KP.js:1
 #: dashboard/src/components/home/StorefrontPreview.vue:68
 #: dashboard/src/pages/Home.vue:193
 msgid "View store"
@@ -25497,12 +25530,12 @@ msgstr ""
 msgid "View your order"
 msgstr ""
 
-#: commera/public/commera/assets/Home-B_COaL2Q.js:1
+#: commera/public/commera/assets/Home-DLAr78KP.js:1
 #: dashboard/src/components/home/StorefrontPreview.vue:30
 msgid "View your storefront"
 msgstr ""
 
-#: dashboard/src/pages/QuoteDetail.vue:359
+#: dashboard/src/pages/QuoteDetail.vue:361
 #, python-brace-format
 msgid "View {0}"
 msgstr ""
@@ -25565,7 +25598,7 @@ msgstr ""
 msgid "Voided: {0} took back the sale of this gift card."
 msgstr ""
 
-#: commera/api/admin/customer_emails.py:226
+#: commera/api/admin/customer_emails.py:233
 msgid "Volume pricing applied."
 msgstr ""
 
@@ -25633,11 +25666,11 @@ msgstr ""
 msgid "Watch the video"
 msgstr ""
 
-#: commera/guest_gates.py:243
+#: commera/guest_gates.py:249
 msgid "We are currently performing scheduled maintenance. We'll be back shortly!"
 msgstr ""
 
-#: commera/themes/commera_standard/pages/account/orders/confirmation.html:107
+#: commera/themes/commera_standard/pages/account/orders/confirmation.html:114
 msgid "We are waiting for your payment to be confirmed. This page updates by itself."
 msgstr ""
 
@@ -25653,16 +25686,16 @@ msgstr ""
 msgid "We could not add these products"
 msgstr ""
 
-#: commera/themes/commera_standard/pages/account/orders/confirmation.html:99
+#: commera/themes/commera_standard/pages/account/orders/confirmation.html:106
 #: commera/www/account/orders/confirmation.html:39
 msgid "We could not check your payment"
 msgstr ""
 
-#: commera/themes/commera_standard/pages/account/orders/confirmation.html:117
+#: commera/themes/commera_standard/pages/account/orders/confirmation.html:124
 msgid "We could not confirm a payment for this order. Your cart is still saved."
 msgstr ""
 
-#: commera/themes/commera_standard/pages/account/orders/confirmation.html:146
+#: commera/themes/commera_standard/pages/account/orders/confirmation.html:153
 #: commera/www/account/orders/confirmation.html:44
 msgid "We could not confirm this order"
 msgstr ""
@@ -25677,11 +25710,11 @@ msgstr ""
 msgid "We do not deliver to {0}. Please choose another address."
 msgstr ""
 
-#: commera/themes/commera_standard/components/auth_form.html:29
+#: commera/themes/commera_standard/components/auth_form.html:33
 msgid "We have sent a code to this email."
 msgstr ""
 
-#: commera/themes/commera_standard/components/auth_form.html:34
+#: commera/themes/commera_standard/components/auth_form.html:38
 msgid "We have sent a new code."
 msgstr ""
 
@@ -25699,7 +25732,7 @@ msgstr ""
 msgid "We removed the code and updated your total."
 msgstr ""
 
-#: commera/templates/emails/commera_abandoned_checkout.html:6
+#: commera/templates/emails/commera_abandoned_checkout.html:7
 msgid "We saved the items in your cart so you can pick up right where you left off."
 msgstr ""
 
@@ -25711,7 +25744,7 @@ msgstr ""
 msgid "We send a payment prompt to this phone. Enter your M-Pesa PIN on that phone to pay."
 msgstr ""
 
-#: commera/themes/commera_standard/pages/account/orders/confirmation.html:102
+#: commera/themes/commera_standard/pages/account/orders/confirmation.html:109
 #: commera/www/account/orders/confirmation.html:14
 #, python-brace-format
 msgid "We sent an M-Pesa prompt to {0}. Enter your M-Pesa PIN on that phone to pay {1}."
@@ -25902,15 +25935,15 @@ msgstr ""
 msgid "Website Settings has its own robots.txt, so the AI Crawlers policy is not applied. Clear robots.txt in Website Settings to let Commera write it."
 msgstr ""
 
-#: dashboard/src/pages/CustomerDetail.vue:173
-#: dashboard/src/pages/CustomerDetail.vue:427
-#: dashboard/src/pages/CustomerDetail.vue:468
+#: dashboard/src/pages/CustomerDetail.vue:179
+#: dashboard/src/pages/CustomerDetail.vue:436
+#: dashboard/src/pages/CustomerDetail.vue:477
 #: dashboard/src/pages/Customers.vue:167
 msgid "Website customers"
 msgstr ""
 
 #: commera/api/admin/orders.py:704 dashboard/src/pages/CustomerDetail.vue:85
-#: dashboard/src/pages/CustomerDetail.vue:435
+#: dashboard/src/pages/CustomerDetail.vue:444
 #: dashboard/src/pages/Customers.vue:38 dashboard/src/pages/Customers.vue:122
 #: dashboard/src/pages/Orders.vue:163
 #: dashboard/src/pages/analytics/Revenue.vue:60
@@ -25938,7 +25971,7 @@ msgid "Website products not sold on any channel in the last 30 days."
 msgstr ""
 
 #: commera/api/admin/orders.py:697
-#: dashboard/src/components/home/StoreOverview.vue:147
+#: dashboard/src/components/home/StoreOverview.vue:148
 #: dashboard/src/pages/analytics/Revenue.vue:83
 #: dashboard/src/pages/analytics/Revenue.vue:88
 msgid "Website revenue"
@@ -26162,25 +26195,25 @@ msgid "Who reaches the store, what they look at, where they drop out. {0}."
 msgstr ""
 
 #. Label of a Tab Break field in DocType 'Commera Settings'
-#: commera/account_menu.py:79
+#: commera/account_menu.py:83
 #: commera/commera_ecommerce/doctype/commera_settings/commera_settings.json:1031
 #: commera/themes/commera_standard/components/mobile_menu.html:43
 #: commera/themes/commera_standard/pages/b2b/apply.html:8
 #: commera/themes/commera_standard/pages/b2b/apply.py:14
 #: commera/themes/commera_standard/sections/header.html:93
-#: dashboard/src/components/customer/CustomerB2BCard.vue:142
-#: dashboard/src/components/settings/B2BSettings.vue:39
-#: dashboard/src/components/settings/B2BSettings.vue:52
+#: dashboard/src/components/customer/CustomerB2BCard.vue:148
+#: dashboard/src/components/settings/B2BSettings.vue:47
+#: dashboard/src/components/settings/B2BSettings.vue:61
 #: dashboard/src/data/format.js:114 dashboard/src/ia/settings.js:109
 #: dashboard/src/pages/Customers.vue:21
 msgid "Wholesale"
 msgstr ""
 
-#: dashboard/src/components/customer/CustomerB2BCard.vue:83
+#: dashboard/src/components/customer/CustomerB2BCard.vue:89
 msgid "Wholesale access given"
 msgstr ""
 
-#: dashboard/src/components/customer/CustomerB2BCard.vue:102
+#: dashboard/src/components/customer/CustomerB2BCard.vue:108
 msgid "Wholesale access removed"
 msgstr ""
 
@@ -26283,7 +26316,7 @@ msgstr ""
 msgid "Withdrawing closes this request so the seller will not price it."
 msgstr ""
 
-#: dashboard/src/pages/QuoteDetail.vue:620
+#: dashboard/src/pages/QuoteDetail.vue:622
 msgid "Withdrawing this quote stops the buyer from checking out with these prices."
 msgstr ""
 
@@ -26338,7 +26371,7 @@ msgstr ""
 msgid "Write the page…"
 msgstr ""
 
-#: commera/themes/commera_standard/pages/account/orders/confirmation.html:103
+#: commera/themes/commera_standard/pages/account/orders/confirmation.html:110
 #: commera/www/account/orders/confirmation.html:15
 msgid "Wrong number? Wait for this prompt to end, then change the number."
 msgstr ""
@@ -26404,7 +26437,7 @@ msgstr ""
 msgid "You already have an account at {0}. Log in instead."
 msgstr ""
 
-#: commera/public/commera/assets/Home-B_COaL2Q.js:1
+#: commera/public/commera/assets/Home-DLAr78KP.js:1
 #: dashboard/src/components/home/TaskList.vue:58
 #: dashboard/src/components/home/TaskListSkeleton.vue:32
 msgid "You are all caught up"
@@ -26426,7 +26459,7 @@ msgid "You are unsubscribed"
 msgstr ""
 
 #: commera/commera_ecommerce/doctype/commera_cart/commera_cart.py:53
-#: commera/quick_order.py:56
+#: commera/quick_order.py:61
 #, python-brace-format
 msgid "You can add at most {0} of an item."
 msgstr ""
@@ -26469,7 +26502,7 @@ msgstr ""
 msgid "You cancelled the M-Pesa prompt."
 msgstr ""
 
-#: commera/api/admin/language.py:44 commera/www/commera.py:51
+#: commera/api/admin/language.py:44 commera/www/commera.py:50
 msgid "You do not have access to the store dashboard."
 msgstr ""
 
@@ -26526,11 +26559,11 @@ msgstr ""
 msgid "You have {0} points."
 msgstr ""
 
-#: commera/frappe15.py:612
+#: commera/frappe15.py:624
 msgid "You hit the rate limit because of too many requests. Please try after sometime."
 msgstr ""
 
-#: commera/templates/emails/commera_abandoned_checkout.html:2
+#: commera/templates/emails/commera_abandoned_checkout.html:3
 #, python-brace-format
 msgid "You left items in your cart at {0}. Your bag is waiting whenever you're ready."
 msgstr ""
@@ -26540,7 +26573,7 @@ msgstr ""
 msgid "You left items in your cart at {store_name}"
 msgstr ""
 
-#: commera/templates/emails/commera_abandoned_checkout.html:5
+#: commera/templates/emails/commera_abandoned_checkout.html:6
 msgid "You left something behind."
 msgstr ""
 
@@ -26593,7 +26626,7 @@ msgstr ""
 msgid "You're receiving this because you asked us to email you when this item is back."
 msgstr ""
 
-#: commera/templates/emails/commera_abandoned_checkout.html:18
+#: commera/templates/emails/commera_abandoned_checkout.html:19
 #, python-brace-format
 msgid "You're receiving this because you entered your email at checkout on {0}."
 msgstr ""
@@ -26687,7 +26720,7 @@ msgstr ""
 msgid "Your cart was priced in another market. Please review it before placing your order."
 msgstr ""
 
-#: commera/api/admin/integrations.py:254
+#: commera/api/admin/integrations.py:259
 #, python-brace-format
 msgid "Your changes are not saved. {0}"
 msgstr ""
@@ -26708,7 +26741,7 @@ msgstr ""
 msgid "Your delivery option has changed. Please choose it again before placing your order."
 msgstr ""
 
-#: commera/cart_charges.py:650
+#: commera/cart_charges.py:667
 msgid "Your delivery option is no longer available. Please choose another one."
 msgstr ""
 
@@ -26768,7 +26801,7 @@ msgstr ""
 msgid "Your logo"
 msgstr ""
 
-#: commera/public/commera/assets/OnboardingFlow-BaAU2-ll.js:1
+#: commera/public/commera/assets/OnboardingFlow-X22wl9IB.js:1
 #: dashboard/src/components/onboarding/steps/StepYou.vue:18
 msgid "Your name"
 msgstr ""
@@ -26851,7 +26884,7 @@ msgstr ""
 msgid "Your payment didn't go through."
 msgstr ""
 
-#: commera/themes/commera_standard/pages/account/orders/confirmation.html:94
+#: commera/themes/commera_standard/pages/account/orders/confirmation.html:101
 msgid "Your payment has arrived, but your order could not be placed automatically. We will contact you. Please do not pay again."
 msgstr ""
 
@@ -26886,7 +26919,7 @@ msgstr ""
 msgid "Your purchases earn points that pay part of a later order."
 msgstr ""
 
-#: dashboard/src/pages/QuoteDetail.vue:643
+#: dashboard/src/pages/QuoteDetail.vue:645
 msgid "Your quote edits have not been saved yet."
 msgstr ""
 
@@ -26894,7 +26927,7 @@ msgstr ""
 msgid "Your quote is ready."
 msgstr ""
 
-#: commera/b2b/quotes.py:1060
+#: commera/b2b/quotes.py:1113
 #, python-brace-format
 msgid "Your quote total is {0}. Please review it before placing your order."
 msgstr ""
@@ -27026,7 +27059,7 @@ msgstr ""
 msgid "Your unsaved edits will be lost."
 msgstr ""
 
-#: commera/api/admin/customer_emails.py:94
+#: commera/api/admin/customer_emails.py:101
 msgid "Your user has no email address to send the test to."
 msgstr ""
 
@@ -27289,7 +27322,7 @@ msgid "incl. VAT"
 msgstr ""
 
 #: commera/themes/commera_standard/pages/account/quotes/detail.html:228
-#: dashboard/src/pages/QuoteDetail.vue:508
+#: dashboard/src/pages/QuoteDetail.vue:510
 msgid "included"
 msgstr ""
 
@@ -27447,9 +27480,9 @@ msgstr ""
 #: commera/themes/commera_standard/pages/account/quotes/detail.html:354
 #: commera/themes/commera_standard/pages/account/quotes/detail.html:414
 #: commera/themes/commera_standard/pages/b2b/apply.html:44
-#: commera/themes/commera_standard/pages/cart/cart.html:54
-#: commera/themes/commera_standard/pages/cart/cart.html:58
-#: commera/themes/commera_standard/pages/cart/cart.html:62
+#: commera/themes/commera_standard/pages/cart/cart.html:55
+#: commera/themes/commera_standard/pages/cart/cart.html:59
+#: commera/themes/commera_standard/pages/cart/cart.html:63
 #: commera/themes/commera_standard/pages/cart/checkout.html:220
 msgid "optional"
 msgstr ""
@@ -27667,6 +27700,10 @@ msgstr ""
 #: commera/themes/commera_standard/pages/account/quotes/detail.html:353
 #: commera/themes/commera_standard/pages/cart/checkout.html:220
 msgid "required"
+msgstr ""
+
+#: commera/themes/commera_standard/pages/cart/cart.html:55
+msgid "required when you order"
 msgstr ""
 
 #: commera/templates/components/product_filter.html:60
@@ -27955,7 +27992,7 @@ msgstr ""
 msgid "{0} adds nothing to the storefront."
 msgstr ""
 
-#: dashboard/src/pages/CustomerDetail.vue:178
+#: dashboard/src/pages/CustomerDetail.vue:184
 #, python-brace-format
 msgid "{0} all time"
 msgstr ""
@@ -28036,7 +28073,7 @@ msgstr ""
 msgid "{0} cannot be redirected: the system answers there."
 msgstr ""
 
-#: commera/api/admin/delivery_options.py:107
+#: commera/api/admin/delivery_options.py:106
 #, python-brace-format
 msgid "{0} cannot be renamed because its name is stored on every order already placed with it. Create a new delivery option instead."
 msgstr ""
@@ -28081,7 +28118,7 @@ msgstr ""
 msgid "{0} changes are not saved."
 msgstr ""
 
-#: commera/migrate.py:241
+#: commera/migrate.py:252
 #, python-brace-format
 msgid "{0} clearing account"
 msgstr ""
@@ -28184,7 +28221,7 @@ msgstr ""
 msgid "{0} demo products removed. {1} kept because they have orders or views"
 msgstr ""
 
-#: commera/api/admin/integrations.py:246
+#: commera/api/admin/integrations.py:251
 #, python-brace-format
 msgid "{0} did not answer, so the keys are not tested. Use Test connection later."
 msgstr ""
@@ -28340,8 +28377,8 @@ msgstr ""
 msgid "{0} has expired."
 msgstr ""
 
-#: commera/api/admin/delivery_options.py:99
-#: commera/api/admin/integrations.py:195 commera/api/admin/theme.py:224
+#: commera/api/admin/delivery_options.py:98
+#: commera/api/admin/integrations.py:200 commera/api/admin/theme.py:225
 #, python-brace-format
 msgid "{0} has no field {1}"
 msgstr ""
@@ -28356,7 +28393,7 @@ msgstr ""
 msgid "{0} has no layout for page {1}."
 msgstr ""
 
-#: commera/api/admin/plugins.py:242
+#: commera/api/admin/plugins.py:243
 #, python-brace-format
 msgid "{0} has no settings here"
 msgstr ""
@@ -28382,7 +28419,7 @@ msgstr ""
 msgid "{0} has no {1} to put photos on."
 msgstr ""
 
-#: dashboard/src/pages/CustomerDetail.vue:245
+#: dashboard/src/pages/CustomerDetail.vue:251
 #, python-brace-format
 msgid "{0} has not ordered yet"
 msgstr ""
@@ -28413,7 +28450,7 @@ msgid "{0} id {1} is used twice."
 msgstr ""
 
 #: commera/webshop_catalog/sources.py:126
-#: dashboard/src/components/home/StoreOverview.vue:266
+#: dashboard/src/components/home/StoreOverview.vue:267
 #: dashboard/src/components/import/steps/ErpnextPickStep.vue:66
 #: dashboard/src/components/product/productList.js:72
 #: dashboard/src/components/product/stock.js:16
@@ -28600,7 +28637,7 @@ msgstr ""
 msgid "{0} is no longer published"
 msgstr ""
 
-#: commera/builder_themes/editor.py:52
+#: commera/builder_themes/editor.py:54
 #, python-brace-format
 msgid "{0} is not a Builder theme"
 msgstr ""
@@ -28700,12 +28737,12 @@ msgstr ""
 msgid "{0} is not an enabled language."
 msgstr ""
 
-#: commera/onboarding.py:201
+#: commera/onboarding.py:202
 #, python-brace-format
 msgid "{0} is not an enabled selling price list in {1}"
 msgstr ""
 
-#: commera/onboarding.py:211
+#: commera/onboarding.py:212
 #, python-brace-format
 msgid "{0} is not an enabled warehouse of {1}"
 msgstr ""
@@ -28751,7 +28788,7 @@ msgstr ""
 msgid "{0} is not in the {1} market. Switch to shop in {2}?"
 msgstr ""
 
-#: commera/api/admin/integrations.py:299
+#: commera/api/admin/integrations.py:304
 #, python-brace-format
 msgid "{0} is not installed on this site"
 msgstr ""
@@ -28772,7 +28809,7 @@ msgid "{0} is now the live theme"
 msgstr ""
 
 #: dashboard/src/components/settings/CustomerEmailsSettings.vue:69
-#: dashboard/src/components/settings/IntegrationsPanel.vue:50
+#: dashboard/src/components/settings/IntegrationsPanel.vue:55
 #: dashboard/src/components/settings/ShippingSections.vue:142
 #: dashboard/src/components/settings/ShippingSections.vue:198
 #, python-brace-format
@@ -28790,8 +28827,8 @@ msgid "{0} is off. Shoppers there see the primary market."
 msgstr ""
 
 #: dashboard/src/components/settings/CustomerEmailsSettings.vue:69
-#: dashboard/src/components/settings/IntegrationsPanel.vue:49
-#: dashboard/src/components/settings/IntegrationsPanel.vue:60
+#: dashboard/src/components/settings/IntegrationsPanel.vue:54
+#: dashboard/src/components/settings/IntegrationsPanel.vue:65
 #: dashboard/src/components/settings/ShippingSections.vue:142
 #: dashboard/src/components/settings/ShippingSections.vue:152
 #: dashboard/src/components/settings/ShippingSections.vue:198
@@ -28824,7 +28861,7 @@ msgstr ""
 msgid "{0} is picked twice. Pick each option once."
 msgstr ""
 
-#: commera/api/admin/plugins.py:216
+#: commera/api/admin/plugins.py:217
 #, python-brace-format
 msgid "{0} is required"
 msgstr ""
@@ -28844,7 +28881,7 @@ msgstr ""
 msgid "{0} is shown on your storefront. Pick another menu in the theme settings first."
 msgstr ""
 
-#: commera/api/admin/integrations.py:252
+#: commera/api/admin/integrations.py:257
 #, python-brace-format
 msgid "{0} is still off. {1}"
 msgstr ""
@@ -28875,12 +28912,12 @@ msgstr ""
 msgid "{0} is used by {1} products. Renaming it would leave their SKUs and links saying {0}."
 msgstr ""
 
-#: commera/api/admin/plugins.py:178
+#: commera/api/admin/plugins.py:179
 #, python-brace-format
 msgid "{0} isn't available"
 msgstr ""
 
-#: commera/api/admin/plugins.py:176
+#: commera/api/admin/plugins.py:177
 #, python-brace-format
 msgid "{0} isn't available for {1}"
 msgstr ""
@@ -28891,7 +28928,7 @@ msgid "{0} item"
 msgstr ""
 
 #: commera/themes/commera_standard/pages/account/quotes/detail.html:177
-#: dashboard/src/pages/QuoteDetail.vue:383
+#: dashboard/src/pages/QuoteDetail.vue:385
 #, python-brace-format
 msgid "{0} items"
 msgstr ""
@@ -28967,7 +29004,7 @@ msgstr ""
 msgid "{0} menus hold {1} levels. 1 deeper entry moves up a level."
 msgstr ""
 
-#: commera/public/commera/assets/Translations-ByYqNbKs.js:1
+#: commera/public/commera/assets/Translations-PMyqFNvY.js:1
 #: dashboard/src/components/translations/TranslationCounts.vue:20
 #, python-brace-format
 msgid "{0} missing"
@@ -28988,7 +29025,7 @@ msgstr ""
 msgid "{0} must target {1}."
 msgstr ""
 
-#: dashboard/src/components/settings/IntegrationsPanel.vue:74
+#: dashboard/src/components/settings/IntegrationsPanel.vue:79
 #, python-brace-format
 msgid "{0} need keys"
 msgstr ""
@@ -28998,7 +29035,7 @@ msgstr ""
 msgid "{0} needs a customer."
 msgstr ""
 
-#: commera/cart_charges.py:142
+#: commera/cart_charges.py:148
 #, python-brace-format
 msgid "{0} needs a phone number on the shipping address."
 msgstr ""
@@ -29070,7 +29107,7 @@ msgstr ""
 msgid "{0} of {1} deliveries queued for {2}. {3} failed"
 msgstr ""
 
-#: commera/public/commera/assets/Home-B_COaL2Q.js:1
+#: commera/public/commera/assets/Home-DLAr78KP.js:1
 #: dashboard/src/components/home/TaskHeading.vue:42
 #, python-brace-format
 msgid "{0} of {1} done"
@@ -29124,6 +29161,12 @@ msgstr ""
 #: dashboard/src/data/importCounts.js:88
 #, python-brace-format
 msgid "{0} of {1} products have a photo"
+msgstr ""
+
+#: dashboard/src/components/customer/CustomerB2BCard.vue:196
+#: dashboard/src/components/settings/B2BSettings.vue:117
+#, python-brace-format
+msgid "{0} of {1} products have no price on this list: wholesale buyers see “Price on request” and cannot order them."
 msgstr ""
 
 #: dashboard/src/data/importCounts.js:100
@@ -29226,7 +29269,7 @@ msgstr ""
 msgid "{0} out of 5 stars"
 msgstr ""
 
-#: commera/public/commera/assets/Translations-ByYqNbKs.js:1
+#: commera/public/commera/assets/Translations-PMyqFNvY.js:1
 #: dashboard/src/components/translations/TranslationCounts.vue:24
 #, python-brace-format
 msgid "{0} outdated"
@@ -29360,7 +29403,7 @@ msgstr ""
 msgid "{0} products archived"
 msgstr ""
 
-#: dashboard/src/components/home/StoreOverview.vue:85
+#: dashboard/src/components/home/StoreOverview.vue:86
 #, python-brace-format
 msgid "{0} products need attention"
 msgstr ""
@@ -29456,15 +29499,16 @@ msgstr ""
 msgid "{0} runs"
 msgstr ""
 
+#: dashboard/src/components/customer/CustomerGroup.vue:28
 #: dashboard/src/components/settings/IndiaGstSettings.vue:157
-#: dashboard/src/components/settings/IntegrationsPanel.vue:61
+#: dashboard/src/components/settings/IntegrationsPanel.vue:66
 #: dashboard/src/components/settings/ShippingSections.vue:152
 #: dashboard/src/data/useSettingsAutosave.js:84
 #, python-brace-format
 msgid "{0} saved"
 msgstr ""
 
-#: dashboard/src/pages/CustomerDetail.vue:359
+#: dashboard/src/pages/CustomerDetail.vue:367
 #, python-brace-format
 msgid "{0} saved all time"
 msgstr ""
@@ -29495,7 +29539,7 @@ msgstr ""
 msgid "{0} shows no Commera Settings"
 msgstr ""
 
-#: dashboard/src/components/home/StoreOverview.vue:268
+#: dashboard/src/components/home/StoreOverview.vue:269
 #, python-brace-format
 msgid "{0} sold"
 msgstr ""
@@ -29505,7 +29549,7 @@ msgstr ""
 msgid "{0} steps"
 msgstr ""
 
-#: dashboard/src/pages/CustomerDetail.vue:293
+#: dashboard/src/pages/CustomerDetail.vue:300
 #, python-brace-format
 msgid "{0} still due"
 msgstr ""
@@ -29553,7 +29597,7 @@ msgstr ""
 #: commera/orders/packages.py:48 commera/shop_themes/orders_view.py:144
 #: commera/themes/commera_standard/pages/account/quotes/index.html:97
 #: dashboard/src/components/order/fulfilmentView.js:88
-#: dashboard/src/pages/CustomerDetail.vue:191
+#: dashboard/src/pages/CustomerDetail.vue:197
 #: dashboard/src/pages/Quotes.vue:118
 #, python-brace-format
 msgid "{0} units"
@@ -29618,7 +29662,7 @@ msgstr ""
 msgid "{0} variants."
 msgstr ""
 
-#: commera/public/commera/assets/ReportStats-DFKxdGnL.js:1
+#: commera/public/commera/assets/ReportStats-COzB5vud.js:1
 #: dashboard/src/components/ReportStats.vue:45
 #, python-brace-format
 msgid "{0} vs. previous period"
@@ -29739,8 +29783,8 @@ msgstr ""
 msgid "{0}% off delivery"
 msgstr ""
 
-#: dashboard/src/pages/QuoteDetail.vue:443
-#: dashboard/src/pages/QuoteDetail.vue:465
+#: dashboard/src/pages/QuoteDetail.vue:445
+#: dashboard/src/pages/QuoteDetail.vue:467
 #, python-brace-format, python-format
 msgid "{0}% off list"
 msgstr ""
@@ -29760,7 +29804,7 @@ msgstr ""
 msgid "{0}, part of your order is on its way."
 msgstr ""
 
-#: commera/templates/emails/commera_abandoned_checkout.html:5
+#: commera/templates/emails/commera_abandoned_checkout.html:6
 #, python-brace-format
 msgid "{0}, you left something behind."
 msgstr ""

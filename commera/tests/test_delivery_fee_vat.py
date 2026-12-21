@@ -7,6 +7,7 @@ import frappe
 from frappe.utils.data import flt
 
 from commera.api.admin.delivery_options import build_screen
+from commera.b2b.quotes import set_quote_shipping_row
 from commera.cart_charges import (
 	add_cod_charge,
 	get_cart_shipping_options,
@@ -111,6 +112,47 @@ class TestDeliveryFeeVat(RuleServiceTestCase):  # role-check: ok the shop writes
 			apply_plugin_fees(quotation)
 
 		self.assertEqual([amount for _account, amount in self.rows_of(quotation, "plugin")], [FEE])
+
+	def test_the_delivery_fee_of_a_quote_carries_the_vat_of_the_shop_s_rule(self):
+		quotation = self.make_quotation(rate=80)
+		before = flt(quotation.grand_total)
+
+		set_quote_shipping_row(quotation, FEE)
+		quotation.calculate_taxes_and_totals()
+
+		rows = self.rows_of(quotation, "shipping_rule")
+		self.assertEqual(rows, [(self.store_rule.account, 10.0), (self.vat_account, 0.81)])
+		self.assertEqual(flt(quotation.grand_total - before, 2), FEE)
+		self.assertEqual(flt(get_charge_summary(quotation)["shipping"], 2), FEE)
+
+	def test_the_delivery_fee_of_a_quote_takes_the_goods_vat_without_a_rule_of_the_shop(self):
+		self.set_store_rule(None)
+		quotation = self.make_quotation(rate=80)
+		quotation.set("taxes", [])
+		goods_vat = {"charge_type": "On Net Total", "account_head": self.vat_account, "rate": 8.1}
+		quotation.append("taxes", {**goods_vat, "description": "VAT 8.1%", "included_in_print_rate": 1})
+		quotation.calculate_taxes_and_totals()
+		before = flt(quotation.grand_total)
+
+		set_quote_shipping_row(quotation, FEE)
+		quotation.calculate_taxes_and_totals()
+
+		rows = self.rows_of(quotation, "shipping_rule")
+		self.assertEqual(rows, [(self.store_rule.account, 10.0), (self.vat_account, 0.81)])
+		self.assertEqual(flt(quotation.grand_total - before, 2), FEE)
+
+	def test_the_buyer_reads_the_vat_a_delivery_fee_holds(self):
+		quotation = self.make_quotation(rate=80)
+
+		def included_tax() -> float:
+			group = get_charge_summary(quotation)["tax_summary"]["included"]
+			return flt(group["total"], 2) if group else 0.0
+
+		before = included_tax()
+		set_delivery_charge_row(quotation, FEE, "Courier")
+
+		self.assertEqual(flt(included_tax() - before, 2), 0.81)
+		self.assertEqual(flt(get_charge_summary(quotation)["shipping"], 2), FEE)
 
 
 def paid_and_free_quotes(quotation) -> list[dict]:

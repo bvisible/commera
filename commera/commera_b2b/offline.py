@@ -77,6 +77,16 @@ def get_payment_detail(method: str) -> str:
 	return (settings and settings.get("instructions")) or _("To be paid by bank transfer before shipping")
 
 
+def get_payment_help(sales_order: str, method: str | None) -> dict:
+	"""What the buyer of a transfer or account order reads: how to pay it, and the payment slip once due."""
+	if method not in (TRANSFER, ACCOUNT):
+		return {}
+	help_ = {"payment_instructions": get_payment_detail(method)}
+	if slip := get_order_to_pay_url(frappe.get_doc("Sales Order", sales_order)):
+		help_["payment_slip_url"] = slip
+	return help_
+
+
 def get_method_settings(method: str):
 	settings_doctype = frappe.get_cached_value(PROFILE_DOCTYPE, method, "gateway_settings")
 	return frappe.get_cached_doc(settings_doctype) if settings_doctype else None

@@ -13,7 +13,13 @@ from commera.shipping.coverage import (
 )
 
 # //// Neoffice — the VAT of a fee, and the refusal of a fee without one.
-from commera.shipping.fee_vat import drop_unchargeable_options, has_fee_vat, split_fee_row
+from commera.shipping.fee_vat import (
+	drop_unchargeable_options,
+	get_account_label,
+	has_fee_vat,
+	is_vat_account,
+	split_fee_row,
+)
 from commera.shipping.item_specs import get_parcel_dimensions, get_shipping_specs
 
 # //// Neoffice — see get_cart_parcels.
@@ -283,11 +289,15 @@ def get_charge_lines(taxes, shipping_rule: str | None, quotation=None) -> dict:
 	charge_lines = {"shipping": 0.0, "cod_charge": 0.0, "plugin_fees": [], "taxes": []}
 	charge_lines["loyalty"] = 0.0  # //// Neoffice — the points' line, listed with the discounts
 	tax_lines = []
+	goods_labels = {}  # //// Neoffice — how each VAT account's line reads, for the VAT a fee holds
+	fee_vat = []  # //// Neoffice — (account, amount) of those VAT rows
 	abbr = get_company_abbr(quotation.company) if quotation else None
 	for row in taxes:
 		description = cstr(row.description).strip()
 		kind = get_charge_line_kind(row, rule, quotation)
 		amount = flt(row.tax_amount)
+		if kind in ("plugin", "cod", "shipping") and is_vat_account(row.get("account_head")):
+			fee_vat.append((row.get("account_head"), amount))  # //// Neoffice
 		if kind == "plugin":
 			fees = charge_lines["plugin_fees"]
 			# //// Neoffice — the VAT row of a fee reads with it, as one line for the buyer.
@@ -311,10 +321,17 @@ def get_charge_lines(taxes, shipping_rule: str | None, quotation=None) -> dict:
 				if after_discount is not None and (quotation is None or flt(quotation.discount_amount)):
 					amount = flt(after_discount)
 			tax_lines.append({"label": label, "amount": amount, "included": included})
+			goods_labels.setdefault(row.get("account_head"), (label, tax_label(description)))  # //// Neoffice
 			# //// Neoffice — the buyer reads the rate alone in `taxes`: no "(included)", no account suffix, no
 			# empty line, one line per rate. Upstream lists each row under its own label with "(included)" and
 			# keeps the buyer-facing grouping in `tax_summary`; both are returned.
 			add_tax_line(charge_lines["taxes"], tax_label(description), amount, included)
+	# //// Neoffice — a fee's VAT is in what the buyer pays for it: read with the goods' VAT, as included.
+	for account, amount in fee_vat:
+		name = tax_label(get_account_label(account))
+		label, described = goods_labels.get(account) or (name, name)
+		tax_lines.append({"label": label, "amount": amount, "included": True})
+		add_tax_line(charge_lines["taxes"], described, amount, True)
 	# //// Neoffice — one line per rate in the buyer's disclosure too (rows of one rate read as one)
 	one_line_per_rate = []
 	for line in tax_lines:

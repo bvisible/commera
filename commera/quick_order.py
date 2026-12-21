@@ -8,11 +8,13 @@ from frappe.utils import cint, cstr, flt, strip_html
 
 from commera import account_menu
 from commera.api.storefront import rate_limited_guest_api
+from commera.base_prices import get_sales_units
 from commera.commera_ecommerce.doctype.commera_cart.commera_cart import (
 	get_max_line_quantity,
 	get_session_cart,
 )
 from commera.localization import url
+from commera.localization.market_prices import MarketPrices
 from commera.plugin_events import get_listed_items
 from commera.sdk import cart as cart_sdk
 from commera.sdk.format import money
@@ -34,13 +36,14 @@ def add_lines(lines):
 		wanted[item_code, None] = wanted.get((item_code, None), 0) + qty
 	settings = old_quick_order.cart_settings()
 	held = get_held_quantities()
+	prices = MarketPrices.current()  # //// Neoffice — the list the cart charges this buyer
 	accepted, capped, refused = old_quick_order._check_lines(
 		wanted,
 		[frappe._dict(item_code=item_code, qty=qty, warehouse=None) for item_code, qty in held.items()],
 		settings,
 		False,  # the shop's cart holds no stock source per line
 		party,
-		old_quick_order.customer_price_list(settings, party),
+		prices.sale_price_list if prices.wholesale else old_quick_order.customer_price_list(settings, party),
 	)
 
 	listed = get_listed_items([item_code for item_code, _warehouse, _qty in accepted], sellable_only=True)
@@ -81,6 +84,33 @@ def add_lines(lines):
 			"url": url("/cart"),
 		},
 	}
+
+
+@rate_limited_guest_api("POST", limit=600, seconds=60 * 60)
+def get_matrix(template):
+	"""Takes the place of `webshop.webshop.quick_order.api.get_matrix` (hooks.py), with the same answer."""
+	from webshop.webshop.quick_order import api as old_quick_order
+
+	matrix = old_quick_order.get_matrix(template)
+	if account_menu.shop_account_is_on():
+		prices = MarketPrices.current()
+		if prices.wholesale:
+			price_for_wholesale(matrix, prices)
+	return matrix
+
+
+def price_for_wholesale(matrix: dict, prices: MarketPrices):
+	"""The old grid prices from the cart's default list; the shop's cart charges the buyer's own."""
+	item_codes = [row["item_code"] for row in matrix["variants"]]
+	sale, _compare_at = prices.get_base_rates(item_codes)
+	units = get_sales_units(item_codes)
+	for row in matrix["variants"]:
+		price = sale.get(row["item_code"])
+		row["price"] = price
+		row["formatted_price"] = None if price is None else money(price, prices.currency)
+		row["list_price"] = row["formatted_list_price"] = None
+		row["uom"] = units.get(row["item_code"]) or row["uom"]
+	matrix["currency"] = prices.currency
 
 
 def add_one_line(line: dict) -> str | None:

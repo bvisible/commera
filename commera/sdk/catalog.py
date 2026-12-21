@@ -603,7 +603,7 @@ def get_product_card(
 		"updated_at": card["modified"],
 	}
 	# //// Neoffice — price on request (webshop_catalog/storefront.py).
-	product_card.update(webshop_storefront.get_card_flags(card, price))
+	product_card.update(webshop_storefront.get_card_flags(card, price, prices.wholesale))
 	return product_card
 
 
@@ -693,7 +693,7 @@ def get_variant(
 		"quantity_available": get_quantity_available(stock),
 	}
 	# //// Neoffice — price on request and backorder (webshop_catalog/storefront.py).
-	variant.update(webshop_storefront.get_variant_flags(size["item_code"], price, stock))
+	variant.update(webshop_storefront.get_variant_flags(size["item_code"], price, stock, prices.wholesale))
 	# //// Neoffice — the shopper picks where it comes from when the shop holds it in two places
 	if choices := sources.get_choices(size["item_code"], bool(stock.get("unlimited"))):
 		variant["sources"] = choices

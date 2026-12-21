@@ -155,10 +155,12 @@ function buildPayload(extra = {}) {
       draftLines.value.map((line) => ({
         name: line.name,
         qty: Math.max(1, Math.round(Number(line.qty) || 1)),
-        rate: Math.max(0, Number(line.rate) || 0),
+        // //// Neoffice — no clamp: the server refuses a price of 0 or less, a typed -5 was sent as 0.
+        rate: Number(line.rate) || 0,
       })),
     ),
-    shipping_charge: Math.max(0, Number(shippingCharge.value) || 0),
+    //// Neoffice — sent as typed: clamping a negative to zero hid the mistake the server now refuses
+    shipping_charge: Number(shippingCharge.value) || 0,
     valid_till: validTill.value || undefined,
     merchant_note: merchantNote.value,
     ...extra,
@@ -192,14 +194,15 @@ function formatAttributes(attributes) {
 }
 
 async function saveDraft() {
-  const updated = await saveAction.submit(buildPayload())
-  quoteRequest.data = updated
+  await saveAction.submit(buildPayload())
+  // //// Neoffice — a read's data cannot be assigned: the screen stayed on the old state, so it reloads.
+  await quoteRequest.reload()
   toast.success(__('Draft saved'))
 }
 
 async function sendQuote() {
-  const updated = await sendAction.submit(buildPayload())
-  quoteRequest.data = updated
+  await sendAction.submit(buildPayload())
+  await quoteRequest.reload() // //// Neoffice — see saveDraft
   toast.success(__('Quote sent to buyer'))
 }
 
@@ -211,11 +214,12 @@ async function reviseQuote() {
 
 async function confirmDecline() {
   const wasRequested = isRequested.value
-  const updated = await declineAction.submit({
+  //// Neoffice — the quote is read again, so the page shows the state the server holds
+  await declineAction.submit({
     quote: quote.value.name,
     reason: declineReason.value.trim() || undefined,
   })
-  quoteRequest.data = updated
+  await quoteRequest.reload() // //// Neoffice — see saveDraft
   declineOpen.value = false
   declineReason.value = ''
   toast.success(wasRequested ? __('Quote request declined') : __('Quote withdrawn'))

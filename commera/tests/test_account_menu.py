@@ -20,6 +20,7 @@ from commera.tests import get_test_item
 from commera.tests.builder_header_support import without_builder_header
 from commera.tests.test_admin_orders import make_test_sales_order
 from commera.tests.test_order_access import make_website_user
+from commera.themes.commera_standard.pages.account.orders import confirmation
 
 PORTAL_ROWS = [
 	("Quotations", "/quotations"),
@@ -99,6 +100,18 @@ class TestAccountMenu(AccountCase):
 		self.assertEqual(routes.count(url("/account/address")), 1)
 		self.assertIn(url("/account/wishlist"), routes)
 		self.assertEqual(len(routes), len(set(routes)))
+
+	# //// Neoffice — added test: the wholesale quote requests and ERPNext's quotations both read "Devis".
+	def test_no_two_entries_of_the_menu_read_alike(self):
+		b2b = {"enabled": True, "quotes_enabled": True}
+		self.enterContext(patch.object(account_menu, "get_b2b_context", return_value=b2b))
+		self.addCleanup(setattr, frappe.local, "lang", frappe.local.lang)
+		frappe.set_user(self.shopper)
+		frappe.local.lang = "fr"
+
+		labels = [entry["label"] for entry in account_menu.get_account_menu()]
+
+		self.assertEqual(sorted(labels), sorted(set(labels)))
 
 	def test_a_visitor_has_no_menu(self):
 		frappe.set_user("Guest")
@@ -343,6 +356,27 @@ class TestTheCustomersOfficeOrders(IntegrationTestCase):
 		view = build_order_detail_view(self.order)
 		self.assertEqual(view["payment_summary"]["state_key"], "pending")
 		self.assertIsNone(view["payment_summary"]["method"])
+
+	# //// Neoffice — added tests: how a transfer order is paid, and its state in the buyer's language.
+	def test_a_transfer_order_says_how_it_is_paid(self):
+		values = {"owner": self.shopper, "custom_ecommerce_payment_mode": TRANSFER}
+		frappe.db.set_value("Sales Order", self.order, values)
+		frappe.set_user(self.shopper)
+
+		order = account.get_order(self.order)
+
+		self.assertTrue(order.get("payment_instructions"))
+		self.assertIn("download_pdf", order.get("payment_slip_url") or "")
+		_order, details = confirmation.get_owned_order_summary(self.order)
+		self.assertEqual(details["payment_instructions"], order["payment_instructions"])
+
+	def test_an_order_on_hold_says_so_in_the_buyer_s_language(self):
+		frappe.db.set_value("Sales Order", self.order, {"owner": self.shopper, "status": "On Hold"})
+		self.addCleanup(setattr, frappe.local, "lang", frappe.local.lang)
+		frappe.set_user(self.shopper)
+		frappe.local.lang = "fr"
+
+		self.assertEqual(account.get_order(self.order)["stage"]["label"], "En attente")
 
 	def test_it_is_read_only(self):
 		frappe.set_user(self.shopper)

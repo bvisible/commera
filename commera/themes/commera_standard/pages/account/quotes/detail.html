@@ -11,7 +11,8 @@
 <div class="max-w-4xl">
 	<a href="{{ quotes_url | e }}" class="mb-4 inline-flex items-center gap-1.5 text-sm font-medium text-ink-gray-6 hover:text-ink-gray-9">
 		<span class="rtl:rotate-180" aria-hidden="true">{{ icon("left", "size-4") }}</span>
-		<span>{{ _("Quotes") }}</span>
+		{# //// Neoffice — "Quote requests": "Quotes" already names the office's quotations in the account menu #}
+		<span>{{ _("Quote requests") }}</span>
 	</a>
 
 	{% if not quote %}
@@ -165,7 +166,7 @@
 			{% if quote.merchant_note %}
 			<section class="rounded-2xl border border-outline-gray-2 bg-surface-gray-1 px-4 py-4 sm:px-5">
 				<p class="text-sm font-medium text-ink-gray-6">{{ _("Note from seller") }}</p>
-				<p class="mt-1 whitespace-pre-line text-base text-ink-gray-8">{{ quote.merchant_note }}</p>
+				<p class="mt-1 whitespace-pre-line text-base text-ink-gray-8">{{ quote.merchant_note | e }}</p> {# //// Neoffice — escaped #}
 			</section>
 			{% endif %}
 
@@ -453,7 +454,7 @@
 				{% if quote.buyer_note %}
 				<div class="{{ 'border-t border-outline-gray-2 pt-3 ' if not quote.can_pay and (quote.shipping_address or quote.billing_address) else '' }}sm:col-span-2">
 					<p class="text-sm font-medium text-ink-gray-6">{{ _("Your note") }}</p>
-					<p class="mt-1 whitespace-pre-line text-sm text-ink-gray-8">{{ quote.buyer_note }}</p>
+					<p class="mt-1 whitespace-pre-line text-sm text-ink-gray-8">{{ quote.buyer_note | e }}</p> {# //// Neoffice — escaped #}
 				</div>
 				{% endif %}
 			</section>

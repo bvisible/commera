@@ -2,7 +2,7 @@
 
 import frappe
 from frappe import _
-from frappe.utils import cint
+from frappe.utils import cint, cstr  # //// Neoffice
 
 B2B_SETTINGS_FIELDS = (
 	"b2b_enabled",
@@ -19,6 +19,11 @@ def is_b2b_enabled() -> bool:
 def is_b2b_quotes_enabled() -> bool:
 	settings = frappe.get_cached_doc("Commera Settings")
 	return bool(cint(settings.get("b2b_enabled")) and cint(settings.get("b2b_allow_quotes")))
+
+
+def plain_line(value) -> str:
+	"""//// Neoffice — a one-line name a buyer types keeps no "<" nor ">": Frappe then stores it unescaped."""
+	return " ".join(cstr(value).replace("<", "").replace(">", "").split())
 
 
 def validate_wholesale_list(name: str | None):

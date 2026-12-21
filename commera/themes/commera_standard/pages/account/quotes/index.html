@@ -25,7 +25,8 @@
 {% block body %}
 {% call account_shell("quotes", "") %}
 <div class="max-w-5xl">
-	<h1 class="page-title mb-6">{{ _("Quotes") }}</h1>
+	{# //// Neoffice — "Quote requests": "Quotes" already names the office's quotations in the account menu #}
+	<h1 class="page-title mb-6">{{ _("Quote requests") }}</h1>
 
 	{% if view.all_total or quotes %}
 		{% if view.ready_quotes and active_filter == "all" and (view.all_total or 0) > 1 %}

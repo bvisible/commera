@@ -33,6 +33,38 @@ def split_fee_row(quotation, row: dict) -> list[dict]:
 	return [{**row, "tax_amount": amount}, *vat_rows]
 
 
+def split_quote_fee_row(quotation, row: dict) -> list[dict]:
+	"""A quote's typed fee: the store rule's VAT, else the goods' own, rate by rate (taxes computed first)."""
+	rows = split_fee_row(quotation, row)
+	if len(rows) > 1 or is_sale_abroad(quotation):
+		return rows
+	goods = [
+		(tax.account_head, flt(tax.tax_amount_after_discount_amount))
+		for tax in quotation.taxes
+		if tax.charge_type == "On Net Total" and is_vat_account(tax.account_head)
+	]
+	gross = flt(quotation.net_total) + sum(amount for _account, amount in goods)
+	if gross <= 0:
+		return rows
+	precision = quotation.precision("grand_total")
+	vat_rows = [
+		{
+			**row,
+			"account_head": account,
+			"description": f"{cstr(row['description']).strip()} - {get_account_label(account)}",
+			"tax_amount": flt(flt(row["tax_amount"]) * amount / gross, precision),
+		}
+		for account, amount in goods
+		if amount
+	]
+	net = flt(flt(row["tax_amount"]) - sum(vat["tax_amount"] for vat in vat_rows), precision)
+	return [{**row, "tax_amount": net}, *vat_rows]
+
+
+def is_vat_account(account: str | None) -> bool:
+	return bool(account) and frappe.get_cached_value("Account", account, "account_type") == "Tax"
+
+
 def get_fee_vat_rates(quotation) -> list[tuple[str, float]]:
 	"""(VAT account, rate) pairs of the template on the store's Shipping Rule, none for a sale abroad."""
 	rule_name = get_store_shipping_rule()

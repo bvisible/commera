@@ -9,6 +9,10 @@
 			<span x-cloak x-show="mode === 'signup'">{{ _("Create an account") }}</span>
 		</{{ heading }}>
 		<p x-show="step === 'details'" class="mt-2 text-p-md text-ink-gray-6">{{ _("No password needed. We'll email you a one‑time code.") }}</p>
+		{# //// Neoffice — upstream shows the wholesale application to signed-in accounts only: a visitor sent here by it is told why. #}
+		{% if get_b2b_context().enabled and redirect.endswith("/b2b/apply") %}
+		<p class="mt-2 text-p-md text-ink-gray-9">{{ _("Sign in, or create an account, to apply for wholesale prices.") }}</p>
+		{% endif %}
 	</div>
 
 	<form x-show="step === 'details'" @submit.prevent="send_code()" class="flex flex-col gap-5">
@@ -51,5 +55,9 @@
 		<span x-show="mode === 'login'">{{ _("New here?") }} <button type="button" @click="switch_mode('signup')" class="-my-2.5 inline-flex min-h-10 items-center px-1 text-ink-gray-9 link" :disabled="busy">{{ _("Create an account") }}</button></span>
 		<span x-cloak x-show="mode === 'signup'">{{ _("Already have an account?") }} <button type="button" @click="switch_mode('login')" class="-my-2.5 inline-flex min-h-10 items-center px-1 text-ink-gray-9 link" :disabled="busy">{{ _("Log in") }}</button></span>
 	</p>
+	{# //// Neoffice — and every visitor finds the application from the sign-in form. #}
+	{% if get_b2b_context().enabled and not redirect.endswith("/b2b/apply") %}
+	<p class="text-md"><a href="{{ url('/b2b/apply') | e }}" class="-my-2.5 block py-2.5 text-ink-gray-9 link">{{ _("Buying for a business? Apply for wholesale prices.") }}</a></p>
+	{% endif %}
 </div>
 {%- endmacro %}

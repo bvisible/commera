@@ -7,6 +7,7 @@ import EmptyState from '../EmptyState.vue'
 import SettingsSkeleton from './SettingsSkeleton.vue'
 import { b2bEnabled, b2bQuotesEnabled } from '../../data/boot'
 import { useSettingsTab } from '../../data/useSettingsTab'
+import { useAdminRead } from '../../data/api' //// Neoffice
 import { __ } from '../../data/translation'
 
 const props = defineProps({
@@ -23,6 +24,13 @@ const enabled = computed(() => Boolean(values.value.b2b_enabled))
 const priceListField = { fieldname: 'b2b_default_price_list', options: 'Price List' }
 const isSaving = (field) => savingFields.value.has(field)
 
+// //// Neoffice — the owner is told what wholesale buyers cannot order.
+const priceGap = useAdminRead('b2b.get_wholesale_price_gap', {
+  params: () => ({ price_list: values.value.b2b_default_price_list || '' }),
+  refetch: true,
+  quiet: true,
+})
+
 async function saveField(field, value, label) {
   savingFields.value = new Set([...savingFields.value, field])
   try {
@@ -37,6 +45,7 @@ async function saveField(field, value, label) {
 // The sidebar and Customers read the boot flags, so they follow the switch without a reload.
 async function toggleEnabled(value) {
   await saveField('b2b_enabled', value ? 1 : 0, __('Wholesale'))
+  priceGap.reload() // //// Neoffice
   b2bEnabled.value = Boolean(values.value.b2b_enabled)
   b2bQuotesEnabled.value = Boolean(values.value.b2b_enabled && values.value.b2b_allow_quotes)
 }
@@ -87,20 +96,27 @@ async function toggleQuotes(value) {
         leave-to-class="opacity-0 -translate-y-1"
       >
         <div v-if="enabled" class="divide-y divide-outline-gray-1">
-          <SettingsRow
-            :title="__('Default price list')"
-            :description="__('Used unless a customer has their own list.')"
-          >
-            <SettingsLinkControl
-              class="w-full sm:w-72 max-sm:[&_button]:h-10"
-              :field="priceListField"
-              options-path="settings.get_link_options"
-              :model-value="values.b2b_default_price_list || ''"
-              :disabled="isSaving('b2b_default_price_list')"
-              :placeholder="__('Select price list')"
-              @update:model-value="saveField('b2b_default_price_list', $event || '', __('Default price list'))"
-            />
-          </SettingsRow>
+          <div>
+            <SettingsRow
+              :title="__('Default price list')"
+              :description="__('Used unless a customer has their own list.')"
+            >
+              <SettingsLinkControl
+                class="w-full sm:w-72 max-sm:[&_button]:h-10"
+                :field="priceListField"
+                options-path="settings.get_link_options"
+                :model-value="values.b2b_default_price_list || ''"
+                :disabled="isSaving('b2b_default_price_list')"
+                :placeholder="__('Select price list')"
+                @update:model-value="saveField('b2b_default_price_list', $event || '', __('Default price list'))"
+              />
+            </SettingsRow>
+            <!-- //// Neoffice — a wholesale buyer reads "Price on request" on a product the list does not price. -->
+            <p v-if="priceGap.data?.unpriced" class="flex gap-2 pb-3 text-p-sm text-ink-amber-7">
+              <span class="lucide-triangle-alert mt-0.5 size-3.5 shrink-0" aria-hidden="true" />
+              <span>{{ __('{0} of {1} products have no price on this list: wholesale buyers see “Price on request” and cannot order them.', [priceGap.data.unpriced, priceGap.data.total]) }}</span>
+            </p>
+          </div>
 
           <SettingsRow
             :title="__('Allow quote requests')"
