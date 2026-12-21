@@ -17,7 +17,7 @@ from commera.shipping.fee_vat import (
 	drop_unchargeable_options,
 	get_account_label,
 	has_fee_vat,
-	is_fee_vat_row,
+	is_fee_vat_row,  # //// Neoffice
 	split_fee_row,
 )
 from commera.shipping.item_specs import get_parcel_dimensions, get_shipping_specs
@@ -296,6 +296,7 @@ def get_charge_lines(taxes, shipping_rule: str | None, quotation=None) -> dict:
 		description = cstr(row.description).strip()
 		kind = get_charge_line_kind(row, rule, quotation)
 		amount = flt(row.tax_amount)
+		# //// Neoffice — the VAT inside a fee, not a fee that is booked on a VAT account
 		if kind in ("plugin", "cod", "shipping") and is_fee_vat_row(row):
 			fee_vat.append((row.get("account_head"), amount))  # //// Neoffice
 		if kind == "plugin":

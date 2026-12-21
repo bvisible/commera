@@ -497,13 +497,13 @@ class TestB2BQuotes(IntegrationTestCase):
 			"variants": [{"item_code": code, "uom": "Nos", **retail} for code in (self.item, unpriced)],
 		}
 
-		# The old page's grid, stood in for: a shop installed alone has no webshop to import.
+		# //// Neoffice — the old page's grid, stood in for: a shop installed alone has no webshop to import
 		names = ("webshop", "webshop.webshop", "webshop.webshop.quick_order")
 		old_shop = {name: ModuleType(name) for name in (*names, "webshop.webshop.quick_order.api")}
 		old_shop["webshop.webshop.quick_order.api"].get_matrix = lambda template: grid
 		old_shop["webshop.webshop.quick_order"].api = old_shop["webshop.webshop.quick_order.api"]
 		with (
-			patch.dict(sys.modules, old_shop),
+			patch.dict(sys.modules, old_shop),  # //// Neoffice
 			patch.object(account_menu, "shop_account_is_on", return_value=True),
 		):
 			rows = {row["item_code"]: row for row in quick_order.get_matrix("ZZ-TEMPLATE")["variants"]}
