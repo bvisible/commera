@@ -96,7 +96,18 @@ def sweep_abandoned_checkouts():
 		limit=SWEEP_BATCH_LIMIT,
 	)
 	for name in names:
-		transition_checkout_to_abandoned(name, cutoff)
+		# //// Neoffice — each cart on its own: upstream's loop let one cart that raised end the run, and every run
+		# //// after it, since the oldest cart is taken first. No later cart was ever marked abandoned.
+		frappe.db.savepoint("abandoned_checkout_sweep")
+		try:
+			transition_checkout_to_abandoned(name, cutoff)
+		except Exception:
+			frappe.db.rollback(save_point="abandoned_checkout_sweep")
+			frappe.log_error(
+				title="Abandoned checkout sweep failed",
+				reference_doctype=ABANDONED_CHECKOUT_DOCTYPE,
+				reference_name=name,
+			)
 
 
 def transition_checkout_to_abandoned(name: str, cutoff=None):
@@ -104,6 +115,9 @@ def transition_checkout_to_abandoned(name: str, cutoff=None):
 	checkout = frappe.get_doc(ABANDONED_CHECKOUT_DOCTYPE, name, for_update=True)
 	if checkout.status != "In Progress" or get_datetime(checkout.last_activity_at) > get_datetime(cutoff):
 		return False
+
+	# //// Neoffice — a deleted account leaves its link on the cart: saving the cart must not fail on it.
+	checkout.flags.ignore_links = True
 
 	if recent_order := find_recent_order_for_checkout(checkout):
 		set_checkout_recovered(checkout, recent_order)

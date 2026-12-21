@@ -3,6 +3,7 @@
 import quopri
 import re
 import unittest  # //// Neoffice — requires_automation_engine
+from unittest.mock import patch  # //// Neoffice — the sweep tests
 from urllib.parse import parse_qs, urlsplit
 
 import frappe
@@ -13,6 +14,7 @@ from frappe.website.page_renderers.template_page import TemplatePage
 from werkzeug.test import EnvironBuilder
 from werkzeug.wrappers import Request
 
+from commera.abandoned_checkout import tracker  # //// Neoffice — the sweep tests
 from commera.abandoned_checkout.recovery import (
 	ABANDONED_RECOVERY_EMAIL_GROUP,
 	AUDIENCE_ANYONE,
@@ -267,6 +269,41 @@ class TestAbandonedCheckout(ProductDetailPriceTestCase):
 		)
 		sweep_abandoned_checkouts()
 		self.assertEqual(frappe.db.get_value(ABANDONED_CHECKOUT_DOCTYPE, name, "status"), "Expired")
+
+	# //// Neoffice — one cart that cannot be saved must not stop the sweep: a deleted account left its cart behind,
+	# //// the five-minute job died on it, oldest first, and no later cart was ever marked abandoned.
+	def make_idle_checkout(self, email: str, minutes: int, **values) -> str:
+		cart = self.make_cart_with_item(self.medium)
+		name = record_checkout_activity(email=email, cart=cart, cart_key=cart.cart_key)
+		values["last_activity_at"] = add_to_date(now_datetime(), minutes=-minutes)
+		frappe.db.set_value(ABANDONED_CHECKOUT_DOCTYPE, name, values, update_modified=False)
+		return name
+
+	def checkout_status(self, name: str) -> str:
+		return frappe.db.get_value(ABANDONED_CHECKOUT_DOCTYPE, name, "status")
+
+	def test_a_cart_of_a_deleted_account_is_abandoned_like_any_other(self):
+		gone = self.make_idle_checkout("gone@example.com", 30, user="deleted-shopper@example.com")
+		later = self.make_idle_checkout("later@example.com", 20)
+
+		sweep_abandoned_checkouts()
+
+		self.assertEqual(self.checkout_status(gone), "Abandoned")
+		self.assertEqual(self.checkout_status(later), "Abandoned")
+
+	def test_a_cart_the_sweep_cannot_process_leaves_the_others_to_it(self):
+		broken = self.make_idle_checkout("broken@example.com", 30)
+		later = self.make_idle_checkout("after-broken@example.com", 20)
+
+		def fail_on_the_broken_one(checkout):
+			if checkout.name == broken:
+				frappe.throw("this cart cannot be read")
+
+		with patch.object(tracker, "find_recent_order_for_checkout", side_effect=fail_on_the_broken_one):
+			sweep_abandoned_checkouts()
+
+		self.assertEqual(self.checkout_status(broken), "In Progress")
+		self.assertEqual(self.checkout_status(later), "Abandoned")
 
 	@requires_automation_engine  # //// Neoffice
 	def test_automation_flow_waits_for_order_times_out_and_sends_email(self):

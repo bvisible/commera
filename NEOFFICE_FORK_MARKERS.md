@@ -108,6 +108,8 @@ What the merges of 2026-12-18 and 2026-12-20 decided on purpose, and what the ne
 | `commera/migrate.py` | present | `^\tgive_the_shop_a_theme\(\)` | a shop switched on by hand never ran after_install: without this step its pages wear no theme |
 | `commera/www/commera.py` | present | `"mcp_settings_available": False` | Nora is the only assistant: the settings that connect an AI agent are never offered |
 | `commera/www/commera.py` | present | `"can_use_flow": False` | Nora is the only assistant: upstream's Flow entry is never offered |
+| `commera/abandoned_checkout/tracker.py` | present | `save_point="abandoned_checkout_sweep"` | one cart that raises must not stop the sweep of the others |
+| `commera/abandoned_checkout/tracker.py` | present | `checkout\.flags\.ignore_links = True` | the cart of a deleted account must still leave the sweep's queue |
 | `commera/patches/move_collections_under_store_collections.py` | present | `if not get_root_of\("Item Group"\):` | before the setup wizard the store collections parent would become the root of the item groups |
 | `commera/tests/e2e_support.py` | present | `apply_site_type_defaults\("ecommerce"\)` | the E2E shop wears the site header: without the shop preset it shows no account nor cart |
 | `.github/scripts/run-server-tests.sh` | absent | `verbose=False` | version-16's compile_translations has no verbose argument |
