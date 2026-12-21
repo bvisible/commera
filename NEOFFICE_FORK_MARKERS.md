@@ -99,7 +99,11 @@ What the merges of 2026-12-18 and 2026-12-20 decided on purpose, and what the ne
 | `.github/scripts/ci-cache-keys.sh` | present | `fetch_sha frappe/frappe .* version-16` | the cache key follows the branch the bench is built on |
 | `.github/workflows/e2e.yml` | present | `repository\.has_issues` | the fork has Issues off: without the guard the nightly report step fails |
 | `.github/scripts/prepare-pilot-bench.sh` | present | `export UV_OVERRIDE=` | Frappe 16 and our Builder pin different litellm: without the override Pilot refuses the Builder |
-| `.github/scripts/ci-cache-keys.sh` | present | `commera-site-v2-` | a site snapshot made on another Frappe line must never be restored by its prefix |
+| `.github/scripts/ci-cache-keys.sh` | present | `commera-site-v3-` | a site snapshot made on another Frappe line must never be restored by its prefix |
+| `.github/scripts/setup-mariadb-sites.sh` | present | `jq '. \+ \{commera_active: 1\}' "\$common"` | the CI installs Commera awake, or its after_install is skipped and every patch replays on an empty site |
+| `.github/scripts/setup-mariadb-sites.sh` | present | `throttle_user_limit: 100000` | Frappe 16 refuses the 61st user of the hour in a test |
+| `commera/patches/move_collections_under_store_collections.py` | present | `if not get_root_of\("Item Group"\):` | before the setup wizard the store collections parent would become the root of the item groups |
+| `commera/tests/e2e_support.py` | present | `apply_site_type_defaults\("ecommerce"\)` | the E2E shop wears the site header: without the shop preset it shows no account nor cart |
 | `.github/scripts/run-server-tests.sh` | absent | `verbose=False` | version-16's compile_translations has no verbose argument |
 | `e2e/lib/fixtures.ts` | present | `ABSENT_ON_THIS_BENCH` | the CI bench has neither nora nor neoffice_theme, which every server has |
 | `e2e/lib/storefront.ts` | present | `name: 'Log in'` | the shop wears the site's header, whose sign-in is a button |

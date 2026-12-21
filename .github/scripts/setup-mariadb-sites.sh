@@ -35,7 +35,13 @@ SQL
 }
 
 create_base_site() {
-	local site="$1" db_name db_user db_pass
+	local site="$1" db_name db_user db_pass common="sites/common_site_config.json"
+	# //// Neoffice — Commera must be awake while it is installed, as the Tests workflow installs it. Asleep (no
+	# //// commera_active), it runs no after_install and marks none of its patches done: the first migrate then replays
+	# //// them on an empty site, where one made "Store Collections" the root of the item groups, and no theme is live.
+	[[ -f "$common" ]] || echo '{}' > "$common"
+	jq '. + {commera_active: 1}' "$common" > "$RUNNER_TEMP/common_site_config.json"
+	mv "$RUNNER_TEMP/common_site_config.json" "$common"
 	pilot new-site "$site" --admin-password admin --apps frappe erpnext builder commera --skip-assets
 	db_name="$(jq -er .db_name "sites/$site/site_config.json")"
 	db_user="$(jq -er '.db_user // .db_name' "sites/$site/site_config.json")"
@@ -48,7 +54,9 @@ FLUSH PRIVILEGES;
 SQL
 	# //// Neoffice — Commera sleeps until a site says commera_active: asleep, it declares no provider and the
 	# demo seed stops. Every CI site is a shop.
-	jq '. + {allow_tests: true, commera_active: 1, db_socket: "/run/mysqld/mysqld.sock"}' "sites/$site/site_config.json" > "$RUNNER_TEMP/${site}_config.json"
+	# //// Neoffice — Frappe 16 does not skip the User creation throttle in a test (15 does) and refuses the 61st user
+	# //// of the hour: the suite makes more (the Tests workflow raises it the same way).
+	jq '. + {allow_tests: true, commera_active: 1, throttle_user_limit: 100000, db_socket: "/run/mysqld/mysqld.sock"}' "sites/$site/site_config.json" > "$RUNNER_TEMP/${site}_config.json"
 	mv "$RUNNER_TEMP/${site}_config.json" "sites/$site/site_config.json"
 	# Shop Theme records sync on migrate, not on install-app.
 	pilot frappe --site "$site" migrate

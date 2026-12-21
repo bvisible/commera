@@ -36,6 +36,7 @@ def seed():
 	save_website_customer()  # //// Neoffice
 	save_bank_account()  # //// Neoffice
 	activate_theme(DEFAULT_THEME)
+	save_site_header()  # //// Neoffice
 	frappe.db.commit()  # nosemgrep: frappe-manual-commit -- bench execute does not commit
 	print("E2E_SEED_OK")
 
@@ -122,6 +123,17 @@ def save_store_switches():
 	)
 	frappe.db.set_single_value("System Settings", "enable_telemetry", 0)
 	frappe.clear_document_cache("System Settings", "System Settings")
+
+
+# //// Neoffice — with our Builder the shop wears the site's header, which shows no account nor cart until the site is
+# //// set up as a shop: the store gets the shop preset, as the site wizard gives one.
+def save_site_header():
+	if not frappe.db.exists("DocType", "Website Header Footer Config"):
+		return
+
+	from builder.api import apply_site_type_defaults
+
+	apply_site_type_defaults("ecommerce")
 
 
 # //// Neoffice — the Customers screen lists the website's customers only: the store gets one, with an account.
