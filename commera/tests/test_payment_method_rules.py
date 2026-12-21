@@ -55,6 +55,8 @@ class MethodRulesCase(OfflineCase):
 			for field in ("only_customer_group", "custom_only_customer_group"):
 				if frappe.get_meta(settings_doctype).has_field(field):
 					frappe.db.set_single_value(settings_doctype, field, None)
+			# A surcharge left by the test before it makes the next save throw on a site without the theme.
+			frappe.db.set_single_value(settings_doctype, method_rules.FEE_FIELD, 0)
 			frappe.clear_document_cache(settings_doctype, settings_doctype)
 
 	def approve_reseller(self, approved: bool = True):
@@ -197,9 +199,33 @@ class TestSurchargeHandover(MethodRulesCase):
 
 
 class TestSurchargeForTheBuyer(MethodRulesCase):
+	def vat_account(self) -> str:
+		"""A tax account to read: the standard chart ships the group, not a leaf under it."""
+		leaf = frappe.db.get_value("Account", {"account_type": "Tax", "is_group": 0}, "name")
+		if leaf:
+			return leaf
+		group = frappe.db.get_value(
+			"Account", {"account_type": "Tax", "is_group": 1}, ["name", "company"], as_dict=True
+		)
+		if not group:
+			self.skipTest("the site has no group of tax accounts to put a VAT account under")
+		return (
+			frappe.get_doc(
+				{
+					"doctype": "Account",
+					"account_name": "ZZ Test VAT",
+					"company": group.company,
+					"parent_account": group.name,
+					"account_type": "Tax",
+					"is_group": 0,
+				}
+			)
+			.insert()
+			.name
+		)
+
 	def test_the_vat_of_a_surcharge_is_read_with_the_vat_of_the_goods(self):
-		vat = frappe.db.get_value("Account", {"account_type": "Tax", "is_group": 0}, "name")
-		self.assertTrue(vat, "the site has no VAT account")
+		vat = self.vat_account()
 		rows = [
 			frappe._dict(description="Fee", account_head=None, tax_amount=2, is_payment_fee=1),
 			frappe._dict(description="VAT on the fee", account_head=vat, tax_amount=0.16, is_payment_fee=1),
