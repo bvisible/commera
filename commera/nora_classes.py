@@ -108,6 +108,7 @@ CLASSES = {
 	"customer_emails.send_test_email": "B",
 	"customer_emails.set_email_enabled": "B",
 	"customer_emails.set_email_template": "B",
+	"customers.save_customer_group": "B",
 	"customers.save_customer_note": "B",
 	"delivery_options.delete_delivery_option": "B",
 	"delivery_options.delete_shipping_rule_row": "B",
