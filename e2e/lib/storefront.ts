@@ -139,7 +139,11 @@ export async function signIn(page: Page, email: string) {
 		dialog.getByRole('button', { name: 'Send code' }),
 	);
 	await enterCode(page, email, 'login', sent);
-	await page.getByRole('button', { name: 'Log in', exact: true }).click();
+	// //// Neoffice — inside the shop's window: the site header behind it has a "Log in" button too
+	await page
+		.getByRole('dialog')
+		.getByRole('button', { name: 'Log in', exact: true })
+		.click();
 	await expect(
 		page.getByRole('textbox', { name: 'Code', exact: true }),
 	).toBeHidden();

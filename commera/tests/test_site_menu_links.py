@@ -78,10 +78,20 @@ class SiteMenuCase(CategoryCase):
 
 	def drawn_before(self):
 		"""A page the site keeps for its visitors."""
-		frappe.cache.hset("website_page", f"essai-menu-{self.suffix}", "drawn before")
+		# //// Neoffice — Frappe 16 keeps each drawn page under its own key, Frappe 15 in one hash
+		if key := self.page_key():
+			frappe.cache.set_value(key, "drawn before")
+		else:
+			frappe.cache.hset("website_page", f"essai-menu-{self.suffix}", "drawn before")
 
 	def still_kept(self):
+		if key := self.page_key():
+			return frappe.cache.get_value(key)
 		return frappe.cache.hget("website_page", f"essai-menu-{self.suffix}")
+
+	def page_key(self):
+		prefix = getattr(website_utils, "WEBSITE_PAGE_CACHE_PREFIX", None)
+		return prefix and f"{prefix}essai-menu-{self.suffix}"
 
 
 class TestSiteMenuOnTheShop(SiteMenuCase):

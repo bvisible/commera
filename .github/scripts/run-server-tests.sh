@@ -20,6 +20,12 @@ if [[ ! -s sites/assets/locale/ar/LC_MESSAGES/frappe.mo ]]; then
 	)
 fi
 
+# //// Neoffice — our tests read the shop in French too (upstream compiles Arabic alone).
+(cd sites && ../env/bin/python -c "from frappe.gettext.translate import compile_translations; compile_translations('commera', 'fr')")
+# //// Neoffice — the shop's print formats are drawn by Chrome (the order confirmation goes out with a payment
+# //// request): the bench downloads Frappe's headless shell, which nothing else installs here.
+(cd sites && ../env/bin/python -c "from frappe.utils.print_utils import setup_chromium; setup_chromium()")
+
 (
 	cd sites
 	SHARDS="$shards" MATRIX_SHARD="$matrix_shard" MATRIX_TOTAL="$matrix_total" ../env/bin/python - "$modules_json" <<'PY'

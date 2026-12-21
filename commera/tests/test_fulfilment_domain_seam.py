@@ -13,6 +13,7 @@ from commera.api.admin.orders import get_order, read_order_invoices
 from commera.core import COD_PAYMENT_MODE
 from commera.orders.payments import read_order_payments_detail
 from commera.tests.test_admin_fulfilment import make_multi_item_order
+from commera.tests.test_swiss_payments import ensure_bank_account  # //// Neoffice
 
 APP_ROOT = Path(__file__).resolve().parents[1]
 
@@ -199,6 +200,8 @@ class TestFulfilmentDomainSeam(IntegrationTestCase):
 
 		order = make_multi_item_order(is_cod=True)
 		self.assertEqual(order.custom_ecommerce_payment_mode, COD_PAYMENT_MODE)
+		# //// Neoffice — the seeded company has no bank account: run alone, the transfer below has nowhere to go
+		ensure_bank_account()
 
 		packed = start_packing_package(order.name)
 		dn_name = packed["delivery_note"]
