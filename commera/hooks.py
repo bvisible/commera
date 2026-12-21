@@ -36,8 +36,13 @@ before_request = [
 	"commera.storefront_access.install_site_search_guard",
 	"commera.localization.routing.localize_request",
 ]
+# //// Neoffice — one list: upstream assigns after_request twice, and the second assignment drops the first.
 after_request = [
 	"commera.search.engine_cache.close_search_engine",
+	"commera.markdown_pages.negotiation.add_alternate_link",
+	# //// Neoffice — the old shop's /llms.txt names categories and brands at addresses Commera now redirects: this
+	# //// follows them to where they lead (listed_addresses.py). Delete with the old shop.
+	"commera.listed_addresses.follow_the_card",
 ]
 before_job = ["commera.item_price_guard.install_guard"]
 # Frappe runs auth_hooks after its API key and OAuth checks, so a storefront API call knows its user.
@@ -1069,12 +1074,7 @@ override_whitelisted_methods = {
 # Request Events
 # ----------------
 
-after_request = [
-	"commera.markdown_pages.negotiation.add_alternate_link",
-	# //// Neoffice — the old shop's /llms.txt names categories and brands at addresses Commera now redirects: this
-	# //// follows them to where they lead (listed_addresses.py). Delete with the old shop.
-	"commera.listed_addresses.follow_the_card",
-]
+# //// Neoffice — after_request is set once, beside before_request: a second assignment would replace it.
 
 # Job Events
 # ----------
