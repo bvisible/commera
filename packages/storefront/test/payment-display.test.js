@@ -8,12 +8,14 @@ const page = (path) => readFileSync(new URL(path, theme), 'utf8');
 
 test('the confirmation names cash on delivery, not its code', () => {
 	const tag = page('account/orders/confirmation.html').match(/<bdi[^>]*x-text="([^"]*payment_mode[^"]*)"[^>]*>/);
+	// The template renders the names of the modes it knows into `data-names` (a JSON map); any other mode is shown as it is.
+	const names = JSON.stringify({ COD: 'Cash on delivery' });
 	const shown = (payment_mode) =>
-		new Function('details', '$el', `return ${tag[1]}`)({ payment_mode }, { dataset: { cod: 'Cash on delivery' } });
+		new Function('details', '$el', `return ${tag[1]}`)({ payment_mode }, { dataset: { names } });
 
 	assert.equal(shown('COD'), 'Cash on delivery');
 	assert.equal(shown('TWINT'), 'TWINT');
-	assert.match(tag[0], /data-cod="\{\{ _\('Cash on Delivery'\) \| e \}\}"/);
+	assert.match(tag[0], /data-names="\{\{ \{'COD': _\('Cash on Delivery'\)/);
 });
 
 test('a payment refusal leaves when another method is chosen', () => {

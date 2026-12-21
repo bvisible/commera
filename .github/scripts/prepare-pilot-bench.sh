@@ -21,17 +21,26 @@ elif [[ -x "$bench_dir/env/bin/python" && -d "$bench_dir/apps/commera" && -d "$b
 	echo "::notice::Pilot bench prefix cache HIT (${mode}) — fast-updating apps in place"
 	cd "$bench_dir"
 	old_pyproj="$(sha256sum apps/commera/pyproject.toml 2>/dev/null | awk '{print $1}' || true)"
+	# //// Neoffice — Builder's own dependencies can change with our fork's branch: reinstall it when its pyproject moved.
+	old_builder_pyproj="$(sha256sum apps/builder/pyproject.toml 2>/dev/null | awk '{print $1}' || true)"
 	update_repo apps/frappe origin develop &
 	p1=$!
 	update_repo apps/erpnext origin develop &
 	p2=$!
-	update_repo apps/builder origin develop &
+	# //// Neoffice — our Builder fork, see the note at `pilot get-app` below.
+	update_repo apps/builder https://github.com/bvisible/builder.git version-15 &
 	p3=$!
 	update_repo apps/commera "$GITHUB_WORKSPACE" HEAD &
 	p4=$!
 	wait "$p1" "$p2" "$p3" "$p4"
 	git -C apps/commera clean -fdx >/dev/null
 	new_pyproj="$(sha256sum apps/commera/pyproject.toml | awk '{print $1}')"
+	# //// Neoffice — see old_builder_pyproj above.
+	new_builder_pyproj="$(sha256sum apps/builder/pyproject.toml | awk '{print $1}')"
+	if [[ "$old_builder_pyproj" != "$new_builder_pyproj" ]]; then
+		command -v uv >/dev/null || python -m pip install --quiet uv
+		uv pip install --quiet --python env/bin/python -e apps/builder
+	fi
 	if [[ "$old_pyproj" != "$new_pyproj" ]]; then
 		# uv comes from Pilot's installer, which the cached bench skips
 		command -v uv >/dev/null || python -m pip install --quiet uv
@@ -63,7 +72,10 @@ else
 	git -C "$GITHUB_WORKSPACE" branch -f ci-head HEAD
 	CI=Yes pilot get-app https://github.com/frappe/erpnext.git --branch develop --skip-assets
 	CI=Yes pilot get-app "$GITHUB_WORKSPACE" --branch ci-head --skip-assets
-	CI=Yes pilot get-app https://github.com/frappe/builder.git --branch develop --skip-assets
+	# //// Neoffice — the bench carries OUR Builder (bvisible/builder, version-15), not frappe/builder develop: the fork's shop menus link to the
+	# //// Neoffice — Builder fork's `Site Menu` doctype (3401c4ad, 17.12.2026), which upstream Builder does not have, so `bench migrate` died on the menu
+	# //// Neoffice — patches ("DocType Site Menu not found") and the CI and E2E workflows were red. Remove when upstream Builder has `Site Menu`.
+	CI=Yes pilot get-app https://github.com/bvisible/builder.git --branch version-15 --skip-assets
 
 	if [[ "$mode" == "be" ]]; then
 		uv pip install --quiet --python env/bin/python -e "apps/frappe[test]"

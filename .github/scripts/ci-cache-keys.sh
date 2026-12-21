@@ -6,9 +6,10 @@ os="${RUNNER_OS:-Linux}"
 arch="${RUNNER_ARCH:-ARM64}"
 
 fetch_sha() {
-	local repo="$1" out="$2" ref=""
+	# //// Neoffice — the branch is an argument (default develop): the Builder we install is our fork's version-15, not develop.
+	local repo="$1" out="$2" branch="${3:-develop}" ref=""
 	for _ in 1 2 3; do
-		if ref="$(git ls-remote "https://github.com/${repo}.git" refs/heads/develop 2>/dev/null)" && [[ -n "$ref" ]]; then
+		if ref="$(git ls-remote "https://github.com/${repo}.git" "refs/heads/${branch}" 2>/dev/null)" && [[ -n "$ref" ]]; then
 			awk '{print $1}' <<< "$ref" | cut -c1-12 > "$out"
 			return 0
 		fi
@@ -22,7 +23,8 @@ trap 'rm -rf "$tmp_dir"' EXIT
 
 fetch_sha frappe/frappe "$tmp_dir/frappe" &
 fetch_sha frappe/erpnext "$tmp_dir/erpnext" &
-fetch_sha frappe/builder "$tmp_dir/builder" &
+# //// Neoffice — the cache follows OUR Builder fork (see prepare-pilot-bench.sh), so a push to it rebuilds the bench.
+fetch_sha bvisible/builder "$tmp_dir/builder" version-15 &
 wait
 
 frappe_sha="$(cat "$tmp_dir/frappe")"
@@ -61,8 +63,8 @@ site_hash="$(git ls-files -s -- "${site_paths[@]}" | sha256sum | cut -c1-12)"
 
 {
 	echo "frappe_sha=${frappe_sha}"
-	echo "bench_prefix=commera-bench-v1-${mode}-${os}-${arch}-py${py_ver}-"
-	echo "bench_key=commera-bench-v1-${mode}-${os}-${arch}-py${py_ver}-${upstream_hash}-${bench_hash}"
+	echo "bench_prefix=commera-bench-v2-${mode}-${os}-${arch}-py${py_ver}-"
+	echo "bench_key=commera-bench-v2-${mode}-${os}-${arch}-py${py_ver}-${upstream_hash}-${bench_hash}"
 	echo "site_prefix=commera-site-v1-${mode}-${os}-${arch}-py${py_ver}-"
 	echo "site_key=commera-site-v1-${mode}-${os}-${arch}-py${py_ver}-${upstream_hash}-${site_hash}"
 } >> "$GITHUB_OUTPUT"

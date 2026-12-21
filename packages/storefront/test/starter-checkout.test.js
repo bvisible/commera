@@ -55,7 +55,8 @@ const phone_countries = [
 ];
 
 function make_checkout_form(page = make_page()) {
-	return page.checkout({
+	// //// Neoffice — the form is kept in `form` so that it can be given Alpine's `$refs` below.
+	const form = page.checkout({
 		saved_addresses: ['ADDR-GULF'],
 		saved_countries: { 'ADDR-GULF': 'United Arab Emirates' },
 		country: 'India',
@@ -69,6 +70,10 @@ function make_checkout_form(page = make_page()) {
 			postcode_label: 'Postcode',
 		},
 	});
+	// //// Neoffice — Alpine hands every component `$refs`; pay() asks it whether the template has a payment frame
+	// //// (`draws_payment_form`), and a bare test object has none: give it an empty one, this template draws no frame.
+	form.$refs = {};
+	return form;
 }
 
 function pick_country(form, kind, country) {

@@ -91,6 +91,9 @@ What the merges of 2026-12-18 and 2026-12-20 decided on purpose, and what the ne
 | `commera/orders/queries.py` | present | `def is_webshop_order` | One definition of a webshop order for Home, Orders, Analytics and Customers (cancelled status, placeholders). |
 | `dashboard/src/pages/Discounts.vue` | absent | `filter-doctype="Commera Discount"` | The Commera Discount doctype is deleted (a shop discount is a Pricing Rule): the Filter asked the server for its meta and every visit of Discounts ended in a 403. |
 | `pyproject.toml` | absent | `builder = ">=1\.0\.0\.dev0` | `bench get-app` reads the dependency ranges with semantic_version, which refuses a PEP 440 dev version: the app could no longer be installed (Tests workflow, 20.12.2026). |
+| `.github/scripts/prepare-pilot-bench.sh` | present | `github\.com/bvisible/builder\.git --branch version-15` | The CI and E2E benches carry OUR Builder fork: the shop's menus link to its `Site Menu` doctype (3401c4ad), which upstream Builder does not have, so `bench migrate` died on the menu patches ("DocType Site Menu not found") from 17.12.2026 on. |
+| `.github/scripts/prepare-pilot-bench.sh` | absent | `github\.com/frappe/builder\.git` | Same reason: a merge of upstream's script must not put `frappe/builder develop` back. |
+| `.github/scripts/ci-cache-keys.sh` | present | `fetch_sha bvisible/builder` | The bench cache must follow the Builder fork that the bench installs, or a push to it never rebuilds the bench. |
 
 ### Build artifacts — mark the SOURCE, never the artifact
 
