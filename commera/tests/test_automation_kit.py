@@ -7,13 +7,13 @@ import frappe
 from frappe.tests import IntegrationTestCase
 from frappe.utils import add_to_date, now_datetime, today
 
-from commera.abandoned_checkout.recovery import unsubscribe_recovery_email
+# //// Neoffice — the newsletter group name, see subscribe_to_newsletter below.
+from commera.abandoned_checkout.recovery import NEWSLETTER_EMAIL_GROUP, unsubscribe_recovery_email
 from commera.api.admin import automations
 from commera.automation.templates import TEMPLATE_CATALOG
 from commera.frappe15 import has_automation_engine  # //// Neoffice — see below
 from commera.plugin_events import fire_event
 from commera.roles import COMMERA_ADMIN, add_commera_roles
-from commera.sdk.shop import subscribe_to_newsletter
 from commera.tests import get_test_configurator, shop_discounts  # //// Neoffice — discounts are Pricing Rules
 from commera.tests.test_admin_customers import make_customer, make_item, make_webshop_order
 
@@ -33,6 +33,22 @@ if has_automation_engine():
 		render_store_email_template,
 		validate_button_url,
 	)
+
+
+# //// Neoffice — the shop's Newsletter now asks the shopper to confirm by mail: the tests join the group themselves.
+def subscribe_to_newsletter(email: str):
+	if not frappe.db.exists("Email Group", NEWSLETTER_EMAIL_GROUP):
+		frappe.get_doc({"doctype": "Email Group", "title": NEWSLETTER_EMAIL_GROUP}).insert(
+			ignore_permissions=True
+		)
+	frappe.get_doc(
+		{
+			"doctype": "Email Group Member",
+			"email_group": NEWSLETTER_EMAIL_GROUP,
+			"email": email,
+			"unsubscribed": 0,
+		}
+	).insert(ignore_permissions=True)
 
 
 # //// Neoffice — these tests play Frappe 16's automation engine.

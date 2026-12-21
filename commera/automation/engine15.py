@@ -1,8 +1,9 @@
 # //// Neoffice — added file (no upstream equivalent)
 """The names of Frappe's automation engine that `actions.py` uses and the running Frappe lacks: all of them on 15,
-where the actions are Quest steps (`quest_nodes.py`); the last two on a version-16 engine."""
+where the actions are Quest steps (`quest_nodes.py`); the last two, and the author's permissions, on a version-16 engine."""
 
 import frappe
+from frappe import _
 from frappe.permissions import get_role_permissions
 
 
@@ -20,6 +21,38 @@ class AutomationAction:
 
 	def check_permission(self, params: dict, doctype: str | None, user: str | None = None):
 		pass
+
+
+class AuthorPermissions:
+	"""Develop's rule for who may add a step, which a version-16 engine does not have yet: a step needs
+	`required_permission` on the document it is given."""
+
+	required_permission = "write"
+	error = AutomationParamError
+
+	def permitted(self, doctype: str | None, user: str | None = None) -> bool:
+		if not self.requires_document:
+			return False
+		needed = self.required_permission
+		return not (needed and doctype) or has_role_permission(doctype, needed, user)
+
+	def check_permission(self, params: dict, doctype: str | None, user: str | None = None):
+		if not self.requires_document:
+			raise self.error(_("Only a System Manager can add this step"))
+		needed = self.required_permission
+		if needed and needed != "read" and not doctype:
+			raise self.error(_("Pick a target whose Document Type is known"))
+		if not self.permitted(doctype, user):
+			raise self.error(_("You do not have {0} permission on {1}").format(_(needed), _(doctype)))
+
+
+def with_author_permissions(engine_action, param_error):
+	"""The engine's own action class, with the author's permissions it lacks and its own error for a refusal."""
+
+	class AutomationAction(AuthorPermissions, engine_action):
+		error = param_error
+
+	return AutomationAction
 
 
 def has_role_permission(doctype: str, ptype: str, user: str | None = None) -> bool:

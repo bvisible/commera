@@ -33,18 +33,21 @@ from commera.order_access import get_order_email_origin
 # //// Neoffice — Frappe 15 has no automation engine; these actions run there as steps of Quest Automations
 # //// Neoffice — (quest_nodes.py), so the engine's names come from engine15.py on that version.
 if has_automation_engine():
-	from frappe.automation_engine.actions.base import (
-		AutomationAction,
-		AutomationParamError,
-		render_context,
-		render_value,
-	)
+	from frappe.automation_engine.actions.base import AutomationAction as EngineAction
+	from frappe.automation_engine.actions.base import AutomationParamError, render_context, render_value
 
 	# //// Neoffice — Frappe's version-16 engine has neither of these two (only develop): ours until it does.
 	try:
 		from frappe.automation_engine.actions.base import has_role_permission, render_flow_template
 	except ImportError:
 		from commera.automation.engine15 import has_role_permission, render_flow_template
+	# //// Neoffice — nor the author's permissions on a step, which the actions below build on.
+	if hasattr(EngineAction, "permitted"):
+		AutomationAction = EngineAction
+	else:
+		from commera.automation.engine15 import with_author_permissions
+
+		AutomationAction = with_author_permissions(EngineAction, AutomationParamError)
 else:
 	from commera.automation.engine15 import (
 		AutomationAction,

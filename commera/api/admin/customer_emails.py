@@ -40,11 +40,11 @@ def get_customer_emails() -> list[dict]:
 	frappe.has_permission(SETTINGS_DOCTYPE, ptype="read", throw=True)
 	settings = frappe.get_cached_doc(SETTINGS_DOCTYPE)
 	# //// Neoffice — the abandoned checkout email is sent by an automation: Frappe 16's engine, or Quest on Frappe 15.
-	# //// Neoffice — Without either, Frappe 15 lists no row for it.
 	reminder_sent = has_automation_engine() or quest_flows.available()
 	return [
 		format_email_row(row)
 		for row in settings.customer_emails
+		# //// Neoffice — without either, Frappe 15 lists no row for it.
 		if row.email != "abandoned_checkout" or reminder_sent
 	]
 
