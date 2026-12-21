@@ -4,6 +4,7 @@ keeps its cart, its prices, its orders and its address."""
 
 from types import SimpleNamespace
 from unittest.mock import patch
+from urllib.parse import urlsplit
 
 import frappe
 from frappe.utils import get_url, set_request, today
@@ -239,7 +240,9 @@ class TestEachShopItsOwnAddress(PageCase):
 		self.assertNotIn("zz-main.example.test", get_url("/cart"))
 		use_shop(self, HERE, primary_domain="zz-trade.example.test")
 		shop.use_shop_address()
-		self.assertEqual(get_url("/cart"), "https://zz-trade.example.test/cart")
+		# A development bench adds its own port to the address: the shop answers for the name and the page.
+		link = urlsplit(get_url("/cart"))
+		self.assertEqual((link.scheme, link.hostname, link.path), ("https", "zz-trade.example.test", "/cart"))
 
 	def test_a_shop_s_robots_txt_names_its_own_sitemap(self):
 		from commera import shop
