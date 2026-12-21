@@ -14,7 +14,7 @@ from frappe.translate import print_language
 from frappe.utils import validate_email_address
 from frappe.utils.data import cint, cstr, flt, fmt_money
 
-from commera import telemetry
+from commera import shop, telemetry  # //// Neoffice — shop.py
 from commera.abandoned_checkout.tracker import mark_checkout_recovered
 from commera.analytics.events import log_purchase, set_attribution_fields
 from commera.buyer_standing import check_buyer_standing  # //// Neoffice — frozen or over the limit
@@ -360,6 +360,9 @@ def validate_cart_market(quotation):
 		get_sold_item_codes(quotation),
 		_("{0} is not available in this market. Remove it from your cart to check out."),
 	)
+	# //// Neoffice — several shops: what this shop does not sell cannot be paid here.
+	refusal = _("{0} is not sold in this shop. Remove it from your cart to check out.")
+	shop.refuse_unsold(get_sold_item_codes(quotation), refusal)
 
 
 def note_withdrawn_lines(sales_order, quotation):
@@ -367,7 +370,12 @@ def note_withdrawn_lines(sales_order, quotation):
 	market = get_document_market(quotation)
 	if not market:
 		note = _("Placed at paid rates; market {0} no longer exists.").format(get_market_handle(quotation))
-	elif unsold := MarketPrices.of(market).get_unavailable(get_sold_item_codes(quotation)):
+	# //// Neoffice — several shops: the lists of the shop the cart was filled in.
+	elif unsold := (
+		MarketPrices.of(market)
+		.for_shop(shop.get_price_list_of(quotation.get(shop.STAMP_FIELD)))
+		.get_unavailable(get_sold_item_codes(quotation))
+	):
 		note = _("Placed at paid rates; {0} no longer prices {1}.").format(
 			market.title, describe_items(unsold)
 		)

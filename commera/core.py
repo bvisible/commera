@@ -16,6 +16,7 @@ from frappe.query_builder import DocType
 from frappe.utils import cstr, flt, get_fullname
 from frappe.utils.nestedset import get_root_of
 
+from commera import shop  # //// Neoffice — several shops (shop.py)
 from commera.guest import get_guest_cart_name, is_guest, validate_guest_checkout_enabled
 from commera.localization import street  # //// Neoffice — the Swiss address (street.py)
 from commera.naming import TRANSACTION_SERIES  # //// Neoffice — the series of a cart
@@ -521,20 +522,21 @@ def get_open_cart_quotation_meta(fields: list[str] | None = None, party=None) ->
 	if not party:
 		return None
 
-	return frappe.db.get_value(
-		"Quotation",
-		{
-			"party_name": party.name,
-			"contact_email": get_user_email(),
-			"order_type": "Shopping Cart",
-			"docstatus": 0,
-			# A guest who typed this shopper's email booked that cart to them, but it is not theirs to see.
-			"custom_guest_cart_key": ("is", "not set"),
-		},
-		fields,
-		order_by="modified desc",
-		as_dict=True,
-	)
+	filters = {
+		"party_name": party.name,
+		"contact_email": get_user_email(),
+		"order_type": "Shopping Cart",
+		"docstatus": 0,
+		# A guest who typed this shopper's email booked that cart to them, but it is not theirs to see.
+		"custom_guest_cart_key": ("is", "not set"),
+	}
+	# //// Neoffice — one open cart per shop (shop.py).
+	if stamps := shop.get_cart_stamps():
+		rows = frappe.get_all(
+			"Quotation", filters=filters, or_filters=stamps, fields=fields, order_by="modified desc", limit=1
+		)
+		return rows[0] if rows else None
+	return frappe.db.get_value("Quotation", filters, fields, order_by="modified desc", as_dict=True)
 
 
 def get_cart_quotation(party=None):

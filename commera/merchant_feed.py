@@ -13,7 +13,7 @@ import frappe
 from frappe.utils import create_batch, cstr, flt, get_url, nowdate
 from redis.exceptions import LockError
 
-from commera import product_schema
+from commera import product_schema, shop  # //// Neoffice
 from commera.localization import get_localization, theme_content  # //// Neoffice — see get_cache_key
 from commera.localization.formatter import get_fraction_precision
 from commera.localization.market_prices import MarketPrices
@@ -69,7 +69,9 @@ class MerchantFeed:
 	Prices, stock and text come from the same SDK reads as the product page."""
 
 	def __init__(self, prices: MarketPrices | None = None):
-		self.prices = prices or MarketPrices.of(get_localization().market)
+		# //// Neoffice — several shops: the feed of a shop carries its prices.
+		market = get_localization().market
+		self.prices = prices or MarketPrices.of(market).for_shop(shop.get_price_list())
 		self.precision = get_fraction_precision(self.prices.currency)
 		self.warehouse = get_ecommerce_warehouse()
 
@@ -103,6 +105,7 @@ class MerchantFeed:
 		# //// Neoffice — the language of the Neoffice theme (`/de/`) is part of the key: Commera's own stays the default.
 		language = locale.language.code + theme_content.get_cache_suffix()
 		parts = [get_url(), language, self.prices.handle, locale.country, self.prices.cache_key]
+		parts.append(shop.get_cache_suffix())  # //// Neoffice — several shops
 		digest = hashlib.blake2b(json.dumps(parts).encode(), digest_size=16).hexdigest()
 		return f"commera:google_merchant_feed:{digest}"
 
@@ -269,8 +272,9 @@ def iterate_product_batches():
 			order_by="name asc",
 			limit=BATCH_SIZE,
 		)
-		if products:
-			yield products
+		# //// Neoffice — several shops: the name filter above replaces the sitemap's, so ask again.
+		if sold := set(shop.sold_pages([product.name for product in products])):
+			yield [product for product in products if product.name in sold]
 		if len(products) < BATCH_SIZE:
 			return
 		last_name = products[-1].name

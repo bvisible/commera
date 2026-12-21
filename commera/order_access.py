@@ -7,6 +7,7 @@ from frappe.query_builder import DocType
 from frappe.query_builder.functions import Lower
 from frappe.utils import add_days, cint, cstr, get_datetime, get_url, now_datetime
 
+from commera import shop  # //// Neoffice — several shops (shop.py)
 from commera.localization import StorefrontLanguages
 
 OWNER_ACCESS = "owner"
@@ -54,7 +55,10 @@ def _normalize_authority(authority: str, scheme: str) -> tuple[str, int | None] 
 	return parsed.hostname.removesuffix("."), None if port == default_port else port
 
 
-def get_order_email_origin() -> str:
+def get_order_email_origin(stamp: str | None = None) -> str:
+	# //// Neoffice — several shops: an order's e-mail links back to the shop it was made in.
+	if origin := shop.get_origin(stamp):
+		return origin
 	if frappe.conf.host_name or frappe.conf.hostname:
 		return get_url(allow_header_override=False)
 
@@ -94,7 +98,9 @@ def get_order_link(sales_order, *, from_request: bool = False) -> str | None:
 	language = languages.find(frappe.local.lang) or languages.default
 	query = urlencode({"order_id": sales_order.name, "key": key})
 	path = f"/{language.code.lower()}/account/orders/detail?{query}"
-	return get_url(path) if from_request else urljoin(get_order_email_origin(), path)
+	if from_request:
+		return get_url(path)
+	return urljoin(get_order_email_origin(sales_order.get(shop.STAMP_FIELD)), path)  # //// Neoffice
 
 
 def get_order_access(order_name: str | int, key: str | None = None) -> str | None:

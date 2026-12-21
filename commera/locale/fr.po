@@ -26592,3 +26592,37 @@ msgstr "Cette boutique est réservée aux comptes professionnels validés."
 #: commera/templates/storefront_private.html:45
 msgid "This shop is reserved for approved business accounts. Sign in to order."
 msgstr "Cette boutique est réservée aux comptes professionnels validés. Connectez-vous pour commander."
+
+#: commera/shop.py:206
+#, python-brace-format
+msgid "{0} is not sold in this shop."
+msgstr "{0} n'est pas vendu dans cette boutique."
+
+#: commera/checkout/payments.py:364
+#, python-brace-format
+msgid "{0} is not sold in this shop. Remove it from your cart to check out."
+msgstr "{0} n'est pas vendu dans cette boutique. Retirez-le de votre panier pour payer."
+
+#: commera/webshop_catalog/fields.py:51
+msgid "Shops"
+msgstr "Boutiques"
+
+#: commera/webshop_catalog/fields.py:54
+msgid "Empty: the product is sold in every shop."
+msgstr "Vide : le produit est vendu dans toutes les boutiques."
+
+#: commera/webshop_catalog/fields.py:61
+msgid "Only the Products Chosen for It"
+msgstr "Uniquement les produits choisis pour elle"
+
+#: commera/webshop_catalog/fields.py:63
+msgid "Off: the shop sells every product but those reserved for other shops."
+msgstr "Désactivé : la boutique vend tous les produits, sauf ceux réservés à d'autres boutiques."
+
+#: commera/commera_ecommerce/doctype/commera_cart/commera_cart.json:28
+msgid "The shop the cart was filled in; empty for the main shop."
+msgstr "La boutique dans laquelle le panier a été rempli ; vide pour la boutique principale."
+
+#: commera/commera_ecommerce/doctype/commera_shop_listing/commera_shop_listing.json:10
+msgid "The name of the Website Profile that sells the product."
+msgstr "Le nom du Website Profile qui vend le produit."

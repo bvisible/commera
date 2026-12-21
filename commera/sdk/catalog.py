@@ -3,7 +3,7 @@ from frappe import _
 from frappe.utils import create_batch
 from frappe.utils.data import cint, cstr, flt, sha256_hash
 
-from commera import guest_gates  # //// Neoffice — see get_variant
+from commera import guest_gates, shop  # //// Neoffice — see get_variant and get_facets
 from commera.base_prices import get_sales_units, memoize_public_rates
 from commera.catalog.recommendations import get_recommended_products
 from commera.localization import get_localization, theme_content, translate  # //// Neoffice — theme texts
@@ -333,7 +333,9 @@ def get_facets(filters: dict) -> dict[str, list[FacetValue]]:
 	if filters.get("search") or "min_price" in filters or "max_price" in filters:
 		return _compute()
 
-	key = frappe.as_json({"filters": filters, "prices": MarketPrices.current().cache_key})
+	# //// Neoffice — several shops: each counts its own catalogue.
+	parts = {"filters": filters, "prices": MarketPrices.current().cache_key}
+	key = frappe.as_json({**parts, "shop": shop.get_cache_suffix()})
 	key_hash = sha256_hash(key)
 	if frappe.flags.in_test and not frappe.flags.get("enable_storefront_cache_in_test"):
 		cache_key = f"{FACETS_CACHE_PREFIX}{key_hash}"
@@ -371,7 +373,8 @@ def get_price_facet(sale_price_list: str | None, compare_at_price_list: str | No
 
 	return get_epoch_cached(
 		"price_facet",
-		(sale_price_list or "", compare_at_price_list or ""),
+		# //// Neoffice — several shops: each has its own range.
+		(sale_price_list or "", compare_at_price_list or "", shop.get_cache_suffix()),
 		("catalog", "prices"),
 		_compute,
 		ttl=FACETS_CACHE_SECONDS,

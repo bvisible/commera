@@ -3,6 +3,7 @@ from frappe.query_builder import DocType
 from frappe.query_builder.functions import Count, Max, Min
 from pypika.terms import Field
 
+from commera import shop  # //// Neoffice — several shops (shop.py)
 from commera.card_prices import card_prices_query
 from commera.localization.market_prices import MarketPrices
 from commera.product_options import DEFAULT_OPTION_VALUE, size_sort_key
@@ -93,6 +94,9 @@ def get_price_range(sale_price_list: str | None, compare_at_price_list: str | No
 	"""The range of the card prices of the published products, the price the grid filters on."""
 	product = DocType("Style Attribute Variant")
 	published = frappe.qb.from_(product).select(product.name).where(product.is_published == 1)
+	# //// Neoffice — several shops: the price range is that of what this shop sells.
+	if (condition := shop.page_condition(product)) is not None:
+		published = published.where(condition)
 	card_prices = card_prices_query(sale_price_list, compare_at_price_list, published).as_("card_prices")
 	return (
 		frappe.qb.from_(card_prices).select(

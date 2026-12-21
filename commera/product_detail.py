@@ -2,7 +2,7 @@ import frappe
 from frappe import _
 from frappe.utils import cstr, flt
 
-from commera import guest_gates  # //// Neoffice — see price_sizes
+from commera import guest_gates, shop  # //// Neoffice — see price_sizes and get_product_detail
 from commera.base_prices import get_sales_units
 from commera.localization.market_prices import MarketPrices
 from commera.product_options import (
@@ -21,7 +21,8 @@ DEFAULT_PRODUCT_IMAGE = "/assets/commera/images/no-image.svg"
 def get_product_detail(route, selected_size=None, selected_variant=None):
 	# get_doc of a missing record queues a "not found" message that reaches the response even when caught.
 	name = frappe.db.get_value("Style Attribute Variant", {"route": route, "is_published": 1}, "name")
-	if not name:
+	# //// Neoffice — several shops: a shop has no page for what it does not sell.
+	if not name or not shop.sells_page(name):
 		return None
 	product_variant = frappe.get_cached_doc("Style Attribute Variant", name)
 

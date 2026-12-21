@@ -5431,3 +5431,11 @@ Request a business account,طلب حساب تجاري
 Sign in to order,سجّل الدخول للطلب
 This shop is reserved for approved business accounts.,هذا المتجر مخصص للحسابات التجارية المعتمدة.
 This shop is reserved for approved business accounts. Sign in to order.,هذا المتجر مخصص للحسابات التجارية المعتمدة. سجّل الدخول للطلب.
+{0} is not sold in this shop.,{0} غير متوفر للبيع في هذا المتجر.
+{0} is not sold in this shop. Remove it from your cart to check out.,{0} غير متوفر للبيع في هذا المتجر. أزله من سلتك لإتمام الطلب.
+Shops,المتاجر
+Empty: the product is sold in every shop.,فارغ: يُباع المنتج في جميع المتاجر.
+Only the Products Chosen for It,المنتجات المختارة له فقط
+Off: the shop sells every product but those reserved for other shops.,عند الإيقاف: يبيع المتجر كل المنتجات ما عدا تلك المخصصة لمتاجر أخرى.
+The shop the cart was filled in; empty for the main shop.,المتجر الذي تمت تعبئة السلة فيه؛ فارغ بالنسبة للمتجر الرئيسي.
+The name of the Website Profile that sells the product.,اسم Website Profile الذي يبيع المنتج.

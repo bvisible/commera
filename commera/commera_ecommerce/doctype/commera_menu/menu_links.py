@@ -6,6 +6,7 @@ from urllib.parse import quote
 
 import frappe
 
+from commera import shop  # //// Neoffice — several shops (shop.py)
 from commera.commera_ecommerce.doctype.commera_settings.editor_input import require_safe_url
 from commera.localization import url
 from commera.utils import IN_CLAUSE_CHUNK_SIZE
@@ -131,7 +132,10 @@ def get_linked_products(names):
 
 	for variant in frappe.get_all(
 		"Style Attribute Variant",
-		filters={"configurator": ["in", list(products)], "is_published": 1, "route": ["is", "set"]},
+		# //// Neoffice — several shops: a menu never opens a page this shop does not sell.
+		filters=shop.leave_out_unsold(
+			{"configurator": ["in", list(products)], "is_published": 1, "route": ["is", "set"]}
+		),
 		fields=["configurator", "route"],
 		order_by="idx asc, attribute_value asc",
 	):

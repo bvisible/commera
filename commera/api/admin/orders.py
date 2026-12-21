@@ -10,7 +10,7 @@ from frappe.query_builder.functions import Coalesce, Count, Min, Sum
 from frappe.utils import get_fullname
 from frappe.utils.data import add_days, cint, cstr, flt, formatdate, getdate, strip_html
 
-from commera import telemetry
+from commera import shop, telemetry  # //// Neoffice
 from commera.api.admin.inventory import get_inventory
 from commera.api.admin.plugins import query_deliveries
 from commera.cart_charges import get_order_charge_lines
@@ -94,8 +94,10 @@ def get_orders(
 	sort_order: str = "desc",
 	conditions: list | str | None = None,
 	stage: str | None = None,
+	website_profile: str | None = None,  # //// Neoffice — several shops
 ):
-	"""The whole Orders screen in one call. `status` is one of ORDER_TABS, or empty for All."""
+	"""The whole Orders screen in one call. `status` is one of ORDER_TABS, or empty for All;
+	`website_profile` narrows to one shop."""
 	frappe.has_permission("Sales Order", ptype="read", throw=True)
 	order_by = get_list_order_by(ORDER_SORT_FIELDS, sort_by, sort_order)
 	if status and status not in ORDER_TABS:
@@ -103,6 +105,7 @@ def get_orders(
 
 	filters = parse_list_conditions(conditions, ORDER_FILTER_FIELDS)
 	filters.extend(WEB_ORDER_FILTERS)  # //// Neoffice
+	filters.extend(shop.get_order_filters(website_profile))  # //// Neoffice — the orders of one shop
 
 	or_filters = (
 		[["name", "like", f"%{search}%"], ["customer_name", "like", f"%{search}%"]] if search else None

@@ -16,6 +16,7 @@ from commera.markdown_pages.negotiation import MarkdownRoute
 from commera.product_options import DEFAULT_SIZE_VALUE
 from commera.sdk import catalog, shop
 from commera.seo import absolute_url
+from commera.shop import sells_route  # //// Neoffice — several shops
 from commera.themes.commera_standard.pages.products import list as html_listing
 
 FEATURED_LIMIT = 12
@@ -76,7 +77,7 @@ class ProductPage(MarkdownPage):
 		# The same rule as catalog.get_product, without the price and stock work.
 		return bool(
 			frappe.db.exists("Style Attribute Variant", {"route": self.route.handle, "is_published": 1})
-		)
+		) and sells_route(self.route.handle)  # //// Neoffice — nor one this shop does not sell
 
 	def get_blocks(self):
 		product = self.data

@@ -8,7 +8,7 @@ import uuid
 import frappe
 from frappe.utils import get_files_path
 
-from commera import guest_gates, seo  # //// Neoffice — see serve_og_image
+from commera import guest_gates, seo, shop  # //// Neoffice — see serve_og_image
 from commera.branding import get_brand_assets
 from commera.localization import get_localization
 from commera.og.generator import (
@@ -87,16 +87,16 @@ def redirect_to_jpg(route):
 
 
 def serve_og_image(route, with_price=True):
-	# //// Neoffice — the picture is shared by every visitor and cached as a file: a shop that hides its prices from
-	# //// visitors gets the card without one, under its own file name, whoever asked first.
-	with_price = with_price and not guest_gates.hides_public_prices()
+	# //// Neoffice — the picture is a file every visitor shares: a shop that hides its prices from visitors, or
+	# //// has its own price list, gets the card without one, under its own file name.
+	with_price = with_price and not guest_gates.hides_public_prices() and not shop.get_price_list()
 	variant = frappe.db.get_value(
 		"Style Attribute Variant",
 		{"route": route},
 		["name", "modified", "is_published"],
 		as_dict=True,
 	)
-	if not variant or not variant.is_published:
+	if not variant or not variant.is_published or not shop.sells_page(variant.name):  # //// Neoffice
 		raise frappe.DoesNotExistError()
 
 	variant_doc = frappe.get_cached_doc("Style Attribute Variant", variant.name)

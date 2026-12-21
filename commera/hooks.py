@@ -834,6 +834,8 @@ jinja = {
 
 update_website_context = [
 	"commera.website_context.update_website_context",
+	# //// Neoffice — several shops: a shop's robots.txt names its own sitemap
+	"commera.shop.rewrite_robots",
 	"commera.roles.redirect_commera_users_from_desk",
 	"commera.onboarding.redirect_from_desk_before_setup",
 	# //// Neoffice — the portal's pages draw the shop account's menu (account_menu.py)

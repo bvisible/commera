@@ -5,6 +5,14 @@ domain. Without the theme or without a profile, every answer here is that of the
 import frappe
 from frappe import _
 from frappe.utils import cint
+from frappe.utils.data import get_url as get_site_url
+
+PAGE = "Style Attribute Variant"
+LISTING = "Commera Shop Listing"
+# The Website Profile's own field, made by webshop_catalog/fields.py.
+ONLY_LISTED_FIELD = "custom_only_listed_products"
+# The theme stamps the shop of a web cart and of its order in this field.
+STAMP_FIELD = "neo_website_profile"
 
 
 def get_profile() -> dict | None:
@@ -17,6 +25,21 @@ def get_shop() -> str:
 	if not profile or cint(profile.get("is_default")):
 		return ""
 	return profile.get("name") or ""
+
+
+def has_profiles() -> bool:
+	return bool(frappe.db.exists("DocType", "Website Profile", cache=True))
+
+
+def get_default_name() -> str:
+	if not has_profiles():
+		return ""
+	return frappe.db.get_value("Website Profile", {"is_default": 1}, "name", cache=True) or ""
+
+
+def get_shop_of(stamp: str | None) -> str:
+	"""The shop a document was made in, said as get_shop() says it."""
+	return "" if not stamp or stamp == get_default_name() else stamp
 
 
 def get_cache_suffix() -> str:
@@ -72,3 +95,223 @@ def is_page_closed(route_path: str) -> bool:
 	return (
 		"website_online" in profile and not cint(profile.get("website_online")) and not route_path.strip("/")
 	)
+
+
+# The catalogue of a shop: the pages listed for it, and those listed for no shop unless it sells only its own.
+
+
+def get_listing_scope() -> tuple[str, int] | None:
+	"""(shop, sells only its own) when this request's shop narrows the catalogue; None when it sells everything."""
+	profile = get_profile()
+	if not profile or not frappe.db.exists("DocType", LISTING, cache=True):
+		return None
+	name = profile.get("name")
+	only_listed = profile.get(ONLY_LISTED_FIELD)
+	# The theme's map of the profiles does not carry our field: it is read from the profile.
+	if (
+		only_listed is None
+		and has_profiles()
+		and frappe.get_meta("Website Profile").has_field(ONLY_LISTED_FIELD)
+	):
+		only_listed = frappe.db.get_value("Website Profile", name, ONLY_LISTED_FIELD, cache=True)
+	only_listed = cint(only_listed)
+	if not only_listed and not frappe.get_all(LISTING, limit=1, pluck="name"):
+		return None
+	return name, only_listed
+
+
+def page_condition(page):
+	"""The condition on the product page table `page` for this request's shop, or None when none applies."""
+	from frappe.query_builder import DocType
+	from pypika.terms import ExistsCriterion, ValueWrapper
+
+	if not (scope := get_listing_scope()):
+		return None
+	name, only_listed = scope
+	listing = DocType(LISTING)
+	rows = (
+		frappe.qb.from_(listing)
+		.select(ValueWrapper(1))
+		.where((listing.parent == page.name) & (listing.parenttype == PAGE))
+	)
+	listed_here = ExistsCriterion(rows.where(listing.shop == name))
+	if only_listed:
+		return listed_here
+	return listed_here | ExistsCriterion(rows).negate()
+
+
+def sold_pages(names: list) -> list:
+	"""Those of `names` this request's shop sells, in their order."""
+	from frappe.query_builder import DocType
+
+	names = list(names)
+	page = DocType(PAGE)
+	if not names or (condition := page_condition(page)) is None:
+		return names
+	sold = set(
+		frappe.qb.from_(page).select(page.name).where(page.name.isin(names) & condition).run(pluck=True)
+	)
+	return [name for name in names if name in sold]
+
+
+def sells_page(name: str) -> bool:
+	return bool(sold_pages([name]))
+
+
+def sells_route(route: str) -> bool:
+	name = frappe.db.get_value(PAGE, {"route": route}, "name")
+	return bool(name) and sells_page(name)
+
+
+def get_unsold_pages() -> list:
+	"""The pages this request's shop does not sell, for a read that takes plain filters."""
+	from frappe.query_builder import DocType
+
+	page = DocType(PAGE)
+	if (condition := page_condition(page)) is None:
+		return []
+	return frappe.qb.from_(page).select(page.name).where(condition.negate()).run(pluck=True)
+
+
+def leave_out_unsold(filters: dict) -> dict:
+	"""`filters` of a read of product pages, without those this request's shop does not sell."""
+	unsold = get_unsold_pages()
+	return {**filters, "name": ["not in", unsold]} if unsold else filters
+
+
+def get_unsold_items(item_codes) -> set:
+	"""The items every page of which is another shop's. An item no page sells cannot be listed, so none refuses it."""
+	codes = [code for code in set(item_codes) if code]
+	if not codes or not get_listing_scope():
+		return set()
+	rows = frappe.get_all(
+		"Color Size Item",
+		filters={"item_code": ["in", codes], "parenttype": PAGE},
+		fields=["item_code", "parent"],
+	)
+	sold = set(sold_pages([row.parent for row in rows]))
+	pages = {}
+	for row in rows:
+		pages.setdefault(row.item_code, set()).add(row.parent)
+	return {code for code, named in pages.items() if not named & sold}
+
+
+def refuse_unsold(item_codes, message: str | None = None) -> None:
+	"""`message` takes the products the shop does not sell."""
+	if not (unsold := get_unsold_items(item_codes)):
+		return
+	from commera.cart_prices import describe_items
+
+	frappe.throw(
+		(message or _("{0} is not sold in this shop.")).format(describe_items(unsold)),
+		title=_("Not Available"),
+	)
+
+
+# Its prices and its cart.
+
+
+def get_price_list() -> str | None:
+	"""The price list of this request's shop. The main site keeps the lists of Commera Settings."""
+	return (get_profile() or {}).get("price_list") or None if get_shop() else None
+
+
+def get_price_list_of(stamp: str | None) -> str | None:
+	if not (shop := get_shop_of(stamp)) or not has_profiles():
+		return None
+	return frappe.db.get_value("Website Profile", shop, "price_list", cache=True) or None
+
+
+def narrows_catalog() -> bool:
+	"""The search index holds the whole catalogue at the main site's prices: this shop cannot use it."""
+	return get_listing_scope() is not None or bool(get_price_list())
+
+
+def get_cart_stamps() -> list:
+	"""The or-filters that keep a cart lookup to this request's shop: one open cart per shopper and per shop."""
+	if not get_profile() or not frappe.get_meta("Quotation").has_field(STAMP_FIELD):
+		return []
+	if name := get_shop():
+		return [[STAMP_FIELD, "=", name]]
+	stamps = [[STAMP_FIELD, "is", "not set"]]
+	if default := get_default_name():
+		stamps.append([STAMP_FIELD, "=", default])
+	return stamps
+
+
+def get_stamp(doctype: str, name: str | None) -> str | None:
+	"""The shop a document was made in, as the theme stamped it."""
+	if not name or not frappe.get_meta(doctype).has_field(STAMP_FIELD):
+		return None
+	return frappe.db.get_value(doctype, name, STAMP_FIELD)
+
+
+def get_order_filters(name: str | None) -> list:
+	"""The filter that keeps a list of sales orders to the shop `name`; the main shop's orders name it or none."""
+	if not name or not frappe.get_meta("Sales Order").has_field(STAMP_FIELD):
+		return []
+	from frappe.query_builder import DocType
+	from frappe.query_builder.functions import IfNull
+
+	stamp = IfNull(DocType("Sales Order")[STAMP_FIELD], "")
+	return [stamp.isin(["", name]) if name == get_default_name() else stamp == name]
+
+
+def get_reseller_groups(stamp: str | None) -> set:
+	"""The customer groups a shop for businesses admits: the shop of `stamp`, else this request's."""
+	profile = get_profile() or {}
+	name = stamp or profile.get("name")
+	if name and name == profile.get("name"):
+		return set(profile.get("allowed_customer_groups") or []) if cint(profile.get("b2b_only")) else set()
+	if not name or not has_profiles() or not cint(frappe.db.get_value("Website Profile", name, "b2b_only")):
+		return set()
+	filters = {"parent": name, "parenttype": "Website Profile"}
+	return set(frappe.get_all("Website Profile Customer Group", filters=filters, pluck="customer_group"))
+
+
+# Its address.
+
+
+def get_origin(stamp: str | None = None) -> str:
+	"""https://<domain> of the shop of `stamp`, else of this request's; "" for the main site, whose links stay."""
+	shop = get_shop_of(stamp) if stamp else get_shop()
+	if not shop:
+		return ""
+	profile = get_profile()
+	if profile and profile.get("name") == shop:
+		domain = profile.get("primary_domain")
+	elif not has_profiles():
+		return ""
+	else:
+		domain = frappe.db.get_value("Website Profile", shop, "primary_domain", cache=True)
+	domain = (domain or "").strip().rstrip("/")
+	if not domain:
+		return ""
+	return domain if "://" in domain else f"https://{domain}"
+
+
+def use_shop_address() -> None:
+	"""Every link built while a shop's request is answered carries its domain, not the site's host_name: the
+	canonical, the sitemap, the feeds and the return from a payment, where the buyer's session is."""
+	if origin := get_origin():
+		frappe.local.conf = frappe._dict(frappe.local.conf, host_name=origin)
+
+
+def get_url(path: str, stamp: str | None) -> str:
+	"""A link of an e-mail about a document made in the shop of `stamp`, written from no request of that shop."""
+	origin = get_origin(stamp) if stamp else ""
+	return f"{origin}{path}" if origin and path.startswith("/") else get_site_url(path)
+
+
+def rewrite_robots(context) -> None:
+	"""//// Neoffice — update_website_context: the robots.txt Commera wrote names the main site's sitemap; a shop
+	that has no robots.txt of its own names its own."""
+	import re
+
+	from commera.migrate import ROBOTS_MARKER
+
+	robots = context.get("robots_txt")
+	if robots and ROBOTS_MARKER in robots and (origin := get_origin()):
+		context.robots_txt = re.sub(
+			r"(?m)^(Sitemap: |# llms\.txt: )https?://[^/\s]+", rf"\g<1>{origin}", robots
+		)

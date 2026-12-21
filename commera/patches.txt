@@ -95,3 +95,5 @@ commera.patches.grant_commera_admin_supplier_order_and_invoice_delete
 commera.patches.seed_abandoned_checkout_recovery
 # //// Neoffice — who runs the shop does what upstream kept to the System Manager: themes, delivery, analytics
 commera.patches.grant_commera_admin_shop_owner_actions
+# //// Neoffice — a cart now says its shop; the carts that exist are the main shop's (shop.py)
+commera.patches.set_cart_shop

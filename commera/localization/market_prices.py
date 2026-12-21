@@ -6,6 +6,7 @@ from dataclasses import dataclass
 import frappe
 from frappe.utils.data import flt
 
+from commera import shop  # //// Neoffice — several shops (shop.py)
 from commera.b2b.settings import get_wholesale_customer, get_wholesale_list
 from commera.base_prices import get_public_rates
 from commera.localization.markets import PRIMARY_MARKET, Market
@@ -26,7 +27,8 @@ class MarketPrices:
 
 	@classmethod
 	def current(cls) -> "MarketPrices":
-		base = cls.of(get_localization().market)
+		# //// Neoffice — several shops: a shop's own list replaces the public price.
+		base = cls.of(get_localization().market).for_shop(shop.get_price_list())
 		price_list = get_wholesale_list(base.currency, get_wholesale_customer())
 		if price_list:
 			# Public compare-at prices would silently make missing wholesale items purchasable at retail.
@@ -44,6 +46,16 @@ class MarketPrices:
 		settings = frappe.get_cached_doc("Commera Settings")
 		handle = market.handle if market else PRIMARY_MARKET
 		return cls(handle, True, settings.sale_price_list, settings.default_price_list, get_store_currency())
+
+	def for_shop(self, price_list: str | None) -> "MarketPrices":
+		"""//// Neoffice — the shop's own list as the public price, if it sells in this currency."""
+		if not price_list or price_list == self.sale_price_list:
+			return self
+		fields = ["enabled", "selling", "currency"]
+		listed = frappe.db.get_value("Price List", price_list, fields, as_dict=True)
+		if not listed or not listed.enabled or not listed.selling or listed.currency != self.currency:
+			return self
+		return MarketPrices(self.handle, False, price_list, None, self.currency)
 
 	@property
 	def cache_key(self) -> str:

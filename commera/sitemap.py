@@ -8,6 +8,7 @@ import frappe
 from frappe.utils import get_datetime, get_url
 from frappe.utils.data import cint
 
+from commera import shop  # //// Neoffice — several shops (shop.py)
 from commera.localization.urls import SiteLocales, alternates, get_locale_roots
 
 DEFAULT_URLS_PER_SITEMAP = 50000
@@ -55,7 +56,9 @@ def get_docs_per_page(locales: SiteLocales | None = None):
 
 
 def get_segment_filters(config):
-	return {**config["filters"], config["route_field"]: ["is", "set"]}
+	filters = {**config["filters"], config["route_field"]: ["is", "set"]}
+	# //// Neoffice — several shops: a shop's sitemap and feeds list what it sells.
+	return shop.leave_out_unsold(filters) if config["doctype"] == shop.PAGE else filters
 
 
 def get_homepage_slots(config) -> int:

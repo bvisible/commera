@@ -7,6 +7,7 @@ from frappe import _
 from frappe.utils import add_to_date, cint, cstr, flt, now_datetime, validate_email_address
 from frappe.utils.password import get_encryption_key
 
+from commera import shop  # //// Neoffice — several shops (shop.py)
 from commera.abandoned_checkout.tracker import (
 	ABANDONED_CHECKOUT_DOCTYPE,
 	find_recent_order_for_checkout,
@@ -50,7 +51,9 @@ def get_recovery_url(checkout, *, include_utm: bool = True) -> str:
 			}
 		)
 	path = f"/{language}/cart/recover?{urlencode(params)}"
-	return urljoin(get_order_email_origin(), path)
+	# //// Neoffice — several shops: the cart is recovered in the shop it was filled in.
+	stamp = shop.get_stamp("Quotation", checkout.get("quotation"))
+	return urljoin(get_order_email_origin(stamp), path)
 
 
 def get_unsubscribe_url(email: str, language: str | None = None) -> str:

@@ -42,6 +42,28 @@ BLOCKS_FIELDS = [
 ]
 
 FIELDS = {
+	# //// Neoffice — several shops (shop.py): which shops sell a page, and whether a shop sells only its own.
+	"shops": {
+		"Style Attribute Variant": [
+			{
+				"fieldname": "custom_shops",
+				"fieldtype": "Table",
+				"label": "Shops",
+				"options": "Commera Shop Listing",
+				"insert_after": "display_name",
+				"description": "Empty: the product is sold in every shop.",
+			}
+		],
+		"Website Profile": [
+			{
+				"fieldname": "custom_only_listed_products",
+				"fieldtype": "Check",
+				"label": "Only the Products Chosen for It",
+				"insert_after": "price_list",
+				"description": "Off: the shop sells every product but those reserved for other shops.",
+			}
+		],
+	},
 	# The webshop's own name for the field, so a migrated site keeps what it wrote (condition.py).
 	"second_hand": {
 		"Item": [
@@ -323,6 +345,8 @@ def install_fields(*names):
 			],
 		)
 		for doctype, fields in get_fields(*names).items()
+		# //// Neoffice — Website Profile is the theme's: a site without it gets no field, and no crash.
+		if frappe.db.exists("DocType", doctype)
 	}
 	if any(fields_by_doctype.values()):
 		create_custom_fields(fields_by_doctype, update=True)

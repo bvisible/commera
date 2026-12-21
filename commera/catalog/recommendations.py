@@ -4,6 +4,7 @@
 import frappe
 from frappe.query_builder import DocType
 
+from commera import shop  # //// Neoffice — several shops (shop.py)
 from commera.loyalty.recommendations import get_cards_in_order, get_proposed_pages  # //// Neoffice
 from commera.product_collections import get_first_collections, variant_in_categories
 from commera.utils import get_product_list
@@ -18,6 +19,9 @@ def get_recommended_products(product_variant, limit: int = 8) -> list:
 		.where((variant.is_published == 1) & (variant.configurator != product_variant.configurator))
 		.limit(limit)
 	)
+	# //// Neoffice — several shops: only what this shop sells is proposed.
+	if (condition := shop.page_condition(variant)) is not None:
+		query = query.where(condition)
 	if collection:
 		query = query.where(variant_in_categories(variant, [collection["name"]]))
 	else:

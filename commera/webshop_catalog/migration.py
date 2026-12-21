@@ -38,7 +38,17 @@ from commera.storefront_cache import bump_catalog, bump_theme
 from commera.utils import DEFAULT_PAGE_SIZE, PAGE_SIZE_OPTIONS
 
 # //// Neoffice — website_items: what a Website Item says on its own (fill_from_variants).
-from commera.webshop_catalog import content, coupons, listing, preflight, ranking, slug, trust, website_items
+from commera.webshop_catalog import (
+	content,
+	coupons,
+	listing,
+	preflight,
+	ranking,
+	shop_listing,  # //// Neoffice — see run_steps
+	slug,
+	trust,
+	website_items,
+)
 
 # //// Neoffice — "shipping": the shop's Shipping Rules become its delivery options.
 STEPS = (
@@ -169,6 +179,11 @@ def run_steps(steps=None, codes=None) -> dict:
 				frappe.db.commit()  # nosemgrep: frappe-manual-commit  # a step is a checkpoint
 	finally:
 		frappe.local.webshop_migration_journal = None
+	# //// Neoffice — several shops: the pages take the shops of their Website Items.
+	if codes:
+		shop_listing.sync_products(codes)
+	else:
+		shop_listing.backfill()
 	clear_sitemaps()
 	return report
 

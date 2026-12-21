@@ -6,7 +6,7 @@ import frappe
 from frappe import _
 
 from commera.commera_ecommerce.doctype.bulk_publish_variants.bulk_publish_variants import publish_variants
-from commera.webshop_catalog import migration, preflight, website_items
+from commera.webshop_catalog import migration, preflight, shop_listing, website_items
 
 FOLLOW_STEPS = ("products", "categories", "pages", "publication", "redirects")
 
@@ -22,6 +22,7 @@ def on_website_item_change(doc, method=None):
 	# Ticked or unticked in the ERP: the pages follow at once, so the person saving sees why one stays offline.
 	if method == "on_update":
 		website_items.apply_publication(doc)
+		shop_listing.sync_products([get_product_code(doc.item_code)])  # //// Neoffice — several shops
 	product = get_product_code(doc.item_code)
 	frappe.enqueue(
 		"commera.webshop_catalog.follow.sync_product",

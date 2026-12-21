@@ -38,6 +38,7 @@ from commera.shipping.providers import get_offline_profile, validate_providers
 from commera.shop_themes.doctype.shop_theme.shop_theme import resolve_active_theme  # //// Neoffice
 from commera.shop_themes.doctype.shop_theme_settings.shop_theme_settings import seed_default_routes
 from commera.storefront_plugins import sync_storefront_apps
+from commera.webshop_catalog import shop_listing  # //// Neoffice — see after_migrate
 from commera.webshop_catalog.fields import install_active_fields  # //// Neoffice — see after_migrate
 from commera.webshop_migration import release_payment_gateways_module
 
@@ -130,6 +131,7 @@ def after_migrate():
 	point_places_at_menus()  # //// Neoffice — the shop's menu places, where the Builder has no site menus
 	# //// Neoffice — the custom fields the webshop migration needs.
 	install_active_fields()
+	shop_listing.backfill()  # //// Neoffice — several shops: the pages take their Website Items' shops
 	ensure_performance_indexes()
 	sync_storefront_apps()
 	create_payment_modes()

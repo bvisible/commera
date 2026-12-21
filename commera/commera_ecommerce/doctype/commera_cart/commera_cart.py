@@ -1,9 +1,11 @@
 import frappe
 from frappe import _
 from frappe.model.document import Document
+from frappe.query_builder.functions import IfNull  # //// Neoffice — see clear_ordered_cart
 from frappe.utils import create_batch
 from frappe.utils.data import add_days, cint, cstr, flt, get_datetime, now_datetime
 
+from commera import shop  # //// Neoffice — several shops (shop.py)
 from commera.cart_charges import get_charge_summary
 from commera.cart_stock import MAX_CART_LINES, validate_stock_available
 from commera.cart_taxes import get_estimated_gst
@@ -42,6 +44,11 @@ def get_max_line_quantity() -> int:
 	return cint(frappe.get_cached_doc("Commera Settings").max_cart_line_quantity) or MAX_LINE_QUANTITY
 
 
+def on_doctype_update():
+	# //// Neoffice — one cart per shopper and per shop (shop.py), no longer one per shopper.
+	frappe.db.add_unique("Commera Cart", ["user", "shop"], constraint_name="unique_user_shop")
+
+
 class CommeraCart(Document):
 	def validate(self):
 		if len(self.lines) > MAX_CART_LINES:
@@ -54,10 +61,19 @@ class CommeraCart(Document):
 				frappe.throw(_("You can add at most {0} of an item.").format(max_line_quantity))
 			attributes = parse_attributes(line.attributes)
 			line.attributes = frappe.as_json(attributes, indent=None) if attributes else None
+		self.validate_shop()  # //// Neoffice
+		# //// Neoffice — `user` is no longer unique on its own: an empty one stays NULL, or guests would collide.
+		self.user = self.user or None
 		self.validate_stock()
 
 	def before_save(self):
 		self.revision = cint(self.revision) + 1
+
+	def validate_shop(self):
+		# //// Neoffice — several shops: a product this shop does not sell is not added to its cart.
+		previous = self.get_doc_before_save()
+		known = {row.item_code for row in previous.lines} if previous else set()
+		shop.refuse_unsold([line.item_code for line in self.lines if line.item_code not in known])
 
 	def validate_stock(self):
 		# Only what grew: a line stock fell under since it was added must not block every other cart edit.
@@ -479,9 +495,18 @@ def parse_attributes(attributes) -> dict:
 	return {cstr(key): cstr(value) for key, value in attributes.items()}
 
 
-def get_session_cart_meta(fields: list[str] | None = None) -> frappe._dict | None:
+# //// Neoffice — several shops: these two read the cart of one shop (shop.py).
+def get_session_cart_meta(
+	fields: list[str] | None = None, shop_name: str | None = None
+) -> frappe._dict | None:
 	"""Canonical lookup for the current guest or signed-in shopper's Commera Cart."""
-	filters = {"user": frappe.session.user} if not is_guest() else {"cart_key": get_guest_cart_key()}
+	# //// Neoffice — a signed-in shopper keeps one cart per shop (shop.py).
+	if shop_name is None:
+		shop_name = shop.get_shop()
+	if is_guest():
+		filters = {"cart_key": get_guest_cart_key()}
+	else:
+		filters = {"user": frappe.session.user, "shop": shop_name or ["is", "not set"]}
 	if is_guest() and not filters["cart_key"]:
 		return None
 	return frappe.db.get_value(
@@ -493,13 +518,17 @@ def get_session_cart_meta(fields: list[str] | None = None) -> frappe._dict | Non
 	)
 
 
-def get_session_cart(create: bool = False, for_update: bool = True) -> CommeraCart | None:
-	if meta := get_session_cart_meta(["name"]):
+# //// Neoffice — see get_session_cart_meta.
+def get_session_cart(
+	create: bool = False, for_update: bool = True, shop_name: str | None = None
+) -> CommeraCart | None:
+	if meta := get_session_cart_meta(["name"], shop_name):
 		return frappe.get_doc("Commera Cart", meta.name, for_update=for_update)
 	if not create:
 		return None
 
 	cart = frappe.new_doc("Commera Cart")
+	cart.shop = shop.get_shop() if shop_name is None else shop_name  # //// Neoffice
 	if is_guest():
 		cart.cart_key = set_guest_cart_cookie()
 	else:
@@ -513,7 +542,9 @@ def clear_ordered_cart(quotation, shopper: str | None):
 	if quotation.custom_guest_cart_key:
 		condition = cart.cart_key == quotation.custom_guest_cart_key
 	elif shopper:
-		condition = cart.user == shopper
+		# //// Neoffice — only the cart of the shop the order was made in.
+		stamp = shop.get_shop_of(quotation.get(shop.STAMP_FIELD))
+		condition = (cart.user == shopper) & (IfNull(cart.shop, "") == stamp)
 	else:
 		return
 	cart_name = frappe.qb.from_(cart).select(cart.name).where(condition).run(pluck=True)
@@ -610,7 +641,8 @@ def adopt_guest_cart(cart_key: str | None):
 	frappe.db.savepoint("keep_guest_cart")
 	try:
 		guest_cart = frappe.get_doc("Commera Cart", guest_cart_name, for_update=True)
-		account_cart = get_session_cart()
+		# //// Neoffice — into the cart of the same shop: a sign-in has not read the domain yet.
+		account_cart = get_session_cart(shop_name=guest_cart.shop or "")
 		if account_cart:
 			merge_carts(guest_cart, account_cart)
 		else:

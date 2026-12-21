@@ -90,6 +90,9 @@ class OfflineCase(IntegrationTestCase):
 
 		self.item_code = self.create_item()
 		self.customer = self.create_customer()
+		# //// Neoffice — several shops: paying on account is for approved business accounts (audience.py).
+		if frappe.get_meta("Customer").has_field("commera_b2b_status"):
+			frappe.db.set_value("Customer", self.customer, "commera_b2b_status", "Approved")
 		self.contact_email = self.create_contact(self.customer)
 		self.quotation = self.create_cart_quotation()
 		self.shopper = self.create_shopper_user(self.contact_email)

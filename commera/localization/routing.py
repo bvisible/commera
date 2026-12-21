@@ -43,6 +43,8 @@ STOREFRONT_API_NAMESPACE = "commera.api.storefront."
 def localize_request():
 	"""before_request hook: a storefront page takes its language from the URL alone.
 	Strips the prefix off request.path, so every path resolver routes without it."""
+	# //// Neoffice — several shops: the links of this request carry the shop's own domain.
+	shop.use_shop_address()
 	request = getattr(frappe.local, "request", None)
 	if not request or not is_page_request(request):
 		return

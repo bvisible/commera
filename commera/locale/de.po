@@ -28630,3 +28630,33 @@ msgstr "Dieser Shop ist für freigegebene Geschäftskonten reserviert."
 #: commera/templates/storefront_private.html:45
 msgid "This shop is reserved for approved business accounts. Sign in to order."
 msgstr "Dieser Shop ist für freigegebene Geschäftskonten reserviert. Melden Sie sich an, um zu bestellen."
+
+#: commera/shop.py:206
+#, python-brace-format
+msgid "{0} is not sold in this shop."
+msgstr "{0} wird in diesem Shop nicht verkauft."
+
+#: commera/checkout/payments.py:364
+#, python-brace-format
+msgid "{0} is not sold in this shop. Remove it from your cart to check out."
+msgstr "{0} wird in diesem Shop nicht verkauft. Entfernen Sie es aus Ihrem Warenkorb, um zur Kasse zu gehen."
+
+#: commera/webshop_catalog/fields.py:54
+msgid "Empty: the product is sold in every shop."
+msgstr "Leer: Das Produkt wird in jedem Shop verkauft."
+
+#: commera/webshop_catalog/fields.py:61
+msgid "Only the Products Chosen for It"
+msgstr "Nur die dafür ausgewählten Produkte"
+
+#: commera/webshop_catalog/fields.py:63
+msgid "Off: the shop sells every product but those reserved for other shops."
+msgstr "Aus: Der Shop verkauft alle Produkte außer denen, die anderen Shops vorbehalten sind."
+
+#: commera/commera_ecommerce/doctype/commera_cart/commera_cart.json:28
+msgid "The shop the cart was filled in; empty for the main shop."
+msgstr "Der Shop, in dem der Warenkorb gefüllt wurde; leer für den Hauptshop."
+
+#: commera/commera_ecommerce/doctype/commera_shop_listing/commera_shop_listing.json:10
+msgid "The name of the Website Profile that sells the product."
+msgstr "Der Name des Website Profile, der das Produkt verkauft."

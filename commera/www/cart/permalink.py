@@ -4,6 +4,7 @@ import frappe
 from frappe import _
 from frappe.utils.data import cint, cstr
 
+from commera import shop  # //// Neoffice — several shops (shop.py)
 from commera.cart_stock import get_cart_price
 from commera.guest import is_guest, is_guest_checkout_enabled
 from commera.localization import url
@@ -137,6 +138,9 @@ def get_sellable_size_rows(item_codes: list[str]) -> list[dict]:
 		.where(style_attribute_variant.is_published == 1)
 		.where(item.disabled == 0)
 	)
+	# //// Neoffice — several shops: a link adds only what this shop sells.
+	if (condition := shop.page_condition(style_attribute_variant)) is not None:
+		query = query.where(condition)
 	return query.run(as_dict=True)
 
 

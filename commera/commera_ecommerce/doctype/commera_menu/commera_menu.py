@@ -5,6 +5,7 @@ import frappe
 from frappe.utils import cint, cstr
 from frappe.utils.nestedset import NestedSet, get_ancestors_of
 
+from commera import shop  # //// Neoffice — several shops (shop.py)
 from commera.commera_ecommerce.doctype.commera_menu.menu_links import (
 	add_link_targets,
 	clear_unused_link_targets,
@@ -209,7 +210,7 @@ def get_menu_tree(menu, enabled_only=False):
 
 		raw_entries, item_groups_by_entry = get_epoch_cached(
 			"commera_menu",
-			(cstr(menu),),
+			(cstr(menu), shop.get_cache_suffix()),  # //// Neoffice — a shop links only what it sells
 			("catalog", "shop"),
 			lambda: fetch_menu_entries(menu, enabled_only=True),
 			ttl=300,

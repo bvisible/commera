@@ -9,6 +9,7 @@ from frappe.translate import print_language
 from frappe.utils import add_to_date, cint, flt, formatdate, get_url, now_datetime, strip_html
 from frappe.utils.jinja import get_email_from_template
 
+from commera import shop  # //// Neoffice — several shops (shop.py)
 from commera.branding import get_configured_brand_assets
 from commera.cart_charges import (  # //// Neoffice — tax_label: the VAT lines' rate alone
 	get_charge_amount,
@@ -420,10 +421,14 @@ def get_payment_failed_context(quotation, payment_request) -> dict:
 	languages = StorefrontLanguages.load()
 	language = languages.find(quotation.language) or languages.default
 	return {
-		"brand": get_brand_context(quotation.company),
+		# //// Neoffice — several shops: the e-mail carries the address of the cart's shop.
+		"brand": get_brand_context(
+			quotation.company, origin=shop.get_origin(quotation.get(shop.STAMP_FIELD))
+		),
 		"store_name": get_store_name(),
 		"first_name": (quotation.customer_name or "").split(" ")[0],
-		"cart_url": get_url(f"/{language.code.lower()}/cart"),
+		# //// Neoffice — several shops: back to the cart of its shop.
+		"cart_url": shop.get_url(f"/{language.code.lower()}/cart", quotation.get(shop.STAMP_FIELD)),
 		"payment": {"amount": flt(payment_request.amount), "method": payment_request.gateway},
 		"order": {
 			"name": quotation.name,
@@ -447,9 +452,14 @@ def send_quote_ready_email(quotation):
 	languages = StorefrontLanguages.load()
 	language = languages.find(quotation.language) or languages.default
 	display_id = quote_display_id(quotation.name)
-	quote_url = get_url(f"/{language.code.lower()}/account/quotes/detail?id={url_quote(quotation.name)}")
+	# //// Neoffice — several shops: the quote opens in the shop it was asked in.
+	quote_path = f"/{language.code.lower()}/account/quotes/detail?id={url_quote(quotation.name)}"
+	quote_url = shop.get_url(quote_path, quotation.get(shop.STAMP_FIELD))
 	context = {
-		"brand": get_brand_context(quotation.company),
+		# //// Neoffice — several shops: the e-mail carries the address of the cart's shop.
+		"brand": get_brand_context(
+			quotation.company, origin=shop.get_origin(quotation.get(shop.STAMP_FIELD))
+		),
 		"store_name": get_store_name(),
 		"first_name": (quotation.customer_name or "").split(" ")[0],
 		"quote_id": display_id,
@@ -545,8 +555,10 @@ def get_order_context(sales_order) -> dict:
 	order_link = get_order_link(sales_order)
 	total = get_charge_amount(sales_order)
 	items = get_order_items(sales_order)
+	# //// Neoffice — several shops: the order's e-mail carries its shop's address.
+	origin = get_order_email_origin(sales_order.get(shop.STAMP_FIELD))
 	return {
-		"brand": get_brand_context(sales_order.company, origin=get_order_email_origin()),
+		"brand": get_brand_context(sales_order.company, origin=origin),
 		"order_number": sales_order.name,
 		"store_name": get_store_name(),
 		"first_name": (sales_order.customer_name or "").split(" ")[0],
@@ -743,8 +755,10 @@ def get_abandoned_checkout_context(
 	visible_items = live_items[:MAX_EMAIL_LINE_ITEMS]
 	remaining_count = max(len(live_items) - MAX_EMAIL_LINE_ITEMS, 0)
 	first_name = (checkout.customer_name or "").strip().split(" ")[0]
+	# //// Neoffice — several shops: the reminder leads back to the shop the cart was filled in.
+	origin = get_order_email_origin(shop.get_stamp("Quotation", checkout.get("quotation")))
 	return {
-		"brand": get_brand_context(origin=get_order_email_origin()),
+		"brand": get_brand_context(origin=origin),
 		"store_name": get_store_name(),
 		"first_name": first_name,
 		"recovery_url": get_recovery_url(checkout),

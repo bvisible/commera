@@ -10,7 +10,7 @@ from xml.sax.saxutils import escape
 import frappe
 from frappe.query_builder import DocType
 
-from commera import old_addresses
+from commera import old_addresses, shop  # //// Neoffice
 from commera.localization.resolver import strip_language_prefix
 
 SITEMAP_KINDS = ("pages", "products", "categories", "brands")
@@ -44,7 +44,8 @@ class ListedAddresses:
 		self.pages = set(
 			frappe.get_all(
 				"Style Attribute Variant",
-				filters={"is_published": 1, "route": ["is", "set"]},
+				# //// Neoffice — several shops: a page this shop does not sell answers 404 there.
+				filters=shop.leave_out_unsold({"is_published": 1, "route": ["is", "set"]}),
 				pluck="route",
 				limit_page_length=0,
 			)

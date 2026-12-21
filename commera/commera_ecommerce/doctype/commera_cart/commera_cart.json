@@ -6,6 +6,7 @@
 	"engine": "InnoDB",
 	"field_order": [
 		"user",
+		"shop",
 		"cart_key",
 		"attributes",
 		"plugin_fields",
@@ -21,8 +22,14 @@
 			"in_list_view": 1,
 			"label": "User",
 			"options": "User",
-			"read_only": 1,
-			"unique": 1
+			"read_only": 1
+		},
+		{
+			"description": "The shop the cart was filled in; empty for the main shop.",
+			"fieldname": "shop",
+			"fieldtype": "Data",
+			"label": "Shop",
+			"read_only": 1
 		},
 		{
 			"description": "Hash of the guest cart cookie. Empty for a signed-in shopper.",
@@ -77,7 +84,7 @@
 		}
 	],
 	"links": [],
-	"modified": "2026-11-11 10:00:00.000000",
+	"modified": "2026-12-21 10:00:00.000000",
 	"modified_by": "Administrator",
 	"module": "Commera Ecommerce",
 	"name": "Commera Cart",

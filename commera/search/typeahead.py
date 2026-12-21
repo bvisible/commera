@@ -6,6 +6,7 @@ from urllib.parse import quote
 import frappe
 from frappe.utils import cint, cstr
 
+from commera import shop  # //// Neoffice — several shops (shop.py)
 from commera.localization import url
 from commera.search.engine_cache import get_search_engine
 from commera.search.query import build_product_cards, read_or_fall_back
@@ -42,7 +43,9 @@ def get_typeahead(query: str, limit: int = DEFAULT_LIMIT) -> Typeahead:
 		return result
 
 	# //// Neoffice — the engine does not know the codes: the grid answers a code typed whole
-	if get_search_engine().can_rank(query) and not referenced_products(query):
+	# //// Neoffice — several shops: nor does a narrowed shop read the engine (search/query.py).
+	engine = None if shop.narrows_catalog() else get_search_engine()
+	if engine and engine.can_rank(query) and not referenced_products(query):
 		ranked = read_or_fall_back(lambda: rank(query, limit), lambda: None)
 		if ranked is not None:
 			return {"query": query, **ranked}

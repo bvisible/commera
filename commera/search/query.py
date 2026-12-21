@@ -1,5 +1,6 @@
 import frappe
 
+from commera import shop  # //// Neoffice — several shops (shop.py)
 from commera.localization.market_prices import MarketPrices
 from commera.product_detail import size_sort_key
 from commera.search.engine_cache import get_search_engine
@@ -24,6 +25,9 @@ def relevance_sort_available(filters):
 	term = search_term(filters)
 	# //// Neoffice — the engine does not know the codes: the grid answers a code typed whole
 	if referenced_products(term):
+		return False
+	# //// Neoffice — several shops: the index holds the whole catalogue at the main site's prices.
+	if shop.narrows_catalog():
 		return False
 	return not MarketPrices.current().wholesale and get_search_engine().can_rank(term)
 

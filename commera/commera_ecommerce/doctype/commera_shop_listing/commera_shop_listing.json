@@ -1,0 +1,29 @@
+{
+	"actions": [],
+	"creation": "2026-12-21 00:00:00.000000",
+	"doctype": "DocType",
+	"editable_grid": 1,
+	"engine": "InnoDB",
+	"field_order": ["shop"],
+	"fields": [
+		{
+			"description": "The name of the Website Profile that sells the product.",
+			"fieldname": "shop",
+			"fieldtype": "Data",
+			"in_list_view": 1,
+			"label": "Shop",
+			"reqd": 1
+		}
+	],
+	"istable": 1,
+	"links": [],
+	"modified": "2026-12-21 00:00:00.000000",
+	"modified_by": "Administrator",
+	"module": "Commera Ecommerce",
+	"name": "Commera Shop Listing",
+	"owner": "Administrator",
+	"permissions": [],
+	"sort_field": "modified",
+	"sort_order": "DESC",
+	"states": []
+}

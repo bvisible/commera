@@ -4,6 +4,7 @@ and paying on account only to a signed-in customer (webshop's utils/payment_meth
 
 import frappe
 
+from commera import shop  # //// Neoffice — several shops (shop.py)
 from commera.commera_b2b.offline import ACCOUNT, get_method_settings
 from commera.core import is_cod
 
@@ -24,8 +25,23 @@ def filter_methods_by_audience(quotation, methods: list[str]) -> list[str]:
 				lineage = get_customer_lineage(quotation) if lineage is None else lineage
 				if group not in lineage:
 					continue
+			# //// Neoffice — several shops: with no group of its own, paying on account is for resellers.
+			elif method == ACCOUNT and not is_reseller(quotation):
+				continue
 		offered.append(method)
 	return offered
+
+
+def is_reseller(quotation) -> bool:
+	"""An approved business account, or a member of a group the cart's shop for businesses admits."""
+	if quotation.get("quotation_to") != "Customer" or not quotation.get("party_name"):
+		return False
+	if frappe.get_meta("Customer").has_field("commera_b2b_status"):
+		status = frappe.db.get_value("Customer", quotation.get("party_name"), "commera_b2b_status")
+		if status == "Approved":
+			return True
+	groups = shop.get_reseller_groups(quotation.get(shop.STAMP_FIELD))
+	return bool(groups and get_customer_lineage(quotation) & groups)
 
 
 def get_method_group(method: str) -> str | None:

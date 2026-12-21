@@ -2,6 +2,7 @@ import frappe
 from frappe import _
 from frappe.rate_limiter import rate_limit
 
+from commera import shop  # //// Neoffice — several shops (shop.py)
 from commera.cart_stock import (
 	MAX_CART_LINES,  # //// Neoffice — the cap checked by validate_lines_of_one_cart
 	get_cart_item_codes,
@@ -74,7 +75,9 @@ def validate_cart_stock(items: list | str):
 @frappe.whitelist(allow_guest=True)  # nosemgrep: guest-whitelisted-method
 def update_variant(product_name: str, size: str | None = None, variant: str | None = None):
 	# Guests can call this: an unpublished variant's sizes and prices stay hidden, as on the product page.
-	if not frappe.db.exists("Style Attribute Variant", {"name": product_name, "is_published": 1}):
+	# //// Neoffice — several shops: nor does a shop price what it does not sell.
+	published = frappe.db.exists("Style Attribute Variant", {"name": product_name, "is_published": 1})
+	if not published or not shop.sells_page(product_name):
 		raise frappe.DoesNotExistError(_("Product not found."))
 	product_variant = frappe.get_cached_doc("Style Attribute Variant", product_name)
 	commera_settings = frappe.get_cached_doc("Commera Settings")

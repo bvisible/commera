@@ -18,7 +18,7 @@ from pypika import Order, Table
 from pypika.analytics import Count as WindowCount
 from pypika.terms import ExistsCriterion, Field, ValueWrapper
 
-from commera import guest_gates  # //// Neoffice — see get_product_list_with_total
+from commera import guest_gates, shop  # //// Neoffice — see get_product_list_with_total, shop.py
 from commera.core import get_address_docs, get_party
 from commera.guest import is_guest, is_guest_checkout_enabled
 from commera.localization import url
@@ -439,6 +439,9 @@ def filtered_products_query(filters=None, product_list=None, *, join_sizes=True,
 		query = query.where(style_attribute_variant.name.isin(product_list))
 	else:
 		query = query.where(style_attribute_variant.is_published == 1)
+	# //// Neoffice — several shops: the grid, its counts and its search keep to what this shop sells.
+	if (condition := shop.page_condition(style_attribute_variant)) is not None:
+		query = query.where(condition)
 
 	if filters:
 		for key in ("category_collections", "subcategory_collections"):

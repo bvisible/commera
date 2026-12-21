@@ -8,6 +8,7 @@ from frappe.utils import cstr, flt, now
 from commera.base_prices import get_public_rates
 from commera.erpnext_import import get_kind, get_option_attribute, get_rows
 from commera.product_options import MAX_PRODUCT_OPTIONS
+from commera.webshop_catalog import shop_listing  # //// Neoffice — several shops, see get_warnings
 
 WEBSHOP_ITEM = "Website Item"
 NEW_CONDITIONS = frozenset({"", "new", "neuf"})
@@ -26,6 +27,7 @@ WARNINGS = {
 	"other_warehouse": "a warehouse other than the shop's",
 	"group_warehouse": "a group warehouse: its children must be summed",
 	"unpublished_variants": "enabled variants not published: they would become sellable sizes",
+	"some_shops": "sold in some shops only: the others will not list it",  # //// Neoffice
 }
 
 # Contents the webshop holds that Commera has no place for: (key, Website Item field, "rows" or "value").
@@ -297,6 +299,10 @@ def get_not_new(group: dict, items: dict, checked: list) -> list:
 def get_warnings(group: dict, items: dict, warehouses: dict) -> dict:
 	"""What does not block a product but changes how it behaves once it is a Commera page."""
 	warnings = {}
+	# //// Neoffice — several shops: a product its Website Items reserve for some shops.
+	if frappe.db.exists("DocType", shop_listing.SITES, cache=True):
+		if shops := shop_listing.get_listed_shops(group["product"]):
+			warnings["some_shops"] = {"item_codes": [group["product"]], "detail": ", ".join(shops)}
 	codes = list(dict.fromkeys([group["product"], *group["item_codes"]]))
 	if frappe.db.exists("DocType", "Product Bundle") and (
 		bundles := frappe.get_all(

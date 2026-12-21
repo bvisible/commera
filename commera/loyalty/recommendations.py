@@ -6,6 +6,7 @@ from frappe.query_builder import Order
 from frappe.query_builder.functions import Count
 from frappe.utils import add_days, today
 
+from commera import shop  # //// Neoffice — several shops (shop.py)
 from commera.utils import get_product_list
 
 PAGE = "Style Attribute Variant"
@@ -36,7 +37,8 @@ def keep_offered(names: list[str], excluded: list[str], limit: int) -> list[str]
 			pluck="name",
 		)
 	)
-	return [name for name in dict.fromkeys(names) if name in offered][:limit]
+	# //// Neoffice — several shops: only what this shop sells is proposed.
+	return shop.sold_pages([name for name in dict.fromkeys(names) if name in offered])[:limit]
 
 
 def get_cards_in_order(names: list[str]) -> list[dict]:

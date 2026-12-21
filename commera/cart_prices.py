@@ -6,6 +6,7 @@ from frappe import _
 from frappe.query_builder.functions import IfNull
 from frappe.utils.data import add_days, date_diff, flt, nowdate
 
+from commera import shop  # //// Neoffice — several shops (shop.py)
 from commera.base_prices import is_valid_on
 from commera.cart_taxes import apply_market_taxes
 from commera.commera_loyalty.product import price_gift_card_lines  # //// Neoffice
@@ -240,7 +241,9 @@ def get_document_prices(doc) -> MarketPrices:
 		return MarketPrices(
 			get_market_handle(doc), False, doc.selling_price_list, None, doc.currency, wholesale=True
 		)
-	return MarketPrices.of(get_document_market(doc))
+	# //// Neoffice — several shops: a document of a shop is priced with that shop's list.
+	price_list = shop.get_price_list_of(doc.get(shop.STAMP_FIELD))
+	return MarketPrices.of(get_document_market(doc)).for_shop(price_list)
 
 
 def validate_available(prices: MarketPrices, item_codes: list[str], message: str | None = None):
