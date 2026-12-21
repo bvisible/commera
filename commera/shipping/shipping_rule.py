@@ -8,6 +8,11 @@ from frappe.utils import flt
 class StoreShippingRule:
 	def apply(self, doc):
 		"""Same calculation as ERPNext ShippingRule.apply without loading full Address docs twice."""
+		# //// Neoffice — our ERPNext fork prices « Multiple Constraints » and keeps a 0 charge (maintenance#1466): where
+		# //// ERPNext is ours its own `apply` runs, or this copy of upstream's priced such a rule at 0.
+		if hasattr(self, "get_shipping_amount_from_multiple_constraints"):
+			return super().apply(doc)
+
 		if self.countries:
 			self.validate_countries(doc)
 
@@ -24,9 +29,8 @@ class StoreShippingRule:
 
 		self.add_shipping_rule_to_tax_table(doc, shipping_amount)
 
-	# //// Neoffice — ERPNext 15's ShippingRule has no `get_net_total` (16 adds it, for a Grand Total discount) and its
-	# `apply` reads `doc.base_net_total`; the `apply` above calls it, so it answers that here, and ERPNext's own where it has one.
-	# To remove once the fleet runs Frappe 16 (the `super()` branch is then the only one).
+	# //// Neoffice — ERPNext 15's ShippingRule has no `get_net_total` (16 adds it) and the `apply` above calls it.
+	# //// ERPNext's own answers where it has one; to remove once the fleet runs Frappe 16.
 	def get_net_total(self, doc):
 		parent = getattr(super(), "get_net_total", None)
 		return parent(doc) if parent else doc.base_net_total
