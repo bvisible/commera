@@ -116,6 +116,7 @@ CLASSES = {
 	"delivery_options.delete_delivery_option": "B",
 	"delivery_options.delete_shipping_rule_row": "B",
 	"delivery_options.save_delivery_option": "B",
+	"delivery_options.save_delivery_option_rules": "B",
 	"delivery_options.save_shipping_rule_row": "B",
 	"delivery_options.toggle_delivery_option": "B",
 	"discounts.create_codes": "B",
