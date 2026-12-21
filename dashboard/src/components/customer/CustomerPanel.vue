@@ -4,6 +4,8 @@ import { Badge } from 'frappe-ui'
 import { longDate } from '../../data/format'
 import { __ } from '../../data/translation'
 import CustomerContact from './CustomerContact.vue'
+//// Neoffice — the customer's group, which a payment method may be reserved to
+import CustomerGroup from './CustomerGroup.vue'
 import CustomerNote from './CustomerNote.vue'
 import { factsOf } from './customerView'
 
@@ -12,7 +14,7 @@ const props = defineProps({
   stacked: { type: Boolean, default: false },
   part: { type: String, default: 'all', validator: (value) => ['all', 'note', 'details'].includes(value) },
 })
-defineEmits(['note-saved'])
+defineEmits(['note-saved', 'group-saved'])  //// Neoffice — 'group-saved'
 
 const facts = computed(() => factsOf(props.customer, longDate))
 const sectionClass = 'min-w-0 px-4 py-4'
@@ -34,6 +36,13 @@ const showsDetails = computed(() => props.part !== 'note')
         {{ customer.address || __('No address on file.') }}
       </p>
     </section>
+
+    <!-- //// Neoffice — the group a payment method may be reserved to: upstream's page does not show it. -->
+    <section v-if="showsDetails && customer.customer_group !== undefined" :class="sectionClass">
+      <p class="text-sm text-ink-gray-6">{{ __('Customer Group') }}</p>
+      <CustomerGroup class="mt-1.5" :customer="customer" @saved="$emit('group-saved', $event)" />
+    </section>
+    <!-- //// -->
 
     <div v-if="showsNote" :class="[sectionClass, { 'sm:border-s sm:border-outline-gray-1': stacked }]">
       <CustomerNote :customer="customer.id" :note="customer.note" @saved="$emit('note-saved', $event)" />

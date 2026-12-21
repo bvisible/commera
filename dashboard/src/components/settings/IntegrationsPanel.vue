@@ -20,6 +20,11 @@ const configuring = defineModel('configuring', { type: String, default: null })
 const current = computed(
   () => props.store.cards.value.find((card) => card.slug === configuring.value) ?? null,
 )
+//// Neoffice — the shop's admin fills in some cards (the modes with no secret) and only reads the others: those he may
+//// change come first, and the sentence that says who changes the rest sits above them.
+const ordered = computed(() => [...props.store.cards.value].sort((a, b) => Number(a.read_only) - Number(b.read_only)))
+const firstLocked = computed(() => ordered.value.find((card) => card.read_only))
+////
 const turningOn = ref(false)
 watch(configuring, (slug) => !slug && (turningOn.value = false))
 watch(
@@ -107,18 +112,19 @@ async function saveCurrent(values) {
         :description="__('Install a payments or delivery app to see it here.')"
       />
       <div v-else class="divide-y divide-outline-gray-1">
-        <!-- //// Neoffice — says why the switches do not move for the shop's admin. -->
-        <p v-if="store.cards.value[0].read_only" class="py-3 text-base text-ink-gray-5">
-          {{ __('Read only. Your administrator changes these.') }}
-        </p>
-        <IntegrationCard
-          v-for="card in store.cards.value"
-          :key="card.slug"
-          :card="card"
-          :busy="store.loading.value"
-          @configure="configuring = $event"
-          @toggle="toggle(card, $event)"
-        />
+        <!-- //// Neoffice — the cards the shop's admin changes first, then why the switches below do not move. -->
+        <template v-for="card in ordered" :key="card.slug">
+          <p v-if="card === firstLocked" class="py-3 text-base text-ink-gray-5">
+            {{ __('Read only. Your administrator changes these.') }}
+          </p>
+          <IntegrationCard
+            :card="card"
+            :busy="store.loading.value"
+            @configure="configuring = $event"
+            @toggle="toggle(card, $event)"
+          />
+        </template>
+        <!-- //// -->
       </div>
     </SettingsBody>
   </template>

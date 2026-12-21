@@ -94,6 +94,7 @@ def get_payment_entry(settings_doctype: str) -> dict:
 		has_callback_url = bool(frappe.get_meta(settings_doctype).has_field("callback_url"))
 	except frappe.DoesNotExistError:
 		has_callback_url = False
+	offline = frappe.scrub(label) in OFFLINE_SLUGS  # //// Neoffice — see "offline" below
 	return {
 		"kind": "payment",
 		"slug": frappe.scrub(label),
@@ -111,7 +112,11 @@ def get_payment_entry(settings_doctype: str) -> dict:
 		else WEBHOOK_PATH,
 		"on_enable": add_gateway_setup,
 		"field_defaults": partial(get_return_urls, label=label),
-		"activity": partial(get_gateway_activity, label),
+		# //// Neoffice — a mode with no secret: the shop's admin fills its card in, and it calls nobody back, so no
+		# //// callback line and no error log link.
+		"offline": offline,
+		"activity": None if offline else partial(get_gateway_activity, label),
+		# ////
 		"offers_connection_test": True,
 		**GATEWAY_EXTRAS.get(settings_doctype, {}),
 	}

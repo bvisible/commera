@@ -425,6 +425,7 @@ def get_customer(customer: str):
 			"customer_details",
 			"_user_tags",
 			"commera_b2b_status",
+			"customer_group",  # //// Neoffice
 		],
 		as_dict=True,
 	)
@@ -441,6 +442,13 @@ def get_customer(customer: str):
 		"tags": [tag for tag in cstr(doc._user_tags).split(",") if tag],
 		"b2b_status": doc.commera_b2b_status or "",
 	}
+	# //// Neoffice — the group a payment method may be reserved to; who may write the customer also picks it.
+	profile["customer_group"] = doc.customer_group or ""
+	if frappe.has_permission("Customer", doc=customer, ptype="write"):
+		profile["customer_groups"] = frappe.get_all(
+			"Customer Group", filters={"is_group": 0}, pluck="name", order_by="name"
+		)
+	# ////
 	if frappe.has_permission("Address", ptype="read"):
 		addresses = read_customer_addresses([doc.name])
 		profile.update({"city": None, "address": None, **addresses.get(doc.name, {})})
@@ -494,6 +502,18 @@ def save_customer_note(customer: str, note: str):
 	doc.customer_details = cstr(note)
 	doc.save()
 	return doc.customer_details
+
+
+# //// Neoffice — upstream's customer page has no group, which a payment method may be reserved to. ERPNext itself
+# //// refuses a folder of groups.
+@frappe.whitelist(methods=["POST"])
+def save_customer_group(customer: str, customer_group: str):
+	frappe.has_permission("Customer", doc=customer, ptype="write", throw=True)
+
+	doc = frappe.get_doc("Customer", cstr(customer))
+	doc.customer_group = cstr(customer_group)
+	doc.save()
+	return doc.customer_group
 
 
 def read_customer_webshop_orders(customer: str) -> list:

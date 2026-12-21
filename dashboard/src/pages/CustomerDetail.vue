@@ -116,6 +116,12 @@ function onNoteSaved(note) {
   customer.value.note = note
 }
 
+//// Neoffice — see CustomerGroup.vue
+function onGroupSaved(group) {
+  customer.value.customer_group = group
+}
+////
+
 const { cards, actionGroup, openAction, record, reload: reloadPlugins } = useRecordPlugins(
   'customer',
   'Customer',
@@ -259,7 +265,8 @@ const unitCount = (value) => (value === 1 ? __('1 unit') : __('{0} units', [coun
             <!-- Below xl there is no rail: the address, note and facts fold in right after the stats, as on Order detail.
                  A phone keeps only a written note here, so Recent orders starts on the first screen. -->
             <section v-if="!hasRail && foldPart" class="rounded-5 border border-outline-gray-1">
-              <CustomerPanel :key="customer.id" :customer="customer" :part="foldPart" stacked @note-saved="onNoteSaved" />
+              <!-- //// Neoffice — @group-saved -->
+              <CustomerPanel :key="customer.id" :customer="customer" :part="foldPart" stacked @note-saved="onNoteSaved" @group-saved="onGroupSaved" />
             </section>
 
             <section v-if="spentByMonth.length" class="rounded-5 border border-outline-gray-1 p-4">
@@ -344,7 +351,8 @@ const unitCount = (value) => (value === 1 ? __('1 unit') : __('{0} units', [coun
             </section>
 
             <section v-if="isMobile" class="rounded-5 border border-outline-gray-1">
-              <CustomerPanel
+              <!-- //// Neoffice — @group-saved -->
+              <CustomerPanel @group-saved="onGroupSaved"
                 :key="customer.id"
                 :customer="customer"
                 :part="hasNoteOnTop ? 'details' : 'all'"
@@ -410,7 +418,8 @@ const unitCount = (value) => (value === 1 ? __('1 unit') : __('{0} units', [coun
 
       <aside v-if="hasRail" class="flex w-72 shrink-0 flex-col border-s border-outline-gray-1">
         <ScrollArea v-scroll-fade class="min-h-0 flex-1">
-          <CustomerPanel :key="customer.id" :customer="customer" @note-saved="onNoteSaved" />
+          <!-- //// Neoffice — @group-saved -->
+          <CustomerPanel :key="customer.id" :customer="customer" @note-saved="onNoteSaved" @group-saved="onGroupSaved" />
           <PluginSlot :entries="cards" :record="record" frame="rail" @reload="reloadPlugins" />
         </ScrollArea>
       </aside>

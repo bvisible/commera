@@ -13,7 +13,9 @@ from frappe.utils.data import cint, cstr
 from commera import telemetry
 from commera.api.admin.docfields import get_linked_doctypes, search_link_options
 from commera.api.admin.settings import coerce_field_value
+from commera.core import system_user_session  # //// Neoffice
 from commera.plugins.providers import get_doctype_app
+from commera.roles import COMMERA_ADMIN  # //// Neoffice
 
 # Fieldtypes the generic renderer cannot express as a single input.
 SKIPPED_FIELDTYPES = frozenset({"Section Break", "Column Break", "Tab Break", "HTML", "Button", "Table"})
@@ -131,8 +133,10 @@ def can_test_connection(integration) -> bool:
 def describe_integration(integration):
 	"""One integration card: what it is, whether it is live, and the fields behind its dialog."""
 	settings_doctype = integration["settings_doctype"]
-	# //// Neoffice — a shop admin (never System Manager) reads the card alone: no value, no webhook address.
-	read_only = "System Manager" not in frappe.get_roles()
+	# //// Neoffice — a shop admin (never System Manager) reads the card alone: no value, no webhook address. The modes
+	# //// with no secret (`offline`: a transfer, an invoice on account) are the shop's own, and he fills them in.
+	shop_admin = bool(integration.get("offline")) and COMMERA_ADMIN in frappe.get_roles()
+	read_only = "System Manager" not in frappe.get_roles() and not shop_admin
 	description = {
 		"kind": integration["kind"],
 		"slug": integration["slug"],
@@ -155,7 +159,8 @@ def describe_integration(integration):
 	if not description["available"]:
 		return description
 
-	if not read_only:  # //// Neoffice — the read-only card carries nothing of the settings' content.
+	# //// Neoffice — the read-only card carries nothing of the settings; the shop's admin holds no right on them.
+	if not (read_only or shop_admin):
 		frappe.has_permission(settings_doctype, ptype="read", throw=True)
 
 	settings = frappe.get_cached_doc(settings_doctype)
@@ -339,6 +344,17 @@ def save_integration(integration, enabled, values):
 	return card
 
 
+# //// Neoffice — what the fields of the modes with no secret link to: the only searches the shop's admin is given.
+def get_offline_linked_doctypes() -> set[str]:
+	from commera.api.admin.payments import get_payment_registry
+
+	doctypes = set()
+	for integration in get_payment_registry():
+		if integration.get("offline") and is_available(integration):
+			doctypes |= get_linked_doctypes(integration["settings_doctype"])
+	return doctypes
+
+
 def get_integration_linked_doctypes():
 	"""Every doctype a registered provider's settings Single links to.
 	The registries are imported inside the function because both of them import this module."""
@@ -357,6 +373,12 @@ def get_integration_linked_doctypes():
 def get_link_options(doctype: str, search_text: str | None = None):
 	"""Options for a Link control on a provider's dialog. A carrier quotes live rates from its own pickup
 	Address, and an Address named wrong reads as no origin at all - every option falls back to its charge."""
+	# //// Neoffice — the shop's admin searches what the modes with no secret link to (a customer group, a payment
+	# //// terms template, a mode of payment), names only: he holds no right on those doctypes.
+	if COMMERA_ADMIN in frappe.get_roles() and doctype in get_offline_linked_doctypes():
+		with system_user_session():
+			return search_link_options(doctype, search_text)
+	# ////
 	frappe.only_for("System Manager")
 
 	if doctype not in get_integration_linked_doctypes():
