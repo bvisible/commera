@@ -71,6 +71,23 @@ def render_value(value, doc, context: dict):
 	return value
 
 
+def is_trusted_author(user: str | None = None) -> bool:
+	return "System Manager" in frappe.get_roles(user)
+
+
+def is_trusted_flow(rule) -> bool:
+	"""Develop's rule: the `frappe` helpers skip permission checks, so a template gets them only in a flow that a
+	System Manager both created and last saved."""
+	return bool(rule and rule.get("owner") and rule.get("modified_by")) and (
+		is_trusted_author(rule.get("owner")) and is_trusted_author(rule.get("modified_by"))
+	)
+
+
 def render_flow_template(template: str, values: dict, rule=None) -> str:
-	# An Email Template is rendered by the renderer every email template sent from Frappe 15 uses.
+	"""A named flow that is not trusted gets no template: develop gives it plain data, which is not ported here.
+	A Quest step names no flow: its Email Template is written by a System Manager or the shop's Admin."""
+	if rule is not None and not is_trusted_flow(rule):
+		frappe.throw(
+			_("Only a flow saved by a System Manager can use a template."), title=_("Template Error")
+		)
 	return frappe.render_template(template, values)
