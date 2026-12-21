@@ -28613,3 +28613,20 @@ msgstr "{0} aktualisiert"
 #: commera/automation/actions.py:609
 msgid "Button URL must start with /, http://, or https://."
 msgstr "Die URL der Schaltfläche muss mit /, http://, oder https://."
+
+#: commera/templates/storefront_private.html:47
+msgid "Request a business account"
+msgstr "Geschäftskonto beantragen"
+
+#: commera/themes/commera_standard/sections/main_product.html:143
+msgid "Sign in to order"
+msgstr "Anmelden, um zu bestellen"
+
+#: commera/shop.py:46
+msgid "This shop is reserved for approved business accounts."
+msgstr "Dieser Shop ist für freigegebene Geschäftskonten reserviert."
+
+#: commera/guest_gates.py:329
+#: commera/templates/storefront_private.html:45
+msgid "This shop is reserved for approved business accounts. Sign in to order."
+msgstr "Dieser Shop ist für freigegebene Geschäftskonten reserviert. Melden Sie sich an, um zu bestellen."

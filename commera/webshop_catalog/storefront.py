@@ -7,7 +7,7 @@ Every function answers an empty result when nothing is flagged, so the payloads 
 import frappe
 from frappe.utils import create_batch, flt
 
-from commera import guest_gates
+from commera import guest_gates, shop  # //// Neoffice — see mark_sign_in_to_order
 
 PRICE_ON_REQUEST_FIELD = "custom_price_on_request"
 IN_CLAUSE_CHUNK_SIZE = 1000
@@ -35,6 +35,12 @@ def has_item_field(fieldname: str) -> bool:
 	return bool(frappe.get_meta("Item").has_field(fieldname))
 
 
+def mark_sign_in_to_order(flags: dict) -> None:
+	"""//// Neoffice — a shop for businesses: the visitor sees the product and signs in to order (shop.py)."""
+	if shop.refuses_visitor_orders():
+		flags["sign_in_to_order"] = True
+
+
 def get_variant_flags(item_code: str, price: float | None, stock: dict, wholesale: bool = False) -> dict:
 	"""Flags for one size: on request when flagged and unpriced, on backorder when it sells beyond an empty shelf."""
 	flags = {}
@@ -44,6 +50,7 @@ def get_variant_flags(item_code: str, price: float | None, stock: dict, wholesal
 		flags["price_on_request"] = True
 	if stock.get("backorder") and flt(stock.get("stock_qty")) <= 0:
 		flags["backorder"] = True
+	mark_sign_in_to_order(flags)  # //// Neoffice
 	return flags
 
 
@@ -63,6 +70,7 @@ def get_product_flags(variants: list[dict]) -> dict:
 		flags["contact"] = get_contact()
 	if any(variant.get("backorder") for variant in variants):
 		flags["backorder"] = True
+	mark_sign_in_to_order(flags)  # //// Neoffice
 	return flags
 
 
@@ -77,6 +85,7 @@ def get_card_flags(card: dict, price: float | None, wholesale: bool = False) -> 
 		# //// Neoffice — a wholesale buyer's unpriced item is on request, as the old shop showed it.
 		if wholesale or get_on_request_item_codes([size["item_code"] for size in card["sizes"]]):
 			flags["price_on_request"] = True
+	mark_sign_in_to_order(flags)  # //// Neoffice
 	return flags
 
 

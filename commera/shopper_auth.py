@@ -10,6 +10,7 @@ from frappe.translate import print_language
 from frappe.utils import cint, cstr, validate_email_address
 from redis.exceptions import WatchError
 
+from commera import shop  # //// Neoffice — see refuse_free_signup
 from commera.core import (
 	get_otp_attempts_key,
 	get_otp_key,
@@ -100,6 +101,8 @@ def validate_single_email(email: str):
 
 
 def enqueue_shopper_otp(email: str, *, signup: bool, purpose: str | None = None):
+	if signup:
+		shop.refuse_free_signup()  # //// Neoffice — no code for a signup that is refused
 	frappe.enqueue(
 		deliver_shopper_otp,
 		email=email,
@@ -131,6 +134,7 @@ def deliver_shopper_otp(email: str, signup: bool, language: str, origin: str, pu
 
 
 def create_shopper_user(email: str, first_name: str, last_name: str | None = None) -> str:
+	shop.refuse_free_signup()  # //// Neoffice — a shop for businesses opens its accounts on request
 	user = frappe.get_doc(
 		{
 			"doctype": "User",

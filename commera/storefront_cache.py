@@ -17,7 +17,7 @@ from frappe.utils.response import json_handler
 from werkzeug.exceptions import HTTPException
 from werkzeug.wrappers import Response
 
-from commera import guest_gates  # //// Neoffice — see _locale_context
+from commera import guest_gates, shop  # //// Neoffice — see _locale_context
 
 EPOCHS_HASH_KEY = "commera:sf_epochs"
 ALL_DOMAINS = ("catalog", "prices", "stock", "discounts", "reviews", "shop", "theme", "party")
@@ -326,7 +326,11 @@ def _locale_context() -> tuple[str, str, str]:
 	# //// texts differ: its suffix keeps the entries of two languages apart. Empty without the theme or the key.
 	return (
 		# //// Neoffice — what a merchant hides from a visitor (guest_gates.py) keeps cached answers apart too.
-		loc.language.code + theme_content.get_cache_suffix() + guest_gates.get_cache_suffix(),
+		# //// Neoffice — and each shop of the ERP keeps its own (shop.py).
+		loc.language.code
+		+ theme_content.get_cache_suffix()
+		+ guest_gates.get_cache_suffix()
+		+ shop.get_cache_suffix(),
 		market_handle,
 		country,
 	)
@@ -692,11 +696,10 @@ def is_cacheable_ssr_request(route_path: str, *, allowed_query_params: frozenset
 					return False
 			elif not _is_tracking_param(param):
 				return False
-	from commera.storefront_access import is_storefront_published
+	from commera.storefront_access import get_closure  # //// Neoffice — see below
 
-	if not is_storefront_published():
-		return False
-	return True
+	# //// Neoffice — a closed shop answers with its closed page: a cache hit would be served before it.
+	return get_closure() is None and not shop.is_page_closed(clean)
 
 
 def is_cacheable_enabled_for_ssr() -> bool:
@@ -718,8 +721,12 @@ def _ssr_cache_key(
 		# //// Neoffice — see _locale_context.
 		from commera.localization import theme_content
 
+		# //// Neoffice — and one cache per shop (shop.py).
 		lang = (
-			loc.language.code + theme_content.get_cache_suffix() + guest_gates.get_cache_suffix()
+			loc.language.code
+			+ theme_content.get_cache_suffix()
+			+ guest_gates.get_cache_suffix()
+			+ shop.get_cache_suffix()
 		)  # //// Neoffice
 		market_handle = loc.market.handle if loc.market else "primary"
 		country = (loc.country or "").lower()

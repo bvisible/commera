@@ -441,6 +441,7 @@ class ProductCard(TypedDict):
 	# //// takes quote requests (guest_gates.py).
 	prices_hidden: NotRequired[bool]
 	quote_mode: NotRequired[bool]
+	sign_in_to_order: NotRequired[bool]
 	# //// Neoffice — the point of the picture a cropped card keeps, as a CSS object-position.
 	image_position: NotRequired[str]
 	# //// Neoffice — set only when a Pricing Rule discounts the product (webshop_catalog/promotion.py).
@@ -560,6 +561,7 @@ class ProductVariant(TypedDict):
 	# //// Neoffice — set only when it applies: no price but a way to ask, or sold beyond an empty shelf.
 	price_on_request: NotRequired[bool]
 	prices_hidden: NotRequired[bool]  # //// Neoffice — see ProductCard
+	sign_in_to_order: NotRequired[bool]  # //// Neoffice — see ProductCard
 	backorder: NotRequired[bool]
 	# //// Neoffice — set when the shopper picks where the size comes from (two stocks or more).
 	sources: NotRequired[list[StockSource]]
@@ -593,6 +595,7 @@ class Product(TypedDict):
 	# //// Neoffice — set only when it applies: no size priced, one flagged; `contact` says where to ask.
 	price_on_request: NotRequired[bool]
 	prices_hidden: NotRequired[bool]  # //// Neoffice — see ProductCard
+	sign_in_to_order: NotRequired[bool]  # //// Neoffice — see ProductCard
 	quote_mode: NotRequired[bool]
 	contact: NotRequired[dict]
 	backorder: NotRequired[bool]

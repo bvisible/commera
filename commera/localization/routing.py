@@ -5,6 +5,7 @@ import frappe
 from frappe.website.path_resolver import resolve_redirect
 from werkzeug.routing.exceptions import RequestRedirect
 
+from commera import shop  # //// Neoffice — see has_own_home
 from commera.localization.languages import StorefrontLanguages
 from commera.localization.resolver import (
 	Localization,
@@ -71,7 +72,8 @@ def localize_request():
 	from commera.markdown_pages.negotiation import negotiate
 
 	request.commera_localized = localized = negotiate(request, localized)
-	if localized.route_path == "/":
+	# //// Neoffice — a shop with a home page of its own keeps it: the theme set it from the domain (shop.py).
+	if localized.route_path == "/" and not shop.has_own_home():
 		# Frappe's get_home_page() would send staff to the desk.
 		frappe.local.flags.home_page = "index"
 	skip_frappe_redirects(localized.route_path)

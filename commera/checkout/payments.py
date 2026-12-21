@@ -17,6 +17,7 @@ from frappe.utils.data import cint, cstr, flt, fmt_money
 from commera import telemetry
 from commera.abandoned_checkout.tracker import mark_checkout_recovered
 from commera.analytics.events import log_purchase, set_attribution_fields
+from commera.buyer_standing import check_buyer_standing  # //// Neoffice — frozen or over the limit
 from commera.cart_charges import (
 	copy_delivery_option_to_order,
 	get_charge_amount,
@@ -137,6 +138,8 @@ def open_checkout(
 	validate_cart_hooks(quotation)
 	validate_expected_total(quotation, payment_mode, expected_total)
 	require_accepted_terms(quotation)  # //// Neoffice — terms of sale come first (commera_b2b)
+	# //// Neoffice — a frozen customer, or one past the credit limit, is told before anything is charged.
+	check_buyer_standing(quotation, resolve_payment_mode(payment_mode) or payment_mode)
 	remember_offline_choice(quotation, None)  # //// Neoffice — set again below when chosen offline
 	payment_methods = get_checkout_payment_methods(quotation, strict=True)
 
@@ -695,6 +698,7 @@ def place_cod_order(quotation_name: str):
 	validate_cart_hooks(quotation)
 	if COD_PAYMENT_MODE not in get_checkout_payment_methods(quotation, strict=True):
 		refuse_payment(_("Cash on delivery is not available."), quotation.name)
+	check_buyer_standing(quotation, COD_PAYMENT_MODE)  # //// Neoffice
 	quotation.flags.commera_payment_kind = "cod"
 	reprice_shipping_discount(quotation)
 	with system_user_session(), skip_auto_item_price():

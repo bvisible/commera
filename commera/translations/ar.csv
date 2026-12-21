@@ -5427,3 +5427,7 @@ required when you order,مطلوب عند الطلب
 "Sign in, or create an account, to apply for wholesale prices.",سجّل الدخول، أو أنشئ حسابًا، للتقدم بطلب للحصول على أسعار الجملة.
 This customer no longer has wholesale access. Approve them again before sending the quote.,هذا العميل لم يعد يملك حق الوصول إلى أسعار الجملة. أعد اعتماده قبل إرسال عرض السعر.
 {0} of {1} products have no price on this list: wholesale buyers see “Price on request” and cannot order them.,{0} من أصل {1} منتجًا ليس لها سعر في قائمة الأسعار هذه: يرى تجار الجملة «السعر عند الطلب» ولا يمكنهم طلبها.
+Request a business account,طلب حساب تجاري
+Sign in to order,سجّل الدخول للطلب
+This shop is reserved for approved business accounts.,هذا المتجر مخصص للحسابات التجارية المعتمدة.
+This shop is reserved for approved business accounts. Sign in to order.,هذا المتجر مخصص للحسابات التجارية المعتمدة. سجّل الدخول للطلب.

@@ -6,6 +6,8 @@ import frappe
 from frappe import _
 from frappe.utils import cint, format_datetime, get_datetime, now_datetime
 
+from commera import shop
+
 SETTINGS = "Webshop Settings"
 # Who walks through a shop in maintenance, as the webshop's own veil lets them.
 BYPASS_ROLES = ("System Manager", "Website Manager", "Administrator")
@@ -233,6 +235,9 @@ def get_closure() -> str | None:
 	"""Why this request gets a closed page: "maintenance", "login" (the shop is for signed-in customers), or None."""
 	if is_in_maintenance() and not can_bypass_maintenance() and not is_service_route():
 		return "maintenance"
+	# //// Neoffice — one shop of the ERP in maintenance (its Website Profile) while the others go on.
+	if shop.is_in_maintenance() and not shop.sees_through_maintenance() and not is_service_route():
+		return "maintenance"
 	if is_visitor() and cint(get_setting("login_required_to_view_products")):
 		return "login"
 	return None
@@ -245,7 +250,8 @@ def get_maintenance_context() -> dict:
 	if end_time:
 		remaining = max(int((get_datetime(end_time) - now_datetime()).total_seconds()), 0)
 	return {
-		"message": get_setting("maintenance_message")
+		"message": (shop.is_in_maintenance() and shop.get_maintenance_message())
+		or get_setting("maintenance_message")
 		or _("We are currently performing scheduled maintenance. We'll be back shortly!"),
 		"end_time": format_datetime(end_time) if end_time and remaining else None,
 		"retry_after": remaining or 3600,
@@ -257,7 +263,12 @@ def get_cache_suffix() -> str:
 	not be served to one who may not, and the other way round. Empty while no choice applies."""
 	state = "".join(
 		code
-		for code, applies in (("p", hides_prices()), ("q", is_quote_mode()), ("c", get_closure() is not None))
+		for code, applies in (
+			("p", hides_prices()),
+			("q", is_quote_mode()),
+			("c", get_closure() is not None),
+			("b", shop.refuses_visitor_orders()),
+		)
 		if applies
 	)
 	return f"~{state}" if state else ""
@@ -315,5 +326,6 @@ def refuse(reason: str):
 		"unpublished": _("The shop is not open yet."),
 		"prices": _("Sign in to see the prices and order."),
 		"quote": _("Orders are not taken online: send a quote request."),
+		"business": _("This shop is reserved for approved business accounts. Sign in to order."),
 	}
 	frappe.throw(messages[reason], frappe.PermissionError)

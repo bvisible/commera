@@ -100,6 +100,7 @@ def place_offline_order(quotation_name: str, method: str):
 	"""Place the cart's order outside any gateway, as the buyer chose it on the checkout."""
 	# //// Neoffice — the checkout engine moved out of commera.api.payments (upstream's decomposition of the API
 	# modules, which leaves no upward imports in the domain modules): each helper is read from its new module.
+	from commera.buyer_standing import check_buyer_standing  # it imports this module
 	from commera.checkout.addresses import update_delivery_charges, validate_persisted_address_countries
 	from commera.checkout.payments import (
 		get_checkout_payment_methods,
@@ -135,6 +136,7 @@ def place_offline_order(quotation_name: str, method: str):
 	if method not in get_checkout_payment_methods(quotation, strict=True):
 		refuse_payment(_("This payment method is not available for your order."), quotation_name)
 	validate_invoice_currency(quotation)
+	check_buyer_standing(quotation, method)
 
 	with system_user_session(), skip_auto_item_price():
 		validate_cod_total(quotation)

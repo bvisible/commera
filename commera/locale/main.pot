@@ -30103,3 +30103,19 @@ msgstr ""
 msgid "“{0}” is too long for this product. Use {1} characters or fewer."
 msgstr ""
 
+#: commera/templates/storefront_private.html:47
+msgid "Request a business account"
+msgstr ""
+
+#: commera/themes/commera_standard/sections/main_product.html:143
+msgid "Sign in to order"
+msgstr ""
+
+#: commera/shop.py:46
+msgid "This shop is reserved for approved business accounts."
+msgstr ""
+
+#: commera/guest_gates.py:328
+#: commera/templates/storefront_private.html:45
+msgid "This shop is reserved for approved business accounts. Sign in to order."
+msgstr ""

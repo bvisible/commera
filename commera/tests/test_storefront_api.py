@@ -54,6 +54,7 @@ DATA_KEYS = frozenset(
 		"prices_hidden",
 		"promotion",
 		"quote_mode",
+		"sign_in_to_order",  # //// Neoffice — only for a visitor of a shop for businesses
 		"slides",
 		"sources",  # //// Neoffice — the stock sources of a variant (58d071cf)
 		"trust",

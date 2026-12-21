@@ -6,7 +6,7 @@ from frappe.utils import cint, cstr  # //// Neoffice — guards
 from frappe.website.utils import build_response
 from werkzeug.wrappers import Response  # //// Neoffice — see StorefrontCaseRedirect
 
-from commera import guest_gates  # //// Neoffice — guards
+from commera import guest_gates, shop  # //// Neoffice — guards
 from commera.builder_themes.pages import is_builder_theme_path
 from commera.localization import StorefrontLanguages, get_request_path, strip_language_prefix
 from commera.localization.routing import get_api_method, is_page_path  # //// Neoffice — API guard
@@ -91,6 +91,9 @@ def guard_api_request():
 			guest_gates.refuse("quote")
 		if guest_gates.hides_prices():
 			guest_gates.refuse("prices")
+		# //// Neoffice — a shop for businesses sells to no visitor (shop.py).
+		if shop.refuses_visitor_orders():
+			guest_gates.refuse("business")
 
 
 def guard_site_search(web_search):
@@ -192,11 +195,16 @@ def render_closed_page(path: str, reason: str | None):
 			"maintenance": maintenance,
 			"contact": guest_gates.get_contact() if reason == "quote" else {},
 			"next": get_request_path() or path,
+			# //// Neoffice — the theme's page where a business asks for its account.
+			"account_request_url": "/business-account"
+			if "neoffice_theme" in frappe.get_installed_apps()
+			else "",
 		},
 	)
 	# "login" and "prices" are a 403 (the page exists, for someone else), "quote" a 404 (it does not exist here),
 	# "maintenance" a 503 for as long as asked, "unpublished" a 503 for a day.
-	status = {"login": 403, "prices": 403, "quote": 404}.get(reason, 503)
+	# //// Neoffice — "business": closed to the visitor of a shop for businesses.
+	status = {"login": 403, "prices": 403, "business": 403, "quote": 404}.get(reason, 503)
 	headers = {"Cache-Control": "no-store", "X-Robots-Tag": "noindex"}
 	if status == 503:
 		headers["Retry-After"] = str(maintenance.get("retry_after", 86400))
@@ -228,6 +236,9 @@ def get_buying_closure() -> str | None:
 		return "quote"
 	if guest_gates.hides_prices():
 		return "prices"
+	# //// Neoffice — see guard_api_request.
+	if shop.refuses_visitor_orders():
+		return "business"
 	return None
 
 

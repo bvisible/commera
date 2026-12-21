@@ -809,6 +809,8 @@ jinja = {
 		# //// Neoffice — the shop's header drops its cart where the shop takes quote requests (guest_gates.py).
 		"commera.guest_gates.is_quote_mode",
 		"commera.guest_gates.hides_prices",
+		# //// Neoffice — a visitor of a shop for businesses gets no cart in its pages (shop.py).
+		"commera.shop.refuses_visitor_orders",
 		"commera.shop_data.get_header_data",
 		"commera.shop_data.get_storefront_menu",
 		"commera.store_frame.get_shop_details",
