@@ -2,6 +2,8 @@
 # See license.txt
 
 """OG cards through the real headless Chromium. Skipped where the bench has no Chromium, as on CI."""
+# //// Neoffice — the cards are drawn by the Chromium pool of Frappe 17 (og/chromium.py): a bench on 15 or 16 that has a
+# //// Chromium of its own (ours downloads Frappe's, for the print formats) still has nothing to draw them with.
 
 import glob
 import os
@@ -18,7 +20,7 @@ from frappe.utils import get_files_path
 from PIL import Image
 
 from commera.localization import pin_localization, resolve
-from commera.og import generator
+from commera.og import chromium, generator  # //// Neoffice
 from commera.tests.test_localization import use_storefront_languages
 
 PHOTO_COLOUR = (40, 120, 220)
@@ -32,7 +34,7 @@ def chromium_available():
 	return bool(glob.glob(os.path.join(frappe.utils.get_bench_path(), "chromium", "*", "headless_shell*")))
 
 
-@skipUnless(chromium_available(), "No Chromium on this bench; CI does not download one.")
+@skipUnless(chromium.ChromiumManager and chromium_available(), "No Chromium pool (Frappe 17) on this bench.")  # //// Neoffice
 class TestChromiumRender(IntegrationTestCase):
 	def setUp(self):
 		use_storefront_languages(self, "en", published=("en", "ar"))
