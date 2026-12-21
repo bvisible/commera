@@ -98,6 +98,18 @@ def get_shop_bins(warehouses: list):
 	).as_("shop_bins")
 
 
+# //// Neoffice — added: ERPNext 15 keeps the default warehouse in Stock Settings, ERPNext 16 on the Company, and a read of
+# //// the old place on 16 is refused aloud. To reduce to the Company's once no site runs 15.
+def get_stock_default_warehouse() -> str | None:
+	"""The warehouse ERPNext takes when nobody names one."""
+	if frappe.get_meta("Stock Settings").has_field("default_warehouse"):
+		return frappe.db.get_single_value("Stock Settings", "default_warehouse")
+	company = frappe.defaults.get_user_default("company") or frappe.defaults.get_global_default("company")
+	if not company or not frappe.get_meta("Company").has_field("default_warehouse"):
+		return None
+	return frappe.get_cached_value("Company", company, "default_warehouse")
+
+
 def get_receiving_warehouse() -> str | None:
 	"""Where stock for the store is booked: its warehouse, or one under it when it is a group."""
 	shop = frappe.db.get_single_value("Commera Settings", "ecommerce_warehouse")
@@ -111,7 +123,7 @@ def get_receiving_warehouse() -> str | None:
 	)
 	preferred = (
 		frappe.defaults.get_user_default("default_warehouse"),
-		frappe.db.get_single_value("Stock Settings", "default_warehouse"),
+		get_stock_default_warehouse(),
 	)
 	return next((name for name in preferred if name in leaves), leaves[0] if leaves else None)
 

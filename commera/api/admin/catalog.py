@@ -77,7 +77,10 @@ from commera.product_options import SIZE_ATTRIBUTE, get_default_stock_uom  # ///
 from commera.shipping.item_specs import save_package_specs
 from commera.storefront_cache import bump_catalog_and_shop  # //// Neoffice
 from commera.swatches import COLOUR_ATTRIBUTE, ensure_default_swatch, get_swatch_map  # //// Neoffice
-from commera.webshop_catalog.stock import get_receiving_warehouse  # //// Neoffice
+from commera.webshop_catalog.stock import (  # //// Neoffice
+	get_receiving_warehouse,
+	get_stock_default_warehouse,
+)
 
 MAX_CATEGORY_RESULTS = 100
 
@@ -390,11 +393,8 @@ def get_new_product_defaults() -> dict:
 	frappe.has_permission("Item", ptype="create", throw=True)
 	# The store sells what is in its own warehouse: the ERP's defaults only where it has none.
 	shop = get_receiving_warehouse()
-	warehouse = (
-		shop
-		or frappe.defaults.get_user_default("default_warehouse")
-		or frappe.db.get_single_value("Stock Settings", "default_warehouse")
-	)
+	# //// Neoffice — get_stock_default_warehouse, not Stock Settings: ERPNext 16 keeps it on the Company
+	warehouse = shop or frappe.defaults.get_user_default("default_warehouse") or get_stock_default_warehouse()
 	# //// Neoffice — the list is that of the store's company.
 	company = frappe.db.get_value("Warehouse", shop, "company") if shop else None
 	company = company or frappe.defaults.get_user_default("company")
