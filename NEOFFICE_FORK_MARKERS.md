@@ -98,6 +98,7 @@ What the merges of 2026-12-18 and 2026-12-20 decided on purpose, and what the ne
 | `.github/scripts/prepare-pilot-bench.sh` | present | `pilot new frappe-bench --frappe-branch version-16` | same |
 | `.github/scripts/ci-cache-keys.sh` | present | `fetch_sha frappe/frappe .* version-16` | the cache key follows the branch the bench is built on |
 | `.github/workflows/e2e.yml` | present | `repository\.has_issues` | the fork has Issues off: without the guard the nightly report step fails |
+| `.github/scripts/prepare-pilot-bench.sh` | present | `export UV_OVERRIDE=` | Frappe 16 and our Builder pin different litellm: without the override Pilot refuses the Builder |
 
 ### Build artifacts — mark the SOURCE, never the artifact
 

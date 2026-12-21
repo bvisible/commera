@@ -12,6 +12,15 @@ update_repo() {
 	git -C "$dir" checkout -f FETCH_HEAD >/dev/null 2>&1
 }
 
+# //// Neoffice — Frappe 16 pins its own litellm (1.103.2) and our Builder pins the fleet's (1.100.4, on Frappe 15): one
+# //// environment cannot hold both and Pilot refuses the Builder. On this bench only, Frappe's pin wins (a uv override).
+# //// The Builder's pin has to move before the fleet goes to Frappe 16; remove this then.
+override_frappe_pins() {
+	local file="${RUNNER_TEMP:-/tmp}/uv-overrides.txt"
+	sed -n 's/^[[:space:]]*"\(litellm==[^"]*\)",.*/\1/p' "$bench_dir/apps/frappe/pyproject.toml" > "$file"
+	export UV_OVERRIDE="$file"
+}
+
 if [[ "${BENCH_HIT:-}" == "true" && -x "$bench_dir/env/bin/python" && -d "$bench_dir/apps/commera" ]]; then
 	echo "::notice::Pilot bench exact cache HIT (${mode}) — updating commera in place"
 	cd "$bench_dir"
@@ -35,6 +44,7 @@ elif [[ -x "$bench_dir/env/bin/python" && -d "$bench_dir/apps/commera" && -d "$b
 	update_repo apps/commera "$GITHUB_WORKSPACE" HEAD &
 	p4=$!
 	wait "$p1" "$p2" "$p3" "$p4"
+	override_frappe_pins # //// Neoffice — see above
 	git -C apps/commera clean -fdx >/dev/null
 	new_pyproj="$(sha256sum apps/commera/pyproject.toml | awk '{print $1}')"
 	# //// Neoffice — see old_builder_pyproj above.
@@ -74,6 +84,7 @@ else
 	fi
 
 	cd "$bench_dir"
+	override_frappe_pins # //// Neoffice — see above
 	git -C "$GITHUB_WORKSPACE" branch -f ci-head HEAD
 	# //// Neoffice — ERPNext follows the same line as Frappe, above.
 	CI=Yes pilot get-app https://github.com/frappe/erpnext.git --branch version-16 --skip-assets
