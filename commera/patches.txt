@@ -97,3 +97,5 @@ commera.patches.seed_abandoned_checkout_recovery
 commera.patches.grant_commera_admin_shop_owner_actions
 # //// Neoffice — a cart now says its shop; the carts that exist are the main shop's (shop.py)
 commera.patches.set_cart_shop
+# //// Neoffice — a migrated shop promised a return period no request was held to
+commera.patches.set_return_period

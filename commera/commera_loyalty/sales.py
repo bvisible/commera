@@ -14,6 +14,7 @@ import frappe
 from frappe import _
 from frappe.utils.data import add_months, cint, flt, today
 
+from commera import listed_addresses  # //// Neoffice
 from commera.commera_loyalty import emails, ledger
 from commera.commera_loyalty.orders import ORIGIN, SALE_ACCOUNT, SOLD_WITHOUT_VAT
 from commera.discounts.allocations import get_allocations
@@ -34,6 +35,15 @@ def get_card_item() -> str | None:
 	return frappe.db.get_single_value("Commera Gift Card Settings", "gift_card_item") or None
 
 
+def get_card_items() -> set[str]:
+	"""Every item sold here as a gift card: Commera's own, and those the webshop still sells."""
+	items = {get_card_item()} - {None}
+	webshop = listed_addresses.is_webshop_installed() and frappe.db.exists("DocType", "Website Item")
+	if webshop and frappe.get_meta("Website Item").has_field("is_gift_card"):
+		items.update(frappe.get_all("Website Item", filters={"is_gift_card": 1}, pluck="item_code"))
+	return items
+
+
 def get_minted_item() -> str | None:
 	"""The item whose sale creates cards here. While the webshop sells it, the webshop creates its cards."""
 	item = get_card_item()
@@ -42,7 +52,8 @@ def get_minted_item() -> str | None:
 
 def is_sold_by_webshop(item: str) -> bool:
 	return bool(
-		frappe.db.exists("DocType", "Website Item")  # only where the webshop is installed
+		listed_addresses.is_webshop_installed()  # //// Neoffice — its doctypes outlive the app
+		and frappe.db.exists("DocType", "Website Item")
 		and frappe.get_meta("Website Item").has_field("is_gift_card")
 		and frappe.db.exists("Website Item", {"item_code": item, "is_gift_card": 1})
 	)

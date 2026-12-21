@@ -82,7 +82,14 @@ CHECKOUT_ADDRESS_KEYS = {
 	"first_name": "first_name",
 	"last_name": "last_name",
 }
-NO_OPTIONS_REASONS = ("store_pickup", "connector_missing", "address_missing", "unavailable")
+# //// Neoffice — "nothing_to_ship": gift cards only.
+NO_OPTIONS_REASONS = (
+	"store_pickup",
+	"nothing_to_ship",
+	"connector_missing",
+	"address_missing",
+	"unavailable",
+)
 
 
 def get() -> CheckoutState | None:

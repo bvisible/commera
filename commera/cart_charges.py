@@ -46,9 +46,20 @@ PLUGIN_FEE_FIELD = "commera_plugin_fee"
 DEFAULT_ITEM_WEIGHT_KG = 0.5
 
 
+def has_nothing_to_ship(quotation) -> bool:
+	"""//// Neoffice — gift cards only: they travel by email."""
+	from commera.commera_loyalty.sales import get_card_items
+
+	items = quotation.get("items")
+	cards = get_card_items() if items else set()
+	return bool(cards) and all(row.item_code in cards for row in items)
+
+
 def get_cart_shipping_options(quotation) -> dict:
 	if not quotation or not quotation.items:
 		return {"options": []}
+	if has_nothing_to_ship(quotation):  # //// Neoffice
+		return {"options": [], "nothing_to_ship": True}
 	if quotation.custom_is_store_pickup:
 		return {"options": [], "store_pickup": True}
 	if not has_delivery_options():
@@ -72,6 +83,8 @@ def get_cart_shipping_options(quotation) -> dict:
 def is_delivery_unavailable(quotation) -> bool:
 	"""No delivery option is chosen, and the store's Shipping Rule does not deliver to the shipping address."""
 	if quotation.custom_is_store_pickup or quotation.custom_delivery_option:
+		return False
+	if has_nothing_to_ship(quotation):  # //// Neoffice
 		return False
 	# //// Neoffice — every paid option was dropped for want of VAT: the cart is not delivered for free.
 	if not has_fee_vat(quotation) and has_delivery_options() and get_cart_rule_options(quotation) == []:
@@ -202,7 +215,8 @@ def set_charges(quotation, *, recalculate: bool = True):
 		remove_shipping_rule_row(quotation)
 		# Left off where it does not deliver, so the cart still saves: payment then refuses the cart.
 		# //// Neoffice — `delivers`: nor where the ERP cannot compute the rule (see rule_price.delivers).
-		quotation.shipping_rule = shipping_rule if delivers(quotation, shipping_rule) else None
+		charged = not has_nothing_to_ship(quotation) and delivers(quotation, shipping_rule)  # //// Neoffice
+		quotation.shipping_rule = shipping_rule if charged else None
 		keep_shipping_rule_last(quotation)
 		if recalculate:
 			quotation.calculate_taxes_and_totals()

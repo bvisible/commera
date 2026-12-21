@@ -8,6 +8,7 @@ import frappe
 from frappe import _
 from frappe.translate import print_language
 from frappe.utils import cint, cstr, validate_email_address
+from frappe.website.utils import is_signup_disabled  # //// Neoffice
 from redis.exceptions import WatchError
 
 from commera import shop  # //// Neoffice — see refuse_free_signup
@@ -135,6 +136,8 @@ def deliver_shopper_otp(email: str, signup: bool, language: str, origin: str, pu
 
 def create_shopper_user(email: str, first_name: str, last_name: str | None = None) -> str:
 	shop.refuse_free_signup()  # //// Neoffice — a shop for businesses opens its accounts on request
+	if is_signup_disabled():  # //// Neoffice — Website Settings « Disable Signup », as frappe's own sign_up
+		frappe.throw(_("New accounts cannot be created on this site. Please contact the shop."))
 	user = frappe.get_doc(
 		{
 			"doctype": "User",

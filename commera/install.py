@@ -91,6 +91,8 @@ def seed_test_commera_settings():
 	# Storefront suites render as Guest, and a new store starts private.
 	frappe.db.set_single_value("Commera Settings", "storefront_published", 1)
 	seed_store_shipping_rule()  # //// Neoffice
+	# //// Neoffice — a site built from scratch closes signups; the sign-up suites open accounts.
+	frappe.db.set_single_value("Website Settings", "disable_signup", 0)
 
 
 # //// Neoffice — a fee the shop prices itself carries the VAT of the store's rule, and is refused without

@@ -13,6 +13,7 @@ from frappe.utils.data import cint, cstr, flt, get_time, getdate, now_datetime
 
 from commera.commera_b2b.offline import OFFLINE_METHODS  # //// Neoffice
 from commera.core import COD_PAYMENT_MODE, latest_committed_reads
+from commera.localization import street  # //// Neoffice
 from commera.localization.formatter import Formatter
 from commera.orders.status import update_sales_order_ecommerce_status
 from commera.utils import get_address_lines
@@ -28,6 +29,11 @@ ADDRESS_LINE_FIELDS = (
 	"pincode",
 	"country",
 )
+
+
+def get_address_fields() -> list[str]:
+	"""//// Neoffice — the address lines, with the house number where the site keeps it apart."""
+	return [*ADDRESS_LINE_FIELDS, *street.house_number_fields()]
 
 
 def locking_reads(for_update: bool):
@@ -595,6 +601,7 @@ def read_fulfilment_events(
 def format_order_address(address) -> str | None:
 	"""The street lines, then "City, State PIN" on one line, then the country; missing parts are left out."""
 	part = {fieldname: cstr(address.get(fieldname)).strip() for fieldname in ADDRESS_LINE_FIELDS}
+	part["address_line1"] = street.get_street_line(address)  # //// Neoffice — the number kept apart
 	place = ", ".join(value for value in (part["city"], part["state"]) if value)
 	locality = " ".join(value for value in (place, part["pincode"]) if value)
 	lines = (part["address_line1"], part["address_line2"], locality, part["country"])
@@ -614,7 +621,9 @@ def get_company_ship_from_address(order) -> str | None:
 	)
 	if not can_read_order_address(address_name):
 		return None
-	address = frappe.db.get_value("Address", address_name, ADDRESS_LINE_FIELDS, as_dict=True)
+	address = frappe.db.get_value(
+		"Address", address_name, get_address_fields(), as_dict=True
+	)  # //// Neoffice
 	return format_order_address(address) if address else None
 
 
@@ -639,7 +648,9 @@ def get_shipping_address(order) -> str | None:
 	if address_name:
 		if not can_read_order_address(address_name):
 			return None
-		address = frappe.db.get_value("Address", address_name, ADDRESS_LINE_FIELDS, as_dict=True)
+		address = frappe.db.get_value(
+			"Address", address_name, get_address_fields(), as_dict=True
+		)  # //// Neoffice
 		if address:
 			return format_order_address(address)
 	lines = (

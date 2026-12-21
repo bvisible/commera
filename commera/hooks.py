@@ -268,6 +268,9 @@ automation_relationships = ["commera.automation.relationships.CommeraRelationshi
 automation_events = [AUTOMATION_EVENTS]
 
 
+# //// Neoffice — the webshop writes a used unit's `sold` without saving: it says so here.
+webshop_sold_changed = ["commera.webshop_catalog.follow.on_sold_change"]
+
 doc_events = {
 	"*": {
 		# Move translations only when the rename runs, after Frappe validates the target.
@@ -350,8 +353,12 @@ doc_events = {
 			"commera.plugin_events.on_menu_change",
 			"commera.store_config.clear_selling_currencies_cache",
 			"commera.storefront_cache.bump_prices_and_shop",
-		]
+		],
+		# //// Neoffice — the return period the product page promises is the one a request is held to.
+		"validate": "commera.webshop_catalog.trust.keep_return_period",
 	},
+	# //// Neoffice — « online purchase » switched off stops Commera too (guest_gates.py).
+	"Webshop Settings": {"on_update": "commera.guest_gates.remember_purchase_switch"},
 	"Price List": {
 		"validate": "commera.doc_events.price_list.validate",
 		"on_update": [

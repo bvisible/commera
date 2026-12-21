@@ -30153,3 +30153,7 @@ msgstr ""
 #: commera/commera_ecommerce/doctype/commera_shop_listing/commera_shop_listing.json:10
 msgid "The name of the Website Profile that sells the product."
 msgstr ""
+
+#: commera/shopper_auth.py:140
+msgid "New accounts cannot be created on this site. Please contact the shop."
+msgstr ""

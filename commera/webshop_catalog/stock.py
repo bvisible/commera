@@ -32,8 +32,10 @@ def get_available_stocks(item_codes, warehouse, get_warehouse_stocks) -> dict:
 	for leaf in get_leaf_warehouses(warehouse):
 		leaf_stocks = get_warehouse_stocks(item_codes, leaf)
 		expired = get_expired_batch_qtys(item_codes, leaf)
+		held = get_held_for_other_lines(item_codes, leaf)
 		for item_code in item_codes:
-			quantity = flt(leaf_stocks[item_code]["stock_qty"]) - expired.get(item_code, 0)
+			taken = expired.get(item_code, 0) + held.get(item_code, 0)
+			quantity = flt(leaf_stocks[item_code]["stock_qty"]) - taken
 			quantities[item_code] += max(0, quantity)
 			unlimited[item_code] = leaf_stocks[item_code]["unlimited"]
 
@@ -52,7 +54,64 @@ def get_available_stocks(item_codes, warehouse, get_warehouse_stocks) -> dict:
 			stocks[item_code].update({"in_stock": 1, "unlimited": 1, "backorder": 1})
 	if warehouse == sources.get_shop_warehouse():
 		count_every_source(stocks)
+	count_bundles(stocks, warehouse, get_warehouse_stocks)
 	return stocks
+
+
+def count_bundles(stocks: dict, warehouse: str, get_warehouse_stocks):
+	"""A bundle keeps no stock of its own: there are as many as its scarcest part allows."""
+	bundles = get_bundle_parts(list(stocks))
+	if not bundles:
+		return
+	codes = [code for parts in bundles.values() for code, _qty in parts]
+	found = get_available_stocks(codes, warehouse, get_warehouse_stocks)
+	for item_code, parts in bundles.items():
+		counted = [found[code]["stock_qty"] // qty for code, qty in parts if not found[code]["unlimited"]]
+		if counted:
+			quantity = max(0, min(counted))
+			stocks[item_code] = {"stock_qty": quantity, "in_stock": int(quantity > 0), "unlimited": 0}
+
+
+def get_bundle_parts(item_codes: list) -> dict[str, list]:
+	"""(part, quantity in one bundle) per bundle among `item_codes`."""
+	filters = {"new_item_code": ["in", item_codes]}
+	if has_field("Product Bundle", "disabled"):
+		filters["disabled"] = 0
+	fields = ["name", "new_item_code"]
+	bundles = dict(frappe.get_all("Product Bundle", filters=filters, fields=fields, as_list=True))
+	if not bundles:
+		return {}
+	rows = frappe.get_all(
+		"Product Bundle Item",
+		filters={"parent": ["in", list(bundles)]},
+		fields=["parent", "item_code", "qty"],
+	)
+	parts = {}
+	for row in rows:
+		if flt(row.qty) > 0:
+			parts.setdefault(bundles[row.parent], []).append((cstr(row.item_code), flt(row.qty)))
+	return parts
+
+
+def get_held_for_other_lines(item_codes: list, warehouse: str) -> dict[str, float]:
+	"""Goods reserved here for an order line that stays on another warehouse: the Bin counts them there."""
+	entry, line = DocType("Stock Reservation Entry"), DocType("Sales Order Item")
+	rows = (
+		frappe.qb.from_(entry)
+		.join(line)
+		.on(line.name == entry.voucher_detail_no)
+		.select(entry.item_code, Sum(entry.reserved_qty - entry.delivered_qty).as_("held"))
+		.where(
+			entry.item_code.isin(item_codes)
+			& (entry.warehouse == warehouse)
+			& (line.warehouse != entry.warehouse)
+			& (entry.docstatus == 1)
+			& (entry.voucher_type == "Sales Order")
+			& entry.status.notin(["Delivered", "Cancelled"])
+		)
+		.groupby(entry.item_code)
+	).run(as_dict=True)
+	return {cstr(row.item_code): flt(row.held) for row in rows}
 
 
 def count_every_source(stocks: dict):

@@ -34,6 +34,7 @@ from commera.api.admin.orders import (
 )
 from commera.b2b.settings import is_b2b_enabled
 from commera.list_query import get_list_order_by, parse_list_conditions
+from commera.localization import street  # //// Neoffice
 from commera.order_access import is_not_a_placeholder  # //// Neoffice
 from commera.orders.packages import payable_total
 from commera.orders.queries import get_permitted_orders_query, is_webshop_order
@@ -371,7 +372,8 @@ def read_customer_addresses(customer_names: list) -> dict:
 	if not address_names:
 		return {}
 
-	address_fields = ["name", "is_primary_address", *ADDRESS_LINE_FIELDS]
+	# //// Neoffice — with the house number where the site keeps it apart.
+	address_fields = ["name", "is_primary_address", *ADDRESS_LINE_FIELDS, *street.house_number_fields()]
 	# Administrator has unrestricted access; skipping the Address query hook avoids an 80-role DocPerm scan.
 	if frappe.session.user == "Administrator":
 		address_rows = frappe.get_all(
@@ -402,6 +404,7 @@ def read_customer_addresses(customer_names: list) -> dict:
 def format_address(address) -> str | None:
 	"""The street lines, then "City, State PIN" on one line, then the country; missing parts are left out."""
 	part = {fieldname: cstr(address.get(fieldname)).strip() for fieldname in ADDRESS_LINE_FIELDS}
+	part["address_line1"] = street.get_street_line(address)  # //// Neoffice — the number kept apart
 	place = ", ".join(value for value in (part["city"], part["state"]) if value)
 	locality = " ".join(value for value in (place, part["pincode"]) if value)
 	lines = (part["address_line1"], part["address_line2"], locality, part["country"])

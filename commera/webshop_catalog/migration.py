@@ -12,7 +12,7 @@ from frappe import _
 from frappe.utils import cint, cstr, flt, now, strip_html
 from frappe.website.utils import cleanup_page_name
 
-from commera import old_addresses
+from commera import guest_gates, old_addresses  # //// Neoffice
 from commera.api.admin.imports import publish_drafts
 from commera.commera_ecommerce.doctype.bulk_publish_variants.bulk_publish_variants import publish_variants
 from commera.commera_ecommerce.doctype.commera_menu.commera_menu import (
@@ -219,6 +219,13 @@ def get_included_products(codes=None) -> tuple[list[dict], dict]:
 	return included, left_out
 
 
+def keep_catalogue_only(webshop):
+	"""A shop that shows its products with the purchase off stays one."""
+	off = webshop.get("enabled") is not None and not cint(webshop.get("enabled"))
+	if off and frappe.db.exists("Website Item", {"published": 1}):
+		frappe.db.set_default(guest_gates.PURCHASE_OFF, 1)
+
+
 def run_settings(journal, included, left_out) -> dict:
 	webshop = get_webshop_settings()
 	wanted = {
@@ -236,7 +243,12 @@ def run_settings(journal, included, left_out) -> dict:
 		wanted["custom_in_stock_by_default"] = 1
 	wanted["custom_delivery_delay"] = webshop.get("delivery_delay")
 	wanted["custom_return_days"] = webshop.get("return_days")
+	wanted["return_period"] = cint(
+		webshop.get("return_days")
+	)  # //// Neoffice — the period a request is held to
+	keep_catalogue_only(webshop)  # //// Neoffice
 	wanted["custom_promise_note"] = webshop.get("promise_note")
+	wanted["custom_checkout_terms"] = webshop.get("checkout_cgv")  # //// Neoffice
 	wanted[listing.CATEGORIES_SLIDESHOW_FIELD] = webshop.get("slideshow")
 	closed = cint(webshop.get("login_required_to_view_products")) or cint(webshop.get("maintenance_webshop"))
 	if not closed and frappe.db.exists("Website Item", {"published": 1}):

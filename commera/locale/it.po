@@ -28741,3 +28741,7 @@ msgstr "Il negozio in cui è stato riempito il carrello; vuoto per il negozio pr
 #: commera/commera_ecommerce/doctype/commera_shop_listing/commera_shop_listing.json:10
 msgid "The name of the Website Profile that sells the product."
 msgstr "Il nome del Website Profile che vende il prodotto."
+
+#: commera/shopper_auth.py:140
+msgid "New accounts cannot be created on this site. Please contact the shop."
+msgstr "Su questo sito non è possibile creare nuovi account. La preghiamo di contattare il negozio."

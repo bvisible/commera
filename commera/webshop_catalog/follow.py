@@ -5,6 +5,7 @@ The migration tool's steps do the work and note it in the same journal, so a rol
 import frappe
 from frappe import _
 
+from commera import listed_addresses  # //// Neoffice
 from commera.commera_ecommerce.doctype.bulk_publish_variants.bulk_publish_variants import publish_variants
 from commera.webshop_catalog import migration, preflight, shop_listing, website_items
 
@@ -35,9 +36,16 @@ def on_website_item_change(doc, method=None):
 	)
 
 
+def on_sold_change(website_item: str):
+	"""A used unit sold, or back: its product follows (the webshop writes the flag without saving)."""
+	item_code = frappe.db.get_value("Website Item", website_item, "item_code")
+	on_website_item_change(frappe._dict(item_code=item_code))
+
+
 def sync_product(product: str) -> dict:
 	"""Make the product's pages as its Website Items say: sold when published and sellable, else withdrawn."""
-	if not preflight.is_webshop_installed():
+	# //// Neoffice — a removed webshop leaves its tables: they write nothing any more.
+	if not (listed_addresses.is_webshop_installed() and preflight.is_webshop_installed()):
 		return {}
 	included, _left_out = migration.get_included_products([product])
 	if not included:

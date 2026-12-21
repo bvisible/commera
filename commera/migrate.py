@@ -16,6 +16,7 @@ from commera.commera_ecommerce.doctype.commera_menu.site_menus import point_plac
 from commera.commera_ecommerce.doctype.commera_settings.navbar.navbar_manager import (
 	seed_menu_when_empty,
 )
+from commera.commera_loyalty.orders import adopt_old_shop_cards  # //// Neoffice
 from commera.commera_payment_gateways.connectors import get_available_payment_modes, validate_connectors
 from commera.commera_swiss_payments.accounting import wire_clearing_account  # //// Neoffice
 from commera.commera_swiss_payments.gateway import has_payments  # //// Neoffice
@@ -132,6 +133,7 @@ def after_migrate():
 	# //// Neoffice — the custom fields the webshop migration needs.
 	install_active_fields()
 	shop_listing.backfill()  # //// Neoffice — several shops: the pages take their Website Items' shops
+	adopt_old_shop_cards()  # //// Neoffice — see the function
 	ensure_performance_indexes()
 	sync_storefront_apps()
 	create_payment_modes()

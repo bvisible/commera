@@ -40,7 +40,7 @@ def get_trust() -> dict | None:
 	texts = translate([settings], TEXT_FIELDS, doctype="Commera Settings")[0]
 	trust = {
 		"delivery_delay": texts["custom_delivery_delay"].value,
-		"return_days": settings.get("custom_return_days"),
+		"return_days": settings.get("return_period") or settings.get("custom_return_days"),
 		"note": texts["custom_promise_note"].value,
 		"items": [
 			{"label": row.label, "icon": ICONS.get(row.icon, "check")}
@@ -49,3 +49,11 @@ def get_trust() -> dict | None:
 		],
 	}
 	return {key: value for key, value in trust.items() if value} or None
+
+
+def keep_return_period(doc, method=None):
+	"""Commera Settings validate: the two return fields say one thing, whichever was typed."""
+	if doc.has_value_changed("return_period"):
+		doc.custom_return_days = doc.return_period
+	elif doc.has_value_changed("custom_return_days"):
+		doc.return_period = doc.custom_return_days

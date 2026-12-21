@@ -28660,3 +28660,7 @@ msgstr "Der Shop, in dem der Warenkorb gefüllt wurde; leer für den Hauptshop."
 #: commera/commera_ecommerce/doctype/commera_shop_listing/commera_shop_listing.json:10
 msgid "The name of the Website Profile that sells the product."
 msgstr "Der Name des Website Profile, der das Produkt verkauft."
+
+#: commera/shopper_auth.py:140
+msgid "New accounts cannot be created on this site. Please contact the shop."
+msgstr "Auf dieser Website können keine neuen Konten erstellt werden. Bitte wenden Sie sich an den Shop."

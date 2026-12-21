@@ -26626,3 +26626,7 @@ msgstr "La boutique dans laquelle le panier a été rempli ; vide pour la boutiq
 #: commera/commera_ecommerce/doctype/commera_shop_listing/commera_shop_listing.json:10
 msgid "The name of the Website Profile that sells the product."
 msgstr "Le nom du Website Profile qui vend le produit."
+
+#: commera/shopper_auth.py:140
+msgid "New accounts cannot be created on this site. Please contact the shop."
+msgstr "Aucun nouveau compte ne peut être créé sur ce site. Veuillez contacter la boutique."

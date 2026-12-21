@@ -11,6 +11,7 @@ import frappe
 from frappe import _
 from frappe.utils.data import cstr, flt, today
 
+from commera import listed_addresses  # //// Neoffice
 from commera.commera_loyalty import emails, ledger
 from commera.commera_loyalty.cart import ADDED, CARD, TAKEN
 from commera.core import COD_PAYMENT_MODE, latest_committed_reads, system_user_session
@@ -341,3 +342,23 @@ def get_card_receipts(orders: dict) -> list[tuple]:
 			)
 			receipts.append((name, entry.name, flt(row.get(TAKEN), 2), details))
 	return receipts
+
+
+def adopt_old_shop_cards():
+	"""after_migrate: the old shop gone, an order its gift card paid keeps the card on Commera's fields."""
+	columns = ("gift_card_paid_with", "gift_card_paid_amount", "gift_card_journal", CARD)
+	if listed_addresses.is_webshop_installed():
+		return
+	if not all(frappe.db.has_column("Sales Order", column) for column in columns):
+		return
+	order = frappe.qb.DocType("Sales Order")
+	(
+		frappe.qb.update(order)
+		.set(order[CARD], order.gift_card_paid_with)
+		.set(order[TAKEN], order.gift_card_paid_amount)
+		.set(order[JOURNAL], order.gift_card_journal)
+		.where(order.docstatus < 2)
+		.where(order.gift_card_paid_amount > 0)
+		.where(order.gift_card_paid_with != "")
+		.where(order[CARD].isnull() | (order[CARD] == ""))
+	).run()

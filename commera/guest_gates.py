@@ -9,6 +9,7 @@ from frappe.utils import cint, format_datetime, get_datetime, now_datetime
 from commera import shop
 
 SETTINGS = "Webshop Settings"
+PURCHASE_OFF = "commera_purchase_switched_off"
 # Who walks through a shop in maintenance, as the webshop's own veil lets them.
 BYPASS_ROLES = ("System Manager", "Website Manager", "Administrator")
 # The price sorts and filters of a grid: each one tells a visitor what a price is without showing it.
@@ -202,9 +203,24 @@ def hides_prices() -> bool:
 	return is_visitor() and hides_public_prices()
 
 
+def is_purchase_switched_off() -> bool:
+	"""The merchant switched « online purchase » off (the theme's Sites strip, or the webshop's form)."""
+	enabled = get_setting("enabled")
+	return enabled is not None and not cint(enabled) and bool(cint(frappe.db.get_default(PURCHASE_OFF)))
+
+
+def remember_purchase_switch(doc, method=None):
+	"""Webshop Settings on_update: a cart never switched on takes orders, one switched off takes none."""
+	before = doc.get_doc_before_save()
+	if before and cint(before.enabled) != cint(doc.enabled):
+		frappe.db.set_default(PURCHASE_OFF, 0 if cint(doc.enabled) else 1)
+
+
 def is_quote_mode() -> bool:
-	"""Orders are requests: the webshop's cart is on and its checkout is off. Both fields are off by default, so a shop
-	whose cart was never switched on, or a site without them, takes orders."""
+	"""Orders are requests: the cart is on and the checkout off, or the purchase was switched off. Both fields are off
+	by default, so a shop whose cart was never switched on, or a site without them, takes orders."""
+	if is_purchase_switched_off():
+		return True
 	checkout = get_setting("enable_checkout")
 	return bool(cint(get_setting("enabled"))) and checkout is not None and not cint(checkout)
 
