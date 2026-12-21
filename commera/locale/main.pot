@@ -30635,3 +30635,57 @@ msgstr ""
 
 msgid "PayPal Gateway Settings"
 msgstr ""
+
+msgid "Commera Country Link"
+msgstr ""
+
+msgid "Commera Installment Plan"
+msgstr ""
+
+msgid "Minimum Amount"
+msgstr ""
+
+msgid "The plan is offered from this total of the order. Empty: no lower limit."
+msgstr ""
+
+msgid "Maximum Amount"
+msgstr ""
+
+msgid "The plan is offered up to this total of the order. Empty: no upper limit."
+msgstr ""
+
+msgid "Replaces the surcharge of paying on an invoice while this plan is chosen."
+msgstr ""
+
+msgid "This payment method is not available in your country."
+msgstr ""
+
+msgid "Instalments are for paying on an invoice."
+msgstr ""
+
+msgid "This installment plan does not exist any more. Choose another."
+msgstr ""
+
+msgid "This installment plan does not apply to an order of this amount."
+msgstr ""
+
+msgid "Each installment plan needs a title of its own."
+msgstr ""
+
+msgid "The plan {0} needs payment terms."
+msgstr ""
+
+msgid "The amounts of the plan {0} do not make a range."
+msgstr ""
+
+msgid "Installment Plans"
+msgstr ""
+
+msgid "Only for These Countries"
+msgstr ""
+
+msgid "Empty: every country."
+msgstr ""
+
+msgid "Installment Plan"
+msgstr ""

@@ -26943,3 +26943,57 @@ msgstr "L'identifiant du webhook ajouté dans votre application PayPal, pour l'a
 
 msgid "PayPal Gateway Settings"
 msgstr "Paramètres de la passerelle PayPal"
+
+msgid "Commera Country Link"
+msgstr "Lien pays Commera"
+
+msgid "Commera Installment Plan"
+msgstr "Plan de paiement en tranches Commera"
+
+msgid "Minimum Amount"
+msgstr ""
+
+msgid "The plan is offered from this total of the order. Empty: no lower limit."
+msgstr "Le plan est proposé à partir de ce total de commande. Vide : pas de limite inférieure."
+
+msgid "Maximum Amount"
+msgstr ""
+
+msgid "The plan is offered up to this total of the order. Empty: no upper limit."
+msgstr "Le plan est proposé jusqu'à ce total de commande. Vide : pas de limite supérieure."
+
+msgid "Replaces the surcharge of paying on an invoice while this plan is chosen."
+msgstr "Remplace le supplément du paiement sur facture tant que ce plan est choisi."
+
+msgid "This payment method is not available in your country."
+msgstr "Ce mode de paiement n'est pas disponible dans votre pays."
+
+msgid "Instalments are for paying on an invoice."
+msgstr "Les tranches ne sont possibles que pour le paiement sur facture."
+
+msgid "This installment plan does not exist any more. Choose another."
+msgstr "Ce plan de paiement en tranches n'existe plus. Veuillez en choisir un autre."
+
+msgid "This installment plan does not apply to an order of this amount."
+msgstr "Ce plan de paiement en tranches ne s'applique pas à une commande de ce montant."
+
+msgid "Each installment plan needs a title of its own."
+msgstr "Chaque plan de paiement en tranches a besoin de son propre titre."
+
+msgid "The plan {0} needs payment terms."
+msgstr "Le plan {0} a besoin de conditions de paiement."
+
+msgid "The amounts of the plan {0} do not make a range."
+msgstr "Les montants du plan {0} ne forment pas une plage."
+
+msgid "Installment Plans"
+msgstr "Plans de paiement en tranches"
+
+msgid "Only for These Countries"
+msgstr "Uniquement pour ces pays"
+
+msgid "Empty: every country."
+msgstr "Vide : tous les pays."
+
+msgid "Installment Plan"
+msgstr "Plan de paiement en tranches"

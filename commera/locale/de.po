@@ -28980,3 +28980,57 @@ msgstr "Die ID des Webhooks, das in Ihrer PayPal-App für die hier angezeigte Ad
 
 msgid "PayPal Gateway Settings"
 msgstr "PayPal-Gateway-Einstellungen"
+
+msgid "Commera Country Link"
+msgstr "Commera-Länderverknüpfung"
+
+msgid "Commera Installment Plan"
+msgstr "Commera-Ratenplan"
+
+msgid "Minimum Amount"
+msgstr ""
+
+msgid "The plan is offered from this total of the order. Empty: no lower limit."
+msgstr "Der Plan wird ab diesem Bestellbetrag angeboten. Leer: keine untere Grenze."
+
+msgid "Maximum Amount"
+msgstr ""
+
+msgid "The plan is offered up to this total of the order. Empty: no upper limit."
+msgstr "Der Plan wird bis zu diesem Bestellbetrag angeboten. Leer: keine obere Grenze."
+
+msgid "Replaces the surcharge of paying on an invoice while this plan is chosen."
+msgstr "Ersetzt den Zuschlag für Kauf auf Rechnung, solange dieser Plan gewählt ist."
+
+msgid "This payment method is not available in your country."
+msgstr "Diese Zahlungsart ist in Ihrem Land nicht verfügbar."
+
+msgid "Instalments are for paying on an invoice."
+msgstr "Die Raten sind nur für Kauf auf Rechnung möglich."
+
+msgid "This installment plan does not exist any more. Choose another."
+msgstr "Dieser Ratenplan existiert nicht mehr. Bitte wählen Sie einen anderen."
+
+msgid "This installment plan does not apply to an order of this amount."
+msgstr "Dieser Ratenplan gilt nicht für eine Bestellung in dieser Höhe."
+
+msgid "Each installment plan needs a title of its own."
+msgstr "Jeder Ratenplan braucht einen eigenen Titel."
+
+msgid "The plan {0} needs payment terms."
+msgstr "Der Plan {0} braucht Zahlungsbedingungen."
+
+msgid "The amounts of the plan {0} do not make a range."
+msgstr "Die Beträge des Plans {0} ergeben keinen Bereich."
+
+msgid "Installment Plans"
+msgstr "Ratenpläne"
+
+msgid "Only for These Countries"
+msgstr "Nur für diese Länder"
+
+msgid "Empty: every country."
+msgstr "Leer: alle Länder."
+
+msgid "Installment Plan"
+msgstr "Ratenplan"

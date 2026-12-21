@@ -50,7 +50,7 @@ from commera.checkout_state import (
 	validate_cod_total,
 	validate_store_gst_address,
 )
-from commera.commera_b2b.offline import is_offline, remember_offline_choice  # //// Neoffice
+from commera.commera_b2b.offline import ACCOUNT, is_offline, remember_offline_choice  # //// Neoffice
 from commera.commera_ecommerce.doctype.commera_cart.commera_cart import (
 	clear_ordered_cart,
 	get_session_cart,
@@ -584,6 +584,7 @@ def format_quote_detail(quotation, *, for_buyer: bool = False) -> dict:
 
 def get_buyer_quote_payment_context(quotation) -> dict:
 	from commera.checkout.payments import get_checkout_payment_methods
+	from commera.commera_b2b.method_rules import get_installment_plans  # //// Neoffice
 
 	methods = get_checkout_payment_methods(quotation)
 	payment_methods = []
@@ -596,6 +597,8 @@ def get_buyer_quote_payment_context(quotation) -> dict:
 				"title": title,
 				"is_cod": is_cod(mode),
 				"collects_phone": (not is_cod(mode)) and is_phone_collected(mode),
+				# //// Neoffice — paying on an invoice in parts: the plans this quote may choose.
+				"installment_plans": get_installment_plans(quotation) if mode == ACCOUNT else [],
 			}
 		)
 	addresses = get_customer_addresses(quotation.party_name)
@@ -1079,6 +1082,7 @@ def start_buyer_quote_payment(
 	shipping_address: str | None = None,
 	birth_date: str | None = None,  # //// Neoffice — asked by a method with a minimum age (method_rules)
 	accepted_method_terms: bool = False,  # //// Neoffice — the terms of the chosen method (method_rules)
+	installment_plan: str | None = None,  # //// Neoffice — an invoice paid in parts (method_rules)
 ) -> dict:
 	# //// Neoffice — a quote is paid like a cart: the method's surcharge, its conditions, and the offline ones.
 	from commera.buyer_standing import check_buyer_standing
@@ -1090,7 +1094,12 @@ def start_buyer_quote_payment(
 	)
 
 	# //// Neoffice — a quote is paid like a cart: the surcharge and the conditions of the method.
-	from commera.commera_b2b.method_rules import carry_method_fee, check_method_conditions, price_with_method
+	from commera.commera_b2b.method_rules import (
+		carry_method_fee,
+		check_method_conditions,
+		choose_installment_plan,
+		price_with_method,
+	)
 
 	quotation, customer = load_buyer_quote(quote_name, for_update=True)
 	validate_quote_payable(quotation, customer)
@@ -1117,10 +1126,10 @@ def start_buyer_quote_payment(
 		[{"variant": {"item_code": row.item_code}, "qty": row.qty} for row in quotation.items]
 	)
 
-	# //// Neoffice — the surcharge of the chosen method: a sent quote is not re-priced, a copy of it is.
-	priced = price_with_method(
-		quotation, None if is_cod(payment_mode) else resolve_payment_mode(payment_mode)
-	)
+	# //// Neoffice — the surcharge of the chosen method (or its plan): a sent quote is not re-priced, a copy of it is.
+	chosen_method = None if is_cod(payment_mode) else resolve_payment_mode(payment_mode)
+	choose_installment_plan(quotation, chosen_method, installment_plan)
+	priced = price_with_method(quotation, chosen_method)
 	payable_total = get_payable_total(priced, payment_mode)
 	if expected_total is not None and to_minor_units(expected_total, quotation.currency) != to_minor_units(
 		payable_total, quotation.currency
@@ -1331,6 +1340,9 @@ def place_quote_offline_order(quotation_name: str, method: str):
 	"""Place a quote's order on the offline method chosen on the quote page, idempotent under row lock."""
 	from commera.buyer_standing import check_buyer_standing
 	from commera.checkout.payments import get_checkout_payment_methods
+
+	# //// Neoffice — an invoice paid in parts: the plan chosen on the quote page.
+	from commera.commera_b2b.method_rules import PLAN_FIELD, choose_installment_plan
 	from commera.commera_b2b.offline import CHOICE_FIELD, TRANSFER, hold_for_payment, set_order_payment_terms
 
 	quotation = frappe.get_doc("Quotation", quotation_name, for_update=True)
@@ -1345,12 +1357,15 @@ def place_quote_offline_order(quotation_name: str, method: str):
 	if method not in get_checkout_payment_methods(quotation, strict=True):
 		refuse_payment(_("This payment method is not available for your order."), quotation.name)
 	check_buyer_standing(quotation, method)
+	# //// Neoffice — the plan the buyer chose must still exist and fit the total of the quote.
+	choose_installment_plan(quotation, method, quotation.get(PLAN_FIELD) if method == ACCOUNT else None)
 
 	shopper = get_order_shopper(quotation)
 	with print_language(quotation.language), system_user_session(), skip_auto_item_price():
 		changes = keep_accepted_checkout(quotation)
 		sales_order = map_quote_to_sales_order(quotation, method)
-		set_order_payment_terms(sales_order, method)
+		# //// Neoffice — on account, or on the plan the buyer chose.
+		set_order_payment_terms(sales_order, method, quotation)
 		fix_payment_schedule_dates(sales_order)
 		sales_order.flags.ignore_permissions = True
 		sales_order.insert()

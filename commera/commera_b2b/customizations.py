@@ -4,11 +4,15 @@ import frappe
 from frappe.custom.doctype.custom_field.custom_field import create_custom_field
 
 from commera.commera_b2b.method_rules import (
+	ACCOUNT_SETTINGS,
 	BIRTHDAY_FIELD,
+	COUNTRIES_FIELD,
 	FEE_FIELD,
 	FIRST_ORDER_FIELD,
 	GROUPS_FIELD,
 	MIN_AGE_FIELD,
+	PLAN_FIELD,
+	PLANS_FIELD,
 	SHOPS_FIELD,
 	TERMS_FIELD,
 )
@@ -63,9 +67,27 @@ METHOD_RULE_FIELDS = [
 ]
 
 
-def method_rule_fields(insert_after: str) -> list[dict]:
+# Paying on an invoice alone: the plans it offers and the countries it is open to.
+ACCOUNT_FIELDS = [
+	{
+		"fieldname": PLANS_FIELD,
+		"fieldtype": "Table",
+		"options": "Commera Installment Plan",
+		"label": "Installment Plans",
+	},
+	{
+		"fieldname": COUNTRIES_FIELD,
+		"fieldtype": "Table MultiSelect",
+		"options": "Commera Country Link",
+		"label": "Only for These Countries",
+		"description": "Empty: every country.",
+	},
+]
+
+
+def method_rule_fields(insert_after: str, extra: list[dict] | None = None) -> list[dict]:
 	fields, previous = [], insert_after
-	for field in METHOD_RULE_FIELDS:
+	for field in [*METHOD_RULE_FIELDS, *(extra or [])]:
 		fields.append({**field, "hidden": 1, "insert_after": previous})
 		previous = field["fieldname"]
 	return fields
@@ -125,7 +147,10 @@ CUSTOM_FIELDS = {
 			"insert_after": "enabled",
 		}
 	],
-	**{doctype: method_rule_fields("enabled") for doctype in METHOD_SETTINGS},
+	**{
+		doctype: method_rule_fields("enabled", ACCOUNT_FIELDS if doctype == ACCOUNT_SETTINGS else None)
+		for doctype in METHOD_SETTINGS
+	},
 	("Quotation", "Sales Order"): [
 		{
 			"fieldname": ACCEPTED_FIELD,
@@ -133,7 +158,14 @@ CUSTOM_FIELDS = {
 			"label": "Terms Accepted On",
 			"read_only": 1,
 			"insert_after": "tc_name",
-		}
+		},
+		{
+			"fieldname": PLAN_FIELD,
+			"fieldtype": "Data",
+			"label": "Installment Plan",
+			"hidden": 1,
+			"insert_after": ACCEPTED_FIELD,
+		},
 	],
 	"Quotation": [
 		{

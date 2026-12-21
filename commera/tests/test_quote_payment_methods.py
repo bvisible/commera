@@ -22,6 +22,7 @@ from commera.commera_payment_gateways.doctype.gateway_payment_request.test_gatew
 from commera.sdk import cart as cart_sdk
 from commera.tests import test_b2b_quotes, test_cart_checkout
 from commera.tests.test_admin_orders import ensure_fiscal_year
+from commera.tests.test_installment_plans import PLAN_TERMS, clear_plans, made_of, make_plan_terms
 from commera.tests.test_offline_payments import OfflineCase
 from commera.tests.test_order_access import make_staff_user
 from commera.tests.test_payment_method_rules import (
@@ -58,6 +59,7 @@ class TestQuotePaidWithoutAGateway(IntegrationTestCase):
 		ensure_fiscal_year()
 
 	def setUp(self):
+		clear_plans()
 		Quotes.setUp(self)
 		self.addCleanup(setattr, frappe.flags, "mute_emails", frappe.flags.mute_emails)
 		frappe.flags.mute_emails = True
@@ -90,11 +92,11 @@ class TestQuotePaidWithoutAGateway(IntegrationTestCase):
 	def pay(self, method: str):
 		return self.accept(self.quoted(), method)
 
-	def accept(self, name: str, method: str):
+	def accept(self, name: str, method: str, **choice):
 		offered = get_buyer_quote_payment_context(frappe.get_doc("Quotation", name))["payment_methods"]
 		self.assertIn(method, [mode["id"] for mode in offered])
 
-		started = b2b_api.start_quote_payment(name, method)
+		started = b2b_api.start_quote_payment(name, method, **choice)
 		self.assertIn("payment_mode=", started["order_url"])
 		# The request's own commit is not the point: the confirmation page asks again.
 		with patch.object(frappe.db, "commit"):
@@ -151,6 +153,57 @@ class TestQuotePaidWithoutAGateway(IntegrationTestCase):
 		started = b2b_api.start_quote_payment(name, TRANSFER, accepted_method_terms=True)
 
 		self.assertIn("payment_mode=", started["order_url"])
+
+	def plan_of_the_merchant(self, **plan) -> str:
+		self.set_method(ACCOUNT_SETTINGS, neo_installment_plans=[made_of(plan)])
+		return frappe.get_single(ACCOUNT_SETTINGS).get("neo_installment_plans")[0].name
+
+	def test_a_quote_is_accepted_in_parts_on_the_plan_the_buyer_chose(self):
+		make_plan_terms()
+		plan_id = self.plan_of_the_merchant()
+		name = self.quoted()
+
+		context = get_buyer_quote_payment_context(frappe.get_doc("Quotation", name))
+		offered = {mode["id"]: mode for mode in context["payment_methods"]}
+		self.assertEqual([plan["id"] for plan in offered[ACCOUNT]["installment_plans"]], [plan_id])
+		self.assertEqual(offered[TRANSFER]["installment_plans"], [])
+		order = self.accept(name, ACCOUNT, installment_plan=plan_id)
+
+		self.assertEqual(order.payment_terms_template, PLAN_TERMS)
+		self.assertEqual([flt(row.invoice_portion) for row in order.payment_schedule], [34, 33, 33])
+		total = flt(order.rounded_total or order.grand_total)
+		self.assertAlmostEqual(
+			sum(flt(row.payment_amount) for row in order.payment_schedule), total, delta=0.05
+		)
+
+	def test_a_quote_the_plan_does_not_fit_is_not_paid_in_parts(self):
+		make_plan_terms()
+		plan_id = self.plan_of_the_merchant(minimum_amount=100000)
+		name = self.quoted()
+
+		context = get_buyer_quote_payment_context(frappe.get_doc("Quotation", name))
+		offered = {mode["id"]: mode for mode in context["payment_methods"]}
+		self.assertEqual(offered[ACCOUNT]["installment_plans"], [])
+		with self.assertRaises(frappe.ValidationError):
+			b2b_api.start_quote_payment(name, ACCOUNT, installment_plan=plan_id)
+
+	def test_a_quote_in_parts_carries_the_surcharge_of_its_plan(self):
+		self.expect_surcharges()
+		make_plan_terms()
+		self.set_method(ACCOUNT_SETTINGS, neo_fee_percent=1)
+		plan_id = self.plan_of_the_merchant(fee_percent=4)
+		name = self.quoted()
+		before = flt(frappe.db.get_value("Quotation", name, "grand_total"))
+
+		order = self.accept(name, ACCOUNT, installment_plan=plan_id)
+
+		self.assertAlmostEqual(order.grand_total, before * 1.04, delta=0.05)
+		self.assertTrue(fee_rows(order))
+		self.assertEqual(order.payment_terms_template, PLAN_TERMS)
+		total = flt(order.rounded_total or order.grand_total)
+		self.assertAlmostEqual(
+			sum(flt(row.payment_amount) for row in order.payment_schedule), total, delta=0.05
+		)
 
 	def test_a_quote_paid_on_account_carries_the_surcharge(self):
 		self.expect_surcharges()

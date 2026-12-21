@@ -61,7 +61,11 @@ from commera.checkout_state import (
 	validate_cod_total,
 	validate_reviewed_checkout,
 )
-from commera.commera_b2b.method_rules import apply_method_fee, check_method_conditions  # //// Neoffice
+from commera.commera_b2b.method_rules import (  # //// Neoffice
+	apply_method_fee,
+	check_method_conditions,
+	choose_installment_plan,
+)
 from commera.commera_b2b.offline import (  # //// Neoffice — paying without a gateway (commera_b2b)
 	ACCOUNT,
 	GIFT_CARD,
@@ -128,6 +132,7 @@ def open_checkout(
 	pending_requests=None,
 	birth_date: str | None = None,  # //// Neoffice — asked by a method with a minimum age (method_rules)
 	accepted_method_terms: bool = False,  # //// Neoffice — the terms of the chosen method (method_rules)
+	installment_plan: str | None = None,  # //// Neoffice — an invoice paid in parts (method_rules)
 ):
 	"""`is_reviewed`: the buyer approved this checkout in a review, so cash on delivery must place it as is.
 	`payment_phone` is the number a gateway that collects a phone charges; the Address keeps its own."""
@@ -140,7 +145,8 @@ def open_checkout(
 	drop_refused_codes(quotation, persist=not pending_requests)
 	update_delivery_charges(quotation, persist=not pending_requests)
 	validate_cart_hooks(quotation)
-	# //// Neoffice — the surcharge of the chosen method, before the total the buyer was shown is compared.
+	# //// Neoffice — the surcharge of the chosen method (or of its plan), before the total the buyer was shown is compared.
+	choose_installment_plan(quotation, resolve_payment_mode(payment_mode), installment_plan)
 	if apply_method_fee(quotation, resolve_payment_mode(payment_mode)) and not pending_requests:
 		save_cart_quotation(quotation)
 	validate_expected_total(quotation, payment_mode, expected_total)
@@ -490,7 +496,8 @@ def place_paid_order(
 		keep_accepted_addresses(sales_order, quotation)
 		copy_purchase_order(sales_order, quotation)
 		sales_order.custom_ecommerce_payment_mode = payment_mode
-		set_order_payment_terms(sales_order, payment_mode)  # //// Neoffice — on account (commera_b2b)
+		# //// Neoffice — on account, or on the plan the buyer chose (commera_b2b)
+		set_order_payment_terms(sales_order, payment_mode, quotation)
 		copy_delivery_option_to_order(quotation.name, sales_order)
 		set_delivery_date(sales_order)
 		fix_payment_schedule_dates(sales_order)

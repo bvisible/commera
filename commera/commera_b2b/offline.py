@@ -116,7 +116,7 @@ def place_offline_order(quotation_name: str, method: str):
 		validate_cod_total,
 		validate_reviewed_checkout,
 	)
-	from commera.commera_b2b.method_rules import apply_method_fee
+	from commera.commera_b2b.method_rules import PLAN_FIELD, apply_method_fee, choose_installment_plan
 	from commera.commera_b2b.terms import require_accepted_terms
 	from commera.item_price_guard import skip_auto_item_price
 
@@ -132,6 +132,8 @@ def place_offline_order(quotation_name: str, method: str):
 	require_accepted_terms(quotation)
 	quotation.flags.strict_plugin_fees = True
 	update_delivery_charges(quotation)
+	# //// Neoffice — the plan chosen on the checkout must still hold for the total this order is placed for.
+	choose_installment_plan(quotation, method, quotation.get(PLAN_FIELD) if method == ACCOUNT else None)
 	apply_method_fee(quotation, method)  # //// Neoffice — the surcharge of the chosen method (method_rules)
 	validate_cart(quotation)
 	validate_cart_hooks(quotation)  # //// Neoffice — split from validate_cart by upstream's checkout refactor
@@ -149,12 +151,39 @@ def place_offline_order(quotation_name: str, method: str):
 	return sales_order
 
 
-def set_order_payment_terms(sales_order, method: str):
-	"""ERPNext drops the template when it maps the cart: an account order takes its method's."""
+def set_order_payment_terms(sales_order, method: str, quotation=None):
+	"""ERPNext drops the template when it maps the cart: an account order takes its method's, or the one of the
+	installment plan the buyer chose."""
+	from commera.commera_b2b.method_rules import PLAN_FIELD, find_plan
+
 	settings = is_offline(method) and get_method_settings(method)
-	if settings and settings.payment_terms_template:
-		sales_order.payment_terms_template = settings.payment_terms_template
-		sales_order.set("payment_schedule", [])
+	if not settings:
+		return
+	template = settings.payment_terms_template
+	plan = method == ACCOUNT and find_plan(
+		settings, sales_order.get(PLAN_FIELD) or (quotation and quotation.get(PLAN_FIELD))
+	)
+	if plan:
+		template = plan.payment_terms_template
+		if sales_order.meta.has_field(PLAN_FIELD):
+			sales_order.set(PLAN_FIELD, plan.name)
+	if template:
+		# //// Neoffice — the schedule is built here, not left empty for ERPNext to build. With "Automatically Fetch
+		# Payment Terms from Order/Quotation" on (osiris has it), ERPNext refills an empty schedule of an order from
+		# its quote, whose schedule is one row and which has no template: the terms of the method were lost.
+		from erpnext.controllers.accounts_controller import get_payment_terms
+
+		sales_order.payment_terms_template = template
+		sales_order.set(
+			"payment_schedule",
+			get_payment_terms(
+				template,
+				sales_order.transaction_date,
+				flt(sales_order.rounded_total or sales_order.grand_total),
+				flt(sales_order.base_rounded_total or sales_order.base_grand_total),
+			)
+			or [],
+		)
 
 
 def take_order_terms(invoice, method=None):

@@ -5468,3 +5468,19 @@ Client ID,معرّف العميل (Client ID)
 Webhook ID,معرّف الـ Webhook
 "The ID of the webhook added in your PayPal app, for the address shown here.",معرّف الـ webhook الذي أضفته في تطبيق PayPal الخاص بك، للعنوان المعروض هنا.
 PayPal Gateway Settings,إعدادات بوابة PayPal
+Commera Country Link,رابط الدولة في Commera
+Commera Installment Plan,خطة سداد بالأقساط في Commera
+The plan is offered from this total of the order. Empty: no lower limit.,تُعرض الخطة ابتداءً من إجمالي الطلب هذا. الحقل الفارغ: لا يوجد حد أدنى.
+The plan is offered up to this total of the order. Empty: no upper limit.,تُعرض الخطة حتى إجمالي الطلب هذا. الحقل الفارغ: لا يوجد حد أقصى.
+Replaces the surcharge of paying on an invoice while this plan is chosen.,يحلّ محل الرسوم الإضافية للدفع بالفاتورة طالما هذه الخطة مختارة.
+This payment method is not available in your country.,طريقة الدفع هذه غير متاحة في بلدك.
+Instalments are for paying on an invoice.,الأقساط ممكنة فقط للدفع بالفاتورة.
+This installment plan does not exist any more. Choose another.,خطة السداد بالأقساط هذه لم تعد موجودة. يُرجى اختيار خطة أخرى.
+This installment plan does not apply to an order of this amount.,خطة السداد بالأقساط هذه لا تنطبق على طلب بهذا المبلغ.
+Each installment plan needs a title of its own.,كل خطة سداد بالأقساط تحتاج إلى عنوان خاص بها.
+The plan {0} needs payment terms.,الخطة {0} تحتاج إلى شروط الدفع.
+The amounts of the plan {0} do not make a range.,مبالغ الخطة {0} لا تشكّل نطاقاً.
+Installment Plans,خطط السداد بالأقساط
+Only for These Countries,لهذه الدول فقط
+Empty: every country.,الحقل الفارغ: كل الدول.
+Installment Plan,خطة سداد بالأقساط

@@ -24,6 +24,7 @@ def initiate_checkout_with_mode(
 	payment_phone: str | None = None,
 	birth_date: str | None = None,  # //// Neoffice — a method with a minimum age asks it (method_rules)
 	accepted_method_terms: bool = False,  # //// Neoffice — the terms of a method (method_rules)
+	installment_plan: str | None = None,  # //// Neoffice — an invoice paid in parts (method_rules)
 ):
 	quotation = get_cart_quotation()
 	with checkout_payment_start_lock(quotation) as pending_requests:
@@ -36,6 +37,7 @@ def initiate_checkout_with_mode(
 			pending_requests=pending_requests,
 			birth_date=birth_date,  # //// Neoffice
 			accepted_method_terms=accepted_method_terms,  # //// Neoffice
+			installment_plan=installment_plan,  # //// Neoffice
 		)
 
 

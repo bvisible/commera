@@ -862,7 +862,11 @@ def _get_checkout_summary(quotation, *, is_copy: bool = False) -> dict:
 		ensure_copy()
 		clear_pickup_charges(preview)
 	# //// Neoffice — a surcharge left by an earlier choice is not the page's total; each method shows its own.
-	from commera.commera_b2b.method_rules import get_method_fee_summaries, remove_method_fee
+	from commera.commera_b2b.method_rules import (
+		get_installment_plans,
+		get_method_fee_summaries,
+		remove_method_fee,
+	)
 
 	if any(row.get("is_payment_fee") for row in preview.taxes):
 		ensure_copy()
@@ -896,4 +900,5 @@ def _get_checkout_summary(quotation, *, is_copy: bool = False) -> dict:
 
 		summary["cash_on_delivery"]["discount_codes"] = get_code_states(preview)
 	summary["method_fees"] = method_fees  # //// Neoffice
+	summary["installment_plans"] = get_installment_plans(preview)  # //// Neoffice — an invoice paid in parts
 	return summary
