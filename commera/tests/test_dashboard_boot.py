@@ -43,11 +43,11 @@ class TestDashboardBoot(IntegrationTestCase):
 	def test_boot_names_the_signed_in_user(self):
 		self.assertEqual(self.get_boot().user, "Administrator")
 
-	def test_a_user_who_may_read_flow_sessions_can_use_flow(self):
-		# //// Neoffice — Flow is Frappe 16's.
+	def test_a_user_who_may_read_flow_sessions_is_offered_no_flow(self):
+		# //// Neoffice — Flow is Frappe 16's, and Nora is the only assistant the dashboard offers.
 		if not frappe.db.exists("DocType", "Flow Session"):
 			self.skipTest("Flow is Frappe 16's")
-		self.assertTrue(self.get_boot().can_use_flow)
+		self.assertFalse(self.get_boot().can_use_flow)
 
 	def test_a_user_who_may_not_read_flow_sessions_cannot_use_flow(self):
 		create_user(ADMIN_WITHOUT_FLOW, COMMERA_ADMIN)

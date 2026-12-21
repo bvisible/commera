@@ -6,7 +6,6 @@ from frappe import _
 
 import commera
 from commera import dormant, telemetry  # //// Neoffice — `dormant` for the Nora entry's flag
-from commera.api.admin.ai_agents import is_mcp_settings_available
 from commera.api.admin.home import PUBLISH_ROLE
 from commera.api.admin.language import get_dashboard_language
 from commera.api.admin.orders import get_reporting_currency_symbol
@@ -83,14 +82,17 @@ def get_boot():
 			"plugins": get_visible_plugins(frappe.session.user),
 			"is_admin": is_commera_admin(),
 			"is_system_manager": "System Manager" in frappe.get_roles(),
-			"can_use_flow": can_use_flow(),
+			# //// Neoffice — Nora is the only assistant the dashboard offers (21.12.2026): never Flow, on any Frappe.
+			"can_use_flow": False,
 			# //// Neoffice — the dashboard's Nora entry, which takes Flow's place (Frappe 15 has no Flow).
 			"can_use_nora": can_use_nora(),
 			# //// Neoffice — the Automations screen reads Frappe 16's automation engine, which Frappe 15 does not have.
 			"can_use_automations": has_automation_engine(),
 			"onboarding_pending": is_onboarding_pending(),
 			"cloud_settings": get_cloud_settings(),
-			"mcp_settings_available": is_mcp_settings_available(),
+			# //// Neoffice — no settings to connect an AI agent (21.12.2026): Nora is the only one, so upstream's
+			# //// MCP tab, its panel and its search entry are never shown, on any Frappe.
+			"mcp_settings_available": False,
 			"storefront_published": is_storefront_published(),
 			"b2b_enabled": is_b2b_enabled(),
 			"b2b_quotes_enabled": is_b2b_quotes_enabled(),

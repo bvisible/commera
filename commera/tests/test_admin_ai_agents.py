@@ -101,9 +101,10 @@ class TestAdminAiAgents(IntegrationTestCase):
 			with self.assertRaises(frappe.PermissionError):
 				save_ai_agent_settings(enable_mcp=0)
 
-	def test_boot_gates_mcp_tab_on_framework_support_and_permission(self):
+	# //// Neoffice — the tab is never offered (TestTheDashboardOffersNoOtherAgent); the endpoints keep their guards.
+	def test_endpoints_refuse_a_framework_without_mcp(self):
 		with self.set_user("Administrator"), patch.object(frappe.db, "commit"):
-			self.assertTrue(dashboard.get_boot().mcp_settings_available)
+			self.assertFalse(dashboard.get_boot().mcp_settings_available)  # //// Neoffice
 
 		# A None module entry makes the import fail, as it does before Frappe v16.62.
 		with (
@@ -116,3 +117,18 @@ class TestAdminAiAgents(IntegrationTestCase):
 				get_ai_agent_settings()
 			with self.assertRaises(frappe.ValidationError):
 				save_ai_agent_settings(enable_mcp=1)
+
+
+# //// Neoffice — the dashboard offers no agent but Nora (21.12.2026): no MCP tab and no Flow entry, on any Frappe.
+class TestTheDashboardOffersNoOtherAgent(IntegrationTestCase):
+	def boot(self):
+		with self.set_user("Administrator"), patch.object(frappe.db, "commit"):
+			return dashboard.get_boot()
+
+	def test_no_mcp_tab_even_where_the_framework_ships_mcp(self):
+		with patch("commera.api.admin.ai_agents.is_mcp_supported", return_value=True):
+			self.assertFalse(self.boot().mcp_settings_available)
+
+	def test_no_flow_entry_even_where_flow_is_installed(self):
+		with patch.object(dashboard, "can_use_flow", return_value=True):
+			self.assertFalse(self.boot().can_use_flow)
