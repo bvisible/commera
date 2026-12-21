@@ -52,6 +52,11 @@ SERVICE = "_Test Owner Delivery"
 
 class TestShopOwnerActions(IntegrationTestCase):
 	def setUp(self):
+		# The code under test may commit (a shop setup does): what it made would outlive the rollback, and later
+		# tests of the same site would see it.
+		no_commit = patch.object(frappe.db, "commit")
+		no_commit.start()
+		self.addCleanup(no_commit.stop)
 		frappe.set_user("Administrator")
 		self.addCleanup(frappe.set_user, "Administrator")
 		self.addCleanup(frappe.db.rollback)

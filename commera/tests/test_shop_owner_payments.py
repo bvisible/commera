@@ -32,6 +32,11 @@ def make_customer() -> str:
 
 class TestShopOwnerPayments(IntegrationTestCase):
 	def setUp(self):
+		# The code under test may commit (a shop setup does): what it made would outlive the rollback, and later
+		# tests of the same site would see it.
+		no_commit = patch.object(frappe.db, "commit")
+		no_commit.start()
+		self.addCleanup(no_commit.stop)
 		self.addCleanup(frappe.set_user, "Administrator")
 		self.addCleanup(frappe.clear_document_cache, ACCOUNT_SETTINGS, ACCOUNT_SETTINGS)
 		# Registered last so it runs first: everything below is rolled back.
