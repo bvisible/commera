@@ -196,6 +196,23 @@ CUSTOM_FIELDS = {
 			"options": "Shipping Rule",
 			"description": "The ERP Shipping Rule prices this option: weight, size, amount, countries and VAT.",
 		},
+		# //// Neoffice — the shops and customer groups an option is offered to; none means every one.
+		{
+			"fieldname": "neo_shops",
+			"fieldtype": "Table MultiSelect",
+			"label": "Shops",
+			"insert_after": "custom_shipping_rule",
+			"options": "Commera Shop Link",
+			"hidden": 1,
+		},
+		{
+			"fieldname": "neo_customer_groups",
+			"fieldtype": "Table MultiSelect",
+			"label": "Customer Groups",
+			"insert_after": "neo_shops",
+			"options": "Commera Customer Group Link",
+			"hidden": 1,
+		},
 	],
 	# //// Neoffice — the merchant keeps a rule out of the shop without disabling it in the ERP.
 	"Shipping Rule": [

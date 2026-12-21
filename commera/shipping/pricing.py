@@ -35,12 +35,16 @@ SERVICES_CACHE_TTL_SECONDS = 60 * 60
 
 @redis_cache(ttl=SERVICES_CACHE_TTL_SECONDS)
 def get_enabled_services() -> list[dict]:
-	return frappe.get_all(
+	# //// Neoffice — each option carries the shops and groups it is kept to (shipping/audience.py).
+	services = frappe.get_all(
 		"Shipping Service",
 		filters={"enabled": 1},
 		fields=SERVICE_FIELDS,
 		order_by="creation asc",
 	)
+	from commera.shipping.audience import attach_audience  # //// Neoffice
+
+	return attach_audience(services)
 
 
 def find_service(title: str) -> dict | None:
@@ -58,13 +62,19 @@ def quote_services(
 	quotation=None,
 ) -> list[dict]:
 	services = get_enabled_services()
+	# //// Neoffice — an option kept to other shops or groups is not quoted for this cart (shipping/audience.py).
+	from commera.shipping.audience import keep_offered
+
+	offered = services if quotation is None else keep_offered(quotation, services)
+	shown = {service["name"] for service in offered}
 	open_profiles = get_open_rate_profiles()
-	if not (services or open_profiles):
+	if not (offered or open_profiles):  # //// Neoffice — a shut-out cart has nothing to quote
 		return []
 
 	request = get_rate_request(origin, destination, parcels, cart, cod)
+	# //// Neoffice — only the options offered to this cart are asked for their rates.
 	providers = [
-		service["provider"] for service in services if not is_offline_provider(service.get("provider"))
+		service["provider"] for service in offered if not is_offline_provider(service.get("provider"))
 	] + open_profiles
 	rates_by_provider = get_live_quotes(providers, request)
 	quotes = [(service, pick_quote(service, rates_by_provider)) for service in services]
@@ -86,6 +96,7 @@ def quote_services(
 			get_covering_band(bands_by_service.get(service["name"]), band_value),
 		)
 		for service, quote in quotes
+		if service["name"] in shown  # //// Neoffice — a kept-away option still covers its rate
 	]
 	rows += get_open_rate_rows(rates_by_provider, open_profiles, quotes, cart)
 	return [row for row in rows if row is not None]

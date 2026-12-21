@@ -14,7 +14,9 @@ from commera.api.admin.shipping_rates import (
 	remove_option_bands,
 	save_rule_row,
 )
+from commera.commera_b2b.method_rules import GROUPS_FIELD, SHOPS_FIELD  # //// Neoffice
 from commera.roles import COMMERA_ADMIN, SHOP_OWNER_ROLES  # //// Neoffice
+from commera.shipping.audience import attach_audience, read_rules, write_rules  # //// Neoffice
 from commera.shipping.fee_vat import get_fee_vat_gap  # //// Neoffice
 from commera.shipping.providers import find_offline_profile, get_enabled_profiles, is_offline_provider
 from commera.utils import get_store_currency
@@ -42,11 +44,17 @@ OPTION_FIELDS = (
 
 
 def build_options() -> list[dict]:
+	options = frappe.get_all(SERVICE_DOCTYPE, fields=list(OPTION_FIELDS), order_by="enabled desc, title asc")
+	# //// Neoffice — the shops and customer groups each option is offered to
+	audience = {row["name"]: row for row in attach_audience([{"name": option.name} for option in options])}
 	return [
-		{**option, "is_live": not is_offline_provider(option.provider)}
-		for option in frappe.get_all(
-			SERVICE_DOCTYPE, fields=list(OPTION_FIELDS), order_by="enabled desc, title asc"
-		)
+		{
+			**option,
+			"is_live": not is_offline_provider(option.provider),
+			"shops": audience[option.name][SHOPS_FIELD],  # //// Neoffice
+			"customer_groups": audience[option.name][GROUPS_FIELD],  # //// Neoffice
+		}
+		for option in options
 	]
 
 
@@ -118,6 +126,26 @@ def save_delivery_option(name: str | None = None, values: dict | str | None = No
 	option.save()
 
 	return build_screen()
+
+
+# //// Neoffice — the shops and customer groups an option is offered to; none ticked means every one.
+@frappe.whitelist()
+def get_delivery_option_rules(name: str) -> dict:
+	"""What an option is offered to, and what the merchant may choose from."""
+	frappe.only_for(("System Manager", COMMERA_ADMIN))
+
+	return read_rules(cstr(name))
+
+
+# //// Neoffice — the shop's admin too, as for the option itself.
+@frappe.whitelist(methods=["POST"])
+def save_delivery_option_rules(name: str, rules: dict | str) -> dict:
+	"""Save the shops and customer groups of one option, those given only. Returns them as they stand."""
+	frappe.only_for(SHOP_OWNER_ROLES)
+	frappe.has_permission(SERVICE_DOCTYPE, ptype="write", throw=True)
+
+	write_rules(cstr(name), frappe.parse_json(rules))
+	return read_rules(cstr(name))
 
 
 @frappe.whitelist(methods=["POST"])

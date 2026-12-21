@@ -87,6 +87,10 @@ def is_delivery_unavailable(quotation) -> bool:
 		return False
 	if has_nothing_to_ship(quotation):  # //// Neoffice
 		return False
+	from commera.shipping.audience import is_shut_out  # //// Neoffice — see shipping/audience.py
+
+	if is_shut_out(quotation):  # //// Neoffice — every option is kept to other shops or groups
+		return True
 	# //// Neoffice — every paid option was dropped for want of VAT: the cart is not delivered for free.
 	if not has_fee_vat(quotation) and has_delivery_options() and get_cart_rule_options(quotation) == []:
 		return True
@@ -671,12 +675,16 @@ def reprice_selected_option(quotation) -> bool:
 
 	from commera.checkout_hooks import apply_delivery_option_hooks
 	from commera.checkout_state import CheckoutPriceChangedError
+	from commera.shipping.audience import is_kept_from  # //// Neoffice
 
 	options = get_quoted_options(quotation)
 	# //// Neoffice — an ERP-rule option outside its brackets is gone: it has no stored price to fall back on.
-	if not any(
-		option["title"] == quotation.custom_delivery_option for option in options
-	) and not get_option_rule(quotation.custom_delivery_option):
+	# //// Neoffice — nor has an option now kept to other shops or groups.
+	if (
+		not any(option["title"] == quotation.custom_delivery_option for option in options)
+		and not get_option_rule(quotation.custom_delivery_option)
+		and not is_kept_from(quotation, quotation.custom_delivery_option)
+	):
 		# No longer quotable for this address, so fall back to its stored price rather than lose the charge.
 		amount = get_option_charge_amount(
 			quotation.custom_delivery_option,
