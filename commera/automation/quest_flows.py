@@ -24,11 +24,12 @@ QUEST_APP = "quest_automations"
 RECOVERY_TRIGGER = "commera_abandoned_cart"
 DAY = 24 * 60
 
+# The words of Quest's run states in the ones the dashboard shows and translates.
 RUN_STATUS = {
-	"queued": "Queued",
+	"queued": "Waiting",
 	"running": "Running",
 	"waiting": "Waiting",
-	"succeeded": "Completed",
+	"succeeded": "Success",
 	"failed": "Failed",
 	"needs_attention": "Failed",
 	"canceled": "Cancelled",
@@ -123,7 +124,7 @@ def describe(trigger: dict) -> dict:
 			"trigger_type": "Custom Event",
 			"custom_event": f"commera.{event}",
 		}
-	kind = {"after_insert": "Doc Created", "on_submit": "Doc Submitted", "on_update": "Value Change"}
+	kind = {"after_insert": "Doc Created", "on_submit": "Doc Submitted", "on_update": "Doc Updated"}
 	return {
 		"document_type": cstr(trigger.get("doctype")),
 		"trigger_type": kind.get(
@@ -198,6 +199,11 @@ def publish(store, row: dict):
 
 def delete(name: str) -> dict:
 	row = get_workflow(name)
+	if get_store().runs(row["id"]):
+		frappe.throw(
+			_("This automation has run history and cannot be deleted. Disable it instead."),
+			frappe.LinkExistsError,
+		)
 	get_store().delete(row["id"], row["revision"])
 	return {"name": row["id"]}
 

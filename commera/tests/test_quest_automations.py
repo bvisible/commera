@@ -135,6 +135,38 @@ class TestQuestAutomations(IntegrationTestCase):
 		listed = automations.get_automations()["automations"]
 		row = next(row for row in listed if row["name"] == created["name"])
 		self.assertEqual((row["run_count"], row["custom_event"]), (1, "commera.order_delivered"))
+		self.assertEqual(row["last_run_status"], "Waiting")
+
+		with self.assertRaises(frappe.LinkExistsError):
+			automations.delete_automation(created["name"])
+		self.assertTrue(Store().workflow(created["name"]))
+
+	def test_the_abandoned_checkout_email_is_switched_in_quest(self):
+		from commera.api.admin import customer_emails
+
+		frappe.set_user(self.owner)
+		self.assertFalse(customer_emails.set_email_enabled("abandoned_checkout", False)["enabled"])
+		self.assertTrue(customer_emails.set_email_enabled("abandoned_checkout", True)["enabled"])
+		self.assertTrue(quest_flows.recovery_config()["enabled"])
+		self.assertFalse(customer_emails.set_email_enabled("abandoned_checkout", False)["enabled"])
+		self.assertFalse(quest_flows.recovery_config()["enabled"])
+
+		abandoned_checkouts.save_recovery_settings(enabled=True)
+		listed = {row["email"]: row for row in customer_emails.get_customer_emails()}
+		self.assertTrue(listed["abandoned_checkout"]["enabled"])
+		quest_flows.save_recovery(enabled=False)
+		listed = {row["email"]: row for row in customer_emails.get_customer_emails()}
+		self.assertFalse(listed["abandoned_checkout"]["enabled"])
+
+		frappe.set_user(self.seller_only)
+		with self.assertRaises(frappe.ValidationError):
+			customer_emails.set_email_enabled("abandoned_checkout", True)
+
+	def test_the_dashboard_gets_the_words_it_translates(self):
+		known = {"Success", "Running", "Waiting", "Failed", "Skipped", "Cancelled"}
+		self.assertLessEqual(set(quest_flows.RUN_STATUS.values()), known)
+		changed = quest_flows.describe({"doctype": "Customer", "event": "on_update"})
+		self.assertEqual(changed["trigger_type"], "Doc Updated")
 
 	def test_the_store_email_step_writes_to_the_shopper_of_the_order(self):
 		frappe.set_user(self.owner)

@@ -53,8 +53,13 @@ def get_customer_emails() -> list[dict]:
 def set_email_enabled(email: str, enabled: bool) -> dict:
 	settings, row = get_editable_row(email)
 	row.enabled = cint(enabled)
+	# //// Neoffice — on Frappe 15 the abandoned checkout email is a Quest workflow, switched before the row is saved.
+	in_quest = email == "abandoned_checkout" and not has_automation_engine() and quest_flows.available()
+	if in_quest:
+		quest_flows.save_recovery(enabled=bool(row.enabled))
 	settings.save()
-	if email == "abandoned_checkout":
+	# //// Neoffice — Frappe 16's engine keeps the flow, as before.
+	if email == "abandoned_checkout" and not in_quest:
 		update_abandoned_checkout_flow_config(enabled=bool(row.enabled))
 	return format_email_row(row)
 
@@ -116,6 +121,9 @@ def format_email_row(row) -> dict:
 	enabled = bool(row.enabled)
 	if row.email == "abandoned_checkout" and frappe.db.exists("DocType", "Automation Flow"):
 		enabled = get_abandoned_checkout_flow_config()["enabled"]
+	# //// Neoffice — on Frappe 15 the row follows its Quest workflow, whoever switches it.
+	elif row.email == "abandoned_checkout" and not has_automation_engine() and quest_flows.available():
+		enabled = quest_flows.recovery_config()["enabled"]
 	return {
 		"email": row.email,
 		"label": str(labels.get("label") or _(frappe.unscrub(row.email))),

@@ -139,6 +139,7 @@ const RUN_STATUS_LABELS = {
   Failed: __('Failed'),
   'Partially Failed': __('Partly failed'),
   Skipped: __('Skipped'),
+  Cancelled: __('Cancelled'), // //// Neoffice — a Quest run can be cancelled
 }
 
 const RUN_STATUS_THEMES = {
@@ -148,6 +149,7 @@ const RUN_STATUS_THEMES = {
   Failed: 'red',
   'Partially Failed': 'red',
   Skipped: 'gray',
+  Cancelled: 'gray', // //// Neoffice — see RUN_STATUS_LABELS
 }
 
 export function doctypeLabel(doctype) {
