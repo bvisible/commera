@@ -66,8 +66,11 @@ site_hash="$(git ls-files -s -- "${site_paths[@]}" | sha256sum | cut -c1-12)"
 	echo "frappe_sha=${frappe_sha}"
 	echo "bench_prefix=commera-bench-v3-${mode}-${os}-${arch}-py${py_ver}-"
 	echo "bench_key=commera-bench-v3-${mode}-${os}-${arch}-py${py_ver}-${upstream_hash}-${bench_hash}"
-	echo "site_prefix=commera-site-v1-${mode}-${os}-${arch}-py${py_ver}-"
-	echo "site_key=commera-site-v1-${mode}-${os}-${arch}-py${py_ver}-${upstream_hash}-${site_hash}"
+	# //// Neoffice — v2: the site snapshots of v1 were made on Frappe 17 and were restored by their prefix under version-16,
+	# //// where a Check of then is a Select of now (the store setup failed on Hide Currency Symbol "0"). Bump this number
+	# //// whenever the bench changes Frappe line.
+	echo "site_prefix=commera-site-v2-${mode}-${os}-${arch}-py${py_ver}-"
+	echo "site_key=commera-site-v2-${mode}-${os}-${arch}-py${py_ver}-${upstream_hash}-${site_hash}"
 } >> "$GITHUB_OUTPUT"
 
 if [[ "$mode" == "e2e" ]]; then

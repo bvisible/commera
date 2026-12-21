@@ -24,10 +24,19 @@ export function watchPage(page: Page, problems: string[]) {
 
 const KNOWN_PROBLEMS = ['favicon'];
 
+// //// Neoffice — this bench holds neither nora nor neoffice_theme, which every Neoffice server has: the dashboard asks
+// //// nora for its search bar, and the site's header falls back to the theme's logo. Both are refused here only.
+const ABSENT_ON_THIS_BENCH = [
+	'/api/v2/method/nora.api.spa_assets.shell_bar_assets',
+	'/assets/neoffice_theme/images/neoffice_logo.svg',
+];
+
 export function realProblems(problems: string[]) {
 	return [...new Set(problems)].filter(
 		(entry) =>
 			!KNOWN_PROBLEMS.some((needle) => entry.includes(needle)) &&
+			// //// Neoffice
+			!ABSENT_ON_THIS_BENCH.some((needle) => entry.includes(needle)) &&
 			!entry.startsWith('CONSOLE: Failed to load resource') &&
 			!(entry.startsWith('REQFAIL: ') && entry.endsWith('net::ERR_ABORTED')),
 	);

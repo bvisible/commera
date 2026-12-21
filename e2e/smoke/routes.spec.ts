@@ -16,9 +16,9 @@ const ROUTES = [
 	['/analytics/inventory', 'Sales over 30 days'],
 	['/analytics/storefront', 'Who reaches the store'],
 	['/storefront/theme', 'Built with sections'],
-	['/storefront/menus', 'Create menu'],
+	// //// Neoffice — upstream's /storefront/menus is retired here (checked at the end of this file)
 	['/storefront/translations', 'Add language'],
-	['/storefront/pages', 'Create page'],
+	// //// Neoffice — upstream's /storefront/pages is retired here too
 	['/settings', 'Manage your settings'],
 ] as const;
 
@@ -29,6 +29,20 @@ test.describe('every dashboard route renders', () => {
 			await expect(page.locator('body')).toContainText(marker);
 			await page.waitForLoadState('networkidle');
 			expect(realProblems(problems)).toEqual([]);
+		});
+	}
+});
+
+// //// Neoffice — the shop's menus and information pages are the site's: the old addresses lead to the site editor
+// //// (dashboard/src/router.js), so upstream's two screens are not in the list above.
+test.describe('the retired menu and page screens', () => {
+	for (const [route, target] of [
+		['/storefront/menus', '/commera/storefront/site/menus'],
+		['/storefront/pages', '/commera/storefront/site/pages'],
+	] as const) {
+		test(route, async ({ page }) => {
+			await page.goto(`/commera${route}`);
+			await expect(page).toHaveURL(new RegExp(target));
 		});
 	}
 });

@@ -74,7 +74,9 @@ async function confirmDialog(page: Page, label: string) {
 	await expect(page.locator('[role="dialog"]:visible')).toHaveCount(0);
 }
 
-test.describe('storefront', () => {
+// //// Neoffice — skipped whole: the shop's menus are the site's here (dashboard/src/router.js sends these addresses to
+// //// the site editor), so upstream's menu screens cannot be reached. routes.spec.ts checks where they lead.
+test.describe.skip('storefront', () => {
 	test.use({ storageState: ADMIN_STATE });
 
 	const cleanup = useCleanup();

@@ -545,7 +545,9 @@ test.describe('state flows', () => {
 		}
 	});
 
-	test('pages: after a failed move to another page, Save is gone and writes nothing', async ({
+	// //// Neoffice — skipped: the shop's information pages are written in the site editor here (dashboard/src/router.js),
+	// //// upstream's page screens cannot be reached.
+	test.skip('pages: after a failed move to another page, Save is gone and writes nothing', async ({
 		page,
 	}) => {
 		const pageA = {

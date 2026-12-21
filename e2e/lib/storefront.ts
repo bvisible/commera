@@ -54,10 +54,16 @@ export async function addToCart(page: Page, productRoute: string) {
 	await expect(cart).toBeHidden();
 }
 
+// //// Neoffice — with our Builder the shop wears the site's header (one header for the site, shop_chrome.py): its sign-in
+// //// is a button reading "Log in" that opens the shop's own window. The shop's own header keeps its "Account" link.
 function openAuth(page: Page) {
-	return page
-		.getByRole('banner')
+	const banner = page.getByRole('banner');
+	return banner
 		.getByRole('link', { name: 'Account' })
+		// //// Neoffice — the site header's button, or the shop's own link
+		.or(banner.getByRole('button', { name: 'Log in' }))
+		.filter({ visible: true })
+		.first()
 		.click();
 }
 

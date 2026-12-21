@@ -99,6 +99,11 @@ What the merges of 2026-12-18 and 2026-12-20 decided on purpose, and what the ne
 | `.github/scripts/ci-cache-keys.sh` | present | `fetch_sha frappe/frappe .* version-16` | the cache key follows the branch the bench is built on |
 | `.github/workflows/e2e.yml` | present | `repository\.has_issues` | the fork has Issues off: without the guard the nightly report step fails |
 | `.github/scripts/prepare-pilot-bench.sh` | present | `export UV_OVERRIDE=` | Frappe 16 and our Builder pin different litellm: without the override Pilot refuses the Builder |
+| `.github/scripts/ci-cache-keys.sh` | present | `commera-site-v2-` | a site snapshot made on another Frappe line must never be restored by its prefix |
+| `.github/scripts/run-server-tests.sh` | absent | `verbose=False` | version-16's compile_translations has no verbose argument |
+| `e2e/lib/fixtures.ts` | present | `ABSENT_ON_THIS_BENCH` | the CI bench has neither nora nor neoffice_theme, which every server has |
+| `e2e/lib/storefront.ts` | present | `name: 'Log in'` | the shop wears the site's header, whose sign-in is a button |
+| `e2e/screens/navigation-footer.spec.ts` | present | `test\.describe\.skip\(` | the menu screens are retired for the site editor |
 
 ### Build artifacts — mark the SOURCE, never the artifact
 
