@@ -1,5 +1,5 @@
 # //// Neoffice — added file (no upstream equivalent)
-"""What Nora may do with each method of the merchant's dashboard: L read, A draft then click, B done then kept or undone, C click only, X never.
+"""What Nora may do with each method of the merchant's dashboard: L read, A has a draft state, B done then kept or undone, C click only, X never.
 A method added without a class turns tests/test_nora_classes.py red."""
 
 import ast
@@ -51,8 +51,10 @@ WRITE_CALLS = frozenset(
 
 # "<module>.<method>" -> class, for everything that is not a plain read. An explicit entry wins over the name rule.
 CLASSES = {
-	# A: Nora does the first half; the merchant's click does the second. What she prepares is a draft nobody sees yet (a discount that is not switched on,
-	# a parcel in preparation, a quotation not sent, a theme not published) and it goes live on the merchant's click.
+	# A: the method has a draft state (a discount that is not switched on, a product not published, a parcel in preparation, a
+	# theme not published). Nora finishes what the merchant asks (21.12: she switches it on, publishes, saves); she leaves the
+	# draft when the merchant asks her to prepare, or when the shop refuses a piece of it, and the click on the card then makes
+	# it live.
 	"b2b.revise_quote": "A",
 	"b2b.save_quote_pricing": "A",
 	"builder_theme.create_theme": "A",
