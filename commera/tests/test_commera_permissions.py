@@ -95,13 +95,12 @@ class TestCommeraAdminRights(PermissionsTestCase):
 
 
 class TestCommeraCustomDocPerm(PermissionsTestCase):
-	# //// Neoffice — upstream's ADMIN_PERMISSIONS names no Commera doctype; ours keeps two: Commera Settings (the
-	# dashboard saves it as the shop's owner) and Swatch (the Options window saves a colour as the seller). A site
-	# with Custom DocPerm rows for Swatch ignores the doctype JSON (b5ddf740). Back to [] if roles.py drops both.
-	def test_admin_permissions_name_commera_settings_and_swatch_as_the_only_commera_doctypes(self):
+	# //// Neoffice — upstream's ADMIN_PERMISSIONS names no Commera doctype; ours keeps Commera Settings, Swatch and Commera
+	# //// Event: a site with Custom DocPerm rows for one of them ignores the doctype JSON (b5ddf740).
+	def test_admin_permissions_name_three_commera_doctypes_and_no_other(self):
 		commera_doctypes = [doctype for doctype in ADMIN_PERMISSIONS if get_app(doctype) == "commera"]
-		# //// Neoffice — upstream expects []: ours keeps Commera Settings and Swatch (see above).
-		self.assertEqual(commera_doctypes, ["Commera Settings", "Swatch"])
+		# //// Neoffice — upstream expects []: ours keeps three (see above).
+		self.assertEqual(commera_doctypes, ["Commera Settings", "Swatch", "Commera Event"])
 
 	def test_adding_the_roles_leaves_commera_doctypes_without_custom_docperm(self):
 		frappe.db.delete("Custom DocPerm", {"parent": ["in", drop_commera_custom_docperms.COMMERA_DOCTYPES]})

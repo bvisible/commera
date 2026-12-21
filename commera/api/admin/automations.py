@@ -5,11 +5,13 @@ import frappe
 from frappe import _
 from frappe.utils import cint, cstr
 
+from commera.automation import quest_flows  # //// Neoffice — Frappe 15: the flows are Quest's
 from commera.automation.reference_flows import (
 	EVENT_MATCHED_CONDITION,
 	find_abandoned_checkout_flow_name,
 )
 from commera.automation.templates import create_flow_from_template, list_automation_templates
+from commera.frappe15 import has_automation_engine  # //// Neoffice — see get_automations
 from commera.list_query import matches_condition, parse_list_conditions
 
 FLOW_DOCTYPE = "Automation Flow"
@@ -66,16 +68,24 @@ def get_automations(
 	start: int = 0,
 	page_length: int = PAGE_LENGTH,
 ) -> dict:
-	frappe.has_permission(FLOW_DOCTYPE, ptype="read", throw=True)
+	# //// Neoffice — Frappe 15 has no Automation Flow: the shop's flows are Quest's (automation/quest_flows.py).
+	quest = not has_automation_engine()
+	if not quest:
+		frappe.has_permission(FLOW_DOCTYPE, ptype="read", throw=True)
 	if sort_by not in FLOW_SORT_FIELDS:
 		frappe.throw(_("Cannot sort by {0}.").format(sort_by))
 
 	parsed_conditions = parse_list_conditions(conditions, FLOW_FILTER_FIELDS)
-	all_rows = frappe.get_list(
-		FLOW_DOCTYPE,
-		fields=list(FLOW_LIST_FIELDS),
-		order_by="modified desc, creation desc",
-		limit=0,
+	# //// Neoffice — see `quest` above.
+	all_rows = (
+		quest_flows.rows()
+		if quest
+		else frappe.get_list(
+			FLOW_DOCTYPE,
+			fields=list(FLOW_LIST_FIELDS),
+			order_by="modified desc, creation desc",
+			limit=0,
+		)
 	)
 
 	tab_counts = count_flow_tabs(all_rows)
@@ -87,7 +97,7 @@ def get_automations(
 	page_rows = sorted_rows[offset : offset + limit]
 
 	return {
-		"automations": enrich_flow_rows(page_rows),
+		"automations": page_rows if quest else enrich_flow_rows(page_rows),  # //// Neoffice
 		"total": len(sorted_rows),
 		"tab_counts": tab_counts,
 	}
@@ -95,6 +105,8 @@ def get_automations(
 
 @frappe.whitelist(methods=["POST"])
 def set_automation_enabled(name: str, enabled: bool | int) -> dict:
+	if not has_automation_engine():  # //// Neoffice — see get_automations
+		return quest_flows.set_enabled(name, bool(cint(enabled)))
 	flow = frappe.get_doc(FLOW_DOCTYPE, cstr(name))
 	frappe.has_permission(FLOW_DOCTYPE, ptype="write", doc=flow, throw=True)
 
@@ -108,6 +120,8 @@ def set_automation_enabled(name: str, enabled: bool | int) -> dict:
 
 @frappe.whitelist(methods=["POST"])
 def delete_automation(name: str) -> dict:
+	if not has_automation_engine():  # //// Neoffice — see get_automations
+		return quest_flows.delete(name)
 	flow = frappe.get_doc(FLOW_DOCTYPE, cstr(name))
 	frappe.has_permission(FLOW_DOCTYPE, ptype="delete", doc=flow, throw=True)
 	try:
@@ -126,6 +140,9 @@ def get_automation_runs(
 	start: int = 0,
 	page_length: int = PAGE_LENGTH,
 ) -> dict:
+	if not has_automation_engine():  # //// Neoffice — see get_automations
+		limit = min(max(cint(page_length) or PAGE_LENGTH, 1), MAX_PAGE_LENGTH)
+		return quest_flows.runs(automation, max(cint(start), 0), limit)
 	frappe.has_permission(RUN_DOCTYPE, ptype="read", throw=True)
 	flow_name = cstr(automation)
 	flow = frappe.get_doc(FLOW_DOCTYPE, flow_name)
@@ -166,12 +183,16 @@ def get_automation_runs(
 
 @frappe.whitelist(methods=["GET"])
 def get_automation_templates() -> dict:
+	if not has_automation_engine():  # //// Neoffice — see get_automations
+		return {"templates": quest_flows.templates()}
 	frappe.has_permission(FLOW_DOCTYPE, ptype="read", throw=True)
 	return {"templates": list_automation_templates()}
 
 
 @frappe.whitelist(methods=["POST"])
 def create_automation_from_template(template_id: str) -> dict:
+	if not has_automation_engine():  # //// Neoffice — see get_automations
+		return quest_flows.create_from_template(template_id)
 	frappe.has_permission(FLOW_DOCTYPE, ptype="create", throw=True)
 	return create_flow_from_template(template_id)
 

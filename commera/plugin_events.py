@@ -72,6 +72,9 @@ def fire_event(
 			{
 				"doctype": "Commera Event",
 				"event": event,
+				# //// Neoffice — the same name under a field a Quest workflow can read: its document trigger
+				# //// Neoffice — writes "after_insert" over `event`.
+				"commerce_event": event,
 				"reference_doctype": reference_doctype,
 				"reference_name": reference_name,
 				"event_key": event_key,

@@ -28664,3 +28664,230 @@ msgstr "Der Name des Website Profile, der das Produkt verkauft."
 #: commera/shopper_auth.py:140
 msgid "New accounts cannot be created on this site. Please contact the shop."
 msgstr "Auf dieser Website können keine neuen Konten erstellt werden. Bitte wenden Sie sich an den Shop."
+
+#: commera/automation/quest_flows.py:319
+#, python-brace-format
+msgid "A product review rated {0} out of 5 needs attention"
+msgstr "Eine Produktbewertung mit {0} von 5 Sternen braucht Aufmerksamkeit"
+
+#: commera/automation/quest_flows.py:320
+#, python-brace-format
+msgid "A review rated {0} out of 5 was sent about {1}."
+msgstr "Eine Bewertung mit {0} von 5 Sternen wurde zu {1} gesendet."
+
+#: commera/automation/quest_flows.py:433
+msgid "Abandoned cart reminder"
+msgstr "Erinnerung an verlassenen Warenkorb"
+
+#: commera/automation/quest_nodes.py:45
+msgid "Anyone"
+msgstr "Jeder"
+
+#: commera/automation/quest_nodes.py:93 commera/automation/quest_nodes.py:110
+msgid "Audience"
+msgstr "Zielgruppe"
+
+#: commera/automation/quest_flows.py:50
+msgid "Automations need the Automations app and the role that opens it."
+msgstr "Automatisierungen benötigen die App Automatisierungen und die Rolle, die sie öffnet."
+
+#: commera/automation/quest_flows.py:281
+msgid "Browse new arrivals"
+msgstr "Neuheiten entdecken"
+
+#: commera/automation/quest_nodes.py:92
+msgid "Button URL"
+msgstr "Button-URL"
+
+#: commera/automation/quest_nodes.py:136 commera/automation/quest_nodes.py:142
+msgid "Changed"
+msgstr "Geändert"
+
+#: commera/automation/quest_nodes.py:122
+msgid "Code prefix"
+msgstr "Codepräfix"
+
+#: commera/automation/quest_nodes.py:118
+msgid "Creates a single-use code of one of the shop's discounts, for a later step to send."
+msgstr "Erstellt einen Einmalcode für einen der Rabatte des Shops, den ein späterer Schritt versendet."
+
+#: commera/automation/quest_nodes.py:131 commera/automation/quest_nodes.py:135
+msgid "Customer group"
+msgstr "Kundengruppe"
+
+#: commera/automation/quest_nodes.py:44
+msgid "Email Subscribers"
+msgstr "E-Mail-Abonnenten"
+
+#: commera/automation/quest_nodes.py:55 commera/automation/quest_nodes.py:109
+msgid "Email template"
+msgstr "E-Mail-Vorlage"
+
+#: commera/automation/quest_nodes.py:51
+msgid "Emails the shopper who left a cart, unless they ordered meanwhile, unsubscribed, or nothing is left in stock."
+msgstr "Sendet dem Kunden, der einen Warenkorb liegen gelassen hat, eine E-Mail, ausser er hat inzwischen bestellt, sich abgemeldet oder es ist nichts mehr auf Lager."
+
+#: commera/automation/quest_flows.py:262
+msgid "Enjoying your purchase?"
+msgstr "Gefällt Ihnen Ihr Einkauf?"
+
+#: commera/automation/quest_flows.py:362
+#, python-brace-format
+msgid "Following up on your quote {0}"
+msgstr "Wir kommen auf Ihre Offerte {0} zurück"
+
+#: commera/automation/quest_nodes.py:117
+msgid "Generate discount code"
+msgstr "Rabattcode generieren"
+
+#: commera/automation/quest_flows.py:293
+#, python-brace-format
+msgid "High-value order paid: {0}"
+msgstr "Bestellung mit hohem Wert bezahlt: {0}"
+
+#: commera/automation/quest_flows.py:261
+#, python-brace-format
+msgid "How did you like your order {0}?"
+msgstr "Wie hat Ihnen Ihre Bestellung {0} gefallen?"
+
+#: commera/automation/quest_flows.py:277
+msgid "It has been a while"
+msgstr "Es ist schon eine Weile her"
+
+#: commera/automation/quest_nodes.py:128
+msgid "Moves the customer of this record into a customer group, such as VIP or wholesale."
+msgstr "Verschiebt den Kunden dieses Datensatzes in eine Kundengruppe, zum Beispiel VIP oder Grosshandel."
+
+#: commera/automation/quest_nodes.py:285
+msgid "Only a product review can be published by this step."
+msgstr "Dieser Schritt kann nur eine Produktbewertung veröffentlichen."
+
+#: commera/automation/quest_nodes.py:95
+msgid "Only for orders from this amount"
+msgstr "Nur für Bestellungen ab diesem Betrag"
+
+#: commera/automation/quest_nodes.py:96
+msgid "Only if the shopper has not ordered since"
+msgstr "Nur, wenn der Kunde seither nicht bestellt hat"
+
+#: commera/automation/quest_nodes.py:97
+msgid "Only while the quote is still open"
+msgstr "Nur, solange die Offerte noch offen ist"
+
+#: commera/automation/quest_flows.py:341 commera/automation/quest_nodes.py:140
+msgid "Publish the review"
+msgstr "Bewertung veröffentlichen"
+
+#: commera/automation/quest_nodes.py:58 commera/automation/quest_nodes.py:100
+#: commera/automation/quest_nodes.py:114
+msgid "Recipient"
+msgstr "Empfänger"
+
+#: commera/automation/quest_nodes.py:103
+msgid "Send email template"
+msgstr "E-Mail-Vorlage senden"
+
+#: commera/automation/quest_flows.py:253 commera/automation/quest_nodes.py:61
+msgid "Send store email"
+msgstr "Shop-E-Mail senden"
+
+#: commera/automation/quest_flows.py:431 commera/automation/quest_nodes.py:49
+msgid "Send the abandoned cart email"
+msgstr "Die E-Mail zum verlassenen Warenkorb senden"
+
+#: commera/automation/quest_nodes.py:94 commera/automation/quest_nodes.py:111
+msgid "Send to a different email (optional)"
+msgstr "An eine andere E-Mail senden (optional)"
+
+#: commera/automation/quest_nodes.py:104
+msgid "Sends a saved email template to the shopper of this record, in their language."
+msgstr "Sendet eine gespeicherte E-Mail-Vorlage in der Sprache des Kunden an den Kunden dieses Datensatzes."
+
+#: commera/automation/quest_nodes.py:62
+msgid "Sends an email in the shop's design to the shopper of this record, in their language."
+msgstr "Sendet eine E-Mail im Design des Shops in der Sprache des Kunden an den Kunden dieses Datensatzes."
+
+#: commera/automation/quest_nodes.py:127
+msgid "Set customer group"
+msgstr "Kundengruppe setzen"
+
+#: commera/automation/quest_nodes.py:141
+msgid "Shows this product review on the shop."
+msgstr "Zeigt diese Produktbewertung im Shop an."
+
+#. Label of a Data field in DocType 'Commera Event'
+#: commera/commera_ecommerce/doctype/commera_event/commera_event.json:29
+msgid "Store event"
+msgstr "Shop-Ereignis"
+
+#: commera/automation/quest_flows.py:317
+msgid "Tell me"
+msgstr "Benachrichtigen Sie mich"
+
+#: commera/automation/quest_nodes.py:261
+msgid "The order is below the amount chosen."
+msgstr "Die Bestellung liegt unter dem gewählten Betrag."
+
+#: commera/automation/quest_flows.py:294
+#, python-brace-format
+msgid "The order {0} was paid."
+msgstr "Die Bestellung {0} wurde bezahlt."
+
+#: commera/automation/quest_nodes.py:265
+msgid "The quote is no longer open."
+msgstr "Die Offerte ist nicht mehr offen."
+
+#: commera/automation/quest_nodes.py:263
+msgid "The shopper has ordered again."
+msgstr "Der Kunde hat erneut bestellt."
+
+#: commera/automation/quest_flows.py:483
+msgid "This automation was changed in the editor. Edit its audience there."
+msgstr "Diese Automatisierung wurde im Editor geändert. Bearbeiten Sie die Zielgruppe dort."
+
+#: commera/automation/quest_flows.py:481
+msgid "This automation was changed in the editor. Edit its delay there."
+msgstr "Diese Automatisierung wurde im Editor geändert. Bearbeiten Sie die Verzögerung dort."
+
+#: commera/automation/quest_nodes.py:242
+msgid "This step could not run."
+msgstr "Dieser Schritt konnte nicht ausgeführt werden."
+
+#: commera/automation/quest_nodes.py:253
+msgid "This step needs a record: start the automation from a store event or from a document."
+msgstr "Dieser Schritt braucht einen Datensatz: Starten Sie die Automatisierung über ein Shop-Ereignis oder aus einem Dokument."
+
+#: commera/automation/quest_flows.py:175
+#, python-brace-format
+msgid "Unknown automation: {0}"
+msgstr "Unbekannte Automatisierung: {0}"
+
+#: commera/automation/quest_flows.py:367
+msgid "Visit store"
+msgstr "Shop besuchen"
+
+#: commera/automation/quest_flows.py:241
+msgid "Wait"
+msgstr "Warten"
+
+#: commera/automation/quest_flows.py:365
+#, python-brace-format
+msgid "We are checking in on your quote {0}. Reply anytime if you need changes or are ready to place your order."
+msgstr "Wir melden uns zu Ihrer Offerte {0}. Antworten Sie jederzeit, wenn Sie Änderungen wünschen oder bereit sind, Ihre Bestellung aufzugeben."
+
+#: commera/automation/quest_flows.py:279
+msgid "We have added new arrivals since your last order. Stop by the store anytime to see what is new."
+msgstr "Seit Ihrer letzten Bestellung sind neue Artikel eingetroffen. Schauen Sie jederzeit im Shop vorbei, um die Neuheiten zu sehen."
+
+#: commera/automation/quest_flows.py:276
+msgid "We miss you, see what is new"
+msgstr "Wir vermissen Sie, entdecken Sie die Neuheiten"
+
+#: commera/automation/quest_flows.py:264
+#, python-brace-format
+msgid "Your order {0} was delivered a few days ago. We would love to hear what you think. Open the product in our store to leave a quick review."
+msgstr "Ihre Bestellung {0} wurde vor einigen Tagen geliefert. Wir würden gerne hören, was Sie davon halten. Öffnen Sie das Produkt in unserem Shop, um kurz eine Bewertung abzugeben."
+
+#: commera/automation/quest_flows.py:363
+msgid "Your wholesale quote is still waiting"
+msgstr "Ihre Offerte für den Grosshandel wartet noch auf Ihre Antwort"

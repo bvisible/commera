@@ -1,5 +1,5 @@
 import { createRouter, createWebHistory } from 'vue-router'
-import { bootValue, canUseAutomations, isAdmin } from './data/boot' // //// Neoffice — bootValue: the Categories route; canUseAutomations: the automation engine
+import { bootValue, canUseAutomations, isAdmin, questAutomations } from './data/boot' // //// Neoffice — bootValue: the Categories route; canUseAutomations: the automation engine
 import { firstPageRoute, firstPluginRoute } from './ia/plugins'
 import { ia } from './ia/store'
 import { SETTINGS_TABS } from './ia/settings'
@@ -43,7 +43,13 @@ const routes = [
     name: 'AutomationEditor',
     component: () => import('./pages/AutomationEditor.vue'),
     meta: { fullscreen: true },
-    beforeEnter: () => canUseAutomations || '/', // //// Neoffice — see above
+    //// Neoffice — on Frappe 15 the editor is Quest's: leave the dashboard for it, whether the automation is new or not.
+    beforeEnter: (to) => {
+      if (!canUseAutomations) return '/'
+      if (!questAutomations) return true
+      window.location.assign(`/automations/app/workflows/${to.params.id}`)
+      return false
+    },
   },
   { path: '/customers', name: 'Customers', component: () => import('./pages/Customers.vue') },
   { path: '/customers/:id', name: 'CustomerDetail', component: () => import('./pages/CustomerDetail.vue'), meta: { split: true } },

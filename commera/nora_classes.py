@@ -76,7 +76,6 @@ CLASSES = {
 	"analytics.save_analytics_settings": "B",
 	"automations.create_automation_from_template": "B",
 	"automations.delete_automation": "B",
-	"automations.get_automation_templates": "L",
 	"automations.set_automation_enabled": "B",
 	"b2b.decline_quote": "B",
 	"b2b.save_customer_b2b": "B",

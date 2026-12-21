@@ -1,0 +1,499 @@
+# //// Neoffice — added file (no upstream equivalent)
+"""The Automations screen and the abandoned cart reminder on Frappe 15, answered from Quest's workflows.
+Who may see, publish and delete a workflow stays Quest's rule: its publisher and the site's administrator."""
+
+import json
+from datetime import UTC, datetime
+
+import frappe
+from frappe import _
+from frappe.utils import cint, cstr, get_datetime_str
+
+from commera.abandoned_checkout.recovery import AUDIENCE_SUBSCRIBERS, VALID_AUDIENCES
+from commera.abandoned_checkout.tracker import ABANDONED_CHECKOUT_DOCTYPE
+from commera.automation.quest_nodes import (
+	PUBLISH_REVIEW,
+	RECOVERY,
+	STORE_EMAIL,
+	STORE_EVENT_DOCTYPE,
+)
+from commera.automation.reference_flows import ALLOWED_DELAY_HOURS, DEFAULT_DELAY_HOURS
+from commera.automation.templates import TEMPLATES_BY_ID, list_automation_templates
+
+QUEST_APP = "quest_automations"
+RECOVERY_TRIGGER = "commera_abandoned_cart"
+DAY = 24 * 60
+
+RUN_STATUS = {
+	"queued": "Queued",
+	"running": "Running",
+	"waiting": "Waiting",
+	"succeeded": "Completed",
+	"failed": "Failed",
+	"needs_attention": "Failed",
+	"canceled": "Cancelled",
+}
+
+
+def available() -> bool:
+	"""Quest is installed and this account may open its editor."""
+	if QUEST_APP not in frappe.get_installed_apps():
+		return False
+	from quest_automations.api import has_access
+
+	return has_access()
+
+
+def require_available():
+	if not available():
+		frappe.throw(
+			_("Automations need the Automations app and the role that opens it."), frappe.PermissionError
+		)
+
+
+def get_store():
+	from quest_automations.store import Store
+
+	return Store()
+
+
+def may_manage(row: dict) -> bool:
+	from quest_automations.access import may_manage
+
+	return may_manage(row)
+
+
+def require_manage(row: dict):
+	from quest_automations.access import require_manage
+
+	require_manage(row)
+
+
+def steps_of(definition: dict) -> list[dict]:
+	found = []
+	for item in definition.get("steps") or []:
+		found.append(item)
+		for branch in item.get("branches") or []:
+			found.extend(branch.get("steps") or [])
+		found.extend(item.get("elseSteps") or [])
+	return found
+
+
+def triggers_of(definition: dict) -> list[dict]:
+	return definition.get("triggers") or ([definition["trigger"]] if definition.get("trigger") else [])
+
+
+def is_shop_flow(definition: dict) -> bool:
+	"""A workflow about the shop: it starts on one of the shop's documents, or runs one of Commera's steps."""
+	for trigger in triggers_of(definition):
+		if trigger.get("doctype") in (STORE_EVENT_DOCTYPE, ABANDONED_CHECKOUT_DOCTYPE):
+			return True
+		if cstr(trigger.get("id")).startswith("commera_"):
+			return True
+	return any(cstr(item.get("operation")).startswith("commera_") for item in steps_of(definition))
+
+
+def shop_workflows() -> list[dict]:
+	require_available()
+	return [row for row in get_store().list() if is_shop_flow(row.get("draft") or {})]
+
+
+def event_of(trigger: dict) -> str:
+	if trigger.get("doctype") != STORE_EVENT_DOCTYPE:
+		return ""
+	condition = trigger.get("condition") or {}
+	return cstr(condition.get("value")) if condition.get("field") == "commerce_event" else ""
+
+
+def local_time(seconds) -> str | None:
+	if not seconds:
+		return None
+	from frappe.utils.data import convert_utc_to_system_timezone
+
+	utc = datetime.fromtimestamp(float(seconds), tz=UTC).replace(tzinfo=None)
+	return get_datetime_str(convert_utc_to_system_timezone(utc).replace(tzinfo=None))
+
+
+def describe(trigger: dict) -> dict:
+	"""The trigger in the words of the list: the record it is about, and when it starts."""
+	event = event_of(trigger)
+	if event:
+		return {
+			"document_type": "Sales Order",
+			"trigger_type": "Custom Event",
+			"custom_event": f"commera.{event}",
+		}
+	kind = {"after_insert": "Doc Created", "on_submit": "Doc Submitted", "on_update": "Value Change"}
+	return {
+		"document_type": cstr(trigger.get("doctype")),
+		"trigger_type": kind.get(
+			trigger.get("event"), "Scheduled" if trigger.get("kind") == "schedule" else ""
+		),
+		"custom_event": "",
+	}
+
+
+def rows() -> list[dict]:
+	"""The shop's workflows in the shape `get_automations` gives. Somebody else's shows its name and its state."""
+	store = get_store()
+	found = []
+	for row in shop_workflows():
+		definition = row.get("draft") or {}
+		trigger = next(iter(triggers_of(definition)), {})
+		updated = local_time(row.get("updated"))
+		entry = {
+			"name": row["id"],
+			"title": cstr(definition.get("name")) or row["id"],
+			**describe(trigger),
+			"trigger_field": "status" if trigger.get("changedFields") else "",
+			"enabled": row.get("status") == "active",
+			"disabled_reason": None,
+			"modified": updated,
+			"creation": updated,
+			"step_count": len(steps_of(definition)),
+			"run_count": 0,
+			"failed_count": 0,
+			"last_run_at": None,
+			"last_run_status": None,
+			"is_abandoned_checkout_default": trigger.get("id") == RECOVERY_TRIGGER,
+		}
+		if may_manage(row):
+			runs = sorted(store.runs(row["id"]), key=lambda run: run.get("created") or 0, reverse=True)
+			entry["run_count"] = len(runs)
+			entry["failed_count"] = sum(1 for run in runs if RUN_STATUS.get(run.get("status")) == "Failed")
+			if runs:
+				entry["last_run_at"] = local_time(runs[0].get("created"))
+				entry["last_run_status"] = RUN_STATUS.get(runs[0].get("status"))
+		found.append(entry)
+	return found
+
+
+def get_workflow(name: str) -> dict:
+	require_available()
+	row = get_store().workflow(cstr(name))
+	if not is_shop_flow(row.get("draft") or {}):
+		frappe.throw(_("Unknown automation: {0}").format(name), frappe.DoesNotExistError)
+	require_manage(row)
+	return row
+
+
+def set_enabled(name: str, enabled: bool) -> dict:
+	row = get_workflow(name)
+	store = get_store()
+	if enabled:
+		publish(store, row)
+	else:
+		store.pause(row["id"])
+	return next(entry for entry in rows() if entry["name"] == row["id"])
+
+
+def publish(store, row: dict):
+	from quest_automations.core.definition import DefinitionError
+
+	try:
+		store.publish(row["id"], row["revision"])
+	except DefinitionError as error:
+		frappe.throw(cstr(error))
+
+
+def delete(name: str) -> dict:
+	row = get_workflow(name)
+	get_store().delete(row["id"], row["revision"])
+	return {"name": row["id"]}
+
+
+def runs(name: str, start: int, page_length: int) -> dict:
+	row = get_workflow(name)
+	found = sorted(get_store().runs(row["id"]), key=lambda run: run.get("created") or 0, reverse=True)
+	page = []
+	for run in found[start : start + page_length]:
+		payload = run.get("input") or {}
+		done = run.get("status") in ("succeeded", "failed", "needs_attention", "canceled")
+		page.append(
+			{
+				"name": run["id"],
+				"status": RUN_STATUS.get(run.get("status"), run.get("status")),
+				"reference_doctype": payload.get("reference_doctype") or payload.get("doctype"),
+				"reference_name": payload.get("reference_name") or payload.get("name"),
+				"started_at": local_time(run.get("created")),
+				"ended_at": local_time(run.get("claimed_at")) if done else None,
+				"error_summary": run.get("error"),
+				"creation": local_time(run.get("created")),
+			}
+		)
+	return {"automation": row["id"], "runs": page, "total": len(found)}
+
+
+# Starter templates. Their ids, names and descriptions are upstream's (templates.py); the definitions are Quest's.
+
+
+def on_store_event(event: str) -> dict:
+	return {
+		"id": f"commera_{event}",
+		"kind": "document_event",
+		"doctype": STORE_EVENT_DOCTYPE,
+		"event": "after_insert",
+		"condition": {"field": "commerce_event", "operator": "is", "value": event},
+	}
+
+
+def wait(minutes: int) -> dict:
+	return {"kind": "wait", "label": _("Wait"), "durationMinutes": cint(minutes)}
+
+
+def action(label: str, operation: str, config: dict | None = None) -> dict:
+	return {"kind": "erpnext", "label": label, "operation": operation, "configJson": json.dumps(config or {})}
+
+
+def alert(label: str, to: str, subject: str, body: str) -> dict:
+	return {"kind": "send_email", "label": label, "to": to, "subject": subject, "body": body}
+
+
+def store_email(**config) -> dict:
+	return action(_("Send store email"), STORE_EMAIL, config)
+
+
+def post_delivery_review(user: str) -> tuple[dict, list]:
+	order = "{{ trigger.reference_name }}"
+	return on_store_event("order_delivered"), [
+		wait(5 * DAY),
+		store_email(
+			subject=_("How did you like your order {0}?").format(order),
+			heading=_("Enjoying your purchase?"),
+			message=_(
+				"Your order {0} was delivered a few days ago. We would love to hear what you think. Open the product in our store to leave a quick review."
+			).format(order),
+			button_label=_("Browse products"),
+			button_url="/products",
+		),
+	]
+
+
+def win_back(user: str) -> tuple[dict, list]:
+	return on_store_event("order_delivered"), [
+		wait(60 * DAY),
+		store_email(
+			subject=_("We miss you, see what is new"),
+			heading=_("It has been a while"),
+			message=_(
+				"We have added new arrivals since your last order. Stop by the store anytime to see what is new."
+			),
+			button_label=_("Browse new arrivals"),
+			button_url="/products",
+			audience=AUDIENCE_SUBSCRIBERS,
+			unless_ordered_since=True,
+		),
+	]
+
+
+def high_value_order(user: str) -> tuple[dict, list]:
+	order = "{{ trigger.reference_name }}"
+	return on_store_event("order_paid"), [
+		store_email(
+			subject=_("High-value order paid: {0}").format(order),
+			message=_("The order {0} was paid.").format(order),
+			recipient_email=user,
+			minimum_total=500,
+		)
+	]
+
+
+def low_rating_review(user: str) -> tuple[dict, list]:
+	trigger = {
+		"id": "commera_low_rating_review",
+		"kind": "document_event",
+		"doctype": "Product Review",
+		"event": "after_insert",
+		"condition": {
+			"match": "any",
+			"field": "rating",
+			"operator": "is",
+			"value": "1",
+			"conditions": [{"field": "rating", "operator": "is", "value": "2"}],
+		},
+	}
+	return trigger, [
+		alert(
+			_("Tell me"),
+			user,
+			_("A product review rated {0} out of 5 needs attention").format("{{ trigger.rating }}"),
+			_("A review rated {0} out of 5 was sent about {1}.").format(
+				"{{ trigger.rating }}", "{{ trigger.variant }}"
+			),
+		)
+	]
+
+
+def auto_publish_review(user: str) -> tuple[dict, list]:
+	trigger = {
+		"id": "commera_five_star_review",
+		"kind": "document_event",
+		"doctype": "Product Review",
+		"event": "after_insert",
+		"condition": {
+			"match": "all",
+			"field": "rating",
+			"operator": "is",
+			"value": "5",
+			"conditions": [{"field": "verified_purchase", "operator": "is", "value": "1"}],
+		},
+	}
+	return trigger, [action(_("Publish the review"), PUBLISH_REVIEW)]
+
+
+def quote_follow_up(user: str) -> tuple[dict, list]:
+	quote = "{{ trigger.name }}"
+	trigger = {
+		"id": "commera_quote_submitted",
+		"kind": "document_event",
+		"doctype": "Quotation",
+		"event": "on_submit",
+		"condition": {
+			"match": "all",
+			"field": "status",
+			"operator": "is",
+			"value": "Open",
+			"conditions": [{"field": "order_type", "operator": "is", "value": "Sales"}],
+		},
+	}
+	return trigger, [
+		wait(3 * DAY),
+		store_email(
+			subject=_("Following up on your quote {0}").format(quote),
+			heading=_("Your wholesale quote is still waiting"),
+			message=_(
+				"We are checking in on your quote {0}. Reply anytime if you need changes or are ready to place your order."
+			).format(quote),
+			button_label=_("Visit store"),
+			button_url="/",
+			only_while_open=True,
+		),
+	]
+
+
+BUILDERS = {
+	"post_delivery_review": post_delivery_review,
+	"win_back_60d": win_back,
+	"high_value_order_alert": high_value_order,
+	"low_rating_review_alert": low_rating_review,
+	"auto_publish_five_star": auto_publish_review,
+	"b2b_quote_followup": quote_follow_up,
+}
+
+
+def definition(title: str, trigger: dict, steps: list) -> dict:
+	return {"schemaVersion": 2, "name": title, "triggers": [trigger], "steps": steps}
+
+
+def templates() -> list[dict]:
+	require_available()
+	return [entry for entry in list_automation_templates() if entry["id"] in BUILDERS]
+
+
+def create_from_template(template_id: str) -> dict:
+	"""A new workflow from a starter template, left as a draft: it starts nothing until it is published."""
+	require_available()
+	template_id = cstr(template_id).strip()
+	builder = BUILDERS.get(template_id)
+	if not builder:
+		frappe.throw(_("Unknown automation template: {0}").format(template_id))
+	title = unique_title(_(TEMPLATES_BY_ID[template_id]["title"]))
+	trigger, steps = builder(frappe.session.user)
+	row = get_store().save(definition(title, trigger, steps))
+	return {"name": row["id"], "title": title}
+
+
+def unique_title(title: str) -> str:
+	used = {cstr((row.get("draft") or {}).get("name")) for row in get_store().list()}
+	if title not in used:
+		return title
+	suffix = 2
+	while f"{title} ({suffix})" in used:
+		suffix += 1
+	return f"{title} ({suffix})"
+
+
+# The abandoned cart reminder, which the checkout settings switch on and off.
+
+
+def recovery_definition(delay_hours: int, audience: str) -> dict:
+	trigger = {
+		"id": RECOVERY_TRIGGER,
+		"kind": "document_event",
+		"doctype": ABANDONED_CHECKOUT_DOCTYPE,
+		"event": "on_update",
+		"condition": {"field": "status", "operator": "is", "value": "Abandoned"},
+		"changedFields": ["status"],
+	}
+	# No wait for "an order was placed": the email step looks for the order itself, when it is about to write.
+	steps = [
+		wait(cint(delay_hours) * 60),
+		action(_("Send the abandoned cart email"), RECOVERY, {"audience": audience}),
+	]
+	return definition(_("Abandoned cart reminder"), trigger, steps)
+
+
+def recovery_row() -> dict | None:
+	require_available()
+	for row in get_store().list():
+		if any(t.get("id") == RECOVERY_TRIGGER for t in triggers_of(row.get("draft") or {})):
+			return row
+	return None
+
+
+def recovery_parameters(row: dict) -> tuple[int, str, bool]:
+	"""(delay in hours, audience, whether somebody changed the steps in the editor)."""
+	steps = (row.get("draft") or {}).get("steps") or []
+	standard = len(steps) == 2 and steps[0].get("kind") == "wait" and steps[1].get("operation") == RECOVERY
+	if not standard:
+		return DEFAULT_DELAY_HOURS, AUDIENCE_SUBSCRIBERS, True
+	config = json.loads(steps[1].get("configJson") or "{}")
+	return cint(steps[0].get("durationMinutes")) // 60, config.get("audience") or AUDIENCE_SUBSCRIBERS, False
+
+
+def recovery_config() -> dict:
+	row = recovery_row()
+	delay_hours, audience, customized = (
+		recovery_parameters(row) if row else (DEFAULT_DELAY_HOURS, AUDIENCE_SUBSCRIBERS, False)
+	)
+	return {
+		"flow_name": row["id"] if row else None,
+		"enabled": bool(row and row.get("status") == "active"),
+		"delay_hours": delay_hours,
+		"audience": audience,
+		"is_customized": customized,
+		"disabled_reason": None,
+	}
+
+
+def save_recovery(enabled=None, delay_hours=None, audience=None) -> dict:
+	row = recovery_row()
+	if row:
+		require_manage(row)
+	current_delay, current_audience, customized = (
+		recovery_parameters(row) if row else (DEFAULT_DELAY_HOURS, AUDIENCE_SUBSCRIBERS, False)
+	)
+	if delay_hours is not None and cint(delay_hours) not in ALLOWED_DELAY_HOURS:
+		frappe.throw(_("Choose a recovery delay of 1, 6, 10, or 24 hours."))
+	if audience is not None and audience not in VALID_AUDIENCES:
+		frappe.throw(_("Choose Email Subscribers or Anyone."))
+	if customized and delay_hours is not None:
+		frappe.throw(_("This automation was changed in the editor. Edit its delay there."))
+	if customized and audience is not None:
+		frappe.throw(_("This automation was changed in the editor. Edit its audience there."))
+
+	store = get_store()
+	was_active = bool(row and row.get("status") == "active")
+	wanted = was_active if enabled is None else bool(cint(enabled))
+	changed = delay_hours is not None or audience is not None
+	if not row or changed:
+		new = recovery_definition(
+			current_delay if delay_hours is None else cint(delay_hours),
+			current_audience if audience is None else audience,
+		)
+		row = store.save(new, row["id"], row["revision"]) if row else store.save(new)
+	if wanted and (changed or not was_active):
+		publish(store, row)
+	elif not wanted and was_active:
+		store.pause(row["id"])
+	return recovery_config()

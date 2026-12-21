@@ -265,6 +265,9 @@ automation_actions = [
 	"commera.automation.actions.SetCustomerGroup",
 ]
 automation_relationships = ["commera.automation.relationships.CommeraRelationshipProvider"]
+
+# //// Neoffice — Frappe 15 has no automation engine: Quest Automations offers Commera's steps to its flows.
+quest_automation_extensions = ["commera.automation.quest_nodes"]
 automation_events = [AUTOMATION_EVENTS]
 
 

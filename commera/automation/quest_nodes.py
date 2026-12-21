@@ -1,0 +1,291 @@
+# //// Neoffice — added file (no upstream equivalent)
+"""Commera's store actions as Quest Automations steps (`quest_automation_extensions`); imports nothing from Quest.
+ACTIONS is computed when Quest reads it, so its labels are in the reader's language."""
+
+import frappe
+from frappe import _
+from frappe.utils import cint, cstr, flt
+
+from commera.abandoned_checkout.recovery import AUDIENCE_ANYONE, AUDIENCE_SUBSCRIBERS
+from commera.automation import actions
+from commera.discounts.records import SHOP
+
+RECOVERY = "commera_recovery_email"
+STORE_EMAIL = "commera_store_email"
+EMAIL_TEMPLATE = "commera_email_template"
+DISCOUNT_CODE = "commera_discount_code"
+CUSTOMER_GROUP = "commera_customer_group"
+PUBLISH_REVIEW = "commera_publish_review"
+
+STORE_EVENT_DOCTYPE = "Commera Event"
+ACTION_CLASSES = {
+	RECOVERY: actions.SendAbandonedCheckoutEmail,
+	STORE_EMAIL: actions.SendStoreEmail,
+	EMAIL_TEMPLATE: actions.SendStoreEmailTemplate,
+	DISCOUNT_CODE: actions.GenerateDiscountCode,
+	CUSTOMER_GROUP: actions.SetCustomerGroup,
+}
+
+
+def __getattr__(name: str):
+	if name == "ACTIONS":
+		return catalogue()
+	raise AttributeError(name)
+
+
+def catalogue() -> dict:
+	"""The steps the Quest editor offers, with the name of each field and the values a closed one may take."""
+	# Quest reads this for every step it validates: the lists are read from the database once per request.
+	cached = getattr(frappe.local, "commera_quest_actions", None)
+	if cached is not None and cached[0] == (frappe.local.lang, frappe.session.user):
+		return cached[1]
+
+	audiences = [
+		{"value": AUDIENCE_SUBSCRIBERS, "label": _("Email Subscribers")},
+		{"value": AUDIENCE_ANYONE, "label": _("Anyone")},
+	]
+	found = {
+		RECOVERY: step(
+			_("Send the abandoned cart email"),
+			_(
+				"Emails the shopper who left a cart, unless they ordered meanwhile, unsubscribed, or nothing is left in stock."
+			),
+			optional=["audience", "email_template"],
+			types={"audience": "string", "email_template": "string"},
+			labels={"audience": _("Send to"), "email_template": _("Email template")},
+			choices={"audience": audiences, "email_template": email_templates()},
+			defaults={"audience": AUDIENCE_SUBSCRIBERS},
+			outputs={"status": _("Status"), "recipient": _("Recipient"), "suppression_reason": _("Reason")},
+		),
+		STORE_EMAIL: step(
+			_("Send store email"),
+			_("Sends an email in the shop's design to the shopper of this record, in their language."),
+			required=["subject"],
+			optional=[
+				"heading",
+				"message",
+				"button_label",
+				"button_url",
+				"audience",
+				"recipient_email",
+				"minimum_total",
+				"unless_ordered_since",
+				"only_while_open",
+			],
+			types={
+				"subject": "string",
+				"heading": "string",
+				"message": "string",
+				"button_label": "string",
+				"button_url": "string",
+				"audience": "string",
+				"recipient_email": "string",
+				"minimum_total": "number",
+				"unless_ordered_since": "boolean",
+				"only_while_open": "boolean",
+			},
+			labels={
+				"subject": _("Subject"),
+				"heading": _("Heading"),
+				"message": _("Message"),
+				"button_label": _("Button label"),
+				"button_url": _("Button URL"),
+				"audience": _("Audience"),
+				"recipient_email": _("Send to a different email (optional)"),
+				"minimum_total": _("Only for orders from this amount"),
+				"unless_ordered_since": _("Only if the shopper has not ordered since"),
+				"only_while_open": _("Only while the quote is still open"),
+			},
+			choices={"audience": audiences},
+			outputs={"status": _("Status"), "recipient": _("Recipient"), "subject": _("Subject")},
+		),
+		EMAIL_TEMPLATE: step(
+			_("Send email template"),
+			_("Sends a saved email template to the shopper of this record, in their language."),
+			required=["email_template"],
+			optional=["audience", "recipient_email"],
+			types={"email_template": "string", "audience": "string", "recipient_email": "string"},
+			labels={
+				"email_template": _("Email template"),
+				"audience": _("Audience"),
+				"recipient_email": _("Send to a different email (optional)"),
+			},
+			choices={"email_template": email_templates(), "audience": audiences},
+			outputs={"status": _("Status"), "recipient": _("Recipient"), "subject": _("Subject")},
+		),
+		DISCOUNT_CODE: step(
+			_("Generate discount code"),
+			_("Creates a single-use code of one of the shop's discounts, for a later step to send."),
+			required=["discount"],
+			optional=["prefix"],
+			types={"discount": "string", "prefix": "string"},
+			labels={"discount": _("Discount"), "prefix": _("Code prefix")},
+			choices={"discount": code_discounts()},
+			outputs={"code": _("Code"), "discount": _("Discount")},
+		),
+		CUSTOMER_GROUP: step(
+			_("Set customer group"),
+			_("Moves the customer of this record into a customer group, such as VIP or wholesale."),
+			required=["customer_group"],
+			types={"customer_group": "string"},
+			labels={"customer_group": _("Customer group")},
+			choices={"customer_group": customer_groups()},
+			outputs={
+				"customer": _("Customer"),
+				"customer_group": _("Customer group"),
+				"changed": _("Changed"),
+			},
+		),
+		PUBLISH_REVIEW: step(
+			_("Publish the review"),
+			_("Shows this product review on the shop."),
+			outputs={"review": _("Review"), "changed": _("Changed")},
+		),
+	}
+	frappe.local.commera_quest_actions = ((frappe.local.lang, frappe.session.user), found)
+	return found
+
+
+def step(
+	label,
+	help_text,
+	*,
+	required=(),
+	optional=(),
+	types=None,
+	labels=None,
+	choices=None,
+	defaults=None,
+	outputs=None,
+):
+	outputs = outputs or {}
+	return {
+		"label": label,
+		"help": help_text,
+		"description": help_text,
+		"group": "Commera",
+		"required": list(required),
+		"optional": list(optional),
+		"types": types or {},
+		"labels": labels or {},
+		"choices": choices or {},
+		"defaults": defaults or {},
+		"outputs": list(outputs),
+		"output_labels": outputs,
+	}
+
+
+def email_templates() -> list[dict]:
+	if not frappe.has_permission("Email Template", "read"):
+		return []
+	names = frappe.get_list("Email Template", pluck="name", order_by="name asc", limit=200)
+	return [{"value": name, "label": name} for name in names]
+
+
+def code_discounts() -> list[dict]:
+	if not frappe.has_permission("Pricing Rule", "read"):
+		return []
+	rows = frappe.get_list(
+		"Pricing Rule",
+		filters={SHOP: 1, "custom_shop_method": "Code", "disable": 0},
+		fields=["name", "title"],
+		order_by="title asc",
+		limit=200,
+	)
+	return [{"value": row.name, "label": row.title or row.name} for row in rows]
+
+
+def customer_groups() -> list[dict]:
+	if not frappe.has_permission("Customer Group", "read"):
+		return []
+	names = frappe.get_list(
+		"Customer Group", filters={"is_group": 0}, pluck="name", order_by="name asc", limit=200
+	)
+	return [{"value": name, "label": _(name)} for name in names]
+
+
+def settings(config: dict) -> dict:
+	return {key: value for key, value in (config or {}).items() if not key.startswith("_")}
+
+
+def validate(operation: str, config: dict):
+	"""A wrong setting is refused when the automation is saved, with a message the editor shows."""
+	action_class = ACTION_CLASSES.get(operation)
+	if action_class is None:
+		return
+	params = settings(config)
+	try:
+		action = action_class()
+		action.validate(params, None)
+		if operation in (EMAIL_TEMPLATE, DISCOUNT_CODE, CUSTOMER_GROUP):
+			action.check_permission(params, None, frappe.session.user)
+	except (frappe.ValidationError, frappe.PermissionError) as error:
+		raise ValueError(cstr(error)) from error
+
+
+def execute(operation: str, config: dict, context: dict, run_id: str, step_id: str) -> dict:
+	"""Runs one step as the account that published the automation."""
+	params = settings(config)
+	try:
+		record = record_of(context)
+		if operation == PUBLISH_REVIEW:
+			return publish_review(record)
+		# The recovery email writes on the abandoned cart; the other steps only read the record they act on.
+		frappe.has_permission(
+			record.doctype, "write" if operation == RECOVERY else "read", doc=record, throw=True
+		)
+		if operation == STORE_EMAIL and (reason := skip_reason(params, record)):
+			return {"status": "Skipped", "recipient": "", "subject": "", "detail": reason}
+		return ACTION_CLASSES[operation]().execute(record, params, {})
+	except (frappe.ValidationError, frappe.PermissionError) as error:
+		# Quest reports a ValueError with its words; any other exception becomes "result uncertain".
+		raise ValueError(cstr(error) or _("This step could not run.")) from error
+
+
+def record_of(context: dict):
+	"""The document the step acts on: the one a store event names, or the one that started the automation."""
+	trigger = context.get("trigger") or {}
+	doctype, name = trigger.get("doctype"), trigger.get("name")
+	if doctype == STORE_EVENT_DOCTYPE:
+		doctype, name = trigger.get("reference_doctype"), trigger.get("reference_name")
+	if not doctype or not name:
+		frappe.throw(
+			_("This step needs a record: start the automation from a store event or from a document.")
+		)
+	return frappe.get_doc(doctype, name)
+
+
+def skip_reason(params: dict, record) -> str | None:
+	minimum = flt(params.get("minimum_total"))
+	if minimum and flt(record.get("grand_total")) < minimum:
+		return _("The order is below the amount chosen.")
+	if cint(params.get("unless_ordered_since")) and record.doctype == "Sales Order" and ordered_since(record):
+		return _("The shopper has ordered again.")
+	if cint(params.get("only_while_open")) and record.doctype == "Quotation" and record.status != "Open":
+		return _("The quote is no longer open.")
+	return None
+
+
+def ordered_since(order) -> bool:
+	return bool(
+		frappe.db.exists(
+			"Sales Order",
+			{
+				"customer": order.customer,
+				"docstatus": 1,
+				"name": ("!=", order.name),
+				"creation": (">", order.creation),
+			},
+		)
+	)
+
+
+def publish_review(review) -> dict:
+	if review.doctype != "Product Review":
+		frappe.throw(_("Only a product review can be published by this step."))
+	frappe.has_permission("Product Review", "write", doc=review, throw=True)
+	changed = not cint(review.is_published)
+	if changed:
+		review.is_published = 1
+		review.save()
+	return {"review": review.name, "changed": cint(changed)}

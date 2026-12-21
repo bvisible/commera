@@ -14,7 +14,7 @@ from commera.frappe15 import has_automation_engine  # //// Neoffice — see belo
 from commera.plugin_events import fire_event
 from commera.roles import COMMERA_ADMIN, add_commera_roles
 from commera.sdk.shop import subscribe_to_newsletter
-from commera.tests import get_test_configurator
+from commera.tests import get_test_configurator, shop_discounts  # //// Neoffice — discounts are Pricing Rules
 from commera.tests.test_admin_customers import make_customer, make_item, make_webshop_order
 
 # //// Neoffice — Frappe 15 has no automation engine: what needs it is imported only where it exists.
@@ -70,11 +70,13 @@ class TestAutomationKit(IntegrationTestCase):
 	def cleanup_records(self):
 		frappe.set_user("Administrator")
 		for code in self.created_codes:
-			if frappe.db.exists("Commera Discount Code", code):
-				frappe.delete_doc("Commera Discount Code", code, force=True, ignore_permissions=True)
+			# //// Neoffice — a shop code is a Coupon Code and its discount a Pricing Rule
+			for coupon in frappe.get_all("Coupon Code", filters={"coupon_code": code}, pluck="name"):
+				frappe.delete_doc("Coupon Code", coupon, force=True, ignore_permissions=True)
+		# //// Neoffice — see above
 		for discount in self.created_discounts:
-			if frappe.db.exists("Commera Discount", discount):
-				frappe.delete_doc("Commera Discount", discount, force=True, ignore_permissions=True)
+			if frappe.db.exists("Pricing Rule", discount):
+				frappe.delete_doc("Pricing Rule", discount, force=True, ignore_permissions=True)
 		for flow in self.created_flows:
 			if frappe.db.exists("Automation Flow", flow):
 				frappe.delete_doc("Automation Flow", flow, force=True, ignore_permissions=True)
@@ -120,9 +122,9 @@ class TestAutomationKit(IntegrationTestCase):
 		return email
 
 	def make_discount(self, title: str, *, method: str = "Code"):
-		doc = frappe.get_doc(
+		# //// Neoffice — the shop's discount is a Pricing Rule, made as the dashboard makes it.
+		name = shop_discounts.create(
 			{
-				"doctype": "Commera Discount",
 				"title": title,
 				"method": method,
 				"discount_type": "Amount Off Order",
@@ -131,9 +133,10 @@ class TestAutomationKit(IntegrationTestCase):
 				"starts_on": today(),
 				"enabled": 1,
 			}
-		).insert(ignore_permissions=True)
-		self.created_discounts.append(doc.name)
-		return doc
+		)
+		# //// Neoffice — the callers read `.name`, as they did of upstream's document
+		self.created_discounts.append(name)
+		return frappe._dict(name=name)
 
 	def make_customer_group(self, name: str, *, is_group: int = 0) -> str:
 		if not frappe.db.exists("Customer Group", name):
@@ -379,7 +382,9 @@ class TestAutomationKit(IntegrationTestCase):
 		try:
 			trial = action.execute(order, {"discount": code_discount.name, "prefix": "VIP-"}, {})
 			self.assertEqual(trial["code"], "VIP-PREVIEW1")
-			self.assertFalse(frappe.db.exists("Commera Discount Code", "VIP-PREVIEW1"))
+			self.assertFalse(
+				frappe.db.exists("Coupon Code", {"coupon_code": "VIP-PREVIEW1"})
+			)  # //// Neoffice
 		finally:
 			frappe.flags.in_automation_trial = False
 
@@ -387,8 +392,11 @@ class TestAutomationKit(IntegrationTestCase):
 		code = result["code"]
 		self.created_codes.append(code)
 		self.assertTrue(code.startswith("VIP-"))
-		self.assertEqual(frappe.db.get_value("Commera Discount Code", code, "is_generated"), 1)
-		self.assertEqual(frappe.db.get_value("Commera Discount Code", code, "discount"), code_discount.name)
+		# //// Neoffice — the generated code is a Coupon Code of the discount's Pricing Rule
+		coupon = frappe.db.get_value(
+			"Coupon Code", {"coupon_code": code}, ["custom_shop_generated", "pricing_rule"], as_dict=True
+		)
+		self.assertEqual((coupon.custom_shop_generated, coupon.pricing_rule), (1, code_discount.name))
 
 		shopper = self.make_user("kit-nondiscount@example.com", ["Website Manager"])
 		self.assertFalse(action.permitted("Sales Order", shopper))
@@ -673,8 +681,8 @@ class TestAutomationKit(IntegrationTestCase):
 		frappe.set_user(owner_user)
 		owned_discount = self.make_discount(f"Owned Discount {frappe.generate_hash(length=4)}", method="Code")
 		frappe.db.set_value(
-			"Commera Discount", owned_discount.name, "owner", owner_user, update_modified=False
-		)
+			"Pricing Rule", owned_discount.name, "owner", owner_user, update_modified=False
+		)  # //// Neoffice
 		owned_tmpl = frappe.get_doc(
 			{
 				"doctype": "Email Template",
@@ -688,14 +696,18 @@ class TestAutomationKit(IntegrationTestCase):
 
 		frappe.set_user("Administrator")
 		existing = frappe.get_all(
-			"Custom DocPerm", filters={"parent": "Commera Discount", "role": COMMERA_ADMIN}, pluck="name"
+			"Custom DocPerm",
+			filters={"parent": "Pricing Rule", "role": COMMERA_ADMIN},
+			pluck="name",  # //// Neoffice
 		)
 		for name in existing:
 			frappe.delete_doc("Custom DocPerm", name, force=True, ignore_permissions=True)
+		# //// Neoffice — Pricing Rule's grant is the site's own: it comes back when this test ends.
+		self.addCleanup(add_commera_roles)
 		perm = frappe.get_doc(
 			{
 				"doctype": "Custom DocPerm",
-				"parent": "Commera Discount",
+				"parent": "Pricing Rule",  # //// Neoffice
 				"parenttype": "DocType",
 				"parentfield": "permissions",
 				"role": COMMERA_ADMIN,

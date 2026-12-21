@@ -8,6 +8,7 @@ from frappe.utils import get_url
 from frappe.utils.data import cint, cstr
 
 from commera.abandoned_checkout.recovery import get_unsubscribe_url
+from commera.automation import quest_flows  # //// Neoffice — see get_customer_emails
 from commera.automation.reference_flows import (
 	get_abandoned_checkout_flow_config,
 	update_abandoned_checkout_flow_config,
@@ -38,11 +39,13 @@ TEMPLATE_OPTION_LIMIT = 100
 def get_customer_emails() -> list[dict]:
 	frappe.has_permission(SETTINGS_DOCTYPE, ptype="read", throw=True)
 	settings = frappe.get_cached_doc(SETTINGS_DOCTYPE)
-	# //// Neoffice — the abandoned checkout email is sent by Frappe 16's automation engine: Frappe 15 lists no row for it.
+	# //// Neoffice — the abandoned checkout email is sent by an automation: Frappe 16's engine, or Quest on Frappe 15.
+	# //// Neoffice — Without either, Frappe 15 lists no row for it.
+	reminder_sent = has_automation_engine() or quest_flows.available()
 	return [
 		format_email_row(row)
 		for row in settings.customer_emails
-		if row.email != "abandoned_checkout" or has_automation_engine()
+		if row.email != "abandoned_checkout" or reminder_sent
 	]
 
 

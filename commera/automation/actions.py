@@ -8,14 +8,8 @@ from urllib.parse import urlsplit
 
 import frappe
 from frappe import _
-from frappe.automation_engine.actions.base import (
-	AutomationAction,
-	AutomationParamError,
-	has_role_permission,
-	render_context,
-	render_flow_template,
-	render_value,
-)
+
+# //// Neoffice — the engine's names are imported further down: from engine15.py on Frappe 15.
 from frappe.translate import print_language
 from frappe.utils import cint, cstr, sanitize_html, validate_email_address
 
@@ -30,7 +24,36 @@ from commera.abandoned_checkout.recovery import (
 )
 from commera.abandoned_checkout.tracker import ABANDONED_CHECKOUT_DOCTYPE
 from commera.discounts.codes import generate_codes, normalize_code, validate_code_count
+
+# //// Neoffice — a shop discount is a Pricing Rule, see GenerateDiscountCode.
+from commera.discounts.records import SHOP
+from commera.frappe15 import has_automation_engine  # //// Neoffice — see below
 from commera.order_access import get_order_email_origin
+
+# //// Neoffice — Frappe 15 has no automation engine; these actions run there as steps of Quest Automations
+# //// Neoffice — (quest_nodes.py), so the engine's names come from engine15.py on that version.
+if has_automation_engine():
+	from frappe.automation_engine.actions.base import (
+		AutomationAction,
+		AutomationParamError,
+		render_context,
+		render_value,
+	)
+
+	# //// Neoffice — Frappe's version-16 engine has neither of these two (only develop): ours until it does.
+	try:
+		from frappe.automation_engine.actions.base import has_role_permission, render_flow_template
+	except ImportError:
+		from commera.automation.engine15 import has_role_permission, render_flow_template
+else:
+	from commera.automation.engine15 import (
+		AutomationAction,
+		AutomationParamError,
+		has_role_permission,
+		render_context,
+		render_flow_template,
+		render_value,
+	)
 
 STORE_EMAIL_DOCTYPES = [
 	"Sales Order",
@@ -359,16 +382,17 @@ class GenerateDiscountCode(AutomationAction):
 	required_permission: ClassVar[str | None] = "read"
 	output_schema: ClassVar[dict] = {
 		"code": {"fieldtype": "Data"},
-		"discount_code": {"doctype": "Commera Discount Code"},
-		"discount": {"doctype": "Commera Discount"},
+		# //// Neoffice — the shop's discounts are Pricing Rules and its codes Coupon Codes (discounts/records.py).
+		"discount_code": {"doctype": "Coupon Code"},
+		"discount": {"doctype": "Pricing Rule"},
 	}
 	params_schema: ClassVar[list] = [
 		{
 			"fieldname": "discount",
 			"label": "Discount",
 			"fieldtype": "Link",
-			"options": "Commera Discount",
-			"link_filters": {"method": "Code"},
+			"options": "Pricing Rule",  # //// Neoffice — see above
+			"link_filters": {SHOP: 1, "custom_shop_method": "Code"},
 			"reqd": 1,
 		},
 		{
@@ -380,11 +404,12 @@ class GenerateDiscountCode(AutomationAction):
 	]
 
 	def permitted(self, doctype: str | None, user: str | None = None) -> bool:
-		return super().permitted(doctype, user) and has_role_permission("Commera Discount", "write", user)
+		# //// Neoffice — see discount in params_schema
+		return super().permitted(doctype, user) and has_role_permission("Pricing Rule", "write", user)
 
 	def check_permission(self, params: dict, doctype: str | None, user: str | None = None):
 		super().check_permission(params, doctype, user)
-		if not has_role_permission("Commera Discount", "write", user):
+		if not has_role_permission("Pricing Rule", "write", user):  # //// Neoffice
 			raise AutomationParamError(
 				_("You do not have write permission on Commera Discount."),
 				fieldname="discount",
@@ -392,8 +417,8 @@ class GenerateDiscountCode(AutomationAction):
 		discount_name = cstr((params or {}).get("discount")).strip()
 		if (
 			discount_name
-			and frappe.db.exists("Commera Discount", discount_name)
-			and not frappe.has_permission("Commera Discount", ptype="write", doc=discount_name, user=user)
+			and frappe.db.exists("Pricing Rule", discount_name)  # //// Neoffice
+			and not frappe.has_permission("Pricing Rule", ptype="write", doc=discount_name, user=user)
 		):
 			raise AutomationParamError(
 				_("You do not have write permission on Commera Discount."),
@@ -404,7 +429,7 @@ class GenerateDiscountCode(AutomationAction):
 		discount_name = cstr(params.get("discount")).strip()
 		if not discount_name:
 			raise AutomationParamError(_("Pick a Commera Discount."), fieldname="discount")
-		method = frappe.db.get_value("Commera Discount", discount_name, "method")
+		method = get_shop_discount_method(discount_name)  # //// Neoffice
 		if not method:
 			raise AutomationParamError(
 				_("Unknown Commera Discount: {0}").format(discount_name), fieldname="discount"
@@ -421,14 +446,14 @@ class GenerateDiscountCode(AutomationAction):
 				raise AutomationParamError(str(error), fieldname="prefix") from error
 
 	def output_doctype(self, params: dict) -> str | None:
-		return "Commera Discount Code"
+		return "Coupon Code"  # //// Neoffice
 
 	def execute(self, doc, params: dict, context: dict):
 		discount_name = cstr(params.get("discount")).strip()
-		discount = frappe.get_doc("Commera Discount", discount_name)
-		if not frappe.has_permission("Commera Discount", ptype="write", doc=discount):
+		discount = frappe.get_doc("Pricing Rule", discount_name)  # //// Neoffice
+		if not frappe.has_permission("Pricing Rule", ptype="write", doc=discount):  # //// Neoffice
 			frappe.throw(_("You do not have permission to generate discount codes."), frappe.PermissionError)
-		if discount.method != "Code":
+		if get_shop_discount_method(discount.name) != "Code":  # //// Neoffice
 			raise AutomationParamError(
 				_("Discount {0} must use the Code method.").format(discount_name), fieldname="discount"
 			)
@@ -451,6 +476,12 @@ class GenerateDiscountCode(AutomationAction):
 			"discount_code": code,
 			"discount": discount.name,
 		}
+
+
+# //// Neoffice — the method of a shop discount (Code or Automatic); None for a Pricing Rule the shop does not apply.
+def get_shop_discount_method(name: str) -> str | None:
+	row = frappe.db.get_value("Pricing Rule", name, [SHOP, "custom_shop_method"], as_dict=True)
+	return row.custom_shop_method if row and row.get(SHOP) else None
 
 
 class SetCustomerGroup(AutomationAction):

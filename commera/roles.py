@@ -56,6 +56,9 @@ ADMIN_PERMISSIONS = {
 	# //// Neoffice — the Options window saves a colour as the seller, who is no System Manager. A site that holds
 	# //// Custom DocPerm rows for Swatch ignores the doctype JSON, so the grant is made here, like Commera Settings'.
 	"Swatch": ("read", "write", "create", "delete"),
+	# //// Neoffice — a Quest workflow starts from a store event only if its publisher reads the event; a site with Custom
+	# //// DocPerm rows for Commera Event ignores the doctype JSON, so the grant is made here.
+	"Commera Event": ("read",),
 	"Automation Flow": ("read", "write", "create", "delete"),
 	"Automation Run": ("read",),
 }

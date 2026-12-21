@@ -5,6 +5,7 @@ import frappe
 from frappe.tests import IntegrationTestCase
 
 from commera import frappe15
+from commera.automation import quest_flows
 from commera.automation.reference_flows import (
 	require_automation_engine,
 	update_abandoned_checkout_flow_config,
@@ -46,10 +47,10 @@ class TestWithoutTheAutomationEngine(IntegrationTestCase):
 		with self.assertRaises(frappe.ValidationError):
 			update_abandoned_checkout_flow_config(enabled=True)
 
-	def test_the_dashboard_is_told_not_to_offer_automations(self):
+	def test_the_dashboard_offers_automations_only_through_quest(self):
 		frappe.set_user("Administrator")
 
-		self.assertIs(get_boot()["can_use_automations"], False)
+		self.assertIs(get_boot()["can_use_automations"], quest_flows.available())
 
 	def test_the_emails_list_has_no_row_for_the_abandoned_checkout_email(self):
 		from commera.api.admin.customer_emails import get_customer_emails
@@ -58,7 +59,9 @@ class TestWithoutTheAutomationEngine(IntegrationTestCase):
 		frappe.set_user("Administrator")
 		seed_customer_emails()
 
-		self.assertNotIn("abandoned_checkout", [row["email"] for row in get_customer_emails()])
+		# With Quest the reminder is a workflow and its email has a row; without it nothing would send it.
+		listed = [row["email"] for row in get_customer_emails()]
+		self.assertEqual("abandoned_checkout" in listed, quest_flows.available())
 
 
 @unittest.skipUnless(FRAPPE_15, "Frappe 16 names the pickle protocol itself")

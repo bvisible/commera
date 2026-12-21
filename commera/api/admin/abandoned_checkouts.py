@@ -7,11 +7,13 @@ from frappe.utils import cint, cstr
 
 from commera.abandoned_checkout.recovery import AUDIENCE_ANYONE, get_recovery_url
 from commera.abandoned_checkout.tracker import ABANDONED_CHECKOUT_DOCTYPE
+from commera.automation import quest_flows  # //// Neoffice — Frappe 15: the reminder is a Quest workflow
 from commera.automation.reference_flows import (
 	get_abandoned_checkout_flow_config,
 	require_automation_engine,  # //// Neoffice
 	update_abandoned_checkout_flow_config,
 )
+from commera.frappe15 import has_automation_engine  # //// Neoffice — see get_recovery_settings
 from commera.notifications import seed_customer_emails, send_abandoned_checkout_email
 
 SETTINGS_DOCTYPE = "Commera Settings"
@@ -20,6 +22,8 @@ SETTINGS_DOCTYPE = "Commera Settings"
 @frappe.whitelist(methods=["GET", "POST"])
 def get_recovery_settings() -> dict:
 	frappe.has_permission(SETTINGS_DOCTYPE, ptype="read", throw=True)
+	if not has_automation_engine() and quest_flows.available():  # //// Neoffice — Quest holds the reminder
+		return quest_flows.recovery_config()
 	return get_abandoned_checkout_flow_config()
 
 
@@ -30,14 +34,17 @@ def save_recovery_settings(
 	audience: str | None = None,
 ) -> dict:
 	frappe.has_permission(SETTINGS_DOCTYPE, ptype="write", throw=True)
-	require_automation_engine()  # //// Neoffice — Frappe 15 has no Automation Flow to check the permission on
-	frappe.has_permission("Automation Flow", ptype="write", throw=True)
-
-	config = update_abandoned_checkout_flow_config(
-		enabled=enabled,
-		delay_hours=delay_hours,
-		audience=audience,
-	)
+	# //// Neoffice — on Frappe 15 the reminder is a Quest workflow; without Quest there is nothing to save it in.
+	if not has_automation_engine() and quest_flows.available():
+		config = quest_flows.save_recovery(enabled=enabled, delay_hours=delay_hours, audience=audience)
+	else:
+		require_automation_engine()  # //// Neoffice — Frappe 15 has no Automation Flow to check the permission on
+		frappe.has_permission("Automation Flow", ptype="write", throw=True)
+		config = update_abandoned_checkout_flow_config(
+			enabled=enabled,
+			delay_hours=delay_hours,
+			audience=audience,
+		)
 	if enabled is not None:
 		sync_abandoned_checkout_email_enabled(bool(config["enabled"]))
 	return config

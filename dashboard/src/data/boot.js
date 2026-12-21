@@ -21,6 +21,8 @@ export const canUseFlow = bootValue('can_use_flow', false)
 export const canUseNora = bootValue('can_use_nora', false)
 //// Neoffice — the Automations screen needs Frappe 16's automation engine (commera/www/commera.py can_use_automations).
 export const canUseAutomations = bootValue('can_use_automations', false)
+//// Neoffice — Frappe 15: the automations are Quest's, and one opens in the Quest editor.
+export const questAutomations = bootValue('quest_automations', false)
 export const canPublish = bootValue('can_publish', false)
 export const isMcpSettingsAvailable = bootValue('mcp_settings_available', false)
 
