@@ -28,6 +28,7 @@ from commera.cart_charges import (
 from commera.cart_prices import (
 	describe_items,
 	get_document_market,
+	get_document_prices,  # //// Neoffice
 	get_market_handle,
 	is_priced_in,
 	validate_available,
@@ -370,12 +371,8 @@ def note_withdrawn_lines(sales_order, quotation):
 	market = get_document_market(quotation)
 	if not market:
 		note = _("Placed at paid rates; market {0} no longer exists.").format(get_market_handle(quotation))
-	# //// Neoffice — several shops: the lists of the shop the cart was filled in.
-	elif unsold := (
-		MarketPrices.of(market)
-		.for_shop(shop.get_price_list_of(quotation.get(shop.STAMP_FIELD)))
-		.get_unavailable(get_sold_item_codes(quotation))
-	):
+	# //// Neoffice — the lists the cart was priced with: its buyer's, then its shop's.
+	elif unsold := get_document_prices(quotation).get_unavailable(get_sold_item_codes(quotation)):
 		note = _("Placed at paid rates; {0} no longer prices {1}.").format(
 			market.title, describe_items(unsold)
 		)
@@ -625,10 +622,10 @@ def validate_reference_owner(doctype: str, docname: str):
 	# Scoped to the cart's own contact, or an approved wholesale buyer on the same customer account.
 	if frappe.db.exists(doctype, {"name": docname, "contact_email": get_user_email()}):
 		return
-	from commera.b2b.settings import get_wholesale_customer
+	from commera.b2b.settings import get_wholesale_customer, is_reseller  # //// Neoffice
 
 	customer = get_wholesale_customer()
-	if customer and customer.get("commera_b2b_status") == "Approved":
+	if is_reseller(customer):  # //// Neoffice — approved, or of a group this shop admits
 		if doctype == "Quotation" and frappe.db.exists(
 			"Quotation",
 			{

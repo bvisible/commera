@@ -488,6 +488,11 @@ def is_retail_cache_user() -> bool:
 			is_retail = not (customer and customer.get("commera_b2b_status") == "Approved")
 		else:
 			is_retail = True
+		# //// Neoffice — nor is a buyer priced from a list of their own served the visitors' cache.
+		if is_retail:
+			from commera.localization.market_prices import MarketPrices
+
+			is_retail = not MarketPrices.current().personal
 	if memo is None:
 		memo = frappe.local._commera_sf_is_retail_user = {}
 	memo[user] = is_retail

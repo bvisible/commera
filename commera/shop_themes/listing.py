@@ -191,7 +191,8 @@ def _load_listing_page(collection_handle: str | None, subcategories: list[str], 
 		or page < 1
 		or page > MAX_CACHED_PAGE
 		or page_size not in ALLOWED_CACHED_PAGE_SIZES
-		or MarketPrices.current().wholesale
+		# //// Neoffice — prices of this buyer alone, a reseller's or not: computed for them, never cached.
+		or MarketPrices.current().personal
 	):
 		return _compute()
 

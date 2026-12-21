@@ -29,7 +29,8 @@ def relevance_sort_available(filters):
 	# //// Neoffice — several shops: the index holds the whole catalogue at the main site's prices.
 	if shop.narrows_catalog():
 		return False
-	return not MarketPrices.current().wholesale and get_search_engine().can_rank(term)
+	# //// Neoffice — nor does the index hold a buyer's own prices.
+	return not MarketPrices.current().personal and get_search_engine().can_rank(term)
 
 
 def use_qb_fallback(filters):

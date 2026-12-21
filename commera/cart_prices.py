@@ -239,11 +239,26 @@ def get_document_prices(doc) -> MarketPrices:
 	"""The prices of `doc`'s market. The store's when it has none, or its market is deleted."""
 	if doc.get("commera_is_wholesale"):
 		return MarketPrices(
-			get_market_handle(doc), False, doc.selling_price_list, None, doc.currency, wholesale=True
+			get_market_handle(doc),
+			False,
+			doc.selling_price_list,
+			None,
+			doc.currency,
+			wholesale=True,
+			personal=True,  # //// Neoffice — a buyer's price, never a cached one
 		)
-	# //// Neoffice — several shops: a document of a shop is priced with that shop's list.
+	# //// Neoffice — the lists of the storefront (for_buyer): a web cart's buyer, then its shop. A document made
+	# //// by staff has no market and keeps the store's lists.
 	price_list = shop.get_price_list_of(doc.get(shop.STAMP_FIELD))
-	return MarketPrices.of(get_document_market(doc)).for_shop(price_list)
+	customer = get_document_customer(doc) if doc.get(MARKET_FIELD) else None
+	prices = MarketPrices.of(get_document_market(doc))
+	return prices.for_buyer(customer, price_list, doc.get(shop.STAMP_FIELD))
+
+
+def get_document_customer(doc):
+	"""//// Neoffice — the Customer a selling document is for, if it names one."""
+	name = doc.get("customer") or (doc.get("quotation_to") == "Customer" and doc.get("party_name"))
+	return frappe.get_cached_doc("Customer", name) if name and frappe.db.exists("Customer", name) else None
 
 
 def validate_available(prices: MarketPrices, item_codes: list[str], message: str | None = None):

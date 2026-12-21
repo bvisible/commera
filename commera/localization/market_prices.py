@@ -7,7 +7,13 @@ import frappe
 from frappe.utils.data import flt
 
 from commera import shop  # //// Neoffice — several shops (shop.py)
-from commera.b2b.settings import get_wholesale_customer, get_wholesale_list
+from commera.b2b.settings import (  # //// Neoffice — a buyer's own list (for_buyer)
+	get_buyer_customer,
+	get_default_wholesale_list,
+	get_own_list,
+	is_reseller,
+	sells_in,
+)
 from commera.base_prices import get_public_rates
 from commera.localization.markets import PRIMARY_MARKET, Market
 from commera.localization.resolver import get_localization
@@ -24,16 +30,32 @@ class MarketPrices:
 	compare_at_price_list: str | None
 	currency: str
 	wholesale: bool = False
+	# //// Neoffice — prices of this buyer alone: no shared cache and no search index holds them.
+	personal: bool = False
 
 	@classmethod
 	def current(cls) -> "MarketPrices":
-		# //// Neoffice — several shops: a shop's own list replaces the public price.
-		base = cls.of(get_localization().market).for_shop(shop.get_price_list())
-		price_list = get_wholesale_list(base.currency, get_wholesale_customer())
-		if price_list:
-			# Public compare-at prices would silently make missing wholesale items purchasable at retail.
-			return cls(base.handle, False, price_list, None, base.currency, wholesale=True)
-		return base
+		# //// Neoffice — the buyer's own list, else the shop's, else a reseller's default wholesale list.
+		base = cls.of(get_localization().market)
+		return base.for_buyer(get_buyer_customer(), shop.get_price_list())
+
+	def for_buyer(self, customer, shop_list: str | None, stamp: str | None = None) -> "MarketPrices":
+		"""//// Neoffice — one order of price lists for the page, the cart and its document."""
+		own = get_own_list(self.currency, customer)
+		if not is_reseller(customer, stamp):
+			if not own:
+				return self.for_shop(shop_list)
+			if own == self.sale_price_list:
+				return self
+			return MarketPrices(self.handle, False, own, None, self.currency, personal=True)
+		name = own or (shop_list if sells_in(shop_list, self.currency) else None)
+		# A wholesale list of theirs in another currency leaves them at the public price, as upstream does.
+		if not name and not customer.get("commera_b2b_price_list"):
+			name = get_default_wholesale_list(self.currency)
+		if not name:
+			return self
+		# Public compare-at prices would silently make missing wholesale items purchasable at retail.
+		return MarketPrices(self.handle, False, name, None, self.currency, wholesale=True, personal=True)
 
 	@classmethod
 	def of(cls, market: Market | None) -> "MarketPrices":

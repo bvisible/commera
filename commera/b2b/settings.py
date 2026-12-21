@@ -31,9 +31,10 @@ def validate_wholesale_list(name: str | None):
 		frappe.throw(_("Choose an active selling price list."))
 
 
-def get_wholesale_customer():
+# //// Neoffice — the buyer's customer, B2B on or off: the price list of their own record holds either way.
+def get_buyer_customer():
 	"""Read only the current buyer's linked customer. Catalog reads must never create a portal link."""
-	if frappe.session.user == "Guest" or not is_b2b_enabled():
+	if frappe.session.user == "Guest":
 		return None
 	from commera.core import get_existing_party_ref
 
@@ -46,40 +47,70 @@ def get_wholesale_customer():
 	return None
 
 
-def get_wholesale_list(currency: str, customer) -> str | None:
-	if not customer or customer.get("commera_b2b_status") != "Approved":
-		return None
-	name = customer.get("commera_b2b_price_list") or frappe.get_cached_doc("Commera Settings").get(
-		"b2b_default_price_list"
-	)
+def get_wholesale_customer():
+	return get_buyer_customer() if is_b2b_enabled() else None
+
+
+# //// Neoffice — upstream knows the approved account alone; a group a shop for businesses admits makes a reseller too.
+def is_reseller(customer, stamp: str | None = None) -> bool:
+	"""Approved, or not refused and of a group admitted by the shop of `stamp`, else by this request's."""
+	if not customer or not is_b2b_enabled():
+		return False
+	status = customer.get("commera_b2b_status")
+	if status in ("Approved", "Rejected"):
+		return status == "Approved"
+	from commera import shop
+	from commera.commera_b2b import audience
+
+	party = {"quotation_to": "Customer", "party_name": customer.name, shop.STAMP_FIELD: stamp}
+	return audience.is_reseller(frappe._dict(party))
+
+
+# //// Neoffice — upstream reads one wholesale list; here the buyer's list wins over the shop's, so each is read apart.
+def sells_in(name: str | None, currency: str) -> bool:
 	if not name:
-		return None
+		return False
 	prices = frappe.get_cached_value("Price List", name, ["enabled", "selling", "currency"], as_dict=True)
-	if prices and prices.enabled and prices.selling and prices.currency == currency:
-		return name
-	return None
+	return bool(prices and prices.enabled and prices.selling and prices.currency == currency)
+
+
+# //// Neoffice — the buyer's own list, read before the shop's.
+def get_own_list(currency: str, customer) -> str | None:
+	"""A reseller's wholesale list, else the list of the buyer's record, else that of their group."""
+	if not customer:
+		return None
+	approved = is_b2b_enabled() and customer.get("commera_b2b_status") == "Approved"
+	names = [customer.get("commera_b2b_price_list")] if approved else []
+	names.append(customer.get("default_price_list"))
+	if group := customer.get("customer_group"):
+		names.append(frappe.get_cached_value("Customer Group", group, "default_price_list"))
+	return next((name for name in names if sells_in(name, currency)), None)
+
+
+# //// Neoffice — the reseller's last resort, after the shop's list.
+def get_default_wholesale_list(currency: str) -> str | None:
+	name = frappe.get_cached_doc("Commera Settings").get("b2b_default_price_list")
+	return name if sells_in(name, currency) else None
 
 
 def get_b2b_context() -> dict:
+	# //// Neoffice — the currency is read with the prices (MarketPrices.current): no resolver here.
 	from commera.localization.market_prices import MarketPrices
-	from commera.localization.resolver import get_localization
 
 	settings = frappe.get_cached_doc("Commera Settings")
 	customer = get_wholesale_customer()
 	status = customer.get("commera_b2b_status") if customer else ""
-	approved = status == "Approved"
-	price_list = (
-		get_wholesale_list(MarketPrices.of(get_localization().market).currency, customer)
-		if approved
-		else None
-	)
+	approved = is_reseller(customer)  # //// Neoffice
+	# //// Neoffice — the list the storefront charges this reseller now, the shop's included.
+	current = MarketPrices.current() if approved else None
+	price_list = current.sale_price_list if current and current.wholesale else None
 	allow_quotes = bool(is_b2b_quotes_enabled())
 	return {
 		"enabled": is_b2b_enabled(),
 		"is_approved_buyer": approved,
 		"b2b_status": status or "",
 		"company_name": (customer.get("commera_b2b_company_name") or customer.customer_name)
-		if status
+		if status or approved  # //// Neoffice — a reseller by their group has no application
 		else "",
 		"require_po_number": bool(price_list and cint(settings.get("b2b_require_po_number"))),
 		"price_list": price_list,

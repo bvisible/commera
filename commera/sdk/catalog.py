@@ -279,7 +279,8 @@ def get_recommendations(handle: str, limit: int = 8) -> list[ProductCard]:
 		with memoize_public_rates():
 			return get_product_cards(get_recommended_products(product_variant, limit=norm_limit))
 
-	if not handle or norm_limit > 12 or MarketPrices.current().wholesale:
+	# //// Neoffice — prices of this buyer alone, a reseller's or not: computed for them, never cached.
+	if not handle or norm_limit > 12 or MarketPrices.current().personal:
 		return _compute()
 	from commera.storefront_cache import CATALOG_READ_DOMAINS, _locale_context, get_epoch_cached
 

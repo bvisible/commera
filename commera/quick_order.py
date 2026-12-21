@@ -43,7 +43,10 @@ def add_lines(lines):
 		settings,
 		False,  # the shop's cart holds no stock source per line
 		party,
-		prices.sale_price_list if prices.wholesale else old_quick_order.customer_price_list(settings, party),
+		# //// Neoffice — the old shop puts its own list before the buyer's: read it only for the store's prices.
+		old_quick_order.customer_price_list(settings, party)
+		if prices.uses_store_prices
+		else prices.sale_price_list,
 	)
 
 	listed = get_listed_items([item_code for item_code, _warehouse, _qty in accepted], sellable_only=True)
@@ -94,7 +97,7 @@ def get_matrix(template):
 	matrix = old_quick_order.get_matrix(template)
 	if account_menu.shop_account_is_on():
 		prices = MarketPrices.current()
-		if prices.wholesale:
+		if not prices.uses_store_prices:  # //// Neoffice — a buyer's own list, or the shop's
 			price_for_wholesale(matrix, prices)
 	return matrix
 

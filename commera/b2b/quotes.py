@@ -8,12 +8,16 @@ from frappe import _
 from frappe.translate import print_language
 from frappe.utils import add_days, cint, cstr, flt, fmt_money, getdate, nowdate
 
-from commera import telemetry
+from commera import (
+	shop,  # //// Neoffice
+	telemetry,
+)
 from commera.analytics.events import log_purchase, set_attribution_fields
 from commera.b2b.settings import (
 	get_wholesale_customer,
 	is_b2b_enabled,
 	is_b2b_quotes_enabled,
+	is_reseller,  # //// Neoffice
 	plain_line,  # //// Neoffice
 )
 from commera.cart_charges import (
@@ -133,7 +137,7 @@ def is_quote_of_customer(quotation, customer) -> bool:
 # //// Neoffice — acting on a quote takes the approved account
 def is_buyer_for_quote(quotation, customer=None) -> bool:
 	customer = customer or get_wholesale_customer()
-	if not customer or customer.get("commera_b2b_status") != "Approved":
+	if not is_reseller(customer):  # //// Neoffice — approved, or of a group this shop admits
 		return False
 	return is_quote_of_customer(quotation, customer)
 
@@ -305,7 +309,7 @@ def submit_quote_request(
 	if not is_b2b_quotes_enabled():
 		raise frappe.PermissionError
 	customer = get_wholesale_customer()
-	if not customer or customer.get("commera_b2b_status") != "Approved":
+	if not is_reseller(customer):  # //// Neoffice
 		raise frappe.PermissionError
 
 	po_clean = plain_line(po_no)  # //// Neoffice
@@ -886,11 +890,11 @@ def validate_quote_prices(quotation):
 
 
 def validate_quote_recipient(quotation):
-	customer = frappe.db.get_value(
-		"Customer", quotation.party_name, ["disabled", "commera_b2b_status"], as_dict=True
-	)
-	approved = customer and not customer.disabled and customer.commera_b2b_status == "Approved"
-	if not is_b2b_enabled() or not approved:
+	# //// Neoffice — approved, or of a group the quote's shop admits.
+	fields = ["name", "disabled", "commera_b2b_status"]
+	customer = frappe.db.get_value("Customer", quotation.party_name, fields, as_dict=True)
+	approved = customer and not customer.disabled and is_reseller(customer, quotation.get(shop.STAMP_FIELD))
+	if not approved:
 		frappe.throw(
 			_("This customer no longer has wholesale access. Approve them again before sending the quote.")
 		)

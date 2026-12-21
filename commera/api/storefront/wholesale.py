@@ -16,9 +16,10 @@ from commera.b2b.quotes import (
 )
 
 # //// Neoffice — plain_line: what a buyer types is kept without markup
-from commera.b2b.settings import get_wholesale_customer, get_wholesale_list, is_b2b_enabled, plain_line
+from commera.b2b.settings import get_wholesale_customer, is_b2b_enabled, plain_line
 from commera.checkout_state import checkout_write_lock, save_cart_quotation
 from commera.core import get_existing_party_ref, get_party
+from commera.localization.market_prices import MarketPrices  # //// Neoffice
 from commera.sdk.cart import get_open_cart_quotation
 
 
@@ -67,7 +68,8 @@ def set_checkout_po_number(po_no: str | None = None) -> dict:
 			quotation.docstatus
 			or quotation.party_name != customer.name
 			or not quotation.commera_is_wholesale
-			or quotation.selling_price_list != get_wholesale_list(quotation.currency, customer)
+			# //// Neoffice — the list this buyer is charged now, which may be the shop's.
+			or quotation.selling_price_list != MarketPrices.current().sale_price_list
 		):
 			raise frappe.PermissionError
 		if value != (quotation.commera_b2b_po_no or ""):
