@@ -35,6 +35,7 @@ from commera.search.record_builder import DEFAULT_CONTENT_FIELDS
 from commera.search.result_card import DEFAULT_RESULT_FIELDS, RESULT_CARD_CATALOG
 from commera.seo import LISTING_FILTERS  # //// Neoffice — see get_listing_filter_rules
 from commera.shipping.providers import get_offline_profile, validate_providers
+from commera.shop_themes.doctype.shop_theme.shop_theme import resolve_active_theme  # //// Neoffice
 from commera.shop_themes.doctype.shop_theme_settings.shop_theme_settings import seed_default_routes
 from commera.storefront_plugins import sync_storefront_apps
 from commera.webshop_catalog.fields import install_active_fields  # //// Neoffice — see after_migrate
@@ -140,10 +141,20 @@ def after_migrate():
 	ensure_storefront_search_index()
 	setup_robots_txt()
 	seed_default_routes()
+	give_the_shop_a_theme()  # //// Neoffice — see the function
 	validate_plugins()
 	print_plugin_problems()
 	validate_providers()
 	validate_connectors()
+
+
+# //// Neoffice — a shop switched on by hand (`set-config commera_active 1`, as every other business
+# //// application is) never ran after_install: with no theme its pages wore none of the shop's styles.
+# //// The migrate that follows gives it the default one; a theme already chosen is left alone.
+# //// `commera.dormant.activate` does the whole first install.
+def give_the_shop_a_theme():
+	if not resolve_active_theme() and frappe.db.exists("Shop Theme", DEFAULT_THEME):
+		set_live_theme(DEFAULT_THEME)
 
 
 def print_plugin_problems():

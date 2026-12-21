@@ -105,6 +105,7 @@ What the merges of 2026-12-18 and 2026-12-20 decided on purpose, and what the ne
 | `.github/scripts/run-server-tests.sh` | present | `compile_translations\('commera', 'fr'\)` | our tests read the shop in French; upstream compiles Arabic alone |
 | `.github/scripts/run-server-tests.sh` | present | `setup_chromium\(\)` | the order confirmation is drawn by Chrome, which nothing else installs on the CI bench |
 | `commera/og/test_chromium_render.py` | present | `chromium\.ChromiumManager and chromium_available\(\)` | the social cards need the Chromium pool of Frappe 17, which the fleet's Frappe has not |
+| `commera/migrate.py` | present | `^\tgive_the_shop_a_theme\(\)` | a shop switched on by hand never ran after_install: without this step its pages wear no theme |
 | `commera/patches/move_collections_under_store_collections.py` | present | `if not get_root_of\("Item Group"\):` | before the setup wizard the store collections parent would become the root of the item groups |
 | `commera/tests/e2e_support.py` | present | `apply_site_type_defaults\("ecommerce"\)` | the E2E shop wears the site header: without the shop preset it shows no account nor cart |
 | `.github/scripts/run-server-tests.sh` | absent | `verbose=False` | version-16's compile_translations has no verbose argument |
