@@ -133,6 +133,7 @@ def can_test_connection(integration) -> bool:
 def describe_integration(integration):
 	"""One integration card: what it is, whether it is live, and the fields behind its dialog."""
 	settings_doctype = integration["settings_doctype"]
+	label = integration["label"]  # //// Neoffice — see "label" below
 	# //// Neoffice — a shop admin (never System Manager) reads the card alone: no value, no webhook address. The modes
 	# //// with no secret (`offline`: a transfer, an invoice on account) are the shop's own, and he fills them in.
 	shop_admin = bool(integration.get("offline")) and COMMERA_ADMIN in frappe.get_roles()
@@ -141,7 +142,7 @@ def describe_integration(integration):
 		"kind": integration["kind"],
 		"slug": integration["slug"],
 		# //// Neoffice — the modes with no secret are not brands: they are named in the reader's language.
-		"label": _(integration["label"]) if integration.get("offline") else integration["label"],
+		"label": _(label) if integration.get("offline") else label,
 		"blurb": integration.get("blurb"),
 		"settings_doctype": settings_doctype,
 		"available": is_available(integration),
