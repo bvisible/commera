@@ -2,6 +2,8 @@
 """A frozen, disabled or indebted customer does not order. The order is submitted with the shop's rights, which hold
 every role: ERPNext's two rules are asked here, in the buyer's own session, before anything is placed."""
 
+import inspect
+
 import frappe
 from erpnext.accounts.party import validate_party_frozen_disabled
 from erpnext.selling.doctype.customer.customer import check_credit_limit
@@ -14,10 +16,19 @@ from commera.core import is_cod
 def check_buyer_standing(quotation, payment_mode: str) -> None:
 	if quotation.quotation_to != "Customer" or not quotation.party_name:
 		return
-	validate_party_frozen_disabled("Customer", quotation.party_name)
+	ask_if_frozen_or_disabled(quotation.party_name, quotation.company)
 	if not is_paid_later(payment_mode) or bypasses_credit_limit(quotation.party_name, quotation.company):
 		return
 	check_credit_limit(quotation.party_name, quotation.company, extra_amount=flt(quotation.base_grand_total))
+
+
+def ask_if_frozen_or_disabled(customer: str, company: str) -> None:
+	"""ERPNext's own rule, called as the installed ERPNext takes it: Frappe 16 names the company first (its role
+	for frozen entries is set per company). To simplify when the fleet runs Frappe 16."""
+	if "company" in inspect.signature(validate_party_frozen_disabled).parameters:
+		validate_party_frozen_disabled(company, "Customer", customer)
+	else:
+		validate_party_frozen_disabled("Customer", customer)
 
 
 def is_paid_later(payment_mode: str) -> bool:

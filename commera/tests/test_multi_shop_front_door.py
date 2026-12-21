@@ -191,6 +191,15 @@ class TestTheStandingOfTheBuyer(offline_tests.OfflineCase):
 		frappe.db.set_single_value("Accounts Settings", fieldname, value)
 		self.addCleanup(frappe.db.set_single_value, "Accounts Settings", fieldname, before)
 
+	def let_only_accounts_managers_order_for_a_frozen_customer(self) -> None:
+		"""Frappe 15 keeps that role in Accounts Settings, Frappe 16 on the company."""
+		if frappe.get_meta("Accounts Settings").has_field("frozen_accounts_modifier"):
+			return self.accounts_setting("frozen_accounts_modifier", "Accounts Manager")
+		field = "role_allowed_for_frozen_entries"
+		before = frappe.db.get_value("Company", hooks.COMPANY, field)
+		frappe.db.set_value("Company", hooks.COMPANY, field, "Accounts Manager")
+		self.addCleanup(frappe.db.set_value, "Company", hooks.COMPANY, field, before)
+
 	def assert_no_order(self, method: str) -> None:
 		frappe.set_user(self.shopper)
 		with self.assertRaises(frappe.ValidationError):
@@ -200,7 +209,7 @@ class TestTheStandingOfTheBuyer(offline_tests.OfflineCase):
 		self.assertEqual(self.submitted_sales_orders(self.quotation.name), [])
 
 	def test_a_frozen_customer_cannot_order(self):
-		self.accounts_setting("frozen_accounts_modifier", "Accounts Manager")
+		self.let_only_accounts_managers_order_for_a_frozen_customer()
 		frappe.db.set_value("Customer", self.customer, "is_frozen", 1)
 		self.assert_no_order(offline_tests.TRANSFER)
 
