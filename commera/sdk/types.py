@@ -174,9 +174,9 @@ class ShopperOrder(TypedDict):
 
 class ShopperOrderDetail(ShopperOrder):
 	access: str
-	# //// Neoffice — how a transfer or account order is paid (commera_b2b/offline.py).
-	payment_instructions: NotRequired[str]
-	payment_slip_url: NotRequired[str]
+	# //// Neoffice — how a transfer or account order is paid (commera_b2b/offline.py), None otherwise.
+	payment_instructions: str | None
+	payment_slip_url: str | None
 
 
 class Order(ShopperOrder):

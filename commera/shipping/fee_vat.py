@@ -61,6 +61,12 @@ def split_quote_fee_row(quotation, row: dict) -> list[dict]:
 	return [{**row, "tax_amount": net}, *vat_rows]
 
 
+def is_fee_vat_row(row) -> bool:
+	"""A VAT row split off a fee names its VAT account; a fee merely booked on such an account does not."""
+	account = row.get("account_head")
+	return is_vat_account(account) and f" - {get_account_label(account)}" in cstr(row.get("description"))
+
+
 def is_vat_account(account: str | None) -> bool:
 	return bool(account) and frappe.get_cached_value("Account", account, "account_type") == "Tax"
 

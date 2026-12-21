@@ -372,11 +372,11 @@ class TestTheCustomersOfficeOrders(IntegrationTestCase):
 
 	def test_an_order_on_hold_says_so_in_the_buyer_s_language(self):
 		frappe.db.set_value("Sales Order", self.order, {"owner": self.shopper, "status": "On Hold"})
-		self.addCleanup(setattr, frappe.local, "lang", frappe.local.lang)
 		frappe.set_user(self.shopper)
-		frappe.local.lang = "fr"
 
-		self.assertEqual(account.get_order(self.order)["stage"]["label"], "En attente")
+		# The word is ERPNext's to translate: what is ours is that the status goes through the translator.
+		with patch("commera.orders.lifecycle._", side_effect=lambda text, *args, **kwargs: f"[{text}]"):
+			self.assertEqual(account.get_order(self.order)["stage"]["label"], "[On Hold]")
 
 	def test_it_is_read_only(self):
 		frappe.set_user(self.shopper)

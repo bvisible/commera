@@ -79,11 +79,10 @@ def get_payment_detail(method: str) -> str:
 
 def get_payment_help(sales_order: str, method: str | None) -> dict:
 	"""What the buyer of a transfer or account order reads: how to pay it, and the payment slip once due."""
-	if method not in (TRANSFER, ACCOUNT):
-		return {}
-	help_ = {"payment_instructions": get_payment_detail(method)}
-	if slip := get_order_to_pay_url(frappe.get_doc("Sales Order", sales_order)):
-		help_["payment_slip_url"] = slip
+	help_ = {"payment_instructions": None, "payment_slip_url": None}
+	if method in (TRANSFER, ACCOUNT):
+		help_["payment_instructions"] = get_payment_detail(method)
+		help_["payment_slip_url"] = get_order_to_pay_url(frappe.get_doc("Sales Order", sales_order)) or None
 	return help_
 
 
