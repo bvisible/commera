@@ -6,7 +6,7 @@ from frappe import _
 
 import commera
 from commera import dormant, telemetry  # //// Neoffice — `dormant` for the Nora entry's flag
-from commera.api.admin.home import PUBLISH_ROLE
+from commera.api.admin.home import PUBLISH_ROLES  # //// Neoffice
 from commera.api.admin.language import get_dashboard_language
 from commera.api.admin.orders import get_reporting_currency_symbol
 from commera.api.permission import has_app_permission
@@ -109,7 +109,7 @@ def get_boot():
 			# The sidebar header draws it on first paint; fetched after mount, it pushed the title up 8px.
 			"store_name": frappe.get_cached_doc("Commera Settings").store_name or "",
 			# Home draws its publish button before its own read lands, so who may publish rides along.
-			"can_publish": PUBLISH_ROLE in frappe.get_roles(),
+			"can_publish": bool(set(PUBLISH_ROLES) & set(frappe.get_roles())),  # //// Neoffice
 			# The theme editors preview every configured language, unpublished ones included.
 			"storefront_languages": [
 				language.as_dict() for language in StorefrontLanguages.load().configured

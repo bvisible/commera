@@ -15,6 +15,7 @@ from commera.commera_ecommerce.doctype.shop_web_page.default_pages import add_de
 from commera.core import latest_committed_reads
 from commera.migrate import create_payment_modes
 from commera.product_collections import add_first_collection, add_store_collections_parent
+from commera.roles import SHOP_OWNER_ROLES  # //// Neoffice
 from commera.store_options import add_store_options
 from commera.webshop_migration import get_webshop_warehouse
 
@@ -54,10 +55,10 @@ FISCAL_YEAR_START_MONTHS = {
 
 
 def is_onboarding_pending(user: str | None = None) -> bool:
-	"""Only a System Manager can run setup, so only they are sent to onboarding."""
+	"""Only who runs the shop is sent to onboarding."""  # //// Neoffice
 	if frappe.db.get_single_value(SETTINGS_DOCTYPE, "onboarding_completed"):
 		return False
-	return "System Manager" in frappe.get_roles(user)
+	return bool(set(SHOP_OWNER_ROLES) & set(frappe.get_roles(user)))  # //// Neoffice
 
 
 def redirect_from_desk_before_setup(context):

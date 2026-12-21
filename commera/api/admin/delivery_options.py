@@ -14,7 +14,7 @@ from commera.api.admin.shipping_rates import (
 	remove_option_bands,
 	save_rule_row,
 )
-from commera.roles import COMMERA_ADMIN  # //// Neoffice
+from commera.roles import COMMERA_ADMIN, SHOP_OWNER_ROLES  # //// Neoffice
 from commera.shipping.fee_vat import get_fee_vat_gap  # //// Neoffice
 from commera.shipping.providers import find_offline_profile, get_enabled_profiles, is_offline_provider
 from commera.utils import get_store_currency
@@ -51,9 +51,8 @@ def build_options() -> list[dict]:
 
 
 def build_screen() -> dict:
-	# //// Neoffice — the shop's own admin reads this screen and writes none of it (every write below stays with the
-	# system manager); upstream refuses the whole screen to anyone else
-	read_only = "System Manager" not in frappe.get_roles()
+	# //// Neoffice — who runs the shop reads and writes this screen; upstream keeps it to the System Manager
+	read_only = not set(SHOP_OWNER_ROLES) & set(frappe.get_roles())
 	if not read_only:
 		frappe.has_permission(SERVICE_DOCTYPE, ptype="read", throw=True)
 
@@ -87,7 +86,7 @@ def get_delivery_options() -> dict:
 def save_delivery_option(name: str | None = None, values: dict | str | None = None) -> dict:
 	"""Create a delivery option, or edit one; a blank `name` creates. Returns the refreshed screen.
 	The title is fixed on edit: Sales Order.custom_delivery_option stores the title string, not a link."""
-	frappe.only_for("System Manager")
+	frappe.only_for(SHOP_OWNER_ROLES)  # //// Neoffice — the shop's admin too
 	frappe.has_permission(SERVICE_DOCTYPE, ptype="write", throw=True)
 
 	values = frappe.parse_json(values) if values else {}
@@ -124,7 +123,7 @@ def save_delivery_option(name: str | None = None, values: dict | str | None = No
 @frappe.whitelist(methods=["POST"])
 def toggle_delivery_option(name: str, enabled: int | str) -> dict:
 	"""Offer a delivery option at checkout, or stop offering it. Returns the refreshed screen."""
-	frappe.only_for("System Manager")
+	frappe.only_for(SHOP_OWNER_ROLES)  # //// Neoffice — the shop's admin too
 	frappe.has_permission(SERVICE_DOCTYPE, ptype="write", throw=True)
 
 	# Saved as a Document, never db_set: on_update is what clears the cached list checkout quotes from,
@@ -138,7 +137,7 @@ def toggle_delivery_option(name: str, enabled: int | str) -> dict:
 
 @frappe.whitelist(methods=["POST"])
 def delete_delivery_option(name: str) -> dict:
-	frappe.only_for("System Manager")
+	frappe.only_for(SHOP_OWNER_ROLES)  # //// Neoffice — the shop's admin too
 	frappe.has_permission(SERVICE_DOCTYPE, ptype="delete", throw=True)
 
 	remove_option_bands(cstr(name))
@@ -148,7 +147,7 @@ def delete_delivery_option(name: str) -> dict:
 
 @frappe.whitelist(methods=["POST"])
 def save_shipping_rule_row(name: str | None = None, values: dict | str | None = None) -> dict:
-	frappe.only_for("System Manager")
+	frappe.only_for(SHOP_OWNER_ROLES)  # //// Neoffice — the shop's admin too
 
 	save_rule_row(cstr(name) or None, frappe.parse_json(values) if values else {})
 	return build_screen()
@@ -156,7 +155,7 @@ def save_shipping_rule_row(name: str | None = None, values: dict | str | None = 
 
 @frappe.whitelist(methods=["POST"])
 def delete_shipping_rule_row(name: str) -> dict:
-	frappe.only_for("System Manager")
+	frappe.only_for(SHOP_OWNER_ROLES)  # //// Neoffice — the shop's admin too
 
 	delete_rule_row(cstr(name))
 	return build_screen()

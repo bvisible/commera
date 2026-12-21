@@ -5,6 +5,9 @@ from frappe.permissions import reset_perms, setup_custom_perms
 
 COMMERA_ADMIN = "Commera Admin"
 COMMERA_USER = "Commera User"
+# //// Neoffice — who runs the shop. Upstream reserves publishing, the store setup and several writes to the System
+# //// Manager, a role no client holds: the shop's own admin does them (21.12.2026).
+SHOP_OWNER_ROLES = ("System Manager", COMMERA_ADMIN)
 AUTOMATION_DOCTYPES = (
 	"Automation Flow",
 	"Automation Run",
@@ -121,6 +124,13 @@ def has_app_permission(user: str | None = None) -> bool:
 
 def is_commera_admin(user: str | None = None) -> bool:
 	return bool({COMMERA_ADMIN, "System Manager"} & set(frappe.get_roles(user)))
+
+
+def require_theme_creator():
+	# //// Neoffice — the shop's admin holds no right to write a Shop Theme: over the API that right also builds a
+	# //// DocType and moves theme folders. It creates its themes through the two actions that ask this.
+	if COMMERA_ADMIN not in frappe.get_roles():
+		frappe.has_permission("Shop Theme", ptype="create", throw=True)
 
 
 def is_commera_user_only(user: str | None = None) -> bool:

@@ -21,6 +21,7 @@ from commera.plugins.registry import (
 	passes_condition,
 	resolve_record_plugins,
 )
+from commera.roles import SHOP_OWNER_ROLES  # //// Neoffice
 
 RECORD_ACTION_PLACES = frozenset(
 	place for place, spec in PLACES.items() if spec["doctype"] and "method" in spec["fields"]
@@ -30,7 +31,7 @@ COMMAND_PLACES = frozenset({"commands"})
 
 @frappe.whitelist()
 def get_plugins() -> list[dict]:
-	frappe.only_for("System Manager")
+	frappe.only_for(SHOP_OWNER_ROLES)  # //// Neoffice — the shop's admin too
 
 	registry = get_registry()
 	failed_deliveries = get_failed_delivery_counts()
@@ -57,13 +58,13 @@ def get_plugins() -> list[dict]:
 
 @frappe.whitelist(methods=["POST"])
 def set_storefront_enabled(app: str, enabled: bool) -> None:
-	frappe.only_for("System Manager")
+	frappe.only_for(SHOP_OWNER_ROLES)  # //// Neoffice — the shop's admin too
 	storefront_plugins.set_storefront_enabled(app, enabled)
 
 
 @frappe.whitelist()
 def get_plugin_deliveries(app: str, status: str | None = None, start: int = 0, page_length: int = 20) -> dict:
-	frappe.only_for("System Manager")
+	frappe.only_for(SHOP_OWNER_ROLES)  # //// Neoffice — the shop's admin too
 
 	delivery = frappe.qb.DocType("Commera Event Delivery")
 	criterion = delivery.app == app

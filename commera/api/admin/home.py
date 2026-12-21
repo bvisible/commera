@@ -11,7 +11,7 @@ from commera.api.admin.shipping_rates import get_rule_rows
 from commera.builder_themes.pages import get_home_page_preview
 from commera.commera_payment_gateways.connectors import get_connector_class, get_connector_doctypes
 from commera.onboarding import is_gst_setup_failed
-from commera.roles import COMMERA_ADMIN
+from commera.roles import SHOP_OWNER_ROLES  # //// Neoffice
 from commera.shipping.providers import get_enabled_profiles, is_offline_provider
 from commera.shop_themes.doctype.shop_theme.shop_theme import (
 	BUILDER_THEME_TYPE,
@@ -23,7 +23,7 @@ from commera.storefront_access import SETTINGS_DOCTYPE, get_store_name
 from commera.taxes.regional import india
 from commera.utils import get_store_company
 
-PUBLISH_ROLE = "System Manager"
+PUBLISH_ROLES = SHOP_OWNER_ROLES  # //// Neoffice — upstream: the System Manager alone
 
 
 def has_published_product() -> bool:
@@ -99,13 +99,13 @@ def get_store_preview(theme: str | None) -> dict:
 
 @frappe.whitelist(methods=["GET"])
 def get_home():
-	frappe.only_for((COMMERA_ADMIN, PUBLISH_ROLE))
+	frappe.only_for(SHOP_OWNER_ROLES)  # //// Neoffice
 
 	settings = frappe.get_cached_doc(SETTINGS_DOCTYPE)
 	theme = resolve_active_theme()
 	return {
 		"published": bool(settings.storefront_published),
-		"can_publish": PUBLISH_ROLE in frappe.get_roles(),
+		"can_publish": bool(set(PUBLISH_ROLES) & set(frappe.get_roles())),  # //// Neoffice
 		"store_name": get_store_name(),
 		"store_category": settings.store_category,
 		"country": frappe.get_cached_value("System Settings", "System Settings", "country"),
@@ -128,7 +128,7 @@ def get_home():
 
 @frappe.whitelist(methods=["POST"])
 def set_storefront_published(published: int | str):
-	frappe.only_for(PUBLISH_ROLE)
+	frappe.only_for(PUBLISH_ROLES)  # //// Neoffice
 
 	was_published = cint(frappe.db.get_single_value(SETTINGS_DOCTYPE, "storefront_published"))
 	frappe.db.set_single_value(SETTINGS_DOCTYPE, "storefront_published", cint(published))

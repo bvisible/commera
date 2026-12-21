@@ -9,6 +9,7 @@ from commera import telemetry
 from commera.api.admin.theme import activate_theme
 from commera.builder_themes import editor, recipes
 from commera.builder_themes.theme import create_builder_theme
+from commera.roles import COMMERA_ADMIN, require_theme_creator  # //// Neoffice
 
 
 @frappe.whitelist()
@@ -30,7 +31,9 @@ def get_theme_access():
 	"""Whether the Store themes view shows for this user, and whether it offers New theme."""
 	return {
 		"can_read": bool(frappe.has_permission("Shop Theme", ptype="read")),
-		"can_create": bool(frappe.has_permission("Shop Theme", ptype="create")),
+		# //// Neoffice — the shop's admin creates a theme without the right to write one
+		"can_create": COMMERA_ADMIN in frappe.get_roles()
+		or bool(frappe.has_permission("Shop Theme", ptype="create")),
 	}
 
 
@@ -49,7 +52,7 @@ def get_theme(theme: str):
 @frappe.whitelist(methods=["POST"])
 def create_theme(theme_name: str):
 	"""A new Builder theme with three empty pages. Returns it as the Store themes view shows it."""
-	frappe.has_permission("Shop Theme", ptype="create", throw=True)
+	require_theme_creator()  # //// Neoffice
 	return editor.get_theme(create_builder_theme(theme_name.strip()).name)
 
 

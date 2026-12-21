@@ -7,6 +7,8 @@ from frappe.utils import get_html_for_route, now_datetime, set_request
 
 from commera import storefront_plugins
 from commera.api.admin.plugins import set_storefront_enabled
+from commera.roles import COMMERA_ADMIN  # //// Neoffice
+from commera.tests.test_admin_markets import make_user  # //// Neoffice
 from commera.tests.test_localization import use_storefront_languages
 
 BANNER = "commera/tests/storefront_plugin_templates/banner.html"
@@ -105,7 +107,16 @@ class TestStorefrontPlugins(IntegrationTestCase):
 		with self.assertRaises(frappe.ValidationError):
 			set_storefront_enabled(app="frappe", enabled=True)
 
-	def test_only_a_system_manager_turns_the_switch(self):
+	# //// Neoffice — the shop's admin turns it too (upstream: the System Manager alone)
+	def test_the_shop_admin_turns_the_switch(self):
+		self.declare_full_plugin()
+		self.addCleanup(frappe.set_user, "Administrator")
+		frappe.set_user(make_user(COMMERA_ADMIN))
+
+		set_storefront_enabled(app="commera", enabled=False)
+		self.assertEqual(storefront_plugins.get_storefront_switches()["commera"], False)
+
+	def test_a_visitor_never_turns_the_switch(self):  # //// Neoffice
 		self.declare_full_plugin()
 		frappe.set_user("Guest")
 		self.addCleanup(frappe.set_user, "Administrator")

@@ -23,7 +23,8 @@ class ThemeLayout(Document):
 
 	@frappe.whitelist()
 	def publish(self):
-		frappe.only_for(("Website Manager", "System Manager"))
+		# //// Neoffice — the shop's admin publishes its own pages too
+		frappe.only_for(("Website Manager", "System Manager", "Commera Admin"))
 		if not self.draft_layout:
 			frappe.throw(_("There is no draft to publish."))
 		# The draft's source hashes go live with it, replacing the live ones and any translation overlay.

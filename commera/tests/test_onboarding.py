@@ -12,7 +12,7 @@ from commera.commera_ecommerce.doctype.shop_web_page.default_pages import DEFAUL
 from commera.commera_ecommerce.doctype.shop_web_page.shop_web_page import DOCTYPE
 from commera.install import SALE_PRICE_LIST, TEST_ABBR, TEST_COMPANY
 from commera.migrate import set_default_app
-from commera.roles import COMMERA_ADMIN
+from commera.roles import COMMERA_ADMIN, COMMERA_USER  # //// Neoffice
 from commera.shop_pages_move import LEGAL, has_site_editor  # //// Neoffice
 from commera.taxes.regional import india
 from commera.tests.test_discount_codes import run_in_another_request
@@ -517,8 +517,9 @@ class OnboardingAccessTestCase(IntegrationTestCase):
 			user.add_roles(role)
 		return email
 
-	def test_store_admin_without_system_manager_is_refused(self):
-		frappe.set_user(self.store_admin)
+	# //// Neoffice — the shop's admin goes through the setup (upstream: the System Manager alone), a shop user never
+	def test_a_shop_user_is_refused_the_setup(self):
+		frappe.set_user(self.make_user("zz-onboarding-user@example.com", COMMERA_USER))
 		calls = (
 			onboarding_api.get_onboarding,
 			onboarding_api.get_setup_status,
@@ -527,18 +528,22 @@ class OnboardingAccessTestCase(IntegrationTestCase):
 			lambda: onboarding_api.start_store_setup(**STORE),
 			lambda: onboarding_api.save_brand(brand_logo=""),
 		)
+		# //// Neoffice — asked as a live site asks it: upstream's only_for lets everyone through under tests
 		for call in calls:
-			with self.subTest(call=call), self.assertRaises(frappe.PermissionError):
-				call()
+			with self.subTest(call=call), patch.dict(frappe.local.flags, {"in_test": False}):
+				with self.assertRaises(frappe.PermissionError):
+					call()
 
-	def test_boot_flags_pending_onboarding_for_system_manager_only(self):
-		frappe.set_user(self.owner)
-		self.assertTrue(get_boot().onboarding_pending)
+	# //// Neoffice — who runs the shop is sent to the setup: its admin as well as the System Manager
+	def test_boot_flags_pending_onboarding_for_who_runs_the_shop(self):
+		for user in (self.owner, self.store_admin):
+			frappe.set_user(user)
+			self.assertTrue(get_boot().onboarding_pending)
 
-		frappe.set_user(self.store_admin)
+		# //// Neoffice — a shop user does not run the shop, its admin finishes the setup
+		frappe.set_user(self.make_user("zz-onboarding-user@example.com", COMMERA_USER))
 		self.assertFalse(get_boot().onboarding_pending)
-
-		frappe.set_user(self.owner)
+		frappe.set_user(self.store_admin)
 		onboarding_api.complete_onboarding()
 		self.assertFalse(get_boot().onboarding_pending)
 

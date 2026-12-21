@@ -1,7 +1,8 @@
 # Copyright (c) 2026, company@bwhstudios.com and contributors
 # For license information, please see license.txt
 
-"""Analytics Settings read/write (System Manager only), plus the Revenue/Inventory/Storefront reports.
+# //// Neoffice — upstream: the System Manager only
+"""Analytics Settings read/write (who runs the shop), plus the Revenue/Inventory/Storefront reports.
 The reports reuse analytics_dashboard's session/conversion and is_webshop_order (drafts count) definitions."""
 
 import frappe
@@ -34,7 +35,7 @@ from commera.analytics.queries import (
 from commera.api.admin.settings import coerce_field_value
 from commera.catalog.pricing import get_default_rates, get_item_templates_by_item_code
 from commera.discounts.allocations import get_allocations
-from commera.roles import COMMERA_ADMIN
+from commera.roles import COMMERA_ADMIN, SHOP_OWNER_ROLES  # //// Neoffice
 from commera.store_config import get_store_currency
 from commera.webshop_catalog.stock import get_shop_bins, get_store_warehouses  # //// Neoffice
 
@@ -58,7 +59,7 @@ TOP_DISCOUNTS_LIMIT = 5
 
 
 def get_analytics_settings_doc():
-	frappe.only_for("System Manager")
+	frappe.only_for(SHOP_OWNER_ROLES)  # //// Neoffice — the shop's admin too
 	return frappe.get_cached_doc(ANALYTICS_SETTINGS_DOCTYPE)
 
 
@@ -110,7 +111,7 @@ def apply_custom_tracking_scripts(settings, rows):
 
 @frappe.whitelist(methods=["POST"])
 def save_analytics_settings(**kwargs):
-	frappe.only_for("System Manager")
+	frappe.only_for(SHOP_OWNER_ROLES)  # //// Neoffice — the shop's admin too
 
 	meta = frappe.get_meta(ANALYTICS_SETTINGS_DOCTYPE)
 	settings = frappe.get_doc(ANALYTICS_SETTINGS_DOCTYPE)

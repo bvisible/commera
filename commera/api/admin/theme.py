@@ -19,6 +19,7 @@ from commera.builder_themes.pages import (
 from commera.builder_themes.theme import create_builder_theme as create_theme_in_builder
 from commera.commera_ecommerce.doctype.commera_menu.commera_menu import MENU_DOCTYPE, SLOT_FIELDS
 from commera.commera_ecommerce.doctype.commera_menu.site_menus import site_menus  # //// Neoffice
+from commera.roles import require_theme_creator  # //// Neoffice
 from commera.shop_themes.doctype.shop_theme.shop_theme import (
 	BASE_THEME,
 	BUILDER_THEME_TYPE,
@@ -147,7 +148,7 @@ def activate_theme(theme: str):
 @frappe.whitelist(methods=["POST"])
 def create_builder_theme(theme_name: str):
 	"""A new theme designed in Frappe Builder: three empty pages. Returns the editor URL of its home page."""
-	frappe.has_permission("Shop Theme", ptype="create", throw=True)
+	require_theme_creator()  # //// Neoffice
 	theme = create_theme_in_builder(theme_name.strip())
 	return {"theme": theme.name, "editor_url": get_builder_editor_url(theme.name)}
 

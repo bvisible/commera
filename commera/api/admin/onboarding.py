@@ -6,12 +6,13 @@ from frappe.utils.data import cint, cstr
 
 from commera import onboarding, telemetry
 from commera.api.admin.settings import read_branding_fields, write_branding_fields
+from commera.roles import SHOP_OWNER_ROLES  # //// Neoffice
 from commera.taxes.regional import india
 from commera.utils import get_store_company
 from commera.webshop_migration import get_webshop_store_defaults
 
 SETTINGS_DOCTYPE = "Commera Settings"
-ONBOARDING_ROLE = "System Manager"
+ONBOARDING_ROLES = SHOP_OWNER_ROLES  # //// Neoffice — upstream: the System Manager alone
 
 
 def get_charts_of_accounts(country: str | None) -> list[str]:
@@ -74,7 +75,7 @@ def is_existing_store() -> bool:
 @frappe.whitelist(methods=["GET"])
 def get_onboarding(time_zone: str | None = None):
 	"""Everything the onboarding screens prefill, defaulted from what Frappe Cloud stored at signup."""
-	frappe.only_for(ONBOARDING_ROLE)
+	frappe.only_for(ONBOARDING_ROLES)  # //// Neoffice
 
 	telemetry.capture("onboarding_started", interval="1d", on_commit=False)
 	system_settings = frappe.get_single("System Settings")
@@ -128,7 +129,7 @@ def get_store_locale(system_settings, browser_time_zone: str | None) -> tuple:
 @frappe.whitelist(methods=["GET"])
 def get_country_defaults(country: str):
 	"""What picking a country changes on the store step, so the screen never reads Frappe's geo data itself."""
-	frappe.only_for(ONBOARDING_ROLE)
+	frappe.only_for(ONBOARDING_ROLES)  # //// Neoffice
 	from frappe.geo.country_info import get_country_info
 
 	info = get_country_info(country) or {}
@@ -143,7 +144,7 @@ def get_country_defaults(country: str):
 @frappe.whitelist(methods=["POST"])
 def save_profile(full_name: str, password: str | None = None):
 	"""The session user's own name, and a password only when one is given."""
-	frappe.only_for(ONBOARDING_ROLE)
+	frappe.only_for(ONBOARDING_ROLES)  # //// Neoffice
 
 	full_name = cstr(full_name).strip()
 	if not full_name:
@@ -153,6 +154,9 @@ def save_profile(full_name: str, password: str | None = None):
 	first_name, _space, last_name = full_name.partition(" ")
 	user.first_name, user.last_name = first_name, last_name.strip()
 	if password:
+		# //// Neoffice — the shop's admin sets a first password here; replacing one asks the old one, on the account page.
+		if not onboarding.needs_password_setup():
+			frappe.only_for("System Manager")
 		# User.validate runs the site's password policy on new_password and hashes it on save.
 		user.new_password = password
 	user.save(ignore_permissions=True)
@@ -193,7 +197,7 @@ def start_store_setup(
 	gst_address: dict | str | None = None,
 ):
 	"""Save the store basics and queue the Frappe/ERPNext setup, once. A failed setup can be retried."""
-	frappe.only_for(ONBOARDING_ROLE)
+	frappe.only_for(ONBOARDING_ROLES)  # //// Neoffice
 
 	# A running job is left alone: rewriting the settings under it would make its own save stale.
 	status = onboarding.get_setup_status()
@@ -212,6 +216,10 @@ def start_store_setup(
 			)
 		capture_step_completed("store")
 		return status
+
+	# //// Neoffice — a first setup makes the whole ERP (company, chart of accounts, fiscal year), not the shop: it stays
+	# //// with the System Manager. A site of ours is always set up already, so the shop's admin never needs it.
+	frappe.only_for("System Manager")
 
 	chart_of_accounts = chart_of_accounts or onboarding.DEFAULT_CHART_OF_ACCOUNTS
 	start_month = cint(fiscal_year_start_month) or onboarding.get_fiscal_year_start_month(country)
@@ -248,7 +256,7 @@ def save_store_basics(store_name: str, store_category: str | None):
 
 @frappe.whitelist(methods=["GET"])
 def get_setup_status():
-	frappe.only_for(ONBOARDING_ROLE)
+	frappe.only_for(ONBOARDING_ROLES)  # //// Neoffice
 	status = onboarding.get_setup_status()
 	if status["status"] == "running":
 		status["stage"] = onboarding.get_setup_stage()
@@ -257,7 +265,7 @@ def get_setup_status():
 
 @frappe.whitelist(methods=["POST"])
 def save_brand(brand_logo: str | None = None):
-	frappe.only_for(ONBOARDING_ROLE)
+	frappe.only_for(ONBOARDING_ROLES)  # //// Neoffice
 
 	branding = write_branding_fields({"brand_logo": brand_logo} if brand_logo is not None else {})
 	return {"brand_logo": branding["brand_logo"]}
@@ -265,7 +273,7 @@ def save_brand(brand_logo: str | None = None):
 
 @frappe.whitelist(methods=["POST"])
 def complete_onboarding():
-	frappe.only_for(ONBOARDING_ROLE)
+	frappe.only_for(ONBOARDING_ROLES)  # //// Neoffice
 
 	frappe.db.set_single_value(SETTINGS_DOCTYPE, "onboarding_completed", 1)
 	onboarding.set_owner_default_app(frappe.session.user)

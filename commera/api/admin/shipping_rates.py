@@ -172,7 +172,9 @@ def save_rule_row(name: str | None, values: dict):
 		frappe.throw(_("Pick the service this row prices."))
 
 	rule = get_or_new_store_rule()
-	frappe.has_permission(RULE_DOCTYPE, ptype="create" if rule.is_new() else "write", doc=rule, throw=True)
+	# //// Neoffice — the shop's admin holds no right on ERPNext's Shipping Rule, which also names the account a charge
+	# //// is booked to. These three write the price steps of the store's own rule only, behind the endpoint's guard.
+	rule.flags.ignore_permissions = True
 
 	previous_service = find_rule_row(rule, name).shipping_service if name else shipping_service
 	shipping_amount = flt(values.get("shipping_amount"))
@@ -198,7 +200,7 @@ def delete_rule_row(name: str):
 		)
 
 	rule = frappe.get_doc(RULE_DOCTYPE, rule_name)
-	frappe.has_permission(RULE_DOCTYPE, ptype="write", doc=rule, throw=True)
+	rule.flags.ignore_permissions = True  # //// Neoffice — see save_rule_row
 	shipping_service = find_rule_row(rule, name).shipping_service
 	rebuild_service_bands(rule, {shipping_service: get_service_steps(rule, shipping_service, skip_row=name)})
 	rule.save()
@@ -212,6 +214,6 @@ def remove_option_bands(shipping_service: str):
 		return
 
 	rule = frappe.get_doc(RULE_DOCTYPE, rule_name)
-	frappe.has_permission(RULE_DOCTYPE, ptype="write", doc=rule, throw=True)
+	rule.flags.ignore_permissions = True  # //// Neoffice — see save_rule_row
 	rule.set("conditions", get_other_bands(rule, shipping_service))
 	rule.save()

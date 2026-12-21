@@ -97,27 +97,23 @@ class TestAdminDeliveryOptions(IntegrationTestCase):
 			screen = save_shipping_rule_row(values={"shipping_service": title, **step})
 		return screen
 
-	# //// Neoffice — the shop's own admin reads the delivery screen and changes none of it (writes stay with the
-	# system manager); `frappe.only_for` lets everyone through under tests, so it is asked as a live site asks it
-	def test_the_shop_admin_reads_the_screen_and_changes_nothing(self):
+	# //// Neoffice — the shop's own admin reads and changes this screen (the System Manager's alone upstream);
+	# //// `frappe.only_for` lets everyone through under tests, so it is asked as a live site asks it
+	def test_the_shop_admin_reads_the_screen_and_changes_it(self):
 		self.create_offline_option("_Test Shop Admin Reads")
 		row = find_rule_row(get_delivery_options(), "_Test Shop Admin Reads", 500)
 		admin = make_user("Commera Admin")
-
+		# //// Neoffice — the admin now changes what upstream let it read
+		step = {"shipping_service": "_Test Shop Admin Reads", "from_value": 500, "shipping_amount": 35}
 		with patch.dict(frappe.local.flags, {"in_test": False}), self.set_user(admin):
-			screen = get_delivery_options()
-			self.assertTrue(screen["read_only"])
-			self.assertTrue(find_option(screen, "_Test Shop Admin Reads"))
-			self.assertEqual(screen["offline_provider"], self.offline)
-			for write in (
-				lambda: save_delivery_option(values={"title": "_Test Shop Admin Writes"}),
-				lambda: toggle_delivery_option("_Test Shop Admin Reads", 0),
-				lambda: delete_delivery_option("_Test Shop Admin Reads"),
-				lambda: save_shipping_rule_row(name=row["name"], values={"shipping_amount": 1}),
-				lambda: delete_shipping_rule_row(row["name"]),
-			):
-				with self.assertRaises(frappe.PermissionError):
-					write()
+			self.assertFalse(get_delivery_options()["read_only"])
+			screen = save_shipping_rule_row(name=row["name"], values=step)
+			row = find_rule_row(screen, "_Test Shop Admin Reads", 500)
+			self.assertEqual(row["shipping_amount"], 35)
+			delete_shipping_rule_row(row["name"])
+			save_delivery_option(values={"title": "_Test Shop Admin Writes", "provider": self.offline})
+			toggle_delivery_option("_Test Shop Admin Writes", 0)
+			delete_delivery_option("_Test Shop Admin Writes")
 
 	def test_a_visitor_and_a_customer_read_no_delivery_screen(self):
 		for user in ("Guest", make_user()):

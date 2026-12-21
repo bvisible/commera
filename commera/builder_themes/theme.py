@@ -61,7 +61,7 @@ def create_builder_theme(theme_name: str) -> "frappe.Document":
 			],
 		}
 	)
-	theme.insert()
+	theme.insert(ignore_permissions=True)  # //// Neoffice — see create_folder
 	telemetry.capture("theme_created")
 	return theme
 
@@ -77,7 +77,10 @@ def get_parent_theme() -> str:
 def create_folder(theme_name: str) -> str:
 	if frappe.db.exists("Builder Project Folder", theme_name):
 		frappe.throw(_("Frappe Builder already has a folder named {0}").format(theme_name))
-	return frappe.get_doc({"doctype": "Builder Project Folder", "folder_name": theme_name}).insert().name
+	# //// Neoffice — the shop's admin holds no right on Builder: the folder and pages of a new theme are built here,
+	# //// from fixed content, behind the right to create a Shop Theme that both endpoints ask.
+	folder = frappe.get_doc({"doctype": "Builder Project Folder", "folder_name": theme_name})
+	return folder.insert(ignore_permissions=True).name
 
 
 def create_page(theme_name: str, folder: str, page_type: str) -> str:
@@ -92,4 +95,4 @@ def create_page(theme_name: str, folder: str, page_type: str) -> str:
 			"head_html": HEAD_HTML,
 		}
 	)
-	return page.insert().name
+	return page.insert(ignore_permissions=True).name  # //// Neoffice — see create_folder

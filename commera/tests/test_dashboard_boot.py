@@ -36,9 +36,14 @@ class TestDashboardBoot(IntegrationTestCase):
 	def test_a_system_manager_boots_able_to_publish(self):
 		self.assertTrue(self.get_boot().can_publish)
 
-	def test_a_commera_admin_who_is_not_a_system_manager_boots_unable_to_publish(self):
+	# //// Neoffice — the shop's admin publishes its shop (upstream: the System Manager alone), a shop user does not
+	def test_a_commera_admin_who_is_not_a_system_manager_boots_able_to_publish(self):
 		create_user(ADMIN_WITHOUT_PUBLISH, COMMERA_ADMIN)
-		self.assertFalse(self.get_boot(ADMIN_WITHOUT_PUBLISH).can_publish)
+		self.assertTrue(self.get_boot(ADMIN_WITHOUT_PUBLISH).can_publish)
+
+	def test_a_shop_user_boots_unable_to_publish(self):
+		create_user("boot-shop-user@example.com", "Commera User")
+		self.assertFalse(self.get_boot("boot-shop-user@example.com").can_publish)
 
 	def test_boot_names_the_signed_in_user(self):
 		self.assertEqual(self.get_boot().user, "Administrator")

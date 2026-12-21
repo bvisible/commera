@@ -60,6 +60,7 @@ Upstream asks Frappe 16; `version-15` runs on Frappe 15 through the shims of `co
 | `commera/commera_ecommerce/doctype/commera_content_translation/commera_content_translation.json` | The doctype is `Commera Content Translation` (upstream drops the prefix: a name another app takes on a site; renamed in b3e6b363). Its folder, class and every reader carry the new name. | A merge that brings upstream's `content_translation/` back, or a new reader of the unprefixed name, is renamed here. |
 | `commera/commera_ecommerce/doctype/commera_newsletter_confirmation/commera_newsletter_confirmation.json` | **Added file** (JSON takes no comment). A pending newsletter subscription: `code_hash` (SHA-256 of the code in the link of the mail), `email`, `expires_on`. The address joins the email group only when the link is opened (`sdk/shop.py` `confirm_newsletter_subscription`; 6e8255c7). | Upstream subscribes at once: keep ours. |
 | `commera/shipping/workspace/commera_shipping/commera_shipping.json`, `commera/shop_themes/workspace/commera_shop_themes/commera_shop_themes.json` | **Added files** (JSON takes no comment). Two of the Frappe 15 `Workspace` documents of the row above, named here one by one because the check matches a path, not a brace pattern. | Regenerate with `python3 commera/desk_workspaces.py`; never edit by hand. |
+| `commera/shop_themes/doctype/shop_theme/shop_theme.json`, `commera/shipping/doctype/shipping_service/shipping_service.json`, `commera/commera_ecommerce/doctype/analytics_settings/analytics_settings.json` | `Commera Admin` holds them (upstream: the System Manager): who runs the shop reads its themes and writes its delivery options and analytics settings. Shop Theme stays read only for it: a write right would let the API build a DocType and move theme folders. A site holding Custom DocPerm gets the same rights from `grant_commera_admin_shop_owner_actions`. | Keep the `Commera Admin` row. |
 
 ### Contracts (read by `fork_contracts.py`)
 
@@ -110,6 +111,14 @@ What the merges of 2026-12-18 and 2026-12-20 decided on purpose, and what the ne
 | `commera/www/commera.py` | present | `"can_use_flow": False` | Nora is the only assistant: upstream's Flow entry is never offered |
 | `commera/abandoned_checkout/tracker.py` | present | `save_point="abandoned_checkout_sweep"` | one cart that raises must not stop the sweep of the others |
 | `commera/abandoned_checkout/tracker.py` | present | `checkout\.flags\.ignore_links = True` | the cart of a deleted account must still leave the sweep's queue |
+| `commera/api/admin/analytics.py` | absent | `only_for\("System Manager"\)` | who runs the shop saves its analytics: no client holds System Manager |
+| `commera/api/admin/delivery_options.py` | absent | `only_for\("System Manager"\)` | who runs the shop sets its delivery options and their prices |
+| `commera/api/admin/plugins.py` | absent | `only_for\("System Manager"\)` | who runs the shop turns its plugins on and off |
+| `commera/api/admin/home.py` | present | `^PUBLISH_ROLES = SHOP_OWNER_ROLES` | who runs the shop opens and closes it |
+| `commera/api/admin/onboarding.py` | present | `^ONBOARDING_ROLES = SHOP_OWNER_ROLES` | who runs the shop goes through its setup |
+| `commera/api/admin/onboarding.py` | present | `frappe\.only_for\("System Manager"\)` | building the ERP and replacing a password stay with the System Manager |
+| `commera/shop_themes/doctype/theme_layout/theme_layout.py` | present | `"Commera Admin"` | who runs the shop publishes its own pages |
+| `commera/builder_themes/editor.py` | present | `if owner and \(page\.route or ""\)\.startswith\(f"\{ROUTE_PREFIX\}/"\)` | publishing a theme never reaches a page outside the themes' own route |
 | `commera/patches/move_collections_under_store_collections.py` | present | `if not get_root_of\("Item Group"\):` | before the setup wizard the store collections parent would become the root of the item groups |
 | `commera/tests/e2e_support.py` | present | `apply_site_type_defaults\("ecommerce"\)` | the E2E shop wears the site header: without the shop preset it shows no account nor cart |
 | `.github/scripts/run-server-tests.sh` | absent | `verbose=False` | version-16's compile_translations has no verbose argument |

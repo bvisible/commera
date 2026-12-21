@@ -8,10 +8,12 @@ from commera.builder_themes.pages import (
 	HOME,
 	PRODUCT_DETAIL,
 	PRODUCT_LISTING,
+	ROUTE_PREFIX,  # //// Neoffice
 	get_page_role,
 	get_theme_pages,
 )
 from commera.localization.urls import url
+from commera.roles import COMMERA_ADMIN  # //// Neoffice
 from commera.sdk import catalog
 from commera.sdk.format import image_url
 from commera.shop_themes.doctype.shop_theme.shop_theme import BUILDER_THEME_TYPE, resolve_active_theme
@@ -130,11 +132,17 @@ def get_storefront_path(page_type: str) -> str:
 def publish_theme(theme: str) -> dict:
 	"""Publish every page that has been designed. An empty page stays unpublished, so its route keeps
 	rendering from the parent theme instead of going blank."""
+	owner = COMMERA_ADMIN in frappe.get_roles()  # //// Neoffice — see below
 	labels = get_page_labels()
 	published, skipped = [], []
 	for page_type, page_name in get_theme_pages(theme).items():
 		page = frappe.get_doc("Builder Page", page_name)
-		page.check_permission("write")
+		# //// Neoffice — the shop's admin holds no right on Builder: a page under the themes' own route is published
+		# //// for it, any other page (the site's) still asks the Builder's right, as for everyone else.
+		if owner and (page.route or "").startswith(f"{ROUTE_PREFIX}/"):
+			page.flags.ignore_permissions = True
+		else:
+			page.check_permission("write")
 		if is_empty(page):
 			skipped.append(labels[page_type])
 			continue
