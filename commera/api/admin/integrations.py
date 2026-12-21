@@ -140,7 +140,8 @@ def describe_integration(integration):
 	description = {
 		"kind": integration["kind"],
 		"slug": integration["slug"],
-		"label": integration["label"],
+		# //// Neoffice — the modes with no secret are not brands: they are named in the reader's language.
+		"label": _(integration["label"]) if integration.get("offline") else integration["label"],
 		"blurb": integration.get("blurb"),
 		"settings_doctype": settings_doctype,
 		"available": is_available(integration),

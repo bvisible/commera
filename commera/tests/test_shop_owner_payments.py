@@ -56,6 +56,14 @@ class TestShopOwnerPayments(IntegrationTestCase):
 			self.assertTrue(cards[slug]["read_only"], slug)
 			self.assertEqual(cards[slug]["groups"], [])
 
+	def test_only_the_methods_without_a_secret_are_named_in_the_readers_language(self):
+		with patch("commera.api.admin.integrations._", lambda text, *args, **kwargs: f"<{text}>"):
+			with self.set_user(self.owner):
+				labels = {card["slug"]: card["label"] for card in get_payment_integrations()}
+
+		self.assertEqual(labels["on_account"], "<On Account>")
+		self.assertFalse(labels["stripe"].startswith("<"), labels["stripe"])
+
 	def test_the_owner_reserves_a_method_to_a_customer_group(self):
 		group = a_group_other_than(None)
 
