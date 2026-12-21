@@ -94,6 +94,10 @@ What the merges of 2026-12-18 and 2026-12-20 decided on purpose, and what the ne
 | `.github/scripts/prepare-pilot-bench.sh` | present | `github\.com/bvisible/builder\.git --branch version-15` | The CI and E2E benches carry OUR Builder fork: the shop's menus link to its `Site Menu` doctype (3401c4ad), which upstream Builder does not have, so `bench migrate` died on the menu patches ("DocType Site Menu not found") from 17.12.2026 on. |
 | `.github/scripts/prepare-pilot-bench.sh` | absent | `github\.com/frappe/builder\.git` | Same reason: a merge of upstream's script must not put `frappe/builder develop` back. |
 | `.github/scripts/ci-cache-keys.sh` | present | `fetch_sha bvisible/builder` | The bench cache must follow the Builder fork that the bench installs, or a push to it never rebuilds the bench. |
+| `.github/scripts/prepare-pilot-bench.sh` | absent | `(--frappe-branch\|--branch\|apps/frappe origin\|apps/erpnext origin) develop` | the fork's CI and E2E bench is Frappe 16, not upstream's develop (17): a merge must not put develop back |
+| `.github/scripts/prepare-pilot-bench.sh` | present | `pilot new frappe-bench --frappe-branch version-16` | same |
+| `.github/scripts/ci-cache-keys.sh` | present | `fetch_sha frappe/frappe .* version-16` | the cache key follows the branch the bench is built on |
+| `.github/workflows/e2e.yml` | present | `repository\.has_issues` | the fork has Issues off: without the guard the nightly report step fails |
 
 ### Build artifacts — mark the SOURCE, never the artifact
 

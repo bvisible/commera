@@ -21,8 +21,9 @@ fetch_sha() {
 tmp_dir="$(mktemp -d)"
 trap 'rm -rf "$tmp_dir"' EXIT
 
-fetch_sha frappe/frappe "$tmp_dir/frappe" &
-fetch_sha frappe/erpnext "$tmp_dir/erpnext" &
+# //// Neoffice — Frappe and ERPNext are read on version-16, the line the bench is built on (prepare-pilot-bench.sh).
+fetch_sha frappe/frappe "$tmp_dir/frappe" version-16 &
+fetch_sha frappe/erpnext "$tmp_dir/erpnext" version-16 &
 # //// Neoffice — the cache follows OUR Builder fork (see prepare-pilot-bench.sh), so a push to it rebuilds the bench.
 fetch_sha bvisible/builder "$tmp_dir/builder" version-15 &
 wait
@@ -63,8 +64,8 @@ site_hash="$(git ls-files -s -- "${site_paths[@]}" | sha256sum | cut -c1-12)"
 
 {
 	echo "frappe_sha=${frappe_sha}"
-	echo "bench_prefix=commera-bench-v2-${mode}-${os}-${arch}-py${py_ver}-"
-	echo "bench_key=commera-bench-v2-${mode}-${os}-${arch}-py${py_ver}-${upstream_hash}-${bench_hash}"
+	echo "bench_prefix=commera-bench-v3-${mode}-${os}-${arch}-py${py_ver}-"
+	echo "bench_key=commera-bench-v3-${mode}-${os}-${arch}-py${py_ver}-${upstream_hash}-${bench_hash}"
 	echo "site_prefix=commera-site-v1-${mode}-${os}-${arch}-py${py_ver}-"
 	echo "site_key=commera-site-v1-${mode}-${os}-${arch}-py${py_ver}-${upstream_hash}-${site_hash}"
 } >> "$GITHUB_OUTPUT"

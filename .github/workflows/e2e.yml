@@ -42,7 +42,9 @@ jobs:
     needs: gate
     if: needs.gate.outputs.run == 'true'
     runs-on: ubuntu-24.04-arm
-    timeout-minutes: 20
+    # //// Neoffice — upstream gives 20 minutes; a cold cache (new bench line, evicted caches) spends about half of it
+    # //// preparing the bench, the assets and the site, and the run was cancelled mid-test (21.12.2026).
+    timeout-minutes: 45
     name: E2E
     permissions:
       contents: read
@@ -302,6 +304,10 @@ jobs:
               return;
             }
             if (context.eventName !== 'schedule') return;
+            // //// Neoffice — Issues are off on the fork (our tracker is elsewhere): listing them answers 410, which
+            // //// turned a green nightly red at its report step.
+            const { data: repository } = await github.rest.repos.get({ ...context.repo });
+            if (!repository.has_issues) return;
 
             const title ='Nightly e2e is failing on develop';
             const { data: open } = await github.rest.issues.listForRepo(

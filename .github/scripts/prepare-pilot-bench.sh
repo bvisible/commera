@@ -23,9 +23,11 @@ elif [[ -x "$bench_dir/env/bin/python" && -d "$bench_dir/apps/commera" && -d "$b
 	old_pyproj="$(sha256sum apps/commera/pyproject.toml 2>/dev/null | awk '{print $1}' || true)"
 	# //// Neoffice — Builder's own dependencies can change with our fork's branch: reinstall it when its pyproject moved.
 	old_builder_pyproj="$(sha256sum apps/builder/pyproject.toml 2>/dev/null | awk '{print $1}' || true)"
-	update_repo apps/frappe origin develop &
+	# //// Neoffice — Frappe and ERPNext are pinned to version-16, the next line our fleet runs after 15; upstream follows
+	# //// develop (17), which none of our instances runs. See the note at `pilot new` below.
+	update_repo apps/frappe origin version-16 &
 	p1=$!
-	update_repo apps/erpnext origin develop &
+	update_repo apps/erpnext origin version-16 &
 	p2=$!
 	# //// Neoffice — our Builder fork, see the note at `pilot get-app` below.
 	update_repo apps/builder https://github.com/bvisible/builder.git version-15 &
@@ -52,7 +54,10 @@ else
 	[[ "${GITHUB_ACTIONS:-}" == "true" ]] && rm -rf "$HOME/pilot"
 	echo 'man-db man-db/auto-update boolean false' | sudo debconf-set-selections
 	curl -fsSL https://raw.githubusercontent.com/frappe/pilot/develop/install.sh | sh -s -- --ci
-	pilot new frappe-bench --frappe-branch develop --database mariadb
+	# //// Neoffice — upstream builds this bench on Frappe develop (17), where ERPNext no longer has Payment Gateway Account
+	# //// and where nothing of ours runs. The fork's bench is Frappe 16; the `Tests` workflow covers 15 and 16. Move it up
+	# //// when the fleet prepares 17.
+	pilot new frappe-bench --frappe-branch version-16 --database mariadb
 	pilot -b frappe-bench set-bench-config admin_allow_site_to_pilot_communication false
 	pilot -b frappe-bench set-bench-config mariadb_existing true
 	pilot -b frappe-bench set-bench-config mariadb_host 127.0.0.1
@@ -70,7 +75,8 @@ else
 
 	cd "$bench_dir"
 	git -C "$GITHUB_WORKSPACE" branch -f ci-head HEAD
-	CI=Yes pilot get-app https://github.com/frappe/erpnext.git --branch develop --skip-assets
+	# //// Neoffice — ERPNext follows the same line as Frappe, above.
+	CI=Yes pilot get-app https://github.com/frappe/erpnext.git --branch version-16 --skip-assets
 	CI=Yes pilot get-app "$GITHUB_WORKSPACE" --branch ci-head --skip-assets
 	# //// Neoffice — the bench carries OUR Builder (bvisible/builder, version-15), not frappe/builder develop: the fork's shop menus link to the
 	# //// Neoffice — Builder fork's `Site Menu` doctype (3401c4ad, 17.12.2026), which upstream Builder does not have, so `bench migrate` died on the menu
