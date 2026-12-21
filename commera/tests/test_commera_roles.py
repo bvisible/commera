@@ -321,7 +321,11 @@ class TestCommeraRoles(IntegrationTestCase):
 			setup_custom_perms(doctype)
 		sales_key = {"parent": "Sales Invoice", "role": COMMERA_ADMIN, "permlevel": 0}
 		# A shop installed before: the invoice row only reads, and the supplier order has no row for the role.
-		frappe.db.set_value("Custom DocPerm", sales_key, {"read": 1, "write": 0, "create": 0, "export": 1})
+		# //// Neoffice — "delete" too: add_commera_roles gives the shop owner the right to delete a draft invoice, and a shop
+		# installed before had none. The patch under test never touches it (the next patch does).
+		frappe.db.set_value(
+			"Custom DocPerm", sales_key, {"read": 1, "write": 0, "create": 0, "delete": 0, "export": 1}
+		)
 		frappe.db.delete("Custom DocPerm", {"parent": "Purchase Order", "role": COMMERA_ADMIN})
 		# //// Neoffice — a shop installed before has no row for the role on the account and the template
 		for doctype in SELECT_DOCTYPES:

@@ -5,12 +5,21 @@ visitor read none of its lists and write none of its records, and a discount the
 Seen on osiris on 20.12.2026 after the second whole merge of the upstream: every list and write answered 403 for the three,
 `delete_discount` answered a ValidationError for an unknown name before any permission check (the test uses a real one)."""
 
+import contextlib
+
 import frappe
 from frappe.core.doctype.user_permission.test_user_permission import create_user
 
 from commera.api.admin import catalog, customers, discounts, inventory, orders
 from commera.roles import COMMERA_ADMIN
 from commera.tests.test_discount_codes import DiscountCodeTestCase, as_role
+
+try:
+	import frappe.tests.roles  # noqa: F401  (the personas of our fork)
+
+	HAS_PERSONAS = True
+except ImportError:  # upstream Frappe: no personas, so the lane has no portal customer to play
+	HAS_PERSONAS = False
 
 COMMERA_USER_ALONE = "dashboard-refuses-commera-user@example.com"
 SHOP_OWNER = "dashboard-refuses-shop-owner@example.com"
@@ -20,6 +29,22 @@ LISTS = (
 	("discounts", lambda: discounts.get_discounts()),
 	("inventory", lambda: inventory.get_inventory()),
 )
+
+
+@contextlib.contextmanager
+def acting_as(user: str):
+	"""Act as `user`. Where Frappe has no personas (CI on upstream Frappe 16) `as_role` does nothing and the test
+	would run as Administrator, whom no check refuses: the session user is then switched by hand."""
+	if HAS_PERSONAS:
+		with as_role(user):
+			yield
+		return
+	previous = frappe.session.user
+	frappe.set_user(user)
+	try:
+		yield
+	finally:
+		frappe.set_user(previous)
 
 
 class TestTheDashboardRefusesTheOthers(DiscountCodeTestCase):
@@ -49,11 +74,15 @@ class TestTheDashboardRefusesTheOthers(DiscountCodeTestCase):
 			frappe.db.commit()
 
 	def players(self):
-		return (
-			("a Commera User alone", lambda: as_role(COMMERA_USER_ALONE)),
-			("a customer of the portal", lambda: as_role("portal_customer", customer=self.customer)),
-			("a visitor", lambda: as_role("Guest")),
-		)
+		players = [
+			("a Commera User alone", lambda: acting_as(COMMERA_USER_ALONE)),
+			("a visitor", lambda: acting_as("Guest")),
+		]
+		if HAS_PERSONAS:
+			players.insert(
+				1, ("a customer of the portal", lambda: as_role("portal_customer", customer=self.customer))
+			)
+		return players
 
 	def test_the_four_lists_are_refused(self):
 		for who, act in self.players():
@@ -81,7 +110,7 @@ class TestTheDashboardRefusesTheOthers(DiscountCodeTestCase):
 		"""The positive control: the same calls succeed for the shop's own owner, so the refusals above come from the
 		permissions and not from a method that refuses everyone."""
 		name = self.discount["name"]
-		with as_role(SHOP_OWNER):
+		with acting_as(SHOP_OWNER):
 			for list_name, read in LISTS:
 				with self.subTest(list=list_name):
 					self.assertIsNotNone(read())
