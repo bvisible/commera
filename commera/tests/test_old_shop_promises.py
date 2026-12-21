@@ -15,6 +15,7 @@ from commera.commera_b2b import terms
 from commera.commera_loyalty import ledger, orders, sales
 from commera.roles import COMMERA_ADMIN
 from commera.storefront_access import get_buying_closure
+from commera.tests import webshop_stand_ins
 from commera.tests.guest_gate_support import set_gate
 from commera.tests.test_admin_orders import ensure_fiscal_year
 from commera.tests.test_gift_cards import balance_of, make_card
@@ -93,6 +94,17 @@ class PromiseCase(IntegrationTestCase):
 		guest_gates.reset()
 
 
+class OldShopCase(PromiseCase):
+	"""A site that has the old shop's doctypes: a bench without its app (CI) gets the stand-ins."""
+
+	@classmethod
+	def setUpClass(cls):
+		super().setUpClass()
+		created = webshop_stand_ins.ensure()
+		frappe.db.commit()
+		cls.addClassCleanup(webshop_stand_ins.drop, created)
+
+
 class TestOnlinePurchaseSwitchedOff(PromiseCase):
 	"""A3: the theme's « online purchase » switch saves the webshop's `enabled`."""
 
@@ -140,7 +152,7 @@ class TestOnlinePurchaseSwitchedOff(PromiseCase):
 		self.assertIsNone(get_buying_closure())
 
 
-class TestTheReturnPeriodPromisedIsTheOneKept(PromiseCase):
+class TestTheReturnPeriodPromisedIsTheOneKept(OldShopCase):
 	"""A4: the product page read `custom_return_days`, a return request `return_period`."""
 
 	def settings(self):
@@ -379,7 +391,7 @@ class TestTheRemovedShopWritesNothing(PromiseCase):
 			self.assertEqual(follow.sync_product("ZZ-PROMISE-NONE"), {})
 
 
-class TestTheMigrationCarriesTheTermsOfSale(PromiseCase):
+class TestTheMigrationCarriesTheTermsOfSale(OldShopCase):
 	"""A5: the terms the old checkout asked the buyer to accept."""
 
 	def test_the_new_checkout_asks_for_them(self):

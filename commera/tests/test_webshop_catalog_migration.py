@@ -61,6 +61,10 @@ class MigrationCase(PreflightTestCase):
 		patcher = patch.object(frappe.db, "commit")
 		patcher.start()
 		self.addCleanup(patcher.stop)
+		# The stand-ins stand for an old shop whose app a bench may not carry (CI): it counts as installed.
+		installed = patch("commera.listed_addresses.is_webshop_installed", return_value=True)
+		installed.start()
+		self.addCleanup(installed.stop)
 		frappe.local.lang = "en"
 		self.template, self.variants = self.make_template()
 		self.plain = self.make_priced_plain_item()
