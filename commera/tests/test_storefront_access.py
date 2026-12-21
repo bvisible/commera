@@ -119,11 +119,17 @@ class TestStorefrontAccess(IntegrationTestCase):
 
 		capture.assert_called_once_with("storefront_published")
 
-	def test_a_commera_admin_reads_home_but_cannot_publish(self):
+	# //// Neoffice — upstream refused the Commera Admin here. No client holds System Manager, so nobody at a client
+	# //// could open the shop: who runs the shop opens and closes it.
+	def test_a_commera_admin_opens_and_closes_the_shop(self):
 		frappe.set_user(STORE_ADMIN)
 
-		self.assertFalse(get_home()["can_publish"])
-		self.assertRaises(frappe.PermissionError, set_storefront_published, 1)
+		# //// Neoffice — see above
+		self.assertTrue(get_home()["can_publish"])
+		set_storefront_published(1)
+		self.assertTrue(is_storefront_published())
+		set_storefront_published(0)
+		self.assertFalse(is_storefront_published())
 
 	def test_home_reports_every_setup_task(self):
 		self.assertEqual(set(get_home()["tasks"]), {"products", "payments", "shipping", "brand"})

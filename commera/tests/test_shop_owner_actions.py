@@ -182,7 +182,10 @@ class TestShopOwnerActions(IntegrationTestCase):
 			self.assertFalse(frappe.has_permission("Shop Theme", ptype="create"))
 
 		home = frappe.get_doc("Builder Page", get_theme_pages("Zz Owner Theme")[HOME])
-		home.draft_blocks = frappe.as_json([{"element": "div", "blockId": "root", "children": []}])
+		# A page holding only its body block counts as not designed and is skipped: give it a child.
+		home.draft_blocks = frappe.as_json(
+			[{"element": "div", "blockId": "root", "children": [{"element": "p", "blockId": "hello"}]}]
+		)
 		home.blocks = home.draft_blocks
 		home.save()
 		# Reading a theme publishes none of its pages: that stays with who may write them, or runs the shop.

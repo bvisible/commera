@@ -125,7 +125,9 @@ def build_bands(steps: list[dict], shipping_service: str) -> list[dict]:
 		frappe.throw(_("Two price steps start at the same order total."))
 
 	smallest_unit = 10 ** -(get_currency_precision() or 2)
-	for band, next_band in zip(bands, [*bands[1:], None], strict=True):
+	# //// Neoffice — a service left with no step has no band to close: upstream's strict zip raised here, so the
+	# //// last price of a service could not be deleted.
+	for band, next_band in zip(bands, [*bands[1:], None] if bands else [], strict=True):
 		band["to_value"] = flt(next_band["from_value"] - smallest_unit) if next_band else 0
 	return bands
 
