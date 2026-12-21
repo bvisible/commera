@@ -61,6 +61,7 @@ test('every ?new=1 target page opens its dialog from the query', () => {
   const pages = {
     '/collections': 'pages/Collections.vue',
     '/discounts': 'pages/Discounts.vue',
+    '/automations': 'pages/Automations.vue',
     '/attributes': 'pages/Attributes.vue',
     // //// Neoffice — its screen is left for the site editor
     '/storefront/theme': 'pages/storefront/Themes.vue',

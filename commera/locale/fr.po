@@ -26006,3 +26006,572 @@ msgstr "Ce client n’a plus accès aux prix de gros. Réapprouvez-le avant d’
 #, python-brace-format
 msgid "{0} of {1} products have no price on this list: wholesale buyers see “Price on request” and cannot order them."
 msgstr "{0} produits sur {1} n’ont aucun prix dans cette liste de prix : les grossistes voient « Prix sur demande » et ne peuvent pas les commander."
+
+#: dashboard/src/components/automations/automationView.js:106
+msgid "60-day customer win-back"
+msgstr "Reconquête client à 60 jours"
+
+#. Option for the 'Status' (Select) field in DocType 'Commera Abandoned
+#. Checkout'
+#: commera/commera_ecommerce/doctype/commera_abandoned_checkout/commera_abandoned_checkout.json:49
+msgid "Abandoned"
+msgstr "Abandonné"
+
+#: commera/onboarding.py:328
+msgid "All Warehouses"
+msgstr "Tous les entrepôts"
+
+#: dashboard/src/components/automations/automationView.js:118
+msgid "Auto-publish 5-star verified reviews"
+msgstr "Publier automatiquement les avis vérifiés à 5 étoiles"
+
+#. Option for the 'Icon' (Select) field in DocType 'Commera Trust Item'
+#: commera/commera_ecommerce/doctype/commera_trust_item/commera_trust_item.json:25
+msgid "Award"
+msgstr "Récompense"
+
+#: dashboard/src/components/automations/automationView.js:122
+msgid "B2B quote follow-up"
+msgstr "Relance de devis B2B"
+
+#: dashboard/src/components/automations/automationView.js:66
+msgid "Back-in-stock alert"
+msgstr "Alerte de retour en stock"
+
+#: commera/order_export.py:56
+msgid "Barcode"
+msgstr "Code-barres"
+
+#. Label of a Data field in DocType 'Mpesa Gateway Settings'
+#: commera/commera_payment_gateways/doctype/mpesa_gateway_settings/mpesa_gateway_settings.json:83
+msgid "Business Shortcode"
+msgstr "Shortcode commercial"
+
+#. Option for the 'Transaction Type' (Select) field in DocType 'Mpesa Gateway
+#. Settings'
+#: commera/commera_payment_gateways/doctype/mpesa_gateway_settings/mpesa_gateway_settings.json:96
+msgid "Buy Goods"
+msgstr "Achat de biens"
+
+#. Option for the 'Icon' (Select) field in DocType 'Commera Trust Item'
+#: commera/commera_ecommerce/doctype/commera_trust_item/commera_trust_item.json:25
+msgid "Check"
+msgstr "Coche"
+
+#. Option for the 'Icon' (Select) field in DocType 'Commera Trust Item'
+#: commera/commera_ecommerce/doctype/commera_trust_item/commera_trust_item.json:25
+msgid "Clock"
+msgstr "Horloge"
+
+#. Label of a Data field in DocType 'Mpesa Gateway Settings'
+#: commera/commera_payment_gateways/doctype/mpesa_gateway_settings/mpesa_gateway_settings.json:50
+msgid "Consumer Key"
+msgstr "Clé consommateur"
+
+#. Label of a Password field in DocType 'Mpesa Gateway Settings'
+#: commera/commera_payment_gateways/doctype/mpesa_gateway_settings/mpesa_gateway_settings.json:62
+msgid "Consumer Secret"
+msgstr "Secret consommateur"
+
+#: dashboard/src/components/automations/AutomationTemplateDialog.vue:149
+msgid "Could not load starter templates"
+msgstr "Impossible de charger les modèles de départ"
+
+#. Label of a shortcut in the Commera Discounts Workspace
+#: commera/discounts/workspace/commera_discounts/commera_discounts.json:40
+msgid "Coupon Code"
+msgstr "Code promo"
+
+#: dashboard/src/components/automations/AutomationTemplateDialog.vue:110
+#: dashboard/src/components/automations/AutomationTemplateDialog.vue:251
+msgid "Creating draft…"
+msgstr "Création du brouillon…"
+
+#. Option for the 'Icon' (Select) field in DocType 'Commera Trust Item'
+#: commera/commera_ecommerce/doctype/commera_trust_item/commera_trust_item.json:25
+msgid "Credit Card"
+msgstr "Carte de crédit"
+
+#: commera/automation/actions.py:506
+#, python-brace-format
+msgid "Customer Group {0} cannot be a parent group node."
+msgstr "Le groupe de clients {0} ne peut pas être un groupe parent."
+
+#: commera/automation/actions.py:414 commera/automation/actions.py:433
+#, python-brace-format
+msgid "Discount {0} must use the Code method."
+msgstr "La remise {0} doit utiliser la méthode par code."
+
+#: commera/commera_payment_gateways/late_payments.py:92
+#, python-brace-format
+msgid "Document: {0}"
+msgstr "Document : {0}"
+
+#: dashboard/src/components/automations/AutomationTemplateDialog.vue:68
+#, python-brace-format
+msgid "Draft \"{0}\" created"
+msgstr "Brouillon « {0} » créé"
+
+#: commera/abandoned_checkout/recovery.py:113
+msgid "Enter a valid email address."
+msgstr "Saisissez une adresse e-mail valide."
+
+#. Label of a Data field in DocType 'Commera Booking Request'
+#: commera/commera_ecommerce/doctype/commera_booking_request/commera_booking_request.json:6
+msgid "Fingerprint"
+msgstr "Empreinte"
+
+#: commera/automation/actions.py:449
+#, python-brace-format
+msgid "Generated code {0}"
+msgstr "Code généré {0}"
+
+#: dashboard/src/components/automations/automationView.js:115
+msgid "Get an email alert when a 1- or 2-star review arrives so you can respond fast."
+msgstr "Recevez une alerte par e-mail dès qu'un avis d'une ou deux étoiles arrive, pour répondre rapidement."
+
+#: dashboard/src/components/automations/automationView.js:111
+msgid "Get an email alert when a paid store order passes an editable amount threshold."
+msgstr "Recevez une alerte par e-mail lorsqu'une commande payée dépasse un seuil de montant modifiable."
+
+#. Option for the 'Icon' (Select) field in DocType 'Commera Trust Item'
+#: commera/commera_ecommerce/doctype/commera_trust_item/commera_trust_item.json:25
+msgid "Gift"
+msgstr "Cadeau"
+
+#: commera/order_export.py:86
+msgid "Grand Total"
+msgstr "Total général"
+
+#: commera/commera_ecommerce/page/ecommerce_analytics/ecommerce_analytics.js:975
+msgid "Guest"
+msgstr "Invité"
+
+#. Option for the 'Icon' (Select) field in DocType 'Commera Trust Item'
+#: commera/commera_ecommerce/doctype/commera_trust_item/commera_trust_item.json:25
+msgid "Heart"
+msgstr "Cœur"
+
+#: dashboard/src/components/automations/automationView.js:110
+msgid "High-value order alert"
+msgstr "Alerte de commande à montant élevé"
+
+#. Option for the 'Status' (Select) field in DocType 'Commera Abandoned
+#. Checkout'
+#: commera/commera_ecommerce/doctype/commera_abandoned_checkout/commera_abandoned_checkout.json:49
+msgid "In Progress"
+msgstr "En cours"
+
+#: dashboard/src/components/automations/AutomationRunsDialog.vue:126
+msgid "Loading run history"
+msgstr "Chargement de l'historique des exécutions"
+
+#: dashboard/src/components/automations/AutomationTemplateDialog.vue:118
+msgid "Loading starter templates"
+msgstr "Chargement des modèles de départ"
+
+#. Option for the 'Icon' (Select) field in DocType 'Commera Trust Item'
+#: commera/commera_ecommerce/doctype/commera_trust_item/commera_trust_item.json:25
+msgid "Lock"
+msgstr "Cadenas"
+
+#: dashboard/src/components/automations/automationView.js:114
+msgid "Low-rating review alert"
+msgstr "Alerte d'avis à faible note"
+
+#: commera/automation/actions.py:537
+#, python-brace-format
+msgid "Moved {0} to {1}"
+msgstr "{0} déplacé vers {1}"
+
+#: dashboard/src/components/automations/AutomationTemplateDialog.vue:270
+msgid "Need a custom automation?"
+msgstr "Besoin d'une automatisation sur mesure ?"
+
+#: commera/order_export.py:83
+msgid "Net Total"
+msgstr "Total net"
+
+#: dashboard/src/components/automations/AutomationTemplateDialog.vue:173
+msgid "No starter templates available"
+msgstr "Aucun modèle de départ disponible"
+
+#: dashboard/src/components/automations/AutomationTemplateDialog.vue:186
+msgid "No templates in this category"
+msgstr "Aucun modèle dans cette catégorie"
+
+#. Option for the 'Recovery Email Status' (Select) field in DocType 'Commera
+#. Abandoned Checkout'
+#: commera/commera_ecommerce/doctype/commera_abandoned_checkout/commera_abandoned_checkout.json:168
+msgid "Not Sent"
+msgstr "Non envoyé"
+
+#: commera/commera_payment_gateways/late_payments.py:89
+msgid "Not sent"
+msgstr "Non envoyé"
+
+#. Option for the 'Type' (Select) field in DocType 'Commera Product Block'
+#: commera/commera_ecommerce/doctype/commera_product_block/commera_product_block.json:14
+msgid "Offer"
+msgstr "Offre"
+
+#: dashboard/src/components/automations/automationView.js:82
+msgid "Operations"
+msgstr "Opérations"
+
+#: dashboard/src/components/automations/automationView.js:23
+msgid "Order paid"
+msgstr "Commande payée"
+
+#: dashboard/src/components/automations/automationView.js:20
+msgid "Order placed from abandoned checkout"
+msgstr "Commande passée depuis un paiement abandonné"
+
+#: dashboard/src/components/automations/automationView.js:27
+msgid "Order refunded"
+msgstr "Commande remboursée"
+
+#. Option for the 'Transaction Type' (Select) field in DocType 'Mpesa Gateway
+#. Settings'
+#: commera/commera_payment_gateways/doctype/mpesa_gateway_settings/mpesa_gateway_settings.json:96
+msgid "Pay Bill"
+msgstr "Paiement de facture"
+
+#: dashboard/src/components/automations/automationView.js:74
+msgid "Payment request"
+msgstr "Demande de paiement"
+
+#: commera/automation/actions.py:406
+msgid "Pick a Commera Discount."
+msgstr "Choisissez une remise Commera."
+
+#: commera/automation/actions.py:498
+msgid "Pick a Customer Group."
+msgstr "Choisissez un groupe de clients."
+
+#: dashboard/src/components/automations/AutomationTemplateDialog.vue:90
+msgid "Pick a starter template or start from scratch. Templates open as disabled drafts."
+msgstr "Choisissez un modèle de départ ou partez de zéro. Les modèles s'ouvrent en brouillons désactivés."
+
+#: commera/automation/actions.py:258
+msgid "Pick an email template."
+msgstr "Choisissez un modèle d'e-mail."
+
+#: dashboard/src/components/automations/automationView.js:102
+msgid "Post-delivery review request"
+msgstr "Demande d'avis après livraison"
+
+#. Label of a Attach Image field in DocType 'Commera Product Block'
+#: commera/commera_ecommerce/doctype/commera_product_block/commera_product_block.json:46
+msgid "Poster"
+msgstr "Affiche"
+
+#. Label of a shortcut in the Commera Discounts Workspace
+#: commera/discounts/workspace/commera_discounts/commera_discounts.json:34
+msgid "Pricing Rule"
+msgstr "Règle de prix"
+
+#: dashboard/src/components/automations/automationView.js:70
+msgid "Product variant"
+msgstr "Variante de produit"
+
+#: dashboard/src/components/automations/automationView.js:119
+msgid "Publish verified 5-star reviews automatically as soon as shoppers submit them."
+msgstr "Publiez automatiquement les avis vérifiés à 5 étoiles dès que les clients les envoient."
+
+#. Label of a Link field in DocType 'Commera Abandoned Checkout'
+#: commera/commera_ecommerce/doctype/commera_abandoned_checkout/commera_abandoned_checkout.json:89
+msgid "Quotation"
+msgstr "Devis"
+
+#: commera/webshop_catalog/fields.py:162
+msgid "Ranking"
+msgstr "Classement"
+
+#. Label of a Datetime field in DocType 'Commera Abandoned Checkout'
+#: commera/commera_ecommerce/doctype/commera_abandoned_checkout/commera_abandoned_checkout.json:204
+msgid "Recovered At"
+msgstr "Récupéré le"
+
+#. Label of a Section Break field in DocType 'Commera Abandoned Checkout'
+#: commera/commera_ecommerce/doctype/commera_abandoned_checkout/commera_abandoned_checkout.json:159
+msgid "Recovery"
+msgstr "Relance"
+
+#. Label of a Long Text field in DocType 'Commera Booking Request'
+#: commera/commera_ecommerce/doctype/commera_booking_request/commera_booking_request.json:7
+msgid "Result"
+msgstr "Résultat"
+
+#: dashboard/src/components/automations/automationView.js:81
+msgid "Retention"
+msgstr "Fidélisation"
+
+#: dashboard/src/components/automations/AutomationRunsDialog.vue:58
+#, python-brace-format
+msgid "Runs: {0}"
+msgstr "Exécutions : {0}"
+
+#. Label of a Link field in DocType 'Commera Discount Use'
+#: commera/discounts/doctype/commera_discount_use/commera_discount_use.json:48
+msgid "Sales Invoice"
+msgstr "Facture de vente"
+
+#: commera/templates/emails/commera_automation_email.html:16
+#, python-brace-format
+msgid "Sent by {0}."
+msgstr "Envoyé par {0}."
+
+#: commera/automation/actions.py:346
+#, python-brace-format
+msgid "Sent store email to {0}"
+msgstr "E-mail de la boutique envoyé à {0}"
+
+#. Option for the 'Icon' (Select) field in DocType 'Commera Trust Item'
+#: commera/commera_ecommerce/doctype/commera_trust_item/commera_trust_item.json:25
+msgid "Shield"
+msgstr "Bouclier"
+
+#: commera/shipping/shipping_rule.py:47
+msgid "Shipping Address does not have country, which is required for this Shipping Rule"
+msgstr "L'adresse de livraison n'a pas de pays, pourtant requis pour cette règle de livraison"
+
+#: commera/shipping/shipping_rule.py:51
+#, python-brace-format
+msgid "Shipping rule not applicable for country {0} in Shipping Address"
+msgstr "La règle de livraison ne s'applique pas au pays {0} dans l'adresse de livraison"
+
+#: commera/webshop_catalog/fields.py:87
+msgid "Short Description"
+msgstr "Description courte"
+
+#: dashboard/src/components/automations/AutomationTemplateDialog.vue:194
+msgid "Show all templates"
+msgstr "Afficher tous les modèles"
+
+#: commera/automation/actions.py:517
+msgid "Skipped: no linked Customer"
+msgstr "Ignoré : aucun client lié"
+
+#: commera/automation/actions.py:329
+msgid "Skipped: no outgoing email account configured"
+msgstr "Ignoré : aucun compte d'envoi d'e-mail configuré"
+
+#: commera/automation/actions.py:297
+msgid "Skipped: no shopper email found"
+msgstr "Ignoré : aucune adresse e-mail de client trouvée"
+
+#: commera/automation/actions.py:306
+msgid "Skipped: shopper is not subscribed to email marketing"
+msgstr "Ignoré : le client n'est pas abonné à l'e-mail marketing"
+
+#. Option for the 'Icon' (Select) field in DocType 'Commera Trust Item'
+#: commera/commera_ecommerce/doctype/commera_trust_item/commera_trust_item.json:25
+msgid "Star"
+msgstr "Étoile"
+
+#: dashboard/src/components/automations/AutomationTemplateDialog.vue:278
+msgid "Start from scratch"
+msgstr "Partir de zéro"
+
+#: dashboard/src/components/automations/AutomationTemplateDialog.vue:174
+msgid "Start from scratch below to build your own automation."
+msgstr "Partez de zéro ci-dessous pour créer votre propre automatisation."
+
+#. Label of a Data field in DocType 'Commera Product Block'
+#: commera/commera_ecommerce/doctype/commera_product_block/commera_product_block.json:26
+msgid "Subtitle"
+msgstr "Sous-titre"
+
+#: dashboard/src/components/CategoryPicker.vue:141
+msgid "Suggested"
+msgstr "Suggéré"
+
+#: dashboard/src/components/CategoryPicker.vue:179
+#, python-brace-format
+msgid "Suggested: {0}"
+msgstr "Suggéré : {0}"
+
+#. Option for the 'Recovery Email Status' (Select) field in DocType 'Commera
+#. Abandoned Checkout'
+#: commera/commera_ecommerce/doctype/commera_abandoned_checkout/commera_abandoned_checkout.json:168
+msgid "Suppressed"
+msgstr "Bloqué"
+
+#: dashboard/src/components/automations/AutomationTemplateDialog.vue:187
+msgid "Switch back to all templates or start from scratch below."
+msgstr "Revenez à tous les modèles ou partez de zéro ci-dessous."
+
+#. Option for the 'Type' (Select) field in DocType 'Commera Product Block'
+#: commera/commera_ecommerce/doctype/commera_product_block/commera_product_block.json:14
+msgid "Tab"
+msgstr "Onglet"
+
+#: dashboard/src/pages/Automations.vue:152
+msgid "This automation and its steps will be permanently removed."
+msgstr "Cette automatisation et ses étapes seront supprimées définitivement."
+
+#: dashboard/src/pages/Automations.vue:151
+msgid "This removes the abandoned checkout recovery automation. You can recreate it anytime by turning recovery back on in Checkout settings."
+msgstr "Cette action supprime l'automatisation de relance des paiements abandonnés. Vous pourrez la recréer à tout moment en réactivant la relance dans les réglages du paiement."
+
+#. Label of a Data field in DocType 'Mpesa Gateway Settings'
+#: commera/commera_payment_gateways/doctype/mpesa_gateway_settings/mpesa_gateway_settings.json:103
+msgid "Till Number"
+msgstr "Numéro de caisse"
+
+#. Label of a Section Break field in DocType 'Commera Abandoned Checkout'
+#: commera/commera_ecommerce/doctype/commera_abandoned_checkout/commera_abandoned_checkout.json:217
+msgid "Timeline"
+msgstr "Chronologie"
+
+#: commera/order_export.py:84
+msgid "Total Taxes and Charges"
+msgstr "Total des taxes et frais"
+
+#. Label of a Select field in DocType 'Mpesa Gateway Settings'
+#: commera/commera_payment_gateways/doctype/mpesa_gateway_settings/mpesa_gateway_settings.json:95
+msgid "Transaction Type"
+msgstr "Type de transaction"
+
+#. Option for the 'Icon' (Select) field in DocType 'Commera Trust Item'
+#: commera/commera_ecommerce/doctype/commera_trust_item/commera_trust_item.json:25
+msgid "Truck"
+msgstr "Camion"
+
+#: dashboard/src/components/automations/AutomationRunsDialog.vue:107
+msgid "Try again to fetch the latest runs for this automation."
+msgstr "Réessayez de charger les dernières exécutions de cette automatisation."
+
+#: commera/taxes/verification.py:63
+msgid "Unknown"
+msgstr "Inconnu"
+
+#: commera/automation/templates.py:320
+#, python-brace-format
+msgid "Unknown automation template: {0}"
+msgstr "Modèle d'automatisation inconnu : {0}"
+
+#: commera/automation/actions.py:410
+#, python-brace-format
+msgid "Unknown Commera Discount: {0}"
+msgstr "Remise Commera inconnue : {0}"
+
+#: commera/automation/actions.py:502
+#, python-brace-format
+msgid "Unknown Customer Group: {0}"
+msgstr "Groupe de clients inconnu : {0}"
+
+#: commera/automation/actions.py:261
+#, python-brace-format
+msgid "Unknown email template: {0}"
+msgstr "Modèle d'e-mail inconnu : {0}"
+
+#: commera/order_export.py:58
+msgid "UOM"
+msgstr "UdM"
+
+#. Option for the 'Type' (Select) field in DocType 'Commera Product Block'
+#: commera/commera_ecommerce/doctype/commera_product_block/commera_product_block.json:14
+msgid "Video"
+msgstr "Vidéo"
+
+#. Label of a Attach field in DocType 'Commera Product Block'
+#: commera/commera_ecommerce/doctype/commera_product_block/commera_product_block.json:40
+msgid "Video File"
+msgstr "Fichier vidéo"
+
+#: dashboard/src/pages/Automations.vue:255
+#: dashboard/src/pages/Automations.vue:277
+#, python-brace-format
+msgid "View runs for {0}"
+msgstr "Voir les exécutions de {0}"
+
+#: dashboard/src/components/automations/automationView.js:123
+msgid "Wait 3 days after a quote is submitted, then follow up with the buyer if it is still open."
+msgstr "Attendez 3 jours après l'envoi d'un devis, puis relancez l'acheteur si le devis est toujours ouvert."
+
+#: dashboard/src/components/automations/automationView.js:103
+msgid "Wait 5 days after delivery, then send a branded email inviting a product review."
+msgstr "Attendez 5 jours après la livraison, puis envoyez un e-mail aux couleurs de la boutique pour inviter à donner un avis sur le produit."
+
+#: dashboard/src/components/automations/automationView.js:107
+msgid "Wait up to 60 days after delivery. If no repeat order arrives, send a comeback email."
+msgstr "Attendez jusqu'à 60 jours après la livraison. Si aucune nouvelle commande n'arrive, envoyez un e-mail de reconquête."
+
+#: commera/guest_gates.py:249
+msgid "We are currently performing scheduled maintenance. We'll be back shortly!"
+msgstr "Nous effectuons actuellement une maintenance programmée. Nous revenons très bientôt !"
+
+#: commera/automation/actions.py:321
+#, python-brace-format
+msgid "Would email {0}: {1}"
+msgstr "Enverrait un e-mail à {0} : {1}"
+
+#: commera/automation/actions.py:441
+#, python-brace-format
+msgid "Would generate code {0}"
+msgstr "Générerait le code {0}"
+
+#: commera/automation/actions.py:192
+msgid "Write a subject."
+msgstr "Rédigez un objet."
+
+#: dashboard/src/components/automations/AutomationTemplateDialog.vue:150
+msgid "You can still start from scratch below or try loading templates again."
+msgstr "Vous pouvez toujours partir de zéro ci-dessous ou réessayer de charger les modèles."
+
+#: commera/automation/actions.py:430
+msgid "You do not have permission to generate discount codes."
+msgstr "Vous n'avez pas l'autorisation de générer des codes de remise."
+
+#: commera/automation/actions.py:239 commera/automation/actions.py:249
+#: commera/automation/actions.py:265
+msgid "You do not have read permission on Email Template."
+msgstr "Vous n'avez pas l'autorisation de lire les modèles d'e-mail."
+
+#: commera/automation/actions.py:389 commera/automation/actions.py:399
+msgid "You do not have write permission on Commera Discount."
+msgstr "Vous n'avez pas l'autorisation de modifier les remises Commera."
+
+#: commera/automation/actions.py:486
+msgid "You do not have write permission on Customer."
+msgstr "Vous n'avez pas l'autorisation de modifier les clients."
+
+#: dashboard/src/pages/AutomationEditor.vue:51
+msgid "Your unsaved changes will be lost."
+msgstr "Vos modifications non enregistrées seront perdues."
+
+#: dashboard/src/components/automations/automationView.js:132
+#, python-brace-format
+msgid "{0} cancelled"
+msgstr "{0} annulé"
+
+#: commera/automation/actions.py:528
+#, python-brace-format
+msgid "{0} is already in {1}"
+msgstr "{0} est déjà dans {1}"
+
+#: commera/automation/actions.py:275 commera/automation/actions.py:493
+#, python-brace-format
+msgid "{0} is not supported on {1}."
+msgstr "{0} n'est pas pris en charge sur {1}."
+
+#: commera/automation/actions.py:292
+#, python-brace-format
+msgid "{0} requires a supported store record."
+msgstr "{0} nécessite un enregistrement de boutique pris en charge."
+
+#: dashboard/src/components/automations/automationView.js:131
+#, python-brace-format
+msgid "{0} submitted"
+msgstr "{0} validé"
+
+#: dashboard/src/components/automations/automationView.js:129
+#, python-brace-format
+msgid "{0} updated"
+msgstr "{0} mis à jour"
+
+#: commera/automation/actions.py:609
+msgid "Button URL must start with /, http://, or https://."
+msgstr "L'URL du bouton doit commencer par /, http://, ou https://."

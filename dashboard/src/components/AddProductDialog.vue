@@ -6,14 +6,14 @@
 import { computed, nextTick, onScopeDispose, ref, toRefs, watch } from 'vue'
 import { Button, Combobox, FormControl, toast } from 'frappe-ui'
 import { useRouter } from 'vue-router'
+//// Neoffice — useAdminRead stays: the ERP fields below read their defaults.
 import { toastUnlessDuplicate, trySubmit, useAdminAction, useAdminRead } from '../data/api'
 import { addProduct, closeAddProduct } from '../data/addProduct'
 import {
   findCollectionCategory,
-  findTitleStoreCategory,
+  findSuggestedCategories,
   getCategoryOptions,
   getTaxonomyId,
-  getTaxonomyValue,
 } from '../data/categorySearch'
 import { storeExamples } from '../data/categoryExamples'
 import { useDialogDraft } from '../data/useDialogDraft'
@@ -53,7 +53,6 @@ const { draft, resetDraft } = useDialogDraft('add-product', () => ({
   price: null,
   originalPrice: null,
   category: '',
-  categoryPicked: false,
   optionRows: [],
   //// Neoffice — the ERP's item fields. No code yet follows the title; no stock choice follows the options.
   itemCode: null,
@@ -64,7 +63,7 @@ const { draft, resetDraft } = useDialogDraft('add-product', () => ({
   buyingPrice: null,
   stockUom: '',
 }))
-const { title, price, originalPrice, category, categoryPicked, optionRows } = toRefs(draft)
+const { title, price, originalPrice, category, optionRows } = toRefs(draft)
 //// Neoffice — the same draft holds the ERP fields.
 const { itemCode, description, tracksStock, openingStock, warehouse, buyingPrice, stockUom } = toRefs(draft)
 const codeError = ref('')
@@ -91,21 +90,18 @@ watch(
   { immediate: true },
 )
 
-const defaultCategoryRequest = useAdminRead('catalog.get_default_category', { immediate: false })
-
 function pickCategory(value) {
   if ((value ?? '') !== category.value) optionRows.value = optionRows.value.filter((row) => row.values.length)
   category.value = value ?? ''
-  categoryPicked.value = Boolean(value)
 }
 
 const TITLE_MATCH_DEBOUNCE_MS = 300
+const suggestedCategories = ref([])
 
 async function matchTitle(text) {
   if (!addProduct.open) return
-  const { category: match } = text.trim() ? await findTitleStoreCategory(text) : { category: null }
-  if (title.value !== text || categoryPicked.value) return
-  category.value = match ? getTaxonomyValue(match.id) : (defaultCategoryRequest.data ?? '')
+  const suggestions = text.trim() ? await findSuggestedCategories(text) : []
+  if (title.value === text) suggestedCategories.value = suggestions
 }
 
 const isOptionRow = (row) =>
@@ -114,7 +110,7 @@ const isOptionRow = (row) =>
 //// Neoffice — unit and warehouse start from the ERP's own defaults.
 const defaultsRequest = useAdminRead('catalog.get_new_product_defaults', { immediate: false })
 
-async function loadForm() {
+function loadForm() {
   codeError.value = ''
   //// Neoffice — the ERP's defaults, read at each opening.
   defaultsRequest.reload()
@@ -123,14 +119,7 @@ async function loadForm() {
     .filter(isOptionRow)
     .slice(0, MAX_PRODUCT_OPTIONS)
     .map((row) => ({ attribute: row.attribute, values: row.values, open: false, isNew: row.isNew === true }))
-  if (category.value && isDirty.value) {
-    matchTitle(title.value)
-    return
-  }
-  categoryPicked.value = false
-  category.value = ''
-  await defaultCategoryRequest.reload()
-  if (addProduct.open && !category.value) category.value = defaultCategoryRequest.data ?? ''
+  if (!isDirty.value) category.value = ''
   matchTitle(title.value)
 }
 
@@ -412,6 +401,7 @@ async function submit() {
           v-model:selection="categorySelection"
           :model-value="category"
           :label="__('Category')"
+          :suggestions="suggestedCategories"
           required
           @update:model-value="pickCategory"
         />

@@ -1,4 +1,4 @@
-__version__ = "1.0.0"
+__version__ = "16.0.0-rc.2"
 
 # //// Neoffice — Commera targets Frappe 16; this adds the names Frappe 15 lacks, before any other module loads.
 # To remove when the fleet runs Frappe 16.

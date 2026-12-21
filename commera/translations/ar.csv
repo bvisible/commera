@@ -1,6 +1,5 @@
 Orders,الطلبات
 Order,طلب
-Order,طلب,Shop order
 Products,المنتجات
 Product,منتج
 Inventory,المخزون
@@ -222,7 +221,6 @@ Delivery option,طريقة التوصيل
 We can't deliver to this address yet. Try another address.,لا يمكننا التوصيل إلى هذا العنوان حاليًا. جرّب عنوانًا آخر.
 Standard delivery. The charge is shown in your order summary.,توصيل عادي. تظهر الرسوم في ملخص طلبك.
 Free,مجاني
-Free,مجاني,Price
 Choose a delivery option first.,اختر طريقة التوصيل أولًا.
 No payment methods are available. Please contact the store.,لا تتوفر طرق دفع. يرجى التواصل مع المتجر.
 Pay,ادفع
@@ -321,8 +319,6 @@ Order {0} not found,الطلب {0} غير موجود
 Invalid code,رمز غير صالح
 This email is already registered. Please log in.,هذا البريد الإلكتروني مسجّل بالفعل. يرجى تسجيل الدخول.
 This account is disabled.,هذا الحساب معطّل.
-Staff accounts sign in on the login page.,تسجّل حسابات الموظفين الدخول من صفحة تسجيل الدخول.
-A customer,عميل
 "A kept line needs a quantity of 0 or more, and a new line 1 or more.",يجب أن تكون كمية السطر الحالي 0 أو أكثر، وكمية السطر الجديد 1 أو أكثر.
 The cart changed. Read it again and retry.,تغيّرت السلة. اقرأها مجددًا ثم أعد المحاولة.
 {0} is not for sale.,{0} غير معروض للبيع.
@@ -2241,7 +2237,6 @@ Send the address as an object.,أرسل العنوان ككائن.
 Send the lines as a list of objects.,أرسل البنود كقائمة من الكائنات.
 Send a qty for every line.,أرسل كمية لكل بند.
 Send the line ids as a list of strings.,أرسل معرّفات البنود كقائمة من النصوص.
-Send the cart lines as a list.,أرسل بنود السلة كقائمة.
 Send the cart token of the cart to adopt.,أرسل رمز السلة المراد اعتمادها.
 Send the cart token to start a storefront checkout.,أرسل رمز السلة لبدء إتمام طلب في واجهة المتجر.
 Page {0} not found,الصفحة {0} غير موجودة
@@ -4184,6 +4179,7 @@ Applies to the tax on the cart only; ERP templates stay as they are.,يُطبَ�
 As the tax rate says (prices include tax),حسب نسبة الضريبة (الأسعار تشمل الضريبة)
 As the tax rate says (tax added at checkout),حسب نسبة الضريبة (تُضاف الضريبة عند الدفع)
 Business address,عنوان النشاط التجاري
+Business name,اسم الشركة
 Buying for a business? Add your {0},هل تشتري لنشاط تجاري؟ أضف {0}
 Change prices,تغيير الأسعار
 Charged in your main market. Products and categories can set their own rate.,تُفرض في سوقك الرئيسي. يمكن للمنتجات والفئات تحديد نسبتها الخاصة.
@@ -4233,6 +4229,8 @@ Shipping calculated at checkout.,يُحسب الشحن عند الدفع.
 Shoppers will pay differently,سيدفع المتسوقون مبلغًا مختلفًا
 Store rate,نسبة المتجر
 Store tax rate,نسبة ضريبة المتجر
+Suggested: {0},مقترح: {0}
+All categories,كل الفئات
 Suggested {0} · {1},مقترح {0} · {1}
 Tax added at checkout,تُضاف الضريبة عند الدفع
 Tax by address,الضريبة حسب العنوان
@@ -4659,7 +4657,6 @@ In stock of {0},مخزون {0}
 This store can't take orders right now. Please contact the store.,لا يمكن لهذا المتجر استقبال الطلبات حاليًا. يُرجى التواصل مع المتجر.
 Checkout is blocked,إتمام الشراء متوقف
 Add the business address for your GSTIN.,أضف عنوان النشاط التجاري لرقم GSTIN الخاص بك.
-Calculated after address,تُحسب بعد إدخال العنوان
 Save GST registration,حفظ التسجيل في GST
 GSTIN (optional),رقم GSTIN (اختياري)
 Looking up…,جارٍ البحث…
@@ -4857,9 +4854,9 @@ Updated,آخر تحديث
 No automations match,لا توجد أتمتة مطابقة
 """{0}"" enabled","تم تفعيل ""{0}"""
 """{0}"" disabled","تم إيقاف ""{0}"""
-"This removes the abandoned checkout recovery workflow. You can recreate it anytime by turning recovery back on in Checkout settings.","سيؤدي هذا إلى حذف سير عمل استرداد السلة المتروكة. يمكنك إعادة إنشائه في أي وقت بتفعيل الاسترداد مجددًا في إعدادات إتمام الطلب."
+"This removes the abandoned checkout recovery automation. You can recreate it anytime by turning recovery back on in Checkout settings.","سيؤدي هذا إلى حذف أتمتة استرداد السلة المتروكة. يمكنك إعادة إنشائها في أي وقت بتفعيل الاسترداد مجددًا في إعدادات إتمام الطلب."
 This automation has run history and cannot be deleted. Disable it instead.,تحتوي هذه الأتمتة على سجل تشغيلات ولا يمكن حذفها. عطّلها بدلًا من ذلك.
-This workflow and its steps will be permanently removed.,سيتم حذف سير العمل هذا وخطواته نهائيًا.
+This automation and its steps will be permanently removed.,سيتم حذف هذه الأتمتة وخطواتها نهائيًا.
 Delete automation,حذف الأتمتة
 Edit in builder,التعديل في الأداة المرئية
 View runs,عرض التشغيلات
@@ -4869,6 +4866,65 @@ No automations yet,لا توجد أتمتة بعد
 "Build visual workflows that react to abandoned checkouts, orders, reviews, and other store events.","أنشئ مسارات عمل مرئية تتفاعل مع السلات المتروكة والطلبات والتقييمات وأحداث المتجر الأخرى."
 Paused,متوقّف مؤقتًا
 Enable {0},تفعيل {0}
+"Draft ""{0}"" created","تم إنشاء المسودة ""{0}"""
+Start from scratch,البدء من الصفر
+Pick a starter template or start from scratch. Templates open as disabled drafts.,اختر قالبًا جاهزًا أو ابدأ من الصفر. تُفتح القوالب كمسودات معطّلة.
+Loading starter templates,جارٍ تحميل القوالب الجاهزة
+Could not load starter templates,تعذّر تحميل القوالب الجاهزة
+You can still start from scratch below or try loading templates again.,لا يزال بإمكانك البدء من الصفر أدناه أو إعادة محاولة تحميل القوالب.
+No templates in this category,لا توجد قوالب في هذه الفئة
+No starter templates available,لا توجد قوالب جاهزة متاحة
+Start from scratch below to build your own automation.,ابدأ من الصفر أدناه لبناء أتمتتك الخاصة.
+Switch back to all templates or start from scratch below.,عد إلى جميع القوالب أو ابدأ من الصفر أدناه.
+Show all templates,عرض جميع القوالب
+Creating draft…,جارٍ إنشاء المسودة…
+Need a custom automation?,هل تحتاج إلى أتمتة مخصّصة؟
+Order placed from abandoned checkout,طلب مُنشأ من سلة متروكة
+Order paid,دفع الطلب
+Order refunded,استرداد مبلغ الطلب
+Back-in-stock alert,تنبيه عودة التوفر
+Product variant,متغير المنتج
+Delivery note,إذن تسليم
+Shipment,شحنة
+Payment request,طلب دفع
+{0} updated,تحديث {0}
+{0} submitted,اعتماد {0}
+Your unsaved changes will be lost.,ستفقد التغييرات غير المحفوظة.
+Retention,الاحتفاظ بالعملاء
+Operations,العمليات
+Post-delivery review request,طلب تقييم بعد التوصيل
+"Wait 5 days after delivery, then send a branded email inviting a product review.","انتظر 5 أيام بعد التوصيل، ثم أرسل بريدًا يحمل هوية متجرك لدعوة العميل لكتابة تقييم."
+60-day customer win-back,استعادة العملاء بعد 60 يومًا
+"Wait up to 60 days after delivery. If no repeat order arrives, send a comeback email.","انتظر حتى 60 يومًا بعد التوصيل. إذا لم يصل طلب متكرر، أرسل بريدًا للترحيب بعودتهم."
+High-value order alert,تنبيه طلب مرتفع القيمة
+Get an email alert when a paid store order passes an editable amount threshold.,احصل على تنبيه بالبريد الإلكتروني عندما يتجاوز طلب مدفوع في المتجر حد المبلغ القابل للتعديل.
+Low-rating review alert,تنبيه تقييم منخفض
+Get an email alert when a 1- or 2-star review arrives so you can respond fast.,احصل على تنبيه بالبريد الإلكتروني عند وصول تقييم من نجمة أو نجمتين لتتمكن من الرد بسرعة.
+Auto-publish 5-star verified reviews,نشر تقييمات 5 نجوم الموثّقة تلقائيًا
+Publish verified 5-star reviews automatically as soon as shoppers submit them.,انشر تقييمات 5 نجوم الموثّقة تلقائيًا فور إرسالها من المتسوّقين.
+B2B quote follow-up,متابعة عروض أسعار الجملة
+"Wait 3 days after a quote is submitted, then follow up with the buyer if it is still open.","انتظر 3 أيام بعد اعتماد عرض السعر، ثم تابع مع المشتري إذا كان لا يزال مفتوحًا."
+View runs for {0},عرض تشغيلات {0}
+Runs: {0},التشغيلات: {0}
+Loading run history,جارٍ تحميل سجل التشغيلات
+Try again to fetch the latest runs for this automation.,أعد المحاولة لجلب أحدث التشغيلات لهذه الأتمتة.
+Write a subject.,اكتب عنوانًا للرسالة.
+Pick an email template.,اختر قالب بريد إلكتروني.
+Unknown email template: {0},قالب البريد الإلكتروني غير معروف: {0}
+Send store email,إرسال بريد المتجر
+Send email template,إرسال قالب بريد إلكتروني
+Email template,قالب البريد الإلكتروني
+Button label,نص الزر
+Button URL,رابط الزر
+Send to a different email (optional),إرسال إلى بريد إلكتروني آخر (اختياري)
+Audience,الجمهور
+Skipped: shopper is not subscribed to email marketing,تم التخطي: المتسوّق غير مشترك في رسائل التسويق عبر البريد الإلكتروني
+You do not have read permission on Email Template.,ليست لديك صلاحية قراءة قالب البريد الإلكتروني.
+Order,طلب,Shop order
+Free,مجاني,Price
+Staff accounts sign in on the login page.,تسجّل حسابات الموظفين الدخول من صفحة تسجيل الدخول.
+A customer,عميل
+Send the cart lines as a list.,أرسل بنود السلة كقائمة.
 Thanks. Check your inbox to confirm your subscription.,شكرًا لك. تحقّق من بريدك الوارد لتأكيد اشتراكك.
 You're subscribed,أنت مشترك الآن
 Thanks. You will now receive the newsletter.,شكرًا لك. ستتلقى النشرة الإخبارية من الآن.
@@ -5082,7 +5138,6 @@ Best Sellers Title,عنوان الأكثر مبيعًا
 Bottom,أسفل
 Brand Colour,لون العلامة التجارية
 Brand Title,عنوان العلامة التجارية
-Button label,نص الزر
 Button link,رابط الزر
 Categories Title,عنوان الفئات
 Category Strip,شريط الفئات
@@ -5211,7 +5266,6 @@ A generated code works once.,يعمل الرمز المُنشأ مرة واحد�
 Choose what the discount gives.,اختر ما يمنحه الخصم.
 A discount takes no negative number.,لا يقبل الخصم رقمًا سالبًا.
 {0} is kept for another customer.,{0} محجوز لعميل آخر.
-
 Supplier (optional),المورد (اختياري)
 Search a supplier,ابحث عن مورد
 Remove the supplier,أزل المورد
@@ -5353,7 +5407,6 @@ Filters,فلاتر
 Products per row on phones,عدد المنتجات في الصف على الهاتف
 Index,الرئيسية
 Move,نقل,Shop category
-Business name,اسم الشركة
 1 item,منتج واحد,Shop category
 {0} items,{0} منتجات,Shop category
 Ask Nora,اسأل Nora

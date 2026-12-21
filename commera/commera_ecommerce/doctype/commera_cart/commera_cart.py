@@ -6,6 +6,7 @@ from frappe.utils.data import add_days, cint, cstr, flt, get_datetime, now_datet
 
 from commera.cart_charges import get_charge_summary
 from commera.cart_stock import MAX_CART_LINES, validate_stock_available
+from commera.cart_taxes import get_estimated_gst
 from commera.commera_loyalty.cart import apply_card_code, drop_card_code, get_card_states  # //// Neoffice
 from commera.commera_loyalty.points import get_loyalty_block, get_net_after_points  # //// Neoffice
 from commera.commera_loyalty.product import check_card_line  # //// Neoffice
@@ -280,6 +281,7 @@ class CommeraCart(Document):
 				if inclusive
 				else {}
 			),
+			"estimated_tax": get_estimated_gst(quotation),
 			**get_free_delivery(quotation),
 		}
 
