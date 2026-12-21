@@ -22,6 +22,7 @@ from commera.commera_payment_gateways.doctype.gateway_payment_request.gateway_pa
 )
 from commera.jobs import sync_pending_gateway_payments
 from commera.roles import COMMERA_ADMIN
+from commera.tests.hidden_gateways import register_hidden_gateways  # //// Neoffice
 from commera.tests.test_admin_orders import make_test_sales_order
 
 GATEWAY = "Stripe Test Gateway"
@@ -78,6 +79,8 @@ class TestGatewayPaymentRequest(IntegrationTestCase):
 		cls.gateway = testing.configure_test_gateway()
 
 	def setUp(self):
+		# //// Neoffice — upstream's test of a gateway the shop hides
+		register_hidden_gateways(self.addCleanup)
 		testing.reset()
 		StubStripeClient.reset()
 
@@ -262,6 +265,8 @@ class TestMpesaPaymentRequest(IntegrationTestCase):
 		self.configure_mpesa()
 
 	def configure_mpesa(self):
+		# //// Neoffice — upstream's test of a gateway the shop hides
+		register_hidden_gateways(self.addCleanup)
 		settings = frappe.get_single("Mpesa Gateway Settings")
 		settings.update(
 			{

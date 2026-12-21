@@ -20269,12 +20269,12 @@ msgstr "Aucun compte {0} n'est encore configuré : configurez-le d'abord dans l
 
 #: commera/commera_b2b/offline.py:22
 msgid "On Account"
-msgstr "Sur compte"
+msgstr "Sur facture"
 
 #. Name of a DocType
 #: commera/commera_b2b/doctype/on_account_payment_settings/on_account_payment_settings.json:41
 msgid "On Account Payment Settings"
-msgstr "Réglages de paiement sur compte"
+msgstr "Réglages de paiement sur facture"
 
 #. Label of a Link field in DocType 'On Account Payment Settings'
 #. Label of a Link field in DocType 'Transfer Before Shipping Payment Settings'
@@ -20311,7 +20311,7 @@ msgstr "Payer avec TWINT"
 
 #: commera/commera_b2b/offline.py:63
 msgid "Payable on account"
-msgstr "Payable sur compte"
+msgstr "Payable sur facture"
 
 #: commera/public/js/extends/payment_request.js:24
 msgid "Payment booked"
@@ -26857,3 +26857,89 @@ msgstr "Votre commande {0} a été livrée il y a quelques jours. Nous serions r
 #: commera/automation/quest_flows.py:363
 msgid "Your wholesale quote is still waiting"
 msgstr "Votre devis grossiste vous attend toujours"
+
+#: dashboard/src/components/settings/CheckoutSettings.vue
+#: dashboard/src/ia/settings.js
+msgid "Checkout flow"
+msgstr "Tunnel de commande"
+
+msgid "Resellers buy now and pay on their invoice terms."
+msgstr "Les revendeurs commandent maintenant et paient selon les délais de leur facture."
+
+msgid "This payment method needs you to be at least {0} years old."
+msgstr "Ce mode de paiement exige que vous ayez au moins {0} ans."
+
+msgid "Please accept the terms of this payment method: {0}."
+msgstr "Veuillez accepter les conditions de ce mode de paiement : {0}."
+
+msgid "A surcharge is a percentage between 0 and 100."
+msgstr "Un supplément est un pourcentage compris entre 0 et 100."
+
+msgid "Set the account of payment surcharges first: Company, Default accounts."
+msgstr "Définissez d'abord le compte des suppléments de paiement : Société, Comptes par défaut."
+
+msgid "Surcharge for this method:"
+msgstr "Supplément pour ce mode :"
+
+msgid "Surcharge (%)"
+msgstr "Supplément (%)"
+
+msgid "Terms of This Method"
+msgstr "Conditions de ce mode de paiement"
+
+msgid "Minimum Age"
+msgstr "Âge minimum"
+
+msgid "First Order by Transfer, Then on Invoice"
+msgstr "Première commande par virement, puis sur facture"
+
+msgid "Commera Shop Link"
+msgstr "Lien de boutique Commera"
+
+msgid "Commera Customer Group Link"
+msgstr "Lien de groupe de clients Commera"
+
+msgid "Surcharges are not available on this site."
+msgstr "Les suppléments ne sont pas disponibles sur ce site."
+
+msgid "PayPal did not answer. Try again in a moment."
+msgstr "PayPal n'a pas répondu. Réessayez dans un instant."
+
+msgid "PayPal refused the request: {0}"
+msgstr "PayPal a refusé la demande : {0}"
+
+msgid "Set the Client ID and the Secret of your PayPal app first."
+msgstr "Renseignez d'abord le Client ID et le Secret de votre application PayPal."
+
+msgid "PayPal refuses these keys in {0} mode."
+msgstr "PayPal refuse ces clés en mode {0}."
+
+msgid "Please set a Success URL in PayPal Gateway Settings"
+msgstr "Veuillez renseigner une URL de succès dans les paramètres de la passerelle PayPal."
+
+msgid "PayPal holds no captured payment for this order, so it cannot be refunded."
+msgstr "PayPal ne détient aucun paiement encaissé pour cette commande : il ne peut donc pas être remboursé."
+
+msgid "Webhook ID is not configured in PayPal Gateway Settings"
+msgstr "L'identifiant du webhook n'est pas configuré dans les paramètres de la passerelle PayPal."
+
+msgid "Missing PayPal signature headers"
+msgstr "En-têtes de signature PayPal manquants"
+
+msgid "PayPal did not confirm this webhook"
+msgstr "PayPal n'a pas confirmé ce webhook"
+
+msgid "PayPal charges {0} in whole amounts only."
+msgstr "PayPal ne facture en {0} que des montants entiers."
+
+msgid "Client ID"
+msgstr "Identifiant client (Client ID)"
+
+msgid "Webhook ID"
+msgstr "ID du webhook"
+
+msgid "The ID of the webhook added in your PayPal app, for the address shown here."
+msgstr "L'identifiant du webhook ajouté dans votre application PayPal, pour l'adresse affichée ici."
+
+msgid "PayPal Gateway Settings"
+msgstr "Paramètres de la passerelle PayPal"

@@ -12,6 +12,8 @@ from frappe import _
 from frappe.utils import get_url
 from frappe.utils.data import flt
 
+from commera.commera_payment_gateways.paypal.gateway import is_paypal_line_on
+
 REQUEST_DOCTYPE = "Gateway Payment Request"
 CONFIRMATION_PATH = "/account/orders/confirmation"
 CHECKOUT_PATH = "/cart/checkout"
@@ -181,7 +183,29 @@ class PayrexxGateway(IntentGateway):
 		# The hosted page refuses to submit without an email: what the shopper gave is filled in.
 		metadata["fields"] = {key: {"value": value} for key, value in fields.items() if value}
 		metadata["purpose"] = metadata["description"]
+		# //// Neoffice — PayPal has a line of its own (its fee, its shops): Payrexx's page leaves it out.
+		if is_paypal_line_on() and (methods := self.methods_without_paypal()):
+			metadata["payment_methods"] = methods
 		return metadata
+
+	def methods_without_paypal(self) -> list[str] | None:
+		"""The account's own list less PayPal, or None when PayPal is not on it."""
+		methods = self.account_methods()
+		if "paypal" not in methods:
+			return None
+		return [method for method in methods if method != "paypal"] or None
+
+	def account_methods(self) -> list[str]:
+		"""What the site's Payrexx page offers: the channel's own choice, else what the account answered."""
+		from payments.setup.provider_setup import read_state
+
+		config = frappe.db.get_value(
+			"Provider Channel Settings",
+			{"provider": self.find_provider(), "channel": self.channel},
+			"config_json",
+		)
+		chosen = (frappe.parse_json(config or "{}") or {}).get("payment_methods")
+		return chosen or (read_state("payrexx_setup_status").get("connection") or {}).get("methods") or []
 
 
 class WalleeGateway(IntentGateway):

@@ -19,6 +19,7 @@ from commera.api.admin.payments import (
 from commera.api.admin.shipping import get_shipping_integrations
 from commera.commera_payment_gateways.readiness import get_mpesa_readiness
 from commera.roles import COMMERA_ADMIN
+from commera.tests.hidden_gateways import register_hidden_gateways  # //// Neoffice
 from commera.tests.test_admin_markets import make_user
 from commera.tests.test_market_prices import make_price_list
 from commera.tests.test_markets import make_market, use_markets
@@ -39,6 +40,8 @@ def get_stored(fieldname):
 
 class MpesaSettingsTestCase(IntegrationTestCase):
 	def setUp(self):
+		# //// Neoffice — upstream's test of a gateway the shop hides
+		register_hidden_gateways(self.addCleanup)
 		self.addCleanup(frappe.clear_document_cache, MPESA, MPESA)
 		self.addCleanup(frappe.db.rollback)
 		self.addCleanup(StubMpesaClient.reset)

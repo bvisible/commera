@@ -50,7 +50,7 @@ from commera.checkout_state import (
 	validate_cod_total,
 	validate_store_gst_address,
 )
-from commera.commera_b2b.offline import is_offline  # //// Neoffice
+from commera.commera_b2b.offline import is_offline, remember_offline_choice  # //// Neoffice
 from commera.commera_ecommerce.doctype.commera_cart.commera_cart import (
 	clear_ordered_cart,
 	get_session_cart,
@@ -1077,13 +1077,20 @@ def start_buyer_quote_payment(
 	payment_phone: str | None = None,
 	billing_address: str | None = None,
 	shipping_address: str | None = None,
+	birth_date: str | None = None,  # //// Neoffice — asked by a method with a minimum age (method_rules)
+	accepted_method_terms: bool = False,  # //// Neoffice — the terms of the chosen method (method_rules)
 ) -> dict:
+	# //// Neoffice — a quote is paid like a cart: the method's surcharge, its conditions, and the offline ones.
+	from commera.buyer_standing import check_buyer_standing
 	from commera.checkout.payments import (
 		get_checkout_payment_methods,
 		get_gateway_customer,
 		validate_invoice_currency,
 		validate_mpesa_checkout,
 	)
+
+	# //// Neoffice — a quote is paid like a cart: the surcharge and the conditions of the method.
+	from commera.commera_b2b.method_rules import carry_method_fee, check_method_conditions, price_with_method
 
 	quotation, customer = load_buyer_quote(quote_name, for_update=True)
 	validate_quote_payable(quotation, customer)
@@ -1110,7 +1117,11 @@ def start_buyer_quote_payment(
 		[{"variant": {"item_code": row.item_code}, "qty": row.qty} for row in quotation.items]
 	)
 
-	payable_total = get_payable_total(quotation, payment_mode)
+	# //// Neoffice — the surcharge of the chosen method: a sent quote is not re-priced, a copy of it is.
+	priced = price_with_method(
+		quotation, None if is_cod(payment_mode) else resolve_payment_mode(payment_mode)
+	)
+	payable_total = get_payable_total(priced, payment_mode)
 	if expected_total is not None and to_minor_units(expected_total, quotation.currency) != to_minor_units(
 		payable_total, quotation.currency
 	):
@@ -1124,10 +1135,13 @@ def start_buyer_quote_payment(
 
 	payment_methods = get_checkout_payment_methods(quotation, strict=True)
 	pending_requests = get_pending_cart_payment_requests(quotation.name, for_update=True)
+	remember_offline_choice(quotation, None)  # //// Neoffice — set again below when chosen offline
+	carry_method_fee(quotation, priced)  # //// Neoffice — the order mapped from the quote gets the fee rows
 
 	if is_cod(payment_mode):
 		if COD_PAYMENT_MODE not in payment_methods:
 			refuse_payment(_("Cash on delivery is not available."), quotation.name)
+		check_buyer_standing(quotation, COD_PAYMENT_MODE)  # //// Neoffice — as on a cart
 		release_cart_payment_requests(pending_requests, keep_synced_payment=True)
 		frappe.cache.set_value(
 			get_cod_total_key(quotation.name), payable_total, expires_in_sec=COD_TOTAL_TTL_SECONDS
@@ -1153,7 +1167,21 @@ def start_buyer_quote_payment(
 			currency=quotation.currency,
 		)
 	validate_invoice_currency(quotation)
-	charge_amount = get_charge_amount(quotation)
+	check_buyer_standing(quotation, gateway)  # //// Neoffice — frozen or over the limit, as on a cart
+	check_method_conditions(quotation, gateway, birth_date, accepted_method_terms)  # //// Neoffice
+	# //// Neoffice — no gateway: the confirmation page places the order, as on a cart (commera_b2b.offline).
+	if is_offline(gateway):
+		release_cart_payment_requests(pending_requests, keep_synced_payment=True)
+		remember_offline_choice(quotation, gateway)
+		frappe.cache.set_value(
+			get_cod_total_key(quotation.name), payable_total, expires_in_sec=COD_TOTAL_TTL_SECONDS
+		)
+		return {
+			"order_url": get_confirmation_url(quotation.name, payment_mode=gateway),
+			"reference_id": quotation.name,
+		}
+
+	charge_amount = get_charge_amount(priced)  # //// Neoffice — with the method's surcharge
 	gateway_customer = get_gateway_customer(quotation)
 	validate_mpesa_checkout(quotation, gateway, charge_amount, gateway_customer, payment_phone)
 	release_cart_payment_requests(pending_requests, keep_synced_payment=True)
@@ -1259,6 +1287,9 @@ def place_quote_cod_order(quotation_name: str):
 		refuse_payment(_("This quote is no longer available to order."), quotation.name)
 	if COD_PAYMENT_MODE not in get_checkout_payment_methods(quotation, strict=True):
 		refuse_payment(_("Cash on delivery is not available."), quotation.name)
+	from commera.buyer_standing import check_buyer_standing  # //// Neoffice — as place_cod_order does
+
+	check_buyer_standing(quotation, COD_PAYMENT_MODE)
 
 	shopper = get_order_shopper(quotation)
 	with system_user_session(), skip_auto_item_price():
@@ -1292,4 +1323,50 @@ def place_quote_cod_order(quotation_name: str):
 	log_purchase(sales_order, visitor_user=shopper)
 	fire_event("order_placed", "Sales Order", sales_order.name)
 	telemetry.capture("order_received", {"payment_mode": "cod"})
+	return sales_order
+
+
+# //// Neoffice — an accepted quote paid without a gateway (commera_b2b.offline), as a cart is.
+def place_quote_offline_order(quotation_name: str, method: str):
+	"""Place a quote's order on the offline method chosen on the quote page, idempotent under row lock."""
+	from commera.buyer_standing import check_buyer_standing
+	from commera.checkout.payments import get_checkout_payment_methods
+	from commera.commera_b2b.offline import CHOICE_FIELD, TRANSFER, hold_for_payment, set_order_payment_terms
+
+	quotation = frappe.get_doc("Quotation", quotation_name, for_update=True)
+	if existing := quotation.get("commera_b2b_sales_order"):
+		return frappe.get_doc("Sales Order", existing)
+	open_to_order = effective_quote_status(quotation) == "Quoted" and cint(quotation.docstatus) == 1
+	if not open_to_order or not is_buyer_for_quote(quotation):
+		refuse_payment(_("This quote is no longer available to order."), quotation.name)
+	# A crafted confirmation link must never order on a method the buyer did not choose.
+	if quotation.get(CHOICE_FIELD) != method:
+		refuse_payment(_("Choose your payment method on the checkout page."), quotation.name)
+	if method not in get_checkout_payment_methods(quotation, strict=True):
+		refuse_payment(_("This payment method is not available for your order."), quotation.name)
+	check_buyer_standing(quotation, method)
+
+	shopper = get_order_shopper(quotation)
+	with print_language(quotation.language), system_user_session(), skip_auto_item_price():
+		changes = keep_accepted_checkout(quotation)
+		sales_order = map_quote_to_sales_order(quotation, method)
+		set_order_payment_terms(sales_order, method)
+		fix_payment_schedule_dates(sales_order)
+		sales_order.flags.ignore_permissions = True
+		sales_order.insert()
+		set_order_access_key(sales_order)
+		sales_order.submit()
+		note_checkout_changes(sales_order, changes)
+		quotation.db_set(
+			{"commera_b2b_quote_status": "Accepted", "commera_b2b_sales_order": sales_order.name},
+			update_modified=True,
+		)
+		if method == TRANSFER:
+			hold_for_payment(sales_order)
+
+	stamp_order_owner(sales_order, shopper)
+	log_purchase(sales_order, visitor_user=shopper)
+	fire_event("order_placed", "Sales Order", sales_order.name)
+	gateway_settings = frappe.get_cached_value(PROFILE_DOCTYPE, method, "gateway_settings")
+	telemetry.capture("order_received", {"payment_mode": telemetry.get_provider(gateway_settings)})
 	return sales_order

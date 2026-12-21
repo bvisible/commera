@@ -229,11 +229,15 @@ commera_hooks = {
 		},
 	],
 	"payment_connectors": [
-		"Razorpay Gateway Settings",
+		# //// Neoffice — Razorpay, Telr, Tabby and M-Pesa are not offered (Jérémy, 2026-12-21): a Swiss shop sells none
+		# //// of them. Their code stays; put a line back to offer one again.
+		# "Razorpay Gateway Settings",
 		"Stripe Gateway Settings",
-		"Telr Gateway Settings",
-		"Tabby Gateway Settings",
-		"Mpesa Gateway Settings",
+		# //// Neoffice — PayPal on its own line (paypal/gateway.py): its fee, its shops and its groups.
+		"PayPal Gateway Settings",
+		# "Telr Gateway Settings",
+		# "Tabby Gateway Settings",
+		# "Mpesa Gateway Settings",
 		# //// Neoffice — the Swiss gateways of the payments app (commera_swiss_payments)
 		"Payrexx Gateway Settings",
 		"Wallee Gateway Settings",
@@ -275,6 +279,16 @@ automation_events = [AUTOMATION_EVENTS]
 webshop_sold_changed = ["commera.webshop_catalog.follow.on_sold_change"]
 
 doc_events = {
+	# //// Neoffice — a method's surcharge needs a percentage that makes sense and an account (method_rules).
+	(
+		"Stripe Gateway Settings",
+		"PayPal Gateway Settings",
+		"Payrexx Gateway Settings",
+		"Wallee Gateway Settings",
+		"Twint Gateway Settings",
+		"Transfer Before Shipping Payment Settings",
+		"On Account Payment Settings",
+	): {"validate": "commera.commera_b2b.method_rules.validate_method_rules"},
 	"*": {
 		# Move translations only when the rename runs, after Frappe validates the target.
 		"after_rename": "commera.localization.content.rename_translations",

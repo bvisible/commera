@@ -6,8 +6,11 @@ with the vendored copy of bwh_payments_core and with the published package.
 """
 
 import frappe
+import stripe
 from bwh_payments_core.connectors.stripe.live import LiveStripeClient
 from frappe.utils import get_url
+
+from commera.commera_payment_gateways.paypal.gateway import is_paypal_line_on
 
 CHECKOUT_PATH = "/cart/checkout"
 # The form's name and Stripe.js method differ from one API version to the next, and the installed `stripe`
@@ -25,6 +28,19 @@ class EmbeddedStripeClient:
 		return getattr(self.inner, name)
 
 	def create_checkout_session(self, params: dict):
+		# PayPal has a line of its own, with its fee and its shops: Stripe's form does not offer it beside it.
+		if not is_paypal_line_on():
+			return self.create(params)
+		try:
+			return self.create({**params, "excluded_payment_method_types": ["paypal"]})
+		except stripe.InvalidRequestError as error:
+			if "excluded_payment_method_types" not in f"{error.param} {error}":
+				raise
+			# An API version that does not know the word still sells; the log says PayPal stayed on the form.
+			frappe.log_error(title="Stripe could not leave PayPal out of its form", message=str(error))
+			return self.create(params)
+
+	def create(self, params: dict):
 		if not frappe.flags.commera_draws_payment_form:  # that caller sends its buyer to Stripe's page
 			return self.inner.create_checkout_session(params)
 		asked = {**params, "ui_mode": "embedded", "return_url": params["success_url"]}

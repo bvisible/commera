@@ -123,6 +123,8 @@ def start_quote_payment(
 	payment_phone: str | None = None,
 	billing_address: str | None = None,
 	shipping_address: str | None = None,
+	birth_date: str | None = None,  # //// Neoffice — asked by a method with a minimum age
+	accepted_method_terms: bool = False,  # //// Neoffice — the terms of the chosen method
 ) -> dict:
 	return start_buyer_quote_payment(
 		quote_name,
@@ -132,6 +134,8 @@ def start_quote_payment(
 		payment_phone=payment_phone,
 		billing_address=billing_address,
 		shipping_address=shipping_address,
+		birth_date=birth_date,  # //// Neoffice
+		accepted_method_terms=accepted_method_terms,  # //// Neoffice
 	)
 
 

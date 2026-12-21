@@ -6,6 +6,7 @@ from frappe.tests import IntegrationTestCase
 
 from commera.commera_payment_gateways import connectors
 from commera.plugins.providers import ProviderNotRegisteredError
+from commera.tests.hidden_gateways import register_hidden_gateways  # //// Neoffice
 
 GATEWAY_SETTINGS = [
 	"Razorpay Gateway Settings",
@@ -13,6 +14,7 @@ GATEWAY_SETTINGS = [
 	"Telr Gateway Settings",
 	"Tabby Gateway Settings",
 	"Mpesa Gateway Settings",
+	"PayPal Gateway Settings",  # //// Neoffice — the PayPal line
 	# //// Neoffice — the Swiss gateways of the payments app
 	"Payrexx Gateway Settings",
 	"Wallee Gateway Settings",
@@ -24,6 +26,10 @@ GATEWAY_SETTINGS = [
 
 
 class TestPaymentConnectors(IntegrationTestCase):
+	def setUp(self):
+		# //// Neoffice — upstream's test of a gateway the shop hides
+		register_hidden_gateways(self.addCleanup)
+
 	def test_commera_offers_its_built_in_gateways(self):  # //// Neoffice — plus the Swiss and offline ones
 		self.assertEqual(connectors.get_connector_doctypes(), GATEWAY_SETTINGS)
 

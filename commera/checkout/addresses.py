@@ -466,6 +466,10 @@ def validate_store_pickup(warehouse: str | None):
 
 
 def update_delivery_charges(quotation, *, persist: bool = True):
+	# //// Neoffice — a surcharge belongs to the method being chosen: it is applied again after this.
+	from commera.commera_b2b.method_rules import remove_method_fee
+
+	remove_method_fee(quotation)
 	apply_market_taxes(quotation, get_document_market(quotation), switched=False)
 	if quotation.custom_is_store_pickup:
 		# A cart saved as a pickup before the owner switched pickup off must not reach payment as one.

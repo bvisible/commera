@@ -18,6 +18,7 @@ from commera.shipping.fee_vat import (
 	get_account_label,
 	has_fee_vat,
 	is_fee_vat_row,  # //// Neoffice
+	is_vat_account,  # //// Neoffice
 	split_fee_row,
 )
 from commera.shipping.item_specs import get_parcel_dimensions, get_shipping_specs
@@ -303,6 +304,7 @@ def get_charge_lines(taxes, shipping_rule: str | None, quotation=None) -> dict:
 	charge_lines = {"shipping": 0.0, "cod_charge": 0.0, "plugin_fees": [], "taxes": []}
 	charge_lines["loyalty"] = 0.0  # //// Neoffice — the points' line, listed with the discounts
 	tax_lines = []
+	payment_line = None  # //// Neoffice
 	goods_labels = {}  # //// Neoffice — how each VAT account's line reads, for the VAT a fee holds
 	fee_vat = []  # //// Neoffice — (account, amount) of those VAT rows
 	abbr = get_company_abbr(quotation.company) if quotation else None
@@ -313,7 +315,17 @@ def get_charge_lines(taxes, shipping_rule: str | None, quotation=None) -> dict:
 		# //// Neoffice — the VAT inside a fee, not a fee that is booked on a VAT account
 		if kind in ("plugin", "cod", "shipping") and is_fee_vat_row(row):
 			fee_vat.append((row.get("account_head"), amount))  # //// Neoffice
-		if kind == "plugin":
+		if kind == "payment":
+			# //// Neoffice — the payment fee and its VAT rows read as one line for the buyer.
+			if payment_line is None:
+				payment_line = {"description": description, "amount": amount}
+				charge_lines["plugin_fees"].append(payment_line)
+			else:
+				payment_line["amount"] = flt(payment_line["amount"] + amount, 2)
+			# //// Neoffice — its VAT is in what the buyer pays for it, so it is read with the goods' VAT too.
+			if is_vat_account(row.get("account_head")):
+				fee_vat.append((row.get("account_head"), amount))  # //// Neoffice
+		elif kind == "plugin":
 			fees = charge_lines["plugin_fees"]
 			# //// Neoffice — the VAT row of a fee reads with it, as one line for the buyer.
 			if fees and row.account_head and description.startswith(f"{fees[-1]['description']} - "):
@@ -392,6 +404,10 @@ def get_order_charge_lines(sales_order: str, shipping_rule: str | None) -> dict:
 
 def read_order_taxes(order_names: list) -> dict[str, list]:
 	taxes_by_order = {}
+	# //// Neoffice — the mark of a payment fee row is the theme's field: read where the theme is.
+	fee_mark = (
+		["is_payment_fee"] if frappe.get_meta("Sales Taxes and Charges").has_field("is_payment_fee") else []
+	)
 	for row in frappe.get_all(
 		"Sales Taxes and Charges",
 		filters={"parent": ["in", [cstr(name) for name in order_names]], "parenttype": "Sales Order"},
@@ -406,6 +422,7 @@ def read_order_taxes(order_names: list) -> dict[str, list]:
 			"included_in_print_rate",
 			PLUGIN_FEE_FIELD,
 			CART_CHARGE_FIELD,
+			*fee_mark,  # //// Neoffice — tells a payment fee row from a tax
 		],
 		order_by="idx asc",
 	):
@@ -547,6 +564,9 @@ def get_cart_charge_kind(row, quotation) -> str | None:
 	"""Recognize saved legacy charges without claiming the applied template's rows."""
 	if row.get(PLUGIN_FEE_FIELD):
 		return "plugin"
+	# //// Neoffice — the rows of a payment fee (neoffice_theme.payment_fee): the method's surcharge or the terms' fee.
+	if row.get("is_payment_fee"):
+		return "payment"
 	if marker := row.get(CART_CHARGE_FIELD):
 		return None if marker == "tax_template" else marker
 	if is_applied_template_row(row, quotation):
@@ -607,6 +627,10 @@ def matches_tax_row(row, tax) -> bool:
 
 def get_charge_line_kind(row, rule, quotation=None) -> str:
 	description = cstr(row.description).strip()
+	if row.get(
+		"is_payment_fee"
+	):  # //// Neoffice — the payment method's surcharge, on a cart, an order, an invoice
+		return "payment"
 	kind = get_cart_charge_kind(row, quotation) if quotation else row.get(CART_CHARGE_FIELD)
 	if kind == "loyalty":  # //// Neoffice — the shopper's points (commera_loyalty)
 		return "loyalty"
@@ -829,7 +853,15 @@ def _get_checkout_summary(quotation, *, is_copy: bool = False) -> dict:
 	if preview.custom_is_store_pickup:
 		ensure_copy()
 		clear_pickup_charges(preview)
+	# //// Neoffice — a surcharge left by an earlier choice is not the page's total; each method shows its own.
+	from commera.commera_b2b.method_rules import get_method_fee_summaries, remove_method_fee
+
+	if any(row.get("is_payment_fee") for row in preview.taxes):
+		ensure_copy()
+		remove_method_fee(preview)
 	summary = get_charge_summary(preview)
+	# //// Neoffice — what each method with a surcharge adds to the total.
+	method_fees = get_method_fee_summaries(preview, summary["total"])
 
 	# A prepaid-only discount drops off, and a cash-on-delivery one comes on, before the fee is judged.
 	payment_conditioned = has_payment_conditioned_discounts(preview)
@@ -855,4 +887,5 @@ def _get_checkout_summary(quotation, *, is_copy: bool = False) -> dict:
 		from commera.commera_ecommerce.doctype.commera_cart.commera_cart import get_code_states
 
 		summary["cash_on_delivery"]["discount_codes"] = get_code_states(preview)
+	summary["method_fees"] = method_fees  # //// Neoffice
 	return summary

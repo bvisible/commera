@@ -1,0 +1,305 @@
+# //// Neoffice — added file (no upstream equivalent). PayPal on the same contract as the other gateways.
+"""The buyer approves on PayPal's page; the money is taken by our own status sync, and only while the request
+is open. An approval left behind takes nothing."""
+
+import json
+from uuid import uuid4
+
+import frappe
+from bwh_payments_core.connectors import GatewayUnavailableError
+from bwh_payments_core.contract import PaymentGatewayBase
+from bwh_payments_core.currency import validate_transaction_currency
+from bwh_payments_core.models import CheckoutSession, PaymentResult, RefundResult, WebhookEvent
+from frappe import _
+from frappe.utils.data import flt
+
+from commera.commera_payment_gateways.paypal.client import BasePayPalClient, LivePayPalClient, PayPalRefused
+from commera.commera_payment_gateways.paypal.stub import StubPayPalClient
+
+SETTINGS_DOCTYPE = "PayPal Gateway Settings"
+REQUEST_DOCTYPE = "Gateway Payment Request"
+# PayPal's list, and the three it takes in whole amounts only.
+CURRENCIES = (
+	"AUD BRL CAD CHF CNY CZK DKK EUR GBP HKD HUF ILS JPY MXN MYR NOK NZD PHP PLN SEK SGD THB TWD USD"
+).split()
+WHOLE_CURRENCIES = ("HUF", "JPY", "TWD")
+# Refusals of a capture that end the payment: the buyer's means of paying, or PayPal's own answer.
+DECLINED_ISSUES = (
+	"INSTRUMENT_DECLINED",
+	"PAYER_ACCOUNT_LOCKED_OR_CLOSED",
+	"PAYER_ACCOUNT_RESTRICTED",
+	"PAYER_CANNOT_PAY",
+	"PAYMENT_DENIED",
+	"TRANSACTION_REFUSED",
+)
+CAPTURED = ("COMPLETED", "PARTIALLY_REFUNDED", "REFUNDED")
+REFUND_STATUSES = {
+	"COMPLETED": "succeeded",
+	"PENDING": "pending",
+	"FAILED": "failed",
+	"CANCELLED": "cancelled",
+}
+# The five headers PayPal signs a webhook with, in the names its check asks for.
+PROOF_FIELDS = ("auth_algo", "cert_url", "transmission_id", "transmission_sig", "transmission_time")
+CAPTURE_EVENTS = ("PAYMENT.CAPTURE.COMPLETED", "PAYMENT.CAPTURE.DECLINED", "PAYMENT.CAPTURE.DENIED")
+REFUND_EVENTS = ("PAYMENT.CAPTURE.REFUNDED", "PAYMENT.REFUND.PENDING", "PAYMENT.REFUND.FAILED")
+
+
+class PayPalGateway(PaymentGatewayBase):
+	label = "PayPal"
+	credential_fields = ("client_id", "client_secret", "webhook_id", "success_url", "failure_url")
+	description = "PayPal account or card, through your PayPal business account."
+	docs_url = "https://developer.paypal.com/dashboard/applications"
+	# Once a request is closed nothing more is captured, so a late event may safely ask PayPal again.
+	verify_late_payment = True
+	pending_timeout_seconds = 6 * 60 * 60
+
+	def get_gateway_name(self) -> str:
+		return "PayPal"
+
+	def get_client(self) -> BasePayPalClient:
+		secret = self.get_password("client_secret", raise_exception=False)
+		if frappe.in_test:
+			return StubPayPalClient(self.client_id, secret, self.mode)
+		return LivePayPalClient(self.client_id, secret, self.mode)
+
+	def supported_currencies(self) -> tuple[str, ...]:
+		return tuple(CURRENCIES)
+
+	def test_connection(self) -> dict:
+		if not self.client_id or not self.get_password("client_secret", raise_exception=False):
+			frappe.throw(_("Set the Client ID and the Secret of your PayPal app first."))
+		try:
+			self.get_client().check_credentials()
+		except PayPalRefused:
+			frappe.throw(_("PayPal refuses these keys in {0} mode.").format(_(self.mode or "Test")))
+		return {"environment": self.mode or "Test"}
+
+	def create_session(
+		self,
+		amount: float,
+		currency: str,
+		reference: str | None = None,
+		customer: dict | None = None,
+		return_url: str | None = None,
+	) -> CheckoutSession:
+		validate_transaction_currency(currency)
+		success_url = return_url or self.build_success_url(reference)
+		cancel_url = return_url or self.failure_url
+		wallet = {
+			"experience_context": {
+				"user_action": "PAY_NOW",
+				# The delivery address is already on the order: PayPal does not ask for one.
+				"shipping_preference": "NO_SHIPPING",
+				"return_url": success_url,
+				"cancel_url": cancel_url,
+			}
+		}
+		if email := (customer or {}).get("email"):
+			wallet["email_address"] = email
+		shop = frappe.db.get_single_value(
+			"Website Settings", "app_name"
+		) or frappe.defaults.get_global_default("company")
+		order = self.get_client().create_order(
+			{
+				"intent": "CAPTURE",
+				"purchase_units": [
+					{
+						"reference_id": reference or "order",
+						"custom_id": reference or "order",
+						"description": _("Order at {0}").format(shop)[:127],
+						"amount": {"currency_code": currency, "value": format_amount(amount, currency)},
+					}
+				],
+				"payment_source": {"paypal": wallet},
+			},
+			request_id=f"create-{uuid4().hex}",
+		)
+		return CheckoutSession(
+			session_id=order["id"],
+			redirect_url=read_link(order, "payer-action") or read_link(order, "approve"),
+			success_url=success_url,
+			cancel_url=cancel_url,
+			failure_url=cancel_url,
+		)
+
+	def build_success_url(self, reference: str | None) -> str:
+		if not self.success_url:
+			frappe.throw(_("Please set a Success URL in PayPal Gateway Settings"))
+		# The confirmation page finds the payment by our own name: PayPal's answer carries no id it reads.
+		separator = "&" if "?" in self.success_url else "?"
+		return f"{self.success_url}{separator}reference_id={reference}"
+
+	def get_payment_status(self, session_id: str) -> str:
+		return self.get_payment_result(session_id).status
+
+	def get_payment_result(self, session_id: str) -> PaymentResult:
+		client = self.get_client()
+		try:
+			order = client.get_order(session_id)
+		except PayPalRefused as error:
+			if error.status_code == 404:
+				# Unknown to these keys: nothing is claimed either way, the request runs out of time.
+				return PaymentResult(status="Pending", reason_code="unknown_order")
+			raise
+		if order.get("status") != "APPROVED" or not may_capture(session_id):
+			return read_result(order)
+		try:
+			return read_result(client.capture_order(session_id, request_id=f"capture-{session_id}"))
+		except PayPalRefused as error:
+			order = client.get_order(session_id)
+			if order.get("status") != "COMPLETED" and error.issue in DECLINED_ISSUES:
+				return PaymentResult(status="Not Paid", reason_code=error.issue, gateway_message=str(error))
+			return read_result(order)
+
+	def get_transaction_ref(self, session_id: str) -> str | None:
+		capture = first_capture(self.get_client().get_order(session_id))
+		return capture["id"] if capture and capture.get("status") in CAPTURED else None
+
+	def cancel_session(self, session_id: str) -> bool:
+		"""An order is not voided at PayPal, and need not be: only our sync captures, and only an open request.
+		So it is released unless money was taken or is on its way."""
+		try:
+			order = self.get_client().get_order(session_id)
+		except (PayPalRefused, GatewayUnavailableError):
+			frappe.clear_last_message()
+			return False
+		if not first_capture(order):
+			return True
+		return read_result(order).status == "Not Paid"
+
+	def refund_payment(self, session_id: str, amount: float, currency: str | None = None) -> RefundResult:
+		client = self.get_client()
+		capture = first_capture(client.get_order(session_id))
+		if not capture or capture.get("status") not in CAPTURED:
+			frappe.throw(_("PayPal holds no captured payment for this order, so it cannot be refunded."))
+		currency = currency or capture["amount"]["currency_code"]
+		refund = client.refund_capture(
+			capture["id"],
+			{"amount": {"currency_code": currency, "value": format_amount(amount, currency)}},
+			request_id=f"refund-{uuid4().hex}",
+		)
+		status = refund.get("status")
+		if status in ("FAILED", "CANCELLED"):
+			frappe.throw(_("Refund failed with status: {0}").format(status))
+		returned = (refund.get("amount") or {}).get("value")
+		return RefundResult(
+			refund_id=refund.get("id"),
+			status=REFUND_STATUSES.get(status, "pending"),
+			amount=flt(returned) if returned else amount,
+		)
+
+	def get_refund_status(self, session_id: str, refund_id: str) -> RefundResult:
+		return read_refund(self.get_client().get_refund(refund_id))
+
+	def list_refunds(self, session_id: str) -> list[RefundResult]:
+		order = self.get_client().get_order(session_id)
+		return [
+			read_refund(refund)
+			for unit in order.get("purchase_units") or []
+			for refund in (unit.get("payments") or {}).get("refunds") or []
+		]
+
+	def handle_webhook(self, payload: bytes, headers: dict) -> WebhookEvent | None:
+		if not self.webhook_id:
+			frappe.throw(_("Webhook ID is not configured in PayPal Gateway Settings"))
+		sent = {key.lower(): value for key, value in headers.items()}
+		proof = {field: sent.get(f"paypal-{field.replace('_', '-')}") for field in PROOF_FIELDS}
+		if not all(proof.values()):
+			frappe.throw(_("Missing PayPal signature headers"))
+		if not self.get_client().verify_webhook(proof, self.webhook_id, payload):
+			frappe.throw(_("PayPal did not confirm this webhook"))
+		return read_event(json.loads(payload))
+
+
+def is_paypal_line_on() -> bool:
+	"""The shop sells PayPal on its own line, so no other provider's page offers it beside."""
+	return bool(
+		frappe.db.exists("Payment Gateway Profile", {"gateway_settings": SETTINGS_DOCTYPE, "enabled": 1})
+	)
+
+
+def may_capture(order_id: str) -> bool:
+	"""Only an open request takes money. The row is locked, so releasing a cart and capturing never cross."""
+	return (
+		frappe.db.get_value(REQUEST_DOCTYPE, {"order_ref": order_id}, "status", for_update=True) == "Pending"
+	)
+
+
+def read_result(order: dict) -> PaymentResult:
+	if capture := first_capture(order):
+		state = capture.get("status")
+		if state in CAPTURED:
+			return PaymentResult(status="Paid", transaction_ref=capture.get("id"))
+		reason = (capture.get("status_details") or {}).get("reason") or state
+		if state in ("DECLINED", "FAILED"):
+			return PaymentResult(status="Not Paid", reason_code=reason)
+		return PaymentResult(status="Pending", reason_code=reason, transaction_ref=capture.get("id"))
+	if order.get("status") == "VOIDED":
+		return PaymentResult(status="Cancelled")
+	return PaymentResult(status="Pending")
+
+
+def read_refund(refund: dict) -> RefundResult:
+	value = (refund.get("amount") or {}).get("value")
+	return RefundResult(
+		refund_id=refund.get("id"),
+		status=REFUND_STATUSES.get(refund.get("status"), "pending"),
+		amount=flt(value) if value else None,
+	)
+
+
+def read_event(event: dict) -> WebhookEvent | None:
+	kind, resource, event_id = event.get("event_type"), event.get("resource") or {}, event.get("id")
+	if kind == "CHECKOUT.ORDER.APPROVED":
+		unit = (resource.get("purchase_units") or [{}])[0]
+		# Not "Paid": nothing is taken yet. Our sync captures, if the request is still open.
+		return WebhookEvent(
+			session_id=resource.get("id"),
+			status="Pending",
+			sync_status=True,
+			event_id=event_id,
+			reference=unit.get("custom_id"),
+		)
+	if kind in CAPTURE_EVENTS:
+		order_id = ((resource.get("supplementary_data") or {}).get("related_ids") or {}).get("order_id")
+		if not order_id:
+			return None
+		paid = kind == "PAYMENT.CAPTURE.COMPLETED"
+		return WebhookEvent(
+			session_id=order_id,
+			status="Paid" if paid else "Not Paid",
+			sync_status=True,
+			event_id=event_id,
+			reference=resource.get("custom_id"),
+			transaction_ref=resource.get("id") if paid else None,
+		)
+	if kind in REFUND_EVENTS:
+		capture_link = read_link(resource, "up")
+		value = (resource.get("amount") or {}).get("value")
+		return WebhookEvent(
+			refund_id=resource.get("id"),
+			status=REFUND_STATUSES.get(resource.get("status"), "pending"),
+			refund_amount=flt(value) if value else None,
+			transaction_ref=capture_link.rstrip("/").rsplit("/", 1)[-1] if capture_link else None,
+			event_id=event_id,
+		)
+	return None
+
+
+def first_capture(order: dict) -> dict | None:
+	for unit in order.get("purchase_units") or []:
+		for capture in (unit.get("payments") or {}).get("captures") or []:
+			return capture
+	return None
+
+
+def read_link(resource: dict, rel: str) -> str | None:
+	return next((link.get("href") for link in resource.get("links") or [] if link.get("rel") == rel), None)
+
+
+def format_amount(amount: float, currency: str) -> str:
+	decimals = 0 if currency.upper() in WHOLE_CURRENCIES else 2
+	if not decimals and abs(flt(amount) - flt(amount, 0)) > 0.000001:
+		frappe.throw(_("PayPal charges {0} in whole amounts only.").format(currency))
+	return f"{flt(amount, decimals):.{decimals}f}"

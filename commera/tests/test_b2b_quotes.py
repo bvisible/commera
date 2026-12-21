@@ -556,7 +556,8 @@ class TestB2BQuotes(IntegrationTestCase):
 			context = get_buyer_quote_payment_context(frappe.get_doc("Quotation", quote))
 
 		titles = [method["title"] for method in context["payment_methods"]]
-		self.assertEqual(titles, ["Virement avant expédition", "Sur compte"])
+		# //// Neoffice — « On Account » reads « Sur facture » to the buyer.
+		self.assertEqual(titles, ["Virement avant expédition", "Sur facture"])
 
 	def test_a_required_po_number_is_not_called_optional_on_the_quote_request(self):
 		self.make_approved_buyer()

@@ -67,9 +67,11 @@
             },
             calculate_checkout_total() {
 
+                // //// Neoffice — a method with a surcharge has its own total (commera_b2b.method_rules).
+                const fee = (this.charge_summary.method_fees || {})[this.payment_mode];
                 const summary = this.payment_mode === COD_PAYMENT_MODE
                     ? this.charge_summary.cash_on_delivery
-                    : this.charge_summary;
+                    : fee || this.charge_summary; // //// Neoffice — the method's own total
                 this.checkout_total = summary.total;
             },
             async apply_shipping_rule() {
@@ -407,6 +409,10 @@
                         {% elif gateway_name != "Tabby" %}
                         {% include "templates/components/payment_svg.html" %}
                         {% endif %}
+                        <!-- //// Neoffice — the surcharge of this method, seen before paying (commera_b2b.method_rules). -->
+                        <p class="text-sm text-gray-600 ps-8 mt-1" x-show="(charge_summary.method_fees || {})[{{ gateway_name | tojson | forceescape }}]" x-cloak>
+                            {{ _("Surcharge for this method:") }} {% if cart_currency.is_sign %}<bdi dir="ltr">{% endif %}{{ cart_currency.symbol }}{% if not cart_currency.is_sign %} {% endif %}<span x-text="commera.format.amount(((charge_summary.method_fees || {})[{{ gateway_name | tojson | forceescape }}] || {}).amount || 0, {{ cart_currency.config | tojson | forceescape }})"></span>{{ cart_currency.symbol_after }}{% if cart_currency.is_sign %}</bdi>{% endif %}
+                        </p>
                         </label>
                         {% endfor %}
                         <label

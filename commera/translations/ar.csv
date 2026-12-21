@@ -5018,8 +5018,8 @@ Empty: every customer. Filled: this group and its sub-groups.,فارغ: كل ا�
 Empty: the terms of the customer or of their group apply.,فارغ: تُطبَّق شروط العميل أو شروط مجموعته.
 I accept the terms and conditions of sale.,أوافق على شروط البيع والأحكام.
 No {0} account is set up yet: set it up in the Payments app first.,لم يُعدّ حساب {0} بعد: يُرجى إعداده أولاً في تطبيق Payments.
-On Account,الدفع على الحساب
-On Account Payment Settings,إعدادات الدفع على الحساب
+On Account,على الفاتورة
+On Account Payment Settings,إعدادات الدفع على الفاتورة
 Only for Customer Group,خاص بمجموعة العملاء فقط
 Open the payment request,افتح طلب الدفع
 Open the TWINT app,افتح تطبيق TWINT
@@ -5027,7 +5027,7 @@ Open the TWINT app of your bank:,افتح تطبيق TWINT لدى بنكك:
 Or enter this code in the app:,أو أدخل هذا الرمز في التطبيق:
 Order at {0},طلب لدى {0}
 Pay with TWINT,ادفع بواسطة TWINT
-Payable on account,قابل للدفع على الحساب
+Payable on account,قابل للدفع على الفاتورة
 Payment booked,تم تسجيل الدفعة
 Payment received,تم استلام الدفعة
 Payment received without an order: {0},تم استلام دفعة دون طلب: {0}
@@ -5440,3 +5440,31 @@ Off: the shop sells every product but those reserved for other shops.,عند ا�
 The shop the cart was filled in; empty for the main shop.,المتجر الذي تمت تعبئة السلة فيه؛ فارغ بالنسبة للمتجر الرئيسي.
 The name of the Website Profile that sells the product.,اسم Website Profile الذي يبيع المنتج.
 New accounts cannot be created on this site. Please contact the shop.,لا يمكن إنشاء حسابات جديدة على هذا الموقع. يُرجى التواصل مع المتجر.
+Checkout flow,مسار إتمام الطلب
+Resellers buy now and pay on their invoice terms.,يشتري تجار إعادة البيع الآن ويدفعون وفق شروط الدفع المدرجة في فاتورتهم.
+This payment method needs you to be at least {0} years old.,تتطلب طريقة الدفع هذه أن يكون عمرك {0} سنة على الأقل.
+Please accept the terms of this payment method: {0}.,يُرجى قبول شروط طريقة الدفع هذه: {0}.
+A surcharge is a percentage between 0 and 100.,الرسوم الإضافية نسبة مئوية بين 0 و100.
+"Set the account of payment surcharges first: Company, Default accounts.",عيّن أولاً حساب الرسوم الإضافية للدفع: الشركة، الحسابات الافتراضية.
+Surcharge for this method:,الرسوم الإضافية لهذه الطريقة:
+Surcharge (%),الرسوم الإضافية (%)
+Terms of This Method,شروط هذه الطريقة
+Minimum Age,الحد الأدنى للعمر
+"First Order by Transfer, Then on Invoice",الطلب الأول بتحويل بنكي، ثم بالفاتورة
+Commera Shop Link,رابط متجر Commera
+Commera Customer Group Link,رابط مجموعة عملاء Commera
+Surcharges are not available on this site.,الرسوم الإضافية غير متاحة على هذا الموقع.
+PayPal did not answer. Try again in a moment.,لم يستجب PayPal. أعد المحاولة بعد لحظة.
+PayPal refused the request: {0},رفض PayPal الطلب: {0}
+Set the Client ID and the Secret of your PayPal app first.,أدخل أولاً Client ID والسر (Secret) الخاص بتطبيق PayPal الخاص بك.
+PayPal refuses these keys in {0} mode.,يرفض PayPal هذه المفاتيح في وضع {0}.
+Please set a Success URL in PayPal Gateway Settings,يرجى تعيين عنوان URL للنجاح في إعدادات بوابة PayPal.
+"PayPal holds no captured payment for this order, so it cannot be refunded.",لا يحتوي PayPal على أي دفعة محصّلة لهذا الطلب، لذلك لا يمكن استرداد المبلغ.
+Webhook ID is not configured in PayPal Gateway Settings,لم يتم تكوين معرّف Webhook في إعدادات بوابة PayPal.
+Missing PayPal signature headers,ترويسات توقيع PayPal مفقودة
+PayPal did not confirm this webhook,لم يؤكد PayPal هذا الـ webhook
+PayPal charges {0} in whole amounts only.,يحتسب PayPal بالعملة {0} مبالغ صحيحة فقط.
+Client ID,معرّف العميل (Client ID)
+Webhook ID,معرّف الـ Webhook
+"The ID of the webhook added in your PayPal app, for the address shown here.",معرّف الـ webhook الذي أضفته في تطبيق PayPal الخاص بك، للعنوان المعروض هنا.
+PayPal Gateway Settings,إعدادات بوابة PayPal

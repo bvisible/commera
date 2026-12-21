@@ -65,7 +65,8 @@ export const SETTINGS_TABS = [
     group: 'selling',
     label: __('Payments'),
     icon: 'lucide-credit-card',
-    keywords: ['stripe', 'razorpay', 'mpesa', 'm-pesa', 'safaricom', 'daraja', 'stk push', 'mobile money', 'upi', 'card', 'keys', 'gateway', 'checkout', 'cash on delivery', 'cod', 'refund'],
+    // //// Neoffice — the words of the methods the shop offers (hooks.py, payment_connectors).
+    keywords: ['stripe', 'payrexx', 'wallee', 'twint', 'bank transfer', 'invoice', 'card', 'keys', 'gateway', 'checkout', 'cash on delivery', 'cod', 'refund'],
   },
   {
     value: 'shipping',
@@ -92,7 +93,7 @@ export const SETTINGS_TABS = [
   {
     value: 'checkout',
     group: 'selling',
-    label: __('Checkout', null, 'Storefront checkout'),
+    label: __('Checkout flow'), // //// Neoffice — not "Paiement", which reads like « Paiements » next to it.
     icon: 'lucide-shopping-cart',
     keywords: ['checkout', 'guest', 'guest checkout', 'order link', 'track order', 'without account', 'abandoned checkout', 'recovery email'],
   },

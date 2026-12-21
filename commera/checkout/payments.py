@@ -61,6 +61,7 @@ from commera.checkout_state import (
 	validate_cod_total,
 	validate_reviewed_checkout,
 )
+from commera.commera_b2b.method_rules import apply_method_fee, check_method_conditions  # //// Neoffice
 from commera.commera_b2b.offline import (  # //// Neoffice — paying without a gateway (commera_b2b)
 	ACCOUNT,
 	GIFT_CARD,
@@ -125,6 +126,8 @@ def open_checkout(
 	payment_phone: str | None = None,
 	*,
 	pending_requests=None,
+	birth_date: str | None = None,  # //// Neoffice — asked by a method with a minimum age (method_rules)
+	accepted_method_terms: bool = False,  # //// Neoffice — the terms of the chosen method (method_rules)
 ):
 	"""`is_reviewed`: the buyer approved this checkout in a review, so cash on delivery must place it as is.
 	`payment_phone` is the number a gateway that collects a phone charges; the Address keeps its own."""
@@ -137,6 +140,9 @@ def open_checkout(
 	drop_refused_codes(quotation, persist=not pending_requests)
 	update_delivery_charges(quotation, persist=not pending_requests)
 	validate_cart_hooks(quotation)
+	# //// Neoffice — the surcharge of the chosen method, before the total the buyer was shown is compared.
+	if apply_method_fee(quotation, resolve_payment_mode(payment_mode)) and not pending_requests:
+		save_cart_quotation(quotation)
 	validate_expected_total(quotation, payment_mode, expected_total)
 	require_accepted_terms(quotation)  # //// Neoffice — terms of sale come first (commera_b2b)
 	# //// Neoffice — a frozen customer, or one past the credit limit, is told before anything is charged.
@@ -174,6 +180,8 @@ def open_checkout(
 			currency=quotation.currency,
 		)
 	validate_invoice_currency(quotation)
+	# //// Neoffice — the minimum age and the terms of the chosen method (method_rules).
+	check_method_conditions(quotation, gateway, birth_date, accepted_method_terms)
 
 	# //// Neoffice — no gateway: the confirmation page places the order, as for cash on delivery. Before the
 	# gateway's charge, customer and phone checks below, which are about a provider this order does not use.
@@ -562,6 +570,11 @@ def resolve_checkout_payment(reference_id: str, payment_mode: str | None = None)
 				"status": "Paid",
 				**sales_order_purchase_summary(frappe.get_doc("Sales Order", row.commera_b2b_sales_order)),
 			}
+		if is_offline(payment_mode):  # //// Neoffice — a quote accepted on transfer or on invoice
+			from commera.b2b.quotes import place_quote_offline_order
+
+			sales_order = place_quote_offline_order(reference_id, payment_mode)
+			return {"status": "Paid", **sales_order_purchase_summary(sales_order)}
 		if not is_cod(payment_mode):
 			refuse_payment(_("No payment record found for this order."), reference_id)
 		if not frappe.get_cached_value("Commera Settings", "Commera Settings", "cod_enabled"):

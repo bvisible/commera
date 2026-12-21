@@ -26,6 +26,7 @@ from commera.commera_payment_gateways.connectors import get_connector_class, get
 from commera.notifications import get_order_attachments
 from commera.shop_themes.orders_view import build_order_detail_view
 from commera.tests import test_payment_hooks as hooks
+from commera.tests.hidden_gateways import register_hidden_gateways  # //// Neoffice
 from commera.tests.test_swiss_payments import ensure_bank_account
 
 TRANSFER = "Transfer Before Shipping"
@@ -141,6 +142,8 @@ class TestOfflineSettingsRights(OfflineCase):
 				self.assertTrue(frappe.db.get_single_value(settings_doctype, "enabled"))
 
 	def test_the_shop_admin_still_cannot_write_a_gateway_with_credentials(self):
+		# //// Neoffice — upstream's test of a gateway the shop hides
+		register_hidden_gateways(self.addCleanup)
 		frappe.set_user(self.make_admin_only())
 
 		with self.assertRaises(frappe.PermissionError):

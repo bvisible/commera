@@ -28891,3 +28891,92 @@ msgstr "Ihre Bestellung {0} wurde vor einigen Tagen geliefert. Wir würden gerne
 #: commera/automation/quest_flows.py:363
 msgid "Your wholesale quote is still waiting"
 msgstr "Ihre Offerte für den Grosshandel wartet noch auf Ihre Antwort"
+
+#: dashboard/src/components/settings/CheckoutSettings.vue
+#: dashboard/src/ia/settings.js
+msgid "Checkout flow"
+msgstr "Checkout-Ablauf"
+
+msgid "Resellers buy now and pay on their invoice terms."
+msgstr "Wiederverkäufer bestellen jetzt und bezahlen gemäss den Zahlungsbedingungen auf ihrer Rechnung."
+
+msgid "This payment method needs you to be at least {0} years old."
+msgstr "Für diese Zahlungsart müssen Sie mindestens {0} Jahre alt sein."
+
+msgid "Please accept the terms of this payment method: {0}."
+msgstr "Bitte akzeptieren Sie die Bedingungen dieser Zahlungsart: {0}."
+
+msgid "A surcharge is a percentage between 0 and 100."
+msgstr "Ein Zuschlag ist ein Prozentsatz zwischen 0 und 100."
+
+msgid "Set the account of payment surcharges first: Company, Default accounts."
+msgstr "Legen Sie zuerst das Konto für Zahlungszuschläge fest: Firma, Standardkonten."
+
+msgid "Surcharge for this method:"
+msgstr "Zuschlag für diese Zahlungsart:"
+
+msgid "Shops"
+msgstr ""
+
+msgid "Surcharge (%)"
+msgstr "Zuschlag (%)"
+
+msgid "Terms of This Method"
+msgstr "Bedingungen dieser Zahlungsart"
+
+msgid "Minimum Age"
+msgstr "Mindestalter"
+
+msgid "First Order by Transfer, Then on Invoice"
+msgstr "Erste Bestellung per Überweisung, danach auf Rechnung"
+
+msgid "Commera Shop Link"
+msgstr "Shop-Verknüpfung Commera"
+
+msgid "Commera Customer Group Link"
+msgstr "Kundengruppen-Verknüpfung Commera"
+
+msgid "Surcharges are not available on this site."
+msgstr "Zuschläge sind auf dieser Website nicht verfügbar."
+
+msgid "PayPal did not answer. Try again in a moment."
+msgstr "PayPal hat nicht geantwortet. Bitte versuchen Sie es in einem Moment erneut."
+
+msgid "PayPal refused the request: {0}"
+msgstr "PayPal hat die Anfrage abgelehnt: {0}"
+
+msgid "Set the Client ID and the Secret of your PayPal app first."
+msgstr "Tragen Sie zuerst die Client ID und das Secret Ihrer PayPal-App ein."
+
+msgid "PayPal refuses these keys in {0} mode."
+msgstr "PayPal lehnt diese Schlüssel im Modus {0} ab."
+
+msgid "Please set a Success URL in PayPal Gateway Settings"
+msgstr "Bitte hinterlegen Sie in den PayPal-Gateway-Einstellungen eine Success URL."
+
+msgid "PayPal holds no captured payment for this order, so it cannot be refunded."
+msgstr "PayPal hält für diese Bestellung keine erfasste Zahlung, daher kann sie nicht erstattet werden."
+
+msgid "Webhook ID is not configured in PayPal Gateway Settings"
+msgstr "Die Webhook ID ist in den PayPal-Gateway-Einstellungen nicht konfiguriert."
+
+msgid "Missing PayPal signature headers"
+msgstr "PayPal-Signatur-Header fehlen"
+
+msgid "PayPal did not confirm this webhook"
+msgstr "PayPal hat dieses Webhook nicht bestätigt"
+
+msgid "PayPal charges {0} in whole amounts only."
+msgstr "PayPal rechnet in {0} nur ganze Beträge ab."
+
+msgid "Client ID"
+msgstr "Client-ID"
+
+msgid "Webhook ID"
+msgstr "Webhook-ID"
+
+msgid "The ID of the webhook added in your PayPal app, for the address shown here."
+msgstr "Die ID des Webhooks, das in Ihrer PayPal-App für die hier angezeigte Adresse angelegt wurde."
+
+msgid "PayPal Gateway Settings"
+msgstr "PayPal-Gateway-Einstellungen"

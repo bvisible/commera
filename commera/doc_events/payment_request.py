@@ -7,6 +7,7 @@ from commera import telemetry
 from commera.b2b.quotes import place_quote_paid_order
 from commera.cart_charges import get_charge_amount
 from commera.checkout.payments import place_order
+from commera.commera_b2b.method_rules import get_quote_total_with_fee  # //// Neoffice
 from commera.commera_payment_gateways.connectors import PROFILE_DOCTYPE
 from commera.notifications import send_payment_failed_email
 
@@ -133,7 +134,9 @@ def validate_charged_amount_matches_cart(quotation, payment_request):
 	"""Refuse a cart that no longer costs what the gateway charged - ref_docname is a live editable draft."""
 	currency = payment_request.currency_code
 	validate_charged_currency_matches_cart(quotation, currency)
-	cart_amount = get_charge_amount(quotation)
+	# //// Neoffice — a sent quote is not re-priced: the surcharge it carries is added (method_rules).
+	is_quote = cint(quotation.get("commera_is_b2b_quote"))
+	cart_amount = get_quote_total_with_fee(quotation) if is_quote else get_charge_amount(quotation)
 	charged_amount = flt(payment_request.amount)
 	# Minor units, because two float totals that render identically are routinely not `==`.
 	if to_minor_units(cart_amount, currency) == to_minor_units(charged_amount, currency):

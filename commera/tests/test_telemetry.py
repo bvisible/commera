@@ -21,6 +21,7 @@ from commera.builder_themes.pages import is_builder_installed
 from commera.builder_themes.theme import create_builder_theme
 from commera.commera_ecommerce.doctype.commera_settings.commera_settings import create_configurator_log
 from commera.product_options import DEFAULT_SIZE_VALUE, SIZE_ATTRIBUTE, ensure_attribute_exists
+from commera.tests.hidden_gateways import register_hidden_gateways  # //// Neoffice
 from commera.tests.test_admin_imports import RunImportTestCase
 from commera.tests.test_onboarding import STORE
 from commera.tests.test_product_onboarding import ATTRIBUTE_VALUES, ProductOnboardingTestCase
@@ -264,6 +265,8 @@ class TestOnboardingStepEvents(IntegrationTestCase):
 
 class TestProviderEnabledEvent(IntegrationTestCase):
 	def setUp(self):
+		# //// Neoffice — upstream's test of a gateway the shop hides
+		register_hidden_gateways(self.addCleanup)
 		self.addCleanup(frappe.clear_document_cache, GATEWAY_SETTINGS, GATEWAY_SETTINGS)
 		self.addCleanup(frappe.db.rollback)
 		frappe.clear_document_cache(GATEWAY_SETTINGS, GATEWAY_SETTINGS)
@@ -297,6 +300,8 @@ class TestProviderEnabledEvent(IntegrationTestCase):
 
 class TestProviderSaveFailedEvent(IntegrationTestCase):
 	def setUp(self):
+		# //// Neoffice — upstream's test of a gateway the shop hides
+		register_hidden_gateways(self.addCleanup)
 		self.addCleanup(frappe.clear_document_cache, GATEWAY_SETTINGS, GATEWAY_SETTINGS)
 		self.addCleanup(frappe.db.rollback)
 		frappe.clear_document_cache(GATEWAY_SETTINGS, GATEWAY_SETTINGS)

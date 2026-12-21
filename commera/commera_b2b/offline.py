@@ -58,7 +58,7 @@ class TransferBeforeShipping(OfflineMethod):
 
 class OnAccount(OfflineMethod):
 	label = ACCOUNT
-	description = "Signed-in customers buy now and pay on their invoice terms."
+	description = "Resellers buy now and pay on their invoice terms."
 
 
 def is_offline(payment_mode: str | None) -> bool:
@@ -116,6 +116,7 @@ def place_offline_order(quotation_name: str, method: str):
 		validate_cod_total,
 		validate_reviewed_checkout,
 	)
+	from commera.commera_b2b.method_rules import apply_method_fee
 	from commera.commera_b2b.terms import require_accepted_terms
 	from commera.item_price_guard import skip_auto_item_price
 
@@ -131,6 +132,7 @@ def place_offline_order(quotation_name: str, method: str):
 	require_accepted_terms(quotation)
 	quotation.flags.strict_plugin_fees = True
 	update_delivery_charges(quotation)
+	apply_method_fee(quotation, method)  # //// Neoffice — the surcharge of the chosen method (method_rules)
 	validate_cart(quotation)
 	validate_cart_hooks(quotation)  # //// Neoffice — split from validate_cart by upstream's checkout refactor
 	if method not in get_checkout_payment_methods(quotation, strict=True):

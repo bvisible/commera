@@ -55,7 +55,12 @@ def get_available_payment_modes() -> list[str]:
 # //// Neoffice — redis_cache, not site_cache: the one list every web worker reads (see the import).
 @redis_cache(ttl=60 * 60)
 def _get_enabled_payment_modes() -> list[str]:
-	return frappe.get_all(PROFILE_DOCTYPE, filters={"enabled": 1}, pluck="name")
+	# //// Neoffice — a profile left switched on whose connector is not registered can charge nothing: not offered.
+	# No connector at all means the hook list cannot be read (a plugin's stand-in replaced it): nothing to filter by.
+	filters = {"enabled": 1}
+	if connectors := get_connector_doctypes():
+		filters["gateway_settings"] = ["in", connectors]
+	return frappe.get_all(PROFILE_DOCTYPE, filters=filters, pluck="name")
 
 
 get_available_payment_modes.clear_cache = _get_enabled_payment_modes.clear_cache

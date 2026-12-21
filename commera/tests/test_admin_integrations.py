@@ -17,6 +17,7 @@ from commera.api.admin.integrations import (
 from commera.api.admin.payments import get_payment_integrations, save_payment_integration
 from commera.api.admin.shipping import get_shipping_integrations  # //// Neoffice
 from commera.commera_payment_gateways.connectors import get_available_payment_modes, get_connector_doctypes
+from commera.tests.hidden_gateways import register_hidden_gateways  # //// Neoffice
 from commera.tests.test_admin_markets import make_user  # //// Neoffice
 from commera.tests.test_payment_hooks import patch_app_hooks
 
@@ -34,6 +35,7 @@ FULL_CREDENTIALS = {
 
 GATEWAY_KEYS = {
 	"razorpay": ({"key_id": "rzp_test_zz"}, "key_secret"),
+	"paypal": ({"client_id": "zz-paypal-client"}, "client_secret"),  # //// Neoffice
 	"stripe": ({"public_key": "pk_test_zz"}, "private_key"),
 	"telr": ({"store_id": "12345"}, "auth_key"),
 	"tabby": ({"merchant_code": "ZZ_TEST"}, "key_secret"),
@@ -64,6 +66,13 @@ BUILT_IN_CARDS = [
 	),
 	("tabby", "Tabby", "Buy now, pay later in four instalments. MENA.", "https://docs.tabby.ai/"),
 	("m_pesa", "M-Pesa", "Mobile money STK Push. Kenya.", "https://developer.safaricom.co.ke/"),
+	# //// Neoffice — the PayPal line, its own card (commera_payment_gateways/paypal)
+	(
+		"paypal",
+		"PayPal",
+		"PayPal account or card, through your PayPal business account.",
+		"https://developer.paypal.com/dashboard/applications",
+	),
 	# //// Neoffice — the Swiss gateways of the payments app
 	(
 		"payrexx",
@@ -85,7 +94,7 @@ BUILT_IN_CARDS = [
 		"The order waits until the bank transfer arrives. Nothing ships before.",
 		None,
 	),
-	("on_account", "On Account", "Signed-in customers buy now and pay on their invoice terms.", None),
+	("on_account", "On Account", "Resellers buy now and pay on their invoice terms.", None),  # //// Neoffice
 ]
 PLUGIN_CONNECTOR_DOCTYPE = "Commera Settings"
 
@@ -107,6 +116,8 @@ def get_stored_password(fieldname):
 
 class TestAdminPaymentIntegrations(IntegrationTestCase):
 	def setUp(self):
+		# //// Neoffice — upstream's test of a gateway the shop hides
+		register_hidden_gateways(self.addCleanup)
 		# IntegrationTestCase rolls back once per class, and the Single's cached copy survives rollback.
 		self.addCleanup(frappe.clear_document_cache, SETTINGS_DOCTYPE, SETTINGS_DOCTYPE)
 		self.addCleanup(frappe.db.rollback)
@@ -391,7 +402,8 @@ class TestAdminPaymentIntegrations(IntegrationTestCase):
 		# //// Neoffice — the Swiss gateways too; they are called back on the payments app, so they show no address
 		swiss = ["payrexx", "wallee", "twint"]
 		offline = ["transfer_before_shipping", "on_account"]
-		expected = ["razorpay", "stripe", "telr", "tabby", "m_pesa", *swiss, *offline]
+		# //// Neoffice — and the PayPal line
+		expected = ["razorpay", "stripe", "telr", "tabby", "m_pesa", "paypal", *swiss, *offline]
 		self.assertEqual([card["slug"] for card in cards], expected)
 		for card in cards:
 			self.assertTrue(card["available"], f"{card['slug']} settings doctype is missing")
@@ -459,6 +471,8 @@ class TestIntegrationLinkPicker(IntegrationTestCase):
 	"""A carrier quotes from its own pickup Address, so that field has to be pickable."""
 
 	def setUp(self):
+		# //// Neoffice — upstream's test of a gateway the shop hides
+		register_hidden_gateways(self.addCleanup)
 		self.addCleanup(frappe.set_user, "Administrator")
 		frappe.set_user("Administrator")
 

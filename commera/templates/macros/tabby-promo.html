@@ -1,4 +1,5 @@
 {% macro tabby(selector='tabby-promo',price=100) %}
+{# //// Neoffice — Tabby is not offered (hooks.py, payment_connectors): no script from its server on the product page.
 
 <script src="https://checkout.tabby.ai/tabby-promo.js"></script>
 <script defer>
@@ -12,5 +13,5 @@
    });
 </script>
 <div class="min-h-[98px]" id="{{selector}}"></div>
-
+//// Neoffice — end of the snippet Commera does not run #}
 {% endmacro %}

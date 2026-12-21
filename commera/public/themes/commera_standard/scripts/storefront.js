@@ -2503,7 +2503,9 @@ document.addEventListener('alpine:init', () => {
 			if (this.is_cod && this.summary?.cash_on_delivery) {
 				return this.summary.cash_on_delivery.total ?? this.summary.total;
 			}
-			return this.summary?.total ?? this.fallback_total;
+			// //// Neoffice — a method with a surcharge has its own total (commera_b2b method_rules)
+			const fee = this.summary?.method_fees?.[this.payment_method];
+			return fee?.total ?? this.summary?.total ?? this.fallback_total;
 		},
 
 		money(amount) {

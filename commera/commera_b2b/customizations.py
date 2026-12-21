@@ -1,5 +1,17 @@
 # //// Neoffice — added file (no upstream equivalent). Fields of offline payments and terms of sale.
 
+import frappe
+from frappe.custom.doctype.custom_field.custom_field import create_custom_field
+
+from commera.commera_b2b.method_rules import (
+	BIRTHDAY_FIELD,
+	FEE_FIELD,
+	FIRST_ORDER_FIELD,
+	GROUPS_FIELD,
+	MIN_AGE_FIELD,
+	SHOPS_FIELD,
+	TERMS_FIELD,
+)
 from commera.commera_b2b.offline import CHOICE_FIELD
 from commera.commera_b2b.terms import ACCEPTED_FIELD, SETTING
 
@@ -19,6 +31,45 @@ GATEWAY_SETTINGS = (
 	"Wallee Gateway Settings",
 	"Twint Gateway Settings",
 )
+# The settings of every connector carry the rules of their method (method_rules). Hidden until their screen exists.
+METHOD_SETTINGS = (
+	*GATEWAY_SETTINGS,
+	"Mpesa Gateway Settings",
+	"PayPal Gateway Settings",
+	"Transfer Before Shipping Payment Settings",
+	"On Account Payment Settings",
+)
+METHOD_RULE_FIELDS = [
+	{
+		"fieldname": SHOPS_FIELD,
+		"fieldtype": "Table MultiSelect",
+		"options": "Commera Shop Link",
+		"label": "Shops",
+	},
+	{
+		"fieldname": GROUPS_FIELD,
+		"fieldtype": "Table MultiSelect",
+		"options": "Commera Customer Group Link",
+		"label": "Customer Groups",
+	},
+	{"fieldname": FEE_FIELD, "fieldtype": "Percent", "label": "Surcharge (%)"},
+	{
+		"fieldname": TERMS_FIELD,
+		"fieldtype": "Link",
+		"options": "Terms and Conditions",
+		"label": "Terms of This Method",
+	},
+	{"fieldname": MIN_AGE_FIELD, "fieldtype": "Int", "label": "Minimum Age"},
+]
+
+
+def method_rule_fields(insert_after: str) -> list[dict]:
+	fields, previous = [], insert_after
+	for field in METHOD_RULE_FIELDS:
+		fields.append({**field, "hidden": 1, "insert_after": previous})
+		previous = field["fieldname"]
+	return fields
+
 
 CUSTOM_FIELDS = {
 	# Text, not a link: the entry is booked after its order is cancelled.
@@ -53,6 +104,15 @@ CUSTOM_FIELDS = {
 			"label": "Terms of Sale at Checkout",
 			"description": "When set, the buyer accepts these terms before paying; the order keeps them.",
 			"insert_after": "allow_guest_checkout",
+		},
+	],
+	"Customer Group": [
+		{
+			"fieldname": FIRST_ORDER_FIELD,
+			"fieldtype": "Check",
+			"label": "First Order by Transfer, Then on Invoice",
+			"hidden": 1,
+			"insert_after": "payment_terms",
 		}
 	],
 	GATEWAY_SETTINGS: [
@@ -65,6 +125,7 @@ CUSTOM_FIELDS = {
 			"insert_after": "enabled",
 		}
 	],
+	**{doctype: method_rule_fields("enabled") for doctype in METHOD_SETTINGS},
 	("Quotation", "Sales Order"): [
 		{
 			"fieldname": ACCEPTED_FIELD,
@@ -87,3 +148,18 @@ CUSTOM_FIELDS = {
 }
 
 PROPERTY_SETTERS = []
+
+
+def ensure_birthday_field():
+	"""The buyer's birth date on the Contact, kept when another app (the webshop) already made it."""
+	if frappe.get_meta("Contact").has_field(BIRTHDAY_FIELD):
+		return
+	create_custom_field(
+		"Contact",
+		{
+			"fieldname": BIRTHDAY_FIELD,
+			"label": "Birthday",
+			"fieldtype": "Date",
+			"insert_after": "designation",
+		},
+	)

@@ -19,6 +19,7 @@ SALES_ORDER_LINKS = {"Gateway Payment Request": "ref_docname", "Tabby Payment Re
 
 def create_customizations():
 	loyalty.ensure_balance_field()  # //// Neoffice — a card's balance, shared with the till and the webshop
+	b2b.ensure_birthday_field()  # //// Neoffice — the buyer's birth date, shared with the webshop
 	for module in MODULES:
 		create_custom_fields(module.CUSTOM_FIELDS)
 		for setter in module.PROPERTY_SETTERS:

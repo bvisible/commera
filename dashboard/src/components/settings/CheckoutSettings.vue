@@ -75,7 +75,7 @@ function openWorkflowEditor() {
 
 <template>
   <SettingsPanelHeader
-    :title="__('Checkout', null, 'Storefront checkout')"
+    :title="__('Checkout flow') /* //// Neoffice — the name of this settings page, as the sidebar has it */"
     :description="__('How shoppers check out.')"
   />
 

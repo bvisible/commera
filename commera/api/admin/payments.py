@@ -9,6 +9,7 @@ from frappe.rate_limiter import rate_limit
 from frappe.utils import get_url
 
 from commera.api.admin.integrations import describe_integration, save_integration, test_integration
+from commera.commera_b2b.method_rules import read_method_rules, write_method_rules  # //// Neoffice
 from commera.commera_payment_gateways.connectors import get_connector_class, get_connector_doctypes
 from commera.commera_payment_gateways.readiness import get_gateway_activity, get_mpesa_readiness
 from commera.commera_swiss_payments.accounting import wire_clearing_account  # //// Neoffice
@@ -31,6 +32,8 @@ RETURN_PATHS = {
 	"cancelled_url": CHECKOUT_PATH,
 }
 GATEWAY_EXTRAS = {
+	# //// Neoffice — PayPal's keys are tried when the line is turned on, and when they change.
+	"PayPal Gateway Settings": {"verified_fields": ("client_id", "client_secret", "mode")},
 	"Mpesa Gateway Settings": {
 		"verified_fields": ("consumer_key", "consumer_secret", "test_mode"),
 		"readiness": get_mpesa_readiness,
@@ -155,6 +158,24 @@ def save_payment_integration(slug: str, enabled: int | str, values: dict | str |
 	return save_integration(
 		get_payment_integration(slug), enabled, frappe.parse_json(values) if values else {}
 	)
+
+
+# //// Neoffice — the shop's rules of a method (shops, customer groups, surcharge, terms, age), for the shop's
+# //// admin too and for every method, gateways included: its keys are neither read nor written.
+@frappe.whitelist()
+def get_payment_method_rules(slug: str) -> dict:
+	"""What a method is offered to, costs and asks, and what the merchant may choose from."""
+	frappe.only_for(("System Manager", COMMERA_ADMIN))
+	return read_method_rules(get_payment_integration(slug)["settings_doctype"])
+
+
+@frappe.whitelist(methods=["POST"])
+def save_payment_method_rules(slug: str, rules: dict | str) -> dict:
+	"""Save the rules of one method, those given only. Returns them as they stand."""
+	frappe.only_for(("System Manager", COMMERA_ADMIN))
+	settings_doctype = get_payment_integration(slug)["settings_doctype"]
+	write_method_rules(settings_doctype, frappe.parse_json(rules))
+	return read_method_rules(settings_doctype)
 
 
 @frappe.whitelist(methods=["POST"])
