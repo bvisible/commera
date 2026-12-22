@@ -1,12 +1,12 @@
 <!-- //// Neoffice — added file (no upstream equivalent).
-//// The Commera-side adapter of the cockpit (the shared Neoffice chrome): it turns the dashboard's own navigation into the
-//// menu the chrome draws and hands it to NeoCockpitBridge. When the bundle cannot load, the boot fails or the site has
-//// switched the cockpit off, it says so and AppShell draws upstream's sidebar again, so a chrome outage never leaves the
-//// merchant without a menu. At the merge: kept whole. -->
+//// The Commera-side adapter of the cockpit (the shared Neoffice chrome). The shop is an entry of Neoffice's menu
+//// (« Boutique », Jérémy 22.12.2026): the cockpit draws the spaces, lights that entry and unfolds the shop's tabs under it;
+//// the shop's own sections are the tabs at the top of its pages (ShopHead). When the bundle cannot load, the boot fails or
+//// the site has switched the cockpit off, it says so and AppShell draws upstream's sidebar again, so a chrome outage never
+//// leaves the merchant without a menu. At the merge: kept whole. -->
 <template>
 	<NeoCockpitBridge
 		:surface-app="surfaceApp"
-		:context-nav="contextNav"
 		:navigate="navigate"
 		:on-search="openSearch"
 		search-kbd="⌘K"
@@ -15,14 +15,14 @@
 </template>
 
 <script setup>
-import { computed } from 'vue'
+import { watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
-import { isAdmin } from '../data/boot'
-import { __ } from '../data/translation'
-import { activeNavTarget, productName, sections } from '../ia/nav'
-import { cockpitSections } from '../ia/cockpitNav'
+import { useMethodAction } from '../data/api'
+import { activeNavTarget, productName } from '../ia/nav'
+import { installShopTabs, menuItems, SHOP_ENTRY } from '../ia/menuTabs'
+import '../ia/menuTabs.css'
 import { search } from '../ia/search'
-import { openSettings } from '../ia/settings'
+import { moreItems, shopTabOf, shopTabs } from '../ia/shopTabs'
 import NeoCockpitBridge from './NeoCockpitBridge.vue'
 
 defineEmits(['failed'])
@@ -30,48 +30,40 @@ defineEmits(['failed'])
 const route = useRoute()
 const router = useRouter()
 
-// How this app appears in the chrome's module switcher: the brand's own drawing of a shop, served by the theme (the
-// theme's COCKPIT_APP_ICONS["commera"] names the same file for the tile of the apps screen).
+// How this app appears in the chrome: the entry of the menu that the theme's boot adds (shop_door.py), and the brand's own
+// drawing of a shop, served by the theme (its COCKPIT_APP_ICONS["commera"]).
 const surfaceApp = {
-	name: 'commera',
+	name: SHOP_ENTRY,
 	title: productName,
 	logo: '/assets/neoffice_theme/icons/streamline/shop.svg',
 }
 
+// A page of the shop is pushed in this router; every other address (the desk, another application) is a full load.
 function navigate(path) {
 	if (!path) return
-	if (path.startsWith('/app') || path.startsWith('http')) window.location.href = path
-	else router.push(path)
+	if (path === '/commera' || path.startsWith('/commera/')) router.push(path.slice('/commera'.length) || '/')
+	else window.location.href = path
 }
 
 function openSearch() {
 	search.open = true
 }
 
-// What the native sidebar kept in its header menu and the phone in its More sheet, for who runs the store.
-const storeActions = computed(() =>
-	isAdmin
-		? [
-				{
-					label: __('Settings'),
-					icon: 'lucide-settings',
-					active: false,
-					onClick: () => openSettings(),
-				},
-				{
-					label: __('View storefront'),
-					icon: 'lucide-external-link',
-					active: false,
-					onClick: () => window.open('/', '_blank', 'noopener'),
-				},
-			]
-		: [],
-)
+const keepPlace = useMethodAction('neoffice_theme.workspace_tabs.set_tabs_place', { quiet: true })
 
-const contextNav = computed(() => {
-	// Reading route.path keeps the active row in step with navigation.
-	const activeTarget = activeNavTarget(route.path)
-	const menu = cockpitSections(sections, { activeTarget, go: navigate })
-	return storeActions.value.length ? [...menu, { label: __('Store'), items: storeActions.value }] : menu
+// The key of the page in front among the menu's rows: its tab, or, for a page listed there without one, its address.
+function activeKey() {
+	const tab = shopTabOf(route.name, route.path)
+	return tab === 'more' ? activeNavTarget(route.path) : tab
+}
+
+// Set up before the chrome mounts: it reads `window.neoffice_tabs` as it renders.
+const shopMenu = installShopTabs(window, {
+	items: () => menuItems(shopTabs(), moreItems()),
+	activeKey,
+	go: (to) => router.push(to),
+	save: (place) => keepPlace.submit({ place }),
 })
+
+watch(() => route.path, () => shopMenu.publish())
 </script>

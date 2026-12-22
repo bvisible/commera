@@ -1,0 +1,82 @@
+// //// Neoffice — added file (no upstream equivalent).
+// The shop is an entry of Neoffice's menu (« Boutique »): its tabs unfold under that entry, the choice « Affichage → Onglets »
+// being the one the reader made in the desk. The chrome knows no more than `window.neoffice_tabs` (the desk's theme gives the
+// same object, public/js/menu_tabs.js): the choice, the list of the entry, and how a tab opens. Pure of Vue: the caller says
+// which tabs there are, which one is in front, how to open one and how to keep the choice. Its style (menuTabs.css) is
+// imported by the component that installs it.
+
+export const SHOP_ENTRY = 'commera'
+const BASE = '/commera'
+const PLACES = ['top', 'menu', 'both', 'auto']
+const OFF_THE_PAGE = 'neo-shop-tabs-in-menu'
+
+/** The rows of the menu: the head's tabs, the pages without one, and Settings last, as on the head. */
+export function menuItems(tabs, more) {
+  const row = (item) => ({ key: item.id ?? item.to, label: item.label, to: item.to })
+  const settings = tabs.filter((tab) => tab.id === 'settings')
+  return [...tabs.filter((tab) => tab.id !== 'settings'), ...more, ...settings].map(row)
+}
+
+/**
+ * Installs the object the chrome reads. `items` returns the rows (menuItems), `activeKey` the key of the page in front,
+ * `go(to)` opens a page of the shop, `save(place)` keeps the reader's choice on their account.
+ */
+export function installShopTabs(win, { items, activeKey, go, save }) {
+  const say = (type) => win.dispatchEvent(new win.CustomEvent(type))
+  const boot = () => win.frappe?.boot || {}
+  const autoOn = () => Boolean(boot().neo_tabs_auto)
+  const fallback = () => (autoOn() ? 'auto' : 'top')
+
+  function now() {
+    const kept = boot().user?.defaults?.neo_tabs
+    if (!PLACES.includes(kept)) return fallback()
+    if (kept === 'auto' && !autoOn()) return 'top'
+    return kept === 'both' && autoOn() ? 'auto' : kept
+  }
+
+  const list = () => ({
+    entry: SHOP_ENTRY,
+    space: SHOP_ENTRY,
+    items: items().map((item) => ({
+      key: item.key,
+      label: item.label,
+      href: `${BASE}${item.to}`,
+      active: item.key === activeKey(),
+    })),
+  })
+
+  let drawn = new Set()
+  const applyPlace = () => {
+    win.document.documentElement.classList.toggle(OFF_THE_PAGE, now() === 'menu' && drawn.has(SHOP_ENTRY))
+  }
+
+  win.neoffice_tabs = {
+    now,
+    set(place) {
+      const chosen = PLACES.includes(place) && !(place === 'auto' && !autoOn()) ? place : fallback()
+      if (chosen === now()) return
+      const user = (win.frappe.boot.user ||= {})
+      user.defaults = { ...(user.defaults || {}), neo_tabs: chosen }
+      save(chosen)
+      applyPlace()
+      say('neo-tabs-change')
+    },
+    of: (entry) => Promise.resolve(entry === SHOP_ENTRY ? list() : null),
+    go(space, key) {
+      const item = space === SHOP_ENTRY && items().find((row) => row.key === key)
+      if (!item) return false
+      go(item.to)
+      return true
+    },
+    here: () => list(),
+    drawn(entries) {
+      drawn = new Set(entries)
+      applyPlace()
+    },
+  }
+
+  return {
+    /** The page changed: the chrome reads the list again. */
+    publish: () => say('neo-tabs-here'),
+  }
+}

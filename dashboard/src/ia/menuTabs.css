@@ -1,0 +1,8 @@
+/* //// Neoffice — added file (no upstream equivalent): « Onglets : Menu » — the tabs are in Neoffice's menu, the shop's head
+   no longer draws them (ia/menuTabs.js sets the class, only while the menu draws the list). From `sm` up: below, the menu is
+   hidden and the head is the way. */
+@media (min-width: 640px) {
+  .neo-shop-tabs-in-menu .neo-head .neo-tabs {
+    display: none;
+  }
+}

@@ -1,0 +1,120 @@
+// //// Neoffice — added file (no upstream equivalent): the shop's tabs under its entry of Neoffice's menu (ia/menuTabs.js).
+import assert from 'node:assert/strict'
+import { test } from 'node:test'
+
+import { installShopTabs, menuItems, SHOP_ENTRY } from '../../src/ia/menuTabs.js'
+
+const TABS = [
+  { id: 'home', to: '/', label: 'Home' },
+  { id: 'orders', to: '/orders', label: 'Orders' },
+  { id: 'settings', to: '/settings', label: 'Settings' },
+]
+const MORE = [{ to: '/storefront/theme', label: 'Themes' }]
+
+function page(boot) {
+  const events = []
+  const classes = new Set()
+  const win = {
+    frappe: { boot },
+    CustomEvent: class {
+      constructor(type) {
+        this.type = type
+      }
+    },
+    dispatchEvent: (event) => events.push(event.type),
+    document: {
+      documentElement: {
+        classList: {
+          toggle: (name, on) => (on ? classes.add(name) : classes.delete(name)),
+        },
+      },
+    },
+  }
+  return { win, events, classes }
+}
+
+function install(boot = { neo_tabs_auto: 1, user: { defaults: {} } }) {
+  const host = page(boot)
+  const gone = []
+  const saved = []
+  const api = installShopTabs(host.win, {
+    items: () => menuItems(TABS, MORE),
+    activeKey: () => 'orders',
+    go: (to) => gone.push(to),
+    save: (place) => saved.push(place),
+  })
+  return { ...host, api, gone, saved, tabs: host.win.neoffice_tabs }
+}
+
+test('the menu lists the tabs of the head, then the pages without one, settings last', () => {
+  assert.deepEqual(
+    menuItems(TABS, MORE).map((item) => [item.key, item.to]),
+    [
+      ['home', '/'],
+      ['orders', '/orders'],
+      ['/storefront/theme', '/storefront/theme'],
+      ['settings', '/settings'],
+    ],
+  )
+})
+
+test('the entry of the shop has its tabs, lit on the page in front, and the other entries have none', async () => {
+  const { tabs } = install()
+  const list = await tabs.of(SHOP_ENTRY)
+  assert.equal(list.entry, SHOP_ENTRY)
+  assert.deepEqual(
+    list.items.map((item) => [item.label, item.href, item.active]),
+    [
+      ['Home', '/commera/', false],
+      ['Orders', '/commera/orders', true],
+      ['Themes', '/commera/storefront/theme', false],
+      ['Settings', '/commera/settings', false],
+    ],
+  )
+  assert.equal(await tabs.of('Website'), null)
+  assert.equal(tabs.here().entry, SHOP_ENTRY)
+})
+
+test('a tab is opened in the shop, and only one of its own', () => {
+  const { tabs, gone } = install()
+  assert.equal(tabs.go(SHOP_ENTRY, 'orders'), true)
+  assert.equal(tabs.go(SHOP_ENTRY, 'nothing'), false)
+  assert.equal(tabs.go('Website', 'orders'), false)
+  assert.deepEqual(gone, ['/orders'])
+})
+
+test('the choice is the one the reader keeps in the desk', () => {
+  assert.equal(install({ neo_tabs_auto: 1 }).tabs.now(), 'auto')
+  assert.equal(install({}).tabs.now(), 'top')
+  assert.equal(install({ neo_tabs_auto: 1, user: { defaults: { neo_tabs: 'menu' } } }).tabs.now(), 'menu')
+  assert.equal(install({ neo_tabs_auto: 1, user: { defaults: { neo_tabs: 'both' } } }).tabs.now(), 'auto')
+  assert.equal(install({ user: { defaults: { neo_tabs: 'auto' } } }).tabs.now(), 'top')
+})
+
+test('choosing is kept on the account and said to the menu', () => {
+  const { tabs, saved, events, win } = install()
+  tabs.set('menu')
+  assert.equal(tabs.now(), 'menu')
+  assert.equal(win.frappe.boot.user.defaults.neo_tabs, 'menu')
+  assert.deepEqual(saved, ['menu'])
+  assert.deepEqual(events, ['neo-tabs-change'])
+  tabs.set('menu')
+  assert.deepEqual(saved, ['menu'])
+})
+
+test('the head leaves the page only for « menu », and only while the menu draws the list', () => {
+  const menu = install({ neo_tabs_auto: 1, user: { defaults: { neo_tabs: 'menu' } } })
+  menu.tabs.drawn([SHOP_ENTRY])
+  assert.ok(menu.classes.has('neo-shop-tabs-in-menu'))
+  menu.tabs.drawn([])
+  assert.ok(!menu.classes.has('neo-shop-tabs-in-menu'))
+  const auto = install()
+  auto.tabs.drawn([SHOP_ENTRY])
+  assert.ok(!auto.classes.has('neo-shop-tabs-in-menu'))
+})
+
+test('a change of page is said to the menu', () => {
+  const { api, events } = install()
+  api.publish()
+  assert.deepEqual(events, ['neo-tabs-here'])
+})
