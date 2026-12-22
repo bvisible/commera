@@ -86,6 +86,8 @@ page_renderer = [
 	# //// Neoffice — /PRODUCTS and /Products/x go to the address the shop serves, before the old shop answers them (guest_gates.py)
 	"commera.storefront_access.StorefrontCaseRedirect",
 	"commera.storefront_access.PrivateStorefrontPage",
+	# //// Neoffice — /partner/v1, the partner API's door: it answers only once the merchant has ticked "Partner API" (commera_b2b/partner_api)
+	"commera.commera_b2b.partner_api.renderer.PartnerApiRenderer",
 	# //// Neoffice — the cart of a shop that takes quote requests, or that hides its prices, says so (guest_gates.py)
 	"commera.storefront_access.ClosedBuyingPage",
 	# //// Neoffice — an address the shop used to serve answers 301, before any page tries to render it
@@ -1138,7 +1140,8 @@ override_whitelisted_methods = {
 # Automatically update python controller files with type annotations for this app.
 export_python_type_annotations = True
 
-default_log_clearing_doctypes = {"Commera Event": 14, "Commera Webhook Log": 30}
+# //// Neoffice — the journal of the partner API's calls is kept 30 days (commera_b2b/partner_api/journal.py)
+default_log_clearing_doctypes = {"Commera Event": 14, "Commera Webhook Log": 30, "Commera Partner Call": 30}
 
 scheduler_events = {
 	# Cron entries still only fire on the scheduler tick (scheduler_tick_interval, 4 minutes by default),

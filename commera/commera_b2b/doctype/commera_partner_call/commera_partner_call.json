@@ -1,0 +1,85 @@
+{
+ "actions": [],
+ "autoname": "hash",
+ "creation": "2026-12-22 09:00:00.000000",
+ "doctype": "DocType",
+ "engine": "InnoDB",
+ "field_order": [
+  "access",
+  "key_id",
+  "http_method",
+  "route",
+  "status",
+  "duration_ms"
+ ],
+ "fields": [
+  {
+   "fieldname": "access",
+   "fieldtype": "Link",
+   "label": "Access",
+   "options": "Commera Partner Access",
+   "in_list_view": 1,
+   "in_standard_filter": 1,
+   "search_index": 1
+  },
+  {
+   "fieldname": "key_id",
+   "fieldtype": "Data",
+   "label": "Key Id",
+   "length": 20,
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "http_method",
+   "fieldtype": "Data",
+   "label": "Method",
+   "length": 10
+  },
+  {
+   "fieldname": "route",
+   "fieldtype": "Data",
+   "label": "Route",
+   "length": 60,
+   "in_list_view": 1,
+   "description": "The address with its ids and its query left out."
+  },
+  {
+   "fieldname": "status",
+   "fieldtype": "Int",
+   "label": "Status",
+   "in_list_view": 1,
+   "in_standard_filter": 1
+  },
+  {
+   "fieldname": "duration_ms",
+   "fieldtype": "Int",
+   "label": "Duration (ms)"
+  }
+ ],
+ "in_create": 1,
+ "index_web_pages_for_search": 0,
+ "links": [],
+ "modified": "2026-12-22 09:00:00.000000",
+ "modified_by": "Administrator",
+ "module": "Commera B2B",
+ "name": "Commera Partner Call",
+ "naming_rule": "Random",
+ "owner": "Administrator",
+ "permissions": [
+  {
+   "delete": 1,
+   "read": 1,
+   "report": 1,
+   "role": "System Manager"
+  },
+  {
+   "read": 1,
+   "report": 1,
+   "role": "Commera Admin"
+  }
+ ],
+ "sort_field": "creation",
+ "sort_order": "DESC",
+ "states": [],
+ "title_field": "route"
+}

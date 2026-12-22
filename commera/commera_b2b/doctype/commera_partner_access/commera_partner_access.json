@@ -1,0 +1,253 @@
+{
+ "actions": [],
+ "autoname": "field:customer",
+ "creation": "2026-12-22 09:00:00.000000",
+ "doctype": "DocType",
+ "engine": "InnoDB",
+ "field_order": [
+  "customer",
+  "status",
+  "shop",
+  "requested_by",
+  "request_section",
+  "use_case",
+  "expected_volume",
+  "requested_on",
+  "scopes_section",
+  "scope_catalogue",
+  "scope_prices",
+  "scope_stock",
+  "stock_as_quantity",
+  "scope_orders",
+  "quota_column",
+  "calls_per_minute",
+  "calls_per_day",
+  "stock_warehouses",
+  "decision_section",
+  "decided_by",
+  "decided_on",
+  "decision_note",
+  "key_section",
+  "key_id",
+  "secret_hash",
+  "key_created_on",
+  "last_used_on"
+ ],
+ "fields": [
+  {
+   "fieldname": "customer",
+   "fieldtype": "Link",
+   "label": "Customer",
+   "options": "Customer",
+   "reqd": 1,
+   "unique": 1,
+   "read_only": 1,
+   "in_list_view": 1,
+   "in_standard_filter": 1,
+   "description": "Set by the server and never taken from a request. One access a customer."
+  },
+  {
+   "fieldname": "status",
+   "fieldtype": "Select",
+   "label": "Status",
+   "options": "Requested\nActive\nSuspended\nRefused",
+   "default": "Requested",
+   "read_only": 1,
+   "in_list_view": 1,
+   "in_standard_filter": 1,
+   "description": "Changed by the merchant's actions only: give, refuse, suspend, resume."
+  },
+  {
+   "fieldname": "shop",
+   "fieldtype": "Data",
+   "label": "Shop",
+   "length": 140,
+   "description": "The Website Profile this access reads: its catalogue, its price list. Empty: the main shop. The price never depends on the domain that is called."
+  },
+  {
+   "fieldname": "requested_by",
+   "fieldtype": "Link",
+   "label": "Requested By",
+   "options": "User",
+   "read_only": 1,
+   "description": "The portal account that asked."
+  },
+  {
+   "fieldname": "request_section",
+   "fieldtype": "Section Break",
+   "label": "The Request"
+  },
+  {
+   "fieldname": "use_case",
+   "fieldtype": "Small Text",
+   "label": "Use Case",
+   "read_only": 1,
+   "description": "What the customer wants to do with the API, in their words."
+  },
+  {
+   "fieldname": "expected_volume",
+   "fieldtype": "Data",
+   "label": "Expected Volume",
+   "read_only": 1,
+   "length": 100
+  },
+  {
+   "fieldname": "requested_on",
+   "fieldtype": "Datetime",
+   "label": "Requested On",
+   "read_only": 1
+  },
+  {
+   "fieldname": "scopes_section",
+   "fieldtype": "Section Break",
+   "label": "What The Key May Do"
+  },
+  {
+   "fieldname": "scope_catalogue",
+   "fieldtype": "Check",
+   "label": "Read The Catalogue",
+   "default": "1"
+  },
+  {
+   "fieldname": "scope_prices",
+   "fieldtype": "Check",
+   "label": "Read The Prices",
+   "default": "1",
+   "description": "The price on this customer's own price list, as the shop would charge them."
+  },
+  {
+   "fieldname": "scope_stock",
+   "fieldtype": "Check",
+   "label": "Read The Stock",
+   "default": "1"
+  },
+  {
+   "fieldname": "stock_as_quantity",
+   "fieldtype": "Check",
+   "label": "Stock As An Exact Quantity",
+   "default": "1",
+   "depends_on": "scope_stock",
+   "description": "Unticked: the key reads only whether a product is in stock, never how many."
+  },
+  {
+   "fieldname": "scope_orders",
+   "fieldtype": "Check",
+   "label": "Read Their Orders"
+  },
+  {
+   "fieldname": "quota_column",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "calls_per_minute",
+   "fieldtype": "Int",
+   "label": "Calls Per Minute",
+   "default": "60"
+  },
+  {
+   "fieldname": "calls_per_day",
+   "fieldtype": "Int",
+   "label": "Calls Per Day",
+   "default": "5000",
+   "description": "Counted over 24 hours from the first call of the window."
+  },
+  {
+   "fieldname": "stock_warehouses",
+   "fieldtype": "Table",
+   "label": "Warehouses Of The Stock Quantity",
+   "options": "Commera Partner Warehouse",
+   "description": "Empty: the quantity the shop promises its visitors (the shop's warehouse). Filled: the stock these warehouses hold."
+  },
+  {
+   "fieldname": "decision_section",
+   "fieldtype": "Section Break",
+   "label": "The Decision"
+  },
+  {
+   "fieldname": "decided_by",
+   "fieldtype": "Link",
+   "label": "Decided By",
+   "options": "User",
+   "read_only": 1
+  },
+  {
+   "fieldname": "decided_on",
+   "fieldtype": "Datetime",
+   "label": "Decided On",
+   "read_only": 1
+  },
+  {
+   "fieldname": "decision_note",
+   "fieldtype": "Small Text",
+   "label": "Note To The Customer",
+   "read_only": 1,
+   "description": "The reason of a refusal or a suspension: the customer reads it."
+  },
+  {
+   "fieldname": "key_section",
+   "fieldtype": "Section Break",
+   "label": "The Key",
+   "collapsible": 1
+  },
+  {
+   "fieldname": "key_id",
+   "fieldtype": "Data",
+   "label": "Key Id",
+   "read_only": 1,
+   "unique": 1,
+   "length": 20,
+   "description": "The public half of the key."
+  },
+  {
+   "fieldname": "secret_hash",
+   "fieldtype": "Data",
+   "label": "Secret Hash",
+   "read_only": 1,
+   "hidden": 1,
+   "length": 64,
+   "description": "SHA-256 of the secret. The secret is shown once to its owner and kept nowhere."
+  },
+  {
+   "fieldname": "key_created_on",
+   "fieldtype": "Datetime",
+   "label": "Key Made On",
+   "read_only": 1
+  },
+  {
+   "fieldname": "last_used_on",
+   "fieldtype": "Datetime",
+   "label": "Last Used On",
+   "read_only": 1,
+   "description": "To the hour."
+  }
+ ],
+ "index_web_pages_for_search": 0,
+ "links": [],
+ "modified": "2026-12-22 09:00:00.000000",
+ "modified_by": "Administrator",
+ "module": "Commera B2B",
+ "name": "Commera Partner Access",
+ "naming_rule": "By fieldname",
+ "owner": "Administrator",
+ "permissions": [
+  {
+   "create": 1,
+   "delete": 1,
+   "export": 1,
+   "read": 1,
+   "report": 1,
+   "role": "System Manager",
+   "write": 1
+  },
+  {
+   "read": 1,
+   "report": 1,
+   "role": "Commera Admin"
+  }
+ ],
+ "sort_field": "creation",
+ "sort_order": "DESC",
+ "states": [],
+ "title_field": "customer",
+ "track_changes": 1
+}

@@ -1,0 +1,68 @@
+# //// Neoffice — added file (no upstream equivalent). The contract of /partner/v1, read-only (the next lot adds the order sending).
+openapi: 3.0.3
+info:
+  title: Commera partner API
+  version: v1
+  description: |
+    What a partner's key reads of a shop: its catalogue, the partner's own prices, the stock, and the partner's orders.
+    The merchant gives the access and chooses what it may read; the key is made by its owner, who sees it once.
+    Every error is `{"error": {"code", "message", "details"?}}`; the code is what a program reads.
+servers:
+  - url: /partner/v1
+security:
+  - ApiKey: []
+paths:
+  /products:
+    get:
+      summary: The products of the shop of the access, the oldest change first.
+      description: |
+        `price` and `currency` come with the prices scope, `availability` with the stock scope, `stock` (a quantity,
+        null where the shop does not count) only when the merchant allows the exact quantity.
+      parameters:
+        - {name: page, in: query, schema: {type: integer, minimum: 1}}
+        - {name: page_size, in: query, schema: {type: integer, minimum: 1, maximum: 100}}
+        - {name: modified_since, in: query, schema: {type: string, format: date-time}}
+        - {name: search, in: query, schema: {type: string, maxLength: 140}}
+        - {name: brand, in: query, schema: {type: string}}
+        - {name: model, in: query, schema: {type: string}}
+        - {name: item_group, in: query, schema: {type: string}}
+      responses:
+        "200": {description: One page of products.}
+        "401": {description: The key is missing, wrong or no longer valid.}
+        "403": {description: The access may not read the catalogue.}
+        "422": {description: A parameter is not one.}
+        "429": {description: A quota is spent; see Retry-After.}
+  /products/{code}:
+    get:
+      summary: One product, with its description and its pictures.
+      parameters:
+        - {name: code, in: path, required: true, schema: {type: string}}
+      responses:
+        "200": {description: The product.}
+        "404": {description: The shop does not sell it, or it is a model: read its variants.}
+  /orders:
+    get:
+      summary: The orders of the key's owner made in the shop of the access.
+      parameters:
+        - {name: page, in: query, schema: {type: integer, minimum: 1}}
+        - {name: page_size, in: query, schema: {type: integer, minimum: 1, maximum: 100}}
+        - {name: status, in: query, schema: {type: string}}
+        - {name: reference, in: query, schema: {type: string}}
+        - {name: modified_since, in: query, schema: {type: string, format: date-time}}
+      responses:
+        "200": {description: One page of orders.}
+        "403": {description: The access may not read orders.}
+  /orders/{id}:
+    get:
+      summary: One order with its lines.
+      parameters:
+        - {name: id, in: path, required: true, schema: {type: string}}
+      responses:
+        "200": {description: The order.}
+        "404": {description: No such order for this key.}
+components:
+  securitySchemes:
+    ApiKey:
+      type: apiKey
+      in: header
+      name: X-API-Key

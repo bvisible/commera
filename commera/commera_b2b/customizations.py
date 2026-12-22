@@ -17,6 +17,7 @@ from commera.commera_b2b.method_rules import (
 	TERMS_FIELD,
 )
 from commera.commera_b2b.offline import CHOICE_FIELD
+from commera.commera_b2b.partner_api import SETTING as PARTNER_API_SETTING
 from commera.commera_b2b.terms import ACCEPTED_FIELD, SETTING
 
 # The order a payment or a refund was booked for: once ERPNext detaches an entry, or for one transfer paying
@@ -128,6 +129,14 @@ CUSTOM_FIELDS = {
 			"label": "Terms of Sale at Checkout",
 			"description": "When set, the buyer accepts these terms before paying; the order keeps them.",
 			"insert_after": "allow_guest_checkout",
+		},
+		{
+			"fieldname": PARTNER_API_SETTING,
+			"fieldtype": "Check",
+			"label": "Partner API",
+			"description": "Lets the customers you give an access read your catalogue, their own prices and your stock at /partner/v1, with a key of their own.",
+			"default": "0",
+			"insert_after": SETTING,
 		},
 	],
 	"Customer Group": [
