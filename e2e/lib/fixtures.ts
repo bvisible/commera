@@ -33,12 +33,17 @@ const ABSENT_ON_THIS_BENCH = [
 	'/assets/neoffice_theme/fonts/',
 ];
 
+// //// Neoffice — added function: for a check that reads the raw problems, not realProblems.
+export function isAbsentOnThisBench(problem: string) {
+	return ABSENT_ON_THIS_BENCH.some((needle) => problem.includes(needle));
+}
+
 export function realProblems(problems: string[]) {
 	return [...new Set(problems)].filter(
 		(entry) =>
 			!KNOWN_PROBLEMS.some((needle) => entry.includes(needle)) &&
 			// //// Neoffice
-			!ABSENT_ON_THIS_BENCH.some((needle) => entry.includes(needle)) &&
+			!isAbsentOnThisBench(entry) &&
 			!entry.startsWith('CONSOLE: Failed to load resource') &&
 			!(entry.startsWith('REQFAIL: ') && entry.endsWith('net::ERR_ABORTED')),
 	);

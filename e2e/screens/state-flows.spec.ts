@@ -3,7 +3,8 @@ import type { Page, Route } from '@playwright/test';
 import { Api } from '../lib/api';
 import { RUN_ID, e2eName, useCleanup } from '../lib/data';
 import { ADMIN_STATE } from '../lib/env';
-import { expect, test } from '../lib/fixtures';
+// //// Neoffice — isAbsentOnThisBench is ours.
+import { expect, isAbsentOnThisBench, test } from '../lib/fixtures';
 
 const ADMIN_API = 'commera.api.admin.';
 const IMPORT_FIXTURE = path.join(
@@ -373,7 +374,14 @@ test.describe('state flows', () => {
 				(globalThis as typeof globalThis & { heldReads: number }).heldReads ===
 				0,
 		);
-		expect(problems.filter((problem) => /abort/i.test(problem))).toEqual([]);
+		expect(
+			problems.filter(
+				(problem) =>
+					/abort/i.test(problem) &&
+					// //// Neoffice — the theme's fonts, which this bench does not hold.
+					!isAbsentOnThisBench(problem),
+			),
+		).toEqual([]);
 	});
 
 	test('discount editor: no false unsaved prompt, edits are guarded, and Save and Deactivate never show together', async ({

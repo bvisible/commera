@@ -168,6 +168,13 @@ test.describe('shopper buys', () => {
 		return { order, queued: email_row };
 	}
 
+	// //// Neoffice — the mail of a transfer order carries the order to pay, with its QR bill, and nothing else.
+	function expectOrderAttached(queued: EmailQueue, orderName: string) {
+		expect(JSON.parse(queued.attachments || '[]')).toEqual([
+			expect.objectContaining({ doctype: 'Sales Order', name: orderName }),
+		]);
+	}
+
 	// //// Neoffice — transfer before shipping: no cash on delivery.
 	async function checkoutByTransfer(page: Page, email: string) {
 		await saveAddress(page, makeAddress(email));
@@ -197,6 +204,7 @@ test.describe('shopper buys', () => {
 		const { order, queued } = await expectOrderPlaced(orderName, email, total);
 		// //// Neoffice — transfer before shipping: no cash on delivery.
 		expect(order.docstatus).toBe(1);
+		expectOrderAttached(queued, orderName);
 		expect(realProblems(problems)).toEqual([]);
 	});
 
@@ -212,7 +220,9 @@ test.describe('shopper buys', () => {
 		// //// Neoffice — transfer before shipping: no cash on delivery.
 		const { orderName, total } = await checkoutByTransfer(page, email);
 		await viewOrder(page, orderName);
-		await expectOrderPlaced(orderName, email, total);
+		// //// Neoffice — a transfer order's mail, see expectOrderAttached.
+		const { queued } = await expectOrderPlaced(orderName, email, total);
+		expectOrderAttached(queued, orderName);
 		expect(realProblems(problems)).toEqual([]);
 	});
 

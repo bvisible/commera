@@ -36,6 +36,8 @@ OWNER = "zz-quest-wait-owner@example.com"
 class TestQuestReminderWaits(IntegrationTestCase):
 	def setUp(self):
 		super().setUp()
+		# Quest's worker commits as it goes: held here, or the flow, its publisher and the carts stay on the site.
+		self.enterContext(patch.object(frappe.db, "commit"))
 		from quest_automations.store import TRIGGER_CACHE
 
 		self.addCleanup(frappe.set_user, "Administrator")

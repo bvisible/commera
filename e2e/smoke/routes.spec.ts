@@ -19,7 +19,8 @@ const ROUTES = [
 	// //// Neoffice — upstream's /storefront/menus is retired here (checked at the end of this file)
 	['/storefront/translations', 'Add language'],
 	// //// Neoffice — upstream's /storefront/pages is retired here too
-	['/settings', 'Manage your settings'],
+	// //// Neoffice — settings are a page here, not upstream's dialog: the first part's own sentence says it is drawn.
+	['/settings', 'How your storefront names itself'],
 ] as const;
 
 test.describe('every dashboard route renders', () => {

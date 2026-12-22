@@ -40,7 +40,9 @@ class TestStoreEventName(IntegrationTestCase):
 class TestQuestAutomations(IntegrationTestCase):
 	def setUp(self):
 		super().setUp()
-		from quest_automations.store import TRIGGER_CACHE
+		# Quest's worker commits as it goes: held here, or the flow, its publisher and the carts stay on the site.
+		self.enterContext(patch.object(frappe.db, "commit"))
+		from quest_automations.store import TRIGGER_CACHE, Store
 
 		self.addCleanup(frappe.set_user, "Administrator")
 		self.addCleanup(frappe.cache.delete_value, TRIGGER_CACHE)
@@ -51,6 +53,9 @@ class TestQuestAutomations(IntegrationTestCase):
 		self.owner = self.make_user("zz-quest-owner@example.com", [COMMERA_ADMIN, "Automations"])
 		self.seller_only = self.make_user("zz-quest-seller@example.com", [COMMERA_ADMIN])
 		self.order = self.make_order()
+		# A site that holds a reminder already keeps it to its publisher: this shop starts without one.
+		if held := quest_flows.recovery_row():
+			Store().delete(held["id"], held["revision"])
 
 	def make_user(self, email: str, roles: list[str]) -> str:
 		if not frappe.db.exists("User", email):
