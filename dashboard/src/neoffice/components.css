@@ -299,6 +299,12 @@
 }
 
 /* A note under the lines, on the sand: what a setting means when nothing is ticked. */
+/* `anywhere`: a word longer than the card is cut at its edge; `break-word` leaves a flex item as wide as the word. */
+.neo-note,
+.neo-help {
+  overflow-wrap: anywhere;
+}
+
 .neo-note {
   display: flex;
   align-items: flex-start;

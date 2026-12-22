@@ -1,5 +1,6 @@
 // //// Neoffice — added file (no upstream equivalent): the shop's tabs under its entry of Neoffice's menu (ia/menuTabs.js).
 import assert from 'node:assert/strict'
+import { readFileSync } from 'node:fs'
 import { test } from 'node:test'
 
 import { installShopTabs, keyInFront, menuItems, SHOP_ENTRY } from '../../src/ia/menuTabs.js'
@@ -144,4 +145,13 @@ test('a change of page is said to the menu', () => {
   const { api, events } = install()
   api.publish()
   assert.deepEqual(events, ['neo-tabs-here'])
+})
+
+test('in French no page of the menu carries the name of the entry it unfolds under', async () => {
+  const { NAV_ITEMS, REPORTS } = await import('../../src/ia/navItems.js')
+  const catalogue = readFileSync(new URL('../../../commera/locale/fr.po', import.meta.url), 'utf8')
+  const french = (label) => catalogue.match(new RegExp(`\\nmsgid "${label}"\\nmsgstr "(.+)"`))?.[1] ?? label
+  const rows = [...Object.values(NAV_ITEMS), ...REPORTS].map((item) => french(item.label))
+  assert.ok(rows.includes('Rapport de la vitrine'))
+  assert.deepEqual(rows.filter((label) => label === 'Boutique'), [])
 })

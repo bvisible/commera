@@ -9839,7 +9839,7 @@ msgstr "Comptabilisé ici lorsque Réglages de vente > Activer la comptabilité 
 
 #: dashboard/src/components/settings/AppsSettings.vue:65
 msgid "Powers the Storefront report. Nothing leaves this site."
-msgstr "Alimente le rapport de la boutique. Rien ne quitte ce site."
+msgstr "Alimente le rapport de la vitrine. Rien ne quitte ce site."
 
 #. Option for the 'Payment' (Select) field in DocType 'Commera Discount'
 #: commera/discounts/doctype/commera_discount/commera_discount.json:316
@@ -29054,8 +29054,8 @@ msgid "customer since {0}"
 msgstr "client depuis le {0}"
 
 #: dashboard/src/pages/CustomerDetail.vue
-msgid "bought in {0}"
-msgstr "acheté en {0}"
+msgid "bought in the shop in {0}"
+msgstr "acheté en boutique en {0}"
 
 #: dashboard/src/pages/QuoteDetail.vue
 msgid "Total changed from {0} to {1}."
@@ -29369,3 +29369,7 @@ msgstr "Cette liste de jours fériés n'existe pas."
 #, python-brace-format
 msgid "Free delivery from {0}"
 msgstr "Livraison offerte dès {0}"
+
+#: dashboard/src/ia/navItems.js
+msgid "Storefront report"
+msgstr "Rapport de la vitrine"

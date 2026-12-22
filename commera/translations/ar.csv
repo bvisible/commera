@@ -5886,7 +5886,7 @@ The company's,مهلة الشركة,
 Reseller,موزِّع,
 Asks to be a reseller,يطلب أن يصبح موزِّعًا,
 customer since {0},عميل منذ {0},
-bought in {0},اشترى في {0},
+bought in the shop in {0},اشتُرِي في المتجر عام {0},
 Cost price,سعر الشراء
 Cost price cannot be below zero.,لا يمكن أن يكون سعر الشراء أقل من الصفر.
 "Cost price is missing. Stock needs what one costs: add it, or leave the stock empty.",سعر الشراء غير موجود. يحتاج المخزون إلى تكلفة القطعة: أضِفها، أو اترك المخزون فارغًا.
@@ -6000,3 +6000,4 @@ This shop does not show its prices.,هذا المتجر لا يعرض أسعار
 Choose how a supplier purchase is made: a purchase order or a material request.,اختر طريقة إجراء شراء المورّد: أمر شراء أو طلب مواد.
 This list of holidays does not exist.,قائمة العطلات هذه غير موجودة.
 Free delivery from {0},شحن مجاني ابتداءً من {0}
+Storefront report,تقرير واجهة المتجر,

@@ -7,7 +7,8 @@ import { moduleIcon } from './moduleIcons.js'
 export const REPORTS = [
   { label: __('Revenue'), icon: moduleIcon('revenue'), to: '/analytics/revenue', keywords: ['report', 'sales', 'refunds'] },
   { label: __('Inventory report'), icon: moduleIcon('inventory'), to: '/analytics/inventory', keywords: ['report', 'stock', 'dead stock', 'cover'] },
-  { label: __('Storefront'), icon: moduleIcon('storefront'), to: '/analytics/storefront', keywords: ['report', 'sessions', 'funnel', 'traffic', 'visitors'] },
+  //// Neoffice — « Storefront report »: in French its row read « Boutique », as the menu entry it unfolds under.
+  { label: __('Storefront report'), icon: moduleIcon('storefront'), to: '/analytics/storefront', keywords: ['report', 'sessions', 'funnel', 'traffic', 'visitors'] },
 ]
 
 // //// Neoffice — where the Categories page is, the words « category » lead there, not to the collections.

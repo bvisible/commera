@@ -114,14 +114,16 @@ const sinceLine = computed(() => {
   const { city, since } = customer.value
   return city ? `${city} · ${__('customer since {0}', [longDate(since)])}` : __('Customer since {0}', [longDate(since)])
 })
-//// Neoffice — what they ordered since January, paid or not (board 08)
+//// Neoffice — what they ordered in the shop since January, paid or not (board 08): the orders taken in the ERP are not in it,
+//// and the caption says so.
 const boughtThisYear = computed(() => (hasOrders.value ? customer.value.bought_this_year : null))
 const headFigure = computed(() => {
   const amount = boughtThisYear.value
   if (amount == null) return ''
   return Number.isInteger(amount) ? count(amount) : bareMoney(amount)
 })
-const figureLabel = `${symbolFor()} · ${__('bought in {0}', [new Date().getFullYear()])}`
+//// Neoffice — see boughtThisYear
+const figureLabel = `${symbolFor()} · ${__('bought in the shop in {0}', [new Date().getFullYear()])}`
 const tabs = computed(() =>
   [
     { id: 'details', label: __('Details') },

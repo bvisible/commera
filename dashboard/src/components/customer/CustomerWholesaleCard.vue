@@ -159,7 +159,7 @@ async function groupSaved(group) {
 
     <template v-else-if="isPending">
       <strong v-if="account.company_name" class="block break-words" dir="auto">{{ account.company_name }}</strong>
-      <p v-if="account.notes" class="neo-note m-0 mt-2 whitespace-pre-line break-words" dir="auto">{{ account.notes }}</p>
+      <p v-if="account.notes" class="neo-note m-0 mt-2 whitespace-pre-line" dir="auto">{{ account.notes }}</p>
       <template v-if="customer.customer_group !== undefined">
         <p class="neo-help mb-1.5 mt-3">{{ __('Group') }}</p>
         <CustomerGroup :customer="customer" @saved="groupSaved" />

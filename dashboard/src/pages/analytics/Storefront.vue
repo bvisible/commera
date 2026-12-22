@@ -97,11 +97,13 @@ const stats = computed(() => {
 </script>
 
 <template>
-  <ReportHeader :title="__('Storefront')" v-model:range="range" v-model:compare="compare" />
+  <!-- //// Neoffice — « Storefront report », as in the menu -->
+  <ReportHeader :title="__('Storefront report')" v-model:range="range" v-model:compare="compare" />
 
   <PageBody width="narrow">
     <div>
-      <h1 class="text-2xl text-ink-gray-9">{{ __('Storefront') }}</h1>
+      <!-- //// Neoffice -->
+      <h1 class="text-2xl text-ink-gray-9">{{ __('Storefront report') }}</h1>
       <p class="mt-1 text-p-base text-ink-gray-6">
         {{ __('Who reaches the store, what they look at, where they drop out. {0}.', [reportRequest.data?.period?.label ?? __(range)]) }}
       </p>

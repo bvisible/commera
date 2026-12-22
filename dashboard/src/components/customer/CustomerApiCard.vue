@@ -140,7 +140,7 @@ async function saved() {
       </template>
 
       <template v-else-if="status === 'Requested'">
-        <p v-if="access.use_case" class="neo-note m-0 whitespace-pre-line break-words" dir="auto">{{ access.use_case }}</p>
+        <p v-if="access.use_case" class="neo-note m-0 whitespace-pre-line" dir="auto">{{ access.use_case }}</p>
         <p v-if="access.expected_volume" class="neo-help mb-0 mt-2">{{ __('Expected volume: {0}', [access.expected_volume]) }}</p>
         <div class="mt-3 flex flex-wrap items-center gap-2">
           <Button variant="solid" theme="gray" :label="__('Give access…')" @click="isDrawerOpen = true" />
