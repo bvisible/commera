@@ -5890,3 +5890,8 @@ bought in {0},اشترى في {0},
 Cost price,سعر الشراء
 Cost price cannot be below zero.,لا يمكن أن يكون سعر الشراء أقل من الصفر.
 "Cost price is missing. Stock needs what one costs: add it, or leave the stock empty.",سعر الشراء غير موجود. يحتاج المخزون إلى تكلفة القطعة: أضِفها، أو اترك المخزون فارغًا.
+{0} is the live theme. Switch to another theme first.,{0} هي السمة المفعّلة، أي التي يراها العملاء. انتقل أولًا إلى سمة أخرى.
+"{0} was not made in Frappe Builder on this site, so it stays.",لم تُنشأ {0} في Frappe Builder على هذا الموقع، لذلك ستبقى.
+Another theme is built on {0}. Delete that one first.,سمة أخرى مبنية على {0}. احذف تلك أولًا.
+Delete {0},حذف {0}
+The theme and its pages in Frappe Builder are deleted for good. Shoppers do not see it: it is not live.,تُحذف السمة وصفحاتها في Frappe Builder نهائيًا. لا يراها العملاء لأنها غير مفعّلة.

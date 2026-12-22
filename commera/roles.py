@@ -138,6 +138,13 @@ def require_theme_creator():
 		frappe.has_permission("Shop Theme", ptype="create", throw=True)
 
 
+def require_theme_deleter():
+	# //// Neoffice — as require_theme_creator: the shop's admin deletes the themes it made through delete_theme,
+	# //// which holds the rule (never the live one, never one an app ships), and has no Shop Theme delete right.
+	if COMMERA_ADMIN not in frappe.get_roles():
+		frappe.has_permission("Shop Theme", ptype="delete", throw=True)
+
+
 def is_commera_user_only(user: str | None = None) -> bool:
 	roles = set(frappe.get_roles(user))
 	return COMMERA_USER in roles and not {COMMERA_ADMIN, "System Manager"} & roles

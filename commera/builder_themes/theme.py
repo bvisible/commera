@@ -11,6 +11,7 @@ from commera.builder_themes.pages import (
 )
 from commera.shop_themes.doctype.shop_theme.shop_theme import (
 	BUILDER_THEME_TYPE,
+	clear_theme_cache,  # //// Neoffice — see delete_builder_theme
 	get_starter_theme,
 	validate_theme_name,
 )
@@ -96,3 +97,23 @@ def create_page(theme_name: str, folder: str, page_type: str) -> str:
 		}
 	)
 	return page.insert(ignore_permissions=True).name  # //// Neoffice — see create_folder
+
+
+# //// Neoffice — added: the way out of create_builder_theme. The theme goes with its pages and its folder.
+def delete_builder_theme(theme_name: str):
+	theme = frappe.get_doc("Shop Theme", theme_name)
+	folder = theme.builder_folder
+	pages = [row.builder_page for row in theme.builder_pages]
+	frappe.delete_doc("Shop Theme", theme_name, ignore_permissions=True)
+	clear_theme_cache()
+	if not is_builder_installed():
+		return
+
+	# Only pages of its own folder: a row names a page by plain text, and that page may sit elsewhere.
+	for page in pages:
+		if folder and frappe.db.get_value("Builder Page", page, "project_folder") == folder:
+			frappe.delete_doc("Builder Page", page, ignore_permissions=True)
+	# A page the owner added by hand in Builder keeps the folder, and its work.
+	if folder and frappe.db.exists("Builder Project Folder", folder):
+		if not frappe.db.exists("Builder Page", {"project_folder": folder}):
+			frappe.delete_doc("Builder Project Folder", folder, ignore_permissions=True)

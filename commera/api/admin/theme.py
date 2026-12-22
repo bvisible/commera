@@ -17,9 +17,10 @@ from commera.builder_themes.pages import (
 	is_builder_installed,
 )
 from commera.builder_themes.theme import create_builder_theme as create_theme_in_builder
+from commera.builder_themes.theme import delete_builder_theme  # //// Neoffice
 from commera.commera_ecommerce.doctype.commera_menu.commera_menu import MENU_DOCTYPE, SLOT_FIELDS
 from commera.commera_ecommerce.doctype.commera_menu.site_menus import site_menus  # //// Neoffice
-from commera.roles import require_theme_creator  # //// Neoffice
+from commera.roles import require_theme_creator, require_theme_deleter  # //// Neoffice
 from commera.shop_themes.doctype.shop_theme.shop_theme import (
 	BASE_THEME,
 	BUILDER_THEME_TYPE,
@@ -47,6 +48,7 @@ def build_themes(active_theme):
 			"is_standard",
 			"theme_settings",
 			"theme_type",
+			"use_as_starter",  # //// Neoffice — see get_deletion_refusal
 			"thumbnail",
 			"thumbnail_dark",
 			"module.app_name as app",
@@ -54,9 +56,11 @@ def build_themes(active_theme):
 		order_by="theme_name asc",
 	)
 
+	parents = {theme.parent_theme for theme in themes}  # //// Neoffice — see get_deletion_refusal
 	for theme in themes:
 		theme.live = theme.name == active_theme
 		theme.is_base = theme.name == BASE_THEME
+		theme.can_delete = not get_deletion_refusal(theme, active_theme, parents)  # //// Neoffice
 		theme.source = get_theme_source(theme)
 		if theme.theme_type == BUILDER_THEME_TYPE:
 			theme.builder_editor_url = get_builder_editor_url(theme.name)
@@ -67,6 +71,24 @@ def build_themes(active_theme):
 			theme.thumbnail_dark = shipped.get("dark") or theme.thumbnail
 
 	return sorted(themes, key=lambda theme: not theme.live)
+
+
+# //// Neoffice — added: the one place that says which themes a shop may delete.
+def get_deletion_refusal(theme, active_theme, parents):
+	"""Why this theme stays, or None. Only a theme made in Builder on this site goes; an app's own stay."""
+	if theme.name == active_theme:
+		return frappe._("{0} is the live theme. Switch to another theme first.").format(theme.theme_name)
+	if (
+		theme.is_standard
+		or theme.use_as_starter
+		or theme.name == BASE_THEME
+		or theme.theme_type != BUILDER_THEME_TYPE
+	):
+		return frappe._("{0} was not made in Frappe Builder on this site, so it stays.").format(
+			theme.theme_name
+		)
+	if theme.name in parents:
+		return frappe._("Another theme is built on {0}. Delete that one first.").format(theme.theme_name)
 
 
 def get_builder_editor_url(theme_name):
@@ -151,6 +173,27 @@ def create_builder_theme(theme_name: str):
 	require_theme_creator()  # //// Neoffice
 	theme = create_theme_in_builder(theme_name.strip())
 	return {"theme": theme.name, "editor_url": get_builder_editor_url(theme.name)}
+
+
+@frappe.whitelist(methods=["POST"])
+def delete_theme(theme: str):
+	"""//// Neoffice — added: delete a theme made on this site, with its Builder pages. Returns the refreshed screen."""
+	require_theme_deleter()
+	row = frappe.db.get_value(
+		"Shop Theme",
+		theme,
+		["name", "theme_name", "theme_type", "is_standard", "use_as_starter"],
+		as_dict=True,
+	)
+	if not row:
+		frappe.throw(frappe._("Theme {0} is not installed on this site").format(theme))
+
+	parents = set(frappe.get_all("Shop Theme", filters={"parent_theme": theme}, pluck="parent_theme"))
+	if refusal := get_deletion_refusal(row, resolve_active_theme(), parents):
+		frappe.throw(refusal)
+
+	delete_builder_theme(theme)
+	return build_editor_data()
 
 
 @frappe.whitelist(methods=["POST"])

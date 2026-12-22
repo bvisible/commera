@@ -13,7 +13,8 @@ const props = defineProps({
   disabled: { type: Boolean, default: false },
 })
 
-defineEmits(['activate'])
+//// Neoffice — remove: the delete button of a theme made here.
+defineEmits(['activate', 'remove'])
 
 const { resolvedColorScheme } = useColorScheme()
 
@@ -90,6 +91,16 @@ const imageSize = computed(() => (props.featured ? 'aspect-video w-full sm:w-60'
       <span class="sm:hidden">{{ __('Switch') }}</span>
       <span class="hidden sm:inline">{{ __('Switch Theme') }}</span>
     </Button>
+    <!-- //// Neoffice — a theme made here goes; the server says which (can_delete). -->
+    <Button
+      v-if="theme.can_delete"
+      class="relative z-10"
+      icon="lucide-trash-2"
+      :aria-label="__('Delete {0}', [theme.theme_name])"
+      :disabled="disabled"
+      data-delete-theme
+      @click="$emit('remove', theme)"
+    />
     <ResponsiveButton
       v-if="isBuilder && theme.builder_editor_url"
       :label="__('Edit in Builder')"

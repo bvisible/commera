@@ -30959,3 +30959,27 @@ msgstr ""
 #: commera/api/admin/import_rows.py:372
 msgid "Cost price is missing. Stock needs what one costs: add it, or leave the stock empty."
 msgstr ""
+
+#: commera/api/admin/theme.py:80
+#, python-brace-format
+msgid "{0} is the live theme. Switch to another theme first."
+msgstr ""
+
+#: commera/api/admin/theme.py:87
+#, python-brace-format
+msgid "{0} was not made in Frappe Builder on this site, so it stays."
+msgstr ""
+
+#: commera/api/admin/theme.py:91
+#, python-brace-format
+msgid "Another theme is built on {0}. Delete that one first."
+msgstr ""
+
+#: dashboard/src/components/storefront/ThemeRow.vue:98
+#, python-brace-format
+msgid "Delete {0}"
+msgstr ""
+
+#: dashboard/src/pages/storefront/Themes.vue:52
+msgid "The theme and its pages in Frappe Builder are deleted for good. Shoppers do not see it: it is not live."
+msgstr ""

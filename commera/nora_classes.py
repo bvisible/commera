@@ -191,6 +191,7 @@ CLASSES = {
 	"taxes.save_company_gst_address": "B",
 	"taxes.save_tax_settings": "B",
 	"theme.activate_theme": "B",
+	"theme.delete_theme": "B",  # //// Neoffice — a made theme and its pages go; the card says it cannot be taken back
 	"theme.save_theme_settings": "B",
 	"theme_layout.discard": "B",
 	"theme_layout.publish": "B",

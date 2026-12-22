@@ -33,12 +33,13 @@ from commera.api.admin.onboarding import (
 )
 from commera.api.admin.plugins import get_plugin_deliveries, get_plugins, set_storefront_enabled
 from commera.api.admin.settings import install_demo_data
-from commera.api.admin.theme import activate_theme
+from commera.api.admin.theme import activate_theme, delete_theme, get_editor_data
 from commera.api.admin.theme import create_builder_theme as create_theme_from_dashboard
 from commera.builder_themes.pages import HOME, get_theme_pages, is_builder_installed
 from commera.patches import grant_commera_admin_shop_owner_actions as rights_patch
 from commera.roles import COMMERA_ADMIN, COMMERA_USER
 from commera.shipping.providers import get_offline_profile
+from commera.shop_themes.doctype.shop_theme.shop_theme import BASE_THEME
 from commera.store_config import get_store_company
 from commera.tests.test_admin_markets import make_user
 from commera.tests.test_admin_theme_layout import publish as publish_layout
@@ -255,3 +256,74 @@ class TestShopOwnerActions(IntegrationTestCase):
 				as_dict=True,
 			)
 			self.assertTrue(row and all(row.values()), f"{doctype}: {row}")
+
+	@skipUnless(is_builder_installed(), "Frappe Builder is not installed on this site")
+	def test_the_owner_deletes_a_theme_he_made_with_its_pages(self):
+		activate_theme(STARTER_THEME)
+		with self.set_user(self.owner):
+			create_theme_from_dashboard("Zz Owner Doomed")
+			pages = list(get_theme_pages("Zz Owner Doomed").values())
+			folder = frappe.db.get_value("Shop Theme", "Zz Owner Doomed", "builder_folder")
+			shown = {row["name"]: row for row in get_editor_data()["themes"]}
+			self.assertTrue(shown["Zz Owner Doomed"]["can_delete"])
+
+			screen = delete_theme("Zz Owner Doomed")
+
+			# Deleting a Shop Theme over the API stays with who may delete one: the owner gets no such right.
+			self.assertFalse(frappe.has_permission("Shop Theme", ptype="delete"))
+
+		self.assertNotIn("Zz Owner Doomed", [row["name"] for row in screen["themes"]])
+		self.assertFalse(frappe.db.exists("Shop Theme", "Zz Owner Doomed"))
+		self.assertFalse(frappe.db.exists("Builder Page", {"name": ["in", pages]}))
+		self.assertFalse(frappe.db.exists("Builder Project Folder", folder))
+
+	@skipUnless(is_builder_installed(), "Frappe Builder is not installed on this site")
+	def test_the_owner_keeps_the_live_theme_and_the_ones_an_app_ships(self):
+		activate_theme(STARTER_THEME)
+		with self.set_user(self.owner):
+			create_theme_from_dashboard("Zz Owner Live")
+		pages = list(get_theme_pages("Zz Owner Live").values())
+		activate_theme("Zz Owner Live")
+
+		with self.set_user(self.owner):
+			shown = {row["name"]: row for row in get_editor_data()["themes"]}
+			for kept in ("Zz Owner Live", STARTER_THEME, BASE_THEME):
+				self.assertFalse(shown[kept]["can_delete"], kept)
+				with self.assertRaises(frappe.ValidationError):
+					delete_theme(kept)
+
+		for kept in ("Zz Owner Live", STARTER_THEME, BASE_THEME):
+			self.assertTrue(frappe.db.exists("Shop Theme", kept), kept)
+		self.assertEqual(frappe.db.count("Builder Page", {"name": ["in", pages]}), len(pages))
+
+	@skipUnless(is_builder_installed(), "Frappe Builder is not installed on this site")
+	def test_a_theme_another_is_built_on_goes_after_that_one(self):
+		with self.set_user(self.owner):
+			create_theme_from_dashboard("Zz Owner Parent")
+		child = frappe.get_doc(
+			{
+				"doctype": "Shop Theme",
+				"theme_name": "Zz Owner Child",
+				"theme_type": "Builder",
+				"parent_theme": "Zz Owner Parent",
+			}
+		).insert()
+
+		with self.set_user(self.owner):
+			with self.assertRaises(frappe.ValidationError):
+				delete_theme("Zz Owner Parent")
+			delete_theme(child.name)
+			delete_theme("Zz Owner Parent")
+
+		self.assertFalse(frappe.db.exists("Shop Theme", {"name": ["in", ["Zz Owner Parent", child.name]]}))
+
+	@skipUnless(is_builder_installed(), "Frappe Builder is not installed on this site")
+	def test_a_user_who_is_not_the_owner_deletes_no_theme(self):
+		with self.set_user(self.owner):
+			create_theme_from_dashboard("Zz Owner Doomed")
+
+		with self.as_a_live_site(), self.set_user(make_user(COMMERA_USER)):
+			with self.assertRaises(frappe.PermissionError):
+				delete_theme("Zz Owner Doomed")
+
+		self.assertTrue(frappe.db.exists("Shop Theme", "Zz Owner Doomed"))

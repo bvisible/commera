@@ -12,7 +12,8 @@ import { errorMessage } from '../../data/errors'
 import { __ } from '../../data/translation'
 import { useCreateQuery } from '../../utils/useCreateQuery'
 
-const { themes, loadError, loading, builderInstalled, load, activate } = useTheme()
+//// Neoffice — remove: the delete button's call.
+const { themes, loadError, loading, builderInstalled, load, activate, remove } = useTheme()
 
 onMounted(async () => {
   await load()
@@ -41,6 +42,19 @@ function confirmActivate(theme) {
       } finally {
         activatingName.value = null
       }
+    },
+  })
+}
+
+//// Neoffice — delete a theme made on this site, with its Builder pages.
+function confirmRemove(theme) {
+  dialog.confirm({
+    title: __('Delete {0}?', [theme.theme_name]),
+    message: __('The theme and its pages in Frappe Builder are deleted for good. Shoppers do not see it: it is not live.'),
+    theme: 'red',
+    confirmLabel: __('Delete'),
+    onConfirm: async () => {
+      if (await remove(theme.name)) toast.success(__('{0} deleted', [theme.theme_name]))
     },
   })
 }
@@ -94,10 +108,12 @@ function confirmActivate(theme) {
       <section v-if="libraryThemes.length" class="mt-8">
         <h2 class="text-base-semibold text-ink-gray-8">{{ __('Theme Library') }}</h2>
         <div class="mt-2 divide-y divide-outline-gray-1 overflow-hidden rounded-5 border border-outline-gray-2">
+          <!-- //// Neoffice — @remove: the row's delete button. -->
           <ThemeRow
             v-for="theme in libraryThemes"
             :key="theme.name"
             :theme="theme"
+            @remove="confirmRemove"
             :activating="activatingName === theme.name"
             :disabled="Boolean(activatingName)"
             :data-library-theme="theme.name"

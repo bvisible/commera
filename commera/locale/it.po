@@ -29634,3 +29634,27 @@ msgstr "Il prezzo d'acquisto non può essere inferiore a zero."
 #: commera/api/admin/import_rows.py:372
 msgid "Cost price is missing. Stock needs what one costs: add it, or leave the stock empty."
 msgstr "Il prezzo d'acquisto manca. Il magazzino ha bisogno del costo di un articolo: lo aggiunga, oppure lasci vuoto il magazzino."
+
+#: commera/api/admin/theme.py:91
+#, python-brace-format
+msgid "Another theme is built on {0}. Delete that one first."
+msgstr "Un altro tema è costruito su {0}. Elimini prima quello."
+
+#: dashboard/src/components/storefront/ThemeRow.vue:98
+#, python-brace-format
+msgid "Delete {0}"
+msgstr "Elimina {0}"
+
+#: dashboard/src/pages/storefront/Themes.vue:52
+msgid "The theme and its pages in Frappe Builder are deleted for good. Shoppers do not see it: it is not live."
+msgstr "Il tema e le sue pagine in Frappe Builder saranno eliminati definitivamente. I clienti non lo vedono: non è attivo."
+
+#: commera/api/admin/theme.py:80
+#, python-brace-format
+msgid "{0} is the live theme. Switch to another theme first."
+msgstr "{0} è il tema live, quello che vedono i clienti. Passi prima a un altro tema."
+
+#: commera/api/admin/theme.py:87
+#, python-brace-format
+msgid "{0} was not made in Frappe Builder on this site, so it stays."
+msgstr "{0} non è stato creato in Frappe Builder su questo sito, quindi resta."
