@@ -308,3 +308,18 @@ test('the option picker falls through to an available variant and names it in th
 		'https://shop.test/en/products/shirt-blue?variant=SHIRT-M-Linen',
 	);
 });
+
+//// Neoffice — the cart says how far a free delivery is; the sums come from the delivery rules (cart_delivery.py).
+test('the way to a free delivery is a share of the sum that gives it', () => {
+	const { cart } = load_starter();
+	assert.equal(cart.free_delivery, null);
+	cart.cart = { free_delivery_above: null, free_delivery_shortfall: 0 };
+	assert.equal(cart.free_delivery, null);
+	cart.cart = { free_delivery_above: 100, free_delivery_shortfall: 13 };
+	assert.deepEqual({ ...cart.free_delivery }, { missing: 13, share: 87 });
+	cart.cart = { free_delivery_above: 100, free_delivery_shortfall: 0 };
+	assert.deepEqual({ ...cart.free_delivery }, { missing: 0, share: 100 });
+	// A currency's rounding may leave a hair more missing than the sum itself.
+	cart.cart = { free_delivery_above: 100, free_delivery_shortfall: 100.05 };
+	assert.equal(cart.free_delivery.share, 0);
+});

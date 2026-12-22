@@ -32,6 +32,7 @@ from commera.discounts.shop_discount import SHIPPING, DiscountCodeError
 from commera.guest import clear_guest_cart_cookie, get_guest_cart_key, is_guest, set_guest_cart_cookie
 from commera.localization.market_prices import MarketPrices
 from commera.plugin_events import fire_event, get_handlers
+from commera.shipping.cart_delivery import describe_cart_delivery  # //// Neoffice
 from commera.utils import get_available_stocks, get_free_delivery
 from commera.webshop_catalog import sources  # //// Neoffice — the store and the supplier stock
 
@@ -298,7 +299,8 @@ class CommeraCart(Document):
 				else {}
 			),
 			"estimated_tax": get_estimated_gst(quotation),
-			**get_free_delivery(quotation),
+			# //// Neoffice — with the lowest price of a delivery, before the buyer gives an address (cart_delivery.py)
+			**describe_cart_delivery(quotation, get_free_delivery(quotation)),
 		}
 
 	def get_quotation_preview(self, lines: list | None = None):

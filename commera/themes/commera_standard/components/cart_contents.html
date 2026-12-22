@@ -1,6 +1,9 @@
 {% from "components/macros/icons.html" import icon, spinner %}
 {% from "components/macros/empty_state.html" import empty_state %}
 {% from "components/macros/availability.html" import unavailable_label %}
+{# //// Neoffice — `in_drawer`: set by the cart's window, whose totals follow the lines. #}
+{% from "components/macros/cart_delivery.html" import free_delivery_progress, delivery_row %}
+{% set edge = "px-4 sm:px-6" if in_drawer else "px-5" %}
 
 {# Loading, unreadable and empty used to look the same: a cart that is not read yet showed as empty. #}
 <div x-show="$store.cart.status === 'loading'" class="flex flex-1 items-center justify-center px-5" aria-busy="true">
@@ -13,42 +16,61 @@
 <a href="{{ url('/products') | e }}" class="button-primary">{{ _("Start shopping") }}</a>
 {% endcall %}
 
-<ul x-show="$store.cart.count" class="flex-1 divide-y divide-outline-gray-2 overflow-y-auto px-5">
+{# //// Neoffice — how far a free delivery is, unless the merchant keeps it quiet. #}
+{% if shows_free_delivery() %}{{ free_delivery_progress(edge ~ (" pt-1.5" if in_drawer else "")) }}{% endif %}
+
+<ul x-show="$store.cart.count" class="flex-1 tracking-normal divide-y divide-surface-gray-3 overflow-y-auto {{ edge }}">
 	<template x-for="line in $store.cart.cart?.lines ?? []" :key="line.line_id">
-		<li x-init="matchMedia('(prefers-reduced-motion: reduce)').matches || $el.animate([{ opacity: 0, transform: 'translateY(6px)' }, { opacity: 1, transform: 'none' }], { duration: 300, easing: getComputedStyle($el).getPropertyValue('--ease-out').trim() })" class="flex gap-4 py-5">
-			<a x-data="{ broken: false }" :href="line.product && $store.cart.product_url(line.product)" class="media grid aspect-[3/4] w-20 shrink-0 place-items-center self-start overflow-hidden rounded-lg text-ink-gray-4">
+		{# //// Neoffice — the line of the validated cart: a smaller picture, the sizes and the air of the board. #}
+		<li x-init="matchMedia('(prefers-reduced-motion: reduce)').matches || $el.animate([{ opacity: 0, transform: 'translateY(6px)' }, { opacity: 1, transform: 'none' }], { duration: 300, easing: getComputedStyle($el).getPropertyValue('--ease-out').trim() })" class="flex gap-3.5 py-4">
+			<a x-data="{ broken: false }" :href="line.product && $store.cart.product_url(line.product)" class="media grid h-24 w-[76px] shrink-0 place-items-center self-start overflow-hidden rounded-[10px] text-ink-gray-4">
 				<img x-show="line.product?.image && !broken" :src="line.product?.image" @error="broken = true" alt="" class="size-full object-cover object-top">
 				<span x-show="!line.product?.image || broken">{{ icon("image", "size-6") }}</span>
 			</a>
 			<div class="flex min-w-0 flex-1 flex-col">
-				<div class="grid gap-1 sm:grid-cols-[minmax(0,1fr)_auto] sm:gap-3">
-					<a :href="line.product && $store.cart.product_url(line.product)" class="text-md font-medium text-ink-gray-9 [overflow-wrap:anywhere] decoration-1 underline-offset-4 hover:underline"><bdi x-text="line.product?.title ?? line.title"></bdi></a>
-					<p class="tabular whitespace-nowrap text-md font-medium" x-show="line.available !== false" x-html="$store.cart.money(line.amount)"></p>
+				{# //// Neoffice — name and price on one line, in the sizes of the board. #}
+				<div class="flex justify-between gap-3">
+					<a :href="line.product && $store.cart.product_url(line.product)" class="min-w-0 text-[15px] font-medium leading-normal text-ink-gray-9 [overflow-wrap:anywhere] decoration-1 underline-offset-4 hover:underline"><bdi x-text="line.product?.title ?? line.title"></bdi></a>
+					<p class="tabular shrink-0 whitespace-nowrap text-[15px] leading-normal" x-show="line.available !== false" x-html="$store.cart.money(line.amount)"></p>
 				</div>
-				<p class="mt-1 text-base text-ink-gray-6 [overflow-wrap:anywhere]" x-show="line.product?.variant_title"><bdi x-text="line.product?.variant_title"></bdi></p>
+				{# //// Neoffice — the size and the unit price of the line, in the sizes of the board. #}
+				<p class="text-[13px] leading-normal text-ink-gray-6 [overflow-wrap:anywhere]" x-show="line.product?.variant_title"><bdi x-text="line.product?.variant_title"></bdi></p>
 				{# //// Neoffice — the stock the line comes from, and its delay. #}
-				<p class="mt-1 text-sm text-ink-gray-6 [overflow-wrap:anywhere]" x-show="line.source_note"><bdi x-text="line.source_note"></bdi></p>
+				<p class="text-[13px] leading-normal text-ink-gray-6 [overflow-wrap:anywhere]" x-show="line.source_note"><bdi x-text="line.source_note"></bdi></p>
 				<p class="mt-1 text-base text-ink-red-7" x-show="line.available === false">{{ unavailable_label() }}</p>
-				<p class="tabular mt-0.5 text-base text-ink-gray-6" x-show="line.qty > 1 && line.available !== false"><span x-html="$store.cart.money(line.rate)"></span> {{ _("each") | e }}</p>
-				<div class="mt-auto flex items-center justify-between pt-3">
+				{% if not in_drawer %}<p class="tabular text-[13px] leading-normal text-ink-gray-6" x-show="line.qty > 1 && line.available !== false"><span x-html="$store.cart.money(line.rate)"></span> {{ _("each") | e }}</p>{% endif %}
+				<div class="mt-auto flex items-center justify-between pt-2">
 					<div x-show="line.available !== false" class="flex items-center">
-					<div class="flex h-10 items-center rounded-lg border border-outline-gray-3">
-						<button type="button" @click="$store.cart.set_quantity(line, line.qty - 1)" :disabled="$store.cart.busy" class="grid size-10 place-items-center rounded-lg text-ink-gray-8 disabled:text-ink-gray-4" aria-label="{{ _('Less') }}">{{ icon("minus", "size-4") }}</button>
-						<span class="tabular w-6 text-center text-md" x-text="line.qty"></span>
-						<button type="button" @click="$store.cart.add_one(line)" :disabled="$store.cart.busy" class="grid size-10 place-items-center rounded-lg text-ink-gray-8 disabled:text-ink-gray-4" aria-label="{{ _('More') }}">{{ icon("plus", "size-4") }}</button>
+					{# //// Neoffice — the quantity is 36 px high, as on the board. #}
+					<div class="flex h-9 w-[100px] items-center justify-between rounded-lg border border-outline-gray-3">
+						<button type="button" @click="$store.cart.set_quantity(line, line.qty - 1)" :disabled="$store.cart.busy" class="grid h-9 w-[34px] place-items-center rounded-lg text-ink-gray-9 disabled:text-ink-gray-4" aria-label="{{ _('Less') }}">{{ icon("minus", "size-3.5") }}</button>
+						<span class="tabular min-w-0 text-center text-[15px] leading-none" x-text="line.qty"></span>
+						<button type="button" @click="$store.cart.add_one(line)" :disabled="$store.cart.busy" class="grid h-9 w-[34px] place-items-center rounded-lg text-ink-gray-9 disabled:text-ink-gray-4" aria-label="{{ _('More') }}">{{ icon("plus", "size-3.5") }}</button>
 					</div>
 					{{ spinner("$store.cart.busy === 'quantity:' + line.line_id", "size-4 text-ink-gray-6") }}
 					</div>
-					<button type="button" @click="$store.cart.remove(line)" :disabled="$store.cart.busy" :aria-busy="$store.cart.busy === 'remove:' + line.line_id" class="-me-2 ms-auto inline-flex h-10 items-center rounded-lg px-2 text-base text-ink-gray-6 link hover:text-ink-gray-9">{{ _("Remove") }}{{ spinner("$store.cart.busy === 'remove:' + line.line_id", "size-4 text-ink-gray-6") }}</button>
+					{# //// Neoffice — "Remove" has the context of a cart line: French says it otherwise than for a file. #}
+					<button type="button" @click="$store.cart.remove(line)" :disabled="$store.cart.busy" :aria-busy="$store.cart.busy === 'remove:' + line.line_id" class="-me-2 ms-auto inline-flex h-9 items-center rounded-lg px-2 text-[13px] text-ink-gray-6 link hover:text-ink-gray-9">{{ _("Remove", context="Cart line") }}{{ spinner("$store.cart.busy === 'remove:' + line.line_id", "size-4 text-ink-gray-6") }}</button>
 				</div>
 				<p x-cloak x-show="$store.cart.stock_limit_line === line.line_id" aria-live="polite" data-template="{{ _('Only {0} left') }}" x-text="$el.dataset.template.replace('{0}', Math.floor(line.quantity_available))" class="mt-2 text-base text-ink-gray-6"></p>
 			</div>
 		</li>
 	</template>
+	{# //// Neoffice — the totals of the cart's window; the cart page has its own summary. #}
+	{% if in_drawer %}
+	<li class="flex flex-col gap-[9px] border-b-0! pb-4 pt-[18px] text-[15px] leading-normal">
+		<div class="flex justify-between gap-3"><span class="text-ink-gray-6">{{ _("Subtotal") }}</span><span class="tabular shrink-0 whitespace-nowrap" x-html="$store.cart.money($store.cart.cart?.total)"></span></div>
+		{{ delivery_row() }}
+		<p x-show="$store.cart.cart && !$store.cart.cart.tax_summary" class="text-[13px] text-ink-gray-6">{{ _("Taxes calculated at checkout.") }}</p>
+	</li>
+	{% endif %}
 	{# //// Neoffice — what is often bought with the cart, as the old shop's cart window proposed. #}
 	{% include "components/neo_cart_suggestions.html" %}
+	{# //// Neoffice — the cart's window ends on its totals: the way back to the products is on the cart page. #}
+	{% if not in_drawer %}
 	<li class="py-5">
 		<a href="{{ url('/products') | e }}" @click="$store.cart.open = false" class="group inline-flex h-10 items-center gap-1.5 text-base font-medium text-ink-gray-8 link">{{ _("Continue shopping") }}<span class="transition-transform duration-200 group-hover:translate-x-0.5 rtl:-scale-x-100">{{ icon("right", "size-4") }}</span></a>
 	</li>
+	{% endif %}{# //// Neoffice — closes the "cart page only" branch #}
 </ul>
 
