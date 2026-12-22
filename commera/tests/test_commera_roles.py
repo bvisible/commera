@@ -127,6 +127,28 @@ class TestDashboardGate(PluginTestCase):
 		with self.assertRaises(frappe.PermissionError):
 			self.get_boot(WEBSITE_USER)
 
+	# //// Neoffice — somebody signed in who does not run the store: a customer, a colleague.
+	def get_refusal(self, user: str) -> tuple[int, str]:
+		with self.set_user(user):
+			set_request(method="GET", path="commera")
+			response = get_response()
+			return response.status_code, response.get_data(as_text=True)
+
+	def test_who_does_not_run_the_store_reads_the_shops_page_with_a_way_back(self):
+		for user in (WEBSITE_USER, ITEM_WRITER):
+			for hidden, way_back in ((False, 'href="/products"'), (True, 'href="/me"')):
+				with (
+					self.subTest(user=user, hidden=hidden),
+					patch.object(dashboard, "is_storefront_hidden", return_value=hidden),
+					patch("commera.storefront_access.get_store_name", return_value="Corner Shop"),
+				):
+					status, html = self.get_refusal(user)
+					self.assertEqual(status, 403)
+					self.assertIn(f'class="way-back" {way_back}', html)
+					self.assertIn("Corner Shop", html)
+					self.assertNotIn("Commera", html)
+					self.assertNotIn("/login", html)
+
 
 class TestCommeraRoles(IntegrationTestCase):
 	def test_adding_the_roles_twice_changes_nothing(self):

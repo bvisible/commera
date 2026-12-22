@@ -188,6 +188,19 @@ def has_site_pages() -> bool:
 	return bool(get_site_links())
 
 
+def get_closed_page_context(reason: str | None) -> dict:
+	"""What every closed page shows of the shop. //// Neoffice — its own function: the dashboard's refusal is one of them
+	(commera/www/commera.py)."""
+	website_settings = frappe.get_cached_doc("Website Settings")
+	return {
+		"store_name": get_store_name(),
+		"logo": website_settings.banner_image,
+		"favicon": website_settings.favicon,
+		"reason": reason,
+		"contact": {},  # the page reads it for every reason
+	}
+
+
 def render_closed_page(path: str, reason: str | None):
 	"""The one page a closed shop, a shop in maintenance and a shop that does not sell here answer with.
 	//// Neoffice — upstream has the "not open yet" page alone; the reasons after it are ours (guest_gates.py)."""
@@ -199,16 +212,13 @@ def render_closed_page(path: str, reason: str | None):
 	):
 		frappe.local.flags.redirect_location = "/login"
 		raise frappe.Redirect
-	website_settings = frappe.get_cached_doc("Website Settings")
 	maintenance = guest_gates.get_maintenance_context() if reason == "maintenance" else {}
 	# //// Neoffice — prices shown to nobody: signing in would change nothing, the page gives the shop's contact.
 	no_price = reason == "prices" and guest_gates.shows_no_price()
 	html = frappe.get_template("templates/storefront_private.html").render(
 		{
-			"store_name": get_store_name(),
-			"logo": website_settings.banner_image,
-			"favicon": website_settings.favicon,
-			"reason": reason,
+			# //// Neoffice — the shop's name, logo and icon: what stood here moved to its own function.
+			**get_closed_page_context(reason),
 			"maintenance": maintenance,
 			# //// Neoffice — whom to ask, for a quote request and for prices shown to nobody.
 			"no_price": no_price,

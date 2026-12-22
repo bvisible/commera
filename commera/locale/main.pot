@@ -31531,3 +31531,7 @@ msgstr ""
 #: commera/api/admin/shops.py
 msgid "The name is too long: {0} characters at most."
 msgstr ""
+
+#: dashboard/src/pages/NoPages.vue
+msgid "Choose a plugin in the menu"
+msgstr ""

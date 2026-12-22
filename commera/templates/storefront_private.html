@@ -23,6 +23,16 @@
 		h1 { margin: 0; font-size: 1.5rem; font-weight: 600; letter-spacing: -0.01em; }
 		p { margin: 0.75rem 0 0; color: #525252; line-height: 1.5; }
 		a { color: inherit; }
+		/* //// Neoffice — the way back of a page refused to somebody signed in: the design system's ink button. */
+		.way-back {
+			display: inline-block;
+			margin-top: 0.75rem;
+			padding: 0.625rem 1.25rem;
+			border-radius: 0.625rem;
+			background: #141414;
+			color: #fff;
+			text-decoration: none;
+		}
 		.staff { margin-top: 2.5rem; font-size: 0.875rem; color: #737373; }
 		/* //// Neoffice — the dark-device block that stood here is gone: the closed-shop page is light only. */
 	</style>
@@ -35,6 +45,10 @@
 		{% if reason == "maintenance" %}
 		<p>{{ maintenance.message | e }}</p>
 		{% if maintenance.end_time %}<p>{{ _("Expected back by {0}.").format(maintenance.end_time) | e }}</p>{% endif %}
+		{# //// Neoffice — the store dashboard asked for by somebody signed in who does not run the store (www/commera.py). #}
+		{% elif reason == "staff" %}
+		<p>{{ _("You do not have access to the store dashboard.") }}</p>
+		<p><a class="way-back" href="{{ way_back.route | e }}">{{ way_back.label | e }}</a></p>
 		{% elif reason == "login" %}
 		<p>{{ _("Sign in to see the shop.") }}</p>
 		<p><a href="/login?redirect-to={{ (next or "/") | urlencode }}">{{ _("Sign in") }}</a></p>

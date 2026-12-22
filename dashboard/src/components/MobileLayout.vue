@@ -5,7 +5,9 @@ import { BottomSheet, Icon, MobileNav, MobileNavItem, MobileShell } from 'frappe
 import { useAccountMenu } from '../data/account'
 import { b2bEnabled, isAdmin } from '../data/boot'
 import { activeNavTarget, sections } from '../ia/nav'
+import { officeRow } from '../ia/officeRow' //// Neoffice
 import { __ } from '../data/translation'
+import AppIcon from './AppIcon.vue' //// Neoffice
 import TrialCard from './TrialCard.vue'
 
 // The four destinations that earn a permanent tab. Everything else is reached
@@ -77,6 +79,13 @@ function closeMore(item) {
 
   <BottomSheet v-model:open="moreOpen" :title="__('More')">
     <div class="px-2 pb-8">
+      <!-- //// Neoffice — first, the way back to Neoffice: a page of another application, so a link and no route. -->
+      <div v-if="officeRow" class="mb-1 border-b border-outline-gray-1 pb-1">
+        <a :href="officeRow.href" :class="rowClass">
+          <AppIcon :src="officeRow.icon" class="size-5 dark:hue-rotate-180 dark:invert" />
+          {{ officeRow.label }}
+        </a>
+      </div>
       <!-- A phone has no sidebar, so the trial card heads the sheet that stands in for it. -->
       <TrialCard class="mx-1 mb-2" @open="moreOpen = false" />
       <div v-for="section in moreSections" :key="section.id" class="pt-2 first:pt-0">

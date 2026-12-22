@@ -2,13 +2,23 @@
 import AppPageHeader from '../components/AppPageHeader.vue'
 import PageBody from '../components/PageBody.vue'
 import EmptyState from '../components/EmptyState.vue'
+import { __ } from '../data/translation'
+import { pluginNavItems } from '../ia/plugins' //// Neoffice
+
+//// Neoffice — a plugin that opens a window has a row in the menu and no page, so an account that holds only such plugins
+//// lands here: it is told to pick one, not that it has nothing.
+const hasPlugins = pluginNavItems().length > 0
 </script>
 
 <template>
-  <AppPageHeader title="Commera" />
+  <!-- //// Neoffice — the page wears the name of the application's tile, never the product's. -->
+  <AppPageHeader :title="__('Online Shop')" />
 
   <PageBody>
+    <!-- //// Neoffice — see hasPlugins; upstream's own message is the other case. -->
+    <EmptyState v-if="hasPlugins" icon="lucide-blocks" :title="__('Choose a plugin in the menu')" />
     <EmptyState
+      v-else
       icon="lucide-lock"
       :title="__('No pages are available to you yet')"
       :description="__('Ask your store admin to give you access to an app.')"

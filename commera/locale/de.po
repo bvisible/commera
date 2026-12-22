@@ -30204,3 +30204,7 @@ msgstr "Diese Kundengruppe existiert nicht: {0}"
 #: commera/api/admin/shops.py
 msgid "This language does not exist: {0}"
 msgstr "Diese Sprache existiert nicht: {0}"
+
+#: dashboard/src/pages/NoPages.vue
+msgid "Choose a plugin in the menu"
+msgstr "Wählen Sie im Menü ein Plugin aus"

@@ -14,7 +14,7 @@ from commera.automation import quest_flows  # //// Neoffice — see can_use_auto
 from commera.b2b.settings import is_b2b_enabled, is_b2b_quotes_enabled
 from commera.data.product_taxonomy import get_category_slice_urls, get_taxonomy
 from commera.frappe15 import has_automation_engine  # //// Neoffice — see can_use_automations
-from commera.localization import StorefrontLanguages
+from commera.localization import StorefrontLanguages, url  # //// Neoffice — `url` for `refuse`
 from commera.localization.boot_translations import get_translation_version
 from commera.localization.formatter import Formatter
 from commera.localization.languages import Language, is_rtl_language
@@ -22,7 +22,11 @@ from commera.onboarding import is_onboarding_pending
 from commera.option_kinds import COLOUR, SIZE, get_attributes_of_kind  # //// Neoffice
 from commera.plugins.registry import get_visible_plugins
 from commera.roles import is_commera_admin
-from commera.storefront_access import is_storefront_published
+from commera.storefront_access import (  # //// Neoffice — the last two for `refuse`
+	get_closed_page_context,
+	is_storefront_hidden,
+	is_storefront_published,
+)
 from commera.swatches import DEFAULT_SWATCHES  # //// Neoffice — the Color attribute's name is no longer sent
 from commera.utils import get_selling_currencies, get_store_currency
 
@@ -34,9 +38,26 @@ def get_context(context):
 		frappe.local.flags.redirect_location = "/login?redirect-to=/commera"
 		raise frappe.Redirect
 
+	# //// Neoffice — see `refuse`.
+	if not has_app_permission():
+		return refuse(context)
+
 	context.boot = get_boot()
 	context.no_cache = 1
 	telemetry.capture("active_site", interval="1d", on_commit=False)
+
+
+# //// Neoffice — Frappe's own refusal names this product in its breadcrumb and offers "Login" to somebody signed in: the
+# //// shop's page instead, with a way back to the shop, or to their account while the shop is closed to them.
+def refuse(context):
+	context.http_status_code = 403
+	context.template = "templates/storefront_private.html"
+	context.update(get_closed_page_context("staff"))
+	context.way_back = (
+		{"label": _("My Account"), "route": "/me"}
+		if is_storefront_hidden()
+		else {"label": _("View storefront"), "route": url("/products")}
+	)
 
 
 @frappe.whitelist(methods=["GET"])
