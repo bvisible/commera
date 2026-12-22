@@ -18,7 +18,7 @@ from frappe.utils.caching import request_cache
 from frappe.utils.data import cint, cstr, flt, getdate
 
 from commera import shop
-from commera.cart_charges import get_charge_amount, reindex_taxes
+from commera.cart_charges import get_charge_amount, get_charge_summary, reindex_taxes
 from commera.commera_b2b.offline import ACCOUNT, get_method_settings
 from commera.commera_payment_gateways.connectors import (
 	PROFILE_DOCTYPE,
@@ -345,6 +345,7 @@ def get_method_fee_summaries(quotation, total: float) -> dict[str, dict]:
 			summaries[method] = {
 				"amount": flt(amount - total, quotation.precision("grand_total")),
 				"total": amount,
+				"included_tax": get_charge_summary(priced)["tax_summary"]["included"],
 			}
 	return summaries
 

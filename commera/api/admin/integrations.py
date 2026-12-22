@@ -322,7 +322,8 @@ def save_integration(integration, enabled, values):
 
 		on_enable = integration.get("on_enable")
 		if enabled and on_enable:
-			on_enable(integration)
+			# //// Neoffice — upstream drops what the setup answers: one that could not finish now says so on the card.
+			warning = " ".join(filter(None, (warning, on_enable(integration)))) or None
 	except Exception:
 		telemetry.capture(
 			"provider_save_failed",

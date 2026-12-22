@@ -6,8 +6,9 @@ import hashlib
 from typing import ClassVar
 
 import frappe
+from bwh_payments_core.connectors import GatewayUnavailableError
 
-from commera.commera_payment_gateways.paypal.client import BasePayPalClient, PayPalRefused
+from commera.commera_payment_gateways.paypal.client import BasePayPalClient, PayPalRefused, name_events
 
 # The one secret the fake refuses, as PayPal refuses a wrong key.
 WRONG_SECRET = "wrong-secret"
@@ -22,6 +23,11 @@ class StubPayPalClient(BasePayPalClient):
 	refused_capture: ClassVar[str | None] = None
 	next_capture_status: ClassVar[str] = "COMPLETED"
 	next_refund_status: ClassVar[str] = "COMPLETED"
+	webhooks: ClassVar[list[dict]] = []
+	webhook_calls: ClassVar[list[str]] = []
+	# "refused" as PayPal refuses an address that is not public, "silent" when it does not answer, "events" when
+	# only the change of an existing webhook fails.
+	webhook_trouble: ClassVar[str | None] = None
 
 	def __init__(
 		self, client_id: str | None = None, client_secret: str | None = None, mode: str | None = None
@@ -38,6 +44,9 @@ class StubPayPalClient(BasePayPalClient):
 		cls.refused_capture = None
 		cls.next_capture_status = "COMPLETED"
 		cls.next_refund_status = "COMPLETED"
+		cls.webhooks = []
+		cls.webhook_calls = []
+		cls.webhook_trouble = None
 
 	@classmethod
 	def approve(cls, order_id: str):
@@ -99,3 +108,33 @@ class StubPayPalClient(BasePayPalClient):
 
 	def verify_webhook(self, proof: dict, webhook_id: str, payload: bytes) -> bool:
 		return proof.get("transmission_sig") == self.sign(webhook_id, payload)
+
+	def list_webhooks(self) -> list[dict]:
+		self.webhook_calls.append("list")
+		if self.webhook_trouble == "silent":
+			raise GatewayUnavailableError("PayPal did not answer. Try again in a moment.")
+		return copy.deepcopy(self.webhooks)
+
+	def create_webhook(self, url: str, events: list[str]) -> dict:
+		self.webhook_calls.append("create")
+		if self.webhook_trouble == "refused":
+			raise PayPalRefused(
+				"PayPal refused the request: Not a valid webhook URL",
+				issue="Not a valid webhook URL",
+				status_code=400,
+			)
+		if any(webhook["url"] == url for webhook in self.webhooks):
+			raise PayPalRefused(
+				"Webhook URL already exists", issue="WEBHOOK_URL_ALREADY_EXISTS", status_code=400
+			)
+		webhook = {"id": f"WH{len(self.webhooks) + 1}", "url": url, "event_types": name_events(events)}
+		self.webhooks.append(webhook)
+		return copy.deepcopy(webhook)
+
+	def set_webhook_events(self, webhook_id: str, events: list[str]) -> dict:
+		self.webhook_calls.append("events")
+		if self.webhook_trouble == "events":
+			raise GatewayUnavailableError("PayPal did not answer. Try again in a moment.")
+		webhook = next(webhook for webhook in self.webhooks if webhook["id"] == webhook_id)
+		webhook["event_types"] = name_events(events)
+		return copy.deepcopy(webhook)

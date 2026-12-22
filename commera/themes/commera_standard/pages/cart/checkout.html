@@ -244,8 +244,12 @@
 					<button type="button" x-show="payment_form?.mode === 'lightbox'" @click="open_lightbox()" class="button-primary w-full">{{ _("Pay") }}&nbsp;<span x-html="money(total)"></span></button>
 					<button type="button" @click="close_payment_form()" class="inline-flex h-10 items-center justify-center text-base text-ink-gray-7 link hover:text-ink-gray-9">{{ _("Choose another payment method") }}</button>
 				</div>
-				{# //// Neoffice — the pay button hides while a payment form is shown; upstream's phone check is kept. #}
-				<button type="submit" x-show="!payment_form" :disabled="busy || needs_shipping_option || !payment_method || $store.cart.has_unavailable || is_payment_phone_missing" :aria-busy="busy === 'pay'" class="button-primary relative w-full">
+				{# //// Neoffice — PayPal's own button in place of ours: it sends this form, and its window opens over the page. #}
+				{%- if checkout_config.provider_buttons %}
+				<paypal-button x-cloak x-show="shows_provider_button" @click="$el.closest('form').requestSubmit()" :inert="Boolean(busy)" :class="busy && 'opacity-60'" type="pay" class="paypal-gold block h-12 w-full rounded-lg" style="--paypal-button-border-radius: var(--radius-lg)"></paypal-button>
+				{%- endif %}
+				{# //// Neoffice — the pay button hides while a payment form is shown, or behind PayPal's button; upstream's phone check is kept. #}
+				<button type="submit" x-show="!payment_form && !shows_provider_button" :disabled="busy || needs_shipping_option || !payment_method || $store.cart.has_unavailable || is_payment_phone_missing || provider_button_loading" :aria-busy="busy === 'pay'" class="button-primary relative w-full">
 					<span x-show="!payment_method || is_cash_on_delivery">{{ _("Place order") }}</span>
 					<span x-show="payment_method && !is_cash_on_delivery">{{ _("Pay") }}<span x-show="!delivery_unavailable">&nbsp;<span x-html="money(total)"></span></span></span>
 					{{ spinner("busy === 'pay'", "size-5 text-on-brand") }}
@@ -288,6 +292,11 @@
 				<div x-show="summary?.cod_charge" class="flex justify-between gap-3">
 					<span class="min-w-0 [overflow-wrap:anywhere]">{{ _("Cash on delivery fee") }}</span>
 					<span class="shrink-0 whitespace-nowrap" x-html="money(summary?.cod_charge)"></span>
+				</div>
+				{# //// Neoffice — seen before paying, and in the total under it (commera_b2b method_rules). #}
+				<div x-cloak x-show="method_fee" class="flex justify-between gap-3">
+					<span class="min-w-0 [overflow-wrap:anywhere]">{{ _("Surcharge for this method:").rstrip(" :") }}</span>
+					<span class="shrink-0 whitespace-nowrap" x-html="money(method_fee?.amount ?? 0)"></span>
 				</div>
 				<div x-show="summary?.rounding_adjustment" class="flex justify-between gap-3">
 					<span class="min-w-0 [overflow-wrap:anywhere]">{{ _("Rounding") }}</span>

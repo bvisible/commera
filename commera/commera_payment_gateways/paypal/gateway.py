@@ -11,13 +11,20 @@ from bwh_payments_core.contract import PaymentGatewayBase
 from bwh_payments_core.currency import validate_transaction_currency
 from bwh_payments_core.models import CheckoutSession, PaymentResult, RefundResult, WebhookEvent
 from frappe import _
-from frappe.utils.data import flt
+from frappe.utils.data import cstr, flt
 
 from commera.commera_payment_gateways.paypal.client import BasePayPalClient, LivePayPalClient, PayPalRefused
 from commera.commera_payment_gateways.paypal.stub import StubPayPalClient
 
 SETTINGS_DOCTYPE = "PayPal Gateway Settings"
 REQUEST_DOCTYPE = "Gateway Payment Request"
+# PayPal's own button and window (JavaScript SDK v6), drawn by the checkout.
+SDK_SCRIPTS = {
+	"Live": "https://www.paypal.com/web-sdk/v6/core",
+	"Test": "https://www.sandbox.paypal.com/web-sdk/v6/core",
+}
+# A locale the SDK does not know stops it, the browser's own included: these it takes (tried on 22.12.2026).
+SDK_LOCALES = {"de": "de-CH", "en": "en-CH", "fr": "fr-CH", "it": "it-IT"}
 # PayPal's list, and the three it takes in whole amounts only.
 CURRENCIES = (
 	"AUD BRL CAD CHF CNY CZK DKK EUR GBP HKD HUF ILS JPY MXN MYR NOK NZD PHP PLN SEK SGD THB TWD USD"
@@ -43,11 +50,14 @@ REFUND_STATUSES = {
 PROOF_FIELDS = ("auth_algo", "cert_url", "transmission_id", "transmission_sig", "transmission_time")
 CAPTURE_EVENTS = ("PAYMENT.CAPTURE.COMPLETED", "PAYMENT.CAPTURE.DECLINED", "PAYMENT.CAPTURE.DENIED")
 REFUND_EVENTS = ("PAYMENT.CAPTURE.REFUNDED", "PAYMENT.REFUND.PENDING", "PAYMENT.REFUND.FAILED")
+# What read_event understands: the webhook asks for these and nothing else.
+WEBHOOK_EVENTS = ("CHECKOUT.ORDER.APPROVED", *CAPTURE_EVENTS, *REFUND_EVENTS)
+WEBHOOK_EXISTS_ISSUE = "WEBHOOK_URL_ALREADY_EXISTS"
 
 
 class PayPalGateway(PaymentGatewayBase):
 	label = "PayPal"
-	credential_fields = ("client_id", "client_secret", "webhook_id", "success_url", "failure_url")
+	credential_fields = ("client_id", "client_secret", "success_url", "failure_url")
 	description = "PayPal account or card, through your PayPal business account."
 	docs_url = "https://developer.paypal.com/dashboard/applications"
 	# Once a request is closed nothing more is captured, so a late event may safely ask PayPal again.
@@ -74,6 +84,51 @@ class PayPalGateway(PaymentGatewayBase):
 		except PayPalRefused:
 			frappe.throw(_("PayPal refuses these keys in {0} mode.").format(_(self.mode or "Test")))
 		return {"environment": self.mode or "Test"}
+
+	def register_webhook(self, url: str) -> str | None:
+		"""Have PayPal call this address: the merchant has no webhook to add by hand.
+
+		The buyer's return and our hourly sync take the money without it, so a refusal is told and the line stays on.
+		"""
+		client = self.get_client()
+		try:
+			webhook = find_webhook(client, url) or add_webhook(client, url)
+			# Kept before its events are looked at: a webhook that lacks some already reports the others.
+			if webhook["id"] != self.webhook_id:
+				self.db_set("webhook_id", webhook["id"])
+			add_missing_events(client, webhook)
+		except (PayPalRefused, GatewayUnavailableError) as error:
+			return _(
+				"The shop could not ask PayPal to report payments. {0}. Payments still come in; save again to try once more."
+			).format(str(error).rstrip("."))
+		return None
+
+	def forget_webhook_of_other_keys(self):
+		"""A webhook belongs to one PayPal app: under other keys, or in the other mode, its id proves nothing."""
+		changed = self.has_value_changed("client_id") or self.has_value_changed("mode")
+		if changed and not self.has_value_changed("webhook_id"):
+			self.webhook_id = None
+
+	def get_checkout_button(self) -> dict:
+		"""For a page that draws PayPal's button. The Client ID is public by design; the secret stays here."""
+		return {
+			"provider": "paypal",
+			"client_id": self.client_id,
+			"script_url": SDK_SCRIPTS["Live" if self.mode == "Live" else "Test"],
+			"locale": SDK_LOCALES.get(cstr(frappe.local.lang).split("-")[0], SDK_LOCALES["en"]),
+		}
+
+	def get_embedded_form(self, order_ref: str) -> dict:
+		"""The order PayPal's window shows, and where the buyer goes once it is approved: the page they would
+		come back to from PayPal's own, which asks for the money."""
+		from commera.checkout_state import get_confirmation_url
+
+		reference = frappe.db.get_value(REQUEST_DOCTYPE, {"order_ref": order_ref}, "name")
+		return {
+			"provider": "paypal",
+			"order_id": order_ref,
+			"confirmation_url": get_confirmation_url(reference),
+		}
 
 	def create_session(
 		self,
@@ -210,6 +265,27 @@ class PayPalGateway(PaymentGatewayBase):
 		if not self.get_client().verify_webhook(proof, self.webhook_id, payload):
 			frappe.throw(_("PayPal did not confirm this webhook"))
 		return read_event(json.loads(payload))
+
+
+def find_webhook(client: BasePayPalClient, url: str) -> dict | None:
+	return next((webhook for webhook in client.list_webhooks() if webhook.get("url") == url), None)
+
+
+def add_webhook(client: BasePayPalClient, url: str) -> dict:
+	try:
+		return client.create_webhook(url, list(WEBHOOK_EVENTS))
+	except PayPalRefused as error:
+		# Two saves at once: the other one was first.
+		webhook = find_webhook(client, url) if error.issue == WEBHOOK_EXISTS_ISSUE else None
+		if not webhook:
+			raise
+		return webhook
+
+
+def add_missing_events(client: BasePayPalClient, webhook: dict):
+	events = {event.get("name") for event in webhook.get("event_types") or []}
+	if "*" not in events and not events.issuperset(WEBHOOK_EVENTS):
+		client.set_webhook_events(webhook["id"], sorted(events.union(WEBHOOK_EVENTS)))
 
 
 def is_paypal_line_on() -> bool:

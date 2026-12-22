@@ -802,7 +802,13 @@ function order_summary() {
 		},
 
 		get tax_summary() {
-			return this.summary ? this.summary.tax_summary : this.cart?.tax_summary;
+			const summary = this.summary
+				? this.summary.tax_summary
+				: this.cart?.tax_summary;
+			// //// Neoffice — the VAT in the surcharge of the chosen method is in the price too.
+			return this.method_fee
+				? { ...summary, included: this.method_fee.included_tax }
+				: summary;
 		},
 
 		get subtotal() {
@@ -1161,6 +1167,7 @@ function selected_title(event) {
 // //// Neoffice — the gateways that draw their form in the page (commera_swiss_payments/actions.py).
 const STRIPE_SCRIPT = 'https://js.stripe.com/v3/';
 const payment_scripts = new Map();
+const PROVIDER_WAIT = 8000; // Past it a provider's button is given up: ours pays on its own page.
 
 function load_payment_script(src) {
 	if (!payment_scripts.has(src)) {
@@ -1186,6 +1193,11 @@ function only_choice(choices) {
 
 // `wholesale`: whether this buyer may add a PO number here, and whether the store requires one.
 function checkout(config, wholesale = {}) {
+	// //// Neoffice — PayPal's session and the refusal of our own server, kept out of Alpine: its proxies break the SDK's objects.
+	const provider_sessions = new Map();
+	const provider_payments = new Map();
+	let provider_refusal = null;
+	let provider_approved = false;
 	return {
 		...market_switch(config.market_switches),
 		config,
@@ -1250,6 +1262,7 @@ function checkout(config, wholesale = {}) {
 			// //// Neoffice — a checkout that changed has another total: the gateway's open form would charge the old one.
 			this.$watch('state', () => this.payment_form && this.close_payment_form());
 			this.$watch('payment_method', () => this.prefill_payment_phone());
+			this.$watch('payment_method', () => this.prepare_provider_button()); // //// Neoffice
 			globalThis.addEventListener('commera:cart-updated', () => this.refresh());
 			globalThis.addEventListener('commera:checkout-updated', (event) =>
 				this.show_state(event.detail),
@@ -1764,6 +1777,12 @@ function checkout(config, wholesale = {}) {
 			if (this.busy) {
 				return;
 			}
+			// //// Neoffice — PayPal's window opens over the page, on the click itself or the browser stops it.
+			const provider_session =
+				this.provider_button && provider_sessions.get(this.payment_method);
+			if (provider_session) {
+				return this.pay_with_provider_button(provider_session);
+			}
 			this.step = 'payment';
 			let price_changed = false;
 			await save_change_and_leave(
@@ -1772,15 +1791,9 @@ function checkout(config, wholesale = {}) {
 					this.queue(async () => {
 						try {
 							await this.save_po_number();
-							const session = await commera.checkout.start_payment({
-								payment_method: this.payment_method,
-								expected_total: this.total,
-								// //// Neoffice — only a template with the frame can draw a form.
-								draws_payment_form: Boolean(this.$refs.payment_frame),
-								payment_phone: this.collects_phone
-									? this.payment_phone.trim()
-									: undefined,
-							});
+							const session = await commera.checkout.start_payment(
+								this.payment_input(), // //// Neoffice — PayPal's button sends the same
+							);
 							// //// Neoffice — Stripe and Wallee draw their form here.
 							if (session.action === 'embed') {
 								await this.open_payment_form(session);
@@ -1804,6 +1817,168 @@ function checkout(config, wholesale = {}) {
 			}
 		},
 
+		// //// Neoffice — what every way to pay sends, moved out of pay() for PayPal's button.
+		payment_input() {
+			return {
+				payment_method: this.payment_method,
+				expected_total: this.total,
+				// //// Neoffice — only a template with the frame can draw a form.
+				draws_payment_form: Boolean(this.$refs.payment_frame),
+				payment_phone: this.collects_phone
+					? this.payment_phone.trim()
+					: undefined,
+			};
+		},
+
+		// //// Neoffice — a method paid by its provider's own button (PayPal, JavaScript SDK v6). The amount, the fee and
+		// //// the rules stay the server's: the page only hands over the id of the order the server opened.
+		provider_button_ready: false,
+		provider_button_loading: false,
+
+		get provider_button() {
+			return this.$refs.payment_frame
+				? this.config.provider_buttons?.[this.payment_method] ?? null
+				: null;
+		},
+
+		get shows_provider_button() {
+			return Boolean(
+				this.provider_button &&
+					this.provider_button_ready &&
+					!this.needs_shipping_option &&
+					!this.$store.cart.has_unavailable,
+			);
+		},
+
+		async prepare_provider_button() {
+			const method = this.payment_method;
+			const button = this.provider_button;
+			this.provider_button_ready = provider_sessions.has(method);
+			this.provider_button_loading = Boolean(
+				button && !this.provider_button_ready,
+			);
+			if (!this.provider_button_loading) {
+				return;
+			}
+			try {
+				const session = await Promise.race([
+					this.open_provider_session(method, button),
+					new Promise((_resolve, reject) =>
+						setTimeout(() => reject(new Error('too slow')), PROVIDER_WAIT),
+					),
+				]);
+				provider_sessions.set(method, session);
+			} catch {
+				// A blocked script, a slow line: our own button stays, and PayPal's own page takes the payment.
+			}
+			// The buyer may have picked another method meanwhile: its button is not this one's to change.
+			if (method === this.payment_method) {
+				this.provider_button_loading = false;
+				this.provider_button_ready = provider_sessions.has(method);
+			}
+		},
+
+		// The next click then goes by PayPal's own page.
+		drop_provider_button(method) {
+			provider_sessions.delete(method);
+			this.provider_button_ready = provider_sessions.has(this.payment_method);
+		},
+
+		async open_provider_session(method, { client_id, script_url, locale }) {
+			await load_payment_script(script_url);
+			const sdk = await globalThis.paypal.createInstance({
+				clientId: client_id,
+				components: ['paypal-payments'],
+				pageType: 'checkout',
+				locale,
+			});
+			const offered = await sdk.findEligibleMethods({
+				currencyCode: this.state?.currency,
+			});
+			if (!offered.isEligible('paypal')) {
+				throw new Error('not eligible');
+			}
+			return sdk.createPayPalOneTimePaymentSession({
+				// The confirmation page takes the money, as it does for a buyer who comes back from PayPal's own page.
+				onApprove: ({ orderId }) => {
+					provider_approved = true;
+					this.busy = 'pay';
+					leaving_states.add(this);
+					const payment =
+						provider_payments.get(orderId) ??
+						[...provider_payments.values()].at(-1);
+					globalThis.location.assign(payment.embed.confirmation_url);
+				},
+				// Its window may end after the buyer chose another method: the page is then busy with that one.
+				onCancel: () => {
+					if (method === this.payment_method) this.leave_provider_button();
+				},
+				onError: () => {
+					this.drop_provider_button(method);
+					if (method === this.payment_method) {
+						this.leave_provider_button();
+						this.error =
+							provider_refusal?.message ??
+							this.$refs.payment_frame.dataset.unreadable;
+					}
+				},
+			});
+		},
+
+		async pay_with_provider_button(session) {
+			const method = this.payment_method;
+			this.step = 'payment';
+			provider_refusal = null;
+			provider_approved = false;
+			let payment = null;
+			let window_open = false;
+			await save_change_and_leave(
+				this,
+				async () => {
+					// Not awaited before start(): the window must open on the click.
+					const order = this.queue(async () => {
+						try {
+							await this.save_po_number();
+							payment = await commera.checkout.start_payment(
+								this.payment_input(),
+							);
+							const orderId = payment.embed.order_id;
+							provider_payments.set(orderId, payment);
+							return { orderId };
+						} catch (error) {
+							provider_refusal = error;
+							throw error;
+						}
+					});
+					try {
+						// Settles once PayPal's window shows the order; the callbacks above say how it ends.
+						await session.start({ presentationMode: 'auto' }, order);
+						window_open = true;
+					} catch {
+						await order; // Our own server refused, and says why.
+						// Or PayPal's window did not open: its own page takes the same order.
+						this.drop_provider_button(method);
+						globalThis.location.assign(payment.redirect_url);
+					}
+				},
+				'pay',
+			);
+			// PayPal covers the page while its window is open, so ours need not stay locked: a window closed before its
+			// order came is never told to us.
+			if (window_open && !provider_approved) {
+				this.leave_provider_button();
+			}
+			if (provider_refusal?.exc_type === 'CheckoutPriceChangedError') {
+				await this.refresh();
+			}
+		},
+
+		// The window was closed, or PayPal failed: the buyer is back on the checkout, free to try again.
+		leave_provider_button() {
+			this.busy = false;
+			leaving_states.delete(this);
+		},
+
 		// //// Neoffice — the gateway's own form, drawn in the page.
 		payment_form: null,
 		// //// Neoffice — the TWINT dialog is open over the page.
@@ -1821,6 +1996,11 @@ function checkout(config, wholesale = {}) {
 				}
 				this.waiting_for_twint = true;
 				this.$dispatch('commera:twint-open', embed);
+				return;
+			}
+			// //// Neoffice — a page opened before the shop turned PayPal on has no button: PayPal's own page takes the order.
+			if (embed.provider === 'paypal') {
+				globalThis.location.assign(redirect_url);
 				return;
 			}
 			const unreadable = this.$refs.payment_frame.dataset.unreadable;
@@ -1948,10 +2128,17 @@ function checkout(config, wholesale = {}) {
 			return this.is_cash_on_delivery ? summary?.cash_on_delivery : summary;
 		},
 
+		// //// Neoffice — a method with a surcharge has its own total (commera_b2b method_rules).
+		get method_fee() {
+			return this.summary?.method_fees?.[this.payment_method] ?? null;
+		},
+
 		get total() {
 			const total =
-				(this.summary?.total ?? this.$store.cart.cart?.total ?? 0) +
-				(this.estimated_tax?.total ?? 0);
+				(this.method_fee?.total ??
+					this.summary?.total ??
+					this.$store.cart.cart?.total ??
+					0) + (this.estimated_tax?.total ?? 0); // //// Neoffice — the method's own total first
 			return this.shipping_pending
 				? total - (this.summary?.shipping ?? 0)
 				: total;

@@ -7,7 +7,7 @@ import frappe
 from commera.checkout_state import (
 	get_open_gateway_payment_request,  # //// Neoffice — moved out of commera.api.payments
 )
-from commera.commera_payment_gateways.connectors import PROFILE_DOCTYPE
+from commera.commera_payment_gateways.connectors import PROFILE_DOCTYPE, get_available_payment_modes
 from commera.commera_swiss_payments.gateway import REQUEST_DOCTYPE, has_payments
 
 QR_ACTION = "display_qr_payload"
@@ -27,10 +27,24 @@ def page_draws_forms(draws: bool):
 
 
 def get_embedded_form(gateway: str, order_ref: str) -> dict | None:
-	"""The gateway's own form, for one that draws it inside the checkout (Stripe, Wallee)."""
-	settings = frappe.get_cached_value(PROFILE_DOCTYPE, gateway, "gateway_settings")
-	draw = settings and getattr(frappe.get_cached_doc(settings), "get_embedded_form", None)
+	"""What the checkout draws for a gateway that is paid inside it (Stripe, Wallee, TWINT, PayPal)."""
+	draw = getattr(get_connector_settings(gateway), "get_embedded_form", None)
 	return draw(order_ref) if draw else None
+
+
+def get_provider_buttons() -> dict[str, dict]:
+	"""The methods paid by the provider's own button (PayPal), with what the checkout needs to draw it."""
+	connectors = {method: get_connector_settings(method) for method in get_available_payment_modes()}
+	return {
+		method: connector.get_checkout_button()
+		for method, connector in connectors.items()
+		if hasattr(connector, "get_checkout_button")
+	}
+
+
+def get_connector_settings(gateway: str):
+	settings = frappe.get_cached_value(PROFILE_DOCTYPE, gateway, "gateway_settings")
+	return frappe.get_cached_doc(settings) if settings else None
 
 
 def get_payment_action(quotation_name: str, draws_form: bool = False) -> dict:

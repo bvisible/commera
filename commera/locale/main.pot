@@ -30601,6 +30601,9 @@ msgstr ""
 msgid "Set the Client ID and the Secret of your PayPal app first."
 msgstr ""
 
+msgid "The shop could not ask PayPal to report payments. {0}. Payments still come in; save again to try once more."
+msgstr ""
+
 msgid "PayPal refuses these keys in {0} mode."
 msgstr ""
 
@@ -30628,7 +30631,7 @@ msgstr ""
 msgid "Webhook ID"
 msgstr ""
 
-msgid "The ID of the webhook added in your PayPal app, for the address shown here."
+msgid "Filled in when the keys are saved: the shop adds its own webhook at PayPal."
 msgstr ""
 
 msgid "PayPal Gateway Settings"

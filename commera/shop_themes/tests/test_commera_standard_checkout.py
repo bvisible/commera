@@ -1,3 +1,5 @@
+from unittest.mock import patch  # //// Neoffice
+
 import frappe
 from frappe.tests import IntegrationTestCase
 
@@ -28,6 +30,29 @@ class IntegrationTestCommeraStandardCheckout(IntegrationTestCase):
 		self.assertIn('x-data="order_summary"', html)
 		self.assertIn("summary?.tax_summary?.added", html)
 		self.assertIn("noindex", html)
+
+	# //// Neoffice — PayPal is paid by its own button, only where the shop sells it.
+	def test_the_checkout_draws_paypals_button_only_where_paypal_is_sold(self):
+		frappe.set_user("Guest")
+		self.addCleanup(frappe.set_user, "Administrator")
+		button = {
+			"provider": "paypal",
+			"client_id": "public-id",
+			"script_url": "https://p.test",
+			"locale": None,
+		}
+
+		for buttons in ({"PayPal": button}, {}):
+			with (
+				self.subTest(buttons=list(buttons)),
+				patch(
+					"commera.commera_swiss_payments.actions.get_provider_buttons",
+					return_value=buttons,
+				),
+			):
+				_status, html = self.render("pages/cart/checkout.html", "/en/cart/checkout")
+				self.assertEqual("<paypal-button" in html, bool(buttons))
+				self.assertEqual("public-id" in html, bool(buttons))
 
 	def test_a_signed_in_shopper_back_from_the_checkout_handoff_goes_on_to_checkout(self):
 		use_storefront_languages(self, "en", published=("en", "ar"))

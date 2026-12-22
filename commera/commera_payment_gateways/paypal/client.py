@@ -11,6 +11,7 @@ from frappe import _
 
 HOSTS = {"Live": "https://api-m.paypal.com", "Test": "https://api-m.sandbox.paypal.com"}
 TIMEOUT_SECONDS = 20
+WEBHOOKS_PATH = "/v1/notifications/webhooks"
 
 
 class PayPalRefused(frappe.ValidationError):
@@ -43,6 +44,15 @@ class BasePayPalClient(ABC):
 
 	@abstractmethod
 	def verify_webhook(self, proof: dict, webhook_id: str, payload: bytes) -> bool: ...
+
+	@abstractmethod
+	def list_webhooks(self) -> list[dict]: ...
+
+	@abstractmethod
+	def create_webhook(self, url: str, events: list[str]) -> dict: ...
+
+	@abstractmethod
+	def set_webhook_events(self, webhook_id: str, events: list[str]) -> dict: ...
 
 
 class LivePayPalClient(BasePayPalClient):
@@ -85,6 +95,19 @@ class LivePayPalClient(BasePayPalClient):
 		)
 		return answer.get("verification_status") == "SUCCESS"
 
+	def list_webhooks(self) -> list[dict]:
+		return self.call("GET", WEBHOOKS_PATH).get("webhooks") or []
+
+	def create_webhook(self, url: str, events: list[str]) -> dict:
+		webhook = self.call("POST", WEBHOOKS_PATH, body={"url": url, "event_types": name_events(events)})
+		if not webhook.get("id"):
+			raise GatewayUnavailableError(_("PayPal did not answer. Try again in a moment."))
+		return webhook
+
+	def set_webhook_events(self, webhook_id: str, events: list[str]) -> dict:
+		change = {"op": "replace", "path": "/event_types", "value": name_events(events)}
+		return self.call("PATCH", f"{WEBHOOKS_PATH}/{webhook_id}", body=[change])
+
 	def fetch_token(self) -> str:
 		answer = self.send(
 			"POST", "/v1/oauth2/token", auth=self.auth, data={"grant_type": "client_credentials"}
@@ -98,7 +121,9 @@ class LivePayPalClient(BasePayPalClient):
 			"Content-Type": "application/json",
 		}
 
-	def call(self, method: str, path: str, body: dict | None = None, request_id: str | None = None) -> dict:
+	def call(
+		self, method: str, path: str, body: dict | list | None = None, request_id: str | None = None
+	) -> dict:
 		headers = {**self.headers(), "Prefer": "return=representation"}
 		if request_id:
 			headers["PayPal-Request-Id"] = request_id
@@ -119,7 +144,14 @@ class LivePayPalClient(BasePayPalClient):
 				issue=issue,
 				status_code=response.status_code,
 			)
-		return response.json() if response.content else {}
+		try:
+			return response.json() if response.content else {}
+		except ValueError as error:
+			raise GatewayUnavailableError(_("PayPal did not answer. Try again in a moment.")) from error
+
+
+def name_events(events: list[str]) -> list[dict]:
+	return [{"name": event} for event in events]
 
 
 def read_refusal(response) -> tuple[str | None, str]:
@@ -129,5 +161,12 @@ def read_refusal(response) -> tuple[str | None, str]:
 		return None, str(response.status_code)
 	details = body.get("details") or [{}]
 	issue = details[0].get("issue") or body.get("name") or body.get("error")
-	reason = details[0].get("description") or body.get("message") or body.get("error_description") or issue
+	# The webhook API says what is wrong in `issue` alone; its `message` is only "Invalid data provided".
+	reason = (
+		details[0].get("description")
+		or details[0].get("issue")
+		or body.get("message")
+		or body.get("error_description")
+		or issue
+	)
 	return issue, reason or str(response.status_code)

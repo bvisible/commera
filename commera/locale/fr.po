@@ -26911,6 +26911,9 @@ msgstr "PayPal a refusé la demande : {0}"
 msgid "Set the Client ID and the Secret of your PayPal app first."
 msgstr "Renseignez d'abord le Client ID et le Secret de votre application PayPal."
 
+msgid "The shop could not ask PayPal to report payments. {0}. Payments still come in; save again to try once more."
+msgstr "La boutique n'a pas pu demander à PayPal de lui signaler les paiements. {0}. Les paiements continuent d'arriver ; enregistrez à nouveau pour réessayer."
+
 msgid "PayPal refuses these keys in {0} mode."
 msgstr "PayPal refuse ces clés en mode {0}."
 
@@ -26938,8 +26941,8 @@ msgstr "Identifiant client (Client ID)"
 msgid "Webhook ID"
 msgstr "ID du webhook"
 
-msgid "The ID of the webhook added in your PayPal app, for the address shown here."
-msgstr "L'identifiant du webhook ajouté dans votre application PayPal, pour l'adresse affichée ici."
+msgid "Filled in when the keys are saved: the shop adds its own webhook at PayPal."
+msgstr "Renseigné lors de l'enregistrement des clés : la boutique ajoute elle-même son webhook chez PayPal."
 
 msgid "PayPal Gateway Settings"
 msgstr "Paramètres de la passerelle PayPal"

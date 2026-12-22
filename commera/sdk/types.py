@@ -393,7 +393,7 @@ class ChargeSummary(TypedDict):
 
 class CheckoutSummary(ChargeSummary):
 	cash_on_delivery: ChargeSummary
-	# //// Neoffice — what each payment method with a surcharge adds: {method: {"amount", "total"}}, empty when none has one.
+	# //// Neoffice — what each payment method with a surcharge adds: {method: {"amount", "total", "included_tax"}}, empty when none has one.
 	method_fees: dict[str, dict]
 	# //// Neoffice — the instalment plans the buyer may choose for an invoice, with their surcharge, total and parts.
 	installment_plans: list[dict]

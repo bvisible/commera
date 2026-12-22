@@ -236,6 +236,23 @@ class TestSurchargeForTheBuyer(MethodRulesCase):
 		self.assertEqual([row["amount"] for row in lines["plugin_fees"]], [2.16])
 		self.assertEqual([row["amount"] for row in lines["taxes"] if row.get("included")], [0.16])
 
+	def test_the_checkout_reads_the_vat_in_the_total_with_the_surcharge(self):
+		vat = self.vat_account()
+
+		class EngineWithVat(FakeFeeEngine):
+			def apply_payment_fee(self, doc, method=None, force=False):
+				super().apply_payment_fee(doc, method, force)
+				doc.append("taxes", {"account_head": vat, "tax_amount": 0.16, "is_payment_fee": 1})
+
+		self.use_engine(EngineWithVat())
+		self.set_method(TRANSFER_SETTINGS, neo_fee_percent=2)
+		quotation = self.cart()
+
+		summaries = method_rules.get_method_fee_summaries(quotation, 0)
+
+		self.assertEqual(list(summaries), [TRANSFER])
+		self.assertEqual(summaries[TRANSFER]["included_tax"]["total"], 0.16)
+
 
 class TestMethodSurcharge(MethodRulesCase):
 	"""The surcharge on real documents. The theme works it out: a site without it has no surcharge to test."""

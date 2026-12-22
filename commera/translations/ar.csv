@@ -5457,6 +5457,7 @@ Surcharges are not available on this site.,الرسوم الإضافية غير 
 PayPal did not answer. Try again in a moment.,لم يستجب PayPal. أعد المحاولة بعد لحظة.
 PayPal refused the request: {0},رفض PayPal الطلب: {0}
 Set the Client ID and the Secret of your PayPal app first.,أدخل أولاً Client ID والسر (Secret) الخاص بتطبيق PayPal الخاص بك.
+The shop could not ask PayPal to report payments. {0}. Payments still come in; save again to try once more.,تعذّر على المتجر أن يطلب من PayPal إبلاغه بالمدفوعات. {0}. المدفوعات ما زالت تصل؛ احفظ مجددًا لإعادة المحاولة مرة أخرى.
 PayPal refuses these keys in {0} mode.,يرفض PayPal هذه المفاتيح في وضع {0}.
 Please set a Success URL in PayPal Gateway Settings,يرجى تعيين عنوان URL للنجاح في إعدادات بوابة PayPal.
 "PayPal holds no captured payment for this order, so it cannot be refunded.",لا يحتوي PayPal على أي دفعة محصّلة لهذا الطلب، لذلك لا يمكن استرداد المبلغ.
@@ -5466,7 +5467,7 @@ PayPal did not confirm this webhook,لم يؤكد PayPal هذا الـ webhook
 PayPal charges {0} in whole amounts only.,يحتسب PayPal بالعملة {0} مبالغ صحيحة فقط.
 Client ID,معرّف العميل (Client ID)
 Webhook ID,معرّف الـ Webhook
-"The ID of the webhook added in your PayPal app, for the address shown here.",معرّف الـ webhook الذي أضفته في تطبيق PayPal الخاص بك، للعنوان المعروض هنا.
+Filled in when the keys are saved: the shop adds its own webhook at PayPal.,يُملأ عند حفظ المفاتيح: يضيف المتجر بنفسه webhook الخاص به لدى PayPal.
 PayPal Gateway Settings,إعدادات بوابة PayPal
 Commera Country Link,رابط الدولة في Commera
 Commera Installment Plan,خطة سداد بالأقساط في Commera

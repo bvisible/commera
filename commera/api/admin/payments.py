@@ -57,6 +57,17 @@ def add_gateway_setup(integration):
 	wire_clearing_account(integration["label"])
 	add_gateway_payment_mode(integration)
 	add_return_urls(integration["settings_doctype"], integration["label"])
+	return register_webhook(integration)  # //// Neoffice
+
+
+# //// Neoffice — PayPal takes its webhook from us, so the merchant has two keys to paste and no webhook to add by hand.
+def register_webhook(integration) -> str | None:
+	settings = frappe.get_single(integration["settings_doctype"])
+	if not hasattr(settings, "register_webhook"):
+		return None
+	return settings.register_webhook(
+		get_url(WEBHOOK_PATH.format(profile=quote(integration["label"], safe="")))
+	)
 
 
 def get_return_urls(settings_doctype: str, label: str | None = None) -> dict:
@@ -114,10 +125,12 @@ def get_payment_entry(settings_doctype: str) -> dict:
 		"logo": connector.logo,
 		"profile_doctype": PROFILE_DOCTYPE,
 		"profile_settings_fieldname": PROFILE_SETTINGS_FIELDNAME,
-		# //// Neoffice — the Swiss gateways are called back on the payments app's webhooks, not on this one;
-		# upstream's own rule (a gateway with a callback_url field sends it per request) still applies.
+		# //// Neoffice — no address to copy for the Swiss gateways (called back on the payments app's webhooks) nor for
+		# one that adds its webhook itself; upstream's own rule (callback_url, sent per request) still applies.
 		"webhook_path": None
-		if has_callback_url or not getattr(connector, "commera_webhook", True)
+		if has_callback_url
+		or hasattr(connector, "register_webhook")
+		or not getattr(connector, "commera_webhook", True)
 		else WEBHOOK_PATH,
 		"on_enable": add_gateway_setup,
 		"field_defaults": partial(get_return_urls, label=label),

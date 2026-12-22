@@ -22,3 +22,6 @@ class PayPalGatewaySettings(Document, PayPalGateway):
 		success_url: DF.Data | None
 		webhook_id: DF.Data | None
 	# end: auto-generated types
+
+	def validate(self):
+		self.forget_webhook_of_other_keys()
