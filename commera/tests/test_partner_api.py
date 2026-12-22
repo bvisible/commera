@@ -650,6 +650,8 @@ class TestWhatTheMerchantAndTheCustomerMayDo(PartnerCase):
 
 	def test_a_customer_asks_and_the_merchant_answers(self):
 		self.without_an_access()
+		# Only a business account asks: an ordinary account has no API page and no API method.
+		self.of_the_buyer(commera_b2b_status="Approved")
 		with self.as_user(self.buyer):
 			self.assertIsNone(customer_side.get_partner_access()["access"])
 			state = customer_side.request_partner_access("Sync my stock", "100 a day")
@@ -681,6 +683,8 @@ class TestWhatTheMerchantAndTheCustomerMayDo(PartnerCase):
 
 	def test_a_request_can_be_refused_and_a_refused_customer_has_no_key(self):
 		self.without_an_access()
+		# Only a business account asks: an ordinary account has no API page and no API method.
+		self.of_the_buyer(commera_b2b_status="Approved")
 		with self.as_user(self.buyer):
 			customer_side.request_partner_access("Sync", "")
 		with self.as_user(self.merchant):

@@ -42,6 +42,8 @@ before_request = [
 after_request = [
 	"commera.search.engine_cache.close_search_engine",
 	"commera.markdown_pages.negotiation.add_alternate_link",
+	# //// Neoffice — the answer that makes a partner API key is kept by no cache (partner_api/key_response.py).
+	"commera.commera_b2b.partner_api.key_response.keep_a_key_out_of_caches",
 	# //// Neoffice — the old shop's /llms.txt names categories and brands at addresses Commera now redirects: this
 	# //// follows them to where they lead (listed_addresses.py). Delete with the old shop.
 	"commera.listed_addresses.follow_the_card",
@@ -852,6 +854,8 @@ jinja = {
 		"commera.guest_gates.hides_prices",
 		# //// Neoffice — a visitor of a shop for businesses gets no cart in its pages (shop.py).
 		"commera.shop.refuses_visitor_orders",
+		# //// Neoffice — the wall of a shop for businesses offers the request of an account only where it can be filed.
+		"commera.b2b.visitor_request.can_request_account",
 		"commera.shop_data.get_header_data",
 		"commera.shop_data.get_storefront_menu",
 		"commera.store_frame.get_shop_details",

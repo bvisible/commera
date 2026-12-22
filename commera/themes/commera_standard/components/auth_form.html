@@ -2,13 +2,27 @@
 {% from "components/macros/icons.html" import spinner %}
 
 {% macro auth_form(mode, redirect="", heading="h2") %}
+{# //// Neoffice — a shop for businesses shows its visitor a wall in place of the sign-up: no account to create here, a request to send. #}
+{% set wall = refuses_visitor_orders() %}
+{% set mode = "login" if wall else mode %}
 <div x-data='auth_form({{ {"mode": mode, "redirect": redirect} | tojson }})' @open-auth.window="redirect = $event.detail?.redirect ?? ''" class="flex flex-col gap-6">
 	<div>
 		<{{ heading }} class="{{ 'page-title' if heading == 'h1' else 'text-4xl' }}">
+			{# //// Neoffice — the wall's title; upstream's two titles stay for every other shop. #}
+			{% if wall %}
+			{{ _("Reserved for professionals") }}
+			{% else %}
 			<span x-show="mode === 'login'">{{ _("Log in") }}</span>
 			<span x-cloak x-show="mode === 'signup'">{{ _("Create an account") }}</span>
+			{% endif %}{# //// Neoffice — end of the wall's title. #}
 		</{{ heading }}>
+		{# //// Neoffice — what the wall says under its title; upstream's line stays for every other shop. #}
+		{% if wall %}
+		<p class="mt-2 text-p-md text-ink-gray-7">{{ _("The catalogue can be seen without an account. Prices and ordering need an approved account.") if hides_prices() else _("The catalogue can be seen without an account. Ordering needs an approved account.") }}</p>
+		<p x-show="step === 'details'" class="mt-2 text-p-md text-ink-gray-6">{{ _("Already have an account? We email you a one‑time code, no password needed.") }}</p>
+		{% else %}
 		<p x-show="step === 'details'" class="mt-2 text-p-md text-ink-gray-6">{{ _("No password needed. We'll email you a one‑time code.") }}</p>
+		{% endif %}{# //// Neoffice — end of the wall's words. #}
 		{# //// Neoffice — upstream shows the wholesale application to signed-in accounts only: a visitor sent here by it is told why. #}
 		{% if get_b2b_context().enabled and redirect.endswith("/b2b/apply") %}
 		<p class="mt-2 text-p-md text-ink-gray-9">{{ _("Sign in, or create an account, to apply for wholesale prices.") }}</p>
@@ -51,12 +65,22 @@
 		</div>
 	</form>
 
+	{# //// Neoffice — the wall offers a request where upstream offers an account. #}
+	{% if wall %}
+	<div class="grid gap-3 border-t border-outline-gray-2 pt-5 text-md text-ink-gray-6">
+		<p>{{ _("No account yet? We check each request before opening the access.") }}</p>
+		{% if can_request_account() %}
+		<a href="{{ url('/b2b/request') | e }}" class="button-secondary justify-self-start max-sm:w-full">{{ _("Request a pro account") }}</a>
+		{% endif %}
+	</div>
+	{% else %}
 	<p class="border-t border-outline-gray-2 pt-5 text-md text-ink-gray-6">
 		<span x-show="mode === 'login'">{{ _("New here?") }} <button type="button" @click="switch_mode('signup')" class="-my-2.5 inline-flex min-h-10 items-center px-1 text-ink-gray-9 link" :disabled="busy">{{ _("Create an account") }}</button></span>
 		<span x-cloak x-show="mode === 'signup'">{{ _("Already have an account?") }} <button type="button" @click="switch_mode('login')" class="-my-2.5 inline-flex min-h-10 items-center px-1 text-ink-gray-9 link" :disabled="busy">{{ _("Log in") }}</button></span>
 	</p>
+	{% endif %}{# //// Neoffice — end of the wall's request. #}
 	{# //// Neoffice — and every visitor finds the application from the sign-in form. #}
-	{% if get_b2b_context().enabled and not redirect.endswith("/b2b/apply") %}
+	{% if get_b2b_context().enabled and not wall and not redirect.endswith("/b2b/apply") %}
 	<p class="text-md"><a href="{{ url('/b2b/apply') | e }}" class="-my-2.5 block py-2.5 text-ink-gray-9 link">{{ _("Buying for a business? Apply for wholesale prices.") }}</a></p>
 	{% endif %}
 </div>

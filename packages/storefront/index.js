@@ -1,5 +1,7 @@
 export * as account from './account.js';
 export * as auth from './auth.js';
+//// Neoffice — a visitor's request of a business account.
+export * as business_account from './business_account.js';
 export * as cart from './cart.js';
 export * as checkout from './checkout.js';
 export * as collections from './collections.js';
@@ -7,6 +9,8 @@ export * as format from './format.js';
 export { money } from './format.js';
 export { localization, url } from './localization.js';
 export * as orders from './orders.js';
+//// Neoffice — the buyer's side of the partner API.
+export * as partner_api from './partner_api.js';
 export * as product from './product.js';
 export * as products from './products.js';
 //// Neoffice — the reviews of a product.

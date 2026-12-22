@@ -8,7 +8,8 @@ import frappe
 from frappe import _
 from werkzeug.wrappers import Response
 
-from commera.b2b.settings import get_b2b_context
+from commera.b2b.settings import get_b2b_context, get_buyer_customer
+from commera.commera_b2b.partner_api import access
 from commera.commera_loyalty.account import get_my_gift_cards
 from commera.commera_loyalty.points import get_my_points
 from commera.commera_loyalty.product import get_gift_card_offer
@@ -81,6 +82,9 @@ def get_shop_pages() -> dict:
 		pages["quotes"] = (_("Quote requests"), url("/account/quotes"))
 	if b2b["enabled"]:
 		pages["wholesale"] = (_("Wholesale"), url("/b2b/apply"))
+	# //// Neoffice — the buyer's API access: a pro account or a customer the shop gave an access to, where the API is open.
+	if access.page_is_open_to(get_buyer_customer()):
+		pages["api_access"] = (_("API access"), url("/account/api-access"))
 	return pages
 
 
@@ -127,7 +131,7 @@ def get_account_menu() -> list[dict]:
 			entries.append(frappe._dict(key=route, label=_(title), title=title, route=route))
 	entries += [
 		_shop_entry(key, pages)
-		for key in ("address", "wishlist", "loyalty_points", "gift_cards", "wholesale")
+		for key in ("address", "wishlist", "loyalty_points", "gift_cards", "wholesale", "api_access")
 		if key in pages
 	]
 	if quick_order_is_offered():

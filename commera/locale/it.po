@@ -29140,3 +29140,411 @@ msgstr "Nessun pagamento dovuto"
 #, python-brace-format
 msgid "This order holds an advance entered by journal entry: {0}. Give it back in ERPNext, then try again."
 msgstr "Questo ordine contiene un acconto registrato tramite scrittura contabile: {0}. Proceda alla sua restituzione in ERPNext, quindi riprovi."
+
+#: commera/themes/commera_standard/pages/account/api_access.html:24
+msgid "a few hundred a day"
+msgstr "alcune centinaia al giorno"
+
+#: commera/themes/commera_standard/components/auth_form.html:20
+msgid "Already have an account? We email you a one‑time code, no password needed."
+msgstr "Ha già un account? Le inviamo via e-mail un codice monouso, senza bisogno di password."
+
+#: commera/account_menu.py:87
+#: commera/themes/commera_standard/pages/account/api_access.html:37
+#: commera/themes/commera_standard/pages/account/api_access.py:95
+msgid "API access"
+msgstr "Accesso API"
+
+#: commera/themes/commera_standard/pages/b2b/request.html:80
+msgid "as soon as the shop has answered."
+msgstr "non appena il negozio avrà risposto."
+
+#: commera/themes/commera_standard/pages/b2b/request.html:87
+msgid "Back to the catalogue"
+msgstr "Torna al catalogo"
+
+#: commera/commera_b2b/partner_api/access.py:219
+msgid "Calls per day"
+msgstr "Chiamate al giorno"
+
+#: commera/commera_b2b/partner_api/access.py:218
+msgid "Calls per minute"
+msgstr "Chiamate al minuto"
+
+#: commera/themes/commera_standard/pages/b2b/request.html:26
+msgid "Company name"
+msgstr "Ragione sociale"
+
+#: commera/themes/commera_standard/pages/account/api_access.html:136
+msgid "Copied."
+msgstr "Copiato."
+
+#: commera/themes/commera_standard/pages/account/api_access.html:162
+msgid "Copy your key now"
+msgstr "Copi ora la sua chiave"
+
+#: commera/themes/commera_standard/pages/account/api_access.html:84
+msgid "Create my key"
+msgstr "Crea la mia chiave"
+
+#: commera/themes/commera_standard/pages/account/api_access.html:94
+msgid "Created on"
+msgstr "Creata il"
+
+#: commera/themes/commera_standard/pages/account/api_access.html:100
+msgid "Delete the key"
+msgstr "Eliminare la chiave"
+
+#: commera/themes/commera_standard/pages/account/api_access.html:139
+msgid "Example: read the products"
+msgstr "Esempio: leggere i prodotti"
+
+#: commera/themes/commera_standard/pages/account/api_access.html:23
+msgid "Expected volume"
+msgstr "Volume previsto"
+
+#: commera/public/themes/commera_standard/scripts/storefront.js:2619
+msgid "Fill in the fields marked with *."
+msgstr "Compili i campi contrassegnati con *."
+
+#: commera/themes/commera_standard/pages/account/api_access.html:149
+msgid "Full documentation (OpenAPI)"
+msgstr "Documentazione completa (OpenAPI)"
+
+#: commera/commera_b2b/partner_api/access.py:324
+#: commera/themes/commera_standard/pages/account/api_access.html:67
+msgid "Get in touch with the shop to restore it."
+msgstr "Contatti il negozio per ripristinarlo."
+
+#: commera/themes/commera_standard/pages/account/api_access.html:28
+msgid "I also want to send orders"
+msgstr "Voglio anche inviare ordini"
+
+#: commera/commera_b2b/partner_api/access.py:153
+msgid "I also want to send orders."
+msgstr "Voglio anche inviare ordini."
+
+#: commera/themes/commera_standard/pages/account/api_access.html:172
+msgid "I have stored it somewhere safe."
+msgstr "L'ho conservata in un luogo sicuro."
+
+#: commera/themes/commera_standard/pages/account/api_access.html:163
+msgid "It is shown once and kept nowhere. If you lose it, make another one."
+msgstr "Viene mostrata una sola volta e non viene conservata da nessuna parte. Se la perde, ne crei un'altra."
+
+#: commera/themes/commera_standard/pages/account/api_access.html:81
+msgid "It is shown once. Get ready to store it somewhere safe."
+msgstr "Viene mostrata una sola volta. Si prepari a conservarla in un luogo sicuro."
+
+#: commera/themes/commera_standard/pages/account/api_access.html:169
+msgid "Key copied."
+msgstr "Chiave copiata."
+
+#: commera/themes/commera_standard/pages/account/api_access.html:95
+msgid "Last call"
+msgstr "Ultima visualizzazione"
+
+#: commera/themes/commera_standard/pages/account/api_access.html:105
+msgid "Make a new key"
+msgstr "Creare una nuova chiave"
+
+#: commera/themes/commera_standard/components/auth_form.html:68
+msgid "No account yet? We check each request before opening the access."
+msgstr "Non ha ancora un account? Verifichiamo ogni richiesta prima di aprire l'accesso."
+
+#: commera/themes/commera_standard/pages/account/api_access.py:85
+msgid "No call yet"
+msgstr "Nessuna chiamata finora"
+
+#: commera/themes/commera_standard/pages/account/api_access.py:21
+msgid "Not accepted"
+msgstr "Non accettata"
+
+#: commera/commera_b2b/partner_api/access.py:286
+msgid "Only a suspended access can be resumed."
+msgstr "Solo un accesso sospeso può essere riattivato."
+
+#: commera/commera_b2b/partner_api/access.py:278
+msgid "Only an active access can be suspended."
+msgstr "Solo un accesso attivo può essere sospeso."
+
+#: commera/commera_b2b/partner_api/access.py:314
+msgid "Open API access in your account to create your key."
+msgstr "Apra l'accesso API nel suo account per creare la chiave."
+
+#: commera/commera_b2b/partner_api/access.py:215
+msgid "Orders can be confirmed at once only for an access that may send orders."
+msgstr "Gli ordini possono essere confermati subito solo per un accesso autorizzato a inviarli."
+
+#: commera/themes/commera_standard/pages/account/api_access.py:47
+msgid "Read the catalogue"
+msgstr "Leggere il catalogo"
+
+#: commera/themes/commera_standard/pages/account/api_access.py:47
+msgid "Read the catalogue, with your prices"
+msgstr "Leggere il catalogo con i suoi prezzi"
+
+#: commera/themes/commera_standard/pages/account/api_access.py:49
+msgid "Read the stock, in or out"
+msgstr "Leggere la disponibilità: in stock o esaurito"
+
+#: commera/themes/commera_standard/pages/account/api_access.py:49
+msgid "Read the stock, in quantities"
+msgstr "Leggere le giacenze in quantità"
+
+#: commera/themes/commera_standard/pages/account/api_access.py:51
+msgid "Read your orders"
+msgstr "Leggere i suoi ordini"
+
+#: commera/themes/commera_standard/pages/account/api_access.html:99
+msgid "Replace the key"
+msgstr "Sostituire la chiave"
+
+#: commera/themes/commera_standard/components/auth_form.html:70
+msgid "Request a pro account"
+msgstr "Richiedere un account professionale"
+
+#: commera/themes/commera_standard/pages/account/api_access.html:31
+msgid "Request access"
+msgstr "Richiedere l'accesso"
+
+#: commera/themes/commera_standard/pages/b2b/request.html:83
+msgid "Request received on"
+msgstr "Richiesta ricevuta il"
+
+#: commera/themes/commera_standard/components/auth_form.html:12
+msgid "Reserved for professionals"
+msgstr "Riservato ai professionisti"
+
+#: commera/commera_b2b/partner_api/access.py:148
+#, python-brace-format
+msgid "Say it in {0} characters at most, without < or >."
+msgstr "Lo indichi in al massimo {0} caratteri, senza < né >."
+
+#: commera/commera_b2b/partner_api/access.py:146
+#: commera/public/themes/commera_standard/scripts/storefront.js:2458
+msgid "Say what you want to do with the API."
+msgstr "Indichi cosa intende fare con l'API."
+
+#: commera/themes/commera_standard/pages/b2b/request.html:72
+msgid "Send my request"
+msgstr "Inviare la mia richiesta"
+
+#: commera/themes/commera_standard/pages/account/api_access.py:56
+msgid "Send orders: the shop confirms them"
+msgstr "Inviare ordini: il negozio li conferma"
+
+#: commera/themes/commera_standard/pages/account/api_access.py:54
+msgid "Send orders: they are confirmed at once"
+msgstr "Inviare ordini: vengono confermati subito"
+
+#: commera/public/themes/commera_standard/scripts/storefront.js:2629
+msgid "Something went wrong. Please try again."
+msgstr "Si è verificato un problema. Riprovi, per favore."
+
+#: commera/themes/commera_standard/pages/account/api_access.html:93
+msgid "Starts with"
+msgstr "Inizia con"
+
+#. Option for the 'Status' (Select) field in DocType 'Commera Partner Access'
+#: commera/commera_b2b/doctype/commera_partner_access/commera_partner_access.json:56
+#: commera/themes/commera_standard/pages/account/api_access.py:25
+msgid "Suspended"
+msgstr "Sospeso"
+
+#: commera/themes/commera_standard/pages/b2b/request.html:79
+msgid "Thank you, your request is sent"
+msgstr "Grazie, la sua richiesta è stata inviata"
+
+#: commera/themes/commera_standard/components/auth_form.html:19
+msgid "The catalogue can be seen without an account. Ordering needs an approved account."
+msgstr "Il catalogo è consultabile senza account. Per ordinare serve un account approvato."
+
+#: commera/themes/commera_standard/components/auth_form.html:19
+msgid "The catalogue can be seen without an account. Prices and ordering need an approved account."
+msgstr "Il catalogo è consultabile senza account. Prezzi e ordini richiedono un account approvato."
+
+#: commera/themes/commera_standard/pages/b2b/request.html:20
+msgid "The commercial register completes the address."
+msgstr "Il registro di commercio completa l'indirizzo."
+
+#: commera/commera_b2b/partner_api/access.py:150
+#, python-brace-format
+msgid "The expected volume is {0} characters at most."
+msgstr "Il volume previsto non supera {0} caratteri."
+
+#: commera/themes/commera_standard/pages/account/api_access.html:103
+msgid "The old key stops working at once. Make a new one?"
+msgstr "La vecchia chiave smette subito di funzionare. Ne crea una nuova?"
+
+#: commera/commera_b2b/partner_api/access.py:99
+msgid "The partner API is not open on this shop."
+msgstr "L'API partner non è attiva su questo negozio."
+
+#: commera/themes/commera_standard/pages/b2b/request.html:84
+msgid "The shop checks it"
+msgstr "Il negozio la verifica"
+
+#: commera/commera_b2b/partner_api/access.py:318
+msgid "The shop did not accept your API access request."
+msgstr "Il negozio non ha accettato la sua richiesta di accesso API."
+
+#: commera/themes/commera_standard/pages/account/api_access.html:80
+msgid "The shop opened the access for you. Your key is still to be created."
+msgstr "Il negozio le ha aperto l'accesso. La chiave deve ancora essere creata."
+
+#: commera/commera_b2b/partner_api/access.py:314
+msgid "The shop opened your API access."
+msgstr "Il negozio ha aperto il suo accesso API."
+
+#: commera/commera_b2b/partner_api/access.py:329
+msgid "The shop resumed your API access. Your key works again."
+msgstr "Il negozio ha riattivato il suo accesso API. La sua chiave funziona di nuovo."
+
+#: commera/themes/commera_standard/pages/account/api_access.html:66
+msgid "The shop suspended your access. The calls of your key are refused."
+msgstr "Il negozio ha sospeso il suo accesso. Le chiamate con la sua chiave sono rifiutate."
+
+#: commera/commera_b2b/partner_api/access.py:323
+msgid "The shop suspended your API access. The calls of your key are refused."
+msgstr "Il negozio ha sospeso il suo accesso API. Le chiamate con la sua chiave sono rifiutate."
+
+#: commera/commera_b2b/partner_api/access.py:179
+msgid "There is no active access to make a key for."
+msgstr "Non c'è alcun accesso attivo per cui creare una chiave."
+
+#: commera/commera_b2b/partner_api/access.py:268
+msgid "There is no request to refuse."
+msgstr "Non c'è alcuna richiesta da rifiutare."
+
+#: commera/commera_b2b/partner_api/access.py:229
+#, python-brace-format
+msgid "There is no warehouse named {0}."
+msgstr "Non esiste alcun magazzino denominato {0}."
+
+#: commera/commera_b2b/partner_api/access.py:259
+msgid "This customer has no access."
+msgstr "Questo cliente non ha accesso."
+
+#: commera/themes/commera_standard/pages/account/api_access.html:128
+msgid "To get started"
+msgstr "Per iniziare"
+
+#: commera/commera_b2b/partner_api/access.py:181
+msgid "Too many keys made this hour. Try again later."
+msgstr "Sono state create troppe chiavi in quest'ora. Riprovi più tardi."
+
+#: commera/commera_b2b/partner_api/access.py:159
+msgid "Too many requests today. Try again tomorrow."
+msgstr "Oggi sono arrivate troppe richieste. Riprovi domani."
+
+#: commera/themes/commera_standard/pages/b2b/request.html:59
+msgid "Town"
+msgstr "Città"
+
+#: commera/themes/commera_standard/pages/account/api_access.html:20
+msgid "Update the prices and the stock of our site."
+msgstr "Aggiornare i prezzi e la disponibilità del nostro sito."
+
+#: commera/themes/commera_standard/pages/b2b/request.html:39
+msgid "VAT number"
+msgstr "Partita IVA"
+
+#: commera/themes/commera_standard/pages/b2b/request.html:20
+msgid "We check every request before opening the access."
+msgstr "Verifichiamo ogni richiesta prima di aprire l'accesso."
+
+#: commera/themes/commera_standard/pages/b2b/request.html:80
+msgid "We write to"
+msgstr "Scriviamo a"
+
+#: commera/themes/commera_standard/pages/b2b/request.html:40
+msgid "Website"
+msgstr "Sito web"
+
+#: commera/themes/commera_standard/pages/account/api_access.html:19
+msgid "What you want to do"
+msgstr "Cosa intende fare"
+
+#: commera/themes/commera_standard/pages/account/api_access.html:118
+msgid "What your key allows"
+msgstr "Cosa consente la sua chiave"
+
+#: commera/themes/commera_standard/pages/account/api_access.html:71
+msgid "Write to the shop"
+msgstr "Scrivere al negozio"
+
+#: commera/themes/commera_standard/pages/account/api_access.html:112
+msgid "Yes, delete the key"
+msgstr "Sì, eliminare la chiave"
+
+#: commera/commera_b2b/partner_api/access.py:157
+msgid "You already have an access, or a request that waits for an answer."
+msgstr "Ha già un accesso o una richiesta in attesa di risposta."
+
+#: commera/themes/commera_standard/pages/account/api_access.html:58
+msgid "You get an e-mail as soon as it has answered."
+msgstr "Riceve un'e-mail non appena ha risposto."
+
+#: commera/themes/commera_standard/pages/b2b/request.html:85
+msgid "You get an e-mail to open your account"
+msgstr "Riceve un'e-mail per aprire il suo account"
+
+#: commera/commera_b2b/partner_api/access.py:328
+msgid "Your API access is back"
+msgstr "Il suo accesso API è di nuovo attivo"
+
+#: commera/commera_b2b/partner_api/access.py:313
+msgid "Your API access is open"
+msgstr "Il suo accesso API è aperto"
+
+#: commera/commera_b2b/partner_api/access.py:321
+msgid "Your API access is suspended"
+msgstr "Il suo accesso API è sospeso"
+
+#: commera/commera_b2b/partner_api/access.py:317
+msgid "Your API access request was not accepted"
+msgstr "La sua richiesta di accesso API non è stata accettata"
+
+#: commera/themes/commera_standard/pages/account/api_access.html:166
+msgid "Your API key"
+msgstr "La sua chiave API"
+
+#: commera/themes/commera_standard/pages/account/api_access.html:91
+msgid "Your key"
+msgstr "La sua chiave"
+
+#: commera/themes/commera_standard/pages/account/api_access.html:45
+msgid "Your last request was not accepted. You can ask again."
+msgstr "La sua ultima richiesta non è stata accettata. Può inviarne un'altra."
+
+#: commera/themes/commera_standard/pages/account/api_access.html:57
+#, python-brace-format
+msgid "Your request of {0} is with the shop."
+msgstr "La sua richiesta del {0} è in esame presso il negozio."
+
+#: commera/themes/commera_standard/pages/account/api_access.html:49
+msgid "Your software can read our catalogue at your prices."
+msgstr "Il suo software può leggere il nostro catalogo ai suoi prezzi."
+
+#: commera/themes/commera_standard/pages/account/api_access.py:90
+msgid "Your software reads our catalogue and sends your orders, at your prices."
+msgstr "Il suo software legge il nostro catalogo e invia i suoi ordini, ai suoi prezzi."
+
+#: commera/themes/commera_standard/pages/account/api_access.py:92
+msgid "Your software reads our catalogue, at your prices."
+msgstr "Il suo software legge il nostro catalogo, ai suoi prezzi."
+
+#: commera/themes/commera_standard/pages/account/api_access.html:110
+msgid "Your software stops reading at once, and the key cannot be brought back. Delete it?"
+msgstr "Il suo software smette subito di leggere e la chiave non potrà essere ripristinata. Eliminarla?"
+
+#: commera/themes/commera_standard/pages/account/api_access.py:86
+#, python-brace-format
+msgid "{0} calls a minute, {1} a day."
+msgstr "{0} chiamate al minuto, {1} al giorno."
+
+#: commera/commera_b2b/partner_api/access.py:223
+#, python-brace-format
+msgid "{0}: between 1 and {1}."
+msgstr "{0}: tra 1 e {1}."

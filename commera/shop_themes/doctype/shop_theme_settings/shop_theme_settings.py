@@ -104,6 +104,18 @@ DEFAULT_ROUTES = [
 		"template_path": "pages/b2b/apply.html",
 		"requires_auth": 1,
 	},
+	# //// Neoffice — a visitor asks for a business account (needs the theme that files the request; the page answers 404 without it).
+	{
+		"url_pattern": r"^b2b/request$",
+		"template_path": "pages/b2b/request.html",
+		"requires_auth": 0,
+	},
+	# //// Neoffice — the buyer's API access, in their account (the page answers 404 to an account that may not have it).
+	{
+		"url_pattern": r"^account/api-access$",
+		"template_path": "pages/account/api_access.html",
+		"requires_auth": 1,
+	},
 	{
 		"url_pattern": r"^account/quotes$",
 		"template_path": "pages/account/quotes/index.html",

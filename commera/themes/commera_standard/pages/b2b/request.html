@@ -1,0 +1,91 @@
+{# //// Neoffice — added file (no upstream equivalent): a visitor asks for a business account. The theme that keeps
+   the requests looks the company up in the commercial register; whatever the address, the visitor reads the same answer. #}
+{% extends "components/base.html" %}
+{% from "components/macros/form.html" import required_mark, select, submit_button %}
+{% from "components/macros/icons.html" import icon %}
+
+{% macro text_field(name, label, required=False, autocomplete="", type="text", inputmode="") %}
+<label class="block">
+	<span class="field-label">{{ label }}{% if required %}{{ required_mark() }}{% endif %}</span>
+	<input type="{{ type }}" name="{{ name }}" x-model="form.{{ name }}" {% if required %}required{% endif %} {% if autocomplete %}autocomplete="{{ autocomplete }}"{% endif %} {% if inputmode %}inputmode="{{ inputmode }}"{% endif %} class="field mt-2 max-sm:text-[16px]">
+</label>
+{% endmacro %}
+
+{% block body %}
+<section class="section-x pt-10 md:pt-16">
+	<div x-data="pro_account_request" class="mx-auto grid w-full max-w-2xl gap-8">
+		<div x-show="!sent" class="grid gap-8">
+			<div class="grid gap-2">
+				<h1 class="page-title">{{ _("Request a business account") }}</h1>
+				<p class="text-p-md text-ink-gray-6">{{ _("The commercial register completes the address.") }} {{ _("We check every request before opening the access.") }}</p>
+			</div>
+
+			<form @submit.prevent="send" class="grid gap-5" novalidate>
+				<div class="relative" @click.outside="suggestions = []">
+					<label class="block">
+						<span class="field-label">{{ _("Company name") }}{{ required_mark() }}</span>
+						<input type="text" name="company_name" x-model="form.company_name" @input.debounce.350ms="search()" @keydown.escape="suggestions = []" required maxlength="140" autocomplete="organization" role="combobox" aria-autocomplete="list" aria-controls="company-suggestions" :aria-expanded="suggestions.length > 0" class="field mt-2 max-sm:text-[16px]">
+					</label>
+					<ul x-cloak x-show="suggestions.length" id="company-suggestions" role="listbox" class="absolute inset-x-0 top-full z-20 mt-1 max-h-72 overflow-y-auto rounded-xl border border-outline-gray-2 bg-surface-elevation-1 p-1 shadow-lg">
+						<template x-for="company in suggestions" :key="company.uid || company.name">
+							<li role="option"><button type="button" @click="pick(company)" class="flex min-h-11 w-full flex-col items-start justify-center rounded-lg px-3 py-1.5 text-start hover:bg-surface-gray-2">
+								<span class="text-md text-ink-gray-9" x-text="company.name"></span>
+								<span class="text-sm text-ink-gray-6" x-text="[company.pincode, company.city, company.uid].filter(Boolean).join(' · ')"></span>
+							</button></li>
+						</template>
+					</ul>
+				</div>
+				<div class="grid gap-5 sm:grid-cols-2">
+					{{ text_field("tax_id", _("VAT number")) }}
+					{{ text_field("website", _("Website"), type="url", autocomplete="url") }}
+				</div>
+				<div class="grid gap-5 sm:grid-cols-2">
+					{{ text_field("first_name", _("First name"), required=True, autocomplete="given-name") }}
+					{{ text_field("last_name", _("Last name"), required=True, autocomplete="family-name") }}
+				</div>
+				<div class="grid gap-5 sm:grid-cols-2">
+					{{ text_field("email", _("Email address"), required=True, autocomplete="email", type="email") }}
+					{{ text_field("phone", _("Phone"), autocomplete="tel", type="tel") }}
+				</div>
+				<div class="grid gap-5 sm:grid-cols-[minmax(0,1fr)_7rem]">
+					{{ text_field("address_line1", _("Street"), required=True, autocomplete="address-line1") }}
+					{{ text_field("house_number", _("No."), required=True) }}
+				</div>
+				<div class="grid gap-5 sm:grid-cols-[7rem_minmax(0,1fr)]">
+					<label class="block">
+						<span class="field-label">{{ _("Postcode") }}{{ required_mark() }}</span>
+						<input type="text" name="pincode" x-model="form.pincode" @change="fill_town()" required autocomplete="postal-code" inputmode="numeric" class="field mt-2 max-sm:text-[16px]">
+					</label>
+					{{ text_field("city", _("Town"), required=True, autocomplete="address-level2") }}
+				</div>
+				<label class="block">
+					<span class="field-label">{{ _("Country") }}{{ required_mark() }}</span>
+					{% call select('name="country" x-model="form.country" required autocomplete="country-name"', "mt-2") %}
+					{% for country in countries %}<option value="{{ country | e }}">{{ country }}</option>{% endfor %}
+					{% endcall %}
+				</label>
+				<label class="block">
+					<span class="field-label">{{ _("Message") }}</span>
+					<textarea name="message" x-model="form.message" rows="3" maxlength="2000" class="field mt-2 h-auto min-h-24 py-2.5 max-sm:text-[16px]"></textarea>
+				</label>
+				<p x-cloak x-show="error" x-text="error" class="text-base text-ink-red-7" role="alert"></p>
+				<div>{{ submit_button(_("Send my request")) }}</div>
+			</form>
+		</div>
+
+		<div x-cloak x-show="sent" x-transition:enter="transition ease-out duration-200 motion-reduce:transition-none" x-transition:enter-start="opacity-0 translate-y-1" class="grid justify-items-center gap-6 text-center" role="status">
+			<span class="grid size-14 place-items-center rounded-full bg-surface-green-2 text-ink-green-9">{{ icon("check", "size-6") }}</span>
+			<div class="grid gap-2">
+				<h1 class="page-title">{{ _("Thank you, your request is sent") }}</h1>
+				<p class="text-p-md text-ink-gray-6">{{ _("We write to") }} <bdi class="text-ink-gray-9" x-text="sent_to"></bdi> {{ _("as soon as the shop has answered.") }}</p>
+			</div>
+			<ol class="grid w-full max-w-md gap-4 text-start text-md text-ink-gray-8">
+				<li class="flex items-center gap-3"><span class="grid size-7 shrink-0 place-items-center rounded-full bg-surface-gray-10 text-ink-base">{{ icon("check", "size-4") }}</span><span>{{ _("Request received on") }} <span x-text="received_on"></span></span></li>
+				<li class="flex items-center gap-3"><span class="grid size-7 shrink-0 place-items-center rounded-full border-2 border-outline-gray-9 text-sm font-medium" aria-hidden="true">2</span><span>{{ _("The shop checks it") }}</span></li>
+				<li class="flex items-center gap-3"><span class="grid size-7 shrink-0 place-items-center rounded-full border border-outline-gray-3 text-sm font-medium text-ink-gray-6" aria-hidden="true">3</span><span>{{ _("You get an e-mail to open your account") }}</span></li>
+			</ol>
+			<a href="{{ url('/products') | e }}" class="button-secondary">{{ _("Back to the catalogue") }}</a>
+		</div>
+	</div>
+</section>
+{% endblock %}

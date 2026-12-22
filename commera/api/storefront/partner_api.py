@@ -9,8 +9,10 @@ from commera.commera_b2b.partner_api import access
 
 
 def own_customer() -> str:
+	"""The buyer's customer. //// Neoffice — only a pro account, or a customer the shop gave an access to, reaches the
+	API: an ordinary account is refused here, whatever its page shows or hides, even by a direct call."""
 	customer = get_buyer_customer()
-	if not customer:
+	if not access.reaches(customer):
 		raise frappe.PermissionError
 	return customer.name
 
@@ -33,10 +35,12 @@ def get_partner_access() -> dict:
 
 
 @frappe.whitelist(methods=["POST"])
-def request_partner_access(use_case: str | None = None, expected_volume: str | None = None) -> dict:
+def request_partner_access(
+	use_case: str | None = None, expected_volume: str | None = None, wants_to_send_orders: int = 0
+) -> dict:
 	customer = own_customer()
 	access.require_enabled()
-	access.request(customer, frappe.session.user, use_case, expected_volume)
+	access.request(customer, frappe.session.user, use_case, expected_volume, wants_to_send_orders)
 	return state(customer)
 
 

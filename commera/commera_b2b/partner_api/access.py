@@ -6,11 +6,13 @@ import hashlib
 import hmac
 import re
 import secrets
+from contextlib import contextmanager
 
 import frappe
 from frappe import _
 from frappe.utils import add_to_date, cint, get_datetime, now_datetime
 
+from commera.b2b.settings import is_reseller  # //// Neoffice — who may reach the API page of the account
 from commera.commera_b2b.doctype.commera_partner_access.commera_partner_access import (
 	ACTIVE,
 	MAX_CALLS_PER_DAY,
@@ -97,6 +99,17 @@ def require_enabled() -> None:
 		frappe.throw(_("The partner API is not open on this shop."))
 
 
+def reaches(customer) -> bool:
+	"""Whether this customer record may use the API pages of its account: a pro account (it may ask for an access) or a
+	customer the shop gave an access to (it keeps the page whatever its account became). An ordinary account may not."""
+	return bool(customer) and (is_reseller(customer) or bool(get(customer.name)))
+
+
+def page_is_open_to(customer) -> bool:
+	"""The API page of the account is drawn only where the shop opened the API, for a customer who reaches it."""
+	return enabled() and reaches(customer)
+
+
 def describe(customer) -> dict | None:
 	"""The access as its owner and the merchant read it, or None when there is none. No secret, no hash."""
 	doc = get(customer)
@@ -125,7 +138,7 @@ def describe(customer) -> dict | None:
 # What the customer does
 
 
-def request(customer: str, user: str, use_case, expected_volume) -> None:
+def request(customer: str, user: str, use_case, expected_volume, wants_to_send_orders=False) -> None:
 	"""A customer asks for an access. Raises, in words, what is wrong with the request."""
 	use_case = " ".join(str(use_case or "").split())
 	volume = " ".join(str(expected_volume or "").split())
@@ -135,6 +148,9 @@ def request(customer: str, user: str, use_case, expected_volume) -> None:
 		frappe.throw(_("Say it in {0} characters at most, without < or >.").format(MAX_USE_CASE))
 	if len(volume) > MAX_VOLUME:
 		frappe.throw(_("The expected volume is {0} characters at most.").format(MAX_VOLUME))
+	if cint(wants_to_send_orders):
+		# //// Neoffice — the shop reads it where it reads the use case (the dashboard shows that field), in the buyer's words.
+		use_case = f"{use_case}\n{_('I also want to send orders.')}"
 	frappe.db.get_value("Customer", customer, "name", for_update=True)
 	doc = get(customer, lock=True)
 	if doc and doc.status in (REQUESTED, ACTIVE, SUSPENDED):
@@ -229,8 +245,11 @@ def give(customer: str, note: str = "", **choices) -> None:
 	if not doc:
 		doc = frappe.new_doc(DOCTYPE)
 		doc.customer = customer
+	was = None if doc.is_new() else doc.status
 	_apply(doc, choices)
 	_decide(doc, ACTIVE, note)
+	if was in (REQUESTED, REFUSED):
+		tell_the_buyer(doc, "given")
 
 
 def change(customer: str, **choices) -> None:
@@ -249,6 +268,7 @@ def refuse(customer: str, note: str = "") -> None:
 		frappe.throw(_("There is no request to refuse."))
 	_decide(doc, REFUSED, note)
 	revoke_key(customer)
+	tell_the_buyer(doc, "refused")
 
 
 def suspend(customer: str, note: str = "") -> None:
@@ -257,6 +277,7 @@ def suspend(customer: str, note: str = "") -> None:
 	if not doc or doc.status != ACTIVE:
 		frappe.throw(_("Only an active access can be suspended."))
 	_decide(doc, SUSPENDED, note)
+	tell_the_buyer(doc, "suspended")
 
 
 def resume(customer: str) -> None:
@@ -264,6 +285,58 @@ def resume(customer: str) -> None:
 	if not doc or doc.status != SUSPENDED:
 		frappe.throw(_("Only a suspended access can be resumed."))
 	_decide(doc, ACTIVE, "")
+	tell_the_buyer(doc, "resumed")
+
+
+@contextmanager
+def in_language(language):
+	"""The words of a message are the reader's, not the merchant's who made the decision."""
+	before = frappe.local.lang
+	frappe.local.lang = language or before
+	try:
+		yield
+	finally:
+		frappe.local.lang = before
+
+
+def tell_the_buyer(doc, event: str) -> None:
+	"""The buyer who asked reads the shop's answer by e-mail, as the page of their account promises. Never a key, never
+	a failure for the merchant: an answer that cannot be mailed is still the answer."""
+	recipient = (doc.requested_by or doc.key_user or "").strip()
+	if "@" not in recipient:
+		return
+	try:
+		language = frappe.db.get_value("User", recipient, "language")
+		with in_language(language):
+			subject, lines = {
+				"given": (
+					_("Your API access is open"),
+					[_("The shop opened your API access."), _("Open API access in your account to create your key.")],
+				),
+				"refused": (
+					_("Your API access request was not accepted"),
+					[_("The shop did not accept your API access request.")],
+				),
+				"suspended": (
+					_("Your API access is suspended"),
+					[
+						_("The shop suspended your API access. The calls of your key are refused."),
+						_("Get in touch with the shop to restore it."),
+					],
+				),
+				"resumed": (
+					_("Your API access is back"),
+					[_("The shop resumed your API access. Your key works again.")],
+				),
+			}[event]
+			if doc.decision_note and event != "resumed":
+				lines.append(frappe.utils.escape_html(doc.decision_note))
+			link = frappe.utils.get_url("/account/api-access")
+			message = "".join(f"<p>{line}</p>" for line in lines) + f'<p><a href="{link}">{link}</a></p>'
+		frappe.sendmail(recipients=[recipient], subject=subject, message=message)
+	except Exception:
+		frappe.log_error("Partner API: the answer could not be mailed", frappe.get_traceback())
+		frappe.clear_messages()
 
 
 # ---------------------------------------------------------------------------------------------

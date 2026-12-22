@@ -2430,6 +2430,210 @@ document.addEventListener('alpine:init', () => {
 		},
 	}));
 
+	//// Neoffice — the buyer's API access: the server draws each state, this acts and reloads the page.
+	//// The secret of a key lives in `key`, in memory only: no storage, address or cookie, and leaving forgets it.
+	Alpine.data('partner_api_access', () => ({
+		...form_state(),
+		use_case: '',
+		expected_volume: '',
+		wants_to_send_orders: false,
+		// What the buyer is asked to confirm first: '' (nothing), 'replace' or 'delete'.
+		confirming: '',
+		key: '',
+		key_open: false,
+		copied: false,
+		stored: false,
+
+		init() {
+			globalThis.addEventListener('pagehide', () => this.forget_key());
+			// A browser that brings the page back from its cache gets it drawn again, without the key.
+			globalThis.addEventListener('pageshow', (event) => {
+				if (event.persisted) location.reload();
+			});
+		},
+
+		async request_access() {
+			const use_case = this.use_case.trim();
+			if (!use_case) {
+				this.error = commera.t('Say what you want to do with the API.');
+				return;
+			}
+			await save_change_and_leave(this, async () => {
+				await commera.partner_api.request_access({
+					use_case,
+					expected_volume: this.expected_volume.trim(),
+					wants_to_send_orders: this.wants_to_send_orders,
+				});
+				location.reload();
+			});
+		},
+
+		async create_key() {
+			await this.submit(async () => {
+				const made = await commera.partner_api.create_key();
+				this.key = made.key;
+				this.confirming = '';
+				this.copied = false;
+				this.stored = false;
+				this.key_open = true;
+			});
+		},
+
+		ask_to(what) {
+			this.confirming = what;
+			this.error = '';
+		},
+
+		cancel() {
+			this.confirming = '';
+		},
+
+		// The old key stops at once: the buyer is asked first.
+		async replace_key() {
+			if (this.confirming === 'replace') await this.create_key();
+		},
+
+		async delete_key() {
+			if (this.confirming !== 'delete') return;
+			await save_change_and_leave(this, async () => {
+				await commera.partner_api.delete_key();
+				location.reload();
+			});
+		},
+
+		async copy_key() {
+			try {
+				await globalThis.navigator.clipboard.writeText(this.key);
+				this.copied = true;
+			} catch {
+				// No clipboard for this page: the key is selected, to copy by hand.
+				this.copied = false;
+				this.$refs.key?.select();
+			}
+		},
+
+		forget_key() {
+			this.key = '';
+			this.key_open = false;
+			this.copied = false;
+			this.stored = false;
+		},
+
+		// The window closes only once the buyer says the key is kept somewhere safe.
+		done() {
+			if (!this.stored) return;
+			this.forget_key();
+			location.reload();
+		},
+	}));
+
+	//// Neoffice — a visitor asks for a business account (b2b/request.html): the Neoffice theme files the request for
+	//// the shop's team and looks the company up in the commercial register. The answer is the same for every address.
+	Alpine.data('pro_account_request', () => ({
+		...form_state(),
+		form: {
+			company_name: '',
+			tax_id: '',
+			website: '',
+			first_name: '',
+			last_name: '',
+			email: '',
+			phone: '',
+			address_line1: '',
+			house_number: '',
+			pincode: '',
+			city: '',
+			country: 'Switzerland',
+			message: '',
+		},
+		suggestions: [],
+		sent: false,
+		sent_to: '',
+
+		get received_on() {
+			const language = globalThis.document?.documentElement?.lang || undefined;
+			return new Date().toLocaleDateString(language, { day: 'numeric', month: 'long' });
+		},
+
+		async search() {
+			const term = this.form.company_name.trim();
+			if (term.length < 3) {
+				this.suggestions = [];
+				return;
+			}
+			try {
+				const found = await commera.business_account.search_company(term);
+				if (term === this.form.company_name.trim()) this.suggestions = found ?? [];
+			} catch {
+				this.suggestions = [];
+			}
+		},
+
+		// A pick sets the name and the identifier, then the registered address, street and number apart.
+		async pick(company) {
+			this.form.company_name = company.name || this.form.company_name;
+			if (company.uid) this.form.tax_id = company.uid;
+			this.suggestions = [];
+			try {
+				const details = await commera.business_account.company_details(company.uid);
+				const address = {
+					address_line1: details?.street,
+					house_number: details?.house_number,
+					pincode: details?.pincode,
+					city: details?.city,
+				};
+				for (const [name, value] of Object.entries(address)) {
+					if (value) this.form[name] = value;
+				}
+			} catch {
+				// The applicant types the address.
+			}
+		},
+
+		// A postcode that names one town fills the town, and never overwrites one that was typed.
+		async fill_town() {
+			const pincode = this.form.pincode.replace(/\D/g, '');
+			if (pincode.length !== 4 || this.form.city.trim()) return;
+			try {
+				const towns = await commera.business_account.lookup_pincode(pincode);
+				if (towns?.length === 1) this.form.city = towns[0].city;
+			} catch {
+				// The applicant types the town.
+			}
+		},
+
+		async send() {
+			if (this.sent) return;
+			const required = [
+				'company_name',
+				'first_name',
+				'last_name',
+				'email',
+				'address_line1',
+				'house_number',
+				'pincode',
+				'city',
+				'country',
+			];
+			if (required.some((name) => !String(this.form[name] ?? '').trim())) {
+				this.error = commera.t('Fill in the fields marked with *.');
+				return;
+			}
+			await this.submit(async () => {
+				const fields = Object.fromEntries(
+					Object.entries(this.form).map(([name, value]) => [name, String(value ?? '').trim()]),
+				);
+				fields.email = fields.email.toLowerCase();
+				const answer = await commera.business_account.submit_request(fields);
+				if (answer?.status !== 'success') {
+					throw new Error(answer?.reason || commera.t('Something went wrong. Please try again.'));
+				}
+				this.sent_to = fields.email;
+				this.sent = true;
+			});
+		},
+	}));
+
 	Alpine.data('cart_quote_request', (detail_url) => ({
 		...form_state(),
 		open: false,
