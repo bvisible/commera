@@ -281,7 +281,7 @@ const goTo = (tab) => (settings.tab = tab)
           <Textarea
             v-model="recipients"
             class="w-full sm:w-72"
-            :rows="2"
+            :rows="3"
             inputmode="email"
             autocapitalize="off"
             spellcheck="false"

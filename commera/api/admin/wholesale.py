@@ -113,7 +113,9 @@ def get_wholesale() -> dict:
 		return [row["title"] for row in offers if wholesale_groups.get_scope(row, lineages) != "everyone"]
 
 	requests = read_requests()
-	settings = frappe.get_cached_doc("Commera Settings")
+	# Read from the database: a visitor's page built while the merchant saves can put the former settings back in
+	# Frappe's cache, and this page would then show what was replaced.
+	settings = frappe.get_doc("Commera Settings")
 	default_list = settings.get("b2b_default_price_list")
 	return {
 		"enabled": is_b2b_enabled(),

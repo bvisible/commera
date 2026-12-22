@@ -263,6 +263,22 @@ class TestTheChoicesAndTheRequests(WholesaleCase):
 		for values in ({"default_wholesale_list": "ZZ no such list"}, {"b2b_enabled": 0}):
 			self.assertRaises(frappe.ValidationError, wholesale.save_wholesale_settings, values)
 
+	def test_the_page_shows_what_is_saved_when_the_cache_kept_the_former_settings(self):
+		former = frappe.get_doc("Commera Settings")
+		former.update({"custom_account_request_emails": "former@example.com", "b2b_allow_quotes": 1})
+		self.set_commera(custom_account_request_emails=None, b2b_allow_quotes=0)
+		read_cached = frappe.get_cached_doc
+
+		def read_former(*args, **kwargs):
+			return former if args[:1] == ("Commera Settings",) else read_cached(*args, **kwargs)
+
+		with (
+			patch.object(wholesale, "theme_installed", return_value=True),
+			patch.object(frappe, "get_cached_doc", side_effect=read_former),
+		):
+			settings = wholesale.get_wholesale()["settings"]
+		self.assertEqual((settings["request_recipients"], settings["quotes"]), ("", False))
+
 	def test_the_shop_chooses_who_is_told_of_a_request(self):
 		self.set_commera(custom_account_request_emails=None)
 		with (
