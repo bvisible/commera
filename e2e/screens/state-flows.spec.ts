@@ -5,6 +5,7 @@ import { RUN_ID, e2eName, useCleanup } from '../lib/data';
 import { ADMIN_STATE } from '../lib/env';
 // //// Neoffice — isAbsentOnThisBench is ours.
 import { expect, isAbsentOnThisBench, test } from '../lib/fixtures';
+import { openProductImport } from '../lib/products-menu'; // //// Neoffice
 
 const ADMIN_API = 'commera.api.admin.';
 const IMPORT_FIXTURE = path.join(
@@ -174,7 +175,8 @@ test.describe('state flows', () => {
 		page,
 	}) => {
 		await page.goto('/commera/products');
-		await byText(page, 'button', 'Import').click();
+		// //// Neoffice — « Import » is under « + Create » here.
+		await openProductImport(page);
 		await openSpreadsheetUpload(page);
 		const hold = await holdRequests(page, (url) =>
 			url.includes('/api/method/upload_file'),
@@ -200,7 +202,8 @@ test.describe('state flows', () => {
 				await expect(back, 'Back was usable while parsing').toBeDisabled();
 
 			await closeButton.click();
-			await byText(page, 'button', 'Import').click();
+			// //// Neoffice — « Import » is under « + Create » here.
+			await openProductImport(page);
 			await hold.release();
 			await page.waitForTimeout(2500);
 			await expect(

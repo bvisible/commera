@@ -12,6 +12,8 @@ import {
 	test,
 	watchPage,
 } from '../lib/fixtures';
+// //// Neoffice — added file, see its header.
+import { openProductImport } from '../lib/products-menu';
 
 const SETTINGS = 'Commera Settings';
 const STEP_KEY = 'commera:onboarding-step';
@@ -434,7 +436,8 @@ test('ERPNext items import as drafts, publish with one click and sell on the sto
 	await addErpnextItems(adminApi, itemCodes);
 
 	await page.goto('/commera/products');
-	await page.getByRole('button', { name: 'Import' }).first().click();
+	// //// Neoffice — « Import » is under « + Create » here.
+	await openProductImport(page);
 	const dialog = importDialog(page);
 	await dialog.getByRole('button', { name: /ERPNext/ }).click();
 	await footerButton(dialog, 'Continue');
@@ -525,7 +528,8 @@ test('a spreadsheet import creates the product with its sizes', async ({
 		.replaceAll('Tops', await getSeededCategory(api));
 
 	await page.goto('/commera/products');
-	await page.getByRole('button', { name: 'Import' }).first().click();
+	// //// Neoffice — « Import » is under « + Create » here.
+	await openProductImport(page);
 	const dialog = importDialog(page);
 	const spreadsheet = dialog.getByRole('button', { name: /Spreadsheet/ });
 	const upload = dialog.getByRole('heading', {

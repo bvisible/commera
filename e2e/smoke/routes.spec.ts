@@ -3,7 +3,8 @@ import { expect, realProblems, test } from '../lib/fixtures';
 const ROUTES = [
 	['/', 'Your store is'],
 	['/orders', 'To ship'],
-	['/products', 'Add product'],
+	// //// Neoffice — the button reads « Create » here, a word the menu shows too: the list's own column says it is drawn.
+	['/products', 'Public price'],
 	['/collections', 'Create collection'],
 	['/attributes', 'New option'],
 	['/inventory', 'Add stock'],
