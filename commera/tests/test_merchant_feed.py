@@ -9,7 +9,7 @@ import frappe
 from frappe.utils import get_url, set_request
 from frappe.website.serve import get_response
 
-from commera import storefront_cache
+from commera import merchant_feed_rules, storefront_cache  # //// Neoffice — the feed rules, see setUp
 from commera.llms_txt import LlmsTxt
 from commera.localization import pin_localization, resolve
 from commera.localization.content import register
@@ -30,6 +30,15 @@ SCHEMA_AVAILABILITY = {
 
 
 class TestMerchantFeed(CardPriceTestCase):
+	def setUp(self):
+		super().setUp()
+		# //// Neoffice — the feed's own tests read it switched on, with no token: test_merchant_feed_rules.py proves the settings
+		feed_on = patch.object(
+			merchant_feed_rules, "get_settings", return_value={"on": True, "token": "", "second_hand": True}
+		)
+		feed_on.start()
+		self.addCleanup(feed_on.stop)
+
 	def feed(self, feed=None):
 		return ElementTree.fromstring((feed or MerchantFeed()).build())
 

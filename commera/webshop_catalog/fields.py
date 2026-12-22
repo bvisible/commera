@@ -424,6 +424,65 @@ FIELDS = {
 			}
 		],
 	},
+	# //// Neoffice — what the webshop's Google Shopping tab decided: the feed's own settings, the items kept out of it, and the
+	# //// groups' (the webshop's own field names, so a migrated site keeps what it wrote). They stay when the webshop goes.
+	"google_feed": {
+		"Commera Settings": [
+			{
+				"fieldname": "custom_google_feed_section",
+				"fieldtype": "Section Break",
+				"label": "Google Shopping Feed",
+				"insert_after": "twitter_handle",
+				"collapsible": 1,
+			},
+			{
+				"fieldname": "custom_google_feed_on",
+				"fieldtype": "Check",
+				"label": "Enable the Google Shopping Feed",
+				"insert_after": "custom_google_feed_section",
+				"description": "Off until the merchant turns it on: a new shop gives Google nothing.",
+			},
+			{
+				"fieldname": "custom_google_feed_token",
+				"fieldtype": "Password",
+				"label": "Feed Token",
+				"insert_after": "custom_google_feed_on",
+				"description": "When set, the feed answers only the address that carries it.",
+			},
+			{
+				"fieldname": "custom_google_feed_second_hand",
+				"fieldtype": "Check",
+				"label": "Send Second-hand Units",
+				"default": "1",
+				"insert_after": "custom_google_feed_token",
+			},
+		],
+		"Item": [
+			{
+				"fieldname": "custom_exclude_from_google_shopping",
+				"fieldtype": "Check",
+				"label": "Exclude from Google Shopping",
+				"insert_after": "is_stock_item",
+				"description": "The item is left out of the Google Shopping feed.",
+			}
+		],
+		"Item Group": [
+			{
+				"fieldname": "exclude_from_google_shopping",
+				"fieldtype": "Check",
+				"label": "Exclude from Google Shopping",
+				"insert_after": "is_group",
+				"description": "The products of this category, and of the categories below it, are left out of the feed.",
+			},
+			{
+				"fieldname": "google_product_category",
+				"fieldtype": "Data",
+				"label": "Google Product Category",
+				"insert_after": "exclude_from_google_shopping",
+				"description": "Google's name or number for it. A category below without its own takes this one.",
+			},
+		],
+	},
 }
 
 

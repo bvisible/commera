@@ -479,15 +479,8 @@ class TestTheAddressStaysTheWebsiteItems(FollowCase):
 
 		self.assertIsNone(old_addresses.get_recorded(self.ROUTE))
 
-	def test_the_product_feed_of_the_webshop_is_not_redirected_while_it_is_on(self):
-		with patch.object(migration, "is_webshop_feed_on", return_value=True):
-			self.run_migration("redirects")
-
-		self.assertIsNone(old_addresses.get_recorded("feeds/google.xml"))
-
-	def test_the_product_feed_leads_to_commera_when_the_webshop_one_is_off(self):
-		with patch.object(migration, "is_webshop_feed_on", return_value=False):
-			self.run_migration("redirects")
+	def test_the_product_feed_leads_to_commera_whether_the_webshop_one_was_on_or_not(self):
+		self.run_migration("redirects")
 
 		self.assertEqual(old_addresses.get_recorded("feeds/google.xml"), "/feeds/google-merchant.xml")
 

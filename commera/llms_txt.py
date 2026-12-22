@@ -4,7 +4,10 @@ import frappe
 from frappe import _
 from frappe.utils import cstr, flt, get_url, nowdate
 
-from commera import guest_gates  # //// Neoffice — see product_line
+from commera import (  # //// Neoffice — see product_line and get_agents_section
+	guest_gates,
+	merchant_feed_rules,
+)
 from commera.base_prices import memoize_public_rates
 from commera.commera_ecommerce.doctype.shop_web_page.shop_web_page import translate_pages
 from commera.localization.formatter import get_fraction_precision
@@ -41,7 +44,10 @@ class LlmsTxt:
 	def get_index(self) -> str:
 		return get_or_compute(
 			"llms_txt",
-			cache_key(),
+			(
+				*cache_key(),
+				merchant_feed_rules.is_open(),
+			),  # //// Neoffice — the feed link follows the feed's switch
 			INDEX_DOMAINS,
 			lambda: join_sections(
 				self.get_header(),
@@ -135,13 +141,12 @@ class LlmsTxt:
 				"Product pages carry schema.org Product JSON-LD with the price and availability in the page's currency."
 			),
 			link(_("Full catalogue"), "/llms-full.txt", _("every product with its price and availability")),
-			link(
-				_("Product feed"),
-				FEED_PATH,
-				_("Google Merchant Center product data: every size with its price, stock and GTIN"),
-			),
 			f"- [{_('Sitemap')}]({get_url('/sitemap.xml')})",
 		]
+		# //// Neoffice — a feed switched off, or asked for with a token, is not a link to hand to anyone
+		if merchant_feed_rules.is_open():
+			feed = _("Google Merchant Center product data: every size with its price, stock and GTIN")
+			lines.insert(4, link(_("Product feed"), FEED_PATH, feed))
 		if self.settings.enable_webmcp:
 			lines.append(
 				"- "

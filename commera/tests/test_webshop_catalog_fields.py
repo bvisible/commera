@@ -180,3 +180,73 @@ class TestSecondHandField(IntegrationTestCase):
 		field = frappe.get_meta("Item").get_field("item_condition")
 		self.assertEqual(field.options, "New\nRefurbished\nSecond-hand")
 		self.assertEqual(field.default, "New")
+
+
+GROUP_FIELDS = ("exclude_from_google_shopping", "google_product_category")
+
+
+def keep_group_values(test):
+	"""What the categories hold in the old shop's two fields comes back after the test: the site may be a shared one."""
+	present = [name for name in GROUP_FIELDS if frappe.get_meta("Item Group").has_field(name)]
+	if present:
+		rows = frappe.get_all("Item Group", fields=["name", *present], limit_page_length=0)
+		test.addCleanup(put_group_values_back, rows, present)
+
+
+def put_group_values_back(rows, present):
+	for row in rows:
+		values = {name: row[name] for name in present if row[name]}
+		if values:
+			frappe.db.set_value("Item Group", row.name, values, update_modified=False)
+
+
+class TestTheGroupFieldsOfTheOldShop(IntegrationTestCase):
+	def setUp(self):
+		keep_group_values(self)
+		for name in GROUP_FIELDS:
+			keep_field(self, "Item Group", name)
+			drop_field("Item Group", name)
+
+	def tearDown(self):
+		for name in GROUP_FIELDS:
+			drop_field("Item Group", name)
+		install_fields("google_feed")
+
+	def test_a_site_that_never_had_the_old_shop_gets_the_two_fields_under_the_same_names(self):
+		install_fields("google_feed")
+
+		meta = frappe.get_meta("Item Group")
+		self.assertEqual(meta.get_field("exclude_from_google_shopping").fieldtype, "Check")
+		self.assertEqual(meta.get_field("google_product_category").fieldtype, "Data")
+		self.assertTrue(is_ours("Item Group", "google_product_category"))
+
+	def test_the_fields_the_old_shop_made_are_left_with_what_they_hold(self):
+		create_custom_fields(
+			{
+				"Item Group": [
+					{"fieldname": "google_product_category", "fieldtype": "Data", "label": "Category"}
+				]
+			}
+		)
+		group = frappe.get_all("Item Group", limit=1, pluck="name")[0]
+		frappe.db.set_value("Item Group", group, "google_product_category", "Apparel & Accessories")
+
+		install_fields("google_feed")
+
+		self.assertFalse(is_ours("Item Group", "google_product_category"))
+		self.assertEqual(frappe.get_meta("Item Group").get_field("google_product_category").label, "Category")
+		self.assertEqual(
+			frappe.db.get_value("Item Group", group, "google_product_category"), "Apparel & Accessories"
+		)
+
+	def test_the_two_fields_stay_when_the_part_is_taken_away_from_a_site_that_got_them_from_the_old_shop(
+		self,
+	):
+		create_custom_fields(
+			{"Item Group": [{"fieldname": "exclude_from_google_shopping", "fieldtype": "Check"}]}
+		)
+
+		install_fields("google_feed")
+		remove_fields("google_feed")
+
+		self.assertTrue(has_custom_field("Item Group", "exclude_from_google_shopping"))

@@ -10,11 +10,14 @@ from unittest.mock import patch
 
 import frappe
 from frappe.custom.doctype.custom_field.custom_field import create_custom_fields
+from frappe.utils import set_request
 from frappe.utils.data import cint
+from frappe.website.serve import get_response
 from frappe.website.utils import cleanup_page_name
 
-from commera import guest_gates, old_addresses, webshop_migration
+from commera import guest_gates, merchant_feed_rules, old_addresses, webshop_migration
 from commera.commera_ecommerce.doctype.commera_menu.commera_menu import delete_subtree  # //// Neoffice
+from commera.patches import copy_the_google_feed_of_the_webshop
 from commera.tests import webshop_stand_ins
 from commera.tests.test_loyalty_points import ensure_program  # //// Neoffice
 from commera.tests.test_webshop_preflight import PreflightTestCase
@@ -340,6 +343,150 @@ class TestSettings(MigrationCase):
 
 		self.assertEqual(self.get_setting("sale_price_list") or None, None)
 		self.assertEqual(self.get_setting("ecommerce_warehouse"), self.leaf)
+
+
+class TestTheGoogleFeed(MigrationCase):
+	"""What the webshop's Google tab decided goes to Commera once, and stays when the webshop goes."""
+
+	TOKEN = "zz-r2-token-of-the-old-feed"
+
+	def setUp(self):
+		super().setUp()
+		rules = merchant_feed_rules
+		names = (rules.ON, rules.TOKEN, rules.SECOND_HAND)
+		frappe.db.delete("Singles", {"doctype": rules.SETTINGS, "field": ("in", names)})
+		rules.store_token("")
+		self.publish(self.plain)
+
+	def set_old_feed(self, on=0, token="", second_hand=1):
+		for fieldname, value in (
+			("enable_google_feed", on),
+			("google_feed_token", token),
+			("google_feed_include_second_hand", second_hand),
+		):
+			frappe.db.set_single_value("Webshop Settings", fieldname, value)
+
+	def test_a_feed_that_was_on_stays_on_with_its_token_and_second_hand_choice(self):
+		self.set_old_feed(on=1, token=self.TOKEN, second_hand=0)
+
+		report = self.run_migration("settings")
+
+		self.assertEqual(
+			merchant_feed_rules.get_settings(), {"on": True, "token": self.TOKEN, "second_hand": False}
+		)
+		self.assertTrue(merchant_feed_rules.get_address().endswith(f"?token={self.TOKEN}"))
+		self.assertNotIn(self.TOKEN, frappe.as_json(report))
+
+	def answer(self, path, token):
+		"""What a visitor (Google) gets at this address, with the before_request hook the site runs first."""
+		set_request(method="GET", path=path, query_string=f"token={token}")
+		frappe.local.form_dict = frappe._dict(token=token)
+		old_addresses.serve_the_old_feeds()
+		with (
+			patch("commera.www.feeds.google_merchant.is_storefront_hidden", return_value=False),
+			patch("commera.guest_gates.hides_public_prices", return_value=False),
+		):
+			return get_response()
+
+	def test_the_address_given_to_google_answers_itself_with_the_feed_and_the_same_token(self):
+		self.set_old_feed(on=1, token=self.TOKEN)
+
+		report = self.run_migration("settings", "redirects")
+
+		new = self.answer("/feeds/google-merchant.xml", self.TOKEN)
+		old = self.answer("/feeds/google.xml", self.TOKEN)
+		self.assertEqual((old.status_code, new.status_code), (200, 200))
+		self.assertIn(b"<rss", old.get_data())
+		self.assertEqual(old.get_data(), new.get_data())
+		self.assertEqual(old.headers.get("Content-Type"), new.headers.get("Content-Type"))
+		self.assertEqual(self.answer("/feeds/google.xml", "not-the-token").status_code, 404)
+		self.assertEqual(self.answer("/feeds/google.xml", "").status_code, 404)
+		self.assertTrue(merchant_feed_rules.get_address().endswith(f"?token={self.TOKEN}"))
+		self.assertNotIn(self.TOKEN, frappe.as_json(report))
+		self.assertFalse(frappe.db.exists(old_addresses.DOCTYPE, {"target": ("like", f"%{self.TOKEN}%")}))
+
+	def test_the_token_is_never_written_in_the_journal(self):
+		self.set_old_feed(on=1, token=self.TOKEN)
+
+		self.run_migration("settings")
+
+		self.assertNotIn(self.TOKEN, frappe.db.get_single_value("Commera Settings", migration.JOURNAL_FIELD))
+
+	def test_a_feed_that_was_off_stays_off_and_keeps_its_token(self):
+		self.set_old_feed(on=0, token=self.TOKEN)
+
+		self.run_migration("settings")
+
+		self.assertEqual(
+			merchant_feed_rules.get_settings(), {"on": False, "token": self.TOKEN, "second_hand": True}
+		)
+
+	def test_a_shop_that_never_had_a_feed_starts_with_none(self):
+		self.set_old_feed()
+
+		self.run_migration("settings")
+
+		self.assertEqual(merchant_feed_rules.get_settings(), {"on": False, "token": "", "second_hand": True})
+		self.assertFalse(merchant_feed_rules.is_open())
+
+	def test_what_commera_already_holds_is_never_changed(self):
+		frappe.db.set_single_value("Commera Settings", merchant_feed_rules.ON, 1)
+		merchant_feed_rules.store_token("held-by-commera")
+		self.set_old_feed(on=0, token=self.TOKEN, second_hand=0)
+
+		self.run_migration("settings")
+
+		self.assertEqual(
+			merchant_feed_rules.get_settings(), {"on": True, "token": "held-by-commera", "second_hand": False}
+		)
+
+	def test_a_rollback_puts_the_feed_back_to_none(self):
+		self.set_old_feed(on=1, token=self.TOKEN, second_hand=0)
+		self.run_migration("settings")
+
+		migration.rollback(["settings"])
+
+		self.assertEqual(merchant_feed_rules.get_settings(), {"on": False, "token": "", "second_hand": True})
+
+	def test_a_shop_already_switched_over_keeps_its_feed_by_a_patch(self):
+		old_addresses.remember(old_addresses.OLD_LISTING, "/products")
+		self.set_old_feed(on=1, token=self.TOKEN)
+		frappe.db.set_value("Website Item", {"item_code": self.plain}, "exclude_from_google_shopping", 1)
+
+		copy_the_google_feed_of_the_webshop.execute()
+
+		self.assertEqual(
+			merchant_feed_rules.get_settings(), {"on": True, "token": self.TOKEN, "second_hand": True}
+		)
+		self.assertEqual(frappe.db.get_value("Item", self.plain, merchant_feed_rules.ITEM_EXCLUDED), 1)
+
+	def test_a_shop_never_switched_over_is_left_to_its_switch_over(self):
+		self.set_old_feed(on=1, token=self.TOKEN)
+		with patch.object(old_addresses, "get_recorded", return_value=None):
+			copy_the_google_feed_of_the_webshop.execute()
+
+		self.assertFalse(merchant_feed_rules.get_settings()["on"])
+
+	def test_an_item_the_old_shop_kept_out_stays_out_on_the_item_itself(self):
+		other = self.make_priced_plain_item()
+		self.publish(other)
+		frappe.db.set_value("Website Item", {"item_code": self.plain}, "exclude_from_google_shopping", 1)
+
+		report = self.run_migration("products")
+
+		excluded = merchant_feed_rules.ITEM_EXCLUDED
+		self.assertEqual(frappe.db.get_value("Item", self.plain, excluded), 1)
+		self.assertFalse(frappe.db.get_value("Item", other, excluded))
+		self.assertEqual(report["products"]["kept_out_of_google"], 1)
+
+	def test_a_tick_taken_away_on_the_website_item_leaves_the_item_too(self):
+		frappe.db.set_value("Website Item", {"item_code": self.plain}, "exclude_from_google_shopping", 1)
+		self.run_migration("products")
+		frappe.db.set_value("Website Item", {"item_code": self.plain}, "exclude_from_google_shopping", 0)
+
+		self.run_migration("products")
+
+		self.assertFalse(frappe.db.get_value("Item", self.plain, merchant_feed_rules.ITEM_EXCLUDED))
 
 
 class TestProducts(MigrationCase):
@@ -972,8 +1119,7 @@ class TestRedirects(MigrationCase):
 			frappe.get_doc({"doctype": "Brand", "brand": "Zz Café & Co"}).insert(ignore_permissions=True)
 		frappe.db.set_value("Item", self.plain, "brand", "Zz Café & Co")
 
-		with patch.object(migration, "is_webshop_feed_on", return_value=False):
-			self.migrate()
+		self.migrate()
 
 		self.assertEqual(old_addresses.get_recorded("all-products"), "/products")
 		self.assertEqual(old_addresses.get_recorded("feeds/google.xml"), "/feeds/google-merchant.xml")

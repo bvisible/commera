@@ -99,5 +99,11 @@ commera.patches.grant_commera_admin_shop_owner_actions
 commera.patches.set_cart_shop
 # //// Neoffice — a migrated shop promised a return period no request was held to
 commera.patches.set_return_period
+# //// Neoffice — a shop already switched over: the old shop's other pages (search, thank-you, gift cards…) lead to what replaced them
+commera.patches.record_the_retired_pages_of_the_old_shop
+# //// Neoffice — a shop already switched over: the product entries of its site menus name the product's page, no longer a Website Item
+commera.patches.convert_the_product_entries_of_the_site_menus
+# //// Neoffice — a shop already switched over: the Google feed keeps its state and token, the excluded items stay out (Commera's own fields)
+commera.patches.copy_the_google_feed_of_the_webshop
 # //// Neoffice — from which sum a delivery is free is said by the delivery rules alone
 commera.patches.drop_free_delivery_amount

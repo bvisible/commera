@@ -13,7 +13,7 @@ from frappe import _
 from frappe.utils import cint, cstr, flt, now, strip_html
 from frappe.website.utils import cleanup_page_name
 
-from commera import guest_gates, old_addresses  # //// Neoffice
+from commera import guest_gates, merchant_feed_rules, old_addresses  # //// Neoffice
 from commera.api.admin.imports import publish_drafts
 from commera.commera_b2b import terms  # //// Neoffice
 from commera.commera_ecommerce.doctype.bulk_publish_variants.bulk_publish_variants import publish_variants
@@ -28,6 +28,9 @@ from commera.core import (
 	COD_PAYMENT_MODE,  # //// Neoffice — upstream's commera.api.payments no longer re-exports it
 )
 from commera.erpnext_import import check_import_settings, import_items, plan_products
+from commera.localization.languages import (
+	StorefrontLanguages,  # //// Neoffice — the feeds of the other languages
+)
 from commera.order_access import NOT_A_PLACEHOLDER
 from commera.orders.status import get_fulfilment_status  # //// Neoffice — moved out of commera.utils upstream
 from commera.product_collections import COLLECTIONS_FIELD, add_category_collection, add_collection_products
@@ -116,7 +119,13 @@ WEBSHOP_FIELDS = (
 	"route",
 )
 # Where the journal keeps the old values of each doctype it changes.
-OLD_VALUES = {PAGE: "fields", "Item": "items", IMAGE: "image_alts", "Website Item": "website_items"}
+OLD_VALUES = {
+	PAGE: "fields",
+	"Item": "items",
+	IMAGE: "image_alts",
+	"Website Item": "website_items",
+	"Site Menu": "menu_entries",  # //// Neoffice — a product entry of a menu changes its value, undone with the rest
+}
 CHILD_TABLES = {
 	"videos": "Website Item Video",
 	"tabs": "Website Item Tabbed Section",
@@ -291,6 +300,8 @@ def run_settings(journal, included, left_out) -> dict:
 		done.update(points)
 	if shown := stock_display.copy_stock_display(journal, webshop):
 		clear_theme_cache()
+	# //// Neoffice — the Google feed keeps its state, its token and its address
+	done.update(copy_google_feed_settings(journal))
 	frappe.clear_document_cache("Commera Settings", "Commera Settings")
 	terms.forget_the_pages()  # //// Neoffice — the menus of the kept pages link the terms, or not
 	return {
@@ -464,6 +475,41 @@ def copy_analytics(journal: dict) -> dict:
 	return done
 
 
+def copy_google_feed_settings(journal: dict) -> dict:
+	"""The feed's switch, token and second-hand choice go to Commera, so Google keeps reading the same address. What Commera
+	already holds is never changed; the token never enters the journal or the report."""
+	rules = merchant_feed_rules
+	if not frappe.db.exists("DocType", "Webshop Settings") or not rules.has_field(rules.SETTINGS, rules.ON):
+		return {}
+	meta = frappe.get_meta("Webshop Settings")
+	if not meta.has_field("enable_google_feed"):
+		return {}
+	held = frappe.db.get_singles_dict(rules.SETTINGS)
+	old = {
+		name: frappe.db.get_single_value("Webshop Settings", name)
+		for name in OLD_FEED_FIELDS
+		if meta.has_field(name)
+	}
+	saved, done = journal.get("google_feed") or {}, {}
+	if cint(old.get("enable_google_feed")) and not cint(held.get(rules.ON)):
+		saved.setdefault(rules.ON, None)
+		frappe.db.set_single_value(rules.SETTINGS, rules.ON, 1)
+		done[rules.ON] = 1
+	if cstr(old.get("google_feed_token")).strip() and not held.get(rules.TOKEN):
+		saved["token"] = True
+		rules.store_token(old["google_feed_token"])
+		done[rules.TOKEN] = "copied"
+	# The old shop sent second-hand units unless told not to; Commera does the same until it is told.
+	second_hand = old.get("google_feed_include_second_hand")
+	if second_hand is not None and not cint(second_hand) and held.get(rules.SECOND_HAND) is None:
+		saved.setdefault(rules.SECOND_HAND, None)
+		frappe.db.set_single_value(rules.SETTINGS, rules.SECOND_HAND, 0)
+		done[rules.SECOND_HAND] = 0
+	if saved:
+		journal["google_feed"] = saved
+	return done
+
+
 def copy_gift_card_settings(journal: dict, webshop: dict) -> dict:
 	"""The old shop's gift card (item, amounts, validity, e-mail), where Commera has no card item yet."""
 	settings = frappe.get_doc(CARD_SETTINGS)
@@ -592,6 +638,7 @@ def copy_loyalty_settings(journal: dict, webshop: dict) -> dict:
 	return {"loyalty_points": program}
 
 
+OLD_FEED_FIELDS = ("enable_google_feed", "google_feed_token", "google_feed_include_second_hand")
 # //// Neoffice — the old shop's switches that say « no » by default: carried only where the merchant saved them.
 SAVED_ONLY = (
 	"show_price",
@@ -696,11 +743,13 @@ def run_products(journal, included, left_out) -> dict:
 			add_missing_sizes(journal, included)
 	pruned = prune_sizes(journal, included)
 	flagged = flag_price_on_request(journal, included)
+	kept_out = copy_google_exclusions(journal, included)  # //// Neoffice
 	return {
 		"imported": count_new(journal, "products", CONFIGURATOR),
 		"pages": count_new(journal, "products", PAGE),
 		"pruned_sizes": pruned,
 		"price_on_request": flagged,
+		"kept_out_of_google": kept_out,
 		"page_data": journal.pop("page_data", {}),
 		"left_out": left_out,
 	}
@@ -815,6 +864,20 @@ def flag_price_on_request(journal: dict, included: list[dict]) -> int:
 	return count
 
 
+def copy_google_exclusions(journal: dict, included: list[dict]) -> int:
+	"""An item the old shop kept out of Google Shopping stays out: the tick moves to the Item, which outlives the webshop.
+	The products migrated follow their Website Item, ticked or not; the others are only ticked."""
+	rules = merchant_feed_rules
+	if not (rules.has_field("Item", rules.ITEM_EXCLUDED) and rules.has_field("Website Item", rules.EXCLUDED)):
+		return 0
+	ticked = set(frappe.get_all("Website Item", filters={rules.EXCLUDED: 1}, pluck="item_code"))
+	followed = {row.item_code for group in included for row in group["website_rows"]}
+	return sum(
+		set_value(journal, "Item", code, rules.ITEM_EXCLUDED, int(code in ticked))
+		for code in followed | ticked
+	)
+
+
 def run_categories(journal, included, left_out) -> dict:
 	groups = get_shop_item_groups()
 	extras = get_extra_groups(included)
@@ -830,7 +893,46 @@ def run_categories(journal, included, left_out) -> dict:
 		shop_collections = add_shop_collections(journal, included, {group.name for group in groups})
 		entries = build_menu(groups, collections)
 		mark_categories(journal, groups, collections)
-	return {"collections": len(collections) + shop_collections, "menu_entries": entries}
+	# //// Neoffice — the menus of the site that open a product name its page here, not a Website Item
+	return {
+		"collections": len(collections) + shop_collections,
+		"menu_entries": entries,
+		"menu_products": convert_menu_products(journal),
+	}
+
+
+def convert_menu_products(journal: dict) -> int:
+	"""A product entry of a site menu named a Website Item; here it names the product's page. Done twice, it changes nothing."""
+	if not (frappe.db.exists("DocType", "Site Menu") and frappe.db.exists("DocType", "Website Item")):
+		return 0
+	entries = frappe.get_all(
+		"Site Menu",
+		filters={"link_type": "product", "link_value": ["is", "set"]},
+		fields=["name", "link_value"],
+	)
+	known = set(
+		frappe.get_all(
+			CONFIGURATOR, filters={"name": ["in", [entry.link_value for entry in entries]]}, pluck="name"
+		)
+	)
+	converted = 0
+	for entry in entries:
+		if entry.link_value not in known and (configurator := get_menu_configurator(entry.link_value)):
+			converted += set_value(journal, "Site Menu", entry.name, "link_value", configurator)
+	if converted:
+		from commera.commera_ecommerce.doctype.commera_menu.menu_links import clear_menu_tree_cache
+
+		clear_menu_tree_cache()
+	return converted
+
+
+def get_menu_configurator(website_item: str) -> str | None:
+	"""The page of a Website Item's product: its own item's, or the one its variants hang from."""
+	item = frappe.db.get_value("Website Item", website_item, "item_code")
+	for code in (item, item and frappe.db.get_value("Item", item, "variant_of")):
+		if code and (configurator := frappe.db.get_value(CONFIGURATOR, {"item_template": code})):
+			return configurator
+	return None
 
 
 def add_shop_collections(journal: dict, included: list[dict], category_titles: set) -> int:
@@ -1626,28 +1728,22 @@ def run_redirects(journal, included, left_out) -> dict:
 		if frappe.flags.get(FOLLOW_FLAG):
 			return {"products": redirect_products(journal, codes)}
 		return {
-			"pages": sum(old_addresses.remember(old, new) for old, new in get_page_redirects().items()),
+			"pages": record_page_redirects(),
 			"products": redirect_products(journal, codes),
 			"categories": redirect_categories(),
 			"brands": redirect_brands(),
 		}
 
 
-def is_webshop_feed_on() -> bool:
-	"""The webshop's own Google feed reads the Website Items, and the merchant registered its address."""
-	if not frappe.db.exists("DocType", "Webshop Settings"):
-		return False
-	if not frappe.get_meta("Webshop Settings").has_field("enable_google_feed"):
-		return False
-	return bool(frappe.db.get_single_value("Webshop Settings", "enable_google_feed"))
+def record_page_redirects() -> int:
+	"""Each page of the old shop leads to what replaced it; how many were recorded."""
+	return sum(old_addresses.remember(old, new) for old, new in get_page_redirects().items())
 
 
 def get_page_redirects() -> dict[str, str]:
 	"""The webshop's own pages, and what Commera serves instead."""
-	feed = {} if is_webshop_feed_on() else {old_addresses.OLD_FEED: old_addresses.NEW_FEED}
 	return {
 		old_addresses.OLD_LISTING: "/products",
-		**feed,
 		"all-item-groups": "/products",
 		"shop-by-category": CATEGORIES_URL,
 		"wishlist": "/account/wishlist",
@@ -1655,7 +1751,54 @@ def get_page_redirects() -> dict[str, str]:
 		"addresses": "/account/address",
 		"my-addresses": "/account/address",
 		"my_addresses": "/account/address",
+		**get_retired_page_redirects(),
 	}
+
+
+# //// Neoffice — the old shop's other pages: each leads to its equivalent, or to the nearest page the shop has.
+# //// `terms-and-conditions` is not here: the shop answers it with a page of its own (the sales terms).
+def get_retired_page_redirects() -> dict[str, str]:
+	"""Search, order confirmation, B2B checkout, gift cards, points, reviews, the three reseller pages and the feeds."""
+	return {
+		**get_old_feed_redirects(),
+		old_addresses.OLD_SEARCH: "/products",
+		old_addresses.OLD_THANK_YOU: "/account/orders",
+		"checkout-b2b": "/cart/checkout",
+		"gift-cards": "/account/gift-cards",
+		"loyalty-points": "/account/loyalty-points",
+		old_addresses.OLD_REVIEWS: "/products",
+		# no reseller catalogue, brand or integration here yet: the buyer's account home is the nearest page that every
+		# account has (the API access page answers 404 to a buyer without the right). They move when those pages exist.
+		**dict.fromkeys(("my-brand", "my-catalogues", "my-integration"), "/account"),
+	}
+
+
+# //// Neoffice — the feed Google Merchant Center was given leads to Commera's, whether the webshop's was on or not: the
+# //// merchant registered its address, and the webshop's feed goes with the webshop. The token travels with it.
+def get_old_feed_redirects() -> dict[str, str]:
+	"""feeds/google.xml, and the feed the old shop wrote for each additional language of the storefront."""
+	feeds = {old_addresses.OLD_FEED: old_addresses.NEW_FEED}
+	for language in StorefrontLanguages.load().published[1:]:
+		feeds[f"{old_addresses.OLD_FEED_PREFIX}{language.code}.xml"] = (
+			f"/{language.code.lower()}{old_addresses.NEW_FEED}"
+		)
+	# The webshop wrote one feed per language of the website profiles, which Commera does not list.
+	for code in get_profile_languages():
+		feeds.setdefault(f"{old_addresses.OLD_FEED_PREFIX}{code}.xml", f"/{code}{old_addresses.NEW_FEED}")
+	return feeds
+
+
+def get_profile_languages() -> list[str]:
+	"""The additional languages of the site's website profiles (the Neoffice theme), none without the theme."""
+	if not frappe.db.table_exists("Site Language"):
+		return []
+	return frappe.get_all(
+		"Site Language",
+		filters={"parenttype": "Website Profile", "enabled": 1},
+		pluck="language",
+		distinct=True,
+		order_by="language",
+	)
 
 
 def redirect_products(journal: dict, product_codes=None) -> int:
@@ -1774,6 +1917,13 @@ def undo_settings(journal: dict) -> dict:
 	):  # //// Neoffice — the measurement id copied from the site
 		frappe.db.set_single_value(ANALYTICS_SETTINGS, analytics)
 		frappe.clear_document_cache(ANALYTICS_SETTINGS, ANALYTICS_SETTINGS)
+	# //// Neoffice — the feed's settings copied from the webshop
+	if feed := journal.pop("google_feed", None):
+		for fieldname, old in feed.items():
+			if fieldname == "token":
+				merchant_feed_rules.store_token("")
+			else:
+				frappe.db.set_single_value("Commera Settings", fieldname, old)
 	if card_settings := journal.pop("gift_card_settings", None):
 		frappe.db.set_single_value(CARD_SETTINGS, card_settings)
 		frappe.clear_document_cache(CARD_SETTINGS, CARD_SETTINGS)

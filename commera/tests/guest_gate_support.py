@@ -3,11 +3,12 @@
 (the cart's switch in the webshop's settings), and the three identities a rule is proved with."""
 
 import re
+from unittest.mock import patch
 
 import frappe
 from frappe.core.doctype.user_permission.test_user_permission import create_user
 
-from commera import guest_gates
+from commera import guest_gates, merchant_feed_rules
 from commera.roles import COMMERA_ADMIN
 from commera.storefront_cache import bump_epochs
 from commera.tests import webshop_stand_ins
@@ -18,6 +19,8 @@ CUSTOMER = "gate-customer@example.com"
 STAFF = "gate-staff@example.com"
 VISITOR = "Guest"
 IDENTITIES = (VISITOR, CUSTOMER, STAFF)
+# The feed as a merchant who turned it on, with no token, has it (merchant_feed_rules.get_settings).
+OPEN_FEED = {"on": True, "token": "", "second_hand": True}
 PRODUCT = "Style Attribute Variant"
 # Who the merchant shows prices to (guest_gates.PRICES_OPTIONS).
 EVERYONE, SIGNED_IN, NOBODY = (
@@ -79,6 +82,10 @@ class GateCase(IsolatedOnboarding):
 		self.addCleanup(guest_gates.reset)
 		self.addCleanup(bump_epochs, *DOMAINS, immediate=True)
 		guest_gates.reset()
+		# //// Neoffice — the feed answers whatever the merchant's Google settings say: these tests prove the visitor rules
+		feed_settings = patch.object(merchant_feed_rules, "get_settings", return_value=OPEN_FEED)
+		feed_settings.start()
+		self.addCleanup(feed_settings.stop)
 		create_user(STAFF, COMMERA_ADMIN)
 		create_user(CUSTOMER, "Customer")
 		frappe.db.set_value("User", CUSTOMER, "user_type", "Website User")

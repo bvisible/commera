@@ -79,6 +79,7 @@ STAND_INS = {
 			("item_condition", "Data", None),
 			("condition_grade", "Data", None),
 			("is_gift_card", "Check", None),
+			("exclude_from_google_shopping", "Check", None),
 			("ranking", "Int", None),
 			("seo_title", "Data", None),
 			("seo_description", "Small Text", None),
@@ -183,6 +184,9 @@ STAND_INS = {
 			("show_loyalty_points_for_guests", "Check", None),
 			("number_of_valid_months", "Int", None),
 			("gift_card_notification", "Link", "Notification"),
+			("enable_google_feed", "Check", None),
+			("google_feed_token", "Data", None),
+			("google_feed_include_second_hand", "Check", None),
 			("payment_methods", "Table", "Webshop Payment Method"),
 			# //// Neoffice — what the migration reads of the old shop's rules (migration.get_shop_rules)
 			("enable_guest_cart", "Check", None),

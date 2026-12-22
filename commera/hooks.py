@@ -32,6 +32,8 @@ shop_categories_changed = ["commera.storefront_cache.bump_catalog_and_shop"]
 # website_path_resolver here: Frappe keeps only the last app's, so ours would replace Builder's.
 before_request = [
 	"commera.item_price_guard.install_guard",
+	# //// Neoffice — the webshop's feed renderer answers its own addresses before ours: a recorded one is answered by the feed first
+	"commera.old_addresses.serve_the_old_feeds",
 	# //// Neoffice — the website's own search lists the categories of a shop closed to visitors (storefront_access.py)
 	"commera.storefront_access.install_site_search_guard",
 	"commera.localization.routing.localize_request",
@@ -1442,6 +1444,8 @@ neoffice_document_settings_sections = ["commera.neoffice_settings.document_setti
 site_menu_link_types = ["commera.site_menu_links.kinds"]
 # //// Neoffice — where the shop shows a menu of the site, said in the site editor's list of menus.
 site_menu_places = ["commera.site_menu_links.shop_places"]
+# //// Neoffice — the products the newsletter studio of the theme offers, where the webshop's table has none here.
+newsletter_product_rows = ["commera.newsletter_products.get_rows"]
 # //// Neoffice — the shop's administrator may use the site editor (builder.site_editor.permissions): they already
 # //// edit the shop's menus.
 site_editor_roles = ["Commera Admin"]

@@ -1,6 +1,6 @@
 # //// Neoffice — added file (no upstream equivalent): an address the shop used to serve leads to what replaced it.
-"""Bookmarks and Google keep the webshop's addresses: each one recorded in `Commera Old Address` answers
-301 with what Commera shows there. Nothing redirects until the migration, or a renamed page, records it."""
+"""Each webshop address recorded in `Commera Old Address` answers 301 with what Commera shows there; a Google feed answers
+the feed itself, at the address Google was given. Nothing moves until the migration, or a renamed page, records it."""
 
 from urllib.parse import parse_qs, urlencode
 
@@ -14,7 +14,13 @@ from commera.localization.resolver import strip_language_prefix
 DOCTYPE = "Commera Old Address"
 OLD_FEED = "feeds/google.xml"
 NEW_FEED = "/feeds/google-merchant.xml"
+# //// Neoffice — the old shop also wrote a feed for each additional language: feeds/google-fr.xml
+OLD_FEED_PREFIX = "feeds/google-"
 OLD_LISTING = "all-products"
+# //// Neoffice — the old shop's other pages, and the address of what replaced each
+OLD_SEARCH = "product_search"
+OLD_THANK_YOU = "thank-you"
+OLD_REVIEWS = "customer-reviews"
 LISTING = "products"
 PRODUCT_PREFIX = "products/"
 OLD_BRANDS = "brands/"
@@ -104,15 +110,25 @@ def find(path: str, query: str, get_target=None) -> str | None:
 	# `get_target` lets a caller that asks for many addresses (a sitemap) read the table once.
 	if not (target := (get_target or get_recorded)(path)):
 		return None
-	if path == OLD_LISTING:
+	if path in (OLD_LISTING, OLD_SEARCH):
 		return listing_address(parse_qs(query))
+	# //// Neoffice — the order a payment came back for, and the product a list of reviews was about
+	if path == OLD_THANK_YOU:
+		return confirmation_address(target, parse_qs(query))
+	if path == OLD_REVIEWS:
+		return reviews_address(target, parse_qs(query))
 	# The feed's token travels in the query: Frappe's own redirects would drop it.
-	return f"{target}?{query}" if path == OLD_FEED and query else target
+	return f"{target}?{query}" if is_old_feed(path) and query else target
+
+
+def is_old_feed(path: str) -> bool:
+	return path == OLD_FEED or path.startswith(OLD_FEED_PREFIX)
 
 
 def listing_address(query: dict) -> str:
 	wanted = {}
-	if search := query.get("search"):
+	# //// Neoffice — the search page of the old shop named the words `q` too
+	if search := query.get("search") or query.get("q"):
 		wanted["search"] = search[0]
 	try:
 		brands = frappe.parse_json(query.get("field_filters", ["{}"])[0]).get("brand")
@@ -121,6 +137,54 @@ def listing_address(query: dict) -> str:
 	if isinstance(brands, list) and brands:
 		wanted["brands"] = ",".join(str(brand) for brand in brands)
 	return "/products?" + urlencode(wanted) if wanted else "/products"
+
+
+def confirmation_address(target: str, query: dict) -> str:
+	"""A payment came back to `/thank-you?sales_order=…`: the same order, on the shop's confirmation page."""
+	if not (order := query.get("sales_order")):
+		return target
+	return f"/account/orders/confirmation?{urlencode({'order_id': order[0]})}"
+
+
+def reviews_address(target: str, query: dict) -> str:
+	"""`/customer-reviews?web_item=…` listed the reviews of one product: they sit on its page now."""
+	item = (query.get("web_item") or [""])[0]
+	if not (item and frappe.db.exists("DocType", "Website Item")):
+		return target
+	route = frappe.db.get_value("Website Item", item, "route")
+	return (route and get_recorded(route)) or target
+
+
+def serve_the_old_feeds():
+	"""before_request hook. The webshop's feed renderer answers its own addresses before ours (a 404 for any token but
+	its own), and Merchant Center is not told to follow a redirect: a recorded feed address is answered by the feed itself."""
+	request = getattr(frappe.local, "request", None)
+	if not request or "/feeds/google" not in request.path or request.method not in ("GET", "HEAD"):
+		return
+	path = normalize(request.path)
+	if is_old_feed(path) and path != normalize(NEW_FEED):
+		if not (target := get_recorded(path)):
+			return
+		path = normalize(target.split("?")[0])
+	language, _separator, rest = path.partition("/")
+	if rest == normalize(NEW_FEED) and speak_profile_language(language):
+		path = rest
+	from commera.localization.routing import set_request_path
+
+	# The query, token included, stays on the request: only the page that answers changes.
+	set_request_path(request, f"/{path}")
+
+
+def speak_profile_language(code: str) -> bool:
+	"""Whether `code` is a language of the website profile: the theme reads none before `/feeds`, so the feed is given
+	it here, as the theme gives it to a page."""
+	from commera import merchant_feed_languages
+
+	if code not in merchant_feed_languages.get_languages():
+		return False
+	frappe.local.content_language = frappe.local.lang = code
+	frappe.local.language_prefix = f"/{code}"
+	return True
 
 
 class OldAddressRenderer:

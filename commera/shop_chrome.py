@@ -34,6 +34,9 @@ def get_bridge(shop_page: bool = False) -> dict:
 		"orders_url": url("/account/orders"),
 		"wishlist_url": url("/account/wishlist"),
 		"head_html": head_html,
+		# //// Neoffice — where the catalogue is listed: the Builder's menus, links and Nora aim here, not at /all-products.
+		# //// The bare path: a menu or a page stores it, so it carries no language prefix.
+		"catalogue_url": "/products",
 		# //// Neoffice — the cart methods refuse this reader (guest_gates.py): the bar does not ask for its count.
 		"cart_closed": guest_gates.is_quote_mode()
 		or guest_gates.hides_prices()

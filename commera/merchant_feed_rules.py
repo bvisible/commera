@@ -1,0 +1,135 @@
+# //// Neoffice — added file (no upstream equivalent): what the old shop's Google Shopping tab decided, kept by Commera.
+"""What the webshop's Google tab decided, kept where the shop lives: the feed's switch, token and second-hand choice in
+Commera Settings, the items kept out on the Item, the groups kept out and their category on the Item Group."""
+
+import hmac
+
+import frappe
+from frappe.utils import cint, create_batch, cstr, flt, get_url
+from frappe.utils.password import get_decrypted_password, remove_encrypted_password, set_encrypted_password
+
+from commera.utils import IN_CLAUSE_CHUNK_SIZE
+
+SETTINGS = "Commera Settings"
+ON = "custom_google_feed_on"
+TOKEN = "custom_google_feed_token"
+SECOND_HAND = "custom_google_feed_second_hand"
+# An item kept out is ticked on the Item itself: the webshop's table of items goes with the webshop.
+ITEM_EXCLUDED = "custom_exclude_from_google_shopping"
+# The webshop's own names on the Item Group, so a migrated site keeps what it ticked and wrote there.
+EXCLUDED = "exclude_from_google_shopping"
+CATEGORY = "google_product_category"
+# The units Google reads, and the names Item.weight_uom may give them.
+WEIGHT_UNITS = {"kg": "kg", "g": "g", "gram": "g", "kilogram": "kg", "lb": "lb", "oz": "oz"}
+
+
+def get_settings() -> dict:
+	"""The three settings of the feed. A shop that never set them has its feed off, and sends second-hand units."""
+	values = frappe.db.get_singles_dict(SETTINGS)
+	second_hand = values.get(SECOND_HAND)
+	return {
+		"on": bool(cint(values.get(ON))),
+		# The field holds only stars: the token itself is read, and written, as a password.
+		"token": get_token() if values.get(TOKEN) else "",
+		"second_hand": True if second_hand is None else bool(cint(second_hand)),
+	}
+
+
+def get_token() -> str:
+	return cstr(get_decrypted_password(SETTINGS, SETTINGS, TOKEN, raise_exception=False)).strip()
+
+
+def store_token(token: str):
+	"""Keep the token as the form of a password field does: encrypted, and the field itself only stars."""
+	if token := cstr(token).strip():
+		set_encrypted_password(SETTINGS, SETTINGS, token, TOKEN)
+		frappe.db.set_single_value(SETTINGS, TOKEN, "*" * len(token))
+	else:
+		remove_encrypted_password(SETTINGS, SETTINGS, TOKEN)
+		frappe.db.set_single_value(SETTINGS, TOKEN, "")
+
+
+def is_served(token) -> bool:
+	"""Whether the feed answers a request that sent `token`: switched on, and with the token it was given."""
+	settings = get_settings()
+	if not settings["on"]:
+		return False
+	return not settings["token"] or hmac.compare_digest(cstr(token).encode(), settings["token"].encode())
+
+
+def is_open() -> bool:
+	"""Whether the feed answers anyone who asks at its plain address: llms.txt names it only then."""
+	return is_served("")
+
+
+def sends_second_hand() -> bool:
+	return get_settings()["second_hand"]
+
+
+def get_address(language: str | None = None) -> str:
+	"""The address to give Google Merchant Center, with the token when the feed asks for one. A language of the website
+	profile has its own, under its prefix."""
+	address = get_url(f"{'/' + language if language else ''}/feeds/google-merchant.xml")
+	token = get_settings()["token"]
+	return f"{address}?token={token}" if token else address
+
+
+def has_field(doctype: str, fieldname: str) -> bool:
+	return bool(frappe.db.exists("DocType", doctype)) and frappe.get_meta(doctype).has_field(fieldname)
+
+
+def get_excluded_items(item_codes) -> set[str]:
+	"""The items the merchant ticked "Exclude from Google Shopping"."""
+	codes = [code for code in item_codes if code]
+	if not codes or not has_field("Item", ITEM_EXCLUDED):
+		return set()
+	found = set()
+	for chunk in create_batch(codes, IN_CLAUSE_CHUNK_SIZE):
+		found.update(frappe.get_all("Item", filters={"name": ("in", chunk), ITEM_EXCLUDED: 1}, pluck="name"))
+	return found
+
+
+def get_excluded_groups() -> set[str]:
+	"""The item groups kept out, with every group below them: a tick on the parent covers its subtree."""
+	if not has_field("Item Group", EXCLUDED):
+		return set()
+	groups = set()
+	for root in frappe.get_all("Item Group", filters={EXCLUDED: 1}, fields=["lft", "rgt"]):
+		groups.update(
+			frappe.get_all(
+				"Item Group", filters={"lft": (">=", root.lft), "rgt": ("<=", root.rgt)}, pluck="name"
+			)
+		)
+	return groups
+
+
+def get_category(item_group: str | None) -> str:
+	"""The Google product category of the group, or of its nearest ancestor that has one."""
+	if not item_group or not has_field("Item Group", CATEGORY):
+		return ""
+	if not (bounds := frappe.db.get_value("Item Group", item_group, ["lft", "rgt"], as_dict=True)):
+		return ""
+	rows = frappe.get_all(
+		"Item Group",
+		filters={"lft": ("<=", bounds.lft), "rgt": (">=", bounds.rgt), CATEGORY: ("is", "set")},
+		fields=[CATEGORY],
+		order_by="lft desc",
+		limit=1,
+	)
+	return cstr(rows[0][CATEGORY]).strip() if rows else ""
+
+
+def format_weight(weight, unit) -> str | None:
+	"""`0.5 kg` as Google reads it, or None for no weight or a unit Google does not know."""
+	unit = WEIGHT_UNITS.get(cstr(unit).strip().lower())
+	return f"{flt(weight, 3):g} {unit}" if flt(weight) > 0 and unit else None
+
+
+def get_cache_part() -> list:
+	"""What a cached build stands on besides the catalogue: a tick on a group or a category changes no product."""
+	categories = []
+	if has_field("Item Group", CATEGORY):
+		categories = frappe.get_all(
+			"Item Group", filters={CATEGORY: ("is", "set")}, fields=["name", CATEGORY], as_list=True
+		)
+	return [sends_second_hand(), sorted(get_excluded_groups()), sorted(map(list, categories))]
