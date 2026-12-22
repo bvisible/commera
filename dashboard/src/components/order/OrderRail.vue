@@ -82,7 +82,8 @@ function copyFullAddress() {
           :aria-expanded="showBreakdown"
           @click="showBreakdown = !showBreakdown"
         >
-          {{ __('Breakdown') }}<span :class="showBreakdown ? 'lucide-chevron-up' : 'lucide-chevron-down'" class="size-3.5" aria-hidden="true" />
+          <!-- //// Neoffice — the context: alone, the word is another app's. -->
+          {{ __('Breakdown', null, 'The amounts of an order') }}<span :class="showBreakdown ? 'lucide-chevron-up' : 'lucide-chevron-down'" class="size-3.5" aria-hidden="true" />
         </button>
       </div>
       <p

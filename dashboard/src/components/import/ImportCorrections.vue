@@ -79,7 +79,8 @@ function download() {
       <TextInput v-model="prices[row.row]" type="number" :aria-label="__('Price for row {0}', [row.row])" :placeholder="__('Enter price')" :disabled="importBusy" />
     </div>
     <div v-if="missing.length || invalidPrices.length" class="flex justify-end gap-2">
-      <Button v-if="dirty" :label="__('Revert')" :disabled="importBusy" @click="clearEdits" />
+      <!-- //// Neoffice — the context: alone, the word is another app's. -->
+      <Button v-if="dirty" :label="__('Revert', null, 'Put back what was there')" :disabled="importBusy" @click="clearEdits" />
       <Button variant="solid" :label="__('Check corrections')" :disabled="!dirty" :loading="importBusy" @click="apply" />
     </div>
     <NewCollectionDialog v-model:open="adding" @created="created" />

@@ -27,7 +27,8 @@ const isTestMode = computed(() => isLive.value && props.card.test_mode)
       <div class="flex items-center gap-2">
         <p class="truncate text-base text-ink-gray-8">{{ card.label }}</p>
         <Badge v-if="isTestMode" :label="__('Test mode')" theme="amber" variant="subtle" />
-        <Badge v-else-if="isLive" :label="__('Live')" theme="green" variant="subtle" />
+        <!-- //// Neoffice — the context: alone, the word is another app's. -->
+        <Badge v-else-if="isLive" :label="__('Live', null, 'A payment or delivery service, out of its test mode')" theme="green" variant="subtle" />
         <Badge v-else-if="needsKeys" :label="__('Keys missing')" theme="amber" variant="subtle" />
         <!-- The app behind this provider is not installed on the site, so there is
              nothing to configure and the row says so rather than offering keys. -->

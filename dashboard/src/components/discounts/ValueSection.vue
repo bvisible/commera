@@ -23,7 +23,8 @@ const tierValueLabel = computed(() => (discount.value.value_type === 'Percentage
 
 const VALUE_TYPES = [
   { label: __('Percentage'), value: 'Percentage' },
-  { label: __('Fixed amount'), value: 'Fixed Amount' },
+  //// Neoffice — the context: alone, the word is another app's.
+  { label: __('Fixed amount', null, 'A discount'), value: 'Fixed Amount' },
 ]
 
 function addTier() {

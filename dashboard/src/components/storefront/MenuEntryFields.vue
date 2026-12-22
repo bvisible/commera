@@ -90,9 +90,10 @@ const notPublishedNotice = computed(() => {
 
 <template>
   <div class="space-y-4">
+    <!-- //// Neoffice — the context: alone, the word is another app's. -->
     <FormControl
       v-model="form.label"
-      :label="__('Label')"
+      :label="__('Label', null, 'The words of a menu entry')"
       :placeholder="__('e.g. Summer sale')"
       :error="labelError"
       required

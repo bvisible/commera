@@ -149,9 +149,10 @@ async function save() {
             :placeholder="__('Your own van, or a local courier')"
             :description="__('Shown on the order, not at checkout.')"
           />
+          <!-- //// Neoffice — the context: alone, the word is another app's. -->
           <FormControl
             v-model="values.delivery_time"
-            :label="__('Delivery time')"
+            :label="__('Delivery time', null, 'How long a delivery takes')"
             :placeholder="__('1–2 days')"
             :description="__('Shown beside the price at checkout.')"
           />
@@ -182,7 +183,8 @@ async function save() {
             required
             :description="__('The courier id the provider quotes and books.')"
           />
-          <FormControl v-model="values.markup_percent" type="number" :label="__('Markup')">
+          <!-- //// Neoffice — the context: alone, the word is another app's. -->
+          <FormControl v-model="values.markup_percent" type="number" :label="__('Markup', null, 'What the shop adds to a price')">
             <template #suffix><span class="text-sm text-ink-gray-5">%</span></template>
           </FormControl>
           <FormControl v-model="values.handling_fee" type="number" :label="__('Handling')">

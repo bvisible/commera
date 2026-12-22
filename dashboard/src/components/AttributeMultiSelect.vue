@@ -155,7 +155,8 @@ onScopeDispose(() => document.removeEventListener('keydown', addOnEnter, true))
           :label="__('Add “{0}”', [query.trim()])"
           @click="addTypedValue"
         />
-        <Button v-else variant="ghost" size="sm" :label="__('Clear')" @click="clear" />
+        <!-- //// Neoffice — the context: alone, the word is another app's. -->
+        <Button v-else variant="ghost" size="sm" :label="__('Clear', null, 'A selection')" @click="clear" />
       </div>
     </template>
   </MultiSelect>

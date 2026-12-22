@@ -84,7 +84,8 @@ const severalStocks = computed(() => Boolean(list.request.data?.several_stocks))
 const columns = computed(() => [
   { key: 'product', label: __('Product'), width: { base: 'minmax(0,1fr)', sm: 'minmax(14rem,1fr)' }, sortKey: 'product' },
   { key: 'sku', label: __('SKU'), width: '10rem', hideBelow: 'lg', sortKey: 'sku' },
-  { key: 'committed', label: __('Committed'), width: '6.5rem', hideBelow: 'sm', align: 'end', sortKey: 'committed' },
+  //// Neoffice — the context: alone, the word is another app's.
+  { key: 'committed', label: __('Committed', null, 'Stock kept for orders'), width: '6.5rem', hideBelow: 'sm', align: 'end', sortKey: 'committed' },
   { key: 'available', label: __('Available'), width: '6.5rem', hideBelow: 'sm', align: 'end', sortKey: 'available' },
   { key: 'stock', label: __('On hand'), width: { base: 'auto', sm: '7rem' }, align: 'end', sortKey: 'stock' },
   //// Neoffice — at the supplier, on order, sellable online (the French header fits in 9rem); they hide below lg.

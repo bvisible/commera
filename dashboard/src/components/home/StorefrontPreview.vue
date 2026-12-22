@@ -84,8 +84,9 @@ watch(
       >
         <span :key="live ? 'live' : 'private'" class="flex items-center gap-1.5">
           <span v-if="live" class="size-2 rounded-full bg-surface-green-7" />
+          <!-- //// Neoffice — the context: alone, the word is another app's. -->
           <span v-else class="lucide-lock size-3" aria-hidden="true" />
-          {{ live ? __('Live') : __('Private') }}
+          {{ live ? __('Live', null, 'Shown in the shop') : __('Private') }}
         </span>
       </Transition>
     </div>

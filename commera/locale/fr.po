@@ -29758,3 +29758,97 @@ msgstr "Annoncer dès quel montant la livraison est offerte, aussi dans le panie
 msgctxt "Cart line"
 msgid "Remove"
 msgstr "Retirer"
+
+#: dashboard/src/pages/analytics/Storefront.vue
+msgid "Storefront sessions"
+msgstr "Sessions de la vitrine"
+
+#: dashboard/src/components/order/OrderRail.vue
+msgctxt "The amounts of an order"
+msgid "Breakdown"
+msgstr "Détail des montants"
+
+#: dashboard/src/pages/Inventory.vue
+msgctxt "Stock kept for orders"
+msgid "Committed"
+msgstr "Réservé"
+
+#: dashboard/src/components/VariantEditor.vue
+msgctxt "A selection"
+msgid "Clear"
+msgstr "Effacer"
+
+#: dashboard/src/components/settings/DeliveryOptionConfig.vue
+msgctxt "How long a delivery takes"
+msgid "Delivery time"
+msgstr "Délai de livraison"
+
+#: dashboard/src/components/settings/DeliveryOptionConfig.vue
+msgctxt "What the shop adds to a price"
+msgid "Markup"
+msgstr "Majoration"
+
+#: dashboard/src/components/discounts/ValueSection.vue
+msgctxt "A discount"
+msgid "Fixed amount"
+msgstr "Montant fixe"
+
+#: dashboard/src/components/order/PackageCard.vue
+msgctxt "A parcel"
+msgid "Track"
+msgstr "Suivre le colis"
+
+#: dashboard/src/components/customer/customerView.js
+msgctxt "A customer who no longer orders"
+msgid "Lapsed"
+msgstr "Inactif"
+
+#: dashboard/src/pages/storefront/NavigationMenu.vue
+msgctxt "Shown in the shop"
+msgid "Live"
+msgstr "En ligne"
+
+#: dashboard/src/components/settings/IntegrationCard.vue
+msgctxt "A payment or delivery service, out of its test mode"
+msgid "Live"
+msgstr "Mode réel"
+
+#: dashboard/src/components/storefront/MenuEntryFields.vue
+msgctxt "The words of a menu entry"
+msgid "Label"
+msgstr "Texte affiché"
+
+#: dashboard/src/components/SwatchPicker.vue
+msgctxt "A colour without a pattern"
+msgid "Solid"
+msgstr "Uni"
+
+#: dashboard/src/components/order/LabelDialog.vue
+msgctxt "What a parcel holds"
+msgid "Contents"
+msgstr "Contenu"
+
+#: dashboard/src/components/settings/CheckoutSettings.vue
+msgctxt "Who receives an e-mail"
+msgid "Send to"
+msgstr "Destinataire"
+
+#: dashboard/src/components/import/ImportCorrections.vue
+msgctxt "Put back what was there"
+msgid "Revert"
+msgstr "Annuler les modifications"
+
+#: dashboard/src/components/onboarding/steps/StepStore.vue
+msgctxt "A field"
+msgid "Optional"
+msgstr "Facultatif"
+
+#: dashboard/src/components/order/fulfilmentView.js
+msgctxt "A parcel"
+msgid "Returned"
+msgstr "Retourné"
+
+#: dashboard/src/data/format.js
+msgctxt "An order"
+msgid "Unfulfilled"
+msgstr "À expédier"

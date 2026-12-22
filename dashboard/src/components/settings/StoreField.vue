@@ -25,7 +25,8 @@ defineEmits(['edit', 'commit', 'revert'])
     <div :id="'hint-' + field" role="status" class="text-sm text-ink-gray-6">
       <div v-if="feedback?.error" class="mt-1 flex items-center gap-2 text-ink-red-4">
         {{ feedback.error }}
-        <Button :label="__('Revert')" @click="$emit('revert')" />
+        <!-- //// Neoffice — the context: alone, the word is another app's. -->
+        <Button :label="__('Revert', null, 'Put back what was there')" @click="$emit('revert')" />
       </div>
       <span v-else>{{ feedback?.status }}</span>
     </div>

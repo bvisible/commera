@@ -17,7 +17,8 @@ export const ORDER_STATUS_META = {
   fulfilled: { label: () => __('Shipped'), theme: 'gray' },
   delivered: { label: () => __('Delivered'), theme: 'green' },
   cancelled: { label: () => __('Cancelled'), theme: 'red' },
-  returned: { label: () => __('Returned'), theme: 'gray' },
+  //// Neoffice — the context: alone, the word is another app's.
+  returned: { label: () => __('Returned', null, 'A parcel'), theme: 'gray' },
 }
 
 export const HOLD_REASONS = [

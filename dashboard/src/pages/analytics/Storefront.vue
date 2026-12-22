@@ -69,7 +69,8 @@ const stats = computed(() => {
   const stat = report.value?.stats ?? {}
   return [
     {
-      label: __('Sessions'),
+      //// Neoffice — the bare word « Sessions » is another app's in the shared catalogue: here it read « Occupations ».
+      label: __('Storefront sessions'),
       value: count(stat.sessions?.value),
       delta: countDeltaLabel(stat.sessions),
       up: (stat.sessions?.value ?? 0) >= (stat.sessions?.previous ?? 0),

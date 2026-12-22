@@ -6095,3 +6095,22 @@ Calculated at checkout,يُحسب عند إتمام الطلب
 Taxes calculated at checkout.,تُحسب الضرائب عند إتمام الطلب.
 "Say from which sum delivery is free, in the cart too",عرض الحد الأدنى للمبلغ الذي يصبح عنده التوصيل مجانياً، وفي سلة التسوق أيضاً
 Remove,إزالة,Cart line
+Storefront sessions,جلسات واجهة المتجر,
+Breakdown,التفاصيل,The amounts of an order
+Committed,المحجوز,Stock kept for orders
+Clear,مسح,A selection
+Delivery time,مدة التوصيل,How long a delivery takes
+Markup,هامش إضافي,What the shop adds to a price
+Fixed amount,مبلغ ثابت,A discount
+Track,تتبّع,A parcel
+Lapsed,منقطع,A customer who no longer orders
+Live,مُفعّل,Shown in the shop
+Live,الإنتاج,"A payment or delivery service, out of its test mode"
+Label,التسمية,The words of a menu entry
+Solid,لون سادة,A colour without a pattern
+Contents,المحتويات,What a parcel holds
+Send to,الإرسال إلى,Who receives an e-mail
+Revert,تراجع,Put back what was there
+Optional,اختياري,A field
+Returned,مُرجع,A parcel
+Unfulfilled,لم يُجهَّز,An order
