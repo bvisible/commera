@@ -16,7 +16,10 @@ from frappe.query_builder import DocType
 from frappe.utils import cstr, flt, get_fullname
 from frappe.utils.nestedset import get_root_of
 
-from commera import shop  # //// Neoffice — several shops (shop.py)
+from commera import (  # //// Neoffice — several shops (shop.py), the language of a customer
+	customer_language,
+	shop,
+)
 from commera.guest import get_guest_cart_name, is_guest, validate_guest_checkout_enabled
 from commera.localization import street  # //// Neoffice — the Swiss address (street.py)
 from commera.naming import TRANSACTION_SERIES  # //// Neoffice — the series of a cart
@@ -314,6 +317,7 @@ def create_party(
 	# //// Neoffice — upstream's flag stays: the theme requires an email on a new customer and waits for this flag,
 	# //// because the contact that carries the email is written right after, as the ERP's own shop code does.
 	customer.flags.ignore_mandatory = True
+	customer_language.stamp(customer)  # //// Neoffice — the language of the page they sign up or order from
 	customer.insert(ignore_permissions=True, set_name=get_unreserved_customer_name(customer_name))
 	if portal_user:
 		add_portal_user_after_linking_contacts(customer, portal_user)

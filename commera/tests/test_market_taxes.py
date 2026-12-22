@@ -13,6 +13,7 @@ from commera.localization import pin_localization, resolve
 from commera.localization.market_setup import validate_markets_for_store
 from commera.localization.markets import StorefrontMarkets
 from commera.tests.test_admin_orders import ensure_fiscal_year
+from commera.tests.test_localization import use_storefront_languages  # //// Neoffice
 from commera.tests.test_market_cart import MarketCartTestCase
 from commera.tests.test_market_orders import use_company_warehouse
 from commera.tests.test_store_demo import get_test_company
@@ -531,6 +532,17 @@ class TestMarketOrderRecords(MarketTaxTestCase):
 		quotation = generate_quotation_for_cart({})
 
 		self.assertEqual((quotation.commera_market, quotation.language), ("primary", "en"))
+
+	# //// Neoffice — the language the shopper bought in is on the quotation, so the order prints in it
+	def test_the_quotation_records_the_language_of_the_page_it_was_made_on(self):
+		use_storefront_languages(self, "en", published=("en", "de"))
+		self.sign_in_shopper()
+		self.add(self.item_code)
+
+		with pin_localization(resolve("/de/")[0]):
+			quotation = generate_quotation_for_cart({})
+
+		self.assertEqual(quotation.language, "de")
 
 	def pay(self, quotation):
 		quotation = frappe.get_doc("Quotation", quotation.name)

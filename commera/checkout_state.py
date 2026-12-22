@@ -9,7 +9,7 @@ from frappe import _
 from frappe.utils import getdate
 from frappe.utils.data import cint, flt, fmt_money, sha256_hash
 
-from commera import telemetry
+from commera import customer_language, telemetry  # //// Neoffice — see get_quotation_for_cart
 from commera.analytics.events import set_attribution_fields
 from commera.cart_charges import (
 	clear_delivery_option,
@@ -336,6 +336,9 @@ def get_quotation_for_cart(
 		"Commera Settings", "Commera Settings", "ecommerce_warehouse"
 	)
 	apply_market(unsaved_quotation_doc, prices)
+	customer_language.fill(
+		unsaved_quotation_doc
+	)  # //// Neoffice — a customer with no language gets the page's
 	set_attribution_fields(unsaved_quotation_doc)
 	unsaved_quotation_doc.items = []
 	for item in cart["items"]:

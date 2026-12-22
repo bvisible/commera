@@ -1,0 +1,119 @@
+# //// Neoffice — added file (no upstream equivalent): a customer who orders from a page speaks that page's language.
+from unittest.mock import patch
+
+import frappe
+from frappe.tests import IntegrationTestCase
+from frappe.utils import set_request
+
+from commera import customer_language
+from commera.core import create_party
+from commera.localization.routing import localize_request
+from commera.tests.test_localization import use_storefront_languages
+
+EMAIL = "zz-r2-language@example.com"
+
+
+class TestTheLanguageOfACustomer(IntegrationTestCase):
+	def setUp(self):
+		super().setUp()
+		self.addCleanup(frappe.db.rollback)
+		self.addCleanup(setattr, frappe.local, "form_dict", frappe._dict())
+		use_storefront_languages(self, "en", published=("en", "de"))
+
+	def ask_in(self, path, **form):
+		"""A request of the shop for `path`, as the before_request hook sees it."""
+		set_request(method="GET", path=path)
+		frappe.local.form_dict = frappe._dict(form)
+		localize_request()
+
+	def make_customer(self, language=None):
+		customer = frappe.get_doc(
+			{
+				"doctype": "Customer",
+				"customer_name": f"ZZ R2 Lang {frappe.generate_hash(length=6)}",
+				"customer_group": frappe.db.get_value("Customer Group", {"is_group": 0}),
+				"territory": frappe.db.get_value("Territory", {"is_group": 0}),
+				"language": language,
+			}
+		)
+		name = customer.insert(ignore_permissions=True).name
+		# A new customer is born with the site's default language: an old one may have none.
+		frappe.db.set_value("Customer", name, "language", language)
+		return name
+
+	def quotation_of(self, customer):
+		return frappe.new_doc("Quotation").update({"quotation_to": "Customer", "party_name": customer})
+
+	def test_a_page_asks_in_its_prefix_language_or_the_shops_own(self):
+		self.ask_in("/de/cart")
+		self.assertEqual(customer_language.get_request_language(), "de")
+
+		self.ask_in("/cart")
+		self.assertEqual(customer_language.get_request_language(), "en")
+
+	def test_a_call_asks_in_its_own_language_or_in_none(self):
+		set_request(method="POST", path="/api/method/commera.api.cart.update_variant")
+		frappe.local.form_dict = frappe._dict(_lang="de")
+		self.assertEqual(customer_language.get_request_language(), "de")
+
+		frappe.local.form_dict = frappe._dict()
+		self.assertIsNone(customer_language.get_request_language(), "a call that says nothing writes nothing")
+
+		frappe.local.form_dict = frappe._dict(_lang="zz")
+		self.assertIsNone(customer_language.get_request_language())
+
+	def test_a_customer_made_from_a_german_page_speaks_german(self):
+		self.ask_in("/de/cart")
+
+		customer, _contact = create_party(EMAIL, "ZZ R2 Lang Maker")
+
+		self.assertEqual(frappe.db.get_value("Customer", customer.name, "language"), "de")
+
+	def test_a_customer_made_by_a_request_that_says_nothing_keeps_the_sites_default(self):
+		set_request(method="POST", path="/api/method/commera.api.payments.confirm_payment")
+		frappe.local.form_dict = frappe._dict()
+
+		customer, _contact = create_party(EMAIL, "ZZ R2 Lang Silent")
+
+		self.assertEqual(
+			frappe.db.get_value("Customer", customer.name, "language") or None,
+			frappe.new_doc("Customer").language or None,
+		)
+
+	def test_a_language_of_the_website_profile_is_the_customers(self):
+		self.ask_in("/cart")
+		with patch("commera.localization.theme_content.get_language", return_value="de"):
+			self.assertEqual(customer_language.get_request_language(), "de")
+
+	def test_a_customer_with_none_gets_the_language_of_the_page_they_order_from(self):
+		customer = self.make_customer()
+		self.ask_in("/de/cart")
+
+		customer_language.fill(self.quotation_of(customer))
+
+		self.assertEqual(frappe.db.get_value("Customer", customer, "language"), "de")
+
+	def test_a_language_a_customer_has_is_never_overwritten(self):
+		customer = self.make_customer("fr")
+		self.ask_in("/de/cart")
+
+		customer_language.fill(self.quotation_of(customer))
+
+		self.assertEqual(frappe.db.get_value("Customer", customer, "language"), "fr")
+
+	def test_a_quotation_for_a_lead_or_with_no_party_is_left_alone(self):
+		self.ask_in("/de/cart")
+
+		customer_language.fill(
+			frappe.new_doc("Quotation").update({"quotation_to": "Lead", "party_name": "X"})
+		)
+		customer_language.fill(frappe.new_doc("Quotation"))
+
+	def test_a_language_the_site_cannot_print_in_is_not_written(self):
+		customer = self.make_customer()
+		self.ask_in("/de/cart")
+
+		with patch.object(customer_language, "get_request_language", return_value="zz"):
+			customer_language.fill(self.quotation_of(customer))
+
+		self.assertFalse(frappe.db.get_value("Customer", customer, "language"))
