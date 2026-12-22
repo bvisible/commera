@@ -5895,3 +5895,74 @@ Cost price cannot be below zero.,لا يمكن أن يكون سعر الشراء
 Another theme is built on {0}. Delete that one first.,سمة أخرى مبنية على {0}. احذف تلك أولًا.
 Delete {0},حذف {0}
 The theme and its pages in Frappe Builder are deleted for good. Shoppers do not see it: it is not live.,تُحذف السمة وصفحاتها في Frappe Builder نهائيًا. لا يراها العملاء لأنها غير مفعّلة.
+Reserved for professionals,مخصص للمنشآت
+The catalogue can be seen without an account. Prices and ordering need an approved account.,يمكن تصفح الكتالوج دون حساب. تتطلب الأسعار والطلب حسابًا معتمدًا.
+The catalogue can be seen without an account. Ordering needs an approved account.,يمكن تصفح الكتالوج دون حساب. يتطلب الطلب حسابًا معتمدًا.
+Email address,البريد الإلكتروني,Pro account
+you@company.ch,you@company.ch
+No account yet?,ليس لديك حساب بعد؟
+We check every request before opening the access.,نتحقق من كل طلب قبل فتح الوصول.
+Request a pro account,اطلب حساب منشأة
+What you want to do,ما الذي تريد القيام به؟
+Update the prices and the stock of our site.,تحديث الأسعار والمخزون في موقعنا.
+Expected volume,الحجم المتوقع
+a few hundred a day,بضع مئات يوميًا
+I also want to send orders,أريد أيضًا إرسال الطلبات
+Request access,اطلب الوصول
+Your last request was not accepted. You can ask again.,لم يُقبل طلبك الأخير. يمكنك أن تطلب مجددًا.
+Your software can read our catalogue at your prices.,يمكن لبرنامجك قراءة كتالوجنا بأسعارك.
+Your request of {0} is with the shop.,طلبك بتاريخ {0} لدى المتجر.
+You get an e-mail as soon as it has answered.,ستتلقى رسالة بريد إلكتروني حالما يرد المتجر.
+The shop suspended your access. The calls of your key are refused.,علّق المتجر وصولك. تُرفض استدعاءات مفتاحك.
+Get in touch with the shop to restore it.,تواصل مع المتجر لاستعادته.
+Write to the shop,راسل المتجر
+The shop opened the access for you. Your key is still to be created.,فتح المتجر الوصول لك. ما زال عليك إنشاء مفتاحك.
+It is shown once. Get ready to store it somewhere safe.,يُعرض مرة واحدة. جهّز مكانًا آمنًا لحفظه.
+Create my key,أنشئ مفتاحي
+Your key,مفتاحك
+Starts with,يبدأ بـ,API key
+Created on,أُنشئ في,API key
+Replace the key,استبدل المفتاح
+Delete the key,احذف المفتاح
+The old key stops working at once. Make a new one?,يتوقف المفتاح القديم عن العمل فورًا. أتريد إنشاء مفتاح جديد؟
+Make a new key,أنشئ مفتاحًا جديدًا
+"Your software stops reading at once, and the key cannot be brought back. Delete it?",يتوقف برنامجك عن القراءة فورًا، ولا يمكن استرجاع المفتاح. أتريد حذفه؟
+"Yes, delete the key",نعم، احذف المفتاح
+What your key allows,ما يتيحه مفتاحك
+To get started,للبدء
+Copied.,تم النسخ.
+Example: read the products,مثال: قراءة المنتجات
+YOUR_KEY,YOUR_KEY
+Full documentation (OpenAPI),التوثيق الكامل (OpenAPI)
+Copy your key now,انسخ مفتاحك الآن
+"It is shown once and kept nowhere. If you lose it, make another one.",يُعرض مرة واحدة ولا يُحفظ في أي مكان. إذا فقدته، فأنشئ مفتاحًا آخر.
+Your API key,مفتاح API الخاص بك
+Key copied.,تم نسخ المفتاح.
+I have stored it somewhere safe.,حفظته في مكان آمن.
+Not accepted,غير مقبول
+"Read the catalogue, with your prices",قراءة الكتالوج بأسعارك
+"Read the stock, in quantities",قراءة المخزون بالكميات
+"Read the stock, in or out",قراءة المخزون: متوفر أو نفد
+Read your orders,قراءة طلباتك
+Send orders: they are confirmed at once,إرسال الطلبات: تُؤكَّد فورًا
+Send orders: the shop confirms them,إرسال الطلبات: يؤكدها المتجر
+No call yet,لا يوجد استدعاء بعد
+"{0} calls a minute, {1} a day.",{0} استدعاءً في الدقيقة، و{1} في اليوم.
+"Your software reads our catalogue and sends your orders, at your prices.",يقرأ برنامجك كتالوجنا ويرسل طلباتك بأسعارك.
+"Your software reads our catalogue, at your prices.",يقرأ برنامجك كتالوجنا بأسعارك.
+The commercial register completes the address.,يُكمل السجل التجاري العنوان.
+Company name,اسم الشركة
+VAT number,الرقم الضريبي,Pro account
+Website,الموقع الإلكتروني,Pro account
+Last name,اسم العائلة,Pro account
+Postcode,الرمز البريدي,Pro account
+Town,المدينة,Pro account
+Message,الرسالة
+Send my request,أرسل طلبي
+"Thank you, your request is sent",شكرًا، تم إرسال طلبك
+We write to,سنكتب إلى
+as soon as the shop has answered.,حالما يرد المتجر.
+Request received on,تم استلام الطلب في
+The shop checks it,يراجعه المتجر
+You get an e-mail to open your account,ستتلقى رسالة بريد إلكتروني لفتح حسابك
+Back to the catalogue,العودة إلى الكتالوج
