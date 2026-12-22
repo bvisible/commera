@@ -90,8 +90,8 @@
 		<div class="grid grid-cols-1 gap-4">
 			{% call card(_("Your key")) %}
 			<dl class="text-md">
-				{% call row(_("Starts with")) %}<span class="font-mono tracking-normal" dir="ltr">{{ api.key_start }}</span>{% endcall %}
-				{% call row(_("Created on")) %}{{ api.key_created }}{% endcall %}
+				{% call row(_("Starts with", context="API key")) %}<span class="font-mono tracking-normal" dir="ltr">{{ api.key_start }}</span>{% endcall %}
+				{% call row(_("Created on", context="API key")) %}{{ api.key_created }}{% endcall %}
 				{% call row(_("Last call")) %}{{ api.last_call }}{% endcall %}
 			</dl>
 			<p x-cloak x-show="error" x-text="error" class="mt-2 text-base text-ink-red-7" role="alert"></p>

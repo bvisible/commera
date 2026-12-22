@@ -34,8 +34,8 @@
 					</ul>
 				</div>
 				<div class="grid gap-4 sm:grid-cols-2">
-					{{ text_field("tax_id", _("VAT number")) }}
-					{{ text_field("website", _("Website"), type="url", autocomplete="url") }}
+					{{ text_field("tax_id", _("VAT number", context="Pro account")) }}
+					{{ text_field("website", _("Website", context="Pro account"), type="url", autocomplete="url") }}
 				</div>
 				<div class="grid gap-4 sm:grid-cols-2">
 					{{ text_field("first_name", _("First name"), required=True, autocomplete="given-name") }}
@@ -54,7 +54,7 @@
 						<span class="field-label">{{ _("Postcode", context="Pro account") }}{{ required_mark() }}</span>
 						<input type="text" name="pincode" x-model="form.pincode" @change="fill_town()" required autocomplete="postal-code" inputmode="numeric" class="field mt-2 max-sm:text-[16px]">
 					</label>
-					{{ text_field("city", _("Town"), required=True, autocomplete="address-level2") }}
+					{{ text_field("city", _("Town", context="Pro account"), required=True, autocomplete="address-level2") }}
 				</div>
 				<label class="block">
 					<span class="field-label">{{ _("Country") }}{{ required_mark() }}</span>

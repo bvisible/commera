@@ -29184,6 +29184,7 @@ msgid "Create my key"
 msgstr "Crea la mia chiave"
 
 #: commera/themes/commera_standard/pages/account/api_access.html:94
+msgctxt "API key"
 msgid "Created on"
 msgstr "Creata il"
 
@@ -29335,6 +29336,7 @@ msgid "Something went wrong. Please try again."
 msgstr "Si è verificato un problema. Riprovi, per favore."
 
 #: commera/themes/commera_standard/pages/account/api_access.html:93
+msgctxt "API key"
 msgid "Starts with"
 msgstr "Inizia con"
 
@@ -29431,6 +29433,7 @@ msgid "Too many requests today. Try again tomorrow."
 msgstr "Oggi sono arrivate troppe richieste. Riprovi domani."
 
 #: commera/themes/commera_standard/pages/b2b/request.html:59
+msgctxt "Pro account"
 msgid "Town"
 msgstr "Città"
 
@@ -29439,6 +29442,7 @@ msgid "Update the prices and the stock of our site."
 msgstr "Aggiornare i prezzi e la disponibilità del nostro sito."
 
 #: commera/themes/commera_standard/pages/b2b/request.html:39
+msgctxt "Pro account"
 msgid "VAT number"
 msgstr "Partita IVA"
 
@@ -29451,6 +29455,7 @@ msgid "We write to"
 msgstr "Scriviamo a"
 
 #: commera/themes/commera_standard/pages/b2b/request.html:40
+msgctxt "Pro account"
 msgid "Website"
 msgstr "Sito web"
 
