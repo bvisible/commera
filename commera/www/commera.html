@@ -6,8 +6,9 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0, interactive-widget=resizes-content" />
     <!-- --surface-base as hex: a meta tag cannot read a variable. -->
-    <meta name="theme-color" media="(prefers-color-scheme: light)" content="#ffffff" />
-    <meta name="theme-color" media="(prefers-color-scheme: dark)" content="#171717" />
+    <!-- //// Neoffice — the canvas is the design system's paper (light) and espresso (dark), see src/neoffice/design-system.css. -->
+    <meta name="theme-color" media="(prefers-color-scheme: light)" content="#fffdf8" />
+    <meta name="theme-color" media="(prefers-color-scheme: dark)" content="#141414" />
     <link rel="icon" type="image/svg+xml" href="/assets/commera/commera/assets/commera-BBq66n5F.svg" />
     <!-- Paths under public/: Vite serves them from the base, so they resolve to /assets/commera/commera/ once built.
          The manifest is what lets Chrome offer Install instead of only a shortcut. -->
@@ -24,7 +25,8 @@
          The stamp below mirrors frappe-ui's useColorScheme exactly — the same `theme` key and
          the same `data-theme` attribute — so the pre-mount paint and the mounted app agree,
          and `prefers-color-scheme` only decides a first-ever visit. -->
-    <style>html{--lightningcss-light:initial;--lightningcss-dark: ;color-scheme:light;background-color:oklch(100% 0 0)}@media (prefers-color-scheme:dark){html:not([data-theme=light]){--lightningcss-light: ;--lightningcss-dark:initial;color-scheme:dark;background-color:oklch(20.5% 0 0)}}html[data-theme=light]{--lightningcss-light:initial;--lightningcss-dark: ;color-scheme:light;background-color:oklch(100% 0 0)}html[data-theme=dark]{--lightningcss-light: ;--lightningcss-dark:initial;color-scheme:dark;background-color:oklch(20.5% 0 0)}</style>
+    <!-- //// Neoffice — the pre-mount paint takes the design system's paper and espresso (was frappe-ui's white and grey). -->
+    <style>html{--lightningcss-light:initial;--lightningcss-dark: ;color-scheme:light;background-color:#fffdf8}@media (prefers-color-scheme:dark){html:not([data-theme=light]){--lightningcss-light: ;--lightningcss-dark:initial;color-scheme:dark;background-color:#141414}}html[data-theme=light]{--lightningcss-light:initial;--lightningcss-dark: ;color-scheme:light;background-color:#fffdf8}html[data-theme=dark]{--lightningcss-light: ;--lightningcss-dark:initial;color-scheme:dark;background-color:#141414}</style>
     <script>
       try {
         var storedColorScheme = localStorage.getItem('theme')
@@ -37,7 +39,7 @@
       // An explicit choice pins both tags to its colour; frappe-ui's switch flips `data-theme`.
       function syncThemeColor() {
         var scheme = document.documentElement.getAttribute('data-theme')
-        var colours = { light: '#ffffff', dark: '#171717' }
+        var colours = { light: '#fffdf8', dark: '#141414' } //// Neoffice — paper and espresso
         document.querySelectorAll('meta[name="theme-color"]').forEach(function (tag) {
           var own = tag.media.indexOf('dark') === -1 ? colours.light : colours.dark
           tag.content = colours[scheme] || own
@@ -50,13 +52,13 @@
     <script type="importmap">{
   "imports": {
     "vue": "/assets/commera/commera/assets/runtime-vue-Ceq5XsQy.js",
-    "frappe-ui": "/assets/commera/commera/assets/runtime-frappe-ui-DuwbAA0O.js",
+    "frappe-ui": "/assets/commera/commera/assets/runtime-frappe-ui-BtlkVBnR.js",
     "frappe-ui/list": "/assets/commera/commera/assets/runtime-frappe-ui-list-CHuKcH6g.js",
     "frappe-ui/charts": "/assets/commera/commera/assets/runtime-frappe-ui-charts-B-x8569N.js",
-    "@commera/admin": "/assets/commera/commera/assets/runtime-commera-admin-B8TfxI-Q.js"
+    "@commera/admin": "/assets/commera/commera/assets/runtime-commera-admin-Ddn-xA4F.js"
   }
 }</script>
-    <script type="module" crossorigin src="/assets/commera/commera/assets/index-B1YRj8Lx.js"></script>
+    <script type="module" crossorigin src="/assets/commera/commera/assets/index-ClWTMveO.js"></script>
     <link rel="modulepreload" crossorigin href="/assets/commera/commera/assets/vue.runtime.esm-bundler-DfE959Yv.js">
     <link rel="modulepreload" crossorigin href="/assets/commera/commera/assets/translation-zg2KWzi5.js">
     <link rel="modulepreload" crossorigin href="/assets/commera/commera/assets/preload-helper-aSP7blmh.js">
