@@ -9,7 +9,7 @@ from unittest import mock
 import frappe
 from werkzeug.wrappers import Response
 
-from commera import account_menu, shop, shop_chrome
+from commera import account_menu, guest_gates, shop, shop_chrome
 from commera.api.admin import partner_api as merchant
 from commera.api.storefront import partner_api as customer_side
 from commera.b2b import visitor_request
@@ -465,6 +465,20 @@ class TestAVisitorAsksForAProAccount(AccountPagesCase):
 		self.assertIn("Request a pro account", html)
 		self.assertIn(url("/b2b/request"), html)
 		self.assertNotIn("Create an account", html)  # such a shop does not sign a visitor up
+
+	def test_a_shop_for_businesses_that_shows_no_price_promises_none_after_the_sign_in(self):
+		for shown, said in (
+			(guest_gates.PRICES_NOBODY, "This shop does not show its prices online."),
+			(guest_gates.PRICES_SIGNED_IN, "Prices and ordering need an approved account."),
+		):
+			with (
+				self.subTest(shown=shown),
+				mock.patch.object(shop, "is_business_only", return_value=True),
+				mock.patch.object(guest_gates, "get_prices_shown", return_value=shown),
+			):
+				_, html = self.visitor("account/login")
+				self.assertIn(said, html)
+				self.assertEqual("Prices and ordering" in html, shown == guest_gates.PRICES_SIGNED_IN)
 
 	def test_an_ordinary_shop_keeps_its_sign_up_and_shows_no_wall(self):
 		with mock.patch.object(shop, "is_business_only", return_value=False):

@@ -59,7 +59,22 @@ def kinds() -> dict:
 			"search": search_brands,
 			"doctype": "Brand",
 		},
+		"url": typed_address(),
 	}
+
+
+def typed_address() -> dict:
+	"""The Builder's own kind, but a link typed to the page of the terms of sale leaves the menu while the shop has
+	none: it would open a 404."""
+	from builder.site_menu import link_types
+
+	return {**link_types.builder_kinds()[link_types.URL], "resolve": live_addresses}
+
+
+def live_addresses(values: list) -> dict:
+	from commera.commera_b2b.terms import is_missing_terms_link
+
+	return {value: value for value in values if not is_missing_terms_link(value)}
 
 
 def forget_the_pages(*_args, **_kwargs):

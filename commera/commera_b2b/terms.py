@@ -1,12 +1,19 @@
 # //// Neoffice — added file (no upstream equivalent). The terms of sale the buyer accepts before paying.
 """Where the shop names terms of sale, no payment starts before the buyer accepted them; the order keeps them."""
 
+import re
+from html import unescape
+from urllib.parse import unquote, urlsplit
+
 import frappe
 from erpnext.setup.doctype.terms_and_conditions.terms_and_conditions import get_terms_and_conditions
 from frappe import _
 from frappe.rate_limiter import rate_limit
-from frappe.utils import cint, now_datetime
+from frappe.utils import cint, get_url, now_datetime, strip_html
+from frappe.website.page_renderers.document_page import DocumentPage
+from frappe.website.page_renderers.not_found_page import NotFoundPage
 from frappe.website.page_renderers.template_page import TemplatePage
+from frappe.website.path_resolver import resolve_from_map
 
 from commera.core import system_user_session
 
@@ -14,17 +21,50 @@ SETTING = "custom_checkout_terms"
 ACCEPTED_FIELD = "custom_terms_accepted_on"
 # The shop's own page of the terms the checkout makes a buyer accept (www/terms-and-conditions).
 PAGE = "/terms-and-conditions"
+ROUTE = PAGE.strip("/")
+# Its former French address: the theme leads it here, and the old shop's route rule sends the new one to it.
+OLD_ROUTE = "cgv"
+# A link to that page as a person types it in a menu: with or without a language, or by its former French address.
+TYPED_LINK = re.compile(r"/?([a-z]{2}(-[a-z]{2})?/)?(terms-and-conditions|cgv)(\.html|/)?", re.IGNORECASE)
+
+
+def get_terms_text(name: str | None) -> str:
+	"""The text of a record, empty where there is nothing to read: the desk's editor leaves tags in an emptied field."""
+	text = (name and frappe.db.get_value("Terms and Conditions", name, "terms")) or ""
+	return text if "<img" in text or unescape(strip_html(text)).strip() else ""
 
 
 def get_checkout_terms() -> str | None:
-	return frappe.db.get_single_value("Commera Settings", SETTING)
+	"""The record the checkout makes a buyer accept. One without a text is no terms of sale: there is nothing to
+	accept, the page answers 404 and nothing links it."""
+	name = frappe.db.get_single_value("Commera Settings", SETTING)
+	return name if get_terms_text(name) else None
+
+
+def get_checkout_terms_text() -> str:
+	"""Jinja, in the checkout: the text to accept, empty where the shop has none."""
+	return get_terms_text(get_checkout_terms())
 
 
 def get_site_sales_terms() -> dict:
-	"""Builder's `site_sales_terms` hook: the record the checkout makes a buyer accept, and its page. Without
-	terms it answers nothing, so the old shop's answer stays (the last app that answers wins there)."""
+	"""Builder's `site_sales_terms` hook: the record the checkout makes a buyer accept, and its page. A shop without
+	terms says so: an empty answer would leave the word to the old shop, whose page no longer answers."""
 	name = get_checkout_terms()
-	return {"name": name, "address": PAGE} if name else {}
+	return {"name": name, "address": PAGE if name else None}
+
+
+def get_site_page() -> str | None:
+	"""A page the merchant wrote on the site at the address, or at its former one: it answers while the shop has no
+	terms."""
+	filters = {"route": ("in", (ROUTE, OLD_ROUTE)), "published": 1}
+	pages = dict(frappe.get_all("Web Page", filters=filters, fields=["route", "name"], as_list=True))
+	return pages.get(ROUTE) or pages.get(OLD_ROUTE)
+
+
+def is_terms_page_asked(path: str) -> bool:
+	"""`path` is what the router made of the address: without its language, without .html, and through the route rule
+	of the old shop where it is installed. The address the browser asked for would let those through to its page."""
+	return path.strip("/") in (ROUTE, OLD_ROUTE)
 
 
 class SalesTermsPage:
@@ -35,13 +75,89 @@ class SalesTermsPage:
 		self.http_status_code = http_status_code
 
 	def can_render(self):
-		from commera.localization import get_request_path
-
-		asked = (get_request_path() or self.path).strip("/")
-		return asked == PAGE.strip("/") and bool(get_checkout_terms())
+		return is_terms_page_asked(self.path) and bool(get_checkout_terms() or get_site_page())
 
 	def render(self):
-		return TemplatePage(PAGE.strip("/"), self.http_status_code or 200).render()
+		if get_checkout_terms():
+			return TemplatePage(ROUTE, self.http_status_code or 200).render()
+		page = DocumentPage(ROUTE, self.http_status_code)
+		page.doctype, page.docname = "Web Page", get_site_page()
+		return page.render()
+
+
+class MissingSalesTermsPage(NotFoundPage):
+	"""Without terms the address answers 404: past this renderer the old shop would show the text of its own setting,
+	which no buyer accepts any more. Asked after SalesTermsPage."""
+
+	def __init__(self, path, http_status_code=None):
+		# Made for every page of the site: what the 404 needs is read only when it is drawn.
+		self.path = path
+
+	def can_render(self):
+		return is_terms_page_asked(self.path)
+
+	def render(self):
+		super().__init__(self.path)
+		return super().render()
+
+	def can_cache_404(self):
+		# The merchant may write the text at any time, and the address answers from then on.
+		return False
+
+
+def has_terms_page(route: str = ROUTE) -> bool:
+	"""Whether something answers at the address: the shop's terms, or a page of this site. The former address answers
+	by itself where the site editor drew a page there, and the address with it where the old shop's route rule leads
+	one to the other."""
+	if get_checkout_terms() or get_site_page():
+		return True
+	if not frappe.db.exists("DocType", "Builder Page"):
+		return False
+	from builder.builder.doctype.builder_page.builder_page import find_page_with_path
+
+	profile = getattr(frappe.local, "website_profile", None)
+	return any(find_page_with_path(path, profile) for path in {ROUTE, route, resolve_from_map(ROUTE)})
+
+
+def is_missing_terms_link(address: str | None) -> bool:
+	"""A link of a menu, typed by hand, to the page of the terms while nothing answers there."""
+	try:
+		parts = urlsplit((address or "").strip())
+	except ValueError:
+		return False
+	typed = TYPED_LINK.fullmatch(unquote(parts.path))
+	if parts.scheme not in ("", "http", "https") or not typed:
+		return False
+	request = getattr(frappe.local, "request", None)
+	if parts.netloc and parts.netloc not in (urlsplit(get_url()).netloc, request and request.host):
+		return False
+	return not has_terms_page(typed.group(3).lower())
+
+
+def forget_the_pages(doc=None, method=None):
+	"""The site and the shop keep the pages they draw for their visitors: the menus show or drop the link of the terms,
+	so they are drawn again when the shop's terms change, or a page of the site at their address."""
+	if doc is not None and not is_about_the_terms(doc, method):
+		return
+	from frappe.website.utils import clear_website_cache
+
+	from commera.storefront_cache import bump_shop
+
+	clear_website_cache()
+	frappe.db.after_commit.add(clear_website_cache)
+	bump_shop()
+
+
+def is_about_the_terms(doc, method: str | None = None) -> bool:
+	if doc.doctype == "Terms and Conditions":
+		return doc.name == frappe.db.get_single_value("Commera Settings", SETTING)
+	before = doc.get_doc_before_save()
+	routes = {(page.get("route") or "").strip("/") for page in (doc, before) if page}
+	if routes.isdisjoint((ROUTE, OLD_ROUTE)):
+		return False
+	# The site editor saves a draft at each pause of the hand: only a page that comes, goes or moves changes a menu.
+	saved = doc.doctype == "Builder Page" and before and method != "on_trash"
+	return not saved or any(doc.has_value_changed(field) for field in ("route", "published", "staging"))
 
 
 def require_accepted_terms(quotation):

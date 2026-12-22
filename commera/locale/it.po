@@ -30152,14 +30152,6 @@ msgid "Empty follows the Global Defaults."
 msgstr "Vuoto segue le impostazioni globali predefinite."
 
 #: commera/webshop_catalog/fields.py
-msgid "Free Delivery From"
-msgstr "Spedizione gratuita da"
-
-#: commera/webshop_catalog/fields.py
-msgid "Said on the product page. The delivery rates of the shop do the pricing."
-msgstr "Mostrato sulla pagina del prodotto. Le tariffe di spedizione del negozio determinano il prezzo."
-
-#: commera/webshop_catalog/fields.py
 msgid "Customer Group Of A New Customer"
 msgstr "Gruppo clienti di un nuovo cliente"
 
@@ -30170,6 +30162,14 @@ msgstr "Vuoto prende il gruppo delle impostazioni di vendita."
 #: commera/guest_gates.py
 msgid "This shop does not show its prices."
 msgstr "Questo negozio non mostra i suoi prezzi."
+
+#: commera/templates/storefront_private.html:43
+msgid "This shop does not show its prices online."
+msgstr "Questo negozio non mostra i suoi prezzi online."
+
+#: commera/templates/storefront_private.html:44
+msgid "Contact us for a price or an order."
+msgstr "Ci contatti per conoscere il prezzo o per effettuare un ordine."
 
 #: commera/api/admin/stock_sources.py
 msgid "Choose how a supplier purchase is made: a purchase order or a material request."

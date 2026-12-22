@@ -31460,14 +31460,6 @@ msgid "Empty follows the Global Defaults."
 msgstr ""
 
 #: commera/webshop_catalog/fields.py
-msgid "Free Delivery From"
-msgstr ""
-
-#: commera/webshop_catalog/fields.py
-msgid "Said on the product page. The delivery rates of the shop do the pricing."
-msgstr ""
-
-#: commera/webshop_catalog/fields.py
 msgid "Customer Group Of A New Customer"
 msgstr ""
 
@@ -31477,6 +31469,14 @@ msgstr ""
 
 #: commera/guest_gates.py
 msgid "This shop does not show its prices."
+msgstr ""
+
+#: commera/templates/storefront_private.html:43
+msgid "This shop does not show its prices online."
+msgstr ""
+
+#: commera/templates/storefront_private.html:44
+msgid "Contact us for a price or an order."
 msgstr ""
 
 #: commera/api/admin/stock_sources.py

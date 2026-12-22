@@ -179,6 +179,22 @@ def drop_dead_links(nodes):
 	kept = [node for node in nodes if node["href"] or node["link_type"] not in TARGET_LINK_TYPES]
 	for node in kept:
 		node["children"] = drop_dead_links(node["children"])
+	return drop_missing_terms_links(kept)
+
+
+# //// Neoffice — added function: the terms of sale have a page only while they have a text (commera_b2b/terms.py).
+def drop_missing_terms_links(nodes):
+	"""The menu without the links typed to a page of the terms that answers 404; one that heads entries stays, as
+	their heading."""
+	from commera.commera_b2b.terms import is_missing_terms_link
+
+	kept = []
+	for node in nodes:
+		if node["link_type"] == "URL" and is_missing_terms_link(node["url"]):
+			if not node["children"]:
+				continue
+			node["href"] = None
+		kept.append(node)
 	return kept
 
 

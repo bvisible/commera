@@ -259,6 +259,8 @@ class TestThePagePromisesWhatThisBuyerIsOffered(FreeOptionCase):
 			item.save(ignore_permissions=True)
 
 			self.assertEqual(free_delivery.get_tax_rate(self.item, company), 2.6)
+			# Without an item (the report of the switch), the shop's own rate.
+			self.assertEqual(free_delivery.get_tax_rate(None, company), 8.1)
 
 	def test_a_page_kept_for_visitors_is_drawn_again_when_an_option_changes(self):
 		service = frappe.get_doc("Shipping Service", self.make_free_option(100))

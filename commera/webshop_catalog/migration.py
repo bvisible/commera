@@ -7,6 +7,7 @@ import re
 import unicodedata
 from urllib.parse import quote, urlencode
 
+import erpnext
 import frappe
 from frappe import _
 from frappe.utils import cint, cstr, flt, now, strip_html
@@ -14,6 +15,7 @@ from frappe.website.utils import cleanup_page_name
 
 from commera import guest_gates, old_addresses  # //// Neoffice
 from commera.api.admin.imports import publish_drafts
+from commera.commera_b2b import terms  # //// Neoffice
 from commera.commera_ecommerce.doctype.bulk_publish_variants.bulk_publish_variants import publish_variants
 from commera.commera_ecommerce.doctype.commera_menu.commera_menu import (
 	create_entry,
@@ -32,10 +34,11 @@ from commera.product_collections import COLLECTIONS_FIELD, add_category_collecti
 from commera.sdk import STORE_ORDER_TYPE
 
 # //// Neoffice — the "shipping" step.
+from commera.shipping import free_delivery
 from commera.shipping.pricing import get_enabled_services
 from commera.shipping.rule_services import create_missing_rule_services, fill_empty_texts
 from commera.storefront_cache import bump_catalog, bump_theme
-from commera.utils import DEFAULT_PAGE_SIZE, PAGE_SIZE_OPTIONS
+from commera.utils import DEFAULT_PAGE_SIZE, PAGE_SIZE_OPTIONS, get_store_company
 
 # //// Neoffice — website_items: what a Website Item says on its own (fill_from_variants).
 from commera.webshop_catalog import (
@@ -289,6 +292,7 @@ def run_settings(journal, included, left_out) -> dict:
 	if shown := stock_display.copy_stock_display(journal, webshop):
 		clear_theme_cache()
 	frappe.clear_document_cache("Commera Settings", "Commera Settings")
+	terms.forget_the_pages()  # //// Neoffice — the menus of the kept pages link the terms, or not
 	return {
 		"set": done,
 		"theme": set_picture_settings(journal, webshop),
@@ -311,7 +315,6 @@ def get_shop_rules(webshop: dict) -> dict:
 		guest_gates.MAINTENANCE_MESSAGE: webshop.get("maintenance_message"),
 		guest_gates.MAINTENANCE_ENDS: webshop.get("maintenance_end_time"),
 		guest_gates.MAINTENANCE_TO_LOGIN: cint(webshop.get("redirect_to_login")),
-		"custom_free_shipping_from": flt(webshop.get("free_shipping_from")),
 		"custom_default_customer_group": webshop.get("default_customer_group"),
 		"custom_hide_currency_symbol": webshop.get("hide_currency_symbol_in_shop"),
 		"custom_default_sort": SORT_OPTIONS.get(webshop.get("default_product_sort")),
@@ -1778,6 +1781,7 @@ def undo_settings(journal: dict) -> dict:
 		frappe.db.set_single_value(POINTS_SETTINGS, points_settings)
 		frappe.clear_document_cache(POINTS_SETTINGS, POINTS_SETTINGS)
 	frappe.clear_document_cache("Commera Settings", "Commera Settings")
+	terms.forget_the_pages()  # //// Neoffice — see run_settings
 	return {"restored": sorted(journal.get("settings", {}))}
 
 
@@ -1874,7 +1878,23 @@ def run_shipping(journal, included, left_out) -> dict:
 	created = create_missing_rule_services()
 	journal.setdefault("shipping", {}).setdefault("created", []).extend(created)
 	# //// Neoffice — an option made before its rule's text was carried gets the text; it is not undone, it was empty.
-	return {"options": len(created), "texts": len(fill_empty_texts())}
+	report = {"options": len(created), "texts": len(fill_empty_texts())}
+	if promised := get_promise_no_rule_keeps(get_webshop_settings()):
+		report["not_carried"] = {"free_shipping_from": promised}
+	return report
+
+
+def get_promise_no_rule_keeps(webshop: dict) -> float | None:
+	"""The sum from which the old shop's pages said a delivery is free, when no delivery rule offered in the shop frees
+	one by then. The old shop only printed it; here the rules say it, so the merchant gives one of them that sum."""
+	# //// Neoffice — added function.
+	promised = flt(webshop.get("free_shipping_from"))
+	company = get_store_company()
+	if promised <= 0 or not company:
+		return None
+	# Both sums as a shopper reads them: a rule counts before tax, the shop's prices may hold it.
+	shown = free_delivery.get_product_threshold(None, erpnext.get_company_currency(company))
+	return None if shown and shown <= promised else promised
 
 
 def undo_shipping(journal: dict) -> dict:

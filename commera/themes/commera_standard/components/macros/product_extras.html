@@ -8,7 +8,6 @@
 {% if trust %}
 <ul class="mt-6 flex flex-col gap-2 text-p-md text-ink-gray-7">
 	{% if trust.delivery_delay %}<li class="flex items-center gap-2">{{ icon("truck", "size-4 shrink-0") }}<bdi>{{ _("Delivery: {0}").format(trust.delivery_delay) | e }}</bdi></li>{% endif %}
-	{% if trust.free_shipping %}<li class="flex items-center gap-2">{{ icon("truck", "size-4 shrink-0") }}<bdi>{{ _("Free delivery from {0}").format(trust.free_shipping) | e }}</bdi></li>{% endif %}
 	{% if trust.return_days %}<li class="flex items-center gap-2">{{ icon("rotate_ccw", "size-4 shrink-0") }}<bdi>{{ _("Returns within {0} days").format(trust.return_days) | e }}</bdi></li>{% endif %}
 	{% for item in trust.get("items") or [] %}<li class="flex items-center gap-2">{{ icon(item.icon, "size-4 shrink-0") }}<bdi>{{ item.label | e }}</bdi></li>{% endfor %}
 	{% if trust.note %}<li class="text-ink-gray-6"><bdi>{{ trust.note | e }}</bdi></li>{% endif %}

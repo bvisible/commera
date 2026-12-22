@@ -109,8 +109,9 @@ def get_step(currency: str) -> float:
 # The product page: no cart yet, the buyer and the item alone.
 
 
-def get_product_threshold(item_code: str, currency: str) -> float | None:
-	"""What the page of this item promises: "Free delivery from …", in the currency it shows."""
+def get_product_threshold(item_code: str | None, currency: str) -> float | None:
+	"""What the page of this item promises: "Free delivery from …", in the currency it shows. Without an item, what the
+	page of one that has no tax of its own does."""
 	company = get_store_company()
 	if not company:
 		return None
@@ -137,12 +138,12 @@ def get_buyer() -> frappe._dict:
 	return frappe._dict(quotation_to="Customer", party_name=customer.name) if customer else frappe._dict()
 
 
-def get_tax_rate(item_code: str, company: str) -> float | None:
+def get_tax_rate(item_code: str | None, company: str) -> float | None:
 	"""The percentage inside this item's price; None when the shop's tax cannot be told without an address."""
 	template = get_shown_template(company)
 	if not template:
 		return None
-	own_rates = get_own_rates(item_code, company)
+	own_rates = get_own_rates(item_code, company) if item_code else {}
 	rows = frappe.get_all(
 		"Sales Taxes and Charges",
 		filters={"parenttype": SALES_TEMPLATE, "parent": template, "charge_type": "On Net Total"},

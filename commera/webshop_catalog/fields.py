@@ -392,19 +392,11 @@ FIELDS = {
 				"description": "Empty follows the Global Defaults.",
 			},
 			{
-				"fieldname": "custom_free_shipping_from",
-				"fieldtype": "Currency",
-				"label": "Free Delivery From",
-				"insert_after": "custom_hide_currency_symbol",
-				"non_negative": 1,
-				"description": "Said on the product page. The delivery rates of the shop do the pricing.",
-			},
-			{
 				"fieldname": "custom_default_customer_group",
 				"fieldtype": "Link",
 				"label": "Customer Group Of A New Customer",
 				"options": "Customer Group",
-				"insert_after": "custom_free_shipping_from",
+				"insert_after": "custom_hide_currency_symbol",
 				"description": "Empty takes the group of the Selling Settings.",
 			},
 		]

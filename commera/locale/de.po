@@ -30070,14 +30070,6 @@ msgid "Empty follows the Global Defaults."
 msgstr "Leer folgt den globalen Standardwerten."
 
 #: commera/webshop_catalog/fields.py
-msgid "Free Delivery From"
-msgstr "Gratisversand ab"
-
-#: commera/webshop_catalog/fields.py
-msgid "Said on the product page. The delivery rates of the shop do the pricing."
-msgstr "Wird auf der Produktseite angezeigt. Die Versandtarife des Shops bestimmen den Preis."
-
-#: commera/webshop_catalog/fields.py
 msgid "Customer Group Of A New Customer"
 msgstr "Kundengruppe eines neuen Kunden"
 
@@ -30088,6 +30080,14 @@ msgstr "Leer übernimmt die Gruppe aus den Verkaufseinstellungen."
 #: commera/guest_gates.py
 msgid "This shop does not show its prices."
 msgstr "Dieser Shop zeigt seine Preise nicht an."
+
+#: commera/templates/storefront_private.html:43
+msgid "This shop does not show its prices online."
+msgstr "Dieser Shop zeigt seine Preise nicht online an."
+
+#: commera/templates/storefront_private.html:44
+msgid "Contact us for a price or an order."
+msgstr "Kontaktieren Sie uns für eine Preisanfrage oder eine Bestellung."
 
 #: commera/api/admin/stock_sources.py
 msgid "Choose how a supplier purchase is made: a purchase order or a material request."

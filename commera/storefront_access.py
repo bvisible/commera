@@ -201,6 +201,8 @@ def render_closed_page(path: str, reason: str | None):
 		raise frappe.Redirect
 	website_settings = frappe.get_cached_doc("Website Settings")
 	maintenance = guest_gates.get_maintenance_context() if reason == "maintenance" else {}
+	# //// Neoffice — prices shown to nobody: signing in would change nothing, the page gives the shop's contact.
+	no_price = reason == "prices" and guest_gates.shows_no_price()
 	html = frappe.get_template("templates/storefront_private.html").render(
 		{
 			"store_name": get_store_name(),
@@ -208,7 +210,8 @@ def render_closed_page(path: str, reason: str | None):
 			"favicon": website_settings.favicon,
 			"reason": reason,
 			"maintenance": maintenance,
-			"contact": guest_gates.get_contact() if reason == "quote" else {},
+			"no_price": no_price,
+			"contact": guest_gates.get_contact() if reason == "quote" or no_price else {},
 			"next": get_request_path() or path,
 			# //// Neoffice — the theme's page where a business asks for its account.
 			"account_request_url": "/business-account"

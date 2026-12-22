@@ -5,12 +5,13 @@ in Commera Settings: read there (guest_gates.py), copied there at the switch (mi
 from unittest.mock import patch
 
 import frappe
+from frappe.custom.doctype.custom_field.custom_field import create_custom_fields
 from frappe.utils import add_days, cint, now_datetime, set_request
 from frappe.utils.nestedset import get_root_of
 
 from commera import core, guest_gates, hooks
-from commera.commera_b2b import terms
 from commera.commera_ecommerce.doctype.commera_settings import commera_settings
+from commera.patches import drop_free_delivery_amount
 from commera.tests.guest_gate_support import (
 	CUSTOMER,
 	EVERYONE,
@@ -21,9 +22,10 @@ from commera.tests.guest_gate_support import (
 	GateCase,
 	set_gate,
 )
+from commera.tests.test_delivery_audience import get_company
 from commera.tests.test_webshop_catalog_migration import MigrationCase
-from commera.webshop_catalog import filter_layout, migration, trust
-from commera.webshop_catalog.fields import install_fields
+from commera.webshop_catalog import filter_layout, migration, storefront
+from commera.webshop_catalog.fields import get_fields, install_fields
 
 
 class TestPricesAreShownToWhoTheMerchantSays(GateCase):
@@ -42,15 +44,33 @@ class TestPricesAreShownToWhoTheMerchantSays(GateCase):
 				self.assertTrue(guest_gates.hides_prices())
 		self.assertTrue(guest_gates.hides_public_prices())
 
-	def test_the_refusal_names_the_way_out_of_a_visitor_and_not_of_a_customer(self):
-		set_gate(custom_prices_shown=NOBODY)
-		self.as_user(VISITOR)
-		with self.assertRaisesRegex(frappe.PermissionError, "Sign in to see the prices"):
-			guest_gates.refuse("prices")
-		self.as_user(CUSTOMER)
-		with self.assertRaisesRegex(frappe.PermissionError, "does not show its prices") as raised:
-			guest_gates.refuse("prices")
-		self.assertNotIn("Sign in", str(raised.exception))
+	def test_the_refusal_says_to_sign_in_only_where_that_shows_the_prices(self):
+		for shown, user, words in (
+			(SIGNED_IN, VISITOR, "Sign in to see the prices"),
+			(NOBODY, VISITOR, "does not show its prices"),
+			(NOBODY, CUSTOMER, "does not show its prices"),
+		):
+			with self.subTest(shown=shown, user=user):
+				set_gate(custom_prices_shown=shown)
+				self.as_user(user)
+				with self.assertRaisesRegex(frappe.PermissionError, words):
+					guest_gates.refuse("prices")
+
+	def test_a_product_page_without_a_size_on_sale_is_asked_for_its_price_too(self):
+		for shown, asked in ((NOBODY, True), (SIGNED_IN, False)):
+			with self.subTest(shown=shown):
+				set_gate(custom_prices_shown=shown)
+				self.as_user(VISITOR)
+				flags = storefront.get_product_flags([])
+				self.assertTrue(flags["prices_hidden"])
+				self.assertEqual(bool(flags.get("price_on_request")), asked)
+				self.assertEqual("contact" in flags, asked)
+
+	def test_a_text_page_says_to_sign_in_only_where_that_shows_the_prices(self):
+		for shown, words in ((SIGNED_IN, "Sign in to see the price"), (NOBODY, "Price on request")):
+			with self.subTest(shown=shown):
+				set_gate(custom_prices_shown=shown)
+				self.assertEqual(guest_gates.get_hidden_price_text(), words)
 
 	def test_the_cart_of_a_shop_that_shows_no_price_is_closed_to_everyone(self):
 		from commera.storefront_access import get_buying_closure
@@ -103,67 +123,6 @@ class TestAMaintenanceKeepsOpenWhatACustomerIsSentTo(GateCase):
 		self.assertEqual(guest_gates.get_closure(), "maintenance")
 
 
-class TestTheTermsAreAPageOfTheShop(GateCase):
-	TEXT = "<p>We deliver on Fridays.</p><script>alert(1)</script>"
-
-	def setUp(self):
-		super().setUp()
-		self.record = frappe.get_doc(
-			{"doctype": "Terms and Conditions", "title": "Shop Rules Terms", "terms": self.TEXT, "selling": 1}
-		).insert(ignore_permissions=True)
-		self.addCleanup(
-			frappe.delete_doc,
-			"Terms and Conditions",
-			self.record.name,
-			force=True,
-			ignore_permissions=True,
-		)
-		self.addCleanup(frappe.db.set_single_value, "Commera Settings", terms.SETTING, None)
-		frappe.db.set_single_value("Commera Settings", terms.SETTING, self.record.name)
-		frappe.clear_document_cache("Commera Settings", "Commera Settings")
-
-	def test_the_site_editor_is_told_the_record_and_the_page_of_the_shops_terms(self):
-		self.assertIn("commera.commera_b2b.terms.get_site_sales_terms", hooks.site_sales_terms)
-		self.assertEqual(
-			terms.get_site_sales_terms(), {"name": self.record.name, "address": "/terms-and-conditions"}
-		)
-
-	def test_the_page_shows_the_text_the_buyer_accepts_without_its_script(self):
-		from commera.www import terms_and_conditions
-
-		frappe.set_user("Guest")
-		self.addCleanup(frappe.set_user, "Administrator")
-		context = frappe._dict()
-		terms_and_conditions.get_context(context)
-
-		self.assertEqual(context.title, "Shop Rules Terms")
-		self.assertIn("We deliver on Fridays.", context.terms_html)
-		self.assertNotIn("<script", context.terms_html)
-
-	def test_a_shop_without_terms_has_no_such_page(self):
-		from commera.www import terms_and_conditions
-
-		frappe.db.set_single_value("Commera Settings", terms.SETTING, None)
-		frappe.clear_document_cache("Commera Settings", "Commera Settings")
-		frappe.set_user("Guest")
-		self.addCleanup(frappe.set_user, "Administrator")
-
-		with self.assertRaises(frappe.DoesNotExistError):
-			terms_and_conditions.get_context(frappe._dict())
-		self.assertEqual(terms.get_site_sales_terms(), {})
-		self.assertFalse(terms.SalesTermsPage("terms-and-conditions").can_render())
-
-	def test_the_address_answers_with_the_text_of_the_commera_setting(self):
-		from frappe.website.serve import get_response
-
-		frappe.set_user("Guest")
-		set_request(method="GET", path="/terms-and-conditions")
-		response = get_response()
-
-		self.assertEqual(response.status_code, 200)
-		self.assertIn("We deliver on Fridays.", response.get_data(as_text=True))
-
-
 class TestTheShopsOwnCustomerGroup(GateCase):
 	def make_group(self, name: str, is_group: int = 0) -> str:
 		if not frappe.db.exists("Customer Group", name):
@@ -197,21 +156,27 @@ class TestTheShopsOwnCustomerGroup(GateCase):
 				self.assertEqual(core.get_default_customer_group(), fallback)
 
 
-class TestTheFreeDeliveryLine(GateCase):
-	def test_the_product_page_says_from_which_amount_the_shop_delivers_for_nothing(self):
-		self.addCleanup(frappe.db.set_single_value, "Commera Settings", "custom_free_shipping_from", 0)
-		frappe.db.set_single_value("Commera Settings", "custom_free_shipping_from", 100)
-		frappe.clear_document_cache("Commera Settings", "Commera Settings")
+class TestTheFreeDeliverySumHasOnePlace(GateCase):
+	"""The delivery rules say from which sum a delivery is free (shipping/free_delivery.py): no setting repeats it."""
 
-		promise = trust.get_trust()["free_shipping"]
+	FIELD = drop_free_delivery_amount.FIELD
 
-		self.assertIn("100", promise)
+	def test_no_part_of_the_shop_brings_the_setting_back(self):
+		names = {field["fieldname"] for rows in get_fields().values() for field in rows}
+		self.assertNotIn(self.FIELD, names)
 
-	def test_a_shop_that_names_no_amount_says_nothing(self):
-		frappe.db.set_single_value("Commera Settings", "custom_free_shipping_from", 0)
-		frappe.clear_document_cache("Commera Settings", "Commera Settings")
+	def test_a_site_that_received_the_setting_loses_it_with_its_amount(self):
+		self.addCleanup(drop_free_delivery_amount.execute)
+		create_custom_fields(
+			{"Commera Settings": [{"fieldname": self.FIELD, "fieldtype": "Currency", "label": "ZZ Free"}]}
+		)
+		frappe.db.set_single_value("Commera Settings", self.FIELD, 100)
 
-		self.assertNotIn("free_shipping", trust.get_trust() or {})
+		drop_free_delivery_amount.execute()
+
+		self.assertFalse(frappe.get_meta("Commera Settings").has_field(self.FIELD))
+		self.assertNotIn(self.FIELD, frappe.db.get_singles_dict("Commera Settings"))
+		drop_free_delivery_amount.execute()  # safe to run again
 
 
 class TestTheRulesHaveTheirFields(GateCase):
@@ -228,7 +193,6 @@ class TestTheRulesHaveTheirFields(GateCase):
 			guest_gates.MAINTENANCE_TO_LOGIN,
 			"custom_default_sort",
 			"custom_hide_currency_symbol",
-			"custom_free_shipping_from",
 			"custom_default_customer_group",
 		):
 			with self.subTest(fieldname=fieldname):
@@ -279,7 +243,6 @@ class TestTheOldRulesAreCopiedAtTheSwitch(MigrationCase):
 		guest_gates.MAINTENANCE_STAFF_KEPT_OUT,
 		"custom_default_sort",
 		"custom_hide_currency_symbol",
-		"custom_free_shipping_from",
 		"custom_default_customer_group",
 		filter_layout.FIELD,
 		filter_layout.FILTERS_FIELD,
@@ -339,12 +302,11 @@ class TestTheOldRulesAreCopiedAtTheSwitch(MigrationCase):
 		for fieldname in ("enabled", "enable_checkout", "enable_guest_cart", "show_price"):
 			self.assertIn(fieldname, webshop)
 
-	def test_a_guest_purchase_a_group_a_symbol_a_sort_and_a_free_delivery_amount_are_copied(self):
+	def test_a_guest_purchase_a_group_a_symbol_and_a_sort_are_copied(self):
 		group = frappe.db.get_value("Customer Group", {"is_group": 0})
 		self.set_old(
 			enable_guest_cart=1,
 			default_customer_group=group,
-			free_shipping_from=100,
 			hide_currency_symbol_in_shop="Yes",
 			default_product_sort="price_low_to_high",
 		)
@@ -353,7 +315,6 @@ class TestTheOldRulesAreCopiedAtTheSwitch(MigrationCase):
 
 		self.assertEqual(cint(self.get_rule("allow_guest_checkout")), 1)
 		self.assertEqual(self.get_rule("custom_default_customer_group"), group)
-		self.assertEqual(self.get_rule("custom_free_shipping_from"), 100)
 		self.assertEqual(self.get_rule("custom_hide_currency_symbol"), "Yes")
 		self.assertEqual(self.get_rule("custom_default_sort"), "Price, low to high")
 
@@ -472,12 +433,36 @@ class TestTheOldRulesAreCopiedAtTheSwitch(MigrationCase):
 		)
 
 	def test_a_rule_the_merchant_already_set_in_commera_is_kept(self):
-		frappe.db.set_single_value("Commera Settings", "custom_free_shipping_from", 250)
-		self.set_old(free_shipping_from=100)
+		frappe.db.set_single_value("Commera Settings", "custom_default_sort", "Price, high to low")
+		self.set_old(default_product_sort="price_low_to_high")
 
 		self.run_migration("settings")
 
-		self.assertEqual(self.get_rule("custom_free_shipping_from"), 250)
+		self.assertEqual(self.get_rule("custom_default_sort"), "Price, high to low")
+
+	def test_a_free_delivery_the_old_pages_promised_and_no_rule_gives_is_said_in_the_report(self):
+		self.set_old(free_shipping_from=100)
+		free_delivery = migration.free_delivery
+		# The start of a rule is a sum before tax; the old page printed what a shopper pays.
+		for start, tax_included, said in (
+			(None, True, 100),
+			(150, False, 100),
+			(100, False, None),
+			(100, True, 100),
+			(92.51, True, None),
+		):
+			with (
+				self.subTest(start=start, tax_included=tax_included),
+				patch.object(migration, "get_store_company", return_value=get_company()),
+				patch.object(free_delivery, "get_store_company", return_value=get_company()),
+				patch.object(free_delivery, "get_lowest_start", return_value=start and (start, False)),
+				patch.object(
+					free_delivery, "get_store_tax_context", return_value={"prices_include_tax": tax_included}
+				),
+				patch.object(free_delivery, "get_tax_rate", return_value=8.1),
+			):
+				report = self.run_migration("shipping")["shipping"]
+				self.assertEqual(report.get("not_carried"), {"free_shipping_from": said} if said else None)
 
 	def test_undoing_the_step_puts_every_rule_back(self):
 		self.set_old(

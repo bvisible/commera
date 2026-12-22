@@ -315,6 +315,60 @@ class TestTheProductPageSwapsItsButtons(PageCase):
 			self.assertEqual(shop_chrome.get_bridge(shop_page=True)["head_html"], "")
 
 
+class TestTheClosedCartSaysWhatWouldHelp(PageCase):
+	"""The page that answers instead of the cart: signing in is offered only where it shows the prices."""
+
+	EMAIL, PHONE = "prices@example.com", "+41 24 000 00 00"
+
+	def show_prices_to(self, who: str, email: str | None = None, phone: str | None = None):
+		frappe.db.set_value(
+			"Commera Settings", "Commera Settings", {"contact_email": email, "contact_phone": phone}
+		)
+		self.forget_settings()
+		set_gate(custom_prices_shown=who)
+
+	def read_cart(self, user: str, path: str = "/cart") -> str:
+		frappe.set_user(user)
+		set_request(method="GET", path=path)
+		response = get_response()
+		self.assertEqual(response.status_code, 403)
+		return response.get_data(as_text=True)
+
+	def test_prices_shown_to_nobody_send_everyone_to_the_shop_and_no_one_to_the_sign_in(self):
+		self.show_prices_to(NOBODY, self.EMAIL, self.PHONE)
+		for user in (VISITOR, CUSTOMER, STAFF):
+			for path in ("/cart", "/cart/checkout"):
+				with self.subTest(user=user, path=path):
+					body = self.read_cart(user, path)
+					self.assertIn("This shop does not show its prices online.", body)
+					self.assertIn("Contact us for a price or an order.", body)
+					self.assertIn(f'href="mailto:{self.EMAIL}"', body)
+					self.assertIn(f'href="tel:{self.PHONE}"', body)
+					self.assertNotIn("Sign in", body)
+					self.assertNotIn("/login", body)
+
+	def test_a_shop_without_contact_details_says_the_sentence_alone(self):
+		self.show_prices_to(NOBODY)
+		body = self.read_cart(VISITOR)
+		self.assertIn("This shop does not show its prices online.", body)
+		self.assertNotIn("Contact us", body)
+		self.assertNotIn("<a ", body)
+
+	def test_one_contact_detail_makes_one_link(self):
+		self.show_prices_to(NOBODY, phone=self.PHONE)
+		body = self.read_cart(CUSTOMER)
+		self.assertIn("Contact us for a price or an order.", body)
+		self.assertEqual(body.count("<a "), 1)
+
+	def test_prices_shown_to_customers_still_send_a_visitor_to_the_sign_in(self):
+		self.show_prices_to(SIGNED_IN, self.EMAIL)
+		body = self.read_cart(VISITOR)
+		self.assertIn("Sign in to see the prices and order.", body)
+		self.assertIn('href="/login?redirect-to=', body)
+		self.assertNotIn("does not show its prices", body)
+		self.assertNotIn(self.EMAIL, body)
+
+
 class TestTheWebsiteSearchDoesNotListAClosedShop(PageCase):
 	"""frappe's /search lists published categories by route, next to the website's own pages."""
 

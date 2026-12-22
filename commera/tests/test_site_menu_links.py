@@ -95,6 +95,22 @@ class SiteMenuCase(CategoryCase):
 
 
 class TestSiteMenuOnTheShop(SiteMenuCase):
+	def test_a_link_typed_to_the_terms_leaves_the_menu_while_the_shop_has_none(self):
+		from commera.commera_b2b import terms
+
+		column = self.add("Help", self.menu, link_type="url", link_url="/help")
+		for title, address in (
+			("Terms", "/terms-and-conditions"),
+			("Conditions", "/cgv"),
+			("About", "/about"),
+		):
+			self.add(title, column, link_type="url", link_url=address)
+		for answers, shown in ((True, ["Terms", "Conditions", "About"]), (False, ["About"])):
+			with self.subTest(answers=answers), patch.object(terms, "has_terms_page", return_value=answers):
+				self.assertEqual(self.shown(), [("Help", shown)])
+				nodes = get_menu_tree(self.menu, enabled_only=True)
+				self.assertEqual([child["label"] for child in nodes[0]["children"]], shown)
+
 	def test_a_switched_off_category_is_not_in_the_menu(self):
 		chairs = self.category("Chairs", self.chairs)
 		self.add("Buying guide", chairs, link_type="url", link_url="/guide")

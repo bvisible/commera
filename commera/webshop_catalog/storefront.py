@@ -41,17 +41,12 @@ def mark_sign_in_to_order(flags: dict) -> None:
 		flags["sign_in_to_order"] = True
 
 
-def shows_no_price() -> bool:
-	"""//// Neoffice — the merchant shows prices to nobody: signing in would not help, so a buyer asks for the price."""
-	return guest_gates.get_prices_shown() == guest_gates.PRICES_NOBODY
-
-
 def get_variant_flags(item_code: str, price: float | None, stock: dict, wholesale: bool = False) -> dict:
 	"""Flags for one size: on request when flagged and unpriced, on backorder when it sells beyond an empty shelf."""
 	flags = {}
 	if guest_gates.hides_prices():
 		flags["prices_hidden"] = True
-	if shows_no_price():  # //// Neoffice
+	if guest_gates.shows_no_price():  # //// Neoffice — signing in would not help: a buyer asks
 		flags["price_on_request"] = True
 	elif not flags and price is None and (wholesale or is_on_request(item_code)):  # wholesale: no price
 		flags["price_on_request"] = True
@@ -70,9 +65,11 @@ def get_product_flags(variants: list[dict]) -> dict:
 	if guest_gates.is_quote_mode():
 		flags["quote_mode"] = True
 		flags["contact"] = get_contact()
-	if any(variant.get("price_on_request") for variant in variants) and all(
+	asked = any(variant.get("price_on_request") for variant in variants) and all(
 		variant["price"] is None for variant in variants
-	):
+	)
+	# //// Neoffice — prices shown to nobody: also a page without a size on sale never says to sign in.
+	if asked or guest_gates.shows_no_price():
 		flags["price_on_request"] = True
 		flags["contact"] = get_contact()
 	if any(variant.get("backorder") for variant in variants):
@@ -88,7 +85,7 @@ def get_card_flags(card: dict, price: float | None, wholesale: bool = False) -> 
 		flags["prices_hidden"] = True
 	if guest_gates.is_quote_mode():
 		flags["quote_mode"] = True  # //// Neoffice — a shop that takes quote requests
-	if shows_no_price():  # //// Neoffice
+	if guest_gates.shows_no_price():  # //// Neoffice — signing in would not help: a buyer asks
 		flags["price_on_request"] = True
 	elif not flags.get("prices_hidden") and price is None:
 		# //// Neoffice — a wholesale buyer's unpriced item is on request, as the old shop showed it.

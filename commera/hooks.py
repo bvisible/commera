@@ -105,6 +105,7 @@ page_renderer = [
 	"commera.storefront_access.PrivateStorefrontPage",
 	# //// Neoffice — the terms of sale answer before the old shop's route rule (terms-and-conditions -> cgv)
 	"commera.commera_b2b.terms.SalesTermsPage",
+	"commera.commera_b2b.terms.MissingSalesTermsPage",
 	# //// Neoffice — /partner/v1, the partner API's door: it answers only once the merchant has ticked "Partner API" (commera_b2b/partner_api)
 	"commera.commera_b2b.partner_api.renderer.PartnerApiRenderer",
 	# //// Neoffice — the cart of a shop that takes quote requests, or that hides its prices, says so (guest_gates.py)
@@ -365,6 +366,19 @@ doc_events = {
 			# //// Neoffice — the pages drawn with a site menu that shows the categories are drawn again
 			"commera.site_menu_links.forget_the_pages",
 		],
+	},
+	# //// Neoffice — a menu links the terms of sale only while a page answers there: its pages are drawn again with it.
+	"Terms and Conditions": {
+		"on_update": "commera.commera_b2b.terms.forget_the_pages",
+		"on_trash": "commera.commera_b2b.terms.forget_the_pages",
+	},
+	"Web Page": {
+		"on_update": "commera.commera_b2b.terms.forget_the_pages",
+		"on_trash": "commera.commera_b2b.terms.forget_the_pages",
+	},
+	"Builder Page": {
+		"on_update": "commera.commera_b2b.terms.forget_the_pages",
+		"on_trash": "commera.commera_b2b.terms.forget_the_pages",
 	},
 	"Shop Web Page": {
 		"on_update": [
@@ -857,6 +871,8 @@ jinja = {
 		"commera.commera_loyalty.points.get_my_points",  # //// Neoffice — the loyalty points
 		"commera.commera_loyalty.points.get_earn_estimate",  # //// Neoffice
 		"commera.builder_themes.head.commera_builder_head",
+		# //// Neoffice — the terms of sale the checkout makes a buyer accept (commera_b2b/terms.py).
+		"commera.commera_b2b.terms.get_checkout_terms_text",
 		"commera.guest.is_guest_checkout_enabled",
 		"commera.localization.cart_currency.get_cart_currency",
 		"commera.localization.formatter.email_money",
@@ -881,6 +897,7 @@ jinja = {
 		# //// Neoffice — the shop's header drops its cart where the shop takes quote requests (guest_gates.py).
 		"commera.guest_gates.is_quote_mode",
 		"commera.guest_gates.hides_prices",
+		"commera.guest_gates.shows_no_price",
 		# //// Neoffice — a visitor of a shop for businesses gets no cart in its pages (shop.py).
 		"commera.shop.refuses_visitor_orders",
 		# //// Neoffice — the wall of a shop for businesses offers the request of an account only where it can be filed.

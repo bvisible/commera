@@ -230,7 +230,12 @@ def hides_public_prices() -> bool:
 def hides_prices() -> bool:
 	"""This request may not see prices: a visitor's where the merchant hides them from visitors, and anyone's where
 	he hides them from everyone (a signed-in customer included, as the old shop's « show price » off did)."""
-	return get_prices_shown() == PRICES_NOBODY or (is_visitor() and hides_public_prices())
+	return shows_no_price() or (is_visitor() and hides_public_prices())
+
+
+def shows_no_price() -> bool:
+	"""The merchant shows prices to nobody: signing in would change nothing, so no page or message says to."""
+	return get_prices_shown() == PRICES_NOBODY
 
 
 def is_purchase_switched_off() -> bool:
@@ -326,7 +331,7 @@ def get_contact() -> dict:
 
 def get_hidden_price_text() -> str:
 	"""What a text surface (a file for assistants, a markdown page) says where a visitor may not see a price."""
-	return _("Sign in to see the price")
+	return _("Price on request") if shows_no_price() else _("Sign in to see the price")
 
 
 # Shaping what a visitor may not see
@@ -367,10 +372,9 @@ def refuse(reason: str):
 	messages = {
 		"login": _("Sign in to use the shop."),
 		"unpublished": _("The shop is not open yet."),
-		# A signed-in customer meets this only where the merchant shows prices to nobody.
-		"prices": _("Sign in to see the prices and order.")
-		if is_visitor()
-		else _("This shop does not show its prices."),
+		"prices": _("This shop does not show its prices.")
+		if shows_no_price()
+		else _("Sign in to see the prices and order."),
 		"quote": _("Orders are not taken online: send a quote request."),
 		"business": _("This shop is reserved for approved business accounts. Sign in to order."),
 	}

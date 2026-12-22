@@ -99,3 +99,5 @@ commera.patches.grant_commera_admin_shop_owner_actions
 commera.patches.set_cart_shop
 # //// Neoffice — a migrated shop promised a return period no request was held to
 commera.patches.set_return_period
+# //// Neoffice — from which sum a delivery is free is said by the delivery rules alone
+commera.patches.drop_free_delivery_amount

@@ -1,6 +1,6 @@
 {# //// Neoffice — added file (no upstream equivalent). The terms of sale the buyer accepts before paying. #}
-{% set checkout_terms = frappe.db.get_single_value("Commera Settings", "custom_checkout_terms") %}
-{% if checkout_terms %}
+{% set terms_text = get_checkout_terms_text() %}
+{% if terms_text %}
 <div class="flex flex-col gap-2 text-base">
 	<label class="flex items-start gap-3">
 		<input type="checkbox" required class="size-4 mt-1" onchange="window.commera_terms_request = fetch('/api/v2/method/commera.commera_b2b.terms.accept_terms', { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-Frappe-CSRF-Token': (window.commera_storefront_config || window.frappe || {}).csrf_token || '' }, body: JSON.stringify({ accepted: this.checked ? 1 : 0 }) })">
@@ -8,7 +8,7 @@
 	</label>
 	<details>
 		<summary class="cursor-pointer text-ink-gray-7">{{ _("Read the terms") }}</summary>
-		<div class="mt-2 text-ink-gray-7">{{ (frappe.db.get_value("Terms and Conditions", checkout_terms, "terms") or "") | safe }}</div>
+		<div class="mt-2 text-ink-gray-7">{{ terms_text | safe }}</div>
 	</details>
 </div>
 {% endif %}

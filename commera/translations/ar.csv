@@ -6000,6 +6000,8 @@ The name is too long: {0} characters at most.,الاسم طويل جدًا: ال
 Say it in {0} characters at most.,اكتب النص بعدد أحرف لا يتجاوز {0}.,
 Write it without the less-than and greater-than signs.,اكتب النص دون علامة «أصغر من» وعلامة «أكبر من».,
 This shop does not show its prices.,هذا المتجر لا يعرض أسعاره.
+This shop does not show its prices online.,هذا المتجر لا يعرض أسعاره على الإنترنت.
+Contact us for a price or an order.,تواصل معنا للاستفسار عن السعر أو لتقديم طلب.
 Choose how a supplier purchase is made: a purchase order or a material request.,اختر طريقة إجراء شراء المورّد: أمر شراء أو طلب مواد.
 This list of holidays does not exist.,قائمة العطلات هذه غير موجودة.
 Free delivery from {0},شحن مجاني ابتداءً من {0}

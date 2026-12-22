@@ -20,7 +20,7 @@
 		</{{ heading }}>
 		{# //// Neoffice — what the wall says under its title; upstream's line stays for every other shop. #}
 		{% if wall %}
-		<p class="mt-1.5 text-p-md text-ink-gray-6">{{ _("The catalogue can be seen without an account. Prices and ordering need an approved account.") if hides_prices() else _("The catalogue can be seen without an account. Ordering needs an approved account.") }}</p>
+		<p class="mt-1.5 text-p-md text-ink-gray-6">{{ _("This shop does not show its prices online.") if shows_no_price() else _("The catalogue can be seen without an account. Prices and ordering need an approved account.") if hides_prices() else _("The catalogue can be seen without an account. Ordering needs an approved account.") }}</p>
 		{% else %}
 		<p x-show="step === 'details'" class="mt-2 text-p-md text-ink-gray-6">{{ _("No password needed. We'll email you a one‑time code.") }}</p>
 		{% endif %}{# //// Neoffice — end of the wall's words. #}

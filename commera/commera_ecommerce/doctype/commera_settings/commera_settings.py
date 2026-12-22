@@ -297,6 +297,11 @@ class CommeraSettings(Document):
 		elif storefront_languages_changed(before, self):
 			# Cached guest pages carry the old language list.
 			clear_website_cache()
+		# //// Neoffice — cached pages carry a menu with, or without, the link of the terms of sale (commera_b2b/terms.py).
+		from commera.commera_b2b import terms
+
+		if before and self.has_value_changed(terms.SETTING):
+			terms.forget_the_pages()
 		if storefront_languages_changed(before, self) or self.has_value_changed("ai_crawlers"):
 			from commera.migrate import setup_robots_txt
 
