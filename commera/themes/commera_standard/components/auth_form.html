@@ -1,5 +1,5 @@
 {% from "components/macros/form.html" import field, submit_button %}
-{% from "components/macros/icons.html" import spinner %}
+{% from "components/macros/icons.html" import icon, spinner %}{# //// Neoffice — icon: the wall has a lock #}
 
 {% macro auth_form(mode, redirect="", heading="h2") %}
 {# //// Neoffice — a shop for businesses shows its visitor a wall in place of the sign-up: no account to create here, a request to send. #}
@@ -7,7 +7,9 @@
 {% set mode = "login" if wall else mode %}
 <div x-data='auth_form({{ {"mode": mode, "redirect": redirect} | tojson }})' @open-auth.window="redirect = $event.detail?.redirect ?? ''" class="flex flex-col gap-6">
 	<div>
-		<{{ heading }} class="{{ 'page-title' if heading == 'h1' else 'text-4xl' }}">
+		{# //// Neoffice — the wall's lock, and its title at the size of a card's. #}
+		{% if wall %}<span class="mb-3 block text-ink-gray-9">{{ icon("lock", "size-7") }}</span>{% endif %}
+		<{{ heading }} class="{{ 'text-4xl font-semibold tracking-tight' if wall else 'page-title' if heading == 'h1' else 'text-4xl' }}">
 			{# //// Neoffice — the wall's title; upstream's two titles stay for every other shop. #}
 			{% if wall %}
 			{{ _("Reserved for professionals") }}
@@ -18,8 +20,7 @@
 		</{{ heading }}>
 		{# //// Neoffice — what the wall says under its title; upstream's line stays for every other shop. #}
 		{% if wall %}
-		<p class="mt-2 text-p-md text-ink-gray-7">{{ _("The catalogue can be seen without an account. Prices and ordering need an approved account.") if hides_prices() else _("The catalogue can be seen without an account. Ordering needs an approved account.") }}</p>
-		<p x-show="step === 'details'" class="mt-2 text-p-md text-ink-gray-6">{{ _("Already have an account? We email you a one‑time code, no password needed.") }}</p>
+		<p class="mt-1.5 text-p-md text-ink-gray-6">{{ _("The catalogue can be seen without an account. Prices and ordering need an approved account.") if hides_prices() else _("The catalogue can be seen without an account. Ordering needs an approved account.") }}</p>
 		{% else %}
 		<p x-show="step === 'details'" class="mt-2 text-p-md text-ink-gray-6">{{ _("No password needed. We'll email you a one‑time code.") }}</p>
 		{% endif %}{# //// Neoffice — end of the wall's words. #}
@@ -36,7 +37,15 @@
 				{{ field("last_name", _("Last name"), "last_name", autocomplete="family-name") }}
 			</div>
 		</template>
+		{# //// Neoffice — the wall shows the shape of the address, and says under it how one signs in. #}
+		{% if wall %}
+		<div class="grid gap-2">
+			{{ field("email", _("Email address", context="Pro account"), "email", type="email", required=True, autocomplete="email", placeholder=_("you@company.ch")) }}
+			<p class="text-sm text-ink-gray-6">{{ _("No password needed. We'll email you a one‑time code.") }}</p>
+		</div>
+		{% else %}
 		{{ field("email", _("Email address"), "email", type="email", required=True, autocomplete="email") }}
+		{% endif %}{# //// Neoffice — end of the wall's address. #}
 		<p x-cloak x-show="error" x-text="error" class="text-base text-ink-red-7" role="alert"></p>
 		{{ submit_button(_("Send code"), "busy === 'send'") }}
 	</form>
@@ -67,10 +76,11 @@
 
 	{# //// Neoffice — the wall offers a request where upstream offers an account. #}
 	{% if wall %}
-	<div class="grid gap-3 border-t border-outline-gray-2 pt-5 text-md text-ink-gray-6">
-		<p>{{ _("No account yet? We check each request before opening the access.") }}</p>
+	<div class="border-t border-outline-gray-2 pt-5">
+		<p class="text-md font-semibold text-ink-gray-9">{{ _("No account yet?") }}</p>
+		<p class="mt-1 text-sm text-ink-gray-6">{{ _("We check every request before opening the access.") }}</p>
 		{% if can_request_account() %}
-		<a href="{{ url('/b2b/request') | e }}" class="button-secondary justify-self-start max-sm:w-full">{{ _("Request a pro account") }}</a>
+		<a href="{{ url('/b2b/request') | e }}" class="button-secondary mt-3 w-full">{{ _("Request a pro account") }}</a>{# //// Neoffice — the width of the card #}
 		{% endif %}
 	</div>
 	{% else %}

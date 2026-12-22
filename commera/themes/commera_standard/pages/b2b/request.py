@@ -20,5 +20,9 @@ def get_context(context):
 		raise frappe.Redirect(302)
 	# Named in the visitor's language, stored by the name the country has here.
 	context.countries = get_country_options(frappe.get_all("Country", fields=["name"]))
-	context.seo = {**default_seo(), "title": apply_title_template(_("Request a business account")), "noindex": True}
+	context.seo = {
+		**default_seo(),
+		"title": apply_title_template(_("Request a pro account")),
+		"noindex": True,
+	}
 	return context

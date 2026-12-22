@@ -108,7 +108,11 @@ class TestWhoMayUseTheApiPages(AccountPagesCase):
 			(customer_side.delete_partner_key, ()),
 		)
 		for call, arguments in calls:
-			with self.subTest(call=call.__name__), self.as_user(self.buyer), self.assertRaises(frappe.PermissionError):
+			with (
+				self.subTest(call=call.__name__),
+				self.as_user(self.buyer),
+				self.assertRaises(frappe.PermissionError),
+			):
 				call(*arguments)
 		self.assertIsNone(access.get(self.customer))
 
@@ -236,7 +240,13 @@ class TestTheApiPage(AccountPagesCase):
 		self.change(self.customer, calls_per_minute=12, calls_per_day=3400)
 		_, html = self.page(self.buyer)
 		self.assertIn("12 calls a minute", html)
-		self.assertIn("3400", html)
+		self.assertIn(
+			f"{frappe.utils.fmt_money(3400, precision=0)} a day", html
+		)  # as the shop writes its numbers
+
+	def test_the_state_is_said_beside_the_title(self):
+		_, html = self.page(self.buyer)
+		self.assertRegex(html, r"API access</h1>\s*<span[^>]*rounded-full[^>]*>Active</span>")
 
 	def test_the_page_is_not_found_where_the_account_may_not_have_it(self):
 		self.as_an_ordinary_account()
@@ -269,6 +279,16 @@ class TestTheKeyIsShownOnce(AccountPagesCase):
 		panel = re.search(r'<div[^>]*x-trap\.noscroll="key_open"[^>]*>', html).group(0)
 		self.assertIn('tabindex="-1"', panel)
 
+	def test_the_window_shows_the_whole_key_letter_by_letter(self):
+		self.put("active")
+		_, html = self.page(self.buyer)
+		# a one-line field cut a key of 57 characters, and the theme had no face for code: `font-mono` drew nothing
+		self.assertRegex(html, r'<textarea[^>]*x-ref="key"[^>]*break-all[^>]*font-mono')
+		with open(
+			frappe.get_app_path("commera", "public", "themes", "commera_standard", "tailwind.output.css")
+		) as sheet:
+			self.assertRegex(sheet.read(), r"\.font-mono\{font-family:[^}]*monospace")
+
 	def test_the_secret_is_in_no_log_no_journal_no_version_the_site_keeps(self):
 		secret = self.with_a_key().split(".")[1]
 		self.page(self.buyer)
@@ -279,7 +299,9 @@ class TestTheKeyIsShownOnce(AccountPagesCase):
 				if not frappe.db.has_column(table.removeprefix("tab"), column):
 					continue
 				with self.subTest(table=table, column=column):
-					found = frappe.db.sql(f"select count(*) from `{table}` where `{column}` like %s", f"%{secret}%")
+					found = frappe.db.sql(
+						f"select count(*) from `{table}` where `{column}` like %s", f"%{secret}%"
+					)
 					self.assertEqual(found[0][0], 0)
 
 	def test_the_answer_that_makes_a_key_is_stored_by_no_browser_and_no_proxy(self):
@@ -383,17 +405,22 @@ class TestAVisitorAsksForAProAccount(AccountPagesCase):
 			"message",
 		):
 			self.assertRegex(html, rf'name="{name}"')
-		self.assertIn("Request a business account", html)
+		self.assertIn("Request a pro account", html)
 		self.assertIn("pro_account_request", html)
 
 	def test_the_countries_are_named_in_the_visitors_language_and_stored_by_their_name(self):
-		with mock.patch("commera.sdk.shop._", side_effect=lambda text: {"Switzerland": "Suisse"}.get(text, text)):
+		with mock.patch(
+			"commera.sdk.shop._", side_effect=lambda text: {"Switzerland": "Suisse"}.get(text, text)
+		):
 			_, html = self.visitor("b2b/request")
 		self.assertIn('<option value="Switzerland">Suisse</option>', html)
 
 	def test_a_page_says_when_the_cart_is_closed_to_its_reader(self):
 		for business, closed in ((True, True), (False, False)):
-			with self.subTest(business=business), mock.patch.object(shop, "is_business_only", return_value=business):
+			with (
+				self.subTest(business=business),
+				mock.patch.object(shop, "is_business_only", return_value=business),
+			):
 				_, html = self.visitor("account/login")
 				self.assertEqual('data-cart="closed"' in html, closed)
 
@@ -413,6 +440,7 @@ class TestAVisitorAsksForAProAccount(AccountPagesCase):
 		with mock.patch.object(shop, "is_business_only", return_value=True):
 			_, html = self.visitor("account/login")
 		self.assertIn("Reserved for professionals", html)
+		self.assertIn("No account yet?", html)
 		self.assertIn("Request a pro account", html)
 		self.assertIn(url("/b2b/request"), html)
 		self.assertNotIn("Create an account", html)  # such a shop does not sign a visitor up

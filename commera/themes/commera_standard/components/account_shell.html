@@ -2,7 +2,7 @@
 {# //// Neoffice — upstream writes four links by hand: the menu is now the portal's, with the shop's pages
    in place of those they replaced (account_menu.py). On a phone it opens from the name of the page.
    Upstream's two b2b rows (Quotes, Wholesale) are in that menu too: get_b2b_context() is read there, not here. #}
-{% macro account_shell(active, title="", show_nav=True, lede="") %}
+{% macro account_shell(active, title="", show_nav=True, lede="", badge="") %}
 {# //// Neoffice — the account has ONE shell, whoever serves the page (this one, ERPNext's portal lists, the
    theme's support and bookings, the activity app's projects: webshop_account.scss draws the same shell on
    those). Its width is the site's: the header reads --container-width and --container-padding (-tablet and
@@ -36,7 +36,8 @@
 		{# //// Neoffice — the content column prints the page's title itself, beside the menu (the one account shell, same as webshop's portal pages) #}
 		<div class="min-w-0 flex-1" data-account-main>
 			{% if title %}
-			<h1 class="page-title mb-6" style="font-family: inherit">{{ title }}</h1>
+			{# //// Neoffice — badge: the state of what the page shows, beside its title #}
+			<div class="mb-6 flex flex-wrap items-center gap-x-3 gap-y-1"><h1 class="page-title" style="font-family: inherit">{{ title }}</h1>{{ badge }}</div>
 			{% if lede %}<p class="-mt-4 mb-6 max-w-[60ch] text-p-md text-ink-gray-6">{{ lede }}</p>{% endif %}
 			{% endif %}
 			{{ caller() }}

@@ -6,107 +6,107 @@
 {% from "components/macros/icons.html" import icon, spinner %}
 {% from "components/macros/transitions.html" import overlay, scrim, dialog %}
 
-{% macro card(title="") %}
-<section class="rounded-xl border border-outline-gray-2 bg-surface-base p-5 sm:p-6">
-	{% if title %}<h2 class="mb-4 text-lg font-semibold text-ink-gray-9">{{ title }}</h2>{% endif %}
+{% macro card(title="", class="") %}
+<section class="rounded-xl border border-outline-gray-2 bg-surface-base px-5.5 py-5 {{ class }}">
+	{% if title %}<h2 class="mb-2.5 text-lg font-semibold text-ink-gray-9">{{ title }}</h2>{% endif %}
 	{{ caller() }}
 </section>
 {% endmacro %}
 
-{% macro request_form(refused=False) %}
-<form @submit.prevent="request_access" class="grid max-w-xl gap-4">
+{% macro row(label) %}
+<div class="flex flex-wrap items-baseline justify-between gap-x-4 border-t border-outline-gray-2 py-2.5"><dt class="text-ink-gray-6">{{ label }}</dt><dd class="font-semibold text-ink-gray-9">{{ caller() }}</dd></div>
+{% endmacro %}
+
+{% macro request_form() %}
+<form @submit.prevent="request_access" class="grid gap-3.5">
 	<label class="block">
 		<span class="field-label">{{ _("What you want to do") }}{{ required_mark() }}</span>
-		<textarea x-model="use_case" rows="3" maxlength="500" required class="field mt-2 h-auto min-h-24 py-2.5 max-sm:text-[16px]" placeholder="{{ _('Update the prices and the stock of our site.') }}"></textarea>
+		<textarea x-model="use_case" rows="3" maxlength="500" required class="field mt-1.5 h-auto min-h-24 py-2.5 max-sm:text-[16px]" placeholder="{{ _('Update the prices and the stock of our site.') }}"></textarea>
 	</label>
 	<label class="block">
 		<span class="field-label">{{ _("Expected volume") }}</span>
-		<input type="text" x-model="expected_volume" maxlength="100" class="field mt-2 max-sm:text-[16px]" placeholder="{{ _('a few hundred a day') }}">
+		<input type="text" x-model="expected_volume" maxlength="100" class="field mt-1.5 max-sm:text-[16px]" placeholder="{{ _('a few hundred a day') }}">
 	</label>
-	<label class="flex items-center gap-2 text-md text-ink-gray-8">
-		<input type="checkbox" x-model="wants_to_send_orders" class="size-4 rounded">
+	<label class="flex items-start gap-2.5 text-md text-ink-gray-9">
+		<input type="checkbox" x-model="wants_to_send_orders" class="mt-0.5 size-4 shrink-0 rounded">
 		{{ _("I also want to send orders") }}
 	</label>
 	<p x-cloak x-show="error" x-text="error" class="text-base text-ink-red-7" role="alert"></p>
-	<div><button type="submit" :disabled="busy" :aria-busy="busy" class="button-primary relative max-sm:w-full">{{ _("Request access") }}{{ spinner("busy", "size-5 text-on-brand") }}</button></div>
+	<button type="submit" :disabled="busy" :aria-busy="busy" class="button-primary relative mt-1.5 w-full">{{ _("Request access") }}{{ spinner("busy", "size-5 text-on-brand") }}</button>
 </form>
 {% endmacro %}
 
+{% macro state_badge() %}<span class="inline-flex shrink-0 items-center rounded-full px-3 py-1 text-sm font-semibold {{ api.pill_classes }}">{{ api.pill_label }}</span>{% endmacro %}
+
 {% block body %}
 {% set mine = api.mine %}
-{% call account_shell("api_access", _("API access"), lede=api.lede or "") %}
-<div x-data="partner_api_access" class="grid gap-6">
-	<p><span class="inline-flex h-7 items-center gap-1.5 rounded-full px-3 text-sm font-medium {{ api.pill_classes }}"><span class="size-1.5 rounded-full bg-current" aria-hidden="true"></span>{{ api.pill_label }}</span></p>
-
+{% call account_shell("api_access", _("API access"), lede=api.lede or "", badge=state_badge()) %}
+<div x-data="partner_api_access">
 	{% if api.state in ("none", "refused") %}
-	{% call card() %}
+	{% call card(class="max-w-lg") %}
 	{% if api.state == "refused" %}
-	<div class="mb-4 grid max-w-xl gap-1 rounded-xl bg-surface-gray-2 px-4 py-3 text-base text-ink-gray-8">
+	<div class="mb-4 grid gap-1 rounded-xl bg-surface-gray-2 px-4 py-3 text-base text-ink-gray-8">
 		<p>{{ _("Your last request was not accepted. You can ask again.") }}</p>
 		{% if mine.decision_note %}<p class="text-ink-gray-7 [overflow-wrap:anywhere]">{{ mine.decision_note }}</p>{% endif %}
 	</div>
 	{% else %}
-	<p class="mb-4 text-md text-ink-gray-7">{{ _("Your software can read our catalogue at your prices.") }}</p>
+	<p class="mb-3.5 text-base text-ink-gray-6">{{ _("Your software can read our catalogue at your prices.") }}</p>
 	{% endif %}
-	{{ request_form(api.state == "refused") }}
+	{{ request_form() }}
 	{% endcall %}
 
 	{% elif api.state == "requested" %}
-	{% call card() %}
-	<div class="grid gap-1" role="status">
-		<p class="text-md text-ink-gray-9">{{ _("Your request of {0} is with the shop.").format(api.requested_on) }}</p>
+	{% call card(class="max-w-lg") %}
+	<div class="grid gap-2" role="status">
+		<p class="text-p-md text-ink-gray-9">{{ _("Your request of {0} is with the shop.").format(api.requested_on) }}</p>
 		<p class="text-base text-ink-gray-6">{{ _("You get an e-mail as soon as it has answered.") }}</p>
 	</div>
 	{% endcall %}
 
 	{% elif api.state == "suspended" %}
-	{% call card() %}
-	<div class="grid gap-3">
-		<div class="grid gap-1" role="status">
-			<p class="text-md text-ink-gray-9">{{ _("The shop suspended your access. The calls of your key are refused.") }}</p>
-			<p class="text-base text-ink-gray-6">{{ _("Get in touch with the shop to restore it.") }}</p>
-			{% if mine.decision_note %}<p class="text-base text-ink-gray-7 [overflow-wrap:anywhere]">{{ mine.decision_note }}</p>{% endif %}
-		</div>
-		{% if api.contact_email %}
-		<div><a href="mailto:{{ api.contact_email | e }}" class="button-secondary max-sm:w-full">{{ _("Write to the shop") }}</a></div>
-		{% endif %}
+	{% call card(class="max-w-lg") %}
+	<div class="grid gap-2" role="status">
+		<p class="text-p-md text-ink-gray-9">{{ _("The shop suspended your access. The calls of your key are refused.") }}</p>
+		<p class="text-base text-ink-gray-6">{{ _("Get in touch with the shop to restore it.") }}</p>
+		{% if mine.decision_note %}<p class="rounded-xl bg-surface-gray-2 px-4 py-3 text-base text-ink-gray-8 [overflow-wrap:anywhere]">{{ mine.decision_note }}</p>{% endif %}
 	</div>
+	{% if api.contact_email %}
+	<a href="mailto:{{ api.contact_email | e }}" class="button-secondary mt-5 w-full">{{ _("Write to the shop") }}</a>
+	{% endif %}
 	{% endcall %}
 
 	{% elif api.state == "granted" %}
-	{% call card() %}
-	<div class="grid gap-4">
-		<div class="grid gap-1">
-			<p class="text-md text-ink-gray-9">{{ _("The shop opened the access for you. Your key is still to be created.") }}</p>
-			<p class="text-base text-ink-gray-6">{{ _("It is shown once. Get ready to store it somewhere safe.") }}</p>
-		</div>
+	{% call card(class="max-w-lg") %}
+	<div class="grid gap-2">
+		<p class="text-p-md text-ink-gray-9">{{ _("The shop opened the access for you. Your key is still to be created.") }}</p>
+		<p class="text-base text-ink-gray-6">{{ _("It is shown once. Get ready to store it somewhere safe.") }}</p>
 		<p x-cloak x-show="error" x-text="error" class="text-base text-ink-red-7" role="alert"></p>
-		<div><button type="button" @click="create_key()" :disabled="busy" :aria-busy="busy" class="button-primary relative max-sm:w-full">{{ icon("star", "size-4") }}{{ _("Create my key") }}{{ spinner("busy", "size-5 text-on-brand") }}</button></div>
 	</div>
+	<button type="button" @click="create_key()" :disabled="busy" :aria-busy="busy" class="button-primary relative mt-5 w-full">{{ icon("key", "size-4") }}{{ _("Create my key") }}{{ spinner("busy", "size-5 text-on-brand") }}</button>
 	{% endcall %}
 
 	{% else %}
-	<div class="grid items-start gap-6 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
-		<div class="grid gap-6">
+	<div class="grid grid-cols-1 items-start gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.2fr)]">
+		<div class="grid grid-cols-1 gap-4">
 			{% call card(_("Your key")) %}
-			<dl class="grid gap-3 text-md">
-				<div class="flex flex-wrap items-baseline justify-between gap-x-4"><dt class="text-ink-gray-6">{{ _("Starts with") }}</dt><dd class="font-mono text-ink-gray-9" dir="ltr">{{ api.key_start }}</dd></div>
-				<div class="flex flex-wrap items-baseline justify-between gap-x-4"><dt class="text-ink-gray-6">{{ _("Created on") }}</dt><dd class="text-ink-gray-9">{{ api.key_created }}</dd></div>
-				<div class="flex flex-wrap items-baseline justify-between gap-x-4"><dt class="text-ink-gray-6">{{ _("Last call") }}</dt><dd class="text-ink-gray-9">{{ api.last_call }}</dd></div>
+			<dl class="text-md">
+				{% call row(_("Starts with")) %}<span class="font-mono tracking-normal" dir="ltr">{{ api.key_start }}</span>{% endcall %}
+				{% call row(_("Created on")) %}{{ api.key_created }}{% endcall %}
+				{% call row(_("Last call")) %}{{ api.last_call }}{% endcall %}
 			</dl>
-			<p x-cloak x-show="error" x-text="error" class="mt-3 text-base text-ink-red-7" role="alert"></p>
-			<div x-show="confirming === ''" class="mt-5 flex flex-wrap items-center gap-x-5 gap-y-3">
-				<button type="button" @click="ask_to('replace')" class="button-secondary button-small max-sm:w-full">{{ icon("rotate_ccw", "size-4") }}{{ _("Replace the key") }}</button>
-				<button type="button" @click="ask_to('delete')" class="inline-flex min-h-10 items-center text-base text-ink-red-7 link max-sm:w-full max-sm:justify-center">{{ _("Delete the key") }}</button>
+			<p x-cloak x-show="error" x-text="error" class="mt-2 text-base text-ink-red-7" role="alert"></p>
+			<div x-show="confirming === ''" class="mt-3 flex flex-wrap items-center gap-2">
+				<button type="button" @click="ask_to('replace')" class="button-secondary button-small max-sm:w-full">{{ icon("refresh", "size-4") }}{{ _("Replace the key") }}</button>
+				<button type="button" @click="ask_to('delete')" class="inline-flex h-10 items-center justify-center rounded-lg px-4 text-base font-medium text-ink-red-7 hover:bg-surface-red-1 max-sm:w-full">{{ _("Delete the key") }}</button>
 			</div>
-			<div x-cloak x-show="confirming === 'replace'" role="alertdialog" class="mt-5 grid gap-3 rounded-xl bg-surface-gray-2 p-4">
+			<div x-cloak x-show="confirming === 'replace'" role="alertdialog" class="mt-3 grid gap-3 rounded-xl bg-surface-gray-2 p-4">
 				<p class="text-base text-ink-gray-9">{{ _("The old key stops working at once. Make a new one?") }}</p>
 				<div class="flex flex-wrap gap-3">
 					<button type="button" @click="replace_key()" :disabled="busy" :aria-busy="busy" class="button-primary button-small relative">{{ _("Make a new key") }}{{ spinner("busy", "size-5 text-on-brand") }}</button>
 					<button type="button" @click="cancel()" class="button-secondary button-small">{{ _("Cancel") }}</button>
 				</div>
 			</div>
-			<div x-cloak x-show="confirming === 'delete'" role="alertdialog" class="mt-5 grid gap-3 rounded-xl bg-surface-gray-2 p-4">
+			<div x-cloak x-show="confirming === 'delete'" role="alertdialog" class="mt-3 grid gap-3 rounded-xl bg-surface-gray-2 p-4">
 				<p class="text-base text-ink-gray-9">{{ _("Your software stops reading at once, and the key cannot be brought back. Delete it?") }}</p>
 				<div class="flex flex-wrap gap-3">
 					<button type="button" @click="delete_key()" :disabled="busy" :aria-busy="busy" class="button-primary button-small relative">{{ _("Yes, delete the key") }}{{ spinner("busy", "size-5 text-on-brand") }}</button>
@@ -116,38 +116,35 @@
 			{% endcall %}
 
 			{% call card(_("What your key allows")) %}
-			<ul class="grid gap-2.5 text-md text-ink-gray-8">
+			<ul class="text-md text-ink-gray-9">
 				{% for line in api.allows %}
-				<li class="flex items-start gap-2.5"><span class="mt-0.5 text-ink-green-7">{{ icon("check", "size-4 shrink-0") }}</span>{{ line }}</li>
+				<li class="flex items-start gap-2.5 py-1.5"><span class="mt-0.5 text-ink-green-7 [&_svg]:stroke-[2.4]">{{ icon("check", "size-4 shrink-0") }}</span>{{ line }}</li>
 				{% endfor %}
 			</ul>
-			<p class="mt-4 text-base text-ink-gray-6">{{ api.limits }}</p>
+			<p class="mt-2 text-sm text-ink-gray-6">{{ api.limits }}</p>
 			{% endcall %}
 		</div>
 
 		{% call card(_("To get started")) %}
-		<div class="grid gap-5">
-			<div x-data="{ copied: false }" class="grid gap-2">
-				<span class="field-label">{{ _("Address") }}</span>
-				<div class="flex gap-2">
-					<input type="text" readonly value="{{ api.base_url | e }}" aria-label="{{ _('Address') }}" dir="ltr" class="field font-mono text-base">
-					<button type="button" @click="navigator.clipboard?.writeText('{{ api.base_url | e }}'); copied = true; setTimeout(() => copied = false, 2000)" class="icon-button border border-outline-gray-3" aria-label="{{ _('Copy') }}">{{ icon("copy", "size-4") }}</button>
-				</div>
-				<p x-cloak x-show="copied" class="text-sm text-ink-green-6" role="status">{{ _("Copied.") }}</p>
-			</div>
-			<div class="grid gap-2">
-				<span class="field-label">{{ _("Example: read the products") }}</span>
-				<pre class="overflow-x-auto rounded-lg bg-brand p-4 font-mono text-sm leading-relaxed text-on-brand" dir="ltr">curl {{ api.base_url | e }}/products \
-  -H "X-API-Key: {{ _('YOUR_KEY') }}"</pre>
-			</div>
-			<dl class="grid gap-2 text-md">
-				<div class="flex items-baseline justify-between gap-4"><dt class="text-ink-gray-8">{{ _("Products") }}</dt><dd class="font-mono text-ink-gray-6" dir="ltr">/products</dd></div>
-				{% if api.reads_orders %}
-				<div class="flex items-baseline justify-between gap-4"><dt class="text-ink-gray-8">{{ _("Orders") }}</dt><dd class="font-mono text-ink-gray-6" dir="ltr">/orders</dd></div>
-				{% endif %}
-			</dl>
-			<a href="{{ api.contract_url | e }}" class="inline-flex items-center gap-1.5 text-md text-ink-gray-9 link" rel="noopener">{{ _("Full documentation (OpenAPI)") }}{{ icon("external", "size-4") }}</a>
+		<p class="field-label" id="partner-api-address">{{ _("Address") }}</p>
+		<div x-data="{ copied: false }" class="mt-1.5 flex h-11 items-center rounded-lg border border-outline-gray-3 ps-3">
+			<code class="min-w-0 flex-1 overflow-x-auto whitespace-nowrap font-mono text-sm tracking-normal text-ink-gray-9" dir="ltr" tabindex="0" aria-labelledby="partner-api-address">{{ api.base_url | e }}</code>
+			<button type="button" @click="navigator.clipboard?.writeText('{{ api.base_url | e }}'); copied = true; setTimeout(() => copied = false, 2000)" class="grid h-full w-11 shrink-0 place-items-center rounded-lg text-ink-gray-6 hover:text-ink-gray-9" aria-label="{{ _('Copy') }}">
+				<span x-show="!copied">{{ icon("copy", "size-4") }}</span>
+				<span x-cloak x-show="copied" class="text-ink-green-7">{{ icon("check", "size-4") }}</span>
+			</button>
+			<span class="sr-only" role="status" x-text="copied ? '{{ _('Copied.') }}' : ''"></span>
 		</div>
+		<p class="mb-1.5 mt-3 text-sm text-ink-gray-6">{{ _("Example: read the products") }}</p>
+		<pre class="overflow-x-auto rounded-lg bg-brand px-4 py-3.5 font-mono text-xs leading-relaxed tracking-normal text-on-brand" dir="ltr" tabindex="0">curl {{ api.base_url | e }}/products \
+  -H "X-API-Key: {{ _('YOUR_KEY') }}"</pre>
+		<dl class="mt-3 text-md">
+			{% call row(_("Products")) %}<span class="font-mono tracking-normal" dir="ltr">/products</span>{% endcall %}
+			{% if api.reads_orders %}
+			{% call row(_("Orders")) %}<span class="font-mono tracking-normal" dir="ltr">/orders</span>{% endcall %}
+			{% endif %}
+		</dl>
+		<p class="border-t border-outline-gray-2 pt-3"><a href="{{ api.contract_url | e }}" class="inline-flex items-center gap-2 text-md text-ink-gray-9 link" rel="noopener">{{ icon("file", "size-4 shrink-0") }}{{ _("Full documentation (OpenAPI)") }}</a></p>
 		{% endcall %}
 	</div>
 	{% endif %}
@@ -158,21 +155,21 @@
 	<div x-cloak x-show="key_open" {{ overlay() }} class="fixed inset-0 z-50 grid place-items-center p-4" role="dialog" aria-modal="true" aria-labelledby="partner-key-title">
 		<div x-show="key_open" {{ scrim() }} class="absolute inset-0 bg-surface-alpha-gray-6"></div>
 		{# The panel takes the focus itself: else a press on the words of the tick box went to <main>, the trap gave the focus back to the key, selected, and the browser does not tick a box while a text is selected. #}
-		<div x-show="key_open" x-trap.noscroll="key_open" tabindex="-1" {{ dialog() }} class="relative grid outline-none max-h-full w-full max-w-lg gap-4 overflow-y-auto rounded-2xl bg-surface-elevation-1 p-6 shadow-xl sm:p-8">
-			<div class="grid gap-1.5">
-				<h2 id="partner-key-title" class="text-2xl font-semibold text-ink-gray-9">{{ _("Copy your key now") }}</h2>
-				<p class="text-md text-ink-gray-7">{{ _("It is shown once and kept nowhere. If you lose it, make another one.") }}</p>
+		<div x-show="key_open" x-trap.noscroll="key_open" tabindex="-1" {{ dialog() }} class="relative max-h-full w-full max-w-[35rem] overflow-y-auto rounded-2xl bg-surface-elevation-1 p-5 shadow-xl outline-none sm:p-7">
+			<h2 id="partner-key-title" class="text-3xl font-semibold tracking-tight text-ink-gray-9">{{ _("Copy your key now") }}</h2>
+			<p class="mt-1.5 text-p-md text-ink-gray-6">{{ _("It is shown once and kept nowhere. If you lose it, make another one.") }}</p>
+			<div class="mt-4.5 flex gap-2 max-sm:flex-col">
+				<textarea rows="3" x-ref="key" :value="key" readonly autocomplete="off" autocapitalize="off" spellcheck="false" data-1p-ignore data-lpignore="true" aria-label="{{ _('Your API key') }}" dir="ltr" class="field field-sizing-content h-auto resize-none break-all bg-surface-gray-2 py-2.5 font-mono text-base tracking-normal"></textarea>
+				<button type="button" @click="copy_key()" class="button-primary h-auto min-h-12 shrink-0">{{ icon("copy", "size-4") }}{{ _("Copy") }}</button>
 			</div>
-			<div class="flex gap-2">
-				<input type="text" x-ref="key" :value="key" readonly autocomplete="off" autocapitalize="off" spellcheck="false" data-1p-ignore data-lpignore="true" aria-label="{{ _('Your API key') }}" dir="ltr" class="field font-mono text-base">
-				<button type="button" @click="copy_key()" class="button-primary shrink-0">{{ icon("copy", "size-4") }}{{ _("Copy") }}</button>
+			<p class="mt-2.5 h-5 text-sm font-semibold text-ink-green-7" role="status"><span x-cloak x-show="copied" class="flex items-center gap-2 [&_svg]:stroke-[2.4]">{{ icon("check", "size-4") }}{{ _("Key copied.") }}</span></p>
+			<div class="mt-3 flex flex-wrap items-center justify-between gap-4 border-t border-outline-gray-2 pt-4.5">
+				<label class="flex items-start gap-2.5 text-md text-ink-gray-9">
+					<input type="checkbox" x-model="stored" class="mt-0.5 size-4 shrink-0 rounded">
+					{{ _("I have stored it somewhere safe.") }}
+				</label>
+				<button type="button" @click="done()" :disabled="!stored" class="button-primary button-small max-sm:w-full">{{ _("Done") }}</button>
 			</div>
-			<p x-cloak x-show="copied" class="flex items-center gap-1.5 text-base text-ink-green-6" role="status">{{ icon("check", "size-4") }}{{ _("Key copied.") }}</p>
-			<label class="flex items-start gap-2.5 text-md text-ink-gray-8">
-				<input type="checkbox" x-model="stored" class="mt-1 size-4 shrink-0 rounded">
-				{{ _("I have stored it somewhere safe.") }}
-			</label>
-			<div class="flex justify-end"><button type="button" @click="done()" :disabled="!stored" class="button-primary max-sm:w-full">{{ _("Done") }}</button></div>
 		</div>
 	</div>
 	{% endif %}

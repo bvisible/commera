@@ -28,6 +28,8 @@
 	--font-*: initial;
 	--font-sans: "Commera Currency Signs", var(--theme-font, InterVar), "Inter Variable", Inter, sans-serif;
 	--font-heading: "Commera Currency Signs", var(--theme-heading-font, var(--theme-font, InterVar)), "Inter Variable", Inter, sans-serif;
+	/* //// Neoffice — a key and an address are read letter by letter: upstream clears every face and gave none for code. */
+	--font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
 	--font-weight-normal: 420;
 	--font-weight-medium: 500;
 	--font-weight-semibold: 600;

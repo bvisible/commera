@@ -1,7 +1,7 @@
 # //// Neoffice — added file (no upstream equivalent): the buyer's API access, in their account.
 import frappe
 from frappe import _
-from frappe.utils import formatdate, getdate, pretty_date
+from frappe.utils import fmt_money, formatdate, getdate, pretty_date
 
 from commera.b2b.settings import get_buyer_customer
 from commera.commera_b2b.partner_api import access
@@ -10,8 +10,8 @@ from commera.seo import apply_title_template, default_seo
 
 no_cache = True
 
-GREY = "bg-surface-gray-2 text-ink-gray-7"
-GREEN = "bg-surface-green-2 text-ink-green-9"
+GREY = "bg-surface-gray-3 text-ink-gray-6"
+GREEN = "bg-surface-green-2 text-ink-green-7"
 
 
 def pill_of(state: str) -> tuple[str, str]:
@@ -19,10 +19,10 @@ def pill_of(state: str) -> tuple[str, str]:
 	return {
 		"none": (_("None"), GREY),
 		"refused": (_("Not accepted"), GREY),
-		"requested": (_("Pending"), "bg-surface-amber-2 text-ink-amber-9"),
+		"requested": (_("Pending"), "bg-surface-amber-2 text-ink-amber-8"),
 		"granted": (_("Active"), GREEN),
 		"key": (_("Active"), GREEN),
-		"suspended": (_("Suspended"), "bg-surface-red-2 text-ink-red-9"),
+		"suspended": (_("Suspended"), "bg-surface-red-2 text-ink-red-8"),
 	}[state]
 
 
@@ -40,13 +40,24 @@ def day(value) -> str:
 	return formatdate(getdate(value), "d MMMM") if value else ""
 
 
+def whole(number) -> str:
+	"""A count as the shop writes its numbers: 5'000 in Switzerland."""
+	return fmt_money(number, precision=0)
+
+
 def what_it_allows(mine: dict) -> list[str]:
 	"""What the key may do, as the shop gave it: one line a power."""
 	lines = []
 	if mine["scope_catalogue"]:
-		lines.append(_("Read the catalogue, with your prices") if mine["scope_prices"] else _("Read the catalogue"))
+		lines.append(
+			_("Read the catalogue, with your prices") if mine["scope_prices"] else _("Read the catalogue")
+		)
 	if mine["scope_stock"]:
-		lines.append(_("Read the stock, in quantities") if mine["stock_as_quantity"] else _("Read the stock, in or out"))
+		lines.append(
+			_("Read the stock, in quantities")
+			if mine["stock_as_quantity"]
+			else _("Read the stock, in or out")
+		)
 	if mine["scope_orders"]:
 		lines.append(_("Read your orders"))
 	if mine["scope_send_orders"]:
@@ -83,7 +94,9 @@ def get_context(context):
 			key_start=f"{mine['key_id']}…",
 			key_created=day(mine["key_created_on"]),
 			last_call=pretty_date(mine["last_used_on"]) if mine["last_used_on"] else _("No call yet"),
-			limits=_("{0} calls a minute, {1} a day.").format(mine["calls_per_minute"], mine["calls_per_day"]),
+			limits=_("{0} calls a minute, {1} a day.").format(
+				whole(mine["calls_per_minute"]), whole(mine["calls_per_day"])
+			),
 			reads_orders=bool(mine["scope_orders"]),
 		)
 		api.lede = (

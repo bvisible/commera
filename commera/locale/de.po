@@ -29063,10 +29063,6 @@ msgstr "Diese Bestellung enthält eine Anzahlung, die per Journalbuchung erfasst
 msgid "a few hundred a day"
 msgstr "einige hundert pro Tag"
 
-#: commera/themes/commera_standard/components/auth_form.html:20
-msgid "Already have an account? We email you a one‑time code, no password needed."
-msgstr "Sie haben bereits ein Konto? Wir senden Ihnen einen Einmalcode per E-Mail, ohne Passwort."
-
 #: commera/account_menu.py:87
 #: commera/themes/commera_standard/pages/account/api_access.html:37
 #: commera/themes/commera_standard/pages/account/api_access.py:95
@@ -29165,10 +29161,6 @@ msgstr "Letzte Anzeige"
 #: commera/themes/commera_standard/pages/account/api_access.html:105
 msgid "Make a new key"
 msgstr "Neuen Schlüssel erstellen"
-
-#: commera/themes/commera_standard/components/auth_form.html:68
-msgid "No account yet? We check each request before opening the access."
-msgstr "Noch kein Konto? Wir prüfen jede Anfrage, bevor wir den Zugang freischalten."
 
 #: commera/themes/commera_standard/pages/account/api_access.py:85
 msgid "No call yet"
@@ -29576,3 +29568,26 @@ msgstr "{0} ist das aktive Live-Theme. Wechseln Sie zuerst auf ein anderes Theme
 #, python-brace-format
 msgid "{0} was not made in Frappe Builder on this site, so it stays."
 msgstr "{0} wurde auf dieser Website nicht in Frappe Builder erstellt und bleibt daher bestehen."
+
+#: commera/themes/commera_standard/components/auth_form.html
+msgid "No account yet?"
+msgstr "Noch kein Konto?"
+
+#: commera/themes/commera_standard/components/auth_form.html
+msgid "you@company.ch"
+msgstr "sie@firma.ch"
+
+#: commera/themes/commera_standard/pages/b2b/request.html
+msgctxt "Pro account"
+msgid "Email address"
+msgstr "E-Mail"
+
+#: commera/themes/commera_standard/pages/b2b/request.html
+msgctxt "Pro account"
+msgid "Last name"
+msgstr "Name"
+
+#: commera/themes/commera_standard/pages/b2b/request.html
+msgctxt "Pro account"
+msgid "Postcode"
+msgstr "PLZ"

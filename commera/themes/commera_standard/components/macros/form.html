@@ -1,9 +1,10 @@
 {% macro required_mark() %}<span class="text-ink-red-7" aria-hidden="true"> *</span>{% endmacro %}
 
-{% macro field(name, label, model, type="text", required=False, autocomplete="", inputmode="") %}
+{# //// Neoffice — placeholder: the wall of a shop for businesses shows the shape of the address it wants. #}
+{% macro field(name, label, model, type="text", required=False, autocomplete="", inputmode="", placeholder="") %}
 <label class="block">
 	<span class="field-label">{{ label }}{% if required %}{{ required_mark() }}{% endif %}</span>
-	<input type="{{ type }}" name="{{ name }}" x-model="{{ model }}" {% if required %}required{% endif %} {% if autocomplete %}autocomplete="{{ autocomplete }}"{% endif %} {% if inputmode %}inputmode="{{ inputmode }}"{% endif %} class="field mt-2">
+	<input type="{{ type }}" name="{{ name }}" x-model="{{ model }}" {% if required %}required{% endif %} {% if autocomplete %}autocomplete="{{ autocomplete }}"{% endif %} {% if inputmode %}inputmode="{{ inputmode }}"{% endif %} {% if placeholder %}placeholder="{{ placeholder }}"{% endif %} class="field mt-2">{# //// Neoffice — placeholder #}
 </label>
 {%- endmacro %}
 
