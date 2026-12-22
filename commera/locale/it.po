@@ -31665,6 +31665,32 @@ msgstr "Richieste"
 msgid "Requests waiting"
 msgstr "Richieste in attesa"
 
+#: dashboard/src/components/settings/NeoWholesaleSettings.vue
+msgid "Business account requests"
+msgstr "Richieste di account aziendale"
+
+#: dashboard/src/components/settings/NeoWholesaleSettings.vue
+msgctxt "Business account requests"
+msgid "Sent to"
+msgstr "Inviate a"
+
+#: dashboard/src/components/settings/NeoWholesaleSettings.vue
+msgid ""
+"Several addresses: separate them with a comma. Left empty, requests go to "
+"{0}, the address of your contact form."
+msgstr ""
+"Più indirizzi: li separi con una virgola. Se il campo è vuoto, le "
+"richieste vanno a {0}, l'indirizzo del suo modulo di contatto."
+
+#: dashboard/src/components/settings/NeoWholesaleSettings.vue
+msgid ""
+"Several addresses: separate them with a comma. Left empty, no email "
+"leaves: only the bell tells the people who run the shop."
+msgstr ""
+"Più indirizzi: li separi con una virgola. Se il campo è vuoto, non parte "
+"nessuna e-mail: solo la campanella avvisa le persone che gestiscono il "
+"negozio."
+
 #: dashboard/src/pages/CustomerDetail.vue:109
 msgid "Reseller"
 msgstr "Rivenditore"
@@ -32658,3 +32684,23 @@ msgstr "Online"
 #, fuzzy
 msgid "SGST"
 msgstr "SGST"
+
+#: commera/commera_b2b/customizations.py
+msgid "Business Account Requests Are Sent To"
+msgstr "Le richieste di account aziendale vengono inviate a"
+
+#: commera/commera_b2b/customizations.py
+msgid ""
+"The email addresses told of each request, separated by commas. Leave it "
+"empty to use the address of the contact form."
+msgstr ""
+"Gli indirizzi e-mail che vengono avvisati di ogni richiesta, separati da "
+"virgole. Lasci vuoto il campo per usare l'indirizzo del modulo di contatto."
+
+#: commera/b2b/visitor_request.py
+msgid "This is not an email address: {0}"
+msgstr "Questo non è un indirizzo e-mail: {0}"
+
+#: commera/b2b/visitor_request.py
+msgid "Give {0} email addresses at most."
+msgstr "Inserisca al massimo {0} indirizzi e-mail."

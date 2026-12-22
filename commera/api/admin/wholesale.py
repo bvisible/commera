@@ -17,6 +17,12 @@ from commera.b2b.settings import (
 	is_sold_in_a_market,
 	validate_sold_list,
 )
+from commera.b2b.visitor_request import (
+	ADDRESSES_FIELD,
+	clean_addresses,
+	read_contact_address,
+	theme_installed,
+)
 from commera.commera_b2b.method_rules import get_group_lineage
 from commera.commera_b2b.partner_api import access
 
@@ -28,6 +34,7 @@ SETTINGS = {
 	"quotes": "b2b_allow_quotes",
 	"order_reference_required": "b2b_require_po_number",
 	"default_wholesale_list": "b2b_default_price_list",
+	"request_recipients": ADDRESSES_FIELD,
 }
 
 
@@ -130,6 +137,9 @@ def get_wholesale() -> dict:
 			"quotes": bool(cint(settings.get("b2b_allow_quotes"))),
 			"order_reference_required": bool(cint(settings.get("b2b_require_po_number"))),
 			"partner_api": access.enabled(),
+			# None: nothing files a request here, so there is nobody to choose.
+			"request_recipients": cstr(settings.get(ADDRESSES_FIELD)) if theme_installed() else None,
+			"request_recipients_default": read_contact_address(),
 		},
 		"requests": [
 			{key: request[key] for key in ("customer", "title", "city", "received", "shop")}
@@ -225,5 +235,9 @@ def save_wholesale_settings(values: dict | str) -> dict:
 	current = frappe.get_cached_doc("Commera Settings").get(SETTINGS["default_wholesale_list"])
 	leave_a_list_not_shown(values, "default_wholesale_list", current)
 	validate_sold_list(values.get("default_wholesale_list"))
-	write_settings_fields(B2B_SETTINGS_FIELDS, {SETTINGS[key]: value for key, value in values.items()})
+	if "request_recipients" in values:
+		values["request_recipients"] = clean_addresses(values["request_recipients"])
+	write_settings_fields(
+		(*B2B_SETTINGS_FIELDS, ADDRESSES_FIELD), {SETTINGS[key]: value for key, value in values.items()}
+	)
 	return get_wholesale()

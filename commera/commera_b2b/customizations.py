@@ -3,6 +3,7 @@
 import frappe
 from frappe.custom.doctype.custom_field.custom_field import create_custom_field
 
+from commera.b2b.visitor_request import ADDRESSES_FIELD
 from commera.commera_b2b.method_rules import (
 	ACCOUNT_SETTINGS,
 	BIRTHDAY_FIELD,
@@ -139,6 +140,13 @@ CUSTOM_FIELDS = {
 			"description": "Lets the customers you give an access read your catalogue, their own prices and your stock at /partner/v1, with a key of their own.",
 			"default": "0",
 			"insert_after": SETTING,
+		},
+		{
+			"fieldname": ADDRESSES_FIELD,
+			"fieldtype": "Small Text",
+			"label": "Business Account Requests Are Sent To",
+			"description": "The email addresses told of each request, separated by commas. Leave it empty to use the address of the contact form.",
+			"insert_after": "b2b_default_price_list",
 		},
 	],
 	"Customer Group": [

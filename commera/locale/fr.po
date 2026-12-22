@@ -27607,6 +27607,32 @@ msgid "Requests waiting"
 msgstr "Demandes en attente"
 
 #: dashboard/src/components/settings/NeoWholesaleSettings.vue
+msgid "Business account requests"
+msgstr "Demandes de compte professionnel"
+
+#: dashboard/src/components/settings/NeoWholesaleSettings.vue
+msgctxt "Business account requests"
+msgid "Sent to"
+msgstr "Envoyées à"
+
+#: dashboard/src/components/settings/NeoWholesaleSettings.vue
+msgid ""
+"Several addresses: separate them with a comma. Left empty, requests go to "
+"{0}, the address of your contact form."
+msgstr ""
+"Plusieurs adresses : séparez-les par une virgule. Si le champ est vide, "
+"les demandes vont à {0}, l'adresse de votre formulaire de contact."
+
+#: dashboard/src/components/settings/NeoWholesaleSettings.vue
+msgid ""
+"Several addresses: separate them with a comma. Left empty, no email "
+"leaves: only the bell tells the people who run the shop."
+msgstr ""
+"Plusieurs adresses : séparez-les par une virgule. Si le champ est vide, "
+"aucun e-mail ne part : seule la cloche informe les personnes qui gèrent la "
+"boutique."
+
+#: dashboard/src/components/settings/NeoWholesaleSettings.vue
 msgid "See the request"
 msgstr "Voir la demande"
 
@@ -30327,3 +30353,24 @@ msgstr "quote_ready"
 #, fuzzy
 msgid "SGST"
 msgstr "SGST"
+
+#: commera/commera_b2b/customizations.py
+msgid "Business Account Requests Are Sent To"
+msgstr "Les demandes de compte professionnel sont envoyées à"
+
+#: commera/commera_b2b/customizations.py
+msgid ""
+"The email addresses told of each request, separated by commas. Leave it "
+"empty to use the address of the contact form."
+msgstr ""
+"Les adresses e-mail informées de chaque demande, séparées par des "
+"virgules. Laissez ce champ vide pour utiliser l'adresse du formulaire de "
+"contact."
+
+#: commera/b2b/visitor_request.py
+msgid "This is not an email address: {0}"
+msgstr "Ce n'est pas une adresse e-mail : {0}"
+
+#: commera/b2b/visitor_request.py
+msgid "Give {0} email addresses at most."
+msgstr "Indiquez au maximum {0} adresses e-mail."

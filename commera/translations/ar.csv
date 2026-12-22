@@ -6167,3 +6167,11 @@ Published,منشور,Views of the reviews
 {0} items,{0} بنود,Lines of a quote
 Offered,معروضة,Delivery method
 Not offered,غير معروضة,Delivery method
+Business account requests,طلبات الحسابات التجارية,
+Sent to,تُرسل إلى,Business account requests
+"Several addresses: separate them with a comma. Left empty, requests go to {0}, the address of your contact form.",عدة عناوين: افصل بينها بفاصلة. إذا تُرك الحقل فارغًا، تُرسل الطلبات إلى {0}، عنوان نموذج الاتصال الخاص بك.,
+"Several addresses: separate them with a comma. Left empty, no email leaves: only the bell tells the people who run the shop.",عدة عناوين: افصل بينها بفاصلة. إذا تُرك الحقل فارغًا، لا تُرسل أي رسالة بريد إلكتروني، ويكتفي الجرس بإعلام القائمين على المتجر.,
+Business Account Requests Are Sent To,تُرسل طلبات الحسابات التجارية إلى,
+"The email addresses told of each request, separated by commas. Leave it empty to use the address of the contact form.",عناوين البريد الإلكتروني التي تُبلَّغ بكل طلب، مفصولة بفواصل. اتركه فارغًا لاستخدام عنوان نموذج الاتصال.,
+This is not an email address: {0},هذا ليس عنوان بريد إلكتروني: {0},
+Give {0} email addresses at most.,أدخل {0} عناوين بريد إلكتروني كحد أقصى.,

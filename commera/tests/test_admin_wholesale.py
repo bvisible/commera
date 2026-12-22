@@ -11,6 +11,7 @@ from frappe.utils.nestedset import get_root_of
 from commera import shop as shops_module
 from commera.api.admin import b2b, customers, shops, wholesale
 from commera.api.admin.payments import save_payment_integration
+from commera.api.admin.settings import get_advanced_settings
 from commera.api.storefront.wholesale import apply_for_b2b
 from commera.b2b import card
 from commera.b2b import groups as wholesale_groups
@@ -36,6 +37,7 @@ class WholesaleCase(ShopScreenCase):
 		for doctype, fields in (
 			("Customer", SHOP_FIELDS),
 			("Customer Group", B2B_FIELDS),
+			("Commera Settings", B2B_FIELDS),
 			("Shipping Service", SHIPPING_FIELDS),
 		):
 			create_custom_fields({doctype: fields[doctype]}, update=True)
@@ -261,6 +263,50 @@ class TestTheChoicesAndTheRequests(WholesaleCase):
 		for values in ({"default_wholesale_list": "ZZ no such list"}, {"b2b_enabled": 0}):
 			self.assertRaises(frappe.ValidationError, wholesale.save_wholesale_settings, values)
 
+	def test_the_shop_chooses_who_is_told_of_a_request(self):
+		self.set_commera(custom_account_request_emails=None)
+		with (
+			patch.object(wholesale, "theme_installed", return_value=True),
+			patch.object(wholesale, "read_contact_address", return_value="contact@example.com"),
+		):
+			settings = wholesale.get_wholesale()["settings"]
+			self.assertEqual(settings["request_recipients"], "")
+			self.assertEqual(settings["request_recipients_default"], "contact@example.com")
+
+			typed = " Pro@example.com;second@example.com\npro@example.com, "
+			settings = wholesale.save_wholesale_settings({"request_recipients": typed})["settings"]
+			self.assertEqual(settings["request_recipients"], "Pro@example.com, second@example.com")
+			self.assertEqual(
+				frappe.db.get_single_value("Commera Settings", "custom_account_request_emails"),
+				"Pro@example.com, second@example.com",
+			)
+
+			for refused in ("pro@example.com, somebody", ", ".join(f"p{n}@example.com" for n in range(11))):
+				self.assertRaises(
+					frappe.ValidationError, wholesale.save_wholesale_settings, {"request_recipients": refused}
+				)
+			settings = wholesale.save_wholesale_settings({"quotes": True})["settings"]
+			self.assertEqual(settings["request_recipients"], "Pro@example.com, second@example.com")
+			settings = wholesale.save_wholesale_settings({"request_recipients": ""})["settings"]
+			self.assertEqual(settings["request_recipients"], "")
+
+	def test_who_is_told_is_set_on_this_page_alone(self):
+		# The advanced settings write what they are given: a wrong address would pass there unseen.
+		shown = [
+			field["fieldname"] for group in get_advanced_settings()["groups"] for field in group["fields"]
+		]
+		self.assertTrue(shown)
+		self.assertNotIn("custom_account_request_emails", shown)
+
+	def test_a_shop_where_nothing_files_a_request_has_nobody_to_choose(self):
+		with (
+			patch("commera.b2b.visitor_request.theme_installed", return_value=False),
+			patch.object(wholesale, "theme_installed", return_value=False),
+		):
+			settings = wholesale.get_wholesale()["settings"]
+		self.assertIsNone(settings["request_recipients"])
+		self.assertIsNone(settings["request_recipients_default"])
+
 	def test_a_request_says_who_asked_when_and_where(self):
 		frappe.set_user("Administrator")
 		customer = self.make_buyer(portal_users=[{"user": CUSTOMER}])
@@ -292,6 +338,7 @@ class TestTheChoicesAndTheRequests(WholesaleCase):
 				lambda: wholesale.add_wholesale_group(HOTELS),
 				lambda: wholesale.remove_wholesale_group(HOTELS),
 				lambda: wholesale.save_wholesale_settings({"quotes": 1}),
+				lambda: wholesale.save_wholesale_settings({"request_recipients": "x@example.com"}),
 			):
 				self.assertRaises(frappe.PermissionError, call)
 		# The page tells who the customers are: the shop's staff without the right to read them does not open it.

@@ -20659,6 +20659,27 @@ msgstr ""
 msgid "Requests waiting"
 msgstr ""
 
+#: dashboard/src/components/settings/NeoWholesaleSettings.vue
+msgid "Business account requests"
+msgstr ""
+
+#: dashboard/src/components/settings/NeoWholesaleSettings.vue
+msgctxt "Business account requests"
+msgid "Sent to"
+msgstr ""
+
+#: dashboard/src/components/settings/NeoWholesaleSettings.vue
+msgid ""
+"Several addresses: separate them with a comma. Left empty, requests go to "
+"{0}, the address of your contact form."
+msgstr ""
+
+#: dashboard/src/components/settings/NeoWholesaleSettings.vue
+msgid ""
+"Several addresses: separate them with a comma. Left empty, no email "
+"leaves: only the bell tells the people who run the shop."
+msgstr ""
+
 #. Label of the b2b_require_po_number (Check) field in DocType 'Commera
 #. Settings'
 #: commera/commera_ecommerce/doctype/commera_settings/commera_settings.json:1049
@@ -34835,3 +34856,20 @@ msgstr ""
 msgid "“{0}” is too long for this product. Use {1} characters or fewer."
 msgstr ""
 
+#: commera/commera_b2b/customizations.py
+msgid "Business Account Requests Are Sent To"
+msgstr ""
+
+#: commera/commera_b2b/customizations.py
+msgid ""
+"The email addresses told of each request, separated by commas. Leave it "
+"empty to use the address of the contact form."
+msgstr ""
+
+#: commera/b2b/visitor_request.py
+msgid "This is not an email address: {0}"
+msgstr ""
+
+#: commera/b2b/visitor_request.py
+msgid "Give {0} email addresses at most."
+msgstr ""

@@ -3,7 +3,7 @@
 <script setup>
 import { computed, ref, watch } from 'vue'
 import { useRouter } from 'vue-router'
-import { Button, Dropdown, Select, Skeleton, Switch, toast } from 'frappe-ui'
+import { Button, Dropdown, Select, Skeleton, Switch, Textarea, toast } from 'frappe-ui'
 import B2BSettings from './B2BSettings.vue'
 import NeoSettingsPane from '../neo/NeoSettingsPane.vue'
 import WholesaleGroupDrawer from '../neo/WholesaleGroupDrawer.vue'
@@ -65,6 +65,7 @@ async function run(key, action, params) {
     if (answer.groups) page.value = answer
     else await request.reload()
     toast.success(__('Saved'))
+    return true
   } catch {
     // useAdminAction has already said why.
   } finally {
@@ -137,6 +138,21 @@ function requestMeta(row) {
 
 const companyTerms = computed(() => page.value?.company_terms?.payment_label ?? '')
 const invoiceTerms = computed(() => page.value?.invoice_method.payment_label ?? '')
+
+// Who is told of a request. The text is the merchant's own until it is saved: a refused address leaves the others typed.
+const recipients = ref('')
+watch(() => page.value?.settings.request_recipients, (saved) => (recipients.value = saved ?? ''), { immediate: true })
+async function saveRecipients() {
+  if (recipients.value.trim() === page.value.settings.request_recipients) return
+  if (await save('request_recipients', recipients.value)) recipients.value = page.value.settings.request_recipients
+}
+// Whom it is while the merchant has chosen nobody: the address of the contact form, when there is one.
+const contactAddress = computed(() => page.value?.settings.request_recipients_default ?? '')
+const recipientsHint = computed(() =>
+  contactAddress.value
+    ? __('Several addresses: separate them with a comma. Left empty, requests go to {0}, the address of your contact form.', [contactAddress.value])
+    : __('Several addresses: separate them with a comma. Left empty, no email leaves: only the bell tells the people who run the shop.'),
+)
 
 const goTo = (tab) => (settings.tab = tab)
 </script>
@@ -252,6 +268,29 @@ const goTo = (tab) => (settings.tab = tab)
           </div>
           <Button variant="outline" :label="__('See the request')" @click="router.push(customerRoute(row.customer))" />
         </div>
+      </section>
+
+      <!-- The server answers nothing here where nothing files a request (no Neoffice theme on the site). -->
+      <section v-if="page.settings.request_recipients != null" class="neo-card">
+        <h3 class="neo-card__title">{{ __('Business account requests') }}</h3>
+        <label class="neo-row flex-wrap">
+          <span class="min-w-0 flex-1 basis-64">
+            <span class="neo-line__name block">{{ __('Sent to', null, 'Business account requests') }}</span>
+            <span class="neo-line__meta block">{{ recipientsHint }}</span>
+          </span>
+          <Textarea
+            v-model="recipients"
+            class="w-full sm:w-72"
+            :rows="2"
+            inputmode="email"
+            autocapitalize="off"
+            spellcheck="false"
+            :aria-label="__('Sent to', null, 'Business account requests')"
+            :placeholder="contactAddress"
+            :disabled="busy === 'request_recipients'"
+            @change="saveRecipients"
+          />
+        </label>
       </section>
 
       <section class="neo-card">
