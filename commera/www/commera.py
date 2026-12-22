@@ -126,7 +126,12 @@ def get_boot():
 def get_text_currency_symbols() -> dict[str, str]:
 	"""Plain-text symbols: the dashboard draws no storefront icon fonts."""
 	symbols = {currency: get_reporting_currency_symbol(currency) for currency in get_selling_currencies()}
-	return {currency: symbol for currency, symbol in symbols.items() if symbol}
+	# //// Neoffice — a symbol written in letters stands off its amount (« CHF 30.25 »); « $ » and « € » stay glued.
+	return {
+		currency: f"{symbol}\u00a0" if symbol[-1].isalpha() or symbol.endswith(".") else symbol
+		for currency, symbol in symbols.items()
+		if symbol
+	}
 
 
 def can_use_flow() -> bool:
