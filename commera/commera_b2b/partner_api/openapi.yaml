@@ -7,6 +7,8 @@ info:
     What a partner's key reads of a shop: its catalogue, the partner's own prices, the stock, and the partner's orders.
     It also sends orders, as the person who made the key would place them: the shop prices, taxes and charges them like its own cart.
     The merchant gives the access and chooses what it may read; the key is made by its owner, who sees it once.
+    A key opens nothing once its owner is disabled or no longer one of the customer's users (401), reading included;
+    a key with no known owner is refused (403 `key_owner_unknown`): make a new key.
     Every error is `{"error": {"code", "message", "details"?}}`; the code is what a program reads.
 servers:
   - url: /partner/v1
@@ -29,8 +31,8 @@ paths:
         - {name: item_group, in: query, schema: {type: string}}
       responses:
         "200": {description: One page of products.}
-        "401": {description: "The key is missing, wrong or no longer valid."}
-        "403": {description: The access may not read the catalogue.}
+        "401": {description: "The key is missing, wrong or no longer valid, or the person who made it is no longer one of the customer's users."}
+        "403": {description: "The access may not read the catalogue, or the key has no known owner (make a new key)."}
         "422": {description: A parameter is not one.}
         "429": {description: A quota is spent; see Retry-After.}
   /products/{code}:
@@ -40,6 +42,7 @@ paths:
         - {name: code, in: path, required: true, schema: {type: string}}
       responses:
         "200": {description: The product.}
+        "401": {description: "The key is missing, wrong or no longer valid, or the person who made it is no longer one of the customer's users."}
         "404": {description: "The shop does not sell it, or it is a model: read its variants."}
   /orders:
     get:
@@ -52,7 +55,8 @@ paths:
         - {name: modified_since, in: query, schema: {type: string, format: date-time}}
       responses:
         "200": {description: One page of orders.}
-        "403": {description: The access may not read orders.}
+        "401": {description: "The key is missing, wrong or no longer valid, or the person who made it is no longer one of the customer's users."}
+        "403": {description: "The access may not read orders, or the key has no known owner (make a new key)."}
     post:
       summary: Send an order, as the person who made the key would place it.
       description: |
@@ -63,7 +67,8 @@ paths:
         (`idempotent_replay`), with other content it is refused. `dry_run` answers what the order would cost, to the cent,
         and keeps nothing: it checks the order and its total, not what the merchant's confirmation will check. Choose the
         addresses from GET /addresses. A repeated key answers the first answer as it was (a replay is not a status read: read
-        the order from GET /orders/{id}); an order the merchant removed answers 409 for its key. A body that is not valid
+        the order from GET /orders/{id}); an order the merchant removed answers 409 for its key. A key is forgotten 90
+        days after its order, except while that order still waits as a draft: after that the same key makes a new order. A body that is not valid
         JSON never reaches this address: the framework refuses it first, with an HTML page. The stock is told through
         /products with its own scope: a refusal for stock names the items, not the quantities. The answer holds `grand_total` and
         `amount_due`: the second is what the cart would charge (the rounded total where the shop rounds), the one to match an
@@ -115,6 +120,7 @@ paths:
         - {name: id, in: path, required: true, schema: {type: string}}
       responses:
         "200": {description: The order.}
+        "401": {description: "The key is missing, wrong or no longer valid, or the person who made it is no longer one of the customer's users."}
         "404": {description: No such order for this key.}
   /addresses:
     get:

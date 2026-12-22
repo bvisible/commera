@@ -11,9 +11,8 @@ from contextlib import contextmanager
 
 import frappe
 from frappe.query_builder import CustomFunction
-from frappe.query_builder.functions import Sum
 from frappe.translate import print_language
-from frappe.utils import add_days, cint, flt, getdate, nowdate
+from frappe.utils import add_days, cint, flt, getdate, now_datetime, nowdate
 
 from commera import shop
 from commera.buyer_standing import ask_if_frozen_or_disabled, check_buyer_standing
@@ -51,6 +50,8 @@ from commera.webshop_catalog import sources
 
 LEDGER = "Commera Partner Order"
 LOCK_WAIT = 45
+# A key is forgotten this long after its order, but never while that order still waits as a draft.
+KEPT_DAYS = 90
 GetLock = CustomFunction("GET_LOCK", ["lock_name", "wait"])
 ReleaseLock = CustomFunction("RELEASE_LOCK", ["lock_name"])
 MAX_BODY = 64 * 1024
@@ -263,13 +264,14 @@ class Mark:
 
 
 def check_owner(access) -> None:
-	"""The person who made the key, asked again and uncached: a key outlives a person who left the customer, and
-	such a person is never added back to its portal users by an order."""
+	"""The person who made the key, asked again on every call (a reading too): a key outlives a person who left the
+	customer or was disabled, and such a person is never added back to its portal users by an order. The renderer asks
+	it first; `make` asks it again after the lock wait."""
 	if not access.get("key_user"):
 		raise ApiError(
 			403,
 			"key_owner_unknown",
-			"This key was made before orders could be sent: make a new key, as the person who places the orders.",
+			"This key has no known owner: make a new key, as the person who uses it.",
 		)
 	if not frappe.db.get_value("User", access.key_user, "enabled"):
 		raise ApiError(401, "access_closed", API_TEXT["invalid_key"])
@@ -280,7 +282,6 @@ def check_owner(access) -> None:
 
 def send(access, args, rest):
 	"""POST /orders: (status, answer)."""
-	check_owner(access)
 	return place(access, clean(read_body()))
 
 
@@ -367,7 +368,7 @@ def make(access, order: dict, mark: Mark):
 		with refusing(
 			"credit_limit_exceeded", 422, "This order would take the customer past its credit limit."
 		):
-			check_buyer_standing(quotation, method, waiting=waiting_total(customer))
+			check_buyer_standing(quotation, method)
 		open_checkout(quotation, method, quotation.custom_delivery_option)
 		draft = dry_run or not access.auto_confirm_orders
 		sales_order = place_offline_order(
@@ -490,21 +491,14 @@ def refuse_short_stock(entries: list[dict]) -> None:
 	)
 
 
-def waiting_total(customer: str) -> float:
-	"""What this customer's API orders still waiting as drafts come to: ERPNext's credit limit counts submitted orders only."""
-	order = frappe.qb.DocType("Sales Order")
-	found = (
-		frappe.qb.from_(order)
-		.select(Sum(order.base_grand_total))
-		.where(
-			(order.customer == customer)
-			& (order.company == get_store_company())
-			& (order.docstatus == 0)
-			& (order[VIA_API_FIELD] == 1)
-		)
-		.run()
-	)
-	return flt(found[0][0]) if found else 0.0
+def purge_old_keys() -> None:
+	"""Nightly: forget the keys of orders sent over KEPT_DAYS ago, but not those whose order still waits as a draft."""
+	ledger, order = frappe.qb.DocType(LEDGER), frappe.qb.DocType("Sales Order")
+	waiting = frappe.qb.from_(order).select(order.name).where(order.docstatus == 0)
+	frappe.qb.from_(ledger).delete().where(
+		(ledger.creation < add_days(now_datetime(), -KEPT_DAYS))
+		& (ledger.sales_order.isnull() | ledger.sales_order.notin(waiting))
+	).run()
 
 
 def set_purchase_order_number(quotation, order: dict) -> None:
@@ -717,7 +711,6 @@ def describe(sales_order, method: str, access, dry_run: bool) -> dict:
 
 def list_addresses(access, args, rest) -> dict:
 	"""The customer's own enabled addresses and nothing of anyone else's: the program picks one by its id."""
-	check_owner(access)
 	link, address = frappe.qb.DocType("Dynamic Link"), frappe.qb.DocType("Address")
 	rows = (
 		frappe.qb.from_(address)

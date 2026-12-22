@@ -112,6 +112,7 @@ class PartnerApiRenderer(BaseRenderer):
 		self.access = partner_access.authenticate(frappe.get_request_header("X-API-Key"), counter.peer_ip())
 		self.route = label
 		partner_access.check_quota(self.access)
+		orders.check_owner(self.access)  # a reading too: what a key reads is what its owner could read
 		scope = scope[method] if isinstance(scope, dict) else scope
 		if not self.access.get(scope):
 			raise ApiError(403, "scope_missing", f"This key may not use {scope.removeprefix('scope_')}.")

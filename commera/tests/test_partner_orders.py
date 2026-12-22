@@ -2,6 +2,7 @@
 """The partner API's orders through its door: what a key may send, what it never decides, how an order waits.
 The cart of the customer's own owner is the measure: same prices, taxes, charges and rules, to the cent."""
 
+import hashlib
 import json
 import sys
 from contextlib import contextmanager
@@ -22,6 +23,7 @@ from frappe.utils import (
 	set_request,
 )
 
+from commera import buyer_standing
 from commera.api.admin import partner_api as merchant
 from commera.api.admin.orders import confirm_order
 from commera.api.admin.payments import save_payment_integration
@@ -312,6 +314,37 @@ class TestWhoMaySend(OrderCase):
 			self.refused(self.order(), status=401)
 		self.assertFalse(frappe.db.exists("Portal User", {"parent": self.customer, "user": self.buyer}))
 		self.nothing_was_made()
+
+	def every_reading(self):
+		"""The four addresses a key reads: the products, the orders, one order, the addresses of the customer."""
+		found = self.sent_ok()
+		return ("products", ORDERS, f"{ORDERS}/{found['id']}", "addresses")
+
+	def test_a_key_whose_owner_is_disabled_reads_nothing(self):
+		paths = self.every_reading()
+		frappe.db.set_value("User", self.buyer, "enabled", 0)
+		for path in paths:
+			status, answer, _response = self.get(path)
+			self.assertEqual((status, answer["error"]["code"]), (401, "access_closed"), path)
+			self.assertEqual(answer["error"]["message"], access.API_TEXT["invalid_key"], path)
+
+	def test_a_key_whose_owner_was_taken_off_the_customer_reads_nothing(self):
+		if not frappe.get_meta("Customer").has_field("commera_b2b_status"):
+			self.skipTest("the shop remembers the owner's party by their e-mail without this field")
+		paths = self.every_reading()
+		frappe.db.set_value("Customer", self.customer, "commera_b2b_status", None)
+		frappe.db.delete("Portal User", {"parent": self.customer, "user": self.buyer})
+		frappe.clear_document_cache("Customer", self.customer)
+		for path in paths:
+			status, answer, _response = self.get(path)
+			self.assertEqual((status, answer["error"]["code"]), (401, "access_closed"), path)
+		self.assertFalse(frappe.db.exists("Portal User", {"parent": self.customer, "user": self.buyer}))
+
+	def test_a_key_without_a_known_owner_reads_nothing(self):
+		frappe.db.set_value(access.DOCTYPE, self.customer, "key_user", None)
+		for path in ("products", ORDERS):
+			status, answer, _response = self.get(path)
+			self.assertEqual((status, answer["error"]["code"]), (403, "key_owner_unknown"), path)
 
 	def test_the_key_is_the_owners_who_made_it(self):
 		self.assertEqual(frappe.db.get_value(access.DOCTYPE, self.customer, "key_user"), self.buyer)
@@ -726,6 +759,71 @@ class TestTheSameKey(OrderCase):
 		self.assertEqual(frappe.db.get_value(DOCTYPE, name, "sales_order"), real["id"])
 
 
+class TestTheLedgerForgetsOldKeys(OrderCase):
+	def aged(self, key, days):
+		name = frappe.db.get_value(DOCTYPE, {"customer": self.customer, "idempotency_key": key})
+		self.assertTrue(name, key)
+		frappe.db.set_value(DOCTYPE, name, "creation", add_days(now_datetime(), -days), update_modified=False)
+		return name
+
+	def a_claim(self, key, days):
+		"""A row of the ledger that made no order (a call that ended before it kept one), `days` old."""
+		name = hashlib.sha256(json.dumps([self.customer, key]).encode()).hexdigest()
+		when, table = add_days(now_datetime(), -days), frappe.qb.DocType(DOCTYPE)
+		frappe.qb.into(table).columns(
+			table.name,
+			table.customer,
+			table.idempotency_key,
+			table.fingerprint,
+			table.creation,
+			table.modified,
+			table.owner,
+		).insert(name, self.customer, key, "x", when, when, "Administrator").run()
+
+	def kept(self, key):
+		return bool(frappe.db.exists(DOCTYPE, {"customer": self.customer, "idempotency_key": key}))
+
+	def test_a_key_is_forgotten_after_ninety_days_unless_its_order_waits(self):  # role-check: ok a purge
+		waiting = self.sent_ok(idempotency_key="key-waiting", reference="PO-W")
+		billed = self.sent_ok(idempotency_key="key-billed", reference="PO-B")
+		gone = self.sent_ok(idempotency_key="key-gone", reference="PO-G")
+		recent = self.sent_ok(idempotency_key="key-recent", reference="PO-R")
+		with self.as_user(self.merchant):
+			frappe.get_doc("Sales Order", billed["id"]).submit()
+		frappe.delete_doc("Sales Order", gone["id"], force=True, ignore_permissions=True)
+		for key in ("key-waiting", "key-billed", "key-gone"):
+			self.aged(key, 91)
+		self.aged("key-recent", 89)
+		orders.purge_old_keys()
+		self.assertTrue(self.kept("key-waiting"), "a draft still waits for the merchant: its key stays")
+		self.assertFalse(self.kept("key-billed"))
+		self.assertFalse(self.kept("key-gone"))
+		self.assertTrue(self.kept("key-recent"))
+		self.assertTrue(frappe.db.exists("Sales Order", waiting["id"]))
+		self.assertTrue(frappe.db.exists("Sales Order", recent["id"]))
+
+	def test_a_claim_that_made_no_order_goes_when_old_and_stays_while_young(self):  # role-check: ok a purge
+		self.a_claim("claim-dead", 91)
+		self.a_claim("claim-live", 0)
+		orders.purge_old_keys()
+		self.assertFalse(self.kept("claim-dead"))
+		self.assertTrue(self.kept("claim-live"))
+
+	def test_a_waiting_draft_keeps_answering_its_key_whatever_its_age(self):  # role-check: ok a purge
+		first = self.sent_ok(idempotency_key="key-old-draft")
+		self.aged("key-old-draft", 400)
+		orders.purge_old_keys()
+		status, answer, _response = self.send(self.order(idempotency_key="key-old-draft"))
+		self.assertEqual((status, answer["id"]), (200, first["id"]))
+
+	def test_the_purge_is_a_nightly_job(self):  # role-check: ok a hook read
+		from commera import hooks
+
+		self.assertIn(
+			"commera.commera_b2b.partner_api.orders.purge_old_keys", hooks.scheduler_events["daily"]
+		)
+
+
 class TestWhatTheShopRefuses(OrderCase):
 	def test_an_address_that_is_not_the_customers_is_refused_and_nothing_is_made(self):
 		self.refused(self.order(shipping_address=self.strangers_address), code="invalid_address")
@@ -858,9 +956,25 @@ class TestWhatTheShopRefuses(OrderCase):
 
 	def test_the_drafts_waiting_are_counted_in_the_shops_company(self):  # role-check: ok a sum read, no act
 		self.sent_ok()
-		self.assertGreater(orders.waiting_total(self.customer), 0)
-		with mock.patch.object(orders, "get_store_company", return_value="ZZ Another Company"):
-			self.assertEqual(orders.waiting_total(self.customer), 0)
+		self.assertGreater(buyer_standing.waiting_total(self.customer, get_store_company()), 0)
+		self.assertEqual(buyer_standing.waiting_total(self.customer, "ZZ Another Company"), 0)
+
+	def test_the_cart_counts_the_drafts_the_api_holds_as_the_api_does(self):
+		one = self.sent_ok(dry_run=True)["grand_total"]
+		customer = frappe.get_doc("Customer", self.customer)
+		limit = {
+			"company": get_store_company(),
+			"credit_limit": round(one * 1.5, 2),
+			"bypass_credit_limit_check": 0,
+		}
+		customer.set("credit_limits", [limit])
+		customer.save(ignore_permissions=True)
+		frappe.clear_document_cache("Customer", self.customer)
+		self.sent_ok()  # one draft waits, and fits
+		self.addCleanup(frappe.set_user, "Administrator")
+		with self.assertRaises(frappe.ValidationError):  # the buyer's own cart would be the second
+			self.the_buyer_checks_out(qty=1, place=True)
+		frappe.set_user("Administrator")
 
 	def test_the_reference_is_the_purchase_order_number_of_a_wholesale_cart(self):
 		wholesale = frappe._dict(commera_is_wholesale=1, db_set=mock.Mock())

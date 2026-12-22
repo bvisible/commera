@@ -7,22 +7,45 @@ import inspect
 import frappe
 from erpnext.accounts.party import validate_party_frozen_disabled
 from erpnext.selling.doctype.customer.customer import check_credit_limit
+from frappe.query_builder.functions import Sum
 from frappe.utils import cint, flt
 
 from commera.commera_b2b.offline import GIFT_CARD, LOYALTY, is_offline
 from commera.core import is_cod
 
 
-def check_buyer_standing(quotation, payment_mode: str, waiting: float = 0) -> None:
-	# //// Neoffice — `waiting`: the partner API's draft orders, which ERPNext's rule does not count.
+def check_buyer_standing(quotation, payment_mode: str) -> None:
 	if quotation.quotation_to != "Customer" or not quotation.party_name:
 		return
 	ask_if_frozen_or_disabled(quotation.party_name, quotation.company)
 	if not is_paid_later(payment_mode) or bypasses_credit_limit(quotation.party_name, quotation.company):
 		return
-	check_credit_limit(
-		quotation.party_name, quotation.company, extra_amount=flt(quotation.base_grand_total) + flt(waiting)
+	# //// Neoffice — ERPNext's limit counts submitted orders only: the partner API's draft orders count here too,
+	# for the cart as for the API (one calculation, `waiting_total`).
+	extra = flt(quotation.base_grand_total) + waiting_total(quotation.party_name, quotation.company)
+	check_credit_limit(quotation.party_name, quotation.company, extra_amount=extra)
+
+
+# //// Neoffice — added function (no upstream equivalent): what the partner API's draft orders weigh on the limit.
+def waiting_total(customer: str, company: str) -> float:
+	"""What the customer's partner API orders still waiting as drafts come to, in this company."""
+	from commera.commera_b2b.customizations import VIA_API_FIELD
+
+	if not frappe.get_meta("Sales Order").has_field(VIA_API_FIELD):
+		return 0.0
+	order = frappe.qb.DocType("Sales Order")
+	found = (
+		frappe.qb.from_(order)
+		.select(Sum(order.base_grand_total))
+		.where(
+			(order.customer == customer)
+			& (order.company == company)
+			& (order.docstatus == 0)
+			& (order[VIA_API_FIELD] == 1)
+		)
+		.run()
 	)
+	return flt(found[0][0]) if found else 0.0
 
 
 def ask_if_frozen_or_disabled(customer: str, company: str) -> None:
