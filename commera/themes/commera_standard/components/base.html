@@ -39,6 +39,8 @@
 
 	{{ commera_header_content }}
 	<script defer src="{{ shop_theme_asset_url('scripts/storefront.js') }}"></script>
+	{# //// Neoffice — a page's own components: Alpine starts at the end of core.js, so they come before it. #}
+	{% block components %}{% endblock %}
 	{# //// Neoffice — upstream's js/vendor is answered 403 by the /vendor/ deny rule of the web server: same files, renamed js/lib. #}
 	<script defer src="/assets/commera/js/lib/alpinejs/plugins/focus.js"></script>
 	<script defer src="/assets/commera/js/lib/alpinejs/plugins/collapse.js"></script>

@@ -1,0 +1,137 @@
+{# //// Neoffice — added file (no upstream equivalent) #}
+{# What the product page says around its price: reference, stars, stock, promises, panels, and the bar of a phone. #}
+{# `page` is describe_product_page() (webshop_catalog/product_page.py); the theme escapes nothing on its own. #}
+{% from "components/macros/icons.html" import icon, spinner %}
+
+{# What the chosen size says before the script runs. #}
+{% macro reference_line(page, variant, class) %}
+{% set shown = page.sizes[variant.id].references if variant else {} %}
+{% set unique = page.used.values() | selectattr("unique") | list %}
+{% set is_unique = page.sizes[variant.id].unique if variant else false %}
+{% if page.sizes.values() | selectattr("references.code") | list %}
+<p x-show="get_reference('code')" class="tabular text-[13px] leading-normal text-ink-gray-6 {{ class }}"><span x-text="$el.dataset.template.replace('{0}', get_reference('code'))" data-template="{{ _('Ref. {0}') | e }}" dir="auto">{{ _("Ref. {0}").format(shown.code or "") | e }}</span>{% if unique %}<span x-show="size?.unique"{% if not is_unique %} style="display: none"{% endif %}> · {{ _("one of a kind") }}</span>{% endif %}</p>
+{% elif unique %}
+<p x-show="size?.unique" class="text-[13px] leading-normal text-ink-gray-6 {{ class }}"{% if not is_unique %} style="display: none"{% endif %}>{{ _("One of a kind") }}</p>
+{% endif %}
+{% endmacro %}
+
+{% macro rating_line(page, rating, linked, class) %}
+{% set filled = (rating.average * 2) | round / 2 %}
+<p class="text-[14px] leading-normal {{ class }}"><a{% if linked %} href="#reviews"{% endif %} class="inline-flex items-center gap-2 text-ink-gray-6{{ ' hover:text-ink-gray-9' if linked }}">
+	<span class="flex gap-0.5 text-ink-gray-9" aria-hidden="true">{% for star in range(1, 6) %}<span class="relative">{{ icon("star", "size-[15px]" ~ (" fill-current" if filled >= star else "")) }}{% if filled == star - 0.5 %}<span class="absolute inset-y-0 start-0 w-1/2 overflow-hidden rtl:-scale-x-100">{{ icon("star", "size-[15px] fill-current") }}</span>{% endif %}</span>{% endfor %}</span>
+	<span>{{ _("{0} · {1} reviews").format(page.rating, rating.count) }}</span>
+</a></p>
+{% endmacro %}
+
+{% macro stock_line(page, variant, class) %}
+{% set shown = page.sizes[variant.id].stock if variant else none %}
+{% set tones = {"green": "bg-surface-green-8", "amber": "bg-surface-amber-6", "gray": "bg-surface-gray-7"} %}
+<p x-show="stock" aria-live="polite" class="flex items-center gap-[9px] text-[14px] leading-normal text-ink-gray-9 {{ class }}"{% if not shown %} style="display: none"{% endif %}>
+	<span :class="{ {%- for tone, tint in tones.items() %} '{{ tint }}': stock?.tone === '{{ tone }}'{{ ',' if not loop.last }}{% endfor %} }" class="size-2 shrink-0 rounded-full {{ tones[shown.tone] if shown }}" aria-hidden="true"></span>
+	<span x-text="stock?.text">{{ shown.text | e if shown }}</span>
+</p>
+{% endmacro %}
+
+{# In place of the cart button of a sold-out size: one e-mail when it is back. #}
+{% macro notify_button(page, variant) %}
+{% if page.sizes.values() | selectattr("notify") | list %}
+{% set size = page.sizes[variant.id] if variant else {} %}
+<button type="button" x-show="size?.notify"{% if not size.notify %} style="display: none"{% endif %} @click="notify_me()" :aria-disabled="is_awaited" :aria-busy="busy === 'notify_me'" class="button-secondary relative min-w-0 flex-1 tracking-normal aria-busy:text-transparent aria-disabled:cursor-default aria-disabled:border-outline-gray-2 aria-disabled:text-ink-gray-6">
+	<span class="grid [&>span]:col-start-1 [&>span]:row-start-1">
+		<span x-show="!is_awaited"{% if size.awaited %} style="display: none"{% endif %} class="inline-flex items-center justify-center gap-2.5">{{ icon("bell", "size-[17px] shrink-0") }}{{ _("Tell me when it is back") }}</span>
+		<span x-show="is_awaited"{% if not size.awaited %} style="display: none"{% endif %} class="inline-flex items-center justify-center gap-2.5">{{ icon("check", "size-[17px] shrink-0") }}{{ _("Request noted") }}</span>
+	</span>
+	{{ spinner("busy === 'notify_me'", "size-5 text-ink-gray-8", overlay=true) }}
+</button>
+{% endif %}
+{% endmacro %}
+
+{% macro notify_answer(page, variant, class) %}
+{% if page.sizes.values() | selectattr("notify") | list %}
+<p role="status" class="text-[13px] leading-normal text-ink-gray-6"><span x-show="size?.notify && is_awaited"{% if not (variant and page.sizes[variant.id].notify and page.sizes[variant.id].awaited) %} style="display: none"{% endif %} class="block {{ class }}">{{ _("We will send you an email as soon as it is back.") }}</span></p>
+{% endif %}
+{% endmacro %}
+
+{# How fast the shop answers who asks for a price. The words are the merchant's; the default ones are translated. #}
+{% macro answer_time(product, note, class) %}
+{% if product.price_on_request and note and product.contact and product.contact.email %}
+<p dir="auto" class="page-aligned text-[14px] leading-normal text-ink-gray-6 {{ class }}">{{ _("We reply within one working day.") if note == "We reply within one working day." else note | e }}</p>
+{% endif %}
+{% endmacro %}
+
+{% macro promise(name, text, strong=false) %}
+<li class="flex items-center gap-[11px]">{{ icon(name, "size-[17px] shrink-0") }}<span{% if strong %} class="font-medium"{% endif %}><bdi>{{ text }}</bdi></span></li>
+{% endmacro %}
+
+{# The icons a merchant picks for a promise, under the names the editor gives them. #}
+{% set promise_icons = {"check_mark": "check", "shield": "shield", "delivery_truck": "truck", "clock": "clock", "return_arrow": "rotate_ccw", "shop_front": "store", "parcel": "package", "heart": "heart", "star": "star"} %}
+
+{# Free delivery, the delay, the returns, then what the merchant adds: trust items and blocks of the section. #}
+{% macro promises(product, page, blocks, class) %}
+{% set all_used = page.used and page.used | length == page.sizes | length %}
+{% set trust = product.trust or {} %}
+{% set own = blocks | selectattr("type", "equalto", "promise") | list %}
+{% if (page.free_delivery_from and not all_used) or trust or own %}
+<ul class="flex flex-col gap-2.5 text-[14px] leading-normal text-ink-gray-7 {{ class }}">
+	{% if page.free_delivery_from and not all_used %}{{ promise("truck", _("Free delivery from {0}").format(commera.format.money_html(page.free_delivery_from, product.currency)), strong=true) }}{% endif %}
+	{# A used unit says it in one line, with the truck: the sum for a free delivery is a promise of the new products. #}
+	{% if trust.delivery_delay and all_used %}{{ promise("truck", (_("Delivery in {0}") if trust.delivery_delay[0] | int(-1) >= 0 else _("Delivery: {0}")).format(trust.delivery_delay) | e) }}{% elif trust.delivery_delay %}{{ promise("clock", (_("Delivered to you in {0}") if trust.delivery_delay[0] | int(-1) >= 0 else _("Delivery: {0}")).format(trust.delivery_delay) | e) }}{% endif %}
+	{% if trust.return_days %}{{ promise("rotate_ccw", _("Returns within {0} days").format(trust.return_days) | e) }}{% endif %}
+	{% for item in trust.get("items") or [] %}{{ promise(item.icon, item.label | e) }}{% endfor %}
+	{% for block in own if block.settings.text %}
+	<li class="flex items-center gap-[11px]"{{ block.editor_attributes }}>{{ icon(promise_icons.get(block.settings.icon | string, "check"), "size-[17px] shrink-0") }}<span dir="auto">{{ block.settings.text | e }}</span></li>
+	{% endfor %}
+	{% if trust.note %}<li class="text-ink-gray-6"><bdi>{{ trust.note | e }}</bdi></li>{% endif %}
+</ul>
+{% endif %}
+{% endmacro %}
+
+{# One panel; its text is the body of the call. #}
+{% macro panel(key, title, attributes="") %}
+<div class="border-t border-outline-gray-2 last:border-b" data-accordion-key="{{ key }}"{{ attributes }}>
+	<h2 class="tracking-normal"><button type="button" @click="toggle('{{ key }}')" :aria-expanded="is_open('{{ key }}')" aria-controls="panel-{{ key }}" class="flex h-14 w-full items-center justify-between gap-4 text-start font-sans text-[14.5px] font-medium text-ink-gray-9"><bdi>{{ title | e }}</bdi><span :class="is_open('{{ key }}') && 'rotate-180'" class="shrink-0 transition-transform duration-200">{{ icon("down", "size-[17px]") }}</span></button></h2>
+	<div id="panel-{{ key }}" x-show="is_open('{{ key }}')" x-collapse.duration.300ms><div class="pb-5 text-[14.5px] leading-[1.6] text-ink-gray-7">{{ caller() }}</div></div>
+</div>
+{% endmacro %}
+
+{% set specification_row = "grid grid-cols-[138px_minmax(0,1fr)] border-t border-outline-gray-1 py-2 md:grid-cols-[170px_minmax(0,1fr)]" %}
+
+{# The references and the options follow the chosen size; the rest is the product's. #}
+{% macro specifications(product, page, options, variant) %}
+{% set shown = page.sizes[variant.id].references if variant else {} %}
+{% set labels = {"code": _("Reference"), "barcode": _("Barcode (EAN)"), "manufacturer_code": _("Manufacturer's ref.")} %}
+<dl class="overflow-hidden text-[14px] [overflow-wrap:anywhere] [&>div:first-child]:-mt-px">
+	{% for name, label in labels.items() if page.sizes.values() | selectattr("references." ~ name) | list %}
+	<div x-show="get_reference('{{ name }}')" class="{{ specification_row }}"{% if not shown[name] %} style="display: none"{% endif %}><dt class="text-ink-gray-6">{{ label }}</dt><dd dir="auto" class="page-aligned tabular" x-text="get_reference('{{ name }}')">{{ (shown[name] or "") | e }}</dd></div>
+	{% endfor %}
+	{% for option in options %}
+	<div x-show="get_selected_name({{ loop.index0 }})" class="{{ specification_row }}"><dt class="text-ink-gray-6"><bdi>{{ option.name | e }}</bdi></dt><dd><bdi x-text="get_selected_name({{ loop.index0 }})"></bdi></dd></div>
+	{% endfor %}
+	{% for row in (product.content or {}).specifications or [] if row.label not in options | map(attribute="name") | list %}
+	<div class="{{ specification_row }}"><dt class="text-ink-gray-6"><bdi>{{ row.label | e }}</bdi></dt><dd><bdi>{{ (row.value or "") | safe }}</bdi></dd></div>
+	{% endfor %}
+</dl>
+{% endmacro %}
+
+{% macro offers(rows) %}
+<ul class="flex flex-col gap-3">
+	{% for offer in rows %}
+	<li><p class="font-medium text-ink-gray-9"><bdi>{{ offer.title | e }}</bdi></p>{% if offer.subtitle %}<p><bdi>{{ offer.subtitle | e }}</bdi></p>{% endif %}{% if offer.content %}<div dir="auto" class="rich-text">{{ offer.content | safe }}</div>{% endif %}</li>
+	{% endfor %}
+</ul>
+{% endmacro %}
+
+{# On a phone the price and the action stay at the bottom; a tablet keeps upstream's bar, once the button is passed. #}
+{% macro buy_bar(product, page, variant, shown_price, action, always=false) %}
+{% set size = page.sizes[variant.id] if variant else {} %}
+{% set shown = size.stock.short if size.stock else size.note %}
+<div data-buy-bar {% if not always %}:class="{ 'md:hidden': !add_button_passed }" {% endif %}class="fixed inset-x-0 bottom-0 z-30 border-t border-outline-gray-2 bg-surface-base px-[var(--container-padding-phone,16px)] pb-[max(0.75rem,env(safe-area-inset-bottom))] pt-3 md:hidden lg:hidden">
+	<p x-cloak x-show="error" x-text="error" class="pb-2 text-[13px] leading-normal text-ink-red-7 md:hidden"></p>
+	<div class="flex items-center gap-3.5">
+		{% if shown_price is not none and not (product.price_on_request or product.prices_hidden) %}
+		<p class="min-w-0 leading-tight"><span class="tabular block whitespace-nowrap text-[16px] font-semibold text-ink-gray-9" x-html="money(price)">{{ commera.format.money_html(shown_price, product.currency) }}</span><span x-show="bar_note" x-text="bar_note" class="block text-[13px] leading-normal text-ink-gray-6"{% if not shown %} style="display: none"{% endif %}>{{ shown | e if shown }}</span></p>
+		{% endif %}
+		{{ action }}
+	</div>
+</div>
+{% endmacro %}

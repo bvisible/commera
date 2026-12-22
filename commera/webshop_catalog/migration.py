@@ -48,6 +48,7 @@ from commera.webshop_catalog import (
 	ranking,
 	shop_listing,  # //// Neoffice — see run_steps
 	slug,
+	stock_display,
 	trust,
 	website_items,
 )
@@ -285,6 +286,8 @@ def run_settings(journal, included, left_out) -> dict:
 		done["gift_card_item"] = card["gift_card_item"]
 	if points := copy_loyalty_settings(journal, webshop):
 		done.update(points)
+	if shown := stock_display.copy_stock_display(journal, webshop):
+		clear_theme_cache()
 	frappe.clear_document_cache("Commera Settings", "Commera Settings")
 	return {
 		"set": done,
@@ -293,6 +296,7 @@ def run_settings(journal, included, left_out) -> dict:
 			journal
 		),  # //// Neoffice — the audience measure of the site's own settings
 		"not_carried": get_settings_not_carried(webshop),  # //// Neoffice
+		"product_page": shown,  # //// Neoffice — see stock_display.py
 	}
 
 
@@ -612,6 +616,8 @@ def get_webshop_settings() -> dict:
 			"product_image_aspect_ratio",
 			"compare_at_price_list",
 			"allow_items_not_in_stock",
+			"show_stock_availability",
+			"show_quantity_in_website",
 			"search_supplier_references",
 			"delivery_delay",
 			"return_days",
@@ -1754,6 +1760,8 @@ def undo_settings(journal: dict) -> dict:
 	if picture_settings := journal.pop("theme_settings", {}):
 		for fieldname, old in picture_settings.items():
 			frappe.db.set_single_value(THEME_SETTINGS, fieldname, old)
+		clear_theme_cache()
+	if stock_display.undo_stock_display(journal):
 		clear_theme_cache()
 	rows = journal.pop("settings_rows", {})
 	frappe.db.delete(TRUST, {"name": ["in", rows.get("trust", [])]})

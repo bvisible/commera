@@ -14,6 +14,7 @@ from pypika.terms import Function
 from commera import shop
 from commera.base_prices import get_sales_units
 from commera.localization.market_prices import MarketPrices
+from commera.webshop_catalog import sold_units
 
 PAGE = "Style Attribute Variant"
 ROW = "Color Size Item"
@@ -55,6 +56,8 @@ def sold(filters: dict):
 	)
 	if (condition := shop.page_condition(page)) is not None:
 		query = query.where(condition)
+	if (still_there := sold_units.page_is_there(page)) is not None:
+		query = query.where(still_there)
 	if filters.get("brand"):
 		query = query.where(item.brand == filters["brand"])
 	if filters.get("model"):

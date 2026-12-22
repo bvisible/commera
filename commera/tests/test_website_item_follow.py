@@ -61,6 +61,20 @@ class TestThePublicationFollowsTheWebsiteItem(FollowCase):
 
 		self.assertEqual(self.get_live_sizes(self.template), [self.variants[0]])
 
+	def test_a_used_unit_marked_sold_keeps_its_page(self):
+		if not frappe.get_meta("Website Item").has_field("sold"):
+			self.skipTest("this webshop keeps no used units")
+		self.publish(self.plain)
+		self.sync(self.plain)
+		frappe.db.set_value("Website Item", {"item_code": self.plain}, "sold", 1)
+
+		self.sync(self.plain)
+		self.assertEqual([page.is_published for page in self.get_pages(self.plain)], [1])
+
+		self.take_off(self.plain)
+		self.sync(self.plain)
+		self.assertEqual([page.is_published for page in self.get_pages(self.plain)], [0])
+
 	def test_a_variant_published_later_is_sold_on_the_same_pages(self):
 		self.publish(self.template, self.variants[0])
 		self.sync(self.template)

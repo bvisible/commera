@@ -13,6 +13,7 @@ from commera.shop_themes.doctype.shop_theme.shop_theme import get_render_theme_c
 from commera.shop_themes.jinja_helpers import find_theme_asset_url
 from commera.shop_themes.layout_cache import get_published_layouts
 from commera.shop_themes.theme_resolver import _is_dev_reload, find_theme_file
+from commera.webshop_catalog import sold_units  # //// Neoffice — see get_section_products
 
 TEXT_TYPES = frozenset({"text", "textarea", "url", "image"})
 DEFAULT_MAX_BLOCKS = 50
@@ -282,11 +283,14 @@ def render_section(environment, theme_context, saved_section, section_context, e
 def get_section_products(settings, limit):
 	source = settings.source
 	if source == "hand_picked":
-		if not settings.products:
+		# //// Neoffice — a used unit already sold leaves the merchant's picks too (webshop_catalog/sold_units.py).
+		picked = sold_units.leave_out_gone(settings.products or [])
+		if not picked:
 			return []
+		# //// Neoffice — the cache and the cards are those of the picks still for sale.
 		return _cached_section_products(
-			("hand_picked", tuple(settings.products), limit),
-			lambda: commera.sdk.catalog.get_product_cards_for(settings.products)[:limit],
+			("hand_picked", tuple(picked), limit),
+			lambda: commera.sdk.catalog.get_product_cards_for(picked)[:limit],
 		)
 	if source not in SORT_BY_SOURCE or (source == "collection" and not settings.collection):
 		return []

@@ -41,12 +41,19 @@ def mark_sign_in_to_order(flags: dict) -> None:
 		flags["sign_in_to_order"] = True
 
 
+def shows_no_price() -> bool:
+	"""//// Neoffice — the merchant shows prices to nobody: signing in would not help, so a buyer asks for the price."""
+	return guest_gates.get_prices_shown() == guest_gates.PRICES_NOBODY
+
+
 def get_variant_flags(item_code: str, price: float | None, stock: dict, wholesale: bool = False) -> dict:
 	"""Flags for one size: on request when flagged and unpriced, on backorder when it sells beyond an empty shelf."""
 	flags = {}
 	if guest_gates.hides_prices():
 		flags["prices_hidden"] = True
-	elif price is None and (wholesale or is_on_request(item_code)):  # //// Neoffice — wholesale: no price
+	if shows_no_price():  # //// Neoffice
+		flags["price_on_request"] = True
+	elif not flags and price is None and (wholesale or is_on_request(item_code)):  # wholesale: no price
 		flags["price_on_request"] = True
 	if stock.get("backorder") and flt(stock.get("stock_qty")) <= 0:
 		flags["backorder"] = True
@@ -81,7 +88,9 @@ def get_card_flags(card: dict, price: float | None, wholesale: bool = False) -> 
 		flags["prices_hidden"] = True
 	if guest_gates.is_quote_mode():
 		flags["quote_mode"] = True  # //// Neoffice — a shop that takes quote requests
-	if not flags.get("prices_hidden") and price is None:
+	if shows_no_price():  # //// Neoffice
+		flags["price_on_request"] = True
+	elif not flags.get("prices_hidden") and price is None:
 		# //// Neoffice — a wholesale buyer's unpriced item is on request, as the old shop showed it.
 		if wholesale or get_on_request_item_codes([size["item_code"] for size in card["sizes"]]):
 			flags["price_on_request"] = True

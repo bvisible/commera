@@ -2,6 +2,9 @@
 {% set editor_page = "product" %}
 {% set editor_entry = product.handle if product else "" %}
 
+{# //// Neoffice — the films, the full screen view and the stock line of the page (scripts/product_page.js). #}
+{% block components %}<script defer src="{{ shop_theme_asset_url('scripts/product_page.js') }}"></script>{% endblock %}
+
 {% block uncontained_body %}
 	{{ render_layout("product") }}
 {% endblock %}

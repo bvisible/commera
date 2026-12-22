@@ -2293,6 +2293,15 @@ document.addEventListener('alpine:init', () => {
 			return (this.cart?.lines ?? []).some((line) => line.available === false);
 		},
 
+		//// Neoffice — what is missing for a free delivery, and how much of the way is done; null where none is promised.
+		get free_delivery() {
+			const above = this.cart?.free_delivery_above;
+			if (above == null) return null;
+			const missing = this.cart.free_delivery_shortfall;
+			const share = above ? (100 * (above - missing)) / above : 100;
+			return { missing, share: Math.min(Math.max(share, 0), 100) };
+		},
+
 		async init() {
 			globalThis.addEventListener('commera:cart-updated', (event) => {
 				this.cart = event.detail;

@@ -24,6 +24,7 @@ CHAINS = {
 	"Commera Settings": ("ecommerce_warehouse", "custom_allow_items_not_in_stock", "custom_promises_section"),
 }
 
+IS_USED = 'eval:doc.item_condition && doc.item_condition != "New"'
 CONTENT_SECTION = {
 	"fieldname": "custom_webshop_content_section",
 	"fieldtype": "Section Break",
@@ -65,7 +66,7 @@ FIELDS = {
 			}
 		],
 	},
-	# The webshop's own name for the field, so a migrated site keeps what it wrote (condition.py).
+	# The webshop's own names for these fields, so a migrated site keeps what it wrote (condition.py, used_units.py).
 	"second_hand": {
 		"Item": [
 			{
@@ -75,7 +76,41 @@ FIELDS = {
 				"options": "New\nRefurbished\nSecond-hand",
 				"default": "New",
 				"insert_after": "description",
-			}
+			},
+			{
+				"fieldname": "condition_grade",
+				"fieldtype": "Select",
+				"label": "Condition Grade",
+				"options": "\nLike New\nVery Good\nGood\nFair",
+				"insert_after": "item_condition",
+				"depends_on": IS_USED,
+			},
+			{
+				"fieldname": "condition_of_item",
+				"fieldtype": "Link",
+				"label": "Used Unit Of",
+				"options": "Item",
+				"description": "The new item this unit is a used or refurbished copy of",
+				"insert_after": "condition_grade",
+				"depends_on": IS_USED,
+			},
+			{
+				"fieldname": "condition_details",
+				"fieldtype": "Small Text",
+				"label": "Condition Details",
+				"description": "Signs of use, missing accessories, replaced parts. Shown to the customer.",
+				"insert_after": "condition_of_item",
+				"depends_on": IS_USED,
+			},
+			# Ours: the webshop had one text, without photos. It comes last in the webshop's section when there is one.
+			{
+				"fieldname": "custom_condition_points",
+				"fieldtype": "Table",
+				"label": "Checks And Defects",
+				"options": "Commera Condition Point",
+				"insert_after": "condition_details",
+				"depends_on": IS_USED,
+			},
 		]
 	},
 	"migration": {

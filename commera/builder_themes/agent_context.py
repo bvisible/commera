@@ -93,6 +93,9 @@ lives in the browser, so render it from a page JavaScript script, not from bindi
   focus moves into it and back to the opener. Keep the bag link's href bound to commera.shop.cart_url as the fallback.
 - Build it once, on the Home page, as one shared script (and the drawer's markup in the header component); on
   the other pages attach_page_script the same script so every page shares it."""
+# //// Neoffice — the cart also says what a delivery costs before an address is known (shipping/cart_delivery.py).
+CART_DRAWER += """
+- The cart also has delivery_from: the lowest delivery price now, 0 when free, null when only checkout can tell."""
 
 THEME_BUILD = """\
 Building the theme: when the user asks to build, design or redesign the theme or the storefront, not only

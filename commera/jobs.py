@@ -1,8 +1,10 @@
 import frappe
-from frappe.utils import add_to_date, get_url, now_datetime
+from frappe.utils import add_to_date, now_datetime  # //// Neoffice — get_url comes from commera.shop
 
+from commera import shop  # //// Neoffice — the shop a shopper asked in
 from commera.localization import StorefrontLanguages
 from commera.notifications import get_back_in_stock_context, is_customer_email_enabled, send_customer_email
+from commera.webshop_catalog import restock  # //// Neoffice
 from commera.webshop_catalog.stock import get_store_warehouses  # //// Neoffice
 
 
@@ -95,6 +97,10 @@ def notify_users_if_item_in_stock(item_code):
 	)
 	if not user_subscriptions:
 		return
+	# //// Neoffice — a stock count can also empty the shelf, and a receipt be owed to other orders.
+	if not restock.is_back(item_code):
+		return
+	shops = restock.get_shops(item_code)  # //// Neoffice — the shop each one asked in
 
 	context = get_back_in_stock_context(item_code, style_attribute_variant)
 	subscribers = {
@@ -119,9 +125,11 @@ def notify_users_if_item_in_stock(item_code):
 				[subscriber.email or user],
 				{
 					**context,
+					# //// Neoffice — the public price only to who pays it, and a link to the shop they asked in.
+					"product": restock.get_product_for(context["product"], user, shops.get(user)),
 					"first_name": subscriber.first_name,
-					"product_url": get_url(
-						f"/{language.code.lower()}/products/{style_attribute_variant.route}"
+					"product_url": shop.get_url(
+						f"/{language.code.lower()}/products/{style_attribute_variant.route}", shops.get(user)
 					),
 				},
 				language=subscriber.language,

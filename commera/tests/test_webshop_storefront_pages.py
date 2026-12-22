@@ -12,12 +12,13 @@ from commera.utils import get_product_list
 from commera.webshop_catalog.fields import install_fields
 
 
-def render_section(product):
+def render_section(product, blocks=(), **settings):
+	shown = {"thumbnail_position": "bottom", "show_quantity": 1, "show_rating": 1, "show_wishlist": 1}
 	section = frappe._dict(
 		id="main_product",
-		blocks=[],
+		blocks=list(blocks),
 		editor_attributes="",
-		settings=frappe._dict(thumbnail_position="bottom", show_quantity=1, show_rating=1, show_wishlist=1),
+		settings=frappe._dict({**shown, **settings}),
 	)
 	context = {
 		"product": product,

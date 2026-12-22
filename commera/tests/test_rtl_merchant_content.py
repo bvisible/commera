@@ -209,7 +209,8 @@ class TestRtlMerchantContent(ProductDetailPriceTestCase):
 		html = render_page(self, f"{prefix}/products/{route}")
 		title = content["title"]
 		self.assert_description_descendants(html, content["description"])
-		self.assertIn(f'md:text-7xl"><bdi>{title}</bdi></h1>', html)
+		# //// Neoffice — our product page has its own title sizes: the test is about the isolation, not the classes.
+		self.assertRegex(html, rf"<h1 [^>]*><bdi>{re.escape(title)}</bdi></h1>")
 		self.assertIn(f'<span aria-current="page"><bdi>{title}</bdi></span>', html)
 		for size in content["sizes"]:
 			self.assertIn(f'class="chip"><bdi>{size}</bdi></button>', html)

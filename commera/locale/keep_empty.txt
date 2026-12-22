@@ -89,6 +89,7 @@ Back to products
 Back to webhooks
 Back to {0}
 Banner Image
+Barcode (EAN)
 Billing
 Billing Address
 Billing address
@@ -823,6 +824,7 @@ Variant
 Variants
 Varies
 Verify
+Video {0}
 Videos
 View
 View All
@@ -1033,3 +1035,5 @@ View cart
 Waiting
 Workflow
 {0} steps
+Zoom
+photo {0}

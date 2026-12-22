@@ -1,4 +1,5 @@
-import { get as get_request } from './request.js';
+//// Neoffice — `post` serves notify_when_in_stock, below.
+import { get as get_request, post } from './request.js';
 
 export async function get_list({
 	brands,
@@ -18,6 +19,11 @@ export async function get_list({
 
 export async function get(handle) {
 	return get_request('products.get_product', { handle });
+}
+
+//// Neoffice — asks for one e-mail when a sold-out size is back; the shopper is signed in.
+export async function notify_when_in_stock(item_code) {
+	return post('products.notify_when_in_stock', { item_code });
 }
 
 function join_values(values) {

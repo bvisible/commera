@@ -1,0 +1,46 @@
+{# //// Neoffice — added file (no upstream equivalent) #}
+{# The full screen view of the photos: zoom by button, wheel, press, two fingers or keyboard, and the next one. #}
+{% from "components/macros/icons.html" import icon %}
+{% from "components/macros/product_gallery.html" import film, thumbnails, dots with context %}
+{% from "components/macros/transitions.html" import scrim %}
+
+{% macro lightbox(product, page, fit) %}
+{% set photo_count = page.photos | length %}
+{% set count = photo_count + page.videos | length %}
+<div x-cloak x-show="zoomed" x-trap.inert.noscroll="zoomed" {{ scrim() }} @keydown="steer_zoom($event, {{ count }})" @resize.window.debounce.100ms="zoomed && move_photo(0, 0)" class="fixed inset-0 z-60 overflow-hidden bg-surface-gray-2" role="dialog" aria-modal="true" aria-label="{{ _('Photos of {0}').format(product.title) | e }}">
+	<div x-ref="stage" x-show="image < {{ photo_count }}" @pointerdown="grab_photo($event)" @pointermove="drag_photo($event)" @pointerup="drop_photo($event, {{ count }})" @pointercancel="drop_photo($event, {{ count }})" @wheel.prevent="roll_photo($event)" :class="zoom.scale > 1 ? (grabbed ? 'cursor-grabbing' : 'cursor-grab') : 'cursor-zoom-in'" class="absolute inset-0 touch-none select-none">
+		{# The base size leaves room for the bar on both sides: 124 px, and nothing on a phone. #}
+		<img x-ref="zoom_photo" :src="zoom_source" :alt="photos[image]?.alt" :style="zoom_style" @load="move_photo(0, 0)" draggable="false" class="absolute inset-0 m-auto size-full object-contain transition-transform duration-200 ease-out will-change-transform motion-reduce:transition-none md:h-[calc(100%-248px)]">
+	</div>
+	{% for video in page.videos %}
+	{% set index = photo_count + loop.index0 %}
+	<div x-show="image === {{ index }}" class="absolute inset-x-0 top-1/2 mx-auto aspect-video w-full -translate-y-1/2 overflow-hidden bg-surface-gray-9 md:w-[min(calc(100%-14rem),calc((100dvh-248px)*16/9))] md:rounded-2xl">{{ film(video, index, "zoom") }}</div>
+	{% endfor %}
+
+	<p aria-live="polite" class="tabular absolute start-4 top-[58px] flex h-9 max-w-[calc(100%-6.5rem)] items-center rounded-full bg-surface-base px-3.5 text-[14px] font-medium text-ink-gray-7 md:start-7 md:top-7 md:h-[38px] md:max-w-[50%] md:px-4"><span class="truncate max-md:sr-only"><bdi>{{ product.title | e }}</bdi></span><span class="mx-[.3em] max-md:hidden" aria-hidden="true">·</span><span dir="ltr" class="shrink-0"><span x-text="image + 1">1</span> / {{ count }}</span></p>
+	<button type="button" @click="close_zoom()" class="absolute end-4 top-[52px] icon-button-floating size-[46px] md:end-7 md:top-6 md:size-12" aria-label="{{ _('Close') }}">{{ icon("close", "size-[22px]") }}</button>
+
+	{% if count > 1 %}
+	<button type="button" @click="move_image(-1, {{ count }})" class="absolute start-7 top-1/2 icon-button-floating size-12 -translate-y-1/2 max-md:hidden" aria-label="{{ _('Previous photo') }}">{{ icon("left", "size-[22px] rtl:-scale-x-100") }}</button>
+	<button type="button" @click="move_image(1, {{ count }})" class="absolute end-7 top-1/2 icon-button-floating size-12 -translate-y-1/2 max-md:hidden" aria-label="{{ _('Next photo') }}">{{ icon("right", "size-[22px] rtl:-scale-x-100") }}</button>
+	{% endif %}
+
+	<div class="pointer-events-none absolute inset-x-7 bottom-[26px] flex justify-center max-md:hidden">
+		<div class="pointer-events-auto flex min-w-0 items-center gap-[18px] rounded-[18px] bg-surface-base px-4 py-3 shadow-[0_6px_22px_rgb(0_0_0/.12)]">
+			{% if count > 1 %}
+			<div x-ref="zoom_thumbnails" class="-m-1 flex min-w-0 gap-[18px] overflow-x-auto overscroll-contain p-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">{{ thumbnails(page, fit, "h-[74px] w-[58px] rounded-[9px]") }}</div>
+			<span class="h-11 w-px shrink-0 bg-outline-gray-2" aria-hidden="true"></span>
+			{% endif %}
+			<div role="group" aria-label="{{ _('Zoom') }}" class="flex shrink-0 items-center gap-0.5">
+				<button type="button" @click="step_zoom(-1)" :disabled="image >= {{ photo_count }} || zoom.scale <= 1" class="-ms-3 grid size-11 place-items-center rounded-lg text-ink-gray-9 disabled:text-ink-gray-4" aria-label="{{ _('Zoom out') }}">{{ icon("zoom_out", "size-[21px]") }}</button>
+				<span x-text="zoom_label" aria-live="polite" class="tabular min-w-[3.1rem] text-center text-[15px] font-medium"></span>
+				<button type="button" @click="step_zoom(1)" :disabled="image >= {{ photo_count }} || zoom.scale >= 4" class="-me-3 grid size-11 place-items-center rounded-lg text-ink-gray-9 disabled:text-ink-gray-4" aria-label="{{ _('Zoom in') }}">{{ icon("zoom_in", "size-[21px]") }}</button>
+			</div>
+		</div>
+	</div>
+
+	{# A phone zooms with two fingers: said until it is done once. #}
+	<p x-show="!pinched && image < {{ photo_count }}" x-transition.opacity class="pointer-events-none absolute inset-x-4 bottom-[104px] flex justify-center md:hidden [@media(pointer:fine)]:hidden"><span class="inline-flex h-[34px] items-center rounded-full bg-[rgb(23_23_23/.78)] px-4 text-[13.5px] font-medium text-white">{{ _("Spread two fingers to enlarge") }}</span></p>
+	{{ dots(count, "pointer-events-none absolute inset-x-0 bottom-11 md:hidden") }}
+</div>
+{% endmacro %}

@@ -1,11 +1,14 @@
-{% from "components/macros/transitions.html" import bar %}
+{# //// Neoffice — the bar of a phone is always there (product_buy.html): the transition it came in with is not imported. #}
 {% from "components/macros/breadcrumbs.html" import breadcrumbs %}
 {% from "components/macros/icons.html" import icon, spinner %}
 {% from "components/macros/image.html" import image with context %}
 {# //// Neoffice — the flat colour of a swatch (the image keeps precedence). #}
 {% from "components/macros/swatch_dot.html" import colour_dot %}
-{# //// Neoffice — the webshop's extra panels (specifications, tabs, offers, videos) and the shop's promises. #}
-{% from "components/macros/product_extras.html" import extra_panels, trust_strip with context %}
+{# //// Neoffice — the page validated on 2026-12-22: films and full screen in the gallery, references, stock, promises, open panels, and the bar of a phone. #}
+{% from "components/macros/product_gallery.html" import gallery with context %}
+{% from "components/macros/product_lightbox.html" import lightbox with context %}
+{% from "components/macros/product_buy.html" import reference_line, rating_line, stock_line, notify_button, notify_answer, answer_time, promises, panel, specifications, offers, buy_bar with context %}
+{% from "components/macros/product_parts.html" import for_size, saving_badge, bundle_parts, unit_condition, other_units, sold_action, used_offer with context %}
 {% from "components/macros/wholesale.html" import retail_prices_notice, wholesale_pill %}
 {% set b2b = get_b2b_context() %}
 {% if product is defined and product %}
@@ -23,72 +26,73 @@
 {% set gift = gift if gift and product.variants | selectattr("id", "equalto", gift.item_code) | list else none %}
 {# //// Neoffice — the payload says whether this is the gift card (`gift_card`); `variant_id` is upstream's. #}
 {% set payload = {"id": product.id, "currency": product.currency, "price": product.price, "options": product.options, "variants": product.variants, "variant_id": variant.id if variant else none, "in_wishlist": in_wishlist, "is_guest": frappe.session.user == "Guest", "gift_card": gift} %}
-<section x-data='product_form({{ payload | tojson }})' class="pt-2 md:pt-6">
-	<div class="section-x grid grid-cols-1 gap-6 md:gap-10 *:min-w-0 lg:grid-cols-[auto_minmax(0,32rem)] lg:justify-center lg:gap-10 xl:gap-20">
-		<div class="md:max-lg:w-full md:max-lg:max-w-96{{ ' lg:flex lg:flex-row-reverse lg:items-start lg:gap-3' if thumbnails_beside }}">
-			<div class="group/gallery relative">
-				<div x-ref="gallery" @scroll.debounce.60ms="sync_image_with_scroll()" class="flex snap-x snap-mandatory overflow-x-auto rounded-2xl [scrollbar-width:none] md:grid md:overflow-hidden md:[&>*]:col-start-1 md:[&>*]:row-start-1 [&::-webkit-scrollbar]:hidden">
-					{% for path in product.images or [None] %}
-					{# //// Neoffice — the picture's own text when that part is on, the title otherwise. #}
-					<div :class="image === {{ loop.index0 }} ? 'md:opacity-100' : 'md:pointer-events-none md:opacity-0'" :aria-hidden="image !== {{ loop.index0 }}" class="w-full shrink-0 snap-center md:transition-opacity md:duration-300 md:ease-out{{ ' md:opacity-0' if not loop.first }}">{{ image(path, (product.image_alts or [])[loop.index0] or product.title, 1200, "aspect-[3/4] max-md:max-h-[calc(100dvh-var(--header-height)-3rem)] w-full rounded-2xl md:aspect-[3/4] lg:h-[60vh] lg:w-auto lg:object-contain lg:object-center lg:bg-surface-gray-1 " ~ fit, loading="eager" if loop.first else "lazy", fetchpriority="high" if loop.first else "") }}</div>
-					{% endfor %}
-				</div>
-				{% if product.images | length > 1 %}
-				<button type="button" @click="move_image(-1, {{ product.images | length }})" class="absolute start-3 top-1/2 icon-button-floating -translate-y-1/2 opacity-0 group-hover/gallery:opacity-100 focus-visible:opacity-100 max-md:hidden" aria-label="{{ _('Previous photo') }}">{{ icon("left", "size-5 rtl:-scale-x-100") }}</button>
-				<button type="button" @click="move_image(1, {{ product.images | length }})" class="absolute end-3 top-1/2 icon-button-floating -translate-y-1/2 opacity-0 group-hover/gallery:opacity-100 focus-visible:opacity-100 max-md:hidden" aria-label="{{ _('Next photo') }}">{{ icon("right", "size-5 rtl:-scale-x-100") }}</button>
-				<p class="tabular pointer-events-none absolute bottom-3 end-3 rounded-full bg-black/55 px-2.5 py-1 text-xs font-medium text-white backdrop-blur"><span x-text="image + 1">1</span> / {{ product.images | length }}</p>
-				{% endif %}
-			</div>
-			{% if product.images | length > 1 %}
-			<div class="mt-3 hidden gap-3 md:flex {{ 'lg:mt-0 lg:w-16 lg:flex-col' if thumbnails_beside else 'lg:grid lg:w-0 lg:min-w-full lg:grid-cols-5' }}">
-				{% for path in product.images %}
-				<button type="button" @click="image = {{ loop.index0 }}" :class="image === {{ loop.index0 }} ? 'outline-2 outline-outline-gray-9' : 'opacity-60 hover:opacity-100'" class="overflow-hidden rounded-lg outline-offset-2 max-lg:w-16" aria-label="{{ _('Photo {0}').format(loop.index) }}">{{ image(path, "", 240, "aspect-[3/4] w-full " ~ fit) }}</button>
-				{% endfor %}
-			</div>
-			{% endif %}
-		</div>
+{# //// Neoffice — what the page says of each size, its media and its promises (webshop_catalog/product_page.py). #}
+{% set page = describe_product_page(product, section.settings) %}
+{% set page_data = {"sizes": page.sizes, "sources": page.sources, "photos": page.photos} %}
+{% set content = product.content or {} %}
+{# //// Neoffice — a bundle and a used unit show what they are made of under their price (product_parts.html): a phone leaves it the room. #}
+{% set phone_height = "h-[228px]" if page.bundles else "h-[236px]" if page.used else none %}
+{% set detailed = "max-md:hidden" if phone_height else "" %}
+{% set sold = page.used.values() | selectattr("sold") | list | length > 0 %}
+{% set unique = page.used.values() | selectattr("unique") | list | length > 0 %}
+{# //// Neoffice — the cart button gives way on a unit already sold and on a size the shop offers to write about. #}
+{% set closes = sold or page.sizes.values() | selectattr("notify") | list | length > 0 %}
+{% set shown_size = page.sizes[variant.id] if variant else {} %}
+{% set is_closed = shown_size.sold or shown_size.notify %}
+{% set for_sale = not (product.price_on_request or product.prices_hidden or product.quote_mode or product.sign_in_to_order) %}
+{# //// Neoffice — `product_page` (scripts/product_page.js) adds the gallery's films, the full screen view and the stock line to upstream's form. #}
+<section x-data='product_page(product_form({{ payload | tojson }}), {{ page_data | tojson }})' class="pt-3 md:pt-7">
+	<div class="section-x grid grid-cols-1 gap-4 md:gap-10 *:min-w-0 lg:grid-cols-[auto_minmax(0,32rem)] lg:justify-center lg:gap-10 xl:gap-[82px]">
+		{# //// Neoffice — upstream's rail, its thumbnails and its arrows, with films and the way to the full screen view. #}
+		{{ gallery(product, page, fit, thumbnails_beside, phone_height) }}
 
-		<div class="lg:sticky lg:top-[calc(var(--header-height)+1.5rem)] lg:self-start lg:pt-2">
-			{{ breadcrumbs(breadcrumb_links) }}
+		<div class="lg:sticky lg:top-[calc(var(--header-height)+1.5rem)] lg:self-start">
+			{# //// Neoffice — the sizes, the spaces and the order of the lines are the validated page's; a phone opens on the title. #}
+			{{ breadcrumbs(breadcrumb_links, "mb-[18px] text-[13px] leading-normal text-ink-gray-6 max-md:hidden [&>span[aria-hidden]]:mx-[7px] [&>span[aria-hidden]]:text-ink-gray-5") }}
 			{% if theme.show_vendor and product.vendor %}
-			<p class="eyebrow mt-5"><bdi>{{ product.vendor }}</bdi></p>
+			<p class="{{ detailed }} mb-1 text-[12px] leading-normal uppercase tracking-[.06em] text-ink-gray-6 md:mb-1.5"><bdi>{{ product.vendor }}</bdi></p>
 			{% endif %}
-			<h1 class="{{ 'mt-1.5' if theme.show_vendor and product.vendor else 'mt-4' }} text-6xl leading-tight tracking-tight [overflow-wrap:anywhere] md:text-7xl"><bdi>{{ product.title }}</bdi></h1>
-			{# //// Neoffice — the webshop's short description, one line under the title. #}
-			{% if product.content and product.content.short_description %}<p dir="auto" class="mt-3 max-w-[62ch] text-md text-ink-gray-7"><bdi>{{ product.content.short_description | e }}</bdi></p>{% endif %}
+			{# //// Neoffice — the chosen size's condition when it is not new, over the title; a product with none keeps upstream's page. #}
+			{% if product.variants | selectattr("condition", "defined") | list %}<p x-show="variant?.condition" class="mb-2 md:mb-2.5"{% if not (variant and variant.condition) %} style="display: none"{% endif %}><span x-text="variant?.condition" class="inline-flex h-[26px] items-center rounded-full bg-surface-gray-3 px-[11px] text-[12.5px] font-medium text-ink-gray-7">{{ (variant.condition if variant and variant.condition else "") | e }}</span></p>{% endif %}
+			<h1 class="{{ 'text-[25px]' if phone_height else 'text-[28px]' }} leading-[1.18] tracking-[-.02em] [overflow-wrap:anywhere] md:text-[32px]"><bdi>{{ product.title }}</bdi></h1>
+			{{ reference_line(page, variant, "mt-1.5 md:mt-2 " ~ detailed) }}
+			{# //// Neoffice — the rating leads to the reviews below; upstream shows it under the price. #}
+			{% if section.settings.show_rating and product.rating.count %}{{ rating_line(page, product.rating, section.settings.show_reviews, "mt-2 md:mt-3") }}{% endif %}
+			{# //// Neoffice — the webshop's short description, under the title. #}
+			{% if content.short_description %}<p dir="auto" class="mt-3.5 max-w-[62ch] text-[15px] leading-normal text-ink-gray-6 max-md:hidden"><bdi>{{ content.short_description | e }}</bdi></p>{% endif %}
 			{{ retail_prices_notice(b2b, "mt-3") }}
 			{% if b2b.wholesale_available %}
 			<p x-cloak x-show="price === null" class="mt-3 text-base text-ink-gray-7">{{ _("No wholesale price for this item. Contact the store to order.") }}</p>
 			{% endif %}
 			{# //// Neoffice — price on request: no price to show, a way to ask below (only when the shop switched it on). #}
-			{% if product.price_on_request %}<p class="mt-4 text-4xl font-semibold text-ink-gray-9">{{ _("Price on request") }}</p>{% elif product.prices_hidden %}{# //// Neoffice — a shop that hides its prices from a visitor (guest_gates.py). #}<p class="mt-4 text-2xl font-semibold text-ink-gray-9">{{ _("Sign in to see the price") }}</p>{% else %}
-			<p class="tabular mt-4 flex flex-wrap items-center gap-x-3 gap-y-1">
-				<span class="text-4xl font-semibold text-ink-gray-9"><span x-show="compare_at_price" class="sr-only">{{ _("Sale price") }}</span><span x-show="!compare_at_price" class="sr-only">{{ _("Price") }}</span><span x-html="money(price)">{{ commera.format.money_html(shown_price, product.currency) if shown_price is not none }}</span></span>
+			{% if product.price_on_request %}<p class="mt-3 text-[24px] font-semibold leading-normal text-ink-gray-9 md:mt-[18px]">{{ _("Price on request") }}</p>{% elif product.prices_hidden %}{# //// Neoffice — a shop that hides its prices from a visitor (guest_gates.py). #}<p class="mt-3 text-2xl font-semibold text-ink-gray-9 md:mt-[18px]">{{ _("Sign in to see the price") }}</p>{% else %}
+			<p class="tabular {{ 'mt-1.5 md:mt-3.5' if phone_height else 'mt-3 md:mt-[18px]' }} flex flex-wrap items-center gap-x-3 gap-y-1">
+				<span class="text-[24px] font-semibold leading-normal text-ink-gray-9"><span x-show="compare_at_price" class="sr-only">{{ _("Sale price") }}</span><span x-show="!compare_at_price" class="sr-only">{{ _("Price") }}</span><span x-html="money(price)">{{ commera.format.money_html(shown_price, product.currency) if shown_price is not none }}</span></span>
 				{% if b2b.wholesale_available %}<span x-show="price !== null">{{ wholesale_pill(_("Wholesale price")) }}</span>{% endif %}
 				{% if product.unit %}<span class="text-lg text-ink-gray-6">{{ _("per {0}").format(_(product.unit)) }}</span>{% endif %}
 				<span x-cloak x-show="compare_at_price" class="text-lg text-ink-gray-6 line-through"><span class="sr-only">{{ _("Regular price") }}</span><span x-html="money(compare_at_price)"></span></span>
 				<span x-cloak x-show="compare_at_price" x-text="'−' + discount + '%'" dir="ltr" class="inline-flex h-6 items-center rounded-full bg-surface-red-2 px-2 text-xs font-semibold text-ink-red-7"></span>
+				{# //// Neoffice — what a bundle saves, only when it is true. #}
+				{{ saving_badge(product, page, variant) }}
 			</p>
 			{% endif %}{# //// Neoffice — closes the price-on-request branch #}
 			{# //// Neoffice — what this purchase earns in loyalty points, where the shop offers them (commera_loyalty). #}
 			{% set earn = get_earn_estimate(shown_price) if shown_price is not none and not (product.price_on_request or product.prices_hidden) %}
 			{% if earn %}<p class="mt-1.5 text-base text-ink-gray-6">{{ _("Earn {0} points with this purchase.").format(earn.points) }}</p>{% endif %}
-			{# //// Neoffice — the chosen size's condition when it is not new; a product with none keeps upstream's page. #}
-			{% if product.variants | selectattr("condition", "defined") | list %}<p x-show="variant?.condition" x-text="variant?.condition" class="mt-3 inline-flex h-6 items-center rounded-full bg-surface-gray-2 px-2 text-xs font-semibold text-ink-gray-7"{% if not (variant and variant.condition) %} style="display: none"{% endif %}>{{ (variant.condition if variant and variant.condition else "") | e }}</p>{% endif %}
 			{# //// Neoffice — nothing to check out on a product on request. #}
 			{% if not (product.price_on_request or product.prices_hidden or product.quote_mode) %}
 			{% set store_tax = get_store_tax_context() %}
-			<p class="mt-1.5 text-base text-ink-gray-6">{% if store_tax.prices_include_tax %}{{ _("Inclusive of all taxes. Shipping calculated at checkout.") }}{% elif store_tax.taxes_enabled %}{{ _("Shipping and taxes calculated at checkout.") }}{% else %}{{ _("Shipping calculated at checkout.") }}{% endif %}</p>
+			{# //// Neoffice — a used unit gives the price of the new one first; there and on a bundle, a phone has room for no more. #}
+			{% set new_prices = page.used.items() | selectattr("1.new.price") | list %}
+			<p class="mt-0.5 text-[13px] leading-normal text-ink-gray-6 md:mt-1{{ ' max-md:hidden' if phone_height and store_tax.prices_include_tax and not new_prices }}">{% for code, unit in new_prices %}<span{{ for_size(page, variant, code) }}>{{ _("New: {0}", context="Price of the new product").format(commera.format.money_html(unit.new.price, product.currency)) }}<span class="{{ 'max-md:hidden' if store_tax.prices_include_tax }}">.</span> </span>{% endfor %}<span class="{{ 'max-md:hidden' if phone_height and store_tax.prices_include_tax }}">{% if store_tax.prices_include_tax %}{{ _("Inclusive of all taxes. Shipping calculated at checkout.") }}{% elif store_tax.taxes_enabled %}{{ _("Shipping and taxes calculated at checkout.") }}{% else %}{{ _("Shipping calculated at checkout.") }}{% endif %}</span></p>
 			{% endif %}{# //// Neoffice — closes the "nothing to check out" branch #}
-			{% if section.settings.show_rating and product.rating.count %}
-			{# //// Neoffice — the rating leads to the reviews below. #}
-			<p class="mt-2 text-base text-ink-gray-6"><a{% if section.settings.show_reviews %} href="#reviews"{% endif %} class="inline-flex items-center gap-1.5{{ ' hover:underline' if section.settings.show_reviews }}">{{ icon("star", "size-4 fill-current text-ink-gray-9") }}{{ _("{0} · {1} reviews").format(product.rating.average | round(1), product.rating.count) }}</a></p>
-			{% endif %}
-
+			{{ bundle_parts(product, page, variant, "mt-3.5 md:mt-5") }}
+			{{ unit_condition(page, variant, "mt-3.5 md:mt-5") }}
 			{% if colour_option %}
-			<div class="mt-8 border-t border-outline-gray-2 pt-6">
-				<p class="text-base font-medium text-ink-gray-9"><bdi>{{ colour_option.name }}</bdi>: <span class="font-normal text-ink-gray-6"><bdi>{{ product.color }}</bdi></span></p>
-				<div class="mt-3 flex flex-wrap gap-2">
+			{# //// Neoffice — the three pickers are drawn alike: the name and the choice in one weight, chips 46 px high. #}
+			<div class="mt-5">
+				<p class="text-[14px] font-medium leading-normal text-ink-gray-9">{{ _("{0}: {1}").format("<bdi>" ~ colour_option.name | e ~ "</bdi>", "<bdi>" ~ (product.color or "") | e ~ "</bdi>") }}</p>
+				<div class="mt-[9px] flex flex-wrap gap-2 [&_.chip]:min-h-[46px] [&_.chip]:text-[14.5px] [&_.chip]:tracking-normal">
 					{% for value in colour_option["values"] %}
 					<a href="{{ commera.format.product_url(value.handle) }}" {{ 'aria-current="page"' | safe if value.selected }}{{ ' aria-disabled="true"' | safe if not value.available }} class="chip">
 						{% if value.swatch and value.swatch.image %}{{ image(value.swatch.image, "", 64, "size-5 rounded-full object-cover") }}{% elif value.swatch %}{{ colour_dot(value.swatch.color) }}{% endif %}{#- //// Neoffice — upstream drew the swatch's image only: a colour without an image, the case of every colour a seller picks in Options, showed as a bare text chip. #}
@@ -100,51 +104,60 @@
 			{% endif %}
 
 			{% if combined_picker %}
-			<div class="mt-6">
-				<p class="text-base font-medium text-ink-gray-9"><bdi>{{ combined_label }}</bdi>: <span class="font-normal text-ink-gray-6"><bdi x-text="variant?.title ?? ''"></bdi></span></p>
-				<div class="mt-3 flex flex-wrap gap-2">
+			{# //// Neoffice — drawn like the colours above: one weight, chips 46 px high. #}
+			<div class="mt-5">
+				<p class="text-[14px] font-medium leading-normal text-ink-gray-9">{{ _("{0}: {1}").format("<bdi>" ~ combined_label | e ~ "</bdi>", '<bdi x-text="variant?.title ?? \'\'">' ~ (variant.title if variant else "") | e ~ "</bdi>") }}</p>
+				<div class="mt-[9px] flex flex-wrap gap-2 [&_.chip]:min-h-[46px] [&_.chip]:text-[14.5px] [&_.chip]:tracking-normal">
 					{% for option_variant in product.variants %}
-					<button type="button" @click="set_variant(variants[{{ loop.index0 }}])" {{ "disabled" if not option_variant.available }} :aria-pressed="variant?.id === variants[{{ loop.index0 }}].id" class="chip"><bdi>{{ option_variant.title }}</bdi></button>
+					{# //// Neoffice — a sold-out size can be chosen where the shop offers to write when it is back; it looks the same. #}
+					{% set asked = page.sizes[option_variant.id].notify %}
+					<button type="button" @click="set_variant(variants[{{ loop.index0 }}])" {% if asked %}data-sold-out aria-description="{{ _("Sold out") }}"{% elif not option_variant.available %}disabled{% endif %} :aria-pressed="variant?.id === variants[{{ loop.index0 }}].id" class="chip"><bdi>{{ option_variant.title }}</bdi></button>
 					{% endfor %}
 				</div>
 			</div>
 			{% else %}
 			{% for option in variant_options %}
 			{% set option_index = loop.index0 %}
-			<div class="mt-6">
-				<p class="text-base font-medium text-ink-gray-9"><bdi>{{ option.name }}</bdi>: <span class="font-normal text-ink-gray-6"><bdi x-text="get_selected_name({{ option_index }})"></bdi></span></p>
-				<div class="mt-3 flex flex-wrap gap-2">
+			{# //// Neoffice — drawn like the colours above; a sold-out value can be picked to ask for the e-mail. #}
+			<div class="mt-5">
+				<p class="text-[14px] font-medium leading-normal text-ink-gray-9">{{ _("{0}: {1}").format("<bdi>" ~ option.name | e ~ "</bdi>", '<bdi x-text="get_selected_name(' ~ option_index ~ ')"></bdi>') }}</p>
+				<div class="mt-[9px] flex flex-wrap gap-2 [&_.chip]:min-h-[46px] [&_.chip]:text-[14.5px] [&_.chip]:tracking-normal">
 					{% for value in option["values"] %}
-					<button type="button" @click="select_option({{ option_index }}, {{ loop.index0 }})" :disabled="!is_available({{ option_index }}, {{ loop.index0 }})" :aria-pressed="is_selected({{ option_index }}, {{ loop.index0 }})" class="chip"><bdi>{{ value.name }}</bdi></button>
+					{# //// Neoffice — a value the shop never sells is closed; a sold-out one can be asked for. #}
+					<button type="button" @click="select_option({{ option_index }}, {{ loop.index0 }})" :disabled="!is_offered({{ option_index }}, {{ loop.index0 }})" :data-sold-out="is_offered({{ option_index }}, {{ loop.index0 }}) && !is_available({{ option_index }}, {{ loop.index0 }})" :aria-pressed="is_selected({{ option_index }}, {{ loop.index0 }})" class="chip"><bdi>{{ value.name }}</bdi></button>
 					{% endfor %}
 				</div>
 			</div>
 			{% endfor %}
 			{% endif %}
 
-			{# //// Neoffice — price on request: the shop's contact details replace the cart buttons. #}
+			{{ stock_line(page, variant, "mt-4 md:mt-5") }}
+			{{ answer_time(product, section.settings.price_request_note, "mt-4 md:mt-5") }}
+			{{ used_offer(product, page, variant, "mt-2.5") }}
+			{# //// Neoffice — price on request: the shop's contact details replace the cart buttons. On a phone the bar holds the main one, whatever it is. #}
 			{# //// Neoffice — a shop that hides its prices from a visitor leads him to sign in, and one that takes quote requests asks for one (guest_gates.py). #}
-			{% if product.prices_hidden %}
-			<div class="mt-8 flex flex-wrap gap-2">
-				<button type="button" @click="$dispatch('open-auth', { redirect: window.location.pathname })" class="button-primary min-w-0 flex-1 text-center">{{ _("Sign in to see the price") }}</button>
+			{% if product.prices_hidden and not product.price_on_request %}
+			<div class="mt-3 flex flex-wrap gap-2 max-md:hidden">
+				<button type="button" @click="$dispatch('open-auth', { redirect: window.location.pathname })" class="button-primary min-w-0 flex-1 tracking-normal text-center">{{ _("Sign in to see the price") }}</button>
 			</div>
 			{% elif product.price_on_request or product.quote_mode %}
-			<div class="mt-8 flex flex-wrap gap-2">
-				{% if product.contact and product.contact.email %}<a href="mailto:{{ product.contact.email | e }}?subject={{ product.title | urlencode }}" class="button-primary min-w-0 flex-1 text-center">{{ _("Request a quote") if product.quote_mode else _("Ask for a price") }}</a>{% endif %}
-				{% if product.contact and product.contact.phone %}<a href="tel:{{ product.contact.phone | e }}" class="button-secondary min-w-0 flex-1 text-center"><bdi>{{ product.contact.phone | e }}</bdi></a>{% endif %}
+			{# //// Neoffice — on a phone the bar holds the main one; the line stays for the telephone. #}
+			<div class="mt-4 flex flex-wrap gap-2{{ '' if product.contact and product.contact.phone else ' max-md:hidden' }}">
+				{% if product.contact and product.contact.email %}<a href="mailto:{{ product.contact.email | e }}?subject={{ product.title | urlencode }}" class="button-primary min-w-0 flex-1 tracking-normal text-center max-md:hidden">{{ _("Request a quote") if product.quote_mode else _("Ask for a price") }}</a>{% endif %}
+				{% if product.contact and product.contact.phone %}<a href="tel:{{ product.contact.phone | e }}" class="button-secondary min-w-0 flex-1 tracking-normal text-center"><bdi>{{ product.contact.phone | e }}</bdi></a>{% endif %}
 				{# //// Neoffice — a product on request can still be saved for later. #}
 				{% if section.settings.show_wishlist %}
-				<button type="button" @click="toggle_wishlist()" :disabled="wishlist_busy" :aria-pressed="saved" :aria-busy="wishlist_busy" :class="saved && '[&_svg]:fill-current'" class="relative grid size-12 shrink-0 place-items-center rounded-lg border border-outline-gray-3 bg-surface-base text-ink-gray-8 hover:border-outline-gray-3 aria-busy:text-transparent" aria-label="{{ _('Add to wishlist') }}">{{ icon("heart") }}{{ spinner("wishlist_busy", "size-5 text-ink-gray-8 *:fill-none", overlay=true) }}</button>
+				<button type="button" @click="toggle_wishlist()" :disabled="wishlist_busy" :aria-pressed="saved" :aria-busy="wishlist_busy" :class="saved && '[&_svg]:fill-current'" class="relative grid max-md:hidden size-12 shrink-0 place-items-center rounded-lg border border-outline-gray-3 bg-surface-base text-ink-gray-8 hover:border-outline-gray-3 aria-busy:text-transparent" aria-label="{{ _('Add to wishlist') }}">{{ icon("heart") }}{{ spinner("wishlist_busy", "size-5 text-ink-gray-8 *:fill-none", overlay=true) }}</button>
 				{% endif %}
 			</div>
 			{# //// Neoffice — a shop for businesses: the visitor signs in before ordering (shop.py). #}
 			{% elif product.sign_in_to_order %}
-			<div class="mt-8 flex flex-wrap gap-2">
-				<button type="button" @click="$dispatch('open-auth', { redirect: window.location.pathname })" class="button-primary min-w-0 flex-1 text-center">{{ _("Sign in to order") }}</button>
+			<div class="mt-3 flex flex-wrap gap-2 max-md:hidden">
+				<button type="button" @click="$dispatch('open-auth', { redirect: window.location.pathname })" class="button-primary min-w-0 flex-1 tracking-normal text-center">{{ _("Sign in to order") }}</button>
 			</div>
 			{% else %}
 			{# //// Neoffice — two stocks hold the size (the store, a supplier): the shopper picks one. #}
-			<fieldset x-cloak x-show="sources.length" class="mt-6">
+			<fieldset x-cloak x-show="sources.filter((stock) => stock.available).length > 1" class="mt-5">
 				<legend class="text-base font-medium text-ink-gray-9">{{ _("Where it comes from") }}</legend>
 				<div class="mt-3 flex flex-col gap-2">
 					<template x-for="stock in sources" :key="stock.warehouse">
@@ -161,7 +174,7 @@
 			</fieldset>
 			{# //// Neoffice — the amounts of the gift card. #}
 			{% if gift %}
-			<div class="mt-8 border-t border-outline-gray-2 pt-6">
+			<div class="mt-5">
 				<p class="text-base font-medium text-ink-gray-9">{{ _("Amount of the gift card") }}</p>
 				<div class="mt-3 flex flex-wrap gap-2">
 					{% for amount in gift.amounts %}
@@ -176,17 +189,23 @@
 				{% endif %}
 			</div>
 			{% endif %}
-			<div class="mt-8 flex flex-wrap gap-2">
+			{# //// Neoffice — on a phone the bar at the bottom holds the price and the button (buy_bar). #}
+			<div class="{{ 'mt-[18px]' if unique else 'mt-3' }} flex flex-wrap gap-2 max-md:hidden">
 				{% if section.settings.show_quantity %}
-				<div class="flex h-12 items-center rounded-lg border border-outline-gray-3">
+				<div{% if unique or closes %} x-show="!size?.unique && !closed"{% if shown_size.unique or is_closed %} style="display: none"{% endif %}{% endif %} class="flex h-12 w-[118px] items-center justify-between rounded-lg border border-outline-gray-3">
 					<button type="button" @click="qty = Math.max(qty - 1, 1)" :disabled="qty <= 1" class="grid size-11 place-items-center rounded-lg text-ink-gray-8 disabled:text-ink-gray-4" aria-label="{{ _('Less') }}">{{ icon("minus", "size-4") }}</button>
 					<span class="tabular w-6 text-center text-md" x-text="qty">1</span>
 					<button type="button" @click="add_one()" class="grid size-11 place-items-center rounded-lg text-ink-gray-8" aria-label="{{ _('More') }}">{{ icon("plus", "size-4") }}</button>
 				</div>
 				{% endif %}
-				<button type="button" x-ref="add_button" @click="add_to_cart()" :disabled="variant && !variant.available" :aria-busy="busy === 'add_to_cart'" class="button-primary relative min-w-0 flex-1 aria-busy:text-transparent">
+				{# //// Neoffice — sold, or waited for: these take the place of the button. #}
+				{{ sold_action(product, page, variant, "") }}
+				{{ notify_button(page, variant) }}
+				<button type="button" x-ref="add_button"{% if closes %} x-show="!closed"{% if is_closed %} style="display: none"{% endif %}{% endif %} @click="add_to_cart()" :disabled="variant && !variant.available" :aria-busy="busy === 'add_to_cart'" class="button-primary relative min-w-0 flex-1 tracking-normal aria-busy:text-transparent">
 					<span class="grid [&>span]:col-start-1 [&>span]:row-start-1">
-						<span x-show="(!variant || variant.available) && !added">{{ _("Add to cart") }}</span>
+						{# //// Neoffice — what the shop has to order says so, in place of "Add to cart". #}
+						<span x-show="(!variant || variant.available) && !to_order && !added"{% if shown_size.to_order %} style="display: none"{% endif %}>{{ _("Add to cart") }}</span>
+						<span x-show="variant?.available && to_order && !added"{% if not shown_size.to_order %} style="display: none"{% endif %}>{{ _("Order", context="Button of a product ordered from the supplier") }}</span>
 						<span x-cloak x-show="added" x-transition.opacity.duration.150ms class="inline-flex items-center gap-1.5">{{ icon("check", "size-4") }}{{ _("Added") }}</span>
 						<span x-cloak x-show="variant && !variant.available && variant.price !== null">{{ _("Sold out") }}</span>
 				<span x-cloak x-show="variant && variant.price === null && !variant.price_on_request">{{ _("Unavailable") }}</span>
@@ -202,43 +221,49 @@
 			{% endif %}{# //// Neoffice — closes the price-on-request branch #}
 			<p x-cloak x-show="missing_option" class="mt-2 text-base text-ink-red-7">{{ _("Choose {0} first.").format(combined_label | e) if combined_picker or variant_options | length == 1 else _("Choose an option first.") }}</p>
 			<p x-cloak x-show="error" x-text="error" class="mt-2 text-base text-ink-red-7" role="alert"></p>
-			{# //// Neoffice — of the chosen stock when the size is held in two. #}
-			<p x-cloak x-show="variant?.available && available_quantity != null && (available_quantity <= 3 || at_stock_limit)" aria-live="polite" data-template="{{ _('Only {0} left') }}" x-text="$el.dataset.template.replace('{0}', available_quantity)" class="mt-2 text-base text-ink-gray-6"></p>
-			{# //// Neoffice — backorder: the size is out of stock and still orderable. #}
-			<p x-cloak x-show="variant?.backorder" aria-live="polite" class="mt-2 text-base text-ink-gray-6">{{ _("On backorder: it ships when it is back in stock.") }}</p>
-			{# //// Neoffice — the shop's promises and trust items, when that part is on. #}
-			{{ trust_strip(product) }}
+			{{ notify_answer(page, variant, "mt-2") }}
+			{# //// Neoffice — the stock line above already says when little is left: this one answers a quantity the stock cannot give. #}
+			<p x-cloak x-show="variant?.available && available_quantity != null && at_stock_limit" aria-live="polite" data-template="{{ _('Only {0} left') }}" x-text="$el.dataset.template.replace('{0}', available_quantity)" class="mt-2 text-base text-ink-gray-6"></p>
+			{# //// Neoffice — free delivery, the delay, the returns, and what the merchant promises. #}
+			{{ promises(product, page, section.blocks, "mt-4 md:mt-5") }}
+			{{ other_units(product, page, variant, section.settings.stock_display == "nothing", "mt-5 md:mt-[26px]") }}
 
-			<div x-data='accordion({{ section.id | tojson }})' x-on:commera:block:select="select($event)" class="mt-10 border-t border-outline-gray-2">
-				{% if product.description_html %}
-				<div class="border-b border-outline-gray-2">
-					<button type="button" @click="open = open === 'description' ? '' : 'description'" :aria-expanded="open === 'description'" class="flex h-14 w-full items-center justify-between text-md font-medium">{{ _("Description") }}<span :class="open === 'description' && 'rotate-180'" class="transition-transform duration-200">{{ icon("down", "size-4") }}</span></button>
-					<div x-show="open === 'description'" x-collapse.duration.300ms><div dir="auto" class="rich-text max-w-[62ch] pb-5 text-p-md text-ink-gray-7">{{ product.description_html | safe }}</div></div>
-				</div>
+			{# //// Neoffice — several panels stay open (upstream: one): the description and the specifications, the specifications alone on a phone. #}
+			{% set described = product.description_html %}
+			{% set specified = content.specifications or variant_options or page.sizes.values() | selectattr("references") | list %}
+			{% set opened = [] if phone_height else (["description"] if described else []) + (["specifications"] if specified else []) %}
+			<div x-data='product_panels({{ section.id | tojson }}, {{ {"opened": opened, "opened_on_phone": opened[-1:]} | tojson }})' x-on:commera:block:select="select($event)" class="mt-5 md:mt-[26px]">
+				{% if described %}
+				{% call panel("description", _("Description")) %}<div dir="auto" class="rich-text max-w-[62ch]">{{ product.description_html | safe }}</div>{% endcall %}
 				{% endif %}
-				{# //// Neoffice — specifications, tabs, offers and videos, only when their parts are on. #}
-				{{ extra_panels(product) }}
-				{% for block in section.blocks %}
-				<div class="border-b border-outline-gray-2" data-accordion-key="block-{{ loop.index }}"{{ block.editor_attributes }}>
-					<button type="button" @click="open = open === 'block-{{ loop.index }}' ? '' : 'block-{{ loop.index }}'" :aria-expanded="open === 'block-{{ loop.index }}'" class="flex h-14 w-full items-center justify-between text-md font-medium"><bdi>{{ _("Shipping & returns") if block.settings.title == "Shipping & returns" else block.settings.title | e }}</bdi><span :class="open === 'block-{{ loop.index }}' && 'rotate-180'" class="transition-transform duration-200">{{ icon("down", "size-4") }}</span></button>
-					<div x-cloak x-show="open === 'block-{{ loop.index }}'" x-collapse.duration.300ms><p dir="auto" class="max-w-[62ch] pb-5 text-p-md text-ink-gray-7">{{ _("Delivery and return options are shown at checkout.") if block.settings.text == "Delivery and return options are shown at checkout." else block.settings.text | e }}</p></div>
-				</div>
+				{# //// Neoffice — what the item is made of, its options and its references, in one panel. #}
+				{% if specified %}
+				{% call panel("specifications", _("Specifications", context="Product page")) %}{{ specifications(product, page, variant_options, variant) }}{% endcall %}
+				{% endif %}
+				{% for tab in content.tabs or [] %}
+				{% call panel("tab-" ~ loop.index, tab.title) %}<div dir="auto" class="rich-text max-w-[62ch]">{{ (tab.content or "") | safe }}</div>{% endcall %}
+				{% endfor %}
+				{% if content.offers %}
+				{% call panel("offers", _("Offers")) %}{{ offers(content.offers) }}{% endcall %}
+				{% endif %}
+				{% for block in section.blocks | rejectattr("type", "equalto", "promise") %}
+				{% call panel("block-" ~ loop.index, _("Shipping & returns") if block.settings.title == "Shipping & returns" else block.settings.title, block.editor_attributes) %}<p dir="auto" class="max-w-[62ch]">{{ _("Delivery and return options are shown at checkout.") if block.settings.text == "Delivery and return options are shown at checkout." else block.settings.text | e }}</p>{% endcall %}
 				{% endfor %}
 			</div>
 		</div>
 	</div>
 
-	{# //// Neoffice — price on request: no cart button in the sticky bar either. #}
-	{% if not (product.price_on_request or product.prices_hidden or product.quote_mode or product.sign_in_to_order) %}
-	<div x-cloak x-show="add_button_passed" {{ bar() }} class="fixed inset-x-0 bottom-0 z-30 flex items-center gap-3 border-t border-outline-gray-2 bg-surface-base/95 px-4 pb-[max(0.75rem,env(safe-area-inset-bottom))] pt-3 shadow-lg backdrop-blur lg:hidden">
-		{{ image((product.images or [None])[0], "", 160, "size-12 shrink-0 rounded-lg " ~ fit) }}
-		<div class="min-w-0 flex-1">
-			<p dir="auto" class="page-aligned truncate text-base text-ink-gray-7">{{ product.title }}</p>
-			<p class="tabular text-md font-semibold text-ink-gray-9" x-html="money(price)">{{ commera.format.money_html(shown_price, product.currency) if shown_price is not none }}</p>
-		</div>
-		<button type="button" @click="add_to_cart()" :disabled="variant && !variant.available" :aria-busy="busy === 'add_to_cart'" class="button-primary relative shrink-0 aria-busy:text-transparent">
+	{# //// Neoffice — the bar of a phone is always there and holds the action this page takes, the cart or another one. #}
+	{% set action %}
+	{% if for_sale %}
+		<p dir="auto" class="page-aligned sr-only">{{ product.title | e }}</p>
+		{{ sold_action(product, page, variant, "") }}
+		{{ notify_button(page, variant) }}
+		<button type="button"{% if closes %} x-show="!closed"{% if is_closed %} style="display: none"{% endif %}{% endif %} @click="add_to_cart()" :disabled="variant && !variant.available" :aria-busy="busy === 'add_to_cart'" class="button-primary relative min-w-0 flex-1 tracking-normal aria-busy:text-transparent">
 			<span class="grid [&>span]:col-start-1 [&>span]:row-start-1">
-				<span x-show="(!variant || variant.available) && !added">{{ _("Add to cart") }}</span>
+				{# //// Neoffice — as above. #}
+				<span x-show="(!variant || variant.available) && !to_order && !added"{% if shown_size.to_order %} style="display: none"{% endif %}>{{ _("Add to cart") }}</span>
+				<span x-show="variant?.available && to_order && !added"{% if not shown_size.to_order %} style="display: none"{% endif %}>{{ _("Order", context="Button of a product ordered from the supplier") }}</span>
 				<span x-cloak x-show="added" x-transition.opacity.duration.150ms class="inline-flex items-center gap-1.5">{{ icon("check", "size-4") }}{{ _("Added") }}</span>
 				<span x-cloak x-show="variant && !variant.available && variant.price !== null">{{ _("Sold out") }}</span>
 				<span x-cloak x-show="variant && variant.price === null && !variant.price_on_request">{{ _("Unavailable") }}</span>
@@ -247,8 +272,15 @@
 			</span>
 			{{ spinner("busy === 'add_to_cart'", "size-5 text-on-brand", overlay=true) }}
 		</button>
-	</div>
-	{% endif %}{# //// Neoffice — closes the price-on-request branch #}
+	{# //// Neoffice — the cases without a price: sign in, then ask. #}
+	{% elif not product.price_on_request and (product.prices_hidden or (product.sign_in_to_order and not product.quote_mode)) %}
+		<button type="button" @click="$dispatch('open-auth', { redirect: window.location.pathname })" class="button-primary min-w-0 flex-1 tracking-normal">{{ _("Sign in to see the price") if product.prices_hidden else _("Sign in to order") }}</button>
+	{% elif product.contact and product.contact.email %}
+		<a href="mailto:{{ product.contact.email | e }}?subject={{ product.title | urlencode }}" class="button-primary min-w-0 flex-1 tracking-normal">{{ _("Request a quote") if product.quote_mode else _("Ask for a price") }}</a>
+	{% endif %}
+	{% endset %}
+	{% if action | trim %}{{ buy_bar(product, page, variant, shown_price, action, always=not for_sale) }}{% endif %}
+	{% if page.photos %}{{ lightbox(product, page, fit) }}{% endif %}
 </section>
 {# //// Neoffice — the reviews of the product. #}
 {% if section.settings.show_reviews %}{% include "components/product_reviews.html" %}{% endif %}

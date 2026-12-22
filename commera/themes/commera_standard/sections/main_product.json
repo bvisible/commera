@@ -21,6 +21,46 @@
 			"label": "Variant picker",
 			"options": ["combined", "separate"],
 			"default": "combined"
+		},
+		{
+			"id": "stock_display",
+			"type": "select",
+			"label": "Stock shown",
+			"options": ["in_stock", "exact_quantity", "nothing"],
+			"default": "in_stock"
+		},
+		{ "id": "low_stock", "type": "number", "label": "Announce the last pieces from", "default": 3 },
+		{ "id": "show_reference", "type": "checkbox", "label": "Show the reference", "default": true },
+		{ "id": "show_barcode", "type": "checkbox", "label": "Show the barcode (EAN)", "default": true },
+		{
+			"id": "show_manufacturer_code",
+			"type": "checkbox",
+			"label": "Show the manufacturer's reference",
+			"default": true
+		},
+		{
+			"id": "show_free_delivery",
+			"type": "checkbox",
+			"label": "Say from which sum delivery is free, in the cart too",
+			"default": true
+		},
+		{
+			"id": "show_notify",
+			"type": "checkbox",
+			"label": "Offer to write when a sold-out product is back",
+			"default": true
+		},
+		{
+			"id": "price_request_note",
+			"type": "text",
+			"label": "Line under a price on request",
+			"default": "We reply within one working day."
+		},
+		{
+			"id": "show_used_units",
+			"type": "checkbox",
+			"label": "Lead from a new product to its second-hand units",
+			"default": true
 		}
 	],
 	"blocks": {
@@ -30,7 +70,30 @@
 				{ "id": "title", "type": "text", "label": "Title", "default": "Shipping & returns" },
 				{ "id": "text", "type": "textarea", "label": "Text", "default": "" }
 			]
+		},
+		"promise": {
+			"name": "Promise",
+			"settings": [
+				{
+					"id": "icon",
+					"type": "select",
+					"label": "Icon",
+					"options": [
+						"check_mark",
+						"shield",
+						"delivery_truck",
+						"clock",
+						"return_arrow",
+						"shop_front",
+						"parcel",
+						"heart",
+						"star"
+					],
+					"default": "check_mark"
+				},
+				{ "id": "text", "type": "text", "label": "Text", "default": "" }
+			]
 		}
 	},
-	"max_blocks": 4
+	"max_blocks": 12
 }

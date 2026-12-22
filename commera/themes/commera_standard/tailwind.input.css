@@ -487,6 +487,13 @@
 	&[aria-disabled="true"] {
 		@apply border-transparent bg-surface-gray-2 text-ink-gray-4 line-through;
 	}
+	/* //// Neoffice — a sold-out size that can still be chosen, to be told when it is back (main_product.html). */
+	&[data-sold-out] {
+		@apply bg-surface-gray-2 text-ink-gray-5 line-through;
+		&[aria-pressed="false"] {
+			@apply border-transparent hover:border-outline-gray-4;
+		}
+	}
 }
 
 @utility link {

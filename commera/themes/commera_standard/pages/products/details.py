@@ -7,6 +7,7 @@ from commera import product_schema, seo
 from commera.localization import get_localization
 from commera.sdk import catalog, wishlist
 from commera.sdk.format import product_url, url
+from commera.webshop_catalog.listing import OCCASIONS_PATH  # //// Neoffice
 from commera.www.products.details import get_reviews_for_context  # //// Neoffice
 
 cacheable_ssr = True
@@ -27,7 +28,8 @@ def get_context(context):
 		card["id"] for card in wishlist.get_wishlist()["products"]
 	}
 	from_collection = get_from_collection(context, product)
-	context.breadcrumb_links = get_breadcrumb_links(product, from_collection or product["collection"])
+	# //// Neoffice — see get_page_collection, here and in add_seo.
+	context.breadcrumb_links = get_breadcrumb_links(product, from_collection or get_page_collection(product))
 	add_seo(context, product)
 	return context
 
@@ -43,6 +45,13 @@ def get_from_collection(context, product):
 	return collection
 
 
+# //// Neoffice — a second-hand product is reached from the shop's second-hand page, unless the shopper came from another.
+def get_page_collection(product):
+	if product["variants"] and all(variant.get("condition") for variant in product["variants"]):
+		return {"title": _("Second-hand products"), "address": f"/{OCCASIONS_PATH}"}
+	return product["collection"]
+
+
 def get_breadcrumb_links(product, collection):
 	return [
 		{"label": _("Home"), "url": url("/")},
@@ -50,7 +59,11 @@ def get_breadcrumb_links(product, collection):
 			[
 				{
 					"label": collection["title"],
-					"url": url(f"/products?{urlencode({'category': collection['handle']})}"),
+					# //// Neoffice — the second-hand page is not a collection: it has its own address.
+					"url": url(
+						collection.get("address")
+						or f"/products?{urlencode({'category': collection['handle']})}"
+					),
 				}
 			]
 			if collection
@@ -110,7 +123,8 @@ def add_seo(context, product):
 		seo.build_breadcrumb_json_ld(
 			[
 				{"label": crumb["label"], "href": crumb.get("url", product_url(product["handle"]))}
-				for crumb in get_breadcrumb_links(product, product.get("collection"))
+				# //// Neoffice — the collection of the page is read once (get_page_collection).
+				for crumb in get_breadcrumb_links(product, get_page_collection(product))
 			]
 		),
 	]

@@ -65,8 +65,14 @@ def count_bundles(stocks: dict, warehouse: str, get_warehouse_stocks):
 		return
 	codes = [code for parts in bundles.values() for code, _qty in parts]
 	found = get_available_stocks(codes, warehouse, get_warehouse_stocks)
+	# A bundle counts its parts in their stock unit, and `found` in the unit each is sold in: a box of 6 is 6 of them.
+	factors = get_sales_unit_factors(codes)
 	for item_code, parts in bundles.items():
-		counted = [found[code]["stock_qty"] // qty for code, qty in parts if not found[code]["unlimited"]]
+		counted = [
+			flt(found[code]["stock_qty"] * factors.get(code, 1), 6) // qty
+			for code, qty in parts
+			if not found[code]["unlimited"]
+		]
 		if counted:
 			quantity = max(0, min(counted))
 			stocks[item_code] = {"stock_qty": quantity, "in_stock": int(quantity > 0), "unlimited": 0}
@@ -85,6 +91,7 @@ def get_bundle_parts(item_codes: list) -> dict[str, list]:
 		"Product Bundle Item",
 		filters={"parent": ["in", list(bundles)]},
 		fields=["parent", "item_code", "qty"],
+		order_by="idx asc",
 	)
 	parts = {}
 	for row in rows:
@@ -231,10 +238,18 @@ def get_expired_batch_qtys(item_codes, warehouse: str) -> dict[str, float]:
 
 def get_backorder_item_codes(item_codes) -> set[str]:
 	"""Items that can be ordered beyond their stock: every item when the shop allows it, else the flagged ones."""
+	# condition.py imports commera.utils, which imports this module.
+	from commera.webshop_catalog.condition import get_conditions
+
 	if has_field("Commera Settings", "custom_allow_items_not_in_stock") and cint(
 		frappe.db.get_single_value("Commera Settings", "custom_allow_items_not_in_stock")
 	):
-		return set(item_codes)
+		# A used unit is one of a kind: there is no other to order. Only its own box says otherwise.
+		return set(item_codes) - set(get_conditions(item_codes)) | get_flagged_for_backorder(item_codes)
+	return get_flagged_for_backorder(item_codes)
+
+
+def get_flagged_for_backorder(item_codes) -> set[str]:
 	if not has_field("Item", "custom_on_backorder"):
 		return set()
 	flagged = set()

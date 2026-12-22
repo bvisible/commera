@@ -8,6 +8,7 @@ from frappe.utils import add_days, today
 
 from commera import shop  # //// Neoffice — several shops (shop.py)
 from commera.utils import get_product_list
+from commera.webshop_catalog import sold_units
 
 PAGE = "Style Attribute Variant"
 BOUGHT_SINCE_DAYS = 180
@@ -37,8 +38,9 @@ def keep_offered(names: list[str], excluded: list[str], limit: int) -> list[str]
 			pluck="name",
 		)
 	)
-	# //// Neoffice — several shops: only what this shop sells is proposed.
-	return shop.sold_pages([name for name in dict.fromkeys(names) if name in offered])[:limit]
+	# //// Neoffice — several shops: only what this shop sells is proposed; a used unit already sold is not.
+	sold_here = shop.sold_pages([name for name in dict.fromkeys(names) if name in offered])
+	return sold_units.leave_out_gone(sold_here)[:limit]
 
 
 def get_cards_in_order(names: list[str]) -> list[dict]:

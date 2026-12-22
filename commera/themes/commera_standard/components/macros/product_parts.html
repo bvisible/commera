@@ -1,0 +1,102 @@
+{# //// Neoffice — added file (no upstream equivalent) #}
+{# What a bundle or a used unit adds to the product page. `page` is describe_product_page() (webshop_catalog/product_page.py). #}
+{# A page of several sizes shows the lines of the chosen one: `for_size` hides the others. #}
+{% from "components/macros/icons.html" import icon %}
+
+{% macro for_size(page, variant, code) %}{% if page.sizes | length > 1 %} x-show='variant?.id === {{ code | tojson }}'{% if not variant or variant.id != code %} style="display: none"{% endif %}{% endif %}{% endmacro %}
+
+{% macro small_picture(source, class) %}
+<span class="grid shrink-0 place-items-center overflow-hidden media text-ink-gray-4 {{ class }}">{% if source %}<img src="{{ source | e }}" alt="" loading="lazy" decoding="async" class="size-full object-cover">{% else %}{{ icon("image", "size-5") }}{% endif %}</span>
+{% endmacro %}
+
+{# What the bundle saves, beside its price; an old price already says it. #}
+{% macro saving_badge(product, page, variant) %}
+{% for code, bundle in page.bundles.items() if bundle.saving %}
+{% set amount = commera.format.money_html(bundle.saving, product.currency) %}
+<span{{ for_size(page, variant, code) }}><span x-show="!compare_at_price" class="inline-flex h-[26px] items-center rounded-full bg-surface-green-2 px-[11px] text-[12.5px] font-medium text-ink-green-8"><span class="max-md:hidden">{{ _("You save {0}").format(amount) }}</span><span class="md:hidden"><span class="sr-only">{{ _("You save {0}").format(amount) }}</span><span dir="ltr" aria-hidden="true">− {{ amount }}</span></span></span></span>
+{% endfor %}
+{% endmacro %}
+
+{% macro bundle_parts(product, page, variant, class) %}
+{% for code, bundle in page.bundles.items() %}
+<div{{ for_size(page, variant, code) }} class="rounded-xl border border-outline-gray-2 px-[18px] pb-2.5 pt-4 {{ class }}">
+	<h2 class="mb-1 font-sans text-[15.5px] font-medium leading-normal tracking-normal text-ink-gray-9">{{ _("What this bundle contains") }}</h2>
+	<ul class="[&>li+li]:border-t [&>li+li]:border-outline-gray-1">
+		{% for part in bundle.parts %}
+		<li class="flex items-center gap-3.5 py-3 text-[14px] leading-normal">
+			{{ small_picture(part.picture, "h-[70px] w-14 rounded-[10px]") }}
+			<span class="min-w-0 flex-1 [overflow-wrap:anywhere]"><span class="block text-ink-gray-9"><b class="tabular font-semibold">{{ part.quantity | e }} ×</b> {% if part.url %}<a href="{{ part.url | e }}" class="underline decoration-ink-gray-4 underline-offset-4 hover:decoration-current"><bdi>{{ part.title | e }}</bdi></a>{% else %}<bdi>{{ part.title | e }}</bdi>{% endif %}</span>{% if part.detail %}<bdi class="tabular block text-[13px] text-ink-gray-6">{{ part.detail | e }}</bdi>{% endif %}</span>
+			{% if part.price is not none %}<span class="tabular shrink-0 whitespace-nowrap text-ink-gray-6">{{ commera.format.money_html(part.price, product.currency) }}</span>{% endif %}
+		</li>
+		{% endfor %}
+	</ul>
+	{% if bundle.separately %}
+	<p class="tabular flex items-center justify-between gap-4 border-t border-outline-gray-2 pb-1.5 pt-3 text-[14px] leading-normal text-ink-gray-6"><span>{{ _("Bought separately") }}</span><s class="whitespace-nowrap">{{ commera.format.money_html(bundle.separately, product.currency) }}</s></p>
+	{% endif %}
+</div>
+{% endfor %}
+{% endmacro %}
+
+{# The state of the unit: its grade among the four, what was checked, each defect with its photo, the guarantee. #}
+{% macro unit_condition(page, variant, class) %}
+{% for code, unit in page.used.items() if unit.grade or unit.points or unit.guarantee %}
+<section{{ for_size(page, variant, code) }} class="rounded-xl border border-outline-gray-2 p-[18px] {{ class }}">
+	<h2 class="mb-3 font-sans text-[15.5px] font-medium leading-normal tracking-normal text-ink-gray-9">{{ _("Condition of this unit") }}</h2>
+	{% if unit.grade %}
+	<ol class="flex gap-1 rounded-[10px] bg-surface-gray-2 p-1 text-[13px] leading-normal">
+		{% for grade, name in page.grades.items() %}
+		<li{% if grade == unit.grade %} aria-current="true"{% else %} aria-hidden="true"{% endif %} class="flex-auto whitespace-nowrap rounded-[7px] px-1 py-2 text-center {{ 'bg-surface-gray-10 font-semibold text-ink-base' if grade == unit.grade else 'text-ink-gray-5' }}">{{ name }}</li>
+		{% endfor %}
+	</ol>
+	{% endif %}
+	{% if unit.points or unit.guarantee %}
+	<ul class="mt-3.5 flex flex-col gap-[7px] text-[14px] leading-normal text-ink-gray-7 first:mt-0">
+		{% for point in unit.points %}
+		<li class="flex items-start gap-2.5">{{ icon("check" if point.checked else "info", "mt-0.5 size-[17px] shrink-0") }}<span class="min-w-0 [overflow-wrap:anywhere]"><bdi>{{ point.text | e }}</bdi>{% if point.photo is not none %} <button type="button" @click="show_photo({{ point.photo }})" class="whitespace-nowrap underline decoration-ink-gray-4 underline-offset-4 hover:decoration-current">{{ _("photo {0}").format(point.photo + 1) }}</button>{% endif %}</span></li>
+		{% endfor %}
+		{% if unit.guarantee %}<li class="flex items-start gap-2.5">{{ icon("shield", "mt-0.5 size-[17px] shrink-0") }}<span>{{ unit.guarantee | e }}</span></li>{% endif %}
+	</ul>
+	{% endif %}
+</section>
+{% endfor %}
+{% endmacro %}
+
+{% macro unit_line(address, picture, name, note, price, currency, first) %}
+<li class="border-t {{ 'border-outline-gray-2' if first else 'border-outline-gray-1' }}"><a href="{{ address | e }}" class="group flex items-center gap-3.5 py-2.5 text-[14px] leading-normal text-ink-gray-9">
+	{{ small_picture(picture, "h-[52px] w-[42px] rounded-lg") }}
+	<span class="min-w-0 flex-1 [overflow-wrap:anywhere]"><span class="block group-hover:underline group-hover:decoration-ink-gray-4 group-hover:underline-offset-4">{{ name }}</span>{% if note %}<bdi class="block text-[13px] text-ink-gray-6">{{ note | e }}</bdi>{% endif %}</span>
+	{% if price %}<b class="tabular shrink-0 whitespace-nowrap font-medium">{{ commera.format.money_html(price, currency) }}</b>{% endif %}
+	{{ icon("right", "size-4 shrink-0 rtl:-scale-x-100") }}
+</a></li>
+{% endmacro %}
+
+{# The other units one can buy now, then the same product new. #}
+{% macro other_units(product, page, variant, stock_hidden, class) %}
+{% for code, unit in page.used.items() if unit.others or unit.new %}
+<section{{ for_size(page, variant, code) }} class="{{ class }}">
+	<h2 class="mb-2 font-sans text-[15.5px] font-medium leading-normal tracking-normal text-ink-gray-9">{{ _("Other units") if unit.others else _("The same one, new") }}</h2>
+	<ul>
+		{% for other in unit.others %}{{ unit_line(other.url, other.picture, page.grades.get(other.grade) or other.title | e, other.note, other.price, product.currency, false) }}{% endfor %}
+		{% if unit.new %}{{ unit_line(unit.new.url, unit.new.picture, _("The same one, new") if unit.others else "<bdi>" ~ unit.new.title | e ~ "</bdi>", (none if stock_hidden else _("In stock")) if unit.new.available else _("Sold out"), unit.new.price, product.currency, true) }}{% endif %}
+	</ul>
+</section>
+{% endfor %}
+{% endmacro %}
+
+{# In place of the cart button of a sold unit: the way to the new one. #}
+{% macro sold_action(product, page, variant, class) %}
+{% for code, unit in page.used.items() if unit.sold %}
+{% if unit.new %}
+<a{{ for_size(page, variant, code) }} href="{{ unit.new.url | e }}" class="button-secondary min-w-0 flex-1 tracking-normal text-center {{ class }}">{{ _("See the same one, new, at {0}").format(commera.format.money_html(unit.new.price, product.currency)) if unit.new.price else _("See the same one, new") }}</a>
+{% else %}
+<a{{ for_size(page, variant, code) }} href="{{ commera.format.url('/occasions') }}" class="button-secondary min-w-0 flex-1 tracking-normal text-center {{ class }}">{{ _("See the other second-hand products") }}</a>
+{% endif %}
+{% endfor %}
+{% endmacro %}
+
+{# On the page of the new product: from which price it exists second-hand. #}
+{% macro used_offer(product, page, variant, class) %}
+{% for code, offer in page.used_offers.items() %}
+<p{{ for_size(page, variant, code) }} class="flex items-center gap-2 text-[14px] leading-normal text-ink-gray-9 {{ class }}">{{ icon("recycle", "size-[17px] shrink-0") }}<a href="{{ offer.url | e }}" class="underline decoration-ink-gray-4 underline-offset-4 hover:decoration-current">{{ _("Also second-hand from {0}").format(commera.format.money_html(offer.price, product.currency)) if offer.price else _("Also available second-hand") }}</a></p>
+{% endfor %}
+{% endmacro %}

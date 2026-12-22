@@ -366,6 +366,9 @@ class PricedCart(TypedDict):
 	# The store Shipping Rule's free band, judged after every discount; None when it has none.
 	free_delivery_above: float | None
 	free_delivery_shortfall: float
+	# //// Neoffice — the lowest price of a delivery now: 0 once free, None when only the checkout can tell.
+	# //// Absent when nothing travels.
+	delivery_from: NotRequired[float | None]
 
 
 class ChargeSummary(TypedDict):
@@ -538,6 +541,8 @@ class StockSource(TypedDict):
 	# Ready to show, in the request language; "" when there is nothing to say.
 	delivery_note: str
 	stock_note: str
+	# //// Neoffice — the goods are ordered from a supplier once the shopper buys them.
+	from_supplier: bool
 
 
 class SelectedOption(TypedDict):

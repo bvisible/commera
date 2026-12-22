@@ -13,7 +13,7 @@
 		<div>
 			<h2 class="section-title">{{ _("Customer Reviews") }}</h2>
 			<div x-cloak x-show="review_count" class="mt-6">
-				<p class="flex items-center gap-3"><span class="tabular text-4xl font-semibold text-ink-gray-9" x-text="average_rating.toFixed(1)"></span>{{ stars("Math.round(average_rating)", "size-5") }}</p>
+				<p class="flex items-center gap-3"><span class="tabular text-4xl font-semibold text-ink-gray-9" x-text="average_rating.toLocaleString(document.documentElement.lang || [], { minimumFractionDigits: 1, maximumFractionDigits: 1 })"></span>{{ stars("Math.round(average_rating)", "size-5") }}</p>
 				<p class="mt-1 text-base text-ink-gray-6" data-one="{{ _('1 review') }}" data-many="{{ _('{0} reviews') }}" x-text="review_count === 1 ? $el.dataset.one : $el.dataset.many.replace('{0}', review_count)"></p>
 				<ul class="mt-4 space-y-1.5">
 					{% for star in [5, 4, 3, 2, 1] %}

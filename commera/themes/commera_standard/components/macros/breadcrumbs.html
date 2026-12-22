@@ -1,5 +1,6 @@
-{% macro breadcrumbs(links) %}
-<nav aria-label="{{ _('Breadcrumb') }}" class="text-base text-ink-gray-6">
+{# //// Neoffice — `class`: the product page draws its trail smaller, and hides it on a phone. #}
+{% macro breadcrumbs(links, class="text-base text-ink-gray-6") %}
+<nav aria-label="{{ _('Breadcrumb') }}" class="{{ class }}">
 	{%- for link in links %}
 	{%- if not loop.first %}<span class="mx-1.5 text-ink-gray-4" aria-hidden="true">/</span>{% endif %}
 	{%- if link.url %}<a href="{{ link.url|e }}" class="-my-3 inline-block py-3 hover:text-ink-gray-9"><bdi>{{ link.label|e }}</bdi></a>{% else %}<span aria-current="page"><bdi>{{ link.label|e }}</bdi></span>{% endif %}

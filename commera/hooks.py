@@ -562,6 +562,11 @@ doc_events = {
 	"Bin": {
 		"on_update": "commera.storefront_cache.bump_stock",
 	},
+	# //// Neoffice — the page of a bundle shows its parts and has the stock of the scarcest (webshop_catalog/product_bundle.py).
+	"Product Bundle": {
+		"on_update": "commera.storefront_cache.bump_catalog",
+		"on_trash": "commera.storefront_cache.bump_catalog",
+	},
 	"Warehouse": {
 		"on_update": "commera.storefront_cache.bump_stock",
 		"on_trash": "commera.storefront_cache.bump_stock",
@@ -867,6 +872,9 @@ jinja = {
 		"commera.search.result_card.get_search_result_fields",
 		"commera.search.typeahead.get_typeahead",
 		"commera.sdk.format.product_url",
+		# //// Neoffice — the pictures, references, stock and free delivery of the product page (product_page.py).
+		"commera.webshop_catalog.product_page.describe_product_page",
+		"commera.webshop_catalog.product_page.shows_free_delivery",
 		"commera.seo_jinja",
 		# //// Neoffice — the shop's header section asks whether the Builder's header takes its place (shop_chrome.py).
 		"commera.shop_chrome.builder_header_on",
@@ -1181,6 +1189,8 @@ scheduler_events = {
 	},
 	"hourly": [
 		"commera.plugin_events.sweep_missed_cod_payments",
+		# //// Neoffice — a sold-out product also comes back by ways no voucher tells (restock.py).
+		"commera.webshop_catalog.restock.notify_waiting_shoppers",
 	],
 	# Per-site hash offset avoids every site on a shared Frappe Cloud server hitting the exchange at :00.
 	"hourly_maintenance": [

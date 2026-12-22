@@ -36,6 +36,7 @@ from commera.store_config import (
 from commera.webshop_catalog import (
 	occasions,  # //// Neoffice — see filtered_products_query
 	promotion,  # //// Neoffice — see get_product_base_query
+	sold_units,  # //// Neoffice — see filtered_products_query
 	stock_filter,  # //// Neoffice — see filtered_products_query
 	tag_facet,  # //// Neoffice — see filtered_products_query
 )
@@ -439,6 +440,9 @@ def filtered_products_query(filters=None, product_list=None, *, join_sizes=True,
 		query = query.where(style_attribute_variant.name.isin(product_list))
 	else:
 		query = query.where(style_attribute_variant.is_published == 1)
+		# //// Neoffice — a used unit is one of a kind: sold, it leaves the lists (webshop_catalog/sold_units.py).
+		if (still_there := sold_units.page_is_there(style_attribute_variant)) is not None:
+			query = query.where(still_there)
 	# //// Neoffice — several shops: the grid, its counts and its search keep to what this shop sells.
 	if (condition := shop.page_condition(style_attribute_variant)) is not None:
 		query = query.where(condition)
@@ -580,24 +584,11 @@ def get_delivery_configuration():
 
 def get_free_delivery(doc) -> dict:
 	"""Judged as ERPNext's Shipping Rule judges it: on base_net_total, which is after every discount."""
-	settings = frappe.get_cached_doc("Commera Settings")
-	rule = frappe.get_cached_doc("Shipping Rule", settings.shipping_rule) if settings.shipping_rule else None
-	# A band charging nothing is free too, ticked or not; bands naming a delivery option price only that option.
-	free_bands = [
-		condition
-		for condition in (rule.conditions if rule and rule.calculate_based_on == "Net Total" else [])
-		if (condition.free_shipping or not flt(condition.shipping_amount))
-		and not condition.get("shipping_service")
-	]
-	free_band = min(free_bands, key=lambda condition: flt(condition.from_value), default=None)
-	if not free_band:
-		return {"free_delivery_above": None, "free_delivery_shortfall": 0}
-	conversion_rate = flt(doc.get("conversion_rate")) or 1
-	shortfall = max(flt(free_band.from_value) - flt(doc.get("base_net_total")), 0)
-	return {
-		"free_delivery_above": flt(flt(free_band.from_value) / conversion_rate, 2),
-		"free_delivery_shortfall": flt(shortfall / conversion_rate, 2),
-	}
+	# //// Neoffice — upstream read the store's own rule alone. The options offered to this buyer count too, and the
+	# //// sums are the ones they read, tax included or not (shipping/free_delivery.py).
+	from commera.shipping.free_delivery import get_cart_free_delivery
+
+	return get_cart_free_delivery(doc)
 
 
 # The leading space is historical and live orders carry it: strip before comparing, never remove it.

@@ -262,6 +262,19 @@ class TestTheProductPageSwapsItsButtons(PageCase):
 				self.assertIn(self.ADD_TO_CART, body)
 				self.assertNotIn("Sign in to see the price", body)
 
+	def test_a_shop_that_shows_no_price_to_anyone_is_asked_for_it_and_never_says_to_sign_in(self):
+		frappe.db.set_value("Commera Settings", "Commera Settings", "contact_email", "prices@example.com")
+		self.forget_settings()
+		set_gate(custom_prices_shown=NOBODY)
+		for user in (VISITOR, CUSTOMER, STAFF):
+			with self.subTest(user=user):
+				body = self.get_body(user)
+				self.assertIn("Ask for a price", body)
+				self.assertIn("mailto:prices@example.com", body)
+				self.assertNotIn("Sign in to see the price", body)
+				self.assertNotIn(self.ADD_TO_CART, body)
+				self.assertFalse(prints_a_price(body))
+
 	def test_a_shop_that_takes_quote_requests_shows_a_request_not_a_cart_to_everyone(self):
 		frappe.db.set_value("Commera Settings", "Commera Settings", "contact_email", "quotes@example.com")
 		self.forget_settings()
@@ -274,7 +287,7 @@ class TestTheProductPageSwapsItsButtons(PageCase):
 				self.assertNotIn(self.ADD_TO_CART, body)
 				self.assertNotIn("$dispatch('open-cart')", body)
 				self.assertNotIn("$store.cart.open", body)
-				self.assertNotIn("Shipping and taxes calculated at checkout", body)
+				self.assertNotIn("Continue to checkout", body)  # the cart's window
 
 	def test_the_bar_of_the_builder_leads_to_the_closed_pages_and_carries_no_catalogue(self):
 		from commera import shop_chrome

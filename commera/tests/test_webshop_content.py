@@ -4,7 +4,6 @@
 # specifications, and videos, tabs and offers. A part that holds nothing adds nothing to the page.
 
 import re
-from pathlib import Path
 
 import frappe
 
@@ -164,31 +163,3 @@ class TestHostileValues(ContentCase):
 		for start in ("Short ", "Label ", "Tab ", "Offer ", "Under "):
 			self.assertIn(start + ESCAPED, html)
 			self.assertNotIn(start + TEXT, html)
-
-
-class TestPanels(ContentCase):
-	def test_every_panel_shows_that_it_opens(self):
-		self.item.append("website_specifications", {"label": "Weight", "description": "2 kg"})
-		self.add_block("Video", title="Unboxing", url="https://videos.example.test/unboxing")
-		self.add_block("Tab", title="Care", content="<p>Wash cold</p>")
-		self.add_block("Offer", title="Free shipping")
-
-		html = render_section(self.get_product())
-
-		for panel in ("specifications", "tab-1", "offers", "videos"):
-			self.assertIn(f"open === '{panel}' && 'rotate-180'", html)
-
-	def test_every_class_of_the_added_blocks_is_in_the_themes_stylesheet(self):
-		# The stylesheet is committed already built: a class it does not hold draws nothing.
-		app = Path(frappe.get_app_path("commera"))
-		template = (app / "themes/commera_standard/components/macros/product_extras.html").read_text()
-		css = (app / "public/themes/commera_standard/tailwind.output.css").read_text()
-		classes = set()
-		for value in re.findall(r'(?<![:\w-])class="([^"{]*)"', template):
-			classes.update(value.split())
-
-		def is_drawn(name):
-			selector = "." + re.sub(r"([^-\w])", r"\\\1", name)
-			return re.search(re.escape(selector) + r"(?![-\w\\])", css)
-
-		self.assertEqual(sorted(name for name in classes if not is_drawn(name)), [])

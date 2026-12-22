@@ -111,6 +111,7 @@ def describe_source(warehouse: str | None) -> dict | None:
 		"label": engine.get_source_label(warehouse),
 		"delivery_days": engine.estimate_lead_days(row) if row else None,
 		"estimated_delivery": str(engine.estimate_delivery_date(row)) if row else None,
+		"from_supplier": bool(row and row.get("is_supplier_source")),
 	}
 
 
@@ -136,6 +137,7 @@ def to_stock_source(described: dict, quantity: float | None) -> dict:
 		"delivery_days": described["delivery_days"],
 		"delivery_note": get_delivery_note(described["delivery_days"]),
 		"stock_note": get_stock_note(quantity),
+		"from_supplier": described["from_supplier"],
 	}
 
 

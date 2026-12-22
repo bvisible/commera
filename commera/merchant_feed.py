@@ -34,6 +34,7 @@ from commera.seo import (
 from commera.sitemap import SEGMENT_CONFIG, get_segment_filters
 from commera.storefront_cache import epoch_stamp, is_cache_enabled, is_domain_dirty
 from commera.utils import IN_CLAUSE_CHUNK_SIZE, get_available_stocks
+from commera.webshop_catalog import sold_units  # //// Neoffice — see iterate_product_batches
 from commera.webshop_catalog.condition import FEED_VALUES, get_conditions  # //// Neoffice
 
 FEED_PATH = "/feeds/google-merchant.xml"
@@ -273,7 +274,8 @@ def iterate_product_batches():
 			limit=BATCH_SIZE,
 		)
 		# //// Neoffice — several shops: the name filter above replaces the sitemap's, so ask again.
-		if sold := set(shop.sold_pages([product.name for product in products])):
+		# //// Neoffice — and leave out the used units already sold (webshop_catalog/sold_units.py).
+		if sold := set(sold_units.leave_out_gone(shop.sold_pages([product.name for product in products]))):
 			yield [product for product in products if product.name in sold]
 		if len(products) < BATCH_SIZE:
 			return

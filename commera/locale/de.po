@@ -29601,6 +29601,387 @@ msgctxt "Pro account"
 msgid "Postcode"
 msgstr "PLZ"
 
+#: commera/themes/commera_standard/sections/main_product.json:1
+msgid "Stock shown"
+msgstr "Lagerbestand anzeigen"
+
+#: commera/themes/commera_standard/sections/main_product.json:1
+msgid "Exact quantity"
+msgstr "Genaue Menge"
+
+#: commera/themes/commera_standard/sections/main_product.json:1
+msgid "Nothing"
+msgstr "Nichts"
+
+#: commera/themes/commera_standard/sections/main_product.json:1
+msgid "Announce the last pieces from"
+msgstr "Letzte Stücke ankündigen ab"
+
+#: commera/themes/commera_standard/sections/main_product.json:1
+msgid "Show the reference"
+msgstr "Artikelcode anzeigen"
+
+#: commera/themes/commera_standard/sections/main_product.json:1
+msgid "Show the barcode (EAN)"
+msgstr "Barcode (EAN) anzeigen"
+
+#: commera/themes/commera_standard/sections/main_product.json:1
+msgid "Show the manufacturer's reference"
+msgstr "Herstellerreferenz anzeigen"
+
+#: commera/themes/commera_standard/sections/main_product.json:1
+msgid "Promise"
+msgstr "Zusagen"
+
+#: commera/themes/commera_standard/sections/main_product.json:1
+msgid "Check mark"
+msgstr "Häkchen"
+
+#: commera/themes/commera_standard/sections/main_product.json:1
+msgid "Delivery truck"
+msgstr "Lieferwagen"
+
+#: commera/themes/commera_standard/sections/main_product.json:1
+msgid "Return arrow"
+msgstr "Rückgabepfeil"
+
+#: commera/themes/commera_standard/sections/main_product.json:1
+msgid "Shop front"
+msgstr "Ladenfront"
+
+#: commera/themes/commera_standard/sections/main_product.json:1
+msgid "Parcel"
+msgstr "Paket"
+
+#: commera/themes/commera_standard/components/macros/product_buy.html:10
+#, python-brace-format
+msgid "Ref. {0}"
+msgstr "Art.-Nr. {0}"
+
+#: commera/themes/commera_standard/components/macros/product_buy.html:44
+#, python-brace-format
+msgid "Free delivery from {0}"
+msgstr "Gratis Lieferung ab {0}"
+
+#: commera/themes/commera_standard/components/macros/product_buy.html:45
+#, python-brace-format
+msgid "Delivered to you in {0}"
+msgstr "Bei Ihnen in {0}"
+
+#: commera/themes/commera_standard/components/macros/product_buy.html:69
+msgid "Manufacturer's ref."
+msgstr "Herstellerref."
+
+#: commera/themes/commera_standard/components/macros/product_extras.html:22
+msgctxt "Product page"
+msgid "Specifications"
+msgstr "Technische Daten"
+
+#: commera/themes/commera_standard/components/macros/product_gallery.html:33
+#, python-brace-format
+msgid "Play the video: {0}"
+msgstr "Video abspielen: {0}"
+
+#: commera/themes/commera_standard/components/macros/product_gallery.html:80
+msgid "Enlarge the photo"
+msgstr "Foto vergrössern"
+
+#: commera/themes/commera_standard/components/macros/product_lightbox.html:10
+#, python-brace-format
+msgid "Photos of {0}"
+msgstr "Fotos von {0}"
+
+#: commera/themes/commera_standard/components/macros/product_lightbox.html:35
+msgid "Zoom out"
+msgstr "Verkleinern"
+
+#: commera/themes/commera_standard/components/macros/product_lightbox.html:37
+msgid "Zoom in"
+msgstr "Vergrössern"
+
+#: commera/themes/commera_standard/components/macros/product_lightbox.html:43
+msgid "Spread two fingers to enlarge"
+msgstr "Mit zwei Fingern auseinanderziehen, um zu vergrössern"
+
+#: commera/webshop_catalog/product_page.py:205
+msgid "On backorder"
+msgstr "Auf Bestellung"
+
+#: commera/webshop_catalog/product_page.py:216
+#, python-brace-format
+msgid "In stock: {0}"
+msgstr "Auf Lager: {0}"
+
+#: commera/webshop_catalog/product_page.py:237
+#, python-brace-format
+msgid "In stock: {0} pieces"
+msgstr "Auf Lager: {0} Stück"
+
+#: commera/webshop_catalog/product_page.py:237
+msgid "In stock: 1 piece"
+msgstr "Auf Lager: 1 Stück"
+
+#: commera/webshop_catalog/product_page.py:236
+#, python-brace-format
+msgid "In stock: {0} {1}"
+msgstr "Auf Lager: {0} {1}"
+
+#: commera/webshop_catalog/product_page.py:231
+#, python-brace-format
+msgid "Only {0} pieces left"
+msgstr "Nur noch {0} Stück"
+
+#: commera/webshop_catalog/product_page.py:231
+msgid "Only 1 piece left"
+msgstr "Nur noch 1 Stück"
+
+#: commera/webshop_catalog/product_page.py:230
+#, python-brace-format
+msgid "Only {0} {1} left"
+msgstr "Nur noch {0} {1}"
+
+#: commera/themes/commera_standard/components/macros/product_buy.html:12
+msgid "one of a kind"
+msgstr "Einzelstück"
+
+#: commera/themes/commera_standard/components/macros/product_buy.html:14
+msgid "One of a kind"
+msgstr "Einzelstück"
+
+#: commera/themes/commera_standard/components/macros/product_buy.html:51
+#, python-brace-format
+msgid "Delivery in {0}"
+msgstr "Lieferung in {0}"
+
+#: commera/themes/commera_standard/pages/products/details.py:50
+msgid "Second-hand products"
+msgstr "Occasionen"
+
+#: commera/themes/commera_standard/sections/main_product.html:81
+#, python-brace-format
+msgctxt "Price of the new product"
+msgid "New: {0}"
+msgstr "Neu: {0}"
+
+#: commera/themes/commera_standard/sections/main_product.json:1
+msgid "Lead from a new product to its second-hand units"
+msgstr "Vom Neuprodukt auf seine Occasionen verweisen"
+
+#: commera/themes/commera_standard/components/macros/product_parts.html:16
+#, python-brace-format
+msgid "You save {0}"
+msgstr "Sie sparen {0}"
+
+#: commera/themes/commera_standard/components/macros/product_parts.html:23
+msgid "What this bundle contains"
+msgstr "Was dieses Set enthält"
+
+#: commera/themes/commera_standard/components/macros/product_parts.html:34
+msgid "Bought separately"
+msgstr "Einzeln gekauft"
+
+#: commera/themes/commera_standard/components/macros/product_parts.html:44
+msgid "Condition of this unit"
+msgstr "Zustand dieses Exemplars"
+
+#: commera/themes/commera_standard/components/macros/product_parts.html:55
+#, python-brace-format
+msgid "photo {0}"
+msgstr "Foto {0}"
+
+#: commera/themes/commera_standard/components/macros/product_parts.html:77
+msgid "Other units"
+msgstr "Weitere Exemplare"
+
+#: commera/themes/commera_standard/components/macros/product_parts.html:77
+msgid "The same one, new"
+msgstr "Dasselbe, neu"
+
+#: commera/themes/commera_standard/components/macros/product_parts.html:90
+#, python-brace-format
+msgid "See the same one, new, at {0}"
+msgstr "Dasselbe neu für {0} ansehen"
+
+#: commera/themes/commera_standard/components/macros/product_parts.html:90
+msgid "See the same one, new"
+msgstr "Dasselbe neu ansehen"
+
+#: commera/themes/commera_standard/components/macros/product_parts.html:92
+msgid "See the other second-hand products"
+msgstr "Weitere Occasionen ansehen"
+
+#: commera/themes/commera_standard/components/macros/product_parts.html:100
+#, python-brace-format
+msgid "Also second-hand from {0}"
+msgstr "Auch als Occasion ab {0}"
+
+#: commera/themes/commera_standard/components/macros/product_parts.html:100
+msgid "Also available second-hand"
+msgstr "Auch als Occasion erhältlich"
+
+#: commera/webshop_catalog/used_units.py:18
+msgctxt "Condition of a used unit"
+msgid "Like New"
+msgstr "Wie neu"
+
+#: commera/webshop_catalog/used_units.py:18
+msgctxt "Condition of a used unit"
+msgid "Very Good"
+msgstr "Sehr gut"
+
+#: commera/webshop_catalog/used_units.py:18
+msgctxt "Condition of a used unit"
+msgid "Good"
+msgstr "Gut"
+
+#: commera/webshop_catalog/used_units.py:18
+msgctxt "Condition of a used unit"
+msgid "Fair"
+msgstr "Akzeptabel"
+
+#: commera/webshop_catalog/used_units.py:112
+#, python-brace-format
+msgid "Guarantee {0} days"
+msgstr "Garantie {0} Tage"
+
+#: commera/webshop_catalog/used_units.py:113
+msgid "Guarantee 1 month"
+msgstr "Garantie 1 Monat"
+
+#: commera/webshop_catalog/used_units.py:113
+#, python-brace-format
+msgid "Guarantee {0} months"
+msgstr "Garantie {0} Monate"
+
+#: commera/webshop_catalog/product_page.py:91
+msgctxt "A used unit"
+msgid "Sold"
+msgstr "Verkauft"
+
+#: commera/themes/commera_standard/pages/account/orders/confirmation.html:18
+msgctxt "Button of a product ordered from the supplier"
+msgid "Order"
+msgstr "Bestellen"
+
+#: commera/themes/commera_standard/components/macros/product_buy.html:41
+msgid "Tell me when it is back"
+msgstr "Bei Wiedereingang benachrichtigen"
+
+#: commera/themes/commera_standard/components/macros/product_buy.html:42
+msgid "Request noted"
+msgstr "Anfrage notiert"
+
+#: commera/themes/commera_standard/components/macros/product_buy.html:51
+msgid "We will send you an email as soon as it is back."
+msgstr "Wir senden Ihnen eine E-Mail, sobald es wieder verfügbar ist."
+
+#: commera/themes/commera_standard/components/macros/product_buy.html:58
+msgid "We reply within one working day."
+msgstr "Antwort innert einem Arbeitstag."
+
+#: commera/themes/commera_standard/sections/main_product.json:1
+msgid "Offer to write when a sold-out product is back"
+msgstr "Benachrichtigung bei Wiedereingang anbieten"
+
+#: commera/themes/commera_standard/sections/main_product.json:1
+msgid "Line under a price on request"
+msgstr "Zeile unter einem Preis auf Anfrage"
+
+#: commera/webshop_catalog/product_page.py:255
+#, python-brace-format
+msgid "Sold out, expected back on {0}"
+msgstr "Ausverkauft, voraussichtlich wieder da am {0}"
+
+#: commera/webshop_catalog/product_page.py:279
+msgid "On order, ships within 1 day"
+msgstr "Auf Bestellung, Versand innert 1 Tag"
+
+#: commera/webshop_catalog/product_page.py:279
+#, python-brace-format
+msgid "On order, ships within {0} days"
+msgstr "Auf Bestellung, Versand innert {0} Tagen"
+
+#: commera/webshop_catalog/fields.py:82
+msgid "Condition Grade"
+msgstr "Zustandsstufe"
+
+#: commera/webshop_catalog/fields.py:90
+msgid "Used Unit Of"
+msgstr "Occasion von"
+
+#: commera/webshop_catalog/fields.py:92
+msgid "The new item this unit is a used or refurbished copy of"
+msgstr "Der neue Artikel, dessen Occasion oder aufbereitete Version dieses Exemplar ist"
+
+#: commera/webshop_catalog/fields.py:99
+msgid "Condition Details"
+msgstr "Details zum Zustand"
+
+#: commera/webshop_catalog/fields.py:100
+msgid "Signs of use, missing accessories, replaced parts. Shown to the customer."
+msgstr "Gebrauchsspuren, fehlendes Zubehör, ersetzte Teile. Dem Kunden angezeigt."
+
+#: commera/webshop_catalog/fields.py:108
+msgid "Checks And Defects"
+msgstr "Prüfungen und Mängel"
+
+#: commera/webshop_catalog/fields.py:109
+msgid "Commera Condition Point"
+msgstr "Commera-Zustandspunkt"
+
+#: commera/commera_ecommerce/doctype/oos_notify_subscription/oos_notify_subscription.json:1
+msgid "The shop the shopper asked in, where a site has several."
+msgstr "Der Shop, über den die Anfrage kam, wenn die Website mehrere hat."
+
+#: commera/commera_ecommerce/doctype/commera_condition_point/commera_condition_point.json:1
+msgid "Point Type"
+msgstr "Punkttyp"
+
+#: commera/webshop_catalog/used_units.py:16
+msgid "Defect"
+msgstr "Mangel"
+
+#: commera/webshop_catalog/used_units.py:16
+msgid "Check Done"
+msgstr "Geprüft"
+
+#: commera/themes/commera_standard/components/macros/cart_delivery.html:12
+#, python-brace-format
+msgid "{0} more for free delivery"
+msgstr "Noch {0} bis zur Gratis Lieferung"
+
+#: commera/themes/commera_standard/components/macros/cart_delivery.html:14
+msgid "Delivery is free"
+msgstr "Die Lieferung ist gratis"
+
+#: commera/themes/commera_standard/components/macros/cart_delivery.html:27
+#, python-brace-format
+msgctxt "Delivery price"
+msgid "from {0}"
+msgstr "ab {0}"
+
+#: commera/themes/commera_standard/components/macros/cart_delivery.html:28
+msgctxt "Delivery"
+msgid "Free"
+msgstr "Gratis"
+
+#: commera/themes/commera_standard/components/macros/cart_delivery.html:29
+msgid "Calculated at checkout"
+msgstr "An der Kasse berechnet"
+
+#: commera/themes/commera_standard/components/cart_contents.html:59
+msgid "Taxes calculated at checkout."
+msgstr "Steuern werden an der Kasse berechnet."
+
+#: commera/themes/commera_standard/sections/main_product.json:1
+msgid "Say from which sum delivery is free, in the cart too"
+msgstr "Anzeigen, ab welchem Betrag die Lieferung gratis ist, auch im Warenkorb"
+
+#: commera/themes/commera_standard/components/cart_contents.html:48
+msgctxt "Cart line"
+msgid "Remove"
+msgstr "Entfernen"
+
 #: commera/webshop_catalog/fields.py
 msgid "Visitors, Prices And Maintenance"
 msgstr "Besucher, Preise und Wartung"
@@ -29708,8 +30089,3 @@ msgstr "Wählen Sie, wie ein Lieferantenkauf erfolgt: eine Lieferantenbestellung
 #: commera/api/admin/stock_sources.py
 msgid "This list of holidays does not exist."
 msgstr "Diese Feiertagsliste existiert nicht."
-
-#: commera/themes/commera_standard/components/macros/product_extras.html
-#, python-brace-format
-msgid "Free delivery from {0}"
-msgstr "Gratis Lieferung ab {0}"

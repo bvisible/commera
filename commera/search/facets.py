@@ -10,6 +10,7 @@ from commera.product_options import DEFAULT_OPTION_VALUE, size_sort_key
 from commera.search import query as search_query
 from commera.shop_data import get_category_facets
 from commera.utils import get_product_base_query
+from commera.webshop_catalog import sold_units  # //// Neoffice — see get_price_range
 
 
 def get_filter_brands(filters=None):
@@ -97,6 +98,9 @@ def get_price_range(sale_price_list: str | None, compare_at_price_list: str | No
 	# //// Neoffice — several shops: the price range is that of what this shop sells.
 	if (condition := shop.page_condition(product)) is not None:
 		published = published.where(condition)
+	# //// Neoffice — nor does a used unit already sold widen it.
+	if (still_there := sold_units.page_is_there(product)) is not None:
+		published = published.where(still_there)
 	card_prices = card_prices_query(sale_price_list, compare_at_price_list, published).as_("card_prices")
 	return (
 		frappe.qb.from_(card_prices).select(

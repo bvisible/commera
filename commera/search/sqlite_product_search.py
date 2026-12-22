@@ -41,6 +41,7 @@ from commera.search.translations import (
 	index_generation,
 	rebuild_if_generation_changes,
 )
+from commera.webshop_catalog import sold_units  # //// Neoffice — see narrow_clause
 
 PRODUCT_DOCTYPE = "Style Attribute Variant"
 CATEGORY_DOCTYPE = "Commera Collection"
@@ -883,6 +884,11 @@ class SqliteProductSearch(SQLiteSearch, SearchEngineBase):
 		price_sql, price_params = self.price_clause(selected, prefix)
 		clauses.append(price_sql)
 		params.extend(price_params)
+		# //// Neoffice — a used unit already sold is out of the search too (webshop_catalog/sold_units.py). The index
+		# //// does not hold the stock; one JSON parameter, as SQLite caps how many a query takes.
+		if gone := sold_units.get_gone_pages():
+			clauses.append(f" AND {prefix}doc_id NOT IN (SELECT value FROM json_each(?))")
+			params.append(frappe.as_json([f"{PRODUCT_DOCTYPE}:{name}" for name in gone]))
 		return "".join(clauses), params
 
 	def price_clause(self, filters, prefix=""):

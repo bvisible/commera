@@ -4,7 +4,7 @@
 	"creation": "2025-05-19 11:50:58.763832",
 	"doctype": "DocType",
 	"engine": "InnoDB",
-	"field_order": ["user", "notified", "column_break_iltk", "item"],
+	"field_order": ["user", "notified", "column_break_iltk", "item", "shop"],
 	"fields": [
 		{
 			"default": "0",
@@ -32,11 +32,18 @@
 			"label": "User",
 			"options": "User",
 			"reqd": 1
+		},
+		{
+			"description": "The shop the shopper asked in, where a site has several.",
+			"fieldname": "shop",
+			"fieldtype": "Data",
+			"label": "Shop",
+			"read_only": 1
 		}
 	],
 	"index_web_pages_for_search": 1,
 	"links": [],
-	"modified": "2025-05-23 12:55:17.869794",
+	"modified": "2026-12-22 18:30:00.000000",
 	"modified_by": "Administrator",
 	"module": "Commera Ecommerce",
 	"name": "OOS Notify Subscription",

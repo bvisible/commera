@@ -6001,3 +6001,97 @@ Choose how a supplier purchase is made: a purchase order or a material request.,
 This list of holidays does not exist.,قائمة العطلات هذه غير موجودة.
 Free delivery from {0},شحن مجاني ابتداءً من {0}
 Storefront report,تقرير واجهة المتجر,
+Stock shown,عرض المخزون
+Exact quantity,الكمية الدقيقة
+Nothing,لا شيء
+Announce the last pieces from,إظهار آخر القطع ابتداءً من
+Show the reference,إظهار المرجع
+Show the barcode (EAN),إظهار الباركود (EAN)
+Show the manufacturer's reference,إظهار مرجع الشركة المصنعة
+Promise,التعهدات
+Check mark,علامة صح
+Delivery truck,شاحنة توصيل
+Return arrow,سهم الإرجاع
+Shop front,واجهة المتجر
+Parcel,طرد
+Shield,درع
+Clock,ساعة
+Heart,قلب
+Star,نجمة
+Ref. {0},المرجع {0}
+Delivered to you in {0},يصلك خلال {0}
+Barcode (EAN),الباركود (EAN)
+Manufacturer's ref.,مرجع الشركة المصنعة
+Specifications,المواصفات,Product page
+Play the video: {0},تشغيل الفيديو: {0}
+Video {0},فيديو {0}
+Enlarge the photo,تكبير الصورة
+Photos of {0},صور {0}
+Zoom,التكبير والتصغير
+Zoom out,تصغير
+Zoom in,تكبير
+Spread two fingers to enlarge,باعد بين إصبعين للتكبير
+On backorder,متاح عند الطلب
+In stock: {0},في المخزون: {0}
+In stock: {0} pieces,في المخزون: {0} قطعة
+In stock: 1 piece,في المخزون: قطعة واحدة
+In stock: {0} {1},في المخزون: {0} {1}
+Only {0} pieces left,لم يتبقَّ سوى {0} قطعة
+Only 1 piece left,لم يتبقَّ سوى قطعة واحدة
+Only {0} {1} left,لم يتبقَّ سوى {0} {1}
+one of a kind,قطعة فريدة
+One of a kind,قطعة فريدة
+Delivery in {0},التوصيل خلال {0}
+Second-hand products,منتجات مستعملة
+New: {0},جديد: {0},Price of the new product
+Lead from a new product to its second-hand units,ربط المنتج الجديد بقطعه المستعملة
+You save {0},توفّر {0}
+What this bundle contains,محتويات هذه المجموعة
+Bought separately,مشتراة بشكل منفصل
+Condition of this unit,حالة هذه القطعة
+photo {0},صورة {0}
+Other units,قطع أخرى
+"The same one, new",نفس المنتج، جديد
+"See the same one, new, at {0}",عرض نفس المنتج جديدًا بسعر {0}
+"See the same one, new",عرض نفس المنتج جديدًا
+See the other second-hand products,عرض المنتجات المستعملة الأخرى
+Also second-hand from {0},أيضًا مستعمل بدءًا من {0}
+Also available second-hand,متوفر أيضًا مستعملًا
+Like New,كالجديد,Condition of a used unit
+Very Good,جيد جدًا,Condition of a used unit
+Good,جيد,Condition of a used unit
+Fair,مقبول,Condition of a used unit
+Guarantee {0} days,ضمان {0} يومًا
+Guarantee 1 month,ضمان شهر واحد
+Guarantee {0} months,ضمان لمدة {0} شهر
+Sold,مباع,A used unit
+Order,اطلب,Button of a product ordered from the supplier
+Tell me when it is back,أبلغني عند التوفر
+Request noted,تم تسجيل طلبك
+We will send you an email as soon as it is back.,سنرسل إليك بريدًا إلكترونيًا فور توفره من جديد.
+We reply within one working day.,الرد خلال يوم عمل واحد.
+{0}: {1},{0}: {1}
+Offer to write when a sold-out product is back,عرض إشعار عند عودة منتج نفد المخزون
+Line under a price on request,سطر أسفل السعر عند الطلب
+"Sold out, expected back on {0}",نفد المخزون، العودة المتوقعة في {0}
+"On order, ships within 1 day",حسب الطلب، يُشحن خلال يوم واحد
+"On order, ships within {0} days",حسب الطلب، يُشحن خلال {0} أيام
+Condition Grade,درجة الحالة
+Used Unit Of,نسخة مستعملة من
+The new item this unit is a used or refurbished copy of,المنتج الجديد الذي تُعد هذه القطعة نسخة مستعملة أو مجددة منه
+Condition Details,تفاصيل الحالة
+"Signs of use, missing accessories, replaced parts. Shown to the customer.",علامات الاستعمال، الملحقات الناقصة، القطع المستبدلة. يُعرض على العميل.
+Checks And Defects,الفحوصات والعيوب
+Commera Condition Point,نقطة حالة Commera
+"The shop the shopper asked in, where a site has several.",المتجر الذي قدّم فيه العميل الطلب، عندما يحتوي الموقع على عدة متاجر.
+Point Type,نوع النقطة
+Defect,عيب
+Check Done,تم الفحص
+{0} more for free delivery,{0} إضافية للحصول على التوصيل المجاني
+Delivery is free,التوصيل مجاني
+from {0},ابتداءً من {0},Delivery price
+Free,مجاني,Delivery
+Calculated at checkout,يُحسب عند إتمام الطلب
+Taxes calculated at checkout.,تُحسب الضرائب عند إتمام الطلب.
+"Say from which sum delivery is free, in the cart too",عرض الحد الأدنى للمبلغ الذي يصبح عنده التوصيل مجانياً، وفي سلة التسوق أيضاً
+Remove,إزالة,Cart line

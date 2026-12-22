@@ -49,6 +49,8 @@ def sync_product(product: str) -> dict:
 		return {}
 	included, _left_out = migration.get_included_products([product])
 	if not included:
+		if is_sold(product):
+			return {"sold": product}
 		return {"withdrawn": withdraw(product)}
 	frappe.flags[migration.FOLLOW_FLAG] = True
 	try:
@@ -56,6 +58,20 @@ def sync_product(product: str) -> dict:
 	finally:
 		frappe.flags[migration.FOLLOW_FLAG] = False
 	return report
+
+
+def is_sold(product: str) -> bool:
+	"""A used unit the webshop marked sold: its page stays, says so and leads to the new one (sold_units.py)."""
+	if not frappe.get_meta("Website Item").has_field("sold"):
+		return False
+	family = [product, *frappe.get_all("Item", filters={"variant_of": product}, pluck="name")]
+	marks = frappe.get_all(
+		"Website Item",
+		filters={"item_code": ["in", family], "published": 1},
+		pluck="sold",
+		limit_page_length=0,
+	)
+	return bool(marks) and all(marks)
 
 
 def get_website_item(product: str) -> str | None:
