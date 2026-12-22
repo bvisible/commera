@@ -10,7 +10,6 @@ from unittest.mock import patch
 
 import frappe
 from frappe.tests import IntegrationTestCase
-from frappe.tests.roles import as_role
 from frappe.utils import add_to_date, now_datetime
 
 from commera.abandoned_checkout import tracker
@@ -19,12 +18,21 @@ from commera.automation import quest_flows
 from commera.frappe15 import has_automation_engine
 from commera.roles import COMMERA_ADMIN, add_commera_roles
 
+try:
+	from frappe.tests.roles import as_role
+except (
+	ImportError
+):  # upstream Frappe, which the second CI lane runs, has no personas (nor Quest: the class is skipped)
+	as_role = None
+
 QUEST_HERE = "quest_automations" in frappe.get_installed_apps() and not has_automation_engine()
 CHECKOUT = tracker.ABANDONED_CHECKOUT_DOCTYPE
 OWNER = "zz-quest-wait-owner@example.com"
 
 
-@unittest.skipUnless(QUEST_HERE, "needs Quest Automations on a Frappe without its own automation engine")
+@unittest.skipUnless(
+	QUEST_HERE and as_role, "needs Quest Automations and the personas, on a Frappe without its own engine"
+)
 class TestQuestReminderWaits(IntegrationTestCase):
 	def setUp(self):
 		super().setUp()
