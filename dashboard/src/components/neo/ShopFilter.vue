@@ -11,7 +11,8 @@ const shop = defineModel({ type: String, required: true })
 
 const shops = computed(() => shopsPage.value?.shops ?? [])
 const titleOf = (name) => shops.value.find((row) => row.name === name)?.title ?? name
-const label = computed(() => (shop.value ? __('Shop: {0}', [titleOf(shop.value)]) : __('Shop: all')))
+// The name alone once chosen: with « Shop: » before it the list's bar took a second line.
+const label = computed(() => (shop.value ? titleOf(shop.value) : __('Shop: all')))
 const options = computed(() =>
   [{ name: '', title: __('All the shops') }, ...shops.value].map((row) => ({
     label: row.title,
@@ -23,6 +24,6 @@ const options = computed(() =>
 
 <template>
   <Dropdown :options="options" align="end">
-    <Button class="max-w-64" :label="label" icon-right="lucide-chevron-down" />
+    <Button class="max-w-44" :label="label" :title="shop ? __('Shop: {0}', [label]) : undefined" icon-right="lucide-chevron-down" />
   </Dropdown>
 </template>

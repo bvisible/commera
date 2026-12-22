@@ -63,7 +63,8 @@ export function toServerConditions(wire, collections = []) {
 export function productException(product, tab = 'all') {
   if (product.disabled) return tab === 'archived' ? null : { label: __('Archived'), theme: 'gray' }
   if (!product.published_count) return tab === 'unpublished' ? null : { label: __('Not published'), theme: 'gray' }
-  if (product.stock_status === 'out') return { label: __('Out of stock'), theme: 'red' }
+  //// Neoffice — the word of the column and of the product's page: a phone read « Out of stock » where they read « Sold out ».
+  if (product.stock_status === 'out') return { label: __('Sold out'), theme: 'red' }
   return null
 }
 

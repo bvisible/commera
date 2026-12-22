@@ -37,7 +37,8 @@ test('a live product in stock carries no badge', () => {
 })
 
 test('only the exceptions get a badge, and not on the tab that already names them', () => {
-  assert.deepEqual(productException({ ...live, stock_status: 'out' }), { label: 'Out of stock', theme: 'red' })
+  //// Neoffice — « Sold out », as on the column and on the product's page
+  assert.deepEqual(productException({ ...live, stock_status: 'out' }), { label: 'Sold out', theme: 'red' })
   assert.deepEqual(productException({ ...live, published_count: 0 }), { label: 'Not published', theme: 'gray' })
   assert.equal(productException({ ...live, published_count: 0 }, 'unpublished'), null)
   assert.deepEqual(productException({ ...live, disabled: true }), { label: 'Archived', theme: 'gray' })
