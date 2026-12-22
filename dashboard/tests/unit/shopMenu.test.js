@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 
-import { installShopTabs, menuItems, SHOP_ENTRY } from '../../src/ia/menuTabs.js'
+import { installShopTabs, keyInFront, menuItems, SHOP_ENTRY } from '../../src/ia/menuTabs.js'
 
 const TABS = [
   { id: 'home', to: '/', label: 'Home' },
@@ -56,6 +56,16 @@ test('the menu lists the tabs of the head, then the pages without one, settings 
       ['settings', '/settings'],
     ],
   )
+})
+
+test('the page in front is marked by its tab, or by its address when it draws no head of its own', () => {
+  const rows = menuItems([...TABS, { id: 'menus', to: '/storefront/site/menus', label: 'Menus' }], MORE)
+  assert.equal(keyInFront(rows, 'orders', '/orders'), 'orders', 'a detail page keeps its tab')
+  assert.equal(keyInFront(rows, 'more', '/storefront/theme'), '/storefront/theme')
+  // The menus are the site editor's: no tab is lit there (shopTabs.js `routes: []`), its row is.
+  assert.equal(keyInFront(rows, null, '/storefront/site/menus'), 'menus')
+  assert.equal(keyInFront(rows, null, '/nowhere'), null)
+  assert.equal(keyInFront(rows, null, null), null)
 })
 
 test("an account of the plugins alone gets its pages and none of the shop's tabs, which send it back", () => {

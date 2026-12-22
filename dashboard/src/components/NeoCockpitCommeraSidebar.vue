@@ -20,7 +20,7 @@ import { useRoute, useRouter } from 'vue-router'
 import { useMethodAction } from '../data/api'
 import { isAdmin } from '../data/boot'
 import { activeNavTarget, productName } from '../ia/nav'
-import { installShopTabs, menuItems, SHOP_ENTRY } from '../ia/menuTabs'
+import { installShopTabs, keyInFront, menuItems, SHOP_ENTRY } from '../ia/menuTabs'
 import '../ia/menuTabs.css'
 import { search } from '../ia/search'
 import { moreItems, shopTabOf, shopTabs } from '../ia/shopTabs'
@@ -52,15 +52,12 @@ function openSearch() {
 
 const keepPlace = useMethodAction('neoffice_theme.workspace_tabs.set_tabs_place', { quiet: true })
 
-// The key of the page in front among the menu's rows: its tab, or, for a page listed there without one, its address.
-function activeKey() {
-	const tab = shopTabOf(route.name, route.path)
-	return tab === 'more' ? activeNavTarget(route.path) : tab
-}
+const rows = () => menuItems(shopTabs(), moreItems(), { admin: isAdmin })
+const activeKey = () => keyInFront(rows(), shopTabOf(route.name, route.path), activeNavTarget(route.path))
 
 // Set up before the chrome mounts: it reads `window.neoffice_tabs` as it renders.
 const shopMenu = installShopTabs(window, {
-	items: () => menuItems(shopTabs(), moreItems(), { admin: isAdmin }),
+	items: rows,
 	activeKey,
 	go: (to) => router.push(to),
 	save: (place) => keepPlace.submit({ place }),

@@ -22,6 +22,15 @@ export function menuItems(tabs, more, { admin = true } = {}) {
 }
 
 /**
+ * The key of the row of the page in front: its tab's (`tab`, shopTabs.js), or, for a page that lights none on the head - one
+ * listed under « More », the site editor's, which draws no head -, that of the row whose address it is (`target`, nav.js).
+ */
+export function keyInFront(rows, tab, target) {
+  if (tab && tab !== 'more') return tab
+  return rows.find((row) => row.to === target)?.key ?? null
+}
+
+/**
  * Installs the object the chrome reads. `items` returns the rows (menuItems), `activeKey` the key of the page in front,
  * `go(to)` opens a page of the shop, `save(place)` keeps the reader's choice on their account. The rows are known from the
  * boot on: an account that has none installs nothing, and the entry is a plain link, with no caret over an empty list.
@@ -40,16 +49,19 @@ export function installShopTabs(win, { items, activeKey, go, save }) {
     return kept === 'both' && autoOn() ? 'auto' : kept
   }
 
-  const list = () => ({
-    entry: SHOP_ENTRY,
-    space: SHOP_ENTRY,
-    items: items().map((item) => ({
-      key: item.key,
-      label: item.label,
-      href: `${BASE}${item.to}`,
-      active: item.key === activeKey(),
-    })),
-  })
+  const list = () => {
+    const front = activeKey()
+    return {
+      entry: SHOP_ENTRY,
+      space: SHOP_ENTRY,
+      items: items().map((item) => ({
+        key: item.key,
+        label: item.label,
+        href: `${BASE}${item.to}`,
+        active: item.key === front,
+      })),
+    }
+  }
 
   let drawn = new Set()
   const applyPlace = () => {
