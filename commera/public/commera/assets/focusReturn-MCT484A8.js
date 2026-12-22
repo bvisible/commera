@@ -1,0 +1,1 @@
+import{Ct as e,yn as t}from"./vue.runtime.esm-bundler-DfE959Yv.js";e();function n(e){let n=null;return t(e,e=>e&&(n=document.activeElement),{immediate:!0,flush:`sync`}),e=>{n?.isConnected&&n!==document.body&&(e.preventDefault(),n.focus({preventScroll:!0}))}}export{n as t};
