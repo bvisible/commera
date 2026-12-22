@@ -7,6 +7,7 @@ from frappe import _
 from frappe.utils import cint, format_datetime, get_datetime, now_datetime
 
 from commera import shop
+from commera.roles import COMMERA_ADMIN, COMMERA_USER
 
 SETTINGS = "Commera Settings"
 # The cart's on / off switch stays where the old shop keeps it: it leaves with the webshop's data, not before.
@@ -24,8 +25,9 @@ MAINTENANCE_TO_LOGIN = "custom_maintenance_to_login"
 # Who sees the prices: the words of the Select, from the widest to the narrowest.
 PRICES_EVERYONE, PRICES_SIGNED_IN, PRICES_NOBODY = "Everyone", "Signed-in customers", "Nobody"
 PRICES_OPTIONS = (PRICES_EVERYONE, PRICES_SIGNED_IN, PRICES_NOBODY)
-# Who walks through a shop in maintenance, as the webshop's own veil lets them.
-BYPASS_ROLES = ("System Manager", "Website Manager", "Administrator")
+# Who walks through a shop in maintenance: the shop's own staff, who check what they change while it is closed to its
+# customers, and those the webshop's own veil lets through.
+BYPASS_ROLES = (COMMERA_ADMIN, COMMERA_USER, "System Manager", "Website Manager", "Administrator")
 # The price sorts and filters of a grid: each one tells a visitor what a price is without showing it.
 PRICE_SORTS = ("price_low", "price_high", "discount")
 PRICE_FILTERS = ("min_price", "max_price", "has_discount")

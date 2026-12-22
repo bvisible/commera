@@ -93,16 +93,17 @@ class TestTheChoicesAreReadWhereTheMerchantMadeThem(GateCase):
 		for user, closure in (
 			(VISITOR, "maintenance"),
 			(CUSTOMER, "maintenance"),
-			(STAFF, "maintenance"),
+			(STAFF, None),
+			("Administrator", None),
 		):
 			with self.subTest(user=user):
 				self.as_user(user)
 				self.assertEqual(guest_gates.get_closure(), closure)
-		# Administrator holds System Manager: the webshop's veil lets it through.
-		self.as_user("Administrator")
-		self.assertIsNone(guest_gates.get_closure())
 		set_gate(custom_maintenance_staff_kept_out=1)
-		self.assertEqual(guest_gates.get_closure(), "maintenance")
+		for user in (STAFF, "Administrator"):
+			with self.subTest(user=user, kept_out=True):
+				self.as_user(user)
+				self.assertEqual(guest_gates.get_closure(), "maintenance")
 
 	def test_the_cache_key_of_a_visitor_differs_from_the_key_of_a_customer_only_while_a_choice_applies(self):
 		self.as_user(VISITOR)
