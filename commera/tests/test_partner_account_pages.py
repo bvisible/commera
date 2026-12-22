@@ -263,6 +263,12 @@ class TestTheKeyIsShownOnce(AccountPagesCase):
 		with self.as_user(self.buyer):
 			self.assertNotIn(secret, json.dumps(customer_side.get_partner_access()))
 
+	def test_the_window_of_the_key_keeps_the_focus_so_that_its_tick_box_ticks(self):
+		self.put("active")
+		_, html = self.page(self.buyer)
+		panel = re.search(r'<div[^>]*x-trap\.noscroll="key_open"[^>]*>', html).group(0)
+		self.assertIn('tabindex="-1"', panel)
+
 	def test_the_secret_is_in_no_log_no_journal_no_version_the_site_keeps(self):
 		secret = self.with_a_key().split(".")[1]
 		self.page(self.buyer)
@@ -379,6 +385,17 @@ class TestAVisitorAsksForAProAccount(AccountPagesCase):
 			self.assertRegex(html, rf'name="{name}"')
 		self.assertIn("Request a business account", html)
 		self.assertIn("pro_account_request", html)
+
+	def test_the_countries_are_named_in_the_visitors_language_and_stored_by_their_name(self):
+		with mock.patch("commera.sdk.shop._", side_effect=lambda text: {"Switzerland": "Suisse"}.get(text, text)):
+			_, html = self.visitor("b2b/request")
+		self.assertIn('<option value="Switzerland">Suisse</option>', html)
+
+	def test_a_page_says_when_the_cart_is_closed_to_its_reader(self):
+		for business, closed in ((True, True), (False, False)):
+			with self.subTest(business=business), mock.patch.object(shop, "is_business_only", return_value=business):
+				_, html = self.visitor("account/login")
+				self.assertEqual('data-cart="closed"' in html, closed)
 
 	def test_the_form_never_asks_whether_an_address_has_an_account(self):
 		_, html = self.visitor("b2b/request")

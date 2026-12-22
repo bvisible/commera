@@ -29618,3 +29618,7 @@ msgstr "Indichi i giorni di pagamento come numero intero da 0 a {0}."
 #, python-brace-format
 msgid "{0} holds other groups, not customers: choose one of them."
 msgstr "{0} contiene altri gruppi, non clienti: scelga uno di questi."
+
+#: commera/themes/commera_standard/pages/account/api_access.html
+msgid "YOUR_KEY"
+msgstr "LA_VOSTRA_CHIAVE"

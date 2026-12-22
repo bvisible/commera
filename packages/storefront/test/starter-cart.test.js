@@ -10,13 +10,16 @@ const STARTER_SCRIPT = new URL(
 );
 
 // Runs the Starter script and its alpine:init, and returns what it registers.
-function load_starter() {
+//// Neoffice — `sdk` and `dataset`: what the page tells the script, for the shop that sells nothing to its reader.
+function load_starter({ sdk, dataset } = {}) {
 	const stores = {};
 	const components = {};
 	const listeners = {};
 	const context = {
 		addEventListener() {},
+		commera: sdk, //// Neoffice — what the page's bundle offers
 		document: {
+			documentElement: dataset && { dataset }, //// Neoffice — what the page says to its script
 			addEventListener(name, listener) {
 				listeners[name] = listener;
 			},
@@ -44,6 +47,21 @@ test('a new address in a secondary market starts in its country', () => {
 	book.edit({ name: 'ADDR-1', country: 'India' });
 	assert.equal(book.form.country, 'India');
 	assert.equal(components.address_book([], null, null).default_country, '');
+});
+
+//// Neoffice — a shop for businesses, or one that hides its prices, refuses a visitor's cart (guest_gates.py).
+test('no cart is asked for where the shop refuses one', async () => {
+	let asked = 0;
+	const sdk = { cart: { get: async () => ({ total_quantity: ++asked }) } };
+	const closed = load_starter({ sdk, dataset: { cart: 'closed' } }).cart;
+	await closed.init();
+	assert.equal(asked, 0);
+	assert.equal(closed.status, 'ready');
+	assert.equal(closed.count, 0);
+	const open = load_starter({ sdk, dataset: {} }).cart;
+	await open.init();
+	assert.equal(asked, 1);
+	assert.equal(open.count, 1);
 });
 
 test('a cart with a line the market does not price is flagged', () => {

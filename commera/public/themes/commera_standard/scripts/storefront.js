@@ -2298,6 +2298,11 @@ document.addEventListener('alpine:init', () => {
 				this.cart = event.detail;
 				this.status = 'ready';
 			});
+			//// Neoffice — a shop that sells nothing to this reader refuses the cart: asking put a 403 on every page.
+			if (globalThis.document?.documentElement?.dataset?.cart === 'closed') {
+				this.status = 'ready';
+				return;
+			}
 			await this.load();
 		},
 

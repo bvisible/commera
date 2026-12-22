@@ -28754,3 +28754,7 @@ msgstr "Aucune autre boutique ne vend tout le catalogue : {0} produits ne serai
 #, python-brace-format
 msgid "The API access of {0} reads the shop {1}. Give it another shop first."
 msgstr "L'accès API de {0} lit la boutique {1}. Rattachez-le d'abord à une autre boutique."
+
+#: commera/themes/commera_standard/pages/account/api_access.html
+msgid "YOUR_KEY"
+msgstr "VOTRE_CLE"

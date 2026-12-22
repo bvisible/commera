@@ -49,7 +49,7 @@
 				</div>
 				<div class="grid gap-5 sm:grid-cols-[minmax(0,1fr)_7rem]">
 					{{ text_field("address_line1", _("Street"), required=True, autocomplete="address-line1") }}
-					{{ text_field("house_number", _("No."), required=True) }}
+					{{ text_field("house_number", _("House no."), required=True) }}
 				</div>
 				<div class="grid gap-5 sm:grid-cols-[7rem_minmax(0,1fr)]">
 					<label class="block">
@@ -61,7 +61,7 @@
 				<label class="block">
 					<span class="field-label">{{ _("Country") }}{{ required_mark() }}</span>
 					{% call select('name="country" x-model="form.country" required autocomplete="country-name"', "mt-2") %}
-					{% for country in countries %}<option value="{{ country | e }}">{{ country }}</option>{% endfor %}
+					{% for country in countries %}<option value="{{ country.name | e }}">{{ country.title }}</option>{% endfor %}
 					{% endcall %}
 				</label>
 				<label class="block">

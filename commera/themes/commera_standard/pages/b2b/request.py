@@ -4,6 +4,7 @@ from frappe import _
 
 from commera.b2b import visitor_request
 from commera.sdk.format import url
+from commera.sdk.shop import get_country_options
 from commera.seo import apply_title_template, default_seo
 
 no_cache = True
@@ -17,6 +18,7 @@ def get_context(context):
 	if frappe.session.user != "Guest":
 		frappe.flags.redirect_location = url("/b2b/apply")
 		raise frappe.Redirect(302)
-	context.countries = frappe.get_all("Country", pluck="name", order_by="name")
+	# Named in the visitor's language, stored by the name the country has here.
+	context.countries = get_country_options(frappe.get_all("Country", fields=["name"]))
 	context.seo = {**default_seo(), "title": apply_title_template(_("Request a business account")), "noindex": True}
 	return context

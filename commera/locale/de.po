@@ -29536,3 +29536,7 @@ msgstr "Geben Sie die Zahl der Zahlungstage als ganze Zahl von 0 bis {0} ein."
 #, python-brace-format
 msgid "{0} holds other groups, not customers: choose one of them."
 msgstr "{0} enthält andere Gruppen, keine Kunden: Wählen Sie eine davon aus."
+
+#: commera/themes/commera_standard/pages/account/api_access.html
+msgid "YOUR_KEY"
+msgstr "IHR_SCHLUESSEL"

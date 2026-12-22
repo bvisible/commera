@@ -157,7 +157,8 @@
 	   buyer says the key is stored. Nothing here is kept: not the address, not a storage, not a field a browser would fill. #}
 	<div x-cloak x-show="key_open" {{ overlay() }} class="fixed inset-0 z-50 grid place-items-center p-4" role="dialog" aria-modal="true" aria-labelledby="partner-key-title">
 		<div x-show="key_open" {{ scrim() }} class="absolute inset-0 bg-surface-alpha-gray-6"></div>
-		<div x-show="key_open" x-trap.noscroll="key_open" {{ dialog() }} class="relative grid max-h-full w-full max-w-lg gap-4 overflow-y-auto rounded-2xl bg-surface-elevation-1 p-6 shadow-xl sm:p-8">
+		{# The panel takes the focus itself: else a press on the words of the tick box went to <main>, the trap gave the focus back to the key, selected, and the browser does not tick a box while a text is selected. #}
+		<div x-show="key_open" x-trap.noscroll="key_open" tabindex="-1" {{ dialog() }} class="relative grid outline-none max-h-full w-full max-w-lg gap-4 overflow-y-auto rounded-2xl bg-surface-elevation-1 p-6 shadow-xl sm:p-8">
 			<div class="grid gap-1.5">
 				<h2 id="partner-key-title" class="text-2xl font-semibold text-ink-gray-9">{{ _("Copy your key now") }}</h2>
 				<p class="text-md text-ink-gray-7">{{ _("It is shown once and kept nowhere. If you lose it, make another one.") }}</p>
