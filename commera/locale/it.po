@@ -29116,3 +29116,11 @@ msgstr "Vuoto: tutti i paesi."
 
 msgid "Installment Plan"
 msgstr "Piano di pagamento a rate"
+
+#: commera/automation/quest_flows.py
+msgid "The checkout no longer waits for its reminder."
+msgstr "Il carrello non attende più il suo promemoria."
+
+#: commera/automation/quest_flows.py
+msgid "An order was placed."
+msgstr "È stato effettuato un ordine."

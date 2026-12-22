@@ -26997,3 +26997,11 @@ msgstr "Vide : tous les pays."
 
 msgid "Installment Plan"
 msgstr "Plan de paiement en tranches"
+
+#: commera/automation/quest_flows.py
+msgid "The checkout no longer waits for its reminder."
+msgstr "Le panier n'attend plus son rappel."
+
+#: commera/automation/quest_flows.py
+msgid "An order was placed."
+msgstr "Une commande a été passée."

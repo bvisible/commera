@@ -156,6 +156,9 @@ def recover_single_checkout(name: str, sales_order_name: str):
 		return
 	set_checkout_recovered(checkout, sales_order_name)
 	emit_order_placed_event(checkout, sales_order_name)
+	# //// Neoffice — Frappe 15 has no event to wake or end the wait of the reminder: the order ends it itself.
+	# //// Neoffice — Frappe 16's engine does it by the event above; nothing is done there.
+	end_quest_waits(checkout.name, by_order=True)
 
 
 def set_checkout_recovered(checkout, sales_order_name: str):
@@ -169,9 +172,26 @@ def set_checkout_recovered(checkout, sales_order_name: str):
 	checkout.save(ignore_permissions=True)
 
 
+def end_quest_waits(checkout_name: str, by_order: bool = False):
+	# //// Neoffice — added function: where Frappe has no engine of its own, the wait of the reminder is a Quest run.
+	from commera.automation.quest_flows import cancel_waiting_runs
+
+	try:
+		cancel_waiting_runs(checkout_name, by_order)
+	except Exception:
+		frappe.log_error(
+			title="Quest wait of an abandoned checkout not ended",
+			reference_doctype=ABANDONED_CHECKOUT_DOCTYPE,
+			reference_name=checkout_name,
+		)
+
+
 def cancel_pending_waits(checkout_name: str):
 	"""Cancel waiting automation runs and event subscriptions when a shopper resumes checkout."""
 	if not frappe.db.exists("DocType", "Automation Trigger Queue"):
+		# //// Neoffice — Frappe 15 has no queue of its own: the wait is a Quest run, ended here. Without it a
+		# //// Neoffice — shopper who came back and left again was reminded when his first wait was over.
+		end_quest_waits(checkout_name)
 		return
 	queue = DocType("Automation Trigger Queue")
 	queue_rows = (

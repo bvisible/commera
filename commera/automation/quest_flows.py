@@ -23,6 +23,9 @@ from commera.automation.templates import TEMPLATES_BY_ID, list_automation_templa
 QUEST_APP = "quest_automations"
 RECOVERY_TRIGGER = "commera_abandoned_cart"
 DAY = 24 * 60
+# Why a waiting reminder ended: kept in the run as written, said in the reader's language by `runs`.
+WAIT_ENDED = "The checkout no longer waits for its reminder."
+WAIT_ENDED_BY_ORDER = "An order was placed."
 
 # The words of Quest's run states in the ones the dashboard shows and translates.
 RUN_STATUS = {
@@ -212,6 +215,10 @@ def runs(name: str, start: int, page_length: int) -> dict:
 	row = get_workflow(name)
 	found = sorted(get_store().runs(row["id"]), key=lambda run: run.get("created") or 0, reverse=True)
 	page = []
+	reasons = {
+		WAIT_ENDED: _("The checkout no longer waits for its reminder."),
+		WAIT_ENDED_BY_ORDER: _("An order was placed."),
+	}
 	for run in found[start : start + page_length]:
 		payload = run.get("input") or {}
 		done = run.get("status") in ("succeeded", "failed", "needs_attention", "canceled")
@@ -223,7 +230,7 @@ def runs(name: str, start: int, page_length: int) -> dict:
 				"reference_name": payload.get("reference_name") or payload.get("name"),
 				"started_at": local_time(run.get("created")),
 				"ended_at": local_time(run.get("claimed_at")) if done else None,
-				"error_summary": run.get("error"),
+				"error_summary": reasons.get(run.get("error"), run.get("error")),
 				"creation": local_time(run.get("created")),
 			}
 		)
@@ -503,3 +510,26 @@ def save_recovery(enabled=None, delay_hours=None, audience=None) -> dict:
 	elif not wanted and was_active:
 		store.pause(row["id"])
 	return recovery_config()
+
+
+def cancel_waiting_runs(checkout_name: str, by_order: bool = False) -> int:
+	"""End the Quest runs that wait to remind this checkout: the shopper came back, ordered, or it expired.
+
+	Frappe 16's engine has events for it, Quest has none: the tracker calls this, and nothing is done there.
+	"""
+	from commera.frappe15 import has_automation_engine
+
+	if QUEST_APP not in frappe.get_installed_apps() or has_automation_engine():
+		return 0
+	from quest_automations.store import Store, load, names
+
+	store = Store()
+	ended = 0
+	waiting = {"status": ["in", ["queued", "waiting"]], "payload": ["like", f"%{checkout_name}%"]}
+	for run_name in names("Run", waiting, limit=0):
+		payload = load(run_name).get("input") or {}
+		if payload.get("doctype") != ABANDONED_CHECKOUT_DOCTYPE or payload.get("name") != checkout_name:
+			continue
+		store.cancel(run_name, WAIT_ENDED_BY_ORDER if by_order else WAIT_ENDED)
+		ended += 1
+	return ended

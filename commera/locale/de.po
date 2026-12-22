@@ -29034,3 +29034,11 @@ msgstr "Leer: alle Länder."
 
 msgid "Installment Plan"
 msgstr "Ratenplan"
+
+#: commera/automation/quest_flows.py
+msgid "The checkout no longer waits for its reminder."
+msgstr "Der Warenkorb wartet nicht mehr auf seine Erinnerung."
+
+#: commera/automation/quest_flows.py
+msgid "An order was placed."
+msgstr "Eine Bestellung wurde aufgegeben."
