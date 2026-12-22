@@ -9,7 +9,7 @@ from unittest import mock
 import frappe
 from werkzeug.wrappers import Response
 
-from commera import account_menu, shop
+from commera import account_menu, shop, shop_chrome
 from commera.api.admin import partner_api as merchant
 from commera.api.storefront import partner_api as customer_side
 from commera.b2b import visitor_request
@@ -423,6 +423,8 @@ class TestAVisitorAsksForAProAccount(AccountPagesCase):
 			):
 				_, html = self.visitor("account/login")
 				self.assertEqual('data-cart="closed"' in html, closed)
+				# the bar of the site's header reads the cart too
+				self.assertIs(shop_chrome.get_bridge()["cart_closed"], closed)
 
 	def test_the_form_never_asks_whether_an_address_has_an_account(self):
 		_, html = self.visitor("b2b/request")

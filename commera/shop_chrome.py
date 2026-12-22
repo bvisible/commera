@@ -4,7 +4,7 @@ account lead to the shop through the Builder's `shop_chrome_bridge` hook (builde
 
 from markupsafe import Markup
 
-from commera import guest_gates  # //// Neoffice — see get_bridge
+from commera import guest_gates, shop  # //// Neoffice — see get_bridge
 from commera.localization import url
 
 # //// Neoffice — a shop in quote mode takes no order: the bar's cart has nowhere to lead (guest_gates.py).
@@ -34,6 +34,10 @@ def get_bridge(shop_page: bool = False) -> dict:
 		"orders_url": url("/account/orders"),
 		"wishlist_url": url("/account/wishlist"),
 		"head_html": head_html,
+		# //// Neoffice — the cart methods refuse this reader (guest_gates.py): the bar does not ask for its count.
+		"cart_closed": guest_gates.is_quote_mode()
+		or guest_gates.hides_prices()
+		or shop.refuses_visitor_orders(),
 	}
 
 
