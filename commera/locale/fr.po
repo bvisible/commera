@@ -27008,3 +27008,506 @@ msgstr "Une commande a été passée."
 
 msgid "The shop {0} is named by {1}. Take it out of there first: a method or an option that names no shop is offered in every shop."
 msgstr "La boutique {0} est citée par {1}. Retirez-la d'abord de là : un moyen de paiement ou une option de livraison qui ne cite aucune boutique est proposé dans chaque boutique."
+
+#: dashboard/src/components/settings/NeoDeliverySettings.vue:41
+msgid "1 price row"
+msgstr "1 ligne de tarif"
+
+#: dashboard/src/components/settings/NeoDeliverySettings.vue:111
+msgid "All shops"
+msgstr "Toutes les boutiques"
+
+#: dashboard/src/components/neo/NeoPaymentDrawer.vue:109
+msgid "B2B only"
+msgstr "Pros seulement"
+
+msgid "Cards, TWINT and other methods through your Payrexx account."
+msgstr "Cartes, TWINT et autres moyens de paiement via votre compte Payrexx."
+
+msgid "Cards, TWINT and other methods through your Wallee account."
+msgstr "Cartes, TWINT et autres moyens de paiement via votre compte Wallee."
+
+#: dashboard/src/components/settings/IntegrationCard.vue:42
+msgid "Configure"
+msgstr "Configurer"
+
+#: dashboard/src/components/settings/NeoDeliverySettings.vue:135
+#, python-brace-format
+msgid "Configure {0}"
+msgstr "Configurer {0}"
+
+#: dashboard/src/data/home.js:20
+msgid "Connect an online payment method, or offer bank transfer."
+msgstr "Connectez un moyen de paiement en ligne, ou proposez le virement bancaire."
+
+#: dashboard/src/components/discounts/ConditionsSections.vue:74
+#: dashboard/src/components/discounts/ConditionsSections.vue:81
+msgid "Customer groups"
+msgstr "Groupes de clients"
+
+#: dashboard/src/components/discounts/ConditionsSections.vue:71
+#: dashboard/src/ia/navItems.js:27 dashboard/tests/unit/translation.test.js:17
+msgid "Customers"
+msgstr "Clients"
+
+#: dashboard/src/components/neo/NeoPaymentDrawer.vue:219
+#, python-brace-format
+msgid "Date of birth (from {0})"
+msgstr "Date de naissance (à partir de {0})"
+
+#. Label of a Table field in DocType 'Commera Event'
+#: commera/commera_ecommerce/doctype/commera_event/commera_event.json:69
+msgid "Deliveries"
+msgstr "Livraisons"
+
+#: commera/api/admin/discounts.py:544 commera/notifications.py:715
+#: commera/public/commera/assets/DiscountDetail-CN3b2ijn.js:3
+#: commera/templates/print/packing_slip.html:20
+#: commera/themes/commera_standard/pages/cart/checkout.html:94
+#: dashboard/src/components/discounts/DiscountTestCart.vue:191
+#: dashboard/src/components/discounts/ShippingSection.vue:17
+msgid "Delivery"
+msgstr "Livraison"
+
+#: dashboard/src/components/FormDialog.vue:68
+#: dashboard/src/components/customer/CustomerNote.vue:61
+#: dashboard/src/components/order/OrderActivityFeed.vue:215
+#: dashboard/src/components/storefront/NavInspector.vue:240
+#: dashboard/src/data/navMenu.js:134
+#: dashboard/src/pages/AutomationEditor.vue:52
+#: dashboard/src/pages/DiscountDetail.vue:112
+#: dashboard/src/pages/DiscountDetail.vue:194
+#: dashboard/src/pages/ProductDetail.vue:227
+#: dashboard/src/pages/ProductDetail.vue:481
+#: dashboard/src/pages/QuoteDetail.vue:641
+#: dashboard/src/pages/storefront/PageDetail.vue:312
+#: dashboard/src/pages/storefront/PageDetail.vue:615
+#: dashboard/src/pages/storefront/PageDetail.vue:910
+#: dashboard/src/pages/storefront/ThemeLayoutEditor.vue:84
+#: dashboard/src/pages/storefront/ThemeLayoutEditor.vue:204
+#: dashboard/src/pages/storefront/ThemeLayoutEditor.vue:212
+#: dashboard/src/pages/storefront/TranslationEditor.vue:124
+#: dashboard/src/pages/storefront/TranslationEditor.vue:192
+msgid "Discard"
+msgstr "Abandonner"
+
+#: dashboard/src/components/FormDialog.vue:68
+msgid "Discard changes?"
+msgstr "Abandonner les modifications ?"
+
+#: dashboard/src/ia/navItems.js:28 dashboard/src/pages/DiscountDetail.vue:172
+#: dashboard/src/pages/Discounts.vue:114
+#: dashboard/src/pages/analytics/Revenue.vue:183
+msgid "Discounts"
+msgstr "Remises"
+
+#: dashboard/src/components/neo/NeoDeliveryDrawer.vue:74
+#, python-brace-format
+msgid "Every buyer sees it, {0}."
+msgstr "Chaque acheteur le voit, {0}."
+
+#: dashboard/src/components/discounts/ConditionsSections.vue:17
+msgid "Everyone"
+msgstr "Tout le monde"
+
+#: dashboard/src/components/settings/NeoPaymentsSettings.vue:65
+#, python-brace-format
+msgid "Fee {0}%"
+msgstr "Frais {0} %"
+
+#: dashboard/src/components/neo/NeoRulesFields.vue:34
+msgid "For which customer groups"
+msgstr "Pour quels groupes de clients"
+
+#: dashboard/src/components/settings/NeoPaymentsSettings.vue:66
+#, python-brace-format
+msgid "from {0} years"
+msgstr "dès {0} ans"
+
+#. Option for the 'Page Type' (Select) field in DocType 'Shop Theme Builder
+#. Page'
+#: commera/builder_themes/editor.py:77
+#: commera/shop_themes/doctype/shop_theme_builder_page/shop_theme_builder_page.json:18
+#: commera/shop_themes/section_titles.py:38
+#: commera/templates/components/breadcrumb.html:6
+#: commera/themes/commera_standard/components/categories_page.html:5
+#: commera/themes/commera_standard/pages/products/details.py:48
+#: commera/themes/commera_standard/pages/shop_web_page.py:21
+#: commera/themes/commera_standard/pages/shop_web_page.py:37
+#: commera/themes/commera_standard/sections/main_collection.html:10
+#: dashboard/src/ia/navItems.js:19 dashboard/src/ia/onboarding.js:105
+#: dashboard/src/pages/Home.vue:145
+#: dashboard/src/pages/storefront/ThemeLayoutEditor.vue:102
+#: dashboard/src/pages/storefront/Themes.vue:53
+msgid "Home"
+msgstr "Accueil"
+
+#: dashboard/src/components/neo/NeoPaymentDrawer.vue:148
+#, python-format
+msgid "In % of the amount"
+msgstr "En % du montant"
+
+#: dashboard/src/components/neo/NeoDeliveryDrawer.vue:71
+msgid "in every shop"
+msgstr "dans chaque boutique"
+
+#: dashboard/src/components/neo/NeoRulesFields.vue:22
+msgid "In which shops"
+msgstr "Dans quelles boutiques"
+
+#: dashboard/src/components/CategoryPicker.vue:176
+#, python-brace-format
+msgid "in {0}"
+msgstr "dans {0}"
+
+#: dashboard/src/components/neo/NeoPaymentDrawer.vue:201
+msgid "Keys and connection"
+msgstr "Clés et connexion"
+
+#: commera/public/commera/assets/app-exOCGGFZ.js:146 dashboard/src/App.vue:77
+#: dashboard/src/components/import/ImportDialog.vue:102
+msgid "Loading…"
+msgstr "Chargement…"
+
+#. Label under a count of payment methods.
+msgctxt "Payment methods figure"
+msgid "Methods"
+msgstr "Moyens de paiement"
+
+#: dashboard/src/components/neo/NeoPaymentDrawer.vue:172
+msgid "Minimum age"
+msgstr "Âge minimum"
+
+#: commera/themes/commera_standard/components/cart_contents.html:38
+#: commera/themes/commera_standard/sections/header.html:52
+#: commera/themes/commera_standard/sections/main_product.html:184
+#: dashboard/src/components/MobileLayout.vue:73
+#: dashboard/src/components/MobileLayout.vue:78
+#: dashboard/src/components/settings/ShippingRuleRowConfig.vue:45
+#: dashboard/src/pages/storefront/TranslationEditor.vue:154
+msgid "More"
+msgstr "Plus"
+
+#: dashboard/src/components/neo/NeoPaymentDrawer.vue:140
+msgid "Never offered to the public, even when nothing is ticked."
+msgstr "Jamais proposé au public, même si rien n'est coché."
+
+#: dashboard/src/components/settings/NeoPaymentsSettings.vue:67
+msgid "never to the public"
+msgstr "jamais au public"
+
+#: dashboard/src/components/customer/customerView.js:24
+#: dashboard/src/components/import/ImportCorrections.vue:74
+#: dashboard/src/components/import/steps/MapStep.vue:133
+msgid "New"
+msgstr "Nouveau"
+
+#: dashboard/src/components/settings/NeoDeliverySettings.vue:44
+msgid "No price row: not offered at checkout"
+msgstr "Aucune ligne de tarif : non proposé au paiement"
+
+#: dashboard/src/components/neo/NeoPaymentDrawer.vue:78
+msgid "No terms of its own"
+msgstr "Pas de conditions propres"
+
+#: dashboard/src/components/settings/NeoPaymentsSettings.vue:61
+msgid "Not connected"
+msgstr "Non connecté"
+
+#: dashboard/src/components/settings/NeoPaymentsSettings.vue:61
+msgid "Not connected: switching it on opens « Configure »"
+msgstr "Non connecté : l'activer ouvre « Configurer »"
+
+#. A payment method is not offered at checkout.
+msgctxt "Payment method"
+msgid "Not offered"
+msgstr "Non proposé"
+
+#: dashboard/src/components/neo/NeoPaymentDrawer.vue:141
+msgid "Nothing ticked: every shop; for the groups, the resellers."
+msgstr "Rien de coché : toutes les boutiques ; pour les groupes, les revendeurs."
+
+#: dashboard/src/components/neo/NeoDeliveryDrawer.vue:87
+msgid "Nothing ticked: everywhere, for everyone."
+msgstr "Rien de coché : partout, pour tout le monde."
+
+#. A payment method is offered at checkout.
+msgctxt "Payment method"
+msgid "Offered"
+msgstr "Proposé"
+
+#. Label under a count of payment methods offered at checkout (plural,
+#. masculine in French).
+msgctxt "Payment methods figure"
+msgid "Offered"
+msgstr "Proposés"
+
+#: dashboard/src/components/neo/NeoPaymentDrawer.vue:127
+msgid "Offered at checkout"
+msgstr "Proposé au paiement"
+
+#: dashboard/src/components/settings/NeoDeliverySettings.vue:78
+msgid "One list for all the shops. On each line: in which shops, and for whom."
+msgstr "Une seule liste pour toutes les boutiques. Sur chaque ligne : dans quelles boutiques, et pour qui."
+
+#: dashboard/src/components/neo/NeoDeliveryDrawer.vue:73
+#, python-brace-format
+msgid "Only a signed-in customer of {0} sees it, {1}."
+msgstr "Seul un client connecté de {0} le voit, {1}."
+
+#: dashboard/src/components/neo/NeoPaymentDrawer.vue:89
+#, python-brace-format
+msgid "Only a signed-in customer of {0} sees it, {1}. Never the public."
+msgstr "Seul un client connecté de {0} le voit, {1}. Jamais le public."
+
+#: dashboard/src/components/neo/NeoPaymentDrawer.vue:90
+#, python-brace-format
+msgid "Only a signed-in reseller sees it, {0}. Never the public."
+msgstr "Seul un revendeur connecté le voit, {0}. Jamais le public."
+
+#: commera/account_menu.py:63
+#: commera/commera_ecommerce/page/ecommerce_analytics/ecommerce_analytics.js:272
+#: commera/commera_ecommerce/page/ecommerce_analytics/ecommerce_analytics.js:414
+#: commera/commera_ecommerce/page/ecommerce_analytics/ecommerce_analytics.js:732
+#: commera/public/commera/assets/DiscountDetail-CN3b2ijn.js:3
+#: commera/themes/commera_standard/pages/account/orders/index.html:24
+#: commera/themes/commera_standard/pages/account/orders/index.py:15
+#: commera/www/account/orders/detail.py:48
+#: commera/www/account/orders/index.py:48
+#: dashboard/src/components/discounts/DiscountSummary.vue:31
+#: dashboard/src/ia/navItems.js:20 dashboard/src/pages/OrderDetail.vue:126
+#: dashboard/src/pages/OrderDetail.vue:805
+#: dashboard/src/pages/OrderDetail.vue:844
+#: dashboard/src/pages/analytics/Revenue.vue:149
+#: dashboard/src/pages/analytics/Revenue.vue:182
+#: dashboard/tests/unit/translation.test.js:13
+msgid "Orders"
+msgstr "Commandes"
+
+#: dashboard/src/components/neo/NeoPaymentDrawer.vue:187
+msgid "Other settings"
+msgstr "Autres réglages"
+
+#: dashboard/src/components/settings/NeoPaymentsSettings.vue:160
+msgid "Paying on an invoice stands apart: never offered to the public, even when nothing is ticked."
+msgstr "Le paiement sur facture est à part : jamais proposé au public, même si rien n'est coché."
+
+#: dashboard/src/components/neo/NeoPaymentDrawer.vue:147
+msgid "Payment fee"
+msgstr "Frais de paiement"
+
+#: dashboard/src/components/neo/NeoPaymentDrawer.vue:213
+#, python-brace-format
+msgid "Payment fee {0}%"
+msgstr "Frais de paiement {0} %"
+
+#: commera/templates/partials/checkout/body.html:392
+#: commera/themes/commera_standard/pages/account/quotes/detail.html:313
+#: dashboard/src/pages/Orders.vue:45
+msgid "Payment method"
+msgstr "Moyen de paiement"
+
+#: dashboard/src/components/settings/AppSettingsDialog.vue:154
+#: dashboard/src/ia/settings.js:66
+msgid "Payments"
+msgstr "Paiements"
+
+#: dashboard/src/components/settings/NeoDeliverySettings.vue:43
+msgid "Price from the carrier"
+msgstr "Prix du transporteur"
+
+#: dashboard/src/components/settings/NeoDeliverySettings.vue:42
+#, python-brace-format
+msgid "Priced by the shipping rule {0}"
+msgstr "Tarifé par la règle de port {0}"
+
+#: dashboard/src/components/settings/NeoDeliverySettings.vue:148
+msgid "Prices by amount, carriers and test"
+msgstr "Tarifs par montant, transporteurs et test"
+
+#: dashboard/src/components/settings/NeoDeliverySettings.vue:156
+msgid "Prices, carriers and test"
+msgstr "Tarifs, transporteurs et test"
+
+#. Label of a Section Break field in DocType 'Commera Collection'
+#. Label of a Table field in DocType 'Commera Collection'
+#: commera/commera_ecommerce/doctype/commera_collection/commera_collection.json:88
+#: commera/llms_txt.py:154
+#: commera/scaffold/starter/theme/classic/components/includes/header.html:6
+#: commera/seo.py:448 commera/seo.py:489
+#: commera/templates/partials/products_list/body.html:8
+#: commera/themes/commera_standard/components/search_results.html:7
+#: commera/themes/commera_standard/pages/products/list.py:35
+#: commera/themes/commera_standard/sections/featured_products.json:1
+#: commera/themes/commera_standard/sections/main_collection.json:1
+#: commera/themes/commera_standard/sections/main_product.json:1
+#: commera/themes/commera_standard/sections/main_search.json:1
+#: commera/themes/commera_standard/sections/product_list.json:1
+#: commera/themes/commera_standard/sections/product_recommendations.json:1
+#: commera/www/products/details.py:83 commera/www/products/list.py:96
+#: dashboard/src/data/discounts.js:54 dashboard/src/ia/navItems.js:38
+#: dashboard/src/pages/Collections.vue:35 dashboard/src/pages/Pricing.vue:188
+#: dashboard/src/pages/ProductDetail.vue:408
+#: dashboard/src/pages/ProductDetail.vue:606
+#: dashboard/src/pages/ProductDetail.vue:639
+msgid "Products"
+msgstr "Produits"
+
+#: commera/templates/includes/brand_carousel.html:126
+#: commera/tests/test_builder_carousels.py:421 dashboard/src/data/home.js:9
+msgid "products"
+msgstr "produits"
+
+#: dashboard/src/ia/navItems.js:22 dashboard/src/pages/QuoteDetail.vue:122
+#: dashboard/src/pages/Quotes.vue:123
+msgid "Quotes"
+msgstr "Devis"
+
+#: dashboard/src/components/settings/NeoPaymentsSettings.vue:131
+msgid "Resellers"
+msgstr "Revendeurs"
+
+#. Label of a Section Break field in DocType 'Style Attribute Variant'
+#: commera/commera_ecommerce/doctype/style_attribute_variant/style_attribute_variant.json:135
+#: dashboard/src/components/automations/automationView.js:83
+#: dashboard/src/ia/navItems.js:50 dashboard/src/pages/ReviewDetail.vue:61
+#: dashboard/src/pages/ReviewDetail.vue:174
+#: dashboard/src/pages/ReviewDetail.vue:194 dashboard/src/pages/Reviews.vue:136
+msgid "Reviews"
+msgstr "Avis"
+
+#: dashboard/src/components/CollectionShopPage.vue:40
+#: dashboard/src/components/customer/CustomerNote.vue:72
+#: dashboard/src/components/product/ProductStockSources.vue:41
+#: dashboard/src/components/settings/GeneralSettings.vue:74
+#: dashboard/src/components/settings/StockSettings.vue:95
+#: dashboard/src/components/settings/StockSettings.vue:124
+#: dashboard/src/components/settings/StockSettings.vue:135
+#: dashboard/src/components/storefront/MenuSettings.vue:155
+#: dashboard/src/pages/DiscountDetail.vue:127
+#: dashboard/src/pages/ProductDetail.vue:185
+#: dashboard/src/pages/storefront/NavigationMenu.vue:94
+#: dashboard/src/pages/storefront/PageDetail.vue:440
+#: dashboard/src/pages/storefront/ThemeLayoutEditor.vue:263
+msgid "Saved"
+msgstr "Enregistré"
+
+#: commera/public/js/extends/ecommerce_tab.js:624
+#: dashboard/src/components/customer/CustomerNote.vue:71
+#: dashboard/src/components/settings/GeneralSettings.vue:71
+#: dashboard/src/components/storefront/MenuSettings.vue:154
+#: dashboard/src/pages/storefront/NavigationMenu.vue:91
+msgid "Saving…"
+msgstr "Enregistrement…"
+
+#. Tab of the shop. French: « Réglages ».
+msgctxt "Shop tab"
+msgid "Settings"
+msgstr "Réglages"
+
+#. Label of a Data field in DocType 'Commera Cart'
+#. Label of a Data field in DocType 'Commera Shop Listing'
+#: commera/commera_ecommerce/doctype/commera_cart/commera_cart.json:31
+#: commera/commera_ecommerce/doctype/commera_shop_listing/commera_shop_listing.json:14
+#: commera/llms_txt.py:79
+#: commera/public/commera/assets/OnboardingFlow-CGKam2VS.js:1
+#: commera/tests/test_admin_locations.py:111
+#: commera/tests/test_admin_locations.py:120
+#: dashboard/src/components/onboarding/StoreCanvas.vue:143
+#: dashboard/src/data/translationStatus.js:15
+msgid "Shop"
+msgstr "Boutique"
+
+#: dashboard/src/components/neo/NeoPaymentDrawer.vue:158
+msgid "Shown to the buyer before ordering. PayPal forbids charging more fees than for the other methods."
+msgstr "Affiché à l'acheteur avant la commande. PayPal interdit de facturer plus de frais que pour les autres moyens de paiement."
+
+#: dashboard/src/components/neo/NeoPaymentDrawer.vue:163
+msgid "Terms of this method"
+msgstr "Conditions de ce moyen de paiement"
+
+#: dashboard/src/components/neo/NeoPaymentDrawer.vue:164
+msgid "Text shown to the buyer"
+msgstr "Texte affiché à l'acheteur"
+
+#: dashboard/src/components/neo/NeoPaymentDrawer.vue:182
+msgid "The buyer gives their date of birth. Empty: no check."
+msgstr "L'acheteur indique sa date de naissance. Vide : aucune vérification."
+
+msgid "The order waits until the bank transfer arrives. Nothing ships before."
+msgstr "La commande attend l'arrivée du virement bancaire. Rien n'est expédié avant."
+
+#: dashboard/src/components/neo/NeoPaymentDrawer.vue:173
+msgid "To pay this way"
+msgstr "Pour payer ainsi"
+
+#: commera/templates/macros/search_bar_modal.html:83
+#: commera/themes/commera_standard/components/cart_contents.html:10
+#: commera/themes/commera_standard/pages/account/orders/confirmation.html:142
+#: commera/themes/commera_standard/pages/cart/checkout.html:28
+#: commera/www/account/orders/confirmation.html:41
+#: dashboard/src/components/RecordActivity.vue:179
+#: dashboard/src/components/automations/AutomationRunsDialog.vue:114
+#: dashboard/src/components/automations/AutomationTemplateDialog.vue:157
+#: dashboard/src/components/customer/CustomerB2BCard.vue:140
+#: dashboard/src/components/customer/CustomerNote.vue:106
+#: dashboard/src/components/import/steps/MapStep.vue:83
+#: dashboard/src/components/list/ResourceList.vue:191
+#: dashboard/src/components/list/ResourceList.vue:202
+#: dashboard/src/components/onboarding/OnboardingFlow.vue:247
+#: dashboard/src/components/product/ProductTax.vue:168
+#: dashboard/src/components/settings/AiAgentsSettings.vue:59
+#: dashboard/src/components/settings/B2BSettings.vue:73
+#: dashboard/src/components/settings/CashOnDeliverySettings.vue:44
+#: dashboard/src/components/settings/CheckoutSettings.vue:91
+#: dashboard/src/components/settings/CustomerEmailDetail.vue:114
+#: dashboard/src/components/settings/CustomerEmailsSettings.vue:96
+#: dashboard/src/components/settings/IntegrationsPanel.vue:90
+#: dashboard/src/components/settings/LanguagesSettings.vue:145
+#: dashboard/src/components/settings/LocationsSettings.vue:85
+#: dashboard/src/components/settings/PluginSettingsPanel.vue:65
+#: dashboard/src/components/settings/PluginsSettings.vue:118
+#: dashboard/src/components/settings/ShippingSections.vue:325
+#: dashboard/src/components/settings/StockSettings.vue:69
+#: dashboard/src/components/settings/TaxSettings.vue:174
+#: dashboard/src/components/settings/markets/MarketList.vue:54
+#: dashboard/src/components/storefront/NavigationEditor.vue:535
+#: dashboard/src/pages/QuoteDetail.vue:317
+#: dashboard/src/pages/storefront/PageDetail.vue:722
+#: dashboard/src/pages/storefront/ThemeLayoutEditor.vue:302
+msgid "Try again"
+msgstr "Réessayer"
+
+msgid "TWINT directly, with a QR code. Swiss francs only."
+msgstr "TWINT directement, avec un code QR. Francs suisses uniquement."
+
+#: dashboard/src/components/neo/NeoDeliveryDrawer.vue:106
+msgid "What the buyer sees"
+msgstr "Ce que voit l'acheteur"
+
+#: dashboard/src/components/settings/NeoPaymentsSettings.vue:161
+msgid "With no group ticked, only resellers see it."
+msgstr "Sans groupe coché, seuls les revendeurs le voient."
+
+#: dashboard/src/components/settings/CustomerEmailsSettings.vue:69
+#: dashboard/src/components/settings/IntegrationsPanel.vue:55
+#: dashboard/src/components/settings/ShippingSections.vue:142
+#: dashboard/src/components/settings/ShippingSections.vue:198
+#, python-brace-format
+msgid "{0} is off"
+msgstr "{0} est désactivé"
+
+#: dashboard/src/components/settings/CustomerEmailsSettings.vue:69
+#: dashboard/src/components/settings/IntegrationsPanel.vue:54
+#: dashboard/src/components/settings/IntegrationsPanel.vue:65
+#: dashboard/src/components/settings/ShippingSections.vue:142
+#: dashboard/src/components/settings/ShippingSections.vue:152
+#: dashboard/src/components/settings/ShippingSections.vue:198
+#, python-brace-format
+msgid "{0} is on"
+msgstr "{0} est activé"
+
+#: dashboard/src/components/settings/NeoDeliverySettings.vue:41
+#, python-brace-format
+msgid "{0} price rows"
+msgstr "{0} lignes de tarif"

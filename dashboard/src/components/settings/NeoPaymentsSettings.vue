@@ -29,8 +29,8 @@ watch(
 
 const cards = computed(() => props.store.cards.value.filter((card) => card.available))
 const figures = computed(() => [
-  { value: cards.value.filter((card) => card.enabled).length, label: __('Offered') },
-  { value: cards.value.length, label: __('Methods') },
+  { value: cards.value.filter((card) => card.enabled).length, label: __('Offered', null, 'Payment methods figure') },
+  { value: cards.value.length, label: __('Methods', null, 'Payment methods figure') },
 ])
 
 const configuringSlug = ref('')
@@ -94,7 +94,7 @@ const isHighlighted = (card) => card.slug === ACCOUNT && card.enabled
         <span>{{ __('Payment method') }}</span>
         <span>{{ __('Shops') }}</span>
         <span>{{ __('Customer groups') }}</span>
-        <span class="text-end">{{ __('Offered') }}</span>
+        <span class="text-end">{{ __('Offered', null, 'Payment method') }}</span>
       </div>
       <div
         v-for="card in cards"
@@ -147,7 +147,7 @@ const isHighlighted = (card) => card.slug === ACCOUNT && card.enabled
             @update:model-value="toggle(card, $event)"
           />
           <span v-else class="neo-pill" :class="card.enabled ? 'neo-pill--success' : 'neo-pill--muted'">
-            {{ card.enabled ? __('Offered') : __('Not offered') }}
+            {{ card.enabled ? __('Offered', null, 'Payment method') : __('Not offered', null, 'Payment method') }}
           </span>
         </div>
       </div>

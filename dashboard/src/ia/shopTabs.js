@@ -26,7 +26,7 @@ const TABS = [
   { id: 'reviews', to: '/reviews', label: () => __('Reviews'), routes: ['Reviews', 'ReviewDetail'] },
   // The menus are the site editor's, which draws its own full page: the tab leads there but no head is drawn over it.
   { id: 'menus', to: '/storefront/site/menus', label: () => __('Menus'), routes: [] },
-  { id: 'settings', to: '/settings', label: () => __('Settings'), routes: ['Settings'] },
+  { id: 'settings', to: '/settings', label: () => __('Settings', null, 'Shop tab'), routes: ['Settings'] },
 ]
 
 export function shopTabs() {
