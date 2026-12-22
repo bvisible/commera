@@ -51,11 +51,21 @@ DOCTYPE = "Commera Partner Order"
 ABANDONED = "Commera Abandoned Checkout"
 
 
+def allow_the_old_shops_items(test) -> None:
+	"""The cart's rule for the old shop's items, where the site still has it.
+
+	The CI site has the document and not the field."""
+	if frappe.db.exists("DocType", "Webshop Settings") and frappe.get_meta("Webshop Settings").has_field(
+		"allow_non_website_items_in_cart_quotation"
+	):
+		allow_items_without_a_website_item(test)
+
+
 class OrderCase(PartnerCase):
 	def setUp(self):
 		super().setUp()
 		frappe.flags.mute_emails = True
-		allow_items_without_a_website_item(self)  # the cart's own rule, for the items of the old shop
+		allow_the_old_shops_items(self)  # the cart's own rule, for the items of the old shop
 		self.sell_from_a_warehouse_of_the_store()
 		# The transfer names the account its QR bill is paid to, when the company has more than one.
 		modes = get_qr_modes(get_default_company())
