@@ -27,6 +27,11 @@ const values = reactive(
   ),
 )
 
+//// Neoffice — what was typed and not saved yet: Back and Escape ask before they drop it.
+const typed = { ...values }
+const dirty = computed(() => Object.keys(values).some((key) => String(values[key] ?? '') !== String(typed[key] ?? '')))
+////
+
 // Follows the switch as it is typed, so the banner never disagrees with the form.
 const isTestMode = computed(() =>
   'test_mode' in values ? Boolean(Number(values.test_mode)) : Boolean(props.card.test_mode),
@@ -67,7 +72,8 @@ async function copyWebhookUrl() {
 </script>
 
 <template>
-  <SettingsConfigHeader :title="card.label" @back="emit('back')">
+  <!-- //// Neoffice — Back and Escape ask first while the form holds input that is not saved. -->
+  <SettingsConfigHeader :title="card.label" :dirty="dirty" @back="emit('back')">
     <template #actions>
       <Button
         v-if="canTest"
