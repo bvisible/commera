@@ -1,10 +1,11 @@
-# //// Neoffice — added file (no upstream equivalent). The contract of /partner/v1, read-only (the next lot adds the order sending).
+# //// Neoffice — added file (no upstream equivalent). The contract of /partner/v1.
 openapi: 3.0.3
 info:
   title: Commera partner API
   version: v1
   description: |
     What a partner's key reads of a shop: its catalogue, the partner's own prices, the stock, and the partner's orders.
+    It also sends orders, as the person who made the key would place them: the shop prices, taxes and charges them like its own cart.
     The merchant gives the access and chooses what it may read; the key is made by its owner, who sees it once.
     Every error is `{"error": {"code", "message", "details"?}}`; the code is what a program reads.
 servers:
@@ -28,7 +29,7 @@ paths:
         - {name: item_group, in: query, schema: {type: string}}
       responses:
         "200": {description: One page of products.}
-        "401": {description: The key is missing, wrong or no longer valid.}
+        "401": {description: "The key is missing, wrong or no longer valid."}
         "403": {description: The access may not read the catalogue.}
         "422": {description: A parameter is not one.}
         "429": {description: A quota is spent; see Retry-After.}
@@ -39,7 +40,7 @@ paths:
         - {name: code, in: path, required: true, schema: {type: string}}
       responses:
         "200": {description: The product.}
-        "404": {description: The shop does not sell it, or it is a model: read its variants.}
+        "404": {description: "The shop does not sell it, or it is a model: read its variants."}
   /orders:
     get:
       summary: The orders of the key's owner made in the shop of the access.
@@ -52,6 +53,61 @@ paths:
       responses:
         "200": {description: One page of orders.}
         "403": {description: The access may not read orders.}
+    post:
+      summary: Send an order, as the person who made the key would place it.
+      description: |
+        The shop prices, taxes and charges the order as its own cart would, for this customer in this shop. A price, a total,
+        a discount or a payment sent here is refused. Payment is the customer's own terms (on account, else a transfer), never
+        a card. The order arrives as a draft, marked API, and waits for the merchant, unless the merchant allowed this access
+        to confirm at once. `idempotency_key` is required: the same key with the same content answers the first order again
+        (`idempotent_replay`), with other content it is refused. `dry_run` answers what the order would cost, to the cent,
+        and keeps nothing: it checks the order and its total, not what the merchant's confirmation will check. Choose the
+        addresses from GET /addresses. A repeated key answers the first answer as it was (a replay is not a status read: read
+        the order from GET /orders/{id}); an order the merchant removed answers 409 for its key. A body that is not valid
+        JSON never reaches this address: the framework refuses it first, with an HTML page. The stock is told through
+        /products with its own scope: a refusal for stock names the items, not the quantities. The answer holds `grand_total` and
+        `amount_due`: the second is what the cart would charge (the rounded total where the shop rounds), the one to match an
+        invoice with. The merchant's confirmation of a draft asks for the money as the cart does: an order on account is
+        billed, an order by transfer is held until paid, with its payment request. Sending orders also shows the program the
+        prices and the availability of what it orders, whatever the prices and stock scopes say.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [idempotency_key, lines, shipping_address]
+              properties:
+                idempotency_key: {type: string, pattern: "^[A-Za-z0-9_.:-]{1,100}$"}
+                reference: {type: string, maxLength: 140, description: "Your own order number. One order of a customer carries it, as in the shop's selling settings; a second one is refused (reference_already_used)."}
+                lines:
+                  type: array
+                  minItems: 1
+                  maxItems: 50
+                  items:
+                    type: object
+                    additionalProperties: false
+                    required: [item_code, qty]
+                    properties:
+                      item_code: {type: string}
+                      qty: {type: integer, minimum: 1}
+                shipping_address: {type: string, description: The id of one of the customer's addresses.}
+                billing_address: {type: string, description: Defaults to the shipping address.}
+                delivery_option: {type: string, description: Required when the shop offers options for this order; the error lists them.}
+                requested_delivery_date: {type: string, format: date}
+                accept_terms: {type: boolean, description: Required true when the shop has terms of sale.}
+                dry_run: {type: boolean}
+      responses:
+        "201": {description: The order was placed.}
+        "200": {description: "A dry run, or the first answer again for a repeated key."}
+        "401": {description: "The key is missing, wrong or no longer valid, or the person who made it is no longer one of the customer's users."}
+        "403": {description: "The access may not send orders, the customer is frozen, or the key has no known owner (make a new key)."}
+        "409": {description: "The order made for this key was removed by the merchant (order_removed), or another order of this customer is being placed (request_in_progress: send the same request again)."}
+        "413": {description: The body is more than 64 KB.}
+        "415": {description: The body is not application/json.}
+        "422": {description: "The order is refused; the code says why (invalid_order, invalid_address, reference_already_used, item_not_for_sale, out_of_stock, credit_limit_exceeded, idempotency_conflict, ...)."}
+        "429": {description: A quota is spent; see Retry-After.}
   /orders/{id}:
     get:
       summary: One order with its lines.
@@ -60,6 +116,13 @@ paths:
       responses:
         "200": {description: The order.}
         "404": {description: No such order for this key.}
+  /addresses:
+    get:
+      summary: The addresses of the customer, to choose where an order goes. Nothing of anyone else's.
+      responses:
+        "200": {description: The customer's enabled addresses.}
+        "401": {description: "The key is missing, wrong or no longer valid, or the person who made it is no longer one of the customer's users."}
+        "403": {description: "The access may not send orders, or the key has no known owner (make a new key)."}
 components:
   securitySchemes:
     ApiKey:

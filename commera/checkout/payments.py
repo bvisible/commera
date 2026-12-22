@@ -11,7 +11,10 @@ from bwh_payments_core.connectors.mpesa.gateway import (
 from bwh_payments_core.currency import to_minor_units
 from frappe import _
 from frappe.translate import print_language
-from frappe.utils import validate_email_address
+from frappe.utils import (  # //// Neoffice — getdate: the day of an API order's reference
+	getdate,
+	validate_email_address,
+)
 from frappe.utils.data import cint, cstr, flt, fmt_money
 
 from commera import shop, telemetry  # //// Neoffice — shop.py
@@ -61,6 +64,7 @@ from commera.checkout_state import (
 	validate_cod_total,
 	validate_reviewed_checkout,
 )
+from commera.commera_b2b.customizations import VIA_API_FIELD  # //// Neoffice — the mark of an API order
 from commera.commera_b2b.method_rules import (  # //// Neoffice
 	apply_method_fee,
 	check_method_conditions,
@@ -472,18 +476,54 @@ def get_gateway_email(contact_email: str | None) -> str | None:
 
 
 def place_order(
-	quotation, payment_mode: str, gateway_amount=None, gateway_reference=None, *, gateway_request=None
+	quotation,
+	payment_mode: str,
+	gateway_amount=None,
+	gateway_reference=None,
+	*,
+	gateway_request=None,
+	partner_order: dict | None = None,  # //// Neoffice — an order the partner API sent
 ):
 	"""The webhook uses the system language. Keep the cart language for amounts in words and email links."""
 	with print_language(quotation.language):
 		return place_paid_order(
-			quotation, payment_mode, gateway_amount, gateway_reference, gateway_request=gateway_request
+			quotation,
+			payment_mode,
+			gateway_amount,
+			gateway_reference,
+			gateway_request=gateway_request,
+			partner_order=partner_order,  # //// Neoffice
 		)
 
 
+# //// Neoffice — an order the partner API sent: marked, with the program's reference and the day it asked for.
+def mark_partner_order(sales_order, partner_order: dict) -> None:
+	sales_order.set(VIA_API_FIELD, 1)
+	# A draft submitted later is settled by its hook, not this one; a dry run is undone, its number must not be reused.
+	sales_order.flags.partner_order_placed = True
+	if partner_order["dry_run"]:
+		sales_order.name = f"DRY-{frappe.generate_hash(length=12)}"
+		sales_order.flags.name_set = True
+	if partner_order.get("reference"):
+		sales_order.po_no = partner_order["reference"]
+		sales_order.po_date = getdate()
+	if day := partner_order.get("delivery_date"):
+		sales_order.delivery_date = day
+		for row in sales_order.items:
+			row.delivery_date = day
+
+
 def place_paid_order(
-	quotation, payment_mode: str, gateway_amount=None, gateway_reference=None, *, gateway_request=None
+	quotation,
+	payment_mode: str,
+	gateway_amount=None,
+	gateway_reference=None,
+	*,
+	gateway_request=None,
+	partner_order: dict | None = None,  # //// Neoffice — {"draft", "dry_run", "reference", "delivery_date"}
 ):
+	# //// Neoffice — a partner API order waits as a draft for the merchant's click, as cash on delivery does.
+	draft = bool(partner_order and partner_order["draft"])
 	# No address check: checkout start checked it, and the payment is captured now. A change since gets a note.
 	shopper = get_order_shopper(quotation)
 	with system_user_session(), skip_auto_item_price():
@@ -503,17 +543,23 @@ def place_paid_order(
 		fix_payment_schedule_dates(sales_order)
 		set_attribution_fields(sales_order)
 		sales_order.flags.ignore_permissions = True
+		if partner_order:  # //// Neoffice
+			mark_partner_order(sales_order, partner_order)
 		sales_order.insert()
 		set_order_access_key(sales_order)
-		sales_order.submit()
+		if not draft:  # //// Neoffice
+			sales_order.submit()
 		note_withdrawn_lines(sales_order, quotation)
 		note_checkout_changes(sales_order, changes)
 
 		# A cart discounted to nothing is settled at placement, so it is billed and paid like a charged one.
 		# //// Neoffice — what a gift card paid as money leaves nothing to collect for it (commera_loyalty)
 		paid = (
-			flt(gateway_amount) > 0
-			or flt(sales_order.grand_total) - get_amount_paid_by_card(sales_order) <= 0
+			not draft
+			and (  # //// Neoffice — a draft is not billed here: the merchant's click only submits it
+				flt(gateway_amount) > 0
+				or flt(sales_order.grand_total) - get_amount_paid_by_card(sales_order) <= 0
+			)
 		)
 		if paid:
 			create_sales_invoice(
@@ -524,13 +570,17 @@ def place_paid_order(
 				gateway_request=gateway_request,
 			)
 		# //// Neoffice — on account, the invoice is born with the order; its money comes on the terms.
-		elif payment_mode == ACCOUNT:
+		elif payment_mode == ACCOUNT and not draft:
 			create_sales_invoice(sales_order, payment_mode, 0, None)
 
 	# Outside the switch: hand ownership to the shopper and log the purchase under their account.
 	stamp_order_owner(sales_order, shopper)
-	clear_ordered_cart(quotation, shopper)
-	mark_checkout_recovered(sales_order, quotation, shopper)
+	# //// Neoffice — an API order has no cart to empty and no abandoned checkout to close; a dry run is undone and tells no one.
+	if partner_order and partner_order["dry_run"]:
+		return sales_order
+	if not partner_order:
+		clear_ordered_cart(quotation, shopper)
+		mark_checkout_recovered(sales_order, quotation, shopper)
 	log_purchase(sales_order, visitor_user=shopper)
 	fire_event("order_placed", "Sales Order", sales_order.name)
 	if paid:

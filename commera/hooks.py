@@ -501,6 +501,8 @@ doc_events = {
 			"commera.plugin_events.on_sales_order_stock_reservation",
 			"commera.storefront_cache.bump_stock",
 			"commera.order_confirmation.on_sales_order_submit",
+			# //// Neoffice — the merchant's submit of a draft the partner API sent asks for the money, as the cart does.
+			"commera.commera_b2b.partner_api.orders.settle_a_confirmed_draft",
 		],
 		"on_cancel": [
 			"commera.orders.status.update_so_status_from_related_doc",

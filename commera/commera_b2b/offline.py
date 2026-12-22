@@ -96,7 +96,7 @@ def remember_offline_choice(quotation, method: str | None):
 	quotation.set(CHOICE_FIELD, method or "")
 
 
-def place_offline_order(quotation_name: str, method: str):
+def place_offline_order(quotation_name: str, method: str, *, partner_order: dict | None = None):
 	"""Place the cart's order outside any gateway, as the buyer chose it on the checkout."""
 	# //// Neoffice — the checkout engine moved out of commera.api.payments (upstream's decomposition of the API
 	# modules, which leaves no upward imports in the domain modules): each helper is read from its new module.
@@ -144,8 +144,9 @@ def place_offline_order(quotation_name: str, method: str):
 
 	with system_user_session(), skip_auto_item_price():
 		validate_cod_total(quotation)
-	sales_order = place_order(quotation, method)
-	if method == TRANSFER:
+	sales_order = place_order(quotation, method, partner_order=partner_order)  # //// Neoffice — an API order
+	# //// Neoffice — a draft is not held for payment: the merchant's click only submits it.
+	if method == TRANSFER and not (partner_order and partner_order["draft"]):
 		with system_user_session():
 			hold_for_payment(sales_order)
 	return sales_order

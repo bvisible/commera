@@ -45,7 +45,7 @@ def create_partner_key() -> dict:
 	"""Make a key and give it, once. The one it replaces stops working at this moment."""
 	customer = own_customer()
 	access.require_enabled()
-	return state(customer, access.new_key(customer))
+	return state(customer, access.new_key(customer, frappe.session.user))
 
 
 @frappe.whitelist(methods=["POST"])

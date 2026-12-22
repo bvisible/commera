@@ -11,7 +11,7 @@ from frappe.website.page_renderers.base_renderer import BaseRenderer
 from werkzeug.wrappers import Response
 
 from commera.commera_b2b.partner_api import access as partner_access
-from commera.commera_b2b.partner_api import counter, journal, v1
+from commera.commera_b2b.partner_api import counter, journal, orders, v1
 from commera.commera_b2b.partner_api.access import ApiError
 
 ROOT = "partner/v1"
@@ -30,8 +30,16 @@ ROUTES = {
 	),
 	("orders", False): (
 		"orders",
-		"scope_orders",
-		{"GET": lambda access, args, rest: v1.list_orders(access, args)},
+		{"GET": "scope_orders", "POST": "scope_send_orders"},  # reading orders and sending one are two scopes
+		{
+			"GET": lambda access, args, rest: v1.list_orders(access, args),
+			"POST": lambda access, args, rest: orders.send(access, args, rest),
+		},
+	),
+	("addresses", False): (
+		"addresses",
+		"scope_send_orders",
+		{"GET": lambda access, args, rest: orders.list_addresses(access, args, rest)},
 	),
 	("orders", True): (
 		"orders/{id}",
@@ -104,11 +112,14 @@ class PartnerApiRenderer(BaseRenderer):
 		self.access = partner_access.authenticate(frappe.get_request_header("X-API-Key"), counter.peer_ip())
 		self.route = label
 		partner_access.check_quota(self.access)
+		scope = scope[method] if isinstance(scope, dict) else scope
 		if not self.access.get(scope):
 			raise ApiError(403, "scope_missing", f"This key may not use {scope.removeprefix('scope_')}.")
-		payload = handlers[method](self.access, frappe.request.args, parts[1] if len(parts) == 2 else None)
+		answer = handlers[method](self.access, frappe.request.args, parts[1] if len(parts) == 2 else None)
+		# a write answers with its own status
+		status, payload = answer if isinstance(answer, tuple) else (200, answer)
 		partner_access.record_use(self.access)
-		return _json(200, payload)
+		return _json(status, payload)
 
 	def public(self, rest, method):
 		"""The two addresses that need no key: the index and the contract."""

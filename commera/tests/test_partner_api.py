@@ -224,18 +224,21 @@ class TestWhoMayKnock(PartnerCase):
 			self.skipTest("PyYAML is not installed on this bench")
 		spec = yaml.safe_load(self.get("openapi.yaml", key=None)[1])
 		self.assertEqual(spec["info"]["version"], "v1")
-		self.assertEqual(set(spec["paths"]), {"/products", "/products/{code}", "/orders", "/orders/{id}"})
-		self.assertEqual(set(spec["paths"]["/orders"]), {"get"})
+		self.assertEqual(
+			set(spec["paths"]), {"/products", "/products/{code}", "/orders", "/orders/{id}", "/addresses"}
+		)
+		self.assertEqual(set(spec["paths"]["/orders"]), {"get", "post"})
 		self.assertEqual(spec["components"]["securitySchemes"]["ApiKey"]["name"], "X-API-Key")
 
 	def test_an_unknown_address_and_a_wrong_method_are_told_so(self):
 		self.assertEqual(self.get("nothing")[0], 404)
 		status, body, response = self.call("DELETE", "orders")
 		self.assertEqual(
-			(status, body["error"]["code"], response.headers["Allow"]), (405, "method_not_allowed", "GET")
+			(status, body["error"]["code"], response.headers["Allow"]),
+			(405, "method_not_allowed", "GET, POST"),
 		)
 		self.assertEqual(self.call("POST", "products")[0], 405)
-		self.assertEqual(self.call("POST", "orders")[0], 405, "sending an order is not open")
+		self.assertEqual(self.call("DELETE", "addresses")[0], 405)
 
 	def test_many_wrong_keys_from_one_connection_are_slowed(self):
 		for _attempt in range(access.MISSES[0]):
@@ -584,7 +587,8 @@ class TestReadingOrders(PartnerCase):
 
 	def test_a_key_cannot_write_an_order(self):
 		before = frappe.db.count("Sales Order", {"customer": self.customer})
-		self.assertEqual(self.call("POST", "orders")[0], 405)
+		status, answer, _ = self.call("POST", "orders")
+		self.assertEqual((status, answer["error"]["code"]), (403, "scope_missing"))
 		self.assertEqual(frappe.db.count("Sales Order", {"customer": self.customer}), before)
 
 

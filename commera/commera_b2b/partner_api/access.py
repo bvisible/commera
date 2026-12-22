@@ -30,7 +30,15 @@ REQUESTS_PER_DAY = 3
 KEYS_PER_HOUR = 10
 MISSES = (30, 600)  # wrong keys one connection may send, in how many seconds
 LAST_USED_RECORDED_MINUTES = 60
-SWITCHES = ("scope_catalogue", "scope_prices", "scope_stock", "stock_as_quantity", "scope_orders")
+SWITCHES = (
+	"scope_catalogue",
+	"scope_prices",
+	"scope_stock",
+	"stock_as_quantity",
+	"scope_orders",
+	"scope_send_orders",
+	"auto_confirm_orders",
+)
 # What the API says: English, whatever the site speaks, and stable: a program reads the code, a person the sentence.
 API_TEXT = {
 	"invalid_key": "The API key is missing, wrong or no longer valid.",
@@ -49,10 +57,13 @@ FIELDS = [
 	"scope_stock",
 	"stock_as_quantity",
 	"scope_orders",
+	"scope_send_orders",
+	"auto_confirm_orders",
 	"calls_per_minute",
 	"calls_per_day",
 	"requested_by",
 	"key_id",
+	"key_user",
 	"last_used_on",
 ]
 
@@ -144,8 +155,8 @@ def request(customer: str, user: str, use_case, expected_volume) -> None:
 	doc.save()
 
 
-def new_key(customer: str) -> str:
-	"""A new key for an access that is Active: the whole key, which nobody will read again."""
+def new_key(customer: str, user: str) -> str:
+	"""A new key for an access that is Active: the whole key, which nobody will read again. `user` made it."""
 	frappe.db.get_value("Customer", customer, "name", for_update=True)
 	doc = get(customer, lock=True)
 	if not doc or doc.status != ACTIVE:
@@ -154,6 +165,7 @@ def new_key(customer: str) -> str:
 		frappe.throw(_("Too many keys made this hour. Try again later."))
 	key_id, secret = secrets.token_hex(6), secrets.token_urlsafe(30)
 	doc.key_id, doc.secret_hash, doc.key_created_on = key_id, digest(secret), now_datetime()
+	doc.key_user = user
 	doc.last_used_on = None
 	doc.flags.ignore_permissions = True
 	doc.save()
@@ -164,7 +176,7 @@ def revoke_key(customer: str) -> None:
 	"""The key stops working at once; the access, the portal and the orders of the customer are untouched."""
 	doc = get(customer, lock=True)
 	if doc and doc.key_id:
-		doc.key_id = doc.secret_hash = None
+		doc.key_id = doc.secret_hash = doc.key_user = None
 		doc.key_created_on = doc.last_used_on = None
 		doc.flags.ignore_permissions = True
 		doc.save()
@@ -181,6 +193,11 @@ def _apply(doc, choices: dict) -> None:
 	for field in SWITCHES:
 		if choices.get(field) is not None:
 			doc.set(field, 1 if cint(choices[field]) else 0)
+	if doc.auto_confirm_orders and not doc.scope_send_orders:
+		# Confirming at once is a way of sending: taking the send scope back takes it back too.
+		if cint(choices.get("auto_confirm_orders")):
+			frappe.throw(_("Orders can be confirmed at once only for an access that may send orders."))
+		doc.auto_confirm_orders = 0
 	for field, label, top in (
 		("calls_per_minute", _("Calls per minute"), MAX_CALLS_PER_MINUTE),
 		("calls_per_day", _("Calls per day"), MAX_CALLS_PER_DAY),

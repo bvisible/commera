@@ -19,6 +19,8 @@
   "scope_stock",
   "stock_as_quantity",
   "scope_orders",
+  "scope_send_orders",
+  "auto_confirm_orders",
   "quota_column",
   "calls_per_minute",
   "calls_per_day",
@@ -31,6 +33,7 @@
   "key_id",
   "secret_hash",
   "key_created_on",
+  "key_user",
   "last_used_on"
  ],
  "fields": [
@@ -135,6 +138,19 @@
    "label": "Read Their Orders"
   },
   {
+   "fieldname": "scope_send_orders",
+   "fieldtype": "Check",
+   "label": "Send Orders",
+   "description": "The key may send an order, as the person who made it would: same prices, taxes, charges and rules as the cart. Apart from reading orders."
+  },
+  {
+   "fieldname": "auto_confirm_orders",
+   "fieldtype": "Check",
+   "label": "Confirm Orders At Once",
+   "depends_on": "scope_send_orders",
+   "description": "Unticked: an order arrives as a draft, marked API, and waits for the merchant's click. Ticked: it is confirmed as the cart confirms one."
+  },
+  {
    "fieldname": "quota_column",
    "fieldtype": "Column Break"
   },
@@ -212,6 +228,14 @@
    "fieldtype": "Datetime",
    "label": "Key Made On",
    "read_only": 1
+  },
+  {
+   "fieldname": "key_user",
+   "fieldtype": "Link",
+   "label": "Key Owner",
+   "options": "User",
+   "read_only": 1,
+   "description": "The portal account that made the key: the orders it sends are placed as this account."
   },
   {
    "fieldname": "last_used_on",

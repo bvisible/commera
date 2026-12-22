@@ -1,0 +1,83 @@
+{
+ "actions": [],
+ "autoname": "Prompt",
+ "creation": "2026-12-22 12:00:00.000000",
+ "doctype": "DocType",
+ "engine": "InnoDB",
+ "field_order": [
+  "customer",
+  "idempotency_key",
+  "fingerprint",
+  "sales_order",
+  "result"
+ ],
+ "fields": [
+  {
+   "fieldname": "customer",
+   "fieldtype": "Link",
+   "label": "Customer",
+   "options": "Customer",
+   "in_list_view": 1,
+   "read_only": 1,
+   "search_index": 1
+  },
+  {
+   "fieldname": "idempotency_key",
+   "fieldtype": "Data",
+   "label": "Idempotency Key",
+   "length": 100,
+   "in_list_view": 1,
+   "read_only": 1,
+   "description": "The key the program chose for this order. One key, one order, per customer."
+  },
+  {
+   "fieldname": "fingerprint",
+   "fieldtype": "Data",
+   "label": "Fingerprint",
+   "length": 64,
+   "reqd": 1,
+   "read_only": 1,
+   "description": "SHA-256 of what was asked: the same key with other content is refused."
+  },
+  {
+   "fieldname": "sales_order",
+   "fieldtype": "Data",
+   "label": "Sales Order",
+   "length": 140,
+   "read_only": 1,
+   "description": "The order this key made. Not a link: the merchant may delete a draft."
+  },
+  {
+   "fieldname": "result",
+   "fieldtype": "Long Text",
+   "label": "Answer",
+   "read_only": 1,
+   "description": "What the first call answered: a call that repeats the key and the content gets it back, as it was."
+  }
+ ],
+ "in_create": 1,
+ "index_web_pages_for_search": 0,
+ "links": [],
+ "modified": "2026-12-22 12:00:00.000000",
+ "modified_by": "Administrator",
+ "module": "Commera B2B",
+ "name": "Commera Partner Order",
+ "naming_rule": "Set by user",
+ "owner": "Administrator",
+ "permissions": [
+  {
+   "delete": 1,
+   "read": 1,
+   "report": 1,
+   "role": "System Manager"
+  },
+  {
+   "read": 1,
+   "report": 1,
+   "role": "Commera Admin"
+  }
+ ],
+ "sort_field": "creation",
+ "sort_order": "DESC",
+ "states": []
+}

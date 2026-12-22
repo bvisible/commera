@@ -38,6 +38,9 @@ def record_checkout_activity(
 	market: str | None = None,
 ) -> str | None:
 	"""Create or refresh the open abandoned checkout snapshot for this shopper session."""
+	# //// Neoffice — an order the partner API builds is no checkout its key owner abandoned.
+	if quotation is not None and quotation.flags.get("partner_order"):
+		return None
 	normalized_email = normalize_email(email)
 	if not normalized_email:
 		return None

@@ -327,7 +327,10 @@ def validate_cart_quantities(items: list):
 			frappe.throw(_("Each cart line needs a whole quantity from 1 to {0}.").format(max_line_quantity))
 
 
-def get_quotation_for_cart(cart: dict, unsaved_quotation_doc, *, defer_save: bool = False):
+# //// Neoffice — with_session_cart: an order of the partner API has no cart of its own (see the line below).
+def get_quotation_for_cart(
+	cart: dict, unsaved_quotation_doc, *, defer_save: bool = False, with_session_cart: bool = True
+):
 	prices = MarketPrices.current()
 	ecommerce_warehouse = frappe.get_cached_value(
 		"Commera Settings", "Commera Settings", "ecommerce_warehouse"
@@ -347,7 +350,8 @@ def get_quotation_for_cart(cart: dict, unsaved_quotation_doc, *, defer_save: boo
 				or ecommerce_warehouse,
 			},
 		)
-	if server_cart := get_session_cart():
+	# //// Neoffice — an order of the partner API has no cart: the key owner's own lines and codes stay out of it.
+	if with_session_cart and (server_cart := get_session_cart()):
 		server_cart.update_quotation(unsaved_quotation_doc)
 	price_regular_lines(unsaved_quotation_doc, prices)
 	if defer_save:

@@ -13,13 +13,16 @@ from commera.commera_b2b.offline import GIFT_CARD, LOYALTY, is_offline
 from commera.core import is_cod
 
 
-def check_buyer_standing(quotation, payment_mode: str) -> None:
+def check_buyer_standing(quotation, payment_mode: str, waiting: float = 0) -> None:
+	# //// Neoffice — `waiting`: the partner API's draft orders, which ERPNext's rule does not count.
 	if quotation.quotation_to != "Customer" or not quotation.party_name:
 		return
 	ask_if_frozen_or_disabled(quotation.party_name, quotation.company)
 	if not is_paid_later(payment_mode) or bypasses_credit_limit(quotation.party_name, quotation.company):
 		return
-	check_credit_limit(quotation.party_name, quotation.company, extra_amount=flt(quotation.base_grand_total))
+	check_credit_limit(
+		quotation.party_name, quotation.company, extra_amount=flt(quotation.base_grand_total) + flt(waiting)
+	)
 
 
 def ask_if_frozen_or_disabled(customer: str, company: str) -> None:

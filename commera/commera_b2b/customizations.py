@@ -23,6 +23,8 @@ from commera.commera_b2b.terms import ACCEPTED_FIELD, SETTING
 # The order a payment or a refund was booked for: once ERPNext detaches an entry, or for one transfer paying
 # several orders, its references no longer say.
 SALES_ORDER_FIELD = "commera_sales_order"
+# Set on an order the partner API received: the merchant tells it from the orders of the cart.
+VIA_API_FIELD = "commera_via_api"
 # The part of an entry a cancelled order was freed from: it stays that order's, ERPNext keeps no trace of it.
 FREED_AMOUNT_FIELD = "commera_freed_amount"
 
@@ -177,6 +179,17 @@ CUSTOM_FIELDS = {
 			"hidden": 1,
 			"insert_after": ACCEPTED_FIELD,
 		},
+	],
+	"Sales Order": [
+		{
+			"fieldname": VIA_API_FIELD,
+			"fieldtype": "Check",
+			"label": "Received By The Partner API",
+			"read_only": 1,
+			"no_copy": 1,
+			"in_standard_filter": 1,
+			"insert_after": "po_no",
+		}
 	],
 	"Quotation": [
 		{
