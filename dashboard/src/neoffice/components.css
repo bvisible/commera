@@ -618,22 +618,17 @@
 
 @container (max-width: 640px) {
   .neo-grid {
-    grid-template-columns: minmax(0, 1fr) auto;
-    row-gap: 6px;
+    grid-template-columns: minmax(0, 1fr);
+    row-gap: 8px;
   }
 
   .neo-lines__head {
     display: none;
   }
 
-  .neo-grid > .neo-cell--where {
-    grid-column: 1 / -1;
-    grid-row: auto;
-  }
-
+  /* The buttons and the switch pass under the text: beside it, a description broke one word a line. */
   .neo-grid > :last-child {
-    grid-column: 2;
-    grid-row: 1;
+    justify-content: flex-end;
   }
 
   /* No column heads here: each value says what it is, and a cell with nothing to say leaves. */
