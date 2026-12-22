@@ -375,17 +375,70 @@ class TestPreflightWarningsAndContents(StandInTestCase):
 
 
 class TestPreflightPayments(StandInTestCase):
-	def test_paypal_of_the_old_shop_is_named_to_replace(self):
-		for name, gateway in (("ZZ PayPal account", "PayPal ZZ"), ("ZZ Card account", "Stripe ZZ")):
+	def test_a_way_to_pay_commera_does_not_have_is_named_to_replace(self):
+		ways = (("ZZ Braintree account", "Braintree ZZ"), ("ZZ Card account", "Stripe ZZ"))
+		for name, gateway in ways:
 			values = {"doctype": "Payment Gateway Account", "name": name, "payment_gateway": gateway}
 			frappe.get_doc(values).db_insert()
 		webshop = frappe.get_doc("Webshop Settings")
-		for name in ("ZZ PayPal account", "ZZ Card account"):
+		webshop.set("payment_methods", [])
+		for name, _gateway in ways:
 			webshop.append("payment_methods", {"payment_gateway_account": name})
 		webshop.flags.ignore_links = True
 		webshop.save()
 
-		self.assertEqual(get_preflight_report()["payment_methods_not_carried"], ["PayPal ZZ"])
+		self.assertEqual(get_preflight_report()["payment_methods_not_carried"], ["Braintree ZZ"])
+
+	def test_paypal_comes_over_without_its_keys_and_the_report_says_so(self):
+		values = {
+			"doctype": "Payment Gateway Account",
+			"name": "ZZ PayPal account",
+			"payment_gateway": "PayPal ZZ",
+		}
+		frappe.get_doc(values).db_insert()
+		webshop = frappe.get_doc("Webshop Settings")
+		webshop.set("payment_methods", [])
+		webshop.append("payment_methods", {"payment_gateway_account": "ZZ PayPal account"})
+		webshop.flags.ignore_links = True
+		webshop.save()
+
+		report = get_preflight_report()
+
+		self.assertEqual(report["payment_methods_not_carried"], [])
+		self.assertEqual(report["payment_keys_to_enter"], ["paypal"])
+		self.assertIn("paypal", render_report(report))
+
+	def test_stripe_without_keys_is_named_and_with_keys_is_not(self):
+		for secret, expected in (("", ["stripe"]), ("sk_test_ZZ_preflight_value", [])):
+			frappe.db.delete("Stripe Settings")
+			values = {"doctype": "Stripe Settings", "gateway_name": "ZZ Preflight account"}
+			frappe.get_doc(
+				{**values, "publishable_key": "pk_test_ZZ_preflight_value", "secret_key": secret}
+			).insert(ignore_permissions=True, ignore_mandatory=True)
+			if not frappe.db.exists("Payment Gateway Account", "ZZ Stripe account"):
+				account = {
+					"doctype": "Payment Gateway Account",
+					"name": "ZZ Stripe account",
+					"payment_gateway": "Stripe ZZ",
+				}
+				frappe.get_doc(account).db_insert()
+			if not frappe.db.exists("Payment Gateway", "Stripe ZZ"):
+				frappe.get_doc(
+					{
+						"doctype": "Payment Gateway",
+						"name": "Stripe ZZ",
+						"gateway_settings": "Stripe Settings",
+						"gateway_controller": "ZZ Preflight account",
+					}
+				).db_insert()
+			webshop = frappe.get_doc("Webshop Settings")
+			webshop.set("payment_methods", [])
+			webshop.append("payment_methods", {"payment_gateway_account": "ZZ Stripe account"})
+			webshop.flags.ignore_links = True
+			webshop.save()
+
+			with self.subTest(secret=bool(secret)):
+				self.assertEqual(get_preflight_report()["payment_keys_to_enter"], expected)
 
 
 class TestPreflightIsReadOnly(StandInTestCase):

@@ -42,6 +42,7 @@ from commera.webshop_catalog import (
 	content,
 	coupons,
 	listing,
+	payment_methods,
 	preflight,
 	ranking,
 	shop_listing,  # //// Neoffice — see run_steps
@@ -50,10 +51,11 @@ from commera.webshop_catalog import (
 	website_items,
 )
 
-# //// Neoffice — "shipping": the shop's Shipping Rules become its delivery options.
+# //// Neoffice — "shipping": the shop's Shipping Rules become its delivery options; "payments": its ways to pay.
 STEPS = (
 	"settings",
 	"shipping",
+	"payments",
 	"products",
 	"categories",
 	"pages",
@@ -1647,6 +1649,8 @@ def undo_shipping(journal: dict) -> dict:
 
 
 RUNNERS["shipping"], UNDO["shipping"] = run_shipping, undo_shipping
+RUNNERS["payments"] = lambda journal, included, left_out: payment_methods.run_payments(journal)
+UNDO["payments"] = payment_methods.undo_payments
 
 
 def run_and_print():

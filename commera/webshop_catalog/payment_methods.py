@@ -1,0 +1,464 @@
+# //// Neoffice — added file (no upstream equivalent). The "payments" step of the webshop migration.
+"""The old shop's ways to pay become Commera's, each switched on with what the old shop set on it.
+Stripe's keys are copied on the server, never shown nor journaled; what cannot come over is named."""
+
+import frappe
+from frappe.utils.data import cint, cstr
+from frappe.utils.password import get_decrypted_password, remove_encrypted_password
+
+STEP = "payments"
+OLD_ROWS = "Webshop Payment Method"
+OLD_INVOICE = "WebshopSI Settings"
+OLD_STRIPE = "Stripe Settings"
+PROFILE_DOCTYPE = "Payment Gateway Profile"
+PROVIDER_CHANNELS = "Provider Channel Settings"
+# An old way to pay is found by how its row moves the money, then by its gateway's settings, then by its name.
+SETTLEMENTS = {"Transfer before shipping": "transfer_before_shipping", "On account": "on_account"}
+BY_SETTINGS = {
+	OLD_STRIPE: "stripe",
+	"PayPal Settings": "paypal",
+	"Wallee Settings": "wallee",
+	"Twint Bridge Settings": "twint",
+	"Twint Settings": "twint",
+	OLD_INVOICE: "on_account",
+}
+BY_WORD = {"stripe": "stripe", "paypal": "paypal", "payrexx": "payrexx", "wallee": "wallee", "twint": "twint"}
+ROW_FIELDS = (
+	"settlement",
+	"only_customer_group",
+	"payment_terms_template",
+	"mode_of_payment",
+	"restrict_payment_methods",
+)
+# A key says its mode in its first letters: a public key and a secret key must say the same one.
+PUBLIC_KEY_MODES = {"pk_live_": "Live", "pk_test_": "Test"}
+SECRET_KEY_MODES = {"sk_live_": "Live", "rk_live_": "Live", "sk_test_": "Test", "rk_test_": "Test"}
+# Each rule of a method, as it reads once taken away again.
+NO_RULE = {
+	"customer_groups": [],
+	"terms": "",
+	"minimum_age": 0,
+	"allowed_countries": [],
+	"installment_plans": [],
+}
+PLAN_COLUMNS = ("title", "payment_terms_template", "minimum_amount", "maximum_amount", "description")
+# What the old checkout said of a way to pay, which Commera words itself.
+DISPLAY_FIELDS = ("checkout_title", "checkout_description", "logo")
+# What an old row can set on a method that has the field.
+FIELD_ROWS = ("payment_terms_template", "mode_of_payment")
+
+
+def get_old_rows() -> list[dict]:
+	"""The old shop's ways to pay in its order, each with the gateway behind it: names and flags, never a key."""
+	if not frappe.db.exists("DocType", OLD_ROWS):
+		return []
+	meta = frappe.get_meta(OLD_ROWS)
+	fields = ["payment_gateway_account", *(name for name in ROW_FIELDS if meta.has_field(name))]
+	rows = frappe.get_all(
+		OLD_ROWS,
+		filters={"parenttype": "Webshop Settings"},
+		fields=fields,
+		order_by="idx",
+		limit_page_length=0,
+	)
+	# A transfer or an invoice moves the money without a gateway: its row may name no account.
+	return [
+		{**row, **get_gateway(row.payment_gateway_account)}
+		for row in rows
+		if row.payment_gateway_account or row.get("settlement") in SETTLEMENTS
+	]
+
+
+def get_gateway(account: str | None) -> dict:
+	name = account and frappe.db.get_value("Payment Gateway Account", account, "payment_gateway")
+	gateway = {
+		"gateway": name or account or "",
+		"account": account or "",
+		"settings": None,
+		"controller": None,
+	}
+	if not (name and frappe.db.exists("DocType", "Payment Gateway")):
+		return gateway
+	meta = frappe.get_meta("Payment Gateway")
+	if fields := [field for field in ("gateway_settings", "gateway_controller") if meta.has_field(field)]:
+		found = frappe.db.get_value("Payment Gateway", gateway["gateway"], fields, as_dict=True) or {}
+		gateway["settings"], gateway["controller"] = (
+			found.get("gateway_settings"),
+			found.get("gateway_controller"),
+		)
+	return gateway
+
+
+def get_method(row: dict) -> str | None:
+	"""The Commera method (its slug) the row becomes, or None where Commera has no such way to pay."""
+	if method := SETTLEMENTS.get(row.get("settlement")):
+		return method
+	if method := BY_SETTINGS.get(row["settings"]):
+		return method
+	if row["settings"] == PROVIDER_CHANNELS and row["controller"]:
+		if method := BY_WORD.get(cstr(row["controller"]).split("-")[0].lower()):
+			return method
+	return BY_WORD.get(cstr(row["gateway"]).replace("-", " ").split(" ")[0].lower())
+
+
+def name_of(row: dict) -> str:
+	return row["gateway"] or row["account"] or cstr(row.get("settlement"))
+
+
+def get_unmatched() -> list[str]:
+	"""The old gateways Commera has no equivalent of."""
+	return sorted({name_of(row) for row in get_old_rows() if get_method(row) is None})
+
+
+def get_key_mode(public: str, secret: str) -> str | None:
+	"""Live or Test, when both keys say the same; None for keys of two modes or of no known kind."""
+	public_mode = next((mode for start, mode in PUBLIC_KEY_MODES.items() if public.startswith(start)), None)
+	secret_mode = next((mode for start, mode in SECRET_KEY_MODES.items() if secret.startswith(start)), None)
+	return public_mode if public_mode and public_mode == secret_mode else None
+
+
+def read_old_stripe(rows: list[dict]) -> tuple[tuple[str, str] | None, str | None]:
+	"""The old shop's public and secret keys, or why they cannot be taken: the account is not the one named."""
+	if not frappe.db.exists("DocType", OLD_STRIPE):
+		return None, None
+	named = list(
+		dict.fromkeys(
+			row["controller"] for row in rows if row["settings"] == OLD_STRIPE and row["controller"]
+		)
+	)
+	if named:
+		found = [name for name in named if frappe.db.exists(OLD_STRIPE, name)]
+		if len(found) < len(named):
+			return None, "controller_missing"
+		if len(found) > 1:
+			return None, "several_accounts"
+		name = found[0]
+	elif len(only := frappe.get_all(OLD_STRIPE, pluck="name")) == 1:
+		name = only[0]
+	else:
+		return None, None
+	public = cstr(frappe.db.get_value(OLD_STRIPE, name, "publishable_key")).strip()
+	secret = cstr(get_decrypted_password(OLD_STRIPE, name, "secret_key", raise_exception=False)).strip()
+	if not (public and secret):
+		return None, None
+	return ((public, secret), None) if get_key_mode(public, secret) else (None, "keys_mismatch")
+
+
+def get_old_stripe_keys(rows: list[dict]) -> tuple[str, str] | None:
+	return read_old_stripe(rows)[0]
+
+
+def get_keys_to_enter() -> list[str]:
+	"""The ways to pay that come over without their keys: the merchant types them in Commera."""
+	grouped = group_by_method(get_old_rows())
+	names = ["paypal"] if "paypal" in grouped else []
+	if "stripe" in grouped and not get_old_stripe_keys(grouped["stripe"]):
+		names.append("stripe")
+	return names
+
+
+def group_by_method(rows: list[dict]) -> dict[str, list[dict]]:
+	"""The rows of each method, those that say how the money moves first."""
+	grouped: dict[str, list[dict]] = {}
+	for row in sorted(rows, key=lambda row: row.get("settlement") not in SETTLEMENTS):
+		if method := get_method(row):
+			grouped.setdefault(method, []).append(row)
+	return grouped
+
+
+def get_invoice_rules() -> tuple[dict, list[str]]:
+	"""What the old pay-on-invoice settings ask (terms, age, countries, plans), and what has no place in Commera."""
+	if not frappe.db.exists("DocType", OLD_INVOICE):
+		return {}, []
+	values, rules, unmatched = frappe.db.get_singles_dict(OLD_INVOICE), {}, []
+	if cint(values.get("display_specific_conditions")) and values.get("terms_and_conditions"):
+		rules["terms"] = values["terms_and_conditions"]
+	if cint(values.get("age_control")) and cint(values.get("min_age")):
+		rules["minimum_age"] = cint(values["min_age"])
+	meta = frappe.get_meta(OLD_INVOICE)
+	for key, fieldname, columns in (
+		("allowed_countries", "restricted_countries", ("country",)),
+		("installment_plans", "installment_plans", (*PLAN_COLUMNS, "fee_percentage")),
+	):
+		filters = {"parent": OLD_INVOICE, "parenttype": OLD_INVOICE}
+		rows = frappe.get_all(
+			meta.get_field(fieldname).options, filters=filters, fields=list(columns), order_by="idx"
+		)
+		if key == "allowed_countries" and rows:
+			rules[key] = [row.country for row in rows]
+		elif rows:
+			rules[key] = [{**row, "fee_percent": row.get("fee_percentage")} for row in rows]
+	if cstr(values.get("introduction_text")).strip():
+		unmatched.append("invoice_introduction_text")
+	return rules, unmatched
+
+
+def get_row_rules(rows: list[dict]) -> tuple[dict, dict]:
+	"""The rules and the plain fields the old rows of a method give."""
+	groups = [row.get("only_customer_group") for row in rows]
+	# A row for everybody opens the method to everybody, whatever the other rows say.
+	rules = {"customer_groups": list(dict.fromkeys(groups))} if groups and all(groups) else {}
+	fields = {}
+	for fieldname in FIELD_ROWS:
+		if value := next((row[fieldname] for row in rows if row.get(fieldname)), None):
+			fields[fieldname] = value
+	return rules, fields
+
+
+def name_it(report: dict, key: str, name: str, code: str):
+	report[key].setdefault(name, [])
+	if code not in report[key][name]:
+		report[key][name].append(code)
+
+
+def get_display_fields() -> list[str]:
+	meta = frappe.get_meta("Payment Gateway Account")
+	return [fieldname for fieldname in DISPLAY_FIELDS if meta.has_field(fieldname)]
+
+
+def add_outcome(report: dict, method: str, outcome: dict):
+	for key, value in outcome.items():
+		if key in ("carried", "to_enter"):
+			report[key][method] = value
+		elif key == "kept":
+			report["kept"].append(method)
+		else:
+			name_it(report, "not_carried", f"{method}:{key}", value)
+
+
+def run_payments(journal: dict) -> dict:
+	"""Turn on each way to pay the old shop offered and carry what it set; name what cannot come over."""
+	state = journal.setdefault(STEP, {})
+	carried, kept = state.setdefault("carried", {}), state.setdefault("kept", [])
+	report = {"carried": {}, "kept": [], "to_enter": {}, "not_carried": {}}
+	rows, display = get_old_rows(), get_display_fields()
+	for row in rows:
+		if not get_method(row):
+			name_it(report, "not_carried", name_of(row), "no_equivalent")
+		if cstr(row.get("restrict_payment_methods")).strip():
+			name_it(report, "not_carried", row["account"] or name_of(row), "tile_restriction")
+		if row["account"] and any(
+			frappe.db.get_value("Payment Gateway Account", row["account"], field) for field in display
+		):
+			name_it(report, "not_carried", row["account"], "checkout_display")
+	for method, method_rows in group_by_method(rows).items():
+		if method in kept:
+			report["kept"].append(method)
+		elif method in carried:
+			# Done by an earlier run: what it said of the method is said again, the method is not touched.
+			add_outcome(report, method, carried[method].get("named", {}))
+		else:
+			outcome = carry(method, method_rows, carried)
+			if outcome.get("kept"):
+				kept.append(method)
+			add_outcome(report, method, outcome)
+	state["named"] = {key: report[key] for key in ("to_enter", "not_carried")}
+	return report
+
+
+def carry(method: str, rows: list[dict], carried: dict) -> dict:
+	"""One method: its keys, plain fields and rules, then its switch. A failure leaves the method as it was."""
+	from commera.api.admin.payments import get_payment_integration
+	from commera.commera_payment_gateways.connectors import clear_available_payment_modes
+
+	try:
+		integration = get_payment_integration(method)
+	except frappe.ValidationError:
+		return {"not_offered": "no_equivalent"}
+	doctype, label = integration["settings_doctype"], integration["label"]
+	if cint(frappe.db.get_value(PROFILE_DOCTYPE, label, "enabled")):
+		return {"kept": True}
+	frappe.db.savepoint(f"payments_{method}")
+	try:
+		undo = {
+			"doctype": doctype,
+			"label": label,
+			"on": False,
+			"fields": {},
+			"written": {},
+			"keys": False,
+			"rules": [],
+			"rule_values": {},
+			"named": {},
+		}
+		named, on = carry_settings(method, rows, doctype, undo)
+		undo["on"] = on
+		if on:
+			turn_on(integration)
+		undo["named"] = named
+		carried[method] = undo
+		return {**named, "carried": {"on": on, "rules": undo["rules"], "keys": undo["keys"]}}
+	except Exception as error:
+		frappe.db.rollback(save_point=f"payments_{method}")
+		frappe.clear_document_cache(doctype, doctype)
+		clear_available_payment_modes()
+		return {"failed": describe_error(method, error)}
+
+
+def describe_error(method: str, error: Exception) -> str:
+	"""Why a method failed. Stripe's is never more than the kind of error: a key could be in its words."""
+	if method == "stripe":
+		return type(error).__name__
+	return f"{type(error).__name__}: {cstr(error)[:160]}"
+
+
+def decide_keys(method: str, rows: list[dict], settings) -> tuple[tuple[str, str] | None, bool, dict]:
+	"""The keys to copy, whether the method goes on, and what is said of its keys.
+
+	Stripe goes on only with the keys of the old account, whether copied or already typed in Commera.
+	"""
+	if method == "paypal":
+		return None, False, {}
+	if method != "stripe":
+		return None, True, {}
+	keys, problem = read_old_stripe(rows)
+	mine = (
+		cstr(settings.get("public_key")).strip(),
+		cstr(settings.get_password("private_key", raise_exception=False)).strip(),
+	)
+	if problem:
+		return None, False, {"old_keys": problem}
+	if not keys:
+		return None, False, ({"old_keys": "commera_keys_unchecked"} if any(mine) else {})
+	if not any(mine):
+		return keys, True, {}
+	if mine == keys:
+		return None, True, {}
+	return None, False, {"old_keys": "commera_keys_differ"}
+
+
+def carry_settings(method: str, rows: list[dict], doctype: str, undo: dict) -> tuple[dict, bool]:
+	"""Write what the rows say on the method's settings, where those are still empty; say whether it can go on."""
+	rules, fields = get_row_rules(rows)
+	named = {}
+	if method == "on_account":
+		if any(row["settings"] == OLD_INVOICE for row in rows):
+			invoice_rules, unmatched = get_invoice_rules()
+			rules.update(invoice_rules)
+			named.update({name: "no_equivalent" for name in unmatched})
+		if not rules.get("customer_groups"):
+			named["audience"] = "resellers_only"
+	if method == "transfer_before_shipping":
+		fields = keep_qr_mode(fields, named)
+	settings = frappe.get_doc(doctype)
+	settings.flags.ignore_permissions = True
+	keys, on, key_words = decide_keys(method, rows, settings)
+	named.update(key_words)
+	settings.flags.ignore_mandatory = not on
+	old_mode = settings.get("mode_of_payment")
+	for fieldname, value in fields.items():
+		if not settings.meta.has_field(fieldname):
+			named[fieldname] = "no_equivalent"
+		elif not settings.get(fieldname):
+			undo["fields"][fieldname] = settings.get(fieldname)
+			undo["written"][fieldname] = value
+			settings.set(fieldname, value)
+	if keys:
+		mode = get_key_mode(*keys)
+		undo["fields"]["mode"], undo["written"]["mode"] = settings.get("mode"), mode
+		settings.set("public_key", keys[0])
+		settings.set("private_key", keys[1])
+		settings.set("mode", mode)
+		undo["keys"], undo["public_key"] = True, keys[0]
+	if on and settings.meta.has_field("enabled"):
+		settings.set("enabled", 1)
+	if undo["fields"] or on:
+		settings.save()
+		# The transfer picks its only mode of payment itself when saved: that choice is undone too.
+		new_mode = settings.get("mode_of_payment")
+		if new_mode != old_mode and "mode_of_payment" not in undo["fields"]:
+			undo["fields"]["mode_of_payment"], undo["written"]["mode_of_payment"] = old_mode, new_mode
+	frappe.clear_document_cache(doctype, doctype)
+	named.update(write_rules(doctype, rules, undo))
+	if method == "paypal" or (not on and not (keys or have_keys(settings))):
+		named["to_enter"] = ["api_keys"]
+	elif on and method == "stripe":
+		named["to_enter"] = ["webhook_secret"]
+	return named, on
+
+
+def have_keys(settings) -> bool:
+	"""The merchant has already typed both keys of the method in Commera."""
+	return bool(
+		cstr(settings.get("public_key")).strip()
+		and settings.get_password("private_key", raise_exception=False)
+	)
+
+
+def keep_qr_mode(fields: dict, named: dict) -> dict:
+	"""The transfer draws its QR bill with a mode of payment that has an IBAN and an account of the company."""
+	from commera.commera_b2b import offline
+	from commera.onboarding import get_default_company
+
+	mode = fields.get("mode_of_payment")
+	if mode and mode not in offline.get_qr_modes(get_default_company()):
+		named["mode_of_payment"] = "not_a_qr_mode"
+		return {key: value for key, value in fields.items() if key != "mode_of_payment"}
+	return fields
+
+
+def write_rules(doctype: str, rules: dict, undo: dict) -> dict:
+	"""Each rule on its own, only where the method has none: a rule Commera refuses does not stop the others."""
+	from commera.commera_b2b.method_rules import read_method_rules, write_method_rules
+
+	current, named = read_method_rules(doctype), {}
+	for key, value in rules.items():
+		if not value or current.get(key):
+			continue
+		frappe.db.savepoint("payments_rule")
+		try:
+			write_method_rules(doctype, {key: value})
+			undo["rules"].append(key)
+		except frappe.ValidationError as error:
+			frappe.db.rollback(save_point="payments_rule")
+			named[key] = f"refused: {cstr(error)[:160]}"
+	frappe.clear_document_cache(doctype, doctype)
+	# What was written, as it reads: a rule the merchant changed since is not taken away again.
+	written = read_method_rules(doctype)
+	undo["rule_values"] = {key: written.get(key) for key in undo["rules"]}
+	return named
+
+
+def turn_on(integration: dict):
+	"""What the dashboard does when a method is switched on, minus the call to the provider that tries the keys."""
+	from commera.api.admin.integrations import save_profile
+
+	save_profile(integration, 1)
+	if on_enable := integration.get("on_enable"):
+		on_enable(integration)
+
+
+def undo_payments(journal: dict) -> dict:
+	"""Put every carried method back as it was: its switch, its keys, its fields and its rules.
+
+	What the merchant changed since is left as it is: a method he switched on, a rule or a field he rewrote."""
+	from commera.api.admin.integrations import save_profile
+	from commera.commera_b2b.method_rules import read_method_rules, write_method_rules
+
+	undone = []
+	for method, undo in reversed(list(journal.get(STEP, {}).get("carried", {}).items())):
+		doctype = undo["doctype"]
+		profile = {
+			"profile_doctype": PROFILE_DOCTYPE,
+			"label": undo["label"],
+			"profile_settings_fieldname": "gateway_settings",
+			"settings_doctype": doctype,
+		}
+		if undo.get("on", True):
+			save_profile(profile, 0)
+		now = read_method_rules(doctype)
+		for key in undo["rules"]:
+			if key in undo.get("rule_values", {}) and now.get(key) != undo["rule_values"][key]:
+				continue
+			write_method_rules(doctype, {key: NO_RULE[key]})
+		if undo["keys"] and frappe.db.get_single_value(doctype, "public_key") == undo.get("public_key"):
+			remove_encrypted_password(doctype, doctype, "private_key")
+			frappe.db.set_single_value(doctype, "public_key", None)
+		for fieldname, old in undo["fields"].items():
+			written = undo.get("written", {})
+			if fieldname in written and frappe.db.get_single_value(doctype, fieldname) != written[fieldname]:
+				continue
+			frappe.db.set_single_value(doctype, fieldname, old)
+		frappe.clear_document_cache(doctype, doctype)
+		undone.append(method)
+	return {"undone": undone}

@@ -5,8 +5,16 @@ is left alone (a real webshop), and only the stand-ins made here are dropped aga
 import frappe
 
 MODULE = "Commera Ecommerce"
-AUTONAMES = {"Item Collection": "field:collection_name", "Wishlist": "field:user"}
-NAMING_RULES = {"Item Collection": "By fieldname", "Wishlist": "By fieldname"}
+AUTONAMES = {
+	"Item Collection": "field:collection_name",
+	"Wishlist": "field:user",
+	"Stripe Settings": "field:gateway_name",
+}
+NAMING_RULES = {
+	"Item Collection": "By fieldname",
+	"Wishlist": "By fieldname",
+	"Stripe Settings": "By fieldname",
+}
 
 # name -> (is_child, is_single, fields). Children come before their parents.
 STAND_INS = {
@@ -88,7 +96,51 @@ STAND_INS = {
 	"Webshop Payment Method": (
 		True,
 		False,
-		[("payment_gateway_account", "Link", "Payment Gateway Account")],
+		[
+			("payment_gateway_account", "Link", "Payment Gateway Account"),
+			("only_customer_group", "Link", "Customer Group"),
+			("settlement", "Select", "Online\nTransfer before shipping\nOn account"),
+			("payment_terms_template", "Link", "Payment Terms Template"),
+			("mode_of_payment", "Link", "Mode of Payment"),
+			("restrict_payment_methods", "Data", None),
+		],
+	),
+	# The ways to pay the old shop knew: its gateways, the Stripe account and the pay-on-invoice settings.
+	"Payment Gateway": (
+		False,
+		False,
+		[("gateway_settings", "Data", None), ("gateway_controller", "Data", None)],
+	),
+	"Stripe Settings": (
+		False,
+		False,
+		[("gateway_name", "Data", None), ("publishable_key", "Data", None), ("secret_key", "Password", None)],
+	),
+	"WebshopSI Invoice Installments": (
+		True,
+		False,
+		[
+			("title", "Data", None),
+			("payment_terms_template", "Link", "Payment Terms Template"),
+			("minimum_amount", "Currency", None),
+			("maximum_amount", "Currency", None),
+			("fee_percentage", "Percent", None),
+			("description", "Small Text", None),
+		],
+	),
+	"WebshopSI Country": (True, False, [("country", "Link", "Country")]),
+	"WebshopSI Settings": (
+		False,
+		True,
+		[
+			("installment_plans", "Table", "WebshopSI Invoice Installments"),
+			("restricted_countries", "Table", "WebshopSI Country"),
+			("display_specific_conditions", "Check", None),
+			("terms_and_conditions", "Link", "Terms and Conditions"),
+			("introduction_text", "Small Text", None),
+			("age_control", "Check", None),
+			("min_age", "Int", None),
+		],
 	),
 	"Webshop Settings": (
 		False,

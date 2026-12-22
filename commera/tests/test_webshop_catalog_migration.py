@@ -18,7 +18,7 @@ from commera.commera_ecommerce.doctype.commera_menu.commera_menu import delete_s
 from commera.tests import webshop_stand_ins
 from commera.tests.test_loyalty_points import ensure_program  # //// Neoffice
 from commera.tests.test_webshop_preflight import PreflightTestCase
-from commera.webshop_catalog import migration
+from commera.webshop_catalog import migration, payment_methods
 from commera.webshop_catalog.fields import install_fields
 
 EMPTY_EDITOR = '<div class="ql-editor read-mode"><p><br></p></div>'
@@ -65,6 +65,10 @@ class MigrationCase(PreflightTestCase):
 		installed = patch("commera.listed_addresses.is_webshop_installed", return_value=True)
 		installed.start()
 		self.addCleanup(installed.stop)
+		# The payments step has its own tests: here it must not carry the old payment rows a site really has.
+		no_payments = patch.object(payment_methods, "get_old_rows", return_value=[])
+		no_payments.start()
+		self.addCleanup(no_payments.stop)
 		frappe.local.lang = "en"
 		self.template, self.variants = self.make_template()
 		self.plain = self.make_priced_plain_item()
