@@ -460,7 +460,7 @@ def recovery_parameters(row: dict) -> tuple[int, str, bool]:
 	standard = len(steps) == 2 and steps[0].get("kind") == "wait" and steps[1].get("operation") == RECOVERY
 	if not standard:
 		return DEFAULT_DELAY_HOURS, AUDIENCE_SUBSCRIBERS, True
-	config = json.loads(steps[1].get("configJson") or "{}")
+	config = frappe.parse_json(steps[1].get("configJson") or "{}")
 	return cint(steps[0].get("durationMinutes")) // 60, config.get("audience") or AUDIENCE_SUBSCRIBERS, False
 
 
