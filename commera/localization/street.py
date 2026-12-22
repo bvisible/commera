@@ -14,6 +14,19 @@ SWISS_POSTCODE = re.compile(r"\d{4}")
 ITALY = "Italy"
 # Where the postal code is written before the town. Every other country keeps upstream's "City, State PIN".
 POSTCODE_FIRST = (SWITZERLAND, "Liechtenstein", "France", "Germany", "Austria", ITALY)
+# Where the house number is written before the street, "12 rue des Granges". It ends the line everywhere else.
+NUMBER_FIRST = (
+	"France",
+	"Monaco",
+	"Luxembourg",
+	"United Kingdom",
+	"Ireland",
+	"United States",
+	"Canada",
+	"Australia",
+	"New Zealand",
+	"India",
+)
 
 
 def has_house_number_field() -> bool:
@@ -30,10 +43,13 @@ def house_number_fields() -> tuple[str, ...]:
 	return (HOUSE_NUMBER_FIELD,) if keeps_house_number() else ()
 
 
-def compose_street_line(street: str | None, number: str | None) -> str:
+def compose_street_line(street: str | None, number: str | None, country: str | None = None) -> str:
+	"""The street and its number on one line, in the order of `country`; a number already there is not repeated."""
 	street, number = cstr(street).strip(), cstr(number).strip()
 	if not number or street.endswith(f" {number}") or street == number:
 		return street
+	if country in NUMBER_FIRST:
+		return street if street.startswith(f"{number} ") else f"{number} {street}".strip()
 	return f"{street} {number}".strip()
 
 
@@ -43,7 +59,7 @@ def get_street_line(address) -> str:
 	line = cstr(address.get("address_line1"))
 	if not keeps_house_number():
 		return line
-	return compose_street_line(line, address.get(HOUSE_NUMBER_FIELD))
+	return compose_street_line(line, address.get(HOUSE_NUMBER_FIELD), address.get("country"))
 
 
 def get_address_lines(address, keep_country: bool = False) -> list[str]:
@@ -104,7 +120,7 @@ def get_house_number_values(address: dict, current_line: str | None = None) -> d
 	if has_house_number_field():
 		return {HOUSE_NUMBER_FIELD: number}
 	line = address["address_line1"] if "address_line1" in address else current_line
-	return {"address_line1": compose_street_line(line, number)}
+	return {"address_line1": compose_street_line(line, number, address.get("country"))}
 
 
 def validate_postcode(values: dict, current=None) -> dict:

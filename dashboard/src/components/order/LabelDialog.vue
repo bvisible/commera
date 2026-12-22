@@ -210,7 +210,9 @@ function buildPrintableLabelHtml() {
           <div class="min-w-0">
             <p class="text-xs text-ink-gray-5">{{ __('Ship from') }}</p>
             <p class="text-xs">{{ order.company_name }}</p>
-            <p v-for="(line, index) in shipFromLines.slice(0, 2)" :key="index" class="text-xs text-ink-gray-6">
+            <!-- //// Neoffice — every line, as the printed label: upstream's preview stops at two, which hid the
+                 sender's country on a parcel sent abroad, and the town of an address with a second line. -->
+            <p v-for="(line, index) in shipFromLines" :key="index" class="text-xs text-ink-gray-6">
               {{ line }}
             </p>
           </div>

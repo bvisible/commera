@@ -626,6 +626,42 @@ test('both To ship and Packing cards allow splitting two fractional lines totali
   pkg.unmount()
 })
 
+// //// Neoffice — the preview is the label that gets printed: upstream's stopped at the sender's second line.
+test('LabelDialog previews every line of the sender, its country included', () => {
+  const LabelDialog = loadComponent('components/order/LabelDialog', {
+    Vue: testVue,
+    code128: () => ({ bars: [], width: 10 }),
+    Button: ButtonStub,
+    Dialog: { render() { return Vue.h('dialog', {}, [this.$slots.default?.(), this.$slots.actions?.()]) } },
+    TabButtons: { render: () => Vue.h('tabs') },
+    moneyIn: (v) => String(v),
+    __: __,
+    packageCodAmount: () => ({ amount: 0, split: false }),
+    shortOrderName: (v) => v,
+    sumLinesUnits,
+    unitsLabel,
+  })
+  const view = mount({
+    render: () =>
+      Vue.h(LabelDialog, {
+        open: true,
+        order: {
+          name: 'ORD-001',
+          customer: 'Test',
+          is_cod: false,
+          company_address: 'Rue du Midi 10\nCase postale 12\n1003 Lausanne\nSuisse',
+          shipping_address: '12 rue des Granges\n25000 Besançon\nFrance',
+        },
+        pkg: { id: 'DN-1', no: 1, status: 'in_progress', revision: 'rev', lines: [] },
+      }),
+  })
+  const shown = collect(view.root, (node) => node.type === 'p').map((node) => String(node.text).trim())
+  for (const line of ['Rue du Midi 10', 'Case postale 12', '1003 Lausanne', 'Suisse', '25000 Besançon', 'France']) {
+    assert.ok(shown.includes(line), `${line} is missing from ${shown.join(' | ')}`)
+  }
+  view.unmount()
+})
+
 test('LabelDialog blocks printing a carrier label whose booked COD amount no longer matches due amount', () => {
   const opened = []
   const prevWindow = globalThis.window

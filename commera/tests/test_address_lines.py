@@ -16,6 +16,8 @@ from commera.orders.packages import (
 	get_company_ship_from_address,
 	get_shipping_address,
 )
+from commera.plugin_events import SHIPPING_ADDRESS_FIELDS
+from commera.plugin_events import get_shipping_address as read_order_address
 from commera.sdk import account
 from commera.shop_themes.theme_resolver import get_theme_environment
 from commera.tests.test_swiss_address import ensure_house_number_field
@@ -107,6 +109,30 @@ class TestAddressLines(AddressLinesCase):
 					self.lines(BENGALURU),
 					["No. 14, 3rd Cross", "Near CMH Hospital", "Bengaluru, Karnataka 560038", "India"],
 				)
+
+	def test_the_house_number_stands_where_the_country_writes_it(self):
+		# The site keeps the number apart, whatever the country: "12 rue des Granges" is stored in two fields.
+		kept = {"address_line1": "rue des Granges", "custom_house_number": "12", "city": "Besançon"}
+		for country in ("France", "India", "United Kingdom"):
+			with self.subTest(country=country):
+				self.assertEqual(self.lines(kept, country=country)[0], "12 rue des Granges")
+				self.assertEqual(
+					self.lines(kept, country=country, address_line1="12 rue des Granges")[0],
+					"12 rue des Granges",
+				)
+		for country in ("Switzerland", "Germany", "Italy", "Spain", ""):
+			with self.subTest(country=country):
+				self.assertEqual(self.lines(kept, country=country)[0], "rue des Granges 12")
+		self.assertEqual(self.lines(kept, country="France", address_line1="")[0], "12")
+
+	def test_an_order_sent_to_france_reads_the_same_street_in_its_e_mails(self):
+		empty = {f"address_{field}": None for field in SHIPPING_ADDRESS_FIELDS}
+		row = frappe._dict(empty, address_name="ZZ", address_address_line1="rue des Granges")
+		row.address_custom_house_number = "12"
+		for country, line in (("France", "12 rue des Granges"), ("Switzerland", "rue des Granges 12")):
+			with self.subTest(country=country):
+				row.address_country = country
+				self.assertEqual(read_order_address(row)["address_line1"], line)
 
 	def test_a_missing_part_leaves_no_gap(self):
 		self.assertEqual(self.lines({"city": "Lausanne", "country": "Switzerland"}), ["Lausanne"])

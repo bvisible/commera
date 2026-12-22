@@ -172,7 +172,9 @@ def get_shipping_address(row) -> dict | None:
 	# address key); the line alone is the street where the site keeps the number in its own field.
 	if street.keeps_house_number():
 		address["address_line1"] = street.compose_street_line(
-			address["address_line1"], row.get(f"address_{street.HOUSE_NUMBER_FIELD}")
+			address["address_line1"],
+			row.get(f"address_{street.HOUSE_NUMBER_FIELD}"),
+			address["country"],  # //// Neoffice — the number comes first where the country writes it so
 		)
 	return address
 
