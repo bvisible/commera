@@ -212,11 +212,12 @@ async function postComment({ body }) {
       class="mt-4 overflow-hidden rounded-5 border border-outline-gray-2"
       :class="draft ? '' : '[&:not(:focus-within)_.composer-body>:first-child]:pb-2 [&:not(:focus-within)_.composer-body>:first-child]:pt-2.5 [&:not(:focus-within)_.mt-auto>.border-t]:hidden'"
     >
+      <!-- //// Neoffice — the button says what it does: « Comment » alone is translated as the noun -->
       <CommentComposer
         ref="composer"
         v-model="draft"
         :placeholder="placeholder"
-        :submit-label="__('Comment')"
+        :submit-label="__('Add a comment')"
         :submitting="posting"
         :toolbar="[]"
         @submit="postComment"

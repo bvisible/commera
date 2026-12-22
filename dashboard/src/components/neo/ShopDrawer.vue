@@ -88,12 +88,18 @@ async function beforeClose() {
   if (!detail.value) return true
   const kept = (await saveTyped('title')) && (await saveTyped('domain')) && (await saveMessage())
   if (kept) return true
-  return askConfirm({
+  const leaves = await askConfirm({
     title: __('Discard changes?'),
     message: __('The name or the domain you typed is not saved.'),
     confirmLabel: __('Discard'),
     cancelLabel: __('Cancel'),
   })
+  // The window is kept for the next opening: it must not bring back what was given up.
+  if (leaves) {
+    Object.assign(typed, { title: detail.value.title, domain: detail.value.domain, message: detail.value.maintenance.message })
+    for (const field of ['title', 'domain', 'state']) errors[field] = ''
+  }
+  return leaves
 }
 
 async function checkDomain(isAsked = true) {

@@ -48,7 +48,11 @@ export const SHARED_WORDS = {
     ['label: "Not Set"', "get label() { return __('Not Set', null, 'A filter value') }"],
   ],
   '/components/Select/Select.vue': [SELECT_OPTION, ["emptyText: 'No options',", "emptyText: () => globalThis.__('No options'),"]],
-  '/components/Combobox/Combobox.vue': [SELECT_OPTION],
+  '/components/Combobox/Combobox.vue': [
+    SELECT_OPTION,
+    // Without a name of its own, reka-ui's arrow says « Show popup » to a screen reader.
+    ['<ComboboxTrigger\n', `<ComboboxTrigger :aria-label="__('Select option')"\n`],
+  ],
   '/components/MultiSelect/MultiSelect.vue': [SELECT_OPTION],
 }
 

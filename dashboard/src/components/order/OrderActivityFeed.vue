@@ -213,9 +213,10 @@ const commentMenu = (event) => [
           <p class="text-xs text-ink-gray-5">{{ __('Ctrl + Enter to post') }}</p>
           <div class="flex gap-2">
             <Button v-if="draft" variant="ghost" :label="__('Discard')" @click="draft = ''" />
+            <!-- //// Neoffice — the button says what it does: « Comment » alone is translated as the noun -->
             <Button
               variant="subtle"
-              :label="__('Comment')"
+              :label="__('Add a comment')"
               :loading="posting"
               :disabled="!draft.trim()"
               @click="postComment"
