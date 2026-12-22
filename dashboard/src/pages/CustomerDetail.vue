@@ -18,6 +18,8 @@ import RecordActivity from '../components/RecordActivity.vue'
 import CustomerContact from '../components/customer/CustomerContact.vue'
 import CustomerPanel from '../components/customer/CustomerPanel.vue'
 import CustomerB2BCard from '../components/customer/CustomerB2BCard.vue'
+//// Neoffice — the customer's access to the partner API, beside their wholesale card.
+import CustomerApiCard from '../components/customer/CustomerApiCard.vue'
 import { chartMonths, firstNameOf, lifecycleOf, orderCountNote } from '../components/customer/customerView'
 import OrderPaymentStatus from '../components/order/OrderPaymentStatus.vue'
 import { useAdminRead } from '../data/api'
@@ -399,6 +401,9 @@ const unitCount = (value) => (value === 1 ? __('1 unit') : __('{0} units', [coun
               :customer-id="customer.id"
               @changed="customerRequest.reload()"
             />
+
+            <!-- //// Neoffice — the customer's access to the partner API (design boards 08 to 10) -->
+            <CustomerApiCard :key="customer.id" :customer-id="customer.id" :customer-name="customer.name" />
 
             <div v-if="cards.length && !hasRail" class="space-y-6">
               <PluginSlot :entries="cards" :record="record" frame="stack" @reload="reloadPlugins" />

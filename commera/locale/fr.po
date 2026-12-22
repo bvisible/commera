@@ -27027,88 +27027,19 @@ msgstr "Cartes, TWINT et autres moyens de paiement via votre compte Payrexx."
 msgid "Cards, TWINT and other methods through your Wallee account."
 msgstr "Cartes, TWINT et autres moyens de paiement via votre compte Wallee."
 
-#: dashboard/src/components/settings/IntegrationCard.vue:42
-msgid "Configure"
-msgstr "Configurer"
-
-#: dashboard/src/components/settings/NeoDeliverySettings.vue:135
-#, python-brace-format
-msgid "Configure {0}"
-msgstr "Configurer {0}"
-
 #: dashboard/src/data/home.js:20
 msgid "Connect an online payment method, or offer bank transfer."
 msgstr "Connectez un moyen de paiement en ligne, ou proposez le virement bancaire."
-
-#: dashboard/src/components/discounts/ConditionsSections.vue:74
-#: dashboard/src/components/discounts/ConditionsSections.vue:81
-msgid "Customer groups"
-msgstr "Groupes de clients"
-
-#: dashboard/src/components/discounts/ConditionsSections.vue:71
-#: dashboard/src/ia/navItems.js:27 dashboard/tests/unit/translation.test.js:17
-msgid "Customers"
-msgstr "Clients"
 
 #: dashboard/src/components/neo/NeoPaymentDrawer.vue:219
 #, python-brace-format
 msgid "Date of birth (from {0})"
 msgstr "Date de naissance (à partir de {0})"
 
-#. Label of a Table field in DocType 'Commera Event'
-#: commera/commera_ecommerce/doctype/commera_event/commera_event.json:69
-msgid "Deliveries"
-msgstr "Livraisons"
-
-#: commera/api/admin/discounts.py:544 commera/notifications.py:715
-#: commera/public/commera/assets/DiscountDetail-CN3b2ijn.js:3
-#: commera/templates/print/packing_slip.html:20
-#: commera/themes/commera_standard/pages/cart/checkout.html:94
-#: dashboard/src/components/discounts/DiscountTestCart.vue:191
-#: dashboard/src/components/discounts/ShippingSection.vue:17
-msgid "Delivery"
-msgstr "Livraison"
-
-#: dashboard/src/components/FormDialog.vue:68
-#: dashboard/src/components/customer/CustomerNote.vue:61
-#: dashboard/src/components/order/OrderActivityFeed.vue:215
-#: dashboard/src/components/storefront/NavInspector.vue:240
-#: dashboard/src/data/navMenu.js:134
-#: dashboard/src/pages/AutomationEditor.vue:52
-#: dashboard/src/pages/DiscountDetail.vue:112
-#: dashboard/src/pages/DiscountDetail.vue:194
-#: dashboard/src/pages/ProductDetail.vue:227
-#: dashboard/src/pages/ProductDetail.vue:481
-#: dashboard/src/pages/QuoteDetail.vue:641
-#: dashboard/src/pages/storefront/PageDetail.vue:312
-#: dashboard/src/pages/storefront/PageDetail.vue:615
-#: dashboard/src/pages/storefront/PageDetail.vue:910
-#: dashboard/src/pages/storefront/ThemeLayoutEditor.vue:84
-#: dashboard/src/pages/storefront/ThemeLayoutEditor.vue:204
-#: dashboard/src/pages/storefront/ThemeLayoutEditor.vue:212
-#: dashboard/src/pages/storefront/TranslationEditor.vue:124
-#: dashboard/src/pages/storefront/TranslationEditor.vue:192
-msgid "Discard"
-msgstr "Abandonner"
-
-#: dashboard/src/components/FormDialog.vue:68
-msgid "Discard changes?"
-msgstr "Abandonner les modifications ?"
-
-#: dashboard/src/ia/navItems.js:28 dashboard/src/pages/DiscountDetail.vue:172
-#: dashboard/src/pages/Discounts.vue:114
-#: dashboard/src/pages/analytics/Revenue.vue:183
-msgid "Discounts"
-msgstr "Remises"
-
 #: dashboard/src/components/neo/NeoDeliveryDrawer.vue:74
 #, python-brace-format
 msgid "Every buyer sees it, {0}."
 msgstr "Chaque acheteur le voit, {0}."
-
-#: dashboard/src/components/discounts/ConditionsSections.vue:17
-msgid "Everyone"
-msgstr "Tout le monde"
 
 #: dashboard/src/components/settings/NeoPaymentsSettings.vue:65
 #, python-brace-format
@@ -27124,24 +27055,6 @@ msgstr "Pour quels groupes de clients"
 msgid "from {0} years"
 msgstr "dès {0} ans"
 
-#. Option for the 'Page Type' (Select) field in DocType 'Shop Theme Builder
-#. Page'
-#: commera/builder_themes/editor.py:77
-#: commera/shop_themes/doctype/shop_theme_builder_page/shop_theme_builder_page.json:18
-#: commera/shop_themes/section_titles.py:38
-#: commera/templates/components/breadcrumb.html:6
-#: commera/themes/commera_standard/components/categories_page.html:5
-#: commera/themes/commera_standard/pages/products/details.py:48
-#: commera/themes/commera_standard/pages/shop_web_page.py:21
-#: commera/themes/commera_standard/pages/shop_web_page.py:37
-#: commera/themes/commera_standard/sections/main_collection.html:10
-#: dashboard/src/ia/navItems.js:19 dashboard/src/ia/onboarding.js:105
-#: dashboard/src/pages/Home.vue:145
-#: dashboard/src/pages/storefront/ThemeLayoutEditor.vue:102
-#: dashboard/src/pages/storefront/Themes.vue:53
-msgid "Home"
-msgstr "Accueil"
-
 #: dashboard/src/components/neo/NeoPaymentDrawer.vue:148
 #, python-format
 msgid "In % of the amount"
@@ -27155,38 +27068,14 @@ msgstr "dans chaque boutique"
 msgid "In which shops"
 msgstr "Dans quelles boutiques"
 
-#: dashboard/src/components/CategoryPicker.vue:176
-#, python-brace-format
-msgid "in {0}"
-msgstr "dans {0}"
-
 #: dashboard/src/components/neo/NeoPaymentDrawer.vue:201
 msgid "Keys and connection"
 msgstr "Clés et connexion"
-
-#: commera/public/commera/assets/app-exOCGGFZ.js:146 dashboard/src/App.vue:77
-#: dashboard/src/components/import/ImportDialog.vue:102
-msgid "Loading…"
-msgstr "Chargement…"
 
 #. Label under a count of payment methods.
 msgctxt "Payment methods figure"
 msgid "Methods"
 msgstr "Moyens de paiement"
-
-#: dashboard/src/components/neo/NeoPaymentDrawer.vue:172
-msgid "Minimum age"
-msgstr "Âge minimum"
-
-#: commera/themes/commera_standard/components/cart_contents.html:38
-#: commera/themes/commera_standard/sections/header.html:52
-#: commera/themes/commera_standard/sections/main_product.html:184
-#: dashboard/src/components/MobileLayout.vue:73
-#: dashboard/src/components/MobileLayout.vue:78
-#: dashboard/src/components/settings/ShippingRuleRowConfig.vue:45
-#: dashboard/src/pages/storefront/TranslationEditor.vue:154
-msgid "More"
-msgstr "Plus"
 
 #: dashboard/src/components/neo/NeoPaymentDrawer.vue:140
 msgid "Never offered to the public, even when nothing is ticked."
@@ -27196,12 +27085,6 @@ msgstr "Jamais proposé au public, même si rien n'est coché."
 msgid "never to the public"
 msgstr "jamais au public"
 
-#: dashboard/src/components/customer/customerView.js:24
-#: dashboard/src/components/import/ImportCorrections.vue:74
-#: dashboard/src/components/import/steps/MapStep.vue:133
-msgid "New"
-msgstr "Nouveau"
-
 #: dashboard/src/components/settings/NeoDeliverySettings.vue:44
 msgid "No price row: not offered at checkout"
 msgstr "Aucune ligne de tarif : non proposé au paiement"
@@ -27209,10 +27092,6 @@ msgstr "Aucune ligne de tarif : non proposé au paiement"
 #: dashboard/src/components/neo/NeoPaymentDrawer.vue:78
 msgid "No terms of its own"
 msgstr "Pas de conditions propres"
-
-#: dashboard/src/components/settings/NeoPaymentsSettings.vue:61
-msgid "Not connected"
-msgstr "Non connecté"
 
 #: dashboard/src/components/settings/NeoPaymentsSettings.vue:61
 msgid "Not connected: switching it on opens « Configure »"
@@ -27265,25 +27144,6 @@ msgstr "Seul un client connecté de {0} le voit, {1}. Jamais le public."
 msgid "Only a signed-in reseller sees it, {0}. Never the public."
 msgstr "Seul un revendeur connecté le voit, {0}. Jamais le public."
 
-#: commera/account_menu.py:63
-#: commera/commera_ecommerce/page/ecommerce_analytics/ecommerce_analytics.js:272
-#: commera/commera_ecommerce/page/ecommerce_analytics/ecommerce_analytics.js:414
-#: commera/commera_ecommerce/page/ecommerce_analytics/ecommerce_analytics.js:732
-#: commera/public/commera/assets/DiscountDetail-CN3b2ijn.js:3
-#: commera/themes/commera_standard/pages/account/orders/index.html:24
-#: commera/themes/commera_standard/pages/account/orders/index.py:15
-#: commera/www/account/orders/detail.py:48
-#: commera/www/account/orders/index.py:48
-#: dashboard/src/components/discounts/DiscountSummary.vue:31
-#: dashboard/src/ia/navItems.js:20 dashboard/src/pages/OrderDetail.vue:126
-#: dashboard/src/pages/OrderDetail.vue:805
-#: dashboard/src/pages/OrderDetail.vue:844
-#: dashboard/src/pages/analytics/Revenue.vue:149
-#: dashboard/src/pages/analytics/Revenue.vue:182
-#: dashboard/tests/unit/translation.test.js:13
-msgid "Orders"
-msgstr "Commandes"
-
 #: dashboard/src/components/neo/NeoPaymentDrawer.vue:187
 msgid "Other settings"
 msgstr "Autres réglages"
@@ -27292,25 +27152,10 @@ msgstr "Autres réglages"
 msgid "Paying on an invoice stands apart: never offered to the public, even when nothing is ticked."
 msgstr "Le paiement sur facture est à part : jamais proposé au public, même si rien n'est coché."
 
-#: dashboard/src/components/neo/NeoPaymentDrawer.vue:147
-msgid "Payment fee"
-msgstr "Frais de paiement"
-
 #: dashboard/src/components/neo/NeoPaymentDrawer.vue:213
 #, python-brace-format
 msgid "Payment fee {0}%"
 msgstr "Frais de paiement {0} %"
-
-#: commera/templates/partials/checkout/body.html:392
-#: commera/themes/commera_standard/pages/account/quotes/detail.html:313
-#: dashboard/src/pages/Orders.vue:45
-msgid "Payment method"
-msgstr "Moyen de paiement"
-
-#: dashboard/src/components/settings/AppSettingsDialog.vue:154
-#: dashboard/src/ia/settings.js:66
-msgid "Payments"
-msgstr "Paiements"
 
 #: dashboard/src/components/settings/NeoDeliverySettings.vue:43
 msgid "Price from the carrier"
@@ -27329,94 +27174,14 @@ msgstr "Tarifs par montant, transporteurs et test"
 msgid "Prices, carriers and test"
 msgstr "Tarifs, transporteurs et test"
 
-#. Label of a Section Break field in DocType 'Commera Collection'
-#. Label of a Table field in DocType 'Commera Collection'
-#: commera/commera_ecommerce/doctype/commera_collection/commera_collection.json:88
-#: commera/llms_txt.py:154
-#: commera/scaffold/starter/theme/classic/components/includes/header.html:6
-#: commera/seo.py:448 commera/seo.py:489
-#: commera/templates/partials/products_list/body.html:8
-#: commera/themes/commera_standard/components/search_results.html:7
-#: commera/themes/commera_standard/pages/products/list.py:35
-#: commera/themes/commera_standard/sections/featured_products.json:1
-#: commera/themes/commera_standard/sections/main_collection.json:1
-#: commera/themes/commera_standard/sections/main_product.json:1
-#: commera/themes/commera_standard/sections/main_search.json:1
-#: commera/themes/commera_standard/sections/product_list.json:1
-#: commera/themes/commera_standard/sections/product_recommendations.json:1
-#: commera/www/products/details.py:83 commera/www/products/list.py:96
-#: dashboard/src/data/discounts.js:54 dashboard/src/ia/navItems.js:38
-#: dashboard/src/pages/Collections.vue:35 dashboard/src/pages/Pricing.vue:188
-#: dashboard/src/pages/ProductDetail.vue:408
-#: dashboard/src/pages/ProductDetail.vue:606
-#: dashboard/src/pages/ProductDetail.vue:639
-msgid "Products"
-msgstr "Produits"
-
-#: commera/templates/includes/brand_carousel.html:126
-#: commera/tests/test_builder_carousels.py:421 dashboard/src/data/home.js:9
-msgid "products"
-msgstr "produits"
-
-#: dashboard/src/ia/navItems.js:22 dashboard/src/pages/QuoteDetail.vue:122
-#: dashboard/src/pages/Quotes.vue:123
-msgid "Quotes"
-msgstr "Devis"
-
 #: dashboard/src/components/settings/NeoPaymentsSettings.vue:131
 msgid "Resellers"
 msgstr "Revendeurs"
-
-#. Label of a Section Break field in DocType 'Style Attribute Variant'
-#: commera/commera_ecommerce/doctype/style_attribute_variant/style_attribute_variant.json:135
-#: dashboard/src/components/automations/automationView.js:83
-#: dashboard/src/ia/navItems.js:50 dashboard/src/pages/ReviewDetail.vue:61
-#: dashboard/src/pages/ReviewDetail.vue:174
-#: dashboard/src/pages/ReviewDetail.vue:194 dashboard/src/pages/Reviews.vue:136
-msgid "Reviews"
-msgstr "Avis"
-
-#: dashboard/src/components/CollectionShopPage.vue:40
-#: dashboard/src/components/customer/CustomerNote.vue:72
-#: dashboard/src/components/product/ProductStockSources.vue:41
-#: dashboard/src/components/settings/GeneralSettings.vue:74
-#: dashboard/src/components/settings/StockSettings.vue:95
-#: dashboard/src/components/settings/StockSettings.vue:124
-#: dashboard/src/components/settings/StockSettings.vue:135
-#: dashboard/src/components/storefront/MenuSettings.vue:155
-#: dashboard/src/pages/DiscountDetail.vue:127
-#: dashboard/src/pages/ProductDetail.vue:185
-#: dashboard/src/pages/storefront/NavigationMenu.vue:94
-#: dashboard/src/pages/storefront/PageDetail.vue:440
-#: dashboard/src/pages/storefront/ThemeLayoutEditor.vue:263
-msgid "Saved"
-msgstr "Enregistré"
-
-#: commera/public/js/extends/ecommerce_tab.js:624
-#: dashboard/src/components/customer/CustomerNote.vue:71
-#: dashboard/src/components/settings/GeneralSettings.vue:71
-#: dashboard/src/components/storefront/MenuSettings.vue:154
-#: dashboard/src/pages/storefront/NavigationMenu.vue:91
-msgid "Saving…"
-msgstr "Enregistrement…"
 
 #. Tab of the shop. French: « Réglages ».
 msgctxt "Shop tab"
 msgid "Settings"
 msgstr "Réglages"
-
-#. Label of a Data field in DocType 'Commera Cart'
-#. Label of a Data field in DocType 'Commera Shop Listing'
-#: commera/commera_ecommerce/doctype/commera_cart/commera_cart.json:31
-#: commera/commera_ecommerce/doctype/commera_shop_listing/commera_shop_listing.json:14
-#: commera/llms_txt.py:79
-#: commera/public/commera/assets/OnboardingFlow-CGKam2VS.js:1
-#: commera/tests/test_admin_locations.py:111
-#: commera/tests/test_admin_locations.py:120
-#: dashboard/src/components/onboarding/StoreCanvas.vue:143
-#: dashboard/src/data/translationStatus.js:15
-msgid "Shop"
-msgstr "Boutique"
 
 #: dashboard/src/components/neo/NeoPaymentDrawer.vue:158
 msgid "Shown to the buyer before ordering. PayPal forbids charging more fees than for the other methods."
@@ -27441,43 +27206,6 @@ msgstr "La commande attend l'arrivée du virement bancaire. Rien n'est expédié
 msgid "To pay this way"
 msgstr "Pour payer ainsi"
 
-#: commera/templates/macros/search_bar_modal.html:83
-#: commera/themes/commera_standard/components/cart_contents.html:10
-#: commera/themes/commera_standard/pages/account/orders/confirmation.html:142
-#: commera/themes/commera_standard/pages/cart/checkout.html:28
-#: commera/www/account/orders/confirmation.html:41
-#: dashboard/src/components/RecordActivity.vue:179
-#: dashboard/src/components/automations/AutomationRunsDialog.vue:114
-#: dashboard/src/components/automations/AutomationTemplateDialog.vue:157
-#: dashboard/src/components/customer/CustomerB2BCard.vue:140
-#: dashboard/src/components/customer/CustomerNote.vue:106
-#: dashboard/src/components/import/steps/MapStep.vue:83
-#: dashboard/src/components/list/ResourceList.vue:191
-#: dashboard/src/components/list/ResourceList.vue:202
-#: dashboard/src/components/onboarding/OnboardingFlow.vue:247
-#: dashboard/src/components/product/ProductTax.vue:168
-#: dashboard/src/components/settings/AiAgentsSettings.vue:59
-#: dashboard/src/components/settings/B2BSettings.vue:73
-#: dashboard/src/components/settings/CashOnDeliverySettings.vue:44
-#: dashboard/src/components/settings/CheckoutSettings.vue:91
-#: dashboard/src/components/settings/CustomerEmailDetail.vue:114
-#: dashboard/src/components/settings/CustomerEmailsSettings.vue:96
-#: dashboard/src/components/settings/IntegrationsPanel.vue:90
-#: dashboard/src/components/settings/LanguagesSettings.vue:145
-#: dashboard/src/components/settings/LocationsSettings.vue:85
-#: dashboard/src/components/settings/PluginSettingsPanel.vue:65
-#: dashboard/src/components/settings/PluginsSettings.vue:118
-#: dashboard/src/components/settings/ShippingSections.vue:325
-#: dashboard/src/components/settings/StockSettings.vue:69
-#: dashboard/src/components/settings/TaxSettings.vue:174
-#: dashboard/src/components/settings/markets/MarketList.vue:54
-#: dashboard/src/components/storefront/NavigationEditor.vue:535
-#: dashboard/src/pages/QuoteDetail.vue:317
-#: dashboard/src/pages/storefront/PageDetail.vue:722
-#: dashboard/src/pages/storefront/ThemeLayoutEditor.vue:302
-msgid "Try again"
-msgstr "Réessayer"
-
 msgid "TWINT directly, with a QR code. Swiss francs only."
 msgstr "TWINT directement, avec un code QR. Francs suisses uniquement."
 
@@ -27489,25 +27217,240 @@ msgstr "Ce que voit l'acheteur"
 msgid "With no group ticked, only resellers see it."
 msgstr "Sans groupe coché, seuls les revendeurs le voient."
 
-#: dashboard/src/components/settings/CustomerEmailsSettings.vue:69
-#: dashboard/src/components/settings/IntegrationsPanel.vue:55
-#: dashboard/src/components/settings/ShippingSections.vue:142
-#: dashboard/src/components/settings/ShippingSections.vue:198
-#, python-brace-format
-msgid "{0} is off"
-msgstr "{0} est désactivé"
-
-#: dashboard/src/components/settings/CustomerEmailsSettings.vue:69
-#: dashboard/src/components/settings/IntegrationsPanel.vue:54
-#: dashboard/src/components/settings/IntegrationsPanel.vue:65
-#: dashboard/src/components/settings/ShippingSections.vue:142
-#: dashboard/src/components/settings/ShippingSections.vue:152
-#: dashboard/src/components/settings/ShippingSections.vue:198
-#, python-brace-format
-msgid "{0} is on"
-msgstr "{0} est activé"
-
 #: dashboard/src/components/settings/NeoDeliverySettings.vue:41
 #, python-brace-format
 msgid "{0} price rows"
 msgstr "{0} lignes de tarif"
+
+#: dashboard/src/components/customer/CustomerApiCard.vue
+msgid "Request received"
+msgstr "Demande reçue"
+
+#: dashboard/src/components/customer/CustomerApiCard.vue
+msgctxt "API access"
+msgid "Active"
+msgstr "Actif"
+
+#: dashboard/src/components/customer/CustomerApiCard.vue
+msgctxt "API access"
+msgid "Suspended"
+msgstr "Suspendu"
+
+#: dashboard/src/components/customer/CustomerApiCard.vue
+msgctxt "API access"
+msgid "Refused"
+msgstr "Refusé"
+
+#: dashboard/src/components/customer/CustomerApiCard.vue
+msgid "Their orders"
+msgstr "Ses commandes"
+
+#: dashboard/src/components/customer/CustomerApiCard.vue
+msgid "Send orders"
+msgstr "Envoyer des commandes"
+
+#: dashboard/src/components/customer/CustomerApiCard.vue
+msgid "{0} refused over 7 days"
+msgstr "{0} refusées sur 7 jours"
+
+#: dashboard/src/components/customer/CustomerApiCard.vue
+msgid "Request refused"
+msgstr "Demande refusée"
+
+#: dashboard/src/components/customer/CustomerApiCard.vue
+msgid "Refuse this request?"
+msgstr "Refuser cette demande ?"
+
+#: dashboard/src/components/customer/CustomerApiCard.vue
+msgid "{0} gets no access. You can still give one later."
+msgstr "{0} n'aura aucun accès. Vous pourrez toujours lui en donner un plus tard."
+
+#: dashboard/src/components/customer/CustomerApiCard.vue
+msgid "Access suspended"
+msgstr "Accès suspendu"
+
+#: dashboard/src/components/customer/CustomerApiCard.vue
+msgid "Suspend this access?"
+msgstr "Suspendre cet accès ?"
+
+#: dashboard/src/components/customer/CustomerApiCard.vue
+msgid "The calls of their key are refused at once. Their account, orders and invoices stay as they are."
+msgstr "Les appels de sa clé sont refusés immédiatement. Son compte, ses commandes et ses factures restent tels quels."
+
+#: dashboard/src/components/customer/CustomerApiCard.vue
+msgid "Access resumed"
+msgstr "Accès réactivé"
+
+#: dashboard/src/components/customer/CustomerApiCard.vue
+msgid "Key revoked"
+msgstr "Clé révoquée"
+
+#: dashboard/src/components/customer/CustomerApiCard.vue
+msgid "Revoke this key?"
+msgstr "Révoquer cette clé ?"
+
+#: dashboard/src/components/customer/CustomerApiCard.vue
+msgid "It stops for good and cannot be restored. They make a new one in their account."
+msgstr "Elle cesse définitivement et ne peut pas être rétablie. Le client crée une nouvelle clé dans son compte."
+
+#: dashboard/src/components/customer/CustomerApiCard.vue
+msgid "The API address is open"
+msgstr "L'adresse API est ouverte"
+
+#: dashboard/src/components/customer/CustomerApiCard.vue
+msgid "The API address is closed for the whole shop: no key answers."
+msgstr "L'adresse API est fermée pour toute la boutique : aucune clé ne répond."
+
+#: dashboard/src/components/customer/CustomerApiCard.vue
+msgid "No software of this customer reads your catalogue."
+msgstr "Aucun logiciel de ce client ne lit votre catalogue."
+
+#: dashboard/src/components/customer/CustomerApiCard.vue
+msgid "Give API access"
+msgstr "Donner un accès API"
+
+#: dashboard/src/components/customer/CustomerApiCard.vue
+msgid "Expected volume: {0}"
+msgstr "Volume attendu : {0}"
+
+#: dashboard/src/components/customer/CustomerApiCard.vue
+msgid "Give access…"
+msgstr "Donner l'accès…"
+
+#: dashboard/src/components/customer/CustomerApiCard.vue
+msgid "The calls of their key are refused since {0}."
+msgstr "Les appels de sa clé sont refusés depuis le {0}."
+
+#: dashboard/src/components/customer/CustomerApiCard.vue
+msgid "Not made yet"
+msgstr "Pas encore créée"
+
+#: dashboard/src/components/customer/CustomerApiCard.vue
+msgid "made on {0}"
+msgstr "créée le {0}"
+
+#: dashboard/src/components/customer/CustomerApiCard.vue
+msgid "Last call"
+msgstr "Dernier appel"
+
+#: dashboard/src/components/customer/CustomerApiCard.vue
+msgid "{0} / min · {1} / day"
+msgstr "{0} / min · {1} / jour"
+
+#: dashboard/src/components/customer/CustomerApiCard.vue
+msgid "Change access"
+msgstr "Modifier l'accès"
+
+#: dashboard/src/components/customer/CustomerApiCard.vue
+msgctxt "API access"
+msgid "Resume"
+msgstr "Réactiver"
+
+#: dashboard/src/components/customer/PartnerAccessDrawer.vue
+msgid "Read the catalogue"
+msgstr "Lire le catalogue"
+
+#: dashboard/src/components/customer/PartnerAccessDrawer.vue
+msgid "See their prices"
+msgstr "Voir ses prix"
+
+#: dashboard/src/components/customer/PartnerAccessDrawer.vue
+msgid "Read the stock"
+msgstr "Lire le stock"
+
+#: dashboard/src/components/customer/PartnerAccessDrawer.vue
+msgid "Read their orders"
+msgstr "Lire ses commandes"
+
+#: dashboard/src/components/customer/PartnerAccessDrawer.vue
+msgid "What you changed on this access is not saved."
+msgstr "Ce que vous avez modifié sur cet accès n'est pas enregistré."
+
+#: dashboard/src/components/customer/PartnerAccessDrawer.vue
+msgid "Access given"
+msgstr "Accès donné"
+
+#: dashboard/src/components/customer/PartnerAccessDrawer.vue
+msgid "API access · {0}"
+msgstr "Accès API · {0}"
+
+#: dashboard/src/components/customer/PartnerAccessDrawer.vue
+msgid "Give access to your catalogue"
+msgstr "Donner accès à votre catalogue"
+
+#: dashboard/src/components/customer/PartnerAccessDrawer.vue
+msgid "Their shop"
+msgstr "Sa boutique"
+
+#: dashboard/src/components/customer/PartnerAccessDrawer.vue
+msgid "Prices and products of"
+msgstr "Prix et produits de"
+
+#: dashboard/src/components/customer/PartnerAccessDrawer.vue
+msgid "The price never depends on the address that is called."
+msgstr "Le prix ne dépend jamais de l'adresse appelée."
+
+#: dashboard/src/components/customer/PartnerAccessDrawer.vue
+msgid "What their key may do"
+msgstr "Ce que sa clé pourra faire"
+
+#: dashboard/src/components/customer/PartnerAccessDrawer.vue
+msgid "Quantities"
+msgstr "Quantités"
+
+#: dashboard/src/components/customer/PartnerAccessDrawer.vue
+msgid "Yes / no"
+msgstr "Oui / non"
+
+#: dashboard/src/components/customer/PartnerAccessDrawer.vue
+msgid "never by card"
+msgstr "jamais par carte"
+
+#: dashboard/src/components/customer/PartnerAccessDrawer.vue
+msgid "Warehouses counted in the stock"
+msgstr "Entrepôts vus dans le stock"
+
+#: dashboard/src/components/customer/PartnerAccessDrawer.vue
+msgid "None chosen: the stock the shop promises its visitors."
+msgstr "Aucun choisi : le stock que la boutique promet à ses visiteurs."
+
+#: dashboard/src/components/customer/PartnerAccessDrawer.vue
+msgid "An order sent by the key"
+msgstr "Une commande envoyée par la clé"
+
+#: dashboard/src/components/customer/PartnerAccessDrawer.vue
+msgid "Waits for your click"
+msgstr "Attend votre clic"
+
+#: dashboard/src/components/customer/PartnerAccessDrawer.vue
+msgid "Confirmed automatically"
+msgstr "Confirmée automatiquement"
+
+#: dashboard/src/components/customer/PartnerAccessDrawer.vue
+msgid "It arrives marked « API ». Stock and credit are checked."
+msgstr "Elle arrive marquée « API ». Le stock et le crédit sont vérifiés."
+
+#: dashboard/src/components/customer/PartnerAccessDrawer.vue
+msgid "Calls per day"
+msgstr "Appels par jour"
+
+#: dashboard/src/components/customer/PartnerAccessDrawer.vue
+msgid "What the key will do"
+msgstr "Ce que la clé pourra faire"
+
+#: dashboard/src/components/customer/PartnerAccessDrawer.vue
+msgid "confirmed automatically"
+msgstr "confirmée automatiquement"
+
+#: dashboard/src/components/customer/PartnerAccessDrawer.vue
+msgid "at your click"
+msgstr "à votre clic"
+
+#: dashboard/src/components/customer/PartnerAccessDrawer.vue
+msgid "They make their key in their account. You never see it."
+msgstr "Le client crée sa clé dans son compte. Vous ne la voyez jamais."
+
+#: dashboard/src/components/settings/NeoPaymentsSettings.vue
+msgctxt "Shop settings"
+msgid "Payment method"
+msgstr "Moyen de paiement"

@@ -91,7 +91,7 @@ const isHighlighted = (card) => card.slug === ACCOUNT && card.enabled
 
     <div v-else class="neo-lines" role="list">
       <div class="neo-lines__head neo-grid neo-eyebrow">
-        <span>{{ __('Payment method') }}</span>
+        <span>{{ __('Payment method', null, 'Shop settings') }}</span>
         <span>{{ __('Shops') }}</span>
         <span>{{ __('Customer groups') }}</span>
         <span class="text-end">{{ __('Offered', null, 'Payment method') }}</span>
