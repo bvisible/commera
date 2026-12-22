@@ -31382,6 +31382,7 @@ msgstr ""
 #: commera/themes/commera_standard/components/cart_contents.html:48
 msgctxt "Cart line"
 msgid "Remove"
+msgstr ""
 
 #: commera/webshop_catalog/fields.py
 msgid "Visitors, Prices And Maintenance"
@@ -31521,4 +31522,8 @@ msgstr ""
 #: commera/themes/commera_standard/components/macros/cart_delivery.html
 msgctxt "Cart line"
 msgid "Delivery"
+msgstr ""
+
+#: commera/api/admin/shops.py
+msgid "The name is too long: {0} characters at most."
 msgstr ""

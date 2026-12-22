@@ -30214,3 +30214,71 @@ msgstr "Aumentare la quantità"
 msgctxt "Cart line"
 msgid "Delivery"
 msgstr "Spedizione"
+
+#: commera/api/admin/shops.py
+msgid "Several shops need the Neoffice theme."
+msgstr "Più negozi richiedono il tema Neoffice."
+
+#: commera/api/admin/shops.py
+msgid "Write the domain without http:// or a path."
+msgstr "Inserire il dominio senza http:// né percorso."
+
+#: commera/api/admin/shops.py
+msgid "Write the shop's domain."
+msgstr "Inserire il dominio del negozio."
+
+#: commera/api/admin/shops.py
+msgid "Give the shop a name."
+msgstr "Dare un nome al negozio."
+
+#: commera/api/admin/shops.py
+msgid "A shop already has this name."
+msgstr "Un negozio porta già questo nome."
+
+#: commera/api/admin/shops.py
+msgid "A shop sells the whole catalogue or the products chosen for it."
+msgstr "Un negozio vende tutto il catalogo oppure solo i prodotti scelti per esso."
+
+#: commera/api/admin/shops.py
+msgid "A shop is open to everyone or reserved for businesses."
+msgstr "Un negozio è aperto a tutti oppure riservato ai professionisti."
+
+#: commera/api/admin/shops.py
+msgid "A shop reserved for businesses needs at least one admitted customer group."
+msgstr "Un negozio riservato ai professionisti deve mantenere almeno un gruppo di clienti ammesso."
+
+#: commera/api/admin/shops.py
+msgid "A shop is online, offline or in maintenance."
+msgstr "Un negozio è online, offline o in manutenzione."
+
+#: commera/api/admin/shops.py
+msgid "The domain leads here; its certificate is not ready yet. Try again later."
+msgstr "Il dominio rimanda qui; il suo certificato non è ancora pronto. Riprovare più tardi."
+
+#: commera/api/admin/shops.py
+msgid "This page does not exist."
+msgstr "Questa pagina non esiste."
+
+#: commera/api/admin/shops.py
+msgid "Point the domain {0} to {1} at your registrar."
+msgstr "Indirizzare il dominio {0} verso {1} presso il proprio registrar."
+
+#: commera/api/admin/shops.py
+msgid "This domain already belongs to the shop {0}."
+msgstr "Questo dominio appartiene già al negozio {0}."
+
+#: commera/api/admin/shops.py
+msgid "The name is too long: {0} characters at most."
+msgstr "Il nome è troppo lungo: al massimo {0} caratteri."
+
+#: commera/api/admin/shops.py
+msgid "These fields cannot be changed here: {0}"
+msgstr "Questi campi non si possono modificare qui: {0}"
+
+#: commera/api/admin/shops.py
+msgid "This customer group does not exist: {0}"
+msgstr "Questo gruppo di clienti non esiste: {0}"
+
+#: commera/api/admin/shops.py
+msgid "This language does not exist: {0}"
+msgstr "Questa lingua non esiste: {0}"
