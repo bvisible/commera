@@ -214,8 +214,9 @@ def delete_collection_record(collection: str) -> None:
 
 
 def add_collection_members(item_templates: list | str, collection: str) -> dict:
-	collection = get_collection(collection)
+	# //// Neoffice — the right is asked before the collection is read: upstream told a customer which names exist.
 	configurators = get_writable_configurators(item_templates)
+	collection = get_collection(collection)
 	present = set(get_collection_templates(collection))
 	add_collection_products({collection: list(configurators.values())})
 	save_legacy_collections(list(configurators))
@@ -226,8 +227,9 @@ def add_collection_members(item_templates: list | str, collection: str) -> dict:
 
 
 def remove_collection_members(item_templates: list | str, collection: str) -> dict:
-	collection = get_collection(collection)
+	# //// Neoffice — as in add_collection_members
 	configurators = get_writable_configurators(item_templates)
+	collection = get_collection(collection)
 	present = set(get_collection_templates(collection))
 	row = frappe.qb.DocType(COLLECTION_PRODUCT)
 	(
