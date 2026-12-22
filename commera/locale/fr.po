@@ -27454,3 +27454,310 @@ msgstr "Le client crée sa clé dans son compte. Vous ne la voyez jamais."
 msgctxt "Shop settings"
 msgid "Payment method"
 msgstr "Moyen de paiement"
+
+#: dashboard/src/components/settings/NeoWholesaleSettings.vue
+msgctxt "Customer groups figure"
+msgid "Groups"
+msgstr "Groupes"
+
+#: dashboard/src/components/settings/NeoWholesaleSettings.vue
+msgctxt "Account requests figure"
+msgid "Requests"
+msgstr "Demandes"
+
+#: dashboard/src/components/settings/NeoWholesaleSettings.vue
+msgid "The customer's list"
+msgstr "La liste du client"
+
+#: dashboard/src/components/settings/NeoWholesaleSettings.vue
+msgid "on their page"
+msgstr "sur sa fiche"
+
+#: dashboard/src/components/settings/NeoWholesaleSettings.vue
+msgid "Their group's list"
+msgstr "La liste de son groupe"
+
+#: dashboard/src/components/settings/NeoWholesaleSettings.vue
+msgid "The shop's list"
+msgstr "La liste de la boutique"
+
+#: dashboard/src/components/settings/NeoWholesaleSettings.vue
+msgid "The default wholesale list"
+msgstr "La liste de gros par défaut"
+
+#: dashboard/src/components/settings/NeoWholesaleSettings.vue
+msgid "received on {0}"
+msgstr "reçue le {0}"
+
+#: dashboard/src/components/settings/NeoWholesaleSettings.vue
+msgid "Sell to businesses, at their prices and on their terms."
+msgstr "Vendre à des entreprises, à leurs prix et avec leurs conditions."
+
+#: dashboard/src/components/settings/NeoWholesaleSettings.vue
+msgid "Selling to businesses is on"
+msgstr "Vente aux pros activée"
+
+#: dashboard/src/components/settings/NeoWholesaleSettings.vue
+msgid "Selling to businesses is off"
+msgstr "Vente aux pros désactivée"
+
+#: dashboard/src/components/settings/NeoWholesaleSettings.vue
+msgid "Sell to businesses"
+msgstr "Vente aux pros"
+
+#: dashboard/src/components/settings/NeoWholesaleSettings.vue
+msgid "Switched on, businesses can ask for an account on your shop. You approve each of them."
+msgstr "Activée, les entreprises peuvent demander un compte sur votre boutique. Vous validez chacune d'elles."
+
+#: dashboard/src/components/settings/NeoWholesaleSettings.vue
+msgid "What changes from one customer group to the next"
+msgstr "Ce qui change selon le groupe de clients"
+
+#: dashboard/src/components/settings/NeoWholesaleSettings.vue
+msgid "A reseller is a customer approved on their page, or a member of a group a shop admits."
+msgstr "Est revendeur un client approuvé sur sa fiche, ou membre d'un groupe admis par une boutique."
+
+#: dashboard/src/components/settings/NeoWholesaleSettings.vue
+msgctxt "Customer group"
+msgid "Group"
+msgstr "Groupe"
+
+#: dashboard/src/components/settings/NeoWholesaleSettings.vue
+msgid "ticked in Payments"
+msgstr "cochés dans Paiements"
+
+#: dashboard/src/components/settings/NeoWholesaleSettings.vue
+msgid "ticked in Delivery"
+msgstr "cochés dans Livraison"
+
+#: dashboard/src/components/settings/NeoWholesaleSettings.vue
+msgid "Open the group {0}"
+msgstr "Ouvrir le groupe {0}"
+
+#: dashboard/src/components/settings/NeoWholesaleSettings.vue
+msgid "1 customer"
+msgstr "1 client"
+
+#: dashboard/src/components/settings/NeoWholesaleSettings.vue
+msgid "{0} customers"
+msgstr "{0} clients"
+
+#: dashboard/src/components/settings/NeoWholesaleSettings.vue
+msgid "None of its own"
+msgstr "Aucune liste propre"
+
+#: dashboard/src/components/settings/NeoWholesaleSettings.vue
+msgid "As everyone"
+msgstr "Comme pour tous"
+
+#: dashboard/src/components/settings/NeoWholesaleSettings.vue
+msgid "Bank transfer first"
+msgstr "Virement d'abord"
+
+#: dashboard/src/components/settings/NeoWholesaleSettings.vue
+msgid "On an invoice from the first one"
+msgstr "Sur facture dès la première"
+
+#: dashboard/src/components/settings/NeoWholesaleSettings.vue
+msgid "then on an invoice, by itself"
+msgstr "puis sur facture, seul"
+
+#: dashboard/src/components/settings/NeoWholesaleSettings.vue
+msgid "No group yet: every reseller buys on the default list."
+msgstr "Aucun groupe encore : chaque revendeur achète sur la liste de gros par défaut."
+
+#: dashboard/src/components/settings/NeoWholesaleSettings.vue
+msgid "The methods open to everyone stay open. The move to invoices happens when the first order is paid; a customer who already paid an invoice has it from the start. An exceeded credit or a frozen account stops the order before it is made."
+msgstr "Les moyens ouverts à tous restent ouverts. La bascule sur facture se fait quand la première commande est payée ; un client qui a déjà une facture payée y est dès le départ. Un crédit dépassé ou un compte gelé bloquent la commande avant sa création."
+
+#: dashboard/src/components/settings/NeoWholesaleSettings.vue
+msgid "On an invoice"
+msgstr "Sur facture"
+
+#: dashboard/src/components/settings/NeoWholesaleSettings.vue
+msgid "In:"
+msgstr "Dans :"
+
+#: dashboard/src/components/settings/NeoWholesaleSettings.vue
+msgid "For:"
+msgstr "Pour :"
+
+#: dashboard/src/components/settings/NeoWholesaleSettings.vue
+msgid "Tick in Payments"
+msgstr "Cocher dans Paiements"
+
+#: dashboard/src/components/settings/NeoWholesaleSettings.vue
+msgid "Requests waiting"
+msgstr "Demandes en attente"
+
+#: dashboard/src/components/settings/NeoWholesaleSettings.vue
+msgid "See the request"
+msgstr "Voir la demande"
+
+#: dashboard/src/components/settings/NeoWholesaleSettings.vue
+msgid "Which price wins"
+msgstr "Quel prix gagne"
+
+#: dashboard/src/components/settings/NeoWholesaleSettings.vue
+msgid "The first one that exists, in the country's currency."
+msgstr "Le premier qui existe, dans la devise du pays."
+
+#: dashboard/src/components/settings/NeoWholesaleSettings.vue
+msgid "Default wholesale list"
+msgstr "Liste de gros par défaut"
+
+#: dashboard/src/components/settings/NeoWholesaleSettings.vue
+msgid "When ordering"
+msgstr "À la commande"
+
+#: dashboard/src/components/settings/NeoWholesaleSettings.vue
+msgid "Buyers may ask for a quote"
+msgstr "Les acheteurs peuvent demander un devis"
+
+#: dashboard/src/components/settings/NeoWholesaleSettings.vue
+msgid "From their cart."
+msgstr "Depuis leur panier."
+
+#: dashboard/src/components/settings/NeoWholesaleSettings.vue
+msgid "An order number is required"
+msgstr "Un numéro de commande est exigé"
+
+#: dashboard/src/components/settings/NeoWholesaleSettings.vue
+msgid "Their own reference."
+msgstr "Leur référence interne."
+
+#: dashboard/src/components/settings/NeoWholesaleSettings.vue
+msgid "Partner API"
+msgstr "API partenaire"
+
+#: dashboard/src/components/settings/NeoWholesaleSettings.vue
+msgid "Resellers may connect their software"
+msgstr "Des revendeurs peuvent brancher leur logiciel"
+
+#: dashboard/src/components/settings/NeoWholesaleSettings.vue
+msgid "Access is given one customer at a time, on their page."
+msgstr "L'accès se donne client par client, sur sa fiche."
+
+#: dashboard/src/components/settings/NeoWholesaleSettings.vue
+msgid "Set elsewhere"
+msgstr "Réglé ailleurs"
+
+#: dashboard/src/components/settings/NeoWholesaleSettings.vue
+msgid "Payments: which shops, which groups"
+msgstr "Paiements : quelles boutiques, quels groupes"
+
+#: dashboard/src/components/settings/NeoWholesaleSettings.vue
+msgid "Deliveries: price, shops, groups"
+msgstr "Livraisons : prix, boutiques, groupes"
+
+#: dashboard/src/components/settings/NeoWholesaleSettings.vue
+msgid "Quotes waiting: {0}"
+msgstr "Devis en attente : {0}"
+
+#: dashboard/src/components/settings/NeoWholesaleSettings.vue
+msgid "Quotes waiting"
+msgstr "Devis en attente"
+
+#: dashboard/src/components/neo/WholesaleGroupDrawer.vue
+msgid "{0} days net"
+msgstr "{0} jours net"
+
+#: dashboard/src/components/neo/WholesaleGroupDrawer.vue
+msgid "On receipt"
+msgstr "À réception"
+
+#: dashboard/src/components/neo/WholesaleGroupDrawer.vue
+msgid "Bank transfer first, then on an invoice"
+msgstr "Virement d'abord, puis sur facture"
+
+#: dashboard/src/components/neo/WholesaleGroupDrawer.vue
+msgid "By itself, once the first order is paid. An invoice already paid: on an invoice at once."
+msgstr "Seul, quand la première commande est payée. Déjà une facture payée : sur facture tout de suite."
+
+#: dashboard/src/components/neo/WholesaleGroupDrawer.vue
+msgid "No order to pay in advance."
+msgstr "Aucune commande à payer d'avance."
+
+#: dashboard/src/components/neo/WholesaleGroupDrawer.vue
+msgid "this group, in {0}"
+msgstr "ce groupe, dans {0}"
+
+#: dashboard/src/components/neo/WholesaleGroupDrawer.vue
+msgid "this group"
+msgstr "ce groupe"
+
+#: dashboard/src/components/neo/WholesaleGroupDrawer.vue
+msgid "ticked for every group"
+msgstr "coché pour chaque groupe"
+
+#: dashboard/src/components/neo/WholesaleGroupDrawer.vue
+msgid "for everyone"
+msgstr "pour tout le monde"
+
+#: dashboard/src/components/neo/WholesaleGroupDrawer.vue
+msgid "1 method"
+msgstr "1 moyen"
+
+#: dashboard/src/components/neo/WholesaleGroupDrawer.vue
+msgid "{0} methods"
+msgstr "{0} moyens"
+
+#: dashboard/src/components/neo/WholesaleGroupDrawer.vue
+msgid "1st order"
+msgstr "1re commande"
+
+#: dashboard/src/components/neo/WholesaleGroupDrawer.vue
+msgid "bank transfer first"
+msgstr "virement d'abord"
+
+#: dashboard/src/components/neo/WholesaleGroupDrawer.vue
+msgid "on an invoice"
+msgstr "sur facture"
+
+#: dashboard/src/components/neo/WholesaleGroupDrawer.vue
+msgid "Take {0} off this page?"
+msgstr "Retirer {0} de cette page ?"
+
+#: dashboard/src/components/neo/WholesaleGroupDrawer.vue
+msgid "The group, its customers and its prices stay as they are. Only this page stops listing it."
+msgstr "Le groupe, ses clients et ses prix restent tels quels. Seule cette page ne le liste plus."
+
+#: dashboard/src/components/neo/WholesaleGroupDrawer.vue
+msgid "Take off"
+msgstr "Retirer"
+
+#: dashboard/src/components/neo/WholesaleGroupDrawer.vue
+msgid "The group's price list"
+msgstr "La liste de prix du groupe"
+
+#: dashboard/src/components/neo/WholesaleGroupDrawer.vue
+msgid "A list set on a customer's page comes first."
+msgstr "Une liste posée sur la fiche d'un client passe avant."
+
+#: dashboard/src/components/neo/WholesaleGroupDrawer.vue
+msgid "Time to pay an invoice"
+msgstr "Délai pour payer une facture"
+
+#: dashboard/src/components/neo/WholesaleGroupDrawer.vue
+msgid "Tick in Delivery"
+msgstr "Cocher dans Livraison"
+
+#: dashboard/src/components/neo/WholesaleGroupDrawer.vue
+msgid "Take this group off the page"
+msgstr "Retirer ce groupe de la page"
+
+#: dashboard/src/components/neo/WholesaleGroupDrawer.vue
+msgid "This group"
+msgstr "Ce groupe"
+
+#: dashboard/src/components/neo/WholesaleGroupDrawer.vue
+msgid "See its customers"
+msgstr "Voir ses clients"
+
+#: dashboard/src/components/settings/NeoDeliverySettings.vue
+msgid "Buyers are not offered your paid delivery prices: the store's Shipping Rule has no VAT template."
+msgstr "Les acheteurs ne voient pas vos tarifs de livraison payants : la règle de livraison de la boutique n'a pas de modèle de TVA."
+
+#: dashboard/src/components/settings/NeoDeliverySettings.vue
+msgid "Buyers are not offered your paid delivery prices: the store has no Shipping Rule with a VAT template."
+msgstr "Les acheteurs ne voient pas vos tarifs de livraison payants : la boutique n'a pas de règle de livraison avec un modèle de TVA."

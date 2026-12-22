@@ -66,8 +66,8 @@ function openFeeVatRule() {
 
 const feeVatMessage = computed(() =>
   store.feeVatGap.value?.rule
-    ? __("Buyers are not offered your paid delivery prices or a cash-on-delivery fee: the store's Shipping Rule has no VAT template.")
-    : __('Buyers are not offered your paid delivery prices or a cash-on-delivery fee: the store has no Shipping Rule with a VAT template.'),
+    ? __("Buyers are not offered your paid delivery prices: the store's Shipping Rule has no VAT template.")
+    : __('Buyers are not offered your paid delivery prices: the store has no Shipping Rule with a VAT template.'),
 )
 </script>
 

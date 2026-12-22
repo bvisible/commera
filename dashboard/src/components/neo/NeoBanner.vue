@@ -14,6 +14,7 @@ defineProps({
       <h2 class="neo-banner__title">{{ title }}</h2>
       <p class="neo-banner__sentence">{{ sentence }}</p>
     </div>
+    <div v-if="$slots.default" class="flex flex-none items-center"><slot /></div>
     <div v-if="figures.length" class="neo-banner__figures">
       <div v-for="figure in figures" :key="figure.label" class="neo-figure">
         <span class="neo-figure__number">{{ figure.value }}</span>

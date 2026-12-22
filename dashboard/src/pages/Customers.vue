@@ -33,6 +33,8 @@ const EMPTY_TABS = {
 
 // Orders and Spent are figures the server works out per customer (customers.CUSTOMER_FILTER_FIELDS).
 const FILTER_FIELDS = [
+  //// Neoffice — the Wholesale page opens a customer group's customers here
+  { fieldname: 'customer_group', label: __('Customer group'), fieldtype: 'Data' },
   { fieldname: 'city', label: __('City'), fieldtype: 'Data' },
   //// Neoffice — the count is of website orders
   { fieldname: 'orders', label: __('Website orders'), fieldtype: 'Int' },

@@ -168,6 +168,16 @@ class TestCustomerList(IntegrationTestCase):
 		self.assertEqual(len(self.names([["creation", "<=", str(getdate())]])), 5)
 		self.assertEqual(self.names([["creation", ">", str(getdate())]]), [])
 
+	# //// Neoffice — the Wholesale page links a customer group to the list of its customers.
+	def test_filter_by_customer_group(self):
+		group = frappe.get_doc(
+			{"doctype": "Customer Group", "customer_group_name": f"{self.prefix} Resellers", "is_group": 0}
+		).insert(ignore_permissions=True)
+		frappe.db.set_value("Customer", self.once, "customer_group", group.name)
+
+		self.assertEqual(self.names([["customer_group", "=", group.name]]), [self.once])
+		self.assertEqual(self.names([["customer_group", "=", f"{group.name} none"]]), [])
+
 	def test_an_unknown_tab_sort_or_filter_is_refused(self):
 		with self.assertRaises(frappe.ValidationError):
 			get_customers(tab="vip")

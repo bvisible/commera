@@ -672,3 +672,228 @@
 .neo-link {
   color: var(--neo-accent-text);
 }
+
+/* ---- Cards of a settings page (design boards 01, 02 and 07) ---- */
+.neo-card {
+  padding: 18px 20px;
+  border: 1px solid var(--outline-gray-2);
+  border-radius: 16px;
+  background: var(--surface-elevation-1);
+  color: var(--ink-gray-9);
+}
+
+.neo-card--accent {
+  border-color: var(--neo-accent-rim);
+}
+
+.neo-card--warn {
+  border-color: var(--outline-amber-2, #f8e2b4);
+  background: var(--surface-amber-1, #fffbf1);
+}
+
+.neo-card--sand {
+  background: var(--surface-gray-2);
+}
+
+.neo-card__title {
+  margin: 0 0 4px;
+  font-family: var(--font-display);
+  font-size: 20px;
+  font-weight: 400;
+  line-height: 1.25;
+}
+
+.neo-rail__title {
+  margin: 0 0 2px;
+  font-family: var(--font-display);
+  font-size: 24px;
+  line-height: 1.2;
+  color: var(--ink-gray-9);
+}
+
+/* A row of a card: a line above it, what it says at the start, what can be done at the end. */
+.neo-row {
+  display: flex;
+  min-height: 44px;
+  align-items: center;
+  gap: 12px;
+  padding-block: 9px;
+  border-top: 1px solid var(--outline-gray-1);
+  font-size: var(--ws-text);
+}
+
+.neo-textlink {
+  border: 0;
+  background: none;
+  padding: 0;
+  font-family: inherit;
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--neo-accent-text);
+  text-align: start;
+  cursor: pointer;
+}
+
+.neo-textlink:hover {
+  text-decoration: underline;
+}
+
+.neo-num {
+  display: inline-flex;
+  flex: none;
+  width: 22px;
+  height: 22px;
+  align-items: center;
+  justify-content: center;
+  margin-inline-end: 8px;
+  border-radius: 50%;
+  background: var(--surface-gray-10);
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0;
+  color: var(--ink-base);
+}
+
+.neo-num--outline {
+  margin-inline-end: 0;
+  border: 1.5px solid var(--outline-gray-4);
+  background: none;
+  color: var(--ink-gray-9);
+}
+
+.neo-frame {
+  padding: 12px 16px;
+  border: 1px solid var(--neo-accent-rim);
+  border-radius: 14px;
+  background: var(--neo-accent-soft);
+  font-size: var(--ws-text);
+  color: var(--ink-gray-9);
+}
+
+.neo-frame__label {
+  font-weight: 700;
+  color: var(--ink-gray-7);
+}
+
+/* The two columns of cards follow the page's own width, as the lines do. */
+.neo-table,
+.neo-settings-page {
+  container-type: inline-size;
+}
+
+.neo-columns {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-items: start;
+  gap: 16px;
+}
+
+.neo-group-grid {
+  display: grid;
+  width: 100%;
+  grid-template-columns: minmax(130px, 1fr) minmax(120px, 1fr) minmax(150px, 1.3fr) minmax(150px, 1.5fr) minmax(130px, 1.1fr) 18px;
+  align-items: center;
+  column-gap: 14px;
+}
+
+.neo-table__head {
+  align-items: end;
+  margin-top: 14px;
+  padding-bottom: 8px;
+  border-bottom: 1px solid var(--outline-gray-2);
+  font-size: 13.5px;
+  font-weight: 600;
+  color: var(--ink-gray-7);
+}
+
+.neo-table__row {
+  padding: 13px 0;
+  border: 0;
+  border-bottom: 1px solid var(--outline-gray-1);
+  background: none;
+  font-family: inherit;
+  font-size: var(--ws-text);
+  color: var(--ink-gray-9);
+  text-align: start;
+  cursor: pointer;
+}
+
+.neo-table__row:hover {
+  background: var(--surface-gray-1);
+}
+
+.neo-choices {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px;
+}
+
+.neo-choice {
+  display: flex;
+  align-items: flex-start;
+  gap: 11px;
+  padding: 12px 14px;
+  border: 1.5px solid var(--outline-gray-2);
+  border-radius: 14px;
+  background: var(--neo-card);
+  cursor: pointer;
+}
+
+.neo-choice:has(input:checked) {
+  border-color: var(--ink-gray-9);
+}
+
+.neo-choice input {
+  width: 17px;
+  height: 17px;
+  flex: none;
+  margin-top: 2px;
+  color: var(--ink-gray-9);
+}
+
+.neo-choice input:not(:checked) {
+  border-color: var(--outline-gray-4);
+  background-color: transparent;
+}
+
+[data-theme='dark'] .neo-choice input:checked {
+  background-image: url("data:image/svg+xml,%3csvg viewBox='0 0 16 16' fill='%23141414' xmlns='http://www.w3.org/2000/svg'%3e%3ccircle cx='8' cy='8' r='3'/%3e%3c/svg%3e");
+}
+
+@container (max-width: 760px) {
+  .neo-columns {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .neo-table__head {
+    display: none;
+  }
+
+  .neo-group-grid {
+    grid-template-columns: minmax(0, 1fr);
+    row-gap: 8px;
+  }
+
+  .neo-group-grid > .neo-cell--where::before {
+    display: block;
+    width: 100%;
+    content: attr(data-label);
+    font-size: 12px;
+    color: var(--ink-gray-5);
+  }
+
+  .neo-group-grid > :last-child {
+    display: none;
+  }
+}
+
+@media (max-width: 639.98px) {
+  .neo-choices {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .neo-row > strong + .neo-line__meta {
+    max-width: 48%;
+    text-align: end;
+  }
+}

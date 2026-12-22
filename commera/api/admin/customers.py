@@ -74,7 +74,8 @@ CUSTOMER_TABS = ("all", "repeat", "no_orders", "b2b", "b2b_pending")
 COUNTED_TABS = ("no_orders", "b2b_pending")
 
 # What the Filter control on the Customers screen may narrow by.
-CUSTOMER_FILTER_FIELDS = ("city", "orders", "spent", "creation")
+# //// Neoffice — customer_group: a group of the Wholesale page opens the list of its customers.
+CUSTOMER_FILTER_FIELDS = ("city", "orders", "spent", "creation", "customer_group")
 
 # A paid order is one whose payments, less refunds, come to more than nothing.
 REPEAT_PAID_ORDERS = 2
@@ -302,6 +303,8 @@ def build_customer_condition(fieldname: str, operator_name: str, value):
 	customer = frappe.qb.DocType("Customer")
 	if fieldname == "creation":
 		return build_since_condition(operator_name, value)
+	if fieldname == "customer_group":  # //// Neoffice
+		return ["customer_group", operator_name, value]
 	if fieldname == "city" and operator_name == "is":
 		# A customer without an address has no city either, so "not set" is "not among those with one".
 		with_city = build_city_customers_query("is", "set")

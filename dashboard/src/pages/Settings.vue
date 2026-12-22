@@ -9,7 +9,6 @@ import AppPageHeader from '../components/AppPageHeader.vue'
 import AdvancedSettings from '../components/settings/AdvancedSettings.vue'
 import AiAgentsSettings from '../components/settings/AiAgentsSettings.vue'
 import AppsSettings from '../components/settings/AppsSettings.vue'
-import B2BSettings from '../components/settings/B2BSettings.vue'
 import CheckoutSettings from '../components/settings/CheckoutSettings.vue'
 import CloudSettingsPanel from '../components/settings/CloudSettingsPanel.vue'
 import CustomerEmailsSettings from '../components/settings/CustomerEmailsSettings.vue'
@@ -19,6 +18,7 @@ import LocationsSettings from '../components/settings/LocationsSettings.vue'
 import MarketsSettings from '../components/settings/markets/MarketsSettings.vue'
 import NeoDeliverySettings from '../components/settings/NeoDeliverySettings.vue'
 import NeoPaymentsSettings from '../components/settings/NeoPaymentsSettings.vue'
+import NeoWholesaleSettings from '../components/settings/NeoWholesaleSettings.vue'
 import PluginSettingsPanel from '../components/settings/PluginSettingsPanel.vue'
 import PluginsSettings from '../components/settings/PluginsSettings.vue'
 import StockSettings from '../components/settings/StockSettings.vue'
@@ -67,7 +67,7 @@ const PANELS = {
   stock: () => ({ is: StockSettings }),
   checkout: () => ({ is: CheckoutSettings }),
   taxes: () => ({ is: TaxSettings }),
-  wholesale: () => ({ is: B2BSettings }),
+  wholesale: () => ({ is: NeoWholesaleSettings }),
   analytics: () => ({ is: AppsSettings }),
   plugins: () => ({ is: PluginsSettings }),
   webhooks: () => ({ is: WebhooksSettings }),
@@ -84,7 +84,7 @@ const panel = computed(() => {
 </script>
 
 <template>
-  <AppPageHeader :title="__('Settings')">
+  <AppPageHeader :title="__('Settings', null, 'Shop tab')">
     <template v-if="settingsHeadAction" #actions>
       <Button variant="solid" theme="gray" icon-left="lucide-plus" :label="settingsHeadAction.label" @click="settingsHeadAction.run()" />
     </template>
