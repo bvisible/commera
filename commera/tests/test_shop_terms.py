@@ -25,6 +25,9 @@ from commera.commera_ecommerce.doctype.commera_menu.commera_menu import (
 )
 from commera.localization import get_localization
 from commera.localization.resolver import LocalizedRequest
+from commera.shop_themes import theme_resolver
+from commera.shop_themes.doctype.shop_theme.shop_theme import render_theme_context
+from commera.shop_themes.tests.test_commera_standard import STARTER, STARTER_DIR, without_builder_chrome
 from commera.store_frame import get_storefront_footer
 from commera.tests.guest_gate_support import CUSTOMER, VISITOR, GateCase
 from commera.webshop_catalog import migration
@@ -33,6 +36,15 @@ ADDRESS = "/terms-and-conditions"
 TEXT = "<p>We deliver on Fridays.</p><script>alert(1)</script>"
 # What the desk's editor leaves of a text once it is emptied, and a record that never had one.
 NO_TEXTS = (None, "", "<p><br></p>", '<div class="ql-editor read-mode"><p>&nbsp;</p></div>')
+# Commera Standard, whatever the theme of the site the tests run on.
+THEME = {
+	"theme_name": STARTER,
+	"theme_type": "Sections",
+	"names": [STARTER],
+	"dirs": [STARTER_DIR],
+	"apps": {STARTER: "commera"},
+	"settings_doctype": None,
+}
 
 
 class TermsCase(GateCase):
@@ -147,6 +159,37 @@ class TestTheTermsAreAPageOfTheShop(TermsCase):
 				response = self.ask(path, language)
 				self.assertEqual(response.status_code, 200)
 				self.assertIn("We deliver on Fridays.", response.get_data(as_text=True))
+
+	def test_the_page_stands_between_the_header_and_the_footer_of_the_theme(self):
+		self.enterContext(without_builder_chrome())
+		for language in (None, "de"):
+			with self.subTest(language=language), render_theme_context(THEME):
+				page = self.ask(language=language).get_data(as_text=True)
+				header, _start, rest = page.partition('<main id="main"')
+				main, _end, footer = rest.partition("</main>")
+				self.assertIn("<header", header)
+				self.assertIn("<title>Shop Rules Terms", header)
+				self.assertIn('rel="canonical"', header)
+				self.assertIn("We deliver on Fridays.", main)
+				self.assertNotIn("<script", main)
+				self.assertIn("<footer", footer)
+
+	def test_a_shop_without_a_theme_still_shows_the_text(self):
+		no_theme = {**THEME, "theme_name": None, "names": [], "dirs": [], "apps": {}}
+		with render_theme_context(no_theme):
+			response = self.ask()
+		self.assertEqual(response.status_code, 200)
+		self.assertIn("We deliver on Fridays.", response.get_data(as_text=True))
+
+	def test_the_page_has_no_other_address(self):
+		"""A theme whose pages answer at the name of their file does not show the terms at a second address."""
+		routes = {"routes": [], "dynamic_pages_enabled": True}
+		with (
+			render_theme_context(THEME),
+			patch.object(theme_resolver, "get_compiled_routes", return_value=routes),
+		):
+			self.assertIsNotNone(theme_resolver.find_theme_page("track_order"))
+			self.assertIsNone(theme_resolver.find_theme_page("terms_of_sale"))
 
 	def test_a_picture_is_a_text(self):
 		self.write('<p><img src="/files/terms.png"></p>')
@@ -405,8 +448,7 @@ class TestNoPageNorEmailWritesTheAddress(UnitTestCase):
 	"""The address is known to one module, which says whether it answers: a page, an e-mail or a sitemap that wrote it
 	by hand would lead to a 404 in a shop without terms."""
 
-	# The rule itself, and the comments of its two renderers.
-	KNOWN = frozenset(("commera_b2b/terms.py", "hooks.py"))
+	KNOWN = frozenset(("commera_b2b/terms.py",))
 
 	def test_only_the_rule_knows_the_address(self):
 		root = Path(frappe.get_app_path("commera"))
@@ -418,7 +460,10 @@ class TestNoPageNorEmailWritesTheAddress(UnitTestCase):
 				continue
 			if name.startswith(("tests/", "public/", "node_modules/")) or "/tests/" in name:
 				continue
-			if written.search(path.read_text(encoding="utf-8", errors="ignore")):
+			text = path.read_text(encoding="utf-8", errors="ignore")
+			if path.suffix == ".py":
+				text = re.sub(r"(?m)^\s*#.*$", "", text)  # a comment leads nobody there
+			if written.search(text):
 				found.add(name)
 		self.assertLessEqual(found, self.KNOWN)
 

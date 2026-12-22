@@ -271,12 +271,18 @@ def can_bypass_maintenance() -> bool:
 def is_service_route() -> bool:
 	"""The customer's service pages (a payment, a quotation to accept) stay open in maintenance (neoffice-maintenance#2171),
 	the shop's own through `website_maintenance_open_routes`; the path has lost its language prefix by then."""
+	request = getattr(frappe.local, "request", None)
+	if not request:
+		return False
 	try:
 		from frappe.website.path_resolver import customer_service_route
 	except ImportError:
-		return False
-	request = getattr(frappe.local, "request", None)
-	return bool(request and customer_service_route(request.path))
+		# //// Neoffice — only our fork of Frappe 15 has that function: elsewhere (Frappe 16) the hook is read here, or a
+		# //// buyer back from a payment would meet the maintenance page.
+		path = request.path.strip("/ ")
+		routes = {route.strip("/ ") for route in frappe.get_hooks("website_maintenance_open_routes")}
+		return any(path == route or path.startswith(f"{route}/") for route in routes if route)
+	return customer_service_route(request.path)
 
 
 def get_closure() -> str | None:

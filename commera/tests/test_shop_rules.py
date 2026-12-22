@@ -2,6 +2,7 @@
 """What the old shop kept in Webshop Settings for a visitor, a price, a closed shop and a list is the merchant's choice
 in Commera Settings: read there (guest_gates.py), copied there at the switch (migration.py), kept where buyers meet it."""
 
+from types import ModuleType
 from unittest.mock import patch
 
 import frappe
@@ -108,6 +109,18 @@ class TestAMaintenanceKeepsOpenWhatACustomerIsSentTo(GateCase):
 			with self.subTest(page=page):
 				self.assertIsNone(self.get_closure_at(f"/{page}"))
 		self.assertIsNone(self.get_closure_at("/account/orders/detail/SAL-ORD-1"))
+
+	def test_a_frappe_without_our_function_keeps_the_same_pages_open(self):
+		"""Frappe 16 has no `customer_service_route`: the declared pages stay open there, and no other."""
+		set_gate(custom_maintenance=1)
+		stock = ModuleType("frappe.website.path_resolver")
+		with patch.dict("sys.modules", {"frappe.website.path_resolver": stock}):
+			for page in (*self.PAGES, "account/orders/detail/SAL-ORD-1"):
+				with self.subTest(page=page):
+					self.assertIsNone(self.get_closure_at(f"/{page}"))
+			for page in ("products", "account/orders", "account/orders/confirmations", ""):
+				with self.subTest(page=page):
+					self.assertEqual(self.get_closure_at(f"/{page}"), "maintenance")
 
 	def test_every_other_page_of_the_shop_still_meets_the_maintenance(self):
 		set_gate(custom_maintenance=1)

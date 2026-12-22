@@ -22,6 +22,8 @@ ACCEPTED_FIELD = "custom_terms_accepted_on"
 # The shop's own page of the terms the checkout makes a buyer accept (www/terms-and-conditions).
 PAGE = "/terms-and-conditions"
 ROUTE = PAGE.strip("/")
+# Out of the theme's pages/: a file there answers at an address of its own name too.
+THEME_PAGE = "keyed_pages/terms_of_sale.html"
 # Its former French address: the theme leads it here, and the old shop's route rule sends the new one to it.
 OLD_ROUTE = "cgv"
 # A link to that page as a person types it in a menu: with or without a language, or by its former French address.
@@ -79,10 +81,24 @@ class SalesTermsPage:
 
 	def render(self):
 		if get_checkout_terms():
-			return TemplatePage(ROUTE, self.http_status_code or 200).render()
+			return self.get_shop_page().render()
 		page = DocumentPage(ROUTE, self.http_status_code)
 		page.doctype, page.docname = "Web Page", get_site_page()
 		return page.render()
+
+	def get_shop_page(self):
+		"""The text between the header and the footer of the shop's theme. A theme without such a page, or a shop
+		without a theme, has the page of www."""
+		# At the top of the file the theme's modules and the checkout, which reads this one, would import each other.
+		from commera.shop_themes.doctype.shop_theme.shop_theme import get_render_theme_context
+		from commera.shop_themes.theme_resolver import ThemePageRenderer, find_theme_file
+
+		theme = get_render_theme_context()
+		if not (theme["theme_name"] and find_theme_file(theme["dirs"], THEME_PAGE)):
+			return TemplatePage(ROUTE, self.http_status_code or 200)
+		page = ThemePageRenderer(ROUTE, self.http_status_code)
+		page.theme_dirs, page.template_path = theme["dirs"], THEME_PAGE
+		return page
 
 
 class MissingSalesTermsPage(NotFoundPage):
@@ -106,9 +122,8 @@ class MissingSalesTermsPage(NotFoundPage):
 
 
 def has_terms_page(route: str = ROUTE) -> bool:
-	"""Whether something answers at the address: the shop's terms, or a page of this site. The former address answers
-	by itself where the site editor drew a page there, and the address with it where the old shop's route rule leads
-	one to the other."""
+	"""Whether something answers at the address: the shop's terms, or a page of this site, at the former address too
+	(the old shop's route rule leads one to the other)."""
 	if get_checkout_terms() or get_site_page():
 		return True
 	if not frappe.db.exists("DocType", "Builder Page"):

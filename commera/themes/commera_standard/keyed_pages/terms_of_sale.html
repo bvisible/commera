@@ -1,0 +1,9 @@
+{#- //// Neoffice — added file (no upstream equivalent): the terms of sale, drawn as the shop's own text pages (sections/main_page.html). -#}
+{% extends "components/base.html" %}
+
+{% block uncontained_body %}
+<article class="section-x pt-6 md:pt-10"><div class="mx-auto max-w-3xl">
+	<h1 class="page-title"><bdi>{{ title | e }}</bdi></h1>
+	<div dir="auto" class="rich-text mt-8 text-p-xl text-ink-gray-7">{{ terms_html | safe }}</div>
+</div></article>
+{% endblock %}
