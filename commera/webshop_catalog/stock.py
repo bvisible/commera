@@ -125,8 +125,12 @@ def count_every_source(stocks: dict):
 	"""A shop that sells from the store and from a supplier: the product's stock is what both hold."""
 	if not sources.get_engine():
 		return
+	# Reading the sources of one item takes nine queries: only the items a source may exist for are read.
+	with_sources = sources.get_items_with_sources(
+		[code for code, stock in stocks.items() if not stock["unlimited"]]
+	)
 	for item_code, stock in stocks.items():
-		if stock["unlimited"]:
+		if stock["unlimited"] or item_code not in with_sources:
 			continue
 		quantity = sources.get_total_quantity(item_code)
 		if quantity is not None:

@@ -3,6 +3,7 @@
 
 import frappe
 from frappe.query_builder import DocType
+from frappe.query_builder.functions import Count
 from frappe.utils import cint
 from frappe.utils.nestedset import get_root_of
 
@@ -214,22 +215,27 @@ def get_branch_collections(handle: str) -> list[str] | None:
 	return node["collections"] if node and (node["children"] or not node["collection"]) else None
 
 
-def get_visible_products(filters: dict) -> dict[str, set[str]]:
-	"""{collection: the products a visitor finds in it} under every filter but the category's."""
+def get_visible_products(filters: dict) -> tuple[dict[str, set[str]], dict[str, int]]:
+	"""`{collection: its products}`, and `{product: its pages a visitor finds}` under every filter but the category's.
+	Read apart: joined, they are a row for each page in each of its collections, on every list."""
 	from commera.utils import get_product_base_query
 
 	narrowed = {key: value for key, value in filters.items() if key not in CATEGORY_FILTERS}
-	variant, row = DocType("Style Attribute Variant"), DocType(COLLECTION_PRODUCT)
-	rows = (
+	variant = DocType("Style Attribute Variant")
+	pages = dict(
 		get_product_base_query(narrowed, join_sizes=False, join_item=False)
-		.inner_join(row)
-		.on((row.product == variant.configurator) & (row.parenttype == COLLECTION))
-		.select(variant.name, row.parent)
-	).run()
-	visible = {}
-	for product, collection in rows:
-		visible.setdefault(collection, set()).add(product)
-	return visible
+		.select(variant.configurator, Count(variant.name).distinct())
+		.where(variant.configurator.notnull())
+		.groupby(variant.configurator)
+		.run()
+	)
+	members = {}
+	for collection, product in frappe.get_all(
+		COLLECTION_PRODUCT, filters={"parenttype": COLLECTION}, fields=["parent", "product"], as_list=True
+	):
+		if product in pages:
+			members.setdefault(collection, set()).add(product)
+	return members, pages
 
 
 def get_facets(filters: dict) -> dict:
@@ -241,23 +247,23 @@ def get_facets(filters: dict) -> dict:
 		"category_facet",
 		filters,
 		CACHE_DOMAINS,
-		lambda: shape_nodes(get_tree(), get_visible_products(filters)),
+		lambda: shape_nodes(get_tree(), *get_visible_products(filters)),
 		ttl=CACHE_SECONDS,
 	)
 	return {"categories": categories}
 
 
-def shape_nodes(nodes: list[dict], visible: dict[str, set[str]]) -> list[dict]:
+def shape_nodes(nodes: list[dict], members: dict[str, set[str]], pages: dict[str, int]) -> list[dict]:
 	shaped = []
 	for node in nodes:
-		products = set().union(*(visible.get(name, set()) for name in node["collections"]))
+		products = set().union(*(members.get(name, set()) for name in node["collections"]))
 		if products:
 			shaped.append(
 				{
 					"value": node["handle"],
 					"label": node["label"],
-					"count": len(products),
-					"children": shape_nodes(node["children"], visible),
+					"count": sum(pages[product] for product in products),
+					"children": shape_nodes(node["children"], members, pages),
 				}
 			)
 	return shaped

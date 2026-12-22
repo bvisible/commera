@@ -4,11 +4,12 @@ A site without it, or with the feature off, sells from the shop warehouse alone.
 
 import frappe
 from frappe import _
-from frappe.utils import cstr, flt, formatdate
+from frappe.utils import cint, create_batch, cstr, flt, formatdate
 
 from commera.webshop_catalog.trust import get_promised_delay
 
 ENGINE = "webshop.webshop.multi_warehouse.sources"
+IN_CLAUSE_CHUNK_SIZE = 1000
 
 
 def get_engine():
@@ -17,6 +18,96 @@ def get_engine():
 		return None
 	engine = frappe.get_module(ENGINE)
 	return engine if engine.is_enabled() else None
+
+
+def get_items_with_sources(item_codes) -> set[str]:
+	"""The items among `item_codes` the engine may list sources for, read for all at once (a superset of its
+	non-empty answers: own or template warehouse, custom list, supplier stock); the engine decides for these."""
+	codes = {cstr(code) for code in item_codes}
+	engine = get_engine()
+	if not engine or not (hasattr(engine, "get_source_rows") and hasattr(engine, "get_settings")):
+		return codes if engine else set()
+	rows = engine.get_source_rows(engine.get_settings())
+	automatic = [row for row in rows if cint(row.get("auto_enable_if_stock"))]
+	if any(row.get("stock_basis") == "Item Field" for row in automatic):
+		return codes  # a field read on each item says nothing before it is read
+	chains = get_template_chains(codes)
+	website_items = get_website_items({code for chain in chains.values() for code in chain})
+	custom_or_own = {
+		code
+		for code, chain in chains.items()
+		if any(
+			(website_items.get(name) or {}).get("has_warehouse")
+			or (website_items.get(name) or {}).get("custom")
+			for name in chain
+		)
+	}
+	return custom_or_own | get_stocked_in(automatic, codes - custom_or_own)
+
+
+def get_template_chains(codes: set[str]) -> dict[str, list[str]]:
+	"""{item: [the item, its template, the template's template…]}, each name once."""
+	parents, pending = {}, set(codes)
+	while pending:
+		found = {}
+		for chunk in create_batch(sorted(pending), IN_CLAUSE_CHUNK_SIZE):
+			found.update(
+				frappe.get_all(
+					"Item", filters={"name": ["in", chunk]}, fields=["name", "variant_of"], as_list=True
+				)
+			)
+		parents.update(found)
+		pending = {parent for parent in found.values() if parent and parent not in parents}
+	chains = {}
+	for code in codes:
+		chain, name = [], code
+		while name and name not in chain:
+			chain.append(name)
+			name = parents.get(name)
+		chains[code] = chain
+	return chains
+
+
+def get_website_items(item_codes: set[str]) -> dict[str, dict]:
+	"""{item: whether a Website Item of it names a warehouse, whether one lists custom warehouses}."""
+	found = {}
+	for chunk in create_batch(sorted(item_codes), IN_CLAUSE_CHUNK_SIZE):
+		for row in frappe.get_all(
+			"Website Item",
+			filters={"item_code": ["in", chunk]},
+			fields=["item_code", "website_warehouse", "warehouse_sources_mode"],
+		):
+			entry = found.setdefault(row.item_code, {"has_warehouse": False, "custom": False})
+			entry["has_warehouse"] = entry["has_warehouse"] or bool(row.website_warehouse)
+			entry["custom"] = entry["custom"] or row.warehouse_sources_mode == "Custom"
+	return found
+
+
+def get_stocked_in(automatic_rows: list, item_codes: set[str]) -> set[str]:
+	"""The items with a positive quantity in the warehouse (or under the group) of an automatic source."""
+	if not automatic_rows or not item_codes:
+		return set()
+	from erpnext.stock.doctype.warehouse.warehouse import get_child_warehouses
+
+	warehouses = set()
+	for row in automatic_rows:
+		warehouses.add(row.warehouse)
+		if frappe.get_cached_value("Warehouse", row.warehouse, "is_group"):
+			warehouses.update(get_child_warehouses(row.warehouse))
+	stocked = set()
+	for chunk in create_batch(sorted(item_codes), IN_CLAUSE_CHUNK_SIZE):
+		stocked.update(
+			frappe.get_all(
+				"Bin",
+				filters={
+					"item_code": ["in", chunk],
+					"warehouse": ["in", sorted(warehouses)],
+					"actual_qty": [">", 0],
+				},
+				pluck="item_code",
+			)
+		)
+	return stocked
 
 
 def get_shop_warehouse() -> str | None:
