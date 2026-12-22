@@ -2,16 +2,15 @@
      Settings → Delivery, one list for every shop (design board 07e): each line says in which shops and for whom the option is
      offered. Price rows, carriers and the delivery test stay upstream's screen, one window away, so nothing is lost. -->
 <script setup>
-import { computed, onActivated, onDeactivated, onMounted, onUnmounted, ref, watch } from 'vue'
+import { computed, ref, watch } from 'vue'
 import { Button, Skeleton, Switch, toast } from 'frappe-ui'
 import ShippingSections from './ShippingSections.vue'
-import NeoBanner from '../neo/NeoBanner.vue'
 import NeoChargeAccount from '../neo/NeoChargeAccount.vue'
 import NeoDeliveryDrawer from '../neo/NeoDeliveryDrawer.vue'
 import NeoDrawer from '../neo/NeoDrawer.vue'
+import NeoSettingsPane from '../neo/NeoSettingsPane.vue'
 import { useDeliveryOptions } from '../../data/deliveryOptions'
 import { fullMoney } from '../../data/format'
-import { settingsHeadAction } from '../../data/settingsHead'
 import { __ } from '../../data/translation'
 
 const props = defineProps({ active: { type: Boolean, default: false } })
@@ -20,7 +19,6 @@ const store = useDeliveryOptions()
 watch(() => props.active, (isActive) => isActive && store.loadOnce(), { immediate: true })
 
 const options = computed(() => store.options.value)
-const figures = computed(() => [{ value: options.value.length, label: __('Deliveries') }])
 
 const editingName = ref('')
 const isOpen = ref(false)
@@ -51,19 +49,11 @@ function meta(option) {
   return __('No price row: not offered at checkout')
 }
 
-// The shop's head carries the create button while this part is shown.
-const action = { label: __('Add a service'), run: () => open() }
-function claim() {
-  settingsHeadAction.value = store.readOnly.value ? null : action
+// In which shops, and for whom: nothing ticked is everywhere, for everyone.
+function where({ shops, customer_groups: groups }) {
+  const whom = groups.length ? `${__('For:')} ${groups.join(', ')}` : __('Everyone')
+  return [shops.join(', ') || __('All shops'), whom].join(' · ')
 }
-function release() {
-  if (settingsHeadAction.value === action) settingsHeadAction.value = null
-}
-watch(() => store.readOnly.value, claim)
-onMounted(claim)
-onActivated(claim)
-onDeactivated(release)
-onUnmounted(release)
 
 // The desk opens on the rule to complete, or on the field where one is chosen.
 function openFeeVatRule() {
@@ -79,12 +69,13 @@ const feeVatMessage = computed(() =>
 </script>
 
 <template>
-  <div class="flex flex-col gap-4">
-    <NeoBanner
-      :title="__('Delivery')"
-      :sentence="__('One list for all the shops. On each line: in which shops, and for whom.')"
-      :figures="figures"
-    />
+  <NeoSettingsPane
+    :title="__('Delivery')"
+    :sentence="__('One list for all the shops. On each line: in which shops, and for whom.')"
+  >
+    <template v-if="!store.readOnly.value" #actions>
+      <Button variant="solid" theme="gray" icon-left="lucide-plus" :label="__('Add a service')" @click="open()" />
+    </template>
 
     <p v-if="store.loadError.value" class="neo-note">
       {{ __('These could not be loaded.') }}
@@ -99,33 +90,25 @@ const feeVatMessage = computed(() =>
         <span class="min-w-0 flex-1">{{ feeVatMessage }}</span>
         <Button variant="outline" :label="store.feeVatGap.value.rule ? __('Open the rule') : __('Choose the rule')" @click="openFeeVatRule" />
       </div>
-      <div class="neo-lines" role="list">
-        <div class="neo-lines__head neo-grid neo-eyebrow">
-          <span>{{ __('Delivery') }}</span>
-          <span>{{ __('Shops') }}</span>
-          <span>{{ __('Customer groups') }}</span>
-          <span>{{ __('Offered') }}</span>
-        </div>
-        <div v-for="option in options" :key="option.name" class="neo-line neo-grid" role="listitem">
-          <div class="flex min-w-0 items-center gap-3">
-            <span class="neo-line__mark" aria-hidden="true"><span class="lucide-package size-5" /></span>
-            <div class="min-w-0">
-              <p class="neo-line__name m-0">{{ option.title }}</p>
-              <p class="neo-line__meta m-0">{{ meta(option) }}</p>
-            </div>
+      <div class="neo-set" role="list">
+        <div v-for="option in options" :key="option.name" class="neo-set__row" role="listitem">
+          <span class="neo-line__mark" aria-hidden="true"><span class="lucide-package size-5" /></span>
+          <div class="neo-set__text">
+            <p class="neo-line__name m-0">{{ option.title }}</p>
+            <p class="neo-line__meta m-0">{{ meta(option) }}</p>
+            <p class="neo-set__where">{{ where(option) }}</p>
           </div>
-          <div class="neo-cell--where flex min-w-0 flex-wrap items-center gap-1.5" :data-label="__('Shops')">
-            <span v-if="!option.shops.length" class="neo-line__quiet">{{ __('All shops') }}</span>
-            <span v-for="shop in option.shops" :key="shop" class="neo-tag">{{ shop }}</span>
-          </div>
-          <div class="neo-cell--where flex min-w-0 flex-wrap items-center gap-1.5" :data-label="__('Customer groups')">
-            <span v-if="!option.customer_groups.length" class="neo-line__quiet">{{ __('Everyone') }}</span>
-            <span v-for="group in option.customer_groups" :key="group" class="neo-tag">{{ group }}</span>
-          </div>
-          <div class="flex items-center justify-between gap-3">
+          <div class="neo-set__acts">
+            <Button
+              variant="outline"
+              theme="gray"
+              size="sm"
+              :label="__('Configure')"
+              :aria-label="__('Configure {0}', [option.title])"
+              @click="open(option.name)"
+            />
             <Switch
               v-if="!store.readOnly.value"
-              class="neo-switch"
               size="sm"
               :aria-label="__('Offer {0} at checkout', [option.title])"
               :model-value="Boolean(option.enabled)"
@@ -135,13 +118,6 @@ const feeVatMessage = computed(() =>
             <span v-else class="neo-pill" :class="option.enabled ? 'neo-pill--success' : 'neo-pill--muted'">
               {{ option.enabled ? __('Offered') : __('Not offered') }}
             </span>
-            <Button
-              variant="ghost"
-              icon="lucide-chevron-right"
-              class="rtl:rotate-180"
-              :aria-label="__('Configure {0}', [option.title])"
-              @click="open(option.name)"
-            />
           </div>
         </div>
       </div>
@@ -157,13 +133,13 @@ const feeVatMessage = computed(() =>
 
       <NeoChargeAccount :active="active" />
     </template>
+  </NeoSettingsPane>
 
-    <NeoDeliveryDrawer v-model:open="isOpen" :option="editing" :store="store" @created="open" />
+  <NeoDeliveryDrawer v-model:open="isOpen" :option="editing" :store="store" @created="open" />
 
-    <NeoDrawer v-model:open="isRatesOpen" :eyebrow="__('Delivery')" :title="__('Prices, carriers and test')">
-      <div class="neo-settings-page">
-        <ShippingSections :active="isRatesOpen" />
-      </div>
-    </NeoDrawer>
-  </div>
+  <NeoDrawer v-model:open="isRatesOpen" :eyebrow="__('Delivery')" :title="__('Prices, carriers and test')">
+    <div class="neo-settings-page">
+      <ShippingSections :active="isRatesOpen" />
+    </div>
+  </NeoDrawer>
 </template>

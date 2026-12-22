@@ -1,5 +1,5 @@
 //// Neoffice — added file (no upstream equivalent).
-// The shops of the ERP (commera.api.admin.shops), read once for Settings → Shops, the figure on its chip and the products list.
+// The shops of the ERP (commera.api.admin.shops), read once for Settings → Shops, the figure beside it in the window's list and the products list.
 import { ref, shallowRef } from 'vue'
 import { createAdminCaller } from './adminCaller'
 import { __ } from './translation'

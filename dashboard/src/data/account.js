@@ -32,7 +32,8 @@ export function useAccountMenu() {
   if (!isAdmin) return [appearanceItem, languageItem, logoutItem]
 
   return [
-    { label: __('Settings'), icon: 'lucide-settings', onClick: () => openSettings() },
+    //// Neoffice — « Réglages » (msgctxt): the bare word takes the desk's « Paramètres », the settings of the whole ERP.
+    { label: __('Settings', null, 'Commera'), icon: 'lucide-settings', onClick: () => openSettings() },
     appearanceItem,
     languageItem,
     { label: __('View storefront'), icon: 'lucide-external-link', onClick: openStorefront },

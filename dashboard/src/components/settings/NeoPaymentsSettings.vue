@@ -5,13 +5,13 @@
 <script setup>
 import { computed, ref, watch } from 'vue'
 import { Button, Skeleton, Switch, toast } from 'frappe-ui'
-import NeoBanner from '../neo/NeoBanner.vue'
+import IntegrationLogo from '../integrations/IntegrationLogo.vue'
 import NeoPaymentDrawer from '../neo/NeoPaymentDrawer.vue'
+import NeoSettingsPane from '../neo/NeoSettingsPane.vue'
 import { loadAllRules, methodRules } from '../../data/methodRules'
 import { __ } from '../../data/translation'
 
 const ACCOUNT = 'on_account'
-const OFFLINE = [ACCOUNT, 'transfer_before_shipping']
 
 // One line each, so the list reads at a glance; the longer sentence of a method is in its own window.
 const SHORT = {
@@ -38,10 +38,6 @@ watch(
 )
 
 const cards = computed(() => props.store.cards.value.filter((card) => card.available))
-const figures = computed(() => [
-  { value: cards.value.filter((card) => card.enabled).length, label: __('Offered', null, 'Payment methods figure') },
-  { value: cards.value.length, label: __('Methods', null, 'Payment methods figure') },
-])
 
 const configuringSlug = ref('')
 const turningOn = ref(false)
@@ -62,10 +58,6 @@ async function toggle(card, enabled) {
   else toast.success(saved.enabled ? __('{0} is on', [saved.label]) : __('{0} is off', [saved.label]))
 }
 
-function initials(card) {
-  return card.slug === 'paypal' ? 'PP' : card.label.slice(0, 1).toUpperCase()
-}
-
 function meta(card) {
   if (card.missing?.length) {
     return card.read_only ? __('Not connected') : __('Not connected: switching it on opens « Configure »')
@@ -79,17 +71,19 @@ function meta(card) {
 }
 
 const isConnected = (card) => !card.missing?.length
-const isHighlighted = (card) => card.slug === ACCOUNT && card.enabled
+// In which shops, and for whom: nothing ticked is everywhere, and everyone (resellers alone for an invoice).
+function where(card) {
+  const { shops, customer_groups: groups } = methodRules[card.slug]
+  const whom = groups.length ? `${__('For:')} ${groups.join(', ')}` : card.slug === ACCOUNT ? __('Resellers') : __('Everyone')
+  return [shops.join(', ') || __('All shops'), whom].join(' · ')
+}
 </script>
 
 <template>
-  <div class="flex flex-col gap-4">
-    <NeoBanner
-      :title="__('Payments')"
-      :sentence="__('One list for all the shops. On each line: in which shops, and for whom.')"
-      :figures="figures"
-    />
-
+  <NeoSettingsPane
+    :title="__('Payments')"
+    :sentence="__('One list for all the shops. On each line: in which shops, and for whom.')"
+  >
     <!-- A refused read must not read as « this store has no payment method ». -->
     <p v-if="store.loadError.value" class="neo-note">
       {{ __('These could not be loaded.') }}
@@ -99,57 +93,21 @@ const isHighlighted = (card) => card.slug === ACCOUNT && card.enabled
       <Skeleton v-for="row in 4" :key="row" class="h-16 w-full rounded-lg" />
     </div>
 
-    <div v-else class="neo-lines" role="list">
-      <div class="neo-lines__head neo-grid neo-eyebrow">
-        <span>{{ __('Payment method', null, 'Shop settings') }}</span>
-        <span>{{ __('Shops') }}</span>
-        <span>{{ __('Customer groups') }}</span>
-        <span class="text-end">{{ __('Offered', null, 'Payment method') }}</span>
-      </div>
-      <div
-        v-for="card in cards"
-        :key="card.slug"
-        class="neo-line neo-grid"
-        :class="{ 'neo-line--accent': isHighlighted(card) }"
-        role="listitem"
-      >
-        <div class="flex min-w-0 items-center gap-3">
-          <span class="neo-line__mark" aria-hidden="true">
-            <span v-if="OFFLINE.includes(card.slug)" class="lucide-wallet size-5" />
-            <template v-else>{{ initials(card) }}</template>
-          </span>
-          <div class="min-w-0">
-            <p class="neo-line__name m-0 flex flex-wrap items-center gap-2">
-              {{ card.label }}
-              <span v-if="card.slug === ACCOUNT" class="neo-pill neo-pill--ink">{{ __('B2B only') }}</span>
-            </p>
-            <p class="neo-line__meta m-0">{{ meta(card) }}</p>
-          </div>
+    <div v-else class="neo-set" role="list">
+      <div v-for="card in cards" :key="card.slug" class="neo-set__row" role="listitem">
+        <IntegrationLogo :slug="card.slug" :label="card.label" :logo="card.logo ?? ''" />
+        <div class="neo-set__text">
+          <p class="neo-line__name m-0 flex flex-wrap items-center gap-2">
+            {{ card.label }}
+            <span v-if="card.slug === ACCOUNT" class="neo-pill neo-pill--ink">{{ __('B2B only') }}</span>
+          </p>
+          <p class="neo-line__meta m-0">{{ meta(card) }}</p>
+          <p v-if="isConnected(card) && methodRules[card.slug]" class="neo-set__where">{{ where(card) }}</p>
         </div>
-
-        <div class="neo-cell--where flex min-w-0 flex-wrap items-center gap-1.5" :class="{ 'neo-cell--empty': !isConnected(card) }" :data-label="__('Shops')">
-          <span v-if="!isConnected(card) || !methodRules[card.slug]" class="neo-line__quiet">—</span>
-          <span v-else-if="!methodRules[card.slug].shops.length" class="neo-line__quiet">{{ __('All shops') }}</span>
-          <template v-else>
-            <span v-for="shop in methodRules[card.slug].shops" :key="shop" class="neo-tag">{{ shop }}</span>
-          </template>
-        </div>
-
-        <div class="neo-cell--where flex min-w-0 flex-wrap items-center gap-1.5" :class="{ 'neo-cell--empty': !isConnected(card) }" :data-label="__('Customer groups')">
-          <span v-if="!isConnected(card) || !methodRules[card.slug]" class="neo-line__quiet">—</span>
-          <span v-else-if="!methodRules[card.slug].customer_groups.length" class="neo-line__quiet">
-            {{ card.slug === ACCOUNT ? __('Resellers') : __('Everyone') }}
-          </span>
-          <template v-else>
-            <span v-for="group in methodRules[card.slug].customer_groups" :key="group" class="neo-tag">{{ group }}</span>
-          </template>
-        </div>
-
-        <div class="flex items-center justify-end gap-3">
+        <div class="neo-set__acts">
           <Button v-if="isConnected(card)" variant="outline" theme="gray" size="sm" :label="__('Configure')" @click="configure(card)" />
           <Switch
             v-if="!card.read_only"
-            class="neo-switch"
             size="sm"
             :aria-label="__('Offer {0} at checkout', [card.label])"
             :model-value="card.enabled"
@@ -171,13 +129,13 @@ const isHighlighted = (card) => card.slug === ACCOUNT && card.enabled
         {{ __('With no group ticked, only resellers see it.') }}
       </span>
     </p>
+  </NeoSettingsPane>
 
-    <NeoPaymentDrawer
-      v-model:open="isOpen"
-      :card="configuring"
-      :store="store"
-      :turning-on="turningOn"
-      @toggle="toggle"
-    />
-  </div>
+  <NeoPaymentDrawer
+    v-model:open="isOpen"
+    :card="configuring"
+    :store="store"
+    :turning-on="turningOn"
+    @toggle="toggle"
+  />
 </template>

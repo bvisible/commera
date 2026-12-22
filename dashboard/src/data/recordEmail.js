@@ -31,7 +31,8 @@ export function closeEmailOnEscape(event) {
   // Nothing on the page shows that the draft survived, so say it once.
   nextTick(() => {
     if (!emailDraftPreview(doctype, name)) return
-    toast.info(__('Draft kept'), { action: { label: __('Open'), onClick: () => openEmail(doctype, name) } })
+    //// Neoffice — "Open" alone is a state in another app's French ("Ouvert"); the verb needs its context.
+    toast.info(__('Draft kept'), { action: { label: __('Open', null, 'Button'), onClick: () => openEmail(doctype, name) } })
   })
 }
 

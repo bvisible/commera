@@ -32,9 +32,6 @@ test('the last layer open is the top one, and a screen outside any layer owns no
   assert.equal(isTopLayer([dialog, menu], menu), true)
   assert.equal(isTopLayer([], dialog), false)
   assert.equal(isTopLayer([dialog], null), false)
-  // On a page, nothing open over it is the page's own top.
-  assert.equal(isTopLayer([], null), true)
-  assert.equal(isTopLayer([menu], null), false)
 })
 
 test('Escape on a screen inside the top layer goes back and keeps the dialog open', () => {
@@ -59,17 +56,7 @@ test('another key, a key already handled and a composition are left alone', () =
   assert.deepEqual(steps, [])
 })
 
-test('a screen drawn on the page goes back on Escape while nothing is open over it', () => {
-  const page = { closest: () => null }
-  const bare = handlerFor({ element: page, layers: [] })
-  assert.deepEqual(press(bare.handler).calls, ['preventDefault', 'stopPropagation'])
-  assert.deepEqual(bare.steps, ['back'])
-  const covered = handlerFor({ element: page, layers: [menu] })
-  assert.deepEqual(press(covered.handler).calls, [])
-  assert.deepEqual(covered.steps, [])
-})
-
-test('a screen that is not inside a dialog is not touched while a dialog is open', () => {
+test('a screen that is not inside a dialog is not touched', () => {
   const { handler, steps } = handlerFor({ element: { closest: () => null }, layers: [dialog] })
   assert.deepEqual(press(handler).calls, [])
   assert.deepEqual(handlerFor({ element: null }).steps, [])

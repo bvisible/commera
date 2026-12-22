@@ -1,38 +1,15 @@
 <script setup>
-import { computed } from 'vue' //// Neoffice
-import { useRoute } from 'vue-router'
 import { Breadcrumbs, PageHeader, PageHeaderBackButton } from 'frappe-ui'
-import ShopHead from './neo/ShopHead.vue' //// Neoffice
-import { shopTabOf } from '../ia/shopTabs' //// Neoffice
-import { useIsMobile } from '../utils/useIsMobile' //// Neoffice
 
-const props = defineProps({
+defineProps({
   title: { type: String, required: true },
   backTo: { type: [String, Object], default: null },
   breadcrumbs: { type: Array, default: null },
 })
-
-//// Neoffice — a page that is a tab of the shop (orders, products, settings…) wears the shop's head: its name, its tabs, then the
-//// tab's own row (slot `row`). A detail page, with its back arrow, and a phone, with its bottom bar, keep upstream's single row.
-const route = useRoute()
-const isMobile = useIsMobile()
-// A page listed under « More » (a report) wears it too, breadcrumbs or not: the tab itself names it, and the head is its way back.
-const wearsShopHead = computed(() => {
-  if (props.backTo || isMobile.value) return false
-  const tab = shopTabOf(route.name, route.path)
-  return tab === 'more' || (tab !== null && !props.breadcrumbs)
-})
 </script>
 
 <template>
-  <!-- //// Neoffice — the shop's head replaces upstream's row on a tab page. -->
-  <PageHeader v-if="wearsShopHead" class="!border-b-0 !px-6">
-    <ShopHead class="w-full">
-      <template #actions><slot name="actions" /></template>
-      <template v-if="$slots.row" #row><slot name="row" /></template>
-    </ShopHead>
-  </PageHeader>
-  <PageHeader v-else>
+  <PageHeader>
     <div class="flex w-full items-center justify-between gap-2 py-2 sm:py-0">
       <!-- data-page-title: the hook style.css lifts the ancestor breadcrumbs to AA through. -->
       <!-- PageHeader's own row is `flex items-center justify-between` with nothing

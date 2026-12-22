@@ -1,5 +1,5 @@
 @import 'frappe-ui/style.css';
-/* //// Neoffice — the Neoffice design system: its fonts and tokens, and the pieces of the shop's head and of a settings tab. */
+/* //// Neoffice — the Neoffice design system: its fonts and tokens, and what the fork draws in the pages and the settings window. */
 @import './neoffice/design-system.css';
 @import './neoffice/components.css';
 @import './neoffice/controls.css';

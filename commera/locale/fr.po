@@ -27181,10 +27181,20 @@ msgstr "Tarifs, transporteurs et test"
 msgid "Resellers"
 msgstr "Revendeurs"
 
-#. Tab of the shop. French: « Réglages ».
-msgctxt "Shop tab"
+#. The settings window of Commera. French: « Réglages »; the bare word is the desk's « Paramètres ».
+msgctxt "Commera"
 msgid "Settings"
 msgstr "Réglages"
+
+#. The verb, on a button. French: « Ouvrir »; the bare word is a state in another app (« Ouvert »).
+msgctxt "Button"
+msgid "Open"
+msgstr "Ouvrir"
+
+#. Section of the menu: themes, menus, pages. French: « Boutique en ligne ».
+msgctxt "Menu section"
+msgid "Storefront"
+msgstr "Boutique en ligne"
 
 #: dashboard/src/components/neo/NeoPaymentDrawer.vue:158
 msgid "Shown to the buyer before ordering. PayPal forbids charging more fees than for the other methods."

@@ -1,5 +1,5 @@
 <script setup>
-import { computed, ref, watch } from 'vue'
+import { computed, reactive, ref, watch } from 'vue' //// Neoffice — reactive: see `seen`
 import { ConfigProvider } from 'reka-ui'
 import { direction, isMcpSettingsAvailable } from '../../data/boot'
 import {
@@ -16,27 +16,32 @@ import AdvancedSettings from './AdvancedSettings.vue'
 import AiAgentsSettings from './AiAgentsSettings.vue'
 import AppsSettings from './AppsSettings.vue'
 import CloudSettingsPanel from './CloudSettingsPanel.vue'
-import CashOnDeliverySettings from './CashOnDeliverySettings.vue'
+//// Neoffice — upstream's CashOnDeliverySettings and B2BSettings are not here: our delivery and wholesale parts hold what they set.
 import CheckoutSettings from './CheckoutSettings.vue'
-import B2BSettings from './B2BSettings.vue'
 import CustomerEmailsSettings from './CustomerEmailsSettings.vue'
 import PluginSettingsPanel from './PluginSettingsPanel.vue'
 import GeneralSettings from './GeneralSettings.vue'
 import PluginsSettings from './PluginsSettings.vue'
-import IntegrationTabPanel from './IntegrationTabPanel.vue'
 import LanguagesSettings from './LanguagesSettings.vue'
 import LocationsSettings from './LocationsSettings.vue'
 import StockSettings from './StockSettings.vue' // //// Neoffice — the store and supplier stocks
 import MarketsSettings from './markets/MarketsSettings.vue'
-import ShippingSections from './ShippingSections.vue'
+//// Neoffice — the shops, and payments, delivery and wholesale said shop by shop: they stand in for upstream's IntegrationTabPanel,
+//// ShippingSections and B2BSettings, which they still open for what they do not hold.
+import NeoDeliverySettings from './NeoDeliverySettings.vue'
+import NeoPaymentsSettings from './NeoPaymentsSettings.vue'
+import NeoShopsSettings from './NeoShopsSettings.vue'
+import NeoWholesaleSettings from './NeoWholesaleSettings.vue'
 import TaxSettings from './TaxSettings.vue'
 import WebhooksSettings from './webhooks/WebhooksSettings.vue'
 import { isCloudBillingAvailable, refreshBilling } from '../../data/cloudBilling'
 import { isCloudDomainsAvailable, refreshDomains } from '../../data/cloudDomains'
 import { paymentIntegrations } from '../../data/integrations'
+import { loadShopsOnce, shopsPage } from '../../data/shops' //// Neoffice
 import { webhookStore } from '../../data/webhooks'
 import { pluginSettingsTabs } from '../../ia/plugins'
 import { SETTINGS_NAV_GROUPS, settings } from '../../ia/settings'
+import { hasShops } from '../../ia/shopsTab' //// Neoffice
 import { useIsMobile } from '../../utils/useIsMobile'
 
 const pluginTabs = pluginSettingsTabs()
@@ -67,9 +72,18 @@ watch(
   (isOpen) => {
     if (!isOpen) return
     webhookStore.loadOnce()
+    if (hasShops) loadShopsOnce() //// Neoffice — the figures beside « Shops » and « Wholesale »
   },
   { immediate: true },
 )
+
+//// Neoffice — the fork's parts are made on their first visit, then kept, as upstream's are: opening one part does not read them all.
+const seen = reactive({})
+const isShown = (part) => settings.open && settings.tab === part
+watch(() => settings.open && settings.tab, (part) => part && (seen[part] = true), { immediate: true })
+//// Neoffice — how many shops, and how many business accounts wait for an answer.
+const NAV_COUNTS = { shops: 'shops', wholesale: 'requests' }
+const navCount = (part) => shopsPage.value?.totals?.[NAV_COUNTS[part]] ?? 0
 </script>
 
 <template>
@@ -92,13 +106,16 @@ watch(
           :aria-label="settings.pickedTab ? __('Back') : __('Close')"
           @click="goBack"
         />
-        <h2 aria-hidden="true" class="text-lg-semibold text-ink-gray-8">{{ __('Settings') }}</h2>
+        <!-- //// Neoffice — « Réglages » (msgctxt): the bare word takes the desk's « Paramètres », the settings of the whole ERP. -->
+        <h2 aria-hidden="true" class="text-lg-semibold text-ink-gray-8">{{ __('Settings', null, 'Commera') }}</h2>
       </header>
 
       <SettingsSidebar
         class="sm:rtl:border-r-0 sm:rtl:border-l max-sm:max-h-none max-sm:flex-1 max-sm:border-b-0 max-sm:[&_[role=tab]]:h-10"
         :class="{ 'max-sm:hidden': settings.pickedTab }"
       >
+        <!-- //// Neoffice — the window's name, in the brand's face; upstream keeps it for screen readers (#title above). -->
+        <p class="commera-settings-name max-sm:hidden" aria-hidden="true">{{ __('Settings', null, 'Commera') }}</p>
         <SettingsNavGroup
           v-for="group in SETTINGS_NAV_GROUPS"
           :key="group.id"
@@ -114,13 +131,28 @@ watch(
             <template v-if="item.value === 'webhooks' && webhookStore.hasFailingWebhook.value" #suffix>
               <span class="size-2 rounded-full bg-surface-red-7" role="img" :aria-label="__('A webhook is failing')" />
             </template>
+            <!-- //// Neoffice — see navCount -->
+            <template v-else-if="navCount(item.value)" #suffix>
+              <span class="neo-count">{{ navCount(item.value) }}</span>
+            </template>
           </SettingsNavItem>
         </SettingsNavGroup>
       </SettingsSidebar>
 
       <!-- min-w-0 on the column and every panel: frappe-ui gives them `flex-1` with no
            min-width, so below ~780px the right-hand controls are clipped clean off. -->
-      <SettingsContent class="commera-settings min-w-0" :class="{ 'max-sm:hidden': !settings.pickedTab }">
+      <!-- //// Neoffice — neo-settings-page: fields, buttons and switches at the design system's sizes (neoffice/controls.css). -->
+      <SettingsContent class="commera-settings neo-settings-page min-w-0" :class="{ 'max-sm:hidden': !settings.pickedTab }">
+        <!-- //// Neoffice — the cross: upstream's window closes by Escape or a click beside it alone. A phone has its arrow above. -->
+        <button type="button" class="commera-settings-close max-sm:hidden" :aria-label="__('Close')" @click="setOpen(false)">
+          <span class="lucide-x size-[18px]" aria-hidden="true" />
+        </button>
+
+        <!-- //// Neoffice — the shops, first on the list (ia/shopsTab.js). -->
+        <SettingsPanel v-if="hasShops" value="shops" class="min-w-0">
+          <NeoShopsSettings v-if="seen.shops" :active="isShown('shops')" />
+        </SettingsPanel>
+
         <SettingsPanel value="general" class="min-w-0">
           <GeneralSettings :active="settings.open && settings.tab === 'general'" />
         </SettingsPanel>
@@ -148,17 +180,13 @@ watch(
         </SettingsPanel>
 
         <SettingsPanel value="payments" class="min-w-0">
-          <IntegrationTabPanel
-            :store="paymentIntegrations"
-            :active="settings.open && settings.tab === 'payments'"
-            :title="__('Payments')"
-          >
-            <CashOnDeliverySettings :active="settings.open && settings.tab === 'payments'" />
-          </IntegrationTabPanel>
+          <!-- //// Neoffice — one list for every shop (upstream: IntegrationTabPanel). -->
+          <NeoPaymentsSettings v-if="seen.payments" :store="paymentIntegrations" :active="isShown('payments')" />
         </SettingsPanel>
 
         <SettingsPanel value="shipping" class="min-w-0">
-          <ShippingSections :active="settings.open && settings.tab === 'shipping'" />
+          <!-- //// Neoffice — one list for every shop (upstream: ShippingSections, one window away). -->
+          <NeoDeliverySettings v-if="seen.shipping" :active="isShown('shipping')" />
         </SettingsPanel>
 
         <SettingsPanel value="pickup" class="min-w-0">
@@ -179,7 +207,8 @@ watch(
         </SettingsPanel>
 
         <SettingsPanel value="wholesale" class="min-w-0">
-          <B2BSettings :active="settings.open && settings.tab === 'wholesale'" />
+          <!-- //// Neoffice — what changes from one customer group to the next (upstream: B2BSettings). -->
+          <NeoWholesaleSettings v-if="seen.wholesale" :active="isShown('wholesale')" />
         </SettingsPanel>
 
         <SettingsPanel value="analytics" class="min-w-0">
@@ -239,6 +268,17 @@ watch(
     flex-direction: column;
     align-items: stretch;
     gap: 0.5rem;
+  }
+
+  /* //// Neoffice — a row whose button is a sentence ("Edit business details" in French) pushed it off the screen: it goes under
+     its label, while a switch stays beside it. */
+  .commera-settings .gap-8.py-3\.5:not(:has(.sm\:w-72, .sm\:w-40)) {
+    flex-wrap: wrap;
+    row-gap: 0.5rem;
+  }
+
+  .commera-settings .gap-8.py-3\.5:not(:has(.sm\:w-72, .sm\:w-40)) > .min-w-0.flex-1 {
+    flex: 1 1 12rem;
   }
 
   /* SettingsHeader's actions never shrink, so three of them crush the title; wrap them under it. */

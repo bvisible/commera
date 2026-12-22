@@ -93,7 +93,8 @@ const groups = computed(() => [
     ],
   },
   {
-    label: 'Meta',
+    //// Neoffice — "Meta" alone is a word of another app's French ("Métadonnées"); the brand keeps its name this way.
+    label: 'Meta (Facebook)',
     logo: 'meta',
     toggle: { fieldname: 'enable_facebook', label: __('Send events to Meta'), fieldtype: 'Check' },
     fields: [

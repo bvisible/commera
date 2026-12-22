@@ -12,6 +12,7 @@ import { findPage } from './ia/plugins'
 import { isFullscreenAt, useIsMobile } from './utils/useIsMobile'
 import AppShell from './components/AppShell.vue'
 import PageLoadError from './components/PageLoadError.vue'
+import AppSettingsDialog from './components/settings/AppSettingsDialog.vue'
 import ShellSearch from './components/ShellSearch.vue' //// Neoffice — the search is the shell's bar (Nora's), not upstream's palette
 import ImportDialog from './components/import/ImportDialog.vue'
 import AddProductDialog from './components/AddProductDialog.vue'
@@ -98,7 +99,8 @@ provide(routeLocationKey, shallowReactive(injectedRoute))
          that opened nothing. What the bar offers a person without those rights: ia/searchScope.js. -->
     <ShellSearch v-if="!onboardingOpen" />
     <template v-if="isAdmin">
-      <!-- //// Neoffice — Settings is a page of the shop (pages/Settings.vue): upstream's settings window (AppSettingsDialog) is no longer mounted. -->
+      <!-- //// Neoffice — the settings dialog waits for onboarding on its own: the bar above is no longer inside this block -->
+      <AppSettingsDialog v-if="!onboardingOpen" />
       <ImportDialog />
       <AddProductDialog v-if="canAddProducts" />
     </template>

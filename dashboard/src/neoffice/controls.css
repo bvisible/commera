@@ -6,29 +6,29 @@
    size and nothing breaks. At a merge: kept whole. */
 
 /* ---- Buttons ---- */
-:is(.neo-drawer, .neo-question, .neo-settings-page, .neo-record, .neo-record-head, .neo-head, .neo-toolbar, .neo-bulk, .neo-editor) :is(button:not([role='combobox']), a).inline-flex.rounded-4.h-7 {
+:is(.neo-drawer, .neo-question, .neo-settings-page, .neo-record, .neo-record-head, [data-page-title] + .ms-auto, .neo-toolbar, .neo-bulk, .neo-editor) :is(button:not([role='combobox']), a).inline-flex.rounded-4.h-7 {
   height: 30px;
   border-radius: 9px;
   font-size: 12.5px;
   font-weight: 700;
 }
 
-:is(.neo-drawer, .neo-question, .neo-settings-page, .neo-record, .neo-record-head, .neo-head, .neo-toolbar, .neo-bulk, .neo-editor) :is(button:not([role='combobox']), a).inline-flex.rounded-4.h-7:not(.w-7) {
+:is(.neo-drawer, .neo-question, .neo-settings-page, .neo-record, .neo-record-head, [data-page-title] + .ms-auto, .neo-toolbar, .neo-bulk, .neo-editor) :is(button:not([role='combobox']), a).inline-flex.rounded-4.h-7:not(.w-7) {
   padding-inline: 11px;
 }
 
-:is(.neo-drawer, .neo-question, .neo-settings-page, .neo-record, .neo-record-head, .neo-head, .neo-toolbar, .neo-bulk, .neo-editor) :is(button:not([role='combobox']), a).inline-flex.rounded-4.h-7.w-7 {
+:is(.neo-drawer, .neo-question, .neo-settings-page, .neo-record, .neo-record-head, [data-page-title] + .ms-auto, .neo-toolbar, .neo-bulk, .neo-editor) :is(button:not([role='combobox']), a).inline-flex.rounded-4.h-7.w-7 {
   width: 30px;
 }
 
-:is(.neo-drawer, .neo-question, .neo-settings-page, .neo-record, .neo-record-head, .neo-head, .neo-toolbar, .neo-bulk, .neo-editor) :is(button:not([role='combobox']), a).inline-flex.rounded-4.h-8 {
+:is(.neo-drawer, .neo-question, .neo-settings-page, .neo-record, .neo-record-head, [data-page-title] + .ms-auto, .neo-toolbar, .neo-bulk, .neo-editor) :is(button:not([role='combobox']), a).inline-flex.rounded-4.h-8 {
   height: 34px;
   border-radius: 10px;
   font-size: 13.5px;
   font-weight: 700;
 }
 
-:is(.neo-drawer, .neo-question, .neo-settings-page, .neo-record, .neo-record-head, .neo-head, .neo-toolbar, .neo-bulk, .neo-editor) :is(button:not([role='combobox']), a).inline-flex.rounded-4.h-8:not(.w-8) {
+:is(.neo-drawer, .neo-question, .neo-settings-page, .neo-record, .neo-record-head, [data-page-title] + .ms-auto, .neo-toolbar, .neo-bulk, .neo-editor) :is(button:not([role='combobox']), a).inline-flex.rounded-4.h-8:not(.w-8) {
   padding-inline: 14px;
 }
 
@@ -131,7 +131,7 @@
   box-shadow: none;
 }
 
-/* ---- A switch: 40 by 23, the signal when it is on ---- */
+/* ---- A switch: 40 by 23, ink when it is on ---- */
 :is(.neo-drawer, .neo-question, .neo-settings-page, .neo-record, .neo-editor) button[role='switch'] {
   width: 40px;
   height: 23px;

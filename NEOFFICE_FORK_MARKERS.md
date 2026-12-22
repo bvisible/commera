@@ -143,10 +143,7 @@ What the merges of 2026-12-18 and 2026-12-20 decided on purpose, and what the ne
 | `commera/api/admin/integrations.py` | present | `doctype in get_offline_linked_doctypes\(\)` | He searches only what those modes link to |
 | `commera/api/admin/customers.py` | present | `def save_customer_group` | The customer page sets the group a method may be reserved to |
 | `dashboard/src/components/customer/CustomerPanel.vue` | present | `<CustomerGroup` | The group is shown on the customer page |
-| `dashboard/src/App.vue` | absent | `<AppSettingsDialog` | Settings is a page of the shop (`pages/Settings.vue`: the parts as chips under the shop's tabs), no longer a window over it. `AppSettingsDialog.vue` stays in the tree, unused, so a merge of upstream's edits to it stays clean. |
-| `dashboard/src/router.js` | present | `pages/Settings\.vue` | The `Settings` route has its page: without it nothing draws when the settings are opened. |
-| `dashboard/src/components/AppPageHeader.vue` | present | `ShopHead` | A page that is a tab of the shop wears the shop's head (its name, its tabs, the tab's own row); detail pages and phones keep upstream's single row. |
-| `dashboard/src/style.css` | present | `neoffice/design-system\.css` | The dashboard wears the Neoffice design system (fonts, tokens, the grey scale of frappe-ui repainted on sand, the pieces of the head and of a settings tab). |
+| `dashboard/src/style.css` | present | `neoffice/design-system\.css` | The dashboard wears the Neoffice design system (fonts, tokens, the grey scale of frappe-ui repainted on sand, the pieces of the settings window and of our drawers). |
 | `commera/patches/move_collections_under_store_collections.py` | present | `if not get_root_of\("Item Group"\):` | before the setup wizard the store collections parent would become the root of the item groups |
 | `commera/tests/e2e_support.py` | present | `apply_site_type_defaults\("ecommerce"\)` | the E2E shop wears the site header: without the shop preset it shows no account nor cart |
 | `.github/scripts/run-server-tests.sh` | absent | `verbose=False` | version-16's compile_translations has no verbose argument |

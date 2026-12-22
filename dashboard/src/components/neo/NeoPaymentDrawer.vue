@@ -134,7 +134,7 @@ async function leaveKeys() {
     </div>
 
     <template v-else>
-      <label v-if="canEdit" class="neo-switch mb-4 flex items-center gap-3 text-base-medium">
+      <label v-if="canEdit" class="mb-4 flex items-center gap-3 text-base-medium">
         <Switch size="sm" :model-value="card.enabled" :disabled="store.loading.value" @update:model-value="emit('toggle', card, $event)" />
         {{ __('Offered at checkout') }}
       </label>

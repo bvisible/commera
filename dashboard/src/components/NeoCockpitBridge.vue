@@ -91,8 +91,7 @@ function render() {
     layout: "sidebar",
     surfaceApp: props.surfaceApp,
     utilities: props.utilities || undefined,
-    // //// Neoffice — an app with no menu of its own is an entry of Neoffice's menu: the cockpit draws the spaces.
-    contextNav: props.contextNav.length ? props.contextNav : undefined,
+    contextNav: props.contextNav,
     contextFooter: props.contextFooter,
     onSearch: props.onSearch || undefined,
     searchKbd: props.searchKbd || undefined,

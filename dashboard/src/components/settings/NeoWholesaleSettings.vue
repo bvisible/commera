@@ -5,7 +5,7 @@ import { computed, ref, watch } from 'vue'
 import { useRouter } from 'vue-router'
 import { Button, Dropdown, Select, Skeleton, Switch, toast } from 'frappe-ui'
 import B2BSettings from './B2BSettings.vue'
-import NeoBanner from '../neo/NeoBanner.vue'
+import NeoSettingsPane from '../neo/NeoSettingsPane.vue'
 import WholesaleGroupDrawer from '../neo/WholesaleGroupDrawer.vue'
 import { useAdminAction, useAdminRead } from '../../data/api'
 import { b2bEnabled, b2bQuotesEnabled } from '../../data/boot'
@@ -24,6 +24,8 @@ const router = useRouter()
 const request = useAdminRead('wholesale.get_wholesale', { quiet: true })
 const page = ref(null)
 watch(() => request.data, (data) => data && (page.value = data))
+// The window keeps its parts: what another one changed (a method ticked in Payments) is read again on the way back.
+watch(() => props.active, (isActive) => isActive && page.value && request.reload())
 
 const isOn = computed(() => Boolean(page.value?.enabled))
 const groups = computed(() => page.value?.groups ?? [])
@@ -118,6 +120,17 @@ function openGroup(name) {
   isGroupOpen.value = true
 }
 
+// The four things a group decides, in the order of its window.
+const facts = (row) => [
+  { label: __('Price list'), value: row.price_list || __('None of its own') },
+  { label: __('Payments'), value: row.payments.join(', ') || __('As everyone') },
+  { label: __('Deliveries'), value: row.deliveries.join(', ') || __('As everyone') },
+  {
+    label: __('First order'),
+    value: row.first_order === 'transfer_first' ? __('Bank transfer first') : __('On an invoice from the first one'),
+  },
+]
+
 function requestMeta(row) {
   return [row.city, row.received && __('received on {0}', [longDate(row.received)]), row.shop].filter(Boolean).join(' · ')
 }
@@ -132,18 +145,14 @@ const goTo = (tab) => (settings.tab = tab)
   <!-- A shop whose server does not answer yet, or refuses, keeps the plain settings: they still work. -->
   <B2BSettings v-if="request.error && !page" :active="active" />
 
-  <div v-else-if="!page" class="flex flex-col gap-4" aria-hidden="true">
-    <Skeleton class="h-24 w-full rounded-xl" />
-    <Skeleton class="h-72 w-full rounded-xl" />
-  </div>
-
-  <div v-else class="flex flex-col gap-4">
-    <NeoBanner
-      :title="__('Wholesale')"
-      :sentence="__('Sell to businesses, at their prices and on their terms.')"
-      :figures="figures"
-    >
-      <label class="neo-switch flex items-center gap-3 text-base-medium">
+  <NeoSettingsPane
+    v-else
+    :title="__('Wholesale')"
+    :sentence="__('Sell to businesses, at their prices and on their terms.')"
+    :figures="figures"
+  >
+    <template v-if="page" #actions>
+      <label class="flex items-center gap-3 text-base-medium">
         {{ isOn ? __('Selling to businesses is on') : __('Selling to businesses is off') }}
         <Switch
           size="sm"
@@ -153,15 +162,20 @@ const goTo = (tab) => (settings.tab = tab)
           @update:model-value="toggleWholesale"
         />
       </label>
-    </NeoBanner>
+    </template>
 
-    <p v-if="!isOn" class="neo-note">
+    <div v-if="!page" class="flex flex-col gap-4" aria-hidden="true">
+      <Skeleton class="h-24 w-full rounded-xl" />
+      <Skeleton class="h-72 w-full rounded-xl" />
+    </div>
+
+    <p v-else-if="!isOn" class="neo-note">
       <span class="lucide-info mt-0.5 size-4 shrink-0" aria-hidden="true" />
       <span>{{ __('Switched on, businesses can ask for an account on your shop. You approve each of them.') }}</span>
     </p>
 
     <template v-else>
-      <section class="neo-card neo-card--accent">
+      <section>
         <div class="flex flex-wrap items-center justify-between gap-x-4 gap-y-1">
           <h3 class="neo-card__title">{{ __('What changes from one customer group to the next') }}</h3>
           <Dropdown v-if="groupsToAdd.length" :options="groupsToAdd" align="end">
@@ -172,55 +186,30 @@ const goTo = (tab) => (settings.tab = tab)
           {{ __('A reseller is a customer approved on their page, or a member of a group a shop admits.') }}
         </p>
 
-        <div class="neo-table" role="table" :aria-label="__('Customer groups')">
-          <div class="neo-table__head neo-group-grid" role="row">
-            <span role="columnheader">{{ __('Group', null, 'Customer group') }}</span>
-            <span role="columnheader"><span class="neo-num">1</span>{{ __('Price list') }}</span>
-            <span role="columnheader">
-              <span class="neo-num">2</span>{{ __('Payments') }}
-              <button type="button" class="neo-textlink mt-1 block" @click="goTo('payments')">{{ __('ticked in Payments') }} →</button>
-            </span>
-            <span role="columnheader">
-              <span class="neo-num">3</span>{{ __('Deliveries') }}
-              <button type="button" class="neo-textlink mt-1 block" @click="goTo('shipping')">{{ __('ticked in Delivery') }} →</button>
-            </span>
-            <span role="columnheader"><span class="neo-num">4</span>{{ __('First order') }}</span>
-            <span />
-          </div>
+        <div class="neo-set">
           <button
             v-for="row in groups"
             :key="row.group"
             type="button"
-            class="neo-table__row neo-group-grid"
+            class="neo-set__row neo-set__row--link w-full text-start"
             :aria-label="__('Open the group {0}', [row.group])"
             @click="openGroup(row.group)"
           >
-            <span class="min-w-0">
-              <span class="neo-line__name block">{{ row.group }}</span>
-              <span class="neo-line__meta block">
+            <span class="neo-set__text">
+              <span class="neo-line__name">{{ row.group }}</span>
+              <span class="neo-line__meta">
                 {{ row.customers === 1 ? __('1 customer') : __('{0} customers', [count(row.customers)]) }}
                 <template v-if="row.payment_label"> · {{ row.payment_label }}</template>
                 <template v-else-if="companyTerms"> · {{ companyTerms }}</template>
               </span>
             </span>
-            <span class="neo-cell--where min-w-0" :data-label="__('Price list')">
-              {{ row.price_list || __('None of its own') }}
-            </span>
-            <span class="neo-cell--where flex min-w-0 flex-wrap items-center gap-1.5" :data-label="__('Payments')">
-              <span v-for="name in row.payments" :key="name" class="neo-tag">{{ name }}</span>
-              <span v-if="!row.payments.length" class="neo-line__quiet">{{ __('As everyone') }}</span>
-            </span>
-            <span class="neo-cell--where flex min-w-0 flex-wrap items-center gap-1.5" :data-label="__('Deliveries')">
-              <span v-for="name in row.deliveries" :key="name" class="neo-tag">{{ name }}</span>
-              <span v-if="!row.deliveries.length" class="neo-line__quiet">{{ __('As everyone') }}</span>
-            </span>
-            <span class="neo-cell--where min-w-0" :data-label="__('First order')">
-              <span class="neo-line__name block">
-                {{ row.first_order === 'transfer_first' ? __('Bank transfer first') : __('On an invoice from the first one') }}
+            <span class="neo-facts">
+              <span v-for="fact in facts(row)" :key="fact.label" class="neo-facts__one">
+                <span class="neo-facts__label">{{ fact.label }}</span>
+                {{ fact.value }}
               </span>
-              <span v-if="row.first_order === 'transfer_first'" class="neo-line__meta block">{{ __('then on an invoice, by itself') }}</span>
             </span>
-            <span class="lucide-chevron-right size-4 text-ink-gray-6 rtl:rotate-180" aria-hidden="true" />
+            <span class="lucide-chevron-right size-4 shrink-0 text-ink-gray-6 rtl:rotate-180" aria-hidden="true" />
           </button>
           <p v-if="!groups.length" class="neo-help py-4">{{ __('No group yet: every reseller buys on the default list.') }}</p>
         </div>
@@ -234,7 +223,7 @@ const goTo = (tab) => (settings.tab = tab)
             <strong class="text-lg-semibold">{{ __('On an invoice') }}</strong>
             <span class="neo-pill neo-pill--ink">{{ __('B2B only') }}</span>
             <span v-if="page.invoice_method.enabled === false" class="neo-pill neo-pill--muted">{{ __('Not offered') }}</span>
-            <strong class="sm:ms-auto">{{ __('Never offered to the public, even when nothing is ticked.') }}</strong>
+            <strong class="w-full">{{ __('Never offered to the public, even when nothing is ticked.') }}</strong>
           </div>
           <div class="mt-2 flex flex-wrap items-center gap-x-3 gap-y-2">
             <span class="neo-frame__label">{{ __('In:') }}</span>
@@ -251,125 +240,119 @@ const goTo = (tab) => (settings.tab = tab)
         </div>
       </section>
 
-      <div class="neo-columns">
-        <div class="flex min-w-0 flex-col gap-4">
-          <section v-if="requests.length" class="neo-card neo-card--warn">
-            <div class="flex flex-wrap items-center justify-between gap-2">
-              <h3 class="neo-card__title">{{ __('Requests waiting') }}</h3>
-              <span class="neo-pill neo-pill--warn">{{ __('{0} to answer', [requests.length]) }}</span>
-            </div>
-            <div v-for="row in requests" :key="row.customer" class="neo-row">
-              <div class="min-w-0 flex-1">
-                <p class="neo-line__name m-0">{{ row.title }}</p>
-                <p class="neo-line__meta m-0">{{ requestMeta(row) }}</p>
-              </div>
-              <Button variant="outline" :label="__('See the request')" @click="router.push(customerRoute(row.customer))" />
-            </div>
-          </section>
-
-          <section class="neo-card">
-            <h3 class="neo-card__title">{{ __('Which price wins') }}</h3>
-            <p class="neo-help m-0">{{ __("The first one that exists, in the country's currency.") }}</p>
-            <ol class="m-0 mt-2 list-none p-0">
-              <li v-for="([label, hint], index) in RANKS" :key="label" class="neo-row">
-                <span class="neo-num neo-num--outline" aria-hidden="true">{{ index + 1 }}</span>
-                <span><strong>{{ label }}</strong> <span class="neo-line__meta">{{ hint }}</span></span>
-              </li>
-            </ol>
-            <label class="neo-help mb-1 mt-3 block">{{ __('Default wholesale list') }}</label>
-            <Select
-              class="w-full max-w-xs"
-              :options="listOptions"
-              :model-value="page.default_wholesale_list || ''"
-              :placeholder="__('Select price list')"
-              :disabled="busy === 'default_wholesale_list'"
-              @update:model-value="save('default_wholesale_list', $event)"
-            />
-            <p v-if="priceGap.data?.unpriced" class="neo-help mt-2 flex gap-2 text-ink-amber-7">
-              <span class="lucide-triangle-alert mt-0.5 size-3.5 shrink-0" aria-hidden="true" />
-              <span>{{ __('{0} of {1} products have no price on this list: wholesale buyers see “Price on request” and cannot order them.', [priceGap.data.unpriced, priceGap.data.total]) }}</span>
-            </p>
-          </section>
+      <section v-if="requests.length" class="neo-card neo-card--warn">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <h3 class="neo-card__title">{{ __('Requests waiting') }}</h3>
+          <span class="neo-pill neo-pill--warn">{{ __('{0} to answer', [requests.length]) }}</span>
         </div>
-
-        <div class="flex min-w-0 flex-col gap-4">
-          <section class="neo-card">
-            <h3 class="neo-card__title">{{ __('When ordering') }}</h3>
-            <label class="neo-row neo-switch">
-              <span class="min-w-0 flex-1">
-                <span class="neo-line__name block">{{ __('Buyers may ask for a quote') }}</span>
-                <span class="neo-line__meta block">{{ __('From their cart.') }}</span>
-              </span>
-              <Switch size="sm" :aria-label="__('Buyers may ask for a quote')" :model-value="page.settings.quotes" :disabled="busy === 'quotes'" @update:model-value="toggleQuotes" />
-            </label>
-            <label class="neo-row neo-switch">
-              <span class="min-w-0 flex-1">
-                <span class="neo-line__name block">{{ __('An order number is required') }}</span>
-                <span class="neo-line__meta block">{{ __('Their own reference.') }}</span>
-              </span>
-              <Switch
-                size="sm"
-                :aria-label="__('An order number is required')"
-                :model-value="page.settings.order_reference_required"
-                :disabled="busy === 'order_reference_required'"
-                @update:model-value="save('order_reference_required', $event)"
-              />
-            </label>
-          </section>
-
-          <section class="neo-card">
-            <h3 class="neo-card__title">{{ __('Partner API') }}</h3>
-            <label class="neo-row neo-switch">
-              <span class="min-w-0 flex-1">
-                <span class="neo-line__name block">{{ __('Resellers may connect their software') }}</span>
-                <span class="neo-line__meta block">{{ __('Access is given one customer at a time, on their page.') }}</span>
-              </span>
-              <Switch
-                size="sm"
-                :aria-label="__('Resellers may connect their software')"
-                :model-value="page.settings.partner_api"
-                :disabled="busy === 'api'"
-                @update:model-value="run('api', saveApi, { enabled: $event ? 1 : 0 })"
-              />
-            </label>
-          </section>
-
-          <section class="neo-card neo-card--sand">
-            <h3 class="neo-card__title">{{ __('Set elsewhere') }}</h3>
-            <div class="neo-row">
-              <span class="min-w-0 flex-1">{{ __('Payments: which shops, which groups') }}</span>
-              <button type="button" class="neo-textlink" @click="goTo('payments')">{{ __('Payments') }} →</button>
-            </div>
-            <div class="neo-row">
-              <span class="min-w-0 flex-1">{{ __('Deliveries: price, shops, groups') }}</span>
-              <button type="button" class="neo-textlink" @click="goTo('shipping')">{{ __('Delivery') }} →</button>
-            </div>
-            <div class="neo-row">
-              <span class="min-w-0 flex-1">{{ __('Hidden prices, a shop for businesses, admitted groups') }}</span>
-              <button type="button" class="neo-textlink" @click="goTo('shops')">{{ __('Shops') }} →</button>
-            </div>
-            <div v-if="page.settings.quotes" class="neo-row">
-              <span class="min-w-0 flex-1">
-                {{ page.quotes_waiting ? __('Quotes waiting: {0}', [page.quotes_waiting]) : __('Quotes waiting') }}
-              </span>
-              <button type="button" class="neo-textlink" @click="router.push('/quotes')">{{ __('Quotes') }} →</button>
-            </div>
-          </section>
+        <div v-for="row in requests" :key="row.customer" class="neo-row">
+          <div class="min-w-0 flex-1">
+            <p class="neo-line__name m-0">{{ row.title }}</p>
+            <p class="neo-line__meta m-0">{{ requestMeta(row) }}</p>
+          </div>
+          <Button variant="outline" :label="__('See the request')" @click="router.push(customerRoute(row.customer))" />
         </div>
-      </div>
+      </section>
+
+      <section class="neo-card">
+        <h3 class="neo-card__title">{{ __('Which price wins') }}</h3>
+        <p class="neo-help m-0">{{ __("The first one that exists, in the country's currency.") }}</p>
+        <ol class="m-0 mt-2 list-none p-0">
+          <li v-for="([label, hint], index) in RANKS" :key="label" class="neo-row">
+            <span class="neo-num neo-num--outline" aria-hidden="true">{{ index + 1 }}</span>
+            <span><strong>{{ label }}</strong> <span class="neo-line__meta">{{ hint }}</span></span>
+          </li>
+        </ol>
+        <label class="neo-help mb-1 mt-3 block">{{ __('Default wholesale list') }}</label>
+        <Select
+          class="w-full max-w-xs"
+          :options="listOptions"
+          :model-value="page.default_wholesale_list || ''"
+          :placeholder="__('Select price list')"
+          :disabled="busy === 'default_wholesale_list'"
+          @update:model-value="save('default_wholesale_list', $event)"
+        />
+        <p v-if="priceGap.data?.unpriced" class="neo-help mt-2 flex gap-2 text-ink-amber-7">
+          <span class="lucide-triangle-alert mt-0.5 size-3.5 shrink-0" aria-hidden="true" />
+          <span>{{ __('{0} of {1} products have no price on this list: wholesale buyers see “Price on request” and cannot order them.', [priceGap.data.unpriced, priceGap.data.total]) }}</span>
+        </p>
+      </section>
+
+      <section class="neo-card">
+        <h3 class="neo-card__title">{{ __('When ordering') }}</h3>
+        <label class="neo-row">
+          <span class="min-w-0 flex-1">
+            <span class="neo-line__name block">{{ __('Buyers may ask for a quote') }}</span>
+            <span class="neo-line__meta block">{{ __('From their cart.') }}</span>
+          </span>
+          <Switch size="sm" :aria-label="__('Buyers may ask for a quote')" :model-value="page.settings.quotes" :disabled="busy === 'quotes'" @update:model-value="toggleQuotes" />
+        </label>
+        <label class="neo-row">
+          <span class="min-w-0 flex-1">
+            <span class="neo-line__name block">{{ __('An order number is required') }}</span>
+            <span class="neo-line__meta block">{{ __('Their own reference.') }}</span>
+          </span>
+          <Switch
+            size="sm"
+            :aria-label="__('An order number is required')"
+            :model-value="page.settings.order_reference_required"
+            :disabled="busy === 'order_reference_required'"
+            @update:model-value="save('order_reference_required', $event)"
+          />
+        </label>
+      </section>
+
+      <section class="neo-card">
+        <h3 class="neo-card__title">{{ __('Partner API') }}</h3>
+        <label class="neo-row">
+          <span class="min-w-0 flex-1">
+            <span class="neo-line__name block">{{ __('Resellers may connect their software') }}</span>
+            <span class="neo-line__meta block">{{ __('Access is given one customer at a time, on their page.') }}</span>
+          </span>
+          <Switch
+            size="sm"
+            :aria-label="__('Resellers may connect their software')"
+            :model-value="page.settings.partner_api"
+            :disabled="busy === 'api'"
+            @update:model-value="run('api', saveApi, { enabled: $event ? 1 : 0 })"
+          />
+        </label>
+      </section>
+
+      <section class="neo-card neo-card--sand">
+        <h3 class="neo-card__title">{{ __('Set elsewhere') }}</h3>
+        <div class="neo-row">
+          <span class="min-w-0 flex-1">{{ __('Payments: which shops, which groups') }}</span>
+          <button type="button" class="neo-textlink" @click="goTo('payments')">{{ __('Payments') }} →</button>
+        </div>
+        <div class="neo-row">
+          <span class="min-w-0 flex-1">{{ __('Deliveries: price, shops, groups') }}</span>
+          <button type="button" class="neo-textlink" @click="goTo('shipping')">{{ __('Delivery') }} →</button>
+        </div>
+        <div class="neo-row">
+          <span class="min-w-0 flex-1">{{ __('Hidden prices, a shop for businesses, admitted groups') }}</span>
+          <button type="button" class="neo-textlink" @click="goTo('shops')">{{ __('Shops') }} →</button>
+        </div>
+        <div v-if="page.settings.quotes" class="neo-row">
+          <span class="min-w-0 flex-1">
+            {{ page.quotes_waiting ? __('Quotes waiting: {0}', [page.quotes_waiting]) : __('Quotes waiting') }}
+          </span>
+          <button type="button" class="neo-textlink" @click="router.push('/quotes')">{{ __('Quotes') }} →</button>
+        </div>
+      </section>
     </template>
+  </NeoSettingsPane>
 
-    <WholesaleGroupDrawer
-      v-if="openedGroup"
-      :key="openedGroup"
-      v-model:open="isGroupOpen"
-      :group="openedGroup"
-      :price-lists="lists.data ?? []"
-      :company-terms="companyTerms"
-      :invoice-terms="invoiceTerms"
-      @saved="request.reload()"
-      @removed="page = $event"
-      @go="goTo"
-    />
-  </div>
+  <WholesaleGroupDrawer
+    v-if="openedGroup"
+    :key="openedGroup"
+    v-model:open="isGroupOpen"
+    :group="openedGroup"
+    :price-lists="lists.data ?? []"
+    :company-terms="companyTerms"
+    :invoice-terms="invoiceTerms"
+    @saved="request.reload()"
+    @removed="page = $event"
+    @go="goTo"
+  />
 </template>

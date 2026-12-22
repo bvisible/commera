@@ -1,13 +1,11 @@
 import { computed, shallowRef } from 'vue'
 import { START_LOCATION } from 'vue-router'
-import { hasShops } from './shopsTab.js' // //// Neoffice — see DEFAULT_SETTINGS_TAB
 
 // Settings is a dialog *and* a URL. The route renders nothing (see router.js): the page it
 // was opened over stays mounted behind it.
 export const SETTINGS_ROUTE_NAME = 'Settings'
 
-// //// Neoffice — the settings open on the shops (upstream: General); a site without them opens on General.
-export const DEFAULT_SETTINGS_TAB = hasShops ? 'shops' : 'general'
+export const DEFAULT_SETTINGS_TAB = 'general'
 
 // Handed over by router.js rather than imported: importing it back would be a cycle.
 let router = null
@@ -64,9 +62,9 @@ export const settings = {
 }
 
 // What the shell and the page behind the dialog must keep seeing, rather than /settings/*.
-//// Neoffice — Settings is a page of the shop now (pages/Settings.vue): nothing stays mounted behind it, so what is visible is
-//// simply where the router is. `backgroundRoute` stays, for closeSettings: where « close » leads back to.
-export const visibleRoute = computed(() => router.currentRoute.value)
+export const visibleRoute = computed(() =>
+  settings.open && backgroundRoute.value ? backgroundRoute.value : router.currentRoute.value,
+)
 
 // True until the first navigation lands, which waits for the page's chunk. Meanwhile currentRoute is
 // START_LOCATION (`/`), so a shell drawn for it lit Home, then jumped to the real page.

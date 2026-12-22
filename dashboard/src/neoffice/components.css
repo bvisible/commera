@@ -1,91 +1,22 @@
 /* //// Neoffice — added file (no upstream equivalent).
-   The pieces of the shop's head and of a settings tab, drawn once (design system readme §6.13, §6.18, §6.19, §6.20):
-   the head with its tabs, the chips of a tab's parts, the opening card, the lines, the pills and the drawer docked at the right.
+   What the fork draws inside Commera's own shell and settings window, once (design system readme §6.18, §6.19, §6.20):
+   a page's title, the settings window, the chips of a list, the lines, the pills and the drawer docked at the right.
    Logical properties only, so the right-to-left languages mirror on their own. At a merge: kept whole. */
 
-/* ---- The head: the space's name, its tabs, then the tab's own row ---- */
-.neo-head {
-  width: 100%;
-  min-width: 0;
-}
-
-.neo-head__title {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  min-height: 61px;
-}
-
-.neo-head__name {
-  margin: 0;
-  min-width: 0;
+/* ---- The head of a page: Commera's own row (AppPageHeader.vue), its title in the display face ---- */
+[data-page-title] h1 {
   font-family: var(--font-display);
-  font-size: var(--ws-title);
+  font-size: 22px;
   font-weight: 400;
   line-height: 1.3;
-  color: var(--ink-gray-9);
-  overflow-wrap: anywhere;
 }
 
+/* ---- The actions of a record's head (NeoRecordHead.vue) ---- */
 .neo-head__actions {
   display: flex;
   align-items: center;
   gap: 10px;
   margin-inline-start: auto;
-}
-
-.neo-tabs {
-  display: flex;
-  align-items: center;
-  gap: clamp(12px, 1.6vw, 27px);
-  height: 40px;
-  border-bottom: 1px solid var(--outline-gray-2);
-  overflow-x: auto;
-  scrollbar-width: none;
-  white-space: nowrap;
-}
-
-.neo-tabs::-webkit-scrollbar {
-  display: none;
-}
-
-.neo-tab {
-  position: relative;
-  display: flex;
-  flex: none;
-  align-items: center;
-  gap: 7px;
-  height: 40px;
-  font-size: var(--ws-text);
-  color: var(--ink-gray-6);
-  text-decoration: none;
-}
-
-.neo-tab:hover {
-  color: var(--ink-gray-9);
-}
-
-.neo-tab[aria-current='page'] {
-  font-weight: 700;
-  color: var(--ink-gray-9);
-}
-
-.neo-tab[aria-current='page']::after {
-  content: '';
-  position: absolute;
-  inset-inline: 0;
-  bottom: -1px;
-  height: 3px;
-  background: var(--neo-accent);
-}
-
-.neo-tab--home {
-  padding-inline: 7px;
-  color: var(--neo-accent-text);
-}
-
-.neo-tab--home[aria-current='page'] {
-  color: var(--neo-accent-text);
 }
 
 .neo-count {
@@ -103,12 +34,7 @@
   color: var(--neo-accent-text);
 }
 
-/* The tab's own row sits 14px under the tabs. */
-.neo-head__row {
-  padding-block: 14px 0;
-}
-
-/* ---- The parts of a settings tab, as chips (readme §6.19): the chosen one on the signal tint with its rim ---- */
+/* ---- The views of a list, as chips (readme §6.19, ListTabs.vue): the chosen one on the signal tint with its rim ---- */
 .neo-chips {
   display: flex;
   flex-wrap: nowrap;
@@ -155,70 +81,50 @@
   font-weight: 700;
 }
 
-.neo-chip__dot {
-  width: 8px;
-  height: 8px;
-  border-radius: 50%;
-  background: var(--surface-red-7, #c1372c);
-}
-
-/* ---- The opening card of a tab: its name, one sentence, up to three figures ---- */
-.neo-banner {
-  display: flex;
-  align-items: center;
-  gap: 22px;
-  padding: 16px 22px;
-  border: 1px solid var(--neo-accent-edge);
-  border-radius: 18px;
-  background: linear-gradient(115deg, var(--neo-accent-soft), var(--neo-accent-fade) 60%, var(--neo-accent-end));
-}
-
-.neo-banner__text {
-  display: flex;
-  flex: 1;
-  min-width: 0;
-  flex-direction: column;
-  justify-content: center;
-  gap: 4px;
-}
-
-.neo-banner__title {
+/* ---- Commera's settings window (AppSettingsDialog.vue): upstream's size and place, our faces ---- */
+.commera-settings-name {
   margin: 0;
+  padding: 6px 8px 10px;
   font-family: var(--font-display);
-  font-size: 24px;
-  font-weight: 400;
-  line-height: 1.15;
+  font-size: 22px;
+  line-height: 1.2;
   color: var(--ink-gray-9);
 }
 
-.neo-banner__sentence {
+.commera-settings h2 {
+  font-size: 24px;
+  line-height: 1.25;
+}
+
+.commera-settings-close {
+  position: absolute;
+  inset-block-start: 12px;
+  inset-inline-end: 12px;
+  z-index: 1;
+  display: flex;
+  width: 32px;
+  height: 32px;
+  align-items: center;
+  justify-content: center;
+  border-radius: 9px;
+  color: var(--ink-gray-6);
+}
+
+.commera-settings-close:hover {
+  background: var(--surface-gray-3);
+}
+
+/* What a part counts, in one quiet line under its head. */
+.neo-figures {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 18px;
   margin: 0;
   font-size: var(--ws-meta);
   color: var(--ink-gray-5);
 }
 
-.neo-banner__figures {
-  display: flex;
-  flex: none;
-  align-items: stretch;
-  gap: 22px;
-}
-
-.neo-figure {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-end;
-  justify-content: center;
-  gap: 4px;
-  padding-inline-start: 22px;
-  border-inline-start: 1px solid var(--outline-gray-1);
-  text-align: end;
-}
-
-.neo-figure__number {
-  font-family: var(--font-display);
-  font-size: 36px;
-  line-height: 1;
+.neo-figures strong {
   color: var(--ink-gray-9);
 }
 
@@ -237,11 +143,6 @@
   gap: 8px;
 }
 
-.neo-lines__head {
-  padding-inline: 22px;
-  padding-block: 2px 0;
-}
-
 .neo-line {
   display: flex;
   min-height: 64px;
@@ -253,19 +154,6 @@
   border-radius: 18px;
   background: var(--surface-elevation-1);
   color: var(--ink-gray-9);
-}
-
-.neo-line--accent {
-  border-color: var(--neo-accent-rim);
-  background: var(--neo-accent-wash);
-}
-
-.neo-line--link {
-  cursor: pointer;
-}
-
-.neo-line--link:hover {
-  border-color: var(--outline-gray-4);
 }
 
 .neo-line__mark {
@@ -392,8 +280,9 @@
 .neo-drawer__veil {
   position: fixed;
   inset: 0;
-  /* Under frappe-ui's own layers (50): its confirm, selects and menus open over this window. */
-  z-index: 49;
+  /* The layer of frappe-ui's own windows: the last one opened is in front, so ours covers the settings window it opens from, and a
+     confirm asked from ours covers it. Selects and menus are higher (100). */
+  z-index: 50;
   background: var(--neo-veil);
 }
 
@@ -401,8 +290,7 @@
   position: fixed;
   inset-block: 0;
   inset-inline-end: 0;
-  /* Under frappe-ui's own layers (50): its confirm, selects and menus open over this window. */
-  z-index: 49;
+  z-index: 50;
   display: flex;
   width: clamp(860px, 67vw, 960px);
   max-width: 100vw;
@@ -572,12 +460,12 @@
   }
 }
 
-/* ---- A settings tab drawn on the page: the panels written for the old dialog lose its side gutters ---- */
-.neo-settings-page .px-\[4\.4rem\] {
+/* ---- Upstream's settings panels opened in our own window (« Prices, carriers and test ») lose their side gutters there ---- */
+.neo-drawer .neo-settings-page .px-\[4\.4rem\] {
   padding-inline: 0;
 }
 
-.neo-settings-page .pt-10 {
+.neo-drawer .neo-settings-page .pt-10 {
   padding-top: 0;
 }
 
@@ -586,11 +474,7 @@
   font-weight: 400;
 }
 
-/* ---- Fields and switches of the shop's windows and lines ---- */
-.neo-switch [role='switch'][data-state='checked'] {
-  background-color: var(--neo-accent);
-}
-
+/* ---- Fields of the shop's windows ---- */
 .neo-field-grid {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -674,78 +558,95 @@ label.neo-help,
   color: var(--ink-gray-9);
 }
 
-/* The grid of the payment and delivery lines: name, shops, groups, then what can be done. The list's own width decides, not
-   the window's: the cockpit beside the page takes a third of it. */
-.neo-lines {
+/* ---- The rows of a settings part (shops, payments, delivery): what it is, one line, where it holds, then what can be done ---- */
+.neo-set {
   container-type: inline-size;
 }
 
-.neo-grid {
-  display: grid;
-  grid-template-columns: minmax(180px, 1.35fr) minmax(90px, 1fr) minmax(90px, 1fr) 180px;
+.neo-set__row {
+  display: flex;
   align-items: center;
-  column-gap: 14px;
+  gap: 16px;
+  padding-block: 14px;
+  border-bottom: 1px solid var(--outline-gray-1);
+  color: var(--ink-gray-9);
 }
 
-@container (max-width: 640px) {
-  .neo-grid {
-    grid-template-columns: minmax(0, 1fr);
-    row-gap: 8px;
+.neo-set__row:last-child {
+  border-bottom: 0;
+}
+
+.neo-set__row--link {
+  cursor: pointer;
+}
+
+.neo-set__text {
+  display: flex;
+  min-width: 0;
+  flex: 1;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+}
+
+.neo-set__where {
+  margin: 0;
+  font-size: 12.5px;
+  line-height: 1.4;
+  color: var(--ink-gray-7);
+  overflow-wrap: break-word;
+}
+
+.neo-set__acts {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 12px;
+}
+
+/* What a customer group decides, four short facts two by two at the end of its row. */
+.neo-facts {
+  display: grid;
+  width: 62%;
+  flex: none;
+  grid-template-columns: minmax(0, 0.8fr) minmax(0, 1fr);
+  gap: 8px 14px;
+}
+
+.neo-facts__one {
+  font-size: 12.5px;
+  line-height: 1.35;
+  overflow-wrap: break-word;
+}
+
+.neo-facts__label {
+  display: block;
+  color: var(--ink-gray-5);
+}
+
+/* Too narrow for the three side by side (a phone): what can be done goes under the text. */
+@container (max-width: 460px) {
+  .neo-set__row {
+    flex-wrap: wrap;
+    gap: 10px 12px;
   }
 
-  .neo-lines__head {
-    display: none;
+  .neo-set__text {
+    flex-basis: 55%;
   }
 
-  /* The buttons and the switch pass under the text: beside it, a description broke one word a line. */
-  .neo-grid > :last-child {
+  .neo-set__acts {
+    width: 100%;
     justify-content: flex-end;
   }
 
-  /* No column heads here: each value says what it is, and a cell with nothing to say leaves. */
-  .neo-grid > .neo-cell--where::before {
-    content: attr(data-label);
-    font-size: 12px;
-    color: var(--ink-gray-5);
-  }
-
-  .neo-grid > .neo-cell--empty {
-    display: none;
-  }
-
-  /* A shop on a phone: what each value is at the start, the value at the end, one short line each. */
-  .neo-grid--shops > .neo-cell--where {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr) auto;
-    column-gap: 12px;
-    text-align: end;
-  }
-
-  .neo-grid--shops > .neo-cell--where::before {
-    grid-row: 1 / span 2;
-    text-align: start;
-  }
-
-  .neo-grid--shops > .neo-cell--where > * {
-    grid-column: 2;
+  .neo-facts {
+    order: 1;
+    width: 100%;
   }
 }
 
 @media (max-width: 639.98px) {
-  .neo-banner {
-    flex-direction: column;
-    gap: 12px;
-  }
-
-  .neo-banner__figures {
-    justify-content: flex-start;
-  }
-
-  .neo-figure:first-child {
-    padding-inline-start: 0;
-    border-inline-start: 0;
-  }
-
   .neo-line {
     padding-inline: 14px;
   }
@@ -770,10 +671,6 @@ label.neo-help,
 .neo-drawer__rail .neo-row dd {
   font-size: var(--ws-meta);
   font-weight: 700;
-}
-
-.neo-grid--shops.neo-line {
-  padding-block: 14px;
 }
 
 /* ---- Cards of a settings page (design boards 01, 02 and 07) ---- */
@@ -929,12 +826,6 @@ label.neo-help,
 }
 
 /* ---- Shops (design boards 01 to 03) ---- */
-@container (min-width: 640.01px) {
-  .neo-grid--shops {
-    grid-template-columns: minmax(160px, 1.9fr) minmax(90px, 1.1fr) minmax(90px, 1.1fr) minmax(70px, 0.8fr) minmax(150px, 1fr);
-  }
-}
-
 .neo-shop__name {
   border: 0;
   background: none;
@@ -945,12 +836,6 @@ label.neo-help,
   color: var(--ink-gray-9);
   text-align: start;
   cursor: pointer;
-}
-
-.neo-shop__figure {
-  font-family: var(--font-display);
-  font-size: 24px;
-  line-height: 1.1;
 }
 
 .neo-monogram {
@@ -1023,53 +908,6 @@ label.neo-help,
   opacity: 0.65;
 }
 
-/* The two columns of cards follow the page's own width, as the lines do. */
-.neo-table,
-.neo-settings-page {
-  container-type: inline-size;
-}
-
-.neo-columns {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  align-items: start;
-  gap: 16px;
-}
-
-.neo-group-grid {
-  display: grid;
-  width: 100%;
-  grid-template-columns: minmax(130px, 1fr) minmax(120px, 1fr) minmax(150px, 1.3fr) minmax(150px, 1.5fr) minmax(130px, 1.1fr) 18px;
-  align-items: center;
-  column-gap: 14px;
-}
-
-.neo-table__head {
-  align-items: end;
-  margin-top: 14px;
-  padding-bottom: 8px;
-  border-bottom: 1px solid var(--outline-gray-2);
-  font-size: 13.5px;
-  font-weight: 600;
-  color: var(--ink-gray-7);
-}
-
-.neo-table__row {
-  padding: 13px 0;
-  border: 0;
-  border-bottom: 1px solid var(--outline-gray-1);
-  background: none;
-  font-family: inherit;
-  font-size: var(--ws-text);
-  color: var(--ink-gray-9);
-  text-align: start;
-  cursor: pointer;
-}
-
-.neo-table__row:hover {
-  background: var(--surface-gray-1);
-}
-
 .neo-choices {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -1113,33 +951,6 @@ label.neo-help,
   background-image: url("data:image/svg+xml,%3csvg viewBox='0 0 16 16' fill='%23141414' xmlns='http://www.w3.org/2000/svg'%3e%3ccircle cx='8' cy='8' r='3'/%3e%3c/svg%3e");
 }
 
-@container (max-width: 760px) {
-  .neo-columns {
-    grid-template-columns: minmax(0, 1fr);
-  }
-
-  .neo-table__head {
-    display: none;
-  }
-
-  .neo-group-grid {
-    grid-template-columns: minmax(0, 1fr);
-    row-gap: 8px;
-  }
-
-  .neo-group-grid > .neo-cell--where::before {
-    display: block;
-    width: 100%;
-    content: attr(data-label);
-    font-size: 12px;
-    color: var(--ink-gray-5);
-  }
-
-  .neo-group-grid > :last-child {
-    display: none;
-  }
-}
-
 @media (max-width: 639.98px) {
   .neo-aside {
     grid-template-columns: minmax(0, 1fr);
@@ -1170,7 +981,7 @@ label.neo-help,
   position: fixed;
   inset-block-start: 50%;
   inset-inline-start: 50%;
-  z-index: 49;
+  z-index: 50;
   display: flex;
   width: 560px;
   max-width: calc(100vw - 32px);

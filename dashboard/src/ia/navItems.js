@@ -77,7 +77,8 @@ export const CORE_SECTIONS = [
   },
   {
     id: 'storefront',
-    label: __('Storefront'),
+    //// Neoffice — « Boutique en ligne » (msgctxt): the bare word is « Boutique », which names each shop of the settings.
+    label: __('Storefront', null, 'Menu section'),
     items: [NAV_ITEMS.theme, NAV_ITEMS.navigation, NAV_ITEMS.pages, NAV_ITEMS.translations, NAV_ITEMS.reviews],
   },
 ]

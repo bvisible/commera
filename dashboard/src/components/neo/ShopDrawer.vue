@@ -318,7 +318,7 @@ const rows = computed(() => [
           <p v-if="errors.price_list" class="neo-error" role="alert">{{ errors.price_list }}</p>
           <p v-else class="neo-help mt-1">{{ __("A customer's own prices come first.") }}</p>
         </div>
-        <label class="neo-line__quiet neo-switch flex items-center gap-3 self-start pt-7 !text-ink-gray-9 max-sm:pt-3">
+        <label class="neo-line__quiet flex items-center gap-3 self-start pt-7 !text-ink-gray-9 max-sm:pt-3">
           <Switch
             size="sm"
             :aria-label="__('Hide prices from visitors')"
@@ -391,7 +391,7 @@ const rows = computed(() => [
             <dd class="m-0 text-base-medium tabular-nums text-ink-gray-9">{{ count(value) }}</dd>
           </div>
         </dl>
-        <label v-if="!isOffline" class="neo-row neo-switch justify-between">
+        <label v-if="!isOffline" class="neo-row justify-between">
           <span class="text-ink-gray-6">{{ __('Maintenance', null, 'A shop') }}</span>
           <Switch
             size="sm"

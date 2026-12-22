@@ -90,13 +90,12 @@ const routes = [
   // //// Neoffice — the site editor (menus, footer, appearance, information pages) is the Builder's bundle,
   // //// mounted here as Builder mounts it: one editor and one data, with or without a shop.
   { path: '/storefront/site/:path(.*)*', name: 'StorefrontSiteEditor', component: () => import('./pages/storefront/SiteEditor.vue') },
-  // //// Neoffice — Settings is a tab of the shop (pages/Settings.vue), no longer a window over the page behind it: upstream's
-  // //// record had no component so that page stayed mounted. The /settings/<tab> links are the same.
+  // No component on purpose: RouterView renders nothing for a matched record without one,
+  // so the page App.vue hands it stays mounted behind the modal.
   {
-    // No tab shows the default tab.
+    // No tab is the phone's list of sections; on a desktop it shows the default tab.
     path: '/settings/:tab?',
     name: SETTINGS_ROUTE_NAME,
-    component: () => import('./pages/Settings.vue'), //// Neoffice — see the note above the record
     // beforeEnter, not `redirect`: a redirect function must always return a location,
     // and an unknown tab is the only case that moves.
     beforeEnter: (to) => {

@@ -22,7 +22,7 @@ const ITEM = {
     onClick: () => window.flow?.toggle(),
   },
   //// Neoffice — Flow exists on Frappe 16 only: Nora opens her Quick Chat in its place.
-  //// `nora: true` marks her row: the chrome draws her orb button itself, so her row is not one of the menu's.
+  //// `nora: true` keeps the chrome's orb button from getting a second row (ia/cockpitNav.js).
   nora: {
     label: NORA_NAME,
     icon: markRaw(NoraIcon),
