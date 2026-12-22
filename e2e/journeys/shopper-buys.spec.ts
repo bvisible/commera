@@ -7,13 +7,18 @@ import { PREFIX, useCleanup } from '../lib/data';
 import { expect, realProblems, test, watchPage } from '../lib/fixtures';
 import {
 	TEST_GATEWAY,
+	// //// Neoffice — transfer before shipping: no cash on delivery.
+	TRANSFER_METHOD,
 	createShopper,
 	disableShopper,
 	openOnlineCheckout,
-	placeCodOrder,
+	// //// Neoffice — transfer before shipping: no cash on delivery.
+	placeTransferOrder,
 	removeOrder,
 	resolveUserName,
 	setTestGateway,
+	// //// Neoffice — transfer before shipping: no cash on delivery.
+	setTransferMethod,
 	shopperEmail,
 	signInShopper,
 } from '../lib/orders';
@@ -72,8 +77,12 @@ test.describe('shopper buys', () => {
 		admin = await newContext(browser, 'admin');
 		adminApi = Api.for(admin);
 		cleanup(() => admin.close());
+		await setTransferMethod(adminApi, true); // //// Neoffice
 		cleanup(async () => {
-			if (gatewayOn) await setTestGateway(adminApi, false);
+			await setTransferMethod(adminApi, false);
+		});
+		cleanup(async () => {
+			if (gatewayOn) setTestGateway(false);
 			for (const discount of discounts)
 				await adminApi
 					.post('commera.api.admin.discounts.delete_discount', {
@@ -159,16 +168,19 @@ test.describe('shopper buys', () => {
 		return { order, queued: email_row };
 	}
 
-	async function checkoutWithCod(page: Page, email: string) {
+	// //// Neoffice — transfer before shipping: no cash on delivery.
+	async function checkoutByTransfer(page: Page, email: string) {
 		await saveAddress(page, makeAddress(email));
 		await chooseDelivery(page);
-		await choosePayment(page, 'Cash on Delivery');
+		// //// Neoffice — transfer before shipping: no cash on delivery.
+		await choosePayment(page, TRANSFER_METHOD);
 		const total = await getShownTotal(page);
 		await placeOrder(page);
 		return { orderName: await readConfirmation(page), total };
 	}
 
-	test('a new shopper signs up and pays cash on delivery', async ({
+	// //// Neoffice — transfer before shipping: no cash on delivery.
+	test('a new shopper signs up and pays by transfer', async ({
 		page,
 		problems,
 	}) => {
@@ -178,16 +190,18 @@ test.describe('shopper buys', () => {
 		users.push(email);
 
 		await openCheckout(page);
-		const { orderName, total } = await checkoutWithCod(page, email);
+		// //// Neoffice — transfer before shipping: no cash on delivery.
+		const { orderName, total } = await checkoutByTransfer(page, email);
 		await viewOrder(page, orderName);
 
 		const { order, queued } = await expectOrderPlaced(orderName, email, total);
-		expect(order.docstatus).toBe(0);
-		expect(JSON.parse(queued.attachments || '[]')).toEqual([]);
+		// //// Neoffice — transfer before shipping: no cash on delivery.
+		expect(order.docstatus).toBe(1);
 		expect(realProblems(problems)).toEqual([]);
 	});
 
-	test('a guest checks out with only an email and pays cash on delivery', async ({
+	// //// Neoffice — transfer before shipping: no cash on delivery.
+	test('a guest checks out with only an email and pays by transfer', async ({
 		page,
 		problems,
 	}) => {
@@ -195,14 +209,16 @@ test.describe('shopper buys', () => {
 		await addToCart(page, PRODUCT);
 		await openCheckout(page);
 
-		const { orderName, total } = await checkoutWithCod(page, email);
+		// //// Neoffice — transfer before shipping: no cash on delivery.
+		const { orderName, total } = await checkoutByTransfer(page, email);
 		await viewOrder(page, orderName);
 		await expectOrderPlaced(orderName, email, total);
 		expect(realProblems(problems)).toEqual([]);
 	});
 
 	test('a signed-in shopper pays online', async ({ browser }) => {
-		await setTestGateway(adminApi, true);
+		// //// Neoffice — Stripe: Razorpay is not offered.
+		setTestGateway(true);
 		gatewayOn = true;
 		const email = await newShopper(attempt('online'));
 		const shopper = await signInShopper(browser, email);
@@ -240,11 +256,13 @@ test.describe('shopper buys', () => {
 				});
 			},
 		);
-		await page.route('https://rzp.io/**', (route) =>
+		// //// Neoffice — Stripe: Razorpay is not offered.
+		await page.route('https://checkout.stripe.test/**', (route) =>
 			route.fulfill({ contentType: 'text/html', body: '<h1>Gateway</h1>' }),
 		);
 		await placeOrder(page);
-		await page.waitForURL(/rzp\.io/);
+		// //// Neoffice — Stripe: Razorpay is not offered.
+		await page.waitForURL(/checkout\.stripe\.test/);
 
 		markPaymentPaid(referenceId);
 		await page.goto(
@@ -304,7 +322,8 @@ test.describe('shopper buys', () => {
 			discount: CODE,
 		});
 		await continueAsGuest(page);
-		const { orderName, total } = await checkoutWithCod(page, email);
+		// //// Neoffice — transfer before shipping: no cash on delivery.
+		const { orderName, total } = await checkoutByTransfer(page, email);
 
 		const { order } = await expectOrderPlaced(orderName, email, total);
 		expect(order.custom_discount_codes).toBe(CODE);
@@ -344,7 +363,8 @@ test.describe('shopper buys', () => {
 		await summary.getByRole('button', { name: 'Apply', exact: true }).click();
 		await expect(getAppliedDiscount(page, CODE)).toBeVisible();
 
-		const { orderName, total } = await checkoutWithCod(page, email);
+		// //// Neoffice — transfer before shipping: no cash on delivery.
+		const { orderName, total } = await checkoutByTransfer(page, email);
 		const { order } = await expectOrderPlaced(orderName, email, total);
 		expect(order.custom_discount_codes).toBe(CODE);
 		expect(realProblems(problems)).toEqual([]);
@@ -377,7 +397,8 @@ test.describe('shopper buys', () => {
 	}) => {
 		const email = await newShopper(attempt('merchant-view'));
 		const shopper = await signInShopper(browser, email);
-		const orderName = await placeCodOrder(shopper, ITEMS[0]);
+		// //// Neoffice — transfer before shipping: no cash on delivery.
+		const orderName = await placeTransferOrder(shopper, ITEMS[0]);
 		orders.push(orderName);
 		await shopper.context.close();
 

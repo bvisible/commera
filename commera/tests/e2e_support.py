@@ -2,12 +2,14 @@ import os
 from unittest.mock import patch
 
 import frappe
-from bwh_payments_core.connectors.razorpay.gateway import RazorpayGateway
-from bwh_payments_core.connectors.razorpay.stub import StubRazorpayClient
+from bwh_payments_core.connectors.stripe.gateway import StripeGateway  # //// Neoffice — Razorpay is off
+from bwh_payments_core.connectors.stripe.stub import StubStripeClient  # //// Neoffice
 from frappe.installer import update_site_config
+from frappe.utils import get_url  # //// Neoffice
 from frappe.utils.password import update_password
 
 from commera import install_store_demo
+from commera.api.admin import integrations  # //// Neoffice
 from commera.api.admin.integrations import save_integration
 from commera.api.admin.payments import CHECKOUT_PATH, CONFIRMATION_PATH, get_payment_integration
 from commera.api.admin.theme import activate_theme
@@ -64,7 +66,7 @@ def open_online_checkout(
 	validate_allow_tests()
 	frappe.set_user(get_user_by_email(email) or email)
 	quotation = get_cart_quotation()
-	with patch.object(RazorpayGateway, "get_client", lambda self: StubRazorpayClient()):
+	with patch.object(StripeGateway, "get_client", lambda self: StubStripeClient()):  # //// Neoffice
 		checkout = open_checkout(
 			quotation, payment_mode, delivery_option or quotation.custom_delivery_option, expected_total
 		)
@@ -94,6 +96,24 @@ def save_stripe_gateway(base_url: str):
 			"failure_url": f"{base_url}{CHECKOUT_PATH}",
 		},
 	)
+	frappe.db.commit()  # nosemgrep: frappe-manual-commit -- bench execute does not commit
+
+
+# //// Neoffice — added function: Stripe on with keys nobody holds, for a checkout played on its stub.
+def set_test_gateway(enabled: int):
+	validate_allow_tests()
+	values = {}
+	if enabled:
+		values = {
+			"public_key": "pk_test_e2e",
+			"private_key": "sk_test_e2e",
+			"webhook_secret": "whsec_e2e",
+			"mode": "Test",
+			"success_url": get_url(CONFIRMATION_PATH),
+			"failure_url": get_url(CHECKOUT_PATH),
+		}
+	with patch.object(integrations, "verify_settings", return_value=None):
+		save_integration(get_payment_integration("stripe"), enabled, values)
 	frappe.db.commit()  # nosemgrep: frappe-manual-commit -- bench execute does not commit
 
 

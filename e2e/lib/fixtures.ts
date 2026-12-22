@@ -29,6 +29,8 @@ const KNOWN_PROBLEMS = ['favicon'];
 const ABSENT_ON_THIS_BENCH = [
 	'/api/v2/method/nora.api.spa_assets.shell_bar_assets',
 	'/assets/neoffice_theme/images/neoffice_logo.svg',
+	// //// Neoffice — the design system's fonts are served by neoffice_theme, absent on this bench only.
+	'/assets/neoffice_theme/fonts/',
 ];
 
 export function realProblems(problems: string[]) {

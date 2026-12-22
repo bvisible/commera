@@ -117,7 +117,19 @@ async function confirmOrder(
 	return summary.order_name;
 }
 
-export async function placeCodOrder(shopper: Shopper, itemCode: string) {
+// //// Neoffice — cash on delivery left the checkout (Jérémy, 2026-12-22): a transfer before shipping is the
+// //// order that waits for no gateway.
+export const TRANSFER_METHOD = 'Transfer Before Shipping';
+
+export function setTransferMethod(adminApi: Api, enabled: boolean) {
+	return adminApi.post('commera.api.admin.payments.save_payment_integration', {
+		slug: 'transfer_before_shipping',
+		enabled: enabled ? 1 : 0,
+		values: {},
+	});
+}
+
+export async function placeTransferOrder(shopper: Shopper, itemCode: string) {
 	const deliveryOption = await prepareCheckout(
 		shopper,
 		itemCode,
@@ -125,12 +137,14 @@ export async function placeCodOrder(shopper: Shopper, itemCode: string) {
 	);
 	const checkout = await shopper.api.post<Checkout>(
 		'commera.api.payments.initiate_checkout_with_mode',
-		{ payment_mode: 'COD', delivery_option: deliveryOption },
+		// //// Neoffice — transfer before shipping: no cash on delivery.
+		{ payment_mode: TRANSFER_METHOD, delivery_option: deliveryOption },
 	);
 	const referenceId = new URL(checkout.order_url, 'http://x').searchParams.get(
 		'reference_id',
 	) as string;
-	return confirmOrder(shopper, referenceId, 'COD');
+	// //// Neoffice — transfer before shipping: no cash on delivery.
+	return confirmOrder(shopper, referenceId, TRANSFER_METHOD);
 }
 
 export function openOnlineCheckout(args: {
@@ -169,20 +183,11 @@ export async function placePaidOrder(
 	return confirmOrder(shopper, reference_id);
 }
 
-export const TEST_GATEWAY = 'Razorpay';
+// //// Neoffice — Stripe, offered to a Swiss shop, with its in-process stub: Razorpay is off the offered list.
+export const TEST_GATEWAY = 'Stripe';
 
-export function setTestGateway(adminApi: Api, enabled: boolean) {
-	return adminApi.post('commera.api.admin.payments.save_payment_integration', {
-		slug: 'razorpay',
-		enabled: enabled ? 1 : 0,
-		values: enabled
-			? {
-					key_id: 'rzp_test_e2e',
-					key_secret: 'rzp_test_e2e_secret',
-					webhook_secret: 'e2e_webhook_secret',
-			  }
-			: {},
-	});
+export function setTestGateway(enabled: boolean) {
+	return bench('set_test_gateway', { enabled: enabled ? 1 : 0 });
 }
 
 export async function getNames(api: Api, doctype: string, filters: unknown) {
