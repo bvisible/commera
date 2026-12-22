@@ -84,7 +84,7 @@ function fire(listeners, name, event = {}) {
 	for (const listener of listeners[name] ?? []) listener(event);
 }
 
-function access_page(overrides = {}) {
+function access_page(overrides = {}, drawn = 'Active') {
 	const calls = [];
 	const state = (extra = {}) => ({ enabled: true, access: { status: 'Active' }, ...extra });
 	const sdk = {
@@ -101,11 +101,12 @@ function access_page(overrides = {}) {
 				calls.push(['delete_key']);
 				return state();
 			},
+			get_access: async () => state(),
 			...overrides,
 		},
 	};
 	const env = load_starter(sdk);
-	const component = env.components.partner_api_access();
+	const component = env.components.partner_api_access(drawn);
 	component.$nextTick = (callback) => callback?.();
 	component.$refs = { key: { select() {} } };
 	component.init?.();
@@ -193,6 +194,38 @@ test('the key lives in the page and nowhere else', async () => {
 	assert.deepEqual(touched, []); // no storage, no history, no address
 	assert.equal(page.reloads, 0); // a reload would lose it before it was copied
 	assert.equal(JSON.stringify(Object.keys(component).filter((name) => name !== 'key' && String(component[name]).includes('SECRET'))), '[]');
+});
+
+test('a page the shop has overtaken is drawn again instead of a puzzling refusal', async () => {
+	const refuse = async () => {
+		throw new Error('There is no active access to make a key for.');
+	};
+	const now = (status) => async () => ({ enabled: true, access: status && { status } });
+
+	// suspended while the page was open: the page says so itself
+	const suspended = access_page({ create_key: refuse, get_access: now('Suspended') });
+	await suspended.component.create_key();
+	assert.equal(suspended.page.reloads, 1);
+	assert.equal(suspended.component.error, '');
+	assert.equal(suspended.component.key_open, false);
+
+	// asked already in another tab
+	const asked = access_page({ request_access: refuse, get_access: now('Requested') }, '');
+	asked.component.use_case = 'Sync my stock';
+	await asked.component.request_access();
+	assert.equal(asked.page.reloads, 1);
+
+	// a refusal of another kind is read where it happened
+	const same = access_page({ create_key: refuse });
+	await same.component.create_key();
+	assert.equal(same.page.reloads, 0);
+	assert.match(same.component.error, /no active access/);
+
+	// the shop closed the API: its state is refused too, and the first refusal stays readable
+	const closed = access_page({ create_key: refuse, get_access: refuse });
+	await closed.component.create_key();
+	assert.equal(closed.page.reloads, 0);
+	assert.match(closed.component.error, /no active access/);
 });
 
 test('the window of the key closes only once the buyer says it is stored', async () => {
@@ -405,6 +438,43 @@ test('the commercial register fills the company and its address', async () => {
 		calls.map((call) => call[0]),
 		['search_company', 'company_details'],
 	);
+});
+
+test('the arrows walk the companies found and Enter picks one instead of sending the form', async () => {
+	const { component, calls } = request_form({
+		search_company: async () => [{ name: 'One SA', uid: 'CHE-1' }, { name: 'Two SA', uid: 'CHE-2' }],
+	});
+	const seen = [];
+	component.$refs = {
+		companies: { querySelectorAll: () => [0, 1].map((row) => ({ scrollIntoView: () => seen.push(row) })) },
+	};
+	const enter = () => {
+		const event = { prevented: false, preventDefault: () => (event.prevented = true) };
+		return event;
+	};
+	component.move_active(1); // nothing found yet
+	assert.equal(component.active, -1);
+
+	component.form.company_name = 'SA!';
+	await component.search();
+	const sending = enter();
+	await component.pick_active(sending);
+	assert.equal(sending.prevented, false); // nothing walked to: Enter sends the form as everywhere
+
+	component.move_active(1);
+	component.move_active(1);
+	assert.equal(component.active, 1);
+	component.move_active(1);
+	assert.equal(component.active, 0); // round again
+	component.move_active(-1);
+	assert.deepEqual(seen, [0, 1, 0, 1]);
+
+	const picking = enter();
+	await component.pick_active(picking);
+	assert.equal(picking.prevented, true);
+	assert.equal(component.form.company_name, 'Two SA');
+	assert.equal(component.active, -1);
+	assert.deepEqual(calls.at(-1), ['company_details', 'CHE-2']);
 });
 
 test('the register is not asked for less than three letters', async () => {

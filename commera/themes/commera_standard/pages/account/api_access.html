@@ -41,7 +41,7 @@
 {% block body %}
 {% set mine = api.mine %}
 {% call account_shell("api_access", _("API access"), lede=api.lede or "", badge=state_badge()) %}
-<div x-data="partner_api_access">
+<div x-data="partner_api_access(`{{ mine.status if mine else '' }}`)">
 	{% if api.state in ("none", "refused") %}
 	{% call card(class="max-w-lg") %}
 	{% if api.state == "refused" %}

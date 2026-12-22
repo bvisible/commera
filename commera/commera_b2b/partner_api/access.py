@@ -146,8 +146,11 @@ def request(customer: str, user: str, use_case, expected_volume, wants_to_send_o
 	volume = " ".join(str(expected_volume or "").split())
 	if not use_case:
 		frappe.throw(_("Say what you want to do with the API."))
-	if len(use_case) > MAX_USE_CASE or any(char in use_case + volume for char in "<>"):
-		frappe.throw(_("Say it in {0} characters at most, without < or >.").format(MAX_USE_CASE))
+	if len(use_case) > MAX_USE_CASE:
+		frappe.throw(_("Say it in {0} characters at most.").format(MAX_USE_CASE))
+	if any(char in use_case + volume for char in "<>"):
+		# //// Neoffice — the signs are named in words: written as they are, the message loses them as markup.
+		frappe.throw(_("Write it without the less-than and greater-than signs."))
 	if len(volume) > MAX_VOLUME:
 		frappe.throw(_("The expected volume is {0} characters at most.").format(MAX_VOLUME))
 	if cint(wants_to_send_orders):

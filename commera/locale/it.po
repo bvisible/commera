@@ -29309,10 +29309,14 @@ msgstr "Richiesta ricevuta il"
 msgid "Reserved for professionals"
 msgstr "Riservato ai professionisti"
 
+#: commera/commera_b2b/partner_api/access.py:154
+msgid "Write it without the less-than and greater-than signs."
+msgstr "Lo indichi senza i segni «minore di» e «maggiore di»."
+
 #: commera/commera_b2b/partner_api/access.py:148
 #, python-brace-format
-msgid "Say it in {0} characters at most, without < or >."
-msgstr "Lo indichi in al massimo {0} caratteri, senza < né >."
+msgid "Say it in {0} characters at most."
+msgstr "Lo indichi in al massimo {0} caratteri."
 
 #: commera/commera_b2b/partner_api/access.py:146
 #: commera/public/themes/commera_standard/scripts/storefront.js:2458

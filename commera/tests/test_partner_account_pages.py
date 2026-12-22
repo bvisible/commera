@@ -133,6 +133,24 @@ class TestWhoMayUseTheApiPages(AccountPagesCase):
 			state = customer_side.request_partner_access("Read my prices", "")
 		self.assertEqual(state["access"]["use_case"], "Read my prices")
 
+	def test_a_refused_request_says_what_to_change_in_words_that_reach_the_page(self):
+		"""A message is shown as markup: a sign written as it is would be lost, and the sentence with it."""
+		self.without_an_access()
+		self.as_a_pro_account()
+		for use_case, volume, said in (
+			("<script>alert(1)</script> hello", "", "without the less-than and greater-than signs"),
+			("Hello", "> 100", "without the less-than and greater-than signs"),
+			("a" * 501, "", "500 characters at most"),
+		):
+			with (
+				self.subTest(use_case=use_case[:20]),
+				self.as_user(self.buyer),
+				self.assertRaisesRegex(frappe.ValidationError, said) as refused,
+			):
+				customer_side.request_partner_access(use_case, volume)
+			self.assertNotRegex(str(refused.exception), "[<>]")
+		self.assertIsNone(access.get(self.customer))
+
 	def test_a_holder_of_an_access_keeps_it_when_the_account_is_no_longer_a_pro_one(self):
 		self.as_an_ordinary_account()
 		with self.as_user(self.buyer):

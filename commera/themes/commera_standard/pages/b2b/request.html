@@ -22,11 +22,11 @@
 				<div class="relative" @click.outside="suggestions = []">
 					<label class="block">
 						<span class="field-label">{{ _("Company name") }}{{ required_mark() }}</span>
-						<span class="relative mt-2 block"><input type="text" name="company_name" x-model="form.company_name" @input.debounce.350ms="search()" @keydown.escape="suggestions = []" required maxlength="140" autocomplete="organization" role="combobox" aria-autocomplete="list" aria-controls="company-suggestions" :aria-expanded="suggestions.length > 0" class="field pe-10 max-sm:text-[16px]"><span class="pointer-events-none absolute end-3.5 top-1/2 -translate-y-1/2 text-ink-gray-8">{{ icon("down", "size-4") }}</span></span>
+						<span class="relative mt-2 block"><input type="text" name="company_name" x-model="form.company_name" @input.debounce.350ms="search()" @keydown.escape="suggestions = []" @keydown.down.prevent="move_active(1)" @keydown.up.prevent="move_active(-1)" @keydown.enter="pick_active($event)" required maxlength="140" autocomplete="organization" role="combobox" aria-autocomplete="list" aria-controls="company-suggestions" :aria-expanded="suggestions.length > 0" :aria-activedescendant="suggestions[active] ? `company-${active}` : null" class="field pe-10 max-sm:text-[16px]"><span class="pointer-events-none absolute end-3.5 top-1/2 -translate-y-1/2 text-ink-gray-8">{{ icon("down", "size-4") }}</span></span>
 					</label>
-					<ul x-cloak x-show="suggestions.length" id="company-suggestions" role="listbox" class="absolute inset-x-0 top-full z-20 mt-1 max-h-72 overflow-y-auto rounded-xl border border-outline-gray-2 bg-surface-elevation-1 p-1 shadow-lg">
-						<template x-for="company in suggestions" :key="company.uid || company.name">
-							<li role="option"><button type="button" @click="pick(company)" class="flex min-h-11 w-full flex-col items-start justify-center rounded-lg px-3 py-1.5 text-start hover:bg-surface-gray-2">
+					<ul x-cloak x-show="suggestions.length" id="company-suggestions" x-ref="companies" role="listbox" class="absolute inset-x-0 top-full z-20 mt-1 max-h-72 overflow-y-auto rounded-xl border border-outline-gray-2 bg-surface-elevation-1 p-1 shadow-lg">
+						<template x-for="(company, row) in suggestions" :key="company.uid || company.name">
+							<li role="option" :id="`company-${row}`" :aria-selected="row === active"><button type="button" @click="pick(company)" :class="row === active && `bg-surface-gray-2`" class="flex min-h-11 w-full flex-col items-start justify-center rounded-lg px-3 py-1.5 text-start hover:bg-surface-gray-2">
 								<span class="text-md text-ink-gray-9" x-text="company.name"></span>
 								<span class="text-sm text-ink-gray-6" x-text="[company.pincode, company.city, company.uid].filter(Boolean).join(' · ')"></span>
 							</button></li>

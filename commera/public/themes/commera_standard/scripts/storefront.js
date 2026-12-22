@@ -2446,7 +2446,8 @@ document.addEventListener('alpine:init', () => {
 
 	//// Neoffice — the buyer's API access: the server draws each state, this acts and reloads the page.
 	//// The secret of a key lives in `key`, in memory only: no storage, address or cookie, and leaving forgets it.
-	Alpine.data('partner_api_access', () => ({
+	//// Neoffice — `drawn` is the status of the access when the server drew the page.
+	Alpine.data('partner_api_access', (drawn = '') => ({
 		...form_state(),
 		use_case: '',
 		expected_volume: '',
@@ -2466,31 +2467,48 @@ document.addEventListener('alpine:init', () => {
 			});
 		},
 
+		//// Neoffice — refused because the shop changed the access while the page was open: the page is drawn again and says it.
+		async or_drawn_again(change) {
+			try {
+				await change();
+			} catch (error) {
+				const now = await commera.partner_api.get_access().catch(() => null);
+				if (!now || (now.access?.status ?? '') === drawn) throw error;
+				location.reload();
+			}
+		},
+
 		async request_access() {
 			const use_case = this.use_case.trim();
 			if (!use_case) {
 				this.error = commera.t('Say what you want to do with the API.');
 				return;
 			}
-			await save_change_and_leave(this, async () => {
-				await commera.partner_api.request_access({
-					use_case,
-					expected_volume: this.expected_volume.trim(),
-					wants_to_send_orders: this.wants_to_send_orders,
-				});
-				location.reload();
-			});
+			//// Neoffice — see or_drawn_again
+			await save_change_and_leave(this, () =>
+				this.or_drawn_again(async () => {
+					await commera.partner_api.request_access({
+						use_case,
+						expected_volume: this.expected_volume.trim(),
+						wants_to_send_orders: this.wants_to_send_orders,
+					});
+					location.reload();
+				}),
+			);
 		},
 
 		async create_key() {
-			await this.submit(async () => {
-				const made = await commera.partner_api.create_key();
-				this.key = made.key;
-				this.confirming = '';
-				this.copied = false;
-				this.stored = false;
-				this.key_open = true;
-			});
+			//// Neoffice — see or_drawn_again
+			await this.submit(() =>
+				this.or_drawn_again(async () => {
+					const made = await commera.partner_api.create_key();
+					this.key = made.key;
+					this.confirming = '';
+					this.copied = false;
+					this.stored = false;
+					this.key_open = true;
+				}),
+			);
 		},
 
 		ask_to(what) {
@@ -2561,6 +2579,8 @@ document.addEventListener('alpine:init', () => {
 			message: '',
 		},
 		suggestions: [],
+		//// Neoffice — the company the arrows walked to; -1 while the buyer types.
+		active: -1,
 		sent: false,
 		sent_to: '',
 
@@ -2570,6 +2590,7 @@ document.addEventListener('alpine:init', () => {
 		},
 
 		async search() {
+			this.active = -1; //// Neoffice
 			const term = this.form.company_name.trim();
 			if (term.length < 3) {
 				this.suggestions = [];
@@ -2583,11 +2604,30 @@ document.addEventListener('alpine:init', () => {
 			}
 		},
 
+		//// Neoffice — the arrows walk the list, round again at its ends.
+		move_active(step) {
+			const count = this.suggestions.length;
+			if (!count) return;
+			this.active = this.active < 0 && step < 0 ? count - 1 : (this.active + step + count) % count;
+			this.$refs.companies?.querySelectorAll('[role=option]')[this.active]?.scrollIntoView({
+				block: 'nearest',
+			});
+		},
+
+		//// Neoffice — Enter picks the company walked to; without one it sends the form, as in every field.
+		async pick_active(event) {
+			const company = this.suggestions[this.active];
+			if (!company) return;
+			event.preventDefault();
+			await this.pick(company);
+		},
+
 		// A pick sets the name and the identifier, then the registered address, street and number apart.
 		async pick(company) {
 			this.form.company_name = company.name || this.form.company_name;
 			if (company.uid) this.form.tax_id = company.uid;
 			this.suggestions = [];
+			this.active = -1; //// Neoffice
 			try {
 				const details = await commera.business_account.company_details(company.uid);
 				const address = {
