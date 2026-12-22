@@ -294,6 +294,9 @@ def raise_payment_request(sales_order) -> str:
 		}
 	)
 	request.flags.ignore_permissions = True
+	# The shop's confirmation carries the order to pay. ERPNext 16 mails a request without a gateway too, and draws
+	# its PDF inside the buyer's own request: a second mail, and a checkout that waits on the print with its locks.
+	request.flags.mute_email = True
 	request.insert()
 	request.submit()
 	return request.name

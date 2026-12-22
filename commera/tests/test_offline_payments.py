@@ -7,6 +7,7 @@ import frappe
 from erpnext.accounts.doctype.payment_entry.payment_entry import get_payment_entry
 from erpnext.selling.doctype.sales_order.sales_order import make_sales_invoice
 from frappe.custom.doctype.custom_field.custom_field import create_custom_field  # //// Neoffice
+from frappe.model.base_document import get_controller
 from frappe.tests import IntegrationTestCase
 from frappe.utils import add_days, getdate
 from frappe.utils.data import flt
@@ -251,6 +252,25 @@ class TestOfflineOrders(OfflineCase):
 		frappe.get_doc("Payment Entry", entry).cancel()
 
 		self.assertNotEqual(frappe.db.get_value("Payment Request", request, "status"), "Paid")
+
+	# ERPNext 16 mails every request it submits, its PDF drawn while the buyer waits; 15 only with a gateway.
+	def test_erpnext_sends_no_mail_of_its_own_for_a_transfer_order(self):
+		request_class = get_controller("Payment Request")
+		submit = request_class.submit
+		muted = []
+
+		def submit_and_note(request):
+			muted.append(bool(request.flags.mute_email))
+			return submit(request)
+
+		with (
+			patch.object(request_class, "submit", submit_and_note),
+			patch.object(request_class, "send_email") as send_email,
+		):
+			self.check_out(TRANSFER)
+
+		self.assertEqual(muted, [True])
+		send_email.assert_not_called()
 
 	# The buyer of a transfer order gets the order itself, which carries its QR bill.
 	def test_the_confirmation_of_a_transfer_order_carries_the_order_to_pay(self):
