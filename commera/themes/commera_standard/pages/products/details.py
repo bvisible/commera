@@ -49,7 +49,7 @@ def get_from_collection(context, product):
 def get_page_collection(product):
 	if product["variants"] and all(variant.get("condition") for variant in product["variants"]):
 		return {"title": _("Second-hand products"), "address": f"/{OCCASIONS_PATH}"}
-	return product["collection"]
+	return product.get("collection")  # //// Neoffice — a product may carry no category at all
 
 
 def get_breadcrumb_links(product, collection):

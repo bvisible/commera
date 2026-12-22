@@ -21,7 +21,8 @@ from commera.tests.test_market_prices import make_price_list
 from commera.tests.test_product_details import ProductDetailPriceTestCase
 
 G = f"{{{GOOGLE_NAMESPACE}}}"
-PRODUCT_FORM = re.compile(r"x-data='product_form\((.*?)\)'")
+# //// Neoffice — our page wraps the form: product_page(product_form({…}), {…}), what the page says of each size.
+PRODUCT_FORM = re.compile(r"x-data='product_page\(product_form\((\{.*?\})\), \{")
 JSON_LD = re.compile(r'<script type="application/ld\+json">(.*?)</script>', re.DOTALL)
 SCHEMA_AVAILABILITY = {
 	"in_stock": "https://schema.org/InStock",

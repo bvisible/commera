@@ -128,6 +128,7 @@ class UsedUnitCase(OccasionCase):
 	def add_point(self, text, kind="Defect", image=None):
 		row = frappe.new_doc(POINT, parent_doc=frappe.get_doc("Item", self.unit))
 		row.update({"parentfield": "custom_condition_points", "kind": kind, "text": text, "image": image})
+		row.idx = frappe.db.count(POINT, {"parent": self.unit}) + 1
 		row.db_insert()
 
 	def describe(self, page=None, **settings):

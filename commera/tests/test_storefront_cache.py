@@ -668,9 +668,12 @@ class TestStorefrontCacheIntegration(IntegrationTestCase):
 	def test_a_made_up_country_and_an_empty_sitemap_page_leave_l1_and_l2_empty(self):
 		"""A guest sends any text as a country and any number as a page: only real ones key a cache entry."""
 		from commera.api.storefront import shop
+		from commera.webshop_catalog.sold_units import get_gone_pages  # //// Neoffice — read below, see there
 
 		country = frappe.get_all("Country", pluck="name", limit=1)[0]
 		sfc.clear_all_storefront_caches()
+		# //// Neoffice — one entry for the whole shop, whatever a guest sends: read before the watch starts.
+		get_gone_pages()
 		frappe.set_user("Guest")
 		# A fresh address, so the counters of earlier runs do not limit this one.
 		frappe.local.request_ip = f"10.{frappe.generate_hash(length=6)}"
