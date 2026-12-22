@@ -2,7 +2,7 @@
      The head of every tab of the shop (design board 07c, readme §6.13): the shop's name in Forum, its tabs, and under them the
      tab's own row (the chips of Settings, a list's filters). The page's own actions sit at the right of the name. -->
 <script setup>
-import { computed, nextTick, onMounted, ref, watch } from 'vue'
+import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useRoute } from 'vue-router'
 import { shopTabOf, shopTabs } from '../../ia/shopTabs'
 
@@ -15,7 +15,16 @@ const nav = ref(null)
 function showActive() {
   nextTick(() => nav.value?.querySelector('[aria-current="page"]')?.scrollIntoView({ inline: 'nearest', block: 'nearest', behavior: 'instant' }))
 }
-onMounted(showActive)
+// The room for the tabs changes after they are drawn (the cockpit mounts beside the page, the font loads): the lit tab is
+// brought back into view each time.
+let observer = null
+onMounted(() => {
+  showActive()
+  document.fonts?.ready.then(showActive)
+  observer = typeof ResizeObserver === 'function' ? new ResizeObserver(showActive) : null
+  if (nav.value) observer?.observe(nav.value)
+})
+onBeforeUnmount(() => observer?.disconnect())
 watch(active, showActive)
 </script>
 

@@ -373,7 +373,8 @@
 .neo-drawer__veil {
   position: fixed;
   inset: 0;
-  z-index: 50;
+  /* Under frappe-ui's own layers (50): its confirm, selects and menus open over this window. */
+  z-index: 49;
   background: var(--neo-veil);
 }
 
@@ -381,7 +382,8 @@
   position: fixed;
   inset-block: 0;
   inset-inline-end: 0;
-  z-index: 51;
+  /* Under frappe-ui's own layers (50): its confirm, selects and menus open over this window. */
+  z-index: 49;
   display: flex;
   width: clamp(860px, 67vw, 960px);
   max-width: 100vw;
@@ -389,7 +391,7 @@
   border-inline-end: 0;
   border-start-start-radius: 20px;
   border-end-start-radius: 20px;
-  background: var(--neo-paper);
+  background: var(--surface-base);
   box-shadow: var(--neo-shadow-drawer);
 }
 
@@ -410,6 +412,7 @@
   margin: 6px 0 20px;
   font-family: var(--font-display);
   font-size: 28px;
+  /* reka's DialogTitle is an h2: nothing of the browser's own spacing. */
   font-weight: 400;
   line-height: 1.15;
   color: var(--ink-gray-9);
@@ -488,8 +491,20 @@
   }
 
   .neo-drawer__rail {
+    position: static;
     width: auto;
     margin: 0 12px 12px;
+  }
+
+  /* The card is below the work here: the cross stays at the top of the screen, where the thumb looks for it. */
+  .neo-drawer__close {
+    position: fixed;
+    inset-block-start: 8px;
+    inset-inline-end: 8px;
+    z-index: 1;
+    width: 44px;
+    height: 44px;
+    background: var(--surface-base);
   }
 }
 
@@ -539,4 +554,120 @@
 .neo-settings-page h2 {
   font-family: var(--font-display);
   font-weight: 400;
+}
+
+/* ---- Fields and switches of the shop's windows and lines ---- */
+.neo-switch [role='switch'][data-state='checked'] {
+  background-color: var(--neo-accent);
+}
+
+.neo-field-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0 22px;
+}
+
+.neo-check {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 40px;
+  border-bottom: 1px solid var(--outline-gray-1);
+  font-size: var(--ws-text);
+  color: var(--ink-gray-9);
+  cursor: pointer;
+}
+
+.neo-check:last-child {
+  border-bottom: 0;
+}
+
+.neo-check input {
+  width: 17px;
+  height: 17px;
+  flex: none;
+  accent-color: var(--ink-gray-9);
+}
+
+.neo-section {
+  margin: 22px 0 8px;
+}
+
+.neo-help {
+  font-size: 13px;
+  line-height: 1.45;
+  color: var(--ink-gray-5);
+}
+
+.neo-help strong {
+  color: var(--ink-gray-9);
+}
+
+/* The grid of the payment and delivery lines: name, shops, groups, then what can be done. The list's own width decides, not
+   the window's: the cockpit beside the page takes a third of it. */
+.neo-lines {
+  container-type: inline-size;
+}
+
+.neo-grid {
+  display: grid;
+  grid-template-columns: minmax(180px, 1.6fr) minmax(90px, 1fr) minmax(90px, 1fr) 180px;
+  align-items: center;
+  column-gap: 16px;
+}
+
+@container (max-width: 640px) {
+  .neo-grid {
+    grid-template-columns: minmax(0, 1fr) auto;
+    row-gap: 6px;
+  }
+
+  .neo-lines__head {
+    display: none;
+  }
+
+  .neo-grid > .neo-cell--where {
+    grid-column: 1 / -1;
+    grid-row: auto;
+  }
+
+  .neo-grid > :last-child {
+    grid-column: 2;
+    grid-row: 1;
+  }
+
+  /* No column heads here: each value says what it is, and a cell with nothing to say leaves. */
+  .neo-grid > .neo-cell--where::before {
+    content: attr(data-label);
+    font-size: 12px;
+    color: var(--ink-gray-5);
+  }
+
+  .neo-grid > .neo-cell--empty {
+    display: none;
+  }
+}
+
+@media (max-width: 639.98px) {
+  .neo-banner {
+    flex-direction: column;
+    gap: 12px;
+  }
+
+  .neo-banner__figures {
+    justify-content: flex-start;
+  }
+
+  .neo-figure:first-child {
+    padding-inline-start: 0;
+    border-inline-start: 0;
+  }
+
+  .neo-line {
+    padding-inline: 14px;
+  }
+}
+
+.neo-link {
+  color: var(--neo-accent-text);
 }

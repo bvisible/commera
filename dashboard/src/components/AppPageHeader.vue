@@ -1,5 +1,5 @@
 <script setup>
-import { computed } from 'vue'
+import { computed } from 'vue' //// Neoffice
 import { useRoute } from 'vue-router'
 import { Breadcrumbs, PageHeader, PageHeaderBackButton } from 'frappe-ui'
 import ShopHead from './neo/ShopHead.vue' //// Neoffice

@@ -4,30 +4,30 @@
      nothing it held is lost; the old /settings/<tab> links land on the same part. -->
 <script setup>
 import { computed, onMounted } from 'vue'
-import { Dropdown } from 'frappe-ui'
+import { Button, Dropdown } from 'frappe-ui'
 import AppPageHeader from '../components/AppPageHeader.vue'
 import AdvancedSettings from '../components/settings/AdvancedSettings.vue'
 import AiAgentsSettings from '../components/settings/AiAgentsSettings.vue'
 import AppsSettings from '../components/settings/AppsSettings.vue'
 import B2BSettings from '../components/settings/B2BSettings.vue'
-import CashOnDeliverySettings from '../components/settings/CashOnDeliverySettings.vue'
 import CheckoutSettings from '../components/settings/CheckoutSettings.vue'
 import CloudSettingsPanel from '../components/settings/CloudSettingsPanel.vue'
 import CustomerEmailsSettings from '../components/settings/CustomerEmailsSettings.vue'
 import GeneralSettings from '../components/settings/GeneralSettings.vue'
-import IntegrationTabPanel from '../components/settings/IntegrationTabPanel.vue'
 import LanguagesSettings from '../components/settings/LanguagesSettings.vue'
 import LocationsSettings from '../components/settings/LocationsSettings.vue'
 import MarketsSettings from '../components/settings/markets/MarketsSettings.vue'
+import NeoDeliverySettings from '../components/settings/NeoDeliverySettings.vue'
+import NeoPaymentsSettings from '../components/settings/NeoPaymentsSettings.vue'
 import PluginSettingsPanel from '../components/settings/PluginSettingsPanel.vue'
 import PluginsSettings from '../components/settings/PluginsSettings.vue'
-import ShippingSections from '../components/settings/ShippingSections.vue'
 import StockSettings from '../components/settings/StockSettings.vue'
 import TaxSettings from '../components/settings/TaxSettings.vue'
 import WebhooksSettings from '../components/settings/webhooks/WebhooksSettings.vue'
 import { refreshBilling } from '../data/cloudBilling'
 import { refreshDomains } from '../data/cloudDomains'
 import { paymentIntegrations } from '../data/integrations'
+import { settingsHeadAction } from '../data/settingsHead'
 import { webhookStore } from '../data/webhooks'
 import { __ } from '../data/translation'
 import { pluginSettingsTabs } from '../ia/plugins'
@@ -61,8 +61,8 @@ const PANELS = {
   markets: () => ({ is: MarketsSettings }),
   languages: () => ({ is: LanguagesSettings }),
   emails: () => ({ is: CustomerEmailsSettings }),
-  payments: () => ({ is: IntegrationTabPanel, props: { store: paymentIntegrations, title: __('Payments') }, slotted: CashOnDeliverySettings }),
-  shipping: () => ({ is: ShippingSections }),
+  payments: () => ({ is: NeoPaymentsSettings, props: { store: paymentIntegrations } }),
+  shipping: () => ({ is: NeoDeliverySettings }),
   pickup: () => ({ is: LocationsSettings }),
   stock: () => ({ is: StockSettings }),
   checkout: () => ({ is: CheckoutSettings }),
@@ -85,6 +85,9 @@ const panel = computed(() => {
 
 <template>
   <AppPageHeader :title="__('Settings')">
+    <template v-if="settingsHeadAction" #actions>
+      <Button variant="solid" theme="gray" icon-left="lucide-plus" :label="settingsHeadAction.label" @click="settingsHeadAction.run()" />
+    </template>
     <template v-if="!isMobile" #row>
       <nav class="neo-chips" :aria-label="__('Settings')">
         <button
@@ -132,9 +135,7 @@ const panel = computed(() => {
     <!-- KeepAlive: a part left for another keeps what was typed in it, as the hidden panels of the window did. -->
     <!-- The Frappe Cloud panels are left out: they refresh billing and domains each time they open. -->
     <KeepAlive exclude="CloudSettingsPanel">
-      <component :is="panel.is" :key="tab" v-bind="{ active: true, ...panel.props }">
-        <component :is="panel.slotted" v-if="panel.slotted" :active="true" />
-      </component>
+      <component :is="panel.is" :key="tab" v-bind="{ active: true, ...panel.props }" />
     </KeepAlive>
   </div>
 </template>

@@ -75,7 +75,6 @@
   --neo-accent-rim: var(--signal-300);
   --neo-accent-text: var(--signal-600);
   --neo-accent-on-soft: var(--signal-700);
-  --neo-paper: var(--paper-bright);
   --neo-card: #fffdf9;
   --neo-veil: oklch(0.25 0.015 60 / 0.45);
   --neo-shadow-drawer: 0 32px 64px rgb(40 28 18 / 0.28);

@@ -5485,3 +5485,51 @@ Only for These Countries,لهذه الدول فقط
 Empty: every country.,الحقل الفارغ: كل الدول.
 Installment Plan,خطة سداد بالأقساط
 The shop {0} is named by {1}. Take it out of there first: a method or an option that names no shop is offered in every shop.,المتجر {0} يُذكر في {1}. أزِله من هناك أولاً: طريقة الدفع أو خيار التوصيل الذي لا يذكر أي متجر يُعرض في كل متجر.
+in every shop,في كل متجر
+"Only a signed-in customer of {0} sees it, {1}.",لا يراها إلا عميل مسجّل الدخول لدى {0}، {1}.
+"Every buyer sees it, {0}.",يراها كل مشترٍ، {0}.
+"Nothing ticked: everywhere, for everyone.",لا شيء محدد: في كل مكان، للجميع.
+What the buyer sees,ما يراه المشتري
+No terms of its own,لا شروط خاصة بها
+"Only a signed-in customer of {0} sees it, {1}. Never the public.",لا يراها إلا عميل مسجّل الدخول لدى {0}، {1}. ولا تُعرض أبداً للعموم.
+"Only a signed-in reseller sees it, {0}. Never the public.",لا يراها إلا تاجر إعادة بيع مسجّل الدخول، {0}. ولا تُعرض أبداً للعموم.
+B2B only,للشركات (B2B) فقط
+Offered at checkout,معروضة عند الدفع
+Not offered,غير معروضة
+"Never offered to the public, even when nothing is ticked.",لا تُعرض أبداً للعموم، حتى عندما لا يكون أي خيار محدداً.
+"Nothing ticked: every shop; for the groups, the resellers.",لا شيء محدد: كل المتاجر؛ للمجموعات، تجار إعادة البيع.
+Payment fee,رسوم الدفع
+In % of the amount,كنسبة مئوية من المبلغ
+Shown to the buyer before ordering. PayPal forbids charging more fees than for the other methods.,تُعرض للمشتري قبل الطلب. تمنع PayPal فرض رسوم أعلى من الطرق الأخرى.
+Terms of this method,شروط هذه الطريقة
+Text shown to the buyer,النص الذي يُعرض للمشتري
+Minimum age,الحد الأدنى للسن
+To pay this way,للدفع بهذه الطريقة
+The buyer gives their date of birth. Empty: no check.,يُدخل المشتري تاريخ ميلاده. فارغ: بدون تحقق.
+Other settings,إعدادات أخرى
+Keys and connection,المفاتيح والاتصال
+Payment fee {0}%,رسوم الدفع {0}%
+Date of birth (from {0}),تاريخ الميلاد (من {0})
+In which shops,في أي المتاجر
+For which customer groups,لأي مجموعات العملاء
+Deliveries,عمليات التوصيل
+1 price row,سطر سعر واحد
+{0} price rows,{0} سطر أسعار
+Priced by the shipping rule {0},مسعّر حسب قاعدة الشحن {0}
+Price from the carrier,السعر من شركة النقل
+No price row: not offered at checkout,لا سطر سعر: غير معروض عند الدفع
+"One list for all the shops. On each line: in which shops, and for whom.",قائمة واحدة لكل المتاجر. في كل سطر: في أي المتاجر، ولمن.
+Offered,معروض
+All shops,كل المتاجر
+Configure {0},إعداد {0}
+"Prices by amount, carriers and test",الأسعار حسب المبلغ وشركات النقل والاختبار
+"Prices, carriers and test",الأسعار وشركات النقل والاختبار
+Methods,الطرق
+Not connected,غير متصل
+Not connected: switching it on opens « Configure »,غير متصل: تفعيله يفتح « إعداد »
+Fee {0}%,الرسوم {0}%
+from {0} years,من {0} سنة
+never to the public,لا يُعرض أبداً للعموم
+Resellers,تجار إعادة البيع
+"Paying on an invoice stands apart: never offered to the public, even when nothing is ticked.",الدفع عبر الفاتورة مستقل: لا يُعرض أبداً للعموم، حتى عندما لا يكون أي خيار محدداً.
+"With no group ticked, only resellers see it.",عند عدم تحديد أي مجموعة، لا يراها إلا تجار إعادة البيع.

@@ -96,7 +96,7 @@ const routes = [
     // No tab shows the default tab.
     path: '/settings/:tab?',
     name: SETTINGS_ROUTE_NAME,
-    component: () => import('./pages/Settings.vue'),
+    component: () => import('./pages/Settings.vue'), //// Neoffice — see the note above the record
     // beforeEnter, not `redirect`: a redirect function must always return a location,
     // and an unknown tab is the only case that moves.
     beforeEnter: (to) => {
