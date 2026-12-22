@@ -9,7 +9,7 @@ from types import SimpleNamespace
 from unittest.mock import patch
 
 import frappe
-from frappe.tests.utils import FrappeTestCase
+from frappe.tests import IntegrationTestCase
 
 from commera.webshop_catalog import stock
 
@@ -21,7 +21,7 @@ def _engine(*with_the_field):
 	)
 
 
-class TestTheDefaultWarehouseIsReadWhereErpnextKeepsIt(FrappeTestCase):
+class TestTheDefaultWarehouseIsReadWhereErpnextKeepsIt(IntegrationTestCase):
 	def test_erpnext_15_says_it_in_the_stock_settings(self):
 		with (
 			patch.object(frappe, "get_meta", _engine("Stock Settings")),
