@@ -239,6 +239,19 @@ class TestGiftCardAsPayment(GiftCardOrderCase):
 		)
 		self.assertEqual([flt(amount, 2) for amount in open_amounts if flt(amount, 2)], [])
 
+	# //// Neoffice — the card's own journal entry is no advance typed by hand: the cancel is not refused for it.
+	def test_a_transfer_order_part_paid_by_a_sold_card_is_cancelled_and_the_card_comes_back(self):
+		save_payment_integration("transfer_before_shipping", 1, {})
+		card = self.sold_without_vat(30)
+		order = self.place(card, "Transfer Before Shipping")
+		self.assertIsNone(self.invoice_of(order))
+		self.assertEqual(balance_of(card), 0)
+
+		self.cancel_as_its_shopper(order)
+
+		self.assertEqual(frappe.db.get_value("Sales Order", order.name, "docstatus"), 2)
+		self.assertEqual(balance_of(card), 30)
+
 	def test_a_paid_order_cancelled_gives_the_sold_card_and_the_money_back(self):
 		card = self.sold_without_vat(30)
 		order = self.place(card, GATEWAY, self.total() - 30)

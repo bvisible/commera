@@ -451,15 +451,54 @@ def require_no_loose_money(order):
 	from before the order was kept on it, a transfer for several orders or a journal entry ERPNext detached may
 	be this order's. Giving back or cancelling then would leave it unpaid, or pay it twice."""
 	loose = [*get_loose_payments(order), *get_loose_journals(order)]
+	# //// Neoffice — an advance entered by hand through a journal entry is no payment entry: the cancel cannot give it back.
+	advances = get_journal_advances(order)
 	# What came in counts up and what went back counts down: a payment given back by hand cancels itself out.
-	if abs(sum(flt(row.amount) for row in loose)) <= CENT:
+	if abs(sum(flt(row.amount) for row in loose)) <= CENT and not advances:
 		return
 	if not frappe.has_permission("Payment Entry"):
 		frappe.throw(_("This order cannot be cancelled online. Please contact the shop."))
+	if advances:
+		message = _(
+			"This order holds an advance entered by journal entry: {0}. Give it back in ERPNext, then try again."
+		)
+		frappe.throw(message.format(", ".join(row.name for row in advances)))
 	message = _(
 		"This customer has money tied to no order and no invoice: {0}. Reconcile it in ERPNext, then try again."
 	)
 	frappe.throw(message.format(", ".join(row.name for row in loose)))
+
+
+# //// Neoffice — added function: the journal entries that set money against this order, which no cancel gives back.
+def get_journal_advances(order) -> list:
+	"""Journal entries that set the customer's money against the order, net of one that took it back.
+
+	A gift card's own entries are the card's: cancelling the order gives them back."""
+	if get_order_documents(order.name):
+		return []
+	line = frappe.qb.DocType("Journal Entry Account")
+	journal = frappe.qb.DocType("Journal Entry")
+	amount = Sum(line.credit_in_account_currency - line.debit_in_account_currency)
+	rows = (
+		frappe.qb.from_(line)
+		.join(journal)
+		.on(journal.name == line.parent)
+		.select(line.parent.as_("name"), amount.as_("amount"))
+		.where(journal.docstatus == 1)
+		.where(line.party_type == "Customer")
+		.where(line.party == order.customer)
+		.where(line.reference_type == "Sales Order")
+		.where(line.reference_name == order.name)
+		.groupby(line.parent)
+	).run(as_dict=True)
+	accounts = get_card_accounts()
+	if rows and accounts:
+		filters = {"parent": ["in", [row.name for row in rows]], "account": ["in", accounts]}
+		cards = set(frappe.get_all("Journal Entry Account", filters=filters, pluck="parent"))
+		rows = [row for row in rows if row.name not in cards]
+	if sum(flt(row.amount) for row in rows) <= CENT:
+		return []
+	return [row for row in rows if flt(row.amount) > CENT]
 
 
 def get_loose_payments(order) -> list:

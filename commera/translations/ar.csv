@@ -5786,3 +5786,6 @@ products ticked,منتجات محددة,
 Put in a shop,ضعه في متجر,
 All the actions,كل الإجراءات,
 Not checked yet,لم يُفحص بعد,
+Free Order,طلب مجاني
+No payment due,لا يوجد أي دفعة مستحقة
+"This order holds an advance entered by journal entry: {0}. Give it back in ERPNext, then try again.",يحتوي هذا الطلب على دفعة مقدمة سُجّلت بقيد يومية: {0}. أعدها في ERPNext، ثم حاول مرة أخرى.

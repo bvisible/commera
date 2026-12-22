@@ -8,6 +8,7 @@ from unittest.mock import Mock, patch
 import frappe
 from bwh_payments_core import testing  # //// Neoffice — a gateway that answers, for the provider's side
 from erpnext.accounts.doctype.payment_entry.payment_entry import get_payment_entry
+from erpnext.accounts.party import get_party_account
 from erpnext.accounts.utils import unlink_ref_doc_from_payment_entries
 from filelock import FileLock  # //// Neoffice
 from frappe.core.doctype.user_permission.test_user_permission import create_user  # //// Neoffice
@@ -1406,6 +1407,61 @@ class TestOrderRefunds(IntegrationTestCase):
 			entry.reference_date = frappe.utils.nowdate()
 			entry.insert()
 			entry.submit()
+
+	def pay_advance_by_journal(self, order, amount: float) -> str:  # //// Neoffice
+		"""A payment entered at the desk as a journal entry on the customer, set against the order."""
+		with acting_as("accountant"):
+			entry = frappe.get_doc(
+				{
+					"doctype": "Journal Entry",
+					"company": COMPANY,
+					"posting_date": frappe.utils.nowdate(),
+					"accounts": [
+						{
+							"account": get_party_account("Customer", order.customer, COMPANY),
+							"party_type": "Customer",
+							"party": order.customer,
+							"credit_in_account_currency": amount,
+							"reference_type": "Sales Order",
+							"reference_name": order.name,
+							"is_advance": "Yes",
+						},
+						{"account": CASH_ACCOUNT, "debit_in_account_currency": amount},
+					],
+				}
+			)
+			entry.insert()
+			entry.submit()
+		return entry.name
+
+	def test_an_advance_entered_as_a_journal_entry_refuses_the_cancel_and_says_where_it_is(self):
+		sales_order = make_test_sales_order()
+		journal = self.pay_advance_by_journal(sales_order, flt(sales_order.grand_total) * 0.4)
+		self.act_as(COMMERA_ADMIN)
+
+		with self.assertRaises(frappe.ValidationError) as caught:
+			refunds.require_no_loose_money(frappe.get_doc("Sales Order", sales_order.name))
+
+		self.assertIn(journal, str(caught.exception))
+
+	def test_the_shopper_is_not_shown_the_journal_entry_of_an_advance(self):
+		sales_order = make_test_sales_order()
+		journal = self.pay_advance_by_journal(sales_order, flt(sales_order.grand_total) * 0.4)
+		self.act_as_shopper_of(sales_order)
+
+		with self.assertRaises(frappe.ValidationError) as caught:
+			cancel_order(sales_order.name)
+
+		self.assertNotIn(journal, str(caught.exception))
+		self.assertEqual(frappe.db.get_value("Sales Order", sales_order.name, "docstatus"), 1)
+
+	def test_an_order_with_no_advance_by_journal_is_cancelled_as_before(self):
+		sales_order = make_test_sales_order()
+		self.act_as_shopper_of(sales_order)
+
+		cancel_order(sales_order.name)
+
+		self.assertEqual(frappe.db.get_value("Sales Order", sales_order.name, "docstatus"), 2)
 
 	def bill_at_the_desk(self, sales_order):  # //// Neoffice
 		with acting_as("accountant"):

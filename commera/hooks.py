@@ -35,6 +35,8 @@ before_request = [
 	# //// Neoffice — the website's own search lists the categories of a shop closed to visitors (storefront_access.py)
 	"commera.storefront_access.install_site_search_guard",
 	"commera.localization.routing.localize_request",
+	# //// Neoffice — a link with ?sp= or ?coupon= keeps its code for the cart and the checkout (referral_links.py)
+	"commera.referral_links.remember_link_codes",
 ]
 # //// Neoffice — one list: upstream assigns after_request twice, and the second assignment drops the first.
 after_request = [

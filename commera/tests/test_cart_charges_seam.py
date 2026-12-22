@@ -159,7 +159,8 @@ class TestCartChargesSeam(IntegrationTestCase):
 			validate_stock_available,
 		)
 
-		self.assertEqual(MAX_CART_LINES, 50)
+		# //// Neoffice — the cart holds 500 lines
+		self.assertEqual(MAX_CART_LINES, 500)
 		self.assertEqual(
 			get_cart_item_codes(
 				[{"variant": {"item_code": self.item}}, {"variant": {"item_code": self.item}}]

@@ -6,7 +6,8 @@ from commera.localization.market_prices import MarketPrices
 from commera.utils import get_available_stocks
 from commera.webshop_catalog import sources  # //// Neoffice — the store and the supplier stock
 
-MAX_CART_LINES = 50
+# //// Neoffice — the old shop took 500 lines: a trade order of a few hundred items is a cart, not an abuse.
+MAX_CART_LINES = 500
 
 
 def get_cart_item_codes(items) -> list[str]:

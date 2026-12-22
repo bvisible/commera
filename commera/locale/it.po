@@ -29127,3 +29127,16 @@ msgstr "È stato effettuato un ordine."
 
 msgid "The shop {0} is named by {1}. Take it out of there first: a method or an option that names no shop is offered in every shop."
 msgstr "Il negozio online {0} è citato da {1}. Lo rimuova prima da lì: un metodo di pagamento o un'opzione di consegna che non cita alcun negozio viene proposto in ogni negozio."
+
+#: commera/commera_b2b/offline.py
+msgid "Free Order"
+msgstr "Ordine gratuito"
+
+#: commera/commera_b2b/offline.py
+msgid "No payment due"
+msgstr "Nessun pagamento dovuto"
+
+#: commera/refunds.py
+#, python-brace-format
+msgid "This order holds an advance entered by journal entry: {0}. Give it back in ERPNext, then try again."
+msgstr "Questo ordine contiene un acconto registrato tramite scrittura contabile: {0}. Proceda alla sua restituzione in ERPNext, quindi riprovi."

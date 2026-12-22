@@ -33,6 +33,7 @@ from commera.api.admin.orders import (
 	read_paid_orders,
 )
 from commera.b2b.settings import is_b2b_enabled
+from commera.commera_b2b.offline import FREE  # //// Neoffice
 from commera.list_query import get_list_order_by, parse_list_conditions
 from commera.localization import street  # //// Neoffice
 from commera.order_access import is_not_a_placeholder  # //// Neoffice
@@ -571,6 +572,9 @@ def get_customer_spending(customer: str, lifetime_orders: list, paid_orders: dic
 	paid = [name for name, order in totals.items() if order.base_received > order.base_refunded]
 	not_charged = [row for row in lifetime_orders if cstr(row.name) not in totals]
 	cash_on_delivery = sum(1 for row in not_charged if row.custom_ecommerce_payment_mode == "COD")
+	free = sum(
+		1 for row in not_charged if row.custom_ecommerce_payment_mode == FREE
+	)  # //// Neoffice — owes nothing
 	payment_modes = Counter(
 		row.custom_ecommerce_payment_mode
 		for row in lifetime_orders
@@ -586,7 +590,8 @@ def get_customer_spending(customer: str, lifetime_orders: list, paid_orders: dic
 		"paid_orders": len(paid),
 		"refunded_orders": len(totals) - len(paid),
 		"cash_on_delivery_orders": cash_on_delivery,
-		"payment_pending_orders": len(not_charged) - cash_on_delivery,
+		# //// Neoffice — an order that owes nothing is not waiting for its money
+		"payment_pending_orders": len(not_charged) - cash_on_delivery - free,
 		"average_order": flt(spent / len(paid)) if paid else None,
 		"spent_by_month": get_spent_by_month(payments),
 	}

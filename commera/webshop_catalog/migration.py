@@ -33,7 +33,7 @@ from commera.sdk import STORE_ORDER_TYPE
 
 # //// Neoffice — the "shipping" step.
 from commera.shipping.pricing import get_enabled_services
-from commera.shipping.rule_services import create_missing_rule_services
+from commera.shipping.rule_services import create_missing_rule_services, fill_empty_texts
 from commera.storefront_cache import bump_catalog, bump_theme
 from commera.utils import DEFAULT_PAGE_SIZE, PAGE_SIZE_OPTIONS
 
@@ -1638,7 +1638,8 @@ def run_shipping(journal, included, left_out) -> dict:
 	"""The webshop offered every selling Shipping Rule: each becomes a delivery option of Commera."""
 	created = create_missing_rule_services()
 	journal.setdefault("shipping", {}).setdefault("created", []).extend(created)
-	return {"options": len(created)}
+	# //// Neoffice — an option made before its rule's text was carried gets the text; it is not undone, it was empty.
+	return {"options": len(created), "texts": len(fill_empty_texts())}
 
 
 def undo_shipping(journal: dict) -> dict:

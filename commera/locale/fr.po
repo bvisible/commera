@@ -28200,3 +28200,16 @@ msgstr "Mettre dans une boutique"
 #: dashboard/src/pages/Products.vue
 msgid "All the actions"
 msgstr "Toutes les actions"
+
+#: commera/commera_b2b/offline.py
+msgid "Free Order"
+msgstr "Commande gratuite"
+
+#: commera/commera_b2b/offline.py
+msgid "No payment due"
+msgstr "Aucun paiement à effectuer"
+
+#: commera/refunds.py
+#, python-brace-format
+msgid "This order holds an advance entered by journal entry: {0}. Give it back in ERPNext, then try again."
+msgstr "Cette commande comporte une avance saisie par écriture de journal : {0}. Procédez à sa restitution dans ERPNext, puis réessayez."

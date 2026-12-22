@@ -20,6 +20,7 @@ from commera.localization.cart_currency import get_cart_delivery_configuration
 from commera.localization.market_prices import MarketPrices
 from commera.localization.resolver import get_localization
 from commera.option_kinds import SIZE, get_attributes_of_kind  # //// Neoffice
+from commera.referral_links import apply_link_code  # //// Neoffice — a link that carries a discount code
 from commera.sdk.catalog import set_product_titles
 from commera.utils import (
 	format_addresses,
@@ -54,6 +55,7 @@ CHECKOUT_PREFILL_PARAMS = {
 
 # @auth_required
 def get_context(context, allow_guest: bool = False):
+	apply_link_code()  # //// Neoffice — a link that carries a discount code (referral_links.py)
 	commera_settings = frappe.get_cached_doc("Commera Settings")
 	if is_guest():
 		if not allow_guest:

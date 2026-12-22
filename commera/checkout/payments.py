@@ -72,8 +72,10 @@ from commera.commera_b2b.method_rules import (  # //// Neoffice
 )
 from commera.commera_b2b.offline import (  # //// Neoffice — paying without a gateway (commera_b2b)
 	ACCOUNT,
+	FREE,
 	GIFT_CARD,
 	LOYALTY,
+	is_free,  # //// Neoffice — a cart taken to nothing
 	is_offline,
 	place_offline_order,
 	remember_offline_choice,
@@ -112,6 +114,7 @@ from commera.order_access import get_order_link, set_order_access_key
 from commera.orders.invoicing import create_sales_invoice, get_rounding_account
 from commera.paid_checkout import keep_accepted_addresses, keep_accepted_checkout, note_checkout_changes
 from commera.plugin_events import fire_event
+from commera.referral_links import apply_link_partner  # //// Neoffice — the partner of a link
 from commera.sdk.format import isolate_left_to_right
 from commera.taxes.business import validate_checkout_gstin
 from commera.unplaced_payments import is_unplaced  # //// Neoffice
@@ -146,6 +149,9 @@ def open_checkout(
 	if pending_requests is None:
 		validate_cart_is_not_in_checkout(quotation.name)
 	validate_cart(quotation)
+	apply_link_partner(
+		quotation
+	)  # //// Neoffice — the partner of the link the shopper came by (referral_links.py)
 	quotation.flags.strict_plugin_fees = True
 	drop_refused_codes(quotation, persist=not pending_requests)
 	update_delivery_charges(quotation, persist=not pending_requests)
@@ -174,7 +180,7 @@ def open_checkout(
 
 	gateway = resolve_payment_mode(payment_mode)
 	# //// Neoffice — a cart its gift card pays in full has no gateway to choose (commera_loyalty)
-	if payment_mode in (GIFT_CARD, LOYALTY) and payment_methods == [payment_mode]:
+	if payment_mode in (GIFT_CARD, LOYALTY, FREE) and payment_methods == [payment_mode]:
 		gateway = payment_mode
 	if not gateway:
 		refuse_payment(
@@ -312,6 +318,10 @@ def get_checkout_payment_methods(quotation, strict: bool = False) -> list[str]:
 		return [GIFT_CARD]
 	if is_paid_by_points(quotation):  # //// Neoffice — nothing left to charge (commera_loyalty)
 		return [LOYALTY]
+	if is_free(
+		quotation
+	):  # //// Neoffice — nothing to charge at all: no gateway can take CHF 0 (commera_b2b)
+		return [FREE]
 	return filter_payment_methods(quotation, payment_methods, strict)
 
 

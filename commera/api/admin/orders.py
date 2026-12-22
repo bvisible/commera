@@ -15,6 +15,7 @@ from commera.api.admin.inventory import get_inventory
 from commera.api.admin.plugins import query_deliveries
 from commera.cart_charges import get_order_charge_lines
 from commera.catalog.publish import get_unpublishable_options
+from commera.commera_b2b.offline import FREE  # //// Neoffice
 from commera.commera_loyalty.points import as_discount_rows  # //// Neoffice
 from commera.compat import make_delivery_note
 from commera.core import latest_committed_reads
@@ -214,8 +215,9 @@ def build_order_tab():
 
 def is_awaiting_payment(sales_order):
 	"""The SQL twin of describe_payment_state's "Payment pending"."""
-	return (Coalesce(sales_order.custom_ecommerce_payment_mode, "") != "COD") & sales_order.name.notin(
-		build_paid_orders_query()
+	# //// Neoffice — an order a code took to nothing owes nothing, as describe_payment_state says
+	return (Coalesce(sales_order.custom_ecommerce_payment_mode, "").notin(["COD", FREE])) & (
+		sales_order.name.notin(build_paid_orders_query())
 	)
 
 

@@ -6,6 +6,7 @@ from unittest.mock import patch
 
 import frappe
 from erpnext.accounts.doctype.shipping_rule.shipping_rule import ShippingRule
+from frappe.custom.doctype.custom_field.custom_field import create_custom_field
 from frappe.tests import IntegrationTestCase
 from frappe.utils.data import flt
 
@@ -229,6 +230,62 @@ class TestRuleServices(RuleServiceTestCase):  # role-check: ok the shop writes t
 		frappe.delete_doc("Shipping Rule", rule.name, ignore_permissions=True)
 
 		self.assertEqual(frappe.db.get_value("Shipping Service", title, "enabled"), 0)
+
+
+class TestRuleText(
+	RuleServiceTestCase
+):  # role-check: ok a rule is synced by the system as the merchant saves it: the test saves it as Administrator
+	"""The text a rule carries is read under its option at checkout, as the old shop showed it."""
+
+	@classmethod
+	def setUpClass(cls):
+		# Before the transaction of the tests starts: a column commits.
+		if not frappe.get_meta("Shipping Rule").has_field("description"):
+			field = {"fieldname": "description", "label": "Description", "fieldtype": "Small Text"}
+			create_custom_field("Shipping Rule", field)
+		super().setUpClass()
+
+	def text_of(self, rule) -> str | None:
+		return frappe.db.get_value("Shipping Service", {"custom_shipping_rule": rule.name}, "description")
+
+	def test_the_text_of_a_rule_goes_under_its_option(self):
+		rule = make_rule("Fixed", shipping_amount=9, description="By post, two days")
+
+		self.assertEqual(self.text_of(rule), "By post, two days")
+
+	def test_a_rule_without_text_gives_its_option_none(self):
+		rule = make_rule("Fixed", shipping_amount=9)
+
+		self.assertFalse(self.text_of(rule))
+
+	def test_a_new_text_of_the_rule_follows_to_its_option(self):
+		rule = make_rule("Fixed", shipping_amount=9, description="By post")
+
+		rule.description = "By post, tracked"
+		rule.save()
+
+		self.assertEqual(self.text_of(rule), "By post, tracked")
+
+	def test_the_text_the_shop_wrote_on_the_option_is_kept(self):
+		rule = make_rule("Fixed", shipping_amount=9, description="By post")
+		frappe.db.set_value("Shipping Service", rule.label, "description", "Our own words")
+
+		rule.description = "By post, tracked"
+		rule.save()
+
+		self.assertEqual(self.text_of(rule), "Our own words")
+
+	def test_an_option_made_before_the_text_was_carried_gets_it_with_the_shipping_step(self):
+		rule = make_rule("Fixed", shipping_amount=9, description="By post")
+		kept = make_rule("Fixed", shipping_amount=9, description="Collect in store")
+		frappe.db.set_value("Shipping Service", rule.label, "description", None)
+		frappe.db.set_value("Shipping Service", kept.label, "description", "Our own words")
+
+		report = migration.run_shipping({}, [], {})
+
+		self.assertEqual(self.text_of(rule), "By post")
+		self.assertEqual(self.text_of(kept), "Our own words")
+		self.assertGreaterEqual(report["texts"], 1)
 
 
 class TestRulePrices(RuleServiceTestCase):  # role-check: ok the shop writes the cart, not the shopper

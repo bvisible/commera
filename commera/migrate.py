@@ -7,7 +7,7 @@ from frappe.website.utils import delete_page_cache
 
 from commera import frappe15  # //// Neoffice — see frappe15.py
 from commera.automation.reference_flows import ensure_abandoned_checkout_flow
-from commera.commera_b2b.offline import GIFT_CARD, LOYALTY, OFFLINE_METHODS  # //// Neoffice
+from commera.commera_b2b.offline import FREE, GIFT_CARD, LOYALTY, OFFLINE_METHODS  # //// Neoffice
 from commera.commera_ecommerce.doctype.commera_menu.legacy_menus import (
 	add_default_menus,
 	seed_footer_when_empty,
@@ -206,6 +206,7 @@ def create_payment_modes():
 	# //// Neoffice — an order its gift card pays in full (commera_loyalty)
 	payment_modes[GIFT_CARD] = "General"
 	payment_modes[LOYALTY] = "General"  # //// Neoffice — an order points pay in full
+	payment_modes[FREE] = "General"  # //// Neoffice — an order a code took to nothing
 	for mode_of_payment, payment_type in payment_modes.items():
 		wire_clearing_account(mode_of_payment)  # //// Neoffice — a Swiss provider keeps its clearing account
 		add_payment_mode(mode_of_payment, payment_type)

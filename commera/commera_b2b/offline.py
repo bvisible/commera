@@ -10,7 +10,7 @@ from urllib.parse import urlencode
 import frappe
 from bwh_payments_core.contract import PaymentGatewayBase
 from frappe import _, _lt
-from frappe.utils.data import flt
+from frappe.utils.data import cint, flt
 
 from commera.commera_payment_gateways.connectors import PROFILE_DOCTYPE
 from commera.core import system_user_session
@@ -20,13 +20,15 @@ TRANSFER = "Transfer Before Shipping"
 ACCOUNT = "On Account"
 GIFT_CARD = "Gift Card"  # a cart its gift card pays in full (commera_loyalty): nothing to charge
 LOYALTY = "Loyalty Points"  # a cart the shopper's points pay in full (commera_loyalty)
-OFFLINE_METHODS = (TRANSFER, ACCOUNT, GIFT_CARD, LOYALTY)
+FREE = "Free Order"  # a cart a discount code took to nothing: no gateway can charge CHF 0
+OFFLINE_METHODS = (TRANSFER, ACCOUNT, GIFT_CARD, LOYALTY, FREE)
 # The buyer reads these names on the checkout, translated by sdk/checkout.py: listed for the template.
 METHOD_TITLES = (
 	_lt("Transfer Before Shipping"),
 	_lt("On Account"),
 	_lt("Gift Card"),
 	_lt("Loyalty Points"),
+	_lt("Free Order"),
 )
 # The method the buyer chose on the checkout, kept on the cart until the confirmation places it.
 CHOICE_FIELD = "custom_offline_method"
@@ -65,6 +67,16 @@ def is_offline(payment_mode: str | None) -> bool:
 	return (payment_mode or "").strip() in OFFLINE_METHODS
 
 
+def is_free(quotation) -> bool:
+	"""Nothing to charge, and neither a card nor points paid it: a code, or a price of nothing, took it all."""
+	from commera.orders.packages import payable_total
+
+	if not quotation.get("items"):
+		return False
+	# Both totals ask for nothing: an order the rounding takes to 0 but invoices for a few cents is not free.
+	return flt(quotation.grand_total, 2) <= 0 and flt(payable_total(quotation), 2) <= 0
+
+
 def get_payment_detail(method: str) -> str:
 	"""The line of the order e-mail saying how the order is to be paid."""
 	if method == ACCOUNT:
@@ -73,6 +85,8 @@ def get_payment_detail(method: str) -> str:
 		return _("Paid by gift card")
 	if method == LOYALTY:
 		return _("Paid with loyalty points")
+	if method == FREE:
+		return _("No payment due")
 	settings = get_method_settings(method)
 	return (settings and settings.get("instructions")) or _("To be paid by bank transfer before shipping")
 

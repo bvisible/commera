@@ -12,6 +12,7 @@ from pypika import Table
 from pypika.terms import Criterion, ExistsCriterion, Function, Term
 
 from commera.commera_b2b.customizations import SALES_ORDER_FIELD  # //// Neoffice
+from commera.commera_b2b.offline import FREE  # //// Neoffice
 from commera.commera_loyalty.orders import get_card_receipts  # //// Neoffice
 from commera.commera_payment_gateways.doctype.gateway_payment_request.gateway_payment_request import (
 	read_gateway_refunds,
@@ -442,6 +443,9 @@ def describe_payment_state(order, paid_orders: dict) -> dict:
 		return {"key": "not_charged", "label": _("Not charged")}
 	if not (totals and totals.received) and order.custom_ecommerce_payment_mode == "COD":
 		return {"key": "cod", "label": _("Cash on delivery")}
+	# //// Neoffice — an order a code took to nothing owes nothing: it is no order waiting for its money
+	if not (totals and totals.received) and order.custom_ecommerce_payment_mode == FREE:
+		return {"key": "paid", "label": _("No payment due")}
 	if not (totals and totals.received):
 		return {"key": "pending", "label": _("Payment pending")}
 	if totals.refunded >= totals.received:

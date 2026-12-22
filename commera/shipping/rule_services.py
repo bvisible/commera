@@ -2,7 +2,7 @@
 """Each selling Shipping Rule of the ERP is a delivery option of the shop, priced by the rule itself."""
 
 import frappe
-from frappe.utils.data import cint
+from frappe.utils.data import cint, cstr
 
 from commera.shipping.coverage import get_store_shipping_rule
 from commera.shipping.pricing import get_enabled_services
@@ -10,6 +10,7 @@ from commera.utils import get_store_company
 
 SERVICE = "Shipping Service"
 OFFER_FIELD = "custom_offer_in_shop"
+TEXT_FIELD = "description"  # //// Neoffice — the rule's explanation, shown under its option at checkout
 
 
 def is_offered(rule, prices_others: bool | None = None) -> bool:
@@ -38,6 +39,13 @@ def sync_rule_service(doc, method=None):
 	elif any(doc.has_value_changed(fieldname) for fieldname in ("disabled", "company", OFFER_FIELD)):
 		frappe.db.set_value(SERVICE, name, "enabled", cint(is_offered(doc)))
 		get_enabled_services.clear_cache()
+	# //// Neoffice — the rule's text follows the option, unless the shop wrote its own on the option.
+	if name and doc.meta.has_field(TEXT_FIELD) and doc.has_value_changed(TEXT_FIELD):
+		before = doc.get_doc_before_save()
+		current = cstr(frappe.db.get_value(SERVICE, name, TEXT_FIELD)).strip()
+		if not current or current == cstr(before and before.get(TEXT_FIELD)).strip():
+			frappe.db.set_value(SERVICE, name, TEXT_FIELD, cstr(doc.get(TEXT_FIELD)).strip() or None)
+			get_enabled_services.clear_cache()
 
 
 def ensure_rule_service(rule) -> str | None:
@@ -49,10 +57,13 @@ def ensure_rule_service(rule) -> str | None:
 
 def create_missing_rule_services() -> list[str]:
 	"""One option for each offered rule that has none; returns the names created."""
+	fields = ["name", "label", "company", "shipping_rule_type", "disabled", OFFER_FIELD]
+	if frappe.get_meta("Shipping Rule").has_field(TEXT_FIELD):
+		fields.append(TEXT_FIELD)  # //// Neoffice — the rule's text comes with its option
 	rules = frappe.get_all(
 		"Shipping Rule",
 		filters={"shipping_rule_type": "Selling", "disabled": 0},
-		fields=["name", "label", "company", "shipping_rule_type", "disabled", OFFER_FIELD],
+		fields=fields,
 		order_by="creation asc",
 	)
 	banded = frappe.get_all(
@@ -70,13 +81,35 @@ def create_missing_rule_services() -> list[str]:
 	]
 
 
+# //// Neoffice — added function: an option made before its rule's text was carried gets the text, if it has none.
+def fill_empty_texts() -> list[str]:
+	"""The migration's shipping step: the text of each rule goes under its option when the option has none."""
+	if not frappe.get_meta("Shipping Rule").has_field(TEXT_FIELD):
+		return []
+	filled = []
+	for option in frappe.get_all(
+		SERVICE,
+		filters={"custom_shipping_rule": ["is", "set"]},
+		fields=["name", "custom_shipping_rule", TEXT_FIELD],
+	):
+		text = cstr(frappe.db.get_value("Shipping Rule", option.custom_shipping_rule, TEXT_FIELD)).strip()
+		if text and not cstr(option.get(TEXT_FIELD)).strip():
+			frappe.db.set_value(SERVICE, option.name, TEXT_FIELD, text)
+			filled.append(option.name)
+	if filled:
+		get_enabled_services.clear_cache()
+	return filled
+
+
 def create_rule_service(rule) -> str:
 	title = rule.label
 	if frappe.db.exists(SERVICE, title):
 		title = f"{title} - {rule.company}"
-	service = frappe.get_doc(
-		{"doctype": SERVICE, "title": title, "enabled": 1, "custom_shipping_rule": rule.name}
-	)
+	values = {"doctype": SERVICE, "title": title, "enabled": 1, "custom_shipping_rule": rule.name}
+	# //// Neoffice — the rule's own text goes under its option, as the old shop showed it.
+	if text := cstr(rule.get(TEXT_FIELD)).strip():
+		values[TEXT_FIELD] = text
+	service = frappe.get_doc(values)
 	return service.insert(ignore_permissions=True).name
 
 

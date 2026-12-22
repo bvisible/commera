@@ -1018,11 +1018,16 @@ class TestCartGuestAccess(IntegrationTestCase):
 	# refuses a list longer than one cart holds (guests reach these checks without signing in).
 	def test_the_stock_and_price_checks_refuse_a_list_longer_than_a_cart_holds(self):
 		"""A visitor asks for the lines of one cart, not for the stock of the whole catalogue."""
-		lines = [{"variant": {"item_code": f"ZZ-NOT-A-CART-LINE-{index}"}, "qty": 1} for index in range(51)]
+		# //// Neoffice — one line over the cap, whatever the cap is
+		lines = [
+			{"variant": {"item_code": f"ZZ-NOT-A-CART-LINE-{index}"}, "qty": 1}
+			for index in range(MAX_CART_LINES + 1)
+		]
 
 		for method in (get_detail_for_cart_items, validate_cart_stock):
 			with self.subTest(method=method.__name__):
-				with self.assertRaisesRegex(frappe.ValidationError, "at most 50"):
+				# //// Neoffice — the message names the cap
+				with self.assertRaisesRegex(frappe.ValidationError, f"at most {MAX_CART_LINES}"):
 					method(lines)
 
 	def test_a_guest_cart_can_price_check_and_resize_its_lines(self):
