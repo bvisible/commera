@@ -3,7 +3,7 @@
      shop's tabs, and the chosen part draws in the page. Every panel of the old AppSettingsDialog is here, unchanged, so
      nothing it held is lost; the old /settings/<tab> links land on the same part. -->
 <script setup>
-import { computed, onMounted } from 'vue'
+import { computed, onMounted, ref, watch } from 'vue'
 import { Button, Dropdown } from 'frappe-ui'
 import AppPageHeader from '../components/AppPageHeader.vue'
 import AdvancedSettings from '../components/settings/AdvancedSettings.vue'
@@ -43,6 +43,14 @@ const { chips, moreGroups } = settingsChips()
 const pluginTabs = pluginSettingsTabs()
 
 const tab = computed(() => settings.tab)
+
+// On a phone the row of parts is wider than the screen: the one that is open is brought into view.
+const phoneChips = ref(null)
+watch(
+  [tab, phoneChips],
+  () => phoneChips.value?.querySelector('[aria-current="true"]')?.scrollIntoView({ inline: 'center', block: 'nearest', behavior: 'instant' }),
+  { flush: 'post' },
+)
 
 // What the chip says for a part that lives under « More »: its own name, so the page is never unnamed.
 const moreTab = computed(() => moreGroups.flatMap((group) => group.tabs).find((item) => item.value === tab.value))
@@ -122,7 +130,7 @@ const panel = computed(() => {
 
   <div class="neo-settings-page px-6 pb-32 pt-5 max-sm:px-3">
     <!-- A phone has no head row: the parts are one list of chips on top of the page. -->
-    <nav v-if="isMobile" class="neo-chips mb-4" :aria-label="__('Settings')">
+    <nav v-if="isMobile" ref="phoneChips" class="neo-chips mb-4" :aria-label="__('Settings')">
       <button
         v-for="chip in chips"
         :key="chip.value"
