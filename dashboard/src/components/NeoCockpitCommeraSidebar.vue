@@ -18,6 +18,7 @@
 import { watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { useMethodAction } from '../data/api'
+import { isAdmin } from '../data/boot'
 import { activeNavTarget, productName } from '../ia/nav'
 import { installShopTabs, menuItems, SHOP_ENTRY } from '../ia/menuTabs'
 import '../ia/menuTabs.css'
@@ -59,7 +60,7 @@ function activeKey() {
 
 // Set up before the chrome mounts: it reads `window.neoffice_tabs` as it renders.
 const shopMenu = installShopTabs(window, {
-	items: () => menuItems(shopTabs(), moreItems()),
+	items: () => menuItems(shopTabs(), moreItems(), { admin: isAdmin }),
 	activeKey,
 	go: (to) => router.push(to),
 	save: (place) => keepPlace.submit({ place }),

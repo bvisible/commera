@@ -10,11 +10,15 @@ const BASE = '/commera'
 const PLACES = ['top', 'menu', 'both', 'auto']
 const OFF_THE_PAGE = 'neo-shop-tabs-in-menu'
 
-/** The rows of the menu: the head's tabs, the pages without one, and Settings last, as on the head. */
-export function menuItems(tabs, more) {
+/**
+ * The rows of the menu: the head's tabs, the pages without one, and Settings last, as on the head. An account that is not
+ * the shop's `admin` opens the plugins' pages alone: the router sends it back from every tab, so none is listed.
+ */
+export function menuItems(tabs, more, { admin = true } = {}) {
   const row = (item) => ({ key: item.id ?? item.to, label: item.label, to: item.to })
-  const settings = tabs.filter((tab) => tab.id === 'settings')
-  return [...tabs.filter((tab) => tab.id !== 'settings'), ...more, ...settings].map(row)
+  const own = admin ? tabs : []
+  const settings = own.filter((tab) => tab.id === 'settings')
+  return [...own.filter((tab) => tab.id !== 'settings'), ...more, ...settings].map(row)
 }
 
 /**

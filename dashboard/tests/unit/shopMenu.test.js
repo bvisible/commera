@@ -58,6 +58,15 @@ test('the menu lists the tabs of the head, then the pages without one, settings 
   )
 })
 
+test("an account of the plugins alone gets its pages and none of the shop's tabs, which send it back", () => {
+  const plugin = [{ to: '/plugins/a/page', label: 'A page' }]
+  assert.deepEqual(
+    menuItems(TABS, plugin, { admin: false }).map((item) => item.to),
+    ['/plugins/a/page'],
+  )
+  assert.deepEqual(menuItems(TABS, [], { admin: false }), [])
+})
+
 test('the entry of the shop has its tabs, lit on the page in front, and the other entries have none', async () => {
   const { tabs } = install()
   const list = await tabs.of(SHOP_ENTRY)
