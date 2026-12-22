@@ -17,7 +17,17 @@ from frappe.website.serve import get_response
 from commera import guest_gates, storefront_access
 from commera.merchant_feed import FEED_PATH
 from commera.storefront_access import guard_api_request
-from commera.tests.guest_gate_support import CUSTOMER, STAFF, VISITOR, GateCase, prints_a_price, set_gate
+from commera.tests.guest_gate_support import (
+	CUSTOMER,
+	EVERYONE,
+	NOBODY,
+	SIGNED_IN,
+	STAFF,
+	VISITOR,
+	GateCase,
+	prints_a_price,
+	set_gate,
+)
 from commera.tests.test_localization import use_storefront_languages
 
 PACKAGE = Path(__file__).resolve().parents[1]
@@ -35,16 +45,16 @@ def call_api(user: str, method: str):
 		guard_api_request()
 
 
-class TestTheChoicesAreReadWhereTheWebshopReadsThem(GateCase):
-	def test_without_the_webshops_settings_nothing_is_hidden(self):
-		set_gate(hide_price_for_guest=1, login_required_to_view_products=1)
-		with patch.object(guest_gates, "_fields", return_value=frozenset()):
+class TestTheChoicesAreReadWhereTheMerchantMadeThem(GateCase):
+	def test_on_a_site_that_never_migrated_nothing_is_hidden(self):
+		set_gate(custom_prices_shown=SIGNED_IN, custom_login_required=1)
+		with patch.object(guest_gates, "_fields", return_value={}):
 			self.assertIsNone(guest_gates.get_closure())
 			self.assertFalse(guest_gates.hides_prices())
 			self.assertFalse(guest_gates.is_quote_mode())
 
 	def test_a_visitor_sees_no_prices_when_the_merchant_hides_them_and_a_customer_still_does(self):
-		set_gate(hide_price_for_guest=1)
+		set_gate(custom_prices_shown=SIGNED_IN)
 		for user, hidden in ((VISITOR, True), (CUSTOMER, False), (STAFF, False)):
 			with self.subTest(user=user):
 				self.as_user(user)
@@ -61,25 +71,25 @@ class TestTheChoicesAreReadWhereTheWebshopReadsThem(GateCase):
 		self.assertFalse(guest_gates.hides_prices())
 
 	def test_the_shop_is_for_signed_in_customers_only_when_the_merchant_says_so(self):
-		set_gate(login_required_to_view_products=1)
+		set_gate(custom_login_required=1)
 		for user, closure in ((VISITOR, "login"), (CUSTOMER, None), (STAFF, None)):
 			with self.subTest(user=user):
 				self.as_user(user)
 				self.assertEqual(guest_gates.get_closure(), closure)
 
 	def test_quote_mode_is_a_checkout_that_is_off(self):
-		set_gate(enable_checkout=0)
+		set_gate(custom_quote_mode=1)
 		self.assertTrue(guest_gates.is_quote_mode())
-		set_gate(enable_checkout=1)
+		set_gate(custom_quote_mode=0)
 		self.assertFalse(guest_gates.is_quote_mode())
 
 	def test_a_shop_whose_cart_was_never_switched_on_takes_orders(self):
-		# Both fields are off by default: a new shop that never used the webshop must keep its cart.
-		set_gate(enabled=0, enable_checkout=0)
+		# The old shop's switch off with nothing said about it: a new shop that never used the webshop keeps its cart.
+		set_gate(enabled=0)
 		self.assertFalse(guest_gates.is_quote_mode())
 
 	def test_maintenance_closes_the_shop_and_lets_the_staff_through_when_asked(self):
-		set_gate(maintenance_webshop=1, allow_system_users_during_maintenance=1)
+		set_gate(custom_maintenance=1, custom_maintenance_staff_kept_out=0)
 		for user, closure in (
 			(VISITOR, "maintenance"),
 			(CUSTOMER, "maintenance"),
@@ -91,13 +101,13 @@ class TestTheChoicesAreReadWhereTheWebshopReadsThem(GateCase):
 		# Administrator holds System Manager: the webshop's veil lets it through.
 		self.as_user("Administrator")
 		self.assertIsNone(guest_gates.get_closure())
-		set_gate(allow_system_users_during_maintenance=0)
+		set_gate(custom_maintenance_staff_kept_out=1)
 		self.assertEqual(guest_gates.get_closure(), "maintenance")
 
 	def test_the_cache_key_of_a_visitor_differs_from_the_key_of_a_customer_only_while_a_choice_applies(self):
 		self.as_user(VISITOR)
 		self.assertEqual(guest_gates.get_cache_suffix(), "")
-		set_gate(hide_price_for_guest=1)
+		set_gate(custom_prices_shown=SIGNED_IN)
 		self.assertEqual(guest_gates.get_cache_suffix(), "~p")
 		self.as_user(CUSTOMER)
 		self.assertEqual(guest_gates.get_cache_suffix(), "")
@@ -116,7 +126,7 @@ class PageCase(GateCase):
 
 class TestAClosedShopLeaksNothingOfTheCatalogue(PageCase):
 	def test_every_page_of_the_catalogue_is_closed_to_a_visitor_and_open_to_a_customer(self):
-		set_gate(login_required_to_view_products=1)
+		set_gate(custom_login_required=1)
 		for path in (
 			*CATALOGUE_PAGES,
 			f"/products/{self.route}",
@@ -132,7 +142,7 @@ class TestAClosedShopLeaksNothingOfTheCatalogue(PageCase):
 
 	def test_the_sitemap_of_a_closed_shop_lists_no_product(self):
 		"""A website beside the shop keeps a sitemap of its own pages: the shop's products are not in it."""
-		set_gate(login_required_to_view_products=1)
+		set_gate(custom_login_required=1)
 		for path, listed in (
 			("/sitemap.xml", "sitemap-products-1.xml"),
 			("/sitemap-products-1.xml", self.route),
@@ -148,13 +158,13 @@ class TestAClosedShopLeaksNothingOfTheCatalogue(PageCase):
 				self.assertNotIn(listed, closed_body)
 
 	def test_a_closed_shop_still_lets_a_visitor_sign_in(self):
-		set_gate(login_required_to_view_products=1)
+		set_gate(custom_login_required=1)
 		for path in ("/account/login", "/account/signup", "/storefront-login"):
 			with self.subTest(path=path):
 				self.assertNotEqual(self.get_status(VISITOR, path), 403)
 
 	def test_the_closed_page_leaves_no_trace_in_the_search_index_and_asks_for_a_sign_in(self):
-		set_gate(login_required_to_view_products=1)
+		set_gate(custom_login_required=1)
 		frappe.set_user(VISITOR)
 		set_request(method="GET", path="/products")
 		response = get_response()
@@ -165,9 +175,9 @@ class TestAClosedShopLeaksNothingOfTheCatalogue(PageCase):
 
 	def test_a_shop_in_maintenance_answers_503_with_the_message_to_all_but_the_staff(self):
 		set_gate(
-			maintenance_webshop=1,
-			maintenance_message="Back at nine, we are counting stock.",
-			allow_system_users_during_maintenance=1,
+			custom_maintenance=1,
+			custom_maintenance_message="Back at nine, we are counting stock.",
+			custom_maintenance_staff_kept_out=0,
 		)
 		for user in (VISITOR, CUSTOMER):
 			with self.subTest(user=user):
@@ -180,7 +190,7 @@ class TestAClosedShopLeaksNothingOfTheCatalogue(PageCase):
 		self.assertNotEqual(self.get_status("Administrator", "/products"), 503)
 
 	def test_a_visitor_of_a_shop_in_maintenance_goes_to_the_sign_in_page_when_the_merchant_asked(self):
-		set_gate(maintenance_webshop=1, redirect_to_login=1)
+		set_gate(custom_maintenance=1, custom_maintenance_to_login=1)
 		frappe.set_user(VISITOR)
 		set_request(method="GET", path="/products")
 		response = get_response()
@@ -207,7 +217,7 @@ class TestThePagesThatSellAreClosedWhereTheShopDoesNotSellHere(PageCase):
 		)
 
 	def test_a_visitor_who_may_not_see_prices_cannot_open_a_cart_and_a_customer_can(self):
-		set_gate(hide_price_for_guest=1)
+		set_gate(custom_prices_shown=SIGNED_IN)
 		for path in self.selling_paths():
 			with self.subTest(path=path):
 				response = self.get_page(VISITOR, path)
@@ -221,7 +231,7 @@ class TestThePagesThatSellAreClosedWhereTheShopDoesNotSellHere(PageCase):
 	def test_a_shop_that_takes_quote_requests_has_no_cart_for_anyone_and_says_where_to_ask(self):
 		frappe.db.set_value("Commera Settings", "Commera Settings", "contact_email", "quotes@example.com")
 		self.forget_settings()
-		set_gate(enable_checkout=0)
+		set_gate(custom_quote_mode=1)
 		for user in (VISITOR, CUSTOMER, STAFF):
 			for path in self.selling_paths():
 				with self.subTest(user=user, path=path):
@@ -241,7 +251,7 @@ class TestTheProductPageSwapsItsButtons(PageCase):
 		return get_response().get_data(as_text=True)
 
 	def test_a_visitor_who_may_not_see_prices_is_led_to_sign_in_not_to_a_cart(self):
-		set_gate(hide_price_for_guest=1)
+		set_gate(custom_prices_shown=SIGNED_IN)
 		body = self.get_body(VISITOR)
 		self.assertIn("Sign in to see the price", body)
 		self.assertNotIn(self.ADD_TO_CART, body)
@@ -255,7 +265,7 @@ class TestTheProductPageSwapsItsButtons(PageCase):
 	def test_a_shop_that_takes_quote_requests_shows_a_request_not_a_cart_to_everyone(self):
 		frappe.db.set_value("Commera Settings", "Commera Settings", "contact_email", "quotes@example.com")
 		self.forget_settings()
-		set_gate(enable_checkout=0)
+		set_gate(custom_quote_mode=1)
 		for user in (VISITOR, CUSTOMER, STAFF):
 			with self.subTest(user=user):
 				body = self.get_body(user)
@@ -269,7 +279,7 @@ class TestTheProductPageSwapsItsButtons(PageCase):
 	def test_the_bar_of_the_builder_leads_to_the_closed_pages_and_carries_no_catalogue(self):
 		from commera import shop_chrome
 
-		set_gate(login_required_to_view_products=1)
+		set_gate(custom_login_required=1)
 		frappe.set_user(VISITOR)
 		bridge = shop_chrome.get_bridge()
 		self.assertIsNotNone(bridge)
@@ -285,7 +295,7 @@ class TestTheProductPageSwapsItsButtons(PageCase):
 		frappe.set_user(VISITOR)
 		with patch.object(shop_chrome, "get_sdk_html", return_value=""):
 			self.assertNotIn("header-icon--cart", str(shop_chrome.get_bridge()["head_html"]))
-			set_gate(enable_checkout=0)
+			set_gate(custom_quote_mode=1)
 			self.assertIn("header-icon--cart", str(shop_chrome.get_bridge()["head_html"]))
 			# The shop's own pages say it in their header section: the bridge adds nothing there.
 			self.assertEqual(shop_chrome.get_bridge(shop_page=True)["head_html"], "")
@@ -308,7 +318,7 @@ class TestTheWebsiteSearchDoesNotListAClosedShop(PageCase):
 
 	def test_a_visitor_of_a_closed_shop_gets_the_website_pages_only(self):
 		self.assertEqual(self.search(VISITOR), ["products/shirts", "about"])
-		set_gate(login_required_to_view_products=1)
+		set_gate(custom_login_required=1)
 		self.assertEqual(self.search(VISITOR), ["about"])
 		for user in (CUSTOMER, STAFF):
 			with self.subTest(user=user):
@@ -333,7 +343,7 @@ class TestTheWebsiteSearchDoesNotListAClosedShop(PageCase):
 
 class TestTheApiRefusesWhatThePagesRefuse(GateCase):
 	def test_a_closed_shop_answers_a_visitor_with_its_open_methods_only(self):
-		set_gate(login_required_to_view_products=1)
+		set_gate(custom_login_required=1)
 		with self.assertRaises(frappe.PermissionError):
 			call_api(VISITOR, LISTING)
 		with self.assertRaises(frappe.PermissionError):
@@ -351,7 +361,7 @@ class TestTheApiRefusesWhatThePagesRefuse(GateCase):
 		call_api(STAFF, LISTING)
 
 	def test_a_shop_in_maintenance_answers_503_but_keeps_signing_in_and_payments_open(self):
-		set_gate(maintenance_webshop=1)
+		set_gate(custom_maintenance=1)
 		for user in (VISITOR, CUSTOMER):
 			with self.subTest(user=user), self.assertRaises(frappe.SessionStopped):
 				call_api(user, LISTING)
@@ -359,21 +369,21 @@ class TestTheApiRefusesWhatThePagesRefuse(GateCase):
 		call_api(VISITOR, "commera.commera_payment_gateways.api.handle_webhook")
 
 	def test_hidden_prices_keep_the_catalogue_but_refuse_a_visitor_a_cart(self):
-		set_gate(hide_price_for_guest=1)
+		set_gate(custom_prices_shown=SIGNED_IN)
 		call_api(VISITOR, LISTING)
 		with self.assertRaises(frappe.PermissionError):
 			call_api(VISITOR, CART)
 		call_api(CUSTOMER, CART)
 
 	def test_quote_mode_refuses_the_cart_to_everyone_and_keeps_the_catalogue(self):
-		set_gate(enable_checkout=0)
+		set_gate(custom_quote_mode=1)
 		for user in (VISITOR, CUSTOMER):
 			with self.subTest(user=user), self.assertRaises(frappe.PermissionError):
 				call_api(user, CART)
 			call_api(user, LISTING)
 
 	def test_a_method_that_is_not_ours_is_left_to_frappe(self):
-		set_gate(login_required_to_view_products=1)
+		set_gate(custom_login_required=1)
 		call_api(VISITOR, "frappe.auth.get_logged_user")
 
 
@@ -408,10 +418,10 @@ class TestTheOldShopDoesNotAnswerWhatTheShopRefuses(PageCase):
 		for method in (self.PRICED, self.CART_WRITE):
 			self.assertEqual(guest_gates.get_method_class(method), guest_gates.BUYING)
 		cases = (
-			({"login_required_to_view_products": 1}, frappe.PermissionError),
-			({"hide_price_for_guest": 1}, frappe.PermissionError),
-			({"enable_checkout": 0}, frappe.PermissionError),
-			({"maintenance_webshop": 1}, frappe.SessionStopped),
+			({"custom_login_required": 1}, frappe.PermissionError),
+			({"custom_prices_shown": SIGNED_IN}, frappe.PermissionError),
+			({"custom_quote_mode": 1}, frappe.PermissionError),
+			({"custom_maintenance": 1}, frappe.SessionStopped),
 		)
 		for values, refused in cases:
 			for method in (self.PRICED, self.CART_WRITE):
@@ -419,9 +429,9 @@ class TestTheOldShopDoesNotAnswerWhatTheShopRefuses(PageCase):
 					set_gate(**values)
 					with self.assertRaises(refused):
 						call_api(VISITOR, method)
-					if "hide_price_for_guest" in values or "login_required_to_view_products" in values:
+					if "custom_prices_shown" in values or "custom_login_required" in values:
 						call_api(CUSTOMER, method)
-					set_gate(**{field: 0 if field != "enable_checkout" else 1 for field in values})
+					set_gate(**{field: EVERYONE if field == "custom_prices_shown" else 0 for field in values})
 		call_api(VISITOR, self.PRICED)
 
 	def test_the_old_shops_llms_txt_steps_aside_where_the_shop_is_closed(self):
@@ -434,17 +444,45 @@ class TestTheOldShopDoesNotAnswerWhatTheShopRefuses(PageCase):
 
 		module = types.ModuleType("webshop.webshop.seo.llms")
 		module.LlmsTxtRenderer = Renderer
+		self.enterContext(patch.dict(frappe.local.conf, {"commera_active": 1}))
 		with patch.dict(sys.modules, {"webshop.webshop.seo.llms": module}):
 			storefront_access.install_old_shop_guards()
 			storefront_access.install_old_shop_guards()
 			self.assertTrue(Renderer.can_render.closes_the_shop)
 			self.assertFalse(getattr(Renderer.can_render.__wrapped__, "closes_the_shop", False))
 			self.assertTrue(Renderer().can_render())
-			set_gate(login_required_to_view_products=1)
+			set_gate(custom_login_required=1)
 			frappe.set_user(VISITOR)
 			self.assertFalse(Renderer().can_render())
 			frappe.set_user(CUSTOMER)
 			self.assertTrue(Renderer().can_render())
+
+	def test_the_old_shops_maintenance_page_answers_no_more_once_commera_runs(self):
+		import sys
+		import types
+
+		class Renderer:
+			mode = "Webshop Only"
+
+			def get_maintenance_mode(self):
+				return self.mode
+
+			def can_render(self):
+				return True
+
+		name = "webshop.webshop.page_renderers.maintenance_renderer"
+		module = types.ModuleType(name)
+		module.MaintenancePageRenderer = Renderer
+		with patch.dict(sys.modules, {name: module}):
+			storefront_access.install_old_shop_guards()
+			with patch.dict(frappe.local.conf, {"commera_active": 1}):
+				self.assertFalse(Renderer().can_render())
+				# the veil over the whole website is not the shop's
+				Renderer.mode = "Website and Webshop"
+				self.assertTrue(Renderer().can_render())
+				Renderer.mode = "Webshop Only"
+			with patch.dict(frappe.local.conf, {"commera_active": 0}):
+				self.assertTrue(Renderer().can_render())
 
 
 class TestEveryGuestMethodIsClassified(GateCase):

@@ -87,6 +87,41 @@ class TestStockSettings(IntegrationTestCase):
 			(self.supplier, "Supplier", 1, 5),
 		)
 
+	def test_a_merchant_chooses_how_a_supplier_purchase_is_made_and_the_holidays_that_do_not_count(self):
+		# //// Neoffice — the old shop let the merchant set these two; the engine still reads them in the webshop's settings.
+		holidays = frappe.get_doc(
+			{
+				"doctype": "Holiday List",
+				"holiday_list_name": "Stock Settings Holidays",
+				"from_date": "2099-01-01",
+				"to_date": "2099-12-31",
+			}
+		).insert(ignore_permissions=True)
+
+		with self.set_user(MERCHANT):
+			start = stock_sources.get_stock_settings()
+			screen = stock_sources.save_stock_switches(
+				procurement_mode="Material Request", delivery_holiday_list=holidays.name
+			)
+
+		self.assertEqual(start["procurement_mode_options"], ["Purchase Order", "Material Request"])
+		self.assertEqual(screen["procurement_mode"], "Material Request")
+		self.assertEqual(screen["delivery_holiday_list"], holidays.name)
+		self.assertIn(holidays.name, screen["holiday_lists"])
+		self.assertEqual(
+			frappe.db.get_single_value("Webshop Settings", "procurement_mode"), "Material Request"
+		)
+		with self.set_user(MERCHANT):
+			cleared = stock_sources.save_stock_switches(delivery_holiday_list="")
+		self.assertEqual(cleared["delivery_holiday_list"], "")
+
+	def test_a_purchase_mode_or_a_holiday_list_that_does_not_exist_is_refused(self):
+		with self.set_user(MERCHANT):
+			with self.assertRaisesRegex(frappe.ValidationError, "purchase order or a material request"):
+				stock_sources.save_stock_switches(procurement_mode="Whatever")
+			with self.assertRaisesRegex(frappe.ValidationError, "does not exist"):
+				stock_sources.save_stock_switches(delivery_holiday_list="No Such Holidays")
+
 	def test_a_new_stock_takes_the_name_of_its_warehouse(self):
 		with self.set_user(MERCHANT):
 			screen = stock_sources.save_stock_source(self.store)

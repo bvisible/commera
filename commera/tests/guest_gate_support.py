@@ -1,6 +1,6 @@
 # //// Neoffice — added file (no upstream equivalent)
-"""Fixtures of the visitor-rules tests (guest_gates.py): a published product with prices and stock, the webshop's
-settings as stand-ins, and the three identities a rule is proved with — a visitor, a portal customer, a member of staff."""
+"""Fixtures of the visitor-rules tests (guest_gates.py): a published product, the merchant's choices in Commera Settings
+(the cart's switch in the webshop's settings), and the three identities a rule is proved with."""
 
 import re
 
@@ -12,12 +12,21 @@ from commera.roles import COMMERA_ADMIN
 from commera.storefront_cache import bump_epochs
 from commera.tests import webshop_stand_ins
 from commera.tests.webshop_catalog_support import IsolatedOnboarding
+from commera.webshop_catalog.fields import install_fields
 
 CUSTOMER = "gate-customer@example.com"
 STAFF = "gate-staff@example.com"
 VISITOR = "Guest"
 IDENTITIES = (VISITOR, CUSTOMER, STAFF)
 PRODUCT = "Style Attribute Variant"
+# Who the merchant shows prices to (guest_gates.PRICES_OPTIONS).
+EVERYONE, SIGNED_IN, NOBODY = (
+	guest_gates.PRICES_EVERYONE,
+	guest_gates.PRICES_SIGNED_IN,
+	guest_gates.PRICES_NOBODY,
+)
+# The one choice that is still read in the webshop's settings: the cart's on / off switch (guest_gates.PURCHASE_SETTINGS).
+PURCHASE_SWITCH = ("enabled",)
 DOMAINS = ("catalog", "shop", "prices", "stock", "discounts")
 PRICE = 4321.5
 SALE_PRICE = 3210.25
@@ -34,11 +43,14 @@ def prints_a_price(text: str) -> bool:
 
 
 def set_gate(**values) -> None:
-	"""Set fields of the webshop's settings for the rest of the test."""
+	"""Set the merchant's choices for the rest of the test: the rules in Commera Settings, the cart's switch
+	(`enabled`) in the webshop's settings."""
 	for fieldname, value in values.items():
-		frappe.db.set_single_value("Webshop Settings", fieldname, value)
-	frappe.clear_document_cache("Webshop Settings", "Webshop Settings")
-	frappe.db.value_cache.pop("Webshop Settings", None)
+		doctype = guest_gates.PURCHASE_SETTINGS if fieldname in PURCHASE_SWITCH else guest_gates.SETTINGS
+		frappe.db.set_single_value(doctype, fieldname, value)
+	for doctype in (guest_gates.PURCHASE_SETTINGS, guest_gates.SETTINGS):
+		frappe.clear_document_cache(doctype, doctype)
+		frappe.db.value_cache.pop(doctype, None)
 	guest_gates.reset()
 	bump_epochs(*DOMAINS, immediate=True)
 
@@ -51,6 +63,7 @@ class GateCase(IsolatedOnboarding):
 	def setUpClass(cls):
 		super().setUpClass()
 		cls.created_stand_ins = webshop_stand_ins.ensure()
+		install_fields("shop_rules")
 		guest_gates.reset()
 
 	@classmethod
@@ -80,12 +93,11 @@ class GateCase(IsolatedOnboarding):
 		self.forget_settings()
 		set_gate(
 			enabled=1,
-			show_price=1,
-			hide_price_for_guest=0,
-			login_required_to_view_products=0,
-			enable_checkout=1,
-			maintenance_webshop=0,
-			maintenance_website=0,
+			custom_prices_shown=EVERYONE,
+			custom_login_required=0,
+			custom_quote_mode=0,
+			custom_maintenance=0,
+			custom_maintenance_staff_kept_out=0,
 		)
 		self.route = frappe.db.get_value(PRODUCT, self.variant.name, "route")
 

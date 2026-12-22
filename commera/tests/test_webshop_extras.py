@@ -95,13 +95,15 @@ class TestRankingOnTheShopPage(ExtrasCase):
 		self.assertEqual(context.selected.sort_by, "default")
 		self.assertEqual(context.listing["products"][0]["id"], self.variant.name)
 
-	def test_the_shop_page_opens_on_the_order_chosen_in_the_webshop_settings(self):
-		original = guest_gates.get_setting
+	def test_the_shop_page_opens_on_the_order_chosen_in_the_commera_settings(self):
+		original = guest_gates.get_rule
 
-		def get_setting(fieldname):
-			return "new_arrivals" if fieldname == "default_product_sort" else original(fieldname)
+		def get_rule(fieldname):
+			return "New arrivals" if fieldname == "custom_default_sort" else original(fieldname)
 
-		with patch.object(guest_gates, "get_setting", get_setting):
+		frappe.set_user("Guest")
+		self.addCleanup(frappe.set_user, "Administrator")
+		with patch.object(guest_gates, "get_rule", get_rule):
 			context = shop_page.get_context(frappe._dict())
 
 		self.assertEqual(context.selected.sort_by, "new_arrival")
@@ -117,12 +119,12 @@ class TestRankingOnTheShopPage(ExtrasCase):
 
 
 class TestCurrencySymbol(ExtrasCase):
-	def test_the_webshop_setting_wins_over_global_defaults(self):
+	def test_the_commera_setting_wins_over_global_defaults(self):
 		cases = (("No", "1", False), ("Yes", "0", True), ("", "1", True), (None, "0", False))
 		for chosen, global_value, hidden in cases:
 			with self.subTest(chosen=chosen, global_value=global_value):
 				with (
-					patch.object(guest_gates, "get_setting", return_value=chosen),
+					patch.object(guest_gates, "get_rule", return_value=chosen),
 					patch.object(frappe.defaults, "get_global_default", return_value=global_value),
 				):
 					self.assertEqual(utils.is_currency_symbol_hidden(), hidden)

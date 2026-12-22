@@ -4,6 +4,7 @@
 import frappe
 from frappe.custom.doctype.custom_field.custom_field import create_custom_fields, delete_custom_fields
 
+from commera import guest_gates  # //// Neoffice — the words of « Who Sees The Prices »
 from commera.webshop_catalog import filter_layout  # //// Neoffice — the layouts a merchant can pick
 
 # The mark of the fields Commera makes. A field of the same name made by another app (the webshop had
@@ -266,6 +267,110 @@ FIELDS = {
 				"label": "Filters Shown",
 				"insert_after": "custom_filters_layout",
 				"description": "The filters the lists show, one per line and in this order: categories, size, colour, brand, tags, in stock, second-hand, price, on sale. Leave it empty to show them all.",
+			},
+		]
+	},
+	# //// Neoffice — what the old shop kept in Webshop Settings for a visitor and for a list, now read here
+	# //// (guest_gates.py, utils.py, shop_themes/listing.py, core.py): one place, the shop's own.
+	"shop_rules": {
+		"Commera Settings": [
+			{
+				"fieldname": "custom_shop_rules_section",
+				"fieldtype": "Section Break",
+				"label": "Visitors, Prices And Maintenance",
+				"insert_after": "custom_trust_items",
+				"collapsible": 1,
+			},
+			{
+				"fieldname": "custom_login_required",
+				"fieldtype": "Check",
+				"label": "Signed-In Customers Only",
+				"insert_after": "custom_shop_rules_section",
+				"description": "A visitor who is not signed in meets a page that asks them to sign in, not the shop.",
+			},
+			{
+				"fieldname": "custom_prices_shown",
+				"fieldtype": "Select",
+				"label": "Who Sees The Prices",
+				"options": "\n".join(guest_gates.PRICES_OPTIONS),
+				"default": guest_gates.PRICES_EVERYONE,
+				"insert_after": "custom_login_required",
+				"description": "Without a price nobody can order: the cart closes for whoever may not see them. "
+				"Nobody hides them from signed-in customers too.",
+			},
+			{
+				"fieldname": "custom_quote_mode",
+				"fieldtype": "Check",
+				"label": "Orders Are Quote Requests",
+				"insert_after": "custom_prices_shown",
+				"description": "The cart and the checkout give way to a request that the shop answers with a price.",
+			},
+			{
+				"fieldname": "custom_maintenance",
+				"fieldtype": "Check",
+				"label": "Shop In Maintenance",
+				"insert_after": "custom_quote_mode",
+				"description": "Visitors and customers meet the maintenance page; the return from a payment and an order link stay open.",
+			},
+			{
+				"fieldname": "custom_maintenance_message",
+				"fieldtype": "Small Text",
+				"label": "Maintenance Message",
+				"insert_after": "custom_maintenance",
+				"depends_on": "custom_maintenance",
+			},
+			{
+				"fieldname": "custom_maintenance_ends",
+				"fieldtype": "Datetime",
+				"label": "Expected End Of Maintenance",
+				"insert_after": "custom_maintenance_message",
+				"depends_on": "custom_maintenance",
+			},
+			{
+				"fieldname": "custom_maintenance_staff_kept_out",
+				"fieldtype": "Check",
+				"label": "Keep The Staff Out Too",
+				"insert_after": "custom_maintenance_ends",
+				"depends_on": "custom_maintenance",
+			},
+			{
+				"fieldname": "custom_maintenance_to_login",
+				"fieldtype": "Check",
+				"label": "Send Visitors To The Sign-In Page",
+				"insert_after": "custom_maintenance_staff_kept_out",
+				"depends_on": "custom_maintenance",
+			},
+			{
+				"fieldname": "custom_default_sort",
+				"fieldtype": "Select",
+				"label": "Lists Open On",
+				"options": "\nNew arrivals\nPrice, low to high\nPrice, high to low",
+				"insert_after": "custom_maintenance_to_login",
+				"description": "The order a product list opens in; empty keeps the shop's own.",
+			},
+			{
+				"fieldname": "custom_hide_currency_symbol",
+				"fieldtype": "Select",
+				"label": "Hide The Currency Symbol",
+				"options": "\nYes\nNo",
+				"insert_after": "custom_default_sort",
+				"description": "Empty follows the Global Defaults.",
+			},
+			{
+				"fieldname": "custom_free_shipping_from",
+				"fieldtype": "Currency",
+				"label": "Free Delivery From",
+				"insert_after": "custom_hide_currency_symbol",
+				"non_negative": 1,
+				"description": "Said on the product page. The delivery rates of the shop do the pricing.",
+			},
+			{
+				"fieldname": "custom_default_customer_group",
+				"fieldtype": "Link",
+				"label": "Customer Group Of A New Customer",
+				"options": "Customer Group",
+				"insert_after": "custom_free_shipping_from",
+				"description": "Empty takes the group of the Selling Settings.",
 			},
 		]
 	},

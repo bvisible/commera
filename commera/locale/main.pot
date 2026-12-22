@@ -30983,3 +30983,112 @@ msgstr ""
 #: dashboard/src/pages/storefront/Themes.vue:52
 msgid "The theme and its pages in Frappe Builder are deleted for good. Shoppers do not see it: it is not live."
 msgstr ""
+
+#: commera/webshop_catalog/fields.py
+msgid "Visitors, Prices And Maintenance"
+msgstr ""
+
+#: commera/webshop_catalog/fields.py
+msgid "Signed-In Customers Only"
+msgstr ""
+
+#: commera/webshop_catalog/fields.py
+msgid "A visitor who is not signed in meets a page that asks them to sign in, not the shop."
+msgstr ""
+
+#: commera/webshop_catalog/fields.py
+msgid "Who Sees The Prices"
+msgstr ""
+
+#: commera/webshop_catalog/fields.py
+msgid "Without a price nobody can order: the cart closes for whoever may not see them. Nobody hides them from signed-in customers too."
+msgstr ""
+
+#: commera/guest_gates.py
+msgid "Signed-in customers"
+msgstr ""
+
+#: commera/guest_gates.py
+msgid "Nobody"
+msgstr ""
+
+#: commera/webshop_catalog/fields.py
+msgid "Orders Are Quote Requests"
+msgstr ""
+
+#: commera/webshop_catalog/fields.py
+msgid "The cart and the checkout give way to a request that the shop answers with a price."
+msgstr ""
+
+#: commera/webshop_catalog/fields.py
+msgid "Shop In Maintenance"
+msgstr ""
+
+#: commera/webshop_catalog/fields.py
+msgid "Visitors and customers meet the maintenance page; the return from a payment and an order link stay open."
+msgstr ""
+
+#: commera/webshop_catalog/fields.py
+msgid "Maintenance Message"
+msgstr ""
+
+#: commera/webshop_catalog/fields.py
+msgid "Expected End Of Maintenance"
+msgstr ""
+
+#: commera/webshop_catalog/fields.py
+msgid "Keep The Staff Out Too"
+msgstr ""
+
+#: commera/webshop_catalog/fields.py
+msgid "Send Visitors To The Sign-In Page"
+msgstr ""
+
+#: commera/webshop_catalog/fields.py
+msgid "Lists Open On"
+msgstr ""
+
+#: commera/webshop_catalog/fields.py
+msgid "The order a product list opens in; empty keeps the shop's own."
+msgstr ""
+
+#: commera/webshop_catalog/fields.py
+msgid "Hide The Currency Symbol"
+msgstr ""
+
+#: commera/webshop_catalog/fields.py
+msgid "Empty follows the Global Defaults."
+msgstr ""
+
+#: commera/webshop_catalog/fields.py
+msgid "Free Delivery From"
+msgstr ""
+
+#: commera/webshop_catalog/fields.py
+msgid "Said on the product page. The delivery rates of the shop do the pricing."
+msgstr ""
+
+#: commera/webshop_catalog/fields.py
+msgid "Customer Group Of A New Customer"
+msgstr ""
+
+#: commera/webshop_catalog/fields.py
+msgid "Empty takes the group of the Selling Settings."
+msgstr ""
+
+#: commera/guest_gates.py
+msgid "This shop does not show its prices."
+msgstr ""
+
+#: commera/api/admin/stock_sources.py
+msgid "Choose how a supplier purchase is made: a purchase order or a material request."
+msgstr ""
+
+#: commera/api/admin/stock_sources.py
+msgid "This list of holidays does not exist."
+msgstr ""
+
+#: commera/themes/commera_standard/components/macros/product_extras.html
+#, python-brace-format
+msgid "Free delivery from {0}"
+msgstr ""

@@ -29,11 +29,12 @@ from commera.webshop_catalog.listing import (  # //// Neoffice — see get_brand
 from commera.webshop_catalog.occasions import USED  # //// Neoffice — see is_asked_second_hand
 
 PAGE_SIZE = 24
-# //// Neoffice — the values of Webshop Settings' `default_product_sort`, in this list's own keys.
+# //// Neoffice — the words of Commera Settings' `custom_default_sort` (the old shop's `default_product_sort`), in this
+# //// list's own keys.
 OPENING_SORTS = {
-	"new_arrivals": "new_arrival",
-	"price_low_to_high": "price_low",
-	"price_high_to_low": "price_high",
+	"New arrivals": "new_arrival",
+	"Price, low to high": "price_low",
+	"Price, high to low": "price_high",
 }
 LIST_FILTERS = ("sizes", "colors", "brands")
 LISTING_SSR_QUERY_PARAMS = frozenset(
@@ -272,8 +273,8 @@ def get_sort_options(is_search):
 	# //// Neoffice — the ranked order is offered, and opens the page, once a published page has a ranking.
 	if webshop_ranking.is_in_use():
 		options = [("default", _("Recommended")), *options]
-	# //// Neoffice — the order chosen in Webshop Settings opens the page, as on the old shop.
-	chosen = OPENING_SORTS.get(guest_gates.get_setting("default_product_sort"))
+	# //// Neoffice — the order chosen in Commera Settings opens the page, as on the old shop.
+	chosen = OPENING_SORTS.get(guest_gates.get_rule("custom_default_sort"))
 	return sorted(options, key=lambda option: option[0] != chosen)
 
 

@@ -82,6 +82,19 @@ website_route_rules = [
 	{"from_route": "/og-image/<path:route>", "to_route": "/og_image_render"},
 ]
 
+# //// Neoffice — pages a buyer is sent to after a payment or by an e-mail stay open in maintenance (is_service_route);
+# //// the old shop declared its own in webshop's hooks (neoffice-maintenance#2171).
+website_maintenance_open_routes = [
+	"account/orders/confirmation",
+	"account/orders/detail",
+	"track-order",
+	"twint-pay",
+]
+
+# //// Neoffice — the shop's terms of sale as the site editor and the footer name them (builder's `site_sales_terms`):
+# //// the text the merchant keeps in Commera Settings and the page that shows it (www/terms-and-conditions).
+site_sales_terms = ["commera.commera_b2b.terms.get_site_sales_terms"]
+
 on_session_creation = "commera.commera_ecommerce.doctype.commera_cart.commera_cart.keep_guest_cart"
 on_login = "commera.roles.save_commera_default_app"
 
@@ -90,6 +103,8 @@ page_renderer = [
 	# //// Neoffice — /PRODUCTS and /Products/x go to the address the shop serves, before the old shop answers them (guest_gates.py)
 	"commera.storefront_access.StorefrontCaseRedirect",
 	"commera.storefront_access.PrivateStorefrontPage",
+	# //// Neoffice — the terms of sale answer before the old shop's route rule (terms-and-conditions -> cgv)
+	"commera.commera_b2b.terms.SalesTermsPage",
 	# //// Neoffice — /partner/v1, the partner API's door: it answers only once the merchant has ticked "Partner API" (commera_b2b/partner_api)
 	"commera.commera_b2b.partner_api.renderer.PartnerApiRenderer",
 	# //// Neoffice — the cart of a shop that takes quote requests, or that hides its prices, says so (guest_gates.py)

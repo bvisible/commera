@@ -184,8 +184,35 @@ STAND_INS = {
 			("number_of_valid_months", "Int", None),
 			("gift_card_notification", "Link", "Notification"),
 			("payment_methods", "Table", "Webshop Payment Method"),
+			# //// Neoffice — what the migration reads of the old shop's rules (migration.get_shop_rules)
+			("enable_guest_cart", "Check", None),
+			("guest_customer", "Data", None),
+			("default_customer_group", "Link", "Customer Group"),
+			("hide_currency_symbol_in_shop", "Select", "\nYes\nNo"),
+			(
+				"default_product_sort",
+				"Select",
+				"\nrelevance\nprice_low_to_high\nprice_high_to_low\nnew_arrivals\nrating",
+			),
+			("enable_field_filters", "Check", None),
+			("enable_attribute_filters", "Check", None),
+			("enable_tag_filters", "Check", None),
+			("enable_price_filter", "Check", None),
+			("filters_in_drawer", "Check", None),
+			("procurement_mode", "Select", "Purchase Order\nMaterial Request"),
+			("delivery_holiday_list", "Link", "Holiday List"),
 		],
 	),
+}
+# The old shop's switches that start ON: a stand-in that left them empty would read as a merchant who switched them off.
+STAND_IN_DEFAULTS = {
+	("Website Item", "published"),
+	("Webshop Settings", "show_price"),
+	("Webshop Settings", "enable_field_filters"),
+	("Webshop Settings", "enable_attribute_filters"),
+	("Webshop Settings", "enable_tag_filters"),
+	("Webshop Settings", "enable_price_filter"),
+	("Webshop Settings", "enable_stock_filter"),
 }
 
 
@@ -215,7 +242,7 @@ def ensure(names=None) -> list[str]:
 						"label": fieldname.replace("_", " ").title(),
 					}
 					| ({"options": options} if options else {})
-					| ({"default": "1"} if (name, fieldname) == ("Website Item", "published") else {})
+					| ({"default": "1"} if (name, fieldname) in STAND_IN_DEFAULTS else {})
 					for fieldname, fieldtype, options in fields
 				],
 				"permissions": [{"role": "System Manager", "read": 1, "write": 1, "create": 1, "delete": 1}],

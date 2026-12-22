@@ -29256,3 +29256,116 @@ msgstr "Aucune : le client la crée dans son compte."
 #: commera/api/admin/shops.py
 msgid "The name is too long: {0} characters at most."
 msgstr "Le nom est trop long : {0} caractères au maximum."
+
+#: commera/webshop_catalog/fields.py
+msgid "Visitors, Prices And Maintenance"
+msgstr "Visiteurs, prix et maintenance"
+
+#: commera/webshop_catalog/fields.py
+msgid "Signed-In Customers Only"
+msgstr "Clients connectés uniquement"
+
+#: commera/webshop_catalog/fields.py
+msgid "A visitor who is not signed in meets a page that asks them to sign in, not the shop."
+msgstr "Un visiteur non connecté voit une page qui lui demande de se connecter, et non la boutique."
+
+#: commera/webshop_catalog/fields.py
+msgid "Who Sees The Prices"
+msgstr "Qui voit les prix"
+
+#: commera/webshop_catalog/fields.py
+msgid "Without a price nobody can order: the cart closes for whoever may not see them. Nobody hides them from signed-in customers too."
+msgstr "Sans prix, personne ne peut commander : le panier se ferme pour ceux qui ne doivent pas les voir. « Personne » les cache aussi aux clients connectés."
+
+#: commera/guest_gates.py
+msgid "Everyone"
+msgstr "Tout le monde"
+
+#: commera/guest_gates.py
+msgid "Signed-in customers"
+msgstr "Clients connectés"
+
+#: commera/guest_gates.py
+msgid "Nobody"
+msgstr "Personne"
+
+#: commera/webshop_catalog/fields.py
+msgid "Orders Are Quote Requests"
+msgstr "Les commandes sont des demandes de devis"
+
+#: commera/webshop_catalog/fields.py
+msgid "The cart and the checkout give way to a request that the shop answers with a price."
+msgstr "Le panier et la commande cèdent la place à une demande de devis, à laquelle la boutique répond par un prix."
+
+#: commera/webshop_catalog/fields.py
+msgid "Shop In Maintenance"
+msgstr "Boutique en maintenance"
+
+#: commera/webshop_catalog/fields.py
+msgid "Visitors and customers meet the maintenance page; the return from a payment and an order link stay open."
+msgstr "Les visiteurs et les clients voient la page de maintenance ; le retour d'un paiement et un lien de commande restent accessibles."
+
+#: commera/webshop_catalog/fields.py
+msgid "Maintenance Message"
+msgstr "Message de maintenance"
+
+#: commera/webshop_catalog/fields.py
+msgid "Expected End Of Maintenance"
+msgstr "Fin de maintenance prévue"
+
+#: commera/webshop_catalog/fields.py
+msgid "Keep The Staff Out Too"
+msgstr "Tenir aussi le personnel à l'écart"
+
+#: commera/webshop_catalog/fields.py
+msgid "Send Visitors To The Sign-In Page"
+msgstr "Envoyer les visiteurs vers la page de connexion"
+
+#: commera/webshop_catalog/fields.py
+msgid "Lists Open On"
+msgstr "Tri d'ouverture des listes"
+
+#: commera/webshop_catalog/fields.py
+msgid "The order a product list opens in; empty keeps the shop's own."
+msgstr "L'ordre de tri dans lequel une liste de produits s'ouvre ; vide, on garde celui de la boutique."
+
+#: commera/webshop_catalog/fields.py
+msgid "Hide The Currency Symbol"
+msgstr "Masquer le symbole monétaire"
+
+#: commera/webshop_catalog/fields.py
+msgid "Empty follows the Global Defaults."
+msgstr "Vide, on suit les réglages globaux par défaut."
+
+#: commera/webshop_catalog/fields.py
+msgid "Free Delivery From"
+msgstr "Livraison offerte à partir de"
+
+#: commera/webshop_catalog/fields.py
+msgid "Said on the product page. The delivery rates of the shop do the pricing."
+msgstr "Affiché sur la page produit. Ce sont les tarifs de livraison de la boutique qui fixent le prix."
+
+#: commera/webshop_catalog/fields.py
+msgid "Customer Group Of A New Customer"
+msgstr "Groupe de clients d'un nouveau client"
+
+#: commera/webshop_catalog/fields.py
+msgid "Empty takes the group of the Selling Settings."
+msgstr "Vide, on prend le groupe des réglages de vente."
+
+#: commera/guest_gates.py
+msgid "This shop does not show its prices."
+msgstr "Cette boutique ne montre pas ses prix."
+
+#: commera/api/admin/stock_sources.py
+msgid "Choose how a supplier purchase is made: a purchase order or a material request."
+msgstr "Choisissez comment un achat fournisseur se fait : un bon de commande ou une demande de matériel."
+
+#: commera/api/admin/stock_sources.py
+msgid "This list of holidays does not exist."
+msgstr "Cette liste de jours fériés n'existe pas."
+
+#: commera/themes/commera_standard/components/macros/product_extras.html
+#, python-brace-format
+msgid "Free delivery from {0}"
+msgstr "Livraison offerte dès {0}"

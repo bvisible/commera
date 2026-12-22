@@ -29678,3 +29678,116 @@ msgstr "Cognome"
 msgctxt "Pro account"
 msgid "Postcode"
 msgstr "NPA"
+
+#: commera/webshop_catalog/fields.py
+msgid "Visitors, Prices And Maintenance"
+msgstr "Visitatori, prezzi e manutenzione"
+
+#: commera/webshop_catalog/fields.py
+msgid "Signed-In Customers Only"
+msgstr "Solo clienti connessi"
+
+#: commera/webshop_catalog/fields.py
+msgid "A visitor who is not signed in meets a page that asks them to sign in, not the shop."
+msgstr "Un visitatore non connesso vede una pagina che gli chiede di accedere, non il negozio."
+
+#: commera/webshop_catalog/fields.py
+msgid "Who Sees The Prices"
+msgstr "Chi vede i prezzi"
+
+#: commera/webshop_catalog/fields.py
+msgid "Without a price nobody can order: the cart closes for whoever may not see them. Nobody hides them from signed-in customers too."
+msgstr "Senza prezzo nessuno può ordinare: il carrello si chiude per chi non deve vederlo. «Nessuno» li nasconde anche ai clienti connessi."
+
+#: commera/guest_gates.py
+msgid "Everyone"
+msgstr "Tutti"
+
+#: commera/guest_gates.py
+msgid "Signed-in customers"
+msgstr "Clienti connessi"
+
+#: commera/guest_gates.py
+msgid "Nobody"
+msgstr "Nessuno"
+
+#: commera/webshop_catalog/fields.py
+msgid "Orders Are Quote Requests"
+msgstr "Gli ordini sono richieste di preventivo"
+
+#: commera/webshop_catalog/fields.py
+msgid "The cart and the checkout give way to a request that the shop answers with a price."
+msgstr "Il carrello e il checkout lasciano il posto a una richiesta, alla quale il negozio risponde con un prezzo."
+
+#: commera/webshop_catalog/fields.py
+msgid "Shop In Maintenance"
+msgstr "Negozio in manutenzione"
+
+#: commera/webshop_catalog/fields.py
+msgid "Visitors and customers meet the maintenance page; the return from a payment and an order link stay open."
+msgstr "Visitatori e clienti vedono la pagina di manutenzione; il ritorno da un pagamento e un link d'ordine restano aperti."
+
+#: commera/webshop_catalog/fields.py
+msgid "Maintenance Message"
+msgstr "Messaggio di manutenzione"
+
+#: commera/webshop_catalog/fields.py
+msgid "Expected End Of Maintenance"
+msgstr "Fine prevista della manutenzione"
+
+#: commera/webshop_catalog/fields.py
+msgid "Keep The Staff Out Too"
+msgstr "Tenere fuori anche il personale"
+
+#: commera/webshop_catalog/fields.py
+msgid "Send Visitors To The Sign-In Page"
+msgstr "Indirizza i visitatori alla pagina di accesso"
+
+#: commera/webshop_catalog/fields.py
+msgid "Lists Open On"
+msgstr "Ordinamento di apertura degli elenchi"
+
+#: commera/webshop_catalog/fields.py
+msgid "The order a product list opens in; empty keeps the shop's own."
+msgstr "L'ordinamento con cui si apre un elenco di prodotti; vuoto mantiene quello del negozio."
+
+#: commera/webshop_catalog/fields.py
+msgid "Hide The Currency Symbol"
+msgstr "Nascondi il simbolo della valuta"
+
+#: commera/webshop_catalog/fields.py
+msgid "Empty follows the Global Defaults."
+msgstr "Vuoto segue le impostazioni globali predefinite."
+
+#: commera/webshop_catalog/fields.py
+msgid "Free Delivery From"
+msgstr "Spedizione gratuita da"
+
+#: commera/webshop_catalog/fields.py
+msgid "Said on the product page. The delivery rates of the shop do the pricing."
+msgstr "Mostrato sulla pagina del prodotto. Le tariffe di spedizione del negozio determinano il prezzo."
+
+#: commera/webshop_catalog/fields.py
+msgid "Customer Group Of A New Customer"
+msgstr "Gruppo clienti di un nuovo cliente"
+
+#: commera/webshop_catalog/fields.py
+msgid "Empty takes the group of the Selling Settings."
+msgstr "Vuoto prende il gruppo delle impostazioni di vendita."
+
+#: commera/guest_gates.py
+msgid "This shop does not show its prices."
+msgstr "Questo negozio non mostra i suoi prezzi."
+
+#: commera/api/admin/stock_sources.py
+msgid "Choose how a supplier purchase is made: a purchase order or a material request."
+msgstr "Scelga come viene effettuato un acquisto da fornitore: un ordine d'acquisto o una richiesta di materiale."
+
+#: commera/api/admin/stock_sources.py
+msgid "This list of holidays does not exist."
+msgstr "Questo elenco di giorni festivi non esiste."
+
+#: commera/themes/commera_standard/components/macros/product_extras.html
+#, python-brace-format
+msgid "Free delivery from {0}"
+msgstr "Spedizione gratuita da {0}"

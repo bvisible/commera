@@ -1,4 +1,5 @@
 import functools  # //// Neoffice — site search guard
+import importlib  # //// Neoffice — install_old_shop_guards
 from urllib.parse import quote  # //// Neoffice — see get_lowercase_address
 
 import frappe
@@ -6,7 +7,7 @@ from frappe.utils import cint, cstr  # //// Neoffice — guards
 from frappe.website.utils import build_response
 from werkzeug.wrappers import Response  # //// Neoffice — see StorefrontCaseRedirect
 
-from commera import guest_gates, shop  # //// Neoffice — guards
+from commera import dormant, guest_gates, shop  # //// Neoffice — guards
 from commera.builder_themes.pages import is_builder_theme_path
 from commera.localization import StorefrontLanguages, get_request_path, strip_language_prefix
 from commera.localization.routing import get_api_method, is_page_path  # //// Neoffice — API guard
@@ -67,7 +68,7 @@ def is_storefront_published() -> bool:
 
 def get_closure() -> str | None:
 	"""Why this request gets a closed page: "unpublished", "maintenance", "login" (signed-in customers only) or None.
-	//// Neoffice — the last two read the webshop's settings (guest_gates.py); upstream knows "unpublished" alone."""
+	//// Neoffice — the last two are the merchant's choices (guest_gates.py); upstream knows "unpublished" alone."""
 	if not is_storefront_published() and (frappe.session.user == "Guest" or not has_app_permission()):
 		return "unpublished"
 	return guest_gates.get_closure()
@@ -124,22 +125,36 @@ def install_site_search_guard():
 
 
 def install_old_shop_guards():
-	"""//// Neoffice — the old shop's /llms.txt names the categories and brands with their counts, and its renderer
-	answers before any of ours: where the shop is closed it steps aside, so the closed page answers."""
-	try:
-		from webshop.webshop.seo.llms import LlmsTxtRenderer
-	except ImportError:
+	"""//// Neoffice — two renderers of the old shop answer before any of ours, and step aside on a site that runs
+	Commera. Its /llms.txt names the categories and brands with their counts: not where the shop is closed. Its
+	maintenance page reads the old settings, which nobody opens again: Commera has its own (guest_gates.py). The veil
+	over the whole website stays the old shop's."""
+	for module, renderer, steps_aside in (
+		("webshop.webshop.seo.llms", "LlmsTxtRenderer", lambda page: get_closure() is not None),
+		(
+			"webshop.webshop.page_renderers.maintenance_renderer",
+			"MaintenancePageRenderer",
+			lambda page: page.get_maintenance_mode() == "Webshop Only",
+		),
+	):
+		try:
+			install_guard(getattr(importlib.import_module(module), renderer), steps_aside)
+		except ImportError:
+			continue
+
+
+def install_guard(renderer, steps_aside):
+	"""//// Neoffice — wrap a renderer of the old shop once per process; a site where Commera sleeps keeps it whole."""
+	can_render = renderer.can_render
+	if getattr(can_render, "closes_the_shop", False):
 		return
-	if getattr(LlmsTxtRenderer.can_render, "closes_the_shop", False):
-		return
-	can_render = LlmsTxtRenderer.can_render
 
 	@functools.wraps(can_render)
-	def can_render_where_the_shop_is_open(self):
-		return get_closure() is None and can_render(self)
+	def can_render_beside_commera(self):  # //// Neoffice
+		return not (dormant.is_active() and steps_aside(self)) and can_render(self)
 
-	can_render_where_the_shop_is_open.closes_the_shop = True
-	LlmsTxtRenderer.can_render = can_render_where_the_shop_is_open
+	can_render_beside_commera.closes_the_shop = True
+	renderer.can_render = can_render_beside_commera  # //// Neoffice
 
 
 def is_storefront_path(path: str) -> bool:
@@ -176,11 +191,11 @@ def has_site_pages() -> bool:
 def render_closed_page(path: str, reason: str | None):
 	"""The one page a closed shop, a shop in maintenance and a shop that does not sell here answer with.
 	//// Neoffice — upstream has the "not open yet" page alone; the reasons after it are ours (guest_gates.py)."""
-	# A visitor of a shop in maintenance goes to the sign-in page when the merchant asked for it.
+	# //// Neoffice — a visitor of a shop in maintenance goes to the sign-in page when the merchant asked for it.
 	if (
 		reason == "maintenance"
 		and frappe.session.user == "Guest"
-		and cint(guest_gates.get_setting("redirect_to_login"))
+		and cint(guest_gates.get_rule(guest_gates.MAINTENANCE_TO_LOGIN))  # //// Neoffice
 	):
 		frappe.local.flags.redirect_location = "/login"
 		raise frappe.Redirect

@@ -209,8 +209,18 @@ def _get_default_territory() -> str:
 def get_default_customer_group() -> str:
 	"""Resolve a leaf Customer Group for storefront party creation."""
 	# get_root_of() is wrong here: the Customer Group root is is_group=1 and Customer rejects a group.
-	configured = frappe.db.get_single_value("Selling Settings", "customer_group") or frappe.db.get_default(
-		"customer_group"
+	# //// Neoffice — the merchant's own group for new customers (old shop's `default_customer_group`) comes first.
+	configured = (
+		frappe.db.get_single_value("Commera Settings", "custom_default_customer_group")
+		if frappe.get_meta("Commera Settings").has_field("custom_default_customer_group")
+		else None
+	)
+	if configured and frappe.db.get_value("Customer Group", configured, "is_group") in (None, 1):
+		configured = None
+	configured = (
+		configured
+		or frappe.db.get_single_value("Selling Settings", "customer_group")
+		or frappe.db.get_default("customer_group")
 	)
 	if configured and not frappe.db.get_value("Customer Group", configured, "is_group"):
 		return configured

@@ -13,6 +13,9 @@ from commera.webshop_catalog.follow import get_website_item
 SETTINGS = "Webshop Settings"
 SOURCE_DOCTYPE = "Webshop Warehouse Source"
 SWITCHES = ("enable_multi_warehouse", "enable_supplier_procurement", "reserve_stock_on_receipt")
+# //// Neoffice — what the engine also reads in `Webshop Settings` and the old shop let the merchant set: how a supplier
+# //// purchase is made, and the holidays on which no delivery counts (the delay of a stock owed by a supplier).
+PROCUREMENT_MODES = ("Purchase Order", "Material Request")
 SOURCE_SWITCHES = ("is_supplier_source", "auto_enable_if_stock")
 SOURCE_NUMBERS = ("lead_time_days",)
 SOURCE_TEXTS = ("display_label", "supplier", "visibility")
@@ -47,6 +50,10 @@ def describe_settings(settings) -> dict:
 	return {
 		"available": True,
 		**{fieldname: cint(settings.get(fieldname)) for fieldname in SWITCHES},
+		"procurement_mode": settings.get("procurement_mode") or PROCUREMENT_MODES[0],
+		"procurement_mode_options": list(PROCUREMENT_MODES),
+		"delivery_holiday_list": settings.get("delivery_holiday_list") or "",
+		"holiday_lists": frappe.get_all("Holiday List", pluck="name", order_by="name", limit=200),
 		"shop_warehouse": sources.get_shop_warehouse(),
 		"visibility_options": cstr(meta.get_field("visibility").options).split("\n"),
 		"sources": [
@@ -70,6 +77,16 @@ def save_stock_switches(**kwargs):
 	for fieldname in SWITCHES:
 		if fieldname in kwargs:
 			settings.set(fieldname, cint(kwargs[fieldname]))
+	if "procurement_mode" in kwargs:
+		mode = cstr(kwargs["procurement_mode"]).strip()
+		if mode not in PROCUREMENT_MODES:
+			frappe.throw(_("Choose how a supplier purchase is made: a purchase order or a material request."))
+		settings.set("procurement_mode", mode)
+	if "delivery_holiday_list" in kwargs:
+		holidays = cstr(kwargs["delivery_holiday_list"]).strip()
+		if holidays and not frappe.db.exists("Holiday List", holidays):
+			frappe.throw(_("This list of holidays does not exist."))
+		settings.set("delivery_holiday_list", holidays or None)
 	settings.save()
 	return describe_settings(settings)
 

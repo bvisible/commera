@@ -1,5 +1,5 @@
 # //// Neoffice — added file (no upstream equivalent)
-"""A merchant who hides prices from visitors (`hide_price_for_guest`) hides them on every surface: grids, product page,
+"""A merchant who hides prices from visitors (« Who Sees The Prices »: signed-in customers) hides them on every surface: grids, product page,
 structured data, files for crawlers, feed, search, shared card, Builder blocks. A signed-in customer sees them all."""
 
 import json
@@ -20,7 +20,9 @@ from commera.merchant_feed import FEED_PATH
 from commera.sdk import catalog
 from commera.tests.guest_gate_support import (
 	CUSTOMER,
+	EVERYONE,
 	PRODUCT,
+	SIGNED_IN,
 	STAFF,
 	VISITOR,
 	GateCase,
@@ -101,7 +103,7 @@ class PricesCase(GateCase):
 
 class TestHiddenPricesOnTheSdk(PricesCase):
 	def test_the_cards_of_a_grid_carry_no_price_for_a_visitor(self):
-		set_gate(hide_price_for_guest=1)
+		set_gate(custom_prices_shown=SIGNED_IN)
 		visitor = self.read(VISITOR, catalog.list_products)
 		self.assertEqual(len(visitor["products"]), 2)
 		self.assertFalse(shows_a_price(visitor))
@@ -119,7 +121,7 @@ class TestHiddenPricesOnTheSdk(PricesCase):
 
 	def test_a_pricing_rule_mark_is_a_price_said_otherwise_and_a_visitor_gets_none(self):
 		mark = {"min_qty": 3}
-		set_gate(hide_price_for_guest=1)
+		set_gate(custom_prices_shown=SIGNED_IN)
 		with mock.patch.object(
 			catalog.webshop_promotion, "get_marks", lambda names: dict.fromkeys(names, mark)
 		):
@@ -131,7 +133,7 @@ class TestHiddenPricesOnTheSdk(PricesCase):
 	def test_the_shop_list_page_offers_a_visitor_no_price_sort_and_keeps_no_price_in_the_address(self):
 		from commera.themes.commera_standard.pages.products import list as shop_list
 
-		set_gate(hide_price_for_guest=1)
+		set_gate(custom_prices_shown=SIGNED_IN)
 		for user, hidden in ((VISITOR, True), (CUSTOMER, False)):
 			with self.subTest(user=user):
 				self.as_user(user)
@@ -144,7 +146,7 @@ class TestHiddenPricesOnTheSdk(PricesCase):
 				)
 
 	def test_a_price_sort_or_filter_does_not_tell_a_visitor_the_prices(self):
-		set_gate(hide_price_for_guest=1)
+		set_gate(custom_prices_shown=SIGNED_IN)
 		names = lambda page: [card["id"] for card in page["products"]]  # noqa: E731
 		default = names(self.read(VISITOR, catalog.list_products))
 		for sort in ("price_low", "price_high", "discount"):
@@ -167,14 +169,14 @@ class TestHiddenPricesOnTheSdk(PricesCase):
 		)
 
 	def test_the_price_range_of_the_facets_is_not_given_to_a_visitor(self):
-		set_gate(hide_price_for_guest=1)
+		set_gate(custom_prices_shown=SIGNED_IN)
 		facet = self.read(VISITOR, catalog.list_products)["facets"]["price"]
 		self.assertEqual((facet["min"], facet["max"]), (0, 0))
 		facet = self.read(CUSTOMER, catalog.list_products)["facets"]["price"]
 		self.assertEqual(facet["min"], CHEAP_PRICE)
 
 	def test_a_product_page_read_has_no_price_for_a_visitor(self):
-		set_gate(hide_price_for_guest=1)
+		set_gate(custom_prices_shown=SIGNED_IN)
 		product = self.read(VISITOR, lambda: catalog.get_product(self.route))
 		self.assertFalse(shows_a_price(product))
 		self.assertTrue(product["prices_hidden"])
@@ -185,13 +187,13 @@ class TestHiddenPricesOnTheSdk(PricesCase):
 		self.assertTrue(shows_a_price(self.read(CUSTOMER, lambda: catalog.get_product(self.route))))
 
 	def test_a_price_read_by_item_code_is_empty_for_a_visitor(self):
-		set_gate(hide_price_for_guest=1)
+		set_gate(custom_prices_shown=SIGNED_IN)
 		codes = self.size_item_codes
 		self.assertFalse(shows_a_price(self.read(VISITOR, lambda: catalog.read_items(codes))))
 		self.assertTrue(shows_a_price(self.read(CUSTOMER, lambda: catalog.read_items(codes))))
 
 	def test_the_search_and_the_wishlist_give_a_visitor_no_price(self):
-		set_gate(hide_price_for_guest=1)
+		set_gate(custom_prices_shown=SIGNED_IN)
 		query = self.variant.display_name
 		for user, sees in ((VISITOR, False), (CUSTOMER, True)):
 			with self.subTest(user=user):
@@ -202,7 +204,7 @@ class TestHiddenPricesOnTheSdk(PricesCase):
 				)
 
 	def test_the_older_search_methods_give_a_visitor_no_price_either(self):
-		set_gate(hide_price_for_guest=1)
+		set_gate(custom_prices_shown=SIGNED_IN)
 		query = self.variant.display_name
 		for user, sees in ((VISITOR, False), (CUSTOMER, True)):
 			with self.subTest(user=user):
@@ -212,22 +214,22 @@ class TestHiddenPricesOnTheSdk(PricesCase):
 	def test_a_cached_answer_for_a_visitor_who_saw_prices_is_not_served_once_they_are_hidden(self):
 		visitor = self.read(VISITOR, lambda: get_products(page_size=24))
 		self.assertTrue(shows_a_price(visitor))
-		set_gate(hide_price_for_guest=1)
+		set_gate(custom_prices_shown=SIGNED_IN)
 		self.assertFalse(shows_a_price(self.read(VISITOR, lambda: get_products(page_size=24))))
-		set_gate(hide_price_for_guest=0)
+		set_gate(custom_prices_shown=EVERYONE)
 		self.assertTrue(shows_a_price(self.read(VISITOR, lambda: get_products(page_size=24))))
 
 
 class TestHiddenPricesOnThePagesAndTheFiles(PricesCase):
 	def test_no_page_and_no_file_gives_a_visitor_a_price(self):
-		set_gate(hide_price_for_guest=1)
+		set_gate(custom_prices_shown=SIGNED_IN)
 		for path in (*PAGES, f"/products/{self.route}", f"/products/{self.route}.md"):
 			with self.subTest(path=path):
 				self.assertFalse(shows_a_price(self.get_body(VISITOR, path)))
 
 	def test_a_date_of_the_sitemap_is_not_taken_for_a_price(self):
 		"""The sitemap index tells when the catalogue last changed, to the microsecond: the digits of a price can be in it."""
-		set_gate(hide_price_for_guest=1)
+		set_gate(custom_prices_shown=SIGNED_IN)
 		for date in ("2099-12-31 10:25:04.321000", "2099-12-31 10:25:03.210555"):
 			for name in (self.variant.name, self.second_page):
 				frappe.db.set_value(PRODUCT, name, "modified", date, update_modified=False)
@@ -237,14 +239,14 @@ class TestHiddenPricesOnThePagesAndTheFiles(PricesCase):
 				self.assertFalse(shows_a_price(body))
 
 	def test_the_same_pages_give_a_customer_and_the_staff_the_prices(self):
-		set_gate(hide_price_for_guest=1)
+		set_gate(custom_prices_shown=SIGNED_IN)
 		for user in (CUSTOMER, STAFF):
 			for path in (f"/products/{self.route}", "/products.md"):
 				with self.subTest(user=user, path=path):
 					self.assertTrue(shows_a_price(self.get_body(user, path)))
 
 	def test_the_product_page_of_a_visitor_has_no_price_in_its_structured_data_nor_its_share_tags(self):
-		set_gate(hide_price_for_guest=1)
+		set_gate(custom_prices_shown=SIGNED_IN)
 		body = self.get_body(VISITOR, f"/products/{self.route}")
 		self.assertNotIn("og:price", body)
 		self.assertNotIn("product:price", body)
@@ -257,7 +259,7 @@ class TestHiddenPricesOnThePagesAndTheFiles(PricesCase):
 	def test_a_page_cached_for_a_visitor_who_saw_prices_is_not_served_once_they_are_hidden(self):
 		path = f"/products/{self.route}"
 		self.assertTrue(shows_a_price(self.get_body(VISITOR, path)))
-		set_gate(hide_price_for_guest=1)
+		set_gate(custom_prices_shown=SIGNED_IN)
 		self.assertFalse(shows_a_price(self.get_body(VISITOR, path)))
 
 	def get_status(self, user: str, path: str) -> int:
@@ -266,20 +268,20 @@ class TestHiddenPricesOnThePagesAndTheFiles(PricesCase):
 		return get_response().status_code
 
 	def test_the_files_for_crawlers_have_no_price_for_a_visitor(self):
-		set_gate(hide_price_for_guest=1)
+		set_gate(custom_prices_shown=SIGNED_IN)
 		for path in ("/llms-full.txt", "/llms.txt"):
 			with self.subTest(path=path):
 				self.assertFalse(shows_a_price(self.get_body(VISITOR, path)))
 		# A member of staff who asks first does not leave his prices in the cache a visitor reads.
 		self.assertTrue(shows_a_price(self.get_body(STAFF, "/llms-full.txt")))
 		self.assertFalse(shows_a_price(self.get_body(VISITOR, "/llms-full.txt")))
-		set_gate(hide_price_for_guest=0)
+		set_gate(custom_prices_shown=EVERYONE)
 		self.assertTrue(shows_a_price(self.get_body(VISITOR, "/llms-full.txt")))
 
 	def test_a_shop_that_hides_its_prices_has_no_priced_feed_for_anyone(self):
 		"""The feed is public and cached once for everyone: it follows the public view, whoever asks."""
 		self.assertEqual(self.get_status(VISITOR, FEED_PATH), 200)
-		set_gate(hide_price_for_guest=1)
+		set_gate(custom_prices_shown=SIGNED_IN)
 		for user in (VISITOR, CUSTOMER, STAFF):
 			with self.subTest(user=user):
 				self.assertEqual(self.get_status(user, FEED_PATH), 404)
@@ -289,7 +291,7 @@ class TestHiddenPricesOnThePagesAndTheFiles(PricesCase):
 
 		variant = frappe.get_doc("Style Attribute Variant", self.variant.name)
 		self.assertTrue(shows_a_price(build_variant_card_context(variant)))
-		set_gate(hide_price_for_guest=1)
+		set_gate(custom_prices_shown=SIGNED_IN)
 		for user in (VISITOR, CUSTOMER, STAFF):
 			with self.subTest(user=user):
 				self.as_user(user)
@@ -305,7 +307,7 @@ class TestHiddenPricesInTheBuilder(PricesCase):
 			cards = builder_blocks.commera_carousel_products(sort_order="asc", **arguments)
 			return cards, [card["title"] for card in cards]
 
-		set_gate(hide_price_for_guest=1)
+		set_gate(custom_prices_shown=SIGNED_IN)
 		cards, by_price = cards_of(VISITOR, sort_by="standard_rate")
 		self.assertEqual(len(cards), 2)
 		self.assertFalse(shows_a_price(cards))

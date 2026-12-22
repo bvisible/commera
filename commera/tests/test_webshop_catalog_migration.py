@@ -13,7 +13,7 @@ from frappe.custom.doctype.custom_field.custom_field import create_custom_fields
 from frappe.utils.data import cint
 from frappe.website.utils import cleanup_page_name
 
-from commera import old_addresses, webshop_migration
+from commera import guest_gates, old_addresses, webshop_migration
 from commera.commera_ecommerce.doctype.commera_menu.commera_menu import delete_subtree  # //// Neoffice
 from commera.tests import webshop_stand_ins
 from commera.tests.test_loyalty_points import ensure_program  # //// Neoffice
@@ -183,17 +183,31 @@ class TestSettings(MigrationCase):
 
 		self.assertFalse(self.get_setting("storefront_published"))
 
-	def test_a_shop_kept_from_visitors_is_not_opened(self):
-		# a members-only or under-maintenance shop must not become public at the switch
-		for closed in ("login_required_to_view_products", "maintenance_webshop"):
+	def test_a_shop_kept_from_visitors_opens_with_the_rule_that_keeps_them_out(self):
+		# a members-only or under-maintenance shop must not become public at the switch, nor closed to its customers
+		install_fields("shop_rules")
+		for closed, rule in (
+			("login_required_to_view_products", guest_gates.LOGIN_REQUIRED),
+			("maintenance_webshop", guest_gates.MAINTENANCE),
+		):
 			with self.subTest(closed):
 				frappe.db.set_single_value("Commera Settings", "storefront_published", 0)
+				frappe.db.set_single_value("Commera Settings", rule, 0)
 				frappe.db.set_single_value("Webshop Settings", closed, 1)
 
 				self.run_migration("settings")
 
-				self.assertFalse(self.get_setting("storefront_published"))
+				self.assertTrue(self.get_setting("storefront_published"))
+				self.assertTrue(self.get_setting(rule))
 				frappe.db.set_single_value("Webshop Settings", closed, 0)
+				frappe.db.set_single_value("Commera Settings", rule, 0)
+
+	def test_a_shop_whose_rule_commera_cannot_hold_yet_is_not_opened(self):
+		meta = frappe.get_meta("Commera Settings")
+		with patch.object(type(meta), "has_field", lambda self, field: False):
+			self.assertFalse(migration.keeps_the_old_doors({"login_required_to_view_products": 1}))
+			self.assertFalse(migration.keeps_the_old_doors({"maintenance_webshop": "1"}))
+			self.assertTrue(migration.keeps_the_old_doors({"maintenance_webshop": "0"}))
 
 	def test_the_gift_card_of_the_old_shop_is_set_up_and_undone(self):
 		card = self.make_priced_plain_item()
@@ -259,9 +273,8 @@ class TestSettings(MigrationCase):
 		self.assertEqual(self.get_setting("sale_price_list"), self.sale_price_list)
 		self.assertEqual(self.get_setting("default_price_list"), self.default_price_list)
 		self.assertEqual(self.get_setting("ecommerce_warehouse"), self.leaf)
-		self.assertEqual(
-			sorted(report["settings"]["set"]),
-			["default_price_list", "ecommerce_warehouse", "sale_price_list"],
+		self.assertLessEqual(
+			{"default_price_list", "ecommerce_warehouse", "sale_price_list"}, set(report["settings"]["set"])
 		)
 
 	def test_without_a_compare_at_list_the_default_list_is_the_sale_list(self):

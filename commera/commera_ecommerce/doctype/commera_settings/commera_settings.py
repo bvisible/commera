@@ -182,7 +182,9 @@ class CommeraSettings(Document):
 				validate_price_list_currency(price_list, currency, self.meta.get_label(fieldname))
 
 	def validate_a_payment_method_is_available(self):
-		if self.cod_enabled or get_available_payment_modes():
+		# //// Neoffice — asked of a merchant who switches cash on delivery off, not of every save: a shop that takes
+		# //// quote requests has no payment method, and could set none of its own rules.
+		if self.cod_enabled or not self.has_value_changed("cod_enabled") or get_available_payment_modes():
 			return
 		frappe.throw(
 			frappe._("Enable cash on delivery or at least one Payment Gateway Profile before saving.")

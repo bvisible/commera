@@ -16,7 +16,7 @@ from commera.commera_loyalty import ledger, orders, sales
 from commera.roles import COMMERA_ADMIN
 from commera.storefront_access import get_buying_closure
 from commera.tests import webshop_stand_ins
-from commera.tests.guest_gate_support import set_gate
+from commera.tests.guest_gate_support import EVERYONE, set_gate
 from commera.tests.test_admin_orders import ensure_fiscal_year
 from commera.tests.test_gift_cards import balance_of, make_card
 from commera.tests.test_guest_gates import call_api
@@ -116,8 +116,8 @@ class TestOnlinePurchaseSwitchedOff(PromiseCase):
 		self.site_manager = make_staff_user("Admin")  # the client's administrator
 		frappe.db.set_single_value("Commera Settings", "storefront_published", 1)
 		frappe.clear_document_cache("Commera Settings", "Commera Settings")
-		set_gate(enabled=1, enable_checkout=1, hide_price_for_guest=0, login_required_to_view_products=0)
-		set_gate(maintenance_webshop=0, maintenance_website=0)
+		set_gate(enabled=1, custom_quote_mode=0, custom_prices_shown=EVERYONE, custom_login_required=0)
+		set_gate(custom_maintenance=0)
 
 	def switch_purchase(self, on: bool):
 		frappe.set_user(self.site_manager)
@@ -147,7 +147,7 @@ class TestOnlinePurchaseSwitchedOff(PromiseCase):
 	def test_switched_back_on_the_shop_sells(self):
 		self.switch_purchase(False)
 		self.switch_purchase(True)
-		set_gate(enable_checkout=1)
+		set_gate(custom_quote_mode=0)
 		call_api(self.buyer, ADD_LINES)
 		self.assertIsNone(get_buying_closure())
 

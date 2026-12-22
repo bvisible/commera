@@ -41,6 +41,7 @@ from commera.utils import DEFAULT_PAGE_SIZE, PAGE_SIZE_OPTIONS
 from commera.webshop_catalog import (
 	content,
 	coupons,
+	filter_layout,  # //// Neoffice — see get_shop_rules
 	listing,
 	payment_methods,
 	preflight,
@@ -80,6 +81,15 @@ CONFIGURATOR = "Style Attribute Configurator"
 BLOCK = "Commera Product Block"
 IMAGE = "Website Slideshow Item"
 TRUST = "Commera Trust Item"
+# //// Neoffice — the words of the old shop's `default_product_sort` in Commera Settings' `custom_default_sort`; the two
+# //// others of the old shop (relevance, rating) have no place in Commera's lists and are said in the report.
+SORT_OPTIONS = {
+	"new_arrivals": "New arrivals",
+	"price_low_to_high": "Price, low to high",
+	"price_high_to_low": "Price, high to low",
+}
+ANALYTICS_SETTINGS = "Analytics Settings"
+TRACKING_SCRIPT = "Custom Tracking Script"
 WEBSHOP_TRUST = "Webshop Trust Item"
 PRODUCT_TRACKED = (CONFIGURATOR, PAGE, "Commera Collection", "Collection Product")
 CATEGORY_TRACKED = ("Commera Collection", "Collection Product", "Commera Menu")
@@ -252,9 +262,9 @@ def run_settings(journal, included, left_out) -> dict:
 	wanted["custom_promise_note"] = webshop.get("promise_note")
 	wanted["custom_checkout_terms"] = webshop.get("checkout_cgv")  # //// Neoffice
 	wanted[listing.CATEGORIES_SLIDESHOW_FIELD] = webshop.get("slideshow")
-	closed = cint(webshop.get("login_required_to_view_products")) or cint(webshop.get("maintenance_webshop"))
-	if not closed and frappe.db.exists("Website Item", {"published": 1}):
-		# The old shop was open to visitors: Commera, which starts private, has to be open at the switch too.
+	wanted.update(get_shop_rules(webshop))  # //// Neoffice — guest purchase, prices, maintenance, lists
+	if frappe.db.exists("Website Item", {"published": 1}) and keeps_the_old_doors(webshop):
+		# Commera starts private: open at the switch, for whom the old shop was (//// Neoffice — its rules come with it).
 		wanted["storefront_published"] = 1
 	saved = journal.setdefault("settings", {})
 	done = {}
@@ -266,6 +276,7 @@ def run_settings(journal, included, left_out) -> dict:
 		saved.setdefault(fieldname, None)
 		frappe.db.set_single_value("Commera Settings", fieldname, value)
 		done[fieldname] = value
+	done.update(copy_choices_that_start_on(journal, webshop))  # //// Neoffice
 	if size := copy_page_size(journal, webshop):
 		done["products_per_page"] = size
 	if count := copy_trust_items(journal):
@@ -275,7 +286,175 @@ def run_settings(journal, included, left_out) -> dict:
 	if points := copy_loyalty_settings(journal, webshop):
 		done.update(points)
 	frappe.clear_document_cache("Commera Settings", "Commera Settings")
-	return {"set": done, "theme": set_picture_settings(journal, webshop)}
+	return {
+		"set": done,
+		"theme": set_picture_settings(journal, webshop),
+		"analytics": copy_analytics(
+			journal
+		),  # //// Neoffice — the audience measure of the site's own settings
+		"not_carried": get_settings_not_carried(webshop),  # //// Neoffice
+	}
+
+
+def get_shop_rules(webshop: dict) -> dict:
+	"""What the old shop kept for a visitor, a price, a closed shop and a list, as Commera Settings says it: only what it
+	switched on (what the old shop said no to, and Commera's box starts on, is copy_choices_that_start_on)."""
+	# //// Neoffice — added function: the old shop's rules read by guest_gates.py, utils.py, listing.py, core.py.
+	rules = {
+		guest_gates.LOGIN_REQUIRED: cint(webshop.get("login_required_to_view_products")),
+		guest_gates.MAINTENANCE: cint(webshop.get("maintenance_webshop"))
+		or cint(webshop.get("maintenance_website")),
+		guest_gates.MAINTENANCE_MESSAGE: webshop.get("maintenance_message"),
+		guest_gates.MAINTENANCE_ENDS: webshop.get("maintenance_end_time"),
+		guest_gates.MAINTENANCE_TO_LOGIN: cint(webshop.get("redirect_to_login")),
+		"custom_free_shipping_from": flt(webshop.get("free_shipping_from")),
+		"custom_default_customer_group": webshop.get("default_customer_group"),
+		"custom_hide_currency_symbol": webshop.get("hide_currency_symbol_in_shop"),
+		"custom_default_sort": SORT_OPTIONS.get(webshop.get("default_product_sort")),
+	}
+	# A shop that hid its price hid it from everyone; a shop that hid it from visitors only shows it once signed in.
+	if webshop.get("show_price") is not None and not cint(webshop.get("show_price")):
+		rules[guest_gates.PRICES_SHOWN] = guest_gates.PRICES_NOBODY
+	elif cint(webshop.get("hide_price_for_guest")):
+		rules[guest_gates.PRICES_SHOWN] = guest_gates.PRICES_SIGNED_IN
+	# The old shop took requests where its cart was on and its checkout off.
+	if (
+		cint(webshop.get("enabled"))
+		and "enable_checkout" in webshop
+		and not cint(webshop.get("enable_checkout"))
+	):
+		rules[guest_gates.QUOTE_MODE] = 1
+	if shown := get_shown_filters(webshop):
+		rules[filter_layout.FILTERS_FIELD] = "\n".join(shown)
+	if cint(webshop.get("filters_in_drawer")):
+		rules[filter_layout.FIELD] = "Filters in a drawer"
+	return rules
+
+
+def keeps_the_old_doors(webshop: dict) -> bool:
+	"""Whether what closed the old shop (signed-in customers only, a maintenance) has its field in Commera: a shop is
+	opened with its rules, never without them."""
+	# //// Neoffice — added function.
+	meta = frappe.get_meta("Commera Settings")
+	return all(
+		meta.has_field(field)
+		for old, field in (
+			("login_required_to_view_products", guest_gates.LOGIN_REQUIRED),
+			("maintenance_webshop", guest_gates.MAINTENANCE),
+			("maintenance_website", guest_gates.MAINTENANCE),
+		)
+		if cint(webshop.get(old))
+	)
+
+
+def get_shown_filters(webshop: dict) -> list[str]:
+	"""The filters the old shop's switches left on, by Commera's names; nothing when every one was on, which is what
+	Commera shows when its merchant chose none."""
+	# //// Neoffice — added function: the switches that the old shop's lists had, one filter each.
+	off = {
+		"price": "enable_price_filter",
+		"in_stock": "enable_stock_filter",
+		"tags": "enable_tag_filters",
+		"brands": "enable_field_filters",
+	}
+	hidden = {
+		name
+		for name, switch in off.items()
+		if webshop.get(switch) is not None and not cint(webshop.get(switch))
+	}
+	if webshop.get("enable_attribute_filters") is not None and not cint(
+		webshop.get("enable_attribute_filters")
+	):
+		hidden |= {"sizes", "colors"}
+	return [name for name in filter_layout.ALL_FILTERS if name not in hidden] if hidden else []
+
+
+def copy_choices_that_start_on(journal: dict, webshop: dict) -> dict:
+	"""What the old shop said no to, saved on its page, where Commera's own choice starts on: its guests had to sign in,
+	its maintenance kept the staff out. Said once each, and put back by the rollback."""
+	# //// Neoffice — added function.
+	meta = frappe.get_meta("Commera Settings")
+	done = {}
+	if (
+		webshop.get("enable_guest_cart") is not None
+		and not cint(webshop.get("enable_guest_cart"))
+		and meta.has_field("allow_guest_checkout")
+		and cint(frappe.db.get_single_value("Commera Settings", "allow_guest_checkout"))
+	):
+		journal.setdefault("settings", {}).setdefault("allow_guest_checkout", 1)
+		frappe.db.set_single_value("Commera Settings", "allow_guest_checkout", 0)
+		done["allow_guest_checkout"] = 0
+	fieldname = guest_gates.MAINTENANCE_STAFF_KEPT_OUT
+	if (
+		webshop.get("allow_system_users_during_maintenance") is not None
+		and not cint(webshop.get("allow_system_users_during_maintenance"))
+		and meta.has_field(fieldname)
+		and not cint(frappe.db.get_single_value("Commera Settings", fieldname))
+	):
+		journal.setdefault("settings", {}).setdefault(fieldname, None)
+		frappe.db.set_single_value("Commera Settings", fieldname, 1)
+		done[fieldname] = 1
+	return done
+
+
+def get_settings_not_carried(webshop: dict) -> dict:
+	"""What the old shop's settings said and Commera has no place for: said in the report, never lost in silence."""
+	# //// Neoffice — added function.
+	left = {}
+	if webshop.get("guest_customer"):
+		left["guest_customer"] = webshop["guest_customer"]  # Commera makes one customer for each guest
+	if webshop.get("default_product_sort") and webshop["default_product_sort"] not in SORT_OPTIONS:
+		left["default_product_sort"] = webshop["default_product_sort"]
+	for switch, doctype, field, key in (
+		("enable_field_filters", "Website Filter Field", "fieldname", "filter_fields"),
+		("enable_attribute_filters", "Website Attribute", "attribute", "filter_attributes"),
+	):
+		if cint(webshop.get(switch)) and frappe.db.exists("DocType", doctype):
+			names = frappe.get_all(
+				doctype, filters={"parent": "Webshop Settings"}, pluck=field, order_by="idx"
+			)
+			if names:
+				left[key] = names
+	return left
+
+
+def copy_analytics(journal: dict) -> dict:
+	"""The audience measure the old site had in its own settings, copied where Commera's pages read it: a Google
+	measurement id (the GA4 kind, `G-…`) and the code the site put in its head, each only while Commera has none."""
+	# //// Neoffice — added function: Commera's layout reads Analytics Settings alone, so the old pages lost their tracking.
+	if not frappe.db.exists("DocType", ANALYTICS_SETTINGS) or not frappe.db.exists(
+		"DocType", "Website Settings"
+	):
+		return {}
+	website = frappe.get_cached_doc("Website Settings")
+	settings = frappe.get_doc(ANALYTICS_SETTINGS)
+	done = {}
+	measurement = cstr(website.get("google_analytics_id")).strip()
+	if re.fullmatch(r"G-[A-Za-z0-9]+", measurement) and not settings.ga4_measurement_id:
+		journal["analytics_settings"] = {
+			fieldname: settings.get(fieldname) for fieldname in ("enable_ga4", "ga4_measurement_id")
+		}
+		settings.update({"enable_ga4": 1, "ga4_measurement_id": measurement})
+		settings.save(ignore_permissions=True)
+		done["ga4_measurement_id"] = measurement
+	elif measurement and not re.fullmatch(r"G-[A-Za-z0-9]+", measurement):
+		done["not_carried"] = measurement  # an old Universal Analytics id: Google stopped reading it in 2023
+	head = cstr(website.get("head_html")).strip()
+	if head and not any(row.script == head for row in settings.get("custom_tracking_scripts") or []):
+		insert_child(
+			journal,
+			"tracking",
+			TRACKING_SCRIPT,
+			ANALYTICS_SETTINGS,
+			ANALYTICS_SETTINGS,
+			"custom_tracking_scripts",
+			len(settings.get("custom_tracking_scripts") or []) + 1,
+			{"title": "Code of the site's head", "enabled": 1, "script": head},
+			step="settings_rows",
+		)
+		done["head_code"] = 1
+	frappe.clear_document_cache(ANALYTICS_SETTINGS, ANALYTICS_SETTINGS)
+	return done
 
 
 def copy_gift_card_settings(journal: dict, webshop: dict) -> dict:
@@ -406,6 +585,19 @@ def copy_loyalty_settings(journal: dict, webshop: dict) -> dict:
 	return {"loyalty_points": program}
 
 
+# //// Neoffice — the old shop's switches that say « no » by default: carried only where the merchant saved them.
+SAVED_ONLY = (
+	"show_price",
+	"enable_guest_cart",
+	"enable_field_filters",
+	"enable_attribute_filters",
+	"enable_tag_filters",
+	"enable_price_filter",
+	"enable_stock_filter",
+	"allow_system_users_during_maintenance",
+)
+
+
 def get_webshop_settings() -> dict:
 	if not frappe.db.exists("DocType", "Webshop Settings"):
 		return {}
@@ -436,10 +628,38 @@ def get_webshop_settings() -> dict:
 			"show_loyalty_points_for_guests",
 			"login_required_to_view_products",
 			"maintenance_webshop",
+			# //// Neoffice — the rest of what a visitor, a price, a closed shop and a list are told (get_shop_rules)
+			"enabled",
+			"enable_checkout",
+			"enable_guest_cart",
+			"guest_customer",
+			"default_customer_group",
+			"free_shipping_from",
+			"hide_currency_symbol_in_shop",
+			"default_product_sort",
+			"show_price",
+			"hide_price_for_guest",
+			"redirect_to_login",
+			"maintenance_website",
+			"maintenance_message",
+			"maintenance_end_time",
+			"allow_system_users_during_maintenance",
+			"enable_field_filters",
+			"enable_attribute_filters",
+			"enable_tag_filters",
+			"enable_price_filter",
+			"filters_in_drawer",
 		)
 		if meta.has_field(name)
 	]
-	return {name: frappe.db.get_single_value("Webshop Settings", name) for name in fields}
+	values = {name: frappe.db.get_single_value("Webshop Settings", name) for name in fields}
+	# //// Neoffice — a switch never saved reads 0 once the page holds other rows (Frappe fixes the types): told apart by
+	# //// its row, so that a shop that never chose is not carried as one that chose « no ».
+	saved = frappe.db.get_singles_dict("Webshop Settings")
+	for name in SAVED_ONLY:
+		if name in values and saved.get(name) is None:
+			values[name] = None
+	return values
 
 
 def get_shop_warehouse(included: list[dict]) -> str | None:
@@ -1535,7 +1755,14 @@ def undo_settings(journal: dict) -> dict:
 		for fieldname, old in picture_settings.items():
 			frappe.db.set_single_value(THEME_SETTINGS, fieldname, old)
 		clear_theme_cache()
-	frappe.db.delete(TRUST, {"name": ["in", journal.pop("settings_rows", {}).get("trust", [])]})
+	rows = journal.pop("settings_rows", {})
+	frappe.db.delete(TRUST, {"name": ["in", rows.get("trust", [])]})
+	frappe.db.delete(TRACKING_SCRIPT, {"name": ["in", rows.get("tracking", [])]})  # //// Neoffice
+	if analytics := journal.pop(
+		"analytics_settings", None
+	):  # //// Neoffice — the measurement id copied from the site
+		frappe.db.set_single_value(ANALYTICS_SETTINGS, analytics)
+		frappe.clear_document_cache(ANALYTICS_SETTINGS, ANALYTICS_SETTINGS)
 	if card_settings := journal.pop("gift_card_settings", None):
 		frappe.db.set_single_value(CARD_SETTINGS, card_settings)
 		frappe.clear_document_cache(CARD_SETTINGS, CARD_SETTINGS)

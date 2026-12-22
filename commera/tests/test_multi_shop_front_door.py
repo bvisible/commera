@@ -124,7 +124,7 @@ class TestEachShopItsOwnPages(PageCase):
 		self.assertFalse(storefront_cache.is_cacheable_ssr_request(""))
 		self.assertTrue(storefront_cache.is_cacheable_ssr_request("products"))
 		leave_shop(self)
-		set_gate(maintenance_webshop=1)
+		set_gate(custom_maintenance=1)
 		self.assertFalse(storefront_cache.is_cacheable_ssr_request("products"))
 
 	def test_a_shop_in_maintenance_refuses_the_calls_of_a_visitor_and_of_a_customer(self):

@@ -6,15 +6,42 @@ from erpnext.setup.doctype.terms_and_conditions.terms_and_conditions import get_
 from frappe import _
 from frappe.rate_limiter import rate_limit
 from frappe.utils import cint, now_datetime
+from frappe.website.page_renderers.template_page import TemplatePage
 
 from commera.core import system_user_session
 
 SETTING = "custom_checkout_terms"
 ACCEPTED_FIELD = "custom_terms_accepted_on"
+# The shop's own page of the terms the checkout makes a buyer accept (www/terms-and-conditions).
+PAGE = "/terms-and-conditions"
 
 
 def get_checkout_terms() -> str | None:
 	return frappe.db.get_single_value("Commera Settings", SETTING)
+
+
+def get_site_sales_terms() -> dict:
+	"""Builder's `site_sales_terms` hook: the record the checkout makes a buyer accept, and its page. Without
+	terms it answers nothing, so the old shop's answer stays (the last app that answers wins there)."""
+	name = get_checkout_terms()
+	return {"name": name, "address": PAGE} if name else {}
+
+
+class SalesTermsPage:
+	"""The shop's terms of sale, ahead of the old shop's route rule that sends the same address to its own page."""
+
+	def __init__(self, path, http_status_code=None):
+		self.path = path
+		self.http_status_code = http_status_code
+
+	def can_render(self):
+		from commera.localization import get_request_path
+
+		asked = (get_request_path() or self.path).strip("/")
+		return asked == PAGE.strip("/") and bool(get_checkout_terms())
+
+	def render(self):
+		return TemplatePage(PAGE.strip("/"), self.http_status_code or 200).render()
 
 
 def require_accepted_terms(quotation):

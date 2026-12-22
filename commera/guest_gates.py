@@ -1,6 +1,6 @@
 # //// Neoffice — added file (no upstream equivalent)
-"""What a merchant chose in the webshop's settings for a visitor (prices, closed shop, quote mode, maintenance).
-Each choice is read here, where the webshop reads it; every surface of the shop asks this module."""
+"""What a merchant chose for a visitor (prices, closed shop, quote mode, maintenance), in Commera Settings.
+Each choice is read here; every surface of the shop asks this module."""
 
 import frappe
 from frappe import _
@@ -8,8 +8,22 @@ from frappe.utils import cint, format_datetime, get_datetime, now_datetime
 
 from commera import shop
 
-SETTINGS = "Webshop Settings"
+SETTINGS = "Commera Settings"
+# The cart's on / off switch stays where the old shop keeps it: it leaves with the webshop's data, not before.
+PURCHASE_SETTINGS = "Webshop Settings"
 PURCHASE_OFF = "commera_purchase_switched_off"
+# The choices a merchant makes in Commera Settings (webshop_catalog/fields.py makes the fields).
+LOGIN_REQUIRED = "custom_login_required"
+PRICES_SHOWN = "custom_prices_shown"
+QUOTE_MODE = "custom_quote_mode"
+MAINTENANCE = "custom_maintenance"
+MAINTENANCE_MESSAGE = "custom_maintenance_message"
+MAINTENANCE_ENDS = "custom_maintenance_ends"
+MAINTENANCE_STAFF_KEPT_OUT = "custom_maintenance_staff_kept_out"
+MAINTENANCE_TO_LOGIN = "custom_maintenance_to_login"
+# Who sees the prices: the words of the Select, from the widest to the narrowest.
+PRICES_EVERYONE, PRICES_SIGNED_IN, PRICES_NOBODY = "Everyone", "Signed-in customers", "Nobody"
+PRICES_OPTIONS = (PRICES_EVERYONE, PRICES_SIGNED_IN, PRICES_NOBODY)
 # Who walks through a shop in maintenance, as the webshop's own veil lets them.
 BYPASS_ROLES = ("System Manager", "Website Manager", "Administrator")
 # The price sorts and filters of a grid: each one tells a visitor what a price is without showing it.
@@ -157,35 +171,50 @@ OLD_SHOP_BUYING = (
 )
 
 
-# What the webshop's settings say
+# What the merchant's settings say
 
 
 def reset() -> None:
-	"""Forget which fields the webshop's settings have (a test makes and drops the doctype)."""
+	"""Forget which fields the settings have (a test makes and drops a doctype or a field)."""
 	frappe.local.commera_gate_fields = None
 
 
-def get_setting(fieldname: str):
-	"""A field of `Webshop Settings`, or None when the webshop's settings, or the field, do not exist."""
-	if fieldname not in _fields():
+def get_rule(fieldname: str):
+	"""A choice of the merchant in Commera Settings, as saved; None where the field is not made yet.
+	Every box starts unticked: a box that started ticked would read unticked once the desk saves the form."""
+	if fieldname not in _fields(SETTINGS):
 		return None
 	return frappe.get_cached_doc(SETTINGS).get(fieldname)
 
 
-def _fields() -> frozenset[str]:
-	fields = getattr(frappe.local, "commera_gate_fields", None)
-	if fields is None:
-		fields = (
-			frozenset(df.fieldname for df in frappe.get_meta(SETTINGS).fields)
-			if frappe.db.exists("DocType", SETTINGS)
-			else frozenset()
+def get_purchase_switch():
+	"""`enabled` of the webshop's settings (the cart on or off), or None where the webshop or the field is absent."""
+	if "enabled" not in _fields(PURCHASE_SETTINGS):
+		return None
+	return frappe.get_cached_doc(PURCHASE_SETTINGS).get("enabled")
+
+
+def _fields(doctype: str) -> dict[str, str | None]:
+	"""{fieldname: default} of a settings doctype, read once for the request; {} where the doctype is absent."""
+	known = getattr(frappe.local, "commera_gate_fields", None)
+	if known is None:
+		known = frappe.local.commera_gate_fields = {}
+	if doctype not in known:
+		known[doctype] = (
+			{df.fieldname: df.default for df in frappe.get_meta(doctype).fields}
+			if frappe.db.exists("DocType", doctype)
+			else {}
 		)
-		frappe.local.commera_gate_fields = fields
-	return fields
+	return known[doctype]
 
 
 def is_visitor() -> bool:
 	return frappe.session.user == "Guest"
+
+
+def get_prices_shown() -> str:
+	"""Who the merchant shows prices to: everyone, signed-in customers only, or nobody."""
+	return get_rule(PRICES_SHOWN) or PRICES_EVERYONE
 
 
 def hides_public_prices() -> bool:
@@ -193,19 +222,18 @@ def hides_public_prices() -> bool:
 	crawlers, a picture shared on a network) follows this, whoever asks."""
 	# The webshop's site profile can switch it on for one domain, never off (webshop_settings.py).
 	profile = getattr(frappe.local, "website_profile_doc", None)
-	return bool(
-		cint(get_setting("hide_price_for_guest")) or (profile and profile.get("hide_price_for_guest"))
-	)
+	return get_prices_shown() != PRICES_EVERYONE or bool(profile and profile.get("hide_price_for_guest"))
 
 
 def hides_prices() -> bool:
-	"""This request is a visitor's and the merchant hides prices from visitors."""
-	return is_visitor() and hides_public_prices()
+	"""This request may not see prices: a visitor's where the merchant hides them from visitors, and anyone's where
+	he hides them from everyone (a signed-in customer included, as the old shop's « show price » off did)."""
+	return get_prices_shown() == PRICES_NOBODY or (is_visitor() and hides_public_prices())
 
 
 def is_purchase_switched_off() -> bool:
 	"""The merchant switched « online purchase » off (the theme's Sites strip, or the webshop's form)."""
-	enabled = get_setting("enabled")
+	enabled = get_purchase_switch()
 	return enabled is not None and not cint(enabled) and bool(cint(frappe.db.get_default(PURCHASE_OFF)))
 
 
@@ -217,28 +245,25 @@ def remember_purchase_switch(doc, method=None):
 
 
 def is_quote_mode() -> bool:
-	"""Orders are requests: the cart is on and the checkout off, or the purchase was switched off. Both fields are off
-	by default, so a shop whose cart was never switched on, or a site without them, takes orders."""
-	if is_purchase_switched_off():
-		return True
-	checkout = get_setting("enable_checkout")
-	return bool(cint(get_setting("enabled"))) and checkout is not None and not cint(checkout)
+	"""Orders are requests: the merchant chose it, or the purchase was switched off. A shop that never chose takes
+	orders, as does a site without the field."""
+	return is_purchase_switched_off() or bool(cint(get_rule(QUOTE_MODE)))
 
 
 def is_in_maintenance() -> bool:
-	return bool(cint(get_setting("maintenance_webshop")) or cint(get_setting("maintenance_website")))
+	return bool(cint(get_rule(MAINTENANCE)))
 
 
 def can_bypass_maintenance() -> bool:
-	"""A signed-in member of the staff, when the merchant lets them through, as the webshop's veil does."""
-	if is_visitor() or not cint(get_setting("allow_system_users_during_maintenance")):
+	"""A signed-in member of the staff, unless the merchant keeps them out too (the webshop's veil lets them in)."""
+	if is_visitor() or cint(get_rule(MAINTENANCE_STAFF_KEPT_OUT)):
 		return False
 	return any(role in BYPASS_ROLES for role in frappe.get_roles(frappe.session.user))
 
 
 def is_service_route() -> bool:
-	"""The customer's service pages (a quotation to accept, a payment) stay open in maintenance, as frappe's own
-	maintenance page keeps them (neoffice-maintenance#2171)."""
+	"""The customer's service pages (a payment, a quotation to accept) stay open in maintenance (neoffice-maintenance#2171),
+	the shop's own through `website_maintenance_open_routes`; the path has lost its language prefix by then."""
 	try:
 		from frappe.website.path_resolver import customer_service_route
 	except ImportError:
@@ -254,20 +279,20 @@ def get_closure() -> str | None:
 	# //// Neoffice — one shop of the ERP in maintenance (its Website Profile) while the others go on.
 	if shop.is_in_maintenance() and not shop.sees_through_maintenance() and not is_service_route():
 		return "maintenance"
-	if is_visitor() and cint(get_setting("login_required_to_view_products")):
+	if is_visitor() and cint(get_rule(LOGIN_REQUIRED)):
 		return "login"
 	return None
 
 
 def get_maintenance_context() -> dict:
 	"""The words of the maintenance page: the merchant's message and, when he gave one, when the shop is back."""
-	end_time = get_setting("maintenance_end_time")
+	end_time = get_rule(MAINTENANCE_ENDS)
 	remaining = None
 	if end_time:
 		remaining = max(int((get_datetime(end_time) - now_datetime()).total_seconds()), 0)
 	return {
 		"message": (shop.is_in_maintenance() and shop.get_maintenance_message())
-		or get_setting("maintenance_message")
+		or get_rule(MAINTENANCE_MESSAGE)
 		or _("We are currently performing scheduled maintenance. We'll be back shortly!"),
 		"end_time": format_datetime(end_time) if end_time and remaining else None,
 		"retry_after": remaining or 3600,
@@ -340,7 +365,10 @@ def refuse(reason: str):
 	messages = {
 		"login": _("Sign in to use the shop."),
 		"unpublished": _("The shop is not open yet."),
-		"prices": _("Sign in to see the prices and order."),
+		# A signed-in customer meets this only where the merchant shows prices to nobody.
+		"prices": _("Sign in to see the prices and order.")
+		if is_visitor()
+		else _("This shop does not show its prices."),
 		"quote": _("Orders are not taken online: send a quote request."),
 		"business": _("This shop is reserved for approved business accounts. Sign in to order."),
 	}
