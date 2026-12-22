@@ -28640,3 +28640,16 @@ msgstr "{0} appels par minute, {1} par jour."
 #, python-brace-format
 msgid "{0}: between 1 and {1}."
 msgstr "{0} : entre 1 et {1}."
+
+#: commera/commera_b2b/offline.py
+msgid "Free Order"
+msgstr "Commande gratuite"
+
+#: commera/commera_b2b/offline.py
+msgid "No payment due"
+msgstr "Aucun paiement à effectuer"
+
+#: commera/refunds.py
+#, python-brace-format
+msgid "This order holds an advance entered by journal entry: {0}. Give it back in ERPNext, then try again."
+msgstr "Cette commande comporte une avance saisie par écriture de journal : {0}. Procédez à sa restitution dans ERPNext, puis réessayez."
