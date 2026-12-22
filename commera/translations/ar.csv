@@ -5997,6 +5997,8 @@ At least as many as per minute.,يجب ألا يقل عن الحد المسمو�
 in {0} of {1} once published,في {0} من {1} بعد النشر,
 None: they make it in their account.,لا شيء: يُنشئها العميل في حسابه.,
 The name is too long: {0} characters at most.,الاسم طويل جدًا: الحد الأقصى {0} حرفًا.,
+Say it in {0} characters at most.,اكتب النص بعدد أحرف لا يتجاوز {0}.,
+Write it without the less-than and greater-than signs.,اكتب النص دون علامة «أصغر من» وعلامة «أكبر من».,
 This shop does not show its prices.,هذا المتجر لا يعرض أسعاره.
 Choose how a supplier purchase is made: a purchase order or a material request.,اختر طريقة إجراء شراء المورّد: أمر شراء أو طلب مواد.
 This list of holidays does not exist.,قائمة العطلات هذه غير موجودة.
