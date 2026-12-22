@@ -48,6 +48,7 @@ from commera.product_options import (
 	get_default_stock_uom,
 	get_new_product_title_limit,
 )
+from commera.store_config import AMOUNT_LIMIT  # //// Neoffice — see save_product
 from commera.storefront_cache import bump_catalog
 from commera.taxes.service import apply_product_tax, set_new_product_hsn, set_new_product_tax, sync_variants
 from commera.utils import IN_CLAUSE_CHUNK_SIZE
@@ -132,6 +133,16 @@ def save_product(
 		else:
 			message = _("An item with the code {0} already exists. Choose another code.").format(item_code)
 		frappe.throw(message, frappe.DuplicateEntryError)
+
+	# //// Neoffice — an amount the database cannot hold is refused in words; upstream let the insert fail in SQL.
+	for label, amount, held in (
+		(_("Price"), price, price),
+		(_("Price"), sale_price, sale_price),
+		(_("Stock"), opening_stock, opening_stock),
+		(_("Cost price"), buying_price, flt(buying_price) * max(flt(opening_stock), 1)),
+	):
+		if flt(held) >= AMOUNT_LIMIT:
+			frappe.throw(_('{0} "{1}" is too high.').format(label, amount))
 
 	if new_category and not frappe.db.exists("Item Group", cstr(new_category).strip()):
 		category = save_category(new_category)["name"]

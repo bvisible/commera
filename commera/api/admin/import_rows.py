@@ -21,6 +21,7 @@ from commera.product_options import (
 	get_default_stock_uom,
 	get_new_product_title_limit,
 )
+from commera.store_config import AMOUNT_LIMIT  # //// Neoffice — see read_amounts
 
 THOUSANDS_SEPARATED = re.compile(r"^[+-]?\d{1,3}(,\d{3})+(\.\d*)?$")
 
@@ -206,6 +207,7 @@ def parse_and_validate(
 		frappe.throw(_("Invalid row selection."))
 	only = set(selected) if selected is not None else None
 	parsed_rows = []
+	source_rows = {}  # //// Neoffice — see hold_incomplete_products
 	for number, row in enumerate(data_rows, 2):
 		if missing or (only is not None and number not in only):
 			continue
@@ -222,6 +224,8 @@ def parse_and_validate(
 			parsed["source_cells"] = pad_row(row, len(headers))
 			parsed["missing_collection"] = not checker.has_collection(parsed["collection"])
 		parsed_rows.append(parsed)
+		source_rows[number] = pad_row(row, len(headers))  # //// Neoffice
+	hold_incomplete_products(parsed_rows, source_rows)  # //// Neoffice
 	return {
 		"headers": headers,
 		"mapping": mapping,
@@ -316,7 +320,7 @@ class RowChecker:
 			or self.check_required(row, parsed)
 			or self.check_title(parsed)
 			or self.check_stock(parsed)
-			or self.check_cost(parsed)  # //// Neoffice
+			or self.check_cost(row, parsed)  # //// Neoffice
 		)
 		# The original price is settled before the per-color check, so two sizes compare what is
 		# actually written; a warning is given only when no row error follows it.
@@ -341,6 +345,9 @@ class RowChecker:
 			if parsed[field] is None:
 				parsed[field] = 0
 				issue = issue or error(_('{0} "{1}" is not a number.').format(label, raw))
+			# //// Neoffice — what the database cannot hold is the row's error, not a raw SQL error in the run.
+			elif parsed[field] >= AMOUNT_LIMIT:
+				issue = issue or error(_('{0} "{1}" is too high.').format(label, raw))
 		return issue
 
 	def check_required(self, row, parsed):
@@ -362,7 +369,7 @@ class RowChecker:
 		if parsed["stock"] % 1 and self.whole_number_stock:
 			return error(_("Stock must be a whole number."))
 
-	def check_cost(self, parsed):
+	def check_cost(self, row, parsed):  # //// Neoffice — the row, to quote the cost as typed
 		"""//// Neoffice — added: stock comes in at what it cost. The file is the only place a new product's cost can
 		come from, so a row with stock and no cost is asked for it, never given the selling price."""
 		if parsed["cost"] < 0:
@@ -371,6 +378,9 @@ class RowChecker:
 			return error(
 				_("Cost price is missing. Stock needs what one costs: add it, or leave the stock empty.")
 			)
+		# //// Neoffice — the stock is booked at stock times cost, which the database must hold too.
+		if parsed["stock"] * parsed["cost"] >= AMOUNT_LIMIT:
+			return error(_('{0} "{1}" is too high.').format(_("Cost price"), self.text(row, "cost")))
 
 	def check_title(self, parsed):
 		"""The titles catalog.create_product refuses, caught here so Review never calls a row Ready
@@ -477,6 +487,23 @@ def read_amount(raw):
 
 def get_prices(row):
 	return (row["sale_price"], row["compare_at_price"])
+
+
+def hold_incomplete_products(parsed_rows, source_rows):
+	"""//// Neoffice — added: a product comes in with all its rows or not at all. Upstream wrote the good rows of a
+	product beside a refused one, so the product was sold without that size, and the corrected file was then refused
+	because its title was taken."""
+	refused = {}
+	for row in parsed_rows:
+		if is_error(row) and row["title"]:
+			refused.setdefault(row["title"].casefold(), row["row"])
+	for row in parsed_rows:
+		number = refused.get(row["title"].casefold())
+		if number and not is_error(row):
+			row["issue"] = error(_("Fix row {0} first: a product is added with all its rows.").format(number))
+			# What the corrections list and its download read on every refused row.
+			row["source_cells"] = source_rows[row["row"]]
+			row["missing_collection"] = False
 
 
 def group_valid_rows(parsed_rows):

@@ -29856,3 +29856,13 @@ msgstr "Retourné"
 msgctxt "An order"
 msgid "Unfulfilled"
 msgstr "À expédier"
+
+#: commera/api/admin/import_rows.py commera/catalog/products.py
+#, python-brace-format
+msgid "{0} \"{1}\" is too high."
+msgstr "{0} « {1} » dépasse ce qui est possible."
+
+#: commera/api/admin/import_rows.py
+#, python-brace-format
+msgid "Fix row {0} first: a product is added with all its rows."
+msgstr "Corrigez d'abord la ligne {0} : le produit est ajouté avec toutes ses lignes."

@@ -35,6 +35,7 @@ function confirmActivate(theme) {
       ? __('Shoppers see {0} straight away. {1} moves to the theme library and keeps all its changes.', [theme.theme_name, previous])
       : __('Shoppers see {0} straight away.', [theme.theme_name]),
     confirmLabel: __('Switch Theme'),
+    cancelLabel: __('Cancel'), //// Neoffice — frappe-ui's own default is an English word it never translates.
     onConfirm: async () => {
       activatingName.value = theme.name
       try {
@@ -53,6 +54,7 @@ function confirmRemove(theme) {
     message: __('The theme and its pages in Frappe Builder are deleted for good. Shoppers do not see it: it is not live.'),
     theme: 'red',
     confirmLabel: __('Delete'),
+    cancelLabel: __('Cancel'), //// Neoffice — see confirmActivate
     onConfirm: async () => {
       if (await remove(theme.name)) toast.success(__('{0} deleted', [theme.theme_name]))
     },

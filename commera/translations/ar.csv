@@ -6114,3 +6114,5 @@ Revert,تراجع,Put back what was there
 Optional,اختياري,A field
 Returned,مُرجع,A parcel
 Unfulfilled,لم يُجهَّز,An order
+"{0} ""{1}"" is too high.",{0} «{1}» أكبر من الحد المسموح به.,
+Fix row {0} first: a product is added with all its rows.,صحّح الصف {0} أولاً: يُضاف المنتج مع جميع صفوفه.,

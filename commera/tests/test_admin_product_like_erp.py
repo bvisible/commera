@@ -191,6 +191,21 @@ class TestTheItemIsTheErps(ProductLikeErpTestCase):
 				self.add(title=title, opening_stock=4, warehouse=self.warehouse, price=12, buying_price=cost)
 			self.assertFalse(frappe.db.exists("Item", title))
 
+	def test_an_amount_the_database_cannot_hold_is_refused_in_words(self):
+		title = f"Like Erp {frappe.generate_hash(length=6).upper()}"
+		stocked = {"opening_stock": 4, "warehouse": self.warehouse, "price": 12, "buying_price": 7}
+
+		for amounts in (
+			{"buying_price": "1e30"},
+			{"price": 1e30},
+			{"opening_stock": 1e30},
+			{"opening_stock": 10000, "buying_price": 100000000},
+		):
+			with self.subTest(amounts=amounts):
+				with self.assertRaisesRegex(frappe.ValidationError, "is too high"):
+					self.add(title=title, **{**stocked, **amounts})
+				self.assertFalse(frappe.db.exists("Item", title))
+
 	def test_a_product_with_options_carries_only_the_chosen_attributes(self):
 		item_code = self.add(options=[{"attribute": "Color", "values": ["Black", "White"]}], price=20)
 

@@ -196,6 +196,40 @@ class TestRunImportAsMerchant(RunImportTestCase):
 		)
 		self.assertFalse(frappe.db.exists("Item", {"item_name": self.title}))
 
+	def test_a_product_with_a_refused_row_waits_for_all_its_rows(self):
+		"""//// Neoffice — added: size S came in alone, and the corrected file was refused as already in the store."""
+		other = f"{self.title} Other"
+		file_url = self.make_import_file(
+			[
+				"Product Title,Collection,Size,Price",
+				f"{self.title},{self.collection},S,99",
+				f"{self.title},{self.collection},M,0",
+				f"{other},{self.collection},S,99",
+			]
+		)
+		create_user("csv-merchant@example.com", COMMERA_ADMIN)
+		frappe.set_user("csv-merchant@example.com")
+		self.addCleanup(frappe.set_user, "Administrator")
+
+		result = run_import(file_url)
+
+		self.assertEqual([product["title"] for product in result["created"]], [other])
+		self.assertEqual(
+			[(refused["row"], refused["message"]) for refused in result["row_errors"]],
+			[
+				(2, "Fix row 3 first: a product is added with all its rows."),
+				(3, "Enter a price above zero."),
+			],
+		)
+		self.assertEqual(result["counts"]["products"], 1)
+
+		retry = {"cells": {"3": {"sale_price": "99"}}, "only": [2, 3]}
+		created = run_import(file_url, repairs=retry)["created"]
+
+		self.assertEqual([product["title"] for product in created], [self.title])
+		(items,) = get_size_items_by_color(created[0]["item_template"]).values()
+		self.assertEqual(len(items), 2)
+
 	def test_a_refused_product_names_the_reason(self):
 		file_url = self.make_import_file()
 
@@ -502,6 +536,34 @@ class TestImportPrices(RunImportTestCase):
 		self.assertEqual(get_stock_issue("12", cost="0")["text"], missing)
 		self.assertEqual(get_stock_issue("12", cost="-3")["text"], "Cost price cannot be below zero.")
 		self.assertIsNone(get_stock_issue("0", cost=""))
+
+	def test_an_amount_the_database_cannot_hold_is_refused_at_review(self):
+		"""//// Neoffice — added: 1e30 was Ready at review, then the run showed the database's own error."""
+
+		def get_issue(price=99, original="", stock=3, cost=40):
+			file_url = self.make_import_file(
+				[
+					"Product Title,Collection,Price,Original price,Stock,Cost price",
+					f"{self.title},{self.collection},{price},{original},{stock},{cost}",
+				]
+			)
+			return parse_and_validate(file_url)["rows"][0]["issue"]
+
+		for label, amounts in (
+			("Price", {"price": "1e30"}),
+			("Original price", {"original": "1e30"}),
+			("Stock", {"stock": "1e30"}),
+			("Cost price", {"cost": "1e30"}),
+		):
+			with self.subTest(label=label):
+				self.assertEqual(
+					get_issue(**amounts), {"level": "error", "text": f'{label} "1e30" is too high.'}
+				)
+		# Each amount fits, and the stock they make does not.
+		self.assertEqual(
+			get_issue(stock=10000, cost=100000000)["text"], 'Cost price "100000000" is too high.'
+		)
+		self.assertIsNone(get_issue(stock=9999, cost=100000000))
 
 	def test_the_write_path_refuses_a_price_at_or_below_zero(self):
 		"""The dry run is not the only guard: a group that reaches the writer unpriced is refused."""

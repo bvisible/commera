@@ -6,6 +6,8 @@ import frappe
 
 # Ceiling for any IN (...) list this app sends to MariaDB/Postgres.
 IN_CLAUSE_CHUNK_SIZE = 1000
+# //// Neoffice — a Currency or Float column is decimal(21,9): from here on, an amount fails in SQL.
+AMOUNT_LIMIT = 10**12
 # Unicode 17 and 18 signs, newer than the Currency records. public/fonts/currency-signs draws them.
 CURRENCY_SIGNS = {"SAR": "\u20c1", "AED": "\u20c3"}
 # Plain-text labels that replace a Currency record's symbol on the storefront only.

@@ -150,6 +150,7 @@ What the merges of 2026-12-18 and 2026-12-20 decided on purpose, and what the ne
 | `e2e/lib/fixtures.ts` | present | `ABSENT_ON_THIS_BENCH` | the CI bench has neither nora nor neoffice_theme, which every server has |
 | `e2e/lib/storefront.ts` | present | `name: 'Log in'` | the shop wears the site's header, whose sign-in is a button |
 | `e2e/screens/navigation-footer.spec.ts` | present | `test\.describe\.skip\(` | the menu screens are retired for the site editor |
+| `commera/api/admin/import_rows.py` | present | `^\thold_incomplete_products\(` | A product of an imported file comes in with all its rows or not at all: upstream writes the good rows beside a refused one, and the corrected file is then refused because the title is taken. |
 
 ### Build artifacts — mark the SOURCE, never the artifact
 

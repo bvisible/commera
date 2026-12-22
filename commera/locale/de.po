@@ -30093,3 +30093,13 @@ msgstr "Wählen Sie, wie ein Lieferantenkauf erfolgt: eine Lieferantenbestellung
 #: commera/api/admin/stock_sources.py
 msgid "This list of holidays does not exist."
 msgstr "Diese Feiertagsliste existiert nicht."
+
+#: commera/api/admin/import_rows.py commera/catalog/products.py
+#, python-brace-format
+msgid "{0} \"{1}\" is too high."
+msgstr "{0} „{1}“ ist zu hoch."
+
+#: commera/api/admin/import_rows.py
+#, python-brace-format
+msgid "Fix row {0} first: a product is added with all its rows."
+msgstr "Korrigieren Sie zuerst Zeile {0}: Ein Produkt wird mit allen seinen Zeilen hinzugefügt."
