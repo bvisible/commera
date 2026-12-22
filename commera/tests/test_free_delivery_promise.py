@@ -244,7 +244,7 @@ class TestThePagePromisesWhatThisBuyerIsOffered(FreeOptionCase):
 				],
 			}
 		).insert(ignore_permissions=True)
-		with patch.object(free_delivery, "get_effective_template", return_value=sales.name):
+		with patch.object(free_delivery, "get_shown_template", return_value=sales.name):
 			self.assertEqual(free_delivery.get_tax_rate(self.item, company), 8.1)
 			reduced = frappe.get_doc(
 				{

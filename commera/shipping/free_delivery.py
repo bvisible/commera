@@ -17,7 +17,7 @@ from commera.shipping.coverage import get_store_shipping_rule, ships_to
 from commera.shipping.pricing import get_enabled_services
 from commera.shipping.rule_price import CONSTRAINTS
 from commera.taxes import get_store_tax_context
-from commera.taxes.service import SALES_TEMPLATE, get_effective_template
+from commera.taxes.service import SALES_TEMPLATE, get_shown_template
 from commera.utils import get_store_company
 
 NOTHING = {"free_delivery_above": None, "free_delivery_shortfall": 0}
@@ -139,9 +139,7 @@ def get_buyer() -> frappe._dict:
 
 def get_tax_rate(item_code: str, company: str) -> float | None:
 	"""The percentage inside this item's price; None when the shop's tax cannot be told without an address."""
-	template = get_effective_template(company) or frappe.db.get_value(
-		SALES_TEMPLATE, {"company": company, "is_default": 1, "disabled": 0}
-	)
+	template = get_shown_template(company)
 	if not template:
 		return None
 	own_rates = get_own_rates(item_code, company)
