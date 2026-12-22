@@ -22,7 +22,7 @@ STAND_INS = {
 		True,
 		False,
 		[
-			("source", "Select", "YouTube\nVimeo\nUpload"),
+			("source", "Select", "YouTube\nVimeo\nHosted file"),
 			("url", "Data", None),
 			("file", "Attach", None),
 			("title", "Data", None),

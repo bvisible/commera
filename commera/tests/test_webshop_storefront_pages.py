@@ -14,6 +14,7 @@ from commera.webshop_catalog.fields import install_fields
 
 def render_section(product, blocks=(), **settings):
 	shown = {"thumbnail_position": "bottom", "show_quantity": 1, "show_rating": 1, "show_wishlist": 1}
+	shown["show_brand"] = 1
 	section = frappe._dict(
 		id="main_product",
 		blocks=list(blocks),
@@ -23,7 +24,7 @@ def render_section(product, blocks=(), **settings):
 	context = {
 		"product": product,
 		"section": section,
-		"theme": frappe._dict(card_image_fit="Fit", show_vendor=1),
+		"theme": frappe._dict(card_image_fit="Fit", show_vendor=0),
 		"breadcrumb_links": [],
 		"in_wishlist": False,
 		"commera": sdk,

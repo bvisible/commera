@@ -3,11 +3,13 @@
 # The shop follows the Website Item: a product is made, published and withdrawn as its Website Item is
 # published, changed or taken off. Commera's own pages are a working copy.
 
+from pathlib import Path
 from unittest.mock import patch
 
 import frappe
 
 from commera import old_addresses, webshop_migration  # //// Neoffice
+from commera.sdk import catalog
 
 # //// Neoffice — our M1-M5 test lives in test_webshop_catalog_migration.py (upstream owns test_webshop_migration.py).
 from commera.tests.test_webshop_catalog_migration import MigrationCase
@@ -386,6 +388,24 @@ class TestTheRichContentFollowsTheWebsiteItem(FollowCase):
 		)
 
 		self.assertEqual(self.get_blocks(), [("Tab", "Care", "<p>Rinse</p>"), ("Tab", "Size", "<p>Wide</p>")])
+
+	def test_a_film_uploaded_in_the_old_catalogue_plays_on_the_page(self):
+		film = frappe.get_doc(doctype="File", file_name="unboxing.mp4", content=b"a film").insert()
+		self.addCleanup(Path(film.get_full_path()).unlink, missing_ok=True)
+
+		self.edit(
+			videos=[
+				{"source": "Hosted file", "file": film.file_url, "title": "Unboxing"},
+				{"source": "YouTube", "url": "https://youtu.be/a1", "title": "On the web"},
+			]
+		)
+
+		frappe.clear_document_cache("Item", self.plain)
+		page = catalog.get_product(self.get_pages(self.plain)[0].route)
+		self.assertEqual(
+			[(video["title"], video["url"], video["is_file"]) for video in page["content"]["videos"]],
+			[("Unboxing", film.file_url, True), ("On the web", "https://youtu.be/a1", False)],
+		)
 
 	def test_a_tab_taken_off_the_website_item_goes(self):
 		self.edit(tabs=[{"label": "Size", "content": "<p>Wide</p>"}])

@@ -29408,6 +29408,10 @@ msgid "Announce the last pieces from"
 msgstr "Annoncer les dernières pièces à partir de"
 
 #: commera/themes/commera_standard/sections/main_product.json:1
+msgid "Show the brand"
+msgstr "Afficher la marque"
+
+#: commera/themes/commera_standard/sections/main_product.json:1
 msgid "Show the reference"
 msgstr "Afficher la référence"
 

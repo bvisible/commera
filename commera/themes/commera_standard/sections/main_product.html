@@ -50,7 +50,8 @@
 		<div class="lg:sticky lg:top-[calc(var(--header-height)+1.5rem)] lg:self-start">
 			{# //// Neoffice — the sizes, the spaces and the order of the lines are the validated page's; a phone opens on the title. #}
 			{{ breadcrumbs(breadcrumb_links, "mb-[18px] text-[13px] leading-normal text-ink-gray-6 max-md:hidden [&>span[aria-hidden]]:mx-[7px] [&>span[aria-hidden]]:text-ink-gray-5") }}
-			{% if theme.show_vendor and product.vendor %}
+			{# //// Neoffice — the brand has its own setting here: upstream's (theme.show_vendor) says « on cards » and is off. #}
+			{% if section.settings.show_brand and product.vendor %}
 			<p class="{{ detailed }} mb-1 text-[12px] leading-normal uppercase tracking-[.06em] text-ink-gray-6 md:mb-1.5"><bdi>{{ product.vendor }}</bdi></p>
 			{% endif %}
 			{# //// Neoffice — the chosen size's condition when it is not new, over the title; a product with none keeps upstream's page. #}

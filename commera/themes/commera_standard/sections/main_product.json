@@ -30,6 +30,7 @@
 			"default": "in_stock"
 		},
 		{ "id": "low_stock", "type": "number", "label": "Announce the last pieces from", "default": 3 },
+		{ "id": "show_brand", "type": "checkbox", "label": "Show the brand", "default": true },
 		{ "id": "show_reference", "type": "checkbox", "label": "Show the reference", "default": true },
 		{ "id": "show_barcode", "type": "checkbox", "label": "Show the barcode (EAN)", "default": true },
 		{

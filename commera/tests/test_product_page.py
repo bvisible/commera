@@ -252,6 +252,12 @@ class TestPageHtml(PageCase):
 		with patch(f"{PRODUCT_PAGE}.get_product_threshold", return_value=100.0):
 			return render_section(product or self.get_product(), **settings)
 
+	def test_the_brand_has_a_setting_of_its_own_whatever_the_cards_show(self):
+		product = self.get_product(vendor="Atelier Exemple")
+
+		self.assertIn("<bdi>Atelier Exemple</bdi>", self.render(product, show_brand=1))
+		self.assertNotIn("<bdi>Atelier Exemple</bdi>", self.render(product, show_brand=0))
+
 	def test_the_page_says_the_reference_the_stock_and_the_promises_before_its_script_runs(self):
 		frappe.db.set_single_value("Commera Settings", "return_period", 30)
 		frappe.db.set_single_value("Commera Settings", "custom_delivery_delay", "2 to 4 working days")
@@ -391,7 +397,7 @@ class TestTheme(UnitTestCase):
 
 		settings = get_section({**schema, "type": "main_product"}, saved, {"settings_doctype": None}, False)
 
-		for setting in (*product_page.REFERENCE_SETTINGS.values(), "show_free_delivery"):
+		for setting in (*product_page.REFERENCE_SETTINGS.values(), "show_brand", "show_free_delivery"):
 			self.assertTrue(settings.settings[setting])
 		self.assertEqual(settings.settings["stock_display"], "in_stock")
 		self.assertEqual(settings.settings["low_stock"], product_page.LOW_STOCK)

@@ -1320,7 +1320,7 @@ def add_blocks(journal: dict, product: str, row: dict) -> int:
 	children = row["children"]
 	wanted = []
 	for video in children["videos"]:
-		link = video.url if video.get("source") != "Upload" else video.get("file")
+		link = video.get("file") if video.get("source") == "Hosted file" else video.url
 		wanted.append(("Video", video.title, link, video.get("poster"), None))
 	if row.get("neoffice_video_url"):
 		wanted.append(("Video", None, row["neoffice_video_url"], None, None))
