@@ -373,6 +373,20 @@ class TestUsedUnitHtml(UsedUnitCase):
 		self.assertIn("See the same one, new, at", html)
 		self.assertRegex(html, r'x-ref="add_button" x-show="!closed" style="display: none"')
 
+	def test_nothing_is_promised_for_a_unit_that_is_gone(self):
+		trust = {"delivery_delay": "2 to 4 working days", "return_days": 30}
+
+		def render():
+			return render_section({**catalog.get_product(self.second.route), "trust": trust}, **SETTINGS)
+
+		self.assertIn("Delivery in 2 to 4 working days", render())
+		self.sell()
+		html = render()
+
+		self.assertIn(">Sold</span>", html)
+		self.assertNotIn("Delivery in", html)
+		self.assertNotIn("Returns within", html)
+
 	def test_the_new_product_says_from_which_price_it_exists_second_hand(self):
 		html = self.render(self.variant)
 

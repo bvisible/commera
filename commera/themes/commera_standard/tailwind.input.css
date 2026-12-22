@@ -365,6 +365,22 @@
 	padding-top: var(--section-gap);
 }
 
+/* //// Neoffice — the picture of a product page and the text beside it. The picture grows with the height of the screen up to
+the room the text leaves: a width decided by its height came out of proportion on a tall screen. --rail: its thumbnails. */
+@utility product-columns {
+	--between: 2.5rem;
+	--picture: max(400px, 44.4vh);
+	@media (width >= 64rem) {
+		column-gap: var(--between);
+		grid-template-columns:
+			min(var(--picture) + var(--rail), max(400px + var(--rail), 100% - 32rem - var(--between)))
+			minmax(0, 32rem);
+	}
+	@media (width >= 80rem) {
+		--between: 82px;
+	}
+}
+
 @utility media {
 	background-color: var(--surface-gray-2);
 	outline: 1px solid var(--outline-alpha-gray-1);

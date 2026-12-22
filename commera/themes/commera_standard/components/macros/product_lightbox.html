@@ -10,7 +10,7 @@
 <div x-cloak x-show="zoomed" x-trap.inert.noscroll="zoomed" {{ scrim() }} @keydown="steer_zoom($event, {{ count }})" @resize.window.debounce.100ms="zoomed && move_photo(0, 0)" class="fixed inset-0 z-60 overflow-hidden bg-surface-gray-2" role="dialog" aria-modal="true" aria-label="{{ _('Photos of {0}').format(product.title) | e }}">
 	<div x-ref="stage" x-show="image < {{ photo_count }}" @pointerdown="grab_photo($event)" @pointermove="drag_photo($event)" @pointerup="drop_photo($event, {{ count }})" @pointercancel="drop_photo($event, {{ count }})" @wheel.prevent="roll_photo($event)" :class="zoom.scale > 1 ? (grabbed ? 'cursor-grabbing' : 'cursor-grab') : 'cursor-zoom-in'" class="absolute inset-0 touch-none select-none">
 		{# The base size leaves room for the bar on both sides: 124 px, and nothing on a phone. #}
-		<img x-ref="zoom_photo" :src="zoom_source" :alt="photos[image]?.alt" :style="zoom_style" @load="move_photo(0, 0)" draggable="false" class="absolute inset-0 m-auto size-full object-contain transition-transform duration-200 ease-out will-change-transform motion-reduce:transition-none md:h-[calc(100%-248px)]">
+		<img x-ref="zoom_photo" :src="zoom_source" :alt="photos[image]?.alt" :class="photos[image]?.on_white && 'mix-blend-multiply'" :style="zoom_style" @load="move_photo(0, 0)" draggable="false" class="absolute inset-0 m-auto size-full object-contain transition-transform duration-200 ease-out will-change-transform motion-reduce:transition-none md:h-[calc(100%-248px)]">
 	</div>
 	{% for video in page.videos %}
 	{% set index = photo_count + loop.index0 %}

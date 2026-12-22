@@ -68,10 +68,12 @@
 
 {# Free delivery, the delay, the returns, then what the merchant adds: trust items and blocks of the section. #}
 {% macro promises(product, page, blocks, class) %}
+{# Nothing is delivered or returned once every unit of the page is sold. #}
+{% set gone = page.sizes and page.sizes.values() | selectattr("sold") | list | length == page.sizes | length %}
 {% set all_used = page.used and page.used | length == page.sizes | length %}
 {% set trust = product.trust or {} %}
 {% set own = blocks | selectattr("type", "equalto", "promise") | list %}
-{% if (page.free_delivery_from and not all_used) or trust or own %}
+{% if not gone and ((page.free_delivery_from and not all_used) or trust or own) %}
 <ul class="flex flex-col gap-2.5 text-[14px] leading-normal text-ink-gray-7 {{ class }}">
 	{% if page.free_delivery_from and not all_used %}{{ promise("truck", _("Free delivery from {0}").format(commera.format.money_html(page.free_delivery_from, product.currency)), strong=true) }}{% endif %}
 	{# A used unit says it in one line, with the truck: the sum for a free delivery is a promise of the new products. #}

@@ -2,11 +2,11 @@
 {# The pictures and films of a product page. `page` is describe_product_page() (webshop_catalog/product_page.py). #}
 {% from "components/macros/icons.html" import icon %}
 
-{# One picture in several widths: a phone never loads the large ones. #}
+{# One picture in several widths: a phone never loads the large ones. One taken on white takes the grey of its frame. #}
 {% macro photo(picture, class, first=false) %}
 <picture class="contents">
 	{% if picture.phone %}<source media="(max-width: 47.99rem)" srcset="{{ picture.phone | e }}" sizes="calc(100vw - 2rem)">{% endif %}
-	<img src="{{ picture.fallback | e }}"{% if picture.desktop %} srcset="{{ picture.desktop | e }}" sizes="(max-width: 63.99rem) 24rem, max(25rem, 44.4vh)"{% endif %} alt="{{ picture.alt | e }}" loading="{{ 'eager' if first else 'lazy' }}"{% if first %} fetchpriority="high"{% endif %} decoding="async" data-fade onload="this.classList.add('is-loaded')" onerror="this.classList.add('is-loaded', 'is-broken')" class="{{ class }}">
+	<img src="{{ picture.fallback | e }}"{% if picture.desktop %} srcset="{{ picture.desktop | e }}" sizes="(max-width: 63.99rem) 24rem, min(35rem, max(25rem, 44.4vh))"{% endif %} alt="{{ picture.alt | e }}" loading="{{ 'eager' if first else 'lazy' }}"{% if first %} fetchpriority="high"{% endif %} decoding="async" data-fade onload="this.classList.add('is-loaded')" onerror="this.classList.add('is-loaded', 'is-broken')" class="{{ class }}{{ ' mix-blend-multiply' if picture.on_white }}">
 </picture>
 {% endmacro %}
 
@@ -40,7 +40,7 @@
 {% macro thumbnails(page, fit, size) %}
 {% set photo_count = page.photos | length %}
 {% for picture in page.photos %}
-<button type="button" @click="image = {{ loop.index0 }}" :aria-current="image === {{ loop.index0 }}" class="relative shrink-0 overflow-visible bg-surface-gray-2 aria-[current=true]:shadow-[0_0_0_2px_var(--surface-base),0_0_0_3.5px_var(--ink-gray-9)] {{ size }}" aria-label="{{ _('Photo {0}').format(loop.index) }}"><img src="{{ picture.thumbnail | e }}" alt="" loading="lazy" decoding="async" class="size-full rounded-[inherit] {{ fit }}"></button>
+<button type="button" @click="image = {{ loop.index0 }}" :aria-current="image === {{ loop.index0 }}" class="relative shrink-0 overflow-visible bg-surface-gray-2 aria-[current=true]:shadow-[0_0_0_2px_var(--surface-base),0_0_0_3.5px_var(--ink-gray-9)] {{ size }}" aria-label="{{ _('Photo {0}').format(loop.index) }}"><img src="{{ picture.thumbnail | e }}" alt="" loading="lazy" decoding="async" class="size-full rounded-[inherit] {{ fit }}{{ ' mix-blend-multiply' if picture.on_white }}"></button>
 {% endfor %}
 {% for video in page.videos %}
 {% set index = photo_count + loop.index0 %}
@@ -61,10 +61,10 @@
 {% macro gallery(product, page, fit, beside=true, phone_height=none) %}
 {% set photo_count = page.photos | length %}
 {% set count = photo_count + page.videos | length %}
-{% set frame = (phone_height ~ " max-md:object-contain" if phone_height else "aspect-[358/436]") ~ " w-full rounded-2xl md:aspect-[3/4] lg:h-[max(533px,59.2vh)] lg:w-auto" %}
-{# As tall as the picture, never as the column beside it: the counter and the thumbnails sit on its lower edge. #}
+{% set frame = (phone_height ~ " max-md:object-contain" if phone_height else "aspect-[358/436]") ~ " w-full rounded-2xl md:aspect-[3/4]" %}
+{# The columns of the page (product-columns) give the picture its width, its proportions its height. As tall as the picture, never as the column beside it: the counter and the thumbnails sit on its lower edge. #}
 <div class="self-start md:max-lg:w-full md:max-lg:max-w-96{{ ' lg:flex lg:flex-row-reverse lg:items-stretch lg:gap-3.5' if beside and count > 1 }}">
-	<div class="group/gallery relative">
+	<div class="group/gallery relative lg:min-w-0 lg:flex-1">
 		<div x-ref="gallery" @scroll.debounce.60ms="sync_image_with_scroll()" class="flex snap-x snap-mandatory overflow-x-auto rounded-2xl [scrollbar-width:none] md:grid md:overflow-hidden md:[&>*]:col-start-1 md:[&>*]:row-start-1 [&::-webkit-scrollbar]:hidden">
 			{% for picture in page.photos %}
 			<div @click="open_zoom({{ loop.index0 }})" :class="image === {{ loop.index0 }} ? 'md:opacity-100' : 'md:pointer-events-none md:opacity-0'" :aria-hidden="image !== {{ loop.index0 }}" class="media w-full shrink-0 cursor-zoom-in snap-center snap-always overflow-hidden rounded-2xl md:transition-opacity md:duration-300 md:ease-out{{ ' md:opacity-0' if not loop.first }}">{{ photo(picture, frame ~ " " ~ fit ~ " lg:object-contain lg:object-center", first=loop.first) }}</div>

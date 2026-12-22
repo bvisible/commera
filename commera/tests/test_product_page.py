@@ -306,6 +306,26 @@ class TestPageHtml(PageCase):
 		self.assertNotIn('role="dialog"', without)
 		self.assertNotIn("Enlarge the photo", without)
 
+	def test_a_photo_shown_whole_takes_the_whole_frame(self):
+		html = self.render(self.get_product(images=["/files/zz-front.jpg", "/files/zz-back.jpg"]))
+		photos = [tag for tag in re.findall(r"<img[^>]*>", html) if "zz-" in tag]
+
+		self.assertGreaterEqual(len(photos), 4)  # the two large ones and their thumbnails
+		for photo in photos:
+			self.assertIn("object-contain", photo)
+			self.assertNotRegex(photo, r"[ \"]p[xytb]?-")
+
+	def test_only_a_photo_taken_on_white_takes_the_grey_of_its_frame(self):
+		front, room = "/files/zz-front.jpg", "/files/zz-room.jpg"
+		with patch(f"{PRODUCT_PAGE}.has_white_ground", side_effect=lambda path: path == front):
+			html = self.render(self.get_product(images=[front, room]))
+
+		photos = [tag for tag in re.findall(r"<img[^>]*>", html) if "zz-" in tag]
+		blended = {tag for tag in photos if "mix-blend-multiply" in tag}
+
+		self.assertTrue(blended)
+		self.assertEqual(blended, {tag for tag in photos if "zz-front" in tag})
+
 	def test_the_price_a_shop_hides_is_nowhere_on_the_page(self):
 		product = self.get_product(prices_hidden=True, price=None)
 		for variant in product["variants"]:

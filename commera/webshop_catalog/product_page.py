@@ -17,6 +17,7 @@ from commera.shipping.free_delivery import get_product_threshold
 from commera.shop_themes.doctype.shop_theme.shop_theme import get_render_theme_context
 from commera.shop_themes.sections import get_page_layout
 from commera.webshop_catalog import restock
+from commera.webshop_catalog.photo_ground import has_white_ground
 from commera.webshop_catalog.product_bundle import describe_bundles
 from commera.webshop_catalog.quantities import get_measured_units, get_reader_locale, write_quantity
 from commera.webshop_catalog.used_units import (
@@ -141,6 +142,7 @@ def get_photos(product) -> list[dict]:
 			"desktop": get_srcset(path, DESKTOP_WIDTHS),
 			"fallback": formats.image_url(path, PHONE_WIDTHS[-1]),
 			"full": formats.image_url(path, FULL_SCREEN_WIDTH),
+			"on_white": has_white_ground(path),
 		}
 		for index, path in enumerate(product.get("images") or [])
 	]

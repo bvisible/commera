@@ -19,7 +19,8 @@
 {% set variant = product.variants | selectattr("id", "equalto", product.selected_variant_id) | first or product.variants | first %}
 {# None where the market does not sell the product. #}
 {% set shown_price = variant.price if variant else product.price %}
-{% set fit = "object-contain p-[6%]" if theme.card_image_fit == "Fit" else "object-cover object-top" %}
+{# //// Neoffice — upstream insets a whole photo by 6 %: on this page it takes its frame, as on the design; the cards keep their margin. #}
+{% set fit = "object-contain" if theme.card_image_fit == "Fit" else "object-cover object-top" %}
 {% set thumbnails_beside = section.settings.thumbnail_position != "bottom" %}
 {# //// Neoffice — the shop's gift card: its amount is chosen on this page (commera_loyalty). #}
 {% set gift = get_gift_card_offer() %}
@@ -31,7 +32,7 @@
 {% set page_data = {"sizes": page.sizes, "sources": page.sources, "photos": page.photos} %}
 {% set content = product.content or {} %}
 {# //// Neoffice — a bundle and a used unit show what they are made of under their price (product_parts.html): a phone leaves it the room. #}
-{% set phone_height = "h-[228px]" if page.bundles else "h-[236px]" if page.used else none %}
+{% set phone_height = "max-md:h-[228px]" if page.bundles else "max-md:h-[236px]" if page.used else none %}
 {% set detailed = "max-md:hidden" if phone_height else "" %}
 {% set sold = page.used.values() | selectattr("sold") | list | length > 0 %}
 {% set unique = page.used.values() | selectattr("unique") | list | length > 0 %}
@@ -42,7 +43,7 @@
 {% set for_sale = not (product.price_on_request or product.prices_hidden or product.quote_mode or product.sign_in_to_order) %}
 {# //// Neoffice — `product_page` (scripts/product_page.js) adds the gallery's films, the full screen view and the stock line to upstream's form. #}
 <section x-data='product_page(product_form({{ payload | tojson }}), {{ page_data | tojson }})' class="pt-3 md:pt-7">
-	<div class="section-x grid grid-cols-1 gap-4 md:gap-10 *:min-w-0 lg:grid-cols-[auto_minmax(0,32rem)] lg:justify-center lg:gap-10 xl:gap-[82px]">
+	<div class="section-x grid max-lg:grid-cols-1 max-md:gap-4 md:max-lg:gap-10 *:min-w-0 product-columns {{ '[--rail:78px]' if thumbnails_beside and page.photos | length + page.videos | length > 1 else '[--rail:0px]' }} lg:justify-center">
 		{# //// Neoffice — upstream's rail, its thumbnails and its arrows, with films and the way to the full screen view. #}
 		{{ gallery(product, page, fit, thumbnails_beside, phone_height) }}
 
