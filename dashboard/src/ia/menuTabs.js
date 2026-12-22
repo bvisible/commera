@@ -23,9 +23,11 @@ export function menuItems(tabs, more, { admin = true } = {}) {
 
 /**
  * Installs the object the chrome reads. `items` returns the rows (menuItems), `activeKey` the key of the page in front,
- * `go(to)` opens a page of the shop, `save(place)` keeps the reader's choice on their account.
+ * `go(to)` opens a page of the shop, `save(place)` keeps the reader's choice on their account. The rows are known from the
+ * boot on: an account that has none installs nothing, and the entry is a plain link, with no caret over an empty list.
  */
 export function installShopTabs(win, { items, activeKey, go, save }) {
+  if (!items().length) return { publish: () => {} }
   const say = (type) => win.dispatchEvent(new win.CustomEvent(type))
   const boot = () => win.frappe?.boot || {}
   const autoOn = () => Boolean(boot().neo_tabs_auto)

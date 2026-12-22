@@ -67,6 +67,14 @@ test("an account of the plugins alone gets its pages and none of the shop's tabs
   assert.deepEqual(menuItems(TABS, [], { admin: false }), [])
 })
 
+test('an account with no page to list gets no caret: the menu finds no tabs to unfold', () => {
+  const { win, events } = page({ neo_tabs_auto: 1 })
+  const api = installShopTabs(win, { items: () => [], activeKey: () => null, go: () => {}, save: () => {} })
+  assert.equal(win.neoffice_tabs, undefined)
+  api.publish()
+  assert.deepEqual(events, [])
+})
+
 test('the entry of the shop has its tabs, lit on the page in front, and the other entries have none', async () => {
   const { tabs } = install()
   const list = await tabs.of(SHOP_ENTRY)
