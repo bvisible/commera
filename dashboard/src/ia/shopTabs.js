@@ -3,6 +3,7 @@
 // tabs. A page that is a tab gets the head from AppPageHeader; a detail page (an order, a product) keeps its back arrow.
 import { b2bEnabled, bootValue } from '../data/boot'
 import { __ } from '../data/translation'
+import { activeNavTarget, sections } from './nav'
 
 // `routes`: the route names the tab stays lit for, so a detail page under a tab does not leave the head unlit.
 const TABS = [
@@ -32,7 +33,21 @@ export function shopTabs() {
   return TABS.filter((tab) => !tab.visible || tab.visible()).map((tab) => ({ ...tab, label: tab.label() }))
 }
 
-// The tab a route belongs to, or null for a page that is not one of the shop's tabs (Options, Themes, Translations…).
-export function shopTabOf(routeName) {
-  return TABS.find((tab) => tab.routes.includes(routeName))?.id ?? null
+// Every destination of the navigation that has no tab of its own (reports, options, theme, translations, automations,
+// quotes while B2B is off, a plugin's pages): the « More » tab. Read from the navigation, never restated, so a page added
+// there is found here by itself.
+export function moreItems() {
+  const tabbed = new Set(shopTabs().map((tab) => tab.to))
+  return sections
+    .flatMap((section) => section.items)
+    .flatMap((item) => item.children ?? [item])
+    .filter((item) => item.to && !tabbed.has(item.to))
+}
+
+// The tab a page belongs to: its own, « more » for a page listed there, else null.
+export function shopTabOf(routeName, path) {
+  const own = TABS.find((tab) => tab.routes.includes(routeName) && (!tab.visible || tab.visible()))
+  if (own) return own.id
+  const target = path ? activeNavTarget(path) : null
+  return target && moreItems().some((item) => item.to === target) ? 'more' : null
 }

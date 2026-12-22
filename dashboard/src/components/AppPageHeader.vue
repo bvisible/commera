@@ -16,7 +16,12 @@ const props = defineProps({
 //// tab's own row (slot `row`). A detail page, with its back arrow, and a phone, with its bottom bar, keep upstream's single row.
 const route = useRoute()
 const isMobile = useIsMobile()
-const wearsShopHead = computed(() => !props.backTo && !props.breadcrumbs && !isMobile.value && shopTabOf(route.name) !== null)
+// A page listed under « More » (a report) wears it too, breadcrumbs or not: the tab itself names it, and the head is its way back.
+const wearsShopHead = computed(() => {
+  if (props.backTo || isMobile.value) return false
+  const tab = shopTabOf(route.name, route.path)
+  return tab === 'more' || (tab !== null && !props.breadcrumbs)
+})
 </script>
 
 <template>
