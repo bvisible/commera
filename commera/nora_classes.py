@@ -201,12 +201,12 @@ CLASSES = {
 	"api_orders.create_refund_payment_entry": "C",
 	"catalog.delete_product": "C",
 	"fulfilment.record_payment": "C",
+	# //// Neoffice — who may pay by what, at what surcharge and on which terms changes what every buyer pays: Nora prepares it, the click is the merchant's.
+	"payments.save_payment_method_rules": "C",
 	"returns.return_items": "C",
 	# X: Nora never does it and never names it: secrets, payment and shipping integrations, a plugin's commands, a webhook's secret.
 	"payments.get_payment_integrations": "X",
 	"payments.save_payment_integration": "X",
-	# //// Neoffice — who may pay by what, at what surcharge and on which terms is money policy: the merchant sets it, Nora does not.
-	"payments.save_payment_method_rules": "X",
 	"payments.test_payment_integration": "X",
 	"plugins.run_command": "X",
 	"plugins.run_record_action": "X",

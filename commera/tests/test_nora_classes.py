@@ -63,7 +63,7 @@ class TestNoraClasses(unittest.TestCase):
 		self.assertEqual(nora_classes.classify("fulfilment.record_payment"), "C")
 		self.assertIsNone(nora_classes.classify("catalog.archive_everything"))
 
-	def test_the_five_methods_that_move_money_or_goods_wait_for_the_merchant(self):
+	def test_the_six_methods_that_move_money_or_goods_wait_for_the_merchant(self):
 		self.assertEqual(
 			sorted(key for key, cls in nora_classes.CLASSES.items() if cls == "C"),
 			[
@@ -71,6 +71,7 @@ class TestNoraClasses(unittest.TestCase):
 				"api_orders.create_refund_payment_entry",
 				"catalog.delete_product",
 				"fulfilment.record_payment",
+				"payments.save_payment_method_rules",  # //// Neoffice — the rules of a payment method change what a buyer pays
 				"returns.return_items",
 			],
 		)

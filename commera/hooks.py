@@ -458,6 +458,12 @@ doc_events = {
 	"Payment Intent": {
 		"on_update": "commera.commera_swiss_payments.bridge.on_payment_intent_update",
 	},
+	# //// Neoffice — the shops a payment method, a delivery option, a product listing or a cart names are kept as text:
+	# a renamed shop is followed, and a shop a method or an option names cannot be deleted (commera/shop_names.py).
+	"Website Profile": {
+		"after_rename": "commera.shop_names.follow_the_rename",
+		"on_trash": "commera.shop_names.refuse_while_cited",
+	},
 	"Quotation": {
 		"before_validate": "commera.discounts.pricing.remove_code_discounts",
 		"validate": [

@@ -30689,3 +30689,6 @@ msgstr ""
 
 msgid "Installment Plan"
 msgstr ""
+
+msgid "The shop {0} is named by {1}. Take it out of there first: a method or an option that names no shop is offered in every shop."
+msgstr ""

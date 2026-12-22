@@ -29124,3 +29124,6 @@ msgstr "Il carrello non attende più il suo promemoria."
 #: commera/automation/quest_flows.py
 msgid "An order was placed."
 msgstr "È stato effettuato un ordine."
+
+msgid "The shop {0} is named by {1}. Take it out of there first: a method or an option that names no shop is offered in every shop."
+msgstr "Il negozio online {0} è citato da {1}. Lo rimuova prima da lì: un metodo di pagamento o un'opzione di consegna che non cita alcun negozio viene proposto in ogni negozio."
