@@ -7,6 +7,7 @@ from unittest.mock import patch
 import frappe
 from frappe.tests import UnitTestCase
 
+from commera.sdk.lines import get_cart_options
 from commera.shipping import cart_delivery, free_delivery
 from commera.shop_themes.doctype.shop_theme.shop_theme import build_theme_context, render_theme_context
 from commera.tests.test_free_delivery_promise import FreeOptionCase, net_total_rule
@@ -15,6 +16,15 @@ from commera.webshop_catalog import product_page
 FREE_AT_100 = {"free_delivery_above": 100, "free_delivery_shortfall": 13}
 REACHED = {"free_delivery_above": 100, "free_delivery_shortfall": 0}
 NEVER = {"free_delivery_above": None, "free_delivery_shortfall": 0}
+
+
+class TestTheNameOfALine(UnitTestCase):
+	def test_an_article_with_no_size_says_nothing_under_its_title(self):
+		plain = frappe._dict(title="Mug", attribute_value="Standard", size="One Size")
+		self.assertEqual(get_cart_options(plain), "")
+
+		self.assertEqual(get_cart_options(frappe._dict(plain, attribute_value="Red 7")), "Red 7")
+		self.assertEqual(get_cart_options(frappe._dict(plain, size="ZZ 1")), "ZZ 1")
 
 
 class TestTheLowestPrice(UnitTestCase):
@@ -33,8 +43,12 @@ class TestTheLowestPrice(UnitTestCase):
 
 	def test_a_pickup_at_no_cost_does_not_hide_what_a_delivery_costs_below_the_sum(self):
 		self.assertEqual(self.read(FREE_AT_100, [0, 9]), 9)
-		self.assertEqual(self.read(NEVER, [0, 9]), 0)
 		self.assertEqual(self.read(FREE_AT_100, [0]), 0)
+
+	def test_a_pickup_at_no_cost_is_not_announced_as_a_free_delivery(self):
+		"""No rule says it is a pickup: beside a paid option, only the checkout tells which one the buyer takes."""
+		self.assertIsNone(self.read(NEVER, [0, 9]))
+		self.assertEqual(self.read(NEVER, [0, 0]), 0)
 
 	def test_a_price_only_the_checkout_can_tell_is_not_guessed(self):
 		self.assertEqual(self.read(FREE_AT_100, None), None)
@@ -75,6 +89,14 @@ class TestThePricesOfferedToACart(UnitTestCase):
 		ruled = {"name": "Ruled", "provider": "Carrier", "custom_shipping_rule": "ZZ", "backup_charge": 1}
 
 		self.assertEqual(self.read([ruled], rules=[frappe._dict(price=9)]), [9])
+
+	def test_the_price_of_a_rule_is_the_sum_the_erp_books_its_vat_included(self):
+		rows = [{"tax_amount": 9}, {"tax_amount": 0.729}]
+		with (
+			patch.object(cart_delivery, "get_rule_amount", return_value=9),
+			patch.object(cart_delivery, "build_rows", return_value=rows),
+		):
+			self.assertEqual(cart_delivery.price_rule(None, None), 9.73)
 
 	def test_the_stores_rule_prices_the_option_it_names(self):
 		own = {"name": "Express", "provider": "Own", "backup_charge": 12}
@@ -126,7 +148,7 @@ class TestTheCartOfARealRule(FreeOptionCase):
 	def test_a_rule_the_erp_cannot_compute_is_left_out_without_a_word_to_the_buyer(self):
 		self.make_free_option(100)
 		shown = len(frappe.local.message_log)
-		with patch.object(cart_delivery, "get_rule_amount", side_effect=frappe.ValidationError):
+		with patch.object(cart_delivery, "get_rule_amount", side_effect=lambda rule, doc: frappe.throw("No")):
 			self.assertEqual(cart_delivery.get_prices(self.make_cart(87)), [])
 		self.assertEqual(len(frappe.local.message_log), shown)
 

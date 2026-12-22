@@ -168,8 +168,7 @@ def get_units_for_sale(item_codes: list[str], prices_hidden: bool) -> list[dict]
 	if not units:
 		return []
 	codes = [unit["code"] for unit in units]
-	sold, states, points = get_sold_items(codes), read_units(codes), read_points(codes)
-	units = [unit for unit in units if unit["code"] not in sold]
+	states, points = read_units(codes), read_points(codes)
 	for unit in units:
 		state = states[unit["code"]]
 		said = get_points(state, points.get(unit["code"]) or [])

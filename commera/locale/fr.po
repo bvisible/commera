@@ -29871,3 +29871,24 @@ msgstr "Corrigez d'abord la ligne {0} : le produit est ajouté avec toutes ses 
 #, python-brace-format
 msgid "Phone: {0}"
 msgstr "Téléphone : {0}"
+
+#: commera/templates/emails/commera_back_in_stock.html
+#, python-brace-format
+msgctxt "A product available again"
+msgid "{0} is back."
+msgstr "{0} est de nouveau disponible."
+
+#: commera/themes/commera_standard/components/cart_contents.html
+msgctxt "Quantity"
+msgid "Less"
+msgstr "Diminuer la quantité"
+
+#: commera/themes/commera_standard/components/cart_contents.html
+msgctxt "Quantity"
+msgid "More"
+msgstr "Augmenter la quantité"
+
+#: commera/themes/commera_standard/components/macros/cart_delivery.html
+msgctxt "Cart line"
+msgid "Delivery"
+msgstr "Livraison"

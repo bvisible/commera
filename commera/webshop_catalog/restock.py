@@ -4,6 +4,7 @@
 ERPNext already knows both delays: the open purchase orders say when pieces arrive, the item how long its supplier takes."""
 
 import datetime
+from urllib.parse import urlencode
 
 import frappe
 from babel.dates import format_date, format_skeleton
@@ -117,6 +118,11 @@ def get_shops(item_code: str) -> dict[str, str]:
 	"""{user: shop}: the shop each one asked in."""
 	filters = {"item": item_code, "notified": 0}
 	return dict(frappe.get_all(SUBSCRIPTION, filters=filters, fields=["user", "shop"], as_list=True))
+
+
+def get_path(route: str, sizes: list[str], item_code: str) -> str:
+	"""The page of the e-mail, open on the size that is back when it has several."""
+	return f"/products/{route}" + (f"?{urlencode({'variant': item_code})}" if len(sizes) > 1 else "")
 
 
 def get_product_for(product: dict, user: str, stamp: str | None) -> dict:

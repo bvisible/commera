@@ -23,7 +23,7 @@
 {# The lowest price of a delivery: nothing for a cart that has none, the checkout's word where only it can tell. #}
 {% macro delivery_row() -%}
 <div x-show="$store.cart.cart?.delivery_from !== undefined" class="flex justify-between gap-3">
-	<span class="min-w-0 text-ink-gray-6 [overflow-wrap:anywhere]">{{ _("Delivery") }}</span>
+	<span class="min-w-0 text-ink-gray-6 [overflow-wrap:anywhere]">{{ _("Delivery", context="Cart line") }}</span>
 	<span x-show="$store.cart.cart?.delivery_from" class="tabular shrink-0 whitespace-nowrap" data-template="{{ _('from {0}', context='Delivery price') | e }}"><span x-text="$el.parentElement.dataset.template.split('{0}')[0]"></span><span x-html="$store.cart.money($store.cart.cart?.delivery_from)"></span><span x-text="$el.parentElement.dataset.template.split('{0}')[1]"></span></span>
 	<span x-show="$store.cart.cart?.delivery_from === 0" class="shrink-0 font-medium text-surface-green-8">{{ _("Free", context="Delivery") }}</span>
 	<span x-show="$store.cart.cart?.delivery_from === null" class="text-end">{{ _("Calculated at checkout") }}</span>

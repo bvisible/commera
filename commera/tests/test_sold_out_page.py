@@ -250,6 +250,26 @@ class TestSoldOutHtml(SoldOutCase):
 		self.assertNotIn("Tomorrow", self.render(silent, price_request_note="Tomorrow"))
 
 
+class TestTheLinkOfTheEmail(UnitTestCase):
+	def test_it_opens_on_the_size_that_is_back(self):
+		self.assertEqual(restock.get_path("carafe", ["A-1", "A 2"], "A 2"), "/products/carafe?variant=A+2")
+		self.assertEqual(restock.get_path("mug", ["MUG"], "MUG"), "/products/mug")
+
+	def test_the_line_a_mailbox_shows_first_does_not_take_the_words_of_a_returned_article(self):
+		words = {
+			"{0} is back.": "{0} was returned.",
+			"{0} is back.:A product available again": "{0} is available again.",
+		}
+		product = frappe._dict(item_name="Mug")
+		with patch("frappe.translate.get_all_translations", return_value=words):
+			mail = frappe.render_template(
+				"commera/templates/emails/commera_back_in_stock.html",
+				{"product": product, "language": "en", "brand": frappe._dict(), "product_url": "/mug"},
+			)
+
+		self.assertIn("Mug is available again.", mail)
+
+
 class TestTheEmail(SoldOutCase):
 	def setUp(self):
 		super().setUp()
@@ -315,7 +335,8 @@ class TestTheEmail(SoldOutCase):
 			jobs.notify_users_if_item_in_stock(self.first)
 
 		self.assertTrue(self.sent[0].product_url.startswith("https://second.test/"))
-		self.assertTrue(self.sent[0].product_url.endswith(f"/products/{self.variant.route}"))
+		path = f"/products/{self.variant.route}?variant={self.first}"
+		self.assertTrue(self.sent[0].product_url.endswith(path), self.sent[0].product_url)
 
 	def test_who_pays_another_price_does_not_read_the_public_one(self):
 		self.ask()

@@ -35,10 +35,13 @@ def get_lowest_price(doc, free_delivery: dict) -> float | None:
 	if promised and not free_delivery["free_delivery_shortfall"]:
 		return 0
 	prices = get_prices(doc)
-	if promised and prices:
-		# A pickup at no cost is not the delivery whose missing sum the cart announces.
-		prices = [price for price in prices if price] or prices
-	return min(prices, default=None) if prices else None
+	if not prices:
+		return None
+	# No rule says it is a pickup: beside a paid option, one at no cost is never called a free delivery.
+	paid = [price for price in prices if price]
+	if paid and len(paid) < len(prices) and not promised:
+		return None
+	return min(paid or prices)
 
 
 def get_prices(doc) -> list[float] | None:

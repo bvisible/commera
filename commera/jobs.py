@@ -102,6 +102,13 @@ def notify_users_if_item_in_stock(item_code):
 		return
 	shops = restock.get_shops(item_code)  # //// Neoffice — the shop each one asked in
 
+	# //// Neoffice — the link opens on the size that is back, not on the page's first one.
+	path = restock.get_path(
+		style_attribute_variant.route,
+		[size.item_code for size in style_attribute_variant.sizes],
+		item_code,
+	)
+
 	context = get_back_in_stock_context(item_code, style_attribute_variant)
 	subscribers = {
 		user.name: user
@@ -128,9 +135,7 @@ def notify_users_if_item_in_stock(item_code):
 					# //// Neoffice — the public price only to who pays it, and a link to the shop they asked in.
 					"product": restock.get_product_for(context["product"], user, shops.get(user)),
 					"first_name": subscriber.first_name,
-					"product_url": shop.get_url(
-						f"/{language.code.lower()}/products/{style_attribute_variant.route}", shops.get(user)
-					),
+					"product_url": shop.get_url(f"/{language.code.lower()}{path}", shops.get(user)),
 				},
 				language=subscriber.language,
 				now=True,

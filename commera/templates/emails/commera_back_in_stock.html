@@ -1,6 +1,7 @@
-{#- //// Neoffice — commera_macros.html is upstream's emails/macros.html: that bare name won another app's import. -#}
+{#- //// Neoffice — commera_macros.html is upstream's emails/macros.html: that bare name won another app's import.
+  The context below: without it the line took the French of a returned article in another app. -#}
 {%- import "commera/templates/emails/commera_macros.html" as email -%}
-{%- call email.layout(_("{0} is back.").format(product.item_name), language, lookbook=True) -%}
+{%- call email.layout(_("{0} is back.", context="A product available again").format(product.item_name), language, lookbook=True) -%}
 {{ email.header(brand, lookbook=True) }}
 {{ email.eyebrow(_("Back in stock")) }}
 {{ email.heading(_("Good news, {0}. It's back.").format(first_name) if first_name else _("Good news. It's back."), lookbook=True) }}

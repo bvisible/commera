@@ -27,7 +27,7 @@
 			</div>
 			<div class="mt-6">
 				{% if is_guest %}
-				<button type="button" @click="$dispatch('open-auth', { redirect: window.location.pathname })" class="button-secondary max-sm:w-full">{{ _("Sign in to write a review") }}</button>
+				<button type="button" @click="$dispatch('open-auth', { redirect: window.location.pathname })" class="button-secondary leading-tight max-sm:w-full max-sm:whitespace-normal">{{ _("Sign in to write a review") }}</button>
 				{% else %}
 				<button type="button" x-show="!writing && !sent" @click="open_form()" class="button-secondary max-sm:w-full"><span x-show="!my_review">{{ _("Write a review") }}</span><span x-cloak x-show="my_review">{{ _("Edit your review") }}</span></button>
 				<p x-cloak x-show="!writing && (sent || (my_review && !my_review.is_published))" class="mt-3 text-base text-ink-gray-7" role="status">{{ _("Thanks! Your review is waiting for approval.") }}</p>

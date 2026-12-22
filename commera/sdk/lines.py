@@ -21,7 +21,9 @@ def get_cart_options(product: frappe._dict) -> str:
 	option = get_option_color(product.attribute_value)
 	if option and names_option(product.title, option):
 		option = None
-	return " · ".join(part for part in (option, translate_term(product.size)) if part)
+	# //// Neoffice — an article sold in one size only carried the word "One Size" under its title, in English: nothing.
+	size = translate_term(product.size) if product.size != DEFAULT_SIZE_VALUE else None
+	return " · ".join(part for part in (option, size) if part)
 
 
 class LineProducts:

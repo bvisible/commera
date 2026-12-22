@@ -193,9 +193,10 @@
 			<div class="{{ 'mt-[18px]' if unique else 'mt-3' }} flex flex-wrap gap-2 max-md:hidden">
 				{% if section.settings.show_quantity %}
 				<div{% if unique or closes %} x-show="!size?.unique && !closed"{% if shown_size.unique or is_closed %} style="display: none"{% endif %}{% endif %} class="flex h-12 w-[118px] items-center justify-between rounded-lg border border-outline-gray-3">
-					<button type="button" @click="qty = Math.max(qty - 1, 1)" :disabled="qty <= 1" class="grid size-11 place-items-center rounded-lg text-ink-gray-8 disabled:text-ink-gray-4" aria-label="{{ _('Less') }}">{{ icon("minus", "size-4") }}</button>
+					{# //// Neoffice — both words say what they count: bare, a screen reader said the sense of another app. #}
+					<button type="button" @click="qty = Math.max(qty - 1, 1)" :disabled="qty <= 1" class="grid size-11 place-items-center rounded-lg text-ink-gray-8 disabled:text-ink-gray-4" aria-label="{{ _('Less', context='Quantity') }}">{{ icon("minus", "size-4") }}</button>
 					<span class="tabular w-6 text-center text-md" x-text="qty">1</span>
-					<button type="button" @click="add_one()" class="grid size-11 place-items-center rounded-lg text-ink-gray-8" aria-label="{{ _('More') }}">{{ icon("plus", "size-4") }}</button>
+					<button type="button" @click="add_one()" class="grid size-11 place-items-center rounded-lg text-ink-gray-8" aria-label="{{ _('More', context='Quantity') }}">{{ icon("plus", "size-4") }}</button>
 				</div>
 				{% endif %}
 				{# //// Neoffice — sold, or waited for: these take the place of the button. #}

@@ -43,9 +43,10 @@
 					<div x-show="line.available !== false" class="flex items-center">
 					{# //// Neoffice — the quantity is 36 px high, as on the board. #}
 					<div class="flex h-9 w-[100px] items-center justify-between rounded-lg border border-outline-gray-3">
-						<button type="button" @click="$store.cart.set_quantity(line, line.qty - 1)" :disabled="$store.cart.busy" class="grid h-9 w-[34px] place-items-center rounded-lg text-ink-gray-9 disabled:text-ink-gray-4" aria-label="{{ _('Less') }}">{{ icon("minus", "size-3.5") }}</button>
+						{# //// Neoffice — both words say what they count: bare, a screen reader said the sense of another app. #}
+						<button type="button" @click="$store.cart.set_quantity(line, line.qty - 1)" :disabled="$store.cart.busy" class="grid h-9 w-[34px] place-items-center rounded-lg text-ink-gray-9 disabled:text-ink-gray-4" aria-label="{{ _('Less', context='Quantity') }}">{{ icon("minus", "size-3.5") }}</button>
 						<span class="tabular min-w-0 text-center text-[15px] leading-none" x-text="line.qty"></span>
-						<button type="button" @click="$store.cart.add_one(line)" :disabled="$store.cart.busy" class="grid h-9 w-[34px] place-items-center rounded-lg text-ink-gray-9 disabled:text-ink-gray-4" aria-label="{{ _('More') }}">{{ icon("plus", "size-3.5") }}</button>
+						<button type="button" @click="$store.cart.add_one(line)" :disabled="$store.cart.busy" class="grid h-9 w-[34px] place-items-center rounded-lg text-ink-gray-9 disabled:text-ink-gray-4" aria-label="{{ _('More', context='Quantity') }}">{{ icon("plus", "size-3.5") }}</button>
 					</div>
 					{{ spinner("$store.cart.busy === 'quantity:' + line.line_id", "size-4 text-ink-gray-6") }}
 					</div>

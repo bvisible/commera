@@ -3,6 +3,7 @@
 # A used unit is one of a kind: its page tells its state, its defects and its guarantee, leads to the other units and
 # to the new one; once sold it leaves every list, and its page stays to say so.
 
+import copy
 from unittest.mock import patch
 
 import frappe
@@ -13,6 +14,7 @@ from commera import merchant_feed, sitemap
 from commera.catalog.recommendations import get_recommended_products
 from commera.loyalty.recommendations import keep_offered
 from commera.sdk import catalog
+from commera.search.sqlite_product_search import SqliteProductSearch
 from commera.shop_themes.sections import get_section_products
 from commera.tests.test_occasions import PRODUCT, OccasionCase
 from commera.tests.test_webshop_storefront_pages import render_section
@@ -192,6 +194,8 @@ class TestTheWayToTheOthers(UsedUnitCase):
 		self.assertEqual((unit["new"]["price"], unit["new"]["available"]), (149, True))
 
 	def test_a_unit_nobody_can_buy_is_not_proposed(self):
+		install_fields("backorder")
+		frappe.db.set_single_value("Commera Settings", "custom_allow_items_not_in_stock", 1)
 		sold, _page = self.make_another_unit("Good", 69)
 		_hidden, page = self.make_another_unit("Fair", 49)
 		self.sell(sold)
@@ -222,6 +226,8 @@ class TestTheWayToTheOthers(UsedUnitCase):
 		self.refresh()
 
 		self.assertIsNone(self.describe_unit()["new"])
+		with patch("commera.guest_gates.hides_prices", return_value=True):
+			self.assertIsNone(self.describe_unit()["new"])
 
 
 class TestASoldUnitLeavesTheLists(UsedUnitCase):
@@ -273,6 +279,25 @@ class TestASoldUnitLeavesTheLists(UsedUnitCase):
 		picked = frappe._dict(source="hand_picked", products=[unit])
 		self.assertEqual(get_section_products(picked, 8), [])
 
+	def test_the_full_text_search_does_not_find_it_any_more(self):
+		scoped = copy.deepcopy(SqliteProductSearch.INDEXABLE_DOCTYPES)
+		scoped[PRODUCT]["filters"] = {"name": ("in", [self.second.name, self.variant.name])}
+		scoped["Commera Collection"]["filters"] = {"name": ("in", ["-"])}
+		own = {"INDEX_NAME": "test_sold_units.db", "INDEXABLE_DOCTYPES": scoped}
+		with patch.multiple(SqliteProductSearch, **own):
+			SqliteProductSearch().drop_index()
+			self.addCleanup(self.drop_own_index, own)
+			SqliteProductSearch().build_index()
+			search = {"search": self.second.display_name}
+			self.assertIn(self.second.name, SqliteProductSearch().search_products(search))
+			self.sell()
+
+			self.assertNotIn(self.second.name, SqliteProductSearch().search_products(search))
+
+	def drop_own_index(self, own):
+		with patch.multiple(SqliteProductSearch, **own):
+			SqliteProductSearch().drop_index()
+
 	def test_neither_the_sitemap_nor_the_feed_announces_it(self):
 		self.sell()
 
@@ -299,6 +324,16 @@ class TestASoldUnitLeavesTheLists(UsedUnitCase):
 
 		self.assertEqual((size["stock"]["text"], size["sold"]), ("Sold", True))
 		self.assertEqual(unit["new"]["price"], 149)
+
+	def test_nobody_is_promised_an_email_for_its_return(self):
+		self.sell()
+		self.put_in_stock(self.model, 0)
+
+		with patch("commera.webshop_catalog.restock.is_offered", return_value=True):
+			new, used = self.describe(self.variant, show_notify=1), self.describe(show_notify=1)
+
+		self.assertTrue(new["sizes"][self.model]["notify"])
+		self.assertFalse(used["sizes"][self.unit].get("notify"))
 
 	def test_it_cannot_be_ordered_again_where_the_shop_sells_beyond_its_stock(self):
 		install_fields("backorder")

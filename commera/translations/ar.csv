@@ -6117,3 +6117,7 @@ Unfulfilled,لم يُجهَّز,An order
 "{0} ""{1}"" is too high.",{0} «{1}» أكبر من الحد المسموح به.,
 Fix row {0} first: a product is added with all its rows.,صحّح الصف {0} أولاً: يُضاف المنتج مع جميع صفوفه.,
 Phone: {0},الهاتف: {0}
+{0} is back.,{0} متوفر مجددًا.,A product available again
+Less,تقليل الكمية,Quantity
+More,زيادة الكمية,Quantity
+Delivery,التوصيل,Cart line
