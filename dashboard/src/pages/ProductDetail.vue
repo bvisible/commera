@@ -561,7 +561,8 @@ const loadFailure = computed(() =>
               />
             </div>
             <div class="neo-record__side">
-              <ProductShops ref="shopsCard" :key="product.id" :item="product.id" :saving="saving" />
+              <!-- //// Neoffice — the shops that sell it (design board 04). -->
+              <ProductShops ref="shopsCard" :key="product.id" :item="product.id" :saving="saving" :published="isLive" />
               <ProductOrganization :draft="draft" />
               <ProductTax :draft="draft" :product="product" />
               <ProductSummaryPanel

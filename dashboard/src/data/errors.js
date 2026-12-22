@@ -10,7 +10,8 @@ export function errorMessage(error, fallback = __('Something went wrong')) {
     .trim()
   // An unexpected server failure arrives as "ConnectionError (Traceback)": the class name of a crash,
   // which tells a shop owner nothing. The fallback says it plainly; the traceback stays in the logs.
-  if (!message || /\(Traceback\)\s*$/.test(message)) return fallback
+  //// Neoffice — it also arrives as the bare name (« DataError », a text longer than its column).
+  if (!message || /\(Traceback\)\s*$/.test(message) || /^\w*(Error|Exception)$/.test(message)) return fallback
   return message
 }
 

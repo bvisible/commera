@@ -1,10 +1,11 @@
 <!-- //// Neoffice — added file (no upstream equivalent).
      Give or change a customer's API access (design board 09). Nothing is written before the button; leaving with a change asks. -->
 <script setup>
-import { computed, reactive } from 'vue'
+import { computed, reactive, ref, watch } from 'vue'
 import { Button, Select, Skeleton, TabButtons, TextInput, toast } from 'frappe-ui'
 import NeoDrawer from '../neo/NeoDrawer.vue'
 import { useAdminAction, useAdminRead } from '../../data/api'
+import { errorMessage } from '../../data/errors'
 import { count } from '../../data/format'
 import { __ } from '../../data/translation'
 import { askConfirm } from '../../utils/confirmDialog'
@@ -20,8 +21,8 @@ const open = defineModel('open', { type: Boolean, required: true })
 
 const options = useAdminRead('partner_api.get_partner_access_options', { quiet: true })
 const isNew = props.access.status !== 'Active'
-const give = useAdminAction('partner_api.give_partner_access')
-const change = useAdminAction('partner_api.save_partner_access_limits')
+const give = useAdminAction('partner_api.give_partner_access', { quiet: true })
+const change = useAdminAction('partner_api.save_partner_access_limits', { quiet: true })
 
 // A customer with no access yet starts with what only reads; sending orders is ticked by the merchant.
 const has = (key, fallback) => (props.access.status ? Boolean(props.access[key]) : fallback)
@@ -41,6 +42,24 @@ const initial = {
 const form = reactive({ ...initial, stock_warehouses: [...initial.stock_warehouses] })
 const isDirty = computed(() => JSON.stringify(form) !== JSON.stringify(initial))
 const isSaving = computed(() => give.loading || change.loading)
+
+// The bounds of the server (commera_partner_access.py), said under the field before the call.
+const LIMITS = [
+  ['calls_per_minute', __('Calls per minute'), 600],
+  ['calls_per_day', __('Calls per day'), 1000000],
+]
+const limitErrors = computed(() => {
+  const errors = {}
+  for (const [key, label, top] of LIMITS) {
+    const value = form[key]
+    if (!Number.isInteger(value) || value < 1 || value > top) errors[key] = __('{0}: a whole number between 1 and {1}.', [label, count(top)])
+  }
+  if (!Object.keys(errors).length && form.calls_per_day < form.calls_per_minute) errors.calls_per_day = __('At least as many as per minute.')
+  return errors
+})
+const isValid = computed(() => !Object.keys(limitErrors.value).length)
+const refusal = ref('')
+watch(form, () => (refusal.value = ''))
 
 const shopOptions = computed(() => (options.data?.shops ?? []).map((name) => ({ label: name, value: name })))
 const shop = computed({
@@ -95,7 +114,8 @@ async function cancel() {
 }
 
 async function submit() {
-  if (isSaving.value) return
+  refusal.value = ''
+  if (isSaving.value || !isValid.value) return
   const values = {
     ...form,
     customer: props.customerId,
@@ -109,8 +129,9 @@ async function submit() {
       toast.success(isNew ? __('Access given') : __('Saved'))
       open.value = false
     }
-  } catch {
-    // useAdminAction has already said why; what was typed stays.
+  } catch (error) {
+    // Said beside the button, where it stays until something is changed; what was typed stays too.
+    refusal.value = errorMessage(error)
   }
 }
 </script>
@@ -122,7 +143,7 @@ async function submit() {
     :title="isNew ? __('Give access to your catalogue') : __('Change access')"
     :before-close="beforeClose"
   >
-    <form id="partner-access" @submit.prevent="submit">
+    <form id="partner-access" novalidate @submit.prevent="submit">
       <!-- Its place is kept while the shops are read: what is under it does not move under the pointer. -->
       <template v-if="shopOptions.length || (!options.data && !options.error)">
         <p class="neo-eyebrow neo-section !mt-0">{{ __('Their shop') }}</p>
@@ -196,13 +217,17 @@ async function submit() {
 
       <p class="neo-eyebrow neo-section">{{ __('Limits') }}</p>
       <div class="grid grid-cols-[repeat(2,minmax(0,200px))] gap-3">
-        <label class="neo-help block">
-          {{ __('Calls per minute') }}
-          <TextInput v-model.number="form.calls_per_minute" class="mt-1 w-full" type="number" min="1" />
-        </label>
-        <label class="neo-help block">
-          {{ __('Calls per day') }}
-          <TextInput v-model.number="form.calls_per_day" class="mt-1 w-full" type="number" min="1" />
+        <label v-for="[key, label, top] in LIMITS" :key="key" class="neo-help block">
+          {{ label }}
+          <TextInput
+            v-model.number="form[key]"
+            class="mt-1 w-full"
+            type="number"
+            min="1"
+            :max="top"
+            :aria-invalid="Boolean(limitErrors[key])"
+          />
+          <span v-if="limitErrors[key]" class="neo-error" role="alert">{{ limitErrors[key] }}</span>
         </label>
       </div>
     </form>
@@ -221,7 +246,8 @@ async function submit() {
         <span>{{ keyNote }}</span>
       </p>
       <div class="mt-auto flex flex-col gap-2 pt-4">
-        <p v-if="isNew && rightsCount" class="m-0 flex items-center gap-1 text-sm-semibold text-ink-green-7">
+        <p v-if="refusal" class="neo-error m-0" role="alert">{{ refusal }}</p>
+        <p v-else-if="isNew && rightsCount && isValid" class="m-0 flex items-center gap-1 text-sm-semibold text-ink-green-7">
           <span class="lucide-check size-3.5" aria-hidden="true" />{{ __('Ready') }}
         </p>
         <Button
@@ -231,7 +257,7 @@ async function submit() {
           type="submit"
           form="partner-access"
           :loading="isSaving"
-          :disabled="!isNew && !isDirty"
+          :disabled="!isValid || (!isNew && !isDirty)"
           :label="isNew ? __('Give access') : __('Save')"
         >
           <template #suffix><kbd class="neo-key">↵</kbd></template>

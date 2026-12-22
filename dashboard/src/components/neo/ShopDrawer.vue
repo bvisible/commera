@@ -402,7 +402,7 @@ const rows = computed(() => [
         </label>
         <label v-if="detail.maintenance.on && !isOffline" class="neo-help block">
           {{ __('What visitors read meanwhile') }}
-          <TextInput v-model="typed.message" class="mt-1 w-full" @change="saveMessage" />
+          <TextInput v-model="typed.message" class="mt-1 w-full" :maxlength="500" @change="saveMessage" />
         </label>
         <p v-if="errors.state" class="neo-error" role="alert">{{ errors.state }}</p>
       </template>

@@ -25,6 +25,8 @@ LISTING = shops.LISTING
 PAGE_SHOP = "neo_website_profile"
 STATES = ("online", "offline", "maintenance")
 MESSAGE_MAX = 500
+# The width of the record's name.
+TITLE_MAX = 140
 FIELDS = ("title", "domain", "audience", "groups", "new_account_group", "price_list", "hide_prices")
 FIELDS += ("catalogue", "home_page", "languages")
 # The name servers systemd-resolved asks: asked itself, it answers from the server's own hosts file.
@@ -106,8 +108,10 @@ def count_products(name: str | None = None, only_listed: int = 0) -> int:
 	from frappe.query_builder import DocType
 	from pypika.terms import ExistsCriterion, ValueWrapper
 
-	page = DocType(PAGE)
-	query = frappe.qb.from_(page).select(page.item_style).distinct().where(page.is_published == 1)
+	page, item = DocType(PAGE), DocType("Item")
+	# As the products list counts them: archiving a product leaves its pages published.
+	query = frappe.qb.from_(page).join(item).on(item.name == page.item_style).select(page.item_style)
+	query = query.distinct().where((page.is_published == 1) & (item.disabled == 0))
 	if name and frappe.db.exists("DocType", LISTING):
 		listing = DocType(LISTING)
 		rows = (
@@ -298,6 +302,8 @@ def clean_title(title: str, shop: str | None = None) -> str:
 	title = strip_html(cstr(title)).strip()
 	if not title:
 		frappe.throw(_("Give the shop a name."))
+	if len(title) > TITLE_MAX:
+		frappe.throw(_("The name is too long: {0} characters at most.").format(TITLE_MAX))
 	taken = frappe.db.exists(PROFILE, title)
 	if taken and taken != shop:
 		frappe.throw(_("A shop already has this name."))

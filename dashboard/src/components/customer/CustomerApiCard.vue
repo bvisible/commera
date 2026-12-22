@@ -164,7 +164,7 @@ async function saved() {
             <dt>{{ __('Key') }}</dt>
             <dd>
               <strong v-if="access.key_id" class="font-mono">{{ access.key_id }}…</strong>
-              <strong v-else>{{ __('Not made yet') }}</strong>
+              <strong v-else>{{ __('None: they make it in their account.') }}</strong>
               <span v-if="access.key_created_on">{{ __('made on {0}', [longDate(access.key_created_on)]) }}</span>
             </dd>
           </div>

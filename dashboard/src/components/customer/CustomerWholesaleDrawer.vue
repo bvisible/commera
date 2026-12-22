@@ -1,10 +1,11 @@
 <!-- //// Neoffice — added file (no upstream equivalent).
      The customer's group and price list, and the access itself when they have none. Nothing is written before the button. -->
 <script setup>
-import { computed, reactive, ref } from 'vue'
+import { computed, reactive, ref, watch } from 'vue'
 import { Button, Select, toast } from 'frappe-ui'
 import NeoDrawer from '../neo/NeoDrawer.vue'
 import { useAdminAction } from '../../data/api'
+import { errorMessage } from '../../data/errors'
 import { __ } from '../../data/translation'
 import { askConfirm } from '../../utils/confirmDialog'
 
@@ -25,9 +26,11 @@ const initial = { group: props.customer.customer_group ?? '', price_list: props.
 const form = reactive({ ...initial })
 const isDirty = computed(() => form.group !== initial.group || form.price_list !== initial.price_list)
 
-const saveGroup = useAdminAction('customers.save_customer_group')
-const saveAccess = useAdminAction('b2b.save_customer_b2b')
+const saveGroup = useAdminAction('customers.save_customer_group', { quiet: true })
+const saveAccess = useAdminAction('b2b.save_customer_b2b', { quiet: true })
 const isSaving = ref(false)
+const refusal = ref('')
+watch(form, () => (refusal.value = ''))
 
 // A customer may sit on a folder of groups, which is not offered again: it stays shown as it is.
 const groups = computed(() => {
@@ -60,6 +63,7 @@ async function cancel() {
 
 async function submit() {
   if (isSaving.value) return
+  refusal.value = ''
   isSaving.value = true
   const regrouped = form.group !== initial.group
   try {
@@ -70,8 +74,9 @@ async function submit() {
       toast.success(isNew ? __('Wholesale access given') : __('Saved'))
       open.value = false
     }
-  } catch {
-    // useAdminAction has already said why; what was chosen stays.
+  } catch (error) {
+    // Said beside the button, where it stays until something is changed; what was chosen stays too.
+    refusal.value = errorMessage(error)
   } finally {
     isSaving.value = false
   }
@@ -109,6 +114,7 @@ async function submit() {
         </div>
       </dl>
       <div class="mt-auto flex flex-col gap-2 pt-4">
+        <p v-if="refusal" class="neo-error m-0" role="alert">{{ refusal }}</p>
         <Button
           variant="solid"
           theme="gray"

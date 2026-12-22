@@ -230,9 +230,10 @@ const unitCount = (value) => (value === 1 ? __('1 unit') : __('{0} units', [coun
           <div v-show="tab === 'details'" class="neo-record__columns" role="tabpanel" :aria-label="__('Details')">
             <div class="neo-record__main">
               <section v-if="!hasOrders && customer.orders !== undefined" class="rounded-5 border border-outline-gray-1">
+                <!-- //// Neoffice — the whole name: the first word of a company's is not its first name. -->
                 <EmptyState
                   icon="lucide-shopping-bag"
-                  :title="__('{0} has not ordered yet', [firstName])"
+                  :title="__('{0} has not ordered yet', [customer.name])"
                   :description="__('Their orders, spending and favourite products will show here.')"
                   compact
                 >

@@ -14,7 +14,7 @@ from frappe.utils.nestedset import get_root_of
 
 from commera import shop as shops_module
 from commera import shop_names
-from commera.api.admin import shops
+from commera.api.admin import catalog, shops
 from commera.localization.market_prices import MarketPrices
 from commera.roles import COMMERA_ADMIN, COMMERA_USER
 from commera.tests.guest_gate_support import CUSTOMER, GateCase
@@ -209,6 +209,17 @@ class TestMakingAndChangingAShop(ShopScreenCase):
 		for domain in ("https://zz-third.example.test", "zz-third.example.test/shop", ""):
 			self.assertRaises(frappe.ValidationError, self.make_shop, "ZZ Third", domain)
 
+	def test_a_name_wider_than_its_field_is_refused_in_words(self):
+		self.make_shop()
+		for call in (
+			lambda: self.make_shop("Z" * 141, "zz-long.example.test"),
+			lambda: shops.save_shop(TITLE, {"title": "Z" * 141}),
+		):
+			with self.assertRaisesRegex(frappe.ValidationError, "140 characters at most"):
+				call()
+
+		self.assertEqual(shops.save_shop(TITLE, {"title": "Z" * 140})["name"], "Z" * 140)
+
 	def test_a_shop_for_businesses_needs_an_admitted_group(self):
 		self.assertRaises(frappe.ValidationError, self.make_shop, audience="business")
 
@@ -389,6 +400,16 @@ class TestWhatAShopSells(ShopScreenCase):
 
 		shop = shops.get_shop(TITLE)
 		self.assertEqual((shop["products"], shop["card"]["products_on_sale"]), (1, 1))
+
+	def test_an_archived_product_is_not_counted(self):
+		self.make_shop()
+		before = shops.get_shop(TITLE)
+
+		catalog.update_product(self.variant.item_style, disabled=1)
+
+		after = shops.get_shop(TITLE)
+		self.assertEqual(after["products"], before["products"] - 1)
+		self.assertEqual(after["card"]["products_on_sale"], before["card"]["products_on_sale"] - 1)
 
 	def test_a_whole_catalogue_leaves_out_what_another_shop_keeps(self):
 		self.make_shop()

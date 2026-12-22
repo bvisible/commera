@@ -8578,7 +8578,7 @@ msgstr "Image Open Graph de la page d'accueil (1200x630 recommandé)."
 #: dashboard/src/pages/OrderDetail.vue:175
 #: dashboard/src/pages/ProductDetail.vue:386
 msgid "Open in ERPNext"
-msgstr "Ouvrir dans ERPNext"
+msgstr "Ouvrir dans Neoffice"
 
 #: dashboard/src/pages/analytics/Inventory.vue:126
 msgid "Open inventory"
@@ -14235,7 +14235,7 @@ msgstr "Leur montant ne compte pas pour la remise."
 
 #: dashboard/src/pages/CustomerDetail.vue:230
 msgid "Their orders, spending and favourite products will show here."
-msgstr "Leurs commandes, dépenses et produits favoris s'afficheront ici."
+msgstr "Ses commandes, dépenses et produits favoris s'afficheront ici."
 
 #: dashboard/src/pages/storefront/Themes.vue:95
 msgid "Theme Library"
@@ -29236,3 +29236,23 @@ msgstr "partout, pour tout le monde"
 #: dashboard/src/components/settings/NeoShopsSettings.vue
 msgid "the address, the products and the price list"
 msgstr "l'adresse, les produits et la liste de prix"
+
+#: dashboard/src/components/customer/PartnerAccessDrawer.vue
+msgid "{0}: a whole number between 1 and {1}."
+msgstr "{0} : un nombre entier entre 1 et {1}."
+
+#: dashboard/src/components/customer/PartnerAccessDrawer.vue
+msgid "At least as many as per minute."
+msgstr "Au moins autant que par minute."
+
+#: dashboard/src/components/product/ProductShops.vue
+msgid "in {0} of {1} once published"
+msgstr "en vente dans {0} sur {1} une fois publié"
+
+#: dashboard/src/components/customer/CustomerApiCard.vue
+msgid "None: they make it in their account."
+msgstr "Aucune : le client la crée dans son compte."
+
+#: commera/api/admin/shops.py
+msgid "The name is too long: {0} characters at most."
+msgstr "Le nom est trop long : {0} caractères au maximum."

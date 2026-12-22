@@ -322,6 +322,17 @@ class TestTheCardOfACustomer(WholesaleCase):
 		b2b.save_customer_b2b(customer, "Approved", self.wholesale_list)
 		self.assertEqual(self.list_of(customer), {"name": self.wholesale_list, "from": "customer"})
 
+	def test_the_list_of_the_group_is_enough_to_approve(self):
+		frappe.set_user("Administrator")
+		customer = self.make_buyer()
+		frappe.set_user(MERCHANT)
+		self.assertRaises(frappe.ValidationError, b2b.save_customer_b2b, customer, "Approved")
+
+		wholesale.save_wholesale_group(HOTELS, {"price_list": self.hotel_list})
+
+		self.assertEqual(b2b.save_customer_b2b(customer, "Approved")["b2b_status"], "Approved")
+		self.assertEqual(self.list_of(customer), {"name": self.hotel_list, "from": "group"})
+
 	def test_the_store_s_own_list_is_the_public_price(self):
 		frappe.set_user("Administrator")
 		customer = self.make_buyer()

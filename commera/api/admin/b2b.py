@@ -67,6 +67,9 @@ def save_customer_b2b(customer: str, b2b_status: str | None = None, price_list: 
 		validate_wholesale_list(doc.commera_b2b_price_list)
 	if doc.commera_b2b_status == "Approved":
 		name = doc.commera_b2b_price_list or frappe.get_cached_doc("Commera Settings").b2b_default_price_list
+		# //// Neoffice — upstream knows no other list: here the one of their group sells to them too (settings.get_own_lists).
+		if not name and doc.customer_group:
+			name = frappe.db.get_value("Customer Group", doc.customer_group, "default_price_list")
 		if not name or doc.disabled:
 			frappe.throw(_("Select a price list and enable this customer before approving wholesale access."))
 		validate_wholesale_list(name)

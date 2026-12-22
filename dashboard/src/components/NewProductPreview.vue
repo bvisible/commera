@@ -179,7 +179,8 @@ const activeChoice = computed(() =>
                 @input="emit('update:price', typedPrice($event))"
               />
             </label>
-            <label v-if="showOriginal" class="preview-price text-sm text-ink-gray-5 line-through">
+            <!-- //// Neoffice — struck once the price that takes its place is typed: « 0 » beside a struck price read as free. -->
+            <label v-if="showOriginal" class="preview-price text-sm text-ink-gray-5" :class="{ 'line-through': hasPrice(price) }">
               {{ currencySymbol }}<input
                 :value="originalPrice"
                 type="number"

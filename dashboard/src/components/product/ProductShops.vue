@@ -12,6 +12,7 @@ import { __ } from '../../data/translation'
 const props = defineProps({
   item: { type: String, required: true },
   saving: { type: Boolean, default: false },
+  published: { type: Boolean, default: true },
 })
 
 const listing = ref(null)
@@ -71,15 +72,18 @@ defineExpose({ isDirty, save, discard: () => listing.value && show(listing.value
   <section v-if="isShown" class="neo-card neo-card--accent" :aria-label="__('Shops')">
     <div class="mb-2 flex flex-wrap items-baseline justify-between gap-x-3">
       <h2 class="neo-card__title !m-0">{{ __('Shops') }}</h2>
-      <span class="neo-help">{{ __('sold in {0} of {1}', [ticked.length, listing.of]) }}</span>
+      <span class="neo-help">{{ published ? __('sold in {0} of {1}', [ticked.length, listing.of]) : __('in {0} of {1} once published', [ticked.length, listing.of]) }}</span>
     </div>
     <label v-for="row in rows" :key="row.shop" class="neo-row neo-check !min-h-0 !border-b-0">
       <input type="checkbox" :checked="row.isTicked" :disabled="saving" @change="toggle(row.shop)" />
       <span class="min-w-0 flex-1">
         <span class="neo-line__name block break-words" :class="{ 'text-ink-gray-6': !row.isTicked }">{{ row.title }}</span>
-        <span v-if="row.domain" class="neo-help block break-words">{{ row.domain }}</span>
+        <!-- An address too long for its place is cut at a dot. -->
+        <span v-if="row.domain" class="neo-help block break-words">
+          <template v-for="(part, index) in row.domain.split('.')" :key="index"><template v-if="index">.<wbr /></template>{{ part }}</template>
+        </span>
       </span>
-      <span class="shrink-0 text-end">
+      <span class="max-w-[45%] shrink-0 text-end">
         <span class="neo-line__name block tabular-nums" :class="{ 'text-ink-gray-6': !row.isTicked }">{{ row.price }}</span>
         <span class="neo-help block">{{ row.note }}</span>
       </span>

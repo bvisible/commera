@@ -18,4 +18,6 @@ test('other refusals and no error are not stale', () => {
 test('a server crash reads as the fallback, never as an exception name', () => {
   assert.equal(errorMessage(new Error('ConnectionError (Traceback)'), 'Try again.'), 'Try again.')
   assert.equal(errorMessage(new Error('ValidationError: Enter a price above zero.'), 'Try again.'), 'Enter a price above zero.')
+  //// Neoffice — a class name alone tells no more than one with its traceback.
+  assert.equal(errorMessage(new Error('DataError'), 'Try again.'), 'Try again.')
 })

@@ -5991,3 +5991,8 @@ The time to pay and the first order.,مهلة الدفع والطلب الأول
 dd.mm.yyyy,يوم.شهر.سنة
 "everywhere, for everyone",في كل مكان، للجميع
 "the address, the products and the price list",العنوان والمنتجات وقائمة الأسعار
+{0}: a whole number between 1 and {1}.,{0}: عدد صحيح بين 1 و{1}.,
+At least as many as per minute.,يجب ألا يقل عن الحد المسموح به في الدقيقة.,
+in {0} of {1} once published,في {0} من {1} بعد النشر,
+None: they make it in their account.,لا شيء: يُنشئها العميل في حسابه.,
+The name is too long: {0} characters at most.,الاسم طويل جدًا: الحد الأقصى {0} حرفًا.,
