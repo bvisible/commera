@@ -139,7 +139,8 @@ def catalogue() -> dict:
 		PUBLISH_REVIEW: step(
 			_("Publish the review"),
 			_("Shows this product review on the shop."),
-			outputs={"review": _("Review"), "changed": _("Changed")},
+			# //// Neoffice — the context: alone, « Review » is the review of another app, not a shop review.
+			outputs={"review": _("Review", context="Product review"), "changed": _("Changed")},
 		),
 	}
 	frappe.local.commera_quest_actions = ((frappe.local.lang, frappe.session.user), found)

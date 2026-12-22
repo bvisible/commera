@@ -28915,8 +28915,11 @@ msgstr "Legen Sie zuerst das Konto für Zahlungszuschläge fest: Firma, Standard
 msgid "Surcharge for this method:"
 msgstr "Zuschlag für diese Zahlungsart:"
 
+# no opinion on purpose: reads the same, or is a brand, a code, a unit or a
+# sigle
+#, fuzzy
 msgid "Shops"
-msgstr ""
+msgstr "Shops"
 
 msgid "Surcharge (%)"
 msgstr "Zuschlag (%)"
@@ -30212,3 +30215,2404 @@ msgstr "Wählen Sie im Menü ein Plugin aus"
 #: commera/themes/commera_standard/pages/cart/checkout.html
 msgid "or card"
 msgstr "oder Karte"
+
+#: dashboard/src/components/neo/NeoRulesFields.vue:19
+#: dashboard/src/components/neo/WholesaleGroupDrawer.vue:237
+#: dashboard/src/components/settings/NeoWholesaleSettings.vue:201
+msgid "1 customer"
+msgstr "1 Kunde"
+
+#: dashboard/src/components/neo/WholesaleGroupDrawer.vue:105
+msgid "1 method"
+msgstr "1 Methode"
+
+#: dashboard/src/components/settings/NeoDeliverySettings.vue:46
+msgid "1 price row"
+msgstr "1 Preiszeile"
+
+#: dashboard/src/components/neo/ShopsOfProductsDialog.vue:76
+msgid "1 product changed"
+msgstr "1 Produkt geändert"
+
+#: dashboard/src/components/neo/ShopsOfProductsDialog.vue:42
+msgid "1 product ticked"
+msgstr "1 Produkt ausgewählt"
+
+#: dashboard/src/components/customer/CustomerWholesaleCard.vue:74
+#: dashboard/src/components/neo/WholesaleGroupDrawer.vue:107
+msgid "1st order"
+msgstr "1. Bestellung"
+
+#: dashboard/src/components/neo/NeoPaymentDrawer.vue:190
+msgid "A button opens it under the chosen method."
+msgstr "Eine Schaltfläche öffnet sie unter der gewählten Methode."
+
+#: dashboard/src/components/product/ProductStock.vue:19
+msgid "A corrected count is saved at once."
+msgstr "Eine korrigierte Zählung wird sofort gespeichert."
+
+#: dashboard/src/components/neo/ShopDrawer.vue:319
+msgid "A customer's own prices come first."
+msgstr "Die eigenen Preise eines Kunden gelten zuerst."
+
+#: dashboard/src/components/neo/NeoRecordHead.vue:95
+msgid "A field to fix"
+msgstr "Ein Feld zum Korrigieren"
+
+#: dashboard/src/components/neo/WholesaleGroupDrawer.vue:160
+msgid "A list set on a customer's page comes first."
+msgstr "Eine auf der Seite eines Kunden festgelegte Liste hat Vorrang."
+
+#: dashboard/src/components/product/ProductShops.vue:94
+msgid "A new product is on sale in the shops that sell the whole catalogue."
+msgstr "Ein neues Produkt wird in den Shops verkauft, die den ganzen Katalog führen."
+
+#: dashboard/src/components/customer/CustomerWholesaleDrawer.vue:100
+msgid "A price list of their own"
+msgstr "Eine eigene Preisliste"
+
+#: dashboard/src/components/settings/NeoWholesaleSettings.vue:186
+msgid "A reseller is a customer approved on their page, or a member of a group a shop admits."
+msgstr "Ein Wiederverkäufer ist ein Kunde, der auf seiner Seite freigegeben wurde, oder ein Mitglied einer Gruppe, die ein Shop zulässt."
+
+#: dashboard/src/components/settings/NeoShopsSettings.vue:109
+msgid "A shop decides"
+msgstr "Ein Shop entscheidet"
+
+#: dashboard/src/components/neo/NewShopDrawer.vue:30
+#: dashboard/src/components/neo/ShopDrawer.vue:140
+msgid "A shop for businesses keeps at least one group."
+msgstr "Ein Shop für Firmen behält mindestens eine Gruppe."
+
+#: dashboard/src/components/neo/ShopDrawer.vue:271
+msgid "A visitor sees the catalogue. They neither buy nor sign up: they ask for an account."
+msgstr "Ein Besucher sieht den Katalog. Er kauft nicht und meldet sich nicht an: Er beantragt ein Konto."
+
+#: dashboard/src/components/customer/PartnerAccessDrawer.vue:129
+msgid "Access given"
+msgstr "Zugang erteilt"
+
+#: dashboard/src/components/settings/NeoWholesaleSettings.vue:310
+msgid "Access is given one customer at a time, on their page."
+msgstr "Der Zugang wird jeweils einem Kunden auf dessen Seite erteilt."
+
+#: dashboard/src/components/customer/CustomerApiCard.vue:100
+msgid "Access resumed"
+msgstr "Zugang wieder aufgenommen"
+
+#: dashboard/src/components/customer/CustomerApiCard.vue:95
+msgid "Access suspended"
+msgstr "Zugang gesperrt"
+
+#: dashboard/src/components/customer/CustomerApiCard.vue:35
+msgctxt "API access"
+msgid "Active"
+msgstr "Aktiv"
+
+#: dashboard/src/components/settings/NeoWholesaleSettings.vue:182
+msgid "Add a group"
+msgstr "Gruppe hinzufügen"
+
+#: dashboard/src/components/neo/ShopsOfProductsDialog.vue:61
+msgid "Add to the shop"
+msgstr "Im Shop hinzufügen"
+
+#: dashboard/src/components/neo/ShopsOfProductsDialog.vue:61
+msgid "Add to the shops"
+msgstr "In den Shops hinzufügen"
+
+#: dashboard/src/components/neo/NewShopDrawer.vue:62
+#: dashboard/src/components/neo/NewShopDrawer.vue:104
+#: dashboard/src/components/neo/ShopDrawer.vue:226
+msgctxt "A shop on the web"
+msgid "Address"
+msgstr "Adresse"
+
+#: dashboard/src/components/neo/ShopDrawer.vue:286
+msgid "Admit a first group: the shop then opens to its customers only."
+msgstr "Lassen Sie eine erste Gruppe zu: Der Shop öffnet sich danach nur noch für seine Kunden."
+
+#: dashboard/src/components/neo/NewShopDrawer.vue:139
+#: dashboard/src/components/neo/ShopDrawer.vue:281
+msgid "Admit a group"
+msgstr "Gruppe zulassen"
+
+#: dashboard/src/components/neo/NewShopDrawer.vue:138
+#: dashboard/src/components/neo/ShopDrawer.vue:277
+msgid "Admitted groups"
+msgstr "Zugelassene Gruppen"
+
+#: dashboard/src/components/product/productList.js:8
+msgctxt "Views of the products"
+msgid "All"
+msgstr "Alle"
+
+#: dashboard/src/components/neo/WholesaleGroupDrawer.vue:186
+#: dashboard/src/components/settings/NeoDeliverySettings.vue:55
+#: dashboard/src/components/settings/NeoPaymentsSettings.vue:78
+#: dashboard/src/components/settings/NeoWholesaleSettings.vue:230
+msgid "All shops"
+msgstr "Alle Shops"
+
+#: dashboard/src/pages/Products.vue:255
+msgid "All the actions"
+msgstr "Alle Aktionen"
+
+#: dashboard/src/components/neo/ShopFilter.vue:17
+msgid "All the shops"
+msgstr "Alle Shops"
+
+#: dashboard/src/components/neo/ShopsOfProductsDialog.vue:51
+#, python-brace-format
+msgid "all {0} are there already"
+msgstr "alle {0} sind bereits vorhanden"
+
+#: dashboard/src/components/neo/ShopsOfProductsDialog.vue:50
+msgid "already sold there"
+msgstr "dort bereits verkauft"
+
+#: dashboard/src/components/customer/PartnerAccessDrawer.vue:237
+msgid "An API access"
+msgstr "Ein API-Zugang"
+
+#: dashboard/src/components/settings/NeoWholesaleSettings.vue:292
+#: dashboard/src/components/settings/NeoWholesaleSettings.vue:297
+msgid "An order number is required"
+msgstr "Eine Bestellnummer ist erforderlich"
+
+#: dashboard/src/components/customer/PartnerAccessDrawer.vue:206
+msgid "An order sent by the key"
+msgstr "Eine Bestellung, gesendet mit dem Schlüssel"
+
+#: commera/public/commera/assets/useResourceList-mpBQxry3.js:1
+msgctxt "A filter row"
+msgid "And"
+msgstr "Und"
+
+#: dashboard/src/components/customer/PartnerAccessDrawer.vue:142
+#, python-brace-format
+msgid "API access · {0}"
+msgstr "API-Zugang · {0}"
+
+#: dashboard/src/components/customer/CustomerWholesaleCard.vue:34
+msgctxt "A wholesale customer"
+msgid "Approved"
+msgstr "Freigegeben"
+
+#: dashboard/src/components/product/productList.js:11
+msgctxt "Views of the products"
+msgid "Archived"
+msgstr "Archiviert"
+
+#: dashboard/src/components/settings/NeoWholesaleSettings.vue:126
+#: dashboard/src/components/settings/NeoWholesaleSettings.vue:127
+msgid "As everyone"
+msgstr "Wie für alle"
+
+#: dashboard/src/pages/CustomerDetail.vue:110
+msgid "Asks to be a reseller"
+msgstr "Möchte Wiederverkäufer werden"
+
+#: dashboard/src/components/customer/PartnerAccessDrawer.vue:57
+msgid "At least as many as per minute."
+msgstr "Mindestens so viele wie pro Minute."
+
+#: dashboard/src/components/customer/PartnerAccessDrawer.vue:75
+msgid "at your click"
+msgstr "auf Ihren Klick"
+
+#: dashboard/src/components/neo/NeoPaymentDrawer.vue:121
+#: dashboard/src/components/neo/WholesaleGroupDrawer.vue:182
+#: dashboard/src/components/settings/NeoPaymentsSettings.vue:102
+#: dashboard/src/components/settings/NeoWholesaleSettings.vue:224
+msgid "B2B only"
+msgstr "Nur B2B"
+
+#: dashboard/src/components/settings/NeoWholesaleSettings.vue:130
+msgid "Bank transfer first"
+msgstr "Zuerst Banküberweisung"
+
+#: dashboard/src/components/neo/WholesaleGroupDrawer.vue:107
+msgid "bank transfer first"
+msgstr "zuerst Banküberweisung"
+
+#: dashboard/src/components/neo/WholesaleGroupDrawer.vue:81
+msgid "Bank transfer first, then on an invoice"
+msgstr "Zuerst Banküberweisung, danach auf Rechnung"
+
+#: commera/public/commera/assets/valueControlComponents-BgK4DHDc.js:1
+msgctxt "Filter operator"
+msgid "Between"
+msgstr "Zwischen"
+
+#: dashboard/src/pages/CustomerDetail.vue:126
+#, python-brace-format
+msgid "bought in the shop in {0}"
+msgstr "im Shop gekauft in {0}"
+
+#: dashboard/src/components/order/OrderRail.vue:86
+msgctxt "The amounts of an order"
+msgid "Breakdown"
+msgstr "Aufschlüsselung"
+
+#: dashboard/src/components/settings/NeoShopsSettings.vue:33
+msgid "Businesses"
+msgstr "Firmen"
+
+#: dashboard/src/components/neo/NewShopDrawer.vue:63
+#: dashboard/src/components/neo/NewShopDrawer.vue:134
+#: dashboard/src/components/neo/ShopDrawer.vue:264
+msgid "Businesses only"
+msgstr "Nur Firmen"
+
+#: dashboard/src/components/settings/NeoDeliverySettings.vue:67
+#: dashboard/src/components/settings/ShippingSections.vue:47
+msgid "Buyers are not offered your paid delivery prices: the store has no Shipping Rule with a VAT template."
+msgstr "Käufern werden Ihre bezahlten Lieferpreise nicht angeboten: Der Shop hat keine Versandregel mit einer MWST-Vorlage."
+
+#: dashboard/src/components/settings/NeoDeliverySettings.vue:66
+#: dashboard/src/components/settings/ShippingSections.vue:44
+msgid "Buyers are not offered your paid delivery prices: the store's Shipping Rule has no VAT template."
+msgstr "Käufern werden Ihre bezahlten Lieferpreise nicht angeboten: Die Versandregel des Shops hat keine MWST-Vorlage."
+
+#: dashboard/src/components/settings/NeoWholesaleSettings.vue:285
+#: dashboard/src/components/settings/NeoWholesaleSettings.vue:288
+msgid "Buyers may ask for a quote"
+msgstr "Käufer können ein Angebot anfragen"
+
+#: dashboard/src/components/customer/CustomerWholesaleCard.vue:178
+msgid "Buys at the public price."
+msgstr "Kauft zum öffentlichen Preis."
+
+#: dashboard/src/components/customer/CustomerWholesaleCard.vue:64
+msgid "By bank transfer"
+msgstr "Per Banküberweisung"
+
+#: dashboard/src/components/neo/WholesaleGroupDrawer.vue:82
+msgid "By itself, once the first order is paid. An invoice already paid: on an invoice at once."
+msgstr "Von selbst, sobald die erste Bestellung bezahlt ist. Eine bereits bezahlte Rechnung: sofort auf Rechnung."
+
+#. Label of the calls_per_day (Int) field in DocType 'Commera Partner Access'
+#: commera/commera_b2b/doctype/commera_partner_access/commera_partner_access.json:166
+msgid "Calls Per Day"
+msgstr "Anfragen pro Tag"
+
+#: commera/commera_b2b/doctype/commera_partner_access/commera_partner_access.py:17
+#, python-brace-format
+msgid "Calls per day: between 1 and {0}."
+msgstr "Anfragen pro Tag: zwischen 1 und {0}."
+
+#. Label of the calls_per_minute (Int) field in DocType 'Commera Partner
+#. Access'
+#: commera/commera_b2b/doctype/commera_partner_access/commera_partner_access.json:160
+msgid "Calls Per Minute"
+msgstr "Anfragen pro Minute"
+
+#: commera/commera_b2b/doctype/commera_partner_access/commera_partner_access.py:15
+#, python-brace-format
+msgid "Calls per minute: between 1 and {0}."
+msgstr "Anfragen pro Minute: zwischen 1 und {0}."
+
+#: dashboard/src/components/settings/NeoPaymentsSettings.vue:20
+#: dashboard/src/components/settings/NeoPaymentsSettings.vue:21
+msgid "Card and TWINT, paid with the order"
+msgstr "Karte und TWINT, mit der Bestellung bezahlt"
+
+#: dashboard/src/components/settings/NeoPaymentsSettings.vue:18
+msgid "Card, paid with the order"
+msgstr "Karte, mit der Bestellung bezahlt"
+
+#: dashboard/src/components/neo/NewShopDrawer.vue:64
+#: dashboard/src/components/neo/ShopDrawer.vue:332
+msgctxt "What a shop sells"
+msgid "Catalogue"
+msgstr "Sortiment"
+
+#: dashboard/src/data/shops.js:36
+msgid "Certificate not ready"
+msgstr "Zertifikat noch nicht bereit"
+
+#: dashboard/src/components/customer/CustomerApiCard.vue:185
+#: dashboard/src/components/customer/PartnerAccessDrawer.vue:143
+msgid "Change access"
+msgstr "Zugang ändern"
+
+#: dashboard/src/components/neo/NeoPaymentDrawer.vue:198
+msgid "Change the text"
+msgstr "Text ändern"
+
+#: dashboard/src/components/customer/CustomerWholesaleDrawer.vue:90
+msgid "Change what they get"
+msgstr "Ändern, was sie erhalten"
+
+#. Description of the 'Status' (Select) field in DocType 'Commera Partner
+#. Access'
+#: commera/commera_b2b/doctype/commera_partner_access/commera_partner_access.json:61
+msgid "Changed by the merchant's actions only: give, refuse, suspend, resume."
+msgstr "Wird nur durch Aktionen des Händlers geändert: erteilen, ablehnen, sperren, wieder aufnehmen."
+
+#: dashboard/src/components/customer/CustomerOrders.vue:28
+msgctxt "Where an order came from"
+msgid "Channel"
+msgstr "Kanal"
+
+#: dashboard/src/components/neo/ShopDrawer.vue:256
+msgid "Check the domain"
+msgstr "Domain prüfen"
+
+#: dashboard/src/components/neo/ShopDrawer.vue:123
+msgid "Checking the domain…"
+msgstr "Domain wird geprüft…"
+
+#: dashboard/src/components/customer/CustomerWholesaleCard.vue:172
+msgid "Choose a price list"
+msgstr "Preisliste wählen"
+
+#: dashboard/src/components/settings/NeoShopsSettings.vue:38
+msgid "chosen products"
+msgstr "ausgewählte Produkte"
+
+#: dashboard/src/components/neo/ShopDrawer.vue:151
+msgid "Chosen when approving"
+msgstr "Bei der Freigabe gewählt"
+
+#: commera/public/commera/assets/app-Bl2RkDtj.js:143
+#: dashboard/src/components/AttributeMultiSelect.vue:159
+#: dashboard/src/components/VariantEditor.vue:446
+#: dashboard/src/components/order/SplitFooter.vue:31
+#: dashboard/src/components/settings/webhooks/WebhookEventPicker.vue:32
+msgctxt "A selection"
+msgid "Clear"
+msgstr "Leeren"
+
+#: commera/public/commera/assets/useResourceList-mpBQxry3.js:1
+msgid "Clear All Filters"
+msgstr "Alle Filter löschen"
+
+#. Name of a DocType
+#. Label of a Sidebar Item
+#. Label of a Link in the Commera Ecommerce Workspace
+#: commera/commera_ecommerce/doctype/commera_abandoned_checkout/commera_abandoned_checkout.json:242
+#: commera/commera_ecommerce/sidebar/commera_ecommerce/commera_ecommerce.json:224
+#: commera/commera_ecommerce/workspace/commera_ecommerce/commera_ecommerce.json:77
+msgid "Commera Abandoned Checkout"
+msgstr "Commera-Kassenabbruch"
+
+#. Name of a DocType
+#: commera/commera_ecommerce/doctype/commera_abandoned_checkout_line/commera_abandoned_checkout_line.json:64
+msgid "Commera Abandoned Checkout Line"
+msgstr "Position des Commera-Kassenabbruchs"
+
+#. Name of a DocType
+#: commera/commera_ecommerce/doctype/commera_booking_request/commera_booking_request.json:10
+msgid "Commera Booking Request"
+msgstr "Commera-Buchungsanfrage"
+
+#. Name of a DocType
+#: commera/commera_b2b/doctype/commera_partner_access/commera_partner_access.json:253
+msgid "Commera Partner Access"
+msgstr "Commera-Partnerzugang"
+
+#. Name of a DocType
+#: commera/commera_b2b/doctype/commera_partner_call/commera_partner_call.json:65
+msgid "Commera Partner Call"
+msgstr "Commera-Partneraufruf"
+
+#. Name of a DocType
+#: commera/commera_b2b/doctype/commera_partner_order/commera_partner_order.json:64
+msgid "Commera Partner Order"
+msgstr "Commera-Partnerbestellung"
+
+#. Name of a DocType
+#: commera/commera_b2b/doctype/commera_partner_warehouse/commera_partner_warehouse.json:26
+msgid "Commera Partner Warehouse"
+msgstr "Commera-Partnerlager"
+
+#. Name of a DocType
+#: commera/commera_ecommerce/doctype/commera_shop_listing/commera_shop_listing.json:23
+msgid "Commera Shop Listing"
+msgstr "Commera-Shop-Eintrag"
+
+#: dashboard/src/pages/Inventory.vue:88
+msgctxt "Stock kept for orders"
+msgid "Committed"
+msgstr "Reserviert"
+
+#: dashboard/src/components/settings/NeoDeliverySettings.vue:107
+#, python-brace-format
+msgid "Configure {0}"
+msgstr "{0} konfigurieren"
+
+#. Label of the auto_confirm_orders (Check) field in DocType 'Commera Partner
+#. Access'
+#: commera/commera_b2b/doctype/commera_partner_access/commera_partner_access.json:149
+msgid "Confirm Orders At Once"
+msgstr "Bestellungen sofort bestätigen"
+
+#: dashboard/src/components/customer/PartnerAccessDrawer.vue:211
+msgid "Confirmed automatically"
+msgstr "Automatisch bestätigt"
+
+#: dashboard/src/components/customer/PartnerAccessDrawer.vue:75
+msgid "confirmed automatically"
+msgstr "automatisch bestätigt"
+
+#: dashboard/src/data/home.js:20
+msgid "Connect an online payment method, or offer bank transfer."
+msgstr "Verbinden Sie eine Online-Zahlungsmethode oder bieten Sie eine Banküberweisung an."
+
+#. Label of the consumer_key (Data) field in DocType 'Mpesa Gateway Settings'
+#: commera/commera_payment_gateways/doctype/mpesa_gateway_settings/mpesa_gateway_settings.json:50
+msgid "Consumer Key"
+msgstr "Consumer-Schlüssel"
+
+#. Label of the consumer_secret (Password) field in DocType 'Mpesa Gateway
+#. Settings'
+#: commera/commera_payment_gateways/doctype/mpesa_gateway_settings/mpesa_gateway_settings.json:62
+msgid "Consumer Secret"
+msgstr "Consumer-Secret"
+
+#: dashboard/src/components/customer/CustomerContactCard.vue:17
+msgid "Contact and address"
+msgstr "Kontakt und Adresse"
+
+#: dashboard/src/components/order/LabelDialog.vue:168
+#: dashboard/src/components/order/LabelDialog.vue:237
+msgctxt "What a parcel holds"
+msgid "Contents"
+msgstr "Inhalt"
+
+#. Description of the 'Calls Per Day' (Int) field in DocType 'Commera Partner
+#. Access'
+#: commera/commera_b2b/doctype/commera_partner_access/commera_partner_access.json:168
+msgid "Counted over 24 hours from the first call of the window."
+msgstr "Gezählt über 24 Stunden ab dem ersten Aufruf des Fensters."
+
+#: dashboard/src/components/neo/NewShopDrawer.vue:185
+msgid "Create the shop"
+msgstr "Shop erstellen"
+
+#: dashboard/src/pages/CustomerDetail.vue:115
+#, python-brace-format
+msgid "customer since {0}"
+msgstr "Kunde seit {0}"
+
+#: dashboard/src/components/neo/NeoPaymentDrawer.vue:262
+#, python-brace-format
+msgid "Date of birth (from {0})"
+msgstr "Geburtsdatum (aus {0})"
+
+#. Label of the decided_by (Link) field in DocType 'Commera Partner Access'
+#: commera/commera_b2b/doctype/commera_partner_access/commera_partner_access.json:185
+msgid "Decided By"
+msgstr "Entschieden von"
+
+#. Label of the decided_on (Datetime) field in DocType 'Commera Partner Access'
+#: commera/commera_b2b/doctype/commera_partner_access/commera_partner_access.json:192
+msgid "Decided On"
+msgstr "Entschieden am"
+
+#: dashboard/src/components/settings/NeoWholesaleSettings.vue:266
+msgid "Default wholesale list"
+msgstr "Standard-Grosshandelsliste"
+
+#: dashboard/src/components/settings/NeoWholesaleSettings.vue:329
+msgid "Deliveries: price, shops, groups"
+msgstr "Lieferungen: Preis, Shops, Gruppen"
+
+#: dashboard/src/components/settings/DeliveryOptionConfig.vue:155
+msgctxt "How long a delivery takes"
+msgid "Delivery time"
+msgstr "Lieferzeit"
+
+#: dashboard/src/components/neo/NewShopDrawer.vue:71
+msgid "Discard this new shop?"
+msgstr "Diesen neuen Shop verwerfen?"
+
+#: dashboard/src/data/shops.js:37
+msgid "Domain to connect"
+msgstr "Zu verbindende Domain"
+
+#: dashboard/src/components/settings/NeoShopsSettings.vue:60
+msgid "Each shop has its address, its products and its prices. One stock, one set of accounts."
+msgstr "Jeder Shop hat seine Adresse, seine Produkte und seine Preise. Ein Lager, eine Buchhaltung."
+
+#: commera/public/commera/assets/useResourceList-mpBQxry3.js:1
+msgid "Empty - Choose a field to filter by"
+msgstr "Leer – Wählen Sie ein Feld zum Filtern"
+
+#: dashboard/src/components/neo/NewShopDrawer.vue:64
+msgid "empty, to be chosen"
+msgstr "leer, noch zu wählen"
+
+#. Description of the 'Warehouses Of The Stock Quantity' (Table) field in
+#. DocType 'Commera Partner Access'
+#: commera/commera_b2b/doctype/commera_partner_access/commera_partner_access.json:175
+msgid "Empty: the quantity the shop promises its visitors (the shop's warehouse). Filled: the stock these warehouses hold."
+msgstr "Leer: die Menge, die der Shop seinen Besuchern zusichert (das Lager des Shops). Gefüllt: der Bestand, den diese Lager halten."
+
+#: commera/public/commera/assets/useResourceList-mpBQxry3.js:1
+#: commera/public/commera/assets/valueControlComponents-BgK4DHDc.js:1
+msgctxt "Filter operator"
+msgid "Equals"
+msgstr "Gleich"
+
+#: dashboard/src/components/neo/NeoDeliveryDrawer.vue:74
+#: dashboard/src/components/neo/NeoPaymentDrawer.vue:101
+#, python-brace-format
+msgid "Every buyer sees it, {0}."
+msgstr "Jeder Käufer sieht es, {0}."
+
+#: dashboard/src/components/settings/NeoDeliverySettings.vue:127
+#: dashboard/src/components/settings/NeoPaymentsSettings.vue:127
+msgid "everywhere, for everyone"
+msgstr "überall, für alle"
+
+#. Label of the expected_volume (Data) field in DocType 'Commera Partner
+#. Access'
+#: commera/commera_b2b/doctype/commera_partner_access/commera_partner_access.json:93
+msgid "Expected Volume"
+msgstr "Erwartetes Volumen"
+
+#: dashboard/src/components/customer/CustomerApiCard.vue:144
+#, python-brace-format
+msgid "Expected volume: {0}"
+msgstr "Erwartetes Volumen: {0}"
+
+#: dashboard/src/components/settings/NeoPaymentsSettings.vue:67
+#, python-brace-format
+msgid "Fee {0}%"
+msgstr "Gebühr {0} %"
+
+#: dashboard/src/components/discounts/ValueSection.vue:27
+msgctxt "A discount"
+msgid "Fixed amount"
+msgstr "Fixer Betrag"
+
+#: dashboard/src/components/neo/NeoPaymentDrawer.vue:256
+#, python-brace-format
+msgid "For an order of {0}"
+msgstr "Für eine Bestellung über {0}"
+
+#: dashboard/src/components/neo/WholesaleGroupDrawer.vue:92
+msgid "for everyone"
+msgstr "für alle"
+
+#: dashboard/src/components/neo/NeoRulesFields.vue:42
+msgid "For which customer groups"
+msgstr "Für welche Kundengruppen"
+
+#: dashboard/src/components/neo/WholesaleGroupDrawer.vue:188
+#: dashboard/src/components/settings/NeoDeliverySettings.vue:54
+#: dashboard/src/components/settings/NeoPaymentsSettings.vue:77
+#: dashboard/src/components/settings/NeoWholesaleSettings.vue:232
+msgid "For:"
+msgstr "Für:"
+
+#: dashboard/src/components/settings/NeoWholesaleSettings.vue:286
+msgid "From their cart."
+msgstr "Aus ihrem Warenkorb."
+
+#: dashboard/src/components/settings/NeoPaymentsSettings.vue:68
+#, python-brace-format
+msgid "from {0} years"
+msgstr "ab {0} Jahren"
+
+#: dashboard/src/components/customer/PartnerAccessDrawer.vue:143
+msgid "Give access to your catalogue"
+msgstr "Zugang zu Ihrem Katalog gewähren"
+
+#: dashboard/src/components/customer/CustomerApiCard.vue:146
+msgid "Give access…"
+msgstr "Zugang gewähren…"
+
+#: dashboard/src/components/customer/CustomerApiCard.vue:138
+msgid "Give API access"
+msgstr "API-Zugang gewähren"
+
+#: dashboard/src/components/customer/CustomerWholesaleCard.vue:183
+#: dashboard/src/components/customer/CustomerWholesaleDrawer.vue:90
+msgid "Give wholesale access"
+msgstr "Grosshandelszugang gewähren"
+
+#: commera/webshop_catalog/fields.py:480
+msgid "Google Product Category"
+msgstr "Google-Produktkategorie"
+
+#: commera/webshop_catalog/fields.py:434
+msgid "Google Shopping Feed"
+msgstr "Google-Shopping-Feed"
+
+#: commera/webshop_catalog/fields.py:482
+msgid "Google's name or number for it. A category below without its own takes this one."
+msgstr "Name oder Nummer, die Google dafür verwendet. Eine Kategorie darunter ohne eigene übernimmt diese."
+
+#: commera/public/commera/assets/valueControlComponents-BgK4DHDc.js:1
+msgctxt "Filter operator"
+msgid "Greater than"
+msgstr "Grösser als"
+
+#: commera/public/commera/assets/valueControlComponents-BgK4DHDc.js:1
+msgctxt "Filter operator"
+msgid "Greater than or equal to"
+msgstr "Grösser oder gleich"
+
+#: dashboard/src/components/neo/ShopDrawer.vue:290
+msgid "Group offered to a new account"
+msgstr "Gruppe, die einem neuen Konto angeboten wird"
+
+#: dashboard/src/components/settings/NeoWholesaleSettings.vue:38
+msgctxt "Customer groups figure"
+msgid "Groups"
+msgstr "Gruppen"
+
+#: dashboard/src/components/settings/NeoShopsSettings.vue:34
+msgid "hidden from visitors"
+msgstr "den Besuchern verborgen"
+
+#: dashboard/src/components/settings/NeoWholesaleSettings.vue:333
+msgid "Hidden prices, a shop for businesses, admitted groups"
+msgstr "Verborgene Preise, ein Shop für Firmen, zugelassene Gruppen"
+
+#: dashboard/src/components/neo/ShopDrawer.vue:324
+#: dashboard/src/components/neo/ShopDrawer.vue:328
+msgid "Hide prices from visitors"
+msgstr "Preise vor Besuchern verbergen"
+
+#. Label of the idempotency_key (Data) field in DocType 'Commera Partner Order'
+#: commera/commera_b2b/doctype/commera_partner_order/commera_partner_order.json:27
+msgid "Idempotency Key"
+msgstr "Idempotenz-Schlüssel"
+
+#: dashboard/src/components/neo/NeoPaymentDrawer.vue:162
+#, python-format
+msgid "In % of the amount"
+msgstr "In % des Betrags"
+
+#: dashboard/src/components/neo/NeoDeliveryDrawer.vue:71
+#: dashboard/src/components/neo/NeoPaymentDrawer.vue:93
+msgid "in every shop"
+msgstr "in jedem Shop"
+
+#: dashboard/src/components/product/ProductOrganization.vue:57
+msgid "In no collection yet."
+msgstr "Noch in keiner Kollektion."
+
+#: dashboard/src/components/neo/NeoRulesFields.vue:30
+msgid "In which shops"
+msgstr "In welchen Shops"
+
+#: dashboard/src/components/neo/ShopsOfProductsDialog.vue:86
+msgid "In which shops?"
+msgstr "In welchen Shops?"
+
+#: dashboard/src/components/product/ProductShops.vue:75
+#, python-brace-format
+msgid "in {0} of {1} once published"
+msgstr "in {0} von {1}, sobald veröffentlicht"
+
+#: commera/public/commera/assets/valueControlComponents-BgK4DHDc.js:1
+msgctxt "Filter operator"
+msgid "Is"
+msgstr "Ist"
+
+#: dashboard/src/components/customer/PartnerAccessDrawer.vue:215
+msgid "It arrives marked « API ». Stock and credit are checked."
+msgstr "Sie kommt mit der Markierung « API » an. Lager und Kredit werden geprüft."
+
+#: dashboard/src/components/customer/CustomerWholesaleDrawer.vue:46
+msgid "It comes before their group's and the default one."
+msgstr "Sie kommt vor der ihrer Gruppe und vor der Standardliste."
+
+#: dashboard/src/components/customer/CustomerWholesaleDrawer.vue:97
+msgid "It decides their prices, their payments and their deliveries."
+msgstr "Sie bestimmt ihre Preise, ihre Zahlungen und ihre Lieferungen."
+
+#: dashboard/src/components/neo/NewShopDrawer.vue:180
+msgid "It is born offline. You open it when it is ready."
+msgstr "Er wird offline erstellt. Sie öffnen ihn, wenn er bereit ist."
+
+#: dashboard/src/components/customer/CustomerApiCard.vue:104
+msgid "It stops for good and cannot be restored. They make a new one in their account."
+msgstr "Er wird endgültig gestoppt und kann nicht wiederhergestellt werden. Der Kunde erstellt in seinem Konto einen neuen."
+
+#: dashboard/src/components/neo/NewShopDrawer.vue:143
+msgid "Its catalogue"
+msgstr "Sein Katalog"
+
+#: dashboard/src/components/settings/NeoWholesaleSettings.vue:238
+#, python-brace-format
+msgid "Its own delay, {0}, comes before the group's for every order paid this way."
+msgstr "Seine eigene Frist, {0}, geht für jede so bezahlte Bestellung der Frist der Gruppe voraus."
+
+#: dashboard/src/components/neo/ShopDrawer.vue:195
+msgid "Its visitors no longer see it. Its settings, products and orders stay."
+msgstr "Seine Besucher sehen ihn nicht mehr. Seine Einstellungen, Produkte und Bestellungen bleiben erhalten."
+
+#. Label of the key_id (Data) field in DocType 'Commera Partner Access'
+#. Label of the key_id (Data) field in DocType 'Commera Partner Call'
+#: commera/commera_b2b/doctype/commera_partner_access/commera_partner_access.json:211
+#: commera/commera_b2b/doctype/commera_partner_call/commera_partner_call.json:28
+msgid "Key Id"
+msgstr "Schlüssel-ID"
+
+#. Label of the key_created_on (Datetime) field in DocType 'Commera Partner
+#. Access'
+#: commera/commera_b2b/doctype/commera_partner_access/commera_partner_access.json:229
+msgid "Key Made On"
+msgstr "Schlüssel erstellt am"
+
+#. Label of the key_user (Link) field in DocType 'Commera Partner Access'
+#: commera/commera_b2b/doctype/commera_partner_access/commera_partner_access.json:235
+msgid "Key Owner"
+msgstr "Schlüsselinhaber"
+
+#: dashboard/src/components/customer/CustomerApiCard.vue:102
+msgid "Key revoked"
+msgstr "Schlüssel widerrufen"
+
+#: dashboard/src/components/neo/NeoPaymentDrawer.vue:244
+msgid "Keys and connection"
+msgstr "Schlüssel und Verbindung"
+
+#: dashboard/src/components/storefront/MenuEntryFields.vue:96
+msgctxt "The words of a menu entry"
+msgid "Label"
+msgstr "Bezeichnung"
+
+#: dashboard/src/components/neo/ShopDrawer.vue:363
+msgid "Languages besides its own"
+msgstr "Weitere Sprachen ausser der eigenen"
+
+#: dashboard/src/components/customer/customerView.js:19
+msgctxt "A customer who no longer orders"
+msgid "Lapsed"
+msgstr "Inaktiv"
+
+#. Label of the last_used_on (Datetime) field in DocType 'Commera Partner
+#. Access'
+#: commera/commera_b2b/doctype/commera_partner_access/commera_partner_access.json:243
+msgid "Last Used On"
+msgstr "Zuletzt verwendet am"
+
+#: commera/public/commera/assets/valueControlComponents-BgK4DHDc.js:1
+msgctxt "Filter operator"
+msgid "Less than"
+msgstr "Kleiner als"
+
+#: commera/public/commera/assets/valueControlComponents-BgK4DHDc.js:1
+msgctxt "Filter operator"
+msgid "Less than or equal to"
+msgstr "Kleiner oder gleich"
+
+#: commera/public/commera/assets/valueControlComponents-BgK4DHDc.js:1
+msgctxt "Filter operator"
+msgid "Like"
+msgstr "Wie"
+
+#: dashboard/src/components/customer/CustomerWholesaleCard.vue:60
+msgid "limit reached"
+msgstr "Limite erreicht"
+
+#: dashboard/src/components/customer/CustomerApiCard.vue:168
+#, python-brace-format
+msgid "made on {0}"
+msgstr "erstellt am {0}"
+
+#: dashboard/src/components/settings/NeoShopsSettings.vue:83
+msgctxt "The main shop"
+msgid "Main"
+msgstr "Haupt-Shop"
+
+#: dashboard/src/components/neo/ShopDrawer.vue:395
+#: dashboard/src/components/neo/ShopDrawer.vue:398
+#: dashboard/src/data/shops.js:33
+msgctxt "A shop"
+msgid "Maintenance"
+msgstr "Wartung"
+
+#: dashboard/src/components/settings/DeliveryOptionConfig.vue:187
+msgctxt "What the shop adds to a price"
+msgid "Markup"
+msgstr "Aufschlag"
+
+#: dashboard/src/components/customer/PartnerAccessDrawer.vue:173
+msgid "never by card"
+msgstr "nie per Karte"
+
+#: dashboard/src/components/neo/NeoPaymentDrawer.vue:152
+#: dashboard/src/components/neo/WholesaleGroupDrawer.vue:192
+#: dashboard/src/components/settings/NeoWholesaleSettings.vue:226
+msgid "Never offered to the public, even when nothing is ticked."
+msgstr "Wird nie der Öffentlichkeit angeboten, auch wenn nichts ausgewählt ist."
+
+#: dashboard/src/components/settings/NeoPaymentsSettings.vue:69
+msgid "Never to the public"
+msgstr "Nie für die Öffentlichkeit"
+
+#: dashboard/src/components/settings/NeoPaymentsSettings.vue:69
+msgid "never to the public"
+msgstr "nie für die Öffentlichkeit"
+
+#: dashboard/src/components/neo/NewShopDrawer.vue:102
+#: dashboard/src/components/neo/NewShopDrawer.vue:170
+msgid "New shop"
+msgstr "Neuer Shop"
+
+#: dashboard/src/components/customer/CustomerApiCard.vue:33
+msgid "No access"
+msgstr "Kein Zugang"
+
+#: dashboard/src/components/settings/NeoWholesaleSettings.vue:214
+msgid "No group yet: every reseller buys on the default list."
+msgstr "Noch keine Gruppe: Jeder Wiederverkäufer kauft auf der Standardliste."
+
+#: dashboard/src/components/customer/CustomerWholesaleCard.vue:60
+msgid "no limit"
+msgstr "kein Limit"
+
+#: dashboard/src/components/customer/CustomerApiCard.vue:181
+#, python-brace-format
+msgid "No longer counted in their stock: {0}."
+msgstr "Nicht mehr in ihrem Bestand gezählt: {0}."
+
+#: dashboard/src/components/customer/PartnerAccessDrawer.vue:198
+msgid "No longer counted: this company may not sell from there any more."
+msgstr "Nicht mehr gezählt: Diese Firma darf von dort nicht mehr verkaufen."
+
+#: dashboard/src/components/customer/PartnerAccessDrawer.vue:199
+msgid "No longer counted: this company may not sell from there any more. The partner reads « sold out » until you choose another one."
+msgstr "Nicht mehr gezählt: Diese Firma darf von dort nicht mehr verkaufen. Der Partner liest « ausverkauft », bis Sie einen anderen wählen."
+
+#: dashboard/src/components/neo/WholesaleGroupDrawer.vue:84
+msgid "No order to pay in advance."
+msgstr "Keine Bestellung im Voraus zu bezahlen."
+
+#: commera/shop_catalogue.py:166
+#, python-brace-format
+msgid "No other shop sells the whole catalogue: {0} products would be sold nowhere. Give another shop the whole catalogue first."
+msgstr "Kein anderer Shop führt den ganzen Katalog: {0} Produkte würden nirgends verkauft. Geben Sie zuerst einem anderen Shop den ganzen Katalog."
+
+#: dashboard/src/components/customer/CustomerWholesaleCard.vue:168
+msgid "No price list yet: choose one before you approve."
+msgstr "Noch keine Preisliste: Wählen Sie eine, bevor Sie freigeben."
+
+#: dashboard/src/components/settings/NeoDeliverySettings.vue:49
+msgid "No price row: not offered at checkout"
+msgstr "Keine Preiszeile: nicht an der Kasse angeboten"
+
+#: dashboard/src/components/customer/CustomerApiCard.vue:136
+msgid "No software of this customer reads your catalogue."
+msgstr "Keine Software dieses Kunden liest Ihren Katalog."
+
+#: dashboard/src/components/neo/NeoPaymentDrawer.vue:85
+msgid "No terms of its own"
+msgstr "Keine eigenen Bedingungen"
+
+#: dashboard/src/components/neo/ShopDrawer.vue:124
+msgid "Nobody has checked this domain yet."
+msgstr "Noch niemand hat diese Domain geprüft."
+
+#: dashboard/src/components/customer/PartnerAccessDrawer.vue:202
+msgid "None chosen: the stock the shop promises its visitors."
+msgstr "Keine gewählt: der Bestand, den der Shop seinen Besuchern zusichert."
+
+#: dashboard/src/components/neo/WholesaleGroupDrawer.vue:59
+#: dashboard/src/components/neo/WholesaleGroupDrawer.vue:104
+#: dashboard/src/components/settings/NeoWholesaleSettings.vue:125
+msgid "None of its own"
+msgstr "Keine eigene"
+
+#: dashboard/src/components/neo/ShopsOfProductsDialog.vue:52
+#, python-brace-format
+msgid "none of the {0}"
+msgstr "keine der {0}"
+
+#: dashboard/src/components/customer/CustomerWholesaleDrawer.vue:42
+msgid "None of their own"
+msgstr "Keine eigenen"
+
+#: dashboard/src/components/customer/CustomerApiCard.vue:53
+msgid "None yet"
+msgstr "Noch keine"
+
+#: dashboard/src/components/customer/CustomerApiCard.vue:167
+msgid "None: they make it in their account."
+msgstr "Keine: Der Kunde erstellt ihn in seinem Konto."
+
+#: dashboard/src/components/customer/CustomerWholesaleCard.vue:35
+msgid "Not a reseller"
+msgstr "Kein Wiederverkäufer"
+
+#: dashboard/src/data/shops.js:35
+msgid "Not checked yet"
+msgstr "Noch nicht geprüft"
+
+#: dashboard/src/components/settings/NeoPaymentsSettings.vue:63
+msgid "Not connected"
+msgstr "Nicht verbunden"
+
+#: dashboard/src/components/settings/NeoPaymentsSettings.vue:63
+msgid "Not connected: switching it on opens « Configure »"
+msgstr "Nicht verbunden: Das Einschalten öffnet « Konfigurieren »"
+
+#: commera/public/commera/assets/valueControlComponents-BgK4DHDc.js:1
+msgctxt "Filter operator"
+msgid "Not equals"
+msgstr "Ungleich"
+
+#: commera/public/commera/assets/valueControlComponents-BgK4DHDc.js:1
+msgctxt "Filter operator"
+msgid "Not in"
+msgstr "Nicht in"
+
+#: commera/public/commera/assets/valueControlComponents-BgK4DHDc.js:1
+msgctxt "Filter operator"
+msgid "Not like"
+msgstr "Nicht wie"
+
+#: dashboard/src/components/settings/NeoPaymentsSettings.vue:118
+msgctxt "Payment method"
+msgid "Not offered"
+msgstr "Nicht angeboten"
+
+#: dashboard/src/components/product/productList.js:10
+msgctxt "Views of the products"
+msgid "Not published"
+msgstr "Nicht veröffentlicht"
+
+#: commera/public/commera/assets/valueControlComponents-BgK4DHDc.js:4
+msgctxt "A filter value"
+msgid "Not Set"
+msgstr "Nicht gesetzt"
+
+#: dashboard/src/components/product/ProductShops.vue:47
+msgid "not sold here"
+msgstr "hier nicht verkauft"
+
+#: dashboard/src/components/neo/ShopsOfProductsDialog.vue:50
+msgid "not sold there"
+msgstr "dort nicht verkauft"
+
+#. Label of the decision_note (Small Text) field in DocType 'Commera Partner
+#. Access'
+#: commera/commera_b2b/doctype/commera_partner_access/commera_partner_access.json:198
+msgid "Note To The Customer"
+msgstr "Anmerkung an den Kunden"
+
+#: dashboard/src/components/neo/NewShopDrawer.vue:72
+msgid "Nothing is created yet: what you typed will be lost."
+msgstr "Noch nichts erstellt: Was Sie eingegeben haben, geht verloren."
+
+#: dashboard/src/components/settings/NeoDeliverySettings.vue:127
+#: dashboard/src/components/settings/NeoPaymentsSettings.vue:127
+msgid "Nothing ticked:"
+msgstr "Nichts ausgewählt:"
+
+#: dashboard/src/components/neo/NeoPaymentDrawer.vue:153
+msgid "Nothing ticked: every shop; for the groups, the resellers."
+msgstr "Nichts ausgewählt: jeder Shop; für die Gruppen die Wiederverkäufer."
+
+#: dashboard/src/components/neo/NeoDeliveryDrawer.vue:87
+#: dashboard/src/components/neo/NeoPaymentDrawer.vue:155
+msgid "Nothing ticked: everywhere, for everyone."
+msgstr "Nichts ausgewählt: überall, für alle."
+
+#: commera/webshop_catalog/fields.py:443
+msgid "Off until the merchant turns it on: a new shop gives Google nothing."
+msgstr "Aus, bis der Händler es einschaltet: Ein neuer Shop gibt Google nichts."
+
+#: dashboard/src/components/settings/NeoPaymentsSettings.vue:118
+msgctxt "Payment method"
+msgid "Offered"
+msgstr "Angeboten"
+
+#: dashboard/src/components/neo/NeoPaymentDrawer.vue:139
+#: dashboard/src/components/neo/NeoPaymentDrawer.vue:143
+msgid "Offered at checkout"
+msgstr "An der Kasse angeboten"
+
+#: dashboard/src/components/customer/CustomerWholesaleCard.vue:65
+#: dashboard/src/components/settings/NeoWholesaleSettings.vue:223
+msgid "On an invoice"
+msgstr "Auf Rechnung"
+
+#: dashboard/src/components/neo/WholesaleGroupDrawer.vue:107
+msgid "on an invoice"
+msgstr "auf Rechnung"
+
+#: dashboard/src/components/neo/WholesaleGroupDrawer.vue:84
+#: dashboard/src/components/settings/NeoWholesaleSettings.vue:130
+msgid "On an invoice from the first one"
+msgstr "Auf Rechnung ab der ersten"
+
+#: dashboard/src/components/customer/CustomerWholesaleCard.vue:63
+msgid "on an invoice since"
+msgstr "auf Rechnung seit"
+
+#: dashboard/src/components/neo/WholesaleGroupDrawer.vue:63
+msgid "On receipt"
+msgstr "Bei Erhalt"
+
+#: commera/b2b/groups.py:102 commera/b2b/groups.py:118
+msgid "On receipt of the invoice"
+msgstr "Bei Erhalt der Rechnung"
+
+#: dashboard/src/components/settings/NeoWholesaleSettings.vue:110
+msgid "on their page"
+msgstr "auf ihrer Seite"
+
+#: dashboard/src/components/settings/NeoDeliverySettings.vue:74
+#: dashboard/src/components/settings/NeoPaymentsSettings.vue:85
+msgid "One list for all the shops. On each line: in which shops, and for whom."
+msgstr "Eine Liste für alle Shops. Auf jeder Zeile: in welchen Shops und für wen."
+
+#: commera/automation/engine15.py:91
+msgid "Only a flow saved by a System Manager can use a template."
+msgstr "Nur ein von einem System Manager gespeicherter Ablauf kann eine Vorlage verwenden."
+
+#: dashboard/src/components/neo/NeoDeliveryDrawer.vue:73
+#: dashboard/src/components/neo/NeoPaymentDrawer.vue:100
+#, python-brace-format
+msgid "Only a signed-in customer of {0} sees it, {1}."
+msgstr "Nur ein angemeldeter Kunde von {0} sieht ihn, {1}."
+
+#: dashboard/src/components/neo/NeoPaymentDrawer.vue:96
+#, python-brace-format
+msgid "Only a signed-in customer of {0} sees it, {1}. Never the public."
+msgstr "Nur ein angemeldeter Kunde von {0} sieht ihn, {1}. Nie die Öffentlichkeit."
+
+#: dashboard/src/components/neo/NeoPaymentDrawer.vue:97
+#, python-brace-format
+msgid "Only a signed-in reseller sees it, {0}. Never the public."
+msgstr "Nur ein angemeldeter Wiederverkäufer sieht ihn, {0}. Nie die Öffentlichkeit."
+
+#: commera/automation/engine15.py:41
+msgid "Only a System Manager can add this step"
+msgstr "Nur ein System Manager kann diesen Schritt hinzufügen"
+
+#: dashboard/src/components/neo/NewShopDrawer.vue:53
+#: dashboard/src/components/neo/ShopDrawer.vue:179
+#: dashboard/src/components/neo/ShopDrawer.vue:338
+msgid "Only the chosen products"
+msgstr "Nur die gewählten Produkte"
+
+#: dashboard/src/components/import/NotPublishedList.vue:33
+#: dashboard/src/components/settings/CustomerEmailsSettings.vue:114
+#: dashboard/src/components/settings/PluginsSettings.vue:161
+#: dashboard/src/data/recordEmail.js:35
+msgctxt "Button"
+msgid "Open"
+msgstr "Öffnen"
+
+#: dashboard/src/components/settings/NeoWholesaleSettings.vue:195
+#, python-brace-format
+msgid "Open the group {0}"
+msgstr "Gruppe {0} öffnen"
+
+#: dashboard/src/components/neo/NeoPaymentDrawer.vue:224
+msgid "Open Wholesale"
+msgstr "Grosshandel öffnen"
+
+#: dashboard/src/components/automations/automationView.js:64
+#: dashboard/src/components/customer/CustomerOrders.vue:26
+#: dashboard/src/components/home/StoreOverview.vue:189
+#: dashboard/src/components/order/LabelDialog.vue:165
+#: dashboard/src/components/order/LabelDialog.vue:232
+#: dashboard/src/components/quote/QuoteRail.vue:69
+#: dashboard/src/pages/OrderDetail.vue:191 dashboard/src/pages/Orders.vue:91
+msgctxt "A customer order"
+msgid "Order"
+msgstr "Bestellung"
+
+#: dashboard/src/components/neo/ShopDrawer.vue:211
+#, python-brace-format
+msgid "Orders in {0}"
+msgstr "Bestellungen in {0}"
+
+#: dashboard/src/components/neo/NeoPaymentDrawer.vue:230
+msgid "Other settings"
+msgstr "Weitere Einstellungen"
+
+#: dashboard/src/components/customer/CustomerWholesaleCard.vue:75
+msgid "Owed / credit limit"
+msgstr "Schuld / Kreditlimit"
+
+#: dashboard/src/components/neo/ShopDrawer.vue:349
+msgid "Page and languages"
+msgstr "Seite und Sprachen"
+
+#: dashboard/src/components/settings/NeoWholesaleSettings.vue:218
+msgctxt "The first order of a business customer"
+msgid "paid"
+msgstr "bezahlt"
+
+#: dashboard/src/components/customer/CustomerWholesaleCard.vue:63
+#, python-brace-format
+msgid "Paid on {0}"
+msgstr "Bezahlt am {0}"
+
+#: dashboard/src/components/settings/NeoPaymentsSettings.vue:22
+msgid "Paid with the order"
+msgstr "Mit der Bestellung bezahlt"
+
+#: dashboard/src/components/settings/NeoWholesaleSettings.vue:306
+msgid "Partner API"
+msgstr "Partner-API"
+
+#: dashboard/src/components/neo/WholesaleGroupDrawer.vue:171
+#, python-brace-format
+msgid "Paying on an invoice has its own delay, {0}: it comes before this one."
+msgstr "Die Zahlung auf Rechnung hat eine eigene Frist, {0}: Sie geht dieser vor."
+
+#: dashboard/src/components/settings/NeoPaymentsSettings.vue:128
+msgid "Paying on an invoice stands apart: never offered to the public, even when nothing is ticked."
+msgstr "Die Zahlung auf Rechnung steht separat: nie der Öffentlichkeit angeboten, auch wenn nichts ausgewählt ist."
+
+#: dashboard/src/components/neo/NeoPaymentDrawer.vue:159
+msgid "Payment fee"
+msgstr "Zahlungsgebühr"
+
+#: dashboard/src/components/neo/NeoPaymentDrawer.vue:257
+#, python-brace-format
+msgid "Payment fee {0}%"
+msgstr "Zahlungsgebühr {0} %"
+
+#: dashboard/src/components/settings/NeoWholesaleSettings.vue:325
+msgid "Payments: which shops, which groups"
+msgstr "Zahlungen: welche Shops, welche Gruppen"
+
+#: dashboard/src/components/settings/NeoPaymentsSettings.vue:19
+msgid "PayPal account, paid with the order"
+msgstr "PayPal-Konto, mit der Bestellung bezahlt"
+
+#: dashboard/src/components/customer/CustomerWholesaleDrawer.vue:112
+msgid "Pays today"
+msgstr "Zahlt sofort"
+
+#: commera/automation/engine15.py:44
+msgid "Pick a target whose Document Type is known"
+msgstr "Wählen Sie ein Ziel, dessen Dokumenttyp bekannt ist"
+
+#: dashboard/src/components/settings/NeoDeliverySettings.vue:48
+msgid "Price from the carrier"
+msgstr "Preis vom Anbieter"
+
+#: dashboard/src/components/settings/NeoDeliverySettings.vue:47
+#, python-brace-format
+msgid "Priced by the shipping rule {0}"
+msgstr "Preis durch die Versandregel {0}"
+
+#: dashboard/src/components/customer/PartnerAccessDrawer.vue:150
+msgid "Prices and products of"
+msgstr "Preise und Produkte von"
+
+#: dashboard/src/components/settings/NeoDeliverySettings.vue:131
+msgid "Prices by amount, carriers and test"
+msgstr "Preise nach Betrag, Anbieter und Test"
+
+#: dashboard/src/components/customer/CustomerApiCard.vue:160
+msgid "Prices of the shop"
+msgstr "Preise des Shops"
+
+#: dashboard/src/components/settings/NeoDeliverySettings.vue:140
+msgid "Prices, carriers and test"
+msgstr "Preise, Anbieter und Test"
+
+#: dashboard/src/pages/Products.vue:168
+msgid "product ticked"
+msgstr "Produkt ausgewählt"
+
+#: dashboard/src/components/neo/ShopDrawer.vue:210
+msgid "Products on sale"
+msgstr "Produkte im Verkauf"
+
+#: dashboard/src/pages/Products.vue:168
+msgid "products ticked"
+msgstr "Produkte ausgewählt"
+
+#: dashboard/src/pages/Products.vue:164
+msgctxt "Products"
+msgid "Public price"
+msgstr "Öffentlicher Preis"
+
+#: dashboard/src/components/product/productList.js:9
+msgctxt "Views of the products"
+msgid "Published"
+msgstr "Veröffentlicht"
+
+#: dashboard/src/pages/Reviews.vue:19
+msgctxt "Views of the reviews"
+msgid "Published"
+msgstr "Veröffentlicht"
+
+#: dashboard/src/pages/Products.vue:239
+msgid "Put in a shop"
+msgstr "In einen Shop legen"
+
+#: dashboard/src/components/neo/ShopDrawer.vue:415
+msgid "Put the shop online"
+msgstr "Shop online schalten"
+
+#: dashboard/src/components/customer/PartnerAccessDrawer.vue:168
+msgid "Quantities"
+msgstr "Mengen"
+
+#: dashboard/src/components/settings/NeoWholesaleSettings.vue:338
+msgid "Quotes waiting"
+msgstr "Angebote wartend"
+
+#: dashboard/src/components/settings/NeoWholesaleSettings.vue:338
+#, python-brace-format
+msgid "Quotes waiting: {0}"
+msgstr "Angebote wartend: {0}"
+
+#. Label of the scope_catalogue (Check) field in DocType 'Commera Partner
+#. Access'
+#: commera/commera_b2b/doctype/commera_partner_access/commera_partner_access.json:111
+msgid "Read The Catalogue"
+msgstr "Katalog lesen"
+
+#. Label of the scope_prices (Check) field in DocType 'Commera Partner Access'
+#: commera/commera_b2b/doctype/commera_partner_access/commera_partner_access.json:117
+msgid "Read The Prices"
+msgstr "Preise lesen"
+
+#. Label of the scope_stock (Check) field in DocType 'Commera Partner Access'
+#: commera/commera_b2b/doctype/commera_partner_access/commera_partner_access.json:124
+msgid "Read The Stock"
+msgstr "Lager lesen"
+
+#: dashboard/src/components/customer/PartnerAccessDrawer.vue:88
+msgid "Read the stock"
+msgstr "Lager lesen"
+
+#. Label of the scope_orders (Check) field in DocType 'Commera Partner Access'
+#: commera/commera_b2b/doctype/commera_partner_access/commera_partner_access.json:138
+msgid "Read Their Orders"
+msgstr "Bestellungen lesen"
+
+#: dashboard/src/components/customer/PartnerAccessDrawer.vue:89
+msgid "Read their orders"
+msgstr "Bestellungen lesen"
+
+#: dashboard/src/components/settings/NeoWholesaleSettings.vue:135
+#, python-brace-format
+msgid "received on {0}"
+msgstr "eingegangen am {0}"
+
+#: dashboard/src/components/customer/CustomerApiCard.vue:90
+msgid "Refuse this request?"
+msgstr "Diese Anfrage ablehnen?"
+
+#: dashboard/src/components/customer/CustomerApiCard.vue:37
+msgctxt "API access"
+msgid "Refused"
+msgstr "Abgelehnt"
+
+#: dashboard/src/components/customer/customerView.js:23
+#: dashboard/src/pages/Customers.vue:20
+msgctxt "A customer who came back"
+msgid "Repeat"
+msgstr "Wiederkehrend"
+
+#: dashboard/src/components/customer/CustomerApiCard.vue:34
+msgid "Request received"
+msgstr "Anfrage eingegangen"
+
+#: dashboard/src/components/customer/CustomerApiCard.vue:89
+msgid "Request refused"
+msgstr "Anfrage abgelehnt"
+
+#: dashboard/src/components/customer/CustomerWholesaleCard.vue:32
+msgid "Request waiting"
+msgstr "Anfrage wartet"
+
+#: dashboard/src/components/settings/NeoWholesaleSettings.vue:39
+msgctxt "Account requests figure"
+msgid "Requests"
+msgstr "Anfragen"
+
+#: dashboard/src/components/settings/NeoWholesaleSettings.vue:245
+msgid "Requests waiting"
+msgstr "Anfragen wartend"
+
+#: dashboard/src/pages/CustomerDetail.vue:109
+msgid "Reseller"
+msgstr "Wiederverkäufer"
+
+#: dashboard/src/components/neo/ShopDrawer.vue:209
+#: dashboard/src/components/neo/WholesaleGroupDrawer.vue:189
+#: dashboard/src/components/settings/NeoPaymentsSettings.vue:77
+#: dashboard/src/components/settings/NeoWholesaleSettings.vue:37
+#: dashboard/src/components/settings/NeoWholesaleSettings.vue:233
+msgid "Resellers"
+msgstr "Wiederverkäufer"
+
+#: dashboard/src/components/settings/NeoWholesaleSettings.vue:309
+#: dashboard/src/components/settings/NeoWholesaleSettings.vue:314
+msgid "Resellers may connect their software"
+msgstr "Wiederverkäufer dürfen ihre Software verbinden"
+
+#: dashboard/src/components/customer/CustomerApiCard.vue:188
+msgctxt "API access"
+msgid "Resume"
+msgstr "Wieder aufnehmen"
+
+#: dashboard/src/components/order/fulfilmentView.js:21
+msgctxt "A parcel"
+msgid "Returned"
+msgstr "Zurückgesendet"
+
+#: dashboard/src/components/import/ImportCorrections.vue:83
+#: dashboard/src/components/settings/StoreField.vue:29
+msgctxt "Put back what was there"
+msgid "Revert"
+msgstr "Rückgängig machen"
+
+#: dashboard/src/components/customer/CustomerApiCard.vue:105
+#: dashboard/src/components/customer/CustomerApiCard.vue:189
+msgid "Revoke the key"
+msgstr "Schlüssel widerrufen"
+
+#: dashboard/src/components/customer/CustomerApiCard.vue:103
+msgid "Revoke this key?"
+msgstr "Diesen Schlüssel widerrufen?"
+
+#: dashboard/src/components/customer/PartnerAccessDrawer.vue:74
+msgid "Rights"
+msgstr "Rechte"
+
+#. Label of the secret_hash (Data) field in DocType 'Commera Partner Access'
+#: commera/commera_b2b/doctype/commera_partner_access/commera_partner_access.json:220
+msgid "Secret Hash"
+msgstr "Secret-Hash"
+
+#: dashboard/src/components/neo/WholesaleGroupDrawer.vue:252
+msgid "See its customers"
+msgstr "Seine Kunden anzeigen"
+
+#: dashboard/src/components/settings/NeoWholesaleSettings.vue:253
+msgid "See the request"
+msgstr "Anfrage ansehen"
+
+#: dashboard/src/components/neo/ShopDrawer.vue:416
+msgid "See the shop"
+msgstr "Shop ansehen"
+
+#: dashboard/src/components/customer/CustomerWholesaleCard.vue:155
+msgid "See their orders"
+msgstr "Bestellungen ansehen"
+
+#: dashboard/src/components/customer/PartnerAccessDrawer.vue:87
+msgid "See their prices"
+msgstr "Preise ansehen"
+
+#: dashboard/src/components/customer/CustomerAllOrders.vue:45
+#, python-brace-format
+msgid "See their {0} orders"
+msgstr "Bestellungen {0} ansehen"
+
+#: commera/public/commera/assets/Combobox-DcFvap7b.js:1
+#: commera/public/commera/assets/useColorScheme-Cp7r1MDT.js:1
+msgid "Select option"
+msgstr "Option auswählen"
+
+#: commera/public/commera/assets/valueControlComponents-BgK4DHDc.js:6
+msgid "Select options"
+msgstr "Optionen auswählen"
+
+#: dashboard/src/components/neo/ShopDrawer.vue:177
+msgid "Sell only the products chosen for it?"
+msgstr "Nur die dafür gewählten Produkte verkaufen?"
+
+#: dashboard/src/components/settings/NeoWholesaleSettings.vue:159
+msgid "Sell to businesses"
+msgstr "An Geschäftskunden verkaufen"
+
+#: dashboard/src/components/settings/NeoWholesaleSettings.vue:151
+msgid "Sell to businesses, at their prices and on their terms."
+msgstr "An Geschäftskunden verkaufen, zu ihren Preisen und zu ihren Konditionen."
+
+#: dashboard/src/components/settings/NeoWholesaleSettings.vue:156
+msgid "Selling to businesses is off"
+msgstr "Verkauf an Geschäftskunden ist ausgeschaltet"
+
+#: dashboard/src/components/settings/NeoWholesaleSettings.vue:156
+msgid "Selling to businesses is on"
+msgstr "Verkauf an Geschäftskunden ist eingeschaltet"
+
+#. Label of the scope_send_orders (Check) field in DocType 'Commera Partner
+#. Access'
+#: commera/commera_b2b/doctype/commera_partner_access/commera_partner_access.json:143
+msgid "Send Orders"
+msgstr "Bestellungen senden"
+
+#: dashboard/src/components/customer/CustomerApiCard.vue:47
+#: dashboard/src/components/customer/PartnerAccessDrawer.vue:90
+msgid "Send orders"
+msgstr "Bestellungen senden"
+
+#: dashboard/src/components/settings/CheckoutSettings.vue:170
+msgctxt "Who receives an e-mail"
+msgid "Send to"
+msgstr "Empfänger"
+
+#: commera/public/commera/assets/valueControlComponents-BgK4DHDc.js:4
+msgctxt "A filter value"
+msgid "Set"
+msgstr "Gesetzt"
+
+#. Description of the 'Customer' (Link) field in DocType 'Commera Partner
+#. Access'
+#: commera/commera_b2b/doctype/commera_partner_access/commera_partner_access.json:50
+msgid "Set by the server and never taken from a request. One access a customer."
+msgstr "Vom Server gesetzt, nie aus einer Anfrage übernommen. Ein Zugang pro Kunde."
+
+#: dashboard/src/components/settings/NeoWholesaleSettings.vue:323
+msgid "Set elsewhere"
+msgstr "Anderswo festgelegt"
+
+#: dashboard/src/components/customer/CustomerWholesaleCard.vue:39
+msgid "set for this customer"
+msgstr "für diesen Kunden festgelegt"
+
+#: dashboard/src/components/neo/NeoPaymentDrawer.vue:221
+msgid "Set on the group"
+msgstr "Auf der Gruppe festgelegt"
+
+#: dashboard/src/components/NeoCockpitCommeraSidebar.vue:58
+#: dashboard/src/components/settings/AppSettingsDialog.vue:110
+#: dashboard/src/components/settings/AppSettingsDialog.vue:118
+#: dashboard/src/data/account.js:36
+msgctxt "Commera"
+msgid "Settings"
+msgstr "Einstellungen"
+
+#. Description of the 'Secret Hash' (Data) field in DocType 'Commera Partner
+#. Access'
+#: commera/commera_b2b/doctype/commera_partner_access/commera_partner_access.json:224
+msgid "SHA-256 of the secret. The secret is shown once to its owner and kept nowhere."
+msgstr "SHA-256 des Geheimnisses. Das Geheimnis wird seinem Inhaber einmal angezeigt und nirgends gespeichert."
+
+#. Description of the 'Fingerprint' (Data) field in DocType 'Commera Partner
+#. Order'
+#: commera/commera_b2b/doctype/commera_partner_order/commera_partner_order.json:40
+msgid "SHA-256 of what was asked: the same key with other content is refused."
+msgstr "SHA-256 der Anfrage: Derselbe Schlüssel mit anderem Inhalt wird abgelehnt."
+
+#: dashboard/src/components/neo/ShopFilter.vue:15
+msgid "Shop: all"
+msgstr "Shop: alle"
+
+#: dashboard/src/components/neo/NeoPaymentDrawer.vue:176
+msgid "Shown to the buyer before ordering. PayPal forbids charging more fees than for the other methods."
+msgstr "Dem Käufer vor der Bestellung angezeigt. PayPal verbietet, höhere Gebühren zu verlangen als bei den anderen Zahlungsarten."
+
+#: dashboard/src/components/product/ProductShops.vue:46
+msgid "sold here once saved"
+msgstr "hier verkauft, sobald gespeichert"
+
+#: dashboard/src/components/product/ProductShops.vue:75
+#, python-brace-format
+msgid "sold in {0} of {1}"
+msgstr "verkauft in {0} von {1}"
+
+#: dashboard/src/components/SwatchPicker.vue:20
+msgctxt "A colour without a pattern"
+msgid "Solid"
+msgstr "Einfarbig"
+
+#: dashboard/src/components/customer/CustomerOrders.vue:29
+msgctxt "A customer order"
+msgid "State"
+msgstr "Status"
+
+#. Label of the stock_as_quantity (Check) field in DocType 'Commera Partner
+#. Access'
+#: commera/commera_b2b/doctype/commera_partner_access/commera_partner_access.json:130
+msgid "Stock As An Exact Quantity"
+msgstr "Bestand als genaue Menge"
+
+#: dashboard/src/ia/navItems.js:81
+msgctxt "Menu section"
+msgid "Storefront"
+msgstr "Shop"
+
+#: dashboard/src/ia/navItems.js:11
+#: dashboard/src/pages/analytics/Storefront.vue:102
+#: dashboard/src/pages/analytics/Storefront.vue:107
+msgid "Storefront report"
+msgstr "Shop-Bericht"
+
+#: dashboard/src/pages/analytics/Storefront.vue:73
+msgid "Storefront sessions"
+msgstr "Shop-Sitzungen"
+
+#: dashboard/src/components/customer/CustomerApiCard.vue:98
+#: dashboard/src/components/customer/CustomerApiCard.vue:186
+msgid "Suspend"
+msgstr "Sperren"
+
+#: dashboard/src/components/customer/CustomerApiCard.vue:96
+msgid "Suspend this access?"
+msgstr "Diesen Zugang sperren?"
+
+#: dashboard/src/components/customer/CustomerApiCard.vue:36
+msgctxt "API access"
+msgid "Suspended"
+msgstr "Gesperrt"
+
+#: dashboard/src/components/settings/NeoWholesaleSettings.vue:174
+msgid "Switched on, businesses can ask for an account on your shop. You approve each of them."
+msgstr "Eingeschaltet: Geschäftskunden können in Ihrem Shop ein Konto beantragen. Sie bestätigen jedes einzelne."
+
+#: dashboard/src/components/neo/ShopsOfProductsDialog.vue:96
+#: dashboard/src/components/neo/WholesaleGroupDrawer.vue:124
+msgid "Take off"
+msgstr "Entfernen"
+
+#: dashboard/src/components/neo/ShopsOfProductsDialog.vue:62
+msgid "Take off the shop"
+msgstr "Aus dem Shop entfernen"
+
+#: dashboard/src/components/neo/ShopsOfProductsDialog.vue:62
+msgid "Take off the shops"
+msgstr "Aus den Shops entfernen"
+
+#: dashboard/src/components/neo/ShopDrawer.vue:196
+msgid "Take offline"
+msgstr "Offline nehmen"
+
+#: dashboard/src/components/neo/WholesaleGroupDrawer.vue:229
+msgid "Take this group off the page"
+msgstr "Diese Gruppe von der Seite entfernen"
+
+#: dashboard/src/components/neo/ShopDrawer.vue:376
+msgid "Take this shop offline"
+msgstr "Diesen Shop offline nehmen"
+
+#: dashboard/src/components/neo/WholesaleGroupDrawer.vue:122
+#, python-brace-format
+msgid "Take {0} off this page?"
+msgstr "{0} von dieser Seite entfernen?"
+
+#: dashboard/src/components/neo/ShopDrawer.vue:194
+#, python-brace-format
+msgid "Take {0} offline?"
+msgstr "{0} offline nehmen?"
+
+#: dashboard/src/components/product/ProductShops.vue:47
+msgid "taken off once saved"
+msgstr "nach dem Speichern entfernt"
+
+#: dashboard/src/components/neo/NeoPaymentDrawer.vue:181
+msgid "Terms of this method"
+msgstr "Bedingungen dieser Zahlungsart"
+
+#: dashboard/src/components/neo/NeoPaymentDrawer.vue:182
+msgid "Text shown to the buyer"
+msgstr "Dem Käufer angezeigter Text"
+
+#. Description of the 'Route' (Data) field in DocType 'Commera Partner Call'
+#: commera/commera_b2b/doctype/commera_partner_call/commera_partner_call.json:44
+msgid "The address with its ids and its query left out."
+msgstr "Die Adresse ohne ihre IDs und ohne Abfrageteil."
+
+#: dashboard/src/components/settings/NeoShopsSettings.vue:109
+msgid "the address, the products and the price list"
+msgstr "die Adresse, die Produkte und die Preisliste"
+
+#: commera/shop_names.py:93
+#, python-brace-format
+msgid "The API access of {0} reads the shop {1}. Give it another shop first."
+msgstr "Der API-Zugang von {0} liest den Shop {1}. Geben Sie ihm zuerst einen anderen Shop."
+
+#: dashboard/src/components/customer/CustomerApiCard.vue:131
+msgid "The API address is closed for the whole shop: no key answers."
+msgstr "Die API-Adresse ist für den ganzen Shop geschlossen: Kein Schlüssel wird beantwortet."
+
+#: dashboard/src/components/customer/CustomerApiCard.vue:107
+msgid "The API address is open"
+msgstr "Die API-Adresse ist offen"
+
+#: dashboard/src/components/neo/NeoPaymentDrawer.vue:217
+msgid "The buyer gives their date of birth. Empty: no check."
+msgstr "Der Käufer gibt sein Geburtsdatum an. Leer: keine Prüfung."
+
+#: dashboard/src/components/settings/NeoShopsSettings.vue:110
+msgid "The buyer's country always decides the currency and the taxes (Markets)."
+msgstr "Das Land des Käufers bestimmt immer die Währung und die Steuern (Märkte)."
+
+#: dashboard/src/components/customer/CustomerApiCard.vue:97
+msgid "The calls of their key are refused at once. Their account, orders and invoices stay as they are."
+msgstr "Die Anfragen mit ihrem Schlüssel werden sofort abgelehnt. Ihr Konto, ihre Bestellungen und Rechnungen bleiben unverändert."
+
+#: dashboard/src/components/customer/CustomerApiCard.vue:156
+#, python-brace-format
+msgid "The calls of their key are refused since {0}."
+msgstr "Die Anfragen mit ihrem Schlüssel werden seit {0} abgelehnt."
+
+#: dashboard/src/components/neo/WholesaleGroupDrawer.vue:71
+msgid "The company's"
+msgstr "Die der Firma"
+
+#: dashboard/src/components/neo/WholesaleGroupDrawer.vue:71
+#, python-brace-format
+msgid "The company's: {0}"
+msgstr "Die der Firma: {0}"
+
+#: commera/b2b/groups.py:232
+#, python-brace-format
+msgid "The customer group {0}, above this one, asks for a transfer first: change it there."
+msgstr "Die Kundengruppe {0}, darüber, verlangt zuerst eine Überweisung: Ändern Sie es dort."
+
+#: dashboard/src/components/settings/NeoWholesaleSettings.vue:110
+msgid "The customer's list"
+msgstr "Die Liste des Kunden"
+
+#. Label of the decision_section (Section Break) field in DocType 'Commera
+#. Partner Access'
+#: commera/commera_b2b/doctype/commera_partner_access/commera_partner_access.json:180
+msgid "The Decision"
+msgstr "Der Entscheid"
+
+#: dashboard/src/components/customer/CustomerWholesaleCard.vue:42
+msgid "the default one"
+msgstr "die Standardliste"
+
+#: dashboard/src/components/settings/NeoWholesaleSettings.vue:113
+msgid "The default wholesale list"
+msgstr "Die Standard-Grosshandelsliste"
+
+#: dashboard/src/components/neo/NewShopDrawer.vue:126
+msgid "The domain must lead to your server. The shop's page says what to set at your registrar, and when it is done."
+msgstr "Die Domain muss auf Ihren Server zeigen. Die Seite des Shops sagt Ihnen, was Sie bei Ihrem Registrar einstellen müssen, und wann es erledigt ist."
+
+#: dashboard/src/components/settings/NeoWholesaleSettings.vue:259
+msgid "The first one that exists, in the country's currency."
+msgstr "Die erste, die existiert, in der Währung des Landes."
+
+#: dashboard/src/components/neo/WholesaleGroupDrawer.vue:153
+msgid "The group's price list"
+msgstr "Die Preisliste der Gruppe"
+
+#: dashboard/src/components/neo/WholesaleGroupDrawer.vue:123
+msgid "The group, its customers and its prices stay as they are. Only this page stops listing it."
+msgstr "Die Gruppe, ihre Kunden und ihre Preise bleiben unverändert. Nur diese Seite zeigt sie nicht mehr an."
+
+#: commera/webshop_catalog/fields.py:466
+msgid "The item is left out of the Google Shopping feed."
+msgstr "Der Artikel wird aus dem Google-Shopping-Feed weggelassen."
+
+#. Label of the key_section (Section Break) field in DocType 'Commera Partner
+#. Access'
+#: commera/commera_b2b/doctype/commera_partner_access/commera_partner_access.json:205
+msgid "The Key"
+msgstr "Der Schlüssel"
+
+#. Description of the 'Send Orders' (Check) field in DocType 'Commera Partner
+#. Access'
+#: commera/commera_b2b/doctype/commera_partner_access/commera_partner_access.json:144
+msgid "The key may send an order, as the person who made it would: same prices, taxes, charges and rules as the cart. Apart from reading orders."
+msgstr "Der Schlüssel darf eine Bestellung senden, so wie die Person, die ihn erstellt hat: gleiche Preise, Steuern, Gebühren und Regeln wie im Warenkorb. Abgesehen vom Lesen von Bestellungen."
+
+#. Description of the 'Idempotency Key' (Data) field in DocType 'Commera
+#. Partner Order'
+#: commera/commera_b2b/doctype/commera_partner_order/commera_partner_order.json:31
+msgid "The key the program chose for this order. One key, one order, per customer."
+msgstr "Der Schlüssel, den das Programm für diese Bestellung gewählt hat. Ein Schlüssel, eine Bestellung, pro Kunde."
+
+#: dashboard/src/components/neo/ShopDrawer.vue:307
+msgid "The main shop always sells at the public price."
+msgstr "Der Haupt-Shop verkauft immer zum öffentlichen Preis."
+
+#: dashboard/src/components/settings/NeoWholesaleSettings.vue:105
+#, python-brace-format
+msgid "The methods open to everyone stay open. The move to invoices happens when the first order is {0}; a customer who already paid an invoice has it from the start. An exceeded credit or a frozen account stops the order before it is made."
+msgstr "Die Zahlungsarten, die allen offenstehen, bleiben offen. Der Wechsel zur Rechnung erfolgt, wenn die erste Bestellung {0} ist; ein Kunde, der bereits eine Rechnung bezahlt hat, hat sie von Anfang an. Ein überschrittenes Kreditlimit oder ein gesperrtes Konto verhindert die Bestellung, bevor sie erfolgt."
+
+#. Description of the 'Shop' (Data) field in DocType 'Commera Shop Link'
+#: commera/commera_b2b/doctype/commera_shop_link/commera_shop_link.json:12
+msgid "The name of the Website Profile this method is offered in."
+msgstr "Der Name des Website-Profils, in dem diese Zahlungsart angeboten wird."
+
+#: dashboard/src/components/neo/ShopDrawer.vue:93
+msgid "The name or the domain you typed is not saved."
+msgstr "Der Name oder die Domain, die Sie eingegeben haben, ist nicht gespeichert."
+
+#: dashboard/src/components/settings/NeoPaymentsSettings.vue:23
+msgid "The order leaves when the money is there"
+msgstr "Die Bestellung geht raus, sobald das Geld da ist"
+
+#. Description of the 'Sales Order' (Data) field in DocType 'Commera Partner
+#. Order'
+#: commera/commera_b2b/doctype/commera_partner_order/commera_partner_order.json:48
+msgid "The order this key made. Not a link: the merchant may delete a draft."
+msgstr "Die Bestellung, die dieser Schlüssel erstellt hat. Kein Link: Der Händler darf einen Entwurf löschen."
+
+#. Description of the 'Requested By' (Link) field in DocType 'Commera Partner
+#. Access'
+#: commera/commera_b2b/doctype/commera_partner_access/commera_partner_access.json:76
+msgid "The portal account that asked."
+msgstr "Das Portalkonto, das angefragt hat."
+
+#. Description of the 'Key Owner' (Link) field in DocType 'Commera Partner
+#. Access'
+#: commera/commera_b2b/doctype/commera_partner_access/commera_partner_access.json:238
+msgid "The portal account that made the key: the orders it sends are placed as this account."
+msgstr "Das Portalkonto, das den Schlüssel erstellt hat: Die Bestellungen, die er sendet, werden auf diesem Konto aufgegeben."
+
+#: dashboard/src/components/customer/PartnerAccessDrawer.vue:153
+msgid "The price never depends on the address that is called."
+msgstr "Der Preis hängt nie von der aufgerufenen Adresse ab."
+
+#. Description of the 'Read The Prices' (Check) field in DocType 'Commera
+#. Partner Access'
+#: commera/commera_b2b/doctype/commera_partner_access/commera_partner_access.json:119
+msgid "The price on this customer's own price list, as the shop would charge them."
+msgstr "Der Preis auf der eigenen Preisliste dieses Kunden, so wie der Shop ihn berechnen würde."
+
+#: dashboard/src/components/neo/ShopDrawer.vue:178
+msgid "The products not chosen for this shop leave it at once. You can go back to the whole catalogue."
+msgstr "Die Produkte, die für diesen Shop nicht gewählt wurden, verschwinden sofort daraus. Sie können zum ganzen Sortiment zurückkehren."
+
+#: commera/webshop_catalog/fields.py:475
+msgid "The products of this category, and of the categories below it, are left out of the feed."
+msgstr "Die Produkte dieser Kategorie und der darunterliegenden Kategorien werden aus dem Feed weggelassen."
+
+#. Description of the 'Key Id' (Data) field in DocType 'Commera Partner Access'
+#: commera/commera_b2b/doctype/commera_partner_access/commera_partner_access.json:215
+msgid "The public half of the key."
+msgstr "Der öffentliche Teil des Schlüssels."
+
+#. Description of the 'Note To The Customer' (Small Text) field in DocType
+#. 'Commera Partner Access'
+#: commera/commera_b2b/doctype/commera_partner_access/commera_partner_access.json:200
+msgid "The reason of a refusal or a suspension: the customer reads it."
+msgstr "Der Grund für eine Ablehnung oder eine Sperre: Der Kunde liest ihn."
+
+#. Label of the request_section (Section Break) field in DocType 'Commera
+#. Partner Access'
+#: commera/commera_b2b/doctype/commera_partner_access/commera_partner_access.json:81
+msgid "The Request"
+msgstr "Die Anfrage"
+
+#: dashboard/src/components/neo/NewShopDrawer.vue:54
+msgid "The shop opens empty. You choose the products to sell there."
+msgstr "Der Shop öffnet leer. Sie wählen die Produkte, die dort verkauft werden."
+
+#: dashboard/src/components/customer/CustomerWholesaleCard.vue:41
+msgid "the shop's"
+msgstr "die des Shops"
+
+#: dashboard/src/components/settings/NeoWholesaleSettings.vue:112
+msgid "The shop's list"
+msgstr "Die Liste des Shops"
+
+#: dashboard/src/components/neo/ShopDrawer.vue:305
+#: dashboard/src/components/neo/ShopDrawer.vue:310
+msgid "The shop's price list"
+msgstr "Die Preisliste des Shops"
+
+#: commera/b2b/settings.py:40
+#, python-brace-format
+msgid "The store does not sell in {0}: choose a price list in the store's currency."
+msgstr "Der Shop verkauft nicht in {0}: Wählen Sie eine Preisliste in der Währung des Shops."
+
+#: dashboard/src/components/neo/NeoPaymentDrawer.vue:223
+msgid "The time to pay and the first order."
+msgstr "Die Zahlungsfrist und die erste Bestellung."
+
+#. Description of the 'Shop' (Data) field in DocType 'Commera Partner Access'
+#: commera/commera_b2b/doctype/commera_partner_access/commera_partner_access.json:68
+msgid "The Website Profile this access reads: its catalogue, its price list. Empty: the main shop. The price never depends on the domain that is called."
+msgstr "Das Website-Profil, das dieser Zugang liest: sein Sortiment, seine Preisliste. Leer: der Haupt-Shop. Der Preis hängt nie von der aufgerufenen Domain ab."
+
+#: dashboard/src/components/neo/ShopDrawer.vue:160
+msgid "The website's own home page"
+msgstr "Die eigene Startseite der Website"
+
+#: dashboard/src/components/neo/NewShopDrawer.vue:49
+#, python-brace-format
+msgid "The {0} products are on sale from the opening. You take off the ones you do not want."
+msgstr "Die {0} Produkte sind ab der Eröffnung im Verkauf. Sie entfernen diejenigen, die Sie nicht wollen."
+
+#: dashboard/src/components/customer/CustomerWholesaleCard.vue:40
+msgid "their group's"
+msgstr "die ihrer Gruppe"
+
+#: dashboard/src/components/settings/NeoWholesaleSettings.vue:111
+msgid "Their group's list"
+msgstr "Die Liste ihrer Gruppe"
+
+#: dashboard/src/components/customer/CustomerWholesaleDrawer.vue:47
+#, python-brace-format
+msgid "Their group's list, or the default one: {0}."
+msgstr "Die Liste ihrer Gruppe oder die Standardliste: {0}."
+
+#: dashboard/src/components/customer/CustomerWholesaleDrawer.vue:48
+msgid "Their group's list. The shop has no default one."
+msgstr "Die Liste ihrer Gruppe. Der Shop hat keine Standardliste."
+
+#: dashboard/src/components/customer/CustomerAllOrders.vue:34
+#: dashboard/src/components/customer/CustomerApiCard.vue:46
+msgid "Their orders"
+msgstr "Ihre Bestellungen"
+
+#: dashboard/src/components/settings/NeoWholesaleSettings.vue:293
+msgid "Their own reference."
+msgstr "Ihre eigene Referenz."
+
+#: dashboard/src/components/customer/CustomerWholesaleCard.vue:180
+msgid "Their request was declined. You can still give access."
+msgstr "Ihre Anfrage wurde abgelehnt. Sie können trotzdem Zugang geben."
+
+#: dashboard/src/components/customer/PartnerAccessDrawer.vue:149
+msgid "Their shop"
+msgstr "Ihr Shop"
+
+#: dashboard/src/components/customer/CustomerWholesaleCard.vue:64
+msgid "then on an invoice, by itself"
+msgstr "danach selbstständig auf Rechnung"
+
+#: commera/commera_b2b/doctype/commera_partner_access/commera_partner_access.py:20
+#, python-brace-format
+msgid "There is no shop named {0}."
+msgstr "Es gibt keinen Shop namens {0}."
+
+#: dashboard/src/components/customer/CustomerWholesaleCard.vue:180
+msgid "They have asked for nothing."
+msgstr "Sie haben nichts angefragt."
+
+#: dashboard/src/components/customer/PartnerAccessDrawer.vue:83
+msgid "They make their key in their account. You never see it."
+msgstr "Sie erstellen ihren Schlüssel in ihrem Konto. Sie sehen ihn nie."
+
+#: dashboard/src/components/customer/CustomerWholesaleCard.vue:142
+msgid "They pay their first order by bank transfer. Once it is paid, they move to an invoice by themselves."
+msgstr "Sie bezahlen ihre erste Bestellung per Banküberweisung. Sobald sie bezahlt ist, wechseln sie selbstständig auf Rechnung."
+
+#: dashboard/src/components/customer/PartnerAccessDrawer.vue:82
+msgid "They receive an e-mail, then make their key in their account. You never see the key."
+msgstr "Sie erhalten eine E-Mail und erstellen danach ihren Schlüssel in ihrem Konto. Sie sehen den Schlüssel nie."
+
+#: dashboard/src/components/customer/CustomerWholesaleDrawer.vue:107
+msgid "This customer"
+msgstr "Dieser Kunde"
+
+#: dashboard/src/components/neo/ShopDrawer.vue:124
+msgid "This domain does not lead to the shop yet."
+msgstr "Diese Domain führt noch nicht zum Shop."
+
+#: dashboard/src/components/neo/WholesaleGroupDrawer.vue:233
+msgid "This group"
+msgstr "Diese Gruppe"
+
+#: dashboard/src/components/neo/WholesaleGroupDrawer.vue:89
+msgid "this group"
+msgstr "diese Gruppe"
+
+#: dashboard/src/components/neo/WholesaleGroupDrawer.vue:89
+#, python-brace-format
+msgid "this group, in {0}"
+msgstr "diese Gruppe, in {0}"
+
+#: dashboard/src/components/neo/ShopDrawer.vue:380
+msgid "This shop"
+msgstr "Dieser Shop"
+
+#: dashboard/src/components/neo/ShopsOfProductsDialog.vue:115
+msgid "Tick a shop"
+msgstr "Einen Shop anwählen"
+
+#: dashboard/src/components/neo/WholesaleGroupDrawer.vue:208
+msgid "Tick in Delivery"
+msgstr "In der Lieferung anwählen"
+
+#: dashboard/src/components/neo/WholesaleGroupDrawer.vue:200
+#: dashboard/src/components/settings/NeoWholesaleSettings.vue:235
+msgid "Tick in Payments"
+msgstr "In den Zahlungen anwählen"
+
+#: dashboard/src/components/neo/WholesaleGroupDrawer.vue:90
+msgid "ticked for every group"
+msgstr "für jede Gruppe angewählt"
+
+#: dashboard/src/components/neo/WholesaleGroupDrawer.vue:163
+msgid "Time to pay an invoice"
+msgstr "Zahlungsfrist einer Rechnung"
+
+#: commera/public/commera/assets/valueControlComponents-BgK4DHDc.js:1
+msgctxt "Filter operator"
+msgid "Timespan"
+msgstr "Zeitspanne"
+
+#: dashboard/src/components/settings/NeoShopsSettings.vue:27
+msgctxt "Domains figure"
+msgid "To connect"
+msgstr "Zu verbinden"
+
+#: dashboard/src/components/neo/NeoPaymentDrawer.vue:205
+msgid "To pay this way"
+msgstr "So bezahlen"
+
+#. Description of the 'Last Used On' (Datetime) field in DocType 'Commera
+#. Partner Access'
+#: commera/commera_b2b/doctype/commera_partner_access/commera_partner_access.json:245
+msgid "To the hour."
+msgstr "Auf die Stunde genau."
+
+#: dashboard/src/components/order/PackageCard.vue:243
+msgctxt "A parcel"
+msgid "Track"
+msgstr "Sendung verfolgen"
+
+#: dashboard/src/components/customer/CustomerWholesaleCard.vue:33
+msgid "Transfer first"
+msgstr "Zuerst überweisen"
+
+#: dashboard/src/data/format.js:102
+msgctxt "An order"
+msgid "Unfulfilled"
+msgstr "Nicht erfüllt"
+
+#: dashboard/src/pages/Reviews.vue:18
+msgctxt "Views of the reviews"
+msgid "Unpublished"
+msgstr "Nicht veröffentlicht"
+
+#: commera/public/commera/assets/useResourceList-mpBQxry3.js:1
+#: dashboard/src/components/BulkBar.vue:61
+msgid "Untick all"
+msgstr "Alle abwählen"
+
+#. Description of the 'Confirm Orders At Once' (Check) field in DocType
+#. 'Commera Partner Access'
+#: commera/commera_b2b/doctype/commera_partner_access/commera_partner_access.json:151
+msgid "Unticked: an order arrives as a draft, marked API, and waits for the merchant's click. Ticked: it is confirmed as the cart confirms one."
+msgstr "Abgewählt: Eine Bestellung kommt als Entwurf mit Markierung API an und wartet auf den Klick des Händlers. Angewählt: Sie wird bestätigt, so wie der Warenkorb eine bestätigt."
+
+#. Description of the 'Stock As An Exact Quantity' (Check) field in DocType
+#. 'Commera Partner Access'
+#: commera/commera_b2b/doctype/commera_partner_access/commera_partner_access.json:133
+msgid "Unticked: the key reads only whether a product is in stock, never how many."
+msgstr "Abgewählt: Der Schlüssel liest nur, ob ein Produkt auf Lager ist, nie wie viele."
+
+#. Label of the use_case (Small Text) field in DocType 'Commera Partner Access'
+#: commera/commera_b2b/doctype/commera_partner_access/commera_partner_access.json:86
+msgid "Use Case"
+msgstr "Anwendungsfall"
+
+#: dashboard/src/components/customer/PartnerAccessDrawer.vue:210
+msgid "Waits for your click"
+msgstr "Wartet auf Ihren Klick"
+
+#: dashboard/src/components/customer/PartnerAccessDrawer.vue:178
+msgid "Warehouses counted in the stock"
+msgstr "Lager, die im Bestand gezählt werden"
+
+#. Label of the stock_warehouses (Table) field in DocType 'Commera Partner
+#. Access'
+#: commera/commera_b2b/doctype/commera_partner_access/commera_partner_access.json:173
+msgid "Warehouses Of The Stock Quantity"
+msgstr "Lager der Bestandsmenge"
+
+#: dashboard/src/components/settings/NeoWholesaleSettings.vue:180
+msgid "What changes from one customer group to the next"
+msgstr "Was sich von einer Kundengruppe zur nächsten ändert"
+
+#: dashboard/src/components/neo/NeoDeliveryDrawer.vue:106
+#: dashboard/src/components/neo/NeoPaymentDrawer.vue:249
+msgid "What the buyer sees"
+msgstr "Was der Käufer sieht"
+
+#. Description of the 'Use Case' (Small Text) field in DocType 'Commera Partner
+#. Access'
+#: commera/commera_b2b/doctype/commera_partner_access/commera_partner_access.json:88
+msgid "What the customer wants to do with the API, in their words."
+msgstr "Was der Kunde mit der API machen möchte, in seinen Worten."
+
+#. Description of the 'Answer' (Long Text) field in DocType 'Commera Partner
+#. Order'
+#: commera/commera_b2b/doctype/commera_partner_order/commera_partner_order.json:55
+msgid "What the first call answered: a call that repeats the key and the content gets it back, as it was."
+msgstr "Was der erste Aufruf beantwortet hat: Ein Aufruf, der den Schlüssel wiederholt und den Inhalt so zurückerhält, wie er war."
+
+#. Label of the scopes_section (Section Break) field in DocType 'Commera
+#. Partner Access'
+#: commera/commera_b2b/doctype/commera_partner_access/commera_partner_access.json:106
+msgid "What The Key May Do"
+msgstr "Was der Schlüssel darf"
+
+#: dashboard/src/components/customer/PartnerAccessDrawer.vue:236
+msgid "What the key will do"
+msgstr "Was der Schlüssel tun wird"
+
+#: dashboard/src/components/customer/PartnerAccessDrawer.vue:156
+msgid "What their key may do"
+msgstr "Was ihr Schlüssel darf"
+
+#: dashboard/src/components/neo/ShopDrawer.vue:404
+msgid "What visitors read meanwhile"
+msgstr "Was Besucher inzwischen lesen"
+
+#: dashboard/src/components/customer/PartnerAccessDrawer.vue:236
+#: dashboard/src/components/neo/NewShopDrawer.vue:166
+msgid "What will be created"
+msgstr "Was erstellt wird"
+
+#: dashboard/src/components/customer/PartnerAccessDrawer.vue:106
+msgid "What you changed on this access is not saved."
+msgstr "Ihre Änderungen an diesem Zugang sind nicht gespeichert."
+
+#: dashboard/src/components/customer/CustomerWholesaleDrawer.vue:55
+msgid "What you changed on this customer is not saved."
+msgstr "Ihre Änderungen an diesem Kunden sind nicht gespeichert."
+
+#: dashboard/src/components/settings/NeoWholesaleSettings.vue:282
+msgid "When ordering"
+msgstr "Bei der Bestellung"
+
+#: commera/webshop_catalog/fields.py:450
+msgid "When set, the feed answers only the address that carries it."
+msgstr "Wenn gesetzt, beantwortet der Feed nur die Adresse, die ihn trägt."
+
+#: commera/public/commera/assets/useResourceList-mpBQxry3.js:1
+msgctxt "A filter row"
+msgid "Where"
+msgstr "Wo"
+
+#: dashboard/src/components/settings/NeoWholesaleSettings.vue:258
+msgid "Which price wins"
+msgstr "Welcher Preis gilt"
+
+#: dashboard/src/components/neo/NewShopDrawer.vue:63
+msgid "Who buys"
+msgstr "Wer kauft"
+
+#: dashboard/src/components/neo/NewShopDrawer.vue:129
+#: dashboard/src/components/neo/ShopDrawer.vue:259
+msgid "Who can buy"
+msgstr "Wer kaufen darf"
+
+#: dashboard/src/components/neo/ShopDrawer.vue:274
+msgid "Who signs in"
+msgstr "Wer sich anmeldet"
+
+#: dashboard/src/components/neo/ShopDrawer.vue:337
+msgid "Whole catalogue"
+msgstr "Ganzes Sortiment"
+
+#: dashboard/src/components/settings/NeoShopsSettings.vue:38
+msgid "whole catalogue"
+msgstr "ganzes Sortiment"
+
+#: dashboard/src/components/product/ProductPricing.vue:73
+msgid "Wholesale prices come from the price lists."
+msgstr "Grosshandelspreise stammen aus den Preislisten."
+
+#: dashboard/src/components/customer/CustomerWholesaleDrawer.vue:89
+#, python-brace-format
+msgid "Wholesale · {0}"
+msgstr "Grosshandel · {0}"
+
+#: dashboard/src/components/neo/NewShopDrawer.vue:48
+msgid "With all my products"
+msgstr "Mit allen meinen Produkten"
+
+#: dashboard/src/components/settings/NeoPaymentsSettings.vue:129
+msgid "With no group ticked, only resellers see it."
+msgstr "Ohne angewählte Gruppe sehen es nur Wiederverkäufer."
+
+#: dashboard/src/components/neo/NeoPaymentDrawer.vue:214
+msgctxt "Age"
+msgid "years"
+msgstr "Jahre"
+
+#: dashboard/src/components/customer/PartnerAccessDrawer.vue:169
+msgid "Yes / no"
+msgstr "Ja / Nein"
+
+#: commera/automation/engine15.py:46
+#, python-brace-format
+msgid "You do not have {0} permission on {1}"
+msgstr "Sie haben keine Berechtigung {0} für {1}"
+
+#: dashboard/src/components/customer/CustomerApiCard.vue:177
+#: dashboard/src/components/customer/PartnerAccessDrawer.vue:76
+#, python-brace-format
+msgid "{0} / min · {1} / day"
+msgstr "{0} / Min. · {1} / Tag"
+
+#: dashboard/src/components/neo/NeoRulesFields.vue:19
+#: dashboard/src/components/neo/WholesaleGroupDrawer.vue:237
+#: dashboard/src/components/settings/NeoWholesaleSettings.vue:201
+#, python-brace-format
+msgid "{0} customers"
+msgstr "{0} Kunden"
+
+#: commera/b2b/groups.py:102 commera/b2b/groups.py:118
+#: dashboard/src/components/neo/WholesaleGroupDrawer.vue:63
+#, python-brace-format
+msgid "{0} days net"
+msgstr "{0} Tage netto"
+
+#: dashboard/src/components/customer/CustomerApiCard.vue:91
+#, python-brace-format
+msgid "{0} gets no access. You can still give one later."
+msgstr "{0} erhält keinen Zugang. Sie können später trotzdem einen geben."
+
+#: commera/shop_catalogue.py:110
+#, python-brace-format
+msgid "{0} has no page in the shop yet: add its options first."
+msgstr "{0} hat noch keine Seite im Shop: Fügen Sie zuerst seine Optionen hinzu."
+
+#: dashboard/src/components/neo/WholesaleGroupDrawer.vue:105
+#, python-brace-format
+msgid "{0} methods"
+msgstr "{0} Zahlungsarten"
+
+#: dashboard/src/components/neo/ShopsOfProductsDialog.vue:52
+#, python-brace-format
+msgid "{0} of the {1} are there"
+msgstr "{0} von {1} sind vorhanden"
+
+#: dashboard/src/components/settings/NeoDeliverySettings.vue:46
+#, python-brace-format
+msgid "{0} price rows"
+msgstr "{0} Preiszeilen"
+
+#: dashboard/src/components/neo/ShopsOfProductsDialog.vue:76
+#, python-brace-format
+msgid "{0} products changed"
+msgstr "{0} Produkte geändert"
+
+#: dashboard/src/components/neo/ShopsOfProductsDialog.vue:42
+#, python-brace-format
+msgid "{0} products ticked"
+msgstr "{0} Produkte angewählt"
+
+#: dashboard/src/components/customer/CustomerApiCard.vue:57
+#, python-brace-format
+msgid "{0} refused over 7 days"
+msgstr "{0} in den letzten 7 Tagen abgelehnt"
+
+#: commera/shop_catalogue.py:89
+#, python-brace-format
+msgid "{0} stays in one shop at least: unpublish it to sell it nowhere."
+msgstr "{0} bleibt mindestens in einem Shop: Heben Sie die Veröffentlichung auf, um es nirgends zu verkaufen."
+
+#: dashboard/src/components/settings/NeoWholesaleSettings.vue:246
+#, python-brace-format
+msgid "{0} to answer"
+msgstr "{0} zu beantworten"
+
+#: dashboard/src/components/customer/CustomerApiCard.vue:56
+#, python-brace-format
+msgid "{0} today"
+msgstr "{0} heute"
+
+#: dashboard/src/components/neo/ShopDrawer.vue:343
+#, python-brace-format
+msgid "{0} · choose them"
+msgstr "{0} · auswählen"
+
+#: dashboard/src/components/customer/PartnerAccessDrawer.vue:55
+#, python-brace-format
+msgid "{0}: a whole number between 1 and {1}."
+msgstr "{0}: eine ganze Zahl zwischen 1 und {1}."
+
+#: commera/commera_b2b/partner_api/access.py:238
+#, python-brace-format
+msgid "{0}: choose a warehouse of the company that sells, not one for transit, work in progress or rejects."
+msgstr "{0}: Wählen Sie ein Lager der verkaufenden Firma, nicht ein Transit-, Arbeits- oder Ausschusslager."
+
+#: dashboard/src/pages/QuoteDetail.vue:388
+msgctxt "Lines of a quote"
+msgid "1 item"
+msgstr "1 Artikel"
+
+#: dashboard/src/components/settings/NeoDeliverySettings.vue:120
+msgctxt "Delivery method"
+msgid "Not offered"
+msgstr "Nicht angeboten"
+
+#: dashboard/src/components/settings/NeoDeliverySettings.vue:120
+msgctxt "Delivery method"
+msgid "Offered"
+msgstr "Angeboten"
+
+#: commera/themes/commera_standard/pages/account/quotes/detail.html:178
+#, python-brace-format
+msgctxt "Lines of a quote"
+msgid "{0} item"
+msgstr "{0} Artikel"
+
+#: commera/themes/commera_standard/pages/account/quotes/detail.html:178
+#: dashboard/src/pages/QuoteDetail.vue:388
+#, python-brace-format
+msgctxt "Lines of a quote"
+msgid "{0} items"
+msgstr "{0} Artikel"
+
+# no opinion on purpose: reads the same, or is a brand, a code, a unit or a
+# sigle
+#. Option for the 'Email' (Select) field in DocType 'Commera Email'
+#: commera/commera_ecommerce/doctype/commera_email/commera_email.json:19
+#, fuzzy
+msgid "abandoned_checkout"
+msgstr "abandoned_checkout"
+
+# no opinion on purpose: reads the same, or is a brand, a code, a unit or a
+# sigle
+#: commera/order_export.py:56
+#, fuzzy
+msgid "Barcode"
+msgstr "Barcode"
+
+# no opinion on purpose: reads the same, or is a brand, a code, a unit or a
+# sigle
+#. Label of the business_shortcode (Data) field in DocType 'Mpesa Gateway
+#. Settings'
+#: commera/commera_payment_gateways/doctype/mpesa_gateway_settings/mpesa_gateway_settings.json:83
+#, fuzzy
+msgid "Business Shortcode"
+msgstr "Business Shortcode"
+
+# no opinion on purpose: reads the same, or is a brand, a code, a unit or a
+# sigle
+#. Option for the 'Transaction Type' (Select) field in DocType 'Mpesa Gateway
+#. Settings'
+#: commera/commera_payment_gateways/doctype/mpesa_gateway_settings/mpesa_gateway_settings.json:96
+#, fuzzy
+msgid "Buy Goods"
+msgstr "Buy Goods"
+
+# no opinion on purpose: reads the same, or is a brand, a code, a unit or a
+# sigle
+#: commera/templates/print/macros.html:167
+#, fuzzy
+msgid "Cess"
+msgstr "Cess"
+
+# no opinion on purpose: reads the same, or is a brand, a code, a unit or a
+# sigle
+#: commera/templates/print/macros.html:164
+#, fuzzy
+msgid "CGST"
+msgstr "CGST"
+
+# no opinion on purpose: reads the same, or is a brand, a code, a unit or a
+# sigle
+#: commera/tax_summary.py:41 commera/taxes/service.py:146
+#, fuzzy
+msgid "GST"
+msgstr "GST"
+
+# no opinion on purpose: reads the same, or is a brand, a code, a unit or a
+# sigle
+#: commera/templates/print/macros.html:162
+#, fuzzy
+msgid "IGST"
+msgstr "IGST"
+
+# no opinion on purpose: reads the same, or is a brand, a code, a unit or a
+# sigle
+#: commera/public/commera/assets/valueControlComponents-BgK4DHDc.js:1
+#, fuzzy
+msgctxt "Filter operator"
+msgid "In"
+msgstr "In"
+
+# no opinion on purpose: reads the same, or is a brand, a code, a unit or a
+# sigle
+#: dashboard/src/components/neo/WholesaleGroupDrawer.vue:185
+#: dashboard/src/components/settings/NeoWholesaleSettings.vue:229
+#, fuzzy
+msgid "In:"
+msgstr "In:"
+
+# no opinion on purpose: reads the same, or is a brand, a code, a unit or a
+# sigle
+#: dashboard/src/components/settings/IntegrationCard.vue:31
+#, fuzzy
+msgctxt "A payment or delivery service, out of its test mode"
+msgid "Live"
+msgstr "Live"
+
+# no opinion on purpose: reads the same, or is a brand, a code, a unit or a
+# sigle
+#: commera/public/commera/assets/Home-1_vSixsu.js:1
+#: dashboard/src/components/VariantEditor.vue:609
+#: dashboard/src/components/home/StorefrontPreview.vue:89
+#: dashboard/src/components/storefront/ThemeRow.vue:81
+#: dashboard/src/pages/storefront/NavigationMenu.vue:129
+#, fuzzy
+msgctxt "Shown in the shop"
+msgid "Live"
+msgstr "Live"
+
+# no opinion on purpose: reads the same, or is a brand, a code, a unit or a
+# sigle
+#: dashboard/src/data/shops.js:32
+#, fuzzy
+msgctxt "A shop"
+msgid "Offline"
+msgstr "Offline"
+
+# no opinion on purpose: reads the same, or is a brand, a code, a unit or a
+# sigle
+#: dashboard/src/data/shops.js:38
+#, fuzzy
+msgctxt "A shop"
+msgid "Online"
+msgstr "Online"
+
+# no opinion on purpose: reads the same, or is a brand, a code, a unit or a
+# sigle
+#: dashboard/src/components/onboarding/steps/StepStore.vue:157
+#: dashboard/src/components/onboarding/steps/StepStore.vue:204
+#, fuzzy
+msgctxt "A field"
+msgid "Optional"
+msgstr "Optional"
+
+# no opinion on purpose: reads the same, or is a brand, a code, a unit or a
+# sigle
+#. Option for the 'Transaction Type' (Select) field in DocType 'Mpesa Gateway
+#. Settings'
+#: commera/commera_payment_gateways/doctype/mpesa_gateway_settings/mpesa_gateway_settings.json:96
+#, fuzzy
+msgid "Pay Bill"
+msgstr "Pay Bill"
+
+# no opinion on purpose: reads the same, or is a brand, a code, a unit or a
+# sigle
+#. Option for the 'Email' (Select) field in DocType 'Commera Email'
+#: commera/commera_ecommerce/doctype/commera_email/commera_email.json:19
+#, fuzzy
+msgid "quote_ready"
+msgstr "quote_ready"
+
+# no opinion on purpose: reads the same, or is a brand, a code, a unit or a
+# sigle
+#: commera/templates/print/macros.html:165
+#, fuzzy
+msgid "SGST"
+msgstr "SGST"
+
+# no opinion on purpose: reads the same, or is a brand, a code, a unit or a
+# sigle
+#: dashboard/src/components/neo/ShopFilter.vue:27
+#, fuzzy, python-brace-format
+msgid "Shop: {0}"
+msgstr "Shop: {0}"
+
+# no opinion on purpose: reads the same, or is a brand, a code, a unit or a
+# sigle
+#. Option for the 'Type' (Select) field in DocType 'Commera Product Block'
+#: commera/commera_ecommerce/doctype/commera_product_block/commera_product_block.json:14
+#, fuzzy
+msgid "Video"
+msgstr "Video"

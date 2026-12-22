@@ -115,8 +115,9 @@ const feeVatMessage = computed(() =>
               :disabled="store.loading.value"
               @update:model-value="toggle(option, $event)"
             />
+            <!-- //// Neoffice — the context: alone, « Offered » takes the gender of another app's word. -->
             <span v-else class="neo-pill" :class="option.enabled ? 'neo-pill--success' : 'neo-pill--muted'">
-              {{ option.enabled ? __('Offered') : __('Not offered') }}
+              {{ option.enabled ? __('Offered', null, 'Delivery method') : __('Not offered', null, 'Delivery method') }}
             </span>
           </div>
         </div>

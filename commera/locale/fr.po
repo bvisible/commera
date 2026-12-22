@@ -19826,9 +19826,12 @@ msgstr "Marques"
 msgid "All categories"
 msgstr "Toutes les catégories"
 
+# no opinion on purpose: reads the same, or is a brand, a code, a unit or a
+# sigle
 #: commera/webshop_catalog/migration.py
+#, fuzzy, python-brace-format
 msgid "{0} (collection)"
-msgstr ""
+msgstr "{0} (collection)"
 
 #: commera/webshop_catalog/fields.py
 msgid "Slideshow"
@@ -29917,3 +29920,410 @@ msgstr "Choisissez une extension dans le menu"
 #: commera/themes/commera_standard/pages/cart/checkout.html
 msgid "or card"
 msgstr "ou carte"
+
+#. Label of the calls_per_day (Int) field in DocType 'Commera Partner Access'
+#: commera/commera_b2b/doctype/commera_partner_access/commera_partner_access.json:166
+msgid "Calls Per Day"
+msgstr "Appels par jour"
+
+#: commera/commera_b2b/doctype/commera_partner_access/commera_partner_access.py:17
+#, python-brace-format
+msgid "Calls per day: between 1 and {0}."
+msgstr "Appels par jour : entre 1 et {0}."
+
+#: commera/commera_b2b/doctype/commera_partner_access/commera_partner_access.py:15
+#, python-brace-format
+msgid "Calls per minute: between 1 and {0}."
+msgstr "Appels par minute : entre 1 et {0}."
+
+#. Description of the 'Status' (Select) field in DocType 'Commera Partner
+#. Access'
+#: commera/commera_b2b/doctype/commera_partner_access/commera_partner_access.json:61
+msgid "Changed by the merchant's actions only: give, refuse, suspend, resume."
+msgstr "Modifié uniquement par les actions du marchand : accorder, refuser, suspendre, reprendre."
+
+#. Name of a DocType
+#. Label of a Sidebar Item
+#. Label of a Link in the Commera Ecommerce Workspace
+#: commera/commera_ecommerce/doctype/commera_abandoned_checkout/commera_abandoned_checkout.json:242
+#: commera/commera_ecommerce/sidebar/commera_ecommerce/commera_ecommerce.json:224
+#: commera/commera_ecommerce/workspace/commera_ecommerce/commera_ecommerce.json:77
+msgid "Commera Abandoned Checkout"
+msgstr "Paiement abandonné Commera"
+
+#. Name of a DocType
+#: commera/commera_ecommerce/doctype/commera_abandoned_checkout_line/commera_abandoned_checkout_line.json:64
+msgid "Commera Abandoned Checkout Line"
+msgstr "Ligne de paiement abandonné Commera"
+
+#. Name of a DocType
+#: commera/commera_ecommerce/doctype/commera_booking_request/commera_booking_request.json:10
+msgid "Commera Booking Request"
+msgstr "Demande de réservation Commera"
+
+#. Name of a DocType
+#: commera/commera_b2b/doctype/commera_partner_access/commera_partner_access.json:253
+msgid "Commera Partner Access"
+msgstr "Accès partenaire Commera"
+
+#. Name of a DocType
+#: commera/commera_b2b/doctype/commera_partner_call/commera_partner_call.json:65
+msgid "Commera Partner Call"
+msgstr "Appel partenaire Commera"
+
+#. Name of a DocType
+#: commera/commera_b2b/doctype/commera_partner_order/commera_partner_order.json:64
+msgid "Commera Partner Order"
+msgstr "Commande partenaire Commera"
+
+#. Name of a DocType
+#: commera/commera_b2b/doctype/commera_partner_warehouse/commera_partner_warehouse.json:26
+msgid "Commera Partner Warehouse"
+msgstr "Entrepôt partenaire Commera"
+
+#. Name of a DocType
+#: commera/commera_ecommerce/doctype/commera_shop_listing/commera_shop_listing.json:23
+msgid "Commera Shop Listing"
+msgstr "Fiche de boutique Commera"
+
+#. Label of the auto_confirm_orders (Check) field in DocType 'Commera Partner
+#. Access'
+#: commera/commera_b2b/doctype/commera_partner_access/commera_partner_access.json:149
+msgid "Confirm Orders At Once"
+msgstr "Confirmer les commandes d'un coup"
+
+#. Description of the 'Calls Per Day' (Int) field in DocType 'Commera Partner
+#. Access'
+#: commera/commera_b2b/doctype/commera_partner_access/commera_partner_access.json:168
+msgid "Counted over 24 hours from the first call of the window."
+msgstr "Compté sur 24 heures à partir du premier appel de la fenêtre."
+
+#. Description of the 'Warehouses Of The Stock Quantity' (Table) field in
+#. DocType 'Commera Partner Access'
+#: commera/commera_b2b/doctype/commera_partner_access/commera_partner_access.json:175
+msgid "Empty: the quantity the shop promises its visitors (the shop's warehouse). Filled: the stock these warehouses hold."
+msgstr "Vide : la quantité que la boutique promet à ses visiteurs (l'entrepôt de la boutique). Rempli : le stock que ces entrepôts détiennent."
+
+#: commera/webshop_catalog/fields.py:434
+msgid "Google Shopping Feed"
+msgstr "Flux Google Shopping"
+
+#: commera/webshop_catalog/fields.py:482
+msgid "Google's name or number for it. A category below without its own takes this one."
+msgstr "Le nom ou le numéro que lui donne Google. Une catégorie en dessous qui n'en a pas de propre prend celui-ci."
+
+#. Label of the key_user (Link) field in DocType 'Commera Partner Access'
+#: commera/commera_b2b/doctype/commera_partner_access/commera_partner_access.json:235
+msgid "Key Owner"
+msgstr "Titulaire de la clé"
+
+#. Name of a DocType
+#: commera/commera_payment_gateways/doctype/mpesa_gateway_settings/mpesa_gateway_settings.json:143
+msgid "Mpesa Gateway Settings"
+msgstr "Paramètres de passerelle Mpesa"
+
+#. Label of the decision_note (Small Text) field in DocType 'Commera Partner
+#. Access'
+#: commera/commera_b2b/doctype/commera_partner_access/commera_partner_access.json:198
+msgid "Note To The Customer"
+msgstr "Note pour le client"
+
+#: commera/webshop_catalog/fields.py:443
+msgid "Off until the merchant turns it on: a new shop gives Google nothing."
+msgstr "Désactivé tant que le marchand ne l'active pas : une nouvelle boutique n'apporte rien à Google."
+
+#: commera/automation/engine15.py:91
+msgid "Only a flow saved by a System Manager can use a template."
+msgstr "Seul un flux enregistré par un gestionnaire système peut utiliser un modèle."
+
+#: commera/automation/engine15.py:41
+msgid "Only a System Manager can add this step"
+msgstr "Seul un gestionnaire système peut ajouter cette étape"
+
+#: commera/automation/engine15.py:44
+msgid "Pick a target whose Document Type is known"
+msgstr "Choisissez une cible dont le type de document est connu"
+
+#. Label of the scope_prices (Check) field in DocType 'Commera Partner Access'
+#: commera/commera_b2b/doctype/commera_partner_access/commera_partner_access.json:117
+msgid "Read The Prices"
+msgstr "Lire les prix"
+
+#. Label of the scope_stock (Check) field in DocType 'Commera Partner Access'
+#: commera/commera_b2b/doctype/commera_partner_access/commera_partner_access.json:124
+msgid "Read The Stock"
+msgstr "Lire le stock"
+
+#. Label of the scope_orders (Check) field in DocType 'Commera Partner Access'
+#: commera/commera_b2b/doctype/commera_partner_access/commera_partner_access.json:138
+msgid "Read Their Orders"
+msgstr "Lire leurs commandes"
+
+#. Label of the scope_send_orders (Check) field in DocType 'Commera Partner
+#. Access'
+#: commera/commera_b2b/doctype/commera_partner_access/commera_partner_access.json:143
+msgid "Send Orders"
+msgstr "Envoyer des commandes"
+
+#. Description of the 'Customer' (Link) field in DocType 'Commera Partner
+#. Access'
+#: commera/commera_b2b/doctype/commera_partner_access/commera_partner_access.json:50
+msgid "Set by the server and never taken from a request. One access a customer."
+msgstr "Défini par le serveur, jamais repris d'une requête. Un seul accès par client."
+
+#. Description of the 'Secret Hash' (Data) field in DocType 'Commera Partner
+#. Access'
+#: commera/commera_b2b/doctype/commera_partner_access/commera_partner_access.json:224
+msgid "SHA-256 of the secret. The secret is shown once to its owner and kept nowhere."
+msgstr "SHA-256 du secret. Le secret n'est montré qu'une fois à son titulaire et n'est gardé nulle part."
+
+#. Description of the 'Fingerprint' (Data) field in DocType 'Commera Partner
+#. Order'
+#: commera/commera_b2b/doctype/commera_partner_order/commera_partner_order.json:40
+msgid "SHA-256 of what was asked: the same key with other content is refused."
+msgstr "SHA-256 de ce qui a été demandé : la même clé avec un autre contenu est refusée."
+
+#. Label of the stock_as_quantity (Check) field in DocType 'Commera Partner
+#. Access'
+#: commera/commera_b2b/doctype/commera_partner_access/commera_partner_access.json:130
+msgid "Stock As An Exact Quantity"
+msgstr "Stock en quantité exacte"
+
+#. Description of the 'Route' (Data) field in DocType 'Commera Partner Call'
+#: commera/commera_b2b/doctype/commera_partner_call/commera_partner_call.json:44
+msgid "The address with its ids and its query left out."
+msgstr "L'adresse sans ses identifiants ni sa requête."
+
+#: commera/webshop_catalog/fields.py:466
+msgid "The item is left out of the Google Shopping feed."
+msgstr "L'article est retiré du flux Google Shopping."
+
+#. Description of the 'Send Orders' (Check) field in DocType 'Commera Partner
+#. Access'
+#: commera/commera_b2b/doctype/commera_partner_access/commera_partner_access.json:144
+msgid "The key may send an order, as the person who made it would: same prices, taxes, charges and rules as the cart. Apart from reading orders."
+msgstr "La clé peut envoyer une commande, comme la personne qui l'a faite : mêmes prix, taxes, frais et règles que le panier. Hors lecture des commandes."
+
+#. Description of the 'Idempotency Key' (Data) field in DocType 'Commera
+#. Partner Order'
+#: commera/commera_b2b/doctype/commera_partner_order/commera_partner_order.json:31
+msgid "The key the program chose for this order. One key, one order, per customer."
+msgstr "La clé choisie par le programme pour cette commande. Une clé, une commande, par client."
+
+#. Description of the 'Shop' (Data) field in DocType 'Commera Shop Link'
+#: commera/commera_b2b/doctype/commera_shop_link/commera_shop_link.json:12
+msgid "The name of the Website Profile this method is offered in."
+msgstr "Le nom du profil de site web où cette méthode est proposée."
+
+#. Description of the 'Sales Order' (Data) field in DocType 'Commera Partner
+#. Order'
+#: commera/commera_b2b/doctype/commera_partner_order/commera_partner_order.json:48
+msgid "The order this key made. Not a link: the merchant may delete a draft."
+msgstr "La commande créée par cette clé. Pas un lien : le marchand peut supprimer un brouillon."
+
+#. Description of the 'Requested By' (Link) field in DocType 'Commera Partner
+#. Access'
+#: commera/commera_b2b/doctype/commera_partner_access/commera_partner_access.json:76
+msgid "The portal account that asked."
+msgstr "Le compte portail qui a demandé."
+
+#. Description of the 'Key Owner' (Link) field in DocType 'Commera Partner
+#. Access'
+#: commera/commera_b2b/doctype/commera_partner_access/commera_partner_access.json:238
+msgid "The portal account that made the key: the orders it sends are placed as this account."
+msgstr "Le compte portail qui a créé la clé : les commandes qu'elle envoie sont passées au nom de ce compte."
+
+#. Description of the 'Read The Prices' (Check) field in DocType 'Commera
+#. Partner Access'
+#: commera/commera_b2b/doctype/commera_partner_access/commera_partner_access.json:119
+msgid "The price on this customer's own price list, as the shop would charge them."
+msgstr "Le prix de la liste de prix propre à ce client, tel que la boutique le lui facturerait."
+
+#: commera/webshop_catalog/fields.py:475
+msgid "The products of this category, and of the categories below it, are left out of the feed."
+msgstr "Les produits de cette catégorie, et des catégories en dessous, sont retirés du flux."
+
+#. Description of the 'Key Id' (Data) field in DocType 'Commera Partner Access'
+#: commera/commera_b2b/doctype/commera_partner_access/commera_partner_access.json:215
+msgid "The public half of the key."
+msgstr "La moitié publique de la clé."
+
+#. Description of the 'Note To The Customer' (Small Text) field in DocType
+#. 'Commera Partner Access'
+#: commera/commera_b2b/doctype/commera_partner_access/commera_partner_access.json:200
+msgid "The reason of a refusal or a suspension: the customer reads it."
+msgstr "Le motif d'un refus ou d'une suspension : le client le lit."
+
+#. Description of the 'Shop' (Data) field in DocType 'Commera Partner Access'
+#: commera/commera_b2b/doctype/commera_partner_access/commera_partner_access.json:68
+msgid "The Website Profile this access reads: its catalogue, its price list. Empty: the main shop. The price never depends on the domain that is called."
+msgstr "Le profil de site web que cet accès lit : son catalogue, sa liste de prix. Vide : la boutique principale. Le prix ne dépend jamais du domaine appelé."
+
+#: commera/commera_b2b/doctype/commera_partner_access/commera_partner_access.py:20
+#, python-brace-format
+msgid "There is no shop named {0}."
+msgstr "Il n'existe pas de boutique nommée {0}."
+
+#. Description of the 'Confirm Orders At Once' (Check) field in DocType
+#. 'Commera Partner Access'
+#: commera/commera_b2b/doctype/commera_partner_access/commera_partner_access.json:151
+msgid "Unticked: an order arrives as a draft, marked API, and waits for the merchant's click. Ticked: it is confirmed as the cart confirms one."
+msgstr "Décoché : une commande arrive en brouillon, marquée API, et attend le clic du marchand. Coché : elle est confirmée comme le fait le panier."
+
+#. Description of the 'Stock As An Exact Quantity' (Check) field in DocType
+#. 'Commera Partner Access'
+#: commera/commera_b2b/doctype/commera_partner_access/commera_partner_access.json:133
+msgid "Unticked: the key reads only whether a product is in stock, never how many."
+msgstr "Décoché : la clé lit seulement si un produit est en stock, jamais combien."
+
+#. Label of the stock_warehouses (Table) field in DocType 'Commera Partner
+#. Access'
+#: commera/commera_b2b/doctype/commera_partner_access/commera_partner_access.json:173
+msgid "Warehouses Of The Stock Quantity"
+msgstr "Entrepôts de la quantité en stock"
+
+#. Description of the 'Use Case' (Small Text) field in DocType 'Commera Partner
+#. Access'
+#: commera/commera_b2b/doctype/commera_partner_access/commera_partner_access.json:88
+msgid "What the customer wants to do with the API, in their words."
+msgstr "Ce que le client veut faire avec l'API, dans ses mots."
+
+#. Description of the 'Answer' (Long Text) field in DocType 'Commera Partner
+#. Order'
+#: commera/commera_b2b/doctype/commera_partner_order/commera_partner_order.json:55
+msgid "What the first call answered: a call that repeats the key and the content gets it back, as it was."
+msgstr "Ce que le premier appel a répondu : un appel qui répète la clé et le contenu reçoit la même réponse, telle quelle."
+
+#: commera/webshop_catalog/fields.py:450
+msgid "When set, the feed answers only the address that carries it."
+msgstr "Si renseigné, le flux ne répond qu'à l'adresse qui le porte."
+
+#: commera/automation/engine15.py:46
+#, python-brace-format
+msgid "You do not have {0} permission on {1}"
+msgstr "Vous n'avez pas la permission {0} sur {1}"
+
+#: dashboard/src/pages/QuoteDetail.vue:388
+msgctxt "Lines of a quote"
+msgid "1 item"
+msgstr "1 article"
+
+#: dashboard/src/components/settings/NeoDeliverySettings.vue:120
+msgctxt "Delivery method"
+msgid "Not offered"
+msgstr "Non proposé"
+
+#: dashboard/src/components/settings/NeoDeliverySettings.vue:120
+msgctxt "Delivery method"
+msgid "Offered"
+msgstr "Proposé"
+
+#: commera/themes/commera_standard/pages/account/quotes/detail.html:178
+#, python-brace-format
+msgctxt "Lines of a quote"
+msgid "{0} item"
+msgstr "{0} article"
+
+#: commera/themes/commera_standard/pages/account/quotes/detail.html:178
+#: dashboard/src/pages/QuoteDetail.vue:388
+#, python-brace-format
+msgctxt "Lines of a quote"
+msgid "{0} items"
+msgstr "{0} articles"
+
+# no opinion on purpose: reads the same, or is a brand, a code, a unit or a
+# sigle
+#. Header text in the Commera Ecommerce Workspace
+#. Header text in the Commera Shipping Workspace
+#. Header text in the Commera Shop Themes Workspace
+#: commera/commera_ecommerce/workspace/commera_ecommerce/commera_ecommerce.json:3
+#: commera/shipping/workspace/commera_shipping/commera_shipping.json:3
+#: commera/shop_themes/workspace/commera_shop_themes/commera_shop_themes.json:3
+#, fuzzy
+msgid "<span class=\"h4\"><b>Sections</b></span>"
+msgstr "<span class=\"h4\"><b>Sections</b></span>"
+
+# no opinion on purpose: reads the same, or is a brand, a code, a unit or a
+# sigle
+#. Option for the 'Email' (Select) field in DocType 'Commera Email'
+#: commera/commera_ecommerce/doctype/commera_email/commera_email.json:19
+#, fuzzy
+msgid "abandoned_checkout"
+msgstr "abandoned_checkout"
+
+# no opinion on purpose: reads the same, or is a brand, a code, a unit or a
+# sigle
+#: dashboard/src/components/neo/NewShopDrawer.vue:64
+#: dashboard/src/components/neo/ShopDrawer.vue:332
+#, fuzzy
+msgctxt "What a shop sells"
+msgid "Catalogue"
+msgstr "Catalogue"
+
+# no opinion on purpose: reads the same, or is a brand, a code, a unit or a
+# sigle
+#: commera/templates/print/macros.html:167
+#, fuzzy
+msgid "Cess"
+msgstr "Cess"
+
+# no opinion on purpose: reads the same, or is a brand, a code, a unit or a
+# sigle
+#: commera/templates/print/macros.html:164
+#, fuzzy
+msgid "CGST"
+msgstr "CGST"
+
+# no opinion on purpose: reads the same, or is a brand, a code, a unit or a
+# sigle
+#: commera/tax_summary.py:41 commera/taxes/service.py:146
+#, fuzzy
+msgid "GST"
+msgstr "GST"
+
+# no opinion on purpose: reads the same, or is a brand, a code, a unit or a
+# sigle
+#: commera/templates/print/macros.html:162
+#, fuzzy
+msgid "IGST"
+msgstr "IGST"
+
+# no opinion on purpose: reads the same, or is a brand, a code, a unit or a
+# sigle
+#: dashboard/src/components/neo/ShopDrawer.vue:395
+#: dashboard/src/components/neo/ShopDrawer.vue:398
+#: dashboard/src/data/shops.js:33
+#, fuzzy
+msgctxt "A shop"
+msgid "Maintenance"
+msgstr "Maintenance"
+
+# no opinion on purpose: reads the same, or is a brand, a code, a unit or a
+# sigle
+#. Label of the image (Attach Image) field in DocType 'Commera Condition Point'
+#: commera/commera_ecommerce/doctype/commera_condition_point/commera_condition_point.json:36
+#, fuzzy
+msgid "Photo"
+msgstr "Photo"
+
+# no opinion on purpose: reads the same, or is a brand, a code, a unit or a
+# sigle
+#: commera/vendor/bwh_payments_core/connectors/mpesa/base.py:74
+#, fuzzy
+msgid "Production"
+msgstr "Production"
+
+# no opinion on purpose: reads the same, or is a brand, a code, a unit or a
+# sigle
+#. Option for the 'Email' (Select) field in DocType 'Commera Email'
+#: commera/commera_ecommerce/doctype/commera_email/commera_email.json:19
+#, fuzzy
+msgid "quote_ready"
+msgstr "quote_ready"
+
+# no opinion on purpose: reads the same, or is a brand, a code, a unit or a
+# sigle
+#: commera/templates/print/macros.html:165
+#, fuzzy
+msgid "SGST"
+msgstr "SGST"

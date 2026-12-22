@@ -6131,3 +6131,39 @@ Settings,الإعدادات,Commera
 Storefront,واجهة المتجر,Menu section
 Open,فتح,Button
 Choose a plugin in the menu,اختر إضافة من القائمة
+or card,أو بالبطاقة
+Not permitted,غير مسموح
+Order,طلب,A customer order
+Active,نشط,API access
+Suspended,موقوف,API access
+Refused,مرفوض,API access
+Resume,استئناف,API access
+Channel,القناة,Where an order came from
+State,حالة الطلب,A customer order
+Approved,معتمد,A wholesale customer
+Repeat,متكرر,A customer who came back
+years,سنة,Age
+Address,العنوان,A shop on the web
+Catalogue,الكتالوج,What a shop sells
+Maintenance,صيانة,A shop
+All,الكل,Views of the products
+Published,منشور,Views of the products
+Not published,غير منشور,Views of the products
+Archived,مؤرشف,Views of the products
+Offered,معروض,Payment method
+Not offered,غير معروض,Payment method
+To connect,بانتظار الربط,Domains figure
+Main,الرئيسي,The main shop
+Groups,المجموعات,Customer groups figure
+Requests,الطلبات,Account requests figure
+paid,مدفوع,The first order of a business customer
+Offline,غير متصل,A shop
+Online,متصل بالإنترنت,A shop
+Public price,السعر العلني,Products
+Unpublished,غير منشور,Views of the reviews
+Published,منشور,Views of the reviews
+1 item,بند واحد,Lines of a quote
+{0} item,{0} بند,Lines of a quote
+{0} items,{0} بنود,Lines of a quote
+Offered,معروضة,Delivery method
+Not offered,غير معروضة,Delivery method

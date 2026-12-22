@@ -175,7 +175,7 @@
 					<h2 class="text-lg font-semibold text-ink-gray-9">
 						{{ _("Requested items") if quote.status == "Requested" else _("Quoted items") }}
 					</h2>
-					<span class="text-sm text-ink-gray-6">{{ _("{0} item").format(quote["items"] | length) if quote["items"] | length == 1 else _("{0} items").format(quote["items"] | length) }}</span>
+					<span class="text-sm text-ink-gray-6">{#- //// Neoffice — the context: alone, « {0} items » is the word of another app. -#}{{ _("{0} item", context="Lines of a quote").format(quote["items"] | length) if quote["items"] | length == 1 else _("{0} items", context="Lines of a quote").format(quote["items"] | length) }}</span>
 				</div>
 				<ul class="divide-y divide-outline-gray-2">
 					{% for item in quote["items"] %}

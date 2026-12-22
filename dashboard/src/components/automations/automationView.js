@@ -63,7 +63,8 @@ export const DOCTYPE_LABELS = {
   //// Neoffice — the context: alone, « Order » is the sort order of another app.
   'Sales Order': __('Order', null, 'A customer order'),
   Customer: __('Customer'),
-  'Product Review': __('Review'),
+  //// Neoffice — the context: alone, « Review » is the review of another app, not a shop review.
+  'Product Review': __('Review', null, 'Product review'),
   'OOS Notify Subscription': __('Back-in-stock alert'),
   'Commera Discount': __('Discount'),
   'Commera Cart': __('Cart'),

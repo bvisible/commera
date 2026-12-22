@@ -1037,3 +1037,74 @@ Workflow
 {0} steps
 Zoom
 photo {0}
+Access
+Add a group
+Add Filter
+Answer
+Audience
+Calls Per Minute
+Catalogue
+Clear All Filters
+Configure {0}
+Creation
+dd.mm.yyyy
+Decided By
+Decided On
+Domain
+Draft
+Empty - Choose a field to filter by
+Enable the Google Shopping Feed
+Exclude from Google Shopping
+Expected Volume
+Feed Token
+Footer
+Google Product Category
+Group
+Idempotency Key
+Key
+Key Id
+Key Made On
+Last Used On
+Maximum Amount
+Minimum age
+Minimum Amount
+No access
+no limit
+None yet
+Not checked yet
+Not connected
+Not offered
+Not permitted
+Open it
+Paid on {0}
+Payment fee
+Photo
+Read The Catalogue
+Refuse
+Refused
+Remove filter
+Requested By
+Requested On
+Review
+Revoke the key
+Rights
+Secret Hash
+Select field
+Select option
+Send Second-hand Units
+Size
+Suspend
+Template Error
+The Decision
+The Key
+The Request
+title
+To the hour.
+Untick all
+Updated
+Use Case
+Video
+What The Key May Do
+What will be created
+{0} to answer
+{0} today
