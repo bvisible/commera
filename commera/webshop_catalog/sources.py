@@ -6,6 +6,8 @@ import frappe
 from frappe import _
 from frappe.utils import cstr, flt, formatdate
 
+from commera.webshop_catalog.trust import get_promised_delay
+
 ENGINE = "webshop.webshop.multi_warehouse.sources"
 
 
@@ -121,6 +123,13 @@ def get_delivery_note(days: int | None) -> str:
 	return _("Delivery in about 1 day") if days == 1 else _("Delivery in about {0} days").format(days)
 
 
+def get_source_delay(described: dict) -> str:
+	"""What the store holds leaves at the delay the product page promises, when the shop wrote one: the cart never says
+	another. A supplier's stock has its own."""
+	promised = "" if described["from_supplier"] else get_promised_delay()
+	return promised or get_delivery_note(described["delivery_days"])
+
+
 def get_stock_note(quantity: float | None) -> str:
 	if quantity is None:
 		return ""
@@ -135,7 +144,7 @@ def to_stock_source(described: dict, quantity: float | None) -> dict:
 		"quantity_available": quantity,
 		"available": quantity is None or quantity > 0,
 		"delivery_days": described["delivery_days"],
-		"delivery_note": get_delivery_note(described["delivery_days"]),
+		"delivery_note": get_source_delay(described),
 		"stock_note": get_stock_note(quantity),
 		"from_supplier": described["from_supplier"],
 	}
@@ -157,7 +166,7 @@ def get_line_note(warehouse: str | None) -> str | None:
 	described = describe_source(warehouse)
 	if not described:
 		return None
-	return " · ".join(filter(None, [described["label"], get_delivery_note(described["delivery_days"])]))
+	return " · ".join(filter(None, [described["label"], get_source_delay(described)]))
 
 
 def get_order_line_notes(line_names: list[str]) -> dict[str, str]:

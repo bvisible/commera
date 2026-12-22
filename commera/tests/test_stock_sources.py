@@ -108,10 +108,16 @@ class TestStockSources(IntegrationTestCase):
 		patcher.start()
 		self.addCleanup(patcher.stop)
 		self.item = self.create_item(store=2, supplier=10)
+		self.promise_delay("")
 		self.shopper = self.create_shopper()
 		frappe.set_user(self.shopper)
 
 	# -- fixtures ---------------------------------------------------------------------------------
+
+	def promise_delay(self, delay: str):
+		frappe.db.set_single_value("Commera Settings", "custom_delivery_delay", delay)
+		frappe.clear_document_cache("Commera Settings", "Commera Settings")
+		self.addCleanup(frappe.clear_document_cache, "Commera Settings", "Commera Settings")
 
 	def create_shopper(self) -> str:
 		email = f"zz-sources-{frappe.generate_hash(length=8)}@example.com"
@@ -197,6 +203,19 @@ class TestStockSources(IntegrationTestCase):
 			],
 		)
 		self.assertEqual([line["quantity_available"] for line in priced["lines"]], [2, 10])
+
+	def test_the_stores_own_stock_leaves_at_the_delay_the_product_page_promises(self):
+		self.promise_delay("2 to 4 working days")
+		self.add(self.item, 1)
+		priced = self.add(self.item, 3, warehouse=self.supplier)
+
+		self.assertEqual(
+			[line["source_note"] for line in priced["lines"]],
+			[
+				"Store · Delivered to you in 2 to 4 working days",
+				f"Supplier · Delivery in about {SUPPLIER_DAYS} days",
+			],
+		)
 
 	def test_adding_again_grows_the_line_the_cart_holds(self):
 		self.add(self.item, 1, warehouse=self.supplier)

@@ -249,6 +249,16 @@ class TestSoldOutHtml(SoldOutCase):
 		silent = self.get_product(price_on_request=True, contact={"email": None, "phone": "+41 21 000 00 00"})
 		self.assertNotIn("Tomorrow", self.render(silent, price_request_note="Tomorrow"))
 
+	def test_a_shop_without_contact_details_still_says_to_ask_it(self):
+		sentence = "Contact us for a price or an order."
+		nobody = {"email": None, "phone": None}
+
+		for flag in ("price_on_request", "quote_mode"):
+			with self.subTest(flag=flag):
+				self.assertIn(sentence, self.render(self.get_product(**{flag: True}, contact=nobody)))
+				reached = {**nobody, "phone": "+41 21 000 00 00"}
+				self.assertNotIn(sentence, self.render(self.get_product(**{flag: True}, contact=reached)))
+
 
 class TestTheLinkOfTheEmail(UnitTestCase):
 	def test_it_opens_on_the_size_that_is_back(self):

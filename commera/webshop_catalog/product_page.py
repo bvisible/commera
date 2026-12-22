@@ -269,10 +269,11 @@ def get_stock_line(
 	if left <= 0:  # part of a piece, or a stock another order has just taken: no "0 pieces left"
 		return None
 	if left <= get_low_stock(settings):
-		return make_line(get_last_pieces(left, unit), "amber")
+		return make_line(get_last_pieces(left, unit), "amber", counted=True)
 	if shown != EXACT:
 		return make_line(_("In stock"), "green")
-	return make_line(get_exact_stock(left, unit), "green", _("In stock: {0}").format(write_quantity(left)))
+	short = _("In stock: {0}").format(write_quantity(left))
+	return make_line(get_exact_stock(left, unit), "green", short, counted=True)
 
 
 def get_order_line(days: int | None) -> dict:
@@ -302,9 +303,10 @@ def get_exact_stock(left: float, unit: str | None) -> str:
 	return _("In stock: 1 piece") if left == 1 else _("In stock: {0} pieces").format(formats.number(left))
 
 
-def make_line(text: str, tone: str, short: str | None = None) -> dict[str, str]:
-	"""`short` is what the buy bar of a phone has room for."""
-	return {"text": text, "tone": tone, "short": short or text}
+def make_line(text: str, tone: str, short: str | None = None, counted=False) -> dict:
+	"""`short` is what the buy bar of a phone has room for; `counted` when the line gives the quantity left."""
+	line = {"text": text, "tone": tone, "short": short or text}
+	return {**line, "counted": True} if counted else line
 
 
 # Promises

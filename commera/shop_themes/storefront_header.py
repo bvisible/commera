@@ -1,7 +1,11 @@
 import frappe
 from frappe.utils.data import cint
 
-from commera.localization import Localization, get_localization
+from commera.localization import (
+	Localization,
+	get_localization,
+	theme_content,  # //// Neoffice — see _render
+)
 from commera.localization.formatter import Formatter
 from commera.localization.ui_strings import get_ui_strings_version
 from commera.utils import get_currency_symbols, get_store_currency
@@ -19,7 +23,8 @@ def render_storefront_header(localization: Localization | None = None, webmcp: b
 				"csrf_token": csrf_token,
 				"store_currency": get_store_currency(),
 				"currency_symbols": get_currency_symbols(),
-				**Formatter(localization.language).as_config(),
+				# //// Neoffice — the dates in a language of the theme (formatter.py); the cache tells them apart
+				**Formatter(localization.language, date_language=theme_content.get_language()).as_config(),
 				"language": localization.language.code,
 				"localization": localization.as_dict(),
 				"translations_version": get_ui_strings_version(localization.language.code),

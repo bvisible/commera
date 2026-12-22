@@ -2,6 +2,7 @@
 """The shop's promises and trust items, shown under the buy buttons of a product page."""
 
 import frappe
+from frappe import _
 
 from commera.localization.content import translate
 
@@ -50,6 +51,14 @@ def get_trust() -> dict | None:
 		],
 	}
 	return {key: value for key, value in trust.items() if value} or None
+
+
+def get_promised_delay() -> str:
+	"""The shop's delay as its product page says it: "2 to 4 days" is a time to wait, "On Tuesdays" is not."""
+	delay = (get_trust() or {}).get("delivery_delay")
+	if not delay:
+		return ""
+	return (_("Delivered to you in {0}") if delay[0].isdigit() else _("Delivery: {0}")).format(delay)
 
 
 def keep_return_period(doc, method=None):

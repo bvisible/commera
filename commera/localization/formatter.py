@@ -14,6 +14,7 @@ from frappe.model.meta import get_field_precision
 from frappe.utils.data import cstr, flt, fmt_money, get_currency_precision, getdate
 from frappe.utils.number_format import NumberFormat
 
+from commera.localization import theme_content  # //// Neoffice — see Formatter.__init__
 from commera.localization.date_formats import DATE_STYLES, DateFormats, get_babel_locale
 from commera.localization.languages import Language
 from commera.localization.resolver import get_localization
@@ -33,13 +34,19 @@ class Formatter:
 	"""Money has the digits of ERPNext's print formats. A symbol goes after the amount in a right-to-left
 	language or when its Currency's symbol_on_right is set, else before; a sign, always left."""
 
-	def __init__(self, language: Language, number_format: str | None = None):
+	# //// Neoffice — `date_language`: a language of the Neoffice theme (`/de/...`), which Commera does not list. The
+	# //// amounts stay the shop's own; a date names its month in the language of the page.
+	def __init__(
+		self, language: Language, number_format: str | None = None, date_language: str | None = None
+	):
 		self.language = language
+		self.date_language = date_language or language.code  # //// Neoffice
 		self.number_format = number_format or get_language_number_format(language.code)
 
 	@classmethod
 	def current(cls) -> "Formatter":
-		return cls(get_localization().language)
+		# //// Neoffice — see __init__
+		return cls(get_localization().language, date_language=theme_content.get_language())
 
 	def money(self, amount: float | None, currency: str | None = None, precision: int | None = None) -> str:
 		currency = currency or get_store_currency()
@@ -86,14 +93,15 @@ class Formatter:
 			return ""
 		if style not in DATE_STYLES:
 			frappe.throw(_("Date style must be one of {0}.").format(", ".join(DATE_STYLES)))
-		return format_date(getdate(value), style, locale=get_babel_locale(self.language.code))
+		# //// Neoffice — see __init__
+		return format_date(getdate(value), style, locale=get_babel_locale(self.date_language))
 
 	def as_config(self) -> dict:
 		"""The resolved rules the JavaScript formatter needs: it reads no settings of its own."""
 		return {
 			"number_format": self.number_format,
 			"money_formats": {currency: get_money_format(currency) for currency in get_selling_currencies()},
-			"date_formats": DateFormats.for_language(self.language.code).as_dict(),
+			"date_formats": DateFormats.for_language(self.date_language).as_dict(),  # //// Neoffice
 		}
 
 

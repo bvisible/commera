@@ -3,13 +3,13 @@
 {# `page` is describe_product_page() (webshop_catalog/product_page.py); the theme escapes nothing on its own. #}
 {% from "components/macros/icons.html" import icon, spinner %}
 
-{# What the chosen size says before the script runs. #}
+{# What the chosen size says before the script runs. The font joins "2x4" into a multiplication sign: not in a reference. #}
 {% macro reference_line(page, variant, class) %}
 {% set shown = page.sizes[variant.id].references if variant else {} %}
 {% set unique = page.used.values() | selectattr("unique") | list %}
 {% set is_unique = page.sizes[variant.id].unique if variant else false %}
 {% if page.sizes.values() | selectattr("references.code") | list %}
-<p x-show="get_reference('code')" class="tabular text-[13px] leading-normal text-ink-gray-6 {{ class }}"><span x-text="$el.dataset.template.replace('{0}', get_reference('code'))" data-template="{{ _('Ref. {0}') | e }}" dir="auto">{{ _("Ref. {0}").format(shown.code or "") | e }}</span>{% if unique %}<span x-show="size?.unique"{% if not is_unique %} style="display: none"{% endif %}> · {{ _("one of a kind") }}</span>{% endif %}</p>
+<p x-show="get_reference('code')" class="tabular [font-variant-ligatures:no-contextual] text-[13px] leading-normal text-ink-gray-6 {{ class }}"><span x-text="$el.dataset.template.replace('{0}', get_reference('code'))" data-template="{{ _('Ref. {0}') | e }}" dir="auto">{{ _("Ref. {0}").format(shown.code or "") | e }}</span>{% if unique %}<span x-show="size?.unique"{% if not is_unique %} style="display: none"{% endif %}> · {{ _("one of a kind") }}</span>{% endif %}</p>
 {% elif unique %}
 <p x-show="size?.unique" class="text-[13px] leading-normal text-ink-gray-6 {{ class }}"{% if not is_unique %} style="display: none"{% endif %}>{{ _("One of a kind") }}</p>
 {% endif %}
@@ -104,7 +104,7 @@
 {% set labels = {"code": _("Reference"), "barcode": _("Barcode (EAN)"), "manufacturer_code": _("Manufacturer's ref.")} %}
 <dl class="overflow-hidden text-[14px] [overflow-wrap:anywhere] [&>div:first-child]:-mt-px">
 	{% for name, label in labels.items() if page.sizes.values() | selectattr("references." ~ name) | list %}
-	<div x-show="get_reference('{{ name }}')" class="{{ specification_row }}"{% if not shown[name] %} style="display: none"{% endif %}><dt class="text-ink-gray-6">{{ label }}</dt><dd dir="auto" class="page-aligned tabular" x-text="get_reference('{{ name }}')">{{ (shown[name] or "") | e }}</dd></div>
+	<div x-show="get_reference('{{ name }}')" class="{{ specification_row }}"{% if not shown[name] %} style="display: none"{% endif %}><dt class="text-ink-gray-6">{{ label }}</dt><dd dir="auto" class="page-aligned tabular [font-variant-ligatures:no-contextual]" x-text="get_reference('{{ name }}')">{{ (shown[name] or "") | e }}</dd></div>
 	{% endfor %}
 	{% for option in options %}
 	<div x-show="get_selected_name({{ loop.index0 }})" class="{{ specification_row }}"><dt class="text-ink-gray-6"><bdi>{{ option.name | e }}</bdi></dt><dd><bdi x-text="get_selected_name({{ loop.index0 }})"></bdi></dd></div>

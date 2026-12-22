@@ -218,6 +218,22 @@ test('an enlarged picture stops at its own edge', () => {
 	assert.deepEqual({ ...page.zoom }, { scale: 2, x: 200, y: 100 });
 });
 
+test('a double press enlarges once, as a single one does', () => {
+	const page = open_page();
+	page.open_zoom();
+	const press = (timeStamp) => {
+		const event = { ...touch(1, 200, 300, 'mouse'), timeStamp };
+		page.grab_photo(event);
+		page.drop_photo(event, COUNT);
+	};
+	press(1000);
+	press(1180);
+	assert.equal(page.zoom.scale, 2);
+	press(3000);
+	press(3180);
+	assert.equal(page.zoom.scale, 1);
+});
+
 test('a swipe goes to the next photo, a short one comes back', () => {
 	const page = open_page();
 	page.open_zoom();

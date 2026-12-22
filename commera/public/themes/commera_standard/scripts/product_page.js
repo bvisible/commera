@@ -4,6 +4,7 @@
 const ZOOM_STEPS = [1, 1.5, 2, 3, 4];
 const MAX_ZOOM = ZOOM_STEPS.at(-1);
 const PRESS_DISTANCE = 6;
+const DOUBLE_PRESS = 350;
 const SWIPE_DISTANCE = 60;
 const PAN_STEP = 80;
 
@@ -71,6 +72,7 @@ function product_page(form, page) {
 	const start_form = form.init;
 	const pointers = new Map();
 	let gesture = null;
+	let last_press = -Infinity;
 
 	return extend_component(form, {
 		photos: page.photos,
@@ -371,7 +373,10 @@ function product_page(form, page) {
 			gesture = null;
 			this.grabbed = false;
 			if (event.type !== 'pointercancel' && pressed && moved < PRESS_DISTANCE) {
-				this.toggle_zoom(this.get_point(event));
+				// The second press of a double one would undo the first.
+				const repeated = event.timeStamp - last_press < DOUBLE_PRESS;
+				last_press = event.timeStamp;
+				if (!repeated) this.toggle_zoom(this.get_point(event));
 			} else if (swiped) {
 				this.finish_swipe(swiped, count);
 			}

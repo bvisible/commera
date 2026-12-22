@@ -4,6 +4,7 @@
 # theme: a stand-in module takes the place of `neoffice_theme.localized`.
 
 import importlib
+import json
 import sys
 import types
 from contextlib import contextmanager, suppress
@@ -17,13 +18,19 @@ from werkzeug.wrappers import Request
 
 from commera import storefront_cache as sfc
 from commera.localization import get_localization, theme_content, theme_store
+from commera.localization.date_formats import DateFormats
+from commera.localization.formatter import Formatter
 from commera.merchant_feed import MerchantFeed
 from commera.product_collections import add_category_collection
 from commera.sdk import catalog
 from commera.sdk.lines import LineProducts
 from commera.shop_data import translate_categories
+from commera.shop_themes.storefront_header import render_storefront_header
 from commera.tests import webshop_stand_ins
-from commera.tests.test_localization import use_storefront_languages  # //// Neoffice
+from commera.tests.test_localization import (  # //// Neoffice
+	STOREFRONT_CONFIG_PATTERN,
+	use_storefront_languages,
+)
 from commera.tests.webshop_catalog_support import IsolatedOnboarding
 from commera.utils import get_product_list
 from commera.webshop_catalog.fields import install_fields
@@ -363,6 +370,22 @@ class TestThemeContentInTheCaches(UnitTestCase):
 
 		self.assertEqual(own_language, plain)
 		self.assertEqual(german, (plain[0] + ":de", *plain[1:]))
+
+	def test_the_dates_of_a_page_are_written_in_the_language_of_the_theme(self):
+		"""The reviews of a German page said "22 déc. 2026": Commera does not list the languages of the theme."""
+		german = DateFormats.for_language("de").as_dict()
+
+		# the page template needs every installed app to be a real package: only the way to the theme is replaced
+		with patch.object(theme_content, "get_engine", return_value=FakeTheme("de")):
+			header = render_storefront_header()
+			self.assertEqual(Formatter.current().date("2026-12-22"), "22.12.2026")
+		self.assertEqual(
+			json.loads(STOREFRONT_CONFIG_PATTERN.search(header).group(1))["date_formats"], german
+		)
+		with patch.object(theme_content, "get_engine", return_value=None):
+			header = render_storefront_header()
+		own = DateFormats.for_language(get_localization().language.code).as_dict()
+		self.assertEqual(json.loads(STOREFRONT_CONFIG_PATTERN.search(header).group(1))["date_formats"], own)
 
 	def test_a_german_page_and_a_french_page_never_share_a_cache_entry(self):
 		self.addCleanup(frappe.set_user, frappe.session.user)

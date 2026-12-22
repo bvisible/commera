@@ -56,6 +56,17 @@ class TestStockLine(UnitTestCase):
 		self.assertEqual(self.say(get_size(quantity_available=9), low_stock=10)[0], "Only 9 pieces left")
 		self.assertEqual(self.say(get_size(quantity_available=2), low_stock=0)[0], "In stock")
 
+	def test_a_line_that_gives_the_count_says_so(self):
+		"""The page then leaves out the sentence of a quantity the stock cannot give: it would say the count twice."""
+		for size, settings, counted in (
+			(get_size(quantity_available=3), {}, True),
+			(get_size(), {"stock_display": "exact_quantity"}, True),
+			(get_size(), {}, False),
+			({**get_size(), "available": False}, {}, False),
+		):
+			with self.subTest(size=size, settings=settings):
+				self.assertEqual(bool(get_stock_line(size, settings).get("counted")), counted)
+
 	def test_half_a_metre_left_is_not_rounded_down_to_none(self):
 		self.assertEqual(self.say(get_size(quantity_available=0.5), "Meter")[0], "Only 0.50 Meter left")
 		self.assertEqual(
@@ -273,6 +284,13 @@ class TestPageHtml(PageCase):
 		self.assertIn("100.00", promises[:200])
 		self.assertIn("Delivered to you in 2 to 4 working days", promises)
 		self.assertIn("Returns within 30 days", promises)
+
+	def test_the_count_is_not_said_twice_and_a_reference_keeps_its_letters(self):
+		html = self.render(show_reference=1)
+
+		self.assertIn("at_stock_limit && !stock?.counted", html)
+		# The font joins "2x4" into a multiplication sign: a reference is copied as it is written.
+		self.assertRegex(html, r"""x-show="get_reference\('code'\)" class="[^"]*no-contextual""")
 
 	def test_a_text_of_the_merchant_is_never_read_as_html(self):
 		text = "<b>Oak</b>"

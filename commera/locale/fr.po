@@ -8536,7 +8536,7 @@ msgstr "Seule votre équipe voit ceci. Tailles, souhaits de livraison, tout ce q
 #: commera/themes/commera_standard/sections/main_product.html:103
 #, python-brace-format
 msgid "Only {0} left"
-msgstr "Plus que {0} disponible"
+msgstr "Il n'en reste que {0}"
 
 #: commera/themes/summer_theme/components/sections/product_info.html:171
 #, python-brace-format
