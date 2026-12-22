@@ -142,21 +142,36 @@ def transition_checkout_to_abandoned(name: str, cutoff=None):
 def mark_checkout_recovered(sales_order, quotation=None, shopper: str | None = None):
 	"""Close any open abandoned checkouts for this order and wake waiting automation flows."""
 	try:
+		# //// Neoffice — the carts are closed one by one, below.
 		names = find_matching_open_checkouts(sales_order, quotation, shopper)
-		for name in names:
-			recover_single_checkout(name, sales_order.name)
 	except Exception:
 		frappe.log_error(
 			title="Abandoned checkout recovery sync failed",
 			reference_doctype="Sales Order",
 			reference_name=sales_order.name,
 		)
+		return
+	for name in names:
+		# //// Neoffice — each cart on its own: upstream's one `try` let a cart that raised leave the others open,
+		# //// and a shopper who had ordered was reminded of them.
+		frappe.db.savepoint("abandoned_checkout_recovery")
+		try:
+			recover_single_checkout(name, sales_order.name)
+		except Exception:
+			frappe.db.rollback(save_point="abandoned_checkout_recovery")
+			frappe.log_error(
+				title="Abandoned checkout recovery sync failed",
+				reference_doctype=ABANDONED_CHECKOUT_DOCTYPE,
+				reference_name=name,
+			)
 
 
 def recover_single_checkout(name: str, sales_order_name: str):
 	checkout = frappe.get_doc(ABANDONED_CHECKOUT_DOCTYPE, name, for_update=True)
 	if checkout.status not in OPEN_STATUSES:
 		return
+	# //// Neoffice — a deleted account leaves its link on the cart, as in the sweep: closing it must not fail on it.
+	checkout.flags.ignore_links = True
 	set_checkout_recovered(checkout, sales_order_name)
 	emit_order_placed_event(checkout, sales_order_name)
 	# //// Neoffice — Frappe 15 has no event to wake or end the wait of the reminder: the order ends it itself.
@@ -432,7 +447,12 @@ def find_matching_open_checkouts(sales_order, quotation=None, shopper: str | Non
 	table = DocType(ABANDONED_CHECKOUT_DOCTYPE)
 	matchers = []
 	if quotation and quotation.name:
-		matchers.append(table.quotation == quotation.name)
+		# //// Neoffice — Frappe hands the number of a deleted last quotation to the next one: a cart left before this
+		# //// quotation was born held the deleted one, and is not the shopper's.
+		same_quotation = table.quotation == quotation.name
+		if born := quotation.get("creation"):
+			same_quotation = same_quotation & (table.last_activity_at >= born)
+		matchers.append(same_quotation)
 	if quotation and quotation.get("custom_guest_cart_key"):
 		matchers.append(table.cart_key == quotation.custom_guest_cart_key)
 	if shopper and shopper != "Guest":
