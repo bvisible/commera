@@ -5,6 +5,7 @@ import frappe
 from bwh_payments_core.contract import PaymentGatewayBase
 from frappe import _
 from frappe.model.document import Document
+from frappe.utils import cint  # //// Neoffice — read by the mirror below
 
 from commera.commera_payment_gateways.connectors import clear_available_payment_modes
 
@@ -37,6 +38,13 @@ class PaymentGatewayProfile(Document):
 
 	def on_update(self):
 		clear_available_payment_modes()
+		# //// Neoffice — the settings' own `enabled` mirrors this switch; any path that moves one moves the other.
+		self.mirror_into_settings()
+
+	# //// Neoffice — added method (no upstream equivalent): written without a save, so no mandatory field stops it.
+	def mirror_into_settings(self):
+		if self.gateway_settings and frappe.get_meta(self.gateway_settings).has_field("enabled"):
+			frappe.db.set_single_value(self.gateway_settings, "enabled", cint(self.enabled))
 
 	def on_trash(self):
 		clear_available_payment_modes()

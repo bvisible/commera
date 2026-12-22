@@ -8,7 +8,11 @@ from unittest.mock import patch
 import frappe
 from frappe.tests import IntegrationTestCase
 
-from commera.api.admin.payments import get_payment_integrations, save_payment_integration
+from commera.api.admin.payments import (
+	get_payment_integration,
+	get_payment_integrations,
+	save_payment_integration,
+)
 from commera.tests.test_admin_markets import make_user
 
 SEVEN = [
@@ -21,6 +25,7 @@ SEVEN = [
 	"on_account",
 ]
 TRANSFER = "Transfer Before Shipping Payment Settings"
+PROFILE = "Payment Gateway Profile"
 
 
 class TestPaymentsScreenMethods(IntegrationTestCase):
@@ -73,3 +78,37 @@ class TestPaymentsScreenMethods(IntegrationTestCase):
 			self.assertIn("Banque &lt;b&gt;Café&lt;/b&gt; &amp; Cie", shown)
 			self.assertNotIn("&amp;amp;", shown)
 			self.assertNotIn("<b>Café", shown)
+
+	# Seen on osiris on 22.12.2026: a card shown off while its settings still held enabled = 1, and a save then wrote 0.
+	# Two stores held one fact. The profile is the switch; the settings' flag is its mirror, so the profile moves it.
+	def test_each_methods_own_flag_follows_its_switch(self):
+		for slug in SEVEN:
+			integration = get_payment_integration(slug)
+			doctype = integration["settings_doctype"]
+			self.addCleanup(frappe.clear_document_cache, doctype, doctype)
+			for value in (1, 0):
+				frappe.get_cached_doc(doctype)
+				profile = self.profile_of(integration)
+				profile.enabled = value
+				profile.save()
+				self.assertEqual(frappe.db.get_single_value(doctype, "enabled"), value, (slug, value))
+				self.assertEqual(frappe.get_cached_doc(doctype).enabled, value, (slug, value, "cache"))
+
+	def profile_of(self, integration):
+		label = integration["label"]
+		if frappe.db.exists(PROFILE, label):
+			return frappe.get_doc(PROFILE, label)
+		profile = frappe.new_doc(PROFILE)
+		profile.name = label
+		profile.gateway_settings = integration["settings_doctype"]
+		return profile
+
+	def test_saving_a_card_that_shows_off_leaves_the_method_off_and_its_flag_with_it(self):
+		integration = get_payment_integration("transfer_before_shipping")
+		profile = self.profile_of(integration)
+		profile.enabled = 0
+		profile.save()
+		with self.real_role_checks(), self.set_user(make_user("Commera Admin")):
+			save_payment_integration("transfer_before_shipping", 0, {"instructions": "IBAN CH00"})
+		self.assertEqual(frappe.db.get_value(PROFILE, integration["label"], "enabled"), 0)
+		self.assertEqual(frappe.db.get_single_value(TRANSFER, "enabled"), 0)
