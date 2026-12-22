@@ -45,6 +45,7 @@ from commera.tests.test_cart_checkout import COUNTRY
 from commera.tests.test_multi_shop_catalogue import ELSEWHERE, HERE, list_for
 from commera.tests.test_multi_shop_front_door import allow_items_without_a_website_item
 from commera.tests.test_partner_api import PEER, PartnerCase, has_shops
+from commera.webshop_catalog.stock import get_stock_default_warehouse
 
 ORDERS = "orders"
 DOCTYPE = "Commera Partner Order"
@@ -96,7 +97,7 @@ class OrderCase(PartnerCase):
 		]
 		if not own or self.warehouse in own:
 			return
-		default = frappe.db.get_single_value("Stock Settings", "default_warehouse")
+		default = get_stock_default_warehouse()  # ERPNext 15 keeps it in Stock Settings, 16 on the Company
 		self.warehouse = default if default in own else sorted(own)[0]
 		settings = "Commera Settings"
 		self.addCleanup(frappe.clear_document_cache, settings, settings)
