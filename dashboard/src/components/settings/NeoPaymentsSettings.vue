@@ -5,7 +5,6 @@
 <script setup>
 import { computed, ref, watch } from 'vue'
 import { Button, Skeleton, Switch, toast } from 'frappe-ui'
-import CashOnDeliverySettings from './CashOnDeliverySettings.vue'
 import NeoBanner from '../neo/NeoBanner.vue'
 import NeoPaymentDrawer from '../neo/NeoPaymentDrawer.vue'
 import { loadRules, methodRules } from '../../data/methodRules'
@@ -162,8 +161,6 @@ const isHighlighted = (card) => card.slug === ACCOUNT && card.enabled
         {{ __('With no group ticked, only resellers see it.') }}
       </span>
     </p>
-
-    <CashOnDeliverySettings :active="active" />
 
     <NeoPaymentDrawer
       v-model:open="isOpen"

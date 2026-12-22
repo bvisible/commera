@@ -100,6 +100,7 @@ from commera.core import (
 	COD_PAYMENT_MODE,
 	get_user_email,
 	is_cod,
+	offers_cash_on_delivery,  # //// Neoffice
 	system_user_session,
 )
 from commera.discounts.selection import get_discount_codes, get_unusable_code_reason
@@ -299,7 +300,8 @@ def get_checkout_payment_methods(quotation, strict: bool = False) -> list[str]:
 	"""Gateways that can charge the cart's currency, and cash on delivery, which has no currency limit."""
 	currency = quotation.currency if quotation else MarketPrices.current().currency
 	payment_methods = get_payment_modes_for_currency(currency)
-	if frappe.get_cached_value("Commera Settings", "Commera Settings", "cod_enabled"):
+	# //// Neoffice — not offered, whatever the setting says (core.CASH_ON_DELIVERY_OFFERED)
+	if offers_cash_on_delivery() and frappe.get_cached_value("Commera Settings", "Commera Settings", "cod_enabled"):
 		if is_cod_chargeable(quotation):  # //// Neoffice — see its definition
 			payment_methods.append(COD_PAYMENT_MODE)
 	if not quotation:
@@ -634,7 +636,8 @@ def resolve_checkout_payment(reference_id: str, payment_mode: str | None = None)
 			return {"status": "Paid", **sales_order_purchase_summary(sales_order)}
 		if not is_cod(payment_mode):
 			refuse_payment(_("No payment record found for this order."), reference_id)
-		if not frappe.get_cached_value("Commera Settings", "Commera Settings", "cod_enabled"):
+		# //// Neoffice — nor on a quote
+		if not offers_cash_on_delivery() or not frappe.get_cached_value("Commera Settings", "Commera Settings", "cod_enabled"):
 			refuse_payment(_("Cash on delivery is not available."), reference_id)
 		from commera.b2b.quotes import place_quote_cod_order
 
@@ -650,7 +653,8 @@ def resolve_checkout_payment(reference_id: str, payment_mode: str | None = None)
 
 	if not is_cod(payment_mode):
 		refuse_payment(_("No payment record found for this order."), reference_id)
-	if not frappe.db.get_single_value("Commera Settings", "cod_enabled"):
+	# //// Neoffice — nor by a hand-made call
+	if not offers_cash_on_delivery() or not frappe.db.get_single_value("Commera Settings", "cod_enabled"):
 		refuse_payment(_("Cash on delivery is not available."), reference_id)
 
 	sales_order = place_cod_order(reference_id)

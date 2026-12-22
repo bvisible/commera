@@ -24,6 +24,9 @@ from commera.plugin_events import get_plugin_fieldnames
 from commera.store_config import get_store_company
 
 COD_PAYMENT_MODE = "COD"
+# //// Neoffice — cash on delivery is not offered (Jérémy, 2026-12-22: the payment board has seven methods, not this one).
+# //// Its code and its settings stay; True offers it again where `cod_enabled` is ticked.
+CASH_ON_DELIVERY_OFFERED = False
 OTP_EXPIRY_SECONDS = 5 * 60
 # //// Neoffice — codes per address and hour: rotating IP addresses cannot renew the guess budget at will.
 MAX_OTP_SENDS_PER_HOUR = 10
@@ -35,6 +38,11 @@ CHECKOUT_ADDRESS_TITLE_PREFIX = "Shop {} Address - "
 
 def is_cod(payment_mode: str | None) -> bool:
 	return (payment_mode or "").strip().casefold() == COD_PAYMENT_MODE.casefold()
+
+
+# //// Neoffice — see CASH_ON_DELIVERY_OFFERED
+def offers_cash_on_delivery() -> bool:
+	return CASH_ON_DELIVERY_OFFERED
 
 
 @contextmanager

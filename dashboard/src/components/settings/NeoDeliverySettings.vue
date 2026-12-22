@@ -6,6 +6,7 @@ import { computed, onActivated, onDeactivated, onMounted, onUnmounted, ref, watc
 import { Button, Skeleton, Switch, toast } from 'frappe-ui'
 import ShippingSections from './ShippingSections.vue'
 import NeoBanner from '../neo/NeoBanner.vue'
+import NeoChargeAccount from '../neo/NeoChargeAccount.vue'
 import NeoDeliveryDrawer from '../neo/NeoDeliveryDrawer.vue'
 import NeoDrawer from '../neo/NeoDrawer.vue'
 import { useDeliveryOptions } from '../../data/deliveryOptions'
@@ -146,6 +147,8 @@ const feeVatMessage = computed(() =>
       <p>
         <Button variant="subtle" theme="gray" :label="__('Prices by amount, carriers and test')" @click="isRatesOpen = true" />
       </p>
+
+      <NeoChargeAccount :active="active" />
     </template>
 
     <NeoDeliveryDrawer v-model:open="isOpen" :option="editing" :store="store" @created="open" />

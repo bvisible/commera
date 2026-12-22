@@ -10,6 +10,7 @@ from commera.api.admin.payments import PROFILE_DOCTYPE as PAYMENT_PROFILE_DOCTYP
 from commera.api.admin.shipping_rates import get_rule_rows
 from commera.builder_themes.pages import get_home_page_preview
 from commera.commera_payment_gateways.connectors import get_connector_class, get_connector_doctypes
+from commera.core import offers_cash_on_delivery  # //// Neoffice
 from commera.onboarding import is_gst_setup_failed
 from commera.roles import SHOP_OWNER_ROLES  # //// Neoffice
 from commera.shipping.providers import get_enabled_profiles, is_offline_provider
@@ -112,7 +113,7 @@ def get_home():
 		"primary_color": settings.primary_color,
 		"theme": theme,
 		"theme_names": frappe.get_all("Shop Theme", pluck="name", order_by="theme_name asc"),
-		"cod_enabled": bool(settings.cod_enabled),
+		"cod_enabled": offers_cash_on_delivery() and bool(settings.cod_enabled),  # //// Neoffice
 		"has_stock": has_stock(settings.ecommerce_warehouse),
 		"preview": get_store_preview(theme),
 		"gst_address_missing": india.is_gst_address_missing(get_store_company()),

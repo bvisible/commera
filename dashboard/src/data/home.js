@@ -17,7 +17,7 @@ export function buildHomeTasks(home, domain, siteHost) {
       key: 'payments',
       noun: __('payments'),
       title: home.cod_enabled ? __('Take online payments') : __('Set up payments'),
-      description: home.cod_enabled ? __('Cash on delivery is on. Add an online method if you want to take prepaid orders.') : __('Connect payment gateways like Stripe or Razorpay, or configure COD.'),
+      description: home.cod_enabled ? __('Cash on delivery is on. Add an online method if you want to take prepaid orders.') : __('Connect an online payment method, or offer bank transfer.') /* //// Neoffice — no COD, no Razorpay */,
       action: __('Set up payments'),
       route: '/settings/payments',
       required: !home.cod_enabled,
