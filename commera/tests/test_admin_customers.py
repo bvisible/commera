@@ -155,23 +155,10 @@ class TestCustomerProfile(IntegrationTestCase):
 
 		self.assertEqual(profile["orders"], 1)
 		self.assertEqual(profile["cancelled_orders"], 1)
+		self.assertEqual(profile["bought_this_year"], ITEM_RATE * 3)  # //// Neoffice — paid or not
 		self.assertEqual(len(profile["recent_orders"]), 2)
 		self.assertEqual(profile["recent_orders"][0]["state"]["key"], "cancelled")
 		self.assertEqual(profile["recent_orders"][0]["payment_state"]["key"], "not_charged")
-
-	# //// Neoffice — added test: the figure at the head of the customer's page.
-	def test_bought_this_year_counts_orders_still_to_be_paid_and_no_other_year(self):
-		self.assertEqual(get_customer(self.customer)["bought_this_year"], 0)
-		first_day = getdate().replace(month=1, day=1)
-		make_webshop_order(self.customer, self.item_code, qty=2, placed_on=first_day)
-		make_webshop_order(self.customer, self.item_code, qty=3, submit=True)
-		make_webshop_order(self.customer, self.item_code, qty=5, submit=True).cancel()
-		make_webshop_order(self.customer, self.item_code, qty=7, placed_on=add_days(first_day, -1))
-
-		profile = get_customer(self.customer)
-
-		self.assertEqual(profile["bought_this_year"], ITEM_RATE * 5)
-		self.assertEqual(profile["spent"], 0)
 
 	# //// Neoffice — added test: the head adds up to the totals under it, rounded to five centimes, less the refunds.
 	def test_bought_this_year_adds_up_the_totals_the_orders_show(self):
@@ -179,7 +166,10 @@ class TestCustomerProfile(IntegrationTestCase):
 		rounded = frappe._dict(order, name="A", grand_total=251.01, base_grand_total=251.01, rounded_total=251)
 		abroad = frappe._dict(order, name="B", grand_total=100, base_grand_total=95, rounded_total=100)
 
-		self.assertEqual(get_bought_this_year([rounded, abroad], {}), 346)
+		# //// last year's order is left out
+		older = frappe._dict(rounded, transaction_date=add_days(getdate().replace(month=1, day=1), -1))
+
+		self.assertEqual(get_bought_this_year([older, rounded, abroad], {}), 346)
 		self.assertEqual(get_bought_this_year([rounded], {"A": frappe._dict(base_refunded=51)}), 200)
 
 	def test_a_customer_without_orders_reports_no_dates(self):
