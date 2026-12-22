@@ -10,7 +10,7 @@ from commera.storefront_cache import get_or_compute
 
 CACHE_DOMAINS = ("catalog", "prices", "discounts", "shop")
 CACHE_SECONDS = 300
-APPLY_ON = ("Item Code", "Item Group")
+APPLY_ON = ("Item Code", "Item Group", "Brand")
 PAGE = "Style Attribute Variant"
 # A rule that sets one of these waits for something the visitor does not bring yet: not a promotion for all.
 WAITING_FIELDS = (
@@ -45,13 +45,13 @@ RULE_FIELDS = (
 
 
 def is_asked(filters) -> bool:
-	"""Whether the "On sale" filter is asked: the rules widen what it keeps."""
-	return bool(filters and filters.get("has_discount"))
+	"""Whether the "On sale" filter or a discount tranche is asked: the rules widen what they keep."""
+	return bool(filters and (filters.get("has_discount") or filters.get("min_discount")))
 
 
 def get_rules() -> list[dict]:
-	"""`[{min_qty, items, groups}]`, one per rule that counts: `min_qty` is 0 when one piece is enough, `items`
-	are the Item codes it names, `groups` the Item Groups it names with every group below them."""
+	"""One `{min_qty, percent, items, groups, brands}` per rule that counts (`min_qty` 0: one piece is enough;
+	`percent` 0: it takes an amount; `groups` come with every group below them)."""
 	return get_or_compute("promotion_rules", {}, CACHE_DOMAINS, read_rules, ttl=CACHE_SECONDS)
 
 
@@ -84,12 +84,22 @@ def read_rules() -> list[dict]:
 	names = [row["name"] for row in counted]
 	items = read_children("Pricing Rule Item Code", "item_code", names)
 	groups = read_children("Pricing Rule Item Group", "item_group", names)
+	brands = read_children("Pricing Rule Brand", "brand", names)
 	rules = []
 	for row in counted:
 		of_items = items.get(row["name"], []) if row["apply_on"] == "Item Code" else []
 		of_groups = groups.get(row["name"], []) if row["apply_on"] == "Item Group" else []
-		if of_items or of_groups:
-			rules.append({"min_qty": get_min_qty(row), "items": of_items, "groups": of_groups})
+		of_brands = brands.get(row["name"], []) if row["apply_on"] == "Brand" else []
+		if of_items or of_groups or of_brands:
+			rules.append(
+				{
+					"min_qty": get_min_qty(row),
+					"percent": get_percent(row),
+					"items": of_items,
+					"groups": of_groups,
+					"brands": of_brands,
+				}
+			)
 	return expand_groups(rules)
 
 
@@ -112,6 +122,11 @@ def gives_a_discount_to_all(row: dict, today, store: dict) -> bool:
 def get_min_qty(row: dict) -> int:
 	"""The pieces to buy: a rule for one piece is the same as a rule with no quantity."""
 	return cint(row["min_qty"]) if cint(row["min_qty"]) > 1 else 0
+
+
+def get_percent(row: dict) -> float:
+	"""The share a rule takes off the price; an amount is no share (it depends on the price it comes off)."""
+	return flt(row["discount_percentage"]) if row["rate_or_discount"] == "Discount Percentage" else 0.0
 
 
 def read_children(doctype: str, field: str, names: list[str]) -> dict[str, list[str]]:
@@ -151,13 +166,16 @@ def expand_groups(rules: list[dict]) -> list[dict]:
 	return rules
 
 
-def variant_is_promoted(variant):
-	"""The criterion on `Style Attribute Variant`: a rule covers its Item, one of its sizes, or the Item Group
-	of either. With no rule that counts, no page is promoted."""
-	rules = get_rules()
+def variant_is_promoted(variant, at_least: float = 0):
+	"""The criterion on a page: a rule covers its Item, a size, or the group or brand of either. `at_least` keeps
+	the rules taking off that share for one piece (a discount tranche), never one that waits for a quantity."""
+	rules = [
+		rule for rule in get_rules() if not at_least or (rule["percent"] >= at_least and not rule["min_qty"])
+	]
 	items = sorted({code for rule in rules for code in rule["items"]})
 	groups = sorted({group for rule in rules for group in rule["groups"]})
-	if not (items or groups):
+	brands = sorted({brand for rule in rules for brand in rule["brands"]})
+	if not (items or groups or brands):
 		return variant.name.isin([""])
 
 	item, size = DocType("Item"), DocType("Color Size Item")
@@ -172,6 +190,9 @@ def variant_is_promoted(variant):
 	if groups:
 		in_groups = frappe.qb.from_(item).select(item.name).where(item.item_group.isin(groups))
 		criteria += [variant.item_style.isin(in_groups), with_a_size_in(in_groups)]
+	if brands:
+		of_brands = frappe.qb.from_(item).select(item.name).where(item.brand.isin(brands))
+		criteria += [variant.item_style.isin(of_brands), with_a_size_in(of_brands)]
 	return Criterion.any(criteria)
 
 
@@ -180,20 +201,28 @@ def get_marks(page_names: list[str]) -> dict[str, dict]:
 	(0 for one piece). Two queries and the cached rules, whatever the number of pages."""
 	if not page_names:
 		return {}
-	rules = [(rule["min_qty"], set(rule["items"]), set(rule["groups"])) for rule in get_rules()]
+	rules = [
+		(rule["min_qty"], set(rule["items"]), set(rule["groups"]), set(rule["brands"]))
+		for rule in get_rules()
+	]
 	if not rules:
 		return {}
 
 	marks = {}
-	for page, (codes, groups) in get_coverage(list(page_names)).items():
-		quantities = [qty for qty, items, named in rules if codes & items or groups & named]
+	for page, (codes, groups, brands) in get_coverage(list(page_names)).items():
+		quantities = [
+			qty
+			for qty, items, named, named_brands in rules
+			if codes & items or groups & named or brands & named_brands
+		]
 		if quantities:
 			marks[page] = {"min_qty": min(quantities)}
 	return marks
 
 
-def get_coverage(page_names: list[str]) -> dict[str, tuple[set[str], set[str]]]:
-	"""`{page: (its Item codes, their Item Groups)}`: the template Item and every size Item of each page."""
+def get_coverage(page_names: list[str]) -> dict[str, tuple[set[str], set[str], set[str]]]:
+	"""`{page: (its Item codes, their Item Groups, their Brands)}`: the template Item and every size Item of
+	each page."""
 	variant, size, item = DocType(PAGE), DocType("Color Size Item"), DocType("Item")
 	templates = frappe.qb.from_(variant).select(variant.name, variant.item_style)
 	sizes = frappe.qb.from_(size).select(size.parent, size.item_code)
@@ -206,12 +235,20 @@ def get_coverage(page_names: list[str]) -> dict[str, tuple[set[str], set[str]]]:
 		page_codes.discard(None)
 
 	every_code = sorted({code for page_codes in codes.values() for code in page_codes})
-	group_of = {}
+	group_of, brand_of = {}, {}
 	if every_code:
-		group_of = dict(
-			frappe.qb.from_(item).select(item.name, item.item_group).where(item.name.isin(every_code)).run()
-		)
+		for code, item_group, brand in (
+			frappe.qb.from_(item)
+			.select(item.name, item.item_group, item.brand)
+			.where(item.name.isin(every_code))
+			.run()
+		):
+			group_of[code], brand_of[code] = item_group, brand
 	return {
-		name: (page_codes, {group_of[code] for code in page_codes if group_of.get(code)})
+		name: (
+			page_codes,
+			{group_of[code] for code in page_codes if group_of.get(code)},
+			{brand_of[code] for code in page_codes if brand_of.get(code)},
+		)
 		for name, page_codes in codes.items()
 	}

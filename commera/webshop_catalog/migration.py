@@ -47,6 +47,7 @@ from commera.utils import DEFAULT_PAGE_SIZE, PAGE_SIZE_OPTIONS, get_store_compan
 from commera.webshop_catalog import (
 	content,
 	coupons,
+	custom_facets,  # //// Neoffice — see get_old_filters_text
 	filter_layout,  # //// Neoffice — see get_shop_rules
 	listing,
 	payment_methods,
@@ -342,8 +343,8 @@ def get_shop_rules(webshop: dict) -> dict:
 		and not cint(webshop.get("enable_checkout"))
 	):
 		rules[guest_gates.QUOTE_MODE] = 1
-	if shown := get_shown_filters(webshop):
-		rules[filter_layout.FILTERS_FIELD] = "\n".join(shown)
+	if shown := get_old_filters_text(webshop):
+		rules[filter_layout.FILTERS_FIELD] = shown
 	if cint(webshop.get("filters_in_drawer")):
 		rules[filter_layout.FIELD] = "Filters in a drawer"
 	return rules
@@ -431,8 +432,8 @@ def get_settings_not_carried(webshop: dict) -> dict:
 			names = frappe.get_all(
 				doctype, filters={"parent": "Webshop Settings"}, pluck=field, order_by="idx"
 			)
-			if names:
-				left[key] = names
+			if names := [name for name in names if not custom_facets.resolve(name)]:
+				left[key] = names  # the others are among the new shop's filters (get_old_filters_text)
 	return left
 
 
@@ -636,6 +637,29 @@ def copy_loyalty_settings(journal: dict, webshop: dict) -> dict:
 	settings.update(wanted)
 	settings.save(ignore_permissions=True)
 	return {"loyalty_points": program}
+
+
+def get_old_filter_words() -> list[str]:
+	"""The fields of the products and the attributes the old shop filtered on, as it listed them."""
+	if not frappe.db.exists("DocType", "Webshop Settings"):
+		return []
+	settings = frappe.get_single("Webshop Settings")
+	words = []
+	if cint(settings.get("enable_field_filters")):
+		words += [row.fieldname for row in settings.get("filter_fields") or [] if row.fieldname]
+	if cint(settings.get("enable_attribute_filters")):
+		words += [row.attribute for row in settings.get("filter_attributes") or [] if row.attribute]
+	return words
+
+
+def get_old_filters_text(webshop: dict) -> str:
+	"""The filters the new shop starts with, one per line: the standard ones the old shop's switches left on, then the
+	fields and attributes it filtered on; nothing when that is what Commera shows on its own."""
+	shown = get_shown_filters(webshop)
+	named = [word for word in get_old_filter_words() if custom_facets.resolve(word)]
+	if not shown and not named:
+		return ""
+	return "\n".join([*(shown or filter_layout.ALL_FILTERS), *dict.fromkeys(named)])
 
 
 OLD_FEED_FIELDS = ("enable_google_feed", "google_feed_token", "google_feed_include_second_hand")

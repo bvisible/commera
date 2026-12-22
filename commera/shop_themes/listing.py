@@ -19,7 +19,11 @@ from commera.utils import (  # //// Neoffice — see populate_listing_context, g
 from commera.webshop_catalog import (
 	category_pages as webshop_category_pages,  # //// Neoffice — see get_category_menu
 )
-from commera.webshop_catalog import filter_layout  # //// Neoffice — see populate_listing_context
+from commera.webshop_catalog import (
+	custom_facets,  # //// Neoffice — see get_selected_filters
+	discount_facet,  # //// Neoffice — see get_selected_filters
+	filter_layout,  # //// Neoffice — see populate_listing_context
+)
 from commera.webshop_catalog import ranking as webshop_ranking  # //// Neoffice — see get_sort_options
 from commera.webshop_catalog.listing import (  # //// Neoffice — see get_brand_of_listing, is_asked_second_hand
 	OCCASIONS_PATH,
@@ -100,6 +104,10 @@ def populate_listing_context(
 		"in_stock": context.selected.in_stock,  # //// Neoffice
 		"tags": context.selected.tags,  # //// Neoffice — the tags filter (tag_facet.py)
 		"condition": context.selected.condition,  # //// Neoffice — the second-hand filter (occasions.py)
+		# //// Neoffice — a discount tranche (discount_facet.py): of the ones ticked, the widest.
+		"min_discount": discount_facet.get_widest_percent(context.selected.min_discount) or None,
+		# //// Neoffice — the fields and attributes the merchant chose to filter on (custom_facets.py).
+		"fields": {key: context.selected[key] for key in custom_facets.get_keys()},
 		"page": max(cint(form.get("page")), 1),
 		"page_size": page_size,
 	}
@@ -123,7 +131,18 @@ def populate_listing_context(
 	context.page_url = lambda page: get_listing_url(context, page=page)
 	context.chips = get_chips(context)
 	# //// Neoffice — "reset" shows everything, also what a shop's own stock tick would hide.
-	cleared = dict.fromkeys((*LIST_FILTERS, "min", "max", "has_discount", "tags", "condition"))
+	cleared = dict.fromkeys(
+		(
+			*LIST_FILTERS,
+			"min",
+			"max",
+			"has_discount",
+			"tags",
+			"condition",
+			"min_discount",
+			*custom_facets.get_keys(),
+		)
+	)
 	context.reset_url = get_listing_url(
 		context, **cleared, in_stock="0" if context.in_stock_by_default else None
 	)
@@ -210,6 +229,9 @@ def _load_listing_page(collection_handle: str | None, subcategories: list[str], 
 		bool(arguments["in_stock"]),
 		tuple(arguments["tags"]),
 		arguments["condition"] or "",
+		# //// Neoffice — and the tranche and the merchant's own filters
+		arguments["min_discount"] or 0,
+		tuple((key, tuple(values)) for key, values in sorted(arguments["fields"].items()) if values),
 		page,
 		page_size,
 	)
@@ -235,11 +257,18 @@ def get_selected_filters(form, in_stock_by_default=False):  # //// Neoffice — 
 	if guest_gates.hides_prices():
 		selected.min = selected.max = None
 		selected.has_discount = False
+		selected.min_discount = []  # //// Neoffice — a tranche tells a price as "On sale" does
 	# //// Neoffice — the "In stock" filter (webshop_catalog/stock_filter.py).
 	asked = cstr(form.get("in_stock"))
 	selected.in_stock = asked == "1" or (not asked and in_stock_by_default)
 	# //// Neoffice — the tags filter (webshop_catalog/tag_facet.py).
 	selected.tags = [tag for tag in cstr(form.get("tags")).split(",") if tag]
+	# //// Neoffice — a discount tranche (webshop_catalog/discount_facet.py); a shop that hides its prices has none.
+	if "min_discount" not in selected:
+		selected.min_discount = discount_facet.get_asked_values(cstr(form.get("min_discount")).split(","))
+	# //// Neoffice — the fields and attributes the merchant chose (custom_facets.py): one list per filter.
+	for key in custom_facets.get_keys():
+		selected[key] = [value for value in cstr(form.get(key)).split(",") if value]
 	# //// Neoffice — the second-hand filter (webshop_catalog/occasions.py): asked in the address or by /occasions.
 	selected.condition = USED if is_asked_second_hand(form) else ""
 	# //// Neoffice — a brand whose name holds a comma is one value: the categories page links to it. The whole
@@ -290,6 +319,8 @@ def get_listing_url(context, **overrides):
 		"in_stock": get_stock_param(context),  # //// Neoffice
 		"tags": ",".join(context.selected.tags),  # //// Neoffice
 		"condition": context.selected.condition,  # //// Neoffice
+		"min_discount": ",".join(context.selected.min_discount),  # //// Neoffice — a discount tranche
+		**{key: ",".join(context.selected[key]) for key in custom_facets.get_keys()},  # //// Neoffice
 		"page_size": context.page_size_asked,  # //// Neoffice
 		"sort_by": context.selected.sort_by
 		if context.selected.sort_by != context.sort_options[0][0]
@@ -338,6 +369,28 @@ def get_chips(context):
 		chips.append({"label": _("In stock"), "url": get_listing_url(context, in_stock=every)})
 	if context.selected.condition:  # //// Neoffice
 		chips.append({"label": _("Second-hand"), "url": get_listing_url(context, condition=None)})
+	# //// Neoffice — a value ticked in a filter the merchant chose is a chip that drops it.
+	chips += [
+		{
+			"label": custom_facets.get_label(key, value),
+			"url": get_listing_url(
+				context, **{key: ",".join(other for other in context.selected[key] if other != value)}
+			),
+		}
+		for key in custom_facets.get_keys()
+		for value in context.selected[key]
+	]
+	# //// Neoffice — a chosen discount tranche is a chip that drops it.
+	chips += [
+		{
+			"label": discount_facet.get_label(percent),
+			"url": get_listing_url(
+				context,
+				min_discount=",".join(other for other in context.selected.min_discount if other != percent),
+			),
+		}
+		for percent in context.selected.min_discount
+	]
 	# //// Neoffice — a chosen tag is a chip that drops it.
 	chips += [
 		{

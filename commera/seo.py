@@ -412,7 +412,7 @@ def build_page_seo(source, display_name=None, page_type="website"):
 
 
 # //// Neoffice — the same products in another order or subset: not a page to index.
-LISTING_FILTERS = ("colors", "sizes", "subcategory", "min", "max", "has_discount", "sort_by")
+LISTING_FILTERS = ("colors", "sizes", "subcategory", "min", "max", "has_discount", "min_discount", "sort_by")
 
 
 def read_listing_filters(handle) -> tuple[bool, str | None]:
@@ -420,6 +420,8 @@ def read_listing_filters(handle) -> tuple[bool, str | None]:
 	form = frappe.form_dict
 	brands = [brand for brand in cstr(form.get("brands")).split(",") if brand]
 	filtered = any(form.get(name) for name in LISTING_FILTERS) or len(brands) > 1 or bool(brands and handle)
+	# //// Neoffice — nor is a list narrowed on a field the merchant chose (webshop_catalog/custom_facets.py).
+	filtered = filtered or any(form.get(name) for name in form if cstr(name).startswith("f_"))
 	# //// Neoffice — only a brand the shop knows makes a page: typed words would be indexed as its title.
 	filtered = filtered or bool(brands and not frappe.db.exists("Brand", brands[0]))
 	return filtered, brands[0] if brands and not filtered else None

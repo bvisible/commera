@@ -402,7 +402,17 @@ def set_shown_filters(text):
 	bump_epochs(*DOMAINS, "prices", "shop", immediate=True)
 
 
-EVERY_FILTER = ["category", "sizes", "colors", "brands", "tags", "in_stock", "condition", "price"]
+EVERY_FILTER = [
+	"category",
+	"sizes",
+	"colors",
+	"brands",
+	"tags",
+	"min_discount",
+	"in_stock",
+	"condition",
+	"price",
+]
 # One row of the category tree of a list, as category_pages.get_rows draws it.
 CATEGORY_ROWS = [
 	{
@@ -453,9 +463,9 @@ class TestShownFilters(IsolatedOnboarding):
 	def test_the_words_of_the_shop_languages_are_understood(self):
 		# Written backwards: a word that is not understood would give every filter, in today's order.
 		for text in (
-			"Prix\nOccasion\nEn stock\nÉtiquettes\nMarque\nCouleur\nTaille\nCatégories",
-			"Preis\nGebraucht\nAuf Lager\nSchlagwörter\nMarke\nFarbe\nGrösse\nKategorien",
-			"Prezzo\nUsato\nDisponibile\nEtichette\nMarca\nColore\nTaglia\nCategorie",
+			"Prix\nOccasion\nEn stock\nRemise\nÉtiquettes\nMarque\nCouleur\nTaille\nCatégories",
+			"Preis\nGebraucht\nAuf Lager\nRabatt\nSchlagwörter\nMarke\nFarbe\nGrösse\nKategorien",
+			"Prezzo\nUsato\nDisponibile\nSconto\nEtichette\nMarca\nColore\nTaglia\nCategorie",
 		):
 			with self.subTest(text=text.split("\n")[0]):
 				set_shown_filters(text)

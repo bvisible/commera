@@ -30,7 +30,7 @@ PRICES_OPTIONS = (PRICES_EVERYONE, PRICES_SIGNED_IN, PRICES_NOBODY)
 BYPASS_ROLES = (COMMERA_ADMIN, COMMERA_USER, "System Manager", "Website Manager", "Administrator")
 # The price sorts and filters of a grid: each one tells a visitor what a price is without showing it.
 PRICE_SORTS = ("price_low", "price_high", "discount")
-PRICE_FILTERS = ("min_price", "max_price", "has_discount")
+PRICE_FILTERS = ("min_price", "max_price", "has_discount", "min_discount")
 
 OPEN, CATALOGUE, BUYING = "open", "catalogue", "buying"
 

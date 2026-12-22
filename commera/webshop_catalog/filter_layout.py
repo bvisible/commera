@@ -28,7 +28,7 @@ FLAGS = {
 	"drawer": {"top": False, "side": False, "phone_drawer": False, "drawer": True},
 }
 # The facets that are a list of boxes to tick, in the order the lists show them.
-FACET_KEYS = ("sizes", "colors", "brands", "tags")
+FACET_KEYS = ("sizes", "colors", "brands", "tags", "min_discount")
 
 
 # Every filter of a list, in the order they come in when the merchant chose none. The sale box is no filter of its
@@ -52,6 +52,12 @@ FILTER_NAMES = {
 	"second-hand": "condition", "second hand": "condition", "condition": "condition", "used": "condition",
 	"occasion": "condition", "gebraucht": "condition", "usato": "condition",
 	"price": "price", "prix": "price", "preis": "price", "prezzo": "price",
+	"discount tranche": "min_discount", "discount tranches": "min_discount", "discount range": "min_discount",
+	"discount level": "min_discount", "min discount": "min_discount", "min_discount": "min_discount",
+	"remise": "min_discount", "remises": "min_discount", "tranche de remise": "min_discount",
+	"tranches de remise": "min_discount", "rabais": "min_discount", "rabatt": "min_discount",
+	"rabattstufe": "min_discount", "sconto": "min_discount", "sconti": "min_discount",
+	"fascia di sconto": "min_discount", "fasce di sconto": "min_discount",
 	"on sale": ON_SALE, "on_sale": ON_SALE, "sale": ON_SALE, "sales": ON_SALE, "discount": ON_SALE,
 	"discounts": ON_SALE, "promo": ON_SALE, "promotion": ON_SALE, "promotions": ON_SALE,
 	"en promotion": ON_SALE, "soldes": ON_SALE, "angebot": ON_SALE, "angebote": ON_SALE,
@@ -78,24 +84,53 @@ def get_layout_flags(layout: str | None = None) -> dict[str, bool]:
 
 
 def get_facet_labels() -> dict[str, str]:
-	"""The heading of each list of boxes, by facet key."""
-	return {"sizes": _("Size"), "colors": _("Colour"), "brands": _("Brand"), "tags": _("Product tags")}
+	"""The heading of each list of boxes, by facet key: the standard ones, then the ones the merchant named."""
+	from commera.webshop_catalog import custom_facets
+
+	return {
+		"sizes": _("Size"),
+		"colors": _("Colour"),
+		"brands": _("Brand"),
+		"tags": _("Product tags"),
+		"min_discount": _("Discount"),
+		**custom_facets.get_labels(),
+	}
+
+
+def get_facet_keys() -> list[str]:
+	"""Every list of boxes a list may draw: the standard ones, then the fields and attributes the merchant listed."""
+	from commera.webshop_catalog import custom_facets
+
+	return [*FACET_KEYS, *custom_facets.get_keys()]
 
 
 def get_facet_groups(facets: dict) -> list[dict]:
 	"""The lists of boxes a list read offers, each with its key, its heading and its options (each value counted)."""
 	labels = get_facet_labels()
 	return [
-		{"key": key, "label": labels[key], "options": facets[key]} for key in FACET_KEYS if facets.get(key)
+		{"key": key, "label": labels[key], "options": facets[key]}
+		for key in get_facet_keys()
+		if facets.get(key)
 	]
 
 
+def get_filters_text() -> str:
+	return frappe.db.get_single_value("Commera Settings", FILTERS_FIELD, cache=True) or ""
+
+
+def get_words() -> list[str]:
+	"""The words of the merchant's list of filters, one per line (a comma or a semicolon parts them too)."""
+	return [word for word in re.split(r"[\n,;]", get_filters_text()) if word.strip()]
+
+
 def get_chosen_filters() -> list[str]:
-	"""The filters the merchant wrote (one per line), in his order; none when he wrote none that is known."""
-	text = frappe.db.get_single_value("Commera Settings", FILTERS_FIELD, cache=True) or ""
+	"""The filters the merchant wrote (one per line), in his order; none when he wrote none that is known. A word
+	that is none of the standard ones may name a field of his products or an attribute (custom_facets.py)."""
+	from commera.webshop_catalog import custom_facets
+
 	chosen = []
-	for word in re.split(r"[\n,;]", text):
-		key = FILTER_NAMES.get(normalize_filter_name(word))
+	for word in get_words():
+		key = FILTER_NAMES.get(normalize_filter_name(word)) or custom_facets.get_key(word)
 		if key and key not in chosen:
 			chosen.append(key)
 	return chosen
@@ -110,12 +145,13 @@ def get_filter_items(groups: list[dict]) -> list[dict]:
 	"""What a list draws, in order: a key, and for a list of boxes its group; a list the products do not offer is
 	left out. With none chosen the price filter keeps the sale box (`with_sale`); a chosen one has it if listed."""
 	by_key = {group["key"]: group for group in groups}
+	facet_keys = get_facet_keys()
 	chosen = get_chosen_filters()
 	items = []
 	for key in chosen or ALL_FILTERS:
 		if key == "price" and not chosen:
 			items.append({"key": key, "with_sale": True})
-		elif key not in FACET_KEYS:
+		elif key not in facet_keys:
 			items.append({"key": key})
 		elif key in by_key:
 			items.append({"key": key, "group": by_key[key]})
@@ -124,4 +160,5 @@ def get_filter_items(groups: list[dict]) -> list[dict]:
 
 def get_shown_facet_keys() -> list[str]:
 	"""The lists of boxes the merchant shows, in order: the Builder list has no other filter."""
-	return [key for key in get_shown_filters() if key in FACET_KEYS]
+	facet_keys = get_facet_keys()
+	return [key for key in get_shown_filters() if key in facet_keys]

@@ -37,6 +37,8 @@ from commera.store_config import (
 	get_store_currency,
 )
 from commera.webshop_catalog import (
+	custom_facets,  # //// Neoffice — see filtered_products_query
+	discount_facet,  # //// Neoffice — see get_product_base_query
 	occasions,  # //// Neoffice — see filtered_products_query
 	promotion,  # //// Neoffice — see get_product_base_query
 	sold_units,  # //// Neoffice — see filtered_products_query
@@ -50,7 +52,7 @@ from commera.webshop_catalog import stock as webshop_stock  # //// Neoffice — 
 
 # Grid sorts and filters on the card price: these need the price inside the grid query.
 PRICE_SORTS = ("price_low", "price_high", "discount")
-PRICE_FILTERS = ("has_discount", "min_price", "max_price")
+PRICE_FILTERS = ("has_discount", "min_price", "max_price", "min_discount")  # //// Neoffice — a tranche
 
 
 # //// Neoffice — a bound typed in an address may be "inf", "nan" or "1e400", which SQL reads as a column name.
@@ -406,6 +408,15 @@ def get_product_base_query(
 		# discounts is on sale too (webshop_catalog/promotion.py).
 		discounted = discounted | promotion.variant_is_promoted(style_attribute_variant)
 		query = query.where(discounted)
+	# //// Neoffice — a discount tranche ("20 % or more", webshop_catalog/discount_facet.py): the price cut the card
+	# shows, or a Pricing Rule that takes off as much for one piece.
+	if tranche := discount_facet.asked_percent(filters):
+		from commera.card_prices import card_discount_percent
+
+		query = query.where(
+			(card_discount_percent(card) >= tranche)
+			| promotion.variant_is_promoted(style_attribute_variant, at_least=tranche)
+		)
 	# //// Neoffice — the bounds go through finite_price (above).
 	low, high = finite_price(filters.get("min_price")), finite_price(filters.get("max_price"))
 	if low:
@@ -476,13 +487,16 @@ def filtered_products_query(filters=None, product_list=None, *, join_sizes=True,
 			query = query.where(search_condition(filters["search"]))
 	# //// Neoffice — the "In stock" filter (webshop_catalog/stock_filter.py).
 	if stock_filter.is_asked(filters):
-		query = query.where(style_attribute_variant.name.isin(stock_filter.get_in_stock_products() or [""]))
+		query = query.where(stock_filter.page_is_in_stock(style_attribute_variant))
 	# //// Neoffice — the tags filter (webshop_catalog/tag_facet.py): the pages that carry any chosen tag.
 	if tag_facet.is_asked(filters):
 		query = query.where(tag_facet.variant_has_tags(style_attribute_variant, filters["tags"]))
 	# //// Neoffice — the second-hand filter (webshop_catalog/occasions.py).
 	if occasions.is_asked(filters):
 		query = query.where(occasions.variant_is_used(style_attribute_variant))
+	# //// Neoffice — the fields and attributes the merchant chose to filter on (webshop_catalog/custom_facets.py).
+	for key, values in custom_facets.get_asked(filters).items():
+		query = query.where(custom_facets.variant_matches(style_attribute_variant, key, values))
 	return query
 
 
@@ -491,24 +505,10 @@ def search_condition(search):
 	from commera.search.references import referenced_products
 
 	style_attribute_variant = DocType("Style Attribute Variant")
-	item = DocType("Item")
-	condition = (
-		(style_attribute_variant.display_name.like(f"%{search}%"))
-		| (style_attribute_variant.attribute_value.like(f"%{search}%"))
-		| (style_attribute_variant.name.like(f"%{search}%"))
-		| (item.brand.like(f"%{search}%"))
-		| (style_attribute_variant.display_name.like(f"%{search}%"))
-		| (style_attribute_variant.item_group.like(f"%{search}%"))
-		| (item.name.like(f"%{search}%"))
-	)
-	# Short terms and indexes without the term's language land here, so translated titles match too.
-	if (translated := translated_title_matches(search)) is not None:
-		condition |= style_attribute_variant.name.isin(translated)
-	# //// Neoffice — and the names the theme translated, in the language of its address
-	from commera.localization.theme_store import matching_products
-
-	if found := matching_products(search):
-		condition |= style_attribute_variant.name.isin(found)
+	# //// Neoffice — every word must be found, in any order, as the search index reads a text: upstream matched
+	# //// the phrase as typed, so "blue jacket" found no "Jacket in blue" with a filter ticked.
+	words = list(dict.fromkeys(cstr(search).split())) or [search]
+	condition = Criterion.all([word_condition(word) for word in words])
 	if collections := get_searched_collections(search):
 		from commera.product_collections import variant_in_categories
 
@@ -525,6 +525,57 @@ def search_condition(search):
 		)
 		condition = condition & exclusion_condition
 	return condition
+
+
+def word_condition(word):
+	"""The pages one word of a search finds: in the fields the search index reads, or in a title translated."""
+	style_attribute_variant = DocType("Style Attribute Variant")
+	item = DocType("Item")
+	condition = (
+		(style_attribute_variant.display_name.like(f"%{word}%"))
+		| (style_attribute_variant.attribute_value.like(f"%{word}%"))
+		| (style_attribute_variant.name.like(f"%{word}%"))
+		| (item.brand.like(f"%{word}%"))
+		| (style_attribute_variant.item_group.like(f"%{word}%"))
+		| (item.name.like(f"%{word}%"))
+	)
+	# //// Neoffice — and the text fields the merchant added to what the search reads (Commera Settings).
+	for extra in content_field_conditions(word):
+		condition |= extra
+	# Short terms and indexes without the term's language land here, so translated titles match too.
+	if (translated := translated_title_matches(word)) is not None:
+		condition |= style_attribute_variant.name.isin(translated)
+	# //// Neoffice — and the names the theme translated, in the language of its address
+	from commera.localization.theme_store import matching_products
+
+	if found := matching_products(word):
+		condition |= style_attribute_variant.name.isin(found)
+	return condition
+
+
+def content_field_conditions(word):
+	"""`word` in the fields the merchant added to the text the search reads, beyond the ones it always reads."""
+	from commera.search.record_builder import DEFAULT_CONTENT_FIELDS, get_configured_content_fields
+
+	style_attribute_variant = DocType("Style Attribute Variant")
+	item = DocType("Item")
+	configurator = DocType("Style Attribute Configurator")
+	conditions = []
+	for doctype, field in get_configured_content_fields():
+		if (doctype, field) in DEFAULT_CONTENT_FIELDS:
+			continue
+		if doctype == "Style Attribute Variant":
+			conditions.append(Field(field, table=style_attribute_variant).like(f"%{word}%"))
+		elif doctype == "Item":
+			conditions.append(Field(field, table=item).like(f"%{word}%"))
+		elif doctype == "Style Attribute Configurator":
+			found = (
+				frappe.qb.from_(configurator)
+				.select(configurator.name)
+				.where(Field(field, table=configurator).like(f"%{word}%"))
+			)
+			conditions.append(style_attribute_variant.configurator.isin(found))
+	return conditions
 
 
 def get_searched_collections(search):

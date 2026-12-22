@@ -416,6 +416,7 @@ class TestTheOldRulesAreCopiedAtTheSwitch(MigrationCase):
 		self.assertFalse(self.get_rule(filter_layout.FILTERS_FIELD))
 		self.assertEqual(cint(self.get_rule("allow_guest_checkout")), 1)
 
+	@patch.object(migration, "get_old_filter_words", new=list)  # an old shop with no filter of its own
 	def test_the_filters_the_old_lists_hid_are_not_shown_and_a_drawer_stays_a_drawer(self):
 		self.set_old(enable_price_filter=0, enable_tag_filters=0, filters_in_drawer=1)
 
@@ -425,6 +426,7 @@ class TestTheOldRulesAreCopiedAtTheSwitch(MigrationCase):
 		self.assertEqual(shown, [name for name in filter_layout.ALL_FILTERS if name not in ("price", "tags")])
 		self.assertEqual(self.get_rule(filter_layout.FIELD), "Filters in a drawer")
 
+	@patch.object(migration, "get_old_filter_words", new=list)  # an old shop with no filter of its own
 	def test_lists_that_hid_nothing_leave_the_choice_of_filters_empty(self):
 		self.run_migration("settings")
 		self.assertFalse(self.get_rule(filter_layout.FILTERS_FIELD))

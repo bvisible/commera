@@ -301,7 +301,7 @@ FIELDS = {
 				"fieldtype": "Small Text",
 				"label": "Filters Shown",
 				"insert_after": "custom_filters_layout",
-				"description": "The filters the lists show, one per line and in this order: categories, size, colour, brand, tags, in stock, second-hand, price, on sale. Leave it empty to show them all.",
+				"description": "The filters the lists show, one per line and in this order: categories, size, colour, brand, tags, discount, in stock, second-hand, price, on sale. Write the name of a product field (gender, material…) or of an attribute to filter on it too. Leave it empty to show them all.",
 			},
 		]
 	},

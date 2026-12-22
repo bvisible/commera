@@ -9,6 +9,7 @@ from commera.search.http_client import SearchServerError
 # //// Neoffice — a code typed whole (see search/references.py)
 from commera.search.references import referenced_products
 from commera.webshop_catalog import (
+	custom_facets,  # //// Neoffice — see use_qb_fallback
 	occasions,  # //// Neoffice — see use_qb_fallback
 	promotion,  # //// Neoffice — see use_qb_fallback
 	stock_filter,  # //// Neoffice — see use_qb_fallback
@@ -42,6 +43,8 @@ def use_qb_fallback(filters):
 		or tag_facet.is_asked(filters)
 		or occasions.is_asked(filters)
 		or promotion.is_asked(filters)  # //// Neoffice — the "On sale" filter counts the Pricing Rules
+		# //// Neoffice — the fields the merchant filters on are no field of the index
+		or custom_facets.is_asked(filters)
 		or not relevance_sort_available(filters)
 	)
 

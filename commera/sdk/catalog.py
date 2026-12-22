@@ -34,7 +34,9 @@ from commera.sdk.types import (
 	SearchResults,
 	Typeahead,
 )
-from commera.search.facets import get_listing_facet_counts, get_price_range
+
+# //// Neoffice — get_price_range is read with the discount tranches, see get_price_facet.
+from commera.search.facets import get_listing_facet_counts
 from commera.search.price_markets import rates_by_item_code
 from commera.search.record_builder import sizes_for_variants
 from commera.search.typeahead import get_typeahead as get_search_typeahead
@@ -53,10 +55,14 @@ from commera.webshop_catalog import (
 )
 from commera.webshop_catalog import condition as webshop_condition  # //// Neoffice — see get_product
 from commera.webshop_catalog import content as webshop_content  # //// Neoffice — see get_product
+from commera.webshop_catalog import (
+	custom_facets,  # //// Neoffice — see list_products
+	discount_facet,  # //// Neoffice — see list_products
+	sources,  # //// Neoffice — the store and the supplier stock
+)
 from commera.webshop_catalog import listing as webshop_listing  # //// Neoffice — see get_collection
 from commera.webshop_catalog import occasions as webshop_occasions  # //// Neoffice — see list_products
 from commera.webshop_catalog import promotion as webshop_promotion  # //// Neoffice — see get_product_cards
-from commera.webshop_catalog import sources  # //// Neoffice — the store and the supplier stock
 from commera.webshop_catalog import storefront as webshop_storefront  # //// Neoffice — see get_variant
 from commera.webshop_catalog import tag_facet as webshop_tag_facet  # //// Neoffice — see list_products
 from commera.webshop_catalog import trust as webshop_trust  # //// Neoffice — see get_product
@@ -168,6 +174,9 @@ def list_products(
 	in_stock: bool = False,  # //// Neoffice — the "In stock" filter (webshop_catalog/stock_filter.py)
 	tags: list[str] | None = None,  # //// Neoffice — the tags filter (webshop_catalog/tag_facet.py)
 	condition: str | None = None,  # //// Neoffice — the second-hand filter (webshop_catalog/occasions.py)
+	min_discount: int | None = None,  # //// Neoffice — a discount tranche (webshop_catalog/discount_facet.py)
+	# //// Neoffice — the merchant's own filters (webshop_catalog/custom_facets.py)
+	fields: dict[str, list[str]] | None = None,
 	*,
 	include_facets: bool = True,
 ) -> ProductPage:
@@ -179,8 +188,11 @@ def list_products(
 	# //// Neoffice — "cheapest first", "under 20" and "on sale" tell a price as well as a label does: a visitor of a
 	# //// shop that hides its prices gets none of them (guest_gates.py).
 	if guest_gates.hides_prices():
-		min_price, max_price, on_sale = None, None, False
+		min_price, max_price, on_sale, min_discount = None, None, False, None
 		sort = "default" if sort in guest_gates.PRICE_SORTS else sort
+	# //// Neoffice — a discount tranche (webshop_catalog/discount_facet.py)
+	tranche = discount_facet.asked_percent({"min_discount": min_discount})
+	chosen = custom_facets.get_asked({"fields": fields or {}})  # //// Neoffice — the merchant's own filters
 	filters = {
 		"subcategory_collections": get_subcategory_collections(list(subcategories or [])),
 		"search": cstr(query).strip(),
@@ -191,6 +203,8 @@ def list_products(
 		**({"in_stock": True} if in_stock else {}),  # //// Neoffice
 		**({"tags": list(tags)} if tags else {}),  # //// Neoffice — the tags filter
 		**({"condition": cstr(condition)} if condition else {}),  # //// Neoffice — the second-hand filter
+		**({"min_discount": tranche} if tranche else {}),  # //// Neoffice — a discount tranche
+		**({"fields": chosen} if chosen else {}),  # //// Neoffice — the merchant's own filters
 		"category": "",
 		**(get_collection_filters(collection) if collection else {}),
 		# //// Neoffice — a bound that is not a finite number is no bound (utils.finite_price).
@@ -224,6 +238,10 @@ def list_products(
 				**webshop_tag_facet.get_facets(filters),
 				# //// Neoffice — the second-hand products (webshop_catalog/occasions.py).
 				**webshop_occasions.get_facets(filters),
+				# //// Neoffice — the discount tranches (webshop_catalog/discount_facet.py).
+				**discount_facet.get_facets(filters),
+				# //// Neoffice — and the fields and attributes the merchant chose (custom_facets.py).
+				**custom_facets.get_facets(filters),
 			}
 			if include_facets
 			else {},
@@ -369,8 +387,9 @@ def get_price_facet(sale_price_list: str | None, compare_at_price_list: str | No
 	from commera.storefront_cache import get_epoch_cached
 
 	def _compute():
-		price_range = get_price_range(sale_price_list, compare_at_price_list)
-		return {"min": flt(price_range.get("min_price")), "max": flt(price_range.get("max_price"))}
+		# //// Neoffice — upstream read the range alone: the same read finds the discount tranches (discount_facet.py).
+		card_prices = discount_facet.read_card_prices(sale_price_list, compare_at_price_list)
+		return {"min": card_prices["min"], "max": card_prices["max"]}
 
 	return get_epoch_cached(
 		"price_facet",
