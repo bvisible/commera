@@ -29622,3 +29622,15 @@ msgstr "{0} contiene altri gruppi, non clienti: scelga uno di questi."
 #: commera/themes/commera_standard/pages/account/api_access.html
 msgid "YOUR_KEY"
 msgstr "LA_VOSTRA_CHIAVE"
+
+#: commera/api/admin/import_rows.py:337 dashboard/src/data/importMapping.js:13
+msgid "Cost price"
+msgstr "Prezzo d'acquisto"
+
+#: commera/api/admin/import_rows.py:369
+msgid "Cost price cannot be below zero."
+msgstr "Il prezzo d'acquisto non può essere inferiore a zero."
+
+#: commera/api/admin/import_rows.py:372
+msgid "Cost price is missing. Stock needs what one costs: add it, or leave the stock empty."
+msgstr "Il prezzo d'acquisto manca. Il magazzino ha bisogno del costo di un articolo: lo aggiunga, oppure lasci vuoto il magazzino."

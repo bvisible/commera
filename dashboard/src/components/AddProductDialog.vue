@@ -248,6 +248,9 @@ const missingReason = computed(() => {
   if (!category.value) return __('Pick a category to continue.')
   if (emptyOption.value) return __('Pick at least one {0} to continue.', [emptyOption.value.attribute.toLowerCase()])
   if (variantLimitError(optionRows.value)) return __('Remove some option values to continue.')
+  //// Neoffice — stock comes in at what it cost: the button waits for it, as the server refuses without it.
+  if (keepsStock.value && !hasOptions.value && Number(openingStock.value) > 0 && !(Number(buyingPrice.value) > 0))
+    return __('Enter what each item costs.')
   return ''
 })
 

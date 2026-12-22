@@ -174,6 +174,22 @@ class TestTheItemIsTheErps(ProductLikeErpTestCase):
 		)
 
 		self.assertEqual(flt(get_stock_balance(item_code, self.warehouse)), 4)
+		# The stock is worth what it cost (5), not what it sells for (12).
+		rates = frappe.get_all("Stock Ledger Entry", filters={"item_code": item_code}, pluck="incoming_rate")
+		self.assertEqual([flt(rate) for rate in rates], [5.0])
+
+	def test_opening_stock_is_asked_what_it_cost_and_never_valued_at_the_price(self):
+		title = f"Like Erp {frappe.generate_hash(length=6).upper()}"
+
+		with self.assertRaises(frappe.ValidationError) as refused:
+			self.add(title=title, opening_stock=4, warehouse=self.warehouse, price=12)
+
+		self.assertIn(f"Enter what one {title} costs", str(refused.exception))
+		self.assertFalse(frappe.db.exists("Item", title))
+		for cost in (-3, float("nan"), float("inf")):
+			with self.subTest(cost=cost), self.assertRaises(frappe.ValidationError):
+				self.add(title=title, opening_stock=4, warehouse=self.warehouse, price=12, buying_price=cost)
+			self.assertFalse(frappe.db.exists("Item", title))
 
 	def test_a_product_with_options_carries_only_the_chosen_attributes(self):
 		item_code = self.add(options=[{"attribute": "Color", "values": ["Black", "White"]}], price=20)
@@ -572,7 +588,7 @@ class TestWhatTheScreenTestFound(ProductLikeErpTestCase):
 		self.addCleanup(frappe.db.set_single_value, "Stock Settings", "default_warehouse", before)
 
 		offered = get_new_product_defaults()["warehouse"]
-		item_code = self.add(price=10, opening_stock=3)
+		item_code = self.add(price=10, opening_stock=3, buying_price=4)
 
 		self.assertEqual(offered, shop)
 		self.assertEqual(get_stock_balance(item_code, shop), 3)
@@ -740,7 +756,7 @@ class TestAGroupOfWarehousesAsTheStores(ProductLikeErpTestCase):
 
 	def test_opening_stock_goes_into_a_warehouse_of_the_group(self):
 		offered = get_new_product_defaults()["warehouse"]
-		item_code = self.add(price=10, opening_stock=3)
+		item_code = self.add(price=10, opening_stock=3, buying_price=4)
 
 		self.assertIn(offered, (self.front, self.back))
 		self.assertEqual(self.booked_in(item_code), {offered})

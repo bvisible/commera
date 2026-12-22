@@ -10,6 +10,7 @@ from unittest.mock import patch
 import frappe
 from frappe.core.doctype.user_permission.test_user_permission import create_user
 from frappe.tests import IntegrationTestCase
+from frappe.utils import flt  # //// Neoffice — the rate the stock ledger booked
 from openpyxl import Workbook
 
 from commera.api.admin.import_rows import suggest_mapping
@@ -124,9 +125,10 @@ class TestRunImportAsMerchant(RunImportTestCase):
 
 		url = self.make_import_file(
 			[
-				"Product Title,Collection,Selling price,Stock",
-				f"{self.title},Missing {self.suffix},99,2",
-				f"{self.title} Other,{self.collection},ask,0",
+				# //// Neoffice — a file with stock carries what one costs
+				"Product Title,Collection,Selling price,Stock,Cost price",
+				f"{self.title},Missing {self.suffix},99,2,40",
+				f"{self.title} Other,{self.collection},ask,0,0",
 			]
 		)
 		self.assertEqual(validate_import(url)["counts"]["errors"], 2)
@@ -151,8 +153,9 @@ class TestRunImportAsMerchant(RunImportTestCase):
 	def test_a_merchant_imports_opening_stock(self):
 		file_url = self.make_import_file(
 			[
-				"Product Title,Collection,Color,Size,Selling price,Stock",
-				f"{self.title},{self.collection},{self.color},S,99,2",
+				# //// Neoffice — a file with stock carries what one costs
+				"Product Title,Collection,Color,Size,Selling price,Stock,Cost price",
+				f"{self.title},{self.collection},{self.color},S,99,2,40",
 			]
 		)
 		create_user("csv-merchant@example.com", COMMERA_ADMIN)
@@ -166,6 +169,32 @@ class TestRunImportAsMerchant(RunImportTestCase):
 		self.assertEqual(
 			sum(frappe.get_all("Bin", filters={"item_code": ["in", item_codes]}, pluck="actual_qty")), 2
 		)
+		# //// Neoffice — the stock is worth what it cost (40), not what it sells for (99).
+		rates = frappe.get_all(
+			"Stock Ledger Entry", filters={"item_code": ["in", item_codes]}, pluck="incoming_rate"
+		)
+		self.assertEqual([flt(rate) for rate in rates], [40.0])
+
+	# //// Neoffice — added: stock with no cost is refused, never booked at the selling price.
+	def test_stock_without_a_cost_is_not_imported_at_the_selling_price(self):
+		file_url = self.make_import_file(
+			[
+				"Product Title,Collection,Color,Size,Selling price,Stock",
+				f"{self.title},{self.collection},{self.color},S,99,2",
+			]
+		)
+		create_user("csv-merchant@example.com", COMMERA_ADMIN)
+		frappe.set_user("csv-merchant@example.com")
+		self.addCleanup(frappe.set_user, "Administrator")
+
+		result = run_import(file_url)
+
+		self.assertEqual(result["created_count"], 0)
+		self.assertEqual(
+			[error["message"] for error in result["row_errors"]],
+			["Cost price is missing. Stock needs what one costs: add it, or leave the stock empty."],
+		)
+		self.assertFalse(frappe.db.exists("Item", {"item_name": self.title}))
 
 	def test_a_refused_product_names_the_reason(self):
 		file_url = self.make_import_file()
@@ -453,9 +482,13 @@ class TestImportPrices(RunImportTestCase):
 		self.assertIsNone(self.get_price_issue('"1,299.50"'))
 
 	def test_stock_below_zero_or_in_part_units_is_refused_at_review(self):
-		def get_stock_issue(stock):
+		# //// Neoffice — the file carries a cost: stock comes in at what it cost.
+		def get_stock_issue(stock, cost=40):
 			file_url = self.make_import_file(
-				["Product Title,Collection,Price,Stock", f"{self.title},{self.collection},99,{stock}"]
+				[
+					"Product Title,Collection,Price,Stock,Cost price",
+					f"{self.title},{self.collection},99,{stock},{cost}",
+				]
 			)
 			return parse_and_validate(file_url)["rows"][0]["issue"]
 
@@ -463,6 +496,12 @@ class TestImportPrices(RunImportTestCase):
 		frappe.db.set_value("UOM", get_default_stock_uom(), "must_be_whole_number", 1)
 		self.assertEqual(get_stock_issue("12.5")["text"], "Stock must be a whole number.")
 		self.assertIsNone(get_stock_issue("12"))
+		# //// Neoffice — what one costs is asked for whenever stock comes in, and never below zero.
+		missing = "Cost price is missing. Stock needs what one costs: add it, or leave the stock empty."
+		self.assertEqual(get_stock_issue("12", cost=""), {"level": "error", "text": missing})
+		self.assertEqual(get_stock_issue("12", cost="0")["text"], missing)
+		self.assertEqual(get_stock_issue("12", cost="-3")["text"], "Cost price cannot be below zero.")
+		self.assertIsNone(get_stock_issue("0", cost=""))
 
 	def test_the_write_path_refuses_a_price_at_or_below_zero(self):
 		"""The dry run is not the only guard: a group that reaches the writer unpriced is refused."""
@@ -598,8 +637,9 @@ class TestImportOptions(RunImportTestCase):
 		self.assertEqual((result["counts"]["products"], result["counts"]["variants"]), (1, 2))
 
 	def test_a_product_with_no_color_or_size_imports_with_no_variants(self):
+		# //// Neoffice — a file with stock carries what one costs
 		file_url = self.make_import_file(
-			["Product Title,Collection,Price,Stock", f"{self.title},{self.collection},450,3"]
+			["Product Title,Collection,Price,Stock,Cost price", f"{self.title},{self.collection},450,3,200"]
 		)
 
 		counts = parse_and_validate(file_url)["counts"]

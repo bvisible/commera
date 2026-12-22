@@ -10,6 +10,7 @@ export const TARGET_FIELDS = [
   { label: __('Price'), value: 'sale_price' },
   { label: __('Original price'), value: 'compare_at_price' },
   { label: __('Stock'), value: 'stock' },
+  { label: __('Cost price'), value: 'cost' }, //// Neoffice — stock is valued at it
 ]
 
 export const REQUIRED_FIELDS = ['title', 'sale_price']

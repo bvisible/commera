@@ -147,6 +147,9 @@ def save_product(
 	options = parse_options(options, None if combinations is None else len(combinations))
 	if flt(price) > 0 and flt(sale_price) > 0 and flt(price) < flt(sale_price):
 		frappe.throw(_("Original price cannot be lower than the sale price."))
+	# //// Neoffice — stock comes in at what it cost, so the window asks for it (the product with options takes none).
+	if not options and flt(opening_stock) > 0 and not 0 < flt(buying_price) < float("inf"):
+		frappe.throw(_("Enter what one {0} costs: stock cannot come in at zero.").format(title))
 
 	if options:
 		# A store that has never sold a garment has no "Size" attribute, and the hidden size of a page
@@ -188,6 +191,9 @@ def save_product(
 			item.buying_standard_rate = flt(buying_price)
 		if opening_stock > 0:
 			item.opening_stock = opening_stock
+			# //// Neoffice — the stock is valued at the purchase price typed here: Item.set_opening_stock takes the
+			# //// selling price (standard_rate) when nothing else is set, which would overstate it.
+			item.valuation_rate = flt(buying_price)
 			# //// Neoffice — read by Item.set_opening_stock: the warehouse sent, else the store's.
 			item.default_warehouse = cstr(warehouse).strip() or get_receiving_warehouse()
 	# //// Neoffice — upstream sets these on the template it makes; the item made here is the product's own item.

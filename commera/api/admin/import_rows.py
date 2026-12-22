@@ -32,6 +32,8 @@ TEMPLATE_HEADERS = [
 	"Price",
 	"Original price",
 	"Stock",
+	# //// Neoffice — what one costs: opening stock is valued at it, never at the price it sells for.
+	"Cost price",
 ]
 
 # Every field an importer accepts, in TEMPLATE_HEADERS order. The first synonym is the field's own
@@ -51,6 +53,14 @@ FIELD_SYNONYMS = {
 		"regular price",
 	],
 	"stock": ["stock", "quantity", "qty", "stock quantity", "qty on hand", "inventory"],
+	"cost": [
+		"cost price",
+		"cost",
+		"purchase price",
+		"buying price",
+		"unit cost",
+		"valuation rate",
+	],  # //// Neoffice
 }
 FIELD_LABELS = dict(zip(FIELD_SYNONYMS, TEMPLATE_HEADERS, strict=True))
 # Collection is required too, unless the merchant picks one collection for every row instead.
@@ -302,7 +312,11 @@ class RowChecker:
 		}
 		issue = self.read_amounts(row, parsed)
 		issue = (
-			issue or self.check_required(row, parsed) or self.check_title(parsed) or self.check_stock(parsed)
+			issue
+			or self.check_required(row, parsed)
+			or self.check_title(parsed)
+			or self.check_stock(parsed)
+			or self.check_cost(parsed)  # //// Neoffice
 		)
 		# The original price is settled before the per-color check, so two sizes compare what is
 		# actually written; a warning is given only when no row error follows it.
@@ -320,6 +334,7 @@ class RowChecker:
 			("sale_price", _("Price")),
 			("compare_at_price", _("Original price")),
 			("stock", _("Stock")),
+			("cost", _("Cost price")),  # //// Neoffice — see check_cost
 		):
 			raw = self.cell(row, field)
 			parsed[field] = read_amount(raw)
@@ -346,6 +361,16 @@ class RowChecker:
 			return error(_("Stock cannot be below zero."))
 		if parsed["stock"] % 1 and self.whole_number_stock:
 			return error(_("Stock must be a whole number."))
+
+	def check_cost(self, parsed):
+		"""//// Neoffice — added: stock comes in at what it cost. The file is the only place a new product's cost can
+		come from, so a row with stock and no cost is asked for it, never given the selling price."""
+		if parsed["cost"] < 0:
+			return error(_("Cost price cannot be below zero."))
+		if parsed["stock"] > 0 and parsed["cost"] <= 0:
+			return error(
+				_("Cost price is missing. Stock needs what one costs: add it, or leave the stock empty.")
+			)
 
 	def check_title(self, parsed):
 		"""The titles catalog.create_product refuses, caught here so Review never calls a row Ready

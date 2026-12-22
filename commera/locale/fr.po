@@ -29073,3 +29073,15 @@ msgstr "Non publiés"
 msgctxt "Views of the reviews"
 msgid "Published"
 msgstr "Publiés"
+
+#: commera/api/admin/import_rows.py:337 dashboard/src/data/importMapping.js:13
+msgid "Cost price"
+msgstr "Prix d'achat"
+
+#: commera/api/admin/import_rows.py:369
+msgid "Cost price cannot be below zero."
+msgstr "Le prix d'achat ne peut pas être inférieur à zéro."
+
+#: commera/api/admin/import_rows.py:372
+msgid "Cost price is missing. Stock needs what one costs: add it, or leave the stock empty."
+msgstr "Le prix d'achat manque. Le stock a besoin du coût d'une pièce : renseignez-le, ou laissez le stock vide."

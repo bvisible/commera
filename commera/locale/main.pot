@@ -30947,3 +30947,15 @@ msgstr ""
 #, python-brace-format
 msgid "The API access of {0} reads the shop {1}. Give it another shop first."
 msgstr ""
+
+#: commera/api/admin/import_rows.py:337 dashboard/src/data/importMapping.js:13
+msgid "Cost price"
+msgstr ""
+
+#: commera/api/admin/import_rows.py:369
+msgid "Cost price cannot be below zero."
+msgstr ""
+
+#: commera/api/admin/import_rows.py:372
+msgid "Cost price is missing. Stock needs what one costs: add it, or leave the stock empty."
+msgstr ""
