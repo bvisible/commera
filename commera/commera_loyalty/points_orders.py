@@ -1,10 +1,6 @@
 # //// Neoffice — added file (no upstream equivalent). The points of a cart on its order and in the books.
-"""An order holds its points until its invoice redeems them.
-
-The hold is a negative Loyalty Point Entry of the order, so the till sees the balance lowered. The invoice drops
-the points' charge line, takes the hold back and sets ERPNext's own redemption: the invoice keeps its full price
-and ERPNext books the points as a way to pay (program's expense account).
-"""
+"""An order holds its points by a negative Loyalty Point Entry, which the till sees, until its invoice redeems them:
+the charge line and the hold go, the invoice keeps its full price and ERPNext books the points as a way to pay."""
 
 import frappe
 from frappe import _
@@ -102,7 +98,7 @@ def write_hold(order, program: str, amount: int):
 			"invoice_type": HOLD_TYPE,
 			"invoice": order.name,
 			"loyalty_points": -amount,
-			"purchase_amount": order.grand_total,
+			"purchase_amount": 0,  # nothing is spent yet: ERPNext adds this up to choose the buyer's level
 			"expiry_date": NEVER,
 			"posting_date": today(),
 			"company": order.company,

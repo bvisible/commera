@@ -535,6 +535,7 @@ doc_events = {
 		"on_submit": [
 			"commera.discounts.usage.record_uses_on_submit",  # //// Neoffice — a desk order's uses
 			"commera.commera_loyalty.orders.spend_card",  # //// Neoffice — the card is spent once
+			"commera.commera_loyalty.earning.join_program",  # //// Neoffice — the promised points are credited
 			"commera.commera_loyalty.points_orders.hold_points",  # //// Neoffice — until the invoice
 			"commera.orders.status.update_so_status_from_related_doc",
 			"commera.plugin_events.on_sales_order_stock_reservation",
@@ -566,6 +567,8 @@ doc_events = {
 	},
 	# //// Neoffice — a cancelled journal of a gift card gives the card its balance back (commera_loyalty)
 	"Journal Entry": {"on_cancel": "commera.commera_loyalty.orders.give_back_for_journal"},
+	# //// Neoffice — the points credited are the points announced (commera_loyalty)
+	"Loyalty Point Entry": {"before_insert": "commera.commera_loyalty.earning.settle_entry"},
 	"Stock Ledger Entry": {
 		"after_insert": [
 			"commera.jobs.send_product_back_in_stock_email",
@@ -871,7 +874,7 @@ jinja = {
 		"commera.commera_loyalty.product.get_gift_card_url",
 		"commera.commera_loyalty.account.get_my_gift_cards",
 		"commera.commera_loyalty.points.get_my_points",  # //// Neoffice — the loyalty points
-		"commera.commera_loyalty.points.get_earn_estimate",  # //// Neoffice
+		"commera.commera_loyalty.earning.get_earn_estimate",  # //// Neoffice
 		"commera.builder_themes.head.commera_builder_head",
 		# //// Neoffice — the terms of sale the checkout makes a buyer accept (commera_b2b/terms.py).
 		"commera.commera_b2b.terms.get_checkout_terms_text",

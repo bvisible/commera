@@ -1,9 +1,6 @@
 # //// Neoffice — added file (no upstream equivalent). A gift card on the shop's orders (commera_loyalty).
-"""The card is spent once, when the order is placed, and given back when the order is cancelled.
-
-A card sold without VAT pays as a payment (the order keeps its full price and a journal entry books the card),
-any other card is a discount: the same rule as the till's.
-"""
+"""The card is spent once, when the order is placed, and given back when it is cancelled. Sold without VAT it pays (a
+journal books it and the order keeps its full price), any other card is a discount: the till's rule."""
 
 from unittest.mock import patch
 
@@ -116,7 +113,12 @@ class TestGiftCardAsDiscount(GiftCardOrderCase):
 class TestGiftCardAsPayment(GiftCardOrderCase):
 	@classmethod
 	def setUpClass(cls):
-		# Before the transaction of the tests starts: a column commits.
+		cls.ensure_origin_fields()
+		super().setUpClass()
+
+	@staticmethod
+	def ensure_origin_fields():
+		"""Before the transaction of the tests starts: a column commits."""
 		for fieldname, fieldtype, options in (
 			("pos_next_origin", "Select", "\nSold with VAT\nSold without VAT"),
 			("pos_next_sale_account", "Link", "Account"),
@@ -126,7 +128,6 @@ class TestGiftCardAsPayment(GiftCardOrderCase):
 					"Coupon Code",
 					{"fieldname": fieldname, "label": fieldname, "fieldtype": fieldtype, "options": options},
 				)
-		super().setUpClass()
 
 	def sold_without_vat(self, amount):
 		company = self.quotation.company

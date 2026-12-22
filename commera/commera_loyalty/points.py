@@ -1,10 +1,6 @@
 # //// Neoffice — added file (no upstream equivalent). Loyalty points on the shop (commera_loyalty).
-"""The shop shows and takes the points ERPNext holds (Loyalty Point Entry), of the customer's Loyalty Program.
-
-On a cart the points are a charge line below zero, marked `commera_cart_charge = "loyalty"`: the tax is
-unchanged, as points are a way to pay and not a discount. The order keeps the line and holds the points; its
-invoice drops the line and lets ERPNext book the redemption (points_orders.py).
-"""
+"""The points ERPNext holds, taken on a cart as a charge line below zero (`commera_cart_charge = "loyalty"`): they
+pay, so the tax is unchanged. The order holds them, its invoice redeems them (points_orders.py); earning.py adds."""
 
 import frappe
 from frappe import _
@@ -177,48 +173,9 @@ def is_paid_by_points(quotation) -> bool:
 	return flt(quotation.grand_total if disabled else quotation.rounded_total, 2) <= 0
 
 
-def get_cart_state(cart, quotation) -> dict | None:
-	"""For the cart page: the balance of the signed-in shopper, what the cart takes of it and what it earns."""
-	earn = get_earn_estimate(quotation.net_total)
-	balance = get_balance(get_portal_customer(cart.user), quotation.company)
-	if not balance or not (balance["usable"] or cart.get(USED)):
-		return {"earn": earn} if earn else None
-	used = cint(quotation.get(USED))
-	return {**balance, "used": used, "used_value": get_value_on(quotation), "earn": earn}
-
-
 def get_net_after_points(quotation) -> float:
 	"""The cart's total where prices are shown before tax: the points are a line of the totals, not of the net."""
 	return max(flt(quotation.net_total) - get_value_on(quotation), 0)
-
-
-def get_loyalty_block(cart, quotation) -> dict:
-	"""The priced cart's "loyalty" key, only where there is something to say."""
-	state = get_cart_state(cart, quotation)
-	return {"loyalty": state} if state else {}
-
-
-def get_earn_estimate(amount) -> dict | None:
-	"""The points a purchase of `amount` earns, with their value: for the product page and the cart."""
-	if not is_offered():
-		return None
-	settings = frappe.get_cached_doc(SETTINGS)
-	guest = frappe.session.user == "Guest"
-	if guest and not settings.show_to_guests:
-		return None
-	name = None
-	if not guest and (customer := get_portal_customer(frappe.session.user)):
-		name = frappe.db.get_value("Customer", customer, "loyalty_program")
-	name = name or settings.loyalty_program
-	if not name:
-		return None
-	program = frappe.get_cached_doc("Loyalty Program", name)
-	rules = sorted(program.collection_rules, key=lambda rule: flt(rule.min_spent))
-	factor = flt(rules[0].collection_factor) if rules else 0
-	points = int(flt(amount) / (factor or 1.0))
-	if points <= 0:
-		return None
-	return {"points": points, "value": money(points * flt(program.conversion_factor))}
 
 
 def get_my_points() -> dict | None:
@@ -235,6 +192,7 @@ def get_my_points() -> dict | None:
 			"customer": customer,
 			"loyalty_program": balance["program"],
 			"posting_date": ["<=", today()],
+			"loyalty_points": ["!=", 0],  # a gift card earns none, and ERPNext writes its entry all the same
 		},
 		fields=["posting_date", "loyalty_points", "invoice_type", "invoice", "expiry_date"],
 		order_by="creation desc",

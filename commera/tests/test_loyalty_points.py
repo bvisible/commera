@@ -1,7 +1,6 @@
 # //// Neoffice — added file (no upstream equivalent). Loyalty points on the shop (commera_loyalty).
-"""The points are the ones ERPNext holds. The shop shows the balance, takes points off the cart as a line of
-the totals (the tax is unchanged, as points are a way to pay), holds them while the order waits for its invoice,
-and ERPNext books their use on that invoice."""
+"""The points are the ones ERPNext holds: the shop takes them off the cart as a way to pay, holds them on the order,
+and ERPNext books their use on the invoice. What a purchase earns: test_loyalty_earning.py."""
 
 import frappe
 from frappe.utils.data import add_days, flt, today
@@ -210,7 +209,9 @@ class TestPointsOnTheCart(PointsCase):
 		self.assertEqual((priced["loyalty"]["used"], priced["loyalty"]["used_value"]), (200, 10))
 
 
-class TestPointsOnTheOrder(PointsCase):
+class PointsOrderCase(PointsCase):
+	"""The cart is placed as a gateway's webhook places it."""
+
 	def setUp(self):
 		super().setUp()
 		ensure_bank_account()
@@ -227,6 +228,8 @@ class TestPointsOnTheOrder(PointsCase):
 		frappe.set_user("Administrator")
 		return frappe.get_doc("Sales Order", order.name)
 
+
+class TestPointsOnTheOrder(PointsOrderCase):
 	def test_the_order_holds_the_points(self):
 		total = self.total()
 		order = self.place()
@@ -313,16 +316,3 @@ class TestPointsOnTheOrder(PointsCase):
 		frappe.set_user("Guest")
 		with self.assertRaisesRegex(frappe.ValidationError, "points"):
 			place_order(quotation, COD_PAYMENT_MODE, None, None)
-
-
-class TestEarnEstimate(PointsCase):
-	def test_the_points_a_purchase_earns_follow_the_program(self):
-		self.assertEqual(points.get_earn_estimate(1000), {"points": 100, "value": 5})
-
-	def test_a_visitor_sees_them_only_when_the_shop_says_so(self):
-		frappe.set_user("Guest")
-		self.assertIsNone(points.get_earn_estimate(1000))
-		frappe.set_user("Administrator")
-		frappe.db.set_single_value(SETTINGS, "show_to_guests", 1)
-		frappe.set_user("Guest")
-		self.assertEqual(points.get_earn_estimate(1000), {"points": 100, "value": 5})

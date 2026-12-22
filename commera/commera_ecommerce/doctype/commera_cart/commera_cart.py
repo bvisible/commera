@@ -10,7 +10,8 @@ from commera.cart_charges import get_charge_summary
 from commera.cart_stock import MAX_CART_LINES, validate_stock_available
 from commera.cart_taxes import get_estimated_gst
 from commera.commera_loyalty.cart import apply_card_code, drop_card_code, get_card_states  # //// Neoffice
-from commera.commera_loyalty.points import get_loyalty_block, get_net_after_points  # //// Neoffice
+from commera.commera_loyalty.earning import get_loyalty_block  # //// Neoffice
+from commera.commera_loyalty.points import get_net_after_points  # //// Neoffice
 from commera.commera_loyalty.product import check_card_line  # //// Neoffice
 from commera.core import latest_committed_reads
 from commera.discounts.allocations import get_allocations, get_price_discount_rows

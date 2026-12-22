@@ -1,8 +1,6 @@
 # //// Neoffice — added file (no upstream equivalent). The shop's gift cards are created when their sale is paid.
 """Selling the gift card item of the shop: one card per unit once the invoice is paid, never before, never twice.
-
-The sale's cancel or credit note takes the unspent cards back, and refuses once one was spent.
-"""
+The sale's cancel or credit note takes the unspent cards back, and refuses once one was spent."""
 
 import json
 from unittest.mock import patch
@@ -22,6 +20,16 @@ from commera.tests.test_swiss_payments import ensure_bank_account
 CARD_ITEM = "ZZ-SHOP-GIFT-CARD"
 
 
+def offer_cards():
+	"""The shop sells its gift card item."""
+	if not frappe.db.exists("Item", CARD_ITEM):
+		item = {"doctype": "Item", "item_code": CARD_ITEM, "item_group": "Products", "stock_uom": "Nos"}
+		frappe.get_doc({**item, "is_stock_item": 0}).insert(ignore_permissions=True)
+	settings = frappe.get_single("Commera Gift Card Settings")
+	settings.update({"gift_card_item": CARD_ITEM, "amounts": "50,100", "valid_months": 24})
+	settings.save(ignore_permissions=True)
+
+
 class GiftCardSaleCase(IntegrationTestCase):
 	create_customer = hooks.TestPaymentHookIdempotency.create_customer
 
@@ -37,12 +45,7 @@ class GiftCardSaleCase(IntegrationTestCase):
 		frappe.flags.mute_emails = True
 		ensure_bank_account()
 		self.customer = self.create_customer()
-		if not frappe.db.exists("Item", CARD_ITEM):
-			item = {"doctype": "Item", "item_code": CARD_ITEM, "item_group": "Products", "stock_uom": "Nos"}
-			frappe.get_doc({**item, "is_stock_item": 0}).insert(ignore_permissions=True)
-		settings = frappe.get_single("Commera Gift Card Settings")
-		settings.update({"gift_card_item": CARD_ITEM, "amounts": "50,100", "valid_months": 24})
-		settings.save(ignore_permissions=True)
+		offer_cards()
 		staff = make_staff()
 		frappe.get_doc("User", staff).add_roles("Accounts Manager")  # cancelling a sale takes it
 		frappe.set_user(staff)
