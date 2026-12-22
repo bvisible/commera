@@ -1,5 +1,5 @@
 <script setup>
-import { computed, nextTick, ref } from 'vue'
+import { computed, nextTick, ref, watch } from 'vue' // //// Neoffice — watch
 import { Button, FormControl } from 'frappe-ui'
 import { symbolFor } from '../data/format'
 import { hasPrice } from '../data/product'
@@ -13,7 +13,10 @@ const props = defineProps({
   priceVaries: { type: Boolean, default: false },
   originalPriceVaries: { type: Boolean, default: false },
   showDiscountHint: { type: Boolean, default: true },
+  //// Neoffice — the product page says « Public price »: the wholesale ones come from the price lists.
+  priceLabel: { type: String, default: () => __('Price') },
 })
+const emit = defineEmits(['discount']) //// Neoffice — the second field is there: the page gives the pair more room
 
 const price = defineModel('price', { default: null })
 const originalPrice = defineModel('originalPrice', { default: null })
@@ -21,6 +24,8 @@ const originalPrice = defineModel('originalPrice', { default: null })
 const currencySymbol = symbolFor()
 const revealed = ref(false)
 const showDiscount = computed(() => revealed.value || props.originalPriceVaries || hasPrice(originalPrice.value))
+
+watch(showDiscount, (shown) => emit('discount', shown), { immediate: true }) //// Neoffice
 
 const listPrice = computed({
   get: () => (showDiscount.value ? originalPrice.value : price.value),
@@ -58,11 +63,12 @@ async function addDiscount() {
       :class="{ 'sm:grid-cols-2': showDiscount }"
       @focusin="revealed = revealed || showDiscount"
     >
+      <!-- //// Neoffice — the label comes from the page (upstream: « Price ») -->
       <FormControl
         v-model.number="listPrice"
         type="number"
         inputmode="decimal"
-        :label="__('Price')"
+        :label="props.priceLabel"
         :placeholder="listPriceVaries ? __('Varies') : '0'"
         :error="showDiscount ? '' : props.priceError"
         :description="props.priceDescription || undefined"

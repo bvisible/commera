@@ -9,10 +9,12 @@ const props = defineProps({
   draft: { type: Object, required: true },
   varies: { type: Array, default: () => [] },
   hasVariants: { type: Boolean, default: false },
+  //// Neoffice — a product sold as one item has its weight beside its price: only the box is left here.
+  boxOnly: { type: Boolean, default: false },
 })
 
 const specLabels = {
-  weight: __('Weight (kg)'),
+  ...(props.boxOnly ? {} : { weight: __('Weight (kg)') }), //// Neoffice
   length: __('Length (cm)'),
   width: __('Width (cm)'),
   height: __('Height (cm)'),

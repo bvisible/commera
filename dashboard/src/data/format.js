@@ -29,6 +29,9 @@ export const moneyIn = (amount, currency) => formatter.money(amount, currency ||
 //// Neoffice — an amount always read to the centime, as every document of the ERP writes it: CHF 24.00.
 export const fullMoney = (amount, currency) => formatter.money(amount, currency || storeCurrency, 2)
 
+//// Neoffice — the same with no currency, for a figure whose legend already names it: 24.00.
+export const bareMoney = (amount) => formatter.number(amount, 2)
+
 export const compactMoney = (amount) => formatter.compact_money(amount, storeCurrency)
 
 export const count = (value) => formatter.number(value ?? 0)

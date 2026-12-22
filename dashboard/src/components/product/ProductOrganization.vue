@@ -1,5 +1,5 @@
 <script setup>
-import { computed } from 'vue'
+import { computed, nextTick, ref } from 'vue' // //// Neoffice — nextTick, ref
 import CategoryPicker from '../CategoryPicker.vue'
 import TagMultiSelect from '../TagMultiSelect.vue'
 import ProductSection from './ProductSection.vue'
@@ -20,22 +20,47 @@ const options = computed(() => {
   const missing = props.draft.collections.filter((name) => !offered.has(name))
   return [...collectionOptions.value, ...missing.map((name) => ({ label: name, value: name }))]
 })
+
+//// Neoffice — the collections read as chips, « Change » opens the picker (design board 04).
+const isEditing = ref(false)
+const picker = ref(null)
+const chosen = computed(() => options.value.filter((option) => props.draft.collections.includes(option.value)))
+async function edit() {
+  isEditing.value = !isEditing.value
+  await nextTick()
+  if (isEditing.value) picker.value?.querySelector('button')?.focus()
+}
 </script>
 
 <template>
-  <ProductSection v-if="layout === 'stacked'" id="product-collections" :title="__('Collections')">
-    <TagMultiSelect
-      v-model="draft.collections"
-      class="w-full"
-      :placeholder="__('Add a collection')"
-      :options="options"
-    />
-    <CategoryPicker
-      v-model="draft.category"
-      class="mt-4"
-      :label="__('Category')"
-    />
-  </ProductSection>
+  <!-- //// Neoffice — two cards instead of one, the collections as chips until they are changed. -->
+  <template v-if="layout === 'stacked'">
+    <ProductSection id="product-collections" :title="__('Collections')">
+      <template #actions>
+        <button type="button" class="neo-textlink" :aria-expanded="isEditing" @click="edit">
+          {{ isEditing ? __('Close') : __('Change') }}
+        </button>
+      </template>
+      <div v-if="isEditing" ref="picker">
+        <TagMultiSelect
+          v-model="draft.collections"
+          class="w-full"
+          :placeholder="__('Add a collection')"
+          :options="options"
+        />
+      </div>
+      <div v-else-if="draft.collections.length" class="flex flex-wrap gap-2">
+        <span v-for="option in chosen" :key="option.value" class="neo-tag neo-tag--sand max-w-full">
+          <span class="truncate">{{ option.label }}</span>
+        </span>
+      </div>
+      <p v-else class="neo-help m-0">{{ __('In no collection yet.') }}</p>
+    </ProductSection>
+    <ProductSection :title="__('Category')">
+      <CategoryPicker v-model="draft.category" :aria-label="__('Category')" />
+    </ProductSection>
+  </template>
+  <!-- //// -->
 
   <section v-else class="space-y-4 border-b border-outline-gray-1 px-4 py-4">
     <TagMultiSelect

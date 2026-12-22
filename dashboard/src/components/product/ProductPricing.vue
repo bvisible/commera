@@ -1,11 +1,12 @@
 <script setup>
 import { computed, ref } from 'vue'
-import { Button } from 'frappe-ui'
+import { Button, FormControl } from 'frappe-ui' // //// Neoffice — FormControl (the weight)
 import PriceFields from '../PriceFields.vue'
 import ProductSection from './ProductSection.vue'
 import ReceiveStockDialog from './ReceiveStockDialog.vue'
 import EditableStock from './EditableStock.vue'
 import { unitsToShip } from './productDetail'
+import { b2bEnabled as hasWholesale } from '../../data/boot' // //// Neoffice
 
 // Price and stock for a product sold as one item, edited here instead of through a variant
 // dialog naming the placeholder variant. The prices are part of the page's draft and save with
@@ -21,6 +22,7 @@ const props = defineProps({
 const emit = defineEmits(['received'])
 
 const receiveOpen = ref(false)
+const hasDiscount = ref(false) //// Neoffice — two price fields side by side take the room of two columns
 
 const size = computed(() => props.product.variants[0].sizes[0])
 const stockRows = computed(() => [{ id: size.value.item_code, title: props.product.title, onHand: size.value.stock ?? 0 }])
@@ -33,33 +35,45 @@ defineExpose({ openAddStock: () => (receiveOpen.value = true) })
   <ProductSection id="product-pricing" :title="__('Price and stock')">
     <!-- Keyed on the draft's version: an Original price revealed with "+ Add original price" but left
          empty is local state, so Discard (which changes no value) would otherwise leave it showing. -->
+    <!-- //// Neoffice — price, stock and weight on one line (design board 04); upstream puts the stock under a rule and the weight
+         in Shipping. -->
+    <div class="grid grid-cols-1 items-start gap-4" :class="hasDiscount ? 'sm:grid-cols-4' : 'sm:grid-cols-3'">
     <PriceFields
       :key="draftVersion"
+      :class="{ 'sm:col-span-2': hasDiscount }"
+      :price-label="__('Public price')"
+      :show-discount-hint="false"
+      @discount="hasDiscount = $event"
       v-model:price="draft.price"
       v-model:original-price="draft.originalPrice"
       :price-error="priceError"
       :original-price-error="originalPriceError"
     />
 
-    <!-- -mx-4 px-4 runs the rule over ProductSection's px-4, edge to edge like the rules in the
-         Photos, Options and Variants cards. -->
-    <div class="-mx-4 mt-4 flex flex-wrap items-center justify-between gap-3 border-t border-outline-gray-1 px-4 pt-4">
+    <!-- //// Neoffice — the stock reads as the fields beside it. It opens its own small window: a count is saved at once. -->
       <div>
-        <EditableStock
-          class="-ms-1.5"
-          :size="size"
-          :title="product.title"
-          :level="product.restock_level"
-          align="start"
-          sentence
-          @saved="emit('received')"
-        />
-        <p v-if="size.committed" class="mt-0.5 text-sm text-ink-gray-6 tabular-nums">
+        <p class="m-0 mb-1.5 text-sm !leading-[15px] text-ink-gray-6">{{ __('In stock') }}</p>
+        <div class="neo-boxfield">
+          <EditableStock
+            :size="size"
+            :title="product.title"
+            :level="product.restock_level"
+            align="start"
+            @saved="emit('received')"
+          />
+        </div>
+        <p v-if="size.committed" class="mt-1 text-sm text-ink-gray-6 tabular-nums">
           {{ unitsToShip(size.committed) }}
         </p>
       </div>
+      <!-- //// Neoffice — upstream has it in Shipping -->
+      <FormControl v-model.number="draft.weight" type="number" inputmode="decimal" :label="__('Weight (kg)')" placeholder="0" />
+    </div>
+    <div class="mt-3 flex flex-wrap items-center justify-between gap-3">
+      <p class="neo-help m-0">{{ hasWholesale ? __('Wholesale prices come from the price lists.') : '' }}</p>
       <Button :label="__('Add stock')" icon-left="lucide-package-plus" @click="receiveOpen = true" />
     </div>
+    <!-- //// -->
 
     <ReceiveStockDialog v-model:open="receiveOpen" :rows="stockRows" :level="product.restock_level" @received="emit('received')" />
   </ProductSection>

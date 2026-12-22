@@ -51,6 +51,12 @@ export function lowStockRows(product) {
     }))
 }
 
+//// Neoffice — every thing the product sells, for the Stock tab.
+export const stockRows = (product) =>
+  product.variants.flatMap((variant) =>
+    variant.sizes.map((size) => ({ id: size.item_code, title: variantLabel(product, variant, size), size })),
+  )
+
 export const hasNoStock = (product) =>
   product.variants.every((variant) => variant.sizes.every((size) => (size.stock ?? 0) <= 0))
 

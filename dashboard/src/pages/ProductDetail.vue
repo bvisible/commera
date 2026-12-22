@@ -3,13 +3,13 @@ import { isStorefrontPublished } from '../data/storefront'
 import { listRoute } from '../utils/useListQuery'
 import { computed, nextTick, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
-import { useResizeObserver } from '@vueuse/core'
-import { usePageQuery } from '../utils/pageWidth'
-import { Alert, Breadcrumbs, Button, Dropdown, ScrollArea, Skeleton, toast } from 'frappe-ui'
+import { Alert, Button, Dropdown, ScrollArea, Skeleton, toast } from 'frappe-ui' // //// Neoffice — the head draws the breadcrumbs
 import AppPageHeader from '../components/AppPageHeader.vue'
 import EmptyState from '../components/EmptyState.vue'
 import PageBody from '../components/PageBody.vue'
-import StatusBadge from '../components/StatusBadge.vue'
+import NeoRecordHead from '../components/neo/NeoRecordHead.vue' // //// Neoffice — see its header
+import ProductShops from '../components/product/ProductShops.vue' // //// Neoffice — see its header
+import ProductStock from '../components/product/ProductStock.vue' // //// Neoffice — see its header
 import VariantEditor from '../components/VariantEditor.vue'
 import VariantJobProgress from '../components/VariantJobProgress.vue'
 import ProductShipping from '../components/product/ProductShipping.vue'
@@ -19,17 +19,16 @@ import ProductPricing from '../components/product/ProductPricing.vue'
 import ProductOrganization from '../components/product/ProductOrganization.vue'
 import ProductTax from '../components/product/ProductTax.vue'
 import ProductSummaryPanel from '../components/product/ProductSummaryPanel.vue'
-import ProductNeedsStock from '../components/product/ProductNeedsStock.vue'
 import ProductWebsiteItemNotice from '../components/product/ProductWebsiteItemNotice.vue' // //// Neoffice — see its header
 import ProductStockSources from '../components/product/ProductStockSources.vue' // //// Neoffice — see its header
-import ProductSectionNav from '../components/product/ProductSectionNav.vue'
-import { hasNoStock, lowStockRows, productFromResponse, unitsToShip } from '../components/product/productDetail'
+import { useRecordTab } from '../utils/recordTab' // //// Neoffice — tabs replace upstream's links to the sections (ProductSectionNav)
+import { hasNoStock, lowStockRows, productFromResponse } from '../components/product/productDetail'
 import PluginActionDialog from '../components/PluginActionDialog.vue'
 import PluginSlot from '../components/PluginSlot.vue'
 import { createQueuedReload, useAdminRead, useAdminAction, trySubmit } from '../data/api'
 import { errorMessage } from '../data/errors'
 import { erpnextLink } from '../data/erpnext'
-import { priceRange } from '../data/format'
+import { bareMoney, symbolFor } from '../data/format' // //// Neoffice — the head's figure
 import {
   SPEC_FIELDS,
   hasPrice,
@@ -128,7 +127,9 @@ watch(
 )
 
 const changed = computed(() => (draft.value ? changedFields(draft.value, stored.value) : []))
-const isDirty = computed(() => changed.value.length > 0)
+//// Neoffice — the ticks of the « Shops » card are part of the page's draft: Save writes them, Discard puts them back.
+const shopsCard = ref(null)
+const isDirty = computed(() => changed.value.length > 0 || Boolean(shopsCard.value?.isDirty))
 
 const titleError = computed(() =>
   draft.value?.title.trim() ? titleLengthError(draft.value.title) : __('Enter a title.'),
@@ -182,6 +183,11 @@ async function save() {
       if (!updated) return
       savedFields.push(...basics)
     }
+    //// Neoffice — last: a refusal (it must stay in one shop) is said in the card and leaves the rest saved.
+    if (shopsCard.value?.isDirty && !(await shopsCard.value.save())) {
+      tab.value = 'details'
+      return
+    }
     toast.success(__('Saved'))
   } finally {
     // What was written becomes the stored base, so the reload below rebases those fields clean
@@ -216,6 +222,7 @@ async function focusMoreActions() {
 
 function discard() {
   draft.value = storedDraft(stored.value, Object.keys(stored.value))
+  shopsCard.value?.discard() //// Neoffice
   draftVersion.value += 1
   focusMoreActions()
 }
@@ -246,7 +253,9 @@ const isMissingPrice = computed(() => {
 const variantEditor = ref(null)
 
 // Focus the page price input for single items, or open the first unpriced variant's editor.
-function goToPrice() {
+async function goToPrice() {
+  tab.value = singleItem.value ? 'details' : 'variants' //// Neoffice — the field is on one of the tabs
+  await afterTab()
   if (!singleItem.value) {
     if (!isMobile.value) document.getElementById('product-variants')?.scrollIntoView({ block: 'start' })
     variantEditor.value?.openFirstUnpriced()
@@ -340,8 +349,7 @@ const { cards, actionGroup, openAction, record, reload: reloadPlugins } = useRec
   { onReload: reloadProduct },
 )
 
-const hasRail = usePageQuery('(min-width: 1280px)')
-
+//// Neoffice — no `hasRail`: the cards follow the page's own width (.neo-record).
 // Unpublish takes the product off sale, so it waits in More actions rather than leading the header.
 const statusGroup = computed(() =>
   isLive.value
@@ -378,19 +386,22 @@ function openStock(row) {
 // A product with no stock at all gets every size in one Add stock; otherwise the emptiest size first.
 const addStockFromHeader = () => openStock(hasNoStock(product.value) ? null : needsStockRows.value[0])
 
-const sections = computed(() =>
+//// Neoffice — the page in tabs (design board 04), upstream has one long page with links to its sections. A tab left is hidden,
+//// never closed: what was typed in it stays. The tab with a field to fix says so.
+const tabs = computed(() =>
   [
-    { id: 'product-details', label: __('Details') },
-    product.value.variants.length && { id: 'product-photos', label: __('Photos') },
-    singleItem.value && { id: 'product-pricing', label: __('Price and stock') },
-    (product.value.options?.length || product.value.can_edit_options) && { id: 'product-options', label: __('Options') },
-    product.value.options?.length && { id: 'product-variants', label: __('Variants') },
-    hasSizes.value && { id: 'product-shipping', label: __('Shipping') },
-    !hasRail.value && { id: 'product-collections', label: __('Collections') },
-    !hasRail.value && { id: 'product-tax', label: __('Tax') },
-    { id: 'product-activity', label: __('Activity') },
+    { id: 'details', label: __('Details'), alert: isDirty.value && hasErrors.value },
+    (product.value?.options?.length || product.value?.can_edit_options) && { id: 'variants', label: __('Variants') },
+    hasSizes.value && { id: 'stock', label: __('Stock') },
+    { id: 'activity', label: __('Activity') },
   ].filter(Boolean),
 )
+//// Neoffice
+const tab = useRecordTab(tabs)
+const body = ref(null)
+// The address changes first, then the page: two frames, and the tab is on screen.
+const afterTab = () => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)))
+watch(tab, () => body.value?.closest('[data-reka-scroll-area-viewport]')?.scrollTo({ top: 0 }))
 
 const storeUrl = computed(() => (product.value ? storefrontUrl(product.value) : null))
 const openStore = () => window.open(storeUrl.value, '_blank', 'noopener')
@@ -402,23 +413,21 @@ const publicationLabel = computed(() => {
 const statusLabels = { draft: __('Not published'), archived: __('Archived') }
 
 const isMobile = useIsMobile()
-const phoneTitle = ref(null)
-const isTitleCut = ref(false)
-useResizeObserver(phoneTitle, ([entry]) => (isTitleCut.value = entry.target.scrollWidth > entry.target.clientWidth))
-const breadcrumbs = computed(() => [{ label: __('Products'), route: listRoute('/products') }, { label: product.value.title }])
-
-// Below xl the rail is hidden, so the two numbers a seller looks for first ride along at the top,
-// except on a product sold as one item, whose Price and stock card already shows them.
-const showsGlance = computed(() => !hasRail.value && !singleItem.value)
-// Zero reads "0 in stock", as on the variant rows and in stockLabel().
-const glance = computed(() =>
-  [
-    __('{0} · {1} in stock', [priceRange(stats.value.priceLow, stats.value.priceHigh), stats.value.onHand]),
-    stats.value.committed && unitsToShip(stats.value.committed),
-  ]
-    .filter(Boolean)
-    .join(' · '),
-)
+//// Neoffice — what the head says (design board 04): the shop, the list, the state, the code and the category, the public price.
+const parents = computed(() => [
+  { label: __('Shop'), route: '/' },
+  { label: __('Products'), route: listRoute('/products') },
+])
+const headState = computed(() => {
+  if (!isLive.value) return { label: statusLabels[product.value.status], tone: 'muted' }
+  return { label: publicationLabel.value, tone: isStorefrontPublished.value && stats.value.onHand > 0 ? 'success' : 'warn' }
+})
+const headMeta = computed(() => [product.value.id, product.value.category].filter(Boolean).join(' · '))
+const headPrice = computed(() => {
+  const { priceLow: low, priceHigh: high } = stats.value
+  if (!hasPrice(low)) return ''
+  return low === high ? bareMoney(low) : `${bareMoney(low)} – ${bareMoney(high)}`
+})
 
 // Another product opening in this component needs no reload of its own: `refetch` re-runs the read
 // when its params change, and a second request here would abort that one.
@@ -441,23 +450,19 @@ const loadFailure = computed(() =>
 
 <template>
   <template v-if="product && draft">
-    <AppPageHeader :title="product.title" :back-to="listRoute('/products')">
-      <template #title>
-        <!-- A phone has the back button instead of breadcrumbs; the body repeats a title cut short here. -->
-        <h1 v-if="isMobile" ref="phoneTitle" class="min-w-0 truncate text-lg-semibold text-ink-gray-8" dir="auto">
-          {{ product.title }}
-        </h1>
-        <Breadcrumbs v-else class="min-w-0" :items="breadcrumbs" />
-        <span v-if="isLive" class="ms-1 inline-flex shrink-0 items-center gap-1 rounded-full bg-surface-gray-2 px-2 py-1 text-xs text-ink-gray-7">
-          <span v-if="!isStorefrontPublished" class="lucide-lock size-3" aria-hidden="true" />
-          {{ publicationLabel }}
-        </span>
-        <StatusBadge
-          v-else
-          class="ms-1 shrink-0"
-          :status="product.status"
-          :label="statusLabels[product.status]"
-        />
+    <!-- //// Neoffice — the record's band and its tabs replace upstream's single row; the actions are the same. -->
+    <NeoRecordHead
+      v-model:tab="tab"
+      :title="product.title"
+      :parents="parents"
+      :state="headState"
+      :meta="headMeta"
+      :figure="headPrice"
+      :figure-label="`${symbolFor()} · ${__('Public price')}`"
+      :tabs="tabs"
+    >
+      <template #actions>
+        <!-- //// Neoffice — the store's link is here: upstream has it in the title -->
         <Button
           v-if="storeUrl"
           class="shrink-0 max-sm:hidden"
@@ -467,8 +472,7 @@ const loadFailure = computed(() =>
           :tooltip="isLive && isStorefrontPublished ? __('View on store') : __('Preview on store')"
           @click="openStore"
         />
-      </template>
-      <template #actions>
+        <!-- //// Neoffice — one row of actions: upstream closes the title's slot here -->
         <!-- align="end": start-aligned, the menu overran the window and frappe-ui's collision
              handling pushed it flush against the screen edge. -->
         <Dropdown :options="moreActions" align="end">
@@ -510,70 +514,83 @@ const loadFailure = computed(() =>
           @click="addStockFromHeader"
         />
       </template>
-    </AppPageHeader>
+    </NeoRecordHead><!-- //// Neoffice -->
 
-    <!-- Two panes, each with its own scroll. Not on a phone, where the app's main column scrolls:
-         an overflow box there would hold the sticky section links in a pane that never scrolls. -->
+    <!-- //// Neoffice — one pane, its cards by tab (design board 04); upstream scrolls the form and a rail apart. v-show: a tab left
+         keeps what was typed in it. Not a scroll area on a phone, where the app's main column scrolls. -->
     <div class="flex min-h-0 flex-1 sm:overflow-hidden">
       <ScrollArea v-scroll-fade class="min-w-0 flex-1 max-sm:!overflow-visible" viewport-class="max-sm:!overflow-visible">
-        <PageBody width="narrow">
-          <p v-if="isMobile && isTitleCut" class="mb-2 break-words text-xl-semibold text-ink-gray-9" dir="auto">{{ product.title }}</p>
-          <ProductSectionNav class="mb-2" :sections="sections" />
-          <!-- //// Neoffice — says the product follows its Website Item, when it does -->
-          <ProductWebsiteItemNotice class="mb-4" :website-item="product.website_item" />
-          <VariantJobProgress
-            v-if="activeVariantJob.progress.value"
-            class="mb-4"
-            :progress="activeVariantJob.progress.value"
-            :retrying="activeVariantJob.retrying.value"
-            @retry="activeVariantJob.retry"
-          />
-          <div v-if="publishBlocker || showsGlance || (!hasRail && isDirty && hasErrors)" class="mb-4 space-y-2">
+        <!-- //// Neoffice -->
+        <div ref="body" class="neo-record">
+          <div v-if="product.website_item || activeVariantJob.progress.value || publishBlocker" class="mb-4 space-y-3">
+            <ProductWebsiteItemNotice :website-item="product.website_item" />
+            <VariantJobProgress
+              v-if="activeVariantJob.progress.value"
+              :progress="activeVariantJob.progress.value"
+              :retrying="activeVariantJob.retrying.value"
+              @retry="activeVariantJob.retry"
+            />
             <Alert v-if="publishBlocker" theme="amber" :title="publishBlocker" :primary-action="addPriceAction" />
-            <!-- red-7, the field errors' red (style.css), so this line and "Enter a title." under it
-                 read as one red: red-6 measured 4.84:1 on the dark page. -->
-            <p v-if="isDirty && hasErrors" class="text-p-sm text-ink-red-7 md:hidden">
-              {{ __('Fix the highlighted fields to save.') }}
-            </p>
-            <p v-if="showsGlance" class="text-p-sm text-ink-gray-6 tabular-nums">{{ glance }}</p>
-            <ProductNeedsStock
-              v-if="!hasRail && isLive"
-              class="rounded-5 border border-outline-gray-1 px-4 py-3"
-              :product="product"
-              @open="openStock"
-            />
+          </div>
+          <!-- //// Neoffice — a phone's row has no room for it -->
+          <p v-if="isDirty && hasErrors" class="m-0 mb-3 text-p-sm text-ink-red-7 md:hidden">
+            {{ __('Fix the highlighted fields to save.') }}
+          </p>
+
+          <div v-show="tab === 'details'" class="neo-record__columns" role="tabpanel" :aria-label="__('Details')">
+            <div class="neo-record__main">
+              <ProductBasics :draft="draft" :title-error="titleError" />
+              <ProductPricing
+                v-if="singleItem"
+                ref="productPricing"
+                :key="singleItem.name"
+                :product="product"
+                :draft="draft"
+                :draft-version="draftVersion"
+                :price-error="priceError"
+                :original-price-error="originalPriceMessage"
+                @received="reloadProduct"
+              />
+              <ProductPhotos v-if="product.variants.length" :product="product" @saved="reloadProduct" />
+              <ProductShipping
+                v-if="hasSizes"
+                :draft="draft"
+                :varies="shared.varies"
+                :has-variants="!singleItem"
+                :box-only="Boolean(singleItem)"
+              />
+            </div>
+            <div class="neo-record__side">
+              <ProductShops ref="shopsCard" :key="product.id" :item="product.id" :saving="saving" />
+              <ProductOrganization :draft="draft" />
+              <ProductTax :draft="draft" :product="product" />
+              <ProductSummaryPanel
+                class="neo-card !p-0"
+                :product="product"
+                :stats="stats"
+                :is-live="isLive"
+                :is-single-item="Boolean(singleItem)"
+                @open-stock="openStock"
+              />
+              <PluginSlot v-if="cards.length" :entries="cards" :record="record" frame="stack" @reload="reloadPlugins" />
+            </div>
           </div>
 
-          <div class="space-y-6">
-            <ProductBasics :draft="draft" :title-error="titleError" />
-            <ProductPhotos v-if="product.variants.length" :product="product" @saved="reloadProduct" />
-            <ProductPricing
-              v-if="singleItem"
-              ref="productPricing"
-              :key="singleItem.name"
-              :product="product"
-              :draft="draft"
-              :draft-version="draftVersion"
-              :price-error="priceError"
-              :original-price-error="originalPriceMessage"
-              @received="reloadProduct"
-            />
+          <!-- //// Neoffice -->
+          <div v-show="tab === 'variants'" role="tabpanel" :aria-label="__('Variants')">
             <VariantEditor ref="variantEditor" :product="product" @saved="reloadProduct" />
-            <ProductShipping v-if="hasSizes" :draft="draft" :varies="shared.varies" :has-variants="!singleItem" />
-            <!-- //// Neoffice — the store and supplier stocks of this product, where the shop sells from several. -->
+            <!-- //// Neoffice — shipping, collections and tax are on the first tab -->
+          </div>
+
+          <!-- //// Neoffice -->
+          <div v-if="hasSizes" v-show="tab === 'stock'" class="neo-record__main" role="tabpanel" :aria-label="__('Stock')">
+            <ProductStock :product="product" @open="openStock" @saved="reloadProduct" />
+            <!-- The store and supplier stocks of this product, where the shop sells from several. -->
             <ProductStockSources :key="product.id" :item="product.id" />
-            <!-- From xl up it sits at the top of the rail, beside the form. -->
-            <ProductOrganization class="xl:hidden" :draft="draft" />
-            <ProductTax v-if="!hasRail" :draft="draft" :product="product" />
           </div>
 
-          <!-- Below xl the rail is hidden, so the apps' cards stack under the form instead. -->
-          <div v-if="cards.length && !hasRail" class="mt-6 space-y-6">
-            <PluginSlot :entries="cards" :record="record" frame="stack" @reload="reloadPlugins" />
-          </div>
-
-          <!-- A bare section, as on Order and Customer detail: it is not part of the form. -->
-          <div id="product-activity" class="mt-6 scroll-mt-4 pt-2">
+          <!-- //// Neoffice -->
+          <div v-show="tab === 'activity'" class="neo-card" role="tabpanel" :aria-label="__('Activity')">
             <RecordActivity
               :key="product.id"
               doctype="Item"
@@ -582,51 +599,32 @@ const loadFailure = computed(() =>
               :empty-label="__('No comments or changes yet.')"
             />
           </div>
-        </PageBody>
+          <!-- //// Neoffice -->
+        </div>
       </ScrollArea>
-
-      <aside class="hidden w-72 shrink-0 flex-col border-s border-outline-gray-1 xl:flex">
-        <ScrollArea v-scroll-fade class="min-h-0 flex-1">
-          <ProductOrganization :draft="draft" layout="rail" />
-          <ProductTax v-if="hasRail" :draft="draft" :product="product" layout="rail" />
-          <ProductSummaryPanel :product="product" :stats="stats" :is-live="isLive" :is-single-item="Boolean(singleItem)" @open-stock="openStock" />
-          <PluginSlot v-if="hasRail" :entries="cards" :record="record" frame="rail" @reload="reloadPlugins" />
-        </ScrollArea>
-      </aside>
     </div>
+    <!-- //// -->
 
     <PluginActionDialog v-model:entry="openAction" :record="record" @reload="reloadPlugins" />
   </template>
 
-  <!-- Render header immediately from route params while the product body loads. -->
+  <!-- //// Neoffice — the band is there from the first frame, its name being the only thing known. -->
   <template v-else-if="productRequest.loading">
-    <AppPageHeader
-      :title="route.params.id"
-      :back-to="listRoute('/products')"
-      :breadcrumbs="[{ label: __('Products'), route: listRoute('/products') }, { label: route.params.id }]"
-    />
-
-    <div class="flex min-h-0 flex-1 sm:overflow-hidden">
-      <ScrollArea v-scroll-fade class="min-w-0 flex-1 max-sm:!overflow-visible" viewport-class="max-sm:!overflow-visible">
-        <PageBody width="narrow">
-          <div class="space-y-6">
-            <section v-for="placeholder in 4" :key="placeholder" class="rounded-5 border border-outline-gray-1 p-4">
+    <NeoRecordHead v-model:tab="tab" :title="route.params.id" :parents="parents" :tabs="tabs" loading />
+    <div class="min-h-0 flex-1 sm:overflow-hidden">
+      <div class="neo-record">
+        <div class="neo-record__columns">
+          <div v-for="column in 2" :key="column" :class="column === 1 ? 'neo-record__main' : 'neo-record__side'">
+            <section v-for="placeholder in 3" :key="placeholder" class="neo-card">
+              <!-- //// Neoffice -->
               <Skeleton class="h-5 w-32 rounded-4" />
-              <Skeleton class="mt-1 h-3.5 w-64 rounded-4" />
-              <div class="mt-4 grid grid-cols-1 gap-4 sm:grid-cols-2">
-                <Skeleton class="h-8 rounded-4" />
-                <Skeleton class="h-8 rounded-4" />
-              </div>
+              <Skeleton class="mt-4 h-8 rounded-4" />
+              <Skeleton class="mt-3 h-8 rounded-4" />
             </section>
+            <!-- //// Neoffice -->
           </div>
-        </PageBody>
-      </ScrollArea>
-
-      <aside class="hidden w-72 shrink-0 flex-col gap-4 border-s border-outline-gray-1 p-4 xl:flex">
-        <Skeleton class="h-4 w-24 rounded-4" />
-        <Skeleton class="h-32 w-full rounded-4" />
-        <Skeleton class="h-24 w-full rounded-4" />
-      </aside>
+        </div>
+      </div>
     </div>
   </template>
 

@@ -48,8 +48,8 @@ function toggle(warehouse, checked) {
 </script>
 
 <template>
-  <section v-if="data?.available" class="rounded-5 border border-outline-gray-1 p-4">
-    <h2 class="text-lg font-semibold text-ink-gray-8">{{ __('Stock and sources') }}</h2>
+  <section v-if="data?.available" class="neo-card">
+    <h2 class="neo-card__title">{{ __('Stock and sources') }}</h2>
     <FormControl
       class="mt-3"
       type="select"

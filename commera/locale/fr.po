@@ -28201,15 +28201,42 @@ msgstr "Mettre dans une boutique"
 msgid "All the actions"
 msgstr "Toutes les actions"
 
-#: commera/commera_b2b/offline.py
-msgid "Free Order"
-msgstr "Commande gratuite"
+#: dashboard/src/components/neo/NeoRecordHead.vue
+msgid "A field to fix"
+msgstr "Un champ à corriger"
 
-#: commera/commera_b2b/offline.py
-msgid "No payment due"
-msgstr "Aucun paiement à effectuer"
+#: dashboard/src/components/product/ProductShops.vue
+msgid "sold here once saved"
+msgstr "vendu ici une fois enregistré"
 
-#: commera/refunds.py
-#, python-brace-format
-msgid "This order holds an advance entered by journal entry: {0}. Give it back in ERPNext, then try again."
-msgstr "Cette commande comporte une avance saisie par écriture de journal : {0}. Procédez à sa restitution dans ERPNext, puis réessayez."
+#: dashboard/src/components/product/ProductShops.vue
+msgid "taken off once saved"
+msgstr "retiré une fois enregistré"
+
+#: dashboard/src/components/product/ProductShops.vue
+msgid "not sold here"
+msgstr "pas vendu ici"
+
+#: dashboard/src/components/product/ProductShops.vue
+msgid "sold in {0} of {1}"
+msgstr "en vente dans {0} sur {1}"
+
+#: dashboard/src/components/product/ProductShops.vue
+msgid "A new product is on sale in the shops that sell the whole catalogue."
+msgstr "Un produit nouveau est en vente dans les boutiques « tout le catalogue »."
+
+#: dashboard/src/components/product/ProductStock.vue
+msgid "A corrected count is saved at once."
+msgstr "Une quantité corrigée est enregistrée tout de suite."
+
+#: dashboard/src/components/product/ProductPricing.vue
+msgid "Wholesale prices come from the price lists."
+msgstr "Les prix de gros viennent des listes de prix."
+
+#: dashboard/src/components/product/ProductOrganization.vue
+msgid "In no collection yet."
+msgstr "Dans aucune collection pour l'instant."
+
+#: dashboard/src/components/product/ProductPhotos.vue
+msgid "Each {0} has its own photos. The first one is the cover. Photos save as you add them."
+msgstr "Chaque {0} a ses propres photos. La première est la photo de couverture. Les photos s'enregistrent au fur et à mesure de leur ajout."
