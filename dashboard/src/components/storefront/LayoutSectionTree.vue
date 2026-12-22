@@ -190,7 +190,8 @@ function rowActions(node) {
       @drag-end="onDragEnd"
     >
       <template #item-label="{ node }">
-        <span v-if="node.kind === 'part'" class="min-w-0 flex-1 truncate text-sm text-ink-gray-5">
+        <!-- //// Neoffice — neo-eyebrow: a part of the page is named as a section is everywhere in the shop. -->
+        <span v-if="node.kind === 'part'" class="neo-eyebrow min-w-0 flex-1 truncate">
           {{ node.label }}
         </span>
         <button

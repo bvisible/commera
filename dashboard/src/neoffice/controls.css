@@ -1,34 +1,34 @@
 /* //// Neoffice — added file (no upstream equivalent).
    frappe-ui's own controls at the size and shape of the design system's boards (readme §6.18, §6.19): fields of 38px, buttons of
    30, 34 and 40px in bold, a round segmented choice, a switch one can aim at. Only inside our own surfaces, listed in the rules
-   below, so upstream's dense places (a table's cell, the editor's bar) keep their size.
+   below, so upstream's dense places (a table's cell, a text editor's bar) keep their size.
    A class of frappe-ui is the only hook its Button gives; when an upgrade renames one, the control falls back to frappe-ui's
    size and nothing breaks. At a merge: kept whole. */
 
 /* ---- Buttons ---- */
-:is(.neo-drawer, .neo-question, .neo-settings-page, .neo-record, .neo-record-head, .neo-head, .neo-toolbar, .neo-bulk) :is(button:not([role='combobox']), a).inline-flex.rounded-4.h-7 {
+:is(.neo-drawer, .neo-question, .neo-settings-page, .neo-record, .neo-record-head, .neo-head, .neo-toolbar, .neo-bulk, .neo-editor) :is(button:not([role='combobox']), a).inline-flex.rounded-4.h-7 {
   height: 30px;
   border-radius: 9px;
   font-size: 12.5px;
   font-weight: 700;
 }
 
-:is(.neo-drawer, .neo-question, .neo-settings-page, .neo-record, .neo-record-head, .neo-head, .neo-toolbar, .neo-bulk) :is(button:not([role='combobox']), a).inline-flex.rounded-4.h-7:not(.w-7) {
+:is(.neo-drawer, .neo-question, .neo-settings-page, .neo-record, .neo-record-head, .neo-head, .neo-toolbar, .neo-bulk, .neo-editor) :is(button:not([role='combobox']), a).inline-flex.rounded-4.h-7:not(.w-7) {
   padding-inline: 11px;
 }
 
-:is(.neo-drawer, .neo-question, .neo-settings-page, .neo-record, .neo-record-head, .neo-head, .neo-toolbar, .neo-bulk) :is(button:not([role='combobox']), a).inline-flex.rounded-4.h-7.w-7 {
+:is(.neo-drawer, .neo-question, .neo-settings-page, .neo-record, .neo-record-head, .neo-head, .neo-toolbar, .neo-bulk, .neo-editor) :is(button:not([role='combobox']), a).inline-flex.rounded-4.h-7.w-7 {
   width: 30px;
 }
 
-:is(.neo-drawer, .neo-question, .neo-settings-page, .neo-record, .neo-record-head, .neo-head, .neo-toolbar, .neo-bulk) :is(button:not([role='combobox']), a).inline-flex.rounded-4.h-8 {
+:is(.neo-drawer, .neo-question, .neo-settings-page, .neo-record, .neo-record-head, .neo-head, .neo-toolbar, .neo-bulk, .neo-editor) :is(button:not([role='combobox']), a).inline-flex.rounded-4.h-8 {
   height: 34px;
   border-radius: 10px;
   font-size: 13.5px;
   font-weight: 700;
 }
 
-:is(.neo-drawer, .neo-question, .neo-settings-page, .neo-record, .neo-record-head, .neo-head, .neo-toolbar, .neo-bulk) :is(button:not([role='combobox']), a).inline-flex.rounded-4.h-8:not(.w-8) {
+:is(.neo-drawer, .neo-question, .neo-settings-page, .neo-record, .neo-record-head, .neo-head, .neo-toolbar, .neo-bulk, .neo-editor) :is(button:not([role='combobox']), a).inline-flex.rounded-4.h-8:not(.w-8) {
   padding-inline: 14px;
 }
 
@@ -39,45 +39,45 @@
 }
 
 /* What is not the page's own action is outlined: the grey ground is the one of a field. */
-:is(.neo-toolbar, .neo-drawer, .neo-settings-page, .neo-record, .neo-record-head) button:not([role='combobox'], [aria-pressed]).inline-flex.rounded-4.bg-surface-gray-2 {
+:is(.neo-toolbar, .neo-drawer, .neo-settings-page, .neo-record, .neo-record-head, .neo-editor) :is(button:not([role='combobox'], [aria-pressed]), a).inline-flex.rounded-4.bg-surface-gray-2 {
   border: 1px solid var(--outline-gray-2);
   background: var(--surface-elevation-1);
 }
 
-:is(.neo-toolbar, .neo-drawer, .neo-settings-page, .neo-record, .neo-record-head) button:not([role='combobox'], [aria-pressed]).inline-flex.rounded-4.bg-surface-gray-2:hover {
+:is(.neo-toolbar, .neo-drawer, .neo-settings-page, .neo-record, .neo-record-head, .neo-editor) :is(button:not([role='combobox'], [aria-pressed]), a).inline-flex.rounded-4.bg-surface-gray-2:hover {
   border-color: var(--outline-gray-3);
 }
 
 /* ---- Fields ---- */
-:is(.neo-drawer, .neo-question, .neo-settings-page, .neo-record) input[data-slot='control']:not([type='checkbox'], [type='radio']).h-7,
-:is(.neo-drawer, .neo-question, .neo-settings-page, .neo-record) [data-slot='trigger'][data-size='sm'],
-:is(.neo-drawer, .neo-question, .neo-settings-page, .neo-record) [data-slot='trigger'][role='combobox']:is(.h-7, .min-h-7) {
+:is(.neo-drawer, .neo-question, .neo-settings-page, .neo-record, .neo-editor) input[data-slot='control']:not([type='checkbox'], [type='radio']).h-7,
+:is(.neo-drawer, .neo-question, .neo-settings-page, .neo-record, .neo-editor) [data-slot='trigger'][data-size='sm'],
+:is(.neo-drawer, .neo-question, .neo-settings-page, .neo-record, .neo-editor) [data-slot='trigger'][role='combobox']:is(.h-7, .min-h-7) {
   height: 38px;
   border-radius: 9px;
   font-size: 14.5px;
 }
 
-:is(.neo-drawer, .neo-question, .neo-settings-page, .neo-record) input[data-slot='control'].h-7.ps-2 {
+:is(.neo-drawer, .neo-question, .neo-settings-page, .neo-record, .neo-editor) input[data-slot='control'].h-7.ps-2 {
   padding-inline-start: 13px;
 }
 
-:is(.neo-drawer, .neo-question, .neo-settings-page, .neo-record) input[data-slot='control'].h-7.pe-2 {
+:is(.neo-drawer, .neo-question, .neo-settings-page, .neo-record, .neo-editor) input[data-slot='control'].h-7.pe-2 {
   padding-inline-end: 13px;
 }
 
-:is(.neo-drawer, .neo-question, .neo-settings-page, .neo-record) [data-slot='trigger'][data-size='sm'],
-:is(.neo-drawer, .neo-question, .neo-settings-page, .neo-record) [data-slot='trigger'][role='combobox']:is(.h-7, .min-h-7) {
+:is(.neo-drawer, .neo-question, .neo-settings-page, .neo-record, .neo-editor) [data-slot='trigger'][data-size='sm'],
+:is(.neo-drawer, .neo-question, .neo-settings-page, .neo-record, .neo-editor) [data-slot='trigger'][role='combobox']:is(.h-7, .min-h-7) {
   padding-inline: 13px 11px;
 }
 
-:is(.neo-drawer, .neo-question, .neo-settings-page, .neo-record) textarea[data-slot='control'] {
+:is(.neo-drawer, .neo-question, .neo-settings-page, .neo-record, .neo-editor) textarea[data-slot='control'] {
   padding: 10px 13px;
   border-radius: 9px;
   font-size: 14.5px;
   line-height: 1.45;
 }
 
-:is(.neo-drawer, .neo-question, .neo-settings-page, .neo-record) [data-slot='label'] {
+:is(.neo-drawer, .neo-question, .neo-settings-page, .neo-record, .neo-editor) [data-slot='label'] {
   font-size: 13.5px;
 }
 
@@ -87,20 +87,20 @@
 }
 
 /* What a field is counted in (%, years) is said lower than its value. */
-:is(.neo-drawer, .neo-question, .neo-settings-page, .neo-record) :has(> input[data-slot='control']) > :not(input) {
+:is(.neo-drawer, .neo-question, .neo-settings-page, .neo-record, .neo-editor) :has(> input[data-slot='control']) > :not(input) {
   font-size: 13.5px;
   color: var(--ink-gray-5);
 }
 
 /* The field one is writing in is ringed with the signal. */
-:is(.neo-drawer, .neo-question, .neo-settings-page, .neo-record) :is(input[data-slot='control']:not([type='checkbox'], [type='radio']), textarea[data-slot='control']):focus {
+:is(.neo-drawer, .neo-question, .neo-settings-page, .neo-record, .neo-editor) :is(input[data-slot='control']:not([type='checkbox'], [type='radio']), textarea[data-slot='control']):focus {
   border-color: var(--neo-accent);
   background-color: var(--surface-elevation-1);
   box-shadow: none;
 }
 
 /* ---- A choice between a few words ---- */
-:is(.neo-drawer, .neo-question, .neo-settings-page, .neo-record) [data-slot='tab-buttons'] {
+:is(.neo-drawer, .neo-question, .neo-settings-page, .neo-record, .neo-editor) [data-slot='tab-buttons'] {
   gap: 2px;
   padding: 3px;
   border: 1px solid var(--outline-gray-2);
@@ -108,23 +108,23 @@
   background: var(--surface-gray-2);
 }
 
-:is(.neo-drawer, .neo-question, .neo-settings-page, .neo-record) [data-slot='tab-button'] {
+:is(.neo-drawer, .neo-question, .neo-settings-page, .neo-record, .neo-editor) [data-slot='tab-button'] {
   height: 28px;
   border-radius: 999px;
 }
 
-:is(.neo-drawer, .neo-question, .neo-settings-page, .neo-record) [data-slot='tab-button'] > * {
+:is(.neo-drawer, .neo-question, .neo-settings-page, .neo-record, .neo-editor) [data-slot='tab-button'] > * {
   padding-inline: 14px;
   font-size: 13px;
   font-weight: 600;
 }
 
-:is(.neo-drawer, .neo-question, .neo-settings-page, .neo-record) [data-slot='tab-button'][data-state='on'] > *,
-:is(.neo-drawer, .neo-question, .neo-settings-page, .neo-record) [data-slot='tab-button'][data-active] > * {
+:is(.neo-drawer, .neo-question, .neo-settings-page, .neo-record, .neo-editor) [data-slot='tab-button'][data-state='on'] > *,
+:is(.neo-drawer, .neo-question, .neo-settings-page, .neo-record, .neo-editor) [data-slot='tab-button'][data-active] > * {
   font-weight: 700;
 }
 
-:is(.neo-drawer, .neo-question, .neo-settings-page, .neo-record) [data-slot='tab-indicator'] {
+:is(.neo-drawer, .neo-question, .neo-settings-page, .neo-record, .neo-editor) [data-slot='tab-indicator'] {
   border: 1px solid var(--outline-gray-4);
   border-radius: 999px;
   background: var(--surface-elevation-1);
@@ -132,22 +132,22 @@
 }
 
 /* ---- A switch: 40 by 23, the signal when it is on ---- */
-:is(.neo-drawer, .neo-question, .neo-settings-page, .neo-record) button[role='switch'] {
+:is(.neo-drawer, .neo-question, .neo-settings-page, .neo-record, .neo-editor) button[role='switch'] {
   width: 40px;
   height: 23px;
   border-width: 2.5px;
 }
 
-:is(.neo-drawer, .neo-question, .neo-settings-page, .neo-record) button[role='switch'] > * {
+:is(.neo-drawer, .neo-question, .neo-settings-page, .neo-record, .neo-editor) button[role='switch'] > * {
   width: 18px;
   height: 18px;
 }
 
-:is(.neo-drawer, .neo-question, .neo-settings-page, .neo-record) button[role='switch'][data-state='checked'] > * {
+:is(.neo-drawer, .neo-question, .neo-settings-page, .neo-record, .neo-editor) button[role='switch'][data-state='checked'] > * {
   transform: translateX(17px);
 }
 
-[dir='rtl'] :is(.neo-drawer, .neo-question, .neo-settings-page, .neo-record) button[role='switch'][data-state='checked'] > * {
+[dir='rtl'] :is(.neo-drawer, .neo-question, .neo-settings-page, .neo-record, .neo-editor) button[role='switch'][data-state='checked'] > * {
   transform: translateX(-17px);
 }
 

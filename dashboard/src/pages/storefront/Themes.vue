@@ -61,17 +61,15 @@ function confirmRemove(theme) {
 </script>
 
 <template>
-  <AppPageHeader
-    :title="__('Themes')"
-    back-to="/"
-    :breadcrumbs="[{ label: __('Home'), route: '/' }, { label: __('Themes') }]"
-  >
+  <!-- //// Neoffice — a page of the shop like the others: no back arrow nor crumbs, so it wears the shop's head. -->
+  <AppPageHeader :title="__('Themes')">
     <template v-if="builderInstalled" #actions>
       <Button :label="__('New theme')" icon-left="lucide-plus" variant="solid" theme="gray" @click="creatingTheme = true" />
     </template>
   </AppPageHeader>
 
-  <PageBody width="wide">
+  <!-- //// Neoffice — neo-settings-page, neo-eyebrow, neo-card, neo-line below: the design system's sizes and cards. -->
+  <PageBody class="neo-settings-page sm:!px-6">
     <div v-if="loading && !themes.length" aria-hidden="true">
       <Skeleton class="h-3.5 w-24 rounded-4" />
       <div class="mt-2 flex items-center gap-4 rounded-5 border border-outline-gray-2 px-4 py-5">
@@ -99,19 +97,20 @@ function confirmRemove(theme) {
 
     <template v-else>
       <section v-if="liveTheme" data-live-theme>
-        <h2 class="text-base-semibold text-ink-gray-8">{{ __('Current Theme') }}</h2>
-        <div class="mt-2 overflow-hidden rounded-5 border border-outline-gray-2">
-          <ThemeRow :theme="liveTheme" featured />
-        </div>
+        <!-- //// Neoffice — the card is the row itself. -->
+        <h2 class="neo-eyebrow">{{ __('Current Theme') }}</h2>
+        <ThemeRow class="neo-card neo-card--accent mt-2 !rounded-[18px]" :theme="liveTheme" featured />
       </section>
 
       <section v-if="libraryThemes.length" class="mt-8">
-        <h2 class="text-base-semibold text-ink-gray-8">{{ __('Theme Library') }}</h2>
-        <div class="mt-2 divide-y divide-outline-gray-1 overflow-hidden rounded-5 border border-outline-gray-2">
+        <!-- //// Neoffice — one card per theme. -->
+        <h2 class="neo-eyebrow">{{ __('Theme Library') }}</h2>
+        <div class="neo-lines mt-2">
           <!-- //// Neoffice — @remove: the row's delete button. -->
           <ThemeRow
             v-for="theme in libraryThemes"
             :key="theme.name"
+            class="neo-line max-sm:flex-wrap !rounded-[18px]"
             :theme="theme"
             @remove="confirmRemove"
             :activating="activatingName === theme.name"

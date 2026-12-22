@@ -4,7 +4,7 @@ import { useRoute } from 'vue-router'
 import { createReusableTemplate, useLocalStorage } from '@vueuse/core'
 import { usePageQuery } from '../../utils/pageWidth'
 import { SplitterGroup, SplitterPanel, SplitterResizeHandle } from 'reka-ui'
-import { Badge, Breadcrumbs, Button, Dropdown, Skeleton, TabButtons, dialog, toast } from 'frappe-ui'
+import { Button, Dropdown, Skeleton, TabButtons, dialog, toast } from 'frappe-ui' //// Neoffice — without Badge nor Breadcrumbs: ours, in the bar
 import EmptyState from '../../components/EmptyState.vue'
 import LayoutPreviewCanvas from '../../components/storefront/LayoutPreviewCanvas.vue'
 import LayoutPreviewFrame from '../../components/storefront/LayoutPreviewFrame.vue'
@@ -98,12 +98,7 @@ function toggleThemeSettings() {
   themeSettingsOpen.value = true
 }
 
-const breadcrumbs = computed(() => [
-  { label: __('Home'), route: '/' },
-  { label: __('Themes'), route: { name: 'StorefrontTheme' } },
-  { label: state.theme },
-])
-
+//// Neoffice — no `breadcrumbs` here: the way back is written in the bar, over the theme's name.
 async function toggleMaximise() {
   const previous = maximised.value
   if (previous) {
@@ -249,21 +244,31 @@ async function retryLoad() {
 </script>
 
 <template>
-  <div class="relative flex h-screen flex-col bg-surface-base" data-theme-layout-editor>
+  <!-- //// Neoffice — neo-editor: the design system's sizes inside the editor (neoffice/components.css, controls.css). -->
+  <div class="neo-editor relative flex h-screen flex-col bg-surface-base" data-theme-layout-editor>
     <header
       class="flex shrink-0 flex-wrap items-center gap-2 border-b border-outline-gray-2 px-3 py-2"
       :class="{ 'me-80': themeSettingsOpen && isWide }"
     >
       <!-- Split header space on basis-0 so late-arriving status badges truncate the title instead of shifting the picker. -->
       <div class="flex min-w-0 flex-1 basis-0 items-center gap-2">
-        <Breadcrumbs class="min-w-0" :items="breadcrumbs" />
-        <template v-if="state.loaded && !state.loadError">
-          <Badge v-if="hasUnsavedChanges" :label="__('Editing')" theme="orange" variant="subtle" />
-          <Badge v-else-if="hasUnpublishedChanges" :label="__('Draft saved')" theme="orange" variant="subtle" />
-          <Badge v-else :label="state.live && isStorefrontPublished ? __('Published') : __('Saved')" theme="gray" variant="subtle" />
-          <Badge v-if="!isStorefrontPublished" :label="__('Store private')" theme="gray" variant="subtle" />
-          <Badge v-if="!state.live" :label="__('Not live')" theme="gray" variant="subtle" />
-        </template>
+        <!-- //// Neoffice — the way back over the theme's name, as on a record; the design system's pills in place of Badge. -->
+        <div class="min-w-0">
+          <nav class="neo-crumbs" :aria-label="__('Shop')">
+            <RouterLink to="/">{{ __('Shop') }}</RouterLink>
+            <span class="lucide-chevron-right size-3 shrink-0 rtl:-scale-x-100" aria-hidden="true" />
+            <RouterLink :to="{ name: 'StorefrontTheme' }">{{ __('Themes') }}</RouterLink>
+          </nav>
+          <h1 class="neo-editor__name" :title="state.theme">{{ state.theme }}</h1>
+        </div>
+        <div v-if="state.loaded && !state.loadError" class="flex shrink-0 items-center gap-1.5 self-end pb-0.5 max-sm:flex-wrap">
+          <span v-if="hasUnsavedChanges" class="neo-pill neo-pill--warn">{{ __('Editing') }}</span>
+          <span v-else-if="hasUnpublishedChanges" class="neo-pill neo-pill--warn">{{ __('Draft saved') }}</span>
+          <span v-else-if="state.live && isStorefrontPublished" class="neo-pill neo-pill--success">{{ __('Published') }}</span>
+          <span v-else class="neo-pill neo-pill--muted">{{ __('Saved') }}</span>
+          <span v-if="!isStorefrontPublished" class="neo-pill neo-pill--muted">{{ __('Store private') }}</span>
+          <span v-if="!state.live" class="neo-pill neo-pill--muted">{{ __('Not live') }}</span>
+        </div>
       </div>
 
       <div class="order-last flex w-full flex-wrap items-center gap-2 lg:order-none lg:mx-auto lg:w-auto">

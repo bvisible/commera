@@ -31,7 +31,7 @@ const categories = computed(() => {
     </div>
 
     <div v-for="category in categories" :key="category.label">
-      <p class="px-2 text-sm text-ink-gray-5">{{ category.label }}</p>
+      <p class="neo-eyebrow px-2">{{ category.label }}</p> <!-- //// Neoffice — neo-eyebrow in place of text-sm -->
       <div class="mt-1 flex flex-col">
         <button
           v-for="schema in category.schemas"

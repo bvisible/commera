@@ -1,6 +1,6 @@
 <script setup>
 import { computed } from 'vue'
-import { Badge, Button, useColorScheme } from 'frappe-ui'
+import { Button, useColorScheme } from 'frappe-ui' //// Neoffice — without Badge: our own pills below
 import Thumb from '../Thumb.vue'
 import ResponsiveButton from '../ResponsiveButton.vue'
 import { isStorefrontPublished } from '../../data/storefront'
@@ -56,30 +56,34 @@ const imageSize = computed(() => (props.featured ? 'aspect-video w-full sm:w-60'
       :class="[imageSize, { 'opacity-50': muted }]"
       aria-hidden="true"
     />
-    <div class="min-w-0 flex-1">
-      <div class="flex items-center gap-2">
+    <!-- //// Neoffice — on a phone the name keeps half the card: the buttons go under it, the state too when it must. -->
+    <div class="min-w-0 flex-1 max-sm:min-w-[50%]">
+      <div class="flex flex-wrap items-center gap-x-2 gap-y-1">
         <RouterLink
           v-if="editorRoute"
           :to="editorRoute"
           :aria-label="__('Customize {0}', [theme.theme_name])"
           class="truncate text-ink-gray-9 after:absolute after:inset-0 after:rounded-[inherit] focus-visible:outline-none focus-visible:after:ring-2 focus-visible:after:ring-inset focus-visible:after:ring-outline-gray-3"
-          :class="featured ? 'text-lg-semibold' : 'text-base font-medium'"
+          :class="featured ? 'neo-rail__title' : 'neo-line__name'"
         >
+          <!-- //// Neoffice — neo-rail__title, neo-line__name (here and below): the names in the design system's type. -->
           {{ theme.theme_name }}
         </RouterLink>
         <span
           v-else
           class="truncate"
-          :class="[featured ? 'text-lg-semibold' : 'text-base font-medium', muted ? 'text-ink-gray-5' : 'text-ink-gray-9']"
+          :class="[featured ? 'neo-rail__title' : 'neo-line__name', muted ? '!text-ink-gray-5' : 'text-ink-gray-9']"
         >
           {{ theme.theme_name }}
         </span>
-        <Badge v-if="theme.live" :label="isStorefrontPublished ? __('Live') : __('Current')" :theme="isStorefrontPublished ? 'green' : 'gray'" variant="subtle" />
-        <Badge v-if="isClassic" :label="__('Classic')" theme="gray" variant="subtle" />
+        <!-- //// Neoffice — the design system's pill and tag in place of Badge. -->
+        <span v-if="theme.live" class="neo-pill" :class="isStorefrontPublished ? 'neo-pill--success' : 'neo-pill--muted'">{{ isStorefrontPublished ? __('Live') : __('Current') }}</span>
+        <span v-if="isClassic" class="neo-tag neo-tag--sand">{{ __('Classic') }}</span>
       </div>
       <p class="mt-1 truncate text-sm" :class="muted ? 'text-ink-gray-4' : 'text-ink-gray-5'">{{ theme.live && !isStorefrontPublished ? __('Store private') + ' · ' : '' }}{{ meta }}</p>
     </div>
-    <span v-if="editorRoute && featured" class="text-sm font-medium text-ink-gray-8" aria-hidden="true">{{ __('Customize') }}</span>
+    <!-- //// Neoffice — drawn as the button it is; the whole card stays the link. -->
+    <span v-if="editorRoute && featured" class="neo-asbutton max-sm:self-start" aria-hidden="true">{{ __('Customize') }}</span>
     <Button
       v-if="!theme.live && !theme.is_base"
       class="relative z-10"
@@ -108,9 +112,10 @@ const imageSize = computed(() => (props.featured ? 'aspect-video w-full sm:w-60'
       icon-position="right"
       :href="theme.builder_editor_url"
     />
+    <!-- //// Neoffice — only on a card that opens and has no button of its own: the others end at the same edge. -->
     <span
+      v-if="editorRoute && !featured"
       class="lucide-chevron-right size-4 shrink-0 text-ink-gray-5 rtl:-scale-x-100"
-      :class="{ invisible: !editorRoute, 'hidden sm:block': featured }"
       aria-hidden="true"
     />
   </div>

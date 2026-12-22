@@ -71,7 +71,7 @@ function plainText(html) {
       </p>
       <div class="flex flex-col gap-6">
         <section v-for="group in state.settings.groups" :key="group.label" class="flex flex-col gap-3">
-          <h4 class="text-xs text-ink-gray-5">{{ group.label }}</h4>
+          <h4 class="neo-eyebrow">{{ group.label }}</h4> <!-- //// Neoffice — neo-eyebrow in place of text-xs -->
           <div v-for="field in group.fields" :key="field.fieldname" class="flex flex-col gap-1.5">
             <FormLabel :id="`theme-${field.fieldname}`" :label="field.label" />
             <SettingsFieldControl
