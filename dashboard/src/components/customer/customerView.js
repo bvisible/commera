@@ -78,11 +78,7 @@ export function chartMonths(months) {
   return months.slice(months.findIndex((month) => month.spent))
 }
 
-//// Neoffice — the head's figure: what they bought since January, out of the twelve months the chart reads, this one last.
-export function spentThisYear(months, today = new Date()) {
-  return months?.length ? months.slice(-(today.getMonth() + 1)).reduce((sum, month) => sum + (month.spent || 0), 0) : null
-}
-
+//// Neoffice — the head's yearly figure is the server's `bought_this_year`
 /** The rail's secondary facts, each only when the customer has it. */
 export function factsOf(record, formatDate) {
   const facts = []

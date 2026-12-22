@@ -4,6 +4,7 @@
 <script setup>
 import { computed, onMounted, ref } from 'vue'
 import { callListings } from '../../data/shopListings'
+import { loadShopsOnce, shopsPage } from '../../data/shops'
 import { errorMessage } from '../../data/errors'
 import { fullMoney } from '../../data/format'
 import { __ } from '../../data/translation'
@@ -25,6 +26,8 @@ function show(data) {
 }
 
 onMounted(async () => {
+  await loadShopsOnce()
+  if ((shopsPage.value?.shops?.length ?? 0) < 2) return
   const { data } = await callListings('get_product_shops', { item_code: props.item })
   if (data) show(data)
 })

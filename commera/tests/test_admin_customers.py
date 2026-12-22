@@ -158,6 +158,20 @@ class TestCustomerProfile(IntegrationTestCase):
 		self.assertEqual(profile["recent_orders"][0]["state"]["key"], "cancelled")
 		self.assertEqual(profile["recent_orders"][0]["payment_state"]["key"], "not_charged")
 
+	# //// Neoffice — added test: the figure at the head of the customer's page.
+	def test_bought_this_year_counts_orders_still_to_be_paid_and_no_other_year(self):
+		self.assertEqual(get_customer(self.customer)["bought_this_year"], 0)
+		first_day = getdate().replace(month=1, day=1)
+		make_webshop_order(self.customer, self.item_code, qty=2, placed_on=first_day)
+		make_webshop_order(self.customer, self.item_code, qty=3, submit=True)
+		make_webshop_order(self.customer, self.item_code, qty=5, submit=True).cancel()
+		make_webshop_order(self.customer, self.item_code, qty=7, placed_on=add_days(first_day, -1))
+
+		profile = get_customer(self.customer)
+
+		self.assertEqual(profile["bought_this_year"], ITEM_RATE * 5)
+		self.assertEqual(profile["spent"], 0)
+
 	def test_a_customer_without_orders_reports_no_dates(self):
 		profile = get_customer(self.customer)
 

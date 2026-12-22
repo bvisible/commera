@@ -492,6 +492,7 @@ def get_customer(customer: str):
 			"days_between_orders": get_days_between_orders(lifetime_orders),
 			"acquisition": get_acquisition(first_order.name if first_order else None),
 			"recent_orders": read_customer_orders(webshop_orders, paid_orders if can_read_payments else None),
+			"bought_this_year": get_bought_this_year(lifetime_orders, paid_orders),  # //// Neoffice
 		}
 	)
 	if can_read_payments:
@@ -560,6 +561,17 @@ def read_customer_webshop_orders(customer: str) -> list:
 		.orderby(sales_order.transaction_date)
 		.orderby(sales_order.creation)
 	).run(as_dict=True)
+
+
+# //// Neoffice — added function: « spent » is money received, so a reseller who pays at 30 days would read 0. This is what
+# //// they ordered since January, less what was given back.
+def get_bought_this_year(lifetime_orders: list, paid_orders: dict) -> float:
+	year = getdate().year
+	return sum(
+		flt(row.base_grand_total) - flt(paid_orders[row.name].base_refunded if row.name in paid_orders else 0)
+		for row in lifetime_orders
+		if getdate(row.transaction_date).year == year
+	)
 
 
 def get_days_between_orders(lifetime_orders: list) -> int | None:

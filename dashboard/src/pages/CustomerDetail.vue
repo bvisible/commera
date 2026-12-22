@@ -23,7 +23,7 @@ import CustomerContactCard from '../components/customer/CustomerContactCard.vue'
 import CustomerNote from '../components/customer/CustomerNote.vue'
 import CustomerOrders from '../components/customer/CustomerOrders.vue'
 import CustomerWholesaleCard from '../components/customer/CustomerWholesaleCard.vue'
-import { chartMonths, factsOf, firstNameOf, lifecycleOf, orderCountNote, spentThisYear } from '../components/customer/customerView'
+import { chartMonths, factsOf, firstNameOf, lifecycleOf, orderCountNote } from '../components/customer/customerView' //// Neoffice
 import { useRecordTab } from '../utils/recordTab'
 import { useAdminRead } from '../data/api'
 import { b2bEnabled } from '../data/boot'
@@ -114,7 +114,8 @@ const sinceLine = computed(() => {
   const { city, since } = customer.value
   return city ? `${city} · ${__('customer since {0}', [longDate(since)])}` : __('Customer since {0}', [longDate(since)])
 })
-const boughtThisYear = computed(() => (hasOrders.value ? spentThisYear(customer.value.spent_by_month) : null))
+//// Neoffice — what they ordered since January, paid or not (board 08)
+const boughtThisYear = computed(() => (hasOrders.value ? customer.value.bought_this_year : null))
 const headFigure = computed(() => {
   const amount = boughtThisYear.value
   if (amount == null) return ''
