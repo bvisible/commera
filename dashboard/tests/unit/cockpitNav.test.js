@@ -1,6 +1,6 @@
 // //// Neoffice — added file (no upstream equivalent): the dashboard's menu in the shared Neoffice chrome (NeoCockpit).
 import assert from 'node:assert/strict'
-import { readFileSync } from 'node:fs'
+import { readdirSync, readFileSync } from 'node:fs'
 import { test } from 'node:test'
 import { cockpitIcon, cockpitSections } from '../../src/ia/cockpitNav.js'
 import { CORE_SECTIONS, NAV_ITEMS, REPORTS } from '../../src/ia/navItems.js'
@@ -20,6 +20,21 @@ test('a plugin that names a lucide icon keeps it, and a component or a missing i
   assert.equal(cockpitIcon({ label: 'Loyalty', icon: 'lucide-heart-pulse' }), 'lucide-heart-pulse')
   assert.equal(cockpitIcon({ label: 'Flow', icon: () => null }), 'lucide-circle')
   assert.equal(cockpitIcon({ label: 'Nothing' }), 'lucide-circle')
+})
+
+test('an application whose logo the chrome cannot draw has an icon of its own, never the circle', () => {
+  const logo = () => null
+  const shipped = readdirSync(new URL('../../../core_plugins', import.meta.url), { withFileTypes: true })
+    .filter((entry) => entry.isDirectory() && readdirSync(new URL(`../../../core_plugins/${entry.name}`, import.meta.url)).some((file) => file.startsWith('plugin.config')))
+    .map((entry) => entry.name)
+  assert.ok(shipped.includes('crm') && shipped.includes('helpdesk'))
+  const icons = shipped.map((app) => cockpitIcon({ app, label: app, icon: logo }))
+  assert.ok(!icons.includes('lucide-circle'), `${shipped} are drawn ${icons}`)
+  assert.equal(new Set(icons).size, icons.length, 'two applications wear the same icon')
+  // One nobody mapped, with a logo or with upstream's own default that the chrome does not know.
+  assert.equal(cockpitIcon({ app: 'loyalty', label: 'Loyalty', icon: logo }), 'lucide-package-plus')
+  assert.equal(cockpitIcon({ app: 'loyalty', label: 'Loyalty', icon: 'lucide-blocks' }), 'lucide-package-plus')
+  assert.equal(cockpitIcon({ app: 'loyalty', label: 'Loyalty', icon: 'lucide-heart-pulse' }), 'lucide-heart-pulse')
 })
 
 test('the sections keep their order and labels, the search row goes to the chrome, and the reports become a section of their own', () => {

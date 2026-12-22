@@ -85,10 +85,12 @@ export function firstPluginRoute() {
   return sidebarRoute ?? (firstPage ? pageRoute(firstPage) : null)
 }
 
+//// Neoffice — `app` says whose row it is: the chrome cannot draw an app's logo and picks an icon by it (ia/cockpitNav.js).
 function navItem(entry) {
-  return entry.place === 'sidebar'
-    ? { label: entry.label, icon: pluginIcon(entry), onClick: () => runSidebarAction(entry) }
-    : { label: entry.label, icon: pluginIcon(entry), to: pageRoute(entry) }
+  const { app } = entry
+  return entry.place === 'sidebar' //// Neoffice — app on both
+    ? { app, label: entry.label, icon: pluginIcon(entry), onClick: () => runSidebarAction(entry) }
+    : { app, label: entry.label, icon: pluginIcon(entry), to: pageRoute(entry) }
 }
 
 // One row per app: its only page or action, or a disclosure over its pages and then its actions,

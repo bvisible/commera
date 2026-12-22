@@ -44,8 +44,12 @@ def get_theme_pages(theme_name: str) -> dict[str, str]:
 
 def get_home_page_preview(theme_name: str) -> str | None:
 	"""Builder's screenshot of the theme's Home page, or None until Builder has taken one."""
-	home_page = get_theme_pages(theme_name).get(HOME)
-	preview = home_page and frappe.db.get_value("Builder Page", home_page, "preview")
+	return get_page_preview(get_theme_pages(theme_name).get(HOME))
+
+
+# //// Neoffice — split from get_home_page_preview: the home page of a shop is a Builder page of no theme (api/admin/home.py).
+def get_page_preview(page: str | None) -> str | None:
+	preview = page and frappe.db.get_value("Builder Page", page, "preview")
 	return preview if preview and preview != BUILDER_PLACEHOLDER_PREVIEW else None
 
 

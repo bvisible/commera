@@ -4,11 +4,12 @@
 import frappe
 from frappe.utils.data import cint
 
-from commera import telemetry
+from commera import shop, telemetry  # //// Neoffice — shop
 from commera.api.admin.integrations import is_profile_enabled
 from commera.api.admin.payments import PROFILE_DOCTYPE as PAYMENT_PROFILE_DOCTYPE
 from commera.api.admin.shipping_rates import get_rule_rows
-from commera.builder_themes.pages import get_home_page_preview
+from commera.branding import get_configured_brand_assets  # //// Neoffice
+from commera.builder_themes.pages import get_home_page_preview, get_page_preview  # //// Neoffice — the second
 from commera.commera_payment_gateways.connectors import get_connector_class, get_connector_doctypes
 from commera.core import offers_cash_on_delivery  # //// Neoffice
 from commera.onboarding import is_gst_setup_failed
@@ -16,7 +17,6 @@ from commera.roles import SHOP_OWNER_ROLES  # //// Neoffice
 from commera.shipping.providers import get_enabled_profiles, is_offline_provider
 from commera.shop_themes.doctype.shop_theme.shop_theme import (
 	BUILDER_THEME_TYPE,
-	get_shipped_preview,
 	get_theme_context,
 	resolve_active_theme,
 )
@@ -82,6 +82,10 @@ def has_stock(warehouse):
 
 
 def get_store_preview(theme: str | None) -> dict:
+	# //// Neoffice — the shop's own home page, made in Builder and set on its Website Profile, is what "/" answers.
+	if shop.has_own_home():
+		image = get_page_preview(shop.get_profile().get("home_page"))
+		return {"image": image, "image_dark": image}
 	if not theme:
 		return {"image": None, "image_dark": None}
 
@@ -93,8 +97,10 @@ def get_store_preview(theme: str | None) -> dict:
 	if captured and captured.thumbnail:
 		image, image_dark = captured.thumbnail, captured.thumbnail_dark
 	else:
-		shipped = get_shipped_preview(theme, theme_context["apps"].get(theme))
-		image, image_dark = shipped.get("light"), shipped.get("dark")
+		# //// Neoffice — upstream shows the picture the theme ships, the shop of another brand. The screen takes a
+		# //// picture of this shop's page when its theme can be photographed, and shows its name until then.
+		capture = theme if theme_context["theme_type"] == "Sections" else None
+		return {"image": None, "image_dark": None, "capture": capture}
 	return {"image": image, "image_dark": image_dark or image}
 
 
@@ -108,6 +114,8 @@ def get_home():
 		"published": bool(settings.storefront_published),
 		"can_publish": bool(set(PUBLISH_ROLES) & set(frappe.get_roles())),  # //// Neoffice
 		"store_name": get_store_name(),
+		# //// Neoffice — what the preview shows with the name when there is no picture of the shop
+		"store_logo": get_configured_brand_assets()["logo"] or None,
 		"store_category": settings.store_category,
 		"country": frappe.get_cached_value("System Settings", "System Settings", "country"),
 		"primary_color": settings.primary_color,

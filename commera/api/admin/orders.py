@@ -4,11 +4,12 @@
 import re
 
 import frappe
+from babel.dates import format_skeleton  # //// Neoffice
 from frappe import _
 from frappe.query_builder import Case, Order
 from frappe.query_builder.functions import Coalesce, Count, Min, Sum
 from frappe.utils import get_fullname
-from frappe.utils.data import add_days, cint, cstr, flt, formatdate, getdate, strip_html
+from frappe.utils.data import add_days, cint, cstr, flt, getdate, strip_html  # //// Neoffice
 
 from commera import shop, telemetry  # //// Neoffice
 from commera.api.admin.inventory import get_inventory
@@ -64,6 +65,7 @@ from commera.orders.status import get_lines_the_store_ships
 from commera.sdk import STORE_ORDER_TYPE  # //// Neoffice
 from commera.store_config import get_store_currency
 from commera.webshop_catalog import supply  # //// Neoffice
+from commera.webshop_catalog.quantities import get_reader_locale  # //// Neoffice
 
 # How many rows each Home panel shows before it sends the owner to the full screen.
 OVERVIEW_PANEL_LENGTH = 5
@@ -717,11 +719,8 @@ def get_overview(order_status: str | None = None):
 				"value": to_fulfil,
 				"format": "number",
 				"delta": None,
-				"note": _("Oldest waiting since {0}").format(
-					formatdate(
-						oldest_open, "MMM d" if getdate(oldest_open).year == today.year else "MMM d, y"
-					)
-				)
+				# //// Neoffice — the day in the order of the reader's language; upstream wrote the English one in all.
+				"note": _("Oldest waiting since {0}").format(write_short_day(oldest_open, today))
 				if oldest_open
 				else _("Nothing waiting"),
 			},
@@ -739,6 +738,13 @@ def get_overview(order_status: str | None = None):
 		"needs_attention": unpublishable[:OVERVIEW_PANEL_LENGTH],
 		"needs_attention_total": len(unpublishable),
 	}
+
+
+# //// Neoffice — added
+def write_short_day(day, today) -> str:
+	"""24 nov. or Nov 24, with its year when it is not this one."""
+	day = getdate(day)
+	return format_skeleton("MMMd" if day.year == today.year else "yMMMd", day, locale=get_reader_locale())
 
 
 def read_sales_window(from_date, to_date):

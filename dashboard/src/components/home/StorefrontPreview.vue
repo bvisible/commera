@@ -1,5 +1,5 @@
 <script setup>
-import { ref, watch } from 'vue'
+import { computed, ref, watch } from 'vue' //// Neoffice — computed
 import { Skeleton } from 'frappe-ui'
 
 const props = defineProps({
@@ -7,10 +7,16 @@ const props = defineProps({
   url: { type: String, required: true },
   host: { type: String, required: true },
   image: { type: String, default: null },
+  //// Neoffice — what stands there when no picture of the shop's page exists: its own logo and name.
+  name: { type: String, default: '' },
+  logo: { type: String, default: null },
 })
 
 const loaded = ref(false)
 const failed = ref(false)
+//// Neoffice — the name comes with the answer of the server: before it, the skeleton stays.
+const isBare = computed(() => Boolean(props.name) && (!props.image || failed.value))
+const logoFailed = ref(false)
 watch(
   () => props.image,
   () => {
@@ -39,7 +45,13 @@ watch(
       </div>
 
       <div class="relative aspect-video overflow-hidden">
-        <div class="absolute inset-0 flex flex-col gap-3 p-4" aria-hidden="true">
+        <!-- //// Neoffice — no picture of the shop: its logo and its name on plain paper, never another brand's page. -->
+        <div v-if="isBare" class="neo-shop-face">
+          <img v-if="logo && !logoFailed" :src="logo" alt="" class="neo-shop-face__logo" @error="logoFailed = true" />
+          <span class="neo-shop-face__name">{{ name }}</span>
+        </div>
+        <!-- //// Neoffice — v-else -->
+        <div v-else class="absolute inset-0 flex flex-col gap-3 p-4" aria-hidden="true">
           <div class="flex items-center justify-between">
             <Skeleton class="h-3 w-20 rounded-full" />
             <Skeleton class="h-3 w-12 rounded-full" />

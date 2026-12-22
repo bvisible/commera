@@ -28,10 +28,18 @@ const ICON_OF = {
 }
 const FALLBACK_ICON = 'lucide-circle'
 
+// The row of an application wears its logo in upstream's sidebar, a component the chrome cannot draw: a circle stood there.
+const ICON_OF_APP = { crm: 'contact', helpdesk: 'headset' }
+const APP_ICON = 'lucide-package-plus'
+// What ia/plugins.js gives an application that has neither an icon nor a logo; the chrome does not know it.
+const UPSTREAM_APP_ICON = 'lucide-blocks'
+
 export function cockpitIcon(item) {
   if (item.to && ICON_OF[item.to]) return `lucide-${ICON_OF[item.to]}`
+  if (ICON_OF_APP[item.app]) return `lucide-${ICON_OF_APP[item.app]}`
   // A plugin names its icon the frappe-ui way, `lucide-<name>`; a component (the Flow mark) is not a name the chrome can draw.
-  return typeof item.icon === 'string' && item.icon.startsWith('lucide-') ? item.icon : FALLBACK_ICON
+  if (typeof item.icon === 'string' && item.icon.startsWith('lucide-') && item.icon !== UPSTREAM_APP_ICON) return item.icon
+  return item.app ? APP_ICON : FALLBACK_ICON
 }
 
 // The search row is the chrome's own search bar here (`onSearch` opens the dashboard's palette), so it is not repeated.

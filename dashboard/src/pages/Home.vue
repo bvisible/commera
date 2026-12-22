@@ -18,6 +18,7 @@ import { importsLanded } from '../data/importFlow'
 import { openAddProduct } from '../data/addProduct'
 import { buildHomeTasks, describeStoreStatus, listBlockers, storeSlug } from '../data/home'
 import { isStorefrontPublished } from '../data/storefront'
+import { captureStorePreview } from '../data/storePreview' //// Neoffice
 import { __ } from '../data/translation'
 import { dismissTask, dismissedTasks, homeArrival, lastTaskLayout, restoreTasks } from '../ia/homeTasks'
 import { lookFor } from '../ia/onboarding'
@@ -38,6 +39,11 @@ const { resolvedColorScheme } = useColorScheme()
 const previewImage = computed(() =>
   resolvedColorScheme.value === 'dark' ? home.value?.preview?.image_dark : home.value?.preview?.image,
 )
+
+//// Neoffice — the shop shows its theme and nobody has taken its picture yet: taken here once, as the Themes page does.
+watch(() => home.value?.preview?.capture, async (theme) => {
+  if (theme && (await captureStorePreview(theme))) homeRequest.reload()
+})
 
 onMounted(loadDomains)
 
@@ -164,7 +170,15 @@ async function copyLink() {
     <section class="flex flex-col gap-10 pt-4 sm:flex-row sm:items-center sm:gap-12">
       <Transition v-bind="entrance(0)">
         <div class="shrink-0">
-          <StorefrontPreview :live="isLive" :url="storeUrl" :host="host" :image="previewImage" />
+          <!-- //// Neoffice — name and logo: what the preview shows without a picture -->
+          <StorefrontPreview
+            :live="isLive"
+            :url="storeUrl"
+            :host="host"
+            :image="previewImage"
+            :name="home ? home.store_name || host : ''"
+            :logo="home?.store_logo"
+          />
         </div>
       </Transition>
 

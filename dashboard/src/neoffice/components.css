@@ -1612,3 +1612,40 @@ label.neo-help,
     flex: 1;
   }
 }
+
+/* ---- The shop's preview on Home when no picture of its page exists (StorefrontPreview.vue): a sheet of paper in both
+   themes, as a logo is drawn for a light page. ---- */
+.neo-shop-face {
+  container-type: size;
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 16px;
+  padding: 16px 24px 24px;
+  background: var(--paper-cream);
+  text-align: center;
+}
+
+.neo-shop-face__logo {
+  max-width: 60%;
+  max-height: 30cqh;
+  object-fit: contain;
+}
+
+/* A long name keeps to three lines, and to the size of the card: on a phone the card is half as wide. */
+.neo-shop-face__name {
+  display: -webkit-box;
+  flex: none;
+  max-width: 100%;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+  font-family: var(--font-display);
+  font-size: clamp(16px, 6.4cqw, var(--ws-h2));
+  line-height: 1.2;
+  color: var(--sand-950);
+  overflow-wrap: anywhere;
+}

@@ -8352,7 +8352,7 @@ msgstr "Plus ancienne"
 #: commera/api/admin/orders.py:1256
 #, python-brace-format
 msgid "Oldest waiting since {0}"
-msgstr "La plus ancienne attend depuis {0}"
+msgstr "La plus ancienne attend depuis le {0}"
 
 #: dashboard/src/pages/Inventory.vue:133
 #: dashboard/src/pages/analytics/Inventory.vue:137
