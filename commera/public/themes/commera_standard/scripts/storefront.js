@@ -1193,8 +1193,12 @@ function only_choice(choices) {
 
 // `wholesale`: whether this buyer may add a PO number here, and whether the store requires one.
 function checkout(config, wholesale = {}) {
-	// //// Neoffice — PayPal's session and the refusal of our own server, kept out of Alpine: its proxies break the SDK's objects.
+	// //// Neoffice — PayPal's sessions and the refusal of our own server, kept out of Alpine: its proxies break the SDK's objects.
+	// //// A method has two: `account`, PayPal's window, and `card` where PayPal takes a card from a buyer without account.
 	const provider_sessions = new Map();
+	const provider_loads = new Map();
+	const provider_offers = new Set();
+	let open_card = null;
 	const provider_payments = new Map();
 	let provider_refusal = null;
 	let provider_approved = false;
@@ -1684,6 +1688,7 @@ function checkout(config, wholesale = {}) {
 			if (!ids.includes(this.payment_method)) {
 				this.payment_method = only_choice(ids);
 			}
+			this.offer_provider_cards(); // //// Neoffice
 		},
 
 		async choose_only_shipping_option() {
@@ -1774,14 +1779,19 @@ function checkout(config, wholesale = {}) {
 		},
 
 		async pay() {
-			if (this.busy) {
+			// //// Neoffice — nor while a gateway's form is drawn: Enter in a field left on the page would open a second order.
+			if (this.busy || this.payment_form) {
 				return;
 			}
 			// //// Neoffice — PayPal's window opens over the page, on the click itself or the browser stops it.
-			const provider_session =
+			const sessions =
 				this.provider_button && provider_sessions.get(this.payment_method);
-			if (provider_session) {
-				return this.pay_with_provider_button(provider_session);
+			if (sessions) {
+				const by_card = this.provider_choice === 'card' && sessions.card;
+				return this.pay_with_provider_button(
+					by_card || sessions.account,
+					Boolean(by_card),
+				);
 			}
 			this.step = 'payment';
 			let price_changed = false;
@@ -1822,8 +1832,13 @@ function checkout(config, wholesale = {}) {
 			return {
 				payment_method: this.payment_method,
 				expected_total: this.total,
-				// //// Neoffice — only a template with the frame can draw a form.
-				draws_payment_form: Boolean(this.$refs.payment_frame),
+				// //// Neoffice — only a template with the frame can draw a form; and without PayPal's button, PayPal's own
+				// //// page is asked for, the one that shows a card form.
+				draws_payment_form:
+					Boolean(this.$refs.payment_frame) &&
+					!(
+						this.provider_button && !provider_sessions.has(this.payment_method)
+					),
 				payment_phone: this.collects_phone
 					? this.payment_phone.trim()
 					: undefined,
@@ -1834,6 +1849,9 @@ function checkout(config, wholesale = {}) {
 		// //// the rules stay the server's: the page only hands over the id of the order the server opened.
 		provider_button_ready: false,
 		provider_button_loading: false,
+		// The methods whose provider also takes a card in the page, and which of its two buttons was clicked.
+		provider_cards: [],
+		provider_choice: 'account',
 
 		get provider_button() {
 			return this.$refs.payment_frame
@@ -1845,8 +1863,17 @@ function checkout(config, wholesale = {}) {
 			return Boolean(
 				this.provider_button &&
 					this.provider_button_ready &&
+					!this.payment_form && // //// Neoffice
 					!this.needs_shipping_option &&
 					!this.$store.cart.has_unavailable,
+			);
+		},
+
+		// //// Neoffice — PayPal's second button, for a card alone.
+		get shows_provider_card() {
+			return (
+				this.shows_provider_button &&
+				this.provider_cards.includes(this.payment_method)
 			);
 		},
 
@@ -1860,17 +1887,7 @@ function checkout(config, wholesale = {}) {
 			if (!this.provider_button_loading) {
 				return;
 			}
-			try {
-				const session = await Promise.race([
-					this.open_provider_session(method, button),
-					new Promise((_resolve, reject) =>
-						setTimeout(() => reject(new Error('too slow')), PROVIDER_WAIT),
-					),
-				]);
-				provider_sessions.set(method, session);
-			} catch {
-				// A blocked script, a slow line: our own button stays, and PayPal's own page takes the payment.
-			}
+			await this.load_provider_sessions(method, button); // //// Neoffice
 			// The buyer may have picked another method meanwhile: its button is not this one's to change.
 			if (method === this.payment_method) {
 				this.provider_button_loading = false;
@@ -1878,17 +1895,63 @@ function checkout(config, wholesale = {}) {
 			}
 		},
 
-		// The next click then goes by PayPal's own page.
+		// //// Neoffice — a buyer without a PayPal account must read "or card" before choosing, and only PayPal knows if
+		// //// it takes one here.
+		offer_provider_cards() {
+			for (const { id } of this.payment_methods) {
+				const button =
+					this.$refs.payment_frame && this.config.provider_buttons?.[id];
+				if (button?.card && !provider_offers.has(id)) {
+					provider_offers.add(id);
+					this.load_provider_sessions(id, button);
+				}
+			}
+		},
+
+		// One load at a time for a method, whoever asks for it. A blocked script, a slow line: our own button stays, and
+		// PayPal's own page takes the payment.
+		load_provider_sessions(method, button) {
+			if (provider_sessions.has(method)) {
+				return Promise.resolve();
+			}
+			if (!provider_loads.has(method)) {
+				const load = Promise.race([
+					this.open_provider_sessions(method, button),
+					new Promise((_resolve, reject) =>
+						setTimeout(() => reject(new Error('too slow')), PROVIDER_WAIT),
+					),
+				])
+					.then((sessions) => {
+						provider_sessions.set(method, sessions);
+						if (sessions.card) {
+							this.provider_cards = [...this.provider_cards, method];
+						}
+					})
+					.catch(() => {})
+					.finally(() => provider_loads.delete(method));
+				provider_loads.set(method, load);
+			}
+			return provider_loads.get(method);
+		},
+
+		// //// Neoffice — the next click then goes by PayPal's own page.
 		drop_provider_button(method) {
 			provider_sessions.delete(method);
+			this.provider_cards = this.provider_cards.filter((id) => id !== method);
 			this.provider_button_ready = provider_sessions.has(this.payment_method);
 		},
 
-		async open_provider_session(method, { client_id, script_url, locale }) {
+		// //// Neoffice — `card` is the server's word that the shop may take a card through PayPal.
+		async open_provider_sessions(
+			method,
+			{ client_id, script_url, locale, card },
+		) {
 			await load_payment_script(script_url);
 			const sdk = await globalThis.paypal.createInstance({
 				clientId: client_id,
-				components: ['paypal-payments'],
+				components: card // //// Neoffice
+					? ['paypal-payments', 'paypal-guest-payments']
+					: ['paypal-payments'],
 				pageType: 'checkout',
 				locale,
 			});
@@ -1898,7 +1961,8 @@ function checkout(config, wholesale = {}) {
 			if (!offered.isEligible('paypal')) {
 				throw new Error('not eligible');
 			}
-			return sdk.createPayPalOneTimePaymentSession({
+			// //// Neoffice — a set for each of the two buttons.
+			const callbacks = (by_card) => ({
 				// The confirmation page takes the money, as it does for a buyer who comes back from PayPal's own page.
 				onApprove: ({ orderId }) => {
 					provider_approved = true;
@@ -1911,9 +1975,11 @@ function checkout(config, wholesale = {}) {
 				},
 				// Its window may end after the buyer chose another method: the page is then busy with that one.
 				onCancel: () => {
+					if (by_card) this.leave_provider_card(); // //// Neoffice
 					if (method === this.payment_method) this.leave_provider_button();
 				},
 				onError: () => {
+					if (by_card) this.leave_provider_card(true); // //// Neoffice
 					this.drop_provider_button(method);
 					if (method === this.payment_method) {
 						this.leave_provider_button();
@@ -1923,15 +1989,28 @@ function checkout(config, wholesale = {}) {
 					}
 				},
 			});
+			// //// Neoffice — without the card form, the button of PayPal's accounts stays.
+			const account = sdk.createPayPalOneTimePaymentSession(callbacks(false));
+			let card_form = null;
+			if (card && offered.isEligible('card')) {
+				try {
+					card_form = await sdk.createPayPalGuestOneTimePaymentSession({
+						...callbacks(true),
+						onComplete() {}, // the SDK asks for one
+					});
+				} catch {}
+			}
+			return { account, card: card_form };
 		},
 
-		async pay_with_provider_button(session) {
+		async pay_with_provider_button(session, by_card) { // //// Neoffice
 			const method = this.payment_method;
 			this.step = 'payment';
 			provider_refusal = null;
 			provider_approved = false;
 			let payment = null;
 			let window_open = false;
+			let shown = null; // //// Neoffice — the checkout the order was opened for
 			await save_change_and_leave(
 				this,
 				async () => {
@@ -1939,9 +2018,14 @@ function checkout(config, wholesale = {}) {
 					const order = this.queue(async () => {
 						try {
 							await this.save_po_number();
-							payment = await commera.checkout.start_payment(
-								this.payment_input(),
-							);
+							// //// Neoffice — named here: by now the buyer may have picked another method, or PayPal's button
+							// //// may be gone.
+							payment = await commera.checkout.start_payment({
+								...this.payment_input(),
+								payment_method: method,
+								draws_payment_form: true,
+							});
+							shown = this.state;
 							const orderId = payment.embed.order_id;
 							provider_payments.set(orderId, payment);
 							return { orderId };
@@ -1952,20 +2036,34 @@ function checkout(config, wholesale = {}) {
 					});
 					try {
 						// Settles once PayPal's window shows the order; the callbacks above say how it ends.
-						await session.start({ presentationMode: 'auto' }, order);
+						const options = { presentationMode: 'auto' };
+						// //// Neoffice — the card form is drawn beside its button, which the SDK does not find behind a form.
+						if (by_card) options.targetElement = this.$refs.provider_card;
+						await session.start(options, order);
 						window_open = true;
 					} catch {
 						await order; // Our own server refused, and says why.
 						// Or PayPal's window did not open: its own page takes the same order.
 						this.drop_provider_button(method);
+						// //// Neoffice — that page opens on the login of an account: for a card, the next click asks for the one
+						// //// with a card form.
+						if (by_card) {
+							throw new Error(this.$refs.payment_frame.dataset.unreadable);
+						}
 						globalThis.location.assign(payment.redirect_url);
 					}
 				},
 				'pay',
 			);
 			// PayPal covers the page while its window is open, so ours need not stay locked: a window closed before its
-			// order came is never told to us.
+			// order came is never told to us. //// Neoffice — its card form is drawn in place of the other methods.
 			if (window_open && !provider_approved) {
+				if (by_card) {
+					open_card = session;
+					this.payment_form = { provider: 'paypal', mode: 'card' };
+					// The checkout changed while the form was being drawn: it would charge the old total.
+					if (this.state !== shown) this.close_payment_form();
+				}
 				this.leave_provider_button();
 			}
 			if (provider_refusal?.exc_type === 'CheckoutPriceChangedError') {
@@ -1977,6 +2075,12 @@ function checkout(config, wholesale = {}) {
 		leave_provider_button() {
 			this.busy = false;
 			leaving_states.delete(this);
+		},
+
+		// //// Neoffice — the buyer closed PayPal's card form, or it failed and may still be there: the methods come back.
+		leave_provider_card(failed = false) {
+			if (!failed) open_card = null;
+			if (this.payment_form?.mode === 'card') this.close_payment_form();
 		},
 
 		// //// Neoffice — the gateway's own form, drawn in the page.
@@ -2071,6 +2175,10 @@ function checkout(config, wholesale = {}) {
 		},
 
 		close_payment_form() {
+			// //// Neoffice — PayPal's card form: closed from here, the SDK leaves its button greyed (tried on 22.12.2026).
+			open_card?.cancel();
+			open_card = null;
+			this.$refs.provider_card?.removeAttribute('disabled');
 			this.stripe_form?.destroy();
 			this.stripe_form = null;
 			this.wallee_handler = null;

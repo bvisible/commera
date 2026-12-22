@@ -227,7 +227,8 @@ def open_checkout(
 			"ref_doctype": quotation.doctype,
 			"ref_docname": quotation.name,
 			"customer_ref": quotation.party_name,
-			"customer_address": quotation.customer_address,
+			# //// Neoffice — was the cart's, whoever's it is
+			"customer_address": get_gateway_address(quotation),
 			**customer,
 		}
 	).insert(ignore_permissions=True)
@@ -325,12 +326,21 @@ def get_checkout_payment_methods(quotation, strict: bool = False) -> list[str]:
 	return filter_payment_methods(quotation, payment_methods, strict)
 
 
+# //// Neoffice — a guest who collects types no address: ERPNext then fills the cart with the one of an earlier
+# buyer with the same e-mail, which is not theirs to send to a payment provider.
+def get_gateway_address(quotation) -> str | None:
+	if quotation.custom_guest_cart_key and quotation.custom_is_store_pickup:
+		return None
+	return quotation.customer_address
+
+
 def get_gateway_customer(quotation) -> dict:
 	if quotation.custom_guest_cart_key:
 		# The cart's contact may be an account the guest does not own, so only what they typed is sent.
 		return {
 			"customer_email": get_gateway_email(quotation.contact_email),
-			"customer_phone": frappe.db.get_value("Address", quotation.customer_address, "phone"),
+			# //// Neoffice — see get_gateway_address
+			"customer_phone": frappe.db.get_value("Address", get_gateway_address(quotation), "phone"),
 		}
 
 	customer_contact = (

@@ -30290,3 +30290,7 @@ msgstr "Questa lingua non esiste: {0}"
 #: dashboard/src/pages/NoPages.vue
 msgid "Choose a plugin in the menu"
 msgstr "Selezioni un plugin dal menu"
+
+#: commera/themes/commera_standard/pages/cart/checkout.html
+msgid "or card"
+msgstr "o carta"

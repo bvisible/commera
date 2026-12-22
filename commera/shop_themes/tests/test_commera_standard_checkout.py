@@ -52,6 +52,7 @@ class IntegrationTestCommeraStandardCheckout(IntegrationTestCase):
 			):
 				_status, html = self.render("pages/cart/checkout.html", "/en/cart/checkout")
 				self.assertEqual("<paypal-button" in html, bool(buttons))
+				self.assertEqual("<paypal-basic-card-button" in html, bool(buttons))  # //// Neoffice
 				self.assertEqual("public-id" in html, bool(buttons))
 
 	def test_a_signed_in_shopper_back_from_the_checkout_handoff_goes_on_to_checkout(self):

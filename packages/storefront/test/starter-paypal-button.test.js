@@ -14,6 +14,11 @@ const UNREADABLE = 'The payment form could not be loaded.';
 
 function make_checkout({
 	eligible = true,
+	card = false,
+	card_eligible = true,
+	card_fails = false,
+	card_form = true,
+	while_drawn = () => {},
 	script = 'loads',
 	has_button = true,
 	has_frame = true,
@@ -71,7 +76,10 @@ function make_checkout({
 						return {
 							findEligibleMethods: async (query) => {
 								seen.query = query;
-								return { isEligible: () => eligible };
+								return {
+									isEligible: (key) =>
+										key === 'card' ? card_eligible : eligible,
+								};
 							},
 							createPayPalOneTimePaymentSession(callbacks) {
 								seen.callbacks = callbacks;
@@ -83,6 +91,24 @@ function make_checkout({
 										seen.order = await order;
 										if (approves_at_once) callbacks.onApprove(seen.order);
 									},
+								};
+							},
+							createPayPalGuestOneTimePaymentSession(callbacks) {
+								if (!card_form) throw new Error('no card session');
+								seen.card_callbacks = callbacks;
+								return {
+									async start(options, order) {
+										// PayPal's own refusal, when the click reached start() through a submitted form.
+										if (options.targetElement !== form.$refs.provider_card) {
+											throw new Error('targetElement must be its button');
+										}
+										seen.calls.push('card form');
+										seen.started.push(options);
+										if (card_fails) throw new Error('no form');
+										seen.order = await order;
+										while_drawn(form);
+									},
+									cancel: () => seen.calls.push('card cancelled'),
 								};
 							},
 						};
@@ -110,12 +136,22 @@ function make_checkout({
 						client_id: 'public-id',
 						script_url: SDK_ADDRESS,
 						locale: 'fr-CH',
+						card,
 					},
 				}
 			: {},
 	});
 	form.$refs = has_frame
-		? { payment_frame: { dataset: { unreadable: UNREADABLE } } }
+		? {
+				payment_frame: {
+					dataset: { unreadable: UNREADABLE },
+					style: {},
+					replaceChildren() {},
+				},
+				provider_card: {
+					removeAttribute: (name) => seen.calls.push(`card button ${name} off`),
+				},
+			}
 		: {};
 	form.$store = { cart: { cart: { total: 20 }, has_unavailable: false } };
 	form.state = {
@@ -410,4 +446,208 @@ test("a page without the button sends the buyer to PayPal's own page", async () 
 
 	assert.equal(seen.calls.at(-1), 'go https://paypal.test/page');
 	assert.deepEqual(seen.scripts, []);
+});
+
+async function open_card_form(form) {
+	await choose_paypal(form);
+	form.provider_choice = 'card';
+	await form.pay();
+}
+
+test('a card without a PayPal account is offered where the shop has no other card line and PayPal takes it', async () => {
+	for (const [options, shown] of [
+		[{ card: true }, true],
+		[{ card: false }, false],
+		[{ card: true, card_eligible: false }, false],
+	]) {
+		const { form, seen } = make_checkout(options);
+		await choose_paypal(form);
+
+		assert.equal(form.shows_provider_button, true);
+		assert.equal(form.shows_provider_card, shown);
+		assert.equal(
+			seen.instances[0].components.includes('paypal-guest-payments'),
+			options.card,
+		);
+	}
+});
+
+test('the buyer reads that a card is taken before choosing PayPal, and its SDK is loaded once', async () => {
+	const { form, seen } = make_checkout({ card: true });
+	assert.equal(form.provider_cards.length, 0);
+
+	form.show_payment_methods([{ id: 'PayPal' }, { id: 'TWINT' }]);
+	form.show_payment_methods([{ id: 'PayPal' }, { id: 'TWINT' }]);
+	await choose_paypal(form);
+
+	assert.equal(form.provider_cards.join(), 'PayPal');
+	assert.equal(form.shows_provider_card, true);
+	assert.equal(seen.instances.length, 1);
+});
+
+test('nothing of PayPal is loaded before it is chosen when the shop sells cards elsewhere', async () => {
+	const { form, seen } = make_checkout();
+
+	form.show_payment_methods([{ id: 'PayPal' }, { id: 'Stripe' }]);
+
+	assert.deepEqual(seen.scripts, []);
+});
+
+test('the card form takes the place of the other methods, for the order our server opened', async () => {
+	const { form, seen } = make_checkout({ card: true });
+	await open_card_form(form);
+
+	assert.deepEqual(seen.calls, ['card form', 'start_payment']);
+	assert.equal(seen.order.orderId, 'ORDER-1');
+	assert.equal(seen.asked[0].draws_payment_form, true);
+	assert.equal(form.payment_form.mode, 'card');
+	assert.equal(form.shows_provider_button, false);
+	assert.equal(form.busy, false);
+
+	seen.card_callbacks.onApprove({ orderId: 'ORDER-1' });
+
+	assert.equal(
+		seen.calls.at(-1),
+		'go /account/orders/confirmation?reference_id=GPR-1',
+	);
+	assert.equal(form.busy, 'pay');
+});
+
+test('a double click on the card button opens one form and one order', async () => {
+	const { form, seen } = make_checkout({ card: true });
+	await choose_paypal(form);
+	form.provider_choice = 'card';
+
+	await Promise.all([form.pay(), form.pay()]);
+
+	assert.equal(seen.started.length, 1);
+	assert.equal(seen.asked.length, 1);
+});
+
+test('a card form closed by us or by its own cross gives the methods back', async () => {
+	const { form, seen } = make_checkout({ card: true });
+	await open_card_form(form);
+
+	form.close_payment_form();
+
+	assert.deepEqual(seen.calls.slice(-2), [
+		'card cancelled',
+		'card button disabled off',
+	]);
+	assert.equal(form.payment_form, null);
+	assert.equal(form.shows_provider_card, true);
+
+	await form.pay();
+	assert.equal(form.payment_form.mode, 'card');
+	const cancelled = () =>
+		seen.calls.filter((call) => call === 'card cancelled').length;
+	assert.equal(cancelled(), 1);
+	seen.card_callbacks.onCancel({ orderId: 'ORDER-2' });
+	assert.equal(form.payment_form, null);
+	assert.equal(form.shows_provider_card, true);
+	assert.equal(cancelled(), 1);
+});
+
+test('a card form that does not open says so, and the next click asks for the page with a card form', async () => {
+	const { form, seen } = make_checkout({ card: true, card_fails: true });
+	await open_card_form(form);
+
+	assert.equal(form.error, UNREADABLE);
+	assert.equal(form.busy, false);
+	assert.equal(form.payment_form, null);
+	assert.ok(!seen.calls.some((call) => call.startsWith('go')));
+	assert.equal(form.shows_provider_button, false);
+
+	await form.pay();
+	assert.equal(seen.asked[1].draws_payment_form, false);
+	assert.equal(seen.calls.at(-1), 'go https://paypal.test/page');
+});
+
+test("without PayPal's button the server is asked for PayPal's own page", async () => {
+	const { form, seen } = make_checkout({ card: true, script: 'blocked' });
+	await choose_paypal(form);
+
+	await form.pay();
+
+	assert.equal(seen.asked[0].draws_payment_form, false);
+	assert.equal(form.provider_cards.length, 0);
+});
+
+test("the PayPal button keeps opening PayPal's window beside the card button", async () => {
+	const { form, seen } = make_checkout({ card: true });
+	await open_card_form(form);
+	form.close_payment_form();
+	form.provider_choice = 'account';
+
+	await form.pay();
+
+	assert.equal(seen.calls.at(-2), 'window');
+	assert.equal(form.payment_form, null);
+});
+
+test("Enter in a field left on the page opens no second order beside a gateway's form", async () => {
+	const { form, seen } = make_checkout({ card: true });
+	await open_card_form(form);
+
+	await form.pay();
+	form.payment_form = { provider: 'stripe' };
+	await form.pay();
+
+	assert.equal(seen.asked.length, 1);
+});
+
+test('a cart that changed while the card form was being drawn closes it', async () => {
+	const { form, seen } = make_checkout({
+		card: true,
+		while_drawn: (page) => {
+			page.state = { ...page.state, summary: { total: 10 } };
+		},
+	});
+	await open_card_form(form);
+
+	assert.equal(form.payment_form, null);
+	assert.ok(seen.calls.includes('card cancelled'));
+	assert.equal(form.shows_provider_card, true);
+});
+
+test('an order asked after PayPal failed, or under another method, is still the one PayPal can show', async () => {
+	const { form, seen } = make_checkout();
+	await choose_paypal(form);
+	let go_on;
+	form.queue(
+		() =>
+			new Promise((resolve) => {
+				go_on = resolve;
+			}),
+	);
+	const paying = form.pay();
+	await new Promise(setImmediate);
+	seen.callbacks.onError(new Error('PayPal internals'));
+	form.payment_method = 'Stripe';
+	go_on();
+	await paying;
+
+	assert.equal(seen.asked[0].payment_method, 'PayPal');
+	assert.equal(seen.asked[0].draws_payment_form, true);
+});
+
+test('a card form PayPal cannot make leaves the button of its accounts', async () => {
+	const { form } = make_checkout({ card: true, card_form: false });
+	await choose_paypal(form);
+
+	assert.equal(form.shows_provider_button, true);
+	assert.equal(form.shows_provider_card, false);
+});
+
+test("the window of PayPal's accounts, closed late, leaves the card form alone", async () => {
+	const { form, seen } = make_checkout({ card: true });
+	await open_card_form(form);
+
+	seen.callbacks.onCancel({ orderId: 'ORDER-0' });
+	assert.equal(form.payment_form.mode, 'card');
+
+	seen.card_callbacks.onError(new Error('PayPal internals'));
+	assert.equal(form.payment_form, null);
+	assert.equal(form.error, UNREADABLE);
+	assert.ok(seen.calls.includes('card cancelled'));
 });

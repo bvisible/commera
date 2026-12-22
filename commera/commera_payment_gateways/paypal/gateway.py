@@ -6,6 +6,7 @@ import json
 from uuid import uuid4
 
 import frappe
+import phonenumbers
 from bwh_payments_core.connectors import GatewayUnavailableError
 from bwh_payments_core.contract import PaymentGatewayBase
 from bwh_payments_core.currency import validate_transaction_currency
@@ -13,6 +14,7 @@ from bwh_payments_core.models import CheckoutSession, PaymentResult, RefundResul
 from frappe import _
 from frappe.utils.data import cstr, flt
 
+from commera.commera_payment_gateways.connectors import get_connector_doctypes
 from commera.commera_payment_gateways.paypal.client import BasePayPalClient, LivePayPalClient, PayPalRefused
 from commera.commera_payment_gateways.paypal.stub import StubPayPalClient
 
@@ -25,6 +27,14 @@ SDK_SCRIPTS = {
 }
 # A locale the SDK does not know stops it, the browser's own included: these it takes (tried on 22.12.2026).
 SDK_LOCALES = {"de": "de-CH", "en": "en-CH", "fr": "fr-CH", "it": "it-IT"}
+# The other lines that may take a card: with one of them on, a second "card" button would only puzzle the buyer.
+CARD_CONNECTORS = (
+	"Payrexx Gateway Settings",
+	"Razorpay Gateway Settings",
+	"Stripe Gateway Settings",
+	"Telr Gateway Settings",
+	"Wallee Gateway Settings",
+)
 # PayPal's list, and the three it takes in whole amounts only.
 CURRENCIES = (
 	"AUD BRL CAD CHF CNY CZK DKK EUR GBP HKD HUF ILS JPY MXN MYR NOK NZD PHP PLN SEK SGD THB TWD USD"
@@ -115,7 +125,9 @@ class PayPalGateway(PaymentGatewayBase):
 			"provider": "paypal",
 			"client_id": self.client_id,
 			"script_url": SDK_SCRIPTS["Live" if self.mode == "Live" else "Test"],
-			"locale": SDK_LOCALES.get(cstr(frappe.local.lang).split("-")[0], SDK_LOCALES["en"]),
+			"locale": get_locale(),
+			# A buyer without a PayPal account pays by card in the page, if PayPal allows it for this shop.
+			"card": not is_card_sold_elsewhere(),
 		}
 
 	def get_embedded_form(self, order_ref: str) -> dict:
@@ -141,35 +153,28 @@ class PayPalGateway(PaymentGatewayBase):
 		validate_transaction_currency(currency)
 		success_url = return_url or self.build_success_url(reference)
 		cancel_url = return_url or self.failure_url
-		wallet = {
-			"experience_context": {
-				"user_action": "PAY_NOW",
-				# The delivery address is already on the order: PayPal does not ask for one.
-				"shipping_preference": "NO_SHIPPING",
-				"return_url": success_url,
-				"cancel_url": cancel_url,
-			}
+		# PayPal's button is for its accounts, so its window opens on the login. A buyer sent to PayPal's page has no
+		# card button beside it: that page then shows the card form, with the login above. Never the sign-up.
+		drawn = frappe.flags.commera_draws_payment_form
+		context = {
+			"user_action": "PAY_NOW",
+			"landing_page": "LOGIN" if drawn or is_card_sold_elsewhere() else "GUEST_CHECKOUT",
+			"locale": get_locale(),
+			# The delivery address is already on the order: PayPal does not ask for one.
+			"shipping_preference": "NO_SHIPPING",
+			"return_url": success_url,
+			"cancel_url": cancel_url,
 		}
-		if email := (customer or {}).get("email"):
-			wallet["email_address"] = email
 		shop = frappe.db.get_single_value(
 			"Website Settings", "app_name"
 		) or frappe.defaults.get_global_default("company")
-		order = self.get_client().create_order(
-			{
-				"intent": "CAPTURE",
-				"purchase_units": [
-					{
-						"reference_id": reference or "order",
-						"custom_id": reference or "order",
-						"description": _("Order at {0}").format(shop)[:127],
-						"amount": {"currency_code": currency, "value": format_amount(amount, currency)},
-					}
-				],
-				"payment_source": {"paypal": wallet},
-			},
-			request_id=f"create-{uuid4().hex}",
-		)
+		unit = {
+			"reference_id": reference or "order",
+			"custom_id": reference or "order",
+			"description": _("Order at {0}").format(shop)[:127],
+			"amount": {"currency_code": currency, "value": format_amount(amount, currency)},
+		}
+		order = open_order(self.get_client(), unit, context, read_buyer(customer or {}))
 		return CheckoutSession(
 			session_id=order["id"],
 			redirect_url=read_link(order, "payer-action") or read_link(order, "approve"),
@@ -286,6 +291,73 @@ def add_missing_events(client: BasePayPalClient, webhook: dict):
 	events = {event.get("name") for event in webhook.get("event_types") or []}
 	if "*" not in events and not events.issuperset(WEBHOOK_EVENTS):
 		client.set_webhook_events(webhook["id"], sorted(events.union(WEBHOOK_EVENTS)))
+
+
+def open_order(client: BasePayPalClient, unit: dict, context: dict, buyer: dict) -> dict:
+	def ask(wallet: dict) -> dict:
+		return client.create_order(
+			{"intent": "CAPTURE", "purchase_units": [unit], "payment_source": {"paypal": wallet}},
+			request_id=f"create-{uuid4().hex}",
+		)
+
+	try:
+		return ask({"experience_context": context, **buyer})
+	except PayPalRefused as error:
+		if not buyer or error.status_code not in (400, 422):
+			raise
+		# A mail or a postcode PayPal cannot read must not cost the sale: it asks the buyer itself.
+		return ask({"experience_context": context})
+
+
+def read_buyer(customer: dict) -> dict:
+	"""What the order knows of its buyer. With all of it PayPal's card form asks for the card alone.
+
+	The canton is not sent: one PayPal does not place makes the form ask for the whole address again.
+	"""
+	name, address = customer.get("name") or {}, customer.get("address") or {}
+	country = address.get("country") and frappe.get_cached_value("Country", address["country"], "code")
+	buyer = {"email_address": customer.get("email")}
+	if name.get("forenames") and name.get("surname"):
+		buyer["name"] = {"given_name": name["forenames"], "surname": name["surname"]}
+	if country:
+		lines = {
+			"address_line_1": address.get("line1"),
+			"admin_area_2": address.get("city"),
+			"postal_code": address.get("pincode"),
+			"country_code": country.upper(),
+		}
+		buyer["address"] = {key: value for key, value in lines.items() if value}
+	if number := read_phone(customer.get("phone"), country):
+		buyer["phone"] = {"phone_number": {"national_number": number}}
+	return {key: value for key, value in buyer.items() if value}
+
+
+def read_phone(phone: str | None, country: str | None) -> str | None:
+	"""Its digits with the country's in front, as PayPal takes them. None for what is no number."""
+	try:
+		number = phonenumbers.parse(phone or "", (country or "").upper() or None)
+	except phonenumbers.NumberParseException:
+		return None
+	if not phonenumbers.is_valid_number(number):
+		return None
+	return phonenumbers.format_number(number, phonenumbers.PhoneNumberFormat.E164).lstrip("+")
+
+
+def get_locale() -> str:
+	return SDK_LOCALES.get(cstr(frappe.local.lang).split("-")[0], SDK_LOCALES["en"])
+
+
+def is_card_sold_elsewhere() -> bool:
+	"""Another line of the shop takes cards. One that knows its account (Payrexx) says so itself."""
+	# A line left on whose connector is not registered is not offered (connectors.py), so it takes nothing.
+	sold = [name for name in CARD_CONNECTORS if name in get_connector_doctypes()]
+	lines = frappe.get_all(
+		"Payment Gateway Profile",
+		{"gateway_settings": ("in", sold), "enabled": 1},
+		pluck="gateway_settings",
+	)
+	connectors = [frappe.get_cached_doc(line) for line in lines]
+	return any(not hasattr(line, "takes_cards") or line.takes_cards() for line in connectors)
 
 
 def is_paypal_line_on() -> bool:

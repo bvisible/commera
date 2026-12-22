@@ -195,6 +195,11 @@ class PayrexxGateway(IntentGateway):
 			return None
 		return [method for method in methods if method != "paypal"] or None
 
+	def takes_cards(self) -> bool:
+		"""Many accounts are for TWINT alone. One whose list cannot be read is taken as selling cards."""
+		methods = self.account_methods() if has_payments() else []
+		return not methods or bool({"visa", "mastercard"}.intersection(methods))
+
 	def account_methods(self) -> list[str]:
 		"""What the site's Payrexx page offers: the channel's own choice, else what the account answered."""
 		from payments.setup.provider_setup import read_state

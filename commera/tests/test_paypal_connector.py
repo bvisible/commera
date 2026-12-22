@@ -14,6 +14,7 @@ from frappe.utils import get_url
 from frappe.utils.data import flt
 
 from commera.api.admin.payments import get_payment_registry, save_payment_integration
+from commera.checkout.payments import get_gateway_address, get_gateway_customer
 from commera.commera_payment_gateways.connectors import (
 	clear_available_payment_modes,
 	get_connector_doctypes,
@@ -21,7 +22,11 @@ from commera.commera_payment_gateways.connectors import (
 from commera.commera_payment_gateways.paypal.client import LivePayPalClient, PayPalRefused
 from commera.commera_payment_gateways.paypal.gateway import SETTINGS_DOCTYPE, WEBHOOK_EVENTS, format_amount
 from commera.commera_payment_gateways.paypal.stub import WRONG_SECRET, StubPayPalClient
-from commera.commera_swiss_payments.actions import get_payment_action, get_provider_buttons
+from commera.commera_swiss_payments.actions import (
+	get_payment_action,
+	get_provider_buttons,
+	page_draws_forms,
+)
 
 LINE = "PayPal"
 WEBHOOK_ID = "WH-COMMERA-TEST"
@@ -393,7 +398,7 @@ class TestPayPalButton(PayPalCase):
 	def test_the_page_gets_what_the_button_needs_and_never_the_secret(self):
 		button = self.button()
 
-		self.assertEqual(set(button), {"provider", "client_id", "script_url", "locale"})
+		self.assertEqual(set(button), {"provider", "client_id", "script_url", "locale", "card"})
 		self.assertEqual(button["client_id"], "paypal-test-client")
 		self.assertTrue(button["script_url"].startswith("https://www.sandbox.paypal.com/"))
 		self.assertNotIn("paypal-test-secret", json.dumps(get_provider_buttons()))
@@ -437,6 +442,164 @@ class TestPayPalButton(PayPalCase):
 
 		self.assertEqual((drawn["action"], drawn["embed"]["order_id"]), ("embed", request.order_ref))
 		self.assertEqual((sent["action"], sent.get("embed")), ("redirect", None))
+
+
+class TestPayPalWithoutAnAccount(PayPalCase):
+	"""Nobody is pushed to open a PayPal account: a card is enough, and PayPal's own page never opens on a sign-up."""
+
+	def setUp(self):
+		super().setUp()
+		frappe.db.set_value("Payment Gateway Profile", {"name": ("!=", LINE)}, "enabled", 0)
+
+	def turn_on(self, settings: str):
+		profile = frappe.db.get_value("Payment Gateway Profile", {"gateway_settings": settings})
+		if not profile:
+			profile = settings.replace(" Gateway Settings", "")
+			frappe.get_doc(
+				{"doctype": "Payment Gateway Profile", "name": profile, "gateway_settings": settings}
+			).insert(ignore_permissions=True)
+		frappe.db.set_value("Payment Gateway Profile", profile, "enabled", 1)
+
+	def takes_a_card(self) -> bool:
+		clear_available_payment_modes()
+		return get_provider_buttons()[LINE]["card"]
+
+	def make_buyer(self, **address) -> dict:
+		doc = frappe.get_doc(
+			{
+				"doctype": "Address",
+				"address_title": "ZZ PayPal buyer",
+				"address_type": "Billing",
+				"address_line1": "Rue du Test 1",
+				"city": "Lausanne",
+				"pincode": "1003",
+				"country": "Switzerland",
+				**address,
+			}
+		).insert(ignore_permissions=True)
+		return {
+			"customer_email": "buyer@example.ch",
+			"customer_forenames": "Nina",
+			"customer_surname": "Essai",
+			"customer_phone": "079 123 45 67",
+			"customer_address": doc.name,
+		}
+
+	def open_for(self, buyer: dict, draws: bool = True) -> dict:
+		with page_draws_forms(draws):
+			self.request = frappe.get_doc(
+				{
+					"doctype": "Gateway Payment Request",
+					"gateway": LINE,
+					"amount": 100,
+					"currency_code": "CHF",
+					"ref_doctype": "ToDo",
+					"ref_docname": self.reference.name,
+					**buyer,
+				}
+			).insert(ignore_permissions=True)
+		return StubPayPalClient.created[-1][0]["payment_source"]["paypal"]
+
+	def test_the_card_button_is_for_a_shop_without_another_card_line(self):
+		self.assertTrue(self.takes_a_card())
+
+		self.turn_on("Twint Gateway Settings")
+		self.assertTrue(self.takes_a_card())
+
+		# Left on by an older shop, with no connector to charge it: it takes nothing.
+		self.turn_on("Razorpay Gateway Settings")
+		self.assertTrue(self.takes_a_card())
+
+		self.turn_on("Stripe Gateway Settings")
+		self.assertFalse(self.takes_a_card())
+
+	def test_a_payrexx_account_for_twint_alone_leaves_the_card_to_paypal(self):
+		self.turn_on("Payrexx Gateway Settings")
+		payrexx = type(frappe.get_single("Payrexx Gateway Settings"))
+		for methods, card in ((["twint"], True), (["twint", "visa"], False), ([], False)):
+			with (
+				self.subTest(methods=methods),
+				patch("commera.commera_swiss_payments.gateway.has_payments", return_value=True),
+				patch.object(payrexx, "account_methods", return_value=methods),
+			):
+				self.assertEqual(self.takes_a_card(), card)
+
+	def test_paypals_window_opens_on_the_login_and_its_page_on_a_card_form(self):
+		buyer = self.make_buyer()
+
+		self.assertEqual(self.open_for(buyer)["experience_context"]["landing_page"], "LOGIN")
+		self.assertEqual(
+			self.open_for(buyer, draws=False)["experience_context"]["landing_page"], "GUEST_CHECKOUT"
+		)
+
+		self.turn_on("Stripe Gateway Settings")
+		self.assertEqual(self.open_for(buyer, draws=False)["experience_context"]["landing_page"], "LOGIN")
+
+	def test_paypals_page_speaks_the_language_of_the_shop(self):
+		self.addCleanup(setattr, frappe.local, "lang", frappe.local.lang)
+		frappe.local.lang = "fr"
+
+		self.assertEqual(self.open_for({})["experience_context"]["locale"], "fr-CH")
+
+	def test_the_form_asks_for_the_card_alone_when_the_order_knows_its_buyer(self):
+		wallet = self.open_for(self.make_buyer(state="Vaud"))
+
+		del wallet["experience_context"]
+		# No canton: one PayPal does not place makes its form ask for the address again (sandbox, 22.12.2026).
+		self.assertEqual(
+			wallet,
+			{
+				"email_address": "buyer@example.ch",
+				"name": {"given_name": "Nina", "surname": "Essai"},
+				"phone": {"phone_number": {"national_number": "41791234567"}},
+				"address": {
+					"address_line_1": "Rue du Test 1",
+					"admin_area_2": "Lausanne",
+					"postal_code": "1003",
+					"country_code": "CH",
+				},
+			},
+		)
+
+	def test_what_the_order_does_not_know_is_left_to_paypals_form(self):
+		wallet = self.open_for({"customer_email": "guest@example.ch", "customer_phone": "12"})
+
+		self.assertEqual(set(wallet), {"experience_context", "email_address"})
+
+	def test_a_detail_paypal_cannot_read_does_not_cost_the_sale(self):
+		StubPayPalClient.refuses_buyer = True
+
+		wallet = self.open_for(self.make_buyer())
+
+		self.assertEqual(set(wallet), {"experience_context"})
+		first, second = StubPayPalClient.created
+		self.assertEqual(first[0]["purchase_units"], second[0]["purchase_units"])
+		self.assertNotEqual(first[1], second[1])
+
+	def test_a_refusal_that_is_not_about_the_buyer_is_not_asked_twice(self):
+		buyer = self.make_buyer()
+		refused = PayPalRefused("Not permitted", issue="NOT_AUTHORIZED", status_code=403)
+		with patch.object(StubPayPalClient, "create_order", side_effect=refused) as asked:
+			with self.assertRaises(PayPalRefused):
+				self.open_for(buyer)
+
+		self.assertEqual(asked.call_count, 1)
+
+	def test_a_guest_who_collects_sends_no_address_of_an_earlier_buyer(self):
+		cart = frappe._dict(
+			custom_guest_cart_key="key",
+			custom_is_store_pickup=1,
+			contact_email="buyer@example.ch",
+			# What ERPNext puts on the cart: the address of the customer this e-mail once made.
+			customer_address=self.make_buyer(phone="079 123 45 67")["customer_address"],
+		)
+
+		self.assertIsNone(get_gateway_address(cart))
+		self.assertFalse(get_gateway_customer(cart)["customer_phone"])
+
+		cart.custom_is_store_pickup = 0
+		self.assertEqual(get_gateway_address(cart), cart.customer_address)
+		self.assertEqual(get_gateway_customer(cart)["customer_phone"], "079 123 45 67")
 
 
 class TestPayPalWebhookCalls(IntegrationTestCase):

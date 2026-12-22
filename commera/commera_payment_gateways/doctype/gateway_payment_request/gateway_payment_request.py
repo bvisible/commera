@@ -9,6 +9,7 @@ from frappe.model.document import Document
 from frappe.utils import flt
 
 from commera.core import latest_committed_reads
+from commera.localization.street import get_street_line  # //// Neoffice — see get_customer_details
 
 RETURN_ENDPOINT = "/api/method/commera.commera_payment_gateways.api.return_from_gateway"
 
@@ -78,6 +79,15 @@ class GatewayPaymentRequest(Document, GatewayPaymentRequestMixin):
 				if order_rate:
 					amount = amount * flt(exchange_rate or 1) / flt(order_rate)
 		return super().refund(amount, payment_entry=payment_entry)
+
+	# //// Neoffice — the vendored engine leaves out the postcode, which PayPal's card form then asks for again, and the
+	# //// house number where the site keeps it apart from the street (erpnextswiss).
+	def get_customer_details(self) -> dict:
+		details = super().get_customer_details()
+		if details["address"]:
+			address = frappe.get_cached_doc("Address", self.customer_address)
+			details["address"] |= {"line1": get_street_line(address), "pincode": address.pincode}
+		return details
 
 	def lock_row(self):
 		with latest_committed_reads():

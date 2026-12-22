@@ -29913,3 +29913,7 @@ msgstr "Livraison"
 #: dashboard/src/pages/NoPages.vue
 msgid "Choose a plugin in the menu"
 msgstr "Choisissez une extension dans le menu"
+
+#: commera/themes/commera_standard/pages/cart/checkout.html
+msgid "or card"
+msgstr "ou carte"

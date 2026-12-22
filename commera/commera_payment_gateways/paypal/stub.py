@@ -21,6 +21,8 @@ class StubPayPalClient(BasePayPalClient):
 	captures: ClassVar[list[tuple[str, str]]] = []
 	refunded: ClassVar[list[tuple[str, dict, str]]] = []
 	refused_capture: ClassVar[str | None] = None
+	# PayPal reads none of the buyer's details, as for a mail or a postcode it does not understand.
+	refuses_buyer: ClassVar[bool] = False
 	next_capture_status: ClassVar[str] = "COMPLETED"
 	next_refund_status: ClassVar[str] = "COMPLETED"
 	webhooks: ClassVar[list[dict]] = []
@@ -42,6 +44,7 @@ class StubPayPalClient(BasePayPalClient):
 		cls.captures = []
 		cls.refunded = []
 		cls.refused_capture = None
+		cls.refuses_buyer = False
 		cls.next_capture_status = "COMPLETED"
 		cls.next_refund_status = "COMPLETED"
 		cls.webhooks = []
@@ -63,6 +66,8 @@ class StubPayPalClient(BasePayPalClient):
 
 	def create_order(self, body: dict, request_id: str) -> dict:
 		self.created.append((body, request_id))
+		if self.refuses_buyer and set(body["payment_source"]["paypal"]) != {"experience_context"}:
+			raise PayPalRefused("Not a valid detail", issue="INVALID_PARAMETER_SYNTAX", status_code=400)
 		order_id = f"O{frappe.generate_hash(length=16).upper()}"
 		self.orders[order_id] = {
 			"id": order_id,
