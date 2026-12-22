@@ -4,6 +4,7 @@
      holds is saved as it is typed, so closing loses nothing: a caller with something to flush says so with `beforeClose`. -->
 <script setup>
 import { DialogContent, DialogOverlay, DialogPortal, DialogRoot, DialogTitle } from 'reka-ui'
+import { useFocusReturn } from '../../utils/focusReturn'
 
 const props = defineProps({
   eyebrow: { type: String, default: '' },
@@ -14,6 +15,7 @@ const props = defineProps({
 })
 
 const open = defineModel('open', { type: Boolean, required: true })
+const returnFocus = useFocusReturn(open)
 
 async function requestClose() {
   if (props.beforeClose && (await props.beforeClose()) === false) return
@@ -25,7 +27,7 @@ async function requestClose() {
   <DialogRoot :open="open" @update:open="(value) => (value ? (open = true) : requestClose())">
     <DialogPortal>
       <DialogOverlay class="neo-drawer__veil" />
-      <DialogContent class="neo-drawer" :class="{ 'neo-drawer--small': props.small }" :aria-describedby="undefined">
+      <DialogContent class="neo-drawer" :class="{ 'neo-drawer--small': props.small }" :aria-describedby="undefined" @close-auto-focus="returnFocus">
         <div class="neo-drawer__main">
           <p v-if="props.eyebrow" class="neo-eyebrow m-0">{{ props.eyebrow }}</p>
           <div class="flex flex-wrap items-center gap-3">

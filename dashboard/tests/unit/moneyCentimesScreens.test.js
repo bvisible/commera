@@ -58,7 +58,8 @@ test('a price or a price range in the products list keeps its centimes', () => {
 
     assert.equal(priceRange(19.9, 19.9), 'CHF19.90')
     assert.equal(priceRange(19.9, 24.5), 'CHF19.90 – CHF24.50')
-    assert.equal(priceRange(20, 25), 'CHF20 – CHF25')
+    assert.equal(priceRange(20, 25), 'CHF20.00 – CHF25.00')
+    assert.equal(priceRange(null, null), 'No price')
   }
 })
 

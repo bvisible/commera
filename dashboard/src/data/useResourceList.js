@@ -19,6 +19,9 @@ export function useResourceList(options) {
     nextSort: stepSort,
     filterFields = [],
     extraQuery = {},
+    //// Neoffice — the keys of `extraQuery` that narrow the list as a filter does: they count as one when nothing is found, and
+    //// « Clear filters » empties them.
+    narrowingKeys = [],
     params = () => ({}),
     filterDebounce = 300,
     quiet = false,
@@ -134,7 +137,7 @@ export function useResourceList(options) {
     buildListEmptyState({
       tab: tab.value,
       search: search.value,
-      filters: filters.value,
+      filters: [...filters.value, ...narrowingKeys.filter((key) => state[key].value)], //// Neoffice — narrowingKeys
       tabs: resolvedTabs.value,
       emptyTabs,
       messages: emptyMessages,
@@ -149,6 +152,7 @@ export function useResourceList(options) {
     search.value = ''
     conditions.value = []
     filters.value = []
+    for (const key of narrowingKeys) state[key].value = extraQuery[key] //// Neoffice
   }
 
   const toggleSort = (key) => {

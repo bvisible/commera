@@ -28087,3 +28087,116 @@ msgstr "Faites pointer le domaine {0} vers {1} chez votre registraire."
 #: commera/api/admin/shops.py
 msgid "The domain leads here; its certificate is not ready yet. Try again later."
 msgstr "Le domaine mène ici ; son certificat n'est pas encore prêt. Réessayez plus tard."
+
+#: dashboard/src/components/neo/ShopFilter.vue
+msgid "Shop: {0}"
+msgstr "Boutique : {0}"
+
+#: dashboard/src/components/neo/ShopFilter.vue
+msgid "Shop: all"
+msgstr "Boutique : toutes"
+
+#: dashboard/src/components/neo/ShopFilter.vue
+msgid "All the shops"
+msgstr "Toutes les boutiques"
+
+#: dashboard/src/components/neo/ShopsOfProductsDialog.vue
+msgid "1 product ticked"
+msgstr "1 produit coché"
+
+#: dashboard/src/components/neo/ShopsOfProductsDialog.vue
+msgid "{0} products ticked"
+msgstr "{0} produits cochés"
+
+#: dashboard/src/components/neo/ShopsOfProductsDialog.vue
+msgid "already sold there"
+msgstr "y est déjà"
+
+#: dashboard/src/components/neo/ShopsOfProductsDialog.vue
+msgid "not sold there"
+msgstr "n'y est pas"
+
+#: dashboard/src/components/neo/ShopsOfProductsDialog.vue
+msgid "all {0} are there already"
+msgstr "les {0} y sont déjà"
+
+#: dashboard/src/components/neo/ShopsOfProductsDialog.vue
+msgid "{0} of the {1} are there"
+msgstr "{0} des {1} y sont"
+
+#: dashboard/src/components/neo/ShopsOfProductsDialog.vue
+msgid "none of the {0}"
+msgstr "aucun des {0}"
+
+#: dashboard/src/components/neo/ShopsOfProductsDialog.vue
+msgid "Add to the shops"
+msgstr "Ajouter aux boutiques"
+
+#: dashboard/src/components/neo/ShopsOfProductsDialog.vue
+msgid "Add to the shop"
+msgstr "Ajouter à la boutique"
+
+#: dashboard/src/components/neo/ShopsOfProductsDialog.vue
+msgid "Take off the shops"
+msgstr "Retirer des boutiques"
+
+#: dashboard/src/components/neo/ShopsOfProductsDialog.vue
+msgid "Take off the shop"
+msgstr "Retirer de la boutique"
+
+#: dashboard/src/components/neo/ShopsOfProductsDialog.vue
+msgid "1 product changed"
+msgstr "1 produit modifié"
+
+#: dashboard/src/components/neo/ShopsOfProductsDialog.vue
+msgid "{0} products changed"
+msgstr "{0} produits modifiés"
+
+#: dashboard/src/components/neo/ShopsOfProductsDialog.vue
+msgid "In which shops?"
+msgstr "Dans quelles boutiques ?"
+
+#: dashboard/src/components/neo/ShopsOfProductsDialog.vue
+msgid "Tick a shop"
+msgstr "Cochez une boutique"
+
+#: dashboard/src/components/product/productList.js
+msgctxt "Views of the products"
+msgid "All"
+msgstr "Tous"
+
+#: dashboard/src/components/product/productList.js
+msgctxt "Views of the products"
+msgid "Published"
+msgstr "Publiés"
+
+#: dashboard/src/components/product/productList.js
+msgctxt "Views of the products"
+msgid "Not published"
+msgstr "Non publiés"
+
+#: dashboard/src/components/product/productList.js
+msgctxt "Views of the products"
+msgid "Archived"
+msgstr "Archivés"
+
+#: dashboard/src/pages/Products.vue
+msgctxt "Products"
+msgid "Public price"
+msgstr "Prix public"
+
+#: dashboard/src/pages/Products.vue
+msgid "product ticked"
+msgstr "produit coché"
+
+#: dashboard/src/pages/Products.vue
+msgid "products ticked"
+msgstr "produits cochés"
+
+#: dashboard/src/pages/Products.vue
+msgid "Put in a shop"
+msgstr "Mettre dans une boutique"
+
+#: dashboard/src/pages/Products.vue
+msgid "All the actions"
+msgstr "Toutes les actions"

@@ -3,11 +3,12 @@ import { STOCK_TONES } from './stock.js'
 
 /** The Products list's rules: what each tab asks the server, which rows earn a badge, and how stock reads. */
 
+//// Neoffice — a context on each view: they name several products, and French agrees the word with them (« Publiés »).
 export const PRODUCT_TABS = [
-  { label: __('All'), value: 'all' },
-  { label: __('Published'), value: 'published' },
-  { label: __('Not published'), value: 'unpublished', counted: true },
-  { label: __('Archived'), value: 'archived' },
+  { label: __('All', null, 'Views of the products'), value: 'all' },
+  { label: __('Published', null, 'Views of the products'), value: 'published' },
+  { label: __('Not published', null, 'Views of the products'), value: 'unpublished', counted: true },
+  { label: __('Archived', null, 'Views of the products'), value: 'archived' },
 ]
 
 const TAB_PARAMS = {

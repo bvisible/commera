@@ -30,6 +30,7 @@ export const canVisitShop = (shop) => shop.state !== 'offline' && shop.domain_st
 export function shopState(shop) {
   if (shop.state === 'offline') return { label: __('Offline', null, 'A shop'), tone: 'muted' }
   if (shop.state === 'maintenance') return { label: __('Maintenance', null, 'A shop'), tone: 'warn' }
+  if (shop.domain_state === 'unchecked') return { label: __('Not checked yet'), tone: 'muted' }
   if (shop.domain_state === 'error') return { label: __('Certificate not ready'), tone: 'warn' }
   if (shop.domain_state !== 'ok') return { label: __('Domain to connect'), tone: 'warn' }
   return { label: __('Online', null, 'A shop'), tone: 'success' }

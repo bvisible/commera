@@ -1,23 +1,38 @@
+<!-- //// Neoffice — the views of a list are round chips, the count in its own mark (design board 05, readme §6.13); upstream
+     draws a segmented control. Same props and model, so a merge of upstream's file only has to keep this template. -->
 <script setup>
-import { TabButtons } from 'frappe-ui'
-import { useIsMobile } from '../utils/useIsMobile'
+import { computed } from 'vue'
 
-defineProps({ options: { type: Array, required: true } })
+//// Neoffice — `total`
+const props = defineProps({
+  options: { type: Array, required: true },
+  // How many rows the chosen view holds; null says nothing.
+  total: { type: Number, default: null },
+})
 const model = defineModel({ type: String, required: true })
 
-const isMobile = useIsMobile()
+//// Neoffice — `labelTabs` writes a counted view « Not published (4) »: the figure moves into the chip's mark.
+const chips = computed(() =>
+  props.options.map((option) => {
+    const [, label = option.label, count = null] = option.label.match(/^(.*) \((\d+)\)$/) ?? []
+    return { value: option.value, label, count: option.value === model.value ? (props.total ?? count) : count }
+  }),
+)
 </script>
 
 <template>
-  <!-- On a phone the tabs get their own row, faded at a cut edge. `flex-auto` beats fluid's equal `flex-1`
-       widths, which cut "Scheduled" short; $attrs land on TabButtons' outer element, so it needs `w-full`. -->
-  <div v-scroll-fade class="scroll-fade" :class="{ 'w-full overflow-x-auto': isMobile }">
-    <TabButtons
-      v-model="model"
-      size="sm"
-      :options="options"
-      :fluid="isMobile"
-      :class="{ 'w-max min-w-full [&_[data-slot=tab-button]]:min-w-max [&_[data-slot=tab-button]]:flex-auto': isMobile }"
-    />
+  <!-- //// Neoffice — round chips, not a segmented control -->
+  <div class="neo-chips max-w-full" role="group" :aria-label="__('Views')">
+    <button
+      v-for="chip in chips"
+      :key="chip.value"
+      type="button"
+      class="neo-chip"
+      :aria-pressed="chip.value === model"
+      @click="model = chip.value"
+    >
+      {{ chip.label }}
+      <span v-if="chip.count !== null" class="neo-count">{{ chip.count }}</span>
+    </button>
   </div>
 </template>

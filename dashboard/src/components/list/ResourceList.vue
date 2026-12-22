@@ -40,6 +40,9 @@ const props = defineProps({
   filterDoctype: { type: String, default: '' },
   sortChoices: { type: Array, default: () => [] },
   selectable: { type: Boolean, default: false },
+  //// Neoffice — the checkboxes stand in front of the rows from the start (design board 05): a tick opens the bar, a click
+  //// elsewhere on the row still opens the record. A phone keeps upstream's « Select » mode, where the whole row ticks.
+  ticks: { type: Boolean, default: false },
   bulkSelectedLabel: { type: Function, default: null },
   bulkEmptyLabel: { type: String, default: '' },
   bulkBusy: { type: Boolean, default: false },
@@ -89,6 +92,19 @@ const resolvedRowClass = (item) => (typeof props.rowClass === 'function' ? props
 const headerAlign = (column) => (column.align === 'end' ? 'end' : undefined)
 
 const selecting = computed(() => props.selectable && props.list.selecting.value)
+//// Neoffice — see `ticks`.
+const ticking = computed(() => props.ticks && props.selectable && !isMobile.value)
+const showBulkBar = computed(() => selecting.value || (ticking.value && props.list.selection.value.length > 0))
+// frappe-ui's row ticks itself on any click while its list is selectable; here only the box does.
+function openTickedRow(event, item) {
+  if (!ticking.value || event.target.closest('[data-slot="list-row-checkbox"]')) return
+  const target = props.rowRoute?.(item)
+  if (!target) return
+  event.stopPropagation()
+  if (event.metaKey || event.ctrlKey || event.shiftKey) return
+  event.preventDefault()
+  router.push(target)
+}
 const hasRows = computed(() => props.list.rows.value.length > 0)
 const showFilters = computed(() => Boolean(props.filterDoctype) && props.list.hasFilters.value)
 const showSort = computed(() => props.sortChoices.length > 0 && Boolean(props.list.sort.value))
@@ -140,18 +156,22 @@ const isKeyboardRow = (item) => keyboard.activeKey.value === String(item[props.r
 
     <ListToolbar v-if="showToolbar">
       <template v-if="list.hasTabs.value" #tabs>
-        <ListTabs v-model="list.tab.value" :options="list.tabs.value" />
+        <!-- //// Neoffice — the chosen view says how many rows it holds. -->
+        <ListTabs v-model="list.tab.value" :options="list.tabs.value" :total="list.isInitialLoading.value ? null : list.total.value" />
       </template>
       <template v-if="searchable" #search>
         <SearchInput v-model="list.query.value" class="w-full" :placeholder="searchPlaceholder || __('Search')" />
       </template>
+      <!-- //// Neoffice — a list's own narrowing (one shop), before the search's neighbours. -->
+      <slot name="toolbar-filters" />
       <!-- max-w-full keeps Filter's trigger, and the popover anchored to it, inside a phone's width. -->
       <div v-if="showFilters" class="max-w-full">
         <Filter v-model="list.conditions.value" :doctype="filterDoctype" :fields="list.availableFilters.value" />
       </div>
       <ListSortButton v-if="showSort" v-model="list.sort.value" :choices="sortChoices" />
+      <!-- //// Neoffice — `!ticking`: the boxes are already there. -->
       <ResponsiveButton
-        v-if="selectable"
+        v-if="selectable && !ticking"
         :label="list.selecting.value ? __('Cancel selection') : __('Select')"
         icon="lucide-list-checks"
         :variant="list.selecting.value ? 'solid' : 'subtle'"
@@ -164,12 +184,14 @@ const isKeyboardRow = (item) => keyboard.activeKey.value === String(item[props.r
     <slot name="subtoolbar" />
     <FilterChips v-if="showFilters" v-model="list.conditions.value" :fields="list.availableFilters.value" :clearable="hasRows" />
 
+    <!-- //// Neoffice — `showBulkBar`: a first tick opens it too. -->
     <BulkBar
-      v-if="selecting"
+      v-if="showBulkBar"
       :count="list.selection.value.length"
       :selected-label="selectedLabel"
       :empty-label="bulkEmptyLabel || __('Select items to act on them')"
       :busy="bulkBusy"
+      :ticks="ticking"
       @done="list.endSelecting()"
     >
       <template v-if="$slots['bulk-actions']" #default="{ count }">
@@ -211,12 +233,13 @@ const isKeyboardRow = (item) => keyboard.activeKey.value === String(item[props.r
       class="mt-3"
       :aria-busy="list.request.loading || undefined"
     >
+      <!-- //// Neoffice — `ticking`: the boxes stand there without the « Select » mode -->
       <List
         v-model:selection="list.selection.value"
         :columns="listColumns"
         :row-height="resolvedRowHeight"
-        :selectable="selecting"
-        :class="listClass"
+        :selectable="selecting || ticking"
+        :class="[listClass, { 'neo-ticks': ticking }]"
       >
         <!-- gray-6: frappe-ui's gray-5 header is 4.18:1, under AA for 13px text. -->
         <ListHeader class="text-ink-gray-6" :class="{ 'max-sm:hidden': hideHeaderOnMobile }">
@@ -275,12 +298,14 @@ const isKeyboardRow = (item) => keyboard.activeKey.value === String(item[props.r
                 :active="active"
                 :keyboard-row="isKeyboardRow(item)"
               />
+              <!-- //// Neoffice — a click on a row with boxes opens it (openTickedRow) -->
               <ListRow
                 v-else
                 :route="rowRoute?.(item)"
                 :value="item[rowKey]"
                 :class="resolvedRowClass(item)"
                 :data-keyboard-row="isKeyboardRow(item)"
+                @click.capture="openTickedRow($event, item)"
               >
                 <ListCell
                   v-for="column in shownColumns"
@@ -326,6 +351,7 @@ const isKeyboardRow = (item) => keyboard.activeKey.value === String(item[props.r
     </EmptyState>
 
     <!-- Room under the last row, so the floating bulk bar never covers it or the pagination. -->
-    <div v-if="selecting" class="h-36 sm:h-20" aria-hidden="true" />
+    <!-- //// Neoffice — showBulkBar: with boxes that stay, only once something is ticked -->
+    <div v-if="showBulkBar" class="h-36 sm:h-20" aria-hidden="true" />
   </div>
 </template>

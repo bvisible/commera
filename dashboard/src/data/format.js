@@ -26,6 +26,9 @@ export const exactMoney = (amount) => formatter.money(amount, storeCurrency, exa
 // For an amount kept in a currency of its own; blank means the site's currency.
 export const moneyIn = (amount, currency) => formatter.money(amount, currency || storeCurrency, exactDigits(amount))
 
+//// Neoffice — an amount always read to the centime, as every document of the ERP writes it: CHF 24.00.
+export const fullMoney = (amount, currency) => formatter.money(amount, currency || storeCurrency, 2)
+
 export const compactMoney = (amount) => formatter.compact_money(amount, storeCurrency)
 
 export const count = (value) => formatter.number(value ?? 0)
@@ -190,6 +193,12 @@ export function priceRange(low, high) {
   if (low == null && high == null) return __('No price')
   if (low === high) return exactMoney(low)
   return `${exactMoney(low)} – ${exactMoney(high)}`
+}
+
+//// Neoffice — the same range, each amount to the centime.
+export function fullPriceRange(low, high) {
+  if (low == null && high == null) return __('No price')
+  return low === high ? fullMoney(low) : `${fullMoney(low)} – ${fullMoney(high)}`
 }
 
 // Store default (inventory.LOW_STOCK_THRESHOLD) when a product sets no custom low-stock level.

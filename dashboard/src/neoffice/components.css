@@ -147,7 +147,8 @@
 }
 
 .neo-chip[aria-current='true'],
-.neo-chip[aria-current='page'] {
+.neo-chip[aria-current='page'],
+.neo-chip[aria-pressed='true'] {
   border-color: var(--neo-accent-rim);
   background: var(--neo-accent-soft);
   color: var(--ink-gray-9);
@@ -585,9 +586,24 @@
   border-bottom: 0;
 }
 
+/* One line of a question: 47px, what it says at the end. */
+.neo-check--wide {
+  min-height: 47px;
+  gap: 12px;
+}
+
+.neo-check:has(input:disabled) {
+  cursor: default;
+}
+
+.neo-check input:disabled {
+  opacity: 0.55;
+}
+
 .neo-check input {
   width: 17px;
   height: 17px;
+  border-radius: 5px;
   flex: none;
   accent-color: var(--ink-gray-9);
   color: var(--ink-gray-9);
@@ -1016,4 +1032,133 @@
     max-width: 48%;
     text-align: end;
   }
+}
+
+/* ---- The window of a question (readme §6.18, size M): centred, 32px of air ---- */
+.neo-question {
+  position: fixed;
+  inset-block-start: 50%;
+  inset-inline-start: 50%;
+  z-index: 49;
+  display: flex;
+  width: 560px;
+  max-width: calc(100vw - 32px);
+  max-height: calc(100dvh - 64px);
+  flex-direction: column;
+  padding: 32px;
+  border: 1px solid var(--outline-gray-2);
+  border-radius: 20px;
+  background: var(--surface-base);
+  box-shadow: var(--neo-shadow-drawer);
+  transform: translate(-50%, -50%);
+}
+
+[dir='rtl'] .neo-question {
+  transform: translate(50%, -50%);
+}
+
+.neo-question__title {
+  margin: 6px 0 20px;
+  padding-inline-end: 24px;
+  font-family: var(--font-display);
+  font-size: 28px;
+  font-weight: 400;
+  line-height: 1.15;
+  color: var(--ink-gray-9);
+}
+
+.neo-question__body {
+  min-height: 0;
+  margin-inline: -4px;
+  padding-inline: 4px;
+  overflow-y: auto;
+}
+
+.neo-question__list {
+  border-top: 1px solid var(--outline-gray-1);
+}
+
+.neo-question__foot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 10px;
+  margin-top: 24px;
+}
+
+@media (max-width: 640px) {
+  .neo-question {
+    padding: 20px;
+  }
+
+  .neo-question__foot > :first-child {
+    flex: 1 0 100%;
+  }
+}
+
+/* ---- A list (design board 05): the boxes in front, the bar over the ticked rows ---- */
+.neo-ticks [data-slot='list-row'][data-selected] {
+  background: var(--neo-accent-soft);
+}
+
+.neo-initial {
+  font-family: var(--font-display);
+  font-size: 19px;
+  line-height: 1;
+  color: var(--ink-gray-6);
+}
+
+.neo-tag--sand {
+  border-color: transparent;
+  background: var(--surface-gray-3);
+}
+
+.neo-out {
+  font-weight: 700;
+  color: var(--neo-accent-text);
+}
+
+.neo-bulk {
+  padding: 6px 8px;
+  border: 1px solid var(--outline-gray-2);
+  border-radius: 14px;
+  background: var(--neo-card);
+  box-shadow: 0 8px 20px rgb(40 28 18 / 14%), 0 20px 44px rgb(40 28 18 / 14%);
+}
+
+.neo-bulk__count {
+  display: inline-flex;
+  min-width: 26px;
+  height: 26px;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  padding-inline: 7px;
+  border-radius: 999px;
+  background: var(--signal-200);
+  font-size: 13px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  color: var(--signal-700);
+}
+
+/* ---- A button and its arrow are one control (readme §6.18): round outside, square and touching where they meet ---- */
+.neo-split {
+  display: inline-flex;
+}
+
+.neo-split > :first-child:not(:last-child) {
+  border-start-end-radius: 0;
+  border-end-end-radius: 0;
+}
+
+.neo-split > :last-child:not(:first-child) {
+  border-start-start-radius: 0;
+  border-end-start-radius: 0;
+  border-inline-start: 1px solid rgb(255 255 255 / 28%);
+}
+
+[data-theme='dark'] .neo-split > :last-child:not(:first-child) {
+  border-inline-start-color: rgb(0 0 0 / 28%);
 }

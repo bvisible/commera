@@ -1,6 +1,10 @@
 <script setup>
+import { initialOf } from '../data/format' //// Neoffice
+
 defineProps({
   image: { type: String, default: null },
+  //// Neoffice — with no photo, its initial in the display face stands in (design board 05), instead of upstream's picture icon.
+  name: { type: String, default: '' },
   size: { type: String, default: 'size-8' },
 })
 </script>
@@ -19,6 +23,8 @@ defineProps({
     :class="size"
     aria-hidden="true"
   >
-    <span class="lucide-image size-4" />
+    <!-- //// Neoffice — see `name` -->
+    <span v-if="name" class="neo-initial">{{ initialOf(name) }}</span>
+    <span v-else class="lucide-image size-4" />
   </div>
 </template>

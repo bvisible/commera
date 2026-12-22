@@ -1,11 +1,11 @@
 <script setup>
-import { computed, watch } from 'vue'
+import { computed, ref, watch } from 'vue' //// Neoffice — watch
 import { usePageQuery } from '../utils/pageWidth'
-import { Badge, Button } from 'frappe-ui'
+import { Badge, Button, Dropdown } from 'frappe-ui' //// Neoffice — Dropdown
 import AppPageHeader from '../components/AppPageHeader.vue'
 import PageBody from '../components/PageBody.vue'
+//// Neoffice — ResponsiveButton left with « Import », now under « + Create ▾ »
 import ResourceList from '../components/list/ResourceList.vue'
-import ResponsiveButton from '../components/ResponsiveButton.vue'
 import Thumb from '../components/Thumb.vue'
 import {
   DEFAULT_SORT,
@@ -23,10 +23,15 @@ import { useResourceList } from '../data/useResourceList'
 import { pickCollectionFor, useCollections } from '../data/collections'
 //// Neoffice — the crossed-out price of the products list reads to the centime: 19.90 reads CHF19.90, never CHF20.
 //// Upstream's `money` rounds to whole units. To remove when upstream's `money` keeps the cents of an amount that has some.
-import { exactMoney as money, priceRange } from '../data/format'
+//// The list's own price reads as every document of the ERP writes it (design board 05): CHF 24.00.
+import { exactMoney as money, fullPriceRange as priceRange } from '../data/format'
+import CreateButton from '../components/neo/CreateButton.vue' //// Neoffice
+import ShopFilter from '../components/neo/ShopFilter.vue' //// Neoffice
+import ShopsOfProductsDialog from '../components/neo/ShopsOfProductsDialog.vue' //// Neoffice
+import { loadShopsOnce, shopsPage } from '../data/shops' //// Neoffice
+import { hasShops } from '../ia/shopsTab' //// Neoffice
 import { listedVariantCount } from '../data/product'
 import { useIsMobile } from '../utils/useIsMobile'
-import { ia } from '../ia/store'
 import { productRoute } from '../ia/routes'
 import { importsLanded, openImport } from '../data/importFlow'
 import { isStorefrontPublished } from '../data/storefront'
@@ -66,8 +71,12 @@ const list = useResourceList({
   nextSort: productNextSort,
   filterFields: fields,
   quiet: true,
-  params: ({ tab, search, sort, page, pageSize, filters }) => ({
+  //// Neoffice — one shop's products, also reached from the shop's window (« See its products »).
+  extraQuery: { shop: '' },
+  narrowingKeys: ['shop'],
+  params: ({ tab, search, sort, page, pageSize, filters, shop }) => ({
     ...tabParams(tab),
+    shop: shop || undefined, //// Neoffice
     search: search || undefined,
     sort_by: sort.key,
     sort_order: sort.direction,
@@ -78,6 +87,27 @@ const list = useResourceList({
 })
 
 const { request: productsRequest, tab, selection, listView, endSelecting } = list
+
+//// Neoffice — the shops of each product (design boards 05 and 06): drawn once the server names them and there are several.
+const { shop } = list
+if (hasShops) loadShopsOnce()
+const namesShops = ref(false)
+watch(
+  () => productsRequest.data,
+  (data) => (namesShops.value ||= Boolean(data?.products?.some((product) => product.shops))),
+  { immediate: true },
+)
+const severalShops = computed(() => (shopsPage.value?.shops?.length ?? 0) > 1 && (namesShops.value || Boolean(shop.value)))
+const SHOPS_SHOWN = 2
+const isChoosingShops = ref(false)
+function shopsChanged() {
+  endSelecting()
+  productsRequest.reload()
+}
+const moreBulkActions = [
+  { label: __('Add to collection'), icon: 'lucide-folder-plus', onClick: () => changeCollection('add') },
+  { label: __('Remove from collection'), icon: 'lucide-folder-minus', onClick: () => changeCollection('remove') },
+]
 
 watch(importsLanded, () => productsRequest.reload())
 
@@ -124,14 +154,19 @@ function changeCollection(mode) {
 const isMobile = useIsMobile()
 const isWide = usePageQuery('(min-width: 1024px)')
 
-const columns = [
+//// Neoffice — the columns of design board 05: the shops when there are several, then upstream's, the stock as a bare figure.
+const columns = computed(() => [
   { key: 'product', label: __('Product'), sortKey: 'title' },
+  { key: 'shops', label: __('Shops'), width: { lg: '11rem', xl: '13rem' }, hideBelow: 'lg', hidden: !severalShops.value },
   { key: 'collection', label: __('Collection'), width: '10rem', hideBelow: 'lg' },
-  { key: 'inventory', label: __('Inventory'), width: { sm: '8rem', lg: '9rem' }, hideBelow: 'sm', align: 'end', sortKey: 'stock' },
-  { key: 'price', label: __('Price'), width: { base: 'auto', sm: '6rem', lg: '7rem' }, align: 'end', sortKey: 'price' },
-]
+  //// Neoffice — narrower than upstream's: a bare figure, and the price to the centime
+  { key: 'inventory', label: __('Stock'), width: { sm: '9rem', lg: '11rem' }, hideBelow: 'sm', align: 'end', sortKey: 'stock' },
+  { key: 'price', label: __('Public price', null, 'Products'), width: { base: 'auto', sm: '8rem', lg: '9rem' }, align: 'end', sortKey: 'price' },
+])
 
-const selectedLabel = (count) => (count === 1 ? __('1 product selected') : __('{0} products selected', [count]))
+//// Neoffice — the bar's mark already says how many (BulkBar).
+const selectedLabel = (count) => (count === 1 ? __('product ticked') : __('products ticked'))
+const isSoldOut = (product) => product.stock_status === 'out' && Boolean(product.published_count)
 
 // Show item code only when its letters/digits differ from the title (ignores hyphenated duplicates).
 const codeKey = (text) => (text ?? '').toLowerCase().replace(/[^\p{L}\p{N}]+/gu, '')
@@ -156,18 +191,20 @@ function collectionSummary(product) {
   <!-- //// Neoffice — the products the website sells -->
   <AppPageHeader :title="__('Website products')">
     <template #actions>
-      <ResponsiveButton :label="__('Import')" icon="lucide-upload" @click="openImport" />
-      <Button :label="__('Add product')" icon-left="lucide-plus" variant="solid" theme="gray" @click="openAddProduct" />
+      <!-- //// Neoffice — one ink button on the page, « + Create ▾ » (design board 05); upstream has « Import » beside « Add product ». -->
+      <CreateButton :makes="__('Add product')" :options="[{ label: __('Import products'), icon: 'lucide-upload', onClick: openImport }]" @create="openAddProduct" />
     </template>
   </AppPageHeader>
 
   <PageBody>
     <!-- Min widths keep the 1fr product track from collapsing on narrow panes. -->
+    <!-- //// Neoffice — `ticks` and `row-height`: boxes on 50px rows, as on design board 05 -->
     <ResourceList
       :list="list"
       :columns="columns"
+      ticks
+      :row-height="isWide ? 50 : null"
       :row-route="(item) => productRoute(item.name)"
-      :row-height="isWide ? Math.max(ia.density, 44) : null"
       row-class="max-sm:py-3 sm:max-lg:py-2.5"
       list-class="sm:min-w-120 lg:min-w-160"
       :search-placeholder="__('Search products')"
@@ -190,20 +227,33 @@ function collectionSummary(product) {
         </div>
       </template>
 
+      <!-- //// Neoffice — design board 05: the shops in ink, « Archive » in red, the rest under « All the actions ». -->
+      <template v-if="severalShops" #toolbar-filters>
+        <ShopFilter v-model="shop" />
+      </template>
+
       <template #bulk-actions>
-        <Button :label="__('Add to collection')" :loading="changingCollections" @click="changeCollection('add')" />
+        <!-- //// Neoffice — upstream's « Add to collection » and « Remove from collection » are under « All the actions » -->
         <Button
-          :label="__('Remove from collection')"
-          :loading="changingCollections"
-          @click="changeCollection('remove')"
+          v-if="severalShops"
+          :label="__('Put in a shop')"
+          icon-left="lucide-store"
+          variant="solid"
+          theme="gray"
+          @click="isChoosingShops = true"
         />
+        <!-- //// Neoffice — `ghost`: the bar has one filled button -->
         <Button
           :label="__('Archive')"
           theme="red"
-          variant="subtle"
+          variant="ghost"
           :loading="bulkRunning === 'Archive'"
           @click="archiveSelected"
         />
+        <!-- //// Neoffice -->
+        <Dropdown :options="moreBulkActions" align="end">
+          <Button :label="__('All the actions')" icon-right="lucide-chevron-down" variant="ghost" :loading="changingCollections" />
+        </Dropdown>
       </template>
 
       <template #before-list>
@@ -229,7 +279,8 @@ function collectionSummary(product) {
 
       <template #cell-product="{ item }">
         <div class="flex min-w-0 items-center gap-2.5">
-          <Thumb :image="item.image" />
+          <!-- //// Neoffice — its initial when it has no photo -->
+          <Thumb :image="item.image" :name="item.title" />
           <div class="min-w-0">
             <div class="flex min-w-0 items-center gap-2">
               <p
@@ -239,8 +290,9 @@ function collectionSummary(product) {
               >
                 {{ item.title }}
               </p>
+              <!-- //// Neoffice — `!isSoldOut`: the stock column says it. -->
               <Badge
-                v-if="productException(item, tab)"
+                v-if="productException(item, tab) && !isSoldOut(item)"
                 class="shrink-0 max-sm:hidden"
                 variant="subtle"
                 v-bind="productException(item, tab)"
@@ -266,6 +318,17 @@ function collectionSummary(product) {
         </div>
       </template>
 
+      <!-- //// Neoffice — the shops that sell it, the first ones by their short name. -->
+      <template #cell-shops="{ item }">
+        <span class="flex min-w-0 items-center gap-1.5" :title="item.shops?.map((entry) => entry.shop).join(', ')">
+          <span v-for="entry in item.shops?.slice(0, SHOPS_SHOWN)" :key="entry.shop" class="neo-tag neo-tag--sand min-w-0">
+            <span class="truncate">{{ entry.short }}</span>
+          </span>
+          <span v-if="item.shops?.length > SHOPS_SHOWN" class="neo-line__meta shrink-0">+{{ item.shops.length - SHOPS_SHOWN }}</span>
+          <span v-if="!item.shops?.length" class="text-ink-gray-5">—</span>
+        </span>
+      </template>
+
       <template #cell-collection="{ item }">
         <span class="truncate text-base text-ink-gray-7" :title="item.collections?.join(', ')">
           {{ collectionSummary(item) }}
@@ -274,7 +337,9 @@ function collectionSummary(product) {
 
       <template #cell-inventory="{ item }">
         <div class="flex w-full flex-col items-end tabular-nums">
-          <span class="text-base" :class="stockSummary(item).tone">{{ stockSummary(item).text }}</span>
+          <!-- //// Neoffice — the column's head says « Stock »: the figure alone, and the words when nothing can sell. -->
+          <span v-if="isSoldOut(item)" class="neo-out">{{ __('Sold out') }}</span>
+          <span v-else class="text-base text-ink-gray-8">{{ item.stock }}</span>
           <span v-if="stockSummary(item).note" class="text-sm" :class="stockSummary(item).noteTone">
             {{ stockSummary(item).note }}
           </span>
@@ -302,4 +367,7 @@ function collectionSummary(product) {
       </template>
     </ResourceList>
   </PageBody>
+
+  <!-- //// Neoffice — « In which shops? » over the ticked products (design board 06). -->
+  <ShopsOfProductsDialog v-model:open="isChoosingShops" :items="[...selection]" @changed="shopsChanged" />
 </template>
