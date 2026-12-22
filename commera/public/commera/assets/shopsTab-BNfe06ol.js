@@ -1,0 +1,1 @@
+import{s as e}from"./translation-zg2KWzi5.js";var t=e(`neoffice_theme`,!1);export{t};

@@ -1,1 +1,0 @@
-function e(e,t){return`/app/${e.toLowerCase().replace(/\s+/g,`-`)}/${encodeURIComponent(t)}`}function t(e,t,n){let r=t.length===1,i=new URLSearchParams(r?{doctype:e,name:t[0]}:{doctype:e,name:JSON.stringify(t)});return n&&i.set(`format`,n),`/api/method/${r?`frappe.utils.print_format.download_pdf`:`frappe.utils.print_format.download_multi_pdf`}?${i}`}export{t as n,e as t};
