@@ -424,7 +424,8 @@ class TestAVisitorAsksForAProAccount(AccountPagesCase):
 				_, html = self.visitor("account/login")
 				self.assertEqual('data-cart="closed"' in html, closed)
 				# the bar of the site's header reads the cart too
-				self.assertIs(shop_chrome.get_bridge()["cart_closed"], closed)
+				with self.as_user("Guest"):
+					self.assertIs(shop_chrome.get_bridge()["cart_closed"], closed)
 
 	def test_the_form_never_asks_whether_an_address_has_an_account(self):
 		_, html = self.visitor("b2b/request")
