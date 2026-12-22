@@ -127,7 +127,7 @@ suggestions, and the postcode field. `kind` is the checkout's address ("shipping
 					<span dir="auto" class="min-w-0 truncate font-medium">{{ (address.recipient_name or address.street_line or address.address_line1) | e }}</span>
 					{% if address.address_type in address_type_labels %}<span class="shrink-0 text-base text-ink-gray-6">{{ address_type_labels[address.address_type] }}</span>{% endif %}
 				</span>
-				<span class="text-ink-gray-6"><bdi>{{ [address.street_line or address.address_line1, address.address_line2, address.city, address.state, address.pincode, _(address.country) if address.country else ""] | select | join(", ") }}</bdi></span>{# //// Neoffice — the street with its house number (street_line), the country name translated #}
+				<span class="text-ink-gray-6"><bdi>{{ address.lines | join(", ") }}</bdi></span>{# //// Neoffice — the address as its country writes it: "1003 Lausanne" (localization/street.py) #}
 			</span>
 		</label>
 		{% endfor %}

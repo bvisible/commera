@@ -9,6 +9,9 @@ from frappe.utils.data import cint, cstr, flt, get_datetime, getdate, now_dateti
 from commera.commera_b2b.offline import ACCOUNT, TRANSFER, get_order_to_pay_url, is_offline  # //// Neoffice
 from commera.commera_payment_gateways.shopper_payment import get_order_receipts
 from commera.discounts.allocations import get_order_discount_rows
+from commera.localization import (
+	street,  # //// Neoffice — the address as its country writes it
+)
 from commera.localization import url as localized_url
 from commera.localization.formatter import Formatter
 from commera.order_access import (
@@ -733,6 +736,7 @@ def _get_pickup_store(store: str) -> dict | None:
 			"pincode": "",
 			"country": "",
 			"phone": "",
+			"lines": [],  # //// Neoffice
 			"directions_url": None,
 		}
 	return {
@@ -744,6 +748,7 @@ def _get_pickup_store(store: str) -> dict | None:
 		"pincode": cstr(address.get("pincode") or ""),
 		"country": cstr(address.get("country") or ""),
 		"phone": cstr(address.get("phone") or ""),
+		"lines": street.get_address_lines(address),  # //// Neoffice — see address_lines below
 		"directions_url": get_directions_url(address.get("custom_store_location")) or None,
 	}
 
@@ -1109,6 +1114,10 @@ def build_order_detail_view(order_id: str, order_key: str | None = None) -> dict
 		else None,
 		"is_store_pickup": is_store_pickup,
 		"pickup_store": pickup_store,
+		# //// Neoffice — the page wrote "City, State, PIN" and the country in English itself (localization/street.py).
+		"address_lines": street.get_address_lines(order["shipping_address"])
+		if order.get("shipping_address")
+		else [],
 		"is_terminal": badge["key"] in ("cancelled", "returned"),
 		"badge": badge,
 		"hero_headline": hero_headline,

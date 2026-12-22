@@ -21,7 +21,10 @@ from pypika.terms import ExistsCriterion, Field, ValueWrapper
 from commera import guest_gates, shop  # //// Neoffice — see get_product_list_with_total, shop.py
 from commera.core import get_address_docs, get_party
 from commera.guest import is_guest, is_guest_checkout_enabled
-from commera.localization import url
+from commera.localization import (
+	street,  # //// Neoffice — see format_addresses
+	url,
+)
 from commera.order_access import get_key_access, is_shoppers_order
 from commera.plugin_events import SHIPPING_ADDRESS_FIELDS
 from commera.store_config import (
@@ -665,19 +668,11 @@ def format_addresses(addresses, address_type):
 			"name": address.name,
 			"title": address.address_title,
 			"recipient_name": address.get("recipient_name"),
+			# //// Neoffice — upstream put the postal code after the country, and "Phone:" in English on every page.
 			"display": ", ".join(
 				[
-					part
-					for part in [
-						address.get("address_line1", ""),
-						address.get("address_line2", ""),
-						address.get("city", ""),
-						address.get("state", ""),
-						address.get("country", ""),
-						address.get("pincode", ""),
-						f"Phone: {address.get('phone')}" if address.get("phone") else "",
-					]
-					if part
+					*street.get_address_lines(address),
+					*([frappe._("Phone: {0}").format(address.get("phone"))] if address.get("phone") else []),
 				]
 			),
 		}
@@ -718,7 +713,8 @@ def get_pickup_addresses(warehouses: list[str]) -> dict:
 	addresses = frappe.get_all(
 		"Address",
 		filters={"name": ["in", list(warehouses_by_address)], "address_type": "Shop", "disabled": 0},
-		fields=["name", "address_type", *PICKUP_ADDRESS_FIELDS],
+		# //// Neoffice — with the house number where the site keeps it apart (localization/street.py).
+		fields=["name", "address_type", *PICKUP_ADDRESS_FIELDS, *street.house_number_fields()],
 		order_by="modified desc",
 	)
 

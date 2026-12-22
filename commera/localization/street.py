@@ -1,6 +1,6 @@
 # //// Neoffice — added file (no upstream equivalent)
-"""A Swiss street address: where erpnextswiss keeps the house number apart (`custom_house_number`), this joins
-street and number again for every reader, and says what a form asks for."""
+"""A postal address as its country writes it, for every screen: street and house number joined (erpnextswiss keeps
+the number in `custom_house_number`), postal code before or after the town. And what a Swiss form asks for."""
 
 import re
 
@@ -11,6 +11,9 @@ from frappe.utils import cstr
 HOUSE_NUMBER_FIELD = "custom_house_number"
 SWITZERLAND = "Switzerland"
 SWISS_POSTCODE = re.compile(r"\d{4}")
+ITALY = "Italy"
+# Where the postal code is written before the town. Every other country keeps upstream's "City, State PIN".
+POSTCODE_FIRST = (SWITZERLAND, "Liechtenstein", "France", "Germany", "Austria", ITALY)
 
 
 def has_house_number_field() -> bool:
@@ -43,11 +46,49 @@ def get_street_line(address) -> str:
 	return compose_street_line(line, address.get(HOUSE_NUMBER_FIELD))
 
 
+def get_address_lines(address, keep_country: bool = False) -> list[str]:
+	"""An Address row, one part per line: "Rue du Midi 10", "1003 Lausanne". Where the postal code comes first, the
+	country is left out when it is the shop's own; `keep_country` writes it all the same."""
+	# Not Frappe's Address Template: each site edits its own, ours put the postal code first for India too, and all
+	# of them end with the country, the phone and the e-mail.
+	part = {
+		fieldname: cstr(address.get(fieldname)).strip()
+		for fieldname in ("address_line2", "city", "state", "pincode", "country")
+	}
+	country = part["country"]
+	if country in POSTCODE_FIRST:
+		# The post of these countries does without the state or the canton, but for Italy: "20121 Milano (MI)".
+		town = part["city"] or part["state"]
+		if country == ITALY and part["city"] and part["state"]:
+			town = f"{town} ({part['state']})"
+		locality = f"{part['pincode']} {town}".strip()
+		if not keep_country and country == get_shop_country():
+			country = ""
+	else:
+		place = ", ".join(value for value in (part["city"], part["state"]) if value)
+		locality = f"{place} {part['pincode']}".strip()
+	lines = (get_street_line(address).strip(), part["address_line2"], locality, _(country) if country else "")
+	return [line for line in lines if line]
+
+
+def format_address(address, keep_country: bool = False) -> str | None:
+	"""The lines of an Address row as one text, None when it has none."""
+	return "\n".join(get_address_lines(address, keep_country)) or None
+
+
+def get_shop_country() -> str | None:
+	# Imported here: country_switcher reads the markets, which read modules that import this one.
+	from commera.localization.country_switcher import get_store_country
+
+	return get_store_country()
+
+
 def add_street_keys(result: dict, address=None) -> dict:
-	"""`result` with the `street_line` of `address` (itself by default), and its `house_number` where the site keeps
-	the number apart."""
+	"""`result` with the `street_line` of `address` (itself by default), its `lines` ready to show, and its
+	`house_number` where the site keeps the number apart."""
 	address = result if address is None else address
 	result["street_line"] = get_street_line(address)
+	result["lines"] = get_address_lines(address)
 	if has_house_number_field():
 		result["house_number"] = cstr(address.get(HOUSE_NUMBER_FIELD))
 	return result

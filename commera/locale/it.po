@@ -30185,3 +30185,8 @@ msgstr "{0} «{1}» supera il massimo consentito."
 #, python-brace-format
 msgid "Fix row {0} first: a product is added with all its rows."
 msgstr "Corregga prima la riga {0}: il prodotto viene aggiunto con tutte le sue righe."
+
+#: commera/utils.py
+#, python-brace-format
+msgid "Phone: {0}"
+msgstr "Telefono: {0}"

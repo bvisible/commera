@@ -326,14 +326,19 @@ test('Starter refreshes methods and clears a stale selection after saving an add
 	assert.equal(form.payment_method, '');
 });
 
-test('the delivery recap translates the country without changing the stored value', () => {
+// //// Neoffice — the server writes the address, country translated, in `lines` (localization/street.py).
+test('the delivery recap shows the lines of the server without changing the stored value', () => {
 	const form = make_checkout_form();
-	form.config.country_titles = { India: 'الهند' };
-	form.state = { shipping_address: { city: 'Kochi', country: 'India' } };
+	form.state = {
+		shipping_address: {
+			city: 'Kochi',
+			country: 'India',
+			lines: ['Kochi', 'الهند'],
+		},
+	};
+	// //// Neoffice — upstream's second case, a country the page has no name for, is the server's to answer now.
 	assert.equal(form.address_recap, 'Kochi, الهند');
 	assert.equal(form.state.shipping_address.country, 'India');
-	form.state.shipping_address.country = 'Unknown country';
-	assert.equal(form.address_recap, 'Kochi, Unknown country');
 });
 
 test('Starter uses the rounded server COD total', () => {

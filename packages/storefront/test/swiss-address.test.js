@@ -432,18 +432,13 @@ test('the checkout recap prints the street with its number when the server joine
 	form.state = {
 		shipping_address: {
 			address_line1: 'Rue du Midi',
-			street_line: 'Rue du Midi 10',
 			city: 'Lausanne',
+			pincode: '1003',
 			country: 'Switzerland',
+			lines: ['Rue du Midi 10', '1003 Lausanne'],
 		},
 	};
-	assert.equal(form.address_recap, 'Rue du Midi 10, Lausanne, Switzerland');
-	form.state = {
-		shipping_address: {
-			address_line1: 'Rue du Midi',
-			city: 'Lausanne',
-			country: 'Switzerland',
-		},
-	};
-	assert.equal(form.address_recap, 'Rue du Midi, Lausanne, Switzerland');
+	assert.equal(form.address_recap, 'Rue du Midi 10, 1003 Lausanne');
+	form.state = { shipping_address: null };
+	assert.equal(form.address_recap, '');
 });

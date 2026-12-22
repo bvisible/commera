@@ -579,11 +579,8 @@
 							<p class="text-xs font-medium text-ink-gray-6">{{ _("Pickup from") }}</p>
 							<address class="mt-1.5 not-italic text-sm leading-relaxed text-ink-gray-7">
 								{% if v.pickup_store.title %}<span class="block font-medium text-ink-gray-9"><bdi>{{ v.pickup_store.title | e }}</bdi></span>{% endif %}
-								{% set pickup_street = ", ".join([v.pickup_store.address_line1, v.pickup_store.address_line2] | select) %}
-								{% if pickup_street %}<span class="block"><bdi>{{ pickup_street | e }}</bdi></span>{% endif %}
-								{% set pickup_city = ", ".join([v.pickup_store.city, v.pickup_store.state, v.pickup_store.pincode] | select) %}
-								{% if pickup_city %}<span class="block"><bdi>{{ pickup_city | e }}</bdi></span>{% endif %}
-								{% if v.pickup_store.country %}<span class="block"><bdi>{{ v.pickup_store.country | e }}</bdi></span>{% endif %}
+								{# //// Neoffice — as its country writes it: "1003 Lausanne" (localization/street.py) #}
+								{% for line in v.pickup_store.lines %}<span class="block"><bdi>{{ line | e }}</bdi></span>{% endfor %}
 								{% if v.pickup_store.phone %}<span class="mt-1 block text-ink-gray-6"><bdi dir="ltr">{{ v.pickup_store.phone | e }}</bdi></span>{% endif %}
 								{% if v.pickup_store.directions_url %}<a href="{{ v.pickup_store.directions_url | e }}" target="_blank" rel="noopener noreferrer" class="mt-1 inline-block text-xs font-medium text-ink-gray-7 link hover:text-ink-gray-9">{{ _("Directions") }}</a>{% endif %}
 							</address>
@@ -593,9 +590,8 @@
 							<p class="text-xs font-medium text-ink-gray-6">{{ _("Delivery address") }}</p>
 							<address class="mt-1.5 not-italic text-sm leading-relaxed text-ink-gray-7">
 								{% if v.recipient_name %}<span class="block font-medium text-ink-gray-9"><bdi>{{ v.recipient_name }}</bdi></span>{% endif %}
-								<span class="block"><bdi>{{ ", ".join([address.address_line1, address.address_line2] | select) }}</bdi></span>
-								<span class="block"><bdi>{{ ", ".join([address.city, address.state, address.pincode] | select) }}</bdi></span>
-								<span class="block"><bdi>{{ address.country }}</bdi></span>
+								{# //// Neoffice — as its country writes it: "1003 Lausanne" (localization/street.py) #}
+								{% for line in v.address_lines %}<span class="block"><bdi>{{ line | e }}</bdi></span>{% endfor %}
 								{% if address.phone %}<span class="mt-1 block text-ink-gray-6"><bdi dir="ltr">{{ address.phone }}</bdi></span>{% endif %}
 							</address>
 						</div>
@@ -621,11 +617,8 @@
 							{% if v.pickup_store %}
 							<address class="mt-2 not-italic text-sm leading-relaxed text-ink-gray-7">
 								{% if v.pickup_store.title %}<span class="block font-medium text-ink-gray-9"><bdi>{{ v.pickup_store.title | e }}</bdi></span>{% endif %}
-								{% set pickup_street = ", ".join([v.pickup_store.address_line1, v.pickup_store.address_line2] | select) %}
-								{% if pickup_street %}<span class="block"><bdi>{{ pickup_street | e }}</bdi></span>{% endif %}
-								{% set pickup_city = ", ".join([v.pickup_store.city, v.pickup_store.state, v.pickup_store.pincode] | select) %}
-								{% if pickup_city %}<span class="block"><bdi>{{ pickup_city | e }}</bdi></span>{% endif %}
-								{% if v.pickup_store.country %}<span class="block"><bdi>{{ v.pickup_store.country | e }}</bdi></span>{% endif %}
+								{# //// Neoffice — as its country writes it: "1003 Lausanne" (localization/street.py) #}
+								{% for line in v.pickup_store.lines %}<span class="block"><bdi>{{ line | e }}</bdi></span>{% endfor %}
 								{% if v.pickup_store.phone %}<span class="mt-1 block text-ink-gray-6"><bdi dir="ltr">{{ v.pickup_store.phone | e }}</bdi></span>{% endif %}
 								{% if v.pickup_store.directions_url %}<a href="{{ v.pickup_store.directions_url | e }}" target="_blank" rel="noopener noreferrer" class="mt-1 inline-block text-xs font-medium text-ink-gray-7 link hover:text-ink-gray-9">{{ _("Directions") }}</a>{% endif %}
 							</address>
@@ -635,9 +628,8 @@
 						{% elif address %}
 						<address class="mt-2 not-italic text-sm leading-relaxed text-ink-gray-7">
 							{% if v.recipient_name %}<span class="block font-medium text-ink-gray-9"><bdi>{{ v.recipient_name }}</bdi></span>{% endif %}
-							<span class="block"><bdi>{{ ", ".join([address.address_line1, address.address_line2] | select) }}</bdi></span>
-							<span class="block"><bdi>{{ ", ".join([address.city, address.state, address.pincode] | select) }}</bdi></span>
-							<span class="block"><bdi>{{ address.country }}</bdi></span>
+							{# //// Neoffice — as its country writes it: "1003 Lausanne" (localization/street.py) #}
+							{% for line in v.address_lines %}<span class="block"><bdi>{{ line | e }}</bdi></span>{% endfor %}
 							{% if address.phone %}<span class="mt-1 block text-ink-gray-6"><bdi dir="ltr">{{ address.phone }}</bdi></span>{% endif %}
 						</address>
 						{% else %}

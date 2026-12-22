@@ -30103,3 +30103,8 @@ msgstr "{0} „{1}“ ist zu hoch."
 #, python-brace-format
 msgid "Fix row {0} first: a product is added with all its rows."
 msgstr "Korrigieren Sie zuerst Zeile {0}: Ein Produkt wird mit allen seinen Zeilen hinzugefügt."
+
+#: commera/utils.py
+#, python-brace-format
+msgid "Phone: {0}"
+msgstr "Telefon: {0}"

@@ -50,15 +50,12 @@ def get_context(context):
 	context.saved_addresses = [] if is_guest else account.list_addresses()
 	context.pickup_locations = checkout.list_pickup_locations()
 	context.tax = get_store_tax_context()
-	country_titles = {country["name"]: country["title"] for country in context.countries}
-	for address in context.saved_addresses:
-		country = address["country"]
-		country_titles[country] = _(country)
+	# //// Neoffice — upstream's `country_titles` is gone: an address comes with its `lines`, country translated
+	# (localization/street.py), and no page puts its parts together any more.
 	context.checkout_config = {
 		"is_guest": is_guest,
 		"email": None if is_guest else account.get_profile()["email"],
 		"country": AddressCountries.current().default_country(),
-		"country_titles": country_titles,
 		"default_address_format": get_address_format(None),
 		"phone_countries": get_phone_countries(),
 		# //// Neoffice — what a Swiss address form needs (street.py).

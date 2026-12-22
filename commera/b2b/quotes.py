@@ -71,6 +71,7 @@ from commera.core import (
 )
 from commera.item_price_guard import skip_auto_item_price
 from commera.list_query import matches_condition, parse_list_conditions
+from commera.localization import street  # //// Neoffice — see format_address_summary
 from commera.localization.address_countries import AddressCountries
 from commera.localization.market_prices import MarketPrices
 from commera.order_access import get_order_link, set_order_access_key
@@ -187,6 +188,7 @@ def get_customer_addresses(customer_name: str) -> list[dict]:
 			"phone",
 			"is_primary_address",
 			"is_shipping_address",
+			*street.house_number_fields(),  # //// Neoffice
 		],
 		order_by="is_primary_address desc, is_shipping_address desc, creation desc",
 	)
@@ -451,16 +453,27 @@ def format_address_summary(address_name: str | None) -> dict | None:
 	addr = frappe.db.get_value(
 		"Address",
 		address_name,
-		["name", "address_title", "address_line1", "address_line2", "city", "state", "pincode", "country"],
+		[
+			"name",
+			"address_title",
+			"address_line1",
+			"address_line2",
+			"city",
+			"state",
+			"pincode",
+			"country",
+			*street.house_number_fields(),  # //// Neoffice
+		],
 		as_dict=True,
 	)
 	if not addr:
 		return None
-	parts = [addr.address_line1, addr.address_line2, addr.city, addr.state, addr.pincode, addr.country]
+	# //// Neoffice — upstream listed the town, the canton, the postal code and the country each on its own.
 	return {
 		"name": addr.name,
 		"title": addr.address_title or addr.address_line1 or addr.name,
-		"lines": [part for part in parts if cstr(part).strip()],
+		# //// Neoffice — as its country writes it, with its house number (localization/street.py).
+		"lines": street.get_address_lines(addr),
 	}
 
 
@@ -608,8 +621,9 @@ def get_buyer_quote_payment_context(quotation) -> dict:
 		"saved_addresses": [
 			{
 				"name": addr.name,
+				# //// Neoffice — upstream wrote the country in English, and no postal code.
 				"label": ", ".join(
-					part for part in (addr.address_title, addr.address_line1, addr.city, addr.country) if part
+					part for part in (addr.address_title, *street.get_address_lines(addr)) if part
 				),
 			}
 			for addr in addresses

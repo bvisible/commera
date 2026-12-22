@@ -279,14 +279,7 @@ function get_delivery_lines(state) {
 	if (state.is_store_pickup) {
 		return state.store ? [t('Pick up at: {0}', isolate(state.store))] : [];
 	}
-	const address = state.shipping_address ?? {};
-	const lines = [
-		address.address_line1,
-		address.address_line2,
-		address.city,
-		address.state,
-		address.pincode,
-		address.country,
-	];
-	return [t('Deliver to: {0}', isolate(lines.filter(Boolean).join(', ')))];
+	// //// Neoffice — the server writes it, as the address's country does: "1003 Lausanne" (localization/street.py).
+	const lines = state.shipping_address?.lines ?? [];
+	return [t('Deliver to: {0}', isolate(lines.join(', ')))];
 }

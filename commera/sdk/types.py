@@ -108,10 +108,12 @@ class Address(TypedDict):
 	pincode: str | None
 	country: str
 	phone: str | None
-	# //// Neoffice — the house number, where the site keeps it apart from the street (erpnextswiss), and the
-	# street and number joined as a shopper reads them (localization/street.py).
+	# //// Neoffice — the house number, where the site keeps it apart from the street (erpnextswiss), and the street and
+	# number joined (localization/street.py).
 	house_number: NotRequired[str]
 	street_line: NotRequired[str]
+	# //// Neoffice — the whole address as its country writes it, one part per line (localization/street.py).
+	lines: NotRequired[list[str]]
 
 
 class OrderLine(TypedDict):
@@ -847,6 +849,7 @@ class PickupLocation(TypedDict):
 	pincode: str | None
 	country: str
 	phone: str | None
+	lines: list[str]  # //// Neoffice — the address as its country writes it, one part per line
 	directions_url: str | None
 
 

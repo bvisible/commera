@@ -1989,17 +1989,8 @@ function checkout(config, wholesale = {}) {
 			if (this.state?.is_store_pickup) {
 				return this.config.pickup_titles[this.state.store] ?? this.state.store;
 			}
-			const address = this.state?.shipping_address ?? {};
-			return [
-				address.street_line ?? address.address_line1, // //// Neoffice — the Swiss address key joins the number.
-				address.address_line2,
-				address.city,
-				address.state,
-				address.pincode,
-				this.config.country_titles?.[address.country] ?? address.country,
-			]
-				.filter(Boolean)
-				.join(', ');
+			// //// Neoffice — the server writes it, as the address's country does: "1003 Lausanne" (localization/street.py).
+			return (this.state?.shipping_address?.lines ?? []).join(', ');
 		},
 
 		signed_money(amount) {

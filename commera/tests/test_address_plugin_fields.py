@@ -170,9 +170,9 @@ class TestAccountSdkAddressPluginFields(IntegrationTestCase):
 		result = account.get_address_result(StoredAddress("ADDR-1", **SDK_ADDRESS))
 
 		self.assertEqual(result["plugin_fields"], {})
-		# //// Neoffice — an address also answers its street line, and its house number where the site keeps the
-		# number apart (localization/street.py).
-		expected = CustomerAddress.__required_keys__ | {"street_line"}
+		# //// Neoffice — an address also answers its street line, its lines ready to show, and its house number where
+		# the site keeps the number apart (localization/street.py).
+		expected = CustomerAddress.__required_keys__ | {"street_line", "lines"}
 		if street.has_house_number_field():
 			expected |= {"house_number"}
 		self.assertEqual(set(result), expected)

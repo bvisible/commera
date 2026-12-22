@@ -148,6 +148,7 @@ const reviewed_state = {
 		address_line1: '1 MG Road',
 		city: 'Pune',
 		country: 'India',
+		lines: ['1 MG Road', 'Pune 411001', 'India'], // //// Neoffice — written by the server
 	},
 	summary: { total: 1300, cash_on_delivery: { total: 1250 } },
 };
@@ -170,7 +171,8 @@ test('complete_checkout shows the buyer the order the store holds', async () => 
 			'',
 			'2 × \u2068Brake Pads\u2069',
 			'',
-			'Deliver to: \u20681 MG Road, Pune, India\u2069',
+			// //// Neoffice — the lines of the server (localization/street.py); upstream joined the fields.
+			'Deliver to: \u20681 MG Road, Pune 411001, India\u2069',
 			'Email: \u2068asha@example.com\u2069',
 			'Payment: \u2068Cash on delivery\u2069',
 			'Total: \u2066$1,250.00\u2069',

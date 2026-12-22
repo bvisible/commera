@@ -270,6 +270,8 @@ class IntegrationTestCommeraStandardParity(IntegrationTestCase):
 				"pincode": "11564",
 				"country": "Saudi Arabia",
 				"phone": "+966 500000000",
+				# //// Neoffice — the page shows the lines the server wrote (localization/street.py).
+				"lines": ["Olaya St", "Riyadh 11564", "Saudi Arabia"],
 				"directions_url": "https://maps.example.com/riyadh",
 			},
 			"is_terminal": False,
@@ -340,6 +342,7 @@ class IntegrationTestCommeraStandardParity(IntegrationTestCase):
 		self.assertNotIn("Delivery address", html)
 		self.assertIn("Flagship Riyadh", html)
 		self.assertIn("Olaya St", html)
+		self.assertIn("Riyadh 11564", html)  # //// Neoffice
 		self.assertIn("+966 500000000", html)
 		self.assertIn("https://maps.example.com/riyadh", html)
 		self.assertIn('x-model="comments[item.item_code]"', html)

@@ -157,6 +157,7 @@ def list_pickup_locations() -> list[PickupLocation]:
 				for fieldname in ADDRESS_FIELDS
 				if fieldname != "address_title"
 			},
+			"lines": street.get_address_lines(address),  # //// Neoffice — ready to show
 			"directions_url": get_directions_url(address.custom_store_location) or None,
 		}
 		for warehouse, address in get_pickup_addresses(get_pickup_warehouses()).items()

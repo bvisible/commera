@@ -598,14 +598,9 @@ def read_fulfilment_events(
 	return events
 
 
-def format_order_address(address) -> str | None:
-	"""The street lines, then "City, State PIN" on one line, then the country; missing parts are left out."""
-	part = {fieldname: cstr(address.get(fieldname)).strip() for fieldname in ADDRESS_LINE_FIELDS}
-	part["address_line1"] = street.get_street_line(address)  # //// Neoffice — the number kept apart
-	place = ", ".join(value for value in (part["city"], part["state"]) if value)
-	locality = " ".join(value for value in (place, part["pincode"]) if value)
-	lines = (part["address_line1"], part["address_line2"], locality, part["country"])
-	return "\n".join(line for line in lines if line) or None
+def format_order_address(address, keep_country: bool = False) -> str | None:  # //// Neoffice
+	# //// Neoffice — upstream's copy of api/admin/customers.py `format_address`: one function writes both.
+	return street.format_address(address, keep_country)
 
 
 def can_read_order_address(address_name: str | None) -> bool:
@@ -624,7 +619,12 @@ def get_company_ship_from_address(order) -> str | None:
 	address = frappe.db.get_value(
 		"Address", address_name, get_address_fields(), as_dict=True
 	)  # //// Neoffice
-	return format_order_address(address) if address else None
+	if not address:
+		return None
+	# //// Neoffice — the label of a parcel sent abroad names the sender's country: the parcel may come back.
+	destination = order.get("shipping_address_name") or order.get("customer_address")
+	country = frappe.db.get_value("Address", destination, "country") if destination else None
+	return format_order_address(address, keep_country=bool(country) and country != address.country)
 
 
 def get_order_phone(order) -> str | None:

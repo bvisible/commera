@@ -409,13 +409,9 @@ def read_customer_addresses(customer_names: list) -> dict:
 
 
 def format_address(address) -> str | None:
-	"""The street lines, then "City, State PIN" on one line, then the country; missing parts are left out."""
-	part = {fieldname: cstr(address.get(fieldname)).strip() for fieldname in ADDRESS_LINE_FIELDS}
-	part["address_line1"] = street.get_street_line(address)  # //// Neoffice — the number kept apart
-	place = ", ".join(value for value in (part["city"], part["state"]) if value)
-	locality = " ".join(value for value in (place, part["pincode"]) if value)
-	lines = (part["address_line1"], part["address_line2"], locality, part["country"])
-	return "\n".join(line for line in lines if line) or None
+	# //// Neoffice — upstream wrote "City, State PIN" and the country for every country, here and again in
+	# orders/packages.py, utils.py and b2b/quotes.py: "Lausanne 1003 / Switzerland". One function writes it for all.
+	return street.format_address(address)
 
 
 @frappe.whitelist()
