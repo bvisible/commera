@@ -149,7 +149,8 @@
 		{# Compact mobile total & payment glance bar #}
 		<div class="flex items-center justify-between gap-3 rounded-xl bg-surface-gray-1 px-4 py-3 text-sm xl:hidden">
 			<span class="text-ink-gray-6">
-				{% if v.payment_summary.state_key == "paid" %}{{ _("Paid") }}
+				{% if v.payment_summary.nothing_due %}{{ _("No payment due") }}{# //// Neoffice — a free order was never paid #}
+				{% elif v.payment_summary.state_key == "paid" %}{{ _("Paid") }}
 				{% elif v.payment_summary.state_key == "cod" %}{{ _("Pay on delivery") }}
 				{% elif v.payment_summary.state_key == "refunded" %}{{ _("Refunded") }}
 				{% elif v.payment_summary.state_key == "not_charged" %}{{ _("Not charged") }}
@@ -521,6 +522,9 @@
 					{% elif v.payment_summary.state_key == "cod" %}
 					<p class="mt-2 text-sm font-medium text-ink-gray-9">{{ _("Cash on delivery") }}</p>
 					<p class="mt-0.5 text-xs text-ink-gray-6">{{ _("Pay when your package arrives") }}</p>
+					{# //// Neoffice — a free order (commera_b2b): nothing was paid, nothing is asked. #}
+					{% elif v.payment_summary.nothing_due %}
+					<p class="mt-2 text-sm font-medium text-ink-gray-9">{{ _("No payment due") }}</p>
 					{% elif v.payment_summary.state_key == "paid" %}
 					<p class="mt-2 flex items-center gap-1.5 text-sm font-medium text-ink-green-8">
 						{{ icon("check", "size-4 shrink-0") }}

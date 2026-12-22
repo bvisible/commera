@@ -6,7 +6,13 @@ import frappe
 from frappe import _
 from frappe.utils.data import cint, cstr, flt, get_datetime, getdate, now_datetime
 
-from commera.commera_b2b.offline import ACCOUNT, TRANSFER, get_order_to_pay_url, is_offline  # //// Neoffice
+from commera.commera_b2b.offline import (  # //// Neoffice
+	ACCOUNT,
+	FREE,
+	TRANSFER,
+	get_order_to_pay_url,
+	is_offline,
+)
 from commera.commera_payment_gateways.shopper_payment import get_order_receipts
 from commera.discounts.allocations import get_order_discount_rows
 from commera.localization import (
@@ -957,6 +963,8 @@ def build_order_detail_view(order_id: str, order_key: str | None = None) -> dict
 	payment_summary = {
 		"state_key": payment_state["key"],
 		"label": payment_state["label"],
+		# //// Neoffice — a free order reads « no payment due », never « paid ».
+		"nothing_due": payment_state["key"] == "paid" and order.get("payment_mode") == FREE,
 		"method": payment_method,
 		# //// Neoffice — only a provider gets the money back itself: nothing is « refunded to On Account ».
 		"refunded_to": None

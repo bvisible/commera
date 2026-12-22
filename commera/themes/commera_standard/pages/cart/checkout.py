@@ -5,6 +5,7 @@ from commera import seo
 from commera.localization import street  # //// Neoffice — the Swiss address form (street.py)
 from commera.localization.address_countries import AddressCountries, get_market_switches
 from commera.localization.address_states import get_address_format, get_phone_countries
+from commera.referral_links import apply_link_code  # //// Neoffice — a link that carries a discount code
 from commera.sdk import account, checkout, shop
 from commera.sdk.format import url
 from commera.taxes import get_store_tax_context
@@ -44,6 +45,7 @@ def get_preferred_addresses(addresses):
 
 
 def get_context(context):
+	apply_link_code()  # //// Neoffice — before the page reads the cart
 	is_guest = frappe.session.user == "Guest"
 	context.countries = shop.list_countries()
 	context.other_markets = shop.list_other_market_countries()

@@ -15,6 +15,7 @@ from commera.commera_b2b.offline import (
 )
 from commera.migrate import add_payment_mode, create_payment_modes
 from commera.orders.payments import describe_payment
+from commera.shop_themes.orders_view import build_order_detail_view
 from commera.tests import test_payment_hooks as hooks
 from commera.tests.test_offline_payments import OfflineCase
 
@@ -105,6 +106,15 @@ class TestFreeOrderPlaced(FreeCartCase):
 		self.assertTrue(invoice)
 		self.assertEqual(flt(frappe.db.get_value("Sales Invoice", invoice, "outstanding_amount")), 0)
 		self.assertFalse(frappe.db.exists("Payment Entry Reference", {"reference_name": invoice}))
+
+	def test_the_buyers_order_says_no_payment_is_due_never_that_it_was_paid(self):
+		_result, order = self.check_out(FREE)
+		frappe.set_user(self.shopper)
+
+		summary = build_order_detail_view(order.name)["payment_summary"]
+
+		self.assertTrue(summary["nothing_due"])
+		self.assertEqual(summary["label"], "No payment due")
 
 	def test_an_order_taken_to_nothing_owes_nothing_and_is_not_waiting_for_its_money(self):
 		_result, order = self.check_out(FREE)

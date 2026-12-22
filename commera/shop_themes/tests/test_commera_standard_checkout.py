@@ -2,6 +2,7 @@ import frappe
 from frappe.tests import IntegrationTestCase
 
 from commera.abandoned_checkout.recovery import sign_unsubscribe_token
+from commera.commera_b2b.offline import OFFLINE_METHODS  # //// Neoffice
 from commera.shop_themes.tests import test_commera_standard_catalog
 from commera.tests import test_cart_checkout
 from commera.tests.test_localization import use_storefront_languages
@@ -54,6 +55,17 @@ class IntegrationTestCommeraStandardCheckout(IntegrationTestCase):
 		self.assertEqual(status, 200)
 		self.assertIn("x-data='order_confirmation(", html)
 		self.assertIn("noindex", html)
+
+	# //// Neoffice — the shop's own methods are stored as codes: the buyer reads their names.
+	def test_the_confirmation_page_names_every_method_of_the_shop(self):
+		_status, html = self.render(
+			"pages/account/orders/confirmation.html", "/en/account/orders/confirmation"
+		)
+
+		names = html.split('data-names="', 1)[1].split('"', 1)[0]
+		for method in OFFLINE_METHODS:
+			with self.subTest(method=method):
+				self.assertIn(method, names)
 
 	def test_an_unavailable_line_names_the_country_and_blocks_checkout(self):
 		use_storefront_languages(self, "en", published=("en", "ar"))

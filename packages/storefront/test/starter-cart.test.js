@@ -114,6 +114,41 @@ test('inclusive summary keeps the line price before and after the address step',
 	assert.equal(component.cart_taxes.length, 0);
 });
 
+// //// Neoffice — the server puts a link's code on the cart as it draws the page (referral_links.py).
+test('a link code the page already put on the cart is not told as an error', async () => {
+	for (const [held, error] of [
+		['SUMMER10', ''],
+		['OTHER', 'SUMMER10 is not valid.'],
+	]) {
+		const { context } = load_starter();
+		context.URL = URL;
+		context.location = { href: 'https://shop.test/cart?discount=summer10' };
+		context.history = { state: null, replaceState() {} };
+		context.commera = {
+			cart: {
+				async apply_discount() {
+					throw new Error('SUMMER10 is not valid.');
+				},
+			},
+		};
+		const summary = context.order_summary();
+		// The refusal comes before the cart is read.
+		summary.$store = {
+			cart: {
+				cart: null,
+				async load() {
+					this.cart = { discount_codes: [{ code: held, applied: true }] };
+				},
+			},
+		};
+
+		await summary.init();
+
+		assert.equal(summary.error, error);
+		assert.equal(summary.code, error ? 'summer10' : '');
+	}
+});
+
 test('a cart link discount code is applied once and leaves the address bar', async () => {
 	const { context } = load_starter();
 	const applied = [];

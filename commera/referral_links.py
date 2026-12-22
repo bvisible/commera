@@ -50,7 +50,7 @@ def get_link_value(params: tuple[str, ...], cookie: str) -> str:
 
 
 def apply_link_code():
-	"""The cart page and the checkout: the code of the link goes on the shopper's cart, once, and is then forgotten."""
+	"""The cart page and the checkout of every theme: the link's code goes on the cart, once, and is then forgotten."""
 	from commera.commera_ecommerce.doctype.commera_cart.commera_cart import get_session_cart_meta
 
 	code = get_link_value(CODE_PARAMS, CODE_COOKIE)

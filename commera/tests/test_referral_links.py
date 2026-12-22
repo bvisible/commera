@@ -1,7 +1,7 @@
 # //// Neoffice — added file (no upstream equivalent). The old shop's links that carry a code (referral_links.py).
 """`?sp=` credits a sales partner on the order; `?coupon=`, `?cc=` and `?discount=` put a code on the cart."""
 
-from contextlib import contextmanager
+from contextlib import contextmanager, suppress
 from unittest.mock import patch
 from urllib.parse import quote
 
@@ -23,6 +23,7 @@ from commera.referral_links import (
 	remember_link_codes,
 )
 from commera.sdk import cart as cart_sdk
+from commera.shop_themes.theme_resolver import load_page_controller
 from commera.tests.test_market_cart import MarketCartTestCase
 from commera.tests.test_offline_payments import OfflineCase
 
@@ -175,6 +176,23 @@ class TestCodeOfTheLink(MarketCartTestCase):
 		self.assertEqual(self.applied_codes(), [code.upper()])
 		self.assertTrue(frappe.local.flags.commit)
 		self.assertIn(CODE_COOKIE, manager.to_delete)
+
+	def test_the_cart_and_the_checkout_of_every_theme_put_the_code_on_the_cart(self):
+		item = self.item("LINKPAGE")
+		code = self.make_code(item)
+		for theme in ("commera_standard", "shop_default_theme"):
+			for page in ("cart", "checkout"):
+				with self.subTest(theme=theme, page=page):
+					self.sign_in_shopper()
+					self.add(item)
+					path = frappe.get_app_path("commera", "themes", theme)
+					controller = load_page_controller([path], f"pages/cart/{page}.html")
+					with visiting(cookies={CODE_COOKIE: code}, path=f"/{page}") as manager:
+						# The older theme sends a cart whose checkout was never started back to /cart.
+						with suppress(frappe.Redirect):
+							controller.get_context(frappe._dict())
+					self.assertEqual(self.applied_codes(), [code.upper()])
+					self.assertIn(CODE_COOKIE, manager.to_delete)
 
 	def test_a_code_kept_from_an_earlier_page_waits_for_the_first_line(self):
 		item = self.item("LINKWAIT")

@@ -755,6 +755,13 @@ function order_summary() {
 			history.replaceState(history.state, '', url);
 			this.code = code;
 			await this.apply_code();
+			// //// Neoffice — the server had already put it on the cart for this page (referral_links.py): nothing to say.
+			const held = code.trim().toUpperCase();
+			if (this.error && !this.cart) await this.$store.cart.load();
+			if (this.error && this.discount_codes.some((row) => row.code === held)) {
+				this.code = '';
+				this.error = '';
+			}
 		},
 
 		get cart() {

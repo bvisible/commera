@@ -69,7 +69,7 @@
 				<div x-show="details?.payment_mode" class="flex justify-between gap-3 border-t border-outline-gray-2 pt-3">
 					<span class="min-w-0 [overflow-wrap:anywhere]">{{ _("Payment") }}</span>
 					<!-- //// Neoffice — the shop's own methods are stored as codes, the buyer reads their names. -->
-					<span class="text-ink-gray-7"><bdi x-text="JSON.parse($el.dataset.names)[details?.payment_mode] || details?.payment_mode" data-names="{{ {'COD': _('Cash on Delivery'), 'Transfer Before Shipping': _('Transfer Before Shipping'), 'On Account': _('On Account'), 'Gift Card': _('Gift Card'), 'Loyalty Points': _('Loyalty Points')} | tojson | forceescape }}"></bdi></span>
+					<span class="text-ink-gray-7"><bdi x-text="JSON.parse($el.dataset.names)[details?.payment_mode] || details?.payment_mode" data-names="{{ {'COD': _('Cash on Delivery'), 'Transfer Before Shipping': _('Transfer Before Shipping'), 'On Account': _('On Account'), 'Gift Card': _('Gift Card'), 'Loyalty Points': _('Loyalty Points'), 'Free Order': _('Free Order')} | tojson | forceescape }}"></bdi></span>
 				</div>
 				<div class="mt-2 flex justify-between gap-3 border-t border-outline-gray-2 pt-4 text-2xl font-medium">
 					<span class="min-w-0 [overflow-wrap:anywhere]">{{ _("Order total") }}</span>
