@@ -3,7 +3,7 @@
 {% from "components/macros/icons.html" import icon, spinner %}{#- //// Neoffice — spinner: the next page loading. #}
 {% from "components/macros/pagination.html" import pagination %}
 {% from "components/macros/product_card.html" import product_card with context %}
-{% from "components/macros/filter_blocks.html" import facet_rows, category_links, in_stock_box, condition_box, price_fields, on_sale_box with context %}{#- //// Neoffice — the boxes, drawn once for the pills and the side column. #}
+{% from "components/macros/filter_blocks.html" import facet_lookup, facet_rows, category_links, in_stock_box, condition_box, price_fields, on_sale_box with context %}{#- //// Neoffice — the boxes, drawn once for the pills and the side column. #}
 {% set facets = listing.facets %}
 {% set from_handle = "" if query else (subcollection or collection or {}).handle %}
 {#- //// Neoffice — where the filters sit is the merchant's choice (Commera Settings, webshop_catalog/filter_layout.py): the pills on top, a side column beside the products (a drawer on a phone), or a drawer a button opens. #}
@@ -44,6 +44,7 @@
 	{#- //// Neoffice — a list of boxes (sizes, colours, brands, tags), by its key. #}
 	<section data-side-filter="{{ item.group.key }}" class="border-b border-outline-gray-2 py-4 first:pt-0">
 		<h2 class="px-2.5 pb-1 text-md font-medium text-ink-gray-9">{{ item.group.label }}</h2>
+		{{ facet_lookup(item.group.options) }}{#- //// Neoffice — a long list can be searched. #}
 		<div class="max-h-72 overflow-y-auto">{{ facet_rows(item.group.key, item.group.options, selected, swatches, true) }}</div>
 	</section>
 	{#- //// Neoffice — the column takes each filter in the merchant's order, the stock one here. #}
@@ -118,6 +119,7 @@
 			{#- //// Neoffice — the pill of one list of boxes. #}
 			<button type="button" @click="toggle('{{ item.group.key }}')" data-filter="{{ item.group.key }}" :aria-expanded="open === '{{ item.group.key }}'" class="pill">{{ item.group.label }}<span :class="open === '{{ item.group.key }}' && 'rotate-180'" class="transition-transform duration-200">{{ icon("down", "size-4") }}</span></button>
 			<div x-cloak x-show="open === '{{ item.group.key }}'" {{ popover() }} class="absolute inset-x-0 top-full z-20 -mt-4 max-h-80 sm:inset-x-auto sm:start-0 sm:mt-2 sm:w-64 overflow-y-auto popover p-1.5">
+				{{ facet_lookup(item.group.options) }}
 				{{ facet_rows(item.group.key, item.group.options, selected, swatches) }}
 			</div>
 		</div>

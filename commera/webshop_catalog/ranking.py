@@ -18,6 +18,19 @@ def is_in_use() -> bool:
 	)
 
 
+def get_ranks(names: list[str]) -> dict[str, int]:
+	"""{page: ranking} for the pages among `names` that have one; nothing when no page is ranked."""
+	if not names or not is_in_use():
+		return {}
+	ranks = frappe.get_all(
+		"Style Attribute Variant",
+		filters={"name": ("in", names), FIELD: ("!=", 0)},
+		fields=["name", FIELD],
+		as_list=True,
+	)
+	return dict(ranks)
+
+
 def get_order_column(page):
 	"""The ranking column of the page table when its field is installed, else None."""
 	return getattr(page, FIELD) if is_ready() else None

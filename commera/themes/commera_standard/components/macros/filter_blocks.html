@@ -3,14 +3,21 @@
 {% from "components/macros/image.html" import image with context %}
 {% from "components/macros/swatch_dot.html" import colour_dot %}
 
+{#- //// Neoffice — a long list of boxes (many brands) has a lookup box above it: it hides the boxes that do not match (storefront.js). -#}
+{% macro facet_lookup(values) -%}
+{% if values | length >= 20 -%}
+<input type="search" data-facet-lookup autocomplete="off" @change.stop placeholder="{{ _('Search') | e }}" aria-label="{{ _('Search in this list') | e }}" class="field mb-1 h-10 font-normal">
+{%- endif %}
+{%- endmacro %}
+
 {% macro facet_rows(key, values, selected, swatches, outside=false) %}
 {% for facet in values %}
-<label class="flex min-h-10 items-center gap-2.5 rounded-lg px-2.5 py-2 text-md text-ink-gray-8 hover:bg-surface-gray-3">
+<label data-facet-row data-facet-text="{{ (facet.label or facet.value) | lower | e }}" class="flex min-h-10 items-center gap-2.5 rounded-lg px-2.5 py-2 text-md text-ink-gray-8 hover:bg-surface-gray-3">
 	{#- A value with a quote or an ampersand (a tag, a brand) broke the attribute: written out escaped. #}
 	<input type="checkbox" name="{{ key }}" value="{{ facet.value | e }}" {{ "checked" if facet.value in selected[key] }}{% if outside %} form="listing-filters"{% endif %} class="size-4 shrink-0">
 	{#- A colour is seen before it is read: the swatch's image or flat colour, as on the product page (swatches: pages/products/list.py). #}
 	{% if key == "colors" %}{% set swatch = (swatches or {}).get(facet.value) %}{% if swatch and swatch.image %}{{ image(swatch.image, "", 64, "size-4 shrink-0 rounded-full object-cover") }}{% elif swatch %}{{ colour_dot(swatch.color, "size-4") }}{% endif %}{% endif %}
-	<span class="min-w-0 flex-1 [overflow-wrap:anywhere]"><bdi>{{ facet.value | e }}</bdi></span>
+	<span class="min-w-0 flex-1 [overflow-wrap:anywhere]"><bdi>{{ (facet.label or facet.value) | e }}</bdi></span>
 	<span class="tabular shrink-0 text-base text-ink-gray-6">{{ facet.count }}</span>
 </label>
 {% endfor %}

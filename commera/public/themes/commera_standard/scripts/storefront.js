@@ -579,6 +579,11 @@ function listing_filters() {
 		init() {
 			this.outside = (event) => {
 				const field = event.target;
+				// //// Neoffice — the lookup box of a long list of boxes: it hides, it never sends.
+				if (event.type === 'input' && field.matches?.('[data-facet-lookup]')) {
+					this.lookup(field);
+					return;
+				}
 				if (field.form !== this.$el || this.$el.contains(field)) return;
 				if (event.type === 'input') this.mirror(field);
 				else if (!field.closest('[data-apply-later]')) this.apply();
@@ -590,6 +595,18 @@ function listing_filters() {
 		destroy() {
 			document.removeEventListener('input', this.outside);
 			document.removeEventListener('change', this.outside);
+		},
+
+		// //// Neoffice — the boxes of the list whose words hold what was typed stay; a ticked box always stays.
+		lookup(field) {
+			const text = field.value.trim().toLocaleLowerCase();
+			for (const row of field.parentElement.querySelectorAll('[data-facet-row]')) {
+				const stays =
+					!text ||
+					row.dataset.facetText.includes(text) ||
+					row.querySelector('input:checked');
+				row.classList.toggle('hidden', !stays);
+			}
 		},
 
 		mirror(field) {
