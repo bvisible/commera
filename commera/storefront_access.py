@@ -210,6 +210,7 @@ def render_closed_page(path: str, reason: str | None):
 			"favicon": website_settings.favicon,
 			"reason": reason,
 			"maintenance": maintenance,
+			# //// Neoffice — whom to ask, for a quote request and for prices shown to nobody.
 			"no_price": no_price,
 			"contact": guest_gates.get_contact() if reason == "quote" or no_price else {},
 			"next": get_request_path() or path,

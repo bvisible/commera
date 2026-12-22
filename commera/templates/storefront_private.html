@@ -52,6 +52,7 @@
 		{% if account_request_url %}<p><a href="{{ account_request_url }}">{{ _("Request a business account") }}</a></p>{% endif %}
 		{% elif reason == "quote" %}
 		<p>{{ _("Orders are not taken online. Send us a request and we will come back with a quote.") }}</p>
+		{# //// Neoffice — its contact lines moved below the reasons, prices shown to nobody give them too. #}
 		{% else %}
 		<p>{{ _("We're getting the store ready. Check back soon.") }}</p>
 		{% endif %}
