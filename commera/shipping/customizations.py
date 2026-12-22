@@ -199,7 +199,8 @@ CUSTOM_FIELDS = {
 		# //// Neoffice — the shops and customer groups an option is offered to; none means every one.
 		{
 			"fieldname": "neo_shops",
-			"fieldtype": "Table MultiSelect",
+			# //// Neoffice — a plain Table: a Table MultiSelect needs a Link field in its child (commera_b2b/customizations.py).
+			"fieldtype": "Table",
 			"label": "Shops",
 			"insert_after": "custom_shipping_rule",
 			"options": "Commera Shop Link",

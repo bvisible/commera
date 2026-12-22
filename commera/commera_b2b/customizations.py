@@ -44,9 +44,11 @@ METHOD_SETTINGS = (
 	"On Account Payment Settings",
 )
 METHOD_RULE_FIELDS = [
+	# //// Neoffice — a plain Table, not a Table MultiSelect: Frappe asks the child of a multi-select for a Link field, and the
+	# only thing a shop link holds is the name of a profile the theme owns, which a bench without the theme does not have.
 	{
 		"fieldname": SHOPS_FIELD,
-		"fieldtype": "Table MultiSelect",
+		"fieldtype": "Table",
 		"options": "Commera Shop Link",
 		"label": "Shops",
 	},
