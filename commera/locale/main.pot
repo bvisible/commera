@@ -30692,3 +30692,258 @@ msgstr ""
 
 msgid "The shop {0} is named by {1}. Take it out of there first: a method or an option that names no shop is offered in every shop."
 msgstr ""
+
+#: commera/api/admin/shops.py
+msgid "Public price"
+msgstr ""
+
+#: commera/api/admin/shops.py
+msgid "Several shops need the Neoffice theme."
+msgstr ""
+
+#: commera/api/admin/shops.py
+msgid "This shop does not exist."
+msgstr ""
+
+#: commera/api/admin/shops.py
+msgid "Write the domain without http:// or a path."
+msgstr ""
+
+#: commera/api/admin/shops.py
+msgid "Write the shop's domain."
+msgstr ""
+
+#: commera/api/admin/shops.py
+msgid "Give the shop a name."
+msgstr ""
+
+#: commera/api/admin/shops.py
+msgid "A shop sells the whole catalogue or the products chosen for it."
+msgstr ""
+
+#: commera/api/admin/shops.py
+msgid "A shop is open to everyone or reserved for businesses."
+msgstr ""
+
+#: commera/api/admin/shops.py
+msgid "A shop reserved for businesses needs at least one admitted customer group."
+msgstr ""
+
+#: commera/api/admin/shops.py
+msgid "A shop already has this name."
+msgstr ""
+
+#: commera/api/admin/shops.py
+msgid "A shop is online, offline or in maintenance."
+msgstr ""
+
+#: commera/api/admin/shops.py
+msgid "The domain leads here; its certificate is not ready yet. Try again later."
+msgstr ""
+
+#: commera/api/admin/shops.py
+msgid "This page does not exist."
+msgstr ""
+
+#: commera/api/admin/shops.py
+#, python-brace-format
+msgid "Point the domain {0} to {1} at your registrar."
+msgstr ""
+
+#: commera/api/admin/shops.py
+#, python-brace-format
+msgid "This domain already belongs to the shop {0}."
+msgstr ""
+
+#: commera/api/admin/shops.py
+#, python-brace-format
+msgid "These fields cannot be changed here: {0}"
+msgstr ""
+
+#: commera/api/admin/shops.py
+#, python-brace-format
+msgid "This customer group does not exist: {0}"
+msgstr ""
+
+#: commera/api/admin/shops.py
+#, python-brace-format
+msgid "This language does not exist: {0}"
+msgstr ""
+
+#: commera/shop_catalogue.py
+#, python-brace-format
+msgid "{0} stays in one shop at least: unpublish it to sell it nowhere."
+msgstr ""
+
+#: commera/shop_catalogue.py
+#, python-brace-format
+msgid "{0} has no page in the shop yet: add its options first."
+msgstr ""
+
+#: commera/api/admin/shop_listings.py
+msgid "Choose at least one product."
+msgstr ""
+
+#: commera/api/admin/shop_listings.py
+msgid "Choose at least one shop."
+msgstr ""
+
+#: commera/api/admin/shop_listings.py
+#, python-brace-format
+msgid "Choose at most {0} products at a time."
+msgstr ""
+
+#: commera/api/admin/shop_listings.py
+#, python-brace-format
+msgid "This product does not exist: {0}"
+msgstr ""
+
+#: commera/api/admin/wholesale.py
+msgid "This customer group does not exist."
+msgstr ""
+
+#: commera/api/admin/wholesale.py
+msgid "Nothing to save."
+msgstr ""
+
+#: commera/api/admin/wholesale.py
+msgid "Choose how the first order is paid."
+msgstr ""
+
+#: commera/api/admin/wholesale.py
+#, python-brace-format
+msgid "Unknown field: {0}"
+msgstr ""
+
+#: commera/api/admin/wholesale.py
+#, python-brace-format
+msgid "The shop {0} admits this group: take it out of the shop first."
+msgstr ""
+
+#: commera/api/admin/wholesale.py
+#, python-brace-format
+msgid "Write the days to pay as a whole number from 0 to {0}."
+msgstr ""
+
+#: commera/b2b/groups.py
+msgid "On receipt of the invoice"
+msgstr ""
+
+#: commera/b2b/groups.py
+#, python-brace-format
+msgid "{0} days net"
+msgstr ""
+
+#: commera/api/admin/shops.py
+msgid "What was sent cannot be read."
+msgstr ""
+
+#: commera/api/admin/shops.py
+msgid "The main shop sells at the store's public price: its price lists are in the settings."
+msgstr ""
+
+#: commera/api/admin/shops.py
+msgid "The domain could not be looked up just now. Try again later."
+msgstr ""
+
+#: commera/b2b/settings.py
+#, python-brace-format
+msgid "The store does not sell in {0}: choose a price list in the store's currency."
+msgstr ""
+
+#: commera/commera_b2b/partner_api/access.py
+msgid "The partner API is not open on this shop."
+msgstr ""
+
+#: commera/commera_b2b/partner_api/access.py
+msgid "Say what you want to do with the API."
+msgstr ""
+
+#: commera/commera_b2b/partner_api/access.py
+msgid "You already have an access, or a request that waits for an answer."
+msgstr ""
+
+#: commera/commera_b2b/partner_api/access.py
+msgid "Too many requests today. Try again tomorrow."
+msgstr ""
+
+#: commera/commera_b2b/partner_api/access.py
+msgid "There is no active access to make a key for."
+msgstr ""
+
+#: commera/commera_b2b/partner_api/access.py
+msgid "Too many keys made this hour. Try again later."
+msgstr ""
+
+#: commera/commera_b2b/partner_api/access.py
+msgid "Calls per minute"
+msgstr ""
+
+#: commera/commera_b2b/partner_api/access.py
+msgid "Calls per day"
+msgstr ""
+
+#: commera/commera_b2b/partner_api/access.py
+msgid "This customer has no access."
+msgstr ""
+
+#: commera/commera_b2b/partner_api/access.py
+msgid "There is no request to refuse."
+msgstr ""
+
+#: commera/commera_b2b/partner_api/access.py
+msgid "Only an active access can be suspended."
+msgstr ""
+
+#: commera/commera_b2b/partner_api/access.py
+msgid "Only a suspended access can be resumed."
+msgstr ""
+
+#: commera/commera_b2b/partner_api/access.py
+msgid "Orders can be confirmed at once only for an access that may send orders."
+msgstr ""
+
+#: commera/commera_b2b/partner_api/access.py
+#, python-brace-format
+msgid "Say it in {0} characters at most, without < or >."
+msgstr ""
+
+#: commera/commera_b2b/partner_api/access.py
+#, python-brace-format
+msgid "The expected volume is {0} characters at most."
+msgstr ""
+
+#: commera/commera_b2b/partner_api/access.py
+#, python-brace-format
+msgid "{0}: choose a warehouse of the company that sells, not one for transit, work in progress or rejects."
+msgstr ""
+
+#: commera/commera_b2b/partner_api/access.py
+#, python-brace-format
+msgid "{0}: between 1 and {1}."
+msgstr ""
+
+#: commera/commera_b2b/partner_api/access.py
+#, python-brace-format
+msgid "There is no warehouse named {0}."
+msgstr ""
+
+#: commera/api/admin/wholesale.py
+#, python-brace-format
+msgid "{0} holds other groups, not customers: choose one of them."
+msgstr ""
+
+#: commera/b2b/groups.py
+#, python-brace-format
+msgid "The customer group {0}, above this one, asks for a transfer first: change it there."
+msgstr ""
+
+#: commera/shop_catalogue.py
+#, python-brace-format
+msgid "No other shop sells the whole catalogue: {0} products would be sold nowhere. Give another shop the whole catalogue first."
+msgstr ""
+
+#: commera/shop_names.py
+#, python-brace-format
+msgid "The API access of {0} reads the shop {1}. Give it another shop first."
+msgstr ""

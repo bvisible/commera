@@ -29466,3 +29466,73 @@ msgstr "{0} Aufrufe pro Minute, {1} pro Tag."
 #, python-brace-format
 msgid "{0}: between 1 and {1}."
 msgstr "{0}: zwischen 1 und {1}."
+
+#: commera/api/admin/shop_listings.py
+msgid "Choose at least one product."
+msgstr "Wählen Sie mindestens ein Produkt."
+
+#: commera/api/admin/shop_listings.py
+msgid "Choose at least one shop."
+msgstr "Wählen Sie mindestens einen Shop."
+
+#: commera/api/admin/shop_listings.py
+#, python-brace-format
+msgid "Choose at most {0} products at a time."
+msgstr "Wählen Sie höchstens {0} Produkte auf einmal."
+
+#: commera/api/admin/shop_listings.py
+msgid "Public price"
+msgstr "Öffentlicher Preis"
+
+#: commera/api/admin/shop_listings.py
+#, python-brace-format
+msgid "This product does not exist: {0}"
+msgstr "Dieses Produkt existiert nicht: {0}"
+
+#: commera/api/admin/shop_listings.py
+msgid "This shop does not exist."
+msgstr "Dieser Shop existiert nicht."
+
+#: commera/api/admin/shops.py
+msgid "The main shop sells at the store's public price: its price lists are in the settings."
+msgstr "Der Haupt-Shop verkauft zum öffentlichen Preis des Geschäfts. Die Preislisten finden Sie in den Einstellungen."
+
+#: commera/api/admin/shops.py
+msgid "The domain could not be looked up just now. Try again later."
+msgstr "Die Domain konnte im Moment nicht abgefragt werden. Bitte versuchen Sie es später erneut."
+
+#: commera/api/admin/shops.py
+msgid "What was sent cannot be read."
+msgstr "Die gesendeten Daten können nicht gelesen werden."
+
+#: commera/api/admin/wholesale.py
+msgid "Choose how the first order is paid."
+msgstr "Wählen Sie, wie die erste Bestellung bezahlt wird."
+
+#: commera/api/admin/wholesale.py
+msgid "Nothing to save."
+msgstr "Nichts zu speichern."
+
+#: commera/api/admin/wholesale.py
+#, python-brace-format
+msgid "The shop {0} admits this group: take it out of the shop first."
+msgstr "Der Shop {0} lässt diese Gruppe zu: Entfernen Sie sie zuerst aus dem Shop."
+
+#: commera/api/admin/wholesale.py
+msgid "This customer group does not exist."
+msgstr "Diese Kundengruppe existiert nicht."
+
+#: commera/api/admin/wholesale.py
+#, python-brace-format
+msgid "Unknown field: {0}"
+msgstr "Unbekanntes Feld: {0}"
+
+#: commera/api/admin/wholesale.py
+#, python-brace-format
+msgid "Write the days to pay as a whole number from 0 to {0}."
+msgstr "Geben Sie die Zahl der Zahlungstage als ganze Zahl von 0 bis {0} ein."
+
+#: commera/api/admin/wholesale.py
+#, python-brace-format
+msgid "{0} holds other groups, not customers: choose one of them."
+msgstr "{0} enthält andere Gruppen, keine Kunden: Wählen Sie eine davon aus."

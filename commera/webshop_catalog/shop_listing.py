@@ -22,11 +22,15 @@ def has_source() -> bool:
 	)
 
 
-def get_listed_shops(product: str) -> list:
+def get_items(product: str) -> list:
+	codes = [product, *frappe.get_all("Item", filters={"variant_of": product}, pluck="name")]
+	return frappe.get_all("Website Item", filters={"item_code": ["in", codes]}, fields=["name", "item_code"])
+
+
+def get_listed_shops(product: str, items: list | None = None) -> list:
 	"""The shops the product's Website Items reserve it for: its own say, else every variant's together; [] when
 	one of them says nothing, as the webshop read it (no row: every shop)."""
-	codes = [product, *frappe.get_all("Item", filters={"variant_of": product}, pluck="name")]
-	items = frappe.get_all("Website Item", filters={"item_code": ["in", codes]}, fields=["name", "item_code"])
+	items = get_items(product) if items is None else items
 	rows = {}
 	for row in frappe.get_all(
 		SITES,
@@ -48,12 +52,34 @@ def sync_products(products) -> int:
 		return 0
 	changed = 0
 	for product in dict.fromkeys(code for code in products if code):
-		shops = get_listed_shops(product)
+		# A product the old shop does not know keeps what its pages say: it was never the old shop's to tell.
+		if not (items := get_items(product)):
+			continue
+		shops = get_listed_shops(product, items)
 		for page in frappe.get_all(shop.PAGE, filters={"item_style": product}, pluck="name"):
 			changed += set_page_shops(page, shops)
 	if changed:
 		bump_catalog()
 	return changed
+
+
+def get_page_shops(product: str) -> list:
+	"""The shops the pages of the product name, together; [] when one of them names none (no row: every shop)."""
+	pages = frappe.get_all(shop.PAGE, filters={"item_style": product}, pluck="name")
+	named = {}
+	filters = {"parenttype": shop.PAGE, "parent": ["in", pages or [""]]}
+	for row in frappe.get_all(shop.LISTING, filters=filters, fields=["parent", "shop"]):
+		named.setdefault(row.parent, set()).add(row.shop)
+	return sorted(set().union(*named.values())) if pages and len(named) == len(pages) else []
+
+
+def follow_the_pages(doc, method=None) -> None:
+	"""before_insert of a Website Item. Born without a shop, it would open to all of them a product its pages keep to
+	some: the pages are written again from it."""
+	if not doc.item_code or doc.get("neo_website_profiles") or not has_source():
+		return
+	product = frappe.db.get_value("Item", doc.item_code, "variant_of") or doc.item_code
+	doc.set("neo_website_profiles", [{"website_profile": name} for name in get_page_shops(product)])
 
 
 def set_page_shops(page: str, shops: list) -> int:

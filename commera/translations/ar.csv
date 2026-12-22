@@ -5798,3 +5798,17 @@ In no collection yet.,لا يوجد في أي مجموعة حالياً.,
 Free Order,طلب مجاني
 No payment due,لا يوجد أي دفعة مستحقة
 "This order holds an advance entered by journal entry: {0}. Give it back in ERPNext, then try again.",يحتوي هذا الطلب على دفعة مقدمة سُجّلت بقيد يومية: {0}. أعدها في ERPNext، ثم حاول مرة أخرى.
+Choose at least one product.,اختر منتجًا واحدًا على الأقل.
+Choose at least one shop.,اختر متجرًا واحدًا على الأقل.
+Choose at most {0} products at a time.,اختر ما لا يزيد عن {0} منتجات في المرة الواحدة.
+This product does not exist: {0},هذا المنتج غير موجود: {0}
+The main shop sells at the store's public price: its price lists are in the settings.,يبيع المتجر الرئيسي بالسعر العام للمتجر، وقوائم أسعاره موجودة في الإعدادات.
+The domain could not be looked up just now. Try again later.,تعذّر التحقق من النطاق في الوقت الحالي. حاول مرة أخرى لاحقًا.
+What was sent cannot be read.,لا يمكن قراءة البيانات المُرسلة.
+Choose how the first order is paid.,اختر طريقة دفع الطلب الأول.
+Nothing to save.,لا شيء للحفظ.
+The shop {0} admits this group: take it out of the shop first.,المتجر {0} يقبل هذه المجموعة: أزِلها من المتجر أولاً.
+This customer group does not exist.,مجموعة العملاء هذه غير موجودة.
+Unknown field: {0},حقل غير معروف: {0}
+Write the days to pay as a whole number from 0 to {0}.,أدخل عدد أيام الدفع كعدد صحيح من 0 إلى {0}.
+"{0} holds other groups, not customers: choose one of them.",{0} يحتوي على مجموعات أخرى، وليس على عملاء: اختر إحداها.

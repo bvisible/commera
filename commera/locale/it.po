@@ -29548,3 +29548,73 @@ msgstr "{0} chiamate al minuto, {1} al giorno."
 #, python-brace-format
 msgid "{0}: between 1 and {1}."
 msgstr "{0}: tra 1 e {1}."
+
+#: commera/api/admin/shop_listings.py
+msgid "Choose at least one product."
+msgstr "Scelga almeno un prodotto."
+
+#: commera/api/admin/shop_listings.py
+msgid "Choose at least one shop."
+msgstr "Scelga almeno un negozio."
+
+#: commera/api/admin/shop_listings.py
+#, python-brace-format
+msgid "Choose at most {0} products at a time."
+msgstr "Scelga al massimo {0} prodotti alla volta."
+
+#: commera/api/admin/shop_listings.py
+msgid "Public price"
+msgstr "Prezzo pubblico"
+
+#: commera/api/admin/shop_listings.py
+#, python-brace-format
+msgid "This product does not exist: {0}"
+msgstr "Questo prodotto non esiste: {0}"
+
+#: commera/api/admin/shop_listings.py
+msgid "This shop does not exist."
+msgstr "Questo negozio non esiste."
+
+#: commera/api/admin/shops.py
+msgid "The main shop sells at the store's public price: its price lists are in the settings."
+msgstr "Il negozio principale vende al prezzo pubblico dell'insegna. Le liste prezzi si trovano nelle impostazioni."
+
+#: commera/api/admin/shops.py
+msgid "The domain could not be looked up just now. Try again later."
+msgstr "Al momento non è stato possibile verificare il dominio. Riprovi più tardi."
+
+#: commera/api/admin/shops.py
+msgid "What was sent cannot be read."
+msgstr "I dati inviati non possono essere letti."
+
+#: commera/api/admin/wholesale.py
+msgid "Choose how the first order is paid."
+msgstr "Scelga come viene pagato il primo ordine."
+
+#: commera/api/admin/wholesale.py
+msgid "Nothing to save."
+msgstr "Nulla da salvare."
+
+#: commera/api/admin/wholesale.py
+#, python-brace-format
+msgid "The shop {0} admits this group: take it out of the shop first."
+msgstr "Il negozio {0} ammette questo gruppo: lo rimuova prima dal negozio."
+
+#: commera/api/admin/wholesale.py
+msgid "This customer group does not exist."
+msgstr "Questo gruppo di clienti non esiste."
+
+#: commera/api/admin/wholesale.py
+#, python-brace-format
+msgid "Unknown field: {0}"
+msgstr "Campo sconosciuto: {0}"
+
+#: commera/api/admin/wholesale.py
+#, python-brace-format
+msgid "Write the days to pay as a whole number from 0 to {0}."
+msgstr "Indichi i giorni di pagamento come numero intero da 0 a {0}."
+
+#: commera/api/admin/wholesale.py
+#, python-brace-format
+msgid "{0} holds other groups, not customers: choose one of them."
+msgstr "{0} contiene altri gruppi, non clienti: scelga uno di questi."

@@ -198,6 +198,10 @@ CLASSES = {
 	"translations.import_translations": "B",
 	"translations.save_translations": "B",
 	"variant_pricing.set_variant_prices": "B",
+	"wholesale.add_wholesale_group": "B",  # //// Neoffice — the wholesale page
+	"wholesale.remove_wholesale_group": "B",  # //// Neoffice — the wholesale page
+	"wholesale.save_wholesale_group": "B",  # //// Neoffice — the wholesale page
+	"wholesale.save_wholesale_settings": "B",  # //// Neoffice — the wholesale page
 	"webhooks.create_webhook": "B",
 	"webhooks.delete_webhook": "B",
 	"webhooks.replay": "B",
@@ -218,6 +222,9 @@ CLASSES = {
 	"payments.test_payment_integration": "X",
 	"plugins.run_command": "X",
 	"plugins.run_record_action": "X",
+	"shop_listings.add_products_to_shops": "B",  # //// Neoffice — several shops
+	"shop_listings.remove_products_from_shops": "B",  # //// Neoffice — several shops
+	"shop_listings.set_product_shops": "B",  # //// Neoffice — several shops
 	"shops.check_shop_domain": "B",  # //// Neoffice — several shops
 	"shops.create_shop": "B",  # //// Neoffice — several shops
 	"shops.save_shop": "B",  # //// Neoffice — several shops

@@ -28653,3 +28653,104 @@ msgstr "Aucun paiement à effectuer"
 #, python-brace-format
 msgid "This order holds an advance entered by journal entry: {0}. Give it back in ERPNext, then try again."
 msgstr "Cette commande comporte une avance saisie par écriture de journal : {0}. Procédez à sa restitution dans ERPNext, puis réessayez."
+
+#: commera/shop_catalogue.py
+#, python-brace-format
+msgid "{0} stays in one shop at least: unpublish it to sell it nowhere."
+msgstr "{0} reste dans au moins une boutique : dépubliez-le pour ne le vendre nulle part."
+
+#: commera/shop_catalogue.py
+#, python-brace-format
+msgid "{0} has no page in the shop yet: add its options first."
+msgstr "{0} n'a pas encore de page dans la boutique : ajoutez d'abord ses options."
+
+#: commera/api/admin/shop_listings.py
+msgid "Choose at least one product."
+msgstr "Choisissez au moins un produit."
+
+#: commera/api/admin/shop_listings.py
+msgid "Choose at least one shop."
+msgstr "Choisissez au moins une boutique."
+
+#: commera/api/admin/shop_listings.py
+#, python-brace-format
+msgid "Choose at most {0} products at a time."
+msgstr "Choisissez au plus {0} produits à la fois."
+
+#: commera/api/admin/shop_listings.py
+#, python-brace-format
+msgid "This product does not exist: {0}"
+msgstr "Ce produit n'existe pas : {0}"
+
+#: commera/api/admin/wholesale.py
+msgid "This customer group does not exist."
+msgstr "Ce groupe de clients n'existe pas."
+
+#: commera/api/admin/wholesale.py
+msgid "Nothing to save."
+msgstr "Rien à enregistrer."
+
+#: commera/api/admin/wholesale.py
+msgid "Choose how the first order is paid."
+msgstr "Choisissez comment la première commande est payée."
+
+#: commera/api/admin/wholesale.py
+#, python-brace-format
+msgid "Unknown field: {0}"
+msgstr "Champ inconnu : {0}"
+
+#: commera/api/admin/wholesale.py
+#, python-brace-format
+msgid "The shop {0} admits this group: take it out of the shop first."
+msgstr "La boutique {0} admet ce groupe : retirez-le d'abord de la boutique."
+
+#: commera/api/admin/wholesale.py
+#, python-brace-format
+msgid "Write the days to pay as a whole number from 0 to {0}."
+msgstr "Indiquez les jours de paiement sous forme de nombre entier, de 0 à {0}."
+
+#: commera/b2b/groups.py
+msgid "On receipt of the invoice"
+msgstr "À réception de la facture"
+
+#: commera/api/admin/shops.py
+msgid "What was sent cannot be read."
+msgstr "Ce qui a été envoyé ne peut pas être lu."
+
+#: commera/api/admin/shops.py
+msgid "The main shop sells at the store's public price: its price lists are in the settings."
+msgstr "La boutique principale vend au tarif public du magasin : ses listes de prix sont dans les réglages."
+
+#: commera/api/admin/shops.py
+msgid "The domain could not be looked up just now. Try again later."
+msgstr "Le domaine n'a pas pu être vérifié pour l'instant. Réessayez plus tard."
+
+#: commera/b2b/settings.py
+#, python-brace-format
+msgid "The store does not sell in {0}: choose a price list in the store's currency."
+msgstr "La boutique ne vend pas en {0} : choisissez une liste de prix dans la devise de la boutique."
+
+#: commera/commera_b2b/partner_api/access.py
+#, python-brace-format
+msgid "{0}: choose a warehouse of the company that sells, not one for transit, work in progress or rejects."
+msgstr "{0} : choisissez un entrepôt de la société qui vend, et non un entrepôt de transit, de travaux en cours ou de rebuts."
+
+#: commera/api/admin/wholesale.py
+#, python-brace-format
+msgid "{0} holds other groups, not customers: choose one of them."
+msgstr "{0} regroupe d'autres groupes, et non des clients : choisissez-en un parmi eux."
+
+#: commera/b2b/groups.py
+#, python-brace-format
+msgid "The customer group {0}, above this one, asks for a transfer first: change it there."
+msgstr "Le groupe de clients {0}, au-dessus de celui-ci, demande d'abord un virement : modifiez-le là-bas."
+
+#: commera/shop_catalogue.py
+#, python-brace-format
+msgid "No other shop sells the whole catalogue: {0} products would be sold nowhere. Give another shop the whole catalogue first."
+msgstr "Aucune autre boutique ne vend tout le catalogue : {0} produits ne seraient plus vendus nulle part. Donnez d'abord tout le catalogue à une autre boutique."
+
+#: commera/shop_names.py
+#, python-brace-format
+msgid "The API access of {0} reads the shop {1}. Give it another shop first."
+msgstr "L'accès API de {0} lit la boutique {1}. Rattachez-le d'abord à une autre boutique."

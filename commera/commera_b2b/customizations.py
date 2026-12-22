@@ -148,7 +148,14 @@ CUSTOM_FIELDS = {
 			"label": "First Order by Transfer, Then on Invoice",
 			"hidden": 1,
 			"insert_after": "payment_terms",
-		}
+		},
+		{
+			"fieldname": "neo_wholesale",
+			"fieldtype": "Check",
+			"label": "On the Wholesale Page",
+			"hidden": 1,
+			"insert_after": FIRST_ORDER_FIELD,
+		},
 	],
 	GATEWAY_SETTINGS: [
 		{

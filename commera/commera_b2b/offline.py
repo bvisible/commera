@@ -175,6 +175,12 @@ def set_order_payment_terms(sales_order, method: str, quotation=None):
 	if not settings:
 		return
 	template = settings.payment_terms_template
+	if not template and method == ACCOUNT and not (quotation and quotation.get("commera_is_b2b_quote")):
+		# //// Neoffice — a cart falls due as the customer's terms say today, not the day it was opened; a quote keeps
+		# those agreed on it.
+		from erpnext.accounts.party import get_payment_terms_template
+
+		template = get_payment_terms_template(sales_order.customer, "Customer", sales_order.company)
 	plan = method == ACCOUNT and find_plan(
 		settings, sales_order.get(PLAN_FIELD) or (quotation and quotation.get(PLAN_FIELD))
 	)

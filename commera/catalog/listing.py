@@ -10,6 +10,7 @@ from frappe.utils.data import cint, cstr, flt
 from pypika.analytics import Count as WindowCount
 from pypika.terms import ExistsCriterion, PseudoColumn
 
+from commera import shop_catalogue  # //// Neoffice — several shops
 from commera.catalog.collections import (
 	build_collection_condition,
 	get_collection_criterion,
@@ -66,12 +67,13 @@ def read_product_list(
 	sort_by: str = "updated",
 	sort_order: str = "desc",
 	conditions: list | str | None = None,
+	shop: str | None = None,  # //// Neoffice — the products one shop sells
 ) -> dict:
 	"""One call, one complete Products screen with every lookup batched across rows."""
 	start = cint(start)
 	page_length = cint(page_length) or PAGE_LENGTH
 	conditions = parse_product_conditions(conditions)
-	query = get_products_query(search, collection, disabled, published)
+	query = get_products_query(search, collection, disabled, published, shop)  # //// Neoffice
 
 	if sort_by in PRODUCT_SORT_FIELDS and not conditions:
 		templates, total = get_template_page(query, sort_by, sort_order, start, page_length)
@@ -84,7 +86,8 @@ def read_product_list(
 	return {
 		"products": products,
 		"total": total,
-		"tab_counts": {"unpublished": count_unpublished(search, collection, conditions)},
+		# //// Neoffice — the tab counts what the shop filter leaves, like the list.
+		"tab_counts": {"unpublished": count_unpublished(search, collection, conditions, shop)},
 		"currency": get_store_currency(),
 	}
 
@@ -466,15 +469,15 @@ class ProductSummaries:
 		}
 
 
-def count_unpublished(search, collection, conditions: list) -> int:
+def count_unpublished(search, collection, conditions: list, shop=None) -> int:  # //// Neoffice — shop
 	"""The Not published tab's size under the screen's search and filters: drafts waiting on the merchant."""
-	query = get_products_query(search, collection, disabled=0, published=0)
+	query = get_products_query(search, collection, disabled=0, published=0, shop=shop)  # //// Neoffice
 	if conditions:
 		return len(get_matching_product_rows(query, conditions, "updated", "desc"))
 	return cint(query.select(Count("*")).run()[0][0])
 
 
-def get_products_query(search, collection, disabled, published):
+def get_products_query(search, collection, disabled, published, shop=None):  # //// Neoffice — shop
 	"""The products the tabs, the search and a collection link narrow the list to."""
 	sac = frappe.qb.DocType("Style Attribute Configurator")
 	item = frappe.qb.DocType("Item")
@@ -496,6 +499,9 @@ def get_products_query(search, collection, disabled, published):
 		query = query.where(item.item_name.like(f"%{search}%"))
 	if disabled is not None:
 		query = query.where(item.disabled == cint(disabled))
+	# //// Neoffice — several shops: only what this one sells.
+	if shop:
+		query = query.where(shop_catalogue.get_sold_criterion(item.name, shop))
 	return query
 
 
@@ -564,7 +570,16 @@ def get_product_rows(templates: list) -> list:
 	if not templates:
 		return []
 	summaries = ProductSummaries([row.name for row in templates])
-	return [summaries.get_row(template) for template in templates]
+	# //// Neoffice — each row names the shops that sell the product; none without the theme.
+	shops = shop_catalogue.get_shops()
+	sold = shop_catalogue.get_sold_in([row.name for row in templates], shops)
+	short = shop_catalogue.get_short_titles(shops)
+	rows = []
+	for template in templates:
+		sellers = [shop.name for shop in shops if shop.name in sold[template.name]]
+		listed = {"shops": [{"shop": name, "short": short[name]} for name in sellers]}
+		rows.append(summaries.get_row(template) | listed)
+	return rows
 
 
 def get_list_variants(item_templates: list) -> dict:

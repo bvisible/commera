@@ -31,6 +31,24 @@ def validate_wholesale_list(name: str | None):
 		frappe.throw(_("Choose an active selling price list."))
 
 
+# //// Neoffice — a list in a currency no market sells in would be saved on a screen and charged by no page.
+def validate_sold_list(name: str | None):
+	validate_wholesale_list(name)
+	if name and not is_sold_in_a_market(name):
+		currency = frappe.get_cached_value("Price List", name, "currency")
+		frappe.throw(
+			_("The store does not sell in {0}: choose a price list in the store's currency.").format(currency)
+		)
+
+
+def is_sold_in_a_market(name: str | None) -> bool:
+	from commera.localization.markets import StorefrontMarkets
+	from commera.utils import get_store_currency
+
+	currencies = {get_store_currency()} | {market.currency for market in StorefrontMarkets.load().secondary}
+	return any(sells_in(name, currency) for currency in currencies if currency)
+
+
 # //// Neoffice — the buyer's customer, B2B on or off: the price list of their own record holds either way.
 def get_buyer_customer():
 	"""Read only the current buyer's linked customer. Catalog reads must never create a portal link."""
@@ -76,15 +94,21 @@ def sells_in(name: str | None, currency: str) -> bool:
 
 # //// Neoffice — the buyer's own list, read before the shop's.
 def get_own_list(currency: str, customer) -> str | None:
-	"""A reseller's wholesale list, else the list of the buyer's record, else that of their group."""
+	return next((name for _source, name in get_own_lists(customer) if sells_in(name, currency)), None)
+
+
+# //// Neoffice — the merchant reads on the customer's page where the list comes from (card.py).
+def get_own_lists(customer) -> list:
+	"""(source, list): a reseller's wholesale list, then the list of the buyer's record, then that of their group."""
 	if not customer:
-		return None
+		return []  # //// Neoffice
 	approved = is_b2b_enabled() and customer.get("commera_b2b_status") == "Approved"
-	names = [customer.get("commera_b2b_price_list")] if approved else []
-	names.append(customer.get("default_price_list"))
+	# //// Neoffice — each list with where it comes from.
+	names = [("customer", customer.get("commera_b2b_price_list"))] if approved else []
+	names.append(("customer", customer.get("default_price_list")))
 	if group := customer.get("customer_group"):
-		names.append(frappe.get_cached_value("Customer Group", group, "default_price_list"))
-	return next((name for name in names if sells_in(name, currency)), None)
+		names.append(("group", frappe.get_cached_value("Customer Group", group, "default_price_list")))
+	return [(source, name) for source, name in names if name]  # //// Neoffice
 
 
 # //// Neoffice — the reseller's last resort, after the shop's list.

@@ -96,7 +96,10 @@ def get_customer(quotation) -> str | None:
 def get_customer_lineage(quotation) -> set[str]:
 	"""The buyer's customer group and every group above it."""
 	customer = get_customer(quotation)
-	group = customer and frappe.db.get_value("Customer", customer, "customer_group")
+	return get_group_lineage(customer and frappe.db.get_value("Customer", customer, "customer_group"))
+
+
+def get_group_lineage(group: str | None) -> set[str]:
 	bounds = group and frappe.db.get_value("Customer Group", group, ["lft", "rgt"], as_dict=True)
 	if not bounds:
 		return set()

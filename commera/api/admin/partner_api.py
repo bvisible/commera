@@ -8,7 +8,7 @@ from frappe.query_builder.functions import Count
 from frappe.utils import cint
 
 from commera.api.permission import has_app_permission
-from commera.commera_b2b.partner_api import SETTING, access, journal
+from commera.commera_b2b.partner_api import SETTING, access, journal, quantity
 from commera.shop import get_default_name
 
 SETTINGS = "Commera Settings"
@@ -91,16 +91,14 @@ def save_partner_api_settings(enabled: bool | int | str) -> dict:
 @frappe.whitelist(methods=["GET", "POST"])
 @frappe.read_only()
 def get_partner_access_options() -> dict:
-	"""What an access is chosen from, names only: the shops and the warehouses. The shop's admin reads neither
-	doctype, and the check above already limits the caller to who may read an access."""
+	"""What an access is chosen from, names only: the shops and the warehouses a partner may be told of. The shop's
+	admin reads neither doctype, and the check above already limits the caller to who may read an access."""
 	check_read()
 	has_shops = frappe.db.exists("DocType", "Website Profile")
 	return {
 		"shops": frappe.get_all("Website Profile", pluck="name", order_by="name") if has_shops else [],
 		"default_shop": get_default_name(),
-		"warehouses": frappe.get_all(
-			"Warehouse", filters={"is_group": 0, "disabled": 0}, pluck="name", order_by="name"
-		),
+		"warehouses": quantity.get_warehouses_to_tell(),
 	}
 
 

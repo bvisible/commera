@@ -4,6 +4,7 @@ from frappe.query_builder import DocType  # //// Neoffice
 from frappe.utils import cint, cstr
 
 from commera.api.permission import has_app_permission
+from commera.b2b.card import get_card  # //// Neoffice
 from commera.b2b.quotes import (
 	decline_quote as decline_quote_doc,
 )
@@ -47,6 +48,9 @@ def get_customer_b2b(customer: str):
 		"price_list_options": frappe.get_all(
 			"Price List", filters={"enabled": 1, "selling": 1}, pluck="name", order_by="name"
 		),
+		**get_card(
+			doc
+		),  # //// Neoffice — what their group and the shop give them, their first order, their credit
 	}
 
 

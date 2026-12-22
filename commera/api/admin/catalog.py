@@ -97,6 +97,7 @@ def get_products(
 	sort_by: str = "updated",
 	sort_order: str = "desc",
 	conditions: list | str | None = None,
+	shop: str | None = None,  # //// Neoffice — the products one shop sells
 ):
 	"""One call, one complete Products screen."""
 	frappe.has_permission("Item", ptype="read", throw=True)
@@ -110,6 +111,7 @@ def get_products(
 		sort_by=sort_by,
 		sort_order=sort_order,
 		conditions=conditions,
+		shop=shop,  # //// Neoffice
 	)
 
 

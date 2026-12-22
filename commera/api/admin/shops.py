@@ -2,8 +2,10 @@
 """The shops of the ERP as the merchant sets them up: one per Website Profile of the Neoffice theme, whose own
 controller keeps its rules. The profile is a System Manager's record; the shop's admin writes it through here."""
 
+import os
 import socket
 import ssl
+from ipaddress import ip_address
 
 import frappe
 from frappe import _
@@ -11,6 +13,9 @@ from frappe.model.rename_doc import rename_doc
 from frappe.utils import cint, cstr, get_url, now_datetime, strip_html, today
 
 from commera import shop as shops
+from commera import shop_catalogue
+from commera.api.admin.orders import WEB_ORDER_FILTERS
+from commera.b2b.settings import is_sold_in_a_market, validate_sold_list
 from commera.roles import has_app_permission, is_commera_admin
 
 PROFILE = "Website Profile"
@@ -22,6 +27,9 @@ STATES = ("online", "offline", "maintenance")
 MESSAGE_MAX = 500
 FIELDS = ("title", "domain", "audience", "groups", "new_account_group", "price_list", "hide_prices")
 FIELDS += ("catalogue", "home_page", "languages")
+# The name servers systemd-resolved asks: asked itself, it answers from the server's own hosts file.
+UPSTREAM_SERVERS = "/run/systemd/resolve/resolv.conf"
+DNS_SECONDS = 4
 
 
 def check_read() -> None:
@@ -38,6 +46,19 @@ def check_write() -> None:
 def require_theme() -> None:
 	if not shops.has_profiles():
 		frappe.throw(_("Several shops need the Neoffice theme."), frappe.ValidationError)
+
+
+def read_json(value, kind: type):
+	"""What a screen sent, as text or as it is; something else than `kind` is refused, not an error."""
+	try:
+		value = frappe.parse_json(value)
+	except ValueError:
+		value = False
+	if value is None or value == "":
+		return kind()
+	if not isinstance(value, kind):
+		frappe.throw(_("What was sent cannot be read."))
+	return value
 
 
 def get_profile_doc(shop: str, for_update: bool = False):
@@ -61,10 +82,19 @@ def own_host() -> str:
 
 
 def domain_state_of(doc) -> str:
+	"""What the last check found: a domain nobody checked yet is "unchecked", never "to_connect"."""
 	status = doc.get("ssl_status")
-	if status == "Active" or (not status and doc.get("primary_domain") == own_host()):
+	if status == "Active":
 		return "ok"
-	return "error" if status == "Error" else "to_connect"
+	if status == "Error":
+		return "error"
+	return "to_connect" if doc.get("dns_checked_on") else "unchecked"
+
+
+def get_charged_list(doc) -> str | None:
+	"""The list the shop charges. None, the store's public price: the main shop always, and a list no market sells."""
+	name = None if cint(doc.get("is_default")) else doc.get("price_list")
+	return name if name and is_sold_in_a_market(name) else None
 
 
 def groups_of(doc) -> list:
@@ -92,7 +122,7 @@ def count_products(name: str | None = None, only_listed: int = 0) -> int:
 
 def summary(doc) -> dict:
 	chosen = cint(doc.get(shops.ONLY_LISTED_FIELD))
-	price_list = doc.get("price_list") or None
+	price_list = get_charged_list(doc)
 	return {
 		"name": doc.name,
 		"title": doc.get("title") or doc.name,
@@ -107,6 +137,7 @@ def summary(doc) -> dict:
 		"products": count_products(doc.name, chosen),
 		"state": state_of(doc),
 		"domain_state": domain_state_of(doc),
+		"domain_checked_on": cstr(doc.get("dns_checked_on") or "") or None,
 	}
 
 
@@ -125,7 +156,8 @@ def card_of(doc) -> dict:
 	orders = 0
 	stamped = shops.get_order_filters(doc.name)
 	if stamped:
-		filters = [["docstatus", "<", 2], ["transaction_date", ">=", f"{month}-01"]]
+		# The main shop's orders name it or no shop: without these, every order of the ERP would be one of them.
+		filters = [["docstatus", "<", 2], ["transaction_date", ">=", f"{month}-01"], *WEB_ORDER_FILTERS]
 		orders = frappe.qb.get_query("Sales Order", fields=["name"], filters=filters)
 		orders = len(orders.where(stamped[0]).run())
 	return {
@@ -173,7 +205,7 @@ def get_shops() -> dict:
 		"totals": {
 			"shops": len(rows),
 			"products": count_products(),
-			"to_connect": sum(row["domain_state"] != "ok" for row in rows),
+			"to_connect": sum(row["domain_state"] in ("to_connect", "error") for row in rows),
 		},
 		"shops": rows,
 	}
@@ -258,17 +290,22 @@ def clean_title(title: str, shop: str | None = None) -> str:
 
 
 def set_price_list(doc, price_list: str | None) -> None:
-	from commera.b2b.settings import validate_wholesale_list
-
 	name = cstr(price_list).strip() or None
-	validate_wholesale_list(name)
+	if name == (doc.get("price_list") or None):
+		return
+	if name and cint(doc.get("is_default")):
+		frappe.throw(
+			_("The main shop sells at the store's public price: its price lists are in the settings.")
+		)
+	validate_sold_list(name)
 	doc.price_list = name
 
 
 def set_groups(doc, groups) -> None:
-	groups = frappe.parse_json(groups) or []
+	groups, admitted = read_json(groups, list), groups_of(doc)
 	for group in groups:
-		if not frappe.db.exists("Customer Group", {"name": group, "is_group": 0}):
+		# A group of groups admitted from the desk stays: the screen sends back what it read.
+		if group not in admitted and not frappe.db.exists("Customer Group", {"name": group, "is_group": 0}):
 			frappe.throw(_("This customer group does not exist: {0}").format(cstr(group)))
 	doc.set("allowed_customer_groups", [{"customer_group": group} for group in dict.fromkeys(groups)])
 
@@ -282,11 +319,14 @@ def set_catalogue(doc, catalogue: str) -> None:
 def set_audience(doc, audience: str) -> None:
 	if audience not in ("everyone", "business"):
 		frappe.throw(_("A shop is open to everyone or reserved for businesses."))
-	doc.b2b_only = int(audience == "business")
+	business = int(audience == "business")
+	if doc.is_new() or business != cint(doc.get("b2b_only")):
+		doc.site_kind = "B2B" if business else "B2C"
+	doc.b2b_only = business
 
 
 def set_languages(doc, codes) -> None:
-	codes = frappe.parse_json(codes) or []
+	codes = read_json(codes, list)
 	for code in codes:
 		if not frappe.db.exists("Language", code):
 			frappe.throw(_("This language does not exist: {0}").format(cstr(code)))
@@ -367,27 +407,34 @@ def create_shop(
 	doc.enabled, doc.website_online, doc.is_default = 1, 0, 0
 	doc.ssl_status = "Pending"
 	set_audience(doc, audience)
-	doc.site_kind = "B2B" if audience == "business" else "B2C"
 	set_catalogue(doc, catalogue)
 	set_price_list(doc, price_list)
 	set_groups(doc, groups)
 	require_groups(doc)
 	doc.flags.ignore_permissions = True
 	doc.insert()
+	if catalogue == "all":
+		shop_catalogue.take_whole_catalogue(doc.name)
 	return {**detail(frappe.get_doc(PROFILE, doc.name)), "created": True}
 
 
 @frappe.whitelist(methods=["POST"])
 def save_shop(shop: str, values: dict | str) -> dict:
-	"""Only the fields sent change."""
+	"""Only the fields sent change. A new title renames the shop: the answer's `name` is the one to use next."""
 	check_write()
-	values = frappe.parse_json(values) or {}
+	values = read_json(values, dict)
 	if unknown := sorted(set(values) - set(FIELDS)):
 		frappe.throw(_("These fields cannot be changed here: {0}").format(", ".join(unknown)))
 	doc = get_profile_doc(shop, for_update=True)
 	title = clean_title(values["title"], doc.name) if "title" in values else doc.name
+	was_whole = not cint(doc.get(shops.ONLY_LISTED_FIELD))
 	apply(doc, values)
+	is_whole = not cint(doc.get(shops.ONLY_LISTED_FIELD))
+	if was_whole and not is_whole:
+		shop_catalogue.refuse_an_empty_catalogue(doc.name)
 	save_profile(doc)
+	if is_whole and not was_whole:
+		shop_catalogue.take_whole_catalogue(doc.name)
 	if title != doc.name:
 		rename_shop(doc.name, title)
 	return detail(frappe.get_doc(PROFILE, title))
@@ -411,39 +458,143 @@ def set_shop_state(shop: str, state: str, message: str | None = None) -> dict:
 	return detail(frappe.get_doc(PROFILE, doc.name))
 
 
-def addresses_of(host: str) -> set:
-	try:
-		return {entry[4][0] for entry in socket.getaddrinfo(host, 443, proto=socket.IPPROTO_TCP)}
-	except OSError:
-		return set()
+def forget_the_check(doc, method=None) -> None:
+	"""validate of a Website Profile: what was found of its old domain says nothing of the new one, set here or on the
+	desk."""
+	if doc.is_new() or not doc.has_value_changed("primary_domain"):
+		return
+	if not doc.has_value_changed("ssl_status"):
+		doc.ssl_status = "Pending"
+	if not doc.has_value_changed("dns_checked_on"):
+		doc.dns_checked_on = None
 
 
-def has_certificate(domain: str, address: str) -> bool:
+class NoAnswer(Exception):
+	"""Nothing could be learnt, neither that a domain leads here nor that it does not: what was known stays."""
+
+
+def addresses_of(host: str) -> tuple[set, bool]:
+	"""(the public addresses the internet gives for `host`, whether every question was answered). The server's hosts
+	file is left out: it often names the server itself 127.0.1.1."""
+	# Brought by the Neoffice theme, which every site with shops has.
+	import dns.exception
+	import dns.resolver
+
+	resolver = dns.resolver.Resolver(
+		filename=UPSTREAM_SERVERS if os.path.exists(UPSTREAM_SERVERS) else "/etc/resolv.conf"
+	)
+	resolver.lifetime = DNS_SECONDS
+	found, complete = set(), True
+	for kind in ("A", "AAAA"):
+		try:
+			found.update(entry.address for entry in resolver.resolve(host, kind))
+		except (dns.exception.Timeout, dns.resolver.NoNameservers, OSError):
+			complete = False
+		except (dns.exception.DNSException, UnicodeError):
+			continue
+	return {address for address in found if ip_address(address).is_global}, complete
+
+
+def is_carried_here(address: str) -> bool:
+	"""Whether this machine holds the address: only its own can be bound."""
+	family = socket.AF_INET6 if ":" in address else socket.AF_INET
 	try:
-		with socket.create_connection((address, 443), timeout=5) as raw:
-			with ssl.create_default_context().wrap_socket(raw, server_hostname=domain):
-				return True
+		with socket.socket(family, socket.SOCK_DGRAM) as probe:
+			probe.bind((address, 0))
 	except OSError:
 		return False
+	return True
+
+
+def holds_a_public_address() -> bool:
+	"""Whether the machine speaks from a public address of its own. The route is asked: nothing is sent."""
+	try:
+		with socket.socket(socket.AF_INET, socket.SOCK_DGRAM) as probe:
+			probe.connect(("9.9.9.9", 53))
+			return ip_address(probe.getsockname()[0]).is_global
+	except OSError:
+		return False
+
+
+def leads_here(domain: str) -> bool:
+	"""Every address of the domain leads here: a visitor may be sent to any of them."""
+	addresses, complete = addresses_of(domain)
+	elsewhere = {address for address in addresses if not is_carried_here(address)}
+	if elsewhere and not holds_a_public_address():
+		# Behind a floating address the machine holds none: its own name says which one it is, never the domain itself.
+		known = addresses_of(own_host())[0] if own_host() != domain else set()
+		if not known:
+			raise NoAnswer
+		elsewhere -= known
+	if addresses and not elsewhere:
+		return True
+	if not complete:
+		raise NoAnswer
+	return False
+
+
+def has_certificate(domain: str) -> bool:
+	"""Whether this server answers `domain` with a valid certificate; no other machine is ever connected to."""
+	try:
+		raw = socket.create_connection(("127.0.0.1", 443), timeout=5)
+	except OSError as error:
+		# No HTTPS on this machine: something in front of it holds the certificates.
+		raise NoAnswer from error
+	with raw:
+		try:
+			with ssl.create_default_context().wrap_socket(raw, server_hostname=domain):
+				return True
+		except (OSError, ValueError):
+			return False
+
+
+def check_domain(name: str) -> tuple[str, str]:
+	"""Look where the shop's domain leads and remember it; the answer is the status and what is left to do."""
+	domain = frappe.db.get_value(PROFILE, name, "primary_domain") or ""
+	try:
+		here = bool(domain) and leads_here(domain)
+		certified = here and has_certificate(domain)
+	except NoAnswer:
+		# What the last check found stays, with its date.
+		status = frappe.db.get_value(PROFILE, name, "ssl_status") or ""
+		return status, _("The domain could not be looked up just now. Try again later.")
+	if not here:
+		status = "Pending"
+		message = _("Point the domain {0} to {1} at your registrar.").format(domain, own_host())
+	elif not certified:
+		status = "Error"
+		message = _("The domain leads here; its certificate is not ready yet. Try again later.")
+	else:
+		status, message = "Active", ""
+	# The network is slow: the row is taken only now, and left alone when its domain changed meanwhile.
+	if frappe.db.get_value(PROFILE, name, "primary_domain", for_update=True) == domain:
+		frappe.db.set_value(PROFILE, name, {"ssl_status": status, "dns_checked_on": now_datetime()})
+	return status, message
 
 
 @frappe.whitelist(methods=["POST"])
 def check_shop_domain(shop: str) -> dict:
 	"""Whether the shop's domain leads to this server with a valid certificate; the profile remembers the answer."""
 	check_write()
-	doc = get_profile_doc(shop, for_update=True)
-	domain, host = doc.get("primary_domain") or "", own_host()
-	found = addresses_of(domain) if domain else set()
-	# Only our own addresses are ever connected to: the merchant names a domain, never a machine to reach.
-	ours = found & addresses_of(host)
-	if not ours:
-		status = "Pending"
-		message = _("Point the domain {0} to {1} at your registrar.").format(domain, host)
-	elif not has_certificate(domain, sorted(ours)[0]):
-		status = "Error"
-		message = _("The domain leads here; its certificate is not ready yet. Try again later.")
-	else:
-		status, message = "Active", ""
-	frappe.db.set_value(PROFILE, doc.name, {"ssl_status": status, "dns_checked_on": now_datetime()})
-	doc.ssl_status = status
-	return {"domain_state": domain_state_of(doc), "https": status == "Active", "message": message}
+	name = get_profile_doc(shop).name
+	status, message = check_domain(name)
+	doc = frappe.get_doc(PROFILE, name)
+	return {
+		"domain_state": domain_state_of(doc),
+		"domain_checked_on": cstr(doc.get("dns_checked_on") or "") or None,
+		"https": status == "Active",
+		"message": message,
+	}
+
+
+def check_shop_domains() -> None:
+	"""Nightly: every shop's domain is looked at again, so that the list tells what is true today."""
+	if not shops.has_profiles():
+		return
+	for name in frappe.get_all(PROFILE, filters={"primary_domain": ["is", "set"]}, pluck="name"):
+		try:
+			check_domain(name)
+		except Exception:
+			frappe.db.rollback()
+			frappe.log_error("The domain of a shop could not be checked", frappe.get_traceback())
+		frappe.db.commit()

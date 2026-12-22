@@ -509,6 +509,104 @@ class TestTheStock(PartnerCase):
 		with self.as_user(self.merchant), self.assertRaises(frappe.ValidationError):
 			merchant.save_partner_access_limits(self.customer, stock_warehouses=["ZZ no such warehouse"])
 
+	def test_only_the_stores_own_company_shows_its_warehouses(self):
+		"""Another company's stock, goods in transit, in work or refused: neither offered, nor accepted, nor counted."""
+		sound, spare = self.two_warehouses()
+		barred = {
+			"in transit": self.warehouse_named("Moving", warehouse_type="Transit"),
+			"refused": self.warehouse_named("Refused", is_rejected_warehouse=1),
+			"made with the company": self.warehouse_named("Work In Progress", exact=True),
+			"disabled": self.warehouse_named("Closed", disabled=1),
+			"refused at a purchase": spare,
+		}
+		self.receive_refused_goods(spare, docstatus=1)
+		self.receive_refused_goods(sound, docstatus=0)
+		with self.as_user(self.merchant):
+			offered = merchant.get_partner_access_options()["warehouses"]
+		self.assertIn(sound, offered, "a draft refuses nothing")
+		self.assertIn(self.warehouse, offered)
+		for reason, name in barred.items():
+			with self.subTest(reason=reason):
+				self.assertNotIn(name, offered)
+				for method in (merchant.save_partner_access_limits, merchant.give_partner_access):
+					with self.as_user(self.merchant), self.assertRaises(frappe.ValidationError):
+						method(self.customer, stock_warehouses=[sound, name])
+		with (
+			mock.patch.object(quantity, "get_store_company", return_value="ZZ Another Company"),
+			mock.patch.object(quantity, "get_warehouses_with_a_role", return_value=set()),
+			mock.patch.object(quantity, "get_ecommerce_warehouse", return_value=None),
+		):
+			self.assertEqual(quantity.get_warehouses_to_tell(), [], "another company's are never told")
+
+	def test_a_warehouse_in_work_is_known_in_every_language(self):
+		with mock.patch.object(quantity, "_", side_effect=lambda text, lang=None: f"{text} {lang}"):
+			quantity.get_made_names.clear_cache()
+			names = quantity.get_made_names()
+		quantity.get_made_names.clear_cache()
+		for language in ("de", "fr", "it", "en"):
+			self.assertIn(f"Work In Progress {language}", names)
+
+	def test_the_shops_own_warehouse_is_told_but_not_what_a_group_of_them_holds(self):
+		moving = self.warehouse_named("Moving", warehouse_type="Transit")
+		group = frappe.db.get_value("Warehouse", moving, "parent_warehouse")
+		with mock.patch.object(quantity, "get_ecommerce_warehouse", return_value=group):
+			self.assertNotIn(moving, quantity.get_warehouses_to_tell())
+		with mock.patch.object(quantity, "get_ecommerce_warehouse", return_value=moving):
+			self.assertIn(moving, quantity.get_warehouses_to_tell())
+
+	def receive_refused_goods(self, warehouse, docstatus):
+		"""A purchase that set refused goods apart there: the row alone, its entries are ERPNext's to prove."""
+		row = {"doctype": "Purchase Receipt Item", "name": f"zz-refused-{docstatus}-{self.suffix}"}
+		frappe.get_doc(row | {"rejected_warehouse": warehouse, "docstatus": docstatus}).db_insert()
+		quantity.get_reject_warehouses.clear_cache()
+		self.addCleanup(quantity.get_reject_warehouses.clear_cache)
+
+	def test_a_warehouse_chosen_before_and_barred_since_is_no_longer_told(self):
+		one, two = self.two_warehouses()
+		self.change(self.customer, stock_warehouses=[one, two])
+		frappe.db.set_value("Warehouse", two, "warehouse_type", "Transit")
+		with self.held(**{one: 3, two: 4.5}):
+			self.assertEqual(self.get(f"products/{self.code}")[1]["stock"], 3)
+		with self.as_user(self.merchant):
+			seen = merchant.get_partner_access(self.customer)
+			self.assertEqual((seen["stock_warehouses"], seen["stock_warehouses_barred"]), ([one], [two]))
+
+	def test_with_no_chosen_warehouse_left_the_shops_own_stock_is_not_told(self):
+		one, two = self.two_warehouses()
+		self.change(self.customer, stock_warehouses=[one])
+		frappe.db.set_value("Warehouse", one, "disabled", 1)
+		with self.held(**{one: 3, self.warehouse: 8}):
+			product = self.get(f"products/{self.code}")[1]
+			self.assertEqual((product["stock"], product["availability"]), (0, "out_of_stock"))
+		with self.as_user(self.merchant):
+			shown = merchant.get_partner_access(self.customer)
+			self.assertEqual((shown["stock_warehouses"], shown["stock_warehouses_barred"]), ([], [one]))
+			saved = merchant.save_partner_access_limits(
+				self.customer, stock_warehouses=[], calls_per_minute=7
+			)
+			self.assertEqual(
+				saved["stock_warehouses_barred"], [one], "the drawer sent back what it was shown"
+			)
+			saved = merchant.save_partner_access_limits(self.customer, stock_warehouses=[two])
+			self.assertEqual((saved["stock_warehouses"], saved["stock_warehouses_barred"]), ([two], []))
+
+	def test_an_access_whose_shop_is_gone_reads_nothing(self):
+		if not frappe.db.exists("DocType", "Website Profile"):
+			self.skipTest("a shop is a record of the Neoffice theme")
+		frappe.db.set_value("Commera Partner Access", self.customer, "shop", "ZZ no such shop")
+
+		status, answer = self.get("products")[:2]
+
+		self.assertEqual((status, answer["error"]["code"]), (401, "access_closed"))
+
+	def warehouse_named(self, label, exact=False, **values):
+		company = frappe.db.get_value("Warehouse", self.warehouse, "company")
+		name = label if exact else f"ZZ Partner {label} {self.suffix}"
+		if existing := frappe.db.exists("Warehouse", {"warehouse_name": name, "company": company}):
+			return existing
+		doc = frappe.get_doc({"doctype": "Warehouse", "warehouse_name": name, "company": company, **values})
+		return doc.insert(ignore_permissions=True).name
+
 	def test_an_access_that_may_only_know_if_it_is_in_stock_reads_no_quantity(self):
 		self.change(self.customer, stock_as_quantity=0)
 		product = self.get(f"products/{self.code}")[1]

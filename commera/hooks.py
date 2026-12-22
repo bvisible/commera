@@ -315,6 +315,8 @@ doc_events = {
 	# //// Neoffice — the Website Item is the source of the catalogue: its product follows it.
 	# //// Neoffice — `published` ticked there puts the pages of its product online (follow.py).
 	"Website Item": {
+		# //// Neoffice — several shops: a new item is sold where the pages of its product are (shop_listing.py)
+		"before_insert": "commera.webshop_catalog.shop_listing.follow_the_pages",
 		"validate": "commera.webshop_catalog.website_items.keep_store_address",
 		"on_update": "commera.webshop_catalog.follow.on_website_item_change",
 		"on_trash": "commera.webshop_catalog.follow.on_website_item_change",
@@ -467,6 +469,8 @@ doc_events = {
 	# //// Neoffice — the shops a payment method, a delivery option, a product listing or a cart names are kept as text:
 	# a renamed shop is followed, and a shop a method or an option names cannot be deleted (commera/shop_names.py).
 	"Website Profile": {
+		"validate": "commera.api.admin.shops.forget_the_check",
+		"on_update": "commera.storefront_cache.bump_catalog_and_shop",
 		"after_rename": "commera.shop_names.follow_the_rename",
 		"on_trash": "commera.shop_names.refuse_while_cited",
 	},
@@ -612,6 +616,8 @@ doc_events = {
 		"on_update": "commera.automation.reference_flows.sync_abandoned_checkout_email_on_flow_update",
 	},
 	"Style Attribute Variant": {
+		# //// Neoffice — several shops: a new colour is sold where its product is (shop_catalogue.py)
+		"before_insert": "commera.shop_catalogue.follow_the_product",
 		"on_update": [
 			# //// Neoffice — the publish switch of a page and its Website Items are one thing (website_items.py)
 			"commera.webshop_catalog.website_items.on_page_update",
@@ -1173,6 +1179,8 @@ scheduler_events = {
 	# //// Neoffice — payments confirmed after the hourly run gave up (jobs.py).
 	"daily_long": [
 		"commera.jobs.sync_late_gateway_payments",
+		# //// Neoffice — whether the domain of each shop leads here, with its certificate.
+		"commera.api.admin.shops.check_shop_domains",
 	],
 	"daily": [
 		"commera.jobs.delete_notified_oos",

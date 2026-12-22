@@ -17,11 +17,14 @@ import frappe
 from frappe import _
 
 SHOP_LINK = "Commera Shop Link"
+PARTNER_ACCESS = "Commera Partner Access"
 # (doctype, fieldname) of every text that holds the name of a shop.
 SHOP_NAME_FIELDS = (
 	(SHOP_LINK, "website_profile"),
 	("Commera Shop Listing", "shop"),
 	("Commera Cart", "shop"),
+	(PARTNER_ACCESS, "shop"),
+	("Customer", "commera_b2b_requested_shop"),
 )
 
 
@@ -33,13 +36,21 @@ def get_citations(shop: str) -> list[tuple[str, str]]:
 	return sorted({(row.parenttype, row.parent) for row in rows})
 
 
+def get_partner_citations(shop: str) -> list[tuple[str, str]]:
+	"""The partner accesses in use that read the catalogue of `shop`: (doctype, name) of each."""
+	if not frappe.db.table_exists(PARTNER_ACCESS):
+		return []
+	filters = {"shop": shop, "status": ["in", ["Active", "Suspended"]]}
+	return [(PARTNER_ACCESS, name) for name in frappe.get_all(PARTNER_ACCESS, filters=filters, pluck="name")]
+
+
 def follow_the_rename(doc, method=None, old=None, new=None, merge=False):
 	"""after_rename of a Website Profile."""
 	if not old or not new or old == new:
 		return
 	parents = get_citations(old)
 	for doctype, fieldname in SHOP_NAME_FIELDS:
-		if frappe.db.table_exists(doctype):
+		if frappe.db.table_exists(doctype) and frappe.db.has_column(doctype, fieldname):
 			rename_in(doctype, fieldname, old, new)
 	if merge:
 		drop_repeated_shops(new)
@@ -76,6 +87,14 @@ def drop_repeated_shops(shop: str):
 
 def refuse_while_cited(doc, method=None):
 	"""on_trash of a Website Profile."""
+	if partners := get_partner_citations(doc.name):
+		names = ", ".join(name for _doctype, name in partners)
+		frappe.throw(
+			_("The API access of {0} reads the shop {1}. Give it another shop first.").format(
+				names, frappe.bold(doc.name)
+			),
+			frappe.LinkExistsError,
+		)
 	citations = get_citations(doc.name)
 	if not citations:
 		return

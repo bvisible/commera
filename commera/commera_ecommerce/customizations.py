@@ -63,6 +63,24 @@ CUSTOM_FIELDS = {
 			"no_copy": 1,
 			"read_only": 1,
 		},
+		# //// Neoffice — when and in which shop the account was asked for (the shop is a text: shop_names.py).
+		{
+			"fieldname": "commera_b2b_requested_on",
+			"fieldtype": "Datetime",
+			"label": "Wholesale Account Requested On",
+			"insert_after": "commera_b2b_price_list",
+			"no_copy": 1,
+			"read_only": 1,
+		},
+		{
+			"fieldname": "commera_b2b_requested_shop",
+			"fieldtype": "Data",
+			"label": "Wholesale Account Requested In",
+			"insert_after": "commera_b2b_requested_on",
+			"no_copy": 1,
+			"read_only": 1,
+		},
+		# ////
 	],
 	"Delivery Note": [
 		{

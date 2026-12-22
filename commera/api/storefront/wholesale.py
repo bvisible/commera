@@ -1,8 +1,9 @@
 import frappe
 from frappe import _
 from frappe.rate_limiter import rate_limit
-from frappe.utils import cstr
+from frappe.utils import cstr, now_datetime  # //// Neoffice
 
+from commera import shop  # //// Neoffice
 from commera.b2b.quotes import (
 	decline_quote as decline_quote_doc,
 )
@@ -46,6 +47,11 @@ def apply_for_b2b(company_name: str, notes: str | None = None) -> dict:
 		customer.commera_b2b_company_name = company_name
 		customer.commera_b2b_notes = notes
 		customer.commera_b2b_status = "Pending"
+		# //// Neoffice — the merchant's wholesale page says when and in which shop it was asked.
+		customer.commera_b2b_requested_on = now_datetime()
+		customer.commera_b2b_requested_shop = (shop.get_profile() or {}).get(
+			"name"
+		) or shop.get_default_name()
 		# The shopper owns this portal link. Only the application fields above are writable here.
 		customer.save(ignore_permissions=True)
 	return {"status": customer.commera_b2b_status, "company_name": customer.commera_b2b_company_name}

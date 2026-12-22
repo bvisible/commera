@@ -12,6 +12,7 @@ import frappe
 from frappe import _
 from frappe.utils import add_to_date, cint, get_datetime, now_datetime
 
+from commera import shop as shops
 from commera.b2b.settings import is_reseller  # //// Neoffice — who may reach the API page of the account
 from commera.commera_b2b.doctype.commera_partner_access.commera_partner_access import (
 	ACTIVE,
@@ -125,7 +126,8 @@ def describe(customer) -> dict | None:
 		**{field: bool(doc.get(field)) for field in SWITCHES},
 		"calls_per_minute": doc.calls_per_minute,
 		"calls_per_day": doc.calls_per_day,
-		"stock_warehouses": [row.warehouse for row in doc.stock_warehouses],
+		"stock_warehouses": quantity.warehouses_of(doc.name) or [],
+		"stock_warehouses_barred": quantity.barred_of(doc.name),
 		"decision_note": doc.decision_note or "",
 		"decided_on": str(doc.decided_on or ""),
 		"key_id": f"{KEY_PREFIX}{doc.key_id}" if doc.key_id else "",
@@ -227,7 +229,20 @@ def _apply(doc, choices: dict) -> None:
 		for name in names:
 			if not frappe.db.exists("Warehouse", name):
 				frappe.throw(_("There is no warehouse named {0}.").format(name))
-		doc.set("stock_warehouses", [{"warehouse": name} for name in names])
+		if refused := sorted(set(names) - set(quantity.get_warehouses_to_tell(names))):
+			frappe.throw(
+				_(
+					"{0}: choose a warehouse of the company that sells, not one for transit, work in progress or rejects."
+				).format(", ".join(refused))
+			)
+		# The screen shows only those still allowed: sent back as shown, the barred ones stay, or no choice would be left
+		# and the shop's own stock would be told.
+		if (
+			doc.is_new()
+			or set(names) != set(quantity.warehouses_of(doc.name) or [])
+			or not quantity.barred_of(doc.name)
+		):
+			doc.set("stock_warehouses", [{"warehouse": name} for name in names])
 
 
 def _decide(doc, status: str, note: str = "") -> None:
@@ -364,6 +379,9 @@ def authenticate(header, peer=None):
 			401, "access_suspended" if row.status == SUSPENDED else "access_closed", API_TEXT["invalid_key"]
 		)
 	if frappe.db.get_value("Customer", row.customer, "disabled"):
+		raise ApiError(401, "access_closed", API_TEXT["invalid_key"])
+	if row.shop and shops.has_profiles() and not frappe.db.exists("Website Profile", row.shop):
+		# Its shop is gone: read without it, the catalogue would be the whole store's, at the public price.
 		raise ApiError(401, "access_closed", API_TEXT["invalid_key"])
 	row.stock_warehouses = quantity.warehouses_of(row.name)
 	return row

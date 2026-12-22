@@ -11,6 +11,7 @@ from frappe.utils.data import add_days, cint, cstr, date_diff, flt, formatdate, 
 from pypika.enums import Equality
 from pypika.terms import BasicCriterion, BetweenCriterion, ExistsCriterion, ValueWrapper
 
+from commera import shop as shop_module  # //// Neoffice
 from commera.api.admin.analytics import (
 	build_month_buckets,
 	month_key,
@@ -33,12 +34,14 @@ from commera.api.admin.orders import (
 	read_paid_orders,
 )
 from commera.b2b.settings import is_b2b_enabled
+from commera.commera_b2b.customizations import VIA_API_FIELD  # //// Neoffice
 from commera.commera_b2b.offline import FREE  # //// Neoffice
 from commera.list_query import get_list_order_by, parse_list_conditions
 from commera.localization import street  # //// Neoffice
 from commera.order_access import is_not_a_placeholder  # //// Neoffice
 from commera.orders.packages import payable_total
 from commera.orders.queries import get_permitted_orders_query, is_webshop_order
+from commera.shop_catalogue import get_shops  # //// Neoffice
 
 PAGE_LENGTH = 20
 
@@ -526,6 +529,9 @@ def save_customer_group(customer: str, customer_group: str):
 def read_customer_webshop_orders(customer: str) -> list:
 	"""Every webshop order the customer placed, cancelled ones too, oldest first."""
 	sales_order = frappe.qb.DocType("Sales Order")
+	# //// Neoffice — by which way and in which shop each order came; the shop's field is the theme's.
+	meta = frappe.get_meta("Sales Order")
+	origin = [field for field in (VIA_API_FIELD, shop_module.STAMP_FIELD) if meta.has_field(field)]
 	return (
 		get_permitted_orders_query(
 			[
@@ -545,6 +551,7 @@ def read_customer_webshop_orders(customer: str) -> list:
 				"docstatus",
 				"per_delivered",
 				"custom_ecommerce_payment_mode",
+				*origin,  # //// Neoffice
 			]
 		)
 		.where(sales_order.order_type == "Shopping Cart")
@@ -679,6 +686,7 @@ def read_customer_orders(webshop_orders: list, paid_orders: dict | None) -> list
 	}
 
 	lifecycles = read_order_lifecycles(order_names)
+	shops = {row.name: row.title for row in get_shops()}  # //// Neoffice
 
 	rows = []
 	for row in orders:
@@ -698,6 +706,9 @@ def read_customer_orders(webshop_orders: list, paid_orders: dict | None) -> list
 				"total": payable_total(row),
 				"currency": row.currency,
 				"item_count": item_counts.get(row.name, 0),
+				# //// Neoffice — sent by the partner API or placed in a shop, and which one.
+				"channel": "api" if cint(row.get(VIA_API_FIELD)) else "shop",
+				"shop": shops.get(row.get(shop_module.STAMP_FIELD)),
 			}
 		)
 	return rows
