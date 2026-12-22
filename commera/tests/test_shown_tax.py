@@ -30,6 +30,8 @@ class TestTheTaxAPageShows(MarketTaxTestCase):
 		self.enterContext(
 			patch.object(free_delivery, "get_lowest_start", side_effect=lambda *_args: (FREE_FROM, False))
 		)
+		# The sum is written in coins of the currency: those of the franc here, whatever the site sells in.
+		self.enterContext(patch.object(free_delivery, "get_step", return_value=0.05))
 
 	def fill_cart(self, group: str | None = None):
 		"""What the cart page prices, for a new shopper; `group` makes them a known buyer of that group."""
@@ -115,6 +117,14 @@ class TestTheTaxAPageShows(MarketTaxTestCase):
 
 		with self.in_market():
 			self.assertFalse(service.get_store_tax_context()["prices_include_tax"])
+
+	def test_a_currency_with_smaller_coins_frees_the_delivery_sooner(self):
+		self.make_tax_rule(self.make_template(8.1, inclusive=1))
+
+		with patch.object(free_delivery, "get_step", return_value=0.01):
+			quotation = self.fill_cart()
+			self.assertEqual(self.read_cart(quotation), (True, 99.99))
+			self.assertEqual(self.read_page(quotation.currency), (True, 99.99))
 
 	def test_a_shop_without_a_rule_names_no_tax(self):
 		self.assertFalse(service.get_store_tax_context()["prices_include_tax"])
