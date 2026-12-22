@@ -5,6 +5,7 @@ import { isCloudBillingAvailable } from '../data/cloudBilling'
 import { isCloudDomainsAvailable } from '../data/cloudDomains'
 import { __ } from '../data/translation'
 import { pluginSettingsTabs } from './plugins'
+import { shopsTabs } from './shopsTab' // //// Neoffice — see SETTINGS_TABS
 
 export { openSettings, settings } from './settingsRoute'
 
@@ -21,6 +22,7 @@ export function onSettingsClose(reset) {
 // Single source of truth for AppSettingsDialog sidebar nav, router validation, and the search bar.
 //// Neoffice — the palette is gone: the search is the shell's bar (ShellSearch.vue)
 export const SETTINGS_TABS = [
+  ...shopsTabs, // //// Neoffice — the shops of neoffice_theme, on top (ia/shopsTab.js)
   {
     value: 'general',
     group: 'store',

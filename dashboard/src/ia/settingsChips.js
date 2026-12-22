@@ -4,7 +4,7 @@
 // click away under the last chip, so nothing that was in the old settings window is lost.
 import { SETTINGS_NAV_GROUPS, SETTINGS_TABS } from './settings'
 
-const CHIP_ORDER = ['general', 'wholesale', 'payments', 'shipping', 'taxes', 'markets', 'languages', 'emails', 'advanced']
+const CHIP_ORDER = ['shops', 'general', 'wholesale', 'payments', 'shipping', 'taxes', 'markets', 'languages', 'emails', 'advanced']
 
 export function settingsChips() {
   const byValue = new Map(SETTINGS_TABS.map((tab) => [tab.value, tab]))

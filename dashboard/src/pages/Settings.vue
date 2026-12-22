@@ -18,6 +18,7 @@ import LocationsSettings from '../components/settings/LocationsSettings.vue'
 import MarketsSettings from '../components/settings/markets/MarketsSettings.vue'
 import NeoDeliverySettings from '../components/settings/NeoDeliverySettings.vue'
 import NeoPaymentsSettings from '../components/settings/NeoPaymentsSettings.vue'
+import NeoShopsSettings from '../components/settings/NeoShopsSettings.vue'
 import NeoWholesaleSettings from '../components/settings/NeoWholesaleSettings.vue'
 import PluginSettingsPanel from '../components/settings/PluginSettingsPanel.vue'
 import PluginsSettings from '../components/settings/PluginsSettings.vue'
@@ -28,11 +29,13 @@ import { refreshBilling } from '../data/cloudBilling'
 import { refreshDomains } from '../data/cloudDomains'
 import { paymentIntegrations } from '../data/integrations'
 import { settingsHeadAction } from '../data/settingsHead'
+import { loadShopsOnce, shopsPage } from '../data/shops'
 import { webhookStore } from '../data/webhooks'
 import { __ } from '../data/translation'
 import { pluginSettingsTabs } from '../ia/plugins'
 import { settings } from '../ia/settings'
 import { settingsChips } from '../ia/settingsChips'
+import { hasShops } from '../ia/shopsTab'
 import { useIsMobile } from '../utils/useIsMobile'
 
 const isMobile = useIsMobile()
@@ -52,10 +55,15 @@ const moreOptions = computed(() =>
 )
 
 // Loaded as the page opens, so a failing endpoint shows its red dot on the chip before its part is visited.
-onMounted(() => webhookStore.loadOnce())
+onMounted(() => {
+  webhookStore.loadOnce()
+  if (hasShops) loadShopsOnce()
+})
+const chipCount = (chip) => (chip.value === 'shops' ? (shopsPage.value?.totals?.shops ?? 0) : 0)
 
 // The panels written for the old window each take `active`: they fetch when they become the shown part, not before.
 const PANELS = {
+  shops: () => ({ is: NeoShopsSettings }),
   general: () => ({ is: GeneralSettings }),
   domains: () => ({ is: CloudSettingsPanel, props: { panel: 'domains', onClose: refreshDomains, active: undefined } }),
   markets: () => ({ is: MarketsSettings }),
@@ -99,6 +107,7 @@ const panel = computed(() => {
           @click="settings.tab = chip.value"
         >
           {{ chip.label }}
+          <span v-if="chipCount(chip)" class="neo-count">{{ chipCount(chip) }}</span>
           <span v-if="chip.value === 'webhooks' && webhookStore.hasFailingWebhook.value" class="neo-chip__dot" role="img" :aria-label="__('A webhook is failing')" />
         </button>
         <Dropdown v-if="moreOptions.length" :options="moreOptions" align="start">

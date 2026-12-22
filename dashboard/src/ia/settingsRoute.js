@@ -1,11 +1,13 @@
 import { computed, shallowRef } from 'vue'
 import { START_LOCATION } from 'vue-router'
+import { hasShops } from './shopsTab.js' // //// Neoffice — see DEFAULT_SETTINGS_TAB
 
 // Settings is a dialog *and* a URL. The route renders nothing (see router.js): the page it
 // was opened over stays mounted behind it.
 export const SETTINGS_ROUTE_NAME = 'Settings'
 
-export const DEFAULT_SETTINGS_TAB = 'general'
+// //// Neoffice — the settings open on the shops (upstream: General); a site without them opens on General.
+export const DEFAULT_SETTINGS_TAB = hasShops ? 'shops' : 'general'
 
 // Handed over by router.js rather than imported: importing it back would be a cycle.
 let router = null

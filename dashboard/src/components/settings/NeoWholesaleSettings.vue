@@ -325,6 +325,10 @@ const goTo = (tab) => (settings.tab = tab)
           <section class="neo-card neo-card--sand">
             <h3 class="neo-card__title">{{ __('Set elsewhere') }}</h3>
             <div class="neo-row">
+              <span class="min-w-0 flex-1">{{ __('Shops: which groups sign in, which prices') }}</span>
+              <button type="button" class="neo-textlink" @click="goTo('shops')">{{ __('Shops') }} →</button>
+            </div>
+            <div class="neo-row">
               <span class="min-w-0 flex-1">{{ __('Payments: which shops, which groups') }}</span>
               <button type="button" class="neo-textlink" @click="goTo('payments')">{{ __('Payments') }} →</button>
             </div>

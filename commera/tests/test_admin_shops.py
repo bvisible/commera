@@ -179,6 +179,25 @@ class TestMakingAndChangingAShop(ShopScreenCase):
 		self.assertEqual((saved["new_account_group"], saved["language_codes"]), (GROUP, ["fr"]))
 		self.assertRaises(frappe.ValidationError, shops.save_shop, TITLE, {"is_default": 1})
 
+	def test_a_new_name_renames_the_shop_and_what_names_it_follows(self):
+		renamed = "ZZ Screen Shop Renamed"
+		self.make_shop()
+		cart = frappe.get_doc({"doctype": "Commera Cart", "name": "zz-screen-cart", "shop": TITLE})
+		cart.db_insert()
+
+		saved = shops.save_shop(TITLE, {"title": renamed, "hide_prices": 1})
+
+		self.assertEqual((saved["name"], saved["title"], saved["hide_prices"]), (renamed, renamed, True))
+		self.assertFalse(frappe.db.exists(PROFILE, TITLE))
+		self.assertEqual(frappe.db.get_value("Commera Cart", cart.name, "shop"), renamed)
+
+	def test_the_name_of_another_shop_is_refused(self):
+		self.make_shop()
+		self.make_shop("ZZ Second", "zz-second.example.test")
+
+		self.assertRaises(frappe.ValidationError, shops.save_shop, TITLE, {"title": "ZZ Second"})
+		self.assertEqual(shops.save_shop(TITLE, {"title": TITLE})["name"], TITLE)
+
 	def test_a_new_domain_is_to_connect_again(self):
 		self.make_shop()
 		frappe.db.set_value(PROFILE, TITLE, "ssl_status", "Active")

@@ -211,6 +211,7 @@
   gap: 2px;
   padding-inline: 20px;
   border-inline-start: 1px solid var(--outline-gray-2);
+  text-align: center;
 }
 
 .neo-figure__number {
@@ -423,7 +424,9 @@
   min-height: 0;
   overflow-y: auto;
   padding-bottom: 24px;
-  padding-inline-end: 8px;
+  /* The focus ring of a field at the edge is not cut. */
+  margin-inline-start: -4px;
+  padding-inline: 4px 8px;
 }
 
 .neo-drawer__foot {
@@ -647,6 +650,23 @@
   .neo-grid > .neo-cell--empty {
     display: none;
   }
+
+  /* A shop on a phone: what each value is at the start, the value at the end, one short line each. */
+  .neo-grid--shops > .neo-cell--where {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    column-gap: 12px;
+    text-align: end;
+  }
+
+  .neo-grid--shops > .neo-cell--where::before {
+    grid-row: 1 / span 2;
+    text-align: start;
+  }
+
+  .neo-grid--shops > .neo-cell--where > * {
+    grid-column: 2;
+  }
 }
 
 @media (max-width: 639.98px) {
@@ -775,6 +795,101 @@
   color: var(--ink-gray-7);
 }
 
+/* ---- Shops (design boards 01 to 03) ---- */
+@container (min-width: 640.01px) {
+  .neo-grid--shops {
+    grid-template-columns: minmax(160px, 1.9fr) minmax(90px, 1.1fr) minmax(90px, 1.1fr) minmax(70px, 0.8fr) minmax(150px, 1fr);
+  }
+}
+
+.neo-shop__name {
+  border: 0;
+  background: none;
+  padding: 0;
+  font-family: var(--font-display);
+  font-size: 20px;
+  line-height: 1.25;
+  color: var(--ink-gray-9);
+  text-align: start;
+  cursor: pointer;
+}
+
+.neo-shop__figure {
+  font-family: var(--font-display);
+  font-size: 20px;
+  line-height: 1.25;
+}
+
+.neo-monogram {
+  display: flex;
+  flex: none;
+  width: 46px;
+  height: 46px;
+  align-items: center;
+  justify-content: center;
+  border-radius: 50%;
+  background: var(--neo-accent-soft);
+  font-weight: 700;
+  color: var(--ink-gray-9);
+}
+
+/* A field that holds several names, each in a pill. */
+.neo-tagfield {
+  display: flex;
+  min-height: 32px;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  padding: 3px 6px;
+  border-radius: 8px;
+  background: var(--surface-gray-2);
+}
+
+.neo-tag__cross {
+  display: inline-flex;
+  width: 20px;
+  height: 20px;
+  align-items: center;
+  justify-content: center;
+  margin-inline: 2px -7px;
+  border-radius: 50%;
+  color: var(--ink-gray-6);
+}
+
+.neo-tag__cross:hover {
+  background: var(--surface-gray-3);
+}
+
+.neo-tagfield__add {
+  display: inline-flex;
+  width: 26px;
+  height: 26px;
+  align-items: center;
+  justify-content: center;
+  margin-inline-start: auto;
+  border-radius: 8px;
+  color: var(--ink-gray-7);
+}
+
+.neo-tagfield__add:hover {
+  background: var(--surface-gray-3);
+}
+
+.neo-error {
+  display: block;
+  margin: 4px 0 0;
+  font-size: 13px;
+  line-height: 1.4;
+  color: var(--ink-red-7, #c2410c);
+}
+
+.neo-key {
+  font-family: inherit;
+  font-size: 11px;
+  font-weight: 400;
+  opacity: 0.65;
+}
+
 /* The two columns of cards follow the page's own width, as the lines do. */
 .neo-table,
 .neo-settings-page {
@@ -888,6 +1003,11 @@
 }
 
 @media (max-width: 639.98px) {
+  .neo-field-grid--stack {
+    grid-template-columns: minmax(0, 1fr);
+    row-gap: 14px;
+  }
+
   .neo-choices {
     grid-template-columns: minmax(0, 1fr);
   }

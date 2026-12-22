@@ -7,6 +7,7 @@ import ssl
 
 import frappe
 from frappe import _
+from frappe.model.rename_doc import rename_doc
 from frappe.utils import cint, cstr, get_url, now_datetime, strip_html, today
 
 from commera import shop as shops
@@ -15,6 +16,8 @@ from commera.roles import has_app_permission, is_commera_admin
 PROFILE = "Website Profile"
 PAGE = shops.PAGE
 LISTING = shops.LISTING
+# The theme's field that keeps a page of the site for one shop.
+PAGE_SHOP = "neo_website_profile"
 STATES = ("online", "offline", "maintenance")
 MESSAGE_MAX = 500
 FIELDS = ("title", "domain", "audience", "groups", "new_account_group", "price_list", "hide_prices")
@@ -190,13 +193,23 @@ def get_shop_choices() -> dict:
 	require_theme()
 	pages = []
 	if frappe.db.exists("DocType", "Builder Page"):
+		of_one_shop = frappe.db.has_column("Builder Page", PAGE_SHOP)
 		rows = frappe.get_all(
 			"Builder Page",
 			filters={"published": 1},
-			fields=["name", "page_title"],
+			fields=["name", "page_title", "route", *([PAGE_SHOP] if of_one_shop else [])],
 			order_by="page_title asc",
 		)
-		pages = [{"name": row.name, "title": row.page_title or row.name} for row in rows]
+		pages = [
+			{
+				"name": row.name,
+				"title": row.page_title or row.name,
+				"route": row.route or "",
+				# A page kept for one shop is no choice for the others.
+				"shop": row.get(PAGE_SHOP) or None,
+			}
+			for row in rows
+		]
 	languages = frappe.get_all(
 		"Language", filters={"enabled": 1}, fields=["name", "language_name"], order_by="language_name"
 	)
@@ -234,10 +247,13 @@ def clean_domain(domain: str, shop: str | None = None) -> str:
 	return domain
 
 
-def clean_title(title: str) -> str:
+def clean_title(title: str, shop: str | None = None) -> str:
 	title = strip_html(cstr(title)).strip()
 	if not title:
 		frappe.throw(_("Give the shop a name."))
+	taken = frappe.db.exists(PROFILE, title)
+	if taken and taken != shop:
+		frappe.throw(_("A shop already has this name."))
 	return title
 
 
@@ -283,8 +299,6 @@ def set_languages(doc, codes) -> None:
 
 
 def apply(doc, values: dict) -> None:
-	if "title" in values:
-		doc.title = clean_title(values["title"])
 	if "domain" in values:
 		domain = clean_domain(values["domain"], doc.name)
 		if domain != doc.get("primary_domain"):
@@ -325,6 +339,16 @@ def save_profile(doc) -> None:
 	doc.save()
 
 
+def rename_shop(old: str, title: str) -> None:
+	"""The title is the record's name, which Frappe puts back at each save: the shop is renamed, and its links follow."""
+	if "neoffice_theme" in frappe.get_installed_apps():
+		from neoffice_theme.website_profiles import rename_website_profile
+
+		rename_website_profile(old, title)
+	else:
+		rename_doc(PROFILE, old, title, ignore_permissions=True, show_alert=False)
+
+
 @frappe.whitelist(methods=["POST"])
 def create_shop(
 	title: str,
@@ -338,8 +362,6 @@ def create_shop(
 	check_write()
 	require_theme()
 	title = clean_title(title)
-	if frappe.db.exists(PROFILE, title):
-		frappe.throw(_("A shop already has this name."))
 	doc = frappe.new_doc(PROFILE)
 	doc.title, doc.primary_domain = title, clean_domain(domain)
 	doc.enabled, doc.website_online, doc.is_default = 1, 0, 0
@@ -363,9 +385,12 @@ def save_shop(shop: str, values: dict | str) -> dict:
 	if unknown := sorted(set(values) - set(FIELDS)):
 		frappe.throw(_("These fields cannot be changed here: {0}").format(", ".join(unknown)))
 	doc = get_profile_doc(shop, for_update=True)
+	title = clean_title(values["title"], doc.name) if "title" in values else doc.name
 	apply(doc, values)
 	save_profile(doc)
-	return detail(frappe.get_doc(PROFILE, doc.name))
+	if title != doc.name:
+		rename_shop(doc.name, title)
+	return detail(frappe.get_doc(PROFILE, title))
 
 
 @frappe.whitelist(methods=["POST"])
