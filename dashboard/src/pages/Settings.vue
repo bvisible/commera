@@ -67,7 +67,9 @@ onMounted(() => {
   webhookStore.loadOnce()
   if (hasShops) loadShopsOnce()
 })
-const chipCount = (chip) => (chip.value === 'shops' ? (shopsPage.value?.totals?.shops ?? 0) : 0)
+// The number of shops, and the business accounts waiting for an answer.
+const CHIP_COUNTS = { shops: 'shops', b2b: 'requests' }
+const chipCount = (chip) => shopsPage.value?.totals?.[CHIP_COUNTS[chip.value]] ?? 0
 
 // The panels written for the old window each take `active`: they fetch when they become the shown part, not before.
 const PANELS = {
@@ -128,7 +130,7 @@ const panel = computed(() => {
     </template>
   </AppPageHeader>
 
-  <div class="neo-settings-page px-6 pb-32 pt-5 max-sm:px-3">
+  <div class="neo-settings-page px-6 pb-32 pt-3 max-sm:px-3 max-sm:pt-5">
     <!-- A phone has no head row: the parts are one list of chips on top of the page. -->
     <nav v-if="isMobile" ref="phoneChips" class="neo-chips mb-4" :aria-label="__('Settings')">
       <button

@@ -10,6 +10,8 @@ const field = {
 }
 const PriceFields = loadComponent('components/PriceFields', {
   Button: shell, FormControl: field, hasPrice, symbolFor: () => '₹', __: (text) => text,
+  //// Neoffice — the number itself here; how it is written is tested in priceText.test.js.
+  usePriceText: (model) => ({ get text() { return model.value }, set text(value) { model.value = value }, start() {}, stop() {} }),
 })
 
 function render(price, originalPrice) {

@@ -9,8 +9,12 @@ import NeoDrawer from './NeoDrawer.vue'
 import NeoRulesFields from './NeoRulesFields.vue'
 import IntegrationConfig from '../settings/IntegrationConfig.vue'
 import SettingsFieldControl from '../settings/SettingsFieldControl.vue'
+import { b2bEnabled } from '../../data/boot'
+import { erpnextLink } from '../../data/erpnext'
+import { fullMoney } from '../../data/format'
 import { methodRules, saveRules } from '../../data/methodRules'
 import { __ } from '../../data/translation'
+import { settings } from '../../ia/settings'
 
 const ACCOUNT = 'on_account'
 
@@ -73,6 +77,9 @@ function saveNumber(key, raw) {
   save({ [key]: value })
 }
 
+// What the fee comes to on an order of this amount, for the picture of the checkout.
+const SAMPLE_ORDER = 200
+
 const NO_TERMS = 'none'
 const termsOptions = computed(() => [
   { label: __('No terms of its own'), value: NO_TERMS },
@@ -93,6 +100,11 @@ const whoSees = computed(() => {
     ? __('Only a signed-in customer of {0} sees it, {1}.', [groupsText.value, shops])
     : __('Every buyer sees it, {0}.', [shops])
 })
+
+function openWholesale() {
+  open.value = false
+  settings.tab = 'b2b'
+}
 
 // Back from the keys, the focus returns to the button that led there.
 const keysButton = ref(null)
@@ -145,16 +157,22 @@ async function leaveKeys() {
 
         <template v-if="rules.surcharge_available">
           <p class="neo-eyebrow neo-section">{{ __('Payment fee') }}</p>
-          <label class="neo-help mb-1 block" :for="`fee-${card.slug}`">{{ __('In % of the amount') }}</label>
-          <div class="flex flex-wrap items-center gap-3">
-            <TextInput
-              :id="`fee-${card.slug}`"
-              class="w-40"
-              type="number"
-              :model-value="rules.fee_percent"
-              @change="saveNumber('fee_percent', $event.target.value)"
-            />
-            <span class="neo-help min-w-0 flex-1">{{
+          <div class="neo-aside">
+            <div class="min-w-0">
+              <label class="neo-help mb-1 block" :for="`fee-${card.slug}`">{{ __('In % of the amount') }}</label>
+              <TextInput
+                :id="`fee-${card.slug}`"
+                class="w-full"
+                type="number"
+                step="0.1"
+                min="0"
+                :model-value="rules.fee_percent.toFixed(1)"
+                @change="saveNumber('fee_percent', $event.target.value)"
+              >
+                <template #suffix><span aria-hidden="true">%</span></template>
+              </TextInput>
+            </div>
+            <span class="neo-help min-w-0">{{
               __('Shown to the buyer before ordering. PayPal forbids charging more fees than for the other methods.')
             }}</span>
           </div>
@@ -168,19 +186,44 @@ async function leaveKeys() {
           :model-value="rules.terms || NO_TERMS"
           @update:model-value="save({ terms: $event === NO_TERMS ? '' : $event })"
         />
+        <p v-if="rules.terms" class="mb-0 mt-1.5 flex flex-wrap justify-between gap-x-3">
+          <span class="neo-help">{{ __('A button opens it under the chosen method.') }}</span>
+          <a
+            v-if="rules.options.can_edit_terms"
+            class="neo-textlink !text-[12.5px]"
+            :href="erpnextLink('Terms and Conditions', rules.terms)"
+            target="_blank"
+            rel="noopener"
+          >
+            {{ __('Change the text') }} →
+          </a>
+        </p>
 
         <p class="neo-eyebrow neo-section">{{ __('Minimum age') }}</p>
-        <label class="neo-help mb-1 block" :for="`age-${card.slug}`">{{ __('To pay this way') }}</label>
-        <div class="flex flex-wrap items-center gap-3">
-          <TextInput
-            :id="`age-${card.slug}`"
-            class="w-40"
-            type="number"
-            :model-value="rules.minimum_age || ''"
-            @change="saveNumber('minimum_age', $event.target.value)"
-          />
-          <span class="neo-help min-w-0 flex-1">{{ __('The buyer gives their date of birth. Empty: no check.') }}</span>
+        <div class="neo-aside">
+          <div class="min-w-0">
+            <label class="neo-help mb-1 block" :for="`age-${card.slug}`">{{ __('To pay this way') }}</label>
+            <TextInput
+              :id="`age-${card.slug}`"
+              class="w-full"
+              type="number"
+              min="0"
+              :model-value="rules.minimum_age || ''"
+              @change="saveNumber('minimum_age', $event.target.value)"
+            >
+              <template #suffix><span aria-hidden="true">{{ __('years', null, 'Age') }}</span></template>
+            </TextInput>
+          </div>
+          <span class="neo-help min-w-0">{{ __('The buyer gives their date of birth. Empty: no check.') }}</span>
         </div>
+
+        <template v-if="isAccount && b2bEnabled">
+          <p class="neo-eyebrow neo-section">{{ __('Set on the group') }}</p>
+          <p class="neo-row m-0 flex-wrap gap-x-1.5">
+            {{ __('The time to pay and the first order.') }}
+            <button type="button" class="neo-textlink" @click="openWholesale">{{ __('Open Wholesale') }} →</button>
+          </p>
+        </template>
       </template>
 
       <template v-if="offlineFields.length">
@@ -204,20 +247,21 @@ async function leaveKeys() {
 
     <template #rail>
       <p class="neo-eyebrow mb-3">{{ __('What the buyer sees') }}</p>
-      <div class="rounded-lg border border-outline-gray-2 bg-surface-base p-3">
-        <p class="m-0 flex items-center gap-2 text-base-medium">
-          <span class="size-4 shrink-0 rounded-full border-[5px] border-ink-gray-9" aria-hidden="true" />
+      <!-- A picture of the checkout, not a form: nothing in it is a control. -->
+      <div class="neo-preview">
+        <p class="m-0 flex items-center gap-2.5 font-bold">
+          <span class="neo-preview__radio" aria-hidden="true" />
           {{ card.label }}
         </p>
-        <p v-if="rules?.fee_percent" class="neo-help mt-3 flex justify-between border-t border-outline-gray-1 pt-3">
-          <span>{{ __('Payment fee {0}%', [rules.fee_percent]) }}</span>
+        <p v-if="rules?.fee_percent" class="neo-preview__line mb-0" :title="__('For an order of {0}', [fullMoney(SAMPLE_ORDER)])">
+          <span class="text-ink-gray-5">{{ __('Payment fee {0}%', [rules.fee_percent]) }}</span>
+          <strong class="tabular-nums">{{ fullMoney((SAMPLE_ORDER * rules.fee_percent) / 100) }}</strong>
         </p>
-        <p v-if="rules?.terms" class="neo-link mt-3 border-t border-outline-gray-1 pt-3 text-sm-medium">
-          {{ __('Read the terms') }}
-        </p>
-        <p v-if="rules?.minimum_age" class="neo-help mt-3 border-t border-outline-gray-1 pt-3">
-          {{ __('Date of birth (from {0})', [rules.minimum_age]) }}
-        </p>
+        <p v-if="rules?.terms" class="neo-preview__line neo-link mb-0 font-semibold">{{ __('Read the terms') }} →</p>
+        <div v-if="rules?.minimum_age" class="neo-preview__line !block">
+          <p class="neo-label m-0 mb-1">{{ __('Date of birth (from {0})', [rules.minimum_age]) }}</p>
+          <p class="neo-preview__field m-0">{{ __('dd.mm.yyyy') }}</p>
+        </div>
       </div>
       <p v-if="whoSees" class="neo-note mt-3">{{ whoSees }}</p>
       <p v-if="state" class="mt-auto pt-3" aria-live="polite">

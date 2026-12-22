@@ -13,6 +13,16 @@ import { __ } from '../../data/translation'
 const ACCOUNT = 'on_account'
 const OFFLINE = [ACCOUNT, 'transfer_before_shipping']
 
+// One line each, so the list reads at a glance; the longer sentence of a method is in its own window.
+const SHORT = {
+  stripe: __('Card, paid with the order'),
+  paypal: __('PayPal account, paid with the order'),
+  payrexx: __('Card and TWINT, paid with the order'),
+  wallee: __('Card and TWINT, paid with the order'),
+  twint: __('Paid with the order'),
+  transfer_before_shipping: __('The order leaves when the money is there'),
+}
+
 const props = defineProps({
   store: { type: Object, required: true },
   active: { type: Boolean, default: false },
@@ -64,8 +74,8 @@ function meta(card) {
   const parts = []
   if (rules?.fee_percent) parts.push(__('Fee {0}%', [rules.fee_percent]))
   if (rules?.minimum_age) parts.push(__('from {0} years', [rules.minimum_age]))
-  if (card.slug === ACCOUNT) parts.push(__('never to the public'))
-  return parts.length ? parts.join(' · ') : __(card.blurb ?? '')
+  if (card.slug === ACCOUNT) parts.push(parts.length ? __('never to the public') : __('Never to the public'))
+  return parts.length ? parts.join(' · ') : (SHORT[card.slug] ?? __(card.blurb ?? ''))
 }
 
 const isConnected = (card) => !card.missing?.length
@@ -136,7 +146,7 @@ const isHighlighted = (card) => card.slug === ACCOUNT && card.enabled
         </div>
 
         <div class="flex items-center justify-end gap-3">
-          <Button v-if="isConnected(card) || !card.read_only" variant="outline" theme="gray" size="sm" :label="__('Configure')" @click="configure(card)" />
+          <Button v-if="isConnected(card)" variant="outline" theme="gray" size="sm" :label="__('Configure')" @click="configure(card)" />
           <Switch
             v-if="!card.read_only"
             class="neo-switch"
@@ -156,8 +166,8 @@ const isHighlighted = (card) => card.slug === ACCOUNT && card.enabled
     <p class="neo-note">
       <span class="lucide-info mt-0.5 size-4 shrink-0" aria-hidden="true" />
       <span>
-        {{ __('Nothing ticked: everywhere, for everyone.') }}
-        <strong>{{ __('Paying on an invoice stands apart: never offered to the public, even when nothing is ticked.') }}</strong>
+        {{ __('Nothing ticked:') }} <strong>{{ __('everywhere, for everyone') }}</strong
+        >. <strong>{{ __('Paying on an invoice stands apart: never offered to the public, even when nothing is ticked.') }}</strong>
         {{ __('With no group ticked, only resellers see it.') }}
       </span>
     </p>

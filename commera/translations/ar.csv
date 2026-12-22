@@ -5966,3 +5966,28 @@ Request received on,تم استلام الطلب في
 The shop checks it,يراجعه المتجر
 You get an e-mail to open your account,ستتلقى رسالة بريد إلكتروني لفتح حسابك
 Back to the catalogue,العودة إلى الكتالوج
+years,سنوات
+paid,مدفوعة
+The buyer's country always decides the currency and the taxes (Markets).,يحدّد بلد المشتري دائمًا العملة والضرائب (« الأسواق »).
+A button opens it under the chosen method.,يفتحها زر أسفل الطريقة المختارة.
+A shop decides,يقرر المتجر
+An API access,وصول عبر واجهة برمجة التطبيقات (API)
+"Card and TWINT, paid with the order",بطاقة و‏TWINT، يُدفع عند الطلب
+"Card, paid with the order",بطاقة، تُدفع عند الطلب
+Change the text,تعديل النص
+For an order of {0},لطلب بقيمة {0}
+"Hidden prices, a shop for businesses, admitted groups",أسعار مخفية، متجر مخصص للمحترفين، مجموعات مقبولة
+Never to the public,أبدًا للعموم
+Nothing ticked:,لم يُحدَّد شيء:
+Open Wholesale,فتح قسم الجملة
+Owed / credit limit,المستحق / حد الائتمان
+Paid with the order,يُدفع عند الطلب
+"PayPal account, paid with the order",حساب PayPal، يُدفع عند الطلب
+Set on the group,يُضبط على المجموعة
+The methods open to everyone stay open. The move to invoices happens when the first order is {0}; a customer who already paid an invoice has it from the start. An exceeded credit or a frozen account stops the order before it is made.,تبقى الطرق المتاحة للجميع مفتوحة. يتم الانتقال إلى الفاتورة عندما تصبح الطلبية الأولى {0}؛ العميل الذي دفع فاتورة من قبل يحصل عليها منذ البداية. يوقف الائتمان المتجاوز أو الحساب المجمّد الطلبية قبل إنشائها.
+The order leaves when the money is there,تُرسل الطلبية عندما يصل المال
+The time to pay and the first order.,مهلة الدفع والطلب الأول.
+"They receive an e-mail, then make their key in their account. You never see the key.",يتلقى العميل بريدًا إلكترونيًا، ثم ينشئ مفتاحه في حسابه. لا ترى المفتاح أبدًا.
+dd.mm.yyyy,يوم.شهر.سنة
+"everywhere, for everyone",في كل مكان، للجميع
+"the address, the products and the price list",العنوان والمنتجات وقائمة الأسعار

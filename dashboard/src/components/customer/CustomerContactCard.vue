@@ -13,7 +13,7 @@ defineEmits(['group-saved'])
 </script>
 
 <template>
-  <section class="neo-card">
+  <section class="neo-card neo-contact">
     <h2 class="neo-card__title">{{ __('Contact and address') }}</h2>
     <div class="mt-2 flex flex-wrap gap-x-10 gap-y-4">
       <div class="min-w-0">

@@ -165,12 +165,12 @@
 /* ---- The opening card of a tab: its name, one sentence, up to three figures ---- */
 .neo-banner {
   display: flex;
-  align-items: stretch;
-  gap: 24px;
-  padding: 18px 22px;
-  border: 1px solid var(--neo-accent-soft);
-  border-radius: 20px;
-  background: linear-gradient(100deg, var(--neo-accent-soft), var(--surface-elevation-1) 78%);
+  align-items: center;
+  gap: 22px;
+  padding: 16px 22px;
+  border: 1px solid var(--neo-accent-edge);
+  border-radius: 18px;
+  background: linear-gradient(115deg, var(--neo-accent-soft), var(--neo-accent-fade) 60%, var(--neo-accent-end));
 }
 
 .neo-banner__text {
@@ -185,7 +185,7 @@
 .neo-banner__title {
   margin: 0;
   font-family: var(--font-display);
-  font-size: var(--ws-h2);
+  font-size: 24px;
   font-weight: 400;
   line-height: 1.15;
   color: var(--ink-gray-9);
@@ -193,37 +193,37 @@
 
 .neo-banner__sentence {
   margin: 0;
-  font-size: var(--ws-text);
-  color: var(--ink-gray-6);
+  font-size: var(--ws-meta);
+  color: var(--ink-gray-5);
 }
 
 .neo-banner__figures {
   display: flex;
   flex: none;
   align-items: stretch;
+  gap: 22px;
 }
 
 .neo-figure {
   display: flex;
-  min-width: 96px;
   flex-direction: column;
-  align-items: center;
+  align-items: flex-end;
   justify-content: center;
-  gap: 2px;
-  padding-inline: 20px;
-  border-inline-start: 1px solid var(--outline-gray-2);
-  text-align: center;
+  gap: 4px;
+  padding-inline-start: 22px;
+  border-inline-start: 1px solid var(--outline-gray-1);
+  text-align: end;
 }
 
 .neo-figure__number {
   font-family: var(--font-display);
-  font-size: var(--ws-number);
-  line-height: 1.05;
+  font-size: 36px;
+  line-height: 1;
   color: var(--ink-gray-9);
 }
 
 .neo-eyebrow {
-  font-size: var(--ws-eyebrow);
+  font-size: 11.5px;
   font-weight: 700;
   letter-spacing: 0.1em;
   text-transform: uppercase;
@@ -239,7 +239,7 @@
 
 .neo-lines__head {
   padding-inline: 22px;
-  padding-block: 4px;
+  padding-block: 2px 0;
 }
 
 .neo-line {
@@ -248,16 +248,16 @@
   align-items: center;
   gap: 16px;
   padding-inline: 22px;
-  padding-block: 8px;
+  padding-block: 11px;
   border: 1px solid var(--outline-gray-2);
-  border-radius: 14px;
+  border-radius: 18px;
   background: var(--surface-elevation-1);
   color: var(--ink-gray-9);
 }
 
 .neo-line--accent {
   border-color: var(--neo-accent-rim);
-  background: var(--neo-accent-soft);
+  background: var(--neo-accent-wash);
 }
 
 .neo-line--link {
@@ -275,9 +275,10 @@
   height: 40px;
   align-items: center;
   justify-content: center;
-  border-radius: 10px;
+  border-radius: 12px;
   background: var(--surface-gray-2);
-  font-weight: 700;
+  font-size: 17px;
+  font-weight: 800;
   color: var(--ink-gray-9);
 }
 
@@ -288,7 +289,7 @@
 }
 
 .neo-line__meta {
-  font-size: var(--ws-meta);
+  font-size: 12.5px;
   color: var(--ink-gray-5);
 }
 
@@ -370,13 +371,13 @@
 .neo-tag {
   display: inline-flex;
   align-items: center;
-  height: 26px;
+  height: 24px;
   padding-inline: 11px;
   border: 1px solid var(--outline-gray-2);
   border-radius: 999px;
   background: var(--surface-elevation-1);
   font-size: 12.5px;
-  font-weight: 700;
+  font-weight: 600;
   white-space: nowrap;
   color: var(--ink-gray-9);
 }
@@ -421,13 +422,22 @@
 }
 
 .neo-drawer__title {
-  margin: 6px 0 20px;
+  margin: 0;
   font-family: var(--font-display);
   font-size: 28px;
   /* reka's DialogTitle is an h2: nothing of the browser's own spacing. */
   font-weight: 400;
   line-height: 1.15;
   color: var(--ink-gray-9);
+}
+
+/* The space belongs to the row, not to the title: a pill beside the name stands on the name's own middle. */
+.neo-drawer__name {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+  margin: 6px 0 20px;
 }
 
 .neo-drawer__body {
@@ -596,6 +606,12 @@
   border-bottom: 0;
 }
 
+/* What a key may do: two short columns, no line between. */
+.neo-field-grid--rights .neo-check {
+  min-height: 32px;
+  border-bottom: 0;
+}
+
 /* One line of a question: 47px, what it says at the end. */
 .neo-check--wide {
   min-height: 47px;
@@ -631,13 +647,21 @@
 }
 
 .neo-section {
-  margin: 22px 0 8px;
+  margin: 18px 0 9px;
 }
 
+/* The name of a field, over it. */
 .neo-help {
-  font-size: 13px;
+  font-size: 12.5px;
   line-height: 1.45;
   color: var(--ink-gray-5);
+}
+
+label.neo-help,
+.neo-label {
+  font-size: 13.5px;
+  line-height: 1.45;
+  color: var(--ink-gray-6);
 }
 
 .neo-help strong {
@@ -652,9 +676,9 @@
 
 .neo-grid {
   display: grid;
-  grid-template-columns: minmax(180px, 1.6fr) minmax(90px, 1fr) minmax(90px, 1fr) 180px;
+  grid-template-columns: minmax(180px, 1.35fr) minmax(90px, 1fr) minmax(90px, 1fr) 180px;
   align-items: center;
-  column-gap: 16px;
+  column-gap: 14px;
 }
 
 @container (max-width: 640px) {
@@ -725,11 +749,32 @@
   color: var(--neo-accent-text);
 }
 
+/* The column of the window: what it is in grey, its value in bold. */
+.neo-drawer__rail .neo-row {
+  min-height: 0;
+  padding-block: 10px;
+  font-size: var(--ws-meta);
+  line-height: 1.4;
+}
+
+.neo-drawer__rail .neo-row dt {
+  color: var(--ink-gray-5);
+}
+
+.neo-drawer__rail .neo-row dd {
+  font-size: var(--ws-meta);
+  font-weight: 700;
+}
+
+.neo-grid--shops.neo-line {
+  padding-block: 14px;
+}
+
 /* ---- Cards of a settings page (design boards 01, 02 and 07) ---- */
 .neo-card {
   padding: 18px 20px;
   border: 1px solid var(--outline-gray-2);
-  border-radius: 16px;
+  border-radius: 18px;
   background: var(--surface-elevation-1);
   color: var(--ink-gray-9);
 }
@@ -779,8 +824,8 @@
   background: none;
   padding: 0;
   font-family: inherit;
-  font-size: 13px;
-  font-weight: 700;
+  font-size: 13.5px;
+  font-weight: 600;
   color: var(--neo-accent-text);
   text-align: start;
   cursor: pointer;
@@ -827,6 +872,56 @@
   color: var(--ink-gray-7);
 }
 
+/* A small explanation beside a short field: the field keeps its width, the words take the rest. */
+.neo-aside {
+  display: grid;
+  grid-template-columns: 170px minmax(0, 1fr);
+  align-items: end;
+  gap: 16px;
+}
+
+.neo-aside > .neo-help {
+  padding-bottom: 4px;
+}
+
+/* What the buyer reads, as the checkout draws it. */
+.neo-preview {
+  padding: 14px;
+  border: 1px solid var(--outline-gray-3);
+  border-radius: 14px;
+  background: var(--surface-elevation-1);
+  font-size: var(--ws-text);
+  color: var(--ink-gray-9);
+}
+
+.neo-preview__line {
+  display: flex;
+  justify-content: space-between;
+  gap: 10px;
+  margin-top: 9px;
+  padding-top: 9px;
+  border-top: 1px solid var(--outline-gray-1);
+  font-size: 13.5px;
+}
+
+.neo-preview__radio {
+  width: 17px;
+  height: 17px;
+  flex: none;
+  border: 5px solid var(--ink-gray-9);
+  border-radius: 50%;
+}
+
+.neo-preview__field {
+  height: 38px;
+  padding-inline: 13px;
+  border-radius: 9px;
+  background: var(--surface-gray-2);
+  font-size: 14.5px;
+  line-height: 38px;
+  color: var(--ink-gray-5);
+}
+
 /* ---- Shops (design boards 01 to 03) ---- */
 @container (min-width: 640.01px) {
   .neo-grid--shops {
@@ -839,7 +934,7 @@
   background: none;
   padding: 0;
   font-family: var(--font-display);
-  font-size: 20px;
+  font-size: 21px;
   line-height: 1.25;
   color: var(--ink-gray-9);
   text-align: start;
@@ -848,8 +943,8 @@
 
 .neo-shop__figure {
   font-family: var(--font-display);
-  font-size: 20px;
-  line-height: 1.25;
+  font-size: 24px;
+  line-height: 1.1;
 }
 
 .neo-monogram {
@@ -860,20 +955,20 @@
   align-items: center;
   justify-content: center;
   border-radius: 50%;
-  background: var(--neo-accent-soft);
-  font-weight: 700;
+  background: var(--neo-accent-edge);
+  font-weight: 800;
   color: var(--ink-gray-9);
 }
 
 /* A field that holds several names, each in a pill. */
 .neo-tagfield {
   display: flex;
-  min-height: 32px;
+  min-height: 38px;
   flex-wrap: wrap;
   align-items: center;
   gap: 6px;
-  padding: 3px 6px;
-  border-radius: 8px;
+  padding: 5px 7px;
+  border-radius: 9px;
   background: var(--surface-gray-2);
 }
 
@@ -979,7 +1074,7 @@
   display: flex;
   align-items: flex-start;
   gap: 11px;
-  padding: 12px 14px;
+  padding: 13px 15px;
   border: 1.5px solid var(--outline-gray-2);
   border-radius: 14px;
   background: var(--neo-card);
@@ -988,6 +1083,11 @@
 
 .neo-choice:has(input:checked) {
   border-color: var(--ink-gray-9);
+}
+
+.neo-choice .neo-line__meta {
+  margin-top: 3px;
+  line-height: 1.4;
 }
 
 .neo-choice input {
@@ -1035,9 +1135,18 @@
 }
 
 @media (max-width: 639.98px) {
+  .neo-aside {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 4px;
+  }
+
   .neo-field-grid--stack {
     grid-template-columns: minmax(0, 1fr);
     row-gap: 14px;
+  }
+
+  .neo-field-grid--rights {
+    grid-template-columns: minmax(0, 1fr);
   }
 
   .neo-choices {
@@ -1115,7 +1224,8 @@
 
 /* ---- A list (design board 05): the boxes in front, the bar over the ticked rows ---- */
 .neo-ticks [data-slot='list-row'][data-selected] {
-  background: var(--neo-accent-soft);
+  border-radius: 0;
+  background: var(--neo-accent-wash);
 }
 
 .neo-initial {
@@ -1131,12 +1241,34 @@
   color: var(--neo-accent-on-soft);
 }
 
+.neo-tag--sand,
+.neo-tag--signal {
+  font-weight: 700;
+}
+
 .neo-tag--sand {
   border-color: transparent;
   background: var(--surface-gray-3);
 }
 
+/* A name one can tick: small as the others, with room around it for a finger. */
+.neo-tag--pick {
+  position: relative;
+  cursor: pointer;
+}
+
+.neo-tag--pick::after {
+  position: absolute;
+  inset: -6px -3px;
+  content: '';
+}
+
+.neo-tag--pick:not(.neo-tag--signal):hover {
+  border-color: var(--outline-gray-4);
+}
+
 .neo-out {
+  font-size: 14px;
   font-weight: 700;
   color: var(--neo-accent-text);
 }
@@ -1189,11 +1321,11 @@
 .neo-record-head {
   padding-block-start: 12px;
   background-color: var(--surface-base);
-  background-image: linear-gradient(115deg, var(--neo-accent-soft), var(--surface-base) 60%);
+  background-image: linear-gradient(115deg, var(--neo-accent-soft), var(--neo-accent-fade) 60%, var(--neo-accent-end));
 }
 
 [dir='rtl'] .neo-record-head {
-  background-image: linear-gradient(-115deg, var(--neo-accent-soft), var(--surface-base) 60%);
+  background-image: linear-gradient(-115deg, var(--neo-accent-soft), var(--neo-accent-fade) 60%, var(--neo-accent-end));
 }
 
 .neo-record-head__top {
@@ -1405,7 +1537,7 @@
 /* Upstream's own cards on this page take the card's ground and title from here, their files left as they are. */
 .neo-record .rounded-5.border {
   border-color: var(--outline-gray-2);
-  border-radius: 16px;
+  border-radius: 18px;
   background: var(--surface-elevation-1);
 }
 
@@ -1416,12 +1548,41 @@
   line-height: 1.25;
 }
 
+/* Upstream's editor is a field among ours: a filled box with no line around it. */
+.neo-record .rounded-4.border:has(.ProseMirror) {
+  border-color: transparent;
+  border-radius: 9px;
+  background: var(--surface-gray-2);
+}
+
+.neo-record .rounded-4.border:has(.ProseMirror) > .border-b {
+  border-color: var(--outline-gray-2);
+  background: transparent;
+}
+
+/* The email opens a letter: it reads as the phone under it does, not as a link of another colour. */
+.neo-contact .text-ink-blue-link {
+  color: var(--ink-gray-6);
+}
+
+.neo-contact :is(button, a) {
+  font-size: var(--ws-meta);
+}
+
+/* Upstream's note is one card among ours: its name is a card's name. */
+.neo-record label[for='customer-note'] {
+  font-family: var(--font-display);
+  font-size: 20px;
+  line-height: 1.25;
+  color: var(--ink-gray-9);
+}
+
 /* A field that opens its own small window (the stock): it looks like the fields beside it. */
 .neo-boxfield {
   display: flex;
-  min-height: 28px;
+  min-height: 38px;
   align-items: center;
-  border-radius: 8px;
+  border-radius: 9px;
   background: var(--surface-gray-2);
   padding-inline: 2px;
 }
@@ -1441,15 +1602,15 @@
 
 .neo-facts__row dt {
   flex: none;
-  font-size: 13px;
-  line-height: 1.5;
-  color: var(--ink-gray-6);
+  font-size: var(--ws-meta);
+  line-height: 1.45;
+  color: var(--ink-gray-5);
 }
 
 .neo-facts__row dd {
   min-width: 0;
   margin: 0;
-  font-size: var(--ws-meta);
+  font-size: 14px;
   font-variant-numeric: tabular-nums;
   line-height: 1.45;
   text-align: end;
@@ -1475,7 +1636,7 @@
 }
 
 .neo-orders--channel .neo-orders__line {
-  grid-template-columns: minmax(148px, 1.1fr) minmax(82px, 0.6fr) minmax(70px, 1.2fr) minmax(96px, 1fr) minmax(98px, 0.7fr);
+  grid-template-columns: minmax(150px, 1.1fr) minmax(82px, 0.6fr) minmax(96px, 1.3fr) minmax(136px, 1fr) minmax(98px, 0.7fr);
 }
 
 .neo-orders__head {
@@ -1490,7 +1651,7 @@
   min-height: 46px;
   padding: 8px 10px;
   border-bottom: 1px solid var(--outline-gray-1);
-  font-size: var(--ws-meta);
+  font-size: 14px;
   color: var(--ink-gray-9);
 }
 
@@ -1514,7 +1675,7 @@
 }
 
 /* Narrow, a line folds in two: the number and the total, then the day, the channel and the state. */
-@container (max-width: 560px) {
+@container (max-width: 619.98px) {
   .neo-orders__head {
     display: none;
   }

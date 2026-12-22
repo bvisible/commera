@@ -2,9 +2,8 @@
      A customer's orders, one line each (design board 08): number, day, where it came from, state and total. -->
 <script setup>
 import { computed } from 'vue'
-import StatusBadge from '../StatusBadge.vue'
 import OrderPaymentStatus from '../order/OrderPaymentStatus.vue'
-import { moneyIn, shortDate, shortDateTime } from '../../data/format'
+import { fullMoney, shortDate, shortDateTime, statusTheme } from '../../data/format'
 import { __ } from '../../data/translation'
 import { orderRoute } from '../../ia/routes'
 
@@ -12,6 +11,9 @@ const props = defineProps({ orders: { type: Array, required: true } })
 
 // The column waits for an answer that names the channel: an empty one would say nothing.
 const showsChannel = computed(() => props.orders.some((order) => order.channel === 'api' || order.shop))
+// The colours of the state, as the dashboard's own badges give them, on the design system's pill.
+const TONES = { green: 'success', orange: 'warn', amber: 'warn', yellow: 'warn', red: 'danger', blue: 'success' }
+const tone = (order) => TONES[statusTheme(order.state.key)] ?? 'muted'
 const isCancelled = (order) => order.state.key === 'cancelled'
 // A cancelled order took no money, so "Not charged" beside its Cancelled badge says nothing new.
 const showsPayment = (order) => order.payment_state && !(isCancelled(order) && order.payment_state.key === 'not_charged')
@@ -35,14 +37,14 @@ const day = (order) => (order.channel === 'api' ? shortDateTime : shortDate)(ord
         <span v-else-if="order.shop" class="neo-tag neo-tag--sand max-w-full" :title="order.shop"><span class="truncate">{{ order.shop }}</span></span>
       </span>
       <span class="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1 text-sm">
-        <StatusBadge :status="order.state.key" :label="order.state.label" />
+        <span class="neo-pill" :class="`neo-pill--${tone(order)}`">{{ order.state.label }}</span>
         <span v-if="order.remaining" class="font-medium tabular-nums text-ink-amber-7">
-          {{ __('{0} still due', [moneyIn(order.remaining, order.currency)]) }}
+          {{ __('{0} still due', [fullMoney(order.remaining, order.currency)]) }}
         </span>
         <OrderPaymentStatus v-if="showsPayment(order)" :state="order.payment_state" />
       </span>
       <span class="neo-orders__total tabular-nums" :class="{ 'text-ink-gray-6 line-through': isCancelled(order) }">
-        {{ moneyIn(order.total, order.currency) }}
+        {{ fullMoney(order.total, order.currency) }}
       </span>
     </RouterLink>
   </div>

@@ -7,7 +7,8 @@
 </script>
 
 <template>
-  <div class="flex flex-wrap items-center gap-2">
+  <!-- //// Neoffice — neo-toolbar: the buttons beside a list are outlined, at the design system's size (neoffice/controls.css). -->
+  <div class="neo-toolbar flex flex-wrap items-center gap-2">
     <slot name="tabs" />
     <div class="ms-auto flex max-w-full flex-wrap items-center justify-end gap-2 max-xl:w-full">
       <div class="min-w-0 flex-1 xl:w-56 xl:flex-none">

@@ -274,7 +274,7 @@ const rows = computed(() => [
         <p class="neo-eyebrow neo-section">{{ __('Who signs in') }}</p>
         <div class="neo-field-grid neo-field-grid--stack">
           <div class="min-w-0">
-            <p class="neo-help mb-1 mt-0">{{ __('Admitted groups') }}</p>
+            <p class="neo-label mb-1 mt-0">{{ __('Admitted groups') }}</p>
             <NeoTagPicker
               :model-value="detail.groups"
               :options="groupOptions"
@@ -302,7 +302,7 @@ const rows = computed(() => [
       <p class="neo-eyebrow neo-section">{{ __('Prices') }}</p>
       <div class="neo-field-grid neo-field-grid--stack">
         <div v-if="detail.is_main" class="min-w-0">
-          <p class="neo-help mb-1 mt-0">{{ __("The shop's price list") }}</p>
+          <p class="neo-label mb-1 mt-0">{{ __("The shop's price list") }}</p>
           <strong class="block">{{ choices?.public_price_label ?? __('Public price') }}</strong>
           <p class="neo-help mt-1">{{ __('The main shop always sells at the public price.') }}</p>
         </div>
@@ -360,7 +360,7 @@ const rows = computed(() => [
           <p v-if="errors.home_page" class="neo-error" role="alert">{{ errors.home_page }}</p>
         </div>
         <div class="min-w-0">
-          <p class="neo-help mb-1 mt-0">{{ __('Languages besides its own') }}</p>
+          <p class="neo-label mb-1 mt-0">{{ __('Languages besides its own') }}</p>
           <NeoTagPicker
             :model-value="detail.language_codes"
             :options="languageOptions"

@@ -97,14 +97,14 @@ const feeVatMessage = computed(() =>
     <template v-else>
       <div v-if="store.feeVatGap.value" class="neo-note flex-wrap items-center justify-between">
         <span class="min-w-0 flex-1">{{ feeVatMessage }}</span>
-        <Button :label="store.feeVatGap.value.rule ? __('Open the rule') : __('Choose the rule')" @click="openFeeVatRule" />
+        <Button variant="outline" :label="store.feeVatGap.value.rule ? __('Open the rule') : __('Choose the rule')" @click="openFeeVatRule" />
       </div>
       <div class="neo-lines" role="list">
         <div class="neo-lines__head neo-grid neo-eyebrow">
           <span>{{ __('Delivery') }}</span>
           <span>{{ __('Shops') }}</span>
           <span>{{ __('Customer groups') }}</span>
-          <span class="text-end">{{ __('Offered') }}</span>
+          <span>{{ __('Offered') }}</span>
         </div>
         <div v-for="option in options" :key="option.name" class="neo-line neo-grid" role="listitem">
           <div class="flex min-w-0 items-center gap-3">
@@ -122,7 +122,7 @@ const feeVatMessage = computed(() =>
             <span v-if="!option.customer_groups.length" class="neo-line__quiet">{{ __('Everyone') }}</span>
             <span v-for="group in option.customer_groups" :key="group" class="neo-tag">{{ group }}</span>
           </div>
-          <div class="flex items-center justify-end gap-3">
+          <div class="flex items-center justify-between gap-3">
             <Switch
               v-if="!store.readOnly.value"
               class="neo-switch"
@@ -148,11 +148,11 @@ const feeVatMessage = computed(() =>
 
       <p class="neo-note">
         <span class="lucide-info mt-0.5 size-4 shrink-0" aria-hidden="true" />
-        <span>{{ __('Nothing ticked: everywhere, for everyone.') }}</span>
+        <span>{{ __('Nothing ticked:') }} <strong>{{ __('everywhere, for everyone') }}</strong>.</span>
       </p>
 
       <p>
-        <Button variant="subtle" theme="gray" :label="__('Prices by amount, carriers and test')" @click="isRatesOpen = true" />
+        <Button variant="outline" theme="gray" :label="__('Prices by amount, carriers and test')" @click="isRatesOpen = true" />
       </p>
 
       <NeoChargeAccount :active="active" />

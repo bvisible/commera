@@ -13,6 +13,8 @@
 
 import frappe
 from frappe import _
+from frappe.query_builder.functions import Count
+from frappe.utils.caching import request_cache
 from frappe.utils.data import cint, cstr, flt, getdate
 
 from commera import shop
@@ -503,6 +505,9 @@ def read_method_rules(settings_doctype: str) -> dict:
 			"shops": get_names("Website Profile") if frappe.db.exists("DocType", "Website Profile") else [],
 			"customer_groups": get_names("Customer Group", {"parent_customer_group": ("!=", "")}),
 			"terms": get_names("Terms and Conditions", {"selling": 1, "disabled": 0}),
+			"customers": count_customers_by_group(),
+			# The text itself is written in the ERP: the way there is shown to who may open it.
+			"can_edit_terms": bool(frappe.has_permission("Terms and Conditions", ptype="write")),
 		},
 	}
 	if settings_doctype == ACCOUNT_SETTINGS:
@@ -514,6 +519,19 @@ def read_method_rules(settings_doctype: str) -> dict:
 		rules["options"]["payment_terms_templates"] = get_names("Payment Terms Template")
 		rules["options"]["countries"] = get_names("Country")
 	return rules
+
+
+@request_cache
+def count_customers_by_group() -> dict[str, int]:
+	"""How many customers each group holds itself; a group without any is absent."""
+	customer = frappe.qb.DocType("Customer")
+	rows = (
+		frappe.qb.from_(customer)
+		.select(customer.customer_group, Count(customer.name))
+		.where((customer.disabled == 0) & customer.customer_group.isnotnull())
+		.groupby(customer.customer_group)
+	).run()
+	return {group: customers for group, customers in rows if group}
 
 
 def get_names(doctype: str, filters: dict | None = None) -> list[str]:

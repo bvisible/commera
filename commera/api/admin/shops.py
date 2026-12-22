@@ -15,7 +15,7 @@ from frappe.utils import cint, cstr, get_url, now_datetime, strip_html, today
 from commera import shop as shops
 from commera import shop_catalogue
 from commera.api.admin.orders import WEB_ORDER_FILTERS
-from commera.b2b.settings import is_sold_in_a_market, validate_sold_list
+from commera.b2b.settings import is_b2b_enabled, is_sold_in_a_market, validate_sold_list
 from commera.roles import has_app_permission, is_commera_admin
 
 PROFILE = "Website Profile"
@@ -206,9 +206,24 @@ def get_shops() -> dict:
 			"shops": len(rows),
 			"products": count_products(),
 			"to_connect": sum(row["domain_state"] in ("to_connect", "error") for row in rows),
+			"requests": count_account_requests(),
 		},
 		"shops": rows,
 	}
+
+
+def count_account_requests() -> int:
+	"""The business accounts waiting for an answer, for the count on the « Wholesale » tab."""
+	if not is_b2b_enabled() or not frappe.has_permission("Customer", ptype="read"):
+		return 0
+	return len(
+		frappe.get_list(
+			"Customer",
+			filters={"commera_b2b_status": "Pending", "disabled": 0},
+			pluck="name",
+			limit_page_length=0,
+		)
+	)
 
 
 @frappe.whitelist(methods=["GET", "POST"])

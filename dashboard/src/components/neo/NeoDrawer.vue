@@ -30,7 +30,7 @@ async function requestClose() {
       <DialogContent class="neo-drawer" :class="{ 'neo-drawer--small': props.small }" :aria-describedby="undefined" @close-auto-focus="returnFocus">
         <div class="neo-drawer__main">
           <p v-if="props.eyebrow" class="neo-eyebrow m-0">{{ props.eyebrow }}</p>
-          <div class="flex flex-wrap items-center gap-3">
+          <div class="neo-drawer__name">
             <DialogTitle class="neo-drawer__title">{{ props.title }}</DialogTitle>
             <slot name="title-extra" />
           </div>

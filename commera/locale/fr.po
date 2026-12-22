@@ -27019,7 +27019,7 @@ msgstr "Toutes les boutiques"
 
 #: dashboard/src/components/neo/NeoPaymentDrawer.vue:109
 msgid "B2B only"
-msgstr "Pros seulement"
+msgstr "B2B seulement"
 
 msgid "Cards, TWINT and other methods through your Payrexx account."
 msgstr "Cartes, TWINT et autres moyens de paiement via votre compte Payrexx."
@@ -27034,7 +27034,7 @@ msgstr "Connectez un moyen de paiement en ligne, ou proposez le virement bancair
 #: dashboard/src/components/neo/NeoPaymentDrawer.vue:219
 #, python-brace-format
 msgid "Date of birth (from {0})"
-msgstr "Date de naissance (à partir de {0})"
+msgstr "Date de naissance (dès {0} ans)"
 
 #: dashboard/src/components/neo/NeoDeliveryDrawer.vue:74
 #, python-brace-format
@@ -27075,7 +27075,7 @@ msgstr "Clés et connexion"
 #. Label under a count of payment methods.
 msgctxt "Payment methods figure"
 msgid "Methods"
-msgstr "Moyens de paiement"
+msgstr "Moyens"
 
 #: dashboard/src/components/neo/NeoPaymentDrawer.vue:140
 msgid "Never offered to the public, even when nothing is ticked."
@@ -27095,7 +27095,7 @@ msgstr "Pas de conditions propres"
 
 #: dashboard/src/components/settings/NeoPaymentsSettings.vue:61
 msgid "Not connected: switching it on opens « Configure »"
-msgstr "Non connecté : l'activer ouvre « Configurer »"
+msgstr "Pas branché : l'allumer ouvre « Configurer »"
 
 #. A payment method is not offered at checkout.
 msgctxt "Payment method"
@@ -27104,7 +27104,7 @@ msgstr "Non proposé"
 
 #: dashboard/src/components/neo/NeoPaymentDrawer.vue:141
 msgid "Nothing ticked: every shop; for the groups, the resellers."
-msgstr "Rien de coché : toutes les boutiques ; pour les groupes, les revendeurs."
+msgstr "Rien coché : toutes les boutiques ; pour les groupes, les revendeurs."
 
 #: dashboard/src/components/neo/NeoDeliveryDrawer.vue:87
 msgid "Nothing ticked: everywhere, for everyone."
@@ -27123,7 +27123,7 @@ msgstr "Proposés"
 
 #: dashboard/src/components/neo/NeoPaymentDrawer.vue:127
 msgid "Offered at checkout"
-msgstr "Proposé au paiement"
+msgstr "Proposé à la commande"
 
 #: dashboard/src/components/settings/NeoDeliverySettings.vue:78
 msgid "One list for all the shops. On each line: in which shops, and for whom."
@@ -27185,19 +27185,19 @@ msgstr "Réglages"
 
 #: dashboard/src/components/neo/NeoPaymentDrawer.vue:158
 msgid "Shown to the buyer before ordering. PayPal forbids charging more fees than for the other methods."
-msgstr "Affiché à l'acheteur avant la commande. PayPal interdit de facturer plus de frais que pour les autres moyens de paiement."
+msgstr "Montrés à l'acheteur avant de commander. PayPal interdit de faire payer plus de frais qu'avec les autres moyens."
 
 #: dashboard/src/components/neo/NeoPaymentDrawer.vue:163
 msgid "Terms of this method"
-msgstr "Conditions de ce moyen de paiement"
+msgstr "Conditions de ce moyen"
 
 #: dashboard/src/components/neo/NeoPaymentDrawer.vue:164
 msgid "Text shown to the buyer"
-msgstr "Texte affiché à l'acheteur"
+msgstr "Texte montré à l'acheteur"
 
 #: dashboard/src/components/neo/NeoPaymentDrawer.vue:182
 msgid "The buyer gives their date of birth. Empty: no check."
-msgstr "L'acheteur indique sa date de naissance. Vide : aucune vérification."
+msgstr "L'acheteur indique sa date de naissance. Champ vide : aucun contrôle."
 
 msgid "The order waits until the bank transfer arrives. Nothing ships before."
 msgstr "La commande attend l'arrivée du virement bancaire. Rien n'est expédié avant."
@@ -27376,7 +27376,7 @@ msgstr "Accès API · {0}"
 
 #: dashboard/src/components/customer/PartnerAccessDrawer.vue
 msgid "Give access to your catalogue"
-msgstr "Donner accès à votre catalogue"
+msgstr "Donner un accès à votre catalogue"
 
 #: dashboard/src/components/customer/PartnerAccessDrawer.vue
 msgid "Their shop"
@@ -27560,7 +27560,7 @@ msgstr "Sur facture dès la première"
 
 #: dashboard/src/components/settings/NeoWholesaleSettings.vue
 msgid "then on an invoice, by itself"
-msgstr "puis sur facture, seul"
+msgstr "puis sur facture, automatiquement"
 
 #: dashboard/src/components/settings/NeoWholesaleSettings.vue
 msgid "No group yet: every reseller buys on the default list."
@@ -27728,7 +27728,7 @@ msgstr "Retirer"
 
 #: dashboard/src/components/neo/WholesaleGroupDrawer.vue
 msgid "The group's price list"
-msgstr "La liste de prix du groupe"
+msgstr "Liste de prix du groupe"
 
 #: dashboard/src/components/neo/WholesaleGroupDrawer.vue
 msgid "A list set on a customer's page comes first."
@@ -27736,7 +27736,7 @@ msgstr "Une liste posée sur la fiche d'un client passe avant."
 
 #: dashboard/src/components/neo/WholesaleGroupDrawer.vue
 msgid "Time to pay an invoice"
-msgstr "Délai pour payer une facture"
+msgstr "Délai de paiement sur facture"
 
 #: dashboard/src/components/neo/WholesaleGroupDrawer.vue
 msgid "Tick in Delivery"
@@ -28950,7 +28950,7 @@ msgstr "Il n'a rien demandé."
 
 #: dashboard/src/components/customer/CustomerWholesaleCard.vue
 msgid "Give wholesale access"
-msgstr "Accorder l'accès grossiste"
+msgstr "Donner l'accès grossiste"
 
 #: dashboard/src/components/customer/CustomerWholesaleDrawer.vue
 msgid "None of their own"
@@ -29015,7 +29015,7 @@ msgstr "Vérification du domaine…"
 
 #: dashboard/src/components/neo/ShopDrawer.vue
 msgid "Nobody has checked this domain yet."
-msgstr "Personne n'a encore vérifié ce domaine."
+msgstr "Adresse pas encore vérifiée."
 
 #: dashboard/src/components/neo/ShopDrawer.vue
 msgid "The main shop always sells at the public price."
@@ -29129,3 +29129,110 @@ msgstr "Nom"
 msgctxt "Pro account"
 msgid "Postcode"
 msgstr "NPA"
+
+#: dashboard/src/components/customer/CustomerWholesaleCard.vue
+msgctxt "A wholesale customer"
+msgid "Approved"
+msgstr "Approuvé"
+
+#: dashboard/src/components/neo/NeoPaymentDrawer.vue
+msgctxt "Age"
+msgid "years"
+msgstr "ans"
+
+#: dashboard/src/components/settings/NeoWholesaleSettings.vue
+msgctxt "The first order of a business customer"
+msgid "paid"
+msgstr "payée"
+
+#: dashboard/src/components/settings/NeoShopsSettings.vue
+msgid "The buyer's country always decides the currency and the taxes (Markets)."
+msgstr "Le pays du client choisit toujours la devise et les taxes (« Marchés »)."
+
+#: dashboard/src/components/neo/NeoPaymentDrawer.vue
+msgid "A button opens it under the chosen method."
+msgstr "Un bouton les ouvre sous le moyen choisi."
+
+#: dashboard/src/components/settings/NeoShopsSettings.vue
+msgid "A shop decides"
+msgstr "Une boutique choisit"
+
+#: dashboard/src/components/customer/PartnerAccessDrawer.vue
+msgid "An API access"
+msgstr "Un accès API"
+
+#: dashboard/src/components/settings/NeoPaymentsSettings.vue
+msgid "Card and TWINT, paid with the order"
+msgstr "Carte et TWINT, payé à la commande"
+
+#: dashboard/src/components/settings/NeoPaymentsSettings.vue
+msgid "Card, paid with the order"
+msgstr "Carte, payé à la commande"
+
+#: dashboard/src/components/neo/NeoPaymentDrawer.vue
+msgid "Change the text"
+msgstr "Modifier le texte"
+
+#: dashboard/src/components/neo/NeoPaymentDrawer.vue
+msgid "For an order of {0}"
+msgstr "Pour une commande de {0}"
+
+#: dashboard/src/components/settings/NeoWholesaleSettings.vue
+msgid "Hidden prices, a shop for businesses, admitted groups"
+msgstr "Prix cachés, boutique réservée aux pros, groupes admis"
+
+#: dashboard/src/components/settings/NeoPaymentsSettings.vue
+msgid "Never to the public"
+msgstr "Jamais au public"
+
+#: dashboard/src/components/settings/NeoPaymentsSettings.vue
+msgid "Nothing ticked:"
+msgstr "Rien coché :"
+
+#: dashboard/src/components/neo/NeoPaymentDrawer.vue
+msgid "Open Wholesale"
+msgstr "Ouvrir Grossiste"
+
+#: dashboard/src/components/customer/CustomerWholesaleCard.vue
+msgid "Owed / credit limit"
+msgstr "Dû / plafond"
+
+#: dashboard/src/components/settings/NeoPaymentsSettings.vue
+msgid "Paid with the order"
+msgstr "Payé à la commande"
+
+#: dashboard/src/components/settings/NeoPaymentsSettings.vue
+msgid "PayPal account, paid with the order"
+msgstr "Compte PayPal, payé à la commande"
+
+#: dashboard/src/components/neo/NeoPaymentDrawer.vue
+msgid "Set on the group"
+msgstr "Réglé sur le groupe"
+
+#: dashboard/src/components/settings/NeoWholesaleSettings.vue
+msgid "The methods open to everyone stay open. The move to invoices happens when the first order is {0}; a customer who already paid an invoice has it from the start. An exceeded credit or a frozen account stops the order before it is made."
+msgstr "Les moyens ouverts à tous restent ouverts. La bascule sur facture se fait quand la première commande est {0} ; un client qui a déjà une facture payée y est dès le départ. Un crédit dépassé ou un compte gelé bloquent la commande avant sa création."
+
+#: dashboard/src/components/settings/NeoPaymentsSettings.vue
+msgid "The order leaves when the money is there"
+msgstr "La commande part quand l'argent est là"
+
+#: dashboard/src/components/neo/NeoPaymentDrawer.vue
+msgid "The time to pay and the first order."
+msgstr "Le délai de paiement et la première commande."
+
+#: dashboard/src/components/customer/PartnerAccessDrawer.vue
+msgid "They receive an e-mail, then make their key in their account. You never see the key."
+msgstr "Le client reçoit un e-mail, puis crée sa clé dans son compte. Vous ne voyez jamais la clé."
+
+#: dashboard/src/components/neo/NeoPaymentDrawer.vue
+msgid "dd.mm.yyyy"
+msgstr "jj.mm.aaaa"
+
+#: dashboard/src/components/settings/NeoPaymentsSettings.vue
+msgid "everywhere, for everyone"
+msgstr "partout, pour tout le monde"
+
+#: dashboard/src/components/settings/NeoShopsSettings.vue
+msgid "the address, the products and the price list"
+msgstr "l'adresse, les produits et la liste de prix"

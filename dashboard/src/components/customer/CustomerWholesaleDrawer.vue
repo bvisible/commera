@@ -118,8 +118,12 @@ async function submit() {
           :loading="isSaving"
           :disabled="!isNew && !isDirty"
           :label="isNew ? __('Give access') : __('Save')"
-        />
-        <Button variant="outline" size="md" :label="__('Cancel')" @click="cancel" />
+        >
+          <template #suffix><kbd class="neo-key">↵</kbd></template>
+        </Button>
+        <Button variant="outline" size="md" :label="__('Cancel')" @click="cancel">
+          <template #suffix><kbd class="neo-key">Esc</kbd></template>
+        </Button>
       </div>
     </template>
   </NeoDrawer>

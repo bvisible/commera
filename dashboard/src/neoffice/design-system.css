@@ -72,6 +72,10 @@
   /* What the new pieces read; the dark block below flips them. */
   --neo-accent: var(--signal-400);
   --neo-accent-soft: var(--signal-50);
+  --neo-accent-wash: #fff4ef;
+  --neo-accent-edge: var(--signal-100);
+  --neo-accent-fade: #fbf6ee;
+  --neo-accent-end: #faf8f4;
   --neo-accent-rim: var(--signal-300);
   --neo-accent-text: var(--signal-600);
   --neo-accent-on-soft: var(--signal-700);
@@ -127,6 +131,10 @@
 /* Dark: the warm espresso canvas (colors.css `.theme-dark`). On dark the solid button becomes bright paper. */
 :root[data-theme='dark'] {
   --neo-accent-soft: rgb(245 93 26 / 0.16);
+  --neo-accent-wash: rgb(245 93 26 / 0.09);
+  --neo-accent-edge: rgb(245 93 26 / 0.3);
+  --neo-accent-fade: rgb(245 93 26 / 0.04);
+  --neo-accent-end: rgb(245 93 26 / 0.02);
   --neo-accent-text: var(--signal-300);
   --neo-accent-on-soft: var(--signal-200);
   --neo-card: #1b1611;

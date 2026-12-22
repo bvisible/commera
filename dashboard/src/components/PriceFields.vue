@@ -2,6 +2,7 @@
 import { computed, nextTick, ref, watch } from 'vue' // //// Neoffice — watch
 import { Button, FormControl } from 'frappe-ui'
 import { symbolFor } from '../data/format'
+import { usePriceText } from '../data/priceText' // //// Neoffice
 import { hasPrice } from '../data/product'
 import { __ } from '../data/translation'
 
@@ -36,6 +37,10 @@ const listPrice = computed({
 })
 const listPriceVaries = computed(() => (showDiscount.value ? props.originalPriceVaries : props.priceVaries))
 
+//// Neoffice — what the two fields show: the price to the centime, or what is being typed
+const listField = usePriceText(listPrice)
+const priceField = usePriceText(price)
+
 const discountField = ref(null)
 const addButton = ref(null)
 
@@ -63,9 +68,9 @@ async function addDiscount() {
       :class="{ 'sm:grid-cols-2': showDiscount }"
       @focusin="revealed = revealed || showDiscount"
     >
-      <!-- //// Neoffice — the label comes from the page (upstream: « Price ») -->
+      <!-- //// Neoffice — the label comes from the page (upstream: « Price »), and the price reads to the centime (data/priceText.js) -->
       <FormControl
-        v-model.number="listPrice"
+        v-model="listField.text"
         type="number"
         inputmode="decimal"
         :label="props.priceLabel"
@@ -73,6 +78,8 @@ async function addDiscount() {
         :error="showDiscount ? '' : props.priceError"
         :description="props.priceDescription || undefined"
         :required="!listPriceVaries"
+        @focusin="listField.start"
+        @focusout="listField.stop"
       >
         <template #prefix>
           <span class="text-base text-ink-gray-6">{{ currencySymbol }}</span>
@@ -82,14 +89,17 @@ async function addDiscount() {
       <!-- The × sits in the field's own suffix, which frappe-ui centres on the input, so it lines up
            whatever the label, description or error around the input measure. -->
       <div v-if="showDiscount" ref="discountField">
+        <!-- //// Neoffice — read to the centime, as the field beside it -->
         <FormControl
-          v-model.number="price"
+          v-model="priceField.text"
           type="number"
           inputmode="decimal"
           :label="__('Discounted price')"
           :description="props.showDiscountHint ? __('Shown with the regular price struck through.') : undefined"
           :error="props.priceError || props.originalPriceError"
           :placeholder="props.priceVaries ? __('Varies') : '0'"
+          @focusin="priceField.start"
+          @focusout="priceField.stop"
         >
           <template #prefix>
             <span class="text-base text-ink-gray-6">{{ currencySymbol }}</span>

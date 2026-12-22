@@ -60,7 +60,7 @@ const initials = computed(() =>
 )
 const summary = computed(() => [
   [__('Address', null, 'A shop on the web'), form.domain.trim() || '—'],
-  [__('Who can buy'), isBusiness.value ? form.groups.join(', ') || __('Businesses only') : __('Everyone')],
+  [__('Who buys'), isBusiness.value ? form.groups.join(', ') || __('Businesses only') : __('Everyone')],
   [__('Catalogue', null, 'What a shop sells'), form.catalogue === 'all' ? __('{0} products', [count(props.products)]) : __('empty, to be chosen')],
   [__('Prices'), form.price_list === NONE ? publicPrice.value : form.price_list],
 ])
@@ -135,7 +135,7 @@ async function submit() {
         ]"
       />
       <template v-if="isBusiness">
-        <p class="neo-help mb-1 mt-3">{{ __('Admitted groups') }} *</p>
+        <p class="neo-label mb-1 mt-3">{{ __('Admitted groups') }} *</p>
         <NeoTagPicker v-model="form.groups" class="max-w-sm" :options="groupOptions" :add-label="__('Admit a group')" />
         <p v-if="wasTried && missing.groups" class="neo-error" role="alert">{{ missing.groups }}</p>
       </template>

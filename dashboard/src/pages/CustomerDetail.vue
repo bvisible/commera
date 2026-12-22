@@ -102,7 +102,7 @@ const spentByMonth = computed(() => chartMonths(customer.value?.spent_by_month ?
 //// Neoffice — the head: the reseller's state comes before how often they buy, and the figure is this year's
 const parents = [
   { label: __('Shop'), route: '/' },
-  { label: __('Website customers'), route: listRoute('/customers') },
+  { label: __('Customers'), route: listRoute('/customers') },
 ]
 const headState = computed(() => {
   const b2b = customer.value.b2b_status
@@ -248,7 +248,7 @@ const unitCount = (value) => (value === 1 ? __('1 unit') : __('{0} units', [coun
               <!-- //// Neoffice — a table with the channel; upstream lists them under the figures -->
               <section v-if="theirOrders.length" class="neo-card">
                 <div class="flex items-baseline justify-between gap-3">
-                  <h2 class="neo-card__title">{{ __('Recent website orders') }}</h2>
+                  <h2 class="neo-card__title">{{ __('Recent orders') }}</h2>
                   <button v-if="placedOrders > theirOrders.length" type="button" class="neo-textlink shrink-0" @click="tab = 'orders'">
                     {{ __('View all orders') }} →
                   </button>

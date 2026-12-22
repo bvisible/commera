@@ -2,7 +2,7 @@
      Give or change a customer's API access (design board 09). Nothing is written before the button; leaving with a change asks. -->
 <script setup>
 import { computed, reactive } from 'vue'
-import { Button, Select, TabButtons, TextInput, toast } from 'frappe-ui'
+import { Button, Select, Skeleton, TabButtons, TextInput, toast } from 'frappe-ui'
 import NeoDrawer from '../neo/NeoDrawer.vue'
 import { useAdminAction, useAdminRead } from '../../data/api'
 import { count } from '../../data/format'
@@ -47,6 +47,21 @@ const shop = computed({
   get: () => form.shop || options.data?.default_shop || '',
   set: (value) => (form.shop = value),
 })
+
+const summary = computed(() =>
+  [
+    [__('Customer'), props.customerName],
+    [__('Shop'), shop.value],
+    [__('Rights'), __('{0} of {1}', [rightsCount.value, RIGHTS.length])],
+    [__('Orders'), form.scope_send_orders && (form.auto_confirm_orders ? __('confirmed automatically') : __('at your click'))],
+    [__('Limits'), __('{0} / min · {1} / day', [count(form.calls_per_minute || 0), count(form.calls_per_day || 0)])],
+  ].filter(([, value]) => value),
+)
+// Who asked is told by e-mail; an access given unasked waits in their account.
+const keyNote =
+  props.access.status === 'Requested'
+    ? __('They receive an e-mail, then make their key in their account. You never see the key.')
+    : __('They make their key in their account. You never see it.')
 
 const RIGHTS = [
   ['scope_catalogue', __('Read the catalogue')],
@@ -108,15 +123,17 @@ async function submit() {
     :before-close="beforeClose"
   >
     <form id="partner-access" @submit.prevent="submit">
-      <template v-if="shopOptions.length">
-        <p class="neo-eyebrow neo-section">{{ __('Their shop') }}</p>
+      <!-- Its place is kept while the shops are read: what is under it does not move under the pointer. -->
+      <template v-if="shopOptions.length || (!options.data && !options.error)">
+        <p class="neo-eyebrow neo-section !mt-0">{{ __('Their shop') }}</p>
         <label class="neo-help mb-1 block">{{ __('Prices and products of') }}</label>
-        <Select v-model="shop" class="w-full max-w-sm" :options="shopOptions" />
+        <Select v-if="shopOptions.length" v-model="shop" class="w-full max-w-sm" :options="shopOptions" />
+        <Skeleton v-else class="h-[38px] w-full max-w-sm rounded-[9px]" />
         <p class="neo-help mt-1">{{ __('The price never depends on the address that is called.') }}</p>
       </template>
 
       <p class="neo-eyebrow neo-section">{{ __('What their key may do') }}</p>
-      <div class="neo-field-grid">
+      <div class="neo-field-grid neo-field-grid--rights">
         <div v-for="[key, label] in RIGHTS" :key="key">
           <label class="neo-check">
             <input v-model="form[key]" type="checkbox" />
@@ -125,14 +142,14 @@ async function submit() {
           <TabButtons
             v-if="key === 'scope_stock' && form.scope_stock"
             :model-value="Number(form.stock_as_quantity)"
-            class="mt-1"
+            class="mb-1.5 ms-[27px]"
             :options="[
               { label: __('Quantities'), value: 1 },
               { label: __('Yes / no'), value: 0 },
             ]"
             @update:model-value="form.stock_as_quantity = Boolean($event)"
           />
-          <p v-if="key === 'scope_send_orders'" class="neo-help mt-1">{{ __('never by card') }}</p>
+          <p v-if="key === 'scope_send_orders'" class="neo-help m-0 ms-[27px]">{{ __('never by card') }}</p>
         </div>
       </div>
 
@@ -143,12 +160,13 @@ async function submit() {
             v-for="name in options.data.warehouses"
             :key="name"
             type="button"
-            class="neo-chip"
+            class="neo-tag neo-tag--pick"
+            :class="{ 'neo-tag--signal': form.stock_warehouses.includes(name) }"
             :aria-pressed="form.stock_warehouses.includes(name)"
-            :aria-current="form.stock_warehouses.includes(name) ? 'true' : undefined"
             @click="toggleWarehouse(name)"
           >
             {{ name }}
+            <span v-if="form.stock_warehouses.includes(name)" class="lucide-check ms-1 size-3.5" aria-hidden="true" />
           </button>
         </div>
         <p v-if="barred.length" class="neo-note mt-2">
@@ -177,48 +195,35 @@ async function submit() {
       </template>
 
       <p class="neo-eyebrow neo-section">{{ __('Limits') }}</p>
-      <div class="flex flex-wrap gap-3">
+      <div class="grid grid-cols-[repeat(2,minmax(0,200px))] gap-3">
         <label class="neo-help block">
           {{ __('Calls per minute') }}
-          <TextInput v-model.number="form.calls_per_minute" class="mt-1 w-44" type="number" min="1" />
+          <TextInput v-model.number="form.calls_per_minute" class="mt-1 w-full" type="number" min="1" />
         </label>
         <label class="neo-help block">
           {{ __('Calls per day') }}
-          <TextInput v-model.number="form.calls_per_day" class="mt-1 w-44" type="number" min="1" />
+          <TextInput v-model.number="form.calls_per_day" class="mt-1 w-full" type="number" min="1" />
         </label>
       </div>
     </form>
 
     <template #rail>
       <p class="neo-eyebrow mb-3">{{ isNew ? __('What will be created') : __('What the key will do') }}</p>
-      <dl class="m-0 divide-y divide-outline-gray-1 text-sm">
-        <div class="flex justify-between gap-3 py-2">
-          <dt class="text-ink-gray-6">{{ __('Customer') }}</dt>
-          <dd class="m-0 min-w-0 truncate text-ink-gray-9" :title="customerName">{{ customerName }}</dd>
-        </div>
-        <div v-if="shop" class="flex justify-between gap-3 py-2">
-          <dt class="text-ink-gray-6">{{ __('Shop') }}</dt>
-          <dd class="m-0 min-w-0 truncate text-ink-gray-9" :title="shop">{{ shop }}</dd>
-        </div>
-        <div class="flex justify-between gap-3 py-2">
-          <dt class="text-ink-gray-6">{{ __('Rights') }}</dt>
-          <dd class="m-0 text-ink-gray-9">{{ __('{0} of {1}', [rightsCount, RIGHTS.length]) }}</dd>
-        </div>
-        <div v-if="form.scope_send_orders" class="flex justify-between gap-3 py-2">
-          <dt class="text-ink-gray-6">{{ __('Orders') }}</dt>
-          <dd class="m-0 text-ink-gray-9">{{ form.auto_confirm_orders ? __('confirmed automatically') : __('at your click') }}</dd>
-        </div>
-        <div class="flex justify-between gap-3 py-2">
-          <dt class="text-ink-gray-6">{{ __('Limits') }}</dt>
-          <dd class="m-0 tabular-nums text-ink-gray-9">
-            {{ __('{0} / min · {1} / day', [count(form.calls_per_minute || 0), count(form.calls_per_day || 0)]) }}
-          </dd>
+      <p class="neo-rail__title !mb-2">{{ __('An API access') }}</p>
+      <dl class="m-0">
+        <div v-for="[label, value] in summary" :key="label" class="neo-row items-start justify-between">
+          <dt>{{ label }}</dt>
+          <dd class="m-0 min-w-0 break-words text-end">{{ value }}</dd>
         </div>
       </dl>
       <p v-if="!access.key_id" class="neo-note mt-3">
-        {{ __('They make their key in their account. You never see it.') }}
+        <span class="lucide-key-round mt-0.5 size-4 shrink-0" aria-hidden="true" />
+        <span>{{ keyNote }}</span>
       </p>
       <div class="mt-auto flex flex-col gap-2 pt-4">
+        <p v-if="isNew && rightsCount" class="m-0 flex items-center gap-1 text-sm-semibold text-ink-green-7">
+          <span class="lucide-check size-3.5" aria-hidden="true" />{{ __('Ready') }}
+        </p>
         <Button
           variant="solid"
           theme="gray"
@@ -228,8 +233,12 @@ async function submit() {
           :loading="isSaving"
           :disabled="!isNew && !isDirty"
           :label="isNew ? __('Give access') : __('Save')"
-        />
-        <Button variant="outline" size="md" :label="__('Cancel')" @click="cancel" />
+        >
+          <template #suffix><kbd class="neo-key">↵</kbd></template>
+        </Button>
+        <Button variant="outline" size="md" :label="__('Cancel')" @click="cancel">
+          <template #suffix><kbd class="neo-key">Esc</kbd></template>
+        </Button>
       </div>
     </template>
   </NeoDrawer>

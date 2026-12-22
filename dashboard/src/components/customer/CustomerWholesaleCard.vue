@@ -8,7 +8,7 @@ import CustomerGroup from './CustomerGroup.vue'
 import CustomerWholesaleDrawer from './CustomerWholesaleDrawer.vue'
 import { useAdminAction, useAdminRead } from '../../data/api'
 import { errorMessage } from '../../data/errors'
-import { longDate, moneyIn } from '../../data/format'
+import { count, longDate, moneyIn } from '../../data/format'
 import { __ } from '../../data/translation'
 import { askConfirm } from '../../utils/confirmDialog'
 
@@ -31,7 +31,7 @@ const paysFirst = computed(() => isApproved.value && firstOrder.value?.rule === 
 const pill = computed(() => {
   if (isPending.value) return ['warn', __('Request waiting')]
   if (paysFirst.value) return ['info', __('Transfer first')]
-  if (isApproved.value) return ['success', __('Approved')]
+  if (isApproved.value) return ['success', __('Approved', null, 'A wholesale customer')]
   return ['muted', status.value === 'Rejected' ? __('Declined') : __('Not a reseller')]
 })
 
@@ -57,7 +57,7 @@ const gap = useAdminRead('b2b.get_wholesale_price_gap', {
 
 function creditOf({ owed, limit, currency }) {
   const money = (amount) => moneyIn(amount, currency)
-  return limit == null ? [money(owed), __('no limit')] : [`${money(owed)} / ${money(limit)}`, owed >= limit ? __('limit reached') : '']
+  return limit == null ? [money(owed), __('no limit')] : [`${money(owed)} / ${count(limit)}`, owed >= limit ? __('limit reached') : '']
 }
 function firstOrderOf({ rule, paid_on: paidOn, on_account: onAccount }) {
   if (paidOn) return [__('Paid on {0}', [longDate(paidOn)]), onAccount ? __('on an invoice since') : '']
@@ -72,7 +72,7 @@ const rows = computed(() => {
     payments?.length && [__('Payments'), payments.join(', '), terms],
     deliveries?.length && [__('Deliveries'), deliveries.join(', ')],
     first && [__('1st order'), ...firstOrderOf(first)],
-    credit && [__('Owed / limit'), ...creditOf(credit)],
+    credit && [__('Owed / credit limit'), ...creditOf(credit)],
   ].filter((row) => row && row[1])
 })
 

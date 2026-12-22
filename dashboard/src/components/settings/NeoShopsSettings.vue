@@ -121,7 +121,8 @@ onUnmounted(release)
       <p class="neo-note">
         <span class="lucide-info mt-0.5 size-4 shrink-0" aria-hidden="true" />
         <span>
-          {{ __("A shop decides the address, the products and the price list. The buyer's country always decides the currency and the taxes (Markets).") }}
+          {{ __('A shop decides') }} <strong>{{ __('the address, the products and the price list') }}</strong
+          >. {{ __("The buyer's country always decides the currency and the taxes (Markets).") }}
         </span>
       </p>
     </template>

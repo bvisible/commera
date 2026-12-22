@@ -99,6 +99,11 @@ const priceGap = useAdminRead('b2b.get_wholesale_price_gap', {
   quiet: true,
 })
 
+// The sentence is one string for the translator; what stands at {0} is written in bold.
+const INVOICE_RULE = __(
+  'The methods open to everyone stay open. The move to invoices happens when the first order is {0}; a customer who already paid an invoice has it from the start. An exceeded credit or a frozen account stops the order before it is made.',
+).split('{0}')
+
 const RANKS = [
   [__("The customer's list"), __('on their page')],
   [__("Their group's list"), ''],
@@ -195,7 +200,7 @@ const goTo = (tab) => (settings.tab = tab)
               <span class="neo-line__meta block">
                 {{ row.customers === 1 ? __('1 customer') : __('{0} customers', [count(row.customers)]) }}
                 <template v-if="row.payment_label"> · {{ row.payment_label }}</template>
-                <span v-else-if="companyTerms" class="opacity-70"> · {{ __("{0}, the company's", [companyTerms]) }}</span>
+                <template v-else-if="companyTerms"> · {{ companyTerms }}</template>
               </span>
             </span>
             <span class="neo-cell--where min-w-0" :data-label="__('Price list')">
@@ -221,7 +226,7 @@ const goTo = (tab) => (settings.tab = tab)
         </div>
 
         <p class="neo-help mt-3">
-          {{ __('The methods open to everyone stay open. The move to invoices happens when the first order is paid; a customer who already paid an invoice has it from the start. An exceeded credit or a frozen account stops the order before it is made.') }}
+          {{ INVOICE_RULE[0] }}<strong>{{ __('paid', null, 'The first order of a business customer') }}</strong>{{ INVOICE_RULE[1] }}
         </p>
 
         <div class="neo-frame mt-3">
@@ -332,16 +337,16 @@ const goTo = (tab) => (settings.tab = tab)
           <section class="neo-card neo-card--sand">
             <h3 class="neo-card__title">{{ __('Set elsewhere') }}</h3>
             <div class="neo-row">
-              <span class="min-w-0 flex-1">{{ __('Shops: which groups sign in, which prices') }}</span>
-              <button type="button" class="neo-textlink" @click="goTo('shops')">{{ __('Shops') }} →</button>
-            </div>
-            <div class="neo-row">
               <span class="min-w-0 flex-1">{{ __('Payments: which shops, which groups') }}</span>
               <button type="button" class="neo-textlink" @click="goTo('payments')">{{ __('Payments') }} →</button>
             </div>
             <div class="neo-row">
               <span class="min-w-0 flex-1">{{ __('Deliveries: price, shops, groups') }}</span>
               <button type="button" class="neo-textlink" @click="goTo('shipping')">{{ __('Delivery') }} →</button>
+            </div>
+            <div class="neo-row">
+              <span class="min-w-0 flex-1">{{ __('Hidden prices, a shop for businesses, admitted groups') }}</span>
+              <button type="button" class="neo-textlink" @click="goTo('shops')">{{ __('Shops') }} →</button>
             </div>
             <div v-if="page.settings.quotes" class="neo-row">
               <span class="min-w-0 flex-1">

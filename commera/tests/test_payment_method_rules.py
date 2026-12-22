@@ -332,6 +332,19 @@ class TestMethodRulesApi(MethodRulesCase):
 		)
 		self.assertIn(first, saved["options"]["customer_groups"])
 
+	def test_the_screen_is_told_how_many_customers_a_group_holds_and_who_may_write_the_terms(self):
+		group = make_customer_group("ZZ Cafés")
+		frappe.db.set_value("Customer", self.customer, "customer_group", group)
+		frappe.local.request_cache.clear()
+
+		options = self.read()["options"]
+
+		self.assertEqual(options["customers"][group], 1)
+		self.assertNotIn(make_customer_group("ZZ Empty"), options["customers"])
+		with self.set_user(self.admin):
+			may_write = bool(frappe.has_permission("Terms and Conditions", ptype="write"))
+		self.assertEqual(options["can_edit_terms"], may_write)
+
 	def test_one_read_gives_the_rules_of_every_method(self):
 		from commera.api.admin.payments import get_payment_methods_rules
 
