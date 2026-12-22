@@ -783,7 +783,7 @@ class TestTheLedgerForgetsOldKeys(OrderCase):
 	def kept(self, key):
 		return bool(frappe.db.exists(DOCTYPE, {"customer": self.customer, "idempotency_key": key}))
 
-	def test_a_key_is_forgotten_after_ninety_days_unless_its_order_waits(self):  # role-check: ok a purge
+	def test_a_key_is_forgotten_after_ninety_days_unless_its_order_waits(self):  # role-check: ok the scheduler runs the purge as Administrator in real life
 		waiting = self.sent_ok(idempotency_key="key-waiting", reference="PO-W")
 		billed = self.sent_ok(idempotency_key="key-billed", reference="PO-B")
 		gone = self.sent_ok(idempotency_key="key-gone", reference="PO-G")
@@ -802,14 +802,14 @@ class TestTheLedgerForgetsOldKeys(OrderCase):
 		self.assertTrue(frappe.db.exists("Sales Order", waiting["id"]))
 		self.assertTrue(frappe.db.exists("Sales Order", recent["id"]))
 
-	def test_a_claim_that_made_no_order_goes_when_old_and_stays_while_young(self):  # role-check: ok a purge
+	def test_a_claim_that_made_no_order_goes_when_old_and_stays_while_young(self):  # role-check: ok the scheduler runs the purge as Administrator in real life
 		self.a_claim("claim-dead", 91)
 		self.a_claim("claim-live", 0)
 		orders.purge_old_keys()
 		self.assertFalse(self.kept("claim-dead"))
 		self.assertTrue(self.kept("claim-live"))
 
-	def test_a_waiting_draft_keeps_answering_its_key_whatever_its_age(self):  # role-check: ok a purge
+	def test_a_waiting_draft_keeps_answering_its_key_whatever_its_age(self):  # role-check: ok the scheduler runs the purge as Administrator in real life
 		first = self.sent_ok(idempotency_key="key-old-draft")
 		self.aged("key-old-draft", 400)
 		orders.purge_old_keys()

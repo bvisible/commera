@@ -218,6 +218,10 @@ CLASSES = {
 	"payments.test_payment_integration": "X",
 	"plugins.run_command": "X",
 	"plugins.run_record_action": "X",
+	"shops.check_shop_domain": "B",  # //// Neoffice — several shops
+	"shops.create_shop": "B",  # //// Neoffice — several shops
+	"shops.save_shop": "B",  # //// Neoffice — several shops
+	"shops.set_shop_state": "B",  # //// Neoffice — several shops
 	"shipping.get_shipping_integrations": "X",
 	"shipping.save_shipping_integration": "X",
 	"webhooks.reveal_secret": "X",
