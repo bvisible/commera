@@ -1,4 +1,7 @@
 @import 'frappe-ui/style.css';
+/* //// Neoffice — the Neoffice design system: its fonts and tokens, and the pieces of the shop's head and of a settings tab. */
+@import './neoffice/design-system.css';
+@import './neoffice/components.css';
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
@@ -49,8 +52,9 @@
 }
 
 /* frappe-ui sets InterVar first on html. */
+/* //// Neoffice — the brand's own face (Karla, neoffice/design-system.css) replaces Inter in the whole dashboard. */
 html {
-  font-family: 'Commera Currency Signs', InterVar, 'InterVar Fallback', theme('fontFamily.sans');
+  font-family: 'Commera Currency Signs', var(--font-sans);
 }
 
 /* text-size-adjust stops iOS inflating text in landscape. */

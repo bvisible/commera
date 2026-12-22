@@ -4,8 +4,9 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0, interactive-widget=resizes-content" />
     <!-- --surface-base as hex: a meta tag cannot read a variable. -->
-    <meta name="theme-color" media="(prefers-color-scheme: light)" content="#ffffff" />
-    <meta name="theme-color" media="(prefers-color-scheme: dark)" content="#171717" />
+    <!-- //// Neoffice — the canvas is the design system's paper (light) and espresso (dark), see src/neoffice/design-system.css. -->
+    <meta name="theme-color" media="(prefers-color-scheme: light)" content="#fffdf8" />
+    <meta name="theme-color" media="(prefers-color-scheme: dark)" content="#141414" />
     <link rel="icon" type="image/svg+xml" href="/src/assets/commera.svg" />
     <!-- Paths under public/: Vite serves them from the base, so they resolve to /assets/commera/commera/ once built.
          The manifest is what lets Chrome offer Install instead of only a shortcut. -->
@@ -22,23 +23,24 @@
          The stamp below mirrors frappe-ui's useColorScheme exactly — the same `theme` key and
          the same `data-theme` attribute — so the pre-mount paint and the mounted app agree,
          and `prefers-color-scheme` only decides a first-ever visit. -->
+    <!-- //// Neoffice — the pre-mount paint takes the design system's paper and espresso (was frappe-ui's white and grey). -->
     <style>
       html {
-        background-color: oklch(1 0 0);
+        background-color: #fffdf8;
         color-scheme: light;
       }
       @media (prefers-color-scheme: dark) {
         html:not([data-theme='light']) {
-          background-color: oklch(0.205 0 0);
+          background-color: #141414;
           color-scheme: dark;
         }
       }
       html[data-theme='light'] {
-        background-color: oklch(1 0 0);
+        background-color: #fffdf8;
         color-scheme: light;
       }
       html[data-theme='dark'] {
-        background-color: oklch(0.205 0 0);
+        background-color: #141414;
         color-scheme: dark;
       }
     </style>
@@ -54,7 +56,7 @@
       // An explicit choice pins both tags to its colour; frappe-ui's switch flips `data-theme`.
       function syncThemeColor() {
         var scheme = document.documentElement.getAttribute('data-theme')
-        var colours = { light: '#ffffff', dark: '#171717' }
+        var colours = { light: '#fffdf8', dark: '#141414' } //// Neoffice — paper and espresso
         document.querySelectorAll('meta[name="theme-color"]').forEach(function (tag) {
           var own = tag.media.indexOf('dark') === -1 ? colours.light : colours.dark
           tag.content = colours[scheme] || own

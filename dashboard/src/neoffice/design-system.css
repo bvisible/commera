@@ -1,0 +1,176 @@
+/* //// Neoffice — added file (no upstream equivalent).
+   The Neoffice design system for the merchant dashboard: its fonts, its tokens, and frappe-ui's grey scale repainted with the
+   warm sand ramp, light and dark, so every screen of the dashboard (the ones nobody redrew yet too) follows the brand.
+   Source of truth: ~/GitHub/neoffice-design-system (tokens/colors.css, typography.css, space.css, readme §6.13 and §6.19).
+   A value here is a copy: change it there first, then here. The signal (accent) repaint of frappe-ui's blue scale is not here:
+   neoffice_theme serves it (spa_accent.css, loaded by utils/neofficeChrome.js).
+   At a merge: kept whole. */
+
+/* The two faces of the brand, served by neoffice_theme where it is installed. Where it is not, the stacks below fall back to
+   a serif and the system sans, and the page stays readable. `swap`: the fallback draws first. */
+@font-face {
+  font-family: 'Forum';
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url('/assets/neoffice_theme/fonts/webfonts/Forum-Regular.woff2') format('woff2');
+}
+
+@font-face {
+  font-family: 'Karla';
+  font-style: normal;
+  font-weight: 200 800;
+  font-display: swap;
+  src: url('/assets/neoffice_theme/fonts/webfonts/Karla-VariableFont_wght.woff2') format('woff2');
+}
+
+:root {
+  --font-display: 'Forum', 'Times New Roman', serif;
+  --font-sans: 'Karla', system-ui, -apple-system, 'Segoe UI', sans-serif;
+
+  /* Signal: the brand accent, a field and a gesture; never a button, never under light text. */
+  --signal-50: #ffeae2;
+  --signal-100: #ffd1c1;
+  --signal-200: #ffb599;
+  --signal-300: #ff8d64;
+  --signal-400: #f55d1a;
+  --signal-500: #d54600;
+  --signal-600: #aa3700;
+  --signal-700: #81300f;
+
+  --paper-bright: #fffdf8;
+  --paper-cream: #faf3ea;
+
+  /* Sand: the warm-neutral ink ramp. */
+  --sand-25: #fbfaf7;
+  --sand-50: #f6f3ed;
+  --sand-100: #ece7de;
+  --sand-200: #dcd4c7;
+  --sand-300: #bfb5a4;
+  --sand-400: #968c7c;
+  --sand-500: #6f665a;
+  --sand-600: #524b41;
+  --sand-700: #3a342c;
+  --sand-800: #232020;
+  --sand-900: #1a1817;
+  --sand-950: #141414;
+
+  /* The scale of a space (readme §6.13), normal size. */
+  --ws-title: 34.5px;
+  --ws-h2: 26px;
+  --ws-h3: 20px;
+  --ws-number: 44px;
+  --ws-eyebrow: 12px;
+  --ws-text: 15px;
+  --ws-meta: 13.5px;
+  --ws-gap: 32px;
+  --ws-gap-card: 16px;
+  --ws-edge: 24px;
+  --ws-row: 48px;
+  --ws-btn: 34px;
+
+  /* What the new pieces read; the dark block below flips them. */
+  --neo-accent: var(--signal-400);
+  --neo-accent-soft: var(--signal-50);
+  --neo-accent-rim: var(--signal-300);
+  --neo-accent-text: var(--signal-600);
+  --neo-accent-on-soft: var(--signal-700);
+  --neo-paper: var(--paper-bright);
+  --neo-card: #fffdf9;
+  --neo-veil: oklch(0.25 0.015 60 / 0.45);
+  --neo-shadow-drawer: 0 32px 64px rgb(40 28 18 / 0.28);
+}
+
+/* frappe-ui's grey scale, repainted. `:root:root` outranks its own `:root`, whatever the order the sheets load in
+   (the way spa_accent.css does it for the blue scale). Solid grey buttons read surface-gray-10 (ink), hover 9, press 8. */
+:root:root {
+  --surface-base: var(--paper-bright);
+  --surface-sidebar: var(--sand-50);
+  --surface-gray-1: var(--sand-25);
+  --surface-gray-2: var(--sand-50);
+  --surface-gray-3: var(--sand-100);
+  --surface-gray-4: #e4ddd1;
+  --surface-gray-5: var(--sand-200);
+  --surface-gray-6: var(--sand-300);
+  --surface-gray-7: var(--sand-400);
+  --surface-gray-8: var(--sand-700);
+  --surface-gray-9: var(--sand-800);
+  --surface-gray-10: var(--sand-950);
+  --surface-elevation-1: #fffdf9;
+  --surface-elevation-2: #fffdf9;
+  --surface-elevation-3: #fffdf9;
+
+  --ink-base: var(--paper-bright);
+  --ink-gray-1: var(--sand-100);
+  --ink-gray-2: var(--sand-200);
+  --ink-gray-3: var(--sand-300);
+  --ink-gray-4: var(--sand-400);
+  --ink-gray-5: var(--sand-500);
+  --ink-gray-6: var(--sand-600);
+  --ink-gray-7: var(--sand-700);
+  --ink-gray-8: var(--sand-900);
+  --ink-gray-9: var(--sand-950);
+
+  --outline-base: var(--paper-bright);
+  --outline-gray-1: var(--sand-100);
+  --outline-gray-2: var(--sand-200);
+  --outline-gray-3: var(--sand-300);
+  --outline-gray-4: var(--sand-400);
+  --outline-gray-5: var(--sand-500);
+  --outline-gray-6: var(--sand-600);
+  --outline-gray-7: var(--sand-700);
+  --outline-gray-8: var(--sand-900);
+  --outline-gray-9: var(--sand-950);
+  --outline-elevation-1: var(--sand-100);
+  --outline-elevation-2: var(--sand-100);
+}
+
+/* Dark: the warm espresso canvas (colors.css `.theme-dark`). On dark the solid button becomes bright paper. */
+:root[data-theme='dark'] {
+  --neo-accent-soft: rgb(245 93 26 / 0.16);
+  --neo-accent-text: var(--signal-300);
+  --neo-accent-on-soft: var(--signal-200);
+  --neo-card: #1b1611;
+  --neo-veil: rgb(0 0 0 / 0.66);
+  --neo-shadow-drawer: 0 32px 64px rgb(0 0 0 / 0.6);
+
+  --surface-base: #141414;
+  --surface-sidebar: #161413;
+  --surface-gray-1: #171412;
+  --surface-gray-2: #1f1a15;
+  --surface-gray-3: #2a241d;
+  --surface-gray-4: #352e26;
+  --surface-gray-5: #4a4238;
+  --surface-gray-6: var(--sand-500);
+  --surface-gray-7: var(--sand-400);
+  --surface-gray-8: var(--sand-300);
+  --surface-gray-9: var(--sand-200);
+  --surface-gray-10: var(--paper-bright);
+  --surface-elevation-1: #1b1611;
+  --surface-elevation-2: #221c16;
+  --surface-elevation-3: #2a231b;
+
+  --ink-base: var(--sand-950);
+  --ink-gray-1: var(--sand-800);
+  --ink-gray-2: var(--sand-700);
+  --ink-gray-3: var(--sand-600);
+  --ink-gray-4: var(--sand-500);
+  --ink-gray-5: var(--sand-400);
+  --ink-gray-6: var(--sand-300);
+  --ink-gray-7: var(--sand-200);
+  --ink-gray-8: var(--sand-50);
+  --ink-gray-9: var(--paper-bright);
+
+  --outline-base: #141414;
+  --outline-gray-1: rgb(255 251 245 / 0.08);
+  --outline-gray-2: rgb(255 251 245 / 0.14);
+  --outline-gray-3: rgb(255 251 245 / 0.24);
+  --outline-gray-4: rgb(255 251 245 / 0.34);
+  --outline-gray-5: rgb(255 251 245 / 0.46);
+  --outline-gray-6: rgb(255 251 245 / 0.6);
+  --outline-gray-7: rgb(255 251 245 / 0.8);
+  --outline-gray-8: rgb(255 251 245 / 0.9);
+  --outline-gray-9: var(--paper-bright);
+  --outline-elevation-1: rgb(255 251 245 / 0.08);
+  --outline-elevation-2: rgb(255 251 245 / 0.14);
+}

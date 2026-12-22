@@ -5,10 +5,12 @@ import { onBeforeUnmount, onMounted } from 'vue'
 const LAYER = '[data-dismissable-layer]'
 
 export function isTopLayer(layers, own) {
-  return Boolean(own) && layers.length > 0 && layers[layers.length - 1] === own
+  // A screen drawn on the page (Settings is one since 2026-12-22) sits in no layer: it owns Escape while nothing is open over it.
+  if (!own) return layers.length === 0
+  return layers.length > 0 && layers[layers.length - 1] === own
 }
 
-// Escape belongs to the top layer. Only when that is the dialog this screen sits in does it go back a level.
+// Escape belongs to the top layer. Only when that is the dialog this screen sits in (or, on a page, no layer at all) does it go back a level.
 export function createEscapeHandler(getElement, stepBack, getLayers = () => Array.from(document.querySelectorAll(LAYER))) {
   return function onKeydown(event) {
     if (event.key !== 'Escape' || event.defaultPrevented || event.isComposing) return
