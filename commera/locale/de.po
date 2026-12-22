@@ -29373,7 +29373,7 @@ msgstr "Preise und Lagerbestand unserer Website aktualisieren."
 #: commera/themes/commera_standard/pages/b2b/request.html:38
 msgctxt "Pro account"
 msgid "Website"
-msgstr "Website"
+msgstr "Webseite"
 
 #: commera/themes/commera_standard/pages/b2b/request.html:39
 msgctxt "Pro account"
