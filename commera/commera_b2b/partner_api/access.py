@@ -81,6 +81,11 @@ def get(customer, lock=False):
 	return frappe.get_doc(DOCTYPE, customer, for_update=True) if lock else frappe.get_doc(DOCTYPE, customer)
 
 
+def require_enabled() -> None:
+	if not enabled():
+		frappe.throw(_("The partner API is not open on this shop."))
+
+
 def describe(customer) -> dict | None:
 	"""The access as its owner and the merchant read it, or None when there is none. No secret, no hash."""
 	doc = get(customer)

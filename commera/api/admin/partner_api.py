@@ -4,6 +4,7 @@ read the journal. He never makes, shows or renews a key: its owner does, once (a
 
 import frappe
 from frappe import _
+from frappe.query_builder.functions import Count
 from frappe.utils import cint
 
 from commera.api.permission import has_app_permission
@@ -27,6 +28,21 @@ def check_customer(customer: str, permission: str = "write"):
 	if not has_app_permission():
 		raise frappe.PermissionError
 	frappe.has_permission("Customer", doc=customer, ptype=permission, throw=True)
+
+
+def calls_today(names: list[str]) -> dict:
+	"""The calls each access made since midnight (the query builder: one spelling for every Frappe version)."""
+	if not names:
+		return {}
+	call = frappe.qb.DocType(journal.DOCTYPE)
+	rows = (
+		frappe.qb.from_(call)
+		.select(call.access, Count(call.name).as_("calls"))
+		.where(call.access.isin(names) & (call.creation >= frappe.utils.today()))
+		.groupby(call.access)
+		.run(as_dict=True)
+	)
+	return {row.access: row.calls for row in rows}
 
 
 def check_read():
@@ -93,18 +109,7 @@ def list_partner_accesses(status: str | None = None, page: int = 1, page_size: i
 		limit_start=(page - 1) * page_size,
 		limit_page_length=page_size,
 	)
-	today = {
-		row.access: row.calls
-		for row in frappe.get_all(
-			journal.DOCTYPE,
-			filters={
-				"access": ["in", [row.customer for row in rows]],
-				"creation": [">=", frappe.utils.today()],
-			},
-			fields=["access", "count(name) as calls"],
-			group_by="access",
-		)
-	}
+	today = calls_today([row.customer for row in rows])
 	for row in rows:
 		row.calls_today = today.get(row.customer, 0)
 		row.key_id = f"{access.KEY_PREFIX}{row.key_id}" if row.key_id else ""
