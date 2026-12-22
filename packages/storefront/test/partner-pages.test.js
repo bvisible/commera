@@ -351,7 +351,9 @@ test('what is missing is said before anything is sent', async () => {
 });
 
 test('a complete request is sent once and the buyer reads where the answer will come', async () => {
-	const { component, calls } = request_form();
+	const { component, calls, context } = request_form();
+	const scrolled = [];
+	context.scrollTo = (...to) => scrolled.push(to);
 	Object.assign(component.form, COMPLETE, { email: '  Sam@Cafe-Example.test ' });
 	await component.send();
 	assert.equal(calls.length, 1);
@@ -359,6 +361,7 @@ test('a complete request is sent once and the buyer reads where the answer will 
 	assert.equal(calls[0][1].company_name, 'Maison Exemple SA');
 	assert.equal(component.sent, true);
 	assert.equal(component.sent_to, 'sam@cafe-example.test');
+	assert.deepEqual(scrolled, [[0, 0]]); // the button was at the foot of a long form: the thanks are read from their top
 	await component.send(); // a second click does not send twice
 	assert.equal(calls.length, 1);
 });

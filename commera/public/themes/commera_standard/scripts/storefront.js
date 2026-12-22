@@ -2635,6 +2635,8 @@ document.addEventListener('alpine:init', () => {
 				}
 				this.sent_to = fields.email;
 				this.sent = true;
+				//// Neoffice — the button is at the foot of a long form: the thanks are read from their top.
+				this.$nextTick(() => globalThis.scrollTo?.(0, 0));
 			});
 		},
 	}));
