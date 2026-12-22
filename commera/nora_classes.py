@@ -205,6 +205,8 @@ CLASSES = {
 	# X: Nora never does it and never names it: secrets, payment and shipping integrations, a plugin's commands, a webhook's secret.
 	"payments.get_payment_integrations": "X",
 	"payments.save_payment_integration": "X",
+	# //// Neoffice — who may pay by what, at what surcharge and on which terms is money policy: the merchant sets it, Nora does not.
+	"payments.save_payment_method_rules": "X",
 	"payments.test_payment_integration": "X",
 	"plugins.run_command": "X",
 	"plugins.run_record_action": "X",

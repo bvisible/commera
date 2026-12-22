@@ -7,9 +7,11 @@ import frappe
 from frappe.utils import add_days, flt, getdate
 
 from commera.api.admin.payments import get_payment_method_rules, save_payment_method_rules
+from commera.cart_charges import get_checkout_summary
 from commera.checkout.payments import open_checkout, resolve_checkout_payment
 from commera.commera_b2b import method_rules
 from commera.commera_b2b.offline import ACCOUNT, TRANSFER
+from commera.sdk.types import CheckoutSummary
 from commera.tests.test_admin_markets import make_user
 from commera.tests.test_offline_payments import invoices_of
 from commera.tests.test_payment_method_rules import (
@@ -134,6 +136,14 @@ class TestPlansOnTheCheckout(PlanCase):
 		parts = offered[0]["schedule"]
 		self.assertEqual([part["invoice_portion"] for part in parts], [34, 33, 33])
 		self.assertAlmostEqual(sum(part["amount"] for part in parts), total, places=2)
+
+	def test_the_summary_carries_the_keys_the_sdk_declares_and_no_other(self):
+		"""The SDK names each key of the checkout summary: one added here without it turns its own test red in CI."""
+		summary = get_checkout_summary(self.cart())
+
+		declared = CheckoutSummary.__required_keys__ | CheckoutSummary.__optional_keys__
+		self.assertLessEqual(set(summary), declared)
+		self.assertLessEqual(CheckoutSummary.__required_keys__, set(summary))
 
 	def test_the_order_and_its_invoice_fall_due_as_the_chosen_plan_says(self):
 		[plan_id] = self.set_plans({})

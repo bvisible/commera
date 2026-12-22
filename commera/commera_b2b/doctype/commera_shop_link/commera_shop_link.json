@@ -9,11 +9,11 @@
  ],
  "fields": [
   {
+   "description": "The name of the Website Profile this method is offered in.",
    "fieldname": "website_profile",
-   "fieldtype": "Link",
+   "fieldtype": "Data",
    "in_list_view": 1,
    "label": "Shop",
-   "options": "Website Profile",
    "reqd": 1
   }
  ],
