@@ -32663,3 +32663,16 @@ msgstr "Das ist keine E-Mail-Adresse: {0}"
 #: commera/b2b/visitor_request.py
 msgid "Give {0} email addresses at most."
 msgstr "Geben Sie höchstens {0} E-Mail-Adressen ein."
+
+#: commera/webshop_catalog/discount_facet.py
+#, python-brace-format
+msgid "{0}% off or more"
+msgstr "{0}% Rabatt oder mehr"
+
+#: commera/themes/commera_standard/components/macros/filter_blocks.html
+msgid "Search in this list"
+msgstr "In dieser Liste suchen"
+
+#: commera/webshop_catalog/fields.py
+msgid "The filters the lists show, one per line and in this order: categories, size, colour, brand, tags, discount, in stock, second-hand, price, on sale. Write the name of a product field (gender, material…) or of an attribute to filter on it too. Leave it empty to show them all."
+msgstr "Die Filter, die die Listen anzeigen, eine Zeile pro Filter und in dieser Reihenfolge: Kategorien, Grösse, Farbe, Marke, Schlagwörter, Rabatt, auf Lager, Secondhand, Preis, im Angebot. Schreiben Sie den Namen eines Produktfelds (Geschlecht, Material…) oder eines Attributs, um auch danach zu filtern. Leer lassen, um alle anzuzeigen."

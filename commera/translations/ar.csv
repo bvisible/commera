@@ -6175,3 +6175,5 @@ Business Account Requests Are Sent To,تُرسل طلبات الحسابات ا�
 "The email addresses told of each request, separated by commas. Leave it empty to use the address of the contact form.",عناوين البريد الإلكتروني التي تُبلَّغ بكل طلب، مفصولة بفواصل. اتركه فارغًا لاستخدام عنوان نموذج الاتصال.,
 This is not an email address: {0},هذا ليس عنوان بريد إلكتروني: {0},
 Give {0} email addresses at most.,أدخل {0} عناوين بريد إلكتروني كحد أقصى.,
+{0}% off or more,خصم {0}% فأكثر,
+Search in this list,ابحث في هذه القائمة,
