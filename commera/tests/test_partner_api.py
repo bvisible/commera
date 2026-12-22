@@ -446,6 +446,13 @@ class TestTheShopOfTheAccess(PartnerCase):
 
 
 class TestTheStock(PartnerCase):
+	def setUp(self):
+		super().setUp()
+		# //// Neoffice — the shop sells for the company of its own warehouse, whatever the site's default company is: on
+		# the CI's site it is another one, and no warehouse made here could be told.
+		company = frappe.db.get_value("Warehouse", self.warehouse, "company")
+		self.enterContext(mock.patch.object(quantity, "get_store_company", return_value=company))
+
 	def held(self, **by_warehouse):
 		"""What each warehouse holds of the first product, in place of the stock ledger: {warehouse: quantity}."""
 

@@ -566,9 +566,11 @@ class TestTheDomainOfAShop(ShopScreenCase):
 				return [frappe._dict(address=address) for address in answers[kind]]
 			raise answers[kind]
 
+		# //// Neoffice — read once, before the stand-in modules are in place: read again after, they pass for the real ones.
+		service = self.dns
 		with (
-			patch.dict(sys.modules, self.dns.modules),
-			patch.object(self.dns.Resolver, "resolve", resolve, create=True),
+			patch.dict(sys.modules, service.modules),
+			patch.object(service.Resolver, "resolve", resolve, create=True),
 		):
 			return shops.addresses_of(DOMAIN)
 
