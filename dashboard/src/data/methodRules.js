@@ -13,15 +13,22 @@ function callerFor(slug) {
   return callers[slug]
 }
 
-export async function loadRules(slug) {
-  const data = await callerFor(slug).call('get_payment_method_rules', { slug })
-  if (data) methodRules[slug] = data
-  return data
+// The rules of every method, in one read: the list shows them all. A method written meanwhile keeps its newer answer.
+let reading = null
+export function loadAllRules() {
+  const written = new Set()
+  reading ??= { written, done: readAll(written).finally(() => (reading = null)) }
+  return reading.done
+}
+async function readAll(written) {
+  const data = await callerFor('').call('get_payment_methods_rules')
+  for (const [slug, rules] of Object.entries(data ?? {})) if (!written.has(slug)) methodRules[slug] = rules
 }
 
 // Writes of one method wait their turn, so a later answer never overwrites a newer choice.
 export function saveRules(slug, changes) {
   const write = async () => {
+    reading?.written.add(slug)
     const data = await callerFor(slug).call('save_payment_method_rules', { slug, rules: changes })
     if (data) methodRules[slug] = data
     return data

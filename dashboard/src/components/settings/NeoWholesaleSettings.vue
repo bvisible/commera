@@ -10,7 +10,7 @@ import WholesaleGroupDrawer from '../neo/WholesaleGroupDrawer.vue'
 import { useAdminAction, useAdminRead } from '../../data/api'
 import { b2bEnabled, b2bQuotesEnabled } from '../../data/boot'
 import { count, longDate } from '../../data/format'
-import { loadRules, methodRules } from '../../data/methodRules'
+import { loadAllRules, methodRules } from '../../data/methodRules'
 import { __ } from '../../data/translation'
 import { useSettingsTab } from '../../data/useSettingsTab'
 import { customerRoute } from '../../ia/routes'
@@ -78,7 +78,7 @@ async function toggleQuotes(value) {
 }
 
 // Every customer group of the ERP, as the payment methods list them; the ones already on the page are left out.
-watch(isOn, (on) => on && !methodRules[ACCOUNT] && loadRules(ACCOUNT), { immediate: true })
+watch(isOn, (on) => on && !methodRules[ACCOUNT] && loadAllRules(), { immediate: true })
 const groupsToAdd = computed(() => {
   const shown = new Set(groups.value.map((row) => row.group))
   return (methodRules[ACCOUNT]?.options.customer_groups ?? [])
@@ -116,6 +116,9 @@ function openGroup(name) {
 function requestMeta(row) {
   return [row.city, row.received && __('received on {0}', [longDate(row.received)]), row.shop].filter(Boolean).join(' · ')
 }
+
+const companyTerms = computed(() => page.value?.company_terms?.payment_label ?? '')
+const invoiceTerms = computed(() => page.value?.invoice_method.payment_label ?? '')
 
 const goTo = (tab) => (settings.tab = tab)
 </script>
@@ -192,6 +195,7 @@ const goTo = (tab) => (settings.tab = tab)
               <span class="neo-line__meta block">
                 {{ row.customers === 1 ? __('1 customer') : __('{0} customers', [count(row.customers)]) }}
                 <template v-if="row.payment_label"> · {{ row.payment_label }}</template>
+                <span v-else-if="companyTerms" class="opacity-70"> · {{ __("{0}, the company's", [companyTerms]) }}</span>
               </span>
             </span>
             <span class="neo-cell--where min-w-0" :data-label="__('Price list')">
@@ -236,6 +240,9 @@ const goTo = (tab) => (settings.tab = tab)
             <span v-for="name in page.invoice_method.groups" :key="name" class="neo-tag">{{ name }}</span>
             <button type="button" class="neo-textlink sm:ms-auto" @click="goTo('payments')">{{ __('Tick in Payments') }} →</button>
           </div>
+          <p v-if="invoiceTerms" class="neo-help mb-0 mt-2">
+            {{ __("Its own delay, {0}, comes before the group's for every order paid this way.", [invoiceTerms]) }}
+          </p>
         </div>
       </section>
 
@@ -353,6 +360,8 @@ const goTo = (tab) => (settings.tab = tab)
       v-model:open="isGroupOpen"
       :group="openedGroup"
       :price-lists="lists.data ?? []"
+      :company-terms="companyTerms"
+      :invoice-terms="invoiceTerms"
       @saved="request.reload()"
       @removed="page = $event"
       @go="goTo"

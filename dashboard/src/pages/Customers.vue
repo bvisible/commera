@@ -16,7 +16,8 @@ import { customerRoute } from '../ia/routes'
 
 const TABS = [
   { label: __('All'), value: 'all' },
-  { label: __('Repeat'), value: 'repeat' },
+  //// Neoffice — the context: alone, « Repeat » is another app's « do it again ».
+  { label: __('Repeat', null, 'A customer who came back'), value: 'repeat' },
   { label: __('No orders yet'), value: 'no_orders', counted: true },
   { label: __('Wholesale'), value: 'b2b', wholesale: true },
   { label: __('Wholesale requests'), value: 'b2b_pending', counted: true, wholesale: true },

@@ -40,12 +40,12 @@ const offline = computed(() => store.offlineProvider.value)
 
 //// Neoffice — says which record to complete, and opens it
 const feeVatMessage = computed(() =>
-  store.feeVatGap.value?.rule
+  store.feeVatGap.value?.rule //// Neoffice — cash on delivery is no longer offered: its fee left both sentences
     ? __(
-        "Buyers are not offered your paid delivery prices or a cash-on-delivery fee: the store's Shipping Rule has no VAT template.",
-      )
+        "Buyers are not offered your paid delivery prices: the store's Shipping Rule has no VAT template.",
+      ) //// Neoffice — see above
     : __(
-        'Buyers are not offered your paid delivery prices or a cash-on-delivery fee: the store has no Shipping Rule with a VAT template.',
+        'Buyers are not offered your paid delivery prices: the store has no Shipping Rule with a VAT template.',
       ),
 )
 function openFeeVatRule() {

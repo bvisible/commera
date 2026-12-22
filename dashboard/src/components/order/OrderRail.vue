@@ -110,7 +110,8 @@ function copyFullAddress() {
         <div class="flex justify-between gap-2">
           <dt class="text-ink-gray-6">{{ __('Shipping') }}</dt>
           <dd class="tabular-nums text-ink-gray-8">
-            {{ shippingBeforeDiscount ? money(shippingBeforeDiscount) : __('Free') }}
+            <!-- //// Neoffice — the context: alone, « Free » is another app's « free to use ». -->
+            {{ shippingBeforeDiscount ? money(shippingBeforeDiscount) : __('Free', null, 'Price') }}
           </dd>
         </div>
         <div

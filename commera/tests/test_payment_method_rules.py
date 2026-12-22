@@ -332,6 +332,22 @@ class TestMethodRulesApi(MethodRulesCase):
 		)
 		self.assertIn(first, saved["options"]["customer_groups"])
 
+	def test_one_read_gives_the_rules_of_every_method(self):
+		from commera.api.admin.payments import get_payment_methods_rules
+
+		group = make_customer_group("ZZ Cafés")
+		self.save({"customer_groups": [group]})
+
+		with self.set_user(self.admin):
+			rules = get_payment_methods_rules()
+
+		self.assertEqual(rules["stripe"]["customer_groups"], [group])
+		for slug in ("stripe", "on_account", "transfer_before_shipping"):
+			self.assertEqual(rules[slug], self.read(slug))
+		for user in ("Guest", make_user()):
+			with patch.dict(frappe.local.flags, {"in_test": False}), self.set_user(user):
+				self.assertRaises(frappe.PermissionError, get_payment_methods_rules)
+
 	def test_unticking_every_group_also_drops_the_single_group_of_before(self):
 		group = make_customer_group("ZZ Cafés")
 		frappe.db.set_single_value(STRIPE_SETTINGS, "custom_only_customer_group", group)

@@ -55,6 +55,8 @@ const RIGHTS = [
   ['scope_orders', __('Read their orders')],
   ['scope_send_orders', __('Send orders')],
 ]
+// Chosen before and no longer allowed: moved to another company, switched off, turned into transit or rejects.
+const barred = computed(() => props.access.stock_warehouses_barred ?? [])
 const rightsCount = computed(() => RIGHTS.filter(([key]) => form[key]).length)
 
 function toggleWarehouse(name) {
@@ -134,7 +136,7 @@ async function submit() {
         </div>
       </div>
 
-      <template v-if="form.scope_stock && options.data?.warehouses.length">
+      <template v-if="form.scope_stock && options.data && (options.data.warehouses.length || barred.length)">
         <p class="neo-eyebrow neo-section">{{ __('Warehouses counted in the stock') }}</p>
         <div class="flex flex-wrap gap-2">
           <button
@@ -149,7 +151,16 @@ async function submit() {
             {{ name }}
           </button>
         </div>
-        <p class="neo-help mt-1">{{ __('None chosen: the stock the shop promises its visitors.') }}</p>
+        <p v-if="barred.length" class="neo-note mt-2">
+          <span class="lucide-triangle-alert mt-0.5 size-4 shrink-0 text-ink-amber-7" aria-hidden="true" />
+          <span>
+            <strong>{{ barred.join(', ') }}</strong>
+            {{ initial.stock_warehouses.length
+              ? __('No longer counted: this company may not sell from there any more.')
+              : __('No longer counted: this company may not sell from there any more. The partner reads « sold out » until you choose another one.') }}
+          </span>
+        </p>
+        <p v-else class="neo-help mt-1">{{ __('None chosen: the stock the shop promises its visitors.') }}</p>
       </template>
 
       <template v-if="form.scope_send_orders">
@@ -183,11 +194,11 @@ async function submit() {
       <dl class="m-0 divide-y divide-outline-gray-1 text-sm">
         <div class="flex justify-between gap-3 py-2">
           <dt class="text-ink-gray-6">{{ __('Customer') }}</dt>
-          <dd class="m-0 min-w-0 truncate text-ink-gray-9">{{ customerName }}</dd>
+          <dd class="m-0 min-w-0 truncate text-ink-gray-9" :title="customerName">{{ customerName }}</dd>
         </div>
         <div v-if="shop" class="flex justify-between gap-3 py-2">
           <dt class="text-ink-gray-6">{{ __('Shop') }}</dt>
-          <dd class="m-0 min-w-0 truncate text-ink-gray-9">{{ shop }}</dd>
+          <dd class="m-0 min-w-0 truncate text-ink-gray-9" :title="shop">{{ shop }}</dd>
         </div>
         <div class="flex justify-between gap-3 py-2">
           <dt class="text-ink-gray-6">{{ __('Rights') }}</dt>

@@ -9,6 +9,7 @@ import { useAdminRead } from '../../data/api'
 import { errorMessage } from '../../data/errors'
 import { count, monthName } from '../../data/format'
 import { callShops, canVisitShop, shopState } from '../../data/shops'
+import { domainStateOf, servesThisPage } from '../../utils/shopAddress'
 import { __ } from '../../data/translation'
 import { askConfirm } from '../../utils/confirmDialog'
 
@@ -17,8 +18,6 @@ const NONE = 'none'
 const props = defineProps({
   shop: { type: String, required: true },
   choices: { type: Object, default: null },
-  // A shop just created: its domain is looked at once, so the page says what to do at the registrar.
-  isNew: { type: Boolean, default: false },
 })
 const emit = defineEmits(['saved', 'go-products'])
 const open = defineModel('open', { type: Boolean, required: true })
@@ -45,8 +44,10 @@ watch(() => request.data, (data) => {
   if (!data) return
   const isFirst = !detail.value
   show(data)
-  if (isFirst && props.isNew) checkDomain()
+  if (isFirst) checkDomain(false)
 })
+// The domain is looked at each time the shop is opened: the page says what is true now.
+watch(open, (isOpen) => isOpen && detail.value && checkDomain(false))
 
 // One write at a time: the call is shared, and a second one would abort the first.
 let queue = Promise.resolve()
@@ -76,8 +77,10 @@ function saveTyped(field) {
   }
   if (field === 'domain') domainNote.value = ''
   return save(field, { [field]: value }).then((isSaved) => {
-    if (isSaved) typed[field] = detail.value[field]
-    return isSaved
+    if (!isSaved) return false
+    typed[field] = detail.value[field]
+    if (field === 'domain') checkDomain(false)
+    return true
   })
 }
 
@@ -93,15 +96,27 @@ async function beforeClose() {
   })
 }
 
-async function checkDomain() {
+async function checkDomain(isAsked = true) {
+  if (!isAsked && servesThisPage(detail.value)) return
+  const { domain, domain_state: before } = detail.value
   isChecking.value = true
   const { data, error } = await callShops('check_shop_domain', { shop: nameNow() })
   isChecking.value = false
-  if (error) return (domainNote.value = errorMessage(error))
+  // The domain changed meanwhile: this answer speaks of the former one.
+  if (detail.value.domain !== domain) return
+  if (error) {
+    if (isAsked) domainNote.value = errorMessage(error)
+    return
+  }
   domainNote.value = data.message
   detail.value = { ...detail.value, https: data.https, domain_state: data.domain_state }
-  emit('saved')
+  if (data.domain_state !== before) emit('saved')
 }
+const domainText = computed(() => {
+  if (domainNote.value) return domainNote.value
+  if (isChecking.value) return __('Checking the domain…')
+  return detail.value.domain_state === 'unchecked' ? __('Nobody has checked this domain yet.') : __('This domain does not lead to the shop yet.')
+})
 
 // A shop for businesses needs a group: the choice waits for the first one, then both are saved.
 const wantsBusiness = ref(false)
@@ -229,10 +244,10 @@ const rows = computed(() => [
           <span v-if="errors.domain" class="neo-error" role="alert">{{ errors.domain }}</span>
         </div>
       </div>
-      <div v-if="detail.domain_state !== 'ok'" class="neo-note mt-2 items-center">
+      <div v-if="domainStateOf(detail) !== 'ok' || domainNote" class="neo-note mt-2 items-center">
         <span class="lucide-info size-4 shrink-0" aria-hidden="true" />
-        <span class="min-w-0 flex-1" aria-live="polite">{{ domainNote || __('This domain does not lead to the shop yet.') }}</span>
-        <Button variant="outline" :label="__('Check the domain')" :loading="isChecking" @click="checkDomain" />
+        <span class="min-w-0 flex-1" aria-live="polite">{{ domainText }}</span>
+        <Button variant="outline" :label="__('Check the domain')" :loading="isChecking" @click="checkDomain()" />
       </div>
 
       <p class="neo-eyebrow neo-section">{{ __('Who can buy') }}</p>
@@ -280,7 +295,12 @@ const rows = computed(() => [
 
       <p class="neo-eyebrow neo-section">{{ __('Prices') }}</p>
       <div class="neo-field-grid neo-field-grid--stack">
-        <div class="min-w-0">
+        <div v-if="detail.is_main" class="min-w-0">
+          <p class="neo-help mb-1 mt-0">{{ __("The shop's price list") }}</p>
+          <strong class="block">{{ choices?.public_price_label ?? __('Public price') }}</strong>
+          <p class="neo-help mt-1">{{ __('The main shop always sells at the public price.') }}</p>
+        </div>
+        <div v-else class="min-w-0">
           <label class="neo-help mb-1 block">{{ __("The shop's price list") }}</label>
           <Combobox
             class="w-full"

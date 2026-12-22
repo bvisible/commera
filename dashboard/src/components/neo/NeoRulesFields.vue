@@ -27,7 +27,7 @@ function toggle(list, value, checked) {
           :disabled="props.disabled"
           @change="emit('change', { shops: toggle(props.shops, shop, $event.target.checked) })"
         />
-        <span class="min-w-0 truncate">{{ shop }}</span>
+        <span class="min-w-0 truncate" :title="shop">{{ shop }}</span>
       </label>
     </fieldset>
     <fieldset v-if="props.options.customer_groups?.length" class="m-0 min-w-0 border-0 p-0">
@@ -39,7 +39,7 @@ function toggle(list, value, checked) {
           :disabled="props.disabled"
           @change="emit('change', { customer_groups: toggle(props.groups, group, $event.target.checked) })"
         />
-        <span class="min-w-0 truncate">{{ group }}</span>
+        <span class="min-w-0 truncate" :title="group">{{ group }}</span>
       </label>
     </fieldset>
   </div>

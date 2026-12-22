@@ -3,7 +3,7 @@
 
 
 import frappe
-from frappe.utils.data import cint, cstr
+from frappe.utils.data import cint, cstr, flt  # //// Neoffice — flt
 
 from commera.api.admin.docfields import get_editable_docfields
 from commera.api.admin.settings import coerce_field_value
@@ -43,16 +43,31 @@ OPTION_FIELDS = (
 )
 
 
+# //// Neoffice — the ERP rule that asks the same price of every cart: the list then says the price, not the rule's name.
+def get_fixed_prices(rules: list[str]) -> dict:
+	filters = {"name": ["in", rules or [""]], "calculate_based_on": "Fixed", "disabled": 0}
+	rows = frappe.get_all("Shipping Rule", filters=filters, fields=["name", "shipping_amount", "company"])
+	return {
+		row.name: {
+			"amount": flt(row.shipping_amount),
+			"currency": frappe.get_cached_value("Company", row.company, "default_currency"),
+		}
+		for row in rows
+	}
+
+
 def build_options() -> list[dict]:
 	options = frappe.get_all(SERVICE_DOCTYPE, fields=list(OPTION_FIELDS), order_by="enabled desc, title asc")
 	# //// Neoffice — the shops and customer groups each option is offered to
 	audience = {row["name"]: row for row in attach_audience([{"name": option.name} for option in options])}
+	prices = get_fixed_prices([option.custom_shipping_rule for option in options if option.custom_shipping_rule])
 	return [
 		{
 			**option,
 			"is_live": not is_offline_provider(option.provider),
 			"shops": audience[option.name][SHOPS_FIELD],  # //// Neoffice
 			"customer_groups": audience[option.name][GROUPS_FIELD],  # //// Neoffice
+			"fixed_price": prices.get(option.custom_shipping_rule),  # //// Neoffice
 		}
 		for option in options
 	]

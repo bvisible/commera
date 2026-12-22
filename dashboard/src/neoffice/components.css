@@ -351,6 +351,16 @@
   color: var(--ink-red-7, #c2410c);
 }
 
+.neo-pill--info {
+  background: #e7edfb;
+  color: #1d4ed8;
+}
+
+[data-theme='dark'] .neo-pill--info {
+  background: rgb(59 130 246 / 0.2);
+  color: #a9c3fd;
+}
+
 .neo-pill--ink {
   background: var(--surface-gray-10);
   color: var(--ink-base);
@@ -1115,6 +1125,12 @@
   color: var(--ink-gray-6);
 }
 
+.neo-tag--signal {
+  border-color: transparent;
+  background: var(--neo-accent-soft);
+  color: var(--neo-accent-on-soft);
+}
+
 .neo-tag--sand {
   border-color: transparent;
   background: var(--surface-gray-3);
@@ -1338,6 +1354,10 @@
   .neo-record__columns {
     grid-template-columns: minmax(0, 1fr) minmax(320px, 400px);
   }
+
+  .neo-record__columns:has(> .neo-record__side:empty) {
+    grid-template-columns: minmax(0, 1fr);
+  }
 }
 
 @media (max-width: 639.98px) {
@@ -1404,4 +1424,130 @@
   border-radius: 8px;
   background: var(--surface-gray-2);
   padding-inline: 2px;
+}
+
+/* ---- A customer's page (design board 08): what a card says line by line, then their orders ---- */
+.neo-facts {
+  margin: 0;
+}
+
+.neo-facts__row {
+  display: flex;
+  justify-content: space-between;
+  gap: 16px;
+  padding-block: 8px;
+  border-top: 1px solid var(--outline-gray-1);
+}
+
+.neo-facts__row dt {
+  flex: none;
+  font-size: 13px;
+  line-height: 1.5;
+  color: var(--ink-gray-6);
+}
+
+.neo-facts__row dd {
+  min-width: 0;
+  margin: 0;
+  font-size: var(--ws-meta);
+  font-variant-numeric: tabular-nums;
+  line-height: 1.45;
+  text-align: end;
+  color: var(--ink-gray-9);
+  overflow-wrap: anywhere;
+}
+
+.neo-facts__row dd > span {
+  display: block;
+  font-size: 12.5px;
+  color: var(--ink-gray-6);
+}
+
+.neo-orders {
+  container-type: inline-size;
+}
+
+.neo-orders__line {
+  display: grid;
+  grid-template-columns: minmax(148px, 1.1fr) minmax(70px, 0.7fr) minmax(130px, 1.5fr) minmax(98px, 0.8fr);
+  align-items: center;
+  column-gap: 14px;
+}
+
+.neo-orders--channel .neo-orders__line {
+  grid-template-columns: minmax(148px, 1.1fr) minmax(82px, 0.6fr) minmax(70px, 1.2fr) minmax(96px, 1fr) minmax(98px, 0.7fr);
+}
+
+.neo-orders__head {
+  padding: 6px 10px 9px;
+  border-bottom: 1px solid var(--outline-gray-2);
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--ink-gray-7);
+}
+
+.neo-orders__row {
+  min-height: 46px;
+  padding: 8px 10px;
+  border-bottom: 1px solid var(--outline-gray-1);
+  font-size: var(--ws-meta);
+  color: var(--ink-gray-9);
+}
+
+.neo-orders__row:hover {
+  background: var(--surface-gray-1);
+}
+
+.neo-orders__row:focus-visible {
+  outline: 2px solid var(--outline-gray-4);
+  outline-offset: -2px;
+}
+
+.neo-orders__total {
+  white-space: nowrap;
+  text-align: end;
+}
+
+.neo-orders__row .neo-tag {
+  padding-inline: 9px;
+  font-size: 12.5px;
+}
+
+/* Narrow, a line folds in two: the number and the total, then the day, the channel and the state. */
+@container (max-width: 560px) {
+  .neo-orders__head {
+    display: none;
+  }
+
+  .neo-orders .neo-orders__row {
+    display: flex;
+    flex-wrap: wrap;
+    row-gap: 6px;
+    padding-inline: 2px;
+  }
+
+  .neo-orders__row > strong {
+    flex: 1 1 60%;
+  }
+
+  .neo-orders__total {
+    order: 1;
+  }
+
+  .neo-orders__row > :not(strong, .neo-orders__total) {
+    order: 2;
+  }
+
+  .neo-orders__row::after {
+    order: 1;
+    width: 100%;
+    content: '';
+  }
+}
+
+/* A request to answer comes before anything else where the page has one column. */
+@container (max-width: 879.98px) {
+  .neo-record__side--first {
+    order: -1;
+  }
 }

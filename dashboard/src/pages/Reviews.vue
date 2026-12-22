@@ -14,8 +14,9 @@ import { labelTabs } from '../utils/listHelpers'
 import { ia } from '../ia/store'
 
 const TABS = [
-  { label: __('Unpublished'), value: 'unpublished', counted: true },
-  { label: __('Published'), value: 'published', counted: true },
+  //// Neoffice — the context: these name the views of the list, in the plural where the language has one.
+  { label: __('Unpublished', null, 'Views of the reviews'), value: 'unpublished', counted: true },
+  { label: __('Published', null, 'Views of the reviews'), value: 'published', counted: true },
 ]
 
 // Only Published needs its own empty copy: Unpublished is the default tab and uses the list's own.

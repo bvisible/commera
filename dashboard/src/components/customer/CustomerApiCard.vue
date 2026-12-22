@@ -6,6 +6,7 @@ import { Button, Skeleton, dayjs, toast } from 'frappe-ui'
 import PartnerAccessDrawer from './PartnerAccessDrawer.vue'
 import { useAdminAction, useAdminRead } from '../../data/api'
 import { b2bEnabled } from '../../data/boot'
+import { errorMessage } from '../../data/errors'
 import { count, longDate } from '../../data/format'
 import { __ } from '../../data/translation'
 import { askConfirm } from '../../utils/confirmDialog'
@@ -26,7 +27,7 @@ const access = computed(() => request.data)
 const status = computed(() => access.value?.status ?? '')
 const isDrawerOpen = ref(false)
 // Shown with wholesale on, and always for a customer who already has an access or asked for one.
-const isShown = computed(() => b2bEnabled.value || Boolean(status.value))
+const isShown = computed(() => (b2bEnabled.value || Boolean(status.value)) && request.error?.type !== 'PermissionError')
 
 const STATES = {
   '': ['neo-pill--muted', () => __('No access')],
@@ -111,29 +112,36 @@ async function saved() {
 </script>
 
 <template>
-  <section v-if="isShown" class="rounded-5 border border-outline-gray-1 p-4">
-    <Skeleton v-if="request.loading && !access" class="h-24 w-full rounded-4" />
-    <template v-else-if="access">
-      <div class="flex items-center justify-between gap-3">
-        <h2 class="text-lg-semibold text-ink-gray-8">{{ __('API access') }}</h2>
-        <span class="neo-pill" :class="pill[0]">{{ pill[1]() }}</span>
-      </div>
+  <section v-if="isShown" class="neo-card neo-card--accent" :aria-label="__('API access')">
+    <div class="mb-2 flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
+      <h2 class="neo-card__title !m-0">{{ __('API access') }}</h2>
+      <span v-if="access" class="neo-pill" :class="pill[0]">{{ pill[1]() }}</span>
+    </div>
 
-      <p v-if="settings.data && !settings.data.enabled" class="neo-note mt-3 flex-wrap items-center">
+    <p v-if="request.error && !access" class="neo-note m-0">
+      <span class="min-w-0 flex-1">{{ errorMessage(request.error) }}</span>
+      <Button variant="ghost" :label="__('Try again')" @click="request.reload()" />
+    </p>
+    <div v-else-if="!access" class="flex flex-col gap-3" aria-hidden="true">
+      <Skeleton v-for="row in 3" :key="row" class="h-6 w-full rounded-4" />
+    </div>
+
+    <template v-else>
+      <p v-if="settings.data && !settings.data.enabled" class="neo-note m-0 mb-3 flex-wrap items-center">
         <span class="min-w-0 flex-1">{{ __('The API address is closed for the whole shop: no key answers.') }}</span>
         <Button variant="outline" :label="__('Open it')" :loading="busy === 'open'" @click="openApi" />
       </p>
 
       <template v-if="!status || status === 'Refused'">
-        <p class="mt-2 text-base text-ink-gray-7">{{ __('No software of this customer reads your catalogue.') }}</p>
+        <p class="m-0 text-base">{{ __('No software of this customer reads your catalogue.') }}</p>
         <div class="mt-3">
           <Button variant="outline" icon-left="lucide-key-round" :label="__('Give API access')" @click="isDrawerOpen = true" />
         </div>
       </template>
 
       <template v-else-if="status === 'Requested'">
-        <p v-if="access.use_case" class="neo-note mt-3 whitespace-pre-line" dir="auto">{{ access.use_case }}</p>
-        <p v-if="access.expected_volume" class="neo-help mt-2">{{ __('Expected volume: {0}', [access.expected_volume]) }}</p>
+        <p v-if="access.use_case" class="neo-note m-0 whitespace-pre-line break-words" dir="auto">{{ access.use_case }}</p>
+        <p v-if="access.expected_volume" class="neo-help mb-0 mt-2">{{ __('Expected volume: {0}', [access.expected_volume]) }}</p>
         <div class="mt-3 flex flex-wrap items-center gap-2">
           <Button variant="solid" theme="gray" :label="__('Give access…')" @click="isDrawerOpen = true" />
           <Button variant="ghost" :label="__('Refuse')" :loading="busy === 'refuse'" @click="refuse" />
@@ -141,37 +149,37 @@ async function saved() {
       </template>
 
       <template v-else>
-        <div v-if="status === 'Active' && rights.length" class="mt-3 flex flex-wrap gap-2">
+        <div v-if="status === 'Active' && rights.length" class="mb-2 flex flex-wrap gap-1.5">
           <span v-for="right in rights" :key="right" class="neo-tag">{{ right }}</span>
         </div>
-        <p v-if="status === 'Suspended'" class="mt-2 text-base text-ink-gray-7">
+        <p v-if="status === 'Suspended'" class="m-0 mb-2 text-base">
           {{ __('The calls of their key are refused since {0}.', [longDate(access.decided_on)]) }}
         </p>
-        <dl class="mt-3 divide-y divide-outline-gray-1 border-t border-outline-gray-1 text-sm">
-          <div class="flex justify-between gap-3 py-2">
-            <dt class="text-ink-gray-6">{{ __('Key') }}</dt>
-            <dd class="m-0 min-w-0 text-end">
-              <span v-if="access.key_id" class="font-mono text-ink-gray-9">{{ access.key_id }}…</span>
-              <span v-else class="text-ink-gray-7">{{ __('Not made yet') }}</span>
-              <span v-if="access.key_created_on" class="block text-ink-gray-6">
-                {{ __('made on {0}', [longDate(access.key_created_on)]) }}
-              </span>
+        <dl class="neo-facts">
+          <div v-if="access.shop" class="neo-facts__row">
+            <dt>{{ __('Prices of the shop') }}</dt>
+            <dd><strong>{{ access.shop }}</strong></dd>
+          </div>
+          <div class="neo-facts__row">
+            <dt>{{ __('Key') }}</dt>
+            <dd>
+              <strong v-if="access.key_id" class="font-mono">{{ access.key_id }}…</strong>
+              <strong v-else>{{ __('Not made yet') }}</strong>
+              <span v-if="access.key_created_on">{{ __('made on {0}', [longDate(access.key_created_on)]) }}</span>
             </dd>
           </div>
-          <div class="flex justify-between gap-3 py-2">
-            <dt class="text-ink-gray-6">{{ __('Last call') }}</dt>
-            <dd class="m-0 text-end text-ink-gray-9">
-              {{ lastCall }}
-              <span class="block text-ink-gray-6">{{ callsNote }}</span>
-            </dd>
+          <div class="neo-facts__row">
+            <dt>{{ __('Last call') }}</dt>
+            <dd><strong>{{ lastCall }}</strong><span>{{ callsNote }}</span></dd>
           </div>
-          <div class="flex justify-between gap-3 py-2">
-            <dt class="text-ink-gray-6">{{ __('Limits') }}</dt>
-            <dd class="m-0 text-end tabular-nums text-ink-gray-9">
-              {{ __('{0} / min · {1} / day', [count(access.calls_per_minute), count(access.calls_per_day)]) }}
-            </dd>
+          <div class="neo-facts__row">
+            <dt>{{ __('Limits') }}</dt>
+            <dd><strong>{{ __('{0} / min · {1} / day', [count(access.calls_per_minute), count(access.calls_per_day)]) }}</strong></dd>
           </div>
         </dl>
+        <p v-if="access.scope_stock && access.stock_warehouses_barred?.length" class="neo-help mb-0 mt-2 !text-ink-amber-7">
+          {{ __('No longer counted in their stock: {0}.', [access.stock_warehouses_barred.join(', ')]) }}
+        </p>
         <div class="mt-3 flex flex-wrap items-center gap-2">
           <template v-if="status === 'Active'">
             <Button variant="outline" :label="__('Change access')" @click="isDrawerOpen = true" />

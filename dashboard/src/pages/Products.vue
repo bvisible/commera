@@ -321,7 +321,7 @@ function collectionSummary(product) {
       <!-- //// Neoffice — the shops that sell it, the first ones by their short name. -->
       <template #cell-shops="{ item }">
         <span class="flex min-w-0 items-center gap-1.5" :title="item.shops?.map((entry) => entry.shop).join(', ')">
-          <span v-for="entry in item.shops?.slice(0, SHOPS_SHOWN)" :key="entry.shop" class="neo-tag neo-tag--sand min-w-0">
+          <span v-for="entry in item.shops?.slice(0, SHOPS_SHOWN)" :key="entry.shop" class="neo-tag neo-tag--sand min-w-0" :title="entry.shop">
             <span class="truncate">{{ entry.short }}</span>
           </span>
           <span v-if="item.shops?.length > SHOPS_SHOWN" class="neo-line__meta shrink-0">+{{ item.shops.length - SHOPS_SHOWN }}</span>

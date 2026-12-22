@@ -8,7 +8,13 @@ import frappe
 from frappe.rate_limiter import rate_limit
 from frappe.utils import get_url
 
-from commera.api.admin.integrations import describe_integration, save_integration, test_integration
+# //// Neoffice — is_available, for the rules of every method at once
+from commera.api.admin.integrations import (
+	describe_integration,
+	is_available,
+	save_integration,
+	test_integration,
+)
 from commera.commera_b2b.method_rules import read_method_rules, write_method_rules  # //// Neoffice
 from commera.commera_payment_gateways.connectors import get_connector_class, get_connector_doctypes
 from commera.commera_payment_gateways.readiness import get_gateway_activity, get_mpesa_readiness
@@ -167,6 +173,18 @@ def get_payment_method_rules(slug: str) -> dict:
 	"""What a method is offered to, costs and asks, and what the merchant may choose from."""
 	frappe.only_for(("System Manager", COMMERA_ADMIN))
 	return read_method_rules(get_payment_integration(slug)["settings_doctype"])
+
+
+# //// Neoffice — the list of the methods shows the rules of each: one read instead of one per line.
+@frappe.whitelist()
+def get_payment_methods_rules() -> dict:
+	"""The rules of every method whose app is installed, by slug."""
+	frappe.only_for(("System Manager", COMMERA_ADMIN))
+	return {
+		integration["slug"]: read_method_rules(integration["settings_doctype"])
+		for integration in get_payment_registry()
+		if is_available(integration)
+	}
 
 
 @frappe.whitelist(methods=["POST"])

@@ -3,6 +3,7 @@
 import { ref, shallowRef } from 'vue'
 import { createAdminCaller } from './adminCaller'
 import { __ } from './translation'
+import { domainStateOf } from '../utils/shopAddress'
 
 const { attempt } = createAdminCaller('shops.')
 
@@ -25,13 +26,14 @@ export const loadShopsOnce = () => (shopsPage.value ? Promise.resolve() : loadSh
 export const callShops = (method, params) => attempt(method, params, { quiet: true })
 
 // Its address answers: until the domain leads here, a link to it would open nothing.
-export const canVisitShop = (shop) => shop.state !== 'offline' && shop.domain_state === 'ok'
+export const canVisitShop = (shop) => shop.state !== 'offline' && domainStateOf(shop) === 'ok'
 
 export function shopState(shop) {
   if (shop.state === 'offline') return { label: __('Offline', null, 'A shop'), tone: 'muted' }
   if (shop.state === 'maintenance') return { label: __('Maintenance', null, 'A shop'), tone: 'warn' }
-  if (shop.domain_state === 'unchecked') return { label: __('Not checked yet'), tone: 'muted' }
-  if (shop.domain_state === 'error') return { label: __('Certificate not ready'), tone: 'warn' }
-  if (shop.domain_state !== 'ok') return { label: __('Domain to connect'), tone: 'warn' }
+  const domain = domainStateOf(shop)
+  if (domain === 'unchecked') return { label: __('Not checked yet'), tone: 'muted' }
+  if (domain === 'error') return { label: __('Certificate not ready'), tone: 'warn' }
+  if (domain !== 'ok') return { label: __('Domain to connect'), tone: 'warn' }
   return { label: __('Online', null, 'A shop'), tone: 'success' }
 }

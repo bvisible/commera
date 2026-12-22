@@ -10,6 +10,7 @@ from frappe.custom.doctype.custom_field.custom_field import create_custom_field
 from frappe.tests import IntegrationTestCase
 from frappe.utils.data import flt
 
+from commera.api.admin.delivery_options import get_delivery_options
 from commera.cart_charges import (
 	apply_delivery_option,
 	drop_undeliverable_shipping_rule,
@@ -185,6 +186,17 @@ class TestRuleServices(RuleServiceTestCase):  # role-check: ok the shop writes t
 
 		self.assertEqual(service.name, rule.label)
 		self.assertEqual(service.enabled, 1)
+
+	def test_the_merchant_reads_the_price_of_a_fixed_rule_and_of_no_other(self):
+		paid, free = make_rule("Fixed", shipping_amount=9), make_rule("Fixed", shipping_amount=0)
+		by_amount = make_rule(conditions=[band(0, 1000, 9)])
+		currency = frappe.get_cached_value("Company", get_company(), "default_currency")
+
+		prices = {option["name"]: option["fixed_price"] for option in get_delivery_options()["options"]}
+
+		self.assertEqual(prices[get_service(paid).name], {"amount": 9, "currency": currency})
+		self.assertEqual(prices[get_service(free).name], {"amount": 0, "currency": currency})
+		self.assertIsNone(prices[get_service(by_amount).name])
 
 	def test_a_rule_of_another_company_is_no_option_of_the_shop(self):
 		other = frappe.db.get_value("Company", {"name": ["!=", get_company()]}, "name")

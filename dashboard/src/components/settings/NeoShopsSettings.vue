@@ -28,7 +28,6 @@ const figures = computed(() => {
 })
 
 const openedName = ref('')
-const bornName = ref('')
 const isShopOpen = ref(false)
 const isNewOpen = ref(false)
 function openShop(name) {
@@ -37,7 +36,6 @@ function openShop(name) {
 }
 function created(shop) {
   loadShops()
-  bornName.value = shop.name
   openShop(shop.name)
 }
 const chooseProducts = (shop) => router.push({ path: '/products', query: { shop: shop.name } })
@@ -134,7 +132,6 @@ onUnmounted(release)
       v-model:open="isShopOpen"
       :shop="openedName"
       :choices="choices.data"
-      :is-new="openedName === bornName"
       @saved="loadShops()"
       @go-products="chooseProducts"
     />

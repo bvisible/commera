@@ -7,7 +7,7 @@ import { computed, ref, watch } from 'vue'
 import { Button, Skeleton, Switch, toast } from 'frappe-ui'
 import NeoBanner from '../neo/NeoBanner.vue'
 import NeoPaymentDrawer from '../neo/NeoPaymentDrawer.vue'
-import { loadRules, methodRules } from '../../data/methodRules'
+import { loadAllRules, methodRules } from '../../data/methodRules'
 import { __ } from '../../data/translation'
 
 const ACCOUNT = 'on_account'
@@ -20,10 +20,10 @@ const props = defineProps({
 
 watch(() => props.active, (isActive) => isActive && props.store.loadOnce(), { immediate: true })
 
-// Each line's shops and groups are read once its method is listed (a method without its app has none to read).
+// Each line's shops and groups, in one read for the whole list.
 watch(
-  () => props.store.cards.value.filter((card) => card.available).map((card) => card.slug),
-  (slugs) => slugs.filter((slug) => !methodRules[slug]).forEach(loadRules),
+  () => props.store.cards.value.some((card) => card.available && !methodRules[card.slug]),
+  (isMissing) => isMissing && loadAllRules(),
   { immediate: true },
 )
 

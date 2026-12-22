@@ -503,7 +503,7 @@ function confirmLeave() {
                         ? moneyIn(activeSummary.shipping, quote.currency)
                         : isRequested
                           ? __('Set when quoted')
-                          : __('Free')
+                          : /* //// Neoffice — the context: alone, « Free » is another app's. */ __('Free', null, 'Price')
                     }}
                   </dd>
                 </div>

@@ -190,7 +190,7 @@ msgstr "1 colis livré"
 #: dashboard/src/components/customer/customerView.js:24
 #, python-brace-format
 msgid "1 paid order. Repeat starts at {0}."
-msgstr "1 commande payée. La répétition commence le {0}."
+msgstr "1 commande payée. Un client est fidèle dès {0}."
 
 #: dashboard/src/components/VariantMedia.vue:62
 msgid "1 photo added"
@@ -17740,7 +17740,7 @@ msgstr "{0} payé en ligne · {1}"
 #: dashboard/src/components/customer/customerView.js:21
 #, python-brace-format
 msgid "{0} paid orders. Repeat means {1} or more."
-msgstr "{0} commandes payées. Un client de retour compte {1} commandes ou plus."
+msgstr "{0} commandes payées. Un client est fidèle dès {1}."
 
 #: commera/themes/commera_standard/pages/account/orders/detail.html:481
 #, python-brace-format
@@ -28758,3 +28758,318 @@ msgstr "L'accès API de {0} lit la boutique {1}. Rattachez-le d'abord à une aut
 #: commera/themes/commera_standard/pages/account/api_access.html
 msgid "YOUR_KEY"
 msgstr "VOTRE_CLE"
+
+#: dashboard/sharedWords.js
+msgctxt "Filter operator"
+msgid "Equals"
+msgstr "Égal à"
+
+#: dashboard/sharedWords.js
+msgctxt "Filter operator"
+msgid "Not equals"
+msgstr "Différent de"
+
+#: dashboard/sharedWords.js
+msgctxt "Filter operator"
+msgid "Like"
+msgstr "Contient"
+
+#: dashboard/sharedWords.js
+msgctxt "Filter operator"
+msgid "Not like"
+msgstr "Ne contient pas"
+
+#: dashboard/sharedWords.js
+msgctxt "Filter operator"
+msgid "In"
+msgstr "Parmi"
+
+#: dashboard/sharedWords.js
+msgctxt "Filter operator"
+msgid "Not in"
+msgstr "Hors de"
+
+#: dashboard/sharedWords.js
+msgctxt "Filter operator"
+msgid "Is"
+msgstr "Est"
+
+#: dashboard/sharedWords.js
+msgctxt "Filter operator"
+msgid "Between"
+msgstr "Entre"
+
+#: dashboard/sharedWords.js
+msgctxt "Filter operator"
+msgid "Timespan"
+msgstr "Période"
+
+#: dashboard/sharedWords.js
+msgctxt "Filter operator"
+msgid "Greater than"
+msgstr "Plus grand que"
+
+#: dashboard/sharedWords.js
+msgctxt "Filter operator"
+msgid "Less than"
+msgstr "Plus petit que"
+
+#: dashboard/sharedWords.js
+msgctxt "Filter operator"
+msgid "Greater than or equal to"
+msgstr "Plus grand ou égal à"
+
+#: dashboard/sharedWords.js
+msgctxt "Filter operator"
+msgid "Less than or equal to"
+msgstr "Plus petit ou égal à"
+
+#: dashboard/sharedWords.js
+msgctxt "A filter row"
+msgid "Where"
+msgstr "Où"
+
+#: dashboard/sharedWords.js
+msgctxt "A filter row"
+msgid "And"
+msgstr "Et"
+
+#: dashboard/sharedWords.js
+msgid "Select options"
+msgstr "Choisir des options"
+
+#: dashboard/sharedWords.js
+msgctxt "A filter value"
+msgid "Set"
+msgstr "Renseigné"
+
+#: dashboard/sharedWords.js
+msgctxt "A filter value"
+msgid "Not Set"
+msgstr "Non renseigné"
+
+#: dashboard/src/components/automations/automationView.js
+msgctxt "A customer order"
+msgid "Order"
+msgstr "Commande"
+
+#: dashboard/src/components/customer/CustomerAllOrders.vue
+msgid "See their {0} orders"
+msgstr "Voir ses {0} commandes"
+
+#: dashboard/src/components/customer/CustomerApiCard.vue
+msgid "Prices of the shop"
+msgstr "Prix de la boutique"
+
+#: dashboard/src/components/customer/CustomerApiCard.vue
+msgid "No longer counted in their stock: {0}."
+msgstr "{0} ne compte plus dans son stock."
+
+#: dashboard/src/components/customer/CustomerContactCard.vue
+msgid "Contact and address"
+msgstr "Contact et adresse"
+
+#: dashboard/src/components/customer/CustomerOrders.vue
+msgctxt "Where an order came from"
+msgid "Channel"
+msgstr "Canal"
+
+#: dashboard/src/components/customer/CustomerOrders.vue
+msgctxt "A customer order"
+msgid "State"
+msgstr "État"
+
+#: dashboard/src/components/customer/CustomerWholesaleCard.vue
+msgid "Request waiting"
+msgstr "Demande en attente"
+
+#: dashboard/src/components/customer/CustomerWholesaleCard.vue
+msgid "Transfer first"
+msgstr "Virement d'abord"
+
+#: dashboard/src/components/customer/CustomerWholesaleCard.vue
+msgid "Not a reseller"
+msgstr "Pas revendeur"
+
+#: dashboard/src/components/customer/CustomerWholesaleCard.vue
+msgid "set for this customer"
+msgstr "défini pour ce client"
+
+#: dashboard/src/components/customer/CustomerWholesaleCard.vue
+msgid "their group's"
+msgstr "celle de son groupe"
+
+#: dashboard/src/components/customer/CustomerWholesaleCard.vue
+msgid "the shop's"
+msgstr "celle de la boutique"
+
+#: dashboard/src/components/customer/CustomerWholesaleCard.vue
+msgid "the default one"
+msgstr "celle par défaut"
+
+#: dashboard/src/components/customer/CustomerWholesaleCard.vue
+msgid "limit reached"
+msgstr "limite atteinte"
+
+#: dashboard/src/components/customer/CustomerWholesaleCard.vue
+msgid "on an invoice since"
+msgstr "sur facture depuis"
+
+#: dashboard/src/components/customer/CustomerWholesaleCard.vue
+msgid "By bank transfer"
+msgstr "Par virement"
+
+#: dashboard/src/components/customer/CustomerWholesaleCard.vue
+msgid "Owed / limit"
+msgstr "Dû / limite"
+
+#: dashboard/src/components/customer/CustomerWholesaleCard.vue
+msgid "They pay their first order by bank transfer. Once it is paid, they move to an invoice by themselves."
+msgstr "Il paie sa première commande par virement. Une fois payée, il passe seul sur facture."
+
+#: dashboard/src/components/customer/CustomerWholesaleCard.vue
+msgid "See their orders"
+msgstr "Voir ses commandes"
+
+#: dashboard/src/components/customer/CustomerWholesaleCard.vue
+msgid "No price list yet: choose one before you approve."
+msgstr "Aucune liste de prix pour l'instant : choisissez-en une avant de valider."
+
+#: dashboard/src/components/customer/CustomerWholesaleCard.vue
+msgid "Choose a price list"
+msgstr "Choisir une liste de prix"
+
+#: dashboard/src/components/customer/CustomerWholesaleCard.vue
+msgid "Buys at the public price."
+msgstr "Achète au tarif public."
+
+#: dashboard/src/components/customer/CustomerWholesaleCard.vue
+msgid "Their request was declined. You can still give access."
+msgstr "Sa demande a été refusée. Vous pouvez tout de même lui accorder l'accès grossiste."
+
+#: dashboard/src/components/customer/CustomerWholesaleCard.vue
+msgid "They have asked for nothing."
+msgstr "Il n'a rien demandé."
+
+#: dashboard/src/components/customer/CustomerWholesaleCard.vue
+msgid "Give wholesale access"
+msgstr "Accorder l'accès grossiste"
+
+#: dashboard/src/components/customer/CustomerWholesaleDrawer.vue
+msgid "None of their own"
+msgstr "Aucune liste propre"
+
+#: dashboard/src/components/customer/CustomerWholesaleDrawer.vue
+msgid "It comes before their group's and the default one."
+msgstr "Elle passe avant celle de son groupe et celle par défaut."
+
+#: dashboard/src/components/customer/CustomerWholesaleDrawer.vue
+msgid "Their group's list, or the default one: {0}."
+msgstr "Celle de son groupe, ou celle par défaut : {0}."
+
+#: dashboard/src/components/customer/CustomerWholesaleDrawer.vue
+msgid "Their group's list. The shop has no default one."
+msgstr "Celle de son groupe. La boutique n'a pas de liste par défaut."
+
+#: dashboard/src/components/customer/CustomerWholesaleDrawer.vue
+msgid "What you changed on this customer is not saved."
+msgstr "Les modifications apportées à ce client ne sont pas enregistrées."
+
+#: dashboard/src/components/customer/CustomerWholesaleDrawer.vue
+msgid "Wholesale · {0}"
+msgstr "Grossiste · {0}"
+
+#: dashboard/src/components/customer/CustomerWholesaleDrawer.vue
+msgid "Change what they get"
+msgstr "Modifier ce qu'il obtient"
+
+#: dashboard/src/components/customer/CustomerWholesaleDrawer.vue
+msgid "It decides their prices, their payments and their deliveries."
+msgstr "Il fixe ses prix, ses paiements et ses livraisons."
+
+#: dashboard/src/components/customer/CustomerWholesaleDrawer.vue
+msgid "A price list of their own"
+msgstr "Une liste de prix à lui"
+
+#: dashboard/src/components/customer/CustomerWholesaleDrawer.vue
+msgid "This customer"
+msgstr "Ce client"
+
+#: dashboard/src/components/customer/CustomerWholesaleDrawer.vue
+msgid "Pays today"
+msgstr "Paie aujourd'hui"
+
+#: dashboard/src/components/customer/PartnerAccessDrawer.vue
+msgid "No longer counted: this company may not sell from there any more."
+msgstr "Ne compte plus : cette société ne peut plus vendre depuis cet entrepôt."
+
+#: dashboard/src/components/customer/PartnerAccessDrawer.vue
+msgid "No longer counted: this company may not sell from there any more. The partner reads « sold out » until you choose another one."
+msgstr "Ne compte plus : cette société ne peut plus vendre depuis cet entrepôt. Le partenaire lit « épuisé » tant que vous n'en choisissez pas un autre."
+
+#: dashboard/src/components/customer/customerView.js
+msgctxt "A customer who came back"
+msgid "Repeat"
+msgstr "Fidèle"
+
+#: dashboard/src/components/neo/ShopDrawer.vue
+msgid "Checking the domain…"
+msgstr "Vérification du domaine…"
+
+#: dashboard/src/components/neo/ShopDrawer.vue
+msgid "Nobody has checked this domain yet."
+msgstr "Personne n'a encore vérifié ce domaine."
+
+#: dashboard/src/components/neo/ShopDrawer.vue
+msgid "The main shop always sells at the public price."
+msgstr "La boutique principale vend toujours au tarif public."
+
+#: dashboard/src/components/neo/WholesaleGroupDrawer.vue
+msgid "The company's: {0}"
+msgstr "Celui de la société : {0}"
+
+#: dashboard/src/components/neo/WholesaleGroupDrawer.vue
+msgid "The company's"
+msgstr "Celui de la société"
+
+#: dashboard/src/components/neo/WholesaleGroupDrawer.vue
+msgid "Paying on an invoice has its own delay, {0}: it comes before this one."
+msgstr "Le paiement sur facture a son propre délai, {0} : il passe avant celui-ci."
+
+#: dashboard/src/components/settings/NeoWholesaleSettings.vue
+msgid "{0}, the company's"
+msgstr "{0}, celui de la société"
+
+#: dashboard/src/components/settings/NeoWholesaleSettings.vue
+msgid "Its own delay, {0}, comes before the group's for every order paid this way."
+msgstr "Son propre délai, {0}, passe avant celui du groupe pour toute commande payée ainsi."
+
+#: dashboard/src/pages/CustomerDetail.vue
+msgid "Reseller"
+msgstr "Revendeur"
+
+#: dashboard/src/pages/CustomerDetail.vue
+msgid "Asks to be a reseller"
+msgstr "Demande à devenir revendeur"
+
+#: dashboard/src/pages/CustomerDetail.vue
+msgid "customer since {0}"
+msgstr "client depuis le {0}"
+
+#: dashboard/src/pages/CustomerDetail.vue
+msgid "bought in {0}"
+msgstr "acheté en {0}"
+
+#: dashboard/src/pages/QuoteDetail.vue
+msgid "Total changed from {0} to {1}."
+msgstr "Total passé de {0} à {1}."
+
+#: dashboard/src/pages/Reviews.vue
+msgctxt "Views of the reviews"
+msgid "Unpublished"
+msgstr "Non publiés"
+
+#: dashboard/src/pages/Reviews.vue
+msgctxt "Views of the reviews"
+msgid "Published"
+msgstr "Publiés"

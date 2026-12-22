@@ -18,7 +18,8 @@ export function lifecycleOf({ orders, paid_orders: paidOrders }, daysSinceLastOr
     return { label: __('Lapsed'), hint: __('No order in the last {0} days.', [LAPSED_AFTER_DAYS]) }
   }
   if (paidOrders >= REPEAT_PAID_ORDERS) {
-    return { label: __('Repeat'), hint: __('{0} paid orders. Repeat means {1} or more.', [paidOrders, REPEAT_PAID_ORDERS]) }
+    //// Neoffice — the context: alone, « Repeat » is another app's « do it again ».
+    return { label: __('Repeat', null, 'A customer who came back'), hint: __('{0} paid orders. Repeat means {1} or more.', [paidOrders, REPEAT_PAID_ORDERS]) }
   }
   if (!paidOrders) return null
   return { label: __('New'), hint: __('1 paid order. Repeat starts at {0}.', [REPEAT_PAID_ORDERS]) }
@@ -75,6 +76,11 @@ export function chartMonths(months) {
   const withSpend = months.filter((month) => month.spent).length
   if (withSpend < CHART_MIN_MONTHS) return []
   return months.slice(months.findIndex((month) => month.spent))
+}
+
+//// Neoffice — the head's figure: what they bought since January, out of the twelve months the chart reads, this one last.
+export function spentThisYear(months, today = new Date()) {
+  return months?.length ? months.slice(-(today.getMonth() + 1)).reduce((sum, month) => sum + (month.spent || 0), 0) : null
 }
 
 /** The rail's secondary facts, each only when the customer has it. */

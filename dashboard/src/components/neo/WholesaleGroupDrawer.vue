@@ -16,6 +16,9 @@ const TERMS = [0, 10, 14, 20, 30, 45, 60, 90]
 const props = defineProps({
   group: { type: String, required: true },
   priceLists: { type: Array, default: () => [] },
+  // The delay a group without its own takes, and the one of « On an invoice », which comes before every group's.
+  companyTerms: { type: String, default: '' },
+  invoiceTerms: { type: String, default: '' },
 })
 
 const emit = defineEmits(['saved', 'removed', 'go'])
@@ -24,7 +27,10 @@ const open = defineModel('open', { type: Boolean, required: true })
 const router = useRouter()
 const request = useAdminRead('wholesale.get_wholesale_group', { params: () => ({ group: props.group }), quiet: true })
 const detail = ref(null)
+// Kept apart so that a refused choice goes back to what the server holds.
+const firstOrder = ref('')
 watch(() => request.data, (data) => data && (detail.value = data))
+watch(detail, (data) => (firstOrder.value = data.first_order))
 watch(open, (isOpen) => isOpen && request.reload())
 
 const saveGroup = useAdminAction('wholesale.save_wholesale_group')
@@ -43,6 +49,7 @@ function save(values) {
       if (answer) emit('saved')
     } catch {
       state.value = ''
+      firstOrder.value = detail.value.first_order
     }
   })
 }
@@ -56,14 +63,17 @@ const listOptions = computed(() => {
 const termsLabel = (days) => (days ? __('{0} days net', [days]) : __('On receipt'))
 // Terms that are not « one invoice, N days later » (instalments, end of month) have no number of days: they show by name.
 const OWN_TERMS = -1
+const COMPANY_TERMS = -2
 const termsOptions = computed(() => {
-  const days = detail.value?.payment_days
+  const { payment_days: days, payment_label: label } = detail.value
   const options = [...new Set([...TERMS, days ?? 0])].sort((a, b) => a - b).map((value) => ({ label: termsLabel(value), value }))
-  return days == null && detail.value?.payment_label
-    ? [{ label: detail.value.payment_label, value: OWN_TERMS }, ...options]
-    : options
+  if (days == null && label) options.unshift({ label, value: OWN_TERMS })
+  return [{ label: props.companyTerms ? __("The company's: {0}", [props.companyTerms]) : __("The company's"), value: COMPANY_TERMS }, ...options]
 })
-const terms = computed(() => detail.value.payment_days ?? (detail.value.payment_label ? OWN_TERMS : 0))
+const terms = computed(() => detail.value.payment_days ?? (detail.value.payment_label ? OWN_TERMS : COMPANY_TERMS))
+function pickTerms(value) {
+  if (Number(value) !== OWN_TERMS) save({ payment_days: Number(value) === COMPANY_TERMS ? null : Number(value) })
+}
 
 const FIRST_ORDER = [
   {
@@ -155,8 +165,11 @@ async function remove() {
             class="w-full"
             :options="termsOptions"
             :model-value="terms"
-            @update:model-value="Number($event) !== OWN_TERMS && save({ payment_days: Number($event) })"
+            @update:model-value="pickTerms"
           />
+          <p v-if="invoiceTerms" class="neo-help mt-1">
+            {{ __('Paying on an invoice has its own delay, {0}: it comes before this one.', [invoiceTerms]) }}
+          </p>
         </div>
       </div>
 
@@ -200,8 +213,8 @@ async function remove() {
           <input
             type="radio"
             name="first-order"
+            v-model="firstOrder"
             :value="choice.value"
-            :checked="detail.first_order === choice.value"
             @change="save({ first_order: choice.value })"
           />
           <span class="min-w-0">

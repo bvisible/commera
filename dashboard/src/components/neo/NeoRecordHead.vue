@@ -3,7 +3,7 @@
      then its tabs. A phone keeps upstream's row (back, name, actions) and draws the band under it, in the page. -->
 <script setup>
 import { nextTick, ref } from 'vue'
-import { PageHeader, PageHeaderBackButton, Skeleton } from 'frappe-ui'
+import { PageHeader, PageHeaderBackButton, Skeleton, Tooltip } from 'frappe-ui'
 import { initialOf } from '../../data/format'
 import { useIsMobile } from '../../utils/useIsMobile'
 
@@ -11,7 +11,7 @@ const props = defineProps({
   title: { type: String, default: '' },
   // [{ label, route }]: the pages above this one, the closest last.
   parents: { type: Array, required: true },
-  // { label, tone }: tone is one of .neo-pill's.
+  // { label, tone, hint }: tone is one of .neo-pill's, hint the rule behind the state.
   state: { type: Object, default: null },
   meta: { type: String, default: '' },
   figure: { type: String, default: '' },
@@ -66,7 +66,10 @@ async function move(event) {
         <div class="min-w-0 flex-1">
           <div class="flex flex-wrap items-center gap-x-3.5 gap-y-1.5">
             <h1 class="neo-record-head__name" dir="auto" data-page-title>{{ title }}</h1>
-            <span v-if="state" class="neo-pill" :class="`neo-pill--${state.tone}`">{{ state.label }}</span>
+            <Tooltip v-if="state?.hint" :text="state.hint">
+              <span class="neo-pill" :class="`neo-pill--${state.tone}`" tabindex="0">{{ state.label }}</span>
+            </Tooltip>
+            <span v-else-if="state" class="neo-pill" :class="`neo-pill--${state.tone}`">{{ state.label }}</span>
           </div>
           <Skeleton v-if="loading" class="mt-1.5 h-4 w-48 rounded-4" />
           <p v-else-if="meta || $slots.meta" class="neo-record-head__meta"><slot name="meta">{{ meta }}</slot></p>

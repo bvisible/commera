@@ -10,6 +10,7 @@ import NeoChargeAccount from '../neo/NeoChargeAccount.vue'
 import NeoDeliveryDrawer from '../neo/NeoDeliveryDrawer.vue'
 import NeoDrawer from '../neo/NeoDrawer.vue'
 import { useDeliveryOptions } from '../../data/deliveryOptions'
+import { fullMoney } from '../../data/format'
 import { settingsHeadAction } from '../../data/settingsHead'
 import { __ } from '../../data/translation'
 
@@ -36,9 +37,15 @@ async function toggle(option, enabled) {
   if (saved) toast.success(enabled ? __('{0} is on', [option.title]) : __('{0} is off', [option.title]))
 }
 
+const priceLabel = (amount, currency) => (Number(amount) ? fullMoney(amount, currency) : __('Free', null, 'Price'))
 function meta(option) {
-  const rows = store.rowCounts.value[option.name]
-  if (rows) return rows === 1 ? __('1 price row') : __('{0} price rows', [rows])
+  if (option.fixed_price) return priceLabel(option.fixed_price.amount, option.fixed_price.currency)
+  const rows = store.ruleRows.value.filter((row) => row.shipping_service === option.name)
+  // One row from nothing to no limit is one price for every cart.
+  if (rows.length === 1 && !Number(rows[0].from_value) && !Number(rows[0].to_value)) {
+    return priceLabel(rows[0].free_shipping ? 0 : rows[0].shipping_amount)
+  }
+  if (rows.length) return rows.length === 1 ? __('1 price row') : __('{0} price rows', [rows.length])
   if (option.custom_shipping_rule) return __('Priced by the shipping rule {0}', [option.custom_shipping_rule])
   if (option.is_live) return __('Price from the carrier')
   return __('No price row: not offered at checkout')

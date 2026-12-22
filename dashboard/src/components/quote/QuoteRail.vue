@@ -65,7 +65,8 @@ const sameAddress = computed(() => {
             <dd class="text-ink-gray-8">{{ quote.po_no }}</dd>
           </div>
           <div v-if="quote.sales_order" class="flex justify-between gap-2">
-            <dt class="text-ink-gray-6">{{ __('Order') }}</dt>
+            <!-- //// Neoffice — the context: alone, « Order » is the sort order of another app. -->
+            <dt class="text-ink-gray-6">{{ __('Order', null, 'A customer order') }}</dt>
             <dd>
               <router-link
                 :to="orderRoute(quote.sales_order)"

@@ -1,0 +1,76 @@
+//// Neoffice — added file (no upstream equivalent).
+// Frappe's shared list filter and frappe-ui's pickers write some of their words in English in their code. They are passed
+// through the dashboard's own `__` while it is built. To remove, word by word, once upstream translates them.
+
+// A label read when it is shown: these modules are evaluated before the dictionary's global `__` is set.
+const OPERATORS = `const operatorWords = () => ({
+  'Equals': __('Equals', null, 'Filter operator'),
+  'Not equals': __('Not equals', null, 'Filter operator'),
+  'Like': __('Like', null, 'Filter operator'),
+  'Not like': __('Not like', null, 'Filter operator'),
+  'In': __('In', null, 'Filter operator'),
+  'Not in': __('Not in', null, 'Filter operator'),
+  'Is': __('Is', null, 'Filter operator'),
+  'Between': __('Between', null, 'Filter operator'),
+  'Timespan': __('Timespan', null, 'Filter operator'),
+  'Greater than': __('Greater than', null, 'Filter operator'),
+  'Less than': __('Less than', null, 'Filter operator'),
+  'Greater than or equal to': __('Greater than or equal to', null, 'Filter operator'),
+  'Less than or equal to': __('Less than or equal to', null, 'Filter operator'),
+});
+`
+
+const SELECT_OPTION = ["placeholder: 'Select option',", "placeholder: () => globalThis.__('Select option'),"]
+
+/** The end of a file's path -> what is replaced in it, every time it is there. */
+export const SHARED_WORDS = {
+  '/components/Filter/Filter.vue': [
+    ['label="Filter"', `:label="__('Filter')"`],
+    ['tooltip="Clear All Filters"', `:tooltip="__('Clear All Filters')"`],
+    ['aria-label="Clear All Filters"', `:aria-label="__('Clear All Filters')"`],
+    ['label="Clear All Filters"', `:label="__('Clear All Filters')"`],
+    ['"Where" : "And"', `__('Where', null, 'A filter row') : __('And', null, 'A filter row')`],
+    ['placeholder="Select field"', `:placeholder="__('Select field')"`],
+    ['placeholder="Equals"', `:placeholder="__('Equals', null, 'Filter operator')"`],
+    ['aria-label="Remove filter"', `:aria-label="__('Remove filter')"`],
+    ['label="Add Filter"', `:label="__('Add Filter')"`],
+    ['Empty - Choose a field to filter by', `{{ __('Empty - Choose a field to filter by') }}`],
+  ],
+  '/components/Filter/MultiSelectInput.vue': [["'Select options'", "__('Select options')"]],
+  '/components/Filter/operators.ts': [
+    ['const STRING_TYPES =', `${OPERATORS}const STRING_TYPES =`],
+    ['  label,\n  value,\n});', '  get label() {\n    return operatorWords()[label] ?? label;\n  },\n  value,\n});'],
+  ],
+  '/components/Filter/valueControl.ts': [
+    ['label: "Set"', "get label() { return __('Set', null, 'A filter value') }"],
+    // The spans are Frappe's own words, already in its dictionary.
+    ['label: titleCase(v)', 'get label() { return __(titleCase(v)) }'],
+    ['label: "Not Set"', "get label() { return __('Not Set', null, 'A filter value') }"],
+  ],
+  '/components/Select/Select.vue': [SELECT_OPTION, ["emptyText: 'No options',", "emptyText: () => globalThis.__('No options'),"]],
+  '/components/Combobox/Combobox.vue': [SELECT_OPTION],
+  '/components/MultiSelect/MultiSelect.vue': [SELECT_OPTION],
+}
+
+const PACKAGES = /(?:[\\/]frappe-ui[\\/]|[\\/]frappe[\\/]ui[\\/]|[\\/]@framework[\\/]ui[\\/])/
+
+export function translateWords(code, rules, missed = () => {}) {
+  return rules.reduce((text, [from, to]) => {
+    if (!text.includes(from)) missed(from)
+    return text.replaceAll(from, () => to)
+  }, code)
+}
+
+export default function sharedWords() {
+  return {
+    name: 'neoffice-shared-words',
+    enforce: 'pre',
+    transform(code, id) {
+      if (!PACKAGES.test(id)) return null
+      const path = id.replaceAll('\\', '/')
+      const end = Object.keys(SHARED_WORDS).find((name) => path.endsWith(name))
+      if (!end) return null
+      return { code: translateWords(code, SHARED_WORDS[end], (from) => this.warn(`${end} no longer says ${from}`)), map: null }
+    },
+  }
+}

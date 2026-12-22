@@ -89,5 +89,6 @@ export function useDeliveryOptions() {
 }
 
 export function chargeLabel(row) {
-  return row.free_shipping || !Number(row.shipping_amount) ? __('Free') : money(row.shipping_amount)
+  //// Neoffice — the context: alone, « Free » is another app's « free to use ».
+  return row.free_shipping || !Number(row.shipping_amount) ? __('Free', null, 'Price') : money(row.shipping_amount)
 }

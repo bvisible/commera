@@ -161,7 +161,8 @@ function buildPrintableLabelHtml() {
       props.order.phone || '',
     )}</div></div>
     <div class="row grid" style="padding:0;font-size:12px">
-      <div><div class="muted">${escapeHtml(__('Order'))}</div><div>${escapeHtml(
+      <!-- //// Neoffice — the context: alone, « Order » is the sort order of another app. -->
+      <div><div class="muted">${escapeHtml(__('Order', null, 'A customer order'))}</div><div>${escapeHtml(
         shortOrderName(props.order.name),
       )} · ${escapeHtml(__('package {0}', [props.pkg.no]))}</div></div>
       <div><div class="muted">${escapeHtml(__('Contents'))}</div><div>${escapeHtml(unitsLabel(pkgUnits.value))}</div></div>
@@ -225,7 +226,8 @@ function buildPrintableLabelHtml() {
 
         <div class="grid grid-cols-2 divide-x divide-outline-gray-4 border-b border-outline-gray-4 text-xs">
           <div class="px-3 py-1.5">
-            <p class="text-ink-gray-5">{{ __('Order') }}</p>
+            <!-- //// Neoffice — the context: alone, « Order » is the sort order of another app. -->
+            <p class="text-ink-gray-5">{{ __('Order', null, 'A customer order') }}</p>
             <p>{{ shortOrderName(order.name) }} · {{ __('package {0}', [pkg.no]) }}</p>
           </div>
           <div class="px-3 py-1.5">

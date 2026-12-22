@@ -2,26 +2,29 @@
 import { listRoute } from '../utils/useListQuery'
 import { computed, ref, watch } from 'vue'
 import { useRoute } from 'vue-router'
-import { useResizeObserver } from '@vueuse/core'
-import { usePageQuery } from '../utils/pageWidth'
-import { Badge, Breadcrumbs, Button, Dropdown, ScrollArea, Skeleton, Tooltip, dayjs } from 'frappe-ui'
+//// Neoffice — the head's name, state and tabs, the cards and the orders' table are ours (design board 08): what upstream needed for its own is gone
+import { Button, Dropdown, ScrollArea, Skeleton, dayjs } from 'frappe-ui'
 import { BarChart } from 'frappe-ui/charts'
 import AppPageHeader from '../components/AppPageHeader.vue'
 import PageBody from '../components/PageBody.vue'
 import ReportStats from '../components/ReportStats.vue'
-import StatusBadge from '../components/StatusBadge.vue'
+//// Neoffice — StatusBadge left with upstream's orders
 import Thumb from '../components/Thumb.vue'
 import EmptyState from '../components/EmptyState.vue'
 import PluginActionDialog from '../components/PluginActionDialog.vue'
 import PluginSlot from '../components/PluginSlot.vue'
 import RecordActivity from '../components/RecordActivity.vue'
-import CustomerContact from '../components/customer/CustomerContact.vue'
-import CustomerPanel from '../components/customer/CustomerPanel.vue'
-import CustomerB2BCard from '../components/customer/CustomerB2BCard.vue'
-//// Neoffice — the customer's access to the partner API, beside their wholesale card.
+//// Neoffice — our cards in place of CustomerPanel and CustomerB2BCard, whose files stay for the merges
+import NeoRecordHead from '../components/neo/NeoRecordHead.vue'
+import CustomerAllOrders from '../components/customer/CustomerAllOrders.vue'
 import CustomerApiCard from '../components/customer/CustomerApiCard.vue'
-import { chartMonths, firstNameOf, lifecycleOf, orderCountNote } from '../components/customer/customerView'
-import OrderPaymentStatus from '../components/order/OrderPaymentStatus.vue'
+//// Neoffice — the cards of the design board 08
+import CustomerContactCard from '../components/customer/CustomerContactCard.vue'
+import CustomerNote from '../components/customer/CustomerNote.vue'
+import CustomerOrders from '../components/customer/CustomerOrders.vue'
+import CustomerWholesaleCard from '../components/customer/CustomerWholesaleCard.vue'
+import { chartMonths, factsOf, firstNameOf, lifecycleOf, orderCountNote, spentThisYear } from '../components/customer/customerView'
+import { useRecordTab } from '../utils/recordTab'
 import { useAdminRead } from '../data/api'
 import { b2bEnabled } from '../data/boot'
 import { erpnextLink } from '../data/erpnext'
@@ -29,11 +32,10 @@ import { emailCustomer } from '../data/recordEmail'
 import { errorMessage } from '../data/errors'
 //// Neoffice — a customer's file reads what they spent, bought and saved to the centime: 251.01 reads CHF251.01, never CHF251.
 //// Upstream's `money` rounds to whole units. To remove when upstream's `money` keeps the cents of an amount that has some.
-import { count, discountMoney, longDate, exactMoney as money, moneyIn, shortDate } from '../data/format'
+import { bareMoney, count, discountMoney, longDate, exactMoney as money, shortDate, symbolFor } from '../data/format' // //// Neoffice — bareMoney and symbolFor write the head's figure
 import { orderRoute, productRoute } from '../ia/routes'
 import { useRecordPlugins } from '../data/recordPlugins'
 import { __ } from '../data/translation'
-import { useIsMobile } from '../utils/useIsMobile'
 
 const route = useRoute()
 
@@ -49,14 +51,8 @@ const discountUses = computed(() => customer.value?.discount_uses ?? [])
 const hasOrders = computed(() => Boolean(customer.value?.orders))
 // Set once per customer from the profile payload, so the card never jumps on load or after approval.
 const wholesaleOnTop = ref(false)
-watch(
-  () => customer.value?.id,
-  () => {
-    const b2b = customer.value?.b2b_status
-    wholesaleOnTop.value = b2b === 'Pending' || (b2b === 'Approved' && !hasOrders.value)
-  },
-  { immediate: true },
-)
+//// Neoffice — only a request to answer goes first, and only where the page has one column
+watch(() => customer.value?.id, () => (wholesaleOnTop.value = customer.value?.b2b_status === 'Pending'), { immediate: true })
 
 const loadFailure = computed(() =>
   customerRequest.error
@@ -103,9 +99,38 @@ const stats = computed(() => {
 
 const spentByMonth = computed(() => chartMonths(customer.value?.spent_by_month ?? []))
 
-const sinceLine = computed(() =>
-  [__('Customer since {0}', [longDate(customer.value.since)]), customer.value.city].filter(Boolean).join(' · '),
+//// Neoffice — the head: the reseller's state comes before how often they buy, and the figure is this year's
+const parents = [
+  { label: __('Shop'), route: '/' },
+  { label: __('Website customers'), route: listRoute('/customers') },
+]
+const headState = computed(() => {
+  const b2b = customer.value.b2b_status
+  if (b2bEnabled.value && b2b === 'Approved') return { label: __('Reseller'), tone: 'success' }
+  if (b2bEnabled.value && b2b === 'Pending') return { label: __('Asks to be a reseller'), tone: 'warn' }
+  return hasOrders.value && lifecycle.value ? { ...lifecycle.value, tone: 'muted' } : null
+})
+const sinceLine = computed(() => {
+  const { city, since } = customer.value
+  return city ? `${city} · ${__('customer since {0}', [longDate(since)])}` : __('Customer since {0}', [longDate(since)])
+})
+const boughtThisYear = computed(() => (hasOrders.value ? spentThisYear(customer.value.spent_by_month) : null))
+const headFigure = computed(() => {
+  const amount = boughtThisYear.value
+  if (amount == null) return ''
+  return Number.isInteger(amount) ? count(amount) : bareMoney(amount)
+})
+const figureLabel = `${symbolFor()} · ${__('bought in {0}', [new Date().getFullYear()])}`
+const tabs = computed(() =>
+  [
+    { id: 'details', label: __('Details') },
+    placedOrders.value > 0 && { id: 'orders', label: __('Orders') },
+    { id: 'activity', label: __('Activity') },
+  ].filter(Boolean),
 )
+const tab = useRecordTab(tabs)
+const facts = computed(() => factsOf(customer.value, longDate))
+////
 
 const firstName = computed(() => firstNameOf(customer.value.name) || customer.value.name)
 
@@ -160,26 +185,7 @@ const moreActions = computed(() =>
   ].filter(Boolean),
 )
 
-// A cancelled order took no money, so "Not charged" beside its Cancelled badge says nothing new.
-const showsPayment = (order) => order.payment_state &&
-  !(order.state.key === 'cancelled' && order.payment_state.key === 'not_charged')
-
-const isMobile = useIsMobile()
-const phoneTitle = ref(null)
-const isTitleCut = ref(false)
-useResizeObserver(phoneTitle, ([entry]) => (isTitleCut.value = entry.target.scrollWidth > entry.target.clientWidth))
-// The rail needs xl: at lg the main column would be too narrow for an order row, as on Order detail.
-const hasRail = usePageQuery('(min-width: 1280px)')
-// Set once per customer, so saving a first note in the lower panel does not move the box being typed in.
-const hasNoteOnTop = ref(false)
-watch(() => customer.value?.id, () => (hasNoteOnTop.value = Boolean(customer.value?.note)), { immediate: true })
-const foldPart = computed(() => {
-  if (!isMobile.value) return 'all'
-  return hasNoteOnTop.value ? 'note' : null
-})
-//// Neoffice — the list these customers come from is the website's
-const breadcrumbs = computed(() => [{ label: __('Website customers'), route: listRoute('/customers') }, { label: customer.value.name }])
-
+//// Neoffice — the payment's words and the phone's title are in our table and head; no rail beside the page, so nothing folds
 // The rows are the top few products, so the caption says when the unit total covers more than them.
 const mostBoughtCaption = computed(() => {
   const { units, product_count: productCount } = customer.value
@@ -188,87 +194,97 @@ const mostBoughtCaption = computed(() => {
   return __('Top {0} of {1} products · {2}', [topProducts.value.length, productCount, allTime])
 })
 
-// Recent orders holds the newest few (customers.CUSTOMER_ORDER_LIMIT); the Orders list, filtered to
-// this customer, holds every one of them, cancelled ones too.
-const placedOrders = computed(() => customer.value.orders + customer.value.cancelled_orders)
-const allOrdersRoute = computed(() => ({
-  path: '/orders',
-  query: { filters: JSON.stringify([['customer', '=', customer.value.id]]) },
-}))
+// Recent orders holds the newest few (customers.CUSTOMER_ORDER_LIMIT); the Orders tab reads further, cancelled ones too.
+//// Neoffice — nothing before the page is read, or when the account cannot read orders
+const placedOrders = computed(() => (customer.value?.orders ?? 0) + (customer.value?.cancelled_orders ?? 0))
 
 const unitCount = (value) => (value === 1 ? __('1 unit') : __('{0} units', [count(value)]))
 </script>
 
 <template>
   <template v-if="customer">
-    <AppPageHeader :title="customer.name" :back-to="listRoute('/customers')">
-      <template #title>
-        <!-- A phone has no breadcrumbs, and a long name must ellipsise rather than push More actions
-             onto a second row: max-w-48 leaves the back button, the badge and the menu their room. -->
-        <h1
-          v-if="isMobile"
-          ref="phoneTitle"
-          class="max-w-48 truncate text-lg-semibold text-ink-gray-8"
-          dir="auto"
-          :title="customer.name"
-        >
-          {{ customer.name }}
-        </h1>
-        <Breadcrumbs v-else class="min-w-0" :items="breadcrumbs" />
-        <Tooltip v-if="hasOrders && lifecycle" :text="lifecycle.hint">
-          <!-- Focusable, so a keyboard reaches the rule behind the badge as a pointer does. -->
-          <Badge
-            class="ms-1 shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-outline-gray-3"
-            :label="lifecycle.label"
-            theme="gray"
-            variant="subtle"
-            tabindex="0"
-          />
-        </Tooltip>
-      </template>
+    <!-- //// Neoffice — the band with the name, the year's figure and the tabs (design board 08); upstream has a line of breadcrumbs -->
+    <NeoRecordHead
+      v-model:tab="tab"
+      :title="customer.name"
+      :parents="parents"
+      :state="headState"
+      :meta="sinceLine"
+      :figure="headFigure"
+      :figure-label="figureLabel"
+      :tabs="tabs"
+    >
       <template #actions>
         <Dropdown :options="moreActions" align="end">
           <Button icon="lucide-ellipsis" :label="__('More actions')" />
         </Dropdown>
       </template>
-    </AppPageHeader>
+    </NeoRecordHead>
 
-    <!-- Two panes, each with its own scroll: the customer's orders are read down the left,
-         and how to reach them stays put on the right. -->
-    <div class="flex min-h-0 flex-1 overflow-hidden">
-      <ScrollArea v-scroll-fade class="min-w-0 flex-1">
-        <PageBody width="narrow">
-          <!-- The name shows once: the body repeats it only when the phone header cuts it short. -->
-          <p v-if="isMobile && isTitleCut" class="mb-1 break-words text-xl-semibold text-ink-gray-9" dir="auto">{{ customer.name }}</p>
-          <p class="text-base text-ink-gray-6 tabular-nums">{{ sinceLine }}</p>
-          <!-- Below xl there is no rail, so how to reach the customer sits under their name. -->
-          <CustomerContact v-if="!hasRail" class="mt-2" :customer="customer" inline />
+    <!-- //// Neoffice — one pane, its cards by tab; upstream scrolls the page and a rail apart -->
+    <div class="flex min-h-0 flex-1 sm:overflow-hidden">
+      <ScrollArea v-scroll-fade class="min-w-0 flex-1 max-sm:!overflow-visible" viewport-class="max-sm:!overflow-visible">
+        <div class="neo-record">
+          <!-- //// Neoffice — v-show: a tab left keeps what was typed in it -->
+          <div v-show="tab === 'details'" class="neo-record__columns" role="tabpanel" :aria-label="__('Details')">
+            <div class="neo-record__main">
+              <section v-if="!hasOrders && customer.orders !== undefined" class="rounded-5 border border-outline-gray-1">
+                <EmptyState
+                  icon="lucide-shopping-bag"
+                  :title="__('{0} has not ordered yet', [firstName])"
+                  :description="__('Their orders, spending and favourite products will show here.')"
+                  compact
+                >
+                  <Button
+                    v-if="customer.email"
+                    class="mt-1.5"
+                    :label="__('Email {0}', [firstName])"
+                    icon-left="lucide-mail"
+                    @click="emailThem"
+                  />
+                </EmptyState>
+              </section>
+              <!-- //// Neoffice — a table with the channel; upstream lists them under the figures -->
+              <section v-if="theirOrders.length" class="neo-card">
+                <div class="flex items-baseline justify-between gap-3">
+                  <h2 class="neo-card__title">{{ __('Recent website orders') }}</h2>
+                  <button v-if="placedOrders > theirOrders.length" type="button" class="neo-textlink shrink-0" @click="tab = 'orders'">
+                    {{ __('View all orders') }} →
+                  </button>
+                </div>
+                <CustomerOrders :orders="theirOrders" />
+              </section>
+              <CustomerContactCard :key="customer.id" :customer="customer" @group-saved="onGroupSaved" />
+              <section class="neo-card">
+                <CustomerNote :key="customer.id" :customer="customer.id" :note="customer.note" @saved="onNoteSaved" />
+              </section>
+            </div>
+            <div class="neo-record__side" :class="{ 'neo-record__side--first': wholesaleOnTop }">
+              <CustomerWholesaleCard
+                v-if="b2bEnabled"
+                :key="customer.id"
+                :customer="customer"
+                @changed="customerRequest.reload()"
+                @group-saved="onGroupSaved"
+                @orders="tab = 'orders'"
+              />
+              <CustomerApiCard :key="customer.id" :customer-id="customer.id" :customer-name="customer.name" />
+              <PluginSlot v-if="cards.length" :entries="cards" :record="record" frame="stack" @reload="reloadPlugins" />
+            </div>
+          </div>
 
-          <div class="mt-4 flex flex-col gap-6">
+          <!-- //// Neoffice — read when it opens: a chart measures itself, and a hidden one has no width -->
+          <div v-if="tab === 'orders'" class="neo-record__main" role="tabpanel" :aria-label="__('Orders')">
             <ReportStats v-if="hasOrders" :stats="stats" wide-from="lg" />
-
-            <section v-else-if="customer.orders !== undefined" class="rounded-5 border border-outline-gray-1">
-              <EmptyState
-                icon="lucide-shopping-bag"
-                :title="__('{0} has not ordered yet', [firstName])"
-                :description="__('Their orders, spending and favourite products will show here.')"
-                compact
-              >
-                <Button
-                  v-if="customer.email"
-                  class="mt-1.5"
-                  :label="__('Email {0}', [firstName])"
-                  icon-left="lucide-mail"
-                  @click="emailThem"
-                />
-              </EmptyState>
-            </section>
-
-            <!-- Below xl there is no rail: the address, note and facts fold in right after the stats, as on Order detail.
-                 A phone keeps only a written note here, so Recent orders starts on the first screen. -->
-            <section v-if="!hasRail && foldPart" class="rounded-5 border border-outline-gray-1">
-              <!-- //// Neoffice — @group-saved -->
-              <CustomerPanel :key="customer.id" :customer="customer" :part="foldPart" stacked @note-saved="onNoteSaved" @group-saved="onGroupSaved" />
+            <CustomerAllOrders :key="customer.id" :customer-id="customer.id" :recent="theirOrders" />
+            <section v-if="facts.length" class="neo-card">
+              <h2 class="neo-card__title">{{ __('At a glance') }}</h2>
+              <dl class="neo-facts">
+                <div v-for="fact in facts" :key="fact.label" class="neo-facts__row">
+                  <dt>{{ fact.label }}</dt>
+                  <dd><strong :class="{ capitalize: fact.capitalize }">{{ fact.value }}</strong></dd>
+                </div>
+              </dl>
             </section>
 
             <section v-if="spentByMonth.length" class="rounded-5 border border-outline-gray-1 p-4">
@@ -281,48 +297,7 @@ const unitCount = (value) => (value === 1 ? __('1 unit') : __('{0} units', [coun
               </div>
             </section>
 
-            <section v-if="theirOrders.length">
-              <!-- //// Neoffice — website orders only -->
-              <h2 class="text-lg-semibold text-ink-gray-8">{{ __('Recent website orders') }}</h2>
-              <ul class="mt-2 divide-y divide-outline-gray-1 rounded-5 border border-outline-gray-1">
-                <li v-for="order in theirOrders" :key="order.name">
-                  <!-- Below xl the badges take a second line, so the order number is never squeezed. -->
-                  <router-link
-                    :to="orderRoute(order.name)"
-                    class="flex flex-wrap items-center gap-x-4 gap-y-1.5 rounded-4 px-4 py-2.5 hover:bg-surface-gray-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-outline-gray-3"
-                  >
-                    <div class="min-w-0 flex-1">
-                      <p class="truncate text-base text-ink-gray-8 tabular-nums">{{ order.name }}</p>
-                      <p class="mt-0.5 text-sm text-ink-gray-6 tabular-nums">
-                        {{ shortDate(order.placed_on) }} · {{ unitCount(order.item_count) }}
-                      </p>
-                    </div>
-                    <div class="order-last flex basis-full flex-wrap items-center gap-2 text-sm xl:order-none xl:basis-auto">
-                      <span v-if="order.remaining" class="font-medium tabular-nums text-ink-amber-7">
-                        {{ __('{0} still due', [moneyIn(order.remaining, order.currency)]) }}
-                      </span>
-                      <OrderPaymentStatus v-if="showsPayment(order)" :state="order.payment_state" />
-                      <StatusBadge :status="order.state.key" :label="order.state.label" />
-                    </div>
-                    <p
-                      class="shrink-0 text-end text-base tabular-nums"
-                      :class="order.state.key === 'cancelled' ? 'text-ink-gray-6 line-through' : 'text-ink-gray-8'"
-                    >
-                      {{ money(order.total) }}
-                    </p>
-                    <span class="lucide-chevron-right size-4 shrink-0 text-ink-gray-4 rtl:-scale-x-100" aria-hidden="true" />
-                  </router-link>
-                </li>
-              </ul>
-              <Button
-                v-if="placedOrders > theirOrders.length"
-                class="mt-2"
-                variant="ghost"
-                :label="__('View all orders')"
-                :route="allOrdersRoute"
-              />
-            </section>
-
+            <!-- //// Neoffice — the orders are above, in our table -->
             <!-- Ranked by units kept from paid orders over the customer's whole history, one row per product. -->
             <section v-if="topProducts.length">
               <div class="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
@@ -352,17 +327,7 @@ const unitCount = (value) => (value === 1 ? __('1 unit') : __('{0} units', [coun
               </ul>
             </section>
 
-            <section v-if="isMobile" class="rounded-5 border border-outline-gray-1">
-              <!-- //// Neoffice — @group-saved -->
-              <CustomerPanel @group-saved="onGroupSaved"
-                :key="customer.id"
-                :customer="customer"
-                :part="hasNoteOnTop ? 'details' : 'all'"
-                stacked
-                @note-saved="onNoteSaved"
-              />
-            </section>
-
+            <!-- //// Neoffice — the contact, the group and the note are on the first tab -->
             <section v-if="discountUses.length">
               <div class="flex items-baseline justify-between">
                 <h2 class="text-lg-semibold text-ink-gray-8">{{ __('Discounts used') }}</h2>
@@ -394,81 +359,43 @@ const unitCount = (value) => (value === 1 ? __('1 unit') : __('{0} units', [coun
               </ul>
             </section>
 
-            <CustomerB2BCard
-              v-if="b2bEnabled"
-              :key="customer.id"
-              :class="{ 'order-first': wholesaleOnTop }"
-              :customer-id="customer.id"
-              @changed="customerRequest.reload()"
-            />
+            <!-- //// Neoffice — wholesale, the API and the plugins' cards are on the first tab -->
+          </div>
 
-            <!-- //// Neoffice — the customer's access to the partner API (design boards 08 to 10) -->
-            <CustomerApiCard :key="customer.id" :customer-id="customer.id" :customer-name="customer.name" />
-
-            <div v-if="cards.length && !hasRail" class="space-y-6">
-              <PluginSlot :entries="cards" :record="record" frame="stack" @reload="reloadPlugins" />
-            </div>
-
+          <div v-show="tab === 'activity'" class="neo-card" role="tabpanel" :aria-label="__('Activity')">
             <!-- Activity and its comment box close the page, as on Order and Product detail. -->
+            <!-- //// Neoffice — in a card of its own: no room above it -->
             <RecordActivity
               :key="customer.id"
-              class="pt-2"
               doctype="Customer"
               :name="customer.id"
               :empty-label="__('No comments or emails yet.')"
             />
           </div>
-        </PageBody>
+          <!-- //// Neoffice -->
+        </div>
       </ScrollArea>
-
-      <aside v-if="hasRail" class="flex w-72 shrink-0 flex-col border-s border-outline-gray-1">
-        <ScrollArea v-scroll-fade class="min-h-0 flex-1">
-          <!-- //// Neoffice — @group-saved -->
-          <CustomerPanel :key="customer.id" :customer="customer" @note-saved="onNoteSaved" @group-saved="onGroupSaved" />
-          <PluginSlot :entries="cards" :record="record" frame="rail" @reload="reloadPlugins" />
-        </ScrollArea>
-      </aside>
     </div>
 
     <PluginActionDialog v-model:entry="openAction" :record="record" @reload="reloadPlugins" />
   </template>
 
   <template v-else-if="customerRequest.loading">
-    <!-- //// Neoffice — the list is the website's customers -->
-    <AppPageHeader
-      :title="route.params.id"
-      :back-to="listRoute('/customers')"
-      :breadcrumbs="[{ label: __('Website customers'), route: listRoute('/customers') }, { label: route.params.id }]"
-    />
-
-    <div class="flex min-h-0 flex-1 overflow-hidden">
-      <ScrollArea class="min-w-0 flex-1">
-        <PageBody width="narrow">
-          <Skeleton class="h-4 w-56 rounded-4" />
-          <!-- //// Neoffice — the count is of website orders -->
-          <ReportStats class="mt-4" :stats="[{ label: __('Website orders') }, { label: __('Spent') }, { label: __('Avg order') }, { label: __('Last order') }]" wide-from="lg" loading />
-
-          <section class="mt-6">
-            <Skeleton class="h-5 w-32 rounded-4" />
-            <div class="mt-2 divide-y divide-outline-gray-1 rounded-5 border border-outline-gray-1">
-              <div v-for="placeholder in 3" :key="placeholder" class="flex items-center gap-4 px-4 py-3">
-                <div class="min-w-0 flex-1 space-y-2">
-                  <Skeleton class="h-4 w-44 max-w-full rounded-4" />
-                  <Skeleton class="h-3.5 w-24 max-w-full rounded-4" />
-                </div>
-                <Skeleton class="h-5 w-20 rounded-4" />
-              </div>
-            </div>
-          </section>
-        </PageBody>
-      </ScrollArea>
-
-      <aside v-if="hasRail" class="flex w-72 shrink-0 flex-col gap-4 border-s border-outline-gray-1 p-4">
-        <Skeleton class="h-4 w-24 rounded-4" />
-        <Skeleton class="h-4 w-40 rounded-4" />
-        <Skeleton class="h-24 w-full rounded-4" />
-        <Skeleton class="h-24 w-full rounded-4" />
-      </aside>
+    <!-- //// Neoffice — the same band and columns while the record is read -->
+    <NeoRecordHead v-model:tab="tab" :title="route.params.id" :parents="parents" :tabs="tabs" loading />
+    <div class="min-h-0 flex-1 sm:overflow-hidden">
+      <div class="neo-record">
+        <div class="neo-record__columns">
+          <div v-for="column in 2" :key="column" :class="column === 1 ? 'neo-record__main' : 'neo-record__side'">
+            <section v-for="placeholder in 2" :key="placeholder" class="neo-card">
+              <!-- //// Neoffice -->
+              <Skeleton class="h-5 w-32 rounded-4" />
+              <Skeleton class="mt-4 h-8 rounded-4" />
+              <Skeleton class="mt-3 h-8 rounded-4" />
+            </section>
+          </div>
+        </div>
+      </div>
     </div>
   </template>
 

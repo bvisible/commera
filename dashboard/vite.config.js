@@ -8,6 +8,8 @@ import Components from 'unplugin-vue-components/vite'
 import IconsResolver from 'unplugin-icons/resolver'
 import { PLUGIN_HOST_DIR } from './pluginApps.js'
 import { pluginDevServer } from './pluginDevServer.js'
+//// Neoffice — the words the shared components write in English
+import sharedWords from './sharedWords.js'
 
 // The bare specifiers an app page may import, each mapped to a runtime entry whose chunk keeps its export names,
 // so the dashboard and every app share one Vue, one frappe-ui (toasts, dialogs) and one provide/inject tree.
@@ -95,6 +97,8 @@ export default defineConfig({
         target: 'es2015',
       },
     }),
+    //// Neoffice — see the import
+    sharedWords(),
     frameworkUI(),
     // The shared Frappe components use `<LucideX />` without imports, and the resolver skips node_modules unless told.
     Components({
