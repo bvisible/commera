@@ -120,7 +120,7 @@ class TestGiftCardAsPayment(GiftCardOrderCase):
 	def ensure_origin_fields():
 		"""Before the transaction of the tests starts: a column commits."""
 		for fieldname, fieldtype, options in (
-			("pos_next_origin", "Select", "\nSold with VAT\nSold without VAT"),
+			("pos_next_origin", "Select", "\nSold with VAT\nSold without VAT\nGiven for free"),
 			("pos_next_sale_account", "Link", "Account"),
 		):
 			if not frappe.get_meta("Coupon Code").has_field(fieldname):

@@ -300,6 +300,7 @@ class TestTheAccount(EarningCase):
 			"customer": self.customer,
 			"loyalty_points": count,
 			"purchase_amount": 0,
+			"invoice_type": "Sales Invoice",
 			"expiry_date": add_days(today(), days),
 			"posting_date": today(),
 			"company": hooks.COMPANY,

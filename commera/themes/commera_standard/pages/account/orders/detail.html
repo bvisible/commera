@@ -524,7 +524,7 @@
 					{% endif %}
 				</dl>
 				{# //// Neoffice — what the gift card that paid still holds. #}
-				{% if order.gift_card_left %}<p class="mt-3 border-t border-outline-gray-2 pt-3 text-sm leading-normal text-ink-gray-7" x-data='{ left: {{ order.gift_card_left | tojson }} }'>{{ left_on_card("left") }}</p>{% endif %}
+				{% if order.gift_card_left %}<p class="mt-3 border-t border-outline-gray-2 pt-3 text-sm leading-normal text-ink-gray-7" x-data='{ card: {{ order.gift_card_left | tojson }} }'>{{ left_on_card("card") }}</p>{% endif %}
 
 				{# Payment Resolution Block #}
 				<div class="mt-4 border-t border-outline-gray-2 pt-4">

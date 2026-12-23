@@ -84,7 +84,13 @@ class TestPricesAreShownToWhoTheMerchantSays(GateCase):
 
 
 class TestAMaintenanceKeepsOpenWhatACustomerIsSentTo(GateCase):
-	PAGES = ("account/orders/confirmation", "account/orders/detail", "track-order", "twint-pay")
+	PAGES = (
+		"account/orders/confirmation",
+		"account/orders/detail",
+		"account/orders/gift-card",
+		"track-order",
+		"twint-pay",
+	)
 
 	def get_closure_at(self, path: str, user: str = VISITOR):
 		self.as_user(user)

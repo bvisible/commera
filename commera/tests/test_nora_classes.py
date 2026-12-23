@@ -63,7 +63,7 @@ class TestNoraClasses(unittest.TestCase):
 		self.assertEqual(nora_classes.classify("fulfilment.record_payment"), "C")
 		self.assertIsNone(nora_classes.classify("catalog.archive_everything"))
 
-	def test_the_six_methods_that_move_money_or_goods_wait_for_the_merchant(self):
+	def test_the_methods_that_move_money_or_goods_wait_for_the_merchant(self):
 		self.assertEqual(
 			sorted(key for key, cls in nora_classes.CLASSES.items() if cls == "C"),
 			[
@@ -71,6 +71,15 @@ class TestNoraClasses(unittest.TestCase):
 				"api_orders.create_refund_payment_entry",
 				"catalog.delete_product",
 				"fulfilment.record_payment",
+				# //// Neoffice — a gift card is money, and the loyalty rules change what every buyer pays
+				"gift_cards.check_gift_card_file",
+				"gift_cards.email_gift_card",
+				"gift_cards.forget_gift_card_file",
+				"gift_cards.give_gift_card",
+				"gift_cards.import_gift_cards",
+				"gift_cards.save_gift_card",
+				"gift_cards.set_gift_card_enabled",
+				"loyalty.save_loyalty_settings",
 				"payments.save_payment_method_rules",  # //// Neoffice — the rules of a payment method change what a buyer pays
 				"returns.return_items",
 			],

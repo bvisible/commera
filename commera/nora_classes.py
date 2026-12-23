@@ -27,7 +27,14 @@ READ_PREFIXES = (
 	"find_",
 	"export_",
 )
-READ_NAMES = frozenset({"test_discount"})
+READ_NAMES = frozenset(
+	{
+		"test_discount",
+		# //// Neoffice — the drawings of a gift card in the settings
+		"draw_gift_card_models",
+		"draw_gift_card_preview",
+	}
+)
 
 # What a read must never call (a direct call only: the test that plays the reads watches the writes the helpers make).
 WRITE_CALLS = frozenset(
@@ -135,6 +142,8 @@ CLASSES = {
 	"fulfilment.record_label_printed": "B",
 	"fulfilment.release_package_hold": "B",
 	"fulfilment.set_package_tracking": "B",
+	"gift_cards.save_gift_card_settings": "B",  # //// Neoffice — the gift cards of the shop
+	"gift_cards.start_gift_card": "B",  # //// Neoffice — the product « Gift card »
 	"home.set_storefront_published": "B",
 	"imports.match_import_images": "B",
 	"imports.publish_imported_products": "B",
@@ -221,10 +230,23 @@ CLASSES = {
 	"api_orders.create_refund_payment_entry": "C",
 	"catalog.delete_product": "C",
 	"fulfilment.record_payment": "C",
+	# //// Neoffice — a gift card is money: giving, sending, changing or importing one is the merchant's own click.
+	"gift_cards.check_gift_card_file": "C",
+	"gift_cards.email_gift_card": "C",
+	"gift_cards.forget_gift_card_file": "C",
+	"gift_cards.give_gift_card": "C",
+	"gift_cards.import_gift_cards": "C",
+	"gift_cards.save_gift_card": "C",
+	"gift_cards.set_gift_card_enabled": "C",
+	# //// Neoffice — what a purchase earns and what a point is worth changes what every buyer pays.
+	"loyalty.save_loyalty_settings": "C",
 	# //// Neoffice — who may pay by what, at what surcharge and on which terms changes what every buyer pays: Nora prepares it, the click is the merchant's.
 	"payments.save_payment_method_rules": "C",
 	"returns.return_items": "C",
 	# X: Nora never does it and never names it: secrets, payment and shipping integrations, a plugin's commands, a webhook's secret.
+	# //// Neoffice — the whole code of a gift card, which pays for whoever holds it: read on screen, or on its sheet.
+	"gift_cards.get_gift_card_sheet": "X",
+	"gift_cards.read_gift_card_code": "X",
 	"payments.get_payment_integrations": "X",
 	"payments.save_payment_integration": "X",
 	"payments.test_payment_integration": "X",
