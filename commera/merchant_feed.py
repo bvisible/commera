@@ -16,6 +16,7 @@ from redis.exceptions import LockError
 from commera import merchant_feed_languages as languages  # //// Neoffice — a feed per language of the site
 from commera import merchant_feed_rules as rules  # //// Neoffice — the old shop's Google settings
 from commera import product_schema, shop  # //// Neoffice
+from commera.commera_loyalty.sales import get_card_items  # //// Neoffice — Google takes no gift card
 from commera.localization import get_localization, theme_content  # //// Neoffice — see get_cache_key
 from commera.localization.formatter import get_fraction_precision
 from commera.localization.market_prices import MarketPrices
@@ -80,8 +81,12 @@ class MerchantFeed:
 		self.warehouse = get_ecommerce_warehouse()
 		# //// Neoffice — what the old shop's Google Shopping tab keeps out, and what this build sent and left out
 		self.sends_second_hand = rules.sends_second_hand()
+		self.sends_weight = rules.sends_weight()
 		self.excluded_groups = rules.get_excluded_groups()
-		self.report = {"sent": 0, "left_out": {}}
+		# //// Neoffice — Google takes no gift card; the reasons of the page being read, see note_page
+		self.gift_cards = get_card_items()
+		self.report = new_report()
+		self.reasons = []
 
 	def get_xml(self) -> str:
 		"""The latest build, kept under one key per locale, so a rebuild replaces the build before it.
@@ -120,6 +125,18 @@ class MerchantFeed:
 
 	def count(self, reason: str, how_many: int = 1):
 		self.report["left_out"][reason] = self.report["left_out"].get(reason, 0) + how_many
+		self.reasons.append(reason)  # //// Neoffice — see note_page
+
+	# //// Neoffice — the merchant reads products, Google reads sizes
+	def note_page(self, product, sent: bool, complete: bool):
+		"""The product, once, on the merchant's page: sent, or left out for the reason of its first size."""
+		pages = self.report["pages"]
+		if sent:
+			pages["sent"] += 1
+			if not complete:
+				pages["to_complete"].append(product.name)
+		elif self.reasons:
+			pages["left_out"].setdefault(self.reasons[0], []).append(product.name)
 
 	def get_cache_key(self) -> str:
 		locale = get_localization()
@@ -138,10 +155,7 @@ class MerchantFeed:
 			return output.getvalue()
 
 	def iter_xml(self):
-		self.report = {
-			"sent": 0,
-			"left_out": {},
-		}  # //// Neoffice — what was sent and what was left out, and why
+		self.report = new_report()  # //// Neoffice — what was sent and what was left out, and why
 		# Serialize and release each item instead of retaining a tree for the whole catalogue.
 		yield f'<?xml version="1.0" encoding="UTF-8"?>\n<rss version="2.0" xmlns:g="{GOOGLE_NAMESPACE}"><channel>'
 		channel = ElementTree.Element("channel")
@@ -164,12 +178,19 @@ class MerchantFeed:
 
 	def iter_product_xml(self, batch: "ProductBatch", product):
 		# One bad product must not take the whole catalogue out of Google Shopping.
+		sent, complete, self.reasons = False, True, []  # //// Neoffice — see note_page
 		try:
 			for item in self.get_items(batch, product):
+				# //// Neoffice — see note_page: Google barely knows a product that has neither a barcode nor a brand
+				sent = True
+				complete = complete and any(
+					item.find(f"{{{GOOGLE_NAMESPACE}}}{tag}") is not None for tag in ("gtin", "brand")
+				)
 				yield ElementTree.tostring(item, encoding="unicode")
 		except Exception:
 			self.count("error")  # //// Neoffice — the report names it
 			frappe.logger("commera.merchant_feed").exception("Left %s out of the merchant feed", product.name)
+		self.note_page(product, sent, complete)  # //// Neoffice
 
 	def get_items(self, batch: "ProductBatch", product):
 		has_images = bool(batch.images.get(product.name))  # //// Neoffice — read once, see below
@@ -194,6 +215,8 @@ class MerchantFeed:
 	def get_left_out(self, batch: "ProductBatch", product, size: dict) -> str | None:
 		"""Why the old shop's settings keep this size out of the feed, or None."""
 		code = size["item_code"]
+		if {code, product.item_style} & self.gift_cards:  # //// Neoffice — Google takes no gift card
+			return "gift_card"
 		# //// Neoffice — the rule is in merchant_feed_rules: the products list says the same thing
 		return rules.why_left_out(
 			code,
@@ -259,7 +282,8 @@ class MerchantFeed:
 		add_google(item, "product_type", batch.get_product_type(product.configurator))
 		# //// Neoffice — what Google Merchant Center asks for: the category of its own list, and the weight to ship
 		add_google(item, "google_product_category", batch.categories.get(item_code))
-		add_google(item, "shipping_weight", rules.format_weight(*batch.weights.get(item_code, (0, None))))
+		if self.sends_weight:
+			add_google(item, "shipping_weight", rules.format_weight(*batch.weights.get(item_code, (0, None))))
 		return item
 
 	def add_prices(self, item: ElementTree.Element, variant: dict):
@@ -276,6 +300,13 @@ class MerchantFeed:
 		return f"{amount:.{self.precision}f} {self.prices.currency}"
 
 
+# //// Neoffice — the merchant's page counts products, where Google counts each size
+def new_report() -> dict:
+	"""`sent` and `left_out` count the sizes, as Google does; `pages` the products, and names those to look at."""
+	return {"sent": 0, "left_out": {}, "pages": {"sent": 0, "left_out": {}, "to_complete": []}}
+
+
+# //// Neoffice — a list of the merchant asks for its own rows: the feed's rules, without building the whole feed
 class ProductBatch:
 	"""The rows the feed reads for a batch of products, with one query per table."""
 

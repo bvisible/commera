@@ -33679,3 +33679,214 @@ msgstr "Le nom ou le numéro que Google lui donne. Vide : celui de la catégorie
 #, python-brace-format
 msgid "The page “{0}” has left the shop: its address now leads to “{1}”."
 msgstr "La page « {0} » a quitté la boutique : son adresse mène désormais à « {1} »."
+
+#: commera/api/admin/google_feed.py
+#, python-brace-format
+msgid "Google has no category with the number {0}."
+msgstr "Google n'a aucune catégorie portant le numéro {0}."
+
+#: dashboard/src/components/settings/NeoGoogleMerchantSettings.vue
+msgid "The shop's language"
+msgstr "La langue de la boutique"
+
+#: dashboard/src/components/settings/NeoGoogleMerchantSettings.vue
+msgid "Address copied"
+msgstr "Adresse copiée"
+
+#: dashboard/src/components/settings/NeoGoogleMerchantSettings.vue
+msgid "The address could not be copied. Select it and copy it by hand."
+msgstr "L'adresse n'a pas pu être copiée. Sélectionnez-la et copiez-la à la main."
+
+#: dashboard/src/components/settings/NeoGoogleMerchantSettings.vue
+msgid "Change the key?"
+msgstr "Changer la clé ?"
+
+#: dashboard/src/components/settings/NeoGoogleMerchantSettings.vue
+msgid "The address Google has now stops answering at once. Give it the new one in Google Merchant Center."
+msgstr "L'adresse que Google utilise s'arrête de répondre aussitôt. Donnez-lui la nouvelle dans Google Merchant Center."
+
+#: dashboard/src/components/settings/NeoGoogleMerchantSettings.vue
+msgid "Change the key"
+msgstr "Changer la clé"
+
+#: dashboard/src/components/settings/NeoGoogleMerchantSettings.vue
+msgid "New address ready"
+msgstr "Nouvelle adresse prête"
+
+#: dashboard/src/components/settings/NeoGoogleMerchantSettings.vue
+#, python-brace-format
+msgid "{0} products sent, {1} left out."
+msgstr "{0} produits envoyés, {1} écartés."
+
+#: dashboard/src/components/settings/NeoGoogleMerchantSettings.vue
+#, python-brace-format
+msgid "Last read on {0}."
+msgstr "Dernière lecture le {0}."
+
+#: dashboard/src/components/settings/NeoGoogleMerchantSettings.vue
+msgid "Google has not come yet."
+msgstr "Google n'est pas encore passé."
+
+#: dashboard/src/components/settings/NeoGoogleMerchantSettings.vue
+#, python-brace-format
+msgid "Pages not translated yet: {0}."
+msgstr "Pages pas encore traduites : {0}."
+
+#: dashboard/src/components/settings/NeoGoogleMerchantSettings.vue
+msgid "The shop's own words are not translated in this language."
+msgstr "Les textes propres à la boutique ne sont pas traduits dans cette langue."
+
+#: dashboard/src/components/settings/NeoGoogleMerchantSettings.vue
+#, python-brace-format
+msgid "See the {0}"
+msgstr "Voir les {0}"
+
+#: dashboard/src/components/settings/NeoGoogleMerchantSettings.vue
+msgid "Your products in Google Shopping. Google comes to read them at an address you give it."
+msgstr "Vos produits dans Google Shopping. Google vient les lire à une adresse que vous lui donnez."
+
+#: dashboard/src/components/settings/NeoGoogleMerchantSettings.vue
+msgid "The Google settings could not be read"
+msgstr "Les réglages Google n'ont pas pu être lus"
+
+#: dashboard/src/components/settings/NeoGoogleMerchantSettings.vue
+msgid "Your shop hides its prices from visitors: Google gets nothing while it does."
+msgstr "Votre boutique cache ses prix aux visiteurs : Google ne reçoit rien tant que cela dure."
+
+#: dashboard/src/components/settings/NeoGoogleMerchantSettings.vue
+msgid "Give the products to Google"
+msgstr "Donner les produits à Google"
+
+#: dashboard/src/components/settings/NeoGoogleMerchantSettings.vue
+msgid "Off: the address below no longer answers."
+msgstr "Éteint : l'adresse ci-dessous ne répond plus."
+
+#: dashboard/src/components/settings/NeoGoogleMerchantSettings.vue
+msgid "The address to give Google"
+msgstr "L'adresse à donner à Google"
+
+#: dashboard/src/components/settings/NeoGoogleMerchantSettings.vue
+msgid "To paste in Google Merchant Center. It holds a key: do not publish it."
+msgstr "À coller dans Google Merchant Center. Elle contient une clé : ne la publiez pas."
+
+#: dashboard/src/components/settings/NeoGoogleMerchantSettings.vue
+msgid "To paste in Google Merchant Center."
+msgstr "À coller dans Google Merchant Center."
+
+#: dashboard/src/components/settings/NeoGoogleMerchantSettings.vue
+msgid "Add a key"
+msgstr "Ajouter une clé"
+
+#: dashboard/src/components/settings/NeoGoogleMerchantSettings.vue
+msgid "Second-hand products too"
+msgstr "Les occasions aussi"
+
+#: dashboard/src/components/settings/NeoGoogleMerchantSettings.vue
+msgid "With their condition, as Google asks."
+msgstr "Avec leur état, comme Google le demande."
+
+#: dashboard/src/components/settings/NeoGoogleMerchantSettings.vue
+msgid "The weight"
+msgstr "Le poids"
+
+#: dashboard/src/components/settings/NeoGoogleMerchantSettings.vue
+msgid "Each product's own, so that Google works out the delivery."
+msgstr "Celui de chaque produit, pour que Google calcule la livraison."
+
+#: dashboard/src/components/settings/NeoGoogleMerchantSettings.vue
+msgid "What Google got"
+msgstr "Ce que Google a reçu"
+
+#: dashboard/src/components/settings/NeoGoogleMerchantSettings.vue
+msgid "Why they are left out"
+msgstr "Pourquoi ils sont écartés"
+
+#: dashboard/src/components/settings/NeoGoogleMerchantSettings.vue
+msgid "Sent, but to complete"
+msgstr "Envoyés, mais à compléter"
+
+#: dashboard/src/components/settings/NeoGoogleMerchantSettings.vue
+msgid "Without a barcode or a brand"
+msgstr "Sans code-barres ni marque"
+
+#: dashboard/src/components/settings/NeoGoogleMerchantSettings.vue
+msgid "Your categories at Google's"
+msgstr "Vos catégories chez Google"
+
+#: dashboard/src/components/settings/NeoGoogleMerchantSettings.vue
+msgid "Each product takes the one of its category. An exception is set on its page."
+msgstr "Chaque produit prend celle de sa catégorie. Une exception se règle sur sa fiche."
+
+#: dashboard/src/components/settings/NeoGoogleMerchantSettings.vue
+#, python-brace-format
+msgid "Category of {0} at Google"
+msgstr "Catégorie de {0} chez Google"
+
+#: dashboard/src/components/settings/NeoGoogleMerchantSettings.vue
+msgctxt "Products given to Google"
+msgid "Sent"
+msgstr "Envoyé"
+
+#: dashboard/src/components/settings/NeoGoogleMerchantSettings.vue
+#, python-brace-format
+msgid "Send the products of {0}"
+msgstr "Envoyer les produits de {0}"
+
+#: dashboard/src/components/settings/NeoGoogleMerchantSettings.vue
+msgid "Never at Google"
+msgstr "Jamais dans Google"
+
+#: dashboard/src/components/settings/NeoGoogleMerchantSettings.vue
+#, python-brace-format
+msgid "The first {0} of {1}."
+msgstr "Les {0} premiers sur {1}."
+
+#: dashboard/src/components/settings/NeoGoogleMerchantSettings.vue
+msgid "Open a product to complete it: Google reads the change at its next visit."
+msgstr "Ouvrez un produit pour le compléter : Google lit le changement à sa prochaine visite."
+
+#: dashboard/src/components/settings/NeoGoogleMerchantLine.vue
+#, python-brace-format
+msgid "{0} sent · {1} left out"
+msgstr "{0} envoyés · {1} écartés"
+
+#: dashboard/src/components/settings/NeoGoogleMerchantLine.vue
+msgid "Your products in Google Shopping."
+msgstr "Vos produits dans Google Shopping."
+
+#: dashboard/src/components/settings/NeoGoogleCategorySelect.vue
+msgid "Search a category of Google"
+msgstr "Rechercher une catégorie Google"
+
+#: dashboard/src/data/googleMerchant.js
+msgid "Without a photo"
+msgstr "Sans photo"
+
+#: dashboard/src/data/googleMerchant.js
+msgid "Without a price"
+msgstr "Sans prix"
+
+#: dashboard/src/data/googleMerchant.js
+msgid "Left out by you"
+msgstr "Écartés par vous"
+
+#: dashboard/src/data/googleMerchant.js
+msgid "Second-hand, which you do not send"
+msgstr "Occasions, que vous n'envoyez pas"
+
+#: dashboard/src/data/googleMerchant.js
+msgid "Gift cards, which Google does not take"
+msgstr "Cartes cadeau, que Google n'accepte pas"
+
+#: dashboard/src/data/googleMerchant.js
+msgid "Not translated yet"
+msgstr "Pas encore traduit"
+
+#: dashboard/src/data/googleMerchant.js
+msgid "Could not be read"
+msgstr "Impossible à lire"
+
+#: dashboard/src/components/settings/NeoGoogleMerchantSettings.vue
+msgctxt "Products given to Google"
+msgid "Left out"
+msgstr "Écarté"

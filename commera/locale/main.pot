@@ -38327,3 +38327,214 @@ msgstr ""
 #, python-brace-format
 msgid "The page “{0}” has left the shop: its address now leads to “{1}”."
 msgstr ""
+
+#: commera/api/admin/google_feed.py
+#, python-brace-format
+msgid "Google has no category with the number {0}."
+msgstr ""
+
+#: dashboard/src/components/settings/NeoGoogleMerchantSettings.vue
+msgid "The shop's language"
+msgstr ""
+
+#: dashboard/src/components/settings/NeoGoogleMerchantSettings.vue
+msgid "Address copied"
+msgstr ""
+
+#: dashboard/src/components/settings/NeoGoogleMerchantSettings.vue
+msgid "The address could not be copied. Select it and copy it by hand."
+msgstr ""
+
+#: dashboard/src/components/settings/NeoGoogleMerchantSettings.vue
+msgid "Change the key?"
+msgstr ""
+
+#: dashboard/src/components/settings/NeoGoogleMerchantSettings.vue
+msgid "The address Google has now stops answering at once. Give it the new one in Google Merchant Center."
+msgstr ""
+
+#: dashboard/src/components/settings/NeoGoogleMerchantSettings.vue
+msgid "Change the key"
+msgstr ""
+
+#: dashboard/src/components/settings/NeoGoogleMerchantSettings.vue
+msgid "New address ready"
+msgstr ""
+
+#: dashboard/src/components/settings/NeoGoogleMerchantSettings.vue
+#, python-brace-format
+msgid "{0} products sent, {1} left out."
+msgstr ""
+
+#: dashboard/src/components/settings/NeoGoogleMerchantSettings.vue
+#, python-brace-format
+msgid "Last read on {0}."
+msgstr ""
+
+#: dashboard/src/components/settings/NeoGoogleMerchantSettings.vue
+msgid "Google has not come yet."
+msgstr ""
+
+#: dashboard/src/components/settings/NeoGoogleMerchantSettings.vue
+#, python-brace-format
+msgid "Pages not translated yet: {0}."
+msgstr ""
+
+#: dashboard/src/components/settings/NeoGoogleMerchantSettings.vue
+msgid "The shop's own words are not translated in this language."
+msgstr ""
+
+#: dashboard/src/components/settings/NeoGoogleMerchantSettings.vue
+#, python-brace-format
+msgid "See the {0}"
+msgstr ""
+
+#: dashboard/src/components/settings/NeoGoogleMerchantSettings.vue
+msgid "Your products in Google Shopping. Google comes to read them at an address you give it."
+msgstr ""
+
+#: dashboard/src/components/settings/NeoGoogleMerchantSettings.vue
+msgid "The Google settings could not be read"
+msgstr ""
+
+#: dashboard/src/components/settings/NeoGoogleMerchantSettings.vue
+msgid "Your shop hides its prices from visitors: Google gets nothing while it does."
+msgstr ""
+
+#: dashboard/src/components/settings/NeoGoogleMerchantSettings.vue
+msgid "Give the products to Google"
+msgstr ""
+
+#: dashboard/src/components/settings/NeoGoogleMerchantSettings.vue
+msgid "Off: the address below no longer answers."
+msgstr ""
+
+#: dashboard/src/components/settings/NeoGoogleMerchantSettings.vue
+msgid "The address to give Google"
+msgstr ""
+
+#: dashboard/src/components/settings/NeoGoogleMerchantSettings.vue
+msgid "To paste in Google Merchant Center. It holds a key: do not publish it."
+msgstr ""
+
+#: dashboard/src/components/settings/NeoGoogleMerchantSettings.vue
+msgid "To paste in Google Merchant Center."
+msgstr ""
+
+#: dashboard/src/components/settings/NeoGoogleMerchantSettings.vue
+msgid "Add a key"
+msgstr ""
+
+#: dashboard/src/components/settings/NeoGoogleMerchantSettings.vue
+msgid "Second-hand products too"
+msgstr ""
+
+#: dashboard/src/components/settings/NeoGoogleMerchantSettings.vue
+msgid "With their condition, as Google asks."
+msgstr ""
+
+#: dashboard/src/components/settings/NeoGoogleMerchantSettings.vue
+msgid "The weight"
+msgstr ""
+
+#: dashboard/src/components/settings/NeoGoogleMerchantSettings.vue
+msgid "Each product's own, so that Google works out the delivery."
+msgstr ""
+
+#: dashboard/src/components/settings/NeoGoogleMerchantSettings.vue
+msgid "What Google got"
+msgstr ""
+
+#: dashboard/src/components/settings/NeoGoogleMerchantSettings.vue
+msgid "Why they are left out"
+msgstr ""
+
+#: dashboard/src/components/settings/NeoGoogleMerchantSettings.vue
+msgid "Sent, but to complete"
+msgstr ""
+
+#: dashboard/src/components/settings/NeoGoogleMerchantSettings.vue
+msgid "Without a barcode or a brand"
+msgstr ""
+
+#: dashboard/src/components/settings/NeoGoogleMerchantSettings.vue
+msgid "Your categories at Google's"
+msgstr ""
+
+#: dashboard/src/components/settings/NeoGoogleMerchantSettings.vue
+msgid "Each product takes the one of its category. An exception is set on its page."
+msgstr ""
+
+#: dashboard/src/components/settings/NeoGoogleMerchantSettings.vue
+#, python-brace-format
+msgid "Category of {0} at Google"
+msgstr ""
+
+#: dashboard/src/components/settings/NeoGoogleMerchantSettings.vue
+msgctxt "Products given to Google"
+msgid "Sent"
+msgstr ""
+
+#: dashboard/src/components/settings/NeoGoogleMerchantSettings.vue
+#, python-brace-format
+msgid "Send the products of {0}"
+msgstr ""
+
+#: dashboard/src/components/settings/NeoGoogleMerchantSettings.vue
+msgid "Never at Google"
+msgstr ""
+
+#: dashboard/src/components/settings/NeoGoogleMerchantSettings.vue
+#, python-brace-format
+msgid "The first {0} of {1}."
+msgstr ""
+
+#: dashboard/src/components/settings/NeoGoogleMerchantSettings.vue
+msgid "Open a product to complete it: Google reads the change at its next visit."
+msgstr ""
+
+#: dashboard/src/components/settings/NeoGoogleMerchantLine.vue
+#, python-brace-format
+msgid "{0} sent · {1} left out"
+msgstr ""
+
+#: dashboard/src/components/settings/NeoGoogleMerchantLine.vue
+msgid "Your products in Google Shopping."
+msgstr ""
+
+#: dashboard/src/components/settings/NeoGoogleCategorySelect.vue
+msgid "Search a category of Google"
+msgstr ""
+
+#: dashboard/src/data/googleMerchant.js
+msgid "Without a photo"
+msgstr ""
+
+#: dashboard/src/data/googleMerchant.js
+msgid "Without a price"
+msgstr ""
+
+#: dashboard/src/data/googleMerchant.js
+msgid "Left out by you"
+msgstr ""
+
+#: dashboard/src/data/googleMerchant.js
+msgid "Second-hand, which you do not send"
+msgstr ""
+
+#: dashboard/src/data/googleMerchant.js
+msgid "Gift cards, which Google does not take"
+msgstr ""
+
+#: dashboard/src/data/googleMerchant.js
+msgid "Not translated yet"
+msgstr ""
+
+#: dashboard/src/data/googleMerchant.js
+msgid "Could not be read"
+msgstr ""
+
+#: dashboard/src/components/settings/NeoGoogleMerchantSettings.vue
+msgctxt "Products given to Google"
+msgid "Left out"
+msgstr ""

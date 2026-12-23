@@ -15,3 +15,4 @@ def get_context(context):
 	if not merchant_feed_rules.is_served(frappe.form_dict.get("token")):
 		raise frappe.DoesNotExistError
 	context.content = MerchantFeed().get_xml()
+	merchant_feed_rules.note_reading(frappe.get_request_header("User-Agent"))  # //// Neoffice

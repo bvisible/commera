@@ -99,6 +99,11 @@ export const integrationLogos = {
     background: '#FFFFFF',
     svg: `${lockupGlyph(GA4_ARTWORK, GA4_VIEW[0], GA4_VIEW[1], 22, 14)}${lockupWordmark('Analytics', '#3C4043', 40, 13)}`,
   },
+  // //// Neoffice — Google Merchant Center: its bag in Google's blue, and the word that tells it from Analytics
+  google_merchant: {
+    background: '#FFFFFF',
+    svg: `${lockupGlyph('<path fill="#4285f4" d="M4 8h16l1.4 12.2A1.6 1.6 0 0 1 19.8 22H4.2a1.6 1.6 0 0 1-1.6-1.8z"/><path fill="none" stroke="#1967d2" stroke-width="2" stroke-linecap="round" d="M8 10.5V6a4 4 0 0 1 8 0v4.5"/>', 24, 24, 20, 14)}${lockupWordmark('Merchant', '#3C4043', 40, 13)}`,
+  },
   meta: {
     background: '#FFFFFF',
     // Centred by hand: "Meta" is the shortest wordmark in the registry, so the lockup left at

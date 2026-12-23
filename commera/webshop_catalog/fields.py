@@ -471,6 +471,20 @@ FIELDS = {
 				"default": "1",
 				"insert_after": "custom_google_feed_token",
 			},
+			{
+				"fieldname": "custom_google_feed_weight",
+				"fieldtype": "Check",
+				"label": "Send Weights",
+				"default": "1",
+				"insert_after": "custom_google_feed_second_hand",
+			},
+			{
+				"fieldname": "custom_google_feed_last_read",
+				"fieldtype": "Datetime",
+				"label": "Last Read by Google",
+				"read_only": 1,
+				"insert_after": "custom_google_feed_weight",
+			},
 		],
 		"Item": [
 			{

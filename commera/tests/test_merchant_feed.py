@@ -35,7 +35,9 @@ class TestMerchantFeed(CardPriceTestCase):
 		super().setUp()
 		# //// Neoffice — the feed's own tests read it switched on, with no token: test_merchant_feed_rules.py proves the settings
 		feed_on = patch.object(
-			merchant_feed_rules, "get_settings", return_value={"on": True, "token": "", "second_hand": True}
+			merchant_feed_rules,
+			"get_settings",
+			return_value={"on": True, "token": "", "second_hand": True, "weight": True},
 		)
 		feed_on.start()
 		self.addCleanup(feed_on.stop)

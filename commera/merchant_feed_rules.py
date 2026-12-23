@@ -5,7 +5,16 @@ Commera Settings, the items kept out on the Item, the groups kept out and their 
 import hmac
 
 import frappe
-from frappe.utils import cint, create_batch, cstr, flt, get_url
+from frappe.utils import (
+	cint,
+	create_batch,
+	cstr,
+	flt,
+	get_datetime,
+	get_url,
+	now_datetime,
+	time_diff_in_seconds,
+)
 from frappe.utils.password import get_decrypted_password, remove_encrypted_password, set_encrypted_password
 
 from commera.utils import IN_CLAUSE_CHUNK_SIZE
@@ -14,6 +23,10 @@ SETTINGS = "Commera Settings"
 ON = "custom_google_feed_on"
 TOKEN = "custom_google_feed_token"
 SECOND_HAND = "custom_google_feed_second_hand"
+WEIGHT = "custom_google_feed_weight"
+LAST_READ = "custom_google_feed_last_read"
+# Google reads a feed once a day or less: a visit is written down at most this often.
+LAST_READ_EVERY_SECONDS = 10 * 60
 # An item kept out is ticked on the Item itself: the webshop's table of items goes with the webshop.
 ITEM_EXCLUDED = "custom_exclude_from_google_shopping"
 ITEM_CATEGORY = "custom_google_product_category"
@@ -25,22 +38,25 @@ WEIGHT_UNITS = {"kg": "kg", "g": "g", "gram": "g", "kilogram": "kg", "lb": "lb",
 
 
 def get_settings() -> dict:
-	"""The three settings of the feed. A shop that never set them has its feed off, and sends second-hand units."""
+	"""The settings of the feed. A shop that never set them has its feed off, and sends second-hand units and weights."""
 	values = frappe.db.get_singles_dict(SETTINGS)
-	second_hand = values.get(SECOND_HAND)
+	second_hand, weight = values.get(SECOND_HAND), values.get(WEIGHT)
 	return {
 		"on": bool(cint(values.get(ON))),
 		# The field holds only stars: the token itself is read, and written, as a password.
 		"token": get_token() if values.get(TOKEN) else "",
 		"second_hand": True if second_hand is None else bool(cint(second_hand)),
+		"weight": True if weight is None else bool(cint(weight)),
 	}
 
 
 def write_default_choice() -> None:
-	"""Write "second-hand units are sent" where nobody chose: an unwritten tick of Commera Settings becomes a no the next
-	time any of its fields is saved."""
-	if frappe.db.get_singles_dict(SETTINGS).get(SECOND_HAND) is None:
-		frappe.db.set_single_value(SETTINGS, SECOND_HAND, 1)
+	"""Write "second-hand units and weights are sent" where nobody chose: an unwritten tick of Commera Settings becomes a no
+	the next time any of its fields is saved."""
+	values = frappe.db.get_singles_dict(SETTINGS)
+	for fieldname in (SECOND_HAND, WEIGHT):
+		if values.get(fieldname) is None:
+			frappe.db.set_single_value(SETTINGS, fieldname, 1)
 
 
 def get_token() -> str:
@@ -55,6 +71,38 @@ def store_token(token: str):
 	else:
 		remove_encrypted_password(SETTINGS, SETTINGS, TOKEN)
 		frappe.db.set_single_value(SETTINGS, TOKEN, "")
+
+
+def change_token() -> str:
+	"""A new key: the address Google was given stops answering, and the new one is to be given to it."""
+	token = frappe.generate_hash(length=32)
+	store_token(token)
+	return token
+
+
+def switch(on: bool):
+	"""Turn the feed on or off. Turned on for the first time it gets a key, so its address cannot be guessed; a feed Google
+	has read without a key keeps its address."""
+	if on and not get_token() and not get_last_read():
+		change_token()
+	frappe.db.set_single_value(SETTINGS, ON, int(on))
+
+
+def get_last_read() -> str | None:
+	"""When Google last read the feed, or None."""
+	return frappe.db.get_singles_dict(SETTINGS).get(LAST_READ) or None
+
+
+def note_reading(user_agent: str | None):
+	"""Google came for the feed (its robots name themselves): the merchant's page says when."""
+	if "google" not in cstr(user_agent).lower() or not has_field(SETTINGS, LAST_READ):
+		return
+	last, now = get_last_read(), now_datetime()
+	if last and time_diff_in_seconds(now, get_datetime(last)) < LAST_READ_EVERY_SECONDS:
+		return
+	frappe.db.set_single_value(SETTINGS, LAST_READ, now, update_modified=False)
+	# A page read by GET is rolled back otherwise.
+	frappe.local.flags.commit = True
 
 
 def is_served(token) -> bool:
@@ -72,6 +120,10 @@ def is_open() -> bool:
 
 def sends_second_hand() -> bool:
 	return get_settings()["second_hand"]
+
+
+def sends_weight() -> bool:
+	return get_settings()["weight"]
 
 
 def get_address(language: str | None = None) -> str:
@@ -181,4 +233,5 @@ def get_cache_part() -> list:
 		sorted(get_excluded_groups()),
 		sorted(map(list, categories)),
 		sorted(map(list, own)),
+		sends_weight(),
 	]

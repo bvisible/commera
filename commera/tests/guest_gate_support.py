@@ -22,7 +22,7 @@ STAFF = "gate-staff@example.com"
 VISITOR = "Guest"
 IDENTITIES = (VISITOR, CUSTOMER, STAFF)
 # The feed as a merchant who turned it on, with no token, has it (merchant_feed_rules.get_settings).
-OPEN_FEED = {"on": True, "token": "", "second_hand": True}
+OPEN_FEED = {"on": True, "token": "", "second_hand": True, "weight": True}
 PRODUCT = "Style Attribute Variant"
 # Who the merchant shows prices to (guest_gates.PRICES_OPTIONS).
 EVERYONE, SIGNED_IN, NOBODY = (

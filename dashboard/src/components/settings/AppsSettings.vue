@@ -1,5 +1,5 @@
 <script setup>
-import { computed, watch } from 'vue'
+import { computed, ref, watch } from 'vue' // //// Neoffice — `ref`
 import { SettingsBody } from 'frappe-ui'
 import SettingsPanelHeader from './SettingsPanelHeader.vue'
 import EmptyState from '../EmptyState.vue'
@@ -8,10 +8,20 @@ import SettingsSkeleton from './SettingsSkeleton.vue'
 import { useAdminAction, useAdminRead } from '../../data/api'
 import { useSettingsAutosave } from '../../data/useSettingsAutosave'
 import { __ } from '../../data/translation'
+//// Neoffice — Google Merchant: its line here, and its own page in the same window
+import { onSettingsClose } from '../../ia/settings'
+import NeoGoogleMerchantLine from './NeoGoogleMerchantLine.vue'
+import NeoGoogleMerchantSettings from './NeoGoogleMerchantSettings.vue'
+////
 
 const props = defineProps({
   active: { type: Boolean, default: false },
 })
+
+//// Neoffice — see the imports
+const isMerchantOpen = ref(false)
+onSettingsClose(() => (isMerchantOpen.value = false))
+////
 
 const PLAIN_FIELDS = [
   'enable_first_party',
@@ -121,12 +131,17 @@ async function commitField(fieldname, value, label) {
 </script>
 
 <template>
+  <!-- //// Neoffice — the page of Google Merchant, in place of the tab until « Back » -->
+  <NeoGoogleMerchantSettings v-if="isMerchantOpen" @back="isMerchantOpen = false" />
+
   <SettingsPanelHeader
+    v-if="!isMerchantOpen"
     :title="__('Analytics & pixels')"
     :description="__('The analytics and marketing services this store reports to.')"
   />
 
-  <SettingsBody v-scroll-fade>
+  <!-- //// Neoffice — hidden while the page of Google Merchant is open -->
+  <SettingsBody v-if="!isMerchantOpen" v-scroll-fade>
     <!-- The refusal itself is already toasted by useAdminRead. This says why the panel is
          empty, so an empty screen never reads as "nothing is connected". -->
     <EmptyState
@@ -141,6 +156,8 @@ async function commitField(fieldname, value, label) {
 
     <div v-else class="divide-y divide-outline-gray-1">
       <SettingsFieldRows :groups="groups" :values="values" @update="set" @commit="commitField" />
+      <!-- //// Neoffice -->
+      <NeoGoogleMerchantLine :active="active" @configure="isMerchantOpen = true" />
     </div>
   </SettingsBody>
 </template>

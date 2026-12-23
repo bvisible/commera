@@ -62,7 +62,7 @@ class FeedRulesCase(CardPriceTestCase):
 		group = frappe.get_doc(
 			{
 				"doctype": "Item Group",
-				"item_group_name": f"ZZ R2 {label}",
+				"item_group_name": f"ZZ R2 {label} {frappe.generate_hash(length=6)}",
 				"parent_item_group": parent,
 				"is_group": 1,
 				**values,
@@ -321,12 +321,16 @@ class TestTheSettingsLiveInCommera(FeedRulesCase):
 	def test_a_shop_that_never_made_them_has_the_feed_off_and_sends_second_hand_units(self):
 		self.use_settings(None)
 
-		self.assertEqual(rules.get_settings(), {"on": False, "token": "", "second_hand": True})
+		self.assertEqual(
+			rules.get_settings(), {"on": False, "token": "", "second_hand": True, "weight": True}
+		)
 
 	def test_the_choices_are_read_from_commera_settings(self):
 		self.use_settings(settings(token=TOKEN, second_hand=False))
 
-		self.assertEqual(rules.get_settings(), {"on": True, "token": TOKEN, "second_hand": False})
+		self.assertEqual(
+			rules.get_settings(), {"on": True, "token": TOKEN, "second_hand": False, "weight": True}
+		)
 		self.assertTrue(rules.get_address().endswith(f"{FEED_PATH}?token={TOKEN}"))
 
 	def test_the_token_is_a_password_the_field_holds_only_stars(self):

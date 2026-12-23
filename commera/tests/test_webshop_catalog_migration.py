@@ -453,7 +453,8 @@ class TestTheGoogleFeed(MigrationCase):
 		report = self.run_migration("settings")
 
 		self.assertEqual(
-			merchant_feed_rules.get_settings(), {"on": True, "token": self.TOKEN, "second_hand": False}
+			merchant_feed_rules.get_settings(),
+			{"on": True, "token": self.TOKEN, "second_hand": False, "weight": True},
 		)
 		self.assertTrue(merchant_feed_rules.get_address().endswith(f"?token={self.TOKEN}"))
 		self.assertNotIn(self.TOKEN, frappe.as_json(report))
@@ -499,7 +500,8 @@ class TestTheGoogleFeed(MigrationCase):
 		self.run_migration("settings")
 
 		self.assertEqual(
-			merchant_feed_rules.get_settings(), {"on": False, "token": self.TOKEN, "second_hand": True}
+			merchant_feed_rules.get_settings(),
+			{"on": False, "token": self.TOKEN, "second_hand": True, "weight": True},
 		)
 
 	def test_a_shop_that_never_had_a_feed_starts_with_none(self):
@@ -507,7 +509,10 @@ class TestTheGoogleFeed(MigrationCase):
 
 		self.run_migration("settings")
 
-		self.assertEqual(merchant_feed_rules.get_settings(), {"on": False, "token": "", "second_hand": True})
+		self.assertEqual(
+			merchant_feed_rules.get_settings(),
+			{"on": False, "token": "", "second_hand": True, "weight": True},
+		)
 		self.assertFalse(merchant_feed_rules.is_open())
 
 	def test_what_commera_already_holds_is_never_changed(self):
@@ -518,7 +523,8 @@ class TestTheGoogleFeed(MigrationCase):
 		self.run_migration("settings")
 
 		self.assertEqual(
-			merchant_feed_rules.get_settings(), {"on": True, "token": "held-by-commera", "second_hand": False}
+			merchant_feed_rules.get_settings(),
+			{"on": True, "token": "held-by-commera", "second_hand": False, "weight": True},
 		)
 
 	def test_the_old_shops_no_to_second_hand_units_beats_the_default_and_is_copied_once(self):
@@ -542,7 +548,10 @@ class TestTheGoogleFeed(MigrationCase):
 
 		migration.rollback(["settings"])
 
-		self.assertEqual(merchant_feed_rules.get_settings(), {"on": False, "token": "", "second_hand": True})
+		self.assertEqual(
+			merchant_feed_rules.get_settings(),
+			{"on": False, "token": "", "second_hand": True, "weight": True},
+		)
 
 	def test_a_shop_already_switched_over_keeps_its_feed_by_a_patch(self):
 		old_addresses.remember(old_addresses.OLD_LISTING, "/products")
@@ -552,7 +561,8 @@ class TestTheGoogleFeed(MigrationCase):
 		copy_the_google_feed_of_the_webshop.execute()
 
 		self.assertEqual(
-			merchant_feed_rules.get_settings(), {"on": True, "token": self.TOKEN, "second_hand": True}
+			merchant_feed_rules.get_settings(),
+			{"on": True, "token": self.TOKEN, "second_hand": True, "weight": True},
 		)
 		self.assertEqual(frappe.db.get_value("Item", self.plain, merchant_feed_rules.ITEM_EXCLUDED), 1)
 

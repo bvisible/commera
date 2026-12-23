@@ -144,7 +144,8 @@ export const SETTINGS_TABS = [
     group: 'connections',
     label: __('Analytics & pixels'),
     icon: 'lucide-chart-line',
-    keywords: ['ga4', 'google analytics', 'pixel', 'tracking', 'meta', 'apps', 'integrations'],
+    //// Neoffice — the tab opens Google Merchant too: its words find it
+    keywords: ['ga4', 'google analytics', 'pixel', 'tracking', 'meta', 'apps', 'integrations', 'google merchant', 'google shopping', 'product feed'],
   },
   {
     value: 'plugins',
