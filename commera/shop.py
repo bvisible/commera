@@ -75,6 +75,35 @@ def refuse_free_signup() -> None:
 		frappe.throw(_("This shop is reserved for approved business accounts."), frappe.PermissionError)
 
 
+def admits(user: str) -> bool:
+	"""Whether the sign-in of this request's shop lets the account in: the theme's own rule, the one place that says it."""
+	try:
+		from neoffice_theme.website_profiles import check_website_profile_login
+	except ImportError:
+		return True
+	try:
+		check_website_profile_login(frappe._dict(user=user))
+	except frappe.AuthenticationError:
+		frappe.clear_last_message()
+		return False
+	return True
+
+
+def close_refused_session() -> None:
+	"""before_request: an account a shop for businesses would not sign in keeps no session there. The theme asks at the
+	sign-in alone: an account whose approval was taken back, or signed in before the shop was reserved, went on reading
+	the catalogue and its prices. It becomes a visitor, who finds the wall and the request of an account."""
+	user = frappe.session.user
+	if user == "Guest" or not is_business_only() or admits(user):
+		return
+	form = frappe.local.form_dict
+	frappe.local.login_manager.logout()
+	# A page is read by a GET, which frappe rolls back: the session would be there again at the next one.
+	frappe.db.commit()  # nosemgrep: frappe-manual-commit
+	frappe.set_user("Guest")
+	frappe.local.form_dict = form  # set_user empties it, and the call still needs what it was sent
+
+
 def get_own_rule(fieldname: str):
 	"""A choice of this request's shop kept in a field of ours, which the theme's map of the profiles does not carry."""
 	profile = get_profile()

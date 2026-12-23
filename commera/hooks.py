@@ -36,6 +36,8 @@ before_request = [
 	"commera.old_addresses.serve_the_old_feeds",
 	# //// Neoffice — the website's own search lists the categories of a shop closed to visitors (storefront_access.py)
 	"commera.storefront_access.install_site_search_guard",
+	# //// Neoffice — an account a shop for businesses would not sign in reads it as a visitor, whatever session it kept
+	"commera.shop.close_refused_session",
 	"commera.localization.routing.localize_request",
 	# //// Neoffice — a link with ?sp= or ?coupon= keeps its code for the cart and the checkout (referral_links.py)
 	"commera.referral_links.remember_link_codes",
@@ -1014,6 +1016,8 @@ update_website_context = [
 	"commera.onboarding.redirect_from_desk_before_setup",
 	# //// Neoffice — the portal's pages draw the shop account's menu (account_menu.py)
 	"commera.account_menu.update_website_context",
+	# //// Neoffice — the site's own sign-in page leads a professional to the shop's form (b2b/account_request.py)
+	"commera.b2b.account_request.name_the_page",
 ]
 
 # GDPR erasure: the event log stores the signed-in email as plain Data, so core is told which column to redact.

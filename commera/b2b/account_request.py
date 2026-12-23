@@ -10,6 +10,7 @@ from frappe.utils import cstr, validate_email_address
 
 from commera import guest_forms, storefront_access
 from commera.b2b import visitor_request
+from commera.localization import url as localized_url
 
 # What the form marks with a star, and the longest message it takes.
 REQUIRED = (
@@ -24,6 +25,13 @@ REQUIRED = (
 	"country",
 )
 MESSAGE_MAX = 2000
+
+
+def name_the_page(context) -> None:
+	"""update_website_context: the theme names its older form on the site's sign-in page. Where this shop opens its own,
+	both doors lead to the same one."""
+	if context.get("b2b_account_request_url") and storefront_access.takes_account_requests():
+		context.b2b_account_request_url = localized_url(f"/{storefront_access.ACCOUNT_REQUEST_PATH}")
 
 
 def send_request(fields: dict, *, token="", elapsed="", captcha="") -> None:

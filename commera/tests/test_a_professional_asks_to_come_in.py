@@ -10,7 +10,7 @@ from unittest.mock import Mock, patch
 
 import frappe
 
-from commera import guest_forms, guest_gates
+from commera import guest_forms, guest_gates, hooks, shop
 from commera.api.storefront import business_account
 from commera.b2b import account_request, visitor_request
 from commera.sdk import shop as sdk_shop
@@ -331,3 +331,86 @@ class TestARequestGivesNoAccess(ProfessionalCase):
 			filing.assert_called_once()
 		self.assertEqual(self.ask(PAGE), 200)
 		self.assertEqual(self.ask("/products"), 403)
+
+
+class TestASessionOpenBeforeTheRefusal(ProfessionalCase):
+	"""The theme asks who may sign in at the sign-in alone. An account whose approval was taken back, or signed in before
+	the shop was reserved, has no session here either: it is the visitor who reads this one page."""
+
+	def ask_the_door(self, admitted: bool, user: str = CUSTOMER):
+		"""One request of `user`. Gives (sign-in rule, closed session) to read what reached each."""
+
+		def rule(login_manager):
+			if not admitted:
+				frappe.throw("Reserved", frappe.AuthenticationError)
+
+		asked = Mock(side_effect=rule)
+		module = types.ModuleType("neoffice_theme.website_profiles")
+		module.check_website_profile_login = asked
+		package = sys.modules.get("neoffice_theme") or types.ModuleType("neoffice_theme")
+		manager = Mock()
+		self.as_user(user)
+		with (
+			patch.dict(sys.modules, {"neoffice_theme": package, module.__name__: module}),
+			patch.object(frappe.local, "login_manager", manager, create=True),
+			patch.object(frappe.local, "form_dict", frappe._dict(category="boots")),
+			patch.object(frappe.db, "commit"),
+		):
+			shop.close_refused_session()
+			self.assertEqual(frappe.form_dict.category, "boots")
+		return asked, manager.logout
+
+	def test_an_account_the_shop_does_not_admit_becomes_a_visitor(self):
+		self.close()
+		said = len(frappe.local.message_log)
+		asked, closed = self.ask_the_door(admitted=False)
+		self.assertEqual(asked.call_args.args[0].user, CUSTOMER)
+		closed.assert_called_once()
+		self.assertEqual(frappe.session.user, VISITOR)
+		self.assertEqual(len(frappe.local.message_log), said)
+		self.assertEqual(guest_gates.get_closure(), "login")
+
+	def test_an_account_it_admits_keeps_its_session(self):
+		self.close()
+		_asked, closed = self.ask_the_door(admitted=True)
+		closed.assert_not_called()
+		self.assertEqual(frappe.session.user, CUSTOMER)
+		self.assertIsNone(guest_gates.get_closure())
+
+	def test_nobody_is_asked_for_in_a_shop_open_to_every_customer_nor_for_a_visitor(self):
+		self.close()
+		self.ask_the_door(admitted=False, user=VISITOR)[0].assert_not_called()
+		self.close(business=0)
+		asked, closed = self.ask_the_door(admitted=False)
+		asked.assert_not_called()
+		closed.assert_not_called()
+
+	def test_every_request_passes_there_before_a_page_or_a_method_reads_who_asks(self):
+		steps = hooks.before_request
+		self.assertLess(
+			steps.index("commera.shop.close_refused_session"),
+			steps.index("commera.localization.routing.localize_request"),
+		)
+
+
+class TestTheSitesOwnSignIn(ProfessionalCase):
+	"""/login, the site's own page, names the theme's older form: the shop's leads to the page this shop opens."""
+
+	OLD_FORM = "/business-account"
+
+	def leads_to(self, **context):
+		context = frappe._dict(context)
+		self.as_user(VISITOR)
+		account_request.name_the_page(context)
+		return context.get("b2b_account_request_url")
+
+	def test_it_leads_to_the_page_of_the_shop(self):
+		self.close()
+		self.assertEqual(self.leads_to(b2b_account_request_url=self.OLD_FORM), PAGE)
+		self.assertIn("commera.b2b.account_request.name_the_page", hooks.update_website_context)
+
+	def test_a_page_that_names_none_gets_none_and_a_closed_shop_keeps_the_sites(self):
+		self.close()
+		self.assertIsNone(self.leads_to())
+		set_gate(custom_maintenance=1)
+		self.assertEqual(self.leads_to(b2b_account_request_url=self.OLD_FORM), self.OLD_FORM)
