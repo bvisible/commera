@@ -77,9 +77,9 @@ def hold_order(order_id: str):
 
 
 @contextmanager
-def order_money_lock(order_id: str):
+def order_money_lock(order_id: str, wait: float = 0):
 	"""The same hold for a gesture that asks a provider, whose call commits midway: released only at the end."""
-	taken = acquire_order(order_id)
+	taken = acquire_order(order_id, wait=wait)
 	try:
 		yield
 	except BaseException:

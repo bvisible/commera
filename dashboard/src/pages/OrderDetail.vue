@@ -20,6 +20,7 @@ import TrackingDialog from '../components/order/TrackingDialog.vue'
 import HoldDialog from '../components/order/HoldDialog.vue'
 import DeliverDialog from '../components/order/DeliverDialog.vue'
 import LabelDialog from '../components/order/LabelDialog.vue'
+import ShippingLabelDrawer from '../components/order/ShippingLabelDrawer.vue' //// Neoffice
 import PaymentDialog from '../components/order/PaymentDialog.vue'
 import {
   deriveOrderFulfilmentStatus,
@@ -32,6 +33,7 @@ import {
 } from '../components/order/fulfilmentView'
 import { useAdminAction, useAdminRead, useMethodRead, trySubmit } from '../data/api'
 import { erpnextLink, printUrl } from '../data/erpnext'
+import { askConfirm } from '../utils/confirmDialog' //// Neoffice
 import { errorMessage } from '../data/errors'
 import { moneyIn, shortDate } from '../data/format'
 import { emailCustomer } from '../data/recordEmail'
@@ -209,6 +211,7 @@ const trackingOpen = dialogOpen('tracking')
 const holdOpen = dialogOpen('hold')
 const deliverOpen = dialogOpen('deliver')
 const labelOpen = dialogOpen('label')
+const postLabelOpen = dialogOpen('post-label') //// Neoffice
 const paymentOpen = dialogOpen('payment')
 const activePackage = computed(() => packages.value.find((pkg) => pkg.id === ui.packageId) ?? null)
 
@@ -232,6 +235,7 @@ const markDeliveredAction = useAdminAction('fulfilment.mark_package_delivered')
 const markNotDeliveredAction = useAdminAction('fulfilment.mark_package_not_delivered')
 const recordPaymentAction = useAdminAction('fulfilment.record_payment')
 const recordLabelAction = useAdminAction('fulfilment.record_label_printed')
+const cancelLabelAction = useAdminAction('swiss_post.cancel_label') //// Neoffice
 
 const busyAction = ref(null)
 const confirming = ref(false)
@@ -516,6 +520,72 @@ async function handleLabelPrinted({ deliveryNote, paperSize, revision, complete 
   await orderRequest.reload()
 }
 
+//// Neoffice — the label of a package: Swiss Post's once it is made, its window while the package is being packed for an
+//// address Swiss Post delivers to, else upstream's own window.
+function handleLabel(deliveryNote) {
+  const pkg = packages.value.find((entry) => entry.id === deliveryNote)
+  if (pkg?.label?.unanswered) handleCancelLabel(deliveryNote)
+  else if (pkg?.label) printPostLabel(pkg)
+  else openDialog(order.value.swiss_post && pkg?.status === 'in_progress' ? 'post-label' : 'label', deliveryNote)
+}
+
+function printPostLabel(pkg) {
+  const params = new URLSearchParams({ sales_order: order.value.name, delivery_note: pkg.id })
+  const url = `/api/method/commera.api.admin.swiss_post.print_label?${params}`
+  // Opened by the click itself: a browser blocks a window opened after the answer.
+  const win = window.open('', '_blank')
+  if (win) win.opener = null
+  handleLabelPrinted({
+    deliveryNote: pkg.id,
+    paperSize: pkg.label.size ?? pkg.label.title,
+    revision: pkg.revision ?? '',
+    complete: (ok) => {
+      if (!ok) win?.close()
+      else if (win) win.location.replace(url)
+      else window.location.assign(url)
+    },
+  })
+}
+
+async function handleLabelMade({ package_no: no }) {
+  ui.dialog = null
+  toast.success(__('Label of Package {0} made', [no]))
+  await orderRequest.reload()
+}
+
+async function handleCancelLabel(deliveryNote) {
+  const pkg = packages.value.find((entry) => entry.id === deliveryNote)
+  const isUnanswered = Boolean(pkg.label.unanswered)
+  const isSure = await askConfirm(
+    isUnanswered
+      ? {
+          title: __('Did you look at your WebStamp account?'),
+          message: __('If the stamp is there, it is paid: print it from WebStamp and post the parcel with it. If it is not, order it again here.'),
+          confirmLabel: __('I have looked'),
+          cancelLabel: __('Not yet'),
+        }
+      : {
+          title: __('Cancel the label?'),
+          message:
+            pkg.label.kind === 'stamp'
+              ? __('Throw the stamp away: WebStamp keeps what it charged. The package can then be changed, or get another label.')
+              : __('Throw the label away and do not post it. The package can then be changed, or get another label.'),
+          confirmLabel: __('Cancel the label'),
+          cancelLabel: __('Keep it'),
+        },
+  )
+  if (!isSure) return
+  const isDone = await runAction(
+    `label:${deliveryNote}`,
+    cancelLabelAction,
+    // What this page showed: the answer of Swiss Post may have come since.
+    { sales_order: order.value.name, delivery_note: deliveryNote, shown: pkg.shipment, unanswered: isUnanswered },
+    isUnanswered ? __('Package {0} can get a label again', [pkg.no]) : __('Label of Package {0} cancelled', [pkg.no]),
+  )
+  if (!isDone) orderRequest.reload()
+}
+//// Neoffice — end
+
 async function handleRecordPayment({ amount, method, requestKey }) {
   if (dialogBusy.value) return
   dialogBusy.value = true
@@ -670,6 +740,7 @@ const loadFailure = computed(() =>
                 @print-packing-slip="printPackingSlip()"
               />
 
+              <!-- //// Neoffice — `label` and `cancel-label`: see handleLabel. -->
               <PackageCard
                 :currency="order.currency"
                 v-for="pkg in packages"
@@ -682,7 +753,8 @@ const loadFailure = computed(() =>
                 @release="handleReleaseHold"
                 @deliver="handleDeliverClick"
                 @not-delivered="handleNotDelivered"
-                @label="openDialog('label', $event)"
+                @label="handleLabel"
+                @cancel-label="handleCancelLabel"
                 @mark-fulfilled="handleMarkPackageFulfilled"
                 @unpack="handleUnpack"
                 @cancel-fulfilment="handleCancelFulfilment"
@@ -790,6 +862,15 @@ const loadFailure = computed(() =>
       :loading="dialogBusy"
       @tracking="openDialog('tracking', $event)"
       @printed="handleLabelPrinted"
+    />
+    <!-- //// Neoffice — the window of a Swiss Post label. -->
+    <ShippingLabelDrawer
+      v-model:open="postLabelOpen"
+      :order="order"
+      :pkg="activePackage"
+      @other="openDialog('label', $event)"
+      @made="handleLabelMade"
+      @unanswered="orderRequest.reload()"
     />
     <PaymentDialog
       v-model:open="paymentOpen"

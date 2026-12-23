@@ -10,6 +10,11 @@ import ShippingRuleRowConfig from './ShippingRuleRowConfig.vue'
 import DeliveryTest from './DeliveryTest.vue'
 import ShippingRuleTable from './ShippingRuleTable.vue'
 import ShippingServicesList from './ShippingServicesList.vue'
+//// Neoffice — Swiss Post, whose card is not one of the registry: two accounts, prices and a label size.
+import SwissPostCard from './SwissPostCard.vue'
+import SwissPostConfig from './SwissPostConfig.vue'
+import { useSwissPost } from '../../data/swissPost'
+////
 import { useDeliveryOptions } from '../../data/deliveryOptions'
 import { shippingIntegrations } from '../../data/integrations'
 import { __ } from '../../data/translation'
@@ -22,6 +27,7 @@ const props = defineProps({
 
 const store = useDeliveryOptions()
 const carriers = shippingIntegrations
+const swissPost = useSwissPost() //// Neoffice
 
 const screen = ref(null)
 onSettingsClose(() => (screen.value = null))
@@ -32,6 +38,7 @@ watch(
     if (!isActive) return
     store.loadOnce()
     carriers.loadOnce()
+    swissPost.loadOnce() //// Neoffice
   },
   { immediate: true },
 )
@@ -253,6 +260,9 @@ function confirmDeleteService(option) {
       @back="screen = null"
       @save="saveCarrier"
     />
+
+    <!-- //// Neoffice — one line of the Swiss Post card -->
+    <SwissPostConfig v-else-if="screen.kind === 'swiss-post'" :part="screen.part" @back="screen = null" />
   </div>
 
   <div v-else v-scroll-fade class="flex min-h-0 flex-1 flex-col overflow-y-auto">
@@ -285,6 +295,11 @@ function confirmDeleteService(option) {
           :country="store.country.value"
           :currency="store.currency.value"
           :prices-include-tax="store.pricesIncludeTax.value"
+        />
+        <!-- //// Neoffice — Swiss Post first, for who may change the carriers -->
+        <SwissPostCard
+          v-if="store.loaded.value && swissPost.card.value"
+          @edit="(part) => (screen = { kind: 'swiss-post', part })"
         />
         <!-- //// Neoffice — read-only passed down -->
         <ShippingServicesList

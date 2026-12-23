@@ -7,12 +7,29 @@ import frappe
 from frappe.utils.data import cstr
 
 from commera.shipping.shipment import get_order_shipments
+from commera.shipping.status import is_waiting_label  # //// Neoffice
 
 
 def read_order_tracking(sales_order: str) -> dict:
 	shipments = get_order_shipments(
-		sales_order, fields=["name", "awb_number", "carrier", "custom_shipment_status", "tracking_url"]
+		# //// Neoffice — the label: see is_waiting_label.
+		sales_order,
+		fields=[
+			"name",
+			"awb_number",
+			"carrier",
+			"custom_shipment_status",
+			"tracking_url",
+			"custom_label_details",
+			"custom_status_before_hold",
+		],
 	)
+	# //// Neoffice — a stamp without a number has nothing to follow: it does not hide the parcel sent before it.
+	shipments = [
+		shipment
+		for shipment in shipments
+		if not is_waiting_label(shipment) and (shipment.awb_number or not shipment.custom_label_details)
+	]
 	if not shipments or not shipments[0].awb_number:
 		return {"has_tracking": False}
 

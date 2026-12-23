@@ -388,6 +388,222 @@
   }
 }
 
+/* ---- The label of a parcel (ShippingLabelDrawer.vue): the name of a part, one choice among lines with a price, the options
+   ticked, a part that folds, and the picture of the printed label ---- */
+.neo-part {
+  display: block;
+  margin: 20px 0 8px;
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 1.4;
+  color: var(--ink-gray-9);
+}
+
+.neo-picks {
+  overflow: hidden;
+  border: 1px solid var(--outline-gray-2);
+  border-radius: 14px;
+  background: var(--neo-card);
+}
+
+.neo-pick {
+  display: flex;
+  width: 100%;
+  min-height: 46px;
+  align-items: center;
+  gap: 12px;
+  padding: 11px 14px;
+  border: 0;
+  border-bottom: 1px solid var(--outline-gray-1);
+  background: none;
+  font-family: inherit;
+  font-size: 14px;
+  color: var(--ink-gray-8);
+  cursor: pointer;
+}
+
+.neo-pick:last-child {
+  border-bottom: 0;
+}
+
+.neo-pick:has(input:checked) {
+  background: var(--surface-gray-1);
+  color: var(--ink-gray-9);
+}
+
+.neo-pick:has(input:focus-visible),
+button.neo-pick:focus-visible {
+  outline: 2px solid var(--ink-gray-9);
+  outline-offset: -2px;
+}
+
+.neo-pick input {
+  width: 18px;
+  height: 18px;
+  flex: none;
+  color: var(--ink-gray-9);
+}
+
+.neo-pick input:not(:checked) {
+  border-color: var(--outline-gray-4);
+  background-color: transparent;
+}
+
+.neo-pick__name {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 8px;
+}
+
+.neo-pick:has(input:checked) :is(.neo-pick__name, .neo-pick__price) {
+  font-weight: 700;
+}
+
+.neo-pick__price {
+  flex: none;
+  font-variant-numeric: tabular-nums;
+}
+
+.neo-label-fields {
+  display: grid;
+  grid-template-columns: 1fr 1.3fr;
+  gap: 0 16px;
+}
+
+.neo-extra {
+  display: inline-flex;
+  height: 36px;
+  align-items: center;
+  gap: 8px;
+  padding-inline: 13px;
+  border: 1px solid var(--outline-gray-2);
+  border-radius: 999px;
+  background: var(--neo-card);
+  font-size: 14px;
+  color: var(--ink-gray-8);
+  cursor: pointer;
+}
+
+.neo-extra:has(input:checked) {
+  border-color: var(--ink-gray-9);
+  color: var(--ink-gray-9);
+}
+
+.neo-extra:has(input:focus-visible) {
+  outline: 2px solid var(--ink-gray-9);
+  outline-offset: 2px;
+}
+
+.neo-extra input {
+  width: 16px;
+  height: 16px;
+  border-radius: 4px;
+  color: var(--ink-gray-9);
+}
+
+.neo-extra input:not(:checked) {
+  border-color: var(--outline-gray-4);
+  background-color: transparent;
+}
+
+.neo-extra__price {
+  font-size: 12.5px;
+  color: var(--ink-gray-5);
+}
+
+.neo-fold {
+  display: flex;
+  width: 100%;
+  min-height: 46px;
+  align-items: center;
+  gap: 8px;
+  border: 0;
+  background: none;
+  padding: 0;
+  font-family: inherit;
+  font-size: 14px;
+  color: var(--ink-gray-9);
+  cursor: pointer;
+}
+
+.neo-fold__name {
+  flex: 1;
+  font-weight: 600;
+  text-align: start;
+  white-space: nowrap;
+}
+
+/* Paper: white with black ink on the dark theme too. */
+.neo-parcel {
+  border: 1px solid #ddd5c7;
+  border-radius: 8px;
+  background: #fff;
+  font-size: 10.5px;
+  line-height: 1.35;
+  color: #141414;
+}
+
+.neo-parcel__from {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 9px 10px;
+  border-bottom: 1px solid #ddd5c7;
+  color: #5f574b;
+}
+
+.neo-parcel__from strong {
+  font-size: 19px;
+  line-height: 1;
+  color: #141414;
+}
+
+.neo-parcel__to {
+  margin: 0;
+  padding: 9px 10px 10px;
+  border-bottom: 1px solid #ddd5c7;
+  font-size: 13px;
+}
+
+.neo-parcel__to :is(:first-child, :last-child) {
+  font-weight: 700;
+}
+
+.neo-parcel__code {
+  padding: 10px;
+  text-align: center;
+  color: #6f665a;
+}
+
+.neo-parcel__bars {
+  display: block;
+  height: 40px;
+  margin-bottom: 7px;
+  background: repeating-linear-gradient(90deg, #cfc8bb 0 2px, transparent 2px 4px, #cfc8bb 4px 5px, transparent 5px 8px, #cfc8bb 8px 11px, transparent 11px 13px);
+}
+
+.neo-sum {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  margin: 8px 0 0;
+  padding-top: 12px;
+  border-top: 1px solid var(--outline-gray-2);
+  font-size: 14px;
+  color: var(--ink-gray-7);
+}
+
+.neo-sum strong {
+  font-family: var(--font-display);
+  font-size: 30px;
+  font-weight: 400;
+  line-height: 1;
+  white-space: nowrap;
+  color: var(--ink-gray-9);
+}
+
 /* Under 768px the window takes the whole screen and the card goes under the work. */
 @media (max-width: 767.98px) {
   .neo-drawer,
@@ -532,7 +748,7 @@
 }
 
 /* The ticked box is ink in both themes: in the dark one ink is light, so the tick turns dark. */
-[data-theme='dark'] .neo-check input:checked {
+[data-theme='dark'] :is(.neo-check, .neo-extra) input:checked {
   background-image: url("data:image/svg+xml,%3csvg viewBox='0 0 16 16' fill='%23141414' xmlns='http://www.w3.org/2000/svg'%3e%3cpath d='M12.207 4.793a1 1 0 010 1.414l-5 5a1 1 0 01-1.414 0l-2-2a1 1 0 011.414-1.414L6.5 9.086l4.293-4.293a1 1 0 011.414 0z'/%3e%3c/svg%3e");
 }
 
@@ -1130,7 +1346,7 @@ label.neo-help,
   background-color: transparent;
 }
 
-[data-theme='dark'] .neo-choice input:checked {
+[data-theme='dark'] :is(.neo-choice, .neo-pick) input:checked {
   background-image: url("data:image/svg+xml,%3csvg viewBox='0 0 16 16' fill='%23141414' xmlns='http://www.w3.org/2000/svg'%3e%3ccircle cx='8' cy='8' r='3'/%3e%3c/svg%3e");
 }
 

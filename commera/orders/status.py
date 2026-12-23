@@ -18,6 +18,7 @@ from commera.plugin_events import (
 	get_order_snapshot,
 )
 from commera.shipping.shipment import get_shipment_sales_orders
+from commera.shipping.status import is_waiting_label  # //// Neoffice
 
 SHIPMENT_STATUS_LADDER = {
 	"Draft": "Preparing for Shipment",
@@ -250,12 +251,14 @@ def get_carrier_status(sales_order_name, from_delivery_note: bool | None = None)
 	shipments = frappe.get_all(
 		"Shipment",
 		filters=filters,
-		fields=["custom_shipment_status"],
+		# //// Neoffice — see is_waiting_label.
+		fields=["custom_shipment_status", "custom_label_details", "custom_status_before_hold"],
 		# //// Neoffice — the Shipment Delivery Note filter joins a child table: Frappe 15 reads a bare `creation` as ambiguous.
 		# Frappe 16 accepts the qualified column too. To remove when the fleet runs Frappe 16.
 		order_by="`tabShipment`.creation desc",
-		limit=1,
+		# //// Neoffice — upstream reads the latest shipment alone (limit=1); see is_waiting_label.
 	)
+	shipments = [shipment for shipment in shipments if not is_waiting_label(shipment)]  # //// Neoffice
 	if not shipments:
 		return None
 	return SHIPMENT_STATUS_LADDER.get(cstr(shipments[0].custom_shipment_status))

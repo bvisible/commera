@@ -5,6 +5,7 @@
 import { computed, ref, watch } from 'vue'
 import { Button, Skeleton, Switch, toast } from 'frappe-ui'
 import ShippingSections from './ShippingSections.vue'
+import SwissPostHelp from './SwissPostHelp.vue'
 import NeoChargeAccount from '../neo/NeoChargeAccount.vue'
 import NeoDeliveryDrawer from '../neo/NeoDeliveryDrawer.vue'
 import NeoDrawer from '../neo/NeoDrawer.vue'
@@ -146,5 +147,8 @@ const feeVatMessage = computed(() =>
     <div class="neo-settings-page">
       <ShippingSections :active="isRatesOpen" />
     </div>
+    <template #rail>
+      <SwissPostHelp />
+    </template>
   </NeoDrawer>
 </template>

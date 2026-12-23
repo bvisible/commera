@@ -3,7 +3,10 @@ from frappe.utils import flt
 
 from commera.compat import make_sales_return
 from commera.core import latest_committed_reads, system_user_session
-from commera.orders import return_requests  # //// Neoffice — the buyer's request follows the return
+from commera.orders import (
+	picking,  # //// Neoffice — the Swiss Post label of a package
+	return_requests,  # //// Neoffice — the buyer's request follows the return
+)
 from commera.orders.serials import take_only_serials  # //// Neoffice — see its header
 
 
@@ -12,6 +15,8 @@ def before_submit(delivery_note, method=None):
 	ticked as well, the goods were credited twice, the second time by a note tied to no invoice, on which a later
 	refund stopped after the money had left (orders/refunds.py)."""
 	take_only_serials(delivery_note)  # //// Neoffice — see orders/serials.py
+	if not delivery_note.is_return:
+		picking.refuse_unanswered_stamp(delivery_note.name)  # //// Neoffice
 	if not delivery_note.is_return or not delivery_note.get("issue_credit_note"):
 		return
 	order_lines = [item.so_detail for item in delivery_note.items]
@@ -28,6 +33,8 @@ def on_submit(delivery_note, method=None):
 		)
 		return_requests.follow_return_note(delivery_note, credit_notes=written)  # //// Neoffice
 		announce_returns(delivery_note)
+	else:
+		picking.leave_with_label(delivery_note.name)  # //// Neoffice
 
 
 def on_cancel(delivery_note, method=None):

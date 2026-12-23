@@ -15,6 +15,7 @@ from commera.localization.formatter import Formatter
 from commera.orders.packages import (
 	get_delivered_at,
 	get_undated_shipments,
+	is_number_early,
 	read_package_shipments,
 	resolve_package_hold,
 	resolve_package_status,
@@ -337,12 +338,14 @@ def build_delivery_list_view(page: int = 1, page_size: int = DELIVERY_PAGE_SIZE)
 	shipments = read_package_shipments(names)
 	scans = read_delivered_scans(get_undated_shipments(notes, shipments)) if notes else {}
 	statuses = read_order_statuses(list(by_order))
-	states = {}
+	states, early = {}, set()
 	for note in notes:
 		shipment = shipments.get(note.name)
 		order = next((order for order, parcels in by_order.items() if note.name in parcels), None)
 		status = resolve_package_status(note, shipment, statuses.get(order))
 		states[note.name] = get_parcel_state(status, shipment, bool(resolve_package_hold(note, shipment)))
+		if shipment and is_number_early(status, shipment.custom_label_details):
+			early.add(note.name)
 	# What is still to come leads; within each half the newest is first.
 	notes = sorted(notes, key=lambda note: states[note.name] == "delivered")
 	page, page_count = get_page(len(notes), page, page_size)
@@ -356,7 +359,7 @@ def build_delivery_list_view(page: int = 1, page_size: int = DELIVERY_PAGE_SIZE)
 				states[note.name],
 				lines.get(note.name, []),
 				images,
-				resolve_package_tracking(note, shipments.get(note.name)),
+				None if note.name in early else resolve_package_tracking(note, shipments.get(note.name)),
 				get_delivered_at(note, shipments.get(note.name), scans),
 				by_order,
 				complete,

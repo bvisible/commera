@@ -16,6 +16,7 @@ from commera.core import COD_PAYMENT_MODE, latest_committed_reads
 from commera.localization import street  # //// Neoffice
 from commera.localization.formatter import Formatter
 from commera.orders.status import update_sales_order_ecommerce_status
+from commera.shipping.status import is_unanswered_stamp  # //// Neoffice
 from commera.shipping.tracking import read_delivered_scans
 from commera.utils import get_address_lines
 from commera.webshop_catalog import supply  # //// Neoffice
@@ -265,6 +266,7 @@ def read_order_packages(
 				"tracking": tracking,
 				"shipment": cstr(shipment.name) if shipment else None,
 				"label_url": label_url,
+				"label": describe_label(shipment),  # //// Neoffice
 				"booked_cod_amount": booked_cod_amount,
 				"carrier_label_mismatch": None,
 				"revision": build_package_revision(
@@ -323,6 +325,9 @@ def read_package_shipments(dn_names: list[str], *, for_update: bool = False) -> 
 				"custom_cod",
 				"custom_cod_amount",
 				"custom_order_ref",
+				"custom_label_details",  # //// Neoffice — see describe_label
+				"custom_status_before_hold",  # //// Neoffice — see is_waiting_label
+				"shipment_amount",  # //// Neoffice
 				"creation",
 				"modified",
 			],
@@ -340,6 +345,28 @@ def read_package_shipments(dn_names: list[str], *, for_update: bool = False) -> 
 		if dn not in by_dn or shipment.creation > by_dn[dn].creation:
 			by_dn[dn] = shipment
 	return by_dn
+
+
+def describe_label(shipment) -> dict | None:
+	"""//// Neoffice — the Swiss Post label of a package (orders/labels.py), as its card shows it."""
+	if not shipment or not shipment.custom_label_details:
+		return None
+	details = frappe.parse_json(shipment.custom_label_details)
+	return {
+		"kind": details["kind"],
+		"title": details["title"],
+		"size": details["size"],
+		"cost": flt(shipment.shipment_amount) or details["price"],
+		"currency": "CHF",
+		"made_at": cstr(shipment.creation),
+		"unanswered": is_unanswered_stamp(shipment),
+	}
+
+
+def is_number_early(status: str, label) -> bool:
+	"""//// Neoffice — a Swiss Post label has its number while its parcel is still being packed: the buyer reads it once there
+	is something to follow."""
+	return status == "in_progress" and bool(label)
 
 
 def get_undated_shipments(notes: list, shipments_by_dn: dict) -> list[str]:

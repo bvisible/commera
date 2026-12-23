@@ -6,6 +6,7 @@ import frappe
 from commera.api.admin.integrations import describe_integration, save_integration
 from commera.roles import COMMERA_ADMIN  # //// Neoffice
 from commera.shipping.providers import OFFLINE_SETTINGS_DOCTYPE, get_provider_class, get_provider_doctypes
+from commera.shipping.swiss_post import SETTINGS_DOCTYPE as SWISS_POST  # //// Neoffice
 
 PROFILE_DOCTYPE = "Shipping Provider Profile"
 PROFILE_SETTINGS_FIELDNAME = "provider_settings"
@@ -16,7 +17,8 @@ def get_shipping_registry():
 	return [
 		get_shipping_entry(settings_doctype)
 		for settings_doctype in get_provider_doctypes()
-		if settings_doctype != OFFLINE_SETTINGS_DOCTYPE
+		# //// Neoffice — Swiss Post has a card of its own (api/admin/swiss_post.py): two accounts, prices and a label size.
+		if settings_doctype not in (OFFLINE_SETTINGS_DOCTYPE, SWISS_POST)
 	]
 
 

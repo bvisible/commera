@@ -4,6 +4,7 @@ import { useClipboard } from '@vueuse/core'
 import { usePageQuery } from '../../utils/pageWidth'
 import { Badge, Button, Dropdown, Tooltip, toast } from 'frappe-ui'
 import { erpnextLink } from '../../data/erpnext'
+import { fullMoney } from '../../data/format' //// Neoffice
 import { __ } from '../../data/translation'
 import FulfilmentItemRow from './FulfilmentItemRow.vue'
 import PackageActionFooter from './PackageActionFooter.vue'
@@ -27,6 +28,7 @@ const emit = defineEmits([
   'deliver',
   'not-delivered',
   'label',
+  'cancel-label', //// Neoffice
   'mark-fulfilled',
   'unpack',
   'cancel-fulfilment',
@@ -43,10 +45,28 @@ const title = computed(() => __('Package {0}', [props.pkg.no]))
 const headingId = computed(() => `package-${props.pkg.no}-title`)
 const pkgUnits = computed(() => sumLinesUnits(props.pkg.lines))
 
+//// Neoffice — a parcel being packed whose Swiss Post label is made (orders/labels.py): its content is fixed until the label
+//// is cancelled, and the card says when the label was made, then when it was printed.
+const waitsWithLabel = computed(() => props.pkg.status === 'in_progress' && Boolean(props.pkg.label))
+const labelFacts = computed(() => {
+  const label = props.pkg.label
+  return label ? [label.title, label.size, fullMoney(label.cost, label.currency)].filter(Boolean).join(' · ') : ''
+})
+// The stamp was asked for and Swiss Post never answered: nothing to print, and no other stamp, before a look at WebStamp.
+const isUnanswered = computed(() => Boolean(props.pkg.label?.unanswered))
+const labelAction = computed(() => {
+  if (isUnanswered.value) return __('I have looked at WebStamp')
+  if (props.pkg.label) return props.pkg.label_printed_at ? __('Reprint the label') : __('Print the label')
+  return props.pkg.label_printed_at ? __('Reprint shipping label') : __('Print shipping label')
+})
+////
+
 const detail = computed(() => {
-  const at = props.pkg.delivered_at || props.pkg.fulfilled_at || props.pkg.created_at
+  const labelAt = waitsWithLabel.value ? props.pkg.label_printed_at || props.pkg.label.made_at : '' //// Neoffice
+  const at = labelAt || props.pkg.delivered_at || props.pkg.fulfilled_at || props.pkg.created_at //// Neoffice — labelAt
   const parts = [unitsLabel(pkgUnits.value)]
   if (props.pkg.status === 'in_progress' && props.pkg.label_printed_at) parts.push(__('Label printed'))
+  else if (waitsWithLabel.value) parts.push(isUnanswered.value ? __('Stamp asked for') : __('Label made')) //// Neoffice
   parts.push(whenTime(at))
   return parts.join(' · ')
 })
@@ -57,6 +77,7 @@ const canSplit = computed(
   () =>
     props.pkg.status === 'in_progress' &&
     !props.pkg.held &&
+    !props.pkg.label && //// Neoffice — see waitsWithLabel
     hasSplittableLines(props.pkg.lines) &&
     allLinesAddressable.value,
 )
@@ -119,11 +140,14 @@ const menu = computed(() => {
       ...(canSplit.value && !splitting.value ? [{ label: __('Split package'), icon: 'lucide-split', onClick: enterSplit }] : []),
       packingSlip,
       putOnHold,
-      { label: __('Unpack'), icon: 'lucide-undo-2', onClick: () => emit('unpack', id) },
+      //// Neoffice — a labelled package is not unpacked before its label is cancelled.
+      pkg.label
+        ? { label: isUnanswered.value ? labelAction.value : __('Cancel the label'), icon: isUnanswered.value ? 'lucide-check' : 'lucide-ban', onClick: () => emit('cancel-label', id) }
+        : { label: __('Unpack'), icon: 'lucide-undo-2', onClick: () => emit('unpack', id) },
     ]
   } else if (pkg.status === 'fulfilled') {
     items = [
-      { label: pkg.label_printed_at ? __('Reprint shipping label') : __('Print shipping label'), icon: 'lucide-printer', onClick: () => emit('label', id) },
+      { label: labelAction.value, icon: 'lucide-printer', onClick: () => emit('label', id) }, //// Neoffice — labelAction
       editTracking,
       packingSlip,
       putOnHold,
@@ -212,16 +236,27 @@ async function copyTracking() {
       </p>
     </div>
 
+    <!-- //// Neoffice — see isUnanswered. -->
+    <div v-if="isUnanswered" class="mx-4 mb-3 flex items-start gap-2 rounded-4 bg-surface-amber-1 px-3 py-2" role="status">
+      <span class="lucide-triangle-alert mt-0.5 size-4 shrink-0 text-ink-amber-6" aria-hidden="true" />
+      <p class="min-w-0 text-p-sm text-ink-amber-7">
+        {{ __('Swiss Post did not answer for this stamp, which may be charged. Look at your WebStamp account before you order it again.') }}
+      </p>
+    </div>
+
+    <!-- //// Neoffice — a stamp without tracking has a strip too: what it cost, and no number. -->
     <div
-      v-if="pkg.tracking"
+      v-if="pkg.tracking || pkg.label"
       class="group flex items-center gap-2 border-t border-outline-gray-1 bg-surface-gray-1 py-1.5 pe-2 ps-4"
     >
       <span class="lucide-map-pin me-1 size-3.5 shrink-0 text-ink-gray-5" aria-hidden="true" />
-      <span class="min-w-0 truncate text-sm text-ink-gray-6">{{ pkg.tracking.courier }}</span>
-      <span class="shrink-0 whitespace-nowrap text-sm font-medium tabular-nums text-ink-gray-9">
+      <!-- //// Neoffice — a label may have no number: see above. -->
+      <span class="min-w-0 truncate text-sm text-ink-gray-6">{{ pkg.tracking?.courier ?? __('No tracking') }}</span>
+      <span v-if="pkg.tracking" class="shrink-0 whitespace-nowrap text-sm font-medium tabular-nums text-ink-gray-9">
         {{ pkg.tracking.number }}
       </span>
-      <Tooltip :text="__('Copy tracking ID')">
+      <!-- //// Neoffice — `v-if`: no number, nothing to copy. -->
+      <Tooltip v-if="pkg.tracking" :text="__('Copy tracking ID')">
         <Button
           variant="ghost"
           size="sm"
@@ -232,8 +267,10 @@ async function copyTracking() {
         />
       </Tooltip>
       <span class="flex-1" />
+      <!-- //// Neoffice — the service, the size and the price of the label. -->
+      <span v-if="labelFacts" class="me-2 truncate text-sm tabular-nums text-ink-gray-5 max-sm:hidden">{{ labelFacts }}</span>
       <a
-        v-if="pkg.tracking.url"
+        v-if="pkg.tracking?.url"
         :href="pkg.tracking.url"
         target="_blank"
         rel="noopener"
@@ -322,14 +359,17 @@ async function copyTracking() {
         :busy="Boolean(busyAction)"
         @split="enterSplit"
       >
+        <!-- //// Neoffice — the words of a Swiss Post label, and the wait while it is thrown away. -->
         <Button
           class="w-full max-sm:!text-base sm:w-auto"
           variant="outline"
           :size="buttonSize"
-          :label="pkg.label_printed_at ? __('Reprint shipping label') : __('Print shipping label')"
+          :label="labelAction"
+          :icon-left="pkg.label && !isUnanswered ? 'lucide-printer' : undefined"
           :disabled="Boolean(busyAction)"
           @click="emit('label', pkg.id)"
         />
+        <!-- //// Neoffice — a package whose stamp has no answer does not leave: the server refuses it too. -->
         <Button
           class="w-full max-sm:!text-base sm:w-auto"
           variant="solid"
@@ -337,7 +377,7 @@ async function copyTracking() {
           :size="buttonSize"
           :label="__('Ship package {0}', [pkg.no])"
           :loading="busyAction === `fulfil:${pkg.id}`"
-          :disabled="Boolean(busyAction && busyAction !== `fulfil:${pkg.id}`)"
+          :disabled="isUnanswered || Boolean(busyAction && busyAction !== `fulfil:${pkg.id}`)"
           @click="emit('mark-fulfilled', pkg.id)"
         />
       </PackageActionFooter>

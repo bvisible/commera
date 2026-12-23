@@ -25,6 +25,7 @@ from commera.discounts.allocations import get_allocations, get_discount_rows, ge
 from commera.list_query import get_list_order_by, parse_list_conditions
 from commera.notifications import get_invoice_print_format
 from commera.order_access import NOT_A_PLACEHOLDER  # //// Neoffice
+from commera.orders import labels  # //// Neoffice — see offers_swiss_post
 from commera.orders.lifecycle import (
 	MAX_PAGE_LENGTH,
 	PAGE_LENGTH,
@@ -539,6 +540,7 @@ def get_order(sales_order: str):
 			for row in order.lines
 		],
 		"packages": packages,
+		"swiss_post": offers_swiss_post(order, packages),  # //// Neoffice
 		"unfulfilled_lines": [] if owes_no_delivery(order) else unfulfilled_lines,  # //// Neoffice
 		"fulfilment_events": fulfilment_events,
 		"deliveries": lifecycle.get("printable_delivery_notes") or [],
@@ -547,6 +549,11 @@ def get_order(sales_order: str):
 		"plugin_failures": get_order_plugin_failures(order.name),
 		"latest_comment": format_latest_comment(latest_comment_row),
 	}
+
+
+def offers_swiss_post(order, packages: list) -> bool:
+	"""//// Neoffice — whether a package being packed can get a Swiss Post label (orders/labels.py)."""
+	return any(package["status"] == "in_progress" for package in packages) and labels.is_offered(order)
 
 
 def read_order_comments(sales_order: str) -> tuple[list, dict | None]:
@@ -684,6 +691,7 @@ def fulfil_order(sales_order: str):
 
 		return fulfil_order_items(sales_order)
 
+	refuse_order_with_a_labelled_package(order)  # //// Neoffice
 	# //// Neoffice — a supplier's goods not received yet stay off the delivery note.
 	delivery_note = make_delivery_note_of_what_is_there(order)
 	delivery_note.insert()
@@ -692,6 +700,18 @@ def fulfil_order(sales_order: str):
 	telemetry.capture("order_fulfilled")
 
 	return {"delivery_note": delivery_note.name}
+
+
+def refuse_order_with_a_labelled_package(order):
+	"""//// Neoffice — this ships the whole order on a delivery note of its own, whatever is being packed: a Swiss Post label
+	paid for a package would stay behind, and its number would never reach the buyer."""
+	for package in read_order_packages(order.name, order.items, for_update=True)[0]:
+		if package["status"] == "in_progress" and package["label"]:
+			frappe.throw(
+				_(
+					"Package {0} already has its Swiss Post label. Open the order and ship the package."
+				).format(package["no"])
+			)
 
 
 def make_delivery_note_of_what_is_there(order):

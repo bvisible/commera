@@ -12,6 +12,7 @@ from commera.shipping.status import (
 	IN_FLIGHT,
 	can_advance,
 	is_terminal,
+	is_unanswered_stamp,  # //// Neoffice
 	validate_status,
 )
 from commera.shipping.units import normalise_parcels
@@ -32,6 +33,14 @@ COMPLETED_STATUSES = ("Delivered", "Lost")
 
 
 def validate_carrier_cancel(shipment):
+	# //// Neoffice — it may be charged, or its answer may be on its way: see shipping/swiss_post.py, give_up_stamp.
+	if is_unanswered_stamp(shipment) and not shipment.flags.dropping_stamp:
+		frappe.throw(
+			_(
+				"Swiss Post has not answered for this stamp. Look at your WebStamp account, then say so on the order in"
+				" Commera."
+			)
+		)
 	if (
 		shipment.custom_order_ref
 		and shipment.custom_shipment_status in CANCELLABLE_STATUSES
@@ -122,6 +131,7 @@ def get_shipment_payload(shipment) -> dict:
 		"cod": bool(shipment.custom_cod),
 		"cod_amount": flt(shipment.custom_cod_amount),
 		"customer": {"name": customer.name, "phone": customer.phone, "email": customer.email},
+		"label": shipment.get("custom_label_details"),  # //// Neoffice — see shipping/swiss_post.py
 	}
 
 
@@ -221,6 +231,10 @@ def record_partial_booking(shipment, booking: dict):
 
 
 def apply_booking_result(shipment, result: dict):
+	# //// Neoffice — the ERP's Swiss Post app saves the Shipment while it makes the label: this copy would be refused as
+	# out of date. The row is locked since book() (lock_booking), so nobody else changed it.
+	if shipment.get("custom_label_details"):
+		shipment.reload()
 	# Fields closed after submit: only the carrier's reply sets them.
 	shipment.db_set(
 		{"shipment_id": result.get("shipment_ref"), "shipment_amount": flt(result.get("cost_amount"))},
@@ -232,6 +246,8 @@ def apply_booking_result(shipment, result: dict):
 	shipment.custom_label_url = result.get("label_url")
 	shipment.custom_cost_currency = result.get("cost_currency")
 	shipment.custom_tracking_ref = result.get("tracking_ref")
+	# //// Neoffice — a carrier may give the page that follows the parcel with its label. Upstream leaves it to its webhook.
+	shipment.tracking_url = result.get("tracking_url") or shipment.tracking_url
 	shipment.custom_provider_status = result.get("status")
 	# book() only runs on a Draft, which a carrier webhook can move on while the call is in flight.
 	if can_advance(shipment.custom_shipment_status, "Ready To Ship"):

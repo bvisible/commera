@@ -1,0 +1,93 @@
+{
+ "actions": [],
+ "allow_rename": 0,
+ "creation": "2026-12-23 12:00:00.000000",
+ "description": "Swiss Post makes the labels and the stamps of the shop's parcels. The accounts are in SwissPost Barcode Settings and SwissPost Webstamp Settings.",
+ "doctype": "DocType",
+ "engine": "InnoDB",
+ "field_order": [
+  "parcel_account",
+  "parcel_checked_at",
+  "column_break_stamps",
+  "stamp_account",
+  "stamp_checked_at",
+  "section_break_labels",
+  "label_size",
+  "own_prices"
+ ],
+ "fields": [
+  {
+   "description": "Name of a SwissPost Barcode Settings. Blank: the first one.",
+   "fieldname": "parcel_account",
+   "fieldtype": "Data",
+   "label": "Parcel Account"
+  },
+  {
+   "fieldname": "parcel_checked_at",
+   "fieldtype": "Datetime",
+   "label": "Parcel Account Checked At",
+   "read_only": 1
+  },
+  {
+   "fieldname": "column_break_stamps",
+   "fieldtype": "Column Break"
+  },
+  {
+   "description": "Name of a SwissPost Webstamp Settings. Blank: the first one.",
+   "fieldname": "stamp_account",
+   "fieldtype": "Data",
+   "label": "WebStamp Account"
+  },
+  {
+   "fieldname": "stamp_checked_at",
+   "fieldtype": "Datetime",
+   "label": "WebStamp Account Checked At",
+   "read_only": 1
+  },
+  {
+   "fieldname": "section_break_labels",
+   "fieldtype": "Section Break",
+   "label": "Labels"
+  },
+  {
+   "default": "A6",
+   "fieldname": "label_size",
+   "fieldtype": "Select",
+   "label": "Label Size",
+   "options": "A5\nA6\nA7"
+  },
+  {
+   "description": "The prices of a contract, by service and by heaviest parcel in kg. Without one, the public price is used.",
+   "fieldname": "own_prices",
+   "fieldtype": "Code",
+   "label": "Own Prices",
+   "options": "JSON"
+  }
+ ],
+ "grid_page_length": 50,
+ "index_web_pages_for_search": 1,
+ "issingle": 1,
+ "links": [],
+ "modified": "2026-12-23 12:00:00.000000",
+ "modified_by": "Administrator",
+ "module": "Shipping",
+ "name": "Swiss Post Shipping Settings",
+ "owner": "Administrator",
+ "permissions": [
+  {
+   "create": 1,
+   "delete": 1,
+   "email": 1,
+   "print": 1,
+   "read": 1,
+   "role": "System Manager",
+   "share": 1,
+   "write": 1
+  }
+ ],
+ "row_format": "Dynamic",
+ "rows_threshold_for_grid_search": 20,
+ "sort_field": "creation",
+ "sort_order": "DESC",
+ "states": []
+}

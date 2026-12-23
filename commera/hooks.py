@@ -203,6 +203,7 @@ commera_hooks = {
 		"Offline Shipping Settings",
 		"Shiprocket Shipping Settings",
 		"AfterShip Shipping Settings",
+		"Swiss Post Shipping Settings",  # //// Neoffice — parcel labels and stamps (shipping/swiss_post.py)
 	],
 	# Record fields merchants translate into Commera Content Translation. Other apps add their own here.
 	"translatable_resources": [
@@ -1170,6 +1171,7 @@ has_permission = {
 extend_doctype_class = {
 	"Payment Entry": ["commera.doc_events.payment_entry.OrderPaymentEntry"],
 	"Shipping Rule": ["commera.shipping.shipping_rule.StoreShippingRule"],
+	"Shipment": ["commera.shipping.labelled_shipment.LabelledShipment"],  # //// Neoffice — Swiss Post labels
 }
 
 # Document Events

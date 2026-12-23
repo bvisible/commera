@@ -5,15 +5,20 @@
 import frappe
 from erpnext.stock.doctype.serial_no.serial_no import get_serial_nos
 from frappe import _
-from frappe.utils.data import cint, cstr, flt
+from frappe.utils.data import cint, cstr, flt, today  # //// Neoffice
 
 from commera.compat import make_delivery_note
 from commera.core import latest_committed_reads
 from commera.orders.lifecycle import refuse_without_delivery  # //// Neoffice
-from commera.orders.packages import read_active_order_dn_rows, read_order_packages
+from commera.orders.packages import (
+	read_active_order_dn_rows,
+	read_order_packages,
+	read_package_shipments,  # //// Neoffice
+)
 from commera.orders.status import get_lines_the_store_ships
 from commera.refunds import hold_order  # //// Neoffice — see lock_sales_order
-from commera.shipping.shipment import CANCELLABLE_STATUSES, lock_booking
+from commera.shipping.shipment import CANCELLABLE_STATUSES, apply_status, lock_booking  # //// Neoffice
+from commera.shipping.status import is_unanswered_stamp, is_waiting_label  # //// Neoffice
 from commera.webshop_catalog import supply  # //// Neoffice — a supplier's goods ship once they arrived
 
 DROP_CHILD_META_FIELDS = (
@@ -528,6 +533,12 @@ def allocate_split_fixed_charges(source_dn, new_dn, moved_ratio: float) -> None:
 
 def delete_draft_package_dn(dn) -> None:
 	"""Delete a Draft Delivery Note and any linked draft or cancelled Packing Slips."""
+	# //// Neoffice — a cancelled label (orders/labels.py) still names the package, and Frappe refuses to delete what is named.
+	for row_name in frappe.get_all(
+		"Shipment Delivery Note", filters={"delivery_note": dn.name, "docstatus": 2}, pluck="name"
+	):
+		frappe.db.delete("Shipment Delivery Note", {"name": row_name})
+	# //// Neoffice — end
 	for slip_name in frappe.get_all(
 		"Packing Slip", filters={"delivery_note": dn.name, "docstatus": ["in", [0, 2]]}, pluck="name"
 	):
@@ -595,27 +606,46 @@ def validate_package_dn(sales_order: str, delivery_note: str):
 
 
 def get_linked_shipment_doc(delivery_note: str):
-	links = frappe.get_all(
-		"Shipment Delivery Note",
-		filters={"delivery_note": delivery_note, "docstatus": ["<", 2]},
-		pluck="parent",
-	)
-	if not links:
+	# //// Neoffice — read as committed. Upstream reads it as it was when the request began: a gesture that waited for the
+	# order did not see the label made meanwhile, and changed, deleted or shipped its package without it.
+	linked = read_package_shipments([delivery_note], for_update=True).get(delivery_note)
+	if not linked:
 		return None
-	names = frappe.get_all(
-		"Shipment",
-		filters={"name": ["in", links], "docstatus": ["<", 2], "custom_shipment_status": ["!=", "Cancelled"]},
-		pluck="name",
-		order_by="creation desc",
-		limit=1,
-	)
-	if not names:
-		return None
-	shipment = frappe.get_doc("Shipment", names[0])
-	lock_booking(shipment)
+	with latest_committed_reads():
+		shipment = frappe.get_doc("Shipment", linked.name, for_update=True)
+	# //// Neoffice — end
 	if len(shipment.shipment_delivery_note) > 1:
 		frappe.throw(_("This shipment contains multiple packages. Manage it from the Shipment instead."))
 	return shipment
+
+
+def refuse_labelled_package(delivery_note: str) -> None:
+	"""//// Neoffice — a Swiss Post label (orders/labels.py) gives the weight of what is in the package."""
+	shipment = get_linked_shipment_doc(delivery_note)
+	if shipment and shipment.get("custom_label_details"):
+		frappe.throw(_("This package has its label. Cancel the label before changing the package."))
+
+
+def refuse_unanswered_stamp(delivery_note: str) -> None:
+	"""//// Neoffice — a package does not leave with a stamp nobody has: see is_unanswered_stamp."""
+	shipment = read_package_shipments([delivery_note], for_update=True).get(delivery_note)
+	if shipment and is_unanswered_stamp(shipment):
+		frappe.throw(
+			_(
+				"Swiss Post has not answered for the stamp of this package. Look at your WebStamp account first."
+			)
+		)
+
+
+def leave_with_label(delivery_note: str) -> None:
+	"""//// Neoffice — the parcel leaves with the label made before, from Commera or from the ERP's own form: its number goes to
+	the buyer (doc_events/shipment.py), and the shipment is of the day it left, not of the day of its label."""
+	label = read_package_shipments([delivery_note], for_update=True).get(delivery_note)
+	if label and is_waiting_label(label):
+		shipment = get_linked_shipment_doc(delivery_note)
+		shipment.pickup_date = today()
+		shipment.custom_status_before_hold = None
+		apply_status(shipment, "In Transit")
 
 
 def update_package_shipment(shipment, updates: dict):
@@ -632,6 +662,7 @@ def validate_editable_packing_dn(order, delivery_note: str):
 		frappe.throw(_("Only a package being packed can be changed."))
 	if cint(dn.custom_fulfilment_on_hold):
 		frappe.throw(_("Release the hold on this package before changing it."))
+	refuse_labelled_package(dn.name)  # //// Neoffice
 	shipment = get_linked_shipment_doc(dn.name)
 	if shipment and shipment.custom_order_ref and shipment.custom_shipment_status in CANCELLABLE_STATUSES:
 		frappe.throw(

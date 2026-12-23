@@ -33,6 +33,7 @@ from commera.orders.lifecycle import owes_no_delivery  # //// Neoffice
 from commera.orders.packages import (
 	get_delivered_at,
 	get_undated_shipments,
+	is_number_early,  # //// Neoffice
 	read_order_packages,
 	read_package_shipments,
 	resolve_package_hold,
@@ -826,6 +827,9 @@ def build_order_detail_view(order_id: str, order_key: str | None = None) -> dict
 	packages_raw, unfulfilled_raw = read_order_packages(
 		order_name, so_doc.items, order_status=so_doc.custom_ecommerce_status
 	)
+	for package in packages_raw:  # //// Neoffice
+		if is_number_early(package["status"], package["label"]):
+			package["tracking"] = None
 
 	shipment_names = [p["shipment"] for p in packages_raw if p.get("shipment")]
 	shipment_statuses = {}

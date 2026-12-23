@@ -151,6 +151,17 @@ CUSTOM_FIELDS = {
 			"no_copy": 1,
 			"read_only": 1,
 		},
+		# //// Neoffice — what the merchant chose for a Swiss Post label: service, size, options and price (orders/labels.py).
+		{
+			"fieldname": "custom_label_details",
+			"fieldtype": "Small Text",
+			"label": "Label Details",
+			"insert_after": "custom_label_url",
+			"allow_on_submit": 1,
+			"hidden": 1,
+			"no_copy": 1,
+			"read_only": 1,
+		},
 		{
 			"fieldname": "custom_manifest_url",
 			"fieldtype": "Small Text",
@@ -282,6 +293,15 @@ PROPERTY_SETTERS = [
 	{
 		"doctype": "Shipment",
 		"fieldname": "awb_number",
+		"property": "search_index",
+		"value": "1",
+		"property_type": "Check",
+	},
+	# //// Neoffice — a package reads its shipment with a lock (orders/packages.py): without an index the lock took every
+	# shipment of the site, and another order waited while Swiss Post answered.
+	{
+		"doctype": "Shipment Delivery Note",
+		"fieldname": "delivery_note",
 		"property": "search_index",
 		"value": "1",
 		"property_type": "Check",

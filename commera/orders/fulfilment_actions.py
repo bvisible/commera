@@ -47,6 +47,7 @@ from commera.orders.picking import (
 	get_linked_shipment_doc,
 	get_package_number,
 	lock_sales_order,
+	refuse_labelled_package,  # //// Neoffice
 	resolve_picks_against_order,
 	resolve_picks_against_package,
 	scale_dn_fixed_charges,
@@ -120,6 +121,7 @@ def add_items_to_package(sales_order: str, delivery_note: str, items: str | list
 		frappe.throw(_("Items can only be added to a package that is still being packed."))
 	if cint(dn.custom_fulfilment_on_hold):
 		frappe.throw(_("Release the hold on this package before adding items."))
+	refuse_labelled_package(dn.name)  # //// Neoffice
 
 	selected, ratio = resolve_picks_against_order(order, items)
 	rows_by_detail: dict[str, list] = {}
@@ -296,6 +298,7 @@ def unpack_draft_package(sales_order: str, delivery_note: str) -> dict:
 		frappe.throw(_("Only a package being packed can be unpacked."))
 	if cint(dn.custom_fulfilment_on_hold):
 		frappe.throw(_("Release the hold before unpacking this package."))
+	refuse_labelled_package(dn.name)  # //// Neoffice
 	validate_packing_slip_edits(dn, unpacking=True)
 
 	pkg_no = get_package_number(order.name, dn.name)
@@ -334,6 +337,8 @@ def cancel_shipped_package(sales_order: str, delivery_note: str) -> dict:
 		if shipment.docstatus == 0:
 			frappe.delete_doc("Shipment", shipment.name)
 		elif shipment.docstatus == 1:
+			# //// Neoffice — the shop's admin made this label and holds no right on the ERP's shipments.
+			shipment.flags.ignore_permissions = bool(shipment.get("custom_label_details"))
 			shipment.cancel()
 
 	pkg_no = get_package_number(order.name, dn.name)
@@ -612,7 +617,9 @@ def fail_package_delivery(sales_order: str, delivery_note: str) -> dict:
 
 	shipment = get_linked_shipment_doc(dn.name)
 	if shipment and cstr(shipment.custom_shipment_status) == "Delivered":
-		restored = "In Transit" if shipment.awb_number else "Ready To Ship"
+		# //// Neoffice — a stamp without a number left too: its package was shipped with it.
+		left = shipment.awb_number or shipment.get("custom_label_details")
+		restored = "In Transit" if left else "Ready To Ship"  # //// Neoffice
 		update_package_shipment(shipment, {"custom_shipment_status": restored})
 
 	pkg_no = get_package_number(order.name, dn.name)
