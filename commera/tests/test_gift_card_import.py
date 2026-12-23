@@ -127,6 +127,11 @@ class TestTheFile(RegisterCase):
 		)
 		seen = api.check_gift_card_file(url)
 		self.assertEqual((seen["total"], seen["ready"], seen["amount"]), (6, 2, 130))
+		# A card that comes in expired pays nothing: it is no money to honour.
+		past = api.check_gift_card_file(
+			self.send("ZZNOEL-0501;50.00;30.06.2099;", "ZZNOEL-0502;80;30.06.2020;")
+		)
+		self.assertEqual((past["ready"], past["amount"]), (2, 50))
 		errors = {row["row"]: row["error"] for row in seen["rows"] if row["error"]}
 		self.assertEqual(sorted(errors), [4, 5, 6, 7])
 		self.assertIn("line 2", errors[4])

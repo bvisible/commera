@@ -70,8 +70,9 @@ function gift_card_page(form, { frames, min, max }) {
 			return '';
 		},
 
+		// No price beside an amount the shop has just refused.
 		get price() {
-			return this.gift_amount || null;
+			return (!this.refused && this.gift_amount) || null;
 		},
 
 		choose(amount) {

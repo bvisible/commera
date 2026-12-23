@@ -144,6 +144,11 @@ class TestOrdersView(IntegrationTestCase):
 		)
 		self.assertEqual(text, "Not charged")
 
+		# //// Neoffice — what was given back, not the total of an order paid in part
+		state = {"key": "refunded"}
+		text, _, _ = _build_list_next_step(base_order, {"key": "cancelled"}, {}, state, 30, 1200.0)
+		self.assertIn("1200", "".join(filter(str.isdigit, text)))  # 1,200 here, 1'200 in Switzerland
+
 	def test_stepper_is_monotonic_single_current_and_handles_returned_and_cancelled(self):
 		# Cancelled hides stepper
 		self.assertEqual(_build_stepper("cancelled", "2026-12-01", [], []), [])

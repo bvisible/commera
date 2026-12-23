@@ -8,11 +8,13 @@ from frappe.utils.data import cint, cstr, flt, get_datetime, getdate, now_dateti
 from commera.buy_again import get_lines_to_buy_again  # //// Neoffice
 from commera.commera_b2b.offline import (  # //// Neoffice
 	ACCOUNT,
+	GIFT_CARD,
 	TRANSFER,
 	get_order_to_pay_url,
 	is_offline,
 )
 from commera.commera_loyalty.card_page import add_order_card_looks  # //// Neoffice
+from commera.commera_loyalty.orders import get_amount_paid_by_card  # //// Neoffice
 from commera.commera_loyalty.sales import get_card_items  # //// Neoffice
 from commera.commera_payment_gateways.shopper_payment import get_order_gateway_details
 from commera.discounts.allocations import get_order_discount_rows
@@ -366,12 +368,19 @@ def _resolve_bucket(badge_key: str) -> str:
 
 
 def _build_list_next_step(
-	order: dict, badge: dict, sig: dict, payment_state: dict, return_period: int
+	order: dict,
+	badge: dict,
+	sig: dict,
+	payment_state: dict,
+	return_period: int,
+	refunded: float = 0,  # //// Neoffice — what went back to the buyer, on a card too
 ) -> tuple[str, bool, str]:
 	"""Return `(summary_text, is_urgent, hold_reason)` without echoing the status badge label."""
 	key = badge["key"]
 	currency = order["currency"]
 	total_amount = flt(order.get("rounded_total") or order.get("grand_total"))
+	# //// Neoffice — what was given back, not the order's total: a part of it may never have been paid.
+	given_back = flt(refunded) or total_amount
 
 	if key == "on_hold" and sig.get("held"):
 		reason = cstr(sig["held"].get("reason") or _("Needs your confirmation"))
@@ -379,7 +388,8 @@ def _build_list_next_step(
 
 	if key == "cancelled":
 		if payment_state["key"] == "refunded":
-			return _("Refunded {0}").format(format_money_plain(total_amount, currency)), False, ""
+			# //// Neoffice — `given_back` in place of the order's total
+			return _("Refunded {0}").format(format_money_plain(given_back, currency)), False, ""
 		if payment_state["key"] == "partially_refunded":
 			return _("Refund partially issued"), False, ""
 		if payment_state["key"] in ("paid", "partially_paid"):
@@ -388,7 +398,8 @@ def _build_list_next_step(
 
 	if key == "returned":
 		if payment_state["key"] == "refunded":
-			return _("Refunded {0}").format(format_money_plain(total_amount, currency)), False, ""
+			# //// Neoffice — `given_back` in place of the order's total
+			return _("Refunded {0}").format(format_money_plain(given_back, currency)), False, ""
 		if payment_state["key"] == "partially_refunded":
 			return _("Refund partially issued"), False, ""
 		return _("Return completed"), False, ""
@@ -546,7 +557,12 @@ def build_order_list_view(page: int = 1, page_size: int = 10, status_filter: str
 		badge = _resolve_customer_stage(order, sig)
 		bucket = _resolve_bucket(badge["key"])
 		next_step, is_urgent, hold_reason = _build_list_next_step(
-			order, badge, sig, payment_state, return_period
+			order,
+			badge,
+			sig,
+			payment_state,
+			return_period,
+			(paid_orders.get(name) or {}).get("refunded"),  # //// Neoffice
 		)
 		if meta and owes_no_delivery(meta):  # //// Neoffice — "Ships soon" for what is never shipped
 			if cards is None:
@@ -1042,8 +1058,11 @@ def build_order_detail_view(order_id: str, order_key: str | None = None) -> dict
 		and not is_offline(order.get("payment_mode")),
 		"method": payment_method,
 		# //// Neoffice — only a provider gets the money back itself: nothing is « refunded to On Account ».
+		# //// Neoffice — nor is the whole of it when a gift card paid a part: that part goes back on the card.
 		"refunded_to": None
-		if is_offline(order.get("payment_mode")) or order.get("payment_mode") == "COD"
+		if (is_offline(order.get("payment_mode")) and order.get("payment_mode") != GIFT_CARD)
+		or order.get("payment_mode") == "COD"
+		or 0 < get_amount_paid_by_card(so_doc) < paid_amount
 		else payment_method,
 		"paid_amount": paid_amount,
 		"paid_on_label": get_paid_day(receipts.get(order_name)),  # //// Neoffice

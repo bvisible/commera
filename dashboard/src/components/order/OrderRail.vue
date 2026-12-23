@@ -180,7 +180,17 @@ function copyFullAddress() {
             <span class="lucide-rotate-ccw mt-0.5 size-4 shrink-0 text-ink-gray-5" aria-hidden="true" />
             <div class="min-w-0 flex-1">
               <p class="text-sm text-ink-gray-8">{{ __('Refunded') }}</p>
+              <!-- //// Neoffice — what a gift card paid goes back on the card: its own page says it. -->
+              <router-link
+                v-if="refund.on_gift_card"
+                :to="{ name: 'GiftCards', query: { card: refund.name } }"
+                class="inline-flex items-center gap-0.5 text-sm text-ink-gray-5 hover:text-ink-gray-8 hover:underline"
+              >
+                {{ __('Gift card') }} · {{ shortDate(refund.date) }}
+              </router-link>
+              <!-- //// Neoffice — `v-else`: any other refund is a payment of the ERP. -->
               <a
+                v-else
                 :href="erpnextLink('Payment Entry', refund.name)"
                 target="_blank"
                 rel="noopener"

@@ -15,8 +15,8 @@ function pick(event) {
   const file = event.target.files?.[0] ?? event.dataTransfer?.files?.[0]
   if (event.type === 'change') event.target.value = ''
   if (!file) return
-  // Private: the file holds codes that can be spent.
-  choose({ name: file.name, size: fileSize(file.size) }, async () => (await upload(file, { private: true })).file_url)
+  // Private: the file holds codes that can be spent. An empty one is not even sent: the site refuses it with no word.
+  choose({ name: file.name, size: fileSize(file.size), isEmpty: !file.size }, async () => (await upload(file, { private: true })).file_url)
 }
 </script>
 

@@ -92,7 +92,7 @@ def check_file(file_url: str, columns: dict | None = None) -> dict:
 		"rows": rows,
 		"total": len(rows),
 		"ready": len(ready),
-		"amount": flt(sum(row["amount"] for row in ready), 2),
+		"amount": flt(sum(row["amount"] for row in ready if not row["expired"]), 2),
 	}
 
 

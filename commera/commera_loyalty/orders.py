@@ -9,7 +9,7 @@ As at the till (pos_next.gift_card_vat), how the card was sold decides how it pa
 
 import frappe
 from frappe import _
-from frappe.utils.data import cstr, flt, today
+from frappe.utils.data import cstr, flt, getdate, today
 
 from commera import listed_addresses  # //// Neoffice
 from commera.commera_loyalty import emails, ledger, points
@@ -348,6 +348,33 @@ def get_card_receipts(orders: dict) -> list[tuple]:
 			)
 			receipts.append((name, entry.name, flt(row.get(TAKEN), 2), details))
 	return receipts
+
+
+def read_given_back(orders: list) -> dict[str, frappe._dict]:
+	"""What went back on the card of each order it paid as money, invoiced since: its own journal stays, so nothing
+	else says it. The card is told by its address: a till's card has its whole code in its name."""
+	if not orders or not frappe.get_meta("Sales Order").has_field(JOURNAL):
+		return {}
+	rows = frappe.get_all("Sales Order", filters={"name": ["in", orders]}, fields=["name", CARD, TAKEN])
+	paid = {cstr(row.name): row for row in rows if row.get(CARD)}
+	if not paid:
+		return {}
+	filters = {
+		"reference_doctype": "Coupon Code",
+		"reference_name": ["in", list({row.get(CARD) for row in paid.values()})],
+		"comment_type": "Info",
+		"content": ["like", "%(back %"],
+	}
+	notes = frappe.get_all("Comment", filters=filters, fields=["reference_name", "content", "creation"])
+	given_back = {}
+	for name, row in paid.items():
+		for note in notes:
+			if note.reference_name == row.get(CARD) and f"(back {name})" in note.content:
+				amount = flt(row.get(TAKEN), 2)
+				given_back[name] = frappe._dict(
+					ref=ledger.get_ref(row.get(CARD)), amount=amount, date=getdate(note.creation)
+				)
+	return given_back
 
 
 def adopt_old_shop_cards():

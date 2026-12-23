@@ -6,6 +6,7 @@ from unittest.mock import patch
 
 import frappe
 from erpnext.accounts.doctype.payment_entry.payment_entry import get_payment_entry  # //// Neoffice
+from frappe import _
 from frappe.core.doctype.user_permission.test_user_permission import create_user  # //// Neoffice
 from frappe.custom.doctype.custom_field.custom_field import create_custom_field
 from frappe.utils.data import flt
@@ -15,10 +16,12 @@ from commera.api.admin.fulfilment import fulfil_items  # //// Neoffice
 from commera.api.admin.payments import save_payment_integration
 from commera.api.orders import cancel_order, create_refund_payment_entry  # //// Neoffice
 from commera.checkout.payments import place_order  # //// Neoffice — moved by upstream
-from commera.commera_loyalty import emails
+from commera.commera_loyalty import emails, ledger
 from commera.compat import make_sales_return  # //// Neoffice
 from commera.core import COD_PAYMENT_MODE
 from commera.orders.invoicing import get_order_due  # //// Neoffice — moved by upstream
+from commera.orders.payments import describe_payment_state, read_paid_orders  # //// Neoffice
+from commera.shop_themes.orders_view import build_order_detail_view  # //// Neoffice
 from commera.tests import test_payment_hooks as hooks
 from commera.tests.test_admin_orders import acting_as  # //// Neoffice
 from commera.tests.test_gift_cards import GiftCardCartCase, balance_of, make_card
@@ -234,6 +237,21 @@ class TestGiftCardAsPayment(GiftCardOrderCase):
 		cancel_order(order.name)
 		frappe.set_user("Administrator")
 
+	def said_of(self, order):
+		"""What the shop and its buyer read of the payment: the state, and what was given back."""
+		order = frappe.get_doc("Sales Order", order.name)
+		paid = read_paid_orders([order.name], orders={order.name: order})
+		return describe_payment_state(order, paid)["key"], flt(paid[order.name].refunded, 2)
+
+	def read_by_its_shopper(self, order) -> dict:
+		frappe.set_user(frappe.db.get_value("Sales Order", order.name, "owner"))
+		summary = build_order_detail_view(order.name)["payment_summary"]
+		frappe.set_user("Administrator")
+		self.assertEqual(
+			(summary["state_key"], flt(summary["refunded_amount"], 2)), ("refunded", self.total())
+		)
+		return summary
+
 	def assert_nothing_left_open(self, order):
 		open_amounts = frappe.get_all(
 			"Sales Invoice", filters={"customer": order.customer, "docstatus": 1}, pluck="outstanding_amount"
@@ -260,6 +278,7 @@ class TestGiftCardAsPayment(GiftCardOrderCase):
 		self.cancel_as_its_shopper(order)
 
 		self.assertEqual(balance_of(card), 30)
+		self.assertEqual(self.said_of(order), ("partially_refunded", 30))
 		paid_out = {"party": order.customer, "payment_type": "Pay", "docstatus": 1}
 		# //// Neoffice — no provider holds the money part: nobody has sent it back yet, the merchant does.
 		self.assertEqual(frappe.get_all("Payment Entry", filters=paid_out, pluck="paid_amount"), [])
@@ -268,15 +287,23 @@ class TestGiftCardAsPayment(GiftCardOrderCase):
 		frappe.set_user("Administrator")
 		refunded = frappe.get_all("Payment Entry", filters=paid_out, pluck="paid_amount")
 		self.assertEqual([flt(amount, 2) for amount in refunded], [flt(self.total() - 30, 2)])
+		self.assertEqual(self.said_of(order), ("refunded", self.total()))
+		self.assertIsNone(self.read_by_its_shopper(order)["refunded_to"], "a part went back on the card")
 		self.assert_nothing_left_open(order)
 
 	def test_an_order_a_sold_card_paid_entirely_can_be_cancelled(self):
 		card = self.sold_without_vat(self.total() + 10)
 		order = self.place(card, "Gift Card")
+		self.assertEqual(self.said_of(order), ("paid", 0))
 
 		self.cancel_as_its_shopper(order)
 
 		self.assertEqual(balance_of(card), flt(self.total() + 10, 2))
+		self.assertEqual(self.said_of(order), ("refunded", self.total()))
+		self.assertEqual(self.read_by_its_shopper(order)["refunded_to"], _("Gift Card"))
+		paid = read_paid_orders([order.name])[order.name]
+		(refund,) = paid.refunds
+		self.assertEqual(refund["name"], ledger.get_ref(card.name), "a till's card has its code in its name")
 		self.assert_nothing_left_open(order)
 
 	# //// Neoffice — goods a gift card paid for still leave when only the money part was given back.

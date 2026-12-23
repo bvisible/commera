@@ -72,6 +72,7 @@ export function createCardImport() {
     forget()
     const mine = turn
     flow.file = file
+    if (file.isEmpty) return (flow.error = __('The file is empty. It needs a line of titles, then one line for each card.'))
     flow.isReading = true
     try {
       const url = await send()

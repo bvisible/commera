@@ -114,6 +114,7 @@ test('an amount outside the limits is refused and never reaches the cart', async
 		page.type();
 		await page.add_to_cart();
 		assert.ok(page.refused, typed);
+		assert.equal(page.price, null, 'a refused amount has no price beside it');
 		assert.deepEqual(added, []);
 	}
 	const { page, added } = open_page();

@@ -13,7 +13,7 @@ from pypika.terms import Criterion, ExistsCriterion, Function, Term
 
 from commera.commera_b2b.customizations import SALES_ORDER_FIELD  # //// Neoffice
 from commera.commera_b2b.offline import GIFT_CARD, LOYALTY  # //// Neoffice — see describe_payment_state
-from commera.commera_loyalty.orders import get_card_receipts  # //// Neoffice
+from commera.commera_loyalty.orders import get_card_receipts, read_given_back  # //// Neoffice
 from commera.commera_payment_gateways.doctype.gateway_payment_request.gateway_payment_request import (
 	read_gateway_refunds,
 )
@@ -436,6 +436,16 @@ def read_paid_orders(
 	requests_by_ref = {request.order_ref: request for request in requests}
 	paid_orders = {}
 	zero_due = read_zero_due_orders(order_names, orders)
+	# //// Neoffice — what a gift card paid goes back on the card, by no Payment Entry: a cancelled order would say
+	# //// for ever that its refund is being processed. Who reads no payment is told of no refund.
+	reads_payments = permitted_payments is None or frappe.has_permission("Payment Entry", ptype="read")
+	on_cards = read_given_back(
+		[
+			name
+			for name, allocated in allocated_by_order.items()
+			if reads_payments and any(row["entry"].get("booked_by_journal") for row in allocated.payments)
+		]
+	)
 	for order_name in order_names:
 		key = cstr(order_name)
 		allocated = allocated_by_order.get(key)
@@ -479,6 +489,13 @@ def read_paid_orders(
 				totals.base_refunded += base
 				totals.refunded_on = max(date, totals.refunded_on or date)
 				totals.refunds.append({"name": entry.name, "amount": amount, "date": date})
+		if back := on_cards.get(key):  # //// Neoffice
+			totals.refunded += back.amount
+			totals.base_refunded += back.amount
+			totals.refunded_on = max(back.date, totals.refunded_on or back.date)
+			totals.refunds.append(
+				{"name": back.ref, "on_gift_card": 1, "amount": back.amount, "date": back.date}
+			)
 		totals.refunded = flt(totals.refunded, allocated.precision)
 		paid_orders[key] = totals
 	return paid_orders

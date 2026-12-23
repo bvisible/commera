@@ -47,7 +47,7 @@
 				<p x-cloak x-show="refused" id="gift-card-limits" class="mt-2 text-base text-ink-red-7">{{ card.limits | e }}</p>
 			</fieldset>
 
-			<p class="tabular mt-5 text-[24px] font-semibold leading-normal text-ink-gray-9 max-md:hidden" x-html="money(price)">{{ commera.format.money_html(gift.start, product.currency) if gift.start }}</p>
+			<p class="tabular mt-5 text-[24px] font-semibold leading-normal text-ink-gray-9 max-md:hidden" x-html="money(price) || '&nbsp;'">{{ commera.format.money_html(gift.start, product.currency) if gift.start }}</p>
 			<div class="mt-4 flex flex-wrap gap-2 max-md:hidden">
 				{% if section.settings.show_quantity %}
 				<div class="flex h-12 w-[118px] items-center justify-between rounded-lg border border-outline-gray-3">

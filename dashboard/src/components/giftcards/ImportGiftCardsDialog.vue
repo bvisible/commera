@@ -64,7 +64,7 @@ const leftOut = computed(() => [...wrong.value, ...flow.left])
 </script>
 
 <template>
-  <DialogShell ref="shell" :open="open" :title="__('Import gift cards')" size="5xl" position="top" :dismissible="false" close-button="always" :close-disabled="flow.isRunning" @update:open="(value) => value || close()">
+  <DialogShell ref="shell" :open="open" :title="__('Import gift cards')" size="5xl" position="top" :dismissible="!flow.isRunning" close-button="always" :close-disabled="flow.isRunning" @update:open="(value) => value || close()">
     <template #header>
       <DialogDescription class="mt-1 text-p-sm tabular-nums text-ink-gray-6">{{ __('Step {0} of {1}', [step + 1, STEPS.length]) }} · {{ STEPS[step] }}</DialogDescription>
       <ol class="mt-4 flex gap-1" aria-hidden="true">
