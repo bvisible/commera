@@ -4,9 +4,13 @@ import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
 import vm from 'node:vm';
 
-const SCRIPT = new URL(
-	'../../../commera/public/themes/commera_standard/scripts/product_page.js',
-	import.meta.url,
+// The page of a product shares the stock and the e-mail of a size with the cards.
+const SCRIPTS = ['product_cards.js', 'product_page.js'].map(
+	(name) =>
+		new URL(
+			`../../../commera/public/themes/commera_standard/scripts/${name}`,
+			import.meta.url,
+		),
 );
 
 const PAGE = {
@@ -42,12 +46,17 @@ function load_script({ dir = 'ltr', phone = false, ...globals } = {}) {
 		URL,
 		location: { href: 'https://shop.example.test/en/products/carafe' },
 		Image: Picture,
-		document: { documentElement: { dir, lang: 'en' }, body: {} },
+		document: {
+			documentElement: { dir, lang: 'en' },
+			body: {},
+			addEventListener() {},
+		},
 		matchMedia: () => ({ matches: phone }),
 		...globals,
 	};
 	vm.createContext(context);
-	vm.runInContext(readFileSync(SCRIPT, 'utf8'), context);
+	for (const script of SCRIPTS)
+		vm.runInContext(readFileSync(script, 'utf8'), context);
 	return context;
 }
 

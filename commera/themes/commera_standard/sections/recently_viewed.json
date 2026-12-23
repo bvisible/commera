@@ -1,0 +1,11 @@
+{
+	"name": "Recently viewed",
+	"category": "Products",
+	"pages": ["index", "products", "search", "product", "page"],
+	"settings": [
+		{ "id": "title", "type": "text", "label": "Title", "default": "Recently viewed" },
+		{ "id": "limit", "type": "number", "label": "Products to show", "info": "What a buyer has seen is kept on their device, and nowhere else. The section shows once there is something.", "default": 4 }
+	],
+	"blocks": {},
+	"max_blocks": 0
+}

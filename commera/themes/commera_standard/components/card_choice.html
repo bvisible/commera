@@ -1,0 +1,76 @@
+{# //// Neoffice — added file (no upstream equivalent) #}
+{# The size of a product chosen from its card: nothing is added until one is. The page has it once, empty; the card fills it with the answer of get_choice (api/storefront/neo_product_cards.py). The form is the product page's own (scripts/product_cards.js). #}
+{% from "components/macros/transitions.html" import overlay, scrim, dialog %}
+{% from "components/macros/icons.html" import icon, spinner %}
+<div x-data="card_choice" x-cloak x-show="open" {{ overlay() }} @choose-size.window="show($event.detail)" @choice-added="finish()" @keydown.escape.window="close()" class="choice-window" role="dialog" aria-modal="true" aria-label="{{ _('Choose a size') }}">
+	<div x-show="open" {{ scrim() }} @click="close()" class="absolute inset-0 cursor-pointer bg-surface-alpha-gray-6"></div>
+	<div x-show="open" x-ref="panel" x-trap.noscroll="open" {{ dialog() }} tabindex="-1" class="choice-panel">
+		<button type="button" @click="close()" class="icon-button choice-close" aria-label="{{ _('Close') }}">{{ icon("close") }}</button>
+		<template x-for="shown in choices" :key="shown.turn">
+			<div x-data="card_choice_form(shown)" class="choice-body" :aria-busy="reading">
+				<div class="choice-photo media"><img x-show="photo" :src="photo" alt=""><span x-show="!photo" class="text-ink-gray-4">{{ icon("image", "size-6") }}</span></div>
+				<div class="choice-head">
+					<h2 dir="auto" class="choice-title page-aligned" x-text="title"></h2>
+					<p class="choice-price tabular"><span x-show="compare_at_price" class="sr-only">{{ _("Sale price") }}</span><span x-html="money(price)"></span><span x-show="compare_at_price" class="choice-regular"><span class="sr-only">{{ _("Regular price") }}</span><span x-html="money(compare_at_price)"></span></span></p>
+				</div>
+				<div class="choice-options">
+					{# A colour is a product of its own: the window reads it and stays open. #}
+					<template x-if="colour_option">
+						<fieldset>
+							<legend class="choice-legend">{{ _("{0}: {1}").format('<bdi x-text="colour_option.name"></bdi>', '<bdi x-text="color"></bdi>') }}</legend>
+							<div class="choice-colours">
+								<template x-for="value in colour_option.values" :key="value.handle">
+									<button type="button" @click="change_product(value.handle)" :aria-pressed="value.selected" :data-sold-out="!value.available" :aria-label="value.name" :title="value.name" :class="has_dot(value) ? 'choice-dot' : 'chip'">
+										<template x-if="value.swatch?.image"><img :src="value.swatch.image" alt=""></template>
+										<template x-if="!value.swatch?.image && has_dot(value)"><span :style="{ backgroundColor: value.swatch.color }"></span></template>
+										<template x-if="!has_dot(value)"><bdi x-text="value.name"></bdi></template>
+									</button>
+								</template>
+							</div>
+						</fieldset>
+					</template>
+					<template x-for="(option, option_index) in variant_options" :key="option.name">
+						<fieldset>
+							<legend class="choice-legend"><bdi x-show="!get_selected_name(option_index)" x-text="option.name"></bdi><span x-show="get_selected_name(option_index)">{{ _("{0}: {1}").format('<bdi x-text="option.name"></bdi>', '<bdi x-text="get_selected_name(option_index)"></bdi>') }}</span></legend>
+							<div class="choice-chips">
+								<template x-for="(value, value_index) in option.values" :key="value.value">
+									<button type="button" @click="select_option(option_index, value_index); missing_option = false" :disabled="!is_offered(option_index, value_index)" :data-sold-out="is_offered(option_index, value_index) && !is_available(option_index, value_index)" :aria-pressed="is_selected(option_index, value_index)" class="chip"><bdi x-text="value.name"></bdi></button>
+								</template>
+							</div>
+						</fieldset>
+					</template>
+				</div>
+				<div class="choice-end">
+					<p :class="stock || 'invisible'" aria-live="polite" class="card-state" :data-tone="stock?.tone"><span x-text="stock?.text ?? '\u00a0'"></span></p>
+					{# Two stocks hold the size: the shopper picks one, as on the page. #}
+					<fieldset x-show="sources.filter((held) => held.available).length > 1" class="choice-sources">
+						<legend class="sr-only">{{ _("Where it comes from") }}</legend>
+						<template x-for="held in sources" :key="held.warehouse">
+							<label class="choice-card items-center"><input type="radio" :name="`source-${id}`" :value="held.warehouse" :checked="source?.warehouse === held.warehouse" :disabled="!held.available" @change="chosen = held.warehouse" class="size-4"><span class="min-w-0 flex-1 text-base"><bdi x-text="held.label"></bdi></span><span x-text="held.stock_note" class="tabular text-sm text-ink-gray-6"></span></label>
+						</template>
+					</fieldset>
+					<div class="choice-buy">
+						<div x-show="!closed" class="card-quantity">
+							<button type="button" @click="qty = Math.max(qty - 1, 1)" :disabled="qty <= 1" aria-label="{{ _('Less', context='Quantity') }}">{{ icon("minus", "size-4") }}</button>
+							<span class="tabular" x-text="qty">1</span>
+							<button type="button" @click="add_one()" aria-label="{{ _('More', context='Quantity') }}">{{ icon("plus", "size-4") }}</button>
+						</div>
+						<button type="button" x-show="!closed" @click="add_to_cart()" :disabled="variant && !variant.available" :aria-busy="busy === 'add_to_cart'" class="button-primary relative min-w-0 flex-1 tracking-normal aria-busy:text-transparent">
+							<span x-text="to_order ? $el.dataset.order : (variant && !variant.available ? $el.dataset.soldOut : $el.dataset.add)" data-add="{{ _('Add to cart') }}" data-order="{{ _('Order', context='Button of a product ordered from the supplier') }}" data-sold-out="{{ _('Sold out') }}">{{ _("Add to cart") }}</span>
+							{{ spinner("busy === 'add_to_cart'", "size-5 text-on-brand", overlay=true) }}
+						</button>
+						<button type="button" x-show="closed" @click="notify_me()" :aria-disabled="is_awaited" :aria-busy="busy === 'notify_me'" class="button-secondary relative min-w-0 flex-1 gap-2.5 tracking-normal aria-busy:text-transparent aria-disabled:cursor-default aria-disabled:text-ink-gray-6">
+							{{ icon("bell", "size-[17px] shrink-0") }}<span x-text="is_awaited ? $el.dataset.noted : $el.dataset.ask" data-ask="{{ _('Tell me when it is back') }}" data-noted="{{ _('Request noted') }}"></span>
+							{{ spinner("busy === 'notify_me'", "size-5 text-ink-gray-8", overlay=true) }}
+						</button>
+					</div>
+					<p x-show="missing_option" data-template="{{ _('Choose {0} first.') }}" x-text="$el.dataset.template.replace('{0}', variant_options.map((option) => option.name).join(' / '))" class="card-error" role="alert"></p>
+					<p x-show="error || failure" x-text="error || failure" class="card-error" role="alert"></p>
+					<p x-show="variant?.available && available_quantity != null && at_stock_limit && !stock?.counted" aria-live="polite" data-template="{{ _('Only {0} left') }}" x-text="$el.dataset.template.replace('{0}', available_quantity)" class="choice-note"></p>
+					<p x-show="closed && is_awaited" role="status" class="choice-note">{{ _("We will send you an email as soon as it is back.") }}</p>
+					<p class="choice-more"><a :href="product_url({ handle })" class="link">{{ _("See the whole page of the product") }}</a></p>
+				</div>
+			</div>
+		</template>
+	</div>
+</div>

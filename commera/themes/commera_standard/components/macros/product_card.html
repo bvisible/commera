@@ -1,15 +1,39 @@
 {% from "components/macros/image.html" import image with context %}
 {% from "components/macros/price.html" import price, discount_percent with context %}
+{# //// Neoffice — the marks and the buttons of a card. #}
+{% from "components/macros/icons.html" import icon, spinner %}
 
 {% set card_ratio = {"Square": "aspect-square", "Landscape": "aspect-[4/3]"}.get(theme.card_image_ratio, "aspect-[3/4]") %}
 {% set card_fit = "object-contain p-[8%]" if theme.card_image_fit == "Fit" else "object-cover object-top" %}
+{# //// Neoffice — what one click on the card does, by the `action` the catalogue gave it (webshop_catalog/card_marks.py). #}
+{% set card_actions = {
+	"add": {"icon": "cart", "label": _("Add to cart"), "name": _("Add {0} to cart")},
+	"choose": {"icon": "cart", "label": _("Choose a size"), "name": _("{0}: choose a size")},
+	"option": {"icon": "cart", "label": _("Choose an option"), "name": _("{0}: choose an option")},
+	"notify": {"icon": "bell", "label": _("Tell me when it is back"), "name": _("Tell me when {0} is back")},
+	"ask": {"icon": "message", "label": _("Ask for a price"), "name": _("Ask for the price of {0}")},
+} %}
 
-{% macro product_card(product, loading="lazy", fetchpriority="", from_handle="") %}
+{# //// Neoffice — the card validated on 2026-12-23: one link, on the title, stretched over the card (styles/product_card.css); the heart and the button sit over it, which a link around the whole card did not allow. The same markup is a line of the list view. `heart`: off where the page has its own mark; `quantity`: the list view asks how many. #}
+{% macro product_card(product, loading="lazy", fetchpriority="", from_handle="", heart=true, quantity=false) %}
 {% set discount = discount_percent(product) | int %}
 {#- //// Neoffice — the point of the picture the merchant chose, when a crop would cut it off. #}
 {% set position = "object-position: " ~ product.image_position if product.image_position else "" %}
-<a href="{{ commera.format.product_url(product.handle) }}{{ ('?from=' ~ (from_handle | urlencode)) if from_handle }}" class="group relative block">
-	<div class="relative overflow-hidden rounded-xl">
+{#- //// Neoffice — the heart is filled and the bell answered for this shopper (nothing for a visitor: his pages are shared). #}
+{% set reader = get_card_reader() %}
+{% set title = product.title or _("Untitled product") %}
+{% set product_link = commera.format.product_url(product.handle) ~ (("?from=" ~ (from_handle | urlencode)) if from_handle else "") %}
+{% set action = product.action if theme.show_card_cart %}
+{#- //// Neoffice — of several sizes, one is always chosen first: the one to buy, and the one whose return is awaited. #}
+{% set several = (product.size_count or 1) > 1 %}
+{% set state = product.stock_line if theme.show_card_stock %}
+{% set sold_out = not product.available and not product.price_on_request %}
+{#- //// Neoffice — one mark on a picture: what the product is, then what it saves. The line of the state says the rest, or this mark does where the shop left that line out. #}
+{% set for_nobody = product.price is none and not product.prices_hidden %}
+{% set state_mark = (_("Unavailable") if for_nobody else _("Sold out")) if sold_out and (for_nobody or not state) else "" %}
+{% set saving_mark = "−" ~ discount ~ "%" if discount else ((_("On sale from {0} pieces").format(product.promotion.min_qty) if product.promotion.min_qty else _("On sale")) if product.promotion else "") %}
+<div x-data="product_card" data-product="{{ product.id | e }}" data-handle="{{ product.handle | e }}" data-item="{{ (product.item_code or "") | e }}"{% if product.price is not none %} data-price="{{ product.price }}" data-currency="{{ product.currency }}"{% endif %}{{ " data-saved" if product.id in reader.saved }}{{ " data-awaited" if product.item_code in reader.awaited and not several }}{{ " data-sold-out" if sold_out }} class="product-card group">
+	<div class="card-photo">
 		{# //// Neoffice — the gift card is drawn on its own tile, while it has no photo (commera_loyalty/card_page.py). #}
 		{% set drawn_card = draw_card_tile(product) if not product.image %}
 		{% if drawn_card %}
@@ -20,29 +44,57 @@
 		{% endif %}
 		{# //// Neoffice — the second picture keeps the chosen point too. #}
 		{% if product.hover_image %}
-		<img src="{{ commera.format.image_url(product.hover_image, 640) }}" alt="" loading="lazy" decoding="async"{% if position %} style="{{ position | e }}"{% endif %} class="absolute inset-0 size-full rounded-xl bg-surface-gray-2 opacity-0 transition-[opacity,scale] duration-600 ease-out {{ card_fit }} group-hover:scale-[1.03] group-hover:opacity-100">
+		<img src="{{ commera.format.image_url(product.hover_image, 640) }}" alt="" loading="lazy" decoding="async"{% if position %} style="{{ position | e }}"{% endif %} class="card-second-photo absolute inset-0 size-full rounded-xl bg-surface-gray-2 opacity-0 transition-[opacity,scale] duration-600 ease-out {{ card_fit }} group-hover:scale-[1.03] group-hover:opacity-100">
 		{% endif %}
-		<div class="absolute start-2.5 top-2.5 flex flex-col items-start gap-1">
-			{# //// Neoffice — a product on request is not "Unavailable": its price line says what it is. A hidden price is no missing one (guest_gates.py). #}
-			{% if not product.available and not product.price_on_request %}
-			<span class="inline-flex h-6 items-center rounded-full bg-surface-base/90 px-2 text-xs font-medium text-ink-gray-8 shadow-sm backdrop-blur">{{ _("Unavailable") if product.price is none and not product.prices_hidden else _("Sold out") }}</span>
-			{% elif discount %}
-			<span dir="ltr" class="tabular inline-flex h-6 items-center rounded-full bg-surface-base/90 px-2 text-xs font-semibold text-ink-red-7 shadow-sm backdrop-blur">−{{ discount }}%</span>
-			{#- //// Neoffice — a Pricing Rule discounts the product: the card says so, with the pieces a quantity break asks. #}
-			{% elif product.promotion %}
-			<span class="inline-flex h-6 items-center rounded-full bg-surface-base/90 px-2 text-xs font-semibold text-ink-red-7 shadow-sm backdrop-blur">{{ _("On sale from {0} pieces").format(product.promotion.min_qty) if product.promotion.min_qty else _("On sale") }}</span>
-			{% endif %}
-		</div>
+		{# //// Neoffice — the marks of the picture, and the film the page plays. #}
+		{% if state_mark or product.condition %}
+		<span class="card-badge">{{ state_mark or product.condition | e }}</span>
+		{% elif saving_mark %}
+		<span{{ ' dir="ltr"' if discount }} class="card-badge card-saving tabular">{{ saving_mark }}</span>
+		{% endif %}
+		{% if product.has_video and theme.show_card_video %}<span class="card-film" role="img" aria-label="{{ _('With a video') }}">{{ icon("film", "size-[13px]") }}</span>{% endif %}
 	</div>
-	<div class="mt-3.5">
+	{# //// Neoffice — each line has its class: styles/product_card.css places it in the grid and in the list. #}
+	<div class="card-text">
 		{% if theme.show_vendor %}
 		<p dir="auto" class="eyebrow page-aligned mb-1 min-h-lh truncate">{{ product.vendor or "" }}</p>
 		{% endif %}
-		<h3 dir="auto" class="page-aligned line-clamp-2 min-h-[2lh] font-sans text-md text-balance font-medium text-ink-gray-9 decoration-1 underline-offset-4 [overflow-wrap:anywhere] group-hover:underline">{{ product.title or _("Untitled product") }}</h3>
-		<p class="mt-1.5 text-md">{{ price(product) }}</p>
-		{# //// Neoffice — the points this purchase earns, where the theme shows them (commera_loyalty/buyer.py). #}
-		{% set points_line = get_points_line(product.price, product.item_code, theme) if not product.price_on_request %}
-		{% if points_line %}<p class="page-aligned mt-0.5 text-sm text-ink-gray-6 [overflow-wrap:anywhere]">{{ points_line | e }}</p>{% endif %}
+		{# //// Neoffice — the link of the card. In the list view the marks follow the title, then come its text and its reference. #}
+		<h3 dir="auto" class="card-title page-aligned"><a href="{{ product_link }}" class="card-link">{{ title }}</a>{% for mark in (state_mark or product.condition, saving_mark) if mark %} <span class="card-line-mark tabular">{{ mark | e }}</span>{% endfor %}</h3>
+		{% if quantity and product.summary %}<p dir="auto" class="card-summary page-aligned">{{ product.summary | e }}</p>{% endif %}
+		{% if quantity and product.reference %}<p dir="auto" class="card-reference page-aligned">{{ _("Ref. {0}").format(product.reference) | e }}</p>{% endif %}
 	</div>
-</a>
+	<p class="card-price">{{ price(product) }}</p>
+	{# //// Neoffice — the points this purchase earns, where the theme shows them (commera_loyalty/buyer.py). #}
+	{% set points_line = get_points_line(product.price, product.item_code, theme) if not product.price_on_request %}
+	{% if points_line %}<p class="card-points page-aligned">{{ points_line | e }}</p>{% endif %}
+	{# //// Neoffice — the state of the product, then why a click was refused. #}
+	{% if state %}<p class="card-state" data-tone="{{ state.tone }}">{{ state.text | e }}</p>{% endif %}
+	<p x-cloak x-show="error" x-text="error" class="card-error" role="alert"></p>
+	{% if heart and theme.show_card_wishlist %}
+	<button type="button" @click="toggle_saved()" :aria-pressed="saved" :aria-busy="busy === 'save'" class="card-heart" aria-label="{{ _('Add {0} to wishlist').format(title) | e }}">{{ icon("heart", "size-[17px]") }}</button>
+	{% endif %}
+	{% if action %}
+	{% set shown = card_actions[product.choice or action] %}
+	<div class="card-buy">
+		{% if quantity and action == "add" and not product.condition %}
+		<div class="card-quantity">
+			<button type="button" @click="qty = Math.max(qty - 1, 1)" :disabled="qty <= 1" aria-label="{{ _('Less', context='Quantity') }}">{{ icon("minus", "size-4") }}</button>
+			<span class="tabular" x-text="qty">1</span>
+			<button type="button" @click="qty++" aria-label="{{ _('More', context='Quantity') }}">{{ icon("plus", "size-4") }}</button>
+		</div>
+		{% endif %}
+		{% if action == "ask" %}
+		<a href="{{ product_link }}" data-action="ask" class="card-button" aria-label="{{ shown.name.format(title) | e }}">{{ icon(shown.icon, "size-[18px]") }}<span>{{ shown.label }}</span></a>
+		{% else %}
+		<button type="button" @click="{{ 'choose()' if several else 'add()' if action == 'add' else 'notify()' }}" data-action="{{ action }}" :aria-busy="['add', 'choose', 'notify'].includes(busy)"{% if action == "notify" %} :data-done="awaited" :aria-disabled="awaited"{% else %} :data-done="added"{% endif %} class="card-button" aria-label="{{ shown.name.format(title) | e }}">
+			{{ icon(shown.icon, "size-[18px]") }}
+			<span>{{ shown.label }}</span>
+			<span class="card-done">{{ icon("check", "size-5") }}<span>{{ _("Request noted") if action == "notify" else _("Added") }}</span></span>
+			{{ spinner("['add', 'choose', 'notify'].includes(busy)", "size-[18px]", overlay=true) }}
+		</button>
+		{% endif %}
+	</div>
+	{% endif %}
+</div>{#- //// Neoffice — closes the card #}
 {%- endmacro %}

@@ -132,9 +132,23 @@ def count_every_source(stocks: dict):
 	for item_code, stock in stocks.items():
 		if stock["unlimited"] or item_code not in with_sources:
 			continue
-		quantity = sources.get_total_quantity(item_code)
-		if quantity is not None:
+		if item_sources := sources.get_item_sources(cstr(item_code)):
+			quantity = sum(flt(source.stock_qty) for source in item_sources)
 			stock.update({"stock_qty": quantity, "in_stock": int(quantity > 0)})
+			if source := get_offered_source(item_sources):
+				stock["source"] = source
+
+
+def get_offered_source(item_sources: list) -> dict | None:
+	"""The stock a page offers first when it lets the shopper choose: what a card says of the product is said of it."""
+	if len(item_sources) < 2:
+		return None
+	first = next((source for source in item_sources if flt(source.stock_qty) > 0), None)
+	return first and {
+		"quantity": flt(first.stock_qty),
+		"from_supplier": bool(first.is_supplier_source),
+		"days": cint(first.lead_days),
+	}
 
 
 def get_leaf_warehouses(warehouse: str) -> list[str]:

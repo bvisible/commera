@@ -1,0 +1,9 @@
+{# //// Neoffice — added file (no upstream equivalent): the products seen on this device, which alone knows them (scripts/product_cards.js). #}
+<section x-data="seen_products({{ section.settings.limit | int or 4 }})" @seen-forgotten.window="cards = ''" x-cloak x-show="cards || in_editor" class="section-x section-top">
+	<div class="flex items-center justify-between gap-6">
+		<h2 class="text-[24px] leading-tight tracking-[-.01em]"><bdi>{{ section.settings.title | e }}</bdi></h2>
+		<button type="button" x-show="cards" @click="forget()" class="link min-h-11 text-[14px] text-ink-gray-6 hover:text-ink-gray-9">{{ _("Clear", context="What this device remembers") }}</button>
+	</div>
+	<div x-show="cards" x-html="cards" class="card-grid mt-5 grid-cols-2 md:grid-cols-4"></div>
+	<p x-show="!cards" class="mt-5 rounded-xl border border-dashed border-outline-gray-3 py-16 text-center text-p-md text-ink-gray-6">{{ _("The products a buyer has seen show here.") }}</p>
+</section>

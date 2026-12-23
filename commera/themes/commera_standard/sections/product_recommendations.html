@@ -3,7 +3,8 @@
 {% if products %}
 <section class="section-x section-top">
 	<h2 class="section-title"><bdi>{{ section.settings.title }}</bdi></h2>
-	<div class="mt-8 grid grid-cols-2 gap-x-3 gap-y-10 md:mt-10 md:grid-cols-4 md:gap-x-6 md:gap-y-14">
+	{#- //// Neoffice — `card-grid`: the spaces of the validated cards, their prices level (styles/product_card.css). #}
+	<div class="mt-8 card-grid grid-cols-2 md:mt-10 md:grid-cols-4">
 		{% for recommended in products %}
 		{{ product_card(recommended) }}
 		{% endfor %}

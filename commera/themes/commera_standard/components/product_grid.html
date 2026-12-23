@@ -174,9 +174,20 @@
 {#- //// Neoffice — products per row, on a desktop (2 to 5) and on a phone (1 or 2), as the section says; a section saved before keeps its two on a phone. #}
 {% set row_of_phone = 'grid-cols-1' if section.settings.columns_mobile | string == '1' else 'grid-cols-2' %}
 {% set row_of_desktop = {'2': 'md:grid-cols-2', '4': 'md:grid-cols-3 xl:grid-cols-4', '5': 'md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5'}.get(section.settings.columns | string, 'md:grid-cols-3') %}
-<div data-product-grid class="mt-8 grid {{ row_of_phone }} gap-x-3 gap-y-10 md:gap-x-6 md:gap-y-14 {{ row_of_desktop }}">
+{#- //// Neoffice — the view this list opens in, set before it is drawn: the buyer's own choice, kept on the device, where the merchant leaves him one. The script is the page's, so the pages that infinite scroll adds follow. #}
+{% set opening_view = "list" if section.settings.opening_view == "List" else "grid" %}
+<script>
+	(() => {
+		let view = {{ opening_view | tojson }};
+		{% if section.settings.view_choice %}try { const kept = JSON.parse(localStorage.getItem('commera_view')); if (kept === 'grid' || kept === 'list') view = kept; } catch {}{% endif %}
+		document.documentElement.dataset.view = view;
+	})();
+</script>
+{#- //// Neoffice — `card-grid` spaces the cards and keeps their prices level (styles/product_card.css). #}
+<div data-product-grid class="card-grid mt-8 {{ row_of_phone }} {{ row_of_desktop }}">
 	{% for product in listing.products %}
-	{{ product_card(product, loading="eager" if loop.index <= 4 else "lazy", fetchpriority="high" if loop.index <= 2 else "", from_handle=from_handle) }}
+	{#- //// Neoffice — `quantity`: a line of the list view asks how many. #}
+	{{ product_card(product, loading="eager" if loop.index <= 4 else "lazy", fetchpriority="high" if loop.index <= 2 else "", from_handle=from_handle, quantity=true) }}
 	{% endfor %}
 </div>
 {% if infinite_scroll %}<div x-ref="end" class="flex justify-center">{{ spinner("busy", "size-6 text-ink-gray-6") }}</div>{% endif %}{#- //// Neoffice #}

@@ -1,0 +1,228 @@
+/* //// Neoffice — added file (no upstream equivalent): the window where a size is chosen (components/card_choice.html),
+   and what the search window remembers (components/search_modal.html). */
+.choice-window {
+	position: fixed;
+	inset: 0;
+	z-index: 50;
+	display: grid;
+	place-items: center;
+	padding: 1.5rem;
+}
+.choice-panel {
+	position: relative;
+	width: 100%;
+	max-width: 780px;
+	max-height: calc(100dvh - 3rem);
+	overflow-y: auto;
+	border-radius: 18px;
+	padding: 26px;
+	outline: none;
+	background: var(--surface-elevation-1);
+	box-shadow: 0 24px 60px rgb(0 0 0 / 0.22);
+}
+.choice-close {
+	position: absolute;
+	top: 14px;
+	z-index: 1;
+	inset-inline-end: 14px;
+}
+.choice-body {
+	display: grid;
+	grid-template: auto auto 1fr / 300px minmax(0, 1fr);
+	column-gap: 30px;
+	transition: opacity 150ms;
+	&[aria-busy="true"] {
+		opacity: 0.5;
+	}
+}
+.choice-photo {
+	display: grid;
+	height: 400px;
+	grid-row: 1 / -1;
+	place-items: center;
+	overflow: hidden;
+	border-radius: 12px;
+	& img {
+		width: 100%;
+		height: 100%;
+		object-fit: cover;
+		object-position: top;
+	}
+}
+.choice-head {
+	padding-inline-end: 2.5rem;
+}
+.choice-title {
+	color: var(--ink-gray-9);
+	font-size: 23px;
+	line-height: 1.25;
+	overflow-wrap: anywhere;
+}
+.choice-price {
+	margin-top: 6px;
+	color: var(--ink-gray-9);
+	font-size: 20px;
+	font-weight: 500;
+}
+.choice-regular {
+	margin-inline-start: 9px;
+	color: var(--ink-gray-6);
+	font-size: 15px;
+	font-weight: 420;
+	text-decoration-line: line-through;
+}
+.choice-options fieldset {
+	margin-top: 20px;
+}
+.choice-legend {
+	color: var(--ink-gray-9);
+	font-size: 14px;
+	font-weight: 500;
+}
+.choice-chips,
+.choice-colours {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 8px;
+	margin-top: 9px;
+}
+.choice-colours {
+	gap: 14px;
+}
+.choice-dot {
+	position: relative;
+	width: 34px;
+	height: 34px;
+	border-radius: 999px;
+	& > :is(span, img) {
+		display: block;
+		width: 100%;
+		height: 100%;
+		border: 1px solid rgb(0 0 0 / 0.12);
+		border-radius: inherit;
+		object-fit: cover;
+	}
+	/* The finger gets 44 px. */
+	&::before {
+		position: absolute;
+		inset: -5px;
+		content: "";
+	}
+	&[aria-pressed="true"] {
+		box-shadow: 0 0 0 2px var(--surface-elevation-1), 0 0 0 3.5px var(--ink-gray-9);
+	}
+	&[data-sold-out] {
+		opacity: 0.45;
+	}
+}
+.choice-end {
+	margin-top: 20px;
+}
+.choice-sources {
+	display: grid;
+	gap: 8px;
+	margin-top: 14px;
+}
+.choice-buy {
+	display: flex;
+	gap: 8px;
+	margin-top: 14px;
+	& .card-quantity {
+		height: 3rem;
+	}
+}
+.choice-note {
+	margin-top: 8px;
+	color: var(--ink-gray-6);
+	font-size: 13px;
+}
+.choice-more {
+	margin-top: 16px;
+	color: var(--ink-gray-7);
+	font-size: 14px;
+	text-align: center;
+}
+@media (width < 48rem) {
+	.choice-window {
+		place-items: end stretch;
+		padding: 0;
+	}
+	.choice-panel {
+		max-width: none;
+		max-height: 88dvh;
+		border-radius: 20px 20px 0 0;
+		padding: 26px 16px calc(20px + env(safe-area-inset-bottom));
+		&::before {
+			position: absolute;
+			top: 9px;
+			left: calc(50% - 19px);
+			width: 38px;
+			height: 4px;
+			border-radius: 4px;
+			background: var(--surface-gray-4);
+			content: "";
+		}
+	}
+	.choice-body {
+		grid-template: auto / 52px minmax(0, 1fr);
+		column-gap: 12px;
+	}
+	.choice-photo {
+		height: 64px;
+		grid-row: 1;
+		border-radius: 8px;
+	}
+	.choice-title {
+		font-size: 17px;
+	}
+	.choice-price {
+		margin-top: 2px;
+		font-size: 16px;
+	}
+	.choice-options,
+	.choice-end {
+		grid-column: 1 / -1;
+	}
+}
+
+.search-memory {
+	display: grid;
+	gap: 1.5rem;
+	padding-block: 0.75rem;
+	@media (width >= 48rem) {
+		grid-template-columns: 250px minmax(0, 1fr);
+		gap: 56px;
+		/* One of the two alone takes the whole width. */
+		&:has(> [style*="none"]) {
+			grid-template-columns: minmax(0, 1fr);
+		}
+	}
+}
+.search-seen {
+	display: flex;
+	gap: 16px;
+	overflow-x: auto;
+	margin-top: 4px;
+	scrollbar-width: none;
+	& > li {
+		width: 138px;
+		flex: none;
+	}
+	@media (width < 48rem) {
+		gap: 12px;
+		margin-inline-end: -1.25rem;
+		& > li {
+			width: 122px;
+		}
+	}
+}
+.search-photo {
+	display: grid;
+	height: 172px;
+	place-items: center;
+	overflow: hidden;
+	border-radius: 10px;
+	@media (width < 48rem) {
+		height: 152px;
+	}
+}

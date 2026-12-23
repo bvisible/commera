@@ -1,5 +1,5 @@
 from datetime import date, datetime
-from typing import Any, NotRequired, TypedDict
+from typing import Any, Literal, NotRequired, TypedDict  # //// Neoffice — Literal added
 
 __all__ = [
 	"Address",
@@ -62,6 +62,7 @@ __all__ = [
 	"Sitemap",
 	"SitemapEntry",
 	"Stage",
+	"StockLine",  # //// Neoffice
 	"StockSource",  # //// Neoffice
 	"TrackingEvent",
 	"Typeahead",
@@ -449,6 +450,12 @@ class ProductPromotion(TypedDict):
 	min_qty: int
 
 
+class StockLine(TypedDict):
+	# //// Neoffice — what the shop says of the stock: "In stock", "Only 3 pieces left", "On order, 10 days".
+	text: str
+	tone: Literal["green", "amber", "gray"]
+
+
 class ProductCard(TypedDict):
 	"""A published product as a shopper sees it in a grid. Image paths are site-relative or absolute."""
 
@@ -482,6 +489,20 @@ class ProductCard(TypedDict):
 	image_position: NotRequired[str]
 	# //// Neoffice — set only when a Pricing Rule discounts the product (webshop_catalog/promotion.py).
 	promotion: NotRequired[ProductPromotion]
+	# //// Neoffice — what follows says the state of the product and what one click on its card does, each part only
+	# //// when it holds something (webshop_catalog/card_marks.py). `size_count`: how many sizes the page sells.
+	size_count: NotRequired[int]
+	# //// Neoffice — add its one size, choose a size, ask for the e-mail of its return, or ask for its price.
+	action: NotRequired[Literal["add", "choose", "notify", "ask"]]
+	# //// Neoffice — "option" when what is chosen is not a size.
+	choice: NotRequired[Literal["option"]]
+	stock_line: NotRequired[StockLine]
+	# //// Neoffice — "Second-hand" or "Refurbished", when every size is.
+	condition: NotRequired[str]
+	has_video: NotRequired[bool]
+	reference: NotRequired[str]
+	# //// Neoffice — a line of plain text for the list view.
+	summary: NotRequired[str]
 
 
 class FacetValue(TypedDict):

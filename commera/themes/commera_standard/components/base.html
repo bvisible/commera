@@ -2,7 +2,7 @@
 {# A context built outside the website renderer can lack localization. #}
 {% set localization = localization if localization is defined else get_localization() -%}
 {# //// Neoffice — the storefront is light only: our Builder pages have no dark mode, so a shop that turned dark on a visitor's device sat next to light pages of the same site. The "Colour Scheme" choice is hidden and ignored; dark comes back as one decision for the shop and the Builder together. #}
-<html lang="{{ localization.language.code }}" dir="{{ localization.language.direction }}" data-color-scheme="Light" data-corners="{{ theme.corners or 'Default' }}"{# //// Neoffice — the cart methods refuse this reader (guest_gates.py): storefront.js does not ask for one. #}{% if takes_no_order() or hides_prices() or refuses_visitor_orders() %} data-cart="closed"{% endif %}>
+<html lang="{{ localization.language.code }}" dir="{{ localization.language.direction }}" data-color-scheme="Light" data-corners="{{ theme.corners or 'Default' }}"{# //// Neoffice — the cart methods refuse this reader (guest_gates.py): storefront.js does not ask for one. #}{% if takes_no_order() or hides_prices() or refuses_visitor_orders() %} data-cart="closed"{% endif %}{# //// Neoffice — a heart or a bell leads a visitor to sign in first (scripts/product_cards.js). #}{% if frappe.session.user == "Guest" %} data-visitor{% endif %}>
 {% from "templates/macros/seo.html" import seo_meta, json_ld_block %}
 {% set favicon = get_brand_assets().favicon %}
 {% set google_fonts = [theme.font, theme.heading_font] | select | unique | list %}
@@ -39,6 +39,8 @@
 
 	{{ commera_header_content }}
 	<script defer src="{{ shop_theme_asset_url('scripts/storefront.js') }}"></script>
+	{# //// Neoffice — the cards of every grid, the choice of a size, the list view and what this device remembers. #}
+	<script defer src="{{ shop_theme_asset_url('scripts/product_cards.js') }}"></script>
 	{# //// Neoffice — a page's own components: Alpine starts at the end of core.js, so they come before it. #}
 	{% block components %}{% endblock %}
 	{# //// Neoffice — upstream's js/vendor is answered 403 by the /vendor/ deny rule of the web server: same files, renamed js/lib. #}
@@ -55,6 +57,9 @@
 	{% include "components/search_modal.html" %}
 	{#- //// Neoffice — no cart window where the shop takes quote requests or hides its prices from this visitor (guest_gates.py). #}
 	{% if not (takes_no_order() or hides_prices() or refuses_visitor_orders()) %}{% include "components/cart_drawer.html" %}{% endif %}
+	{#- //// Neoffice — the window where a size is chosen from a card, and the words for who does not see the button turn green: a card opens no cart. #}
+	{% if not (takes_no_order() or hides_prices()) %}{% include "components/card_choice.html" %}{% endif %}
+	<p x-data class="sr-only" role="status" aria-live="polite" data-message="{{ _('Added to your cart') }}" @added-to-cart.window="$el.textContent = ''; setTimeout(() => ($el.textContent = $el.dataset.message), 150)"></p>
 	<p x-data class="sr-only" role="status" aria-live="polite" data-message="{{ _('Added to your cart') }}" @open-cart.window="if ($event.detail?.added) { $el.textContent = ''; setTimeout(() => ($el.textContent = $el.dataset.message), 150) }"></p>
 	{% block auth_modal %}{% if frappe.session.user == "Guest" %}{% include "components/auth_modal.html" %}{% endif %}{% endblock %}
 

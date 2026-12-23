@@ -126,3 +126,6 @@ commera.patches.grant_commera_admin_serial_numbers
 
 # //// Neoffice — a page kept the item group its item had the day the page was made
 commera.patches.file_the_pages_where_their_items_are
+
+# //// Neoffice — the cards hold a cart button, a heart, the state of the stock and the mark of a video, unless switched off
+commera.patches.show_the_buttons_of_the_cards

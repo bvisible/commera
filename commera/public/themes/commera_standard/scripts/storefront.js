@@ -310,6 +310,11 @@ function product_form(product) {
 		set_variant(variant) {
 			if (!variant) return;
 			this.selected_options = get_option_values(variant);
+			this.note_variant(variant); // //// Neoffice — see note_variant
+		},
+
+		//// Neoffice — upstream's writing of the address, on its own: the window of a card has none to write.
+		note_variant(variant) {
 			const url = new URL(location.href);
 			url.searchParams.set('variant', variant.id);
 			url.searchParams.delete('size');
@@ -441,10 +446,15 @@ function product_form(product) {
 				setTimeout(() => {
 					this.added = false;
 				}, 1500);
-				globalThis.dispatchEvent(
-					new CustomEvent('open-cart', { detail: { added: true } }),
-				);
+				this.announce_added(); // //// Neoffice — see announce_added
 			}, 'add_to_cart');
+		},
+
+		//// Neoffice — upstream opens the cart here; the window of a card closes instead (product_cards.js).
+		announce_added() {
+			globalThis.dispatchEvent(
+				new CustomEvent('open-cart', { detail: { added: true } }),
+			);
 		},
 
 		async toggle_wishlist() {

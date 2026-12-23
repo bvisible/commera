@@ -4,13 +4,42 @@
 <div x-data="search_modal" x-cloak x-show="open" {{ overlay() }} @open-search.window="show()" @keydown.escape.window="open = false"
     @open-cart.window="open = false" @open-auth.window="open = false" @open-menu.window="open = false" class="fixed inset-0 z-50" role="dialog" aria-modal="true" aria-label="{{ _('Search') }}">
 	<div x-show="open" {{ scrim() }} @click="open = false" class="absolute inset-0 cursor-pointer bg-surface-alpha-gray-6"></div>
-	<div x-show="open" x-trap.noscroll="open" {{ sheet() }} class="absolute inset-x-0 top-0 flex max-h-[85dvh] flex-col rounded-b-2xl bg-surface-elevation-1 px-5 pb-6 pt-4 shadow-xl md:px-12 md:pb-8 md:pt-6">
+	{# //// Neoffice — on a phone the search takes the whole screen (upstream: a sheet of 85 % of it at most). #}
+	<div x-show="open" x-trap.noscroll="open" {{ sheet() }} class="absolute inset-x-0 top-0 flex h-dvh flex-col bg-surface-elevation-1 px-5 pb-6 pt-4 shadow-xl md:h-auto md:max-h-[85dvh] md:rounded-b-2xl md:px-12 md:pb-8 md:pt-6">
 		<form action="{{ url('/products') | e }}" class="mx-auto flex w-full max-w-2xl items-center gap-2" role="search">
 			<input x-ref="search_input" type="text" enterkeyhint="search" name="search" x-model="query" @input.debounce.200ms="search()" autocomplete="off" placeholder="{{ _('Search products') }}" aria-label="{{ _('Search products') }}" class="field">
 			<button type="button" @click="open = false" class="icon-button" aria-label="{{ _('Close') }}">{{ icon("close") }}</button>
 		</form>
-		<div class="mx-auto mt-3 w-full max-w-2xl flex-1 overflow-y-auto sm:pe-13 lg:pe-12">
-			<p x-show="!query.trim()" class="px-3.5 py-3 text-base text-ink-gray-6">{{ _("Search by product name, colour or brand.") }}</p>
+		{# //// Neoffice — before a word is typed: what this device searched and saw (scripts/product_cards.js). A search that leads somewhere is remembered: its results page, or the product picked here. #}
+		<div x-data="search_memory" @open-search.window="read_memories()" @click="if ($event.target.closest('a') && query.trim()) remember_search(query)" class="mx-auto mt-3 w-full flex-1 overflow-y-auto" :class="query.trim() || !(searches.length || seen.length) ? 'max-w-2xl sm:pe-13 lg:pe-12' : 'max-w-[920px]'">
+			<p x-show="!query.trim() && !searches.length && !seen.length" class="px-3.5 py-3 text-base text-ink-gray-6">{{ _("Search by product name, colour or brand.") }}</p>
+			<div x-show="!query.trim() && (searches.length || seen.length)" class="search-memory">
+				<div x-show="searches.length">
+					<div class="flex items-center justify-between"><p class="eyebrow">{{ _("Recent searches") }}</p><button type="button" @click="forget_searches()" class="link min-h-11 text-[13px] text-ink-gray-6 hover:text-ink-gray-9">{{ _("Clear", context="What this device remembers") }}</button></div>
+					<ul>
+						<template x-for="words in searches" :key="words">
+							<li class="flex items-center">
+								<a :href="search_url(words)" class="flex min-h-[42px] min-w-0 flex-1 items-center gap-3 text-md text-ink-gray-8 hover:text-ink-gray-9">{{ icon("history", "size-[17px] shrink-0 text-ink-gray-5") }}<bdi class="truncate" x-text="words"></bdi></a>
+								<button type="button" @click="forget_search(words)" class="grid size-11 shrink-0 place-items-center text-ink-gray-5 hover:text-ink-gray-9" :aria-label="$el.dataset.template.replace('{0}', words)" data-template="{{ _('Remove {0}') }}">{{ icon("close", "size-[15px]") }}</button>
+							</li>
+						</template>
+					</ul>
+				</div>
+				<div x-show="seen.length" class="min-w-0">
+					<div class="flex items-center justify-between"><p class="eyebrow">{{ _("Recently viewed") }}</p><button type="button" @click="forget_seen()" class="link min-h-11 text-[13px] text-ink-gray-6 hover:text-ink-gray-9">{{ _("Clear", context="What this device remembers") }}</button></div>
+					<ul class="search-seen">
+						<template x-for="product in seen" :key="product.id">
+							<li>
+								<a :href="product_url(product)" class="group block">
+									<span class="media search-photo"><img x-show="product.image" :src="product.image" alt="" class="size-full object-cover object-top"><span x-show="!product.image" class="text-ink-gray-4">{{ icon("image", "size-5") }}</span></span>
+									<span class="mt-2 line-clamp-2 text-[14px] leading-snug text-ink-gray-9 underline-offset-4 [overflow-wrap:anywhere] group-hover:underline"><bdi x-text="product.title"></bdi></span>
+									<span class="tabular mt-0.5 block text-[14px] text-ink-gray-7"><span x-show="!product.price_on_request" x-html="money(product)"></span><span x-show="product.price_on_request">{{ _("Price on request") }}</span></span>
+								</a>
+							</li>
+						</template>
+					</ul>
+				</div>
+			</div>
 			{% with result_inset = "px-3.5" %}{% include "components/search_results.html" %}{% endwith %}
 		</div>
 	</div>

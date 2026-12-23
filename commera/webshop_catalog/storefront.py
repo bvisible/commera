@@ -112,8 +112,10 @@ def get_product_flags(variants: list[dict]) -> dict:
 	return flags
 
 
-def get_card_flags(card: dict, price: float | None, wholesale: bool = False) -> dict:
-	"""Flags for a product card, from the sizes it holds."""
+def get_card_flags(
+	card: dict, price: float | None, wholesale: bool = False, on_request: set[str] | None = None
+) -> dict:
+	"""Flags for a product card, from the sizes it holds. `on_request`: its items on request, when a list has read them."""
 	flags = {}
 	if guest_gates.hides_prices():
 		flags["prices_hidden"] = True
@@ -123,7 +125,10 @@ def get_card_flags(card: dict, price: float | None, wholesale: bool = False) -> 
 		flags["price_on_request"] = True
 	elif not flags.get("prices_hidden") and price is None:
 		# //// Neoffice — a wholesale buyer's unpriced item is on request, as the old shop showed it.
-		if wholesale or get_on_request_item_codes([size["item_code"] for size in card["sizes"]]):
+		item_codes = [size["item_code"] for size in card["sizes"]]
+		if on_request is None and not wholesale:
+			on_request = get_on_request_item_codes(item_codes)
+		if wholesale or on_request.intersection(item_codes):
 			flags["price_on_request"] = True
 	mark_sign_in_to_order(flags)  # //// Neoffice
 	return flags

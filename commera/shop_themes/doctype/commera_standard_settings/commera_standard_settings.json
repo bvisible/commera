@@ -22,6 +22,10 @@
   "card_image_fit",
   "column_break_cards",
   "show_vendor",
+  "show_card_cart",
+  "show_card_wishlist",
+  "show_card_stock",
+  "show_card_video",
   "show_points",
   "points_text",
   "style_tab",
@@ -127,6 +131,31 @@
    "fieldtype": "Check",
    "label": "Show brand on cards",
    "default": "0"
+  },
+  {
+   "default": "1",
+   "description": "One click adds the product. A product in several sizes opens the choice of its size.",
+   "fieldname": "show_card_cart",
+   "fieldtype": "Check",
+   "label": "Show the cart button"
+  },
+  {
+   "default": "1",
+   "fieldname": "show_card_wishlist",
+   "fieldtype": "Check",
+   "label": "Show the wishlist heart"
+  },
+  {
+   "default": "1",
+   "fieldname": "show_card_stock",
+   "fieldtype": "Check",
+   "label": "Show the stock"
+  },
+  {
+   "default": "1",
+   "fieldname": "show_card_video",
+   "fieldtype": "Check",
+   "label": "Mark the products with a video"
   },
   {
    "fieldname": "show_points",

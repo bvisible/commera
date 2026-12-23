@@ -6,7 +6,9 @@
 		{ "id": "title", "type": "text", "label": "Title", "default": "Products" },
 		{ "id": "show_filters", "type": "checkbox", "label": "Show filters", "default": true },
 		{ "id": "show_sort", "type": "checkbox", "label": "Show sorting", "default": true },
-		{ "id": "columns", "type": "select", "label": "Products per row on desktop", "options": ["3", "4"], "default": "4" }
+		{ "id": "columns", "type": "select", "label": "Products per row on desktop", "options": ["3", "4"], "default": "4" },
+		{ "id": "view_choice", "type": "checkbox", "label": "Let the buyer choose the grid or the list", "info": "The buyer's choice is kept on their device.", "default": true },
+		{ "id": "opening_view", "type": "select", "label": "View when the page opens", "options": ["Grid", "List"], "default": "Grid" }
 	],
 	"blocks": {},
 	"max_blocks": 0

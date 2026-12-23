@@ -8,6 +8,8 @@
 {% if product is defined and get_gift_card_offer_of(product) %}<script defer src="{{ shop_theme_asset_url('scripts/gift_card.js') }}"></script>{% endif %}{% endblock %}
 
 {% block uncontained_body %}
+	{# //// Neoffice — the product this device remembers having seen (scripts/product_cards.js). #}
+	{% if product is defined and product %}<template data-seen-product="{{ product.handle | e }}"></template>{% endif %}
 	{{ render_layout("product") }}
 {% endblock %}
 

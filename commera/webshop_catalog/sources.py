@@ -176,12 +176,6 @@ def get_line_quantity(item_code: str, warehouse: str | None, stock: dict) -> flo
 	return next((flt(s.stock_qty) for s in item_sources if s.warehouse == warehouse), 0.0)
 
 
-def get_total_quantity(item_code: str) -> float | None:
-	"""The item's stock over all its sources; None when the shop warehouse alone sells it."""
-	item_sources = get_item_sources(cstr(item_code))
-	return sum(flt(source.stock_qty) for source in item_sources) if item_sources else None
-
-
 def get_stock_columns(item_code: str) -> dict:
 	"""For the inventory: what the supplier holds and what the shop can sell; {} for a one-stock product."""
 	item_sources = get_item_sources(item_code)

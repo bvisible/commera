@@ -8,14 +8,6 @@ const DOUBLE_PRESS = 350;
 const SWIPE_DISTANCE = 60;
 const PAN_STEP = 80;
 
-// Copies getters as getters: spreading `form` would freeze them at their first value.
-function extend_component(form, additions) {
-	return Object.defineProperties(
-		form,
-		Object.getOwnPropertyDescriptors(additions),
-	);
-}
-
 function clamp(value, limit) {
 	return Math.min(Math.max(value, -limit), limit) || 0;
 }
@@ -74,9 +66,9 @@ function product_page(form, page) {
 	let gesture = null;
 	let last_press = -Infinity;
 
-	return extend_component(form, {
+	// `extend_component` and `sized_form` (the stock and the e-mail of a size) are the cards' too: product_cards.js.
+	return extend_component(sized_form(form, page), {
 		photos: page.photos,
-		awaited: [],
 		playing: '',
 		zoomed: false,
 		zoom: { scale: 1, x: 0, y: 0 },
@@ -105,62 +97,17 @@ function product_page(form, page) {
 			}
 		},
 
-		get size() {
-			return page.sizes[this.variant?.id] ?? null;
-		},
-
-		get stock() {
-			const from = this.source && `${this.variant.id}|${this.source.warehouse}`;
-			return page.sources[from] ?? this.size?.stock ?? null;
-		},
-
 		// Under the price in the bar of a phone: the stock, or the guarantee of a unit that is one of a kind.
 		get bar_note() {
 			return this.stock?.short ?? this.size?.note ?? '';
 		},
 
-		// The chosen stock comes from a supplier, or the size sells beyond an empty shelf: it is ordered.
-		get to_order() {
-			return this.source ? this.source.from_supplier : !!this.size?.to_order;
-		},
-
-		// The cart button gives way: the unit is sold, or the shop offers to write when the size is back.
-		get closed() {
-			return !!(this.size?.sold || this.size?.notify);
-		},
-
-		// Another size or stock of this value can still be asked for, though none can be bought.
-		is_offered(option_index, value_index) {
-			const wanted = this.get_options_through(option_index, value_index);
-			return (
-				this.is_available(option_index, value_index) ||
-				form.variants.some(
-					(variant) =>
-						page.sizes[variant.id]?.notify &&
-						commera.product.has_options(variant, wanted),
-				)
-			);
-		},
-
-		get is_awaited() {
-			return !!this.size?.awaited || this.awaited.includes(this.variant?.id);
-		},
-
 		// A visitor signs in first and comes back to a page that finishes the request.
-		async notify_me() {
-			if (this.busy || this.is_awaited || !this.variant) return;
-			const { id } = this.variant;
-			if (form.is_guest) {
-				const url = new URL(location.href);
-				url.searchParams.set('variant', id);
-				url.searchParams.set('notify_me', '1');
-				this.$dispatch('open-auth', { redirect: url.pathname + url.search });
-				return;
-			}
-			await this.save(async () => {
-				await commera.products.notify_when_in_stock(id);
-				this.awaited = [...this.awaited, id];
-			}, 'notify_me');
+		sign_in_to_be_notified(item_code) {
+			const url = new URL(location.href);
+			url.searchParams.set('variant', item_code);
+			url.searchParams.set('notify_me', '1');
+			this.$dispatch('open-auth', { redirect: url.pathname + url.search });
 		},
 
 		finish_notify_request() {

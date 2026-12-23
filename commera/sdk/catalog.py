@@ -588,7 +588,11 @@ def get_product_cards(cards: list[dict]) -> list[ProductCard]:
 	units = get_sales_units(item_codes)
 	# utils.shape_product_cards titles every grid's cards; only a hand-built card lacks one.
 	set_product_titles([card for card in cards if "title" not in card])
-	product_cards = [get_product_card(card, sellable, prices, units) for card in cards]
+	# //// Neoffice — the unpriced products on request, read once: upstream's card had none, ours asked one by one.
+	on_request = webshop_storefront.get_on_request_item_codes(
+		[size["item_code"] for card in cards if card["effective_price"] is None for size in card["sizes"]]
+	)
+	product_cards = [get_product_card(card, sellable, prices, units, on_request) for card in cards]
 	# //// Neoffice — the brand and the item group a card prints, in the language of the theme's address.
 	theme_content.localize_cards(product_cards)
 	# //// Neoffice — the point of each picture a cropped card keeps, where the merchant set one.
@@ -604,11 +608,21 @@ def get_product_cards(cards: list[dict]) -> list[ProductCard]:
 	for product_card in product_cards:
 		if product_card["id"] in marks:
 			product_card["promotion"] = marks[product_card["id"]]
+	# //// Neoffice — the state of each product and what one click on its card does (webshop_catalog/card_marks.py, which
+	# //// reads the settings of the theme, and these import the SDK).
+	from commera.webshop_catalog.card_marks import add_card_marks
+
+	add_card_marks(product_cards, cards, stock, sellable)
 	return product_cards
 
 
+# //// Neoffice — `on_request`: the items of the list on request, when the caller has read them.
 def get_product_card(
-	card: dict, sellable: set[str], prices: MarketPrices, units: dict[str, str]
+	card: dict,
+	sellable: set[str],
+	prices: MarketPrices,
+	units: dict[str, str],
+	on_request: set[str] | None = None,
 ) -> ProductCard:
 	# shape_product_cards leaves no price on a product the market does not sell.
 	price = flt(card["effective_price"]) if card["effective_price"] is not None else None
@@ -637,7 +651,7 @@ def get_product_card(
 		"item_code": card["sizes"][0]["item_code"] if card["sizes"] else None,
 	}
 	# //// Neoffice — price on request (webshop_catalog/storefront.py).
-	product_card.update(webshop_storefront.get_card_flags(card, price, prices.wholesale))
+	product_card.update(webshop_storefront.get_card_flags(card, price, prices.wholesale, on_request))
 	return product_card
 
 

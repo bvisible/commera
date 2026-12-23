@@ -1,0 +1,8 @@
+{# //// Neoffice — added file (no upstream equivalent): the list as pictures or as lines. The choice stays on the buyer's device (scripts/product_cards.js). #}
+{% from "components/macros/icons.html" import icon %}
+{% if section.settings.view_choice %}
+<div x-data='view_choice({{ ("list" if section.settings.opening_view == "List" else "grid") | tojson }})' class="view-switch" role="group" aria-label="{{ _('View') }}">
+	<button type="button" @click="choose_view('grid')" :aria-pressed="view === 'grid'" data-shows="grid" aria-label="{{ _('Grid') }}">{{ icon("grid", "size-[17px]") }}</button>
+	<button type="button" @click="choose_view('list')" :aria-pressed="view === 'list'" data-shows="list" aria-label="{{ _('List') }}">{{ icon("list", "size-[18px]") }}</button>
+</div>
+{% endif %}

@@ -928,6 +928,7 @@ jinja = {
 		# //// Neoffice — the pictures, references, stock and free delivery of the product page (product_page.py).
 		"commera.webshop_catalog.product_page.describe_product_page",
 		"commera.webshop_catalog.product_page.shows_free_delivery",
+		"commera.webshop_catalog.card_marks.get_card_reader",  # //// Neoffice — the hearts and the bells of the cards
 		"commera.seo_jinja",
 		# //// Neoffice — the shop's header section asks whether the Builder's header takes its place (shop_chrome.py).
 		"commera.shop_chrome.builder_header_on",

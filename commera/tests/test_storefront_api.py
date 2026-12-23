@@ -44,20 +44,26 @@ from commera.www.sitemap_segment import get_urls_per_page
 # size, a picture's text, a slideshow...): an answer may hold them, never must.
 DATA_KEYS = frozenset(
 	{
+		"action",  # //// Neoffice — nothing to do from the card of a product the market does not sell
 		"backorder",
 		"catalogue_only",  # //// Neoffice — only in a shop that sells nothing online
+		"choice",
 		"condition",
 		"contact",
 		"content",
+		"has_video",  # //// Neoffice — see webshop_catalog/card_marks.py, and `reference`, `stock_line`, `summary`
 		"image_alts",
 		"image_position",
 		"price_on_request",
 		"prices_hidden",
 		"promotion",
 		"quote_mode",
+		"reference",  # //// Neoffice
 		"sign_in_to_order",  # //// Neoffice — only for a visitor of a shop for businesses
 		"slides",
 		"sources",  # //// Neoffice — the stock sources of a variant (58d071cf)
+		"stock_line",
+		"summary",
 		"trust",
 	}
 )

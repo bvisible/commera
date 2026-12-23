@@ -86,6 +86,10 @@ API_CLASSES = {
 		"api.storefront.products.get_products",
 		"api.storefront.products.get_wishlist_prices",
 		"api.storefront.neo_cart_suggestions.get_cart_suggestions",
+		# What a card asks once the page is drawn: the sizes of a product, and the products this device has seen.
+		"api.storefront.neo_product_cards.draw_seen",
+		"api.storefront.neo_product_cards.get_choice",
+		"api.storefront.neo_product_cards.get_seen",
 		"api.storefront.neo_gift_card.get_frame",  # the drawing of the card its page sells
 		"api.storefront.search.get_recommendations",
 		"api.storefront.search.get_typeahead",

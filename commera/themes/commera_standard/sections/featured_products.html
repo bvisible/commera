@@ -8,9 +8,10 @@
 		{% endif %}
 	</div>
 	{% if section.products %}
-	<div class="-mx-5 mt-8 flex snap-x snap-mandatory gap-3 overflow-x-auto px-5 [scrollbar-width:none] md:mx-0 md:mt-10 md:grid md:grid-cols-4 md:gap-x-6 md:gap-y-14 md:overflow-visible md:px-0 [&::-webkit-scrollbar]:hidden">
+	{#- //// Neoffice — `card-grid` and `card-strip`: the spaces of the validated cards, in a strip one slides on a phone (styles/product_card.css). #}
+	<div class="card-grid card-strip mt-8 md:mt-10 md:grid-cols-4">
 		{% for product in section.products %}
-		<div class="w-[44%] shrink-0 snap-start scroll-ms-5 md:w-auto">{{ product_card(product) }}</div>
+		{{ product_card(product) }}
 		{% endfor %}
 	</div>
 	{% else %}

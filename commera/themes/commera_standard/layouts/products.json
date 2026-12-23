@@ -6,6 +6,13 @@
 			"hidden": false,
 			"settings": {},
 			"blocks": []
+		},
+		{
+			"id": "recently_viewed",
+			"type": "recently_viewed",
+			"hidden": false,
+			"settings": {},
+			"blocks": []
 		}
 	]
 }

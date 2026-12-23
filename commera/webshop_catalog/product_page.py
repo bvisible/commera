@@ -15,7 +15,7 @@ from commera.sdk import format as formats
 from commera.seo import get_gtins
 from commera.shipping.free_delivery import get_product_threshold
 from commera.shop_themes.doctype.shop_theme.shop_theme import get_render_theme_context
-from commera.shop_themes.sections import get_page_layout
+from commera.shop_themes.sections import get_page_layout, get_section_schema, get_settings
 from commera.webshop_catalog import restock
 from commera.webshop_catalog.photo_ground import has_white_ground
 from commera.webshop_catalog.product_bundle import describe_bundles
@@ -321,8 +321,15 @@ def get_free_delivery(product, settings) -> float | None:
 	return get_product_threshold(product["currency"])
 
 
+def get_main_settings() -> dict:
+	"""What the merchant chose for the product page, for whoever speaks of a product elsewhere (a card, the cart)."""
+	theme = get_render_theme_context()
+	sections = get_page_layout(theme, "product")["sections"]
+	saved = next((row.get("settings") for row in sections if row["type"] == "main_product"), None)
+	schema = get_section_schema(theme["dirs"], "main_product") or {}
+	return get_settings(schema.get("settings"), saved, theme)
+
+
 def shows_free_delivery() -> bool:
 	"""The merchant's switch of the product page answers for the cart too."""
-	sections = get_page_layout(get_render_theme_context(), "product")["sections"]
-	settings = next((row.get("settings") for row in sections if row["type"] == "main_product"), None) or {}
-	return settings.get("show_free_delivery") is not False
+	return get_main_settings().get("show_free_delivery") is not False
