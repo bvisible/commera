@@ -58,6 +58,10 @@ API_CLASSES = {
 		"api.storefront.shop.list_other_market_countries",
 		"api.storefront.shop.get_address_format",
 		"api.analytics.capture",
+		# //// Neoffice — the request of a business account, sent from a closed shop: its method says where it is taken. A
+		# //// form's token alone gives nothing, the method that receives its answers has a class of its own.
+		"api.storefront.business_account.send_request",
+		"api.storefront.guest_forms.open_form",
 		# The newsletter and an order a customer follows by the link of his email: they hold no catalogue.
 		"api.storefront.shop.confirm_newsletter_subscription",
 		"api.storefront.shop.subscribe_to_newsletter",
@@ -87,7 +91,6 @@ API_CLASSES = {
 		"api.utils.get_search_results",
 		"api.storefront.collections.get_collection",
 		"api.storefront.collections.get_collections",
-		"api.storefront.guest_forms.open_form",  # a question about a product, a request for a quote
 		"api.storefront.images.get_resized_image",
 		"api.storefront.questions.ask",
 		"api.storefront.products.get_product",

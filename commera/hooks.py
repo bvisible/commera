@@ -982,6 +982,8 @@ jinja = {
 		"commera.shop.refuses_visitor_orders",
 		# //// Neoffice — the wall of a shop for businesses offers the request of an account only where it can be filed.
 		"commera.b2b.visitor_request.can_request_account",
+		# //// Neoffice — the pages a closed shop keeps open show no way to its catalogue (base.html, header.html).
+		"commera.storefront_access.is_storefront_hidden",
 		"commera.shop_data.get_header_data",
 		"commera.shop_data.get_storefront_menu",
 		"commera.store_frame.get_shop_details",

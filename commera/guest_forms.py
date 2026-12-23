@@ -7,8 +7,8 @@ from frappe import _
 
 from commera.b2b.visitor_request import theme_installed
 
-QUESTION, QUOTE = "commera:question", "commera:quote"
-FORMS = (QUESTION, QUOTE)
+QUESTION, QUOTE, ACCOUNT = "commera:question", "commera:quote", "commera:account"
+FORMS = (QUESTION, QUOTE, ACCOUNT)
 
 
 def are_offered() -> bool:

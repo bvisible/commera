@@ -1,7 +1,10 @@
 # //// Neoffice — added file (no upstream equivalent)
 """The request of one shop among several, as the Neoffice theme answers it from the domain (shop.py)."""
 
+from unittest.mock import patch
+
 import frappe
+from frappe.website import path_resolver
 
 TRADE_SHOP = "ZZ Trade Shop"
 
@@ -12,6 +15,20 @@ def use_shop(test, name: str = TRADE_SHOP, **fields) -> None:
 		test.addCleanup(setattr, frappe.local, attribute, getattr(frappe.local, attribute, None))
 	frappe.local.website_profile = name
 	frappe.local.website_profile_doc = frappe._dict(name=name, **fields)
+	leave_maintenance_to_commera(test)
+
+
+def leave_maintenance_to_commera(test) -> None:
+	"""Our fork of Frappe 15 closes a shop in maintenance itself, before Commera, with a page the theme holds. No site
+	runs one without the other but the CI, where the page is missing (500): Commera's own guard answers there, as on
+	Frappe 16."""
+	if "neoffice_theme" in frappe.get_installed_apps() or not hasattr(
+		path_resolver, "website_route_stays_open"
+	):
+		return
+	guard = patch.object(path_resolver, "website_route_stays_open", return_value=True)
+	guard.start()
+	test.addCleanup(guard.stop)
 
 
 def leave_shop(test) -> None:

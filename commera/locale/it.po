@@ -32855,10 +32855,6 @@ msgstr "Il tempo di pagamento e il primo ordine."
 msgid "The Website Profile this access reads: its catalogue, its price list. Empty: the main shop. The price never depends on the domain that is called."
 msgstr "Il profilo sito web che questo accesso legge: il suo catalogo e il suo listino prezzi. Vuoto: il negozio principale. Il prezzo non dipende mai dal dominio chiamato."
 
-#: dashboard/src/components/neo/ShopDrawer.vue:160
-msgid "The website's own home page"
-msgstr "La home page del sito stesso"
-
 #: dashboard/src/components/neo/NewShopDrawer.vue:49
 #, python-brace-format
 msgid "The {0} products are on sale from the opening. You take off the ones you do not want."
@@ -39130,3 +39126,35 @@ msgstr "quote_requested"
 #, fuzzy
 msgid "Swiss-Express Moon"
 msgstr "Swiss-Express Moon"
+
+#: dashboard/src/components/neo/ShopDrawer.vue:160
+msgid "The website's home page"
+msgstr "La home page del sito stesso"
+
+#: commera/b2b/account_request.py
+msgid "Your message is too long."
+msgstr "Il Suo messaggio è troppo lungo."
+
+#: commera/b2b/account_request.py
+#, python-brace-format
+msgid "Request for a pro account: {0}"
+msgstr "Richiesta di account professionale: {0}"
+
+#: commera/themes/commera_standard/pages/b2b/request.html
+msgid "Back to the sign-in"
+msgstr "Torna all'accesso"
+
+#: dashboard/src/components/neo/ShopSheet.vue
+#, python-brace-format
+msgid "It opens again by itself at that time ({0})."
+msgstr "Riapre da solo a quell'ora ({0})."
+
+#: dashboard/src/components/neo/ShopSheet.vue:240
+#, python-brace-format
+msgid "On quotation: only wholesale customers can ask for a quote, as set for all shops in “{0}”."
+msgstr "Su preventivo: possono chiedere un preventivo solo i clienti all'ingrosso, impostazione comune a tutti i negozi in «{0}»."
+
+#: dashboard/src/components/neo/ShopSheet.vue:241
+#, python-brace-format
+msgid "On quotation: nobody can order here, nor ask for a quote, while quote requests are off in “{0}”."
+msgstr "Su preventivo: qui nessuno può ordinare né chiedere un preventivo finché le richieste di preventivo sono disattivate in «{0}»."

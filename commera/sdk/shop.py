@@ -5,7 +5,7 @@ from frappe import _
 from frappe.utils import add_to_date, get_datetime, get_url, now_datetime, validate_email_address
 from frappe.utils.data import cint, cstr, sha256_hash  # //// Neoffice — newsletter double opt-in
 
-from commera import localization
+from commera import localization, storefront_access  # //// Neoffice — the menus of a closed shop
 from commera.branding import get_brand_assets
 from commera.commera_ecommerce.doctype.shop_web_page.shop_web_page import (
 	get_page_by_route,
@@ -85,6 +85,14 @@ def get_shop_name(details: frappe._dict) -> str:
 
 
 def get_menu(handle: str) -> Menu | None:
+	menu = read_menu(handle)
+	# //// Neoffice — the pages a closed shop keeps open (its sign-in, the request of an account) name no category of it.
+	if menu and storefront_access.is_storefront_hidden():
+		menu["items"] = storefront_access.keep_open_links(menu["items"])
+	return menu
+
+
+def read_menu(handle: str) -> Menu | None:
 	if handle == "main-menu":
 		return {"handle": handle, "title": _("Main menu"), "items": get_main_menu_items()}
 	if handle == "footer":

@@ -249,6 +249,23 @@ class TestHowOneBuysInAShop(ShopRulesCase):
 			frappe.PermissionError, self.call, CUSTOMER, "commera.api.storefront.checkout.start_payment"
 		)
 
+	def test_the_sheet_says_who_may_ask_for_a_quote_and_the_shop_follows_it(self):
+		self.save(buying="quote")
+		offer_quotes_to_visitors(self)
+		# (who may ask, are there wholesale customers) -> what the sheet says, does a visitor keep a cart
+		for requesters, wholesale, said, has_cart in (
+			("Everyone", 1, "everyone", True),
+			("Wholesale Customers", 1, "wholesale", False),
+			("Wholesale Customers", 0, "nobody", False),
+			("Nobody", 1, "nobody", False),
+		):
+			with self.subTest(requesters=requesters, wholesale=wholesale):
+				frappe.set_user("Administrator")
+				set_gate(custom_quote_requests=requesters, b2b_enabled=wholesale)
+				frappe.set_user(MERCHANT)
+				self.assertEqual(shops.get_shop(TITLE)["quote_requests"], said)
+				self.assertEqual(self.get_page(VISITOR, "/cart")[0], 200 if has_cart else 404)
+
 	def with_a_contact(self, path: str) -> str:
 		frappe.db.set_single_value("Commera Settings", "contact_email", "zz-shop@example.com")
 		self.forget_settings()

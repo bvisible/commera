@@ -32722,10 +32722,6 @@ msgstr "Die Zahlungsfrist und die erste Bestellung."
 msgid "The Website Profile this access reads: its catalogue, its price list. Empty: the main shop. The price never depends on the domain that is called."
 msgstr "Das Website-Profil, das dieser Zugang liest: sein Sortiment, seine Preisliste. Leer: der Haupt-Shop. Der Preis hängt nie von der aufgerufenen Domain ab."
 
-#: dashboard/src/components/neo/ShopDrawer.vue:160
-msgid "The website's own home page"
-msgstr "Die eigene Startseite der Website"
-
 #: dashboard/src/components/neo/NewShopDrawer.vue:49
 #, python-brace-format
 msgid "The {0} products are on sale from the opening. You take off the ones you do not want."
@@ -39081,3 +39077,35 @@ msgstr "quote_requested"
 #, fuzzy
 msgid "Swiss-Express Moon"
 msgstr "Swiss-Express Moon"
+
+#: dashboard/src/components/neo/ShopDrawer.vue:160
+msgid "The website's home page"
+msgstr "Startseite der Website"
+
+#: commera/b2b/account_request.py
+msgid "Your message is too long."
+msgstr "Ihre Nachricht ist zu lang."
+
+#: commera/b2b/account_request.py
+#, python-brace-format
+msgid "Request for a pro account: {0}"
+msgstr "Anfrage für ein Geschäftskonto: {0}"
+
+#: commera/themes/commera_standard/pages/b2b/request.html
+msgid "Back to the sign-in"
+msgstr "Zurück zur Anmeldung"
+
+#: dashboard/src/components/neo/ShopSheet.vue
+#, python-brace-format
+msgid "It opens again by itself at that time ({0})."
+msgstr "Er öffnet zu diesem Zeitpunkt von selbst wieder ({0})."
+
+#: dashboard/src/components/neo/ShopSheet.vue:240
+#, python-brace-format
+msgid "On quotation: only wholesale customers can ask for a quote, as set for all shops in “{0}”."
+msgstr "Auf Offerte: Nur Grosskunden können eine Offerte anfragen, so wie es für alle Shops gemeinsam in «{0}» eingestellt ist."
+
+#: dashboard/src/components/neo/ShopSheet.vue:241
+#, python-brace-format
+msgid "On quotation: nobody can order here, nor ask for a quote, while quote requests are off in “{0}”."
+msgstr "Auf Offerte: Hier kann niemand bestellen oder eine Offerte anfragen, solange Angebotsanfragen in «{0}» ausgeschaltet sind."

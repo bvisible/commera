@@ -28391,10 +28391,6 @@ msgid "Public price"
 msgstr "Tarif public"
 
 #: dashboard/src/components/neo/ShopDrawer.vue
-msgid "The website's own home page"
-msgstr "Celle du site"
-
-#: dashboard/src/components/neo/ShopDrawer.vue
 msgid "Sell only the products chosen for it?"
 msgstr "Ne vendre que les produits choisis pour elle ?"
 
@@ -36664,3 +36660,35 @@ msgstr "quote_requested"
 msgctxt "A postal service"
 msgid "Service"
 msgstr "Service"
+
+#: dashboard/src/components/neo/ShopDrawer.vue
+msgid "The website's home page"
+msgstr "Celle du site"
+
+#: commera/b2b/account_request.py
+msgid "Your message is too long."
+msgstr "Votre message est trop long."
+
+#: commera/b2b/account_request.py
+#, python-brace-format
+msgid "Request for a pro account: {0}"
+msgstr "Demande de compte pro : {0}"
+
+#: commera/themes/commera_standard/pages/b2b/request.html
+msgid "Back to the sign-in"
+msgstr "Retour à la connexion"
+
+#: dashboard/src/components/neo/ShopSheet.vue
+#, python-brace-format
+msgid "It opens again by itself at that time ({0})."
+msgstr "Elle rouvre toute seule à cette heure ({0})."
+
+#: dashboard/src/components/neo/ShopSheet.vue:240
+#, python-brace-format
+msgid "On quotation: only wholesale customers can ask for a quote, as set for all shops in “{0}”."
+msgstr "Sur devis : seuls les clients grossistes peuvent demander un devis, réglage commun à toutes les boutiques dans « {0} »."
+
+#: dashboard/src/components/neo/ShopSheet.vue:241
+#, python-brace-format
+msgid "On quotation: nobody can order here, nor ask for a quote, while quote requests are off in “{0}”."
+msgstr "Sur devis : personne ne peut commander ici, ni demander un devis, tant que les demandes de devis sont désactivées dans « {0} »."

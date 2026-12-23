@@ -15,6 +15,7 @@ from frappe.utils import cint, cstr, get_datetime, get_url, now_datetime, strip_
 from commera import guest_gates, shop_catalogue
 from commera import shop as shops
 from commera.api.admin.orders import WEB_ORDER_FILTERS
+from commera.b2b import quote_settings
 from commera.b2b.settings import is_b2b_enabled, is_sold_in_a_market, validate_sold_list
 from commera.commera_b2b.method_rules import get_group_lineage
 from commera.core import get_default_customer_group
@@ -130,6 +131,13 @@ def get_store_wide() -> list[str]:
 	]
 
 
+def get_quote_requesters() -> str:
+	"""Who may ask for a quote, chosen for the whole store: a shop on quotation has no cart at all for anybody else."""
+	if not quote_settings.takes_requests():
+		return "nobody"
+	return "wholesale" if quote_settings.get_requesters() == quote_settings.WHOLESALE else "everyone"
+
+
 def own_host() -> str:
 	return get_url().split("://")[-1].split("/")[0].split(":")[0].lower()
 
@@ -237,6 +245,7 @@ def detail(doc) -> dict:
 		"login_required": bool(cint(doc.get(shops.LOGIN_FIELD)))
 		or bool(cint(guest_gates.get_rule(guest_gates.LOGIN_REQUIRED))),
 		"buying": get_buying_mode(doc),
+		"quote_requests": get_quote_requesters(),
 		"store_wide": get_store_wide(),
 		"home_page": home,
 		"home_page_title": title,

@@ -148,22 +148,16 @@ test('a key is made and deleted with a POST, never a GET', async () => {
 	assert.ok(calls.every((call) => !call.url.includes('?')));
 });
 
-test('a visitor files a request and looks up the register through the theme that keeps them', async () => {
+test('a visitor looks the register up through the theme that reads it', async () => {
 	const calls = add_fake_fetch({
-		submit_account_request: { body: { data: { status: 'success', reason: 'ok' } } },
 		search_company: { body: { data: [{ name: 'Maison Exemple SA', uid: 'CHE-100.000.001' }] } },
 	});
-	const fields = { company_name: 'Maison Exemple SA', email: 'sam@example.test' };
-	assert.deepEqual(await business_account.submit_request(fields), { status: 'success', reason: 'ok' });
-	assert.equal(calls[0].url, `${THEME}.submit_account_request`);
-	assert.equal(calls[0].body.company_name, 'Maison Exemple SA');
-
 	assert.equal((await business_account.search_company('Maison')).length, 1);
-	assert.ok(calls[1].url.startsWith(`${THEME}.search_company?term=Maison`));
+	assert.ok(calls[0].url.startsWith(`${THEME}.search_company?term=Maison`));
 	await business_account.company_details('CHE-100.000.001');
-	assert.ok(calls[2].url.startsWith(`${THEME}.company_details?uid=CHE-100.000.001`));
+	assert.ok(calls[1].url.startsWith(`${THEME}.company_details?uid=CHE-100.000.001`));
 	await business_account.lookup_pincode('1003');
-	assert.ok(calls[3].url.startsWith(`${THEME}.lookup_pincode?pincode=1003`));
+	assert.ok(calls[2].url.startsWith(`${THEME}.lookup_pincode?pincode=1003`));
 });
 
 // --- the page of the API access ----------------------------------------------------------------------
@@ -315,10 +309,11 @@ function request_form(overrides = {}) {
 	const calls = [];
 	const sdk = {
 		business_account: {
-			submit_request: async (fields) => {
-				calls.push(['submit_request', fields]);
-				return { status: 'success', reason: 'ok' };
-			},
+			open: (form) => ({
+				send: async (fields) => {
+					calls.push(['send', fields, form]);
+				},
+			}),
 			search_company: async (term) => {
 				calls.push(['search_company', term]);
 				return [{ name: 'Maison Exemple SA', uid: 'CHE-100.000.001', city: 'Lausanne' }];
@@ -337,6 +332,7 @@ function request_form(overrides = {}) {
 	const env = load_starter(sdk);
 	const component = env.components.pro_account_request();
 	component.$nextTick = (callback) => callback?.();
+	component.open('the form'); // x-init of the <form>
 	return { ...env, component, calls };
 }
 
@@ -390,6 +386,7 @@ test('a complete request is sent once and the buyer reads where the answer will 
 	Object.assign(component.form, COMPLETE, { email: '  Sam@Cafe-Example.test ' });
 	await component.send();
 	assert.equal(calls.length, 1);
+	assert.equal(calls[0][2], 'the form'); // the guard watches the form it answers for
 	assert.equal(calls[0][1].email, 'sam@cafe-example.test');
 	assert.equal(calls[0][1].company_name, 'Maison Exemple SA');
 	assert.equal(component.sent, true);
@@ -412,7 +409,11 @@ test('the answer is the same for an address that is known and one that is not', 
 
 test('a refusal of the form is shown and the request can be sent again', async () => {
 	const { component } = request_form({
-		submit_request: async () => ({ status: 'error', reason: 'Please enter a valid email address.' }),
+		open: () => ({
+			send: async () => {
+				throw new Error('Please enter a valid email address.');
+			},
+		}),
 	});
 	Object.assign(component.form, COMPLETE);
 	await component.send();

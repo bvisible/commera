@@ -19,7 +19,7 @@ import {
 } from 'frappe-ui'
 import NeoTagPicker from './NeoTagPicker.vue'
 import { useAdminRead } from '../../data/api'
-import { bootValue } from '../../data/boot'
+import { bootValue, language } from '../../data/boot'
 import { errorMessage } from '../../data/errors'
 import { count, monthName } from '../../data/format'
 import { DAY_FORMAT } from '../../data/giftCards'
@@ -28,6 +28,7 @@ import { domainStateOf, servesThisPage } from '../../utils/shopAddress'
 import { __ } from '../../data/translation'
 import { askConfirm } from '../../utils/confirmDialog'
 import { useEscapeBack } from '../../utils/escapeBack'
+import { timeZoneName } from '../../utils/timeZoneName'
 
 const NONE = 'none'
 // The field stops there: the count is said when the end is near.
@@ -37,6 +38,7 @@ const MOMENT_FORMAT = `${DAY_FORMAT}, HH:mm`
 const props = defineProps({
   shop: { type: String, required: true },
   choices: { type: Object, default: null },
+  active: { type: Boolean, default: true },
 })
 const emit = defineEmits(['back', 'saved', 'go-products'])
 
@@ -93,6 +95,10 @@ function write(field, method, params = {}) {
   })
   return queue
 }
+// It stays open behind the other settings, and some of them speak on it: who may ask for a quote.
+watch(() => props.active, (isActive) => {
+  if (isActive) queue = queue.then(() => request.reload()).catch(() => {})
+})
 const save = (field, values) => write(field, 'save_shop', { values: JSON.stringify(values) })
 
 function saveTyped(field) {
@@ -201,7 +207,7 @@ const listOptions = computed(() => [
 ])
 // The pages every shop has and this one's own; several can share a title, so the address is written under it.
 const pageOptions = computed(() => [
-  { label: __("The website's own home page"), value: NONE },
+  { label: __("The website's home page"), value: NONE },
   ...withCurrent(
     (props.choices?.pages ?? []).filter((page) => !page.shop || [props.shop, nameNow()].includes(page.shop)).map((page) => ({
       label: page.title,
@@ -228,17 +234,22 @@ async function pickCatalogue(value) {
   save('catalogue', { catalogue: value })
 }
 
-// « Quote requests » is offered once the request itself has its pages: until then it shows only where it is already chosen.
-const buyingOptions = computed(() => [
+const BUYING_OPTIONS = [
   { label: __('Online', null, 'How one buys in a shop'), value: 'online' },
-  ...(detail.value.buying === 'quote' ? [{ label: __('On quotation', null, 'How one buys in a shop'), value: 'quote' }] : []),
+  { label: __('On quotation', null, 'How one buys in a shop'), value: 'quote' },
   { label: __('Catalogue only', null, 'How one buys in a shop'), value: 'catalogue' },
-])
-const BUYING_TEXT = {
-  online: __('Online: a cart and a payment.'),
-  quote: __('On quotation: the cart leaves as a request, nobody pays online.'),
-  catalogue: __('Catalogue only: one looks, there is no cart.'),
+]
+// Who may ask for a quote is chosen once for the whole store: said here, before a shop sells on quotation to nobody.
+const QUOTE_TEXT = {
+  everyone: __('On quotation: the cart leaves as a request, nobody pays online.'),
+  wholesale: __('On quotation: only wholesale customers can ask for a quote, as set for all shops in “{0}”.', [__('Checkout flow')]),
+  nobody: __('On quotation: nobody can order here, nor ask for a quote, while quote requests are off in “{0}”.', [__('Checkout flow')]),
 }
+const buyingTexts = computed(() => [
+  __('Online: a cart and a payment.'),
+  QUOTE_TEXT[detail.value.quote_requests] ?? QUOTE_TEXT.everyone,
+  __('Catalogue only: one looks, there is no cart.'),
+])
 function pickBuying(value) {
   if (value && value !== detail.value.buying) save('buying', { buying: value })
 }
@@ -265,6 +276,13 @@ let isPicking = false
 const opensNow = ref('')
 // The hour is the shop's, wherever the merchant is.
 const zone = bootValue('system_time_zone', '')
+const zoneName = timeZoneName(zone, language)
+const endsHint = computed(() => {
+  if (!typed.ends) return __('Without a time, it stays closed until you open it again.')
+  return zoneName
+    ? __('It opens again by itself at that time ({0}).', [zoneName])
+    : __('It opens again by itself at that time.')
+})
 const timeOfTheShop = () => (zone ? dayjs().tz(zone) : dayjs()).format('YYYY-MM-DD HH:mm:ss')
 function onPicker(isOpen) {
   isPicking = isOpen
@@ -453,14 +471,14 @@ const facts = computed(() => {
       <div class="neo-set__row">
         <div class="neo-set__text">
           <span class="neo-line__name">{{ __('The order', null, 'How one buys in a shop') }}</span>
-          <span v-for="option in buyingOptions" :key="option.value" class="neo-line__meta">{{ BUYING_TEXT[option.value] }}</span>
+          <span v-for="text in buyingTexts" :key="text" class="neo-line__meta">{{ text }}</span>
           <span v-if="isStoreWide('buying')" class="neo-line__meta">{{ __('Online purchase is switched off for every shop, in the Website space.') }}</span>
           <p v-if="errors.buying" class="neo-error" role="alert">{{ errors.buying }}</p>
         </div>
         <TabButtons
           class="neo-set__choice"
           :model-value="detail.buying"
-          :options="buyingOptions.map((option) => ({ ...option, disabled: isStoreWide('buying') }))"
+          :options="BUYING_OPTIONS.map((option) => ({ ...option, disabled: isStoreWide('buying') }))"
           @update:model-value="pickBuying"
         />
       </div>
@@ -591,9 +609,7 @@ const facts = computed(() => {
           <div class="neo-set__row">
             <label for="shop-ends" class="neo-set__text">
               <span class="neo-line__name">{{ __('Reopening', null, 'A shop closed for a while') }}</span>
-              <span v-if="!errors.ends" class="neo-line__meta">
-                {{ typed.ends ? __('It opens again by itself at that time.') : __('Without a time, it stays closed until you open it again.') }}
-              </span>
+              <span v-if="!errors.ends" class="neo-line__meta">{{ endsHint }}</span>
               <span v-if="errors.ends" class="neo-error" role="alert">{{ errors.ends }}</span>
             </label>
             <DateTimePicker

@@ -54,11 +54,12 @@
 <body class="flex min-h-dvh flex-col bg-surface-base text-ink-gray-9">
 	<a href="#main" class="sr-only z-60 rounded-lg bg-surface-base px-4 py-3 text-md font-medium shadow-lg focus:not-sr-only focus:fixed focus:start-3 focus:top-3">{{ _("Skip to content") }}</a>
 	{% block header %}{{ render_layout("header_group") }}{% endblock %}
-	{% include "components/search_modal.html" %}
+	{#- //// Neoffice — the pages a closed shop keeps open search nothing in it. #}
+	{% if not is_storefront_hidden() %}{% include "components/search_modal.html" %}{% endif %}
 	{#- //// Neoffice — no cart window where the shop takes quote requests or hides its prices from this visitor (guest_gates.py). #}
 	{% if not is_cart_closed() %}{% include "components/cart_drawer.html" %}{% endif %}
 	{#- //// Neoffice — the window where a size is chosen from a card, and the words for who does not see the button turn green: a card opens no cart. #}
-	{% if not (takes_no_order() or hides_prices() or refuses_visitor_orders()) %}{% include "components/card_choice.html" %}{% endif %}
+	{% if not (takes_no_order() or hides_prices() or refuses_visitor_orders() or is_storefront_hidden()) %}{% include "components/card_choice.html" %}{% endif %}
 	<p x-data class="sr-only" role="status" aria-live="polite" data-message="{{ _('Added to your cart') }}" @added-to-cart.window="$el.textContent = ''; setTimeout(() => ($el.textContent = $el.dataset.message), 150)"></p>
 	<p x-data class="sr-only" role="status" aria-live="polite" data-message="{{ _('Added to your cart') }}" @open-cart.window="if ($event.detail?.added) { $el.textContent = ''; setTimeout(() => ($el.textContent = $el.dataset.message), 150) }"></p>
 	{% block auth_modal %}{% if frappe.session.user == "Guest" %}{% include "components/auth_modal.html" %}{% endif %}{% endblock %}

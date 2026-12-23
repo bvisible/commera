@@ -64,6 +64,7 @@ watch(() => props.active, (isActive) => isActive && loadShops(), { immediate: tr
     :key="openedName"
     :shop="openedName"
     :choices="choices.data"
+    :active="active"
     @back="closeShop"
     @saved="loadShops()"
     @go-products="chooseProducts"

@@ -1,15 +1,16 @@
 import functools  # //// Neoffice — site search guard
 import importlib  # //// Neoffice — install_old_shop_guards
 import posixpath  # //// Neoffice — get_asked_pages
-from urllib.parse import quote  # //// Neoffice — see get_lowercase_address
+from urllib.parse import quote, urlsplit  # //// Neoffice — see get_lowercase_address, leads_to_an_open_page
 
 import frappe
-from frappe.utils import cint, cstr  # //// Neoffice — guards
+from frappe.utils import cint, cstr, get_url  # //// Neoffice — guards
 from frappe.website.page_renderers.not_found_page import NotFoundPage  # //// Neoffice — DotSegmentPage
 from frappe.website.utils import build_response
 from werkzeug.wrappers import Response  # //// Neoffice — see StorefrontCaseRedirect
 
 from commera import dormant, guest_gates, shop  # //// Neoffice — guards
+from commera.b2b import visitor_request  # //// Neoffice — the door of a shop for businesses
 from commera.builder_themes.pages import is_builder_theme_path
 from commera.localization import StorefrontLanguages, get_request_path, strip_language_prefix
 from commera.localization import url as localized_url  # //// Neoffice — the way back of a closed page
@@ -24,6 +25,8 @@ SETTINGS_DOCTYPE = "Commera Settings"
 SIGN_IN_PATHS = frozenset({"account/login", "account/signup", "storefront-login"})
 # //// Neoffice — the sheet of a gift card opens by its signed address: who receives one has no account yet.
 SIGNED_PATHS = frozenset({"account/orders/gift-card"})
+# //// Neoffice — where a professional asks to come in: a shop closed to visitors and reserved for them keeps it open.
+ACCOUNT_REQUEST_PATH = "b2b/request"
 # //// Neoffice — the pages that sell: the cart, its checkout, a cart link and the cart window's page.
 BUYING_SEGMENTS = frozenset({"cart", "storefront-cart"})
 # //// Neoffice — of those pages, the one that asks for a quote and those that end in a payment (asks_for_a_quote).
@@ -186,10 +189,46 @@ def is_storefront_path(path: str) -> bool:
 	return segment in STOREFRONT_SEGMENTS or segment.startswith("sitemap") or has_theme_page(path)
 
 
-def is_sign_in_path(path: str) -> bool:
-	"""//// Neoffice — a page where a visitor signs in or signs up, in any language, or one its address signs for."""
+def is_open_path(path: str) -> bool:
+	"""//// Neoffice — a page a shop for signed-in customers keeps for its visitor, in any language: where he signs in or
+	signs up, one its address signs for, and in a shop for businesses where he asks for an account."""
 	_language, rest = strip_language_prefix("/" + path.strip("/"), include_unpublished=True)
-	return (rest or path).strip("/") in SIGN_IN_PATHS | SIGNED_PATHS
+	open_paths = SIGN_IN_PATHS | SIGNED_PATHS
+	if shop.is_business_only():
+		open_paths |= {ACCOUNT_REQUEST_PATH}
+	return (rest or path).strip("/") in open_paths
+
+
+def stays_open(pages: set[str]) -> bool:
+	"""//// Neoffice — whether a shop for signed-in customers answers a visitor at an address, read as `pages`: a page kept
+	open, or the website around the shop, so who asks for an account reads the terms and the contact in his language."""
+	shop_pages = set(filter(is_shop_page, pages))
+	return all(map(is_open_path, shop_pages)) or is_website_page(pages)
+
+
+def takes_account_requests() -> bool:
+	"""//// Neoffice — whether a visitor of this shop finds the page where a professional asks for an account."""
+	closure = get_closure()
+	return closure is None or (closure == "login" and shop.is_business_only())
+
+
+def keep_open_links(items: list[dict]) -> list[dict]:
+	"""//// Neoffice — the entries of a menu whose page opens to this visitor: a closed shop names none of its categories."""
+	kept = []
+	for item in items:
+		links = keep_open_links(item["items"])
+		opens = bool(item["url"]) and leads_to_an_open_page(item["url"])
+		if opens or links:
+			kept.append({**item, "url": item["url"] if opens else None, "items": links})
+	return kept
+
+
+def leads_to_an_open_page(url: str) -> bool:
+	address = urlsplit(url)
+	if address.netloc and address.netloc != urlsplit(get_url()).netloc:
+		return True
+	page = "/" + posixpath.normpath("/" + address.path.strip("/")).removesuffix(".html").strip("/")
+	return stays_open({page}) and not is_old_shop_page(page)
 
 
 def get_asked_pages(endpoint: str) -> set[str]:
@@ -297,9 +336,9 @@ def render_closed_page(path: str, reason: str | None):
 			"next": get_request_path() or path,
 			# //// Neoffice — only the buying is closed: the products are still there to look at.
 			"products_url": localized_url("/products") if reason in BUYING_REASONS else None,
-			# //// Neoffice — the theme's page where a business asks for its account.
-			"account_request_url": "/business-account"
-			if "neoffice_theme" in frappe.get_installed_apps()
+			# //// Neoffice — where a business asks for its account, the page the sign-in of such a shop leads to as well.
+			"account_request_url": localized_url(f"/{ACCOUNT_REQUEST_PATH}")
+			if shop.is_business_only() and takes_account_requests() and visitor_request.can_request_account()
 			else "",
 		},
 	)
@@ -342,12 +381,7 @@ class PrivateStorefrontPage:
 		# //// Neoffice — the pages of the old shop too. Not while this one is not open yet: the old one may still sell.
 		if closure != "unpublished" and any(map(is_old_shop_page, pages)):
 			return True
-		shop_pages = set(filter(is_shop_page, pages))
-		if not shop_pages:
-			return False
-		# //// Neoffice — a shop for signed-in customers keeps the pages where a visitor signs in, and the website around
-		# //// it in every language: who asks for an account reads the terms, the contact and the form in his own.
-		if closure == "login" and (all(map(is_sign_in_path, shop_pages)) or is_website_page(pages)):
+		if not any(map(is_shop_page, pages)) or (closure == "login" and stays_open(pages)):
 			return False
 		# //// Neoffice — a website beside a closed shop keeps its sitemap (site_sitemap.py).
 		return not (all(page.startswith("/sitemap") for page in pages) and has_site_pages())

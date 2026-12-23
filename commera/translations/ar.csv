@@ -5667,7 +5667,6 @@ The name or the domain you typed is not saved.,الاسم أو النطاق ال
 A shop for businesses keeps at least one group.,يجب أن يحتفظ متجر الشركات بمجموعة واحدة على الأقل.,
 Chosen when approving,يُختار عند الموافقة,
 Public price,السعر العام,
-The website's own home page,الصفحة الرئيسية الخاصة بالموقع,
 Sell only the products chosen for it?,هل يبيع المتجر المنتجات المختارة له فقط؟,
 The products not chosen for this shop leave it at once. You can go back to the whole catalogue.,المنتجات غير المختارة لهذا المتجر تغادره فورًا. يمكنك العودة إلى الكتالوج كاملًا.,
 Only the chosen products,المنتجات المختارة فقط,
@@ -7663,3 +7662,11 @@ Use another address,استعمل عنوانًا آخر
 Your message,رسالتك
 Access,الوصول
 Check,علامة صح
+The website's home page,الصفحة الرئيسية الخاصة بالموقع,
+Sign in to see the shop.,تسجيل الدخول لرؤية المتجر.
+Your message is too long.,رسالتك طويلة جدًا.
+Request for a pro account: {0},طلب حساب منشأة: {0}
+Back to the sign-in,العودة إلى تسجيل الدخول
+It opens again by itself at that time ({0}).,يُعاد فتحه تلقائيًا في ذلك الوقت ({0}).
+"On quotation: only wholesale customers can ask for a quote, as set for all shops in “{0}”.",عند طلب عرض سعر: يمكن لعملاء الجملة وحدهم أن يطلبوا عرض سعر، وهذا إعداد مشترك لجميع المتاجر في «{0}».
+"On quotation: nobody can order here, nor ask for a quote, while quote requests are off in “{0}”.",عند طلب عرض سعر: لا يمكن لأحد أن يشتري هنا أو يطلب عرض سعر، ما دامت طلبات عروض الأسعار متوقفة في «{0}».

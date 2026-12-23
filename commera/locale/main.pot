@@ -27420,10 +27420,6 @@ msgstr ""
 msgid "The ways you ship, grouped by who delivers. Use them in the rule below."
 msgstr ""
 
-#: dashboard/src/components/neo/ShopDrawer.vue:160
-msgid "The website's own home page"
-msgstr ""
-
 #: commera/notifications.py:155
 #, python-brace-format
 msgid "The {0} email cannot be turned off: shoppers need it to sign in or open their order."
@@ -41586,4 +41582,36 @@ msgstr ""
 #: commera/b2b/quote_requests.py:187
 #, python-brace-format
 msgid "{0}: use at most 140 characters."
+msgstr ""
+
+#: dashboard/src/components/neo/ShopDrawer.vue:160
+msgid "The website's home page"
+msgstr ""
+
+#: commera/b2b/account_request.py
+msgid "Your message is too long."
+msgstr ""
+
+#: commera/b2b/account_request.py
+#, python-brace-format
+msgid "Request for a pro account: {0}"
+msgstr ""
+
+#: commera/themes/commera_standard/pages/b2b/request.html
+msgid "Back to the sign-in"
+msgstr ""
+
+#: dashboard/src/components/neo/ShopSheet.vue
+#, python-brace-format
+msgid "It opens again by itself at that time ({0})."
+msgstr ""
+
+#: dashboard/src/components/neo/ShopSheet.vue:240
+#, python-brace-format
+msgid "On quotation: only wholesale customers can ask for a quote, as set for all shops in “{0}”."
+msgstr ""
+
+#: dashboard/src/components/neo/ShopSheet.vue:241
+#, python-brace-format
+msgid "On quotation: nobody can order here, nor ask for a quote, while quote requests are off in “{0}”."
 msgstr ""

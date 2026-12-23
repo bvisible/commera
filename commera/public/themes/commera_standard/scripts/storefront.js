@@ -3216,8 +3216,14 @@ document.addEventListener('alpine:init', () => {
 		suggestions: [],
 		//// Neoffice — the company the arrows walked to; -1 while the buyer types.
 		active: -1,
+		sender: null,
 		sent: false,
 		sent_to: '',
+
+		//// Neoffice — the form on the page: the guard of the shop's open forms (guest_form.js) joins its proof to the answers.
+		open(form) {
+			this.sender = commera.business_account.open(form);
+		},
 
 		get received_on() {
 			const language = globalThis.document?.documentElement?.lang || undefined;
@@ -3313,10 +3319,8 @@ document.addEventListener('alpine:init', () => {
 					Object.entries(this.form).map(([name, value]) => [name, String(value ?? '').trim()]),
 				);
 				fields.email = fields.email.toLowerCase();
-				const answer = await commera.business_account.submit_request(fields);
-				if (answer?.status !== 'success') {
-					throw new Error(answer?.reason || commera.t('Something went wrong. Please try again.'));
-				}
+				//// Neoffice — sent with the proof of the page.
+				await this.sender.send(fields);
 				this.sent_to = fields.email;
 				this.sent = true;
 				//// Neoffice — the button is at the foot of a long form: the thanks are read from their top.
