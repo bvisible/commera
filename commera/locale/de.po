@@ -36442,3 +36442,86 @@ msgstr "Gruppe eines neuen Kontos"
 #: commera/webshop_catalog/fields.py
 msgid "Whoever signs up or orders in this shop joins it. Empty: the group of the whole store."
 msgstr "Wer sich in diesem Shop registriert oder darin bestellt, wird Teil dieser Kundengruppe. Leer: die Kundengruppe des ganzen Geschäfts."
+
+#: commera/api/admin/category_page.py
+msgid "Send the text once: plain or formatted."
+msgstr "Den Text einmal senden: einfach oder formatiert."
+
+#: commera/api/admin/category_page.py
+msgid "This site has no field for: {0}"
+msgstr "Diese Website hat kein Feld für: {0}"
+
+#: commera/api/admin/category_page.py
+msgid "{0} only holds categories: it has no page."
+msgstr "{0} enthält nur Kategorien: Es hat keine Seite."
+
+#: commera/seo.py
+msgid "Discover {0} at {1}."
+msgstr "Entdecken Sie {0} bei {1}."
+
+#: dashboard/src/components/neo/CategoryPageDrawer.vue
+msgid "The changes to this category have not been saved."
+msgstr "Die Änderungen an dieser Kategorie wurden nicht gespeichert."
+
+#: dashboard/src/components/neo/CategoryPageDrawer.vue
+msgid "Picture at the top of the page"
+msgstr "Bild oben auf der Seite"
+
+#: dashboard/src/components/neo/CategoryPageDrawer.vue
+msgctxt "Another picture in its place"
+msgid "Change"
+msgstr "Ändern"
+
+#: dashboard/src/components/neo/CategoryPageDrawer.vue
+msgctxt "A picture"
+msgid "Remove"
+msgstr "Entfernen"
+
+#: dashboard/src/components/neo/CategoryPageDrawer.vue
+msgid "Add a picture"
+msgstr "Bild hinzufügen"
+
+#: dashboard/src/components/neo/CategoryPageDrawer.vue
+msgid "This category has a slideshow: the page shows it instead of the picture."
+msgstr "Diese Kategorie hat eine Diashow: Die Seite zeigt sie anstelle des Bildes."
+
+#: dashboard/src/components/neo/CategoryPageDrawer.vue
+msgctxt "Of a category"
+msgid "Text"
+msgstr "Text"
+
+#: dashboard/src/components/neo/CategoryPageDrawer.vue
+msgid "What the shopper sees"
+msgstr "Was der Kunde sieht"
+
+#: dashboard/src/components/neo/CategoryPageDrawer.vue
+msgid "View the page"
+msgstr "Seite anzeigen"
+
+#: dashboard/src/components/neo/CategoryPageDrawer.vue
+msgid "It has no page yet: it is hidden, or no product is filed under it."
+msgstr "Sie hat noch keine Seite: Sie ist ausgeblendet oder kein Produkt ist ihr zugeordnet."
+
+#: dashboard/src/pages/Categories.vue
+msgid "Picture and text"
+msgstr "Bild und Text"
+
+#: commera/webshop_catalog/fields.py
+msgid "Shown at the top of the category's page."
+msgstr "Wird oben auf der Seite der Kategorie angezeigt."
+
+#: commera/webshop_catalog/fields.py
+msgid "Title for search engines"
+msgstr "Titel für Suchmaschinen"
+
+#: commera/webshop_catalog/fields.py
+msgid "Description for search engines"
+msgstr "Beschreibung für Suchmaschinen"
+
+#: commera/themes/commera_standard/components/category_head.html
+msgid "Read more"
+msgstr "Weiterlesen"
+
+#: commera/themes/commera_standard/components/category_head.html
+msgid "Read less"
+msgstr "Weniger anzeigen"
