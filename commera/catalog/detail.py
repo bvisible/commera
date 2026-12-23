@@ -15,6 +15,8 @@ from commera.catalog.options import (
 	sort_by_size_order,
 )
 from commera.catalog.pricing import get_size_prices
+from commera.catalog.product_google import read_google  # //// Neoffice — see its header
+from commera.catalog.product_media import read_photos  # //// Neoffice — see its header
 from commera.catalog.product_sheet import read_sheet, read_shown_description  # //// Neoffice — see its header
 from commera.catalog.publish import get_publish_blockers
 from commera.catalog.variant_jobs import get_active_variant_job
@@ -186,11 +188,22 @@ def build_product_detail(item_template: str) -> dict:
 		else None,
 		"tax": read_product_tax(template.name, template.item_group, template.item_name),
 		"active_variant_job": get_active_variant_job(template.name),
-		# //// Neoffice — every product has a Website Item: the screen warns only when the one it follows holds
-		# //// content of its own, which replaces what is set here.
+		# //// Neoffice — the Website Item the product follows, named when it holds content of its own.
 		"website_item": followed if followed and website_items.has_own_content(followed) else None,
 		# //// Neoffice — what upstream's page has no field for (product_sheet.py)
 		"sheet": read_sheet(item_template, item_codes, variant_names),
+		"media": read_photos([row.name for row in variants]),
+		"google": read_google(
+			item_template,
+			template.item_group,
+			[row.name for row in variants],
+			[
+				size["item_code"]
+				for row in variants
+				for size in sizes_by_variant.get(row.name, [])
+				if size["item_code"]
+			],
+		),
 	}
 
 

@@ -7,10 +7,12 @@ import { computed, nextTick, ref, watch } from 'vue'
 import Draggable from 'vuedraggable'
 import { Badge, Button, Dropdown, toast, useFileUpload } from 'frappe-ui'
 import ImageFilePickerDialog from './ImageFilePickerDialog.vue'
+import ProductPhotoDrawer from './product/ProductPhotoDrawer.vue' // //// Neoffice
 import { useAdminAction, trySubmit } from '../data/api'
 import { isRtl } from '../data/boot'
 import { PLACEHOLDER_OPTION } from '../data/product'
 import { useAddVariantPhotos } from '../data/variantPhotos'
+import { isUndescribed } from '../data/productMedia' // //// Neoffice
 import { __ } from '../data/translation'
 import { useIsMobile } from '../utils/useIsMobile'
 
@@ -20,6 +22,11 @@ const props = defineProps({
   compact: { type: Boolean, default: false },
   // Inside a dialog, which shows the site's images in its own body: a dialog never opens another.
   inDialog: { type: Boolean, default: false },
+  //// Neoffice — the words of the photos and the point their crops keep (commera.catalog.product_media), what the drawer of one
+  //// photo is titled with, and what « Add » offers besides photos. Without `media`, upstream's strip.
+  media: { type: Object, default: null },
+  title: { type: String, default: '' },
+  addChoices: { type: Array, default: () => [] },
 })
 const emit = defineEmits(['saved', 'choose-files'])
 
@@ -82,6 +89,7 @@ function onFilesChosen() {
 const addOptions = computed(() => [
   { label: __('Upload from device'), icon: 'lucide-upload', onClick: () => fileInput.value.click() },
   { label: __('Choose from files'), icon: 'lucide-images', onClick: chooseFiles },
+  ...props.addChoices, // //// Neoffice
 ])
 
 function onFilePicked(event) {
@@ -145,20 +153,54 @@ async function remove(fileUrl, position) {
   emit('saved')
 }
 
+//// Neoffice — the words of a photo and the point to keep, in a drawer; another file in its place keeps both.
+const describing = ref(false)
+const described = ref('')
+function describe(image) {
+  described.value = image
+  describing.value = true
+}
+const replaceAction = useAdminAction('catalog.save_product_photo')
+const replaceInput = ref(null)
+let replaced = ''
+function chooseReplacement(image) {
+  replaced = image
+  replaceInput.value.click()
+}
+async function onReplacementPicked(event) {
+  const [file] = event.target.files ?? []
+  event.target.value = ''
+  if (!file) return
+  lastRemoved.value = null
+  let fileUrl
+  try {
+    fileUrl = (await upload(file, { private: false })).file_url
+  } catch {
+    return toast.error(__('Could not upload {0}', [file.name]))
+  }
+  if (!(await trySubmit(replaceAction, { style_attribute_variant: props.variant.name, file_url: replaced, replaced_by: fileUrl }))) return
+  toast.success(__('Photo replaced'))
+  emit('saved')
+}
+//// Neoffice
+
 function photoActions(image, index) {
   const isFirst = index === 0
   const isLast = index === photos.value.length - 1
   return [
+    props.media && { label: __('Describe and crop'), icon: 'lucide-crop', onClick: () => describe(image) }, // //// Neoffice
+    props.media && { label: __('Replace'), icon: 'lucide-image-up', onClick: () => chooseReplacement(image) }, // //// Neoffice
     !isFirst && { label: __('Make cover'), icon: 'lucide-star', onClick: () => makeCover(image) },
     !(isRtl ? isLast : isFirst) && { label: __('Move left'), icon: 'lucide-arrow-left', onClick: () => shiftPhoto(index, true) },
     !(isRtl ? isFirst : isLast) && { label: __('Move right'), icon: 'lucide-arrow-right', onClick: () => shiftPhoto(index, false) },
-    { label: __('Remove'), icon: 'lucide-trash-2', onClick: () => remove(image, index) },
+    { label: __('Delete'), icon: 'lucide-trash-2', theme: 'red', onClick: () => remove(image, index) }, // //// Neoffice — red, as every delete
   ].filter(Boolean)
 }
 </script>
 
 <template>
   <div ref="root">
+    <input ref="replaceInput" type="file" accept="image/*" class="hidden" @change="onReplacementPicked" /><!-- //// Neoffice -->
     <input ref="fileInput" type="file" accept="image/*" multiple class="hidden" @change="onFilePicked" />
     <div v-if="!variant.images.length && !compact" class="flex flex-col items-center gap-2">
       <button
@@ -192,6 +234,10 @@ function photoActions(image, index) {
         :disabled="isUploading"
         @click="chooseFiles"
       />
+      <!-- //// Neoffice — a product may have a film before its first photo. -->
+      <Button v-for="choice in addChoices" :key="choice.label" variant="ghost" :icon-left="choice.icon" :label="choice.label" @click="choice.onClick" />
+      <div v-if="$slots.films" class="flex w-full flex-wrap gap-2"><slot name="films" /></div>
+      <!-- //// -->
     </div>
     <Draggable
       v-else
@@ -207,6 +253,8 @@ function photoActions(image, index) {
       @drop.prevent="onDrop"
     >
       <template #item="{ element: image, index }">
+        <!-- //// Neoffice — the photo, and under it what it is missing. -->
+        <div class="w-20">
         <div
           class="group relative size-20 cursor-grab overflow-hidden rounded-4 border border-outline-gray-1 bg-surface-gray-2"
           @keydown.alt.left.prevent="shiftPhoto(index, true, $event)"
@@ -227,9 +275,15 @@ function photoActions(image, index) {
             />
           </Dropdown>
         </div>
+          <!-- //// Neoffice -->
+          <button v-if="isUndescribed(media, image)" type="button" class="neo-textlink mx-auto mt-1 block !text-[12.5px]" @click="describe(image)">
+            {{ __('To describe', null, 'A photo without words') }}
+          </button>
+        </div>
       </template>
 
       <template #footer>
+        <slot name="films" /><!-- //// Neoffice — the shop shows the films after the photos. -->
         <Dropdown :options="addOptions">
           <button
             data-add-photos
@@ -256,6 +310,17 @@ function photoActions(image, index) {
       :title="isPlaceholder ? __('Add photos') : addLabel"
       :return-focus="focusAdd"
       @saved="onFilesChosen"
+    />
+    <!-- //// Neoffice -->
+    <ProductPhotoDrawer
+      v-if="media"
+      v-model:open="describing"
+      :page="variant.name"
+      :title="title"
+      :media="media"
+      :image="described"
+      @saved="emit('saved')"
+      @remove="remove($event.image, $event.index)"
     />
   </div>
 </template>

@@ -2651,7 +2651,6 @@ Quantity to add for {0},الكمية المراد إضافتها لـ {0}
 Restore,استعادة
 Store,المتجر
 The changes to this product have not been saved.,لم تُحفظ التغييرات على هذا المنتج.
-The first photo is the cover. Photos save as you add them.,الصورة الأولى هي الغلاف. تُحفظ الصور فور إضافتها.
 The starred collection is the main one. Your store shows it in the product’s breadcrumb.,المجموعة المميزة بنجمة هي الرئيسية. يعرضها متجرك في مسار التنقل الخاص بالمنتج.
 To publish: {0},للنشر: {0}
 Needs stock,يحتاج إلى مخزون
@@ -4991,8 +4990,6 @@ On sale from {0} pieces,عليه خصم عند شراء {0} قطعة أو أكث
 Postal code (NPA),الرمز البريدي (NPA)
 Canton,الكانتون
 Use as my preferred delivery address,تعيينه عنواني المفضل للتوصيل
-Open the Website Item,فتح عنصر الموقع
-This product follows its Website Item,يتبع هذا المنتج عنصر الموقع الخاص به
 Frequently bought together,يُشترى غالبًا معًا
 Priced by the ERP shipping rule {0},مسعّرة حسب قاعدة الشحن ERP {0}
 "Priced by the ERP shipping rule {0}: weight, size, amount, countries and VAT.",مسعّرة حسب قاعدة الشحن ERP {0}: الوزن والحجم والمبلغ والبلدان وضريبة القيمة المضافة.
@@ -6667,7 +6664,6 @@ Copy from which product?,النسخ من أي منتج؟,
 Copy,نسخ,Specifications of another product
 What is filled in here stays as it is.,ما تملؤونه هنا يبقى كما هو.,
 "Drag to reorder, or use the arrow keys.",اسحب لإعادة الترتيب، أو استخدم مفاتيح الأسهم.,
-"Its photos, its address and its texts for Google are set on the Website Item. What you change here is replaced when that one changes.",صورها وعنوانها ونصوصها لـ Google تُضبط في عنصر الموقع. ما تغيّرونه هنا يُستبدل عند تغيير ذلك العنصر.,
 Choose the condition of the product.,اختر حالة المنتج.,
 Name the specification « {0} ».,أعطِ المواصفة « {0} » اسماً.,
 Give each tab and each notice a title.,أعطِ عنواناً لكل قسم ولكل تنبيه.,
@@ -6693,6 +6689,120 @@ the quote already has an order or payment,عرض السعر مرتبط بطلب 
 the quote contact cannot open this quote,جهة اتصال عرض السعر لا يمكنها فتح هذا العرض
 the quote is no longer open,عرض السعر لم يعد مفتوحًا
 wholesale quotes are turned off,عروض أسعار الجملة متوقفة
+This page is not one of the product's.,هذه الصفحة لا تنتمي إلى المنتج.,
+Give the page an address.,أعطِ الصفحة عنوانًا.,
+{0} already has this address. Choose another one.,{0} يستخدم هذا العنوان بالفعل. اختر عنوانًا آخر.,
+This variant is not one of the product's.,هذا المتغير لا ينتمي إلى المنتج.,
+"{0} is not a barcode: it has 8, 12, 13 or 14 digits, the last one checks the others.",{0} ليس رمزًا شريطيًا: يجب أن يتكون من 8 أو 12 أو 13 أو 14 رقمًا، والرقم الأخير يتحقق من البقية.,
+Choose the point to keep among the nine shown.,اختر النقطة التي تريد الاحتفاظ بها من بين النقاط التسع المعروضة.,
+This product already has this photo.,هذا المنتج يحتوي على هذه الصورة بالفعل.,
+"Give the address of the video, or choose a file.",أدخل عنوان الفيديو، أو اختر ملفًا.,
+This video is not available. Upload it again.,هذا الفيديو غير متاح. أعد رفعه.,
+Choose the state of this unit.,اختر حالة هذه القطعة المستعملة.,
+Enter what this unit cost you: stock cannot come in at zero.,أدخل ما كلّفتك به: لا يمكن إدخالها إلى المخزون بقيمة صفر.,
+Choose which variant this used unit is.,اختر المتغير الذي تنتمي إليه هذه القطعة المستعملة.,
+{0} is a used unit itself: start from the new product.,{0} هي قطعة مستعملة بحد ذاتها: ابدأ من المنتج الجديد.,
+Say in a few words what the photo of the defect shows.,اذكر في بضع كلمات ما تُظهره صورة العيب.,
+In the box,في العلبة,
+Photo replaced,تم استبدال الصورة,
+Describe and crop,الوصف والقص,
+To describe,يجب وصفها,A photo without words
+"Propose a title of {0} characters at most and a description of {1} at most for Google, for the product « {2} » ({3}). Change nothing: show them to me.",اقترح عنوانًا من {0} حرفًا كحد أقصى ووصفًا من {1} حرفًا كحد أقصى لـ Google، للمنتج « {2} » ({3}). لا تغيّر شيئًا: اعرضها عليّ.,
+In Google,في Google,
+"Empty, the title and the description come from the page.",إن كان فارغًا، يُؤخذ العنوان والوصف من الصفحة.,
+Propose both texts,اقتراح النصين,
+"If you change it, the former address leads to the new one.",إذا غيّرته، فإن العنوان القديم يُحيل إلى الجديد.,
+Visible in Google,ظاهر في Google,
+"Off: the product stays on sale, but search engines do not show it.",متوقف: يبقى المنتج معروضًا للبيع، لكن محركات البحث لا تعرضه.,
+Your shop sends nothing to Google Shopping yet. What you set here waits for the day it does.,متجرك لا يرسل شيئًا إلى Google Shopping بعد. ما تضبطه هنا ينتظر اليوم الذي يبدأ فيه ذلك.,
+"The category {0} is kept out of Google Shopping, and this product with it.",الفئة {0} مستبعدة من Google Shopping، وهذا المنتج معها.,
+"Some variants are sent, others not. Switch it on to send them all.",بعض المتغيرات تُرسل وبعضها لا. فعّله لإرسالها جميعًا.,
+Sent to Google. Off: this product stays out.,مُرسَل إلى Google. متوقف: يبقى هذا المنتج مستبعدًا.,
+"The one of the category {0}, unless you change it here.",تلك الخاصة بالفئة {0}، ما لم تغيّرها هنا.,
+Google's name or number for this kind of product.,اسم Google أو رقمه لهذا النوع من المنتجات.,
+"8, 12, 13 or 14 digits, the last one checks the others.",8 أو 12 أو 13 أو 14 رقمًا، والرقم الأخير يتحقق من البقية.,
+13 digits,13 رقمًا,
+Barcodes (EAN),الرموز الشريطية (EAN),
+Enter them,أدخلها,
+Saved with the page.,يُحفظ مع الصفحة.,
+Place,الترتيب,Rank of a photo
+Role,الدور,What a photo is for
+Gallery,المعرض,
+File,ملف,
+Sent to a phone,مُرسَلة إلى الهاتف,
+The changes to this photo have not been saved.,لم تُحفظ التعديلات على هذه الصورة.,
+Cover photo,صورة الغلاف,
+The point to keep,النقطة المراد الاحتفاظ بها,
+Touch the point to keep when the photo is cropped.,المس النقطة التي تريد الاحتفاظ بها عند قص الصورة.,
+What it gives,النتيجة,
+Description of the photo,وصف الصورة,
+Glass carafe with a cork stopper,دورق زجاجي بغطاء من الفلين,
+"Read aloud to people who cannot see the picture, and by Google.",تُقرأ بصوت عالٍ للأشخاص الذين لا يستطيعون رؤية الصورة، وكذلك من Google.,
+This photo,هذه الصورة,
+Replace the photo,استبدال الصورة,
+"Each {0} has its own photos, the first one being its cover. A video goes after the photos and never starts by itself. Both save as you add them.",لكل {0} صورها الخاصة، والأولى هي صورة الغلاف. يأتي الفيديو بعد الصور ولا يبدأ وحده أبدًا. يُحفظ الاثنان فور إضافتهما.,
+The first photo is the cover. A video goes after the photos and never starts by itself. Both save as you add them.,الصورة الأولى هي صورة الغلاف. يأتي الفيديو بعد الصور ولا يبدأ وحده أبدًا. يُحفظ الاثنان فور إضافتهما.,
+Add a video,إضافة فيديو,
+Photos and videos,الصور والفيديوهات,
+No marks,بلا أي أثر استعمال,
+Light marks,آثار استعمال خفيفة,
+Visible marks,آثار استعمال واضحة,
+"Damaged, it works",متضرر، لكنه يعمل,
+None,لا يوجد,Guarantee
+{0} months,{0} شهرًا,
+Choose which variant it is.,اختر متغيرها.,
+Enter what it cost you: it enters the stock at this value.,أدخل ما كلّفتك به: تدخل القطعة المخزون بهذه القيمة.,
+Pieces,قطع,
+"1, unique",1، فريد,
+Off the new price,خصم على سعر المنتج الجديد,
+This used unit is on sale,هذه القطعة المستعملة معروضة للبيع,
+"Created, not on sale yet. {0}",أُنشئت، وليست معروضة للبيع بعد. {0},
+Discard this used unit?,هل تريد حذف هذه القطعة المستعملة؟,
+Put a used unit on sale,عرض قطعة مستعملة للبيع,
+Which one it is,أيّ متغير هي,
+Its condition,حالتها,
+"Its defects, with a photo",عيوبها، مع صورة,
+Change the photo of this defect,تغيير صورة هذا العيب,
+Add a photo of this defect,إضافة صورة لهذا العيب,
+A 2 cm scratch on the side,خدش بطول 2 سم على الجانب,
+Defect {0},العيب {0},
+Remove this defect,إزالة هذا العيب,
+Add a defect,إضافة عيب,
+The sale,البيع,
+New: {0},جديد: {0},
+It cost you,كلّفتك,
+For your stock and your margin. Never shown in the shop.,لمخزونك وهامش ربحك. لا يُعرض أبدًا في المتجر.,
+Guarantee,الضمان,
+Serial number,الرقم التسلسلي,
+What is in the box,ما في العلبة,
+"Grinder, brush, manual",مطحنة، فرشاة، دليل الاستخدام,
+"The text, the brand and the specifications come from the new product. Once sold, the used unit leaves the lists by itself.",النص والعلامة التجارية والمواصفات تأتي من المنتج الجديد. وبعد البيع، تختفي القطعة المستعملة من القوائم تلقائيًا.,
+instead of {0},بدلًا من {0},
+Put on sale,عرض للبيع,
+Video added,تمت إضافة الفيديو,
+Move earlier,تقديم,
+Move later,تأخير,
+Video actions,إجراءات الفيديو,
+Edit the video,تعديل الفيديو,
+An address,عنوان,
+A file,ملف,
+Address of the video,عنوان الفيديو,
+A YouTube or Vimeo video plays in the gallery. Any other page opens in a new tab.,يُشغَّل فيديو YouTube أو Vimeo داخل المعرض. وأي صفحة أخرى تُفتح في علامة تبويب جديدة.,
+Choose another file,اختيار ملف آخر,
+Choose a file,اختيار ملف,
+How it is blown,طريقة نفخها,
+Waiting picture,صورة الانتظار,
+Choose an image,اختيار صورة,
+Shown until the buyer presses play: a video never starts by itself.,تُعرض حتى يضغط المشتري على التشغيل: الفيديو لا يبدأ وحده أبدًا.,
+Top left,أعلى اليسار,
+Top,أعلى,Point of a photo
+Top right,أعلى اليمين,
+Left,يسار,Point of a photo
+Centre,وسط,Point of a photo
+Right,يمين,Point of a photo
+Bottom left,أسفل اليسار,
+Bottom,أسفل,Point of a photo
+Bottom right,أسفل اليمين,
 It is archived.,تمت أرشفته.
 Labels need the Neoffice theme.,الملصقات تتطلب قالب Neoffice.
 These products have no variant to label.,ليس لهذه المنتجات أي متغيّر يُلصق عليه ملصق.
@@ -6803,3 +6913,20 @@ To complete,للإكمال,Views of the products
 Every product is complete,كل المنتجات مكتملة
 "Products without a price, a photo or a text show up here.",تظهر هنا المنتجات التي ليس لها سعر أو صورة أو نص.
 Google's name or number for it. Empty: the one of the item's category.,اسم Google أو رقمه لهذا. إذا كان فارغًا، يُؤخذ اسم فئة المادة أو رقمها.
+Nothing to sell yet,لا يوجد شيء للبيع بعد,
+A variant without a price,متغير بلا سعر,
+Set it,حدّد السعر,A price
+A photo is missing,صورة مفقودة,
+Add it,أضفها,A photo
+Write it,اكتبه,A description
+A barcode is missing,الباركود مفقود,
+Add it,أضفه,A barcode
+Choose it,اخترها,A category
+{0} photos without a description,{0} صورة بلا وصف,
+A photo without a description,صورة بلا وصف,
+Describe them,صفها,Photos
+Describe it,صفها,A photo
+"Nothing to complete, everything is in order.",لا شيء يحتاج إلى استكمال، كل شيء على ما يرام.,
+"{0} points to complete, {1} in order",{0} نقاط للاستكمال، {1} على ما يرام,
+"1 point to complete, {0} in order",نقطة واحدة للاستكمال، {0} على ما يرام,
+Your shop sends no used unit to Google Shopping.,متجرك لا يرسل أي وحدة مستعملة إلى Google Shopping.,

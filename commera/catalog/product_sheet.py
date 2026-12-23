@@ -12,6 +12,8 @@ from frappe.query_builder import Order
 from frappe.query_builder.functions import Max
 from frappe.utils import cint, cstr, escape_html, strip_html
 
+from commera import merchant_feed_rules
+from commera.catalog import product_google, product_media
 from commera.catalog.pricing import get_size_prices
 from commera.loyalty.recommendations import ONLY_PICKED_FIELD, get_picked_pages
 from commera.webshop_catalog import content, ranking, website_items
@@ -22,7 +24,9 @@ from commera.webshop_catalog.storefront import PRICE_ON_REQUEST_FIELD
 PAGE = "Style Attribute Variant"
 CONFIGURATOR = "Style Attribute Configurator"
 CONDITIONS = ("New", "Refurbished", "Second-hand")
+GOOGLE_CATEGORY_FIELD = "custom_google_product_category"
 MAX_ROWS = 50
+MAX_SIZES = 500
 MAX_LEAD_DAYS = 365
 MAX_FOUND = 20
 
@@ -32,9 +36,11 @@ SIZE_FIELDS = {
 	"backorder": ("custom_on_backorder", "on_backorder"),
 	"lead_time_days": ("lead_time_days", None),
 	"condition": (CONDITION_FIELD, "item_condition"),
+	"kept_out_of_google": (merchant_feed_rules.ITEM_EXCLUDED, merchant_feed_rules.EXCLUDED),
+	"google_category": (GOOGLE_CATEGORY_FIELD, None),
 }
-# The blocks of the page set here; the videos are among its pictures.
-BLOCK_KINDS = {"tabs": "Tab", "offers": "Offer"}
+# The blocks of the page set here.
+BLOCK_KINDS = {"videos": "Video", "tabs": "Tab", "offers": "Offer"}
 BLOCK_ORDER = ("Video", "Tab", "Offer")
 
 
@@ -51,6 +57,7 @@ def read_sheet(item_template: str, item_codes: list, pages: list) -> dict:
 		"specifications": read_specifications(item),
 		"tabs": read_blocks(item, "Tab", ("title", "content")),
 		"offers": read_blocks(item, "Offer", ("title", "subtitle", "content")),
+		"videos": product_media.read_videos(item),
 		"recommended": read_recommended(configurator),
 		"only_picked": bool(get_only_picked(configurator)),
 		"featured": is_featured(pages),
@@ -86,6 +93,8 @@ def clean_size_value(key: str, value):
 		return value if value in CONDITIONS else CONDITIONS[0]
 	if key == "lead_time_days":
 		return min(max(cint(value), 0), MAX_LEAD_DAYS)
+	if key == "google_category":
+		return cstr(value).strip()
 	return bool(cint(value))
 
 
@@ -269,18 +278,20 @@ def write_blocks(kind: str):
 			if not title:
 				frappe.throw(_("Give each tab and each notice a title."))
 			wanted.append({"block_type": kind, "title": title, "subtitle": subtitle, "content": text})
-		others = [
-			{
-				field: row.get(field)
-				for field in ("block_type", "title", "subtitle", "url", "file", "poster", "content")
-			}
-			for row in item.get(content.BLOCKS_FIELD) or []
-			if row.block_type != kind
-		]
-		blocks = sorted([*others, *wanted], key=lambda block: BLOCK_ORDER.index(block["block_type"]))
-		item.set(content.BLOCKS_FIELD, blocks)
+		set_blocks(item, kind, wanted)
 
 	return write
+
+
+def set_blocks(item, kind: str, wanted: list) -> None:
+	fields = ("block_type", "title", "subtitle", "url", "file", "poster", "content")
+	others = [
+		{field: row.get(field) for field in fields}
+		for row in item.get(content.BLOCKS_FIELD) or []
+		if row.block_type != kind
+	]
+	blocks = sorted([*others, *wanted], key=lambda block: BLOCK_ORDER.index(block["block_type"]))
+	item.set(content.BLOCKS_FIELD, blocks)
 
 
 def content_is_there(text: str) -> bool:
@@ -437,12 +448,12 @@ def get_pages(item_template: str) -> list:
 	return frappe.get_all(PAGE, filters={"item_style": item_template}, pluck="name")
 
 
-def check_rows(rows) -> list:
+def check_rows(rows, at_most: int = MAX_ROWS) -> list:
 	rows = frappe.parse_json(rows) if isinstance(rows, str) else rows
 	if not isinstance(rows, list):
 		frappe.throw(_("Invalid list."))
-	if len(rows) > MAX_ROWS:
-		frappe.throw(_("At most {0} rows.").format(MAX_ROWS))
+	if len(rows) > at_most:
+		frappe.throw(_("At most {0} rows.").format(at_most))
 	return rows
 
 
@@ -452,10 +463,15 @@ WRITERS = {
 	"specifications": write_specifications,
 	"tabs": write_blocks("Tab"),
 	"offers": write_blocks("Offer"),
+	"videos": lambda item, rows, copy: set_blocks(item, "Video", product_media.as_blocks(check_rows(rows))),
 	"recommended": write_recommended,
 	"only_picked": write_only_picked,
 	"featured": write_featured,
 	"brand": write_brand,
+	"google_pages": lambda item, rows, copy: product_google.write_pages(item, check_rows(rows), copy),
+	"barcodes": lambda item, rows, copy: product_google.write_barcodes(
+		item, check_rows(rows, MAX_SIZES), copy
+	),
 }
 
 

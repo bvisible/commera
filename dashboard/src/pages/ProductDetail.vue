@@ -20,15 +20,17 @@ import ProductPricing from '../components/product/ProductPricing.vue'
 import ProductOrganization from '../components/product/ProductOrganization.vue'
 import ProductTax from '../components/product/ProductTax.vue'
 import ProductSummaryPanel from '../components/product/ProductSummaryPanel.vue'
-import ProductWebsiteItemNotice from '../components/product/ProductWebsiteItemNotice.vue' // //// Neoffice — see its header
+import ProductUsedDrawer from '../components/product/ProductUsedDrawer.vue' // //// Neoffice — see its header
 import ProductStockSources from '../components/product/ProductStockSources.vue' // //// Neoffice — see its header
 import ProductBlocks from '../components/product/ProductBlocks.vue' // //// Neoffice — see its header
+import ProductGoogle from '../components/product/ProductGoogle.vue' // //// Neoffice — see its header
+import ProductGoogleShopping from '../components/product/ProductGoogleShopping.vue' // //// Neoffice — see its header
 import ProductBrand from '../components/product/ProductBrand.vue' // //// Neoffice — see its header
 import ProductRecommended from '../components/product/ProductRecommended.vue' // //// Neoffice — see its header
 import ProductSection from '../components/product/ProductSection.vue' // //// Neoffice — the card of how a product with variants sells
 import ProductSelling from '../components/product/ProductSelling.vue' // //// Neoffice — see its header
 import ProductSpecifications from '../components/product/ProductSpecifications.vue' // //// Neoffice — see its header
-import { SHEET_FIELDS, sheetFieldsToSave, sheetPayload } from '../data/productSheet' // //// Neoffice — see its header
+import { SHEET_FIELDS, isBarcode, sheetFieldsToSave, sheetPayload } from '../data/productSheet' // //// Neoffice — see its header
 import { useSectionTabs } from '../utils/sectionTabs' // //// Neoffice — tabs replace upstream's links to the sections (ProductSectionNav)
 import { hasNoStock, lowStockRows, productFromResponse } from '../components/product/productDetail'
 import PluginActionDialog from '../components/PluginActionDialog.vue'
@@ -74,8 +76,8 @@ bindProductRequestVariantJob(productRequest)
 // every photo, option, price and stock write triggers can never overwrite it.
 const product = computed(() => {
   const data = productRequest.data
-  // //// Neoffice — the field list is built in productDetail.js, where a test reads it (the Website Item notice needs
-  // //// `website_item`). Upstream's `can_edit_options` also waits for a running variant job: kept here on top of it.
+  // //// Neoffice — the field list is built in productDetail.js, where a test reads it. Upstream's `can_edit_options` also
+  // //// waits for a running variant job: kept here on top of it.
   return data ? { ...productFromResponse(data), can_edit_options: data.can_edit_options && !activeVariantJob.running.value } : null
 })
 
@@ -106,7 +108,7 @@ const shared = computed(() => (product.value ? sharedValues(allSizes(product.val
 function storedValues(data) {
   const { values } = sharedValues(allSizes(data))
   const fields = [...BASIC_FIELDS, ...SPEC_FIELDS, ...SHEET_FIELDS] // //// Neoffice — SHEET_FIELDS, data.sheet
-  let draftValues = { ...data, ...data.sheet, tax_template: data.tax?.tax_template ?? '', gst_hsn_code: data.tax?.gst_hsn_code ?? '', ...values }
+  let draftValues = { ...data, ...data.sheet, ...data.google, tax_template: data.tax?.tax_template ?? '', gst_hsn_code: data.tax?.gst_hsn_code ?? '', ...values }
   if (isSingleItem(data)) {
     draftValues = { ...draftValues, ...priceInputs(data.variants[0].sizes[0]) }
     fields.push(...PRICE_FIELDS)
@@ -151,7 +153,9 @@ const priceError = computed(() =>
 const originalPriceMessage = computed(() =>
   changed.value.some((field) => PRICE_FIELDS.includes(field)) ? originalPriceError(draft.value) : '',
 )
-const hasErrors = computed(() => Boolean(titleError.value || priceError.value || originalPriceMessage.value || giftCard.value?.error)) // //// Neoffice
+//// Neoffice — see data/productSheet.js
+const hasBarcodeError = computed(() => changed.value.includes('barcodes') && draft.value.barcodes.some((row) => row.barcode && !isBarcode(row.barcode)))
+const hasErrors = computed(() => Boolean(titleError.value || priceError.value || originalPriceMessage.value || giftCard.value?.error || hasBarcodeError.value)) // //// Neoffice
 
 const updateAction = useAdminAction('catalog.update_product')
 const priceAction = useAdminAction('catalog.set_variant_price')
@@ -349,6 +353,12 @@ const statusAction = computed(() => {
   }
 })
 
+//// Neoffice — a used unit is one of a new product: not of a gift card, of an archived product, nor of another used unit.
+const isSellingUsed = ref(false)
+const canSellUsed = computed(
+  () => !isGiftCard.value && product.value.status !== 'archived' && !['Refurbished', 'Second-hand'].includes(product.value.sheet.condition) && product.value.variants.some((variant) => variant.sizes.length),
+)
+
 const actions = computed(() =>
   product.value
     ? buildProductActions(product.value, router, {
@@ -356,6 +366,7 @@ const actions = computed(() =>
         onDelete: () => deleteProduct(product.value.id),
         onSetRestockLevel: (level) => setProductRestockLevel(product.value.id, level),
         onReload: reloadProduct,
+        onSellUsed: canSellUsed.value ? () => (isSellingUsed.value = true) : null, //// Neoffice
         // A menu item unmounts with its menu, so a dialog it opened returns focus to the menu's button.
         returnFocus: () => moreActionsButton.value?.$el?.focus({ preventScroll: true }),
       })
@@ -427,6 +438,8 @@ const sectionTabs = computed(() =>
     product.value?.variants.length && { id: 'photos', label: __('Photos'), section: 'product-photos' },
     hasSizes.value && { id: 'shipping', label: __('Shipping'), section: 'product-shipping' },
     { id: 'specifications', label: __('Specifications'), section: 'product-specifications' },
+    //// Neoffice — a product with nothing to sell yet has no page in Google
+    { id: 'google', label: 'Google', section: product.value?.variants.length ? 'product-google' : 'product-google-shopping', alert: hasBarcodeError.value },
   ].filter(Boolean),
 )
 //// Neoffice — see productTabs
@@ -564,8 +577,7 @@ const loadFailure = computed(() =>
       <ScrollArea v-scroll-fade class="min-w-0 flex-1 max-sm:!overflow-visible" viewport-class="max-sm:!overflow-visible">
         <!-- //// Neoffice -->
         <div ref="body" class="neo-record">
-          <div v-if="product.website_item || activeVariantJob.progress.value || publishBlocker" class="mb-4 space-y-3">
-            <ProductWebsiteItemNotice :website-item="product.website_item" />
+          <div v-if="activeVariantJob.progress.value || publishBlocker" class="mb-4 space-y-3">
             <VariantJobProgress
               v-if="activeVariantJob.progress.value"
               :progress="activeVariantJob.progress.value"
@@ -637,6 +649,9 @@ const loadFailure = computed(() =>
                   has-subtitle
                 />
                 <ProductRecommended :draft="draft" :item="product.id" />
+                <!-- //// Neoffice — design board 24. -->
+                <ProductGoogle v-if="draft.google_pages.length" :draft="draft" :google="product.google" :title="product.title" />
+                <ProductGoogleShopping :draft="draft" :product="product" @open-tab="tab = $event" />
               </template>
               <!-- //// -->
             </div>
@@ -694,6 +709,7 @@ const loadFailure = computed(() =>
     </div>
     <!-- //// -->
 
+    <ProductUsedDrawer v-if="canSellUsed" v-model:open="isSellingUsed" :product="product" /><!-- //// Neoffice -->
     <PluginActionDialog v-model:entry="openAction" :record="record" @reload="reloadPlugins" />
   </template>
 

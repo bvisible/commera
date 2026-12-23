@@ -1163,7 +1163,8 @@ def apply_page_data(product_codes: list, journal: dict | None = None, is_run: bo
 		sizes_by_page = get_page_sizes(product)
 		for index, (page, sizes) in enumerate(sizes_by_page.items()):
 			own = [row["variant_rows"][size] for size in sizes if size in row["variant_rows"]]
-			write_page(journal, counts, page, product, row, own, is_first=index == 0)
+			keeps_photos = not own and product not in sizes and is_photographed_off_sale(page)
+			write_page(journal, counts, page, product, row, own, index == 0, keeps_photos)
 		write_item(
 			journal,
 			counts,
@@ -1280,7 +1281,14 @@ def set_value(journal: dict, doctype: str, name: str, fieldname: str, value) -> 
 
 
 def write_page(
-	journal: dict, counts: dict, page: str, product: str, row: dict, size_rows: list, is_first: bool = True
+	journal: dict,
+	counts: dict,
+	page: str,
+	product: str,
+	row: dict,
+	size_rows: list,
+	is_first: bool = True,
+	keeps_photos: bool = False,
 ):
 	name = row.get("web_item_name")
 	if name:
@@ -1304,9 +1312,17 @@ def write_page(
 	if listing.has_field(PAGE, listing.FOCUS_FIELD):
 		if focus := get_focus((*size_rows, row)):
 			counts["focus"] += set_value(journal, PAGE, page, listing.FOCUS_FIELD, focus)
-	added, alts = add_images(journal, page, size_rows or [row])
+	# //// Neoffice — a colour off sale keeps its own photos: the product's Website Item shows another colour's.
+	added, alts = (0, 0) if keeps_photos else add_images(journal, page, size_rows or [row])
 	counts["images"] += added
 	counts["alts"] += alts
+
+
+# //// Neoffice — added function, see write_page
+def is_photographed_off_sale(page: str) -> bool:
+	if not frappe.flags.get(FOLLOW_FLAG) or frappe.db.get_value(PAGE, page, "is_published"):
+		return False
+	return bool(frappe.db.exists(IMAGE, {"parent": page, "parenttype": PAGE}))
 
 
 def get_focus(rows) -> str | None:

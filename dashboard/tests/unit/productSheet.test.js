@@ -5,6 +5,8 @@ import { changedFields, rebaseDraft, storedDraft } from '../../src/data/productD
 import {
   SHEET_FIELDS,
   excerpt,
+  googleDefaults,
+  isBarcode,
   movedRow,
   rowKey,
   sheetFieldsToSave,
@@ -107,4 +109,18 @@ test('a row at the end does not move further', () => {
 test('the line of a tab shows its first words, without its layout', () => {
   assert.equal(excerpt('<p>Rinse &amp; dry</p><p>By hand.</p>'), 'Rinse & dry By hand.')
   assert.equal(excerpt('abcdef', 3), 'abc…')
+})
+
+test('Google shows the product where a page has no text of its own', () => {
+  assert.deepEqual(googleDefaults({ title: ' Carafe ', description: '<p>Blown &amp; made by hand.</p>', store: 'Maison' }), {
+    title: 'Carafe | Maison',
+    description: 'Blown & made by hand.',
+  })
+  assert.deepEqual(googleDefaults({ title: 'Carafe', description: '<p></p>', store: '' }), { title: 'Carafe', description: 'Carafe' })
+  assert.ok(googleDefaults({ title: 'C', description: 'word '.repeat(80), store: '' }).description.length <= 160)
+})
+
+test('a barcode is a number whose last digit checks the others', () => {
+  for (const code of ['4006381333931', '96385074', '036000291452', '10614141000415']) assert.ok(isBarcode(code), code)
+  for (const code of ['4006381333932', '400638133393', '40063813339310', 'SHELF-12', '']) assert.ok(!isBarcode(code), code)
 })

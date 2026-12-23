@@ -45,6 +45,8 @@ ADMIN_PERMISSIONS = {
 	"Account": ("select",),
 	"Payment Entry": ("read",),
 	"Stock Entry": ("read", "write", "create", "submit"),
+	# //// Neoffice — ERPNext writes it as the shop's owner when a used unit comes in, or goes out, with its serial number
+	"Serial and Batch Bundle": ("read", "write", "create", "submit"),
 	"Stock Ledger Entry": ("read",),
 	"Warehouse": ("read",),
 	# //// Neoffice — stock bought from a supplier is received on a Purchase Receipt, from the Add stock window.

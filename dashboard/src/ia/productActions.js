@@ -43,6 +43,13 @@ export function buildProductActions(product, router, handlers = {}) {
           icon: 'lucide-link',
           onClick: () => copyProductLink(liveUrl),
         },
+        //// Neoffice — a used unit of this product, sold beside the new one (ProductUsedDrawer).
+        handlers.onSellUsed && {
+          key: 'used',
+          label: __('Put a used unit on sale'),
+          icon: 'lucide-tag',
+          onClick: handlers.onSellUsed,
+        },
       ],
     },
     {

@@ -120,3 +120,6 @@ commera.patches.show_the_price_of_items_priced_since
 
 # //// Neoffice — the import wrote each old address a second time in Website Settings, where it lost the page's language
 commera.patches.drop_the_import_redirects_commera_already_holds
+
+# //// Neoffice — a used unit is put on sale with its serial number: the shop's owner writes the bundle that holds it
+commera.patches.grant_commera_admin_serial_numbers

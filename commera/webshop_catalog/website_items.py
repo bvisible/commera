@@ -12,6 +12,8 @@ from commera.utils import IN_CLAUSE_CHUNK_SIZE
 # The imports of the publish rules are inside the functions: the admin API, which creates the products, imports this
 # module, and those rules import the admin API.
 PAGE = "Style Attribute Variant"
+SLIDESHOW = "Website Slideshow"
+FOCUS_FIELD = "custom_image_focus"
 # What a Website Item can say about its product on its own. An empty one, as made here, replaces nothing.
 OWN_CONTENT_FIELDS = (
 	"website_image",
@@ -182,6 +184,10 @@ def on_page_update(doc, method=None) -> None:
 	was_published = cint(before.is_published) if before else 0
 	if cint(doc.is_published) != was_published:
 		sync_published([doc.name])
+	if before and get_photos(before) != get_photos(doc):
+		write_photos(doc)
+	if before and cstr(before.get(FOCUS_FIELD)) != cstr(doc.get(FOCUS_FIELD)):
+		write_focus(doc.item_style)
 
 
 def apply_publication(website_item) -> None:
@@ -338,6 +344,107 @@ def write_title(product: str, title: str) -> None:
 	if pages := frappe.get_all(PAGE, filters=filters, pluck="name"):
 		frappe.db.set_value(PAGE, {"name": ["in", pages]}, "display_name", title)
 		refresh_pages(pages)
+
+
+def write_route(product: str, former: str, route: str) -> None:
+	"""The Website Items at the page's former address take the new one: the follow would put the former back. When none is
+	there, the first one it follows takes it, and the address that one had leads to the page."""
+	prefix = old_addresses.PRODUCT_PREFIX
+	family = get_family(product)
+	rows = (
+		frappe.get_all(
+			"Website Item", filters={"name": ["in", [row.name for row in family]]}, fields=["name", "route"]
+		)
+		if family
+		else []
+	)
+	held = [row for row in rows if cstr(row.route).strip("/") == prefix + former]
+	followed = get_followed_names(product, family)[:1]
+	for row in held or [row for row in rows if row.name in followed]:
+		if not held and row.route:
+			old_addresses.remember(row.route, f"/{prefix}{route}")
+		frappe.db.set_value("Website Item", row.name, "route", prefix + route)
+		frappe.clear_document_cache("Website Item", row.name)
+
+
+def get_photos(page) -> list[dict]:
+	return [{"image": row.image, "image_alt": cstr(row.get("image_alt"))} for row in page.images if row.image]
+
+
+def write_photos(page) -> None:
+	"""The Website Items the page takes its photos from show exactly its own, in its order: the follow would put the
+	former ones back (migration.add_images)."""
+	names = get_photographed_names(page.item_style).get(page.name)
+	if not names:
+		return
+	photos = get_photos(page)
+	cover = photos[0] if photos else {}
+	values = {
+		"website_image": cover.get("image"),
+		"website_image_alt": cstr(cover.get("image_alt"))[:140],
+		"slideshow": write_slideshow(page.name, photos[1:]),
+		"thumbnail": None,
+	}
+	write_values(names, values)
+
+
+def write_focus(product: str) -> None:
+	"""The point a crop keeps is each page's own; the product's Website Item speaks for every page, so it says none as
+	soon as there are several (migration.get_focus)."""
+	names_by_page = get_photographed_names(product)
+	named = set()
+	for page, focus in frappe.get_all(
+		PAGE, filters={"item_style": product}, fields=["name", FOCUS_FIELD], as_list=True
+	):
+		names = names_by_page.get(page, [])
+		named.update(names)
+		write_values(names, {"image_focus": focus or "Center"})
+	write_values([row.name for row in get_family(product) if row.name not in named], {"image_focus": ""})
+
+
+def get_photographed_names(product: str) -> dict[str, list]:
+	"""{page: the Website Items its photos follow}: those of the items it sells, and the product's own when it is alone."""
+	family = get_family(product)
+	pages = frappe.get_all(PAGE, filters={"item_style": product}, pluck="name")
+	if not family or not pages:
+		return {}
+	sold = {page: set() for page in pages}
+	for page, item_code in frappe.get_all(
+		"Color Size Item",
+		filters={"parent": ["in", pages], "parenttype": PAGE},
+		fields=["parent", "item_code"],
+		as_list=True,
+	):
+		sold[page].add(item_code)
+	if len(pages) == 1:
+		sold[pages[0]].add(product)
+	return {page: [row.name for row in family if row.item_code in codes] for page, codes in sold.items()}
+
+
+def write_slideshow(page: str, photos: list) -> str | None:
+	"""The photos after the cover, in a slideshow named after the page: one chosen in the ERP may serve elsewhere."""
+	if not photos:
+		return None
+	if frappe.db.exists(SLIDESHOW, page):
+		slideshow = frappe.get_doc(SLIDESHOW, page)
+	else:
+		slideshow = frappe.new_doc(SLIDESHOW)
+		slideshow.slideshow_name = page
+	slideshow.set("slideshow_items", photos)
+	# Whoever may write the page may write its copy: the caller has checked the page.
+	slideshow.save(ignore_permissions=True)
+	return slideshow.name
+
+
+def write_values(names: list, values: dict) -> None:
+	"""Written straight: a save would queue the very rebuild this makes useless."""
+	meta = frappe.get_meta("Website Item")
+	values = {field: value for field, value in values.items() if meta.has_field(field)}
+	if not names or not values:
+		return
+	frappe.db.set_value("Website Item", {"name": ["in", names]}, values)
+	for name in names:
+		frappe.clear_document_cache("Website Item", name)
 
 
 def write_content(

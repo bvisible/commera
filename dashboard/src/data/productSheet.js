@@ -22,6 +22,10 @@ export const SHEET_VALUES = {
   backorder: choice,
   lead_time_days: days,
   condition: choice,
+  google_pages: rows(['name', 'title', 'description', 'route', 'hidden']),
+  barcodes: rows(['item_code', 'barcode']),
+  kept_out_of_google: choice,
+  google_category: choice,
 }
 export const SHEET_FIELDS = Object.keys(SHEET_VALUES)
 
@@ -37,6 +41,22 @@ export function sheetFieldsToSave(changed, draft) {
   const priced = changed.some((field) => field === 'price' || field === 'originalPrice')
   if (priced && draft.price_on_request && !fields.includes('price_on_request')) fields.push('price_on_request')
   return fields
+}
+
+// What Google shows of a page while its own title and text are empty: those of the product, as the shop writes them.
+export const GOOGLE_TITLE = 70
+export const GOOGLE_TEXT = 160
+export function googleDefaults({ title, description, store }) {
+  const name = title.trim()
+  return { title: store ? `${name} | ${store}` : name, description: excerpt(description, GOOGLE_TEXT - 1) || name }
+}
+
+// 8, 12, 13 or 14 digits, the last one checking the others: what Google takes as a barcode (commera.seo.is_gtin).
+export function isBarcode(code) {
+  if (!/^(\d{8}|\d{12,14})$/.test(code)) return false
+  const digits = [...code].reverse().map(Number)
+  const total = digits.slice(1).reduce((sum, digit, position) => sum + digit * (position % 2 ? 1 : 3), 0)
+  return (10 - (total % 10)) % 10 === digits[0]
 }
 
 // A key per row for the lists that are dragged: the row itself has no name of its own, and may be empty.

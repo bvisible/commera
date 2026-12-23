@@ -863,6 +863,17 @@ label.neo-help,
   background: var(--surface-gray-2);
 }
 
+.neo-tagfield__input {
+  min-width: 90px;
+  flex: 1;
+  border: 0;
+  padding: 0 4px;
+  background: none;
+  font-size: 14px;
+  color: var(--ink-gray-9);
+  outline: none;
+}
+
 .neo-tag__cross {
   display: inline-flex;
   width: 20px;
@@ -908,10 +919,123 @@ label.neo-help,
   opacity: 0.65;
 }
 
+/* ---- One photo of a product (board 22): the picture and the points a crop can keep, then what it gives ---- */
+.neo-photo {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 24px;
+}
+
+.neo-photo__frame {
+  position: relative;
+  overflow: hidden;
+  border: 1px solid var(--outline-gray-2);
+  border-radius: 14px;
+  background: var(--surface-gray-2);
+}
+
+.neo-photo__frame img {
+  display: block;
+  width: 100%;
+  max-height: 60vh;
+  object-fit: contain;
+}
+
+.neo-photo__point {
+  position: absolute;
+  display: grid;
+  width: 40px;
+  height: 40px;
+  place-content: center;
+  transform: translate(-50%, -50%);
+  cursor: pointer;
+}
+
+/* White under an ink ring: it shows on any photo. */
+.neo-photo__point > span {
+  width: 13px;
+  height: 13px;
+  border: 2px solid #6b665f;
+  border-radius: 50%;
+  background: #fff;
+}
+
+.neo-photo__point > input:checked + span {
+  width: 20px;
+  height: 20px;
+  border: 3px solid #fff;
+  background: var(--neo-accent);
+  box-shadow: 0 0 0 1px rgb(0 0 0 / 25%);
+}
+
+.neo-photo__point > input:focus-visible + span {
+  outline: 2px solid var(--ink-gray-9);
+  outline-offset: 2px;
+}
+
+.neo-photo__crop {
+  display: block;
+  border: 1px solid var(--outline-gray-2);
+  border-radius: 9px;
+  object-fit: cover;
+}
+
+.neo-play {
+  display: grid;
+  width: 28px;
+  height: 28px;
+  place-content: center;
+  border-radius: 50%;
+  background: rgb(20 20 20 / 80%);
+  color: #fff;
+}
+
 .neo-choices {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 14px;
+}
+
+.neo-choices--four {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+
+/* What a used unit will look like in the shop (board 27). */
+.neo-usedcard {
+  padding: 10px;
+  border: 1px solid var(--outline-gray-2);
+  border-radius: 14px;
+  background: var(--surface-elevation-1);
+}
+
+.neo-usedcard__photo {
+  position: relative;
+  display: grid;
+  overflow: hidden;
+  aspect-ratio: 5 / 4;
+  place-content: center;
+  border-radius: 9px;
+  background: var(--surface-gray-2);
+}
+
+.neo-usedcard__photo img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+
+.neo-usedcard__badge {
+  position: absolute;
+  inset-block-start: 8px;
+  inset-inline-start: 8px;
+  padding: 3px 9px;
+  border-radius: 8px;
+  background: #fbeec6;
+  color: #6f4a08;
+  font-size: 12.5px;
+  font-weight: 600;
 }
 
 .neo-choice {
@@ -927,6 +1051,11 @@ label.neo-help,
 
 .neo-choice:has(input:checked) {
   border-color: var(--ink-gray-9);
+}
+
+.neo-choice:has(input:focus-visible) {
+  outline: 2px solid var(--ink-gray-9);
+  outline-offset: 2px;
 }
 
 .neo-choice .neo-line__meta {
@@ -967,6 +1096,14 @@ label.neo-help,
   }
 
   .neo-choices {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .neo-choices--four {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .neo-photo {
     grid-template-columns: minmax(0, 1fr);
   }
 

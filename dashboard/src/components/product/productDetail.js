@@ -12,7 +12,7 @@ function variantLabel(product, variant, size) {
 
 // The product the page works on, from the server's answer: a fixed list of fields, so a field the page needs has to be
 // named here.
-//// Neoffice — `website_item` is one: without it the "follows its Website Item" notice never showed.
+//// Neoffice — `sheet`, `google` and `media` are some: what a product says beyond upstream's fields.
 export function productFromResponse(data) {
   const isLive = data.variants.some((variant) => variant.is_published)
   return {
@@ -30,8 +30,9 @@ export function productFromResponse(data) {
     options: data.options,
     can_edit_options: data.can_edit_options,
     recent_sales: data.recent_sales,
-    website_item: data.website_item ?? null,
     sheet: data.sheet ?? {}, //// Neoffice — see data/productSheet.js
+    google: data.google ?? {}, //// Neoffice — see ProductGoogle.vue
+    media: data.media ?? {}, //// Neoffice — see ProductPhotoDrawer.vue
     is_gift_card: Boolean(data.is_gift_card), //// Neoffice — its page shows amounts and a drawing
     tax: data.tax, //// Neoffice — upstream's product page reads it; the field list moved here from ProductDetail.vue
   }

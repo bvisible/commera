@@ -6,8 +6,11 @@ from frappe import _
 from frappe.utils.data import cstr, flt
 
 
-def receive(quantities: dict, rates: dict, warehouse: str, supplier: str | None = None) -> str:
-	"""Submit the document that takes these items in and return its name. `rates` holds the costs typed."""
+def receive(
+	quantities: dict, rates: dict, warehouse: str, supplier: str | None = None, serials: dict | None = None
+) -> str:
+	"""Submit the document that takes these items in and return its name. `rates` holds the costs typed, `serials` the
+	serial number of an item that has one."""
 	supplier = cstr(supplier).strip()
 	frappe.has_permission("Purchase Receipt" if supplier else "Stock Entry", ptype="create", throw=True)
 	costs = get_costs(list(quantities), warehouse, from_supplier=bool(supplier))
@@ -21,7 +24,10 @@ def receive(quantities: dict, rates: dict, warehouse: str, supplier: str | None 
 		if not rate:
 			item_name = frappe.db.get_value("Item", item_code, "item_name") or item_code
 			frappe.throw(_("Enter what one {0} costs: stock cannot come in at zero.").format(item_name))
-		rows.append({"item_code": item_code, "qty": quantity, "rate": rate})
+		row = {"item_code": item_code, "qty": quantity, "rate": rate}
+		if serial_no := (serials or {}).get(item_code):
+			row |= {"use_serial_batch_fields": 1, "serial_no": serial_no}
+		rows.append(row)
 
 	company = frappe.get_cached_value("Warehouse", warehouse, "company")
 	if supplier:
@@ -56,6 +62,7 @@ def submit_stock_entry(company: str, warehouse: str, rows: list) -> str:
 				"t_warehouse": warehouse,
 				"basic_rate": row["rate"],
 				"set_basic_rate_manually": 1,
+				**{key: row[key] for key in ("use_serial_batch_fields", "serial_no") if key in row},
 			},
 		)
 	entry.insert()

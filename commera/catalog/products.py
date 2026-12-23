@@ -24,6 +24,7 @@ from commera.catalog.options import (
 	set_product_variants,
 )
 from commera.catalog.pricing import apply_variant_prices, require_variant_pricing_permissions
+from commera.catalog.product_media import delete_slideshows  # //// Neoffice — see its header
 from commera.catalog.product_sheet import copy_shown_description, save_shown_description  # //// Neoffice
 from commera.catalog.publish import get_publish_blockers
 from commera.catalog.variant_jobs import ASYNC_VARIANT_THRESHOLD, enqueue_product_variants
@@ -399,6 +400,7 @@ def delete_product_chain(item_template: str | int) -> dict:
 	# //// Neoffice — before the items they stand for.
 	for website_item in chain["website_items"]:
 		frappe.delete_doc("Website Item", website_item, ignore_permissions=True)
+	delete_slideshows(chain["variants"])  # //// Neoffice — the copies of its photos go with it
 	for item_code in chain["item_codes"]:
 		frappe.delete_doc("Item", item_code)
 	frappe.delete_doc("Item", item_template)
