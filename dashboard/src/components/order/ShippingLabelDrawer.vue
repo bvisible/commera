@@ -1,7 +1,5 @@
-<!-- //// Neoffice — added file (no upstream equivalent).
-     The Swiss Post label of a parcel being packed (design boards e1, e1b): a parcel label or a WebStamp stamp, its price, and
-     beside it what will be printed. Making the label ships nothing: the parcel leaves by its own button. Another carrier keeps
-     upstream's own window (LabelDialog.vue). -->
+<!-- //// Neoffice — added file (no upstream equivalent). The Swiss Post label or stamp of a parcel being packed.
+     Making it ships nothing; another carrier keeps upstream's window (LabelDialog.vue). -->
 <script setup>
 import { computed, reactive, ref, watch } from 'vue'
 import { watchDebounced } from '@vueuse/core'
@@ -323,7 +321,7 @@ async function readPricesAgain(isStamp) {
 
         <div v-if="service.instructions.length" class="mt-5 border-t border-outline-gray-1">
           <button type="button" class="neo-fold" :aria-expanded="showsInstructions" @click="showsInstructions = !showsInstructions">
-            <span class="neo-fold__name">{{ __('Delivery instructions') }}</span>
+            <span class="neo-fold__name">{{ __('Delivery instructions', null, 'A shipping label') }}</span>
             <span class="min-w-0 truncate text-ink-gray-5">{{ instructionsSaid }}</span>
             <span class="lucide-chevron-down size-4 shrink-0 text-ink-gray-5 transition-transform" :class="{ 'rotate-180': showsInstructions }" aria-hidden="true" />
           </button>

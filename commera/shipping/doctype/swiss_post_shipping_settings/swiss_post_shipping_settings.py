@@ -2,6 +2,8 @@
 """Swiss Post as one more carrier of the shop. It makes labels and stamps (commera/shipping/swiss_post.py) from an order's
 parcel (commera/orders/labels.py); it prices nothing at checkout, where the shop's own delivery options and rules do."""
 
+from math import isfinite
+
 import frappe
 from frappe import _
 from frappe.model.document import Document
@@ -26,11 +28,12 @@ class SwissPostShippingSettings(Document, ShippingProviderBase):
 		for service, prices in frappe.parse_json(self.own_prices or "{}").items():
 			if service not in swiss_post.SERVICES:
 				frappe.throw(_("Unknown Swiss Post service: {0}").format(cstr(service)))
-			for up_to, price in prices.items():
-				if flt(price) < 0:
+			for up_to, written in prices.items():
+				price = read_price(written)
+				if price < 0:
 					frappe.throw(_("A price cannot be negative."))
-				if flt(price):
-					valid.setdefault(service, {})[cstr(cint(up_to))] = flt(price, 2)
+				if price:
+					valid.setdefault(service, {})[cstr(cint(up_to))] = price
 		return valid
 
 	def get_rates(self, request: RateRequest) -> list[dict]:
@@ -44,3 +47,14 @@ class SwissPostShippingSettings(Document, ShippingProviderBase):
 	) -> dict:
 		# Swiss Post takes no cancellation from a distance: a label that is never posted is thrown away.
 		return {"status": "Label cancelled"}
+
+
+def read_price(written) -> float:
+	"""« 7,5 » is seven and a half, where flt() drops the comma and reads 75."""
+	try:
+		price = float(cstr(written).strip().replace(",", ".") or 0)
+	except ValueError:
+		price = None
+	if price is None or not isfinite(price):
+		frappe.throw(_('{0} "{1}" is not a number.').format(_("Price"), cstr(written)))
+	return flt(price, 2)

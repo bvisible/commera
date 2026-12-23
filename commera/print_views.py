@@ -78,7 +78,8 @@ def get_invoice_view(invoice) -> dict:
 			"order_name": sales_order.name if sales_order else None,
 			"transaction_date": formatdate(sales_order.transaction_date) if sales_order else None,
 			"payment_method": sales_order.custom_ecommerce_payment_mode if sales_order else None,
-			"payment_status": _("Paid in full")
+			# //// Neoffice — a context: ERPNext's own « Paid in full » speaks of several invoices.
+			"payment_status": _("Paid in full", context="State of an order")
 			if outstanding <= 0
 			else _("{0} due").format(email_money(outstanding, invoice.currency)),
 		},

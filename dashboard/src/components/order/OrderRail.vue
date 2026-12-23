@@ -28,7 +28,7 @@ const paid = computed(() => Number(props.order.paid_amount) || 0)
 //// Neoffice — nobody paid an order at 0: upstream wrote « Paid in full », the server words what settled it.
 const settledLabel = computed(() => {
   const state = props.order.payment_state
-  return (!paid.value && state?.key === 'paid' && state.label) || __('Paid in full')
+  return (!paid.value && state?.key === 'paid' && state.label) || __('Paid in full', null, 'State of an order')
 })
 
 /** One payment covering the order with no refunds reads as a single quiet line. */
@@ -160,7 +160,8 @@ function copyFullAddress() {
 
       <p v-if="paidInOne" class="mt-3 flex items-center gap-1.5 text-sm">
         <span class="lucide-circle-check size-4 shrink-0 text-ink-green-6" aria-hidden="true" />
-        <span class="font-medium text-ink-green-7">{{ __('Paid in full') }}</span>
+        <!-- //// Neoffice — a context: ERPNext's own « Paid in full » speaks of several invoices. -->
+        <span class="font-medium text-ink-green-7">{{ __('Paid in full', null, 'State of an order') }}</span>
         <span class="min-w-0 truncate text-ink-gray-6">· {{ paymentLine(payments[0]) }}</span>
       </p>
 

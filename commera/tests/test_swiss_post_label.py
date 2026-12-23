@@ -909,6 +909,17 @@ class TestSwissPostCard(IntegrationTestCase):
 		with self.assertRaises(frappe.ValidationError):
 			api.save_prices({swiss_post.ECONOMY: {"2": -1}})
 
+	def test_a_price_written_with_a_comma_is_read_as_written(self):
+		api.save_prices({swiss_post.ECONOMY: {"2": "7,5"}})
+
+		self.assertEqual(swiss_post.get_parcel_price(swiss_post.ECONOMY, 1.4), 7.5)
+		for written in ("abc", "inf", "1,000.50"):
+			with (
+				self.subTest(written=written),
+				self.assertRaisesRegex(frappe.ValidationError, "not a number"),
+			):
+				api.save_prices({swiss_post.ECONOMY: {"2": written}})
+
 	def test_the_size_chosen_here_is_the_one_the_window_opens_with(self):
 		self.assertEqual(api.save_label_size("A7")["label_size"], "A7")
 		with self.assertRaises(frappe.ValidationError):

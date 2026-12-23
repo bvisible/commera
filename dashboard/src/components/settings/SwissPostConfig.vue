@@ -1,6 +1,5 @@
-<!-- //// Neoffice — added file (no upstream equivalent).
-     One line of the Swiss Post card, opened (SwissPostCard.vue): an account, the prices or the size of the labels. A secret is
-     never read back: a field left empty keeps what is stored. -->
+<!-- //// Neoffice — added file (no upstream equivalent). One row of the Swiss Post card, opened: parcels, stamps, prices or size.
+     A secret is never sent back: an empty field keeps what is saved. -->
 <script setup>
 import { computed, reactive, ref } from 'vue'
 import { Button, FormControl, SettingsBody, toast } from 'frappe-ui'

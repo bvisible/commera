@@ -25,13 +25,13 @@ const rows = computed(() => {
     {
       part: 'parcel',
       title: __('Parcels', null, 'Swiss Post'),
-      text: accountText(parcel, __('Franking licence {0}', [parcel?.number]), __('Not linked')),
+      text: accountText(parcel, __('Franking licence {0}', [parcel?.number]), __('Not linked', null, 'A postal account')),
       isLinked: Boolean(parcel),
     },
     {
       part: 'stamp',
       title: __('WebStamp stamps'),
-      text: accountText(stamp, __('Account {0}', [stamp?.number], 'WebStamp'), __('Not linked')),
+      text: accountText(stamp, __('Account {0}', [stamp?.number], 'WebStamp'), __('Not linked', null, 'A postal account')),
       isLinked: Boolean(stamp),
     },
     {

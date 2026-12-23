@@ -576,7 +576,7 @@ async function handleCancelLabel(deliveryNote) {
               ? __('Throw the stamp away: WebStamp keeps what it charged. The package can then be changed, or get another label.')
               : __('Throw the label away and do not post it. The package can then be changed, or get another label.'),
           confirmLabel: __('Cancel the label'),
-          cancelLabel: __('Keep it'),
+          cancelLabel: __('Keep it', null, 'A shipping label'), //// Neoffice
         },
   )
   if (!isSure) return

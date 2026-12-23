@@ -76,7 +76,8 @@ function submit() {
       </template>
       <p id="collection-hint" class="text-p-sm tabular-nums" aria-live="polite" :class="error ? 'text-ink-red-4' : 'text-ink-gray-7'">
         <template v-if="error">{{ error }}</template>
-        <template v-else-if="balance <= 0">{{ __('Paid in full') }}</template>
+        <!-- //// Neoffice — a context: ERPNext's own « Paid in full » speaks of several invoices. -->
+        <template v-else-if="balance <= 0">{{ __('Paid in full', null, 'State of an order') }}</template>
         <template v-else-if="collected === 'no'">{{ __('It stays due. Record it later on the payment card.') }}</template>
         <template v-else>{{ __('Collect {0} now · {1} left', [money(Number(amount)), money(balance - Number(amount))]) }}</template>
       </p>

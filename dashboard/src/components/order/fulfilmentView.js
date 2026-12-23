@@ -69,7 +69,7 @@ const dayAndMonth = new Intl.DateTimeFormat([language, 'en'], {
 const timeOfDay = new Intl.DateTimeFormat([language, 'en'], {
   hour: 'numeric',
   minute: '2-digit',
-  hour12: true,
+  //// Neoffice — the language decides between 2:44 PM and 14:44; upstream wrote AM and PM in every one.
   numberingSystem: 'latn',
 })
 

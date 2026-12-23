@@ -45,6 +45,12 @@ watch(
 
 const offline = computed(() => store.offlineProvider.value)
 
+//// Neoffice — the server sends these sentences as they are in the code, so no language ever had them.
+const BLURBS = {
+  shiprocket: __('Courier aggregator for domestic India. Pincode-driven, COD supported.'),
+  aftership: __('Global labels and tracking across hundreds of carriers.'),
+}
+
 //// Neoffice — says which record to complete, and opens it
 const feeVatMessage = computed(() =>
   store.feeVatGap.value?.rule //// Neoffice — cash on delivery is no longer offered: its fee left both sentences
@@ -73,7 +79,8 @@ const groups = computed(() => {
   const offlineGroup = {
     key: 'offline',
     provider: offline.value,
-    label: offline.value || __('Offline'),
+    //// Neoffice — `offline.value` is the name the server keeps ("Offline"), not a word for the merchant.
+    label: __('Offline', null, 'A delivery without a carrier'),
     subtitle: __('You or a local courier'),
     services: servicesByProvider[offline.value] ?? [],
     canAdd: Boolean(offline.value),
@@ -88,7 +95,7 @@ const groups = computed(() => {
       card,
       provider: card.label,
       label: card.label,
-      subtitle: connected ? '' : card.blurb,
+      subtitle: connected ? '' : BLURBS[card.slug] ?? card.blurb, //// Neoffice
       connected,
       dimmed: !connected,
       badge: !card.available

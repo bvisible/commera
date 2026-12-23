@@ -1,6 +1,5 @@
-<!-- //// Neoffice — added file (no upstream equivalent).
-     The carts started in the report's period: how many became an order, how many did not, and the biggest that did not
-     (commera.api.admin.analytics.get_cart_report). Visits do not say their shop, carts do: the shop is chosen in this card. -->
+<!-- //// Neoffice — added file (no upstream equivalent). The carts of a period: created, ordered, not converted.
+     Visits do not say their shop, carts do: it is chosen here (commera.api.admin.analytics.get_cart_report). -->
 <script setup>
 import { computed } from 'vue'
 import { Skeleton } from 'frappe-ui'
@@ -48,11 +47,11 @@ function contentsOf({ items, more }) {
 
 const figures = computed(() => {
   const { created, ordered, left } = request.data ?? {}
-  const share = (part) => (created?.count ? Math.round((part.count / created.count) * 100) : 0)
+  const share = (part) => __('{0}% of the carts', [Math.round((part.count / created.count) * 100)])
   return [
     { label: __('Created', null, 'Carts'), stat: created },
-    { label: __('Ordered', null, 'Carts'), stat: ordered, swatch: 'bg-[--chart-categorical-1]', note: (stat) => __('{0}% of the carts', [share(stat)]) },
-    { label: __('Not converted', null, 'Carts'), stat: left, swatch: 'bg-[--chart-categorical-2]', note: (stat) => `${share(stat)}%` },
+    { label: __('Ordered', null, 'Carts'), stat: ordered, swatch: 'bg-[--chart-categorical-1]', note: share },
+    { label: __('Not converted', null, 'Carts'), stat: left, swatch: 'bg-[--chart-categorical-2]', note: share },
   ].map(({ stat, note, ...figure }) => ({
     ...figure,
     value: count(stat?.count),
