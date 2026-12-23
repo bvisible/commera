@@ -14,6 +14,7 @@ from commera.api.admin.orders import get_order
 from commera.checkout import addresses
 from commera.commera_b2b import terms
 from commera.commera_loyalty import ledger, orders, sales
+from commera.orders.return_requests import DEFAULT_REASONS, get_reasons
 from commera.roles import COMMERA_ADMIN
 from commera.storefront_access import get_buying_closure
 from commera.tests import webshop_stand_ins
@@ -170,6 +171,16 @@ class TestTheReturnPeriodPromisedIsTheOneKept(OldShopCase):
 		with patch.object(migration, "get_webshop_settings", return_value=webshop):
 			migration.run_settings({}, [], {})
 		self.assertEqual(cint(frappe.db.get_single_value("Commera Settings", "return_period")), 30)
+
+	def test_the_migration_brings_the_first_reasons_of_a_return_and_takes_them_back(self):
+		self.set_days(0, 0)
+		frappe.db.delete("Return Reason", {"parent": "Commera Settings"})
+		journal, webshop = {}, frappe._dict(return_days=30)
+		with patch.object(migration, "get_webshop_settings", return_value=webshop):
+			migration.run_settings(journal, [], {})
+		self.assertEqual(len(get_reasons()), len(DEFAULT_REASONS))
+		migration.undo_settings(journal)
+		self.assertEqual(get_reasons(), [])
 
 	def test_a_promise_typed_alone_is_also_kept(self):
 		self.set_days(0, 0)

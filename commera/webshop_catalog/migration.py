@@ -32,6 +32,7 @@ from commera.localization.languages import (
 	StorefrontLanguages,  # //// Neoffice — the feeds of the other languages
 )
 from commera.order_access import NOT_A_PLACEHOLDER
+from commera.orders.return_requests import add_first_reasons  # //// Neoffice
 from commera.orders.status import get_fulfilment_status  # //// Neoffice — moved out of commera.utils upstream
 from commera.product_collections import COLLECTIONS_FIELD, add_category_collection, add_collection_products
 from commera.sdk import STORE_ORDER_TYPE
@@ -294,6 +295,7 @@ def run_settings(journal, included, left_out) -> dict:
 	done.update(copy_choices_that_start_on(journal, webshop))  # //// Neoffice
 	if size := copy_page_size(journal, webshop):
 		done["products_per_page"] = size
+	add_return_reasons(journal)  # //// Neoffice — the old shop promised a delay and kept no reason
 	if count := copy_trust_items(journal):
 		done["custom_trust_items"] = count
 	if card := copy_gift_card_settings(journal, webshop):
@@ -621,6 +623,26 @@ def clear_theme_cache():
 	"""A direct write fires no hook: forget the cached Single and the cached storefront pages."""
 	frappe.clear_document_cache(THEME_SETTINGS, THEME_SETTINGS)
 	bump_theme()
+
+
+# //// Neoffice — added function
+def add_return_reasons(journal: dict):
+	"""What a buyer picks from to send an item back, when the delay comes from the old shop."""
+	settings = frappe.get_doc("Commera Settings")
+	if not add_first_reasons(settings):
+		return
+	for row in settings.reason_for_return:
+		insert_child(
+			journal,
+			"return_reasons",
+			row.doctype,
+			"Commera Settings",
+			"Commera Settings",
+			"reason_for_return",
+			row.idx,
+			{"display_name": row.display_name},
+			step="settings_rows",
+		)
 
 
 def copy_trust_items(journal: dict) -> int:
@@ -2022,6 +2044,7 @@ def undo_settings(journal: dict) -> dict:
 	rows = journal.pop("settings_rows", {})
 	frappe.db.delete(TRUST, {"name": ["in", rows.get("trust", [])]})
 	frappe.db.delete(TRACKING_SCRIPT, {"name": ["in", rows.get("tracking", [])]})  # //// Neoffice
+	frappe.db.delete("Return Reason", {"name": ["in", rows.get("return_reasons", [])]})  # //// Neoffice
 	prices = remove_documents({"Item Price": rows.get("gift_card_price", [])}, ("Item Price",))
 	if analytics := journal.pop(
 		"analytics_settings", None

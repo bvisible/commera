@@ -13,8 +13,9 @@ from commera.api.admin.return_requests import (
 	save_return_settings,
 )
 from commera.api.admin.settings import get_advanced_settings
-from commera.orders import store_returns
-from commera.orders.return_requests import ACCEPTED, DOCTYPE, REFUSED, REQUESTED
+from commera.orders import return_requests, store_returns
+from commera.orders.return_requests import ACCEPTED, DEFAULT_REASONS, DOCTYPE, REFUSED, REQUESTED
+from commera.patches import offer_first_reasons
 from commera.roles import COMMERA_ADMIN, COMMERA_USER
 from commera.sdk import account
 from commera.tests.test_order_access import make_staff_user
@@ -187,6 +188,26 @@ class TestTheSettings(StoreCase):
 		)
 		frappe.set_user(self.shopper)
 		self.assertTrue(account.get_return_options(self.order.name)["can_return"])
+
+	def test_a_delay_typed_elsewhere_brings_the_first_reasons_once(self):
+		def store_the_promise(days):
+			settings = frappe.get_doc("Commera Settings")
+			settings.custom_return_days = days
+			settings.save()
+			return [row["label"] for row in get_return_settings()["reasons"]]
+
+		first = [reason.msg for reason in DEFAULT_REASONS]
+		self.assertEqual(self.as_the_store(store_the_promise, 14), first)
+		self.as_the_store(save_return_settings, reasons=[])
+		self.assertEqual(self.as_the_store(store_the_promise, 30), [], "the store wants none")
+
+	def test_a_store_taken_over_before_gets_the_reasons_it_never_saw(self):
+		for days, reasons, wanted in ((0, (), 0), (30, ("Too heavy",), 1), (30, (), len(DEFAULT_REASONS))):
+			self.set_store(return_period=days)
+			self.set_reasons(reasons)
+			offer_first_reasons.execute()
+			offer_first_reasons.execute()
+			self.assertEqual(len(return_requests.get_reasons()), wanted, (days, reasons))
 
 	def test_the_switch_keeps_the_delay_and_a_store_that_had_one_keeps_its_own(self):
 		self.set_store(return_period=60)

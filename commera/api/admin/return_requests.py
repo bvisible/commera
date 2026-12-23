@@ -7,7 +7,7 @@ from frappe import _
 from frappe.utils.data import cint, cstr
 
 from commera.orders import store_returns
-from commera.orders.return_requests import DEFAULT_REASONS, DOCTYPE, SWITCH, get_reasons, takes_requests
+from commera.orders.return_requests import DOCTYPE, SWITCH, add_first_reasons, get_reasons, takes_requests
 from commera.orders.return_window import get_return_period
 
 SETTINGS = "Commera Settings"
@@ -38,9 +38,8 @@ def save_return_settings(
 		settings.set(SWITCH, 0 if cint(accepts) else 1)
 	if reasons is not None:
 		write_reasons(settings, frappe.parse_json(reasons))
-	elif cint(accepts) and not settings.reason_for_return:
-		# Kept in English: each reader sees them in their own language.
-		write_reasons(settings, [reason.msg for reason in DEFAULT_REASONS])
+	elif cint(accepts):
+		add_first_reasons(settings)
 	settings.save()
 	return get_return_settings()
 

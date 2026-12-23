@@ -62,6 +62,21 @@ def get_reasons() -> list[dict]:
 	return [{"name": row.name, "label": _(row.display_name)} for row in rows]
 
 
+def add_first_reasons(settings) -> bool:
+	"""Those a store that has a delay and no reason starts with, in English: each reader sees them in their own language."""
+	if not cint(settings.return_period) or settings.reason_for_return:
+		return False
+	settings.set("reason_for_return", [{"display_name": reason.msg} for reason in DEFAULT_REASONS])
+	return True
+
+
+def keep_reasons_with_the_delay(doc, method=None):
+	"""Commera Settings validate: a first delay brings them wherever it is typed; a list emptied later stays empty."""
+	before = doc.get_doc_before_save()
+	if not cint(before and before.return_period):
+		add_first_reasons(doc)
+
+
 # ---- what the buyer does ----
 
 

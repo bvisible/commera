@@ -438,7 +438,10 @@ doc_events = {
 			"commera.storefront_cache.bump_prices_and_shop",
 		],
 		# //// Neoffice — the return period the product page promises is the one a request is held to.
-		"validate": "commera.webshop_catalog.trust.keep_return_period",
+		"validate": [
+			"commera.webshop_catalog.trust.keep_return_period",
+			"commera.orders.return_requests.keep_reasons_with_the_delay",  # //// Neoffice — after the delay above
+		],
 	},
 	# //// Neoffice — « online purchase » switched off stops Commera too (guest_gates.py).
 	"Webshop Settings": {"on_update": "commera.guest_gates.remember_purchase_switch"},

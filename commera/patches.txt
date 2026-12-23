@@ -144,3 +144,6 @@ commera.patches.open_the_pages_of_a_quote
 
 # //// Neoffice — a quote already sent says the country it was priced for (b2b/quote_destination.py)
 commera.patches.keep_the_country_a_quote_was_priced_for
+
+# //// Neoffice — a shop taken over kept its return delay without a reason to pick from
+commera.patches.offer_first_reasons
