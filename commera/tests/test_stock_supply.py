@@ -8,7 +8,7 @@ from erpnext.stock.doctype.stock_entry.stock_entry_utils import make_stock_entry
 from erpnext.stock.stock_ledger import NegativeStockError
 from frappe.core.doctype.user_permission.test_user_permission import create_user
 from frappe.tests import IntegrationTestCase
-from frappe.utils import getdate
+from frappe.utils import add_days, getdate
 
 from commera.api.admin import inventory
 from commera.api.admin.fulfilment import fulfil_items, mark_package_fulfilled, mark_processing
@@ -18,7 +18,7 @@ from commera.roles import COMMERA_ADMIN
 from commera.shop_themes.orders_view import build_order_detail_view
 from commera.tests.test_admin_orders import COMPANY, make_test_sales_order
 from commera.tests.test_stock_sources import FakeEngine
-from commera.webshop_catalog import sources
+from commera.webshop_catalog import sources, supply
 
 MERCHANT = "stock-supply-merchant@example.com"
 
@@ -236,8 +236,11 @@ class TestStockSupply(IntegrationTestCase):
 	def test_a_line_that_left_expects_nothing_more(self):  # role-check: ok the order is the scene
 		line = self.make_order(self.store).items[0]
 		self.assertIn("Expected delivery", sources.get_order_line_notes([line.name])[line.name])
-		line.db_set("delivered_qty", line.qty)
+		line.db_set({"delivered_qty": line.qty, "delivery_date": add_days(getdate(), -1)})
 		self.assertEqual(sources.get_order_line_notes([line.name]), {line.name: "Store"})
+		self.assertIsNone(supply.read_line_supply(line.parent)[line.name].expected_date)
+		line.db_set("delivery_date", getdate())  # on its way: the day is still worth saying
+		self.assertIn("Expected delivery", sources.get_order_line_notes([line.name])[line.name])
 
 	def test_the_suppliers_own_stock_ships_nothing(self):
 		"""No purchase order was placed, or its draft was deleted: nothing arrived, whatever it holds."""

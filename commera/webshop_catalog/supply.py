@@ -13,7 +13,7 @@ OPEN_RESERVATION = ["not in", ["Delivered", "Cancelled"]]
 
 
 def read_line_supply(sales_order: str) -> dict[str, frappe._dict]:
-	"""By order line name, for the lines a listed source holds: its name, the date written on the order, the
+	"""By order line name, for the lines a listed source holds: its name, the date it is awaited for, the
 	purchase orders placed for it and, for a supplier's, what arrived (`ready`) and where (`warehouse`)."""
 	engine = sources.get_engine()
 	if not engine:
@@ -23,7 +23,7 @@ def read_line_supply(sales_order: str) -> dict[str, frappe._dict]:
 	for line in frappe.get_all(
 		"Sales Order Item",
 		filters={"parent": sales_order, "parenttype": "Sales Order"},
-		fields=["name", "item_code", "warehouse", "delivery_date", "delivered_qty"],
+		fields=["name", "item_code", "warehouse", "delivery_date", "delivered_qty", "qty"],
 	):
 		# A gift card comes by email: no place, no date.
 		row = line.item_code not in cards and engine.get_source_for_warehouse(line.warehouse)
@@ -31,7 +31,7 @@ def read_line_supply(sales_order: str) -> dict[str, frappe._dict]:
 			supply[line.name] = frappe._dict(
 				label=engine.get_source_label(line.warehouse),
 				is_supplier=bool(row.get("is_supplier_source")),
-				expected_date=cstr(line.delivery_date) or None,
+				expected_date=cstr(line.delivery_date) if sources.is_awaited(line) else None,
 				purchase_orders=[],
 				ready=None,
 				warehouse=None,

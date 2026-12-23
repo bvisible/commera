@@ -4,7 +4,7 @@ A site without it, or with the feature off, sells from the shop warehouse alone.
 
 import frappe
 from frappe import _
-from frappe.utils import cint, create_batch, cstr, flt, formatdate
+from frappe.utils import cint, create_batch, cstr, flt, formatdate, getdate
 
 from commera.webshop_catalog.trust import get_promised_delay
 
@@ -254,8 +254,15 @@ def get_line_note(warehouse: str | None) -> str | None:
 	return " · ".join(filter(None, [described["label"], get_source_delay(described)]))
 
 
+def is_awaited(line) -> bool:
+	"""An order line's date is worth saying until all of it left and that day is over."""
+	if not line.delivery_date:
+		return False
+	return flt(line.delivered_qty) < flt(line.qty) or getdate(line.delivery_date) >= getdate()
+
+
 def get_order_line_notes(line_names: list[str]) -> dict[str, str]:
-	"""Under an ordered line: the name of its source, then the date written on the order, until all of it left."""
+	"""Under an ordered line: the name of its source, then the date written on the order while it is awaited."""
 	engine = get_engine() if line_names else None
 	if not engine:
 		return {}
@@ -269,8 +276,7 @@ def get_order_line_notes(line_names: list[str]) -> dict[str, str]:
 	):
 		# A gift card comes by email: no place, no date.
 		if line.item_code not in cards and engine.get_source_for_warehouse(line.warehouse):
-			waits = line.delivery_date and flt(line.delivered_qty) < flt(line.qty)
-			expected = waits and _("Expected delivery: {0}").format(formatdate(line.delivery_date))
+			expected = is_awaited(line) and _("Expected delivery: {0}").format(formatdate(line.delivery_date))
 			notes[line.name] = " · ".join(filter(None, [engine.get_source_label(line.warehouse), expected]))
 	return notes
 

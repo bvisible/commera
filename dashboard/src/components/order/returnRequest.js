@@ -15,7 +15,12 @@ export function badgeOf(requests) {
     : { label: __('Return accepted'), theme: statusTheme('return_accepted') }
 }
 
-export function deliveryLine(request) {
+// A short date may end with a dot of its own (« 23 déc. »): the sentence keeps one.
+const oneDot = (sentence) => sentence.replaceAll('..', '.')
+
+export const deliveryLine = (request) => oneDot(sayWhere(request))
+
+function sayWhere(request) {
   if (request.status === 'accepted') {
     return request.answered_by
       ? __('Accepted by {0} on {1}. The goods are still to come.', [request.answered_by, shortDate(request.answered_on)])
