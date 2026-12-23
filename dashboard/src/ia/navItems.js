@@ -51,10 +51,14 @@ export const NAV_ITEMS = {
   pages: { label: __('Info Pages'), icon: moduleIcon('pages'), to: '/storefront/site/pages', keywords: ['about', 'policy', 'returns', 'terms', 'privacy', 'content'] },
   translations: { label: __('Translations'), icon: moduleIcon('translations'), to: '/storefront/translations', keywords: ['translate', 'language', 'arabic', 'localize', 'rtl'] },
   reviews: { label: __('Reviews'), icon: moduleIcon('reviews'), to: '/reviews', keywords: ['ratings', 'feedback', 'testimonials', 'approve'] },
+  // //// Neoffice — what visitors ask about the products (pages/Questions.vue).
+  questions: { label: __('Questions'), icon: moduleIcon('questions'), to: '/questions', keywords: ['ask', 'answer', 'message', 'visitor'] },
 }
 
 // //// Neoffice — only where neoffice_theme is (commera/www/commera.py says so on the boot): it carries the tree.
 const categoryItems = bootValue('neoffice_theme', false) ? [NAV_ITEMS.categories] : []
+// //// Neoffice — there too: the questions are messages of its site, which only who runs the shop reads.
+const questionItems = bootValue('neoffice_theme', false) && bootValue('is_admin', false) ? [NAV_ITEMS.questions] : []
 
 export const CORE_SECTIONS = [
   {
@@ -81,6 +85,6 @@ export const CORE_SECTIONS = [
     id: 'storefront',
     //// Neoffice — « Boutique en ligne » (msgctxt): the bare word is « Boutique », which names each shop of the settings.
     label: __('Storefront', null, 'Menu section'),
-    items: [NAV_ITEMS.theme, NAV_ITEMS.navigation, NAV_ITEMS.pages, NAV_ITEMS.translations, NAV_ITEMS.reviews],
+    items: [NAV_ITEMS.theme, NAV_ITEMS.navigation, NAV_ITEMS.pages, NAV_ITEMS.translations, NAV_ITEMS.reviews, ...questionItems],
   },
 ]

@@ -26,6 +26,7 @@ const ICON_OF = {
   '/storefront/site/pages': 'file-text', // //// Neoffice — the site editor
   '/storefront/translations': 'globe',
   '/reviews': 'star',
+  '/questions': 'message-circle', // //// Neoffice
 }
 const FALLBACK_ICON = 'lucide-circle'
 

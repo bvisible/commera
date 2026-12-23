@@ -4,6 +4,7 @@
 
 import frappe
 from frappe.tests import IntegrationTestCase
+from frappe.utils.nestedset import get_root_of  # //// Neoffice — see make_item_group
 
 from commera.product_detail import DEFAULT_PRODUCT_IMAGE, get_product_detail
 from commera.tests import make_test_configurator
@@ -43,7 +44,8 @@ class ProductDetailPriceTestCase(IntegrationTestCase):
 	def make_item_group(self):
 		item_group = frappe.new_doc("Item Group")
 		item_group.item_group_name = f"Details Group {self.suffix}"
-		item_group.parent_item_group = "All Item Groups"
+		# //// Neoffice — the root by what it is: a site set up in French does not call it « All Item Groups ».
+		item_group.parent_item_group = get_root_of("Item Group")
 		item_group.is_group = 0
 		# commera makes the storefront display name mandatory on Item Group.
 		item_group.custom_displayname = item_group.item_group_name

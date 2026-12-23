@@ -62,6 +62,13 @@
 			"type": "checkbox",
 			"label": "Lead from a new product to its second-hand units",
 			"default": true
+		},
+		{
+			"id": "show_question",
+			"type": "checkbox",
+			"label": "Offer to ask a question",
+			"info": "The questions arrive in Storefront, Questions.",
+			"default": true
 		}
 	],
 	"blocks": {

@@ -50,6 +50,8 @@ EMAIL_SUBJECTS = {
 	# //// Neoffice — the gift card bought, and what is left on the one that paid (commera_loyalty/emails.py).
 	"gift_card": _lt("Your {store_name} gift card"),
 	"gift_card_balance": _lt("Your {store_name} gift card: {left} left"),
+	# //// Neoffice — the shop's answer to a question about a product (product_questions.py).
+	"question_answered": _lt("The answer to your question"),
 }
 EMAIL_LABELS = {
 	"order_confirmation": {
@@ -114,11 +116,16 @@ EMAIL_LABELS = {
 		"label": _lt("Gift card balance"),
 		"description": _lt("Sent when a gift card pays an order, with what is left on it."),
 	},
+	# //// Neoffice — label of the answer to a question.
+	"question_answered": {
+		"label": _lt("Answer to a question"),
+		"description": _lt("Sent when you answer a question about a product."),
+	},
 }
 CUSTOMER_EMAILS = tuple(EMAIL_SUBJECTS)
-# //// Neoffice — two more cannot be turned off: nobody could subscribe to the newsletter without its mail, and the
-# //// code of a gift card is what its buyer paid for.
-ALWAYS_ON_EMAILS = ("order_link", "sign_in_code", "newsletter_confirmation", "gift_card")
+# //// Neoffice — three more cannot be turned off: nobody could subscribe to the newsletter without its mail, the
+# //// code of a gift card is what its buyer paid for, and an answer is what the merchant has just written.
+ALWAYS_ON_EMAILS = ("order_link", "sign_in_code", "newsletter_confirmation", "gift_card", "question_answered")
 DEFAULT_OFF_EMAILS = ("abandoned_checkout",)
 EVENT_EMAILS = {
 	"order_placed": "order_confirmation",
@@ -210,6 +217,8 @@ def deliver_customer_email(
 	attachments: list[dict] | None = None,
 	template_override: str | None = None,
 	message_id: str | None = None,
+	subject: str | None = None,  # //// Neoffice — the one that ties an answer to its question
+	reply_to: str | None = None,  # //// Neoffice
 ):
 	with print_language(language):
 		args = {**args, "language": frappe.local.lang}
@@ -218,9 +227,12 @@ def deliver_customer_email(
 			setting = frappe._dict(email_template=template_override)
 		args, pictures = place_pictures(args, sent=True)  # //// Neoffice — the drawing of a gift card
 		content = get_email_content(email, setting, args)
+		if subject:  # //// Neoffice
+			content["subject"] = subject
 		frappe.sendmail(
 			recipients=recipients,
 			message_id=message_id,
+			reply_to=reply_to,  # //// Neoffice
 			**content,
 			inline_images=pictures or None,  # //// Neoffice
 			wrapper=EMAIL_WRAPPER,

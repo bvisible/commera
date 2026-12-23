@@ -1,0 +1,75 @@
+{# //// Neoffice — added file (no upstream equivalent): the questions about a product, those the merchant shows and the panel one asks in. #}
+{% from "components/macros/icons.html" import icon, spinner %}
+{% from "components/macros/transitions.html" import overlay, scrim %}
+
+{% if questions.shown %}
+<section id="questions" x-data class="section-x section-top scroll-mt-[calc(var(--header-height)+1rem)]">
+	<h2 class="section-title">{{ _("Questions and answers") }}</h2>
+	<ul class="mt-4 max-w-3xl divide-y divide-outline-gray-2 border-y border-outline-gray-2">
+		{% for row in questions.shown %}
+		<li class="py-4">
+			<p dir="auto" class="page-aligned whitespace-pre-line text-md font-medium text-ink-gray-9 [overflow-wrap:anywhere]">{{ row.question | e }}</p>
+			<p dir="auto" class="page-aligned mt-1.5 max-w-[62ch] whitespace-pre-line text-[14px] leading-relaxed text-ink-gray-7 [overflow-wrap:anywhere]">{{ row.answer | e }}</p>
+			<p class="mt-1.5 text-[13px] leading-normal text-ink-gray-6"><bdi>{{ shop_name | e }}</bdi> · {{ row.day | e }}</p>
+		</li>
+		{% endfor %}
+	</ul>
+	{% if asks %}<button type="button" @click="$dispatch('open-question', {})" aria-haspopup="dialog" class="button-secondary mt-4 max-sm:w-full">{{ _("Ask a question") }}</button>{% endif %}
+</section>
+{% endif %}
+
+{% if asks %}
+{% set asked = {"id": product.id, "price": product.price, "currency": product.currency, "is_sized": product.variants | length > 1} %}
+{% set photo = (page.photos | first or {}).get("fallback") or product.images | first %}
+<div x-data='product_question({{ {"product": asked, "person": questions.person} | tojson }})' @open-question.window="open($event.detail.variant)" @keydown.escape.window="close()" x-cloak x-show="opened" {{ overlay() }} class="fixed inset-0 z-50" role="dialog" aria-modal="true" aria-label="{{ _('Your question') }}">
+	<div x-show="opened" {{ scrim() }} @click="close()" class="absolute inset-0 cursor-pointer bg-surface-alpha-gray-6"></div>
+	{# At the side; at the foot of a phone, no higher than what it holds. #}
+	<div x-show="opened" x-trap.noscroll="opened"
+		x-transition:enter="transition duration-400 ease-drawer" x-transition:enter-start="opacity-0 max-md:translate-y-full md:translate-x-full md:rtl:-translate-x-full"
+		x-transition:leave="transition duration-200 ease-out" x-transition:leave-end="opacity-0 max-md:translate-y-full md:translate-x-full md:rtl:-translate-x-full"
+		class="absolute flex flex-col overflow-y-auto overscroll-contain bg-surface-elevation-1 shadow-xl max-md:inset-x-0 max-md:bottom-0 max-md:max-h-[92dvh] max-md:rounded-t-[20px] max-md:px-4 max-md:pb-[max(1.25rem,env(safe-area-inset-bottom))] max-md:pt-2.5 md:inset-y-0 md:end-0 md:w-[480px] md:px-7 md:py-[26px]">
+		<span aria-hidden="true" class="mx-auto mb-3.5 h-1 w-[38px] shrink-0 rounded-full bg-surface-gray-4 md:hidden"></span>
+		<div class="flex items-start justify-between gap-3">
+			<p class="text-[23px] font-medium leading-tight tracking-[-.02em] text-ink-gray-9">{{ _("Your question") }}</p>
+			<button type="button" @click="close()" class="icon-button -me-2.5 -mt-2 shrink-0" aria-label="{{ _('Close') }}">{{ icon("close", "size-[21px]") }}</button>
+		</div>
+
+		<div x-cloak x-show="sent" role="status" class="flex flex-1 flex-col items-center justify-center gap-3 py-10 text-center">
+			{{ icon("circle_check", "size-8 text-ink-green-7") }}
+			<p class="text-lg font-medium text-ink-gray-9">{{ _("Your question is sent.") }}</p>
+			<p class="text-md text-ink-gray-6" data-template="{{ _('The answer arrives by email, at {0}.') }}" x-text="$el.dataset.template.replace('{0}', sent_to)"></p>
+			<button type="button" @click="close()" class="button-secondary mt-3">{{ _("Close") }}</button>
+		</div>
+
+		<form x-ref="form" x-show="!sent" @submit.prevent="send()" class="mt-3.5 flex flex-1 flex-col gap-3 md:mt-[18px] md:gap-4">
+			<div class="flex items-center gap-[13px] rounded-xl border border-outline-gray-2 px-3 py-2.5 max-md:hidden">
+				{% if photo %}<img src="{{ photo | e }}" alt="" width="52" height="64" class="h-16 w-[52px] shrink-0 rounded-[9px] bg-surface-gray-1 object-contain">{% endif %}
+				<div class="min-w-0"><p dir="auto" class="page-aligned text-[14px] font-medium leading-normal text-ink-gray-9">{{ product.title | e }}</p><p x-show="about" x-text="about" class="tabular text-[13px] leading-normal text-ink-gray-6"></p></div>
+			</div>
+			<label class="block">
+				<span class="field-label">{{ _("Your question") }}</span>
+				<textarea x-model="form.question" name="question" required maxlength="2000" rows="4" class="field mt-1.5 block h-[92px]! resize-none py-3 md:h-28!"></textarea>
+			</label>
+			<div class="grid gap-3 md:grid-cols-2">
+				<label class="block">
+					<span class="field-label">{{ _("Your name") }}</span>
+					<input type="text" x-model="form.full_name" name="full_name" required maxlength="140" autocomplete="name" class="field mt-1.5">
+				</label>
+				<label class="block max-md:hidden">
+					<span class="field-label">{{ _("Phone") }}</span>
+					<input type="tel" x-model="form.phone" name="phone" maxlength="60" autocomplete="tel" placeholder="{{ _('Optional') }}" class="field mt-1.5">
+				</label>
+			</div>
+			<label class="block">
+				<span class="flex items-baseline justify-between gap-3"><span class="field-label">{{ _("Your email") }}</span><span class="text-[13px] text-ink-gray-6 max-md:hidden">{{ _("To answer you") }}</span></span>
+				<input type="email" x-model="form.email" name="email" required maxlength="140" autocomplete="email" class="field mt-1.5">
+			</label>
+			<div class="mt-auto pt-1">
+				<p x-cloak x-show="error" x-text="error" class="mb-3 text-base text-ink-red-7" role="alert"></p>
+				<button type="submit" :disabled="busy" :aria-busy="busy" class="button-primary relative w-full aria-busy:text-transparent">{{ _("Send my question") }}{{ spinner("busy", "size-5 text-on-brand", overlay=true) }}</button>
+				<p class="mt-2.5 text-center text-[13px] leading-normal text-ink-gray-6 md:mt-3">{{ _("The answer arrives by email.") }}</p>
+			</div>
+		</form>
+	</div>
+</div>
+{% endif %}

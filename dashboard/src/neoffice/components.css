@@ -2313,3 +2313,13 @@ label.neo-help,
   font-variant-numeric: tabular-nums;
   color: var(--ink-gray-9);
 }
+
+/* ---- The words of a visitor, in the window of a question about a product ---- */
+.neo-question__words {
+  margin: 0;
+  font-size: var(--ws-text);
+  line-height: 1.55;
+  white-space: pre-line;
+  overflow-wrap: anywhere;
+  color: var(--ink-gray-9);
+}

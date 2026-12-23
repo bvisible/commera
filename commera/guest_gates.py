@@ -82,6 +82,7 @@ API_CLASSES = {
 		"api.storefront.collections.get_collections",
 		"api.storefront.guest_forms.open_form",  # a question about a product, a request for a quote
 		"api.storefront.images.get_resized_image",
+		"api.storefront.questions.ask",
 		"api.storefront.products.get_product",
 		"api.storefront.products.get_products",
 		"api.storefront.products.get_wishlist_prices",

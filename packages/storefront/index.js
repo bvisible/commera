@@ -17,6 +17,8 @@ export * as orders from './orders.js';
 export * as partner_api from './partner_api.js';
 export * as product from './product.js';
 export * as products from './products.js';
+//// Neoffice — a question about a product.
+export * as questions from './questions.js';
 //// Neoffice — the reviews of a product.
 export * as reviews from './reviews.js';
 export { StorefrontError } from './request.js';

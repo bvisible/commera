@@ -752,6 +752,11 @@ doc_events = {
 			"commera.storefront_cache.bump_catalog_and_shop",
 		],
 	},
+	# //// Neoffice — a question shown on a product's page, changed or taken off it (product_questions.py).
+	"Website Message": {
+		"on_change": "commera.product_questions.refresh_pages",
+		"on_trash": "commera.product_questions.refresh_pages",
+	},
 	"Product Review": {
 		"on_update": "commera.storefront_cache.bump_reviews",
 		"on_trash": "commera.storefront_cache.bump_reviews",
@@ -936,6 +941,8 @@ jinja = {
 		"commera.webshop_catalog.product_page.describe_product_page",
 		"commera.webshop_catalog.product_page.shows_free_delivery",
 		"commera.webshop_catalog.card_marks.get_card_reader",  # //// Neoffice — the hearts and the bells of the cards
+		# //// Neoffice — the question a visitor may ask on the page, and those the merchant shows there.
+		"commera.product_questions.get_product_questions",
 		"commera.seo_jinja",
 		# //// Neoffice — the shop's header section asks whether the Builder's header takes its place (shop_chrome.py).
 		"commera.shop_chrome.builder_header_on",
@@ -1500,3 +1507,7 @@ site_editor_roles = ["Commera Admin"]
 # //// Neoffice — and where the editor opens inside the shop: a link /site-editor/… sends a shop administrator who
 # //// builds no pages here (builder.site_editor.address).
 site_editor_address = ["/commera/storefront/site"]
+# //// Neoffice — a question about a product is a message of the site: its answer leaves in the shop's own email, and the
+# //// bell opens it here for who runs the shop (neoffice_theme/website_messages.py).
+product_question_mail = ["commera.product_questions.send_answer"]
+product_question_page = ["commera.product_questions.get_question_page"]

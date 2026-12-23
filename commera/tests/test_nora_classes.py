@@ -81,6 +81,11 @@ class TestNoraClasses(unittest.TestCase):
 				"gift_cards.set_gift_card_enabled",
 				"loyalty.save_loyalty_settings",
 				"payments.save_payment_method_rules",  # //// Neoffice — the rules of a payment method change what a buyer pays
+				# //// Neoffice — an answer, a ticket and a question let through write to somebody
+				"questions.answer_question",
+				"questions.close_question",
+				"questions.make_ticket",
+				"questions.release_question",
 				"returns.return_items",
 			],
 		)

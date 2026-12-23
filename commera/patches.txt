@@ -129,3 +129,6 @@ commera.patches.file_the_pages_where_their_items_are
 
 # //// Neoffice — the cards hold a cart button, a heart, the state of the stock and the mark of a video, unless switched off
 commera.patches.show_the_buttons_of_the_cards
+
+# //// Neoffice — the row of the email that answers a question about a product
+commera.patches.seed_customer_emails #question-answered-email

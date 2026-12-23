@@ -185,6 +185,7 @@ CLASSES = {
 	"product_sheet.save_product_photo": "B",
 	"product_sheet.save_product_sheet": "B",
 	"product_sheet.sell_used_unit": "B",
+	"questions.set_on_product_page": "B",  # //// Neoffice — shown on the product's page, or taken off it
 	"reviews.save_reply": "B",
 	"reviews.set_published": "B",
 	"sample_products.load_sample_products": "B",
@@ -246,6 +247,11 @@ CLASSES = {
 	# //// Neoffice — who may pay by what, at what surcharge and on which terms changes what every buyer pays: Nora prepares it, the click is the merchant's.
 	"payments.save_payment_method_rules": "C",
 	"returns.return_items": "C",
+	# //// Neoffice — an answer leaves by email, a ticket writes to the person: Nora prepares them, the click is the merchant's.
+	"questions.answer_question": "C",
+	"questions.close_question": "C",
+	"questions.make_ticket": "C",
+	"questions.release_question": "C",
 	# X: Nora never does it and never names it: secrets, payment and shipping integrations, a plugin's commands, a webhook's secret.
 	# //// Neoffice — the whole code of a gift card, which pays for whoever holds it: read on screen, or on its sheet.
 	"gift_cards.get_gift_card_sheet": "X",

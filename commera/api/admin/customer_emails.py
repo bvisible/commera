@@ -237,6 +237,16 @@ def get_sample_product():
 	return (item_codes[0], variants[0]) if item_codes else None
 
 
+# //// Neoffice — sample data of the answer to a question (product_questions.py).
+def get_question_answered_args() -> dict:
+	sample = get_back_in_stock_args()
+	return {
+		**sample,
+		"answer": _("Hello {0},").format(_("Sample Buyer")) + "\n\n" + _("Yes, it goes in the dishwasher."),
+		"question": _("Does it go in the dishwasher?"),
+	}
+
+
 def get_quote_ready_args() -> dict:
 	brand = get_brand_context()
 	return {
@@ -328,5 +338,6 @@ SAMPLE_EMAIL_ARGS = {
 	"gift_card_balance": gift_card_emails.get_sample_balance_args,  # //// Neoffice
 	"back_in_stock": get_back_in_stock_args,
 	"quote_ready": get_quote_ready_args,
+	"question_answered": get_question_answered_args,  # //// Neoffice — the answer to a question
 	"abandoned_checkout": get_abandoned_checkout_args,
 }

@@ -56,6 +56,8 @@ const routes = [
   { path: '/customers/:id', name: 'CustomerDetail', component: () => import('./pages/CustomerDetail.vue'), meta: { split: true } },
   { path: '/reviews', name: 'Reviews', component: () => import('./pages/Reviews.vue') },
   { path: '/reviews/:id', name: 'ReviewDetail', component: () => import('./pages/ReviewDetail.vue') },
+  // //// Neoffice — the questions visitors ask about the products; an open one is in the address (`?question=`).
+  { path: '/questions', name: 'Questions', component: () => import('./pages/Questions.vue') },
   // Overview is the dashboard, so /analytics itself holds nothing: it opens
   // the first report.
   { path: '/analytics', redirect: '/analytics/revenue' },
