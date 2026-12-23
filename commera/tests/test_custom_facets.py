@@ -149,6 +149,25 @@ class TestCustomFacets(CustomFacetsCase):
 		self.assertEqual(self.get_pages(fields={KEY: [FIFO]}), {self.variant.name, self.second.name})
 		self.assertIsNone(self.get_facet())
 
+	def test_a_webshop_table_left_without_its_doctype_is_no_source(self):
+		table_exists, exists = frappe.db.table_exists, frappe.db.exists
+		self.use("Valuation Method")
+
+		with (
+			patch.object(
+				frappe.db,
+				"table_exists",
+				lambda name, *a, **k: name == "Website Item" or table_exists(name, *a, **k),
+			),
+			patch.object(
+				frappe.db,
+				"exists",
+				lambda dt, dn=None, *a, **k: None if dn == "Website Item" else exists(dt, dn, *a, **k),
+			),
+		):
+			self.assertEqual(custom_facets.get_source_fields("Website Item"), [])
+			self.assertIn(KEY, custom_facets.get_state()["definitions"])
+
 	def test_a_word_that_names_nothing_is_ignored(self):
 		self.use("Nothing of the kind\nprice")
 

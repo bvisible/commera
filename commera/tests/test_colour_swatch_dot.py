@@ -155,7 +155,7 @@ class TestColourDotInTheFilter(IntegrationTestCase):
 			"page_url": lambda page: "/products",
 		}
 		html = render_themed_template("theme://components/product_grid.html", context)
-		rows = re.findall(r'<label class="flex min-h-10[^>]*>(.*?)</label>', html, re.S)
+		rows = re.findall(r'<label\b[^>]*class="flex min-h-10[^>]*>(.*?)</label>', html, re.S)
 		return {re.search(r"<bdi>(.*?)</bdi>", row).group(1): row for row in rows if 'name="colors"' in row}
 
 	def test_a_colour_of_the_filter_has_its_dot_before_its_name(self):

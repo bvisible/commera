@@ -57,8 +57,13 @@ def get_key_of(name: str) -> str:
 	return f"{PREFIX}{plain[:40] or hashlib.md5(name.encode(), usedforsecurity=False).hexdigest()[:8]}"
 
 
+def is_source_here(doctype: str) -> bool:
+	"""A webshop taken off the site can leave its table without its DocType: both are asked."""
+	return bool(frappe.db.exists("DocType", doctype, cache=True)) and frappe.db.table_exists(doctype)
+
+
 def get_source_fields(doctype: str) -> list:
-	if not frappe.db.table_exists(doctype):
+	if not is_source_here(doctype):
 		return []
 	return [
 		field
@@ -140,7 +145,7 @@ def get_state() -> dict:
 		return {"definitions": {}, "by_word": {}}
 	stamp = (
 		tuple(words),
-		*(len(frappe.get_meta(doctype).fields) for doctype in SOURCES if frappe.db.table_exists(doctype)),
+		*(len(frappe.get_meta(doctype).fields) for doctype in SOURCES if is_source_here(doctype)),
 		frappe.db.count("Item Attribute"),
 	)
 	kept = getattr(frappe.local, LOCAL, None)

@@ -12,6 +12,15 @@ from commera.webshop_catalog import stock_filter
 
 
 class TestStockSplit(PromotionCase):
+	def setUp(self):
+		super().setUp()
+		# A third page: with two, neither side of the split is the smaller one on an empty site.
+		template = self.make_item_template()
+		size = self.make_size_item("S", template)
+		self.third = self.make_style_attribute_variant({"S": size}, template)
+		self.third.db_set("is_published", 1)
+		self.refresh()
+
 	def split(self, in_stock):
 		with patch.object(
 			utils,
