@@ -200,9 +200,17 @@ def get_language_number_format(code: str) -> str:
 def email_money(amount: float | None, currency: str | None = None) -> str:
 	"""fmt_money for order emails. Email clients ignore webfonts, so a riyal or dirham shows its code."""
 	formatted = fmt_money(amount, currency=currency)
-	if currency not in CURRENCY_SIGNS or is_currency_symbol_hidden():
+	# //// Neoffice — fmt_money follows Global Defaults, where an ERP hides the symbol on its documents: a shop that
+	# //// shows it on its pages lost it in its emails ("24.00" for "CHF 24.00"). Upstream returned `formatted` there.
+	if not currency or is_currency_symbol_hidden():
 		return formatted
-	return f"{currency}{NO_BREAK_SPACE}{strip_fmt_money_symbol(formatted, currency)}"
+	digits = strip_fmt_money_symbol(formatted, currency)
+	if currency in CURRENCY_SIGNS:
+		return f"{currency}{NO_BREAK_SPACE}{digits}"
+	if digits != formatted:
+		return formatted
+	symbol = get_currency_symbol(currency).strip()
+	return f"{digits} {symbol}" if is_symbol_on_right(currency) else f"{symbol} {digits}"
 
 
 def get_html_currency_symbol(currency: str) -> str:

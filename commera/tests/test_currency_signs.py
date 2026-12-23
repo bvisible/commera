@@ -94,6 +94,28 @@ class TestCurrencySigns(CartCurrencyTestCase):
 			with self.subTest(currency=currency):
 				self.assertEqual(email_money(1234.5, currency), fmt_money(1234.5, currency=currency))
 
+	# //// Neoffice — an ERP may hide the symbol on its documents while the shop shows it to its buyers.
+	def test_an_email_says_the_currency_the_shop_shows_where_the_erp_hides_it(self):
+		read = frappe.defaults.get_global_default
+		hidden = {"erp": "No", "shop": "No"}
+
+		def setting(key, *args, **kwargs):
+			return hidden["erp"] if key == "hide_currency_symbol" else read(key, *args, **kwargs)
+
+		with (
+			patch("frappe.defaults.get_global_default", side_effect=setting),
+			patch("commera.utils.guest_gates.get_rule", side_effect=lambda *args: hidden["shop"]),
+		):
+			for currency in ("CHF", *OTHER_CURRENCIES):
+				for amount in (24, -1234.5):
+					with self.subTest(currency=currency, amount=amount):
+						hidden.update(erp="No", shop="No")
+						shown = fmt_money(amount, currency=currency)
+						hidden["erp"] = "Yes"
+						self.assertEqual(email_money(amount, currency), shown)
+						hidden["shop"] = "Yes"
+						self.assertEqual(email_money(amount, currency), fmt_money(amount))
+
 	def test_the_order_emails_format_money_with_the_codes(self):
 		for template in ("commera_order_confirmation", "commera_order_cancelled"):
 			with self.subTest(template=template):

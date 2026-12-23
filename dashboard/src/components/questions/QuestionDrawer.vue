@@ -2,7 +2,7 @@
      One question about a product: what was asked, the answer the merchant writes, and beside it the product and the person.
      The answer leaves by email. Shown on the product's page only when the merchant says so, case by case. -->
 <script setup>
-import { computed, ref, watch } from 'vue'
+import { computed, nextTick, ref, watch } from 'vue'
 import { Skeleton, Switch, Textarea, toast } from 'frappe-ui'
 import EmptyState from '../EmptyState.vue'
 import NeoDrawer from '../neo/NeoDrawer.vue'
@@ -36,6 +36,19 @@ function show(data) {
   isShown.value = data.on_product_page
 }
 watch(() => request.data, (data) => data && show(data), { immediate: true })
+// A computer opens with the cursor on the empty line, ready to write; a phone waits for a tap before its keyboard.
+watch(
+  question,
+  async (data, before) => {
+    if (!data || before || isMobile.value || !opening.value) return
+    await nextTick()
+    const field = document.getElementById('question-answer')
+    const place = data.greeting.length + 2
+    field?.focus()
+    field?.setSelectionRange(place, place)
+  },
+  { immediate: true },
+)
 
 const isWritten = computed(() => answer.value.trim() !== opening.value.trim())
 const isAnswered = computed(() => question.value.exchange.some((reply) => reply.sent))

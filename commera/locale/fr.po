@@ -34818,7 +34818,7 @@ msgstr "La question attend votre réponse"
 
 #: commera/themes/commera_standard/sections/main_product.json:1
 msgid "The questions arrive in Storefront, Questions."
-msgstr "Les questions arrivent dans Storefront, rubrique Questions."
+msgstr "Les questions arrivent dans Boutique en ligne, Questions."
 
 #: commera/guest_forms.py:22 commera/product_questions.py:51
 msgid "This form is not available."
