@@ -16,7 +16,10 @@
 	</a>
 
 	{% if not quote %}
-		{{ empty_state(_("Quote not available"), quote_error or _("This quote could not be found."), _("Back to quotes"), quotes_url) }}
+		{# //// Neoffice — upstream passes the button's word and address where the macro takes an icon: the page showed a template error, and no button #}
+		{% call empty_state(_("Quote not available"), quote_error or _("This quote could not be found."), "file") %}
+		<a href="{{ quotes_url | e }}" class="button-secondary">{{ _("Back to quotes") }}</a>
+		{% endcall %}
 	{% else %}
 		{% set summary = quote.summary or {} %}
 		{% set checkout = quote.checkout or {} %}

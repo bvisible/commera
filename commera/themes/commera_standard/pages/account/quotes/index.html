@@ -123,10 +123,16 @@
 		<div class="mt-8">{{ pagination(view.page, total_pages, page_url) }}</div>
 		{% endif %}
 		{% else %}
-		{{ empty_state(_("No quotes in this view"), _("Try another filter to see your quotes."), _("View all quotes"), quotes_url) }}
+		{# //// Neoffice — upstream passes the button's word and address where the macro takes an icon: the page showed a template error, and no button #}
+		{% call empty_state(_("No quotes in this view"), _("Try another filter to see your quotes."), "file") %}
+		<a href="{{ quotes_url | e }}" class="button-secondary">{{ _("View all quotes") }}</a>
+		{% endcall %}
 		{% endif %}
 	{% else %}
-		{{ empty_state(_("No quotes yet"), _("Add items to your cart and request a quote for custom pricing."), _("Continue shopping"), url("/products")) }}
+		{# //// Neoffice — same as above #}
+		{% call empty_state(_("No quotes yet"), _("Add items to your cart and request a quote for custom pricing."), "file") %}
+		<a href="{{ url('/products') | e }}" class="button-primary">{{ _("Continue shopping") }}</a>
+		{% endcall %}
 	{% endif %}
 </div>
 {% endcall %}
