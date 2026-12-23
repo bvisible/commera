@@ -54,11 +54,18 @@ const sending = ref('') // nothing chosen for the merchant: Enter at once must n
 const refusal = ref('')
 const isSending = ref(false)
 
+// "None" leaves the list once words are typed: first in it, Enter would take it and empty the products.
+const withNone = (none, search, chosen, options) => {
+  const typed = search.query.value?.trim()
+  return typed && typed !== chosen ? options : [none, ...options]
+}
+
 const brands = useLinkSearch('bulk_products.get_brand_choices', () => ({}), () => (brand.value === NO_BRAND ? __('No brand') : brand.value))
 const brandOptions = computed(() => {
   const names = new Set(brands.results.data ?? [])
   if (brand.value && brand.value !== NO_BRAND) names.add(brand.value)
-  return [{ label: __('No brand'), value: NO_BRAND }, ...[...names].map((name) => ({ label: name, value: name }))]
+  const none = { label: __('No brand'), value: NO_BRAND }
+  return withNone(none, brands, brand.value === NO_BRAND ? none.label : brand.value, [...names].map((name) => ({ label: name, value: name })))
 })
 // Google's own list, more than five thousand, searched by its words on the server.
 const googleCategoryLabel = ref('')
@@ -67,7 +74,7 @@ const googleCategoryOptions = computed(() => {
   const found = new Map((googleCategories.results.data ?? []).map((option) => [option.value, option]))
   const chosen = googleCategory.value
   if (chosen && chosen !== NO_GOOGLE_CATEGORY && !found.has(chosen)) found.set(chosen, { value: chosen, label: googleCategoryLabel.value })
-  return [{ label: __('No Google category'), value: NO_GOOGLE_CATEGORY }, ...found.values()]
+  return withNone({ label: __('No Google category'), value: NO_GOOGLE_CATEGORY }, googleCategories, googleCategoryLabel.value, [...found.values()])
 })
 function chooseGoogleCategory(value) {
   googleCategoryLabel.value = googleCategoryOptions.value.find((option) => option.value === value)?.label ?? ''
