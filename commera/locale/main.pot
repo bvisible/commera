@@ -38410,6 +38410,10 @@ msgid "Off: the address below no longer answers."
 msgstr ""
 
 #: dashboard/src/components/settings/NeoGoogleMerchantSettings.vue
+msgid "On: Google reads them at the address below."
+msgstr ""
+
+#: dashboard/src/components/settings/NeoGoogleMerchantSettings.vue
 msgid "The address to give Google"
 msgstr ""
 

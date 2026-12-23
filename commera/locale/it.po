@@ -36100,6 +36100,10 @@ msgid "Off: the address below no longer answers."
 msgstr "Spento: l'indirizzo qui sotto non risponde più."
 
 #: dashboard/src/components/settings/NeoGoogleMerchantSettings.vue
+msgid "On: Google reads them at the address below."
+msgstr "Attivo: Google li legge all'indirizzo qui sotto."
+
+#: dashboard/src/components/settings/NeoGoogleMerchantSettings.vue
 msgid "The address to give Google"
 msgstr "L'indirizzo da dare a Google"
 

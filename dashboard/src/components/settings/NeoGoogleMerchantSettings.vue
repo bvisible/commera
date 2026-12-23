@@ -136,7 +136,7 @@ function openProduct(row) {
       <label class="neo-set__row">
         <span class="neo-set__text">
           <span class="neo-line__name">{{ __('Give the products to Google') }}</span>
-          <span class="neo-line__meta">{{ __('Off: the address below no longer answers.') }}</span>
+          <span class="neo-line__meta">{{ merchant.on ? __('On: Google reads them at the address below.') : __('Off: the address below no longer answers.') }}</span>
         </span>
         <Switch size="sm" :aria-label="__('Give the products to Google')" :model-value="merchant.on" :disabled="busy === 'on'" @update:model-value="saveSwitch('on', $event)" />
       </label>
@@ -149,7 +149,7 @@ function openProduct(row) {
               {{ merchant.has_key ? __('To paste in Google Merchant Center. It holds a key: do not publish it.') : __('To paste in Google Merchant Center.') }}
             </span>
           </span>
-          <Select v-if="languageOptions.length > 1" v-model="language" class="w-44" :options="languageOptions" :aria-label="__('Language')" />
+          <Select v-if="languageOptions.length > 1" v-model="language" class="w-56" :options="languageOptions" :aria-label="__('Language')" />
         </div>
         <div class="flex w-full flex-wrap items-center gap-2">
           <code class="neo-address basis-64">{{ address }}</code>

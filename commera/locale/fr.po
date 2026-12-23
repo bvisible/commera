@@ -33777,6 +33777,10 @@ msgid "Off: the address below no longer answers."
 msgstr "Éteint : l'adresse ci-dessous ne répond plus."
 
 #: dashboard/src/components/settings/NeoGoogleMerchantSettings.vue
+msgid "On: Google reads them at the address below."
+msgstr "Allumé : Google lit les produits à l'adresse ci-dessous."
+
+#: dashboard/src/components/settings/NeoGoogleMerchantSettings.vue
 msgid "The address to give Google"
 msgstr "L'adresse à donner à Google"
 

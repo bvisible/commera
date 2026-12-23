@@ -36059,6 +36059,10 @@ msgid "Off: the address below no longer answers."
 msgstr "Aus: Die Adresse unten antwortet nicht mehr."
 
 #: dashboard/src/components/settings/NeoGoogleMerchantSettings.vue
+msgid "On: Google reads them at the address below."
+msgstr "Ein: Google liest sie unter der Adresse unten."
+
+#: dashboard/src/components/settings/NeoGoogleMerchantSettings.vue
 msgid "The address to give Google"
 msgstr "Die Adresse für Google"
 
