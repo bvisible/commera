@@ -39540,7 +39540,7 @@ msgstr "{0} wurde bereits von {1} zurückerstattet und ist nicht in der Buchhalt
 
 #: desk_returns.py
 msgid "{0} was sent back by {1}, which has not confirmed it yet."
-msgstr "{0} wurde von {1} zurücküberwiesen, {1} hat dies aber noch nicht bestätigt."
+msgstr "{0} wurde von {1} zurücküberwiesen, die Bestätigung steht aber noch aus."
 
 #: gateway_refund.js
 msgid "Does the provider show no refund of this amount? It can then be asked again."
@@ -39641,3 +39641,49 @@ msgstr "{0} hat von sich aus Geld zurückgesendet, und {1} kann es vielleicht sc
 #: sent_refunds.py
 msgid "{0} sent money back by itself: check the amount there, then write a payment to the customer with the mode of payment {0} and the reference {1}."
 msgstr "{0} hat von sich aus Geld zurückgesendet: Prüfen Sie dort den Betrag und erfassen Sie dann eine Zahlung an den Kunden mit der Zahlungsart {0} und der Referenz {1}."
+
+#: dashboard/src/components/settings/ShippingSections.vue:50
+msgid "Courier aggregator for domestic India. Pincode-driven, COD supported."
+msgstr "Kurier-Aggregator für den Inlandversand in Indien. Läuft über den PIN-Code, Nachnahme (COD) möglich."
+
+#: dashboard/src/components/order/ShippingLabelDrawer.vue:324
+msgctxt "A shipping label"
+msgid "Delivery instructions"
+msgstr "Lieferhinweise"
+
+#: dashboard/src/components/settings/ShippingSections.vue:51
+msgid "Global labels and tracking across hundreds of carriers."
+msgstr "Globale Etiketten und Sendungsverfolgung über Hunderte von Kurierdiensten."
+
+#: dashboard/src/pages/OrderDetail.vue:579
+msgctxt "A shipping label"
+msgid "Keep it"
+msgstr "Behalten"
+
+#: dashboard/src/components/settings/SwissPostCard.vue:28
+#: dashboard/src/components/settings/SwissPostCard.vue:34
+msgctxt "A postal account"
+msgid "Not linked"
+msgstr "Nicht verknüpft"
+
+#: dashboard/src/components/settings/ShippingSections.vue:83
+msgctxt "A delivery without a carrier"
+msgid "Offline"
+msgstr "Eigenlieferung"
+
+#: commera/print_views.py:82
+#: dashboard/src/components/order/DeliverDialog.vue:80
+#: dashboard/src/components/order/OrderRail.vue:31
+#: dashboard/src/components/order/OrderRail.vue:164
+msgctxt "State of an order"
+msgid "Paid in full"
+msgstr "Vollständig bezahlt"
+
+#: commera/b2b/quote_acceptance.py:102
+#, python-brace-format
+msgid "The customer changed the delivery address: {0}"
+msgstr "Der Kunde hat die Lieferadresse geändert: {0}"
+
+#: commera/themes/commera_standard/components/quote_page.html:272
+msgid "This quote cannot be paid online. Please contact the store."
+msgstr "Dieses Angebot kann nicht online bezahlt werden. Bitte wenden Sie sich an den Shop."

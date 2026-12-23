@@ -39687,3 +39687,49 @@ msgstr "{0} ha restituito denaro di propria iniziativa, e {1} potrebbe già most
 #: sent_refunds.py
 msgid "{0} sent money back by itself: check the amount there, then write a payment to the customer with the mode of payment {0} and the reference {1}."
 msgstr "{0} ha restituito denaro di propria iniziativa: controlli lì l'importo, poi registri un pagamento al cliente con la modalità di pagamento {0} e il riferimento {1}."
+
+#: dashboard/src/components/settings/ShippingSections.vue:50
+msgid "Courier aggregator for domestic India. Pincode-driven, COD supported."
+msgstr "Aggregatore di corrieri per le spedizioni interne in India. Gestito per CAP, con pagamento alla consegna (contrassegno)."
+
+#: dashboard/src/components/order/ShippingLabelDrawer.vue:324
+msgctxt "A shipping label"
+msgid "Delivery instructions"
+msgstr "Istruzioni di consegna"
+
+#: dashboard/src/components/settings/ShippingSections.vue:51
+msgid "Global labels and tracking across hundreds of carriers."
+msgstr "Etichette globali e tracciamento per centinaia di corrieri."
+
+#: dashboard/src/pages/OrderDetail.vue:579
+msgctxt "A shipping label"
+msgid "Keep it"
+msgstr "Tienila"
+
+#: dashboard/src/components/settings/SwissPostCard.vue:28
+#: dashboard/src/components/settings/SwissPostCard.vue:34
+msgctxt "A postal account"
+msgid "Not linked"
+msgstr "Non collegato"
+
+#: dashboard/src/components/settings/ShippingSections.vue:83
+msgctxt "A delivery without a carrier"
+msgid "Offline"
+msgstr "Senza corriere"
+
+#: commera/print_views.py:82
+#: dashboard/src/components/order/DeliverDialog.vue:80
+#: dashboard/src/components/order/OrderRail.vue:31
+#: dashboard/src/components/order/OrderRail.vue:164
+msgctxt "State of an order"
+msgid "Paid in full"
+msgstr "Pagato integralmente"
+
+#: commera/b2b/quote_acceptance.py:102
+#, python-brace-format
+msgid "The customer changed the delivery address: {0}"
+msgstr "L'acquirente ha modificato l'indirizzo di consegna: {0}"
+
+#: commera/themes/commera_standard/components/quote_page.html:272
+msgid "This quote cannot be paid online. Please contact the store."
+msgstr "Questo preventivo non può essere pagato online. La preghiamo di contattare il negozio."

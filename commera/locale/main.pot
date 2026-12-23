@@ -42180,3 +42180,69 @@ msgstr ""
 #: sent_refunds.py
 msgid "{0} sent money back by itself: check the amount there, then write a payment to the customer with the mode of payment {0} and the reference {1}."
 msgstr ""
+
+#: dashboard/src/components/settings/ShippingSections.vue:50
+msgid "Courier aggregator for domestic India. Pincode-driven, COD supported."
+msgstr ""
+
+#: dashboard/src/components/order/ShippingLabelDrawer.vue:324
+msgctxt "A shipping label"
+msgid "Delivery instructions"
+msgstr ""
+
+#: dashboard/src/components/settings/ShippingSections.vue:51
+msgid "Global labels and tracking across hundreds of carriers."
+msgstr ""
+
+#: dashboard/src/pages/OrderDetail.vue:579
+msgctxt "A shipping label"
+msgid "Keep it"
+msgstr ""
+
+#: commera/multi_warehouse/procurement.py:284
+#, python-brace-format
+msgid "Material Request prepared: {0}"
+msgstr ""
+
+#: dashboard/src/components/settings/SwissPostCard.vue:28
+#: dashboard/src/components/settings/SwissPostCard.vue:34
+msgctxt "A postal account"
+msgid "Not linked"
+msgstr ""
+
+#: dashboard/src/components/settings/ShippingSections.vue:83
+msgctxt "A delivery without a carrier"
+msgid "Offline"
+msgstr ""
+
+#: commera/print_views.py:82
+#: dashboard/src/components/order/DeliverDialog.vue:80
+#: dashboard/src/components/order/OrderRail.vue:31
+#: dashboard/src/components/order/OrderRail.vue:164
+msgctxt "State of an order"
+msgid "Paid in full"
+msgstr ""
+
+#: commera/multi_warehouse/procurement.py:254
+#, python-brace-format
+msgid "Supplier goods received ({0}): {1}"
+msgstr ""
+
+#: commera/multi_warehouse/procurement.py:219
+#, python-brace-format
+msgid "Supplier order prepared: {0} for {1}"
+msgstr ""
+
+#: commera/b2b/quote_acceptance.py:102
+#, python-brace-format
+msgid "The customer changed the delivery address: {0}"
+msgstr ""
+
+#: commera/themes/commera_standard/components/quote_page.html:272
+msgid "This quote cannot be paid online. Please contact the store."
+msgstr ""
+
+#: commera/multi_warehouse/sources.py:296
+#, python-brace-format
+msgid "{0} is not a configured warehouse source"
+msgstr ""

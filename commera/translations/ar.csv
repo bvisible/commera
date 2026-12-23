@@ -7799,3 +7799,18 @@ Amount given back,المبلغ المسترجع
 {0} was already given back by {1} and is not in the books: write a payment to the customer with the mode of payment {1} and the reference {2}.,المبلغ {0} أعادته {1} من قبل، وهو غير مسجّل في الدفاتر: سجّل دفعة للزبون بطريقة الدفع {1} والمرجع {2}.
 "{0} sent money back by itself, and {1} may already show it. The same money: cancel {1} and start again. Other money: write a payment to the customer with the mode of payment {0} and the reference {2}.",أعادت {0} المال من تلقاء نفسها، وقد تعرض {1} ذلك بالفعل. المال نفسه: ألغِ {1} وابدأ من جديد. مال آخر: سجّل دفعة للزبون بطريقة الدفع {0} والمرجع {2}.
 "{0} sent money back by itself: check the amount there, then write a payment to the customer with the mode of payment {0} and the reference {1}.",أعاد {0} المال تلقائيًا: تحقّق من المبلغ هناك، ثم سجّل دفعة للزبون بطريقة الدفع {0} والمرجع {1}.
+"Courier aggregator for domestic India. Pincode-driven, COD supported.",مُجمِّع لمندوبي التوصيل داخل الهند. يعتمد على الرمز البريدي ويدعم الدفع عند الاستلام.
+Delivery instructions,تعليمات التوصيل,A shipping label
+Global labels and tracking across hundreds of carriers.,ملصقات وتتبّع عالميان عبر مئات شركات الشحن.
+Keep it,احتفظ به,A shipping label
+Not linked,غير مرتبط,A postal account
+Offline,بدون شركة شحن,A delivery without a carrier
+Paid in full,مدفوع بالكامل,State of an order
+The customer changed the delivery address: {0},غيّر العميل عنوان التوصيل: {0}
+This quote cannot be paid online. Please contact the store.,لا يمكن دفع هذا العرض عبر الإنترنت. يُرجى التواصل مع المتجر.
+Net Total,صافي المجموع
+Total Taxes and Charges,إجمالي الضرائب والرسوم
+Item Code,رمز السلعة
+Item Name,اسم السلعة
+UOM,وحدة القياس
+Rate,سعر السلعة المفردة

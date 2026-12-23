@@ -6555,7 +6555,7 @@ msgstr "Le libellé est requis."
 
 #: dashboard/src/pages/OrderDetail.vue:426
 msgid "Label sent to the printer"
-msgstr "Libellé envoyé à l'imprimante"
+msgstr "Étiquette envoyée à l'imprimante"
 
 #: dashboard/src/data/categoryExamples.js:25
 msgid "Lamps"
@@ -37126,7 +37126,7 @@ msgstr "L'argent a été envoyé"
 
 #: sent_refunds.py
 msgid "{0} sent money back by itself: check the amount there, then use Refund on the order for exactly that amount."
-msgstr "{0} a renvoyé de l'argent de son côté : vérifiez le montant chez {0}, puis utilisez « Remboursement » sur la commande pour ce montant exact."
+msgstr "{0} a renvoyé de l'argent de son côté : vérifiez-y le montant, puis utilisez « Remboursement » sur la commande pour ce montant exact."
 
 #: desk_returns.py
 msgid "{0} was already given back by {1}, more than {2} still owes: use Refund on the order for exactly that amount."
@@ -37206,4 +37206,50 @@ msgstr "{0} a renvoyé de l'argent de son côté, et {1} le montre peut-être d�
 
 #: sent_refunds.py
 msgid "{0} sent money back by itself: check the amount there, then write a payment to the customer with the mode of payment {0} and the reference {1}."
-msgstr "{0} a renvoyé de l'argent de son côté : vérifiez le montant chez {0}, puis saisissez un paiement au client avec le mode de paiement {0} et la référence {1}."
+msgstr "{0} a renvoyé de l'argent de son côté : vérifiez-y le montant, puis saisissez un paiement au client avec le mode de paiement {0} et la référence {1}."
+
+#: dashboard/src/components/settings/ShippingSections.vue:50
+msgid "Courier aggregator for domestic India. Pincode-driven, COD supported."
+msgstr "Agrégateur de coursiers pour les livraisons en Inde. Fonctionne selon le code PIN et accepte le paiement à la livraison."
+
+#: dashboard/src/components/order/ShippingLabelDrawer.vue:324
+msgctxt "A shipping label"
+msgid "Delivery instructions"
+msgstr "Consignes de livraison"
+
+#: dashboard/src/components/settings/ShippingSections.vue:51
+msgid "Global labels and tracking across hundreds of carriers."
+msgstr "Étiquettes et suivi à l'échelle mondiale, pour des centaines de transporteurs."
+
+#: dashboard/src/pages/OrderDetail.vue:579
+msgctxt "A shipping label"
+msgid "Keep it"
+msgstr "La garder"
+
+#: dashboard/src/components/settings/SwissPostCard.vue:28
+#: dashboard/src/components/settings/SwissPostCard.vue:34
+msgctxt "A postal account"
+msgid "Not linked"
+msgstr "Pas relié"
+
+#: dashboard/src/components/settings/ShippingSections.vue:83
+msgctxt "A delivery without a carrier"
+msgid "Offline"
+msgstr "Sans transporteur"
+
+#: commera/print_views.py:82
+#: dashboard/src/components/order/DeliverDialog.vue:80
+#: dashboard/src/components/order/OrderRail.vue:31
+#: dashboard/src/components/order/OrderRail.vue:164
+msgctxt "State of an order"
+msgid "Paid in full"
+msgstr "Payée en totalité"
+
+#: commera/b2b/quote_acceptance.py:102
+#, python-brace-format
+msgid "The customer changed the delivery address: {0}"
+msgstr "Le client a modifié l'adresse de livraison : {0}"
+
+#: commera/themes/commera_standard/components/quote_page.html:272
+msgid "This quote cannot be paid online. Please contact the store."
+msgstr "Ce devis ne peut pas être réglé en ligne. Veuillez contacter la boutique."
