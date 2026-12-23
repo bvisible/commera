@@ -7,6 +7,7 @@ import re
 import shutil
 import tempfile
 from unittest.mock import patch
+from urllib.parse import parse_qs, urlparse  # //// Neoffice — the sign-in comes back to the whole address
 
 import frappe
 from frappe.tests import IntegrationTestCase, UnitTestCase
@@ -585,6 +586,17 @@ class IntegrationTestThemedNotFound(IntegrationTestCase):
 		with self.assertRaises(frappe.Redirect):
 			renderer.render()
 		self.assertEqual(frappe.flags.redirect_location, "/ar/account/login?redirect-to=/ar/account/orders")
+
+		# //// Neoffice — the page of one invoice is opened again after the sign-in.
+		frappe.local.request = Request(
+			EnvironBuilder(path="/ar/account/orders", query_string="id=FA-1&a=b%20c").get_environ()
+		)
+		with self.assertRaises(frappe.Redirect):
+			renderer.render()
+		self.assertEqual(
+			parse_qs(urlparse(frappe.flags.redirect_location).query),
+			{"redirect-to": ["/ar/account/orders?id=FA-1&a=b%20c"]},
+		)
 
 
 class IntegrationTestThemeSettingsContext(IntegrationTestCase):

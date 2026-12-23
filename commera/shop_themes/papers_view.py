@@ -213,6 +213,9 @@ def get_money_to_pay(condition, on_this_page: set) -> dict | None:
 		.orderby(invoice.due_date)
 		.run(as_dict=True)
 	)
+	# Nothing is asked for an invoice while its credit note is to be taken off.
+	credited = get_credited([row.name for row in rows])
+	rows = [row for row in rows if row.name not in credited]
 	if not rows:
 		return None
 	totals = {}

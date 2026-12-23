@@ -545,6 +545,9 @@ def get_outcome(request, name: str, answer: str | None) -> str:
 		return "refunded"
 	if request.status in PAID_STATUSES:
 		if request.capture_payment_entry:
+			# Booked by another request since this one began: the lock shows it, the reads of the books do not yet.
+			if not frappe.db.exists("Payment Entry", request.capture_payment_entry):
+				return "pending"
 			return "paid" if paid_for(request, name) else "advance"
 		return "unbooked" if request.get(FLAG) else "pending"
 	return "pending" if request.status == "Pending" or is_unconfirmed(request, answer) else "failed"

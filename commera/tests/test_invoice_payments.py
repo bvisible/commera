@@ -240,6 +240,15 @@ class TestPayingAnInvoice(InvoiceCase):
 		note.db_set("owner", self.shopper)
 		return note
 
+	def test_a_receipt_booked_while_the_page_asks_is_not_told_as_an_advance(self):
+		"""Seen on the shop: the lock reads the payment as the job has just booked it, the rest is read as before."""
+		invoice = self.make_invoice()
+		request = self.settle(self.start(invoice)["reference_id"])
+		self.assertEqual(self.read(invoice, request.name)["status"], "paid")
+
+		request.db_set("capture_payment_entry", "ZZ-NOT-SEEN-YET", update_modified=False)
+		self.assertEqual(self.read(invoice, request.name)["status"], "pending")
+
 	def test_nothing_is_asked_until_a_credit_note_is_taken_off(self):
 		invoice = self.make_invoice()
 		note = self.give_credit(invoice)
@@ -249,11 +258,12 @@ class TestPayingAnInvoice(InvoiceCase):
 			self.start(invoice)
 		self.assertEqual(self.requests(invoice), [])
 		frappe.set_user(self.shopper)
-		shown = api.get(invoice.name)
-		[row] = [row for row in build_invoice_list_view()["invoices"] if row["name"] == invoice.name]
+		shown, listed = api.get(invoice.name), build_invoice_list_view()
 		frappe.set_user("Administrator")
+		[row] = [row for row in listed["invoices"] if row["name"] == invoice.name]
 		self.assertEqual((shown["is_credited"], shown["payment_methods"], row["pay_url"]), (True, [], None))
 		self.assertTrue(row["is_credited"])
+		self.assertIsNone(listed["to_pay"])
 
 		# The office matches it for a part, whatever the way: the rest is paid online.
 		frappe.db.set_value(INVOICE, note.name, "outstanding_amount", 0)

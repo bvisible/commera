@@ -242,6 +242,11 @@ class ThemePageRenderer:
 		if not find_theme_file(self.theme_dirs, LOGIN_TEMPLATE):
 			raise frappe.PermissionError
 		return_path = quote(get_request_path() or "/" + self.path.strip("/"), safe="/")
+		# //// Neoffice — with its query: upstream leaves it out, and the page of one invoice (?id=) says "not found"
+		# //// after the sign-in.
+		request = getattr(frappe.local, "request", None)
+		if query := request.query_string.decode() if request else "":
+			return_path += quote(f"?{query}", safe="/")
 		frappe.flags.redirect_location = f"{url('/account/login')}?redirect-to={return_path}"
 		raise frappe.Redirect(302)
 
