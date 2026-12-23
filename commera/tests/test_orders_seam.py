@@ -272,7 +272,7 @@ class TestOrdersCancellationAndReturnsSeam(IntegrationTestCase):
 		self.assertEqual(after["returned_items"], [])
 		self.assertRaisesRegex(
 			frappe.ValidationError,
-			"already been returned",
+			"already under way",  # //// Neoffice — upstream says "already been returned" of what is only asked
 			return_items,
 			self.order.name,
 			[{"item_code": item_code, "reason": "Size"}],

@@ -39678,3 +39678,295 @@ msgstr ""
 #, python-brace-format
 msgid "{0}: choose an option"
 msgstr ""
+
+#: commera/shop_themes/orders_view.py
+msgctxt "Parcel"
+msgid "Returned"
+msgstr ""
+
+#: commera/shop_themes/returns_view.py
+msgctxt "Return"
+msgid "Accepted"
+msgstr ""
+
+#: commera/shop_themes/returns_view.py
+msgctxt "Return"
+msgid "Received"
+msgstr ""
+
+#: commera/shop_themes/returns_view.py
+msgctxt "Return"
+msgid "Refunded"
+msgstr ""
+
+#: commera/shop_themes/returns_view.py
+msgctxt "Return"
+msgid "Refused"
+msgstr ""
+
+#: commera/shop_themes/returns_view.py
+msgctxt "Return"
+msgid "Requested"
+msgstr ""
+
+#: commera/shop_themes/papers_view.py
+msgctxt "Shop order"
+msgid "Delivery note"
+msgstr ""
+
+#: commera/themes/commera_standard/pages/account/orders/detail.html
+msgctxt "Shop order"
+msgid "Tracking"
+msgstr ""
+
+#: commera/templates/emails/commera_return_accepted.html
+msgid "A question about your return? Reply to this email and we'll help."
+msgstr ""
+
+#: commera/notifications.py
+msgid "Sent when you accept a customer's return request."
+msgstr ""
+
+#: commera/notifications.py
+msgid "Sent when you refuse a customer's return request."
+msgstr ""
+
+#: commera/templates/emails/commera_return_accepted.html
+msgid "You're receiving this because you asked {0} to return an item."
+msgstr ""
+
+#: commera/themes/commera_standard/components/macros/order_return.html
+msgid "A photo"
+msgstr ""
+
+#: commera/orders/returns.py
+msgid "A return of this item is already under way."
+msgstr ""
+
+#: commera/themes/commera_standard/components/macros/order_return.html
+msgid "A word for us"
+msgstr ""
+
+#: commera/themes/commera_standard/components/macros/order_return.html
+msgid "Add a photo"
+msgstr ""
+
+#: commera/templates/emails/commera_return_accepted.html
+msgid "Bring the item back to the store, or send it to the address below. We refund you once we have received it."
+msgstr ""
+
+#: commera/themes/commera_standard/pages/account/orders/detail.html
+msgid "Buy again"
+msgstr ""
+
+#: commera/shop_themes/returns_view.py
+msgid "By {0}, on {1}"
+msgstr ""
+
+#: commera/themes/commera_standard/components/macros/order_return.html
+msgid "Cancel my request"
+msgstr ""
+
+#: commera/orders/return_requests.py
+msgid "Changed my mind"
+msgstr ""
+
+#: commera/themes/commera_standard/components/macros/order_return.html
+msgid "Choose a reason"
+msgstr ""
+
+#: commera/themes/commera_standard/components/macros/order_return.html
+msgid "Credit note {0}"
+msgstr ""
+
+#: commera/orders/return_requests.py
+msgid "Damaged on arrival"
+msgstr ""
+
+#: commera/themes/commera_standard/pages/account/orders/detail.html
+msgid "Delivered to"
+msgstr ""
+
+#: commera/templates/emails/commera_return_accepted.html
+msgid "Follow your return"
+msgstr ""
+
+#: commera/themes/commera_standard/components/macros/order_return.html
+msgid "How many?"
+msgstr ""
+
+#: commera/themes/commera_standard/pages/account/orders/detail.html
+msgid "Invoice and delivery note"
+msgstr ""
+
+#: commera/orders/return_requests.py
+msgid "Not as described"
+msgstr ""
+
+#: commera/themes/commera_standard/pages/account/orders/detail.html
+msgid "Not in your cart, the shop no longer sells it:"
+msgstr ""
+
+#: commera/shop_themes/returns_view.py
+msgid "On {0}"
+msgstr ""
+
+#: commera/themes/commera_standard/components/macros/order_return.html
+msgid "One less"
+msgstr ""
+
+#: commera/themes/commera_standard/pages/account/orders/detail.html
+msgid "Paid by {0} on {1}"
+msgstr ""
+
+#: commera/themes/commera_standard/pages/account/orders/detail.html
+msgid "Paid by {0}"
+msgstr ""
+
+#: commera/shop_themes/returns_view.py
+msgid "Possible until {0}"
+msgstr ""
+
+#: commera/themes/commera_standard/pages/account/orders/detail.html
+msgid "Print the order"
+msgstr ""
+
+#: commera/shop_themes/returns_view.py
+msgid "Received at the shop"
+msgstr ""
+
+#: commera/themes/commera_standard/components/macros/order_return.html
+msgid "Remove the photo"
+msgstr ""
+
+#: commera/themes/commera_standard/components/macros/order_return.html
+msgid "Request a return"
+msgstr ""
+
+#: commera/notifications.py
+msgid "Return accepted"
+msgstr ""
+
+#: commera/themes/commera_standard/pages/account/orders/detail.html
+msgid "Return an item"
+msgstr ""
+
+#: commera/notifications.py
+msgid "Return refused"
+msgstr ""
+
+#: commera/orders/return_requests.py
+msgid "Return {0} not found"
+msgstr ""
+
+#: commera/shop_themes/returns_view.py
+msgid "Return: {0}"
+msgstr ""
+
+#: commera/orders/return_requests.py
+msgid "Say why each item comes back."
+msgstr ""
+
+#: commera/orders/return_requests.py
+msgid "Send up to {0} photos."
+msgstr ""
+
+#: commera/shop_themes/returns_view.py
+msgid "The shop answers you"
+msgstr ""
+
+#: commera/orders/return_requests.py
+msgid "This photo cannot be read. Send a JPEG or PNG picture, 8 MB at most."
+msgstr ""
+
+#: commera/themes/commera_standard/components/macros/order_return.html
+msgid "This picture cannot be read. Choose a JPEG, a PNG or a WebP."
+msgstr ""
+
+#: commera/orders/return_requests.py
+msgid "This request has already been answered or cancelled."
+msgstr ""
+
+#: commera/orders/return_requests.py
+msgid "This return can no longer be cancelled."
+msgstr ""
+
+#: commera/orders/return_requests.py
+msgid "This store takes no online returns. Contact the store."
+msgstr ""
+
+#: commera/themes/commera_standard/components/macros/order_return.html
+msgid "We answer by email. Nothing to send back before that."
+msgstr ""
+
+#: commera/templates/emails/commera_return_refused.html
+msgid "We cannot accept this return."
+msgstr ""
+
+#: commera/templates/emails/commera_return_refused.html
+msgid "What you asked to return"
+msgstr ""
+
+#: commera/templates/emails/commera_return_accepted.html
+msgid "What you send back"
+msgstr ""
+
+#: commera/templates/emails/commera_return_accepted.html
+msgid "Where to send it"
+msgstr ""
+
+#: commera/themes/commera_standard/components/macros/order_return.html
+msgid "Why?"
+msgstr ""
+
+#: commera/shop_themes/returns_view.py
+msgid "Within one working day"
+msgstr ""
+
+#: commera/orders/return_requests.py
+msgid "Wrong size"
+msgstr ""
+
+#: commera/shop_themes/returns_view.py
+msgid "You bring or send the item back"
+msgstr ""
+
+#: commera/templates/emails/commera_return_refused.html
+msgid "Your request does not meet our return conditions. Please keep the item."
+msgstr ""
+
+#: commera/templates/emails/commera_return_accepted.html
+msgid "Your return for order {0} is accepted."
+msgstr ""
+
+#: commera/notifications.py
+msgid "Your return for order {order_number} is accepted"
+msgstr ""
+
+#: commera/templates/emails/commera_return_accepted.html
+msgid "Your return is accepted."
+msgstr ""
+
+#: commera/templates/emails/commera_return_refused.html
+msgid "Your return request for order {0}."
+msgstr ""
+
+#: commera/notifications.py
+msgid "Your return request for order {order_number}"
+msgstr ""
+
+#: commera/orders/return_requests.py
+msgid "{0} asks to return an item of order {1}"
+msgstr ""
+
+#: commera/shop_themes/returns_view.py
+msgid "{0} deducted from what you owe"
+msgstr ""
+
+#: commera/templates/emails/commera_return_refused.html
+msgid "{0}, we cannot accept this return."
+msgstr ""
+
+#: commera/templates/emails/commera_return_accepted.html
+msgid "{0}, your return is accepted."
+msgstr ""

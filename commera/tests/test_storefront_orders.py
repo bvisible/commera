@@ -6,6 +6,7 @@ from frappe.tests import IntegrationTestCase
 from commera.api.admin.orders import fulfil_order
 from commera.api.storefront import orders
 from commera.order_access import set_order_access_key
+from commera.orders.returns import return_items  # //// Neoffice
 from commera.sdk.types import ReturnOptions, ShopperOrderDetail
 from commera.shipping.testing import insert_shipment_record
 from commera.tests.test_admin_orders import make_test_sales_order
@@ -57,6 +58,8 @@ class TestStorefrontOrders(IntegrationTestCase):
 		self.assertEqual(frappe.db.get_value("Sales Order", self.sales_order.name, "docstatus"), 1)
 
 	def test_an_undelivered_order_cannot_be_returned(self):
+		# //// Neoffice — a store that has chosen no delay takes no request at all (return_requests.py)
+		frappe.db.set_single_value("Commera Settings", "return_period", 30)
 		frappe.set_user(self.shopper)
 
 		options = orders.get_return_options(self.sales_order.name)
@@ -77,7 +80,8 @@ class TestStorefrontOrders(IntegrationTestCase):
 		)
 
 		self.assertEqual((options["pending_items"], options["returned_items"]), ([self.item_code], []))
-		with self.assertRaisesRegex(frappe.ValidationError, "already been returned"):
+		# //// Neoffice — asked for, not back yet: upstream says "already been returned"
+		with self.assertRaisesRegex(frappe.ValidationError, "already under way"):
 			orders.request_return(self.sales_order.name, [{"item_code": self.item_code, "reason": "Size"}])
 
 	def test_an_untracked_parcel_still_offers_the_unreturned_unit(self):
@@ -87,9 +91,8 @@ class TestStorefrontOrders(IntegrationTestCase):
 		frappe.db.set_single_value("Commera Settings", "return_period", 30)
 		name = self.sales_order.name
 		fulfil_order(name)
-		frappe.set_user(self.shopper)
-		orders.request_return(name, [{"item_code": self.item_code, "qty": 1}])
-		frappe.set_user("Administrator")
+		# //// Neoffice — the store writes the return note when the goods are back; upstream's shopper drafted it
+		return_items(name, [{"item_code": self.item_code, "qty": 1}])
 		note = frappe.db.get_value("Delivery Note Item", {"against_sales_order": name, "qty": -1}, "parent")
 		frappe.get_doc("Delivery Note", note).submit()
 		update_sales_order_ecommerce_status(name)

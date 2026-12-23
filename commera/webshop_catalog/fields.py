@@ -324,10 +324,17 @@ FIELDS = {
 				"non_negative": 1,
 			},
 			{
+				"fieldname": "custom_online_returns_off",
+				"fieldtype": "Check",
+				"label": "No Return Request Online",
+				"insert_after": "custom_return_days",
+				"description": "The order's page of the account does not offer to send an item back.",
+			},
+			{
 				"fieldname": "custom_promise_note",
 				"fieldtype": "Small Text",
 				"label": "Promise Note",
-				"insert_after": "custom_return_days",
+				"insert_after": "custom_online_returns_off",
 			},
 			{
 				"fieldname": "custom_trust_items",

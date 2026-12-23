@@ -7264,3 +7264,74 @@ Your answer,ردّك
 See the product,اعرض المنتج
 See the {0} products,اعرض المنتجات الـ{0}
 Change it,غيّره,A title
+Returned,تم الإرجاع,Parcel
+Accepted,مقبول,Return
+Received,تم الاستلام,Return
+Refunded,تم الاسترداد,Return
+Refused,مرفوض,Return
+Requested,مطلوب,Return
+Delivery note,إشعار التسليم,Shop order
+Tracking,التتبع,Shop order
+A question about your return? Reply to this email and we'll help.,لديك سؤال عن إرجاعك؟ ردّ على هذا البريد الإلكتروني وسنساعدك.
+Sent when you accept a customer's return request.,يُرسل عند قبولك طلب إرجاع من أحد العملاء.
+Sent when you refuse a customer's return request.,يُرسل عند رفضك طلب إرجاع من أحد العملاء.
+You're receiving this because you asked {0} to return an item.,تتلقى هذه الرسالة لأنك طلبت من {0} إرجاع منتج.
+A photo,صورة
+A return of this item is already under way.,هناك إرجاع لهذا المنتج قيد التنفيذ بالفعل.
+A word for us,كلمة لنا
+Add a photo,إضافة صورة
+"Bring the item back to the store, or send it to the address below. We refund you once we have received it.",أعِد المنتج إلى المتجر، أو أرسله إلى العنوان أدناه. نرد لك المبلغ بعد استلامه.
+Buy again,اشترِ مجددًا
+"By {0}, on {1}",بواسطة {0}، في {1}
+Cancel my request,إلغاء طلبي
+Changed my mind,غيّرت رأيي
+Choose a reason,اختر سببًا
+Credit note {0},إشعار دائن {0}
+Damaged on arrival,تالف عند الاستلام
+Delivered to,تم التسليم إلى
+Follow your return,تابع إرجاعك
+How many?,كم عددها؟
+Invoice and delivery note,الفاتورة وإشعار التسليم
+Not as described,غير مطابق للوصف
+"Not in your cart, the shop no longer sells it:",غير موجود في سلتك، لم يعد المتجر يبيعه:
+On {0},في {0}
+One less,قطعة واحدة أقل
+Paid by {0} on {1},دُفع عبر {0} في {1}
+Paid by {0},دُفع عبر {0}
+Possible until {0},ممكن حتى {0}
+Print the order,طباعة الطلب
+Received at the shop,تم الاستلام في المتجر
+Remove the photo,إزالة الصورة
+Request a return,طلب إرجاع
+Return accepted,تم قبول الإرجاع
+Return an item,إرجاع منتج
+Return refused,تم رفض الإرجاع
+Return {0} not found,الإرجاع {0} غير موجود
+Return: {0},الإرجاع: {0}
+Say why each item comes back.,اذكر سبب إرجاع كل منتج.
+Send up to {0} photos.,أرسل حتى {0} صورًا.
+The shop answers you,يرد عليك المتجر
+"This photo cannot be read. Send a JPEG or PNG picture, 8 MB at most.",تعذّر قراءة هذه الصورة. أرسل صورة بصيغة JPEG أو PNG، بحجم 8 ميغابايت كحد أقصى.
+"This picture cannot be read. Choose a JPEG, a PNG or a WebP.",تعذّر قراءة هذه الصورة. اختر صورة بصيغة JPEG أو PNG أو WebP.
+This request has already been answered or cancelled.,تمّ الرد على هذا الطلب أو إلغاؤه بالفعل.
+This return can no longer be cancelled.,لم يعد بالإمكان إلغاء هذا الإرجاع.
+This store takes no online returns. Contact the store.,هذا المتجر لا يقبل الإرجاع عبر الإنترنت. تواصل مع المتجر.
+We answer by email. Nothing to send back before that.,نرد عبر البريد الإلكتروني. لا شيء لإرجاعه قبل ذلك.
+We cannot accept this return.,لا يمكننا قبول هذا الإرجاع.
+What you asked to return,ما طلبت إرجاعه
+What you send back,ما ترسله للإرجاع
+Where to send it,إلى أين ترسله
+Why?,لماذا؟
+Within one working day,خلال يوم عمل واحد
+Wrong size,مقاس خاطئ
+You bring or send the item back,تُعيد المنتج بنفسك أو ترسله
+Your request does not meet our return conditions. Please keep the item.,طلبك لا يستوفي شروط الإرجاع لدينا. يُرجى الاحتفاظ بالمنتج.
+Your return for order {0} is accepted.,تم قبول إرجاعك للطلب {0}.
+Your return for order {order_number} is accepted,تم قبول إرجاعك للطلب {order_number}
+Your return is accepted.,تم قبول إرجاعك.
+Your return request for order {0}.,طلب إرجاعك للطلب {0}.
+Your return request for order {order_number},طلب إرجاعك للطلب {order_number}
+{0} asks to return an item of order {1},{0} يطلب إرجاع منتج من الطلب {1}
+{0} deducted from what you owe,خُصم {0} من المبلغ المستحق عليك
+"{0}, we cannot accept this return.",{0}، لا يمكننا قبول هذا الإرجاع.
+"{0}, your return is accepted.",{0}، تم قبول إرجاعك.

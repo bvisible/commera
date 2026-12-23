@@ -5,6 +5,7 @@ import frappe  # //// Neoffice — `quote` left with the support link (shop_cont
 from frappe import _, _lt
 from frappe.utils.data import cint, cstr, flt, get_datetime, getdate, now_datetime
 
+from commera.buy_again import get_lines_to_buy_again  # //// Neoffice
 from commera.commera_b2b.offline import (  # //// Neoffice
 	ACCOUNT,
 	TRANSFER,
@@ -40,6 +41,7 @@ from commera.orders.packages import (
 from commera.orders.payments import (
 	describe_payment_method,
 	describe_payment_state,
+	read_orders_payments_batch,  # //// Neoffice — the day it was paid
 	read_paid_orders,
 )
 from commera.orders.return_window import get_next_return_by, get_return_coverage
@@ -48,6 +50,15 @@ from commera.sdk import account as shopper_account
 from commera.sdk.orders import read_order_results
 from commera.shipping.tracking import read_delivered_scans
 from commera.shop_contact import get_contact, get_contact_link  # //// Neoffice
+
+# //// Neoffice — the parcel's headline and steps, the order's PDFs, its returns: as the account's other pages
+from commera.shop_themes.papers_view import (
+	get_order_papers,
+	get_parcel_headline,
+	get_parcel_state,
+	get_parcel_steps,
+)
+from commera.shop_themes.returns_view import build_return_cards, get_window_label
 from commera.utils import get_directions_url, get_pickup_addresses
 
 # By what one date can say about the units left to return: see get_return_coverage.
@@ -848,7 +859,10 @@ def build_order_detail_view(order_id: str, order_key: str | None = None) -> dict
 		}
 
 	returned_set = set(return_info.get("returned_items") or [])
+	# //// Neoffice — a request has its own card, which says where it is: only a return begun by the office marks the line.
+	returns = build_return_cards(order) if is_owner else []
 	pending_return_set = set(return_info.get("pending_items") or [])
+	pending_return_set -= {code for card in returns if card["can_cancel"] for code in card["item_codes"]}
 
 	items_by_line = {cstr(item["line_id"]): item for item in order["items"]}
 	items_by_code = {cstr(item["item_code"]): item for item in order["items"]}
@@ -950,8 +964,17 @@ def build_order_detail_view(order_id: str, order_key: str | None = None) -> dict
 			is_unshipped_hold and total_packages == 1
 		)
 
+		# //// Neoffice — each parcel says where it is itself, as on the account's deliveries.
+		parcel_state = get_parcel_state(
+			pkg["status"], frappe._dict(custom_shipment_status=sh_status), bool(pkg.get("held"))
+		)
 		packages.append(
 			{
+				# //// Neoffice — see above
+				"headline": _("Returned", context="Parcel")
+				if all_returned
+				else get_parcel_headline(parcel_state, pkg.get("delivered_at")),
+				"steps": get_parcel_steps(parcel_state),
 				"id": pkg["id"],
 				"no": pkg["no"],
 				"total_packages": total_packages,
@@ -989,7 +1012,9 @@ def build_order_detail_view(order_id: str, order_key: str | None = None) -> dict
 	}
 	badge = _resolve_customer_stage(order, sig)
 
-	paid_orders = read_paid_orders([order_name], orders={order_name: so_doc})
+	# //// Neoffice — read once, for the totals and for the day it was paid
+	receipts = read_orders_payments_batch([order_name], orders={order_name: so_doc})
+	paid_orders = read_paid_orders([order_name], orders={order_name: so_doc}, allocated_by_order=receipts)
 	payment_totals = paid_orders.get(order_name) or frappe._dict(received=0.0, refunded=0.0, refunded_on=None)
 	payment_state = describe_customer_payment(so_doc, paid_orders)  # //// Neoffice
 	total_amount = flt(order.get("rounded_total") or order.get("grand_total"))
@@ -1017,6 +1042,7 @@ def build_order_detail_view(order_id: str, order_key: str | None = None) -> dict
 		if is_offline(order.get("payment_mode")) or order.get("payment_mode") == "COD"
 		else payment_method,
 		"paid_amount": paid_amount,
+		"paid_on_label": get_paid_day(receipts.get(order_name)),  # //// Neoffice
 		"refunded_amount": refunded_amount,
 		"net_paid": max(paid_amount - refunded_amount, 0.0),
 		"refunded_on_label": format_short_date(payment_totals.get("refunded_on"))
@@ -1157,15 +1183,29 @@ def build_order_detail_view(order_id: str, order_key: str | None = None) -> dict
 			order.get("customer_name") or order["shipping_address"].get("address_title") or ""
 		)
 
+	is_mine = is_owner or order["access"] == CUSTOMER_ACCESS  # //// Neoffice
+	# //// Neoffice — one parcel that carries the whole order tells it alone: the order's own headline would repeat it.
+	parcel_tells = len(packages) == 1 and not (
+		unfulfilled_items or held_packages or badge["key"] in ("cancelled", "returned")
+	)
 	return {
+		# //// Neoffice — what the page of the account adds: see returns_view.py, papers_view.py and buy_again.py
+		"parcel_tells": parcel_tells,
+		"buy_again": get_lines_to_buy_again(order) if is_mine else None,
+		"papers": get_order_papers(order_name) if is_mine else [],
+		"returns": returns,
+		"return_label": get_window_label(return_info["windows"]) if can_return else "",
+		"delivered_label": get_parcel_headline("delivered", sig["delivered_at"])
+		if sig["delivered_at"]
+		else "",
 		"order": order,
 		"short_id": short_order_id(order_name),
 		"is_owner": is_owner,
 		"is_limited": is_limited,
 		# //// Neoffice — the shopper's order or their customer's: the account's menu and the order's papers
-		"is_mine": is_owner or order["access"] == CUSTOMER_ACCESS,
+		"is_mine": is_mine,
 		"documents": get_order_documents(so_doc, is_payable(so_doc, payment_state["key"], paid_amount))
-		if is_owner or order["access"] == CUSTOMER_ACCESS
+		if is_mine
 		else None,
 		"is_store_pickup": is_store_pickup,
 		"pickup_store": pickup_store,
@@ -1204,6 +1244,15 @@ def build_order_detail_view(order_id: str, order_key: str | None = None) -> dict
 		"support": _get_support_contact(order_name),
 		"cancelled_on_label": cancelled_on_label,
 	}
+
+
+# //// Neoffice — "Paid by TWINT on 16 December": the day of the last receipt.
+def get_paid_day(allocated) -> str:
+	dates = [getdate(row["entry"].posting_date) for row in (allocated.payments if allocated else [])]
+	if not dates:
+		return ""
+	day, formatter = max(dates), Formatter.current()
+	return formatter.day(day, long=True) if day.year == getdate().year else formatter.date(day, "long")
 
 
 def _build_hero_copy(

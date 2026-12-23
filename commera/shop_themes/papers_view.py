@@ -9,7 +9,7 @@ from frappe.utils import cint, cstr, flt, getdate
 from pypika import Order
 
 from commera import account_papers
-from commera.account_papers import DELIVERY, INVOICE, MAX_SCAN, get_pdf_url
+from commera.account_papers import DELIVERY, INVOICE, MAX_SCAN, ORDER_FIELDS, get_pdf_url
 from commera.localization import url
 from commera.localization.formatter import Formatter
 from commera.orders.packages import (
@@ -32,6 +32,24 @@ CENT = 0.005
 def get_page(total: int, page: int, page_size: int) -> tuple[int, int]:
 	page_count = max((total + page_size - 1) // page_size, 1)
 	return min(max(cint(page), 1), page_count), page_count
+
+
+def get_order_papers(order: str) -> list[dict]:
+	"""The PDFs of one order for this account: its invoices, then its delivery notes. Two of a kind say their number."""
+	papers = []
+	for doctype, label in ((INVOICE, _("Invoice")), (DELIVERY, _("Delivery note", context="Shop order"))):
+		rows = frappe.get_all(
+			f"{doctype} Item",
+			{ORDER_FIELDS[doctype]: order, "parenttype": doctype, "docstatus": 1, "qty": [">", 0]},
+			pluck="parent",
+			order_by="creation asc",
+		)
+		names = [name for name in dict.fromkeys(rows) if account_papers.may_read_paper(doctype, name)]
+		papers += [
+			{"label": f"{label} {name}" if len(names) > 1 else label, "url": get_pdf_url(doctype, name)}
+			for name in names
+		]
+	return papers
 
 
 def get_order_url(order: str) -> str:

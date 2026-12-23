@@ -62,9 +62,12 @@ class TestAccountOneShell(TestCase):
 		self.assertIsNotNone(row, "the actions have their row")
 		self.assertIn("flex-nowrap", row.group(0))
 		# the row ends at the first closing tag that sits at its own indentation
-		actions = detail[row.end() :].split("\n\t\t\t</div>\n")[0]
+		actions = detail[row.end() :].split("\n\t\t</div>\n")[
+			0
+		]  # //// Neoffice — one tab less than upstream's
 		controls = re.findall(r'<(?:button|a) [^>]*class="[^"]*button-(?:primary|secondary)[^"]*"', actions)
-		self.assertGreaterEqual(len(controls), 4, "pay, print, invoice, cancel: every one is counted")
+		# //// Neoffice — the PDFs left the row for the card under the total.
+		self.assertGreaterEqual(len(controls), 3, "cancel, buy again, pay: every one is counted")
 		for control in controls:
 			self.assertIn("whitespace-nowrap", control)
 			self.assertIn("shrink-0", control)

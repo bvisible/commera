@@ -8,6 +8,7 @@ from frappe.utils import cstr, flt
 from commera.compat import make_delivery_return  # //// Neoffice — see make_return_note
 from commera.core import latest_committed_reads, system_user_session
 from commera.order_access import is_shoppers_order
+from commera.orders import return_requests  # //// Neoffice — what a buyer asked to send back holds its units
 from commera.orders.delivery_dates import read_delivery_dates
 from commera.orders.return_window import (
 	get_last_return_date,
@@ -20,10 +21,37 @@ from commera.utils import validate_document_access
 
 def return_items(sales_order_id: str, items: list | str) -> dict:
 	order = validate_document_access("Sales Order", sales_order_id)
+	# //// Neoffice — upstream wrote a draft return note as soon as a buyer asked: the buyer asks, the store answers.
+	if is_shoppers_order(order) and not frappe.has_permission("Delivery Note", ptype="create"):
+		return_requests.create_requests(sales_order_id, items)
+		return {"success": True}
+	# //// Neoffice — the staff's own path keeps upstream's draft note.
 	# Accounts User holds read on every Sales Order but no create on Delivery Note, which this inserts.
-	if not is_shoppers_order(order):
-		frappe.has_permission("Delivery Note", ptype="create", throw=True)
+	frappe.has_permission("Delivery Note", ptype="create", throw=True)
 
+	# //// Neoffice — `allocate_return` is upstream's own check, shared with a buyer's request (return_requests.py)
+	allocations = allocate_return(sales_order_id, items)
+	with system_user_session():
+		# //// Neoffice — Frappe 15 has no `frappe.get_docs`: the notes are locked by their rows, then ERPNext maps each.
+		originals = frappe.db.get_values(
+			"Delivery Note",
+			{"name": ["in", list(allocations)], "docstatus": 1, "is_return": 0},
+			"name",
+			order_by="name asc",
+			pluck=True,
+			for_update=True,
+		)
+		if len(originals) != len(allocations):
+			frappe.throw(_("This item cannot be returned online. Contact the store."))
+		for original in originals:
+			# //// Neoffice — see make_return_note
+			make_return_note(original, allocations[original]).insert(ignore_permissions=True)
+	return {"success": True}
+
+
+def allocate_return(sales_order_id: str, items: list | str) -> dict:
+	"""//// Neoffice — which lines of which parcel the units come from: {delivery note: {line: the item asked, its qty}}.
+	The order's row stays locked, so two requests at once cannot take the same units."""
 	items = frappe.parse_json(items)
 	if not isinstance(items, list) or not all(
 		isinstance(item, dict) and isinstance(item.get("item_code"), str) for item in items
@@ -43,6 +71,9 @@ def return_items(sales_order_id: str, items: list | str) -> dict:
 		code = item.get("item_code")
 		lines = available.get(code)
 		if not lines:
+			# //// Neoffice — asked for already, and not back yet: "already been returned" would be untrue
+			if any(row.item_code == code and row.get("return_request") for row in rows):
+				frappe.throw(_("A return of this item is already under way."))
 			if any(row.item_code == code and row.qty < 0 for row in rows):
 				frappe.throw(_("Some of these items have already been returned."))
 			deadlines = [
@@ -60,23 +91,7 @@ def return_items(sales_order_id: str, items: list | str) -> dict:
 			remaining -= take
 			if remaining <= 0:
 				break
-
-	with system_user_session():
-		# //// Neoffice — Frappe 15 has no `frappe.get_docs`: the notes are locked by their rows, then ERPNext maps each.
-		originals = frappe.db.get_values(
-			"Delivery Note",
-			{"name": ["in", list(allocations)], "docstatus": 1, "is_return": 0},
-			"name",
-			order_by="name asc",
-			pluck=True,
-			for_update=True,
-		)
-		if len(originals) != len(allocations):
-			frappe.throw(_("This item cannot be returned online. Contact the store."))
-		for original in originals:
-			# //// Neoffice — see make_return_note
-			make_return_note(original, allocations[original]).insert(ignore_permissions=True)
-	return {"success": True}
+	return allocations  # //// Neoffice — upstream goes on to write the notes here: see return_items
 
 
 def return_rows(order_name, *, return_period: int | None = None, for_update=False):
@@ -99,7 +114,8 @@ def return_rows(order_name, *, return_period: int | None = None, for_update=Fals
 	delivery_dates = read_delivery_dates(order_name, list(outbound), for_update=for_update)
 	for row in rows:
 		row.last_return_date = get_last_return_date(delivery_dates.get(cstr(row.parent)), return_period)
-	return rows
+	# //// Neoffice — the units a buyer asked to send back wait like those of a draft return note
+	return [*rows, *return_requests.read_pending_rows(order_name)]
 
 
 def remaining_lines(rows, *, include_closed=False):

@@ -132,3 +132,6 @@ commera.patches.show_the_buttons_of_the_cards
 
 # //// Neoffice — the row of the email that answers a question about a product
 commera.patches.seed_customer_emails #question-answered-email
+
+# //// Neoffice — the rows of the two emails that answer a return request
+commera.patches.seed_customer_emails #return-request-emails

@@ -270,14 +270,16 @@ test('adding to cart fires fbq, gtag, and lsAnalytics events', async () => {
 	]);
 });
 
-test('requesting a return includes per-item comments trimmed', async () => {
+//// Neoffice — one word and the photos for the request, in place of upstream's comment per item; the page is read again.
+test('a return is asked with its reason, one word and its photos', async () => {
 	const { context, components } = load_starter();
 	const submitted = [];
+	let reloads = 0; //// Neoffice
+	context.location = { reload: () => (reloads += 1) };
 	context.commera = {
 		orders: {
-			request_return: async (name, items) => {
-				submitted.push({ name, items });
-				return { pending_items: ['SKU-1'], returned_items: [] };
+			request_return: async (name, items, more) => { //// Neoffice — the word and the photos
+				submitted.push({ name, items, more });
 			},
 		},
 	};
@@ -285,13 +287,22 @@ test('requesting a return includes per-item comments trimmed', async () => {
 		name: 'SO-001',
 		currency: 'INR',
 		returnable_items: [{ item_code: 'SKU-1', max_qty: 2, rate: 500 }],
+		reasons: [{ name: 'Too small', label: 'Too small' }], //// Neoffice — a reason for each item
 	});
 	detail.$nextTick = (fn) => fn();
 	detail.init();
-	detail.selected = ['SKU-1'];
-	detail.reasons['SKU-1'] = 'Too small';
-	detail.comments['SKU-1'] = '  Sleeves were tight  ';
+	//// Neoffice — one item only: it is ticked already
+	assert.deepEqual(structuredClone(detail.selected), ['SKU-1']);
 
+	//// Neoffice — nothing leaves before each item has its reason
+	await detail.request_return();
+	assert.equal(detail.missing_reasons, true);
+	assert.equal(submitted.length, 0);
+
+	detail.reasons['SKU-1'] = 'Too small';
+	//// Neoffice
+	detail.word = '  Sleeves were tight  ';
+	detail.photos = ['data:image/jpeg;base64,AA=='];
 	await detail.request_return();
 
 	assert.deepEqual(structuredClone(submitted), [
@@ -302,11 +313,48 @@ test('requesting a return includes per-item comments trimmed', async () => {
 					item_code: 'SKU-1',
 					qty: 2,
 					reason: 'Too small',
-					comment: 'Sleeves were tight',
 				},
 			],
+			//// Neoffice
+			more: {
+				word: 'Sleeves were tight',
+				photos: ['data:image/jpeg;base64,AA=='],
+			},
 		},
 	]);
+	assert.equal(reloads, 1);
+});
+
+//// Neoffice — « Buy again »
+test('buying an order again fills the cart, opens it and says what is no longer sold', async () => {
+	const { context, components } = load_starter();
+	const lines = [{ item_code: 'SKU-1', qty: 2 }];
+	const added = [];
+	const events = [];
+	context.CustomEvent = class {
+		constructor(type, options) {
+			Object.assign(this, { type, ...options });
+		}
+	};
+	context.dispatchEvent = (event) => events.push(event);
+	context.commera = { cart: { add_lines: async (sent) => added.push(sent) } };
+	const detail = components.order_detail({
+		name: 'SO-001',
+		buy_again: { lines, left_out: ['Old lamp'] },
+	});
+
+	await detail.buy_again();
+
+	assert.deepEqual(structuredClone(added), [lines]);
+	assert.equal(events[0].type, 'open-cart');
+	assert.equal(detail.left_out, 'Old lamp');
+
+	context.commera.cart.add_lines = async () => {
+		throw new Error('Not for sale');
+	};
+	await detail.buy_again();
+	assert.equal(detail.error, 'Not for sale');
+	assert.equal(events.length, 1);
 });
 
 test('the option picker falls through to an available variant and names it in the URL', () => {

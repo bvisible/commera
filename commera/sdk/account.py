@@ -29,9 +29,10 @@ from commera.order_access import (
 	get_shopper_order_condition,
 	is_read_by_buyer,  # //// Neoffice — see get_order
 )
+from commera.orders import return_requests  # //// Neoffice
 from commera.orders.refunds import cancel_shopper_order
 from commera.orders.return_window import get_next_return_by
-from commera.orders.returns import get_returned_items_map, read_return_windows, return_items
+from commera.orders.returns import get_returned_items_map, read_return_windows
 from commera.plugin_events import get_plugin_fieldnames, validate_plugin_fieldnames
 from commera.sdk.orders import read_order_results
 from commera.sdk.types import (
@@ -49,6 +50,7 @@ from commera.utils import validate_document_access
 
 __all__ = [
 	"cancel_order",
+	"cancel_return_request",  # //// Neoffice
 	"delete_address",
 	"get_invoice_url",
 	"get_order",
@@ -233,18 +235,16 @@ def cancel_order(name: str) -> ShopperOrderDetail:
 	return get_order(name)
 
 
+# //// Neoffice — the reasons and the switch are read by return_requests.py
 def get_return_options(name: str) -> ReturnOptions:
 	name = get_own_order(name)
-	settings = frappe.get_cached_doc("Commera Settings")
 	returned = get_returned_items_map(name)
 	windows = read_return_windows(name)
 	return_by = get_next_return_by(windows)
 	return {
-		"can_return": bool(return_by),
+		"can_return": bool(return_by) and return_requests.takes_requests(),  # //// Neoffice
 		"return_by": return_by,
-		"reasons": [
-			{"name": reason.name, "label": reason.display_name} for reason in settings.reason_for_return
-		],
+		"reasons": return_requests.get_reasons(),  # //// Neoffice — in the shopper's language
 		"returned_items": returned["returned_items"],
 		"eligible": returned["eligible"],
 		"windows": windows,
@@ -252,8 +252,18 @@ def get_return_options(name: str) -> ReturnOptions:
 	}
 
 
-def request_return(name: str, items: list[dict]) -> ReturnOptions:
-	return_items(get_own_order(name), items)
+# //// Neoffice — upstream wrote a draft return note: the shopper asks, with a word and photos, and the store answers.
+def request_return(
+	name: str, items: list[dict], word: str | None = None, photos: list[str] | None = None
+) -> ReturnOptions:
+	return_requests.create_requests(get_own_order(name), items, word, photos)
+	return get_return_options(name)
+
+
+# //// Neoffice — added
+def cancel_return_request(name: str, request: str) -> ReturnOptions:
+	name = get_own_order(name)
+	return_requests.cancel_request(cstr(request), name)
 	return get_return_options(name)
 
 

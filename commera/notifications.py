@@ -44,6 +44,9 @@ EMAIL_SUBJECTS = {
 	"order_delivered": _lt("Your order {order_number} was delivered"),
 	"order_refunded": _lt("Your refund for order {order_number} is on its way"),
 	"order_returned": _lt("We received your return for order {order_number}"),
+	# //// Neoffice — the store's answer to a return request (orders/return_requests.py).
+	"return_accepted": _lt("Your return for order {order_number} is accepted"),
+	"return_refused": _lt("Your return request for order {order_number}"),
 	"payment_failed": _lt("Your payment to {store_name} didn't go through"),
 	"quote_ready": _lt("Your quote {quote_id} is ready"),
 	"abandoned_checkout": _lt("You left items in your cart at {store_name}"),
@@ -94,6 +97,15 @@ EMAIL_LABELS = {
 	"order_returned": {
 		"label": _lt("Return received"),
 		"description": _lt("Sent when returned items reach your store."),
+	},
+	# //// Neoffice — labels of the two answers to a return request.
+	"return_accepted": {
+		"label": _lt("Return accepted"),
+		"description": _lt("Sent when you accept a customer's return request."),
+	},
+	"return_refused": {
+		"label": _lt("Return refused"),
+		"description": _lt("Sent when you refuse a customer's return request."),
 	},
 	"payment_failed": {
 		"label": _lt("Payment failed"),
@@ -462,7 +474,23 @@ def add_returned_context(context: dict, sales_order, event_data: dict):
 	}
 
 
+# //// Neoffice — what the buyer asked to send back, and the words the store answered.
+def add_answered_return_context(context: dict, sales_order, event_data: dict):
+	asked = frappe.get_doc("Commera Return Request", event_data["return_request"])
+	context["asked"] = {
+		"name": asked.name,
+		"answer": asked.answer,
+		"items": get_parcel_items(
+			sales_order,
+			context["order"]["line_items"],
+			[{"item_code": line.item_code, "qty": line.qty} for line in asked.items],
+		),
+	}
+
+
 EMAIL_CONTEXT = {
+	"return_accepted": add_answered_return_context,  # //// Neoffice
+	"return_refused": add_answered_return_context,  # //// Neoffice
 	"order_shipped": add_shipped_context,
 	"order_delivered": add_delivered_context,
 	"order_refunded": add_refunded_context,

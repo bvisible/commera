@@ -30,6 +30,26 @@ const post_calls = [
 		() => orders.request_return('SO-0001', items),
 		{ name: 'SO-0001', items },
 	],
+	//// Neoffice — the word and the photos of a return, and the shopper who changes their mind.
+	[
+		'orders.request_return',
+		() =>
+			orders.request_return('SO-0001', items, {
+				word: 'It leaks',
+				photos: ['data:image/jpeg;base64,AA=='],
+			}),
+		{
+			name: 'SO-0001',
+			items,
+			word: 'It leaks',
+			photos: ['data:image/jpeg;base64,AA=='],
+		},
+	],
+	[
+		'orders.cancel_return_request',
+		() => orders.cancel_return_request('SO-0001', 'RET-2026-00001'),
+		{ name: 'SO-0001', request: 'RET-2026-00001' },
+	],
 	[
 		'orders.send_order_link',
 		() =>

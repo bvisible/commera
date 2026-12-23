@@ -129,5 +129,5 @@ class TestOrderExport(IntegrationTestCase):
 		source = (STARTER_THEME / "pages/account/orders/detail.html").read_text()
 
 		self.assertIn("{% if order_export_url %}", source)
-		self.assertIn("(1 if order_export_url else 0)", source)
+		self.assertIn("{% if documents.print_url or order_export_url %}", source)
 		self.assertEqual(order_export.DOWNLOAD_METHOD, "commera.api.storefront.orders.download_order_xlsx")

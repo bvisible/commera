@@ -871,6 +871,8 @@ doc_events = {
 		"on_update": "commera.doc_events.translation.on_update",
 		"on_trash": "commera.doc_events.translation.on_trash",
 	},
+	# //// Neoffice — the record of the desk's returns window (the theme's): it names the credit note of the return
+	"Customer Return": {"on_change": "commera.orders.return_requests.follow_customer_return"},
 	"Delivery Note": {
 		"before_insert": "commera.naming.set_return_series",
 		# //// Neoffice — goods whose money went back in full do not leave.
@@ -885,7 +887,10 @@ doc_events = {
 			"commera.orders.status.update_so_status_from_related_doc",
 			"commera.doc_events.delivery_note.on_submit",
 		],
-		"on_cancel": "commera.orders.status.update_so_status_from_related_doc",
+		"on_cancel": [
+			"commera.orders.status.update_so_status_from_related_doc",
+			"commera.doc_events.delivery_note.on_cancel",  # //// Neoffice — the buyer's return request
+		],
 		"on_trash": "commera.orders.status.update_so_status_from_related_doc",
 	},
 	"Shipment": {
@@ -1012,6 +1017,7 @@ ignore_links_on_delete = [
 	"Commera Event",
 	"Commera Event Delivery",
 	"Commera Webhook Log",
+	"Commera Return Request",  # //// Neoffice — it says what a buyer asked; it must never hold an order back
 	# //// Neoffice — a use leaves with its order (discounts/usage.py); it must never hold a record.
 	"Commera Discount Use",
 	# Lets a record go even when its app does not hook delete_translations on on_trash.

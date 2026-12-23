@@ -23,11 +23,25 @@ def get_return_options(name: str) -> ReturnOptions:
 
 @frappe.whitelist(methods=["POST"])
 @rate_limit(limit=30, seconds=60 * 60, user_based=True)
-def request_return(name: str, items: list | str) -> ReturnOptions:
+def request_return(
+	name: str,
+	items: list | str,
+	word: str | None = None,  # //// Neoffice
+	photos: list | str | None = None,  # //// Neoffice — data URLs of pictures
+) -> ReturnOptions:  # permission-check: ok get_own_order: only the order's own account passes
 	items = frappe.parse_json(items)
 	if not isinstance(items, list) or not all(isinstance(item, dict) for item in items):
 		frappe.throw(_("Items to return must be a list of objects."))
-	return account.request_return(cstr(name), items)
+	return account.request_return(cstr(name), items, word, frappe.parse_json(photos))
+
+
+# //// Neoffice — the shopper changes their mind before the goods are back.
+@frappe.whitelist(methods=["POST"])
+@rate_limit(limit=30, seconds=60 * 60, user_based=True)
+def cancel_return_request(
+	name: str, request: str
+) -> ReturnOptions:  # permission-check: ok get_own_order: only the order's own account passes
+	return account.cancel_return_request(cstr(name), cstr(request))
 
 
 @frappe.whitelist(methods=["GET"])

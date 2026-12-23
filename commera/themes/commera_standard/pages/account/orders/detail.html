@@ -6,16 +6,19 @@
 {# //// Neoffice — the points the order earned. #}
 {% from "components/macros/loyalty.html" import order_points %}
 {% from "components/macros/gift_card.html" import bought_cards, cards_due, left_on_card %}
+{# //// Neoffice — the four steps of a parcel, the drawer of a return and the card of each request. #}
+{% from "components/macros/parcel.html" import parcel_steps %}
+{% from "components/macros/order_return.html" import return_drawer, return_card with context %}
 {% set v = order_view %}
 {% set order = v.order %}
 {% set is_owner = v.is_owner %}
 {% set address = order.shipping_address %}
 {% set order_key = frappe.form_dict.key or None %}
-{# //// Neoffice — the spreadsheet link counts among the order's actions (order_export.py). #}
-{% set action_count = (1 if v.invoice_url else 0) + (1 if order_export_url else 0) + (1 if v.order_to_pay_url else 0) + (1 if v.can_return else 0) + (1 if v.can_cancel else 0) %}
 {# //// Neoffice — the PDF and the payment of the old order page (order_documents.py) #}
 {% set documents = v.documents or {} %}
-{% set action_count = action_count + (1 if documents.print_url else 0) + (1 if documents.pay_url else 0) %}
+{# //// Neoffice — « Buy again » (buy_again.py), and the PDFs of the order (papers_view.py) #}
+{% set can_buy_again = v.buy_again and v.buy_again.lines %}
+{% set papers = v.papers or [] %}
 {% set detail_config = {
 	"name": order.name,
 	"key": order_key,
@@ -29,13 +32,16 @@
 	"pending_items": v.return_info.pending_items,
 	"returned_items": v.return_info.returned_items,
 } %}
+{# //// Neoffice — the lines « Buy again » puts back in the cart #}
+{% if can_buy_again %}{% set detail_config = dict(detail_config, buy_again=v.buy_again) %}{% endif %}
 
 {% macro summary_row(label, amount, class="", sign="") %}
 <div class="{{ class }} flex justify-between gap-3"><dt class="min-w-0 [overflow-wrap:anywhere]"><bdi>{{ label | e }}</bdi></dt><dd class="shrink-0 whitespace-nowrap"><bdi>{{ commera.format.signed_money_html(-amount, order.currency) if sign else commera.format.money_html(amount, order.currency) }}</bdi></dd></div>
 {%- endmacro %}
 
 {% macro item_row(line, muted=False, suppress_returned_badge=False) %}
-<li class="flex items-start gap-4 px-5 py-4 sm:items-center sm:px-6 {{ 'opacity-75' if muted else '' }}">
+{# //// Neoffice — no side padding of its own: the parcel's card carries it, and a phone has none #}
+<li class="flex items-start gap-4 py-4 sm:items-center {{ 'opacity-75' if muted else '' }}">
 	{# //// Neoffice — a gift card shows itself, at the amount chosen (commera_loyalty/card_page.py). #}
 	{% if line.gift_card %}<div class="w-16 shrink-0">{{ line.gift_card.drawing | safe }}</div>{% else %}{{ image(line.image, alt=line.title, width=160, class="aspect-square size-16 shrink-0 rounded-xl object-cover dark:brightness-[0.93]") }}{% endif %}
 	<div class="min-w-0 flex-1">
@@ -44,16 +50,21 @@
 				<p class="text-md font-medium text-ink-gray-9 [overflow-wrap:anywhere]"><bdi>{{ line.title | replace(" — ", "\u00a0— ") }}</bdi></p>
 				<div class="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 text-sm text-ink-gray-6">
 					{# //// Neoffice — a gift card has no size (commera_loyalty/card_page.py). #}
-					{% if line.size and not line.gift_card %}<span>{{ _("Size") }} <bdi>{{ line.size }}</bdi></span><span aria-hidden="true">·</span>{% endif %}
+					{# //// Neoffice — "Sage · 1 piece": a size is not always a size, a colour says itself #}
+					{% if line.size and not line.gift_card %}<bdi>{{ line.size }}</bdi><span aria-hidden="true">·</span>{% endif %}
 					{% if line.qty == 1 %}
-					<span class="tabular">{{ _("Qty 1") }}</span>
+					<span class="tabular">{{ _("1 piece") }}</span>
 					{% else %}
-					<span class="tabular">{{ _("Qty {0}").format(line.qty) }} · <bdi class="whitespace-nowrap">{{ commera.format.money_html(line.rate, order.currency) }} {{ _("each") }}</bdi></span>
+					{# //// Neoffice — the price of one piece stays on one line #}
+					<span class="tabular">{{ _("{0} pieces").format(line.qty) }} · <bdi class="whitespace-nowrap">{{ commera.format.money_html(line.rate, order.currency) }} {{ _("each") }}</bdi></span>
 					{% endif %}
 					{% if line.is_returned and not suppress_returned_badge %}
 					{{ order_status({"key": "returned", "label": _("Returned")}) }}
 					{% endif %}
-					<span x-cloak x-show='pending_items.includes({{ line.item_code | tojson }})' class="inline-flex h-6 items-center gap-1.5 rounded-full bg-surface-amber-2 px-2.5 text-xs font-medium text-ink-amber-9"><span class="size-1.5 rounded-full bg-current" aria-hidden="true"></span>{{ _("Return requested") }}</span>
+					{# //// Neoffice — the item waits for the shop's answer #}
+					{% if line.is_return_pending %}
+					<span class="inline-flex h-6 items-center gap-1.5 rounded-full bg-surface-amber-2 px-2.5 text-xs font-medium text-ink-amber-9"><span class="size-1.5 rounded-full bg-current" aria-hidden="true"></span>{{ _("Return requested") }}</span>
+					{% endif %}
 				</div>
 				{# //// Neoffice — where the line comes from and when it is expected. #}
 				{% if line.source_note %}<p class="mt-1 text-sm text-ink-gray-6 [overflow-wrap:anywhere]"><bdi>{{ line.source_note }}</bdi></p>{% endif %}
@@ -64,112 +75,60 @@
 </li>
 {%- endmacro %}
 
+{# //// Neoffice — what the carrier collects, beside the headline that says where the order is. #}
+{% macro pay_on_delivery() %}
+<div class="inline-flex shrink-0 items-center gap-2 self-start rounded-xl border border-outline-amber-3 bg-surface-amber-1 px-3.5 py-2 sm:self-center">
+	<span class="text-xs font-medium text-ink-amber-9">{{ _("Pay on delivery") }}</span>
+	<span class="tabular text-sm font-semibold text-ink-gray-9"><bdi>{{ commera.format.money_html(v.payment_summary.cod_due_amount, order.currency) }}</bdi></span>
+</div>
+{%- endmacro %}
+
 {# //// Neoffice — the buttons of the gift cards the order bought. #}
 {% block components %}{% if order.gift_cards %}<script defer src="{{ shop_theme_asset_url('scripts/gift_card.js') }}"></script>{% endif %}{% endblock %}
 
 {% block body %}
 {% call account_shell("orders", "", show_nav=v.is_mine) %}{# //// Neoffice — their customer's order too #}
 {# //// Neoffice — an order seen without the menu (a guest with the order key) is centred and capped as upstream does; the account's own view takes the shell's width (no max-w-5xl) #}
-<div x-data='order_detail({{ detail_config | tojson }})' class="{{ '' if v.is_mine else 'mx-auto w-full max-w-5xl' }} flex flex-col gap-6">
+{# //// Neoffice — the page is laid out anew (boards of 23.12.2026): one action at the top, each parcel tells where it is, the PDFs under the total, a return asked in a drawer and followed step by step. On a phone the parts come in one column (order-*), the action at the foot. #}
+<div x-data='order_detail({{ detail_config | tojson }})' class="{{ '' if v.is_mine else 'mx-auto w-full max-w-5xl' }} flex flex-col gap-6 {{ 'max-md:pb-24' if can_buy_again else '' }}">
 	{# Polite screen-reader live region for copy & return feedback #}
 	<p id="order-detail-live-region" class="sr-only" role="status" aria-live="polite" x-text="live_announcement"></p>
 
-	{# Top navigation + integrated order header #}
-	<header class="flex flex-col gap-4 border-b border-outline-gray-2 pb-6">
-		{% if v.is_mine %}{# //// Neoffice #}
-		<a href="{{ url('/account/orders') | e }}" class="-ms-1.5 inline-flex min-h-10 items-center gap-1 self-start rounded-lg px-1.5 text-sm font-medium text-ink-gray-6 hover:bg-surface-gray-2 hover:text-ink-gray-9">
-			{{ icon("left", "size-4 rtl:rotate-180") }}
-			<span>{{ _("Back to orders") }}</span>
-		</a>
-		{% endif %}
-
-		{# //// Neoffice — the title, then the actions on a row of their own: beside the title they had no room in the
-		     site's width and « Cancel order » fell onto a second line (17.12). One row, nothing wraps, nothing shrinks. #}
-		<div class="flex flex-col gap-4">
-			<div class="min-w-0">
-				<div class="flex flex-wrap items-center gap-3">
-					<h1 class="page-title">{{ _("Order", context="Shop order") }} <!-- //// Neoffice — not a sorting order --><bdi class="tabular whitespace-nowrap">{{ v.short_id }}</bdi></h1>
-					{{ order_status(v.badge) }}
-				</div>
-				<p class="mt-2 text-sm text-ink-gray-6">{{ _("Placed on {0}").format("<bdi>" ~ commera.format.date(order.placed_on) ~ "</bdi>") }}</p>
-			</div>
-
-			{% if v.is_mine and action_count > 0 %}{# //// Neoffice — their customer's order too; the rest is the owner's alone #}
-			<div class="{{ 'grid grid-cols-2 gap-2 sm:flex sm:w-auto' if action_count >= 2 else 'flex gap-2' }} flex-nowrap items-center overflow-x-auto" data-order-actions>
-				{# //// Neoffice — pay and print, as the old order page (order_documents.py) #}
-				{% if documents.pay_url %}
-				<form method="post" action="{{ documents.pay_url | e }}" class="contents">
-					<input type="hidden" name="csrf_token" value="{{ pay_csrf_token | e }}">
-					{% for name, value in documents.pay_fields.items() %}
-					<input type="hidden" name="{{ name }}" value="{{ value | e }}">
-					{% endfor %}
-					{# //// Neoffice — shrink-0 whitespace-nowrap: the actions of an order stay on one row, each button keeping its width (the one account shell) #}
-					<button type="submit" class="button-primary button-small shrink-0 whitespace-nowrap min-h-11 px-3 sm:min-h-10 sm:px-4">
-						<span>{{ _("Pay") }} <bdi>{{ commera.format.money_html(documents.pay_amount, order.currency) }}</bdi></span>
-					</button>
-				</form>
-				{% endif %}
-				{% if documents.print_url %}
-				{# //// Neoffice — shrink-0 whitespace-nowrap: same row, same rule #}
-				<a href="{{ documents.print_url | e }}" target="_blank" rel="noopener" class="button-secondary button-small shrink-0 whitespace-nowrap min-h-11 px-3 sm:min-h-10 sm:px-4">
-					{{ icon("download", "size-4 shrink-0 text-ink-gray-6") }}
-					<span>{{ _("Print") }}</span>
-				</a>
-				{% endif %}
-				{% if v.invoice_url %}
-				{# //// Neoffice — shrink-0 whitespace-nowrap: same row, same rule #}
-				<a href="{{ v.invoice_url | e }}" target="_blank" rel="noopener" class="button-secondary button-small shrink-0 whitespace-nowrap min-h-11 px-3 sm:min-h-10 sm:px-4">
-					{{ icon("download", "size-4 shrink-0 text-ink-gray-6") }}
-					<span>{{ _("Invoice") }}</span>
-				</a>
-				{% endif %}
-				{# //// Neoffice — a transfer order is paid from the order itself: it carries the QR bill. #}
-				{% if v.order_to_pay_url %}
-				<a href="{{ v.order_to_pay_url | e }}" target="_blank" rel="noopener" class="button-secondary button-small shrink-0 whitespace-nowrap min-h-11 px-3 sm:min-h-10 sm:px-4">
-					{{ icon("download", "size-4 shrink-0 text-ink-gray-6") }}
-					<span>{{ _("Order with payment slip") }}</span>
-				</a>
-				{% endif %}
-				{# //// Neoffice — "Spreadsheet": the order as an .xlsx for the owner. #}
-				{% if order_export_url %}
-				<a href="{{ order_export_url | e }}" class="button-secondary button-small shrink-0 whitespace-nowrap min-h-11 px-3 sm:min-h-10 sm:px-4">
-					{{ icon("download", "size-4 shrink-0 text-ink-gray-6") }}
-					<span>{{ _("Spreadsheet") }}</span>
-				</a>
-				{% endif %}
-				{% if v.can_return %}
-				{# //// Neoffice — shrink-0 whitespace-nowrap: same row, same rule #}
-				<button type="button" x-ref="returnTrigger" x-show="returnable_items.length" @click="toggle_return()" :aria-expanded="show_return" aria-controls="return-items-panel" :class="show_return && '!border-outline-gray-9 !bg-surface-gray-3 !text-ink-gray-9'" class="button-secondary button-small shrink-0 whitespace-nowrap min-h-11 px-3 sm:min-h-10 sm:px-4">
-					<span :class="show_return ? 'text-ink-gray-9' : 'text-ink-gray-6'">{{ icon("rotate_ccw", "size-4 shrink-0") }}</span>
-					<span>{{ _("Return items") }}</span>
+	<header class="flex flex-col gap-4 md:flex-row md:items-start md:justify-between">
+		<div class="min-w-0">
+			<h1 class="page-title [overflow-wrap:anywhere]"><span class="max-md:sr-only">{{ _("Order", context="Shop order") }} </span><bdi class="tabular">{{ order.name }}</bdi></h1>
+			<p class="mt-1.5 text-md text-ink-gray-6">{{ _("Placed on {0}").format("<bdi>" ~ commera.format.date(order.placed_on, "long") ~ "</bdi>") }}</p>
+		</div>
+		{% if v.is_mine and (documents.pay_url or v.can_cancel or can_buy_again) %}
+		<div class="flex flex-nowrap items-center gap-2 max-md:overflow-x-auto {{ '' if (documents.pay_url or v.can_cancel) else 'max-md:hidden' }}" data-order-actions>
+			{% if v.can_cancel %}
+			<button type="button" x-ref="cancelTrigger" @click="toggle_cancel()" :aria-expanded="confirm_cancel" aria-controls="cancel-order-panel" class="button-secondary shrink-0 whitespace-nowrap">{{ _("Cancel order") }}</button>
+			{% endif %}
+			{% if can_buy_again %}
+			<button type="button" @click="buy_again()" :disabled="busy" :aria-busy="busy === 'buy_again'" class="{{ 'button-secondary' if documents.pay_url else 'button-primary' }} relative shrink-0 whitespace-nowrap max-md:hidden">{{ _("Buy again") }}{{ spinner("busy === 'buy_again'", "size-5") }}</button>
+			{% endif %}
+			{# //// Neoffice — pay, as the old order page (order_documents.py) #}
+			{% if documents.pay_url %}
+			<form method="post" action="{{ documents.pay_url | e }}" class="contents">
+				<input type="hidden" name="csrf_token" value="{{ pay_csrf_token | e }}">
+				{% for name, value in documents.pay_fields.items() %}
+				<input type="hidden" name="{{ name }}" value="{{ value | e }}">
+				{% endfor %}
+				<button type="submit" class="button-primary shrink-0 whitespace-nowrap">
+					<span>{{ _("Pay") }} <bdi>{{ commera.format.money_html(documents.pay_amount, order.currency) }}</bdi></span>
 				</button>
-				{% endif %}
-				{% if v.can_cancel %}
-				{# //// Neoffice — shrink-0 whitespace-nowrap: same row, same rule #}
-				<button type="button" x-ref="cancelTrigger" @click="toggle_cancel()" :aria-expanded="confirm_cancel" aria-controls="cancel-order-panel" :class="confirm_cancel && '!border-outline-red-7 !bg-surface-red-2 !text-ink-red-8'" class="button-secondary button-small shrink-0 whitespace-nowrap min-h-11 px-3 text-ink-red-8 hover:border-outline-red-5 sm:min-h-10 sm:px-4">
-					{{ _("Cancel order") }}
-				</button>
-				{% endif %}
-			</div>
+			{# //// Neoffice — the actions of the order sit in one row #}
+			</form>
 			{% endif %}
 		</div>
-
-		{# Compact mobile total & payment glance bar #}
-		<div class="flex items-center justify-between gap-3 rounded-xl bg-surface-gray-1 px-4 py-3 text-sm xl:hidden">
-			<span class="text-ink-gray-6">
-				{% if v.payment_summary.nothing_due %}{{ _("No payment due") }}{# //// Neoffice — a free order was never paid #}
-				{% elif v.payment_summary.state_key == "paid" %}{{ _("Paid") }}
-				{% elif v.payment_summary.state_key == "cod" %}{{ _("Pay on delivery") }}
-				{% elif v.payment_summary.state_key == "refunded" %}{{ _("Refunded") }}
-				{% elif v.payment_summary.state_key == "not_charged" %}{{ _("Not charged") }}
-				{% elif v.payment_summary.state_key == "partially_paid" %}{{ _("Partly paid") }}
-				{% else %}{{ v.payment_summary.label }}{% endif %}
-			</span>
-			<span class="tabular font-semibold {{ 'text-ink-gray-6' if v.payment_summary.is_not_charged else 'text-ink-gray-9' }}"><bdi>{{ commera.format.money_html(v.total_amount, order.currency) }}</bdi></span>
-		</div>
+		{% endif %}
+	{# //// Neoffice — the PDFs, the export and the return left this row: they sit where they are about #}
 	</header>
 
-	<p x-cloak x-show="error" x-text="error" class="rounded-xl border border-outline-red-3 bg-surface-red-1 px-5 py-3 text-base text-ink-red-8 sm:px-6" role="alert"></p>
+	{# //// Neoffice — the drawer of a return says its own errors #}
+	<p x-cloak x-show="error && !show_return" x-text="error" class="rounded-xl border border-outline-red-3 bg-surface-red-1 px-5 py-3 text-base text-ink-red-8 sm:px-6" role="alert"></p>
+	{# //// Neoffice — what « Buy again » could not put back in the cart #}
+	<p x-cloak x-show="left_out" class="rounded-xl bg-surface-gray-2 px-5 py-3 text-base text-ink-gray-8 sm:px-6" role="status">{{ _("Not in your cart, the shop no longer sells it:") }} <bdi x-text="left_out"></bdi></p>
 
 	{% if v.is_limited %}
 	<div class="flex items-start gap-3 rounded-2xl border border-outline-gray-2 bg-surface-gray-1 px-5 py-4 text-sm text-ink-gray-7 sm:px-6">
@@ -178,9 +137,9 @@
 	</div>
 	{% endif %}
 
-	{# Two-column main layout: Fulfilment & Actions (left) + Sticky Summary & Details (right) #}
-	<div class="grid gap-8 xl:grid-cols-[minmax(0,1fr)_21rem] xl:items-start">
-		<div class="flex min-w-0 flex-col gap-6">
+	{# //// Neoffice — the page takes the account's new layout: the parcel first, the summary beside it #}
+	<div class="flex flex-col gap-5 lg:grid lg:grid-cols-[minmax(0,1fr)_18rem] lg:items-start xl:grid-cols-[minmax(0,1fr)_21rem]">
+		<div class="contents lg:flex lg:min-w-0 lg:flex-col lg:gap-5">
 			{# Action-needed Hold Banner #}
 			{% if v.hold_alert %}
 			<section class="rounded-2xl border border-outline-red-3 bg-surface-red-1 px-5 py-5 sm:px-6" aria-label="{{ _('Action needed on this order') }}">
@@ -216,114 +175,25 @@
 			</div>
 			{% endif %}
 
-			{# Upgraded Return Request Panel (Delivered items only, theme-tokenized dark-safe checkboxes!) #}
-			{% if is_owner and v.can_return %}
-			<form id="return-items-panel" x-cloak x-show="show_return" @submit.prevent="request_return()" class="rounded-2xl border border-outline-gray-2 bg-surface-base px-5 py-5 sm:px-6 sm:py-6">
-				<div class="border-b border-outline-gray-2 pb-4">
-					<h2 class="text-2xl font-medium text-ink-gray-9">{{ _("Choose items to return") }}</h2>
-					{% if v.return_info.return_headline %}
-					<p class="mt-1 text-sm text-ink-gray-6">{{ v.return_info.return_headline }} · {{ _("Delivered items only") }}</p>
-					{% endif %}
-				</div>
-
-				<ul class="divide-y divide-outline-gray-2">
-					<template x-for="item in returnable_items" :key="item.item_code">
-						<li class="py-3">
-							<div :class="selected.includes(item.item_code) && 'bg-surface-gray-1'" class="rounded-xl p-2 transition-colors">
-								<div class="flex items-start gap-3.5">
-									<span class="relative mt-5.5 inline-grid size-4.5 shrink-0 place-items-center">
-										<input type="checkbox" :id="'ret-' + item.item_code" :value="item.item_code" x-model="selected" class="peer size-4.5 appearance-none rounded border border-outline-gray-4 bg-surface-base checked:border-outline-gray-9 checked:bg-surface-gray-10 dark:border-outline-gray-5 dark:bg-surface-gray-2 dark:checked:border-outline-gray-9 dark:checked:bg-surface-gray-10">
-										<span class="pointer-events-none absolute text-ink-base opacity-0 peer-checked:opacity-100">{{ icon("check", "size-3") }}</span>
-									</span>
-									<div class="min-w-0 flex-1">
-										<label :for="'ret-' + item.item_code" class="flex cursor-pointer items-center gap-4">
-											<template x-if="item.image">
-												<img :src="item.image" :alt="item.title" class="media aspect-square size-16 shrink-0 rounded-xl object-cover dark:brightness-[0.93]">
-											</template>
-											<div class="min-w-0 flex-1">
-												<span class="block text-md font-medium text-ink-gray-9 [overflow-wrap:anywhere]"><bdi x-text="item.title"></bdi></span>
-												<span class="mt-1 block text-sm text-ink-gray-6">
-													<span x-show="item.size"><bdi x-text="item.size"></bdi> · </span>
-													<span class="tabular" x-text="'{{ _('Qty') }} ' + item.max_qty + ' {{ _('delivered') }}'"></span>
-												</span>
-												<span x-show="item.return_by_label" class="tabular mt-1 block text-sm text-ink-gray-6"><bdi x-text="item.return_by_label"></bdi></span>
-											</div>
-											<span class="tabular shrink-0 whitespace-nowrap text-md font-medium text-ink-gray-9" x-html="format_money(item.rate * (return_qtys[item.item_code] || item.max_qty))"></span>
-										</label>
-
-										<div x-show="selected.includes(item.item_code)" class="mt-3 flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-center sm:ps-20">
-											<div x-show="item.max_qty > 1" class="inline-flex h-10 items-center self-start rounded-lg border border-outline-gray-3 bg-surface-base">
-												<button type="button" @click="step_return_qty(item.item_code, -1, item.max_qty)" :disabled="(return_qtys[item.item_code] || item.max_qty) <= 1" class="grid size-10 place-items-center text-ink-gray-7 hover:text-ink-gray-9 disabled:opacity-40" :aria-label="'{{ _('Decrease return quantity for') }} ' + item.title">{{ icon("minus", "size-4") }}</button>
-												<span class="tabular min-w-8 text-center text-sm font-medium text-ink-gray-9" x-text="return_qtys[item.item_code] || item.max_qty"></span>
-												<button type="button" @click="step_return_qty(item.item_code, 1, item.max_qty)" :disabled="(return_qtys[item.item_code] || item.max_qty) >= item.max_qty" class="grid size-10 place-items-center text-ink-gray-7 hover:text-ink-gray-9 disabled:opacity-40" :aria-label="'{{ _('Increase return quantity for') }} ' + item.title">{{ icon("plus", "size-4") }}</button>
-											</div>
-											<div class="relative min-w-0 flex-1 sm:max-w-sm">
-												<select x-model="reasons[item.item_code]" :aria-label="'{{ _('Reason for returning') }} ' + item.title" class="field h-10 text-sm !text-ink-gray-8 dark:[color-scheme:dark]">
-													<option value="">{{ _("Select a reason (optional)") }}</option>
-													<template x-for="reason in reasons_list" :key="reason.name">
-														<option :value="reason.name" x-text="reason.label"></option>
-													</template>
-												</select>
-												<span class="pointer-events-none absolute inset-y-0 end-3 grid place-items-center text-ink-gray-6">{{ icon("down", "size-4") }}</span>
-											</div>
-											<div class="min-w-0 flex-1">
-												<input type="text" x-model="comments[item.item_code]" maxlength="240" placeholder="{{ _('Add a note (optional)') }}" :aria-label="'{{ _('Comment for returning') }} ' + item.title" class="field h-10 text-sm">
-											</div>
-										</div>
-									</div>
-								</div>
-							</div>
-						</li>
-					</template>
-				</ul>
-
-				<div class="mt-3 border-t border-outline-gray-2 pt-4">
-					<p class="text-sm leading-relaxed text-ink-gray-7">{{ _("Once submitted, our team reviews your request and emails pickup or drop-off instructions. Refunds are issued to your original payment method after inspection.") }}</p>
-					<div class="mt-4 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-						<div class="text-sm text-ink-gray-6">
-							<span x-show="!selected.length">{{ _("Select at least one item to request a return") }}</span>
-							<div x-show="selected.length">
-								<p class="font-medium text-ink-gray-9">{{ _("Estimated refund:") }} <span class="tabular" x-html="estimated_refund_html"></span></p>
-								{% if v.has_return_tax_adjustment %}
-								<p class="mt-0.5 text-xs text-ink-gray-6">{{ _("Includes prorated tax and discounts") }}</p>
-								{% endif %}
-							</div>
-						</div>
-						<div class="flex flex-wrap gap-2">
-							<button type="button" @click="close_return()" class="button-secondary button-small min-h-11 sm:min-h-10">{{ _("Cancel") }}</button>
-							<button type="submit" :disabled="busy || !selected.length" :aria-busy="busy" class="button-primary button-small relative min-h-11 disabled:bg-surface-gray-3 disabled:text-ink-gray-6 disabled:opacity-100 sm:min-h-10">{{ _("Request return") }}{{ spinner("busy", "size-4 text-on-brand") }}</button>
-						</div>
-					</div>
-				</div>
-			</form>
-			{% endif %}
-
-			<div x-cloak x-show="pending_items.length" class="flex items-start gap-3 rounded-2xl border border-outline-amber-3 bg-surface-amber-1 px-5 py-4 text-sm text-ink-amber-9 sm:px-6" role="status">
-				<span class="mt-0.5 shrink-0">{{ icon("rotate_ccw", "size-4") }}</span>
-				<div>
-					<p class="font-medium">{{ _("Return request submitted") }}</p>
-					<p class="mt-0.5 text-xs text-ink-gray-7">{{ _("We'll review your request and email return pickup or drop-off details shortly.") }}</p>
-				</div>
-			</div>
-
-			{# Status Hero & Fixed Symmetric Progress Stepper #}
+			{# //// Neoffice — where the whole order stands, when no single parcel says it (parcel_tells): nothing shipped yet, several parcels, on hold, returned, cancelled. #}
+			{% if not v.parcel_tells %}
 			<section class="rounded-2xl border border-outline-gray-2 bg-surface-base px-5 py-5 sm:px-6 sm:py-6">
 				<div class="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
 					<div class="min-w-0">
-						<h2 class="text-2xl font-medium text-ink-gray-9">{{ v.hero_headline }}</h2>
+						{# //// Neoffice — the sizes of the account's titles #}
+						<h2 class="text-xl font-medium text-ink-gray-9">{{ v.hero_headline }}</h2>
 						{% if v.hero_subline %}
 						<p class="mt-1 text-sm text-ink-gray-6">{{ v.hero_subline }}</p>
 						{% endif %}
 					</div>
 					{% if v.payment_summary.cod_due_amount > 0 %}
-					<div class="inline-flex shrink-0 items-center gap-2 self-start rounded-xl border border-outline-amber-3 bg-surface-amber-1 px-3.5 py-2 sm:self-center">
-						<span class="text-xs font-medium text-ink-amber-9">{{ _("Pay on delivery") }}</span>
-						<span class="tabular text-sm font-semibold text-ink-gray-9"><bdi>{{ commera.format.money_html(v.payment_summary.cod_due_amount, order.currency) }}</bdi></span>
-					</div>
+					{# //// Neoffice — what is due at the door, said once #}
+					{{ pay_on_delivery() }}
 					{% endif %}
 				</div>
 
-				{% if v.stepper %}
+				{# //// Neoffice — each parcel draws its own steps: the order's are drawn before there is one. #}
+				{% if v.stepper and not v.packages %}
 				<ol class="mt-6 grid {{ 'grid-cols-3' if (v.stepper | length) == 3 else 'grid-cols-4' }}" aria-label="{{ _('Order progress') }}">
 					{% for step in v.stepper %}
 					<li class="relative flex flex-col items-center text-center" {% if step.state in ('current', 'hold') %}aria-current="step"{% endif %}>
@@ -361,52 +231,44 @@
 				</ol>
 				{% endif %}
 			</section>
+			{# //// Neoffice — the end of the parcel's own card #}
+			{% endif %}
 
 			{# //// Neoffice — the gift cards the order bought, with their codes (macros/gift_card.html). #}
 			{% if order.gift_cards %}<section class="rounded-2xl border border-outline-gray-2 bg-surface-base px-5 py-6 sm:px-6" x-data='{ gift_cards: {{ order.gift_cards | tojson }} }'>{{ bought_cards("gift_cards") }}</section>
 			{% elif order.gift_cards_due %}{{ cards_due() }}{% endif %}
 
-			{# Package Cards #}
+			{# //// Neoffice — a parcel tells where it is, its steps, then what it holds; flat on a phone. #}
 			{% for pkg in v.packages %}
-			<section class="overflow-hidden rounded-2xl border border-outline-gray-2 bg-surface-base">
-				<div class="flex flex-col gap-3 border-b border-outline-gray-2 bg-surface-gray-1 px-5 py-4 dark:bg-surface-gray-2/70 sm:flex-row sm:items-center sm:justify-between sm:px-6">
+			<section class="border-outline-gray-2 bg-surface-base md:rounded-2xl md:border md:px-6 md:pb-2 md:pt-5" data-order-parcel>
+				<div class="flex items-start justify-between gap-3">
 					<div class="min-w-0">
-						<div class="flex flex-wrap items-center gap-2.5">
-							<h3 class="text-md font-medium text-ink-gray-9">{{ pkg.title }}</h3>
-							{% if pkg.show_badge %}
-							{{ order_status(pkg.badge) }}
-							{% endif %}
-						</div>
-						<p class="mt-1 text-sm text-ink-gray-6">{{ pkg.subtitle }} · {{ pkg.item_count_label }}</p>
-					</div>
-
-					{% if pkg.tracking %}
-					<div class="flex w-full items-center gap-2 sm:w-auto sm:shrink-0 sm:justify-end">
-						<div class="inline-flex min-h-11 min-w-0 flex-1 items-center justify-between gap-1.5 rounded-lg border border-outline-gray-2 bg-surface-base py-1.5 ps-3 pe-1 text-xs text-ink-gray-7 dark:bg-surface-gray-2 sm:h-9 sm:min-h-0 sm:flex-initial sm:py-0">
-							<span class="flex min-w-0 flex-col sm:flex-row sm:items-center sm:gap-1.5">
-								<span class="text-[11px] font-medium leading-tight text-ink-gray-6 sm:shrink-0 sm:text-xs sm:text-ink-gray-9"><bdi>{{ pkg.tracking.courier }}</bdi></span>
-								<span aria-hidden="true" class="hidden text-ink-gray-4 sm:inline">·</span>
-								<bdi class="tabular font-mono text-xs font-medium leading-tight tracking-tight text-ink-gray-9 break-all sm:font-sans sm:font-normal sm:tracking-normal sm:text-ink-gray-7 sm:break-normal">{{ pkg.tracking.number }}</bdi>
-							</span>
-							<button type="button" data-copy-value="{{ pkg.tracking.number | e }}" data-copy-label="{{ _('Tracking number copied') | e }}" @click="copy_text('awb-{{ pkg.no }}', $el.dataset.copyValue, $el.dataset.copyLabel)" class="ms-0.5 inline-flex size-8 shrink-0 items-center justify-center rounded-md text-ink-gray-6 hover:bg-surface-gray-2 hover:text-ink-gray-9 dark:hover:bg-surface-gray-3" aria-label="{{ _('Copy tracking number {0}').format(pkg.tracking.number) }}">
-								<span x-show="copied_key !== 'awb-{{ pkg.no }}'">{{ icon("copy", "size-3.5") }}</span>
-								<span x-cloak x-show="copied_key === 'awb-{{ pkg.no }}'" class="text-ink-green-8">{{ icon("check", "size-3.5") }}</span>
-							</button>
-						</div>
-						{% if pkg.show_track_cta %}
-						<a href="{{ pkg.tracking.url | e }}" target="_blank" rel="noopener noreferrer" class="button-secondary h-11 shrink-0 whitespace-nowrap px-3 text-xs dark:bg-surface-gray-2 sm:h-9">
-							<span class="sm:hidden">{{ _("Track") }}</span>
-							<span class="hidden sm:inline">{{ _("Track package") }}</span>
-							{{ icon("external", "size-3.5 text-ink-gray-6") }}
-						</a>
+						{# //// Neoffice — the parcel is named by where it is; its number only when there are several #}
+						<h2 class="text-lg font-medium text-ink-gray-9">{{ pkg.headline or pkg.title }}</h2>
+						{% if pkg.all_returned or pkg.held or (v.packages | length) > 1 or v.unfulfilled_items %}
+						<p class="mt-0.5 text-sm text-ink-gray-6">{{ pkg.title }} · {{ pkg.subtitle if (pkg.all_returned or pkg.held) else pkg.item_count_label }}</p>
 						{% endif %}
 					</div>
+					{# //// Neoffice — the tracking link is a button of the parcel #}
+					{% if pkg.show_track_cta %}
+					<a href="{{ pkg.tracking.url | e }}" target="_blank" rel="noopener noreferrer" class="button-secondary button-small shrink-0 whitespace-nowrap">{{ icon("external", "size-4 text-ink-gray-7") }}{{ _("Tracking", context="Shop order") }}</a>
 					{% endif %}
 				</div>
+				{# //// Neoffice — the four steps of the parcel (macros/parcel.html) #}
+				{% if v.parcel_tells and v.payment_summary.cod_due_amount > 0 %}<div class="mt-3">{{ pay_on_delivery() }}</div>{% endif %}
+				{% if pkg.steps %}<div class="mt-4">{{ parcel_steps(pkg.steps) }}</div>{% endif %}
 
-				{# Unified continuous tracking timeline with symmetric padding and flush right alignment #}
+				{% if pkg.tracking %}
+				<button type="button" data-copy-value="{{ pkg.tracking.number | e }}" data-copy-label="{{ _('Tracking number copied') | e }}" @click="copy_text('awb-{{ pkg.no }}', $el.dataset.copyValue, $el.dataset.copyLabel)" class="mt-3 inline-flex min-h-9 max-w-full items-center gap-1.5 text-start text-sm text-ink-gray-6 hover:text-ink-gray-9" aria-label="{{ _('Copy tracking number {0}').format(pkg.tracking.number) }}">
+					<span class="min-w-0 [overflow-wrap:anywhere]"><bdi>{{ pkg.tracking.courier }}</bdi> · <bdi class="tabular">{{ pkg.tracking.number }}</bdi></span>
+					<span x-show="copied_key !== 'awb-{{ pkg.no }}'" class="shrink-0">{{ icon("copy", "size-3.5") }}</span>
+					<span x-cloak x-show="copied_key === 'awb-{{ pkg.no }}'" class="shrink-0 text-ink-green-8">{{ icon("check", "size-3.5") }}</span>
+				</button>
+				{% endif %}
+
 				{% if pkg.events %}
-				<div x-data="{ open: false }" class="border-b border-outline-gray-2 px-5 py-4 sm:px-6">
+				{# //// Neoffice — the events of the parcel fold under its steps #}
+				<div x-data="{ open: false }" class="mt-3 border-t border-outline-gray-2 pt-4">
 					<ol id="pkg-timeline-{{ pkg.no }}" class="flex flex-col">
 						{% for event in pkg.events %}
 						{% set is_latest = loop.first %}
@@ -441,8 +303,8 @@
 					</ol>
 				</div>
 				{% endif %}
-
-				<ul :class="show_return && 'bg-surface-gray-1/50 pointer-events-none [&_*]:!text-ink-gray-6 [&_img]:opacity-65'" :aria-hidden="show_return" class="divide-y divide-outline-gray-2 transition-colors">
+				{# //// Neoffice — on a phone the lines take the whole width #}
+				<ul class="mt-4 divide-y divide-outline-gray-2 border-t border-outline-gray-2 max-md:border-b">
 					{% for line in pkg.lines %}
 					{{ item_row(line, suppress_returned_badge=pkg.all_returned) }}
 					{% endfor %}
@@ -452,12 +314,10 @@
 
 			{# Unfulfilled / Awaiting Shipment Group #}
 			{% if v.unfulfilled_items %}
-			<section class="overflow-hidden rounded-2xl border border-outline-gray-2 bg-surface-base">
-				<div class="border-b border-outline-gray-2 bg-surface-gray-1 px-5 py-4 dark:bg-surface-gray-2/70 sm:px-6">
-					<h3 class="text-md font-medium text-ink-gray-9">{{ _("Awaiting shipment") if v.packages else _("Items in your order") }}</h3>
-					<p class="mt-1 text-sm text-ink-gray-6">{# //// Neoffice — gift cards alone are never dispatched #}{{ v.unfulfilled_count_label if v.owes_no_delivery else _("Dispatch date not confirmed yet · {0}").format(v.unfulfilled_count_label) }}</p>
-				</div>
-				<ul class="divide-y divide-outline-gray-2">
+			<section class="border-outline-gray-2 bg-surface-base md:rounded-2xl md:border md:px-6 md:pb-2 md:pt-5">
+				<h2 class="text-lg font-medium text-ink-gray-9">{{ _("Awaiting shipment") if v.packages else _("Items in your order") }}</h2>
+				<p class="mt-0.5 text-sm text-ink-gray-6">{# //// Neoffice — gift cards alone are never dispatched #}{{ v.unfulfilled_count_label if v.owes_no_delivery else _("Dispatch date not confirmed yet · {0}").format(v.unfulfilled_count_label) }}</p>
+				<ul class="mt-4 divide-y divide-outline-gray-2 border-t border-outline-gray-2 max-md:border-b">
 					{% for line in v.unfulfilled_items %}
 					{{ item_row(line) }}
 					{% endfor %}
@@ -467,25 +327,63 @@
 
 			{# Cancelled Items Card #}
 			{% if v.cancelled_items %}
-			<section class="overflow-hidden rounded-2xl border border-outline-gray-2 bg-surface-base">
-				<div class="border-b border-outline-gray-2 bg-surface-gray-1 px-5 py-4 dark:bg-surface-gray-2/70 sm:px-6">
-					<h3 class="text-md font-medium text-ink-gray-9">{{ _("Cancelled items") }}</h3>
-					<p class="mt-1 text-sm text-ink-gray-6">{{ v.cancelled_count_label }}</p>
-				</div>
-				<ul class="divide-y divide-outline-gray-2">
+			{# //// Neoffice — on a phone the block has no frame #}
+			<section class="border-outline-gray-2 bg-surface-base md:rounded-2xl md:border md:px-6 md:pb-2 md:pt-5">
+				<h2 class="text-lg font-medium text-ink-gray-9">{{ _("Cancelled items") }}</h2>
+				<p class="mt-0.5 text-sm text-ink-gray-6">{{ v.cancelled_count_label }}</p>
+				<ul class="mt-4 divide-y divide-outline-gray-2 border-t border-outline-gray-2 max-md:border-b">
 					{% for line in v.cancelled_items %}
 					{{ item_row(line, muted=True) }}
 					{% endfor %}
 				</ul>
 			</section>
 			{% endif %}
+
+			{# //// Neoffice — what the buyer sends back: asked in a drawer, then followed here (returns_view.py). #}
+			{% for request in v.returns %}{{ return_card(request) }}{% endfor %}
+			{% if is_owner and v.can_return %}
+			<section class="flex items-center gap-4 rounded-2xl border border-outline-gray-2 bg-surface-base px-5 py-4 max-md:hidden" data-order-return>
+				<span class="shrink-0 text-ink-gray-9">{{ icon("rotate_ccw", "size-6") }}</span>
+				<div class="min-w-0 flex-1">
+					<h2 class="text-md font-medium text-ink-gray-9">{{ _("Return an item") }}</h2>
+					{% if v.return_label %}<p class="mt-0.5 text-sm text-ink-gray-6">{{ v.return_label }}</p>{% endif %}
+				</div>
+				<button type="button" x-ref="returnTrigger" @click="toggle_return()" aria-haspopup="dialog" class="button-secondary button-small shrink-0 whitespace-nowrap">{{ _("Request a return") }}</button>
+			</section>
+			<button type="button" @click="toggle_return()" aria-haspopup="dialog" class="order-2 flex w-full items-center gap-4 rounded-2xl border border-outline-gray-2 bg-surface-base px-4 py-4 text-start md:hidden" data-order-return>
+				<span class="shrink-0 text-ink-gray-9">{{ icon("rotate_ccw", "size-5") }}</span>
+				<span class="min-w-0 flex-1">
+					<span class="block text-base font-medium text-ink-gray-9">{{ _("Request a return") }}</span>
+					{% if v.return_label %}<span class="mt-0.5 block text-sm text-ink-gray-6">{{ v.return_label }}</span>{% endif %}
+				</span>
+				<span class="shrink-0 text-ink-gray-9 rtl:rotate-180">{{ icon("right", "size-5") }}</span>
+			</button>
+			{{ return_drawer(order.name, v.delivered_label) }}
+			{% endif %}
+			{% if papers %}
+			<details class="group order-3 rounded-2xl border border-outline-gray-2 bg-surface-base md:hidden" data-order-papers>
+				<summary class="flex list-none items-center gap-4 px-4 py-4 [&::-webkit-details-marker]:hidden">
+					<span class="shrink-0 text-ink-gray-9">{{ icon("download", "size-5") }}</span>
+					<span class="min-w-0 flex-1">
+						<span class="block text-base font-medium text-ink-gray-9">{{ papers[0].label if (papers | length) == 1 else _("Invoice and delivery note") }}</span>
+						<span class="mt-0.5 block text-sm text-ink-gray-6">PDF</span>
+					</span>
+					<span class="shrink-0 text-ink-gray-9 transition-transform group-open:rotate-90 rtl:rotate-180">{{ icon("right", "size-5") }}</span>
+				</summary>
+				<ul class="border-t border-outline-gray-2 px-4 py-2">
+					{% for paper in papers %}
+					<li><a href="{{ paper.url | e }}" class="flex min-h-11 items-center gap-2 text-base text-ink-gray-9 link"><bdi>{{ paper.label | e }}</bdi>, PDF</a></li>
+					{% endfor %}
+				</ul>
+			</details>
+			{% endif %}
 		</div>
 
-		{# Sticky Right Rail: Unified card & flush-left eyebrow grammar #}
-		<aside class="flex flex-col gap-5 xl:sticky xl:top-[calc(var(--header-height)+1.5rem)]">
-			<section class="rounded-2xl border border-outline-gray-2 bg-surface-base p-5 sm:p-6">
-				<h2 class="eyebrow">{{ _("Order summary") }}</h2>
-				<dl class="tabular mt-4 flex flex-col gap-2.5 text-sm text-ink-gray-7">
+		{# //// Neoffice — the summary is a tinted block, the receipt of the order #}
+		<aside class="contents lg:sticky lg:top-[calc(var(--header-height)+1.5rem)] lg:flex lg:flex-col lg:gap-5">
+			<section class="order-1 rounded-2xl bg-surface-gray-2 p-5 sm:p-6 lg:order-none" data-order-summary>
+				<h2 class="sr-only">{{ _("Order summary") }}</h2>
+				<dl class="tabular flex flex-col gap-2.5 text-md text-ink-gray-7">
 					{{ summary_row(_("Subtotal"), order.total) }}
 					{% for discount in v.discount_rows %}
 					{# //// Neoffice — points and a gift card are named alone: they are no discount to the buyer. #}
@@ -524,44 +422,51 @@
 					{% endif %}
 				</dl>
 				{# //// Neoffice — what the gift card that paid still holds. #}
-				{% if order.gift_card_left %}<p class="mt-3 border-t border-outline-gray-2 pt-3 text-sm leading-normal text-ink-gray-7" x-data='{ card: {{ order.gift_card_left | tojson }} }'>{{ left_on_card("card") }}</p>{% endif %}
+				{% if order.gift_card_left %}<p class="mt-3 border-t border-outline-gray-3 pt-3 text-sm leading-normal text-ink-gray-7" x-data='{ card: {{ order.gift_card_left | tojson }} }'>{{ left_on_card("card") }}</p>{% endif %}
 
 				{# Payment Resolution Block #}
-				<div class="mt-4 border-t border-outline-gray-2 pt-4">
-					<h3 class="eyebrow">{{ _("Payment") }}</h3>
+				{# //// Neoffice — the payment follows the total, without a frame of its own #}
+				<div class="mt-3 text-sm" data-order-payment>
 					{% if v.payment_summary.state_key == "refunded" %}
-					<p class="mt-2 flex items-center gap-1.5 text-sm font-medium text-ink-green-8">
+					{# //// Neoffice — the words of the payment take the size of the block #}
+					<p class="flex items-center gap-1.5 text-sm font-medium text-ink-green-8">
 						{{ icon("check", "size-4 shrink-0") }}
 						<!-- //// Neoffice — only a provider gets the money back itself. -->
 						<span>{% if v.payment_summary.refunded_to %}{{ _("Refunded to {0}").format(v.payment_summary.refunded_to) }}{% else %}{{ _("Refunded") }}{% endif %}</span>
 					</p>
 					{% if v.payment_summary.refunded_on_label %}
-					<p class="mt-0.5 text-xs text-ink-gray-6">{{ v.payment_summary.refunded_on_label }}</p>
+					{# //// Neoffice — same size #}
+					<p class="mt-0.5 text-sm text-ink-gray-6">{{ v.payment_summary.refunded_on_label }}</p>
 					{% endif %}
 					{% elif v.payment_summary.state_key == "partially_refunded" %}
-					<p class="mt-2 text-sm font-medium text-ink-gray-9">{{ _("Partly refunded") }} · <bdi class="tabular">{{ commera.format.money_html(v.payment_summary.refunded_amount, order.currency) }}</bdi></p>
+					{# //// Neoffice — same size #}
+					<p class="text-sm font-medium text-ink-gray-9">{{ _("Partly refunded") }} · <bdi class="tabular">{{ commera.format.money_html(v.payment_summary.refunded_amount, order.currency) }}</bdi></p>
 					{% elif v.payment_summary.state_key == "not_charged" %}
-					<p class="mt-2 text-sm font-medium text-ink-gray-8">{{ _("Not charged") }}</p>
-					<p class="mt-0.5 text-xs text-ink-gray-6">{{ _("No payment was collected for this order") }}</p>
+					{# //// Neoffice — same size #}
+					<p class="text-sm font-medium text-ink-gray-8">{{ _("Not charged") }}</p>
+					<p class="mt-0.5 text-sm text-ink-gray-6">{{ _("No payment was collected for this order") }}</p>
 					{% elif v.payment_summary.state_key == "cod" %}
-					<p class="mt-2 text-sm font-medium text-ink-gray-9">{{ _("Cash on delivery") }}</p>
-					<p class="mt-0.5 text-xs text-ink-gray-6">{{ _("Pay when your package arrives") }}</p>
+					{# //// Neoffice — same size #}
+					<p class="text-sm font-medium text-ink-gray-9">{{ _("Cash on delivery") }}</p>
+					<p class="mt-0.5 text-sm text-ink-gray-6">{{ _("Pay when your package arrives") }}</p>
 					{# //// Neoffice — a free order (commera_b2b): nothing was paid, nothing is asked. #}
 					{% elif v.payment_summary.nothing_due %}
-					<p class="mt-2 text-sm font-medium text-ink-gray-9">{{ _("No payment due") }}</p>
+					<p class="text-sm font-medium text-ink-gray-9">{{ _("No payment due") }}</p>
+					{# //// Neoffice — "Paid by TWINT on 16 December": how and when, in one sentence. #}
 					{% elif v.payment_summary.state_key == "paid" %}
-					<p class="mt-2 flex items-center gap-1.5 text-sm font-medium text-ink-green-8">
-						{{ icon("check", "size-4 shrink-0") }}
-						<span>{{ _("Paid") }}{% if v.payment_summary.method %} · <bdi class="font-normal text-ink-gray-7">{{ v.payment_summary.method }}</bdi>{% endif %}</span>
-					</p>
+					{% set method, day = v.payment_summary.method, v.payment_summary.paid_on_label %}
+					<p class="text-md text-ink-gray-7" data-order-paid><bdi>{% if method and day %}{{ _("Paid by {0} on {1}").format(method, day) | e }}{% elif method %}{{ _("Paid by {0}").format(method) | e }}{% elif day %}{{ _("Paid on {0}").format(day) | e }}{% else %}{{ _("Paid") }}{% endif %}</bdi></p>
 					{% elif v.payment_summary.state_key == "partially_paid" %}
-					<p class="mt-2 text-sm font-medium text-ink-amber-9">{{ _("Partly paid") }}{% if v.payment_summary.method %} · <bdi class="font-normal text-ink-gray-7">{{ v.payment_summary.method }}</bdi>{% endif %}</p>
-					<p class="mt-0.5 text-xs text-ink-gray-6">{{ _("{0} paid · {1} remaining").format("<bdi class='tabular font-medium text-ink-gray-9'>" ~ commera.format.money_html(v.payment_summary.paid_amount, order.currency) ~ "</bdi>", "<bdi class='tabular font-medium text-ink-gray-9'>" ~ commera.format.money_html([v.total_amount - v.payment_summary.paid_amount, 0] | max, order.currency) ~ "</bdi>") }}</p>
+					{# //// Neoffice — same size, and the means of payment beside it #}
+					<p class="text-sm font-medium text-ink-amber-9">{{ _("Partly paid") }}{% if v.payment_summary.method %} · <bdi class="font-normal text-ink-gray-7">{{ v.payment_summary.method }}</bdi>{% endif %}</p>
+					<p class="mt-0.5 text-sm text-ink-gray-6">{{ _("{0} paid · {1} remaining").format("<bdi class='tabular font-medium text-ink-gray-9'>" ~ commera.format.money_html(v.payment_summary.paid_amount, order.currency) ~ "</bdi>", "<bdi class='tabular font-medium text-ink-gray-9'>" ~ commera.format.money_html([v.total_amount - v.payment_summary.paid_amount, 0] | max, order.currency) ~ "</bdi>") }}</p>
 					{% else %}
-					<p class="mt-2 text-sm font-medium text-ink-amber-9">{{ v.payment_summary.label }}</p>
+					{# //// Neoffice — same size #}
+					<p class="text-sm font-medium text-ink-amber-9">{{ v.payment_summary.label }}</p>
 					{% endif %}
 					{% if v.payment_summary.receipt or v.payment_summary.paid_from %}
-					<dl class="mt-2 flex flex-col text-xs text-ink-gray-6">
+					{# //// Neoffice — same size #}
+					<dl class="mt-2 flex flex-col text-sm text-ink-gray-6">
 						{% if v.payment_summary.receipt %}
 						<div class="flex items-center justify-between gap-2">
 							<dt>{{ v.payment_summary.receipt_label | e }}</dt>
@@ -582,23 +487,33 @@
 					{% endif %}
 				</div>
 
-				{# Quiet copyable order reference #}
-				<div class="mt-4 flex items-center justify-between gap-2 border-t border-outline-gray-2 pt-3.5 text-xs text-ink-gray-6">
-					<span>{{ _("Reference") }}</span>
-					<button type="button" data-copy-value="{{ order.name | e }}" data-copy-label="{{ _('Order reference copied') | e }}" @click="copy_text('order_id', $el.dataset.copyValue, $el.dataset.copyLabel)" class="-me-1.5 inline-flex min-h-8 items-center gap-1.5 rounded-md px-1.5 text-ink-gray-7 hover:bg-surface-gray-2 hover:text-ink-gray-9" aria-label="{{ _('Copy order reference {0}').format(order.name) }}">
-						<bdi class="tabular">{{ order.name }}</bdi>
-						<span x-show="copied_key !== 'order_id'" class="text-ink-gray-5">{{ icon("copy", "size-3.5") }}</span>
-						<span x-cloak x-show="copied_key === 'order_id'" class="text-ink-green-8">{{ icon("check", "size-3.5") }}</span>
-					</button>
+				{# //// Neoffice — the PDFs of the order: its invoice, its delivery note, or the order with its payment slip #}
+				{% if papers or v.order_to_pay_url %}
+				<div class="mt-4 flex flex-col gap-2.5">
+					{% if v.order_to_pay_url %}
+					<a href="{{ v.order_to_pay_url | e }}" target="_blank" rel="noopener" class="button-secondary button-small w-full">{{ icon("download", "size-4 shrink-0 text-ink-gray-7") }}<span class="min-w-0 truncate">{{ _("Order with payment slip") }}</span></a>
+					{% endif %}
+					{% for paper in papers %}
+					<a href="{{ paper.url | e }}" class="button-secondary button-small w-full max-md:hidden">{{ icon("download", "size-4 shrink-0 text-ink-gray-7") }}<span class="min-w-0 truncate"><bdi>{{ paper.label | e }}</bdi>, PDF</span></a>
+					{% endfor %}
 				</div>
+				{% endif %}
+				{% if documents.print_url or order_export_url %}
+				<p class="mt-3 flex flex-wrap items-center gap-x-4 gap-y-1 text-sm text-ink-gray-7">
+					{% if documents.print_url %}<a href="{{ documents.print_url | e }}" target="_blank" rel="noopener" class="inline-flex min-h-8 items-center link hover:text-ink-gray-9">{{ _("Print the order") }}</a>{% endif %}
+					{# //// Neoffice — "Spreadsheet": the order as an .xlsx for the owner. #}
+					{% if order_export_url %}<a href="{{ order_export_url | e }}" class="inline-flex min-h-8 items-center link hover:text-ink-gray-9">{{ _("Spreadsheet") }}</a>{% endif %}
+				</p>
+				{% endif %}
 			</section>
 			{# //// Neoffice — the points this order earned, or will at its invoice (macros/loyalty.html). #}
-			{% if order.loyalty %}<div x-data='{ loyalty: {{ order.loyalty | tojson }} }'>{{ order_points("loyalty") }}</div>{% endif %}
+			{% if order.loyalty %}<div class="order-4 lg:order-none" x-data='{ loyalty: {{ order.loyalty | tojson }} }'>{{ order_points("loyalty") }}</div>{% endif %}
 
 			{% if not v.is_limited %}
 				{% if v.is_terminal %}
 				{# Compact collapsible delivery/contact disclosure on closed (Returned / Cancelled) orders #}
-				<details class="group rounded-2xl border border-outline-gray-2 bg-surface-base">
+				{# //// Neoffice — the shop's frame, one radius for every block #}
+				<details class="group order-4 rounded-2xl border border-outline-gray-2 bg-surface-base lg:order-none">
 					<summary class="flex list-none items-center justify-between gap-3 px-5 py-4 text-sm font-medium text-ink-gray-8 hover:text-ink-gray-9 sm:px-6 [&::-webkit-details-marker]:hidden">
 						<span class="eyebrow">{{ _("Pickup & contact") if v.is_store_pickup else _("Contact") if v.only_cards else _("Delivery & contact") }}</span> {# //// Neoffice — only_cards #}
 						<span class="text-ink-gray-5 transition-transform group-open:rotate-180">{{ icon("down", "size-4") }}</span>
@@ -635,11 +550,13 @@
 					</div>
 				</details>
 				{% else %}
-				<section class="flex flex-col gap-5 rounded-2xl border {{ 'border-outline-red-3' if v.hold_is_address else 'border-outline-gray-2' }} bg-surface-base p-5 sm:p-6">
+				{# //// Neoffice — the delivery is one block, its parts divided by a line #}
+				<section class="order-4 flex flex-col gap-5 rounded-2xl border {{ 'border-outline-red-3' if v.hold_is_address else 'border-outline-gray-2' }} bg-surface-base p-5 sm:p-6 lg:order-none">
 					{% if not v.only_cards %} {# //// Neoffice — gift cards alone go to an email address #}
 					<div>
 						<div class="flex items-center justify-between gap-2">
-							<h2 class="eyebrow">{{ _("Pickup from") if v.is_store_pickup else _("Delivery address") }}</h2>
+							{# //// Neoffice — "Delivered to" once it is #}
+							<h2 class="text-md font-medium text-ink-gray-9">{{ _("Pickup from") if v.is_store_pickup else _("Delivered to") if v.delivered_label else _("Delivery address") }}</h2>
 							{% if v.hold_is_address and not v.is_store_pickup %}
 							<span class="text-xs font-medium text-ink-red-8">{{ _("Needs confirmation") }}</span>
 							{% endif %}
@@ -671,14 +588,15 @@
 
 					{% if v.delivery_option %}
 					<div class="border-t border-outline-gray-2 pt-4">
-						<h2 class="eyebrow">{{ _("Delivery method") }}</h2>
+						{# //// Neoffice — a part of the delivery block #}
+						<h2 class="text-md font-medium text-ink-gray-9">{{ _("Delivery method") }}</h2>
 						<p class="mt-2 text-sm text-ink-gray-8"><bdi>{{ v.delivery_option }}</bdi></p>
 					</div>
 					{% endif %}
 
 					{% if order.email %}
 					<div{% if not v.only_cards %} class="border-t border-outline-gray-2 pt-4"{% endif %}> {# //// Neoffice — only_cards: the first of the section #}
-						<h2 class="eyebrow">{{ _("Contact") }}</h2>
+						<h2 class="text-md font-medium text-ink-gray-9">{{ _("Contact") }}</h2>
 						<p class="mt-2 text-sm text-ink-gray-8 [overflow-wrap:anywhere]"><bdi>{{ order.email }}</bdi></p>
 					</div>
 					{% endif %}
@@ -688,8 +606,8 @@
 
 			{# //// Neoffice — the order's public files, as on the old order page #}
 			{% if documents.attachments %}
-			<section class="rounded-2xl border border-outline-gray-2 bg-surface-base p-5 sm:p-6">
-				<h2 class="eyebrow">{{ _("Attachments") }}</h2>
+			<section class="order-4 rounded-2xl border border-outline-gray-2 bg-surface-base p-5 sm:p-6 lg:order-none">
+				<h2 class="text-md font-medium text-ink-gray-9">{{ _("Attachments") }}</h2>
 				<ul class="mt-2 flex flex-col gap-2 text-sm">
 					{% for file in documents.attachments %}
 					<li><a href="{{ file.file_url | e }}" target="_blank" rel="noopener" class="text-ink-gray-9 link [overflow-wrap:anywhere]"><bdi>{{ file.file_name | e }}</bdi></a></li>
@@ -698,10 +616,9 @@
 			</section>
 			{% endif %}
 
-			{# Flush-left Need Help card matching ORDER SUMMARY and DELIVERY ADDRESS axis #}
 			{% if v.support.href or not v.is_mine %}{# //// Neoffice — nothing to offer without one of its two links #}
-			<section class="rounded-2xl border border-outline-gray-2 bg-surface-base p-5 sm:p-6">
-				<h2 class="eyebrow flex items-center gap-1.5">{{ icon("help", "size-3.5 shrink-0 text-ink-gray-6") }}<span>{{ _("Need help") }}</span></h2>
+			<section class="order-4 rounded-2xl border border-outline-gray-2 bg-surface-base p-5 sm:p-6 lg:order-none">
+				<h2 class="text-md font-medium text-ink-gray-9">{{ _("Need help") }}</h2>
 				<p class="mt-2 text-sm text-ink-gray-6">{{ _("Questions about delivery, returns, or billing for this order?") }}</p>
 				<div class="mt-3 flex flex-wrap gap-3 text-sm font-medium">
 					{% if v.support.href %}<a href="{{ v.support.href | e }}" class="text-ink-gray-9 link">{{ _("Contact support") }}</a>{% endif %}{# //// Neoffice #}
@@ -710,9 +627,17 @@
 					{% endif %}
 				</div>
 			</section>
-			{% endif %}{# //// Neoffice — end of « Need help » #}
+			{# //// Neoffice — the PDFs moved to the top of the page #}
+			{% endif %}
 		</aside>
 	</div>
+
+	{# //// Neoffice — on a phone the action stays at hand, at the foot of the screen #}
+	{% if can_buy_again %}
+	<div class="fixed inset-x-0 bottom-0 z-30 border-t border-outline-gray-2 bg-surface-base px-4 pb-[max(.75rem,env(safe-area-inset-bottom))] pt-3 md:hidden" data-order-buy-again>
+		<button type="button" @click="buy_again()" :disabled="busy" :aria-busy="busy === 'buy_again'" class="button-primary relative w-full">{{ _("Buy again") }}{{ spinner("busy === 'buy_again'", "size-5 text-on-brand") }}</button>
+	</div>
+	{% endif %}
 </div>
 {% endcall %}
 {% endblock %}

@@ -51,6 +51,7 @@ PUBLIC_NAMES = {
 	],
 	"commera.sdk.account": [
 		"cancel_order",
+		"cancel_return_request",  # //// Neoffice
 		"delete_address",
 		"get_invoice_url",
 		"get_order",

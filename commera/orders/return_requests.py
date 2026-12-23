@@ -1,0 +1,398 @@
+# //// Neoffice — added file (no upstream equivalent)
+"""A buyer asks to send goods back, the store answers, the goods come back, the money follows. A request holds the units
+meanwhile (`read_pending_rows`); the return itself is the ERP's own, made by the store."""
+
+import base64
+import binascii
+from io import BytesIO
+
+import frappe
+from frappe import _, _lt
+from frappe.desk.doctype.notification_log.notification_log import enqueue_create_notification
+from frappe.utils import cint, cstr, flt, now_datetime, strip_html
+from PIL import Image, ImageOps, UnidentifiedImageError
+
+from commera.cart_charges import get_charge_lines
+from commera.discounts.allocations import get_order_discount_rows
+from commera.orders.return_window import get_return_period
+
+DOCTYPE = "Commera Return Request"
+LINE = "Commera Return Request Item"
+REQUESTED, ACCEPTED, REFUSED, CANCELLED, RECEIVED = (
+	"Requested",
+	"Accepted",
+	"Refused",
+	"Cancelled",
+	"Received",
+)
+OPEN = (REQUESTED, ACCEPTED)
+SWITCH = "custom_online_returns_off"
+
+# Offered to a store that wrote none of its own; kept in English and shown in the reader's language.
+DEFAULT_REASONS = (
+	_lt("Damaged on arrival"),
+	_lt("Wrong size"),
+	_lt("Not as described"),
+	_lt("Changed my mind"),
+)
+MAX_WORD = 1000
+MAX_PHOTOS = 4
+MAX_PHOTO_BYTES = 8 * 1024 * 1024
+MAX_PHOTO_PIXELS = 50_000_000
+PHOTO_SIDE = 1600
+PHOTO_FORMATS = ("JPEG", "PNG", "WEBP")
+CENT = 0.005
+
+
+def takes_requests() -> bool:
+	"""Off until the store has chosen how long goods may come back, and when it turned the button off."""
+	settings = frappe.get_cached_doc("Commera Settings")
+	return get_return_period() > 0 and not cint(settings.get(SWITCH))
+
+
+def get_reasons() -> list[dict]:
+	rows = frappe.get_cached_doc("Commera Settings").reason_for_return
+	return [{"name": row.name, "label": _(row.display_name)} for row in rows]
+
+
+# ---- what the buyer does ----
+
+
+def create_requests(
+	order_name: str, items: list | str, word: str | None = None, photos: list | None = None
+) -> list[str]:
+	"""One request per parcel, as the ERP takes goods back parcel by parcel. The caller has checked whose order it is."""
+	from commera.orders.returns import allocate_return
+
+	if not takes_requests():
+		frappe.throw(_("This store takes no online returns. Contact the store."))
+	allocations = allocate_return(order_name, items)
+	# A theme copied before the word was asked once sends a comment per item.
+	word = word or "\n".join(
+		dict.fromkeys(filter(None, (cstr(item.get("comment")).strip() for item in frappe.parse_json(items))))
+	)
+	reasons = {row["name"]: row["label"] for row in get_reasons()}
+	pictures = read_photos(photos)
+	order = frappe.get_doc("Sales Order", order_name)
+	names = []
+	for delivery_note in sorted(allocations):
+		lines = [
+			get_request_line(delivery_note, dn_detail, line, reasons)
+			for dn_detail, line in allocations[delivery_note].items()
+		]
+		request = frappe.get_doc(
+			{
+				"doctype": DOCTYPE,
+				"sales_order": order.name,
+				"delivery_note": delivery_note,
+				"customer": order.customer,
+				"customer_name": order.customer_name,
+				"status": REQUESTED,
+				"items": lines,
+				"word": strip_html(cstr(word)).strip()[:MAX_WORD] or None,
+				"amount": estimate_refund(order, lines),
+				"currency": order.currency,
+			}
+		)
+		request.insert(ignore_permissions=True)
+		for index, content in enumerate(pictures, start=1):
+			save_photo(request, index, content)
+		names.append(request.name)
+	tell_the_store(order, names)
+	return names
+
+
+def get_request_line(delivery_note: str, dn_detail: str, line: dict, reasons: dict) -> dict:
+	reason = cstr(line.get("reason")).strip()
+	if reasons and reason not in reasons and reason not in reasons.values():
+		frappe.throw(_("Say why each item comes back."))
+	sold = frappe.db.get_value(
+		"Delivery Note Item",
+		{"name": dn_detail, "parent": delivery_note},
+		["item_name", "so_detail"],
+		as_dict=True,
+	)
+	return {
+		"item_code": line["item_code"],
+		"item_name": sold.item_name,
+		"qty": flt(line["qty"]),
+		"reason": strip_html(reasons.get(reason, reason))[:140] or None,
+		"dn_detail": dn_detail,
+		"so_detail": sold.so_detail,
+	}
+
+
+def estimate_refund(order, lines: list[dict]) -> float:
+	share = get_refund_share(order)
+	rates = {row.name: flt(row.rate) for row in order.items}
+	total = sum(flt(line["qty"]) * rates.get(line["so_detail"], 0) for line in lines)
+	return flt(total * share, order.precision("grand_total"))
+
+
+def get_refund_share(order) -> float:
+	"""What a franc of goods gives back: the order's discount off, and the tax on top when the prices leave it out."""
+	subtotal = flt(order.total)
+	if subtotal <= 0:
+		return 1.0
+	discount = sum(flt(row["amount"]) for row in get_order_discount_rows(order))
+	taxes = get_charge_lines(order.taxes, order.shipping_rule)["taxes"]
+	tax = sum(flt(row["amount"]) for row in taxes if not row.get("included"))
+	return max(subtotal - discount + tax, 0.0) / subtotal
+
+
+def read_photos(photos: list | None) -> list[bytes]:
+	photos = frappe.parse_json(photos) or []
+	if not isinstance(photos, list) or len(photos) > MAX_PHOTOS:
+		frappe.throw(_("Send up to {0} photos.").format(MAX_PHOTOS))
+	return [read_photo(cstr(photo)) for photo in photos]
+
+
+def read_photo(data_url: str) -> bytes:
+	"""The photo drawn again as a JPEG: whatever else the file carried (its place, a script) is left behind."""
+	header, _comma, body = data_url.partition(",")
+	if not header.startswith("data:image/") or len(body) > MAX_PHOTO_BYTES * 4 / 3 + 4:
+		refuse_photo()
+	try:
+		content = base64.b64decode(body, validate=True)
+		with Image.open(BytesIO(content), formats=PHOTO_FORMATS) as picture:
+			if picture.width * picture.height > MAX_PHOTO_PIXELS:
+				refuse_photo()
+			drawn = ImageOps.exif_transpose(picture).convert("RGB")
+	except (
+		binascii.Error,
+		UnidentifiedImageError,
+		Image.DecompressionBombError,
+		OSError,
+		SyntaxError,
+		ValueError,
+	):
+		refuse_photo()
+	drawn.thumbnail((PHOTO_SIDE, PHOTO_SIDE))
+	out = BytesIO()
+	drawn.save(out, "JPEG", quality=82, optimize=True)
+	return out.getvalue()
+
+
+def refuse_photo():
+	frappe.throw(_("This photo cannot be read. Send a JPEG or PNG picture, 8 MB at most."))
+
+
+def save_photo(request, index: int, content: bytes):
+	"""Private, and the buyer's own: Frappe hands it to its owner and to whoever reads the request, nobody else."""
+	frappe.get_doc(
+		{
+			"doctype": "File",
+			"file_name": f"{request.name}-{index}.jpg",
+			"attached_to_doctype": DOCTYPE,
+			"attached_to_name": request.name,
+			"is_private": 1,
+			"content": content,
+		}
+	).insert(ignore_permissions=True)
+
+
+def cancel_request(name: str, order_name: str):
+	"""The buyer changes their mind before the goods are back. The caller has checked whose order it is."""
+	request = lock_request(name)
+	if request.sales_order != order_name:
+		frappe.throw(_("Return {0} not found").format(name), frappe.DoesNotExistError)
+	if request.status not in OPEN:
+		frappe.throw(_("This return can no longer be cancelled."))
+	request.status = CANCELLED
+	request.save(ignore_permissions=True)
+
+
+# ---- what the store answers ----
+
+
+def answer_request(name: str, accepted: bool, answer: str | None = None):
+	"""The caller has checked that this account may answer."""
+	from commera.notifications import get_order_recipient, send_order_email
+
+	request = lock_request(name)
+	if request.status != REQUESTED:
+		frappe.throw(_("This request has already been answered or cancelled."))
+	request.status = ACCEPTED if accepted else REFUSED
+	request.answer = strip_html(cstr(answer)).strip()[:MAX_WORD] or None
+	request.answered_on = now_datetime()
+	request.answered_by = frappe.session.user
+	request.save(ignore_permissions=True)
+	order = frappe.get_doc("Sales Order", request.sales_order)
+	if recipient := get_order_recipient(order):
+		email = "return_accepted" if accepted else "return_refused"
+		send_order_email(email, order, [recipient], {"return_request": request.name})
+	return request
+
+
+def lock_request(name: str):
+	if not frappe.db.get_value(DOCTYPE, name, "name", for_update=True):
+		frappe.throw(_("Return {0} not found").format(name), frappe.DoesNotExistError)
+	return frappe.get_doc(DOCTYPE, name)
+
+
+# ---- what the ERP's own documents say ----
+
+
+def follow_return_note(return_note, method=None, credit_notes: list[str] | None = None):
+	"""The goods are back: the open requests of that parcel whose lines are on the return note are received."""
+	if not return_note.is_return or not return_note.return_against:
+		return
+	back = {row.dn_detail for row in return_note.items if row.dn_detail}
+	for name in frappe.get_all(
+		DOCTYPE,
+		{"delivery_note": return_note.return_against, "status": ["in", OPEN]},
+		pluck="name",
+		order_by="creation asc",
+	):
+		request = lock_request(name)
+		if request.status not in OPEN or not back & {row.dn_detail for row in request.items}:
+			continue
+		request.status = RECEIVED
+		request.received_on = now_datetime()
+		request.return_delivery_note = return_note.name
+		request.credit_note = next(iter(credit_notes or ()), None)
+		request.save(ignore_permissions=True)
+
+
+def forget_return_note(return_note, method=None):
+	"""A cancelled return note: the goods did not come back after all, the request waits for them again."""
+	for name in frappe.get_all(DOCTYPE, {"return_delivery_note": return_note.name}, pluck="name"):
+		request = lock_request(name)
+		request.update(
+			{"status": ACCEPTED, "received_on": None, "return_delivery_note": None, "credit_note": None}
+		)
+		request.save(ignore_permissions=True)
+
+
+def follow_customer_return(record, method=None):
+	"""The returns window of the desk writes the credit note itself, sometimes later: its record names it."""
+	if record.get("credit_note") and record.get("return_document"):
+		frappe.db.set_value(
+			DOCTYPE,
+			{"return_delivery_note": record.return_document},
+			"credit_note",
+			record.credit_note,
+		)
+
+
+# ---- what is read ----
+
+
+def read_pending_rows(order_name: str) -> list[dict]:
+	"""The open requests' units, shaped like the lines of a draft return note (orders/returns.py)."""
+	request, line = frappe.qb.DocType(DOCTYPE), frappe.qb.DocType(LINE)
+	rows = (
+		frappe.qb.from_(line)
+		.join(request)
+		.on(request.name == line.parent)
+		.select(line.name, line.parent, line.item_code, line.qty, line.so_detail, line.dn_detail)
+		.where(request.sales_order == order_name)
+		.where(request.status.isin(OPEN))
+	).run(as_dict=True)
+	return [
+		frappe._dict(
+			row,
+			qty=-flt(row.qty),
+			docstatus=0,
+			rate=0,
+			uom=None,
+			last_return_date=None,
+			return_request=row.parent,
+		)
+		for row in rows
+	]
+
+
+def read_requests(order_names: list[str]) -> list[dict]:
+	"""Every request of these orders, newest first, with its lines, its photos and where the money stands."""
+	if not order_names:
+		return []
+	requests = frappe.get_all(
+		DOCTYPE,
+		filters={"sales_order": ["in", order_names]},
+		fields=["*"],
+		order_by="creation desc",
+	)
+	names = [request.name for request in requests]
+	lines, photos = {}, {}
+	if names:
+		for row in frappe.get_all(
+			LINE,
+			filters={"parent": ["in", names], "parenttype": DOCTYPE},
+			fields=["parent", "item_code", "item_name", "qty", "reason", "dn_detail", "so_detail"],
+			order_by="idx asc",
+		):
+			lines.setdefault(row.parent, []).append(row)
+		for row in frappe.get_all(
+			"File",
+			filters={"attached_to_doctype": DOCTYPE, "attached_to_name": ["in", names]},
+			fields=["attached_to_name", "file_url"],
+			order_by="file_name asc",
+		):
+			photos.setdefault(row.attached_to_name, []).append(row.file_url)
+	for request in requests:
+		request["lines"] = lines.get(request.name, [])
+		request["photos"] = photos.get(request.name, [])
+		request["money"] = read_money(request)
+	return requests
+
+
+def read_money(request) -> dict:
+	"""The credit note of a received return, and what was paid back on it."""
+	money = {
+		"credit_note": None,
+		"amount": flt(request.amount),
+		"refunded": 0.0,
+		"refunded_on": None,
+		"method": None,
+	}
+	if not request.credit_note:
+		return money
+	credit = frappe.db.get_value(
+		"Sales Invoice",
+		request.credit_note,
+		["docstatus", "grand_total", "rounded_total", "outstanding_amount", "currency"],
+		as_dict=True,
+	)
+	if not credit or credit.docstatus != 1:
+		return money
+	reference = frappe.qb.DocType("Payment Entry Reference")
+	entry = frappe.qb.DocType("Payment Entry")
+	payments = (
+		frappe.qb.from_(reference)
+		.join(entry)
+		.on(entry.name == reference.parent)
+		.select(reference.allocated_amount, entry.posting_date, entry.mode_of_payment)
+		.where(reference.reference_doctype == "Sales Invoice")
+		.where(reference.reference_name == request.credit_note)
+		.where(entry.docstatus == 1)
+		.orderby(entry.posting_date)
+	).run(as_dict=True)
+	refunded = sum(abs(flt(row.allocated_amount)) for row in payments)
+	return {
+		"credit_note": request.credit_note,
+		"amount": abs(flt(credit.rounded_total) or flt(credit.grand_total)),
+		"refunded": refunded,
+		"refunded_on": payments[-1].posting_date if payments else None,
+		"method": payments[-1].mode_of_payment if payments else None,
+		# Nothing left to pay back though nothing was paid: it came off what the buyer still owed.
+		"settled": abs(flt(credit.outstanding_amount)) < CENT and refunded < CENT,
+	}
+
+
+def tell_the_store(order, names: list[str]):
+	"""The bell of whoever runs the shop, as for a late payment."""
+	from commera.commera_payment_gateways.late_payments import get_store_owners
+
+	if owners := get_store_owners():
+		enqueue_create_notification(
+			owners,
+			{
+				"type": "Alert",
+				"subject": _("{0} asks to return an item of order {1}").format(
+					order.customer_name or order.customer, order.name
+				),
+				"document_type": DOCTYPE,
+				"document_name": names[0],
+			},
+		)

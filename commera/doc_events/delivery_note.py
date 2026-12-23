@@ -3,6 +3,7 @@ from frappe.utils import flt
 
 from commera.compat import make_sales_return
 from commera.core import latest_committed_reads, system_user_session
+from commera.orders import return_requests  # //// Neoffice — the buyer's request follows the return
 from commera.orders.serials import take_only_serials  # //// Neoffice — see its header
 
 
@@ -20,8 +21,19 @@ def before_submit(delivery_note, method=None):
 
 def on_submit(delivery_note, method=None):
 	if delivery_note.is_return:
-		create_credit_notes(delivery_note)
+		# //// Neoffice — the desk's returns window writes the credit note of what it takes back: a second one here
+		# //// would credit the same goods twice.
+		written = (
+			[] if delivery_note.flags.credited_by_the_return_window else create_credit_notes(delivery_note)
+		)
+		return_requests.follow_return_note(delivery_note, credit_notes=written)  # //// Neoffice
 		announce_returns(delivery_note)
+
+
+def on_cancel(delivery_note, method=None):
+	"""//// Neoffice — the goods did not come back after all: the buyer's request waits for them again."""
+	if delivery_note.is_return:
+		return_requests.forget_return_note(delivery_note)
 
 
 def announce_returns(note):
@@ -57,11 +69,12 @@ def announce_returns(note):
 
 @latest_committed_reads()
 def create_credit_notes(return_note):
+	written = []  # //// Neoffice — the names of the credit notes, for the buyer's request
 	so_details = {item.so_detail for item in return_note.items if item.so_detail}
 	if so_details and return_note.get("issue_credit_note"):  # //// Neoffice — still ticked: see before_submit
 		so_details -= get_lines_credited_by_erpnext(return_note, so_details)
 	if not so_details:
-		return
+		return written  # //// Neoffice
 	invoiced = get_invoiced_lines(list(so_details))
 	parcel_qty = {}
 	for item in return_note.items:
@@ -83,17 +96,18 @@ def create_credit_notes(return_note):
 				for_update=True,
 			)
 		for invoice_name in sorted(parcel_bills):
-			save_credit_note(invoice_name, parcel_qty)
+			written.append(save_credit_note(invoice_name, parcel_qty))  # //// Neoffice — kept
 			if not any(parcel_qty.values()):
-				return
+				return [note.name for note in written if note]  # //// Neoffice
 
 		order_qty = {}
 		for (order_line, _), qty in parcel_qty.items():
 			order_qty[order_line] = order_qty.get(order_line, 0) + qty
 		for invoice_name in sorted(order_bills):
-			save_credit_note(invoice_name, order_qty)
+			written.append(save_credit_note(invoice_name, order_qty))  # //// Neoffice — kept
 			if not any(order_qty.values()):
-				return
+				break
+	return [note.name for note in written if note]  # //// Neoffice
 
 
 # //// Neoffice — a return that also takes back goods sold without an order keeps ERPNext's own credit note

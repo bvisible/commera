@@ -428,13 +428,12 @@ class TestReturnItems(IntegrationTestCase):
 
 		self.request_return(sales_order)
 
-		self.assertTrue(
-			frappe.db.exists(
-				"Delivery Note Item",
-				{"against_sales_order": sales_order.name, "docstatus": 0, "qty": ["<", 0]},
-			)
+		# //// Neoffice — a shopper asks (return_requests.py); upstream drafted the return note at once
+		self.assertTrue(frappe.db.exists("Commera Return Request", {"sales_order": sales_order.name}))
+		self.assertFalse(
+			frappe.db.exists("Delivery Note Item", {"against_sales_order": sales_order.name, "qty": ["<", 0]})
 		)
-		with self.assertRaisesRegex(frappe.ValidationError, "already been returned"):
+		with self.assertRaisesRegex(frappe.ValidationError, "already under way"):  # //// Neoffice
 			self.request_return(sales_order)
 
 	def test_a_shopper_cannot_return_another_shoppers_order(self):

@@ -350,8 +350,9 @@ class IntegrationTestCommeraStandardParity(IntegrationTestCase):
 		self.assertIn("Riyadh 11564", html)  # //// Neoffice
 		self.assertIn("+966 500000000", html)
 		self.assertIn("https://maps.example.com/riyadh", html)
-		self.assertIn('x-model="comments[item.item_code]"', html)
-		self.assertIn("Add a note (optional)", html)
+		# //// Neoffice — one word for the whole request, in the drawer (macros/order_return.html)
+		self.assertIn('x-model="word"', html)
+		self.assertIn("A word for us", html)
 		# Verify JSON config parses cleanly.
 		self.assertIn(json.dumps("SAL-ORD-PICKUP-1"), html)
 

@@ -24,6 +24,8 @@ class CommeraEmail(Document):
 			"order_delivered",
 			"order_refunded",
 			"order_returned",
+			"return_accepted",  # //// Neoffice — the store's answer to a return request
+			"return_refused",  # //// Neoffice
 			"payment_failed",
 			"gift_card",  # //// Neoffice — the gift card bought (commera_loyalty/emails.py)
 			"gift_card_balance",  # //// Neoffice — what is left on the card that paid

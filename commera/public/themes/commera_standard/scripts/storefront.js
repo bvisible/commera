@@ -106,6 +106,23 @@ async function save_change_and_leave(state, change, action = true) {
 	}
 }
 
+//// Neoffice — a picture as a JPEG data URL of at most 1600 px (the photos of a return request).
+async function shrink_photo(file) {
+	const picture = await createImageBitmap(file, {
+		imageOrientation: 'from-image',
+	});
+	const scale = Math.min(1, 1600 / Math.max(picture.width, picture.height));
+	const canvas = document.createElement('canvas');
+	canvas.width = Math.round(picture.width * scale);
+	canvas.height = Math.round(picture.height * scale);
+	const paper = canvas.getContext('2d');
+	paper.fillStyle = '#fff'; // a JPEG has no transparency: a cut-out picture would turn black
+	paper.fillRect(0, 0, canvas.width, canvas.height);
+	paper.drawImage(picture, 0, 0, canvas.width, canvas.height);
+	picture.close?.();
+	return canvas.toDataURL('image/jpeg', 0.82);
+}
+
 // A Kenyan number as typed on a phone keypad: +254 708 374 149 becomes 0708374149.
 function local_mpesa_phone(phone) {
 	const digits = (phone ?? '').replace(/\D/g, '');
@@ -3532,6 +3549,7 @@ document.addEventListener('alpine:init', () => {
 			reasons = [],
 			pending_items = [],
 			returned_items = [],
+			buy_again = null, // //// Neoffice — { lines, left_out }: buy_again.py
 		}) => ({
 			...form_state(),
 			returnable_items,
@@ -3542,8 +3560,12 @@ document.addEventListener('alpine:init', () => {
 			show_return: false,
 			selected: [],
 			reasons: {},
-			comments: {},
 			return_qtys: {},
+			//// Neoffice — one word and photos for the whole request, in place of upstream's comment per item.
+			word: '',
+			photos: [],
+			missing_reasons: false,
+			left_out: '',
 			copied_key: null,
 			live_announcement: '',
 			_copy_timer: null,
@@ -3551,6 +3573,10 @@ document.addEventListener('alpine:init', () => {
 			init() {
 				for (const item of this.returnable_items) {
 					this.return_qtys[item.item_code] = item.max_qty;
+				}
+				//// Neoffice — a single item to return is the one meant.
+				if (this.returnable_items.length === 1) {
+					this.selected = [this.returnable_items[0].item_code];
 				}
 			},
 
@@ -3564,6 +3590,7 @@ document.addEventListener('alpine:init', () => {
 			toggle_return() {
 				this.show_return = !this.show_return;
 				this.confirm_cancel = false;
+				this.error = ''; // //// Neoffice — the drawer opens clean
 			},
 
 			close_return() {
@@ -3593,14 +3620,30 @@ document.addEventListener('alpine:init', () => {
 					: `${currency} ${Number(amount || 0).toFixed(2)}`;
 			},
 
-			get estimated_refund_html() {
-				const amount = this.returnable_items.reduce((sum, item) => {
-					if (!this.selected.includes(item.item_code)) return sum;
-					const qty = Number(this.return_qtys[item.item_code] || item.max_qty);
-					const unit = Number(item.refund_per_unit ?? item.rate ?? 0);
-					return sum + qty * unit;
-				}, 0);
-				return this.format_money(amount);
+			//// Neoffice — a photo is drawn again in the browser: it leaves as a JPEG of at most 1600 px, so a phone's
+			//// Neoffice — picture goes through on a slow line, and without the place it was taken at.
+			async add_photos(event) {
+				const files = [...event.target.files].slice(0, 4 - this.photos.length);
+				event.target.value = '';
+				this.error = '';
+				for (const file of files) {
+					try {
+						this.photos.push(await shrink_photo(file));
+					} catch {
+						this.error = event.target.dataset.unreadable;
+					}
+				}
+			},
+
+			//// Neoffice — « Buy again »: what the shop still sells of the order goes to the cart, which opens.
+			async buy_again() {
+				await this.submit(async () => {
+					await commera.cart.add_lines(buy_again.lines);
+					this.left_out = buy_again.left_out.join(', ');
+					globalThis.dispatchEvent(
+						new CustomEvent('open-cart', { detail: { added: true } }),
+					);
+				}, 'buy_again');
 			},
 
 			async copy_text(key, value, label = 'Copied') {
@@ -3648,30 +3691,37 @@ document.addEventListener('alpine:init', () => {
 				});
 			},
 
+			//// Neoffice — the page is read again: it shows the request and its steps (returns_view.py).
 			async request_return() {
-				await this.submit(async () => {
-					const result = await commera.orders.request_return(
+				this.missing_reasons =
+					this.reasons_list.length > 0 &&
+					this.selected.some((item_code) => !this.reasons[item_code]);
+				if (this.missing_reasons || !this.selected.length) return;
+				await save_change_and_leave(this, async () => {
+					//// Neoffice — one word and the photos go with the items
+					await commera.orders.request_return(
 						name,
 						this.selected.map((item_code) => ({
 							item_code,
 							qty: this.return_qtys[item_code],
 							reason: this.reasons[item_code],
-							comment: (this.comments[item_code] || '').trim(),
 						})),
+						{ word: this.word.trim(), photos: [...this.photos] }, //// Neoffice
 					);
-					this.pending_items = result.pending_items ?? [];
-					this.returned_items = result.returned_items ?? [];
-					const locked = new Set([
-						...this.pending_items,
-						...this.returned_items,
-					]);
-					this.returnable_items = this.returnable_items.filter(
-						(item) => !locked.has(item.item_code),
-					);
-					this.selected = [];
-					this.show_return = false;
-					this.announce('Return request submitted');
+					location.reload();
 				});
+			},
+
+			//// Neoffice — added
+			async cancel_return(request) {
+				await save_change_and_leave(
+					this,
+					async () => {
+						await commera.orders.cancel_return_request(name, request);
+						location.reload();
+					},
+					request,
+				);
 			},
 		}),
 	);
