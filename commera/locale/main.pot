@@ -38322,3 +38322,8 @@ msgstr ""
 #: commera/webshop_catalog/fields.py
 msgid "Google's name or number for it. Empty: the one of the item's category."
 msgstr ""
+
+#: commera/merged_products.py
+#, python-brace-format
+msgid "The page “{0}” has left the shop: its address now leads to “{1}”."
+msgstr ""

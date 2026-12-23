@@ -581,6 +581,7 @@ class TestTwoProductsMergedInTheErp(FollowCase):
 		self.addresses = {product: self.get_address(product) for product in (self.kept, self.leaving)}
 		old_addresses.remember("zz-old/leaving", self.addresses[self.leaving])
 		[self.page] = [page.name for page in self.get_pages(self.leaving)]
+		[self.kept_page] = [page.name for page in self.get_pages(self.kept)]
 
 	def get_address(self, product):
 		[page] = self.get_pages(product)
@@ -599,11 +600,7 @@ class TestTwoProductsMergedInTheErp(FollowCase):
 		self.merge()
 
 		self.assertFalse(frappe.db.exists("Item", self.leaving))
-		self.assertFalse(frappe.db.get_value("Style Attribute Variant", self.page, "is_published"))
-		self.assert_leads_to_the_product_kept()
-
-		# the page left behind can go too
-		frappe.delete_doc("Style Attribute Variant", self.page, force=True)
+		self.assertFalse(frappe.db.exists("Style Attribute Variant", self.page))
 		self.assert_leads_to_the_product_kept()
 
 	def test_a_page_that_sells_something_more_stays_on_sale(self):
@@ -615,3 +612,135 @@ class TestTwoProductsMergedInTheErp(FollowCase):
 
 		self.assertTrue(frappe.db.get_value("Style Attribute Variant", self.page, "is_published"))
 		self.assertEqual(old_addresses.get_recorded("zz-old/leaving"), self.addresses[self.leaving])
+
+	def get_configurator(self, product):
+		return frappe.db.get_value("Style Attribute Configurator", {"item_template": product})
+
+	def add(self, doctype, owner=None, **values):
+		name = frappe.get_doc({"doctype": doctype, **values}).insert(ignore_permissions=True).name
+		if owner:
+			frappe.db.set_value(doctype, name, "owner", owner)
+		return name
+
+	def make_shoppers(self):
+		emails = [f"zz-r2-{frappe.generate_hash(length=8)}@example.com" for _number in range(2)]
+		return [self.add("User", email=email, first_name="ZZ", send_welcome_email=0) for email in emails]
+
+	def test_the_reviews_follow_the_product_kept_and_count(self):
+		for page, owner, rating in zip(
+			(self.page, self.kept_page), self.make_shoppers(), (5, 2), strict=True
+		):
+			item_style = frappe.db.get_value("Style Attribute Variant", page, "item_style")
+			self.add(
+				"Product Review", owner, variant=page, item_style=item_style, rating=rating, is_published=1
+			)
+
+		self.merge()
+
+		reviews = frappe.get_all(
+			"Product Review", {"variant": self.kept_page}, ["item_style", "rating"], order_by="rating"
+		)
+		self.assertEqual([(row.item_style, row.rating) for row in reviews], [(self.kept, 2), (self.kept, 5)])
+		counted = frappe.db.get_value(
+			"Style Attribute Variant", self.kept_page, ["review_count", "average_rating"]
+		)
+		self.assertEqual(counted, (2, 3.5))
+
+	def test_a_favourite_follows_and_a_shopper_who_liked_both_has_one(self):
+		first, second = self.make_shoppers()
+		for user, page in ((first, self.page), (second, self.page), (second, self.kept_page)):
+			self.add("Commera Wishlist Item", user=user, product=page)
+
+		self.merge()
+
+		liked = frappe.get_all(
+			"Commera Wishlist Item", {"user": ["in", [first, second]]}, ["user", "product"]
+		)
+		self.assertCountEqual(
+			[(row.user, row.product) for row in liked], [(first, self.kept_page), (second, self.kept_page)]
+		)
+
+	def test_a_menu_and_the_collections_hold_the_product_kept_once(self):
+		leaving, kept = self.get_configurator(self.leaving), self.get_configurator(self.kept)
+		menu = self.add("Commera Menu", title="ZZ R2 Menu", menu_type="Header")
+		entry = self.add(
+			"Commera Menu", title="ZZ", parent_commera_menu=menu, link_type="Product", link_product=leaving
+		)
+		alone, both = (
+			self.add(
+				"Commera Collection",
+				title=f"ZZ R2 {frappe.generate_hash(length=6)}",
+				products=[{"product": product} for product in products],
+			)
+			for products in ((leaving,), (leaving, kept))
+		)
+
+		self.merge()
+
+		self.assertFalse(frappe.db.exists("Style Attribute Configurator", leaving))
+		self.assertEqual(frappe.db.get_value("Commera Menu", entry, "link_product"), kept)
+		for collection in (alone, both):
+			rows = frappe.get_all("Collection Product", {"parent": collection}, pluck="product")
+			self.assertEqual(rows, [kept])
+
+	def test_the_products_advised_follow_and_none_is_advised_beside_itself(self):
+		third, fourth = self.make_priced_plain_item(), self.make_priced_plain_item()
+		pages = {}
+		for product in (third, fourth):
+			self.publish(product)
+			self.sync(product)
+			[pages[product]] = [page.name for page in self.get_pages(product)]
+		self.advise(self.leaving, pages[third], pages[fourth], self.kept_page)
+		self.advise(self.kept, pages[third], self.page)
+		self.advise(third, self.page, self.kept_page)
+
+		self.merge()
+
+		self.assertEqual(self.get_advised(self.kept), [pages[third], pages[fourth]])
+		self.assertEqual(self.get_advised(third), [self.kept_page])
+
+	def advise(self, product, *pages):
+		sheet = frappe.get_doc("Style Attribute Configurator", self.get_configurator(product))
+		sheet.set("recommended_items", [{"item_variant": page} for page in pages])
+		sheet.save()
+
+	def get_advised(self, product):
+		return frappe.get_all(
+			"Recommended Variant",
+			{"parent": self.get_configurator(product)},
+			pluck="item_variant",
+			order_by="idx asc",
+		)
+
+	def test_the_page_kept_takes_the_photos_when_it_has_none(self):
+		frappe.db.delete("Website Slideshow Item", {"parent": ["in", [self.page, self.kept_page]]})
+		page = frappe.get_doc("Style Attribute Variant", self.page)
+		page.append("images", {"image": "/files/zz-r2.png"})
+		page.save()
+
+		self.merge()
+
+		kept = frappe.get_doc("Style Attribute Variant", self.kept_page)
+		self.assertEqual([row.image for row in kept.images], ["/files/zz-r2.png"])
+
+	def test_the_merchant_reads_which_page_left_and_where_its_address_leads(self):
+		title, kept_title = (
+			frappe.db.get_value("Style Attribute Variant", page, "display_name")
+			for page in (self.page, self.kept_page)
+		)
+		frappe.clear_messages()
+
+		self.merge()
+
+		said = [message for message in map(str, frappe.get_message_log()) if title in message]
+		self.assertEqual(len(said), 1)
+		self.assertIn(kept_title, said[0])
+
+	def test_a_page_sold_in_another_shop_stays_on_sale(self):
+		with patch(
+			"commera.merged_products.get_shops",
+			side_effect=lambda page: {"Second"} if page == self.page else {"Main"},
+		):
+			self.merge()
+
+		self.assertTrue(frappe.db.get_value("Style Attribute Variant", self.page, "is_published"))

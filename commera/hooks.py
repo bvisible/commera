@@ -617,11 +617,11 @@ doc_events = {
 		"after_rename": [
 			"commera.search.source_sync.on_source_rename",
 			"commera.storefront_cache.bump_catalog",
-			# //// Neoffice — an item merged into another: its addresses lead to the product kept
-			"commera.old_addresses.follow_merged_item",
+			# //// Neoffice — an item merged into another: its page and all that leads to it follow the product kept
+			"commera.merged_products.follow_merged_item",
 		],
 		# //// Neoffice — see follow_merged_item
-		"before_rename": "commera.old_addresses.note_pages_before_merge",
+		"before_rename": "commera.merged_products.note_pages_before_merge",
 	},
 	# ERPNext sets the Item's default manufacturer part number with db.set_value, which skips Item hooks.
 	"Item Manufacturer": {

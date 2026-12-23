@@ -35998,3 +35998,8 @@ msgstr "I prodotti senza prezzo, senza foto o senza testo compaiono qui."
 #: commera/webshop_catalog/fields.py
 msgid "Google's name or number for it. Empty: the one of the item's category."
 msgstr "Il nome o il numero che Google gli assegna. Vuoto: quello della categoria dell'articolo."
+
+#: commera/merged_products.py
+#, python-brace-format
+msgid "The page “{0}” has left the shop: its address now leads to “{1}”."
+msgstr "La pagina «{0}» è uscita dal negozio: il suo indirizzo ora porta a «{1}»."
