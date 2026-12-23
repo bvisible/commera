@@ -233,8 +233,9 @@ export async function readConfirmation(page: Page) {
 export async function viewOrder(page: Page, orderName: string) {
 	await page.getByRole('link', { name: 'View order' }).click();
 	await page.waitForURL(/\/account\/orders\/detail/);
+	// //// Neoffice — our order page carries the number in its title: it has no line with a button that copies the reference.
 	await expect(
-		page.getByRole('button', { name: `Copy order reference ${orderName}` }),
+		page.getByRole('heading', { level: 1, name: orderName }),
 	).toBeVisible();
 }
 
