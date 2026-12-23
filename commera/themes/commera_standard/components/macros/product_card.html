@@ -23,7 +23,8 @@
 {% set reader = get_card_reader() %}
 {% set title = product.title or _("Untitled product") %}
 {% set product_link = commera.format.product_url(product.handle) ~ (("?from=" ~ (from_handle | urlencode)) if from_handle else "") %}
-{% set action = product.action if theme.show_card_cart %}
+{#- //// Neoffice — the switch takes the purchase away, never the bell nor the price to ask. #}
+{% set action = product.action if theme.show_card_cart or product.action not in ("add", "choose") %}
 {#- //// Neoffice — of several sizes, one is always chosen first: the one to buy, and the one whose return is awaited. #}
 {% set several = (product.size_count or 1) > 1 %}
 {% set state = product.stock_line if theme.show_card_stock %}

@@ -79,6 +79,17 @@ test('a failed call throws the error message without HTML', async () => {
 	});
 });
 
+//// Neoffice — the lines of a refusal stay apart once its HTML is gone.
+test('a line break of the error message keeps its words apart', async () => {
+	const message = 'Out of stock:<br>Mug<br/>Bowl';
+	add_fake_fetch({
+		add_lines: { status: 417, body: { errors: [{ message }] } },
+	});
+	await assert.rejects(post('cart.add_lines', { lines: [] }), {
+		message: 'Out of stock:\nMug\nBowl',
+	});
+});
+
 test('a failed call without an error message throws the first message', async () => {
 	add_fake_fetch({
 		set_addresses: {

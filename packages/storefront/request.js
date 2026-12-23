@@ -109,6 +109,7 @@ function get_error_message(body, response) {
 
 function strip_html(text) {
 	return String(text)
+		.replace(/<br\s*\/?>/gi, '\n') //// Neoffice — its lines stay apart
 		.replace(/<[^>]*>/g, '')
 		.trim();
 }

@@ -25,7 +25,7 @@ SEEN_CARDS = """{% from "components/macros/product_card.html" import product_car
 
 
 @rate_limited_guest_api("GET", limit=600, seconds=60)
-def get_choice(handle: str) -> dict:
+def get_choice(handle: str = "") -> dict:
 	"""{product, page}: what a buyer needs to choose a size without leaving the list, as the product page says it."""
 	handle = cstr(handle)
 	return cached_guest_api(

@@ -104,6 +104,16 @@ class TestTheCard(DrawnCardCase):
 				self.assertIsNone(self.draw(has_video=True).select_one(part))
 				self.theme[switch] = 1
 
+	def test_the_switch_of_the_cart_leaves_the_bell_and_the_price_to_ask(self):
+		self.theme.show_card_cart = 0
+		self.keep_one_size()
+		self.assertIsNone(self.draw().select_one(".card-buy"))
+
+		self.put_in_stock(self.second, 0)
+		self.assertEqual(self.get_button()["@click"], "notify()")
+		asked = self.draw(price=None, price_on_request=True, action="ask")
+		self.assertIsNotNone(asked.select_one("a.card-button"))
+
 	def test_a_sold_out_product_is_never_shown_as_one_for_sale(self):
 		self.put_in_stock(self.second, 0)
 		self.assertIsNone(self.draw().select_one(".card-badge"))
@@ -171,6 +181,10 @@ class TestTheChoiceOfASize(DrawnCardCase):
 
 		self.assertEqual(set(choice["product"]), {*cards_api.SHOWN_OF_PRODUCT, "photo"})
 		self.assertLessEqual(set(choice["page"]["sizes"][self.first]), set(cards_api.SHOWN_OF_SIZE))
+
+	def test_a_call_without_a_product_is_not_found(self):
+		with self.assertRaises(frappe.DoesNotExistError):
+			as_reader("Guest", cards_api.get_choice)
 
 	def test_a_page_that_is_not_public_is_not_found(self):
 		frappe.db.set_value("Style Attribute Variant", self.variant.name, "is_published", 0)
