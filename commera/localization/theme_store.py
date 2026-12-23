@@ -303,7 +303,10 @@ def matching_products(word: str) -> list[str]:
 
 
 def get_products_of_website_items(website_items: list) -> list[str]:
-	if not website_items:
+	from commera.webshop_catalog.website_items import has_website_items
+
+	# The translations of a webshop taken off the site stay behind it: they name no product any more.
+	if not website_items or not has_website_items():
 		return []
 	codes = frappe.get_all("Website Item", filters={"name": ["in", list(website_items)]}, pluck="item_code")
 	templates = frappe.get_all("Item", filters={"name": ["in", codes]}, pluck="variant_of")

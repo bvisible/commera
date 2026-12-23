@@ -35,7 +35,8 @@ def get_reject_warehouses() -> list[str]:
 	"""The warehouses that received the refused goods of a purchase, whether or not they are marked for it."""
 	found = set()
 	for doctype in REFUSING:
-		if not frappe.db.table_exists(doctype) or not frappe.get_meta(doctype).has_field(
+		# The DocType, not its table: a table can outlive it, and its fields are then nowhere to read.
+		if not frappe.db.exists("DocType", doctype) or not frappe.get_meta(doctype).has_field(
 			"rejected_warehouse"
 		):
 			continue
