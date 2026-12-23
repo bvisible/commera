@@ -78,9 +78,12 @@ def start_selling() -> dict:
 		frappe.throw(_("Your shop already has its gift card."))
 	amounts, title = frappe.get_doc(SETTINGS).get_amounts() or FIRST_AMOUNTS, _("Gift card")
 	code = append_number_if_name_exists("Item", title)
+	# A shop that sells nothing yet has no category to file it in: it gets one, which the merchant may rename.
+	category = read_default_category() or _("Gift cards")
 	made = save_product(
 		title,
-		read_default_category(),
+		category,
+		new_category=category,
 		item_code=code,
 		price=min(amounts),
 		is_stock_item=0,

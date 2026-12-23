@@ -11,7 +11,7 @@ from frappe.utils.data import add_days, add_months, cstr, flt, getdate, today
 
 from commera.api.admin import gift_cards as api
 from commera.api.admin.catalog import get_product
-from commera.commera_loyalty import cards, ledger
+from commera.commera_loyalty import card_settings, cards, ledger
 from commera.commera_loyalty.card_look import read_file
 from commera.patches import sell_gift_cards_for_five_years
 from commera.tests.test_gift_card_sales import GiftCardSaleCase
@@ -299,6 +299,21 @@ class TestTheSettings(RegisterCase):
 		self.assertEqual([row["is_published"] for row in page["variants"]], [False])
 		with self.assertRaisesRegex(frappe.ValidationError, "already"):
 			api.start_gift_card()
+
+	def test_a_shop_with_no_category_yet_gets_one_for_its_card(self):
+		group = "ZZ Gift cards"
+		for _time in ("made", "found again"):
+			frappe.db.set_single_value(
+				"Commera Gift Card Settings", {"gift_card_item": None, "amounts": None}
+			)
+			frappe.clear_document_cache("Commera Gift Card Settings", "Commera Gift Card Settings")
+			with (
+				patch.object(card_settings, "read_default_category", return_value=None),
+				patch.object(card_settings, "_", side_effect=lambda text: f"ZZ {text}"),
+			):
+				settings = api.start_gift_card()
+			self.assertEqual(frappe.db.get_value("Item", settings["item"], "item_group"), group)
+		self.assertEqual(frappe.db.count("Item Group", {"name": ["like", f"{group}%"]}), 1)
 
 	def test_the_first_date_offered_is_the_one_a_card_sold_today_gets(self):
 		api.save_gift_card_settings({"valid_months": 12})

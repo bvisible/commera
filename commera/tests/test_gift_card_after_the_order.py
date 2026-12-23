@@ -329,7 +329,11 @@ class TestTheCardsOfAnOrder(GiftCardSaleCase):
 		capture = frappe._dict(reference_no=self.request_money(order).order_ref, mode_of_payment="ZZ")
 		capture.paid_from_account_currency = order.currency
 		engine = "bwh_payments_core.engine.payment_request.GatewayPaymentRequestMixin.create_refund"
-		with patch(engine, create_refund), patch.object(frappe.db, "commit", look):
+		with (
+			patch(engine, create_refund),
+			patch.object(frappe.db, "commit", look),
+			patch.object(refunds, "watch_unbooked"),  # it would ask for a job at the end of the class
+		):
 			try:
 				refunds.ask_the_provider(order.name, capture, 50, whole=True)
 			except frappe.ValidationError:
