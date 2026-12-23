@@ -37680,7 +37680,7 @@ msgstr "Messaggio del cliente"
 #. Label of the dn_detail (Data) field in DocType 'Commera Return Request Item'
 #: commera/commera_ecommerce/doctype/commera_return_request_item/commera_return_request_item.json:49
 msgid "Delivery Note Line"
-msgstr "Riga bolla di consegna"
+msgstr "Riga del Documento di Trasporto"
 
 #: dashboard/src/components/neo/BestSellers.vue:63
 msgid "Discounts taken off, before VAT and delivery."
@@ -37755,12 +37755,12 @@ msgstr "Classifica dei prodotti"
 #. Request'
 #: commera/commera_ecommerce/doctype/commera_return_request/commera_return_request.json:158
 msgid "Return Delivery Note"
-msgstr "Bolla di consegna del reso"
+msgstr "Documento di Trasporto di reso"
 
 #. Label of the so_detail (Data) field in DocType 'Commera Return Request Item'
 #: commera/commera_ecommerce/doctype/commera_return_request_item/commera_return_request_item.json:56
 msgid "Sales Order Line"
-msgstr "Riga ordine cliente"
+msgstr "Riga dell'ordine di vendita"
 
 #: dashboard/src/components/neo/BestSellers.vue:54
 #, python-brace-format

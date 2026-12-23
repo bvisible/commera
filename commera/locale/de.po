@@ -37718,7 +37718,7 @@ msgstr "Rücklieferschein"
 #. Label of the so_detail (Data) field in DocType 'Commera Return Request Item'
 #: commera/commera_ecommerce/doctype/commera_return_request_item/commera_return_request_item.json:56
 msgid "Sales Order Line"
-msgstr "Kundenauftragsposition"
+msgstr "Auftragsposition"
 
 #: dashboard/src/components/neo/BestSellers.vue:54
 #, python-brace-format
