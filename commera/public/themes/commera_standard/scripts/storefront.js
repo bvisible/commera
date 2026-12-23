@@ -770,15 +770,14 @@ function order_summary() {
 			}
 			url.searchParams.delete('discount');
 			history.replaceState(history.state, '', url);
+			// //// Neoffice — the server puts it on the cart as it draws the page (referral_links.py), and refuses a code
+			// the cart already holds: nothing to send then.
+			await this.$store.cart.reading;
+			const held = code.trim().toUpperCase();
+			if (this.cart?.discount_codes?.some((row) => row.code === held)) return;
+			// //// Neoffice — the server did not take it: asked again, it says why.
 			this.code = code;
 			await this.apply_code();
-			// //// Neoffice — the server had already put it on the cart for this page (referral_links.py): nothing to say.
-			const held = code.trim().toUpperCase();
-			if (this.error && !this.cart) await this.$store.cart.load();
-			if (this.error && this.discount_codes.some((row) => row.code === held)) {
-				this.code = '';
-				this.error = '';
-			}
 		},
 
 		get cart() {
@@ -2674,6 +2673,8 @@ document.addEventListener('alpine:init', () => {
 		cart: null,
 		// 'loading' until the cart is read, then 'ready', or 'failed' with a retry.
 		status: 'loading',
+		//// Neoffice — the first reading, for who needs the cart as the page starts; null where none is asked for.
+		reading: null,
 		open: false,
 		busy: false,
 		error: '',
@@ -2707,7 +2708,9 @@ document.addEventListener('alpine:init', () => {
 				this.status = 'ready';
 				return;
 			}
-			await this.load();
+			//// Neoffice — kept: see `reading`.
+			this.reading = this.load();
+			await this.reading;
 		},
 
 		async load() {

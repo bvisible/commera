@@ -60,6 +60,10 @@
                 // Stripped first: removing the code reloads this page and must not re-apply it.
                 url.searchParams.delete("discount");
                 history.replaceState(null, "", url);
+                // //// Neoffice — the server puts a link's code on the cart as it draws the page (referral_links.py), and a
+                // code the cart holds is refused: it is sent only when the cart does not hold it.
+                const held = {{ (discount_code_states or []) | tojson }};
+                if (held.some((row) => row.code === discount.trim().toUpperCase())) return;
                 try {
                     await frappe_call("/api/v2/method/commera.api.server_cart.apply_discount_code", { code: discount });
                     window.location.reload();

@@ -183,38 +183,78 @@ test('inclusive summary keeps the line price before and after the address step',
 });
 
 // //// Neoffice — the server puts a link's code on the cart as it draws the page (referral_links.py).
-test('a link code the page already put on the cart is not told as an error', async () => {
-	for (const [held, error] of [
-		['SUMMER10', ''],
-		['OTHER', 'SUMMER10 is not valid.'],
+function open_cart_link({ held, refuse }) {
+	const { context } = load_starter();
+	const sent = [];
+	context.URL = URL;
+	context.location = { href: 'https://shop.test/cart?discount=summer10' };
+	context.history = { state: null, replaceState() {} };
+	context.commera = {
+		cart: {
+			async apply_discount(code) {
+				sent.push(code);
+				if (refuse) throw new Error('SUMMER10 is not valid.');
+			},
+		},
+	};
+	// //// Neoffice — the page is still reading its cart when the summary starts.
+	const summary = context.order_summary();
+	const store = { cart: null };
+	store.reading = new Promise((resolve) => {
+		setTimeout(() => {
+			store.cart = { discount_codes: held };
+			resolve();
+		});
+	});
+	summary.$store = { cart: store };
+	return { summary, sent };
+}
+
+test('a link code the page already put on the cart is not sent again', async () => {
+	for (const held of [
+		[{ code: 'SUMMER10', applied: true }],
+		[
+			{ code: 'OTHER', applied: true },
+			{ code: 'SUMMER10', applied: false, reason: 'Spend 50 more.' },
+		],
 	]) {
-		const { context } = load_starter();
-		context.URL = URL;
-		context.location = { href: 'https://shop.test/cart?discount=summer10' };
-		context.history = { state: null, replaceState() {} };
-		context.commera = {
-			cart: {
-				async apply_discount() {
-					throw new Error('SUMMER10 is not valid.');
-				},
-			},
-		};
-		const summary = context.order_summary();
-		// The refusal comes before the cart is read.
-		summary.$store = {
-			cart: {
-				cart: null,
-				async load() {
-					this.cart = { discount_codes: [{ code: held, applied: true }] };
-				},
-			},
-		};
+		const { summary, sent } = open_cart_link({ held, refuse: true });
 
 		await summary.init();
 
-		assert.equal(summary.error, error);
-		assert.equal(summary.code, error ? 'summer10' : '');
+		// //// Neoffice — neither a request nor a word.
+		assert.deepEqual(sent, []);
+		assert.equal(summary.error, '');
+		assert.equal(summary.code, '');
 	}
+});
+
+// //// Neoffice — the server says nothing of a code it refused while it drew the page.
+test('a link code the server refused is sent, and the shopper reads why', async () => {
+	const { summary, sent } = open_cart_link({
+		held: [{ code: 'OTHER', applied: true }],
+		refuse: true,
+	});
+
+	await summary.init();
+
+	assert.deepEqual(sent, ['summer10']);
+	assert.equal(summary.error, 'SUMMER10 is not valid.');
+	assert.equal(summary.code, 'summer10');
+});
+
+// //// Neoffice — `reading`, on the cart of the page.
+test('the summary of a page waits for the one reading of its cart', async () => {
+	let asked = 0;
+	const sdk = {
+		cart: { get: async () => ({ total_quantity: 1, asked: ++asked }) },
+	};
+	const open = load_starter({ sdk, dataset: {} }).cart;
+	open.init();
+	assert.equal(open.cart, null);
+	await open.reading;
+	assert.equal(asked, 1);
+	assert.equal(open.cart.asked, 1);
 });
 
 test('a cart link discount code is applied once and leaves the address bar', async () => {
@@ -234,8 +274,10 @@ test('a cart link discount code is applied once and leaves the address bar', asy
 		},
 	};
 
-	await context.order_summary().init();
-	await context.order_summary().init();
+	// //// Neoffice — the summary reads the cart first.
+	const $store = { cart: { cart: null } };
+	await Object.assign(context.order_summary(), { $store }).init();
+	await Object.assign(context.order_summary(), { $store }).init();
 
 	assert.deepEqual(applied, ['SUMMER10']);
 	assert.equal(
