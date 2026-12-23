@@ -96,7 +96,7 @@ const askNora = () =>
       </div>
       <FormControl
         v-model="page.route"
-        class="neo-address"
+        class="neo-page-address"
         :label="__('Address')"
         :description="__('If you change it, the former address leads to the new one.')"
       >

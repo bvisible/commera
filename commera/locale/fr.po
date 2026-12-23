@@ -31434,7 +31434,7 @@ msgstr "Entrez le code au paiement. La carte sert jusqu'à ce que son solde soit
 
 #: dashboard/src/components/product/ProductVideos.vue
 msgid "Enter the full address of the page, as the browser shows it: https://…"
-msgstr "Saisissez l'adresse complète de la page, telle qu'elle apparaît dans le navigateur : https://…"
+msgstr "Saisissez l'adresse complète de la page, telle qu'elle apparaît dans le navigateur : https://…"
 
 #: commera/themes/commera_standard/pages/account/orders/gift_card.html
 msgctxt "Gift card"
