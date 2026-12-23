@@ -10,7 +10,7 @@ from commera import dormant
 from commera import merchant_feed_rules as rules
 from commera.api.admin import google_feed
 from commera.catalog.recommendations import get_recommended_products
-from commera.product_collections import remove_collection_products
+from commera.product_collections import add_store_collections_parent, remove_collection_products
 from commera.sdk import catalog
 from commera.search.record_builder import build_product_search_records
 from commera.search.source_sync import PENDING_VARIANTS_FLAG
@@ -101,6 +101,14 @@ class TestThePageFollowsItsItem(PageGroupCase):
 
 		self.file_in(self.old)
 		self.assertEqual(self.lists_showing_it(self.old, self.new, sold_as), {self.old})
+
+	def test_an_item_filed_under_the_parent_of_the_categories_leaves_its_own_and_enters_none(self):
+		self.choose([self.old])
+
+		self.file_in(add_store_collections_parent())
+
+		self.assertEqual(self.lists_showing_it(self.old), set())
+		self.assertEqual(self.rows(), [])
 
 	def choose(self, groups):
 		doc = frappe.get_doc("Item", self.second_template)
