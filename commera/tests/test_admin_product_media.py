@@ -10,6 +10,7 @@ from commera.api.admin.catalog import (
 	move_product_image,
 	remove_product_image,
 	set_variant_published,
+	update_product,
 )
 from commera.api.admin.product_sheet import save_product_photo, save_product_sheet
 from commera.tests.test_admin_product_like_erp import MERCHANT
@@ -40,6 +41,11 @@ class ProductMediaCase(ProductSheetCase):
 			urls.append(file.file_url)
 		return urls
 
+	def drawing_and_phone_photo(self):
+		(drawing,) = self.upload(extension="svg", content=b'<svg xmlns="http://www.w3.org/2000/svg"/>')
+		(phone,) = self.upload(extension="heic", content=b"\x00\x00\x00\x18ftypheic")
+		return drawing, phone
+
 	def add_photo(self, item_code, *urls):
 		add_product_images(self.page_of(item_code), list(urls))
 
@@ -54,8 +60,7 @@ class TestTheFilesOfAProduct(ProductMediaCase):
 	def test_a_file_that_is_no_picture_is_refused_whatever_its_name(self):
 		page = self.page_of(self.online())
 		(text,) = self.upload(content=b"a letter, named as a photo ")
-		(drawing,) = self.upload(extension="svg", content=b'<svg xmlns="http://www.w3.org/2000/svg"/>')
-		(phone,) = self.upload(extension="heic", content=b"\x00\x00\x00\x18ftypheic")
+		drawing, phone = self.drawing_and_phone_photo()
 		frappe.set_user(MERCHANT)
 
 		with self.assertRaises(frappe.ValidationError):
@@ -85,6 +90,22 @@ class TestThePhotosOfAProduct(ProductMediaCase):
 
 		self.assertEqual(self.photos(page), [third, first, second])
 		self.assertEqual(self.shown(item_code)["images"], [third, first, second])
+
+	def test_a_product_is_still_saved_when_no_small_copy_of_its_cover_can_be_drawn(self):
+		item_code = self.online()
+		page = self.page_of(item_code)
+		drawing, phone = self.drawing_and_phone_photo()
+		frappe.set_user(MERCHANT)
+
+		for cover in (drawing, phone):
+			add_product_images(page, [cover])
+			title = f"Named after {frappe.generate_hash(length=6)}"
+			update_product(item_code, title=title)
+			row = frappe.db.get_value(
+				"Website Item", {"item_code": item_code}, ["web_item_name", "website_image"], as_dict=True
+			)
+			self.assertEqual((row.web_item_name, row.website_image), (title, cover))
+			remove_product_image(page, cover)
 
 	def test_what_a_photo_shows_is_read_to_who_cannot_see_it(self):
 		item_code = self.online()

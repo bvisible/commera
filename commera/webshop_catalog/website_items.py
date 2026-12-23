@@ -7,6 +7,7 @@ from frappe import _
 from frappe.utils import cint, create_batch, cstr, now
 
 from commera import old_addresses
+from commera.catalog.media import can_be_reduced
 from commera.utils import IN_CLAUSE_CHUNK_SIZE
 
 # The imports of the publish rules are inside the functions: the admin API, which creates the products, imports this
@@ -383,7 +384,8 @@ def write_photos(page) -> None:
 		"website_image": cover.get("image"),
 		"website_image_alt": cstr(cover.get("image_alt"))[:140],
 		"slideshow": write_slideshow(page.name, photos[1:]),
-		"thumbnail": None,
+		# The webshop draws a small copy at the next save, and refuses the save when it cannot: such a cover is its own.
+		"thumbnail": cover["image"] if cover and not can_be_reduced(cover["image"]) else None,
 	}
 	write_values(names, values)
 

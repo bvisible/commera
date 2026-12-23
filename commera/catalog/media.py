@@ -38,18 +38,31 @@ PHONE_PHOTOS = tuple(b"ftyp" + brand for brand in (b"heic", b"heix", b"hevc", b"
 # //// Neoffice — added function (no upstream equivalent)
 def is_picture(file_url: str) -> bool:
 	"""What Pillow opens, a drawing (SVG), or a phone's HEIC; a file kept elsewhere or missing on the disk is not judged."""
-	path = frappe.get_site_path("public", file_url.split("?")[0].lstrip("/"))
-	if not file_url.startswith("/files/") or not os.path.isfile(path):
+	path = get_disk_path(file_url)
+	if not path or not os.path.isfile(path):
 		return True
 	with open(path, "rb") as file:
 		start = file.read(4096)
-	if b"<svg" in start.lower() or start[4:12] in PHONE_PHOTOS:
+	return b"<svg" in start.lower() or start[4:12] in PHONE_PHOTOS or can_be_reduced(file_url)
+
+
+# //// Neoffice — added function (no upstream equivalent)
+def can_be_reduced(file_url: str) -> bool:
+	"""Whether Pillow opens it, to draw a small copy: a drawing or a phone's HEIC has none. Not judged when it is elsewhere."""
+	path = get_disk_path(file_url)
+	if not path:
 		return True
 	try:
 		with Image.open(path):
 			return True
 	except Exception:
 		return False
+
+
+# //// Neoffice — added function (no upstream equivalent)
+def get_disk_path(file_url: str) -> str | None:
+	if file_url.startswith("/files/"):
+		return frappe.get_site_path("public", file_url.split("?")[0].lstrip("/"))
 
 
 def validate_image_urls(file_urls, names_by_url: dict | None = None):
