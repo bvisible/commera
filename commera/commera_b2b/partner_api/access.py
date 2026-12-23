@@ -323,6 +323,8 @@ def tell_the_buyer(doc, event: str) -> None:
 	recipient = (doc.requested_by or doc.key_user or "").strip()
 	if "@" not in recipient:
 		return
+	from commera.notifications import send_in_shop_frame
+
 	try:
 		language = frappe.db.get_value("User", recipient, "language")
 		with in_language(language):
@@ -351,7 +353,7 @@ def tell_the_buyer(doc, event: str) -> None:
 				lines.append(frappe.utils.escape_html(doc.decision_note))
 			link = frappe.utils.get_url("/account/api-access")
 			message = "".join(f"<p>{line}</p>" for line in lines) + f'<p><a href="{link}">{link}</a></p>'
-		frappe.sendmail(recipients=[recipient], subject=subject, message=message)
+			send_in_shop_frame(recipient, subject, message)
 	except Exception:
 		frappe.log_error("Partner API: the answer could not be mailed", frappe.get_traceback())
 		frappe.clear_messages()

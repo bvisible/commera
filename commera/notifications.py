@@ -152,6 +152,8 @@ PAYMENT_FAILED_EMAIL_INTERVAL_HOURS = 1
 INVOICE_PRINT_FORMAT = "Commera Invoice"
 ATTACHED_INVOICES = {"order_confirmation": False, "order_refunded": True}
 EMAIL_WRAPPER = "templates/emails/commera_document.html"
+# //// Neoffice — the shop's frame around words that bring no page of their own, see `put_in_shop_frame`.
+EMAIL_FRAME = "commera_automation_email"
 
 
 def get_template_name(email: str) -> str:
@@ -272,10 +274,40 @@ def send_account_exists_email(email: str, login_url: str, *, origin: str | None 
 	)
 
 
+def put_in_shop_frame(message: str, subject: str, brand: dict | None = None) -> str:
+	"""//// Neoffice — `message` in the shop's frame (logo, card, footer), the only one a customer sees around an e-mail
+	of the shop. A message that is a whole page already stays as it was written."""
+	if re.search(r"<html[\s>]", message or "", re.IGNORECASE):
+		return message
+	args = {
+		"subject": subject,
+		"language": frappe.local.lang,
+		"brand": brand or get_brand_context(),
+		"message_html": message,
+	}
+	return get_email_from_template(EMAIL_FRAME, args)[0]
+
+
+def send_in_shop_frame(recipient: str, subject: str, message: str, *, brand: dict | None = None, **more):
+	"""//// Neoffice — words written by the merchant or by a method, sent to a customer as the other e-mails of the shop."""
+	frappe.sendmail(
+		recipients=[recipient],
+		subject=subject,
+		message=put_in_shop_frame(message, subject, brand),
+		wrapper=EMAIL_WRAPPER,
+		add_css=False,
+		add_unsubscribe_link=False,
+		**more,
+	)
+
+
 def get_email_content(email: str, setting, args: dict) -> dict:
 	if setting and setting.email_template:
 		try:
-			return frappe.get_doc("Email Template", setting.email_template).get_formatted_email(dict(args))
+			# //// Neoffice — a template is often a few words: upstream sent them bare, the ERP's frame hid it.
+			written = frappe.get_doc("Email Template", setting.email_template).get_formatted_email(dict(args))
+			framed = put_in_shop_frame(written["message"], written["subject"], args.get("brand"))
+			return {**written, "message": framed}
 		except Exception as error:
 			if email not in ALWAYS_ON_EMAILS:
 				raise

@@ -72,7 +72,8 @@ class TestGiftCardEmails(GiftCardSaleCase):
 			emails.send_card_codes(invoice.name, [card.name])
 		sent = sendmail.call_args.kwargs
 		self.assertEqual(sent["subject"], "A present for you")
-		self.assertEqual(sent["message"], f"Your code: {card.coupon_code}")
+		self.assertIn(f"Your code: {card.coupon_code}", sent["message"])
+		self.assertIn("<html", sent["message"], "the words of the shop are in the shop's frame")
 
 	def test_the_holder_learns_what_is_left_without_the_whole_code(self):
 		invoice = self.sell_to_the_buyer(rate=100)

@@ -162,11 +162,15 @@ def get_template() -> frappe._dict | None:
 
 
 def send_as_written(recipient: str, template: frappe._dict, card, reference):
+	from commera.commera_loyalty.account import get_card_stamp
+	from commera.notifications import send_in_shop_frame
+
 	context = {"doc": card}
-	frappe.sendmail(
-		recipients=[recipient],
-		subject=frappe.render_template(template.subject, context),
-		message=frappe.render_template(template.message, context),
+	send_in_shop_frame(
+		recipient,
+		frappe.render_template(template.subject, context),
+		frappe.render_template(template.message, context),
+		brand=get_shop_args(reference.get("company"), get_card_stamp(card.name))["brand"],
 		reference_doctype=reference.doctype,
 		reference_name=reference.name,
 	)

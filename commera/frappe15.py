@@ -733,9 +733,14 @@ def _sendmail_wrapper():
 	@wraps(original)
 	def sendmail(*args, wrapper=None, add_css=True, **kwargs):
 		tokens = (chosen_wrapper.set(wrapper), chosen_css.set(add_css))
+		# //// Neoffice — says to the theme's e-mail looks that this message brings its frame: theirs went around it, since
+		# //// they draw the page before `standard.html` is asked for (neoffice_theme newsletter/email_looks.render).
+		around = frappe.flags.nf_email_own_frame
+		frappe.flags.nf_email_own_frame = bool(wrapper)
 		try:
 			return original(*args, **kwargs)
 		finally:
+			frappe.flags.nf_email_own_frame = around
 			chosen_wrapper.reset(tokens[0])
 			chosen_css.reset(tokens[1])
 
