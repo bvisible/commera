@@ -35,7 +35,8 @@ def to_shown_sum(net: float, ratio: float, step: float) -> float:
 	"""The smallest sum a shopper reads that reaches `net` once its tax is taken out. Of two sums in a row worth the
 	same before tax, the rounder one: 100.00 rather than 99.99."""
 	steps = max(math.floor(flt(net * ratio / step, 6)) - 1, 0)
-	while flt(steps * step / ratio, 2) < flt(net, 2):
+	# Rounded first, as the sum below is: 9699 x 0.01 is a hair above 96.99, and rounds the other way at half a cent.
+	while flt(flt(steps * step, 2) / ratio, 2) < flt(net, 2):
 		steps += 1
 	shown, following = flt(steps * step, 2), flt((steps + 1) * step, 2)
 	same = shown and flt(following / ratio, 2) == flt(shown / ratio, 2)

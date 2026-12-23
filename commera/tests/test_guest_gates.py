@@ -603,6 +603,8 @@ class TestTheClosedCartSaysWhatWouldHelp(PageCase):
 					self.assertNotIn("/login", body)
 
 	def test_a_shop_without_contact_details_leads_to_its_contact_page(self):
+		# A new site has its contact page switched off.
+		frappe.db.set_single_value("Contact Us Settings", "is_disabled", 0)
 		self.show_prices_to(NOBODY)
 		body = self.read_cart(VISITOR)
 		self.assertIn("This shop does not show its prices online.", body)

@@ -7,7 +7,7 @@ from unittest.mock import patch
 
 import frappe
 from erpnext.accounts.doctype.shipping_rule.shipping_rule import ShippingRule
-from frappe.utils import flt
+from frappe.utils import data, flt
 
 from commera.api.admin.delivery_options import get_delivery_options, preview_delivery, save_shipping_rule_row
 from commera.api.admin.home import has_shipping
@@ -24,7 +24,13 @@ from commera.tests.test_gift_cards import make_card
 
 HAS_CONSTRAINTS = hasattr(ShippingRule, CONSTRAINT_METHOD)
 NORMAL, REDUCED = 8.1, 2.6
+ROUNDING_METHODS = ("Banker's Rounding", "Banker's Rounding (legacy)", "Commercial Rounding")
 CHARGE = 9
+
+
+def get_rounding(method: str):
+	rounded = data.rounded
+	return lambda number, precision=0, _method=None: rounded(number, precision, method)
 
 
 def get_account(**filters) -> str:
@@ -41,7 +47,7 @@ class ShopWithRules(AudienceCase):
 		self.disable(*self.mine)
 		self.company = get_company()
 		self.currency = frappe.get_cached_value("Company", self.company, "default_currency")
-		self.tax_account = get_account(account_type="Tax") or get_account(root_type="Liability")
+		self.tax_account = get_account(account_type="Tax") or self.make_tax_account()
 		included = int(self.prices_include_tax == "Yes")
 		self.template = self.make_template(NORMAL, included)
 		self.set_shop(
@@ -55,6 +61,18 @@ class ShopWithRules(AudienceCase):
 		self.give_own_rate(self.reduced, REDUCED)
 		self.enterContext(patch.object(shown_total, "get_step", return_value=0.05))
 		self.enterContext(patch.object(free_delivery, "get_step", return_value=0.05))
+
+	def make_tax_account(self) -> str:
+		"""A company without a chart of taxes has none, and ERPNext refuses any other account on an item's own rate."""
+		filters = {"company": self.company, "is_group": 1, "root_type": "Liability"}
+		account = {
+			"doctype": "Account",
+			"account_name": f"ZZ VAT {frappe.generate_hash(length=6)}",
+			"company": self.company,
+			"parent_account": frappe.db.get_value("Account", filters, order_by="lft desc"),
+			"account_type": "Tax",
+		}
+		return frappe.get_doc(account).insert(ignore_permissions=True).name
 
 	def set_shop(self, **values):
 		self.addCleanup(service.bump_tax_caches)
@@ -485,11 +503,15 @@ class TestTheSumsOfAShop(unittest.TestCase):
 					)
 
 	def test_a_round_sum_stays_round_in_a_currency_with_cents(self):
-		for ratio in (1.081, 1.026, 1.19, 1.2):
-			for shown in range(1, 1001):
-				net = shown_total.to_net_sum(shown, ratio, 0.01)
-				if shown_total.to_shown_sum(net, ratio, 0.01) != shown:
-					self.fail(f"{shown} at {ratio}: said {shown_total.to_shown_sum(net, ratio, 0.01)}")
+		"""Whatever way the site rounds half a cent: at 20 %, CHF 96.99 is worth exactly 80.825."""
+		for method in ROUNDING_METHODS:
+			with patch.object(data, "rounded", get_rounding(method)):
+				for ratio in (1.081, 1.026, 1.19, 1.2):
+					for shown in range(1, 1001):
+						net = shown_total.to_net_sum(shown, ratio, 0.01)
+						said = shown_total.to_shown_sum(net, ratio, 0.01)
+						if said != shown:
+							self.fail(f"{shown} at {ratio}, {method}: said {said}")
 
 	def test_the_rule_keeps_the_lowest_sum_that_says_it(self):
 		self.assertEqual(shown_total.to_net_sum(100, 1.081, 0.05), 92.5)

@@ -29,6 +29,8 @@ class ContactCase(IntegrationTestCase):
 		self.company = get_store_company()
 		self.assertTrue(self.company)
 		frappe.db.delete("Shop Web Page", {"route": ("in", shop_contact.CONTACT_ROUTES)})
+		# A new site has it switched off.
+		frappe.db.set_single_value("Contact Us Settings", "is_disabled", 0)
 		self.set_contact()
 
 	def forget(self):
