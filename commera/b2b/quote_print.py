@@ -13,12 +13,15 @@ def get_quote_pdf(quotation) -> bytes:
 	if cint(quotation.docstatus) != 1:
 		frappe.throw(_("This quote is not ready yet."))
 	print_format = frappe.get_meta("Quotation").default_print_format or "Standard"
-	before = frappe.local.flags.ignore_print_permissions
+	before, request = frappe.local.flags.ignore_print_permissions, frappe.local.form_dict
 	frappe.local.flags.ignore_print_permissions = True
+	# The ERP's print reads its settings and its generator in the request: the address of a link chooses neither.
+	frappe.local.form_dict = frappe._dict()
 	try:
 		return print_with(get_generators(print_format), quotation, print_format)
 	finally:
 		frappe.local.flags.ignore_print_permissions = before
+		frappe.local.form_dict = request
 
 
 def print_with(generators: list[str], quotation, print_format: str) -> bytes:

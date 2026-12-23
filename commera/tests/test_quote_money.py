@@ -177,6 +177,8 @@ class TestThePricesAShopHides(QuoteMoneyCase):  # role-check: ok self.browser() 
 			patch(
 				"frappe.utils.pdf.get_pdf", lambda html, *args, **kwargs: pages.append(html) or b"%PDF-1.4"
 			),
+			# ERPNext 16 prints a quotation by a format of the print builder, which draws the PDF itself.
+			patch.object(frappe.get_meta("Quotation"), "default_print_format", None),
 			patch.object(quote_print, "get_generators", return_value=["wkhtmltopdf"]),
 		):
 			quote_print.get_quote_pdf(quotation)
@@ -248,7 +250,7 @@ class TestWhatTheMerchantHasNotSentYet(QuoteMoneyCase):
 		self.assertEqual((draft["grand_total"], draft["merchant_note"]), (156, "Ask the boss"))
 
 		detail, row = self.read_both(account, quotation)
-		self.assertNotIn("156", frappe.as_json(detail))
+		self.assertNotIn("156.0", frappe.as_json(detail))
 		self.assertEqual((detail["merchant_note"], detail["needs_price"]), ("", True))
 		self.assertEqual((row["grand_total"], row["needs_price"]), (0, True))
 

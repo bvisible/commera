@@ -94,6 +94,10 @@ class TestB2BQuotes(IntegrationTestCase):
 		silent = patch.object(b2b_api, "announce_customer_request")
 		silent.start()
 		self.addCleanup(silent.stop)
+		# //// Neoffice — a quote for no address is priced for the shop's own country: the shop is where its buyers are.
+		at_home = patch("commera.b2b.quotes.get_store_country", return_value=ADDRESS["country"])
+		at_home.start()
+		self.addCleanup(at_home.stop)
 		self.addCleanup(frappe.clear_document_cache, "Commera Settings", "Commera Settings")
 		self.addCleanup(frappe.db.rollback)
 		self.wholesale_list = make_price_list(

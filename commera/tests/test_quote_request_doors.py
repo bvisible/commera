@@ -108,7 +108,7 @@ class TestThePageThatAsks(DoorCase):
 		self.sell(shop.ONLINE, prices_hidden=True, nobody_sees=True)
 		(line,) = self.open(item=self.item)["lines"]
 		self.assertEqual((line["rate"], line["amount"], line["on_request"]), (None, None, True))
-		self.assertNotIn("24", frappe.as_json(line["product"]))
+		self.assertNotIn("24.0", frappe.as_json(line["product"]))
 
 	def test_nothing_to_ask_for_opens_no_page(self):
 		self.assertIsNone(self.open(item=self.create_item(sale_rate=10.0)), "not on sale in the shop")

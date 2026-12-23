@@ -22,7 +22,7 @@ from commera.api.admin import b2b as admin_b2b
 from commera.api.storefront import quotes as quotes_api
 from commera.api.storefront import wholesale as b2b_api
 from commera.automation.actions import render_quote_reminder
-from commera.b2b import quote_access, quote_party, quote_print, quote_requests, quote_settings
+from commera.b2b import quote_access, quote_party, quote_print, quote_requests, quote_settings, quotes
 from commera.b2b.quote_reminders import get_reminder_block_reason
 from commera.b2b.quotes import list_buyer_quotes
 from commera.checkout.addresses import get_guest_party
@@ -41,7 +41,6 @@ from commera.tests.test_guest_forms import theme_with
 from commera.tests.test_order_access import make_staff_user
 from commera.webshop_catalog.fields import install_fields
 
-Quotes = test_b2b_quotes.TestB2BQuotes
 TELL_THE_SHOP = quote_requests.tell_the_shop  # the cases replace it, see setUp
 ADDRESS = {
 	"first_name": "Lou",
@@ -66,9 +65,9 @@ def make_pdf(script: str | None = None) -> bytes:
 class QuoteRequestCase(IntegrationTestCase):
 	create_shopper = test_cart_checkout.TestCartCheckout.create_shopper
 	create_item = test_cart_checkout.TestCartCheckout.create_item
-	publish_variant = Quotes.publish_variant
-	set_price = Quotes.set_price
-	make_address = Quotes.make_address
+	publish_variant = test_b2b_quotes.TestB2BQuotes.publish_variant
+	set_price = test_b2b_quotes.TestB2BQuotes.set_price
+	make_address = test_b2b_quotes.TestB2BQuotes.make_address
 
 	@classmethod
 	def setUpClass(cls):
@@ -98,6 +97,8 @@ class QuoteRequestCase(IntegrationTestCase):
 		# The ERP writes who printed a document, and commits: everything a case made would stay on the site.
 		self.tell(printview, "make_access_log", lambda *args, **kwargs: None)
 		self.told = []
+		# The shop is where its buyers are: a quote for no address yet is priced for its own country.
+		self.tell(quotes, "get_store_country", lambda: ADDRESS["country"])
 		self.tell(quote_requests, "tell_the_shop", lambda quotation: self.told.append(quotation.name))
 		# The guard of a visitor's form lives in the theme: here it finds a person.
 		self.guard = Mock(return_value=frappe._dict(repeated=False, reasons=[]))
@@ -364,6 +365,8 @@ class TestThePrintedQuote(QuoteRequestCase):
 		frappe.local.response = frappe._dict()
 		with (
 			patch("frappe.utils.pdf.get_pdf", to_pdf),
+			# ERPNext 16 prints a quotation by a format of the print builder, which draws the PDF itself.
+			patch.object(frappe.get_meta("Quotation"), "default_print_format", None),
 			patch.object(quote_print, "get_generators", return_value=["wkhtmltopdf"]),
 			self.browser(**browser),
 		):
@@ -380,6 +383,19 @@ class TestThePrintedQuote(QuoteRequestCase):
 		self.assertIn("252", page)
 		self.assertEqual((response.type, response.filename), ("pdf", f"{quotation.name}.pdf"))
 		self.assertFalse(frappe.local.flags.ignore_print_permissions)
+
+	def test_the_address_of_the_link_does_not_steer_the_print(self):
+		quotation = self.ask()
+		key = self.send(quotation)
+		seen = []
+		with (
+			patch("frappe.get_print", lambda *args, **kwargs: seen.append(dict(frappe.form_dict)) or b"%PDF"),
+			self.browser(),
+		):
+			frappe.local.form_dict = given = frappe._dict(settings='{"allow_print_for_draft": 1}', key=key)
+			quotes_api.download_quote(quotation.name, key)
+			self.assertIs(frappe.local.form_dict, given)
+		self.assertEqual(seen, [{}])
 
 	def test_nobody_else_downloads_it(self):
 		quotation = self.ask()
