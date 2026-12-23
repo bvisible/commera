@@ -799,6 +799,30 @@ class TestSwissPostLabel(IntegrationTestCase):
 			with self.assertRaises(frappe.PermissionError):
 				call()
 
+	def test_who_writes_delivery_notes_without_shipping_orders_no_label(self):
+		"""Sales User writes the delivery note in ERPNext, and creates no Shipment."""
+		seller = "swiss-post-seller@example.com"
+		frappe.set_user("Administrator")
+		create_user(seller, "Sales User")
+		order, package = self.order.name, self.package
+		frappe.set_user(seller)
+		self.assertTrue(frappe.has_permission("Delivery Note", "write", doc=package))
+		for call in (
+			lambda: api.get_label_choices(order, package),
+			lambda: api.make_label(order, package, swiss_post.ECONOMY, 1, 9.0),
+			lambda: api.cancel_label(order, package, "SHIPMENT-1"),
+		):
+			with self.assertRaises(frappe.PermissionError):
+				call()
+
+	def test_who_ships_in_the_erp_makes_the_label_here_too(self):
+		keeper = "swiss-post-keeper@example.com"
+		frappe.set_user("Administrator")
+		create_user(keeper, "Stock Manager", "Sales User")
+		frappe.set_user(keeper)
+
+		self.assertTrue(api.get_label_choices(self.order.name, self.package)["services"])
+
 
 @contextmanager
 def another_connection():

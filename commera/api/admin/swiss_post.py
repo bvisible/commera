@@ -7,25 +7,32 @@ from frappe.utils.data import cstr, flt
 
 from commera.core import retry_on_deadlock, run_once_per_request_key
 from commera.orders import labels
-from commera.roles import SHOP_OWNER_ROLES
+from commera.roles import SHOP_OWNER_ROLES, has_app_permission
 from commera.shipping import swiss_post_card
+
+
+def require_label_right(delivery_note: str) -> None:
+	"""A label is paid for: who only writes delivery notes orders none, neither here nor in the ERP, where it takes a Shipment."""
+	frappe.has_permission("Delivery Note", doc=delivery_note, ptype="write", throw=True)
+	if not has_app_permission():
+		frappe.has_permission("Shipment", ptype="create", throw=True)
 
 
 @frappe.whitelist()
 def get_label_choices(sales_order: str, delivery_note: str) -> dict:
-	frappe.has_permission("Delivery Note", doc=delivery_note, ptype="write", throw=True)
+	require_label_right(delivery_note)
 	return labels.read_label_choices(sales_order, delivery_note)
 
 
 @frappe.whitelist()
 def get_stamp_choices(sales_order: str, delivery_note: str, weight: float) -> dict:
-	frappe.has_permission("Delivery Note", doc=delivery_note, ptype="write", throw=True)
+	require_label_right(delivery_note)
 	return labels.read_stamp_choices(sales_order, delivery_note, flt(weight))
 
 
 @frappe.whitelist()
 def preview_stamp(sales_order: str, delivery_note: str, service: str) -> dict:
-	frappe.has_permission("Delivery Note", doc=delivery_note, ptype="write", throw=True)
+	require_label_right(delivery_note)
 	return labels.preview_package_stamp(sales_order, delivery_note, service)
 
 
@@ -43,7 +50,7 @@ def make_label(
 	instructions: str | list | None = None,
 	request_key: str | None = None,
 ) -> dict:
-	frappe.has_permission("Delivery Note", doc=delivery_note, ptype="write", throw=True)
+	require_label_right(delivery_note)
 	options, instructions = read_codes(options), read_codes(instructions)
 	asked = [sales_order, delivery_note, service, flt(weight), flt(price), cstr(size), options, instructions]
 	return run_once_per_request_key(
@@ -62,7 +69,7 @@ def read_codes(codes: str | list | None) -> list[str]:
 
 @frappe.whitelist(methods=["POST"])
 def cancel_label(sales_order: str, delivery_note: str, shown: str, unanswered: bool = False) -> dict:
-	frappe.has_permission("Delivery Note", doc=delivery_note, ptype="write", throw=True)
+	require_label_right(delivery_note)
 	return labels.cancel_package_label(sales_order, delivery_note, shown, unanswered)
 
 
