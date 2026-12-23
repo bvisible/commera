@@ -16344,12 +16344,11 @@ msgstr ""
 msgid "Only {0} {1} left"
 msgstr ""
 
-#: commera/commera_ecommerce/page/ecommerce_analytics/ecommerce_analytics.js:997
-msgid "Open"
-msgstr ""
-
+#: commera/commera_ecommerce/page/ecommerce_analytics/ecommerce_analytics.js:999
 #: dashboard/src/components/import/NotPublishedList.vue:33
 #: dashboard/src/components/settings/CustomerEmailsSettings.vue:114
+#: dashboard/src/components/settings/NeoGiftCardSettings.vue:191
+#: dashboard/src/components/settings/NeoSearchEngineLines.vue:42
 #: dashboard/src/components/settings/PluginsSettings.vue:161
 #: dashboard/src/data/recordEmail.js:35
 msgctxt "Button"
@@ -39969,4 +39968,261 @@ msgstr ""
 
 #: commera/templates/emails/commera_return_accepted.html
 msgid "{0}, your return is accepted."
+msgstr ""
+
+#: dashboard/src/components/neo/CartReport.vue:70
+msgid ""
+"A cart counts once, on the day it was created, even if the shopper comes "
+"back."
+msgstr ""
+
+#: dashboard/src/components/neo/CartReport.vue:71
+msgid "Amounts are those of the articles, without delivery."
+msgstr ""
+
+#. Label of the answered_by (Link) field in DocType 'Commera Return Request'
+#: commera/commera_ecommerce/doctype/commera_return_request/commera_return_request.json:140
+msgid "Answered By"
+msgstr ""
+
+#. Label of the answered_on (Datetime) field in DocType 'Commera Return
+#. Request'
+#: commera/commera_ecommerce/doctype/commera_return_request/commera_return_request.json:134
+msgid "Answered On"
+msgstr ""
+
+#: dashboard/src/components/neo/BestSellers.vue:62
+#: dashboard/src/components/neo/BestSellers.vue:76
+msgid "Best sellers"
+msgstr ""
+
+#: dashboard/src/components/neo/BestSellers.vue:69
+msgid "By amount"
+msgstr ""
+
+#: dashboard/src/components/neo/BestSellers.vue:70
+msgid "By quantity"
+msgstr ""
+
+#: dashboard/src/components/neo/CartReport.vue:68
+msgid "Carts"
+msgstr ""
+
+#. Label of the checked_out (Check) field in DocType 'Commera Cart Record'
+#: commera/commera_ecommerce/doctype/commera_cart_record/commera_cart_record.json:66
+msgid "Checked Out"
+msgstr ""
+
+#. Name of a DocType
+#: commera/commera_ecommerce/doctype/commera_cart_record/commera_cart_record.json:94
+msgid "Commera Cart Record"
+msgstr ""
+
+#. Name of a DocType
+#: commera/commera_ecommerce/doctype/commera_return_request/commera_return_request.json:180
+msgid "Commera Return Request"
+msgstr ""
+
+#. Name of a DocType
+#: commera/commera_ecommerce/doctype/commera_return_request_item/commera_return_request_item.json:66
+msgid "Commera Return Request Item"
+msgstr ""
+
+#. Label of the contents (Long Text) field in DocType 'Commera Cart Record'
+#: commera/commera_ecommerce/doctype/commera_cart_record/commera_cart_record.json:85
+msgid "Contents"
+msgstr ""
+
+#: dashboard/src/components/neo/CartReport.vue:53
+msgctxt "Carts"
+msgid "Created"
+msgstr ""
+
+#. Label of the credit_note (Link) field in DocType 'Commera Return Request'
+#: commera/commera_ecommerce/doctype/commera_return_request/commera_return_request.json:170
+msgid "Credit Note"
+msgstr ""
+
+#. Label of the word (Small Text) field in DocType 'Commera Return Request'
+#: commera/commera_ecommerce/doctype/commera_return_request/commera_return_request.json:98
+msgid "Customer's Message"
+msgstr ""
+
+#. Label of the delivery_note (Link) field in DocType 'Commera Return Request'
+#: commera/commera_ecommerce/doctype/commera_return_request/commera_return_request.json:45
+msgid "Delivery Note"
+msgstr ""
+
+#. Label of the dn_detail (Data) field in DocType 'Commera Return Request Item'
+#: commera/commera_ecommerce/doctype/commera_return_request_item/commera_return_request_item.json:49
+msgid "Delivery Note Line"
+msgstr ""
+
+#: dashboard/src/components/neo/BestSellers.vue:63
+msgid "Discounts taken off, before VAT and delivery."
+msgstr ""
+
+#. Label of the amount (Currency) field in DocType 'Commera Return Request'
+#: commera/commera_ecommerce/doctype/commera_return_request/commera_return_request.json:104
+msgid "Expected Refund"
+msgstr ""
+
+#: dashboard/src/components/neo/CartReport.vue:119
+msgid "In the cart"
+msgstr ""
+
+#. Label of the last_activity_on (Datetime) field in DocType 'Commera Cart
+#. Record'
+#: commera/commera_ecommerce/doctype/commera_cart_record/commera_cart_record.json:32
+msgid "Last Activity On"
+msgstr ""
+
+#: commera/public/commera/assets/SidebarCard-C12Z42fZ.js:10
+msgid "Manage your settings across the tabs in this dialog."
+msgstr ""
+
+#. Label of the answer (Small Text) field in DocType 'Commera Return Request'
+#: commera/commera_ecommerce/doctype/commera_return_request/commera_return_request.json:124
+msgid "Message to the Customer"
+msgstr ""
+
+#: commera/webshop_catalog/fields.py:329
+msgid "No Return Request Online"
+msgstr ""
+
+#: dashboard/src/components/neo/CartReport.vue:100
+msgid "No cart in this period"
+msgstr ""
+
+#: dashboard/src/components/neo/CartReport.vue:30
+#: dashboard/src/components/neo/CartReport.vue:55
+msgctxt "Carts"
+msgid "Not converted"
+msgstr ""
+
+#: dashboard/src/components/neo/BestSellers.vue:114
+msgid "Not sold in the previous period"
+msgstr ""
+
+#: dashboard/src/components/neo/BestSellers.vue:124
+msgid "Nothing sold in this period"
+msgstr ""
+
+#: dashboard/src/components/neo/CartReport.vue:29
+#: dashboard/src/components/neo/CartReport.vue:54
+msgctxt "Carts"
+msgid "Ordered"
+msgstr ""
+
+#: dashboard/src/components/order/fulfilmentView.js:43
+msgid "Other courier"
+msgstr ""
+
+#: dashboard/src/components/neo/BestSellers.vue:72
+msgid "Rank the products"
+msgstr ""
+
+#. Label of the received_on (Datetime) field in DocType 'Commera Return
+#. Request'
+#: commera/commera_ecommerce/doctype/commera_return_request/commera_return_request.json:152
+msgid "Received On"
+msgstr ""
+
+#. Label of the return_delivery_note (Link) field in DocType 'Commera Return
+#. Request'
+#: commera/commera_ecommerce/doctype/commera_return_request/commera_return_request.json:158
+msgid "Return Delivery Note"
+msgstr ""
+
+#. Label of the so_detail (Data) field in DocType 'Commera Return Request Item'
+#: commera/commera_ecommerce/doctype/commera_return_request_item/commera_return_request_item.json:56
+msgid "Sales Order Line"
+msgstr ""
+
+#: dashboard/src/components/neo/BestSellers.vue:54
+#, python-brace-format
+msgid "See the {0} best sellers"
+msgstr ""
+
+#: dashboard/src/components/neo/BestSellers.vue:54
+#, python-brace-format
+msgid "See the {0} products sold"
+msgstr ""
+
+#. Label of the started_on (Datetime) field in DocType 'Commera Cart Record'
+#: commera/commera_ecommerce/doctype/commera_cart_record/commera_cart_record.json:24
+msgid "Started On"
+msgstr ""
+
+#: commera/public/commera/assets/SidebarCard-C12Z42fZ.js:8
+msgid "Submit"
+msgstr ""
+
+#. Description of the 'Amount' (Currency) field in DocType 'Commera Cart
+#. Record'
+#: commera/commera_ecommerce/doctype/commera_cart_record/commera_cart_record.json:55
+msgid "The articles alone, before any discount: no delivery."
+msgstr ""
+
+#: dashboard/src/components/neo/CartReport.vue:115
+#: dashboard/src/components/neo/CartReport.vue:116
+msgid "The biggest carts not converted"
+msgstr ""
+
+#: commera/webshop_catalog/fields.py:331
+msgid "The order's page of the account does not offer to send an item back."
+msgstr ""
+
+#: commera/analytics/best_sellers.py:25
+#, python-brace-format
+msgid "Unknown sort {0}."
+msgstr ""
+
+#: dashboard/src/components/neo/CartReport.vue:127
+msgid "Visitor"
+msgstr ""
+
+#. Label of the items_section (Section Break) field in DocType 'Commera Return
+#. Request'
+#: commera/commera_ecommerce/doctype/commera_return_request/commera_return_request.json:85
+msgid "What Comes Back"
+msgstr ""
+
+#. Description of the 'Contents' (Long Text) field in DocType 'Commera Cart
+#. Record'
+#: commera/commera_ecommerce/doctype/commera_cart_record/commera_cart_record.json:82
+msgid "What the cart held: item and quantity of each line."
+msgstr ""
+
+#: dashboard/src/components/order/TrackingDialog.vue:68
+#, python-brace-format
+msgid "e.g. {0}"
+msgstr ""
+
+#: commera/shop_themes/returns_view.py:108
+msgid "method"
+msgstr ""
+
+#. Option for the 'Email' (Select) field in DocType 'Commera Email'
+#: commera/commera_ecommerce/doctype/commera_email/commera_email.json:19
+msgid "return_accepted"
+msgstr ""
+
+#. Option for the 'Email' (Select) field in DocType 'Commera Email'
+#: commera/commera_ecommerce/doctype/commera_email/commera_email.json:19
+msgid "return_refused"
+msgstr ""
+
+#: dashboard/src/components/neo/BestSellers.vue:81
+msgid "vs. previous period"
+msgstr ""
+
+#: dashboard/src/components/neo/CartReport.vue:46
+#, python-brace-format
+msgid "{0} and 1 more"
+msgstr ""
+
+#: dashboard/src/components/neo/CartReport.vue:54
+#, python-brace-format, python-format
+msgid "{0}% of the carts"
 msgstr ""

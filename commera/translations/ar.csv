@@ -7335,3 +7335,49 @@ Your return request for order {order_number},طلب إرجاعك للطلب {ord
 {0} deducted from what you owe,خُصم {0} من المبلغ المستحق عليك
 "{0}, we cannot accept this return.",{0}، لا يمكننا قبول هذا الإرجاع.
 "{0}, your return is accepted.",{0}، تم قبول إرجاعك.
+"A cart counts once, on the day it was created, even if the shopper comes back.",تُحسب السلة مرة واحدة فقط، في يوم إنشائها، حتى لو عاد المتسوق إليها.
+"Amounts are those of the articles, without delivery.",المبالغ هي أسعار المنتجات وحدها، دون رسوم التوصيل.
+Answered By,أجاب
+Answered On,تاريخ الرد
+Best sellers,الأكثر مبيعًا
+By amount,حسب المبلغ
+By quantity,حسب الكمية
+Carts,السلال
+Checked Out,تحوّلت إلى طلب
+Commera Cart Record,سجل سلة Commera
+Commera Return Request,طلب إرجاع Commera
+Commera Return Request Item,صنف طلب إرجاع Commera
+Created,أُنشئت,Carts
+Customer's Message,رسالة العميل
+Delivery Note Line,سطر إشعار التسليم
+"Discounts taken off, before VAT and delivery.",الخصومات المطبّقة، قبل ضريبة القيمة المضافة والتوصيل.
+e.g. {0},مثال: {0}
+Expected Refund,الاسترداد المتوقع
+In the cart,في السلة
+Last Activity On,آخر نشاط في
+Manage your settings across the tabs in this dialog.,أدر إعداداتك عبر علامات التبويب في هذه النافذة.
+Message to the Customer,رسالة إلى العميل
+No cart in this period,لا توجد سلة في هذه الفترة
+No Return Request Online,لا طلب إرجاع عبر الإنترنت
+Not converted,لم تتحول إلى طلب,Carts
+Not sold in the previous period,لم تُبَع في الفترة السابقة
+Nothing sold in this period,لم يُبَع شيء في هذه الفترة
+Ordered,تم طلبها,Carts
+Other courier,شركة شحن أخرى
+Rank the products,رتّب المنتجات
+Return Delivery Note,إشعار تسليم الإرجاع
+Sales Order Line,سطر أمر البيع
+See the {0} best sellers,اعرض أفضل {0} مبيعًا
+See the {0} products sold,اعرض كل المنتجات المباعة ({0})
+Started On,بدأت في
+"The articles alone, before any discount: no delivery.",المنتجات وحدها، قبل أي خصم، دون التوصيل.
+The biggest carts not converted,أكبر السلال التي لم تتحول إلى طلب
+The order's page of the account does not offer to send an item back.,صفحة الطلبات في الحساب لا تعرض إرسال المنتج للإرجاع.
+Unknown sort {0}.,ترتيب غير معروف: {0}.
+vs. previous period,مقارنة بالفترة السابقة
+What Comes Back,ما يُعاد
+What the cart held: item and quantity of each line.,ما كانت تحتويه السلة: المنتج والكمية في كل سطر.
+{0} and 1 more,{0} و منتج آخر واحد
+{0}% of the carts,{0}% من السلال
+Last activity,آخر نشاط
+Visitor,الزائر

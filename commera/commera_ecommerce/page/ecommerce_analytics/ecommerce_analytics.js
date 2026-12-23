@@ -994,7 +994,9 @@ class EcommerceAnalytics {
 										cart.quotation
 											? `<a href='/app/quotation/${encodeURIComponent(
 													cart.quotation,
-											  )}'>${__('Open')} →</a>`
+													//// Neoffice — this link carries a context: the bare word Open is read from the ERP's catalogue, where
+													//// it is the adjective ("open"), not the verb of a button. Keep the context.
+											  )}'>${__('Open', null, 'Button')} →</a>`
 											: ''
 									}</td>
 								</tr>`;

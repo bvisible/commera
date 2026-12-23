@@ -1124,3 +1124,6 @@ Your answer
 Your email
 Your question
 Your shop
+By quantity
+Carts
+Visitor
