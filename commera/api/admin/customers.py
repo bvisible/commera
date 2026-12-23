@@ -6,7 +6,7 @@ from collections import Counter
 import frappe
 from frappe import _
 from frappe.query_builder import Order
-from frappe.query_builder.functions import Count, Max, Sum
+from frappe.query_builder.functions import Count, Max
 from frappe.utils.data import add_days, cint, cstr, date_diff, flt, formatdate, getdate
 from pypika.enums import Equality
 from pypika.terms import BasicCriterion, BetweenCriterion, ExistsCriterion, ValueWrapper
@@ -35,7 +35,6 @@ from commera.api.admin.orders import (
 )
 from commera.b2b.settings import is_b2b_enabled
 from commera.commera_b2b.customizations import VIA_API_FIELD  # //// Neoffice
-from commera.commera_b2b.offline import FREE  # //// Neoffice
 from commera.list_query import get_list_order_by, parse_list_conditions
 from commera.localization import street  # //// Neoffice
 from commera.order_access import is_not_a_placeholder  # //// Neoffice
@@ -547,6 +546,7 @@ def read_customer_webshop_orders(customer: str) -> list:
 				"currency",
 				"docstatus",
 				"per_delivered",
+				"total_qty",
 				"custom_ecommerce_payment_mode",
 				*origin,  # //// Neoffice
 			]
@@ -585,13 +585,18 @@ def get_customer_spending(customer: str, lifetime_orders: list, paid_orders: dic
 	add up to the order count; the average is per paid order, None without one."""
 	payments = read_customer_payments(customer)
 	spent = sum(flt(row.amount) for row in payments)
-	totals = {row.name: paid_orders[row.name] for row in lifetime_orders if row.name in paid_orders}
+	# //// Neoffice — an order that asked for nothing was not paid, not refunded and awaits no money: upstream has it
+	# among the paid orders since it reads them with nothing due, and would count it here as refunded.
+	totals = {
+		row.name: paid_orders[row.name]
+		for row in lifetime_orders
+		if row.name in paid_orders and not paid_orders[row.name].get("zero_due")
+	}
 	paid = [name for name, order in totals.items() if order.base_received > order.base_refunded]
-	not_charged = [row for row in lifetime_orders if cstr(row.name) not in totals]
+	not_charged = [
+		row for row in lifetime_orders if cstr(row.name) not in paid_orders
+	]  # //// Neoffice — see above
 	cash_on_delivery = sum(1 for row in not_charged if row.custom_ecommerce_payment_mode == "COD")
-	free = sum(
-		1 for row in not_charged if row.custom_ecommerce_payment_mode == FREE
-	)  # //// Neoffice — owes nothing
 	payment_modes = Counter(
 		row.custom_ecommerce_payment_mode
 		for row in lifetime_orders
@@ -607,8 +612,7 @@ def get_customer_spending(customer: str, lifetime_orders: list, paid_orders: dic
 		"paid_orders": len(paid),
 		"refunded_orders": len(totals) - len(paid),
 		"cash_on_delivery_orders": cash_on_delivery,
-		# //// Neoffice — an order that owes nothing is not waiting for its money
-		"payment_pending_orders": len(not_charged) - cash_on_delivery - free,
+		"payment_pending_orders": len(not_charged) - cash_on_delivery,
 		"average_order": flt(spent / len(paid)) if paid else None,
 		"spent_by_month": get_spent_by_month(payments),
 	}
@@ -683,18 +687,6 @@ def read_customer_orders(webshop_orders: list, paid_orders: dict | None) -> list
 		return []
 
 	order_names = [row.name for row in orders]
-	sales_order_item = frappe.qb.DocType("Sales Order Item")
-	item_counts = {
-		row.parent: flt(row.total_qty)
-		for row in (
-			frappe.qb.from_(sales_order_item)
-			.select(sales_order_item.parent, Sum(sales_order_item.qty).as_("total_qty"))
-			.where(sales_order_item.parent.isin(order_names))
-			.groupby(sales_order_item.parent)
-			.run(as_dict=True)
-		)
-	}
-
 	lifecycles = read_order_lifecycles(order_names)
 	shops = {row.name: row.title for row in get_shops()}  # //// Neoffice
 
@@ -715,7 +707,7 @@ def read_customer_orders(webshop_orders: list, paid_orders: dict | None) -> list
 				),
 				"total": payable_total(row),
 				"currency": row.currency,
-				"item_count": item_counts.get(row.name, 0),
+				"item_count": flt(row.total_qty),
 				# //// Neoffice — sent by the partner API or placed in a shop, and which one.
 				"channel": "api" if cint(row.get(VIA_API_FIELD)) else "shop",
 				"shop": shops.get(row.get(shop_module.STAMP_FIELD)),

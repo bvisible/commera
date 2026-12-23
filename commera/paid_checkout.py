@@ -1,14 +1,18 @@
 """Place a paid cart as accepted at checkout start: the cart save there rendered its address text and charges,
 and the cart lock keeps them. Live records that changed since only produce a staff note."""
 
+from html import unescape  # //// Neoffice — see normalize
+
 import frappe
 from erpnext.accounts.party import render_address
 from frappe import _
+from frappe.translate import print_language  # //// Neoffice — see is_address_text
 from frappe.utils import escape_html, flt, strip_html
 
 from commera.cart_charges import CART_CHARGE_FIELD, get_cart_charge_kind
 from commera.cart_prices import get_document_market
 from commera.localization.address_countries import AddressCountries
+from commera.localization.languages import StorefrontLanguages  # //// Neoffice — see get_document_languages
 
 ADDRESS_TEXT = {"customer_address": "address_display", "shipping_address_name": "shipping_address"}
 
@@ -105,7 +109,8 @@ def read_address_changes(quotation):
 		address = frappe.db.get_value("Address", name, "country")
 		if not address:
 			continue
-		if normalize(render_address(name, check_permissions=False)) != normalize(quotation.get(text_field)):
+		# //// Neoffice — see is_address_text
+		if not is_address_text(name, quotation.get(text_field)):
 			yield _("Address {0} was edited").format(name)
 		if not countries.allows(frappe.get_cached_value("Country", address, "code")):
 			yield _("the {0} market no longer ships to {1}").format(_(countries.market.title), _(address))
@@ -142,7 +147,40 @@ def is_linked(address: str, quotation) -> bool:
 
 
 def normalize(text: str | None) -> str:
-	return " ".join(strip_html(text or "").split())
+	# //// Neoffice — `unescape`: a saved text holds "Dupont &amp; Fils", a rendered one "Dupont & Fils"
+	return " ".join(unescape(strip_html(text or "")).split())
+
+
+# //// Neoffice — upstream renders the address again and compares. Our address template names the country and the phone
+# in the reader's language, and ERPNext 15 renders at every save: a quote its merchant sent in French read as "this
+# address has changed" to a German-speaking buyer, who could not pay it.
+def is_address_text(address: str, text: str | None) -> bool:
+	"""Whether `text` is what `address` says today, in any language this shop's documents are saved in."""
+	accepted = normalize(text)
+	for language in get_document_languages():
+		with print_language(language):
+			if normalize(render_address(address, check_permissions=False)) == accepted:
+				return True
+	return False
+
+
+def get_document_languages() -> list[str]:
+	"""The reader's language first, then the site's, the shop's and those its accounts work in."""
+	accounts = frappe.get_all(
+		"User",
+		filters={"enabled": 1, "language": ["is", "set"]},
+		distinct=True,
+		pluck="language",
+		order_by="language asc",
+	)
+	shop = [language.code for language in StorefrontLanguages.load().configured]
+	languages = (
+		frappe.local.lang,
+		frappe.db.get_single_value("System Settings", "language"),
+		*shop,
+		*accounts,
+	)
+	return list(dict.fromkeys(filter(None, languages)))
 
 
 def note_checkout_changes(order, changes: list[str]):

@@ -5,6 +5,7 @@ import frappe
 from frappe import _
 from frappe.utils.data import cint
 
+from commera.doc_events.payment_entry import is_manual_refund_gateway
 from commera.order_access import is_shoppers_order
 
 
@@ -33,6 +34,9 @@ def get_cancel_block_reason(
 
 	if order_doc.status == "On Hold" and not is_waiting_for_transfer(order_doc):
 		return _("Order cannot be cancelled while it is {0}.").format(_("On hold"))
+
+	if is_manual_refund_gateway(order_doc.get("custom_ecommerce_payment_mode")):
+		return _("Contact the store to cancel this order and arrange a manual refund.")
 
 	if has_held_packages:
 		return _("This order is already being prepared for shipment.")

@@ -273,6 +273,12 @@ def remove_method_fee(quotation) -> bool:
 	return True
 
 
+def forget_method_fee(quotation):
+	"""A revised quote is offered again: it starts without the surcharge its buyer's earlier choice left on it."""
+	if remove_method_fee(quotation) and quotation.meta.has_field(THEME_FEE_FIELD):
+		quotation.set(THEME_FEE_FIELD, 0)
+
+
 def apply_method_fee(quotation, method: str | None) -> bool:
 	"""Replace the cart's surcharge by the one of the chosen method. Whether the cart changed.
 

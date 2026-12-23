@@ -7,7 +7,7 @@ from erpnext.accounts.utils import unlink_ref_doc_from_payment_entries
 from frappe import _
 from frappe.query_builder import Case
 from frappe.query_builder.functions import Coalesce, NullIf
-from frappe.utils import cstr, flt
+from frappe.utils import cstr, flt, sha256_hash
 from pypika.terms import Criterion, ExistsCriterion, Function
 
 from commera import (  # //// Neoffice — refunds: the per-order money lock (see cancel_shopper_order)
@@ -21,11 +21,13 @@ from commera.commera_b2b.customizations import (
 from commera.commera_payment_gateways.doctype.gateway_payment_request.gateway_payment_request import (
 	read_gateway_refunds,
 )
-from commera.core import latest_committed_reads, system_user_session
+from commera.core import COD_PAYMENT_MODE, latest_committed_reads, system_user_session
 from commera.discounts.usage import release_discount_uses  # //// Neoffice — see cancel_by_credit_note
 from commera.doc_events.payment_entry import (
+	is_manual_refund_gateway,
 	read_gateway_requests,
 	read_order_gateway_requests,
+	refund_gateway,
 )
 from commera.order_access import is_shoppers_order  # //// Neoffice — see cancel_shopper_order
 from commera.orders.cancellation import validate_can_cancel as validate_shop_can_cancel  # //// Neoffice
@@ -294,21 +296,28 @@ def resolve_refund_amount(
 	return refund_amount
 
 
-def make_refund_payment_entry(order_id: str, amount: float | None = None) -> str:
+def make_refund_payment_entry(
+	order_id: str, amount: float | None = None, *, expected_version: str | None = None
+) -> str:
 	"""Submit the Payment Entry that reverses a paid order. Callers must authorize access first."""
 	# //// Neoffice — the lock a cancel and a shipment take too, held until the books are committed.
 	with refunds.order_money_lock(order_id):
-		return build_refund_payment_entry(order_id, amount)
+		return build_refund_payment_entry(order_id, amount, expected_version=expected_version)
 
 
-def build_refund_payment_entry(order_id: str, amount: float | None = None) -> str:  # //// Neoffice
+# //// Neoffice — `expected_version`: the balance the merchant read, checked under the locks as upstream does.
+def build_refund_payment_entry(
+	order_id: str, amount: float | None = None, *, expected_version: str | None = None
+) -> str:
 	"""The refund itself. Call make_refund_payment_entry, which holds the lock around this."""
 	with latest_committed_reads():
 		gateway_requests = lock_receipt_gateway_requests(order_id)
 		frappe.db.get_value("Sales Order", order_id, "name", for_update=True)
 	# //// Neoffice — money that may be this order's is tied first, or the refund could pay it twice.
 	refunds.require_no_loose_money(frappe.get_doc("Sales Order", order_id))
-	capture, refund_amount = get_refund_plan(order_id, amount, gateway_requests=gateway_requests)
+	capture, refund_amount = get_refund_plan(
+		order_id, amount, gateway_requests=gateway_requests, expected_version=expected_version
+	)
 	# //// Neoffice — on an invoiced order the money goes back against a credit note (commera/refunds.py): a full
 	# refund makes it, a part of the money needs the merchant's. The provider is asked before anything is written,
 	# and only once what it would pay is known to be bookable.
@@ -361,11 +370,18 @@ def get_books_rate(order, books_currency: str) -> float:
 
 
 def get_refund_plan(
-	order_id: str, amount: float | None = None, *, gateway_requests, cancelling: bool = False
+	order_id: str,
+	amount: float | None = None,
+	*,
+	gateway_requests,
+	cancelling: bool = False,
+	expected_version: str | None = None,
 ) -> tuple | None:
 	"""Plan a reversal while holding the gateway request and Sales Order locks."""
 	with latest_committed_reads():
 		refund_status = get_refund_status(order_id, for_update=True, gateway_requests=gateway_requests)
+		if expected_version is not None and expected_version != refund_status.get("version"):
+			frappe.throw(_("This refund has changed. Review the latest balance and try again."))
 		if cancelling:
 			if refund_status["pending"]:
 				frappe.throw(_("A refund is pending for this order. Try cancelling again when it settles."))
@@ -386,6 +402,9 @@ def get_refund_plan(
 		)
 
 		payment_entry_doc = frappe.get_doc("Payment Entry", refund_status["receipt"], for_update=True)
+
+	if cancelling and is_manual_refund_gateway(payment_entry_doc.mode_of_payment):
+		frappe.throw(_("Contact the store to cancel this order and arrange a manual refund."))
 
 	# ponytail: single-currency refunds only, revisit when a gateway settles in another currency.
 	# The reversal swaps the accounts, so equal currencies are what makes received == paid below.
@@ -739,6 +758,8 @@ def get_refund_refusal(
 ) -> dict:
 	"""Carries the same keys as a refundable order, so callers never branch on which shape they got."""
 	return {
+		"manual": False,
+		"version": None,
 		"can_refund": False,
 		"fully_refunded": fully_refunded,
 		"pending": pending,
@@ -922,7 +943,7 @@ def get_refund_status(
 	)
 	order_requests = [row for row in requests if cstr(row.ref_docname) == cstr(order_id)]
 	payments = refund_payments(order, allocation, order_requests, for_update=for_update)
-	if not payments and order.custom_ecommerce_payment_mode == "COD":
+	if not payments and order.custom_ecommerce_payment_mode == COD_PAYMENT_MODE:
 		return get_refund_refusal(
 			# //// Neoffice — delivery no longer books the money: it is booked when the shop records the payment.
 			order,
@@ -1053,10 +1074,43 @@ def get_refund_status(
 				pending=pending,
 			)
 
+	capture = frappe.db.get_value(
+		"Payment Entry",
+		receipt,
+		["mode_of_payment", "reference_no", "paid_from_account_currency", "paid_to_account_currency"],
+		as_dict=True,
+		for_update=for_update,
+	)
+	if capture.paid_from_account_currency != capture.paid_to_account_currency:
+		return get_refund_refusal(
+			order,
+			_("This payment crossed currencies; refund it from the accounts desk instead."),
+			displayed_refunded,
+			pending=pending,
+		)
+	gateway_request = refund_gateway(capture, for_update=for_update)
+	version = sha256_hash(
+		frappe.as_json(
+			[
+				order.name,
+				receipt,
+				order.currency,
+				refundable_amount,
+				receipt_conversion,
+				total_refunded,
+				pending,
+				gateway_request,
+				capture.mode_of_payment,
+				capture.reference_no,
+			]
+		)
+	)
 	# //// Neoffice — the charges-only test reads the order's net total, as it did before the merge.
 	only_charges = total_refunded >= flt(order.net_total, precision)
 
 	return {
+		"version": version,
+		"manual": not gateway_request,
 		"can_refund": True,
 		"fully_refunded": False,
 		"pending": pending,

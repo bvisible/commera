@@ -28,7 +28,11 @@ MERCHANT_PASSWORD = os.environ.get("COMMERA_MERCHANT_PASSWORD", "admin")
 def seed():
 	validate_allow_tests()
 	before_tests()
-	with patch.object(install_store_demo, "seed_storefront_analytics"):
+	with (
+		# //// Neoffice — no site_config key: the seeded site only has to keep no real books (can_install_demo).
+		patch.object(install_store_demo, "can_install_demo", return_value=True),
+		patch.object(install_store_demo, "seed_storefront_analytics"),
+	):
 		install_store_demo.install_store_demo()
 
 	save_outgoing_email_account()

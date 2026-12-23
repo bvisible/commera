@@ -20,6 +20,11 @@ try:
 except ImportError:
 	from erpnext.stock.doctype.delivery_note.delivery_note import make_sales_return as make_delivery_return
 
+try:
+	from erpnext.stock.doctype.delivery_note.mapper import make_sales_invoice as bill_parcel
+except ImportError:
+	from erpnext.stock.doctype.delivery_note.delivery_note import make_sales_invoice as bill_parcel
+
 SHIPPING = 40.0
 COD_CHARGE = 25.0
 TAX_RATE = 10.0
@@ -82,6 +87,82 @@ def get_credit_notes(sales_invoice):
 
 
 class TestReturnCreditNotes(IntegrationTestCase):
+	def test_a_return_credits_its_own_parcel_invoice(self):
+		order = make_order()
+		parcels = []
+		for _ in range(2):
+			shipment = make_delivery_note(order.name)
+			shipment.items[0].qty = 1
+			shipment.insert()
+			shipment.submit()
+			bill = bill_parcel(shipment.name)
+			bill.insert()
+			bill.submit()
+			parcels.append((shipment, bill))
+		(_, first_bill), (second, second_bill) = sorted(parcels, key=lambda pair: pair[1].name)
+		return_items(second, 1)
+		self.assertFalse(get_credit_notes(first_bill))
+		[credit] = get_credit_notes(second_bill)
+		self.assertEqual(credit.items[0].dn_detail, second.items[0].name)
+		self.assertEqual(credit.items[0].qty, -1)
+
+	def test_a_parcel_billed_partly_against_the_order_credits_both_invoices(self):
+		for quantities in ([1, 1], [2]):
+			with self.subTest(quantities=quantities):
+				self.check_mixed_invoices(quantities)
+
+	def check_mixed_invoices(self, quantities):
+		order = make_order()
+		note = ship(order)
+		parcel_bill = bill_parcel(note.name)
+		parcel_bill.items[0].qty = 1
+		parcel_bill.insert()
+		parcel_bill.submit()
+		order_bill = invoice(order)
+		self.assertEqual(order_bill.items[0].qty, 1)
+		self.assertFalse(order_bill.items[0].dn_detail)
+
+		for index, qty in enumerate(quantities):
+			return_items(note, qty)
+			if index == 0 and qty == 1:
+				self.assertEqual(len(get_credit_notes(parcel_bill)), 1)
+				self.assertFalse(get_credit_notes(order_bill))
+		for bill in (parcel_bill, order_bill):
+			[credit] = get_credit_notes(bill)
+			self.assertEqual(credit.items[0].qty, -1)
+			self.assertEqual(credit.grand_total, -ITEM_RATE)
+
+	def test_each_unit_is_credited_once_across_split_invoices(self):
+		order = make_order()
+		invoices = []
+		for _ in range(2):
+			doc = make_sales_invoice(order.name)
+			doc.items[0].qty = 1
+			doc.insert()
+			doc.submit()
+			invoices.append(doc)
+		note = ship(order)
+		for count in (1, 2):
+			return_items(note, 1)
+			credits = [credit for doc in invoices for credit in get_credit_notes(doc)]
+			self.assertEqual(sum(row.qty for credit in credits for row in credit.items), -count)
+			self.assertEqual(sum(credit.grand_total for credit in credits), -count * ITEM_RATE)
+
+	def test_a_stale_invoice_mapping_cannot_credit_an_already_credited_unit(self):
+		from unittest.mock import patch
+
+		from commera.compat import make_sales_return
+
+		order = make_order()
+		bill = invoice(order)
+		stale = make_sales_return(bill.name)
+		return_items(ship(order), 1)
+		request = {order.items[0].name: 2}
+		with patch("commera.doc_events.delivery_note.make_sales_return", return_value=stale):
+			credit = save_credit_note(bill.name, request)
+		self.assertEqual(credit.items[0].qty, -1)
+		self.assertEqual(request[order.items[0].name], 1)
+
 	def test_a_return_credits_only_the_returned_qty(self):
 		sales_order = make_order()
 		sales_invoice = invoice(sales_order)
@@ -149,6 +230,40 @@ class TestReturnCreditNotes(IntegrationTestCase):
 
 		credited = [note for sales_invoice in invoices for note in get_credit_notes(sales_invoice)]
 		self.assertEqual([flt(note.items[0].qty) for note in credited], [-1])
+
+	# //// Neoffice — "Issue Credit Note" on the return of a billed parcel wrote ERPNext's credit note, and Commera a
+	# second one. A CI without our theme has nobody who submits both a return and an invoice.
+	def test_a_return_issuing_its_credit_note_is_credited_once(self):  # role-check: ok see above
+		for loose_goods in (False, True):
+			with self.subTest(loose_goods=loose_goods):
+				sales_order = make_order()
+				parcel = make_delivery_note(sales_order.name)
+				if loose_goods:  # Something added to the parcel that nobody had ordered.
+					parcel.append(
+						"items", {"item_code": sales_order.items[0].item_code, "qty": 1, "rate": 10}
+					)
+				parcel.insert()
+				parcel.submit()
+				bill = bill_parcel(parcel.name)
+				bill.insert()
+				bill.submit()
+				return_note = make_delivery_return(parcel.name)
+				return_note.issue_credit_note = 1
+				return_note.items[0].qty = -1
+				return_note.insert()
+				return_note.submit()
+
+				self.assertEqual(self.credited_units(sales_order), -1)
+				if not loose_goods:  # Tied to its invoice: a refund settles the one against the other.
+					self.assertEqual(len(get_credit_notes(bill)), 1)
+
+	def credited_units(self, sales_order) -> float:
+		lines = frappe.get_all(
+			"Sales Invoice Item",
+			filters={"so_detail": sales_order.items[0].name, "docstatus": 1, "qty": ["<", 0]},
+			pluck="qty",
+		)
+		return sum(flt(qty) for qty in lines)
 
 	def test_a_return_on_an_order_with_no_invoice_makes_no_credit_note(self):
 		sales_order = make_order()

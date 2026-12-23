@@ -8,8 +8,11 @@ import frappe
 from frappe.tests import IntegrationTestCase
 from frappe.utils import add_days, getdate
 
+from commera.cart_stock import get_stock_shortfalls
+from commera.checkout import payments
 from commera.checkout_state import (  # //// Neoffice — moved by upstream
 	_generate_quotation_for_cart,
+	cart_needs_refresh,
 	set_delivery_date,
 )
 from commera.commera_ecommerce.doctype.commera_cart.commera_cart import (
@@ -270,6 +273,64 @@ class TestStockSources(IntegrationTestCase):
 		self.assertEqual(
 			[(row.warehouse, row.qty) for row in quotation.items], [(self.store, 1), (self.supplier, 3)]
 		)
+
+	def test_the_lines_of_one_source_are_counted_together(self):
+		lines = [
+			{"variant": {"item_code": self.item}, "qty": qty, "warehouse": self.supplier} for qty in (6, 5)
+		]
+
+		self.assertEqual(
+			get_stock_shortfalls(lines), ["ZZ Sourced Item (Supplier) - Requested: 11, In Stock: 10"]
+		)
+
+	def test_at_payment_a_source_does_not_sell_what_only_the_other_holds(self):
+		"""The buyer reviewed the cart, then the store sold one: the supplier's ten do not fill the store's line."""
+		self.add(self.item, 2, warehouse=self.store)
+		self.add(self.item, 3, warehouse=self.supplier)
+		quotation = _generate_quotation_for_cart({}, defer_save=True)
+		self.validate_at_payment(quotation)
+
+		self.engine.quantities[self.item] = {self.store: 1, self.supplier: 10}
+
+		with self.assertRaisesRegex(
+			frappe.ValidationError, r"ZZ Sourced Item \(Store\) - Requested: 2, In Stock: 1"
+		):
+			self.validate_at_payment(quotation)
+
+	def test_units_moved_to_the_other_source_refresh_the_checkout(self):
+		"""The total does not change: the checkout kept the old sources and payment refused a cart already mended."""
+		self.add(self.item, 2, warehouse=self.store)
+		self.add(self.item, 3, warehouse=self.supplier)
+		quotation = _generate_quotation_for_cart({}, defer_save=True)
+		quotation.set("__islocal", 0)
+		self.assertFalse(cart_needs_refresh(quotation))
+
+		cart = get_session_cart()
+		cart.lines[0].qty, cart.lines[1].qty = 1, 4
+		cart.save(ignore_permissions=True)
+
+		self.assertTrue(cart_needs_refresh(quotation))
+
+	def test_a_line_that_names_no_source_does_not_refresh_the_checkout_for_ever(self):
+		self.add(self.create_item(), 1)
+		quotation = _generate_quotation_for_cart({}, defer_save=True)
+		quotation.set("__islocal", 0)
+
+		self.assertTrue(quotation.items[0].warehouse)
+		self.assertFalse(cart_needs_refresh(quotation))
+
+	def test_a_gift_out_of_stock_does_not_hold_the_payment(self):
+		self.add(self.item, 1, warehouse=self.store)
+		quotation = _generate_quotation_for_cart({}, defer_save=True)
+		gift = self.create_item(store=0)
+		quotation.append("items", {"item_code": gift, "qty": 1, "warehouse": self.store, "is_free_item": 1})
+
+		self.validate_at_payment(quotation)
+
+	def validate_at_payment(self, quotation):
+		# The items are sold by no published product: that rule has its own tests.
+		with patch.object(payments, "validate_cart_market"):
+			payments.validate_cart(quotation)
 
 	def test_a_single_supplier_line_is_quoted_from_the_supplier(self):
 		self.add(self.item, 5)

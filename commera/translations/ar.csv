@@ -6276,3 +6276,45 @@ Code or gift card,رمز أو بطاقة الهدايا
 Left after the gift card,المتبقي بعد بطاقة الهدايا
 The gift card is sold in {0} only.,تُباع بطاقة الهدية بعملة {0} فقط.
 The photo of the gift card cannot be read. Choose a JPG or PNG image.,تعذّر قراءة صورة بطاقة الهدية. اختر صورة بصيغة JPG أو PNG.
+No payment required.,لا يلزم الدفع.
+How shoppers check out and return items.,طريقة إتمام المتسوقين لطلباتهم وإرجاع المنتجات.
+Delivered items only,العناصر المُسلّمة فقط
+Choose a delivery address before paying for this quote.,اختر عنوان التوصيل قبل سداد قيمة عرض السعر.
+This address is no longer available. Ask the store for a revised quote.,لم يعد هذا العنوان متاحًا. اطلب من المتجر عرض سعر محدّثًا.
+"Choose a complete address with a street, city and country.",اختر عنوانًا كاملًا يتضمن الشارع والمدينة والدولة.
+This address has changed. Ask the store for a revised quote.,تغيّر هذا العنوان. اطلب من المتجر عرض سعر محدّثًا.
+Taxes or shipping have changed. Ask the store for a revised quote.,تغيّرت الضرائب أو تكاليف الشحن. اطلب من المتجر عرض سعر محدّثًا.
+No delivery countries are available for this quote. Please contact the store.,لا تتوفر دول للتوصيل لهذا العرض. يرجى التواصل مع المتجر.
+"Wait 3 days after you send a wholesale quote, then remind the buyer if they can still pay it.",انتظر 3 أيام بعد إرسال عرض سعر الجملة، ثم ذكّر المشتري إذا كان لا يزال بإمكانه دفعه.
+Send wholesale quote reminder,إرسال تذكير بعرض سعر الجملة
+Your store is ready,متجرك جاهز
+Your store is live,متجرك منشور الآن
+Publish your store so customers can browse and place orders.,انشر متجرك ليتمكن العملاء من التصفح وتقديم الطلبات.
+Anyone with your store link can browse products and place orders.,يمكن لأي شخص لديه رابط متجرك تصفح المنتجات وتقديم الطلبات.
+Partially returned,تم الإرجاع جزئيًا
+Refund recorded for {0},سُجّل رد مبلغ {0}
+Only record this after returning {0} to the customer for {1}. This action does not send money or change stock.,سجّل العملية فقط بعد إعادة {0} إلى العميل للطلب {1}. لا يؤدي هذا الإجراء إلى إرسال الأموال أو تغيير المخزون.
+Tracking saved. The email could not be queued. Check email settings and try again.,حُفظت بيانات التتبع. تعذّر وضع الرسالة في قائمة الإرسال. تحقّق من إعدادات البريد الإلكتروني وحاول مجددًا.
+A refund is pending confirmation from the payment provider.,هناك عملية رد مبلغ بانتظار تأكيد مزوّد الدفع.
+Select each item to return once.,حدّد كل صنف تريد إرجاعه مرة واحدة.
+This item cannot be returned online. Contact the store.,لا يمكن إرجاع هذا الصنف عبر الإنترنت. تواصل مع المتجر.
+This refund has changed. Review the latest balance and try again.,تغيّر المبلغ القابل للرد. راجع الرصيد الحالي وحاول مجددًا.
+Contact the store to cancel this order and arrange a manual refund.,تواصل مع المتجر لإلغاء هذا الطلب وترتيب رد المبلغ يدويًا.
+Queued the tracking email for {0},أُضيفت رسالة التتبع الموجّهة إلى {0} إلى قائمة الإرسال
+Demo installation requires a dedicated demo site without customer orders.,يتطلب تثبيت البيانات التجريبية موقعًا تجريبيًا مخصصًا خاليًا من طلبات العملاء.
+Have you already returned {0} to the customer? This only records the refund.,هل أعدت {0} إلى العميل بالفعل؟ يقتصر هذا الإجراء على تسجيل رد المبلغ.
+Refund {0} to the customer?,هل تريد رد {0} إلى العميل؟
+Some items returnable until {0},بعض العناصر قابلة للإرجاع حتى {0}
+First return window closes {0},تنتهي أول مدة إرجاع في {0}
+Some items are eligible for return until {0},بعض العناصر مؤهلة للإرجاع حتى {0}
+Return dates vary by package. The first is {0},تختلف مواعيد الإرجاع حسب الطرد. أولها {0}
+Return by {0},أرجعه قبل نهاية يوم {0}
+{0} by {1},{0} قبل نهاية يوم {1}
+The return period for this item has expired.,انتهت مدة إرجاع هذا الصنف.
+"If something doesn't fit or isn't what you hoped, you can still return these items. Each package has its own return date.",إذا لم يناسبك شيء أو لم يكن كما توقعت، فلا يزال بإمكانك إرجاع هذه المنتجات. لكل طرد موعد إرجاع خاص به.
+{0}: return by {1},{0}: أرجعه قبل نهاية يوم {1}
+Return window (days),مدة الإرجاع (بالأيام)
+Return window,مدة الإرجاع
+"Each package can be returned for this many days after its delivery date, in your store time zone. The last day is included. 0 turns off online returns.",يمكن إرجاع كل طرد خلال هذا العدد من الأيام بعد تاريخ تسليمه، وفق المنطقة الزمنية لمتجرك. اليوم الأخير محسوب. القيمة 0 توقف الإرجاع عبر الإنترنت.
+Return Period (Days) After Delivery,مدة الإرجاع (بالأيام) بعد التسليم
+"Each parcel has its own return window. It starts on the day the parcel is delivered, in the site's time zone, and includes the last day. A parcel delivered before delivery times were recorded uses the carrier's delivery scan, or its dispatch date if there is no scan. Set 0 to turn off online returns.",لكل طرد مدة إرجاع خاصة به. تبدأ يوم تسليم الطرد وفق المنطقة الزمنية للموقع، وتشمل اليوم الأخير. الطرد الذي سُلّم قبل بدء تسجيل أوقات التسليم يعتمد على مسح التسليم لدى شركة الشحن، أو على تاريخ إرساله إن لم يوجد مسح. اضبط القيمة على 0 لإيقاف الإرجاع عبر الإنترنت.

@@ -380,15 +380,27 @@ class CommeraSettings(Document):
 				mapping.ecommerce_item_group,
 			)
 
+	def onload(self):
+		from commera.install_store_demo import can_install_demo
+
+		self.set_onload("can_install_demo", can_install_demo() and "System Manager" in frappe.get_roles())
+
 	@frappe.whitelist(methods=["POST"])
 	def install_demo_data(self):
 		"""Seed the demo storefront in the company's own currency.
 		Not install_demo_data: its price lists are hardcoded USD, which blocks every Sales Invoice on a non-USD company.
 		"""
 		self.check_permission("write")
-		from commera.install_store_demo import get_currency_profile, get_demo_company, install_store_demo
+		frappe.only_for("System Manager")
+		from commera.install_store_demo import (
+			get_currency_profile,
+			get_demo_company,
+			install_store_demo,
+			require_demo_site,
+		)
 
-		check_demo_allowed()  # //// Neoffice — it rewrites price lists, currencies and stock
+		require_demo_site()
+
 		# Refused here rather than in the job, so the merchant sees why nothing was seeded.
 		get_currency_profile(frappe.db.get_value("Company", get_demo_company(), "default_currency"))
 
@@ -565,13 +577,3 @@ def validate_store_price_list(doc, method=None):
 					doc.name, settings.meta.get_label(fieldname), get_store_currency(settings.company)
 				)
 			)
-
-
-# //// Neoffice — the Desk button had no guard: any desk account could run the seeder on a live ERP.
-def check_demo_allowed():
-	from commera.api.admin.settings import has_real_books
-
-	if frappe.session.user != "Administrator" and "System Manager" not in frappe.get_roles():
-		raise frappe.PermissionError
-	if has_real_books():
-		frappe.throw(frappe._("This site already keeps real accounts. Demo data would overwrite its setup."))

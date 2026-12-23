@@ -40,24 +40,36 @@ def get_cart_prices(
 	return result
 
 
-def get_stock_shortfalls(items) -> list[str]:
+def get_stock_shortfalls(items, *, from_quotation=False) -> list[str]:
 	"""Cart lines the warehouse cannot fulfil, as shopper-facing strings. Empty when the cart is sellable."""
 	warehouse = frappe.get_cached_value("Commera Settings", "Commera Settings", "ecommerce_warehouse")
-	stock_by_item_code = get_available_stocks(get_cart_item_codes(items), warehouse)
+	# The browser limit applies before a promotion adds free lines to a server-built quotation.
+	codes = (
+		list(dict.fromkeys(row["variant"]["item_code"] for row in items))
+		if from_quotation
+		else get_cart_item_codes(items)
+	)
+	stock_by_item_code = get_available_stocks(codes, warehouse)
 
 	shortfalls = []
+	quantities = {}
+	names = {}
 	for entry in items:
-		item_code = cstr(entry.get("variant", {}).get("item_code"))
+		code = cstr(entry.get("variant", {}).get("item_code"))
+		# //// Neoffice — upstream sums the lines of an item; ours are sold from the store or from a supplier, and
+		# each stock must hold its own lines: a sum over the item lets one source sell what only the other has.
+		line = (code, entry.get("warehouse") or None)
+		quantities[line] = quantities.get(line, 0) + flt(entry.get("qty", 1))
+		names[line] = entry.get("item", {}).get("display_name")
+	for (item_code, source), requested_qty in quantities.items():  # //// Neoffice — see above
 		stock_detail = stock_by_item_code.get(item_code, {})
 		if not item_code or stock_detail.get("unlimited"):
 			continue
 
-		source = entry.get("warehouse")  # //// Neoffice — a line is checked against its own source
 		available_qty = sources.get_line_quantity(item_code, source, stock_detail)  # //// Neoffice
-		requested_qty = flt(entry.get("qty", 1))
 		if requested_qty > available_qty:
-			item_name = entry.get("item", {}).get("display_name")
 			# //// Neoffice — a line sent without its name (at payment) named the item by its code.
+			item_name = names[(item_code, source)]
 			item_name = item_name or frappe.get_cached_value("Item", item_code, "item_name") or item_code
 			if described := sources.describe_source(source):  # //// Neoffice
 				item_name = f"{item_name} ({described['label']})"
@@ -70,10 +82,10 @@ def get_stock_shortfalls(items) -> list[str]:
 	return shortfalls
 
 
-def validate_stock_available(items):
+def validate_stock_available(items, *, from_quotation=False):
 	"""Refuse a cart the warehouse cannot fulfil.
 	The cart page's check lives in the browser - a tampered client otherwise posts any quantity it likes."""
-	shortfalls = get_stock_shortfalls(items)
+	shortfalls = get_stock_shortfalls(items, from_quotation=from_quotation)
 	if not shortfalls:
 		return
 

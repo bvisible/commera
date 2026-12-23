@@ -1716,12 +1716,16 @@ function checkout(config, wholesale = {}) {
 				this.state?.is_store_pickup
 					? { options: [], reason: 'store_pickup' }
 					: commera.checkout.list_shipping_options(),
-				commera.checkout.list_payment_methods(),
+				this.available_payment_methods(),
 			]);
 			this.shipping_options = shipping.options;
 			this.shipping_reason = shipping.reason;
 			this.show_payment_methods(payment_methods);
 			await this.choose_only_shipping_option();
+		},
+
+		available_payment_methods() {
+			return this.no_payment_due ? [] : commera.checkout.list_payment_methods();
 		},
 
 		show_payment_methods(payment_methods) {
@@ -1747,7 +1751,7 @@ function checkout(config, wholesale = {}) {
 
 		async save_shipping_option(option_id) {
 			this.state = await commera.checkout.set_shipping_option(option_id);
-			this.show_payment_methods(await commera.checkout.list_payment_methods());
+			this.show_payment_methods(await this.available_payment_methods());
 		},
 
 		address_input(kind) {
@@ -1821,8 +1825,13 @@ function checkout(config, wholesale = {}) {
 		},
 
 		async pay() {
-			// //// Neoffice — nor while a gateway's form is drawn: Enter in a field left on the page would open a second order.
-			if (this.busy || this.payment_form) {
+			if (
+				this.busy ||
+				this.payment_form || // //// Neoffice — Enter in a field left on the page would open a second order.
+				this.needs_shipping_option ||
+				this.delivery_unavailable ||
+				this.needs_payment_method
+			) {
 				return;
 			}
 			// //// Neoffice — PayPal's window opens over the page, on the click itself or the browser stops it.
@@ -1835,6 +1844,8 @@ function checkout(config, wholesale = {}) {
 					Boolean(by_card),
 				);
 			}
+			const method = this.no_payment_due ? '' : this.payment_method;
+			const total = this.total;
 			this.step = 'payment';
 			let price_changed = false;
 			await save_change_and_leave(
@@ -1843,9 +1854,11 @@ function checkout(config, wholesale = {}) {
 					this.queue(async () => {
 						try {
 							await this.save_po_number();
-							const session = await commera.checkout.start_payment(
-								this.payment_input(), // //// Neoffice — PayPal's button sends the same
-							);
+							const session = await commera.checkout.start_payment({
+								...this.payment_input(), // //// Neoffice — PayPal's button sends the same
+								payment_method: method,
+								expected_total: total,
+							});
 							// //// Neoffice — Stripe and Wallee draw their form here.
 							if (session.action === 'embed') {
 								await this.open_payment_form(session);
@@ -1873,6 +1886,7 @@ function checkout(config, wholesale = {}) {
 		payment_input() {
 			return {
 				payment_method: this.payment_method,
+				expected_version: this.state.version,
 				expected_total: this.total,
 				// //// Neoffice — only a template with the frame can draw a form; and without PayPal's button, PayPal's own
 				// //// page is asked for, the one that shows a card form.
@@ -1907,6 +1921,7 @@ function checkout(config, wholesale = {}) {
 					this.provider_button_ready &&
 					!this.payment_form && // //// Neoffice
 					!this.needs_shipping_option &&
+					!this.delivery_unavailable &&
 					!this.$store.cart.has_unavailable,
 			);
 		},
@@ -2047,6 +2062,7 @@ function checkout(config, wholesale = {}) {
 
 		async pay_with_provider_button(session, by_card) { // //// Neoffice
 			const method = this.payment_method;
+			const total = this.total;
 			this.step = 'payment';
 			provider_refusal = null;
 			provider_approved = false;
@@ -2065,6 +2081,7 @@ function checkout(config, wholesale = {}) {
 							payment = await commera.checkout.start_payment({
 								...this.payment_input(),
 								payment_method: method,
+								expected_total: total,
 								draws_payment_form: true,
 							});
 							shown = this.state;
@@ -2243,11 +2260,24 @@ function checkout(config, wholesale = {}) {
 			if (po_no === (this.state?.po_no ?? '')) {
 				return;
 			}
-			await commera.wholesale.set_po_number(po_no);
-			if (this.state) this.state.po_no = po_no;
+			const saved = await commera.wholesale.set_po_number(
+				po_no,
+				this.state.version,
+			);
+			this.state.po_no = saved.po_no;
+			this.state.version = saved.version;
+		},
+
+		get no_payment_due() {
+			return this.state?.summary?.total === 0;
+		},
+
+		get needs_payment_method() {
+			return !this.no_payment_due && !this.payment_method;
 		},
 
 		get is_cash_on_delivery() {
+			if (this.no_payment_due) return false;
 			return this.payment_methods.some(
 				(method) =>
 					method.id === this.payment_method && method.is_cash_on_delivery,
@@ -2255,6 +2285,7 @@ function checkout(config, wholesale = {}) {
 		},
 
 		get collects_phone() {
+			if (this.no_payment_due) return false;
 			return this.payment_methods.some(
 				(method) => method.id === this.payment_method && method.collects_phone,
 			);
@@ -2375,10 +2406,32 @@ function cart_link({ lines, is_merge, next_url, leave }) {
 	};
 }
 
+function order_receipt(details) {
+	if (!details?.payment_receipt) return null;
+	return {
+		receipt: details.payment_receipt,
+		receipt_label: details.payment_receipt_label,
+	};
+}
+
+function confirmation_status(result, details) {
+	// //// Neoffice — money taken but no order placed (commera/unplaced_payments.py).
+	if (result === 'Unplaced') return 'unplaced';
+	const state = details?.payment_state;
+	if (result === 'Refunded' || state === 'refunded') return 'refunded';
+	if (result === 'Partially Refunded' || state === 'partially_refunded') {
+		return 'partially_refunded';
+	}
+	if (result === 'Paid' || details?.is_paid) return 'paid';
+	if (['Not Paid', 'Cancelled', 'Expired'].includes(result)) return 'failed';
+	return 'unconfirmed';
+}
+
 function order_confirmation(config = {}) {
 	return {
-		// 'checking', then 'paid', 'pending', 'failed' or 'unconfirmed'.
-		status: config?.order ? 'paid' : 'checking',
+		status: config?.order
+			? confirmation_status('Paid', config.details)
+			: 'checking',
 		error: '',
 		had_network_error: false,
 		reference_id: null,
@@ -2389,8 +2442,7 @@ function order_confirmation(config = {}) {
 		order: config?.order ?? null,
 		details: config?.details ?? null,
 		gateway: null,
-		// The phone, amount, receipt and failure copy of a gateway payment; null for cash on delivery.
-		payment: null,
+		payment: order_receipt(config?.details),
 		polls: 0,
 		max_polls: 25,
 		// A new M-Pesa prompt from the failed page; busy is 'same_number' or 'new_number' while it sends.
@@ -2497,14 +2549,17 @@ function order_confirmation(config = {}) {
 			}
 			this.order = result.order;
 			this.details = details;
-			// //// Neoffice — money taken but no order placed (commera/unplaced_payments.py).
-			this.status =
-				{ Paid: 'paid', Pending: 'pending', Unplaced: 'unplaced' }[
-					result.status
-				] ?? 'failed';
-			if (this.status === 'paid' && this.order) {
+			this.status = confirmation_status(result.status, details);
+			if (this.is_refunded || this.status === 'paid') {
+				this.payment = order_receipt(details) ?? this.payment;
+			}
+			if (result.status === 'Paid' && this.status === 'paid' && this.order) {
 				track_purchase(this.order, this.details);
 			}
+		},
+
+		get is_refunded() {
+			return this.status === 'refunded' || this.status === 'partially_refunded';
 		},
 
 		get collects_phone() {
@@ -2517,9 +2572,13 @@ function order_confirmation(config = {}) {
 			this.resend.error = '';
 		},
 
-		// A changed price sends the shopper back to review the checkout.
+		// A stale or expired review sends the shopper back to checkout.
 		async send_new_prompt(payment_phone = this.payment?.phone) {
-			if (this.resend.busy) {
+			if (this.status !== 'failed' || this.resend.busy) {
+				return;
+			}
+			if (!this.payment?.reviewed_version) {
+				globalThis.location.assign(commera.url('/cart/checkout'));
 				return;
 			}
 			await save_change_and_leave(
@@ -2528,7 +2587,8 @@ function order_confirmation(config = {}) {
 					try {
 						const session = await commera.checkout.start_payment({
 							payment_method: this.gateway,
-							expected_total: this.payment?.amount,
+							expected_version: this.payment.reviewed_version,
+							expected_total: this.payment.amount,
 							payment_phone: payment_phone?.trim(),
 						});
 						globalThis.location.assign(session.redirect_url);
@@ -3065,13 +3125,17 @@ document.addEventListener('alpine:init', () => {
 	Alpine.data('quote_review_pay', (config) => ({
 		...form_state(),
 		quote_name: config.quote_name,
+		no_payment_due: Boolean(config.no_payment_due),
 		payment_methods: config.payment_methods || [],
 		payment_method:
 			config.payment_methods?.length === 1 ? config.payment_methods[0].id : '',
 		po_no: config.po_no || '',
 		require_po: Boolean(config.require_po),
 		payment_phone: '',
-		selected_address: config.default_address || '',
+		addresses: config.addresses || [],
+		selected_address: config.addresses?.[0]?.name || '',
+		adding_address: Boolean(config.needs_address && !config.addresses?.length),
+		form: { country: config.default_country || '' },
 		needs_address: Boolean(config.needs_address),
 		summary: config.summary || {},
 		currency: config.currency,
@@ -3079,6 +3143,44 @@ document.addEventListener('alpine:init', () => {
 		field_error: '',
 		show_decline: false,
 		decline_reason: '',
+
+		get address_pending() {
+			return (
+				this.needs_address && (this.adding_address || !this.selected_address)
+			);
+		},
+
+		add_address() {
+			this.clear_error();
+			this.adding_address = true;
+			this.$nextTick(() =>
+				this.$refs.addressForm.querySelector('input')?.focus(),
+			);
+		},
+
+		close_address() {
+			this.clear_error();
+			this.adding_address = false;
+			this.$nextTick(() => this.$refs.addressPicker.focus());
+		},
+
+		async save_address() {
+			if (this.busy) return;
+			this.field_error = 'address';
+			await this.submit(async () => {
+				const saved = await commera.account.save_address(this.form);
+				const label = [saved.address_line1, saved.city, saved.country]
+					.filter(Boolean)
+					.join(', ');
+				this.addresses = [
+					...this.addresses.filter((address) => address.name !== saved.name),
+					{ name: saved.name, label },
+				];
+				this.selected_address = saved.name;
+				this.form = { country: saved.country };
+				this.close_address();
+			}, 'address');
+		},
 
 		get selected_method() {
 			return (
@@ -3136,8 +3238,9 @@ document.addEventListener('alpine:init', () => {
 		},
 
 		async pay() {
+			if (this.busy || this.address_pending) return;
 			this.clear_error();
-			if (!this.payment_method) {
+			if (!this.no_payment_due && !this.payment_method) {
 				this.field_error = 'payment';
 				this.error = commera.t('Choose a payment method to continue.');
 				this.$nextTick(() =>
@@ -3169,11 +3272,11 @@ document.addEventListener('alpine:init', () => {
 						? this.payment_phone.trim()
 						: undefined,
 					billing_address:
-						this.needs_address && this.selected_address
+						this.needs_address && !config.has_billing
 							? this.selected_address
 							: undefined,
 					shipping_address:
-						this.needs_address && this.selected_address
+						this.needs_address && !config.has_shipping
 							? this.selected_address
 							: undefined,
 				});

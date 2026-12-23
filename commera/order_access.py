@@ -218,8 +218,9 @@ def is_within_link_window(order) -> bool:
 
 def set_default_payment_mode(sales_order, method=None):
 	"""//// Neoffice — a new order is cash on delivery until a checkout says otherwise, as upstream's field default
-	made it. A column default would also claim every order placed before Commera (customizations.py)."""
-	if not sales_order.get("custom_ecommerce_payment_mode"):
+	made it. A column default would also claim every order placed before Commera (customizations.py).
+	Only a mode nobody set: an order with nothing to pay is placed with an empty one, and is not paid at the door."""
+	if sales_order.get("custom_ecommerce_payment_mode") is None:
 		sales_order.custom_ecommerce_payment_mode = "COD"
 
 

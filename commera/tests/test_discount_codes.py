@@ -816,6 +816,29 @@ class TestDiscountSelection(DiscountCodeTestCase):
 		self.assertEqual((standard["amount"], standard["original_amount"]), (0, 60))
 		self.assertEqual(express["amount"], 150)
 
+	# //// Neoffice — added: every order was refused for want of budget, and the discount stayed on.
+	def test_a_delivery_discount_has_a_budget(self):  # role-check: ok nobody orders, it reads a price
+		self.create_automatic_discount(
+			discount_type="Free Shipping", budget=15, combines_with_product=1, combines_with_order=1
+		)
+		quotation = self.create_quotation({self.shirt: 1})
+
+		[standard] = apply_shipping_discounts(quotation, [{"title": "Standard", "amount": 60}])
+
+		self.assertEqual((standard["amount"], standard["original_amount"]), (45, 60))
+		self.assertFalse(standard["is_free"])
+
+	def test_a_delivery_discount_counts_for_what_it_gives(self):  # role-check: ok it reads a price
+		"""Counted at 60 it took the place of 9 off the order, and gave 3."""
+		self.create_automatic_discount(percentage=10)
+		self.create_automatic_discount(discount_type="Free Shipping", budget=3)
+		quotation = self.create_quotation({self.shirt: 1})
+
+		[standard] = apply_shipping_discounts(quotation, [{"title": "Standard", "amount": 60}])
+
+		self.assertEqual(standard["amount"], 60)
+		self.assertEqual(quotation.custom_code_order_discount, 9)
+
 	def test_a_shipping_code_that_excludes_order_discounts_never_stacks_with_one(self):
 		self.set_charge_account_head()
 		# //// Neoffice — the discounts of this test are ERPNext's records (tests/shop_discounts.py).

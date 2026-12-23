@@ -1,13 +1,13 @@
 import base64  # //// Neoffice — see place_pictures
 import re
-from urllib.parse import urljoin
+from urllib.parse import quote, urljoin
 
 import frappe
 from frappe import _, _lt
 from frappe.contacts.doctype.address.address import get_company_address
 from frappe.email.doctype.email_account.email_account import EmailAccount
 from frappe.translate import print_language
-from frappe.utils import add_to_date, cint, flt, formatdate, get_url, now_datetime, strip_html
+from frappe.utils import add_to_date, flt, formatdate, get_url, now_datetime, strip_html  # //// Neoffice
 from frappe.utils.jinja import get_email_from_template
 
 from commera import shop  # //// Neoffice — several shops (shop.py)
@@ -24,11 +24,12 @@ from commera.commera_b2b.offline import (  # //// Neoffice
 )
 from commera.core import COD_PAYMENT_MODE, get_user_email
 from commera.discounts.allocations import get_price_discount_rows
-from commera.localization import StorefrontLanguages
+from commera.localization import Language, StorefrontLanguages
+from commera.localization.formatter import Formatter
 from commera.localization.market_prices import MarketPrices
 from commera.order_access import get_order_email_origin, get_order_link, set_order_access_key
 from commera.storefront_access import get_store_name
-from commera.utils import get_item_images, get_return_deadline
+from commera.utils import get_item_images
 
 EMAIL_SUBJECTS = {
 	"order_confirmation": _lt("Order {order_number} confirmed"),
@@ -189,10 +190,13 @@ def send_customer_email(
 	language: str | None = None,
 	now: bool = False,
 	attachments: list[dict] | None = None,
+	message_id: str | None = None,
 ):
 	if not is_customer_email_enabled(email):
 		return
-	deliver_customer_email(email, recipients, args, reference, language, now, attachments)
+	deliver_customer_email(
+		email, recipients, args, reference, language, now, attachments, message_id=message_id
+	)
 
 
 def deliver_customer_email(
@@ -204,6 +208,7 @@ def deliver_customer_email(
 	now: bool = False,
 	attachments: list[dict] | None = None,
 	template_override: str | None = None,
+	message_id: str | None = None,
 ):
 	with print_language(language):
 		args = {**args, "language": frappe.local.lang}
@@ -214,6 +219,7 @@ def deliver_customer_email(
 		content = get_email_content(email, setting, args)
 		frappe.sendmail(
 			recipients=recipients,
+			message_id=message_id,
 			**content,
 			inline_images=pictures or None,  # //// Neoffice
 			wrapper=EMAIL_WRAPPER,
@@ -291,6 +297,11 @@ def send(event):
 		return
 	email = EVENT_EMAILS[event.name]
 	sales_order = frappe.get_doc("Sales Order", event.reference_name)
+	if email == "order_refunded":
+		from commera.plugin_events import gateway_refund_status
+
+		if gateway_refund_status(event.data.get("payment_entry")) != "Processed":
+			return
 	recipient = get_order_recipient(sales_order)
 	if recipient:
 		send_order_email(email, sales_order, [recipient], event.data)
@@ -305,7 +316,14 @@ def get_portal_user_email(customer: str) -> str | None:
 	return get_user_email(portal_users[0]) if portal_users else None
 
 
-def send_order_email(email: str, sales_order, recipients: list[str], event_data: dict | None = None):
+def send_order_email(
+	email: str,
+	sales_order,
+	recipients: list[str],
+	event_data: dict | None = None,
+	*,
+	message_id: str | None = None,
+):
 	if not is_customer_email_enabled(email):
 		return
 	with print_language(sales_order.language):
@@ -319,6 +337,7 @@ def send_order_email(email: str, sales_order, recipients: list[str], event_data:
 			reference=sales_order,
 			language=sales_order.language,
 			attachments=get_order_attachments(email, sales_order),
+			message_id=message_id,
 		)
 
 
@@ -362,9 +381,30 @@ def get_parcel_items(sales_order, order_items: list[dict], shipped_lines: list[d
 
 
 def add_delivered_context(context: dict, sales_order, event_data: dict):
-	return_period = cint(frappe.get_cached_doc("Commera Settings").return_period)
-	return_deadline = get_return_deadline(sales_order.name, return_period) if return_period else None
-	context["order"]["return_by"] = formatdate(return_deadline) if return_deadline else None
+	from commera.orders.return_window import get_next_return_by, get_return_coverage
+	from commera.orders.returns import read_return_windows
+
+	windows = read_return_windows(sales_order.name)
+	return_by = get_next_return_by(windows)
+	formatter = Formatter(Language.from_code(frappe.local.lang))
+	order = context["order"]
+	order["return_by"] = formatter.date(return_by, "long") if return_by else None
+	order["return_coverage"] = get_return_coverage(windows)
+	item_names = {
+		item["item_code"]: ", ".join(part for part in (item["item_name"], item["variant"]) if part)
+		for item in order["line_items"]
+	}
+	order["return_dates"] = [
+		{
+			"items": " · ".join(
+				f"{item_names.get(item_code, item_code)} ({qty:g})"
+				for item_code, qty in window["items"].items()
+			),
+			"return_by": formatter.date(window["return_by"], "long"),
+		}
+		for window in windows
+		if window["is_open"]
+	]
 
 
 def add_refunded_context(context: dict, sales_order, event_data: dict):
@@ -379,6 +419,7 @@ def add_refunded_context(context: dict, sales_order, event_data: dict):
 
 
 def add_returned_context(context: dict, sales_order, event_data: dict):
+	note = event_data.get("delivery_note")
 	return_lines = frappe.get_all(
 		"Delivery Note Item",
 		filters={
@@ -386,6 +427,7 @@ def add_returned_context(context: dict, sales_order, event_data: dict):
 			"parenttype": "Delivery Note",
 			"docstatus": 1,
 			"qty": ("<", 0),
+			**({"parent": note} if note else {}),
 		},
 		fields=["parent", "item_code", "item_name", "qty", "creation"],
 		order_by="creation desc",
@@ -398,7 +440,11 @@ def add_returned_context(context: dict, sales_order, event_data: dict):
 		"items": get_parcel_items(
 			sales_order,
 			context["order"]["line_items"],
-			[{"item_code": line.item_code, "qty": abs(flt(line.qty))} for line in return_lines],
+			[
+				{"item_code": line.item_code, "qty": abs(flt(line.qty))}
+				for line in return_lines
+				if line.parent == latest_return
+			],
 		),
 	}
 
@@ -473,22 +519,24 @@ def get_payment_failed_context(quotation, payment_request) -> dict:
 	}
 
 
+def get_quote_path(quotation) -> str:
+	"""The buyer's page for one quote, in the language the quote was requested in."""
+	languages = StorefrontLanguages.load()
+	language = languages.find(quotation.language) or languages.default
+	return f"/{language.code.lower()}/account/quotes/detail?id={quote(quotation.name)}"
+
+
 def send_quote_ready_email(quotation):
 	recipient = quotation.contact_email
 	if not recipient or not is_customer_email_enabled("quote_ready"):
 		return
-	from urllib.parse import quote as url_quote
-
 	from commera.b2b.quotes import quote_display_id
 
 	items = get_order_items(quotation)
 	total = get_charge_amount(quotation)
-	languages = StorefrontLanguages.load()
-	language = languages.find(quotation.language) or languages.default
 	display_id = quote_display_id(quotation.name)
 	# //// Neoffice — several shops: the quote opens in the shop it was asked in.
-	quote_path = f"/{language.code.lower()}/account/quotes/detail?id={url_quote(quotation.name)}"
-	quote_url = shop.get_url(quote_path, quotation.get(shop.STAMP_FIELD))
+	quote_url = shop.get_url(get_quote_path(quotation), quotation.get(shop.STAMP_FIELD))
 	context = {
 		# //// Neoffice — several shops: the e-mail carries the address of the cart's shop.
 		"brand": get_brand_context(
@@ -745,6 +793,8 @@ def get_order_facts(sales_order, total: float) -> list[dict]:
 	facts = []
 	if payment_mode:
 		facts.append({"label": _("Payment"), "title": _(payment_mode), "detail": payment_detail})
+	elif flt(total) <= 0:  # //// Neoffice — an order that asks for nothing says it
+		facts.append({"label": _("Payment"), "title": _("No payment due"), "detail": None})
 	if delivery:
 		facts.append({"label": _("Delivery"), "title": delivery, "detail": None})
 	return facts

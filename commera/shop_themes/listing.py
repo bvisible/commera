@@ -143,6 +143,7 @@ def populate_listing_context(
 			*custom_facets.get_keys(),
 		)
 	)
+	# //// Neoffice — `in_stock`: "Reset" shows every product where the shop opens its list on what is in stock.
 	context.reset_url = get_listing_url(
 		context, **cleared, in_stock="0" if context.in_stock_by_default else None
 	)

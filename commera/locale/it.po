@@ -33171,3 +33171,183 @@ msgstr "La carta regalo è venduta solo in {0}."
 #: commera/commera_loyalty/doctype/commera_gift_card_settings/commera_gift_card_settings.py
 msgid "The photo of the gift card cannot be read. Choose a JPG or PNG image."
 msgstr "Impossibile leggere la foto della carta regalo. Scelga un'immagine JPG o PNG."
+
+#: dashboard/src/pages/OrderDetail.vue:618
+msgid "A refund is pending confirmation from the payment provider."
+msgstr "Un rimborso è in attesa di conferma da parte del fornitore di pagamento."
+
+#: dashboard/src/data/home.js:109
+msgid "Anyone with your store link can browse products and place orders."
+msgstr "Chiunque abbia il link del Suo negozio può sfogliare i prodotti e fare ordini."
+
+#: commera/b2b/quotes.py:1187
+msgid "Choose a complete address with a street, city and country."
+msgstr "Scelga un indirizzo completo, con via, città e Paese."
+
+#: commera/b2b/quotes.py:1180
+msgid "Choose a delivery address before paying for this quote."
+msgstr "Scelga un indirizzo di consegna prima di pagare questo preventivo."
+
+#: commera/orders/cancellation.py:39 commera/orders/refunds.py:407
+msgid "Contact the store to cancel this order and arrange a manual refund."
+msgstr "Contatti il negozio per annullare questo ordine e concordare un rimborso manuale."
+
+#: commera/themes/commera_standard/pages/account/orders/detail.html:216
+msgid "Delivered items only"
+msgstr "Solo articoli consegnati"
+
+#: commera/install_store_demo.py:173
+msgid "Demo installation requires a dedicated demo site without customer orders."
+msgstr "L'installazione demo richiede un sito demo dedicato, senza ordini dei clienti."
+
+#: dashboard/src/components/settings/CheckoutSettings.vue:126
+msgid "Each package can be returned for this many days after its delivery date, in your store time zone. The last day is included. 0 turns off online returns."
+msgstr "Ogni pacco può essere restituito per questo numero di giorni dalla data di consegna, secondo il fuso orario del Suo negozio. L'ultimo giorno è incluso. Con 0 i resi online sono disattivati."
+
+#. Description of the 'Return Period (Days) After Delivery' (Int) field in
+#. DocType 'Commera Settings'
+#: commera/commera_ecommerce/doctype/commera_settings/commera_settings.json:294
+msgid "Each parcel has its own return window. It starts on the day the parcel is delivered, in the site's time zone, and includes the last day. A parcel delivered before delivery times were recorded uses the carrier's delivery scan, or its dispatch date if there is no scan. Set 0 to turn off online returns."
+msgstr "Ogni pacco ha un proprio periodo di reso. Inizia il giorno in cui il pacco viene consegnato, secondo il fuso orario del sito, e include l'ultimo giorno. Un pacco consegnato prima che fossero registrati gli orari di consegna usa la scansione di consegna del corriere oppure, in mancanza di questa, la data di spedizione. Imposti 0 per disattivare i resi online."
+
+#: commera/shop_themes/orders_view.py:54
+#, python-brace-format
+msgid "First return window closes {0}"
+msgstr "Il primo periodo di reso si chiude il {0}"
+
+#: commera/public/js/extends/sales_order.js:113
+#, python-brace-format
+msgid "Have you already returned {0} to the customer? This only records the refund."
+msgstr "Ha già restituito {0} al cliente? Questa operazione registra soltanto il rimborso."
+
+#: dashboard/src/components/settings/CheckoutSettings.vue:79
+msgid "How shoppers check out and return items."
+msgstr "Come i clienti completano l'acquisto e restituiscono gli articoli."
+
+#: commera/templates/emails/commera_order_delivered.html:22
+msgid "If something doesn't fit or isn't what you hoped, you can still return these items. Each package has its own return date."
+msgstr "Se qualcosa non va o non corrisponde alle Sue aspettative, può comunque restituire questi articoli. Ogni pacco ha la propria data di reso."
+
+#: commera/themes/commera_standard/pages/account/quotes/detail.html:286
+msgid "No delivery countries are available for this quote. Please contact the store."
+msgstr "Per questo preventivo non sono disponibili Paesi di consegna. La preghiamo di contattare il negozio."
+
+#: commera/templates/partials/checkout/body.html:396
+#: commera/themes/commera_standard/pages/account/quotes/detail.html:277
+#: commera/themes/commera_standard/pages/cart/checkout.html:205
+#: packages/storefront/webmcp/checkout_tools.js:253
+msgid "No payment required."
+msgstr "Nessun pagamento richiesto."
+
+#: dashboard/src/components/RefundDialog.vue:60
+#, python-brace-format
+msgid "Only record this after returning {0} to the customer for {1}. This action does not send money or change stock."
+msgstr "Registri questa operazione solo dopo aver restituito {0} al cliente per {1}. L'azione non invia denaro e non modifica le scorte."
+
+#: commera/orders/lifecycle.py:69
+#: dashboard/src/components/order/fulfilmentView.js:20
+msgid "Partially returned"
+msgstr "Parzialmente reso"
+
+#: dashboard/src/data/home.js:124
+msgid "Publish your store so customers can browse and place orders."
+msgstr "Pubblichi il Suo negozio perché i clienti possano sfogliare e fare ordini."
+
+#: commera/orders/fulfilment_actions.py:525
+#, python-brace-format
+msgid "Queued the tracking email for {0}"
+msgstr "Email di tracciamento messa in coda per {0}"
+
+#: dashboard/src/components/RefundDialog.vue:43
+#, python-brace-format
+msgid "Refund recorded for {0}"
+msgstr "Rimborso registrato per {0}"
+
+#: commera/public/js/extends/sales_order.js:117
+#, python-brace-format
+msgid "Refund {0} to the customer?"
+msgstr "Rimborsa {0} al cliente?"
+
+#: commera/shop_themes/orders_view.py:112
+#, python-brace-format
+msgid "Return by {0}"
+msgstr "Reso entro il {0}"
+
+#: commera/shop_themes/orders_view.py:59
+#, python-brace-format
+msgid "Return dates vary by package. The first is {0}"
+msgstr "Le date di reso variano da pacco a pacco. La prima è il {0}"
+
+#. Label of a Int field in DocType 'Commera Settings'
+#: commera/commera_ecommerce/doctype/commera_settings/commera_settings.json:298
+msgid "Return Period (Days) After Delivery"
+msgstr "Periodo di reso (giorni) dopo la consegna"
+
+#: dashboard/src/components/settings/CheckoutSettings.vue:135
+msgid "Return window"
+msgstr "Periodo di reso"
+
+#: dashboard/src/components/settings/CheckoutSettings.vue:125
+#: dashboard/src/components/settings/CheckoutSettings.vue:133
+msgid "Return window (days)"
+msgstr "Periodo di reso (giorni)"
+
+#: commera/orders/returns.py:41
+msgid "Select each item to return once."
+msgstr "Selezioni ciascun articolo da restituire una sola volta."
+
+#: commera/shop_themes/orders_view.py:58
+#, python-brace-format
+msgid "Some items are eligible for return until {0}"
+msgstr "Alcuni articoli possono essere restituiti fino al {0}"
+
+#: commera/shop_themes/orders_view.py:53
+#, python-brace-format
+msgid "Some items returnable until {0}"
+msgstr "Alcuni articoli restituibili fino al {0}"
+
+#: commera/b2b/quotes.py:1213
+msgid "Taxes or shipping have changed. Ask the store for a revised quote."
+msgstr "Imposte o spedizione sono cambiate. Chieda al negozio un preventivo aggiornato."
+
+#: commera/orders/returns.py:52
+msgid "The return period for this item has expired."
+msgstr "Il periodo di reso per questo articolo è scaduto."
+
+#: commera/b2b/quotes.py:1200
+msgid "This address has changed. Ask the store for a revised quote."
+msgstr "Questo indirizzo è cambiato. Chieda al negozio un preventivo aggiornato."
+
+#: commera/b2b/quotes.py:662 commera/b2b/quotes.py:1184
+msgid "This address is no longer available. Ask the store for a revised quote."
+msgstr "Questo indirizzo non è più disponibile. Chieda al negozio un preventivo aggiornato."
+
+#: commera/orders/returns.py:53 commera/orders/returns.py:75
+msgid "This item cannot be returned online. Contact the store."
+msgstr "Questo articolo non può essere restituito online. Contatti il negozio."
+
+#: commera/orders/refunds.py:384
+msgid "This refund has changed. Review the latest balance and try again."
+msgstr "Questo rimborso è cambiato. Controlli il saldo più recente e riprovi."
+
+#: dashboard/src/pages/OrderDetail.vue:444
+msgid "Tracking saved. The email could not be queued. Check email settings and try again."
+msgstr "Tracciamento salvato. Impossibile mettere in coda l'email. Controlli le impostazioni e-mail e riprovi."
+
+#: dashboard/src/data/home.js:108
+msgid "Your store is live"
+msgstr "Il Suo negozio è online"
+
+#: dashboard/src/data/home.js:123
+msgid "Your store is ready"
+msgstr "Il Suo negozio è pronto"
+
+#: commera/shop_themes/orders_view.py:113
+#, python-brace-format
+msgid "{0} by {1}"
+msgstr "{0} entro il {1}"
+
+#: commera/templates/emails/commera_order_delivered.html:24
+#, python-brace-format
+msgid "{0}: return by {1}"
+msgstr "{0}: da restituire entro il {1}"

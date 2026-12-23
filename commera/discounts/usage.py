@@ -108,16 +108,14 @@ def record_uses_on_submit(sales_order, method=None):
 		record_discount_uses(sales_order)
 
 
-def record_discount_uses(sales_order, method=None):
-	# A use counts once; billing or returning it never changes it.
-	# //// Neoffice — a cancel or a deletion gives it back (release_discount_uses); the document is an order or a desk invoice.
-	link = "sales_invoice" if sales_order.doctype == "Sales Invoice" else "sales_order"
+def check_discount_capacity(sales_order, *, for_update: bool):
+	"""Check current limits before opening a payment and again at order insertion."""
 	amounts = {}
 	for allocation in get_allocations(sales_order):
 		key = (allocation["discount"], allocation.get("code"))
 		amounts[key] = amounts.get(key, 0) + flt(allocation["amount"])
 	if not amounts:
-		return
+		return {}, {}, []
 
 	# An amended order is the same placement as the order it replaces, so it keeps that order's uses.
 	earlier_orders = get_earlier_orders(sales_order) if sales_order.amended_from else []
@@ -125,7 +123,18 @@ def record_discount_uses(sales_order, method=None):
 	base_amounts = {}
 	for (discount, _code), amount in amounts.items():
 		base_amounts[discount] = base_amounts.get(discount, 0) + flt(amount * conversion_rate, 2)
-	validate_discount_limits(sales_order, amounts, base_amounts, earlier_orders)
+	validate_discount_limits(sales_order, amounts, base_amounts, earlier_orders, for_update=for_update)
+	return amounts, base_amounts, earlier_orders
+
+
+def record_discount_uses(sales_order, method=None):
+	# A use counts once; billing or returning it never changes it.
+	# //// Neoffice — a cancel or a deletion gives it back (release_discount_uses); the document is an order or a desk invoice.
+	link = "sales_invoice" if sales_order.doctype == "Sales Invoice" else "sales_order"
+	amounts, base_amounts, earlier_orders = check_discount_capacity(sales_order, for_update=True)
+	if not amounts:
+		return
+	conversion_rate = flt(sales_order.conversion_rate) or 1
 	# //// Neoffice — order or invoice
 	if earlier_orders and frappe.db.exists("Commera Discount Use", {link: ["in", earlier_orders]}):
 		return
@@ -234,7 +243,9 @@ def is_returned_in_full(invoice: str) -> bool:
 
 
 @latest_committed_reads()
-def validate_discount_limits(sales_order, amounts: dict, base_amounts: dict, earlier_orders: list[str]):
+def validate_discount_limits(
+	sales_order, amounts: dict, base_amounts: dict, earlier_orders: list[str], *, for_update: bool = True
+):
 	# A locking read waits for a concurrent placement and sees its commit; a plain read would not (REPEATABLE READ).
 	cart = get_cart_context(sales_order)
 	labels = {discount: code for discount, code in amounts}
@@ -245,7 +256,7 @@ def validate_discount_limits(sales_order, amounts: dict, base_amounts: dict, ear
 			discount_name,
 			["custom_shop_times_used", "custom_shop_discount_given"],
 			as_dict=True,
-			for_update=True,
+			for_update=for_update,
 		)
 		# //// Neoffice — uses and spend are counted on ERPNext's rule and coupon.
 		discount = records.get(discount_name)
@@ -262,7 +273,7 @@ def validate_discount_limits(sales_order, amounts: dict, base_amounts: dict, ear
 			if flt(given, 2) > flt(budget, 2):
 				frappe.throw(_("{0} has run out of budget.").format(label), DiscountLimitError)
 		if discount.once_per_customer and has_used_before(
-			discount_name, cart, earlier_orders, for_update=True
+			discount_name, cart, earlier_orders, for_update=for_update
 		):
 			frappe.throw(
 				_("This customer has already used {0} on another order.").format(label), DiscountLimitError
@@ -270,7 +281,7 @@ def validate_discount_limits(sales_order, amounts: dict, base_amounts: dict, ear
 
 	for code in sorted(code for _discount, code in amounts if code):
 		# //// Neoffice — uses and spend are counted on ERPNext's rule and coupon.
-		coupon = get_coupon(code, for_update=True)
+		coupon = get_coupon(code, for_update=for_update)
 		# The till counts on the same coupon, so its uses bind the shop too.
 		uses = cint(coupon.used) - get_earlier_usage({"code": code}, earlier_orders)[0]
 		if coupon.custom_shop_generated and uses > 0:

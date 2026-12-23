@@ -31,6 +31,33 @@ def get_test_company() -> str:
 	return COMPANY
 
 
+class TestDemoGuard(IntegrationTestCase):
+	def test_an_order_blocks_even_the_worker(self):  # //// Neoffice — no key to opt in
+		from commera.tests.test_admin_orders import make_test_sales_order
+
+		make_test_sales_order()
+		self.assertFalse(
+			demo.can_install_demo()
+		)  # //// Neoffice — no site_config key here (can_install_demo)
+		with self.assertRaises(frappe.ValidationError):
+			demo.require_demo_site()
+
+	# //// Neoffice — upstream's key is not read here: real books refuse the demo everywhere.
+	def test_real_books_refuse_the_demo_on_the_desk_the_dashboard_and_the_worker(self):
+		from commera.api.admin.settings import install_demo_data
+
+		# //// Neoffice — see above
+		with patch.object(demo, "has_real_books", return_value=True):
+			self.assertFalse(demo.can_install_demo())
+			for install in (
+				frappe.get_doc("Commera Settings").install_demo_data,
+				install_demo_data,
+				demo.install_store_demo,
+			):
+				with self.subTest(install=install), self.assertRaises(frappe.ValidationError):
+					install()
+
+
 class TestCurrencyProfile(IntegrationTestCase):
 	def test_curated_currency_keeps_its_local_prices(self):
 		profile = demo.get_currency_profile("IDR")

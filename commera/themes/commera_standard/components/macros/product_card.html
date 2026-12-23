@@ -18,6 +18,7 @@
 		{# //// Neoffice — both pictures keep the chosen point. #}
 		{{ image(product.image, product.title, 640, card_ratio ~ " w-full rounded-xl " ~ card_fit ~ " group-hover:scale-[1.03]", loading=loading, fetchpriority=fetchpriority, style=position) }}
 		{% endif %}
+		{# //// Neoffice — the second picture keeps the chosen point too. #}
 		{% if product.hover_image %}
 		<img src="{{ commera.format.image_url(product.hover_image, 640) }}" alt="" loading="lazy" decoding="async"{% if position %} style="{{ position | e }}"{% endif %} class="absolute inset-0 size-full rounded-xl bg-surface-gray-2 opacity-0 transition-[opacity,scale] duration-600 ease-out {{ card_fit }} group-hover:scale-[1.03] group-hover:opacity-100">
 		{% endif %}

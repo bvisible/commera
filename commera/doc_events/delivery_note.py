@@ -2,59 +2,178 @@ import frappe
 from frappe.utils import flt
 
 from commera.compat import make_sales_return
-from commera.core import system_user_session
+from commera.core import latest_committed_reads, system_user_session
+
+
+def before_submit(delivery_note, method=None):
+	"""//// Neoffice — Commera credits the invoices of a returned order by itself. With ERPNext's "Issue Credit Note"
+	ticked as well, the goods were credited twice, the second time by a note tied to no invoice, on which a later
+	refund stopped after the money had left (orders/refunds.py)."""
+	if not delivery_note.is_return or not delivery_note.get("issue_credit_note"):
+		return
+	order_lines = [item.so_detail for item in delivery_note.items]
+	if all(order_lines) and get_invoiced_lines(order_lines):
+		delivery_note.issue_credit_note = 0
 
 
 def on_submit(delivery_note, method=None):
 	if delivery_note.is_return:
 		create_credit_notes(delivery_note)
+		announce_returns(delivery_note)
 
 
-def create_credit_notes(return_note):
-	returned_qty = {}
-	for item in return_note.items:
-		if item.so_detail:
-			returned_qty[item.so_detail] = returned_qty.get(item.so_detail, 0) + abs(flt(item.qty))
-	if not returned_qty:
+def announce_returns(note):
+	from commera.orders.packages import read_package_shipments
+	from commera.orders.status import get_fulfilment_status
+	from commera.plugin_events import STORE_ORDER_TYPE, fire_event
+
+	if note.return_against:
+		shipment = read_package_shipments([note.return_against]).get(note.return_against)
+		if shipment and shipment.custom_shipment_status == "RTO":
+			return
+	order_names = {item.against_sales_order for item in note.items if item.against_sales_order}
+	if not order_names:
 		return
+	orders = frappe.get_all(
+		"Sales Order",
+		filters={"name": ["in", list(order_names)], "order_type": STORE_ORDER_TYPE},
+		pluck="name",
+	)
+	for order in orders:
+		status = get_fulfilment_status(order)
+		if status not in ("Returned", "Partially Returned"):
+			continue
+		fire_event("order_fulfilled", "Sales Order", order)
+		fire_event(
+			"order_returned",
+			"Sales Order",
+			order,
+			data={"status": status, "partial": status == "Partially Returned", "delivery_note": note.name},
+			key=note.name,
+		)
 
-	# //// Neoffice — a line billed on two invoices was credited on each: every invoice takes what is left.
-	for invoice_name in get_invoices_for_order_lines(list(returned_qty)):
-		if not any(returned_qty.values()):
-			break
-		with system_user_session():
-			save_credit_note(invoice_name, returned_qty)
+
+@latest_committed_reads()
+def create_credit_notes(return_note):
+	so_details = {item.so_detail for item in return_note.items if item.so_detail}
+	if so_details and return_note.get("issue_credit_note"):  # //// Neoffice — still ticked: see before_submit
+		so_details -= get_lines_credited_by_erpnext(return_note, so_details)
+	if not so_details:
+		return
+	invoiced = get_invoiced_lines(list(so_details))
+	parcel_qty = {}
+	for item in return_note.items:
+		if item.so_detail in so_details:  # //// Neoffice — get_lines_credited_by_erpnext
+			key = (item.so_detail, item.dn_detail)
+			parcel_qty[key] = parcel_qty.get(key, 0) + abs(flt(item.qty))
+
+	# A parcel can be invoiced partly on its own and partly against the order.
+	parcels = {item.dn_detail for item in return_note.items if item.dn_detail}
+	parcel_bills = {row.name for row in invoiced if row.dn_detail in parcels}
+	order_bills = {row.name for row in invoiced if not row.dn_detail}
+	with system_user_session():
+		if parcel_bills and order_bills:
+			# Take the same lock order even when concurrent returns prioritise different parcels.
+			frappe.db.get_values(
+				"Sales Invoice",
+				{"name": ["in", sorted(parcel_bills | order_bills)]},
+				order_by="name asc",
+				for_update=True,
+			)
+		for invoice_name in sorted(parcel_bills):
+			save_credit_note(invoice_name, parcel_qty)
+			if not any(parcel_qty.values()):
+				return
+
+		order_qty = {}
+		for (order_line, _), qty in parcel_qty.items():
+			order_qty[order_line] = order_qty.get(order_line, 0) + qty
+		for invoice_name in sorted(order_bills):
+			save_credit_note(invoice_name, order_qty)
+			if not any(order_qty.values()):
+				return
 
 
-def get_invoices_for_order_lines(so_details: list) -> list:
+# //// Neoffice — a return that also takes back goods sold without an order keeps ERPNext's own credit note
+# (before_submit), which holds the lines of the order too: they were credited a second time here.
+def get_lines_credited_by_erpnext(return_note, so_details: set) -> set:
+	credit = frappe.qb.DocType("Sales Invoice")
+	line = frappe.qb.DocType("Sales Invoice Item")
+	return set(
+		frappe.qb.from_(line)
+		.join(credit)
+		.on(credit.name == line.parent)
+		.select(line.so_detail)
+		.distinct()
+		.where(line.so_detail.isin(list(so_details)))
+		.where(line.delivery_note == return_note.name)
+		.where(credit.is_return == 1)
+		.where(credit.docstatus == 1)
+		.run(pluck=True)
+	)
+
+
+def get_invoiced_lines(so_details: list) -> list:
 	sales_invoice = frappe.qb.DocType("Sales Invoice")
 	sales_invoice_item = frappe.qb.DocType("Sales Invoice Item")
-	rows = (
+	return (
 		frappe.qb.from_(sales_invoice_item)
 		.join(sales_invoice)
 		.on(sales_invoice.name == sales_invoice_item.parent)
-		.select(sales_invoice.name)
+		.select(sales_invoice.name, sales_invoice_item.dn_detail)
 		.distinct()
 		.where(sales_invoice_item.so_detail.isin(so_details))
 		.where(sales_invoice.docstatus == 1)
 		.where(sales_invoice.is_return == 0)
-		.orderby(sales_invoice.creation)  # //// Neoffice — the oldest invoice is credited first
 	).run(as_dict=True)
-	return [row.name for row in rows]
 
 
+def creditable_stock(invoice):
+	"""Lock posted credits too. The mapper may still see a snapshot from before the invoice lock."""
+	remaining = {row.name: abs(flt(row.qty)) * (flt(row.conversion_factor) or 1) for row in invoice.items}
+	credits = frappe.db.get_values(
+		"Sales Invoice",
+		{"return_against": invoice.name, "docstatus": 1, "is_return": 1},
+		"name",
+		pluck=True,
+		for_update=True,
+	)
+	if not credits:
+		return remaining
+	for row in frappe.db.get_values(
+		"Sales Invoice Item",
+		{"parent": ["in", credits]},
+		["sales_invoice_item", "qty", "conversion_factor"],
+		as_dict=True,
+		for_update=True,
+	):
+		if row.sales_invoice_item in remaining:
+			remaining[row.sales_invoice_item] -= abs(flt(row.qty)) * (flt(row.conversion_factor) or 1)
+	return remaining
+
+
+@latest_committed_reads()
 def save_credit_note(invoice_name: str, returned_qty: dict):
-	"""Credits this invoice and takes what it credited out of `returned_qty`."""  # //// Neoffice
-	invoice = frappe.get_doc("Sales Invoice", invoice_name)
-	# //// Neoffice — an invoice with nothing left to credit on these lines is skipped before ERPNext is asked.
-	if not get_lines_left_to_credit(invoice, returned_qty):
-		return None
+	invoice = frappe.get_doc("Sales Invoice", invoice_name, for_update=True)
+	if invoice.docstatus != 1 or invoice.is_return:
+		return
+	remaining = creditable_stock(invoice)
 	credit_note = make_sales_return(invoice_name)
 
-	# //// Neoffice — an invoice with nothing left is not credited again.
-	credit_note.items = [item for item in credit_note.items if returned_qty.get(item.so_detail)]
+	# ERPNext maps only the remaining creditable units. Consume the request across all invoices.
+	allocated = []
 	for item in credit_note.items:
-		item.qty = -min(returned_qty[item.so_detail], abs(flt(item.qty)))
+		# An invoice made from a parcel only credits that parcel. Order-level invoices share the remainder.
+		key = (item.so_detail, item.dn_detail) if item.dn_detail else item.so_detail
+		factor = flt(item.conversion_factor) or 1
+		available = remaining.get(item.sales_invoice_item, 0) / factor
+		qty = min(returned_qty.get(key, 0), abs(flt(item.qty)), available)
+		if qty > 0:
+			item.qty = -qty
+			returned_qty[key] -= qty
+			remaining[item.sales_invoice_item] -= qty * factor
+			allocated.append(item)
+	credit_note.items = allocated
 	if not credit_note.items:
 		return
 
@@ -75,23 +194,4 @@ def save_credit_note(invoice_name: str, returned_qty: dict):
 	credit_note.flags.ignore_permissions = True
 	credit_note.insert()
 	credit_note.submit()
-	# //// Neoffice
-	for item in credit_note.items:
-		returned_qty[item.so_detail] = flt(returned_qty[item.so_detail] + flt(item.qty), 6)
 	return credit_note
-
-
-# //// Neoffice
-def get_lines_left_to_credit(invoice, returned_qty: dict) -> list:
-	rows = [row for row in invoice.items if returned_qty.get(row.so_detail)]
-	if not rows:
-		return []
-	credited = frappe.get_all(
-		"Sales Invoice Item",
-		filters={"sales_invoice_item": ("in", [row.name for row in rows]), "docstatus": 1},
-		fields=["sales_invoice_item", "qty"],
-	)
-	back = {}
-	for line in credited:
-		back[line.sales_invoice_item] = back.get(line.sales_invoice_item, 0) + abs(flt(line.qty))
-	return [row for row in rows if flt(row.qty) - back.get(row.name, 0) > 0]

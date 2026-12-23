@@ -17,6 +17,7 @@ export const ORDER_STATUS_META = {
   fulfilled: { label: () => __('Shipped'), theme: 'gray' },
   delivered: { label: () => __('Delivered'), theme: 'green' },
   cancelled: { label: () => __('Cancelled'), theme: 'red' },
+  partially_returned: { label: () => __('Partially returned'), theme: 'gray' },
   //// Neoffice — the context: alone, the word is another app's.
   returned: { label: () => __('Returned', null, 'A parcel'), theme: 'gray' },
 }
@@ -143,6 +144,7 @@ export function orderDueAmount(order) {
 export function deriveOrderFulfilmentStatus(order) {
   const stateKey = order?.state?.key
   if (stateKey === 'cancelled') return ORDER_STATUS_META.cancelled
+  if (stateKey === 'partially_returned') return ORDER_STATUS_META.partially_returned
   if (stateKey === 'returned') return ORDER_STATUS_META.returned
   if (stateKey === 'confirmation_pending') return ORDER_STATUS_META.confirmation_pending
 

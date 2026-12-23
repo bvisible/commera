@@ -1,6 +1,6 @@
 {% extends "components/base.html" %}
 {% from "components/account_shell.html" import account_shell with context %}
-{% from "components/macros/form.html" import field, checkbox, required_mark, select, submit_button, form_message %}
+{% from "components/macros/form.html" import field, checkbox, required_mark, select, submit_button, form_message %}{# //// Neoffice — field, required_mark, select: the Swiss fields below #}
 {% from "components/macros/icons.html" import icon %}
 {% from "components/macros/address_picker.html" import country_options, market_offer, swiss_street %}{# //// Neoffice — swiss_street #}
 {% set addresses = commera.account.list_addresses() %}
@@ -24,7 +24,7 @@
 		<h2 class="text-3xl"><span x-show="form?.name">{{ _("Edit address") }}</span><span x-show="!form?.name">{{ _("New address") }}</span></h2>
 		<template x-if="form">
 			<div class="grid gap-5">
-				{# //// Neoffice — the country select and the plain fields are macros, for the plain and the Swiss branch. #}
+				{# //// Neoffice — upstream draws these fields by the macro account_address_fields; ours are kept here, for the plain and the Swiss branch. #}
 				{% macro country_select() %}
 				<label class="block">
 					<span class="field-label">{{ _("Country") }}{{ required_mark() }}</span>

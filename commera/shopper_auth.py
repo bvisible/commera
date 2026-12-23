@@ -106,6 +106,7 @@ def enqueue_shopper_otp(email: str, *, signup: bool, purpose: str | None = None)
 		shop.refuse_free_signup()  # //// Neoffice — no code for a signup that is refused
 	frappe.enqueue(
 		deliver_shopper_otp,
+		queue="short",
 		email=email,
 		signup=signup,
 		language=frappe.local.lang,

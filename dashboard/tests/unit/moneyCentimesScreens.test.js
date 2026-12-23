@@ -43,12 +43,13 @@ const SCREENS_WITH_CENTIMES = [
 
 for (const file of SCREENS_WITH_CENTIMES) {
   test(`${file} writes an amount to the centime`, () => {
-    const { money } = moneyFunctionsOf(file)
+    const { money, moneyIn } = moneyFunctionsOf(file)
+    const write = money ?? ((amount) => moneyIn(amount, 'CHF')) // an order names its own currency
 
-    assert.equal(money(26.9), 'CHF26.90')
-    assert.equal(money(19.9), 'CHF19.90')
-    assert.equal(money(1234.5), "CHF1'234.50")
-    assert.equal(money(27), 'CHF27')
+    assert.equal(write(26.9), 'CHF26.90')
+    assert.equal(write(19.9), 'CHF19.90')
+    assert.equal(write(1234.5), "CHF1'234.50")
+    assert.equal(write(27), 'CHF27')
   })
 }
 

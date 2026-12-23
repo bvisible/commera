@@ -1,3 +1,4 @@
+<!-- //// Neoffice — from upstream's release line (tag v16.0.0-rc.2, merged whole on 20.12.2026): `develop` does not carry this file. -->
 ## v16.0.0-rc.2
 
 ### What's Changed

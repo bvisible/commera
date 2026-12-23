@@ -17,13 +17,17 @@
 		{{ skeleton("mt-6 h-40 rounded-xl") }}
 	</div>
 
-	<div x-cloak x-show="status === 'paid'" class="flex flex-col gap-8">
+	<div x-cloak x-show="status === 'paid' || is_refunded" class="flex flex-col gap-8">
 		<div class="flex flex-col items-start gap-4">
 			<span class="grid size-12 place-items-center rounded-full bg-brand text-on-brand">{{ icon("check", "size-6") }}</span>
-			<h1 class="page-title">{{ _("Thank you for your order") }}</h1>
+			<h1 class="page-title" aria-live="polite">
+				<span x-show="status === 'paid'">{{ _("Thank you for your order") }}</span>
+				<span x-show="status === 'partially_refunded'">{{ _("Partly refunded") }}</span>
+				<span x-show="status === 'refunded'">{{ _("Refunded") }}</span>
+			</h1>
 			<!-- //// Neoffice — "Order" alone is read as a sorting order in French. -->
 			<p x-show="order" class="text-p-md text-ink-gray-6">{{ _("Order", context="Shop order") }} <span class="text-ink-gray-9"><bdi x-text="order?.name"></bdi></span></p>
-			<p x-show="!order" class="text-p-md text-ink-gray-6">{{ _("Your payment is received. Your order number will be in your confirmation email.") }}</p>
+			<p x-show="!order && !is_refunded" class="text-p-md text-ink-gray-6">{{ _("Your payment is received. Your order number will be in your confirmation email.") }}</p>
 			<p x-show="payment?.receipt" class="text-p-md text-ink-gray-6"><span x-text="payment?.receipt_label"></span> <span class="text-ink-gray-9"><bdi dir="ltr" class="tabular" x-text="payment?.receipt"></bdi></span></p>
 			<p x-show="collects_phone && !payment?.receipt" class="text-p-md text-ink-gray-6">{{ _("M-Pesa sends the receipt number to your phone by SMS.") }}</p>
 		</div>
@@ -121,6 +125,14 @@
 		{# //// Neoffice — the two doors share the width, and stack on a phone. #}
 		<div class="flex flex-wrap gap-3">
 			<a x-show="order?.link" :href="order?.link" class="button-primary flex-[1_1_15rem]">{{ _("View order") }}</a>
+			{# //// Neoffice — each of these doors takes its share of the width. #}
+			{% if login_url %}
+			<a x-show="is_refunded && !order?.link" href="{{ url('/track-order') | e }}" class="button-primary flex-[1_1_15rem]">{{ _("Track your order") }}</a>
+			{% else %}
+			{# //// Neoffice — the same share. #}
+			<a x-show="is_refunded && !order?.link" href="{{ url('/account/orders') | e }}" class="button-primary flex-[1_1_15rem]">{{ _("My orders") }}</a>
+			{% endif %}
+			{# //// Neoffice — the same share. #}
 			<a href="{{ url('/products') | e }}" class="button-secondary flex-[1_1_15rem]">{{ _("Continue shopping") }}</a>
 		</div>
 	</div>

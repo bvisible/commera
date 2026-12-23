@@ -10,7 +10,7 @@ from erpnext.selling.doctype.customer.customer import check_credit_limit
 from frappe.query_builder.functions import Sum
 from frappe.utils import cint, flt
 
-from commera.commera_b2b.offline import FREE, GIFT_CARD, LOYALTY, is_offline
+from commera.commera_b2b.offline import GIFT_CARD, LOYALTY, is_offline
 from commera.core import is_cod
 
 
@@ -59,9 +59,7 @@ def ask_if_frozen_or_disabled(customer: str, company: str) -> None:
 
 def is_paid_later(payment_mode: str) -> bool:
 	"""Money the shop does not have when it takes the order: on delivery, by transfer, on account."""
-	return is_cod(payment_mode) or (
-		is_offline(payment_mode) and payment_mode not in (GIFT_CARD, LOYALTY, FREE)
-	)
+	return is_cod(payment_mode) or (is_offline(payment_mode) and payment_mode not in (GIFT_CARD, LOYALTY))
 
 
 def bypasses_credit_limit(customer: str, company: str) -> bool:

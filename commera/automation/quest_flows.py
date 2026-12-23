@@ -13,6 +13,7 @@ from commera.abandoned_checkout.recovery import AUDIENCE_SUBSCRIBERS, VALID_AUDI
 from commera.abandoned_checkout.tracker import ABANDONED_CHECKOUT_DOCTYPE
 from commera.automation.quest_nodes import (
 	PUBLISH_REVIEW,
+	QUOTE_REMINDER,
 	RECOVERY,
 	STORE_EMAIL,
 	STORE_EVENT_DOCTYPE,
@@ -366,20 +367,26 @@ def quote_follow_up(user: str) -> tuple[dict, list]:
 			"field": "status",
 			"operator": "is",
 			"value": "Open",
-			"conditions": [{"field": "order_type", "operator": "is", "value": "Sales"}],
+			# The ERP's own quotations are submitted too: only the ones the shop sent start this.
+			"conditions": [
+				{"field": "commera_is_b2b_quote", "operator": "is", "value": "1"},
+				{"field": "commera_b2b_quote_status", "operator": "is", "value": "Quoted"},
+			],
 		},
 	}
 	return trigger, [
 		wait(3 * DAY),
-		store_email(
-			subject=_("Following up on your quote {0}").format(quote),
-			heading=_("Your wholesale quote is still waiting"),
-			message=_(
-				"We are checking in on your quote {0}. Reply anytime if you need changes or are ready to place your order."
-			).format(quote),
-			button_label=_("Visit store"),
-			button_url="/",
-			only_while_open=True,
+		# The step itself looks again, when it is about to write: ordered, paid, expired, revised, access withdrawn.
+		action(
+			_("Send wholesale quote reminder"),
+			QUOTE_REMINDER,
+			{
+				"subject": _("Following up on your quote {0}").format(quote),
+				"heading": _("Your wholesale quote is still waiting"),
+				"message": _(
+					"We are checking in on your quote {0}. Reply anytime if you need changes or are ready to place your order."
+				).format(quote),
+			},
 		),
 	]
 

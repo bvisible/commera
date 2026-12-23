@@ -1,5 +1,7 @@
 # //// Neoffice — added file (upstream's Commera Discount controller, without its doctype). What a shop discount
 # //// gives: the record itself is an ERP Pricing Rule (discounts/records.py).
+import math
+
 import frappe
 from erpnext.setup.utils import get_exchange_rate
 from frappe import _
@@ -260,7 +262,12 @@ class ShopDiscount:
 		maximum_shipping_rate = self.get_money(self.maximum_shipping_rate, cart)
 		if maximum_shipping_rate and amount > maximum_shipping_rate:
 			return 0.0
-		return amount * flt(self.shipping_percentage) / 100
+		discount = amount * flt(self.shipping_percentage) / 100
+		# Upstream caps what an article or an order discount gives at what is left of its budget, never a delivery
+		# one: with 3 left and a delivery at 9, every order was refused for want of budget, and since none was
+		# placed the discount stayed on. Read here, so the choice between discounts counts the 3 as well.
+		budget_left = self.get_budget_left(cart)
+		return discount if budget_left is None else min(discount, math.floor(budget_left * 100 + 1e-6) / 100)
 
 
 def take_quantity(buckets: list, quantity: float, lines: set[int], dearest_first: bool = False) -> list:

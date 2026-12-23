@@ -13,6 +13,7 @@ from commera.discounts.records import SHOP
 RECOVERY = "commera_recovery_email"
 STORE_EMAIL = "commera_store_email"
 EMAIL_TEMPLATE = "commera_email_template"
+QUOTE_REMINDER = "commera_quote_reminder"
 DISCOUNT_CODE = "commera_discount_code"
 CUSTOMER_GROUP = "commera_customer_group"
 PUBLISH_REVIEW = "commera_publish_review"
@@ -22,6 +23,7 @@ ACTION_CLASSES = {
 	RECOVERY: actions.SendAbandonedCheckoutEmail,
 	STORE_EMAIL: actions.SendStoreEmail,
 	EMAIL_TEMPLATE: actions.SendStoreEmailTemplate,
+	QUOTE_REMINDER: actions.SendQuoteReminder,
 	DISCOUNT_CODE: actions.GenerateDiscountCode,
 	CUSTOMER_GROUP: actions.SetCustomerGroup,
 }
@@ -111,6 +113,25 @@ def catalogue() -> dict:
 				"recipient_email": _("Send to a different email (optional)"),
 			},
 			choices={"email_template": email_templates(), "audience": audiences},
+			outputs={"status": _("Status"), "recipient": _("Recipient"), "subject": _("Subject")},
+		),
+		QUOTE_REMINDER: step(
+			_("Send wholesale quote reminder"),
+			_("Email the buyer a link to their wholesale quote, only while they can still pay it."),
+			required=["subject"],
+			optional=["heading", "message", "button_label"],
+			types={
+				"subject": "string",
+				"heading": "string",
+				"message": "string",
+				"button_label": "string",
+			},
+			labels={
+				"subject": _("Subject"),
+				"heading": _("Heading"),
+				"message": _("Message"),
+				"button_label": _("Button label"),
+			},
 			outputs={"status": _("Status"), "recipient": _("Recipient"), "subject": _("Subject")},
 		),
 		DISCOUNT_CODE: step(

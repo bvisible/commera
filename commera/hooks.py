@@ -290,6 +290,7 @@ automation_actions = [
 	"commera.automation.actions.SendAbandonedCheckoutEmail",
 	"commera.automation.actions.SendStoreEmail",
 	"commera.automation.actions.SendStoreEmailTemplate",
+	"commera.automation.actions.SendQuoteReminder",
 	"commera.automation.actions.GenerateDiscountCode",
 	"commera.automation.actions.SetCustomerGroup",
 ]
@@ -516,6 +517,7 @@ doc_events = {
 		"on_late_payment": "commera.commera_payment_gateways.late_payments.notify_store_owners",
 	},
 	"Sales Order": {
+		"on_refund_update": "commera.plugin_events.on_refund_update",
 		"before_insert": [
 			"commera.order_access.set_default_payment_mode",  # //// Neoffice
 			"commera.discounts.pricing.drop_copied_discounts",
@@ -841,7 +843,10 @@ doc_events = {
 	"Delivery Note": {
 		"before_insert": "commera.naming.set_return_series",
 		# //// Neoffice — goods whose money went back in full do not leave.
-		"before_submit": "commera.refunds.refuse_shipping_a_refunded_order",
+		"before_submit": [
+			"commera.refunds.refuse_shipping_a_refunded_order",
+			"commera.doc_events.delivery_note.before_submit",  # //// Neoffice — one credit note per return
+		],
 		"before_validate": "commera.discounts.pricing.remove_code_discounts",
 		"validate": "commera.discounts.pricing.apply_code_discounts",
 		"after_insert": "commera.orders.status.update_so_status_from_related_doc",

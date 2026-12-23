@@ -26,6 +26,7 @@ from commera.commera_ecommerce.doctype.commera_cart.commera_cart import (
 	get_quantities_by_source,  # //// Neoffice — see get_checkout_cart
 	get_session_cart,
 	get_stock_entries,  # //// Neoffice — see get_checkout_cart
+	parse_attributes,
 )
 from commera.commera_loyalty.product import get_chosen_amounts  # //// Neoffice — see cart_needs_refresh
 from commera.commera_payment_gateways.connectors import is_phone_collected
@@ -57,13 +58,37 @@ def cart_needs_refresh(quotation, *, for_update: bool = True) -> bool:
 		return False
 	if not is_priced_in(quotation, MarketPrices.current()):
 		return True
+	if is_sold_from_other_sources(server_cart, quotation):  # //// Neoffice — see there
+		return True
 	quotation_lines = [row for row in quotation.items if not row.is_free_item]
 	# //// Neoffice — a gift card of another amount is the same item at another price (commera_loyalty).
 	if get_chosen_amounts(server_cart.get_selected_lines()) != get_chosen_amounts(quotation_lines):
 		return True
-	return get_quantities_by_item_code(server_cart.get_selected_lines()) != get_quantities_by_item_code(
-		quotation_lines
+	return parse_attributes(server_cart.attributes) != parse_attributes(
+		quotation.custom_cart_attributes
+	) or checkout_quantities(server_cart.get_selected_lines(), "attributes") != checkout_quantities(
+		quotation_lines, "custom_line_attributes"
 	)
+
+
+# //// Neoffice — upstream sells from one warehouse and compares quantities per item: two units moved from the store to
+# the supplier leave the total as it was, so the checkout kept the old sources, and payment (validate_cart) refused a
+# cart its buyer had already mended.
+def is_sold_from_other_sources(server_cart, quotation) -> bool:
+	"""A cart line that names no source leaves the choice to the checkout: its item is not compared."""
+	lines = server_cart.get_selected_lines()
+	unnamed = {row.item_code for row in lines if not row.get("warehouse")}
+	named = [row for row in lines if row.item_code not in unnamed]
+	ordered = [row for row in quotation.items if not row.is_free_item and row.item_code not in unnamed]
+	return get_quantities_by_source(named) != get_quantities_by_source(ordered)
+
+
+def checkout_quantities(rows, field):
+	quantities = {}
+	for row in rows:
+		key = (row.item_code, tuple(sorted(parse_attributes(row.get(field)).items())))
+		quantities[key] = quantities.get(key, 0) + cint(row.qty)
+	return quantities
 
 
 def rebuild_changed_checkout(quotation) -> str:
@@ -408,8 +433,19 @@ def get_checkout_version(quotation, addresses: dict | None = None) -> str:
 			for name, addr in addresses.items()
 		}
 	content = {
-		# //// Neoffice — and the source: moving a line to another one is another checkout
-		"lines": [(row.item_code, flt(row.qty), flt(row.rate), row.warehouse) for row in quotation.items],
+		# //// Neoffice — and the source (`warehouse`): moving a line to another one is another checkout.
+		"lines": [
+			(
+				row.item_code,
+				flt(row.qty),
+				flt(row.rate),
+				row.warehouse,
+				parse_attributes(row.get("custom_line_attributes")),
+			)
+			for row in quotation.items
+		],
+		"attributes": parse_attributes(quotation.get("custom_cart_attributes")),
+		"currency": quotation.currency,
 		"email": quotation.contact_email,
 		"billing_address": addresses.get(quotation.customer_address),
 		"shipping_address": addresses.get(quotation.shipping_address_name),
@@ -421,6 +457,15 @@ def get_checkout_version(quotation, addresses: dict | None = None) -> str:
 	if quotation.get("commera_b2b_po_no"):
 		content["po_no"] = quotation.commera_b2b_po_no
 	return sha256_hash(frappe.as_json(content))
+
+
+def validate_checkout_version(quotation, expected_version: str | None):
+	if expected_version is not None and expected_version != get_checkout_version(quotation):
+		frappe.throw(
+			_("Your checkout has changed. Please review it before placing your order."),
+			title=_("Checkout Changed"),
+			exc=CheckoutPriceChangedError,
+		)
 
 
 def save_cod_review(quotation_name: str, reviewed_total: float | None, *, quotation=None):

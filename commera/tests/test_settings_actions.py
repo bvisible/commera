@@ -60,8 +60,8 @@ class TestSettingsActions(IntegrationTestCase):
 
 		with (
 			patch("frappe.enqueue") as enqueue,
-			patch("commera.api.admin.settings.has_real_orders", return_value=False),
-			patch("commera.api.admin.settings.has_seeded_orders", return_value=False, create=True),
+			patch("commera.install_store_demo.has_real_orders", return_value=False),
+			patch("commera.install_store_demo.has_seeded_orders", return_value=False),
 			self.assertRaises(frappe.ValidationError),
 		):
 			self.settings.install_demo_data()

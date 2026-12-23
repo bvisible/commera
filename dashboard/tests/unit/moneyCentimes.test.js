@@ -64,14 +64,14 @@ test('the refund window reads the refundable amount to the centime', () => {
   assert.doesNotMatch(text, /CHF27(?![\d.])/)
 })
 
-test('the refund sends no amount, so what the window reads is what the server pays back', async () => {
-  const { root, toasts, sent } = openRefundDialog({ can_refund: true, refundable_amount: 26.9 })
+test('the refund sends the amount the window reads and the state it was read in', async () => {
+  const { root, toasts, sent } = openRefundDialog({ can_refund: true, refundable_amount: 26.9, version: 'v1' })
 
   findNode(root, (node) => node.type === 'button' && textOf(node).trim() === 'Refund CHF26.90').props.onClick()
   await settle()
 
-  assert.deepEqual(sent, [{ order_id: 'ORD-0001' }])
-  assert.deepEqual(toasts, ['Refunded CHF26.90'])
+  assert.deepEqual(sent, [{ order_id: 'ORD-0001', amount: 26.9, expected_version: 'v1' }])
+  assert.deepEqual(toasts, ['Refund recorded for CHF26.90'])
 })
 
 test('a round amount keeps its short form', () => {
@@ -81,15 +81,15 @@ test('a round amount keeps its short form', () => {
 })
 
 test('the orders list writes the total of an order to the centime', () => {
-  const { money } = moneyFunctionsOf('pages/Orders')
+  const { moneyIn } = moneyFunctionsOf('pages/Orders')
 
-  assert.equal(money(26.9), 'CHF26.90')
-  assert.equal(money(1234.5), "CHF1'234.50")
-  assert.equal(money(27), 'CHF27')
+  assert.equal(moneyIn(26.9, 'CHF'), 'CHF26.90')
+  assert.equal(moneyIn(1234.5, 'CHF'), "CHF1'234.50")
+  assert.equal(moneyIn(27, 'CHF'), 'CHF27')
 })
 
 test('the Total column of the orders list writes each total with that function', () => {
   const source = readFileSync(new URL('../../src/pages/Orders.vue', import.meta.url), 'utf8')
 
-  assert.match(source, /\{\{\s*money\(item\.total\)\s*\}\}/)
+  assert.match(source, /\{\{\s*moneyIn\(item\.total, item\.currency\)\s*\}\}/)
 })

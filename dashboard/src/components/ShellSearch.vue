@@ -7,7 +7,6 @@ import { useRouter } from 'vue-router'
 import { toast, useKeyboardShortcut } from 'frappe-ui'
 import { createAdminCaller } from '../data/adminCaller'
 import { canUseNora, isAdmin } from '../data/boot'
-import { confirmInstallDemoData } from '../data/demoData'
 import { openImport } from '../data/importFlow'
 import { NORA_STARTERS, openNora, setDoorLoader } from '../data/nora'
 import { usePluginRun } from '../data/recordPlugins'
@@ -33,7 +32,6 @@ const CREATE = [
   ...(isAdmin ? CREATE_COMMANDS.map(withRun) : []),
   { id: 'import', label: __('Import products from CSV'), icon: 'lucide-upload', keywords: ['csv', 'bulk', 'shopify', 'migrate'], run: openImport },
   { id: 'receive', label: __('Add stock'), icon: 'lucide-package-plus', keywords: ['inward', 'grn', 'receive'], run: () => push('/inventory') },
-  { id: 'demo-data', label: __('Install demo data'), icon: 'lucide-database', keywords: ['demo', 'sample', 'seed', 'example'], run: confirmInstallDemoData },
 ]
 
 // The appearance picker is mounted for everyone; the settings dialog is the store admin's.

@@ -246,6 +246,14 @@ def get_stamp(doctype: str, name: str | None) -> str | None:
 	return frappe.db.get_value(doctype, name, STAMP_FIELD)
 
 
+def set_shop(doc) -> None:
+	"""Writes this request's shop on a document of the shop that is no web cart, as the theme does on a cart: its
+	e-mails, its prices and who may order it are then those of the shop it was made in."""
+	profile = get_profile()
+	if profile and doc.meta.has_field(STAMP_FIELD):
+		doc.set(STAMP_FIELD, profile.get("name"))
+
+
 def get_order_filters(name: str | None) -> list:
 	"""The filter that keeps a list of sales orders to the shop `name`; the main shop's orders name it or none."""
 	if not name or not frappe.get_meta("Sales Order").has_field(STAMP_FIELD):

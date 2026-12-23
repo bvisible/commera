@@ -5,6 +5,7 @@ from unittest.mock import patch
 
 import frappe
 from bwh_payments_core.connectors.stripe.stub import StubStripeClient
+from erpnext.controllers.accounts_controller import get_taxes_and_charges
 from frappe.tests import IntegrationTestCase
 from frappe.utils import add_days, flt, nowdate
 
@@ -19,10 +20,13 @@ from commera.commera_payment_gateways.doctype.gateway_payment_request.test_gatew
 	GATEWAY,
 	configure_stripe_gateway,
 )
+from commera.localization.languages import StorefrontLanguages
 from commera.sdk import cart as cart_sdk
-from commera.tests import test_b2b_quotes, test_cart_checkout
+from commera.tests import test_b2b_quotes, test_cart_checkout, test_market_taxes
 from commera.tests.test_admin_orders import ensure_fiscal_year
+from commera.tests.test_cart_tax_rules import TestCartTaxRules as CartTaxRules
 from commera.tests.test_installment_plans import PLAN_TERMS, clear_plans, made_of, make_plan_terms
+from commera.tests.test_markets import make_market, use_markets
 from commera.tests.test_offline_payments import OfflineCase
 from commera.tests.test_order_access import make_staff_user
 from commera.tests.test_payment_method_rules import (
@@ -35,6 +39,12 @@ from commera.tests.test_payment_method_rules import (
 from commera.tests.test_swiss_payments import ensure_bank_account
 
 Quotes = test_b2b_quotes.TestB2BQuotes
+
+
+def clear_translations():
+	from frappe.translate import clear_cache
+
+	clear_cache()
 
 
 class TestQuotePaidWithoutAGateway(IntegrationTestCase):
@@ -69,25 +79,40 @@ class TestQuotePaidWithoutAGateway(IntegrationTestCase):
 		for slug in ("transfer_before_shipping", "on_account"):
 			save_payment_integration(slug, 1, {})
 
-	def quoted(self) -> str:
-		"""A quote the merchant sent, read by the approved reseller who may accept it."""
+	def quoted(
+		self, shipping_charge: float = 0, *, street="99 Depot Rd", country=None, addressed=True, edit=None
+	) -> str:
+		"""A quote the merchant sent, read by the approved reseller who may accept it. `edit` is what the merchant
+		changes on it at the desk before sending; without `addressed`, the buyer gives the address when paying."""
 		buyer, customer = self.make_approved_buyer()
-		frappe.set_user("Administrator")
-		billing = self.make_address(customer, "HQ Billing", "1 Finance St", billing=True)
-		shipping = self.make_address(customer, "Dock", "99 Depot Rd", shipping=True)
+		if addressed:
+			self.addresses = self.write_addresses(customer, street, country)
 		frappe.set_user(buyer)
 		cart_sdk.add_lines([{"item_code": self.item, "qty": 2}])
-		created = b2b_api.request_quote(billing_address=billing, shipping_address=shipping)
+		created = b2b_api.request_quote(**(self.addresses if addressed else {}))
 		frappe.set_user("Administrator")
-		frappe.set_user(make_staff_user("Commera Admin"))
+		if edit:
+			edit(created["name"])
+		self.merchant = make_staff_user("Commera Admin")
+		frappe.set_user(self.merchant)
 		admin_b2b.send_quote(
 			created["name"],
 			items=[{"name": created["items"][0]["name"], "qty": 2, "rate": 60}],
-			shipping_charge=0,
+			shipping_charge=shipping_charge,
 			valid_till=add_days(nowdate(), 10),
 		)
+		if not addressed:
+			self.addresses = self.write_addresses(customer, street, country)
 		frappe.set_user(buyer)
 		return created["name"]
+
+	def write_addresses(self, customer: str, street: str, country: str | None) -> dict:
+		frappe.set_user("Administrator")
+		billing = self.make_address(customer, "HQ Billing", "1 Finance St", billing=True)
+		shipping = self.make_address(customer, "Dock", street, shipping=True)
+		for address in (billing, shipping) if country else ():
+			frappe.db.set_value("Address", address, "country", country)
+		return {"billing_address": billing, "shipping_address": shipping}
 
 	def pay(self, method: str):
 		return self.accept(self.quoted(), method)
@@ -127,6 +152,174 @@ class TestQuotePaidWithoutAGateway(IntegrationTestCase):
 
 		self.assertEqual(order.custom_ecommerce_payment_mode, ACCOUNT)
 		self.assertNotEqual(order.status, "On Hold")
+
+	def test_a_quote_whose_delivery_fee_holds_its_vat_is_accepted_at_its_total(self):
+		"""Upstream taxes a quote again before it is paid: our fee and its VAT must come out the same."""
+		if not frappe.get_meta("Shipping Rule").has_field("taxable_account"):
+			self.skipTest("this ERPNext's Shipping Rule carries no VAT template")
+		self.set_settings(shipping_rule=self.make_delivery_rule_with_vat())
+		name = self.quoted(shipping_charge=10.81)
+		sent = frappe.get_doc("Quotation", name)
+		# "tax_template" marks the VAT of the goods.
+		charges = [
+			row for row in sent.taxes if row.get("commera_cart_charge") not in (None, "", "tax_template")
+		]
+		fee = [flt(row.tax_amount, 2) for row in charges]
+		self.assertEqual(fee, [10.0, 0.81])
+
+		order = self.accept(name, ACCOUNT)
+
+		self.assertEqual(flt(order.grand_total, 2), flt(sent.grand_total, 2))
+
+	def test_a_quote_sent_in_another_language_than_its_buyers_is_accepted(self):
+		"""The address template speaks the reader's language: the text of the quote was not edited for all that."""
+		label = f"ZZ phone {frappe.generate_hash(length=6)}"
+		for language, word in (("fr", "Téléphone"), ("de", "Telefon")):
+			self.insert(
+				{
+					"doctype": "Translation",
+					"language": language,
+					"source_text": label,
+					"translated_text": f"ZZ {word}",
+				}
+			)
+		self.addCleanup(clear_translations)
+		template = "{{ address_line1 }}, {{ city }} {{ _('" + label + "') }} {{ phone }}"
+		for name in frappe.get_all("Address Template", pluck="name"):
+			frappe.db.set_value("Address Template", name, "template", template)
+		self.addCleanup(setattr, frappe.local, "lang", frappe.local.lang)
+		frappe.db.set_single_value("System Settings", "language", "en")
+
+		frappe.local.lang = "fr"
+		name = self.quoted()
+		frappe.db.set_value("User", self.merchant, "language", "fr")
+		self.assertIn("ZZ Téléphone", frappe.db.get_value("Quotation", name, "shipping_address"))
+
+		frappe.local.lang = "de"
+		order = self.accept(name, ACCOUNT)
+		self.assertEqual(order.custom_ecommerce_payment_mode, ACCOUNT)
+
+	def test_a_quote_whose_address_holds_an_ampersand_is_accepted(self):
+		name = self.quoted(street="99 Depot & Sons")
+		self.assertIn("&amp;", frappe.db.get_value("Quotation", name, "shipping_address"))
+
+		self.assertTrue(self.accept(name, ACCOUNT))
+
+	def test_a_quote_whose_address_was_edited_since_is_refused(self):
+		name = self.quoted()
+		address = frappe.db.get_value("Quotation", name, "shipping_address_name")
+		frappe.db.set_value("Address", address, "address_line1", "1 Another Road")
+		frappe.clear_document_cache("Address", address)
+
+		with self.assertRaisesRegex(frappe.ValidationError, "address has changed"):
+			b2b_api.start_quote_payment(name, ACCOUNT)
+
+	def desk_template(self, rate: float):
+		"""A tax template the merchant puts on the quote at the desk, that no rule of the shop gives."""
+		template = test_market_taxes.MarketTaxTestCase.make_template(self, rate)
+
+		def choose(quote):
+			quotation = frappe.get_doc("Quotation", quote)
+			quotation.taxes_and_charges = template
+			quotation.set("taxes", get_taxes_and_charges(test_market_taxes.TEMPLATE_DOCTYPE, template))
+			quotation.save()
+
+		return choose
+
+	def test_a_quote_keeps_the_tax_template_the_merchant_chose_at_the_desk(self):
+		self.account = test_market_taxes.make_tax_account(self.company)
+		for addressed in (True, False):
+			with self.subTest(addressed=addressed):
+				name = self.quoted(shipping_charge=14, addressed=addressed, edit=self.desk_template(15))
+				sent = frappe.get_doc("Quotation", name)
+				self.assertEqual(bool(sent.shipping_address_name), addressed)
+				self.assertIn(self.account, [row.account_head for row in sent.taxes])
+
+				order = self.accept(name, ACCOUNT, **({} if addressed else self.addresses))
+
+				self.assertEqual(flt(order.grand_total, 2), flt(sent.grand_total, 2))
+				self.assertIn(self.account, [row.account_head for row in order.taxes])
+
+	def test_a_buyers_address_taxed_otherwise_still_needs_a_revised_quote(self):
+		"""The template chosen at the desk is kept for the address it was chosen for, not for any other."""
+		self.account = test_market_taxes.make_tax_account(self.company)
+		abroad = test_market_taxes.MarketTaxTestCase.make_template(self, 20)
+		CartTaxRules.make_tax_rule(self, abroad, shipping_country="Egypt")
+		name = self.quoted(country="Egypt", addressed=False, edit=self.desk_template(15))
+
+		with self.assertRaisesRegex(frappe.ValidationError, "revised quote"):
+			b2b_api.start_quote_payment(name, ACCOUNT, **self.addresses)
+
+		same = self.quoted(country="Egypt", addressed=False, edit=self.desk_template(20))
+		self.assertTrue(self.accept(same, ACCOUNT, **self.addresses))
+
+	def test_a_quote_sent_to_another_markets_address_can_be_paid(self):
+		"""The merchant quoted that address: neither the request nor the sending refused it."""
+		use_markets(self)
+		make_market("Egypt", ["Egypt"], StorefrontLanguages.load().default.code, handle="egypt")
+		self.set_settings(shipping_rule=None)
+
+		order = self.accept(self.quoted(country="Egypt"), ACCOUNT)
+
+		self.assertEqual(order.custom_ecommerce_payment_mode, ACCOUNT)
+
+	def test_a_quote_revised_after_a_surcharge_is_offered_without_it_and_accepted(self):
+		self.expect_surcharges()
+		self.set_method(ACCOUNT_SETTINGS, neo_fee_percent=2)
+		name = self.quoted(shipping_charge=14)
+		total = flt(frappe.db.get_value("Quotation", name, "grand_total"))
+		buyer = frappe.session.user
+		b2b_api.start_quote_payment(name, ACCOUNT)
+
+		frappe.set_user(self.merchant)
+		revised = admin_b2b.revise_quote(name)
+		self.assertAlmostEqual(flt(revised["grand_total"]), total, places=2)
+		admin_b2b.send_quote(revised["name"], shipping_charge=14)
+		self.assertFalse(fee_rows(frappe.get_doc("Quotation", revised["name"])))
+		frappe.set_user(buyer)
+		order = self.accept(revised["name"], ACCOUNT)
+
+		self.assertAlmostEqual(order.grand_total, total * 1.02, delta=0.05)
+
+	def make_delivery_rule_with_vat(self) -> str:
+		liabilities = {"company": self.company, "root_type": "Liability", "is_group": 1}
+		account = self.insert(
+			{
+				"doctype": "Account",
+				"account_name": f"ZZ Quote VAT {frappe.generate_hash(length=6)}",
+				"parent_account": frappe.db.get_value(
+					"Account", {**liabilities, "parent_account": ["is", "set"]}, "name"
+				),
+				"company": self.company,
+				"account_type": "Tax",
+			}
+		)
+		template = self.insert(
+			{
+				"doctype": "Item Tax Template",
+				"title": f"ZZ Quote VAT {frappe.generate_hash(length=6)}",
+				"company": self.company,
+				"taxes": [{"tax_type": account, "tax_rate": 8.1}],
+			}
+		)
+		expense = {"company": self.company, "root_type": "Expense", "is_group": 0}
+		return self.insert(
+			{
+				"doctype": "Shipping Rule",
+				"label": f"ZZ Quote Delivery {frappe.generate_hash(length=6)}",
+				"shipping_rule_type": "Selling",
+				"company": self.company,
+				"account": frappe.db.get_value("Account", expense, "name"),
+				"cost_center": frappe.get_cached_value("Company", self.company, "cost_center"),
+				"calculate_based_on": "Fixed",
+				"shipping_amount": 0,
+				"taxable_account": template,
+				"countries": [{"country": test_cart_checkout.COUNTRY}],
+			}
+		)
+
+	def insert(self, values: dict) -> str:
+		return frappe.get_doc(values).insert(ignore_permissions=True).name
 
 	def test_a_method_the_buyer_did_not_choose_orders_nothing(self):
 		name = self.quoted()

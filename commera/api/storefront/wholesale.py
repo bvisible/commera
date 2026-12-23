@@ -19,7 +19,12 @@ from commera.b2b.quotes import (
 # //// Neoffice — plain_line: what a buyer types is kept without markup
 from commera.b2b.settings import get_wholesale_customer, is_b2b_enabled, plain_line
 from commera.b2b.visitor_request import announce_customer_request  # //// Neoffice
-from commera.checkout_state import checkout_write_lock, save_cart_quotation
+from commera.checkout_state import (
+	checkout_write_lock,
+	get_checkout_version,
+	save_cart_quotation,
+	validate_checkout_version,
+)
 from commera.core import get_existing_party_ref, get_party
 from commera.localization.market_prices import MarketPrices  # //// Neoffice
 from commera.sdk.cart import get_open_cart_quotation
@@ -62,7 +67,7 @@ def apply_for_b2b(company_name: str, notes: str | None = None) -> dict:
 
 @frappe.whitelist(methods=["POST"])
 @rate_limit(limit=60, seconds=3600, user_based=True)
-def set_checkout_po_number(po_no: str | None = None) -> dict:
+def set_checkout_po_number(po_no: str | None = None, expected_version: str | None = None) -> dict:
 	customer = get_wholesale_customer()
 	if not customer:
 		raise frappe.PermissionError
@@ -81,10 +86,11 @@ def set_checkout_po_number(po_no: str | None = None) -> dict:
 			or quotation.selling_price_list != MarketPrices.current().sale_price_list
 		):
 			raise frappe.PermissionError
+		validate_checkout_version(quotation, expected_version)
 		if value != (quotation.commera_b2b_po_no or ""):
 			quotation.commera_b2b_po_no = value or None
 			save_cart_quotation(quotation)
-	return {"po_no": value}
+		return {"po_no": value, "version": get_checkout_version(quotation)}
 
 
 @frappe.whitelist(methods=["POST"])
@@ -126,7 +132,7 @@ def get_buyer_quote(quote_name: str) -> dict:
 @rate_limit(limit=60, seconds=3600, user_based=True)
 def start_quote_payment(
 	quote_name: str,
-	payment_mode: str,
+	payment_mode: str = "",
 	po_no: str | None = None,
 	expected_total: float | None = None,
 	payment_phone: str | None = None,

@@ -35340,3 +35340,430 @@ msgstr ""
 #: commera/commera_loyalty/doctype/commera_gift_card_settings/commera_gift_card_settings.py
 msgid "The photo of the gift card cannot be read. Choose a JPG or PNG image."
 msgstr ""
+
+#: dashboard/src/pages/OrderDetail.vue:618
+msgid "A refund is pending confirmation from the payment provider."
+msgstr ""
+
+#: commera/themes/commera_standard/sections/main_product.html:182
+msgid "Amount of the gift card"
+msgstr ""
+
+#: dashboard/sharedWords.js:32
+msgid "And"
+msgstr ""
+
+#: commera/themes/commera_standard/sections/main_product.html:188
+#: commera/themes/commera_standard/sections/main_product.html:192
+msgid "Another amount"
+msgstr ""
+
+#: dashboard/src/data/home.js:109
+msgid "Anyone with your store link can browse products and place orders."
+msgstr ""
+
+#. Option for the 'Icon' (Select) field in DocType 'Commera Trust Item'
+#: commera/commera_ecommerce/doctype/commera_trust_item/commera_trust_item.json:25
+msgid "Award"
+msgstr ""
+
+#: dashboard/sharedWords.js:14
+msgid "Between"
+msgstr ""
+
+#. Option for the 'Icon' (Select) field in DocType 'Commera Trust Item'
+#: commera/commera_ecommerce/doctype/commera_trust_item/commera_trust_item.json:25
+msgid "Check"
+msgstr ""
+
+#: commera/b2b/quotes.py:1187
+msgid "Choose a complete address with a street, city and country."
+msgstr ""
+
+#: commera/b2b/quotes.py:1180
+msgid "Choose a delivery address before paying for this quote."
+msgstr ""
+
+#: commera/commera_loyalty/emails.py:62
+#, python-brace-format
+msgid "Code {0}, worth {1}"
+msgstr ""
+
+#: commera/orders/cancellation.py:39 commera/orders/refunds.py:407
+msgid "Contact the store to cancel this order and arrange a manual refund."
+msgstr ""
+
+#. Option for the 'Icon' (Select) field in DocType 'Commera Trust Item'
+#: commera/commera_ecommerce/doctype/commera_trust_item/commera_trust_item.json:25
+msgid "Credit Card"
+msgstr ""
+
+#: commera/themes/commera_standard/pages/account/orders/detail.html:216
+msgid "Delivered items only"
+msgstr ""
+
+#: commera/install_store_demo.py:173
+msgid "Demo installation requires a dedicated demo site without customer orders."
+msgstr ""
+
+#: dashboard/src/components/settings/CheckoutSettings.vue:126
+msgid "Each package can be returned for this many days after its delivery date, in your store time zone. The last day is included. 0 turns off online returns."
+msgstr ""
+
+#. Description of the 'Return Period (Days) After Delivery' (Int) field in
+#. DocType 'Commera Settings'
+#: commera/commera_ecommerce/doctype/commera_settings/commera_settings.json:294
+msgid "Each parcel has its own return window. It starts on the day the parcel is delivered, in the site's time zone, and includes the last day. A parcel delivered before delivery times were recorded uses the carrier's delivery scan, or its dispatch date if there is no scan. Set 0 to turn off online returns."
+msgstr ""
+
+#: commera/themes/commera_standard/sections/main_product.html:83
+#, python-brace-format
+msgid "Earn {0} points with this purchase."
+msgstr ""
+
+#: commera/automation/quest_nodes.py:120
+msgid "Email the buyer a link to their wholesale quote, only while they can still pay it."
+msgstr ""
+
+#: commera/commera_loyalty/emails.py:67
+#: commera/themes/commera_standard/pages/account/gift_cards.html:26
+msgid "Enter the code at checkout. It pays your orders until the balance is used up."
+msgstr ""
+
+#: commera/public/themes/commera_standard/scripts/storefront.js:3211
+msgid "Enter your M-Pesa phone number to continue."
+msgstr ""
+
+#: commera/public/themes/commera_standard/scripts/storefront.js:2216
+msgid "Enter your PO number."
+msgstr ""
+
+#: dashboard/sharedWords.js:7
+msgid "Equals"
+msgstr ""
+
+#: commera/public/themes/commera_standard/scripts/storefront.js:3026
+msgid "Fill in the fields marked with *."
+msgstr ""
+
+#: commera/shop_themes/orders_view.py:54
+#, python-brace-format
+msgid "First return window closes {0}"
+msgstr ""
+
+#. Option for the 'Icon' (Select) field in DocType 'Commera Trust Item'
+#: commera/commera_ecommerce/doctype/commera_trust_item/commera_trust_item.json:25
+msgid "Gift"
+msgstr ""
+
+#: dashboard/sharedWords.js:16
+msgid "Greater than"
+msgstr ""
+
+#: dashboard/sharedWords.js:18
+msgid "Greater than or equal to"
+msgstr ""
+
+#: commera/commera_ecommerce/page/ecommerce_analytics/ecommerce_analytics.js:975
+msgid "Guest"
+msgstr ""
+
+#: commera/public/js/extends/sales_order.js:113
+#, python-brace-format
+msgid "Have you already returned {0} to the customer? This only records the refund."
+msgstr ""
+
+#: dashboard/src/components/settings/CheckoutSettings.vue:79
+msgid "How shoppers check out and return items."
+msgstr ""
+
+#: commera/templates/emails/commera_order_delivered.html:22
+msgid "If something doesn't fit or isn't what you hoped, you can still return these items. Each package has its own return date."
+msgstr ""
+
+#: dashboard/sharedWords.js:11
+msgid "In"
+msgstr ""
+
+#: dashboard/sharedWords.js:13
+msgid "Is"
+msgstr ""
+
+#: commera/commera_loyalty/emails.py:89
+msgid "Keep the code of the card: it pays your next orders until the balance is used up."
+msgstr ""
+
+#: commera/commera_loyalty/emails.py:84
+#, python-brace-format
+msgid "Left on the card: {0}"
+msgstr ""
+
+#: dashboard/sharedWords.js:17
+msgid "Less than"
+msgstr ""
+
+#: dashboard/sharedWords.js:19
+msgid "Less than or equal to"
+msgstr ""
+
+#: dashboard/sharedWords.js:9
+msgid "Like"
+msgstr ""
+
+#. Option for the 'Icon' (Select) field in DocType 'Commera Trust Item'
+#: commera/commera_ecommerce/doctype/commera_trust_item/commera_trust_item.json:25
+msgid "Lock"
+msgstr ""
+
+#: commera/themes/commera_standard/pages/account/quotes/detail.html:286
+msgid "No delivery countries are available for this quote. Please contact the store."
+msgstr ""
+
+#: commera/commera_ecommerce/page/ecommerce_analytics/ecommerce_analytics.js:1377
+msgid "No device data."
+msgstr ""
+
+#: commera/commera_ecommerce/page/ecommerce_analytics/ecommerce_analytics.js:1410
+msgid "No orders in this period."
+msgstr ""
+
+#: commera/templates/partials/checkout/body.html:396
+#: commera/themes/commera_standard/pages/account/quotes/detail.html:277
+#: commera/themes/commera_standard/pages/cart/checkout.html:205
+#: packages/storefront/webmcp/checkout_tools.js:253
+msgid "No payment required."
+msgstr ""
+
+#: commera/commera_ecommerce/page/ecommerce_analytics/ecommerce_analytics.js:1393
+msgid "No source data."
+msgstr ""
+
+#: dashboard/sharedWords.js:48
+msgid "Not Set"
+msgstr ""
+
+#: dashboard/sharedWords.js:8
+msgid "Not equals"
+msgstr ""
+
+#: dashboard/sharedWords.js:12
+msgid "Not in"
+msgstr ""
+
+#: dashboard/sharedWords.js:10
+msgid "Not like"
+msgstr ""
+
+#: dashboard/src/components/RefundDialog.vue:60
+#, python-brace-format
+msgid "Only record this after returning {0} to the customer for {1}. This action does not send money or change stock."
+msgstr ""
+
+#: commera/orders/lifecycle.py:69
+#: dashboard/src/components/order/fulfilmentView.js:20
+msgid "Partially returned"
+msgstr ""
+
+#: dashboard/src/data/home.js:124
+msgid "Publish your store so customers can browse and place orders."
+msgstr ""
+
+#: commera/orders/fulfilment_actions.py:525
+#, python-brace-format
+msgid "Queued the tracking email for {0}"
+msgstr ""
+
+#: dashboard/src/components/RefundDialog.vue:43
+#, python-brace-format
+msgid "Refund recorded for {0}"
+msgstr ""
+
+#: commera/public/js/extends/sales_order.js:117
+#, python-brace-format
+msgid "Refund {0} to the customer?"
+msgstr ""
+
+#: commera/public/js/extends/ecommerce_tab.js:1209
+msgid "Remove all images"
+msgstr ""
+
+#. Label of a Int field in DocType 'Commera Settings'
+#: commera/commera_ecommerce/doctype/commera_settings/commera_settings.json:298
+msgid "Return Period (Days) After Delivery"
+msgstr ""
+
+#: commera/shop_themes/orders_view.py:112
+#, python-brace-format
+msgid "Return by {0}"
+msgstr ""
+
+#: commera/shop_themes/orders_view.py:59
+#, python-brace-format
+msgid "Return dates vary by package. The first is {0}"
+msgstr ""
+
+#: dashboard/src/components/settings/CheckoutSettings.vue:135
+msgid "Return window"
+msgstr ""
+
+#: dashboard/src/components/settings/CheckoutSettings.vue:125
+#: dashboard/src/components/settings/CheckoutSettings.vue:133
+msgid "Return window (days)"
+msgstr ""
+
+#: commera/orders/returns.py:41
+msgid "Select each item to return once."
+msgstr ""
+
+#: commera/automation/quest_flows.py:381 commera/automation/quest_nodes.py:119
+msgid "Send wholesale quote reminder"
+msgstr ""
+
+#: dashboard/sharedWords.js:45
+msgid "Set"
+msgstr ""
+
+#: commera/automation/actions.py:337
+#, python-brace-format
+msgid "Skipped: {0}"
+msgstr ""
+
+#: commera/shop_themes/orders_view.py:58
+#, python-brace-format
+msgid "Some items are eligible for return until {0}"
+msgstr ""
+
+#: commera/shop_themes/orders_view.py:53
+#, python-brace-format
+msgid "Some items returnable until {0}"
+msgstr ""
+
+#: commera/public/themes/commera_standard/scripts/storefront.js:3036
+msgid "Something went wrong. Please try again."
+msgstr ""
+
+#: commera/b2b/quotes.py:1213
+msgid "Taxes or shipping have changed. Ask the store for a revised quote."
+msgstr ""
+
+#: commera/commera_loyalty/emails.py:59
+msgid "Thank you for your purchase. Here is your gift card."
+msgstr ""
+
+#: commera/commera_loyalty/emails.py:92
+msgid "The card is now used up."
+msgstr ""
+
+#: commera/orders/returns.py:52
+msgid "The return period for this item has expired."
+msgstr ""
+
+#: commera/b2b/quotes.py:1200
+msgid "This address has changed. Ask the store for a revised quote."
+msgstr ""
+
+#: commera/b2b/quotes.py:662 commera/b2b/quotes.py:1184
+msgid "This address is no longer available. Ask the store for a revised quote."
+msgstr ""
+
+#: commera/themes/commera_standard/components/order_summary.html:117
+#, python-brace-format
+msgid "This cart earns you {0} points."
+msgstr ""
+
+#: commera/orders/returns.py:53 commera/orders/returns.py:75
+msgid "This item cannot be returned online. Contact the store."
+msgstr ""
+
+#: commera/orders/refunds.py:384
+msgid "This refund has changed. Review the latest balance and try again."
+msgstr ""
+
+#: dashboard/sharedWords.js:15
+msgid "Timespan"
+msgstr ""
+
+#: dashboard/src/pages/OrderDetail.vue:444
+msgid "Tracking saved. The email could not be queued. Check email settings and try again."
+msgstr ""
+
+#. Option for the 'Icon' (Select) field in DocType 'Commera Trust Item'
+#: commera/commera_ecommerce/doctype/commera_trust_item/commera_trust_item.json:25
+msgid "Truck"
+msgstr ""
+
+#: commera/themes/commera_standard/components/order_summary.html:113
+#, python-brace-format
+msgid "Use {0} points"
+msgstr ""
+
+#: commera/commera_loyalty/emails.py:64 commera/commera_loyalty/emails.py:87
+#: commera/themes/commera_standard/pages/account/gift_cards.html:18
+#, python-brace-format
+msgid "Valid until: {0}"
+msgstr ""
+
+#: commera/commera_ecommerce/page/ecommerce_analytics/ecommerce_analytics.js:606
+msgid "View item analytics"
+msgstr ""
+
+#: dashboard/src/components/automations/automationView.js:125
+msgid "Wait 3 days after you send a wholesale quote, then remind the buyer if they can still pay it."
+msgstr ""
+
+#: dashboard/sharedWords.js:32
+msgid "Where"
+msgstr ""
+
+#: commera/commera_loyalty/emails.py:80
+#, python-brace-format
+msgid "Your gift card {0} paid {1} of your order {2}."
+msgstr ""
+
+#: commera/commera_loyalty/emails.py:93
+#, python-brace-format
+msgid "Your gift card: {0} left"
+msgstr ""
+
+#: dashboard/src/data/home.js:108
+msgid "Your store is live"
+msgstr ""
+
+#: dashboard/src/data/home.js:123
+msgid "Your store is ready"
+msgstr ""
+
+#: commera/public/js/extends/ecommerce_tab.js:406
+#, python-brace-format
+msgid "ZIP structure: {0} / colour / images."
+msgstr ""
+
+#: commera/b2b/quote_reminders.py:16
+msgid "not a wholesale quote"
+msgstr ""
+
+#: commera/b2b/quote_reminders.py:20
+msgid "the quote already has an order or payment"
+msgstr ""
+
+#: commera/b2b/quote_reminders.py:26
+msgid "the quote contact cannot open this quote"
+msgstr ""
+
+#: commera/b2b/quote_reminders.py:24
+msgid "the quote is no longer open"
+msgstr ""
+
+#: commera/b2b/quote_reminders.py:18
+msgid "wholesale quotes are turned off"
+msgstr ""
+
+#: commera/shop_themes/orders_view.py:113
+#, python-brace-format
+msgid "{0} by {1}"
+msgstr ""
+
+#: commera/templates/emails/commera_order_delivered.html:24
+#, python-brace-format
+msgid "{0}: return by {1}"
+msgstr ""

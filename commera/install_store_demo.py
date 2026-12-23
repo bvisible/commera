@@ -6,10 +6,14 @@ import math
 import frappe
 from erpnext.setup.utils import get_exchange_rate
 from frappe.permissions import add_permission, update_permission_property
-from frappe.utils.data import flt
+from frappe.utils.data import flt  # //// Neoffice — no key to read (can_install_demo)
 
 from commera.commera_ecommerce.doctype.commera_menu.legacy_menus import add_default_menus
-from commera.install_analytics_demo_data import install_analytics_demo_data
+from commera.install_analytics_demo_data import (
+	LEGACY_SESSION_PREFIX,
+	SESSION_PREFIX,
+	install_analytics_demo_data,
+)
 from commera.install_demo_data import (
 	configure_commera_settings,
 	create_item_attributes,
@@ -130,8 +134,48 @@ FOOTER_SECTIONS = (
 )
 
 
+def has_real_orders() -> bool:
+	"""Counting the seeded orders off the total, rather than filtering them out: an order whose
+	session id is NULL belongs on the real side, and `not like` would drop it."""
+	total_orders = frappe.db.count("Sales Order")
+	if not total_orders:
+		return False
+
+	seeded_orders = frappe.db.count(
+		"Sales Order", {"custom_analytics_session_id": ("like", f"{SESSION_PREFIX}%")}
+	) + frappe.db.count("Sales Order", {"custom_analytics_session_id": ("like", f"{LEGACY_SESSION_PREFIX}%")})
+	return total_orders > seeded_orders
+
+
+# //// Neoffice — a company that invoices without the shop has no Sales Order, but real accounts all the same.
+def has_real_books() -> bool:
+	"""Orders of the shop, or accounting entries on a site the demo never seeded."""
+	if has_real_orders():
+		return True
+	return not has_seeded_orders() and bool(frappe.db.exists("GL Entry", {"is_cancelled": 0}))
+
+
+def has_seeded_orders() -> bool:  # //// Neoffice
+	return any(
+		frappe.db.count("Sales Order", {"custom_analytics_session_id": ("like", f"{prefix}%")})
+		for prefix in (SESSION_PREFIX, LEGACY_SESSION_PREFIX)
+	)
+
+
+# //// Neoffice — upstream asks for a site_config key (`commera_allow_demo_install`). No key here: a site opens to the
+# demo as long as it keeps no real books.
+def can_install_demo() -> bool:
+	return not has_real_books()
+
+
+def require_demo_site():
+	if not can_install_demo():
+		frappe.throw(frappe._("Demo installation requires a dedicated demo site without customer orders."))
+
+
 def install_store_demo():
 	"""Seed a demo storefront end to end in the company's own currency. Safe to re-run."""
+	require_demo_site()
 	company = get_demo_company()
 	currency, country = frappe.db.get_value("Company", company, ["default_currency", "country"])
 	profile = get_currency_profile(currency)

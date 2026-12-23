@@ -19,6 +19,7 @@ dependencies = [
 ]
 
 [tool.bench.frappe-dependencies]
+# //// Neoffice — upstream asks for Frappe 17 since 22.12.2026 (#900); this branch runs on Frappe 15, through commera/frappe15.py.
 frappe = ">=16.65.0,<18.0.0"
 erpnext = ">=16.0.0,<18.0.0"
 # //// Neoffice — upstream wrote ">=1.0.0.dev0", a PEP 440 string: `bench get-app` reads these ranges with semantic_version,
@@ -34,6 +35,7 @@ validation-ignore = [
     "commera/builder_themes/agent_workspace.py",
 ]
 
+# //// Neoffice — from upstream's release line (v16.0.0-rc.2): `develop` does not carry this table.
 [tool.bench.assets]
 build_dir = "./dashboard"
 out_dir = "./commera/public/commera"
