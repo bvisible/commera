@@ -298,8 +298,9 @@ class SendStoreEmailTemplate(AutomationAction):
 
 class SendQuoteReminder(AutomationAction):
 	action_type = "SendQuoteReminder"
-	label = "Send wholesale quote reminder"
-	description = "Email the buyer a link to their wholesale quote, only while they can still pay it."
+	# //// Neoffice — upstream: "wholesale quote". Any buyer may ask for one here (b2b/quote_requests.py).
+	label = "Send quote reminder"
+	description = "Email the buyer a link to their quote, only while they can still pay it."
 	applicable_doctypes: ClassVar[list] = ["Quotation"]
 	transactional = False
 	required_permission: ClassVar[str | None] = "read"
@@ -810,7 +811,8 @@ def render_store_email(
 def render_quote_reminder(
 	doc, params: dict, context: dict, brand: dict, *, unsubscribe_url: str = ""
 ) -> tuple[str, dict]:
-	from commera.notifications import get_brand_context, get_quote_path  # //// Neoffice — get_brand_context
+	from commera.b2b.quote_access import get_quote_link  # //// Neoffice — upstream: get_quote_path
+	from commera.notifications import get_brand_context  # //// Neoffice
 
 	# //// Neoffice — several shops: the reminder wears the shop of the quote and opens it there, as its first e-mail did.
 	stamp = doc.get(shop.STAMP_FIELD)
@@ -818,6 +820,8 @@ def render_quote_reminder(
 	params = {
 		**params,
 		"button_label": cstr(params.get("button_label")).strip() or _("Review quote"),
-		"button_url": shop.get_url(get_quote_path(doc), stamp),  # //// Neoffice — see above
+		"button_url": get_quote_link(
+			doc
+		),  # //// Neoffice — see above; the link opens it as the first e-mail's did
 	}
 	return render_store_email(doc, params, context, brand, unsubscribe_url=unsubscribe_url)

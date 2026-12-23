@@ -32,6 +32,7 @@ from commera.tests.guest_gate_support import (
 	VISITOR,
 	GateCase,
 	get_page_of_the_shop,
+	offer_quotes_to_visitors,
 	prints_a_price,
 	set_gate,
 )
@@ -40,6 +41,7 @@ from commera.tests.test_localization import use_storefront_languages
 PACKAGE = Path(__file__).resolve().parents[1]
 LISTING = "commera.api.storefront.products.get_products"
 CART = "commera.api.storefront.cart.get_cart"
+CHECKOUT = "commera.api.storefront.checkout.get"  # //// Neoffice
 SIGN_IN = "commera.api.storefront.auth.log_in"
 # Every page that lists or sells the catalogue, and every text file a crawler reads.
 CATALOGUE_PAGES = ("/", "/products", "/index.md", "/products.md", "/llms.txt", "/llms-full.txt")
@@ -407,7 +409,8 @@ class TestAClosedShopLeaksNothingOfTheCatalogue(PageCase):
 
 	def test_the_cart_is_closed_however_its_address_is_typed(self):
 		use_storefront_languages(self, "en", published=("en", "de"))
-		for values, status in (({"custom_quote_mode": 1}, 404), ({"custom_prices_shown": NOBODY}, 403)):
+		closed = {"custom_quote_mode": 1, "custom_quote_requests": "Nobody"}
+		for values, status in ((closed, 404), ({"custom_prices_shown": NOBODY}, 403)):
 			set_gate(custom_quote_mode=0, custom_prices_shown=EVERYONE)
 			set_gate(**values)
 			for address in ("/cart", "/cart ", "/cart.html", "/./cart/cart", "/de/cart "):
@@ -479,16 +482,29 @@ class TestThePagesThatSellAreClosedWhereTheShopDoesNotSellHere(PageCase):
 			with self.subTest(user=user):
 				self.assertNotIn(self.get_page(user, "/cart").status_code, (403, 404))
 
-	def test_a_shop_that_takes_quote_requests_has_no_cart_for_anyone_and_says_where_to_ask(self):
+	def test_a_shop_on_quotes_whose_requests_are_closed_has_no_cart_and_says_where_to_ask(self):
 		frappe.db.set_value("Commera Settings", "Commera Settings", "contact_email", "quotes@example.com")
 		self.forget_settings()
-		set_gate(custom_quote_mode=1)
+		set_gate(custom_quote_mode=1, custom_quote_requests="Nobody")
 		for user in (VISITOR, CUSTOMER, STAFF):
 			for path in self.selling_paths():
 				with self.subTest(user=user, path=path):
 					response = self.get_page(user, path)
 					self.assertEqual(response.status_code, 404)
 					self.assertIn("quotes@example.com", response.get_data(as_text=True))
+
+	def test_in_a_shop_on_quotes_the_cart_is_the_request_and_nothing_is_paid(self):
+		offer_quotes_to_visitors(self)
+		set_gate(custom_quote_mode=1)
+		for user in (VISITOR, CUSTOMER, STAFF):
+			with self.subTest(user=user):
+				response = self.get_page(user, "/cart")
+				body = response.get_data(as_text=True)
+				self.assertEqual(response.status_code, 200)
+				self.assertIn("My request", body)
+				self.assertNotIn("Order summary", body)
+				self.assertNotIn("Continue to checkout", body)
+				self.assertEqual(self.get_page(user, "/cart/checkout").status_code, 404)
 
 
 class TestTheProductPageSwapsItsButtons(PageCase):
@@ -516,7 +532,7 @@ class TestTheProductPageSwapsItsButtons(PageCase):
 	def test_a_shop_that_shows_no_price_to_anyone_is_asked_for_it_and_never_says_to_sign_in(self):
 		frappe.db.set_value("Commera Settings", "Commera Settings", "contact_email", "prices@example.com")
 		self.forget_settings()
-		set_gate(custom_prices_shown=NOBODY)
+		set_gate(custom_prices_shown=NOBODY, custom_quote_requests="Nobody")
 		for user in (VISITOR, CUSTOMER, STAFF):
 			with self.subTest(user=user):
 				body = self.get_body(user)
@@ -526,10 +542,32 @@ class TestTheProductPageSwapsItsButtons(PageCase):
 				self.assertNotIn(self.ADD_TO_CART, body)
 				self.assertFalse(prints_a_price(body))
 
-	def test_a_shop_that_takes_quote_requests_shows_a_request_not_a_cart_to_everyone(self):
+	def test_a_shop_that_shows_no_price_to_anyone_takes_the_request_of_one_product_and_prints_no_price(self):
+		offer_quotes_to_visitors(self)
+		set_gate(custom_prices_shown=NOBODY)
+		for user in (VISITOR, CUSTOMER, STAFF):
+			with self.subTest(user=user):
+				body = self.get_body(user)
+				self.assertIn("Ask for a quote", body)
+				self.assertIn("We reply within one working day.", body)
+				self.assertNotIn(self.ADD_TO_CART, body)
+				self.assertFalse(prints_a_price(body))
+
+	def test_a_shop_on_quotes_puts_its_products_in_a_request_for_everyone(self):
+		offer_quotes_to_visitors(self)
+		set_gate(custom_quote_mode=1)
+		for user in (VISITOR, CUSTOMER, STAFF):
+			with self.subTest(user=user):
+				body = self.get_body(user)
+				self.assertIn("Add to my request", body)
+				self.assertIn("The price depends on the quantity.", body)
+				self.assertNotIn("Add to cart", body)
+				self.assertNotIn("Continue to checkout", body)  # the cart's window
+
+	def test_a_shop_on_quotes_whose_requests_are_closed_gives_its_address_to_everyone(self):
 		frappe.db.set_value("Commera Settings", "Commera Settings", "contact_email", "quotes@example.com")
 		self.forget_settings()
-		set_gate(custom_quote_mode=1)
+		set_gate(custom_quote_mode=1, custom_quote_requests="Nobody")
 		for user in (VISITOR, CUSTOMER, STAFF):
 			with self.subTest(user=user):
 				body = self.get_body(user)
@@ -559,7 +597,7 @@ class TestTheProductPageSwapsItsButtons(PageCase):
 		frappe.set_user(VISITOR)
 		with patch.object(shop_chrome, "get_sdk_html", return_value=""):
 			self.assertNotIn("header-icon--cart", str(shop_chrome.get_bridge()["head_html"]))
-			set_gate(custom_quote_mode=1)
+			set_gate(custom_quote_mode=1, custom_quote_requests="Nobody")
 			self.assertIn("header-icon--cart", str(shop_chrome.get_bridge()["head_html"]))
 			# The shop's own pages say it in their header section: the bridge adds nothing there.
 			self.assertEqual(shop_chrome.get_bridge(shop_page=True)["head_html"], "")
@@ -704,12 +742,19 @@ class TestTheApiRefusesWhatThePagesRefuse(GateCase):
 			call_api(VISITOR, CART)
 		call_api(CUSTOMER, CART)
 
-	def test_quote_mode_refuses_the_cart_to_everyone_and_keeps_the_catalogue(self):
+	# //// Neoffice — the cart of a shop that sells on quotes is a request (b2b/quote_requests.py): it closes with them.
+	def test_quote_mode_keeps_the_catalogue_and_the_cart_that_asks_and_refuses_to_sell(self):
 		set_gate(custom_quote_mode=1)
-		for user in (VISITOR, CUSTOMER):
-			with self.subTest(user=user), self.assertRaises(frappe.PermissionError):
-				call_api(user, CART)
-			call_api(user, LISTING)
+		for asks in (True, False):
+			with patch("commera.b2b.quote_requests.may_request", return_value=asks):
+				for user in (VISITOR, CUSTOMER):
+					with self.subTest(user=user, asks=asks):
+						call_api(user, LISTING)
+						if asks:
+							call_api(user, CART)
+						else:
+							self.assertRaises(frappe.PermissionError, call_api, user, CART)
+						self.assertRaises(frappe.PermissionError, call_api, user, CHECKOUT)
 
 	def test_a_method_that_is_not_ours_is_left_to_frappe(self):
 		set_gate(custom_login_required=1)

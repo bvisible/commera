@@ -49,6 +49,9 @@ EMAIL_SUBJECTS = {
 	"return_refused": _lt("Your return request for order {order_number}"),
 	"payment_failed": _lt("Your payment to {store_name} didn't go through"),
 	"quote_ready": _lt("Your quote {quote_id} is ready"),
+	"quote_requested": _lt(
+		"Your quote request {quote_id}"
+	),  # //// Neoffice — the buyer's copy (b2b/quote_emails.py)
 	"abandoned_checkout": _lt("You left items in your cart at {store_name}"),
 	# //// Neoffice — the gift card bought, and what is left on the one that paid (commera_loyalty/emails.py).
 	"gift_card": _lt("Your {store_name} gift card"),
@@ -113,7 +116,13 @@ EMAIL_LABELS = {
 	},
 	"quote_ready": {
 		"label": _lt("Quote ready"),
-		"description": _lt("Sent when a wholesale quote is ready for the buyer to review and pay."),
+		# //// Neoffice — upstream: "a wholesale quote"; any buyer may ask here
+		"description": _lt("Sent when a quote is ready for the buyer to review and pay."),
+	},
+	# //// Neoffice — the buyer's copy of their request.
+	"quote_requested": {
+		"label": _lt("Quote request received"),
+		"description": _lt("Sent when a buyer asks for a quote, as a copy of their request."),
 	},
 	"abandoned_checkout": {
 		"label": _lt("Abandoned checkout"),
@@ -603,40 +612,15 @@ def send_quote_ready_email(quotation):
 	recipient = quotation.contact_email
 	if not recipient or not is_customer_email_enabled("quote_ready"):
 		return
-	from commera.b2b.quotes import quote_display_id
+	# //// Neoffice — what it says is in b2b/quote_emails.py: the link carries the quote's key (upstream's buyer signs in),
+	# //// each line its unit price, and the merchant's word is told. Several shops: the shop the quote was asked in.
+	from commera.b2b.quote_emails import get_ready_args
 
-	items = get_order_items(quotation)
-	total = get_charge_amount(quotation)
-	display_id = quote_display_id(quotation.name)
-	# //// Neoffice — several shops: the quote opens in the shop it was asked in.
-	quote_url = shop.get_url(get_quote_path(quotation), quotation.get(shop.STAMP_FIELD))
-	context = {
-		# //// Neoffice — several shops: the e-mail carries the address of the cart's shop.
-		"brand": get_brand_context(
-			quotation.company, origin=shop.get_origin(quotation.get(shop.STAMP_FIELD))
-		),
-		"store_name": get_store_name(),
-		"first_name": (quotation.customer_name or "").split(" ")[0],
-		"quote_id": display_id,
-		"quote_url": quote_url,
-		"quote": {
-			"display_id": display_id,
-			"total": total,
-			"currency": quotation.currency,
-			"valid_till": formatdate(quotation.valid_till) if quotation.valid_till else "",
-		},
-		"order": {
-			"name": quotation.name,
-			"currency": quotation.currency,
-			"line_items": items,
-			"totals": get_order_totals(quotation, items, total),
-		},
-	}
 	with print_language(quotation.language):
 		send_customer_email(
 			"quote_ready",
 			[recipient],
-			context,
+			get_ready_args(quotation),  # //// Neoffice — see above
 			reference=quotation,
 			language=quotation.language,
 		)

@@ -358,7 +358,14 @@ const WAITED = {
 	},
 };
 
-function open_sold_out({ is_guest = false, href, sizes, refuse } = {}) {
+function open_sold_out({
+	is_guest = false,
+	href,
+	sizes,
+	refuse,
+	variants,
+	quotes,
+} = {}) {
 	const asked = [];
 	const replaced = [];
 	const sent = [];
@@ -380,19 +387,19 @@ function open_sold_out({ is_guest = false, href, sizes, refuse } = {}) {
 				},
 			},
 		},
-		page: sizes ? { sizes } : WAITED,
+		page: sizes ? { sizes, quotes } : WAITED,
 		form: {
 			is_guest,
 			chosen: 'CAR-05',
 			busy: false,
 			error: '',
-			variants: [
+			variants: variants ?? [
 				{ id: 'CAR-05', size: 'half' },
 				{ id: 'CAR-1', size: 'one' },
 				{ id: 'CAR-2', size: 'two' },
 			],
 			get_options_through: (option, value) => ({
-				size: ['half', 'one', 'two'][value],
+				size: variants?.[value].size ?? ['half', 'one', 'two'][value],
 			}),
 			is_available: (option, value) => value === 1,
 			$dispatch: (name, detail) => sent.push([name, detail.redirect]),
@@ -464,6 +471,29 @@ test('a sold-out size can be chosen only where the shop offers to write', () => 
 		[0, 1, 2].map((value) => page.is_offered(0, value)),
 		[true, true, false],
 	);
+});
+
+// //// Neoffice — a quote is asked for a size that cannot be put in a cart
+test('a size on request, or sold out, is chosen where the shop answers with a quote', () => {
+	const sizes = { 'CAR-05': {}, 'CAR-3': { sold: true } };
+	const variants = [
+		{ id: 'CAR-05', size: '0.5', available: false, price: 20 },
+		{ id: 'CAR-1', size: '1', available: true, price: 30 },
+		{ id: 'CAR-2', size: '2', available: false, price: null },
+		{ id: 'CAR-3', size: '3', available: false, price: 40 },
+		{ id: 'CAR-4', size: '4', price: null, price_on_request: true },
+	];
+	const read = (quotes) => {
+		const { page } = open_sold_out({ sizes, variants, quotes });
+		return variants.map((_, value) => [
+			page.is_offered(0, value),
+			page.is_struck(0, value),
+		]);
+	};
+	const closed = [false, false];
+	const plain = [true, false];
+	assert.deepEqual(read(false), [closed, plain, closed, closed, closed]);
+	assert.deepEqual(read(true), [[true, true], plain, closed, closed, plain]);
 });
 
 test('what comes from a supplier is ordered, whichever way it is told', () => {

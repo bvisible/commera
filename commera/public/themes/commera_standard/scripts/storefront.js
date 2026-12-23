@@ -404,6 +404,7 @@ function product_form(product) {
 		},
 
 		get quantity_left() {
+			if (product.as_request) return null; // //// Neoffice — a request asks for any quantity
 			const available = this.available_quantity; // //// Neoffice — per stock
 			if (available == null) return null;
 			const in_cart = Alpine.store('cart').quantity_of(
@@ -2759,7 +2760,12 @@ document.addEventListener('alpine:init', () => {
 
 		// A line the market has no price for: checkout refuses the cart until it is removed.
 		get has_unavailable() {
-			return (this.cart?.lines ?? []).some((line) => line.available === false);
+			return (this.cart?.lines ?? []).some((line) => !this.can_order(line)); // //// Neoffice
+		},
+
+		//// Neoffice — in a cart that is a request, a line whose price is asked for is no line to remove.
+		can_order(line) {
+			return line.available !== false || Boolean(line.on_request);
 		},
 
 		//// Neoffice — what is missing for a free delivery, and how much of the way is done; null where none is promised.
@@ -3196,7 +3202,8 @@ document.addEventListener('alpine:init', () => {
 		},
 	}));
 
-	Alpine.data('quote_review_pay', (config) => ({
+	// //// Neoffice — kept by name too: scripts/quotes.js builds the page of a quote on it
+	globalThis.quote_review_pay = (config) => ({
 		...form_state(),
 		quote_name: config.quote_name,
 		no_payment_due: Boolean(config.no_payment_due),
@@ -3341,6 +3348,7 @@ document.addEventListener('alpine:init', () => {
 			await this.submit(async () => {
 				const data = await commera.wholesale.start_quote_payment({
 					quote_name: this.quote_name,
+					key: config.key, // //// Neoffice — the link of its e-mail opened it
 					payment_mode: this.payment_method,
 					po_no: this.po_no.trim(),
 					expected_total: this.payable_total,
@@ -3364,12 +3372,14 @@ document.addEventListener('alpine:init', () => {
 			await this.submit(async () => {
 				await commera.wholesale.decline_quote({
 					quote_name: this.quote_name,
+					key: config.key, // //// Neoffice
 					reason: this.decline_reason.trim() || undefined,
 				});
 				window.location.reload();
 			}, 'decline');
 		},
-	}));
+	});
+	Alpine.data('quote_review_pay', globalThis.quote_review_pay); // //// Neoffice — see above
 
 	Alpine.data('profile_form', (profile) => ({
 		...form_state(),

@@ -83,7 +83,7 @@ watch(
     draftLines.value = (data.items ?? []).map((item) => ({
       ...item,
       qty: Number(item.qty),
-      rate: Number(item.rate),
+      rate: Number(item.rate) || '', // //// Neoffice — a price to give is an empty field, not a « 0 » to erase
       list_rate: Number(item.list_rate ?? item.rate),
     }))
     shippingCharge.value =
@@ -113,6 +113,9 @@ const draftSavings = computed(() =>
     return diff > 0 ? sum + diff * Number(line.qty || 0) : sum
   }, 0),
 )
+
+//// Neoffice — a line without a price: the server refuses to send it, and no total says anything yet.
+const needsPrice = computed(() => draftLines.value.some((line) => !(Number(line.rate) > 0)))
 
 const taxLines = computed(() => activeSummary.value?.taxes ?? [])
 
@@ -272,11 +275,13 @@ function confirmLeave() {
             @click="saveDraft"
           />
         </template>
+        <!-- //// Neoffice — needsPrice: a line whose price is on request has none yet -->
         <Button
           v-if="quote.can_send"
+          :disabled="isBusy || needsPrice"
+          :title="needsPrice ? __('Give a price to every line first.') : undefined"
           :label="__('Send quote')"
           variant="solid"
-          :disabled="isBusy"
           :loading="sendAction.loading"
           @click="sendQuote"
         />
@@ -378,6 +383,14 @@ function confirmLeave() {
             :description="__('Create a revision to set a new expiry date and resend.')"
           />
 
+          <!-- //// Neoffice — the buyer gave an address the quote was not made for (b2b/quote_destination.py): the revision takes it. -->
+          <Alert
+            v-if="quote.asked_address && quote.can_revise"
+            theme="amber"
+            :title="__('The buyer gave another delivery address')"
+            :description="__('{0}. Revise the quote: the new version is made for this address, set its delivery.', [quote.asked_address.join(', ')])"
+          />
+
           <section class="overflow-hidden rounded-5 border border-outline-gray-1 bg-surface-base">
             <div class="flex flex-wrap items-center justify-between gap-2 border-b border-outline-gray-1 px-4 py-3">
               <h2 class="text-lg-semibold text-ink-gray-8">
@@ -430,8 +443,10 @@ function confirmLeave() {
                       </div>
                       <div>
                         <span class="mb-1 block text-xs text-ink-gray-6 sm:hidden">{{ __('Unit price') }}</span>
+                        <!-- //// Neoffice — an empty price, not 0, on a line whose price is on request -->
                         <TextInput
                           v-model.number="line.rate"
+                          :placeholder="__('Price to give')"
                           type="number"
                           inputmode="decimal"
                           min="0"
@@ -526,7 +541,9 @@ function confirmLeave() {
                 </div>
                 <div class="flex justify-between gap-3 border-t border-outline-gray-2 pt-2 text-base font-semibold text-ink-gray-9">
                   <dt>{{ isRequested ? __('Estimated total') : __('Total') }}</dt>
-                  <dd class="tabular-nums">{{ moneyIn(activeSummary.total ?? quote.grand_total, quote.currency) }}</dd>
+                  <!-- //// Neoffice — see needsPrice -->
+                  <dd v-if="quote.can_edit && needsPrice" class="font-normal text-ink-gray-7">{{ __('Price to give') }}</dd>
+                  <dd v-else class="tabular-nums">{{ moneyIn(activeSummary.total ?? quote.grand_total, quote.currency) }}</dd>
                 </div>
               </dl>
               <p v-if="draftSavings > 0" class="ms-auto mt-1.5 max-w-xs text-end text-xs font-medium text-ink-green-7 tabular-nums">

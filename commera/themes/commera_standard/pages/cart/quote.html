@@ -1,0 +1,146 @@
+{# //// Neoffice — added file (no upstream equivalent): any buyer asks for a quote, for their cart or for one product. `request_page` is b2b/quote_request_page.py. #}
+{% extends "components/base.html" %}
+{% from "components/macros/breadcrumbs.html" import breadcrumbs %}
+{% from "components/macros/empty_state.html" import empty_state %}
+{% from "components/macros/icons.html" import icon, spinner %}
+{% block components %}<script defer src="{{ shop_theme_asset_url('scripts/quotes.js') }}"></script>{% endblock %}
+
+{% macro optional() %}<span class="font-normal text-[13px] text-ink-gray-6">{{ _("Optional", context="A field") }}</span>{% endmacro %}
+{% macro text_field(name, label, required=False, type="text", autocomplete="", maxlength=140, readonly=False, hint=none) %}
+<label class="block min-w-0">
+	<span class="field-label flex items-baseline justify-between gap-3">{{ label }}{% if hint %}<span class="font-normal text-[13px] text-ink-gray-6">{{ hint }}</span>{% elif not required %}{{ optional() }}{% endif %}</span>
+	<input type="{{ type }}" name="{{ name }}" x-model="form.{{ name }}" maxlength="{{ maxlength }}"{% if required %} required{% endif %}{% if readonly %} readonly{% endif %}{% if autocomplete %} autocomplete="{{ autocomplete }}"{% endif %} class="field mt-2{{ ' bg-surface-gray-1 text-ink-gray-6' if readonly }}">
+</label>
+{% endmacro %}
+
+{% macro step(title, text, state) %}
+<li class="relative flex gap-3.5 pb-5 last:pb-0 [&:not(:last-child)]:before:absolute [&:not(:last-child)]:before:bottom-0 [&:not(:last-child)]:before:start-[6px] [&:not(:last-child)]:before:top-5 [&:not(:last-child)]:before:w-px [&:not(:last-child)]:before:bg-outline-gray-2">
+	<span class="mt-[5px] size-[13px] shrink-0 rounded-full {{ {'done': 'bg-surface-green-8', 'now': 'border-[3px] border-outline-gray-9 bg-surface-base', 'next': 'border border-outline-gray-4 bg-surface-base'}[state] }}" aria-hidden="true"></span>
+	<div class="min-w-0"><p class="text-[14.5px] font-medium text-ink-gray-9">{{ title }}</p>{% if text %}<p class="text-[13.5px] leading-normal text-ink-gray-6">{{ text }}</p>{% endif %}</div>
+</li>
+{% endmacro %}
+
+{% block uncontained_body %}
+{% set signed_in = request_page.person is not none %}
+<section x-data="quote_request({{ request_page | tojson | forceescape }})" class="section-x pb-[var(--section-gap)] pt-[18px] md:pt-[34px]">
+	{# Sent #}
+	<div x-cloak x-show="sent" x-ref="sent" tabindex="-1" class="mx-auto max-w-[440px] py-4 outline-none md:py-8">
+		<span class="grid size-11 place-items-center rounded-full bg-surface-green-2 text-ink-green-7">{{ icon("check", "size-[22px]") }}</span>
+		<h1 class="mt-3.5 text-[24px] font-medium leading-tight tracking-[-.02em]">{{ _("Your request has been sent") }}</h1>
+		<p class="mt-1.5 text-[15px] leading-normal text-ink-gray-6 [overflow-wrap:anywhere]"><span x-show="sent?.display_id" x-text="$el.dataset.template.replace('{0}', sent?.display_id ?? '')" data-template="{{ _('Request {0}.') | e }}"></span> <span x-text="$el.dataset.template.replace('{0}', sent?.email ?? '')" data-template="{{ _('A copy is on its way to {0}.') | e }}"></span></p>
+		<ol class="mt-[22px]">
+			{{ step(_("Request sent"), '<span x-text="$el.dataset.template.replace(\'{0}\', sent_at)" data-template="' ~ (_("Today, {0}") | e) ~ '"></span>', "done") }}
+			{{ step(_("We prepare your quote"), quote_offer.answer | e, "now") }}
+			{{ step(_("You accept it, or you write to us"), _("By the link in the email"), "next") }}
+		</ol>
+		<a href="{{ url('/products') | e }}" class="button-secondary mt-6 w-full">{{ _("Continue shopping") }}</a>
+	</div>
+
+	{# The form #}
+	<div x-show="!sent">
+		{{ breadcrumbs([{"label": _("My request") if request_page.is_cart else _("Cart"), "url": url("/cart")}, {"label": _("Ask for a quote")}] if request_page.lines is none else [{"label": request_page.lines[0].product.title or request_page.lines[0].title, "url": commera.format.product_url(request_page.lines[0].product.handle)}, {"label": _("Ask for a quote")}], "text-[13px] leading-normal text-ink-gray-6 max-md:hidden") }}
+		<div class="grid gap-x-[72px] gap-y-4 md:mt-[18px] lg:grid-cols-[minmax(0,1fr)_400px] lg:items-start">
+			<header class="lg:col-start-1">
+				<h1 class="text-[25px] font-medium leading-tight tracking-[-.02em] md:text-[32px]">{{ _("Ask for a quote") }}</h1>
+				<p class="mt-1 text-[14.5px] leading-normal text-ink-gray-6 md:mt-1.5 md:text-[15px]">{{ _("No commitment.") }} {{ quote_offer.answer }}</p>
+			</header>
+
+			{# What is asked for: folded over the form on a phone, beside it on a computer. #}
+			<aside x-data="{ open: false }" class="max-lg:rounded-xl max-lg:border max-lg:border-outline-gray-2 lg:col-start-2 lg:row-span-2 lg:row-start-1 lg:rounded-2xl lg:bg-surface-gray-1 lg:p-6">
+				<h2 class="hidden pb-3 text-[17px] font-medium leading-normal lg:block">{{ _("Your request") }}</h2>
+				<button type="button" @click="open = !open" :aria-expanded="open" aria-controls="asked-lines" class="flex min-h-12 w-full items-center justify-between gap-3 px-3.5 py-3 text-start text-[14.5px] font-medium text-ink-gray-9 lg:hidden">
+					<span><span x-text="(count === 1 ? $el.dataset.one : $el.dataset.many).replace('{0}', count)" data-one="{{ _('{0} piece', context='Of a request for a quote') | e }}" data-many="{{ _('{0} pieces', context='Of a request for a quote') | e }}"></span><span x-show="total !== null">, <span class="tabular" x-html="total !== null && money(total)"></span></span></span>
+					<span :class="open && 'rotate-180'" class="shrink-0 transition-transform duration-200">{{ icon("down", "size-[17px]") }}</span>
+				</button>
+				<div id="asked-lines" :class="{ 'max-lg:hidden': !open }" class="max-lg:hidden max-lg:px-3.5 max-lg:pb-3.5">
+					<div x-show="status === 'loading'" class="flex justify-center py-6" aria-busy="true">{{ spinner("true", "size-5 text-ink-gray-6") }}</div>
+					<ul>
+						<template x-for="line in asked" :key="line.line_id ?? line.item_code">
+							<li class="flex items-center gap-3 border-t border-outline-gray-2 py-2.5">
+								<span class="media grid h-16 w-[52px] shrink-0 place-items-center overflow-hidden rounded-[10px] text-ink-gray-4"><img x-show="line.product?.image" :src="line.product?.image" alt="" class="size-full object-cover object-top"><span x-show="!line.product?.image">{{ icon("image", "size-5") }}</span></span>
+								<div class="min-w-0 flex-1 text-[14.5px] leading-normal">
+									<p class="font-medium text-ink-gray-9 [overflow-wrap:anywhere]"><bdi x-text="line.product?.title ?? line.title"></bdi></p>
+									{% if request_page.lines is none %}
+									<p class="text-[13px] text-ink-gray-6 [overflow-wrap:anywhere]"><bdi x-text="describe(line)"></bdi></p>
+									{% else %}
+									{# One product alone: its page may not have asked how many. #}
+									<div class="mt-1.5 flex h-9 w-[100px] items-center justify-between rounded-lg border border-outline-gray-3 bg-surface-base">
+										<button type="button" @click="change_quantity(line, -1)" :disabled="line.qty <= 1" class="grid h-9 w-[34px] place-items-center rounded-lg text-ink-gray-9 disabled:text-ink-gray-4" aria-label="{{ _('Less', context='Quantity') }}">{{ icon("minus", "size-3.5") }}</button>
+										<span class="tabular" x-text="line.qty"></span>
+										<button type="button" @click="change_quantity(line, 1)" class="grid h-9 w-[34px] place-items-center rounded-lg text-ink-gray-9" aria-label="{{ _('More', context='Quantity') }}">{{ icon("plus", "size-3.5") }}</button>
+									</div>
+									<p class="mt-1 text-[13px] text-ink-gray-6" x-show="line.product?.variant_title"><bdi x-text="line.product?.variant_title"></bdi></p>
+									{% endif %}
+								</div>
+								{% if request_page.is_cart %}
+								<span class="tabular shrink-0 whitespace-nowrap text-[14.5px]" x-html="has_price(line) ? $el.dataset.template.replace('{0}', money(line.rate)) : $el.dataset.asked" data-template="{{ _('from {0}', context='The price of a quote depends on the quantity') | e }}" data-asked="{{ _('On request') | e }}"></span>
+								{% else %}
+								<span class="tabular shrink-0 whitespace-nowrap text-[14.5px]" x-html="has_price(line) ? money(line.amount) : $el.dataset.asked" data-asked="{{ _('On request') | e }}"></span>
+								{% endif %}
+							</li>
+						</template>
+					</ul>
+					<div class="border-t border-outline-gray-2 pt-3">
+						<p x-cloak x-show="total !== null" class="flex justify-between gap-3 text-[15px]"><span class="text-ink-gray-6">{{ _("At the price shown") }}</span><span class="tabular whitespace-nowrap" x-html="total !== null && money(total)"></span></p>
+						<p class="mt-1.5 text-[13.5px] leading-normal text-ink-gray-6">{{ _("The quote will give the price for this quantity, and the delivery.") }}</p>
+					</div>
+				</div>
+			</aside>
+
+			<div x-cloak x-show="status === 'ready' && !asked.length" class="lg:col-start-1">
+				{% call empty_state(_("Your request is empty"), _("Add the products you want a price for."), "bag") %}<a href="{{ url('/products') | e }}" class="button-primary">{{ _("Start shopping") }}</a>{% endcall %}
+			</div>
+			<form x-ref="form" x-show="status !== 'ready' || asked.length" @submit.prevent="send()" class="grid gap-3.5 lg:col-start-1 lg:mt-1.5">
+				<div class="grid gap-3.5 sm:grid-cols-2">
+					{{ text_field("full_name", _("Your name"), required=True, autocomplete="name") }}
+					{{ text_field("company", _("Company"), autocomplete="organization") }}
+				</div>
+				<div class="grid gap-3.5 sm:grid-cols-2">
+					{{ text_field("email", _("Email"), required=True, type="email", autocomplete="email", readonly=signed_in) }}
+					<div class="min-w-0">
+						<label for="quote-phone" class="field-label flex items-baseline justify-between gap-3">{{ _("Phone") }}{{ optional() }}</label>
+						<div class="mt-2 flex h-12 rounded-lg border border-outline-gray-3 bg-surface-base focus-within:border-outline-gray-9 focus-within:shadow-[0_0_0_1px_var(--outline-gray-9)] hover:border-outline-gray-5">
+							{# The code is read, the list of the countries is the browser's: over it, transparent. #}
+							<span class="relative flex shrink-0 items-center gap-[7px] ps-3.5 text-md text-ink-gray-9">
+								<span class="tabular" x-text="page_countries.find((country) => country.code === phone_country)?.isd ?? '+'" x-data="{ page_countries: {{ request_page.phone_countries | tojson | forceescape }} }"></span>{{ icon("down", "size-3.5") }}
+								<select x-model="phone_country" aria-label="{{ _('Country code') }}" class="absolute inset-0 cursor-pointer opacity-0">
+									{% for country in request_page.phone_countries %}<option value="{{ country.code | e }}">{{ country.title | e }} ({{ country.isd | e }})</option>{% endfor %}
+								</select>
+							</span>
+							<input id="quote-phone" type="tel" name="phone" x-model="form.phone" autocomplete="tel-national" inputmode="tel" maxlength="30" class="tabular h-full min-w-0 flex-1 rounded-e-lg bg-transparent px-2.5 text-md text-ink-gray-9 outline-none">
+						</div>
+					</div>
+				</div>
+				{% if request_page.asks_po_no %}
+				{{ text_field("po_no", _("PO number"), autocomplete="off", hint=_("required when you order") if request_page.needs_po_no else none) }}
+				{% endif %}
+				<label class="block">
+					<span class="field-label flex items-baseline justify-between gap-3">{{ _("When do you need it?") }}{{ optional() }}</span>
+					<input type="date" name="needed_by" x-model="form.needed_by" min="{{ frappe.utils.nowdate() }}" class="field mt-2">
+				</label>
+				<label class="block">
+					<span class="field-label flex items-baseline justify-between gap-3">{{ _("Your message") }}{{ optional() }}</span>
+					<textarea name="note" x-model="form.note" maxlength="2000" rows="4" class="field mt-2 min-h-24 py-3"></textarea>
+				</label>
+				<div>
+					<p class="field-label flex items-baseline justify-between gap-3">{{ _("A file") }}{{ optional() }}</p>
+					<label x-show="!file" class="mt-2 flex min-h-12 cursor-pointer items-center gap-3 rounded-lg border border-dashed border-outline-gray-4 px-3.5 text-[14.5px] text-ink-gray-7 focus-within:border-outline-gray-9 hover:border-outline-gray-6">
+						{{ icon("file", "size-[19px] shrink-0") }}<span>{{ _("Choose a drawing, a logo or a list") }}</span>
+						<input type="file" accept="{{ request_page.accept }}" @change="pick_file($event)" class="sr-only">
+					</label>
+					<div x-cloak x-show="file" class="mt-2 flex items-center gap-3 rounded-lg border border-outline-gray-2 py-2.5 pe-2 ps-3.5">
+						{{ icon("file", "size-[19px] shrink-0") }}
+						<div class="min-w-0 flex-1 leading-normal"><p class="truncate text-[14.5px] font-medium" x-text="file?.name"></p><p class="text-[13px] text-ink-gray-6" x-text="file_size"></p></div>
+						<button type="button" @click="file = null" class="icon-button size-9" aria-label="{{ _('Remove the file') }}">{{ icon("close", "size-4") }}</button>
+					</div>
+					<p x-cloak x-show="file_error" x-text="file_error" role="alert" class="mt-1.5 text-[14px] text-ink-red-7"></p>
+				</div>
+				<div class="mt-2 max-md:sticky max-md:bottom-0 max-md:z-10 max-md:border-t max-md:border-outline-gray-2 max-md:bg-surface-base max-md:pb-[max(0.75rem,env(safe-area-inset-bottom))] max-md:pt-3">
+					<p x-cloak x-show="error" x-text="error" role="alert" class="mb-3 text-[14.5px] text-ink-red-7"></p>
+					<button type="submit" :disabled="!!busy || !asked.length" :aria-busy="!!busy" class="button-primary relative w-full aria-busy:text-transparent">{{ _("Send my request") }}{{ spinner("busy", "size-5 text-on-brand", overlay=true) }}</button>
+				</div>
+			</form>
+		</div>
+	</div>
+</section>
+{% endblock %}

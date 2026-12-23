@@ -378,11 +378,11 @@ def quote_follow_up(user: str) -> tuple[dict, list]:
 		wait(3 * DAY),
 		# The step itself looks again, when it is about to write: ordered, paid, expired, revised, access withdrawn.
 		action(
-			_("Send wholesale quote reminder"),
+			_("Send quote reminder"),
 			QUOTE_REMINDER,
 			{
 				"subject": _("Following up on your quote {0}").format(quote),
-				"heading": _("Your wholesale quote is still waiting"),
+				"heading": _("Your quote is still waiting"),
 				"message": _(
 					"We are checking in on your quote {0}. Reply anytime if you need changes or are ready to place your order."
 				).format(quote),

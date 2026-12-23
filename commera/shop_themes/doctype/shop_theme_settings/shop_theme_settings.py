@@ -32,8 +32,11 @@ DEFAULT_ROUTES = [
 		"template_path": "pages/cart/recover.html",
 		"requires_auth": 0,
 	},
+	# //// Neoffice — any buyer asks for a quote; the controller checks that the shop takes requests. The next pattern
+	# //// leaves this address out: a cart link would read it as an item code.
+	{"url_pattern": r"^cart/quote$", "template_path": "pages/cart/quote.html", "requires_auth": 0},
 	{
-		"url_pattern": r"^cart/(?!checkout$|recover$)(?P<codes>.+)$",
+		"url_pattern": r"^cart/(?!checkout$|recover$|quote$)(?P<codes>.+)$",
 		"template_path": "pages/cart/permalink.html",
 		"requires_auth": 0,
 	},
@@ -138,10 +141,11 @@ DEFAULT_ROUTES = [
 		"template_path": "pages/account/quotes/index.html",
 		"requires_auth": 1,
 	},
+	# //// Neoffice — requires_auth 0: a quote opens by the link of its e-mail; the controller checks its key.
 	{
 		"url_pattern": r"^account/quotes/detail$",
 		"template_path": "pages/account/quotes/detail.html",
-		"requires_auth": 1,
+		"requires_auth": 0,  # //// Neoffice — see above
 	},
 	{
 		"url_pattern": r"^account/login$",

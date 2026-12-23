@@ -251,23 +251,24 @@ class TestWhatAGroupIsOffered(WholesaleCase):
 
 
 class TestTheChoicesAndTheRequests(WholesaleCase):
-	def test_the_three_choices(self):
+	def test_the_choices_of_the_page(self):
 		page = wholesale.save_wholesale_settings(
-			{"quotes": True, "order_reference_required": True, "default_wholesale_list": self.wholesale_list}
+			{"order_reference_required": True, "default_wholesale_list": self.wholesale_list}
 		)
 		self.assertEqual(page["default_wholesale_list"], self.wholesale_list)
-		self.assertTrue(page["settings"]["quotes"] and page["settings"]["order_reference_required"])
-
-		page = wholesale.save_wholesale_settings(frappe.as_json({"quotes": False}))
-		self.assertFalse(page["settings"]["quotes"])
 		self.assertTrue(page["settings"]["order_reference_required"])
-		for values in ({"default_wholesale_list": "ZZ no such list"}, {"b2b_enabled": 0}):
+
+		page = wholesale.save_wholesale_settings(frappe.as_json({"order_reference_required": False}))
+		self.assertFalse(page["settings"]["order_reference_required"])
+		# Who may ask for a quote is chosen for every buyer at once, in the settings of the checkout.
+		self.assertNotIn("quotes", page["settings"])
+		for values in ({"quotes": True}, {"default_wholesale_list": "ZZ no such list"}, {"b2b_enabled": 0}):
 			self.assertRaises(frappe.ValidationError, wholesale.save_wholesale_settings, values)
 
 	def test_the_page_shows_what_is_saved_when_the_cache_kept_the_former_settings(self):
 		former = frappe.get_doc("Commera Settings")
-		former.update({"custom_account_request_emails": "former@example.com", "b2b_allow_quotes": 1})
-		self.set_commera(custom_account_request_emails=None, b2b_allow_quotes=0)
+		former.update({"custom_account_request_emails": "former@example.com", "b2b_require_po_number": 1})
+		self.set_commera(custom_account_request_emails=None, b2b_require_po_number=0)
 		read_cached = frappe.get_cached_doc
 
 		def read_former(*args, **kwargs):
@@ -278,7 +279,7 @@ class TestTheChoicesAndTheRequests(WholesaleCase):
 			patch.object(frappe, "get_cached_doc", side_effect=read_former),
 		):
 			settings = wholesale.get_wholesale()["settings"]
-		self.assertEqual((settings["request_recipients"], settings["quotes"]), ("", False))
+		self.assertEqual((settings["request_recipients"], settings["order_reference_required"]), ("", False))
 
 	def test_the_shop_chooses_who_is_told_of_a_request(self):
 		self.set_commera(custom_account_request_emails=None)
@@ -302,7 +303,7 @@ class TestTheChoicesAndTheRequests(WholesaleCase):
 				self.assertRaises(
 					frappe.ValidationError, wholesale.save_wholesale_settings, {"request_recipients": refused}
 				)
-			settings = wholesale.save_wholesale_settings({"quotes": True})["settings"]
+			settings = wholesale.save_wholesale_settings({"order_reference_required": True})["settings"]
 			self.assertEqual(settings["request_recipients"], "Pro@example.com, second@example.com")
 			settings = wholesale.save_wholesale_settings({"request_recipients": ""})["settings"]
 			self.assertEqual(settings["request_recipients"], "")
@@ -398,7 +399,7 @@ class TestTheChoicesAndTheRequests(WholesaleCase):
 				lambda: wholesale.save_wholesale_group(HOTELS, {"payment_days": 10}),
 				lambda: wholesale.add_wholesale_group(HOTELS),
 				lambda: wholesale.remove_wholesale_group(HOTELS),
-				lambda: wholesale.save_wholesale_settings({"quotes": 1}),
+				lambda: wholesale.save_wholesale_settings({"order_reference_required": 1}),
 				lambda: wholesale.save_wholesale_settings({"request_recipients": "x@example.com"}),
 			):
 				self.assertRaises(frappe.PermissionError, call)

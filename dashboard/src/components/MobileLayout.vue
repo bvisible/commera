@@ -3,7 +3,7 @@ import { computed, ref } from 'vue'
 import { RouterLink, useRoute } from 'vue-router'
 import { BottomSheet, Icon, MobileNav, MobileNavItem, MobileShell } from 'frappe-ui'
 import { useAccountMenu } from '../data/account'
-import { b2bEnabled, isAdmin } from '../data/boot'
+import { b2bQuotesEnabled, isAdmin } from '../data/boot' // //// Neoffice — upstream: b2bEnabled, see boot.js
 import { activeNavTarget, sections } from '../ia/nav'
 import { officeRow } from '../ia/officeRow' //// Neoffice
 import { __ } from '../data/translation'
@@ -30,7 +30,7 @@ const moreSections = computed(() => [
       id: section.id,
       label: section.label,
       items: section.items
-        .filter((item) => item.to !== '/quotes' || b2bEnabled.value)
+        .filter((item) => item.to !== '/quotes' || b2bQuotesEnabled.value) // //// Neoffice — upstream: b2bEnabled
         .flatMap((item) => item.children ?? [item])
         .filter((item) => !tabTargets.includes(item.to)),
     }))

@@ -5,7 +5,7 @@ import SettingsPanelHeader from './SettingsPanelHeader.vue'
 import SettingsLinkControl from './SettingsLinkControl.vue'
 import EmptyState from '../EmptyState.vue'
 import SettingsSkeleton from './SettingsSkeleton.vue'
-import { b2bEnabled, b2bQuotesEnabled } from '../../data/boot'
+import { b2bEnabled } from '../../data/boot' //// Neoffice — the quotes have their own rows (CheckoutSettings.vue)
 import { useSettingsTab } from '../../data/useSettingsTab'
 import { useAdminRead } from '../../data/api' //// Neoffice
 import { __ } from '../../data/translation'
@@ -47,12 +47,6 @@ async function toggleEnabled(value) {
   await saveField('b2b_enabled', value ? 1 : 0, __('Wholesale'))
   priceGap.reload() // //// Neoffice
   b2bEnabled.value = Boolean(values.value.b2b_enabled)
-  b2bQuotesEnabled.value = Boolean(values.value.b2b_enabled && values.value.b2b_allow_quotes)
-}
-
-async function toggleQuotes(value) {
-  await saveField('b2b_allow_quotes', value ? 1 : 0, __('Quote requests'))
-  b2bQuotesEnabled.value = Boolean(values.value.b2b_enabled && values.value.b2b_allow_quotes)
 }
 </script>
 
@@ -118,18 +112,7 @@ async function toggleQuotes(value) {
             </p>
           </div>
 
-          <SettingsRow
-            :title="__('Allow quote requests')"
-            :description="__('Approved buyers can request custom pricing from cart.')"
-          >
-            <Switch
-              size="sm"
-              :aria-label="__('Allow quote requests')"
-              :model-value="Boolean(values.b2b_allow_quotes)"
-              :disabled="isSaving('b2b_allow_quotes')"
-              @update:model-value="toggleQuotes"
-            />
-          </SettingsRow>
+          <!-- //// Neoffice — « Allow quote requests » left: who may ask is one choice for every buyer (CheckoutSettings). -->
 
           <SettingsRow
             :title="__('Require PO number')"

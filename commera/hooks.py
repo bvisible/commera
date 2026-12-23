@@ -68,6 +68,10 @@ website_route_rules = [
 	{"from_route": "/cart", "to_route": "/cart/cart.html"},
 	{"from_route": "/cart/checkout", "to_route": "/cart/checkout.html"},
 	{"from_route": "/cart/recover", "to_route": "/cart/recover"},
+	{
+		"from_route": "/cart/quote",
+		"to_route": "/cart/quote",
+	},  # //// Neoffice — asks for a quote, no cart link
 	{"from_route": "/cart/<path:codes>", "to_route": "/cart/permalink.html"},
 	# -> Account
 	{"from_route": "/account/dashboard", "to_route": "/account/dashboard.html"},
@@ -90,6 +94,7 @@ website_maintenance_open_routes = [
 	"account/orders/confirmation",
 	"account/orders/detail",
 	"account/orders/gift-card",  # //// Neoffice — the card to print, from its e-mail
+	"account/quotes/detail",  # //// Neoffice — a quote opened by the link of its e-mail
 	"track-order",
 	"twint-pay",
 ]
@@ -97,6 +102,9 @@ website_maintenance_open_routes = [
 # //// Neoffice — the shop's terms of sale as the site editor and the footer name them (builder's `site_sales_terms`):
 # //// the text the merchant keeps in Commera Settings and the page that shows it (www/terms-and-conditions).
 site_sales_terms = ["commera.commera_b2b.terms.get_site_sales_terms"]
+
+# //// Neoffice — ERPNext opens a customer's draft on its portal and its print: a quote not sent yet tells its prices to nobody
+has_website_permission = {"Quotation": "commera.b2b.quote_access.is_open_on_the_portal"}
 
 on_session_creation = "commera.commera_ecommerce.doctype.commera_cart.commera_cart.keep_guest_cart"
 on_login = "commera.roles.save_commera_default_app"
@@ -527,6 +535,7 @@ doc_events = {
 			"commera.taxes.business.validate_identity_fields",
 		],
 		"on_late_payment": "commera.commera_payment_gateways.late_payments.notify_store_owners",
+		"on_discard": "commera.b2b.quote_access.keep_untold",  # //// Neoffice — Frappe 16 only
 	},
 	"Sales Order": {
 		"on_refund_update": "commera.plugin_events.on_refund_update",
@@ -956,6 +965,10 @@ jinja = {
 		"commera.shop_chrome.builder_header_on",
 		# //// Neoffice — the shop's header drops its cart where the shop takes no order (guest_gates.py).
 		"commera.guest_gates.takes_no_order",
+		"commera.guest_gates.is_cart_closed",
+		"commera.guest_gates.has_request_cart",
+		# //// Neoffice — whether the reader may ask for a quote, and what the shop announces (quote_requests.py).
+		"commera.b2b.quote_requests.get_quote_offer",
 		"commera.guest_gates.is_quote_mode",
 		"commera.guest_gates.hides_prices",
 		"commera.guest_gates.shows_no_price",

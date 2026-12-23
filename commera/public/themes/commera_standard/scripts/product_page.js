@@ -102,6 +102,26 @@ function product_page(form, page) {
 			return this.stock?.short ?? this.size?.note ?? '';
 		},
 
+		// A size sold out for now: who wants several, or a date, asks the shop (components/macros/quote.html).
+		get can_ask_sold_out() {
+			return !!this.variant && this.takes_a_quote(this.variant);
+		},
+
+		get_quote_url(sold_out = false) {
+			const url = new URL(page.quote_url, location.href);
+			if (this.variant) {
+				url.searchParams.set('item', this.variant.id);
+				url.searchParams.set('qty', this.qty);
+			}
+			if (sold_out) url.searchParams.set('sold_out', '1');
+			return url.pathname + url.search;
+		},
+
+		ask_for_quote(event) {
+			this.missing_option = !this.variant;
+			if (this.missing_option) event.preventDefault();
+		},
+
 		// A visitor signs in first and comes back to a page that finishes the request.
 		sign_in_to_be_notified(item_code) {
 			const url = new URL(location.href);

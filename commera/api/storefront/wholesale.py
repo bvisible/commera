@@ -4,16 +4,16 @@ from frappe.rate_limiter import rate_limit
 from frappe.utils import cstr, now_datetime  # //// Neoffice
 
 from commera import shop  # //// Neoffice
+from commera.b2b.quote_access import may_act  # //// Neoffice
+from commera.b2b.quote_requests import submit_request  # //// Neoffice — see request_quote
 from commera.b2b.quotes import (
 	decline_quote as decline_quote_doc,
 )
 from commera.b2b.quotes import (
 	format_quote_detail,
-	is_buyer_for_quote,  # //// Neoffice
 	list_buyer_quotes,
 	load_buyer_quote,
 	start_buyer_quote_payment,
-	submit_quote_request,
 )
 
 # //// Neoffice — plain_line: what a buyer types is kept without markup
@@ -103,16 +103,22 @@ def request_quote(
 	shipping_address: str | None = None,
 	lines: list[dict] | str | None = None,
 ) -> dict:
+	# //// Neoffice — one way in for every request: the shop is told and the buyer gets their copy (quote_requests.py)
+	if frappe.session.user == "Guest":
+		raise frappe.PermissionError
 	parsed_lines = frappe.parse_json(lines) if isinstance(lines, str) else lines
-	return submit_quote_request(
+	created = submit_request(  # //// Neoffice — upstream: submit_quote_request
 		lines=parsed_lines,
 		po_no=po_no,
 		needed_by=needed_by,
-		buyer_note=buyer_note,
+		note=buyer_note,  # //// Neoffice — upstream: buyer_note
 		billing_address=billing_address,
 		shipping_address=shipping_address,
-		clear_cart=parsed_lines is None,
+		# //// Neoffice — upstream: clear_cart; submit_request reads it from `lines`
 	)
+	quotation, _customer = load_buyer_quote(created["name"])
+	return format_quote_detail(quotation, for_buyer=True)
+	# //// Neoffice — end
 
 
 @frappe.whitelist(methods=["GET", "POST"])
@@ -128,7 +134,8 @@ def get_buyer_quote(quote_name: str) -> dict:
 	return format_quote_detail(quotation, for_buyer=True)
 
 
-@frappe.whitelist(methods=["POST"])
+# //// Neoffice — allow_guest: the link of the quote's e-mail pays it (`key`), checked by load_buyer_quote
+@frappe.whitelist(allow_guest=True, methods=["POST"])
 @rate_limit(limit=60, seconds=3600, user_based=True)
 def start_quote_payment(
 	quote_name: str,
@@ -141,7 +148,8 @@ def start_quote_payment(
 	birth_date: str | None = None,  # //// Neoffice — asked by a method with a minimum age
 	accepted_method_terms: bool = False,  # //// Neoffice — the terms of the chosen method
 	installment_plan: str | None = None,  # //// Neoffice — an invoice paid in parts
-) -> dict:
+	key: str | None = None,  # //// Neoffice — the link of the quote's e-mail
+) -> dict:  # //// Neoffice — permission-check: ok the quote's own customer, or the key of its email
 	return start_buyer_quote_payment(
 		quote_name,
 		payment_mode,
@@ -153,14 +161,17 @@ def start_quote_payment(
 		birth_date=birth_date,  # //// Neoffice
 		accepted_method_terms=accepted_method_terms,  # //// Neoffice
 		installment_plan=installment_plan,  # //// Neoffice
+		key=key,  # //// Neoffice
 	)
 
 
-@frappe.whitelist(methods=["POST"])
+# //// Neoffice — allow_guest, `key`: declined by the link of its e-mail too
+@frappe.whitelist(allow_guest=True, methods=["POST"])
 @rate_limit(limit=30, seconds=3600, user_based=True)
-def decline_quote(quote_name: str, reason: str | None = None) -> dict:
-	quotation, _ = load_buyer_quote(quote_name, for_update=True)
+# //// Neoffice — permission-check: ok the quote's own customer, or the key of its email
+def decline_quote(quote_name: str, reason: str | None = None, key: str | None = None) -> dict:
+	quotation, _ = load_buyer_quote(quote_name, for_update=True, key=key)  # //// Neoffice — key
 	# //// Neoffice — a withdrawn buyer still reads their quote (load_buyer_quote); acting on it stays closed.
-	if not is_buyer_for_quote(quotation):
+	if not may_act(quotation):
 		raise frappe.PermissionError
 	return decline_quote_doc(quotation, reason=reason, by_buyer=True)

@@ -5,7 +5,7 @@ from frappe.query_builder.functions import IfNull  # //// Neoffice — see clear
 from frappe.utils import create_batch
 from frappe.utils.data import add_days, cint, cstr, flt, get_datetime, now_datetime
 
-from commera import shop  # //// Neoffice — several shops (shop.py)
+from commera import guest_gates, shop  # //// Neoffice — several shops (shop.py), a cart that is a request
 from commera.analytics import carts as cart_records  # //// Neoffice — each cart counted once
 from commera.cart_charges import get_charge_summary
 from commera.cart_stock import MAX_CART_LINES, validate_stock_available
@@ -41,6 +41,7 @@ from commera.plugin_events import fire_event, get_handlers
 from commera.shipping.cart_delivery import describe_cart_delivery  # //// Neoffice
 from commera.utils import get_available_stocks, get_free_delivery
 from commera.webshop_catalog import sources  # //// Neoffice — the store and the supplier stock
+from commera.webshop_catalog.storefront import get_on_request_item_codes  # //// Neoffice
 
 # Discount pricing slows down with every unit, so even an item that never runs out has a limit.
 MAX_LINE_QUANTITY = 100
@@ -83,6 +84,9 @@ class CommeraCart(Document):
 		shop.refuse_unsold([line.item_code for line in self.lines if line.item_code not in known])
 
 	def validate_stock(self):
+		# //// Neoffice — what is asked for may be more than there is: the merchant answers with a date.
+		if guest_gates.has_request_cart():
+			return
 		# Only what grew: a line stock fell under since it was added must not block every other cart edit.
 		previous = self.get_doc_before_save()
 		# //// Neoffice — counted per source: the store cannot sell what only the supplier holds.
@@ -279,6 +283,7 @@ class CommeraCart(Document):
 			for row in self.lines
 		]
 		add_card_worths(lines, items_by_row, quotation)  # //// Neoffice — what a gift card will hold
+		mark_on_request(lines)  # //// Neoffice
 		summary = get_charge_summary(quotation)
 		# //// Neoffice — read on the rows: the summary drops the VAT lines that take nothing
 		inclusive = any(cint(row.included_in_print_rate) for row in quotation.taxes)
@@ -484,6 +489,15 @@ def get_automatic_discounts(quotation) -> list[dict]:
 		for row in get_allocations(quotation)
 		if not row.get("code")
 	]
+
+
+def mark_on_request(lines: list[dict]) -> None:
+	"""//// Neoffice — in a cart that is a request, a line without a price reads « On request », not « not available »."""
+	waiting = {line["item_code"] for line in lines if not line["available"]}
+	if waiting and guest_gates.has_request_cart():
+		asked = get_on_request_item_codes(waiting)
+		for line in lines:
+			line["on_request"] = line["item_code"] in asked
 
 
 def get_priced_line(row, item, available: bool) -> dict:

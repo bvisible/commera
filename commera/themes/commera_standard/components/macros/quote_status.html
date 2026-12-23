@@ -1,7 +1,8 @@
 {% macro quote_status(status) -%}
+{#- //// Neoffice — the title says « Quote » already: the pill says that it is ready, in green. -#}
 {% set styles = {
 	"Requested": ("bg-surface-amber-2 text-ink-amber-7", _("Requested")),
-	"Quoted": ("bg-surface-blue-2 text-ink-blue-7", _("Quote ready")),
+	"Quoted": ("bg-surface-green-2 text-ink-green-7", _("Ready", context="A quote the shop has answered")),
 	"Accepted": ("bg-surface-green-2 text-ink-green-7", _("Accepted")),
 	"Declined": ("bg-surface-gray-2 text-ink-gray-7", _("Declined")),
 	"Superseded": ("bg-surface-gray-2 text-ink-gray-7", _("Replaced")),

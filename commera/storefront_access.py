@@ -26,6 +26,9 @@ SIGN_IN_PATHS = frozenset({"account/login", "account/signup", "storefront-login"
 SIGNED_PATHS = frozenset({"account/orders/gift-card"})
 # //// Neoffice — the pages that sell: the cart, its checkout, a cart link and the cart window's page.
 BUYING_SEGMENTS = frozenset({"cart", "storefront-cart"})
+# //// Neoffice — of those pages, the one that asks for a quote and those that end in a payment (asks_for_a_quote).
+QUOTE_PAGE = "cart/quote"
+PAYING_PAGES = frozenset({"cart/checkout", "cart/recover", "storefront-cart"})
 # //// Neoffice — the lists the old shop, installed beside this one, still draws from its www folder.
 OLD_SHOP_SEGMENTS = frozenset({"all-products", "brand", "occasions", "quick-order", "shop-by-category"})
 # The documents it draws at an address of their own, and the field that puts them online.
@@ -95,14 +98,15 @@ def is_storefront_hidden() -> bool:
 def guard_api_request():
 	"""auth_hooks: a closed shop, hidden prices and quote mode refuse a visitor on the API too (//// Neoffice — upstream
 	closes the pages only). Runs after the API key check: an integration signed in by key is not a visitor."""
-	kind = guest_gates.get_method_class(get_api_method())
+	method = get_api_method()
+	kind = guest_gates.get_method_class(method)
 	if kind in (None, guest_gates.OPEN):
 		return
 	if reason := get_closure():
 		guest_gates.refuse(reason)
-	if kind == guest_gates.BUYING:
-		# //// Neoffice — quote requests, or a catalogue only.
-		if guest_gates.takes_no_order():
+	if kind == guest_gates.BUYING and not guest_gates.confirms_a_quote(method):
+		# //// Neoffice — quote requests, or a catalogue only. A cart that is a request stays open.
+		if guest_gates.takes_no_order() and not guest_gates.fills_a_request(method):
 			guest_gates.refuse(guest_gates.get_buying_mode())
 		if guest_gates.hides_prices():
 			guest_gates.refuse("prices")
@@ -365,9 +369,24 @@ def get_buying_closure() -> str | None:
 	return None
 
 
-def is_buying_path(path: str) -> bool:
+def get_buying_page(path: str) -> str:
+	"""//// Neoffice — the address without its language: "cart/checkout"."""
 	_language, rest = strip_language_prefix("/" + path.strip("/"), include_unpublished=True)
-	return (rest or path).strip("/").split("/", 1)[0] in BUYING_SEGMENTS
+	return (rest or path).strip("/")
+
+
+def is_buying_path(path: str) -> bool:
+	return get_buying_page(path).split("/", 1)[0] in BUYING_SEGMENTS
+
+
+def asks_for_a_quote(path: str) -> bool:
+	"""//// Neoffice — where nothing is sold, the page that asks for a quote stays, and the cart that is the request."""
+	from commera.b2b.quote_requests import may_request
+
+	page = get_buying_page(path)
+	if page == QUOTE_PAGE:
+		return may_request()
+	return page not in PAYING_PAGES and guest_gates.has_request_cart()
 
 
 # //// Neoffice — the pages of the shop typed with capitals (/PRODUCTS, /Products/x) were answered by the old shop's
@@ -410,8 +429,10 @@ class ClosedBuyingPage:
 
 	def can_render(self):
 		# //// Neoffice — every reading of the address: "/cart%20" drew the cart of a shop that takes no order.
-		pages = get_asked_pages(self.path)
-		return any(is_buying_path(page.lower()) for page in pages) and get_buying_closure() is not None
+		pages = {page.lower() for page in get_asked_pages(self.path) if is_buying_path(page.lower())}
+		if not pages or get_buying_closure() is None:
+			return False
+		return not all(asks_for_a_quote(page) for page in pages)
 
 	def render(self):
 		return render_closed_page(self.path, get_buying_closure())

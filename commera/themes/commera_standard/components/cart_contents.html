@@ -4,6 +4,8 @@
 {# //// Neoffice — `in_drawer`: set by the cart's window, whose totals follow the lines. #}
 {% from "components/macros/cart_delivery.html" import free_delivery_progress, delivery_row %}
 {% set edge = "px-4 sm:px-6" if in_drawer else "px-5" %}
+{# //// Neoffice — in a shop that sells on quotes these lines are a request: « from », « On request », and no total. #}
+{% set as_request = get_quote_offer().is_cart %}
 
 {# Loading, unreadable and empty used to look the same: a cart that is not read yet showed as empty. #}
 <div x-show="$store.cart.status === 'loading'" class="flex flex-1 items-center justify-center px-5" aria-busy="true">
@@ -12,12 +14,13 @@
 {% call empty_state(_("We could not load your cart"), _("Check your connection and try again."), "bag", show="$store.cart.status === 'failed'", role="alert") %}
 <button type="button" @click="$store.cart.load()" class="button-secondary">{{ _("Try again") }}</button>
 {% endcall %}
-{% call empty_state(_("Your cart is empty"), _("Browse the shop and add what you like. It will wait for you here."), "bag", show="$store.cart.status === 'ready' && !$store.cart.count") %}
+{# //// Neoffice — in a shop on quotes the cart is the request (`as_request`). #}
+{% call empty_state(_("Your request is empty") if as_request else _("Your cart is empty"), _("Browse the shop and add what you like. It will wait for you here."), "bag", show="$store.cart.status === 'ready' && !$store.cart.count") %}
 <a href="{{ url('/products') | e }}" class="button-primary">{{ _("Start shopping") }}</a>
 {% endcall %}
 
 {# //// Neoffice — how far a free delivery is, unless the merchant keeps it quiet. #}
-{% if shows_free_delivery() %}{{ free_delivery_progress(edge ~ (" pt-1.5" if in_drawer else "")) }}{% endif %}
+{% if shows_free_delivery() and not as_request %}{{ free_delivery_progress(edge ~ (" pt-1.5" if in_drawer else "")) }}{% endif %}
 
 <ul x-show="$store.cart.count" class="flex-1 tracking-normal divide-y divide-surface-gray-3 overflow-y-auto {{ edge }}">
 	<template x-for="line in $store.cart.cart?.lines ?? []" :key="line.line_id">
@@ -33,7 +36,13 @@
 				{# //// Neoffice — name and price on one line, in the sizes of the board. #}
 				<div class="flex justify-between gap-3">
 					<a :href="line.product && $store.cart.product_url(line.product)" class="min-w-0 text-[15px] font-medium leading-normal text-ink-gray-9 [overflow-wrap:anywhere] decoration-1 underline-offset-4 hover:underline"><bdi x-text="line.product?.title ?? line.title"></bdi></a>
+					{# //// Neoffice — a request gives the price it starts from, or says that it is asked for. #}
+					{% if as_request %}
+					<p class="tabular shrink-0 whitespace-nowrap text-[15px] leading-normal" x-show="!line.on_request && line.available !== false" x-html="$el.dataset.template.replace('{0}', $store.cart.money(line.rate))" data-template="{{ _('from {0}', context='The price of a quote depends on the quantity') | e }}"></p>
+					<p class="shrink-0 whitespace-nowrap text-[15px] leading-normal" x-show="line.on_request">{{ _("On request") }}</p>
+					{% else %}
 					<p class="tabular shrink-0 whitespace-nowrap text-[15px] leading-normal" x-show="line.available !== false" x-html="$store.cart.money(line.amount)"></p>
+					{% endif %}{# //// Neoffice — closes the request #}
 				</div>
 				{# //// Neoffice — the size and the unit price of the line, in the sizes of the board. #}
 				<p class="text-[13px] leading-normal text-ink-gray-6 [overflow-wrap:anywhere]" x-show="line.product?.variant_title"><bdi x-text="line.product?.variant_title"></bdi></p>
@@ -41,10 +50,10 @@
 				<template x-for="note in line.gift_card?.notes ?? []" :key="note"><p class="text-[13px] leading-normal text-ink-gray-6 [overflow-wrap:anywhere]" x-text="note"></p></template>
 				{# //// Neoffice — the stock the line comes from, and its delay. #}
 				<p class="text-[13px] leading-normal text-ink-gray-6 [overflow-wrap:anywhere]" x-show="line.source_note"><bdi x-text="line.source_note"></bdi></p>
-				<p class="mt-1 text-base text-ink-red-7" x-show="line.available === false">{{ unavailable_label() }}</p>
-				{% if not in_drawer %}<p class="tabular text-[13px] leading-normal text-ink-gray-6" x-show="line.qty > 1 && line.available !== false"><span x-html="$store.cart.money(line.rate)"></span> {{ _("each") | e }}</p>{% endif %}
+				<p class="mt-1 text-base text-ink-red-7" x-show="!$store.cart.can_order(line)">{# //// Neoffice — a price asked for is not a product gone #}{{ unavailable_label() }}</p>
+				{% if not in_drawer and not as_request %}<p class="tabular text-[13px] leading-normal text-ink-gray-6" x-show="line.qty > 1 && line.available !== false"><span x-html="$store.cart.money(line.rate)"></span> {{ _("each") | e }}</p>{% endif %}
 				<div class="mt-auto flex items-center justify-between pt-2">
-					<div x-show="line.available !== false" class="flex items-center">
+					<div x-show="$store.cart.can_order(line)" class="flex items-center">{# //// Neoffice — see above #}
 					{# //// Neoffice — the quantity is 36 px high, as on the board. #}
 					<div class="flex h-9 w-[100px] items-center justify-between rounded-lg border border-outline-gray-3">
 						{# //// Neoffice — both words say what they count: bare, a screen reader said the sense of another app. #}
@@ -62,7 +71,7 @@
 		</li>
 	</template>
 	{# //// Neoffice — the totals of the cart's window; the cart page has its own summary. #}
-	{% if in_drawer %}
+	{% if in_drawer and not as_request %}
 	<li class="flex flex-col gap-[9px] border-b-0! pb-4 pt-[18px] text-[15px] leading-normal">
 		<div class="flex justify-between gap-3"><span class="text-ink-gray-6">{{ _("Subtotal") }}</span><span class="tabular shrink-0 whitespace-nowrap" x-html="$store.cart.money($store.cart.cart?.total)"></span></div>
 		{{ delivery_row() }}
@@ -70,7 +79,7 @@
 	</li>
 	{% endif %}
 	{# //// Neoffice — what is often bought with the cart, as the old shop's cart window proposed. #}
-	{% include "components/neo_cart_suggestions.html" %}
+	{% if not as_request %}{% include "components/neo_cart_suggestions.html" %}{% endif %}
 	{# //// Neoffice — the cart's window ends on its totals: the way back to the products is on the cart page. #}
 	{% if not in_drawer %}
 	<li class="py-5">

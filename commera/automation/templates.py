@@ -226,7 +226,8 @@ def build_b2b_quote_followup(user: str) -> dict:
 				"params": frappe.as_json(
 					{
 						"subject": "Following up on your quote {{ doc.name }}",
-						"heading": "Your wholesale quote is still waiting",
+						# //// Neoffice — upstream: "Your wholesale quote"; any buyer may ask for one here
+						"heading": "Your quote is still waiting",
 						"message": "Hi {{ doc.customer_name }},\n\n"
 						"Just checking in on quote {{ doc.name }}. Reply anytime if you need changes or "
 						"are ready to place your order.",
@@ -300,8 +301,9 @@ TEMPLATE_CATALOG: tuple[dict, ...] = (
 	},
 	{
 		"id": "b2b_quote_followup",
-		"title": "B2B quote follow-up",
-		"description": "Wait 3 days after you send a wholesale quote, then remind the buyer if they can still pay it.",
+		# //// Neoffice — upstream: "a wholesale quote"
+		"title": "Quote follow-up",
+		"description": "Wait 3 days after you send a quote, then remind the buyer if they can still pay it.",
 		"category": "Wholesale",
 		"icon": "lucide-file-text",
 		"document_type": "Quotation",

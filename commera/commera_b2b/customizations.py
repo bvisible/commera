@@ -3,6 +3,18 @@
 import frappe
 from frappe.custom.doctype.custom_field.custom_field import create_custom_field
 
+from commera.b2b import quote_destination
+from commera.b2b.quote_access import KEY_FIELD, NEVER_SENT_FIELD
+from commera.b2b.quote_party import COMPANY_FIELD, CRM_LEAD_FIELD, LEAD_FIELD, SOURCE_FIELD
+from commera.b2b.quote_settings import (
+	ANSWER_FIELD,
+	ANSWERS,
+	DEFAULT_VALIDITY_DAYS,
+	ONE_DAY,
+	REQUESTERS,
+	REQUESTS_FIELD,
+	VALIDITY_FIELD,
+)
 from commera.b2b.visitor_request import ADDRESSES_FIELD
 from commera.commera_b2b.method_rules import (
 	ACCOUNT_SETTINGS,
@@ -148,6 +160,31 @@ CUSTOM_FIELDS = {
 			"description": "The email addresses told of each request, separated by commas. Leave it empty to use the address of the contact form.",
 			"insert_after": "b2b_default_price_list",
 		},
+		# Who may ask for a quote, the answer announced, how long a quote holds (b2b/quote_settings.py).
+		{
+			"fieldname": REQUESTS_FIELD,
+			"fieldtype": "Select",
+			"options": "\n".join(REQUESTERS),
+			"label": "Quotes Can Be Asked By",
+			"description": "Quote requests from the cart, from a product whose price is on request and from one that is sold out.",
+			"default": REQUESTERS[0],
+			"insert_after": "allow_guest_checkout",
+		},
+		{
+			"fieldname": ANSWER_FIELD,
+			"fieldtype": "Select",
+			"options": "\n".join(ANSWERS),
+			"label": "Announced Answer to a Quote Request",
+			"default": ONE_DAY,
+			"insert_after": REQUESTS_FIELD,
+		},
+		{
+			"fieldname": VALIDITY_FIELD,
+			"fieldtype": "Int",
+			"label": "A Quote Is Valid For (Days)",
+			"default": str(DEFAULT_VALIDITY_DAYS),
+			"insert_after": ANSWER_FIELD,
+		},
 	],
 	"Customer Group": [
 		{
@@ -214,11 +251,82 @@ CUSTOM_FIELDS = {
 			"hidden": 1,
 			"no_copy": 1,
 			"insert_after": "tc_name",
-		}
+		},
+		# A quote asked in the shop (b2b/quote_party.py, b2b/quote_access.py): who asked, and the key of its link.
+		{
+			"fieldname": KEY_FIELD,
+			"fieldtype": "Data",
+			"label": "Quote Access Key",
+			"hidden": 1,
+			"no_copy": 1,
+			"read_only": 1,
+			"print_hide": 1,
+			"report_hide": 1,
+			"insert_after": CHOICE_FIELD,
+		},
+		*(
+			{
+				"fieldname": fieldname,
+				"fieldtype": "Data",
+				"label": label,
+				"hidden": 1,
+				"read_only": 1,
+				"print_hide": 1,
+				"insert_after": previous,
+			}
+			for fieldname, label, previous in (
+				(COMPANY_FIELD, "Company of the Request", KEY_FIELD),
+				(SOURCE_FIELD, "Source of the Request", COMPANY_FIELD),
+				(LEAD_FIELD, "Lead of the Request", SOURCE_FIELD),
+				(CRM_LEAD_FIELD, "CRM Lead of the Request", LEAD_FIELD),
+			)
+		),
+		# The address the buyer gave and the quote was not made for (b2b/quote_destination.py).
+		*(
+			{
+				"fieldname": fieldname,
+				"fieldtype": "Data",
+				"label": label,
+				"hidden": 1,
+				"no_copy": 1,
+				"read_only": 1,
+				"print_hide": 1,
+				"report_hide": 1,
+				"insert_after": previous,
+			}
+			for fieldname, label, previous in (
+				(quote_destination.SHIPPING_FIELD, "Delivery Address Asked For", CRM_LEAD_FIELD),
+				(
+					quote_destination.BILLING_FIELD,
+					"Billing Address Asked For",
+					quote_destination.SHIPPING_FIELD,
+				),
+			)
+		),
+		{
+			"fieldname": NEVER_SENT_FIELD,
+			"fieldtype": "Check",
+			"label": "Discarded Before It Was Sent",
+			"hidden": 1,
+			"no_copy": 1,
+			"read_only": 1,
+			"print_hide": 1,
+			"report_hide": 1,
+			"insert_after": quote_destination.BILLING_FIELD,
+		},
 	],
 }
 
-PROPERTY_SETTERS = []
+# Upstream's switch of the wholesale quotes, read no more (b2b/settings.py): a form would show a choice without effect.
+PROPERTY_SETTERS = [
+	{
+		"doctype": "Commera Settings",
+		"fieldname": "b2b_allow_quotes",
+		"property": "hidden",
+		"value": "1",
+		"property_type": "Check",
+	}
+]
 
 
 def ensure_birthday_field():

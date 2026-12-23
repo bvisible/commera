@@ -107,7 +107,7 @@ class TestB2BQuotes(IntegrationTestCase):
 		self.publish_variant(self.second_item)
 		self.set_settings(
 			b2b_enabled=1,
-			b2b_allow_quotes=1,
+			custom_quote_requests="Wholesale Customers",  # //// Neoffice — upstream: b2b_allow_quotes=1
 			b2b_default_price_list=self.wholesale_list,
 			b2b_require_po_number=0,
 			cod_enabled=1,
@@ -320,7 +320,8 @@ class TestB2BQuotes(IntegrationTestCase):
 		self.assertIn('x-ref="addressForm"', html)
 		self.assertIn('x-model="form.address_line1"', html)
 		self.assertIn('x-model="form.country"', html)
-		self.assertIn(':disabled="address_pending"', html)
+		# //// Neoffice — upstream: ':disabled="address_pending"'; our page waits for it once the payment is open
+		self.assertIn("(opened && !asks_address && address_pending)", html)
 
 	def test_a_new_address_keeps_the_negotiated_shipping_charge(self):
 		from commera.sdk import account
@@ -776,11 +777,11 @@ class TestB2BQuotes(IntegrationTestCase):
 		self.addCleanup(setattr, frappe.local, "lang", frappe.local.lang)
 		frappe.local.lang = "en"
 
-		page = render_starter_page("cart/cart")
-
-		field = page.split('id="cart-quote-request"', 1)[1].split("Needed by", 1)[0]
+		# //// Neoffice — upstream: a form inside the cart's page ('id="cart-quote-request"'); the request has its own page
+		page = render_starter_page("cart/quote")
+		field = page.split("PO number", 1)[1].split('name="po_no"', 1)[0]
 		self.assertIn("required when you order", field)
-		self.assertNotIn("(optional)", field)
+		self.assertNotIn("Optional", field)  # //// Neoffice
 
 	def test_a_visitor_finds_the_wholesale_application_from_the_login(self):
 		self.addCleanup(setattr, frappe.local, "lang", frappe.local.lang)
@@ -811,7 +812,8 @@ class TestQuoteDirectParity(test_market_taxes.MarketTaxTestCase):
 		self.make_item_price(self.item_code, wholesale, 200)
 		self.set_single("Commera Settings", "b2b_default_price_list", wholesale)
 		self.set_single("Commera Settings", "b2b_enabled", 1)
-		self.set_single("Commera Settings", "b2b_allow_quotes", 1)
+		# //// Neoffice — upstream: b2b_allow_quotes, 1
+		self.set_single("Commera Settings", "custom_quote_requests", "Wholesale Customers")
 		self.set_single("Commera Settings", "cod_enabled", 1)
 		self.set_single("Commera Settings", "cod_charge", 0)
 

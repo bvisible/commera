@@ -13,6 +13,7 @@ from commera.automation.reference_flows import (
 	get_abandoned_checkout_flow_config,
 	update_abandoned_checkout_flow_config,
 )
+from commera.b2b.quote_emails import get_sample_args  # //// Neoffice
 from commera.commera_loyalty import emails as gift_card_emails  # //// Neoffice — the gift card's e-mails
 from commera.commera_loyalty.sales import get_card_item  # //// Neoffice — see get_customer_emails
 from commera.core import OTP_EXPIRY_SECONDS
@@ -278,18 +279,9 @@ def get_question_answered_args() -> dict:
 	}
 
 
-def get_quote_ready_args() -> dict:
-	brand = get_brand_context()
-	return {
-		"brand": brand,
-		"store_name": brand["name"],
-		"quote_id": "Q-00001",
-		"customer_name": _("Sample Buyer"),
-		"grand_total": "1,250.00",
-		"valid_till": "2026-12-31",
-		"merchant_note": _("Volume pricing applied."),
-		"quote_url": get_url("/account/quotes"),
-	}
+# //// Neoffice — upstream's sample has none of what the template reads (`quote`, `order`): its preview failed.
+def get_quote_args() -> dict:
+	return get_sample_args(get_brand_context())
 
 
 def get_abandoned_checkout_args() -> dict:
@@ -368,7 +360,8 @@ SAMPLE_EMAIL_ARGS = {
 	"gift_card": gift_card_emails.get_sample_card_args,  # //// Neoffice — the gift card (commera_loyalty)
 	"gift_card_balance": gift_card_emails.get_sample_balance_args,  # //// Neoffice
 	"back_in_stock": get_back_in_stock_args,
-	"quote_ready": get_quote_ready_args,
+	"quote_ready": get_quote_args,  # //// Neoffice
+	"quote_requested": get_quote_args,  # //// Neoffice
 	"question_answered": get_question_answered_args,  # //// Neoffice — the answer to a question
 	"abandoned_checkout": get_abandoned_checkout_args,
 }

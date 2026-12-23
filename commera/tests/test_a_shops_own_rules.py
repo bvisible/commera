@@ -22,6 +22,7 @@ from commera.tests.guest_gate_support import (
 	STAFF,
 	VISITOR,
 	get_page_of_the_shop,
+	offer_quotes_to_visitors,
 	prints_a_price,
 	set_gate,
 )
@@ -240,7 +241,9 @@ class TestHowOneBuysInAShop(ShopRulesCase):
 	def test_a_shop_on_quotes_takes_the_request_and_no_payment(self):
 		self.assertEqual(self.save(buying="quote")["buying"], "quote")
 
-		self.assertIn("Request a quote", self.with_a_contact(f"/products/{self.route}"))
+		offer_quotes_to_visitors(self)
+		self.assertIn("Add to my request", self.get_page(VISITOR, f"/products/{self.route}")[1])
+		self.assertEqual(self.get_page(VISITOR, "/cart")[0], 200)
 		self.assertEqual(self.get_page(CUSTOMER, "/cart/checkout")[0], 404)
 		self.assertRaises(
 			frappe.PermissionError, self.call, CUSTOMER, "commera.api.storefront.checkout.start_payment"

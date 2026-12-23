@@ -116,8 +116,8 @@ def catalogue() -> dict:
 			outputs={"status": _("Status"), "recipient": _("Recipient"), "subject": _("Subject")},
 		),
 		QUOTE_REMINDER: step(
-			_("Send wholesale quote reminder"),
-			_("Email the buyer a link to their wholesale quote, only while they can still pay it."),
+			_("Send quote reminder"),
+			_("Email the buyer a link to their quote, only while they can still pay it."),
 			required=["subject"],
 			optional=["heading", "message", "button_label"],
 			types={

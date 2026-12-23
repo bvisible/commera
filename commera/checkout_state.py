@@ -524,7 +524,9 @@ def get_payable_total(quotation, payment_mode: str) -> float:
 
 
 def copy_purchase_order(sales_order, quotation):
-	if quotation.get("commera_is_wholesale") and quotation.get("commera_b2b_po_no"):
+	# //// Neoffice — a quote may be anybody's now: the number its buyer gave is on the order too
+	asked = quotation.get("commera_is_wholesale") or quotation.get("commera_is_b2b_quote")
+	if asked and quotation.get("commera_b2b_po_no"):
 		sales_order.po_no = quotation.commera_b2b_po_no
 		sales_order.po_date = getdate()
 

@@ -52,6 +52,12 @@
 			"default": true
 		},
 		{
+			"id": "offer_quote_sold_out",
+			"type": "checkbox",
+			"label": "Offer a quote when a product is sold out",
+			"default": true
+		},
+		{
 			"id": "price_request_note",
 			"type": "text",
 			"label": "Line under a price on request",

@@ -1,0 +1,44 @@
+{# //// Neoffice — added file (no upstream equivalent) #}
+{# The ways to a quote: from the cart, from a product whose price is asked for, from one that is sold out. `quote` is get_quote_offer() (b2b/quote_requests.py). #}
+{% from "components/macros/icons.html" import icon, spinner %}
+
+{# Under « Continue to checkout », or alone where the cart is the request itself. #}
+{% macro cart_quote_link(quote, class="") %}
+{% if quote.offered %}
+<div class="{{ class }}">
+	<a href="{{ url('/cart/quote') | e }}" class="{{ 'button-primary' if quote.is_cart else 'button-secondary' }} w-full">{{ _("Ask for a quote") }}</a>
+	<p class="mt-[11px] text-center text-[13px] leading-normal text-ink-gray-6">{{ _("No commitment. Nothing to pay now.") if quote.is_cart else _("A large quantity, a date, a special request?") }}</p>
+</div>
+{% endif %}
+{% endmacro %}
+
+{# The panel of the product's page (product_questions.html) where a visitor may ask, else the shop's e-mail or phone. #}
+{% macro question_link(contact, title, class="", in_panel=False) %}
+{% set link = ("mailto:" ~ contact.email ~ "?subject=" ~ (title | urlencode)) if contact and contact.email else ("tel:" ~ contact.phone) if contact and contact.phone else contact.page if contact else none %}
+{% if in_panel %}<p class="text-center text-[14px] leading-normal {{ class }}"><button type="button" @click="$dispatch('open-question', { variant })" aria-haspopup="dialog" class="link">{{ _("Ask a question", context="About a product or a quote") }}</button></p>
+{% elif link %}<p class="text-center text-[14px] leading-normal {{ class }}"><a href="{{ link | e }}" class="link">{{ _("Ask a question", context="About a product or a quote") }}</a></p>{% endif %}
+{% endmacro %}
+
+{# The button of a product nobody pays on its page: into the request, else to the page that asks for this product alone. #}
+{% macro ask_button(product, quote, variant, name="") %}
+{% if quote.is_cart %}
+<button type="button"{% if name %} x-ref="{{ name }}"{% endif %} @click="add_to_cart()" :aria-busy="busy === 'add_to_cart'" class="button-primary relative min-w-0 flex-1 tracking-normal aria-busy:text-transparent">
+	<span class="grid [&>span]:col-start-1 [&>span]:row-start-1">
+		<span x-show="!added">{{ _("Add to my request") }}</span>
+		<span x-cloak x-show="added" x-transition.opacity.duration.150ms class="inline-flex items-center justify-center gap-1.5">{{ icon("check", "size-4") }}{{ _("Added") }}</span>
+	</span>
+	{{ spinner("busy === 'add_to_cart'", "size-5 text-on-brand", overlay=true) }}
+</button>
+{% else %}
+<a href="{{ url('/cart/quote') | e }}{% if variant %}?item={{ variant.id | urlencode }}{% endif %}" :href="get_quote_url()" @click="ask_for_quote($event)" class="button-primary min-w-0 flex-1 tracking-normal text-center">{{ _("Ask for a quote") }}</a>
+{% endif %}
+{% endmacro %}
+
+{# Beside « Tell me when it is back »: a buyer who needs several of them, or a date, does not wait. #}
+{% macro ask_sold_out(variant, class="") %}
+{% set shown = variant and not variant.available and (variant.price is not none or variant.price_on_request) %}
+<div x-show="can_ask_sold_out"{% if not shown %} style="display: none"{% endif %} class="{{ class }}">
+	<a href="{{ url('/cart/quote') | e }}{% if variant %}?item={{ variant.id | urlencode }}&amp;sold_out=1{% endif %}" :href="get_quote_url(true)" @click="ask_for_quote($event)" class="button-secondary w-full tracking-normal">{{ _("Ask for a quote") }}</a>
+	<p class="mt-3 text-center text-[13px] leading-normal text-ink-gray-6">{{ _("For a quantity or a precise date.") }}</p>
+</div>
+{% endmacro %}

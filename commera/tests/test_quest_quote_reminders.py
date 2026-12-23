@@ -161,7 +161,7 @@ class TestWhoIsReminded(QuoteReminderCase):
 
 	def test_no_quote_is_reminded_once_quotes_are_off(self):
 		quote, _buyer = self.sent_quote()
-		self.set_settings(b2b_allow_quotes=0)
+		self.set_settings(custom_quote_requests="Nobody")
 
 		self.assertIn("turned off", self.reason(quote.name))
 
@@ -192,7 +192,7 @@ class TestWhoIsReminded(QuoteReminderCase):
 		quote, buyer = self.sent_quote()
 		ordinary = self.ordinary_quotation(quote.party_name, buyer)
 
-		self.assertIn("not a wholesale quote", self.reason(ordinary))
+		self.assertIn("not a quote of the shop", self.reason(ordinary))
 
 
 @unittest.skipUnless(

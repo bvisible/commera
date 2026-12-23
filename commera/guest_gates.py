@@ -4,7 +4,7 @@ every shop in Commera Settings, for one on its Website Profile (shop.py). The st
 
 import frappe
 from frappe import _
-from frappe.utils import cint, format_datetime, get_datetime, now_datetime
+from frappe.utils import cint, cstr, format_datetime, get_datetime, now_datetime
 
 from commera import shop
 from commera.roles import COMMERA_ADMIN, COMMERA_USER
@@ -69,6 +69,13 @@ API_CLASSES = {
 		"api.shipping.get_order_tracking",
 		"api.order_link.send_order_link",
 		"api.utils.get_order_detail",
+		# A quote its buyer opens, accepts, pays or declines by the link of its email (b2b/quote_access.py).
+		"api.storefront.quotes.accept_quote",
+		"api.storefront.quotes.download_quote",
+		"api.storefront.quotes.get_quote",
+		"api.storefront.quotes.set_quote_address",
+		"api.storefront.wholesale.decline_quote",
+		"api.storefront.wholesale.start_quote_payment",
 		# What a payment provider or a carrier calls: a shop in maintenance still receives its payments.
 		"commera_payment_gateways.api.handle_webhook",
 		"commera_payment_gateways.api.return_from_gateway",
@@ -86,6 +93,7 @@ API_CLASSES = {
 		"api.storefront.products.get_product",
 		"api.storefront.products.get_products",
 		"api.storefront.products.get_wishlist_prices",
+		"api.storefront.quotes.request_quote",  # who may ask: b2b/quote_requests.may_request
 		"api.storefront.neo_cart_suggestions.get_cart_suggestions",
 		# What a card asks once the page is drawn: the sizes of a product, and the products this device has seen.
 		"api.storefront.neo_product_cards.draw_seen",
@@ -143,6 +151,24 @@ API_CLASSES = {
 	),
 }
 METHOD_CLASS = {f"commera.{method}": kind for kind, methods in API_CLASSES.items() for method in methods}
+# Of the buying ones, those that fill a cart: a shop that sells on quotes keeps them, its cart becomes the request.
+REQUEST_CART_METHODS = frozenset(
+	f"commera.{method}"
+	for method in (
+		"api.cart.get_detail_for_cart_items",
+		"api.cart.update_variant",
+		"api.cart.validate_cart_stock",
+		"api.server_cart.get_priced_server_cart",
+		"api.server_cart.get_server_cart",
+		"api.server_cart.sync_server_cart",
+		"api.storefront.cart.add_lines",
+		"api.storefront.cart.get_cart",
+		"api.storefront.cart.remove_lines",
+		"api.storefront.cart.set_lines",
+		"api.storefront.cart.update_lines",
+	)
+)
+CONFIRM_PAYMENT = "commera.api.payments.confirm_payment"
 
 # //// Neoffice — the methods of the old shop's pages that read a price or fill a cart. A site that still holds the old
 # //// app has them open to a visitor whatever the settings say: they are refused as the buying methods are.
@@ -274,9 +300,23 @@ def is_quote_mode() -> bool:
 	return get_buying_mode() == shop.QUOTE
 
 
+def has_request_cart() -> bool:
+	"""A shop that sells on quotes keeps its cart: what is in it is asked for, not paid (b2b/quote_requests.py)."""
+	if not is_quote_mode() or hides_prices():
+		return False
+	from commera.b2b.quote_requests import may_request
+
+	return may_request()
+
+
 def takes_no_order() -> bool:
 	"""No cart and no payment here, for anyone: the shop takes requests, or only shows its products."""
 	return get_buying_mode() != shop.ONLINE
+
+
+def is_cart_closed() -> bool:
+	"""The page draws no cart for this reader, and its script asks for none: the cart methods would refuse them."""
+	return (takes_no_order() and not has_request_cart()) or hides_prices() or shop.refuses_visitor_orders()
 
 
 def requires_sign_in() -> bool:
@@ -390,6 +430,23 @@ def get_method_class(method: str) -> str | None:
 	if method in OLD_SHOP_BUYING:
 		return BUYING
 	return METHOD_CLASS.get(method)
+
+
+def fills_a_request(method: str) -> bool:
+	return method in REQUEST_CART_METHODS and has_request_cart()
+
+
+def confirms_a_quote(method: str) -> bool:
+	"""The page a payment comes back to, for a quote the merchant sent: a shop that takes no order online, or hides its
+	prices, is paid for its quotes. Whose payment it is stays checked (checkout/payments.validate_reference_owner)."""
+	reference = cstr(frappe.form_dict.get("reference_id")) if method == CONFIRM_PAYMENT else ""
+	if not reference:
+		return False
+	from commera.checkout.payments import get_gateway_payment_request, get_reference_quotation
+
+	request = get_gateway_payment_request(reference)
+	quotation = get_reference_quotation(request.ref_doctype, request.ref_docname) if request else reference
+	return bool(quotation and frappe.db.get_value("Quotation", quotation, "commera_is_b2b_quote"))
 
 
 def refuse(reason: str):

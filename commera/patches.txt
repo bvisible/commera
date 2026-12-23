@@ -135,3 +135,9 @@ commera.patches.seed_customer_emails #question-answered-email
 
 # //// Neoffice — the rows of the two emails that answer a return request
 commera.patches.seed_customer_emails #return-request-emails
+
+# //// Neoffice — the row of the copy a person gets of the quote they ask for
+commera.patches.seed_customer_emails #quote-requested-email
+
+# //// Neoffice — anybody asks for a quote (/cart/quote), and opens it by the link of its e-mail
+commera.patches.open_the_pages_of_a_quote

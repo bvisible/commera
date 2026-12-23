@@ -130,3 +130,17 @@ class GateCase(IsolatedOnboarding):
 
 	def as_user(self, user: str) -> None:
 		frappe.set_user(user)
+
+
+def offer_quotes_to_visitors(case) -> None:
+	"""A visitor asks for a quote behind the anti-robot check of the theme (guest_forms.py). A site without the theme
+	offers him none: the tests that read a page of the shop read it as where the theme is."""
+	from types import SimpleNamespace
+
+	from commera import guest_forms
+	from commera.b2b import quote_requests
+
+	guarded = SimpleNamespace(**{**vars(guest_forms), "are_offered": lambda: True})
+	patcher = patch.object(quote_requests, "guest_forms", guarded)
+	patcher.start()
+	case.addCleanup(patcher.stop)

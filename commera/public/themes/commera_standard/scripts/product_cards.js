@@ -199,7 +199,29 @@ function sized_form(form, page) {
 				this.is_available(option_index, value_index) ||
 				form.variants.some(
 					(variant) =>
-						page.sizes[variant.id]?.notify &&
+						(page.sizes[variant.id]?.notify || this.takes_a_quote(variant)) &&
+						commera.product.has_options(variant, wanted),
+				)
+			);
+		},
+
+		// A size that no cart takes, in a shop that answers with a quote (`quotes`): on request, or sold out for now.
+		takes_a_quote(variant) {
+			if (!page.quotes || variant.available) return false;
+			if (page.sizes[variant.id]?.sold) return false;
+			return variant.price_on_request || typeof variant.price === 'number';
+		},
+
+		// Struck through: sold out. A size on request is not, whatever its stock.
+		is_struck(option_index, value_index) {
+			const wanted = this.get_options_through(option_index, value_index);
+			return (
+				this.is_offered(option_index, value_index) &&
+				!this.is_available(option_index, value_index) &&
+				!form.variants.some(
+					(variant) =>
+						variant.price_on_request &&
+						this.takes_a_quote(variant) &&
 						commera.product.has_options(variant, wanted),
 				)
 			);

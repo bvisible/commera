@@ -5,17 +5,20 @@ from frappe import _
 from frappe.utils import cint, cstr
 
 from commera import shop  # //// Neoffice — several shops
+from commera.b2b.quote_access import KEY_FIELD, opens_with  # //// Neoffice
+from commera.b2b.quote_settings import NOBODY, get_requesters  # //// Neoffice
 from commera.b2b.quotes import effective_quote_status
-from commera.b2b.settings import is_b2b_quotes_enabled, is_reseller  # //// Neoffice — is_reseller
+from commera.b2b.settings import is_b2b_enabled, is_reseller  # //// Neoffice
 from commera.core import get_existing_party_ref, get_user_email
 
 
 def get_reminder_block_reason(quotation) -> str | None:
 	"""Why this quotation must not get a reminder, or None when its buyer can still pay it."""
 	if not cint(quotation.get("commera_is_b2b_quote")):
-		return _("not a wholesale quote")
-	if not is_b2b_quotes_enabled():
-		return _("wholesale quotes are turned off")
+		return _("not a quote of the shop")  # //// Neoffice — any buyer's, not only wholesale
+	# //// Neoffice — quotes have one setting for every buyer; a wholesale one leaves with the wholesale switch too
+	if get_requesters() == NOBODY or (cint(quotation.get("commera_is_wholesale")) and not is_b2b_enabled()):
+		return _("quotes are turned off")
 	if has_linked_order(quotation) or has_received_payment(quotation):
 		return _("the quote already has an order or payment")
 	# ERPNext's own status also records quotes marked lost or ordered from Desk.
@@ -47,6 +50,12 @@ def has_received_payment(quotation) -> bool:
 def is_quote_buyer(quotation) -> bool:
 	"""Whether the quote's contact has a login that can open and pay it."""
 	email = cstr(quotation.contact_email).strip().lower()
+	# //// Neoffice — any quote but a wholesale one opens by the link of its e-mail, without a login (quote_access.py).
+	if email and not cint(quotation.get("commera_is_wholesale")):
+		disabled = quotation.quotation_to == "Customer" and frappe.db.get_value(
+			"Customer", quotation.party_name, "disabled"
+		)
+		return not disabled and opens_with(quotation, quotation.get(KEY_FIELD))
 	if not email or quotation.quotation_to != "Customer":
 		return False
 	customer = frappe.get_doc("Customer", quotation.party_name)

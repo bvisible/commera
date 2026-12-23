@@ -6,6 +6,7 @@ from frappe.contacts.doctype.address.address import get_address_display, get_def
 from frappe.integrations.utils import make_get_request
 from frappe.utils.data import cint, cstr, flt, getdate
 
+from commera.b2b.quote_settings import ANSWER_FIELD, REQUESTS_FIELD, VALIDITY_FIELD  # //// Neoffice
 from commera.b2b.settings import B2B_SETTINGS_FIELDS
 from commera.b2b.visitor_request import ADDRESSES_FIELD  # //// Neoffice
 from commera.data.product_taxonomy import CATEGORY_OPTIONS
@@ -58,7 +59,15 @@ PAYMENT_FIELDS = (
 	"charge_account_head",
 )
 
-CHECKOUT_FIELDS = ("allow_guest_checkout", "guest_order_link_days", "return_period")
+CHECKOUT_FIELDS = (
+	"allow_guest_checkout",
+	"guest_order_link_days",
+	"return_period",
+	# //// Neoffice — the quotes: who asks, the answer announced, how long one holds (b2b/quote_settings.py)
+	REQUESTS_FIELD,
+	ANSWER_FIELD,
+	VALIDITY_FIELD,
+)
 
 FOOTER_FIELDS = (
 	"facebook_url",

@@ -5,6 +5,7 @@
 
 from contextlib import contextmanager
 from unittest.mock import patch
+from urllib.parse import quote
 
 import frappe
 from erpnext.stock.utils import get_or_make_bin
@@ -82,6 +83,12 @@ class SoldOutCase(IsolatedOnboarding):
 
 	def get_product(self, **values):
 		return {**catalog.get_product(self.variant.route), **values}
+
+	def take_no_request(self):
+		"""A shop that closed its quotes: its page gives the shop's own details instead (b2b/quote_requests.py)."""
+		frappe.db.set_single_value("Commera Settings", "custom_quote_requests", "Nobody")
+		self.addCleanup(frappe.clear_document_cache, "Commera Settings", "Commera Settings")
+		frappe.clear_document_cache("Commera Settings", "Commera Settings")
 
 	def describe(self, product=None, **settings):
 		return describe_product_page(product or self.get_product(), {**SETTINGS, **settings})
@@ -225,6 +232,17 @@ class TestSoldOutHtml(SoldOutCase):
 		self.assertRegex(closed, r"\]\)\" disabled :aria-pressed")
 		self.assertNotIn("notify_me()", closed)
 
+	def test_who_needs_several_of_a_sold_out_size_asks_for_a_quote(self):
+		asked = "For a quantity or a precise date."
+		self.put_in_stock(self.second, 0)
+		offered = self.render(offer_quote_sold_out=1)
+		self.assertIn(asked, offered)
+		self.assertIn(f"/cart/quote?item={quote(self.first)}&amp;sold_out=1", offered)
+
+		self.assertNotIn(asked, self.render(offer_quote_sold_out=0))
+		self.take_no_request()
+		self.assertNotIn(asked, self.render(offer_quote_sold_out=1))
+
 	def test_a_product_ordered_from_the_supplier_says_so_on_its_button(self):
 		product = self.get_product()
 		for size in product["variants"]:
@@ -237,6 +255,7 @@ class TestSoldOutHtml(SoldOutCase):
 		self.assertRegex(self.render(), r'!to_order && !added">Add to cart</span>')
 
 	def test_who_asks_for_a_price_reads_when_the_shop_answers(self):
+		self.take_no_request()
 		contact = {"email": "shop@example.test", "phone": None}
 		product = self.get_product(price_on_request=True, contact=contact)
 
@@ -250,6 +269,7 @@ class TestSoldOutHtml(SoldOutCase):
 		self.assertNotIn("Tomorrow", self.render(silent, price_request_note="Tomorrow"))
 
 	def test_a_shop_without_contact_details_still_says_to_ask_it(self):
+		self.take_no_request()
 		sentence = "Contact us for a price or an order."
 		nobody = {"email": None, "phone": None}
 

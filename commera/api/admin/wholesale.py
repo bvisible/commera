@@ -31,7 +31,6 @@ GROUP_VALUES = ("price_list", "payment_days", "first_order")
 FIRST_ORDERS = ("invoice_now", "transfer_first")
 MAX_DAYS = 365
 SETTINGS = {
-	"quotes": "b2b_allow_quotes",
 	"order_reference_required": "b2b_require_po_number",
 	"default_wholesale_list": "b2b_default_price_list",
 	"request_recipients": ADDRESSES_FIELD,
@@ -136,7 +135,6 @@ def get_wholesale() -> dict:
 		"company_terms": wholesale_groups.read_company_terms(),
 		"invoice_method": wholesale_groups.read_invoice_method(),
 		"settings": {
-			"quotes": bool(cint(settings.get("b2b_allow_quotes"))),
 			"order_reference_required": bool(cint(settings.get("b2b_require_po_number"))),
 			"partner_api": access.enabled(),
 			# None: nothing files a request here, so there is nobody to choose.

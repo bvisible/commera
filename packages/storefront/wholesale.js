@@ -26,6 +26,7 @@ export function request_quote({
 
 export function start_quote_payment({
 	quote_name,
+	key, //// Neoffice — of the link that opened the quote
 	payment_mode,
 	po_no,
 	expected_total,
@@ -35,6 +36,7 @@ export function start_quote_payment({
 }) {
 	return post('wholesale.start_quote_payment', {
 		quote_name,
+		key, //// Neoffice
 		payment_mode,
 		po_no,
 		expected_total,
@@ -44,6 +46,7 @@ export function start_quote_payment({
 	});
 }
 
-export function decline_quote({ quote_name, reason }) {
-	return post('wholesale.decline_quote', { quote_name, reason });
+//// Neoffice — `key`: of the link that opened the quote
+export function decline_quote({ quote_name, key, reason }) {
+	return post('wholesale.decline_quote', { quote_name, key, reason });
 }

@@ -7,7 +7,7 @@ import logoUrl from '../assets/commera.svg'
 import { useAccountMenu } from '../data/account'
 import { __ } from '../data/translation'
 import { useMethodRead } from '../data/api'
-import { b2bEnabled, storeName } from '../data/boot'
+import { b2bQuotesEnabled, storeName } from '../data/boot' // //// Neoffice — upstream: b2bEnabled, see boot.js
 import { sidebarCollapsed, toggleSidebar } from '../ia/sidebar'
 import NavSection from './NavSection.vue'
 import SidebarEdge from './SidebarEdge.vue'
@@ -27,7 +27,7 @@ const activeTarget = computed(() => activeNavTarget(route.path))
 const visibleSections = computed(() =>
   sections.map((section) => ({
     ...section,
-    items: section.items.filter((item) => item.to !== '/quotes' || b2bEnabled.value),
+    items: section.items.filter((item) => item.to !== '/quotes' || b2bQuotesEnabled.value), // //// Neoffice — upstream: b2bEnabled
   })),
 )
 

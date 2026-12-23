@@ -4,6 +4,7 @@ import frappe
 from frappe import _
 from frappe.utils.data import cint, cstr, flt
 
+from commera import guest_gates  # //// Neoffice — see validate_market_prices
 from commera.cart_charges import get_priced_checkout_summary, reprice_shipping_discount
 from commera.cart_prices import describe_items, validate_available
 from commera.cart_stock import MAX_CART_LINES
@@ -22,6 +23,7 @@ from commera.sdk.lines import LineProducts
 from commera.sdk.types import Cart, CheckoutSummary, NewCartLine, PricedCart
 from commera.utils import get_available_stocks, get_quantity_available
 from commera.webshop_catalog import sources  # //// Neoffice — the store and the supplier stock
+from commera.webshop_catalog.storefront import get_on_request_item_codes  # //// Neoffice
 
 __all__ = [
 	"add_discount_code",
@@ -192,6 +194,10 @@ def validate_increases(cart: CommeraCart, lines: list[dict]):
 
 
 def validate_market_prices(item_codes: set[str]):
+	# //// Neoffice — where the cart is a request (a shop that sells on quotes), a product whose price is on request goes
+	# //// in it: the merchant gives its price (b2b/quote_requests.py).
+	if guest_gates.has_request_cart():
+		item_codes = set(item_codes) - get_on_request_item_codes(item_codes)
 	validate_available(MarketPrices.current(), list(item_codes))
 
 
@@ -263,9 +269,14 @@ def price_cart(cart: CommeraCart) -> PricedCart:
 	products = line_products.get_cart_products()
 	warehouse = frappe.get_cached_value("Commera Settings", "Commera Settings", "ecommerce_warehouse")
 	stocks = get_available_stocks([line["item_code"] for line in priced["lines"]], warehouse)
+	as_request = guest_gates.has_request_cart()  # //// Neoffice
 	for line in priced["lines"]:
 		line["title"] = line_products.get_title(line["item_code"], line["title"])
 		line["product"] = products.get(line["item_code"])
+		# //// Neoffice — a request asks for any quantity: the merchant says what they can deliver
+		if as_request:
+			line["quantity_available"] = None
+			continue
 		line["quantity_available"] = get_quantity_available(stocks[cstr(line["item_code"])])
 		# //// Neoffice — a line sold from a source: what that source holds, its name and its delay
 		if note := sources.get_line_note(line.get("warehouse")):

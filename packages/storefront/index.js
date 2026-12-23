@@ -20,6 +20,7 @@ export * as products from './products.js';
 //// Neoffice — a question about a product.
 export * as questions from './questions.js';
 //// Neoffice — the reviews of a product.
+export * as quotes from './quotes.js'; //// Neoffice — the quote of any buyer
 export * as reviews from './reviews.js';
 export { StorefrontError } from './request.js';
 export * as search from './search.js';

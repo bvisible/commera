@@ -1,12 +1,12 @@
 <script setup>
-import { Button } from 'frappe-ui'
+import { Badge, Button } from 'frappe-ui' // //// Neoffice — Badge: « New contact »
 import AppPageHeader from '../components/AppPageHeader.vue'
 import PageBody from '../components/PageBody.vue'
 import ResourceList from '../components/list/ResourceList.vue'
 import ResponsiveButton from '../components/ResponsiveButton.vue'
 import StatusBadge from '../components/StatusBadge.vue'
+//// Neoffice — upstream reads b2bEnabled and b2bQuotesEnabled here: the list says whether requests are open
 import { useResourceList } from '../data/useResourceList'
-import { b2bEnabled, b2bQuotesEnabled } from '../data/boot'
 import { count, label, moneyIn, quoteDisplayId, quoteStatusKey, shortDate } from '../data/format'
 import { __ } from '../data/translation'
 import { quoteRoute } from '../ia/routes'
@@ -24,7 +24,7 @@ const TABS = [
 const EMPTY_TABS = {
   requested: {
     title: __('No open quote requests'),
-    description: __('New requests from wholesale buyers appear here.'),
+    description: __('New requests appear here.'), // //// Neoffice — any buyer asks, not a wholesale one alone
   },
   quoted: {
     title: __('No quotes waiting on buyers'),
@@ -114,6 +114,11 @@ const list = useResourceList({
   }),
 })
 
+//// Neoffice — the person behind the company, else their address: the same name twice says nothing.
+function secondLine(item) {
+  return [item.contact, item.customer_name].find((name) => name && name !== item.company_name) ?? ''
+}
+
 function unitCount(value) {
   return value === 1 ? __('1 unit') : __('{0} units', [count(value)])
 }
@@ -122,19 +127,22 @@ function unitCount(value) {
 <template>
   <AppPageHeader :title="__('Quotes')">
     <template #actions>
+      <!-- //// Neoffice — the quotes have their own settings, in the checkout flow; upstream opens those of the wholesale buyers. -->
       <ResponsiveButton
-        :label="__('Wholesale settings')"
+        :label="__('Quote settings')"
         icon="lucide-sliders-horizontal"
         variant="subtle"
         theme="gray"
-        @click="openSettings('wholesale')"
+        @click="openSettings('checkout')"
       />
     </template>
   </AppPageHeader>
 
   <PageBody>
     <!-- Min widths keep the 1fr buyer track from collapsing under the fixed columns. -->
+    <!-- //// Neoffice — the sentence of an empty list: any buyer asks now -->
     <ResourceList
+      :empty-description="__('Buyers ask for a quote from their cart, or from a product whose price is on request.')"
       :list="list"
       :columns="columns"
       :row-route="(item) => quoteRoute(item.name)"
@@ -145,24 +153,26 @@ function unitCount(value) {
       :sort-choices="SORT_CHOICES"
       empty-icon="lucide-file-text"
       :empty-title="__('No quotes yet')"
-      :empty-description="__('Approved wholesale buyers can request a quote from their cart.')"
       :search-all-label="__('View all quotes')"
       :error-title="__('Quotes could not be loaded')"
     >
       <template #banner>
+        <!-- //// Neoffice — the setting is one for every buyer (b2b/quote_settings.py) -->
         <div
-          v-if="!b2bEnabled || !b2bQuotesEnabled"
+          v-if="list.request.data?.requests_open === false"
           class="mb-4 flex flex-wrap items-center justify-between gap-3 rounded-5 border border-outline-gray-2 bg-surface-gray-1 px-4 py-3"
         >
           <div class="min-w-0">
             <p class="text-base-medium text-ink-gray-8">
-              {{ !b2bEnabled ? __('Wholesale is off') : __('Quote requests are off') }}
+              <!-- //// Neoffice — upstream: B2B quotes -->
+              {{ __('Quote requests are off') }}
             </p>
             <p class="text-sm text-ink-gray-6">
               {{ __("Buyers can't request quotes.") }}
             </p>
           </div>
-          <Button :label="__('Open settings')" variant="subtle" theme="gray" @click="openSettings('wholesale')" />
+          <!-- //// Neoffice — the setting is in the checkout's settings -->
+          <Button :label="__('Open settings')" variant="subtle" theme="gray" @click="openSettings('checkout')" />
         </div>
       </template>
 
@@ -181,11 +191,16 @@ function unitCount(value) {
 
       <template #cell-buyer="{ item }">
         <div class="min-w-0">
-          <p class="truncate text-base-medium text-ink-gray-8" dir="auto" :title="item.company_name">
-            {{ item.company_name }}
-          </p>
+          <!-- //// Neoffice — somebody the ERP does not know yet, and who wrote under the name of the company -->
+          <div class="flex min-w-0 items-center gap-2">
+            <p class="truncate text-base-medium text-ink-gray-8" dir="auto" :title="item.company_name">
+              {{ item.company_name }}
+            </p>
+            <Badge v-if="item.is_new" class="shrink-0" :label="__('New contact')" theme="blue" variant="subtle" />
+          </div>
           <p class="truncate text-sm text-ink-gray-6" dir="auto">
-            {{ item.customer_name }}<template v-if="item.po_no"> · {{ item.po_no }}</template>
+            <!-- //// Neoffice — see above -->
+            {{ secondLine(item) }}<template v-if="item.po_no"> · {{ item.po_no }}</template>
           </p>
         </div>
       </template>
@@ -206,7 +221,9 @@ function unitCount(value) {
 
       <template #cell-total="{ item }">
         <div class="w-full text-end">
-          <p class="text-base-medium tabular-nums text-ink-gray-8">
+          <!-- //// Neoffice — no total while a price is still to give -->
+          <p v-if="item.needs_price" class="text-base text-ink-gray-7">{{ __('Price to give') }}</p>
+          <p v-else class="text-base-medium tabular-nums text-ink-gray-8">
             <span v-if="item.status === 'Requested'" class="me-1 text-sm font-normal text-ink-gray-6">{{ __('Est.') }}</span>{{ moneyIn(item.grand_total, item.currency) }}
           </p>
           <p class="text-sm tabular-nums text-ink-gray-6 sm:hidden">{{ unitCount(item.unit_count) }}</p>

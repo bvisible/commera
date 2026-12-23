@@ -41,6 +41,25 @@ export async function post(method, params = {}, root = API_ROOT) {
 	});
 }
 
+//// Neoffice — added function: answers with a file go as a form, their lists and objects as JSON, as get() sends them.
+export async function post_form(method, params, file) {
+	const body = new FormData();
+	for (const [key, value] of Object.entries(with_localization(params))) {
+		if (value !== undefined && value !== null) {
+			body.append(
+				key,
+				typeof value === 'object' ? JSON.stringify(value) : value,
+			);
+		}
+	}
+	body.append('file', file, file.name);
+	return request(`${API_ROOT}.${method}`, {
+		method: 'POST',
+		headers: { 'X-Frappe-CSRF-Token': get_csrf_token() },
+		body,
+	});
+}
+
 // The server resolves `_lang` and `_country` as the page URL did, so replies match the page.
 function with_localization(params) {
 	return { ...params, ...get_request_params() };

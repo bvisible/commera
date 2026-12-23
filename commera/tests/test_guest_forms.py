@@ -1,6 +1,6 @@
 # //// Neoffice — added file (no upstream equivalent)
 """The forms of the shop a visitor may send share the guard of the site's messages, which lives in the Neoffice theme.
-The bench has no theme: a stand-in module takes the place of `neoffice_theme.website_messages`."""
+The CI has no theme: a stand-in module takes the place of `neoffice_theme.website_messages`."""
 
 import importlib
 import sys
@@ -19,18 +19,26 @@ from commera.guest_forms import QUESTION, QUOTE
 @contextmanager
 def theme_with(**functions):
 	"""The theme is there, and its site's messages answer with `functions`."""
-	with suppress(ImportError):
-		importlib.import_module("neoffice_theme.hooks")
 	module = types.ModuleType("neoffice_theme.website_messages")
+	with suppress(ImportError):  # where the theme is, its own hooks call the rest of this module
+		module.__dict__.update(vars(importlib.import_module(module.__name__)))
 	module.SHOP_LIMITS = {"address_hour": (5, 3600)}
 	for name, function in functions.items():
 		setattr(module, name, function)
 	package = sys.modules.get("neoffice_theme") or types.ModuleType("neoffice_theme")
-	with (
-		patch.dict(sys.modules, {"neoffice_theme": package, module.__name__: module}),
-		patch("commera.guest_forms.theme_installed", return_value=True),
-	):
-		yield module
+	stand_ins = {"neoffice_theme": package, module.__name__: module}
+	real = {name: sys.modules.get(name) for name in stand_ins}
+	sys.modules.update(stand_ins)
+	try:
+		with patch("commera.guest_forms.theme_installed", return_value=True):
+			yield module
+	finally:
+		# Not patch.dict: it also drops what was first imported meanwhile, and the next import makes the classes twice.
+		for name, was in real.items():
+			if was is None:
+				sys.modules.pop(name, None)
+			else:
+				sys.modules[name] = was
 
 
 class TestTheFormsOfAVisitor(UnitTestCase):

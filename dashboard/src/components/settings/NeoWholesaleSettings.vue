@@ -8,7 +8,7 @@ import B2BSettings from './B2BSettings.vue'
 import NeoSettingsPane from '../neo/NeoSettingsPane.vue'
 import WholesaleGroupDrawer from '../neo/WholesaleGroupDrawer.vue'
 import { useAdminAction, useAdminRead } from '../../data/api'
-import { b2bEnabled, b2bQuotesEnabled } from '../../data/boot'
+import { b2bEnabled } from '../../data/boot'
 import { count, longDate } from '../../data/format'
 import { loadAllRules, methodRules } from '../../data/methodRules'
 import { __ } from '../../data/translation'
@@ -49,7 +49,6 @@ async function toggleWholesale(enabled) {
   await commit('b2b_enabled', enabled ? 1 : 0, __('Wholesale'))
   await request.reload()
   b2bEnabled.value = Boolean(values.value.b2b_enabled)
-  b2bQuotesEnabled.value = Boolean(values.value.b2b_enabled && page.value?.settings.quotes)
   busy.value = ''
 }
 
@@ -74,11 +73,6 @@ async function run(key, action, params) {
 }
 
 const save = (key, value) => run(key, saveSettings, { values: JSON.stringify({ [key]: value }) })
-
-async function toggleQuotes(value) {
-  await save('quotes', value)
-  b2bQuotesEnabled.value = isOn.value && Boolean(page.value.settings.quotes)
-}
 
 // Every customer group of the ERP, as the payment methods list them; the ones already on the page are left out.
 watch(isOn, (on) => on && !methodRules[ACCOUNT] && loadAllRules(), { immediate: true })
@@ -321,13 +315,6 @@ const goTo = (tab) => (settings.tab = tab)
         <h3 class="neo-card__title">{{ __('When ordering') }}</h3>
         <label class="neo-row">
           <span class="min-w-0 flex-1">
-            <span class="neo-line__name block">{{ __('Buyers may ask for a quote') }}</span>
-            <span class="neo-line__meta block">{{ __('From their cart.') }}</span>
-          </span>
-          <Switch size="sm" :aria-label="__('Buyers may ask for a quote')" :model-value="page.settings.quotes" :disabled="busy === 'quotes'" @update:model-value="toggleQuotes" />
-        </label>
-        <label class="neo-row">
-          <span class="min-w-0 flex-1">
             <span class="neo-line__name block">{{ __('An order number is required') }}</span>
             <span class="neo-line__meta block">{{ __('Their own reference.') }}</span>
           </span>
@@ -372,7 +359,7 @@ const goTo = (tab) => (settings.tab = tab)
           <span class="min-w-0 flex-1">{{ __('Hidden prices, a shop for businesses, admitted groups') }}</span>
           <button type="button" class="neo-textlink" @click="goTo('shops')">{{ __('Shops') }} →</button>
         </div>
-        <div v-if="page.settings.quotes" class="neo-row">
+        <div class="neo-row">
           <span class="min-w-0 flex-1">
             {{ page.quotes_waiting ? __('Quotes waiting: {0}', [page.quotes_waiting]) : __('Quotes waiting') }}
           </span>

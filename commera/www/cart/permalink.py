@@ -4,7 +4,7 @@ import frappe
 from frappe import _
 from frappe.utils.data import cint, cstr
 
-from commera import shop  # //// Neoffice — several shops (shop.py)
+from commera import guest_gates, shop  # //// Neoffice — a cart that is a request; several shops (shop.py)
 from commera.cart_stock import get_cart_price
 from commera.guest import is_guest, is_guest_checkout_enabled
 from commera.localization import url
@@ -12,6 +12,7 @@ from commera.localization.market_prices import MarketPrices
 from commera.product_detail import size_sort_key
 from commera.sdk.lines import LineProducts
 from commera.utils import get_available_stocks, get_next_url
+from commera.webshop_catalog.storefront import is_on_request  # //// Neoffice
 
 no_cache = True
 
@@ -74,6 +75,8 @@ def get_cart_lines(
 	variant_by_name = get_variants(variant_names)
 	products = LineProducts(list(size_row_by_item_code))
 	prices = MarketPrices.current()
+	# //// Neoffice — a cart that is a request holds any quantity, and a product whose price is asked for.
+	as_request = guest_gates.has_request_cart()
 
 	lines = []
 	for item_code, requested_qty in requested_quantities.items():
@@ -84,7 +87,9 @@ def get_cart_lines(
 
 		stock_detail = stock_detail_by_item_code[item_code]
 		# An item sold without stock has a stock_qty of 0, so it is never out of stock.
-		in_stock_qty = requested_qty if stock_detail["unlimited"] else cint(stock_detail.get("stock_qty"))
+		# //// Neoffice — nor in a request, see above.
+		unlimited = stock_detail["unlimited"] or as_request
+		in_stock_qty = requested_qty if unlimited else cint(stock_detail.get("stock_qty"))
 		if in_stock_qty < 1:
 			notices.append(_("{0} is out of stock.").format(size_row.item_name))
 			continue
@@ -96,7 +101,8 @@ def get_cart_lines(
 			)
 
 		default_price, price = get_cart_price(item_code, prices)
-		if price is None and not keep_unavailable:
+		asked_for = as_request and is_on_request(item_code)  # //// Neoffice
+		if price is None and not keep_unavailable and not asked_for:  # //// Neoffice
 			notices.append(_("{0} is not available in this market.").format(size_row.item_name))
 			continue
 		variant = variant_by_name[size_row.parent]

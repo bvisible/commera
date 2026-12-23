@@ -8,7 +8,8 @@ B2B_SETTINGS_FIELDS = (
 	"b2b_enabled",
 	"b2b_default_price_list",
 	"b2b_require_po_number",
-	"b2b_allow_quotes",
+	# //// Neoffice — upstream's "b2b_allow_quotes" is read no more: who may ask is one choice for every buyer
+	# //// (quote_settings.py, Settings, Checkout). To take back if upstream opens its quotes to everybody.
 )
 
 
@@ -17,8 +18,10 @@ def is_b2b_enabled() -> bool:
 
 
 def is_b2b_quotes_enabled() -> bool:
-	settings = frappe.get_cached_doc("Commera Settings")
-	return bool(cint(settings.get("b2b_enabled")) and cint(settings.get("b2b_allow_quotes")))
+	# //// Neoffice — everybody or the wholesale customers may ask: a reseller is one of both
+	from commera.b2b.quote_settings import NOBODY, get_requesters
+
+	return is_b2b_enabled() and get_requesters() != NOBODY
 
 
 def plain_line(value) -> str:

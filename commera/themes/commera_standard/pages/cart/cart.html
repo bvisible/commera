@@ -1,15 +1,19 @@
 {% extends "components/base.html" %}
 {% from "components/order_summary.html" import order_summary %}
-{% from "components/macros/icons.html" import icon, spinner %}
+{% from "components/macros/icons.html" import spinner %}{# //// Neoffice — `icon` left with the form of the quote #}
 {% from "components/macros/availability.html" import checkout_blocked_notice %}
 {% from "components/macros/wholesale.html" import price_notice %}
 {# //// Neoffice — the row of the delivery, shared with the window of the cart. #}
 {% from "components/macros/cart_delivery.html" import delivery_row %}
+{# //// Neoffice — a quote for the cart; in a shop that sells on quotes the cart is the request (b2b/quote_requests.py). #}
+{% from "components/macros/quote.html" import cart_quote_link with context %}
+{% set quote = get_quote_offer() %}
 {% set b2b = get_b2b_context() %}
 
 {% block uncontained_body %}
 <section x-data class="section-x pb-[var(--section-gap)] pt-6 md:pt-10">
-	<h1 class="page-title">{{ _("Your cart") }} <span class="tabular text-ink-gray-6" x-cloak x-show="$store.cart.count" x-text="'(' + $store.cart.count + ')'"></span></h1>
+	{# //// Neoffice — a request has its own title. #}
+	<h1 class="page-title">{{ _("My request") if quote.is_cart else _("Your cart") }} <span class="tabular text-ink-gray-6" x-cloak x-show="$store.cart.count" x-text="'(' + $store.cart.count + ')'"></span></h1>
 	{% set cart_banner = plugin_slot("cart_banner") %}
 	{% if cart_banner %}<div class="mt-6">{{ cart_banner }}</div>{% endif %}
 	{{ price_notice(b2b, "mt-3") }}
@@ -18,6 +22,11 @@
 			{% include "components/cart_contents.html" %}
 		</div>
 		<aside x-cloak x-show="$store.cart.count" class="rounded-2xl bg-surface-gray-1 p-6 lg:sticky lg:top-[calc(var(--header-height)+1.5rem)]">
+			{# //// Neoffice — a request has no total: the merchant gives the prices. #}
+			{% if quote.is_cart %}
+			<p x-show="$store.cart.error" x-text="$store.cart.error" class="mb-3 text-base text-ink-red-7"></p>
+			{{ cart_quote_link(quote) }}
+			{% else %}
 			<h2 class="mb-5 text-3xl">{{ _("Order summary") }}</h2>
 			{# //// Neoffice — the lowest price of a delivery, as in the cart's window. #}
 			{% call order_summary() %}{{ delivery_row() }}{% endcall %}
@@ -26,57 +35,9 @@
 			{{ checkout_blocked_notice("mt-3") }}
 			{# //// Neoffice — the words of the button are those of the window. #}
 			<button type="button" @click="$store.cart.checkout()" :disabled="$store.cart.busy || $store.cart.has_unavailable" :aria-busy="$store.cart.busy === 'checkout'" class="relative mt-5 button-primary w-full">{{ _("Continue to checkout") }}{{ spinner("$store.cart.busy === 'checkout'", "size-5 text-on-brand") }}</button>
-			{% if b2b.quotes_enabled %}
-			<div x-data="cart_quote_request({{ url('/account/quotes/detail') | tojson | forceescape }})" class="mt-3">
-				<button
-					type="button"
-					x-ref="trigger"
-					@click="toggle($event)"
-					:aria-expanded="open"
-					aria-controls="cart-quote-request"
-					:disabled="$store.cart.busy || Boolean(busy)"
-					class="button-secondary w-full justify-between px-4"
-				>
-					<span>{{ _("Request a quote") }}</span>
-					<span :class="open && 'rotate-180'" class="transition-transform duration-150 motion-reduce:transition-none" aria-hidden="true">{{ icon("down", "size-4") }}</span>
-				</button>
-				<form
-					id="cart-quote-request"
-					x-cloak
-					x-show="open"
-					x-transition:enter="motion-safe:transition motion-safe:ease-out motion-safe:duration-150 motion-reduce:transition-none"
-					x-transition:enter-start="motion-safe:opacity-0 motion-safe:-translate-y-1"
-					x-transition:enter-end="opacity-100 translate-y-0"
-					x-transition:leave="motion-safe:transition motion-safe:ease-in motion-safe:duration-100 motion-reduce:transition-none"
-					x-transition:leave-start="opacity-100 translate-y-0"
-					x-transition:leave-end="motion-safe:opacity-0 motion-safe:-translate-y-1"
-					@submit.prevent="send()"
-					class="mt-3 flex flex-col gap-3 rounded-xl border border-outline-gray-2 bg-surface-base p-4"
-				>
-					<p class="text-sm text-ink-gray-6">{{ _("Get custom pricing on this cart.") }}</p>
-					<label class="flex flex-col gap-1">
-						{# //// Neoffice — the number the shop demands at the order is not called optional here. #}
-						<span class="field-label">{{ _("PO number") }} <span class="font-normal text-ink-gray-6">({{ _("required when you order") if b2b.require_po_number else _("optional") }})</span></span>
-						<input x-ref="po" type="text" maxlength="140" x-model="po_no" class="field max-sm:text-[16px]" autocomplete="off">
-					</label>
-					<label class="flex flex-col gap-1">
-						<span class="field-label">{{ _("Needed by") }} <span class="font-normal text-ink-gray-6">({{ _("optional") }})</span></span>
-						<input type="date" x-model="needed_by" class="field max-sm:text-[16px]">
-					</label>
-					<label class="flex flex-col gap-1">
-						<span class="field-label">{{ _("Note") }} <span class="font-normal text-ink-gray-6">({{ _("optional") }})</span></span>
-						<textarea x-model="buyer_note" rows="2" maxlength="2000" placeholder="{{ _('Target price, delivery date, or packaging details') }}" class="field min-h-20 py-2 max-sm:resize-none max-sm:text-[16px]"></textarea>
-					</label>
-					<p x-show="error" x-text="error" role="alert" class="text-sm text-ink-red-7"></p>
-					<div class="flex items-center justify-end gap-2 pt-1">
-						<button type="button" @click="close()" :disabled="Boolean(busy)" class="inline-flex h-10 items-center justify-center rounded-lg px-3 text-sm font-medium text-ink-gray-6 transition-colors hover:text-ink-gray-9">{{ _("Cancel") }}</button>
-						<button type="submit" :disabled="Boolean(busy)" :aria-busy="Boolean(busy)" class="button-primary button-small relative">
-							{{ _("Send request") }}{{ spinner("busy", "size-4 text-on-brand") }}
-						</button>
-					</div>
-				</form>
-			</div>
-			{% endif %}
+			{# //// Neoffice — upstream's form for a wholesale account alone, inside this card: any buyer has a page for it now (cart/quote.html). #}
+			{{ cart_quote_link(quote, "mt-2") }}
+			{% endif %}{# //// Neoffice — closes the request #}
 		</aside>
 	</div>
 </section>

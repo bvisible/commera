@@ -193,7 +193,7 @@ class TestWhoIsAReseller(BuyerCase):
 
 	def test_such_a_member_asks_for_quotes(self):
 		group = self.in_a_group_priced(None)
-		frappe.db.set_single_value("Commera Settings", "b2b_allow_quotes", 1)
+		frappe.db.set_single_value("Commera Settings", "custom_quote_requests", "Wholesale Customers")
 		frappe.clear_document_cache("Commera Settings", "Commera Settings")
 		self.in_a_trade_shop(group)
 		self.assertTrue(get_b2b_context()["quotes_enabled"])

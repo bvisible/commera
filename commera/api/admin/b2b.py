@@ -136,7 +136,8 @@ def get_quote(quote: str):
 	check_quote_access(quote=quote, permission="read")
 	doc = frappe.get_doc("Quotation", quote)
 	if not cint(doc.get("commera_is_b2b_quote")):
-		frappe.throw(_("This quotation is not a wholesale quote."), frappe.DoesNotExistError)
+		# //// Neoffice — any buyer's, not only wholesale
+		frappe.throw(_("This quotation was not asked for in the shop."), frappe.DoesNotExistError)
 	return format_quote_detail(doc, for_buyer=False)
 
 
@@ -191,5 +192,6 @@ def decline_quote(quote: str, reason: str | None = None):
 	check_quote_access(quote=quote, permission="write")
 	doc = frappe.get_doc("Quotation", quote, for_update=True)
 	if not cint(doc.get("commera_is_b2b_quote")):
-		frappe.throw(_("This quotation is not a wholesale quote."), frappe.DoesNotExistError)
+		# //// Neoffice — any buyer's, not only wholesale
+		frappe.throw(_("This quotation was not asked for in the shop."), frappe.DoesNotExistError)
 	return decline_quote_doc(doc, reason=reason, by_buyer=False)

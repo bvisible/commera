@@ -11,7 +11,8 @@ from commera.api.admin.language import get_dashboard_language
 from commera.api.admin.orders import get_reporting_currency_symbol
 from commera.api.permission import has_app_permission
 from commera.automation import quest_flows  # //// Neoffice — see can_use_automations
-from commera.b2b.settings import is_b2b_enabled, is_b2b_quotes_enabled
+from commera.b2b.quote_settings import shows_quotes  # //// Neoffice — see get_boot
+from commera.b2b.settings import is_b2b_enabled
 from commera.data.product_taxonomy import get_category_slice_urls, get_taxonomy
 from commera.frappe15 import has_automation_engine  # //// Neoffice — see can_use_automations
 from commera.localization import StorefrontLanguages, url  # //// Neoffice — `url` for `refuse`
@@ -121,7 +122,8 @@ def get_boot():
 			"mcp_settings_available": False,
 			"storefront_published": is_storefront_published(),
 			"b2b_enabled": is_b2b_enabled(),
-			"b2b_quotes_enabled": is_b2b_quotes_enabled(),
+			# //// Neoffice — any buyer may ask for a quote: the row no longer waits for the wholesale sales.
+			"b2b_quotes_enabled": shows_quotes(),
 			"system_time_zone": frappe.utils.get_system_timezone(),
 			"user": frappe.session.user,
 			"user_full_name": frappe.utils.get_fullname(frappe.session.user),

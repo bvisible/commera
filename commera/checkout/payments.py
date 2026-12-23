@@ -800,6 +800,14 @@ def validate_reference_owner(doctype: str, docname: str):
 	# Scoped to the cart's own contact, or an approved wholesale buyer on the same customer account.
 	if frappe.db.exists(doctype, {"name": docname, "contact_email": get_user_email()}):
 		return
+	# //// Neoffice — whoever may accept a quote may finish its payment: the browser that began it by the link, or a
+	# //// colleague of its customer (b2b/quote_access.py). A cart keeps upstream's rule.
+	paid_quote = get_reference_quotation(doctype, docname)
+	if paid_quote and frappe.db.get_value("Quotation", paid_quote, "commera_is_b2b_quote"):
+		from commera.b2b.quote_access import may_act
+
+		if may_act(frappe.get_doc("Quotation", paid_quote)):
+			return
 	from commera.b2b.settings import get_wholesale_customer, is_reseller  # //// Neoffice
 
 	customer = get_wholesale_customer()

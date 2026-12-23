@@ -13,7 +13,7 @@ from commera.commera_b2b.partner_api import access
 from commera.commera_loyalty.account import has_own_cards
 from commera.commera_loyalty.points import get_my_points
 from commera.commera_loyalty.product import get_gift_card_offer
-from commera.guest_gates import takes_no_order
+from commera.guest_gates import is_cart_closed
 from commera.localization import get_route_path, url
 from commera.shop_themes.doctype.shop_theme.shop_theme import get_render_theme_context
 from commera.shop_themes.theme_resolver import find_theme_file
@@ -134,8 +134,8 @@ def get_portal_items() -> list:
 
 
 def quick_order_is_offered() -> bool:
-	"""The old shop's quick order, which fills the shop's cart (quick_order.py): none where the shop takes no order."""
-	if "webshop" not in frappe.get_installed_apps() or takes_no_order():
+	"""The old shop's quick order, which fills the shop's cart (quick_order.py): none where the cart is closed."""
+	if "webshop" not in frappe.get_installed_apps() or is_cart_closed():
 		return False
 
 	from webshop.webshop.quick_order.api import quick_order_offered

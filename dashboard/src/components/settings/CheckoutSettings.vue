@@ -11,7 +11,8 @@ import {
   RECOVERY_DELAY_OPTIONS,
 } from '../../data/abandonedCheckouts'
 import { useAdminRead } from '../../data/api'
-import { canUseAutomations } from '../../data/boot' // //// Neoffice — the recovery emails need Frappe 16's automation engine
+// //// Neoffice — the recovery emails need Frappe 16's automation engine; who may ask for a quote, and its row of the menu.
+import { b2bEnabled, b2bQuotesEnabled, canUseAutomations } from '../../data/boot'
 import { pendingCustomerEmail } from '../../data/customerEmails'
 import { __ } from '../../data/translation'
 import { useSettingsTab } from '../../data/useSettingsTab'
@@ -48,6 +49,29 @@ const enabled = computed(() => Boolean(values.value.allow_guest_checkout))
 const recoveryEnabled = computed(() => Boolean(recovery.value?.enabled))
 const recoveryDelay = computed(() => String(recovery.value?.delay_hours ?? 10))
 const recoveryAudience = computed(() => recovery.value?.audience ?? 'Email Subscribers')
+
+//// Neoffice — the quotes (b2b/quote_settings.py): the stored words, and those the merchant reads.
+const QUOTE_REQUESTERS = [
+  { label: __('Everybody', null, 'Who may ask for a quote'), value: 'Everyone' },
+  { label: __('Wholesale customers', null, 'Who may ask for a quote'), value: 'Wholesale Customers' },
+  { label: __('Nobody', null, 'Who may ask for a quote'), value: 'Nobody' },
+]
+const QUOTE_ANSWERS = [
+  { label: __('Within one working day'), value: 'One Working Day' },
+  { label: __('Within two working days'), value: 'Two Working Days' },
+  { label: __('Within a week'), value: 'One Week' },
+  { label: __('No delay announced'), value: 'Not Announced' },
+]
+const requesters = computed(() => values.value.custom_quote_requests || 'Everyone')
+const takesQuotes = computed(
+  () => requesters.value === 'Everyone' || (requesters.value === 'Wholesale Customers' && b2bEnabled.value),
+)
+
+async function saveRequesters(value) {
+  await commit('custom_quote_requests', value, __('Quote requests'))
+  // The row « Quotes » joins the menu at once; closed again, it stays for the requests already received.
+  if (takesQuotes.value) b2bQuotesEnabled.value = true
+}
 
 async function updateRecovery(patch, successMessage) {
   savingRecovery.value = true
@@ -135,6 +159,57 @@ function openWorkflowEditor() {
           @change="commit('return_period', $event.target.value, __('Return window'))"
         />
       </SettingsRow>
+
+      <!-- //// Neoffice — the quotes: who asks, what the shop announces, how long an answer holds -->
+      <div class="divide-y divide-outline-gray-1 pt-5">
+        <h3 class="pb-2 text-base font-medium text-ink-gray-8">{{ __('Quotes') }}</h3>
+        <SettingsRow
+          :title="__('Ask for a quote from the cart')"
+          :description="__('A second button under “Continue to checkout”. Prices on request and sold-out products lead there too.')"
+        >
+          <Select
+            class="w-full sm:w-56 max-sm:h-10"
+            :aria-label="__('Ask for a quote from the cart')"
+            :model-value="requesters"
+            :options="QUOTE_REQUESTERS"
+            :disabled="save.loading"
+            @update:model-value="saveRequesters"
+          />
+        </SettingsRow>
+        <template v-if="takesQuotes">
+          <SettingsRow
+            :title="__('Announced answer')"
+            :description="__('Written under the button and in the confirmation email.')"
+          >
+            <Select
+              class="w-full sm:w-56 max-sm:h-10"
+              :aria-label="__('Announced answer')"
+              :model-value="values.custom_quote_answer || 'One Working Day'"
+              :options="QUOTE_ANSWERS"
+              :disabled="save.loading"
+              @update:model-value="commit('custom_quote_answer', $event, __('Announced answer'))"
+            />
+          </SettingsRow>
+          <SettingsRow
+            :title="__('A quote holds')"
+            :description="__('The date fills itself in. You change it quote by quote.')"
+          >
+            <TextInput
+              :model-value="values.custom_quote_validity_days || 30"
+              class="w-full sm:w-40"
+              type="number"
+              inputmode="numeric"
+              min="1"
+              max="365"
+              :aria-label="__('How long a quote holds, in days')"
+              :disabled="save.loading"
+              @change="commit('custom_quote_validity_days', $event.target.value, __('How long a quote holds'))"
+            >
+              <template #suffix><span class="text-sm text-ink-gray-6">{{ __('days') }}</span></template>
+            </TextInput>
+          </SettingsRow>
+        </template>
+      </div>
 
       <!-- //// Neoffice — the recovery settings read Frappe 16's automation engine; a Frappe 15 site has none (canUseAutomations). -->
       <div v-if="recovery && canUseAutomations" class="divide-y divide-outline-gray-1 pt-5">

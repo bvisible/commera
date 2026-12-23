@@ -17,7 +17,7 @@
 <script setup>
 import { computed } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
-import { b2bEnabled, isAdmin } from '../data/boot'
+import { b2bQuotesEnabled, isAdmin } from '../data/boot'
 import { __ } from '../data/translation'
 import { activeNavTarget, productName, sections } from '../ia/nav'
 import { cockpitSections } from '../ia/cockpitNav'
@@ -70,11 +70,11 @@ const storeActions = computed(() =>
 		: [],
 )
 
-// Quotes are listed while the shop sells to businesses, as in upstream's sidebar (AppShell) and on the phone (MobileLayout).
+// Quotes are listed while somebody may ask for one, or once some were received, as in upstream's sidebar (AppShell) and on the phone (MobileLayout).
 const shownSections = computed(() =>
 	sections.map((section) => ({
 		...section,
-		items: section.items.filter((item) => item.to !== '/quotes' || b2bEnabled.value),
+		items: section.items.filter((item) => item.to !== '/quotes' || b2bQuotesEnabled.value),
 	})),
 )
 

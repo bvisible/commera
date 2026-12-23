@@ -32,16 +32,30 @@
 </p>
 {% endmacro %}
 
+{# How many, beside the button of the page. A size for sale once only hides it: the body of the call is its attributes. #}
+{% macro quantity_stepper() %}
+<div{{ caller() if caller }} class="flex h-12 w-[118px] items-center justify-between rounded-lg border border-outline-gray-3">
+	{# //// Neoffice — both words say what they count: bare, a screen reader said the sense of another app. #}
+	<button type="button" @click="qty = Math.max(qty - 1, 1)" :disabled="qty <= 1" class="grid size-11 place-items-center rounded-lg text-ink-gray-8 disabled:text-ink-gray-4" aria-label="{{ _('Less', context='Quantity') }}">{{ icon("minus", "size-4") }}</button>
+	<span class="tabular w-6 text-center text-md" x-text="qty">1</span>
+	<button type="button" @click="add_one()" class="grid size-11 place-items-center rounded-lg text-ink-gray-8" aria-label="{{ _('More', context='Quantity') }}">{{ icon("plus", "size-4") }}</button>
+</div>
+{% endmacro %}
+
+{% macro save_button(class="") %}
+<button type="button" @click="toggle_wishlist()" :disabled="wishlist_busy" :aria-pressed="saved" :aria-busy="wishlist_busy" :class="saved && '[&_svg]:fill-current'" class="{{ class }} relative grid size-12 shrink-0 place-items-center rounded-lg border border-outline-gray-3 bg-surface-base text-ink-gray-8 hover:border-outline-gray-3 aria-busy:text-transparent" aria-label="{{ _('Add to wishlist') }}">{{ icon("heart") }}{{ spinner("wishlist_busy", "size-5 text-ink-gray-8 *:fill-none", overlay=true) }}</button>
+{% endmacro %}
+
 {# In place of the cart button of a sold-out size: one e-mail when it is back. #}
 {% macro notify_button(page, variant) %}
 {% if page.sizes.values() | selectattr("notify") | list %}
 {% set size = page.sizes[variant.id] if variant else {} %}
-<button type="button" x-show="size?.notify"{% if not size.notify %} style="display: none"{% endif %} @click="notify_me()" :aria-disabled="is_awaited" :aria-busy="busy === 'notify_me'" class="button-secondary relative min-w-0 flex-1 tracking-normal aria-busy:text-transparent aria-disabled:cursor-default aria-disabled:border-outline-gray-2 aria-disabled:text-ink-gray-6">
+<button type="button" x-show="size?.notify"{% if not size.notify %} style="display: none"{% endif %} @click="notify_me()" :aria-disabled="is_awaited" :aria-busy="busy === 'notify_me'" class="button-primary relative min-w-0 flex-1 tracking-normal aria-busy:text-transparent aria-disabled:cursor-default aria-disabled:bg-surface-gray-2 aria-disabled:text-ink-gray-6">
 	<span class="grid [&>span]:col-start-1 [&>span]:row-start-1">
 		<span x-show="!is_awaited"{% if size.awaited %} style="display: none"{% endif %} class="inline-flex items-center justify-center gap-2.5">{{ icon("bell", "size-[17px] shrink-0") }}{{ _("Tell me when it is back") }}</span>
 		<span x-show="is_awaited"{% if not size.awaited %} style="display: none"{% endif %} class="inline-flex items-center justify-center gap-2.5">{{ icon("check", "size-[17px] shrink-0") }}{{ _("Request noted") }}</span>
 	</span>
-	{{ spinner("busy === 'notify_me'", "size-5 text-ink-gray-8", overlay=true) }}
+	{{ spinner("busy === 'notify_me'", "size-5 text-on-brand", overlay=true) }}
 </button>
 {% endif %}
 {% endmacro %}

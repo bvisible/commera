@@ -14,6 +14,7 @@ from commera.commera_b2b.method_rules import (
 	get_shop,
 )
 from commera.shipping.pricing import get_enabled_services
+from commera.shipping.providers import is_offline_provider
 from commera.shipping.rates import get_open_rate_profiles
 
 SERVICE = "Shipping Service"
@@ -64,6 +65,21 @@ def is_offered(quotation, service: dict) -> bool:
 
 def keep_offered(quotation, services: list[dict]) -> list[dict]:
 	return [service for service in services if is_offered(quotation, service)]
+
+
+def are_delivered_alike(quotation, *countries: str) -> bool:
+	"""Whether what this buyer is offered costs the same in each of `countries`, as far as the shop itself says it: the
+	same ERP rules, or a flat price. A carrier asked live has a price for each address, and no option says nothing."""
+	from commera.shipping.coverage import find_rule, get_store_shipping_rule, ships_to
+
+	offered = keep_offered(quotation, get_enabled_services())
+	own = [service["provider"] for service in offered if not service.get("custom_shipping_rule")]
+	rules = {get_store_shipping_rule(), *(service.get("custom_shipping_rule") for service in offered)}
+	rules = [name for name in rules if name and find_rule(name)]
+	if get_open_rate_profiles() or any(provider and not is_offline_provider(provider) for provider in own):
+		return False
+	first, *others = ({name for name in rules if ships_to(name, country)} for country in countries)
+	return bool(first or own) and all(covering == first for covering in others)
 
 
 def is_shut_out(quotation) -> bool:
