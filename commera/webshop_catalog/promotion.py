@@ -6,7 +6,7 @@ import frappe
 from frappe.query_builder import Criterion, DocType
 from frappe.utils import cint, flt, getdate, nowdate
 
-from commera.storefront_cache import get_or_compute
+from commera.storefront_cache import get_or_compute, get_request_memo
 
 CACHE_DOMAINS = ("catalog", "prices", "discounts", "shop")
 CACHE_SECONDS = 300
@@ -52,7 +52,11 @@ def is_asked(filters) -> bool:
 def get_rules() -> list[dict]:
 	"""One `{min_qty, percent, items, groups, brands}` per rule that counts (`min_qty` 0: one piece is enough;
 	`percent` 0: it takes an amount; `groups` come with every group below them)."""
-	return get_or_compute("promotion_rules", {}, CACHE_DOMAINS, read_rules, ttl=CACHE_SECONDS)
+	# The marks and every discount tranche of one list ask for them: the request reads them once, cache or not.
+	return get_request_memo(
+		"promotion_rules",
+		lambda: get_or_compute("promotion_rules", {}, CACHE_DOMAINS, read_rules, ttl=CACHE_SECONDS),
+	)
 
 
 def read_rules() -> list[dict]:

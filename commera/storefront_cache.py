@@ -118,6 +118,9 @@ def is_domain_dirty(domains: tuple[str, ...]) -> bool:
 def _clear_local_memos(domains: tuple[str, ...]) -> None:
 	if hasattr(frappe.local, "_commera_sf_epochs"):
 		delattr(frappe.local, "_commera_sf_epochs")
+	# //// Neoffice — see get_request_memo: any change of the shop empties it.
+	if hasattr(frappe.local, "_commera_sf_request_memo"):
+		delattr(frappe.local, "_commera_sf_request_memo")
 	if "shop" in domains or "theme" in domains or "catalog" in domains:
 		for attr in (
 			"_commera_sf_languages",
@@ -454,6 +457,22 @@ def get_or_compute(
 	if value is not None and (should_cache is None or should_cache(value)):
 		_l1_set(_l1_api, key, copy.deepcopy(value), min(ttl, 30), L1_MAX_ENTRIES)
 		frappe.cache.set_value(key, value, expires_in_sec=ttl)
+	return value
+
+
+# //// Neoffice — added function: what several parts of one page ask for is read once, even where the shared cache is
+# //// bypassed (a request that writes to the shop). The value is shared by its callers: they read it, never change it.
+def get_request_memo(name: str, compute_fn: Callable[[], Any]) -> Any:
+	memo = getattr(frappe.local, "_commera_sf_request_memo", None)
+	key = (name, _locale_context())
+	if memo is not None and key in memo:
+		return memo[key]
+	value = compute_fn()
+	# Taken again: computing may have emptied it.
+	memo = getattr(frappe.local, "_commera_sf_request_memo", None)
+	if memo is None:
+		memo = frappe.local._commera_sf_request_memo = {}
+	memo[key] = value
 	return value
 
 

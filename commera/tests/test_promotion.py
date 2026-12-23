@@ -231,6 +231,15 @@ class TestPromotionRules(PromotionCase):
 		self.assertEqual(len(cards), 2)
 		self.assertEqual(len(rule_queries), 1)
 
+	def test_a_rule_switched_off_in_the_same_request_is_gone_at_the_next_read(self):
+		rule = self.make_rule([self.second_size])
+		self.assertTrue(self.get_marks()[self.second.name])
+
+		rule.disable = 1
+		rule.save(ignore_permissions=True)
+
+		self.assertIsNone(self.get_marks()[self.second.name])
+
 
 class TestPromotionBadge(PromotionCase):
 	def setUp(self):
