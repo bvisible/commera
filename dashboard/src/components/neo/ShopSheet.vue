@@ -30,6 +30,8 @@ import { askConfirm } from '../../utils/confirmDialog'
 import { useEscapeBack } from '../../utils/escapeBack'
 
 const NONE = 'none'
+// The field stops there: the count is said when the end is near.
+const MESSAGE_MAX = 500
 const MOMENT_FORMAT = `${DAY_FORMAT}, HH:mm`
 
 const props = defineProps({
@@ -166,7 +168,10 @@ function pickAudience(value) {
   }
 }
 async function pickGroups(groups) {
-  if (!groups.length) return (errors.groups = __('A shop for businesses keeps at least one group.'))
+  if (!groups.length) {
+    state.value = ''
+    return (errors.groups = __('A shop for businesses keeps at least one group.'))
+  }
   if (await save('groups', wantsBusiness.value ? { audience: 'business', groups } : { groups })) wantsBusiness.value = false
 }
 
@@ -418,7 +423,7 @@ const facts = computed(() => {
       <div class="neo-set__row">
         <label for="shop-login" class="neo-set__text">
           <span class="neo-line__name">{{ __('Sign in to see the shop') }}</span>
-          <span class="neo-line__meta">{{ __('A visitor without an account sees the sign-in page only.') }}</span>
+          <span class="neo-line__meta">{{ __('Its products and its cart ask a visitor to sign in. The other pages of the website stay open.') }}</span>
           <span v-if="errors.login" class="neo-error" role="alert">{{ errors.login }}</span>
         </label>
         <Switch
@@ -569,13 +574,24 @@ const facts = computed(() => {
         </div>
         <template v-if="detail.maintenance.on && !isStoreWide('maintenance')">
           <div class="neo-set__row neo-set__row--stack">
-            <label for="shop-message" class="neo-line__name">{{ __('What the visitor reads') }}</label>
-            <Textarea id="shop-message" v-model="typed.message" class="w-full" :rows="2" :maxlength="500" @change="saveMessage" />
+            <p class="m-0 flex items-baseline justify-between gap-3">
+              <label for="shop-message" class="neo-line__name">{{ __('What the visitor reads') }}</label>
+              <span v-if="typed.message.length > MESSAGE_MAX - 100" id="shop-message-count" class="neo-help">{{ typed.message.length }} / {{ MESSAGE_MAX }}</span>
+            </p>
+            <Textarea
+              id="shop-message"
+              v-model="typed.message"
+              class="w-full"
+              :rows="2"
+              :maxlength="MESSAGE_MAX"
+              aria-describedby="shop-message-count"
+              @change="saveMessage"
+            />
           </div>
           <div class="neo-set__row">
             <label for="shop-ends" class="neo-set__text">
               <span class="neo-line__name">{{ __('Reopening', null, 'A shop closed for a while') }}</span>
-              <span class="neo-line__meta">
+              <span v-if="!errors.ends" class="neo-line__meta">
                 {{ typed.ends ? __('It opens again by itself at that time.') : __('Without a time, it stays closed until you open it again.') }}
               </span>
               <span v-if="errors.ends" class="neo-error" role="alert">{{ errors.ends }}</span>

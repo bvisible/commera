@@ -346,10 +346,12 @@ def clean_domain(domain: str, shop: str | None = None) -> str:
 	if "://" in domain or "/" in domain:
 		frappe.throw(_("Write the domain without http:// or a path."))
 	domain = domain.removeprefix("www.")
+	if not domain:
+		frappe.throw(_("Write the shop's domain."))
 	# A name with an ending, at least: one half typed would take the shop off the address its visitors know.
 	labels = domain.split(".")
 	if len(labels) < 2 or not all(labels) or len(domain.split()) != 1:
-		frappe.throw(_("Write the shop's domain."))
+		frappe.throw(_("{0} is not a domain. Write it like shop.example.com.").format(domain))
 	filters = {"primary_domain": domain}
 	if shop:
 		filters["name"] = ["!=", shop]

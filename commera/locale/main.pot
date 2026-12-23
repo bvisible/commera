@@ -31391,6 +31391,11 @@ msgstr ""
 msgid "Write the shop's domain."
 msgstr ""
 
+#: commera/api/admin/shops.py
+#, python-brace-format
+msgid "{0} is not a domain. Write it like shop.example.com."
+msgstr ""
+
 #: commera/themes/commera_standard/pages/account/api_access.html:74
 msgid "Write to the shop"
 msgstr ""
@@ -38679,7 +38684,9 @@ msgid "Sign in to see the shop"
 msgstr ""
 
 #: dashboard/src/components/neo/ShopSheet.vue
-msgid "A visitor without an account sees the sign-in page only."
+msgid ""
+"Its products and its cart ask a visitor to sign in. The other pages of the "
+"website stay open."
 msgstr ""
 
 #: dashboard/src/components/neo/ShopSheet.vue

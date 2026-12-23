@@ -12,6 +12,7 @@ from werkzeug.wrappers import Response  # //// Neoffice — see StorefrontCaseRe
 from commera import dormant, guest_gates, shop  # //// Neoffice — guards
 from commera.builder_themes.pages import is_builder_theme_path
 from commera.localization import StorefrontLanguages, get_request_path, strip_language_prefix
+from commera.localization import url as localized_url  # //// Neoffice — the way back of a closed page
 from commera.localization.resolver import get_route_path  # //// Neoffice — get_asked_pages
 from commera.localization.routing import get_api_method, is_page_path  # //// Neoffice — API guard
 from commera.roles import has_app_permission
@@ -263,6 +264,10 @@ def get_closed_page_context(reason: str | None) -> dict:
 	}
 
 
+# //// Neoffice — what get_buying_closure answers: the pages that sell are closed, not the shop.
+BUYING_REASONS = frozenset({"quote", "catalogue", "prices", "business"})
+
+
 def render_closed_page(path: str, reason: str | None):
 	"""The one page a closed shop, a shop in maintenance and a shop that does not sell here answer with.
 	//// Neoffice — upstream has the "not open yet" page alone; the reasons after it are ours (guest_gates.py)."""
@@ -286,6 +291,8 @@ def render_closed_page(path: str, reason: str | None):
 			"no_price": no_price,
 			"contact": get_contact() if reason in ("quote", "catalogue") or no_price else {},
 			"next": get_request_path() or path,
+			# //// Neoffice — only the buying is closed: the products are still there to look at.
+			"products_url": localized_url("/products") if reason in BUYING_REASONS else None,
 			# //// Neoffice — the theme's page where a business asks for its account.
 			"account_request_url": "/business-account"
 			if "neoffice_theme" in frappe.get_installed_apps()

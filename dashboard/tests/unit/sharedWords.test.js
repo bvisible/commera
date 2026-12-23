@@ -2,6 +2,10 @@
 import assert from 'node:assert/strict'
 import { existsSync, readFileSync } from 'node:fs'
 import test from 'node:test'
+import dayjs from 'dayjs'
+import 'dayjs/locale/ar-kw.js'
+import 'dayjs/locale/de.js'
+import 'dayjs/locale/fr.js'
 import { SHARED_WORDS, translateWords } from '../../sharedWords.js'
 
 const ROOTS = ['../../node_modules/@framework/ui/src', '../../node_modules/frappe-ui/src'].map((path) => new URL(path, import.meta.url))
@@ -30,3 +34,28 @@ test('an operator keeps its value and says its label in the reader’s language'
   assert.equal(option.value, 'like')
   assert.equal(option.label, 'Like/Filter operator')
 })
+
+// The calendar's month and the head of its columns, drawn by the code its rules put there.
+const CALENDAR = SHARED_WORDS['/components/DatePicker/CalendarPanel.vue']
+const DRAWN = {
+  en: ['Dec', 'M T W T F S S'],
+  fr: ['déc.', 'L M M J V S D'],
+  de: ['Dez.', 'M D M D F S S'],
+  'ar-kw': ['دجنبر', 'ن ث ر خ ج س ح'],
+}
+for (const [locale, [month, days]] of Object.entries(DRAWN)) {
+  test(`a calendar writes its month and its days in ${locale}`, () => {
+    const [importLine, dayOf, , letterOf] = CALENDAR.map(([, to]) => to)
+    const months = new Function('dayjs', `${importLine.split('\n').slice(1).join('\n')}; return months`)
+    const weekday = new Function('date', `return ${dayOf}`)
+    const letter = new Function('weekday', `return ${letterOf.replace(/^\{\{|\}\}$/g, '')}`)
+    const before = dayjs.locale()
+    dayjs.locale(locale)
+    const monday = dayjs('2026-12-21')
+    const week = Array.from({ length: 7 }, (_, day) => letter(weekday(monday.add(day, 'day'))))
+    const names = months(dayjs)
+    dayjs.locale(before)
+    assert.equal(names[11], month)
+    assert.equal(week.join(' '), days)
+  })
+}

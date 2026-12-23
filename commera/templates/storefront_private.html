@@ -76,6 +76,9 @@
 		{% if contact.email %}<p><a href="mailto:{{ contact.email | e }}">{{ contact.email | e }}</a></p>{% endif %}
 		{% if contact.phone %}<p><a href="tel:{{ contact.phone | e }}">{{ contact.phone | e }}</a></p>{% endif %}
 		{% if contact.page %}<p><a class="way-back" href="{{ contact.page | e }}">{{ _("Write to the shop") }}</a></p>{% endif %}
+		{# //// Neoffice — a page that sells is closed, not the shop: the way back to its products, a plain link beside another action. #}
+		{% set has_action = contact.page or (reason in ("prices", "business") and not no_price) %}
+		{% if products_url %}<p><a {% if not has_action %}class="way-back" {% endif %}href="{{ products_url | e }}">{{ _("View products") }}</a></p>{% endif %}
 		{# //// Neoffice — the staff link only where staff can be the reason of the closing #}
 		{% if reason in (None, "unpublished", "maintenance") %}<p class="staff"><a href="/login?redirect-to=/commera">{{ _("Store staff? Log in") }}</a></p>{% endif %}
 	</main>

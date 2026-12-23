@@ -4,6 +4,7 @@
 import frappe
 from frappe import _
 
+from commera import guest_gates, shop
 from commera.localization.content import translate
 
 ICON_OPTIONS = (
@@ -50,6 +51,9 @@ def get_trust() -> dict | None:
 			if row.label
 		],
 	}
+	# A shop that only shows its products delivers nothing and takes nothing back.
+	if guest_gates.get_buying_mode() == shop.CATALOGUE:
+		trust.update(delivery_delay=None, return_days=None)
 	return {key: value for key, value in trust.items() if value} or None
 
 

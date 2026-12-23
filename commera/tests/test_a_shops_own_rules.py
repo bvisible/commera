@@ -105,6 +105,7 @@ class TestWhoSeesAShop(ShopRulesCase):
 			with self.subTest(path=path):
 				status, body = self.get_page(VISITOR, path)
 				self.assertEqual(status, 403)
+				self.assertNotIn('href="/products"', body)
 				self.assertIn("Sign in to see the shop.", body)
 				self.assertNotIn(self.variant.display_name, body)
 				self.assertEqual(self.get_page(CUSTOMER, "/products")[0], 200)
@@ -188,6 +189,21 @@ class TestHowOneBuysInAShop(ShopRulesCase):
 				):
 					self.assertNotIn(gone, body)
 
+	def test_a_catalogue_promises_no_delivery_and_no_return(self):
+		for field, value in (("return_period", 30), ("custom_delivery_delay", "2 to 4 working days")):
+			frappe.db.set_single_value("Commera Settings", field, value)
+		frappe.db.set_single_value("Commera Settings", "custom_promise_note", "Ask us in the workshop.")
+		frappe.clear_document_cache("Commera Settings", "Commera Settings")
+		promises = ("Delivered to you in 2 to 4", "Returns within 30 days", "options are shown at checkout")
+
+		for buying, says in (("online", self.assertIn), ("catalogue", self.assertNotIn)):
+			self.save(buying=buying)
+			body = self.get_page(VISITOR, f"/products/{self.route}")[1]
+			for promise in promises:
+				with self.subTest(buying=buying, promise=promise):
+					says(promise, body)
+			self.assertIn("Ask us in the workshop.", body)
+
 	def test_its_cart_and_its_payment_are_closed_to_everyone_on_the_page_and_on_the_api(self):
 		self.save(buying="catalogue")
 
@@ -197,6 +213,7 @@ class TestHowOneBuysInAShop(ShopRulesCase):
 					status, body = self.get_page(user, path)
 					self.assertEqual(status, 404)
 					self.assertIn("This shop shows its products and takes no orders online.", body)
+					self.assertIn('href="/products"', body)
 					self.assertNotIn("quote", body)
 			with self.subTest(user=user, call=GET_CART):
 				self.assertRaisesRegex(

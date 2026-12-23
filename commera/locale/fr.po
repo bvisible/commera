@@ -28524,6 +28524,11 @@ msgstr "Donnez un nom à la boutique."
 msgid "Write the shop's domain."
 msgstr "Écrivez le domaine de la boutique."
 
+#: commera/api/admin/shops.py
+#, python-brace-format
+msgid "{0} is not a domain. Write it like shop.example.com."
+msgstr "{0} n'est pas un domaine. Écrivez-le sous la forme shop.example.com."
+
 #: dashboard/src/components/neo/NewShopDrawer.vue
 msgid "With all my products"
 msgstr "Avec tous mes produits"
@@ -34046,8 +34051,12 @@ msgid "Sign in to see the shop"
 msgstr "Se connecter pour voir la boutique"
 
 #: dashboard/src/components/neo/ShopSheet.vue
-msgid "A visitor without an account sees the sign-in page only."
-msgstr "Un visiteur sans compte ne voit que la page de connexion."
+msgid ""
+"Its products and its cart ask a visitor to sign in. The other pages of the "
+"website stay open."
+msgstr ""
+"Ses produits et son panier demandent au visiteur de se connecter. Les "
+"autres pages du site restent ouvertes."
 
 #: dashboard/src/components/neo/ShopSheet.vue
 msgid "Group of a new account"

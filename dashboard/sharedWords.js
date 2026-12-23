@@ -58,6 +58,17 @@ export const SHARED_WORDS = {
     ['today-label="Now"', `:today-label="__('Now', null, 'A date picker')"`],
     ['placeholder="Select time"', `:placeholder="__('Select time')"`],
   ],
+  // The month and the days come from dayjs, in the locale of `data/dateLocale.js`. The letter is the one of the short name:
+  // in Arabic every long name starts with the article.
+  '/components/DatePicker/CalendarPanel.vue': [
+    [
+      "import { months } from './utils'",
+      "import { dayjs } from '../../utils/dayjs'\nconst months = Array.from({ length: 12 }, (_, month) => dayjs(new Date(2026, month, 1)).format('MMM'))",
+    ],
+    ['WEEKDAYS[date.day()]', "date.format('dddd|dd')"],
+    [':aria-label="weekday"', `:aria-label="weekday.split('|')[0]"`],
+    ['{{ weekday[0].toUpperCase() }}', "{{ weekday.split('|')[1][0].toUpperCase() }}"],
+  ],
 }
 
 const PACKAGES = /(?:[\\/]frappe-ui[\\/]|[\\/]frappe[\\/]ui[\\/]|[\\/]@framework[\\/]ui[\\/])/

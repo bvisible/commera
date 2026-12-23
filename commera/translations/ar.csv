@@ -5702,6 +5702,7 @@ Put the shop online,نشر المتجر,
 See the shop,عرض المتجر,
 Give the shop a name.,أعطِ المتجر اسمًا.,
 Write the shop's domain.,اكتب نطاق المتجر.,
+{0} is not a domain. Write it like shop.example.com.,{0} ليس نطاقًا. اكتبه على النحو التالي: shop.example.com.,
 With all my products,مع كل منتجاتي,
 The {0} products are on sale from the opening. You take off the ones you do not want.,المنتجات الـ{0} معروضة للبيع منذ الافتتاح. أزِل ما لا تريد بيعه.,
 The shop opens empty. You choose the products to sell there.,يفتح المتجر فارغًا. اختر المنتجات التي تريد بيعها فيه.,
@@ -6965,7 +6966,7 @@ They see them once signed in.,يرونها بعد تسجيل الدخول.
 Secure connection (HTTPS).,اتصال آمن (HTTPS).
 The buyers,المشترون
 Sign in to see the shop,تسجيل الدخول لرؤية المتجر
-A visitor without an account sees the sign-in page only.,لا يرى الزائر الذي لا يملك حسابًا سوى صفحة تسجيل الدخول.
+Its products and its cart ask a visitor to sign in. The other pages of the website stay open.,منتجاته وسلة مشترياته تطلب من الزائر تسجيل الدخول. تبقى الصفحات الأخرى للموقع مفتوحة.,
 Group of a new account,مجموعة الحساب الجديد
 Offered when you approve a request.,يُقترح عند قبول طلب.
 How one buys here,كيفية الشراء هنا

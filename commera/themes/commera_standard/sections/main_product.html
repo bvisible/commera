@@ -248,7 +248,8 @@
 				{% if content.offers %}
 				{% call panel("offers", _("Offers")) %}{{ offers(content.offers) }}{% endcall %}
 				{% endif %}
-				{% for block in section.blocks | rejectattr("type", "equalto", "promise") %}
+				{# //// Neoffice — the theme's own sentence speaks of a checkout: a shop that sells nothing online has none. #}
+				{% for block in section.blocks | rejectattr("type", "equalto", "promise") if not (product.catalogue_only and block.settings.text == "Delivery and return options are shown at checkout.") %}
 				{% call panel("block-" ~ loop.index, _("Shipping & returns") if block.settings.title == "Shipping & returns" else block.settings.title, block.editor_attributes) %}<p dir="auto" class="max-w-[62ch]">{{ _("Delivery and return options are shown at checkout.") if block.settings.text == "Delivery and return options are shown at checkout." else block.settings.text | e }}</p>{% endcall %}
 				{% endfor %}
 			</div>

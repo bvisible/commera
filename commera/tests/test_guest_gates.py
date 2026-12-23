@@ -609,20 +609,23 @@ class TestTheClosedCartSaysWhatWouldHelp(PageCase):
 		body = self.read_cart(VISITOR)
 		self.assertIn("This shop does not show its prices online.", body)
 		self.assertIn("Contact us for a price or an order.", body)
-		self.assertEqual(body.count("<a "), 1)
+		# That link, and the way back to the products.
+		self.assertEqual((body.count("<a "), body.count('href="/products"')), (2, 1))
 		self.assertIn('contact">Write to the shop</a>', body)
 
 	def test_one_contact_detail_makes_one_link(self):
 		self.show_prices_to(NOBODY, phone=self.PHONE)
 		body = self.read_cart(CUSTOMER)
 		self.assertIn("Contact us for a price or an order.", body)
-		self.assertEqual(body.count("<a "), 1)
+		# That link, and the way back to the products.
+		self.assertEqual((body.count("<a "), body.count('href="/products"')), (2, 1))
 
 	def test_prices_shown_to_customers_still_send_a_visitor_to_the_sign_in(self):
 		self.show_prices_to(SIGNED_IN, self.EMAIL)
 		body = self.read_cart(VISITOR)
 		self.assertIn("Sign in to see the prices and order.", body)
 		self.assertIn('href="/login?redirect-to=', body)
+		self.assertIn('href="/products"', body)
 		self.assertNotIn("does not show its prices", body)
 		self.assertNotIn(self.EMAIL, body)
 
