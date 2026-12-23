@@ -23,7 +23,7 @@ def read_line_supply(sales_order: str) -> dict[str, frappe._dict]:
 	for line in frappe.get_all(
 		"Sales Order Item",
 		filters={"parent": sales_order, "parenttype": "Sales Order"},
-		fields=["name", "item_code", "warehouse", "delivery_date", "delivered_qty", "qty"],
+		fields=["name", "item_code", "warehouse", "delivery_date", "delivered_qty", "returned_qty", "qty"],
 	):
 		# A gift card comes by email: no place, no date.
 		row = line.item_code not in cards and engine.get_source_for_warehouse(line.warehouse)

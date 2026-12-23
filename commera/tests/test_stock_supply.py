@@ -241,6 +241,9 @@ class TestStockSupply(IntegrationTestCase):
 		self.assertIsNone(supply.read_line_supply(line.parent)[line.name].expected_date)
 		line.db_set("delivery_date", getdate())  # on its way: the day is still worth saying
 		self.assertIn("Expected delivery", sources.get_order_line_notes([line.name])[line.name])
+		line.db_set({"delivered_qty": 0, "returned_qty": line.qty})  # it came back: nobody waits for it
+		self.assertEqual(sources.get_order_line_notes([line.name]), {line.name: "Store"})
+		self.assertIsNone(supply.read_line_supply(line.parent)[line.name].expected_date)
 
 	def test_the_suppliers_own_stock_ships_nothing(self):
 		"""No purchase order was placed, or its draft was deleted: nothing arrived, whatever it holds."""

@@ -255,10 +255,14 @@ def get_line_note(warehouse: str | None) -> str | None:
 
 
 def is_awaited(line) -> bool:
-	"""An order line's date is worth saying until all of it left and that day is over."""
+	"""An order line's date is worth saying until all of it left and that day is over. The ERP takes what came
+	back off `delivered_qty`: it left all the same."""
 	if not line.delivery_date:
 		return False
-	return flt(line.delivered_qty) < flt(line.qty) or getdate(line.delivery_date) >= getdate()
+	returned = flt(line.returned_qty)
+	if flt(line.delivered_qty) + returned < flt(line.qty):
+		return True
+	return not returned and getdate(line.delivery_date) >= getdate()
 
 
 def get_order_line_notes(line_names: list[str]) -> dict[str, str]:
@@ -272,7 +276,7 @@ def get_order_line_notes(line_names: list[str]) -> dict[str, str]:
 	for line in frappe.get_all(
 		"Sales Order Item",
 		filters={"name": ["in", line_names]},
-		fields=["name", "item_code", "warehouse", "delivery_date", "qty", "delivered_qty"],
+		fields=["name", "item_code", "warehouse", "delivery_date", "qty", "delivered_qty", "returned_qty"],
 	):
 		# A gift card comes by email: no place, no date.
 		if line.item_code not in cards and engine.get_source_for_warehouse(line.warehouse):
