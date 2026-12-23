@@ -5675,7 +5675,10 @@ msgstr "Campo per {0}"
 msgid "Fields joined into the product search index's searchable text. Leave empty to use the defaults."
 msgstr "Campi uniti nel testo cercabile dell'indice di ricerca prodotti. Lasci vuoto per usare i valori predefiniti."
 
+# no opinion on purpose: reads the same, or is a brand, a code, a unit or a
+# sigle
 #: dashboard/src/components/product/ProductPhotoDrawer.vue
+#, fuzzy
 msgid "File"
 msgstr "File"
 
@@ -27695,7 +27698,10 @@ msgstr "Dove sono i miei pacchi?"
 msgid "In Commera"
 msgstr "In Commera"
 
+# no opinion on purpose: reads the same, or is a brand, a code, a unit or a
+# sigle
 #: dashboard/src/components/product/ProductGoogle.vue
+#, fuzzy
 msgid "In Google"
 msgstr "In Google"
 
@@ -31071,7 +31077,10 @@ msgstr "prima il bonifico bancario"
 msgid "Bank transfer first, then on an invoice"
 msgstr "Prima il bonifico bancario, poi su fattura"
 
+# no opinion on purpose: reads the same, or is a brand, a code, a unit or a
+# sigle
 #: dashboard/src/components/product/ProductPhotoDrawer.vue
+#, fuzzy
 msgid "Banner"
 msgstr "Banner"
 
@@ -35930,7 +35939,10 @@ msgstr "Nessun codice a barre"
 msgid "No Google category"
 msgstr "Nessuna categoria Google"
 
+# no opinion on purpose: reads the same, or is a brand, a code, a unit or a
+# sigle
 #: dashboard/src/components/product/bulkProducts.js
+#, fuzzy
 msgid "Online"
 msgstr "Online"
 
@@ -35946,11 +35958,17 @@ msgstr "Aggiungere a una collezione"
 msgid "Remove from a collection"
 msgstr "Rimuovere da una collezione"
 
+# no opinion on purpose: reads the same, or is a brand, a code, a unit or a
+# sigle
 #: dashboard/src/components/product/bulkProducts.js
+#, fuzzy
 msgid "Google"
 msgstr "Google"
 
+# no opinion on purpose: reads the same, or is a brand, a code, a unit or a
+# sigle
 #: dashboard/src/components/product/bulkProducts.js
+#, fuzzy
 msgid "Google Shopping"
 msgstr "Google Shopping"
 

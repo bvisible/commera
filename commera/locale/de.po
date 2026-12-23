@@ -7894,7 +7894,10 @@ msgstr "Zuordnung nach Kunde, E-Mail oder Telefon."
 msgid "Matching photos to your products…"
 msgstr "Fotos werden Ihren Produkten zugeordnet…"
 
+# no opinion on purpose: reads the same, or is a brand, a code, a unit or a
+# sigle
 #: dashboard/src/components/product/ProductSpecifications.vue
+#, fuzzy
 msgid "Material"
 msgstr "Material"
 
@@ -27643,7 +27646,10 @@ msgstr "Wo sind meine Pakete?"
 msgid "In Commera"
 msgstr "In Commera"
 
+# no opinion on purpose: reads the same, or is a brand, a code, a unit or a
+# sigle
 #: dashboard/src/components/product/ProductGoogle.vue
+#, fuzzy
 msgid "In Google"
 msgstr "In Google"
 
@@ -30987,7 +30993,10 @@ msgstr "zuerst Banküberweisung"
 msgid "Bank transfer first, then on an invoice"
 msgstr "Zuerst Banküberweisung, danach auf Rechnung"
 
+# no opinion on purpose: reads the same, or is a brand, a code, a unit or a
+# sigle
 #: dashboard/src/components/product/ProductPhotoDrawer.vue
+#, fuzzy
 msgid "Banner"
 msgstr "Banner"
 
@@ -35889,7 +35898,10 @@ msgstr "Kein Barcode"
 msgid "No Google category"
 msgstr "Keine Google-Kategorie"
 
+# no opinion on purpose: reads the same, or is a brand, a code, a unit or a
+# sigle
 #: dashboard/src/components/product/bulkProducts.js
+#, fuzzy
 msgid "Online"
 msgstr "Online"
 
@@ -35905,11 +35917,17 @@ msgstr "Zu einer Kollektion hinzufügen"
 msgid "Remove from a collection"
 msgstr "Aus einer Kollektion entfernen"
 
+# no opinion on purpose: reads the same, or is a brand, a code, a unit or a
+# sigle
 #: dashboard/src/components/product/bulkProducts.js
+#, fuzzy
 msgid "Google"
 msgstr "Google"
 
+# no opinion on purpose: reads the same, or is a brand, a code, a unit or a
+# sigle
 #: dashboard/src/components/product/bulkProducts.js
+#, fuzzy
 msgid "Google Shopping"
 msgstr "Google Shopping"
 

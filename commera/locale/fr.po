@@ -311,7 +311,10 @@ msgstr "1 avertissement"
 msgid "1 will leave the store."
 msgstr "1 sortira de la boutique."
 
+# no opinion on purpose: reads the same, or is a brand, a code, a unit or a
+# sigle
 #: dashboard/src/components/product/ProductUsedDrawer.vue
+#, fuzzy
 msgid "1, unique"
 msgstr "1, unique"
 
@@ -9823,7 +9826,10 @@ msgstr "Épinglé près de {0}. Faites glisser le repère s'il n'est pas juste."
 msgid "Pixel ID"
 msgstr "ID du pixel"
 
+# no opinion on purpose: reads the same, or is a brand, a code, a unit or a
+# sigle
 #: dashboard/src/components/product/ProductPhotoDrawer.vue
+#, fuzzy
 msgctxt "Rank of a photo"
 msgid "Place"
 msgstr "Place"
@@ -21103,7 +21109,10 @@ msgstr "Lien du bouton"
 msgid "Center"
 msgstr "Centre"
 
+# no opinion on purpose: reads the same, or is a brand, a code, a unit or a
+# sigle
 #: dashboard/src/data/productMedia.js
+#, fuzzy
 msgctxt "Point of a photo"
 msgid "Centre"
 msgstr "Centre"
@@ -33622,11 +33631,17 @@ msgstr "Ajouter à une collection"
 msgid "Remove from a collection"
 msgstr "Retirer d'une collection"
 
+# no opinion on purpose: reads the same, or is a brand, a code, a unit or a
+# sigle
 #: dashboard/src/components/product/bulkProducts.js
+#, fuzzy
 msgid "Google"
 msgstr "Google"
 
+# no opinion on purpose: reads the same, or is a brand, a code, a unit or a
+# sigle
 #: dashboard/src/components/product/bulkProducts.js
+#, fuzzy
 msgid "Google Shopping"
 msgstr "Google Shopping"
 
