@@ -99,7 +99,6 @@ async function write() {
         inputmode="decimal"
         min="0"
         step="any"
-        :disabled="isWorking"
         :aria-label="mode === 'set' ? __('Price') : __('Percentage')"
       >
         <template v-if="mode === 'set'" #prefix><span class="text-base text-ink-gray-6">{{ symbolFor() }}</span></template>

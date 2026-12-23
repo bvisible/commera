@@ -75,6 +75,13 @@
   padding-inline: 13px 11px;
 }
 
+.neo-question button.min-h-7[data-state] { /* the category picker draws its own trigger */
+  min-height: 38px;
+  padding-inline: 9px 11px;
+  border-radius: 9px;
+  font-size: 14.5px;
+}
+
 :is(.neo-drawer, .neo-question, .neo-settings-page, .neo-record, .neo-editor) textarea[data-slot='control'] {
   padding: 10px 13px;
   border-radius: 9px;

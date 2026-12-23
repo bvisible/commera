@@ -1194,6 +1194,11 @@ label.neo-help,
   padding-block: 8px;
   border-bottom: 1px solid var(--outline-gray-1);
 }
+@media (max-width: 639px) { /* the name on its line, then the prices or the reason */
+  .neo-price-row { flex-wrap: wrap; row-gap: 2px; }
+  .neo-price-row > :first-child { flex-basis: 100%; }
+  .neo-price-row > :not(:first-child) { flex-shrink: 1; text-align: start; }
+}
 
 .neo-progress {
   height: 6px;

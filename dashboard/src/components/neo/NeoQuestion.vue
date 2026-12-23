@@ -18,19 +18,30 @@ const props = defineProps({
 const emit = defineEmits(['submit'])
 const open = defineModel('open', { type: Boolean, required: true })
 const returnFocus = useFocusReturn(open)
+
+// The keyboard starts on the first field, else on the action: Enter does what the action shows, never the cross. An action
+// that is not ready yet leaves it on the window, which hears Enter too.
+const FIELDS = 'input:not([type="hidden"], :disabled), button[aria-haspopup]:not(:disabled)'
+function startOnTheAnswer(event) {
+  event.preventDefault()
+  const start = event.target.querySelector('.neo-question__body')?.querySelector(FIELDS) ?? event.target.querySelector('[type="submit"]:not(:disabled)')
+  ;(start ?? event.target).focus({ preventScroll: true })
+}
+const answer = () => !props.disabled && !props.loading && emit('submit')
 </script>
 
 <template>
   <DialogRoot v-model:open="open">
     <DialogPortal>
       <DialogOverlay class="neo-drawer__veil" />
-      <DialogContent class="neo-question" :aria-describedby="undefined" @close-auto-focus="returnFocus">
+      <DialogContent class="neo-question" :aria-describedby="undefined" tabindex="-1" @keydown.enter.self="$event.repeat || answer()" @open-auto-focus="startOnTheAnswer" @close-auto-focus="returnFocus">
         <button type="button" class="neo-drawer__close" :aria-label="__('Close')" @click="open = false">
           <span class="lucide-x size-5" aria-hidden="true" />
         </button>
         <p v-if="props.eyebrow" class="neo-eyebrow m-0 pe-10">{{ props.eyebrow }}</p>
         <DialogTitle class="neo-question__title">{{ props.title }}</DialogTitle>
-        <form class="contents" @submit.prevent="!props.disabled && !props.loading && emit('submit')">
+        <!-- A key held down answers once: the next step is read before it is confirmed. -->
+        <form class="contents" @keydown.enter="$event.repeat && $event.preventDefault()" @submit.prevent="answer">
           <div class="neo-question__body"><slot /></div>
           <div class="neo-question__foot">
             <div class="me-auto min-w-0"><slot name="foot" /></div>
