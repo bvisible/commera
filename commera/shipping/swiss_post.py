@@ -59,8 +59,9 @@ STAMP_SERVICE = "WebStamp:"
 SUGGESTED_TRACKED, SUGGESTED_UNTRACKED = 3, 2
 TRACKING_PAGE = "https://www.post.ch/swisspost-tracking?formattedParcelCodes={0}"
 IDENT_CODE = re.compile(r"(\d{2})(\d{2})(\d{6})(\d{8})")
-# A request is stopped after two minutes at most: past this, none still waits for its stamp.
-LONGEST_ANSWER_SECONDS = 150
+# A request is stopped after two minutes at most: past this, none still waits for its stamp. The merchant reads the same
+# two minutes: a longer wait here would refuse who waited what the message says.
+LONGEST_ANSWER_SECONDS = 120
 
 
 class LabelRefusedError(frappe.ValidationError):

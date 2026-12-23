@@ -581,6 +581,15 @@ class TestSwissPostLabel(IntegrationTestCase):
 			self.look_at_webstamp(minutes=1)
 		self.assertTrue(self.read_package()["label"]["unanswered"])
 
+	def test_who_waits_the_two_minutes_of_the_message_can_give_the_stamp_up(self):
+		self.post.dies = True
+		self.fail_to_stamp(WorkerKilled)
+
+		with self.assertRaisesRegex(frappe.ValidationError, "Wait two minutes"):
+			self.look_at_webstamp(minutes=1)
+		self.look_at_webstamp(minutes=2)
+		self.assertIsNone(self.read_package()["label"])
+
 	def test_a_refused_stamp_charged_nothing_and_leaves_the_package_free(self):
 		self.post.refusal = {"success": False, "message": "Not enough credit"}
 		self.fail_to_stamp(swiss_post.LabelRefusedError, "Not enough credit")
