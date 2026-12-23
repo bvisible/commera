@@ -151,9 +151,10 @@ export async function signIn(page: Page, email: string) {
 
 export async function openCheckout(page: Page) {
 	await page.goto(`${SHOP}/cart`);
+	// //// Neoffice — upstream's button reads "Check out": ours says the same words in the cart's window and on its page.
 	await page
 		.getByRole('main')
-		.getByRole('button', { name: 'Check out' })
+		.getByRole('button', { name: 'Continue to checkout' })
 		.click();
 	await page.waitForURL(/\/cart\/checkout/);
 	await expect(page.getByRole('heading', { name: 'Checkout' })).toBeVisible();
