@@ -44,16 +44,23 @@ class TestTheCardsOfAnOrder(GiftCardSaleCase):
 				],
 			}
 		)
-		order.insert(ignore_permissions=True)
+		frappe.set_user(make_staff())
+		order.insert()
 		order.submit()
+		frappe.set_user("Administrator")
 		set_order_access_key(order)
 		return order
 
-	def pay_order(self, order):
+	def pay_order(self, order, *others):
+		"""The shop bills its order, others on the same invoice, and records the money."""
+		frappe.set_user(make_staff())
 		invoice = make_sales_invoice(order.name)
-		invoice.insert(ignore_permissions=True)
+		for other in others:
+			make_sales_invoice(other.name, invoice)
+		invoice.insert()
 		invoice.submit()
 		self.pay(invoice)
+		frappe.set_user("Administrator")
 		return invoice
 
 	def read(self, order, user="Guest", key=True):
@@ -99,6 +106,7 @@ class TestTheCardsOfAnOrder(GiftCardSaleCase):
 		order = self.order(50)
 		self.pay_order(order)
 		staff = make_staff()
+		frappe.db.set_value("Sales Order", order.name, "owner", "Guest")  # placed in the shop
 		self.assertEqual(self.read(order, user=staff, key=False)["gift_cards"], [])
 		frappe.db.set_value("Sales Order", order.name, "owner", staff)
 		typed = self.read(order, user=staff, key=False)
@@ -106,11 +114,7 @@ class TestTheCardsOfAnOrder(GiftCardSaleCase):
 
 	def test_one_invoice_for_two_orders_gives_each_its_own_card(self):
 		first, second = self.order(50), self.order(100)
-		invoice = make_sales_invoice(first.name)
-		make_sales_invoice(second.name, invoice)
-		invoice.insert(ignore_permissions=True)
-		invoice.submit()
-		self.pay(invoice)
+		self.pay_order(first, second)
 		worths = [
 			[frappe.db.get_value("Coupon Code", name, VALUE) for name in account.get_sold_cards(order.name)]
 			for order in (first, second)
