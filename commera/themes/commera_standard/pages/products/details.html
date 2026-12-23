@@ -3,7 +3,9 @@
 {% set editor_entry = product.handle if product else "" %}
 
 {# //// Neoffice — the films, the full screen view and the stock line of the page (scripts/product_page.js). #}
-{% block components %}<script defer src="{{ shop_theme_asset_url('scripts/product_page.js') }}"></script>{% endblock %}
+{% block components %}<script defer src="{{ shop_theme_asset_url('scripts/product_page.js') }}"></script>
+{# //// Neoffice — the gift card, which answers to its amount (scripts/gift_card.js). #}
+{% if product is defined and get_gift_card_offer_of(product) %}<script defer src="{{ shop_theme_asset_url('scripts/gift_card.js') }}"></script>{% endif %}{% endblock %}
 
 {% block uncontained_body %}
 	{{ render_layout("product") }}

@@ -17,6 +17,8 @@ SETTINGS_DOCTYPE = "Commera Settings"
 
 # //// Neoffice — the pages a visitor signs in on, which a shop for signed-in customers keeps open.
 SIGN_IN_PATHS = frozenset({"account/login", "account/signup", "storefront-login"})
+# //// Neoffice — the sheet of a gift card opens by its signed address: who receives one has no account yet.
+SIGNED_PATHS = frozenset({"account/orders/gift-card"})
 # //// Neoffice — the pages that sell: the cart, its checkout, a cart link and the cart window's page.
 BUYING_SEGMENTS = frozenset({"cart", "storefront-cart"})
 
@@ -169,9 +171,9 @@ def is_storefront_path(path: str) -> bool:
 
 
 def is_sign_in_path(path: str) -> bool:
-	"""//// Neoffice — a page where a visitor signs in or signs up, in any language."""
+	"""//// Neoffice — a page where a visitor signs in or signs up, in any language, or one its address signs for."""
 	_language, rest = strip_language_prefix("/" + path.strip("/"), include_unpublished=True)
-	return (rest or path).strip("/") in SIGN_IN_PATHS
+	return (rest or path).strip("/") in SIGN_IN_PATHS | SIGNED_PATHS
 
 
 def has_theme_page(path: str) -> bool:

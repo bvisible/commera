@@ -826,6 +826,7 @@ def build_order_detail_view(order_id: str, order_key: str | None = None) -> dict
 			"is_returned": code in returned_set,
 			"is_return_pending": code in pending_return_set,
 			"source_note": base.get("source_note"),  # //// Neoffice — the stock the line comes from, its date
+			"gift_card": base.get("gift_card"),  # //// Neoffice — a gift card shows itself (commera_loyalty)
 		}
 
 	unfulfilled_items = (

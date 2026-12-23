@@ -8,6 +8,8 @@ export * as collections from './collections.js';
 export * as format from './format.js';
 export { money } from './format.js';
 export { localization, url } from './localization.js';
+//// Neoffice — the card the shop sells, at the amount a shopper writes.
+export * as gift_card from './gift_card.js';
 export * as orders from './orders.js';
 //// Neoffice — the buyer's side of the partner API.
 export * as partner_api from './partner_api.js';

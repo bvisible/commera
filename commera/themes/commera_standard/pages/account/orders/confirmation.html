@@ -4,6 +4,10 @@
 {% from "components/macros/skeleton.html" import skeleton %}
 {# //// Neoffice — the points the order earned. #}
 {% from "components/macros/loyalty.html" import moved_up, order_points %}
+{# //// Neoffice — the gift cards it bought, and what is left on the one that paid. #}
+{% from "components/macros/gift_card.html" import bought_cards, cards_due, left_on_card %}
+
+{% block components %}<script defer src="{{ shop_theme_asset_url('scripts/gift_card.js') }}"></script>{% endblock %}
 
 {% block uncontained_body %}
 <section x-data='order_confirmation({{ confirmation_config | tojson }})' class="section-x pt-6 md:pt-10"><div class="mx-auto flex max-w-2xl flex-col">
@@ -24,6 +28,9 @@
 			<p x-show="collects_phone && !payment?.receipt" class="text-p-md text-ink-gray-6">{{ _("M-Pesa sends the receipt number to your phone by SMS.") }}</p>
 		</div>
 
+		{# //// Neoffice — the gift cards the order bought, before its sums. #}
+		<template x-if="details?.gift_cards?.length">{{ bought_cards("details.gift_cards") }}</template>
+		<template x-if="details?.gift_cards_due">{{ cards_due() }}</template>
 		{# //// Neoffice — the level the order brings the buyer to. #}
 		<template x-if="details?.loyalty?.standing?.moved_up"><div>{{ moved_up("details.loyalty") }}</div></template>
 
@@ -32,7 +39,7 @@
 			<ul class="flex flex-col gap-4 border-b border-outline-gray-2 pb-5">
 				<template x-for="line in details?.items ?? []" :key="line.line_id">
 					{# //// Neoffice — the line says which stock it comes from. #}
-					{{ summary_line("line.image", "line.title", "line.size", "line.qty", "money(line.amount)", note="line.source_note") }}
+					{{ summary_line("line.image", "line.title", "line.gift_card ? '' : line.size", "line.qty", "money(line.amount)", note="line.source_note", card="line.gift_card") }}
 				</template>
 			</ul>
 			<div class="tabular flex flex-col gap-3 pt-4 text-md">
@@ -87,6 +94,14 @@
 					<span class="min-w-0 [overflow-wrap:anywhere]">{{ _("Order total") }}</span>
 					<span class="shrink-0 whitespace-nowrap" x-html="money(details?.rounded_total || details?.grand_total)"></span>
 				</div>
+				{# //// Neoffice — what the gift card that paid took of this total, and what it still holds. #}
+				<template x-for="discount in [details?.gift_card_left?.paid].filter(Boolean)" :key="discount.label">
+					<div class="flex flex-col gap-3">
+						<div class="flex justify-between gap-3"><span class="min-w-0 [overflow-wrap:anywhere]"><bdi x-text="discount.label"></bdi></span><span dir="ltr" class="shrink-0 whitespace-nowrap" x-html="signed_money(-discount.amount)"></span></div>
+						<div class="flex justify-between gap-3 font-medium"><span class="min-w-0 [overflow-wrap:anywhere]">{{ _("Left after the gift card") }}</span><span class="shrink-0 whitespace-nowrap" x-html="money(discount.rest)"></span></div>
+					</div>
+				</template>
+				<template x-if="details?.gift_card_left"><p class="border-t border-outline-gray-2 pt-3 text-md leading-normal">{{ left_on_card("details.gift_card_left") }}</p></template>
 			</div>
 		</div>
 		{# //// Neoffice — the points the order earned. #}

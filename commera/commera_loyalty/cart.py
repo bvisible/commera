@@ -112,7 +112,9 @@ def get_card_states(cart, quotation) -> list[dict]:
 	return [
 		{
 			"code": ledger.masked(card.coupon_code),
-			"title": _("Gift Card"),
+			"title": get_label(card.coupon_code),
+			"kind": "gift_card",  # the page draws it, and says what is left on it
+			"drawing": draw_held_card(card),
 			"discount_class": "Order",
 			"applied": not reason,
 			"reason": reason,
@@ -121,10 +123,37 @@ def get_card_states(cart, quotation) -> list[dict]:
 	]
 
 
+def get_label(code: str | None) -> str:
+	return " ".join(part for part in (_("Gift Card"), ledger.masked(code)) if part)
+
+
+def draw_held_card(card) -> str:
+	from commera.commera_loyalty.account import get_worth
+	from commera.commera_loyalty.card_look import draw_gift_card
+
+	return draw_gift_card(get_worth(card), small=True)
+
+
+def takes_gift_cards() -> bool:
+	"""The shop sells a card, or one is still to be honoured: the field of the codes then names it."""
+	from commera.commera_loyalty.sales import get_card_item
+
+	return bool(get_card_item()) or (
+		ledger.has_cards() and bool(frappe.db.exists("Coupon Code", {ledger.BALANCE: [">", 0]}))
+	)
+
+
 def get_gift_card_rows(doc) -> list[dict]:
-	"""The card's line of a summary, so that it does not show as an unnamed discount."""
+	"""The card's line of a summary, so that it does not show as an unnamed discount. On a cart, `left` is what the
+	card will still hold."""
 	amount = flt(doc.get(ADDED), 2)
-	return [{"label": _("Gift Card"), "amount": amount, "kind": "gift_card"}] if amount > 0 else []
+	if amount <= 0:
+		return []
+	code = frappe.db.get_value("Coupon Code", doc.get(CARD), "coupon_code", cache=True)
+	row = {"label": get_label(code), "amount": amount, "kind": "gift_card"}
+	if doc.get("doctype") == "Quotation" and (card := ledger.read_card(doc.get(CARD))):
+		row["left"] = max(flt(flt(card.get(ledger.BALANCE)) - flt(doc.get(TAKEN)), 2), 0)
+	return [row]
 
 
 def is_paid_by_gift_card(quotation) -> bool:

@@ -5,9 +5,14 @@ The shop's cards have `coupon_type` "Gift Card", the till's have `pos_next_gift_
 card as "(<order>)", the mark the webshop reads too, so no order ever takes a card twice.
 """
 
+import hashlib
+
 import frappe
 from frappe import _
-from frappe.utils.data import flt, fmt_money, getdate, today
+from frappe.query_builder import CustomFunction
+from frappe.query_builder.functions import Concat
+from frappe.utils.data import cstr, flt, fmt_money, getdate, today
+from frappe.utils.password import get_encryption_key
 
 BALANCE = "gift_card_amount"
 TILL_FLAG = "pos_next_gift_card"
@@ -38,6 +43,27 @@ def read_card(name: str, for_update: bool = False) -> frappe._dict | None:
 	if card and (card.coupon_type == "Gift Card" or card.get(TILL_FLAG)):
 		return card
 	return None
+
+
+def get_ref(card_name: str) -> str:
+	"""The address of a card on a page. A till's card has its whole code in its name: without the site's secret, the
+	address and the end of the code would give the rest away."""
+	return hashlib.sha1(f"{card_name}{get_salt()}".encode(), usedforsecurity=False).hexdigest()
+
+
+def get_salt() -> str:
+	return hashlib.sha256(f"gift-card-address:{get_encryption_key()}".encode()).hexdigest()
+
+
+def find_card(ref: str, for_update: bool = False) -> frappe._dict | None:
+	coupon = frappe.qb.DocType("Coupon Code")
+	names = (
+		frappe.qb.from_(coupon)
+		.select(coupon.name)
+		.where(CustomFunction("SHA1", ["name"])(Concat(coupon.name, get_salt())) == cstr(ref))
+		.run(pluck=True)
+	)
+	return read_card(names[0], for_update=for_update) if names else None
 
 
 def refusal(card: frappe._dict) -> str | None:

@@ -114,6 +114,18 @@ def get_order_access(order_name: str | int, key: str | None = None) -> str | Non
 	return get_key_access(order, key)
 
 
+# //// Neoffice — a gift card's code is money: who typed the order at the desk owns it, and is not its buyer.
+def is_read_by_buyer(order_name: str | int, access: str | None) -> bool:
+	from commera.core import get_cached_portal_customer
+
+	if access != OWNER_ACCESS:
+		return access in (FULL_ACCESS, CUSTOMER_ACCESS)
+	user = frappe.session.user
+	if frappe.db.get_value("User", user, "user_type") != "System User":
+		return True
+	return frappe.db.get_value("Sales Order", order_name, "customer") == get_cached_portal_customer(user)
+
+
 def is_shoppers_order(order) -> bool:
 	user = frappe.session.user
 	if user == "Guest":

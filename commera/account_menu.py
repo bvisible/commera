@@ -10,7 +10,7 @@ from werkzeug.wrappers import Response
 
 from commera.b2b.settings import get_b2b_context, get_buyer_customer
 from commera.commera_b2b.partner_api import access
-from commera.commera_loyalty.account import get_my_gift_cards
+from commera.commera_loyalty.account import has_own_cards
 from commera.commera_loyalty.points import get_my_points
 from commera.commera_loyalty.product import get_gift_card_offer
 from commera.guest_gates import is_quote_mode
@@ -68,7 +68,7 @@ def get_shop_pages() -> dict:
 	}
 	if get_my_points():
 		pages["loyalty_points"] = (_("Loyalty points"), url("/account/loyalty-points"))
-	if get_gift_card_offer() or get_my_gift_cards():
+	if get_gift_card_offer() or has_own_cards():
 		pages["gift_cards"] = (_("Gift cards"), url("/account/gift-cards"))
 	# //// Neoffice — upstream's account shell lists the wholesale quotes (an approved buyer, quotes allowed) and the
 	# wholesale application (b2b on) as menu rows; this menu replaced that shell's list, so it carries them too.

@@ -215,7 +215,12 @@ class TestGiftCardCode(GiftCardCartCase):
 		self.assertEqual(flt(priced["total"], 2), flt(total - 30, 2))
 		shown = [state for state in priced["discount_codes"] if state["applied"]]
 		self.assertEqual([state["code"] for state in shown], [ledger.masked(card.code)])
-		self.assertIn({"label": "Gift Card", "amount": 30.0, "kind": "gift_card"}, priced["discounts"])
+		row = next(row for row in priced["discounts"] if row.get("kind") == "gift_card")
+		self.assertEqual((row["amount"], row["left"]), (30, 0))
+		self.assertEqual(row["label"], f"Gift Card {ledger.masked(card.code)}")
+		self.assertEqual(shown[0]["kind"], "gift_card")
+		self.assertIn("<svg", shown[0]["drawing"])
+		self.assertNotIn(card.code, frappe.as_json(priced), "the cart never holds the whole code")
 
 	def test_a_card_is_removed_by_the_code_shown(self):
 		cart = self.shopping_cart()

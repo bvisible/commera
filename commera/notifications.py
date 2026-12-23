@@ -1,3 +1,4 @@
+import base64  # //// Neoffice — see place_pictures
 import re
 from urllib.parse import urljoin
 
@@ -44,6 +45,9 @@ EMAIL_SUBJECTS = {
 	"payment_failed": _lt("Your payment to {store_name} didn't go through"),
 	"quote_ready": _lt("Your quote {quote_id} is ready"),
 	"abandoned_checkout": _lt("You left items in your cart at {store_name}"),
+	# //// Neoffice — the gift card bought, and what is left on the one that paid (commera_loyalty/emails.py).
+	"gift_card": _lt("Your {store_name} gift card"),
+	"gift_card_balance": _lt("Your {store_name} gift card: {left} left"),
 }
 EMAIL_LABELS = {
 	"order_confirmation": {
@@ -99,10 +103,20 @@ EMAIL_LABELS = {
 		"label": _lt("Abandoned checkout"),
 		"description": _lt("Sent when a shopper leaves checkout before completing their order."),
 	},
+	# //// Neoffice — labels of the gift card's e-mails.
+	"gift_card": {
+		"label": _lt("Gift card"),
+		"description": _lt("Sent to the buyer of a gift card, with the card and its code."),
+	},
+	"gift_card_balance": {
+		"label": _lt("Gift card balance"),
+		"description": _lt("Sent when a gift card pays an order, with what is left on it."),
+	},
 }
 CUSTOMER_EMAILS = tuple(EMAIL_SUBJECTS)
-# //// Neoffice — the newsletter confirmation cannot be turned off: without its mail nobody can subscribe.
-ALWAYS_ON_EMAILS = ("order_link", "sign_in_code", "newsletter_confirmation")
+# //// Neoffice — two more cannot be turned off: nobody could subscribe to the newsletter without its mail, and the
+# //// code of a gift card is what its buyer paid for.
+ALWAYS_ON_EMAILS = ("order_link", "sign_in_code", "newsletter_confirmation", "gift_card")
 DEFAULT_OFF_EMAILS = ("abandoned_checkout",)
 EVENT_EMAILS = {
 	"order_placed": "order_confirmation",
@@ -196,10 +210,12 @@ def deliver_customer_email(
 		setting = get_customer_email_setting(email)
 		if template_override:
 			setting = frappe._dict(email_template=template_override)
+		args, pictures = place_pictures(args, sent=True)  # //// Neoffice — the drawing of a gift card
 		content = get_email_content(email, setting, args)
 		frappe.sendmail(
 			recipients=recipients,
 			**content,
+			inline_images=pictures or None,  # //// Neoffice
 			wrapper=EMAIL_WRAPPER,
 			add_css=False,
 			add_unsubscribe_link=False,
@@ -235,7 +251,8 @@ def get_email_content(email: str, setting, args: dict) -> dict:
 			# A sign-in template traceback can include the code in its render context.
 			frappe.log_error(
 				title=_("Custom {0} email failed, sent the built-in one").format(email),
-				message=type(error).__name__ if email == "sign_in_code" else None,
+				# //// Neoffice — nor the code of a gift card: it is money.
+				message=type(error).__name__ if email in ("sign_in_code", "gift_card") else None,
 			)
 	return {
 		"subject": str(EMAIL_SUBJECTS[email]).format(**args),
@@ -244,7 +261,24 @@ def get_email_content(email: str, setting, args: dict) -> dict:
 	}
 
 
+def place_pictures(args: dict, *, sent: bool) -> tuple[dict, list[dict]]:
+	"""//// Neoffice — the images an e-mail draws itself, `args["pictures"]` by file name: a part of the message when it
+	is sent, in the page when it is previewed. The template writes `<img {{ pictures["name.png"] }}>`."""
+	drawn = {name: content for name, content in (args.get("pictures") or {}).items() if content}
+	if not drawn:
+		return {**args, "pictures": {}}, []
+	places = {
+		name: f'embed="{name}"'
+		if sent
+		else f'src="data:image/png;base64,{base64.b64encode(content).decode()}"'
+		for name, content in drawn.items()
+	}
+	parts = [{"filename": name, "filecontent": content} for name, content in drawn.items()]
+	return {**args, "pictures": places}, parts if sent else []
+
+
 def render_customer_email(email: str, args: dict) -> dict:
+	args, _parts = place_pictures(args, sent=False)  # //// Neoffice
 	content = get_email_content(email, get_customer_email_setting(email), args)
 	if "message" in content:
 		return {"subject": content["subject"], "html": content["message"]}

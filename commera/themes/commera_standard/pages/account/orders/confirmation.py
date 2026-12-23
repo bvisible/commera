@@ -48,6 +48,7 @@ def get_owned_order_summary(order_id):
 				"size": item["size"],
 				"qty": item["qty"],
 				"amount": item["amount"],
+				"gift_card": item.get("gift_card"),  # //// Neoffice — it shows itself (commera_loyalty)
 			}
 			for item in raw["items"]
 		],
@@ -64,6 +65,10 @@ def get_owned_order_summary(order_id):
 		"payment_slip_url": raw.get("payment_slip_url"),
 		"deductions": raw["deductions"],  # //// Neoffice — the points used, the gift card.
 		"loyalty": raw.get("loyalty"),  # //// Neoffice — the points it earned (commera_loyalty/buyer.py).
+		# //// Neoffice — the gift cards it bought, and what is left on the one that paid (commera_loyalty/account.py).
+		"gift_cards": raw["gift_cards"],
+		"gift_cards_due": raw["gift_cards_due"],
+		"gift_card_left": raw["gift_card_left"],
 		"rounded_total": raw["rounded_total"],
 		"grand_total": raw["grand_total"],
 		"currency": raw["currency"],

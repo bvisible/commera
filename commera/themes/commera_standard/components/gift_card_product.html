@@ -1,0 +1,81 @@
+{# //// Neoffice — added file (no upstream equivalent). The page that sells the shop's gift card (commera_loyalty/card_page.py). #}
+{# From sections/main_product.html: product, gift, payload, page_data, page, variant, section, breadcrumb_links. #}
+{% from "components/macros/breadcrumbs.html" import breadcrumbs %}
+{% from "components/macros/icons.html" import icon, spinner %}
+{% from "components/macros/product_buy.html" import promise, panel, buy_bar with context %}
+{% set card = describe_gift_card_page(product, gift) %}
+{% set sold_out = variant and not variant.available %}
+
+{% macro add_button(reference="") %}
+<button type="button" {{ reference }} @click="add_to_cart()"{{ ' disabled' if sold_out }} :aria-busy="busy === 'add_to_cart'" class="button-primary relative min-w-0 flex-1 tracking-normal aria-busy:text-transparent">
+	{% if sold_out %}{{ _("Sold out") }}{% else %}
+	<span class="grid [&>span]:col-start-1 [&>span]:row-start-1">
+		<span x-show="!added">{{ _("Add to cart") }}</span>
+		<span x-cloak x-show="added" x-transition.opacity.duration.150ms class="inline-flex items-center gap-1.5">{{ icon("check", "size-4") }}{{ _("Added") }}</span>
+	</span>
+	{% endif %}
+	{{ spinner("busy === 'add_to_cart'", "size-5 text-on-brand", overlay=true) }}
+</button>
+{% endmacro %}
+
+<section x-data='gift_card_page(product_page(product_form({{ payload | tojson }}), {{ page_data | tojson }}), {{ card.live | tojson }})' class="pt-3 md:pt-9">
+	<div class="section-x grid gap-4 *:min-w-0 md:gap-10 lg:grid-cols-[repeat(2,minmax(0,500px))] lg:justify-center lg:gap-[72px]">
+		<div data-gift-card class="grid h-[232px] place-items-center rounded-2xl bg-surface-gray-2 px-4 outline outline-1 -outline-offset-1 outline-outline-gray-1 md:h-[440px] lg:sticky lg:top-[calc(var(--header-height)+1.5rem)] lg:self-start">
+			<div class="gift-card-raised w-full max-w-[292px] md:max-w-[430px]">{{ card.card | safe }}</div>
+		</div>
+
+		<div>
+			{{ breadcrumbs(breadcrumb_links, "mb-[18px] text-[13px] leading-normal text-ink-gray-6 max-md:hidden [&>span[aria-hidden]]:mx-[7px] [&>span[aria-hidden]]:text-ink-gray-5") }}
+			<h1 class="text-[28px] leading-[1.18] tracking-[-.02em] [overflow-wrap:anywhere] md:text-[32px]"><bdi>{{ product.title | e }}</bdi></h1>
+			<p dir="auto" class="mt-2.5 max-w-[62ch] text-[15px] leading-normal text-ink-gray-6"><bdi>{{ card.introduction | e }}</bdi></p>
+
+			{% if card.refusal %}
+			<p class="mt-4 max-w-[62ch] rounded-lg bg-surface-gray-2 px-4 py-3 text-[15px] leading-normal text-ink-gray-9">{{ card.refusal | e }}</p>
+			{% else %}
+			<fieldset class="mt-3.5 md:mt-[18px]">
+				<legend class="text-[15px] font-medium leading-normal text-ink-gray-9"><span class="md:hidden">{{ _("Amount in {0}").format(product.currency) }}</span><span class="max-md:hidden">{{ _("Amount", context="Of a gift card") }}</span></legend>
+				{% if gift.amounts %}
+				<div class="mt-[9px] grid grid-cols-4 gap-2 md:flex md:flex-wrap [&_.chip]:min-h-[46px] [&_.chip]:text-[14.5px] [&_.chip]:tracking-normal max-md:[&_.chip]:px-1">
+					{% for amount in gift.amounts %}
+					<button type="button" @click="choose({{ amount }})" :aria-pressed="is_chosen({{ amount }})" aria-pressed="{{ 'true' if amount == gift.start else 'false' }}" class="chip tabular"><span class="md:hidden">{{ commera.format.number(amount, 0 if amount == amount | int else 2) }}</span><span class="max-md:hidden">{{ commera.format.money_html(amount, product.currency) }}</span></button>
+					{% endfor %}
+				</div>
+				{% endif %}
+				{% if gift.allow_custom %}
+				<input x-ref="other_amount" x-model="typed" @input="type()" @blur="leave_typed()" @keydown.enter.prevent="leave_typed()" type="text" inputmode="decimal" autocomplete="off" :aria-invalid="refused" aria-describedby="gift-card-limits" aria-label="{{ card.other_amount | e }}" placeholder="{{ card.other_amount | e }}" class="field tabular {{ 'mt-2' if gift.amounts else 'mt-[9px]' }} md:max-w-[463px]">
+				{% endif %}
+				<p x-cloak x-show="refused" id="gift-card-limits" class="mt-2 text-base text-ink-red-7">{{ card.limits | e }}</p>
+			</fieldset>
+
+			<p class="tabular mt-5 text-[24px] font-semibold leading-normal text-ink-gray-9 max-md:hidden" x-html="money(price)">{{ commera.format.money_html(gift.start, product.currency) if gift.start }}</p>
+			<div class="mt-4 flex flex-wrap gap-2 max-md:hidden">
+				{% if section.settings.show_quantity %}
+				<div class="flex h-12 w-[118px] items-center justify-between rounded-lg border border-outline-gray-3">
+					<button type="button" @click="qty = Math.max(qty - 1, 1)" :disabled="qty <= 1" class="grid size-11 place-items-center rounded-lg text-ink-gray-8 disabled:text-ink-gray-4" aria-label="{{ _('Less', context='Quantity') }}">{{ icon("minus", "size-4") }}</button>
+					<span class="tabular w-6 text-center text-md" x-text="qty">1</span>
+					<button type="button" @click="add_one()" class="grid size-11 place-items-center rounded-lg text-ink-gray-8" aria-label="{{ _('More', context='Quantity') }}">{{ icon("plus", "size-4") }}</button>
+				</div>
+				{% endif %}
+				{{ add_button('x-ref="add_button"') }}
+			</div>
+			<p x-cloak x-show="error" x-text="error" class="mt-2 text-base text-ink-red-7" role="alert"></p>
+			{% endif %}
+
+			<ul class="mt-4 flex flex-col gap-2.5 text-[14px] leading-normal text-ink-gray-7 md:mt-[22px]">
+				{% for name, text in card.promises %}{{ promise(name, text | e) }}{% endfor %}
+			</ul>
+
+			<div x-data='product_panels({{ section.id | tojson }}, {"opened": [], "opened_on_phone": []})' class="mt-6">
+				{% call panel("how", _("How it works")) %}
+				<ol class="flex max-w-[62ch] list-decimal flex-col gap-1.5 ps-5">{% for step in card.steps %}<li class="ps-1">{{ step | e }}</li>{% endfor %}</ol>
+				{% endcall %}
+				{# What the shop's owner writes in the description of the item completes what the settings say. #}
+				{% call panel("conditions", _("Conditions", context="Of a gift card")) %}
+				<ul class="flex max-w-[62ch] list-disc flex-col gap-1.5 ps-5">{% for condition in card.conditions %}<li class="ps-1">{{ condition | e }}</li>{% endfor %}</ul>
+				{% if product.description_html %}<div dir="auto" class="rich-text mt-4 max-w-[62ch]">{{ product.description_html | safe }}</div>{% endif %}
+				{% endcall %}
+			</div>
+		</div>
+	</div>
+	{% if not card.refusal %}{{ buy_bar(product, page, none, gift.start or 0, add_button()) }}{% endif %}
+</section>

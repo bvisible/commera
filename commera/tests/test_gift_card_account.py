@@ -4,6 +4,7 @@
 import os
 
 import frappe
+from frappe.utils.data import add_days, today
 from werkzeug.test import EnvironBuilder
 from werkzeug.wrappers import Request
 
@@ -42,19 +43,36 @@ class TestMyGiftCards(GiftCardCartCase):
 		self.assertIn(card.code, html)
 		self.assertIn('href="/account/gift-cards"', html)
 
+	def test_a_card_says_what_is_left_and_until_when(self):
+		user = self.sign_in_a_holder()
+		make_card(40, self.customer, custom_commera_value=100, valid_upto=add_days(today(), 30))
+		used = make_card(20, self.customer)
+		frappe.db.set_value("Coupon Code", used.name, "gift_card_amount", 0)
+		past = {"valid_from": add_days(today(), -30), "valid_upto": add_days(today(), -1)}
+		make_card(10, self.customer, **past)
+		frappe.set_user(user)
+		cards = get_my_gift_cards()
+		self.assertEqual([card["usable"] for card in cards], [True, False, False], "what pays comes first")
+		self.assertEqual((cards[0]["balance"], cards[0]["share"]), (40, 40))
+		self.assertIn("100.00", cards[0]["worth"])
+		self.assertTrue(cards[0]["note"].startswith("Valid until"))
+		notes = " ".join(card["note"] for card in cards[1:])
+		self.assertIn("Fully used", notes)
+		self.assertIn("Expired on", notes)
+
 	def test_a_visitor_has_none(self):
 		make_card(40, self.customer)
 		frappe.set_user("Guest")
 		self.assertEqual(get_my_gift_cards(), [])
 
 
-def render_account_page(template_path: str, path: str) -> str:
+def render_account_page(template_path: str, path: str, **asked) -> str:
 	theme = os.path.join(frappe.get_app_path("commera"), "themes", "commera_standard")
 	name = "Commera Standard"
 	context = {"theme_name": name, "theme_type": "Sections", "names": [name], "dirs": [theme]}
 	saved = getattr(frappe.local, "request", None), frappe.local.form_dict
 	frappe.local.request = Request(EnvironBuilder(path=path).get_environ())
-	frappe.local.form_dict = frappe._dict()
+	frappe.local.form_dict = frappe._dict(asked)
 	try:
 		with render_theme_context({**context, "apps": {name: "commera"}, "settings_doctype": None}):
 			renderer = ThemePageRenderer(path.strip("/"))

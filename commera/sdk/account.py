@@ -9,7 +9,13 @@ from pypika import Order
 
 from commera.checkout.addresses import add_customer_address, delete_shopper_address
 from commera.commera_b2b.offline import get_payment_help  # //// Neoffice
+from commera.commera_loyalty.account import (  # //// Neoffice
+	get_left_on_card,
+	get_order_cards,
+	is_waiting_for_cards,
+)
 from commera.commera_loyalty.buyer import get_order_points  # //// Neoffice
+from commera.commera_loyalty.card_page import add_order_card_looks  # //// Neoffice
 from commera.core import get_address_docs, get_party, get_recipient_name, is_shoppers_address
 from commera.guest import is_guest
 from commera.localization import street  # //// Neoffice — the Swiss address key (street.py)
@@ -21,6 +27,7 @@ from commera.order_access import (
 	email_order_link,
 	get_order_access,
 	get_shopper_order_condition,
+	is_read_by_buyer,  # //// Neoffice — see get_order
 )
 from commera.orders.refunds import cancel_shopper_order
 from commera.orders.returns import get_returned_items_map, return_items
@@ -189,11 +196,17 @@ def get_order(name: str, key: str | None = None) -> ShopperOrderDetail:
 	if access == LIMITED_ACCESS:
 		order.update(dict.fromkeys(LIMITED_LINK_HIDDEN_FIELDS))
 	# //// Neoffice — a transfer or account order says how it is paid; a limited link has no method, so nothing.
-	loyalty = get_order_points(name) if access in (OWNER_ACCESS, CUSTOMER_ACCESS) else None  # //// Neoffice
+	# //// Neoffice — points earned, codes bought, what is left on the card: its buyer's, never shown to the staff.
+	reads_codes = is_read_by_buyer(name, get_order_access(name, key))
+	loyalty = get_order_points(name) if reads_codes and access in (OWNER_ACCESS, CUSTOMER_ACCESS) else None
+	add_order_card_looks(name, order["items"])  # //// Neoffice — a gift card shows itself (commera_loyalty)
 	return {
 		**order,
 		**get_payment_help(name, order.get("payment_mode")),
 		"loyalty": loyalty,
+		"gift_cards": get_order_cards(name) if reads_codes else [],  # //// Neoffice
+		"gift_cards_due": is_waiting_for_cards(order),  # //// Neoffice
+		"gift_card_left": get_left_on_card(name) if reads_codes else None,  # //// Neoffice
 		"access": access,
 	}
 

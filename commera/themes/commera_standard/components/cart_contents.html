@@ -23,7 +23,9 @@
 	<template x-for="line in $store.cart.cart?.lines ?? []" :key="line.line_id">
 		{# //// Neoffice — the line of the validated cart: a smaller picture, the sizes and the air of the board. #}
 		<li x-init="matchMedia('(prefers-reduced-motion: reduce)').matches || $el.animate([{ opacity: 0, transform: 'translateY(6px)' }, { opacity: 1, transform: 'none' }], { duration: 300, easing: getComputedStyle($el).getPropertyValue('--ease-out').trim() })" class="flex gap-3.5 py-4">
-			<a x-data="{ broken: false }" :href="line.product && $store.cart.product_url(line.product)" class="media grid h-24 w-[76px] shrink-0 place-items-center self-start overflow-hidden rounded-[10px] text-ink-gray-4">
+			{# //// Neoffice — a gift card shows itself, at the amount chosen (commera_loyalty/card_page.py). #}
+			<template x-if="line.gift_card"><a :href="line.product && $store.cart.product_url(line.product)" class="mt-1 w-[76px] shrink-0 self-start" x-html="line.gift_card.drawing"></a></template>
+			<a x-data="{ broken: false }" x-show="!line.gift_card" :href="line.product && $store.cart.product_url(line.product)" class="media grid h-24 w-[76px] shrink-0 place-items-center self-start overflow-hidden rounded-[10px] text-ink-gray-4">
 				<img x-show="line.product?.image && !broken" :src="line.product?.image" @error="broken = true" alt="" class="size-full object-cover object-top">
 				<span x-show="!line.product?.image || broken">{{ icon("image", "size-6") }}</span>
 			</a>
@@ -35,6 +37,8 @@
 				</div>
 				{# //// Neoffice — the size and the unit price of the line, in the sizes of the board. #}
 				<p class="text-[13px] leading-normal text-ink-gray-6 [overflow-wrap:anywhere]" x-show="line.product?.variant_title"><bdi x-text="line.product?.variant_title"></bdi></p>
+				{# //// Neoffice — how the gift card is sent and how long it is valid. #}
+				<template x-for="note in line.gift_card?.notes ?? []" :key="note"><p class="text-[13px] leading-normal text-ink-gray-6 [overflow-wrap:anywhere]" x-text="note"></p></template>
 				{# //// Neoffice — the stock the line comes from, and its delay. #}
 				<p class="text-[13px] leading-normal text-ink-gray-6 [overflow-wrap:anywhere]" x-show="line.source_note"><bdi x-text="line.source_note"></bdi></p>
 				<p class="mt-1 text-base text-ink-red-7" x-show="line.available === false">{{ unavailable_label() }}</p>

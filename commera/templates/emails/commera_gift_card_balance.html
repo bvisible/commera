@@ -1,0 +1,18 @@
+{#- //// Neoffice — added file (no upstream equivalent). What a gift card still holds after an order (commera_loyalty/emails.py). -#}
+{%- import "commera/templates/emails/commera_macros.html" as email -%}
+{%- set headline = _("The card is used up") if used_up else _("{0} left on the card").format(left) -%}
+{%- call email.layout(headline, language) -%}
+{{ email.header(brand) }}
+{%- call email.card(first=True) %}
+{{ email.eyebrow(_("Your gift card {0}").format(code)) }}
+{{ email.heading(headline) }}
+{{ email.intro(_("It paid {0} of your order {1}.").format(paid, order_number)) }}
+{%- if not used_up %}
+{{ email.paragraph((_("Valid until {0}.").format(valid_upto) ~ " " if valid_upto else "") ~ _("Keep its code: it pays your next purchases until the balance is used up."), 4) }}
+{%- endif %}
+{%- if order_url %}
+{{ email.button(order_url, _("View order")) }}
+{%- endif %}
+{%- endcall %}
+{{ email.footer(brand, _("You're receiving this because a gift card paid an order placed with this email address at {0}.").format(store_name)) }}
+{%- endcall -%}

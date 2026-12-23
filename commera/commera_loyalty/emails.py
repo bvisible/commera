@@ -1,15 +1,22 @@
 # //// Neoffice — added file (no upstream equivalent). What the shop writes about a gift card.
-"""The buyer of a card gets its code; the holder of a card that paid an order learns what is left.
-
-Both are queued for after the commit: the payment or the order can still fail, and no mail may tell what did
-not happen.
-"""
+"""The buyer of a card gets its code, the holder of one that paid learns what is left: two of the shop's e-mails
+(commera/notifications.py), sent once the payment or the order is committed."""
 
 import frappe
-from frappe import _
-from frappe.utils.data import flt, fmt_money, format_date
+from frappe.translate import print_language
+from frappe.utils.data import add_months, flt, today
 
+from commera import shop
 from commera.commera_loyalty import ledger
+from commera.commera_loyalty.card_look import get_look, say_amount
+from commera.commera_loyalty.points import say_money
+from commera.order_access import get_order_email_origin, get_order_link, set_order_access_key
+from commera.sdk.format import date
+
+CARD_EMAIL = "gift_card"
+BALANCE_EMAIL = "gift_card_balance"
+PICTURE = "gift-card.png"
+SAMPLE_CODE = "KDNR-7WQ4-HT2M"
 
 
 def queue_card_codes(invoice: str, cards: list[str]):
@@ -35,63 +42,99 @@ def get_language(recipient: str) -> str:
 
 
 def send_card_codes(invoice: str, cards: list[str]):
-	"""The codes a paid sale created, to its buyer. A Notification named in the settings writes them instead."""
-	sale = frappe.db.get_value(
-		"Sales Invoice", invoice, ["customer", "contact_email", "company"], as_dict=True
-	)
-	recipient = sale and get_recipient(sale.contact_email, sale.customer)
+	"""The codes a paid sale created, to its buyer: one e-mail for each card, which he can send on as it is.
+	A Notification named in the settings writes them instead."""
+	sale = frappe.get_doc("Sales Invoice", invoice)
+	recipient = get_recipient(sale.contact_email, sale.customer)
 	if not recipient:
 		return
-	sold = [frappe.get_doc("Coupon Code", name) for name in cards]
-	template = get_template()
+	template, language = get_template(), get_language(recipient)
+	for name in cards:
+		send_card_code(name, sale, recipient, template, language)
+
+
+def send_card_code(name: str, sale, recipient: str, template: str | None, language: str):
+	from commera.notifications import deliver_customer_email
+
+	card = frappe.get_doc("Coupon Code", name)
 	if template:
-		for card in sold:
-			context = {"doc": card}
-			send(
-				recipient,
-				frappe.render_template(template.subject, context),
-				frappe.render_template(template.message, context),
-				invoice,
-			)
+		send_as_written(recipient, template, card, sale.name)
 		return
-	lang = get_language(recipient)
-	currency = frappe.get_cached_value("Company", sale.company, "default_currency")
-	paragraphs = [_("Thank you for your purchase. Here is your gift card.", lang=lang)]
-	for card in sold:
-		worth = money(card.get(ledger.BALANCE), currency)
-		line = _("Code {0}, worth {1}", lang=lang).format(f"<strong>{card.coupon_code}</strong>", worth)
-		if card.valid_upto:
-			line += ". " + _("Valid until: {0}", lang=lang).format(format_date(card.valid_upto))
-		paragraphs.append(line)
-	paragraphs.append(
-		_("Enter the code at checkout. It pays your orders until the balance is used up.", lang=lang)
-	)
-	send(recipient, _("Your gift card", lang=lang), wrap(paragraphs), invoice)
+	with print_language(language):
+		args = get_card_args(card, sale)
+	deliver_customer_email(CARD_EMAIL, [recipient], args, reference=sale, language=language)
+
+
+def get_card_args(card, sale) -> dict:
+	from commera.commera_loyalty.account import describe_card, get_print_link, get_worth
+
+	stamp = sale.get(shop.STAMP_FIELD)
+	shown = describe_card(card, stamp=stamp)
+	return {
+		**get_shop_args(sale.company, stamp),
+		"code": card.coupon_code,
+		"worth": shown["worth"],
+		"valid_upto": shown["valid_upto"],
+		"print_url": get_print_link(card.name, get_order_email_origin(stamp)),
+		"pictures": {PICTURE: draw_picture(get_worth(card), stamp)},
+	}
+
+
+def get_shop_args(company: str | None = None, stamp: str | None = None) -> dict:
+	from commera.commera_loyalty.card_page import is_taken_at_till
+	from commera.notifications import get_brand_context
+
+	origin = get_order_email_origin(stamp)
+	return {
+		"brand": get_brand_context(company, origin=origin),
+		"store_name": get_look(stamp)["name"],
+		"shop_url": origin,
+		"at_till": is_taken_at_till(),
+	}
+
+
+def draw_picture(amount: float, stamp: str | None = None) -> bytes | None:
+	"""The card as an image. An e-mail that cannot have it still goes: the code is what the buyer paid for."""
+	from commera.commera_loyalty.card_image import get_card_png
+
+	try:
+		return get_card_png(amount, stamp=stamp)
+	except Exception:
+		frappe.log_error(
+			title="Gift card: the picture of the email cannot be drawn", message=frappe.get_traceback()
+		)
+		return None
 
 
 def send_balance(card: str, order: str, spent: float, left: float):
 	"""What a card paid of a shop order and what it holds now. Never the whole code."""
-	row = frappe.db.get_value("Sales Order", order, ["customer", "contact_email", "currency"], as_dict=True)
-	recipient = row and get_recipient(row.contact_email, row.customer)
+	from commera.notifications import send_customer_email
+
 	held = frappe.db.get_value("Coupon Code", card, ["coupon_code", "valid_upto"], as_dict=True)
-	if not recipient or not held:
+	if not held or not frappe.db.exists("Sales Order", order):
 		return
-	lang = get_language(recipient)
-	paid = _("Your gift card {0} paid {1} of your order {2}.", lang=lang).format(
-		ledger.masked(held.coupon_code), money(spent, row.currency), order
-	)
-	remaining = money(left, row.currency)
-	paragraphs = [paid, "<strong>" + _("Left on the card: {0}", lang=lang).format(remaining) + "</strong>"]
-	if flt(left, 2) > 0:
-		if held.valid_upto:
-			paragraphs.append(_("Valid until: {0}", lang=lang).format(format_date(held.valid_upto)))
-		paragraphs.append(
-			_("Keep the code of the card: it pays your next orders until the balance is used up.", lang=lang)
-		)
-	else:
-		paragraphs.append(_("The card is now used up.", lang=lang))
-	subject = _("Your gift card: {0} left", lang=lang).format(remaining)
-	send(recipient, subject, wrap(paragraphs), order, "Sales Order")
+	sale = frappe.get_doc("Sales Order", order)
+	recipient = get_recipient(sale.contact_email, sale.customer)
+	if not recipient:
+		return
+	language = get_language(recipient)
+	with print_language(language):
+		args = get_balance_args(held, sale, flt(spent), flt(left, 2))
+	send_customer_email(BALANCE_EMAIL, [recipient], args, reference=sale, language=language)
+
+
+def get_balance_args(held, order, spent: float, left: float) -> dict:
+	set_order_access_key(order)
+	return {
+		**get_shop_args(order.company, order.get(shop.STAMP_FIELD)),
+		"code": ledger.masked(held.coupon_code),
+		"order_number": order.name,
+		"order_url": get_order_link(order),
+		"paid": say_money(spent),
+		"left": say_money(left),
+		"used_up": left <= 0,
+		"valid_upto": date(held.valid_upto) if held.valid_upto and left > 0 else None,
+	}
 
 
 def get_template() -> frappe._dict | None:
@@ -99,19 +142,48 @@ def get_template() -> frappe._dict | None:
 	return frappe.db.get_value("Notification", name, ["subject", "message"], as_dict=True) if name else None
 
 
-def money(amount: float, currency: str) -> str:
-	return fmt_money(flt(amount, 2), currency=currency)
-
-
-def wrap(paragraphs: list[str]) -> str:
-	return "".join(f"<p>{text}</p>" for text in paragraphs)
-
-
-def send(recipient: str, subject: str, message: str, name: str, doctype: str = "Sales Invoice"):
+def send_as_written(recipient: str, template: frappe._dict, card, invoice: str):
+	context = {"doc": card}
 	frappe.sendmail(
 		recipients=[recipient],
-		subject=subject,
-		message=message,
-		reference_doctype=doctype,
-		reference_name=name,
+		subject=frappe.render_template(template.subject, context),
+		message=frappe.render_template(template.message, context),
+		reference_doctype="Sales Invoice",
+		reference_name=invoice,
 	)
+
+
+# What the merchant sees of these e-mails before a card is sold (api/admin/customer_emails.py)
+
+
+def get_sample_card_args() -> dict:
+	args = get_shop_args()
+	return {
+		**args,
+		"code": SAMPLE_CODE,
+		"worth": say_amount(50),
+		"valid_upto": get_sample_end(),
+		"print_url": args["shop_url"],
+		"pictures": {PICTURE: draw_picture(50)},
+	}
+
+
+def get_sample_balance_args() -> dict:
+	args = get_shop_args()
+	return {
+		**args,
+		"code": ledger.masked(SAMPLE_CODE),
+		"order_number": "SAL-ORD-0001",
+		"order_url": args["shop_url"],
+		"paid": say_money(30),
+		"left": say_money(20),
+		"used_up": False,
+		"valid_upto": get_sample_end(),
+	}
+
+
+def get_sample_end() -> str | None:
+	from commera.commera_loyalty.card_page import get_valid_months
+
+	months = get_valid_months()
+	return date(add_months(today(), months)) if months > 0 else None

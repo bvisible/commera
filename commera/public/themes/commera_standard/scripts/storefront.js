@@ -216,7 +216,7 @@ function product_form(product) {
 		// //// Neoffice — the stock the shopper picked, when two hold the size.
 		chosen: null,
 		// //// Neoffice — the gift card: the amount chosen on the page (commera_loyalty).
-		gift_amount: product.gift_card?.amounts[0] ?? null,
+		gift_amount: product.gift_card?.start ?? null,
 		gift_custom: !!product.gift_card && !product.gift_card.amounts.length,
 
 		init() {
@@ -786,7 +786,10 @@ function order_summary() {
 		},
 
 		get discount_codes() {
-			return this.all_codes.filter((code_state) => !code_state.removed);
+			// //// Neoffice — a gift card is typed as a code and has a row of its own, below.
+			return this.all_codes.filter(
+				(code_state) => !code_state.removed && code_state.kind !== 'gift_card',
+			);
 		},
 
 		get removed_codes() {
@@ -799,7 +802,22 @@ function order_summary() {
 
 		get discounts() {
 			const rows = this.summary?.discounts ?? this.cart?.discounts ?? [];
-			return rows.filter((row) => row.kind !== 'points'); // //// Neoffice — they have a row of their own above
+			// //// Neoffice — the points and the gift card have a row of their own above.
+			return rows.filter(
+				(row) =>
+					row.kind !== 'points' &&
+					(row.kind !== 'gift_card' || !this.gift_card),
+			);
+		},
+
+		// //// Neoffice — the card that pays: what the cart says of it, with what it pays of this summary.
+		get gift_card() {
+			const is_card = (row) => row.kind === 'gift_card';
+			const card = this.cart?.discount_codes?.find(is_card);
+			if (!card) return null;
+			const rows = this.summary?.discounts ?? this.cart?.discounts ?? [];
+			const { amount, left } = rows.find(is_card) ?? {};
+			return { ...card, amount, left };
 		},
 
 		// //// Neoffice — the shopper's loyalty points (commera_loyalty).

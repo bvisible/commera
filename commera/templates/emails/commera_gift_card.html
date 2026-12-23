@@ -1,0 +1,32 @@
+{#- //// Neoffice — added file (no upstream equivalent). A gift card bought, to its buyer (commera_loyalty/emails.py). -#}
+{%- import "commera/templates/emails/commera_macros.html" as email -%}
+{%- call email.layout(_("Your gift card worth {0}: {1}").format(worth, code), language) -%}
+{{ email.header(brand) }}
+{%- call email.card(first=True) %}
+{{ email.eyebrow(_("Your gift card")) }}
+{{ email.heading(_("It is worth {0}").format(worth)) }}
+{%- if pictures and pictures["gift-card.png"] %}
+<table {{ email.table }} style="margin-top:20px"><tr><td>
+<img {{ pictures["gift-card.png"] }} width="542" alt="{{ _('Gift card') }} {{ store_name | e }}, {{ worth | e }}" style="display:block;width:100%;max-width:542px;height:auto;border:none">
+</td></tr></table>
+{%- endif %}
+<table {{ email.table }} style="margin-top:26px"><tr>
+<td style="vertical-align:top;padding-right:12px">
+<p style="{{ email.address }};color:#7c7c7c">{{ _("The code") }}</p>
+<p dir="ltr" style="{{ email.title }};{{ email.num }};font-size:21px;line-height:1.35;letter-spacing:0.03em;white-space:nowrap">{{ code | e }}</p>
+</td>
+{%- if valid_upto %}
+<td align="right" style="vertical-align:top">
+<p style="{{ email.address }};color:#7c7c7c">{{ _("Valid until", context="Gift card") }}</p>
+<p style="{{ email.value }};{{ email.num }};font-size:15px;line-height:1.55;white-space:nowrap">{{ valid_upto | e }}</p>
+</td>
+{%- endif %}
+</tr></table>
+{{ email.paragraph(_("Enter this code at checkout, or show it at the till. The card pays in one or several purchases.") if at_till else _("Enter this code at checkout. The card pays in one or several purchases."), 18) }}
+{{ email.button(shop_url, _("Use my card"), 20) }}
+{%- if print_url %}
+<a href="{{ print_url | e }}" target="_blank" style="line-height:100%;text-decoration:none;display:inline-block;margin-top:20px;margin-left:4px;background-color:#ffffff;color:#0f0f0f;font-family:{{ email.font }};font-size:14px;font-weight:500;border-radius:8px;border:1px solid #d4d4d4;padding:10px 17px"><span style="display:inline-block;line-height:120%">{{ _("Print") }}</span></a>
+{%- endif %}
+{%- endcall %}
+{{ email.footer(brand, _("You're receiving this because you bought a gift card at {0}.").format(store_name)) }}
+{%- endcall -%}

@@ -13,6 +13,8 @@ from commera.automation.reference_flows import (
 	get_abandoned_checkout_flow_config,
 	update_abandoned_checkout_flow_config,
 )
+from commera.commera_loyalty import emails as gift_card_emails  # //// Neoffice — the gift card's e-mails
+from commera.commera_loyalty.sales import get_card_item  # //// Neoffice — see get_customer_emails
 from commera.core import OTP_EXPIRY_SECONDS
 from commera.frappe15 import has_automation_engine  # //// Neoffice — see get_customer_emails
 from commera.localization import StorefrontLanguages
@@ -33,6 +35,7 @@ from commera.sdk.shop import NEWSLETTER_CONFIRMATION_DAYS  # //// Neoffice — n
 SETTINGS_DOCTYPE = "Commera Settings"
 SAMPLE_SIGN_IN_CODE = "482913"
 TEMPLATE_OPTION_LIMIT = 100
+GIFT_CARD_EMAILS = (gift_card_emails.CARD_EMAIL, gift_card_emails.BALANCE_EMAIL)  # //// Neoffice
 
 
 @frappe.whitelist()
@@ -46,6 +49,8 @@ def get_customer_emails() -> list[dict]:
 		for row in settings.customer_emails
 		# //// Neoffice — without either, Frappe 15 lists no row for it.
 		if row.email != "abandoned_checkout" or reminder_sent
+		# //// Neoffice — a shop that sells no gift card reads nothing about them.
+		if row.email not in GIFT_CARD_EMAILS or get_card_item()
 	]
 
 
@@ -319,6 +324,8 @@ def get_abandoned_checkout_args() -> dict:
 SAMPLE_EMAIL_ARGS = {
 	"sign_in_code": get_sign_in_code_args,
 	"newsletter_confirmation": get_newsletter_confirmation_args,  # //// Neoffice — newsletter double opt-in
+	"gift_card": gift_card_emails.get_sample_card_args,  # //// Neoffice — the gift card (commera_loyalty)
+	"gift_card_balance": gift_card_emails.get_sample_balance_args,  # //// Neoffice
 	"back_in_stock": get_back_in_stock_args,
 	"quote_ready": get_quote_ready_args,
 	"abandoned_checkout": get_abandoned_checkout_args,

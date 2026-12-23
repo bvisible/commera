@@ -9,8 +9,14 @@
   "gift_card_item",
   "amounts",
   "allow_custom_amount",
+  "min_amount",
+  "max_amount",
   "valid_months",
-  "notification"
+  "notification",
+  "card_section",
+  "card_model",
+  "card_colour",
+  "card_photo"
  ],
  "fields": [
   {
@@ -37,6 +43,20 @@
    "label": "Let The Customer Choose The Amount"
   },
   {
+   "fieldname": "min_amount",
+   "fieldtype": "Currency",
+   "label": "Smallest Amount",
+   "default": "10",
+   "depends_on": "allow_custom_amount"
+  },
+  {
+   "fieldname": "max_amount",
+   "fieldtype": "Currency",
+   "label": "Largest Amount",
+   "default": "500",
+   "depends_on": "allow_custom_amount"
+  },
+  {
    "fieldname": "valid_months",
    "fieldtype": "Int",
    "label": "Valid For (Months)",
@@ -48,13 +68,38 @@
    "fieldtype": "Link",
    "label": "Email With The Card",
    "options": "Notification"
+  },
+  {
+   "fieldname": "card_section",
+   "fieldtype": "Section Break",
+   "label": "The Card"
+  },
+  {
+   "fieldname": "card_model",
+   "fieldtype": "Select",
+   "label": "Card Design",
+   "options": "Ribbon\nWaves\nConfetti\nPhoto",
+   "default": "Ribbon"
+  },
+  {
+   "fieldname": "card_colour",
+   "fieldtype": "Color",
+   "label": "Card Colour",
+   "description": "Empty: the colour of the shop."
+  },
+  {
+   "fieldname": "card_photo",
+   "fieldtype": "Attach Image",
+   "label": "Card Photo",
+   "depends_on": "eval:doc.card_model == \"Photo\"",
+   "mandatory_depends_on": "eval:doc.card_model == \"Photo\""
   }
  ],
  "grid_page_length": 50,
  "index_web_pages_for_search": 1,
  "issingle": 1,
  "links": [],
- "modified": "2026-12-16 00:00:00.000000",
+ "modified": "2026-12-22 22:00:00.000000",
  "modified_by": "Administrator",
  "module": "Commera Loyalty",
  "name": "Commera Gift Card Settings",

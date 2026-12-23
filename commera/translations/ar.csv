@@ -5061,16 +5061,7 @@ Delivery Option Required,طريقة التوصيل مطلوبة
 Gift Card,بطاقة الهدايا
 Paid by gift card,دُفع بواسطة بطاقة الهدايا
 A gift card pays in {0} only.,لا تصلح بطاقة الهدايا للدفع إلا بالعملة {0}.
-Thank you for your purchase. Here is your gift card.,شكرًا على طلبك. إليك بطاقة الهدايا الخاصة بك.
-"Code {0}, worth {1}",الرمز {0}، بقيمة {1}
-Valid until: {0},صالحة حتى: {0}
-Enter the code at checkout. It pays your orders until the balance is used up.,أدخِل الرمز عند إتمام الطلب. يسدّد طلباتك حتى يُستنفد الرصيد.
 Your gift card,بطاقة الهدايا الخاصة بك
-Your gift card {0} paid {1} of your order {2}.,بطاقة الهدايا {0} سدّدت {1} من طلبك {2}.
-Left on the card: {0},المتبقي في البطاقة: {0}
-Keep the code of the card: it pays your next orders until the balance is used up.,احتفظ برمز البطاقة: فهو يسدّد طلباتك القادمة حتى يُستنفد الرصيد.
-The card is now used up.,استُنفدت البطاقة.
-Your gift card: {0} left,بطاقة الهدايا الخاصة بك: المتبقي {0}
 This gift card is not valid yet.,بطاقة الهدايا هذه غير صالحة بعد.
 This gift card has expired.,انتهت صلاحية بطاقة الهدايا هذه.
 This gift card has no balance left.,لم يعد في بطاقة الهدايا هذه أي رصيد.
@@ -5101,8 +5092,6 @@ Gift cards,بطاقات الهدايا
 Buy a gift card,شراء بطاقة هدايا
 You have no gift card yet,ليست لديك بطاقة هدايا بعد
 A card you buy appears here with what is left on it.,تظهر هنا البطاقة التي تشتريها مع المتبقي عليها.
-Amount of the gift card,مبلغ بطاقة الهدايا
-Another amount,مبلغ آخر
 This site already keeps real accounts. Demo data would overwrite its setup.,هذا الموقع يحتوي بالفعل على قيود محاسبية حقيقية. ستؤدي بيانات العرض التوضيحية إلى الكتابة فوق إعداداته.
 Adjustment,تسوية
 Commera Loyalty Settings,إعدادات ولاء Commera
@@ -6210,3 +6199,80 @@ Text of the points,نص النقاط
 "{points} stands for the number, as in: Earn {points} points. Empty uses the shop's own words.",{points} تعني العدد، مثل: اكسب {points} نقطة. إذا تُرك الحقل فارغًا، يستخدم المتجر عباراته الخاصة.
 Use them instead,استخدمها بدلاً من ذلك
 To pay,للدفع,Cart
+Your {store_name} gift card,بطاقة الهدايا الخاصة بك {store_name}
+Your {store_name} gift card: {left} left,بطاقة الهدايا الخاصة بك {store_name}: المتبقي {left}
+Gift card,بطاقة الهدايا
+"Sent to the buyer of a gift card, with the card and its code.",تُرسل إلى مشتري بطاقة الهدايا، مع البطاقة ورمزها.
+Gift card balance,رصيد بطاقة الهدايا
+"Sent when a gift card pays an order, with what is left on it.",تُرسل عندما تسدّد بطاقة هدايا طلبًا، مع الرصيد المتبقي عليها.
+Choose an amount between {0} and {1}.,اختر مبلغًا بين {0} و{1}.
+The code arrives by email as soon as it is paid,يصل الرمز عبر البريد الإلكتروني فور الدفع
+"To forward, or to print and give",لإعادة توجيهها، أو للطباعة وتقديمها كهدية
+No delivery fee,لا رسوم توصيل
+"Choose an amount and pay, as for any order.",اختر مبلغًا وادفع كما في أي طلب.
+"The code comes to your email address, with a card to print. If you have an account, it is there too.",يصل الرمز عبر البريد الإلكتروني، مع بطاقة قابلة للطباعة. ويكون متاحًا في الحساب أيضًا إن وُجد.
+"At checkout, the code goes where a discount code goes. The card pays what it can.",عند الدفع، يُدخل الرمز في الحقل المخصص لرموز الخصم. تدفع البطاقة ما تستطيعه.
+"In the store, show it at the till.",في المتجر، قدّمها عند الصندوق.
+"What is left stays on the card, for the next purchase.",ما يتبقى يبقى على البطاقة لعملية الشراء التالية.
+"The card pays in one or several purchases, until its balance is used up.",تُستخدم البطاقة في عملية شراء واحدة أو عدة عمليات، حتى يُستنفد رصيدها.
+It pays in {0} only.,تُقبل بعملة {0} فقط.
+"{0}, sent by email",{0}، تُرسل عبر البريد الإلكتروني
+"Works online and in the store, in one or several purchases.",صالحة للاستخدام عبر الإنترنت وفي المتجر، في عملية شراء واحدة أو عدة عمليات.
+Works in one or several purchases.,صالحة للاستخدام في عملية شراء واحدة أو عدة عمليات.
+"Another amount, from {0} to {1}",مبلغ آخر، من {0} إلى {1}
+No end date,بدون تاريخ انتهاء,Gift card
+Valid for 1 month,صالحة لمدة شهر واحد
+Valid for {0} months,صالحة لمدة {0} شهرًا
+Valid for 1 year,صالحة لمدة سنة واحدة
+Valid for {0} years,صالحة لمدة {0} سنوات
+Taken back with its order,مُستردّة مع طلبها
+Fully used,مُستخدمة بالكامل
+Valid from {0},صالحة من {0}
+Expired on {0},انتهت صلاحيتها في {0},Gift card
+The code was also sent to {0}.,أُرسل الرمز أيضًا إلى {0}.
+Here is a gift card worth {0} at {1}.,هذه بطاقة هدايا قيمتها {0} لدى {1}.
+Its code: {0},رمزها: {0}
+Valid until {0}.,صالحة حتى {0}.
+Enter the code at checkout on {0}.,أدخل الرمز عند الدفع على {0}.
+A gift card for you,بطاقة هدايا لك
+The smallest amount of the gift card is above the largest one.,أقل مبلغ في بطاقة الهدايا أكبر من أعلى مبلغ فيها.
+Amount in {0},المبلغ بـ{0}
+Amount,المبلغ,Of a gift card
+How it works,طريقة العمل
+Conditions,الشروط,Of a gift card
+Enter the code at checkout. The card pays until its balance is used up.,أدخل الرمز عند الدفع. تستخدم البطاقة حتى يُستنفد رصيدها.
+For,إلى,Gift card
+From,من,Gift card
+The code,الرمز
+Valid until,صالحة حتى,Gift card
+"Online at {0}, or at the till of the store.",عبر الإنترنت على {0}، أو عند الصندوق في المتجر.
+Online at {0}.,عبر الإنترنت على {0}.
+Code copied,تم نسخ الرمز
+Copy the code,انسخ الرمز
+Forward,إعادة توجيه,Gift card
+The code of the gift card comes to you by email as soon as the order is paid.,يصل رمز بطاقة الهدايا عبر البريد الإلكتروني فور دفع الطلب.
+"{0} left on your gift card, until {1}.",يتبقى {0} على بطاقة الهدايا، حتى {1}.
+{0} left on your gift card.,يتبقى {0} على بطاقة الهدايا.
+Your gift card is used up.,بطاقة الهدايا فارغة.
+{0} will be left on it,سيبقى عليها {0}
+It will be used up,ستصبح فارغة
+Remove the gift card,إزالة بطاقة الهدايا
+of {0},من {0},Balance of a gift card
+Copy the code {0},انسخ الرمز {0}
+Your gift card worth {0}: {1},بطاقة الهدايا الخاصة بك بقيمة {0}: {1}
+It is worth {0},قيمتها {0}
+"Enter this code at checkout, or show it at the till. The card pays in one or several purchases.",أدخل هذا الرمز عند الدفع، أو أظهره عند الصندوق. تُستخدم البطاقة في عملية شراء واحدة أو عدة عمليات.
+Enter this code at checkout. The card pays in one or several purchases.,أدخل هذا الرمز عند الدفع. تُستخدم البطاقة في عملية شراء واحدة أو عدة عمليات.
+Use my card,استخدم بطاقتي
+You're receiving this because you bought a gift card at {0}.,تتلقى هذه الرسالة لأنك اشتريت بطاقة هدايا من {0}.
+The card is used up,البطاقة فارغة
+{0} left on the card,يتبقى {0} على البطاقة
+Your gift card {0},بطاقة الهدايا الخاصة بك {0}
+It paid {0} of your order {1}.,سدّدت البطاقة {0} من طلبك {1}.
+Keep its code: it pays your next purchases until the balance is used up.,احتفظ برمزها: فهو يسدّد مشترياتك التالية حتى يُستنفد الرصيد.
+You're receiving this because a gift card paid an order placed with this email address at {0}.,تتلقى هذه الرسالة لأن بطاقة هدايا سدّدت طلبًا وُضع بهذا العنوان البريدي لدى {0}.
+Discount code or gift card,رمز الخصم أو بطاقة الهدايا
+Code or gift card,رمز أو بطاقة الهدايا
+Left after the gift card,المتبقي بعد بطاقة الهدايا
+The gift card is sold in {0} only.,تُباع بطاقة الهدية بعملة {0} فقط.
+The photo of the gift card cannot be read. Choose a JPG or PNG image.,تعذّر قراءة صورة بطاقة الهدية. اختر صورة بصيغة JPG أو PNG.

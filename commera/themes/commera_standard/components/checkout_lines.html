@@ -2,6 +2,6 @@
 <ul class="mb-5 flex flex-col gap-4 border-b border-outline-gray-2 pb-5">
 	<template x-for="line in $store.cart.cart?.lines ?? []" :key="line.line_id">
 		{# //// Neoffice — the line says which stock it comes from. #}
-		{{ summary_line("line.product?.image", "line.product?.title ?? line.title", "line.product?.variant_title", "line.qty", "$store.cart.money(line.amount)", unavailable="line.available === false", remove="$store.cart.remove(line)", note="line.source_note") }}
+		{{ summary_line("line.product?.image", "line.product?.title ?? line.title", "line.product?.variant_title", "line.qty", "$store.cart.money(line.amount)", unavailable="line.available === false", remove="$store.cart.remove(line)", note="line.source_note", card="line.gift_card") }}
 	</template>
 </ul>

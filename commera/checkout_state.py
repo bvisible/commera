@@ -27,6 +27,7 @@ from commera.commera_ecommerce.doctype.commera_cart.commera_cart import (
 	get_session_cart,
 	get_stock_entries,  # //// Neoffice — see get_checkout_cart
 )
+from commera.commera_loyalty.product import get_chosen_amounts  # //// Neoffice — see cart_needs_refresh
 from commera.commera_payment_gateways.connectors import is_phone_collected
 from commera.core import get_cart_quotation, get_user_by_email, is_cod, system_user_session
 from commera.guest import is_guest
@@ -57,6 +58,9 @@ def cart_needs_refresh(quotation, *, for_update: bool = True) -> bool:
 	if not is_priced_in(quotation, MarketPrices.current()):
 		return True
 	quotation_lines = [row for row in quotation.items if not row.is_free_item]
+	# //// Neoffice — a gift card of another amount is the same item at another price (commera_loyalty).
+	if get_chosen_amounts(server_cart.get_selected_lines()) != get_chosen_amounts(quotation_lines):
+		return True
 	return get_quantities_by_item_code(server_cart.get_selected_lines()) != get_quantities_by_item_code(
 		quotation_lines
 	)

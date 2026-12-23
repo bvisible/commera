@@ -1,0 +1,86 @@
+{# //// Neoffice — added file (no upstream equivalent). The gift card in the pages of the shop (commera_loyalty/account.py). #}
+{# `card`, `cards` are the names, in Alpine, of what the server describes. The buttons come from scripts/gift_card.js. #}
+{% from "components/macros/icons.html" import icon, spinner %}
+
+{% macro copy_icon(size="size-[18px]") -%}
+<span x-show="!copied">{{ icon("copy", size) }}</span><span x-cloak x-show="copied" class="text-ink-green-8">{{ icon("check", size) }}</span>
+{%- endmacro %}
+
+{% macro copied_status() -%}
+<span class="sr-only" role="status" x-text="copied ? $el.dataset.copied : ''" data-copied="{{ _('Code copied') }}"></span>
+{%- endmacro %}
+
+{# After the order that bought them: each card with its code, to print or to send on. #}
+{% macro bought_cards(cards) %}
+<div class="grid gap-x-6 gap-y-10" :class="{{ cards }}.length > 1 ? 'sm:grid-cols-2' : 'max-w-[452px]'">
+	<template x-for="card in {{ cards }}" :key="card.print_url">
+		<section x-data="gift_card_actions()" class="min-w-0" aria-label="{{ _('Gift card') }}" data-bought-card>
+			<div class="gift-card-raised" x-html="card.drawing"></div>
+			<div class="mt-[26px] flex gap-2">
+				<p class="flex h-12 min-w-0 flex-1 items-center justify-center rounded-lg border border-outline-gray-3 bg-surface-gray-1 px-2 text-md font-semibold tracking-[.04em] text-ink-gray-9"><bdi dir="ltr" data-code class="tabular whitespace-nowrap" x-text="card.code"></bdi></p>
+				<button type="button" @click="copy(card.code)" class="button-secondary w-12 shrink-0 px-0" aria-label="{{ _('Copy the code') }}" title="{{ _('Copy the code') }}">{{ copy_icon() }}</button>
+				{{ copied_status() }}
+			</div>
+			<div class="mt-2 flex gap-2">
+				<a :href="card.print_url" target="_blank" rel="noopener" class="button-secondary button-small min-w-0 flex-1 px-2">{{ icon("printer", "size-4 shrink-0") }}{{ _("Print") }}</a>
+				<button type="button" @click="forward(card.forward)" class="button-secondary button-small min-w-0 flex-1 px-2">{{ icon("send", "size-4 shrink-0") }}{{ _("Forward", context="Gift card") }}</button>
+			</div>
+			<p x-show="card.about" class="mt-3 text-sm leading-normal text-ink-gray-6 [overflow-wrap:anywhere]" x-text="card.about"></p>
+		</section>
+	</template>
+</div>
+{% endmacro %}
+
+{# Ordered and not paid yet, by transfer for instance: the code comes with the payment. #}
+{% macro cards_due() %}
+<p class="flex items-start gap-3 rounded-2xl bg-surface-gray-1 px-5 py-4 text-md leading-normal text-ink-gray-7" data-cards-due><span class="mt-0.5 shrink-0 text-ink-gray-9">{{ icon("gift", "size-5") }}</span>{{ _("The code of the gift card comes to you by email as soon as the order is paid.") }}</p>
+{% endmacro %}
+
+{# After an order a card paid: `left` is get_left_on_card()'s answer. #}
+{% macro left_on_card(left) %}
+{% set amount = '<b class="whitespace-nowrap font-semibold text-ink-gray-9" x-text="' ~ left ~ '.left"></b>' %}
+<span x-show="{{ left }}.left && {{ left }}.until">{{ _("{0} left on your gift card, until {1}.").format(amount, '<span class="whitespace-nowrap" x-text="' ~ left ~ '.until"></span>') }}</span>
+<span x-show="{{ left }}.left && !{{ left }}.until">{{ _("{0} left on your gift card.").format(amount) }}</span>
+<span x-show="!{{ left }}.left">{{ _("Your gift card is used up.") }}</span>
+{% endmacro %}
+
+{# In the cart: the card that pays, what it pays and what stays on it. #}
+{% macro paying_card(card) %}
+<template x-if="{{ card }}">
+	<div class="flex items-start gap-3 rounded-lg border border-outline-gray-2 bg-surface-base px-3 py-[11px] text-base" data-paying-card>
+		<span class="mt-0.5 w-[46px] shrink-0" x-html="{{ card }}.drawing"></span>
+		<span class="min-w-0 flex-1">
+			<span class="flex justify-between gap-3">
+				<span class="min-w-0 font-medium text-ink-gray-9 [overflow-wrap:anywhere]"><bdi x-text="{{ card }}.title.replace('…', '…\u2060')"></bdi></span>
+				<span x-show="{{ card }}.amount" dir="ltr" class="tabular shrink-0 whitespace-nowrap" x-html="signed_money(-{{ card }}.amount)"></span>
+			</span>
+			<span x-show="{{ card }}.reason" class="mt-0.5 block text-sm text-ink-red-7" x-text="{{ card }}.reason"></span>
+			<span x-show="!{{ card }}.reason && {{ card }}.left > 0" class="mt-0.5 block text-sm text-ink-gray-6">{{ _("{0} will be left on it").format('<span class="whitespace-nowrap" x-html="money(' ~ card ~ '.left)"></span>') }}</span>
+			<span x-show="!{{ card }}.reason && {{ card }}.left === 0" class="mt-0.5 block text-sm text-ink-gray-6">{{ _("It will be used up") }}</span>
+		</span>
+		<button type="button" @click="remove_code({{ card }}.code)" :disabled="busy" :aria-busy="busy === 'remove:' + {{ card }}.code" class="relative -me-2 -ms-2 -mt-2.5 grid size-10 shrink-0 aria-busy:text-transparent place-items-center rounded-lg text-ink-gray-6 hover:text-ink-gray-9" aria-label="{{ _('Remove the gift card') }}">{{ icon("close", "size-4") }}{{ spinner("busy === 'remove:' + " ~ card ~ ".code", "size-4 text-ink-gray-6", overlay=true) }}</button>
+	</div>
+</template>
+{% endmacro %}
+
+{# In the account: one card, what is left on it and its code to copy. #}
+{% macro my_card(card) %}
+<li x-data="gift_card_actions()" class="flex items-center gap-[13px] py-4 sm:gap-[22px] sm:py-[18px]{{ '' if card.usable else ' opacity-50' }}">
+	<div class="w-[82px] shrink-0 sm:w-[148px]">{{ card.drawing | safe }}</div>
+	<div class="min-w-0 flex-1">
+		<div class="flex flex-col sm:flex-row sm:justify-between sm:gap-3">
+			<p class="text-[13.5px] font-medium leading-normal text-ink-gray-9 sm:text-[15px]"><bdi dir="ltr" data-code class="tabular whitespace-nowrap">{{ card.code | e }}</bdi></p>
+			<p class="tabular whitespace-nowrap text-[15px] font-semibold leading-normal text-ink-gray-9"><bdi>{{ card.left }}</bdi></p>
+		</div>
+		<div class="mt-0.5 flex justify-between gap-3 text-sm leading-normal text-ink-gray-6">
+			<span class="min-w-0">{{ card.note or "" }}</span>
+			{% if card.worth %}<span class="tabular whitespace-nowrap max-sm:hidden">{{ _("of {0}", context="Balance of a gift card").format(card.worth) }}</span>{% endif %}
+		</div>
+		<div class="mt-[9px] h-1.5 overflow-hidden rounded-full bg-surface-gray-3" aria-hidden="true"><i class="block h-full rounded-full bg-ink-gray-9" style="width: {{ card.share }}%"></i></div>
+	</div>
+	{% if card.usable %}
+	<button type="button" @click="copy({{ card.code | tojson | forceescape }})" class="button-secondary h-9 shrink-0 gap-2 px-3 text-sm" aria-label="{{ _('Copy the code {0}').format(card.code) | e }}">{{ copy_icon("size-[15px]") }}<span class="max-sm:hidden">{{ _("Copy") }}</span></button>
+	{{ copied_status() }}
+	{% endif %}
+</li>
+{% endmacro %}

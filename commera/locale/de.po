@@ -22308,19 +22308,10 @@ msgstr "Eine gekaufte Karte erscheint hier mit dem Restguthaben."
 msgid "A gift card pays in {0} only."
 msgstr "Mit einer Geschenkkarte kann nur in {0} bezahlt werden."
 
-#: commera/themes/commera_standard/sections/main_product.html:115
-msgid "Amount of the gift card"
-msgstr "Betrag der Geschenkkarte"
-
 #. Label of a Data field in DocType 'Commera Gift Card Settings'
 #: commera/commera_loyalty/doctype/commera_gift_card_settings/commera_gift_card_settings.json:31
 msgid "Amounts Offered"
 msgstr "Angebotene Beträge"
-
-#: commera/themes/commera_standard/sections/main_product.html:121
-#: commera/themes/commera_standard/sections/main_product.html:125
-msgid "Another amount"
-msgstr "Anderer Betrag"
 
 #: commera/themes/commera_standard/pages/account/gift_cards.html:27
 #: commera/themes/commera_standard/pages/account/gift_cards.html:30
@@ -22331,11 +22322,6 @@ msgstr "Geschenkkarte kaufen"
 msgid "Choose the amount of the gift card on its page."
 msgstr "Wählen Sie den Betrag der Geschenkkarte auf deren Seite."
 
-#: commera/commera_loyalty/emails.py:62
-#, python-brace-format
-msgid "Code {0}, worth {1}"
-msgstr "Code {0}, Wert {1}"
-
 #. Name of a DocType
 #: commera/commera_loyalty/doctype/commera_gift_card_settings/commera_gift_card_settings.json:60
 msgid "Commera Gift Card Settings"
@@ -22345,11 +22331,6 @@ msgstr "Einstellungen für Commera-Geschenkkarten"
 #: commera/commera_loyalty/doctype/commera_gift_card_settings/commera_gift_card_settings.json:49
 msgid "Email With The Card"
 msgstr "E-Mail mit der Karte"
-
-#: commera/commera_loyalty/emails.py:67
-#: commera/themes/commera_standard/pages/account/gift_cards.html:26
-msgid "Enter the code at checkout. It pays your orders until the balance is used up."
-msgstr "Geben Sie den Code an der Kasse ein. Er bezahlt Ihre Bestellungen, bis das Guthaben aufgebraucht ist."
 
 #. Description of the 'Gift Card Item' (Link) field in DocType 'Commera Gift
 #. Card Settings'
@@ -22402,15 +22383,6 @@ msgstr "Freigegeben: {0} hält den Verkauf dieser Geschenkkarte nicht mehr zurü
 msgid "Given back: {0}. Left on the card: {1}."
 msgstr "Zurückerstattet: {0}. Restguthaben auf der Karte: {1}."
 
-#: commera/commera_loyalty/emails.py:89
-msgid "Keep the code of the card: it pays your next orders until the balance is used up."
-msgstr "Bewahren Sie den Code der Karte auf: Er bezahlt Ihre nächsten Bestellungen, bis das Guthaben aufgebraucht ist."
-
-#: commera/commera_loyalty/emails.py:84
-#, python-brace-format
-msgid "Left on the card: {0}"
-msgstr "Restguthaben auf der Karte: {0}"
-
 #. Label of a Check field in DocType 'Commera Gift Card Settings'
 #: commera/commera_loyalty/doctype/commera_gift_card_settings/commera_gift_card_settings.json:37
 msgid "Let The Customer Choose The Amount"
@@ -22440,17 +22412,9 @@ msgstr "Durch Kommas getrennt: 25, 50, 100."
 msgid "Spent: {0}. Left on the card: {1}."
 msgstr "Verbraucht: {0}. Restguthaben auf der Karte: {1}."
 
-#: commera/commera_loyalty/emails.py:59
-msgid "Thank you for your purchase. Here is your gift card."
-msgstr "Vielen Dank für Ihren Einkauf. Hier ist Ihre Geschenkkarte."
-
 #: commera/commera_loyalty/orders.py:108
 msgid "The account of this gift card's sale cannot take its payment."
 msgstr "Das Konto des Verkaufs dieser Geschenkkarte kann keine Zahlung entgegennehmen."
-
-#: commera/commera_loyalty/emails.py:92
-msgid "The card is now used up."
-msgstr "Das Guthaben der Karte ist nun aufgebraucht."
 
 #: commera/commera_loyalty/product.py:56
 msgid "This gift card amount is not available."
@@ -22473,12 +22437,6 @@ msgstr "Diese Geschenkkarte ist noch nicht gültig."
 msgid "Valid For (Months)"
 msgstr "Gültig für (Monate)"
 
-#: commera/commera_loyalty/emails.py:64 commera/commera_loyalty/emails.py:87
-#: commera/themes/commera_standard/pages/account/gift_cards.html:18
-#, python-brace-format
-msgid "Valid until: {0}"
-msgstr "Gültig bis: {0}"
-
 #: commera/commera_loyalty/sales.py:188
 #, python-brace-format
 msgid "Voided: {0} took back the sale of this gift card."
@@ -22495,16 +22453,6 @@ msgstr "Sie haben noch keine Geschenkkarte"
 #: commera/commera_loyalty/emails.py:69
 msgid "Your gift card"
 msgstr "Ihre Geschenkkarte"
-
-#: commera/commera_loyalty/emails.py:80
-#, python-brace-format
-msgid "Your gift card {0} paid {1} of your order {2}."
-msgstr "Ihre Geschenkkarte {0} hat {1} Ihrer Bestellung {2} bezahlt."
-
-#: commera/commera_loyalty/emails.py:93
-#, python-brace-format
-msgid "Your gift card: {0} left"
-msgstr "Ihre Geschenkkarte: Restguthaben {0}"
 
 #. Description of the 'Valid For (Months)' (Int) field in DocType 'Commera Gift
 #. Card Settings'
@@ -32834,3 +32782,351 @@ msgstr "Stattdessen verwenden"
 msgctxt "Cart"
 msgid "To pay"
 msgstr "Zu bezahlen"
+
+#: commera/notifications.py
+#, python-brace-format
+msgid "Your {store_name} gift card"
+msgstr "Ihre Geschenkkarte {store_name}"
+
+#: commera/notifications.py
+#, python-brace-format
+msgid "Your {store_name} gift card: {left} left"
+msgstr "Ihre Geschenkkarte {store_name}: noch {left}"
+
+#: commera/notifications.py
+msgid "Gift card"
+msgstr "Geschenkkarte"
+
+#: commera/notifications.py
+msgid "Sent to the buyer of a gift card, with the card and its code."
+msgstr "An den Käufer einer Geschenkkarte gesendet, mit der Karte und ihrem Code."
+
+#: commera/notifications.py
+msgid "Gift card balance"
+msgstr "Guthaben der Geschenkkarte"
+
+#: commera/notifications.py
+msgid "Sent when a gift card pays an order, with what is left on it."
+msgstr "Wird gesendet, wenn eine Geschenkkarte eine Bestellung bezahlt, mit dem verbleibenden Guthaben."
+
+#: commera/commera_loyalty/card_page.py
+#, python-brace-format
+msgid "Choose an amount between {0} and {1}."
+msgstr "Wählen Sie einen Betrag zwischen {0} und {1}."
+
+#: commera/commera_loyalty/card_page.py
+msgid "The code arrives by email as soon as it is paid"
+msgstr "Der Code kommt per E-Mail, sobald bezahlt ist"
+
+#: commera/commera_loyalty/card_page.py
+msgid "To forward, or to print and give"
+msgstr "Zum Weiterleiten oder zum Ausdrucken und Schenken"
+
+#: commera/commera_loyalty/card_page.py
+msgid "No delivery fee"
+msgstr "Keine Liefergebühr"
+
+#: commera/commera_loyalty/card_page.py
+msgid "Choose an amount and pay, as for any order."
+msgstr "Wählen Sie einen Betrag und bezahlen Sie wie bei jeder Bestellung."
+
+#: commera/commera_loyalty/card_page.py
+msgid "The code comes to your email address, with a card to print. If you have an account, it is there too."
+msgstr "Der Code wird an Ihre E-Mail-Adresse gesendet, mit einer Karte zum Ausdrucken. Falls Sie ein Konto haben, ist er auch dort."
+
+#: commera/commera_loyalty/card_page.py
+msgid "At checkout, the code goes where a discount code goes. The card pays what it can."
+msgstr "An der Kasse gibt man den Code in das Feld für Rabattcodes ein. Die Karte bezahlt, was sie kann."
+
+#: commera/commera_loyalty/card_page.py
+msgid "In the store, show it at the till."
+msgstr "Im Laden zeigen Sie sie an der Kasse vor."
+
+#: commera/commera_loyalty/card_page.py
+msgid "What is left stays on the card, for the next purchase."
+msgstr "Das Restguthaben bleibt auf der Karte für den nächsten Einkauf."
+
+#: commera/commera_loyalty/card_page.py
+msgid "The card pays in one or several purchases, until its balance is used up."
+msgstr "Die Karte bezahlt in einem oder mehreren Einkäufen, bis ihr Guthaben aufgebraucht ist."
+
+#: commera/commera_loyalty/card_page.py
+#, python-brace-format
+msgid "It pays in {0} only."
+msgstr "Sie gilt nur in {0}."
+
+#: commera/commera_loyalty/card_page.py
+#, python-brace-format
+msgid "{0}, sent by email"
+msgstr "{0}, per E-Mail gesendet"
+
+#: commera/commera_loyalty/card_page.py
+msgid "Works online and in the store, in one or several purchases."
+msgstr "Einlösbar online und im Laden, in einem oder mehreren Einkäufen."
+
+#: commera/commera_loyalty/card_page.py
+msgid "Works in one or several purchases."
+msgstr "Einlösbar in einem oder mehreren Einkäufen."
+
+#: commera/commera_loyalty/card_page.py
+#, python-brace-format
+msgid "Another amount, from {0} to {1}"
+msgstr "Ein anderer Betrag, von {0} bis {1}"
+
+#: commera/commera_loyalty/card_page.py
+msgctxt "Gift card"
+msgid "No end date"
+msgstr "Ohne Ablaufdatum"
+
+#: commera/commera_loyalty/card_page.py
+msgid "Valid for 1 month"
+msgstr "Gültig für 1 Monat"
+
+#: commera/commera_loyalty/card_page.py
+#, python-brace-format
+msgid "Valid for {0} months"
+msgstr "Gültig für {0} Monate"
+
+#: commera/commera_loyalty/card_page.py
+msgid "Valid for 1 year"
+msgstr "Gültig für 1 Jahr"
+
+#: commera/commera_loyalty/card_page.py
+#, python-brace-format
+msgid "Valid for {0} years"
+msgstr "Gültig für {0} Jahre"
+
+#: commera/commera_loyalty/account.py
+msgid "Taken back with its order"
+msgstr "Mit der Bestellung zurückgenommen"
+
+#: commera/commera_loyalty/account.py
+msgid "Fully used"
+msgstr "Vollständig eingelöst"
+
+#: commera/commera_loyalty/account.py
+#, python-brace-format
+msgid "Valid from {0}"
+msgstr "Gültig ab {0}"
+
+#: commera/commera_loyalty/account.py
+#, python-brace-format
+msgctxt "Gift card"
+msgid "Expired on {0}"
+msgstr "Abgelaufen am {0}"
+
+#: commera/commera_loyalty/account.py
+#, python-brace-format
+msgid "The code was also sent to {0}."
+msgstr "Der Code wurde auch an {0} gesendet."
+
+#: commera/commera_loyalty/account.py
+#, python-brace-format
+msgid "Here is a gift card worth {0} at {1}."
+msgstr "Hier ist eine Geschenkkarte im Wert von {0} bei {1}."
+
+#: commera/commera_loyalty/account.py
+#, python-brace-format
+msgid "Its code: {0}"
+msgstr "Ihr Code: {0}"
+
+#: commera/commera_loyalty/account.py
+#, python-brace-format
+msgid "Valid until {0}."
+msgstr "Gültig bis {0}."
+
+#: commera/commera_loyalty/account.py
+#, python-brace-format
+msgid "Enter the code at checkout on {0}."
+msgstr "Geben Sie den Code an der Kasse auf {0} ein."
+
+#: commera/commera_loyalty/account.py
+msgid "A gift card for you"
+msgstr "Eine Geschenkkarte für Sie"
+
+#: commera/commera_loyalty/doctype/commera_gift_card_settings/commera_gift_card_settings.py
+msgid "The smallest amount of the gift card is above the largest one."
+msgstr "Der kleinste Betrag der Geschenkkarte liegt über dem grössten."
+
+#: commera/themes/commera_standard/components/gift_card_product.html
+#, python-brace-format
+msgid "Amount in {0}"
+msgstr "Betrag in {0}"
+
+#: commera/themes/commera_standard/components/gift_card_product.html
+msgctxt "Of a gift card"
+msgid "Amount"
+msgstr "Betrag"
+
+#: commera/themes/commera_standard/components/gift_card_product.html
+msgid "How it works"
+msgstr "So funktioniert es"
+
+#: commera/themes/commera_standard/components/gift_card_product.html
+msgctxt "Of a gift card"
+msgid "Conditions"
+msgstr "Bedingungen"
+
+#: commera/themes/commera_standard/pages/account/gift_cards.html
+msgid "Enter the code at checkout. The card pays until its balance is used up."
+msgstr "Geben Sie den Code an der Kasse ein. Die Karte gilt, bis ihr Guthaben aufgebraucht ist."
+
+#: commera/themes/commera_standard/pages/account/orders/gift_card.html
+msgctxt "Gift card"
+msgid "For"
+msgstr "Für"
+
+#: commera/themes/commera_standard/pages/account/orders/gift_card.html
+msgctxt "Gift card"
+msgid "From"
+msgstr "Von"
+
+#: commera/themes/commera_standard/pages/account/orders/gift_card.html
+msgid "The code"
+msgstr "Der Code"
+
+#: commera/themes/commera_standard/pages/account/orders/gift_card.html
+msgctxt "Gift card"
+msgid "Valid until"
+msgstr "Gültig bis"
+
+#: commera/themes/commera_standard/pages/account/orders/gift_card.html
+#, python-brace-format
+msgid "Online at {0}, or at the till of the store."
+msgstr "Online auf {0} oder an der Kasse im Laden."
+
+#: commera/themes/commera_standard/pages/account/orders/gift_card.html
+#, python-brace-format
+msgid "Online at {0}."
+msgstr "Online auf {0}."
+
+#: commera/themes/commera_standard/components/macros/gift_card.html
+msgid "Code copied"
+msgstr "Code kopiert"
+
+#: commera/themes/commera_standard/components/macros/gift_card.html
+msgid "Copy the code"
+msgstr "Code kopieren"
+
+#: commera/themes/commera_standard/components/macros/gift_card.html
+msgctxt "Gift card"
+msgid "Forward"
+msgstr "Weiterleiten"
+
+#: commera/themes/commera_standard/components/macros/gift_card.html
+msgid "The code of the gift card comes to you by email as soon as the order is paid."
+msgstr "Der Code der Geschenkkarte kommt Ihnen per E-Mail, sobald die Bestellung bezahlt ist."
+
+#: commera/themes/commera_standard/components/macros/gift_card.html
+#, python-brace-format
+msgid "{0} left on your gift card, until {1}."
+msgstr "Auf Ihrer Geschenkkarte sind noch {0}, gültig bis {1}."
+
+#: commera/themes/commera_standard/components/macros/gift_card.html
+#, python-brace-format
+msgid "{0} left on your gift card."
+msgstr "Auf Ihrer Geschenkkarte sind noch {0}."
+
+#: commera/themes/commera_standard/components/macros/gift_card.html
+msgid "Your gift card is used up."
+msgstr "Ihre Geschenkkarte ist aufgebraucht."
+
+#: commera/themes/commera_standard/components/macros/gift_card.html
+#, python-brace-format
+msgid "{0} will be left on it"
+msgstr "Darauf bleiben {0}"
+
+#: commera/themes/commera_standard/components/macros/gift_card.html
+msgid "It will be used up"
+msgstr "Danach leer"
+
+#: commera/themes/commera_standard/components/macros/gift_card.html
+msgid "Remove the gift card"
+msgstr "Geschenkkarte entfernen"
+
+#: commera/themes/commera_standard/components/macros/gift_card.html
+#, python-brace-format
+msgctxt "Balance of a gift card"
+msgid "of {0}"
+msgstr "von {0}"
+
+#: commera/themes/commera_standard/components/macros/gift_card.html
+#, python-brace-format
+msgid "Copy the code {0}"
+msgstr "Code {0} kopieren"
+
+#: commera/templates/emails/commera_gift_card.html
+#, python-brace-format
+msgid "Your gift card worth {0}: {1}"
+msgstr "Ihre Geschenkkarte im Wert von {0}: {1}"
+
+#: commera/templates/emails/commera_gift_card.html
+#, python-brace-format
+msgid "It is worth {0}"
+msgstr "Sie hat einen Wert von {0}"
+
+#: commera/templates/emails/commera_gift_card.html
+msgid "Enter this code at checkout, or show it at the till. The card pays in one or several purchases."
+msgstr "Geben Sie diesen Code an der Kasse ein, oder zeigen Sie ihn im Laden vor. Die Karte gilt in einem oder mehreren Einkäufen."
+
+#: commera/templates/emails/commera_gift_card.html
+msgid "Enter this code at checkout. The card pays in one or several purchases."
+msgstr "Geben Sie diesen Code an der Kasse ein. Die Karte gilt in einem oder mehreren Einkäufen."
+
+#: commera/templates/emails/commera_gift_card.html
+msgid "Use my card"
+msgstr "Meine Karte verwenden"
+
+#: commera/templates/emails/commera_gift_card.html
+#, python-brace-format
+msgid "You're receiving this because you bought a gift card at {0}."
+msgstr "Sie erhalten diese E-Mail, weil Sie bei {0} eine Geschenkkarte gekauft haben."
+
+#: commera/templates/emails/commera_gift_card_balance.html
+msgid "The card is used up"
+msgstr "Die Karte ist aufgebraucht"
+
+#: commera/templates/emails/commera_gift_card_balance.html
+#, python-brace-format
+msgid "{0} left on the card"
+msgstr "Auf der Karte sind noch {0}"
+
+#: commera/templates/emails/commera_gift_card_balance.html
+#, python-brace-format
+msgid "Your gift card {0}"
+msgstr "Ihre Geschenkkarte {0}"
+
+#: commera/templates/emails/commera_gift_card_balance.html
+#, python-brace-format
+msgid "It paid {0} of your order {1}."
+msgstr "Damit wurden {0} Ihrer Bestellung {1} bezahlt."
+
+#: commera/templates/emails/commera_gift_card_balance.html
+msgid "Keep its code: it pays your next purchases until the balance is used up."
+msgstr "Bewahren Sie ihren Code auf. Die Karte bezahlt Ihre nächsten Einkäufe, bis das Guthaben aufgebraucht ist."
+
+#: commera/templates/emails/commera_gift_card_balance.html
+#, python-brace-format
+msgid "You're receiving this because a gift card paid an order placed with this email address at {0}."
+msgstr "Sie erhalten diese E-Mail, weil eine Geschenkkarte eine Bestellung bezahlt hat, die mit dieser E-Mail-Adresse bei {0} aufgegeben wurde."
+
+#: commera/themes/commera_standard/components/order_summary.html
+msgid "Discount code or gift card"
+msgstr "Rabattcode oder Geschenkkarte"
+
+#: commera/themes/commera_standard/components/order_summary.html
+msgid "Code or gift card"
+msgstr "Code oder Geschenkkarte"
+
+#: commera/themes/commera_standard/pages/account/orders/confirmation.html
+msgid "Left after the gift card"
+msgstr "Rest nach Geschenkkarte"
+
+#: commera/commera_loyalty/product.py
+#, python-brace-format
+msgid "The gift card is sold in {0} only."
+msgstr "Die Geschenkkarte wird nur in {0} verkauft."
+
+#: commera/commera_loyalty/doctype/commera_gift_card_settings/commera_gift_card_settings.py
+msgid "The photo of the gift card cannot be read. Choose a JPG or PNG image."
+msgstr "Das Foto der Geschenkkarte kann nicht gelesen werden. Wählen Sie ein Bild im Format JPG oder PNG."

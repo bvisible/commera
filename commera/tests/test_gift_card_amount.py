@@ -1,12 +1,19 @@
 # //// Neoffice — added file (no upstream equivalent). The amount a shopper chooses for the shop's gift card.
 """The card item sells for the chosen amount: on the cart, at the checkout, and only for amounts the shop offers."""
 
+from unittest.mock import patch
+
 import frappe
 from frappe.tests import IntegrationTestCase
 from frappe.utils.data import flt
 
+from commera import checkout_state
 from commera.cart_prices import price_regular_lines
-from commera.commera_loyalty.product import get_gift_card_offer
+from commera.commera_loyalty.product import (
+	get_currency_refusal,
+	get_gift_card_offer,
+	get_unsold_cards,
+)
 from commera.localization.market_prices import MarketPrices
 from commera.tests import test_payment_hooks as hooks
 from commera.tests.test_gift_card_sales import CARD_ITEM
@@ -71,6 +78,49 @@ class TestChoosingTheAmount(IntegrationTestCase):
 		self.assertEqual(
 			[(flt(row.qty), flt(row.price_list_rate)) for row in quotation.items], [(1, 50), (1, 100)]
 		)
+
+	def test_a_card_changed_for_another_amount_opens_the_checkout_again(self):
+		quotation = frappe.new_doc("Quotation")
+		quotation.append("items", {"item_code": CARD_ITEM, "qty": 2})
+		self.cart(50, 100).update_quotation(quotation)
+		quotation.is_new = lambda: False
+		for amounts, changed in (((100, 50), False), ((50, 50), True), ((100, 100), True), ((50,), True)):
+			with (
+				self.subTest(amounts=amounts),
+				patch.object(checkout_state, "get_session_cart", return_value=self.cart(*amounts)),
+				patch.object(checkout_state, "is_priced_in", return_value=True),
+			):
+				self.assertEqual(checkout_state.cart_needs_refresh(quotation), changed)
+
+	def test_an_amount_the_shop_stopped_offering_leaves_the_cart_readable(self):
+		cart = self.cart(100)
+		self.offer(amounts="50,75", allow_custom_amount=0)
+		self.assertEqual(self.rates(cart), [100])
+		self.assertTrue(cart.get_priced_cart()["lines"][0]["available"])
+		with self.assertRaisesRegex(frappe.ValidationError, "not available"):
+			self.cart(100)
+
+	def test_a_code_on_the_cart_lowers_the_worth_shown_with_the_price(self):
+		cart = self.cart(100)
+		self.assertEqual(cart.get_priced_cart()["lines"][0]["gift_card_worth"], 100)
+		off = [{"discount_class": "Order", "amount": 10}]
+		with patch("commera.commera_loyalty.sales.get_allocations", return_value=off):
+			self.assertEqual(cart.get_priced_cart()["lines"][0]["gift_card_worth"], 90)
+
+	def test_a_market_in_another_currency_does_not_sell_the_card(self):
+		cart = self.cart(100)
+		with patch.object(MarketPrices, "current", return_value=frappe._dict(currency="XTS")):
+			self.assertIn("only", get_currency_refusal())
+			self.assertEqual(get_unsold_cards(cart.lines), {CARD_ITEM})
+			with self.assertRaisesRegex(frappe.ValidationError, "only"):
+				self.cart(100)
+
+	def test_a_card_synced_without_an_amount_cannot_be_ordered(self):
+		"""A cart of the browser can bring the item alone (api/server_cart.py): it has no amount to sell for."""
+		cart = self.cart(100)
+		cart.lines[0].attributes = None
+		self.assertEqual(cart.get_unavailable_items(), {CARD_ITEM})
+		self.assertEqual(cart.get_payable_lines(), [])
 
 	def test_an_amount_the_shop_does_not_offer_is_refused(self):
 		with self.assertRaisesRegex(frappe.ValidationError, "not available"):

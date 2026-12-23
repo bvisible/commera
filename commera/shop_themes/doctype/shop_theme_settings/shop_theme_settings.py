@@ -58,6 +58,12 @@ DEFAULT_ROUTES = [
 		"template_path": "pages/account/orders/detail.html",
 		"requires_auth": 0,
 	},
+	# //// Neoffice — a gift card to print; the controller checks who may read its code.
+	{
+		"url_pattern": r"^account/orders/gift-card$",
+		"template_path": "pages/account/orders/gift_card.html",
+		"requires_auth": 0,
+	},
 	{
 		"url_pattern": r"^track-order$",
 		"template_path": "pages/track_order.html",

@@ -4,9 +4,12 @@
 from unittest.mock import patch
 
 import frappe
+from frappe.utils.data import today
 
-from commera.commera_loyalty import emails, orders
-from commera.tests.test_gift_card_sales import GiftCardSaleCase
+from commera.commera_loyalty import emails, ledger
+from commera.tests import test_payment_hooks as hooks
+from commera.tests.test_gift_card_sales import CARD_ITEM, GiftCardSaleCase
+from commera.tests.test_gift_cards import make_card
 
 
 class TestGiftCardEmails(GiftCardSaleCase):
@@ -39,10 +42,11 @@ class TestGiftCardEmails(GiftCardSaleCase):
 		cards = self.cards(invoice)
 		with patch("frappe.sendmail") as sendmail:
 			emails.send_card_codes(invoice.name, [card.name for card in cards])
-		sent = sendmail.call_args.kwargs
-		self.assertEqual(sent["recipients"], [self.buyer])
-		for card in cards:
-			self.assertIn(card.coupon_code, sent["message"])
+		sent = [call.kwargs for call in sendmail.call_args_list]
+		self.assertEqual([mail["recipients"] for mail in sent], [[self.buyer]] * 2)
+		self.assertEqual([mail["args"]["code"] for mail in sent], [card.coupon_code for card in cards])
+		self.assertIn("50.00", sent[0]["args"]["worth"])
+		self.assertIn("signature=", sent[0]["args"]["print_url"], "a sale at the desk prints its card too")
 
 	def test_the_shops_own_notification_replaces_the_default_text(self):
 		notification = frappe.get_doc(
@@ -74,26 +78,25 @@ class TestGiftCardEmails(GiftCardSaleCase):
 		invoice = self.sell_to_the_buyer(rate=100)
 		self.pay(invoice)
 		card = self.cards(invoice)[0]
-		order = frappe._dict(name="SO-ZZ-1", contact_email=self.buyer, customer=self.customer, currency="CHF")
-		with (
-			patch("frappe.db.get_value", side_effect=get_value_of(order)),
-			patch("frappe.sendmail") as sendmail,
-		):
-			emails.send_balance(card.name, order.name, 30, 70)
+		order = make_order(self.customer, self.buyer)
+		with patch("frappe.sendmail") as sendmail:
+			emails.send_balance(card.name, order, 30, 70)
 		sent = sendmail.call_args.kwargs
 		self.assertEqual(sent["recipients"], [self.buyer])
-		self.assertNotIn(card.coupon_code, sent["message"])
-		self.assertIn(card.coupon_code[-4:], sent["message"])
 		self.assertIn("70", sent["subject"])
+		self.assertEqual(sent["args"]["code"], ledger.masked(card.coupon_code))
+		self.assertNotIn(card.coupon_code, frappe.as_json(sent["args"]))
+
+	def test_a_card_used_up_says_so(self):
+		card = make_card(30)
+		order = make_order(self.customer, self.buyer)
+		with patch("frappe.sendmail") as sendmail:
+			emails.send_balance(card.name, order, 30, 0)
+		self.assertTrue(sendmail.call_args.kwargs["args"]["used_up"])
 
 
-def get_value_of(order):
-	"""frappe.db.get_value, answering for the one order the test invents."""
-	real = frappe.db.get_value
-
-	def get_value(doctype, *args, **kwargs):
-		if doctype == "Sales Order" and args and args[0] == order.name:
-			return order
-		return real(doctype, *args, **kwargs)
-
-	return get_value
+def make_order(customer: str, email: str) -> str:
+	frappe.set_user("Administrator")
+	row = {"item_code": CARD_ITEM, "qty": 1, "rate": 30, "delivery_date": today()}
+	order = {"doctype": "Sales Order", "company": hooks.COMPANY, "customer": customer, "contact_email": email}
+	return frappe.get_doc({**order, "items": [row]}).insert(ignore_permissions=True).name

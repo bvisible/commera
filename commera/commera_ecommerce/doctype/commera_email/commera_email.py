@@ -25,6 +25,8 @@ class CommeraEmail(Document):
 			"order_refunded",
 			"order_returned",
 			"payment_failed",
+			"gift_card",  # //// Neoffice — the gift card bought (commera_loyalty/emails.py)
+			"gift_card_balance",  # //// Neoffice — what is left on the card that paid
 		]
 		email_template: DF.Link | None
 		enabled: DF.Check

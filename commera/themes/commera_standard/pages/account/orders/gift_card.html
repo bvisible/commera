@@ -1,0 +1,51 @@
+{# //// Neoffice — added file (no upstream equivalent). One A4 sheet, folded in two: the card in front, the code behind. #}
+<!DOCTYPE html>
+{% set localization = localization if localization is defined else get_localization() -%}
+<html lang="{{ localization.language.code }}" dir="{{ localization.language.direction }}" data-color-scheme="Light">
+<head>
+	<meta charset="utf-8">
+	<meta name="viewport" content="width=850">
+	<meta name="robots" content="noindex">
+	<title>{{ _("Gift card") }}</title>
+	<link rel="stylesheet" href="{{ shop_theme_asset_url('tailwind.output.css') }}">
+	{{ format_shop_theme_css() }}
+	<style>
+		@page { size: A4; margin: 0 }
+		html { background: #ededed; color-scheme: light }
+		body { margin: 0; color: #0f0f0f; print-color-adjust: exact; -webkit-print-color-adjust: exact }
+		.sheet { position: relative; box-sizing: border-box; width: 210mm; height: 296.5mm; margin: 8mm auto; background: #fff; box-shadow: 0 14px 30px rgb(0 0 0 / .1); overflow: hidden }
+		.front { width: 151mm; margin: 0 auto; padding-top: 18.5mm }
+		.fold { position: absolute; inset-inline: 0; top: 148.25mm; border-top: 1px dashed #c7c7c7 }
+		.back { position: absolute; inset-inline: 23.5mm; top: 161.5mm; font-size: 14px; line-height: 1.5 }
+		.line { display: flex; align-items: flex-end; gap: 5mm; margin-top: 11mm }
+		.line span { min-width: 37mm; color: #5c5c5c }
+		.line i { flex: 1; border-bottom: 1px solid #c7c7c7 }
+		.facts { display: flex; justify-content: space-between; gap: 8mm; margin-top: 18.5mm }
+		.facts small, .where { font-size: 13px; color: #5c5c5c }
+		.facts small { display: block }
+		.code { font-size: 23px; font-weight: 600; letter-spacing: .03em; white-space: nowrap }
+		.until { text-align: end; font-size: 16px; font-weight: 500 }
+		.where { margin-top: 6mm }
+		.print { position: fixed; z-index: 1; inset-inline-end: 24px; top: 24px }
+		@media print { html { background: none } .sheet { margin: 0; box-shadow: none } .print { display: none } }
+	</style>
+</head>
+<body>
+	<button type="button" class="button-primary print" onclick="print()">{{ _("Print") }}</button>
+	<main class="sheet">
+		<div class="front">{{ card.drawing | safe }}</div>
+		<div class="fold"></div>
+		<div class="back">
+			<div class="line"><span>{{ _("For", context="Gift card") }}</span><i></i></div>
+			<div class="line"><span>{{ _("From", context="Gift card") }}</span><i></i></div>
+			<div class="line"><span></span><i></i></div>
+			<div class="facts">
+				<div><small>{{ _("The code") }}</small><bdi dir="ltr" class="code tabular" data-code>{{ card.code | e }}</bdi></div>
+				{% if card.valid_upto %}<div class="until"><small>{{ _("Valid until", context="Gift card") }}</small><span class="tabular">{{ card.valid_upto }}</span></div>{% endif %}
+			</div>
+			<p class="where">{{ (_("Online at {0}, or at the till of the store.") if at_till else _("Online at {0}.")).format(card.site) | e }}</p>
+		</div>
+	</main>
+	<script>addEventListener('load', () => setTimeout(() => print(), 300))</script>
+</body>
+</html>

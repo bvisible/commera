@@ -131,6 +131,9 @@ class OrderLine(TypedDict):
 	attributes: dict[str, str]
 	# //// Neoffice — the stock the line comes from and the date it is expected, ready to show.
 	source_note: NotRequired[str]
+	# //// Neoffice — {"drawing", "notes"} of a gift card at its amount (commera_loyalty/card_page.py).
+	gift_card: NotRequired[dict]
+	gift_card_worth: NotRequired[float]  # what the card will hold, a code on the whole order taken off
 
 
 class ShopperOrder(TypedDict):
@@ -181,6 +184,12 @@ class ShopperOrderDetail(ShopperOrder):
 	payment_slip_url: str | None
 	# //// Neoffice — the points it earned (commera_loyalty/buyer.py), None for a visitor or a shop without points.
 	loyalty: dict | None
+	# //// Neoffice — the gift cards it bought, with their codes (commera_loyalty/account.py); none through an old link.
+	gift_cards: list[dict]
+	# //// Neoffice — cards were ordered, and their codes come with the payment.
+	gift_cards_due: bool
+	# //// Neoffice — {"left", "until", "paid"} of the gift card that paid it (commera_loyalty/account.py).
+	gift_card_left: dict | None
 
 
 class Order(ShopperOrder):
@@ -303,6 +312,8 @@ class PricedCartLine(TypedDict):
 	# //// Neoffice — the stock the line is sold from, and what the shopper reads about it.
 	warehouse: str | None
 	source_note: NotRequired[str]
+	gift_card: NotRequired[dict]  # //// Neoffice — see OrderLine
+	gift_card_worth: NotRequired[float]  # //// Neoffice
 	attributes: dict[str, str]
 	price: float
 	rate: float

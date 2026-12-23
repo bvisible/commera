@@ -76,7 +76,7 @@ class AccountCase(IntegrationTestCase):
 	def offer(self, gift_cards=False, points=False, quick=False):
 		for name, value in (
 			("get_gift_card_offer", {"item_code": "ZZ-CARD"} if gift_cards else None),
-			("get_my_gift_cards", []),
+			("has_own_cards", False),
 			("get_my_points", {"balance": 10} if points else None),
 			("quick_order_is_offered", quick),
 		):

@@ -10,8 +10,14 @@
 {% set position = "object-position: " ~ product.image_position if product.image_position else "" %}
 <a href="{{ commera.format.product_url(product.handle) }}{{ ('?from=' ~ (from_handle | urlencode)) if from_handle }}" class="group relative block">
 	<div class="relative overflow-hidden rounded-xl">
+		{# //// Neoffice — the gift card is drawn on its own tile, while it has no photo (commera_loyalty/card_page.py). #}
+		{% set drawn_card = draw_card_tile(product) if not product.image %}
+		{% if drawn_card %}
+		<div class="media grid w-full place-items-center rounded-xl px-[9%] {{ card_ratio }}" aria-hidden="true" data-drawn-tile><div class="w-full transition-[scale] duration-600 ease-out group-hover:scale-[1.03]">{{ drawn_card }}</div></div>
+		{% else %}
 		{# //// Neoffice — both pictures keep the chosen point. #}
 		{{ image(product.image, product.title, 640, card_ratio ~ " w-full rounded-xl " ~ card_fit ~ " group-hover:scale-[1.03]", loading=loading, fetchpriority=fetchpriority, style=position) }}
+		{% endif %}
 		{% if product.hover_image %}
 		<img src="{{ commera.format.image_url(product.hover_image, 640) }}" alt="" loading="lazy" decoding="async"{% if position %} style="{{ position | e }}"{% endif %} class="absolute inset-0 size-full rounded-xl bg-surface-gray-2 opacity-0 transition-[opacity,scale] duration-600 ease-out {{ card_fit }} group-hover:scale-[1.03] group-hover:opacity-100">
 		{% endif %}

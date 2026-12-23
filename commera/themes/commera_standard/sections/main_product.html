@@ -22,9 +22,8 @@
 {# //// Neoffice — upstream insets a whole photo by 6 %: on this page it takes its frame, as on the design; the cards keep their margin. #}
 {% set fit = "object-contain" if theme.card_image_fit == "Fit" else "object-cover object-top" %}
 {% set thumbnails_beside = section.settings.thumbnail_position != "bottom" %}
-{# //// Neoffice — the shop's gift card: its amount is chosen on this page (commera_loyalty). #}
-{% set gift = get_gift_card_offer() %}
-{% set gift = gift if gift and product.variants | selectattr("id", "equalto", gift.item_code) | list else none %}
+{# //// Neoffice — the shop's gift card has a page of its own (gift_card_product.html, commera_loyalty). #}
+{% set gift = get_gift_card_offer_of(product) %}
 {# //// Neoffice — the payload says whether this is the gift card (`gift_card`); `variant_id` is upstream's. #}
 {% set payload = {"id": product.id, "currency": product.currency, "price": product.price, "options": product.options, "variants": product.variants, "variant_id": variant.id if variant else none, "in_wishlist": in_wishlist, "is_guest": frappe.session.user == "Guest", "gift_card": gift} %}
 {# //// Neoffice — what the page says of each size, its media and its promises (webshop_catalog/product_page.py). #}
@@ -41,6 +40,8 @@
 {% set shown_size = page.sizes[variant.id] if variant else {} %}
 {% set is_closed = shown_size.sold or shown_size.notify %}
 {% set for_sale = not (product.price_on_request or product.prices_hidden or product.quote_mode or product.sign_in_to_order) %}
+{# //// Neoffice — a gift card has a page of its own, the drawing and the amount. #}
+{% if gift and for_sale %}{% include "components/gift_card_product.html" %}{% else %}
 {# //// Neoffice — `product_page` (scripts/product_page.js) adds the gallery's films, the full screen view and the stock line to upstream's form. #}
 <section x-data='product_page(product_form({{ payload | tojson }}), {{ page_data | tojson }})' class="pt-3 md:pt-7">
 	<div class="section-x grid max-lg:grid-cols-1 max-md:gap-4 md:max-lg:gap-10 *:min-w-0 product-columns {{ '[--rail:78px]' if thumbnails_beside and page.photos | length + page.videos | length > 1 else '[--rail:0px]' }} lg:justify-center">
@@ -175,23 +176,6 @@
 					</template>
 				</div>
 			</fieldset>
-			{# //// Neoffice — the amounts of the gift card. #}
-			{% if gift %}
-			<div class="mt-5">
-				<p class="text-base font-medium text-ink-gray-9">{{ _("Amount of the gift card") }}</p>
-				<div class="mt-3 flex flex-wrap gap-2">
-					{% for amount in gift.amounts %}
-					<button type="button" @click="gift_amount = {{ amount }}; gift_custom = false" :aria-pressed="!gift_custom && gift_amount === {{ amount }}" class="chip tabular" x-html="money({{ amount }})">{{ amount }}</button>
-					{% endfor %}
-					{% if gift.allow_custom %}
-					<button type="button" @click="gift_custom = true; gift_amount = null" :aria-pressed="gift_custom" class="chip">{{ _("Another amount") }}</button>
-					{% endif %}
-				</div>
-				{% if gift.allow_custom %}
-				<input x-cloak x-show="gift_custom" x-model.number="gift_amount" type="number" min="1" step="1" inputmode="decimal" class="field mt-3 h-10 w-40" aria-label="{{ _('Another amount') }}">
-				{% endif %}
-			</div>
-			{% endif %}
 			{# //// Neoffice — on a phone the bar at the bottom holds the price and the button (buy_bar). #}
 			<div class="{{ 'mt-[18px]' if unique else 'mt-3' }} flex flex-wrap gap-2 max-md:hidden">
 				{% if section.settings.show_quantity %}
@@ -286,6 +270,7 @@
 	{% if action | trim %}{{ buy_bar(product, page, variant, shown_price, action, always=not for_sale) }}{% endif %}
 	{% if page.photos %}{{ lightbox(product, page, fit) }}{% endif %}
 </section>
-{# //// Neoffice — the reviews of the product. #}
-{% if section.settings.show_reviews %}{% include "components/product_reviews.html" %}{% endif %}
+{% endif %}
+{# //// Neoffice — the reviews of the product; a gift card asks for none. #}
+{% if section.settings.show_reviews and (not gift or product.rating.count) %}{% include "components/product_reviews.html" %}{% endif %}
 {% endif %}

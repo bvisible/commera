@@ -12,7 +12,11 @@ from commera.cart_taxes import get_estimated_gst
 from commera.commera_loyalty.buyer import get_loyalty_block  # //// Neoffice
 from commera.commera_loyalty.cart import apply_card_code, drop_card_code, get_card_states  # //// Neoffice
 from commera.commera_loyalty.points import get_net_after_points  # //// Neoffice
-from commera.commera_loyalty.product import check_card_line  # //// Neoffice
+from commera.commera_loyalty.product import (  # //// Neoffice
+	add_card_worths,
+	check_card_line,
+	get_unsold_cards,
+)
 from commera.core import latest_committed_reads
 from commera.discounts.allocations import get_allocations, get_price_discount_rows
 from commera.discounts.cart_context import get_cart_context
@@ -210,7 +214,10 @@ class CommeraCart(Document):
 		return [row for row in self.get_selected_lines() if row.item_code not in unavailable]
 
 	def get_unavailable_items(self) -> set[str]:
-		return MarketPrices.current().get_unavailable([row.item_code for row in self.lines])
+		unavailable = MarketPrices.current().get_unavailable([row.item_code for row in self.lines])
+		return unavailable | get_unsold_cards(
+			self.lines
+		)  # //// Neoffice — a gift card the market cannot sell
 
 	def move_to_market(self, market: str):
 		"""Reprice in `market`. After a switch, a code that takes nothing off there is dropped; the
@@ -263,6 +270,11 @@ class CommeraCart(Document):
 			)
 			items_by_row.update(zip([row.name for row in other_lines], plain_quotation.items, strict=True))
 
+		lines = [
+			get_priced_line(row, items_by_row[row.name], row.item_code not in unavailable)
+			for row in self.lines
+		]
+		add_card_worths(lines, items_by_row, quotation)  # //// Neoffice — what a gift card will hold
 		summary = get_charge_summary(quotation)
 		# //// Neoffice — read on the rows: the summary drops the VAT lines that take nothing
 		inclusive = any(cint(row.included_in_print_rate) for row in quotation.taxes)
@@ -282,10 +294,7 @@ class CommeraCart(Document):
 			"automatic_discounts": get_automatic_discounts(quotation),
 			"discounts": get_price_discount_rows(quotation),
 			**get_loyalty_block(self, quotation),  # //// Neoffice — the shopper's points (commera_loyalty)
-			"lines": [
-				get_priced_line(row, items_by_row[row.name], row.item_code not in unavailable)
-				for row in self.lines
-			],
+			"lines": lines,
 			"subtotal": flt(quotation.total),
 			"order_discount": flt(quotation.custom_code_order_discount),
 			# //// Neoffice — before tax, the points come off the net shown (commera_loyalty)

@@ -89,6 +89,7 @@ website_route_rules = [
 website_maintenance_open_routes = [
 	"account/orders/confirmation",
 	"account/orders/detail",
+	"account/orders/gift-card",  # //// Neoffice — the card to print, from its e-mail
 	"track-order",
 	"twint-pay",
 ]
@@ -871,7 +872,10 @@ jinja = {
 		"commera.b2b.settings.get_b2b_context",
 		"commera.branding.get_brand_assets",
 		# //// Neoffice — the gift card's page and the account's list of cards (commera_loyalty).
-		"commera.commera_loyalty.product.get_gift_card_offer",
+		"commera.commera_loyalty.product.get_gift_card_offer_of",
+		"commera.commera_loyalty.card_page.describe_gift_card_page",
+		"commera.commera_loyalty.card_page.draw_card_tile",
+		"commera.commera_loyalty.cart.takes_gift_cards",
 		"commera.commera_loyalty.product.get_gift_card_url",
 		"commera.commera_loyalty.account.get_my_gift_cards",
 		"commera.commera_loyalty.buyer.get_points_line",  # //// Neoffice — "Earn 24 points", on a card

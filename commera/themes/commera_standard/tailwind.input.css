@@ -2,6 +2,8 @@
 @import "./styles/tokens.css";
 /* //// Neoffice — the medal and the gauge of the loyalty levels. */
 @import "./styles/loyalty.css" layer(components);
+/* //// Neoffice — the gift card (commera_loyalty). */
+@import "./styles/gift_card.css" layer(components);
 
 @custom-variant dark (&:where([data-theme=dark], [data-theme=dark] *));
 
