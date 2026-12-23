@@ -235,7 +235,8 @@ class TestArabicSurfaces(IntegrationTestCase):
 			with self.subTest(title=title):
 				section = frappe._dict(
 					id="main",
-					settings={},
+					# //// Neoffice — the page asks its section whether a size sold out is quoted (a saved section always answers).
+					settings={"offer_quote_sold_out": False},
 					blocks=[
 						frappe._dict(
 							settings=frappe._dict(title=title, text=text),

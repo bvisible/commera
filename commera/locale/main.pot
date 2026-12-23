@@ -793,6 +793,11 @@ msgstr ""
 msgid "A product cannot recommend itself."
 msgstr ""
 
+#: commera/api/admin/import_rows.py:451
+#, python-brace-format
+msgid "A product has one description: the one of row {0} is kept, this one is left out."
+msgstr ""
+
 #: commera/automation/quest_flows.py:332
 #, python-brace-format
 msgid "A product review rated {0} out of 5 needs attention"

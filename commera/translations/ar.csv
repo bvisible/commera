@@ -7850,3 +7850,4 @@ past due since {0},متأخرة منذ {0}
 due on {0},مستحقة في {0}
 {0} kept as credit for you,تم حفظ {0} كرصيد لصالحك
 the oldest late since {0},أقدم فاتورة متأخرة منذ {0}
+"A product has one description: the one of row {0} is kept, this one is left out.",للمنتج وصف واحد فقط: يُعتمد وصف السطر {0}، ويُستبعد هذا الوصف.

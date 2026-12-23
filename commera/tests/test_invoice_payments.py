@@ -26,6 +26,7 @@ from commera.tests.test_account_menu import render_starter_page
 from commera.tests.test_account_papers import bill, join_portal, pay
 from commera.tests.test_admin_orders import ITEM_RATE, acting_as, make_test_sales_order
 from commera.tests.test_cart_checkout import roll_back_retries_to_a_savepoint
+from commera.tests.test_markets import allow_multi_currency_invoices
 from commera.tests.test_order_access import make_website_user
 from commera.tests.test_server_cart import commit_on_other_connection
 from commera.tests.test_unplaced_payments import SHOP_ADMIN, make_shop_admin
@@ -72,6 +73,8 @@ class InvoiceCase(IntegrationTestCase):
 		order = make_test_sales_order(order_type=order_type)
 		order.db_set("owner", owner or self.shopper)
 		if "currency" in values:
+			# The customer's account is in the company's currency: the ERP lets it owe another one only when told to.
+			allow_multi_currency_invoices(self)
 			order.db_set({"currency": values["currency"], "conversion_rate": values["conversion_rate"]})
 		invoice = bill(order, submit=False)
 		if values:

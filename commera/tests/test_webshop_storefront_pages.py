@@ -60,6 +60,8 @@ class StorefrontPageCase(IsolatedOnboarding):
 class TestPriceOnRequestPage(StorefrontPageCase):
 	def setUp(self):
 		super().setUp()
+		# A shop that takes requests for a quote shows that button instead, with one link to the shop (quote.html).
+		frappe.db.set_single_value("Commera Settings", "custom_quote_requests", "Nobody")
 		frappe.db.set_value("Item", self.first, "custom_price_on_request", 1)
 		frappe.db.set_value("Item", self.second, "custom_price_on_request", 1)
 

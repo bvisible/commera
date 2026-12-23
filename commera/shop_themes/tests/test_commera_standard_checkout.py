@@ -114,15 +114,16 @@ class IntegrationTestCommeraStandardCheckout(IntegrationTestCase):
 		frappe.set_user("Guest")
 		self.addCleanup(frappe.set_user, "Administrator")
 
-		for template, path in (
-			("pages/cart/cart.html", "/en-ae/cart"),
-			("pages/cart/checkout.html", "/en-ae/cart/checkout"),
+		# //// Neoffice — the cart leaves out a line whose price is asked for: it is not a product gone (`can_order`).
+		for template, path, unavailable in (
+			("pages/cart/cart.html", "/en-ae/cart", "!$store.cart.can_order(line)"),
+			("pages/cart/checkout.html", "/en-ae/cart/checkout", "line.available === false"),
 		):
 			with self.subTest(path):
 				status, html = self.render(template, path)
 
 				self.assertEqual(status, 200)
-				self.assertIn('x-show="line.available === false"', html)
+				self.assertIn(f'x-show="{unavailable}"', html)
 				self.assertIn("Not available in United Arab Emirates", html)
 				self.assertIn("Remove the items not available in United Arab Emirates to check out.", html)
 				self.assertIn(':disabled="$store.cart.busy || $store.cart.has_unavailable"', html)

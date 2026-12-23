@@ -38,8 +38,9 @@ class OrderPageCase(IntegrationTestCase):
 		self.enterContext(testing.without_commits())  # the provider's calls commit: nothing of a test stays
 		self.addCleanup(testing.reset)
 		self.addCleanup(frappe.set_user, "Administrator")
-		self.gateway = get_gateway_class(testing.TEST_GATEWAY)
 		self.order, self.request = self.make_gateway_order(make_test_sales_order())
+		# After the order: the first one of the class makes the gateway, which nobody knows before.
+		self.gateway = get_gateway_class(testing.TEST_GATEWAY)
 		self.total = flt(self.order.grand_total)
 		self.half = self.total / 2  # one of its two units
 		self.late = f"rfnd_{frappe.generate_hash(length=12)}"

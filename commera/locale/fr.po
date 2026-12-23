@@ -568,6 +568,11 @@ msgstr "Un produit peut avoir au plus {0} options"
 msgid "A product cannot recommend itself."
 msgstr "Un produit ne peut pas se recommander lui-même."
 
+#: commera/api/admin/import_rows.py:451
+#, python-brace-format
+msgid "A product has one description: the one of row {0} is kept, this one is left out."
+msgstr "Un produit n'a qu'une description : celle de la ligne {0} est conservée, celle-ci est ignorée."
+
 #: commera/api/admin/catalog.py:1885
 msgid "A product title cannot start with \"New Item\" - Frappe reserves that wording for documents it has not saved yet. Try another title."
 msgstr "Un titre de produit ne peut pas commencer par « New Item » : Frappe réserve cette formulation aux documents pas encore enregistrés. Essayez un autre titre."
