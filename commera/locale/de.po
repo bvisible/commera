@@ -34712,3 +34712,448 @@ msgstr "gift_card"
 #, fuzzy
 msgid "gift_card_balance"
 msgstr "gift_card_balance"
+
+#: commera/api/admin/bulk_products.py
+msgid "It is archived."
+msgstr "Es ist archiviert."
+
+#: commera/api/admin/bulk_products.py
+msgid "Labels need the Neoffice theme."
+msgstr "Etiketten brauchen das Neoffice-Theme."
+
+#: commera/api/admin/bulk_products.py
+msgid "These products have no variant to label."
+msgstr "Diese Produkte haben keine Variante zum Etikettieren."
+
+#: commera/api/admin/bulk_products.py
+msgid "It has no variant to sell."
+msgstr "Es hat keine Variante zum Verkauf."
+
+#: commera/api/admin/bulk_products.py
+msgid "Choose between 1 and {0} labels each."
+msgstr "Wählen Sie je 1 bis {0} Etiketten."
+
+#: commera/api/admin/bulk_products.py
+msgid "At most {0} labels at a time."
+msgstr "Höchstens {0} Etiketten auf einmal."
+
+#: commera/catalog/bulk_prices.py
+msgid "Choose how the price changes."
+msgstr "Wählen Sie, wie sich der Preis ändert."
+
+#: commera/catalog/bulk_prices.py
+msgid "This preview is out of date. Look at the prices again."
+msgstr "Diese Vorschau ist veraltet. Sehen Sie sich die Preise noch einmal an."
+
+#: commera/catalog/bulk_prices.py
+msgid "These prices are already being changed."
+msgstr "Diese Preise werden bereits geändert."
+
+#: commera/catalog/bulk_prices.py
+msgid "Its price is on request."
+msgstr "Sein Preis ist auf Anfrage."
+
+#: commera/catalog/bulk_prices.py
+msgid "Its price was changed since the preview."
+msgstr "Sein Preis wurde seit der Vorschau geändert."
+
+#: commera/catalog/bulk_prices.py
+msgid "One of its prices ends on {0}. Change it on its page."
+msgstr "Einer seiner Preise endet am {0}. Ändern Sie ihn auf der Produktseite."
+
+#: commera/catalog/bulk_prices.py
+msgid "It is sold by {0} and priced by another unit. Change it on its page."
+msgstr "Es wird nach {0} verkauft, der Preis gilt aber für eine andere Einheit. Ändern Sie ihn auf der Produktseite."
+
+#: commera/catalog/bulk_prices.py
+msgid "Enter a percentage above 0, and {0} at most."
+msgstr "Geben Sie einen Prozentsatz über 0 ein, höchstens {0}."
+
+#: commera/catalog/bulk_prices.py
+msgid "It has no price yet."
+msgstr "Es hat noch keinen Preis."
+
+#: commera/catalog/bulk_prices.py
+msgid "Its price would fall to zero."
+msgstr "Sein Preis würde auf null fallen."
+
+#: commera/catalog/bulk_products.py
+msgid "This action does not exist."
+msgstr "Diese Aktion gibt es nicht."
+
+#: commera/catalog/bulk_products.py
+msgid "This action is no longer known."
+msgstr "Diese Aktion ist nicht mehr bekannt."
+
+#: commera/catalog/bulk_products.py
+msgid "This action was already started again."
+msgstr "Diese Aktion wurde bereits erneut gestartet."
+
+#: commera/catalog/bulk_products.py
+msgid "You may not change this product."
+msgstr "Sie dürfen dieses Produkt nicht ändern."
+
+#: commera/catalog/bulk_products.py
+msgid "Something went wrong with this product."
+msgstr "Mit diesem Produkt ist etwas schiefgelaufen."
+
+#: commera/catalog/bulk_products.py
+msgid "Some variants stay offline. {0}"
+msgstr "Einige Varianten bleiben offline. {0}"
+
+#: commera/catalog/bulk_products.py
+msgid "This Google category is too long."
+msgstr "Diese Google-Kategorie ist zu lang."
+
+#: commera/catalog/bulk_products.py
+msgid "It was refused."
+msgstr "Es wurde abgelehnt."
+
+#: commera/catalog/bulk_products.py
+msgid "Brand {0} does not exist."
+msgstr "Die Marke {0} gibt es nicht."
+
+#: dashboard/src/components/neo/BulkChangeDialog.vue
+msgid "Take these products offline?"
+msgstr "Diese Produkte offline schalten?"
+
+#: dashboard/src/components/neo/BulkChangeDialog.vue
+msgid "Shoppers no longer find them in any of your shops. Nothing is deleted, and you can publish them again."
+msgstr "Kundinnen und Kunden finden sie in keinem Ihrer Shops mehr. Nichts wird gelöscht, und Sie können sie wieder veröffentlichen."
+
+#: dashboard/src/components/neo/BulkChangeDialog.vue
+msgid "Change the category"
+msgstr "Kategorie ändern"
+
+#: dashboard/src/components/neo/BulkChangeDialog.vue
+msgid "It replaces the category of each product ticked. Their collections stay as they are."
+msgstr "Sie ersetzt die Kategorie jedes angekreuzten Produkts. Ihre Kollektionen bleiben unverändert."
+
+#: dashboard/src/components/neo/BulkChangeDialog.vue
+msgid "Change the brand"
+msgstr "Marke ändern"
+
+#: dashboard/src/components/neo/BulkChangeDialog.vue
+msgid "It replaces the brand of each product ticked."
+msgstr "Sie ersetzt die Marke jedes angekreuzten Produkts."
+
+#: dashboard/src/components/neo/BulkChangeDialog.vue
+msgid "Choose the Google category"
+msgstr "Google-Kategorie wählen"
+
+#: dashboard/src/components/neo/BulkChangeDialog.vue
+msgid "Google's name or number for it. Left empty, each product takes the one of its category."
+msgstr "Name oder Nummer, die Google dafür verwendet. Bleibt das Feld leer, übernimmt jedes Produkt die Angabe seiner Kategorie."
+
+#: dashboard/src/components/neo/BulkChangeDialog.vue
+msgid "Send them to Google Shopping?"
+msgstr "An Google Shopping senden?"
+
+#: dashboard/src/components/neo/BulkChangeDialog.vue
+msgid "Products that are not sent stay in your shops, and leave the Google feed."
+msgstr "Produkte, die nicht gesendet werden, bleiben in Ihren Shops und verlassen den Google-Feed."
+
+#: dashboard/src/components/neo/BulkChangeDialog.vue
+msgid "No brand"
+msgstr "Keine Marke"
+
+#: dashboard/src/components/neo/BulkChangeDialog.vue
+msgid "Search a brand"
+msgstr "Marke suchen"
+
+#: dashboard/src/components/neo/BulkChangeDialog.vue
+msgid "Google category"
+msgstr "Google-Kategorie"
+
+#: dashboard/src/components/neo/BulkChangeDialog.vue
+msgid "Home & Garden > Linens & Bedding, or 4171"
+msgstr "Home & Garden > Linens & Bedding, oder 4171"
+
+#: dashboard/src/components/neo/BulkChangeDialog.vue
+msgid "Do not send"
+msgstr "Nicht senden"
+
+#: dashboard/src/components/neo/BulkLabelsDialog.vue
+msgid "Make 1 label"
+msgstr "1 Etikett erstellen"
+
+#: dashboard/src/components/neo/BulkLabelsDialog.vue
+msgid "Make {0} labels"
+msgstr "{0} Etiketten erstellen"
+
+#: dashboard/src/components/neo/BulkLabelsDialog.vue
+msgid "No label could be made."
+msgstr "Es konnte kein Etikett erstellt werden."
+
+#: dashboard/src/components/neo/BulkLabelsDialog.vue
+msgid "1 label could not be made"
+msgstr "1 Etikett konnte nicht erstellt werden"
+
+#: dashboard/src/components/neo/BulkLabelsDialog.vue
+msgid "{0} labels could not be made"
+msgstr "{0} Etiketten konnten nicht erstellt werden"
+
+#: dashboard/src/components/neo/BulkLabelsDialog.vue
+msgid "Print the labels"
+msgstr "Etiketten drucken"
+
+#: dashboard/src/components/neo/BulkLabelsDialog.vue
+msgid "No label design yet."
+msgstr "Noch kein Etikettenlayout."
+
+#: dashboard/src/components/neo/BulkLabelsDialog.vue
+msgid "Create a label design"
+msgstr "Etikettenlayout erstellen"
+
+#: dashboard/src/components/neo/BulkLabelsDialog.vue
+msgid "Labels per variant"
+msgstr "Etiketten pro Variante"
+
+#: dashboard/src/components/neo/BulkLabelsDialog.vue
+msgid "Open the labels"
+msgstr "Etiketten öffnen"
+
+#: dashboard/src/components/neo/BulkPriceDialog.vue
+msgid "These prices change"
+msgstr "Diese Preise ändern sich"
+
+#: dashboard/src/components/neo/BulkPriceDialog.vue
+msgid "Change the price"
+msgstr "Preis ändern"
+
+#: dashboard/src/components/neo/BulkPriceDialog.vue
+msgid "See the prices"
+msgstr "Preise ansehen"
+
+#: dashboard/src/components/neo/BulkPriceDialog.vue
+msgid "Change 1 product"
+msgstr "1 Produkt ändern"
+
+#: dashboard/src/components/neo/BulkPriceDialog.vue
+msgid "Change {0} products"
+msgstr "{0} Produkte ändern"
+
+#: dashboard/src/components/neo/BulkPriceDialog.vue
+msgid "Raise"
+msgstr "Erhöhen"
+
+#: dashboard/src/components/neo/BulkPriceDialog.vue
+msgid "Lower"
+msgstr "Senken"
+
+#: dashboard/src/components/neo/BulkPriceDialog.vue
+msgid "Set a price"
+msgstr "Preis festlegen"
+
+#: dashboard/src/components/neo/BulkPriceDialog.vue
+msgid "Every variant takes this price, and a crossed-out price goes. You see the prices before anything changes."
+msgstr "Jede Variante übernimmt diesen Preis, und der durchgestrichene Preis entfällt. Sie sehen die Preise, bevor sich etwas ändert."
+
+#: dashboard/src/components/neo/BulkPriceDialog.vue
+msgid "The price and the crossed-out price move together, rounded to the coins of your currency. You see the prices before anything changes."
+msgstr "Der Preis und der durchgestrichene Preis ändern sich gemeinsam, gerundet auf die Münzen Ihrer Währung. Sie sehen die Preise, bevor sich etwas ändert."
+
+#: dashboard/src/components/neo/BulkPriceDialog.vue
+msgid "Crossed-out price: {0} instead of {1}"
+msgstr "Durchgestrichener Preis: {0} statt {1}"
+
+#: dashboard/src/components/neo/BulkPriceDialog.vue
+msgid "It is no longer on sale."
+msgstr "Es ist nicht mehr im Angebot."
+
+#: dashboard/src/components/neo/BulkPriceDialog.vue
+msgid "1 variant has no price and keeps none."
+msgstr "1 Variante hat keinen Preis und behält auch keinen."
+
+#: dashboard/src/components/neo/BulkPriceDialog.vue
+msgid "{0} variants have no price and keep none."
+msgstr "{0} Varianten haben keinen Preis und behalten auch keinen."
+
+#: dashboard/src/components/neo/BulkPriceDialog.vue
+msgid "Same price as now: {0}."
+msgstr "Gleicher Preis wie jetzt: {0}."
+
+#: dashboard/src/components/neo/BulkPriceDialog.vue
+msgid "Stay as they are"
+msgstr "Unverändert lassen"
+
+#: dashboard/src/components/neo/BulkPriceDialog.vue
+msgid "Written in the price lists of the shop: {0}. The other price lists do not change."
+msgstr "Eingetragen in den Preislisten des Shops: {0}. Die übrigen Preislisten ändern sich nicht."
+
+#: dashboard/src/components/neo/BulkPublishDialog.vue
+msgid "Publish 1 product"
+msgstr "1 Produkt veröffentlichen"
+
+#: dashboard/src/components/neo/BulkPublishDialog.vue
+msgid "Publish {0} products"
+msgstr "{0} Produkte veröffentlichen"
+
+#: dashboard/src/components/neo/BulkPublishDialog.vue
+msgid "Publish this product?"
+msgstr "Dieses Produkt veröffentlichen?"
+
+#: dashboard/src/components/neo/BulkPublishDialog.vue
+msgid "Publish these products?"
+msgstr "Diese Produkte veröffentlichen?"
+
+#: dashboard/src/components/neo/BulkPublishDialog.vue
+msgid "1 is ready"
+msgstr "1 ist bereit"
+
+#: dashboard/src/components/neo/BulkPublishDialog.vue
+msgid "{0} are ready"
+msgstr "{0} sind bereit"
+
+#: dashboard/src/components/neo/BulkPublishDialog.vue
+msgid "A price, and at least one variant to sell."
+msgstr "Ein Preis und mindestens eine Variante zum Verkauf."
+
+#: dashboard/src/components/neo/BulkPublishDialog.vue
+msgid "Stays aside: {0}"
+msgstr "Bleibt beiseite: {0}"
+
+#: dashboard/src/components/neo/BulkPublishDialog.vue
+msgid "Add the price"
+msgstr "Preis hinzufügen"
+
+#: dashboard/src/components/neo/BulkPublishDialog.vue
+msgid "Add a variant"
+msgstr "Variante hinzufügen"
+
+#: dashboard/src/components/neo/BulkPublishDialog.vue
+msgid "1 has points to complete for Google"
+msgstr "1 hat Punkte, die für Google zu ergänzen sind"
+
+#: dashboard/src/components/neo/BulkPublishDialog.vue
+msgid "{0} have points to complete for Google"
+msgstr "{0} haben Punkte, die für Google zu ergänzen sind"
+
+#: dashboard/src/components/neo/BulkPublishDialog.vue
+msgid "1 has points to complete"
+msgstr "1 hat Punkte zu ergänzen"
+
+#: dashboard/src/components/neo/BulkPublishDialog.vue
+msgid "{0} have points to complete"
+msgstr "{0} haben Punkte zu ergänzen"
+
+#: dashboard/src/components/neo/BulkPublishDialog.vue
+msgid "They go online all the same. You find them under « To complete »."
+msgstr "Sie gehen trotzdem online. Sie finden sie unter « Zu ergänzen »."
+
+#: dashboard/src/components/neo/BulkReportDialog.vue
+msgid "{0} of {1} products"
+msgstr "{0} von {1} Produkten"
+
+#: dashboard/src/components/neo/BulkReportDialog.vue
+msgid "You can close this window: the work goes on."
+msgstr "Sie können dieses Fenster schliessen: Die Arbeit läuft weiter."
+
+#: dashboard/src/components/neo/BulkReportDialog.vue
+msgid "{0} of the {1} products were gone through. Continue does the others: what is done stays done."
+msgstr "{0} von {1} Produkten wurden bearbeitet. Fortfahren bearbeitet die übrigen: Was erledigt ist, bleibt erledigt."
+
+#: dashboard/src/components/neo/BulkReportDialog.vue
+msgid "1 was already so."
+msgstr "1 war schon so."
+
+#: dashboard/src/components/neo/BulkReportDialog.vue
+msgid "{0} were already so."
+msgstr "{0} waren schon so."
+
+#: dashboard/src/components/neo/BulkReportDialog.vue
+msgid "Stay as they were"
+msgstr "Wie vorher belassen"
+
+#: dashboard/src/components/neo/BulkReportDialog.vue
+msgid "To look at"
+msgstr "Zu prüfen"
+
+#: dashboard/src/components/product/bulkProducts.js
+msgid "No variant"
+msgstr "Keine Variante"
+
+#: dashboard/src/components/product/bulkProducts.js
+msgid "No photo"
+msgstr "Kein Foto"
+
+#: dashboard/src/components/product/bulkProducts.js
+msgid "No description"
+msgstr "Keine Beschreibung"
+
+#: dashboard/src/components/product/bulkProducts.js
+msgid "No barcode"
+msgstr "Kein Barcode"
+
+#: dashboard/src/components/product/bulkProducts.js
+msgid "No Google category"
+msgstr "Keine Google-Kategorie"
+
+#: dashboard/src/components/product/bulkProducts.js
+msgid "Online"
+msgstr "Online"
+
+#: dashboard/src/components/product/bulkProducts.js
+msgid "Filing"
+msgstr "Einordnung"
+
+#: dashboard/src/components/product/bulkProducts.js
+msgid "Add to a collection"
+msgstr "Zu einer Kollektion hinzufügen"
+
+#: dashboard/src/components/product/bulkProducts.js
+msgid "Remove from a collection"
+msgstr "Aus einer Kollektion entfernen"
+
+#: dashboard/src/components/product/bulkProducts.js
+msgid "Google"
+msgstr "Google"
+
+#: dashboard/src/components/product/bulkProducts.js
+msgid "Google Shopping"
+msgstr "Google Shopping"
+
+#: dashboard/src/components/product/bulkProducts.js
+msgid "Labels"
+msgstr "Etiketten"
+
+#: dashboard/src/components/product/bulkProducts.js
+msgid "1 product taken offline"
+msgstr "1 Produkt offline geschaltet"
+
+#: dashboard/src/components/product/bulkProducts.js
+msgid "{0} products taken offline"
+msgstr "{0} Produkte offline geschaltet"
+
+#: dashboard/src/components/product/bulkProducts.js
+msgid "1 price changed"
+msgstr "1 Preis geändert"
+
+#: dashboard/src/components/product/bulkProducts.js
+msgid "The prices of {0} products changed"
+msgstr "Die Preise von {0} Produkten haben sich geändert"
+
+#: dashboard/src/components/product/bulkProducts.js
+msgid "The work stopped on the way"
+msgstr "Die Arbeit ist unterwegs stehen geblieben"
+
+#: dashboard/src/components/product/bulkProducts.js
+msgid "Work in progress"
+msgstr "Arbeit läuft"
+
+#: dashboard/src/components/product/productList.js
+msgctxt "Views of the products"
+msgid "To complete"
+msgstr "Zu ergänzen"
+
+#: dashboard/src/pages/Products.vue
+msgid "Every product is complete"
+msgstr "Jedes Produkt ist vollständig"
+
+#: dashboard/src/pages/Products.vue
+msgid "Products without a price, a photo or a text show up here."
+msgstr "Produkte ohne Preis, ohne Foto oder ohne Text erscheinen hier."
+
+#: commera/webshop_catalog/fields.py
+msgid "Google's name or number for it. Empty: the one of the item's category."
+msgstr "Name oder Nummer, die Google dafür verwendet. Leer: die Angabe der Kategorie des Artikels."
