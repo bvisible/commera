@@ -4993,7 +4993,6 @@ Canton,الكانتون
 Use as my preferred delivery address,تعيينه عنواني المفضل للتوصيل
 Open the Website Item,فتح عنصر الموقع
 This product follows its Website Item,يتبع هذا المنتج عنصر الموقع الخاص به
-"Its name, photos, texts, address and whether it is online are set on the Website Item. What you change here is replaced when that one changes.",يُحدَّد اسمه وصوره ونصوصه وعنوانه وما إذا كان متاحاً على الإنترنت في عنصر الموقع. التغييرات التي تجريها هنا تُستبدل عند تغيير ذلك العنصر.
 Frequently bought together,يُشترى غالبًا معًا
 Priced by the ERP shipping rule {0},مسعّرة حسب قاعدة الشحن ERP {0}
 "Priced by the ERP shipping rule {0}: weight, size, amount, countries and VAT.",مسعّرة حسب قاعدة الشحن ERP {0}: الوزن والحجم والمبلغ والبلدان وضريبة القيمة المضافة.
@@ -6616,6 +6615,69 @@ Your shop sends its visitors to its contact page.,متجرك يحوّل زوّا
 "Order total from, tax included",إجمالي الطلب من، الضريبة متضمنة
 In the rule: {0}.,في القاعدة: {0}.
 "Subtotal, tax included ({0})",المجموع الفرعي، الضريبة متضمنة ({0})
+On request,عند الطلب,The price of a product
+"Each variant has its own, on the Variants tab. What is chosen here holds for all of them.",لكل متغير إعداده الخاص، في تبويب المتغيرات. ما يُختار هنا يسري على الجميع.,
+Tabs,الأقسام القابلة للفتح,Texts of a product page that open
+"To open, under the description. Those of every product are set in the theme editor.",للفتح، أسفل الوصف. أما التي تخص كل المنتجات فتُضبط في محرر القالب.,
+Add a tab,إضافة قسم,
+Edit the tab,تعديل القسم,
+Care,العناية,
+Notices,التنبيهات,Messages of a product page
+A message in sight on the page. A price cut is made in Discounts.,رسالة بارزة في صفحة المنتج. يُجرى خفض السعر من الخصومات.,
+Add a notice,إضافة تنبيه,
+Edit the notice,تعديل التنبيه,
+Free engraving,نقش مجاني,
+Short text,نص قصير,
+"Under the title, beside the button to buy.",تحت العنوان، بجانب زر الشراء.,
+Line under the title,سطر تحت العنوان,
+Brand,العلامة التجارية,The brand of a product
+Ahead in the lists,في المقدمة في القوائم,
+Comes before the others.,يظهر قبل الآخرين.,
+Name or code,الاسم أو الرمز,
+Search a product,ابحث عن منتج,
+No other product has specifications yet.,لا يملك أي منتج آخر مواصفات بعد.,
+No product found.,لم يُعثر على أي منتج.,
+Recommended products,المنتجات الموصى بها,
+"Your picks come first, at the bottom of the page.",تظهر اختياراتكم أولاً، في أسفل الصفحة.,
+Add recommended products,إضافة منتجات موصى بها,
+Not published: shoppers do not see it here.,غير منشور: لا يراه العملاء هنا.,
+Complete by itself,الإكمال تلقائياً,
+"The shop adds what is bought with it, then its category.",يضيف المتجر ما يُشترى معه، ثم فئته.,
+Only your picks are shown.,تُعرض اختياراتكم فقط.,
+Which products?,أي المنتجات؟,
+The price on the page,السعر في صفحة المنتج,
+Not the same for every size. Choose here to set them all.,ليس هو نفسه لكل مقاس. اختر هنا لضبطها جميعاً.,
+"On request: no price and no cart, a button to write to you.",عند الطلب: لا سعر ولا سلة، بل زر لمراسلتكم.,
+Shown,معروض,The price of a product
+When the stock is at zero,عندما يصل المخزون إلى الصفر,
+Your shop sells every product without stock: this is set for the whole shop.,متجركم يبيع كل منتج دون مخزون: يُضبط هذا لكل المتجر.,
+Stop selling,إيقاف البيع,
+Sell on order,البيع بالطلب المسبق,
+Announced delay,المدة المعلنة,
+days,أيام,
+This product is,هذا المنتج:,
+New,جديد,The condition of a product
+"Shown on the product page, in this order.",تُعرض في صفحة المنتج بهذا الترتيب.,
+Copy from another product,نسخ من منتج آخر,
+Name of the specification,اسم المواصفة,
+Solid oak,خشب بلوط صلب,
+this line,هذا السطر,
+Add a line,إضافة سطر,
+Copy from which product?,النسخ من أي منتج؟,
+Copy,نسخ,Specifications of another product
+What is filled in here stays as it is.,ما تملؤونه هنا يبقى كما هو.,
+"Drag to reorder, or use the arrow keys.",اسحب لإعادة الترتيب، أو استخدم مفاتيح الأسهم.,
+"Its photos, its address and its texts for Google are set on the Website Item. What you change here is replaced when that one changes.",صورها وعنوانها ونصوصها لـ Google تُضبط في عنصر الموقع. ما تغيّرونه هنا يُستبدل عند تغيير ذلك العنصر.,
+Choose the condition of the product.,اختر حالة المنتج.,
+Name the specification « {0} ».,أعطِ المواصفة « {0} » اسماً.,
+Give each tab and each notice a title.,أعطِ عنواناً لكل قسم ولكل تنبيه.,
+A product cannot recommend itself.,لا يمكن للمنتج أن يوصي بنفسه.,
+Invalid list.,قائمة غير صالحة.,
+At most {0} rows.,{0} سطراً كحد أقصى.,
+There is nothing to save.,لا يوجد ما يُحفَظ.,
+Only The Picked Products,المنتجات المختارة فقط,
+"Off: what is bought with the product, then its category, completes the picks.",متوقف: ما يُشترى مع المنتج، ثم فئته، يكمّل المنتجات المختارة.,
+"No price and no cart: the shop shows ""Price on request"" and a way to ask.",لا سعر ولا سلة: يعرض المتجر « السعر عند الطلب » وطريقة لمراسلتكم.,
 Card Colour,لون البطاقة
 Card Design,تصميم البطاقة
 Card Photo,صورة البطاقة

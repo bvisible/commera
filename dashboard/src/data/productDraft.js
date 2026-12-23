@@ -3,11 +3,14 @@
 // product. The draft is kept apart from that server answer, and a reload is folded in field by
 // field: a field the merchant has not touched follows the server, a touched one keeps its edit.
 
+import { SHEET_VALUES } from './productSheet.js' //// Neoffice
+
 const EMPTY_HTML = /^(<p>(<br\s*\/?>)?<\/p>)?$/
 
 // The editor writes an empty description as `<p></p>` where the server stores null, and a number
 // input hands back the text "25" for a stored 25: neither is an edit.
 function normalizedValue(field, value) {
+  if (field in SHEET_VALUES) return SHEET_VALUES[field](value) //// Neoffice — see its file: lists are copied, a choice stays one
   if (field === 'collections') return [...(value ?? [])]
   if (field === 'description') return EMPTY_HTML.test(value ?? '') ? '' : value
   return value == null ? '' : String(value)

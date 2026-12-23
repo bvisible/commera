@@ -100,6 +100,7 @@ CLASSES = {
 	"catalog.save_all_variant_values": "B",
 	"catalog.save_product_options": "B",
 	"catalog.save_product_prices": "B",
+	"catalog.save_product_sheet": "B",
 	"catalog.set_attribute_kind": "B",
 	"catalog.set_product_published": "B",
 	"catalog.set_restock_level": "B",

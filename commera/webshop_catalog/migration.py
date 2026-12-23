@@ -1568,12 +1568,16 @@ def link_recommended(journal: dict, product_codes: list) -> int:
 		have = set(
 			frappe.get_all("Recommended Variant", filters={"parent": configurator}, pluck="item_variant")
 		)
+		# A product already picked through another of its pages is not added a second time.
+		products = (
+			set(frappe.get_all(PAGE, filters={"name": ["in", have]}, pluck="item_style")) if have else set()
+		)
 		idx = len(have)
 		for recommended in row["children"]["recommended_items"]:
 			target = get_first_page(
 				frappe.db.get_value("Website Item", recommended.website_item, "item_code")
 			)
-			if target and target not in have:
+			if target and target not in have and not is_page_of(target, products):
 				have.add(target)
 				idx += 1
 				added += insert_child(
@@ -1587,6 +1591,10 @@ def link_recommended(journal: dict, product_codes: list) -> int:
 					{"item_variant": target},
 				)
 	return added
+
+
+def is_page_of(page: str, products: set) -> bool:
+	return frappe.db.get_value(PAGE, page, "item_style") in products
 
 
 def get_first_page(item_code: str | None) -> str | None:

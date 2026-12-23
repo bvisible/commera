@@ -1,18 +1,41 @@
 <script setup>
+import { computed } from 'vue' // //// Neoffice
 import { FormControl } from 'frappe-ui'
 import RichTextField from '../RichTextField.vue'
 import ProductSection from './ProductSection.vue'
 
-defineProps({
+// //// Neoffice — `props` is read by the length of the short text below
+const props = defineProps({
   draft: { type: Object, required: true },
   titleError: { type: String, default: '' },
 })
+
+//// Neoffice — a guide, not a limit: a longer text is saved, and says it is long.
+const SHORT_TEXT = 160
+const shortLength = computed(() => (props.draft.short_description ?? '').length)
 </script>
 
 <template>
   <ProductSection id="product-details" :title="__('Details')">
     <div class="space-y-4">
       <FormControl v-model="draft.title" :label="__('Title')" :error="titleError" required />
+      <!-- //// Neoffice — the line under the title (design board 21); upstream has no such field. -->
+      <div>
+        <div class="mb-1.5 flex items-baseline justify-between gap-3">
+          <label class="text-sm text-ink-gray-6" for="product-short-description">{{ __('Short text') }}</label>
+          <span class="text-sm tabular-nums" :class="shortLength > SHORT_TEXT ? 'text-ink-amber-7' : 'text-ink-gray-6'">
+            {{ __('{0} of {1}', [shortLength, SHORT_TEXT]) }}
+          </span>
+        </div>
+        <FormControl
+          id="product-short-description"
+          v-model="draft.short_description"
+          type="textarea"
+          :rows="2"
+          :description="__('Under the title, beside the button to buy.')"
+        />
+      </div>
+      <!-- //// -->
       <RichTextField
         v-model="draft.description"
         :label="__('Description')"

@@ -11,14 +11,24 @@ from commera.utils import get_product_list
 from commera.webshop_catalog import sold_units
 
 PAGE = "Style Attribute Variant"
+ONLY_PICKED_FIELD = "custom_only_picked_products"
 BOUGHT_SINCE_DAYS = 180
 BOUGHT_AT_LEAST = 2  # one shared basket is a coincidence
 
 
 def get_proposed_pages(configurator: str, limit: int) -> list[str]:
 	"""Published pages of other products: the picks in their order, then the most often bought together."""
-	names = get_picked_pages(configurator) + get_bought_together_pages(configurator)
+	names = get_picked_pages(configurator)
+	if not shows_picks_only(configurator):
+		names += get_bought_together_pages(configurator)
 	return keep_offered(names, [configurator], limit)
+
+
+def shows_picks_only(configurator: str) -> bool:
+	"""The merchant switched « complete by itself » off: nothing but their picks shows under the product."""
+	if not frappe.get_meta("Style Attribute Configurator").has_field(ONLY_PICKED_FIELD):
+		return False
+	return bool(frappe.db.get_value("Style Attribute Configurator", configurator, ONLY_PICKED_FIELD))
 
 
 def get_suggested_pages(configurators: list[str], limit: int, looked_up: int) -> list[str]:

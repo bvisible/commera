@@ -22,7 +22,14 @@ import ProductTax from '../components/product/ProductTax.vue'
 import ProductSummaryPanel from '../components/product/ProductSummaryPanel.vue'
 import ProductWebsiteItemNotice from '../components/product/ProductWebsiteItemNotice.vue' // //// Neoffice — see its header
 import ProductStockSources from '../components/product/ProductStockSources.vue' // //// Neoffice — see its header
-import { useRecordTab } from '../utils/recordTab' // //// Neoffice — tabs replace upstream's links to the sections (ProductSectionNav)
+import ProductBlocks from '../components/product/ProductBlocks.vue' // //// Neoffice — see its header
+import ProductBrand from '../components/product/ProductBrand.vue' // //// Neoffice — see its header
+import ProductRecommended from '../components/product/ProductRecommended.vue' // //// Neoffice — see its header
+import ProductSection from '../components/product/ProductSection.vue' // //// Neoffice — the card of how a product with variants sells
+import ProductSelling from '../components/product/ProductSelling.vue' // //// Neoffice — see its header
+import ProductSpecifications from '../components/product/ProductSpecifications.vue' // //// Neoffice — see its header
+import { SHEET_FIELDS, sheetFieldsToSave, sheetPayload } from '../data/productSheet' // //// Neoffice — see its header
+import { useSectionTabs } from '../utils/sectionTabs' // //// Neoffice — tabs replace upstream's links to the sections (ProductSectionNav)
 import { hasNoStock, lowStockRows, productFromResponse } from '../components/product/productDetail'
 import PluginActionDialog from '../components/PluginActionDialog.vue'
 import PluginSlot from '../components/PluginSlot.vue'
@@ -55,7 +62,7 @@ const route = useRoute()
 const router = useRouter()
 
 // Edits the product form makes, next to comments; stock and price live on other records.
-const PRODUCT_ACTIVITY = ['comment', 'attachment_log', { version: ['item_name', 'description', 'disabled'] }]
+const PRODUCT_ACTIVITY = ['comment', 'attachment_log', { version: ['item_name', 'description', 'custom_long_description', 'disabled'] }] // //// Neoffice — custom_long_description: the text the page shows
 
 const productRequest = useAdminRead('catalog.get_product', {
   params: () => ({ item_template: route.params.id }),
@@ -98,8 +105,8 @@ const shared = computed(() => (product.value ? sharedValues(allSizes(product.val
 
 function storedValues(data) {
   const { values } = sharedValues(allSizes(data))
-  const fields = [...BASIC_FIELDS, ...SPEC_FIELDS]
-  let draftValues = { ...data, tax_template: data.tax?.tax_template ?? '', gst_hsn_code: data.tax?.gst_hsn_code ?? '', ...values }
+  const fields = [...BASIC_FIELDS, ...SPEC_FIELDS, ...SHEET_FIELDS] // //// Neoffice — SHEET_FIELDS, data.sheet
+  let draftValues = { ...data, ...data.sheet, tax_template: data.tax?.tax_template ?? '', gst_hsn_code: data.tax?.gst_hsn_code ?? '', ...values }
   if (isSingleItem(data)) {
     draftValues = { ...draftValues, ...priceInputs(data.variants[0].sizes[0]) }
     fields.push(...PRICE_FIELDS)
@@ -148,6 +155,7 @@ const hasErrors = computed(() => Boolean(titleError.value || priceError.value ||
 
 const updateAction = useAdminAction('catalog.update_product')
 const priceAction = useAdminAction('catalog.set_variant_price')
+const sheetAction = useAdminAction('catalog.save_product_sheet') // //// Neoffice
 const allVariantsAction = useAdminAction('catalog.save_all_variant_values')
 const publishAction = useAdminAction('catalog.set_product_published')
 const saving = ref(false)
@@ -186,6 +194,12 @@ async function save() {
       })
       if (!updated) return
       savedFields.push(...basics)
+    }
+    //// Neoffice — see data/productSheet.js
+    const sheetFields = sheetFieldsToSave(fields, submitted)
+    if (sheetFields.length) {
+      if (!(await trySubmit(sheetAction, { item_template: product.value.id, sheet: sheetPayload(submitted, sheetFields) }))) return
+      savedFields.push(...sheetFields)
     }
     if (giftCard.value?.isDirty && !(await giftCard.value.save())) return //// Neoffice
     //// Neoffice — last: a refusal (it must stay in one shop) is said in the card and leaves the rest saved.
@@ -260,7 +274,7 @@ const variantEditor = ref(null)
 
 // Focus the page price input for single items, or open the first unpriced variant's editor.
 async function goToPrice() {
-  tab.value = singleItem.value ? 'details' : 'variants' //// Neoffice — the field is on one of the tabs
+  tab.value = singleItem.value ? 'price' : 'variants' //// Neoffice — the field is on one of the tabs
   await afterTab()
   if (!singleItem.value) {
     if (!isMobile.value) document.getElementById('product-variants')?.scrollIntoView({ block: 'start' })
@@ -392,8 +406,8 @@ function openStock(row) {
 // A product with no stock at all gets every size in one Add stock; otherwise the emptiest size first.
 const addStockFromHeader = () => openStock(hasNoStock(product.value) ? null : needsStockRows.value[0])
 
-//// Neoffice — the page in tabs (design board 04), upstream has one long page with links to its sections. A tab left is hidden,
-//// never closed: what was typed in it stays. The tab with a field to fix says so.
+//// Neoffice — the page in tabs (design boards 04 and 21), upstream has one long page with links to its sections. A pane left is
+//// hidden, never closed: what was typed in it stays. The tab with a field to fix says so.
 const GIFT_CARD_TABS = [
   { id: 'amounts', label: __('Amounts', null, 'A gift card') },
   { id: 'card', label: __('The card', null, 'Gift card') },
@@ -406,20 +420,26 @@ const productTabs = computed(() =>
     hasSizes.value && { id: 'stock', label: __('Stock') },
   ].filter(Boolean),
 )
+//// Neoffice — the blocks of the form, in the order of the page.
+const sectionTabs = computed(() =>
+  [
+    { id: 'price', label: __('Price'), section: 'product-pricing', alert: Boolean(priceError.value || originalPriceMessage.value) },
+    product.value?.variants.length && { id: 'photos', label: __('Photos'), section: 'product-photos' },
+    hasSizes.value && { id: 'shipping', label: __('Shipping'), section: 'product-shipping' },
+    { id: 'specifications', label: __('Specifications'), section: 'product-specifications' },
+  ].filter(Boolean),
+)
 //// Neoffice — see productTabs
 const tabs = computed(() =>
   [
-    { id: 'details', label: __('Details'), alert: isDirty.value && hasErrors.value },
-    ...(isGiftCard.value ? GIFT_CARD_TABS : productTabs.value),
+    { id: 'details', label: __('Details'), alert: isDirty.value && Boolean(titleError.value || giftCard.value?.error) },
+    ...(isGiftCard.value ? GIFT_CARD_TABS : [...sectionTabs.value, ...productTabs.value]),
     { id: 'activity', label: __('Activity') },
   ],
 )
 //// Neoffice
-const tab = useRecordTab(tabs)
 const body = ref(null)
-// The address changes first, then the page: two frames, and the tab is on screen.
-const afterTab = () => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)))
-watch(tab, () => body.value?.closest('[data-reka-scroll-area-viewport]')?.scrollTo({ top: 0 }))
+const { tab, pane, afterTab } = useSectionTabs(tabs, body)
 
 const storeUrl = computed(() => (product.value ? storefrontUrl(product.value) : null))
 const openStore = () => window.open(storeUrl.value, '_blank', 'noopener')
@@ -445,6 +465,7 @@ const headMeta = computed(() => [product.value.id, product.value.category].filte
 //// Neoffice — the price of a gift card is the range of its amounts.
 const headPrice = computed(() => {
   if (isGiftCard.value) return giftCard.value?.priceRange ?? ''
+  if (product.value.sheet.price_on_request) return __('On request', null, 'The price of a product') //// Neoffice
   const { priceLow: low, priceHigh: high } = stats.value
   if (!hasPrice(low)) return ''
   return low === high ? bareMoney(low) : `${bareMoney(low)} – ${bareMoney(high)}`
@@ -559,9 +580,9 @@ const loadFailure = computed(() =>
           </p>
 
           <!-- //// Neoffice — the parts of a gift card are on every tab but the activity: each tab shows its own. -->
-          <div v-show="tab === 'details' || (isGiftCard && tab !== 'activity')" class="neo-record__columns" role="tabpanel" :aria-label="__('Details')">
+          <div v-show="pane === 'details' || (isGiftCard && pane !== 'activity')" class="neo-record__columns" role="tabpanel" :aria-label="__('Details')">
             <div class="neo-record__main">
-              <ProductBasics v-show="tab === 'details'" :draft="draft" :title-error="titleError" />
+              <ProductBasics v-show="pane === 'details'" :draft="draft" :title-error="titleError" />
               <ProductGiftCard v-if="isGiftCard" ref="giftCard" :key="product.id" :tab="tab" :saving="saving" />
               <!-- //// Neoffice — the price, the photos and the parcel are not those of a gift card (ProductGiftCard). -->
               <ProductPricing
@@ -574,7 +595,18 @@ const loadFailure = computed(() =>
                 :price-error="priceError"
                 :original-price-error="originalPriceMessage"
                 @received="reloadProduct"
-              />
+              >
+                <ProductSelling class="mt-4" :draft="draft" :sheet="product.sheet" />
+              </ProductPricing>
+              <!-- //// Neoffice — the prices of a product with variants are on their own tab: what holds for all of them is here. -->
+              <ProductSection
+                v-else-if="!isGiftCard"
+                id="product-pricing"
+                :title="__('Price and stock')"
+                :hint="tabs.some((row) => row.id === 'variants') ? __('Each variant has its own, on the Variants tab. What is chosen here holds for all of them.') : ''"
+              >
+                <ProductSelling :draft="draft" :sheet="product.sheet" />
+              </ProductSection>
               <!-- //// Neoffice — the same: not for a gift card. -->
               <ProductPhotos v-if="product.variants.length && !isGiftCard" :product="product" @saved="reloadProduct" />
               <ProductShipping
@@ -584,11 +616,35 @@ const loadFailure = computed(() =>
                 :has-variants="!singleItem"
                 :box-only="Boolean(singleItem)"
               />
+              <!-- //// Neoffice — what the page says under the description (design board 21). -->
+              <template v-if="!isGiftCard">
+                <ProductSpecifications :draft="draft" :item="product.id" />
+                <ProductBlocks
+                  id="product-tabs"
+                  v-model="draft.tabs"
+                  :title="__('Tabs', null, 'Texts of a product page that open')"
+                  :hint="__('To open, under the description. Those of every product are set in the theme editor.')"
+                  icon="lucide-file-text"
+                  :words="{ add: __('Add a tab'), edit: __('Edit the tab'), name: __('Care') }"
+                />
+                <ProductBlocks
+                  id="product-offers"
+                  v-model="draft.offers"
+                  :title="__('Notices', null, 'Messages of a product page')"
+                  :hint="__('A message in sight on the page. A price cut is made in Discounts.')"
+                  icon="lucide-gift"
+                  :words="{ add: __('Add a notice'), edit: __('Edit the notice'), name: __('Free engraving') }"
+                  has-subtitle
+                />
+                <ProductRecommended :draft="draft" :item="product.id" />
+              </template>
+              <!-- //// -->
             </div>
             <div class="neo-record__side">
               <!-- //// Neoffice — the shops that sell it (design board 04). -->
               <ProductShops ref="shopsCard" :key="product.id" :item="product.id" :saving="saving" :published="isLive" :range="isGiftCard ? headPrice : ''" />
               <ProductOrganization :draft="draft" />
+              <ProductBrand v-if="!isGiftCard" :draft="draft" /><!-- //// Neoffice -->
               <ProductTax :draft="draft" :product="product" />
               <!-- //// Neoffice -->
               <p v-if="isGiftCard" class="neo-note m-0">
@@ -610,20 +666,20 @@ const loadFailure = computed(() =>
           </div>
 
           <!-- //// Neoffice -->
-          <div v-show="tab === 'variants'" role="tabpanel" :aria-label="__('Variants')">
+          <div v-show="pane === 'variants'" role="tabpanel" :aria-label="__('Variants')">
             <VariantEditor ref="variantEditor" :product="product" @saved="reloadProduct" />
             <!-- //// Neoffice — shipping, collections and tax are on the first tab -->
           </div>
 
           <!-- //// Neoffice -->
-          <div v-if="hasSizes && !isGiftCard" v-show="tab === 'stock'" class="neo-record__main" role="tabpanel" :aria-label="__('Stock')">
+          <div v-if="hasSizes && !isGiftCard" v-show="pane === 'stock'" class="neo-record__main" role="tabpanel" :aria-label="__('Stock')">
             <ProductStock :product="product" @open="openStock" @saved="reloadProduct" />
             <!-- The store and supplier stocks of this product, where the shop sells from several. -->
             <ProductStockSources :key="product.id" :item="product.id" />
           </div>
 
           <!-- //// Neoffice -->
-          <div v-show="tab === 'activity'" class="neo-card" role="tabpanel" :aria-label="__('Activity')">
+          <div v-show="pane === 'activity'" class="neo-card" role="tabpanel" :aria-label="__('Activity')">
             <RecordActivity
               :key="product.id"
               doctype="Item"

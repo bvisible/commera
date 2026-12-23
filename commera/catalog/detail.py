@@ -15,6 +15,7 @@ from commera.catalog.options import (
 	sort_by_size_order,
 )
 from commera.catalog.pricing import get_size_prices
+from commera.catalog.product_sheet import read_sheet, read_shown_description  # //// Neoffice — see its header
 from commera.catalog.publish import get_publish_blockers
 from commera.catalog.variant_jobs import get_active_variant_job
 from commera.category_tree import get_item_group_category
@@ -156,7 +157,8 @@ def build_product_detail(item_template: str) -> dict:
 		"collections": get_collections_by_product([row.name for row in configurators]).get(
 			configurators[0].name if configurators else None, []
 		),
-		"description": template.description,
+		# //// Neoffice — the text the page shows: the webshop's long one when the item holds it (product_sheet.py)
+		"description": read_shown_description(item_template, template.description),
 		"disabled": bool(template.disabled),
 		"updated": template.modified,
 		"restock_level": restock_level,
@@ -187,6 +189,8 @@ def build_product_detail(item_template: str) -> dict:
 		# //// Neoffice — every product has a Website Item: the screen warns only when the one it follows holds
 		# //// content of its own, which replaces what is set here.
 		"website_item": followed if followed and website_items.has_own_content(followed) else None,
+		# //// Neoffice — what upstream's page has no field for (product_sheet.py)
+		"sheet": read_sheet(item_template, item_codes, variant_names),
 	}
 
 

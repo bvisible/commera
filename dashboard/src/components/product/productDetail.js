@@ -31,6 +31,7 @@ export function productFromResponse(data) {
     can_edit_options: data.can_edit_options,
     recent_sales: data.recent_sales,
     website_item: data.website_item ?? null,
+    sheet: data.sheet ?? {}, //// Neoffice — see data/productSheet.js
     is_gift_card: Boolean(data.is_gift_card), //// Neoffice — its page shows amounts and a drawing
     tax: data.tax, //// Neoffice — upstream's product page reads it; the field list moved here from ProductDetail.vue
   }

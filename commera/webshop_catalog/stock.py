@@ -245,12 +245,17 @@ def get_backorder_item_codes(item_codes) -> set[str]:
 	# condition.py imports commera.utils, which imports this module.
 	from commera.webshop_catalog.condition import get_conditions
 
-	if has_field("Commera Settings", "custom_allow_items_not_in_stock") and cint(
-		frappe.db.get_single_value("Commera Settings", "custom_allow_items_not_in_stock")
-	):
+	if sells_everything_out_of_stock():
 		# A used unit is one of a kind: there is no other to order. Only its own box says otherwise.
 		return set(item_codes) - set(get_conditions(item_codes)) | get_flagged_for_backorder(item_codes)
 	return get_flagged_for_backorder(item_codes)
+
+
+def sells_everything_out_of_stock() -> bool:
+	"""The shop's own setting: whatever a product says, an empty shelf stops no sale but a used unit's."""
+	return has_field("Commera Settings", "custom_allow_items_not_in_stock") and bool(
+		cint(frappe.db.get_single_value("Commera Settings", "custom_allow_items_not_in_stock"))
+	)
 
 
 def get_flagged_for_backorder(item_codes) -> set[str]:

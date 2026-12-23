@@ -5,13 +5,21 @@ import frappe
 from frappe.query_builder import DocType
 
 from commera import shop  # //// Neoffice — several shops (shop.py)
-from commera.loyalty.recommendations import get_cards_in_order, get_proposed_pages  # //// Neoffice
+from commera.loyalty.recommendations import (  # //// Neoffice
+	get_cards_in_order,
+	get_proposed_pages,
+	shows_picks_only,
+)
 from commera.product_collections import get_first_collections, variant_in_categories
 from commera.utils import get_product_list
 from commera.webshop_catalog import sold_units  # //// Neoffice
 
 
 def get_recommended_products(product_variant, limit: int = 8) -> list:
+	# //// Neoffice — the merchant's picks and nothing else, where they said so on the product's page.
+	if shows_picks_only(product_variant.configurator):
+		picked = get_proposed_pages(product_variant.configurator, limit)
+		return get_cards_in_order(picked) if picked else []
 	collection = get_first_collections([product_variant.configurator]).get(product_variant.configurator)
 	variant = DocType("Style Attribute Variant")
 	query = (

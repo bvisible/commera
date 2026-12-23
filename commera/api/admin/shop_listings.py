@@ -8,6 +8,7 @@ from frappe.utils import cstr
 from commera import shop_catalogue
 from commera.api.admin.shops import check_read, check_write, read_json, require_theme
 from commera.localization.market_prices import MarketPrices
+from commera.webshop_catalog.storefront import get_on_request_item_codes
 
 MAX_PRODUCTS = 500
 
@@ -60,6 +61,8 @@ def get_product_shops(item_code: str) -> dict:
 	sold_in = shop_catalogue.get_sold_in([product], shops)[product]
 	store = MarketPrices.of(None)
 	sizes = get_sizes(product)
+	# On request, no shop shows a price: the card says so instead of « No price ».
+	on_request = bool(sizes) and len(get_on_request_item_codes(sizes)) == len(sizes)
 	rows = []
 	for shop in shops:
 		listed = shop.name in sold_in
@@ -77,7 +80,13 @@ def get_product_shops(item_code: str) -> dict:
 				"price_label": label if listed else None,
 			}
 		)
-	return {"item_code": product, "listed_in": len(sold_in), "of": len(shops), "shops": rows}
+	return {
+		"item_code": product,
+		"listed_in": len(sold_in),
+		"of": len(shops),
+		"price_on_request": on_request,
+		"shops": rows,
+	}
 
 
 @frappe.whitelist(methods=["GET", "POST"])

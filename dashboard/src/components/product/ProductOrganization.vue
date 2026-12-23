@@ -1,5 +1,6 @@
 <script setup>
 import { computed, nextTick, ref } from 'vue' // //// Neoffice — nextTick, ref
+import { Switch } from 'frappe-ui' // //// Neoffice
 import CategoryPicker from '../CategoryPicker.vue'
 import TagMultiSelect from '../TagMultiSelect.vue'
 import ProductSection from './ProductSection.vue'
@@ -55,6 +56,14 @@ async function edit() {
         </span>
       </div>
       <p v-else class="neo-help m-0">{{ __('In no collection yet.') }}</p>
+      <!-- //// Neoffice — design board 21: ahead in the lists -->
+      <div v-if="'featured' in draft" class="neo-row mt-3 !pb-0">
+        <span class="min-w-0 flex-1">
+          <span id="product-featured" class="neo-line__name block">{{ __('Ahead in the lists') }}</span>
+          <span class="neo-help block">{{ __('Comes before the others.') }}</span>
+        </span>
+        <Switch v-model="draft.featured" aria-labelledby="product-featured" />
+      </div>
     </ProductSection>
     <ProductSection :title="__('Category')">
       <CategoryPicker v-model="draft.category" :aria-label="__('Category')" />

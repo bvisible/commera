@@ -4,7 +4,7 @@ publish switch and the `published` flag are one thing, whichever side is ticked.
 
 import frappe
 from frappe import _
-from frappe.utils import cint, create_batch, cstr
+from frappe.utils import cint, create_batch, cstr, now
 
 from commera import old_addresses
 from commera.utils import IN_CLAUSE_CHUNK_SIZE
@@ -325,6 +325,96 @@ def copy_to_website_item(item_code: str, before: dict, after: dict) -> None:
 			values[target] = after[source]
 	if values:
 		frappe.db.set_value("Website Item", name, values)
+
+
+def write_title(product: str, title: str) -> None:
+	"""A title set on the product replaces the one its Website Item gave the pages; one written on a page itself stays."""
+	names = get_followed_names(product, get_family(product))
+	if not names:
+		return
+	former = frappe.get_all("Website Item", filters={"name": ["in", names]}, pluck="web_item_name")
+	write_content(product, {"web_item_name": title})
+	filters = {"item_style": product, "display_name": ["in", former]}
+	if pages := frappe.get_all(PAGE, filters=filters, pluck="name"):
+		frappe.db.set_value(PAGE, {"name": ["in", pages]}, "display_name", title)
+		refresh_pages(pages)
+
+
+def write_content(
+	product: str, values: dict, tables: dict | None = None, for_all: dict | None = None
+) -> None:
+	"""What the page says is written on the Website Items too, or the follow puts their former words back. An emptied
+	value is emptied on the whole family: its variants fill what the product's own leaves empty."""
+	# Written straight: a save would queue the very rebuild this makes useless.
+	family = get_family(product)
+	if not family:
+		return
+	meta = frappe.get_meta("Website Item")
+	followed = get_followed_names(product, family)
+	names = [row.name for row in family]
+	written = [(field, value, followed if value else names) for field, value in values.items()]
+	written += [(field, value, names) for field, value in (for_all or {}).items()]
+	for field, value, targets in written:
+		if targets and meta.has_field(field):
+			frappe.db.set_value("Website Item", {"name": ["in", targets]}, field, value)
+	for field, rows in (tables or {}).items():
+		targets = followed if rows else names
+		if not targets or not meta.has_field(field):
+			continue
+		doctype = meta.get_field(field).options
+		frappe.db.delete(
+			doctype, {"parent": ["in", targets], "parenttype": "Website Item", "parentfield": field}
+		)
+		for name in targets:
+			for idx, row in enumerate(rows, 1):
+				insert_row(doctype, name, field, idx, row)
+	for name in names:
+		frappe.clear_document_cache("Website Item", name)
+
+
+def take_item_descriptions(product: str) -> None:
+	"""The description of each Website Item of the product is its item's again: another one would show in its place."""
+	family = get_family(product)
+	of_items = dict(
+		frappe.get_all(
+			"Item",
+			filters={"name": ["in", [row.item_code for row in family]]},
+			fields=["name", "description"],
+			as_list=True,
+		)
+	)
+	for row in family:
+		frappe.db.set_value("Website Item", row.name, "description", of_items.get(row.item_code))
+
+
+def insert_row(doctype: str, parent: str, parentfield: str, idx: int, values: dict) -> None:
+	place = {"parent": parent, "parenttype": "Website Item", "parentfield": parentfield, "idx": idx}
+	row = frappe.get_doc({"doctype": doctype, "name": frappe.generate_hash(length=10), **place, **values})
+	row.creation = row.modified = now()
+	row.owner = row.modified_by = frappe.session.user
+	row.db_insert()
+
+
+def get_family(product: str) -> list:
+	"""The Website Items of the product and of its variants, in the order the follow reads them."""
+	if not has_website_items():
+		return []
+	codes = [product, *frappe.get_all("Item", filters={"variant_of": product}, pluck="name")]
+	family = []
+	for chunk in create_batch(codes, IN_CLAUSE_CHUNK_SIZE):
+		filters = {"item_code": ["in", chunk]}
+		family += frappe.get_all("Website Item", filters=filters, fields=["name", "item_code", "published"])
+	return sorted(family, key=lambda row: row.name)
+
+
+def get_followed_names(product: str, family: list) -> list:
+	"""The product's own Website Item, and the first published variant's while its own is offline: the one the content is
+	read from (migration.get_website_rows), today and once the product goes online."""
+	own = [row for row in family if row.item_code == product]
+	if any(row.published for row in own):
+		return [row.name for row in own]
+	variant = next((row for row in family if row.published and row.item_code != product), None)
+	return [row.name for row in own] + ([variant.name] if variant else [])
 
 
 def copy_brand(product: str, before: str, after: str) -> None:

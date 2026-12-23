@@ -43,6 +43,7 @@ from commera.catalog.listing import (
 from commera.catalog.media import parse_image_urls
 from commera.catalog.options import save_product_options_for_template
 from commera.catalog.pricing import get_size_item_codes
+from commera.catalog.product_sheet import read_specifications, save_sheet, search_products  # //// Neoffice
 from commera.catalog.products import (
 	delete_product_chain,
 	save_product,
@@ -480,6 +481,46 @@ def update_product(
 		tax_template=tax_template,
 		gst_hsn_code=gst_hsn_code,
 	)
+
+
+# //// Neoffice — added: what a seller sets beyond upstream's fields (catalog/product_sheet.py), and the products to pick.
+@frappe.whitelist(methods=["POST"])
+def save_product_sheet(item_template: str, sheet: dict | str):
+	frappe.has_permission("Item", doc=item_template, ptype="write", throw=True)
+	sheet = frappe.parse_json(sheet)
+	if not isinstance(sheet, dict) or not sheet:
+		frappe.throw(_("There is nothing to save."))
+	save_sheet(item_template, sheet)
+	return {"name": item_template}
+
+
+# //// Neoffice — see save_product_sheet
+@frappe.whitelist()
+@frappe.read_only()
+def search_sheet_products(
+	search_text: str | None = None, left_out: str | None = None, with_specifications: bool | int = False
+) -> list[dict]:
+	frappe.has_permission("Item", ptype="read", throw=True)
+	return search_products(cstr(search_text), left_out, bool(cint(with_specifications)))
+
+
+# //// Neoffice — see save_product_sheet
+@frappe.whitelist()
+@frappe.read_only()
+def get_product_specifications(item_template: str) -> list[dict]:
+	"""To copy them on another product."""
+	frappe.has_permission("Item", doc=item_template, ptype="read", throw=True)
+	return read_specifications(frappe.get_cached_doc("Item", item_template))
+
+
+# //// Neoffice — see save_product_sheet
+@frappe.whitelist()
+@frappe.read_only()
+def get_brand_choices(search_text: str | None = None) -> list[dict]:
+	frappe.has_permission("Item", ptype="read", throw=True)
+	filters = {"name": ["like", f"%{cstr(search_text)}%"]} if search_text else {}
+	names = frappe.get_all("Brand", filters=filters, pluck="name", order_by="name asc", limit=100)
+	return [{"label": name, "value": name} for name in names]
 
 
 @frappe.whitelist(methods=["POST"])

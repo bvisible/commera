@@ -464,6 +464,10 @@ msgstr "Un bordereau ne peut plus être généré pour un envoi au statut {0}"
 msgid "A menu entry cannot link to {0}."
 msgstr "Une entrée de menu ne peut pas renvoyer vers {0}."
 
+#: dashboard/src/pages/ProductDetail.vue
+msgid "A message in sight on the page. A price cut is made in Discounts."
+msgstr "Un message mis en avant sur la fiche. Une baisse de prix se fait dans Remises."
+
 #: commera/vendor/bwh_payments_core/engine/payment_request.py:33
 msgid "A new checkout must start as Pending"
 msgstr "Un nouveau paiement doit commencer par le statut En attente"
@@ -537,6 +541,10 @@ msgstr "Un produit nommé {0} existe déjà. Donnez-lui un autre titre."
 #, python-brace-format
 msgid "A product can have at most {0} options"
 msgstr "Un produit peut avoir au plus {0} options"
+
+#: commera/catalog/product_sheet.py
+msgid "A product cannot recommend itself."
+msgstr "Un produit ne peut pas se recommander lui-même."
 
 #: commera/api/admin/catalog.py:1885
 msgid "A product title cannot start with \"New Item\" - Frappe reserves that wording for documents it has not saved yet. Try another title."
@@ -731,6 +739,10 @@ msgstr "Ajouter un pays"
 #: dashboard/src/components/settings/markets/MarketCountries.vue:66
 msgid "Add a country…"
 msgstr "Ajouter un pays…"
+
+#: dashboard/src/components/product/ProductSpecifications.vue
+msgid "Add a line"
+msgstr "Ajouter une ligne"
 
 #: dashboard/src/components/settings/LocationsSettings.vue:110
 msgid "Add a location in your books, and it shows up here."
@@ -940,6 +952,10 @@ msgstr "Ajouter un produit"
 #: dashboard/src/components/import/steps/ImagesStep.vue:158
 msgid "Add product photos"
 msgstr "Ajouter des photos de produit"
+
+#: dashboard/src/components/product/ProductRecommended.vue
+msgid "Add recommended products"
+msgstr "Ajouter des produits recommandés"
 
 #: dashboard/src/components/storefront/LayoutSectionPicker.vue:30
 #: dashboard/src/components/storefront/LayoutSectionTree.vue:177
@@ -1934,6 +1950,11 @@ msgstr "Couleur d'accent des bordures"
 #: dashboard/src/components/product/productDetail.js:69
 msgid "Box size varies"
 msgstr "Le format de la boîte varie"
+
+#: dashboard/src/components/product/ProductBrand.vue
+msgctxt "The brand of a product"
+msgid "Brand"
+msgstr "Marque"
 
 #. Label of the brand_color (Color) field in DocType 'Commera Standard
 #. Settings'
@@ -2950,6 +2971,10 @@ msgstr "Se cumule avec les remises sur la livraison"
 msgid "Combines with {0} discounts"
 msgstr "Se cumule avec les remises {0}"
 
+#: dashboard/src/components/product/ProductOrganization.vue
+msgid "Comes before the others."
+msgstr "Passe devant les autres."
+
 #: dashboard/src/pages/Attributes.vue:24
 msgid "Comma separated"
 msgstr "Séparées par des virgules"
@@ -3028,6 +3053,10 @@ msgstr "La liste de prix barrés {0} est en {1}, mais la liste de prix de vente 
 #: dashboard/src/components/settings/markets/MarketPrices.vue:64
 msgid "Compare-at prices"
 msgstr "Prix barrés"
+
+#: dashboard/src/components/product/ProductRecommended.vue
+msgid "Complete by itself"
+msgstr "Compléter tout seul"
 
 #. Label of the configurator (Link) field in DocType 'Style Attribute Variant'
 #: commera/commera_ecommerce/doctype/style_attribute_variant/style_attribute_variant.json:44
@@ -3158,6 +3187,14 @@ msgstr "Copier le lien du panier"
 #: dashboard/src/components/order/OrderRail.vue:259
 msgid "Copy email"
 msgstr "Copier l'e-mail"
+
+#: dashboard/src/components/product/ProductSpecifications.vue
+msgid "Copy from another product"
+msgstr "Copier d'un autre produit"
+
+#: dashboard/src/components/product/ProductSpecifications.vue
+msgid "Copy from which product?"
+msgstr "Copier de quel produit ?"
 
 #: commera/themes/commera_standard/pages/account/orders/detail.html:490
 #, python-brace-format
@@ -4269,6 +4306,10 @@ msgstr "À chaque changement de commande, Commera en informe le plugin. Un envoi
 #: commera/localization/translation_items.py:122
 msgid "Each translation names its resource, record, field and value as text."
 msgstr "Chaque traduction indique en texte sa ressource, son enregistrement, son champ et sa valeur."
+
+#: dashboard/src/pages/ProductDetail.vue
+msgid "Each variant has its own, on the Variants tab. What is chosen here holds for all of them."
+msgstr "Chaque variante a le sien, dans l'onglet Variantes. Ce qui est choisi ici vaut pour toutes."
 
 #: commera/api/admin/catalog.py:2393
 msgid "Each variant needs both an option and a size"
@@ -6097,6 +6138,10 @@ msgstr "Code invalide"
 msgid "Invalid file: {0}"
 msgstr "Fichier invalide : {0}"
 
+#: commera/catalog/product_sheet.py
+msgid "Invalid list."
+msgstr "Liste invalide."
+
 #: commera/commera_ecommerce/doctype/commera_market/commera_market.py:142
 msgid "Invalid Handle"
 msgstr "Identifiant invalide"
@@ -7005,6 +7050,10 @@ msgstr "Associé par client, e-mail ou téléphone."
 msgid "Matching photos to your products…"
 msgstr "Association des photos à vos produits…"
 
+#: dashboard/src/components/product/ProductSpecifications.vue
+msgid "Material"
+msgstr "Matière"
+
 #: dashboard/src/data/categoryExamples.js:8
 #: dashboard/src/data/categoryExamples.js:48
 msgctxt "Product option"
@@ -7770,6 +7819,10 @@ msgstr "Aucune commande ne correspond à ces filtres"
 msgid "No orders yet"
 msgstr "Aucune commande pour l'instant"
 
+#: dashboard/src/components/product/ProductPicker.vue
+msgid "No other product has specifications yet."
+msgstr "Aucun autre produit n'a encore de caractéristiques."
+
 #: dashboard/src/pages/Orders.vue:226
 #, python-brace-format
 msgid "No packing slip yet for {0}, so there is nothing to print."
@@ -7827,6 +7880,10 @@ msgstr "Aucune extension installée"
 #: commera/commera_ecommerce/page/ecommerce_analytics/ecommerce_analytics.js:324
 msgid "No previous-period data"
 msgstr "Aucune donnée pour la période précédente"
+
+#: commera/webshop_catalog/fields.py
+msgid "No price and no cart: the shop shows \"Price on request\" and a way to ask."
+msgstr "Ni prix ni panier : la boutique affiche « Prix sur demande » et un moyen de vous écrire."
 
 #: commera/public/js/extends/ecommerce_tab.js:636
 msgid "No price changes"
@@ -8153,6 +8210,10 @@ msgstr "Non publié : masqué sur votre boutique"
 msgid "Not published. Shoppers cannot see it."
 msgstr "Non publié. Les acheteurs ne le voient pas."
 
+#: dashboard/src/components/product/ProductRecommended.vue
+msgid "Not published: shoppers do not see it here."
+msgstr "Non publié : les clients ne le voient pas ici."
+
 #: commera/api/admin/imports.py:536
 msgid "Not ready to publish yet"
 msgstr "Pas encore prêt à être publié"
@@ -8172,6 +8233,10 @@ msgstr "Non vendu sur ce marché"
 #: dashboard/src/components/settings/PickupAddressConfig.vue:249
 msgid "Not the right place?"
 msgstr "Ce n'est pas le bon endroit ?"
+
+#: dashboard/src/components/product/ProductSelling.vue
+msgid "Not the same for every size. Choose here to set them all."
+msgstr "Pas le même pour chaque taille. Choisissez ici pour les régler toutes."
 
 #: dashboard/src/components/settings/PluginsSettings.vue:231
 msgid "Nothing failed"
@@ -8261,6 +8326,11 @@ msgstr "Rien n'a été importé. Réessayez dans un instant."
 #: commera/templates/emails/commera_order_cancelled.html:6
 msgid "Nothing will be shipped, and you don't need to do anything."
 msgstr "Rien ne sera expédié, et vous n'avez rien à faire."
+
+#: dashboard/src/pages/ProductDetail.vue
+msgctxt "Messages of a product page"
+msgid "Notices"
+msgstr "Encarts"
 
 #. Description of the 'Facebook Pixel ID' (Data) field in DocType 'Analytics
 #. Settings'
@@ -11797,6 +11867,10 @@ msgstr "Clé API du serveur de recherche"
 msgid "Search Server URL"
 msgstr "URL du serveur de recherche"
 
+#: dashboard/src/components/product/ProductPicker.vue
+msgid "Search a product"
+msgstr "Rechercher un produit"
+
 #: dashboard/src/pages/Inventory.vue:99
 msgid "Search SKU or product"
 msgstr "Rechercher un SKU ou un produit"
@@ -11993,6 +12067,10 @@ msgstr "Vendre sur ce marché"
 #, python-brace-format
 msgid "Sell in {0}"
 msgstr "Vendre en {0}"
+
+#: dashboard/src/components/product/ProductSelling.vue
+msgid "Sell on order"
+msgstr "Vendre sur commande"
 
 #: dashboard/src/components/VariantEditor.vue:371
 msgid "Sell this in more than one size or color."
@@ -12717,6 +12795,10 @@ msgstr "Les acheteurs saisissent ceci au paiement. La correspondance ne tient pa
 msgid "Short code"
 msgstr "Code court"
 
+#: dashboard/src/components/product/ProductBasics.vue
+msgid "Short text"
+msgstr "Texte court"
+
 #: commera/themes/summer_theme/sections/recent_additions.html:40
 msgid "Shortlist"
 msgstr "Sélection"
@@ -12791,6 +12873,11 @@ msgstr "{0} résultats sur {1} affichés"
 msgid "Showing {0}-{1} Of {2} Results"
 msgstr "Résultats {0} à {1} sur {2}"
 
+#: dashboard/src/components/product/ProductSelling.vue
+msgctxt "The price of a product"
+msgid "Shown"
+msgstr "Affiché"
+
 #: dashboard/src/components/settings/GeneralSettings.vue:87
 msgid "Shown across your storefront and in the browser tab."
 msgstr "Affiché sur toute votre boutique et dans l'onglet du navigateur."
@@ -12826,6 +12913,10 @@ msgstr "Affiché dans l'en-tête. Sans logo, le nom de la boutique est affiché.
 #: dashboard/src/components/settings/DeliveryOptionConfig.vue:145
 msgid "Shown on the order, not at checkout."
 msgstr "Affiché sur la commande, et non au paiement."
+
+#: dashboard/src/components/product/ProductSpecifications.vue
+msgid "Shown on the product page, in this order."
+msgstr "Montrées sur la fiche, dans cet ordre."
 
 #: commera/public/commera/assets/ProductDetail-BDn65Vva.js:1
 #: dashboard/src/components/product/ProductBasics.vue:19
@@ -13583,6 +13674,11 @@ msgstr "Le jeton du webhook Tabby ne correspond pas"
 msgid "Table Pagination"
 msgstr "Pagination du tableau"
 
+#: dashboard/src/pages/ProductDetail.vue
+msgctxt "Texts of a product page that open"
+msgid "Tabs"
+msgstr "Volets"
+
 #: dashboard/src/data/home.js:19
 msgid "Take online payments"
 msgstr "Accepter les paiements en ligne"
@@ -14116,6 +14212,10 @@ msgstr "La même image avec la boutique en mode sombre. Les thèmes sans mode so
 msgid "The shape of product photos in grids. Use Square for products shot on white."
 msgstr "La forme des photos de produits dans les grilles. Utilisez Carré pour les produits photographiés sur fond blanc."
 
+#: dashboard/src/components/product/ProductRecommended.vue
+msgid "The shop adds what is bought with it, then its category."
+msgstr "La boutique ajoute ce qui s'achète avec lui, puis sa catégorie."
+
 #. Description of the 'Webhook Secret' (Password) field in DocType 'Stripe
 #. Gateway Settings'
 #: commera/commera_payment_gateways/doctype/stripe_gateway_settings/stripe_gateway_settings.json:56
@@ -14344,6 +14444,10 @@ msgstr "Il n'y a pas d'e-mail {0}."
 #: dashboard/src/pages/NotFound.vue:17
 msgid "There is nothing at this address"
 msgstr "Il n'y a rien à cette adresse"
+
+#: commera/api/admin/catalog.py
+msgid "There is nothing to save."
+msgstr "Il n'y a rien à enregistrer."
 
 #: commera/themes/summer_theme/pages/account/orders/index.html:97
 #: commera/themes/summer_theme/pages/products/list.html:87
@@ -14696,6 +14800,10 @@ msgstr "Ce produit a un historique"
 #: commera/api/admin/catalog.py:2775
 msgid "This product has no sizes to watch yet."
 msgstr "Ce produit n'a encore aucune taille à surveiller."
+
+#: dashboard/src/components/product/ProductSelling.vue
+msgid "This product is"
+msgstr "Ce produit est"
 
 #: commera/api/admin/catalog.py:1831
 #: dashboard/src/components/EditOptionsDialog.vue:48
@@ -18399,6 +18507,10 @@ msgstr "Paramètres de la passerelle Razorpay"
 msgid "Recommended Variant"
 msgstr "Variante recommandée"
 
+#: dashboard/src/components/product/ProductRecommended.vue
+msgid "Recommended products"
+msgstr "Produits recommandés"
+
 #: dashboard/src/data/categoryExamples.js:15
 msgid "Rose face serum"
 msgstr "Sérum visage à la rose"
@@ -19752,10 +19864,6 @@ msgstr "Promesses de la fiche produit"
 msgid "Promise Note"
 msgstr "Mention sous les engagements"
 
-#: commera/webshop_catalog/fields.py:46
-msgid "Published with no price: the shop shows \"Price on request\" and a way to ask."
-msgstr "Publié sans prix : la boutique affiche « Prix sur demande » et un moyen de poser la question."
-
 #: commera/webshop_catalog/fields.py:65
 msgid "Replaces the description on the product page; ERP documents keep the description."
 msgstr "Remplace la description sur la fiche produit ; les documents de l'ERP gardent la description."
@@ -20009,10 +20117,6 @@ msgstr "Livraison Commera"
 #: commera/shop_themes/workspace/commera_shop_themes/commera_shop_themes.json:14
 msgid "Commera Shop Themes"
 msgstr "Thèmes de boutique Commera"
-
-#: dashboard/src/components/product/ProductWebsiteItemNotice.vue:25
-msgid "Its name, photos, texts, address and whether it is online are set on the Website Item. What you change here is replaced when that one changes."
-msgstr "Son nom, ses photos, ses textes, son adresse et sa mise en ligne se règlent sur l'article du site. Ce que vous modifiez ici est remplacé dès que celui-ci change."
 
 #: commera/commera_ecommerce/page/ecommerce_analytics/ecommerce_analytics.js:1377
 msgid "No device data."
@@ -20461,6 +20565,10 @@ msgstr "Acheter une carte cadeau"
 #: commera/commera_loyalty/product.py:54
 msgid "Choose the amount of the gift card on its page."
 msgstr "Choisissez le montant de la carte cadeau sur sa page."
+
+#: commera/catalog/product_sheet.py
+msgid "Choose the condition of the product."
+msgstr "Choisissez l'état du produit."
 
 #. Name of a DocType
 #: commera/commera_loyalty/doctype/commera_gift_card_settings/commera_gift_card_settings.json:60
@@ -21228,6 +21336,10 @@ msgstr "Ajouter un stock"
 msgid "Add a stock first."
 msgstr "Ajoutez d'abord un stock."
 
+#: dashboard/src/pages/ProductDetail.vue
+msgid "Add a tab"
+msgstr "Ajouter un volet"
+
 #: dashboard/src/components/settings/StockSourceConfig.vue:30
 msgid "All sites"
 msgstr "Tous les sites"
@@ -21271,6 +21383,11 @@ msgstr "Marchandises que le magasin commande auprès d'un fournisseur une fois q
 #: dashboard/src/components/settings/StockSourceConfig.vue:78
 msgid "Name shoppers read"
 msgstr "Nom lu par les acheteurs"
+
+#: commera/catalog/product_sheet.py
+#, python-brace-format
+msgid "Name the specification « {0} »."
+msgstr "Donnez un nom à la caractéristique « {0} »."
 
 #: dashboard/src/components/settings/StockSourceConfig.vue:97
 msgid "Offer it when it has stock"
@@ -21534,6 +21651,10 @@ msgstr "Faites glisser une catégorie par sa poignée pour la déplacer, ou util
 #: dashboard/src/components/CategoryBranch.vue
 msgid "Drag to move"
 msgstr "Glisser pour déplacer"
+
+#: dashboard/src/components/product/RowHandle.vue
+msgid "Drag to reorder, or use the arrow keys."
+msgstr "Glissez pour réordonner, ou utilisez les flèches du clavier."
 
 #: dashboard/src/components/CategoryBranch.vue
 #, python-brace-format
@@ -21896,6 +22017,10 @@ msgstr "Ajoutez un marché qui vend en KES."
 msgid "Add a note (optional)"
 msgstr "Ajouter une note (facultatif)"
 
+#: dashboard/src/pages/ProductDetail.vue
+msgid "Add a notice"
+msgstr "Ajouter un encart"
+
 #: commera/b2b/quotes.py:292
 msgid "Add at least one item before requesting a quote."
 msgstr "Ajoutez au moins un article avant de demander un devis."
@@ -21974,6 +22099,10 @@ msgstr "Après remise"
 #: dashboard/src/components/settings/AiAgentsSettings.vue:278
 msgid "Agent instructions"
 msgstr "Instructions de l'agent"
+
+#: dashboard/src/components/product/ProductOrganization.vue
+msgid "Ahead in the lists"
+msgstr "En avant dans les listes"
 
 #: dashboard/src/components/settings/TaxSettings.vue:143
 #: dashboard/src/components/settings/TaxSettings.vue:228
@@ -22574,6 +22703,14 @@ msgstr "Chaque modèle de taxe détermine comment les prix incluent la taxe."
 #, python-brace-format
 msgid "Edit stock of {0}"
 msgstr "Modifier le stock de {0}"
+
+#: dashboard/src/pages/ProductDetail.vue
+msgid "Edit the notice"
+msgstr "Modifier l'encart"
+
+#: dashboard/src/pages/ProductDetail.vue
+msgid "Edit the tab"
+msgstr "Modifier le volet"
 
 #: commera/themes/commera_standard/components/base.html:68
 msgid "Edit this page"
@@ -24589,6 +24726,10 @@ msgstr "Désactivation en cours…"
 msgid "Under review for {0}. Retail prices apply until approved."
 msgstr "En cours d'examen pour {0}. Les prix de détail s'appliquent jusqu'à approbation."
 
+#: dashboard/src/components/product/ProductBasics.vue
+msgid "Under the title, beside the button to buy."
+msgstr "Sous le titre, à côté du bouton d'achat."
+
 #: dashboard/src/components/import/ImportCorrections.vue:91
 msgid "Undo corrections"
 msgstr "Annuler les corrections"
@@ -25688,6 +25829,10 @@ msgstr "Stock, du plus élevé au plus bas"
 msgid "Stop receiving abandoned checkout reminder emails at {0}."
 msgstr "Ne plus recevoir les e-mails de rappel de panier abandonné à {0}."
 
+#: dashboard/src/components/product/ProductSelling.vue
+msgid "Stop selling"
+msgstr "Arrêter la vente"
+
 #: commera/automation/actions.py:90
 #, python-brace-format
 msgid "Suppressed: {0}"
@@ -25853,6 +25998,10 @@ msgstr "Lors de la suppression"
 #: dashboard/src/components/automations/automationView.js:10
 msgid "When submitted"
 msgstr "Lors de la validation"
+
+#: dashboard/src/components/product/ProductSelling.vue
+msgid "When the stock is at zero"
+msgstr "Quand le stock est à zéro"
 
 #: dashboard/src/components/automations/automationView.js:7
 msgid "When updated"
@@ -26563,6 +26712,10 @@ msgstr "Uniquement les produits choisis pour elle"
 msgid "Off: the shop sells every product but those reserved for other shops."
 msgstr "Désactivé : la boutique vend tous les produits, sauf ceux réservés à d'autres boutiques."
 
+#: commera/webshop_catalog/fields.py
+msgid "Off: what is bought with the product, then its category, completes the picks."
+msgstr "Désactivé : ce qui s'achète avec le produit, puis sa catégorie, complète les choix."
+
 #: commera/commera_ecommerce/doctype/commera_cart/commera_cart.json:28
 msgid "The shop the cart was filled in; empty for the main shop."
 msgstr "La boutique dans laquelle le panier a été rempli ; vide pour la boutique principale."
@@ -26679,6 +26832,10 @@ msgstr "Uniquement si l'acheteur n'a pas passé de commande depuis"
 #: commera/automation/quest_nodes.py:97
 msgid "Only while the quote is still open"
 msgstr "Uniquement tant que le devis est encore ouvert"
+
+#: dashboard/src/components/product/ProductRecommended.vue
+msgid "Only your picks are shown."
+msgstr "Seuls vos choix sont affichés."
 
 #: commera/automation/quest_flows.py:341 commera/automation/quest_nodes.py:140
 msgid "Publish the review"
@@ -26974,6 +27131,10 @@ msgstr "Cartes, TWINT et autres moyens de paiement via votre compte Payrexx."
 msgid "Cards, TWINT and other methods through your Wallee account."
 msgstr "Cartes, TWINT et autres moyens de paiement via votre compte Wallee."
 
+#: dashboard/src/pages/ProductDetail.vue
+msgid "Care"
+msgstr "Entretien"
+
 #: dashboard/src/data/home.js:20
 msgid "Connect an online payment method, or offer bank transfer."
 msgstr "Connectez un moyen de paiement en ligne, ou proposez le virement bancaire."
@@ -27035,6 +27196,10 @@ msgstr "jamais au public"
 #: dashboard/src/components/settings/NeoDeliverySettings.vue:44
 msgid "No price row: not offered at checkout"
 msgstr "Aucune ligne de tarif : non proposé au paiement"
+
+#: dashboard/src/components/product/ProductPicker.vue
+msgid "No product found."
+msgstr "Aucun produit trouvé."
 
 #: dashboard/src/components/neo/NeoPaymentDrawer.vue:78
 msgid "No terms of its own"
@@ -27581,6 +27746,10 @@ msgstr "Voir la demande"
 msgid "Which price wins"
 msgstr "Quel prix gagne"
 
+#: dashboard/src/components/product/ProductRecommended.vue
+msgid "Which products?"
+msgstr "Quels produits ?"
+
 #: dashboard/src/components/settings/NeoWholesaleSettings.vue
 msgid "The first one that exists, in the country's currency."
 msgstr "Le premier qui existe, dans la devise du pays."
@@ -27664,6 +27833,10 @@ msgstr "Aucune commande à payer d'avance."
 #: dashboard/src/components/neo/WholesaleGroupDrawer.vue
 msgid "this group, in {0}"
 msgstr "ce groupe, dans {0}"
+
+#: dashboard/src/components/product/ProductSpecifications.vue
+msgid "this line"
+msgstr "cette ligne"
 
 #: dashboard/src/components/neo/WholesaleGroupDrawer.vue
 msgid "this group"
@@ -28254,6 +28427,11 @@ msgstr "Raison sociale"
 msgid "Copied."
 msgstr "Copié."
 
+#: dashboard/src/components/product/ProductSpecifications.vue
+msgctxt "Specifications of another product"
+msgid "Copy"
+msgstr "Copier"
+
 #: commera/themes/commera_standard/pages/account/api_access.html:162
 msgid "Copy your key now"
 msgstr "Copiez votre clé maintenant"
@@ -28503,6 +28681,10 @@ msgstr "Ce client n'a pas d'accès."
 msgid "To get started"
 msgstr "Pour commencer"
 
+#: dashboard/src/pages/ProductDetail.vue
+msgid "To open, under the description. Those of every product are set in the theme editor."
+msgstr "À ouvrir, sous la description. Ceux de tous les produits se règlent dans l'éditeur du thème."
+
 #: commera/commera_b2b/partner_api/access.py:181
 msgid "Too many keys made this hour. Try again later."
 msgstr "Trop de clés créées cette heure-ci. Réessayez plus tard."
@@ -28696,6 +28878,15 @@ msgstr "Indiquez les jours de paiement sous forme de nombre entier, de 0 à {0}.
 #: commera/b2b/groups.py
 msgid "On receipt of the invoice"
 msgstr "À réception de la facture"
+
+#: dashboard/src/pages/ProductDetail.vue
+msgctxt "The price of a product"
+msgid "On request"
+msgstr "Sur demande"
+
+#: dashboard/src/components/product/ProductSelling.vue
+msgid "On request: no price and no cart, a button to write to you."
+msgstr "Sur demande : ni prix ni panier, un bouton pour vous écrire."
 
 #: commera/api/admin/shops.py
 msgid "What was sent cannot be read."
@@ -29024,6 +29215,10 @@ msgstr "{0}, celui de la société"
 msgid "Its own delay, {0}, comes before the group's for every order paid this way."
 msgstr "Son propre délai, {0}, passe avant celui du groupe pour toute commande payée ainsi."
 
+#: dashboard/src/components/product/ProductWebsiteItemNotice.vue
+msgid "Its photos, its address and its texts for Google are set on the Website Item. What you change here is replaced when that one changes."
+msgstr "Ses photos, son adresse et ses textes pour Google se règlent sur l'article du site. Ce que vous changez ici est remplacé quand celui-là change."
+
 #: dashboard/src/pages/CustomerDetail.vue
 msgid "Reseller"
 msgstr "Revendeur"
@@ -29035,6 +29230,10 @@ msgstr "Demande à devenir revendeur"
 #: dashboard/src/pages/CustomerDetail.vue
 msgid "customer since {0}"
 msgstr "client depuis le {0}"
+
+#: dashboard/src/components/product/ProductSelling.vue
+msgid "days"
+msgstr "jours"
 
 #: dashboard/src/pages/CustomerDetail.vue
 msgid "bought in the shop in {0}"
@@ -29167,6 +29366,11 @@ msgstr "Prix cachés, boutique réservée aux pros, groupes admis"
 #: dashboard/src/components/settings/NeoPaymentsSettings.vue
 msgid "Never to the public"
 msgstr "Jamais au public"
+
+#: dashboard/src/components/product/ProductSelling.vue
+msgctxt "The condition of a product"
+msgid "New"
+msgstr "Neuf"
 
 #: dashboard/src/components/settings/NeoPaymentsSettings.vue
 msgid "Nothing ticked:"
@@ -29353,6 +29557,10 @@ msgstr "Cette liste de jours fériés n'existe pas."
 msgid "Free delivery from {0}"
 msgstr "Livraison offerte dès {0}"
 
+#: dashboard/src/pages/ProductDetail.vue
+msgid "Free engraving"
+msgstr "Gravure offerte"
+
 #: dashboard/src/ia/navItems.js
 msgid "Storefront report"
 msgstr "Rapport de la vitrine"
@@ -29372,6 +29580,10 @@ msgstr "Rien"
 #: commera/themes/commera_standard/sections/main_product.json:1
 msgid "Announce the last pieces from"
 msgstr "Annoncer les dernières pièces à partir de"
+
+#: dashboard/src/components/product/ProductSelling.vue
+msgid "Announced delay"
+msgstr "Délai annoncé"
 
 #: commera/themes/commera_standard/sections/main_product.json:1
 msgid "Show the brand"
@@ -29498,6 +29710,10 @@ msgstr "Plus que {0} pièces"
 #: commera/webshop_catalog/product_page.py:231
 msgid "Only 1 piece left"
 msgstr "Plus que 1 pièce"
+
+#: commera/webshop_catalog/fields.py
+msgid "Only The Picked Products"
+msgstr "Seulement les produits choisis"
 
 #: commera/webshop_catalog/product_page.py:230
 #, python-brace-format
@@ -29650,6 +29866,10 @@ msgstr "Proposer de prévenir du retour d'un produit épuisé"
 #: commera/themes/commera_standard/sections/main_product.json:1
 msgid "Line under a price on request"
 msgstr "Ligne sous un prix sur demande"
+
+#: dashboard/src/components/product/ProductBlocks.vue
+msgid "Line under the title"
+msgstr "Ligne sous le titre"
 
 #: commera/webshop_catalog/product_page.py:255
 #, python-brace-format
@@ -29809,6 +30029,10 @@ msgstr "Texte affiché"
 msgctxt "A colour without a pattern"
 msgid "Solid"
 msgstr "Uni"
+
+#: dashboard/src/components/product/ProductSpecifications.vue
+msgid "Solid oak"
+msgstr "Chêne massif"
 
 #: dashboard/src/components/order/LabelDialog.vue
 msgctxt "What a parcel holds"
@@ -31134,6 +31358,10 @@ msgstr "Votre boutique a déjà sa carte cadeau."
 msgid "Your shop has no logo: the card writes its name."
 msgstr "Votre boutique n'a pas de logo : la carte porte son nom."
 
+#: dashboard/src/components/product/ProductSelling.vue
+msgid "Your shop sells every product without stock: this is set for the whole shop."
+msgstr "Votre boutique vend chaque produit sans stock : cela se règle pour toute la boutique."
+
 #: commera/commera_loyalty/card_settings.py
 msgid "Your logo has a background of its own: it stays as it is, on a plate."
 msgstr "Votre logo a son propre fond : il reste tel quel, sur une plaque."
@@ -31210,6 +31438,10 @@ msgstr "Un programme a au plus {0} paliers."
 #: commera/commera_loyalty/program.py
 msgid "Give each level a name."
 msgstr "Donnez un nom à chaque palier."
+
+#: commera/catalog/product_sheet.py
+msgid "Give each tab and each notice a title."
+msgstr "Donnez un titre à chaque volet et à chaque encart."
 
 #: commera/commera_loyalty/program.py
 #, python-brace-format
@@ -31351,6 +31583,10 @@ msgstr "sur {0}"
 msgctxt "A gift card"
 msgid "What happened"
 msgstr "Ce qui s'est passé"
+
+#: dashboard/src/components/product/ProductSpecifications.vue
+msgid "What is filled in here stays as it is."
+msgstr "Ce qui est rempli ici reste tel quel."
 
 #: dashboard/src/components/giftcards/GiftCardDrawer.vue
 msgid "Settings of the card"
@@ -31731,6 +31967,10 @@ msgstr "Montants"
 msgid "The price of this product is the amount chosen."
 msgstr "Le prix de ce produit est le montant choisi."
 
+#: dashboard/src/components/product/ProductSelling.vue
+msgid "The price on the page"
+msgstr "Le prix sur la fiche"
+
 #: dashboard/src/components/product/ProductGiftCard.vue
 msgid "See the card sold"
 msgstr "Voir la carte vendue"
@@ -31767,6 +32007,11 @@ msgstr "Au moins"
 #: dashboard/src/components/product/ProductGiftCard.vue
 msgid "At most"
 msgstr "Au plus"
+
+#: commera/catalog/product_sheet.py
+#, python-brace-format
+msgid "At most {0} rows."
+msgstr "Au maximum {0} lignes."
 
 #: dashboard/src/components/product/ProductGiftCard.vue
 msgctxt "A gift card"
@@ -31985,6 +32230,14 @@ msgstr "{0} donne"
 msgid "Name of the level"
 msgstr "Nom du palier"
 
+#: dashboard/src/components/product/ProductSpecifications.vue
+msgid "Name of the specification"
+msgstr "Nom de la caractéristique"
+
+#: dashboard/src/components/product/ProductPicker.vue
+msgid "Name or code"
+msgstr "Nom ou code"
+
 #: dashboard/src/components/settings/NeoLoyaltySettings.vue
 msgid "1st purchase"
 msgstr "1er achat"
@@ -32104,6 +32357,10 @@ msgstr "Fête"
 msgctxt "Drawing of a gift card"
 msgid "Your photo"
 msgstr "Votre photo"
+
+#: dashboard/src/components/product/ProductRecommended.vue
+msgid "Your picks come first, at the bottom of the page."
+msgstr "Vos choix passent en premier, au bas de la fiche."
 
 #: dashboard/src/data/giftCards.js
 msgid "gift-cards-to-correct"

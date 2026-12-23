@@ -75,6 +75,9 @@ defineExpose({ openAddStock: () => (receiveOpen.value = true) })
     </div>
     <!-- //// -->
 
+    <!-- //// Neoffice — how it sells (ProductSelling) -->
+    <slot />
+
     <ReceiveStockDialog v-model:open="receiveOpen" :rows="stockRows" :level="product.restock_level" @received="emit('received')" />
   </ProductSection>
 </template>

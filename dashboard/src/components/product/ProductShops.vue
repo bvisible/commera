@@ -47,6 +47,7 @@ const rows = computed(() =>
 function priceOf(shop, isTicked) {
   if (isTicked && !shop.listed) return { price: '—', note: __('sold here once saved') }
   if (!isTicked) return { price: '—', note: shop.listed ? __('taken off once saved') : __('not sold here') }
+  if (listing.value.price_on_request) return { price: __('On request', null, 'The price of a product'), note: shop.price_label ?? '' }
   if (props.range) return { price: props.range, note: __('as chosen', null, 'The price of a gift card') }
   return { price: shop.price == null ? __('No price') : fullMoney(shop.price, shop.currency), note: shop.price_label ?? '' }
 }

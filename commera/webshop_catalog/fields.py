@@ -135,7 +135,7 @@ FIELDS = {
 				"fieldtype": "Check",
 				"label": "Price On Request",
 				"insert_after": "is_stock_item",
-				"description": 'Published with no price: the shop shows "Price on request" and a way to ask.',
+				"description": 'No price and no cart: the shop shows "Price on request" and a way to ask.',
 			}
 		]
 	},
@@ -223,6 +223,18 @@ FIELDS = {
 				"label": "Ranking",
 				"insert_after": "display_name",
 				"description": "A higher number lists the page first wherever products come in the default order.",
+			}
+		]
+	},
+	# //// Neoffice — the merchant's own picks alone under a product, or completed by what sells with it.
+	"recommendations": {
+		"Style Attribute Configurator": [
+			{
+				"fieldname": "custom_only_picked_products",
+				"fieldtype": "Check",
+				"label": "Only The Picked Products",
+				"insert_after": "recommended_items",
+				"description": "Off: what is bought with the product, then its category, completes the picks.",
 			}
 		]
 	},

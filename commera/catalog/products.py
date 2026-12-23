@@ -24,6 +24,7 @@ from commera.catalog.options import (
 	set_product_variants,
 )
 from commera.catalog.pricing import apply_variant_prices, require_variant_pricing_permissions
+from commera.catalog.product_sheet import copy_shown_description, save_shown_description  # //// Neoffice
 from commera.catalog.publish import get_publish_blockers
 from commera.catalog.variant_jobs import ASYNC_VARIANT_THRESHOLD, enqueue_product_variants
 from commera.catalog.variants import get_category
@@ -295,7 +296,8 @@ def update_product_doc(
 	if collections is not None:
 		collections = parse_collections(collections)
 	if description is not None:
-		item.description = description
+		# //// Neoffice — written back to the field the page shows it from (product_sheet.py); upstream has one field
+		save_shown_description(item, description)
 	if disabled is not None:
 		item.disabled = cint(disabled)
 	changes_tax = tax_template is not None or gst_hsn_code is not None
@@ -307,8 +309,11 @@ def update_product_doc(
 		sync_variants(item, previous_tax, tax_template=tax_template, hsn_code=gst_hsn_code)
 	# //// Neoffice — after the save, so the Website Item takes what the item now says.
 	website_items.copy_to_website_item(item.name, before, {field: item.get(field) for field in copied_fields})
+	if description is not None:  # //// Neoffice
+		copy_shown_description(item)
 
 	if item.item_name != previous_title:
+		website_items.write_title(item.name, item.item_name)  # //// Neoffice
 		rename_product_options(item.name, previous_title, item.item_name)
 	if collections is not None:
 		save_product_collections(item.name, collections)

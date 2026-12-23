@@ -22,7 +22,7 @@ const openAction = {
     v-if="websiteItem"
     theme="blue"
     :title="__('This product follows its Website Item')"
-    :description="__('Its name, photos, texts, address and whether it is online are set on the Website Item. What you change here is replaced when that one changes.')"
+    :description="__('Its photos, its address and its texts for Google are set on the Website Item. What you change here is replaced when that one changes.')"
     :primary-action="openAction"
   />
 </template>
