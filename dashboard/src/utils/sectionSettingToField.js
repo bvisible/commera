@@ -30,5 +30,6 @@ export function sectionSettingToField(setting) {
         ? Object.fromEntries((setting.options ?? []).map((option) => [option, __(readableName(option))])) //// Neoffice — translated
         : undefined,
     default: setting.default,
+    description: setting.info, //// Neoffice — the help a schema gives, already in the reader's language (theme_layout.py)
   }
 }

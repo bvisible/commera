@@ -10,3 +10,9 @@ test('the options of a select setting are named in the reader’s language', asy
   const field = sectionSettingToField({ id: 'thumbnail_position', type: 'select', options: ['side', 'bottom'] })
   assert.deepEqual(field.option_labels, { side: 'Sur le côté', bottom: 'En dessous' })
 })
+
+test('the help of a setting is shown under it', () => {
+  const setting = { id: 'view_choice', type: 'checkbox', label: 'View', info: 'Kept on the device.' }
+  assert.equal(sectionSettingToField(setting).description, 'Kept on the device.')
+  assert.equal(sectionSettingToField({ id: 'title', type: 'text' }).description, undefined)
+})
