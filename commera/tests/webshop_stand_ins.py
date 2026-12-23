@@ -4,6 +4,8 @@ is left alone (a real webshop), and only the stand-ins made here are dropped aga
 
 import frappe
 
+from commera import guest_gates
+
 MODULE = "Commera Ecommerce"
 AUTONAMES = {
 	"Item Collection": "field:collection_name",
@@ -257,6 +259,7 @@ def ensure(names=None) -> list[str]:
 		)
 		doc.insert(ignore_permissions=True)
 		created.append(name)
+	guest_gates.reset()  # a suite is one request, and what it read of a settings doctype changes here
 	return created
 
 
@@ -267,3 +270,4 @@ def drop(created: list[str]):
 		if name in created and frappe.db.exists("DocType", name):
 			frappe.delete_doc("DocType", name, force=True, ignore_permissions=True)
 	frappe.db.commit()
+	guest_gates.reset()

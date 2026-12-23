@@ -18,7 +18,9 @@ from commera.order_access import (
 )
 from commera.sdk.types import CustomerAddress, CustomerProfile, ShopperOrderDetail, ShopperOrderPage
 from commera.shop_themes.orders_view import build_order_detail_view
-from commera.shop_themes.tests.test_commera_standard_catalog import IntegrationTestCommeraStandardCatalog
+from commera.shop_themes.tests import (
+	test_commera_standard_catalog as theme_pages,  # //// Neoffice — its class, imported, is played here too
+)
 from commera.tests.test_admin_orders import COMPANY, make_test_sales_order
 from commera.tests.test_cod_invoicing import make_cod_order
 from commera.tests.test_cod_refunds import deliver_and_collect  # //// Neoffice
@@ -38,7 +40,7 @@ ADDRESS = {
 
 
 class TestStorefrontAccount(IntegrationTestCase):
-	restore_locals = IntegrationTestCommeraStandardCatalog.restore_locals
+	restore_locals = theme_pages.IntegrationTestCommeraStandardCatalog.restore_locals  # //// Neoffice
 
 	def setUp(self):
 		self.addCleanup(frappe.set_user, "Administrator")
@@ -338,7 +340,7 @@ class TestStorefrontAccount(IntegrationTestCase):
 		for order in orders:
 			order.db_set("owner", self.shopper)
 		credit_part_of(orders[0], 100)
-		IntegrationTestCommeraStandardCatalog.setUp(self)
+		theme_pages.IntegrationTestCommeraStandardCatalog.setUp(self)  # //// Neoffice
 		for order, amount, expected in (  # //// Neoffice — an order for each case
 			(orders[0], 100, "partially_refunded"),
 			(orders[1], None, "refunded"),
@@ -347,7 +349,7 @@ class TestStorefrontAccount(IntegrationTestCase):
 				frappe.set_user("Administrator")
 				create_refund_payment_entry(order.name, amount)
 				frappe.set_user(self.shopper)
-				status, html = IntegrationTestCommeraStandardCatalog.render(
+				status, html = theme_pages.IntegrationTestCommeraStandardCatalog.render(  # //// Neoffice
 					self,
 					"pages/account/orders/confirmation.html",
 					"/en/account/orders/confirmation",
@@ -406,9 +408,9 @@ class TestStorefrontAccount(IntegrationTestCase):
 		self.assertNotIn("Paid from", html)
 
 	def render_standard_order_page(self, order: str, key: str | None = None) -> str:
-		IntegrationTestCommeraStandardCatalog.setUp(self)
+		theme_pages.IntegrationTestCommeraStandardCatalog.setUp(self)  # //// Neoffice
 		form = {"order_id": order, "key": key} if key else {"order_id": order}
-		status, html = IntegrationTestCommeraStandardCatalog.render(
+		status, html = theme_pages.IntegrationTestCommeraStandardCatalog.render(  # //// Neoffice
 			self, "pages/account/orders/detail.html", "/en/account/orders/detail", **form
 		)
 		self.assertEqual(status, 200)

@@ -58,7 +58,7 @@
 	{#- //// Neoffice — no cart window where the shop takes quote requests or hides its prices from this visitor (guest_gates.py). #}
 	{% if not (takes_no_order() or hides_prices() or refuses_visitor_orders()) %}{% include "components/cart_drawer.html" %}{% endif %}
 	{#- //// Neoffice — the window where a size is chosen from a card, and the words for who does not see the button turn green: a card opens no cart. #}
-	{% if not (takes_no_order() or hides_prices()) %}{% include "components/card_choice.html" %}{% endif %}
+	{% if not (takes_no_order() or hides_prices() or refuses_visitor_orders()) %}{% include "components/card_choice.html" %}{% endif %}
 	<p x-data class="sr-only" role="status" aria-live="polite" data-message="{{ _('Added to your cart') }}" @added-to-cart.window="$el.textContent = ''; setTimeout(() => ($el.textContent = $el.dataset.message), 150)"></p>
 	<p x-data class="sr-only" role="status" aria-live="polite" data-message="{{ _('Added to your cart') }}" @open-cart.window="if ($event.detail?.added) { $el.textContent = ''; setTimeout(() => ($el.textContent = $el.dataset.message), 150) }"></p>
 	{% block auth_modal %}{% if frappe.session.user == "Guest" %}{% include "components/auth_modal.html" %}{% endif %}{% endblock %}

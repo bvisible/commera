@@ -26,14 +26,13 @@ from commera.tests import (
 )
 from commera.tests.test_admin_fulfilment import record_queries
 
-Checkout = test_sdk_checkout.TestSdkCheckout
 COUNTERS = ("`tabpricing rule`", "`tabcoupon code`", "`tabcommera discount use`")
 
 
 class TestDiscountLimitsBeforePayment(IntegrationTestCase):  # role-check: ok its own shopper pays
-	create_shopper = Checkout.create_shopper
-	create_item = Checkout.create_item
-	fill_cart = Checkout.fill_cart
+	create_shopper = test_sdk_checkout.TestSdkCheckout.create_shopper
+	create_item = test_sdk_checkout.TestSdkCheckout.create_item
+	fill_cart = test_sdk_checkout.TestSdkCheckout.fill_cart
 	list_item = test_plugin_events.TestPluginEvents.list_item
 	create_discount = test_discount_codes.DiscountCodeTestCase.create_discount
 
@@ -48,7 +47,7 @@ class TestDiscountLimitsBeforePayment(IntegrationTestCase):  # role-check: ok it
 		test_sdk_checkout.ensure_fiscal_year()
 
 	def setUp(self):
-		Checkout.setUp(self)
+		test_sdk_checkout.TestSdkCheckout.setUp(self)
 		StubStripeClient.reset()
 		gateways.configure_stripe_gateway()
 		self.addCleanup(gateways.remove_stripe_gateway)

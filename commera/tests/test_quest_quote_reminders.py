@@ -32,18 +32,17 @@ from commera.tests.test_admin_orders import acting_as
 from commera.tests.test_multi_shop_catalogue import make_profile
 from commera.tests.test_order_access import make_staff_user
 
-Quotes = test_b2b_quotes.TestB2BQuotes
 TRADE_SHOP = "https://trade.example.com"
 
 
 class QuoteReminderCase(IntegrationTestCase):
 	create_shopper = test_cart_checkout.TestCartCheckout.create_shopper
 	create_item = test_cart_checkout.TestCartCheckout.create_item
-	publish_variant = Quotes.publish_variant
-	set_price = Quotes.set_price
-	set_settings = Quotes.set_settings
-	make_approved_buyer = Quotes.make_approved_buyer
-	make_address = Quotes.make_address
+	publish_variant = test_b2b_quotes.TestB2BQuotes.publish_variant
+	set_price = test_b2b_quotes.TestB2BQuotes.set_price
+	set_settings = test_b2b_quotes.TestB2BQuotes.set_settings
+	make_approved_buyer = test_b2b_quotes.TestB2BQuotes.make_approved_buyer
+	make_address = test_b2b_quotes.TestB2BQuotes.make_address
 	quoted = test_quote_payment_methods.TestQuotePaidWithoutAGateway.quoted
 	write_addresses = test_quote_payment_methods.TestQuotePaidWithoutAGateway.write_addresses
 	accept = test_quote_payment_methods.TestQuotePaidWithoutAGateway.accept
@@ -60,7 +59,7 @@ class QuoteReminderCase(IntegrationTestCase):
 		test_b2b_quotes.ensure_fiscal_year()
 
 	def setUp(self):
-		Quotes.setUp(self)
+		test_b2b_quotes.TestB2BQuotes.setUp(self)
 		self.addCleanup(setattr, frappe.flags, "mute_emails", frappe.flags.mute_emails)
 		frappe.flags.mute_emails = True
 		add_commera_roles()

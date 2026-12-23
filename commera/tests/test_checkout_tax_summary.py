@@ -117,6 +117,13 @@ class TestBillingIdentity(IntegrationTestCase):
 class TestPaidOrderConfirmation(test_market_orders.TestPaidMarketOrders):
 	"""A paid order is confirmed at placement, once, and its handlers wait for the commit."""
 
+	# //// Neoffice — Frappe 16 skips the class setup, rollback included, when TestPaidMarketOrders ran first: its Gulf
+	# market and its carts stayed for the classes after (as TestMarketTaxCheckout says).
+	@classmethod
+	def setUpClass(cls):
+		super().setUpClass()
+		cls.addClassCleanup(frappe.db.rollback)
+
 	def setUp(self):
 		super().setUp()
 		# A test rolls back to a savepoint, which keeps callbacks an earlier test queued.
