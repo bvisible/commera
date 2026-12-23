@@ -1,10 +1,10 @@
 # //// Neoffice — added file (no upstream equivalent)
-# //// Neoffice — not named test_webshop_migration.py: upstream has a test of that name for its own
-# webshop_migration.py (switching the webshop off, importing its data); this one tests our M1-M5
-# (commera/webshop_catalog/migration.py). Both run, each in its own file.
+
+# Not named test_webshop_migration.py: upstream has a test of that name for its own webshop_migration.py
+# (switching the webshop off, importing its data); this file tests our M1-M5 (webshop_catalog/migration.py).
 
 # M1 to M5 of the webshop migration: settings, draft products, categories, page data, publication.
-# Idempotent and reversible; the Items, prices and stock never move.
+# Idempotent and reversible; the Items and stock never move, nor a price but a gift card's.
 
 from unittest.mock import patch
 
@@ -18,6 +18,7 @@ from frappe.website.utils import cleanup_page_name
 from commera import guest_gates, merchant_feed_rules, old_addresses, webshop_migration
 from commera.commera_ecommerce.doctype.commera_menu.commera_menu import delete_subtree  # //// Neoffice
 from commera.patches import copy_the_google_feed_of_the_webshop
+from commera.tests import test_payment_hooks as hooks  # //// Neoffice
 from commera.tests import webshop_stand_ins
 from commera.tests.test_loyalty_points import ensure_program  # //// Neoffice
 from commera.tests.test_webshop_preflight import PreflightTestCase
@@ -72,6 +73,10 @@ class MigrationCase(PreflightTestCase):
 		no_payments = patch.object(payment_methods, "get_old_rows", return_value=[])
 		no_payments.start()
 		self.addCleanup(no_payments.stop)
+		# A site that was really moved holds the journal of that run, and a rollback undoes the whole journal: a test
+		# starts from a site never moved, so its rollback undoes what the test made and nothing of the real run.
+		if migration.has_journal_field():
+			frappe.db.set_single_value("Commera Settings", migration.JOURNAL_FIELD, None)
 		frappe.local.lang = "en"
 		self.template, self.variants = self.make_template()
 		self.plain = self.make_priced_plain_item()
@@ -79,6 +84,38 @@ class MigrationCase(PreflightTestCase):
 	def publish(self, *item_codes, **fields):
 		for item_code in item_codes:
 			self.make_website_item(item_code, published=1, **fields)
+
+	def hide_the_other_gift_cards(self):
+		"""A shop really run has a gift card of its own, which the settings step sets up with a price: a test that
+		counts prices or reads the card sees only its own."""
+		frappe.db.set_value("Website Item", {"is_gift_card": 1, "published": 1}, "published", 0)
+
+	def set_gift_card_amounts(self, *amounts):
+		"""The amounts the old shop offered: rows of its settings where the doctype is a child table (the real
+		webshop), one document each where a bench carries a stand-in."""
+		if frappe.get_meta("Gift Card Amount").istable:
+			webshop = frappe.get_doc("Webshop Settings")
+			webshop.set("gift_card_amounts", [{"amount": amount} for amount in amounts])
+			webshop.save()
+			return
+		frappe.db.delete("Gift Card Amount")
+		for amount in amounts:
+			frappe.get_doc({"doctype": "Gift Card Amount", "amount": amount}).insert(ignore_permissions=True)
+
+	def give_the_old_shop_a_gift_card(self, priced=True) -> str:
+		"""The only gift card the old shop offers, for 50 and 100, and Commera without one."""
+		card = self.make_priced_plain_item()
+		if not priced:
+			frappe.db.delete("Item Price", {"item_code": card})
+		self.hide_the_other_gift_cards()
+		self.publish(card, is_gift_card=1)
+		self.set_gift_card_amounts(100, 50)
+		webshop = frappe.get_doc("Webshop Settings")
+		webshop.update({"enable_custom_amount": 1, "number_of_valid_months": 12})
+		webshop.save()
+		for fieldname in ("gift_card_item", "amounts", "allow_custom_amount", "valid_months"):
+			frappe.db.set_single_value("Commera Gift Card Settings", fieldname, None)
+		return card
 
 	def run_migration(self, *steps):
 		return migration.run(steps or None)
@@ -107,8 +144,21 @@ class TestASiteWithoutTheWebshop(MigrationCase):
 class TestSettings(MigrationCase):
 	def setUp(self):
 		super().setUp()
-		for fieldname in ("sale_price_list", "default_price_list", "ecommerce_warehouse"):
+		# What the step copies is emptied on both sides: a site really moved holds it already on Commera's side, and
+		# a setting already made is never changed.
+		for fieldname in (
+			"sale_price_list",
+			"default_price_list",
+			"ecommerce_warehouse",
+			"custom_delivery_delay",
+			"custom_return_days",
+			"custom_promise_note",
+			"search_supplier_references",
+		):
 			frappe.db.set_single_value("Commera Settings", fieldname, None)
+		frappe.db.delete(
+			"Commera Trust Item", {"parent": "Commera Settings", "parenttype": "Commera Settings"}
+		)
 		self.leaf = frappe.db.get_value("Warehouse", {"is_group": 0}, "name")
 		webshop = frappe.get_doc("Webshop Settings")
 		webshop.price_list = self.sale_price_list
@@ -124,6 +174,7 @@ class TestSettings(MigrationCase):
 			"enable_stock_filter",
 			"stock_filter_default_checked",
 			"products_per_page",
+			"search_supplier_references",
 		):
 			webshop.set(fieldname, None)
 		webshop.set("trust_items", [])
@@ -212,16 +263,35 @@ class TestSettings(MigrationCase):
 			self.assertFalse(migration.keeps_the_old_doors({"maintenance_webshop": "1"}))
 			self.assertTrue(migration.keeps_the_old_doors({"maintenance_webshop": "0"}))
 
+	def test_the_price_a_gift_card_needed_goes_with_the_rollback(self):
+		card = self.give_the_old_shop_a_gift_card(priced=False)
+		self.set_price(
+			card, 7
+		)  # a price in another list is the shop's own: the card still has none to sell by
+
+		report = self.run_migration("settings")
+
+		# The shop sells only what has a price: the card gets one at its smallest amount, said in the report.
+		self.assertEqual(self.count("Item Price", item_code=card, price_list=self.sale_price_list), 1)
+		self.assertEqual(report["settings"]["set"]["gift_card_price"], 50)
+
+		rolled_back = migration.rollback(["settings"])
+
+		self.assertEqual(rolled_back["settings"]["removed_prices"], 1)
+		self.assertEqual(frappe.get_all("Item Price", {"item_code": card}, pluck="price_list_rate"), [7])
+
+	def test_a_price_the_card_already_had_is_never_taken_back(self):
+		card = self.give_the_old_shop_a_gift_card()
+
+		report = self.run_migration("settings")
+		migration.rollback(["settings"])
+
+		self.assertNotIn("gift_card_price", report["settings"]["set"])
+		filters = {"item_code": card, "price_list": self.sale_price_list}
+		self.assertEqual(frappe.db.get_value("Item Price", filters, "price_list_rate"), 25)
+
 	def test_the_gift_card_of_the_old_shop_is_set_up_and_undone(self):
-		card = self.make_priced_plain_item()
-		self.publish(card, is_gift_card=1)
-		for amount in (100, 50):
-			frappe.get_doc({"doctype": "Gift Card Amount", "amount": amount}).insert(ignore_permissions=True)
-		webshop = frappe.get_doc("Webshop Settings")
-		webshop.update({"enable_custom_amount": 1, "number_of_valid_months": 12})
-		webshop.save()
-		for fieldname in ("gift_card_item", "amounts", "allow_custom_amount", "valid_months"):
-			frappe.db.set_single_value("Commera Gift Card Settings", fieldname, None)
+		card = self.give_the_old_shop_a_gift_card()
 
 		self.run_migration("settings")
 
@@ -232,7 +302,7 @@ class TestSettings(MigrationCase):
 		self.assertEqual(self.get_card_settings(), [None, None, 0, 0])
 
 	def test_the_loyalty_points_of_the_old_shop_are_offered_and_undone(self):
-		program = ensure_program()
+		program = self.make_a_program()
 		frappe.db.set_single_value("Commera Loyalty Settings", "enabled", 0)
 		frappe.db.set_single_value("Commera Loyalty Settings", "loyalty_program", None)
 		frappe.db.set_single_value("Commera Loyalty Settings", "show_to_guests", 0)
@@ -251,7 +321,7 @@ class TestSettings(MigrationCase):
 		self.assertEqual(self.get_loyalty_settings(), [0, None, 0])
 
 	def test_points_the_old_shop_did_not_offer_stay_off(self):
-		program = ensure_program()
+		program = self.make_a_program()
 		frappe.db.set_single_value("Commera Loyalty Settings", "enabled", 0)
 		webshop = frappe.get_doc("Webshop Settings")
 		webshop.update({"enable_loyalty_points": 0, "loyalty_program": program})
@@ -260,6 +330,17 @@ class TestSettings(MigrationCase):
 		self.run_migration("settings")
 
 		self.assertEqual(self.get_loyalty_settings()[0], 0)
+
+	def make_a_program(self) -> str:
+		"""The loyalty program the old shop offered. The CI's setup makes the company the test helper builds it for;
+		a site really run has its own companies, and the program is made for one of them."""
+		candidates = (hooks.COMPANY, frappe.defaults.get_global_default("company"))
+		company = next((name for name in candidates if name and frappe.db.exists("Company", name)), None)
+		company = company or frappe.db.get_value(
+			"Account", {"root_type": "Expense", "is_group": 1}, "company"
+		)
+		with patch.object(hooks, "COMPANY", company):
+			return ensure_program()
 
 	def get_loyalty_settings(self) -> list:
 		settings = frappe.get_doc("Commera Loyalty Settings")
@@ -994,6 +1075,8 @@ class TestCategories(MigrationCase):
 		self.assertEqual(self.count("Commera Menu"), entries)
 
 	def test_rolling_back_removes_the_menu_and_the_collections_it_made(self):
+		for left in self.get_menu():  # one an earlier run left would be reused, not made
+			delete_subtree(left.name)
 		menus, collections = self.count("Commera Menu"), self.count("Commera Collection")
 		self.run_migration("categories")
 
@@ -1037,6 +1120,7 @@ class TestPublication(MigrationCase):
 
 class TestEverythingTogether(MigrationCase):
 	def test_the_whole_run_then_the_whole_rollback_leave_the_site_as_it_was(self):
+		self.hide_the_other_gift_cards()
 		self.publish(self.template, *self.variants)
 		self.publish(self.plain, web_item_name="Oak Table")
 		counts = {
@@ -1059,6 +1143,16 @@ class TestEverythingTogether(MigrationCase):
 		migration.rollback()
 
 		self.assertEqual({doctype: self.count(doctype) for doctype in counts}, counts)
+
+	def test_a_gift_card_the_run_priced_has_no_price_after_the_whole_rollback(self):
+		card = self.give_the_old_shop_a_gift_card(priced=False)
+		prices = self.count("Item Price")
+
+		migration.run()
+		priced = self.count("Item Price", item_code=card)
+		migration.rollback()
+
+		self.assertEqual((priced, self.count("Item Price")), (1, prices))
 
 	def test_a_rollback_after_a_full_run_undoes_what_the_importer_hook_wrote(self):
 		self.publish(
@@ -1087,9 +1181,8 @@ class TestEverythingTogether(MigrationCase):
 class TestRedirects(MigrationCase):
 	def setUp(self):
 		super().setUp()
-		# //// Neoffice — upstream's importer gives a page the address its Website Item had, when it fits (140
-		# //// characters): the old address then answers itself and nothing redirects. A limit under this one's
-		# //// length makes it a page that moves, which is the case a redirect is for.
+		# //// Neoffice — upstream's importer keeps the address a Website Item had when it fits (140 characters),
+		# //// and then nothing redirects: a limit under this one's length makes a page that moves.
 		patcher = patch.object(webshop_migration, "MAX_ROUTE_LENGTH", 20)
 		patcher.start()
 		self.addCleanup(patcher.stop)

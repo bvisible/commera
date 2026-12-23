@@ -298,6 +298,8 @@ def run_settings(journal, included, left_out) -> dict:
 		done["custom_trust_items"] = count
 	if card := copy_gift_card_settings(journal, webshop):
 		done["gift_card_item"] = card["gift_card_item"]
+		if "gift_card_price" in card:
+			done["gift_card_price"] = card["gift_card_price"]
 	if points := copy_loyalty_settings(journal, webshop):
 		done.update(points)
 	if shown := stock_display.copy_stock_display(journal, webshop):
@@ -532,8 +534,21 @@ def copy_gift_card_settings(journal: dict, webshop: dict) -> dict:
 		"notification": webshop.get("gift_card_notification"),
 	}
 	journal["gift_card_settings"] = {fieldname: settings.get(fieldname) for fieldname in wanted}
+	known = set(frappe.get_all("Item Price", filters={"item_code": item}, pluck="name"))
 	settings.update(wanted)
-	settings.save(ignore_permissions=True)
+	try:
+		settings.save(ignore_permissions=True)
+	finally:
+		# Saving the card item prices it when the shop has none: noted even if the save fails after, to be taken back.
+		made = [
+			name
+			for name in frappe.get_all("Item Price", filters={"item_code": item}, pluck="name")
+			if name not in known
+		]
+		if made:
+			journal.setdefault("settings_rows", {}).setdefault("gift_card_price", []).extend(made)
+	if made:
+		wanted = {**wanted, "gift_card_price": frappe.db.get_value("Item Price", made[0], "price_list_rate")}
 	return wanted
 
 
@@ -1937,7 +1952,7 @@ RUNNERS = {
 
 
 def rollback(steps=None) -> dict:
-	"""Undo the steps (all, last first) from the journal; Items, prices and stock were never touched."""
+	"""Undo the steps (all, last first); Items and stock were never touched, the one price a run gives goes too."""
 	journal = get_journal()
 	report = {}
 	for step in reversed(STEPS):
@@ -1962,6 +1977,7 @@ def undo_settings(journal: dict) -> dict:
 	rows = journal.pop("settings_rows", {})
 	frappe.db.delete(TRUST, {"name": ["in", rows.get("trust", [])]})
 	frappe.db.delete(TRACKING_SCRIPT, {"name": ["in", rows.get("tracking", [])]})  # //// Neoffice
+	prices = remove_documents({"Item Price": rows.get("gift_card_price", [])}, ("Item Price",))
 	if analytics := journal.pop(
 		"analytics_settings", None
 	):  # //// Neoffice — the measurement id copied from the site
@@ -1982,7 +1998,7 @@ def undo_settings(journal: dict) -> dict:
 		frappe.clear_document_cache(POINTS_SETTINGS, POINTS_SETTINGS)
 	frappe.clear_document_cache("Commera Settings", "Commera Settings")
 	terms.forget_the_pages()  # //// Neoffice — see run_settings
-	return {"restored": sorted(journal.get("settings", {}))}
+	return {"restored": sorted(journal.get("settings", {})), "removed_prices": prices}
 
 
 def undo_products(journal: dict) -> dict:
