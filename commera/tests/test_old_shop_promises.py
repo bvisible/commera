@@ -11,6 +11,7 @@ from commera import cart_charges, guest_gates
 from commera.api import signup
 from commera.api.admin.customers import get_customer
 from commera.api.admin.orders import get_order
+from commera.checkout import addresses
 from commera.commera_b2b import terms
 from commera.commera_loyalty import ledger, orders, sales
 from commera.roles import COMMERA_ADMIN
@@ -319,6 +320,18 @@ class TestAGiftCardNeedsNoDelivery(PromiseCase):
 		options = cart_charges.get_cart_shipping_options(self.cart)
 		self.assertEqual((options["options"], options.get("nothing_to_ship")), ([], True))
 		self.assertFalse(cart_charges.is_delivery_unavailable(self.cart))
+
+	def test_it_is_placed_without_choosing_an_option(self):
+		rules = {"has_rule_options": True, "get_store_shipping_rule": None, "is_delivery_unavailable": False}
+		for name, result in rules.items():
+			patcher = patch.object(addresses, name, return_value=result)
+			patcher.start()
+			self.addCleanup(patcher.stop)
+		addresses.validate_delivery_available(self.cart)
+
+		self.cart.append("items", {"item_code": make_item(), "qty": 1, "rate": 10})
+		with self.assertRaises(frappe.ValidationError):
+			addresses.validate_delivery_available(self.cart)
 
 	def test_no_shipping_is_charged(self):
 		cart_charges.set_charges(self.cart, recalculate=False)

@@ -9,6 +9,7 @@ from commera.cart_charges import (
 	clear_pickup_charges,
 	get_cod_charge,
 	get_priced_checkout_summary,
+	has_nothing_to_ship,  # //// Neoffice
 	is_delivery_unavailable,
 	reprice_selected_option,
 	set_charges,
@@ -504,6 +505,9 @@ def validate_delivery_available(quotation):
 			),
 			title=_("Delivery Not Available"),
 		)
+	# //// Neoffice — gift cards alone travel by email: no option is shown for them, so none is asked.
+	if has_nothing_to_ship(quotation):
+		return
 	# //// Neoffice — an ERP-rule option is charged only once chosen: without a choice the order would ship free.
 	if not get_store_shipping_rule() and has_rule_options() and quotation.shipping_address_name:
 		frappe.throw(
