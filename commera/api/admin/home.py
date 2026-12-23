@@ -99,8 +99,8 @@ def get_store_preview(theme: str | None) -> dict:
 	else:
 		# //// Neoffice — upstream shows the picture the theme ships, the shop of another brand. The screen takes a
 		# //// picture of this shop's page when its theme can be photographed, and shows its name until then.
-		capture = theme if theme_context["theme_type"] == "Sections" else None
-		return {"image": None, "image_dark": None, "capture": capture}
+		nothing = {"image": None, "image_dark": None}
+		return {**nothing, "capture": theme} if theme_context["theme_type"] == "Sections" else nothing
 	return {"image": image, "image_dark": image_dark or image}
 
 

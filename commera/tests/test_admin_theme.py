@@ -104,7 +104,11 @@ class TestAdminTheme(IntegrationTestCase):
 			"image_dark": "/assets/commera/themes/commera_standard/preview-dark.webp",
 		}
 
-		self.assertEqual(get_store_preview(STARTER_THEME), shipped)
+		# //// Neoffice — upstream: Home shows `shipped` too, the page of an invented brand. Ours asks for a picture of
+		# //// this shop (test_admin_home.py): only the list of the themes shows what a theme ships.
+		self.assertEqual(
+			get_store_preview(STARTER_THEME), {"image": None, "image_dark": None, "capture": STARTER_THEME}
+		)
 		listed = self.find_theme(build_editor_data()["themes"], STARTER_THEME)
 		self.assertEqual((listed.thumbnail, listed.thumbnail_dark), (shipped["image"], shipped["image_dark"]))
 
