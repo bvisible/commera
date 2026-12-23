@@ -5,6 +5,7 @@ Run it with `bench --site <site> execute commera.webshop_catalog.preflight.print
 import frappe
 from frappe.utils import cstr, flt, now
 
+from commera import doctype_owner
 from commera.base_prices import get_public_rates
 from commera.erpnext_import import get_kind, get_option_attribute, get_rows
 from commera.product_options import MAX_PRODUCT_OPTIONS
@@ -53,7 +54,8 @@ DEFAULT_VALUES = {"image_focus": "center"}
 
 
 def is_webshop_installed() -> bool:
-	return bool(frappe.db.exists("DocType", WEBSHOP_ITEM)) and frappe.db.table_exists(WEBSHOP_ITEM)
+	"""Whether the shop's Website Items can be read and written here: the type loads and its table is there."""
+	return doctype_owner.is_doctype_loadable(WEBSHOP_ITEM) and frappe.db.table_exists(WEBSHOP_ITEM)
 
 
 def get_empty_report() -> dict:

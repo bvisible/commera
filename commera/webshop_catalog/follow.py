@@ -5,7 +5,6 @@ The migration tool's steps do the work and note it in the same journal, so a rol
 import frappe
 from frappe import _
 
-from commera import listed_addresses  # //// Neoffice
 from commera.commera_ecommerce.doctype.bulk_publish_variants.bulk_publish_variants import publish_variants
 from commera.webshop_catalog import migration, preflight, shop_listing, website_items
 
@@ -51,8 +50,9 @@ def follow_website_item(product: str) -> dict:
 
 def sync_product(product: str) -> dict:
 	"""Make the product's pages as its Website Items say: sold when published and sellable, else withdrawn."""
-	# //// Neoffice — a removed webshop leaves its tables: they write nothing any more.
-	if not (listed_addresses.is_webshop_installed() and preflight.is_webshop_installed()):
+	# //// Neoffice — a removed webshop leaves its tables: they write nothing any more. The test is the type's, not the
+	# app's name: once Commera owns the Website Item, the follow goes on without the webshop (R14, step 1).
+	if not preflight.is_webshop_installed():
 		return {}
 	included, _left_out = migration.get_included_products([product])
 	if not included:

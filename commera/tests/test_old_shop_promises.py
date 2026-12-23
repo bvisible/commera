@@ -400,7 +400,8 @@ class TestGiftCardsOutliveTheOldShop(PromiseCase):
 
 class TestTheRemovedShopWritesNothing(PromiseCase):
 	def test_its_pages_no_longer_write_over_commera_s(self):
-		with old_shop_removed():
+		# //// Neoffice — the follow asks whether the Website Item loads, not whether the app is installed (R14, step 1).
+		with old_shop_removed(), patch("commera.doctype_owner.is_doctype_loadable", return_value=False):
 			self.assertEqual(follow.sync_product("ZZ-PROMISE-NONE"), {})
 
 

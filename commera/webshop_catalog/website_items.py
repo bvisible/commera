@@ -6,7 +6,7 @@ import frappe
 from frappe import _
 from frappe.utils import cint, create_batch, cstr, now
 
-from commera import old_addresses
+from commera import doctype_owner, old_addresses
 from commera.catalog.media import can_be_reduced
 from commera.utils import IN_CLAUSE_CHUNK_SIZE
 
@@ -42,8 +42,8 @@ WEBSITE_ITEM_SOURCES = (
 
 
 def has_website_items() -> bool:
-	"""Whether the webshop app, which owns the Website Item, is on this site."""
-	return bool(frappe.db.exists("DocType", "Website Item"))
+	"""Whether a Website Item can be loaded here: the type is there and an app owns it (the webshop, then Commera)."""
+	return doctype_owner.is_doctype_loadable("Website Item")
 
 
 def ensure_website_items(product: str) -> list:

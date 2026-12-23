@@ -207,7 +207,8 @@ class TestThePublicationFollowsTheWebsiteItem(FollowCase):
 		old_addresses.remember("zz-old/plain", target)
 
 		website_item = frappe.db.get_value("Website Item", {"item_code": self.plain})
-		with patch("commera.listed_addresses.is_webshop_installed", return_value=False):
+		# //// Neoffice — the follow asks whether the Website Item can be loaded, not for the webshop's name (R14, step 1).
+		with patch("commera.doctype_owner.is_doctype_loadable", return_value=False):
 			frappe.delete_doc("Website Item", website_item, force=True)
 			self.sync(self.plain)
 
