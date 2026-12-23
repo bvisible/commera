@@ -3,7 +3,7 @@
      taking it offline. One question, one answer. -->
 <script setup>
 import { computed, ref, watch } from 'vue'
-import { Combobox, TabButtons, TextInput } from 'frappe-ui'
+import { Combobox, TabButtons } from 'frappe-ui'
 import CategoryPicker from '../CategoryPicker.vue'
 import NeoQuestion from './NeoQuestion.vue'
 import { errorMessage } from '../../data/errors'
@@ -42,13 +42,15 @@ const WINDOWS = {
     action: __('Save'),
   },
 }
+// What the pickers hold for "none": an empty value is "not chosen yet".
 const NO_BRAND = '\u0000'
+const NO_GOOGLE_CATEGORY = '\u0000'
 
 const words = computed(() => WINDOWS[props.kind])
 const category = ref('')
 const brand = ref('')
 const googleCategory = ref('')
-const sending = ref('no')
+const sending = ref('') // nothing chosen for the merchant: Enter at once must not take the products out of Google
 const refusal = ref('')
 const isSending = ref(false)
 
@@ -58,20 +60,33 @@ const brandOptions = computed(() => {
   if (brand.value && brand.value !== NO_BRAND) names.add(brand.value)
   return [{ label: __('No brand'), value: NO_BRAND }, ...[...names].map((name) => ({ label: name, value: name }))]
 })
-const googleCategories = useLinkSearch('bulk_products.get_google_category_choices')
+// Google's own list, more than five thousand, searched by its words on the server.
+const googleCategoryLabel = ref('')
+const googleCategories = useLinkSearch('bulk_products.get_google_category_choices', () => ({}), () => googleCategoryLabel.value)
+const googleCategoryOptions = computed(() => {
+  const found = new Map((googleCategories.results.data ?? []).map((option) => [option.value, option]))
+  const chosen = googleCategory.value
+  if (chosen && chosen !== NO_GOOGLE_CATEGORY && !found.has(chosen)) found.set(chosen, { value: chosen, label: googleCategoryLabel.value })
+  return [{ label: __('No Google category'), value: NO_GOOGLE_CATEGORY }, ...found.values()]
+})
+function chooseGoogleCategory(value) {
+  googleCategoryLabel.value = googleCategoryOptions.value.find((option) => option.value === value)?.label ?? ''
+  googleCategory.value = value ?? ''
+}
 
 watch(open, (isOpen) => {
   if (!isOpen) return
-  category.value = brand.value = googleCategory.value = refusal.value = ''
-  sending.value = 'no'
+  category.value = brand.value = googleCategory.value = googleCategoryLabel.value = refusal.value = ''
+  sending.value = ''
 })
 
-const isReady = computed(() => (props.kind === 'category' ? Boolean(category.value) : props.kind !== 'brand' || Boolean(brand.value)))
+const CHOSEN = { category, brand, google_category: googleCategory, google_shopping: sending }
+const isReady = computed(() => !CHOSEN[props.kind] || Boolean(CHOSEN[props.kind].value))
 
 function valuesOf() {
   if (props.kind === 'category') return { category: category.value }
   if (props.kind === 'brand') return { brand: brand.value === NO_BRAND ? '' : brand.value }
-  if (props.kind === 'google_category') return { google_category: googleCategory.value }
+  if (props.kind === 'google_category') return { google_category: googleCategory.value === NO_GOOGLE_CATEGORY ? '' : googleCategory.value }
   if (props.kind === 'google_shopping') return { sent: sending.value === 'yes' ? 1 : 0 }
   return {}
 }
@@ -111,19 +126,19 @@ async function submit() {
         :label="__('Brand')"
         :placeholder="__('Search a brand')"
       />
-      <template v-else-if="props.kind === 'google_category'">
-        <TextInput
-          v-model="googleCategory"
-          list="neo-google-categories"
-          maxlength="140"
-          autocomplete="off"
-          :label="__('Google category')"
-          :placeholder="__('Home & Garden > Linens & Bedding, or 4171')"
-        />
-        <datalist id="neo-google-categories">
-          <option v-for="name in googleCategories.results.data ?? []" :key="name" :value="name" />
-        </datalist>
-      </template>
+      <Combobox
+        v-else-if="props.kind === 'google_category'"
+        v-model:open="googleCategories.open.value"
+        v-model:query="googleCategories.query.value"
+        class="w-full"
+        :model-value="googleCategory"
+        :options="googleCategoryOptions"
+        :filterable="false"
+        :loading="googleCategories.results.loading"
+        :label="__('Google category')"
+        :placeholder="__('Search a category of Google')"
+        @update:model-value="chooseGoogleCategory"
+      />
       <TabButtons
         v-else
         v-model="sending"

@@ -16,6 +16,7 @@ FIXED_MODULES = {
 
 # A method whose name starts so reads and writes nothing (checked by problems(), and by the test that plays them).
 READ_PREFIXES = (
+	"count_",
 	"get_",
 	"list_",
 	"search_",
@@ -82,6 +83,9 @@ CLASSES = {
 	"b2b.send_quote": "B",
 	"builder_theme.make_theme_live": "B",
 	"builder_theme.publish_theme": "B",
+	"bulk_products.print_labels": "B",
+	"bulk_products.resume": "B",
+	"bulk_products.start": "B",
 	"catalog.add_attribute_value": "B",
 	"catalog.add_product_images": "B",
 	"catalog.add_products_to_collection": "B",

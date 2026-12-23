@@ -1,7 +1,7 @@
 <!-- //// Neoffice — added file (no upstream equivalent).
      The labels of the ticked products, one design of the ERP's label designer, as a PDF. -->
 <script setup>
-import { computed, ref, watch } from 'vue'
+import { computed, onScopeDispose, ref, watch } from 'vue'
 import { Select, TextInput, toast } from 'frappe-ui'
 import NeoQuestion from './NeoQuestion.vue'
 import { callBulk } from '../../data/bulkProducts'
@@ -12,10 +12,17 @@ import { __ } from '../../data/translation'
 const props = defineProps({ items: { type: Array, required: true } })
 const open = defineModel('open', { type: Boolean, required: true })
 
+function showPdf(content) {
+  if (pdf.value) URL.revokeObjectURL(pdf.value)
+  const bytes = content && Uint8Array.from(atob(content), (letter) => letter.charCodeAt(0))
+  pdf.value = bytes ? URL.createObjectURL(new Blob([bytes], { type: 'application/pdf' })) : ''
+}
+onScopeDispose(() => showPdf(''))
+
 const choices = ref(null)
 const design = ref('')
 const quantity = ref(1)
-const pdf = ref('')
+const pdf = ref('') // an address of this window only: the file is never on the site
 const refusal = ref('')
 const isWorking = ref(false)
 
@@ -25,7 +32,8 @@ watch(
     if (!isOpen) return
     choices.value = null
     quantity.value = 1
-    pdf.value = refusal.value = ''
+    showPdf('')
+    refusal.value = ''
     const { data, error } = await callBulk('get_labels', { item_codes: props.items })
     if (error) {
       refusal.value = errorMessage(error)
@@ -36,7 +44,7 @@ watch(
   },
   { immediate: true },
 )
-watch([design, quantity], () => (pdf.value = ''))
+watch([design, quantity], () => showPdf(''))
 
 const total = computed(() => (choices.value?.variants ?? 0) * (Number.parseInt(quantity.value, 10) || 0))
 const action = computed(() => (total.value === 1 ? __('Make 1 label') : __('Make {0} labels', [total.value])))
@@ -50,9 +58,9 @@ async function submit() {
   else if (!data.pdf) refusal.value = __('No label could be made.')
   else {
     // A browser may hold back a window opened after a wait: the link stays in the foot.
-    pdf.value = data.pdf
+    showPdf(data.pdf)
     if (data.left_out) toast.warning(data.left_out === 1 ? __('1 label could not be made') : __('{0} labels could not be made', [data.left_out]))
-    window.open(data.pdf, '_blank', 'noopener')
+    window.open(pdf.value, '_blank', 'noopener')
   }
 }
 </script>

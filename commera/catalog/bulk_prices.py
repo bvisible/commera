@@ -123,9 +123,17 @@ def preview(products: list, mode: str, value, titles: dict) -> dict:
 	}
 
 
+def read_figure(value) -> float:
+	"""The number asked, 0 for anything else: `flt` reads "2,5" as 25."""
+	try:
+		return float(value)
+	except (TypeError, ValueError):
+		return 0.0
+
+
 def get_change(mode: str, value):
 	"""What a size's rates become: a function of the rates it has, by price list."""
-	value = flt(value)
+	value = read_figure(value)
 	if mode == SET:
 		rate = to_cash(value) if 0 < value <= MAX_PRICE else 0
 		if rate <= 0:

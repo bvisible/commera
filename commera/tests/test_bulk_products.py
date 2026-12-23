@@ -2,11 +2,13 @@
 """The products a merchant ticks: what each still lacks, one action on all of them, and the report that says what was
 done and what stays aside. Played by the shop's admin, who is no System Manager."""
 
+import base64
+import os
 from unittest.mock import patch
 
 import frappe
 
-from commera import shop_catalogue
+from commera import google_taxonomy, shop_catalogue
 from commera.api.admin import bulk_products, catalog
 from commera.catalog import bulk_prices
 from commera.catalog import bulk_products as jobs
@@ -17,6 +19,8 @@ from commera.tests.test_completeness import ProductsCase
 
 WHOLE = "ZZ Bulk Whole"
 CHOSEN = "ZZ Bulk Chosen"
+GOOGLE_LIST = {"436": "Furniture", "443": "Furniture > Chairs", "536": "Home & Garden"}
+GOOGLE_SHOWN = {"436": "Furniture", "443": "Furniture \u203a Chairs"}
 
 
 class BulkCase(ProductsCase):
@@ -142,13 +146,35 @@ class TestFiling(BulkCase):
 			frappe.DoesNotExistError, bulk_products.start, "brand", [self.ready], {"brand": "ZZ none"}
 		)
 
+	def google_choices(self, text) -> dict:
+		with patch.object(google_taxonomy, "get_categories", return_value=GOOGLE_LIST):
+			return {row["value"]: row["label"] for row in bulk_products.get_google_category_choices(text)}
+
+	def test_the_categories_of_google_are_offered_after_those_the_shop_uses(self):
+		self.do("google_category", [self.ready], google_category="Furniture > ZZ Own")
+
+		self.assertEqual(
+			list(self.google_choices("furniture").items())[-3:],
+			[("Furniture > ZZ Own", "Furniture \u203a ZZ Own"), *list(GOOGLE_SHOWN.items())],
+		)
+		self.assertEqual(self.google_choices("furniture chairs"), {"443": GOOGLE_SHOWN["443"]})
+
+	def test_a_number_google_does_not_know_is_refused_only_once_its_list_is_read(self):
+		values = {"google_category": "999999"}
+		with patch.object(google_taxonomy, "get_categories", return_value=GOOGLE_LIST):
+			self.assertRaises(
+				frappe.ValidationError, bulk_products.start, "google_category", [self.ready], values
+			)
+		with patch.object(google_taxonomy, "get_categories", return_value={}):
+			self.assertEqual(self.do("google_category", [self.ready], **values)["changed"], 1)
+
 	def test_google(self):
 		self.do("google_category", [self.ready], google_category=" Home &  Garden > Kitchen ")
 		self.do("google_shopping", [self.ready], sent=0)
 
 		written = frappe.db.get_value("Item", self.ready, [ITEM_CATEGORY, ITEM_EXCLUDED])
 		self.assertEqual(written, ("Home & Garden > Kitchen", 1))
-		self.assertIn("Home & Garden > Kitchen", bulk_products.get_google_category_choices("garden"))
+		self.assertIn("Home & Garden > Kitchen", self.google_choices("garden"))
 		self.do("google_shopping", [self.ready], sent=1)
 		self.assertFalse(frappe.db.get_value("Item", self.ready, ITEM_EXCLUDED))
 
@@ -319,6 +345,8 @@ class TestPrices(BulkCase):
 			("set", 0),
 			("set", -4),
 			("set", "nan"),
+			("set", "12,5"),
+			("raise", "2,5"),
 			("raise", 0),
 			("lower", 100),
 			("raise", 501),
@@ -374,6 +402,7 @@ class TestWhoMay(BulkCase):
 class TestLabels(BulkCase):
 	def test_one_label_is_printed_for_each_variant_and_piece(self):
 		asked = []
+		path = frappe.get_site_path("public", "files", "zz-bulk-labels.pdf")
 
 		class Engine:
 			@staticmethod
@@ -383,7 +412,9 @@ class TestLabels(BulkCase):
 			@staticmethod
 			def generate_labels_for_products(details, codes):
 				asked.append((details["label_print"], details["label_quantity"], sorted(codes)))
-				return {"pdf": "/files/zz.pdf", "errors": []}
+				with open(path, "wb") as made:
+					made.write(b"%PDF")
+				return {"pdf": "/files/zz-bulk-labels.pdf", "errors": []}
 
 		with patch.object(bulk_products, "get_label_engine", lambda: Engine):
 			self.assertEqual(
@@ -394,5 +425,6 @@ class TestLabels(BulkCase):
 				frappe.ValidationError, bulk_products.print_labels, [self.online], "ZZ Label", 0
 			)
 
-		self.assertEqual(answer, {"pdf": "/files/zz.pdf", "left_out": 0})
+		self.assertEqual(answer, {"pdf": base64.b64encode(b"%PDF").decode(), "left_out": 0})
+		self.assertFalse(os.path.exists(path), "the labels stayed among the public files")
 		self.assertEqual(asked, [("ZZ Label", 3, sorted(self.size_item_codes))])

@@ -1,12 +1,15 @@
 # //// Neoffice — added file (no upstream equivalent)
 """The actions on the ticked rows of the products list: what each would do, then the work in the background."""
 
+import base64
+import os
+
 import frappe
 from frappe import _
 from frappe.utils import cint, cstr
 
+from commera import google_taxonomy, shop_catalogue
 from commera import merchant_feed_rules as feed
-from commera import shop_catalogue
 from commera.api.admin.shop_listings import read_products
 from commera.api.admin.shops import check_write, read_json
 from commera.catalog import bulk_prices, bulk_products
@@ -102,14 +105,20 @@ def get_brand_choices(search_text: str | None = None) -> list:
 
 @frappe.whitelist()
 @frappe.read_only()
-def get_google_category_choices(search_text: str | None = None) -> list:
-	"""The Google categories the shop already uses, on its categories and its products."""
+def get_google_category_choices(search_text: str | None = None) -> list[dict]:
+	"""The Google categories the shop already uses, then Google's own list, whose path holds every word typed."""
 	check_write()
-	found = []
+	used = set()
 	for doctype, fieldname in (("Item Group", feed.CATEGORY), ("Item", feed.ITEM_CATEGORY)):
 		if feed.has_field(doctype, fieldname):
-			found += search_names(doctype, fieldname, search_text)
-	return sorted(set(found))[:SEARCH_LIMIT]
+			used.update(
+				frappe.get_all(doctype, filters={fieldname: ["is", "set"]}, pluck=fieldname, distinct=True)
+			)
+	words = cstr(search_text).lower().split()
+	own = [{"value": value, "label": google_taxonomy.get_label(value)} for value in used]
+	own = [row for row in own if all(word in f"{row['value']} {row['label']}".lower() for word in words)]
+	own = sorted(own, key=lambda row: row["label"])[:SEARCH_LIMIT]
+	return own + [row for row in google_taxonomy.search(search_text) if row["value"] not in used]
 
 
 def search_names(doctype: str, fieldname: str, search_text) -> list:
@@ -156,7 +165,18 @@ def print_labels(item_codes: list | str, design: str, quantity: int | str = 1) -
 	made = engine.generate_labels_for_products(
 		{"label_print": design, "type": "QR", "label_quantity": quantity}, codes
 	)
-	return {"pdf": made.get("pdf"), "left_out": len(made.get("errors") or [])}
+	return {"pdf": take_pdf(made.get("pdf")), "left_out": len(made.get("errors") or [])}
+
+
+def take_pdf(address: str | None) -> str | None:
+	"""The PDF itself, in base64, and its file gone: the engine leaves it among the public files, open to anyone."""
+	if not address:
+		return None
+	path = frappe.get_site_path("public", "files", os.path.basename(address))
+	with open(path, "rb") as made:
+		content = made.read()
+	os.remove(path)
+	return base64.b64encode(content).decode()
 
 
 def get_label_codes(item_codes) -> list:

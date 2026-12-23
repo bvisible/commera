@@ -91,6 +91,14 @@ class TestWhatAProductLacks(ProductsCase):
 		self.use_feed(on=False)
 		self.assertNotIn("barcode", self.points(self.unpriced))
 
+	def test_no_advice_for_a_gift_card_that_google_does_not_take(self):
+		self.use_feed(True)
+		self.assertIn("google_category", self.points(self.ready))
+
+		with patch.object(completeness, "get_card_items", return_value={self.ready}):
+			self.assertNotIn("google_category", self.points(self.ready))
+			self.assertNotIn("barcode", self.points(self.ready))
+
 	def test_a_price_on_request_is_not_a_missing_price(self):
 		with patch("commera.catalog.publish.get_on_request_item_codes", lambda codes: set(codes)):
 			self.assertNotIn("price", self.points(self.unpriced))

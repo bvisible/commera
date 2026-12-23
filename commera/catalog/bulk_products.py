@@ -8,8 +8,8 @@ from frappe.utils import cint, cstr, strip_html
 from frappe.utils.background_jobs import get_job_status
 from rq.job import JobStatus
 
+from commera import google_taxonomy, shop_catalogue
 from commera import merchant_feed_rules as feed
-from commera import shop_catalogue
 from commera.catalog import bulk_prices
 from commera.catalog.products import save_product_published, update_product_doc
 from commera.catalog.publish import get_product_titles
@@ -141,6 +141,9 @@ def read_values(action: str, values: dict) -> dict:
 		category = " ".join(strip_html(cstr(values.get("google_category"))).split())
 		if len(category) > MAX_GOOGLE_CATEGORY:
 			frappe.throw(_("This Google category is too long."))
+		# Its list is empty while Google cannot be reached: nothing is refused then.
+		if category.isdigit() and (known := google_taxonomy.get_categories()) and category not in known:
+			frappe.throw(_("Google has no category with the number {0}.").format(category))
 		return {"google_category": category}
 	if action == "google_shopping":
 		return {"sent": bool(cint(values.get("sent")))}
