@@ -1145,3 +1145,7 @@ New contact
 Not linked
 Customer number
 Keep it
+Already paid
+Invoice not found
+Overdue since
+The invoice {0} is paid.

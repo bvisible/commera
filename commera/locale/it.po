@@ -37795,7 +37795,7 @@ msgstr "Ordinamento {0} sconosciuto."
 
 #: dashboard/src/components/neo/BestSellers.vue:81
 msgid "vs. previous period"
-msgstr "rispetto al periodo precedente"
+msgstr "vs periodo precedente"
 
 #. Label of the items_section (Section Break) field in DocType 'Commera Return
 #. Request'
@@ -37890,11 +37890,11 @@ msgstr "Un messaggio da {0}"
 
 #: commera/themes/commera_standard/components/quote_page.html:188
 msgid "Accept and pay"
-msgstr "Accetti e paghi"
+msgstr "Accetta e paga"
 
 #: commera/themes/commera_standard/components/quote_page.html:188
 msgid "Accept the quote"
-msgstr "Accetti il preventivo"
+msgstr "Accetta il preventivo"
 
 #: commera/b2b/quotes.py:1611
 msgid "Accept the quote before paying for it."
@@ -37912,7 +37912,7 @@ msgstr "Aggiunga i prodotti per cui desidera un prezzo."
 
 #: commera/themes/commera_standard/components/macros/quote.html:27
 msgid "Add to my request"
-msgstr "Aggiunga alla mia richiesta"
+msgstr "Aggiungi alla mia richiesta"
 
 #: commera/themes/commera_standard/components/cart_drawer.html:21
 msgid "Added to your request"
@@ -37940,7 +37940,7 @@ msgstr "Rispondere alla richiesta"
 #: commera/themes/commera_standard/components/macros/quote.html:19
 msgctxt "About a product or a quote"
 msgid "Ask a question"
-msgstr "Ponga una domanda"
+msgstr "Fai una domanda"
 
 #: commera/themes/commera_standard/components/macros/quote.html:9
 #: commera/themes/commera_standard/components/macros/quote.html:33
@@ -37949,7 +37949,7 @@ msgstr "Ponga una domanda"
 #: commera/themes/commera_standard/pages/cart/quote.html:44
 #: commera/themes/commera_standard/pages/cart/quote.py:20
 msgid "Ask for a quote"
-msgstr "Richieda un preventivo"
+msgstr "Chiedi un preventivo"
 
 #: dashboard/src/components/settings/CheckoutSettings.vue:167
 #: dashboard/src/components/settings/CheckoutSettings.vue:172
@@ -38065,7 +38065,7 @@ msgstr "Completi prima l'indirizzo di consegna: un'etichetta richiede via, NPA e
 #: commera/themes/commera_standard/components/quote_page.html:204
 #, python-brace-format
 msgid "Create an account with {0}."
-msgstr "Crei un account con {0}."
+msgstr "Crea un account con {0}."
 
 #: dashboard/src/components/settings/SwissPostConfig.vue:44
 msgid "Customer number"
@@ -38097,7 +38097,7 @@ msgstr "Digital Commerce API (accesso concesso da giugno 2023)"
 
 #: commera/themes/commera_standard/components/quote_page.html:197
 msgid "Download the PDF"
-msgstr "Scarichi il PDF"
+msgstr "Scarica il PDF"
 
 #: commera/automation/quest_nodes.py:120
 msgid "Email the buyer a link to their quote, only while they can still pay it."
@@ -38132,7 +38132,7 @@ msgstr "Trovi i Suoi preventivi e i Suoi ordini"
 
 #: commera/templates/emails/commera_quote_requested.html:9
 msgid "Follow my request"
-msgstr "Segua la Sua richiesta"
+msgstr "Segui la mia richiesta"
 
 #: commera/themes/commera_standard/components/macros/quote.html:42
 msgid "For a quantity or a precise date."
@@ -38375,7 +38375,7 @@ msgstr "Lo apra tramite il link della Sua e-mail, oppure acceda."
 
 #: commera/b2b/quote_destination.py:36
 msgid "Open the quote"
-msgstr "Apra il preventivo"
+msgstr "Apri il preventivo"
 
 #: dashboard/src/components/order/ShippingLabelDrawer.vue:176
 msgid "Order the stamp"
@@ -38499,7 +38499,7 @@ msgstr "Tolga la sospensione da questo pacco prima di crearne l'etichetta."
 
 #: commera/themes/commera_standard/pages/cart/quote.html:134
 msgid "Remove the file"
-msgstr "Elimini il file"
+msgstr "Rimuovi il file"
 
 #: dashboard/src/components/order/PackageCard.vue:59
 msgid "Reprint the label"
@@ -38522,7 +38522,7 @@ msgstr "Salva e verifica"
 
 #: commera/templates/emails/commera_quote_ready.html:15
 msgid "See my quote"
-msgstr "Veda il Suo preventivo"
+msgstr "Vedi il mio preventivo"
 
 #: commera/automation/quest_flows.py:381 commera/automation/quest_nodes.py:119
 msgid "Send quote reminder"
@@ -39158,3 +39158,184 @@ msgstr "Su preventivo: possono chiedere un preventivo solo i clienti all'ingross
 #, python-brace-format
 msgid "On quotation: nobody can order here, nor ask for a quote, while quote requests are off in “{0}”."
 msgstr "Su preventivo: qui nessuno può ordinare né chiedere un preventivo finché le richieste di preventivo sono disattivate in «{0}»."
+
+#: commera/themes/commera_standard/pages/account/invoice_payment.html:60
+#: commera/themes/commera_standard/pages/account/invoices.html:28
+msgid "A credit note is being taken off"
+msgstr "Una nota di credito viene detratta"
+
+#: commera/invoice_payments.py:197
+msgid "A credit note is still to be taken off this invoice. Open it again later to pay the rest."
+msgstr "Su questa fattura va ancora detratta una nota di credito. Riapra la pagina più tardi per pagare il resto."
+
+#: commera/invoice_payments.py:300
+#, python-brace-format
+msgid "A payment by {0} is already open on this invoice. Choose it again to finish it, or try again later."
+msgstr "Un pagamento con {0} è già aperto su questa fattura. Lo scelga di nuovo per concluderlo, oppure riprovi più tardi."
+
+#: commera/invoice_payments.py:257
+msgid "A payment of this invoice has just been opened. Try again in a moment."
+msgstr "Un pagamento di questa fattura è appena stato aperto. Riprovi tra un momento."
+
+#: commera/themes/commera_standard/pages/account/invoice_payment.html:93
+msgid "Back to my invoices"
+msgstr "Torna alle mie fatture"
+
+#: commera/themes/commera_standard/pages/account/invoice_payment.html:20
+msgid "Download the invoice"
+msgstr "Scarica la fattura"
+
+#: commera/themes/commera_standard/pages/account/invoice_payment.html:71
+msgid "If you have just paid, this page changes by itself in a few seconds. If you left before paying, choose another way."
+msgstr "Se ha appena pagato, questa pagina cambia da sola in pochi secondi. Se ha lasciato prima di pagare, scelga un'altra modalità."
+
+#: commera/themes/commera_standard/pages/account/invoice_payment.html:27
+msgid "Invoice not found"
+msgstr "Fattura non trovata"
+
+#: commera/invoice_payments.py:456
+msgid "It is booked as an advance of the customer: use it on another invoice or refund it."
+msgstr "Viene registrato come anticipo del cliente: lo si usi su un'altra fattura oppure lo si rimborsi."
+
+#: commera/themes/commera_standard/pages/account/invoice_payment.html:19
+#: commera/themes/commera_standard/pages/account/invoice_payment.html:28
+msgid "My invoices"
+msgstr "Le mie fatture"
+
+#: commera/themes/commera_standard/pages/account/invoice_payment.html:78
+msgid "Nothing to pay"
+msgstr "Nulla da pagare"
+
+#: commera/themes/commera_standard/pages/account/invoice_payment.html:27
+msgid "Open it again from your invoices."
+msgstr "Lo riapra dalle Sue fatture."
+
+#: commera/themes/commera_standard/pages/account/invoice_payment.html:101
+msgid "Overdue since"
+msgstr "Scaduta dal"
+
+#: commera/themes/commera_standard/pages/account/invoice_payment.html:25
+#: commera/themes/commera_standard/pages/account/invoice_payment.html:66
+#: commera/themes/commera_standard/pages/account/invoice_payment.py:14
+msgid "Pay the invoice"
+msgstr "Paga la fattura"
+
+#: commera/themes/commera_standard/pages/account/invoice_payment.html:46
+msgid "Pay the rest"
+msgstr "Paga il resto"
+
+#: commera/invoice_payments.py:461
+#, python-brace-format
+msgid "Payment beyond an invoice: {0}"
+msgstr "Pagamento oltre la fattura: {0}"
+
+#: commera/themes/commera_standard/pages/account/invoice_payment.html:41
+msgid "Payment received, thank you"
+msgstr "Pagamento ricevuto, grazie"
+
+#: commera/invoice_payments.py:403
+#, python-brace-format
+msgid "Payment to book by hand: {0}"
+msgstr "Pagamento da registrare a mano: {0}"
+
+#: commera/themes/commera_standard/pages/account/invoice_payment.html:43
+#, python-brace-format
+msgid "The invoice {0} is paid."
+msgstr "La fattura {0} è pagata."
+
+#: commera/invoice_payments.py:396
+#, python-brace-format
+msgid "The payment of the invoice {0} could not be booked: {1}. Enter it by hand with the reference {2}, or refund it."
+msgstr "Il pagamento della fattura {0} non ha potuto essere registrato: {1}. Lo si inserisca a mano con il riferimento {2}, oppure lo si rimborsi."
+
+#: commera/themes/commera_standard/pages/account/invoice_payment.html:85
+msgid "The payment was not completed and nothing was charged. Try again or choose another method."
+msgstr "Il pagamento non è stato completato e non è stato addebitato nulla. Riprovi oppure scelga un altro metodo."
+
+#: commera/themes/commera_standard/pages/account/invoice_payment.html:44
+#, python-brace-format
+msgid "There is still {0} to pay on this invoice."
+msgstr "Su questa fattura restano da pagare {0}."
+
+#: commera/invoice_payments.py:192
+msgid "This invoice has nothing left to pay."
+msgstr "Questa fattura non ha più nulla da pagare."
+
+#: commera/themes/commera_standard/pages/account/invoice_payment.html:79
+msgid "This invoice is settled."
+msgstr "Questa fattura è saldata."
+
+#: commera/themes/commera_standard/pages/account/invoice_payment.html:51
+msgid "This invoice was already settled when your payment arrived. The amount is on your account: we will contact you about it."
+msgstr "Questa fattura era già saldata quando è arrivato il Suo pagamento. L'importo è sul Suo conto: La contatteremo al riguardo."
+
+#: commera/themes/commera_standard/pages/account/invoice_payment.html:79
+msgid "This is a credit note: it is money we owe you."
+msgstr "Si tratta di una nota di credito: è denaro che Le dobbiamo."
+
+#: commera/invoice_payments.py:203
+msgid "This payment method is not available for this invoice."
+msgstr "Questo metodo di pagamento non è disponibile per questa fattura."
+
+#: commera/themes/commera_standard/pages/account/invoice_payment.html:65
+msgid "This payment was refunded"
+msgstr "Questo pagamento è stato rimborsato"
+
+#: commera/themes/commera_standard/pages/account/invoice_payment.html:101
+msgid "To pay by"
+msgstr "Da pagare entro il"
+
+#: commera/themes/commera_standard/pages/account/invoice_payment.html:70
+msgid "We are waiting for your payment"
+msgstr "Attendiamo il Suo pagamento"
+
+#: commera/invoice_payments.py:252
+msgid "We have received a payment for this invoice and are recording it. Please do not pay again: we will contact you if we need anything."
+msgstr "Abbiamo ricevuto un pagamento per questa fattura e lo stiamo registrando. La preghiamo di non pagare di nuovo: La contatteremo se avremo bisogno di qualcosa."
+
+#: commera/themes/commera_standard/pages/account/invoice_payment.html:61
+msgid "You have a credit note for this invoice. Once we have taken it off, this page shows what is left to pay."
+msgstr "Ha una nota di credito per questa fattura. Una volta detratta, questa pagina indica quanto resta da pagare."
+
+#: commera/invoice_payments.py:292
+#, python-brace-format
+msgid "Your payment by {0} is still being confirmed. Please do not pay again."
+msgstr "Il Suo pagamento con {0} è ancora in fase di conferma. La preghiamo di non pagare di nuovo."
+
+#: commera/themes/commera_standard/pages/account/invoice_payment.html:56
+msgid "Your payment has arrived and we are recording it on your invoice. Please do not pay again."
+msgstr "Il Suo pagamento è arrivato e lo stiamo registrando sulla fattura. La preghiamo di non pagare di nuovo."
+
+#: commera/invoice_payments.py:309
+msgid "Your payment has just arrived. Please do not pay again."
+msgstr "Il Suo pagamento è appena arrivato. La preghiamo di non pagare di nuovo."
+
+#: commera/invoice_payments.py:452
+#, python-brace-format
+msgid "{0} arrived by {1} for the invoice {2}, beyond what was still owed on it."
+msgstr "{0} è arrivato con {1} per la fattura {2}, oltre quanto ancora dovuto."
+
+#: commera/invoice_payments.py:450
+#, python-brace-format
+msgid "{0} arrived by {1} for the invoice {2}, which is cancelled."
+msgstr "{0} è arrivato con {1} per la fattura {2}, che è annullata."
+
+#: commera/invoice_payments.py:207
+#, python-brace-format
+msgid "{0} is now left to pay on this invoice. Check the amount, then pay."
+msgstr "Su questa fattura restano ora da pagare {0}. Verifichi l'importo, poi paghi."
+
+#: commera/commera_swiss_payments/bridge.py:103
+#, python-brace-format
+msgid "{0} sent money back for the invoice {1}, on its own side, and its payment was never booked. Enter that payment with the reference {2}, then a payment to the customer for the amount sent back: what is left can then be paid online again."
+msgstr "{0} ha restituito denaro per la fattura {1}, dal proprio lato, e il pagamento non è mai stato registrato. Lo si registri con il riferimento {2}, poi un pagamento al cliente per l'importo restituito: quanto resta potrà poi essere pagato di nuovo online."
+
+#: commera/commera_swiss_payments/bridge.py:97
+#, python-brace-format
+msgid "{0} sent money back for the invoice {1}, on its own side. Nothing is booked yet: check the amount there, then enter a payment to the customer for exactly that amount."
+msgstr "{0} ha restituito denaro per la fattura {1}, dal proprio lato. Non è ancora registrato nulla: si verifichi l'importo lì, poi si inserisca un pagamento al cliente per esattamente quell'importo."
+
+#: dashboard/src/components/settings/SwissPostCard.vue:83
+msgctxt "A postal account"
+msgid "Check"
+msgstr "Verifica"

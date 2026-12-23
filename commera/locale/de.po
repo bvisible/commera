@@ -39109,3 +39109,184 @@ msgstr "Auf Offerte: Nur Grosskunden können eine Offerte anfragen, so wie es f�
 #, python-brace-format
 msgid "On quotation: nobody can order here, nor ask for a quote, while quote requests are off in “{0}”."
 msgstr "Auf Offerte: Hier kann niemand bestellen oder eine Offerte anfragen, solange Angebotsanfragen in «{0}» ausgeschaltet sind."
+
+#: commera/themes/commera_standard/pages/account/invoice_payment.html:60
+#: commera/themes/commera_standard/pages/account/invoices.html:28
+msgid "A credit note is being taken off"
+msgstr "Eine Gutschrift wird verrechnet"
+
+#: commera/invoice_payments.py:197
+msgid "A credit note is still to be taken off this invoice. Open it again later to pay the rest."
+msgstr "Eine Gutschrift muss von dieser Rechnung noch verrechnet werden. Öffnen Sie sie später erneut, um den Rest zu bezahlen."
+
+#: commera/invoice_payments.py:300
+#, python-brace-format
+msgid "A payment by {0} is already open on this invoice. Choose it again to finish it, or try again later."
+msgstr "Auf dieser Rechnung ist bereits eine Zahlung per {0} offen. Wählen Sie sie erneut aus, um sie abzuschliessen, oder versuchen Sie es später noch einmal."
+
+#: commera/invoice_payments.py:257
+msgid "A payment of this invoice has just been opened. Try again in a moment."
+msgstr "Eine Zahlung für diese Rechnung wurde soeben eröffnet. Versuchen Sie es in einem Moment erneut."
+
+#: commera/themes/commera_standard/pages/account/invoice_payment.html:93
+msgid "Back to my invoices"
+msgstr "Zurück zu meinen Rechnungen"
+
+#: commera/themes/commera_standard/pages/account/invoice_payment.html:20
+msgid "Download the invoice"
+msgstr "Rechnung herunterladen"
+
+#: commera/themes/commera_standard/pages/account/invoice_payment.html:71
+msgid "If you have just paid, this page changes by itself in a few seconds. If you left before paying, choose another way."
+msgstr "Wenn Sie soeben bezahlt haben, wechselt diese Seite in wenigen Sekunden von selbst. Wenn Sie die Seite vor der Zahlung verlassen haben, wählen Sie einen anderen Weg."
+
+#: commera/themes/commera_standard/pages/account/invoice_payment.html:27
+msgid "Invoice not found"
+msgstr "Rechnung nicht gefunden"
+
+#: commera/invoice_payments.py:456
+msgid "It is booked as an advance of the customer: use it on another invoice or refund it."
+msgstr "Sie ist als Vorauszahlung des Kunden verbucht: Verwenden Sie sie für eine andere Rechnung oder erstatten Sie sie zurück."
+
+#: commera/themes/commera_standard/pages/account/invoice_payment.html:19
+#: commera/themes/commera_standard/pages/account/invoice_payment.html:28
+msgid "My invoices"
+msgstr "Meine Rechnungen"
+
+#: commera/themes/commera_standard/pages/account/invoice_payment.html:78
+msgid "Nothing to pay"
+msgstr "Nichts zu bezahlen"
+
+#: commera/themes/commera_standard/pages/account/invoice_payment.html:27
+msgid "Open it again from your invoices."
+msgstr "Öffnen Sie sie erneut über Ihre Rechnungen."
+
+#: commera/themes/commera_standard/pages/account/invoice_payment.html:101
+msgid "Overdue since"
+msgstr "Fällig seit"
+
+#: commera/themes/commera_standard/pages/account/invoice_payment.html:25
+#: commera/themes/commera_standard/pages/account/invoice_payment.html:66
+#: commera/themes/commera_standard/pages/account/invoice_payment.py:14
+msgid "Pay the invoice"
+msgstr "Rechnung bezahlen"
+
+#: commera/themes/commera_standard/pages/account/invoice_payment.html:46
+msgid "Pay the rest"
+msgstr "Rest bezahlen"
+
+#: commera/invoice_payments.py:461
+#, python-brace-format
+msgid "Payment beyond an invoice: {0}"
+msgstr "Zahlung über eine Rechnung hinaus: {0}"
+
+#: commera/themes/commera_standard/pages/account/invoice_payment.html:41
+msgid "Payment received, thank you"
+msgstr "Zahlung erhalten, vielen Dank"
+
+#: commera/invoice_payments.py:403
+#, python-brace-format
+msgid "Payment to book by hand: {0}"
+msgstr "Zahlung von Hand zu verbuchen: {0}"
+
+#: commera/themes/commera_standard/pages/account/invoice_payment.html:43
+#, python-brace-format
+msgid "The invoice {0} is paid."
+msgstr "Die Rechnung {0} ist bezahlt."
+
+#: commera/invoice_payments.py:396
+#, python-brace-format
+msgid "The payment of the invoice {0} could not be booked: {1}. Enter it by hand with the reference {2}, or refund it."
+msgstr "Die Zahlung der Rechnung {0} konnte nicht verbucht werden: {1}. Erfassen Sie sie von Hand mit der Referenz {2} oder erstatten Sie sie zurück."
+
+#: commera/themes/commera_standard/pages/account/invoice_payment.html:85
+msgid "The payment was not completed and nothing was charged. Try again or choose another method."
+msgstr "Die Zahlung wurde nicht abgeschlossen, und es wurde nichts belastet. Versuchen Sie es erneut oder wählen Sie eine andere Methode."
+
+#: commera/themes/commera_standard/pages/account/invoice_payment.html:44
+#, python-brace-format
+msgid "There is still {0} to pay on this invoice."
+msgstr "Auf dieser Rechnung sind noch {0} zu bezahlen."
+
+#: commera/invoice_payments.py:192
+msgid "This invoice has nothing left to pay."
+msgstr "Auf dieser Rechnung bleibt nichts zu bezahlen."
+
+#: commera/themes/commera_standard/pages/account/invoice_payment.html:79
+msgid "This invoice is settled."
+msgstr "Diese Rechnung ist beglichen."
+
+#: commera/themes/commera_standard/pages/account/invoice_payment.html:51
+msgid "This invoice was already settled when your payment arrived. The amount is on your account: we will contact you about it."
+msgstr "Diese Rechnung war bereits beglichen, als Ihre Zahlung eintraf. Der Betrag liegt auf Ihrem Konto: Wir melden uns deswegen bei Ihnen."
+
+#: commera/themes/commera_standard/pages/account/invoice_payment.html:79
+msgid "This is a credit note: it is money we owe you."
+msgstr "Dies ist eine Gutschrift: Es ist Geld, das wir Ihnen schulden."
+
+#: commera/invoice_payments.py:203
+msgid "This payment method is not available for this invoice."
+msgstr "Diese Zahlungsart ist für diese Rechnung nicht verfügbar."
+
+#: commera/themes/commera_standard/pages/account/invoice_payment.html:65
+msgid "This payment was refunded"
+msgstr "Diese Zahlung wurde rückerstattet"
+
+#: commera/themes/commera_standard/pages/account/invoice_payment.html:101
+msgid "To pay by"
+msgstr "Zu bezahlen bis"
+
+#: commera/themes/commera_standard/pages/account/invoice_payment.html:70
+msgid "We are waiting for your payment"
+msgstr "Wir warten auf Ihre Zahlung"
+
+#: commera/invoice_payments.py:252
+msgid "We have received a payment for this invoice and are recording it. Please do not pay again: we will contact you if we need anything."
+msgstr "Wir haben eine Zahlung für diese Rechnung erhalten und verbuchen sie gerade. Bitte bezahlen Sie nicht erneut: Wir melden uns, falls wir etwas brauchen."
+
+#: commera/themes/commera_standard/pages/account/invoice_payment.html:61
+msgid "You have a credit note for this invoice. Once we have taken it off, this page shows what is left to pay."
+msgstr "Sie haben eine Gutschrift für diese Rechnung. Sobald wir sie verrechnet haben, zeigt diese Seite, was noch zu bezahlen ist."
+
+#: commera/invoice_payments.py:292
+#, python-brace-format
+msgid "Your payment by {0} is still being confirmed. Please do not pay again."
+msgstr "Ihre Zahlung per {0} wird noch bestätigt. Bitte bezahlen Sie nicht erneut."
+
+#: commera/themes/commera_standard/pages/account/invoice_payment.html:56
+msgid "Your payment has arrived and we are recording it on your invoice. Please do not pay again."
+msgstr "Ihre Zahlung ist eingetroffen, und wir verbuchen sie auf Ihrer Rechnung. Bitte bezahlen Sie nicht erneut."
+
+#: commera/invoice_payments.py:309
+msgid "Your payment has just arrived. Please do not pay again."
+msgstr "Ihre Zahlung ist soeben eingetroffen. Bitte bezahlen Sie nicht erneut."
+
+#: commera/invoice_payments.py:452
+#, python-brace-format
+msgid "{0} arrived by {1} for the invoice {2}, beyond what was still owed on it."
+msgstr "{0} ist per {1} für die Rechnung {2} eingegangen, über den noch offenen Betrag hinaus."
+
+#: commera/invoice_payments.py:450
+#, python-brace-format
+msgid "{0} arrived by {1} for the invoice {2}, which is cancelled."
+msgstr "{0} ist per {1} für die Rechnung {2} eingegangen, die storniert ist."
+
+#: commera/invoice_payments.py:207
+#, python-brace-format
+msgid "{0} is now left to pay on this invoice. Check the amount, then pay."
+msgstr "Auf dieser Rechnung bleiben jetzt noch {0} zu bezahlen. Prüfen Sie den Betrag und bezahlen Sie dann."
+
+#: commera/commera_swiss_payments/bridge.py:103
+#, python-brace-format
+msgid "{0} sent money back for the invoice {1}, on its own side, and its payment was never booked. Enter that payment with the reference {2}, then a payment to the customer for the amount sent back: what is left can then be paid online again."
+msgstr "{0} hat auf seiner Seite Geld für die Rechnung {1} zurückgeschickt, und die Zahlung wurde nie verbucht. Erfassen Sie diese Zahlung mit der Referenz {2}, danach eine Zahlung an den Kunden über den zurückgeschickten Betrag: Was noch offen ist, kann dann wieder online bezahlt werden."
+
+#: commera/commera_swiss_payments/bridge.py:97
+#, python-brace-format
+msgid "{0} sent money back for the invoice {1}, on its own side. Nothing is booked yet: check the amount there, then enter a payment to the customer for exactly that amount."
+msgstr "{0} hat auf seiner Seite Geld für die Rechnung {1} zurückgeschickt. Noch nichts ist verbucht: Prüfen Sie den Betrag dort und erfassen Sie danach eine Zahlung an den Kunden über genau diesen Betrag."
+
+#: dashboard/src/components/settings/SwissPostCard.vue:83
+msgctxt "A postal account"
+msgid "Check"
+msgstr "Prüfen"

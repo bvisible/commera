@@ -7670,3 +7670,46 @@ Back to the sign-in,العودة إلى تسجيل الدخول
 It opens again by itself at that time ({0}).,يُعاد فتحه تلقائيًا في ذلك الوقت ({0}).
 "On quotation: only wholesale customers can ask for a quote, as set for all shops in “{0}”.",عند طلب عرض سعر: يمكن لعملاء الجملة وحدهم أن يطلبوا عرض سعر، وهذا إعداد مشترك لجميع المتاجر في «{0}».
 "On quotation: nobody can order here, nor ask for a quote, while quote requests are off in “{0}”.",عند طلب عرض سعر: لا يمكن لأحد أن يشتري هنا أو يطلب عرض سعر، ما دامت طلبات عروض الأسعار متوقفة في «{0}».
+A credit note is being taken off,يجري خصم إشعار دائن
+A credit note is still to be taken off this invoice. Open it again later to pay the rest.,ما زال إشعار دائن يُخصم من هذه الفاتورة. أعد فتحها لاحقًا لدفع الباقي.
+"A payment by {0} is already open on this invoice. Choose it again to finish it, or try again later.",توجد دفعة بواسطة {0} مفتوحة بالفعل على هذه الفاتورة. اختَرها مجددًا لإتمامها، أو حاول لاحقًا.
+A payment of this invoice has just been opened. Try again in a moment.,بدأت للتو دفعة لهذه الفاتورة. حاول مرة أخرى بعد لحظة.
+Back to my invoices,العودة إلى فواتيري
+Download the invoice,تنزيل الفاتورة
+"If you have just paid, this page changes by itself in a few seconds. If you left before paying, choose another way.",إذا كنت قد دفعت للتو، ستتغيّر هذه الصفحة تلقائيًا خلال ثوانٍ. وإذا غادرت قبل الدفع، فاختر طريقة أخرى.
+It is booked as an advance of the customer: use it on another invoice or refund it.,قُيّد المبلغ كدفعة مقدّمة من العميل: استخدمه في فاتورة أخرى أو استرجعه.
+My invoices,فواتيري
+Nothing to pay,لا شيء للدفع
+Open it again from your invoices.,أعد فتحها من فواتيرك.
+Overdue since,متأخرة منذ
+Pay the invoice,ادفع الفاتورة
+Pay the rest,ادفع الباقي
+Payment beyond an invoice: {0},دفعة تتجاوز مبلغ فاتورة: {0}
+"Payment received, thank you",تم استلام الدفعة، شكرًا لك
+Payment to book by hand: {0},دفعة تنتظر تسجيلها يدويًا: {0}
+The invoice {0} is paid.,الفاتورة {0} مدفوعة.
+"The payment of the invoice {0} could not be booked: {1}. Enter it by hand with the reference {2}, or refund it.",تعذّر تسجيل دفعة الفاتورة {0}: {1}. أدخلها يدويًا بالمرجع {2}، أو استرجعها.
+The payment was not completed and nothing was charged. Try again or choose another method.,لم تكتمل الدفعة، ولم يُخصم أي مبلغ. حاول مرة أخرى أو اختر طريقة أخرى.
+There is still {0} to pay on this invoice.,ما زال يتبقى {0} للدفع على هذه الفاتورة.
+This invoice has nothing left to pay.,لم يعد على هذه الفاتورة أي مبلغ للدفع.
+This invoice is settled.,هذه الفاتورة مُسوّاة.
+This invoice was already settled when your payment arrived. The amount is on your account: we will contact you about it.,كانت هذه الفاتورة مُسوّاة بالفعل عند وصول دفعتك. المبلغ موجود في حسابك، وسنتواصل معك بشأنه.
+This is a credit note: it is money we owe you.,هذا إشعار دائن: إنه مبلغ نَدين لك به.
+This payment method is not available for this invoice.,طريقة الدفع هذه غير متاحة لهذه الفاتورة.
+This payment was refunded,تم استرداد هذه الدفعة
+To pay by,للدفع قبل
+We are waiting for your payment,ننتظر دفعتك
+We have received a payment for this invoice and are recording it. Please do not pay again: we will contact you if we need anything.,استلمنا دفعة لهذه الفاتورة ونقوم بتسجيلها. يُرجى عدم الدفع مرة أخرى: سنتواصل معك إذا احتجنا إلى شيء.
+"You have a credit note for this invoice. Once we have taken it off, this page shows what is left to pay.",لديك إشعار دائن على هذه الفاتورة. بعد أن نخصمه، ستعرض هذه الصفحة المبلغ المتبقي للدفع.
+Your payment by {0} is still being confirmed. Please do not pay again.,ما زالت دفعتك بواسطة {0} قيد التأكيد. يُرجى عدم الدفع مرة أخرى.
+Your payment has arrived and we are recording it on your invoice. Please do not pay again.,وصلت دفعتك ونقوم بتسجيلها على فاتورتك. يُرجى عدم الدفع مرة أخرى.
+Your payment has just arrived. Please do not pay again.,وصلت دفعتك للتو. يُرجى عدم الدفع مرة أخرى.
+"{0} arrived by {1} for the invoice {2}, beyond what was still owed on it.",وصل {0} عبر {1} للفاتورة {2}، بما يزيد على المبلغ المتبقي فيها.
+"{0} arrived by {1} for the invoice {2}, which is cancelled.",وصل {0} عبر {1} للفاتورة {2}، وهي فاتورة ملغاة.
+"{0} is now left to pay on this invoice. Check the amount, then pay.",يتبقى الآن {0} للدفع على هذه الفاتورة. تحقّق من المبلغ، ثم ادفع.
+"{0} sent money back for the invoice {1}, on its own side, and its payment was never booked. Enter that payment with the reference {2}, then a payment to the customer for the amount sent back: what is left can then be paid online again.",أعاد {0} المبلغ من جهته بخصوص الفاتورة {1}، ولم تُسجَّل الدفعة لدينا أبدًا. أدخل تلك الدفعة بالمرجع {2}، ثم دفعة إلى العميل بالمبلغ المُعاد؛ عندها يمكن دفع المتبقي عبر الإنترنت من جديد.
+"{0} sent money back for the invoice {1}, on its own side. Nothing is booked yet: check the amount there, then enter a payment to the customer for exactly that amount.",أعاد {0} المبلغ من جهته بخصوص الفاتورة {1}. لم يُسجَّل شيء بعد: تحقّق من المبلغ لدى المزوّد، ثم أدخل دفعة إلى العميل بهذا المبلغ بالضبط.
+Already paid,مدفوعة مسبقًا
+Payment not found,لم يُعثر على الدفعة
+Check,تحقق,A postal account
+Invoice not found,الفاتورة غير موجودة
