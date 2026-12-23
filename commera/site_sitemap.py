@@ -55,7 +55,7 @@ def index_entries() -> list[str]:
 	from commera.webshop_catalog.listing import get_brand_sitemap_rows
 	from commera.www.sitemap_segment import BRAND_SEGMENT, SEGMENT_CONFIG, segment_page_count
 
-	if not is_storefront_published():
+	if not is_storefront_published() or is_storefront_hidden():
 		return []
 	entries = [
 		f"sitemap-{segment}-{page}.xml"

@@ -21,7 +21,7 @@ from commera.localization.languages import Language, is_rtl_language
 from commera.onboarding import is_onboarding_pending
 from commera.option_kinds import COLOUR, SIZE, get_attributes_of_kind  # //// Neoffice
 from commera.plugins.registry import get_visible_plugins
-from commera.roles import is_commera_admin
+from commera.roles import is_commera_admin, is_commera_user_only  # //// Neoffice — the second for `has_desk`
 from commera.storefront_access import (  # //// Neoffice — the last two for `refuse`
 	get_closed_page_context,
 	is_storefront_hidden,
@@ -103,6 +103,8 @@ def get_boot():
 			"currency_symbols": get_text_currency_symbols(),
 			"plugins": get_visible_plugins(frappe.session.user),
 			"is_admin": is_commera_admin(),
+			# //// Neoffice — the way back to Neoffice on a phone: not for whom the desk sends back here (roles.py).
+			"has_desk": not is_commera_user_only(),
 			"is_system_manager": "System Manager" in frappe.get_roles(),
 			# //// Neoffice — Nora is the only assistant the dashboard offers (21.12.2026): never Flow, on any Frappe.
 			"can_use_flow": False,

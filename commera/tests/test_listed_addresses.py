@@ -171,6 +171,26 @@ class TestTheSitemapPages(ListedCase):
 			[get_url("/products?category=zz_group"), get_url(f"/products/{self.route}")],
 		)
 
+	def test_a_closed_shop_lists_nothing_of_its_catalogue_and_the_website_keeps_its_pages(self):
+		use_storefront_languages(self, "en", published=("en", "fr"))
+		shop_pages = ["/products", "/fr/products", f"/products/{self.route}", "/products?category=zz_group"]
+		site_pages = ["/", "/zz-about", "/fr/zz-about"]
+		links = [{"loc": get_url(path)} for path in (*shop_pages, *site_pages)]
+		for hidden, listed in ((False, [*shop_pages, *site_pages]), (True, site_pages)):
+			with (
+				self.subTest(hidden=hidden),
+				patch.object(listed_addresses, "is_storefront_hidden", return_value=hidden),
+				patch.object(listed_addresses, "is_webshop_installed", return_value=True),
+				patch.object(listed_addresses, "read_shop_links", return_value=links),
+			):
+				kept = {
+					kind: [link["loc"] for link in listed_addresses.get_sitemap_links(kind)]
+					for kind in listed_addresses.SITEMAP_KINDS
+				}
+				self.assertEqual(kept.pop("pages"), [get_url(path) for path in listed])
+				for kind, addresses in kept.items():
+					self.assertEqual(len(addresses), 0 if hidden else len(links), kind)
+
 	def test_a_site_without_the_old_shop_has_no_such_sitemap(self):
 		self.assertEqual(self.serve(webshop=False).status_code, 404)
 

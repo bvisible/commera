@@ -12,6 +12,7 @@ from frappe.query_builder import DocType
 
 from commera import old_addresses, shop  # //// Neoffice
 from commera.localization.resolver import strip_language_prefix
+from commera.storefront_access import is_storefront_hidden, is_storefront_path
 
 SITEMAP_KINDS = ("pages", "products", "categories", "brands")
 PRODUCT_PREFIX = old_addresses.PRODUCT_PREFIX
@@ -149,11 +150,26 @@ def read_shop_links(kind: str) -> list[dict]:
 
 
 def get_sitemap_links(kind: str) -> list[dict]:
-	"""The links of `/sitemap_<kind>.xml`. Without the old shop there is no such sitemap."""
+	"""The links of `/sitemap_<kind>.xml`. Without the old shop there is no such sitemap, and a closed shop lists nothing of
+	its catalogue there either: the old shop empties its lists by its own settings, which nobody opens again."""
 	if not is_webshop_installed():
 		raise frappe.DoesNotExistError
-	links = read_shop_links(kind)
-	return keep_listed(links)
+	hidden = is_storefront_hidden()
+	if hidden and kind != "pages":
+		return []
+	links = keep_listed(read_shop_links(kind))
+	return leave_out_the_shop(links) if hidden else links
+
+
+def leave_out_the_shop(links: list[dict]) -> list[dict]:
+	"""The website's own pages, its home with them: beside a closed shop, it stays open."""
+	listed = ListedAddresses()
+	kept = []
+	for link in links:
+		_prefix, path = listed.split_prefix(old_addresses.normalize(unquote(urlsplit(link["loc"]).path)))
+		if not path or not is_storefront_path(path):
+			kept.append(link)
+	return kept
 
 
 def follow_card_links(text: str) -> str:

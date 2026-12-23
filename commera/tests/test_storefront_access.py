@@ -4,14 +4,14 @@ from unittest.mock import patch
 import frappe
 from frappe.core.doctype.user_permission.test_user_permission import create_user
 from frappe.tests import IntegrationTestCase
-from frappe.utils import set_request
-from frappe.website.serve import get_response
 
+# //// Neoffice — set_request and get_response left for get_page_of_the_shop, which runs the guards of a real request.
 from commera.api.admin.home import get_home, set_storefront_published
 from commera.merchant_feed import FEED_PATH
 from commera.patches import publish_existing_storefronts
 from commera.roles import COMMERA_ADMIN
 from commera.storefront_access import is_storefront_path, is_storefront_published
+from commera.tests.guest_gate_support import get_page_of_the_shop  # //// Neoffice
 from commera.tests.test_localization import use_storefront_languages
 
 STORE_ADMIN = "storefront-access-admin@example.com"
@@ -36,9 +36,7 @@ class TestStorefrontAccess(IntegrationTestCase):
 		frappe.db.set_value("User", SHOPPER, "user_type", "Website User")
 
 	def get_status(self, user: str, path: str) -> int:
-		frappe.set_user(user)
-		set_request(method="GET", path=path)
-		return get_response().status_code
+		return get_page_of_the_shop(user, path).status_code  # //// Neoffice — see there
 
 	def test_only_storefront_paths_are_gated(self):
 		use_storefront_languages(self, "en", published=("en", "ar"), unpublished=("fr",))

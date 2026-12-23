@@ -15,6 +15,7 @@ from frappe.utils import set_request
 from frappe.website.serve import get_response
 
 from commera import guest_gates, storefront_access
+from commera.builder_themes.pages import is_builder_installed
 from commera.merchant_feed import FEED_PATH
 from commera.storefront_access import guard_api_request
 from commera.tests.guest_gate_support import (
@@ -25,6 +26,7 @@ from commera.tests.guest_gate_support import (
 	STAFF,
 	VISITOR,
 	GateCase,
+	get_page_of_the_shop,
 	prints_a_price,
 	set_gate,
 )
@@ -120,9 +122,7 @@ class PageCase(GateCase):
 		use_storefront_languages(self, "en", published=("en",))
 
 	def get_status(self, user: str, path: str) -> int:
-		frappe.set_user(user)
-		set_request(method="GET", path=path)
-		return get_response().status_code
+		return get_page_of_the_shop(user, path).status_code
 
 
 class TestAClosedShopLeaksNothingOfTheCatalogue(PageCase):
@@ -140,6 +140,17 @@ class TestAClosedShopLeaksNothingOfTheCatalogue(PageCase):
 		for user in (CUSTOMER, STAFF):
 			with self.subTest(user=user):
 				self.assertNotEqual(self.get_status(user, "/products"), 403)
+
+	def test_beside_a_closed_shop_the_websites_own_home_stays_open(self):
+		if not is_builder_installed():
+			self.skipTest("Frappe Builder is not installed on this site")
+		set_gate(custom_login_required=1)
+		page = frappe.new_doc("Builder Page")
+		page.update({"page_title": "ZZ site home", "route": "zz-site-home", "blocks": "[]", "published": 1})
+		page.insert(ignore_permissions=True)
+		for home, status in ((page.route, 200), ("index", 403)):
+			with self.subTest(home=home):
+				self.assertEqual(get_page_of_the_shop(VISITOR, "/", home=home).status_code, status)
 
 	def test_the_sitemap_of_a_closed_shop_lists_no_product(self):
 		"""A website beside the shop keeps a sitemap of its own pages: the shop's products are not in it."""

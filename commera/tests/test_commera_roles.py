@@ -101,6 +101,7 @@ class TestDashboardGate(PluginTestCase):
 		for user in (ADMIN, SYSTEM_MANAGER):
 			with self.subTest(user=user):
 				self.assertTrue(self.get_boot(user).is_admin)
+				self.assertTrue(self.get_boot(user).has_desk)  # //// Neoffice
 				self.assertTrue(has_app_permission(user))
 
 	def test_a_commera_user_gets_in_and_sees_only_the_pages_its_roles_allow(self):
@@ -110,6 +111,7 @@ class TestDashboardGate(PluginTestCase):
 		boot = self.get_boot(PICKER)
 
 		self.assertFalse(boot.is_admin)
+		self.assertFalse(boot.has_desk)  # //// Neoffice — the desk sends this account back to the shop
 		self.assertEqual([entry["label"] for entry in boot.plugins["entries"]], ["Stock"])
 		self.assertTrue(has_app_permission(PICKER))
 
@@ -181,6 +183,8 @@ class TestCommeraRoles(IntegrationTestCase):
 	def test_uninstall_drops_the_commera_rows_and_keeps_a_merchants_change(self):
 		self.addCleanup(frappe.clear_cache)
 		self.addCleanup(frappe.db.rollback)
+		# //// Neoffice — a real site holds changes of its own on Item, which the uninstall rightly keeps: start from Frappe's rules.
+		frappe.db.delete("Custom DocPerm", {"parent": "Item"})
 		add_commera_roles()
 		merchant_row = {"parent": "Customer", "role": "Stock User", "permlevel": 1, "read": 1}
 		frappe.get_doc(

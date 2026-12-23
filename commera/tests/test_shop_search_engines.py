@@ -5,11 +5,11 @@ from urllib.parse import parse_qsl
 import frappe
 from frappe.tests import IntegrationTestCase
 from frappe.utils import get_url, set_request
-from frappe.website.serve import get_response
 from frappe.www.sitemap import get_public_pages_from_doctypes
 
 from commera import old_addresses, seo, site_sitemap
 from commera.migrate import setup_robots_txt
+from commera.tests.guest_gate_support import get_page_of_the_shop
 from commera.www import sitemap, sitemap_segment
 
 SITE_PAGE = "zz-shop-seo-page"
@@ -105,10 +105,8 @@ class TestSitePages(SearchEngineCase):
 
 	def visit_as_guest(self, path):
 		self.addCleanup(frappe.set_user, "Administrator")
-		frappe.set_user("Guest")
-		set_request(method="GET", path=path)
 		frappe.local.form_dict = frappe._dict()
-		return get_response().status_code
+		return get_page_of_the_shop("Guest", path).status_code
 
 	def test_a_closed_shop_keeps_the_website_in_the_sitemap(self):
 		self.addCleanup(frappe.clear_document_cache, "Commera Settings", "Commera Settings")
@@ -166,3 +164,6 @@ class TestSitePages(SearchEngineCase):
 		self.assertIn("sitemap-pages-1.xml", entries)
 		self.assertNotIn(f"sitemap-{site_sitemap.SITE_SEGMENT}-1.xml", entries)
 		self.assertIn("commera.site_sitemap.index_entries", frappe.get_hooks("sitemap_index_entries"))
+
+		with patch.object(site_sitemap, "is_storefront_hidden", return_value=True):
+			self.assertEqual(site_sitemap.index_entries(), [], "open, but not to this visitor")

@@ -7,8 +7,10 @@ from unittest.mock import patch
 
 import frappe
 from frappe.core.doctype.user_permission.test_user_permission import create_user
+from frappe.utils import set_request
+from frappe.website.serve import get_response
 
-from commera import guest_gates, merchant_feed_rules
+from commera import guest_gates, merchant_feed_rules, storefront_access
 from commera.roles import COMMERA_ADMIN
 from commera.storefront_cache import bump_epochs
 from commera.tests import webshop_stand_ins
@@ -56,6 +58,16 @@ def set_gate(**values) -> None:
 		frappe.db.value_cache.pop(doctype, None)
 	guest_gates.reset()
 	bump_epochs(*DOMAINS, immediate=True)
+
+
+def get_page_of_the_shop(user: str, path: str, home: str = "index"):
+	"""The answer to a request on a site whose home is the shop's (or the page `home`), whatever else the site holds (a website
+	of its own, the old shop): `get_response` alone runs neither the guards nor the routing that come first (hooks.py, before_request)."""
+	frappe.set_user(user)
+	set_request(method="GET", path=path)
+	storefront_access.install_site_search_guard()
+	with patch("frappe.website.path_resolver.get_home_page", return_value=home):
+		return get_response()
 
 
 class GateCase(IsolatedOnboarding):
