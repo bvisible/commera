@@ -54,4 +54,6 @@ def get_seo_overrides(collection):
 		"meta_title": collection["seo"]["title"] if collection["seo"]["custom_title"] else None,
 		"meta_description": collection["seo"]["description"],
 		"noindex": collection["seo"]["noindex"],
+		# //// Neoffice — the picture of the category is the one a shared link shows (webshop_catalog/category_texts.py).
+		"og_image": collection["image"],
 	}

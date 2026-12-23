@@ -1,0 +1,47 @@
+{#- //// Neoffice — added file (no upstream equivalent): the top of a category's page, with its picture and its text
+      (webshop_catalog/category_texts.py), and the categories below it. #}
+{% macro category_text(collection) %}
+{% if collection.description_html %}
+{#- A long text is cut, never dropped: the products stay in reach, and a search engine reads all of it. #}
+<div x-data="{ open: false, long: false }" x-init="$nextTick(() => long = $refs.text.scrollHeight > $refs.text.clientHeight + 4)" class="mt-3 max-w-2xl">
+	<div x-ref="text" dir="auto" class="rich-text max-h-36 overflow-hidden text-p-lg text-ink-gray-7" :class="{ 'max-h-36 overflow-hidden': !open }">{{ collection.description_html | safe }}</div>
+	<button x-cloak x-show="long" type="button" class="link mt-2 text-base text-ink-gray-8" @click="open = !open" :aria-expanded="open"><span x-show="!open">{{ _("Read more") }}</span><span x-cloak x-show="open">{{ _("Read less") }}</span></button>
+</div>
+{% elif collection.description %}
+<p dir="auto" class="mt-2 max-w-2xl text-p-md text-ink-gray-6">{{ collection.description | e }}</p>
+{% endif %}
+{% endmacro %}
+
+{% macro category_banner(collection, title) %}
+<div class="overflow-hidden max-sm:-mx-[var(--container-padding-phone,16px)] max-sm:-mt-4 sm:mt-4 sm:rounded-2xl sm:bg-surface-gray-2 md:grid md:min-h-68 md:grid-cols-2">
+	<div class="relative aspect-[11/5] md:order-2 md:aspect-auto">
+		<img src="{{ commera.format.image_url(collection.banner, 1280) | e }}" alt="" fetchpriority="high" decoding="async" class="absolute inset-0 size-full object-cover">
+	</div>
+	<div class="flex flex-col justify-center px-[var(--container-padding-phone,16px)] pt-5 sm:p-8 lg:px-13">
+		<h1 class="page-title"><bdi>{{ title | e }}</bdi></h1>
+		{{ category_text(collection) }}
+	</div>
+</div>
+{% endmacro %}
+
+{#- With their picture as soon as one has one, else the pills with their counts. #}
+{% macro category_children_list(children, image) %}
+{% if children | selectattr("image", "defined") | list %}
+<ul class="mt-5 flex gap-3 max-sm:-mx-[var(--container-padding-phone,16px)] max-sm:overflow-x-auto max-sm:px-[var(--container-padding-phone,16px)] max-sm:[scrollbar-width:none] sm:flex-wrap max-sm:[&::-webkit-scrollbar]:hidden">
+	{% for child in children %}
+	<li class="max-sm:w-20 max-sm:shrink-0">
+		<a href="{{ child.url | e }}" class="flex items-center text-base font-medium text-ink-gray-9 max-sm:flex-col max-sm:gap-2 max-sm:text-center sm:h-16 sm:gap-3 sm:rounded-xl sm:border sm:border-outline-gray-2 sm:pe-5 sm:ps-2 sm:hover:border-outline-gray-4">
+			{{ image(child.get("image"), "", 160, "size-20 shrink-0 rounded-xl object-cover sm:size-12 sm:rounded-lg") }}
+			<bdi class="max-sm:line-clamp-2">{{ child.label | e }}</bdi>
+		</a>
+	</li>
+	{% endfor %}
+</ul>
+{% else %}
+<ul class="mt-4 flex flex-wrap gap-2">
+	{% for child in children %}
+	<li><a href="{{ child.url | e }}" class="pill gap-2"><bdi>{{ child.label | e }}</bdi><span class="tabular text-base text-ink-gray-6">{{ child.count }}</span></a></li>
+	{% endfor %}
+</ul>
+{% endif %}
+{% endmacro %}

@@ -427,6 +427,11 @@ def read_listing_filters(handle) -> tuple[bool, str | None]:
 	return filtered, brands[0] if brands and not filtered else None
 
 
+# //// Neoffice — added function (no upstream equivalent): see build_collection_seo
+def get_default_category_description(category: str) -> str:
+	return truncate_description(_("Discover {0} at {1}.").format(category, get_store_name()))
+
+
 def build_collection_seo(
 	category, breadcrumbs, total_count=0, lang="en", image_url=None, category_doc=None, handle=None
 ):
@@ -455,9 +460,8 @@ def build_collection_seo(
 	if meta_description:
 		description = truncate_description(meta_description)
 	elif category:
-		description = truncate_description(
-			f"Shop {category} at {store_name}. Browse {total_count} products with the latest styles."
-		)
+		# //// Neoffice — said in the shop's language, and shown to the merchant (api/admin/category_page.py): upstream's is English.
+		description = get_default_category_description(category)
 	else:
 		description = truncate_description(f"Shop the latest products at {store_name}.")
 

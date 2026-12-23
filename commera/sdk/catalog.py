@@ -53,6 +53,9 @@ from commera.utils import (
 from commera.webshop_catalog import (
 	category_pages as webshop_category_pages,  # //// Neoffice — see list_products
 )
+from commera.webshop_catalog import (
+	category_texts as webshop_category_texts,  # //// Neoffice — see get_collection_shapes
+)
 from commera.webshop_catalog import condition as webshop_condition  # //// Neoffice — see get_product
 from commera.webshop_catalog import content as webshop_content  # //// Neoffice — see get_product
 from commera.webshop_catalog import (
@@ -543,7 +546,13 @@ def get_collection_shapes(rows: list) -> list[Collection]:
 	for row in rows:
 		row.label = row.title
 	translated = translate_categories(rows)
-	return [get_collection_shape(row, fields) for row, fields in zip(rows, translated, strict=True)]
+	# //// Neoffice — the picture and the texts of the category each collection is (webshop_catalog/category_texts.py).
+	groups = webshop_category_pages.get_groups_of_collections(rows)
+	pages = webshop_category_texts.get_page_texts(list(groups.values()))
+	return [
+		webshop_category_texts.dress(get_collection_shape(row, fields), pages.get(groups.get(row.name)))
+		for row, fields in zip(rows, translated, strict=True)
+	]
 
 
 def get_collection_shape(row, translated: dict) -> Collection:

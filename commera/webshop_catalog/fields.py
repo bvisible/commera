@@ -221,6 +221,31 @@ FIELDS = {
 			}
 		]
 	},
+	# //// Neoffice — the text and the Google texts of a category's page (category_texts.py): the old shop's own field names, so
+	# //// a migrated site keeps what it wrote. The picture is ERPNext's `image`.
+	"category_page": {
+		"Item Group": [
+			{
+				"fieldname": "description",
+				"fieldtype": "Text Editor",
+				"label": "Description",
+				"insert_after": "image",
+				"description": "Shown at the top of the category's page.",
+			},
+			{
+				"fieldname": "seo_title",
+				"fieldtype": "Data",
+				"label": "Title for search engines",
+				"insert_after": "description",
+			},
+			{
+				"fieldname": "seo_description",
+				"fieldtype": "Small Text",
+				"label": "Description for search engines",
+				"insert_after": "seo_title",
+			},
+		]
+	},
 	"categories_page": {
 		"Commera Collection": [
 			{

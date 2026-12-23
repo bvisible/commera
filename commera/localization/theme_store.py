@@ -332,6 +332,8 @@ def translation_changed(doc, method=None):
 		storefront_cache.bump_catalog_and_shop()
 		for name in frappe.get_all("Commera Collection", filters={"title": doc.ref_name}, pluck="name"):
 			enqueue_upsert("Commera Collection", name)
+	elif doc.ref_doctype == "Item Group":
+		storefront_cache.bump_catalog_and_shop()  # the text of a category's page (webshop_catalog/category_texts.py)
 	elif doc.ref_doctype == "Website Item":
 		storefront_cache.bump_catalog()
 		if doc.fieldname == "web_item_name":

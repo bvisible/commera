@@ -8,6 +8,7 @@ from frappe.utils import cint
 from frappe.utils.nestedset import get_root_of
 
 from commera.storefront_cache import get_or_compute
+from commera.webshop_catalog import category_texts
 from commera.webshop_catalog.facet_cache import cached_facet
 
 COLLECTION = "Commera Collection"
@@ -114,6 +115,7 @@ def build_tree() -> list[dict]:
 			"parent_item_group",
 			"custom_displayname",
 			"modified",
+			"image",
 			*(["weightage"] if weighted else []),
 		],
 		order_by="lft asc",
@@ -122,6 +124,7 @@ def build_tree() -> list[dict]:
 			nodes[group.name] = new_node(group.name, group.custom_displayname or group.name, group.modified)
 			nodes[group.name]["parent_group"] = group.parent_item_group
 			nodes[group.name]["weight"] = cint(group.get("weightage"))
+			nodes[group.name]["image"] = category_texts.get_public_image(group.image)
 	hidden_collections = get_hidden_collections()
 	for title, (row, label) in by_title.items():
 		if row.name in hidden_collections:
@@ -148,6 +151,7 @@ def new_node(group: str, label: str, modified) -> dict:
 		"children": [],
 		"modified": modified,
 		"weight": 0,
+		"image": None,
 	}
 
 
@@ -194,12 +198,25 @@ def show_new_category(doc, method=None):
 		doc.show_in_website = 1
 
 
+def get_groups_of_collections(rows: list) -> dict[str, str]:
+	"""{collection: the category it is}, for those named as one; a selection the merchant made by hand is none."""
+	from commera.webshop_catalog.listing import COLLECTION_GROUP, GROUP_FIELD
+
+	groups = {row.name: row.title for row in rows if row.title}
+	if groups and frappe.get_meta(COLLECTION).has_field(GROUP_FIELD):
+		for name in frappe.get_all(
+			COLLECTION, filters={"name": ["in", list(groups)], GROUP_FIELD: COLLECTION_GROUP}, pluck="name"
+		):
+			del groups[name]
+	return groups
+
+
 def get_group_page(handle: str, get_seo) -> dict | None:
 	"""The collection shape of a parent group's page, when it has no collection of its own."""
 	node = find_node(handle)
 	if not node or node["collection"]:
 		return None
-	return {
+	page = {
 		"handle": node["handle"],
 		"title": node["label"],
 		"description": "",
@@ -207,6 +224,7 @@ def get_group_page(handle: str, get_seo) -> dict | None:
 		"seo": get_seo(None, node["label"], None, False),
 		"updated_at": str(node["modified"]),
 	}
+	return category_texts.dress(page, category_texts.get_page_texts([node["group"]]).get(node["group"]))
 
 
 def get_branch_collections(handle: str) -> list[str] | None:
@@ -240,7 +258,7 @@ def get_visible_products(filters: dict) -> tuple[dict[str, set[str]], dict[str, 
 
 def get_facets(filters: dict) -> dict:
 	"""`{"categories": [...]}` for the shop list, `{}` when the list is a text search.
-	A node is `{value, label, count, children}`: a parent counts each product of its branch once."""
+	A node is `{value, label, count, children}`, and `image` when the category has one: a parent counts each product of its branch once."""
 	if filters.get("search"):
 		return {}
 	categories = cached_facet(
@@ -264,6 +282,7 @@ def shape_nodes(nodes: list[dict], members: dict[str, set[str]], pages: dict[str
 					"label": node["label"],
 					"count": sum(pages[product] for product in products),
 					"children": shape_nodes(node["children"], members, pages),
+					**({"image": node["image"]} if node["image"] else {}),
 				}
 			)
 	return shaped

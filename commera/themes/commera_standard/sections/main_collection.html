@@ -1,4 +1,7 @@
 {% from "components/macros/breadcrumbs.html" import breadcrumbs %}
+{#- //// Neoffice — the top of a category's page: its picture, its text, the categories below it. #}
+{% from "components/category_head.html" import category_banner, category_children_list, category_text with context %}
+{% from "components/macros/image.html" import image with context %}
 {% if listing is defined %}
 {% set collection_title = collection.title if collection else "" %}
 {% set subcategory_title = subcollection.title if subcollection and subcollection.title != collection_title else "" %}
@@ -12,21 +15,23 @@
 {% if category_crumbs %}{% set trail = trail + category_crumbs %}{% endif %}
 {% if subcategory_title and collection %}{% set trail = trail + [{"label": collection_title, "url": url("/products?category=" ~ collection.handle)}] %}{% endif %}
 <section x-data class="section-x pb-[var(--section-gap)] pt-4 md:pt-8">
+	{#- //// Neoffice — a slideshow takes the place of the picture; on a phone the picture opens the page, without the trail. #}
+	{% set has_banner = collection and collection.banner and not collection.slides and not subcategory_title %}
+	{% if has_banner %}<div class="max-md:hidden">{{ breadcrumbs(trail + [{"label": title}]) }}</div>{{ category_banner(collection, title) }}{% else %}
 	{{ breadcrumbs(trail + [{"label": title}]) }}
 	{#- //// Neoffice — the brand's logo above its name, its text below. #}
 	{% if brand and brand.logo %}<img class="mt-4 h-16 w-auto max-w-[12rem] rounded-md bg-white object-contain p-2" src="{{ brand.logo | e }}" alt="" decoding="async">{% endif %}
 	<h1 class="page-title mt-4"><bdi>{{ title | e }}</bdi></h1>
 	{% if brand and brand.description %}<p dir="auto" class="mt-2 max-w-2xl text-p-md text-ink-gray-6">{{ brand.description | e }}</p>{% endif %}
-	{% if collection and collection.description %}<p dir="auto" class="mt-2 max-w-2xl text-p-md text-ink-gray-6">{{ collection.description | e }}</p>{% endif %}
+	{#- //// Neoffice — the text with its formatting; the end of the page without a picture. #}
+	{% if collection and not subcategory_title %}{{ category_text(collection) }}{% endif %}
+	{% endif %}
 	{#- //// Neoffice — the category's slideshow (webshop_catalog/listing.py). #}
 	{% if collection and collection.slides %}{% with slides = collection.slides %}{% include "components/slideshow.html" %}{% endwith %}{% endif %}
 	{#- //// Neoffice — the categories directly below this one, each with its count. #}
 	{% if category_children %}
-	<ul class="mt-4 flex flex-wrap gap-2">
-		{% for child in category_children %}
-		<li><a href="{{ child.url | e }}" class="pill gap-2"><bdi>{{ child.label | e }}</bdi><span class="tabular text-base text-ink-gray-6">{{ child.count }}</span></a></li>
-		{% endfor %}
-	</ul>
+	{{ category_children_list(category_children, image) }}
+
 	{% endif %}
 	{% set show_browse_all = true %}
 	{% include "components/product_listing.html" %}

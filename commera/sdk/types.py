@@ -662,6 +662,9 @@ class Collection(TypedDict):
 	updated_at: str
 	# //// Neoffice — only when the collection has a slideshow.
 	slides: NotRequired[list[Slide]]
+	# //// Neoffice — only when the category has them: the picture at the top of its page, its text with its formatting (safe).
+	banner: NotRequired[str]
+	description_html: NotRequired[str]
 
 
 class MenuItem(TypedDict):

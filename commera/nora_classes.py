@@ -118,6 +118,7 @@ CLASSES = {
 	"catalog.set_variant_price": "B",
 	"catalog.set_variant_published": "B",
 	"catalog.update_product": "B",
+	"category_page.save_category_page": "B",
 	"collection_listing.save_settings": "B",
 	"customer_emails.send_test_email": "B",
 	"customer_emails.set_email_enabled": "B",
