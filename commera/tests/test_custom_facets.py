@@ -12,6 +12,7 @@ from werkzeug.wrappers import Request
 from commera.localization.routing import localize_request
 from commera.sdk import catalog
 from commera.shop_themes import listing as shop_listing
+from commera.tests import webshop_stand_ins
 from commera.tests.page_scope import scope_to_the_two_pages
 from commera.tests.shop_support import use_shop
 from commera.tests.test_multi_shop_catalogue import ELSEWHERE, MAIN, list_for
@@ -249,6 +250,12 @@ class TestCustomFacetsInTheShop(CustomFacetsCase):
 
 
 class TestTheOldShopsFilters(CustomFacetsCase):
+	@classmethod
+	def setUpClass(cls):
+		super().setUpClass()
+		created = webshop_stand_ins.ensure()
+		cls.addClassCleanup(webshop_stand_ins.drop, created)
+
 	def move_the_shop(self, words):
 		set_filters("")
 		with (

@@ -46,11 +46,13 @@ DATA_KEYS = frozenset(
 	{
 		"action",  # //// Neoffice — nothing to do from the card of a product the market does not sell
 		"backorder",
+		"banner",  # //// Neoffice — only for a category with a picture
 		"catalogue_only",  # //// Neoffice — only in a shop that sells nothing online
 		"choice",
 		"condition",
 		"contact",
 		"content",
+		"description_html",  # //// Neoffice — only for a category with a text
 		"has_video",  # //// Neoffice — see webshop_catalog/card_marks.py, and `reference`, `stock_line`, `summary`
 		"image_alts",
 		"image_position",
