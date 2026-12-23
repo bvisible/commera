@@ -8,7 +8,7 @@ from unittest.mock import patch
 
 import frappe
 
-from commera import old_addresses, webshop_migration  # //// Neoffice
+from commera import merged_products, old_addresses, webshop_migration  # //// Neoffice
 from commera.sdk import catalog
 
 # //// Neoffice — our M1-M5 test lives in test_webshop_catalog_migration.py (upstream owns test_webshop_migration.py).
@@ -635,6 +635,12 @@ class TestTwoProductsMergedInTheErp(FollowCase):
 		self.assertFalse(frappe.db.exists("Website Item", names[self.leaving]))
 		self.assertEqual(frappe.db.get_value("Website Item", names[self.kept], "item_code"), self.kept)
 		self.assertEqual(frappe.db.get_value("Comment", note, "reference_name"), names[self.kept])
+
+	def test_the_two_become_one_when_no_webshop_asks_for_it(self):
+		merged_products.note_pages_before_merge(None, None, self.leaving, self.kept, True)
+
+		self.assertFalse(frappe.db.exists("Website Item", {"item_code": self.leaving}))
+		self.assertTrue(frappe.db.exists("Website Item", {"item_code": self.kept}))
 
 	def test_the_merchant_reads_it_once_the_form_has_moved_on(self):
 		frappe.clear_messages()

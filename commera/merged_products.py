@@ -9,6 +9,7 @@ from frappe.utils import escape_html
 
 from commera import shop
 from commera.old_addresses import DOCTYPE, PAGE, PRODUCT_PREFIX, page_address, remember
+from commera.webshop_catalog.website_items import has_website_items
 
 CONFIGURATOR = "Style Attribute Configurator"
 RECOMMENDED = "Recommended Variant"
@@ -19,11 +20,21 @@ def note_pages_before_merge(doc, method=None, old=None, new=None, merge=False):
 	"""before_rename of an Item: once merged, nothing says any more which pages were those of the item that leaves."""
 	if not merge:
 		return
+	merge_website_items_of(old, new)
 	frappe.flags.commera_merged_pages = frappe.get_all(PAGE, {"item_style": old}, pluck="name")
 	leaving, kept = (frappe.db.get_value(CONFIGURATOR, {"item_template": item}) for item in (old, new))
 	if leaving and kept:
 		# A product has one configurator, and the database refuses the second.
 		merge_configurators(leaving, kept)
+
+
+def merge_website_items_of(old: str, new: str):
+	"""The webshop, when it is installed, has asked for it already (`merge_website_items`): without it, nobody does."""
+	if not has_website_items():
+		return
+	leaving, kept = (frappe.db.get_value("Website Item", {"item_code": item}) for item in (old, new))
+	if leaving and kept:
+		merge_website_items(leaving, kept)
 
 
 def merge_website_items(leaving: str, kept: str):
