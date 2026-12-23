@@ -639,6 +639,38 @@ class TestWhatStopsAPayment(QuoteMoneyCase):  # role-check: ok self.browser() is
 
 		self.assertEqual(self.pay_on_delivery(second, key, po_no="REF-8").po_no, "REF-8")
 
+	def test_a_number_being_paid_on_another_quote_is_not_paid_a_second_time(self):
+		"""Both paid, ERPNext makes one order: the second buyer's money has none."""
+		first, _key = self.make_payable()
+		first.db_set("commera_b2b_po_no", "REF-7")
+		second, key = self.make_payable()
+		self.assertEqual(first.party_name, second.party_name)
+		frappe.db.sql(
+			"""insert into `tabGateway Payment Request` (name, ref_doctype, ref_docname, status)
+			values (%s, 'Quotation', %s, 'Paid')""",
+			(frappe.generate_hash(length=10), first.name),
+		)
+
+		with self.browser(), self.assertRaisesRegex(frappe.ValidationError, "REF-7"):
+			b2b_api.start_quote_payment(second.name, COD_PAYMENT_MODE, key=key, po_no="REF-7")
+
+		self.assertEqual(self.pay_on_delivery(second, key, po_no="REF-8").po_no, "REF-8")
+
+	def test_a_price_erpnext_would_refuse_is_said_before_the_payment_without_the_cost(self):
+		quotation, key = self.make_payable()
+		frappe.db.set_single_value("Selling Settings", "validate_selling_price", 1)
+		self.addCleanup(frappe.clear_document_cache, "Item", self.item)
+		frappe.db.set_value("Item", self.item, "last_purchase_rate", 98765)
+		frappe.clear_document_cache("Item", self.item)
+
+		with self.browser(), self.assertRaisesRegex(frappe.ValidationError, "revised quote") as refused:
+			b2b_api.start_quote_payment(quotation.name, COD_PAYMENT_MODE, key=key)
+		said = f"{refused.exception} {frappe.as_json(frappe.get_message_log())}"
+		self.assertNotRegex(said, "98.?765")
+
+		frappe.db.set_single_value("Selling Settings", "validate_selling_price", 0)
+		self.assertTrue(self.pay_on_delivery(quotation, key))
+
 	def test_a_shop_that_takes_a_number_twice_takes_it_here(self):
 		frappe.db.set_single_value("Selling Settings", "allow_against_multiple_purchase_orders", 1)
 		for _turn in range(2):
@@ -694,6 +726,31 @@ class TestWhatStopsAPayment(QuoteMoneyCase):  # role-check: ok self.browser() is
 				self.assertEqual((detail["status"], detail["can_pay"]), (status, False))
 				with self.browser(), self.assertRaises(frappe.ValidationError):
 					b2b_api.start_quote_payment(quotation.name, COD_PAYMENT_MODE, key=key)
+
+	def test_a_quote_marked_lost_at_the_desk_is_revised_and_paid(self):
+		lost, _key = self.make_payable()
+		reason = frappe.get_doc({"doctype": "Quotation Lost Reason", "order_lost_reason": "ZZ too dear"})
+		lost.declare_enquiry_lost([{"lost_reason": reason.insert().name}], [])
+
+		self.merchant()
+		self.assertTrue(admin_b2b.get_quote(lost.name)["can_revise"])
+		revised = frappe.get_doc("Quotation", admin_b2b.revise_quote(lost.name)["name"])
+		self.assertEqual((revised.amended_from, revised.lost_reasons), (lost.name, []))
+		key = self.send(revised, 15)
+
+		self.assertEqual(self.read(revised, key)["status"], "Quoted")
+		self.assertTrue(self.pay_on_delivery(revised, key))
+
+	def test_a_quote_its_buyer_declined_or_the_merchant_withdrew_stays_closed(self):
+		for by_buyer in (True, False):
+			with self.subTest(by_buyer=by_buyer):
+				quotation, _key = self.make_payable()
+				quotes.decline_quote(quotation, by_buyer=by_buyer)
+				self.merchant()
+				self.assertFalse(admin_b2b.get_quote(quotation.name)["can_revise"])
+				with self.assertRaises(frappe.ValidationError):
+					admin_b2b.revise_quote(quotation.name)
+				frappe.set_user("Administrator")
 
 	def test_an_order_the_merchant_is_writing_from_it_stops_the_payment_too(self):
 		quotation, key = self.make_payable()

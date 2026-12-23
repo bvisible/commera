@@ -166,7 +166,9 @@ class TestTheQuoteOnItsPage(PageCase):  # role-check: ok self.browser() is the b
 	def test_each_end_of_a_quote_says_what_it_is_and_offers_no_payment(self):
 		cases = {
 			"This quote has expired": {"valid_till": add_days(nowdate(), -1)},
-			"You declined this quote": {"commera_b2b_quote_status": "Declined"},
+			# Closed by its buyer, by the merchant or at the desk: nobody is told they did it.
+			"This quote is closed": {"commera_b2b_quote_status": "Declined"},
+			"Nothing will be ordered or charged.": {"status": "Lost"},
 		}
 		for text, values in cases.items():
 			with self.subTest(text=text):

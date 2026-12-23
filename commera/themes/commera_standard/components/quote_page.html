@@ -133,7 +133,8 @@
 		{% elif quote.status == "Accepted" %}{# //// Neoffice — ordered at the desk: the shop has no page for that order #}
 		{% call notice(_("Order placed"), _("An order has already been placed for this quote."), "border-outline-green-3 bg-surface-green-1") %}{% endcall %}
 		{% elif quote.status == "Declined" %}
-		{% call notice(_("You declined this quote"), _("Nothing will be ordered or charged.")) %}{% endcall %}
+		{# //// Neoffice — upstream: « You declined this quote », also to a buyer whose quote the merchant closed #}
+		{% call notice(_("This quote is closed"), _("Nothing will be ordered or charged.")) %}{% endcall %}
 		{% elif waiting %}
 		{% call notice(_("We prepare your quote"), quote_answer or _("We'll email you when your pricing is ready.")) %}
 		{% if quote.can_decline %}<button type="button" x-ref="declineTrigger" @click="toggle_decline()" :aria-expanded="show_decline" aria-controls="quote-decline-panel" :disabled="Boolean(busy)" class="button-secondary button-small shrink-0">{{ _("Withdraw request") }}</button>{% endif %}

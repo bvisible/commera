@@ -14,11 +14,13 @@ from commera.b2b.quotes import (
 	list_buyer_quotes,
 	load_buyer_quote,
 	start_buyer_quote_payment,
+	validate_order_number,  # //// Neoffice — see set_checkout_po_number
 )
 
 # //// Neoffice — plain_line: what a buyer types is kept without markup
 from commera.b2b.settings import get_wholesale_customer, is_b2b_enabled, plain_line
 from commera.b2b.visitor_request import announce_customer_request  # //// Neoffice
+from commera.checkout.refused_rights import keep_refused_right  # //// Neoffice
 from commera.checkout_state import (
 	checkout_write_lock,
 	get_checkout_version,
@@ -88,6 +90,8 @@ def set_checkout_po_number(po_no: str | None = None, expected_version: str | Non
 			raise frappe.PermissionError
 		validate_checkout_version(quotation, expected_version)
 		if value != (quotation.commera_b2b_po_no or ""):
+			# //// Neoffice — upstream lets the cart be paid, then ERPNext refuses its order
+			validate_order_number(quotation, value)
 			quotation.commera_b2b_po_no = value or None
 			save_cart_quotation(quotation)
 		return {"po_no": value, "version": get_checkout_version(quotation)}
@@ -137,6 +141,7 @@ def get_buyer_quote(quote_name: str) -> dict:
 # //// Neoffice — allow_guest: the link of the quote's e-mail pays it (`key`), checked by load_buyer_quote
 @frappe.whitelist(allow_guest=True, methods=["POST"])
 @rate_limit(limit=60, seconds=3600, user_based=True)
+@keep_refused_right  # //// Neoffice — a sale refused for a right only the desk has was lost without a trace
 def start_quote_payment(
 	quote_name: str,
 	payment_mode: str = "",

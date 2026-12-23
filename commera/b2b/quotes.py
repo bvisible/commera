@@ -153,6 +153,14 @@ def quote_display_id(name: str | None) -> str:
 CLOSED_AT_THE_DESK = {"Lost": "Declined", "Ordered": "Accepted", "Partially Ordered": "Accepted"}
 
 
+# //// Neoffice — upstream revises a sent or an expired quote only: one marked lost at the desk could not be made again
+def is_revisable(quotation) -> bool:
+	"""Declined by its buyer or withdrawn by the merchant, a quote is cancelled: that one stays closed."""
+	if cint(quotation.docstatus) != 1 or quotation.get("commera_b2b_sales_order"):
+		return False
+	return effective_quote_status(quotation) in ("Quoted", "Expired") or quotation.get("status") == "Lost"
+
+
 def effective_quote_status(quotation) -> str:
 	if quotation.get("commera_b2b_sales_order") or quotation.get("commera_b2b_quote_status") == "Accepted":
 		return "Accepted"
@@ -669,12 +677,7 @@ def format_quote_detail(quotation, *, for_buyer: bool = False) -> dict:
 	require_po = requires_po_number(quotation)  # //// Neoffice — of a company, never of a person
 	can_edit = (not for_buyer) and status == "Requested" and cint(quotation.docstatus) == 0
 	can_send = can_edit and bool(quotation.items)
-	can_revise = (
-		(not for_buyer)
-		and status in ("Quoted", "Expired")
-		and not sales_order
-		and cint(quotation.docstatus) == 1
-	)
+	can_revise = not for_buyer and is_revisable(quotation)  # //// Neoffice — see is_revisable
 	# //// Neoffice — a buyer whose wholesale access was withdrawn reads the quote and acts on it no more.
 	may_act = not for_buyer or quote_access.may_act(quotation)
 	can_decline = may_act and status in ("Requested", "Quoted") and not sales_order
@@ -1355,8 +1358,7 @@ def revise_admin_quote(quote_name: str) -> dict:
 	old = frappe.get_doc("Quotation", quote_name, for_update=True)
 	if not cint(old.get("commera_is_b2b_quote")):
 		frappe.throw(_("This quotation was not asked for in the shop."))  # //// Neoffice — nor only wholesale
-	status = effective_quote_status(old)
-	if status not in ("Quoted", "Expired") or cint(old.docstatus) != 1 or old.get("commera_b2b_sales_order"):
+	if not is_revisable(old):  # //// Neoffice — see is_revisable
 		frappe.throw(_("Only a sent or expired quote without an order can be revised."))
 	validate_cart_is_not_in_checkout(old.name)
 
@@ -1444,6 +1446,47 @@ def validate_order_number(quotation, po_no: str):
 		frappe.throw(
 			_("You have already ordered with the number {0}. Please enter another one.").format(po_no)
 		)
+	# //// Neoffice — paid on two of their quotes or carts, one number makes one order: the other payment that waits is
+	# //// closed first.
+	others = frappe.get_all(
+		"Quotation",
+		filters={
+			"quotation_to": "Customer",
+			"party_name": quotation.party_name,
+			"commera_b2b_po_no": po_no,
+			"commera_b2b_sales_order": ("is", "not set"),
+			"name": ("!=", quotation.name),
+		},
+		fields=["name", "docstatus", "commera_is_b2b_quote"],
+	)
+	for row in others:
+		# What may still be paid: a quote that was sent, a cart that was not ordered.
+		if row.docstatus != cint(row.commera_is_b2b_quote):
+			continue
+		try:
+			validate_cart_is_not_in_checkout(row.name)
+		except frappe.ValidationError:
+			frappe.clear_last_message()
+			frappe.throw(
+				_("A payment with the number {0} is already under way. Please enter another one.").format(
+					po_no
+				)
+			)
+
+
+def validate_selling_price(quotation, payment_mode: str):
+	"""ERPNext refuses an order under its cost when Selling Settings say so, and the cost may have risen since the quote was
+	sent. Its own sentence names that cost, which is not for the buyer."""
+	if not cint(frappe.db.get_single_value("Selling Settings", "validate_selling_price")):
+		return
+	with system_user_session(), skip_auto_item_price():
+		order = map_quote_to_sales_order(quotation, payment_mode)
+		order.run_method("calculate_taxes_and_totals")
+		try:
+			order.validate_selling_price()
+		except frappe.ValidationError:
+			frappe.clear_last_message()
+			frappe.throw(_("The prices of this quote no longer hold. Ask the store for a revised quote."))
 
 
 # //// Neoffice — upstream refuses the payment of a sent quote once quotes are switched off: the merchant stops taking
@@ -1641,6 +1684,7 @@ def start_buyer_quote_payment(
 	validate_order_number(quotation, effective_po)  # //// Neoffice
 
 	validate_quote_destination(quotation, billing_address, shipping_address)
+	validate_selling_price(quotation, payment_mode)  # //// Neoffice
 	quote_destination.forget(
 		quotation
 	)  # //// Neoffice — they pay for this address, whatever they asked before

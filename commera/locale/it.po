@@ -38954,6 +38954,19 @@ msgstr "Ha rifiutato questo preventivo"
 msgid "You have already ordered with the number {0}. Please enter another one."
 msgstr "Ha già ordinato con il numero {0}. Ne inserisca un altro."
 
+#: commera/themes/commera_standard/components/quote_page.html:137
+msgid "This quote is closed"
+msgstr "Questo preventivo è chiuso"
+
+#: commera/b2b/quotes.py:1471
+#, python-brace-format
+msgid "A payment with the number {0} is already under way. Please enter another one."
+msgstr "Un pagamento con il numero d'ordine {0} è già in corso. La preghiamo di inserirne un altro."
+
+#: commera/b2b/quotes.py:1489
+msgid "The prices of this quote no longer hold. Ask the store for a revised quote."
+msgstr "I prezzi di questo preventivo non sono più validi. Chieda al negozio un preventivo rivisto."
+
 #: dashboard/src/components/order/ShippingLabelDrawer.vue:379
 msgid "Your own price, VAT included. Swiss Post's invoice prevails."
 msgstr "Il Suo prezzo, IVA inclusa. Fa fede la fattura della Posta."

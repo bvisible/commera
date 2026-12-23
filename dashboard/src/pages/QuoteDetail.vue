@@ -466,7 +466,8 @@ function confirmLeave() {
                       <div class="text-end">
                         <span class="mb-1 block text-xs text-ink-gray-6 sm:hidden">{{ __('Total') }}</span>
                         <p class="flex h-7 items-center justify-end text-base font-medium text-ink-gray-8 tabular-nums sm:h-auto">
-                          {{ moneyIn(Number(line.qty || 0) * Number(line.rate || 0), quote.currency) }}
+                          <!-- //// Neoffice — a dash while the price is to give: upstream writes a total of 0 -->
+                          {{ Number(line.rate) ? moneyIn(Number(line.qty || 0) * Number(line.rate), quote.currency) : '—' }}
                         </p>
                       </div>
                     </div>

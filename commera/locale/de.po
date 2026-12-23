@@ -38912,6 +38912,19 @@ msgstr "Sie haben dieses Angebot abgelehnt"
 msgid "You have already ordered with the number {0}. Please enter another one."
 msgstr "Sie haben bereits mit der Nummer {0} bestellt. Bitte geben Sie eine andere ein."
 
+#: commera/themes/commera_standard/components/quote_page.html:137
+msgid "This quote is closed"
+msgstr "Diese Offerte ist nicht mehr offen"
+
+#: commera/b2b/quotes.py:1471
+#, python-brace-format
+msgid "A payment with the number {0} is already under way. Please enter another one."
+msgstr "Eine Zahlung mit der Bestellnummer {0} läuft bereits. Bitte geben Sie eine andere ein."
+
+#: commera/b2b/quotes.py:1489
+msgid "The prices of this quote no longer hold. Ask the store for a revised quote."
+msgstr "Die Preise dieser Offerte gelten nicht mehr. Bitten Sie den Shop um eine überarbeitete Offerte."
+
 #: dashboard/src/components/order/ShippingLabelDrawer.vue:379
 msgid "Your own price, VAT included. Swiss Post's invoice prevails."
 msgstr "Ihr eigener Preis, inkl. MWST. Massgebend ist die Rechnung der Post."

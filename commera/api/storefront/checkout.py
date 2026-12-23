@@ -3,6 +3,7 @@ from frappe import _
 from frappe.utils.data import cint, cstr, flt  # //// Neoffice — cint
 
 from commera.api.storefront import rate_limited_guest_api
+from commera.checkout.refused_rights import keep_refused_right  # //// Neoffice
 from commera.core import retry_on_deadlock
 from commera.sdk import checkout
 from commera.sdk.types import (
@@ -117,6 +118,7 @@ def list_payment_methods() -> list[PaymentMethod]:
 
 
 @rate_limited_guest_api("POST", limit=100, seconds=60 * 60)
+@keep_refused_right  # //// Neoffice — a sale refused for a right only the desk has was lost without a trace
 def start_payment(
 	payment_method: str = "",
 	expected_total: float | None = None,
@@ -137,5 +139,6 @@ def start_payment(
 
 @rate_limited_guest_api("POST", limit=100, seconds=60 * 60)
 @retry_on_deadlock
+@keep_refused_right  # //// Neoffice — see start_payment
 def complete(reference_id: str | None = None) -> CheckoutResult:
 	return checkout.complete(cstr(reference_id) or None)

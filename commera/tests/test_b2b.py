@@ -212,6 +212,21 @@ class TestB2BMode(IntegrationTestCase):
 		frappe.set_user("Administrator")
 		self.assertEqual(admin_orders.get_order(order)["po_no"], "PO-104")
 
+	# //// Neoffice — added: ERPNext makes one order of a number, and refused the second cart once it was paid
+	def test_a_number_already_ordered_with_is_said_before_the_payment(self):
+		self.set_settings(b2b_require_po_number=1)
+		self.approve()
+		for number in ("PO-201", "PO-202"):
+			cart_sdk.add_lines([{"item_code": self.item, "qty": 2}])
+			checkout_api.set_addresses(frappe.as_json(BILLING_ADDRESS))
+			if number == "PO-202":
+				with self.assertRaisesRegex(frappe.ValidationError, "PO-201"):
+					b2b_api.set_checkout_po_number("PO-201")
+			b2b_api.set_checkout_po_number(number)
+			session = checkout_sdk.start_payment(COD_PAYMENT_MODE)
+			order = checkout_sdk.complete(session["reference_id"])["order"]["name"]
+			self.assertEqual(frappe.db.get_value("Sales Order", order, "po_no"), number)
+
 	def test_another_currency_keeps_retail_prices_and_no_po(self):
 		self.set_settings(b2b_require_po_number=1)
 		foreign_list = self.make_price_list("USD" if self.currency != "USD" else "EUR")
