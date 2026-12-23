@@ -10,6 +10,8 @@ export { money } from './format.js';
 export { localization, url } from './localization.js';
 //// Neoffice — the card the shop sells, at the amount a shopper writes.
 export * as gift_card from './gift_card.js';
+//// Neoffice — the guard of the forms a visitor may send: a question about a product, a request for a quote.
+export * as guest_form from './guest_form.js';
 export * as orders from './orders.js';
 //// Neoffice — the buyer's side of the partner API.
 export * as partner_api from './partner_api.js';
