@@ -36,6 +36,11 @@ ADDRESS = "/terms-and-conditions"
 TEXT = "<p>We deliver on Fridays.</p><script>alert(1)</script>"
 # What the desk's editor leaves of a text once it is emptied, and a record that never had one.
 NO_TEXTS = (None, "", "<p><br></p>", '<div class="ql-editor read-mode"><p>&nbsp;</p></div>')
+# Every way a shop has no terms: a record without a text, a record that is gone, none named.
+NO_TERMS = (*({"text": text} for text in NO_TEXTS), {"name": "ZZ Terms Gone"}, {"name": None})
+# Frappe 16 keeps each page under a key of its own, Frappe 15 all of them in one hash.
+KEPT_PREFIX = getattr(website_utils, "WEBSITE_PAGE_CACHE_PREFIX", None)
+KEPT_PAGE = f"{KEPT_PREFIX}zz-kept" if KEPT_PREFIX else None
 # Commera Standard, whatever the theme of the site the tests run on.
 THEME = {
 	"theme_name": STARTER,
@@ -107,7 +112,11 @@ class TermsCase(GateCase):
 		if not frappe.db.exists("DocType", "Builder Page"):
 			self.skipTest("The site editor is not installed")
 		values = {"page_title": "ZZ CGV", "route": route, "published": published, "blocks": "[]"}
+		from builder.builder.doctype.builder_page.builder_page import find_page_with_path
+
 		page = frappe.get_doc({"doctype": "Builder Page", **values}).insert(ignore_permissions=True)
+		# The published Builder does not forget a page that is deleted: its address would lead there for an hour.
+		self.addCleanup(find_page_with_path.clear_cache)
 		self.addCleanup(frappe.delete_doc, "Builder Page", page.name, force=True, ignore_permissions=True)
 		return page
 
@@ -197,17 +206,10 @@ class TestTheTermsAreAPageOfTheShop(TermsCase):
 
 
 class TestAShopWithoutATextHasNoTerms(TermsCase):
-	def without_a_text(self):
-		"""Every way a shop has no terms: a record without a text, a record that is gone, none named."""
-		for text in NO_TEXTS:
-			with self.subTest(text=text):
-				self.name_terms(self.record)
-				self.write(text)
-				yield
-		for name in ("ZZ Terms Gone", None):
-			with self.subTest(name=name):
-				self.name_terms(name)
-				yield
+	def take_away_the_terms(self, way: dict):
+		self.name_terms(way.get("name", self.record))
+		if "text" in way:
+			self.write(way["text"])
 
 	def test_every_way_to_write_the_address_answers_404(self):
 		self.fill_the_old_shop()
@@ -220,11 +222,13 @@ class TestAShopWithoutATextHasNoTerms(TermsCase):
 
 	def test_the_address_answers_404(self):
 		self.fill_the_old_shop()
-		for _case in self.without_a_text():
-			response = self.ask()
-			self.assertEqual(response.status_code, 404)
-			self.assertNotIn("Old words.", response.get_data(as_text=True))
-			self.assertFalse(PathResolver(ADDRESS.strip("/")).is_valid_path())
+		for way in NO_TERMS:
+			with self.subTest(**way):
+				self.take_away_the_terms(way)
+				response = self.ask()
+				self.assertEqual(response.status_code, 404)
+				self.assertNotIn("Old words.", response.get_data(as_text=True))
+				self.assertFalse(PathResolver(ADDRESS.strip("/")).is_valid_path())
 
 	def test_a_text_written_later_answers_at_once(self):
 		self.write("")
@@ -270,16 +274,20 @@ class TestAShopWithoutATextHasNoTerms(TermsCase):
 		self.assertFalse(terms.is_missing_terms_link(ADDRESS))
 
 	def test_the_site_editor_is_told_there_are_none(self):
-		for _case in self.without_a_text():
-			told = terms.get_site_sales_terms()
-			# Not an empty answer, which would leave the word to the old shop.
-			self.assertEqual(told, {"name": None, "address": None})
+		for way in NO_TERMS:
+			with self.subTest(**way):
+				self.take_away_the_terms(way)
+				told = terms.get_site_sales_terms()
+				# Not an empty answer, which would leave the word to the old shop.
+				self.assertEqual(told, {"name": None, "address": None})
 
 	def test_the_checkout_asks_nothing(self):
 		self.assertIn("checkbox", self.draw_checkout())
-		for _case in self.without_a_text():
-			self.assertNotIn("checkbox", self.draw_checkout())
-			terms.require_accepted_terms(frappe._dict(name="ZZ-QTN"))
+		for way in NO_TERMS:
+			with self.subTest(**way):
+				self.take_away_the_terms(way)
+				self.assertNotIn("checkbox", self.draw_checkout())
+				terms.require_accepted_terms(frappe._dict(name="ZZ-QTN"))
 
 	def draw_checkout(self) -> str:
 		return frappe.render_template("templates/includes/neo_checkout_terms.html", {})
@@ -373,12 +381,23 @@ class TestNoMenuLeadsToAMissingPage(TermsCase):
 
 	def keep_a_page(self):
 		"""One page kept by the site and one by the shop, as visitors left them."""
-		frappe.cache.hset("website_page", "zz-kept", {"en": "<p>Kept</p>"})
-		self.addCleanup(frappe.cache.hdel, "website_page", "zz-kept")
+		kept = {"en": "<p>Kept</p>"}
+		if KEPT_PAGE:
+			frappe.cache.set_value(KEPT_PAGE, kept)
+			self.addCleanup(frappe.cache.delete_value, KEPT_PAGE)
+		else:
+			frappe.cache.hset("website_page", "zz-kept", kept)
+			self.addCleanup(frappe.cache.hdel, "website_page", "zz-kept")
+		self.assertTrue(self.read_kept_page())
 		frappe.local._commera_sf_pending_bumps = set()
 
+	def read_kept_page(self):
+		return (
+			frappe.cache.get_value(KEPT_PAGE) if KEPT_PAGE else frappe.cache.hget("website_page", "zz-kept")
+		)
+
 	def assert_forgotten(self, forgotten: bool = True):
-		self.assertEqual(frappe.cache.hget("website_page", "zz-kept") is None, forgotten)
+		self.assertEqual(self.read_kept_page() is None, forgotten)
 		self.assertEqual("shop" in frappe.local._commera_sf_pending_bumps, forgotten)
 
 	def test_a_text_that_changes_forgets_the_kept_pages(self):

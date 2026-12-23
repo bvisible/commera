@@ -130,8 +130,10 @@ def has_terms_page(route: str = ROUTE) -> bool:
 		return False
 	from builder.builder.doctype.builder_page.builder_page import find_page_with_path
 
+	# Only our own Builder keeps a site per domain, and asks for it: the published one takes the address alone.
 	profile = getattr(frappe.local, "website_profile", None)
-	return any(find_page_with_path(path, profile) for path in {ROUTE, route, resolve_from_map(ROUTE)})
+	site = {"website_profile": profile} if profile else {}
+	return any(find_page_with_path(path, **site) for path in {ROUTE, route, resolve_from_map(ROUTE)})
 
 
 def is_missing_terms_link(address: str | None) -> bool:
