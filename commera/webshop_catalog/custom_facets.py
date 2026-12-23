@@ -18,16 +18,28 @@ PAGE = "Style Attribute Variant"
 # The doctypes whose fields can filter, in the order a word is looked for in them, with the column that names the Item.
 SOURCES = {"Item": "name", "Website Item": "item_code"}
 FIELD_TYPES = ("Link", "Select", "Data")
-# What a field can name that the list of filters already knows by another word, or that no shopper filters on.
-LEFT_OUT = (
-	"brand",
-	"item_group",
-	"naming_series",
-	"item_code",
-	"item_name",
-	"image",
-	"website_image",
-	"route",
+# The fields of ERPNext and of the apps that describe a product to a shopper. Every other one is the shop's own business
+# (its supplier's reference, its warehouse, its customer): a filter would print its values to anyone.
+PUBLIC_FIELDS = (
+	"alcohol_origin",
+	"condition_grade",
+	"country_of_origin",
+	"default_item_manufacturer",
+	"item_condition",
+	"neo_collection",
+	"neo_gender",
+	"warranty_period",
+)
+# What a field the merchant made himself may link to, besides the lists he made himself.
+PUBLIC_LINKS = (
+	"Brand",
+	"Color",
+	"Country",
+	"Item Attribute",
+	"Item Attribute Value",
+	"Item Group",
+	"Manufacturer",
+	"UOM",
 )
 VALUE_LIMIT = 100
 CACHE_DOMAINS = ("catalog", "prices", "stock", "discounts", "shop")
@@ -53,9 +65,21 @@ def get_source_fields(doctype: str) -> list:
 		for field in frappe.get_meta(doctype).fields
 		if field.fieldtype in FIELD_TYPES
 		and not field.hidden
-		and field.fieldname not in LEFT_OUT
+		and is_public(field)
 		and frappe.db.has_column(doctype, field.fieldname)
 	]
+
+
+def is_public(field) -> bool:
+	"""Whether a shopper may read a field's values: a field known to describe a product, or one the merchant added to his
+	items himself (`create_custom_fields` marks an app's as generated, a fixture names its module)."""
+	if field.fieldname in PUBLIC_FIELDS:
+		return True
+	if not field.get("is_custom_field") or field.get("is_system_generated") or field.get("module"):
+		return False
+	if field.fieldtype != "Link" or field.options in PUBLIC_LINKS:
+		return True
+	return bool(frappe.db.get_value("DocType", field.options, "custom"))
 
 
 def find_field(word: str):

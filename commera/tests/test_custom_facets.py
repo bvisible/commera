@@ -18,7 +18,7 @@ from commera.tests.test_multi_shop_catalogue import ELSEWHERE, MAIN, list_for
 from commera.tests.test_promotion import PromotionCase
 from commera.webshop_catalog import custom_facets, filter_layout, migration
 
-# A Select of the Item that a shop never reads: it stands for "Gender" or "Material".
+# A Select every site has, made public for these tests: it stands for "Gender" or "Condition".
 FIELD = "valuation_method"
 KEY = "f_valuation_method"
 FIFO, AVERAGE = "FIFO", "Moving Average"
@@ -32,6 +32,9 @@ def set_filters(text):
 class CustomFacetsCase(PromotionCase):
 	def setUp(self):
 		super().setUp()
+		public = patch.object(custom_facets, "PUBLIC_FIELDS", (*custom_facets.PUBLIC_FIELDS, FIELD))
+		public.start()
+		self.addCleanup(public.stop)
 		self.brand = scope_to_the_two_pages(self)
 		self.addCleanup(set_filters, "")
 		self.carry(self.item_template, FIFO)
@@ -172,6 +175,29 @@ class TestCustomFacets(CustomFacetsCase):
 		self.make_rule([self.size_item_codes[0]])
 		self.assertEqual(self.get_pages(fields={KEY: [FIFO]}, on_sale=True), {self.variant.name})
 		self.assertEqual(self.get_pages(fields={KEY: [AVERAGE]}, on_sale=True), set())
+
+
+class TestWhatAShopperMayRead(CustomFacetsCase):
+	def test_a_private_field_of_the_item_is_no_filter_even_when_listed(self):
+		frappe.db.set_value("Item", self.item_template, "default_material_request_type", "Purchase")
+		self.use("default_material_request_type\ncustomer\npurchase_uom\ndefault_bom")
+
+		self.assertEqual(custom_facets.get_definitions(), {})
+		self.assertIsNone(self.get_facet("f_default_material_request_type"))
+
+	def test_a_field_an_app_added_is_private_and_the_merchants_own_is_not(self):
+		made = {"is_custom_field": 1, "fieldtype": "Data", "fieldname": "custom_fabric"}
+		for expected, values in (
+			(True, {}),
+			(False, {"is_system_generated": 1}),
+			(False, {"module": "Stock"}),
+			(False, {"is_custom_field": 0}),
+			(True, {"fieldtype": "Link", "options": "Country"}),
+			(False, {"fieldtype": "Link", "options": "Supplier"}),
+			(False, {"fieldtype": "Link", "options": "Warehouse"}),
+		):
+			with self.subTest(values=values):
+				self.assertIs(custom_facets.is_public(frappe._dict(made | values)), expected)
 
 
 class TestCustomFacetsInTheShop(CustomFacetsCase):
