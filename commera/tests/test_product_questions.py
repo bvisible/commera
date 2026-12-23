@@ -350,15 +350,17 @@ class TestTheEmailOfTheAnswer(ProductQuestionCase):
 		self.assertEqual(sent.args[2]["product"]["price"], 24)
 
 	def test_the_link_opens_the_page_in_the_language_of_the_question(self):
-		for offered, prefix in ((True, "/it/"), (False, "/en/")):
+		shops_own = f"/{customer_language.StorefrontLanguages.load().default.code.lower()}"
+		for offered, prefix in ((True, "/it"), (False, shops_own)):
 			with (
 				self.subTest(offered=offered),
 				patch.object(customer_language.shop, "get_default_name", return_value="Site"),
 				patch.object(customer_language.frappe.db, "exists", return_value=offered) as exists,
 			):
-				self.assertEqual(customer_language.get_page_prefix("it", None), prefix.rstrip("/"))
+				self.assertEqual(customer_language.get_page_prefix("it", None), prefix)
 				self.assertEqual(exists.call_args.args[1]["parent"], "Site")
-		self.assertIn(f"/en/products/{self.route}", self.send().args[2]["product_url"])
+		asked_in = customer_language.get_page_prefix("en", None)  # the language of the message send() makes
+		self.assertIn(f"{asked_in}/products/{self.route}", self.send().args[2]["product_url"])
 
 	def test_who_reads_no_price_on_the_page_reads_none_in_the_email(self):
 		with patch.object(product_questions.guest_gates, "hides_public_prices", return_value=True):
