@@ -111,6 +111,9 @@ def tick_as_its_pages(item: str):
 	if has_website_items():
 		is_online = bool(frappe.db.exists(PAGE, {"item_style": item, "is_published": 1}))
 		frappe.db.set_value("Website Item", {"item_code": item}, "published", int(is_online))
+		if is_online and frappe.get_meta("Item").has_field("published_in_website"):
+			# The form of the item reads it: without it, it still offers « Publish in Website ».
+			frappe.db.set_value("Item", item, "published_in_website", 1)
 
 
 def is_covered(page: str, other: str) -> bool:

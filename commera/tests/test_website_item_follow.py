@@ -817,6 +817,8 @@ class TestTwoProductsMergedInTheErp(FollowCase):
 		[page] = self.get_pages(self.kept)
 		self.assertEqual((page.name, page.is_published), (self.page, 1))
 		self.assertTrue(self.is_ticked())
+		if frappe.get_meta("Item").has_field("published_in_website"):
+			self.assertTrue(frappe.db.get_value("Item", self.kept, "published_in_website"))
 		self.assertIn(frappe.db.get_value("Item", self.kept, "item_name"), told)
 		self.assertIn(f'href="{self.addresses[self.leaving]}"', told)
 
