@@ -1,0 +1,54 @@
+{#- //// Neoffice — added file (no upstream equivalent): the deliveries of the account, one card per parcel. #}
+{% extends "components/base.html" %}
+{% from "components/account_shell.html" import account_shell with context %}
+{% from "components/macros/icons.html" import icon %}
+{% from "components/macros/image.html" import image with context %}
+{% from "components/macros/empty_state.html" import empty_state %}
+{% from "components/macros/pagination.html" import pagination %}
+{% from "components/macros/parcel.html" import parcel_steps %}
+{% set deliveries_url = url("/account/shipments") %}
+
+{% macro page_url(number) %}{{ deliveries_url }}?page={{ number }}{% endmacro %}
+
+{% block body %}
+{% call account_shell("shipments", _("Deliveries")) %}
+{% if view.deliveries %}
+<ul class="flex flex-col gap-3">
+	{% for parcel in view.deliveries %}
+	<li class="rounded-2xl border border-outline-gray-2 bg-surface-base p-4 sm:p-5" data-parcel="{{ parcel.name | e }}" data-parcel-state="{{ parcel.state }}">
+		<div class="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
+			<div class="min-w-0">
+				<h2 class="text-lg font-medium text-ink-gray-9">{{ parcel.headline }}</h2>
+				{% if parcel.details %}
+				<p class="mt-0.5 text-sm text-ink-gray-7">{% for detail in parcel.details %}{% if not loop.first %} · {% endif %}<bdi>{{ detail | e }}</bdi>{% endfor %}</p>
+				{% endif %}
+			</div>
+			<div class="flex shrink-0 flex-wrap gap-2 max-sm:order-last">
+				{% if parcel.track_url %}
+				<a href="{{ parcel.track_url | e }}" target="_blank" rel="noopener noreferrer" class="button-secondary button-small">{{ icon("external", "size-4") }}{{ _("Track the parcel") }}</a>
+				{% elif parcel.state != "delivered" and parcel.order_url %}
+				<a href="{{ parcel.order_url | e }}" class="button-secondary button-small">{{ _("View the order") }}</a>
+				{% endif %}
+				{% if parcel.state == "delivered" and parcel.pdf_url %}
+				<a href="{{ parcel.pdf_url | e }}" class="button-secondary button-small">{{ icon("download", "size-4") }}{{ _("Delivery note") }}</a>
+				{% endif %}
+			</div>
+		</div>
+		<div class="mt-4">{{ parcel_steps(parcel.steps) }}</div>
+		{% if parcel["items"] %}
+		<div class="mt-4 flex flex-wrap items-center gap-2">
+			{% for item in parcel["items"] %}
+			{{ image(item.image, width=120, alt=item.title, class="size-14 rounded-lg border border-outline-gray-2 bg-surface-gray-1 object-cover") }}
+			{% endfor %}
+			{% if parcel.more_items %}<span class="text-sm text-ink-gray-6">+{{ parcel.more_items }}</span>{% endif %}
+		</div>
+		{% endif %}
+	</li>
+	{% endfor %}
+</ul>
+{{ pagination(view.page, view.page_count, page_url) }}
+{% else %}
+{{ empty_state(_("No deliveries yet"), _("Each parcel appears here as soon as the shop prepares it."), "package") }}
+{% endif %}
+{% endcall %}
+{% endblock %}

@@ -36571,3 +36571,153 @@ msgstr "Leggi di più"
 #: commera/themes/commera_standard/components/category_head.html
 msgid "Read less"
 msgstr "Mostra meno"
+
+#: commera/shop_themes/papers_view.py
+msgctxt "Invoice"
+msgid "Deducted"
+msgstr "Detratto"
+
+#: commera/themes/commera_standard/pages/account/invoices.html
+msgctxt "Invoice"
+msgid "For"
+msgstr "Per"
+
+#: commera/shop_themes/papers_view.py
+msgctxt "Invoice"
+msgid "Paid"
+msgstr "Pagata"
+
+#: commera/shop_themes/papers_view.py
+msgctxt "Invoice"
+msgid "Refunded"
+msgstr "Rimborsata"
+
+#: commera/shop_themes/papers_view.py
+msgctxt "Invoice"
+msgid "To be refunded"
+msgstr "Da rimborsare"
+
+#: commera/shop_themes/papers_view.py
+msgctxt "Invoice"
+msgid "To pay"
+msgstr "Da pagare"
+
+#: commera/shop_themes/papers_view.py
+msgctxt "Parcel"
+msgid "Delivered"
+msgstr "Consegnato"
+
+#: commera/shop_themes/papers_view.py
+msgctxt "Parcel"
+msgid "Out for delivery"
+msgstr "In consegna"
+
+#: commera/shop_themes/papers_view.py
+msgctxt "Parcel"
+msgid "Prepared"
+msgstr "Preparato"
+
+#: commera/shop_themes/papers_view.py
+msgctxt "Parcel"
+msgid "Shipped"
+msgstr "Spedito"
+
+#: commera/shop_themes/papers_view.py
+msgid "1 invoice to pay"
+msgstr "1 fattura da pagare"
+
+#: commera/shop_themes/papers_view.py
+msgid "Arrives today"
+msgstr "Arriva oggi"
+
+#: commera/shop_themes/papers_view.py
+msgid "Being prepared"
+msgstr "In preparazione"
+
+#: commera/shop_themes/papers_view.py
+msgid "Corrects {0}"
+msgstr "Rettifica {0}"
+
+#: commera/shop_themes/papers_view.py
+msgid "Delivered on {0}"
+msgstr "Consegnato il {0}"
+
+#: commera/account_papers.py
+msgid "Document {0} not found"
+msgstr "Documento {0} non trovato"
+
+#: commera/themes/commera_standard/pages/account/invoices.html
+msgid "Download {0} as a PDF"
+msgstr "Scaricare {0} in PDF"
+
+#: commera/themes/commera_standard/pages/account/shipments.html
+msgid "Each parcel appears here as soon as the shop prepares it."
+msgstr "Ogni pacco appare qui non appena il negozio lo prepara."
+
+#: commera/themes/commera_standard/pages/account/invoices.html
+msgid "Invoices to pay"
+msgstr "Fatture da pagare"
+
+#: commera/account_menu.py
+msgid "Invoices"
+msgstr "Fatture"
+
+#: commera/themes/commera_standard/pages/account/invoices.html
+msgid "No invoices yet"
+msgstr "Nessuna fattura al momento"
+
+#: commera/shop_themes/papers_view.py
+msgid "No. {0}"
+msgstr "N. {0}"
+
+#: commera/shop_themes/papers_view.py
+msgid "On its way"
+msgstr "In viaggio"
+
+#: commera/shop_themes/papers_view.py
+msgid "Parcel {0} of {1}"
+msgstr "Pacco {0} di {1}"
+
+#: commera/shop_themes/papers_view.py
+msgid "Parcel {0}"
+msgstr "Pacco {0}"
+
+#: commera/themes/commera_standard/pages/account/invoices.html
+msgid "Pay {0}"
+msgstr "Pagare {0}"
+
+#: commera/themes/commera_standard/components/macros/parcel.html
+msgid "Progress of the parcel"
+msgstr "Avanzamento del pacco"
+
+#: commera/themes/commera_standard/pages/account/invoices.html
+msgid "The invoice of each order appears here once the shop has issued it."
+msgstr "La fattura di ogni ordine appare qui non appena il negozio l'ha emessa."
+
+#: commera/themes/commera_standard/pages/account/shipments.html
+msgid "Track the parcel"
+msgstr "Seguire il pacco"
+
+#: commera/themes/commera_standard/pages/account/shipments.html
+msgid "View the order"
+msgstr "Visualizzare l'ordine"
+
+#: commera/themes/commera_standard/pages/account/invoices.html
+msgid "before {0}"
+msgstr "prima del {0}"
+
+#: commera/themes/commera_standard/pages/account/invoices.html
+msgid "to pay by {0}"
+msgstr "da pagare entro il {0}"
+
+#: commera/shop_themes/papers_view.py
+msgid "{0} and {1} more"
+msgstr "{0} e altri {1}"
+
+#: commera/shop_themes/papers_view.py
+msgid "{0} invoices to pay"
+msgstr "{0} fatture da pagare"
+
+#: commera/themes/commera_standard/pages/account/invoices.html
+msgid "{0} left to pay"
+msgstr "restano {0} da pagare"

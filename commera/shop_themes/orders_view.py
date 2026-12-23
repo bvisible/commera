@@ -123,7 +123,7 @@ def format_compact_date(value, now: datetime | None = None) -> str:
 	dt = get_datetime(value)
 	ref = now or now_datetime()
 	if dt.year == ref.year:
-		return dt.strftime("%b ") + str(dt.day)
+		return Formatter.current().day(dt)  # //// Neoffice — in the language of the page
 	return format_short_date(dt)
 
 
@@ -160,10 +160,7 @@ def _has_time_component(value) -> bool:
 def format_time_label(value) -> str:
 	if not value:
 		return ""
-	dt = get_datetime(value)
-	hour = dt.hour % 12 or 12
-	ampm = "AM" if dt.hour < 12 else "PM"
-	return f"{hour}:{dt.minute:02d} {ampm}"
+	return Formatter.current().time(value)  # //// Neoffice — "18:20" where the language counts so
 
 
 def format_event_timestamp(value, now: datetime | None = None) -> str:
@@ -178,7 +175,7 @@ def format_event_timestamp(value, now: datetime | None = None) -> str:
 	if delta_days == 1:
 		return _("Yesterday, {0}").format(time_str)
 	if dt.year == ref.year:
-		day_month = dt.strftime("%b ") + str(dt.day)
+		day_month = Formatter.current().day(dt)  # //// Neoffice — in the language of the page
 		return _("{0}, {1}").format(day_month, time_str)
 	return _("{0}, {1}").format(format_short_date(dt), time_str)
 

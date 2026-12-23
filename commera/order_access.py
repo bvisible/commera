@@ -181,11 +181,7 @@ def get_customer_order_condition(user: str):
 	"""//// Neoffice — submitted orders of the customers the portal links this account to: what ERPNext's /orders
 	listed, an order taken at the office among them. The same rule, so the same rights as before."""
 	sales_order = DocType("Sales Order")
-	customers = []
-	if user != "Guest" and frappe.get_cached_value("User", user, "user_type") == "Website User":
-		from erpnext.controllers.website_list_for_contact import get_customers_suppliers
-
-		customers = get_customers_suppliers("Sales Order", user)[0]
+	customers = get_portal_customers(user)
 	if not customers:
 		return sales_order.name.isnull()
 	return (
@@ -193,6 +189,15 @@ def get_customer_order_condition(user: str):
 		& (sales_order.docstatus == 1)
 		& is_not_a_placeholder(sales_order)
 	)
+
+
+def get_portal_customers(user: str, doctype: str = "Sales Order") -> list[str]:
+	"""//// Neoffice — the customers whose portal names this account, by ERPNext's own rule for `doctype`."""
+	if user == "Guest" or frappe.get_cached_value("User", user, "user_type") != "Website User":
+		return []
+	from erpnext.controllers.website_list_for_contact import get_customers_suppliers
+
+	return get_customers_suppliers(doctype, user)[0] or []
 
 
 def is_not_a_placeholder(sales_order):  # //// Neoffice — see PLACEHOLDER_PREFIX

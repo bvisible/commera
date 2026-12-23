@@ -38877,3 +38877,153 @@ msgstr ""
 #: commera/themes/commera_standard/components/category_head.html
 msgid "Read less"
 msgstr ""
+
+#: commera/shop_themes/papers_view.py
+msgctxt "Invoice"
+msgid "Deducted"
+msgstr ""
+
+#: commera/themes/commera_standard/pages/account/invoices.html
+msgctxt "Invoice"
+msgid "For"
+msgstr ""
+
+#: commera/shop_themes/papers_view.py
+msgctxt "Invoice"
+msgid "Paid"
+msgstr ""
+
+#: commera/shop_themes/papers_view.py
+msgctxt "Invoice"
+msgid "Refunded"
+msgstr ""
+
+#: commera/shop_themes/papers_view.py
+msgctxt "Invoice"
+msgid "To be refunded"
+msgstr ""
+
+#: commera/shop_themes/papers_view.py
+msgctxt "Invoice"
+msgid "To pay"
+msgstr ""
+
+#: commera/shop_themes/papers_view.py
+msgctxt "Parcel"
+msgid "Delivered"
+msgstr ""
+
+#: commera/shop_themes/papers_view.py
+msgctxt "Parcel"
+msgid "Out for delivery"
+msgstr ""
+
+#: commera/shop_themes/papers_view.py
+msgctxt "Parcel"
+msgid "Prepared"
+msgstr ""
+
+#: commera/shop_themes/papers_view.py
+msgctxt "Parcel"
+msgid "Shipped"
+msgstr ""
+
+#: commera/shop_themes/papers_view.py
+msgid "1 invoice to pay"
+msgstr ""
+
+#: commera/shop_themes/papers_view.py
+msgid "Arrives today"
+msgstr ""
+
+#: commera/shop_themes/papers_view.py
+msgid "Being prepared"
+msgstr ""
+
+#: commera/shop_themes/papers_view.py
+msgid "Corrects {0}"
+msgstr ""
+
+#: commera/shop_themes/papers_view.py
+msgid "Delivered on {0}"
+msgstr ""
+
+#: commera/account_papers.py
+msgid "Document {0} not found"
+msgstr ""
+
+#: commera/themes/commera_standard/pages/account/invoices.html
+msgid "Download {0} as a PDF"
+msgstr ""
+
+#: commera/themes/commera_standard/pages/account/shipments.html
+msgid "Each parcel appears here as soon as the shop prepares it."
+msgstr ""
+
+#: commera/themes/commera_standard/pages/account/invoices.html
+msgid "Invoices to pay"
+msgstr ""
+
+#: commera/account_menu.py
+msgid "Invoices"
+msgstr ""
+
+#: commera/themes/commera_standard/pages/account/invoices.html
+msgid "No invoices yet"
+msgstr ""
+
+#: commera/shop_themes/papers_view.py
+msgid "No. {0}"
+msgstr ""
+
+#: commera/shop_themes/papers_view.py
+msgid "On its way"
+msgstr ""
+
+#: commera/shop_themes/papers_view.py
+msgid "Parcel {0} of {1}"
+msgstr ""
+
+#: commera/shop_themes/papers_view.py
+msgid "Parcel {0}"
+msgstr ""
+
+#: commera/themes/commera_standard/pages/account/invoices.html
+msgid "Pay {0}"
+msgstr ""
+
+#: commera/themes/commera_standard/components/macros/parcel.html
+msgid "Progress of the parcel"
+msgstr ""
+
+#: commera/themes/commera_standard/pages/account/invoices.html
+msgid "The invoice of each order appears here once the shop has issued it."
+msgstr ""
+
+#: commera/themes/commera_standard/pages/account/shipments.html
+msgid "Track the parcel"
+msgstr ""
+
+#: commera/themes/commera_standard/pages/account/shipments.html
+msgid "View the order"
+msgstr ""
+
+#: commera/themes/commera_standard/pages/account/invoices.html
+msgid "before {0}"
+msgstr ""
+
+#: commera/themes/commera_standard/pages/account/invoices.html
+msgid "to pay by {0}"
+msgstr ""
+
+#: commera/shop_themes/papers_view.py
+msgid "{0} and {1} more"
+msgstr ""
+
+#: commera/shop_themes/papers_view.py
+msgid "{0} invoices to pay"
+msgstr ""
+
+#: commera/themes/commera_standard/pages/account/invoices.html
+msgid "{0} left to pay"
+msgstr ""

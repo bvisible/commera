@@ -1,0 +1,117 @@
+{#- //// Neoffice — added file (no upstream equivalent): the invoices of the account, the ones to pay said first. #}
+{% extends "components/base.html" %}
+{% from "components/account_shell.html" import account_shell with context %}
+{% from "components/macros/icons.html" import icon %}
+{% from "components/macros/empty_state.html" import empty_state %}
+{% from "components/macros/pagination.html" import pagination %}
+{% set invoices_url = url("/account/invoices") %}
+{% set to_pay = view.to_pay %}
+
+{% set state_classes = {
+	"to_pay": "bg-surface-amber-2 text-ink-amber-9",
+	"paid": "bg-surface-green-2 text-ink-green-8",
+	"refund_due": "bg-surface-amber-2 text-ink-amber-9",
+} %}
+
+{% macro page_url(number) %}{{ invoices_url }}?page={{ number }}{% endmacro %}
+
+{% macro state_pill(state) %}
+<span class="{{ state_classes.get(state.key, 'bg-surface-gray-2 text-ink-gray-8') }} inline-flex h-6 shrink-0 items-center rounded-full px-2.5 text-xs font-medium whitespace-nowrap">{{ state.label }}</span>
+{%- endmacro %}
+
+{% macro amount(invoice) %}
+<span class="tabular whitespace-nowrap">{% if invoice.is_credit_note %}− {% endif %}{{ commera.format.money_html(invoice.amount, invoice.currency) }}</span>
+{%- endmacro %}
+
+{% macro remaining(invoice) %}
+{% if invoice.amount_due is not none %}
+<span class="tabular block text-xs font-normal text-ink-gray-6">{{ _("{0} left to pay").format(commera.format.money_html(invoice.amount_due, invoice.currency)) | safe }}</span>
+{% endif %}
+{%- endmacro %}
+
+{% macro pay_button(invoice) %}
+{% if invoice.is_due and invoice.pay_url %}
+<a href="{{ invoice.pay_url | e }}" class="button-primary button-small">{{ _("Pay") }}</a>
+{% endif %}
+{%- endmacro %}
+
+{% block body %}
+{% call account_shell("invoices", _("Invoices")) %}
+{% if to_pay and (to_pay.is_elsewhere or view.total > 1) %}
+<section class="mb-5 flex flex-col gap-3 rounded-2xl bg-surface-gray-2 p-4 sm:flex-row sm:items-center sm:justify-between sm:px-5" aria-label="{{ _('Invoices to pay') }}" data-invoices-to-pay>
+	<div class="min-w-0">
+		<p class="text-base font-medium text-ink-gray-9">{{ to_pay.label }}</p>
+		<p class="tabular mt-0.5 text-sm text-ink-gray-7">
+			{% for total in to_pay.totals %}{% if not loop.first %} + {% endif %}{{ commera.format.money_html(total.amount, total.currency) }}{% endfor %}{% if to_pay.due_by %}, {{ _("to pay by {0}").format(to_pay.due_by) }}{% endif %}
+		</p>
+	</div>
+	{% if to_pay.pay_url %}
+	<a href="{{ to_pay.pay_url | e }}" class="button-primary w-full shrink-0 sm:w-auto">{{ _("Pay {0}").format(commera.format.money_html(to_pay.totals[0].amount, to_pay.totals[0].currency)) | safe }}</a>
+	{% endif %}
+</section>
+{% endif %}
+
+{% if view.invoices %}
+{# From a tablet up: a table. On a phone the same rows are a list, the amount beside the number. #}
+<div class="hidden overflow-hidden rounded-2xl border border-outline-gray-2 bg-surface-base md:block">
+	<table class="w-full text-start text-md text-ink-gray-8">
+		<thead class="bg-surface-gray-1 text-sm text-ink-gray-6">
+			<tr>
+				<th scope="col" class="px-5 py-3 text-start font-normal">{{ _("Invoice") }}</th>
+				<th scope="col" class="px-3 py-3 text-start font-normal">{{ _("Date") }}</th>
+				<th scope="col" class="px-3 py-3 text-start font-normal">{{ _("For", context="Invoice") }}</th>
+				<th scope="col" class="px-3 py-3 text-start font-normal">{{ _("Status") }}</th>
+				<th scope="col" class="px-3 py-3 text-end font-normal">{{ _("Amount") }}</th>
+				<th scope="col" class="px-5 py-3"><span class="sr-only">{{ _("Actions") }}</span></th>
+			</tr>
+		</thead>
+		<tbody>
+			{% for invoice in view.invoices %}
+			<tr class="border-t border-outline-gray-2" data-invoice="{{ invoice.name | e }}">
+				<th scope="row" class="px-5 py-3.5 text-start font-medium text-ink-gray-9"><bdi>{{ invoice.name | e }}</bdi></th>
+				<td class="px-3 py-3.5 whitespace-nowrap">{{ invoice.date }}</td>
+				<td class="px-3 py-3.5">
+					{% if invoice.subject and invoice.subject.url %}
+					<a href="{{ invoice.subject.url | e }}" class="underline decoration-outline-gray-4 underline-offset-4 hover:decoration-current"><bdi>{{ invoice.subject.label | e }}</bdi></a>
+					{% elif invoice.subject %}<bdi>{{ invoice.subject.label | e }}</bdi>{% endif %}
+				</td>
+				<td class="px-3 py-3.5">{{ state_pill(invoice.state) }}</td>
+				<td class="px-3 py-3.5 text-end font-medium text-ink-gray-9">{{ amount(invoice) }}{{ remaining(invoice) }}</td>
+				<td class="px-5 py-3.5">
+					<div class="flex items-center justify-end gap-2">
+						{{ pay_button(invoice) }}
+						<a href="{{ invoice.pdf_url | e }}" class="button-secondary button-small" aria-label="{{ _('Download {0} as a PDF').format(invoice.name) | e }}">{{ icon("download", "size-4") }}PDF</a>
+					</div>
+				</td>
+			</tr>
+			{% endfor %}
+		</tbody>
+	</table>
+</div>
+
+<ul class="border-t border-outline-gray-2 md:hidden">
+	{% for invoice in view.invoices %}
+	<li class="border-b border-outline-gray-2 py-4" data-invoice="{{ invoice.name | e }}">
+		<div class="flex items-start justify-between gap-3 text-base font-medium text-ink-gray-9">
+			<bdi class="min-w-0 break-words">{{ invoice.name | e }}</bdi>
+			<span class="text-end">{{ amount(invoice) }}{{ remaining(invoice) }}</span>
+		</div>
+		<div class="mt-2 flex min-h-11 items-center justify-between gap-3">
+			<p class="flex flex-wrap items-center gap-x-2.5 gap-y-1 text-sm text-ink-gray-7">
+				{{ state_pill(invoice.state) }}
+				<span>{{ _("before {0}").format(invoice.due_by) if invoice.due_by else invoice.short_date }}</span>
+			</p>
+			<span class="flex shrink-0 items-center gap-1">
+				{{ pay_button(invoice) }}
+				<a href="{{ invoice.pdf_url | e }}" class="icon-button" aria-label="{{ _('Download {0} as a PDF').format(invoice.name) | e }}">{{ icon("download", "size-5") }}</a>
+			</span>
+		</div>
+	</li>
+	{% endfor %}
+</ul>
+{{ pagination(view.page, view.page_count, page_url) }}
+{% else %}
+{{ empty_state(_("No invoices yet"), _("The invoice of each order appears here once the shop has issued it."), "file") }}
+{% endif %}
+{% endcall %}
+{% endblock %}

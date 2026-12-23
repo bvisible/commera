@@ -7063,3 +7063,38 @@ Title for search engines,العنوان لمحركات البحث
 Description for search engines,الوصف لمحركات البحث
 Read more,اقرأ المزيد
 Read less,عرض أقل
+Deducted,مخصوم,Invoice
+For,الطلب,Invoice
+Paid,مدفوعة,Invoice
+Refunded,مُستردّة,Invoice
+To be refunded,بانتظار الاسترداد,Invoice
+To pay,مستحقة الدفع,Invoice
+Delivered,تم التسليم,Parcel
+Out for delivery,قيد التوصيل,Parcel
+Prepared,تم التحضير,Parcel
+Shipped,تم الشحن,Parcel
+1 invoice to pay,فاتورة واحدة مستحقة الدفع
+Arrives today,تصل اليوم
+Being prepared,قيد التحضير
+Corrects {0},يصحّح {0}
+Delivered on {0},تم التسليم في {0}
+Document {0} not found,المستند {0} غير موجود
+Download {0} as a PDF,تنزيل {0} بصيغة PDF
+Each parcel appears here as soon as the shop prepares it.,يظهر كل طرد هنا بمجرد أن يُجهّزه المتجر.
+Invoices to pay,فواتير مستحقة الدفع
+Invoices,الفواتير
+No invoices yet,لا توجد فواتير بعد
+No. {0},رقم {0}
+On its way,في الطريق
+Parcel {0} of {1},الطرد {0} من {1}
+Parcel {0},الطرد {0}
+Pay {0},دفع {0}
+Progress of the parcel,تقدّم الطرد
+The invoice of each order appears here once the shop has issued it.,تظهر فاتورة كل طلب هنا بمجرد أن يصدرها المتجر.
+Track the parcel,تتبّع الطرد
+View the order,عرض الطلب
+before {0},قبل {0}
+to pay by {0},مستحقة الدفع قبل {0}
+{0} and {1} more,{0} و{1} أخرى
+{0} invoices to pay,{0} فواتير مستحقة الدفع
+{0} left to pay,المتبقي للدفع {0}

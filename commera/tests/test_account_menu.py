@@ -70,6 +70,8 @@ class AccountCase(IntegrationTestCase):
 		self.shopper = make_website_user()
 		self.enterContext(patch.object(account_menu, "shop_account_is_on", return_value=True))
 		self.enterContext(patch.object(account_menu, "get_portal_items", side_effect=portal_rows))
+		self.enterContext(patch.object(account_menu, "theme_draws", return_value=True))
+		self.enterContext(patch.object(account_menu, "is_turned_off", return_value=False))
 		# Nothing of Commera's cards, points or quick order unless a test says so.
 		self.offer(gift_cards=False, points=False, quick=False)
 
@@ -93,9 +95,9 @@ class TestAccountMenu(AccountCase):
 
 		self.assertEqual(routes[0], url("/account/orders"))
 		self.assertEqual(routes[-1], url("/account/profile"))
-		for replaced in ("/orders", "/addresses", "/my-addresses"):
+		for replaced in ("/orders", "/addresses", "/my-addresses", "/invoices", "/shipments"):
 			self.assertNotIn(replaced, routes)
-		for kept in ("/quotations", "/invoices", "/my-requests", "/shipments"):
+		for kept in ("/quotations", "/my-requests", url("/account/invoices"), url("/account/shipments")):
 			self.assertIn(kept, routes)
 		self.assertEqual(routes.count(url("/account/address")), 1)
 		self.assertIn(url("/account/wishlist"), routes)
@@ -153,6 +155,8 @@ class TestOldAccountPages(AccountCase):
 		for path, target in (
 			("/orders", url("/account/orders")),
 			("/orders/SAL-ORD-2026-00001", url("/account/orders/detail") + "?order_id=SAL-ORD-2026-00001"),
+			("/invoices", url("/account/invoices")),
+			("/shipments", url("/account/shipments")),
 			("/addresses", url("/account/address")),
 			("/my-addresses", url("/account/address")),
 			("/address/ZZ-Address-Billing/edit", url("/account/address")),
@@ -162,7 +166,14 @@ class TestOldAccountPages(AccountCase):
 				self.assertEqual(self.moved_to(path), target)
 
 	def test_the_other_portal_pages_stay(self):
-		for path in ("/quotations", "/invoices", "/my-requests", "/me", "/orders-archive"):
+		# One invoice opened from an e-mail keeps ERPNext's page, which knows how to print it.
+		for path in (
+			"/quotations",
+			"/invoices/ACC-SINV-2026-00001",
+			"/my-requests",
+			"/me",
+			"/orders-archive",
+		):
 			with self.subTest(path):
 				self.assertIsNone(self.moved_to(path))
 

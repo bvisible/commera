@@ -1,0 +1,11 @@
+{#- //// Neoffice — added file (no upstream equivalent): the four steps of a parcel, on the deliveries and on an order. #}
+{% macro parcel_steps(steps) %}
+<ol class="grid grid-cols-4 gap-1.5" aria-label="{{ _('Progress of the parcel') }}">
+	{% for step in steps %}
+	<li class="min-w-0"{% if step.current %} aria-current="step"{% endif %}>
+		<span class="block h-1 rounded-full {{ 'bg-surface-gray-10' if step.done else 'bg-surface-gray-3' }}" aria-hidden="true"></span>
+		<span class="mt-2 block truncate text-sm {{ 'font-medium text-ink-gray-9' if step.current else 'text-ink-gray-6' }}">{{ step.label }}</span>
+	</li>
+	{% endfor %}
+</ol>
+{%- endmacro %}

@@ -5,13 +5,13 @@ import datetime
 from html import escape
 
 import frappe
-from babel.dates import format_date
+from babel.dates import format_date, format_skeleton, format_time  # //// Neoffice — see day() and time()
 from frappe import _
 from frappe.locale import get_number_format
 from frappe.model.meta import get_field_precision
 
 # //// Neoffice — get_currency_precision serves get_money_precision below (a Frappe 15 workaround).
-from frappe.utils.data import cstr, flt, fmt_money, get_currency_precision, getdate
+from frappe.utils.data import cstr, flt, fmt_money, get_currency_precision, get_datetime, getdate
 from frappe.utils.number_format import NumberFormat
 
 from commera.localization import theme_content  # //// Neoffice — see Formatter.__init__
@@ -95,6 +95,23 @@ class Formatter:
 			frappe.throw(_("Date style must be one of {0}.").format(", ".join(DATE_STYLES)))
 		# //// Neoffice — see __init__
 		return format_date(getdate(value), style, locale=get_babel_locale(self.date_language))
+
+	# //// Neoffice — added methods: upstream wrote "Dec 18" and "6:20 PM" itself, in every language of the shop.
+	def day(self, value, *, long: bool = False) -> str:
+		"""A day of the current year: "18 déc.", or "18 décembre" when `long`."""
+		if not value:
+			return ""
+		return format_skeleton("MMMMd" if long else "MMMd", getdate(value), locale=self.date_locale)
+
+	def time(self, value) -> str:
+		if not value:
+			return ""
+		text = format_time(get_datetime(value), "short", locale=self.date_locale)
+		return text.replace("\u202f", " ")
+
+	@property
+	def date_locale(self):
+		return get_babel_locale(self.date_language)
 
 	def as_config(self) -> dict:
 		"""The resolved rules the JavaScript formatter needs: it reads no settings of its own."""

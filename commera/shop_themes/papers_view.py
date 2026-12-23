@@ -1,0 +1,414 @@
+# //// Neoffice — added file (no upstream equivalent): the account's pages « Invoices » and « Deliveries ».
+"""What the account's invoice and delivery pages draw. Who may read a paper: commera/account_papers.py."""
+
+import frappe
+from frappe import _
+from frappe.query_builder import DocType
+from frappe.query_builder.functions import Count
+from frappe.utils import cint, cstr, flt, getdate
+from pypika import Order
+
+from commera import account_papers
+from commera.account_papers import DELIVERY, INVOICE, MAX_SCAN, get_pdf_url
+from commera.localization import url
+from commera.localization.formatter import Formatter
+from commera.orders.packages import (
+	get_delivered_at,
+	get_undated_shipments,
+	read_package_shipments,
+	resolve_package_hold,
+	resolve_package_status,
+	resolve_package_tracking,
+)
+from commera.shipping.tracking import read_delivered_scans
+from commera.utils import get_item_images
+
+INVOICE_PAGE_SIZE = 20
+DELIVERY_PAGE_SIZE = 10
+MAX_THUMBNAILS = 6
+CENT = 0.005
+
+
+def get_page(total: int, page: int, page_size: int) -> tuple[int, int]:
+	page_count = max((total + page_size - 1) // page_size, 1)
+	return min(max(cint(page), 1), page_count), page_count
+
+
+def get_order_url(order: str) -> str:
+	from urllib.parse import urlencode
+
+	return url("/account/orders/detail") + "?" + urlencode({"order_id": order})
+
+
+# -- invoices --------------------------------------------------------------------------------------------
+
+
+def build_invoice_list_view(page: int = 1, page_size: int = INVOICE_PAGE_SIZE) -> dict:
+	invoice = DocType(INVOICE)
+	condition = account_papers.get_paper_condition(INVOICE, frappe.session.user)
+	total = frappe.qb.from_(invoice).select(Count("*")).where(condition).run()[0][0]
+	page, page_count = get_page(total, page, page_size)
+	rows = (
+		frappe.qb.from_(invoice)
+		.select(*[invoice[field] for field in INVOICE_FIELDS])
+		.where(condition)
+		.orderby(invoice.posting_date, order=Order.desc)
+		.orderby(invoice.creation, order=Order.desc)
+		.limit(page_size)
+		.offset((page - 1) * page_size)
+		.run(as_dict=True)
+	)
+	subjects = read_subjects(rows)
+	refunded = read_refunded_notes([row.name for row in rows if row.is_return])
+	invoices = [describe_invoice(row, subjects.get(row.name), row.name in refunded) for row in rows]
+	return {
+		"invoices": invoices,
+		"to_pay": get_money_to_pay(condition, {row["name"] for row in invoices}),
+		"total": total,
+		"page": page,
+		"page_count": page_count,
+	}
+
+
+INVOICE_FIELDS = (
+	"name",
+	"posting_date",
+	"due_date",
+	"is_return",
+	"return_against",
+	"currency",
+	"conversion_rate",
+	"party_account_currency",
+	"grand_total",
+	"rounded_total",
+	"outstanding_amount",
+)
+
+
+def get_amount_due(row) -> float:
+	"""What is still owed, in the currency of the invoice: ERPNext keeps it in the customer account's."""
+	due = flt(row.outstanding_amount)
+	if row.party_account_currency and row.party_account_currency != row.currency:
+		due = due / (flt(row.conversion_rate) or 1)
+	return flt(due, 2)
+
+
+def describe_invoice(row, subject: dict | None, is_refunded: bool) -> dict:
+	formatter = Formatter.current()
+	due = get_amount_due(row)
+	is_due = not cint(row.is_return) and due > CENT
+	amount = flt(row.rounded_total) or flt(row.grand_total)
+	return {
+		"name": row.name,
+		"date": formatter.date(row.posting_date),
+		"short_date": formatter.day(row.posting_date)
+		if getdate(row.posting_date).year == getdate().year
+		else formatter.date(row.posting_date),
+		"subject": subject,
+		"state": get_invoice_state(row, due, is_refunded),
+		"is_credit_note": bool(cint(row.is_return)),
+		"is_due": is_due,
+		"due_by": formatter.day(row.due_date) if is_due and row.due_date else "",
+		"amount": abs(amount),
+		# A part already paid: the total alone would ask for it twice.
+		"amount_due": due if is_due and due < abs(amount) - CENT else None,
+		"currency": row.currency,
+		"pdf_url": get_pdf_url(INVOICE, row.name),
+		# The way to pay it on the shop's own page belongs to the payments (commera_payment_gateways).
+		"pay_url": None,
+	}
+
+
+def get_invoice_state(row, due: float, is_refunded: bool) -> dict:
+	if cint(row.is_return):
+		if is_refunded:
+			return {"key": "refunded", "label": _("Refunded", context="Invoice")}
+		if due < -CENT:
+			return {"key": "refund_due", "label": _("To be refunded", context="Invoice")}
+		return {"key": "deducted", "label": _("Deducted", context="Invoice")}
+	if due > CENT:
+		return {"key": "to_pay", "label": _("To pay", context="Invoice")}
+	return {"key": "paid", "label": _("Paid", context="Invoice")}
+
+
+def read_refunded_notes(names: list[str]) -> set[str]:
+	"""The credit notes whose money went back to the customer, by a payment or by a gift card's journal."""
+	if not names:
+		return set()
+	filters = {"reference_doctype": INVOICE, "reference_name": ["in", names], "docstatus": 1}
+	return set(frappe.get_all("Payment Entry Reference", filters, pluck="reference_name"))
+
+
+def read_subjects(rows: list) -> dict[str, dict]:
+	"""What each invoice is for: the order it bills, and for a credit note the invoice it corrects."""
+	names = [row.name for row in rows]
+	if not names:
+		return {}
+	orders = {}
+	for line in frappe.get_all(
+		f"{INVOICE} Item",
+		{"parent": ["in", names], "parenttype": INVOICE, "sales_order": ["is", "set"]},
+		["parent", "sales_order"],
+		order_by="idx asc",
+	):
+		found = orders.setdefault(line.parent, [])
+		if line.sales_order not in found:
+			found.append(line.sales_order)
+	readable = set(account_papers.get_visible_orders(frappe.session.user))
+	subjects = {}
+	for row in rows:
+		if cint(row.is_return) and row.return_against:
+			subjects[row.name] = {"label": _("Corrects {0}").format(row.return_against), "url": None}
+		elif orders.get(row.name):
+			first, extra = orders[row.name][0], len(orders[row.name]) - 1
+			subjects[row.name] = {
+				"label": _("{0} and {1} more").format(first, extra) if extra else first,
+				"url": get_order_url(first) if first in readable else None,
+			}
+	return subjects
+
+
+def get_money_to_pay(condition, on_this_page: set) -> dict | None:
+	"""The invoices still to pay, whatever the page: how many, how much and by when. None when nothing is owed."""
+	invoice = DocType(INVOICE)
+	rows = (
+		frappe.qb.from_(invoice)
+		.select(*[invoice[field] for field in INVOICE_FIELDS])
+		.where(condition & (invoice.is_return == 0) & (invoice.outstanding_amount > CENT))
+		.orderby(invoice.due_date)
+		.run(as_dict=True)
+	)
+	if not rows:
+		return None
+	totals = {}
+	for row in rows:
+		totals[row.currency] = totals.get(row.currency, 0) + get_amount_due(row)
+	count = len(rows)
+	return {
+		"count": count,
+		"label": _("1 invoice to pay") if count == 1 else _("{0} invoices to pay").format(count),
+		"totals": [{"currency": currency, "amount": flt(amount, 2)} for currency, amount in totals.items()],
+		"due_by": Formatter.current().day(rows[0].due_date, long=True) if rows[0].due_date else "",
+		"is_elsewhere": any(row.name not in on_this_page for row in rows),
+		"pay_url": None,
+	}
+
+
+# -- deliveries ------------------------------------------------------------------------------------------
+
+
+def get_parcel_steps(state: str) -> list[dict]:
+	"""The four steps of a parcel; the one it is at is current."""
+	reached = {"preparing": 0, "on_hold": 0, "shipped": 1, "out_for_delivery": 2, "delivered": 3}[state]
+	labels = (
+		_("Prepared", context="Parcel"),
+		_("Shipped", context="Parcel"),
+		_("Out for delivery", context="Parcel"),
+		_("Delivered", context="Parcel"),
+	)
+	return [
+		{"label": label, "done": index <= reached, "current": index == reached}
+		for index, label in enumerate(labels)
+	]
+
+
+def get_parcel_state(status: str, shipment, is_held: bool) -> str:
+	if status == "delivered":
+		return "delivered"
+	if is_held:
+		return "on_hold"
+	if status == "in_progress":
+		return "preparing"
+	if shipment and cstr(shipment.custom_shipment_status) == "Out For Delivery":
+		return "out_for_delivery"
+	return "shipped"
+
+
+def get_parcel_headline(state: str, delivered_at) -> str:
+	if state != "delivered":
+		return {
+			"preparing": _("Being prepared"),
+			"on_hold": _("On hold"),
+			"shipped": _("On its way"),
+			"out_for_delivery": _("Arrives today"),
+		}[state]
+	if not delivered_at:
+		return _("Delivered", context="Parcel")
+	formatter, day = Formatter.current(), getdate(delivered_at)
+	this_year = day.year == getdate().year
+	return _("Delivered on {0}").format(formatter.day(day, long=True) if this_year else formatter.date(day))
+
+
+NOTE_FIELDS = (
+	"name",
+	"docstatus",
+	"creation",
+	"customer",
+	"posting_date",
+	"posting_time",
+	"modified",
+	"custom_fulfilment_status",
+	"custom_fulfilment_on_hold",
+	"custom_hold_reason",
+	"custom_hold_note",
+	"custom_held_at",
+	"custom_delivered_at",
+	"custom_tracking_carrier",
+	"custom_tracking_number",
+	"custom_tracking_url",
+)
+
+
+def read_notes(user: str) -> tuple[list, dict[str, list], dict[str, list[str]]]:
+	"""(notes, lines by note, notes of each order), newest first. A draft is shown for an order the account sees:
+	its parcel is being prepared. An office delivery without an order shows once it is submitted."""
+	orders = account_papers.get_visible_orders(user)
+	customers = account_papers.get_portal_customers(user, DELIVERY)
+	lines, by_order = {}, {}
+	own = set()
+	if orders:
+		rows = frappe.get_all(
+			f"{DELIVERY} Item",
+			{"against_sales_order": ["in", orders], "parenttype": DELIVERY, "docstatus": ["<", 2]},
+			pluck="parent",
+		)
+		own = set(rows)
+	filters = {"is_return": 0, "docstatus": ["<", 2]}
+	notes = frappe.get_all(DELIVERY, {**filters, "name": ["in", list(own)]}, NOTE_FIELDS) if own else []
+	if customers:
+		notes += frappe.get_all(
+			DELIVERY,
+			{
+				"is_return": 0,
+				"docstatus": 1,
+				"customer": ["in", customers],
+				"name": ["not in", list(own) or [""]],
+			},
+			NOTE_FIELDS,
+			order_by="creation desc",
+			limit=MAX_SCAN,
+		)
+	if not notes:
+		return [], {}, {}
+	names = [note.name for note in notes]
+	for row in frappe.get_all(
+		f"{DELIVERY} Item",
+		{"parent": ["in", names], "parenttype": DELIVERY},
+		["parent", "item_code", "item_name", "qty", "against_sales_order"],
+		order_by="idx asc",
+	):
+		lines.setdefault(row.parent, []).append(row)
+	visible = set(orders)
+	readable = []
+	for note in sorted(notes, key=lambda note: note.creation):
+		note_orders = {
+			cstr(row.against_sales_order) for row in lines.get(note.name, []) if row.against_sales_order
+		}
+		# A parcel that also carries the order of somebody else is not this account's to read.
+		if note.customer not in customers and note_orders - visible:
+			continue
+		readable.append(note)
+		for order in note_orders:
+			by_order.setdefault(order, []).append(note.name)
+	return readable[::-1], lines, by_order
+
+
+def build_delivery_list_view(page: int = 1, page_size: int = DELIVERY_PAGE_SIZE) -> dict:
+	notes, lines, by_order = read_notes(frappe.session.user)
+	names = [note.name for note in notes]
+	shipments = read_package_shipments(names)
+	scans = read_delivered_scans(get_undated_shipments(notes, shipments)) if notes else {}
+	statuses = read_order_statuses(list(by_order))
+	states = {}
+	for note in notes:
+		shipment = shipments.get(note.name)
+		order = next((order for order, parcels in by_order.items() if note.name in parcels), None)
+		status = resolve_package_status(note, shipment, statuses.get(order))
+		states[note.name] = get_parcel_state(status, shipment, bool(resolve_package_hold(note, shipment)))
+	# What is still to come leads; within each half the newest is first.
+	notes = sorted(notes, key=lambda note: states[note.name] == "delivered")
+	page, page_count = get_page(len(notes), page, page_size)
+	shown = notes[(page - 1) * page_size : page * page_size]
+	images = get_item_images(list({row.item_code for note in shown for row in lines.get(note.name, [])}))
+	complete = read_complete_orders(list(by_order))
+	return {
+		"deliveries": [
+			describe_parcel(
+				note,
+				states[note.name],
+				lines.get(note.name, []),
+				images,
+				resolve_package_tracking(note, shipments.get(note.name)),
+				get_delivered_at(note, shipments.get(note.name), scans),
+				by_order,
+				complete,
+			)
+			for note in shown
+		],
+		"total": len(notes),
+		"page": page,
+		"page_count": page_count,
+	}
+
+
+def read_order_statuses(orders: list[str]) -> dict[str, str]:
+	if not orders:
+		return {}
+	rows = frappe.get_all("Sales Order", {"name": ["in", orders]}, ["name", "custom_ecommerce_status"])
+	return {cstr(row.name): row.custom_ecommerce_status for row in rows}
+
+
+def read_complete_orders(orders: list[str]) -> set[str]:
+	"""The orders whose every unit is in a parcel: only then is « parcel 1 of 2 » a promise that holds."""
+	if not orders:
+		return set()
+	ordered, packed = {}, {}
+	for row in frappe.get_all(
+		"Sales Order Item", {"parent": ["in", orders], "parenttype": "Sales Order"}, ["parent", "qty"]
+	):
+		ordered[row.parent] = ordered.get(row.parent, 0) + flt(row.qty)
+	for row in frappe.get_all(
+		f"{DELIVERY} Item",
+		{
+			"against_sales_order": ["in", orders],
+			"parenttype": DELIVERY,
+			"docstatus": ["<", 2],
+			"qty": [">", 0],
+		},
+		["against_sales_order", "qty"],
+	):
+		packed[row.against_sales_order] = packed.get(row.against_sales_order, 0) + flt(row.qty)
+	return {order for order, qty in ordered.items() if packed.get(order, 0) >= qty}
+
+
+def describe_parcel(note, state, lines, images, tracking, delivered_at, by_order, complete) -> dict:
+	orders = [order for order, parcels in by_order.items() if note.name in parcels]
+	order = orders[0] if orders else None
+	details = [order] if order else []
+	parcels = by_order.get(order, [])
+	if len(parcels) > 1:
+		number = parcels.index(note.name) + 1
+		details.append(
+			_("Parcel {0} of {1}").format(number, len(parcels))
+			if order in complete
+			else _("Parcel {0}").format(number)
+		)
+	if tracking and tracking.get("number") and state != "delivered":
+		details.append(_("No. {0}").format(tracking["number"]))
+	if state == "delivered" and not delivered_at and not order:
+		details.append(Formatter.current().date(note.posting_date))
+	return {
+		"name": note.name,
+		"state": state,
+		"headline": get_parcel_headline(state, delivered_at),
+		"details": details,
+		"steps": get_parcel_steps(state),
+		"items": [
+			{"title": row.item_name or row.item_code, "image": images.get(row.item_code)}
+			for row in lines[:MAX_THUMBNAILS]
+		],
+		"more_items": max(len(lines) - MAX_THUMBNAILS, 0),
+		"track_url": tracking.get("url") if tracking and state in ("shipped", "out_for_delivery") else None,
+		"order_url": get_order_url(order) if order else None,
+		"pdf_url": get_pdf_url(DELIVERY, note.name) if cint(note.docstatus) == 1 else None,
+	}

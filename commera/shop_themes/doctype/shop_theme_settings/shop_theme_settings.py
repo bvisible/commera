@@ -122,6 +122,17 @@ DEFAULT_ROUTES = [
 		"template_path": "pages/account/api_access.html",
 		"requires_auth": 1,
 	},
+	# //// Neoffice — the customer's invoices and deliveries, in the shop's account.
+	{
+		"url_pattern": r"^account/invoices$",
+		"template_path": "pages/account/invoices.html",
+		"requires_auth": 1,
+	},
+	{
+		"url_pattern": r"^account/shipments$",
+		"template_path": "pages/account/shipments.html",
+		"requires_auth": 1,
+	},
 	{
 		"url_pattern": r"^account/quotes$",
 		"template_path": "pages/account/quotes/index.html",

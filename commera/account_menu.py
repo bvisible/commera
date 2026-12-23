@@ -21,7 +21,10 @@ from commera.shop_themes.theme_resolver import find_theme_file
 # Frappe 17 removed the Portal (frappe c98c6372): there is no portal menu to mirror there.
 try:
 	from frappe.website.utils import get_portal_sidebar_items
+
+	HAS_PORTAL = True
 except ImportError:
+	HAS_PORTAL = False
 
 	def get_portal_sidebar_items() -> list:
 		return []
@@ -33,6 +36,8 @@ QUICK_ORDER_ROUTE = "/quick-order"
 # A portal page -> the key of the shop's page that replaced it.
 REPLACED_PAGES = {
 	"/orders": "orders",
+	"/invoices": "invoices",
+	"/shipments": "shipments",
 	"/addresses": "address",
 	"/my-addresses": "address",
 	"/my_addresses": "address",
@@ -45,10 +50,33 @@ REPLACED_PAGES = {
 }
 
 
+# The pages a theme may not draw yet (a copy made before them): there the portal's own page stays.
+PAPER_PAGES = {
+	"invoices": ("/invoices", "/account/invoices", "pages/account/invoices.html"),
+	"shipments": ("/shipments", "/account/shipments", "pages/account/shipments.html"),
+}
+
+
 def shop_account_is_on() -> bool:
 	"""Whether the shop's theme draws an account of its own, which is where the portal's pages move."""
 	theme = get_render_theme_context()
 	return bool(theme["theme_name"] and find_theme_file(theme["dirs"], ACCOUNT_SHELL))
+
+
+def theme_draws(template: str) -> bool:
+	theme = get_render_theme_context()
+	return bool(theme["theme_name"] and find_theme_file(theme["dirs"], template))
+
+
+def is_turned_off(route: str) -> bool:
+	"""Whether the merchant took this page out of the portal's menu (Portal Settings): the shop keeps it out too."""
+	if not HAS_PORTAL:
+		return False
+	settings = frappe.get_cached_doc("Portal Settings")
+	rows = [
+		row for row in [*settings.get("menu", []), *settings.get("custom_menu", [])] if row.route == route
+	]
+	return bool(rows) and not any(row.enabled for row in rows)
 
 
 def is_portal_customer() -> bool:
@@ -66,6 +94,10 @@ def get_shop_pages() -> dict:
 		"wishlist": (_("Wishlist"), url("/account/wishlist")),
 		"profile": (_("Profile"), url("/account/profile")),
 	}
+	labels = {"invoices": _("Invoices"), "shipments": _("Deliveries")}
+	for key, (portal_route, address, template) in PAPER_PAGES.items():
+		if theme_draws(template) and not is_turned_off(portal_route):
+			pages[key] = (labels[key], url(address))
 	if get_my_points():
 		pages["loyalty_points"] = (_("Loyalty points"), url("/account/loyalty-points"))
 	if get_gift_card_offer() or has_own_cards():
@@ -131,7 +163,15 @@ def get_account_menu() -> list[dict]:
 			entries.append(frappe._dict(key=route, label=_(title), title=title, route=route))
 	entries += [
 		_shop_entry(key, pages)
-		for key in ("address", "wishlist", "loyalty_points", "gift_cards", "wholesale", "api_access")
+		for key in (
+			*PAPER_PAGES,
+			"address",
+			"wishlist",
+			"loyalty_points",
+			"gift_cards",
+			"wholesale",
+			"api_access",
+		)
 		if key in pages
 	]
 	if quick_order_is_offered():
