@@ -156,6 +156,10 @@ class TestFreeCheckout(ShippingRuleTestCase):
 		self.assertFalse(frappe.db.exists("Sales Order Item", {"prevdoc_docname": state["cart"]}))
 
 	def test_a_cash_on_delivery_fee_keeps_a_free_cart_on_cash_on_delivery(self):
+		# //// Neoffice — a fee is asked only where the store's rule says its VAT (shipping/fee_vat.py): a rule, free here
+		frappe.db.set_value("Shipping Rule", self.rule.name, "shipping_amount", 0)
+		frappe.clear_document_cache("Shipping Rule", self.rule.name)
+		self.set_settings(shipping_rule=self.rule.name)
 		state = self.fill_discounted_cart(100)
 		cod_total = state["summary"]["cash_on_delivery"]["total"]
 		self.assertEqual(cod_total, COD_FEE)

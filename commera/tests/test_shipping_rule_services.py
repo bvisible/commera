@@ -8,6 +8,7 @@ import frappe
 from erpnext.accounts.doctype.shipping_rule.shipping_rule import ShippingRule
 from frappe.custom.doctype.custom_field.custom_field import create_custom_field
 from frappe.tests import IntegrationTestCase
+from frappe.utils import CallbackManager
 from frappe.utils.data import flt
 
 from commera.api.admin.delivery_options import get_delivery_options
@@ -242,6 +243,21 @@ class TestRuleServices(RuleServiceTestCase):  # role-check: ok the shop writes t
 		frappe.delete_doc("Shipping Rule", rule.name, ignore_permissions=True)
 
 		self.assertEqual(frappe.db.get_value("Shipping Service", title, "enabled"), 0)
+
+	def test_a_list_read_before_the_change_is_final_does_not_outlive_it(self):
+		for outcome in ("after_commit", "after_rollback"):
+			with self.subTest(outcome=outcome):
+				finished = CallbackManager()
+				with patch.object(frappe.db, outcome, finished):
+					rule = make_rule("Fixed", shipping_amount=9)
+				title = get_service(rule).name
+				# A visitor reads the options while the change is still open, and the list is kept for an hour.
+				self.assertIn(title, [service["name"] for service in get_enabled_services()])
+				frappe.db.set_value("Shipping Service", title, "enabled", 0)
+
+				finished.run()
+
+				self.assertNotIn(title, [service["name"] for service in get_enabled_services()])
 
 
 class TestRuleText(

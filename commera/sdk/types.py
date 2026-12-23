@@ -175,6 +175,8 @@ class ShopperOrder(TypedDict):
 	items: list[OrderLine]
 	plugin_fields: dict[str, Any]
 	discounts: list["DiscountAllocation"]
+	# //// Neoffice — what the points and a gift card took off (commera_loyalty)
+	deductions: list[dict]
 	attributes: dict[str, str]
 
 

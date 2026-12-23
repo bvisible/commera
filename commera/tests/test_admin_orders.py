@@ -665,7 +665,8 @@ class TestReturnItems(IntegrationTestCase):
 	def setUp(self):
 		frappe.db.set_single_value("Commera Settings", "return_period", 30)
 		self.addCleanup(frappe.clear_document_cache, "Commera Settings", "Commera Settings")
-		self.sales_order = make_test_sales_order()
+		# //// Neoffice — an order of the website: the only ones the lists read below hold
+		self.sales_order = make_test_sales_order(order_type=STORE_ORDER_TYPE)
 		self.item_code = self.sales_order.items[0].item_code
 
 	def get_returned_quantities(self):

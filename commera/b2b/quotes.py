@@ -615,7 +615,7 @@ def get_quote_address_countries(quotation):
 	options = AddressCountries.of(get_document_market(quotation)).within(get_country_list())
 	rule = get_store_shipping_rule()
 	# //// Neoffice — has_rule_options: see quote_ships_to
-	if rule and not quotation.shipping_address_name and not has_rule_options():
+	if rule and not quotation.shipping_address_name and not has_rule_options(other_than=rule):
 		covered = {row.country for row in frappe.get_cached_doc("Shipping Rule", rule).countries}
 		if covered:
 			return [row for row in options if row["name"] in covered]
@@ -623,10 +623,11 @@ def get_quote_address_countries(quotation):
 
 
 # //// Neoffice — upstream delivers by the store's Shipping Rule alone. Our delivery options priced by other ERP rules
-# go further than it, and the merchant typed this quote's delivery: the store rule then refuses no country.
+# go further than it, and the merchant typed this quote's delivery: the store rule then refuses no country. The store
+# rule may have an option of its own, made before it became the store's: that one goes no further than the rule.
 def quote_ships_to(country: str) -> bool:
 	rule = get_store_shipping_rule()
-	return not rule or ships_to(rule, country) or has_rule_options()
+	return not rule or ships_to(rule, country) or has_rule_options(other_than=rule)
 
 
 def has_address_fields(address):

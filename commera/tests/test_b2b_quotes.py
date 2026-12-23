@@ -517,10 +517,12 @@ class TestB2BQuotes(IntegrationTestCase):
 		cart_sdk.add_lines([{"item_code": self.item, "qty": 1}])
 		created = b2b_api.request_quote()
 		frappe.set_user("Administrator")
-		sent = admin_b2b.send_quote(
-			created["name"],
-			items=[{"name": created["items"][0]["name"], "qty": 1, "rate": 0}],
-		)
+		# //// Neoffice — the shop's screen refuses a line at nothing (validate_quote_prices): this quote is the desk's
+		with patch("commera.b2b.quotes.validate_quote_prices"):
+			sent = admin_b2b.send_quote(
+				created["name"],
+				items=[{"name": created["items"][0]["name"], "qty": 1, "rate": 0}],
+			)
 		self.assertEqual(sent["grand_total"], 0)
 
 		frappe.set_user(buyer)
@@ -661,7 +663,7 @@ class TestB2BQuotes(IntegrationTestCase):
 		self.assertIn(url("/account/quotes"), [entry["route"] for entry in account_menu.get_account_menu()])
 		with self.assertRaises(frappe.PermissionError):
 			b2b_api.decline_quote(quote)
-		with self.assertRaises(frappe.ValidationError):
+		with self.assertRaises(frappe.PermissionError):
 			resolve_checkout_payment(quote, COD_PAYMENT_MODE)
 		self.assertEqual(frappe.get_all("Sales Order", filters={"commera_b2b_quote": quote}), [])
 

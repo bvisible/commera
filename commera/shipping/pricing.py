@@ -47,6 +47,14 @@ def get_enabled_services() -> list[dict]:
 	return attach_audience(services)
 
 
+# //// Neoffice — upstream empties the list inside the transaction only: a visitor who reads it before the commit, or
+# //// a change that is rolled back, left the old list for an hour, naming a rule that no longer exists.
+def clear_enabled_services() -> None:
+	get_enabled_services.clear_cache()
+	frappe.db.after_commit.add(get_enabled_services.clear_cache)
+	frappe.db.after_rollback.add(get_enabled_services.clear_cache)
+
+
 def find_service(title: str) -> dict | None:
 	return frappe.db.get_value("Shipping Service", title, SERVICE_FIELDS, as_dict=True)
 
@@ -106,9 +114,10 @@ def has_delivery_options() -> bool:
 	return bool(get_enabled_services() or get_open_rate_profiles())
 
 
-# //// Neoffice — whether an ERP Shipping Rule prices one of the options.
-def has_rule_options() -> bool:
-	return any(service.get("custom_shipping_rule") for service in get_enabled_services())
+# //// Neoffice — whether an ERP Shipping Rule, other than the one named, prices one of the options.
+def has_rule_options(other_than: str | None = None) -> bool:
+	rules = {service.get("custom_shipping_rule") for service in get_enabled_services()}
+	return bool(rules - {None, "", other_than})
 
 
 def quote_key(service: dict, quote: dict | None = None) -> tuple:

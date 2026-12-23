@@ -105,6 +105,16 @@ test('deriveOrderPaymentBadge handles paid, COD, due, refunded, and cancelled un
   assert.equal(orderDueAmount({ grand_total: 500, paid_amount: 200 }), 300)
 })
 
+//// Neoffice — added test: an order at 0 was badged « Paid » although nobody paid anything.
+test('an order nobody had to pay carries the words of the server, not « Paid »', () => {
+  const badge = (label, paid_amount = 0) =>
+    deriveOrderPaymentBadge({ grand_total: 0, paid_amount, payment_state: { key: 'paid', label } })
+  assert.deepEqual(badge('No payment due'), { label: 'No payment due', theme: 'green' })
+  // A gift card or points took it all: the server says « Paid ».
+  assert.deepEqual(badge('Paid'), { label: 'Paid', theme: 'green' })
+  assert.deepEqual(badge('Whatever', 10), { label: 'Paid', theme: 'green' })
+})
+
 test('split COD packages reserve item shares and final package collects remaining balance', async () => {
   const { packageCodAmount } = await import('../../src/components/order/fulfilmentView.js')
   const first = { id: 'one', status: 'fulfilled', lines: [{ amount: 300 }] }

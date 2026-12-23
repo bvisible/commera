@@ -8,7 +8,7 @@ from commera.api.admin.shipping_rates import (
 	get_store_rule_name,
 	new_store_rule,
 )
-from commera.shipping.pricing import get_enabled_services
+from commera.shipping.pricing import clear_enabled_services  # //// Neoffice
 from commera.shipping.providers import get_offline_profile
 
 FLAT_ROWS_NOT_ADDED_TITLE = "Offline delivery option rule rows not added"
@@ -35,7 +35,7 @@ def execute():
 
 	if flat_charges:
 		add_flat_rows(flat_charges)
-	get_enabled_services.clear_cache()
+	clear_enabled_services()  # //// Neoffice
 
 
 def add_flat_rows(flat_charges: dict[str, float]):

@@ -20,8 +20,10 @@ from commera.sdk.types import CustomerAddress, CustomerProfile, ShopperOrderDeta
 from commera.shop_themes.orders_view import build_order_detail_view
 from commera.shop_themes.tests.test_commera_standard_catalog import IntegrationTestCommeraStandardCatalog
 from commera.tests.test_admin_orders import COMPANY, make_test_sales_order
-from commera.tests.test_cod_invoicing import deliver, make_cod_order
+from commera.tests.test_cod_invoicing import make_cod_order
+from commera.tests.test_cod_refunds import deliver_and_collect  # //// Neoffice
 from commera.tests.test_order_access import make_website_user
+from commera.tests.test_order_refunds import credit_part_of  # //// Neoffice
 from commera.tests.test_storefront_api import get_shopper_messages
 from commera.utils import validate_document_access
 from commera.www.account.orders.index import get_orders_list
@@ -330,10 +332,17 @@ class TestStorefrontAccount(IntegrationTestCase):
 			checkout.complete(request.name)
 
 	def test_the_owner_sees_a_cash_refund_on_the_confirmation(self):
-		order = deliver(make_cod_order())
-		order.db_set("owner", self.shopper)
+		# //// Neoffice — the money the shop recorded is what goes back, a part of it against the merchant's credit note:
+		# //// an order for each case, upstream refunds the rest of the same one.
+		orders = [deliver_and_collect(make_cod_order()) for _case in range(2)]
+		for order in orders:
+			order.db_set("owner", self.shopper)
+		credit_part_of(orders[0], 100)
 		IntegrationTestCommeraStandardCatalog.setUp(self)
-		for amount, expected in ((100, "partially_refunded"), (None, "refunded")):
+		for order, amount, expected in (  # //// Neoffice — an order for each case
+			(orders[0], 100, "partially_refunded"),
+			(orders[1], None, "refunded"),
+		):
 			with self.subTest(state=expected):
 				frappe.set_user("Administrator")
 				create_refund_payment_entry(order.name, amount)

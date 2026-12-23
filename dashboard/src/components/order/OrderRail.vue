@@ -25,6 +25,11 @@ const payments = computed(() => props.order.payments ?? [])
 const refunds = computed(() => props.order.refunds ?? [])
 const due = computed(() => orderDueAmount(props.order))
 const paid = computed(() => Number(props.order.paid_amount) || 0)
+//// Neoffice — nobody paid an order at 0: upstream wrote « Paid in full », the server words what settled it.
+const settledLabel = computed(() => {
+  const state = props.order.payment_state
+  return (!paid.value && state?.key === 'paid' && state.label) || __('Paid in full')
+})
 
 /** One payment covering the order with no refunds reads as a single quiet line. */
 const paidInOne = computed(
@@ -199,7 +204,7 @@ function copyFullAddress() {
             {{ __('Net payment') }}
           </span>
           <span v-else class="inline-flex items-center gap-1.5 text-base font-medium text-ink-green-7">
-            <span class="lucide-circle-check size-4 text-ink-green-6" aria-hidden="true" />{{ __('Paid in full') }}
+            <span class="lucide-circle-check size-4 text-ink-green-6" aria-hidden="true" />{{ settledLabel }}<!-- //// Neoffice — see settledLabel -->
           </span>
           <span class="text-base font-semibold tabular-nums text-ink-gray-9">
             {{

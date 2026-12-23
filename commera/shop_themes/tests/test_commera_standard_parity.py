@@ -164,6 +164,11 @@ class IntegrationTestCommeraStandardParity(IntegrationTestCase):
 			"cod_charge": 0.0,
 			"rounding_adjustment": 0.0,
 			"payment_mode": "Card",
+			# //// Neoffice — the points used, and the gift cards bought or spent (commera_loyalty)
+			"deductions": [],
+			"gift_cards": [],
+			"gift_cards_due": False,
+			"gift_card_left": None,
 			"rounded_total": 90.0,
 			"grand_total": 90.0,
 			"discounts": [
@@ -187,8 +192,8 @@ class IntegrationTestCommeraStandardParity(IntegrationTestCase):
 			[test_commera_standard_catalog.STARTER_DIR], "pages/account/orders/confirmation.html"
 		)
 		with (
-			# //// Neoffice — the loaded controller
-			patch.object(controller, "get_order_access", return_value="owner"),
+			# //// Neoffice — asked through its module by our controller
+			patch.object(controller.order_access, "get_order_access", return_value="owner"),
 			patch("commera.sdk.account.get_order", return_value=owned_order),
 		):
 			status, html = self.render(

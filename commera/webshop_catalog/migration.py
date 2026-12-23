@@ -38,7 +38,7 @@ from commera.sdk import STORE_ORDER_TYPE
 
 # //// Neoffice — the "shipping" step.
 from commera.shipping import free_delivery
-from commera.shipping.pricing import get_enabled_services
+from commera.shipping.pricing import clear_enabled_services
 from commera.shipping.rule_services import create_missing_rule_services, fill_empty_texts
 from commera.storefront_cache import bump_catalog, bump_theme
 from commera.utils import DEFAULT_PAGE_SIZE, PAGE_SIZE_OPTIONS, get_store_company
@@ -2140,7 +2140,7 @@ def get_promise_no_rule_keeps(webshop: dict) -> float | None:
 def undo_shipping(journal: dict) -> dict:
 	created = journal.get("shipping", {}).get("created", [])
 	removed = remove_documents({"Shipping Service": created}, ("Shipping Service",))
-	get_enabled_services.clear_cache()
+	clear_enabled_services()
 	return {"removed": removed}
 
 

@@ -262,6 +262,7 @@ class TestOrderRefunds(IntegrationTestCase):
 
 	def test_a_reviewed_refund_cannot_move_to_a_different_balance(self):
 		order = self.make_paid_order()
+		credit_part_of(order, 10)  # //// Neoffice — a part goes back against the merchant's credit note
 		review = get_sales_order_refund_status(order.name)
 		create_refund_payment_entry(order.name, 10, expected_version=review["version"])
 		with self.assertRaisesRegex(frappe.ValidationError, "refund has changed"):
@@ -2267,26 +2268,28 @@ class TestOrderRefunds(IntegrationTestCase):
 
 			gateway.refund_payment.side_effect = None
 			# //// Neoffice — the provider's yes is booked on the request, which saves with its gateway's profile found.
+			# //// Not M-Pesa's: its refunds are made by hand (is_manual_refund_gateway), and this profile outlives the test.
 			if not frappe.db.exists("Payment Gateway Profile", GATEWAY):
 				frappe.get_doc(
 					{
 						"doctype": "Payment Gateway Profile",
 						"name": GATEWAY,
-						"gateway_settings": "Mpesa Gateway Settings",
+						"gateway_settings": "Stripe Gateway Settings",
 					}
 				).db_insert()
 			# //// Neoffice — a refund is booked once the provider confirms it.
-			gateway.refund_payment.return_value = {"refund_id": "re_zz_retry", "status": "processed"}
+			gateway.refund_payment.return_value = {
+				"refund_id": f"re_zz_{frappe.generate_hash(length=10)}",
+				"status": "processed",
+			}
 			create_refund_payment_entry(order.name)
 			with self.assertRaisesRegex(frappe.ValidationError, "cannot be refunded"):
 				create_refund_payment_entry(order.name)
 
-			self.assertTrue(get_sales_order_refund_status(order.name)["pending"])
-			self.assertFalse(
-				frappe.db.exists("Commera Event", {"reference_name": order.name, "event": "order_refunded"})
-			)
+			# //// Neoffice — confirmed, so nothing is awaited (upstream books a refund the provider still holds), and the
+			# //// refund is announced once however often the provider says it again.
+			self.assertFalse(get_sales_order_refund_status(order.name)["pending"])
 			refund = frappe.get_last_doc("Gateway Refund", filters={"payment_request": request.name})
-			refund.db_set("status", "Processed")
 			for _ in range(2):
 				order.run_method("on_refund_update", refund)
 			self.assertEqual(

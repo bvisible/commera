@@ -32,6 +32,27 @@ ADDRESS_LINE_FIELDS = (
 )
 
 
+# //// Neoffice — the icons of the steps of a parcel in the log (fulfilment_actions.py), whatever the shop's language.
+PARCEL_LOG_ICONS = frozenset(
+	f"lucide-{icon}"
+	for icon in (
+		"package-open",
+		"package-plus",
+		"package-minus",
+		"split",
+		"undo-2",
+		"truck",
+		"ban",
+		"circle-pause",
+		"circle-play",
+		"map-pin",
+		"circle-check",
+		"circle-dashed",
+		"printer",
+	)
+)
+
+
 def get_address_fields() -> list[str]:
 	"""//// Neoffice — the address lines, with the house number where the site keeps it apart."""
 	return [*ADDRESS_LINE_FIELDS, *street.house_number_fields()]
@@ -524,7 +545,8 @@ def read_fulfilment_events(
 		# Payment comments have no receipt link. Build payment events from the scoped receipts below.
 		if data.get("icon") == "lucide-banknote":
 			continue
-		if "Package " in data["text"] or "Fulfillment of Package" in data["text"]:
+		# //// Neoffice — by its icon too: upstream looks for the English word, so a French shop read each step twice.
+		if data.get("icon") in PARCEL_LOG_ICONS or "Package " in data["text"]:
 			has_package_logs = True
 		events.append(
 			{

@@ -5,7 +5,7 @@ import frappe
 from frappe.utils.data import cint, cstr
 
 from commera.shipping.coverage import get_store_shipping_rule
-from commera.shipping.pricing import get_enabled_services
+from commera.shipping.pricing import clear_enabled_services
 from commera.utils import get_store_company
 
 SERVICE = "Shipping Service"
@@ -38,14 +38,14 @@ def sync_rule_service(doc, method=None):
 	# The shop's own switch on the option stays, unless the rule itself changes its mind.
 	elif any(doc.has_value_changed(fieldname) for fieldname in ("disabled", "company", OFFER_FIELD)):
 		frappe.db.set_value(SERVICE, name, "enabled", cint(is_offered(doc)))
-		get_enabled_services.clear_cache()
+		clear_enabled_services()
 	# //// Neoffice — the rule's text follows the option, unless the shop wrote its own on the option.
 	if name and doc.meta.has_field(TEXT_FIELD) and doc.has_value_changed(TEXT_FIELD):
 		before = doc.get_doc_before_save()
 		current = cstr(frappe.db.get_value(SERVICE, name, TEXT_FIELD)).strip()
 		if not current or current == cstr(before and before.get(TEXT_FIELD)).strip():
 			frappe.db.set_value(SERVICE, name, TEXT_FIELD, cstr(doc.get(TEXT_FIELD)).strip() or None)
-			get_enabled_services.clear_cache()
+			clear_enabled_services()
 
 
 def ensure_rule_service(rule) -> str | None:
@@ -97,7 +97,7 @@ def fill_empty_texts() -> list[str]:
 			frappe.db.set_value(SERVICE, option.name, TEXT_FIELD, text)
 			filled.append(option.name)
 	if filled:
-		get_enabled_services.clear_cache()
+		clear_enabled_services()
 	return filled
 
 
@@ -119,4 +119,4 @@ def release_rule_service(doc, method=None):
 		return
 	for name in frappe.get_all(SERVICE, filters={"custom_shipping_rule": doc.name}, pluck="name"):
 		frappe.db.set_value(SERVICE, name, {"enabled": 0, "custom_shipping_rule": None})
-	get_enabled_services.clear_cache()
+	clear_enabled_services()

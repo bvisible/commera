@@ -3172,9 +3172,11 @@ document.addEventListener('alpine:init', () => {
 			this.field_error = 'address';
 			await this.submit(async () => {
 				const saved = await commera.account.save_address(this.form);
-				const label = [saved.address_line1, saved.city, saved.country]
-					.filter(Boolean)
-					.join(', ');
+				// //// Neoffice — as the server lists it: upstream left out the house number and wrote the country in English.
+				const lines = saved.lines?.length
+					? [saved.address_title, ...saved.lines]
+					: [saved.address_line1, saved.city, saved.country];
+				const label = lines.filter(Boolean).join(', ');
 				this.addresses = [
 					...this.addresses.filter((address) => address.name !== saved.name),
 					{ name: saved.name, label },

@@ -81,6 +81,26 @@ test('a wholesale quote without addresses saves a destination before payment', a
 	assert.equal(context.window.location.href, '/confirm');
 });
 
+// //// Neoffice — added test: the list says the address as the page does once read again.
+test('an address saved on a quote is listed by its lines, house number and postal code included', async () => {
+	const { components, context } = load_starter();
+	context.commera = {
+		account: {
+			save_address: async (address) => ({
+				...address,
+				name: 'Home',
+				address_title: 'Marie Rochat',
+				lines: ['Rue du Midi 10', '1003 Lausanne'],
+			}),
+		},
+	};
+	const form = components.quote_review_pay({ quote_name: 'Q-1', needs_address: true, addresses: [] });
+	form.$nextTick = () => {};
+	Object.assign(form.form, { address_line1: 'Rue du Midi', city: 'Lausanne', country: 'Switzerland' });
+	await form.save_address();
+	assert.equal(form.addresses[0].label, 'Marie Rochat, Rue du Midi 10, 1003 Lausanne');
+});
+
 test('a failed address save keeps the quote and lets the buyer retry or cancel', async () => {
 	const { components, context } = load_starter();
 	context.commera = {

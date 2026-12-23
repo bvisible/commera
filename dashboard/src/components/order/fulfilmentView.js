@@ -175,7 +175,9 @@ export function deriveOrderPaymentBadge(order) {
   if (key === 'partially_refunded') return { label: __('Partly refunded'), theme: 'gray' }
   const due = orderDueAmount(order)
   if (due <= 0 && (Number(order?.paid_amount) > 0 || key === 'paid')) {
-    return { label: __('Paid'), theme: 'green' }
+    //// Neoffice — nobody paid an order at 0: upstream badged it « Paid », the server words what settled it.
+    const settled = Number(order?.paid_amount) > 0 ? '' : order.payment_state.label
+    return { label: settled || __('Paid'), theme: 'green' }
   }
   if (key === 'partially_paid') return { label: __('Partly paid'), theme: 'amber' }
   if (order?.is_cod || key === 'cod') return { label: __('Cash on delivery'), theme: 'amber' }

@@ -25,9 +25,11 @@ from commera.commera_b2b import offline, terms
 from commera.commera_b2b.customizations import SALES_ORDER_FIELD  # //// Neoffice
 from commera.commera_payment_gateways.connectors import get_connector_class, get_connector_doctypes
 from commera.notifications import get_order_attachments
+from commera.sdk import account
 from commera.shop_themes.orders_view import build_order_detail_view
 from commera.tests import test_payment_hooks as hooks
 from commera.tests.hidden_gateways import register_hidden_gateways  # //// Neoffice
+from commera.tests.test_order_refunds import refund_part  # //// Neoffice
 from commera.tests.test_swiss_payments import ensure_bank_account
 
 TRANSFER = "Transfer Before Shipping"
@@ -297,6 +299,45 @@ class TestOfflineOrders(OfflineCase):
 		record_payment(order.name, flt(order.rounded_total or order.grand_total), "Bank transfer")
 		frappe.set_user(self.shopper)
 		self.assertIsNone(build_order_detail_view(order.name)["order_to_pay_url"])
+
+	def how_to_pay(self, order) -> str | None:
+		frappe.set_user(self.shopper)
+		return account.get_order(order.name)["payment_instructions"]
+
+	def test_an_order_with_nothing_left_to_pay_no_longer_says_how_to_pay(self):
+		_result, order = self.check_out(TRANSFER)
+		total = flt(order.rounded_total or order.grand_total)
+		self.assertTrue(self.how_to_pay(order))
+
+		frappe.set_user(make_staff())
+		record_payment(order.name, total - 5, "Wire Transfer")
+		self.assertTrue(self.how_to_pay(order), "a part is still due")
+		frappe.set_user(make_staff())
+		record_payment(order.name, 5, "Wire Transfer")
+		self.assertIsNone(self.how_to_pay(order), "paid in full")
+
+		cancel_order(order.name)
+		self.assertIsNone(self.how_to_pay(order), "cancelled")
+		frappe.set_user(make_staff())
+		create_refund_payment_entry(order.name)
+		self.assertIsNone(self.how_to_pay(order), "sent back")
+
+	def test_an_account_order_says_how_to_pay_until_it_is_cancelled(self):
+		_result, order = self.check_out(ACCOUNT)
+		self.assertTrue(self.how_to_pay(order))
+
+		cancel_order(order.name)
+
+		self.assertIsNone(self.how_to_pay(order))
+
+	def test_a_part_sent_back_does_not_hide_how_to_pay_the_rest(self):
+		_result, order = self.check_out(ACCOUNT)
+		frappe.set_user(make_staff())
+		record_payment(order.name, 20, "Wire Transfer")
+		refund_part(order, 5)
+
+		self.assertEqual(account.get_order(order.name)["payment_state"], "partially_refunded")
+		self.assertTrue(self.how_to_pay(order), "most of the order is still owed")
 
 	def test_a_confirmation_the_buyer_never_started_places_nothing(self):
 		frappe.set_user(self.shopper)
