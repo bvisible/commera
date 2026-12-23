@@ -1542,6 +1542,10 @@ site_menu_link_types = ["commera.site_menu_links.kinds"]
 site_menu_places = ["commera.site_menu_links.shop_places"]
 # //// Neoffice — the products the newsletter studio of the theme offers, where the webshop's table has none here.
 newsletter_product_rows = ["commera.newsletter_products.get_rows"]
+# //// Neoffice — the brands a site shows, said by the shop that serves it: the Builder's brand carousel is drawn only
+# //// over brands the storefront lists (builder.empty_includes._offered_brands). Webshop's rule reads the brand of a
+# //// Website Item, a field the pages of this shop never read: it answered "none" where the storefront lists brands.
+offered_brands_provider = ["commera.builder_blocks.get_site_brands"]
 # //// Neoffice — the shop's administrator may use the site editor (builder.site_editor.permissions): they already
 # //// edit the shop's menus.
 site_editor_roles = ["Commera Admin"]

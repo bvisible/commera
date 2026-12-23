@@ -17,6 +17,7 @@ from pypika.functions import NullIf
 from pypika.terms import ExistsCriterion, ValueWrapper
 
 from commera import guest_gates  # //// Neoffice — see get_product_names
+from commera import shop  # //// Neoffice — see get_site_brands
 from commera.localization import url
 from commera.product_collections import (
 	CATEGORY,
@@ -242,6 +243,25 @@ def get_offered_brands() -> list[dict]:
 		fields=["name", "brand", "image", "description"],
 	)
 	return [get_brand_card(row, counts[row.name]) for row in rows if "/private/" not in (row.image or "")]
+
+
+def get_site_brands(profile: str | None = None) -> dict[str, int] | None:
+	"""{brand: published products} the shop of a Website Profile shows, for the Builder's brand carousel check
+	(hook `offered_brands_provider`). The count is the brand facet's, so the strip is drawn when the storefront
+	has brands to browse. `profile` empty: this request's own shop. None when the profile has no record, so the
+	Builder asks the next provider.
+
+	The profile is set for the call, as the request resolves it, and the request's own restored after."""
+	current = shop.get_profile()
+	if not profile or (current and current.get("name") == profile):
+		return get_facet_counts_qb({}, "brands")
+	if not shop.has_profiles() or not frappe.db.exists("Website Profile", profile):
+		return None
+	frappe.local.website_profile_doc = frappe.get_cached_doc("Website Profile", profile).as_dict()
+	try:
+		return get_facet_counts_qb({}, "brands")
+	finally:
+		frappe.local.website_profile_doc = current
 
 
 def get_brand_card(row: dict, count: int) -> dict:
