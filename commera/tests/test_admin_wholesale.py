@@ -441,6 +441,37 @@ class TestTheCardOfACustomer(WholesaleCase):
 		self.assertEqual(b2b.save_customer_b2b(customer, "Approved")["b2b_status"], "Approved")
 		self.assertEqual(self.list_of(customer), {"name": self.hotel_list, "from": "group"})
 
+	def test_a_waiting_request_is_approved_in_one_click_with_the_default_list(self):
+		"""The card names the list they will be charged once approved: it named none, and hid « Approve »."""
+		customer = self.make_waiting_buyer()
+		self.assertIsNone(self.list_of(customer))
+
+		wholesale.save_wholesale_settings({"default_wholesale_list": self.wholesale_list})
+		named = self.list_of(customer)
+		self.assertEqual(named, {"name": self.wholesale_list, "from": "default"})
+
+		approved = b2b.save_customer_b2b(customer, "Approved")
+		self.assertEqual((approved["b2b_status"], approved["price_list_effective"]), ("Approved", named))
+
+		refused = b2b.save_customer_b2b(customer, "Rejected")
+		self.assertIsNone(refused["price_list_effective"])
+
+	def test_every_list_the_card_names_is_enough_to_approve(self):
+		self.make_shop(audience="business", groups=[HOTELS])
+		shops.save_shop(TITLE, {"price_list": self.hotel_list})
+		of_the_shop = self.make_waiting_buyer()
+		of_their_own = self.make_waiting_buyer(
+			customer_name="ZZ Screen Inn", default_price_list=self.wholesale_list
+		)
+
+		for customer, named in (
+			(of_the_shop, {"name": self.hotel_list, "from": "shop"}),
+			(of_their_own, {"name": self.wholesale_list, "from": "customer"}),
+		):
+			with self.subTest(named=named):
+				self.assertEqual(self.list_of(customer), named)
+				self.assertEqual(b2b.save_customer_b2b(customer, "Approved")["price_list_effective"], named)
+
 	def test_the_store_s_own_list_is_the_public_price(self):
 		frappe.set_user("Administrator")
 		customer = self.make_buyer()
@@ -582,6 +613,12 @@ class TestTheCardOfACustomer(WholesaleCase):
 
 		self.assertEqual((sent[0]["channel"], sent[0]["shop"]), ("api", "ZZ Title"))
 		self.assertEqual((placed[0]["channel"], placed[0]["shop"]), ("shop", None))
+
+	def make_waiting_buyer(self, **values) -> str:
+		frappe.set_user("Administrator")
+		customer = self.make_buyer(commera_b2b_status="Pending", **values)
+		frappe.set_user(MERCHANT)
+		return customer
 
 	def list_of(self, customer: str) -> dict | None:
 		return b2b.get_customer_b2b(customer)["price_list_effective"]

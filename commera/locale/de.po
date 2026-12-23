@@ -22166,6 +22166,10 @@ msgstr "Öffnen Sie die TWINT-App Ihrer Bank:"
 msgid "Or enter this code in the app:"
 msgstr "Oder geben Sie diesen Code in der App ein:"
 
+#: dashboard/src/components/customer/CustomerWholesaleCard.vue
+msgid "Or set one for all resellers, in Settings"
+msgstr "Oder legen Sie eine für alle Wiederverkäufer in den Einstellungen fest"
+
 #: commera/commera_swiss_payments/gateway.py:91
 #, python-brace-format
 msgid "Order at {0}"
@@ -25158,6 +25162,10 @@ msgstr "Noch keine Steuersätze. Erstellen Sie einen über „Steuersatz hinzuf�
 #: dashboard/src/pages/Customers.vue:40
 msgid "No wholesale customers yet"
 msgstr "Noch keine Grosshandelskunden"
+
+#: dashboard/src/components/customer/CustomerWholesaleCard.vue
+msgid "No wholesale price applies to them yet. Choose the price list that holds your wholesale prices."
+msgstr "Für diesen Kunden gilt noch kein Grosshandelspreis. Wählen Sie die Preisliste, die Ihre Grosshandelspreise enthält."
 
 #: commera/themes/commera_standard/sections/main_product.html:59
 msgid "No wholesale price for this item. Contact the store to order."
@@ -31025,10 +31033,6 @@ msgstr "Keine Bestellung im Voraus zu bezahlen."
 #, python-brace-format
 msgid "No other shop sells the whole catalogue: {0} products would be sold nowhere. Give another shop the whole catalogue first."
 msgstr "Kein anderer Shop führt den ganzen Katalog: {0} Produkte würden nirgends verkauft. Geben Sie zuerst einem anderen Shop den ganzen Katalog."
-
-#: dashboard/src/components/customer/CustomerWholesaleCard.vue:168
-msgid "No price list yet: choose one before you approve."
-msgstr "Noch keine Preisliste: Wählen Sie eine, bevor Sie freigeben."
 
 #: dashboard/src/components/settings/NeoDeliverySettings.vue:49
 msgid "No price row: not offered at checkout"

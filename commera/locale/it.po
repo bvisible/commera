@@ -22236,6 +22236,10 @@ msgstr "Apra l'app TWINT della Sua banca:"
 msgid "Or enter this code in the app:"
 msgstr "Oppure inserisca questo codice nell'app:"
 
+#: dashboard/src/components/customer/CustomerWholesaleCard.vue
+msgid "Or set one for all resellers, in Settings"
+msgstr "Oppure ne imposti uno per tutti i rivenditori, nelle Impostazioni"
+
 #: commera/commera_swiss_payments/gateway.py:91
 #, python-brace-format
 msgid "Order at {0}"
@@ -25241,6 +25245,10 @@ msgstr "Nessuna aliquota fiscale ancora. Usi «Aggiungi aliquota fiscale» qui s
 #: dashboard/src/pages/Customers.vue:40
 msgid "No wholesale customers yet"
 msgstr "Nessun cliente all'ingrosso ancora"
+
+#: dashboard/src/components/customer/CustomerWholesaleCard.vue
+msgid "No wholesale price applies to them yet. Choose the price list that holds your wholesale prices."
+msgstr "A questo cliente non si applica ancora nessun prezzo all'ingrosso. Scelga il listino che contiene i Suoi prezzi all'ingrosso."
 
 #: commera/themes/commera_standard/sections/main_product.html:59
 msgid "No wholesale price for this item. Contact the store to order."
@@ -31123,10 +31131,6 @@ msgstr "Nessun ordine da pagare in anticipo."
 #, python-brace-format
 msgid "No other shop sells the whole catalogue: {0} products would be sold nowhere. Give another shop the whole catalogue first."
 msgstr "Nessun altro negozio vende l'intero catalogo: {0} prodotti non sarebbero venduti da nessuna parte. Affidi prima l'intero catalogo a un altro negozio."
-
-#: dashboard/src/components/customer/CustomerWholesaleCard.vue:168
-msgid "No price list yet: choose one before you approve."
-msgstr "Nessun listino per ora: scelga un listino prima di approvare."
 
 #: dashboard/src/components/settings/NeoDeliverySettings.vue:49
 msgid "No price row: not offered at checkout"

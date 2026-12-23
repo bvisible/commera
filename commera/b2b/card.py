@@ -38,7 +38,10 @@ def get_shop_name(customer) -> str | None:
 
 
 def get_effective_list(customer, stamp: str | None) -> dict | None:
-	"""The list they are charged and where it comes from, in the order of MarketPrices.for_buyer; None: public price."""
+	"""The list they are charged and where it comes from, in the order of MarketPrices.for_buyer; None: public price.
+	A request that waits is answered with the list they would be charged once approved: the merchant decides on it."""
+	if customer.get("commera_b2b_status") == "Pending":
+		customer = frappe._dict(customer.as_dict(), commera_b2b_status="Approved")
 	store = MarketPrices.of(None)
 	currency = store.currency
 	for source, name in get_own_lists(customer):

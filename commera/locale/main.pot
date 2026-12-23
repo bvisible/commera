@@ -14482,10 +14482,6 @@ msgstr ""
 msgid "No price changes — every size item already had a price"
 msgstr ""
 
-#: dashboard/src/components/customer/CustomerWholesaleCard.vue:168
-msgid "No price list yet: choose one before you approve."
-msgstr ""
-
 #: dashboard/src/components/settings/NeoDeliverySettings.vue:49
 msgid "No price row: not offered at checkout"
 msgstr ""
@@ -14807,6 +14803,10 @@ msgstr ""
 
 #: dashboard/src/pages/Customers.vue:31
 msgid "No wholesale customers yet"
+msgstr ""
+
+#: dashboard/src/components/customer/CustomerWholesaleCard.vue
+msgid "No wholesale price applies to them yet. Choose the price list that holds your wholesale prices."
 msgstr ""
 
 #: commera/themes/commera_standard/sections/main_product.html:67
@@ -16113,6 +16113,10 @@ msgstr ""
 
 #: commera/themes/commera_standard/pages/twint_pay.html:17
 msgid "Or enter this code in the app:"
+msgstr ""
+
+#: dashboard/src/components/customer/CustomerWholesaleCard.vue
+msgid "Or set one for all resellers, in Settings"
 msgstr ""
 
 #: commera/commera_ecommerce/page/ecommerce_analytics/ecommerce_analytics.js:1403

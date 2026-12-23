@@ -4,7 +4,7 @@ from frappe.query_builder import DocType  # //// Neoffice
 from frappe.utils import cint, cstr
 
 from commera.api.permission import has_app_permission
-from commera.b2b.card import get_card  # //// Neoffice
+from commera.b2b.card import get_card, get_effective_list, get_shop_name  # //// Neoffice
 from commera.b2b.quotes import (
 	decline_quote as decline_quote_doc,
 )
@@ -70,6 +70,9 @@ def save_customer_b2b(customer: str, b2b_status: str | None = None, price_list: 
 		# //// Neoffice — upstream knows no other list: here the one of their group sells to them too (settings.get_own_lists).
 		if not name and doc.customer_group:
 			name = frappe.db.get_value("Customer Group", doc.customer_group, "default_price_list")
+		# //// Neoffice — the list the card named to the merchant is enough too: the one of their record, of their shop.
+		if not name and (charged := get_effective_list(doc, get_shop_name(doc))):
+			name = charged["name"]
 		if not name or doc.disabled:
 			frappe.throw(_("Select a price list and enable this customer before approving wholesale access."))
 		validate_wholesale_list(name)

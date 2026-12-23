@@ -10,6 +10,7 @@ import { useAdminAction, useAdminRead } from '../../data/api'
 import { errorMessage } from '../../data/errors'
 import { count, longDate, moneyIn } from '../../data/format'
 import { __ } from '../../data/translation'
+import { openSettings } from '../../ia/settings'
 import { askConfirm } from '../../utils/confirmDialog'
 
 const props = defineProps({ customer: { type: Object, required: true } })
@@ -164,9 +165,16 @@ async function groupSaved(group) {
         <p class="neo-help mb-1.5 mt-3">{{ __('Group') }}</p>
         <CustomerGroup :customer="customer" @saved="groupSaved" />
       </template>
-      <p class="neo-help mb-0 mt-1.5">
-        {{ prices ? `${prices.name} · ${prices.from}` : __('No price list yet: choose one before you approve.') }}
-      </p>
+      <p v-if="prices" class="neo-help mb-0 mt-1.5">{{ prices.name }} · {{ prices.from }}</p>
+      <template v-else>
+        <p class="neo-help mb-0 mt-1.5">
+          {{ __('No wholesale price applies to them yet. Choose the price list that holds your wholesale prices.') }}
+        </p>
+        <button v-if="!account.default_price_list" type="button" class="neo-textlink mt-1" @click="openSettings('wholesale')">
+          {{ __('Or set one for all resellers, in Settings') }}
+          <span class="lucide-chevron-right size-3.5 rtl:-scale-x-100" aria-hidden="true" />
+        </button>
+      </template>
       <div class="mt-3 flex flex-wrap items-center gap-2">
         <Button v-if="prices" variant="solid" theme="gray" :label="__('Approve')" :loading="saving === 'approve'" @click="approve" />
         <Button v-else variant="solid" theme="gray" :label="__('Choose a price list')" @click="isDrawerOpen = true" />

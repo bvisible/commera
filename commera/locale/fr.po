@@ -20302,6 +20302,10 @@ msgstr "Ouvrez l'application TWINT de votre banque :"
 msgid "Or enter this code in the app:"
 msgstr "Ou saisissez ce code dans l'application :"
 
+#: dashboard/src/components/customer/CustomerWholesaleCard.vue
+msgid "Or set one for all resellers, in Settings"
+msgstr "Ou définissez-en une pour tous les revendeurs, dans les Réglages"
+
 #: commera/commera_swiss_payments/gateway.py:91
 #, python-brace-format
 msgid "Order at {0}"
@@ -23286,6 +23290,10 @@ msgstr "Aucun taux de taxe pour le moment. Utilisez Ajouter un taux de taxe ci-d
 #: dashboard/src/pages/Customers.vue:40
 msgid "No wholesale customers yet"
 msgstr "Aucun client professionnel pour le moment"
+
+#: dashboard/src/components/customer/CustomerWholesaleCard.vue
+msgid "No wholesale price applies to them yet. Choose the price list that holds your wholesale prices."
+msgstr "Aucun prix de gros ne s'applique encore à ce client. Choisissez la liste de prix qui contient vos prix de gros."
 
 #: commera/themes/commera_standard/sections/main_product.html:59
 msgid "No wholesale price for this item. Contact the store to order."
@@ -28906,10 +28914,6 @@ msgstr "Il paie sa première commande par virement. Une fois payée, il passe se
 #: dashboard/src/components/customer/CustomerWholesaleCard.vue
 msgid "See their orders"
 msgstr "Voir ses commandes"
-
-#: dashboard/src/components/customer/CustomerWholesaleCard.vue
-msgid "No price list yet: choose one before you approve."
-msgstr "Aucune liste de prix pour l'instant : choisissez-en une avant de valider."
 
 #: dashboard/src/components/customer/CustomerWholesaleCard.vue
 msgid "Choose a price list"

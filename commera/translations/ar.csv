@@ -5844,7 +5844,6 @@ By bank transfer,عبر التحويل المصرفي,
 Owed / limit,المستحق / الحد,
 "They pay their first order by bank transfer. Once it is paid, they move to an invoice by themselves.",يدفع طلبه الأول عبر التحويل المصرفي. وبمجرد دفعه ينتقل تلقائيًا إلى الدفع بالفاتورة.,
 See their orders,عرض طلباته,
-No price list yet: choose one before you approve.,لا توجد قائمة أسعار بعد: اختر واحدة قبل الموافقة.,
 Choose a price list,اختر قائمة أسعار,
 Buys at the public price.,يشتري بالسعر العام.,
 Their request was declined. You can still give access.,رُفض طلبه. يمكنك مع ذلك منحه الوصول.,
@@ -6605,3 +6604,5 @@ Amount not understood: {0},المبلغ غير مفهوم: {0}
 End Of The Program,نهاية البرنامج
 The end date the program had before it was switched off.,تاريخ الانتهاء الذي كان للبرنامج قبل إيقافه.
 The last answer was lost: some cards may be made. Go on with the import to know.,فُقد الرد الأخير: ربما تم إنشاء بعض البطاقات. تابِع الاستيراد لتعرف ذلك.
+No wholesale price applies to them yet. Choose the price list that holds your wholesale prices.,لا يُطبَّق بعد أي سعر جملة على هذا العميل. اختر قائمة الأسعار التي تحتوي على أسعار الجملة الخاصة بك.,
+"Or set one for all resellers, in Settings",أو حدِّد قائمة واحدة لجميع الموزعين، من الإعدادات,
