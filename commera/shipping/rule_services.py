@@ -113,6 +113,11 @@ def create_rule_service(rule) -> str:
 	return service.insert(ignore_permissions=True).name
 
 
+def follow_renamed_rule(doc, method=None, *args):
+	"""The list of options names each rule: it is read again under the new name."""
+	clear_enabled_services()
+
+
 def release_rule_service(doc, method=None):
 	"""A deleted rule leaves its option switched off, never a link that would block the deletion."""
 	if not frappe.get_meta(SERVICE).has_field("custom_shipping_rule"):

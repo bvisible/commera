@@ -260,6 +260,54 @@ class TestRuleServices(RuleServiceTestCase):  # role-check: ok the shop writes t
 				self.assertNotIn(title, [service["name"] for service in get_enabled_services()])
 
 
+class TestTheListOfOptions(RuleServiceTestCase):  # role-check: ok nobody acts, the list is read
+	"""The options are kept an hour in Redis. One left behind names a rule that is gone, and every cart then fails."""
+
+	def names(self) -> set[str]:
+		return {service["custom_shipping_rule"] for service in get_enabled_services()}
+
+	def read_by_another_request(self, services: list[dict]):
+		"""It still sees the options as they were before the change is kept, and puts them back for an hour."""
+		frappe.cache.delete_keys("commera.shipping.pricing.get_enabled_services")
+		with patch("commera.shipping.audience.attach_audience", return_value=services):
+			get_enabled_services()
+
+	def test_a_deleted_rule_leaves_the_list_once_its_deletion_is_kept(self):
+		rule = make_rule("Fixed", shipping_amount=9).name
+		before = get_enabled_services()
+		frappe.db.after_commit.reset()
+
+		frappe.delete_doc("Shipping Rule", rule, ignore_permissions=True)
+		self.read_by_another_request(before)
+		frappe.db.after_commit.run()
+
+		self.assertNotIn(rule, self.names())
+
+	def test_a_renamed_rule_is_read_under_its_new_name_once_the_change_is_kept(self):
+		rule = make_rule("Fixed", shipping_amount=9).name
+		before = get_enabled_services()
+		frappe.db.after_commit.reset()
+
+		new = frappe.rename_doc(
+			"Shipping Rule", rule, f"{rule} new", force=True, show_alert=False, rebuild_search=False
+		)
+		self.read_by_another_request(before)
+		frappe.db.after_commit.run()
+
+		self.assertIn(new, self.names())
+		self.assertNotIn(rule, self.names())
+
+	def test_a_rule_that_is_gone_prices_nothing_and_says_nothing_to_the_buyer(self):
+		quotation = self.make_quotation()
+		self.addCleanup(frappe.clear_messages)
+		frappe.clear_messages()
+		frappe.msgprint("Kept for the buyer")
+
+		self.assertIsNone(get_rule_rows(quotation, "_Test Rule nobody has"))
+
+		self.assertEqual([row.message for row in frappe.local.message_log], ["Kept for the buyer"])
+
+
 class TestRuleText(
 	RuleServiceTestCase
 ):  # role-check: ok a rule is synced by the system as the merchant saves it: the test saves it as Administrator

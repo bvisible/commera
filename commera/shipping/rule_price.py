@@ -5,7 +5,7 @@ import frappe
 from frappe.model.document import Document
 from frappe.utils.data import cint, cstr, flt
 
-from commera.shipping.coverage import ships_to_address
+from commera.shipping.coverage import find_rule, ships_to_address
 from commera.shipping.pricing import get_covering_band
 from commera.shipping.shown_total import CONSTRAINTS, get_judged_total, judging
 
@@ -89,11 +89,8 @@ def get_rule_rows(quotation, rule_name: str) -> list[dict] | None:
 
 
 def get_shop_rule(rule_name: str, quotation):
-	try:
-		rule = frappe.get_cached_doc("Shipping Rule", rule_name)
-	except frappe.DoesNotExistError:
-		return None
-	if rule.disabled or rule.shipping_rule_type != "Selling" or rule.company != quotation.company:
+	rule = find_rule(rule_name)
+	if not rule or rule.disabled or rule.shipping_rule_type != "Selling" or rule.company != quotation.company:
 		return None
 	if not cint(rule.get("custom_offer_in_shop")):
 		return None

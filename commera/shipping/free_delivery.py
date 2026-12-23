@@ -11,7 +11,7 @@ from frappe.utils.nestedset import get_ancestors_of
 
 from commera.b2b.settings import get_buyer_customer
 from commera.shipping.audience import keep_offered
-from commera.shipping.coverage import get_store_shipping_rule, ships_to
+from commera.shipping.coverage import find_rule, get_store_shipping_rule, ships_to
 from commera.shipping.pricing import get_enabled_services
 from commera.shipping.shown_total import (
 	get_cart_ratio,
@@ -44,8 +44,8 @@ def get_rules(buyer, company: str, country: str | None):
 	store_rule = get_store_shipping_rule()
 	options = [service.get("custom_shipping_rule") for service in keep_offered(buyer, get_enabled_services())]
 	for name in dict.fromkeys(filter(None, [store_rule, *options])):
-		rule = frappe.get_cached_doc("Shipping Rule", name)
-		if rule.disabled or rule.shipping_rule_type != "Selling" or rule.company != company:
+		rule = find_rule(name)
+		if not rule or rule.disabled or rule.shipping_rule_type != "Selling" or rule.company != company:
 			continue
 		if name != store_rule and not cint(rule.get("custom_offer_in_shop")):
 			continue

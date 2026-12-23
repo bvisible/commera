@@ -493,6 +493,7 @@ doc_events = {
 			"commera.storefront_cache.bump_shop",
 			"commera.shipping.rule_services.release_rule_service",
 		],
+		"after_rename": "commera.shipping.rule_services.follow_renamed_rule",  # //// Neoffice
 	},
 	"Gateway Payment Request": {
 		"on_update": "commera.doc_events.payment_request.on_payment_request_update",

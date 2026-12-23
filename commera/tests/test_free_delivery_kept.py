@@ -424,6 +424,32 @@ class TestTheRuleOfTheStore(ShopWithRules):
 		self.assertGreaterEqual(self.get_charge(self.make_cart(*[12.5] * 8), rule), CHARGE)
 
 
+class TestARuleThatIsGone(ShopWithRules):
+	"""The list of options is kept an hour: a rule it still names may have been deleted since."""
+
+	def setUp(self):
+		super().setUp()
+		self.gone = {"name": "ZZ gone", "title": "ZZ gone", "custom_shipping_rule": "ZZ rule nobody has"}
+
+	def offer(self, *services):
+		self.enterContext(patch.object(free_delivery, "get_enabled_services", return_value=list(services)))
+
+	def test_the_cart_and_the_page_stand_and_promise_nothing(self):
+		self.offer(self.gone)
+		shown = len(frappe.local.message_log)
+
+		self.assertEqual(free_delivery.get_cart_free_delivery(self.make_cart(50)), free_delivery.NOTHING)
+		self.assertIsNone(free_delivery.get_product_threshold(self.currency))
+
+		self.assertEqual(len(frappe.local.message_log), shown)
+
+	def test_the_other_options_keep_their_promise(self):
+		rule = self.make_free_from(92.5)
+		self.offer(self.gone, {**self.gone, "custom_shipping_rule": rule})
+
+		self.assertEqual(free_delivery.get_product_threshold(self.currency), 100)
+
+
 class TestAShopThatAddsItsTax(ShopWithRules):
 	prices_include_tax = "No"
 
