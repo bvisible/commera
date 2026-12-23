@@ -8,7 +8,7 @@ import zipfile
 import frappe
 from frappe import _
 from frappe.utils.csvutils import read_csv_content
-from frappe.utils.data import cstr, flt
+from frappe.utils.data import cstr, escape_html, flt  # //// Neoffice — escape_html
 from frappe.utils.xlsxutils import read_xlsx_file_from_attached_file
 from openpyxl.utils.exceptions import InvalidFileException
 
@@ -35,6 +35,8 @@ TEMPLATE_HEADERS = [
 	"Stock",
 	# //// Neoffice — what one costs: opening stock is valued at it, never at the price it sells for.
 	"Cost price",
+	# //// Neoffice — the text under the product; one row of the product is enough to give it.
+	"Description",
 ]
 
 # Every field an importer accepts, in TEMPLATE_HEADERS order. The first synonym is the field's own
@@ -62,6 +64,7 @@ FIELD_SYNONYMS = {
 		"unit cost",
 		"valuation rate",
 	],  # //// Neoffice
+	"description": ["description", "product description", "long description", "body html"],  # //// Neoffice
 }
 FIELD_LABELS = dict(zip(FIELD_SYNONYMS, TEMPLATE_HEADERS, strict=True))
 # Collection is required too, unless the merchant picks one collection for every row instead.
@@ -71,6 +74,11 @@ REQUIRED_FIELDS = ["title", "sale_price"]
 # Price is the struck-through one, and reading it as what the shopper pays would overcharge.
 DISCOUNT_HEADERS = {"discounted price", "sale price"}
 PREVIEW_ROWS = 3
+# //// Neoffice — see read_description: the tags of a text pasted from a page; any other "<" is a character that was typed.
+BLOCK_TAG = re.compile(r"</?(p|div|ul|ol|li|h[1-6]|table|blockquote|pre|br|hr)\b[^>]*>", re.IGNORECASE)
+INLINE_TAG = re.compile(
+	r"</?(a|b|strong|i|em|u|s|span|font|small|sub|sup|code|img|script|style|iframe)\b[^>]*>", re.IGNORECASE
+)
 
 
 def normalize_header(text):
@@ -294,6 +302,7 @@ class RowChecker:
 				self.column_index_by_field.setdefault(mapping[header], index)
 		self.seen_variants = {}
 		self.product_first_row = {}
+		self.described_by = {}  # //// Neoffice — see check_description
 		self.color_first_row = {}
 		self.collection_exists = {}
 		self.title_taken = {}
@@ -313,6 +322,7 @@ class RowChecker:
 			"collection": self.text(row, "collection") or cstr(self.default_collection),
 			"color": self.text(row, "color"),
 			"size": self.text(row, "size"),
+			"description": read_description(self.cell(row, "description")),  # //// Neoffice
 		}
 		issue = self.read_amounts(row, parsed)
 		issue = (
@@ -325,7 +335,14 @@ class RowChecker:
 		# The original price is settled before the per-color check, so two sizes compare what is
 		# actually written; a warning is given only when no row error follows it.
 		price_warning = self.check_original_price(parsed)
-		issue = issue or self.check_duplicate(parsed) or self.check_against_product(parsed) or price_warning
+		description_warning = self.check_description(parsed)  # //// Neoffice
+		issue = (
+			issue
+			or self.check_duplicate(parsed)
+			or self.check_against_product(parsed)
+			or price_warning
+			or description_warning  # //// Neoffice
+		)
 		parsed["issue"] = issue
 		parsed["image_key"] = get_image_group_key(parsed["title"], parsed["color"])
 		return parsed
@@ -421,6 +438,21 @@ class RowChecker:
 			parsed["compare_at_price"] = 0
 			return warning(_("Original price must be higher than the price. It is left out."))
 
+	def check_description(self, parsed):
+		"""//// Neoffice — added: a product has one description, the first its rows give. Another one is left out with a
+		warning: an optional field never costs the seller a product."""
+		if not parsed["description"]:
+			return None
+		first = self.described_by.setdefault(parsed["title"].casefold(), parsed)
+		if parsed["description"] == first["description"]:
+			return None
+		parsed["description"] = ""
+		return warning(
+			_("A product has one description: the one of row {0} is kept, this one is left out.").format(
+				first["row"]
+			)
+		)
+
 	def check_duplicate(self, parsed):
 		key = (parsed["title"].casefold(), parsed["color"].casefold(), parsed["size"].casefold())
 		if key in self.seen_variants:
@@ -485,6 +517,18 @@ def read_amount(raw):
 	return flt(amount) if math.isfinite(amount) else None
 
 
+def read_description(raw):
+	"""//// Neoffice — added: the HTML of a description cell. What is typed keeps its paragraphs and its lines; what is
+	pasted as HTML goes as it is, and is cleaned like the editor's when the item is saved."""
+	text = cstr(raw).replace("_x000D_", "").replace("\r\n", "\n").replace("\r", "\n").strip()
+	if not text or BLOCK_TAG.search(text):
+		return text
+	if not INLINE_TAG.search(text):
+		text = escape_html(text)
+	paragraphs = (paragraph.strip() for paragraph in re.split(r"\n\s*\n", text))
+	return "".join("<p>{}</p>".format(paragraph.replace("\n", "<br>")) for paragraph in paragraphs)
+
+
 def get_prices(row):
 	return (row["sale_price"], row["compare_at_price"])
 
@@ -514,8 +558,10 @@ def group_valid_rows(parsed_rows):
 			continue
 		group = groups.setdefault(
 			row["title"].casefold(),
-			{"title": row["title"], "collection": row["collection"], "rows": []},
+			# //// Neoffice — "description"
+			{"title": row["title"], "collection": row["collection"], "description": "", "rows": []},
 		)
+		group["description"] = group["description"] or row["description"]  # //// Neoffice
 		group["rows"].append(row)
 	return list(groups.values())
 

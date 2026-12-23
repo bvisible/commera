@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { fileSize, isSameMapping, missingFields, remapColumn, stillNeeded, suggestionParams } from '../../src/data/importMapping.js'
+//// Neoffice — fieldLabel, for the Description column.
+import { fieldLabel, fileSize, isSameMapping, missingFields, remapColumn, stillNeeded, suggestionParams } from '../../src/data/importMapping.js'
 
 test('title and price are required, and collection only without a collection for every row', () => {
   assert.deepEqual(missingFields({ Name: 'title' }, ''), ['sale_price', 'collection'])
@@ -38,4 +39,10 @@ test('a field the last check reported missing stays needed, so Continue never op
 test('our suggestions keep the collection picked for every row', () => {
   assert.deepEqual(suggestionParams('/files/a.csv', 'Candles'), { file_url: '/files/a.csv', default_collection: 'Candles' })
   assert.deepEqual(suggestionParams('/files/a.csv', ''), { file_url: '/files/a.csv' })
+})
+
+//// Neoffice
+test('the description can be picked for a column, and is never required', () => {
+  assert.equal(fieldLabel('description'), 'Description')
+  assert.deepEqual(missingFields({ Name: 'title', Price: 'sale_price', Text: 'description' }, 'Candles'), [])
 })

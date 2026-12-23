@@ -44,12 +44,14 @@ def download_product_template():
 
 	collections = get_categories()
 	example_collection = collections[0] if collections else ""
-	# //// Neoffice — the template's last column is what one costs: stock comes in at it, never at the price.
+	# //// Neoffice — the last two columns: what one costs (stock comes in at it, never at the price), and the text under
+	# //// the product, which its first row gives for all of them.
+	tee = "Soft organic cotton, cut wide.\n\nMachine wash at 30 degrees."
 	example_rows = [
-		["Cotton Oversized Tee", example_collection, "Black", "M", 999, 1299, 24, 420],
-		["Cotton Oversized Tee", example_collection, "Black", "L", 999, 1299, 18, 420],
-		["Cotton Oversized Tee", example_collection, "Sand", "M", 999, 1299, 12, 420],
-		["Ceramic Mug", example_collection, "", "", 450, "", 10, 180],
+		["Cotton Oversized Tee", example_collection, "Black", "M", 999, 1299, 24, 420, tee],
+		["Cotton Oversized Tee", example_collection, "Black", "L", 999, 1299, 18, 420, ""],
+		["Cotton Oversized Tee", example_collection, "Sand", "M", 999, 1299, 12, 420, ""],
+		["Ceramic Mug", example_collection, "", "", 450, "", 10, 180, ""],
 	]
 	build_xlsx_response([TEMPLATE_HEADERS, *example_rows], "Product import template")
 
@@ -341,6 +343,7 @@ def create_group_product(group):
 		options=options,
 		combinations=combinations,
 		allow_background=False,
+		description=group.get("description"),  # //// Neoffice
 	)
 	price_group_variants(created_product["name"], prices_by_option)
 	receive_group_stock(created_product["name"], group["rows"])
@@ -419,7 +422,11 @@ def validate_import(
 	"""The Map and Review steps' data: a dry run, nothing written."""
 	frappe.has_permission("Item", ptype="create", throw=True)
 	column_mapping = read_column_mapping(column_mapping)
-	return parse_and_validate(file_url, column_mapping, default_collection, repairs)
+	result = parse_and_validate(file_url, column_mapping, default_collection, repairs)
+	for row in result["rows"]:
+		# //// Neoffice — no screen shows it row by row, and it can be a page long.
+		row.pop("description")
+	return result
 
 
 @frappe.whitelist(methods=["POST"])

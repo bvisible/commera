@@ -10,17 +10,21 @@ from unittest.mock import patch
 import frappe
 from frappe.core.doctype.user_permission.test_user_permission import create_user
 from frappe.tests import IntegrationTestCase
-from frappe.utils import flt  # //// Neoffice — the rate the stock ledger booked
+from frappe.utils import flt, strip_html  # //// Neoffice — the rate the stock ledger booked, a description
+from frappe.utils.nestedset import get_root_of
 from openpyxl import Workbook
 
+from commera.api.admin import catalog  # //// Neoffice
 from commera.api.admin.import_rows import suggest_mapping
 from commera.api.admin.imports import (
 	OPTION_ATTRIBUTE,
 	create_group_product,
+	download_product_template,  # //// Neoffice
 	get_image_group_key,
 	parse_and_validate,
 	publish_imported_products,
 	run_import,
+	validate_import,  # //// Neoffice
 )
 from commera.catalog.pricing import get_selling_rates
 from commera.product_options import get_default_stock_uom
@@ -81,7 +85,8 @@ class RunImportTestCase(IntegrationTestCase):
 	def make_item_group(self):
 		item_group = frappe.new_doc("Item Group")
 		item_group.item_group_name = f"Import Group {self.suffix}"
-		item_group.parent_item_group = "All Item Groups"
+		# //// Neoffice — the root by what it is: a site set up in French does not call it « All Item Groups ».
+		item_group.parent_item_group = get_root_of("Item Group")
 		item_group.is_group = 0
 		# commera makes the storefront display name mandatory on Item Group.
 		item_group.custom_displayname = item_group.item_group_name
@@ -449,6 +454,119 @@ class TestRunImportResult(RunImportTestCase):
 				}
 			],
 		)
+
+
+# //// Neoffice — added: the « Description » column
+class TestImportDescription(RunImportTestCase):
+	HEADERS = ("Product Title", "Collection", "Size", "Price", "Description")
+
+	def make_workbook(self, *rows, headers=HEADERS):
+		workbook = Workbook()
+		workbook.active.append(headers)
+		for row in rows:
+			workbook.active.append(row)
+		content = io.BytesIO()
+		workbook.save(content)
+		return self.make_upload(f"described-{frappe.generate_hash(length=6)}.xlsx", content.getvalue())
+
+	def import_as_merchant(self, file_url):
+		merchant = create_user("csv-merchant@example.com", COMMERA_ADMIN).name
+		# The merchant uploads the file: a site may let each user read only their own.
+		frappe.db.set_value("File", {"file_url": file_url}, "owner", merchant)
+		frappe.set_user(merchant)
+		try:
+			return run_import(file_url)
+		finally:
+			frappe.set_user("Administrator")
+
+	def import_description(self, text):
+		title = f"{self.title} {frappe.generate_hash(length=4)}"
+		result = self.import_as_merchant(self.make_workbook([title, self.collection, None, 45, text]))
+		self.assertEqual((result["created_count"], result["row_errors"]), (1, []))
+		return frappe.db.get_value("Item", result["created"][0]["item_template"], "description")
+
+	def test_a_cell_of_several_lines_keeps_its_paragraphs(self):
+		self.assertEqual(
+			self.import_description("Turned by hand.\nIn Sion.\n\nHolds < 3 dl & more."),
+			"<p>Turned by hand.<br>In Sion.</p><p>Holds &lt; 3 dl &amp; more.</p>",
+		)
+
+	def test_pasted_html_is_cleaned_as_the_editors(self):
+		pasted = '<p onclick="go()">Turned <strong>by hand</strong>.</p><script>go()</script>'
+		product = catalog.create_product(
+			title=f"{self.title} typed", category=self.collection, description=pasted
+		)["name"]
+
+		written = self.import_description(pasted)
+
+		self.assertEqual(written, frappe.db.get_value("Item", product, "description"))
+		self.assertIn("<strong>by hand</strong>", written)
+		self.assertNotIn("onclick", written)
+		self.assertNotIn("<script", written)
+
+	def test_a_bold_word_does_not_cost_the_paragraphs(self):
+		written = self.import_description("<b>Turned</b> by hand.\n\nIn Sion.")
+
+		self.assertEqual(written.count("<p>"), 2)
+		self.assertIn("<b>Turned</b>", written)
+
+	def test_one_row_describes_the_product_and_another_text_is_left_out_with_a_warning(self):
+		url = self.make_workbook(
+			[self.title, self.collection, "S", 45, None],
+			[self.title, self.collection, "M", 45, "Turned by hand."],
+			[self.title, self.collection, "L", 45, "Turned by hand."],
+			[self.title, self.collection, "XL", 45, "Something else."],
+		)
+		issues = [row["issue"] and row["issue"]["level"] for row in parse_and_validate(url)["rows"]]
+		self.assertEqual(issues, [None, None, None, "warning"])
+
+		result = self.import_as_merchant(url)
+
+		self.assertEqual(result["created_count"], 1)
+		self.assertEqual([row["row"] for row in result["row_warnings"]], [5])
+		self.assertEqual(
+			frappe.db.get_value("Item", result["created"][0]["item_template"], "description"),
+			"<p>Turned by hand.</p>",
+		)
+
+	def test_a_file_without_the_column_or_with_an_empty_cell_still_comes_in(self):
+		for headers, row in (
+			(self.HEADERS[:4], [f"{self.title} old", self.collection, None, 45]),
+			(self.HEADERS, [f"{self.title} empty", self.collection, None, 45, None]),
+		):
+			with self.subTest(headers):
+				result = self.import_as_merchant(self.make_workbook(row, headers=headers))
+				self.assertEqual((result["created_count"], result["row_errors"]), (1, []))
+
+	def test_an_empty_description_leaves_the_one_of_a_product_that_exists(self):
+		product = catalog.create_product(
+			title=self.title, category=self.collection, description="<p>Turned by hand.</p>"
+		)["name"]
+
+		result = self.import_as_merchant(self.make_workbook([self.title, self.collection, None, 45, None]))
+
+		self.assertEqual(result["created_count"], 0)
+		self.assertEqual(strip_html(frappe.db.get_value("Item", product, "description")), "Turned by hand.")
+
+	def test_the_template_has_the_column_and_comes_back_whole(self):
+		download_product_template()
+		content = frappe.response.pop("filecontent")
+		self.addCleanup(frappe.response.clear)
+
+		result = parse_and_validate(
+			self.make_upload(f"template-{self.suffix}.xlsx", content), default_collection=self.collection
+		)
+
+		self.assertEqual(result["mapping"]["Description"], "description")
+		self.assertEqual(set(result["confidence"].values()), {"high"})
+		self.assertIn("<p>", result["rows"][0]["description"])
+
+	def test_the_review_is_not_sent_the_texts(self):
+		url = self.make_workbook([self.title, self.collection, None, 45, "Turned by hand."])
+
+		[row] = validate_import(url)["rows"]
+
+		self.assertNotIn("description", row)
 
 
 class TestImportPrices(RunImportTestCase):
