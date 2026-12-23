@@ -663,6 +663,7 @@ class TestB2BQuotes(IntegrationTestCase):
 		self.assertIn(url("/account/quotes"), [entry["route"] for entry in account_menu.get_account_menu()])
 		with self.assertRaises(frappe.PermissionError):
 			b2b_api.decline_quote(quote)
+		# //// Neoffice — cash on delivery is not offered on a quote: the withdrawn buyer is refused before that
 		with self.assertRaises(frappe.PermissionError):
 			resolve_checkout_payment(quote, COD_PAYMENT_MODE)
 		self.assertEqual(frappe.get_all("Sales Order", filters={"commera_b2b_quote": quote}), [])

@@ -2274,7 +2274,7 @@ class TestOrderRefunds(IntegrationTestCase):
 					{
 						"doctype": "Payment Gateway Profile",
 						"name": GATEWAY,
-						"gateway_settings": "Stripe Gateway Settings",
+						"gateway_settings": "Stripe Gateway Settings",  # //// Neoffice — not M-Pesa's, see above
 					}
 				).db_insert()
 			# //// Neoffice — a refund is booked once the provider confirms it.

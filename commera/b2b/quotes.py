@@ -627,6 +627,7 @@ def get_quote_address_countries(quotation):
 # rule may have an option of its own, made before it became the store's: that one goes no further than the rule.
 def quote_ships_to(country: str) -> bool:
 	rule = get_store_shipping_rule()
+	# //// Neoffice — the options of other rules only, see above
 	return not rule or ships_to(rule, country) or has_rule_options(other_than=rule)
 
 
