@@ -9,9 +9,10 @@ const TOKEN_MAX_AGE = 20 * 60 * 1000;
 const TOUCHES = ['keydown', 'pointerdown', 'input', 'change'];
 const TURNSTILE =
 	'https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit';
-// Off the screen and not `display: none`: a script that reads the page has to take it for a field.
+// Off the screen and not `display: none`: a script that reads the page has to take it for a field. Before the start of the
+// line, the one side a page never scrolls to: at the left, a page in Arabic was ten thousand pixels wide and shown empty.
 const OFF_SCREEN =
-	'position:absolute!important;left:-9999px!important;top:auto!important;width:1px!important;height:1px!important;overflow:hidden!important';
+	'position:absolute!important;inset-inline-start:-9999px!important;top:auto!important;width:1px!important;height:1px!important;overflow:hidden!important';
 
 let turnstile_loading = null;
 

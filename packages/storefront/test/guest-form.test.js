@@ -67,7 +67,9 @@ test('the form takes its token when it opens, and shows a script a field a perso
 	const [decoy] = element.children;
 	assert.equal(decoy.name, 'f12');
 	assert.equal(decoy.tabIndex, -1);
-	assert.match(decoy.style, /left:-9999px/);
+	// before the start of the line: at the left of a page in Arabic, the page scrolls to it and shows nothing
+	assert.match(decoy.style, /inset-inline-start:-9999px/);
+	assert.doesNotMatch(decoy.style, /(^|;)(left|right):/);
 });
 
 test('the answers leave with the token, the typing time and the field of the script', async () => {
