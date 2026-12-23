@@ -228,7 +228,8 @@ class TestPromotionRules(PromotionCase):
 		with patch.object(frappe.db, "sql", spy):
 			cards = self.get_marks()
 
-		self.assertEqual(len(cards), 2)
+		# In a whole run the list also holds what other tests published: more cards, still one read.
+		self.assertLessEqual({self.variant.name, self.second.name}, set(cards))
 		self.assertEqual(len(rule_queries), 1)
 
 	def test_a_rule_switched_off_in_the_same_request_is_gone_at_the_next_read(self):

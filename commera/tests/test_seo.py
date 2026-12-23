@@ -356,7 +356,8 @@ class TestBuildCollectionSeo(IntegrationTestCase):
 		)
 		result = seo.build_collection_seo(category="Shoes", breadcrumbs=[], total_count=7)
 		self.assertEqual(result["title"], "Shoes | MyStore")
-		self.assertIn("Shop Shoes at MyStore", result["description"])
+		# //// Neoffice — our sentence is translated, upstream's ("Shop Shoes at MyStore. Browse …") was English on every shop.
+		self.assertEqual(result["description"], "Discover Shoes at MyStore.")
 
 
 class TestBreadcrumbJsonLd(IntegrationTestCase):
