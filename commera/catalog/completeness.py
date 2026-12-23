@@ -13,7 +13,7 @@ from commera.seo import get_gtins
 from commera.storefront_cache import epoch_stamp, is_cache_enabled, is_domain_dirty
 from commera.utils import IN_CLAUSE_CHUNK_SIZE
 from commera.webshop_catalog.condition import get_conditions
-from commera.webshop_catalog.content import LONG_DESCRIPTION_FIELD, has_item_field
+from commera.webshop_catalog.content import LONG_DESCRIPTION_FIELD, SHORT_DESCRIPTION_FIELD, has_item_field
 
 PAGE = "Style Attribute Variant"
 VARIANT, PRICE, PHOTO, DESCRIPTION = "variant", "price", "photo", "description"
@@ -183,8 +183,7 @@ def find_lacks() -> dict[str, list[str]]:
 
 def get_items(products: list) -> dict:
 	fields = ["name", "item_name", "description", "brand"]
-	if has_item_field(LONG_DESCRIPTION_FIELD):
-		fields.append(LONG_DESCRIPTION_FIELD)
+	fields += filter(has_item_field, (LONG_DESCRIPTION_FIELD, SHORT_DESCRIPTION_FIELD))
 	return {
 		row.name: row
 		for chunk in create_batch(products, IN_CLAUSE_CHUNK_SIZE)
@@ -217,8 +216,9 @@ def get_sizes(pages: list) -> dict[str, list[str]]:
 
 
 def says_something(item) -> bool:
-	"""Whether the item has a text of its own: ERPNext writes the name as the description when none is given."""
+	"""Whether the page prints a text of the item's own: its long text, its description, or the short one under its title.
+	The name again is none, and ERPNext writes it as the description when none is given."""
 	if strip_html(cstr(item.get(LONG_DESCRIPTION_FIELD))).strip():
 		return True
-	text = strip_html(cstr(item.description)).strip()
-	return bool(text) and text not in (cstr(item.item_name).strip(), item.name)
+	texts = {strip_html(cstr(item.get(field))).strip() for field in ("description", SHORT_DESCRIPTION_FIELD)}
+	return bool(texts - {"", cstr(item.item_name).strip(), item.name})

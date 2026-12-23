@@ -12,6 +12,7 @@ from commera.catalog import completeness, google_readiness
 from commera.merchant_feed_rules import ITEM_CATEGORY, ITEM_EXCLUDED
 from commera.tests.guest_gate_support import CUSTOMER
 from commera.tests.test_admin_shops import ShopScreenCase
+from commera.webshop_catalog.content import SHORT_DESCRIPTION_FIELD
 
 
 class ProductsCase(ShopScreenCase):
@@ -83,6 +84,13 @@ class TestWhatAProductLacks(ProductsCase):
 		frappe.db.set_value("Item", self.ready, "description", "<p>ZZ Bulk Ready</p>")
 
 		self.assertIn("description", self.points(self.ready))
+
+	def test_the_short_text_printed_under_the_title_is_a_text(self):
+		for text, is_missing in (("ZZ Bulk Ready", True), ("  ", True), ("A bowl turned by hand.", False)):
+			frappe.db.set_value("Item", self.ready, SHORT_DESCRIPTION_FIELD, text)
+			with self.subTest(text):
+				self.assertEqual("description" in self.points(self.ready), is_missing)
+				self.assertEqual("description" in completeness.get_lacks()[self.ready], is_missing)
 
 	def test_a_photo_google_cannot_read_is_no_photo_as_in_the_feed(self):
 		self.give_photo(self.ready, "/private/files/zz-bulk.png")
