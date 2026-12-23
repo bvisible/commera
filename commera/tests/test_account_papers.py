@@ -371,8 +371,16 @@ class TestThePagesAsDrawn(PaperCase):
 		self.assertIn(invoice.name, html)
 		self.assertIn("commera.api.storefront.papers.download_invoice", html)
 		self.assertIn('aria-current="page"', html)
-		# Paying it is another piece's: without its address there is no button that leads nowhere.
-		self.assertIsNone(re.search(r">\s*Pay\s*<", html))
+
+	def test_the_pay_button_is_there_with_an_address_only(self):
+		invoice = bill(self.order)
+		for address in ("/account/invoices/pay?name=x", None):
+			urls = {invoice.name: address} if address else {}
+			with (
+				self.subTest(address=address),
+				patch("commera.shop_themes.papers_view.get_pay_urls", return_value=urls),
+			):
+				self.assertEqual(bool(re.search(r">\s*Pay\s*<", self.draw("invoices"))), bool(address))
 
 	def test_the_delivery_page(self):
 		note = ship(self.order, custom_fulfilment_status="Fulfilled")

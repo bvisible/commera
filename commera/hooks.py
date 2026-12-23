@@ -97,6 +97,7 @@ website_maintenance_open_routes = [
 	"account/quotes/detail",  # //// Neoffice — a quote opened by the link of its e-mail
 	"track-order",
 	"twint-pay",
+	"account/invoices/pay",  # //// Neoffice — a buyer comes back there from the provider (invoice_payments.py)
 ]
 
 # //// Neoffice — the shop's terms of sale as the site editor and the footer name them (builder's `site_sales_terms`):
@@ -835,6 +836,8 @@ doc_events = {
 		"on_trash": "commera.storefront_cache.bump_catalog",
 	},
 	"Sales Invoice": {
+		# //// Neoffice — an invoice paid from the account (invoice_payments.py).
+		"on_late_payment": "commera.invoice_payments.book_late_payment",
 		"before_mapping": "commera.item_price_guard.refuse_cart_quotation_invoice",
 		"after_mapping": "commera.taxes.business.copy_pickup_gst_on_mapping",
 		"before_insert": "commera.naming.set_return_series",

@@ -4,7 +4,10 @@
 from contextlib import nullcontext
 
 import frappe
-from bwh_payments_core.engine.payment_request import GatewayPaymentRequestMixin
+from bwh_payments_core.engine.payment_request import (
+	CLOSED_STATUSES,  # //// Neoffice — see take_late_payment
+	GatewayPaymentRequestMixin,
+)
 from frappe.model.document import Document
 from frappe.utils import flt
 
@@ -92,6 +95,18 @@ class GatewayPaymentRequest(Document, GatewayPaymentRequestMixin):
 	def lock_row(self):
 		with latest_committed_reads():
 			return super().lock_row()
+
+	# //// Neoffice — added method (no upstream equivalent). The engine never looks again at a request it closed, and its
+	# //// provider may still take the money: another card on its page after a refused one, a payment confirmed days later.
+	def take_late_payment(self, transaction_ref: str | None = None):
+		"""The closed request is paid after all: it is booked, or becomes its order, as any other."""
+		self.lock_row()
+		if self.status not in CLOSED_STATUSES:
+			return
+		self.status = "Paid"
+		self.status_reason_code = "paid_late"
+		self.gateway_transaction_ref = self.gateway_transaction_ref or transaction_ref
+		self.save(ignore_permissions=True)
 
 	def get_pending_refund_amount(self):
 		if self.flags.for_update:

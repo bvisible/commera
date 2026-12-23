@@ -28,6 +28,8 @@ class EmbeddedStripeClient:
 		return getattr(self.inner, name)
 
 	def create_checkout_session(self, params: dict):
+		if label := frappe.flags.commera_payment_label:  # an invoice, not an order (invoice_payments.py)
+			params["line_items"][0]["price_data"]["product_data"]["name"] = label
 		# PayPal has a line of its own, with its fee and its shops: Stripe's form does not offer it beside it.
 		if not is_paypal_line_on():
 			return self.create(params)
@@ -53,7 +55,8 @@ class EmbeddedStripeClient:
 			session = self.inner.retrieve_checkout_session(created.id)
 		else:
 			session = self.inner.create_checkout_session(asked)
-		session.url = get_url(CHECKOUT_PATH)  # where the buyer pays: the form is drawn there
+		# Where the buyer pays: the form is drawn there. An invoice is not paid on the checkout.
+		session.url = params["cancel_url"] if frappe.flags.commera_payment_label else get_url(CHECKOUT_PATH)
 		return session
 
 	def get_client_secret(self, session_id: str) -> str | None:

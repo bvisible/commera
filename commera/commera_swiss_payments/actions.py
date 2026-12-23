@@ -26,6 +26,16 @@ def page_draws_forms(draws: bool):
 		frappe.flags.commera_draws_payment_form = False
 
 
+@contextmanager
+def payment_label(label: str):
+	"""While a payment is started: what the provider writes beside the amount, in place of « Order at … »."""
+	frappe.flags.commera_payment_label = label
+	try:
+		yield
+	finally:
+		frappe.flags.commera_payment_label = None
+
+
 def get_embedded_form(gateway: str, order_ref: str) -> dict | None:
 	"""What the checkout draws for a gateway that is paid inside it (Stripe, Wallee, TWINT, PayPal)."""
 	draw = getattr(get_connector_settings(gateway), "get_embedded_form", None)
@@ -50,6 +60,11 @@ def get_connector_settings(gateway: str):
 def get_payment_action(quotation_name: str, draws_form: bool = False) -> dict:
 	name = get_open_gateway_payment_request(quotation_name)
 	request = name and frappe.db.get_value(REQUEST_DOCTYPE, name, ["gateway", "order_ref"], as_dict=True)
+	return describe_action(request, draws_form)
+
+
+def describe_action(request, draws_form: bool = False) -> dict:
+	"""`request` is a Gateway Payment Request, or its gateway and order_ref."""
 	if (
 		draws_form
 		and request

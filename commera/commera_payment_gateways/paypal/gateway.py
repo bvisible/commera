@@ -133,13 +133,13 @@ class PayPalGateway(PaymentGatewayBase):
 	def get_embedded_form(self, order_ref: str) -> dict:
 		"""The order PayPal's window shows, and where the buyer goes once it is approved: the page they would
 		come back to from PayPal's own, which asks for the money."""
-		from commera.checkout_state import get_confirmation_url
+		from commera.checkout_state import get_confirmation_url, get_opening_page
 
 		reference = frappe.db.get_value(REQUEST_DOCTYPE, {"order_ref": order_ref}, "name")
 		return {
 			"provider": "paypal",
 			"order_id": order_ref,
-			"confirmation_url": get_confirmation_url(reference),
+			"confirmation_url": get_opening_page(reference) or get_confirmation_url(reference),
 		}
 
 	def create_session(
@@ -171,7 +171,7 @@ class PayPalGateway(PaymentGatewayBase):
 		unit = {
 			"reference_id": reference or "order",
 			"custom_id": reference or "order",
-			"description": _("Order at {0}").format(shop)[:127],
+			"description": (frappe.flags.commera_payment_label or _("Order at {0}").format(shop))[:127],
 			"amount": {"currency_code": currency, "value": format_amount(amount, currency)},
 		}
 		order = open_order(self.get_client(), unit, context, read_buyer(customer or {}))

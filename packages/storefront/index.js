@@ -12,6 +12,8 @@ export { localization, url } from './localization.js';
 export * as gift_card from './gift_card.js';
 //// Neoffice — the guard of the forms a visitor may send: a question about a product, a request for a quote.
 export * as guest_form from './guest_form.js';
+//// Neoffice — an invoice paid from the account.
+export * as invoices from './invoices.js';
 export * as orders from './orders.js';
 //// Neoffice — the buyer's side of the partner API.
 export * as partner_api from './partner_api.js';

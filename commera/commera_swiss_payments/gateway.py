@@ -12,6 +12,7 @@ from frappe import _
 from frappe.utils import get_url
 from frappe.utils.data import flt
 
+from commera.checkout_state import get_opening_page
 from commera.commera_payment_gateways.paypal.gateway import is_paypal_line_on
 
 REQUEST_DOCTYPE = "Gateway Payment Request"
@@ -30,6 +31,8 @@ def has_payments() -> bool:
 
 
 def confirmation_url(reference_id: str) -> str:
+	if page := get_opening_page(reference_id):
+		return get_url(page)
 	return get_url(f"{CONFIRMATION_PATH}?reference_id={quote(reference_id)}")
 
 
@@ -77,7 +80,8 @@ class IntentGateway(PaymentGatewayBase):
 			channel=self.channel,
 			amount=to_minor_units(amount, currency),
 			currency=currency,
-			metadata=self.get_intent_metadata(reference, customer or {}),
+			metadata=self.get_intent_metadata(reference, customer or {})
+			| self.get_return_metadata(return_url),
 		)
 		# The request is not in the database yet when it asks for its session: the link is written afterwards.
 		frappe.db.set_value(
@@ -101,9 +105,13 @@ class IntentGateway(PaymentGatewayBase):
 			"Website Settings", "app_name"
 		) or frappe.defaults.get_global_default("company")
 		return {
-			"description": _("Order at {0}").format(shop),
+			"description": frappe.flags.commera_payment_label or _("Order at {0}").format(shop),
 			"language": (frappe.local.lang or "en")[:2],
 		}
+
+	def get_return_metadata(self, return_url: str | None) -> dict:
+		"""Where the provider sends a buyer whose payment was not opened on the checkout."""
+		return {}
 
 	def get_payment_url(self, intent: dict, reference: str) -> str | None:
 		return (intent["next_action_payload"] or {}).get("url")
@@ -239,6 +247,9 @@ class WalleeGateway(IntentGateway):
 		metadata["success_url"] = confirmation_url(reference)
 		metadata["failed_url"] = get_url(CHECKOUT_PATH)
 		return metadata
+
+	def get_return_metadata(self, return_url: str | None) -> dict:
+		return {"success_url": return_url, "failed_url": return_url} if return_url else {}
 
 	def get_embedded_form(self, session_id: str) -> dict | None:
 		"""Wallee's lightbox or iFrame, as `Wallee Settings` says; None to go to Wallee's own page."""

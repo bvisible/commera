@@ -8,13 +8,14 @@ The provider is stubbed at the driver, so the whole path runs for real: intent, 
 import unittest
 from contextlib import suppress
 from types import SimpleNamespace
-from unittest.mock import MagicMock, patch
+from unittest.mock import MagicMock, call, patch
 
 import frappe
 import redis
 import requests
 from bwh_payments_core.contract import PaymentGatewayBase
 from frappe.tests import IntegrationTestCase
+from frappe.utils import add_to_date, now_datetime
 from frappe.utils.data import flt, getdate
 from frappe.website.serve import get_response_content
 from werkzeug.test import EnvironBuilder
@@ -22,6 +23,8 @@ from werkzeug.wrappers import Request
 
 from commera.checkout_state import fix_payment_schedule_dates  # //// Neoffice — moved by upstream
 from commera.commera_payment_gateways.connectors import get_connector_class, get_connector_doctypes
+from commera.commera_swiss_payments.bridge import get_paid_after_closing
+from commera.jobs import sweep_payment_request, sync_pending_gateway_payments
 from commera.localization.routing import localize_request
 from commera.shop_themes.doctype.shop_theme.shop_theme import get_theme_context, render_theme_context
 from commera.shop_themes.doctype.shop_theme_settings.shop_theme_settings import seed_default_routes
@@ -251,6 +254,34 @@ class TestSwissGatewayPayments(SwissGatewayCase):
 		self.assertEqual(len(entries), 1)
 		paid_to = frappe.db.get_value("Payment Entry", entries[0], "paid_to")
 		self.assertEqual(frappe.db.get_value("Account", paid_to, "account_name"), "Payrexx clearing account")
+
+	def test_a_second_card_after_a_refused_one_places_the_order(self):
+		"""The provider's page stays open after a refusal, and the request it closed here is asked about no more."""
+		quotation, request = self.make_quotation_and_request()
+		self.settle(request, "failed")
+		self.assertEqual(request.status, "Not Paid")
+
+		self.settle(request)
+
+		[order] = self.submitted_sales_orders(quotation.name)
+		self.assertEqual((request.status, request.ref_docname), ("Paid", order))
+
+	def test_the_sweep_finds_a_payment_whose_job_never_ran(self):
+		quotation, request = self.make_quotation_and_request()
+		self.settle(request, "failed")
+		with patch("commera.commera_swiss_payments.bridge.sync_request"):
+			self.settle(request)
+		self.assertEqual(request.status, "Not Paid")
+		request.db_set("creation", add_to_date(now_datetime(), hours=-1), update_modified=False)
+
+		# The other requests of the site are not this test's.
+		with patch("commera.jobs.sweep_payment_request") as sweep:
+			sync_pending_gateway_payments()
+		self.assertIn(call(request.name, "take_late_payment"), sweep.call_args_list)
+		sweep_payment_request(request.name, "take_late_payment")
+
+		self.assertEqual(len(self.submitted_sales_orders(quotation.name)), 1)
+		self.assertNotIn(request.name, get_paid_after_closing([">", "2020-01-01"]))
 
 	def test_a_paid_cart_with_payment_terms_places_the_order(self):
 		# A site with default terms of payment dates them on the cart: the order is still placed once paid.

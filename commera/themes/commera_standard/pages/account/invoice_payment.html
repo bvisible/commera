@@ -1,0 +1,117 @@
+{#- //// Neoffice — added file (no upstream equivalent): an invoice of the ERP paid from the account, on the shop's own page. The
+   amount and the methods are the server's (commera/invoice_payments.py); the payment block is the checkout's. #}
+{% extends "components/base.html" %}
+{% from "components/account_shell.html" import account_shell with context %}
+{% from "components/macros/icons.html" import icon, spinner %}
+{% from "components/macros/empty_state.html" import empty_state %}
+{% from "components/macros/skeleton.html" import skeleton %}
+{% set invoices_url = url("/account/invoices") %}
+
+{% macro line(label, value) %}
+<div class="flex justify-between gap-3">
+	<dt class="min-w-0 text-ink-gray-6 [overflow-wrap:anywhere]">{{ label }}</dt>
+	<dd class="tabular shrink-0 whitespace-nowrap">{{ value }}</dd>
+</div>
+{%- endmacro %}
+
+{% macro doors(primary) %}
+<div class="mt-2 flex w-full flex-wrap gap-3">
+	<a href="{{ invoices_url | e }}" class="{{ 'button-primary' if primary else 'button-secondary' }} flex-[1_1_12rem]">{{ _("My invoices") }}</a>
+	<a href="{{ invoice.pdf_url | e }}" class="button-secondary flex-[1_1_12rem]">{{ icon("download", "size-4") }}{{ _("Download the invoice") }}</a>
+</div>
+{%- endmacro %}
+
+{% block body %}
+{% call account_shell("invoices", _("Pay the invoice") if asks_for_payment else _("Invoice")) %}
+{% if not invoice %}
+{% call empty_state(_("Invoice not found"), _("Open it again from your invoices."), "file") %}
+<a href="{{ invoices_url | e }}" class="button-primary">{{ _("My invoices") }}</a>
+{% endcall %}
+{% else %}
+<div x-data='invoice_payment({{ payment_config | tojson }})' data-invoice-payment="{{ invoice.name | e }}" @commera:twint-closed.window="waiting_for_twint = false; refresh()" @commera:twint-retry.window="waiting_for_twint = false; pay()" class="grid gap-8 lg:grid-cols-[minmax(0,1fr)_19rem] lg:items-start lg:gap-10">
+	<div class="min-w-0">
+		<div x-show="status === 'checking'" class="flex flex-col gap-4" aria-busy="true">
+			{{ skeleton("h-10 w-2/3 rounded-lg") }}
+			{{ skeleton("h-5 w-1/2 rounded-lg") }}
+		</div>
+
+		{# What the buyer reads once the provider has answered: one sentence per outcome, and no second payment asked. #}
+		<div x-cloak x-show="status === 'paid'" class="flex flex-col items-start gap-3" data-outcome="paid">
+			<span class="grid size-12 place-items-center rounded-full bg-brand text-on-brand">{{ icon("check", "size-6") }}</span>
+			<h2 class="text-3xl" role="status">{{ _("Payment received, thank you") }}</h2>
+			<p class="text-p-md text-ink-gray-7">
+				<span x-show="!invoice.is_payable">{{ _("The invoice {0} is paid.").format("<bdi>" ~ (invoice.name | e) ~ "</bdi>") | safe }}</span>
+				<span x-show="invoice.is_payable">{{ _("There is still {0} to pay on this invoice.").format('<span class="tabular" x-html="money(invoice.due)"></span>') | safe }}</span>
+			</p>
+			<button type="button" x-show="invoice.is_payable" @click="pay_another_way()" class="button-secondary">{{ _("Pay the rest") }}</button>
+			{{ doors(true) }}
+		</div>
+		<div x-cloak x-show="status === 'advance'" class="flex flex-col items-start gap-3" data-outcome="advance">
+			<h2 class="text-3xl" role="status">{{ _("Payment received") }}</h2>
+			<p class="text-p-md text-ink-gray-7">{{ _("This invoice was already settled when your payment arrived. The amount is on your account: we will contact you about it.") }}</p>
+			{{ doors(true) }}
+		</div>
+		<div x-cloak x-show="status === 'unbooked'" class="flex flex-col items-start gap-3" data-outcome="unbooked">
+			<h2 class="text-3xl" role="status">{{ _("Payment received") }}</h2>
+			<p class="text-p-md text-ink-gray-7">{{ _("Your payment has arrived and we are recording it on your invoice. Please do not pay again.") }}</p>
+			{{ doors(true) }}
+		</div>
+		<div x-cloak x-show="status === 'credited'" class="flex flex-col items-start gap-3" data-outcome="credited">
+			<h2 class="text-3xl" role="status">{{ _("A credit note is being taken off") }}</h2>
+			<p class="text-p-md text-ink-gray-7">{{ _("You have a credit note for this invoice. Once we have taken it off, this page shows what is left to pay.") }}</p>
+			{{ doors(true) }}
+		</div>
+		<div x-cloak x-show="status === 'refunded'" class="flex flex-col items-start gap-3" data-outcome="refunded">
+			<h2 class="text-3xl" role="status">{{ _("This payment was refunded") }}</h2>
+			<button type="button" x-show="invoice.is_payable" @click="pay_another_way()" class="button-secondary">{{ _("Pay the invoice") }}</button>
+			{{ doors(false) }}
+		</div>
+		<div x-cloak x-show="status === 'pending'" class="flex flex-col items-start gap-3" data-outcome="pending">
+			<h2 class="text-3xl" role="status">{{ _("We are waiting for your payment") }}</h2>
+			<p class="text-p-md text-ink-gray-7">{{ _("If you have just paid, this page changes by itself in a few seconds. If you left before paying, choose another way.") }}</p>
+			<div class="mt-2 flex w-full flex-wrap gap-3">
+				<button type="button" x-show="!is_still_polling" @click="check_again()" class="button-primary flex-[1_1_12rem]">{{ _("Check again") }}</button>
+				<button type="button" x-show="invoice.is_payable" @click="pay_another_way()" class="button-secondary flex-[1_1_12rem]">{{ _("Choose another payment method") }}</button>
+			</div>
+		</div>
+		<div x-cloak x-show="status === 'settled'" class="flex flex-col items-start gap-3" data-outcome="settled">
+			<h2 class="text-3xl" role="status">{{ _("Nothing to pay") }}</h2>
+			<p class="text-p-md text-ink-gray-7">{% if invoice.is_credit_note %}{{ _("This is a credit note: it is money we owe you.") }}{% else %}{{ _("This invoice is settled.") }}{% endif %}</p>
+			{{ doors(true) }}
+		</div>
+
+		<form x-cloak x-show="status === 'ready'" @submit.prevent="pay()" class="flex flex-col gap-4">
+			<h2 class="text-3xl">{{ _("Payment method") }}</h2>
+			<p x-show="not_completed" role="status" class="rounded-lg bg-surface-amber-2 px-4 py-3 text-md text-ink-amber-9">{{ _("The payment was not completed and nothing was charged. Try again or choose another method.") }}</p>
+			{% include "components/payment_methods.html" %}
+			<p id="payment-error" x-show="error" x-text="error" role="alert" class="text-base text-ink-red-7"></p>
+			{% include "components/payment_frame.html" %}
+			<button type="submit" x-show="payment_methods.length && !payment_form && !shows_provider_button" :disabled="busy || needs_payment_method || provider_button_loading" :aria-busy="busy === 'pay'" class="button-primary relative w-full">
+				<span>{{ _("Pay") }}&nbsp;<span x-html="money(total)"></span></span>
+				{{ spinner("busy === 'pay'", "size-5 text-on-brand") }}
+			</button>
+			<a href="{{ invoices_url | e }}" class="inline-flex h-10 items-center justify-center text-base text-ink-gray-7 link hover:text-ink-gray-9">{{ _("Back to my invoices") }}</a>
+		</form>
+	</div>
+
+	<aside class="order-first rounded-2xl bg-surface-gray-1 p-5 lg:order-none" aria-label="{{ _('Invoice') }}">
+		<h2 class="mb-4 text-2xl font-medium"><bdi>{{ invoice.name | e }}</bdi></h2>
+		<dl class="flex flex-col gap-2.5 text-md">
+			{{ line(_("Date"), invoice.date) }}
+			{% if invoice.due_by and invoice.is_payable %}{{ line(_("Overdue since") if invoice.is_overdue else _("To pay by"), invoice.due_by) }}{% endif %}
+			{{ line(_("Total"), commera.format.money_html(invoice.total, invoice.currency)) }}
+			<div x-cloak x-show="invoice.paid > 0" class="flex justify-between gap-3">
+				<dt class="min-w-0 text-ink-gray-6">{{ _("Already paid") }}</dt>
+				<dd class="tabular shrink-0 whitespace-nowrap" x-html="signed_money(-invoice.paid)"></dd>
+			</div>
+		</dl>
+		<p x-show="!['unbooked', 'credited'].includes(status)" class="mt-4 flex justify-between gap-3 border-t border-outline-gray-2 pt-4 text-2xl font-medium">
+			<span>{{ _("To pay", context="Invoice") }}</span>
+			<span class="tabular shrink-0 whitespace-nowrap" x-html="money(invoice.due)">{{ commera.format.money_html(invoice.due, invoice.currency) }}</span>
+		</p>
+	</aside>
+</div>
+{% include "components/twint_dialog.html" %}
+{% endif %}
+{% endcall %}
+{% endblock %}

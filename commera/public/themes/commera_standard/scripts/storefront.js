@@ -1929,7 +1929,8 @@ function checkout(config, wholesale = {}) {
 					this.queue(async () => {
 						try {
 							await this.save_po_number();
-							const session = await commera.checkout.start_payment({
+							// //// Neoffice — by the page's own method: an invoice starts its payment elsewhere than a cart.
+							const session = await this.start_payment({
 								...this.payment_input(), // //// Neoffice — PayPal's button sends the same
 								payment_method: method,
 								expected_total: total,
@@ -1955,6 +1956,15 @@ function checkout(config, wholesale = {}) {
 			if (price_changed) {
 				await this.refresh();
 			}
+		},
+
+		// //// Neoffice — an invoice of the account opens its own payment (invoice_payment, below).
+		start_payment(input) {
+			return commera.checkout.start_payment(input);
+		},
+
+		get cart_blocks_payment() {
+			return this.$store.cart.has_unavailable;
 		},
 
 		// //// Neoffice — what every way to pay sends, moved out of pay() for PayPal's button.
@@ -1997,7 +2007,7 @@ function checkout(config, wholesale = {}) {
 					!this.payment_form && // //// Neoffice
 					!this.needs_shipping_option &&
 					!this.delivery_unavailable &&
-					!this.$store.cart.has_unavailable,
+					!this.cart_blocks_payment, // //// Neoffice — see its definition
 			);
 		},
 
@@ -2153,7 +2163,7 @@ function checkout(config, wholesale = {}) {
 							await this.save_po_number();
 							// //// Neoffice — named here: by now the buyer may have picked another method, or PayPal's button
 							// //// may be gone.
-							payment = await commera.checkout.start_payment({
+							payment = await this.start_payment({
 								...this.payment_input(),
 								payment_method: method,
 								expected_total: total,
@@ -2711,6 +2721,155 @@ function order_confirmation(config = {}) {
 	};
 }
 
+// //// Neoffice — an invoice of the ERP paid from the account (commera/invoice_payments.py): the checkout's payment, its
+// //// provider buttons and forms, on an invoice in place of a cart.
+function invoice_payment({ invoice, reference_id, provider_buttons }) {
+	const payment = checkout({
+		provider_buttons,
+		saved_addresses: [],
+		phone_countries: [],
+	});
+	const own = {
+		invoice,
+		reference_id,
+		status: reference_id ? 'checking' : 'ready',
+		not_completed: false,
+		polls: 0,
+		max_polls: 25,
+		poll_timer: null,
+
+		async init() {
+			this.$watch('payment_method', () => this.prepare_provider_button());
+			// An invoice whose amount changed: the form still open would charge the old one.
+			this.$watch('state', () => this.payment_form && this.close_payment_form());
+			this.editing_address = false;
+			this.ready = true;
+			await this.$nextTick(); // the frame of the provider's form is read below
+			this.show_invoice(invoice);
+			if (reference_id) {
+				await this.check();
+			} else {
+				this.show_what_is_left();
+			}
+		},
+
+		show_invoice(described) {
+			this.invoice = described;
+			this.state = {
+				currency: described.currency,
+				summary: { total: described.due },
+			};
+			this.show_payment_methods(described.payment_methods);
+		},
+
+		show_what_is_left() {
+			const { is_payable, is_unbooked, is_credited } = this.invoice;
+			const held = is_unbooked ? 'unbooked' : is_credited ? 'credited' : '';
+			this.status = held || (is_payable ? 'ready' : 'settled');
+		},
+
+		start_payment({ payment_method, expected_total, draws_payment_form }) {
+			this.not_completed = false;
+			return commera.invoices.start_payment({
+				name: this.invoice.name,
+				payment_method,
+				expected_total,
+				draws_payment_form,
+			});
+		},
+
+		get cart_blocks_payment() {
+			return false;
+		},
+
+		get total() {
+			return this.invoice.due;
+		},
+
+		money(amount) {
+			return commera.format.money(amount, this.invoice.currency);
+		},
+
+		signed_money(amount) {
+			return commera.format.signed_money(amount, this.invoice.currency);
+		},
+
+		// Its message stays on the page: only the figures are read again.
+		async refresh() {
+			try {
+				this.show_invoice(await commera.invoices.get(this.invoice.name));
+				this.show_what_is_left();
+			} catch (error) {
+				this.error = error.message;
+			}
+		},
+
+		async check() {
+			const asked = this.reference_id;
+			let result;
+			try {
+				result = await commera.invoices.get_payment(this.invoice.name, asked);
+			} catch (error) {
+				if (asked !== this.reference_id) return;
+				// A server error or a lost connection says nothing about the payment, so it is asked again.
+				if (error.status === 0 || error.status >= 500) {
+					this.check_later();
+					return;
+				}
+				this.show_what_is_left();
+				return;
+			}
+			// The buyer chose another way meanwhile: only money that did arrive takes the page back.
+			if (
+				asked !== this.reference_id &&
+				['pending', 'failed'].includes(result.status)
+			) {
+				return;
+			}
+			this.show_invoice(result.invoice);
+			if (result.status === 'pending') {
+				this.check_later();
+			} else if (result.status === 'failed') {
+				this.show_what_is_left();
+				this.not_completed = this.status === 'ready';
+			} else {
+				this.status = result.status;
+			}
+		},
+
+		check_later() {
+			this.status = 'pending';
+			this.polls += 1;
+			globalThis.clearTimeout?.(this.poll_timer);
+			if (this.is_still_polling) {
+				this.poll_timer = setTimeout(() => this.check(), 3000);
+			}
+		},
+
+		get is_still_polling() {
+			return this.polls < this.max_polls;
+		},
+
+		async check_again() {
+			this.polls = 0;
+			await this.check();
+		},
+
+		// Another payment closes the one left open (release, in invoice_payments.py).
+		pay_another_way() {
+			globalThis.clearTimeout?.(this.poll_timer);
+			this.polls = this.max_polls;
+			this.reference_id = null;
+			this.show_what_is_left();
+		},
+	};
+	// Copied as they are written: a getter spread into an object would be read once.
+	return Object.defineProperties(
+		payment,
+		Object.getOwnPropertyDescriptors(own),
+	);
+}
+
 // //// Neoffice — what is often bought with the cart (commera/api/storefront/neo_cart_suggestions.py), asked only while
 // //// the cart is on screen: in its window once open, at once on the cart page.
 function neo_cart_suggestions() {
@@ -2873,6 +3032,7 @@ document.addEventListener('alpine:init', () => {
 	Alpine.data('order_summary', order_summary);
 	Alpine.data('checkout', checkout);
 	Alpine.data('order_confirmation', order_confirmation);
+	Alpine.data('invoice_payment', invoice_payment); // //// Neoffice — an invoice of the account
 	Alpine.data('cart_link', cart_link);
 	// //// Neoffice — bought together with the cart.
 	Alpine.data('neo_cart_suggestions', neo_cart_suggestions);

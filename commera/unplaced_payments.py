@@ -80,6 +80,12 @@ def is_unplaced(payment_request) -> bool:
 	return frappe.db.get_value("Quotation", payment_request.ref_docname, "docstatus") != 1
 
 
+def is_booked(payment_request) -> bool:
+	"""By us, or by the shop with the payment's reference. A receipt the shop cancelled is booked no more."""
+	receipt = {"reference_no": payment_request.order_ref, "payment_type": "Receive", "docstatus": 1}
+	return bool(frappe.db.exists("Payment Entry", receipt))
+
+
 def report_paid_cart_without_order(payment_request, docstatus: int | None):
 	"""Paid for a cart that cannot be ordered any more, unless this replays the payment that ordered it."""
 	saved = frappe.db.get_value(
@@ -113,22 +119,24 @@ def get_spent_elsewhere(quotation) -> str | None:
 	)
 
 
-def report_unplaced_payment(payment_request, reason: str):
+def report_unplaced_payment(
+	payment_request, reason: str, *, title: str = "Payment without an order", subject: str | None = None
+):
 	payment_request.db_set(FLAG, reason, update_modified=False)
 	payment_request.add_comment("Info", reason)
 	frappe.log_error(
-		title="Payment without an order",
+		title=title,
 		message=reason,
 		reference_doctype=REQUEST_DOCTYPE,
 		reference_name=payment_request.name,
 	)
 	try:
-		tell_the_shop(payment_request.name, reason)
+		tell_the_shop(payment_request.name, reason, subject)
 	except Exception:
 		frappe.log_error(title="Could not tell the shop about a payment without an order")
 
 
-def tell_the_shop(request_name: str, reason: str):
+def tell_the_shop(request_name: str, reason: str, subject: str | None = None):
 	recipients = [user for user in get_users_with_role(COMMERA_ADMIN) if user != "Administrator"]
 	if not recipients:
 		return
@@ -136,7 +144,7 @@ def tell_the_shop(request_name: str, reason: str):
 	link = get_url_to_form(REQUEST_DOCTYPE, request_name)
 	frappe.sendmail(
 		recipients=recipients,
-		subject=_("Payment received without an order: {0}").format(request_name),
+		subject=subject or _("Payment received without an order: {0}").format(request_name),
 		message=f'<p>{escape_html(reason)}</p><p><a href="{link}">{_("Open the payment request")}</a></p>',
 		reference_doctype=REQUEST_DOCTYPE,
 		reference_name=request_name,

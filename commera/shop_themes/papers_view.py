@@ -9,7 +9,16 @@ from frappe.utils import cint, cstr, flt, getdate
 from pypika import Order
 
 from commera import account_papers
-from commera.account_papers import DELIVERY, INVOICE, MAX_SCAN, ORDER_FIELDS, get_pdf_url
+from commera.account_papers import (
+	CENT,
+	DELIVERY,
+	INVOICE,
+	MAX_SCAN,
+	ORDER_FIELDS,
+	get_amount_due,
+	get_pdf_url,
+)
+from commera.invoice_payments import get_credited, get_pay_urls
 from commera.localization import url
 from commera.localization.formatter import Formatter
 from commera.orders.packages import (
@@ -22,12 +31,12 @@ from commera.orders.packages import (
 	resolve_package_tracking,
 )
 from commera.shipping.tracking import read_delivered_scans
+from commera.shop import STAMP_FIELD
 from commera.utils import get_item_images
 
 INVOICE_PAGE_SIZE = 20
 DELIVERY_PAGE_SIZE = 10
 MAX_THUMBNAILS = 6
-CENT = 0.005
 
 
 def get_page(total: int, page: int, page_size: int) -> tuple[int, int]:
@@ -69,7 +78,7 @@ def build_invoice_list_view(page: int = 1, page_size: int = INVOICE_PAGE_SIZE) -
 	page, page_count = get_page(total, page, page_size)
 	rows = (
 		frappe.qb.from_(invoice)
-		.select(*[invoice[field] for field in INVOICE_FIELDS])
+		.select(*[invoice[field] for field in get_invoice_fields()])
 		.where(condition)
 		.orderby(invoice.posting_date, order=Order.desc)
 		.orderby(invoice.creation, order=Order.desc)
@@ -79,7 +88,13 @@ def build_invoice_list_view(page: int = 1, page_size: int = INVOICE_PAGE_SIZE) -
 	)
 	subjects = read_subjects(rows)
 	refunded = read_refunded_notes([row.name for row in rows if row.is_return])
-	invoices = [describe_invoice(row, subjects.get(row.name), row.name in refunded) for row in rows]
+	pay_urls = get_pay_urls(rows)
+	credited = get_credited([row.name for row in rows])
+	invoices = [
+		describe_invoice(row, subjects.get(row.name), row.name in refunded, pay_urls.get(row.name))
+		| {"is_credited": row.name in credited}
+		for row in rows
+	]
 	return {
 		"invoices": invoices,
 		"to_pay": get_money_to_pay(condition, {row["name"] for row in invoices}),
@@ -91,6 +106,9 @@ def build_invoice_list_view(page: int = 1, page_size: int = INVOICE_PAGE_SIZE) -
 
 INVOICE_FIELDS = (
 	"name",
+	"docstatus",
+	"customer",
+	"company",
 	"posting_date",
 	"due_date",
 	"is_return",
@@ -104,15 +122,13 @@ INVOICE_FIELDS = (
 )
 
 
-def get_amount_due(row) -> float:
-	"""What is still owed, in the currency of the invoice: ERPNext keeps it in the customer account's."""
-	due = flt(row.outstanding_amount)
-	if row.party_account_currency and row.party_account_currency != row.currency:
-		due = due / (flt(row.conversion_rate) or 1)
-	return flt(due, 2)
+def get_invoice_fields() -> list[str]:
+	"""With the shop the invoice was sold in, where the site has several: a payment method can be of one only."""
+	stamped = frappe.get_meta(INVOICE).has_field(STAMP_FIELD)
+	return [*INVOICE_FIELDS, *([STAMP_FIELD] if stamped else [])]
 
 
-def describe_invoice(row, subject: dict | None, is_refunded: bool) -> dict:
+def describe_invoice(row, subject: dict | None, is_refunded: bool, pay_url: str | None = None) -> dict:
 	formatter = Formatter.current()
 	due = get_amount_due(row)
 	is_due = not cint(row.is_return) and due > CENT
@@ -133,8 +149,8 @@ def describe_invoice(row, subject: dict | None, is_refunded: bool) -> dict:
 		"amount_due": due if is_due and due < abs(amount) - CENT else None,
 		"currency": row.currency,
 		"pdf_url": get_pdf_url(INVOICE, row.name),
-		# The way to pay it on the shop's own page belongs to the payments (commera_payment_gateways).
-		"pay_url": None,
+		# None where the shop has no online method for it.
+		"pay_url": pay_url,
 	}
 
 
@@ -192,7 +208,7 @@ def get_money_to_pay(condition, on_this_page: set) -> dict | None:
 	invoice = DocType(INVOICE)
 	rows = (
 		frappe.qb.from_(invoice)
-		.select(*[invoice[field] for field in INVOICE_FIELDS])
+		.select(*[invoice[field] for field in get_invoice_fields()])
 		.where(condition & (invoice.is_return == 0) & (invoice.outstanding_amount > CENT))
 		.orderby(invoice.due_date)
 		.run(as_dict=True)
@@ -209,7 +225,8 @@ def get_money_to_pay(condition, on_this_page: set) -> dict | None:
 		"totals": [{"currency": currency, "amount": flt(amount, 2)} for currency, amount in totals.items()],
 		"due_by": Formatter.current().day(rows[0].due_date, long=True) if rows[0].due_date else "",
 		"is_elsewhere": any(row.name not in on_this_page for row in rows),
-		"pay_url": None,
+		# One invoice per payment: with several, each row has its own button.
+		"pay_url": get_pay_urls(rows).get(rows[0].name) if count == 1 else None,
 	}
 
 

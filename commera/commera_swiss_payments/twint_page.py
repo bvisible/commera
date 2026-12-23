@@ -6,6 +6,7 @@ from frappe.utils.data import flt
 from commera.checkout.payments import (
 	validate_reference_owner,  # //// Neoffice — moved out of commera.api.payments
 )
+from commera.checkout_state import get_opening_page
 from commera.commera_swiss_payments.gateway import (
 	CHECKOUT_PATH,
 	REQUEST_DOCTYPE,
@@ -51,5 +52,5 @@ def get_page_data(reference_id: str) -> dict:
 		"qr_svg": payload.get("qr_svg"),
 		"pairing_token": payload.get("pairing_token"),
 		"confirmation_url": confirmation_url(request.name),
-		"checkout_url": get_url(CHECKOUT_PATH),
+		"checkout_url": get_url(get_opening_page(request.name) or CHECKOUT_PATH),
 	}

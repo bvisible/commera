@@ -3,6 +3,7 @@ from frappe.utils import add_to_date, now_datetime  # //// Neoffice — get_url 
 
 from commera import shop  # //// Neoffice — the shop a shopper asked in
 from commera.analytics import carts as cart_records  # //// Neoffice — see delete_old_draft_quotations
+from commera.commera_swiss_payments.bridge import get_paid_after_closing  # //// Neoffice
 from commera.localization import StorefrontLanguages
 from commera.notifications import get_back_in_stock_context, is_customer_email_enabled, send_customer_email
 from commera.webshop_catalog import restock  # //// Neoffice
@@ -250,6 +251,10 @@ def sync_pending_gateway_payments(oldest_hours: int = 6, newest_minutes: int = 1
 	)
 	for payment_request in unconfirmed_requests:
 		sweep_payment_request(payment_request, "record_late_payment")
+
+	# //// Neoffice — paid at the provider after the request closed (a second card after a refused one).
+	for payment_request in get_paid_after_closing(window):
+		sweep_payment_request(payment_request, "take_late_payment")
 
 
 def sweep_payment_request(payment_request: str, method: str):

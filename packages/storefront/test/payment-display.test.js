@@ -19,7 +19,7 @@ test('the confirmation names cash on delivery, not its code', () => {
 });
 
 test('a payment refusal leaves when another method is chosen', () => {
-	const radio = page('cart/checkout.html').match(/<input type="radio" name="payment_method"[^>]*>/)[0];
+	const radio = page('../components/payment_methods.html').match(/<input type="radio" name="payment_method"[^>]*>/)[0];
 	const handler = radio.match(/@change="([^"]*)"/)?.[1] ?? '';
 	const state = { error: 'The payment could not be started.' };
 

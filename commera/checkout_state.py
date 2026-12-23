@@ -232,7 +232,8 @@ def recheck_cart_checkout(quotation, allowed_pending: set[str]):
 			frappe.throw(get_payment_in_progress_message(request), title=_("Checkout In Progress"))
 
 
-def get_current_cart_payment_requests(quotation_name: str):
+# //// Neoffice — `doctype`: an invoice paid from the account asks the same question (invoice_payments.py).
+def get_current_cart_payment_requests(quotation_name: str, doctype: str = "Quotation"):
 	# Use a fresh snapshot without waiting on the request row: its paid hook may need our Quotation.
 	connection = frappe.database.get_db(
 		socket=frappe.conf.db_socket,
@@ -247,9 +248,10 @@ def get_current_cart_payment_requests(quotation_name: str):
 		# //// (`frappe.db`), not on this one: the snapshot was never fresh, and a payment committed after the
 		# //// request began was missed. The query is sent on this connection. To remove with Frappe 15.
 		return connection.sql(
-			"select name, status, gateway, customer_phone from `tabGateway Payment Request`"
-			" where ref_doctype = 'Quotation' and ref_docname = %s and status in ('Paid', 'Pending')",
-			quotation_name,
+			"select name, status, gateway, customer_phone, order_ref"
+			" from `tabGateway Payment Request`"
+			" where ref_doctype = %s and ref_docname = %s and status in ('Paid', 'Pending')",
+			(doctype, quotation_name),
 			as_dict=True,
 		)
 	finally:
@@ -283,6 +285,18 @@ def refuse_payment(message: str, quotation: str | None = None, **context):
 		defer_insert=True,
 	)
 	frappe.throw(message)
+
+
+# //// Neoffice — a payment opened elsewhere than on the checkout (an invoice of the account) comes back where it was
+# //// opened: the page it names, or None for a cart's.
+def get_opening_page(reference_id: str) -> str | None:
+	"""`reference_id` is the request, or the gateway's own reference."""
+	doctype = "Gateway Payment Request"
+	return (
+		frappe.db.get_value(doctype, reference_id, "redirect_to")
+		or frappe.db.get_value(doctype, {"order_ref": reference_id}, "redirect_to")
+		or None
+	)
 
 
 def get_confirmation_url(reference_id: str, payment_mode: str | None = None) -> str:

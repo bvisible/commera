@@ -4,11 +4,13 @@ from frappe import _
 from frappe.utils.data import cint, flt, fmt_money
 
 from commera import telemetry
+from commera.account_papers import INVOICE  # //// Neoffice
 from commera.b2b.quotes import place_quote_paid_order
 from commera.cart_charges import get_charge_amount
 from commera.checkout.payments import place_order
 from commera.commera_b2b.method_rules import get_quote_total_with_fee  # //// Neoffice
 from commera.commera_payment_gateways.connectors import PROFILE_DOCTYPE
+from commera.invoice_payments import settle_invoice  # //// Neoffice — an invoice paid from the account
 from commera.notifications import send_payment_failed_email
 
 # //// Neoffice — money without an order is flagged and told to the shop.
@@ -35,6 +37,10 @@ def on_payment_request_update(doc, method=None):
 		)
 	capture_payment_failure(doc)
 
+	# //// Neoffice — an invoice of the ERP paid from the account is booked on it: there is no order to place.
+	if doc.status == "Paid" and doc.ref_doctype == INVOICE:
+		settle_invoice(doc)
+		return
 	if doc.status != "Paid" or doc.ref_doctype != "Quotation":
 		return
 	# //// Neoffice — reported once: a flagged request is the shop's to settle (unplaced_payments.py).

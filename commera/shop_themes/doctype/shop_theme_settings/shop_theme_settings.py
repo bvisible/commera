@@ -131,6 +131,12 @@ DEFAULT_ROUTES = [
 		"template_path": "pages/account/invoices.html",
 		"requires_auth": 1,
 	},
+	# //// Neoffice — the page that pays one of them (invoice_payments.py).
+	{
+		"url_pattern": r"^account/invoices/pay$",
+		"template_path": "pages/account/invoice_payment.html",
+		"requires_auth": 1,
+	},
 	{
 		"url_pattern": r"^account/shipments$",
 		"template_path": "pages/account/shipments.html",

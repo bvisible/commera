@@ -7,13 +7,16 @@ Placing the order inside the intent's own save would undo the recorded payment w
 """
 
 import frappe
+from bwh_payments_core.engine.payment_request import CLOSED_STATUSES
 from frappe import _
 from frappe.utils import escape_html, get_url_to_form
 from frappe.utils.user import get_users_with_role
 
-from commera.commera_swiss_payments.gateway import REQUEST_DOCTYPE
+from commera.account_papers import INVOICE
+from commera.commera_swiss_payments.gateway import REQUEST_DOCTYPE, has_payments
 from commera.core import system_user_session
 from commera.roles import COMMERA_ADMIN
+from commera.unplaced_payments import is_booked
 
 MOVED_STATUSES = ("succeeded", "failed", "canceled", "refunded")
 
@@ -37,13 +40,38 @@ def sync_request(intent_name: str):
 	request_name = frappe.db.get_value(REQUEST_DOCTYPE, {"order_ref": intent_name}, "name")
 	if not request_name:
 		return
-	with system_user_session():
-		frappe.get_doc(REQUEST_DOCTYPE, request_name).sync_status()
+	try:
+		with system_user_session():
+			request = frappe.get_doc(REQUEST_DOCTYPE, request_name)
+			request.sync_status()
+			if request.status in CLOSED_STATUSES and is_paid(intent_name):
+				request.take_late_payment()
+	except (frappe.QueryDeadlockError, frappe.QueryTimeoutError) as error:
+		# The only error Frappe runs a job again for.
+		raise frappe.RetryBackgroundJobError from error
+
+
+def is_paid(intent_name: str) -> bool:
+	return frappe.db.get_value("Payment Intent", intent_name, "status") == "succeeded"
+
+
+def get_paid_after_closing(window) -> list[str]:
+	"""The requests that closed before their money came, for the sweep: the job above may never have run."""
+	if not has_payments():
+		return []
+	closed = {"status": ["in", CLOSED_STATUSES], "creation": window, "order_ref": ["is", "set"]}
+	requests = {
+		row.order_ref: row.name for row in frappe.get_all(REQUEST_DOCTYPE, closed, ["name", "order_ref"])
+	}
+	if not requests:
+		return []
+	paid = {"name": ["in", list(requests)], "status": "succeeded"}
+	return [requests[intent] for intent in frappe.get_all("Payment Intent", paid, pluck="name")]
 
 
 def report_refund(intent_name: str):
 	"""Money sent back without the shop asking is told to it: the books still hold it as received."""
-	fields = ["name", "gateway", "status", "ref_doctype", "ref_docname"]
+	fields = ["name", "gateway", "status", "order_ref", "ref_doctype", "ref_docname"]
 	request = frappe.db.get_value(REQUEST_DOCTYPE, {"order_ref": intent_name}, fields, as_dict=True)
 	if not request or request.status not in ("Paid", "Partially Refunded"):
 		return
@@ -53,14 +81,30 @@ def report_refund(intent_name: str):
 		return
 
 	order = request.ref_docname
-	if request.ref_doctype != "Sales Order":
+	if request.ref_doctype == INVOICE:
+		order = None
+	elif request.ref_doctype != "Sales Order":
 		ordered = {"prevdoc_docname": request.ref_docname, "docstatus": 1}
 		order = frappe.db.get_value("Sales Order Item", ordered, "parent")
 	doctype, name = ("Sales Order", order) if order else (REQUEST_DOCTYPE, request.name)
 	message = _(
 		"{0} sent money back for {1}, on its own side. Nothing is booked yet: check the amount there, then use"
 		" Refund on the order for exactly that amount."
-	).format(request.gateway, order or request.name)
+	)
+	if request.ref_doctype == INVOICE:
+		doctype, name = INVOICE, request.ref_docname
+		message = _(
+			"{0} sent money back for the invoice {1}, on its own side. Nothing is booked yet: check the amount there,"
+			" then enter a payment to the customer for exactly that amount."
+		)
+		if not is_booked(request):
+			# The amount sent back is not known here (a part of it reads the same): the shop enters both.
+			message = _(
+				"{0} sent money back for the invoice {1}, on its own side, and its payment was never booked. Enter"
+				" that payment with the reference {2}, then a payment to the customer for the amount sent back:"
+				" what is left can then be paid online again."
+			)
+	message = message.format(request.gateway, name, request.order_ref)
 	with system_user_session():
 		frappe.get_doc(doctype, name).add_comment("Info", message)
 	frappe.log_error(

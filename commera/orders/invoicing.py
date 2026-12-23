@@ -42,6 +42,10 @@ def create_sales_invoice(
 	return sales_invoice
 
 
+# //// Neoffice — see create_payment_entry.
+AFTER_ANY_DISCOUNT = "9999-12-31"
+
+
 def create_payment_entry(sales_invoice, payment_mode: str, paid_amount: float, reference_no: str | None):
 	"""`paid_amount` is what the gateway charged, in the invoice currency."""
 	receipt = convert_invoice_amount(sales_invoice, paid_amount, sales_invoice.party_account_currency)
@@ -61,7 +65,11 @@ def create_payment_entry(sales_invoice, payment_mode: str, paid_amount: float, r
 		party_amount=outstanding if is_settled else min(receipt, outstanding),
 		bank_account=bank.get("account"),
 		bank_amount=convert_invoice_amount(sales_invoice, paid_amount, bank.get("account_currency")),
+		# //// Neoffice — the gateway charged the whole amount. Before the date of an early payment discount, ERPNext
+		# //// takes it off the receipt and books a loss for money that did arrive.
+		reference_date=AFTER_ANY_DISCOUNT,
 	)
+	payment_entry.reference_date = getdate()  # //// Neoffice — the day of the receipt, see above
 	set_payment_receipt(payment_entry, sales_invoice, paid_amount, is_settled)
 	payment_entry.mode_of_payment = mode_of_payment
 	if reference_no:
@@ -69,6 +77,47 @@ def create_payment_entry(sales_invoice, payment_mode: str, paid_amount: float, r
 		payment_entry.reference_no = reference_no
 		payment_entry.reference_date = getdate()
 
+	payment_entry.flags.ignore_permissions = True
+	payment_entry.insert()
+	payment_entry.submit()
+	return payment_entry
+
+
+# //// Neoffice — added function: money taken for an invoice that owes nothing any more (invoice_payments.py).
+def create_advance_entry(sales_invoice, payment_mode: str, paid_amount: float, reference_no: str):
+	"""The whole receipt, on no document: an advance of the invoice's customer."""
+	mode_of_payment = gateway_mode_of_payment(payment_mode)
+	bank = get_default_bank_cash_account(
+		sales_invoice.company, "Cash", mode_of_payment=mode_of_payment, fetch_balance=False
+	)
+	account, currency = bank.get("account"), bank.get("account_currency")
+	party_currency = sales_invoice.party_account_currency
+	payment_entry = frappe.new_doc("Payment Entry")
+	payment_entry.update(
+		{
+			"payment_type": "Receive",
+			"company": sales_invoice.company,
+			"cost_center": sales_invoice.get("cost_center"),
+			"posting_date": getdate(),
+			"mode_of_payment": mode_of_payment,
+			"party_type": "Customer",
+			"party": sales_invoice.customer,
+			"paid_from": sales_invoice.debit_to,
+			"paid_from_account_currency": party_currency,
+			"paid_to": account,
+			"paid_to_account_currency": currency,
+			"paid_amount": convert_invoice_amount(sales_invoice, paid_amount, party_currency),
+			"received_amount": convert_invoice_amount(sales_invoice, paid_amount, currency),
+			"reference_no": reference_no,
+			"reference_date": getdate(),
+		}
+	)
+	if currency != sales_invoice.company_currency:
+		payment_entry.target_exchange_rate = sales_invoice.conversion_rate
+	payment_entry.setup_party_account_field()
+	payment_entry.set_missing_values()
+	payment_entry.set_exchange_rate()
+	payment_entry.set_amounts()
 	payment_entry.flags.ignore_permissions = True
 	payment_entry.insert()
 	payment_entry.submit()

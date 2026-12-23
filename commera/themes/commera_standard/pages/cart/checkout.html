@@ -203,16 +203,8 @@
 				<h2 class="text-3xl">{{ _("Payment") }}</h2>
 				<p x-show="needs_shipping_option" class="text-md text-ink-gray-6">{{ _("Choose a delivery option first.") }}</p>
 				<p x-cloak x-show="!needs_shipping_option && !delivery_unavailable && no_payment_due" role="status" class="text-md text-ink-gray-6">{{ _("No payment required.") }}</p>
-				<!-- //// Neoffice — hidden while the gateway's form is open below. -->
-				<div x-show="!needs_shipping_option && !no_payment_due && !payment_form" role="radiogroup" class="flex flex-col gap-2">
-					<template x-for="method in payment_methods" :key="method.id">
-						<label class="choice-card items-center text-md">
-							<input type="radio" name="payment_method" :value="method.id" x-model="payment_method" @change="error = ''" class="size-4"><!-- //// Neoffice — the other method's refusal leaves with it -->
-							<span><bdi x-text="method.title"></bdi>{# //// Neoffice — PayPal also takes a card, without an account. #}<span x-show="provider_cards.includes(method.id)">&nbsp;{{ _("or card") }}</span></span>
-						</label>
-					</template>
-					<p x-show="!payment_methods.length" class="text-md text-ink-gray-6">{{ _("No payment methods are available. Please contact the store.") }}</p>
-				</div>
+				{# //// Neoffice — moved out of here: an invoice of the account is paid by the same block (pages/account/invoice_payment.html). #}
+				{% include "components/payment_methods.html" %}
 				<div x-cloak x-show="!needs_shipping_option && collects_phone" class="flex flex-col gap-2">
 					<label for="payment-phone" class="field-label">{{ _("M-Pesa phone number") }}</label>
 					<input id="payment-phone" type="tel" inputmode="numeric" autocomplete="tel-national" dir="ltr" x-model="payment_phone" @input="if (step === 'payment') error = ''" :required="collects_phone" :aria-invalid="Boolean(error && step === 'payment')" aria-describedby="payment-phone-hint payment-error" class="field tabular rtl:text-right">
@@ -228,31 +220,9 @@
 				<p id="payment-error" x-show="error && step === 'payment'" x-text="error" role="alert" class="text-base text-ink-red-7"></p>
 				{{ checkout_blocked_notice() }}
 				<p x-cloak x-show="!needs_shipping_option && needs_payment_method && payment_methods.length" class="text-sm text-ink-gray-6">{{ _("Choose a payment method to continue.") }}</p>
-				{# //// Neoffice — PayPal's own button in place of ours: it sends this form, and its window opens over the page. #}
-				{%- if checkout_config.provider_buttons %}
-				<paypal-button x-cloak x-show="shows_provider_button" @click="provider_choice = 'account'; $el.closest('form').requestSubmit()" :inert="Boolean(busy)" :class="busy && 'opacity-60'" type="pay" class="paypal-gold block h-12 w-full rounded-lg" style="--paypal-button-border-radius: var(--radius-lg)"></paypal-button>
-				{# //// Neoffice — a card without a PayPal account: PayPal draws its form in this box, under its button. #}
-				<paypal-basic-card-container x-cloak x-show="shows_provider_card || payment_form?.mode === 'card'" class="block w-full">
-					<paypal-basic-card-button x-ref="provider_card" x-show="shows_provider_card" @click="provider_choice = 'card'; $el.closest('form').requestSubmit()" :inert="Boolean(busy)" class="block h-12 w-full" style="--paypal-button-border-radius: var(--radius-lg)"></paypal-basic-card-button>
-				</paypal-basic-card-container>
-				{%- endif %}
-				<!-- //// Neoffice — Stripe and Wallee draw their form here (storefront.js, open_payment_form). -->
-				<div x-cloak x-show="payment_form" class="flex flex-col gap-3">
-					<template x-if="payment_form?.methods?.length > 1">
-						<div class="flex flex-wrap gap-2">
-							<template x-for="choice in payment_form.methods" :key="choice.id">
-								<button type="button" @click="draw_wallee_method(choice.id)" :aria-pressed="wallee_method === choice.id" :class="wallee_method === choice.id ? 'button-primary' : 'button-secondary'"><bdi x-text="choice.name"></bdi></button>
-							</template>
-						</div>
-					</template>
-				</div>
-				<!-- //// Neoffice — takes no room until a form is drawn in it. -->
-				<div id="commera-payment-frame" x-ref="payment_frame" x-cloak x-show="payment_form" data-unreadable="{{ _('The payment form could not be loaded. Please try again or choose another method.') | e }}"></div>
-				<div x-cloak x-show="payment_form" class="flex flex-col gap-3">
-					<button type="button" x-show="payment_form?.mode === 'iframe'" @click="send_payment_form()" :disabled="payment_sending" :aria-busy="payment_sending" class="button-primary w-full">{{ _("Pay") }}&nbsp;<span x-html="money(total)"></span></button>
-					<button type="button" x-show="payment_form?.mode === 'lightbox'" @click="open_lightbox()" class="button-primary w-full">{{ _("Pay") }}&nbsp;<span x-html="money(total)"></span></button>
-					<button type="button" @click="close_payment_form()" class="inline-flex h-10 items-center justify-center text-base text-ink-gray-7 link hover:text-ink-gray-9">{{ _("Choose another payment method") }}</button>
-				</div>
+				{# //// Neoffice — the form of the provider, moved out with the methods above. #}
+				{% set provider_buttons = checkout_config.provider_buttons %}
+				{% include "components/payment_frame.html" %}
 				{# //// Neoffice — the pay button hides while a payment form is shown, or behind PayPal's button; upstream's phone check is kept. #}
 				<button type="submit" x-show="!payment_form && !shows_provider_button" :disabled="busy || needs_shipping_option || delivery_unavailable || needs_payment_method || $store.cart.has_unavailable || is_payment_phone_missing || provider_button_loading" :aria-busy="busy === 'pay'" class="button-primary relative w-full">
 					<span x-show="no_payment_due || !payment_method || is_cash_on_delivery">{{ _("Place order") }}</span>

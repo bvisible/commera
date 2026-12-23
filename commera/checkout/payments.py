@@ -19,6 +19,10 @@ from frappe.utils.data import cint, cstr, flt, fmt_money
 
 from commera import shop, telemetry  # //// Neoffice — shop.py
 from commera.abandoned_checkout.tracker import mark_checkout_recovered
+from commera.account_papers import (
+	INVOICE,
+	may_read_paper,
+)  # //// Neoffice — an invoice paid from the account
 from commera.analytics.events import log_purchase, set_attribution_fields
 from commera.buyer_standing import check_buyer_standing  # //// Neoffice — frozen or over the limit
 from commera.cart_charges import (
@@ -698,6 +702,10 @@ def resolve_checkout_payment(reference_id: str, payment_mode: str | None = None)
 	payment_request = get_gateway_payment_request(reference_id)
 	if payment_request:
 		validate_reference_owner(payment_request.ref_doctype, payment_request.ref_docname)
+		if (
+			payment_request.ref_doctype == INVOICE
+		):  # //// Neoffice — told by its own page (invoice_payments.py)
+			frappe.throw(_("Payment not found"), frappe.DoesNotExistError)
 		if is_cod(payment_mode) or is_offline(payment_mode):  # //// Neoffice — nor on account
 			# payment_mode is attacker-controlled: without this, &payment_mode=COD double-books a paid cart.
 			refuse_payment(
@@ -792,6 +800,12 @@ def get_gateway_payment_request(reference_id: str):
 
 
 def validate_reference_owner(doctype: str, docname: str):
+	# //// Neoffice — an invoice is paid by whoever reads it in the account (invoice_payments.py).
+	if doctype == INVOICE:
+		if not may_read_paper(INVOICE, docname):
+			raise frappe.PermissionError
+		return
+
 	if is_guest():
 		if not is_guest_cart(get_reference_quotation(doctype, docname)):
 			raise frappe.PermissionError

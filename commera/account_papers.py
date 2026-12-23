@@ -27,6 +27,15 @@ DOWNLOADS = {
 }
 # The account's pages read the newest papers: a customer of many years is not a reason for a slow page.
 MAX_SCAN = 200
+CENT = 0.005
+
+
+def get_amount_due(invoice) -> float:
+	"""What is still owed, in the currency of the invoice: ERPNext keeps it in the customer account's."""
+	due = flt(invoice.outstanding_amount)
+	if invoice.party_account_currency and invoice.party_account_currency != invoice.currency:
+		due = due / (flt(invoice.conversion_rate) or 1)
+	return flt(due, 2)
 
 
 def get_visible_orders(user: str, *, own: bool = False) -> list[str]:

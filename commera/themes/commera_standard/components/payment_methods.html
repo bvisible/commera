@@ -1,0 +1,12 @@
+{#- //// Neoffice — added file (no upstream equivalent): the ways to pay, out of the checkout page (upstream's own block) so
+   that an invoice of the account is paid by the same one. It reads the checkout's state (scripts/storefront.js). #}
+<!-- //// Neoffice — hidden while the gateway's form is open below. -->
+<div x-show="!needs_shipping_option && !no_payment_due && !payment_form" role="radiogroup" class="flex flex-col gap-2">
+	<template x-for="method in payment_methods" :key="method.id">
+		<label class="choice-card items-center text-md">
+			<input type="radio" name="payment_method" :value="method.id" x-model="payment_method" @change="error = ''" class="size-4"><!-- //// Neoffice — the other method's refusal leaves with it -->
+			<span><bdi x-text="method.title"></bdi>{# //// Neoffice — PayPal also takes a card, without an account. #}<span x-show="provider_cards.includes(method.id)">&nbsp;{{ _("or card") }}</span></span>
+		</label>
+	</template>
+	<p x-show="!payment_methods.length" class="text-md text-ink-gray-6">{{ _("No payment methods are available. Please contact the store.") }}</p>
+</div>
