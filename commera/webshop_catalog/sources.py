@@ -1,23 +1,35 @@
 # //// Neoffice — added file (no upstream equivalent)
-"""The one door Commera reads several stocks (store, supplier) through: webshop's `multi_warehouse` engine.
-A site without it, or with the feature off, sells from the shop warehouse alone."""
+"""The one door Commera reads several stocks (store, supplier) through: the engine of `commera.multi_warehouse`.
+A site without its settings type, or with the feature off, sells from the shop warehouse alone."""
 
 import frappe
 from frappe import _
 from frappe.utils import cint, create_batch, cstr, flt, formatdate, getdate
 
+from commera import doctype_owner
+from commera.multi_warehouse import sources as engine_module  # //// Neoffice — see get_engine
 from commera.webshop_catalog.trust import get_promised_delay
 
-ENGINE = "webshop.webshop.multi_warehouse.sources"
+SETTINGS = "Webshop Settings"
 IN_CLAUSE_CHUNK_SIZE = 1000
 
 
 def get_engine():
-	"""The webshop's source module when this site sells from several sources, else None."""
-	if "webshop" not in frappe.get_installed_apps():
+	"""The engine's source module when this site sells from several sources, else None."""
+	# //// Neoffice — the engine lives in Commera since 2026-12-23, where this read the module of webshop and
+	# //// stopped at "webshop is not installed". What it still needs is the type that holds its switches and its
+	# //// sources: loadable while webshop owns it, and after the exchange (note 153, pas 4) without webshop.
+	if not has_engine_settings():
 		return None
-	engine = frappe.get_module(ENGINE)
-	return engine if engine.is_enabled() else None
+	return engine_module if engine_module.is_enabled() else None
+
+
+def has_engine_settings() -> bool:
+	"""Whether `Webshop Settings` loads on this site; asked once per request, it does not change within one."""
+	flags = frappe.local.flags
+	if "commera_engine_settings" not in flags:
+		flags["commera_engine_settings"] = doctype_owner.is_doctype_loadable(SETTINGS)
+	return flags["commera_engine_settings"]
 
 
 def get_items_with_sources(item_codes) -> set[str]:
