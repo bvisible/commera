@@ -21127,12 +21127,6 @@ msgstr ""
 
 #: dashboard/src/components/settings/NeoWholesaleSettings.vue
 msgid ""
-"Several addresses: separate them with a comma. Left empty, requests go to "
-"{0}, the address of your contact form."
-msgstr ""
-
-#: dashboard/src/components/settings/NeoWholesaleSettings.vue
-msgid ""
 "Several addresses: separate them with a comma. Left empty, no email "
 "leaves: only the bell tells the people who run the shop."
 msgstr ""
@@ -42289,4 +42283,43 @@ msgstr ""
 
 #: dashboard/src/data/themeLayout.js
 msgid "Ended. The store no longer shows it."
+msgstr ""
+
+#: dashboard/src/components/settings/NeoNoticeSettings.vue
+msgid "Notices to your shop"
+msgstr ""
+
+#: dashboard/src/components/settings/NeoNoticeSettings.vue
+msgctxt "Notices to your shop"
+msgid "Sent to"
+msgstr ""
+
+#: dashboard/src/components/settings/NeoNoticeSettings.vue
+msgid ""
+"A quote asked for, a payment that has no order or came too late, money "
+"your payment provider sent back."
+msgstr ""
+
+#: dashboard/src/components/settings/NeoNoticeSettings.vue
+#, python-brace-format
+msgid ""
+"Several addresses: separate them with a comma. Left empty, they go to {0},"
+" the address of your contact form."
+msgstr ""
+
+#: dashboard/src/components/settings/NeoWholesaleSettings.vue
+#, python-brace-format
+msgid ""
+"Several addresses: separate them with a comma. Left empty, requests go "
+"where your shop's notices go: {0}."
+msgstr ""
+
+#: commera/commera_b2b/customizations.py
+msgid "Notices to the Shop Are Sent To"
+msgstr ""
+
+#: commera/commera_b2b/customizations.py
+msgid ""
+"The email addresses told of what happens in the shop, separated by commas."
+" Leave it empty to use the address of the contact form."
 msgstr ""

@@ -5,6 +5,7 @@ from unittest.mock import patch
 
 import frappe
 from bwh_payments_core.connectors.stripe.stub import StubStripeClient
+from frappe.email.doctype.email_account.email_account import EmailAccount
 from frappe.tests import IntegrationTestCase
 from frappe.utils import add_to_date, now_datetime
 
@@ -12,6 +13,7 @@ from commera import unplaced_payments
 from commera.api.payments import resolve_checkout_payment
 from commera.doc_events.payment_request import on_payment_request_update
 from commera.jobs import delete_old_draft_quotations, sync_late_gateway_payments
+from commera.shop_notices import NOTICES_FIELD
 from commera.tests import test_payment_hooks as hooks
 
 SHOP_ADMIN = "zz-shop-admin@example.com"
@@ -60,6 +62,7 @@ class TestUnplacedPayments(IntegrationTestCase):
 		self.sendmail = sender.start()
 		self.addCleanup(sender.stop)
 
+		self.enterContext(patch.object(EmailAccount, "find_outgoing", return_value=True))
 		make_shop_admin()
 		self.item_code = self.create_item()
 		self.customer = self.create_customer()
@@ -178,6 +181,8 @@ class TestUnplacedPayments(IntegrationTestCase):
 
 
 def make_shop_admin():
+	"""Who runs the shop; its notices are read at the same address, since the shop chose it."""
+	frappe.db.set_single_value("Commera Settings", NOTICES_FIELD, SHOP_ADMIN)
 	if not frappe.db.exists("User", SHOP_ADMIN):
 		user = frappe.get_doc(
 			{"doctype": "User", "email": SHOP_ADMIN, "first_name": "ZZ Shop Admin", "send_welcome_email": 0}

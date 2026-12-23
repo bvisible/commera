@@ -17,7 +17,7 @@ from pypdf import PdfWriter
 from werkzeug.test import EnvironBuilder
 from werkzeug.wrappers import Request
 
-from commera import guest_gates, notifications, shop, storefront_access
+from commera import guest_gates, notifications, shop, shop_notices, storefront_access
 from commera.api.admin import b2b as admin_b2b
 from commera.api.storefront import quotes as quotes_api
 from commera.api.storefront import wholesale as b2b_api
@@ -292,11 +292,10 @@ class TestWhoAsksForAQuote(QuoteRequestCase):
 		link = f"/commera/quotes/{quotation.name}"
 		with (
 			patch.object(late_payments, "get_store_owners", return_value=[self.staff]),
+			patch("commera.b2b.visitor_request.read_contact_address", return_value="shop@example.com"),
 			patch.object(EmailAccount, "find_outgoing", return_value=True),
 			patch.object(frappe, "sendmail") as sendmail,
-			patch(
-				"frappe.desk.doctype.notification_log.notification_log.enqueue_create_notification"
-			) as bell,
+			patch("commera.shop_notices.enqueue_create_notification") as bell,
 			self.browser(),
 		):
 			TELL_THE_SHOP(quotation)
@@ -306,6 +305,27 @@ class TestWhoAsksForAQuote(QuoteRequestCase):
 		message = sendmail.call_args.kwargs["message"]
 		self.assertIn(link, message)
 		self.assertIn("&lt; b&gt;engrave", message)
+
+	def test_the_email_goes_to_the_address_of_the_contact_form_not_to_each_account_that_runs_the_shop(self):
+		self.merchant()
+		frappe.set_user("Administrator")
+		quotation = self.ask()
+		frappe.db.set_single_value("Commera Settings", shop_notices.NOTICES_FIELD, None)
+		for contact, expected in (("shop@example.com", ["shop@example.com"]), (None, None), ("shop", None)):
+			with (
+				self.subTest(contact=contact),
+				patch.object(late_payments, "get_store_owners", return_value=[self.staff]),
+				patch("commera.b2b.visitor_request.read_contact_address", return_value=contact),
+				patch.object(EmailAccount, "find_outgoing", return_value=True),
+				patch.object(frappe, "sendmail") as sendmail,
+				patch("commera.shop_notices.enqueue_create_notification") as bell,
+				self.browser(),
+			):
+				TELL_THE_SHOP(quotation)
+				# Without an address no e-mail leaves: the bell alone tells the shop.
+				written = [call.kwargs["recipients"] for call in sendmail.call_args_list]
+				self.assertEqual(written, [expected] if expected else [])
+				self.assertEqual(bell.call_args.args[0], [self.staff])
 
 	def test_a_shop_that_cannot_be_told_keeps_the_request(self):
 		with patch.object(

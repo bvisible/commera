@@ -8,7 +8,7 @@ import frappe
 from frappe import _
 from frappe.utils import cint, cstr, validate_phone_number
 
-from commera import guest_forms, guest_gates, shop
+from commera import guest_forms, guest_gates, shop, shop_notices
 from commera.b2b.quote_emails import send_requested
 from commera.b2b.quote_party import COMPANY_FIELD, get_account, get_requester
 from commera.b2b.quote_settings import EVERYONE, NOBODY, WHOLESALE, get_announced_answer, get_requesters
@@ -280,39 +280,16 @@ def get_who(quotation) -> str:
 
 
 def notify_owners(quotation, subject: str, rows: list[str], action: str) -> None:
-	"""The bell and an e-mail to those who run the shop; both open the quote where it is answered."""
-	from frappe.desk.doctype.notification_log.notification_log import enqueue_create_notification
-	from frappe.email.doctype.email_account.email_account import EmailAccount
-
-	from commera.commera_payment_gateways.late_payments import get_store_owners
-
-	owners = get_store_owners()
-	if not owners:
-		return
+	"""The bell and the e-mails of the shop's notices; both open the quote where it is answered."""
 	link = frappe.utils.get_url(f"/commera/quotes/{quotation.name}")
 	escape = frappe.utils.escape_html
 	message = [escape(row).replace("\n", "<br>") for row in rows]
 	message.append(f'<a href="{escape(link)}">{escape(action)}</a>')
 	with system_user_session():
-		enqueue_create_notification(
-			owners,
-			{
-				"type": "Alert",
-				"subject": subject,
-				"document_type": quotation.doctype,
-				"document_name": quotation.name,
-				"link": link,
-			},
-		)
-		recipients = frappe.get_all(
-			"User", filters={"name": ("in", owners), "email": ("is", "set")}, pluck="email"
-		)
-		if not recipients or not EmailAccount.find_outgoing(match_by_doctype=quotation.doctype):
-			return
-		frappe.sendmail(
-			recipients=recipients,
-			subject=subject,
-			message="".join(f"<p>{row}</p>" for row in message),
-			reference_doctype=quotation.doctype,
-			reference_name=quotation.name,
+		shop_notices.tell(
+			quotation.doctype,
+			quotation.name,
+			subject,
+			"".join(f"<p>{row}</p>" for row in message),
+			link=link,
 		)

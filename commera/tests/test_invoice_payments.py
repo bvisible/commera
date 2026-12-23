@@ -5,6 +5,7 @@ from unittest.mock import patch
 
 import frappe
 from bwh_payments_core.connectors.stripe.stub import StubStripeClient
+from frappe.email.doctype.email_account.email_account import EmailAccount
 from frappe.tests import IntegrationTestCase
 from frappe.utils import add_days, getdate, nowdate
 from frappe.utils.data import flt
@@ -60,6 +61,7 @@ class InvoiceCase(IntegrationTestCase):
 		# A site that copies the order's terms would write over the due dates given here.
 		frappe.db.set_single_value("Accounts Settings", "automatically_fetch_payment_terms", 0)
 		self.sendmail = self.enterContext(patch.object(frappe, "sendmail"))
+		self.enterContext(patch.object(EmailAccount, "find_outgoing", return_value=True))
 		# A refusal that keeps a receipt commits: the fixtures stay in the test's transaction.
 		self.enterContext(patch.object(frappe.db, "commit"))
 		make_shop_admin()

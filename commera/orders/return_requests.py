@@ -8,7 +8,6 @@ from io import BytesIO
 
 import frappe
 from frappe import _, _lt
-from frappe.desk.doctype.notification_log.notification_log import enqueue_create_notification
 from frappe.utils import (
 	cint,
 	cstr,
@@ -22,6 +21,7 @@ from PIL import Image, ImageOps, UnidentifiedImageError
 from commera.cart_charges import get_charge_lines
 from commera.discounts.allocations import get_order_discount_rows
 from commera.orders.return_window import get_return_period
+from commera.shop_notices import ring
 
 DOCTYPE = "Commera Return Request"
 LINE = "Commera Return Request Item"
@@ -427,17 +427,5 @@ def read_money(request) -> dict:
 
 def tell_the_store(order, names: list[str]):
 	"""The bell of whoever runs the shop, as for a late payment."""
-	from commera.commera_payment_gateways.late_payments import get_store_owners
-
-	if owners := get_store_owners():
-		enqueue_create_notification(
-			owners,
-			{
-				"type": "Alert",
-				"subject": _("{0} asks to return an item of order {1}").format(
-					order.customer_name or order.customer, order.name
-				),
-				"document_type": DOCTYPE,
-				"document_name": names[0],
-			},
-		)
+	subject = _("{0} asks to return an item of order {1}")
+	ring(DOCTYPE, names[0], subject.format(order.customer_name or order.customer, order.name))

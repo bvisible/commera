@@ -282,14 +282,18 @@ class TestTheChoicesAndTheRequests(WholesaleCase):
 		self.assertEqual((settings["request_recipients"], settings["order_reference_required"]), ("", False))
 
 	def test_the_shop_chooses_who_is_told_of_a_request(self):
-		self.set_commera(custom_account_request_emails=None)
+		self.set_commera(custom_account_request_emails=None, custom_shop_notice_emails=None)
 		with (
 			patch.object(wholesale, "theme_installed", return_value=True),
-			patch.object(wholesale, "read_contact_address", return_value="contact@example.com"),
+			patch("commera.b2b.visitor_request.read_contact_address", return_value="contact@example.com"),
 		):
 			settings = wholesale.get_wholesale()["settings"]
 			self.assertEqual(settings["request_recipients"], "")
 			self.assertEqual(settings["request_recipients_default"], "contact@example.com")
+			# The shop's own notices first: a request without its own addresses is one of them.
+			self.set_commera(custom_shop_notice_emails="shop@example.com, second@example.com")
+			settings = wholesale.get_wholesale()["settings"]
+			self.assertEqual(settings["request_recipients_default"], "shop@example.com, second@example.com")
 
 			typed = " Pro@example.com;second@example.com\npro@example.com, "
 			settings = wholesale.save_wholesale_settings({"request_recipients": typed})["settings"]

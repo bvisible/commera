@@ -6149,7 +6149,6 @@ Offered,معروضة,Delivery method
 Not offered,غير معروضة,Delivery method
 Business account requests,طلبات الحسابات التجارية,
 Sent to,تُرسل إلى,Business account requests
-"Several addresses: separate them with a comma. Left empty, requests go to {0}, the address of your contact form.",عدة عناوين: افصل بينها بفاصلة. إذا تُرك الحقل فارغًا، تُرسل الطلبات إلى {0}، عنوان نموذج الاتصال الخاص بك.,
 "Several addresses: separate them with a comma. Left empty, no email leaves: only the bell tells the people who run the shop.",عدة عناوين: افصل بينها بفاصلة. إذا تُرك الحقل فارغًا، لا تُرسل أي رسالة بريد إلكتروني، ويكتفي الجرس بإعلام القائمين على المتجر.,
 Business Account Requests Are Sent To,تُرسل طلبات الحسابات التجارية إلى,
 "The email addresses told of each request, separated by commas. Leave it empty to use the address of the contact form.",عناوين البريد الإلكتروني التي تُبلَّغ بكل طلب، مفصولة بفواصل. اتركه فارغًا لاستخدام عنوان نموذج الاتصال.,
@@ -7824,3 +7823,10 @@ Ended,منتهٍ,A section shown between two dates
 Planned. The store does not show it yet.,مُجدول. لا يعرضه المتجر بعد.
 Showing. Today is within its dates.,قيد العرض. اليوم ضمن تاريخيه.
 Ended. The store no longer shows it.,منتهٍ. لم يعد المتجر يعرضه.
+Notices to your shop,إشعارات إلى متجرك,
+Sent to,تُرسَل إلى,Notices to your shop
+"A quote asked for, a payment that has no order or came too late, money your payment provider sent back.",طلب عرض سعر، ودفعة بلا طلب أو وصلت متأخرة، وأموال أعادها مزوّد خدمة الدفع لديك.,
+"Several addresses: separate them with a comma. Left empty, they go to {0}, the address of your contact form.",عدة عناوين: افصل بينها بفاصلة. إذا تُرك الحقل فارغًا، تُرسل الإشعارات إلى {0}، عنوان نموذج الاتصال الخاص بك.,
+"Several addresses: separate them with a comma. Left empty, requests go where your shop's notices go: {0}.",عدة عناوين: افصل بينها بفاصلة. إذا تُرك الحقل فارغًا، تُرسل الطلبات حيث تُرسل إشعارات متجرك: {0}.,
+Notices to the Shop Are Sent To,تُرسل إشعارات المتجر إلى,
+"The email addresses told of what happens in the shop, separated by commas. Leave it empty to use the address of the contact form.",عناوين البريد الإلكتروني التي تُبلَّغ بما يحدث في المتجر، مفصولة بفواصل. اتركه فارغًا لاستخدام عنوان نموذج الاتصال.,

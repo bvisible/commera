@@ -361,6 +361,9 @@ def render_customer_email(email: str, args: dict) -> dict:
 def send(event):
 	if not frappe.flags.mute_emails and not EmailAccount.find_outgoing():
 		return
+	# //// Neoffice — the order may be deleted by the time its event is read: upstream failed, then tried again for hours.
+	if not frappe.db.exists("Sales Order", event.reference_name):
+		return
 	email = EVENT_EMAILS[event.name]
 	sales_order = frappe.get_doc("Sales Order", event.reference_name)
 	if email == "order_refunded":

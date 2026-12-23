@@ -22,6 +22,7 @@ from commera.commera_payment_gateways.doctype.gateway_payment_request.gateway_pa
 )
 from commera.jobs import sync_pending_gateway_payments
 from commera.roles import COMMERA_ADMIN
+from commera.shop_notices import NOTICES_FIELD  # //// Neoffice
 from commera.tests.hidden_gateways import register_hidden_gateways  # //// Neoffice
 from commera.tests.test_admin_orders import make_test_sales_order
 
@@ -670,6 +671,9 @@ class TestMpesaPaymentRequest(IntegrationTestCase):
 	def test_a_paid_callback_on_a_closed_request_notifies_the_store_owner_once(self):
 		owner = self.make_store_owner()
 		make_outgoing_email_account()
+		# //// Neoffice — the e-mail goes to the address the shop chose, the bell to who runs it (shop_notices.py).
+		told = "zz-mpesa-shop-notices@example.com"
+		frappe.db.set_single_value("Commera Settings", NOTICES_FIELD, told)
 		payment_request = self.make_cart_request()
 		StubMpesaClient.expire(payment_request.order_ref)
 		payment_request.sync_status()
@@ -708,9 +712,10 @@ class TestMpesaPaymentRequest(IntegrationTestCase):
 		self.assertIn("500", notices[0].email_content)
 		emails = frappe.get_all(
 			"Email Queue Recipient",
-			filters={"recipient": owner, "parent": ("in", self.get_late_payment_emails(quotation))},
+			filters={"parent": ("in", self.get_late_payment_emails(quotation))},
+			pluck="recipient",  # //// Neoffice — see above
 		)
-		self.assertEqual(len(emails), 1)
+		self.assertEqual(emails, [told])
 		self.assertEqual(frappe.db.get_value("Quotation", quotation, "docstatus"), 0)
 
 		# A redelivery without a receipt runs the hook again, but the owner hears about it once.

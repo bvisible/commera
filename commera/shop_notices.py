@@ -1,0 +1,106 @@
+# //// Neoffice — added file (no upstream equivalent): upstream writes to everyone who holds a role.
+"""What the shop must hear of. By e-mail at the addresses it chose, else at the contact form's: a role never decides of one
+(tests/test_no_email_by_role.py). By the bell for whoever runs the shop and may open what the notice speaks of."""
+
+import re
+
+import frappe
+from frappe import _
+from frappe.desk.doctype.notification_log.notification_log import enqueue_create_notification
+from frappe.email.doctype.email_account.email_account import EmailAccount
+from frappe.utils import cstr, validate_email_address
+
+from commera.b2b import visitor_request
+
+NOTICES_FIELD = "custom_shop_notice_emails"
+MAX_ADDRESSES = 10
+
+
+def get_addresses() -> list[str]:
+	"""Where the shop reads its notices, each address once."""
+	# The database, not the cached settings: an address taken off the list must not be written to again.
+	chosen = frappe.get_doc("Commera Settings").get(NOTICES_FIELD)
+	return find_addresses(chosen) or find_addresses(visitor_request.read_contact_address())
+
+
+def find_addresses(text: str | None) -> list[str]:
+	return [part for part in split_addresses(text) if is_address(part)]
+
+
+def clean_addresses(typed: str | None) -> str:
+	"""What the merchant typed, each address once; one that is no address is named rather than dropped in silence."""
+	found = split_addresses(typed)
+	for part in found:
+		if not is_address(part):
+			frappe.throw(
+				_("This is not an email address: {0}").format(frappe.bold(frappe.utils.escape_html(part)))
+			)
+	if len(found) > MAX_ADDRESSES:
+		frappe.throw(_("Give {0} email addresses at most.").format(MAX_ADDRESSES))
+	return ", ".join(found)
+
+
+def split_addresses(text: str | None) -> list[str]:
+	found = {}
+	for part in filter(None, re.split(r"[,;\s]+", cstr(text))):
+		found.setdefault(part.lower(), part)
+	return list(found.values())
+
+
+def is_address(text: str) -> bool:
+	return "@" in text and bool(validate_email_address(text))
+
+
+def tell(doctype: str, name: str, subject: str, message: str, link: str | None = None) -> None:
+	"""`message` is HTML. `link` is what the bell opens when it is not the document in the desk."""
+	ring(doctype, name, subject, message, link)
+	# After the commit: ten addresses do not hold the buyer's page, and what is taken back is not written about.
+	frappe.enqueue(
+		"commera.shop_notices.send",
+		queue="short",
+		enqueue_after_commit=True,
+		now=frappe.flags.in_test,
+		doctype=doctype,
+		name=name,
+		subject=subject,
+		message=message,
+	)
+
+
+def ring(doctype: str, name: str, subject: str, message: str | None = None, link: str | None = None) -> None:
+	if people := get_people(doctype, name):
+		notice = {"type": "Alert", "subject": subject, "document_type": doctype, "document_name": name}
+		enqueue_create_notification(people, notice | {"email_content": message, "link": link})
+
+
+def get_people(doctype: str, name: str) -> list[str]:
+	from commera.commera_payment_gateways.late_payments import get_store_owners
+
+	if not frappe.db.exists(doctype, name):
+		return []
+	doc = frappe.get_doc(doctype, name)
+	return [user for user in get_store_owners() if frappe.has_permission(doctype, "read", doc=doc, user=user)]
+
+
+def send(doctype: str, name: str, subject: str, message: str) -> None:
+	addresses = get_addresses()
+	if not addresses or not EmailAccount.find_outgoing(match_by_doctype=doctype):
+		return
+	for address in addresses:
+		# One e-mail each: in one for all, a single dead address marks the whole as failed though the others have it.
+		try:
+			frappe.sendmail(
+				recipients=[address],
+				subject=subject,
+				message=message,
+				reference_doctype=doctype,
+				reference_name=name,
+			)
+		except Exception:
+			frappe.log_error(
+				title="A notice of the shop was not sent",
+				message=f"{address}\n{frappe.get_traceback()}",
+				reference_doctype=doctype,
+				reference_name=name,
+			)
+			frappe.clear_messages()

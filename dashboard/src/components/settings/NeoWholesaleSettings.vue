@@ -140,11 +140,11 @@ async function saveRecipients() {
   if (recipients.value.trim() === page.value.settings.request_recipients) return
   if (await save('request_recipients', recipients.value)) recipients.value = page.value.settings.request_recipients
 }
-// Whom it is while the merchant has chosen nobody: the address of the contact form, when there is one.
-const contactAddress = computed(() => page.value?.settings.request_recipients_default ?? '')
+// Whom it is while the merchant has chosen nobody: where the shop's notices go (Settings, Emails), when that is somewhere.
+const noticeAddresses = computed(() => page.value?.settings.request_recipients_default ?? '')
 const recipientsHint = computed(() =>
-  contactAddress.value
-    ? __('Several addresses: separate them with a comma. Left empty, requests go to {0}, the address of your contact form.', [contactAddress.value])
+  noticeAddresses.value
+    ? __("Several addresses: separate them with a comma. Left empty, requests go where your shop's notices go: {0}.", [noticeAddresses.value])
     : __('Several addresses: separate them with a comma. Left empty, no email leaves: only the bell tells the people who run the shop.'),
 )
 
@@ -280,7 +280,7 @@ const goTo = (tab) => (settings.tab = tab)
             autocapitalize="off"
             spellcheck="false"
             :aria-label="__('Sent to', null, 'Business account requests')"
-            :placeholder="contactAddress"
+            :placeholder="noticeAddresses"
             :disabled="busy === 'request_recipients'"
             @change="saveRecipients"
           />

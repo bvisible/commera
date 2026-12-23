@@ -8,10 +8,9 @@ import redis
 import requests
 from frappe import _
 from frappe.utils import escape_html, get_url_to_form
-from frappe.utils.user import get_users_with_role
 from rq.timeouts import JobTimeoutException
 
-from commera.roles import COMMERA_ADMIN
+from commera.shop_notices import tell
 
 REQUEST_DOCTYPE = "Gateway Payment Request"
 FLAG = "custom_unplaced_reason"
@@ -137,15 +136,17 @@ def report_unplaced_payment(
 
 
 def tell_the_shop(request_name: str, reason: str, subject: str | None = None):
-	recipients = [user for user in get_users_with_role(COMMERA_ADMIN) if user != "Administrator"]
-	if not recipients:
-		return
-
 	link = get_url_to_form(REQUEST_DOCTYPE, request_name)
-	frappe.sendmail(
-		recipients=recipients,
-		subject=subject or _("Payment received without an order: {0}").format(request_name),
-		message=f'<p>{escape_html(reason)}</p><p><a href="{link}">{_("Open the payment request")}</a></p>',
-		reference_doctype=REQUEST_DOCTYPE,
-		reference_name=request_name,
+	tell(
+		*get_paid_document(request_name),
+		subject or _("Payment received without an order: {0}").format(request_name),
+		f'<p>{escape_html(reason)}</p><p><a href="{link}">{_("Open the payment request")}</a></p>',
 	)
+
+
+def get_paid_document(request_name: str) -> tuple[str, str]:
+	"""The cart, order or invoice the money came for: the merchant opens it, and may not open the payment request."""
+	paid = frappe.db.get_value(REQUEST_DOCTYPE, request_name, ["ref_doctype", "ref_docname"], as_dict=True)
+	if paid and paid.ref_docname and frappe.db.exists(paid.ref_doctype, paid.ref_docname):
+		return paid.ref_doctype, paid.ref_docname
+	return REQUEST_DOCTYPE, request_name

@@ -32,6 +32,7 @@ from commera.commera_b2b.method_rules import (
 from commera.commera_b2b.offline import CHOICE_FIELD
 from commera.commera_b2b.partner_api import SETTING as PARTNER_API_SETTING
 from commera.commera_b2b.terms import ACCEPTED_FIELD, SETTING
+from commera.shop_notices import NOTICES_FIELD
 
 # The order a payment or a refund was booked for: once ERPNext detaches an entry, or for one transfer paying
 # several orders, its references no longer say.
@@ -159,6 +160,13 @@ CUSTOM_FIELDS = {
 			"label": "Business Account Requests Are Sent To",
 			"description": "The email addresses told of each request, separated by commas. Leave it empty to use the address of the contact form.",
 			"insert_after": "b2b_default_price_list",
+		},
+		{
+			"fieldname": NOTICES_FIELD,
+			"fieldtype": "Small Text",
+			"label": "Notices to the Shop Are Sent To",
+			"description": "The email addresses told of what happens in the shop, separated by commas. Leave it empty to use the address of the contact form.",
+			"insert_after": "customer_emails",
 		},
 		# Who may ask for a quote, the answer announced, how long a quote holds (b2b/quote_settings.py).
 		{

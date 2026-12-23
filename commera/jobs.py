@@ -43,10 +43,15 @@ def send_product_back_in_stock_email(doc, method):
 		)
 
 
-def send_product_in_stock_email_stock_entry(doc, warehouse):
-	voucher = frappe.get_doc("Stock Entry", doc.voucher_no)
+def read_voucher(doctype: str, name: str):
+	"""//// Neoffice — None once it is deleted: it brought nothing back, and upstream's job failed on it."""
+	return frappe.get_doc(doctype, name) if frappe.db.exists(doctype, name) else None
 
-	if not voucher.stock_entry_type == "Material Receipt":
+
+def send_product_in_stock_email_stock_entry(doc, warehouse):
+	voucher = read_voucher("Stock Entry", doc.voucher_no)  # //// Neoffice
+
+	if not voucher or not voucher.stock_entry_type == "Material Receipt":
 		return
 
 	for item in voucher.items:
@@ -56,9 +61,9 @@ def send_product_in_stock_email_stock_entry(doc, warehouse):
 
 
 def send_product_in_stock_email_purchase_receipt(doc, warehouse):
-	voucher = frappe.get_doc("Purchase Receipt", doc.voucher_no)
+	voucher = read_voucher("Purchase Receipt", doc.voucher_no)  # //// Neoffice
 
-	if not voucher.set_warehouse == warehouse:
+	if not voucher or not voucher.set_warehouse == warehouse:
 		return
 
 	for item in voucher.items:
@@ -66,9 +71,9 @@ def send_product_in_stock_email_purchase_receipt(doc, warehouse):
 
 
 def send_product_in_stock_email_stock_reconciliation(doc, warehouse):
-	voucher = frappe.get_doc("Stock Reconciliation", doc.voucher_no)
+	voucher = read_voucher("Stock Reconciliation", doc.voucher_no)  # //// Neoffice
 
-	for item in voucher.items:
+	for item in voucher.items if voucher else ():
 		if not item.warehouse == warehouse:
 			continue
 		notify_users_if_item_in_stock(item.item_code)

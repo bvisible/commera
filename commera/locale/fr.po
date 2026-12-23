@@ -28166,14 +28166,6 @@ msgstr "Envoyé à Google. Désactivé : ce produit reste exclu."
 
 #: dashboard/src/components/settings/NeoWholesaleSettings.vue
 msgid ""
-"Several addresses: separate them with a comma. Left empty, requests go to "
-"{0}, the address of your contact form."
-msgstr ""
-"Plusieurs adresses : séparez-les par une virgule. Si le champ est vide, "
-"les demandes vont à {0}, l'adresse de votre formulaire de contact."
-
-#: dashboard/src/components/settings/NeoWholesaleSettings.vue
-msgid ""
 "Several addresses: separate them with a comma. Left empty, no email "
 "leaves: only the bell tells the people who run the shop."
 msgstr ""
@@ -37297,3 +37289,51 @@ msgstr "Affiché. Ses dates couvrent aujourd'hui."
 #: dashboard/src/data/themeLayout.js
 msgid "Ended. The store no longer shows it."
 msgstr "Terminé. La boutique ne l'affiche plus."
+
+#: dashboard/src/components/settings/NeoNoticeSettings.vue
+msgid "Notices to your shop"
+msgstr "Avis de la boutique"
+
+#: dashboard/src/components/settings/NeoNoticeSettings.vue
+msgctxt "Notices to your shop"
+msgid "Sent to"
+msgstr "Envoyés à"
+
+#: dashboard/src/components/settings/NeoNoticeSettings.vue
+msgid ""
+"A quote asked for, a payment that has no order or came too late, money "
+"your payment provider sent back."
+msgstr ""
+"Une demande de devis, un paiement sans commande ou arrivé trop tard, de "
+"l'argent renvoyé par votre prestataire de paiement."
+
+#: dashboard/src/components/settings/NeoNoticeSettings.vue
+#, python-brace-format
+msgid ""
+"Several addresses: separate them with a comma. Left empty, they go to {0},"
+" the address of your contact form."
+msgstr ""
+"Plusieurs adresses : séparez-les par une virgule. Si le champ est vide, "
+"les avis vont à {0}, l'adresse de votre formulaire de contact."
+
+#: dashboard/src/components/settings/NeoWholesaleSettings.vue
+#, python-brace-format
+msgid ""
+"Several addresses: separate them with a comma. Left empty, requests go "
+"where your shop's notices go: {0}."
+msgstr ""
+"Plusieurs adresses : séparez-les par une virgule. Si le champ est vide, "
+"les demandes vont là où vont les avis de votre boutique : {0}."
+
+#: commera/commera_b2b/customizations.py
+msgid "Notices to the Shop Are Sent To"
+msgstr "Les avis de la boutique sont envoyés à"
+
+#: commera/commera_b2b/customizations.py
+msgid ""
+"The email addresses told of what happens in the shop, separated by commas."
+" Leave it empty to use the address of the contact form."
+msgstr ""
+"Les adresses e-mail informées de ce qui se passe dans la boutique, "
+"séparées par des virgules. Laissez vide pour utiliser l'adresse du "
+"formulaire de contact."

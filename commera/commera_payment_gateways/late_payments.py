@@ -1,12 +1,13 @@
 import frappe
 from frappe import _
-from frappe.desk.doctype.notification_log.notification_log import enqueue_create_notification
-from frappe.email.doctype.email_account.email_account import EmailAccount
+
+# //// Neoffice — upstream's two imports for the notice left with it: commera/shop_notices.py writes it.
 from frappe.utils import escape_html, get_link_to_form
 from frappe.utils.user import get_users_with_role
 
 from commera.localization.formatter import email_money
 from commera.roles import COMMERA_ADMIN
+from commera.shop_notices import tell  # //// Neoffice — see send_late_payment_notice
 
 STORE_OWNER_ROLES = (COMMERA_ADMIN, "System Manager")
 LATE_NOTICE_CLAIM_SECONDS = 7 * 86400
@@ -28,37 +29,18 @@ def notify_store_owners(doc, method=None, payment_request=None):
 
 
 def send_late_payment_notice(doc, payment_request):
-	owners = get_store_owners()
+	# //// Neoffice — upstream e-mails every holder of the two roles, in one message: a dozen accounts here, some outside the
+	# //// business. The addresses the shop chose are written to instead, the bell still rings for who runs the shop.
 	subject = _("{0} payment received after the checkout closed: {1} ({2})").format(
 		payment_request.gateway, doc.name, payment_request.name
 	)
-	if not owners or has_late_payment_notice(doc, subject) or not claim_late_payment_notice(payment_request):
+	# //// Neoffice — nobody holding the roles is no reason to stay silent: the shop's addresses are read by `tell`.
+	if has_late_payment_notice(doc, subject) or not claim_late_payment_notice(payment_request):
 		return
-	message = get_late_payment_message(doc, payment_request)
-	enqueue_create_notification(
-		owners,
-		{
-			"type": "Alert",
-			"subject": subject,
-			"email_content": message,
-			"document_type": doc.doctype,
-			"document_name": doc.name,
-		},
-	)
-	if not EmailAccount.find_outgoing(match_by_doctype=doc.doctype):
-		# No outgoing email: the Desk notification above is the notice.
-		return
-	frappe.sendmail(
-		recipients=frappe.get_all(
-			"User", filters={"name": ("in", owners), "email": ("is", "set")}, pluck="email"
-		),
-		subject=subject,
-		message=message,
-		reference_doctype=doc.doctype,
-		reference_name=doc.name,
-	)
+	tell(doc.doctype, doc.name, subject, get_late_payment_message(doc, payment_request))
 
 
+# //// Neoffice — for the bell alone (shop_notices.get_people): never the recipients of an e-mail.
 def get_store_owners() -> list[str]:
 	return sorted({user for role in STORE_OWNER_ROLES for user in get_users_with_role(role)} - {"Guest"})
 

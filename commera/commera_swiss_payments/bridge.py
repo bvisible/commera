@@ -10,13 +10,12 @@ import frappe
 from bwh_payments_core.engine.payment_request import CLOSED_STATUSES
 from frappe import _
 from frappe.utils import escape_html, get_url_to_form
-from frappe.utils.user import get_users_with_role
 
 from commera.account_papers import INVOICE
 from commera.commera_payment_gateways import lost_refunds
 from commera.commera_swiss_payments.gateway import REQUEST_DOCTYPE, has_payments
 from commera.core import system_user_session
-from commera.roles import COMMERA_ADMIN
+from commera.shop_notices import tell
 from commera.unplaced_payments import is_booked
 
 MOVED_STATUSES = ("succeeded", "failed", "canceled", "refunded")
@@ -122,15 +121,10 @@ def report_refund(intent_name: str):
 
 
 def send_to_the_shop(message: str, doctype: str, name: str):
-	recipients = [user for user in get_users_with_role(COMMERA_ADMIN) if user != "Administrator"]
-	if not recipients:
-		return
-
 	link = get_url_to_form(doctype, name)
-	frappe.sendmail(
-		recipients=recipients,
-		subject=_("Money sent back at the provider: {0}").format(name),
-		message=f'<p>{escape_html(message)}</p><p><a href="{link}">{escape_html(name)}</a></p>',
-		reference_doctype=doctype,
-		reference_name=name,
+	tell(
+		doctype,
+		name,
+		_("Money sent back at the provider: {0}").format(name),
+		f'<p>{escape_html(message)}</p><p><a href="{link}">{escape_html(name)}</a></p>',
 	)

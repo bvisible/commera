@@ -32193,14 +32193,6 @@ msgstr "An Google gesendet. Aus: Dieses Produkt bleibt ausgeschlossen."
 
 #: dashboard/src/components/settings/NeoWholesaleSettings.vue
 msgid ""
-"Several addresses: separate them with a comma. Left empty, requests go to "
-"{0}, the address of your contact form."
-msgstr ""
-"Mehrere Adressen: Trennen Sie sie mit einem Komma. Bleibt das Feld leer, "
-"gehen die Anfragen an {0}, die Adresse Ihres Kontaktformulars."
-
-#: dashboard/src/components/settings/NeoWholesaleSettings.vue
-msgid ""
 "Several addresses: separate them with a comma. Left empty, no email "
 "leaves: only the bell tells the people who run the shop."
 msgstr ""
@@ -39731,3 +39723,51 @@ msgstr "Angezeigt. Heute liegt innerhalb des Zeitraums."
 #: dashboard/src/data/themeLayout.js
 msgid "Ended. The store no longer shows it."
 msgstr "Beendet. Der Shop zeigt sie nicht mehr an."
+
+#: dashboard/src/components/settings/NeoNoticeSettings.vue
+msgid "Notices to your shop"
+msgstr "Hinweise an Ihren Shop"
+
+#: dashboard/src/components/settings/NeoNoticeSettings.vue
+msgctxt "Notices to your shop"
+msgid "Sent to"
+msgstr "Gesendet an"
+
+#: dashboard/src/components/settings/NeoNoticeSettings.vue
+msgid ""
+"A quote asked for, a payment that has no order or came too late, money "
+"your payment provider sent back."
+msgstr ""
+"Eine angefragte Offerte, eine Zahlung ohne Bestellung oder zu spät "
+"eingegangen, Geld, das Ihr Zahlungsdienstleister zurückgeschickt hat."
+
+#: dashboard/src/components/settings/NeoNoticeSettings.vue
+#, python-brace-format
+msgid ""
+"Several addresses: separate them with a comma. Left empty, they go to {0},"
+" the address of your contact form."
+msgstr ""
+"Mehrere Adressen: Trennen Sie sie mit einem Komma. Bleibt das Feld leer, "
+"gehen die Hinweise an {0}, die Adresse Ihres Kontaktformulars."
+
+#: dashboard/src/components/settings/NeoWholesaleSettings.vue
+#, python-brace-format
+msgid ""
+"Several addresses: separate them with a comma. Left empty, requests go "
+"where your shop's notices go: {0}."
+msgstr ""
+"Mehrere Adressen: Trennen Sie sie mit einem Komma. Bleibt das Feld leer, "
+"gehen die Anfragen dorthin, wohin die Hinweise Ihres Shops gehen: {0}."
+
+#: commera/commera_b2b/customizations.py
+msgid "Notices to the Shop Are Sent To"
+msgstr "Hinweise an den Shop werden gesendet an"
+
+#: commera/commera_b2b/customizations.py
+msgid ""
+"The email addresses told of what happens in the shop, separated by commas."
+" Leave it empty to use the address of the contact form."
+msgstr ""
+"Die E-Mail-Adressen, die über das Geschehen im Shop informiert werden, "
+"durch Kommas getrennt. Leer lassen, um die Adresse des Kontaktformulars zu"
+" verwenden."

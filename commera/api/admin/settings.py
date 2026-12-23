@@ -13,6 +13,7 @@ from commera.data.product_taxonomy import CATEGORY_OPTIONS
 from commera.install_store_demo import can_install_demo
 from commera.orders.return_requests import SWITCH  # //// Neoffice
 from commera.shop_contact import get_contact  # //// Neoffice
+from commera.shop_notices import NOTICES_FIELD  # //// Neoffice
 from commera.store_config import get_store_company  # //// Neoffice
 from commera.store_options import add_store_options
 from commera.utils import (
@@ -92,10 +93,10 @@ SETTINGS_TAB_FIELDS = {
 }
 
 # Fields the curated tabs own, so the Advanced tab does not render a second copy.
-# //// Neoffice — also ADDRESSES_FIELD (the wholesale page, which checks each address) and SWITCH (return_requests.py).
+# //// Neoffice — also ADDRESSES_FIELD and NOTICES_FIELD, whose pages check each address, and SWITCH (return_requests.py).
 CURATED_FIELDS = frozenset(
 	STORE_DETAIL_FIELDS + SHIPPING_FIELDS + FOOTER_FIELDS + sum(SETTINGS_TAB_FIELDS.values(), ())
-) | {ADDRESSES_FIELD, SWITCH}
+) | {ADDRESSES_FIELD, NOTICES_FIELD, SWITCH}
 
 # Fieldtypes the generic renderer cannot express as one input. Color is skipped for a different
 # reason: colour is moving to the theme, though format_theme_css() still reads these fields.

@@ -1,0 +1,240 @@
+# //// Neoffice — added file (no upstream equivalent): who hears what happens in the shop, by e-mail and by the bell.
+"""One late payment wrote to eleven accounts that held a role, two of them outside the business: the e-mails go to the
+addresses the shop chose, one message each, and the bell rings for whoever may open what it speaks of."""
+
+from unittest.mock import patch
+
+import frappe
+from frappe.custom.doctype.custom_field.custom_field import create_custom_fields
+from frappe.email.doctype.email_account.email_account import EmailAccount
+from frappe.tests import IntegrationTestCase
+
+from commera import shop_notices, unplaced_payments
+from commera.api.admin import shop_notices as notices_page
+from commera.api.admin.settings import get_advanced_settings
+from commera.b2b import quote_requests, visitor_request
+from commera.commera_b2b.customizations import CUSTOM_FIELDS
+from commera.commera_payment_gateways import late_payments
+from commera.commera_swiss_payments import bridge
+from commera.orders import return_requests
+from commera.tests.test_order_access import make_staff_user
+
+CONTACT = "contact@example.com"
+FIRST, SECOND = "first@example.com", "second@example.com"
+BELL = "commera.shop_notices.enqueue_create_notification"
+# Opened by a system manager, and not by a merchant.
+RECORD = ("Role", "Guest")
+
+
+class ShopNoticeCase(IntegrationTestCase):
+	@classmethod
+	def setUpClass(cls):
+		super().setUpClass()
+		create_custom_fields({"Commera Settings": CUSTOM_FIELDS["Commera Settings"]}, update=True)
+		cls.merchant = make_staff_user("Commera Admin")
+		cls.manager = make_staff_user("System Manager")
+		cls.clerk = make_staff_user("Commera User")
+
+	@classmethod
+	def tearDownClass(cls):
+		frappe.set_user("Administrator")
+		frappe.db.rollback()
+		super().tearDownClass()
+
+	def setUp(self):
+		frappe.set_user("Administrator")
+		self.choose("")
+		self.sendmail = self.enterContext(patch.object(frappe, "sendmail"))
+		self.enterContext(patch.object(EmailAccount, "find_outgoing", return_value=True))
+		self.contact = self.enterContext(
+			patch.object(visitor_request, "read_contact_address", return_value=CONTACT)
+		)
+		self.bell = self.enterContext(patch(BELL))
+
+	def choose(self, addresses: str):
+		frappe.db.set_single_value("Commera Settings", shop_notices.NOTICES_FIELD, addresses)
+		frappe.clear_document_cache("Commera Settings", "Commera Settings")
+
+	def written_to(self) -> list:
+		return [call.kwargs["recipients"] for call in self.sendmail.call_args_list]
+
+
+class TestWhereTheShopIsTold(ShopNoticeCase):
+	def test_the_addresses_chosen_then_the_contact_form_s_then_nobody(self):
+		self.choose(f"{FIRST}, {SECOND}")
+		self.assertEqual(shop_notices.get_addresses(), [FIRST, SECOND])
+		self.choose("")
+		self.assertEqual(shop_notices.get_addresses(), [CONTACT])
+		for nowhere in (None, "", "Administrator"):
+			self.contact.return_value = nowhere
+			self.assertEqual(shop_notices.get_addresses(), [], nowhere)
+
+	def test_what_is_saved_is_read_when_the_cache_kept_the_former_settings(self):
+		former = frappe.get_doc("Commera Settings")
+		former.set(shop_notices.NOTICES_FIELD, "former@example.com")
+		self.choose(FIRST)
+		with patch.object(frappe, "get_cached_doc", return_value=former):
+			self.assertEqual(shop_notices.get_addresses(), [FIRST])
+
+	def test_each_address_gets_its_own_e_mail(self):
+		self.choose(f"{FIRST}, {SECOND}")
+		shop_notices.tell(*RECORD, "A subject", "<p>Words</p>")
+		self.assertEqual(self.written_to(), [[FIRST], [SECOND]])
+		sent = self.sendmail.call_args.kwargs
+		self.assertEqual((sent["subject"], sent["message"]), ("A subject", "<p>Words</p>"))
+		self.assertEqual((sent["reference_doctype"], sent["reference_name"]), RECORD)
+
+	def test_an_address_that_is_refused_costs_the_others_nothing(self):
+		self.choose(f"{FIRST}, {SECOND}")
+		self.sendmail.side_effect = [frappe.OutgoingEmailError("refused"), None]
+		with patch.object(frappe, "log_error") as logged:
+			shop_notices.tell(*RECORD, "A subject", "<p>Words</p>")
+		self.assertEqual(self.written_to(), [[FIRST], [SECOND]])
+		self.assertEqual(logged.call_count, 1)
+		self.assertIn(FIRST, logged.call_args.kwargs["message"])
+
+	def test_without_an_address_or_an_outgoing_account_only_the_bell_tells(self):
+		self.contact.return_value = None
+		shop_notices.tell(*RECORD, "A subject", "<p>Words</p>")
+		self.choose(FIRST)
+		with patch.object(EmailAccount, "find_outgoing", return_value=None):
+			shop_notices.tell(*RECORD, "A subject", "<p>Words</p>")
+		self.sendmail.assert_not_called()
+		self.assertEqual(self.bell.call_count, 2)
+
+	def test_the_bell_rings_for_who_runs_the_shop_and_may_open_what_it_speaks_of(self):
+		root = frappe.db.get_value("Item Group", {"is_group": 1}, "name")
+		people = shop_notices.get_people("Item Group", root)
+		self.assertIn(self.merchant, people)
+		self.assertNotIn(self.clerk, people)
+		self.assertNotIn("Guest", people)
+		# A merchant does not open the roles of the site: a system manager does.
+		people = shop_notices.get_people(*RECORD)
+		self.assertIn(self.manager, people)
+		self.assertNotIn(self.merchant, people)
+
+		shop_notices.tell(*RECORD, "A subject", "<p>Words</p>", link="/commera/somewhere")
+		rung, notice = self.bell.call_args.args
+		self.assertEqual(rung, people)
+		self.assertEqual(
+			(notice["type"], notice["subject"], notice["link"]), ("Alert", "A subject", "/commera/somewhere")
+		)
+		self.assertEqual((notice["document_type"], notice["document_name"]), RECORD)
+
+	def test_a_document_deleted_since_rings_nobody_and_is_still_written(self):
+		self.choose(FIRST)
+		shop_notices.tell("Role", "ZZ No Such Role", "A subject", "<p>Words</p>")
+		self.bell.assert_not_called()
+		self.assertEqual(self.written_to(), [[FIRST]])
+
+
+class TestEachNoticeOfTheShop(ShopNoticeCase):
+	"""The holders of a role get none of them by e-mail: only the addresses chosen."""
+
+	def setUp(self):
+		super().setUp()
+		self.choose(FIRST)
+		self.enterContext(patch.object(shop_notices, "get_people", return_value=[self.merchant]))
+
+	def assert_told(self, link: str | None = None):
+		self.assertEqual(self.written_to(), [[FIRST]])
+		self.bell.assert_called_once()
+		self.assertEqual(self.bell.call_args.args[0], [self.merchant])
+		self.assertEqual(self.bell.call_args.args[1].get("link"), link)
+
+	def quotation(self):
+		quotation = frappe.new_doc("Quotation", name="ZZ-QTN-1", customer_name="ZZ Buyer")
+		quotation.contact_display = "ZZ <b>Buyer</b>"
+		return quotation
+
+	def test_a_payment_that_came_late(self):
+		request = frappe._dict(
+			name=f"ZZ-{frappe.generate_hash(length=8)}",
+			gateway="ZZ Pay",
+			amount=12,
+			currency_code="CHF",
+			gateway_transaction_ref="ZZ-REF",
+		)
+		late_payments.send_late_payment_notice(self.quotation(), request)
+		self.assert_told()
+		self.assertIn("ZZ-REF", self.sendmail.call_args.kwargs["message"])
+		late_payments.send_late_payment_notice(self.quotation(), request)
+		self.assert_told()
+
+	def test_a_payment_without_an_order_and_one_beyond_an_invoice(self):
+		unplaced_payments.tell_the_shop(
+			"ZZ-REQ-1", "Ten francs <b>too many</b>", subject="Payment beyond an invoice"
+		)
+		self.assert_told()
+		sent = self.sendmail.call_args.kwargs
+		self.assertEqual(sent["subject"], "Payment beyond an invoice")
+		self.assertIn("&lt;b&gt;too many", sent["message"])
+
+	def test_the_bell_of_a_payment_opens_what_was_paid(self):
+		# The merchant's role does not open a payment request: the cart, the order or the invoice it paid, it does.
+		name = frappe.db.get_value("Item Group", {}, "name")
+		paid = frappe._dict(ref_doctype="Item Group", ref_docname=name)
+		with patch.object(frappe.db, "get_value", return_value=paid):
+			self.assertEqual(unplaced_payments.get_paid_document("ZZ-REQ-1"), ("Item Group", name))
+		gone = ("Gateway Payment Request", "ZZ-REQ-1")
+		self.assertEqual(unplaced_payments.get_paid_document("ZZ-REQ-1"), gone)
+
+	def test_money_the_provider_sent_back(self):
+		bridge.send_to_the_shop("Sent back <b>there</b>", "Sales Order", "ZZ-SO-1")
+		self.assert_told()
+		self.assertIn("&lt;b&gt;there", self.sendmail.call_args.kwargs["message"])
+
+	def test_a_quote_asked_for_and_another_address_for_it(self):
+		link = frappe.utils.get_url("/commera/quotes/ZZ-QTN-1")
+		quote_requests.tell_the_shop(self.quotation())
+		self.assert_told(link)
+		message = self.sendmail.call_args.kwargs["message"]
+		self.assertIn(link, message)
+		self.assertNotIn("<b>Buyer", message)
+
+		self.sendmail.reset_mock()
+		self.bell.reset_mock()
+		quote_requests.notify_owners(self.quotation(), "Another address", ["Line"], "Open the quote")
+		self.assert_told(link)
+
+	def test_a_return_rings_and_writes_to_nobody(self):
+		order = frappe._dict(name="ZZ-SO-1", customer="ZZ", customer_name="ZZ Buyer")
+		return_requests.tell_the_store(order, ["ZZ-RET-1"])
+		self.assertEqual(self.bell.call_args.args[0], [self.merchant])
+		self.assertEqual(self.bell.call_args.args[1]["document_name"], "ZZ-RET-1")
+		self.sendmail.assert_not_called()
+
+
+class TestTheAddressesInTheSettings(ShopNoticeCase):
+	def setUp(self):
+		super().setUp()
+		frappe.set_user(self.merchant)
+
+	def test_the_merchant_chooses_the_addresses(self):
+		self.assertEqual(notices_page.get_shop_notices(), {"addresses": "", "contact_address": CONTACT})
+
+		saved = notices_page.save_shop_notices(" First@example.com;second@example.com\nfirst@example.com, ")
+		self.assertEqual(saved["addresses"], "First@example.com, second@example.com")
+		self.assertEqual(shop_notices.get_addresses(), ["First@example.com", SECOND])
+
+		for refused in (f"{FIRST}, somebody", ", ".join(f"p{n}@example.com" for n in range(11))):
+			self.assertRaises(frappe.ValidationError, notices_page.save_shop_notices, refused)
+		self.assertEqual(
+			notices_page.get_shop_notices()["addresses"], "First@example.com, second@example.com"
+		)
+		self.assertEqual(notices_page.save_shop_notices("")["addresses"], "")
+
+	def test_nobody_else_chooses_them(self):
+		for user in (self.clerk, "Guest"):
+			frappe.set_user(user)
+			self.assertRaises(frappe.PermissionError, notices_page.save_shop_notices, FIRST)
+		frappe.set_user("Guest")
+		self.assertRaises(frappe.PermissionError, notices_page.get_shop_notices)
+
+	def test_they_are_set_on_their_own_page_alone(self):
+		# The advanced settings write what they are given: a wrong address would pass there unseen.
+		shown = [
+			field["fieldname"] for group in get_advanced_settings()["groups"] for field in group["fields"]
+		]
+		self.assertTrue(shown)
+		self.assertNotIn(shop_notices.NOTICES_FIELD, shown)

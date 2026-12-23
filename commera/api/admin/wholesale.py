@@ -17,14 +17,10 @@ from commera.b2b.settings import (
 	is_sold_in_a_market,
 	validate_sold_list,
 )
-from commera.b2b.visitor_request import (
-	ADDRESSES_FIELD,
-	clean_addresses,
-	read_contact_address,
-	theme_installed,
-)
+from commera.b2b.visitor_request import ADDRESSES_FIELD, theme_installed
 from commera.commera_b2b.method_rules import get_group_lineage
 from commera.commera_b2b.partner_api import access
+from commera.shop_notices import clean_addresses, get_addresses
 
 GROUP = wholesale_groups.GROUP
 GROUP_VALUES = ("price_list", "payment_days", "first_order")
@@ -139,7 +135,7 @@ def get_wholesale() -> dict:
 			"partner_api": access.enabled(),
 			# None: nothing files a request here, so there is nobody to choose.
 			"request_recipients": cstr(settings.get(ADDRESSES_FIELD)) if theme_installed() else None,
-			"request_recipients_default": read_contact_address(),
+			"request_recipients_default": ", ".join(get_addresses()) if theme_installed() else None,
 		},
 		"requests": [
 			{key: request[key] for key in ("customer", "title", "city", "received", "shop")}

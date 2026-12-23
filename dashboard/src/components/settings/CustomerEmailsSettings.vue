@@ -3,6 +3,7 @@ import { ref, watch } from 'vue'
 import { Badge, Button, SettingsBody, Switch, Tooltip, toast } from 'frappe-ui'
 import CustomerEmailDetail from './CustomerEmailDetail.vue'
 import EmptyState from '../EmptyState.vue'
+import NeoNoticeSettings from './NeoNoticeSettings.vue' //// Neoffice
 import SettingsPanelHeader from './SettingsPanelHeader.vue'
 import SettingsSkeleton from './SettingsSkeleton.vue'
 import { useAdminRead } from '../../data/api'
@@ -86,6 +87,8 @@ async function setEnabled(email, enabled) {
     />
 
     <SettingsBody v-scroll-fade>
+      <!-- //// Neoffice — where the shop itself is written to, which upstream decides by role. -->
+      <NeoNoticeSettings :active="active" />
       <EmptyState
         v-if="listRequest.error && !listRequest.data"
         compact

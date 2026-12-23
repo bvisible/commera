@@ -71,7 +71,7 @@ export const SETTINGS_TABS = [
     group: 'store',
     label: __('Emails'),
     icon: 'lucide-mail',
-    keywords: ['email', 'emails', 'notification', 'template', 'order confirmation', 'cancellation', 'back in stock', 'sign-in code', 'test email', 'abandoned checkout', 'recovery'],
+    keywords: ['email', 'emails', 'notification', 'template', 'order confirmation', 'cancellation', 'back in stock', 'sign-in code', 'test email', 'abandoned checkout', 'recovery', 'notice', 'late payment', 'quote request'], //// Neoffice — the last three: NeoNoticeSettings.vue
   },
   {
     value: 'payments',

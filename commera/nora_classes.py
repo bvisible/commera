@@ -271,6 +271,7 @@ CLASSES = {
 	"shop_listings.add_products_to_shops": "B",  # //// Neoffice — several shops
 	"shop_listings.remove_products_from_shops": "B",  # //// Neoffice — several shops
 	"shop_listings.set_product_shops": "B",  # //// Neoffice — several shops
+	"shop_notices.save_shop_notices": "B",  # //// Neoffice — where the shop reads its notices
 	"shops.check_shop_domain": "B",  # //// Neoffice — several shops
 	"shops.create_shop": "B",  # //// Neoffice — several shops
 	"shops.save_shop": "B",  # //// Neoffice — several shops
