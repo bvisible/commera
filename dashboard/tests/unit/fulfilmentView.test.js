@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import {
+  COURIERS, //// Neoffice
   PACKAGE_STATUS,
   collectionError,
   deriveOrderFulfilmentStatus,
@@ -9,6 +10,7 @@ import {
   orderDueAmount,
   sentenceCase,
   shortOrderName,
+  trackingOf, //// Neoffice
 } from '../../src/components/order/fulfilmentView.js'
 
 test('shortOrderName extracts trailing sequence number for phones', () => {
@@ -166,4 +168,26 @@ test('cash collection follows the final invoice balance, including rounding', ()
 test('delivery and subsequent payments reject invalid amounts and allow partial collection', () => {
   for (const amount of ['', '0', '-1', '999', 'NaN']) assert.ok(collectionError(amount, 998, String))
   for (const amount of ['499', '998']) assert.equal(collectionError(amount, 998, String), '')
+})
+
+//// Neoffice — added test: the window proposed the couriers of India, Delhivery first, and none of a Swiss shop.
+test('a tracking typed by hand starts on La Poste and gives the buyer a link', () => {
+  assert.equal(COURIERS[0].value, 'La Poste')
+  assert.ok(!COURIERS.some((option) => /Delhivery|Blue Dart|DTDC|India|Ekart|Xpressbees/.test(option.value)))
+  assert.deepEqual(trackingOf({ courier: 'La Poste', number: ' 99.00.123456 78901234 ', url: '' }), {
+    courier: 'La Poste',
+    number: '99.00.123456 78901234',
+    url: 'https://www.post.ch/swisspost-tracking?formattedParcelCodes=99.00.12345678901234',
+  })
+})
+
+test('a courier without a public link keeps its name and the link the merchant pastes', () => {
+  assert.deepEqual(trackingOf({ courier: 'DPD', number: '0608', url: ' https://dpd.example/0608 ' }), {
+    courier: 'DPD',
+    number: '0608',
+    url: 'https://dpd.example/0608',
+  })
+  assert.equal(trackingOf({ courier: 'Other', number: '1', url: '' }).courier, 'Courier')
+  assert.equal(trackingOf({ courier: 'Other', number: '1', url: '' }, { courier: 'Our van' }).courier, 'Our van')
+  assert.equal(trackingOf({ courier: 'Other', number: '1', url: '' }, { courier: 'DHL' }).courier, 'Courier')
 })

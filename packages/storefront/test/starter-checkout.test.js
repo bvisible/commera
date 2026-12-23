@@ -821,3 +821,62 @@ test('a free wholesale quote still needs its required PO and submits without pay
 	assert.equal(started[0].expected_total, 0);
 	assert.equal(page.window.location.href, '/confirmation');
 });
+
+// //// Neoffice — added test: the funnel read 0 at « Checkout », this theme never said a shopper had reached it.
+test('the checkout page says once that the shopper reached it, and nothing for an empty cart', async () => {
+	const open_checkout = async (state, cart = null) => {
+		const tracked = [];
+		const page = make_page(undefined, {
+			checkout: {
+				refresh: async () => state,
+				list_shipping_options: async () => ({ options: [], reason: null }),
+				list_payment_methods: async () => [],
+			},
+			cart: { get: async () => cart },
+		});
+		page.lsAnalytics = {
+			track: (event, payload) => tracked.push({ event, ...payload }),
+		};
+		const form = make_checkout_form(page);
+		form.$watch = () => {};
+		await form.init();
+		return tracked;
+	};
+	const tracked = await open_checkout({
+		is_store_pickup: false,
+		shipping_address: address,
+		billing_address: address,
+		currency: 'CHF',
+		items: [{ item_code: 'GLASS', title: 'Glass', qty: 6 }],
+		summary: { total: 48.5 },
+	});
+	assert.deepEqual(JSON.parse(JSON.stringify(tracked)), [
+		{
+			event: 'begin_checkout',
+			value: 48.5,
+			currency: 'CHF',
+			qty: 1,
+			items: [{ item_code: 'GLASS', qty: 6 }],
+		},
+	]);
+	assert.deepEqual(await open_checkout(null), []);
+	assert.deepEqual(await open_checkout({ items: [], summary: {} }), []);
+	// Before the address of a first order, the cart alone says what the shopper comes with.
+	const first_arrival = await open_checkout(null, {
+		currency: 'CHF',
+		total: 16,
+		lines: [
+			{ item_code: 'GLASS', qty: 2, selected: true },
+			{ item_code: 'MUG', qty: 1, selected: false },
+		],
+	});
+	assert.deepEqual(JSON.parse(JSON.stringify(first_arrival)), [
+		{
+			event: 'begin_checkout',
+			value: 16,
+			currency: 'CHF',
+			qty: 1,
+			items: [{ item_code: 'GLASS', qty: 2 }],
+		},
+	]);
+});

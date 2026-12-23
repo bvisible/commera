@@ -30,15 +30,31 @@ export const HOLD_REASONS = [
   'Other',
 ]
 
+//// Neoffice — upstream lists the couriers of India. Ours are those of a Swiss shop. A courier without a `link` publishes
+//// no address its parcels can be opened at from their number alone: the merchant pastes the one it was given.
 export const COURIERS = [
-  { label: 'Delhivery', value: 'Delhivery', link: 'https://www.delhivery.com/track/package/' },
-  { label: 'Blue Dart', value: 'Blue Dart', link: 'https://www.bluedart.com/tracking?awb=' },
-  { label: 'DTDC', value: 'DTDC', link: 'https://www.dtdc.in/tracking?cnno=' },
-  { label: 'India Post', value: 'India Post', link: 'https://www.indiapost.gov.in/track?id=' },
-  { label: 'Ekart', value: 'Ekart', link: 'https://ekartlogistics.com/track/' },
-  { label: 'Xpressbees', value: 'Xpressbees', link: 'https://www.xpressbees.com/track?awb=' },
-  { label: 'Other courier', value: 'Other', link: '' },
+  { label: 'La Poste', value: 'La Poste', link: 'https://www.post.ch/swisspost-tracking?formattedParcelCodes=' },
+  { label: 'DHL', value: 'DHL', link: 'https://www.dhl.com/ch-fr/home/suivi.html?tracking-id=' },
+  { label: 'DPD', value: 'DPD', link: '' },
+  { label: 'FedEx', value: 'FedEx', link: 'https://www.fedex.com/fedextrack/?trknbr=' },
+  { label: 'GLS', value: 'GLS', link: '' },
+  { label: 'Planzer', value: 'Planzer', link: '' },
+  { label: 'UPS', value: 'UPS', link: 'https://www.ups.com/track?tracknum=' },
+  { label: __('Other courier'), value: 'Other', link: '' },
 ]
+
+//// Neoffice — added function: what the tracking window saves. A courier the list does not know keeps the name it had.
+export function trackingOf(form, current) {
+  const courier = COURIERS.find((option) => option.value === form.courier)
+  const number = form.number.trim()
+  const known = courier && courier.value !== 'Other'
+  const ownName = COURIERS.some((option) => option.value === current?.courier) ? '' : current?.courier
+  return {
+    courier: known ? courier.value : ownName || __('Courier'),
+    number,
+    url: courier?.link ? courier.link + encodeURIComponent(number.replace(/\s+/g, '')) : form.url.trim(),
+  }
+}
 
 export const PAYMENT_METHODS = ['Cash', 'UPI', 'Bank transfer', 'Courier remittance']
 

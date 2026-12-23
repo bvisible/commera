@@ -11,6 +11,7 @@ from frappe.utils import add_days, flt, nowdate
 from frappe.utils.jinja import get_jenv  # //// Neoffice
 
 from commera import account_menu, hooks, quick_order  # //// Neoffice
+from commera.analytics import carts as cart_records  # //// Neoffice — see revise_quote below
 from commera.api.admin import b2b as admin_b2b
 from commera.api.admin import orders as admin_orders
 from commera.api.storefront import checkout as checkout_api
@@ -236,7 +237,12 @@ class TestB2BQuotes(IntegrationTestCase):
 		with self.assertRaises(frappe.ValidationError):
 			admin_b2b.save_quote_pricing(created["name"], shipping_charge=10)
 
+		# //// Neoffice — the cart the quote came from follows the document that can be ordered (analytics/carts.py).
+		cart_records.write("ZZ-QUOTED", {"quotation": created["name"]}, started_on=nowdate())
 		revised = admin_b2b.revise_quote(created["name"])
+		followed = frappe.db.get_value(cart_records.RECORD, "ZZ-QUOTED", "quotation")
+		self.assertEqual(followed, revised["name"])
+		# //// Neoffice — end
 		self.assertEqual(revised["status"], "Requested")
 		self.assertEqual(revised["revision"]["previous_name"], created["name"])
 

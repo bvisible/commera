@@ -474,7 +474,8 @@
         value: {{ checkout_value | tojson }},
         items: {{ checkout_item_codes | tojson }}.map(item_code => ({ item_id: item_code }))
     });
-    if (window.lsAnalytics) lsAnalytics.track('begin_checkout', {
+    {# //// Neoffice — lsAnalytics is defined at the foot of the page, after this script: read here it was never there. #}
+    document.addEventListener('DOMContentLoaded', () => window.lsAnalytics?.track('begin_checkout', {
         value: {{ checkout_value | tojson }},
         currency: window.ls_currency,
         qty: {{ checkout_items | length }},
@@ -483,5 +484,5 @@
             { item_code: {{ row.item_code | tojson }}, qty: {{ (row.qty or 0) | tojson }}, price: {{ (row.rate or 0) | tojson }} },
             {% endfor %}
         ]
-    });
+    })); {# //// Neoffice — the end of the listener above #}
 </script>

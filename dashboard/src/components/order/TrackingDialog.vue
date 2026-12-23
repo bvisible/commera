@@ -3,7 +3,7 @@ import { computed, reactive, watch } from 'vue'
 import { Button, Checkbox, Dialog, Select, TextInput } from 'frappe-ui'
 import { __ } from '../../data/translation'
 import { firstNameOf } from '../customer/customerView'
-import { COURIERS } from './fulfilmentView'
+import { COURIERS, trackingOf } from './fulfilmentView' //// Neoffice — trackingOf
 
 /** Add or edit the tracking ID of a fulfilled package; builds tracking URL from the courier. */
 const open = defineModel('open', { type: Boolean, default: false })
@@ -15,7 +15,7 @@ const props = defineProps({
 const emit = defineEmits(['save'])
 
 const first = computed(() => firstNameOf(props.order.customer) || __('the customer'))
-const form = reactive({ courier: 'Delhivery', number: '', url: '', notify: true })
+const form = reactive({ courier: COURIERS[0].value, number: '', url: '', notify: true }) //// Neoffice — the first of our list
 
 watch(open, (isOpen) => {
   if (!isOpen || !props.pkg) return
@@ -29,26 +29,22 @@ watch(open, (isOpen) => {
       notify: false,
     })
   } else {
-    Object.assign(form, { courier: 'Delhivery', number: '', url: '', notify: Boolean(props.order.email) })
+    //// Neoffice — the first of our list, where upstream names an Indian courier.
+    Object.assign(form, { courier: COURIERS[0].value, number: '', url: '', notify: Boolean(props.order.email) })
   }
 })
 
 const courier = computed(() => COURIERS.find((option) => option.value === form.courier))
-const isOther = computed(() => form.courier === 'Other')
-const builtUrl = computed(() =>
-  courier.value?.link && form.number.trim()
-    ? courier.value.link + encodeURIComponent(form.number.trim().replace(/\s+/g, ''))
-    : '',
-)
+//// Neoffice — the link is asked for whenever the courier publishes none, and not for « Other » alone.
+const asksLink = computed(() => !courier.value?.link)
+const builtUrl = computed(() => (!asksLink.value && form.number.trim() ? trackingOf(form).url : ''))
 const isEdit = computed(() => Boolean(props.pkg?.tracking))
 
 function submit() {
   if (!form.number.trim() || props.loading) return
   emit('save', {
     deliveryNote: props.pkg.id,
-    courier: isOther.value ? __('Courier') : form.courier,
-    number: form.number.trim(),
-    url: isOther.value ? form.url.trim() : builtUrl.value,
+    ...trackingOf(form, props.pkg.tracking), //// Neoffice
     notify: Boolean(props.order.email && form.notify),
   })
 }
@@ -57,17 +53,25 @@ function submit() {
 <template>
   <Dialog v-model:open="open" :title="isEdit ? __('Edit tracking') : __('Add tracking')" size="md">
     <form class="space-y-4" @submit.prevent="submit">
+      <!-- //// Neoffice — another courier empties the link of the one before -->
       <div class="grid gap-3 sm:grid-cols-[10rem_minmax(0,1fr)]">
-        <Select v-model="form.courier" :label="__('Courier')" :options="COURIERS" />
+        <Select
+          v-model="form.courier"
+          :label="__('Courier')"
+          :options="COURIERS"
+          @update:model-value="form.url = ''"
+        />
+        <!-- //// Neoffice — the example is a Swiss number -->
         <TextInput
           v-model="form.number"
           :label="__('Tracking ID')"
-          placeholder="e.g. 1490 2210 8834"
+          :placeholder="__('e.g. {0}', ['99.00.123456.78901234'])"
           autofocus
         />
       </div>
+      <!-- //// Neoffice — asksLink (upstream: « Other » alone) -->
       <TextInput
-        v-if="isOther"
+        v-if="asksLink"
         v-model="form.url"
         :label="__('Tracking link')"
         :description="__('Optional. Paste the courier\'s tracking page.')"

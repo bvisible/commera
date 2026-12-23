@@ -6308,11 +6308,11 @@ msgstr "Il quitte la boutique. Les commandes passées conservent leurs lignes."
 
 #: commera/templates/emails/commera_order_shipped.html:11
 msgid "It left our store today and is on its way to you."
-msgstr "Il a quitté notre boutique aujourd'hui et est en route vers vous."
+msgstr "Elle a quitté notre boutique aujourd'hui et est en route vers vous."
 
 #: commera/templates/emails/commera_order_shipped.html:11
 msgid "It left our store today. Use the tracking number below to follow it to your door."
-msgstr "Il a quitté notre boutique aujourd'hui. Utilisez le numéro de suivi ci-dessous pour le suivre jusqu'à votre porte."
+msgstr "Elle a quitté notre boutique aujourd'hui. Utilisez le numéro de suivi ci-dessous pour la suivre jusqu'à votre porte."
 
 #: dashboard/src/components/settings/markets/MarketEditor.vue:100
 #: dashboard/src/components/settings/webhooks/WebhookDetail.vue:207

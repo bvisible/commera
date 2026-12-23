@@ -6,6 +6,7 @@ from frappe.utils import create_batch
 from frappe.utils.data import add_days, cint, cstr, flt, get_datetime, now_datetime
 
 from commera import shop  # //// Neoffice — several shops (shop.py)
+from commera.analytics import carts as cart_records  # //// Neoffice — each cart counted once
 from commera.cart_charges import get_charge_summary
 from commera.cart_stock import MAX_CART_LINES, validate_stock_available
 from commera.cart_taxes import get_estimated_gst
@@ -115,6 +116,9 @@ class CommeraCart(Document):
 		# Most guest carts never reach checkout, so the event is only logged when an app listens for it.
 		if get_handlers("commera_events", "cart_created"):
 			fire_event("cart_created", self.doctype, self.name, data={"user": self.user})
+
+	def on_update(self):
+		cart_records.follow(self)  # //// Neoffice — the report of the carts reads its record, not the cart
 
 	@property
 	def version(self) -> str:
@@ -570,6 +574,7 @@ def clear_ordered_cart(quotation, shopper: str | None):
 		).set(cart.custom_loyalty_points, 0).set(cart.revision, cart.revision + 1).where(
 			cart.name == cart_name[0]
 		).run()
+		cart_records.close(cart_name[0], quotation)  # //// Neoffice — it is ordered: the next one is another
 		# The webhook can place the order while the shopper never comes back to sync the browser cart.
 		remove_ordered_quantities(cart_name[0], quotation.get("items") or [])
 
@@ -689,4 +694,5 @@ def merge_carts(guest_cart: CommeraCart, account_cart: CommeraCart):
 			# A code the account cart refuses, such as one already used, is left behind.
 			frappe.clear_last_message()
 	account_cart.save(ignore_permissions=True)
+	cart_records.join(guest_cart.name, account_cart.name)  # //// Neoffice — one shopper, one cart
 	frappe.delete_doc("Commera Cart", guest_cart.name, ignore_permissions=True, force=True)

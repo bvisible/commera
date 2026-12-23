@@ -15,6 +15,7 @@ from commera import (
 	shop,  # //// Neoffice
 	telemetry,
 )
+from commera.analytics import carts as cart_records  # //// Neoffice — see revise_quote
 from commera.analytics.events import log_purchase, set_attribution_fields
 from commera.b2b.settings import (
 	get_wholesale_customer,
@@ -1101,6 +1102,7 @@ def revise_admin_quote(quote_name: str) -> dict:
 		revised.insert()
 		revised.db_set("owner", old.owner, update_modified=False)
 		old.db_set("commera_b2b_superseded_by", revised.name, update_modified=False)
+		cart_records.move_quotation(old.name, revised.name)  # //// Neoffice — the cart it came from follows
 
 	return format_quote_detail(revised, for_buyer=False)
 

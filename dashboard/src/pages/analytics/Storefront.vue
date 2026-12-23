@@ -8,15 +8,20 @@ import ReportStats from '../../components/ReportStats.vue'
 import PageBody from '../../components/PageBody.vue'
 import EmptyState from '../../components/EmptyState.vue'
 import ListSkeleton from '../../components/ListSkeleton.vue'
+import CartReport from '../../components/neo/CartReport.vue' //// Neoffice
 import { useAdminRead } from '../../data/api'
-import { hasValues, reportParams, REPORT_RANGES } from '../../data/analytics'
+import { AREA_UNDER_THE_LINE, hasValues, reportParams, REPORT_RANGES } from '../../data/analytics' //// Neoffice — AREA_UNDER_THE_LINE
 import { count } from '../../data/format'
+import { loadShopsOnce } from '../../data/shops' //// Neoffice
+import { hasShops } from '../../ia/shopsTab' //// Neoffice
 import { ia } from '../../ia/store'
 import { __ } from '../../data/translation'
 
 import { useListQuery } from '../../utils/useListQuery'
 
-const { range, compare } = useListQuery({ range: 'Last 12 months', compare: true })
+//// Neoffice — `shop`: the carts of one shop, '' for all of them
+const { range, compare, shop } = useListQuery({ range: 'Last 12 months', compare: true, shop: '' })
+if (hasShops) loadShopsOnce() //// Neoffice
 if (!Object.hasOwn(REPORT_RANGES, range.value)) range.value = 'Last 12 months'
 
 // Thin client over commera.api.admin.analytics.get_storefront_report, itself a wrapper around the
@@ -131,7 +136,8 @@ const stats = computed(() => {
         :description="__('Try a wider date range.')"
       />
       <div v-else class="h-72">
-        <AreaChart :data="sessionsByMonth" x="label" :y="['sessions']" palette="categorical" />
+        <!-- //// Neoffice — the colours of our charts -->
+        <AreaChart :data="sessionsByMonth" x="label" :y="['sessions']" palette="categorical" :series-config="{ sessions: AREA_UNDER_THE_LINE }" />
       </div>
     </section>
 
@@ -170,6 +176,9 @@ const stats = computed(() => {
         </div>
       </section>
     </div>
+
+    <!-- //// Neoffice -->
+    <CartReport v-model:shop="shop" class="mt-6" :range="range" />
 
     <section class="mt-6 rounded-5 border border-outline-gray-1">
       <h2 class="px-4 py-3 text-lg-semibold text-ink-gray-8">{{ __('Top pages') }}</h2>

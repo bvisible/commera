@@ -341,6 +341,7 @@ doc_events = {
 	},
 	"User": {
 		"before_insert": "commera.utils.prevent_welcome_email",
+		"on_trash": "commera.analytics.carts.forget_user",  # //// Neoffice — see ignore_links_on_delete
 	},
 	# //// Neoffice — the Website Item is the source of the catalogue: its product follows it.
 	# //// Neoffice — `published` ticked there puts the pages of its product online (follow.py).
@@ -1005,6 +1006,12 @@ user_data_fields = [
 		"filter_by": "email",
 		"redact_fields": ["email", "customer_name", "user"],
 	},
+	# //// Neoffice — see analytics/carts.py
+	{
+		"doctype": "Commera Cart Record",
+		"filter_by": "user",
+		"redact_fields": ["user"],
+	},
 ]
 
 # Deliberately NOT frappe's `sqlite_search` hook: it enlists a global `*` doc_events probe on every save.
@@ -1020,6 +1027,8 @@ ignore_links_on_delete = [
 	"Commera Return Request",  # //// Neoffice — it says what a buyer asked; it must never hold an order back
 	# //// Neoffice — a use leaves with its order (discounts/usage.py); it must never hold a record.
 	"Commera Discount Use",
+	# //// Neoffice — a cart that is counted (analytics/carts.py) must never hold a customer's account or a quotation.
+	"Commera Cart Record",
 	# Lets a record go even when its app does not hook delete_translations on on_trash.
 	"Commera Content Translation",
 ]
@@ -1295,6 +1304,8 @@ scheduler_events = {
 		"commera.jobs.delete_expired_newsletter_confirmations",
 		"commera.commera_ecommerce.doctype.commera_cart.commera_cart.delete_abandoned_guest_carts",
 		"commera.abandoned_checkout.tracker.cleanup_old_abandoned_checkouts",
+		# //// Neoffice — a cart keeps counting and forgets whose it was, as the abandoned checkouts above.
+		"commera.analytics.carts.forget_old_buyers",
 		"commera.search.build.rebuild_index_nightly",
 		"commera.og.generator.clear_old_cards",
 		# //// Neoffice — the partner API's idempotency keys are forgotten 90 days after their order, never while it waits.

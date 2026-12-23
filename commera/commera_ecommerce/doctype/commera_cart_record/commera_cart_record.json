@@ -1,0 +1,116 @@
+{
+ "actions": [],
+ "autoname": "hash",
+ "creation": "2026-12-23 10:30:00.000000",
+ "doctype": "DocType",
+ "engine": "InnoDB",
+ "field_order": [
+  "started_on",
+  "last_activity_on",
+  "user",
+  "shop",
+  "column_break_cart",
+  "amount",
+  "checked_out",
+  "quotation",
+  "contents_section",
+  "contents"
+ ],
+ "fields": [
+  {
+   "fieldname": "started_on",
+   "fieldtype": "Datetime",
+   "in_list_view": 1,
+   "label": "Started On",
+   "read_only": 1,
+   "search_index": 1
+  },
+  {
+   "fieldname": "last_activity_on",
+   "fieldtype": "Datetime",
+   "in_list_view": 1,
+   "label": "Last Activity On",
+   "read_only": 1
+  },
+  {
+   "fieldname": "user",
+   "fieldtype": "Link",
+   "in_list_view": 1,
+   "label": "User",
+   "options": "User",
+   "read_only": 1,
+   "search_index": 1
+  },
+  {
+   "fieldname": "shop",
+   "fieldtype": "Data",
+   "label": "Shop",
+   "read_only": 1
+  },
+  {
+   "fieldname": "column_break_cart",
+   "fieldtype": "Column Break"
+  },
+  {
+   "description": "The articles alone, before any discount: no delivery.",
+   "fieldname": "amount",
+   "fieldtype": "Currency",
+   "in_list_view": 1,
+   "label": "Amount",
+   "read_only": 1
+  },
+  {
+   "default": "0",
+   "fieldname": "checked_out",
+   "fieldtype": "Check",
+   "label": "Checked Out",
+   "read_only": 1
+  },
+  {
+   "fieldname": "quotation",
+   "fieldtype": "Link",
+   "label": "Quotation",
+   "options": "Quotation",
+   "read_only": 1,
+   "search_index": 1
+  },
+  {
+   "fieldname": "contents_section",
+   "fieldtype": "Section Break"
+  },
+  {
+   "description": "What the cart held: item and quantity of each line.",
+   "fieldname": "contents",
+   "fieldtype": "Long Text",
+   "label": "Contents",
+   "read_only": 1
+  }
+ ],
+ "in_create": 1,
+ "links": [],
+ "modified": "2026-12-23 11:00:00.000000",
+ "modified_by": "Administrator",
+ "module": "Commera Ecommerce",
+ "name": "Commera Cart Record",
+ "naming_rule": "Random",
+ "owner": "Administrator",
+ "permissions": [
+  {
+   "read": 1,
+   "report": 1,
+   "export": 1,
+   "delete": 1,
+   "role": "System Manager"
+  },
+  {
+   "read": 1,
+   "report": 1,
+   "export": 1,
+   "role": "Commera Admin"
+  }
+ ],
+ "row_format": "Dynamic",
+ "sort_field": "started_on",
+ "sort_order": "DESC",
+ "states": []
+}

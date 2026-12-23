@@ -2,6 +2,7 @@ import frappe
 from frappe.utils import add_to_date, now_datetime  # //// Neoffice — get_url comes from commera.shop
 
 from commera import shop  # //// Neoffice — the shop a shopper asked in
+from commera.analytics import carts as cart_records  # //// Neoffice — see delete_old_draft_quotations
 from commera.localization import StorefrontLanguages
 from commera.notifications import get_back_in_stock_context, is_customer_email_enabled, send_customer_email
 from commera.webshop_catalog import restock  # //// Neoffice
@@ -213,7 +214,11 @@ def delete_old_draft_quotations():
 		if quotation in paying:
 			continue
 		try:
+			former = cart_records.get_former_cart(
+				quotation
+			)  # //// Neoffice — the former shop's carts still count
 			frappe.delete_doc("Quotation", quotation)
+			cart_records.keep_former_cart(quotation, former)  # //// Neoffice
 		except Exception as e:
 			frappe.log_error(title=frappe._("Error in deleting the quotation {0}: {1}").format(quotation, e))
 

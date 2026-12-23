@@ -32,6 +32,50 @@ function track_add_to_cart({ item_code, price, qty, currency }) {
 	}
 }
 
+// //// Neoffice — added function: this theme's checkout told nobody that a shopper had reached it, so the funnel read
+// //// 0 at « Checkout » next to the orders placed. Once per page: `init` reads the checkout once. A shopper who arrives
+// //// for the first time has no checkout before their address: their cart says what they come with.
+async function track_begin_checkout(state) {
+	const cart = state ? null : await commera.cart.get();
+	const lines =
+		state?.items ?? (cart?.lines ?? []).filter((line) => line.selected);
+	if (!lines.length) return;
+	const currency = (state ?? cart).currency;
+	const value = Number.parseFloat(cart ? cart.total : state.summary?.total) || 0;
+	const codes = lines.map((line) => line.item_code);
+
+	if (typeof globalThis.fbq === 'function') {
+		globalThis.fbq('track', 'InitiateCheckout', {
+			content_ids: codes,
+			content_type: 'product',
+			num_items: lines.length,
+			value,
+			currency: currency || globalThis.fb_currency,
+		});
+	}
+	if (typeof globalThis.gtag === 'function') {
+		globalThis.gtag('event', 'begin_checkout', {
+			currency: currency || globalThis.ga4_currency,
+			value,
+			items: lines.map((line) => ({
+				item_id: line.item_code,
+				quantity: line.qty,
+			})),
+		});
+	}
+	if (typeof globalThis.lsAnalytics?.track === 'function') {
+		globalThis.lsAnalytics.track('begin_checkout', {
+			value,
+			currency: currency || globalThis.ls_currency,
+			qty: lines.length,
+			items: lines.map((line) => ({
+				item_code: line.item_code,
+				qty: line.qty,
+			})),
+		});
+	}
+}
+
 function track_purchase(order, details = null) {
 	const order_name = order?.name;
 	if (!order_name) return;
@@ -1347,6 +1391,10 @@ function checkout(config, wholesale = {}) {
 			}
 			if (this.state) {
 				this.restore_state();
+			}
+			// //// Neoffice — see the function. A cart that cannot be read costs the figure, never the checkout.
+			if (!this.sign_in_required) {
+				track_begin_checkout(this.state).catch(() => {});
 			}
 			if (!this.restore_market_draft()) {
 				this.apply_prefill();

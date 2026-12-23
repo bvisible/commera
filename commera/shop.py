@@ -298,12 +298,17 @@ def set_shop(doc) -> None:
 
 def get_order_filters(name: str | None) -> list:
 	"""The filter that keeps a list of sales orders to the shop `name`; the main shop's orders name it or none."""
-	if not name or not frappe.get_meta("Sales Order").has_field(STAMP_FIELD):
+	return get_document_filters("Sales Order", name)
+
+
+def get_document_filters(doctype: str, name: str | None) -> list:
+	"""get_order_filters, for any document the theme stamps with its shop."""
+	if not name or not frappe.get_meta(doctype).has_field(STAMP_FIELD):
 		return []
 	from frappe.query_builder import DocType
 	from frappe.query_builder.functions import IfNull
 
-	stamp = IfNull(DocType("Sales Order")[STAMP_FIELD], "")
+	stamp = IfNull(DocType(doctype)[STAMP_FIELD], "")
 	return [stamp.isin(["", name]) if name == get_default_name() else stamp == name]
 
 

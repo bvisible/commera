@@ -1,6 +1,6 @@
 //// Neoffice — added file (no upstream equivalent).
 // The shops of the ERP (commera.api.admin.shops), read once for Settings → Shops, the figure beside it in the window's list and the products list.
-import { ref, shallowRef } from 'vue'
+import { computed, ref, shallowRef } from 'vue'
 import { createAdminCaller } from './adminCaller'
 import { __ } from './translation'
 import { domainStateOf } from '../utils/shopAddress'
@@ -19,6 +19,9 @@ export function loadShops() {
   })
   return reading
 }
+
+// What a report or a list asks before it offers to read one shop alone.
+export const severalShops = computed(() => (shopsPage.value?.shops?.length ?? 0) > 1)
 
 export const loadShopsOnce = () => (shopsPage.value ? Promise.resolve() : loadShops())
 

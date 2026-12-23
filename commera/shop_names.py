@@ -23,6 +23,7 @@ SHOP_NAME_FIELDS = (
 	(SHOP_LINK, "website_profile"),
 	("Commera Shop Listing", "shop"),
 	("Commera Cart", "shop"),
+	("Commera Cart Record", "shop"),
 	(PARTNER_ACCESS, "shop"),
 	("Customer", "commera_b2b_requested_shop"),
 )

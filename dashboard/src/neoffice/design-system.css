@@ -128,6 +128,32 @@
   --outline-elevation-2: var(--sand-100);
 }
 
+/* The charts of frappe-ui (its --chart-* ramps, blue upstream): the ink is the series, the sand the one it is compared with, the
+   signal what to look at (readme §6.25, --series-1, --series-2, --series-hi). Past the third, the slices of a ring take the sands
+   in between. The sequential ramp runs strong to pale; a single series takes its second stop. */
+:root:root {
+  --chart-categorical-1: var(--sand-950);
+  --chart-categorical-2: var(--sand-400);
+  --chart-categorical-3: var(--sand-200);
+  --chart-categorical-4: var(--signal-400);
+  --chart-categorical-5: var(--sand-600);
+  --chart-categorical-6: var(--sand-300);
+  --chart-categorical-7: var(--signal-600);
+  --chart-categorical-8: var(--signal-200);
+  --chart-categorical-9: var(--sand-500);
+  --chart-categorical-10: var(--sand-100);
+
+  --chart-sequential-1: var(--sand-950);
+  --chart-sequential-2: var(--sand-900);
+  --chart-sequential-3: var(--sand-700);
+  --chart-sequential-4: var(--sand-600);
+  --chart-sequential-5: var(--sand-500);
+  --chart-sequential-6: var(--sand-400);
+  --chart-sequential-7: var(--sand-300);
+  --chart-sequential-8: var(--sand-200);
+  --chart-sequential-9: var(--sand-100);
+}
+
 /* Dark: the warm espresso canvas (colors.css `.theme-dark`). On dark the solid button becomes bright paper. */
 :root[data-theme='dark'] {
   --neo-accent-soft: rgb(245 93 26 / 0.16);
@@ -180,4 +206,26 @@
   --outline-gray-9: var(--paper-bright);
   --outline-elevation-1: rgb(255 251 245 / 0.08);
   --outline-elevation-2: rgb(255 251 245 / 0.14);
+
+  /* The charts, on the dark canvas: the paper is the series, the sands go down from it. */
+  --chart-categorical-1: var(--paper-bright);
+  --chart-categorical-2: var(--sand-400);
+  --chart-categorical-3: var(--sand-600);
+  --chart-categorical-4: var(--signal-400);
+  --chart-categorical-5: var(--sand-200);
+  --chart-categorical-6: var(--sand-500);
+  --chart-categorical-7: var(--signal-200);
+  --chart-categorical-8: var(--signal-600);
+  --chart-categorical-9: var(--sand-300);
+  --chart-categorical-10: var(--sand-700);
+
+  --chart-sequential-1: var(--paper-bright);
+  --chart-sequential-2: var(--sand-50);
+  --chart-sequential-3: var(--sand-100);
+  --chart-sequential-4: var(--sand-200);
+  --chart-sequential-5: var(--sand-300);
+  --chart-sequential-6: var(--sand-400);
+  --chart-sequential-7: var(--sand-500);
+  --chart-sequential-8: var(--sand-600);
+  --chart-sequential-9: var(--sand-700);
 }

@@ -4,6 +4,7 @@ import frappe
 from frappe.tests import IntegrationTestCase
 
 from commera.api.admin import customer_emails
+from commera.localization.formatter import email_money  # //// Neoffice
 from commera.notifications import get_customer_email_setting, seed_customer_emails
 from commera.roles import COMMERA_ADMIN
 from commera.sdk import STORE_ORDER_TYPE
@@ -103,9 +104,8 @@ class TestAdminCustomerEmails(IntegrationTestCase):
 
 		self.assertEqual(options, [{"label": template, "value": template}])
 
-	# //// Neoffice — added test: a shop owner is Commera Admin and nothing else, and still finds the templates.
-	def test_the_template_picker_serves_a_shop_owner_without_erpnext_roles(self):
-		template = self.make_email_template()
+	# //// Neoffice — added method: a shop owner is Commera Admin and nothing else.
+	def make_shop_owner(self) -> str:
 		owner = frappe.get_doc(
 			{
 				"doctype": "User",
@@ -117,7 +117,12 @@ class TestAdminCustomerEmails(IntegrationTestCase):
 			}
 		).insert(ignore_permissions=True)
 		owner.add_roles(COMMERA_ADMIN)
-		frappe.set_user(owner.name)
+		return owner.name
+
+	# //// Neoffice — added test: a shop owner is Commera Admin and nothing else, and still finds the templates.
+	def test_the_template_picker_serves_a_shop_owner_without_erpnext_roles(self):
+		template = self.make_email_template()
+		frappe.set_user(self.make_shop_owner())
 
 		options = customer_emails.get_email_template_options(template)
 
@@ -132,6 +137,35 @@ class TestAdminCustomerEmails(IntegrationTestCase):
 		self.assertEqual(preview["subject"], f"Order {sales_order.name} confirmed")
 		self.assertIn(sales_order.name, preview["html"])
 		self.assertIn("<html", preview["html"])
+
+	# //// Neoffice — added test: « Order shipped », « Refund issued » and « Return received » answered an error 500.
+	def test_the_shop_owner_previews_every_email_of_an_order(self):
+		sales_order = self.make_order()
+		frappe.set_user(self.make_shop_owner())
+		says = {
+			"order_confirmation": sales_order.name,
+			"order_cancelled": sales_order.name,
+			"order_shipped": customer_emails.SAMPLE_PARCEL["awb"],
+			"order_delivered": sales_order.name,
+			"order_refunded": email_money(
+				sales_order.rounded_total or sales_order.grand_total, sales_order.currency
+			),
+			"order_returned": customer_emails.SAMPLE_RETURN,
+		}
+		for email, words in says.items():
+			with self.subTest(email=email):
+				preview = customer_emails.get_email_preview(email)
+				self.assertFalse(preview["needs_order"])
+				self.assertIn(words, preview["html"])
+
+	def test_the_preview_of_a_parcel_lists_what_is_in_it(self):
+		sales_order = self.make_order()
+
+		html = customer_emails.get_email_preview("order_shipped")["html"]
+
+		self.assertIn("In this parcel", html)
+		self.assertIn(sales_order.items[0].item_name, html)
+		self.assertNotIn("part of your order", html.lower())
 
 	def test_the_preview_uses_the_chosen_template(self):
 		sales_order = self.make_order()

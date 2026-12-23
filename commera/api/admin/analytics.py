@@ -20,6 +20,8 @@ from frappe.utils.data import (
 	getdate,
 )
 
+from commera import shop  # //// Neoffice — several shops
+from commera.analytics import best_sellers, carts  # //// Neoffice — see get_best_sellers, get_cart_report
 from commera.analytics.queries import (
 	FUNNEL_STAGES,
 	get_funnel,
@@ -288,7 +290,11 @@ def read_window_totals(from_date, to_date):
 
 @frappe.whitelist(methods=["GET"])
 @frappe.read_only()
-def get_revenue_report(months: int = REPORT_MONTHS_DEFAULT, days: int = 0):
+def get_revenue_report(
+	months: int = REPORT_MONTHS_DEFAULT,
+	days: int = 0,
+	website_profile: str | None = None,  # //// Neoffice — several shops
+):
 	"""Monthly revenue/orders/discounts/refunds for the trailing N months, plus a vs-previous comparison.
 	Reuses orders.is_webshop_order, so drafts count as real sales here as on the Home screen and Orders list."""
 	frappe.only_for(("System Manager", COMMERA_ADMIN))
@@ -299,7 +305,8 @@ def get_revenue_report(months: int = REPORT_MONTHS_DEFAULT, days: int = 0):
 	previous_start = add_days(start, -date_diff(today, start) - 1)
 
 	sales_order = frappe.qb.DocType("Sales Order")
-	all_order_rows = (
+	# //// Neoffice — upstream runs the query at once: here it is narrowed to one shop first.
+	orders_query = (
 		get_permitted_orders_query(
 			[
 				sales_order.name,
@@ -314,8 +321,11 @@ def get_revenue_report(months: int = REPORT_MONTHS_DEFAULT, days: int = 0):
 		.where(is_webshop_order(sales_order))
 		.where(sales_order.transaction_date >= previous_start)
 		.where(sales_order.transaction_date <= today)
-		.run(as_dict=True)
 	)
+	# //// Neoffice — the orders of one shop
+	for condition in shop.get_order_filters(website_profile):
+		orders_query = orders_query.where(condition)
+	all_order_rows = orders_query.run(as_dict=True)
 	order_rows = []
 	previous_rows = []
 	for row in all_order_rows:
@@ -380,6 +390,47 @@ def get_revenue_report(months: int = REPORT_MONTHS_DEFAULT, days: int = 0):
 		},
 		"discounts": get_discount_summary(order_rows),
 	}
+
+
+# //// Neoffice — the best sellers of the period, read apart: sorting them again leaves the rest of the report alone.
+@frappe.whitelist(methods=["GET"])
+@frappe.read_only()
+def get_best_sellers(
+	months: int = REPORT_MONTHS_DEFAULT,
+	days: int = 0,
+	website_profile: str | None = None,
+	sort_by: str = "revenue",
+	limit: int = 5,
+):
+	"""What sold best over the period, by amount or by quantity, next to the period before."""
+	frappe.only_for(("System Manager", COMMERA_ADMIN))
+	start, today, _days = report_window(months, days)
+	previous_start = add_days(start, -date_diff(today, start) - 1)
+	return best_sellers.get_best_sellers(
+		(start, today), (previous_start, add_days(start, -1)), website_profile, sort_by, limit
+	)
+
+
+# //// Neoffice — the carts started, ordered and left in the period (analytics/carts.py).
+@frappe.whitelist(methods=["GET"])
+@frappe.read_only()
+def get_cart_report(months: int = REPORT_MONTHS_DEFAULT, days: int = 0, website_profile: str | None = None):
+	"""How many carts were started, how many became an order and how many did not, with their amounts."""
+	frappe.only_for(("System Manager", COMMERA_ADMIN))
+	start, today, days = report_window(months, days)
+	report = carts.get_cart_report(start, today, website_profile)
+	series = {
+		key: {"month": key, "label": period_label(key, days), "ordered": 0, "left": 0}
+		for key in sorted(report_buckets(start, today, days))
+	}
+	totals = {kind: {"count": 0, "amount": 0.0} for kind in ("created", "ordered", "left")}
+	for day, row in report["days"].items():
+		for kind in ("ordered", "left"):
+			series[period_key(day, days)][kind] += row[kind]
+			for total in (totals[kind], totals["created"]):
+				total["count"] += row[kind]
+				total["amount"] += row[f"{kind}_amount"]
+	return {**totals, "series": list(series.values()), "biggest_left": report["biggest"]}
 
 
 def get_discount_summary(order_rows) -> dict:

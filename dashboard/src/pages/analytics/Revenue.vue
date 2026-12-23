@@ -8,22 +8,28 @@ import ReportStats from '../../components/ReportStats.vue'
 import PageBody from '../../components/PageBody.vue'
 import EmptyState from '../../components/EmptyState.vue'
 import ListSkeleton from '../../components/ListSkeleton.vue'
+import BestSellers from '../../components/neo/BestSellers.vue' //// Neoffice
+import ShopFilter from '../../components/neo/ShopFilter.vue' //// Neoffice
 import { useAdminRead } from '../../data/api'
-import { hasValues, reportParams, REPORT_RANGES } from '../../data/analytics'
+import { AREA_UNDER_THE_LINE, hasValues, reportParams, REPORT_RANGES } from '../../data/analytics' //// Neoffice — AREA_UNDER_THE_LINE
 import { compactMoney, count, money } from '../../data/format'
+import { loadShopsOnce, severalShops } from '../../data/shops' //// Neoffice
+import { hasShops } from '../../ia/shopsTab' //// Neoffice
 import { ia } from '../../ia/store'
 import { __ } from '../../data/translation'
 
 import { useListQuery } from '../../utils/useListQuery'
 
-const { range, compare } = useListQuery({ range: 'Last 12 months', compare: true })
+//// Neoffice — `shop`: '' is every shop
+const { range, compare, shop } = useListQuery({ range: 'Last 12 months', compare: true, shop: '' })
+if (hasShops) loadShopsOnce() //// Neoffice
 if (!Object.hasOwn(REPORT_RANGES, range.value)) range.value = 'Last 12 months'
 
 // Same convention orders.get_overview and the Home screen use: a draft Cash-on-Delivery order is
 // still real revenue (see commera.api.admin.orders.is_webshop_order), so this never disagrees with
 // what the Orders list or the Home KPI strip report for the same window.
 const reportRequest = useAdminRead('analytics.get_revenue_report', {
-  params: () => reportParams(range.value),
+  params: () => ({ ...reportParams(range.value), ...(shop.value && { website_profile: shop.value }) }), //// Neoffice — one shop
   refetch: true,
 })
 
@@ -94,6 +100,8 @@ const noRevenueState = {
     <RouterLink v-if="period" :to="ordersLink" class="mt-2 inline-flex items-center gap-1 text-sm font-medium text-ink-gray-8 hover:underline">
       {{ __('View orders in this period') }} <span class="lucide-arrow-up-right size-3.5" aria-hidden="true" />
     </RouterLink>
+    <!-- //// Neoffice — in the page, not in its header: on a phone the header has no room left -->
+    <div v-if="severalShops || shop" class="mt-3"><ShopFilter v-model="shop" /></div>
     <ReportStats
       class="mt-5"
       :stats="stats"
@@ -108,9 +116,13 @@ const noRevenueState = {
       <Skeleton v-if="reportRequest.loading && !months.length" class="h-72 w-full rounded-4" />
       <EmptyState v-else-if="!hasValues(months, 'revenue')" class="h-72" compact v-bind="noRevenueState" />
       <div v-else class="h-72">
-        <AreaChart :data="months" x="label" :y="['revenue']" palette="categorical" />
+        <!-- //// Neoffice — the colours of our charts -->
+        <AreaChart :data="months" x="label" :y="['revenue']" palette="categorical" :series-config="{ revenue: AREA_UNDER_THE_LINE }" />
       </div>
     </section>
+
+    <!-- //// Neoffice -->
+    <BestSellers class="mt-6" :range="range" :shop="shop" />
 
     <div class="mt-6 grid gap-6 lg:grid-cols-2">
       <section class="rounded-5 border border-outline-gray-1 p-4">
