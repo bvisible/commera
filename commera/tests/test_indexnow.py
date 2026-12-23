@@ -13,9 +13,11 @@ from commera.api.admin import search_engines
 from commera.catalog.publish import save_publish_state
 from commera.tests.guest_gate_support import CUSTOMER
 from commera.tests.test_admin_shops import ShopScreenCase
+from commera.webshop_catalog import migration
 from commera.www import sitemap
 
 BASE = "https://zz-shop.example"
+OLD_SHOP = "Webshop Settings"
 
 
 class IndexNowCase(ShopScreenCase):
@@ -57,7 +59,7 @@ class IndexNowCase(ShopScreenCase):
 		return f"{BASE}/products/{route or self.variant.route}"
 
 
-class TestWhatIsTold(IndexNowCase):
+class TestWhatIsTold(IndexNowCase):  # role-check: ok the scheduler sends, and nothing here makes a quotation
 	def test_nothing_leaves_a_shop_that_never_turned_it_on(self):
 		self.assertFalse(search_engines.get_search_engines()["on"])
 
@@ -191,7 +193,7 @@ class TestTheSetting(ShopScreenCase):
 		self.assertRaises(frappe.PermissionError, search_engines.save_search_engines, on=1)
 
 
-class TestTheOtherAppsSitemaps(ShopScreenCase):
+class TestTheOtherAppsSitemaps(ShopScreenCase):  # role-check: ok a crawler reads the index, no quotation is made
 	def entries(self, **methods) -> list:
 		real_hooks, real_attr = frappe.get_hooks, frappe.get_attr
 
@@ -218,3 +220,22 @@ class TestTheOtherAppsSitemaps(ShopScreenCase):
 
 	def test_an_app_with_nothing_to_say_adds_nothing(self):
 		self.assertEqual(self.entries(jobs=lambda: []), self.entries())
+
+
+class TestTheSwitchOver(ShopScreenCase):
+	def test_a_merchant_who_had_it_on_in_the_old_shop_keeps_it_with_its_key(self):
+		if not frappe.db.exists("DocType", OLD_SHOP) or not frappe.get_meta(OLD_SHOP).has_field(
+			"enable_indexnow"
+		):
+			self.skipTest("the old shop had no IndexNow here")
+		frappe.db.set_single_value(indexnow.SETTINGS, {indexnow.ON: 0, indexnow.KEY: ""})
+		frappe.clear_document_cache(indexnow.SETTINGS)
+		frappe.db.set_single_value(OLD_SHOP, {"enable_indexnow": 0, "indexnow_key": "abc123"})
+		self.assertEqual(migration.copy_indexnow_settings({}), {})
+
+		frappe.db.set_single_value(OLD_SHOP, "enable_indexnow", 1)
+		journal = {}
+		migration.copy_indexnow_settings(journal)
+
+		self.assertEqual(indexnow.get_active_key(), "abc123")
+		self.assertEqual(journal["indexnow"], {indexnow.ON: 0, indexnow.KEY: ""})

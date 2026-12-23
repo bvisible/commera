@@ -26,6 +26,19 @@ test('off Frappe Cloud there is no domain card', () => {
   assert.deepEqual(keys(buildHomeTasks(home(), null, 'shop.example')), ['products', 'payments', 'shipping', 'brand'])
 })
 
+// //// Neoffice — design board 35
+test('the Google card says how many products are ready, and is done when all are', () => {
+  const card = (readiness) => find(buildHomeTasks(home(), { status: 'none', name: null }, 'x', readiness), 'google')
+
+  const some = card({ total: 48, ready: 34 })
+  assert.match(some.description, /^34 products out of 48 are ready\. The other 14 /)
+  assert.deepEqual([some.action, some.done], ['See the 14 products', false])
+  assert.deepEqual([card({ total: 3, ready: 2 }).action, card({ total: 3, ready: 3 }).done], ['See the product', true])
+  assert.equal(card({ total: 0, ready: 0 }), undefined)
+  assert.equal(card(null), undefined)
+  assert.deepEqual(keys(buildHomeTasks(home(), { status: 'none' }, 'x', { total: 1, ready: 0 })).slice(-2), ['google', 'domain'])
+})
+
 test('cash on delivery makes online payments optional', () => {
   const withCod = find(buildHomeTasks(home({ cod_enabled: true }), null, 'shop.example'), 'payments')
   assert.equal(withCod.title, 'Take online payments')

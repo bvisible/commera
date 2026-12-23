@@ -1,8 +1,10 @@
 import { language } from './boot.js'
+import { count } from './format.js' //// Neoffice
 import { __ } from './translation.js'
 
 // A null `domain` leaves the domain card out: off Frappe Cloud there is no domain panel to send the owner to.
-export function buildHomeTasks(home, domain, siteHost) {
+//// Neoffice — `readiness`: what the products lack to be found on Google; null until it is read, or with nothing on sale.
+export function buildHomeTasks(home, domain, siteHost, readiness = null) {
   const tasks = [
     {
       key: 'products',
@@ -40,9 +42,26 @@ export function buildHomeTasks(home, domain, siteHost) {
       done: home.tasks.brand,
     },
   ]
+  if (readiness?.total) tasks.push(buildGoogleTask(readiness)) //// Neoffice
   if (domain) tasks.push(buildDomainTask(domain, siteHost))
   return tasks
 }
+
+//// Neoffice — added: design board 35
+function buildGoogleTask({ total, ready }) {
+  const left = total - ready
+  return {
+    key: 'google',
+    title: __('Be found on Google'),
+    description:
+      left === 1
+        ? __('{0} products out of {1} are ready. The last one lacks a text, a photo or a title of its own.', [count(ready), count(total)])
+        : __('{0} products out of {1} are ready. The other {2} lack a text, a photo or a title of their own.', [count(ready), count(total), count(left)]),
+    action: left === 1 ? __('See the product') : __('See the {0} products', [count(left)]),
+    done: !left,
+  }
+}
+////
 
 function buildDomainTask(domain, siteHost) {
   if (domain.status === 'ready') {

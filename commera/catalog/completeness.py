@@ -17,6 +17,7 @@ from commera.webshop_catalog.content import LONG_DESCRIPTION_FIELD, has_item_fie
 
 PAGE = "Style Attribute Variant"
 VARIANT, PRICE, PHOTO, DESCRIPTION = "variant", "price", "photo", "description"
+SAME_TITLE = "title"
 BARCODE, GOOGLE_CATEGORY = "barcode", "google_category"
 # What a missing point does: it keeps the product offline, it is work left to do, or it is only good to have.
 BLOCKS, TO_COMPLETE, ADVICE = "blocks", "to_complete", "advice"
@@ -26,10 +27,11 @@ WEIGHTS = {
 	PRICE: BLOCKS,
 	PHOTO: TO_COMPLETE,
 	DESCRIPTION: TO_COMPLETE,
+	SAME_TITLE: TO_COMPLETE,
 	BARCODE: ADVICE,
 	GOOGLE_CATEGORY: ADVICE,
 }
-CACHE_KEY = "commera:products_to_complete"
+CACHE_KEY = "commera:products_lacks"
 CACHE_DOMAINS = ("catalog", "prices", "shop")
 CACHE_SECONDS = 60 * 60
 
@@ -55,6 +57,7 @@ def find_missing(products, with_advice: bool) -> dict[str, set[str]]:
 	pictured = set()
 	for chunk in create_batch(names, IN_CLAUSE_CHUNK_SIZE):
 		pictured.update(get_images(chunk))
+	same_titles = find_same_titles(pages)
 	missing = {}
 	for product, item in items.items():
 		own = pages.get(product, [])
@@ -64,6 +67,7 @@ def find_missing(products, with_advice: bool) -> dict[str, set[str]]:
 			PRICE: any(code in unpriced for code in own_codes),
 			PHOTO: any(page.name not in pictured for page in own),
 			DESCRIPTION: not says_something(item),
+			SAME_TITLE: product in same_titles,
 		}
 		missing[product] = {point for point, is_missing in lacks.items() if is_missing}
 	if with_advice and feed.get_settings()["on"]:
@@ -110,29 +114,71 @@ def get_numbered(codes: list) -> set[str]:
 	return found
 
 
+def find_same_titles(pages: dict) -> dict[str, str]:
+	"""product -> another product on sale one of its `pages` has the title of: in a search the two cannot be told apart.
+	A used unit is left out, it is sold under the name of the new one."""
+	used = get_conditions(pages)
+	titles = {get_title(page) for product, own in pages.items() if product not in used for page in own}
+	titles.discard("")
+	online = {}
+	for chunk in create_batch(sorted(titles), IN_CLAUSE_CHUNK_SIZE):
+		for page in frappe.get_all(
+			PAGE,
+			filters={"is_published": 1, "item_style": ["is", "set"]},
+			or_filters=[["meta_title", "in", chunk], ["display_name", "in", chunk]],
+			fields=["item_style", "display_name", "meta_title"],
+			order_by="name asc",
+		):
+			online.setdefault(get_title(page), {})[page.item_style] = None
+	used |= get_conditions({product for found in online.values() for product in found})
+	same = {}
+	for product, own in pages.items():
+		if product in used:
+			continue
+		for page in own:
+			others = [
+				name for name in online.get(get_title(page), ()) if name != product and name not in used
+			]
+			if others:
+				same.setdefault(product, others[0])
+	return same
+
+
+def get_title(page) -> str:
+	"""The title an engine shows for the page, as seo.build_product_seo writes it; two that differ by a capital are one."""
+	return " ".join(cstr(page.meta_title or page.display_name).split()).casefold()
+
+
 def get_products_to_complete() -> list[str]:
 	"""Every product, archived ones aside, that cannot go online or has work left: advice alone puts none here, a
-	handmade object has no barcode. Read once per state of the catalogue."""
+	handmade object has no barcode."""
+	return list(get_lacks())
+
+
+def get_lacks() -> dict[str, list[str]]:
+	"""product -> the points it lacks, for every product with work left. Read once per state of the catalogue."""
 	if not is_cache_enabled() or is_domain_dirty(CACHE_DOMAINS):
-		return find_products_to_complete()
+		return find_lacks()
 	# A price starts and ends on a day.
 	stamp = (epoch_stamp(CACHE_DOMAINS), nowdate())
 	kept = frappe.cache.get_value(CACHE_KEY)
 	if kept and tuple(kept["stamp"]) == stamp:
-		return kept["products"]
-	products = find_products_to_complete()
-	frappe.cache.set_value(CACHE_KEY, {"stamp": stamp, "products": products}, expires_in_sec=CACHE_SECONDS)
-	return products
+		return kept["lacks"]
+	lacks = find_lacks()
+	frappe.cache.set_value(CACHE_KEY, {"stamp": stamp, "lacks": lacks}, expires_in_sec=CACHE_SECONDS)
+	return lacks
 
 
-def find_products_to_complete() -> list[str]:
+def find_lacks() -> dict[str, list[str]]:
 	listed = frappe.get_all("Style Attribute Configurator", pluck="item_template", distinct=True)
 	products = set()
 	for chunk in create_batch([name for name in listed if name], IN_CLAUSE_CHUNK_SIZE):
 		products.update(frappe.get_all("Item", filters={"name": ["in", chunk], "disabled": 0}, pluck="name"))
-	return [
-		product for product, missing in find_missing(sorted(products), with_advice=False).items() if missing
-	]
+	return {
+		product: [point for point in WEIGHTS if point in missing]
+		for product, missing in find_missing(sorted(products), with_advice=False).items()
+		if missing
+	}
 
 
 def get_items(products: list) -> dict:
@@ -147,13 +193,13 @@ def get_items(products: list) -> dict:
 
 
 def get_pages(products: list) -> dict[str, list]:
-	"""product -> its pages, one per colour or the like, `{name, item_group}`."""
+	"""product -> its pages, one per colour or the like."""
 	pages = {}
 	for chunk in create_batch(products, IN_CLAUSE_CHUNK_SIZE):
 		for row in frappe.get_all(
 			PAGE,
 			filters={"item_style": ["in", chunk]},
-			fields=["name", "item_style", "item_group"],
+			fields=["name", "item_style", "item_group", "display_name", "meta_title"],
 			order_by="name asc",
 		):
 			pages.setdefault(row.item_style, []).append(row)

@@ -3,7 +3,7 @@
 import { isUndescribed } from './productMedia.js'
 import { __ } from './translation.js'
 
-const ON_THE_PAGE = ['variant', 'price', 'photo', 'description']
+const ON_THE_PAGE = ['variant', 'price', 'photo', 'description', 'title']
 const FOR_GOOGLE = ['barcode', 'google_category']
 
 /** `{ points: [{ id, label, action, tab | field }], inOrder }`; `tab`: a tab of the page, `field`: a field of the card. */
@@ -29,6 +29,7 @@ function describe(id, product) {
       : { id, label: __('No price'), action: __('Set it', null, 'A price'), tab: 'price' },
     photo: { id, label: __('A photo is missing'), action: __('Add it', null, 'A photo'), tab: 'photos' },
     description: { id, label: __('No description'), action: __('Write it', null, 'A description'), tab: 'details' },
+    title: { id, label: __('Same title as another product'), action: __('Change it', null, 'A title'), tab: 'details' },
     barcode: { id, label: hasSeveral ? __('A barcode is missing') : __('No barcode'), action: __('Add it', null, 'A barcode'), field: 'barcode' },
     google_category: { id, label: __('No Google category'), action: __('Choose it', null, 'A category'), field: 'category' },
   }[id]

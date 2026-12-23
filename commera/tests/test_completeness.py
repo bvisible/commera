@@ -7,8 +7,10 @@ from unittest.mock import patch
 import frappe
 
 from commera.api.admin import catalog
-from commera.catalog import completeness
+from commera.api.admin.google_readiness import get_google_readiness
+from commera.catalog import completeness, google_readiness
 from commera.merchant_feed_rules import ITEM_CATEGORY, ITEM_EXCLUDED
+from commera.tests.guest_gate_support import CUSTOMER
 from commera.tests.test_admin_shops import ShopScreenCase
 
 
@@ -147,3 +149,80 @@ class TestWhatAProductLacks(ProductsCase):
 
 	def names_of(self, page: dict) -> list:
 		return [row["name"] for row in page["products"]]
+
+
+class TestFoundOnGoogle(ProductsCase):
+	"""« Be found on Google »: the products on sale, what each lacks, and those that share a title."""
+
+	def setUp(self):
+		super().setUp()
+		self.use_feed(on=False)
+		self.twin = self.make_product("ZZ Bulk Twin", price=40)
+		for product in (self.ready, self.twin):
+			frappe.db.set_value("Item", product, "description", "<p>A handmade bowl.</p>")
+			self.put_online(product)
+
+	def put_online(self, product: str, **values):
+		frappe.db.set_value(completeness.PAGE, {"item_style": product}, {"is_published": 1, **values})
+
+	def rows(self, point: str | None = None) -> dict:
+		with patch.object(google_readiness, "SHOWN_PRODUCTS", 10000):
+			return {row["product"]: row for row in get_google_readiness(point)["products"]}
+
+	def test_only_products_on_sale_are_counted_and_listed(self):
+		before = get_google_readiness()
+		self.assertNotIn(self.unpriced, self.rows())
+		self.assertEqual(self.rows()[self.ready]["points"], ["photo"])
+
+		self.put_online(self.unpriced)
+
+		after = get_google_readiness()
+		self.assertEqual((after["total"], after["ready"]), (before["total"] + 1, before["ready"]))
+		self.assertEqual(after["counts"]["description"], before["counts"]["description"] + 1)
+		self.assertEqual(self.rows()[self.unpriced]["points"], ["photo", "description"])
+		self.assertIn(self.unpriced, self.rows("description"))
+		self.assertNotIn(self.ready, self.rows("description"))
+
+	def test_two_products_with_one_title_name_each_other(self):
+		self.put_online(self.twin, display_name="ZZ bulk READY")
+		self.put_online(self.ready, display_name="ZZ Bulk Ready")
+
+		rows = self.rows("title")
+
+		self.assertEqual(rows[self.ready]["same_as"], "ZZ Bulk Twin")
+		self.assertEqual(rows[self.twin]["same_as"], "ZZ Bulk Ready")
+		self.assertIn(self.ready, completeness.get_products_to_complete())
+
+	def test_the_title_written_for_engines_tells_two_apart_or_makes_them_one(self):
+		self.put_online(self.twin, display_name="ZZ Bulk Ready", meta_title="ZZ Another")
+		self.assertNotIn(self.ready, self.rows("title"))
+
+		self.put_online(self.twin, display_name="ZZ Bulk Twin", meta_title="ZZ Bulk Ready")
+		self.assertIn(self.ready, self.rows("title"))
+
+	def test_a_draft_or_a_used_unit_shares_its_title_with_nobody(self):
+		self.put_online(self.twin, display_name="ZZ Bulk Ready", is_published=0)
+		self.assertNotIn(self.ready, self.rows("title"))
+
+		self.put_online(self.twin)
+		self.assertIn(self.ready, self.rows("title"))
+		with patch.object(completeness, "get_conditions", lambda codes: {self.twin: "Used"}):
+			self.assertNotIn(self.ready, self.rows("title"))
+			self.assertNotIn(self.twin, self.rows("title"))
+
+	def test_what_is_already_done_is_true_of_this_shop(self):
+		place = {
+			"address": {"addressLocality": "Sion"},
+			"openingHoursSpecification": [{}],
+		}
+		with patch.object(google_readiness.seo, "store_nodes", return_value=[place]):
+			self.assertIn("store", get_google_readiness()["already_done"])
+		with patch.object(google_readiness.seo, "store_nodes", return_value=[]):
+			self.assertNotIn("store", get_google_readiness()["already_done"])
+		with patch.object(google_readiness.guest_gates, "hides_public_prices", return_value=True):
+			self.assertNotIn("offers", get_google_readiness()["already_done"])
+
+	def test_a_customer_reads_nothing(self):
+		frappe.set_user(CUSTOMER)
+
+		self.assertRaises(frappe.PermissionError, get_google_readiness)

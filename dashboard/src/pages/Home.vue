@@ -6,6 +6,7 @@ import AppPageHeader from '../components/AppPageHeader.vue'
 import PageBody from '../components/PageBody.vue'
 import StorefrontPreview from '../components/home/StorefrontPreview.vue'
 import StoreOverview from '../components/home/StoreOverview.vue'
+import NeoGoogleReadyDrawer from '../components/home/NeoGoogleReadyDrawer.vue' //// Neoffice
 import TaskHeading from '../components/home/TaskHeading.vue'
 import TaskList from '../components/home/TaskList.vue'
 import TaskListSkeleton from '../components/home/TaskListSkeleton.vue'
@@ -25,11 +26,18 @@ import { lookFor } from '../ia/onboarding'
 
 const router = useRouter()
 const homeRequest = useAdminRead('home.get_home')
+//// Neoffice — what the products lack to be found on Google (design board 35): apart, it never holds Home back
+const readiness = useAdminRead('google_readiness.get_google_readiness', { quiet: true })
+const isReadinessOpen = ref(false)
+////
 const publishAction = useAdminAction('home.set_storefront_published')
 
 const home = computed(() => homeRequest.data)
 onSettingsClose(() => homeRequest.reload())
-watch(importsLanded, () => homeRequest.reload())
+watch(importsLanded, () => {
+  homeRequest.reload()
+  readiness.reload() //// Neoffice
+})
 
 watch(home, (record) => {
   if (record) isStorefrontPublished.value = record.published
@@ -66,10 +74,11 @@ const isLive = isStorefrontPublished
 const host = computed(() => customDomain.value?.status === 'connected' ? customDomain.value.name : window.location.host)
 const storeUrl = computed(() => `${window.location.protocol}//${host.value}/`)
 
+const TASK_ACTIONS = { products: openAddProduct, google: () => (isReadinessOpen.value = true) } //// Neoffice
 const tasks = computed(() =>
   home.value
-    ? buildHomeTasks(home.value, customDomain.value, window.location.host).map((task) =>
-        task.key === 'products' ? { ...task, onAction: openAddProduct } : task,
+    ? buildHomeTasks(home.value, customDomain.value, window.location.host, readiness.data).map((task) =>
+        TASK_ACTIONS[task.key] ? { ...task, onAction: TASK_ACTIONS[task.key] } : task, //// Neoffice — two cards open a window
       )
     : [],
 )
@@ -82,7 +91,7 @@ const blockers = computed(() => openTasks.value.filter((task) => task.required))
 // A live store with nothing open drops the section; every task dismissed leaves the caught-up note.
 // Saved only once the domains are known too: a domain task can still arrive after Home's read.
 const taskLayout = computed(() => {
-  if (!home.value || !areDomainsKnown.value) return null
+  if (!home.value || !areDomainsKnown.value || !readiness.isFinished) return null //// Neoffice — the Google card too
   if (isLive.value && !openTasks.value.length) return 'none'
   return visibleTasks.value.length ? 'cards' : 'caught-up'
 })
@@ -288,6 +297,9 @@ async function copyLink() {
       </div>
     </Transition>
   </PageBody>
+
+  <!-- //// Neoffice -->
+  <NeoGoogleReadyDrawer v-model:open="isReadinessOpen" :store-url="storeUrl" :summary="readiness.data" />
 
   <Dialog
     v-model:open="publishOpen"

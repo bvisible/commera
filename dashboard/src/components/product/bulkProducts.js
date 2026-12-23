@@ -8,6 +8,7 @@ const POINTS = {
   price: __('No price'),
   photo: __('No photo'),
   description: __('No description'),
+  title: __('Same title as another product'),
   barcode: __('No barcode'),
   google_category: __('No Google category'),
 }

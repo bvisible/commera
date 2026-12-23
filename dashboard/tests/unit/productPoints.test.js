@@ -15,8 +15,8 @@ test('what is missing is listed with where it is filled, the rest is counted', (
   const lacks = productPoints(product({ missing: ['barcode'], photos: [photo('A carafe'), photo('')] }))
 
   assert.deepEqual(lacks.points.map(({ id, tab, field }) => [id, tab ?? field]), [['barcode', 'barcode'], ['words', 'photos']])
-  assert.equal(lacks.inOrder, 5)
-  assert.equal(pointsSentence(lacks), '2 points to complete, 5 in order')
+  assert.equal(lacks.inOrder, 6)
+  assert.equal(pointsSentence(lacks), '2 points to complete, 6 in order')
 })
 
 test('a product Google does not get is asked nothing for Google', () => {
@@ -31,13 +31,19 @@ test('a product Google does not get is asked nothing for Google', () => {
 test('a product without a photo is asked for one, not for its words', () => {
   const lacks = productPoints(product({ missing: ['photo'], photos: [], feed: {} }))
 
-  assert.deepEqual([lacks.points.map((point) => point.id), lacks.inOrder], [['photo'], 3])
+  assert.deepEqual([lacks.points.map((point) => point.id), lacks.inOrder], [['photo'], 4])
 })
 
 test('the price is filled on the variants when there are several', () => {
   const tab = (codes) => productPoints(product({ missing: ['price'], codes })).points[0].tab
 
   assert.deepEqual([tab(1), tab(3)], ['price', 'variants'])
+})
+
+test('a title another product has is changed among the details', () => {
+  const [point] = productPoints(product({ missing: ['title'] })).points
+
+  assert.deepEqual([point.id, point.tab], ['title', 'details'])
 })
 
 test('nothing missing is said', () => {
