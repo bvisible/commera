@@ -35775,7 +35775,7 @@ msgstr "Gleicher Preis wie jetzt: {0}."
 
 #: dashboard/src/components/neo/BulkPriceDialog.vue
 msgid "Stay as they are"
-msgstr "Unverändert lassen"
+msgstr "Bleiben unverändert"
 
 #: dashboard/src/components/neo/BulkPriceDialog.vue
 msgid "Written in the price lists of the shop: {0}. The other price lists do not change."
@@ -35863,7 +35863,7 @@ msgstr "{0} waren schon so."
 
 #: dashboard/src/components/neo/BulkReportDialog.vue
 msgid "Stay as they were"
-msgstr "Wie vorher belassen"
+msgstr "Sind unverändert geblieben"
 
 #: dashboard/src/components/neo/BulkReportDialog.vue
 msgid "To look at"

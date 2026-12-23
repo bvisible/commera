@@ -33492,7 +33492,7 @@ msgstr "Même prix qu'aujourd'hui : {0}."
 
 #: dashboard/src/components/neo/BulkPriceDialog.vue
 msgid "Stay as they are"
-msgstr "Rester tels quels"
+msgstr "Restent tels quels"
 
 #: dashboard/src/components/neo/BulkPriceDialog.vue
 msgid "Written in the price lists of the shop: {0}. The other price lists do not change."
@@ -33580,7 +33580,7 @@ msgstr "{0} l'étaient déjà."
 
 #: dashboard/src/components/neo/BulkReportDialog.vue
 msgid "Stay as they were"
-msgstr "Rester comme avant"
+msgstr "Sont restés tels quels"
 
 #: dashboard/src/components/neo/BulkReportDialog.vue
 msgid "To look at"
