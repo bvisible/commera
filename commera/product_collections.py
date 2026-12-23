@@ -45,12 +45,15 @@ def sync_collections(doc, method=None):
 
 	collections = [row.item_group for row in doc.get(COLLECTIONS_FIELD)]
 	collections = list(dict.fromkeys(collection for collection in collections if collection))
-	# //// Neoffice — the first collection is the category: an item filed in another group in the ERP kept the old one first,
-	# //// and the shop's page of its new category did not show it. The others stay, as when the dashboard changes it.
-	previous = doc.get_doc_before_save()
-	if previous and doc.item_group and previous.item_group != doc.item_group:
-		collections = list(dict.fromkeys([doc.item_group, *collections]))
-	if not collections:
+	# //// Neoffice — an item filed in another group in the ERP leaves its old category for the new one, as in the old shop:
+	# //// upstream leaves it in the old list, away from the category its page names. Its other collections stay.
+	left = get_groups_left(doc, collections)
+	if left:
+		collections = [collection for collection in collections if collection not in left]
+		entered = get_category_group(doc.item_group)
+		if entered not in (get_root_of("Item Group"), STORE_COLLECTIONS):  # these two hold no product
+			collections = list(dict.fromkeys([entered, *collections]))
+	if not collections and not left:
 		return
 
 	check_new_collections(doc, collections)
@@ -61,7 +64,46 @@ def sync_collections(doc, method=None):
 		row.idx = idx
 
 	if configurator := frappe.db.get_value("Style Attribute Configurator", {"item_template": doc.name}):
+		# //// Neoffice — see above
+		if left:
+			leave_categories(configurator, left)
 		sync_mirrored_categories(configurator, collections)
+
+
+# //// Neoffice — the four functions below: see sync_collections
+def get_category_group(item_group):
+	"""The group an item is sold under: its page reads the same one, through the map of the settings."""
+	from commera.webshop_catalog.page_groups import get_page_group
+
+	return get_page_group(item_group)
+
+
+def get_groups_left(doc, collections) -> set[str]:
+	"""The groups an item leaves when the ERP files it elsewhere. None when the same save chose the collections: what the
+	merchant wrote stands. The dashboard says so by a flag, for it writes the collections after the save."""
+	previous = doc.get_doc_before_save()
+	if not previous or not doc.item_group or previous.item_group == doc.item_group:
+		return set()
+	if doc.flags.collections_chosen or collections != get_rows(previous):
+		return set()
+	return {previous.item_group, get_category_group(previous.item_group)} - {
+		None,
+		get_category_group(doc.item_group),
+	}
+
+
+def get_rows(doc) -> list[str]:
+	return list(dict.fromkeys(row.item_group for row in doc.get(COLLECTIONS_FIELD) if row.item_group))
+
+
+def leave_categories(configurator, item_groups):
+	filed = get_collections_by_product([configurator]).get(configurator)
+	if filed and (
+		names := frappe.get_all(
+			CATEGORY, filters={"name": ("in", filed), "title": ("in", list(item_groups))}, pluck="name"
+		)
+	):
+		remove_collection_products(configurator, names)
 
 
 def check_new_collections(doc, collections):
@@ -369,7 +411,9 @@ def refresh_storefront_products(products):
 
 
 def add_configurator_to_collections(doc, method=None):
-	sync_mirrored_categories(doc.name, get_item_collections(doc.item_template))
+	# //// Neoffice — the category is the group the settings sell the item under, as on its page
+	collections = get_item_collections(doc.item_template)
+	sync_mirrored_categories(doc.name, [*map(get_category_group, collections[:1]), *collections[1:]])
 
 
 def remove_configurator_from_collections(doc, method=None):

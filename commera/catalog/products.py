@@ -36,6 +36,7 @@ from commera.option_kinds import is_size_attribute
 from commera.product_collections import (
 	add_category_collection,
 	add_collection_products,
+	get_category_group,  # //// Neoffice
 	save_legacy_collections,
 	set_collections,
 	sync_mirrored_categories,  # //// Neoffice — a product without options gets its page in save_product
@@ -305,6 +306,8 @@ def update_product_doc(
 	previous_tax = (
 		apply_product_tax(item, tax_template=tax_template, hsn_code=gst_hsn_code) if changes_tax else None
 	)
+	# //// Neoffice — the collections of a product are what this screen shows and writes (product_collections.py)
+	item.flags.collections_chosen = True
 	item.save()
 	if changes_tax:
 		sync_variants(item, previous_tax, tax_template=tax_template, hsn_code=gst_hsn_code)
@@ -320,7 +323,8 @@ def update_product_doc(
 		save_product_collections(item.name, collections)
 	if item.item_group != previous_category:
 		save_variant_collections([item.name])
-		add_to_category_collection(item.name, item.item_group)
+		# //// Neoffice — the group the settings sell it under, as on its page
+		add_to_category_collection(item.name, get_category_group(item.item_group))
 
 	return {"name": item.name}
 

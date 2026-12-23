@@ -71,15 +71,52 @@ class TestThePageFollowsItsItem(PageGroupCase):
 		self.assertEqual(self.group_of(self.second), self.new)
 		self.assertNotEqual(self.group_of(self.variant), self.new)
 
-	def test_the_category_it_was_filed_in_shows_it(self):
+	def test_it_leaves_its_old_category_for_the_new_one_and_keeps_its_other_collections(self):
+		other = self.make_group("By hand", self.get_root_group(), 0)
+		self.choose([self.old, other])
+
 		self.file_in(self.new)
 
-		category = frappe.db.get_value("Commera Collection", {"title": self.new})
-		self.assertTrue(
-			frappe.db.exists("Collection Product", {"parent": category, "product": self.second.configurator})
-		)
+		self.assertEqual(self.lists_showing_it(self.old, self.new, other), {self.new, other})
+		self.assertEqual(self.rows(), [self.new, other])
+
+	def test_the_collections_chosen_in_the_same_save_stand(self):
+		self.choose([self.old])
 		doc = frappe.get_doc("Item", self.second_template)
-		self.assertEqual(doc.custom_collections[0].item_group, self.new)
+		doc.item_group = self.new
+		doc.append("custom_collections", {"item_group": self.new})
+		doc.save(ignore_permissions=True)
+
+		self.assertEqual(self.rows(), [self.old, self.new])
+		self.assertEqual(self.lists_showing_it(self.old, self.new), {self.old, self.new})
+
+	def test_its_category_is_the_group_the_settings_sell_it_under(self):
+		sold_as = self.make_group("Sold as", self.get_root_group(), 0)
+		self.use_map([(self.new, sold_as)])
+		self.choose([self.old])
+
+		self.file_in(self.new)
+		self.assertEqual(self.lists_showing_it(self.old, self.new, sold_as), {sold_as})
+		self.assertEqual(self.group_of(self.second), sold_as)
+
+		self.file_in(self.old)
+		self.assertEqual(self.lists_showing_it(self.old, self.new, sold_as), {self.old})
+
+	def choose(self, groups):
+		doc = frappe.get_doc("Item", self.second_template)
+		doc.set("custom_collections", [{"item_group": group} for group in groups])
+		doc.save(ignore_permissions=True)
+
+	def rows(self):
+		return [row.item_group for row in frappe.get_doc("Item", self.second_template).custom_collections]
+
+	def lists_showing_it(self, *groups):
+		shown = frappe.get_all("Collection Product", {"product": self.second.configurator}, pluck="parent")
+		return set(
+			frappe.get_all(
+				"Commera Collection", {"name": ["in", shown], "title": ["in", groups]}, pluck="title"
+			)
+		)
 
 	def test_the_page_takes_the_group_the_settings_sell_it_under(self):
 		sold_as = self.make_group("Sold as", self.get_root_group(), 0)

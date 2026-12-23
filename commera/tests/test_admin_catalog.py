@@ -482,15 +482,27 @@ class TestProductCollection(DeleteProductTestCase):
 		self.assertEqual(options, [{"value": self.plain_collection, "label": f"Plain {self.suffix}"}])
 
 	# //// Neoffice — upstream leaves the collections alone; here the group of the ERP is the category of the page
-	# //// (webshop_catalog/page_groups.py), so its list shows the product too. The collections it had stay.
-	def test_a_desk_edit_of_the_item_group_adds_its_collection_and_keeps_the_rest(self):
+	# //// (webshop_catalog/page_groups.py): the product leaves the old list for the new one, its other collections stay.
+	def test_a_desk_edit_of_the_item_group_moves_it_to_its_category_and_keeps_the_rest(self):
+		add_products_to_collection([self.item_template], self.plain_collection)
 		item = frappe.get_doc("Item", self.item_template)
 		item.item_group = self.other_group
 		item.save()
 
 		# //// Neoffice — see above
-		self.assertCountEqual(self.get_collections(), [self.own_collection, self.other_collection])
+		self.assertCountEqual(self.get_collections(), [self.plain_collection, self.other_collection])
+		self.assertEqual(self.get_legacy_rows(), [self.other_group])
 		self.assertEqual(frappe.db.get_value("Item", self.item_template, "item_group"), self.other_group)
+
+	# //// Neoffice — added test
+	def test_the_product_screen_can_keep_the_old_category(self):
+		update_product(
+			self.item_template,
+			category=self.other_group,
+			collections=[self.own_collection, self.other_collection],
+		)
+
+		self.assertCountEqual(self.get_collections(), [self.own_collection, self.other_collection])
 
 	def test_a_discount_on_a_secondary_collection_applies_to_the_product(self):
 		# //// Neoffice — the discounts of this test are ERPNext's records (tests/shop_discounts.py).

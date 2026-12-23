@@ -288,6 +288,7 @@ class TestTheWebsiteItemQueuesItsProduct(FollowCase):
 		follow.follow_website_item(self.plain)
 
 		self.assertEqual([page.is_published for page in self.get_pages(self.plain)], [1])
+		self.assertEqual(frappe.session.user, manager)
 
 	def test_the_job_waits_for_the_save_to_be_committed(self):
 		enqueue = self.queued(item_code=self.plain, published=1)

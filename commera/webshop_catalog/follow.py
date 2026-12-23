@@ -44,8 +44,13 @@ def on_sold_change(website_item: str):
 def follow_website_item(product: str) -> dict:
 	"""The job of a saved Website Item. It runs as who saved it, whose right was asked for the Website Item: a stock
 	manager holds none on the pages of the shop, and the product never got its own."""
+	user = frappe.session.user
 	frappe.set_user("Administrator")
-	return sync_product(product)
+	try:
+		return sync_product(product)
+	finally:
+		# Run in place (a migrate, a test), the rest of the request keeps its own user.
+		frappe.set_user(user)
 
 
 def sync_product(product: str) -> dict:

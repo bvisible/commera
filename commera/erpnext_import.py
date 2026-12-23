@@ -21,6 +21,7 @@ from commera.product_collections import (
 	PRODUCT_COLLECTION,
 	add_category_collection,
 	add_collection_products,
+	get_category_group,  # //// Neoffice
 )
 from commera.product_options import (  # //// Neoffice — the option constants moved here upstream
 	DEFAULT_OPTION_ATTRIBUTE,
@@ -516,13 +517,19 @@ def add_first_collections(plans: list):
 		COLLECTIONS_FIELD,
 		PRODUCT_COLLECTION,
 		"item_group",
-		{plan["item_code"]: plan["item_group"] for plan in plans if plan["item_code"] not in with_rows},
+		# //// Neoffice — the group the settings sell it under, as on its page
+		{
+			plan["item_code"]: get_category_group(plan["item_group"])
+			for plan in plans
+			if plan["item_code"] not in with_rows
+		},
 	)
 
 
 def add_to_item_group_collections(created: list):
 	collection_by_item_group = {
-		item_group: add_category_collection(item_group)
+		# //// Neoffice — see add_first_collections
+		item_group: add_category_collection(get_category_group(item_group))
 		for item_group in dict.fromkeys(plan["item_group"] for plan, _configurator in created)
 	}
 	products_by_collection = {}
