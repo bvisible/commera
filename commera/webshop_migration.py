@@ -1,4 +1,4 @@
-import re
+# //// Neoffice — upstream's `import re` left with its Website Route Redirect rows, see add_redirects
 from urllib.parse import quote
 
 import click
@@ -9,6 +9,7 @@ from frappe.query_builder.functions import Count
 from frappe.utils import create_batch, flt, now, strip_html
 from frappe.website.utils import clear_website_cache
 
+from commera import old_addresses  # //// Neoffice
 from commera.commera_ecommerce.doctype.product_review.product_review import (
 	get_review_name,
 	write_variant_rating,
@@ -20,9 +21,9 @@ from commera.utils import IN_CLAUSE_CHUNK_SIZE, get_rows
 PRODUCT_DOCTYPE = "Style Attribute Variant"
 WEBSHOP_DOCTYPES = ("Website Item", "Item Review", "Wishlist")
 PAYMENTS_MODULE = "Payment Gateways"
+# //// Neoffice — upstream's REDIRECT_DOCTYPE left too, see add_redirects
 PRODUCT_ROUTE_PREFIX = "products/"
 LISTING_ROUTES = ("all-products", "shop-by-category")
-REDIRECT_DOCTYPE = "Website Route Redirect"
 MAX_ROUTE_LENGTH = 140
 DOCUMENT_FIELDS = ["name", "creation", "modified", "owner", "modified_by"]
 WEBSITE_ITEM_FIELDS = [
@@ -364,32 +365,18 @@ def add_category_redirects():
 	add_redirects(redirects)
 
 
+# //// Neoffice — upstream writes these as Website Route Redirect rows of Website Settings. Frappe answers those before our
+# //// Commera Old Address, on the path the theme already took the language off: /de/<old address> lost its /de, and each
+# //// address was held twice. They go to Commera Old Address only, which keeps the language, and into the journal of the
+# //// run in progress, so that a rollback removes them. An address already recorded keeps where it leads, as upstream.
 def add_redirects(target_by_path: dict[str, str]):
-	redirects = {re.escape(path).replace("\\-", "-"): target for path, target in target_by_path.items()}
-	existing_sources = frappe.get_all(
-		REDIRECT_DOCTYPE, filters={"parent": "Website Settings"}, pluck="source"
-	)
-	new_sources = [source for source in redirects if source not in set(existing_sources)]
-	if not new_sources:
-		return
+	from commera.webshop_catalog import migration
 
-	insert_rows(
-		REDIRECT_DOCTYPE,
-		["parent", "parenttype", "parentfield", "idx", "source", "target", "redirect_http_status"],
-		[
-			(
-				"Website Settings",
-				"Website Settings",
-				"route_redirects",
-				index,
-				source,
-				redirects[source],
-				"301",
-			)
-			for index, source in enumerate(new_sources, start=len(existing_sources) + 1)
-		],
-	)
-	frappe.clear_document_cache("Website Settings")
+	# //// Neoffice — in place of the rows upstream wrote in Website Settings, see above
+	with migration.Tracker(migration.get_active_journal() or {}, "redirects", (old_addresses.DOCTYPE,)):
+		for path, target in target_by_path.items():
+			if not old_addresses.get_recorded(path):
+				old_addresses.remember(path, target)
 	clear_website_cache()
 
 

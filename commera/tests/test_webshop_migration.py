@@ -1,10 +1,10 @@
 from unittest.mock import patch
 
 import frappe
-from frappe.utils import now
+from frappe.utils import now, set_request  # //// Neoffice — set_request: the old address is visited
 from frappe.website.path_resolver import resolve_redirect
 
-from commera import erpnext_import, webshop_migration
+from commera import erpnext_import, old_addresses, webshop_migration  # //// Neoffice
 from commera.api.admin.onboarding import get_existing_store
 from commera.catalog.options import add_missing_attribute_values
 from commera.onboarding import adopt_existing_company
@@ -91,10 +91,10 @@ class TestWebshopMigration(ProductOnboardingTestCase):
 	def get_images(self, item_code, option=None):
 		return [row.image for row in self.get_product(item_code, option).images]
 
+	# //// Neoffice — the import records an old address in Commera Old Address, no longer in Website Settings.
 	def get_redirect(self, path):
-		with self.assertRaises(frappe.Redirect):
-			resolve_redirect(path)
-		return frappe.flags.redirect_location
+		self.assertFalse(frappe.db.exists("Website Route Redirect", {"source": path}))
+		return old_addresses.get_recorded(path)
 
 	def get_preselected(self, item_code):
 		(item,) = erpnext_import.get_preview(item_code, 0, 50)["items"]
@@ -186,7 +186,7 @@ class TestWebshopMigration(ProductOnboardingTestCase):
 		self.assertEqual(f"/products/{self.get_product(template).route}", product_url)
 		for old_path in (f"{folder}/shirt", *(f"{folder}/{variant}" for variant in variants)):
 			self.assertEqual(self.get_redirect(old_path), product_url)
-		resolve_redirect(f"{folder}/about-us")
+		self.assertIsNone(self.get_redirect(f"{folder}/about-us"))  # //// Neoffice
 
 	def test_two_items_whose_urls_differ_only_by_products_both_keep_working(self):
 		other = self.make_plain_item()
@@ -240,21 +240,48 @@ class TestWebshopMigration(ProductOnboardingTestCase):
 	def test_old_category_pages_redirect_to_their_collection(self):
 		item_group = frappe.db.get_value("Item", self.item_code, "item_group")
 		self.set_category_route(item_group, f"home-{self.suffix}/mugs")
+		# //// Neoffice — a site that ran the import before has this row in Website Settings
+		frappe.db.delete("Website Route Redirect", {"source": "all-products"})
 		self.run_import([self.item_code])
 
 		slug = frappe.db.get_value("Commera Collection", {"title": item_group}, "route_slug")
 		self.assertEqual(self.get_redirect(f"home-{self.suffix}/mugs"), f"/products?category={slug}")
 		self.assertEqual(self.get_redirect("all-products"), "/products")
 
+	# //// Neoffice — /de/<old category> led to the listing in French: the row in Website Settings answered first.
+	def test_the_old_address_of_a_category_keeps_the_language_it_was_asked_in(self):
+		item_group = frappe.db.get_value("Item", self.item_code, "item_group")
+		address = f"home-{self.suffix}/mugs"
+		self.set_category_route(item_group, address)
+		self.run_import([self.item_code])
+		slug = frappe.db.get_value("Commera Collection", {"title": item_group}, "route_slug")
+
+		with patch("commera.old_addresses.strip_language_prefix", return_value=("de", address)):
+			# the theme takes the language off the path, and Frappe looks for a redirect with what is left
+			self.assertIsNone(resolve_redirect(address))
+			set_request(method="GET", path=f"/de/{address}")
+			page = old_addresses.OldAddressRenderer(f"de/{address}")
+			self.assertTrue(page.can_render())
+
+		self.assertEqual(page.render().headers["Location"], f"/de/products?category={slug}")
+
+	# //// Neoffice — an address the merchant recorded is not written over by the next import.
+	def test_an_address_already_recorded_keeps_where_it_leads(self):
+		old_addresses.remember(f"kept-{self.suffix}", "/about")
+
+		webshop_migration.add_redirects({f"kept-{self.suffix}": "/products"})
+
+		self.assertEqual(old_addresses.get_recorded(f"kept-{self.suffix}"), "/about")
+
 	def test_a_category_at_a_commera_page_or_hidden_from_the_shop_gets_no_redirect(self):
 		item_group = frappe.db.get_value("Item", self.item_code, "item_group")
 		self.set_category_route(item_group, "products")
 		self.run_import([self.item_code])
-		resolve_redirect("products")
+		self.assertIsNone(self.get_redirect("products"))  # //// Neoffice
 
 		self.set_category_route(item_group, f"hidden-{self.suffix}", show_in_website=0)
 		webshop_migration.add_category_redirects()
-		resolve_redirect(f"hidden-{self.suffix}")
+		self.assertIsNone(self.get_redirect(f"hidden-{self.suffix}"))  # //// Neoffice
 
 	def test_reviews_and_wishlists_move_and_offers_are_counted(self):
 		website_item = self.add_website_item(self.item_code, "products/loved")
@@ -293,13 +320,13 @@ class TestWebshopMigration(ProductOnboardingTestCase):
 		self.add_row("Item Review", item=self.item_code, user=SHOPPER, rating=1)
 		self.add_row("Wishlist Item", parent=SHOPPER, parenttype="Wishlist", item_code=self.item_code)
 		self.run_import([self.item_code])
-		redirects = frappe.db.count("Website Route Redirect")
+		redirects = frappe.db.count(old_addresses.DOCTYPE)  # //// Neoffice
 
 		counts = webshop_migration.apply_webshop_extras([self.item_code])
 
 		self.assertEqual((counts["reviews"], counts["wishlist_items"]), (0, 0))
 		self.assertEqual(self.get_images(self.item_code), ["/files/one.jpg"])
-		self.assertEqual(frappe.db.count("Website Route Redirect"), redirects)
+		self.assertEqual(frappe.db.count(old_addresses.DOCTYPE), redirects)  # //// Neoffice
 
 	def test_the_store_starts_on_webshops_company_price_list_and_warehouse(self):
 		company = frappe.db.get_value("Warehouse", self.warehouse, "company")

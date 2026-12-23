@@ -7,6 +7,7 @@ from frappe.utils import get_url, set_request
 from frappe.website.serve import get_response
 
 from commera import old_addresses
+from commera.tests.test_market_card_prices import CardPriceTestCase
 
 
 class TestOldAddresses(IntegrationTestCase):
@@ -169,3 +170,58 @@ class TestOldAddresses(IntegrationTestCase):
 		prefix = "" if int(frappe.__version__.split(".")[0]) >= 16 else "/assets/"
 		for path in frappe.get_hooks("app_include_icons", app_name="commera"):
 			self.assertTrue((prefix + path).startswith("/assets/commera/"), prefix + path)
+
+
+class TestThePagesThatLeave(CardPriceTestCase):
+	def setUp(self):
+		super().setUp()
+		frappe.db.delete(old_addresses.DOCTYPE)
+		self.kept, _codes = self.make_product("KEPT", {"M": (80, None)})
+		self.gone, gone_codes = self.make_product("GONE", {"M": (80, None)})
+		# the products of these tests are pages of one product: this one is another
+		frappe.db.set_value("Style Attribute Variant", self.gone, "item_style", gone_codes["M"])
+		self.kept_address, self.gone_address = map(self.address, (self.kept, self.gone))
+		old_addresses.remember("shirts/gone", self.gone_address)
+		old_addresses.remember("shirts/kept", self.kept_address)
+
+	@staticmethod
+	def address(page):
+		return "/products/" + frappe.db.get_value("Style Attribute Variant", page, "route")
+
+	def delete(self, page):
+		frappe.delete_doc("Style Attribute Variant", page, force=True)
+
+	def test_a_deleted_page_takes_the_addresses_that_led_to_it(self):
+		self.delete(self.gone)
+
+		self.assertIsNone(old_addresses.get_recorded("shirts/gone"))
+		self.assertEqual(old_addresses.get_recorded("shirts/kept"), self.kept_address)
+
+	def test_a_page_taken_off_sale_keeps_them(self):
+		page = frappe.get_doc("Style Attribute Variant", self.gone)
+		page.is_published = 0
+		page.save()
+
+		self.assertEqual(old_addresses.get_recorded("shirts/gone"), self.gone_address)
+
+	def test_what_leads_elsewhere_stays_whatever_page_leaves(self):
+		typed = {
+			"zz-out": "https://example.com/shirt",
+			"zz-sale": "/products?category=sale",
+			"zz-us": "/about",
+		}
+		for source, target in typed.items():
+			frappe.get_doc({"doctype": old_addresses.DOCTYPE, "source": source, "target": target}).insert()
+
+		self.delete(self.gone)
+
+		self.assertEqual({source: old_addresses.get_recorded(source) for source in typed}, typed)
+
+	def test_a_deleted_colour_leads_to_another_page_of_its_product(self):
+		product = frappe.db.get_value("Style Attribute Variant", self.kept, "item_style")
+		frappe.db.set_value("Style Attribute Variant", self.gone, "item_style", product)
+
+		self.delete(self.gone)
+
+		for source in ("shirts/gone", self.gone_address):
+			self.assertEqual(old_addresses.get_recorded(source), self.kept_address)

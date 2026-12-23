@@ -617,7 +617,11 @@ doc_events = {
 		"after_rename": [
 			"commera.search.source_sync.on_source_rename",
 			"commera.storefront_cache.bump_catalog",
+			# //// Neoffice — an item merged into another: its addresses lead to the product kept
+			"commera.old_addresses.follow_merged_item",
 		],
+		# //// Neoffice — see follow_merged_item
+		"before_rename": "commera.old_addresses.note_pages_before_merge",
 	},
 	# ERPNext sets the Item's default manufacturer part number with db.set_value, which skips Item hooks.
 	"Item Manufacturer": {
@@ -688,6 +692,8 @@ doc_events = {
 			"commera.localization.content.delete_translations",
 			"commera.storefront_cache.bump_catalog",
 		],
+		# //// Neoffice — the addresses that led to the page lead to another of the product, or leave with it
+		"after_delete": "commera.old_addresses.follow_deleted_page",
 	},
 	# //// Neoffice — the doctype is named "Commera Content Translation" here: upstream's name collides with another app's on a site (b3e6b363).
 	"Commera Content Translation": {

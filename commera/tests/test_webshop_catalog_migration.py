@@ -1222,6 +1222,16 @@ class TestRedirects(MigrationCase):
 
 		self.assertIsNone(old_addresses.get_recorded("products/old-shop/plain-thing-x7k2q"))
 
+	# //// Neoffice — the import wrote them in Website Settings too, and a rollback left them there.
+	def test_the_run_writes_no_redirect_in_the_website_settings_and_the_journal_holds_ours(self):
+		before = self.count("Website Route Redirect")
+
+		self.migrate()
+
+		self.assertEqual(self.count("Website Route Redirect"), before)
+		ours = frappe.db.get_value(old_addresses.DOCTYPE, {"source": "products/old-shop/plain-thing-x7k2q"})
+		self.assertIn(ours, migration.get_journal()["redirects"]["created"][old_addresses.DOCTYPE])
+
 	def test_the_listing_the_feed_and_the_brand_pages_lead_to_commera(self):
 		if not frappe.db.exists("Brand", "Zz Café & Co"):
 			frappe.get_doc({"doctype": "Brand", "brand": "Zz Café & Co"}).insert(ignore_permissions=True)

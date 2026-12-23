@@ -199,6 +199,21 @@ class TestThePublicationFollowsTheWebsiteItem(FollowCase):
 
 		self.assertEqual([page.is_published for page in self.get_pages(self.plain)], [0])
 
+	def test_the_old_shops_items_deleted_with_its_app_leave_the_addresses(self):
+		self.publish(self.plain)
+		self.sync(self.plain)
+		[page] = self.get_pages(self.plain)
+		target = old_addresses.page_address(page.route)
+		old_addresses.remember("zz-old/plain", target)
+
+		website_item = frappe.db.get_value("Website Item", {"item_code": self.plain})
+		with patch("commera.listed_addresses.is_webshop_installed", return_value=False):
+			frappe.delete_doc("Website Item", website_item, force=True)
+			self.sync(self.plain)
+
+		self.assertEqual([page.is_published for page in self.get_pages(self.plain)], [1])
+		self.assertEqual(old_addresses.get_recorded("zz-old/plain"), target)
+
 	def test_a_product_that_can_no_longer_be_sold_is_withdrawn(self):
 		self.publish(self.plain)
 		self.sync(self.plain)
@@ -554,3 +569,49 @@ class TestTheSitemapsAreForgottenWhenAddressesMove(FollowCase):
 			self.sync(self.plain)
 
 		clear.assert_called_once()
+
+
+class TestTwoProductsMergedInTheErp(FollowCase):
+	def setUp(self):
+		super().setUp()
+		self.kept, self.leaving = self.plain, self.make_priced_plain_item()
+		for product in (self.kept, self.leaving):
+			self.publish(product)
+			self.sync(product)
+		self.addresses = {product: self.get_address(product) for product in (self.kept, self.leaving)}
+		old_addresses.remember("zz-old/leaving", self.addresses[self.leaving])
+		[self.page] = [page.name for page in self.get_pages(self.leaving)]
+
+	def get_address(self, product):
+		[page] = self.get_pages(product)
+		return f"/products/{page.route}"
+
+	def merge(self):
+		# the webshop refuses to merge two items that each have a Website Item
+		frappe.db.delete("Website Item", {"item_code": self.leaving})
+		frappe.rename_doc("Item", self.leaving, self.kept, merge=True, show_alert=False)
+
+	def assert_leads_to_the_product_kept(self):
+		for source in ("zz-old/leaving", self.addresses[self.leaving]):
+			self.assertEqual(old_addresses.get_recorded(source), self.addresses[self.kept])
+
+	def test_the_addresses_of_the_one_that_leaves_lead_to_the_one_kept(self):
+		self.merge()
+
+		self.assertFalse(frappe.db.exists("Item", self.leaving))
+		self.assertFalse(frappe.db.get_value("Style Attribute Variant", self.page, "is_published"))
+		self.assert_leads_to_the_product_kept()
+
+		# the page left behind can go too
+		frappe.delete_doc("Style Attribute Variant", self.page, force=True)
+		self.assert_leads_to_the_product_kept()
+
+	def test_a_page_that_sells_something_more_stays_on_sale(self):
+		page = frappe.get_doc("Style Attribute Variant", self.page)
+		page.append("sizes", {"size": "ZZ", "item_code": self.variants[0]})
+		page.save()
+
+		self.merge()
+
+		self.assertTrue(frappe.db.get_value("Style Attribute Variant", self.page, "is_published"))
+		self.assertEqual(old_addresses.get_recorded("zz-old/leaving"), self.addresses[self.leaving])

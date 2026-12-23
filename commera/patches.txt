@@ -114,5 +114,9 @@ commera.patches.point_the_shop_entry_of_the_menus_at_the_products
 
 # //// Neoffice — a new gift card is valid five years where the shop has not chosen
 commera.patches.sell_gift_cards_for_five_years
+
 # //// Neoffice — "on request" now wins over a price: an item flagged for want of one, and priced since, keeps showing it
 commera.patches.show_the_price_of_items_priced_since
+
+# //// Neoffice — the import wrote each old address a second time in Website Settings, where it lost the page's language
+commera.patches.drop_the_import_redirects_commera_already_holds

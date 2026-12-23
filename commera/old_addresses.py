@@ -12,6 +12,8 @@ from werkzeug.wrappers import Response
 from commera.localization.resolver import strip_language_prefix
 
 DOCTYPE = "Commera Old Address"
+PAGE = "Style Attribute Variant"
+CONFIGURATOR = "Style Attribute Configurator"
 OLD_FEED = "feeds/google.xml"
 NEW_FEED = "/feeds/google-merchant.xml"
 # //// Neoffice — the old shop also wrote a feed for each additional language: feeds/google-fr.xml
@@ -215,3 +217,62 @@ def record_route_change(doc, method=None):
 	before = doc.get_doc_before_save()
 	if before and before.is_published and before.route and doc.route and before.route != doc.route:
 		remember(PRODUCT_PREFIX + before.route, f"/{PRODUCT_PREFIX}{doc.route}")
+
+
+def follow_deleted_page(doc, method=None):
+	"""after_delete of a product page: its addresses lead to another page of the same product, and go when it has none.
+	A page taken off sale keeps them: it may come back."""
+	if not doc.route:
+		return
+	kept = frappe.get_all(
+		PAGE, {"item_style": doc.item_style, "route": ["is", "set"], "is_published": 1}, pluck="route"
+	)
+	if kept and doc.is_published:
+		remember(PRODUCT_PREFIX + doc.route, page_address(kept[0]))
+	elif kept:
+		frappe.db.set_value(DOCTYPE, {"target": page_address(doc.route)}, "target", page_address(kept[0]))
+	else:
+		frappe.db.delete(DOCTYPE, {"target": page_address(doc.route)})
+
+
+def page_address(route: str) -> str:
+	return f"/{PRODUCT_PREFIX}{route}"
+
+
+def note_pages_before_merge(doc, method=None, old=None, new=None, merge=False):
+	"""before_rename of an Item: once merged, nothing says any more which pages were those of the item that leaves."""
+	if not merge:
+		return
+	frappe.flags.commera_merged_pages = frappe.get_all(PAGE, {"item_style": old}, pluck="name")
+	leaving, kept = (frappe.db.get_value(CONFIGURATOR, {"item_template": item}) for item in (old, new))
+	if leaving and kept:
+		# A product has one configurator, and the database refuses the second: the pages go under the one kept.
+		frappe.db.set_value(PAGE, {"configurator": leaving}, "configurator", kept)
+		frappe.delete_doc(CONFIGURATOR, leaving, force=True, ignore_permissions=True)
+
+
+def follow_merged_item(doc, method=None, old=None, new=None, merge=False):
+	"""after_rename of an Item merged into another: a page of the item that leaves which sells nothing more than one of
+	the item kept is taken off sale, and its addresses lead to that one. A page that sells something else stays."""
+	merged = frappe.flags.pop("commera_merged_pages", None) if merge else None
+	if not merged:
+		return
+	kept = frappe.get_all(
+		PAGE,
+		{"item_style": new, "name": ["not in", merged], "is_published": 1, "route": ["is", "set"]},
+		["name", "route"],
+	)
+	for name in merged:
+		sold = get_items_sold(name)
+		if not (same := next((page for page in kept if sold <= get_items_sold(page.name)), None)):
+			continue
+		page = frappe.get_doc(PAGE, name)
+		if page.is_published:
+			page.is_published = 0
+			page.save(ignore_permissions=True)
+		if page.route:
+			remember(PRODUCT_PREFIX + page.route, page_address(same.route))
+
+
+def get_items_sold(page: str) -> set[str]:
+	return set(frappe.get_all("Color Size Item", {"parent": page, "parenttype": PAGE}, pluck="item_code"))
