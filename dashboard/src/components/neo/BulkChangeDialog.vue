@@ -145,7 +145,12 @@ async function submit() {
         :label="__('Google category')"
         :placeholder="__('Search a category of Google')"
         @update:model-value="chooseGoogleCategory"
-      />
+      >
+        <!-- Whole: two paths often differ by their last word only. -->
+        <template #item-label="{ item }">
+          <span class="block min-w-0 whitespace-normal break-words leading-snug">{{ item.label }}</span>
+        </template>
+      </Combobox>
       <TabButtons
         v-else
         v-model="sending"
