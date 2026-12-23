@@ -10,6 +10,7 @@ import ListSkeleton from '../components/ListSkeleton.vue'
 import EmptyState from '../components/EmptyState.vue'
 import SearchInput from '../components/SearchInput.vue'
 import CategoryBranch from '../components/CategoryBranch.vue'
+import CategoryPageDrawer from '../components/neo/CategoryPageDrawer.vue'
 import { useMethodAction, useMethodRead, trySubmit } from '../data/api'
 import { dropTarget, indexTree, keyTarget, matching, moveTarget, parentOptions, within } from '../data/categoryTree'
 import { __ } from '../data/translation'
@@ -121,10 +122,21 @@ function moveUnder(node) {
   })
 }
 
+// The picture, the text and the Google texts of a category's page (commera.api.admin.category_page).
+const described = ref({ name: '', title: '' })
+const describing = ref(false)
+function describe(node) {
+  described.value = { name: node.name, title: node.title }
+  describing.value = true
+}
+
 function menu(node) {
   const up = moveTarget(tree.value, data.value.root, node.name, -1)
   const down = moveTarget(tree.value, data.value.root, node.name, 1)
   const actions = []
+  if (rights.value.write && !node.holder) {
+    actions.push({ label: __('Picture and text'), icon: 'lucide-image', onClick: () => describe(node) })
+  }
   if (rights.value.create) {
     actions.push({ label: __('Add subcategory'), icon: 'lucide-plus', onClick: () => addCategory(node.name) })
   }
@@ -198,4 +210,6 @@ useCreateQuery(() => addCategory())
     <p v-if="kept && !kept.size" class="mt-4 text-base text-ink-gray-5">{{ __('No categories match that search') }}</p>
     <p v-if="data?.more" class="mt-4 text-sm text-ink-gray-5">{{ __('Only the first {0} are shown.', [data.nodes.length]) }}</p>
   </PageBody>
+
+  <CategoryPageDrawer v-model:open="describing" :category="described.name" :title="described.title" @saved="categoriesRequest.reload()" />
 </template>
