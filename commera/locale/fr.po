@@ -32334,3 +32334,98 @@ msgstr "Dans la règle : {0}."
 #, python-brace-format
 msgid "Subtotal, tax included ({0})"
 msgstr "Sous-total, TVA comprise ({0})"
+
+#. Label of a Color field in DocType 'Commera Gift Card Settings'
+#: commera/commera_loyalty/doctype/commera_gift_card_settings/commera_gift_card_settings.json:87
+msgid "Card Colour"
+msgstr "Couleur de la carte"
+
+#. Label of a Select field in DocType 'Commera Gift Card Settings'
+#: commera/commera_loyalty/doctype/commera_gift_card_settings/commera_gift_card_settings.json:80
+msgid "Card Design"
+msgstr "Motif de la carte"
+
+#. Label of a Attach Image field in DocType 'Commera Gift Card Settings'
+#: commera/commera_loyalty/doctype/commera_gift_card_settings/commera_gift_card_settings.json:93
+msgid "Card Photo"
+msgstr "Photo de la carte"
+
+#. Option for the 'Card Design' (Select) field in DocType 'Commera Gift Card
+#. Settings'
+#: commera/commera_loyalty/doctype/commera_gift_card_settings/commera_gift_card_settings.json:81
+msgid "Confetti"
+msgstr "Confettis"
+
+#: commera/automation/quest_nodes.py:120
+msgid "Email the buyer a link to their wholesale quote, only while they can still pay it."
+msgstr "Envoyer à l'acheteur un lien vers son devis grossiste, tant qu'il peut encore le payer."
+
+#. Description of the 'Card Colour' (Color) field in DocType 'Commera Gift Card
+#. Settings'
+#: commera/commera_loyalty/doctype/commera_gift_card_settings/commera_gift_card_settings.json:88
+msgid "Empty: the colour of the shop."
+msgstr "Vide : la couleur de la boutique."
+
+#. Label of a Currency field in DocType 'Commera Gift Card Settings'
+#: commera/commera_loyalty/doctype/commera_gift_card_settings/commera_gift_card_settings.json:55
+msgid "Largest Amount"
+msgstr "Montant maximum"
+
+#: commera/b2b/quote_reminders.py:16
+msgid "not a wholesale quote"
+msgstr "pas un devis grossiste"
+
+#: commera/automation/quest_flows.py:381 commera/automation/quest_nodes.py:119
+msgid "Send wholesale quote reminder"
+msgstr "Envoyer le rappel du devis grossiste"
+
+#: commera/automation/actions.py:337
+#, python-brace-format
+msgid "Skipped: {0}"
+msgstr "Ignoré : {0}"
+
+#. Label of a Currency field in DocType 'Commera Gift Card Settings'
+#: commera/commera_loyalty/doctype/commera_gift_card_settings/commera_gift_card_settings.json:48
+msgid "Smallest Amount"
+msgstr "Montant minimum"
+
+#. Label of a Section Break field in DocType 'Commera Gift Card Settings'
+#: commera/commera_loyalty/doctype/commera_gift_card_settings/commera_gift_card_settings.json:75
+msgid "The Card"
+msgstr "La carte"
+
+#: commera/b2b/quote_reminders.py:20
+msgid "the quote already has an order or payment"
+msgstr "le devis a déjà une commande ou un paiement"
+
+#: commera/b2b/quote_reminders.py:26
+msgid "the quote contact cannot open this quote"
+msgstr "le contact du devis ne peut pas ouvrir ce devis"
+
+#: commera/b2b/quote_reminders.py:24
+msgid "the quote is no longer open"
+msgstr "le devis n'est plus ouvert"
+
+#: dashboard/src/components/automations/automationView.js:125
+msgid "Wait 3 days after you send a wholesale quote, then remind the buyer if they can still pay it."
+msgstr "Attendez 3 jours après avoir envoyé un devis grossiste, puis relancez l'acheteur s'il peut encore le payer."
+
+#: commera/b2b/quote_reminders.py:18
+msgid "wholesale quotes are turned off"
+msgstr "les devis grossistes sont désactivés"
+
+# no opinion on purpose: reads the same, or is a brand, a code, a unit or a
+# sigle
+#. Option for the 'Email' (Select) field in DocType 'Commera Email'
+#: commera/commera_ecommerce/doctype/commera_email/commera_email.json:19
+#, fuzzy
+msgid "gift_card"
+msgstr "gift_card"
+
+# no opinion on purpose: reads the same, or is a brand, a code, a unit or a
+# sigle
+#. Option for the 'Email' (Select) field in DocType 'Commera Email'
+#: commera/commera_ecommerce/doctype/commera_email/commera_email.json:19
+#, fuzzy
+msgid "gift_card_balance"
+msgstr "gift_card_balance"

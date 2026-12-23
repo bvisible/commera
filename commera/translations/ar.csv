@@ -6616,3 +6616,18 @@ Your shop sends its visitors to its contact page.,متجرك يحوّل زوّا
 "Order total from, tax included",إجمالي الطلب من، الضريبة متضمنة
 In the rule: {0}.,في القاعدة: {0}.
 "Subtotal, tax included ({0})",المجموع الفرعي، الضريبة متضمنة ({0})
+Card Colour,لون البطاقة
+Card Design,تصميم البطاقة
+Card Photo,صورة البطاقة
+Confetti,قصاصات ملونة
+"Email the buyer a link to their wholesale quote, only while they can still pay it.",أرسل إلى المشتري رابط عرض سعر الجملة الخاص به بالبريد الإلكتروني، ما دام قادرًا على دفعه.
+Empty: the colour of the shop.,فارغ: يُستخدم لون المتجر.
+Largest Amount,أكبر مبلغ
+not a wholesale quote,ليس عرض سعر بالجملة
+Skipped: {0},تم التخطي: {0}
+Smallest Amount,أصغر مبلغ
+The Card,البطاقة
+the quote already has an order or payment,عرض السعر مرتبط بطلب أو بدفعة بالفعل
+the quote contact cannot open this quote,جهة اتصال عرض السعر لا يمكنها فتح هذا العرض
+the quote is no longer open,عرض السعر لم يعد مفتوحًا
+wholesale quotes are turned off,عروض أسعار الجملة متوقفة

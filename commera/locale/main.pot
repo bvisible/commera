@@ -35349,10 +35349,6 @@ msgstr ""
 msgid "A refund is pending confirmation from the payment provider."
 msgstr ""
 
-#: commera/themes/commera_standard/sections/main_product.html:182
-msgid "Amount of the gift card"
-msgstr ""
-
 #: dashboard/sharedWords.js:32
 msgid "And"
 msgstr ""
@@ -35388,11 +35384,6 @@ msgstr ""
 msgid "Choose a delivery address before paying for this quote."
 msgstr ""
 
-#: commera/commera_loyalty/emails.py:62
-#, python-brace-format
-msgid "Code {0}, worth {1}"
-msgstr ""
-
 #: commera/orders/cancellation.py:39 commera/orders/refunds.py:407
 msgid "Contact the store to cancel this order and arrange a manual refund."
 msgstr ""
@@ -35420,18 +35411,8 @@ msgstr ""
 msgid "Each parcel has its own return window. It starts on the day the parcel is delivered, in the site's time zone, and includes the last day. A parcel delivered before delivery times were recorded uses the carrier's delivery scan, or its dispatch date if there is no scan. Set 0 to turn off online returns."
 msgstr ""
 
-#: commera/themes/commera_standard/sections/main_product.html:83
-#, python-brace-format
-msgid "Earn {0} points with this purchase."
-msgstr ""
-
 #: commera/automation/quest_nodes.py:120
 msgid "Email the buyer a link to their wholesale quote, only while they can still pay it."
-msgstr ""
-
-#: commera/commera_loyalty/emails.py:67
-#: commera/themes/commera_standard/pages/account/gift_cards.html:26
-msgid "Enter the code at checkout. It pays your orders until the balance is used up."
 msgstr ""
 
 #: commera/public/themes/commera_standard/scripts/storefront.js:3211
@@ -35491,15 +35472,6 @@ msgstr ""
 
 #: dashboard/sharedWords.js:13
 msgid "Is"
-msgstr ""
-
-#: commera/commera_loyalty/emails.py:89
-msgid "Keep the code of the card: it pays your next orders until the balance is used up."
-msgstr ""
-
-#: commera/commera_loyalty/emails.py:84
-#, python-brace-format
-msgid "Left on the card: {0}"
 msgstr ""
 
 #: dashboard/sharedWords.js:17
@@ -35650,14 +35622,6 @@ msgstr ""
 msgid "Taxes or shipping have changed. Ask the store for a revised quote."
 msgstr ""
 
-#: commera/commera_loyalty/emails.py:59
-msgid "Thank you for your purchase. Here is your gift card."
-msgstr ""
-
-#: commera/commera_loyalty/emails.py:92
-msgid "The card is now used up."
-msgstr ""
-
 #: commera/orders/returns.py:52
 msgid "The return period for this item has expired."
 msgstr ""
@@ -35668,11 +35632,6 @@ msgstr ""
 
 #: commera/b2b/quotes.py:662 commera/b2b/quotes.py:1184
 msgid "This address is no longer available. Ask the store for a revised quote."
-msgstr ""
-
-#: commera/themes/commera_standard/components/order_summary.html:117
-#, python-brace-format
-msgid "This cart earns you {0} points."
 msgstr ""
 
 #: commera/orders/returns.py:53 commera/orders/returns.py:75
@@ -35696,17 +35655,6 @@ msgstr ""
 msgid "Truck"
 msgstr ""
 
-#: commera/themes/commera_standard/components/order_summary.html:113
-#, python-brace-format
-msgid "Use {0} points"
-msgstr ""
-
-#: commera/commera_loyalty/emails.py:64 commera/commera_loyalty/emails.py:87
-#: commera/themes/commera_standard/pages/account/gift_cards.html:18
-#, python-brace-format
-msgid "Valid until: {0}"
-msgstr ""
-
 #: commera/commera_ecommerce/page/ecommerce_analytics/ecommerce_analytics.js:606
 msgid "View item analytics"
 msgstr ""
@@ -35717,16 +35665,6 @@ msgstr ""
 
 #: dashboard/sharedWords.js:32
 msgid "Where"
-msgstr ""
-
-#: commera/commera_loyalty/emails.py:80
-#, python-brace-format
-msgid "Your gift card {0} paid {1} of your order {2}."
-msgstr ""
-
-#: commera/commera_loyalty/emails.py:93
-#, python-brace-format
-msgid "Your gift card: {0} left"
 msgstr ""
 
 #: dashboard/src/data/home.js:108
@@ -37065,4 +37003,73 @@ msgstr ""
 #: dashboard/src/components/settings/DeliveryTest.vue
 #, python-brace-format
 msgid "Subtotal, tax included ({0})"
+msgstr ""
+
+#. Label of a Color field in DocType 'Commera Gift Card Settings'
+#: commera/commera_loyalty/doctype/commera_gift_card_settings/commera_gift_card_settings.json:87
+msgid "Card Colour"
+msgstr ""
+
+#. Label of a Select field in DocType 'Commera Gift Card Settings'
+#: commera/commera_loyalty/doctype/commera_gift_card_settings/commera_gift_card_settings.json:80
+msgid "Card Design"
+msgstr ""
+
+#. Label of a Attach Image field in DocType 'Commera Gift Card Settings'
+#: commera/commera_loyalty/doctype/commera_gift_card_settings/commera_gift_card_settings.json:93
+msgid "Card Photo"
+msgstr ""
+
+#. Option for the 'Card Design' (Select) field in DocType 'Commera Gift Card
+#. Settings'
+#: commera/commera_loyalty/doctype/commera_gift_card_settings/commera_gift_card_settings.json:81
+msgid "Confetti"
+msgstr ""
+
+#. Description of the 'Card Colour' (Color) field in DocType 'Commera Gift Card
+#. Settings'
+#: commera/commera_loyalty/doctype/commera_gift_card_settings/commera_gift_card_settings.json:88
+msgid "Empty: the colour of the shop."
+msgstr ""
+
+#. Label of a Currency field in DocType 'Commera Gift Card Settings'
+#: commera/commera_loyalty/doctype/commera_gift_card_settings/commera_gift_card_settings.json:55
+msgid "Largest Amount"
+msgstr ""
+
+#. Option for the 'Card Design' (Select) field in DocType 'Commera Gift Card
+#. Settings'
+#: commera/commera_loyalty/doctype/commera_gift_card_settings/commera_gift_card_settings.json:81
+msgid "Ribbon"
+msgstr ""
+
+#. Label of a Currency field in DocType 'Commera Gift Card Settings'
+#: commera/commera_loyalty/doctype/commera_gift_card_settings/commera_gift_card_settings.json:48
+msgid "Smallest Amount"
+msgstr ""
+
+#. Label of a Section Break field in DocType 'Commera Gift Card Settings'
+#: commera/commera_loyalty/doctype/commera_gift_card_settings/commera_gift_card_settings.json:75
+msgid "The Card"
+msgstr ""
+
+#. Option for the 'Card Design' (Select) field in DocType 'Commera Gift Card
+#. Settings'
+#: commera/commera_loyalty/doctype/commera_gift_card_settings/commera_gift_card_settings.json:81
+msgid "Waves"
+msgstr ""
+
+#. Option for the 'Email' (Select) field in DocType 'Commera Email'
+#: commera/commera_ecommerce/doctype/commera_email/commera_email.json:19
+msgid "gift_card"
+msgstr ""
+
+#. Option for the 'Email' (Select) field in DocType 'Commera Email'
+#: commera/commera_ecommerce/doctype/commera_email/commera_email.json:19
+msgid "gift_card_balance"
+msgstr ""
+
+#: dashboard/src/components/giftcards/GiftCardDrawer.vue:150
+#, python-brace-format
+msgid "of {0}"
 msgstr ""
