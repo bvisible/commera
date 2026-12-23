@@ -43,7 +43,7 @@ def get_rule_rows(rule_name: str | None) -> list[dict]:
 	)
 	# //// Neoffice — the rule counts before tax: beside its sum, the one a buyer reads (shipping/shown_total.py).
 	sums = ShopSums()
-	return [{**row, "shown_from": sums.to_shown(row.from_value)} for row in rows]
+	return [frappe._dict(row, shown_from=sums.to_shown(row.from_value)) for row in rows]
 
 
 def get_freight_account(company: str) -> str | None:

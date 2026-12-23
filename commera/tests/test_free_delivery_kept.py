@@ -10,6 +10,7 @@ from erpnext.accounts.doctype.shipping_rule.shipping_rule import ShippingRule
 from frappe.utils import flt
 
 from commera.api.admin.delivery_options import get_delivery_options, preview_delivery, save_shipping_rule_row
+from commera.api.admin.home import has_shipping
 from commera.cart_charges import get_cart_context
 from commera.cart_taxes import set_tax_template
 from commera.commera_loyalty.cart import apply_gift_card
@@ -537,6 +538,13 @@ class TestWhatTheMerchantTypes(ShopWithRules):
 		option = next(option for option in options if option["custom_shipping_rule"] == name)
 		self.assertEqual(option["free_from"], {"net": 100, "shown": 108.1})
 		self.assertIsNone(next(option for option in options if option["name"] == self.open)["free_from"])
+
+	def test_home_counts_a_price_line_as_a_delivery_that_is_set(self):
+		"""Home read these rows by attribute and answered an error to the shop that had one (e2e, 2026-12-23)."""
+		self.save(shown_from=0, shipping_amount=CHARGE)
+
+		with self.set_user(self.merchant):
+			self.assertTrue(has_shipping(frappe.get_single("Commera Settings")))
 
 	def test_the_merchants_trial_reads_the_sum_as_a_buyer_does(self):
 		self.save(shown_from=0, shipping_amount=CHARGE)
