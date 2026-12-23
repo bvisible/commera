@@ -22,6 +22,8 @@ export function useResourceList(options) {
     //// Neoffice — the keys of `extraQuery` that narrow the list as a filter does: they count as one when nothing is found, and
     //// « Clear filters » empties them.
     narrowingKeys = [],
+    //// Neoffice — tab counts read apart from the rows, so a slow one never holds the list back: a function giving {tab: count}.
+    moreTabCounts = () => null,
     params = () => ({}),
     filterDebounce = 300,
     quiet = false,
@@ -144,7 +146,10 @@ export function useResourceList(options) {
       defaultTab,
     }),
   )
-  const tabs = computed(() => labelTabs(resolvedTabs.value, request.data?.tab_counts, empty.value.isSearched))
+  const tabs = computed(() => 
+    //// Neoffice — moreTabCounts
+    labelTabs(resolvedTabs.value, { ...request.data?.tab_counts, ...moreTabCounts() }, empty.value.isSearched),
+  )
 
   // Clearing keeps the active tab; "Search all" handles widening the tab.
   function clearFilters() {

@@ -1,7 +1,7 @@
 <script setup>
 import { computed, ref, watch } from 'vue' //// Neoffice — watch
 import { usePageQuery } from '../utils/pageWidth'
-import { Badge, Button, Dropdown } from 'frappe-ui' //// Neoffice — Dropdown
+import { Badge, Button, Dropdown, toast } from 'frappe-ui' //// Neoffice — Dropdown, toast
 import AppPageHeader from '../components/AppPageHeader.vue'
 import PageBody from '../components/PageBody.vue'
 //// Neoffice — ResponsiveButton left with « Import », now under « + Create ▾ »
@@ -27,6 +27,14 @@ import { pickCollectionFor, useCollections } from '../data/collections'
 import { exactMoney as money, fullPriceRange as priceRange } from '../data/format'
 import CreateButton from '../components/neo/CreateButton.vue' //// Neoffice
 import ShopFilter from '../components/neo/ShopFilter.vue' //// Neoffice
+//// Neoffice — the windows of « All the actions » (design boards 25 and 26)
+import BulkChangeDialog from '../components/neo/BulkChangeDialog.vue'
+import BulkLabelsDialog from '../components/neo/BulkLabelsDialog.vue'
+import BulkPriceDialog from '../components/neo/BulkPriceDialog.vue'
+import BulkPublishDialog from '../components/neo/BulkPublishDialog.vue'
+import BulkReportDialog from '../components/neo/BulkReportDialog.vue'
+import { bulkMenu, hasMoreToSay, pointsText, reportTitle } from '../components/product/bulkProducts'
+import { useBulkJob } from '../data/bulkProducts'
 import ShopsOfProductsDialog from '../components/neo/ShopsOfProductsDialog.vue' //// Neoffice
 import { loadShopsOnce, shopsPage } from '../data/shops' //// Neoffice
 import { hasShops } from '../ia/shopsTab' //// Neoffice
@@ -50,6 +58,7 @@ const EMPTY_TABS = {
   published: { title: __('No products published yet'), description: __('Products you publish show up here.') },
   unpublished: { title: __('Every product is published'), description: __('Products not on your store yet show up here.') },
   archived: { title: __('No archived products'), description: __('Products you archive show up here.') },
+  to_complete: { title: __('Every product is complete'), description: __('Products without a price, a photo or a text show up here.') }, //// Neoffice
 }
 
 const { collectionOptions, loading: changingCollections, load: loadCollections } = useCollections()
@@ -57,6 +66,7 @@ loadCollections()
 
 const fields = computed(() => filterFields(collectionOptions.value.map((option) => option.label)))
 
+const toCompleteCount = ref(null) //// Neoffice — see countToComplete
 const list = useResourceList({
   endpoint: 'catalog.get_products',
   rowsKey: 'products',
@@ -72,6 +82,7 @@ const list = useResourceList({
   filterFields: fields,
   quiet: true,
   //// Neoffice — one shop's products, also reached from the shop's window (« See its products »).
+  moreTabCounts: () => ({ to_complete: toCompleteCount.value }),
   extraQuery: { shop: '' },
   narrowingKeys: ['shop'],
   params: ({ tab, search, sort, page, pageSize, filters, shop }) => ({
@@ -87,6 +98,20 @@ const list = useResourceList({
 })
 
 const { request: productsRequest, tab, selection, listView, endSelecting } = list
+
+//// Neoffice — « To complete » is counted over the whole catalogue: asked for each time the rows have come, never with them.
+const countToComplete = useAdminRead('catalog.count_products_to_complete', {
+  immediate: false,
+  params: () => ({
+    shop: list.shop.value || undefined,
+    search: list.search.value || undefined,
+    conditions: list.filters.value.length
+      ? JSON.stringify(toServerConditions(list.filters.value, collectionOptions.value))
+      : undefined,
+  }),
+})
+watch(() => productsRequest.data, (data) => data && countToComplete.reload())
+watch(() => countToComplete.data, (count) => (toCompleteCount.value = count ?? toCompleteCount.value))
 
 //// Neoffice — the shops of each product (design boards 05 and 06): drawn once the server names them and there are several.
 const { shop } = list
@@ -104,10 +129,37 @@ function shopsChanged() {
   endSelecting()
   productsRequest.reload()
 }
-const moreBulkActions = [
-  { label: __('Add to collection'), icon: 'lucide-folder-plus', onClick: () => changeCollection('add') },
-  { label: __('Remove from collection'), icon: 'lucide-folder-minus', onClick: () => changeCollection('remove') },
-]
+
+//// Neoffice — the actions on the ticked products (design boards 25 and 26): a window asks, the server works, a report says.
+const CHANGES = ['unpublish', 'category', 'brand', 'google_category', 'google_shopping']
+const asking = ref('') // the action whose window is open
+const lastChange = ref('unpublish') // its words stay while the window fades
+const isAsking = (kind) => ({ open: asking.value === kind, 'onUpdate:open': (isOpen) => (asking.value = isOpen ? kind : '') })
+function openWindow(kind) {
+  if (CHANGES.includes(kind)) lastChange.value = kind
+  asking.value = kind
+}
+const isReporting = ref(false)
+const bulkJob = useBulkJob((report) => {
+  if (hasMoreToSay(report)) isReporting.value = true
+  else {
+    isReporting.value = false
+    toast.success(reportTitle(report))
+  }
+  productsRequest.reload()
+})
+async function startBulk(action, items, values) {
+  const refusal = await bulkJob.start(action, items, values)
+  if (refusal) return refusal
+  isReporting.value = true
+  endSelecting()
+  return null
+}
+const bulkOptions = computed(() => {
+  const rows = new Map((productsRequest.data?.products ?? []).map((product) => [product.name, product]))
+  const noneOnline = [...selection.value].every((name) => rows.has(name) && !rows.get(name).published_count)
+  return bulkMenu({ open: openWindow, changeCollection, noneOnline })
+})
 
 watch(importsLanded, () => productsRequest.reload())
 
@@ -213,7 +265,7 @@ function collectionSummary(product) {
       selectable
       :bulk-selected-label="selectedLabel"
       :bulk-empty-label="__('Select products to act on them')"
-      :bulk-busy="Boolean(bulkRunning) || changingCollections"
+      :bulk-busy="Boolean(bulkRunning) || changingCollections || bulkJob.isRunning.value"
       :skeleton="{ thumb: isMobile ? 'size-8' : '', lines: isMobile ? 3 : 1, rowClass: 'max-sm:py-3 sm:max-lg:py-2.5' }"
       empty-icon="lucide-package"
       :empty-title="__('No products yet')"
@@ -251,8 +303,8 @@ function collectionSummary(product) {
           @click="archiveSelected"
         />
         <!-- //// Neoffice -->
-        <Dropdown :options="moreBulkActions" align="end">
-          <Button :label="__('All the actions')" icon-right="lucide-chevron-down" variant="ghost" :loading="changingCollections" />
+        <Dropdown :options="bulkOptions" align="end">
+          <Button :label="__('All the actions')" icon-right="lucide-chevron-down" variant="ghost" :loading="changingCollections || bulkJob.isRunning.value" />
         </Dropdown>
       </template>
 
@@ -298,7 +350,9 @@ function collectionSummary(product) {
                 v-bind="productException(item, tab)"
               />
             </div>
-            <p v-if="productSubtitle(item)" class="truncate text-sm text-ink-gray-6 tabular-nums">
+            <!-- //// Neoffice — on « To complete », the line says what is missing -->
+            <p v-if="tab === 'to_complete'" class="text-sm text-ink-amber-8">{{ pointsText(item.to_complete) }}</p>
+            <p v-else-if="productSubtitle(item)" class="truncate text-sm text-ink-gray-6 tabular-nums">
               {{ productSubtitle(item) }}
             </p>
             <p class="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 text-sm sm:hidden">
@@ -348,7 +402,8 @@ function collectionSummary(product) {
 
       <template #cell-price="{ item }">
         <div class="flex w-full flex-col items-end tabular-nums">
-          <span class="text-base text-ink-gray-8">{{ priceRange(item.price_from, item.price_to) }}</span>
+          <!-- //// Neoffice — « No price » in grey -->
+          <span class="text-base" :class="item.price_from == null ? 'text-ink-gray-5' : 'text-ink-gray-8'">{{ priceRange(item.price_from, item.price_to) }}</span>
           <span v-if="item.compare_at" class="text-sm text-ink-gray-6 line-through">
             {{ money(item.compare_at) }}
           </span>
@@ -370,4 +425,16 @@ function collectionSummary(product) {
 
   <!-- //// Neoffice — « In which shops? » over the ticked products (design board 06). -->
   <ShopsOfProductsDialog v-model:open="isChoosingShops" :items="[...selection]" @changed="shopsChanged" />
+  <!-- //// Neoffice — the windows of « All the actions » (design boards 25 and 26), then the report -->
+  <BulkPublishDialog v-bind="isAsking('publish')" :items="[...selection]" :start="startBulk" />
+  <BulkPriceDialog v-bind="isAsking('price')" :items="[...selection]" :start="startBulk" />
+  <BulkLabelsDialog v-bind="isAsking('labels')" :items="[...selection]" />
+  <BulkChangeDialog
+    :open="CHANGES.includes(asking)"
+    :kind="lastChange"
+    :items="[...selection]"
+    :start="startBulk"
+    @update:open="(isOpen) => isOpen || (asking = '')"
+  />
+  <BulkReportDialog v-if="bulkJob.report.value" v-model:open="isReporting" :report="bulkJob.report.value" :resume="bulkJob.resume" />
 </template>

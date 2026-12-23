@@ -9,6 +9,8 @@ export const PRODUCT_TABS = [
   { label: __('Published', null, 'Views of the products'), value: 'published' },
   { label: __('Not published', null, 'Views of the products'), value: 'unpublished', counted: true },
   { label: __('Archived', null, 'Views of the products'), value: 'archived' },
+  //// Neoffice — the products that lack something, each row saying what (design board 25)
+  { label: __('To complete', null, 'Views of the products'), value: 'to_complete', counted: true },
 ]
 
 const TAB_PARAMS = {
@@ -16,6 +18,7 @@ const TAB_PARAMS = {
   published: { disabled: 0, published: 1 },
   unpublished: { disabled: 0, published: 0 },
   archived: { disabled: 1 },
+  to_complete: { disabled: 0, to_complete: 1 }, //// Neoffice
 }
 
 export const tabParams = (tab) => TAB_PARAMS[tab] ?? TAB_PARAMS.all

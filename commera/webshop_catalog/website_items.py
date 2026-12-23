@@ -327,6 +327,19 @@ def copy_to_website_item(item_code: str, before: dict, after: dict) -> None:
 		frappe.db.set_value("Website Item", name, values)
 
 
+def copy_brand(product: str, before: str, after: str) -> None:
+	"""A product's brand changed: its Website Items that still said the same brand follow, the variants' too."""
+	if not has_website_items():
+		return
+	codes = [product, *frappe.get_all("Item", filters={"variant_of": product}, pluck="name")]
+	for chunk in create_batch(codes, IN_CLAUSE_CHUNK_SIZE):
+		for row in frappe.get_all(
+			"Website Item", filters={"item_code": ["in", chunk]}, fields=["name", "brand"]
+		):
+			if cstr(row.brand) == before:
+				frappe.db.set_value("Website Item", row.name, "brand", after)
+
+
 def get_website_item_names(item_codes: list) -> list:
 	if not has_website_items():
 		return []

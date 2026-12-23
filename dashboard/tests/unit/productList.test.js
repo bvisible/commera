@@ -18,6 +18,7 @@ test('each tab asks the server for its own products', () => {
   assert.deepEqual(tabParams('published'), { disabled: 0, published: 1 })
   assert.deepEqual(tabParams('unpublished'), { disabled: 0, published: 0 })
   assert.deepEqual(tabParams('archived'), { disabled: 1 })
+  assert.deepEqual(tabParams('to_complete'), { disabled: 0, to_complete: 1 }) //// Neoffice — a tab of ours
   assert.deepEqual(tabParams('nonsense'), {})
 })
 

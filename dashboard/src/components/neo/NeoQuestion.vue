@@ -12,6 +12,8 @@ const props = defineProps({
   action: { type: String, required: true },
   loading: { type: Boolean, default: false },
   disabled: { type: Boolean, default: false },
+  // A window that only tells something has one way out, its action.
+  tells: { type: Boolean, default: false },
 })
 const emit = defineEmits(['submit'])
 const open = defineModel('open', { type: Boolean, required: true })
@@ -32,7 +34,7 @@ const returnFocus = useFocusReturn(open)
           <div class="neo-question__body"><slot /></div>
           <div class="neo-question__foot">
             <div class="me-auto min-w-0"><slot name="foot" /></div>
-            <Button variant="outline" size="md" :label="__('Cancel')" @click="open = false">
+            <Button v-if="!props.tells" variant="outline" size="md" :label="__('Cancel')" @click="open = false">
               <template #suffix><kbd class="neo-key">Esc</kbd></template>
             </Button>
             <Button variant="solid" theme="gray" size="md" type="submit" :label="props.action" :loading="props.loading" :disabled="props.disabled">

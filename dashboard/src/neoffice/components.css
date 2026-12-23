@@ -1020,6 +1020,48 @@ label.neo-help,
   border-top: 1px solid var(--outline-gray-1);
 }
 
+/* What a question found, one line each (design board 26): its mark, what it means, the way to mend it. */
+.neo-says {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.neo-says li {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  padding-block: 12px;
+  border-bottom: 1px solid var(--outline-gray-1);
+}
+
+.neo-says li:first-child {
+  padding-top: 0;
+}
+
+.neo-price-row {
+  display: flex;
+  min-height: 47px;
+  align-items: center;
+  gap: 16px;
+  padding-block: 8px;
+  border-bottom: 1px solid var(--outline-gray-1);
+}
+
+.neo-progress {
+  height: 6px;
+  overflow: hidden;
+  border-radius: 3px;
+  background: var(--surface-gray-3);
+}
+
+.neo-progress > div {
+  height: 100%;
+  border-radius: 3px;
+  background: var(--ink-gray-9);
+  transition: width 0.3s;
+}
+
 .neo-question__foot {
   display: flex;
   flex-wrap: wrap;
