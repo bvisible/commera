@@ -36497,6 +36497,11 @@ msgstr "Vous avez refusé ce devis"
 msgid "You have already ordered with the number {0}. Please enter another one."
 msgstr "Vous avez déjà commandé avec le numéro {0}. Veuillez en saisir un autre."
 
+#: commera/themes/commera_standard/components/macros/quote_status.html:14
+msgctxt "State of a quote that nobody can accept any more"
+msgid "Closed"
+msgstr "Clos"
+
 #: commera/themes/commera_standard/components/quote_page.html:137
 msgid "This quote is closed"
 msgstr "Ce devis est clos"

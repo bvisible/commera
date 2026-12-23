@@ -7851,3 +7851,7 @@ due on {0},مستحقة في {0}
 {0} kept as credit for you,تم حفظ {0} كرصيد لصالحك
 the oldest late since {0},أقدم فاتورة متأخرة منذ {0}
 "A product has one description: the one of row {0} is kept, this one is left out.",للمنتج وصف واحد فقط: يُعتمد وصف السطر {0}، ويُستبعد هذا الوصف.
+Closed,منتهٍ,State of a quote that nobody can accept any more
+This quote is closed,عرض السعر هذا منتهٍ
+A payment with the number {0} is already under way. Please enter another one.,يوجد دفع جارٍ بالفعل برقم {0}. يُرجى إدخال رقم آخر.
+The prices of this quote no longer hold. Ask the store for a revised quote.,لم تعد أسعار عرض السعر هذا سارية. يُرجى طلب عرض سعر معدّل من المتجر.

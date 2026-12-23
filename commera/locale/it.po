@@ -38959,6 +38959,11 @@ msgstr "Ha rifiutato questo preventivo"
 msgid "You have already ordered with the number {0}. Please enter another one."
 msgstr "Ha già ordinato con il numero {0}. Ne inserisca un altro."
 
+#: commera/themes/commera_standard/components/macros/quote_status.html:14
+msgctxt "State of a quote that nobody can accept any more"
+msgid "Closed"
+msgstr "Concluso"
+
 #: commera/themes/commera_standard/components/quote_page.html:137
 msgid "This quote is closed"
 msgstr "Questo preventivo è chiuso"

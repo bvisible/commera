@@ -41423,6 +41423,11 @@ msgstr ""
 msgid "You have already ordered with the number {0}. Please enter another one."
 msgstr ""
 
+#: commera/themes/commera_standard/components/macros/quote_status.html:14
+msgctxt "State of a quote that nobody can accept any more"
+msgid "Closed"
+msgstr ""
+
 #: commera/themes/commera_standard/components/quote_page.html:137
 msgid "This quote is closed"
 msgstr ""

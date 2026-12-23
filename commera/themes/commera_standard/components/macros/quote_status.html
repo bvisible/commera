@@ -9,6 +9,8 @@
 	"Expired": ("bg-surface-gray-2 text-ink-gray-7", _("Expired")),
 } %}
 {% set pill = styles.get(status, ("bg-surface-gray-2 text-ink-gray-7", status)) %}
+{#- //// Neoffice — « Declined » is also what the merchant or the desk closed: its buyer refused nothing. -#}
+{% if status == "Declined" %}{% set pill = (pill[0], _("Closed", context="State of a quote that nobody can accept any more")) %}{% endif %}
 <span class="inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-medium {{ pill[0] }}">{{ pill[1] }}</span>
 {%- endmacro %}
 

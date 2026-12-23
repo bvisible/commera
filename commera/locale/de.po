@@ -38917,6 +38917,11 @@ msgstr "Sie haben dieses Angebot abgelehnt"
 msgid "You have already ordered with the number {0}. Please enter another one."
 msgstr "Sie haben bereits mit der Nummer {0} bestellt. Bitte geben Sie eine andere ein."
 
+#: commera/themes/commera_standard/components/macros/quote_status.html:14
+msgctxt "State of a quote that nobody can accept any more"
+msgid "Closed"
+msgstr "Abgeschlossen"
+
 #: commera/themes/commera_standard/components/quote_page.html:137
 msgid "This quote is closed"
 msgstr "Diese Offerte ist nicht mehr offen"

@@ -177,6 +177,7 @@ class TestTheQuoteOnItsPage(PageCase):  # role-check: ok self.browser() is the b
 				html = self.read(QUOTE_PAGE, id=quotation.name, key=self.key)
 				self.assertIn(text, html)
 				self.assertNotIn("Accept and pay", html)
+				self.assertNotIn(">Declined<", html)
 
 	def test_a_quote_replaced_leads_to_the_new_one(self):
 		quotation = self.quote()
