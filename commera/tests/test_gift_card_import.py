@@ -1,11 +1,12 @@
 # //// Neoffice — added file (no upstream equivalent). The cards of another system (commera_loyalty/card_import.py).
 """The file is checked before anything is made; what it says two ways is not read; how the cards were sold is asked."""
 
+import importlib
 import unittest
 from datetime import date, datetime
 
 import frappe
-from frappe.utils.data import add_days, cstr, flt, getdate, today
+from frappe.utils.data import add_days, cstr, flt, getdate, now_datetime, today
 
 from commera.api.admin import gift_cards as api
 from commera.commera_loyalty import card_import, ledger
@@ -214,6 +215,25 @@ class TestTheFile(RegisterCase):
 		api.check_gift_card_file(url)
 		api.forget_gift_card_file(url)
 		self.assertFalse(frappe.db.exists("File", {"file_url": url}))
+
+	def test_a_list_left_by_a_reload_goes_in_the_night(self):
+		step = "dashboard/src/components/giftcards/import/CardFileStep.vue"
+		with open(f"{frappe.get_app_source_path('commera')}/{step}") as source:
+			self.assertIn(f"fieldname: '{card_import.SENT_FOR}'", source.read())
+		left, begun, other = (self.send(f"ZZNOEL-041{n};50;;") for n in (7, 8, 9))
+		yesterday = add_days(now_datetime(), -2)
+		for url, sent_for, day in (
+			(left, card_import.SENT_FOR, yesterday),
+			(begun, card_import.SENT_FOR, now_datetime()),
+			(other, None, yesterday),
+		):
+			values = {"attached_to_field": sent_for, "creation": day}
+			frappe.db.set_value("File", {"file_url": url}, values, update_modified=False)
+		card_import.forget_old_files()
+		kept = [bool(frappe.db.exists("File", {"file_url": url})) for url in (left, begun, other)]
+		self.assertEqual(kept, [False, True, True])
+		nightly = importlib.import_module("commera.hooks").scheduler_events["daily"]
+		self.assertIn("commera.commera_loyalty.card_import.forget_old_files", nightly)
 
 	def test_an_address_two_customers_have_is_nobodys(self):
 		frappe.set_user("Administrator")

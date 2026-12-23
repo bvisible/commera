@@ -12,7 +12,7 @@ import erpnext
 import frappe
 from frappe import _
 from frappe.database.database import savepoint
-from frappe.utils.data import cint, cstr, flt, getdate, today
+from frappe.utils.data import add_days, cint, cstr, flt, getdate, now_datetime, today
 from frappe.utils.xlsxutils import read_xlsx_file_from_attached_file
 from openpyxl.utils.exceptions import InvalidFileException
 
@@ -70,6 +70,7 @@ COLUMNS = {
 NEEDED = ("code", "amount")
 WITH_VAT, WITHOUT_VAT = "with", "without"
 ALSO_WRITTEN = {"CHF": ("fr", "sfr")}  # how a currency is written beside its code and its symbol
+SENT_FOR = "gift_card_import"  # what CardFileStep.vue writes on the file it sends
 
 
 def check_file(file_url: str, columns: dict | None = None) -> dict:
@@ -149,6 +150,17 @@ def read_places(columns: dict, headers: list[str]) -> dict[str, int]:
 def forget_file(file_url: str):
 	"""A list of codes does not stay on the server once they are made. Only the file sent here for it goes."""
 	sent = {"file_url": file_url, "owner": frappe.session.user, "is_private": 1}
+	delete_files(sent)
+
+
+def forget_old_files():
+	"""Every night: a page reloaded in the middle of an import says nothing to the server, and its codes would stay."""
+	delete_files(
+		{"attached_to_field": SENT_FOR, "is_private": 1, "creation": ["<", add_days(now_datetime(), -1)]}
+	)
+
+
+def delete_files(sent: dict):
 	for name in frappe.get_all("File", {**sent, "attached_to_name": ["is", "not set"]}, pluck="name"):
 		frappe.delete_doc("File", name, ignore_permissions=True)
 

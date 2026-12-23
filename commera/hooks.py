@@ -1332,6 +1332,8 @@ scheduler_events = {
 		"commera.og.generator.clear_old_cards",
 		# //// Neoffice — the partner API's idempotency keys are forgotten 90 days after their order, never while it waits.
 		"commera.commera_b2b.partner_api.orders.purge_old_keys",
+		# //// Neoffice — the codes of an import of gift cards left by a reload do not stay on the server.
+		"commera.commera_loyalty.card_import.forget_old_files",
 	],
 }
 

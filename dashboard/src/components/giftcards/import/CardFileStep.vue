@@ -10,13 +10,14 @@ const props = defineProps({ importer: { type: Object, required: true } })
 const { flow, choose, forget } = props.importer
 const isMobile = useIsMobile()
 const { upload } = useFileUpload()
+const SENT = { private: true, fieldname: 'gift_card_import' } // the name lets the server find the file of an import left by a reload
 
 function pick(event) {
   const file = event.target.files?.[0] ?? event.dataTransfer?.files?.[0]
   if (event.type === 'change') event.target.value = ''
   if (!file) return
   // Private: the file holds codes that can be spent. An empty one is not even sent: the site refuses it with no word.
-  choose({ name: file.name, size: fileSize(file.size), isEmpty: !file.size }, async () => (await upload(file, { private: true })).file_url)
+  choose({ name: file.name, size: fileSize(file.size), isEmpty: !file.size }, async () => (await upload(file, SENT)).file_url)
 }
 </script>
 
