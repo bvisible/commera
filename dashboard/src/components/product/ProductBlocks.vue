@@ -10,6 +10,7 @@ import ProductSection from './ProductSection.vue'
 import RowHandle from './RowHandle.vue'
 import { excerpt, rowKey } from '../../data/productSheet'
 import { __ } from '../../data/translation'
+import { useDraftWindow } from './draftWindow'
 
 const props = defineProps({
   id: { type: String, required: true },
@@ -25,11 +26,13 @@ const rows = defineModel({ type: Array, required: true })
 const isOpen = ref(false)
 const at = ref(-1)
 const form = ref({ title: '', subtitle: '', content: '' })
+const { opened, beforeClose } = useDraftWindow(form)
 const isNew = computed(() => at.value < 0)
 
 function edit(index = -1) {
   at.value = index
   form.value = { title: '', subtitle: '', content: '', ...(rows.value[index] ?? {}) }
+  opened()
   isOpen.value = true
 }
 function keep() {
@@ -69,7 +72,7 @@ const summary = (row) => row.subtitle || excerpt(row.content)
     </template>
   </ProductSection>
   <!-- Outside the card: beside its default slot, it was dropped as soon as there was a row. -->
-  <NeoQuestion v-model:open="isOpen" :eyebrow="title" :title="isNew ? words.add : words.edit" :action="isNew ? __('Add') : __('Change')" :disabled="!form.title.trim()" @submit="keep">
+  <NeoQuestion v-model:open="isOpen" :eyebrow="title" :title="isNew ? words.add : words.edit" :action="isNew ? __('Add') : __('Change')" :disabled="!form.title.trim()" :before-close="beforeClose" @submit="keep">
     <div class="space-y-4">
       <FormControl v-model="form.title" :label="__('Title')" :placeholder="words.name" required />
       <FormControl v-if="hasSubtitle" v-model="form.subtitle" :label="__('Line under the title')" />

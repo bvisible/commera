@@ -8,6 +8,7 @@ import NeoDrawer from '../neo/NeoDrawer.vue'
 import { newRequestKey, trySubmit, useAdminAction } from '../../data/api'
 import { exactMoney, symbolFor } from '../../data/format'
 import { hasPrice, priceInputs } from '../../data/product'
+import { isOfKind, notOfKind } from '../../data/productMedia'
 import { callListings } from '../../data/shopListings'
 import { __ } from '../../data/translation'
 import { usePriceText } from '../../data/priceText'
@@ -64,6 +65,7 @@ watch(form, () => (requestKey = newRequestKey()))
 const model = computed(() => models.value.find((each) => each.item_code === form.model))
 const priceOfNew = computed(() => (model.value ? priceInputs(model.value.size).price : null))
 const discount = computed(() => discountOnNew(form.price, priceOfNew.value))
+const costsMore = computed(() => hasPrice(form.price) && hasPrice(priceOfNew.value) && Number(form.price) >= Number(priceOfNew.value))
 const photo = computed(() => model.value?.image ?? props.product.variants[0]?.images?.[0])
 const missing = computed(() => ({
   model: form.model ? '' : __('Choose which variant it is.'),
@@ -89,6 +91,7 @@ async function onPhotoPicked(event) {
   const [file] = event.target.files ?? []
   event.target.value = ''
   if (!file || !photographed) return
+  if (!isOfKind(file, 'image')) return toast.error(notOfKind(file, 'image'))
   try {
     photographed.image = (await upload(file, { private: false })).file_url
   } catch {
@@ -114,7 +117,7 @@ const facts = computed(() => {
   ].filter(Boolean)
 })
 
-const sellAction = useAdminAction('catalog.sell_used_unit')
+const sellAction = useAdminAction('product_sheet.sell_used_unit')
 const sheet = ref(null)
 async function submit() {
   addThing()
@@ -219,6 +222,7 @@ async function cancel() {
           @focusout="priceField.stop"
         >
           <template #prefix><span class="text-base text-ink-gray-6">{{ symbolFor() }}</span></template>
+          <template v-if="costsMore" #description><span class="text-ink-amber-7" role="status">{{ __('As much as the new one or more: {0}.', [exactMoney(priceOfNew)]) }}</span></template>
         </FormControl>
         <FormControl
           v-model="costField.text"

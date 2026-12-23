@@ -186,7 +186,6 @@ Could not save
 Countries
 Country
 County
-Cover
 Create
 Create account
 Create an account

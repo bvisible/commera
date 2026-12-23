@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { discountOnNew, usedModels } from '../../src/components/product/usedUnit.js'
-import { focusPoints, focusPosition, isUndescribed } from '../../src/data/productMedia.js'
+import { focusPoints, focusPosition, isOfKind, isUndescribed } from '../../src/data/productMedia.js'
 
 test('a crop keeps the point chosen, the middle when none is known', () => {
   assert.equal(focusPoints().length, 9)
@@ -29,4 +29,11 @@ test('a used unit names the variant it is a copy of, without the placeholders', 
 test('what a used unit takes off the new price', () => {
   assert.equal(discountOnNew(89, 149), 40)
   assert.deepEqual([discountOnNew(149, 149), discountOnNew(null, 149), discountOnNew(89, null)], [0, 0, 0])
+})
+
+test('a file is told from its type before it is sent; one the browser does not know goes to the server', () => {
+  const file = (name, type) => ({ name, type })
+
+  assert.deepEqual([file('a.jpg', 'image/jpeg'), file('a.heic', ''), file('a.pdf', 'application/pdf')].map((each) => isOfKind(each, 'image')), [true, true, false])
+  assert.deepEqual([file('a.mp4', 'video/mp4'), file('a.png', 'image/png')].map((each) => isOfKind(each, 'video')), [true, false])
 })

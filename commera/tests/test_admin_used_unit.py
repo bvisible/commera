@@ -4,8 +4,9 @@
 import frappe
 from frappe.utils import flt, today
 
-from commera.api.admin.catalog import get_product, save_product_sheet, sell_used_unit
+from commera.api.admin.catalog import get_product
 from commera.api.admin.orders import fulfil_order
+from commera.api.admin.product_sheet import save_product_sheet, sell_used_unit
 from commera.compat import make_delivery_note
 from commera.orders.serials import take_only_serials
 from commera.patches import grant_commera_admin_serial_numbers
@@ -18,6 +19,8 @@ from commera.webshop_catalog.used_units import describe_used_units, get_units_by
 
 
 class TestSellingAUsedUnit(ProductMediaCase):
+	needs_webshop = False
+
 	@classmethod
 	def setUpClass(cls):
 		super().setUpClass()
@@ -117,6 +120,15 @@ class TestSellingAUsedUnit(ProductMediaCase):
 		self.assertEqual(frappe.db.get_value("Serial No", serial_no, "status"), "Delivered")
 		self.assertEqual(get_sold_items([unit]), {unit})
 		self.assertNotIn(unit, self.listed())
+
+	def test_a_serial_number_already_taken_names_the_product_that_has_it(self):
+		taken = f"MX-{frappe.generate_hash(length=8)}"
+		first, other = self.online(), self.online()
+		self.sell(first, serial_no=taken)
+
+		with self.assertRaisesRegex(frappe.ValidationError, frappe.db.get_value("Item", first, "item_name")):
+			self.sell(other, serial_no=f" {taken} ")
+		self.assertFalse(frappe.db.exists("Item", f"{other}-O1"))
 
 	def listed(self) -> str:
 		"""The second-hand units a visitor finds in the lists."""

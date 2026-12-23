@@ -53,9 +53,12 @@ MERCHANT = "like-erp-merchant@example.com"
 
 
 class ProductLikeErpTestCase(ProductOnboardingTestCase):
+	# False for a class that reads no Website Item: it plays on a site without the webshop too, the CI's.
+	needs_webshop = True
+
 	def setUp(self):
 		super().setUp()
-		if not preflight.is_webshop_installed():
+		if self.needs_webshop and not preflight.is_webshop_installed():
 			self.skipTest("This site has no webshop app, so no Website Item")
 		ensure_attribute_exists("Color", "Red", "RED")
 		# Opening stock is booked in the company of the warehouse, and ERPNext wants the default company's.

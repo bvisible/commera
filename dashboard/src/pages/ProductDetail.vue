@@ -30,7 +30,7 @@ import ProductRecommended from '../components/product/ProductRecommended.vue' //
 import ProductSection from '../components/product/ProductSection.vue' // //// Neoffice — the card of how a product with variants sells
 import ProductSelling from '../components/product/ProductSelling.vue' // //// Neoffice — see its header
 import ProductSpecifications from '../components/product/ProductSpecifications.vue' // //// Neoffice — see its header
-import { SHEET_FIELDS, isBarcode, sheetFieldsToSave, sheetPayload } from '../data/productSheet' // //// Neoffice — see its header
+import { SHEET_FIELDS, isBarcode, isDelay, sheetFieldsToSave, sheetPayload } from '../data/productSheet' // //// Neoffice — see its header
 import { useSectionTabs } from '../utils/sectionTabs' // //// Neoffice — tabs replace upstream's links to the sections (ProductSectionNav)
 import { hasNoStock, lowStockRows, productFromResponse } from '../components/product/productDetail'
 import PluginActionDialog from '../components/PluginActionDialog.vue'
@@ -155,11 +155,11 @@ const originalPriceMessage = computed(() =>
 )
 //// Neoffice — see data/productSheet.js
 const hasBarcodeError = computed(() => changed.value.includes('barcodes') && draft.value.barcodes.some((row) => row.barcode && !isBarcode(row.barcode)))
-const hasErrors = computed(() => Boolean(titleError.value || priceError.value || originalPriceMessage.value || giftCard.value?.error || hasBarcodeError.value)) // //// Neoffice
+const hasErrors = computed(() => Boolean(titleError.value || priceError.value || originalPriceMessage.value || giftCard.value?.error || hasBarcodeError.value || !isDelay(draft.value?.lead_time_days))) // //// Neoffice
 
 const updateAction = useAdminAction('catalog.update_product')
 const priceAction = useAdminAction('catalog.set_variant_price')
-const sheetAction = useAdminAction('catalog.save_product_sheet') // //// Neoffice
+const sheetAction = useAdminAction('product_sheet.save_product_sheet') // //// Neoffice
 const allVariantsAction = useAdminAction('catalog.save_all_variant_values')
 const publishAction = useAdminAction('catalog.set_product_published')
 const saving = ref(false)
@@ -321,6 +321,8 @@ async function togglePublish() {
     const options = result.skipped.map((skipped) => skipped.option).join(', ')
     const reasons = [...new Set(result.skipped.flatMap((skipped) => skipped.blockers))].join('. ')
     toast.warning(__('Published, except {0}. {1}.', [options, reasons]))
+  } else if (publish && !isGiftCard.value && !product.value.variants.some((variant) => variant.images.length)) {
+    toast.warning(__('Published, but without a photo: buyers see an empty square.')) //// Neoffice
   } else {
     toast.success(publish ? publicationLabel.value : __('Not published. Shoppers cannot see it.'))
   }

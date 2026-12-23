@@ -28,7 +28,7 @@ const open = defineModel('open', { type: Boolean, required: true })
 const query = ref('')
 const search = refDebounced(query, 250)
 const picked = ref([])
-const results = useAdminRead('catalog.search_sheet_products', {
+const results = useAdminRead('product_sheet.search_sheet_products', {
   params: () => ({
     search_text: search.value,
     left_out: props.leftOut || undefined,

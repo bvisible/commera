@@ -3856,6 +3856,11 @@ msgstr "Auswahl Versanddienstleister"
 msgid "Courier ID"
 msgstr "Kurier-ID"
 
+#: dashboard/src/components/VariantMedia.vue
+msgctxt "The first photo of a product"
+msgid "Cover"
+msgstr "Titelbild"
+
 #: dashboard/src/components/product/ProductPhotoDrawer.vue
 msgid "Cover photo"
 msgstr "Titelfoto"
@@ -19289,6 +19294,11 @@ msgstr "{0} ist kein Typ, den Sie übersetzen können."
 msgid "{0} is not a valid discount code."
 msgstr "{0} ist kein gültiger Rabattcode."
 
+#: dashboard/src/data/productMedia.js
+#, python-brace-format
+msgid "{0} is not a video."
+msgstr "{0} ist kein Video."
+
 #: commera/shipping/units.py:52
 #, python-brace-format
 msgid "{0} is not a {1} unit this app can convert"
@@ -21938,6 +21948,10 @@ msgstr "Alternativtext"
 msgid "Long Description"
 msgstr "Lange Beschreibung"
 
+#: dashboard/src/components/product/ProductBasics.vue
+msgid "Long: on a phone, it pushes the button to buy down. It is saved as it is."
+msgstr "Lang: Auf dem Telefon rutscht die Schaltfläche zum Kaufen nach unten. Der Text wird so gespeichert, wie er ist."
+
 #: commera/themes/commera_standard/sections/main_product.html:122
 msgid "On backorder: it ships when it is back in stock."
 msgstr "Auf Nachbestellung: Der Artikel wird versandt, sobald er wieder auf Lager ist."
@@ -22799,6 +22813,11 @@ msgstr "Durch Kommas getrennt: 25, 50, 100."
 #: dashboard/src/components/product/ProductUsedDrawer.vue
 msgid "Serial number"
 msgstr "Seriennummer"
+
+#: commera/catalog/product_used.py
+#, python-brace-format
+msgid "Serial number {0} already belongs to {1}. Enter another one, or leave it empty."
+msgstr "Die Seriennummer {0} gehört bereits zu {1}. Geben Sie eine andere ein oder lassen Sie das Feld leer."
 
 #: commera/commera_loyalty/ledger.py:96
 #, python-brace-format
@@ -24973,6 +24992,11 @@ msgstr "Geben Sie eine Liefergebühr von 0 oder mehr ein."
 msgid "Enter a non-negative subtotal and weight."
 msgstr "Geben Sie eine Zwischensumme und ein Gewicht von 0 oder mehr ein."
 
+#: commera/catalog/product_sheet.py
+#, python-brace-format
+msgid "Enter a number of days between 0 and {0}."
+msgstr "Geben Sie eine Anzahl Tage zwischen 0 und {0} ein."
+
 #: commera/api/payments.py:422 commera/b2b/quotes.py:1001
 msgid "Enter a purchase order number before placing your order."
 msgstr "Geben Sie eine Bestellnummer ein, bevor Sie Ihre Bestellung aufgeben."
@@ -25990,6 +26014,10 @@ msgstr "Veröffentlicht · Ausverkauft"
 #: dashboard/src/pages/ProductDetail.vue:392
 msgid "Published · Store private"
 msgstr "Veröffentlicht · Shop nicht öffentlich"
+
+#: dashboard/src/pages/ProductDetail.vue
+msgid "Published, but without a photo: buyers see an empty square."
+msgstr "Veröffentlicht, aber ohne Foto: Die Käufer sehen ein leeres Quadrat."
 
 #: dashboard/src/pages/ProductDetail.vue:283
 #, python-brace-format
@@ -27455,6 +27483,11 @@ msgstr "{0} hat nicht geantwortet, daher wurden die Schlüssel nicht getestet. V
 #, python-brace-format
 msgid "{0} is not an enabled warehouse of {1}"
 msgstr "{0} ist kein aktiviertes Lager von {1}"
+
+#: dashboard/src/data/productMedia.js
+#, python-brace-format
+msgid "{0} is not an image."
+msgstr "{0} ist kein Bild."
 
 #: commera/api/admin/integrations.py:252
 #, python-brace-format
@@ -30962,6 +30995,11 @@ msgstr "Archiviert"
 msgid "As everyone"
 msgstr "Wie für alle"
 
+#: dashboard/src/components/product/ProductUsedDrawer.vue
+#, python-brace-format
+msgid "As much as the new one or more: {0}."
+msgstr "So viel wie das Neue oder mehr: {0}."
+
 #: dashboard/src/pages/CustomerDetail.vue:110
 msgid "Asks to be a reseller"
 msgstr "Möchte Wiederverkäufer werden"
@@ -33678,6 +33716,10 @@ msgstr "Bedingungen"
 #: commera/themes/commera_standard/pages/account/gift_cards.html
 msgid "Enter the code at checkout. The card pays until its balance is used up."
 msgstr "Geben Sie den Code an der Kasse ein. Die Karte gilt, bis ihr Guthaben aufgebraucht ist."
+
+#: dashboard/src/components/product/ProductVideos.vue
+msgid "Enter the full address of the page, as the browser shows it: https://…"
+msgstr "Geben Sie die vollständige Adresse der Seite ein, so wie der Browser sie anzeigt: https://…"
 
 #: commera/themes/commera_standard/pages/account/orders/gift_card.html
 msgctxt "Gift card"

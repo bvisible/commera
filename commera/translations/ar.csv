@@ -604,7 +604,6 @@ No variants yet,لا توجد متغيّرات بعد
 "Variants are the buyable combinations, like a colour in a size.",المتغيّرات هي التركيبات القابلة للشراء، مثل لون بمقاس معيّن.
 1 photo added to {0},أُضيفت صورة واحدة إلى {0}
 {0} photos added to {1},أُضيفت {0} صور إلى {1}
-Cover,الغلاف
 Remove photo,إزالة الصورة
 Add photo,إضافة صورة
 Uploading…,جارٍ الرفع…
@@ -6938,3 +6937,12 @@ Sent by email,أُرسل بالبريد الإلكتروني
 To bill,للفوترة
 Switched off while the money of order {0} goes back.,معطّلة أثناء استرداد أموال الطلب {0}.
 On: Google reads them at the address below.,مفعّل: تقرأها جوجل على العنوان أدناه.,
+Enter a number of days between 0 and {0}.,أدخل عدد أيام بين 0 و{0}.,
+"Serial number {0} already belongs to {1}. Enter another one, or leave it empty.",الرقم التسلسلي {0} مرتبط بالفعل بالمنتج {1}. أدخل رقماً آخر، أو اتركه فارغاً.,
+{0} is not a video.,{0} ليس ملف فيديو.,
+{0} is not an image.,{0} ليس صورة.,
+Cover,الغلاف,The first photo of a product
+"Long: on a phone, it pushes the button to buy down. It is saved as it is.",طويل: على الهاتف، يدفع النص زر الشراء إلى الأسفل. يُحفظ كما هو.,
+As much as the new one or more: {0}.,بقدر سعر الجديد أو أكثر: {0}.,
+"Enter the full address of the page, as the browser shows it: https://…",أدخل العنوان الكامل للصفحة كما يعرضه المتصفح: https://…,
+"Published, but without a photo: buyers see an empty square.",منشور، لكن بلا صورة: يرى المشترون مربعاً فارغاً.,

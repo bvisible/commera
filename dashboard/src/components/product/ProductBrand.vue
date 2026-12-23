@@ -11,7 +11,7 @@ const props = defineProps({ draft: { type: Object, required: true } })
 
 const query = ref('')
 const search = refDebounced(query, 250)
-const results = useAdminRead('catalog.get_brand_choices', { params: () => ({ search_text: search.value }), refetch: true })
+const results = useAdminRead('product_sheet.get_brand_choices', { params: () => ({ search_text: search.value }), refetch: true })
 
 const brand = computed({
   get: () => props.draft.brand || null,

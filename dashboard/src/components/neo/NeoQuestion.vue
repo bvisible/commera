@@ -14,6 +14,8 @@ const props = defineProps({
   disabled: { type: Boolean, default: false },
   // A window that only tells something has one way out, its action.
   tells: { type: Boolean, default: false },
+  // As in NeoDrawer: runs before the window closes without its action; resolving false keeps it open.
+  beforeClose: { type: Function, default: null },
 })
 const emit = defineEmits(['submit'])
 const open = defineModel('open', { type: Boolean, required: true })
@@ -27,15 +29,19 @@ function startOnTheAnswer(event) {
   const start = event.target.querySelector('.neo-question__body')?.querySelector(FIELDS) ?? event.target.querySelector('[type="submit"]:not(:disabled)')
   ;(start ?? event.target).focus({ preventScroll: true })
 }
+async function requestClose() {
+  if (props.beforeClose && (await props.beforeClose()) === false) return
+  open.value = false
+}
 const answer = () => !props.disabled && !props.loading && emit('submit')
 </script>
 
 <template>
-  <DialogRoot v-model:open="open">
+  <DialogRoot :open="open" @update:open="(value) => (value ? (open = true) : requestClose())">
     <DialogPortal>
       <DialogOverlay class="neo-drawer__veil" />
       <DialogContent class="neo-question" :aria-describedby="undefined" tabindex="-1" @keydown.enter.self="$event.repeat || answer()" @open-auto-focus="startOnTheAnswer" @close-auto-focus="returnFocus">
-        <button type="button" class="neo-drawer__close" :aria-label="__('Close')" @click="open = false">
+        <button type="button" class="neo-drawer__close" :aria-label="__('Close')" @click="requestClose">
           <span class="lucide-x size-5" aria-hidden="true" />
         </button>
         <p v-if="props.eyebrow" class="neo-eyebrow m-0 pe-10">{{ props.eyebrow }}</p>
@@ -45,7 +51,7 @@ const answer = () => !props.disabled && !props.loading && emit('submit')
           <div class="neo-question__body"><slot /></div>
           <div class="neo-question__foot">
             <div class="me-auto min-w-0"><slot name="foot" /></div>
-            <Button v-if="!props.tells" variant="outline" size="md" :label="__('Cancel')" @click="open = false">
+            <Button v-if="!props.tells" variant="outline" size="md" :label="__('Cancel')" @click="requestClose">
               <template #suffix><kbd class="neo-key">Esc</kbd></template>
             </Button>
             <Button variant="solid" theme="gray" size="md" type="submit" :label="props.action" :loading="props.loading" :disabled="props.disabled">

@@ -57,7 +57,7 @@ watch(open, (isOpen) => {
 
 const facts = computed(() => [
   [__('Place', null, 'Rank of a photo'), __('{0} of {1}', [at.value + 1, props.media.photos.length])],
-  [__('Role', null, 'What a photo is for'), isCover.value ? __('Cover') : __('Gallery')],
+  [__('Role', null, 'What a photo is for'), isCover.value ? __('Cover', null, 'The first photo of a product') : __('Gallery')],
   [__('File'), size.value || '—'],
   [__('Sent to a phone'), weight.value || '—'],
 ])
@@ -76,7 +76,7 @@ async function replace(event) {
   }
 }
 
-const saveAction = useAdminAction('catalog.save_product_photo')
+const saveAction = useAdminAction('product_sheet.save_product_photo')
 async function save() {
   if (saveAction.loading || isUploading.value) return
   if (!isDirty.value) return (open.value = false)

@@ -5,14 +5,12 @@ from unittest.mock import patch
 
 import frappe
 
-from commera.api.admin.catalog import (
+from commera.api.admin.catalog import get_product, set_product_published, update_product
+from commera.api.admin.product_sheet import (
 	get_brand_choices,
-	get_product,
 	get_product_specifications,
 	save_product_sheet,
 	search_sheet_products,
-	set_product_published,
-	update_product,
 )
 from commera.catalog.recommendations import get_recommended_products
 from commera.sdk import catalog
@@ -268,6 +266,11 @@ class TestHowTheProductSells(ProductSheetCase):
 			(sheet["backorder"], sheet["lead_time_days"], sheet["condition"]), (True, 10, "Refurbished")
 		)
 		self.assertEqual(sheet["varies"], [])
+		# The page says the delay typed: another one is never kept in its place.
+		for refused in (-5, 366):
+			with self.assertRaises(frappe.ValidationError):
+				save_product_sheet(item_code, {"lead_time_days": refused})
+		self.assertEqual(self.sheet(item_code)["lead_time_days"], 10)
 
 	def test_sizes_that_differ_show_no_choice_as_made(self):
 		item_code = self.online(options=COLOURS)

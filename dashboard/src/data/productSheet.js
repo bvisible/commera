@@ -100,3 +100,18 @@ export function excerpt(content, length = 60) {
     .trim()
   return words.length > length ? `${words.slice(0, length).trimEnd()}…` : words
 }
+
+export function isWebAddress(value) {
+  try {
+    return ['http:', 'https:'].includes(new URL(String(value).trim()).protocol)
+  } catch {
+    return false
+  }
+}
+
+// The longest delay the shop announces (MAX_LEAD_DAYS in commera.catalog.product_sheet).
+export const MAX_DELAY = 365
+export function isDelay(value) {
+  const days = Number(value ?? 0)
+  return Number.isInteger(days) && days >= 0 && days <= MAX_DELAY
+}

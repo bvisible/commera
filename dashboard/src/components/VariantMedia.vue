@@ -12,7 +12,7 @@ import { useAdminAction, trySubmit } from '../data/api'
 import { isRtl } from '../data/boot'
 import { PLACEHOLDER_OPTION } from '../data/product'
 import { useAddVariantPhotos } from '../data/variantPhotos'
-import { isUndescribed } from '../data/productMedia' // //// Neoffice
+import { isOfKind, isUndescribed, notOfKind } from '../data/productMedia' // //// Neoffice
 import { __ } from '../data/translation'
 import { useIsMobile } from '../utils/useIsMobile'
 
@@ -58,6 +58,11 @@ async function addFiles(files) {
   lastRemoved.value = null
   const uploaded = []
   for (const file of files) {
+    //// Neoffice — upstream sends a dropped PDF, which the server cannot read as a photo.
+    if (!isOfKind(file, 'image')) {
+      toast.error(notOfKind(file, 'image'))
+      continue
+    }
     try {
       // Public: these are storefront product photos, not access-controlled files.
       const result = await upload(file, { private: false })
@@ -160,7 +165,7 @@ function describe(image) {
   described.value = image
   describing.value = true
 }
-const replaceAction = useAdminAction('catalog.save_product_photo')
+const replaceAction = useAdminAction('product_sheet.save_product_photo') // //// Neoffice
 const replaceInput = ref(null)
 let replaced = ''
 function chooseReplacement(image) {
@@ -171,6 +176,7 @@ async function onReplacementPicked(event) {
   const [file] = event.target.files ?? []
   event.target.value = ''
   if (!file) return
+  if (!isOfKind(file, 'image')) return toast.error(notOfKind(file, 'image')) // //// Neoffice
   lastRemoved.value = null
   let fileUrl
   try {
@@ -261,7 +267,7 @@ function photoActions(image, index) {
           @keydown.alt.right.prevent="shiftPhoto(index, false, $event)"
         >
           <img :src="image" class="size-full object-cover" alt="" draggable="false" />
-          <Badge v-if="index === 0" class="absolute bottom-1 start-1" :label="__('Cover')" theme="gray" variant="solid" size="sm" />
+          <Badge v-if="index === 0" class="absolute bottom-1 start-1" :label="__('Cover', null, 'The first photo of a product')" theme="gray" variant="solid" size="sm" /><!-- //// Neoffice — with its sense: another app translates the bare word as a lid -->
           <!-- Touch has no hover, so on a phone the menu is visible from the start; from sm up it
                shows on hover and on keyboard focus, never invisible while focused. -->
           <Dropdown :options="photoActions(image, index)">

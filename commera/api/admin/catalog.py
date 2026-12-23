@@ -43,9 +43,6 @@ from commera.catalog.listing import (
 from commera.catalog.media import parse_image_urls
 from commera.catalog.options import save_product_options_for_template
 from commera.catalog.pricing import get_size_item_codes
-from commera.catalog.product_media import save_photo  # //// Neoffice — see its header
-from commera.catalog.product_sheet import read_specifications, save_sheet, search_products  # //// Neoffice
-from commera.catalog.product_used import sell_used_unit as put_used_unit_on_sale  # //// Neoffice
 from commera.catalog.products import (
 	delete_product_chain,
 	save_product,
@@ -485,46 +482,7 @@ def update_product(
 	)
 
 
-# //// Neoffice — added: what a seller sets beyond upstream's fields (catalog/product_sheet.py), and the products to pick.
-@frappe.whitelist(methods=["POST"])
-def save_product_sheet(item_template: str, sheet: dict | str):
-	frappe.has_permission("Item", doc=item_template, ptype="write", throw=True)
-	sheet = frappe.parse_json(sheet)
-	if not isinstance(sheet, dict) or not sheet:
-		frappe.throw(_("There is nothing to save."))
-	save_sheet(item_template, sheet)
-	return {"name": item_template}
-
-
-# //// Neoffice — see save_product_sheet
-@frappe.whitelist()
-@frappe.read_only()
-def search_sheet_products(
-	search_text: str | None = None, left_out: str | None = None, with_specifications: bool | int = False
-) -> list[dict]:
-	frappe.has_permission("Item", ptype="read", throw=True)
-	return search_products(cstr(search_text), left_out, bool(cint(with_specifications)))
-
-
-# //// Neoffice — see save_product_sheet
-@frappe.whitelist()
-@frappe.read_only()
-def get_product_specifications(item_template: str) -> list[dict]:
-	"""To copy them on another product."""
-	frappe.has_permission("Item", doc=item_template, ptype="read", throw=True)
-	return read_specifications(frappe.get_cached_doc("Item", item_template))
-
-
-# //// Neoffice — see save_product_sheet
-@frappe.whitelist()
-@frappe.read_only()
-def get_brand_choices(search_text: str | None = None) -> list[dict]:
-	frappe.has_permission("Item", ptype="read", throw=True)
-	filters = {"name": ["like", f"%{cstr(search_text)}%"]} if search_text else {}
-	names = frappe.get_all("Brand", filters=filters, pluck="name", order_by="name asc", limit=100)
-	return [{"label": name, "value": name} for name in names]
-
-
+# //// Neoffice — what our product page adds is in product_sheet.py: this file stays thin (test_catalog_domain_seam).
 @frappe.whitelist(methods=["POST"])
 def delete_product(item_template: str | int):
 	"""Remove a product nothing refers to, options and sellable sizes included."""
@@ -587,19 +545,7 @@ def remove_product_image(style_attribute_variant: str, file_url: str):
 	}
 
 
-# //// Neoffice — added method (no upstream equivalent), see catalog/product_media.py
-@frappe.whitelist(methods=["POST"])
-def save_product_photo(
-	style_attribute_variant: str,
-	file_url: str,
-	description: str | None = None,
-	focus: str | None = None,
-	replaced_by: str | None = None,
-):
-	"""Say what a photo shows, choose the point a crop keeps, or put another photo in its place."""
-	return save_photo(style_attribute_variant, file_url, description, focus, replaced_by)
-
-
+# //// Neoffice — see product_sheet.py
 @frappe.whitelist(methods=["POST"])
 def move_product_image(style_attribute_variant: str, file_url: str, position: int | str = 0):
 	"""Put one photo at a position, 0 being the cover. Undoing a removal puts the photo back where it was."""
@@ -695,31 +641,7 @@ def receive_product_stock(
 	)
 
 
-# //// Neoffice — added method (no upstream equivalent), see catalog/product_used.py
-@frappe.whitelist(methods=["POST"])
-def sell_used_unit(
-	item_code: str,
-	grade: str,
-	price: float | str,
-	cost: float | str,
-	defects: list | str | None = None,
-	guarantee_months: int | str = 0,
-	serial_no: str | None = None,
-	contents: list | str | None = None,
-	request_key: str | None = None,
-):
-	"""Put one used unit of a product on sale: its item, its page, its piece of stock."""
-	asked = [item_code, grade, cstr(price), cstr(cost), defects, cstr(guarantee_months), serial_no, contents]
-	return run_once_per_request_key(
-		"catalog.sell_used_unit",
-		request_key,
-		asked,
-		lambda: put_used_unit_on_sale(
-			item_code, grade, price, cost, defects, guarantee_months, serial_no, contents
-		),
-	)
-
-
+# //// Neoffice — see product_sheet.py
 @frappe.whitelist(methods=["POST"])
 def set_product_published(item_template: str, publish: int | str):
 	"""Publish or unpublish every option of a product in one go.

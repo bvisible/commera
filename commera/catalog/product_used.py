@@ -59,6 +59,7 @@ def sell_used_unit(
 	if flt(cost) <= 0:
 		frappe.throw(_("Enter what this unit cost you: stock cannot come in at zero."))
 	points = read_defects(defects)
+	refuse_taken_serial(serial_no)
 	template = frappe.get_doc("Item", new.variant_of) if new.variant_of else new
 
 	code = get_free_code(new.name)
@@ -104,6 +105,18 @@ def get_new_item(item_code: str):
 	if new.get(FIELD) in FEED_VALUES:
 		frappe.throw(_("{0} is a used unit itself: start from the new product.").format(new.item_name))
 	return new
+
+
+def refuse_taken_serial(serial_no: str | None) -> None:
+	"""Said with the product that holds it: the stock names the item being made, which the seller never saw."""
+	serial_no = cstr(serial_no).strip()
+	if held_by := serial_no and frappe.db.get_value("Serial No", serial_no, "item_code"):
+		title = frappe.get_cached_value("Item", held_by, "item_name")
+		frappe.throw(
+			_("Serial number {0} already belongs to {1}. Enter another one, or leave it empty.").format(
+				serial_no, title
+			)
+		)
 
 
 def get_free_code(new_code: str) -> str:

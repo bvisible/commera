@@ -2,6 +2,8 @@
 """The photos and films of a product, as its seller sets them: the words of a photo, the point a crop keeps, one photo put
 in the place of another, and the films of the gallery. The Website Items follow through the page's save (website_items.py)."""
 
+import mimetypes
+
 import frappe
 from frappe import _
 from frappe.utils import cstr
@@ -96,6 +98,8 @@ def as_blocks(rows: list) -> list[dict]:
 		is_file = url.startswith("/files/")
 		if is_file and not frappe.db.exists("File", {"file_url": url, "is_private": 0}):
 			frappe.throw(_("This video is not available. Upload it again."))
+		if is_file and not (mimetypes.guess_type(url)[0] or "").startswith("video/"):
+			frappe.throw(_("{0} is not a video.").format(url.rsplit("/", 1)[-1]))
 		if poster:
 			parse_image_urls([poster])
 		blocks.append(

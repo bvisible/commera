@@ -3,6 +3,7 @@
 <script setup>
 import { computed } from 'vue'
 import { FormControl, TabButtons } from 'frappe-ui'
+import { MAX_DELAY, isDelay } from '../../data/productSheet'
 import { __ } from '../../data/translation'
 
 const props = defineProps({
@@ -25,6 +26,7 @@ const condition = computed({
 
 const varies = (field) => props.sheet.varies?.includes(field) && props.draft[field] == null
 const sellsWithoutStock = computed(() => props.sheet.sells_out_of_stock || props.draft.backorder)
+const delayError = computed(() => (isDelay(props.draft.lead_time_days) ? '' : __('Enter a number of days between 0 and {0}.', [MAX_DELAY])))
 const promise = computed(() => {
   const days = Number(props.draft.lead_time_days) || 0
   if (!days) return __('On order')
@@ -74,13 +76,15 @@ const promise = computed(() => {
             type="number"
             inputmode="numeric"
             min="0"
-            max="365"
+            :max="MAX_DELAY"
+            :aria-invalid="Boolean(delayError)"
             :placeholder="varies('lead_time_days') ? __('Varies') : '0'"
           >
             <template #suffix><span class="text-sm text-ink-gray-6">{{ __('days') }}</span></template>
           </FormControl>
         </div>
-        <p class="m-0 flex items-center gap-2 text-sm text-ink-gray-8">
+        <p v-if="delayError" class="neo-error m-0" role="alert">{{ delayError }}</p>
+        <p v-else class="m-0 flex items-center gap-2 text-sm text-ink-gray-8">
           <span class="size-2 shrink-0 rounded-full bg-[var(--neo-accent-text)]" aria-hidden="true" />{{ `« ${promise} »` }}
         </p>
       </div>

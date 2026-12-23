@@ -216,6 +216,8 @@ def read_asked_size_values(sheet: dict, copy) -> dict:
 			continue
 		if key == "condition" and sheet[key] not in CONDITIONS:
 			frappe.throw(_("Choose the condition of the product."))
+		if key == "lead_time_days" and not 0 <= cint(sheet[key]) <= MAX_LEAD_DAYS:
+			frappe.throw(_("Enter a number of days between 0 and {0}.").format(MAX_LEAD_DAYS))
 		value = clean_size_value(key, sheet[key])
 		asked[field] = int(value) if isinstance(value, bool) else value
 		if target:

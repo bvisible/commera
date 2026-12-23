@@ -5,8 +5,10 @@ import { computed, ref } from 'vue'
 import { Button, Dropdown, FormControl, TabButtons, toast, useFileUpload } from 'frappe-ui'
 import NeoQuestion from '../neo/NeoQuestion.vue'
 import { trySubmit, useAdminAction } from '../../data/api'
-import { movedRow } from '../../data/productSheet'
+import { isOfKind, notOfKind } from '../../data/productMedia'
+import { isWebAddress, movedRow } from '../../data/productSheet'
 import { __ } from '../../data/translation'
+import { useDraftWindow } from './draftWindow'
 
 const props = defineProps({
   item: { type: String, required: true },
@@ -19,6 +21,11 @@ const isOpen = ref(false)
 const at = ref(-1)
 const form = ref(blank())
 const from = ref('web')
+const { opened, beforeClose } = useDraftWindow(form)
+const wasTried = ref(false)
+const addressError = computed(() =>
+  wasTried.value && from.value === 'web' && !isWebAddress(form.value.url) ? __('Enter the full address of the page, as the browser shows it: https://…') : '',
+)
 const isNew = computed(() => at.value < 0)
 const fileName = computed(() => decodeURIComponent(form.value.url.split('/').pop() ?? ''))
 const isFile = (url) => url.startsWith('/files/')
@@ -27,6 +34,8 @@ function edit(index = -1) {
   at.value = index
   form.value = { ...blank(), ...(props.videos[index] ?? {}) }
   from.value = isFile(form.value.url) ? 'file' : 'web'
+  wasTried.value = false
+  opened()
   isOpen.value = true
 }
 defineExpose({ add: () => edit() })
@@ -42,6 +51,8 @@ async function pick(field, event) {
   const [file] = event.target.files ?? []
   event.target.value = ''
   if (!file) return
+  const kind = field === 'poster' ? 'image' : 'video'
+  if (!isOfKind(file, kind)) return toast.error(notOfKind(file, kind))
   try {
     form.value[field] = (await upload(file, { private: false })).file_url
   } catch (error) {
@@ -51,13 +62,15 @@ async function pick(field, event) {
 const videoPicker = ref(null)
 const posterPicker = ref(null)
 
-const saveAction = useAdminAction('catalog.save_product_sheet')
+const saveAction = useAdminAction('product_sheet.save_product_sheet')
 async function write(videos) {
   if (!(await trySubmit(saveAction, { item_template: props.item, sheet: { videos } }))) return false
   emit('saved')
   return true
 }
 async function keep() {
+  wasTried.value = true
+  if (addressError.value) return
   const row = { ...form.value, title: form.value.title.trim(), url: form.value.url.trim() }
   const rows = isNew.value ? [...props.videos, row] : props.videos.map((each, index) => (index === at.value ? row : each))
   if (!(await write(rows))) return
@@ -97,6 +110,7 @@ const actions = (index) =>
       :action="isNew ? __('Add') : __('Save')"
       :loading="saveAction.loading"
       :disabled="!form.url.trim() || isUploading"
+      :before-close="beforeClose"
       @submit="keep"
     >
       <div class="space-y-4">
@@ -108,7 +122,7 @@ const actions = (index) =>
           ]"
           @update:model-value="changeSource"
         />
-        <FormControl v-if="from === 'web'" v-model="form.url" type="url" :label="__('Address of the video')" placeholder="https://www.youtube.com/watch?v=" :description="__('A YouTube or Vimeo video plays in the gallery. Any other page opens in a new tab.')" required />
+        <FormControl v-if="from === 'web'" v-model="form.url" type="text" inputmode="url" autocapitalize="off" spellcheck="false" :label="__('Address of the video')" placeholder="https://www.youtube.com/watch?v=" :description="__('A YouTube or Vimeo video plays in the gallery. Any other page opens in a new tab.')" :error="addressError" required />
         <div v-else class="flex flex-wrap items-center gap-3">
           <input ref="videoPicker" type="file" accept="video/mp4,video/webm,video/quicktime" class="hidden" @change="pick('url', $event)" />
           <Button variant="outline" icon-left="lucide-upload" :label="form.url ? __('Choose another file') : __('Choose a file')" :loading="isUploading" @click="videoPicker.click()" />

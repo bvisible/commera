@@ -9,10 +9,9 @@ from commera.api.admin.catalog import (
 	get_product,
 	move_product_image,
 	remove_product_image,
-	save_product_photo,
-	save_product_sheet,
 	set_variant_published,
 )
+from commera.api.admin.product_sheet import save_product_photo, save_product_sheet
 from commera.tests.test_admin_product_like_erp import MERCHANT
 from commera.tests.test_admin_product_sheet import COLOURS, ProductSheetCase
 from commera.webshop_catalog.listing import get_image_positions
@@ -25,7 +24,7 @@ DOT = (
 
 
 class ProductMediaCase(ProductSheetCase):
-	def upload(self, count=1, extension="png"):
+	def upload(self, count=1, extension="png", content=DOT):
 		urls = []
 		for _index in range(count):
 			file = frappe.get_doc(
@@ -33,7 +32,7 @@ class ProductMediaCase(ProductSheetCase):
 					"doctype": "File",
 					"file_name": f"photo-{frappe.generate_hash(length=8)}.{extension}",
 					# Each its own bytes: Frappe gives two equal files one address.
-					"content": DOT + frappe.generate_hash(length=8).encode(),
+					"content": content + frappe.generate_hash(length=8).encode(),
 					"is_private": 0,
 				}
 			).insert(ignore_permissions=True)
@@ -44,12 +43,30 @@ class ProductMediaCase(ProductSheetCase):
 	def add_photo(self, item_code, *urls):
 		add_product_images(self.page_of(item_code), list(urls))
 
-
-class TestThePhotosOfAProduct(ProductMediaCase):
 	def photos(self, page):
 		filters = {"parent": page, "parenttype": "Style Attribute Variant"}
 		return frappe.get_all("Website Slideshow Item", filters=filters, pluck="image", order_by="idx")
 
+
+class TestTheFilesOfAProduct(ProductMediaCase):
+	needs_webshop = False
+
+	def test_a_file_that_is_no_picture_is_refused_whatever_its_name(self):
+		page = self.page_of(self.online())
+		(text,) = self.upload(content=b"a letter, named as a photo ")
+		(drawing,) = self.upload(extension="svg", content=b'<svg xmlns="http://www.w3.org/2000/svg"/>')
+		(phone,) = self.upload(extension="heic", content=b"\x00\x00\x00\x18ftypheic")
+		frappe.set_user(MERCHANT)
+
+		with self.assertRaises(frappe.ValidationError):
+			add_product_images(page, [text])
+		self.assertEqual(self.photos(page), [])
+
+		add_product_images(page, [drawing, phone])
+		self.assertEqual(self.photos(page), [drawing, phone])
+
+
+class TestThePhotosOfAProduct(ProductMediaCase):
 	def media(self, item_code, page):
 		return get_product(item_code)["media"][page]
 
@@ -150,7 +167,7 @@ class TestThePhotosOfAProduct(ProductMediaCase):
 
 	def test_the_films_of_the_gallery_are_set_here_and_stay(self):
 		item_code = self.online()
-		film = self.upload(extension="mp4")[0]
+		film = self.upload(extension="mp4", content=b"\x00\x00\x00\x18ftypmp42")[0]
 		videos = [
 			{"title": "How it is blown", "url": "https://youtu.be/dQw4w9WgXcQ", "poster": ""},
 			{"title": "The workshop", "url": film, "poster": self.upload()[0]},
@@ -166,6 +183,6 @@ class TestThePhotosOfAProduct(ProductMediaCase):
 		save_product_sheet(item_code, {"videos": []})
 		self.follow(item_code)
 		self.assertEqual(self.sheet(item_code)["videos"], [])
-		for refused in ("", "ftp://example.com/film", "/files/nobody-has-this.mp4"):
+		for refused in ("", "ftp://example.com/film", "/files/nobody-has-this.mp4", self.upload()[0]):
 			with self.assertRaises(frappe.ValidationError):
 				save_product_sheet(item_code, {"videos": [{"title": "Film", "url": refused}]})

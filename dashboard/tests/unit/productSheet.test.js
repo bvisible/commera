@@ -7,6 +7,8 @@ import {
   excerpt,
   googleDefaults,
   isBarcode,
+  isDelay,
+  isWebAddress,
   movedRow,
   rowKey,
   sheetFieldsToSave,
@@ -123,4 +125,13 @@ test('Google shows the product where a page has no text of its own', () => {
 test('a barcode is a number whose last digit checks the others', () => {
   for (const code of ['4006381333931', '96385074', '036000291452', '10614141000415']) assert.ok(isBarcode(code), code)
   for (const code of ['4006381333932', '400638133393', '40063813339310', 'SHELF-12', '']) assert.ok(!isBarcode(code), code)
+})
+
+test('a video on the web has a full address', () => {
+  assert.deepEqual(['https://youtu.be/x', ' HTTP://a.ch/b ', 'pas une adresse', 'javascript:alert(1)', 'https://'].map(isWebAddress), [true, true, false, false, false])
+})
+
+test('an announced delay is a whole number of days, a year at most; none is a delay of zero', () => {
+  assert.deepEqual([null, '', 0, '5', 365].map(isDelay), [true, true, true, true, true])
+  assert.deepEqual([-5, 366, 2.5, 'x'].map(isDelay), [false, false, false, false])
 })

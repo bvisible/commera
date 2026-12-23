@@ -27,12 +27,13 @@ const shortLength = computed(() => (props.draft.short_description ?? '').length)
             {{ __('{0} of {1}', [shortLength, SHORT_TEXT]) }}
           </span>
         </div>
+        <!-- //// Neoffice — a long text is kept, and says what it does to the page. -->
         <FormControl
           id="product-short-description"
           v-model="draft.short_description"
-          type="textarea"
           :rows="2"
-          :description="__('Under the title, beside the button to buy.')"
+          type="textarea"
+          :description="shortLength > SHORT_TEXT ? __('Long: on a phone, it pushes the button to buy down. It is saved as it is.') : __('Under the title, beside the button to buy.')"
         />
       </div>
       <!-- //// -->

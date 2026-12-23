@@ -31,7 +31,7 @@ async function add() {
 const remove = (index) => (rows.value = rows.value.filter((_row, at) => at !== index))
 
 const isCopying = ref(false)
-const copyAction = useAdminAction('catalog.get_product_specifications')
+const copyAction = useAdminAction('product_sheet.get_product_specifications')
 async function copy([product]) {
   try {
     const copied = await copyAction.submit({ item_template: product.product })
