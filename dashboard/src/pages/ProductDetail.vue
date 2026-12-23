@@ -437,8 +437,8 @@ const sectionTabs = computed(() =>
     { id: 'price', label: __('Price'), section: 'product-pricing', alert: Boolean(priceError.value || originalPriceMessage.value) },
     product.value?.variants.length && { id: 'photos', label: __('Photos'), section: 'product-photos' },
     hasSizes.value && { id: 'shipping', label: __('Shipping'), section: 'product-shipping' },
-    { id: 'specifications', label: __('Specifications'), section: 'product-specifications' },
-    //// Neoffice — a product with nothing to sell yet has no page in Google
+    //// Neoffice — the specifications, and Google: a product with nothing to sell yet has no page there
+    { id: 'specifications', label: __('Specifications', null, 'Product page'), section: 'product-specifications' },
     { id: 'google', label: 'Google', section: product.value?.variants.length ? 'product-google' : 'product-google-shopping', alert: hasBarcodeError.value },
   ].filter(Boolean),
 )

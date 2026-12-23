@@ -61,6 +61,11 @@
   padding-inline-start: 13px;
 }
 
+/* The field of an address starts after the fixed part it shows (« /products/ »): the library keeps room for a currency. */
+:is(.neo-drawer, .neo-question, .neo-settings-page, .neo-record, .neo-editor) .neo-address input[data-slot='control'] {
+  padding-inline-start: 86px;
+}
+
 :is(.neo-drawer, .neo-question, .neo-settings-page, .neo-record, .neo-editor) input[data-slot='control'].h-7.pe-2 {
   padding-inline-end: 13px;
 }

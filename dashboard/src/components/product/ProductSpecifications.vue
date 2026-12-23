@@ -25,7 +25,7 @@ const list = ref(null)
 async function add() {
   rows.value = [...rows.value, { label: '', value: '' }]
   await nextTick()
-  const names = list.value?.querySelectorAll('[data-spec-name] input')
+  const names = list.value?.querySelectorAll('input[data-spec-name], [data-spec-name] input')
   names?.[names.length - 1]?.focus()
 }
 const remove = (index) => (rows.value = rows.value.filter((_row, at) => at !== index))
@@ -44,7 +44,7 @@ async function copy([product]) {
 </script>
 
 <template>
-  <ProductSection id="product-specifications" :title="__('Specifications')" :hint="__('Shown on the product page, in this order.')">
+  <ProductSection id="product-specifications" :title="__('Specifications', null, 'Product page')" :hint="__('Shown on the product page, in this order.')">
     <template #actions>
       <button type="button" class="neo-textlink" @click="isCopying = true">{{ __('Copy from another product') }}</button>
     </template>
@@ -65,7 +65,7 @@ async function copy([product]) {
     </div>
     <ProductPicker
       v-model:open="isCopying"
-      :eyebrow="__('Specifications')"
+      :eyebrow="__('Specifications', null, 'Product page')"
       :title="__('Copy from which product?')"
       :action="__('Copy', null, 'Specifications of another product')"
       :note="__('What is filled in here stays as it is.')"
