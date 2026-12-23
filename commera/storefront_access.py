@@ -14,6 +14,7 @@ from commera.b2b import visitor_request  # //// Neoffice — the door of a shop 
 from commera.builder_themes.pages import is_builder_theme_path
 from commera.localization import StorefrontLanguages, get_request_path, strip_language_prefix
 from commera.localization import url as localized_url  # //// Neoffice — the way back of a closed page
+from commera.localization.languages import is_rtl_language  # //// Neoffice — the language of a closed page
 from commera.localization.resolver import get_route_path  # //// Neoffice — get_asked_pages
 from commera.localization.routing import get_api_method, is_page_path  # //// Neoffice — API guard
 from commera.roles import has_app_permission
@@ -304,6 +305,9 @@ def get_closed_page_context(reason: str | None) -> dict:
 		"favicon": website_settings.favicon,
 		"reason": reason,
 		"contact": {},  # the page reads it for every reason
+		# //// Neoffice — upstream's page says "en" whatever the language it is written in.
+		"language": frappe.local.lang,
+		"direction": "rtl" if is_rtl_language(frappe.local.lang) else "ltr",
 	}
 
 

@@ -131,6 +131,14 @@ class TestTheOnePageThatOpens(ProfessionalCase):
 				self.assertEqual(response.status_code, status)
 				self.assertIn('href="/b2b/request"', response.get_data(as_text=True))
 
+	def test_the_closed_page_says_the_language_it_is_written_in(self):
+		use_storefront_languages(self, "de", published=("de", "ar"))
+		self.close()
+		for address, language, direction in (("/products", "de", "ltr"), ("/ar/products", "ar", "rtl")):
+			with self.subTest(address=address):
+				page = self.answer(address).get_data(as_text=True)
+				self.assertRegex(page, f'<html[^>]* lang="{language}" dir="{direction}"')
+
 	def test_the_sign_in_page_of_a_closed_shop_promises_no_catalogue(self):
 		use_shop(self, b2b_only=1)
 		self.assertIn("The catalogue can be seen without an account.", self.read("/account/login"))

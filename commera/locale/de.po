@@ -39108,7 +39108,7 @@ msgstr "Auf Offerte: Nur Grosskunden können eine Offerte anfragen, so wie es f�
 #: dashboard/src/components/neo/ShopSheet.vue:241
 #, python-brace-format
 msgid "On quotation: nobody can order here, nor ask for a quote, while quote requests are off in “{0}”."
-msgstr "Auf Offerte: Hier kann niemand bestellen oder eine Offerte anfragen, solange Angebotsanfragen in «{0}» ausgeschaltet sind."
+msgstr "Auf Offerte: Hier kann niemand bestellen oder eine Offerte anfragen, solange Offertanfragen in «{0}» ausgeschaltet sind."
 
 #: commera/themes/commera_standard/pages/account/invoice_payment.html:60
 #: commera/themes/commera_standard/pages/account/invoices.html:28
