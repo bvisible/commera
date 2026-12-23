@@ -521,19 +521,25 @@
 }
 @container product-list (width >= 860px) {
 	:root[data-view="list"] [data-product-grid] > .product-card {
-		grid-template: 1fr auto auto / 84px minmax(0, 1fr) 176px 104px 268px 42px;
+		grid-template: auto auto auto / 84px minmax(0, 1fr) 176px 104px 268px 42px;
 		& .card-photo {
-			grid-row: 1 / span 3;
+			grid-row: 1 / span 2;
 		}
 		& .card-text {
+			grid-row: 1 / span 2;
 			align-self: center;
 		}
+		/* The points sit right under the text, and the two are centred together beside the photo. */
+		&:has(.card-points) .card-text {
+			grid-row: 1;
+			align-self: end;
+		}
 		& .card-state {
-			grid-area: 1 / 3;
+			grid-area: 1 / 3 / span 2 / auto;
 			margin: 0;
 		}
 		& .card-price {
-			grid-area: 1 / 4;
+			grid-area: 1 / 4 / span 2 / auto;
 			margin: 0;
 			text-align: end;
 			& > span {
@@ -542,6 +548,7 @@
 		}
 		& .card-points {
 			grid-area: 2 / 2;
+			align-self: start;
 		}
 		& .card-error {
 			grid-area: 3 / 2 / auto / -1;
