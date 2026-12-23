@@ -5,7 +5,6 @@ the shop's own admin, never by Administrator."""
 from unittest.mock import patch
 
 import frappe
-from frappe.utils import fmt_money
 
 from commera.api.admin.orders import ORDER_TABS, get_order, get_orders
 from commera.api.admin.return_requests import (
@@ -15,6 +14,7 @@ from commera.api.admin.return_requests import (
 )
 from commera.api.admin.settings import get_advanced_settings
 from commera.orders import return_requests, store_returns
+from commera.orders.packages import format_amount
 from commera.orders.return_requests import ACCEPTED, DEFAULT_REASONS, DOCTYPE, REFUSED, REQUESTED
 from commera.patches import offer_first_reasons
 from commera.roles import COMMERA_ADMIN, COMMERA_USER
@@ -105,8 +105,8 @@ class TestTheOrderOfTheStore(StoreCase):
 		self.as_the_store(answer_return_request, self.get_request().name, 1)
 		self.bring_back()
 		credit = frappe.get_doc("Sales Invoice", self.get_request().credit_note)
-		self.assertIn("To be refunded", said())
-		self.assertIn(fmt_money(-credit.outstanding_amount, currency=credit.currency), said())
+		owed = format_amount(-credit.outstanding_amount, credit.currency)
+		self.assertEqual(said(), f"To be refunded · {owed}", "written like the other amounts of the timeline")
 		pay(credit)
 		self.assertIsNone(said())
 

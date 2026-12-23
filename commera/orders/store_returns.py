@@ -6,11 +6,12 @@ from importlib.util import find_spec
 
 import frappe
 from frappe import _
-from frappe.utils import fmt_money, get_fullname
+from frappe.utils import get_fullname
 from frappe.utils.data import cstr, flt
 
 from commera.orders import return_requests
 from commera.orders.delivery_dates import read_delivery_dates
+from commera.orders.packages import format_amount
 from commera.orders.return_requests import ACCEPTED, CANCELLED, DOCTYPE, OPEN, RECEIVED, REFUSED, REQUESTED
 from commera.orders.return_window import get_last_return_date, get_return_period
 from commera.orders.returns import make_return_note
@@ -132,7 +133,7 @@ def describe_events(request) -> list[dict]:
 		for key, at, text, icon in rows
 	]
 	if request.status == RECEIVED and request.money["owed"]:
-		owed = fmt_money(request.money["owed"], currency=request.currency)
+		owed = format_amount(request.money["owed"], request.currency)
 		events[-1]["detail"] = f"{_('To be refunded', context='Invoice')} · {owed}"
 	return events
 
