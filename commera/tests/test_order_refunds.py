@@ -184,7 +184,8 @@ class TestOrderRefunds(IntegrationTestCase):
 
 	def act_as(self, role: str):
 		email = f"zz-refund-{frappe.scrub(role)}@example.com"
-		frappe.set_user("Administrator")  # //// Neoffice — who acted before (a shopper) may not make the account
+		# //// Neoffice — who acted before (a shopper) may not make the account
+		frappe.set_user("Administrator")
 		create_user(email, role)
 		frappe.set_user(email)
 		self.addCleanup(frappe.set_user, "Administrator")

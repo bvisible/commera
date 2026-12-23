@@ -55,6 +55,14 @@ class TestLegacyDefaultPrefixRules(RedirectRulesTestCase):
 	def test_the_old_url_redirects_once_and_stops(self):
 		self.assertEqual(self.follow("/en/products/shoe"), ["/products/shoe"])
 
+	def test_no_redirect_is_said_under_the_key_our_frappe_reads(self):
+		# //// Neoffice — our Frappe keeps the answer per Website Profile: "default:" where the site has none.
+		self.set_request("/products/shoe")
+
+		for key in ("products/shoe", "default:products/shoe"):
+			with self.subTest(key):
+				self.assertIs(frappe.cache.hget("website_redirects", key), False)
+
 	def test_another_language_is_not_sent_to_the_default_one(self):
 		self.assertEqual(self.follow("/ar/products/shoe"), [])
 

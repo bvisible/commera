@@ -17,7 +17,7 @@
    "hidden": 0,
    "is_query_report": 0,
    "label": "Settings",
-   "link_count": 3,
+   "link_count": 4,
    "link_type": "DocType",
    "onboard": 0,
    "type": "Card Break"
@@ -51,9 +51,19 @@
    "link_type": "DocType",
    "onboard": 0,
    "type": "Link"
+  },
+  {
+   "hidden": 0,
+   "is_query_report": 0,
+   "label": "Swiss Post Shipping Settings",
+   "link_count": 0,
+   "link_to": "Swiss Post Shipping Settings",
+   "link_type": "DocType",
+   "onboard": 0,
+   "type": "Link"
   }
  ],
- "modified": "2026-12-14 12:00:00.000000",
+ "modified": "2026-12-23 20:05:00.000000",
  "modified_by": "Administrator",
  "module": "Shipping",
  "name": "Commera Shipping",

@@ -268,7 +268,13 @@ def skip_frappe_redirects(path: str):
 	"""The rules ran in localize_request. Frappe's PathResolver would match them again on the
 	stripped path, and skips its cache when any hook is query-aware. Both last this request only."""
 	key = frappe.cache.make_key("website_redirects")
-	frappe.local.cache.setdefault(key, {})[path.strip("/ ") or "/"] = False
+	path = path.strip("/ ") or "/"
+	answers = frappe.local.cache.setdefault(key, {})
+	answers[path] = False
+	# //// Neoffice — our Frappe keeps these answers per Website Profile (`cache_scope` of its resolve_redirect), upstream
+	# //// by path alone. Written under upstream's key only, the answer was never read on our Frappe 16 and a rule from before
+	# //// the default language moved to the root (/x -> /en/x) redirected for ever.
+	answers[f"{getattr(frappe.local, 'website_profile', None) or 'default'}:{path}"] = False
 	settings = frappe.get_website_settings("route_redirects") and frappe.local.website_settings
 	if settings:
 		frappe.local.website_settings = WithoutRouteRedirects(settings)

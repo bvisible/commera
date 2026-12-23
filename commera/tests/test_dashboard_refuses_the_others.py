@@ -80,7 +80,8 @@ class TestTheDashboardRefusesTheOthers(DiscountCodeTestCase):
 		]
 		if HAS_PERSONAS:
 			players.insert(
-				1, ("a customer of the portal", lambda: as_role("portal_customer", customer=self.customer))
+				1,
+				("a customer of the portal", lambda: as_role("portal_customer", customer=self.customer.name)),
 			)
 		return players
 
