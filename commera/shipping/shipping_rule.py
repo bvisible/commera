@@ -2,10 +2,16 @@ from contextlib import contextmanager
 
 import frappe
 from frappe import _
-from frappe.utils import flt
+from frappe.utils import cint, flt  # //// Neoffice — cint
+
+from commera.shipping.pricing import get_covering_bands  # //// Neoffice
+from commera.shipping.shown_total import judges_as_the_shop_says  # //// Neoffice
 
 
 class StoreShippingRule:
+	# //// Neoffice — the store's own rule reads the total as the shop says it (shipping/shown_total.py): « free from 100 »
+	# //// was charged on some carts of 100, whose lines make a cent less before tax. The other rules apply as before.
+	@judges_as_the_shop_says
 	def apply(self, doc):
 		"""Same calculation as ERPNext ShippingRule.apply without loading full Address docs twice."""
 		# //// Neoffice — our ERPNext fork prices « Multiple Constraints » and keeps a 0 charge (maintenance#1466): where
@@ -29,11 +35,18 @@ class StoreShippingRule:
 
 		self.add_shipping_rule_to_tax_table(doc, shipping_amount)
 
-	# //// Neoffice — ERPNext 15's ShippingRule has no `get_net_total` (16 adds it) and the `apply` above calls it.
-	# //// ERPNext's own answers where it has one; to remove once the fleet runs Frappe 16.
+	# //// Neoffice — the `apply` above calls `get_net_total`, which no released ERPNext has (read in 15 and 16 on
+	# //// 23.12.2026). ERPNext's own answers where it has one; to remove once the one of the fleet does.
 	def get_net_total(self, doc):
 		parent = getattr(super(), "get_net_total", None)
 		return parent(doc) if parent else doc.base_net_total
+
+	# //// Neoffice — a line ticked « free » charges nothing, whatever amount was left in it: the shop says it is free.
+	def get_shipping_amount_from_rules(self, value):
+		bands = get_covering_bands(self.conditions, flt(value))
+		if bands and cint(bands[0].get("free_shipping")):
+			return 0.0
+		return super().get_shipping_amount_from_rules(value)
 
 	def validate_countries(self, doc):
 		if not self.countries:

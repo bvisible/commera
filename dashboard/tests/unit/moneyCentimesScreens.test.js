@@ -75,7 +75,7 @@ test("a discount used by a customer is written with the screen's own function, n
 test('the delivery band writes its edge and its charge with the function that keeps the centimes', () => {
   // data/deliveryOptions.js pulls in the admin caller, which node cannot load alone: the test reads its source.
   assert.match(sourceOf('data/deliveryOptions.js'), /:\s*money\(row\.shipping_amount\)/)
-  assert.match(sourceOf('components/settings/ShippingRuleTable.vue'), /\{\{\s*money\(row\.from_value\)\s*\}\}/)
+  assert.match(sourceOf('components/settings/ShippingRuleTable.vue'), /\{\{\s*money\(row\.shown_from\)\s*\}\}/)
 })
 
 test('the totals of the home and the analytics stay in whole francs', () => {

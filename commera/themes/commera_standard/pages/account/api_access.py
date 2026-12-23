@@ -5,8 +5,8 @@ from frappe.utils import fmt_money, formatdate, getdate, pretty_date
 
 from commera.b2b.settings import get_buyer_customer
 from commera.commera_b2b.partner_api import access
-from commera.guest_gates import get_contact
 from commera.seo import apply_title_template, default_seo
+from commera.shop_contact import get_contact_link
 
 no_cache = True
 
@@ -85,7 +85,7 @@ def get_context(context):
 		pill_classes=classes,
 		base_url=frappe.utils.get_url("/partner/v1"),
 		contract_url=frappe.utils.get_url("/partner/v1/openapi.yaml"),
-		contact_email=(get_contact() or {}).get("email"),
+		contact_link=get_contact_link(),
 		requested_on=day(mine and mine["requested_on"]),
 	)
 	if mine and state == "key":

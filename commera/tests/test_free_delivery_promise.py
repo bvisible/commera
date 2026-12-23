@@ -7,7 +7,7 @@ from unittest.mock import patch
 import frappe
 from frappe.tests import UnitTestCase
 
-from commera.shipping import free_delivery
+from commera.shipping import free_delivery, shown_total
 from commera.shipping.pricing import get_enabled_services
 from commera.tests.test_delivery_audience import PRO, RETAIL, AudienceCase, get_company, keep_option_to
 
@@ -80,6 +80,11 @@ class TestTheSumAShopperReads(UnitTestCase):
 				self.assertGreaterEqual(round(shown / 1.026, 2), net)
 				self.assertLess(round((shown - 0.05) / 1.026, 2), net)
 
+	def test_of_two_sums_worth_the_same_the_rounder_is_said(self):
+		# At 19 %, 99.99 and 100.00 are both worth 84.03 before tax: the page says 100.
+		self.assertEqual(free_delivery.to_shown_sum(84.03, 1.19, 0.01), 100)
+		self.assertEqual(free_delivery.to_shown_sum(92.5, 1.081, 0.01), 99.99)
+
 	def test_a_price_without_tax_is_the_rules_sum(self):
 		self.assertEqual(free_delivery.to_shown_sum(100, 1.0, 0.05), 100)
 
@@ -88,6 +93,8 @@ class TestTheCartsFreeDelivery(UnitTestCase):
 	def read(self, lowest, **cart):
 		values = {"company": "ZZ", "currency": "CHF", "conversion_rate": 1, **cart}
 		with (
+			patch.object(shown_total, "get_item_rates", return_value=[]),
+			patch.object(shown_total, "get_shop_ratio", return_value=None),
 			patch.object(free_delivery, "get_lowest_start", return_value=lowest),
 			patch.object(free_delivery, "get_step", return_value=0.05),
 			patch.object(free_delivery.frappe, "get_cached_value", return_value="Switzerland"),
@@ -95,32 +102,30 @@ class TestTheCartsFreeDelivery(UnitTestCase):
 			return free_delivery.get_cart_free_delivery(frappe._dict(values))
 
 	def test_what_is_missing_is_said_with_its_tax(self):
-		tax = frappe._dict(included_in_print_rate=1, tax_amount_after_discount_amount=6.52)
-		read = self.read((92.5, False), net_total=80.48, base_net_total=80.48, taxes=[tax])
+		tax = frappe._dict(included_in_print_rate=1, charge_type="On Net Total", account_head="VAT", rate=8.1)
+		read = self.read(92.5, total=87, net_total=80.48, base_net_total=80.48, taxes=[tax])
 
 		self.assertEqual(read, {"free_delivery_above": 100.0, "free_delivery_shortfall": 13.0})
 
 	def test_tax_added_at_the_end_leaves_the_sums_alone(self):
-		tax = frappe._dict(included_in_print_rate=0, tax_amount_after_discount_amount=7.0)
-		read = self.read((100, False), net_total=87, base_net_total=87, taxes=[tax])
+		tax = frappe._dict(included_in_print_rate=0, charge_type="On Net Total", account_head="VAT", rate=8.1)
+		read = self.read(100, total=87, net_total=87, base_net_total=87, taxes=[tax])
 
 		self.assertEqual(read, {"free_delivery_above": 100, "free_delivery_shortfall": 13})
 
-	def test_the_very_sum_a_charged_band_still_covers_is_not_free_yet(self):
-		at_the_sum = {"net_total": 100, "base_net_total": 100}
+	def test_the_very_sum_is_free_even_where_a_charged_line_ends_at_it(self):
+		"""« 0 to 100: 9 », « from 100: nothing »: the cart said five cents were missing, under a page that says 100."""
+		touching = net_total_rule((0, 100, 9, None), (100, 0, 0, None))
+		apart = net_total_rule((0, 99.99, 9, None), (100, 0, 0, None))
+		cart = frappe._dict(net_total=100, base_net_total=100)
 
-		self.assertEqual(self.read((100, True), **at_the_sum)["free_delivery_shortfall"], 0.05)
-		self.assertEqual(self.read((100, False), **at_the_sum)["free_delivery_shortfall"], 0)
-
-	def test_a_charged_band_covers_its_two_ends(self):
-		rule = net_total_rule((0, 100, 9, None), (100, 0, 0, None))
-
-		self.assertTrue(free_delivery.is_charged_at(rule, 100))
-		self.assertTrue(free_delivery.is_charged_at(rule, 0))
-		self.assertFalse(free_delivery.is_charged_at(rule, 100.01))
+		self.assertEqual(self.read(100, **cart)["free_delivery_shortfall"], 0)
+		self.assertGreater(shown_total.get_judged_total(cart, touching), 100)
+		self.assertEqual(shown_total.get_judged_total(cart, apart), 100.001)
+		self.assertEqual(shown_total.get_judged_total(frappe._dict(net_total=99.99), touching), 99.99)
 
 	def test_a_cart_in_another_currency_is_judged_in_the_companys(self):
-		read = self.read((100, False), currency="EUR", conversion_rate=0.5, net_total=150, base_net_total=75)
+		read = self.read(100, currency="EUR", conversion_rate=0.5, net_total=150, base_net_total=75)
 
 		self.assertEqual(read, {"free_delivery_above": 200, "free_delivery_shortfall": 50})
 
@@ -136,9 +141,7 @@ class FreeOptionCase(AudienceCase):
 		frappe.clear_document_cache("Commera Settings", "Commera Settings")
 		self.addCleanup(frappe.clear_document_cache, "Commera Settings", "Commera Settings")
 		self.enterContext(patch.object(free_delivery, "get_store_company", return_value=get_company()))
-		self.enterContext(
-			patch.object(free_delivery, "get_store_tax_context", return_value={"prices_include_tax": False})
-		)
+		self.enterContext(patch.object(free_delivery, "get_shop_ratio", return_value=1.0))
 		self.currency = frappe.get_cached_value("Company", get_company(), "default_currency")
 
 	def make_free_option(self, free_from: float, **audience) -> str:
@@ -170,7 +173,7 @@ class TestThePagePromisesWhatThisBuyerIsOffered(FreeOptionCase):
 	def promise(self, customer=None) -> float | None:
 		buyer = frappe._dict(quotation_to="Customer", party_name=customer) if customer else frappe._dict()
 		with patch.object(free_delivery, "get_buyer", return_value=buyer):
-			return free_delivery.get_product_threshold(self.item, self.currency)
+			return free_delivery.get_product_threshold(self.currency)
 
 	def test_the_lowest_sum_among_the_options_offered(self):
 		self.assertIsNone(self.promise())
@@ -197,22 +200,20 @@ class TestThePagePromisesWhatThisBuyerIsOffered(FreeOptionCase):
 
 	def test_a_shop_that_shows_its_tax_promises_the_sum_with_it(self):
 		self.make_free_option(92.5)
-		with (
-			patch.object(free_delivery, "get_store_tax_context", return_value={"prices_include_tax": True}),
-			patch.object(free_delivery, "get_step", return_value=0.05),
-		):
-			with patch.object(free_delivery, "get_tax_rate", return_value=8.1):
+		with patch.object(free_delivery, "get_step", return_value=0.05):
+			with patch.object(free_delivery, "get_shop_ratio", return_value=1.081):
 				self.assertEqual(self.promise(), 100)
-			with patch.object(free_delivery, "get_tax_rate", return_value=None):
+			# The tax cannot be told without an address.
+			with patch.object(free_delivery, "get_shop_ratio", return_value=None):
 				self.assertIsNone(self.promise())
 
 	def test_an_unknown_exchange_rate_promises_nothing(self):
 		self.make_free_option(100)
 		other = "EUR" if self.currency != "EUR" else "USD"
 		with patch.object(free_delivery, "get_exchange_rate", return_value=0):
-			self.assertIsNone(free_delivery.get_product_threshold(self.item, other))
+			self.assertIsNone(free_delivery.get_product_threshold(other))
 		with patch.object(free_delivery, "get_exchange_rate", return_value=0.5):
-			self.assertTrue(math.isclose(free_delivery.get_product_threshold(self.item, other), 200))
+			self.assertTrue(math.isclose(free_delivery.get_product_threshold(other), 200))
 
 	def test_a_rule_the_merchant_takes_out_of_the_shop_promises_nothing(self):
 		option = self.make_free_option(100)

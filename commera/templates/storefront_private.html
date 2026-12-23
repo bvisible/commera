@@ -55,7 +55,7 @@
 		{# //// Neoffice — prices shown to nobody: a visitor and a customer read the same words, and whom to ask. #}
 		{% elif no_price %}
 		<p>{{ _("This shop does not show its prices online.") }}</p>
-		{% if contact.email or contact.phone %}<p>{{ _("Contact us for a price or an order.") }}</p>{% endif %}
+		{% if contact.email or contact.phone or contact.page %}<p>{{ _("Contact us for a price or an order.") }}</p>{% endif %}
 		{% elif reason == "prices" %}
 		<p>{{ _("Sign in to see the prices and order.") }}</p>
 		<p><a href="/login?redirect-to={{ (next or "/") | urlencode }}">{{ _("Sign in") }}</a></p>
@@ -73,6 +73,7 @@
 		{# //// Neoffice — the shop's contact, for a quote request and for prices shown to nobody (empty otherwise). #}
 		{% if contact.email %}<p><a href="mailto:{{ contact.email | e }}">{{ contact.email | e }}</a></p>{% endif %}
 		{% if contact.phone %}<p><a href="tel:{{ contact.phone | e }}">{{ contact.phone | e }}</a></p>{% endif %}
+		{% if contact.page %}<p><a class="way-back" href="{{ contact.page | e }}">{{ _("Write to the shop") }}</a></p>{% endif %}
 		{# //// Neoffice — the staff link only where staff can be the reason of the closing #}
 		{% if reason in (None, "unpublished", "maintenance") %}<p class="staff"><a href="/login?redirect-to=/commera">{{ _("Store staff? Log in") }}</a></p>{% endif %}
 	</main>

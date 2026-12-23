@@ -7,6 +7,7 @@ from frappe import _
 from frappe.utils.data import flt, get_currency_precision
 
 from commera.api.admin.settings import coerce_field_value, write_settings_fields
+from commera.shipping.shown_total import ShopSums  # //// Neoffice
 
 RULE_DOCTYPE = "Shipping Rule"
 BAND_DOCTYPE = "Shipping Rule Condition"
@@ -34,12 +35,15 @@ def get_rule_rows(rule_name: str | None) -> list[dict]:
 	if not rule_name:
 		return []
 
-	return frappe.get_all(
+	rows = frappe.get_all(  # //// Neoffice — completed below
 		BAND_DOCTYPE,
 		filters={"parenttype": RULE_DOCTYPE, "parent": rule_name, "shipping_service": ["is", "set"]},
 		fields=["name", *BAND_FIELDS],
 		order_by="shipping_service asc, from_value asc",
 	)
+	# //// Neoffice — the rule counts before tax: beside its sum, the one a buyer reads (shipping/shown_total.py).
+	sums = ShopSums()
+	return [{**row, "shown_from": sums.to_shown(row.from_value)} for row in rows]
 
 
 def get_freight_account(company: str) -> str | None:
@@ -168,6 +172,15 @@ def find_rule_row(rule, name: str):
 	)
 
 
+# //// Neoffice — the merchant types the sum their buyers read, and the rule keeps what it is worth before tax.
+def get_from_value(values: dict, saved=None):
+	if values.get("shown_from") is None:
+		return values.get("from_value")
+	sums, shown = ShopSums(), flt(values["shown_from"])
+	# A sum left as it was shown is not written again: another one may be said the same.
+	return saved.from_value if saved and sums.to_shown(saved.from_value) == shown else sums.to_net(shown)
+
+
 def save_rule_row(name: str | None, values: dict):
 	shipping_service = values.get("shipping_service")
 	if not shipping_service or not frappe.db.exists(SERVICE_DOCTYPE, shipping_service):
@@ -178,10 +191,12 @@ def save_rule_row(name: str | None, values: dict):
 	# //// is booked to. These three write the price steps of the store's own rule only, behind the endpoint's guard.
 	rule.flags.ignore_permissions = True
 
-	previous_service = find_rule_row(rule, name).shipping_service if name else shipping_service
+	saved = find_rule_row(rule, name) if name else None  # //// Neoffice — its sum too
+	previous_service = saved.shipping_service if saved else shipping_service
 	shipping_amount = flt(values.get("shipping_amount"))
 	step = {
-		"from_value": values.get("from_value"),
+		# //// Neoffice — typed as a buyer reads it, or before tax
+		"from_value": get_from_value(values, saved),
 		"shipping_amount": shipping_amount,
 		"free_shipping": 0 if shipping_amount > 0 else 1,
 	}

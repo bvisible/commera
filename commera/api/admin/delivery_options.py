@@ -18,7 +18,9 @@ from commera.commera_b2b.method_rules import GROUPS_FIELD, SHOPS_FIELD  # //// N
 from commera.roles import COMMERA_ADMIN, SHOP_OWNER_ROLES  # //// Neoffice
 from commera.shipping.audience import attach_audience, read_rules, write_rules  # //// Neoffice
 from commera.shipping.fee_vat import get_fee_vat_gap  # //// Neoffice
+from commera.shipping.free_delivery import get_free_from  # //// Neoffice
 from commera.shipping.providers import find_offline_profile, get_enabled_profiles, is_offline_provider
+from commera.shipping.shown_total import ShopSums  # //// Neoffice
 from commera.utils import get_store_currency
 
 SERVICE_DOCTYPE = "Shipping Service"
@@ -56,11 +58,20 @@ def get_fixed_prices(rules: list[str]) -> dict:
 	}
 
 
+# //// Neoffice — a rule typed in the ERP counts before tax: the list says the sum buyers read, and the rule's own.
+def get_free_sums(rules: list[str]) -> dict:
+	sums = ShopSums()
+	names = frappe.get_all("Shipping Rule", {"name": ["in", rules or [""]], "disabled": 0}, pluck="name")
+	starts = {name: get_free_from(frappe.get_cached_doc("Shipping Rule", name)) for name in names}
+	return {name: {"net": net, "shown": sums.to_shown(net)} for name, net in starts.items() if net}
+
+
 def build_options() -> list[dict]:
 	options = frappe.get_all(SERVICE_DOCTYPE, fields=list(OPTION_FIELDS), order_by="enabled desc, title asc")
 	# //// Neoffice — the shops and customer groups each option is offered to
 	audience = {row["name"]: row for row in attach_audience([{"name": option.name} for option in options])}
-	prices = get_fixed_prices([option.custom_shipping_rule for option in options if option.custom_shipping_rule])
+	rules = [option.custom_shipping_rule for option in options if option.custom_shipping_rule]
+	prices, free_sums = get_fixed_prices(rules), get_free_sums(rules)
 	return [
 		{
 			**option,
@@ -68,6 +79,7 @@ def build_options() -> list[dict]:
 			"shops": audience[option.name][SHOPS_FIELD],  # //// Neoffice
 			"customer_groups": audience[option.name][GROUPS_FIELD],  # //// Neoffice
 			"fixed_price": prices.get(option.custom_shipping_rule),  # //// Neoffice
+			"free_from": free_sums.get(option.custom_shipping_rule),  # //// Neoffice
 		}
 		for option in options
 	]
@@ -86,6 +98,7 @@ def build_screen() -> dict:
 		"providers": get_enabled_profiles(),
 		"offline_provider": find_offline_profile(),
 		"currency": get_store_currency(),
+		"prices_include_tax": ShopSums().hold_tax,  # //// Neoffice — the sums of the steps are typed with their tax
 		"fee_vat_gap": get_fee_vat_gap(),  # //// Neoffice — the rule to complete, if any
 		"country": frappe.db.get_single_value("System Settings", "country"),
 	}
@@ -190,6 +203,8 @@ def delete_delivery_option(name: str) -> dict:
 
 @frappe.whitelist(methods=["POST"])
 def save_shipping_rule_row(name: str | None = None, values: dict | str | None = None) -> dict:
+	"""One price of an option, from an order total on. `shown_from` is that total as a buyer reads it, tax included when
+	the shop's prices hold it; `from_value` the same before tax, for who has it already."""
 	frappe.only_for(SHOP_OWNER_ROLES)  # //// Neoffice — the shop's admin too
 
 	save_rule_row(cstr(name) or None, frappe.parse_json(values) if values else {})
@@ -232,6 +247,8 @@ def preview_delivery(country: str, subtotal: float, weight: float = 0) -> list[d
 	if rule and not ships_to(rule.name, country):
 		return []
 
+	# //// Neoffice — the subtotal is the one a buyer reads: it is priced as a cart of that sum is.
+	subtotal = flt(subtotal / ShopSums().ratio, 2)
 	cart = {"base_net_total": subtotal, "weight": weight, "conversion_rate": 1.0}
 	bands = get_rule_bands(rule)
 	value = get_band_value(rule, cart)

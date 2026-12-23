@@ -12,6 +12,7 @@ from commera.builder_themes.pages import is_builder_theme_path
 from commera.localization import StorefrontLanguages, get_request_path, strip_language_prefix
 from commera.localization.routing import get_api_method, is_page_path  # //// Neoffice — API guard
 from commera.roles import has_app_permission
+from commera.shop_contact import get_contact  # //// Neoffice — the closed pages
 
 SETTINGS_DOCTYPE = "Commera Settings"
 
@@ -224,7 +225,7 @@ def render_closed_page(path: str, reason: str | None):
 			"maintenance": maintenance,
 			# //// Neoffice — whom to ask, for a quote request and for prices shown to nobody.
 			"no_price": no_price,
-			"contact": guest_gates.get_contact() if reason == "quote" or no_price else {},
+			"contact": get_contact() if reason == "quote" or no_price else {},
 			"next": get_request_path() or path,
 			# //// Neoffice — the theme's page where a business asks for its account.
 			"account_request_url": "/business-account"

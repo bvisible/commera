@@ -31,6 +31,7 @@ from commera.shipping.pricing import get_charge_amount as get_option_charge_amou
 # //// Neoffice — options priced by an ERP Shipping Rule.
 from commera.shipping.pricing import has_delivery_options, has_rule_options, quote_services
 from commera.shipping.rule_price import delivers, get_option_rows, get_option_rule
+from commera.shipping.shown_total import get_judged_total  # //// Neoffice
 from commera.shipping.utils import get_address_payload
 from commera.tax_summary import get_tax_label, summarize_taxes
 from commera.utils import (
@@ -774,6 +775,7 @@ def get_cart_context(quotation) -> dict:
 		"currency": quotation.currency,
 		"conversion_rate": flt(quotation.conversion_rate) or 1.0,
 		"base_net_total": flt(quotation.base_net_total),
+		"judged_total": get_judged_total(quotation),  # //// Neoffice — see shipping/shown_total.py
 		"net_total": flt(quotation.net_total),
 		"grand_total": flt(quotation.grand_total),
 		"discount_amount": flt(quotation.discount_amount),

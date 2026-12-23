@@ -6,7 +6,7 @@ import { moneyIn } from '../../data/format'
 import { errorMessage } from '../../data/errors'
 import { __ } from '../../data/translation'
 
-const props = defineProps({ country: String, currency: String })
+const props = defineProps({ country: String, currency: String, pricesIncludeTax: Boolean }) //// Neoffice — the last one
 const destination = ref(props.country)
 const subtotal = ref('')
 const weight = ref('1')
@@ -42,7 +42,8 @@ async function check() {
     </p>
     <form class="mt-3 flex flex-wrap items-end gap-2" @submit.prevent="check">
       <FormControl v-model="destination" class="min-w-28 flex-1" :label="__('Country')" required />
-      <FormControl v-model="subtotal" class="min-w-28 flex-1" type="number" step="any" min="0" :label="__('Subtotal ({0})', [currency])" required />
+      <!-- //// Neoffice — the subtotal is the one a buyer reads -->
+      <FormControl v-model="subtotal" class="min-w-28 flex-1" type="number" step="any" min="0" :label="pricesIncludeTax ? __('Subtotal, tax included ({0})', [currency]) : __('Subtotal ({0})', [currency])" required />
       <FormControl v-model="weight" class="w-24" type="number" step="any" min="0" :label="__('Weight (kg)')" required />
       <Button type="submit" variant="solid" :loading="quote.loading" :disabled="!destination || subtotal === '' || !weight && weight !== 0" :label="__('Check rate')" />
     </form>

@@ -217,14 +217,29 @@ def get_rule_bands(rule) -> dict[str, list]:
 def get_band_value(rule, cart: dict) -> float:
 	if rule and rule.calculate_based_on == "Net Weight":
 		return flt(cart.get("weight"))
-	return flt(cart.get("base_net_total"))
+	# //// Neoffice — the total as the shop says it (shipping/shown_total.py), ERPNext's own where nobody gives it.
+	return flt(cart.get("judged_total") or cart.get("base_net_total"))
 
 
 def get_covering_band(bands: list | None, value: float):
-	for band in bands or []:
-		if flt(band.from_value) <= value and (not band.to_value or value <= flt(band.to_value)):
-			return band
-	return None
+	# //// Neoffice — upstream takes the first. « 0 to 100: 9 » then « from 100: free », typed in the ERP, charged a cart of
+	# //// 100 that the shop says is delivered free: of two bands that meet at the total, the free one that starts there.
+	covering = get_covering_bands(bands, value)
+	free = (band for band in covering if flt(band.from_value) == value and is_free_band(band))
+	return next(free, covering[0] if covering else None)
+
+
+# //// Neoffice — see get_covering_band
+def get_covering_bands(bands: list | None, value: float) -> list:
+	return [
+		band
+		for band in bands or []
+		if flt(band.from_value) <= value and (not band.to_value or value <= flt(band.to_value))
+	]
+
+
+def is_free_band(band) -> bool:
+	return bool(cint(band.free_shipping)) or not flt(band.shipping_amount)
 
 
 def get_conversion_rate(cart: dict) -> float:

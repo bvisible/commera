@@ -1,8 +1,7 @@
 import re
 from datetime import datetime
-from urllib.parse import quote
 
-import frappe
+import frappe  # //// Neoffice — `quote` left with the support link (shop_contact.py)
 from frappe import _, _lt
 from frappe.utils.data import cint, cstr, flt, get_datetime, getdate, now_datetime
 
@@ -45,6 +44,7 @@ from commera.orders.returns import read_return_windows
 from commera.sdk import account as shopper_account
 from commera.sdk.orders import read_order_results
 from commera.shipping.tracking import read_delivered_scans
+from commera.shop_contact import get_contact, get_contact_link  # //// Neoffice
 from commera.utils import get_directions_url, get_pickup_addresses
 
 # By what one date can say about the units left to return: see get_return_coverage.
@@ -576,39 +576,12 @@ def _read_shipment_events_map(shipment_names: list[str]) -> dict[str, list[dict]
 	return events_by_shipment
 
 
+# //// Neoffice — upstream wrote to the site's outgoing mailbox, a sender that often nobody reads. The buyer of an order
+# //// writes to the contact of the shop's other pages (shop_contact.py), its contact page when it gives none.
 def _get_support_contact(order_name: str = "") -> dict:
-	email = (
-		frappe.db.get_single_value("Commera Settings", "support_email")
-		if frappe.get_meta("Commera Settings").has_field("support_email")
-		else None
-	)
-	if not email:
-		email = frappe.db.get_value(
-			"Email Account", {"default_outgoing": 1, "enable_outgoing": 1}, "email_id"
-		)
-	if email:
-		subject = _("Order {0}").format(order_name) if order_name else _("Order support")
-		return {
-			"email": email,
-			"href": f"mailto:{email}?subject={quote(subject)}",
-			"is_email": True,
-		}
-	# Fall back to store contact page so "Contact support" is always a real, working action.
-	contact_route = None
-	if frappe.db.exists("DocType", "Shop Web Page"):
-		contact_route = frappe.db.get_value(
-			"Shop Web Page",
-			{
-				"published": 1,
-				"route": [
-					"in",
-					["contact", "contact-us", "support", "help", "pages/contact", "pages/contact-us"],
-				],
-			},
-			"route",
-		)
-	href = localized_url(f"/{contact_route.lstrip('/')}") if contact_route else localized_url("/contact")
-	return {"email": None, "href": href, "is_email": False}
+	email = get_contact()["email"]
+	subject = _("Order {0}").format(order_name) if order_name else _("Order support")
+	return {"email": email, "href": get_contact_link(subject), "is_email": bool(email)}
 
 
 def _format_stepper_timestamp(raw_ts, now: datetime, *, show_time_today: bool = False) -> tuple[str, str]:

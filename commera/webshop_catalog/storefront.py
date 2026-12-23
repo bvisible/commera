@@ -8,6 +8,7 @@ import frappe
 from frappe.utils import create_batch, flt
 
 from commera import guest_gates, shop  # //// Neoffice — see mark_sign_in_to_order
+from commera.shop_contact import get_contact
 
 PRICE_ON_REQUEST_FIELD = "custom_price_on_request"
 IN_CLAUSE_CHUNK_SIZE = 1000
@@ -93,11 +94,3 @@ def get_card_flags(card: dict, price: float | None, wholesale: bool = False) -> 
 			flags["price_on_request"] = True
 	mark_sign_in_to_order(flags)  # //// Neoffice
 	return flags
-
-
-def get_contact() -> dict:
-	"""Where a shopper asks for a price: the shop's own contact details."""
-	email, phone = frappe.get_cached_value(
-		"Commera Settings", "Commera Settings", ("contact_email", "contact_phone")
-	)
-	return {"email": email or None, "phone": phone or None}

@@ -17,6 +17,7 @@ from frappe.website.serve import get_response
 from commera import guest_gates, storefront_access
 from commera.builder_themes.pages import is_builder_installed
 from commera.merchant_feed import FEED_PATH
+from commera.store_config import get_store_company
 from commera.storefront_access import guard_api_request
 from commera.tests.guest_gate_support import (
 	CUSTOMER,
@@ -335,6 +336,11 @@ class TestTheClosedCartSaysWhatWouldHelp(PageCase):
 		frappe.db.set_value(
 			"Commera Settings", "Commera Settings", {"contact_email": email, "contact_phone": phone}
 		)
+		# The company's own details would answer in their place (test_shop_contact.py).
+		company = get_store_company()
+		frappe.db.set_value("Company", company, {"email": None, "phone_no": None})
+		frappe.clear_document_cache("Company", company)
+		self.addCleanup(frappe.clear_document_cache, "Company", company)
 		self.forget_settings()
 		set_gate(custom_prices_shown=who)
 
@@ -358,12 +364,13 @@ class TestTheClosedCartSaysWhatWouldHelp(PageCase):
 					self.assertNotIn("Sign in", body)
 					self.assertNotIn("/login", body)
 
-	def test_a_shop_without_contact_details_says_the_sentence_alone(self):
+	def test_a_shop_without_contact_details_leads_to_its_contact_page(self):
 		self.show_prices_to(NOBODY)
 		body = self.read_cart(VISITOR)
 		self.assertIn("This shop does not show its prices online.", body)
-		self.assertNotIn("Contact us", body)
-		self.assertNotIn("<a ", body)
+		self.assertIn("Contact us for a price or an order.", body)
+		self.assertEqual(body.count("<a "), 1)
+		self.assertIn('contact">Write to the shop</a>', body)
 
 	def test_one_contact_detail_makes_one_link(self):
 		self.show_prices_to(NOBODY, phone=self.PHONE)

@@ -326,6 +326,10 @@ doc_events = {
 	"Company": {
 		"on_update": "commera.storefront_cache.bump_shop",
 	},
+	# //// Neoffice — its page is the shop's last contact (shop_contact.py): switched off, no kept page links it any more.
+	"Contact Us Settings": {
+		"on_update": "commera.storefront_cache.bump_shop",
+	},
 	"System Settings": {
 		"on_update": "commera.storefront_cache.bump_shop",
 	},

@@ -329,13 +329,6 @@ def get_cache_suffix() -> str:
 	return f"~{state}" if state else ""
 
 
-def get_contact() -> dict:
-	"""Where a shopper asks for a quote: the shop's own contact details (as a price on request does)."""
-	from commera.webshop_catalog.storefront import get_contact
-
-	return get_contact()
-
-
 def get_hidden_price_text() -> str:
 	"""What a text surface (a file for assistants, a markdown page) says where a visitor may not see a price."""
 	return _("Price on request") if shows_no_price() else _("Sign in to see the price")

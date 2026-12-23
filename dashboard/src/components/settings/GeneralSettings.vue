@@ -8,6 +8,7 @@ import EmptyState from '../EmptyState.vue'
 import SkeletonText from '../SkeletonText.vue'
 import { useAdminAction, useAdminRead } from '../../data/api'
 import { storeCategory } from '../../data/boot'
+import { contactHint } from '../../data/contactHint' //// Neoffice
 import { CATEGORIES } from '../../ia/onboarding'
 import { __ } from '../../data/translation'
 import { useSettingsAutosave } from '../../data/useSettingsAutosave'
@@ -17,7 +18,8 @@ const props = defineProps({
   active: { type: Boolean, default: false },
 })
 
-const STORE_FIELDS = ['store_name', 'contact_email', 'contact_phone', 'working_hours', 'company', 'store_category']
+//// Neoffice — `contact_shown`: read only, what the shop shows of its contact, sent again with each save
+const STORE_FIELDS = ['store_name', 'contact_email', 'contact_phone', 'working_hours', 'company', 'store_category', 'contact_shown']
 
 const COMPANY_FIELD = { options: 'Company' }
 
@@ -31,6 +33,11 @@ const feedback = ref({})
 function editField(field, value) {
   set(field, value)
   delete feedback.value[field]
+}
+
+//// Neoffice — only for a field saved empty: while one is being emptied, the shop still shows what was there.
+function hintFor(field) {
+  return stored.value[field] ? '' : contactHint(field, values.value[field], stored.value.contact_shown)
 }
 
 function revert(field) {
@@ -123,12 +130,14 @@ const companyLink = computed(() =>
       </SettingsRow>
       <SettingsRow :title="__('Contact email')" :description="__('Where customers reach you, and who order mail comes from.')">
         <Skeleton v-if="storeLoading" class="h-7 w-full rounded-4 sm:w-72" />
+        <!-- //// Neoffice — `hint`: what the shop shows while the field is empty -->
         <StoreField
           v-else
           :label="__('Contact email')"
           field="contact_email"
           :value="values.contact_email"
           :feedback="feedback.contact_email"
+          :hint="hintFor('contact_email')"
           @edit="editField('contact_email', $event)"
           @commit="commitStoreField('contact_email', $event, __('Contact email'))"
           @revert="revert('contact_email')"
@@ -147,12 +156,14 @@ const companyLink = computed(() =>
       </SettingsRow>
       <SettingsRow :title="__('Contact phone')">
         <Skeleton v-if="storeLoading" class="h-7 w-full rounded-4 sm:w-72" />
+        <!-- //// Neoffice — `hint`, as for the email -->
         <StoreField
           v-else
           :label="__('Contact phone')"
           field="contact_phone"
           :value="values.contact_phone"
           :feedback="feedback.contact_phone"
+          :hint="hintFor('contact_phone')"
           @edit="editField('contact_phone', $event)"
           @commit="commitStoreField('contact_phone', $event, __('Contact phone'))"
           @revert="revert('contact_phone')"

@@ -10,6 +10,8 @@ from commera.b2b.settings import B2B_SETTINGS_FIELDS
 from commera.b2b.visitor_request import ADDRESSES_FIELD  # //// Neoffice
 from commera.data.product_taxonomy import CATEGORY_OPTIONS
 from commera.install_store_demo import can_install_demo
+from commera.shop_contact import get_contact  # //// Neoffice
+from commera.store_config import get_store_company  # //// Neoffice
 from commera.store_options import add_store_options
 from commera.utils import (
 	PICKUP_ADDRESS_FIELDS,
@@ -174,10 +176,17 @@ def validate_store_details(values):
 		frappe.throw(frappe._("{0} is not a store category").format(values["store_category"]))
 
 
+# //// Neoffice — under an empty contact field, what the shop shows instead and whose it is (shop_contact.py).
+def read_contact_shown() -> dict:
+	return {"contact_shown": {"company": get_store_company(), **get_contact()}}
+
+
 @frappe.whitelist()
 def get_store_settings():
 	"""Branding and contact details - the fields a store owner touches most."""
-	return read_settings_fields(STORE_DETAIL_SETTINGS_FIELDS) | read_branding_fields()
+	return (
+		read_settings_fields(STORE_DETAIL_SETTINGS_FIELDS) | read_branding_fields() | read_contact_shown()
+	)  # //// Neoffice — read_contact_shown
 
 
 @frappe.whitelist(methods=["POST"])
@@ -187,7 +196,7 @@ def save_store_settings(**kwargs):
 	saved = write_settings_fields(STORE_DETAIL_SETTINGS_FIELDS, kwargs) | write_branding_fields(kwargs)
 	if "store_category" in kwargs and saved["store_category"] != previous_category:
 		add_store_options(saved["store_category"])
-	return saved
+	return saved | read_contact_shown()  # //// Neoffice
 
 
 def get_tab_fields(tab: str) -> tuple[str, ...]:

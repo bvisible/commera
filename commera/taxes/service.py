@@ -8,7 +8,7 @@ from frappe.utils import cint, cstr, flt
 from commera.cart_taxes import count_store_tax_rules
 from commera.storefront_cache import get_epoch_cached
 from commera.taxes.regional import india
-from commera.taxes.shown_basis import get_rule_key, get_rule_template  # //// Neoffice
+from commera.taxes.shown_basis import get_cart_template, get_rule_key, in_primary_market  # //// Neoffice
 from commera.utils import get_store_company, get_store_currency
 
 SETTINGS_DOCTYPE = "Commera Settings"
@@ -119,11 +119,11 @@ def read_prices_tax_inclusive(company: str) -> bool:
 	return bool(rows) and all(cint(row.included_in_print_rate) for row in rows)
 
 
-# //// Neoffice — upstream reads the store's own rate alone. A shop taxed by the Tax Rules of its ERP then told that tax
-# //// is added at checkout, while its cart holds the tax inside the prices.
+# //// Neoffice — upstream reads the store's own rate alone. A shop taxed by the Tax Rules of its ERP, or a market with a
+# //// template of its own, then told that tax is added at checkout, while its cart holds the tax inside the prices.
 def get_shown_template(company: str) -> str | None:
 	"""The template the cart of this shopper gets before it has an address."""
-	return get_effective_template(company) or get_rule_template(company)
+	return get_cart_template(company) or (get_effective_template(company) if in_primary_market() else None)
 
 
 def get_store_tax_context() -> dict:

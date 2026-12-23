@@ -2109,7 +2109,7 @@ def get_promise_no_rule_keeps(webshop: dict) -> float | None:
 	if promised <= 0 or not company:
 		return None
 	# Both sums as a shopper reads them: a rule counts before tax, the shop's prices may hold it.
-	shown = free_delivery.get_product_threshold(None, erpnext.get_company_currency(company))
+	shown = free_delivery.get_product_threshold(erpnext.get_company_currency(company))
 	return None if shown and shown <= promised else promised
 
 

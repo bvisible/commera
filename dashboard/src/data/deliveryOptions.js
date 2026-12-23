@@ -16,6 +16,8 @@ const country = ref('')
 const currency = ref('')
 //// Neoffice — the shop's own admin reads this screen and changes nothing on it
 const readOnly = ref(false)
+//// Neoffice — the order totals are typed and read as a buyer reads them, tax included
+const pricesIncludeTax = ref(false)
 //// Neoffice — the Shipping Rule to complete before the shop's own fees are offered
 const feeVatGap = ref(null)
 
@@ -42,6 +44,7 @@ function apply(data) {
   country.value = data.country ?? ''
   currency.value = data.currency ?? ''
   readOnly.value = Boolean(data.read_only) //// Neoffice
+  pricesIncludeTax.value = Boolean(data.prices_include_tax) //// Neoffice
   feeVatGap.value = data.fee_vat_gap ?? null //// Neoffice
 }
 
@@ -78,6 +81,7 @@ export function useDeliveryOptions() {
     country,
     currency,
     readOnly, //// Neoffice
+    pricesIncludeTax, //// Neoffice
     feeVatGap, //// Neoffice
     loadError,
     loaded,

@@ -1,6 +1,7 @@
 <script setup>
 import { computed, reactive, ref, useId } from 'vue'
 import { Button, Combobox, FormControl, SettingsBody, dialog, toast } from 'frappe-ui'
+import { beforeTaxLabel, typedAmount } from '../../data/deliverySums' //// Neoffice
 import { symbolFor } from '../../data/format'
 import { __ } from '../../data/translation'
 import SettingsConfigHeader from './SettingsConfigHeader.vue'
@@ -11,6 +12,7 @@ const props = defineProps({
   options: { type: Array, default: () => [] },
   offlineProvider: { type: String, default: '' },
   currency: { type: String, default: '' },
+  pricesIncludeTax: { type: Boolean, default: false }, //// Neoffice
   submit: { type: Function, required: true },
   remove: { type: Function, required: true },
 })
@@ -25,8 +27,21 @@ const saving = ref(false)
 const source = props.draft ?? props.row ?? {}
 const values = reactive({
   shipping_service: source.shipping_service ?? null,
-  from_value: String(Number(source.from_value) || 0),
+  //// Neoffice — the total as a buyer reads it; the server writes what the rule keeps, before tax.
+  shown_from: String(Number(source.shown_from) || 0),
   shipping_amount: source.free_shipping ? '0' : String(Number(source.shipping_amount) || 0),
+})
+
+//// Neoffice — says whether the total holds the tax
+const totalLabel = computed(() =>
+  props.pricesIncludeTax ? __('Order total from, tax included') : __('Order total from'),
+)
+
+//// Neoffice — the sum the rule holds now; nothing while another one is being typed.
+const totalHint = computed(() => {
+  const unchanged = isEdit.value && typedAmount(values.shown_from) === Number(props.row.shown_from)
+  const kept = unchanged ? beforeTaxLabel(props.row.from_value, props.pricesIncludeTax) : ''
+  return [__('Includes this amount.'), kept && __('In the rule: {0}.', [kept])].filter(Boolean).join(' ')
 })
 
 const serviceOptions = computed(() => {
@@ -60,13 +75,18 @@ async function save() {
     toast.error(__('Pick the service this row prices.'))
     return
   }
+  //// Neoffice — upstream saved « 99,90 » as 0; the total is typed as a buyer reads it.
+  const sums = { shown_from: typedAmount(values.shown_from), shipping_amount: typedAmount(values.shipping_amount) }
+  const unread = Object.keys(sums).find((field) => Number.isNaN(sums[field]))
+  if (unread) {
+    const label = unread === 'shown_from' ? totalLabel.value : __('Charge')
+    toast.error(__('{0} "{1}" is not a number.', [label, values[unread]]))
+    return
+  }
   saving.value = true
   try {
-    const saved = await props.submit({
-      shipping_service: values.shipping_service,
-      from_value: Number(values.from_value) || 0,
-      shipping_amount: Number(values.shipping_amount) || 0,
-    })
+    //// Neoffice — the two sums read above
+    const saved = await props.submit({ shipping_service: values.shipping_service, ...sums })
     if (!saved) return
 
     toast.success(isEdit.value ? __('Rule row saved') : __('Rule row added'))
@@ -125,12 +145,13 @@ function confirmDelete() {
       </div>
 
       <div class="grid grid-cols-1 gap-x-3 gap-y-4 py-3.5 sm:grid-cols-2">
+        <!-- //// Neoffice — the total as a buyer reads it, and what the rule keeps of it -->
         <FormControl
-          v-model="values.from_value"
+          v-model="values.shown_from"
           type="text"
           inputmode="decimal"
-          :label="__('Order total from')"
-          :description="__('Includes this amount.')"
+          :label="totalLabel"
+          :description="totalHint"
         >
           <template #prefix><span class="text-sm text-ink-gray-5">{{ moneyUnit }}</span></template>
         </FormControl>

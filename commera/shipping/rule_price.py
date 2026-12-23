@@ -7,8 +7,8 @@ from frappe.utils.data import cint, cstr, flt
 
 from commera.shipping.coverage import ships_to_address
 from commera.shipping.pricing import get_covering_band
+from commera.shipping.shown_total import CONSTRAINTS, get_judged_total, judging
 
-CONSTRAINTS = "Multiple Constraints"
 CONSTRAINT_METHOD = "get_shipping_amount_from_multiple_constraints"
 
 
@@ -107,14 +107,15 @@ def get_rule_amount(rule, quotation) -> float | None:
 		if not hasattr(rule, CONSTRAINT_METHOD):
 			return None
 		quotation._applied_constraint_group = quotation._constraint_groups = None
-		amount = getattr(rule, CONSTRAINT_METHOD)(quotation)
+		with judging(rule, quotation):
+			amount = getattr(rule, CONSTRAINT_METHOD)(quotation)
 		if not any(group["valid"] for group in (quotation._constraint_groups or {}).values()):
 			return None
 	elif rule.calculate_based_on == "Fixed":
 		amount = rule.shipping_amount
 	else:
 		by_weight = rule.calculate_based_on == "Net Weight"
-		value = flt(quotation.total_net_weight if by_weight else quotation.base_net_total)
+		value = flt(quotation.total_net_weight) if by_weight else get_judged_total(quotation, rule)
 		if not get_covering_band(rule.conditions, value):
 			return None
 		amount = rule.get_shipping_amount_from_rules(value)

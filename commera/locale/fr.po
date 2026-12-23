@@ -32288,3 +32288,49 @@ msgstr "La date de fin que le programme avait avant sa désactivation."
 #: dashboard/src/data/giftCardImport.js
 msgid "The last answer was lost: some cards may be made. Go on with the import to know."
 msgstr "La dernière réponse s'est perdue : certaines cartes ont peut-être été créées. Continuez l'import pour le savoir."
+
+#: dashboard/src/data/deliverySums.js
+#, python-brace-format
+msgid "{0} before tax"
+msgstr "{0} hors TVA"
+
+#: dashboard/src/data/deliverySums.js
+#, python-brace-format
+msgid "Free from {0}"
+msgstr "Offerte dès {0}"
+
+#: dashboard/src/data/deliverySums.js
+#, python-brace-format
+msgid "Free from {0} tax included ({1} before tax in the rule)"
+msgstr "Offerte dès {0} TVA comprise ({1} hors TVA dans la règle)"
+
+#: dashboard/src/data/contactHint.js
+#, python-brace-format
+msgid "Your shop shows {0}, from the company {1}."
+msgstr "Votre boutique affiche {0}, tiré de la fiche de la société {1}."
+
+#: dashboard/src/data/contactHint.js
+msgid "Your shop shows no email address. An online shop has to give one."
+msgstr "Votre boutique n'affiche aucune adresse e-mail. Une boutique en ligne doit en afficher une."
+
+#: dashboard/src/data/contactHint.js
+msgid "Your shop shows no phone number."
+msgstr "Votre boutique n'affiche aucun numéro de téléphone."
+
+#: dashboard/src/data/contactHint.js
+msgid "Your shop sends its visitors to its contact page."
+msgstr "Votre boutique envoie ses visiteurs vers sa page de contact."
+
+#: dashboard/src/components/settings/ShippingRuleRowConfig.vue
+msgid "Order total from, tax included"
+msgstr "Total de commande à partir de, TVA comprise"
+
+#: dashboard/src/components/settings/ShippingRuleRowConfig.vue
+#, python-brace-format
+msgid "In the rule: {0}."
+msgstr "Dans la règle : {0}."
+
+#: dashboard/src/components/settings/DeliveryTest.vue
+#, python-brace-format
+msgid "Subtotal, tax included ({0})"
+msgstr "Sous-total, TVA comprise ({0})"

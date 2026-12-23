@@ -317,10 +317,9 @@ def get_free_delivery(product, settings) -> float | None:
 	closed = ("price_on_request", "prices_hidden", "quote_mode")
 	if not settings.get("show_free_delivery") or any(product.get(flag) for flag in closed):
 		return None
-	item_code = product.get("selected_variant_id") or next(
-		(variant["id"] for variant in product.get("variants") or []), None
-	)
-	return get_product_threshold(item_code, product["currency"]) if item_code else None
+	if not product.get("variants"):
+		return None
+	return get_product_threshold(product["currency"])
 
 
 def shows_free_delivery() -> bool:

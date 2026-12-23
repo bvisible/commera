@@ -70,8 +70,8 @@
 		<p class="text-base text-ink-gray-6">{{ _("Get in touch with the shop to restore it.") }}</p>
 		{% if mine.decision_note %}<p class="rounded-xl bg-surface-gray-2 px-4 py-3 text-base text-ink-gray-8 [overflow-wrap:anywhere]">{{ mine.decision_note }}</p>{% endif %}
 	</div>
-	{% if api.contact_email %}
-	<a href="mailto:{{ api.contact_email | e }}" class="button-secondary mt-5 w-full">{{ _("Write to the shop") }}</a>
+	{% if api.contact_link %}
+	<a href="{{ api.contact_link | e }}" class="button-secondary mt-5 w-full">{{ _("Write to the shop") }}</a>
 	{% endif %}
 	{% endcall %}
 

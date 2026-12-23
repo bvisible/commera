@@ -58,26 +58,30 @@ def get_currency_refusal(doc) -> str | None:
 def take_off(doc, wanted: float, before: float, balance: float) -> float:
 	"""Lower the total by `wanted`. Returns what went into `discount_amount`."""
 	existing = flt(doc.discount_amount)
+
+	def compute(added: float):
+		# Known before the totals: the delivery rule must not take the card for a discount (shipping/shown_total.py).
+		doc.set(ADDED, added)
+		doc.discount_amount = existing + added
+		doc.calculate_taxes_and_totals()
+
 	doc.additional_discount_percentage = 0
 	if not existing or doc.apply_discount_on != "Net Total":
 		doc.apply_discount_on = "Grand Total"
-		doc.discount_amount = existing + wanted
-		doc.calculate_taxes_and_totals()
+		compute(wanted)
 		return wanted
 	# A discount of the net total is already there: the card's part is brought to net terms.
 	ratio = flt(doc.net_total) / before
 	added = flt(wanted * ratio, 2)
 	for _attempt in range(3):
-		doc.discount_amount = existing + added
-		doc.calculate_taxes_and_totals()
+		compute(added)
 		gap = flt(wanted - (before - flt(doc.grand_total)), 2)
 		if not gap or before - flt(doc.grand_total) > balance:
 			break
 		added = flt(added + gap * ratio, 2)
 	while before - flt(doc.grand_total) > balance + 0.001 and added > 0:
 		added = flt(added - 0.01, 2)
-		doc.discount_amount = existing + added
-		doc.calculate_taxes_and_totals()
+		compute(added)
 	return added
 
 

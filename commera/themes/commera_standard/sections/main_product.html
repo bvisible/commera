@@ -145,9 +145,10 @@
 			{% elif product.price_on_request or product.quote_mode %}
 			{# //// Neoffice — a shop that left no contact details: the page still says what to do. #}
 			{% if not (product.contact and (product.contact.email or product.contact.phone)) %}<p class="mt-3 text-[14px] leading-normal text-ink-gray-7">{{ _("Contact us for a price or an order.") }}</p>{% endif %}
-			{# //// Neoffice — on a phone the bar holds the main one; the line stays for the telephone. #}
+			{# //// Neoffice — on a phone the bar holds the main one; the line stays for the telephone. Without an email or a number, the shop's contact page (shop_contact.py). #}
 			<div class="mt-4 flex flex-wrap gap-2{{ '' if product.contact and product.contact.phone else ' max-md:hidden' }}">
 				{% if product.contact and product.contact.email %}<a href="mailto:{{ product.contact.email | e }}?subject={{ product.title | urlencode }}" class="button-primary min-w-0 flex-1 tracking-normal text-center max-md:hidden">{{ _("Request a quote") if product.quote_mode else _("Ask for a price") }}</a>{% endif %}
+				{% if product.contact and product.contact.page %}<a href="{{ product.contact.page | e }}" class="button-primary min-w-0 flex-1 tracking-normal text-center max-md:hidden">{{ _("Request a quote") if product.quote_mode else _("Ask for a price") }}</a>{% endif %}
 				{% if product.contact and product.contact.phone %}<a href="tel:{{ product.contact.phone | e }}" class="button-secondary min-w-0 flex-1 tracking-normal text-center"><bdi>{{ product.contact.phone | e }}</bdi></a>{% endif %}
 				{# //// Neoffice — a product on request can still be saved for later. #}
 				{% if section.settings.show_wishlist %}
@@ -265,6 +266,8 @@
 		<button type="button" @click="$dispatch('open-auth', { redirect: window.location.pathname })" class="button-primary min-w-0 flex-1 tracking-normal">{{ _("Sign in to see the price") if product.prices_hidden else _("Sign in to order") }}</button>
 	{% elif product.contact and product.contact.email %}
 		<a href="mailto:{{ product.contact.email | e }}?subject={{ product.title | urlencode }}" class="button-primary min-w-0 flex-1 tracking-normal">{{ _("Request a quote") if product.quote_mode else _("Ask for a price") }}</a>
+	{% elif product.contact and product.contact.page %}{# //// Neoffice — a shop with no email leads to its contact page #}
+		<a href="{{ product.contact.page | e }}" class="button-primary min-w-0 flex-1 tracking-normal">{{ _("Request a quote") if product.quote_mode else _("Ask for a price") }}</a>
 	{% endif %}
 	{% endset %}
 	{% if action | trim %}{{ buy_bar(product, page, variant, shown_price, action, always=not for_sale) }}{% endif %}

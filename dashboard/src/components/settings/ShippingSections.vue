@@ -217,6 +217,7 @@ function confirmDeleteService(option) {
 
 <template>
   <div v-if="screen" class="flex min-h-0 flex-1 flex-col">
+    <!-- //// Neoffice — `prices-include-tax`: the total is typed as a buyer reads it -->
     <ShippingRuleRowConfig
       v-if="screen.kind === 'row'"
       :key="screen.draft?.shipping_service ?? screen.row?.name ?? 'new'"
@@ -225,6 +226,7 @@ function confirmDeleteService(option) {
       :options="store.options.value"
       :offline-provider="offline"
       :currency="store.currency.value"
+      :prices-include-tax="store.pricesIncludeTax.value"
       :submit="saveRow"
       :remove="deleteRow"
       @back="screen = null"
@@ -277,7 +279,13 @@ function confirmDeleteService(option) {
           />
         </div>
         <SettingsSkeleton v-if="!store.loaded.value && !store.loadError.value" :rows="3" :lines="2" />
-        <DeliveryTest v-if="store.loaded.value" :country="store.country.value" :currency="store.currency.value" />
+        <!-- //// Neoffice — `prices-include-tax`, as above -->
+        <DeliveryTest
+          v-if="store.loaded.value"
+          :country="store.country.value"
+          :currency="store.currency.value"
+          :prices-include-tax="store.pricesIncludeTax.value"
+        />
         <!-- //// Neoffice — read-only passed down -->
         <ShippingServicesList
           v-if="store.loaded.value"
@@ -341,6 +349,7 @@ function confirmDeleteService(option) {
           :rows="store.ruleRows.value"
           :options="store.options.value"
           :read-only="store.readOnly.value"
+          :prices-include-tax="store.pricesIncludeTax.value"
           @edit="editRow"
         />
       </SettingsBody>

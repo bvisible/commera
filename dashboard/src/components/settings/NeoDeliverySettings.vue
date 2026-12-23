@@ -10,6 +10,7 @@ import NeoDeliveryDrawer from '../neo/NeoDeliveryDrawer.vue'
 import NeoDrawer from '../neo/NeoDrawer.vue'
 import NeoSettingsPane from '../neo/NeoSettingsPane.vue'
 import { useDeliveryOptions } from '../../data/deliveryOptions'
+import { freeFromLabel } from '../../data/deliverySums'
 import { fullMoney } from '../../data/format'
 import { __ } from '../../data/translation'
 
@@ -44,7 +45,10 @@ function meta(option) {
     return priceLabel(rows[0].free_shipping ? 0 : rows[0].shipping_amount)
   }
   if (rows.length) return rows.length === 1 ? __('1 price row') : __('{0} price rows', [rows.length])
-  if (option.custom_shipping_rule) return __('Priced by the shipping rule {0}', [option.custom_shipping_rule])
+  if (option.custom_shipping_rule) {
+    const rule = __('Priced by the shipping rule {0}', [option.custom_shipping_rule])
+    return option.free_from ? `${rule} · ${freeFromLabel(option.free_from)}` : rule
+  }
   if (option.is_live) return __('Price from the carrier')
   return __('No price row: not offered at checkout')
 }

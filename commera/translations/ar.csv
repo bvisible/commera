@@ -6606,3 +6606,13 @@ The end date the program had before it was switched off.,تاريخ الانته
 The last answer was lost: some cards may be made. Go on with the import to know.,فُقد الرد الأخير: ربما تم إنشاء بعض البطاقات. تابِع الاستيراد لتعرف ذلك.
 No wholesale price applies to them yet. Choose the price list that holds your wholesale prices.,لا يُطبَّق بعد أي سعر جملة على هذا العميل. اختر قائمة الأسعار التي تحتوي على أسعار الجملة الخاصة بك.,
 "Or set one for all resellers, in Settings",أو حدِّد قائمة واحدة لجميع الموزعين، من الإعدادات,
+{0} before tax,{0} قبل الضريبة
+Free from {0},مجاني من {0}
+Free from {0} tax included ({1} before tax in the rule),مجاني من {0} الضريبة متضمنة ({1} قبل الضريبة في القاعدة)
+"Your shop shows {0}, from the company {1}.",متجرك يعرض {0}، من بيانات الشركة {1}.
+Your shop shows no email address. An online shop has to give one.,متجرك لا يعرض أي عنوان بريد إلكتروني. يجب أن يعرض المتجر الإلكتروني عنواناً.
+Your shop shows no phone number.,متجرك لا يعرض أي رقم هاتف.
+Your shop sends its visitors to its contact page.,متجرك يحوّل زوّاره إلى صفحة الاتصال الخاصة به.
+"Order total from, tax included",إجمالي الطلب من، الضريبة متضمنة
+In the rule: {0}.,في القاعدة: {0}.
+"Subtotal, tax included ({0})",المجموع الفرعي، الضريبة متضمنة ({0})

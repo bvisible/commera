@@ -7,6 +7,7 @@ defineProps({
   label: { type: String, required: true },
   value: { type: String, default: '' },
   feedback: { type: Object, default: null },
+  hint: { type: String, default: '' }, //// Neoffice — what the shop shows while the field is empty
 })
 defineEmits(['edit', 'commit', 'revert'])
 </script>
@@ -28,7 +29,9 @@ defineEmits(['edit', 'commit', 'revert'])
         <!-- //// Neoffice — the context: alone, the word is another app's. -->
         <Button :label="__('Revert', null, 'Put back what was there')" @click="$emit('revert')" />
       </div>
-      <span v-else>{{ feedback?.status }}</span>
+      <span v-else-if="feedback?.status">{{ feedback.status }}</span>
+      <!-- //// Neoffice — see `hint` -->
+      <p v-else-if="hint" class="m-0 mt-1 text-p-sm text-ink-gray-6 [overflow-wrap:anywhere]">{{ hint }}</p>
     </div>
   </div>
 </template>

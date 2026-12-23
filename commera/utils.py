@@ -637,7 +637,7 @@ def get_delivery_configuration():
 
 
 def get_free_delivery(doc) -> dict:
-	"""Judged as ERPNext's Shipping Rule judges it: on base_net_total, which is after every discount."""
+	"""Judged as the delivery is priced, on the total after every discount."""
 	# //// Neoffice — upstream read the store's own rule alone. The options offered to this buyer count too, and the
 	# //// sums are the ones they read, tax included or not (shipping/free_delivery.py).
 	from commera.shipping.free_delivery import get_cart_free_delivery

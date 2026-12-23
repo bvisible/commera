@@ -470,11 +470,8 @@ class TestTheOldRulesAreCopiedAtTheSwitch(MigrationCase):
 				self.subTest(start=start, tax_included=tax_included),
 				patch.object(migration, "get_store_company", return_value=get_company()),
 				patch.object(free_delivery, "get_store_company", return_value=get_company()),
-				patch.object(free_delivery, "get_lowest_start", return_value=start and (start, False)),
-				patch.object(
-					free_delivery, "get_store_tax_context", return_value={"prices_include_tax": tax_included}
-				),
-				patch.object(free_delivery, "get_tax_rate", return_value=8.1),
+				patch.object(free_delivery, "get_lowest_start", return_value=start),
+				patch.object(free_delivery, "get_shop_ratio", return_value=1.081 if tax_included else 1.0),
 			):
 				report = self.run_migration("shipping")["shipping"]
 				self.assertEqual(report.get("not_carried"), {"free_shipping_from": said} if said else None)
