@@ -1107,3 +1107,20 @@ What The Key May Do
 What will be created
 {0} to answer
 {0} today
+Answer the question first: the page shows both.
+Ask a question
+Grid
+Hello {0},
+List
+Question
+Question about a product
+Questions
+Recent searches
+Search questions
+Send the answer
+What is missing
+You
+Your answer
+Your email
+Your question
+Your shop

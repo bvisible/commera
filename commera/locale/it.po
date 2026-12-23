@@ -36721,3 +36721,600 @@ msgstr "{0} fatture da pagare"
 #: commera/themes/commera_standard/pages/account/invoices.html
 msgid "{0} left to pay"
 msgstr "restano {0} da pagare"
+
+#: commera/webshop_catalog/card_marks.py:202
+#: dashboard/src/components/questions/QuestionDrawer.vue:107
+msgid "1 piece"
+msgstr "1 pezzo"
+
+#: dashboard/src/components/home/NeoGoogleReadyDrawer.vue:56
+msgid "A clear address for each product"
+msgstr "Un URL chiaro per ogni prodotto"
+
+#: dashboard/src/components/settings/NeoSearchEngineLines.vue:33
+msgid "A new, changed or removed product is announced right away to Bing and the engines that follow IndexNow. Google reads your sitemap."
+msgstr "Un prodotto nuovo, modificato o rimosso viene annunciato subito a Bing e ai motori che seguono IndexNow. Google legge la Sua mappa del sito."
+
+#: commera/public/commera/assets/Questions-p-bo28xL.js:1
+#: dashboard/src/components/questions/QuestionActions.vue:16
+msgid "A person wrote it"
+msgstr "Lo ha scritto una persona"
+
+#: dashboard/src/components/home/NeoGoogleReadyDrawer.vue:47
+msgid "A photo and a text are missing"
+msgstr "Mancano una foto e un testo"
+
+#: commera/themes/commera_standard/sections/main_product.html:227
+msgid "A question about this product?"
+msgstr "Una domanda su questo prodotto?"
+
+#: dashboard/src/components/home/NeoGoogleReadyDrawer.vue:47
+msgid "A text is missing"
+msgstr "Manca un testo"
+
+#: commera/themes/commera_standard/components/macros/product_card.html:10
+#, python-brace-format
+msgid "Add {0} to cart"
+msgstr "Aggiungi {0} al carrello"
+
+#: commera/themes/commera_standard/components/macros/product_card.html:75
+#, python-brace-format
+msgid "Add {0} to wishlist"
+msgstr "Aggiungi {0} alla lista dei desideri"
+
+#: dashboard/src/components/home/NeoGoogleReadyDrawer.vue:55
+msgid "Address and opening hours of the shop"
+msgstr "Indirizzo e orari di apertura del negozio"
+
+#: dashboard/src/components/home/NeoGoogleReadyDrawer.vue:93
+msgid "Already done for you"
+msgstr "Già fatto per Lei"
+
+#: dashboard/src/components/questions/QuestionDrawer.vue:69
+#, python-brace-format
+msgid "Answer sent to {0}"
+msgstr "Risposta inviata a {0}"
+
+#: dashboard/src/pages/Questions.vue:165
+msgid "Answer the question first: the page shows both."
+msgstr "Risponda prima alla domanda: la pagina mostra entrambe."
+
+#: commera/notifications.py:121
+msgid "Answer to a question"
+msgstr "Risposta a una domanda"
+
+#: dashboard/src/pages/Questions.vue:24
+msgctxt "Views of the questions"
+msgid "Answered"
+msgstr "Risposte"
+
+#: commera/themes/commera_standard/sections/main_product.html:227
+msgid "Answered within one working day."
+msgstr "Risposta entro un giorno lavorativo."
+
+#: commera/themes/commera_standard/components/macros/product_card.html:14
+#, python-brace-format
+msgid "Ask for the price of {0}"
+msgstr "Chieda il prezzo di {0}"
+
+#: dashboard/src/components/home/NeoGoogleReadyDrawer.vue:66
+#: dashboard/src/data/home.js:55
+msgid "Be found on Google"
+msgstr "Essere trovati su Google"
+
+#: dashboard/src/data/productPoints.js:32
+msgctxt "A title"
+msgid "Change it"
+msgstr "Lo modifichi"
+
+#: commera/themes/commera_standard/components/card_choice.html:5
+#: commera/themes/commera_standard/components/macros/product_card.html:11
+msgid "Choose a size"
+msgstr "Scelga una taglia"
+
+#: commera/themes/commera_standard/components/search_modal.html:18
+#: commera/themes/commera_standard/components/search_modal.html:29
+#: commera/themes/commera_standard/sections/recently_viewed.html:5
+msgctxt "What this device remembers"
+msgid "Clear"
+msgstr "Cancella"
+
+#: dashboard/src/components/home/NeoGoogleReadyDrawer.vue:83
+msgctxt "Fill what a product lacks"
+msgid "Complete"
+msgstr "Completi"
+
+#: dashboard/src/components/home/NeoGoogleReadyDrawer.vue:83
+#, python-brace-format
+msgid "Complete {0}"
+msgstr "Completi {0}"
+
+#: commera/api/admin/customer_emails.py:246
+msgid "Does it go in the dishwasher?"
+msgstr "Va in lavastoviglie?"
+
+#: dashboard/src/components/home/NeoGoogleReadyDrawer.vue:75
+msgid "Every product on sale is ready"
+msgstr "Ogni prodotto in vendita è pronto"
+
+#: dashboard/src/pages/Questions.vue:45
+msgctxt "The person who asked"
+msgid "From"
+msgstr "Da"
+
+#: dashboard/src/components/home/TaskArt.vue:125
+msgctxt "A product found"
+msgid "Glass carafe"
+msgstr "Caraffa in vetro"
+
+#: dashboard/src/components/home/TaskArt.vue:121
+msgctxt "Typed in a search engine"
+msgid "glass carafe"
+msgstr "caraffa in vetro"
+
+#: commera/themes/commera_standard/components/view_switch.html:5
+#: commera/themes/commera_standard/sections/main_collection.json:1
+#: commera/themes/commera_standard/sections/main_search.json:1
+#: commera/themes/commera_standard/sections/product_list.json:1
+msgid "Grid"
+msgstr "Griglia"
+
+#: dashboard/src/pages/Questions.vue:27
+msgctxt "Views of the questions"
+msgid "Held back"
+msgstr "Trattenute"
+
+#: dashboard/src/components/questions/QuestionDrawer.vue:126
+#, python-brace-format
+msgid "Held back: it looks written by a script ({0})."
+msgstr "Trattenuta: sembra scritta da un programma ({0})."
+
+#: commera/public/commera/assets/Questions-p-bo28xL.js:1
+#: dashboard/src/components/questions/QuestionActions.vue:23
+msgid "I called back"
+msgstr "Ho richiamato"
+
+#: commera/webshop_catalog/fields.py:551
+msgid "IndexNow Key"
+msgstr "Chiave IndexNow"
+
+#: commera/webshop_catalog/fields.py:536
+msgid "Last Read by Google"
+msgstr "Ultima lettura da parte di Google"
+
+#: dashboard/src/components/questions/QuestionDrawer.vue:95
+msgid "Leave without sending?"
+msgstr "Uscire senza inviare?"
+
+#: commera/themes/commera_standard/sections/main_collection.json:1
+#: commera/themes/commera_standard/sections/main_search.json:1
+#: commera/themes/commera_standard/sections/product_list.json:1
+msgid "Let the buyer choose the grid or the list"
+msgstr "Lasci all'acquirente la scelta tra griglia ed elenco"
+
+#: commera/public/commera/assets/Questions-p-bo28xL.js:1
+#: dashboard/src/components/questions/QuestionActions.vue:27
+msgid "Make it a ticket"
+msgstr "Ne faccia un ticket"
+
+#. Label of the show_card_video (Check) field in DocType 'Commera Standard
+#. Settings'
+#: commera/shop_themes/doctype/commera_standard_settings/commera_standard_settings.json:158
+msgid "Mark the products with a video"
+msgstr "Segna i prodotti con un video"
+
+#: dashboard/src/pages/Questions.vue:30
+msgid "No question answered yet"
+msgstr "Nessuna domanda ancora risposta"
+
+#: dashboard/src/pages/Questions.vue:57
+msgid "No question matches that search"
+msgstr "Nessuna domanda corrisponde a questa ricerca"
+
+#: dashboard/src/pages/Questions.vue:125
+msgid "No question to answer"
+msgstr "Nessuna domanda da rispondere"
+
+#: dashboard/src/pages/Questions.vue:31
+msgid "Nothing held back"
+msgstr "Nulla di trattenuto"
+
+#: commera/themes/commera_standard/sections/main_product.json:1
+msgid "Offer to ask a question"
+msgstr "Offri la possibilità di fare una domanda"
+
+#: commera/webshop_catalog/card_marks.py:194
+msgid "On order, 1 day"
+msgstr "Su ordinazione, 1 giorno"
+
+#: commera/webshop_catalog/card_marks.py:194
+#, python-brace-format
+msgid "On order, {0} days"
+msgstr "Su ordinazione, {0} giorni"
+
+#: dashboard/src/pages/Questions.vue:38 dashboard/src/pages/Questions.vue:47
+msgid "On the page"
+msgstr "Sulla pagina"
+
+#. Description of the 'Show the cart button' (Check) field in DocType 'Commera
+#. Standard Settings'
+#: commera/shop_themes/doctype/commera_standard_settings/commera_standard_settings.json:137
+msgid "One click adds the product. A product in several sizes opens the choice of its size."
+msgstr "Un clic aggiunge il prodotto. Un prodotto in più taglie apre la scelta della taglia."
+
+#: commera/webshop_catalog/fields.py:546
+msgid "Pages that are new, changed or gone are announced through IndexNow."
+msgstr "Le pagine nuove, modificate o eliminate vengono annunciate tramite IndexNow."
+
+#: commera/product_questions.py:61
+msgid "Please give a valid email address: the answer is sent there."
+msgstr "Indichi un indirizzo e-mail valido: la risposta vi viene inviata."
+
+#: commera/product_questions.py:59
+msgid "Please give your name."
+msgstr "Indichi il Suo nome."
+
+#: dashboard/src/components/home/NeoGoogleReadyDrawer.vue:53
+msgid "Price, stock and reviews sent with each product"
+msgstr "Prezzo, disponibilità e recensioni inviati con ogni prodotto"
+
+#: dashboard/src/components/home/NeoGoogleReadyDrawer.vue:90
+msgid "Products ready"
+msgstr "Prodotti pronti"
+
+#: dashboard/src/pages/Questions.vue:43
+msgid "Question"
+msgstr "Domanda"
+
+#: dashboard/src/components/questions/QuestionDrawer.vue:113
+msgid "Question about a product"
+msgstr "Domanda su un prodotto"
+
+#: commera/product_questions.py:77
+#, python-brace-format
+msgid "Question about {0}"
+msgstr "Domanda su {0}"
+
+#: dashboard/src/components/questions/QuestionDrawer.vue:91
+msgid "Question closed"
+msgstr "Domanda chiusa"
+
+#: dashboard/src/ia/navItems.js:55 dashboard/src/pages/Questions.vue:112
+msgid "Questions"
+msgstr "Domande"
+
+#: commera/themes/commera_standard/components/product_questions.html:7
+msgid "Questions and answers"
+msgstr "Domande e risposte"
+
+#: dashboard/src/pages/Questions.vue:39 dashboard/src/pages/Questions.vue:46
+msgctxt "Date a question was received"
+msgid "Received"
+msgstr "Ricevuta"
+
+#: commera/themes/commera_standard/components/search_modal.html:18
+msgid "Recent searches"
+msgstr "Ricerche recenti"
+
+#: commera/themes/commera_standard/components/search_modal.html:29
+#: commera/themes/commera_standard/sections/recently_viewed.json:1
+msgid "Recently viewed"
+msgstr "Visti di recente"
+
+#: commera/webshop_catalog/card_marks.py:214
+msgid "Reply within one working day"
+msgstr "Risposta entro un giorno lavorativo"
+
+#: dashboard/src/components/home/NeoGoogleReadyDrawer.vue:41
+msgid "Same title"
+msgstr "Stesso titolo"
+
+#: dashboard/src/components/home/NeoGoogleReadyDrawer.vue:48
+#: dashboard/src/components/product/bulkProducts.js:11
+#: dashboard/src/data/productPoints.js:32
+msgid "Same title as another product"
+msgstr "Stesso titolo di un altro prodotto"
+
+#: dashboard/src/components/home/NeoGoogleReadyDrawer.vue:48
+#, python-brace-format
+msgid "Same title as “{0}”"
+msgstr "Stesso titolo di «{0}»"
+
+#: dashboard/src/components/settings/NeoSearchEngineLines.vue:29
+msgid "Search engines"
+msgstr "Motori di ricerca"
+
+#: dashboard/src/components/settings/NeoSearchEngineLines.vue:21
+msgid "Search engines are no longer told"
+msgstr "I motori di ricerca non vengono più avvisati"
+
+#: dashboard/src/components/settings/NeoSearchEngineLines.vue:21
+msgid "Search engines are told of your changes"
+msgstr "I motori di ricerca vengono avvisati delle modifiche"
+
+#: dashboard/src/pages/Questions.vue:121
+msgid "Search questions"
+msgstr "Cerca nelle domande"
+
+#: dashboard/src/data/home.js:60
+msgid "See the product"
+msgstr "Veda il prodotto"
+
+#: commera/themes/commera_standard/components/card_choice.html:71
+msgid "See the whole page of the product"
+msgstr "Vedi la pagina intera del prodotto"
+
+#: dashboard/src/data/home.js:60
+#, python-brace-format
+msgid "See the {0} products"
+msgstr "Veda i {0} prodotti"
+
+#: commera/themes/commera_standard/components/product_questions.html:69
+msgid "Send my question"
+msgstr "Invii la Sua domanda"
+
+#: commera/webshop_catalog/fields.py:529
+msgid "Send Weights"
+msgstr "Invia i pesi"
+
+#: commera/notifications.py:122
+msgid "Sent when you answer a question about a product."
+msgstr "Inviata quando risponde a una domanda su un prodotto."
+
+#: dashboard/src/components/questions/QuestionDrawer.vue:152
+msgid "Show it on the page of the product too"
+msgstr "Lo mostri anche nella pagina del prodotto"
+
+#. Label of the show_card_cart (Check) field in DocType 'Commera Standard
+#. Settings'
+#: commera/shop_themes/doctype/commera_standard_settings/commera_standard_settings.json:140
+msgid "Show the cart button"
+msgstr "Mostra il pulsante del carrello"
+
+#: dashboard/src/pages/Questions.vue:169
+msgid "Show the question and its answer on the page of the product"
+msgstr "Mostra la domanda e la sua risposta nella pagina del prodotto"
+
+#. Label of the show_card_stock (Check) field in DocType 'Commera Standard
+#. Settings'
+#: commera/shop_themes/doctype/commera_standard_settings/commera_standard_settings.json:152
+msgid "Show the stock"
+msgstr "Mostra la scorta"
+
+#. Label of the show_card_wishlist (Check) field in DocType 'Commera Standard
+#. Settings'
+#: commera/shop_themes/doctype/commera_standard_settings/commera_standard_settings.json:146
+msgid "Show the wishlist heart"
+msgstr "Mostra il cuore della lista dei desideri"
+
+#: dashboard/src/components/questions/QuestionDrawer.vue:78
+msgid "Shown on the page of the product"
+msgstr "Mostrata nella pagina del prodotto"
+
+#: dashboard/src/components/home/NeoGoogleReadyDrawer.vue:54
+msgid "Sitemap kept up to date"
+msgstr "Mappa del sito sempre aggiornata"
+
+#: dashboard/src/components/settings/NeoSearchEngineLines.vue:39
+#, python-brace-format
+msgid "Sitemap of {0}"
+msgstr "Mappa del sito di {0}"
+
+#: dashboard/src/components/questions/QuestionDrawer.vue:78
+msgid "Taken off the page of the product"
+msgstr "Tolta dalla pagina del prodotto"
+
+#: commera/themes/commera_standard/components/macros/product_card.html:13
+#, python-brace-format
+msgid "Tell me when {0} is back"
+msgstr "Mi avvisi quando {0} torna disponibile"
+
+#: dashboard/src/components/settings/NeoSearchEngineLines.vue:32
+#: dashboard/src/components/settings/NeoSearchEngineLines.vue:35
+msgid "Tell the search engines"
+msgstr "Avvisi i motori di ricerca"
+
+#: commera/webshop_catalog/fields.py:544
+msgid "Tell the Search Engines of Changes"
+msgstr "Avvisa i motori di ricerca delle modifiche"
+
+#: commera/themes/commera_standard/components/product_questions.html:40
+#, python-brace-format
+msgid "The answer arrives by email, at {0}."
+msgstr "La risposta arriva per e-mail, a {0}."
+
+#: commera/themes/commera_standard/components/product_questions.html:70
+msgid "The answer arrives by email."
+msgstr "La risposta arriva per e-mail."
+
+#: commera/notifications.py:54
+#: commera/templates/emails/commera_question_answered.html:16
+msgid "The answer to your question"
+msgstr "La risposta alla Sua domanda"
+
+#: commera/themes/commera_standard/sections/main_collection.json:1
+#: commera/themes/commera_standard/sections/main_search.json:1
+#: commera/themes/commera_standard/sections/product_list.json:1
+msgid "The buyer's choice is kept on their device."
+msgstr "La scelta dell'acquirente viene conservata sul suo dispositivo."
+
+#: dashboard/src/components/questions/QuestionDrawer.vue:130
+msgctxt "Answers to a question"
+msgid "The exchange"
+msgstr "Lo scambio"
+
+#: dashboard/src/components/questions/QuestionDrawer.vue:143
+#, python-brace-format
+msgid "The exchange goes on in the ticket {0}."
+msgstr "Lo scambio prosegue nel ticket {0}."
+
+#: dashboard/src/components/questions/QuestionDrawer.vue:178
+msgctxt "Who asked a question"
+msgid "The person"
+msgstr "La persona"
+
+#: dashboard/src/components/questions/QuestionDrawer.vue:163
+msgid "The product"
+msgstr "Il prodotto"
+
+#: commera/themes/commera_standard/sections/recently_viewed.html:8
+msgid "The products a buyer has seen show here."
+msgstr "Qui compaiono i prodotti che l'acquirente ha visto."
+
+#: dashboard/src/components/questions/QuestionDrawer.vue:153
+msgid "The question and the answer, without the name or the email of the person."
+msgstr "La domanda e la risposta, senza il nome né l'e-mail della persona."
+
+#: dashboard/src/components/questions/QuestionDrawer.vue:83
+msgid "The question is now a ticket"
+msgstr "La domanda è ora un ticket"
+
+#: dashboard/src/components/questions/QuestionDrawer.vue:87
+msgid "The question waits for your answer"
+msgstr "La domanda attende la Sua risposta"
+
+#: commera/themes/commera_standard/sections/main_product.json:1
+msgid "The questions arrive in Storefront, Questions."
+msgstr "Le domande arrivano in Storefront, Domande."
+
+#: commera/guest_forms.py:22 commera/product_questions.py:51
+msgid "This form is not available."
+msgstr "Questo modulo non è disponibile."
+
+#: dashboard/src/components/questions/QuestionDrawer.vue:147
+msgid "This person left no email address: call back."
+msgstr "Questa persona non ha lasciato un indirizzo e-mail: la richiami."
+
+#: dashboard/src/components/questions/QuestionDrawer.vue:114
+msgid "This question cannot be shown"
+msgstr "Questa domanda non può essere mostrata"
+
+#: commera/api/admin/questions.py:32
+msgid "This site keeps no questions about products."
+msgstr "Questo sito non conserva domande sui prodotti."
+
+#: dashboard/src/pages/Questions.vue:23
+msgctxt "Views of the questions"
+msgid "To answer"
+msgstr "Da rispondere"
+
+#: commera/themes/commera_standard/components/product_questions.html:64
+msgid "To answer you"
+msgstr "Per rispondere a Lei"
+
+#: commera/templates/emails/commera_question_answered.html:38
+msgctxt "A product"
+msgid "View"
+msgstr "Vedi"
+
+#: commera/themes/commera_standard/sections/main_collection.json:1
+#: commera/themes/commera_standard/sections/main_search.json:1
+#: commera/themes/commera_standard/sections/product_list.json:1
+msgid "View when the page opens"
+msgstr "Vista all'apertura della pagina"
+
+#: commera/themes/commera_standard/sections/recently_viewed.json:1
+msgid "What a buyer has seen is kept on their device, and nowhere else. The section shows once there is something."
+msgstr "Ciò che l'acquirente ha visto viene conservato sul suo dispositivo, e in nessun altro luogo. La sezione appare quando c'è qualcosa da mostrare."
+
+#: dashboard/src/components/home/NeoGoogleReadyDrawer.vue:67
+msgid "What is missing"
+msgstr "Che cosa manca"
+
+#: dashboard/src/pages/Questions.vue:31
+msgid "What looks written by a script waits here."
+msgstr "Qui attende ciò che sembra scritto da un programma."
+
+#: dashboard/src/pages/Questions.vue:126
+msgid "What visitors ask on the page of a product lands here, and in the messages of the site."
+msgstr "Ciò che i visitatori chiedono nella pagina di un prodotto arriva qui, e nei messaggi del sito."
+
+#: commera/themes/commera_standard/components/macros/product_card.html:55
+msgid "With a video"
+msgstr "Con video"
+
+#: dashboard/src/components/home/NeoGoogleReadyDrawer.vue:40
+msgid "Without a text"
+msgstr "Senza testo"
+
+#: dashboard/src/components/questions/QuestionDrawer.vue:138
+msgid "Write again"
+msgstr "Scriva di nuovo"
+
+#: commera/product_questions.py:55
+msgid "Write your question first."
+msgstr "Scriva prima la Sua domanda."
+
+#: commera/api/admin/customer_emails.py:245
+msgid "Yes, it goes in the dishwasher."
+msgstr "Sì, va in lavastoviglie."
+
+#: commera/templates/emails/commera_question_answered.html:19
+msgid "You asked"
+msgstr "Lei ha chiesto"
+
+#: commera/templates/emails/commera_question_answered.html:42
+#, python-brace-format
+msgid "You're receiving this because you asked {0} a question."
+msgstr "Riceve questo messaggio perché ha posto una domanda a {0}."
+
+#: dashboard/src/components/questions/QuestionDrawer.vue:95
+msgid "Your answer is not sent, and what you wrote is lost."
+msgstr "La Sua risposta non viene inviata, e quanto ha scritto va perso."
+
+#: dashboard/src/pages/Questions.vue:30
+msgid "Your answers are kept here with their question."
+msgstr "Le Sue risposte sono conservate qui, insieme alla loro domanda."
+
+#: commera/themes/commera_standard/components/product_questions.html:39
+msgid "Your question is sent."
+msgstr "La Sua domanda è stata inviata."
+
+#: commera/product_questions.py:57
+msgid "Your question is too long."
+msgstr "La Sua domanda è troppo lunga."
+
+#: dashboard/src/components/home/NeoGoogleReadyDrawer.vue:66
+msgid "Your shop"
+msgstr "Il Suo negozio"
+
+#: dashboard/src/components/home/NeoGoogleReadyDrawer.vue:91
+#, python-brace-format
+msgid "{0} out of {1}"
+msgstr "{0} su {1}"
+
+#: dashboard/src/data/home.js:58
+#, python-brace-format
+msgid "{0} products out of {1} are ready. The last one lacks a text, a photo or a title of its own."
+msgstr "{0} prodotti su {1} sono pronti. L'ultimo non ha un testo, una foto o un titolo proprio."
+
+#: dashboard/src/data/home.js:59
+#, python-brace-format
+msgid "{0} products out of {1} are ready. The other {2} lack a text, a photo or a title of their own."
+msgstr "{0} prodotti su {1} sono pronti. Gli altri {2} non hanno un testo, una foto o un titolo proprio."
+
+#: commera/themes/commera_standard/components/macros/product_card.html:11
+#, python-brace-format
+msgid "{0}: choose a size"
+msgstr "{0}: scelga una taglia"
+
+#: commera/themes/commera_standard/components/macros/product_card.html:12
+#, python-brace-format
+msgid "{0}: choose an option"
+msgstr "{0}: scelga un'opzione"
+
+# no opinion on purpose: reads the same, or is a brand, a code, a unit or a
+# sigle
+#. Option for the 'Email' (Select) field in DocType 'Commera Email'
+#: commera/commera_ecommerce/doctype/commera_email/commera_email.json:19
+#, fuzzy
+msgid "question_answered"
+msgstr "question_answered"
+
+# no opinion on purpose: reads the same, or is a brand, a code, a unit or a
+# sigle
+#: commera/webshop_catalog/card_marks.py:205
+#, fuzzy, python-brace-format
+msgctxt "The condition of a used unit, then how many are left"
+msgid "{0}, {1}"
+msgstr "{0}, {1}"
