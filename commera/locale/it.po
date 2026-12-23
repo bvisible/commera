@@ -37938,7 +37938,7 @@ msgstr "Altro corriere"
 
 #: commera/b2b/quote_requests.py:275
 msgid "Answer the request"
-msgstr "Risponda alla richiesta"
+msgstr "Rispondere alla richiesta"
 
 #: commera/themes/commera_standard/components/macros/quote.html:18
 #: commera/themes/commera_standard/components/macros/quote.html:19
@@ -37958,7 +37958,7 @@ msgstr "Richieda un preventivo"
 #: dashboard/src/components/settings/CheckoutSettings.vue:167
 #: dashboard/src/components/settings/CheckoutSettings.vue:172
 msgid "Ask for a quote from the cart"
-msgstr "Richieda un preventivo dal carrello"
+msgstr "Richiedere un preventivo dal carrello"
 
 #: commera/b2b/quotes.py:278
 #, python-brace-format
@@ -37967,7 +37967,7 @@ msgstr "Richieda al massimo {0} di ogni prodotto."
 
 #: dashboard/src/components/settings/SwissPostHelp.vue:39
 msgid "Ask Swiss Post for a licence"
-msgstr "Chieda una licenza alla Posta"
+msgstr "Chiedi una licenza alla Posta"
 
 #: commera/themes/commera_standard/pages/cart/quote.html:84
 msgid "At the price shown"
@@ -38012,7 +38012,7 @@ msgstr "Tramite il link nell'e-mail"
 #: dashboard/src/components/order/PackageCard.vue:145
 #: dashboard/src/pages/OrderDetail.vue:573
 msgid "Cancel the label"
-msgstr "Annulli l'etichetta"
+msgstr "Annulla l'etichetta"
 
 #: dashboard/src/pages/OrderDetail.vue:568
 msgid "Cancel the label?"
@@ -38030,7 +38030,7 @@ msgstr "Addebitato da WebStamp"
 #: dashboard/src/components/settings/SwissPostCard.vue:84
 #, python-brace-format
 msgid "Check the account: {0}"
-msgstr "Verifichi il conto: {0}"
+msgstr "Verifica il conto: {0}"
 
 #: dashboard/src/components/settings/SwissPostCard.vue:17
 #, python-brace-format
@@ -38202,7 +38202,7 @@ msgstr "In più"
 
 #: dashboard/src/pages/OrderDetail.vue:574
 msgid "Keep it"
-msgstr "La conservi"
+msgstr "Tienila"
 
 #: dashboard/src/components/order/PackageCard.vue:69
 msgid "Label made"
@@ -38244,11 +38244,11 @@ msgstr "Lasci vuoto per conservare quanto registrato."
 #: dashboard/src/components/settings/SwissPostCard.vue:91
 msgctxt "Link an account"
 msgid "Link"
-msgstr "Colleghi"
+msgstr "Collega"
 
 #: dashboard/src/components/settings/SwissPostHelp.vue:21
 msgid "Link Swiss Post"
-msgstr "Colleghi la Posta"
+msgstr "Collega la Posta"
 
 #: commera/shipping/swiss_post.py:254
 msgid "Link your Swiss Post account first, in Settings → Shipping."
@@ -38261,7 +38261,7 @@ msgstr "Collegato"
 
 #: dashboard/src/components/order/ShippingLabelDrawer.vue:176
 msgid "Make the label"
-msgstr "Crei l'etichetta"
+msgstr "Crea l'etichetta"
 
 #: commera/shipping/swiss_post.py:406
 msgid "Make this label from the order in Commera, where its size and options are chosen."
@@ -38383,7 +38383,7 @@ msgstr "Apra il preventivo"
 
 #: dashboard/src/components/order/ShippingLabelDrawer.vue:176
 msgid "Order the stamp"
-msgstr "Ordini il francobollo"
+msgstr "Ordina il francobollo"
 
 #: dashboard/src/components/order/ShippingLabelDrawer.vue:227
 #, python-brace-format
@@ -38459,7 +38459,7 @@ msgstr "Prezzo da indicare"
 
 #: dashboard/src/components/order/PackageCard.vue:59
 msgid "Print the label"
-msgstr "Stampi l'etichetta"
+msgstr "Stampa l'etichetta"
 
 #: dashboard/src/components/quote/QuoteRail.vue:31
 msgctxt "Where a request comes from"
@@ -38507,7 +38507,7 @@ msgstr "Elimini il file"
 
 #: dashboard/src/components/order/PackageCard.vue:59
 msgid "Reprint the label"
-msgstr "Ristampi l'etichetta"
+msgstr "Ristampa l'etichetta"
 
 #: commera/templates/emails/commera_quote_requested.html:4
 #: commera/themes/commera_standard/components/quote_page.html:106
@@ -38522,7 +38522,7 @@ msgstr "Richiesta {0}."
 
 #: dashboard/src/components/settings/SwissPostConfig.vue:97
 msgid "Save and check"
-msgstr "Salvi e verifichi"
+msgstr "Salva e verifica"
 
 #: commera/templates/emails/commera_quote_ready.html:15
 msgid "See my quote"
@@ -38530,7 +38530,7 @@ msgstr "Veda il Suo preventivo"
 
 #: commera/automation/quest_flows.py:381 commera/automation/quest_nodes.py:119
 msgid "Send quote reminder"
-msgstr "Invii un promemoria del preventivo"
+msgstr "Inviare un promemoria del preventivo"
 
 #: commera/notifications.py:125
 msgid "Sent when a buyer asks for a quote, as a copy of their request."
