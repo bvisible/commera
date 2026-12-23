@@ -26,6 +26,11 @@ def note_pages_before_merge(doc, method=None, old=None, new=None, merge=False):
 		merge_configurators(leaving, kept)
 
 
+def merge_website_items(leaving: str, kept: str):
+	"""Called by the webshop in the place of its refusal: what links to the Website Item that leaves follows."""
+	merge_records("Website Item", leaving, kept)
+
+
 def follow_merged_item(doc, method=None, old=None, new=None, merge=False):
 	"""after_rename of an Item merged into another: a page of the item that leaves which sells nothing more than one of
 	the item kept is merged into it. A page that sells something else, or in another shop, stays."""
@@ -52,7 +57,8 @@ def follow_merged_item(doc, method=None, old=None, new=None, merge=False):
 				)
 			)
 	if told:
-		frappe.msgprint("<br>".join(told), indicator="blue")
+		# An alert: the form leaves for the item kept, and closes any window on its way.
+		frappe.msgprint("<br>".join(told), alert=True, indicator="blue")
 
 
 def is_covered(page: str, other: str) -> bool:

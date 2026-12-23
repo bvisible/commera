@@ -26,7 +26,7 @@ def on_website_item_change(doc, method=None):
 		shop_listing.sync_products([get_product_code(doc.item_code)])  # //// Neoffice — several shops
 	product = get_product_code(doc.item_code)
 	frappe.enqueue(
-		"commera.webshop_catalog.follow.sync_product",
+		"commera.webshop_catalog.follow.follow_website_item",
 		product=product,
 		queue="long",
 		timeout=1500,
@@ -40,6 +40,13 @@ def on_sold_change(website_item: str):
 	"""A used unit sold, or back: its product follows (the webshop writes the flag without saving)."""
 	item_code = frappe.db.get_value("Website Item", website_item, "item_code")
 	on_website_item_change(frappe._dict(item_code=item_code))
+
+
+def follow_website_item(product: str) -> dict:
+	"""The job of a saved Website Item. It runs as who saved it, whose right was asked for the Website Item: a stock
+	manager holds none on the pages of the shop, and the product never got its own."""
+	frappe.set_user("Administrator")
+	return sync_product(product)
 
 
 def sync_product(product: str) -> dict:

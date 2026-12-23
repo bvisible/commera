@@ -53,6 +53,18 @@ export const SHARED_WORDS = {
     // Without a name of its own, reka-ui's arrow says « Show popup » to a screen reader.
     ['<ComboboxTrigger\n', `<ComboboxTrigger :aria-label="__('Select option')"\n`],
   ],
+  // The words of a question that names no button of its own.
+  '/utils/dialog.ts': [
+    ["|| 'Confirm'", "|| globalThis.__('Confirm')"],
+    ["|| 'Cancel'", "|| globalThis.__('Cancel')"],
+    ["|| 'Submit'", "|| globalThis.__('Submit')"],
+    ["?? 'Delete'", "?? globalThis.__('Delete')"],
+    ["label: 'Create',", "label: globalThis.__('Create'),"],
+  ],
+  // Read by a screen reader only.
+  '/components/SettingsDialog/SettingsDialog.vue': [
+    ['Manage your settings across the tabs in this dialog.', "{{ __('Manage your settings across the tabs in this dialog.') }}"],
+  ],
   '/components/MultiSelect/MultiSelect.vue': [SELECT_OPTION],
   '/components/DatePicker/DateTimePicker.vue': [
     ['today-label="Now"', `:today-label="__('Now', null, 'A date picker')"`],

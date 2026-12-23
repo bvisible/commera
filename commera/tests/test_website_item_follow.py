@@ -15,7 +15,7 @@ from commera.sdk import catalog
 from commera.tests.test_webshop_catalog_migration import MigrationCase
 from commera.webshop_catalog import follow, migration
 
-FOLLOW_JOB = "commera.webshop_catalog.follow.sync_product"
+FOLLOW_JOB = "commera.webshop_catalog.follow.follow_website_item"
 
 
 class FollowCase(MigrationCase):
@@ -273,6 +273,20 @@ class TestTheWebsiteItemQueuesItsProduct(FollowCase):
 		enqueue = self.queued(item_code=self.variants[0], published=1)
 
 		self.assertEqual(enqueue.call_args.kwargs["product"], self.template)
+
+	def test_a_stock_manager_who_publishes_it_gives_the_product_its_page(self):
+		self.publish(self.plain)
+		manager = f"zz-r2-{frappe.generate_hash(length=8)}@example.com"
+		user = frappe.get_doc(
+			{"doctype": "User", "email": manager, "first_name": "ZZ", "send_welcome_email": 0}
+		).insert(ignore_permissions=True)
+		user.add_roles("Item Manager", "Stock Manager")
+		self.addCleanup(frappe.set_user, "Administrator")
+		frappe.set_user(manager)
+
+		follow.follow_website_item(self.plain)
+
+		self.assertEqual([page.is_published for page in self.get_pages(self.plain)], [1])
 
 	def test_the_job_waits_for_the_save_to_be_committed(self):
 		enqueue = self.queued(item_code=self.plain, published=1)
@@ -588,8 +602,6 @@ class TestTwoProductsMergedInTheErp(FollowCase):
 		return f"/products/{page.route}"
 
 	def merge(self):
-		# the webshop refuses to merge two items that each have a Website Item
-		frappe.db.delete("Website Item", {"item_code": self.leaving})
 		frappe.rename_doc("Item", self.leaving, self.kept, merge=True, show_alert=False)
 
 	def assert_leads_to_the_product_kept(self):
@@ -602,6 +614,36 @@ class TestTwoProductsMergedInTheErp(FollowCase):
 		self.assertFalse(frappe.db.exists("Item", self.leaving))
 		self.assertFalse(frappe.db.exists("Style Attribute Variant", self.page))
 		self.assert_leads_to_the_product_kept()
+
+	def test_the_two_website_items_become_one_and_what_led_to_the_other_follows(self):
+		names = {
+			product: frappe.db.get_value("Website Item", {"item_code": product})
+			for product in (self.leaving, self.kept)
+		}
+		self.assertTrue(all(names.values()))
+		note = self.add("Comment", comment_type="Info", content="ZZ")
+		frappe.db.set_value(
+			"Comment",
+			note,
+			{"reference_doctype": "Website Item", "reference_name": names[self.leaving]},
+		)
+
+		self.merge()
+
+		self.assertFalse(frappe.db.exists("Website Item", names[self.leaving]))
+		self.assertEqual(frappe.db.get_value("Website Item", names[self.kept], "item_code"), self.kept)
+		self.assertEqual(frappe.db.get_value("Comment", note, "reference_name"), names[self.kept])
+
+	def test_the_merchant_reads_it_once_the_form_has_moved_on(self):
+		frappe.clear_messages()
+
+		self.merge()
+
+		[told] = [row for row in frappe.get_message_log() if self.get_title(self.kept_page) in row.message]
+		self.assertTrue(told.alert)
+
+	def get_title(self, page):
+		return frappe.utils.escape_html(frappe.db.get_value("Style Attribute Variant", page, "display_name"))
 
 	def test_a_page_that_sells_something_more_stays_on_sale(self):
 		page = frappe.get_doc("Style Attribute Variant", self.page)

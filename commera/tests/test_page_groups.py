@@ -71,6 +71,16 @@ class TestThePageFollowsItsItem(PageGroupCase):
 		self.assertEqual(self.group_of(self.second), self.new)
 		self.assertNotEqual(self.group_of(self.variant), self.new)
 
+	def test_the_category_it_was_filed_in_shows_it(self):
+		self.file_in(self.new)
+
+		category = frappe.db.get_value("Commera Collection", {"title": self.new})
+		self.assertTrue(
+			frappe.db.exists("Collection Product", {"parent": category, "product": self.second.configurator})
+		)
+		doc = frappe.get_doc("Item", self.second_template)
+		self.assertEqual(doc.custom_collections[0].item_group, self.new)
+
 	def test_the_page_takes_the_group_the_settings_sell_it_under(self):
 		sold_as = self.make_group("Sold as", self.get_root_group(), 0)
 		self.use_map([(self.new, sold_as)])

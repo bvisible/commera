@@ -27,7 +27,7 @@ from commera.utils import get_available_stock
 from commera.webshop_catalog import follow, migration, trust
 
 ADD_LINES = "commera.api.storefront.cart.add_lines"
-FOLLOW_JOB = "commera.webshop_catalog.follow.sync_product"
+FOLLOW_JOB = "commera.webshop_catalog.follow.follow_website_item"
 
 
 def get_company() -> str:

@@ -45,6 +45,11 @@ def sync_collections(doc, method=None):
 
 	collections = [row.item_group for row in doc.get(COLLECTIONS_FIELD)]
 	collections = list(dict.fromkeys(collection for collection in collections if collection))
+	# //// Neoffice — the first collection is the category: an item filed in another group in the ERP kept the old one first,
+	# //// and the shop's page of its new category did not show it. The others stay, as when the dashboard changes it.
+	previous = doc.get_doc_before_save()
+	if previous and doc.item_group and previous.item_group != doc.item_group:
+		collections = list(dict.fromkeys([doc.item_group, *collections]))
 	if not collections:
 		return
 

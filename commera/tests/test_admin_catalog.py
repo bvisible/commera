@@ -481,12 +481,15 @@ class TestProductCollection(DeleteProductTestCase):
 
 		self.assertEqual(options, [{"value": self.plain_collection, "label": f"Plain {self.suffix}"}])
 
-	def test_a_desk_edit_of_the_item_group_leaves_the_collections(self):
+	# //// Neoffice — upstream leaves the collections alone; here the group of the ERP is the category of the page
+	# //// (webshop_catalog/page_groups.py), so its list shows the product too. The collections it had stay.
+	def test_a_desk_edit_of_the_item_group_adds_its_collection_and_keeps_the_rest(self):
 		item = frappe.get_doc("Item", self.item_template)
 		item.item_group = self.other_group
 		item.save()
 
-		self.assertEqual(self.get_collections(), [self.own_collection])
+		# //// Neoffice — see above
+		self.assertCountEqual(self.get_collections(), [self.own_collection, self.other_collection])
 		self.assertEqual(frappe.db.get_value("Item", self.item_template, "item_group"), self.other_group)
 
 	def test_a_discount_on_a_secondary_collection_applies_to_the_product(self):

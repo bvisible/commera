@@ -307,6 +307,8 @@ automation_events = [AUTOMATION_EVENTS]
 
 # //// Neoffice — the webshop writes a used unit's `sold` without saving: it says so here.
 webshop_sold_changed = ["commera.webshop_catalog.follow.on_sold_change"]
+# //// Neoffice — the webshop refuses to merge two items that each have a Website Item: here the two become one.
+merge_website_items = ["commera.merged_products.merge_website_items"]
 
 doc_events = {
 	# //// Neoffice — a method's surcharge needs a percentage that makes sense and an account (method_rules).
