@@ -49,7 +49,12 @@ def write_reasons(settings, labels: list):
 	if not isinstance(labels, list):
 		frappe.throw(_("The reasons must be a list."))
 	kept = {_(row.display_name): row for row in settings.reason_for_return}
-	wanted = list(dict.fromkeys(filter(None, (" ".join(cstr(label).split())[:140] for label in labels))))
+	# « Too small » and « too small » are one reason: the ERP refuses the second, and the whole list with it.
+	found = {}
+	for label in (" ".join(label.split())[:140] for label in labels if isinstance(label, str)):
+		if label:
+			found.setdefault(label.casefold(), label)
+	wanted = list(found.values())
 	if len(wanted) > MAX_REASONS:
 		frappe.throw(_("{0} reasons at most.").format(MAX_REASONS))
 	settings.set("reason_for_return", [])

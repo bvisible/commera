@@ -5,6 +5,8 @@
 {% from "components/macros/icons.html" import icon %}
 {% from "components/macros/empty_state.html" import empty_state %}
 {% from "components/macros/pagination.html" import pagination %}
+{# //// Neoffice — the account opens here: an invoice that is late is said on this page too #}
+{% from "components/macros/invoices_to_pay.html" import invoices_to_pay with context %}
 {% set orders_url = url("/account/orders") %}
 {% set view = orders_view %}
 
@@ -23,6 +25,8 @@
 {# //// Neoffice — the shell prints the title, in the content column, and the column has the whole width of the site's container (the list was capped at 64rem inside a shell wider than it) #}
 {% call account_shell("orders", _("Orders")) %}
 <div>
+	{# //// Neoffice — see the import above #}
+	{% if overdue_notice and view.page == 1 and view.filter == "all" %}{{ invoices_to_pay(overdue_notice, url("/account/invoices")) }}{% endif %}
 	{% if view.all_total %}
 		{% if view.attention_orders and view.filter == "all" %}
 		{% set first_urgent = view.attention_orders[0] %}

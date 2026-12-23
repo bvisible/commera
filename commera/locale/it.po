@@ -40127,3 +40127,41 @@ msgstr "Scrive all'acquirente riguardo a ciò che ha ordinato. Non parte nulla s
 #: commera/automation/follow_ups.py:91
 msgid "Your opinion helps the next customers"
 msgstr "Il Suo parere aiuta i prossimi clienti"
+
+#: papers_view.py
+msgctxt "Invoice"
+msgid "Overdue"
+msgstr "Scaduta"
+
+#: papers_view.py
+msgctxt "Invoice"
+msgid "Kept as credit"
+msgstr "Mantenuto come credito"
+
+#: papers_view.py
+msgid "1 overdue invoice"
+msgstr "1 fattura scaduta"
+
+#: papers_view.py
+msgid "{0} overdue invoices"
+msgstr "{0} fatture scadute"
+
+#: papers_view.py
+msgid "{0} invoices to pay, {1} overdue"
+msgstr "{0} fatture da pagare, di cui {1} scadute"
+
+#: invoices_to_pay.html
+msgid "past due since {0}"
+msgstr "scaduta dal {0}"
+
+#: commera/themes/commera_standard/pages/account/invoices.html
+msgid "due on {0}"
+msgstr "scadenza il {0}"
+
+#: returns_view.py
+msgid "{0} kept as credit for you"
+msgstr "{0} mantenuti come credito per Lei"
+
+#: invoices_to_pay.html
+msgid "the oldest late since {0}"
+msgstr "la più vecchia scaduta dal {0}"

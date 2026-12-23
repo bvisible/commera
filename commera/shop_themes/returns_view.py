@@ -98,6 +98,8 @@ def get_money_step(request, money: dict, is_refunded: bool, currency: str) -> di
 		return make_step(_("{0} refunded").format(amount), "done", say_refund(money))
 	if money.get("settled"):
 		return make_step(_("{0} deducted from what you owe").format(amount), "done")
+	if money.get("kept"):
+		return make_step(_("{0} kept as credit for you").format(amount), "done")
 	return make_step(_("Refund"), "current" if request.status == RECEIVED else "to_come", amount)
 
 

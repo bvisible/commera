@@ -8,7 +8,7 @@ import frappe
 from frappe import _
 from frappe.query_builder import DocType
 from frappe.translate import print_language
-from frappe.utils import cint, cstr, flt
+from frappe.utils import cint, cstr, flt, getdate
 from pypika import Order
 
 from commera.order_access import (
@@ -20,6 +20,7 @@ from commera.order_access import (
 )
 
 INVOICE, DELIVERY = "Sales Invoice", "Delivery Note"
+RETURN_RECORD = "Customer Return"
 ORDER_FIELDS = {INVOICE: "sales_order", DELIVERY: "against_sales_order"}
 DOWNLOADS = {
 	INVOICE: "commera.api.storefront.papers.download_invoice",
@@ -36,6 +37,21 @@ def get_amount_due(invoice) -> float:
 	if invoice.party_account_currency and invoice.party_account_currency != invoice.currency:
 		due = due / (flt(invoice.conversion_rate) or 1)
 	return flt(due, 2)
+
+
+def is_past(day) -> bool:
+	return bool(day) and getdate(day) < getdate()
+
+
+def read_kept_credit(notes: list[str]) -> set[str]:
+	"""The credit notes the office keeps for the customer's next purchase: the returns window of the desk says so."""
+	if not notes or not frappe.db.exists("DocType", RETURN_RECORD):
+		return set()
+	return set(
+		frappe.get_all(
+			RETURN_RECORD, {"credit_note": ["in", notes], "money": "Kept as credit"}, pluck="credit_note"
+		)
+	)
 
 
 def get_visible_orders(user: str, *, own: bool = False) -> list[str]:

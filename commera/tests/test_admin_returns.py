@@ -107,6 +107,8 @@ class TestTheOrderOfTheStore(StoreCase):
 		credit = frappe.get_doc("Sales Invoice", self.get_request().credit_note)
 		owed = format_amount(-credit.outstanding_amount, credit.currency)
 		self.assertEqual(said(), f"To be refunded · {owed}", "written like the other amounts of the timeline")
+		with patch.object(return_requests, "read_kept_credit", side_effect=set):
+			self.assertEqual(said(), f"Kept as credit · {owed}")
 		pay(credit)
 		self.assertIsNone(said())
 
@@ -247,6 +249,11 @@ class TestTheSettings(StoreCase):
 		)
 		self.assertEqual([row["label"] for row in saved["reasons"]], ["Wrong size", "Too heavy"])
 		self.assertEqual(self.as_the_store(save_return_settings, reasons=[])["reasons"], [])
+
+	def test_two_spellings_of_a_reason_are_one_and_what_is_no_text_is_left_out(self):
+		self.as_the_store(save_return_settings, accepts=1, days=14)
+		saved = self.as_the_store(save_return_settings, reasons=["Too heavy", "TOO HEAVY", 12, None])
+		self.assertEqual([row["label"] for row in saved["reasons"]], ["Too heavy"])
 
 	def test_a_reason_read_in_french_keeps_its_english_words(self):
 		self.as_the_store(save_return_settings, accepts=1, days=14)

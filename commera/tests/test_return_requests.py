@@ -13,6 +13,7 @@ from frappe.tests import IntegrationTestCase
 from frappe.utils import add_days, now_datetime
 from PIL import Image
 
+from commera import shop_notices
 from commera.api.storefront import orders as shop_orders
 from commera.compat import make_delivery_return
 from commera.order_access import set_order_access_key
@@ -29,6 +30,7 @@ from commera.orders.return_requests import (
 	read_requests,
 )
 from commera.shop_themes.orders_view import build_order_detail_view
+from commera.shop_themes.theme_resolver import load_page_controller
 from commera.tests.test_account_menu import render_starter_page
 from commera.tests.test_account_papers import bill, join_portal, pay, ship
 from commera.tests.test_admin_orders import ITEM_RATE, make_test_sales_order
@@ -63,7 +65,7 @@ class ReturnCase(IntegrationTestCase):
 		self.addCleanup(frappe.clear_document_cache, "Commera Settings", "Commera Settings")
 		self.addCleanup(frappe.db.rollback)
 		self.addCleanup(frappe.set_user, "Administrator")
-		self.enterContext(patch.object(return_requests, "enqueue_create_notification"))
+		self.enterContext(patch.object(shop_notices, "enqueue_create_notification"))
 		self.mails = self.enterContext(patch("commera.notifications.send_order_email"))
 		self.set_store(return_period=30, custom_online_returns_off=0)
 		self.set_reasons(REASONS)
@@ -297,6 +299,17 @@ class TestTheSteps(ReturnCase):
 		self.assertEqual(card["state"]["key"], "refunded")
 		self.assertEqual({step["state"] for step in card["steps"]}, {"done"})
 
+	def test_money_the_store_keeps_as_credit_is_said_so(self):
+		pay(bill(self.order))
+		self.ask()
+		self.bring_back()
+		self.assertEqual(self.steps()[-1][1], "current")
+
+		with patch.object(return_requests, "read_kept_credit", side_effect=set):
+			label, state = self.steps()[-1]
+		self.assertEqual(state, "done")
+		self.assertIn("kept as credit for you", label)
+
 	def test_what_comes_off_an_unpaid_invoice_is_never_said_refunded(self):
 		bill(self.order)
 		self.ask()
@@ -402,6 +415,17 @@ class TestTheOrderPage(ReturnCase):
 		frappe.local.form_dict = frappe._dict(order_id=self.order.name)
 		self.addCleanup(setattr, frappe.local, "form_dict", frappe._dict())
 		return render_starter_page("account/orders/detail")
+
+	def test_a_cash_on_delivery_order_sent_back_asks_for_nothing_more(self):
+		self.order.db_set("custom_ecommerce_payment_mode", "COD")
+		view, asks = self.view(), "Pay when your package arrives"
+		view["payment_summary"]["state_key"] = "cod"
+		starter = frappe.get_app_path("commera", "themes", "commera_standard")
+		page = load_page_controller([starter], "pages/account/orders/detail.html")
+		for due, shown in ((ITEM_RATE, True), (0.0, False)):
+			view["payment_summary"]["cod_due_amount"] = due
+			with patch.object(page, "build_order_detail_view", return_value=view):
+				self.assertEqual(asks in self.render(), shown, due)
 
 	def test_the_page_offers_the_return_until_the_last_day(self):
 		view = self.view()

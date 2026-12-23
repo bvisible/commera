@@ -13,6 +13,7 @@ from erpnext.accounts.doctype.payment_entry import payment_entry
 from frappe.utils.data import flt
 
 from commera import refunds
+from commera.account_papers import read_kept_credit
 from commera.api.admin.orders import get_order
 from commera.commera_payment_gateways.connectors import get_gateway_class
 from commera.compat import make_sales_invoice
@@ -139,6 +140,8 @@ class TestAWebOrderInTheWindow(WindowCase):
 		self.assertEqual((kept["money"], paid["money"]), ("Kept as credit", "Refunded"))
 		self.assertEqual(frappe.db.get_value(RECORD, kept["record"], "money"), "Kept as credit")
 		self.assertEqual([self.owed(done) for done in (kept, paid)], [ITEM_RATE, 0])
+		notes = [kept["credit_note"], paid["credit_note"]]
+		self.assertEqual(read_kept_credit(notes), {kept["credit_note"]}, "the shop reads the same word")
 
 	def owed(self, done) -> float:
 		return -flt(frappe.db.get_value("Sales Invoice", done["credit_note"], "outstanding_amount"))

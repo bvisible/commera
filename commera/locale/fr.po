@@ -37648,3 +37648,45 @@ msgstr "Écrit à l'acheteur au sujet de sa commande. Rien n'est envoyé s'il s'
 #: commera/automation/follow_ups.py:91
 msgid "Your opinion helps the next customers"
 msgstr "Votre avis aide les prochains clients"
+
+#: papers_view.py
+msgctxt "Invoice"
+msgid "Overdue"
+msgstr "En retard"
+
+#: papers_view.py
+msgctxt "Invoice"
+msgid "Kept as credit"
+msgstr "Gardé en crédit"
+
+#: papers_view.py
+msgid "1 overdue invoice"
+msgstr "1 facture en retard"
+
+#: papers_view.py
+msgid "{0} overdue invoices"
+msgstr "{0} factures en retard"
+
+#: papers_view.py
+msgid "{0} invoices to pay, {1} overdue"
+msgstr "{0} factures à payer, dont {1} en retard"
+
+#: invoices_to_pay.html
+msgid "past due since {0}"
+msgstr "en retard depuis le {0}"
+
+#: commera/themes/commera_standard/pages/account/invoices.html
+msgid "due on {0}"
+msgstr "échéance le {0}"
+
+#: commera/themes/commera_standard/pages/account/invoice_payment.html
+msgid "Overdue since"
+msgstr "En retard depuis le"
+
+#: returns_view.py
+msgid "{0} kept as credit for you"
+msgstr "{0} gardés en crédit pour vous"
+
+#: invoices_to_pay.html
+msgid "the oldest late since {0}"
+msgstr "la plus ancienne en retard depuis le {0}"

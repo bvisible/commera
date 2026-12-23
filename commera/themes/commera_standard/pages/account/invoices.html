@@ -4,11 +4,13 @@
 {% from "components/macros/icons.html" import icon %}
 {% from "components/macros/empty_state.html" import empty_state %}
 {% from "components/macros/pagination.html" import pagination %}
+{% from "components/macros/invoices_to_pay.html" import invoices_to_pay with context %}
 {% set invoices_url = url("/account/invoices") %}
 {% set to_pay = view.to_pay %}
 
 {% set state_classes = {
 	"to_pay": "bg-surface-amber-2 text-ink-amber-9",
+	"overdue": "bg-surface-red-2 text-ink-red-8",
 	"paid": "bg-surface-green-2 text-ink-green-8",
 	"refund_due": "bg-surface-amber-2 text-ink-amber-9",
 } %}
@@ -41,17 +43,7 @@
 {% block body %}
 {% call account_shell("invoices", _("Invoices")) %}
 {% if to_pay and (to_pay.is_elsewhere or view.total > 1) %}
-<section class="mb-5 flex flex-col gap-3 rounded-2xl bg-surface-gray-2 p-4 sm:flex-row sm:items-center sm:justify-between sm:px-5" aria-label="{{ _('Invoices to pay') }}" data-invoices-to-pay>
-	<div class="min-w-0">
-		<p class="text-base font-medium text-ink-gray-9">{{ to_pay.label }}</p>
-		<p class="tabular mt-0.5 text-sm text-ink-gray-7">
-			{% for total in to_pay.totals %}{% if not loop.first %} + {% endif %}{{ commera.format.money_html(total.amount, total.currency) }}{% endfor %}{% if to_pay.due_by %}, {{ _("to pay by {0}").format(to_pay.due_by) }}{% endif %}
-		</p>
-	</div>
-	{% if to_pay.pay_url %}
-	<a href="{{ to_pay.pay_url | e }}" class="button-primary w-full shrink-0 sm:w-auto">{{ _("Pay {0}").format(commera.format.money_html(to_pay.totals[0].amount, to_pay.totals[0].currency)) | safe }}</a>
-	{% endif %}
-</section>
+{{ invoices_to_pay(to_pay) }}
 {% endif %}
 
 {% if view.invoices %}
@@ -78,7 +70,7 @@
 					<a href="{{ invoice.subject.url | e }}" class="underline decoration-outline-gray-4 underline-offset-4 hover:decoration-current"><bdi>{{ invoice.subject.label | e }}</bdi></a>
 					{% elif invoice.subject %}<bdi>{{ invoice.subject.label | e }}</bdi>{% endif %}
 				</td>
-				<td class="px-3 py-3.5">{{ state_pill(invoice.state) }}</td>
+				<td class="px-3 py-3.5">{{ state_pill(invoice.state) }}{% if invoice.is_overdue %}<span class="mt-1 block text-xs whitespace-nowrap text-ink-gray-6">{{ _("due on {0}").format(invoice.due_by) }}</span>{% endif %}</td>
 				<td class="px-3 py-3.5 text-end font-medium text-ink-gray-9">{{ amount(invoice) }}{{ remaining(invoice) }}</td>
 				<td class="px-5 py-3.5">
 					<div class="flex items-center justify-end gap-2">
@@ -102,7 +94,7 @@
 		<div class="mt-2 flex min-h-11 items-center justify-between gap-3">
 			<p class="flex flex-wrap items-center gap-x-2.5 gap-y-1 text-sm text-ink-gray-7">
 				{{ state_pill(invoice.state) }}
-				<span>{{ _("before {0}").format(invoice.due_by) if invoice.due_by else invoice.short_date }}</span>
+				<span>{% if invoice.is_overdue %}{{ _("due on {0}").format(invoice.due_by) }}{% elif invoice.due_by %}{{ _("before {0}").format(invoice.due_by) }}{% else %}{{ invoice.short_date }}{% endif %}</span>
 			</p>
 			<span class="flex shrink-0 items-center gap-1">
 				{{ pay_button(invoice) }}

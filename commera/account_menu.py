@@ -96,7 +96,8 @@ def get_shop_pages() -> dict:
 	}
 	labels = {"invoices": _("Invoices"), "shipments": _("Deliveries")}
 	for key, (portal_route, address, template) in PAPER_PAGES.items():
-		if theme_draws(template) and not is_turned_off(portal_route):
+		# The ERP's bare list of parcels was off on our sites before the shop had this page: that says nothing of it.
+		if theme_draws(template) and (key == "shipments" or not is_turned_off(portal_route)):
 			pages[key] = (labels[key], url(address))
 	if get_my_points():
 		pages["loyalty_points"] = (_("Loyalty points"), url("/account/loyalty-points"))

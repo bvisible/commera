@@ -40082,3 +40082,41 @@ msgstr "Schreibt dem Käufer zu seiner Bestellung. Es wird nichts gesendet, wenn
 #: commera/automation/follow_ups.py:91
 msgid "Your opinion helps the next customers"
 msgstr "Ihre Meinung hilft den nächsten Kunden"
+
+#: papers_view.py
+msgctxt "Invoice"
+msgid "Overdue"
+msgstr "Überfällig"
+
+#: papers_view.py
+msgctxt "Invoice"
+msgid "Kept as credit"
+msgstr "Als Guthaben behalten"
+
+#: papers_view.py
+msgid "1 overdue invoice"
+msgstr "1 überfällige Rechnung"
+
+#: papers_view.py
+msgid "{0} overdue invoices"
+msgstr "{0} überfällige Rechnungen"
+
+#: papers_view.py
+msgid "{0} invoices to pay, {1} overdue"
+msgstr "{0} Rechnungen zu zahlen, davon {1} überfällig"
+
+#: invoices_to_pay.html
+msgid "past due since {0}"
+msgstr "seit {0} überfällig"
+
+#: commera/themes/commera_standard/pages/account/invoices.html
+msgid "due on {0}"
+msgstr "fällig am {0}"
+
+#: returns_view.py
+msgid "{0} kept as credit for you"
+msgstr "{0} als Guthaben für Sie behalten"
+
+#: invoices_to_pay.html
+msgid "the oldest late since {0}"
+msgstr "die älteste seit {0} überfällig"

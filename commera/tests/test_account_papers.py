@@ -8,11 +8,12 @@ import frappe
 from frappe.tests import IntegrationTestCase
 from frappe.utils import add_days, getdate, nowdate
 
-from commera import account_menu, account_papers
+from commera import account_menu, account_papers, invoice_payments
 from commera.account_papers import DELIVERY, INVOICE
 from commera.api.storefront import papers
 from commera.compat import make_delivery_note, make_sales_invoice, make_sales_return
 from commera.localization import url
+from commera.shop_themes import papers_view
 from commera.shop_themes.papers_view import (
 	build_delivery_list_view,
 	build_invoice_list_view,
@@ -220,6 +221,70 @@ class TestTheInvoicePage(PaperCase):
 		self.assertEqual(view["to_pay"]["count"], 1)
 		self.assertEqual(view["to_pay"]["totals"], [{"currency": self.order.currency, "amount": TOTAL}])
 
+	def test_a_late_invoice_says_so_with_its_due_date_and_keeps_its_button(self):
+		invoice = bill(self.order)
+		invoice.db_set("due_date", nowdate())
+		self.assertEqual(self.rows()[0][invoice.name]["state"]["key"], "to_pay", "due today is in time")
+
+		frappe.set_user("Administrator")
+		invoice.db_set("due_date", add_days(nowdate(), -1))
+		self.order.db_set("custom_ecommerce_payment_mode", "COD")  # what an order of the office carries by itself
+		with patch.object(papers_view, "get_pay_urls", return_value={invoice.name: "/pay"}):
+			rows, view = self.rows()
+			notice = papers_view.get_overdue_notice()
+			with patch.object(account_menu, "is_turned_off", return_value=False):
+				home, listed = (render_starter_page(f"account/{page}") for page in ("orders/index", "invoices"))
+
+		row = rows[invoice.name]
+		self.assertEqual((row["state"]["key"], row["is_due"], row["pay_url"]), ("overdue", True, "/pay"))
+		self.assertEqual(row["due_by"], papers_view.say_day(invoice.due_date))
+		self.assertEqual((view["to_pay"]["overdue"], view["to_pay"]["label"]), (1, "1 overdue invoice"))
+		self.assertTrue(view["to_pay"]["late_since"])
+		self.assertEqual(view["to_pay"]["due_by"], "")
+		self.assertEqual((notice["overdue"], notice["pay_url"]), (1, "/pay"))
+		self.assertIn("data-overdue", home)
+		self.assertIn("1 overdue invoice", home)
+		self.assertIn(f"due on {row['due_by']}", listed)
+		self.assertEqual((home.count('href="/pay"'), listed.count('href="/pay"')), (1, 2), "a button on each")
+
+	def test_the_home_says_nothing_while_no_invoice_is_late(self):
+		bill(self.order).db_set("due_date", add_days(nowdate(), 5))
+		frappe.set_user(self.shopper)
+		self.assertIsNone(papers_view.get_overdue_notice())
+		frappe.set_user("Guest")
+		self.assertIsNone(papers_view.get_overdue_notice())
+
+	def test_nobody_is_late_who_owes_nothing_yet(self):
+		"""Paid on delivery, or with a credit note about to be taken off: no late invoice, and no day gone by."""
+		invoice = bill(self.order)
+		invoice.db_set("due_date", add_days(nowdate(), -5))
+		self.order.db_set({"custom_ecommerce_payment_mode": "COD", "order_type": "Shopping Cart"})
+		rows, view = self.rows()
+		self.assertEqual((rows[invoice.name]["state"]["key"], rows[invoice.name]["due_by"]), ("to_pay", ""))
+		self.assertEqual((view["to_pay"]["overdue"], view["to_pay"]["due_by"]), (0, ""))
+
+		frappe.set_user("Administrator")
+		self.order.db_set("custom_ecommerce_payment_mode", None)
+		for held in ("get_credited", "get_unbooked"):
+			with patch.object(invoice_payments, held, return_value={invoice.name}):
+				self.assertEqual(self.rows()[0][invoice.name]["state"]["key"], "to_pay", held)
+
+	def test_one_late_invoice_among_others_is_counted(self):
+		self.assertEqual(papers_view.say_how_many(3, 1), "3 invoices to pay, 1 overdue")
+		self.assertEqual(papers_view.say_how_many(2, 2), "2 overdue invoices")
+		self.assertEqual(papers_view.say_how_many(2, 0), "2 invoices to pay")
+
+	def test_money_kept_as_credit_is_not_told_as_a_refund_to_come(self):
+		invoice = bill(self.order)
+		pay(invoice)
+		note = make_sales_return(invoice.name)
+		note.flags.ignore_permissions = True
+		note.insert()
+		note.submit()
+		frappe.db.set_value(INVOICE, note.name, "outstanding_amount", -TOTAL)
+		with patch.object(papers_view, "read_kept_credit", return_value={note.name}):
+			self.assertEqual(self.rows()[0][note.name]["state"]["key"], "kept")
+
 	def test_a_part_already_paid_is_not_asked_twice(self):
 		invoice = bill(self.order)
 		pay(invoice, 1)
@@ -419,9 +484,11 @@ class TestTheMenuLeadsThere(PaperCase):
 		self.assertFalse({"invoices", "shipments"} & set(self.pages(draws=False)))
 
 	def test_a_page_the_merchant_took_out_of_the_portal_stays_out(self):
-		pages = self.pages(turned_off=("/shipments",))
-		self.assertIn("invoices", pages)
-		self.assertNotIn("shipments", pages)
+		self.assertNotIn("invoices", self.pages(turned_off=("/invoices",)))
+
+	def test_the_deliveries_show_though_the_erps_own_list_is_off(self):
+		"""That list was switched off long before the shop had a page of deliveries."""
+		self.assertIn("shipments", self.pages(turned_off=("/shipments",)))
 
 	def test_the_portals_settings_say_which(self):
 		if not account_menu.HAS_PORTAL:

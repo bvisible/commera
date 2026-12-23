@@ -8,10 +8,17 @@ import frappe
 from bwh_payments_core.engine.payment_request import CLOSED_STATUSES
 from frappe import _
 from frappe.utils import add_days, now_datetime, validate_email_address
-from frappe.utils.data import cint, cstr, flt, getdate
+from frappe.utils.data import cint, cstr, flt
 
 from commera import shop
-from commera.account_papers import CENT, INVOICE, get_amount_due, get_pdf_url, require_own_paper
+from commera.account_papers import (
+	CENT,
+	INVOICE,
+	get_amount_due,
+	get_pdf_url,
+	is_past,
+	require_own_paper,
+)
 from commera.buyer_standing import ask_if_frozen_or_disabled
 from commera.checkout.payments import sync_pending_request
 from commera.checkout_state import CheckoutPriceChangedError, get_current_cart_payment_requests
@@ -24,7 +31,7 @@ from commera.commera_payment_gateways.connectors import (
 )
 from commera.commera_payment_gateways.shopper_payment import PAID_STATUSES
 from commera.commera_swiss_payments.actions import describe_action, page_draws_forms, payment_label
-from commera.core import latest_committed_reads, system_user_session
+from commera.core import COD_PAYMENT_MODE, latest_committed_reads, system_user_session
 from commera.localization import url
 from commera.localization.formatter import Formatter
 from commera.orders.invoicing import create_advance_entry, create_payment_entry, get_order_due
@@ -73,6 +80,25 @@ def get_credited(invoices: list[str], *, for_update: bool = False) -> set[str]:
 	}
 	# Locked, a note that another request has just submitted is read too.
 	return set(frappe.db.get_values(INVOICE, note, "return_against", pluck=True, for_update=for_update))
+
+
+def get_overdue(invoices: list) -> set[str]:
+	"""Of these invoices, the ones still asked for past their due date. Not one paid on delivery: the courier takes that
+	money, on a day the ERP does not know. Nor one the buyer has paid, or is credited, before the books say so."""
+	late = [row.name for row in invoices if is_payable(row) and is_past(row.due_date)]
+	if not late:
+		return set()
+	line, order = frappe.qb.DocType(f"{INVOICE} Item"), frappe.qb.DocType("Sales Order")
+	on_delivery = (
+		frappe.qb.from_(line)
+		.join(order)
+		.on(order.name == line.sales_order)
+		.select(line.parent)
+		.where(line.parent.isin(late) & (order.custom_ecommerce_payment_mode == COD_PAYMENT_MODE))
+		# An order of the office carries that mode by default (order_access.set_default_payment_mode).
+		.where(order.order_type == STORE_ORDER_TYPE)
+	).run(pluck=True)
+	return set(late) - set(on_delivery) - get_credited(late) - get_unbooked(late)
 
 
 def get_methods(invoice) -> list[str]:
@@ -154,13 +180,14 @@ def describe_invoice(name: str) -> dict:
 	payable = is_payable(invoice)
 	unbooked = payable and bool(get_unbooked([name]))
 	credited = payable and bool(get_credited([name]))
+	overdue = bool(get_overdue([invoice]))
 	due = get_amount_due(invoice) if payable else 0.0
 	total = flt(invoice.rounded_total) or flt(invoice.grand_total)
 	return {
 		"name": invoice.name,
 		"date": formatter.date(invoice.posting_date),
-		"due_by": formatter.date(invoice.due_date) if invoice.due_date else "",
-		"is_overdue": payable and bool(invoice.due_date) and getdate(invoice.due_date) < getdate(),
+		"due_by": formatter.date(invoice.due_date) if overdue or not is_past(invoice.due_date) else "",
+		"is_overdue": overdue,
 		"is_credit_note": bool(cint(invoice.is_return)),
 		"currency": invoice.currency,
 		"total": abs(total),

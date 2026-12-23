@@ -134,7 +134,8 @@ def describe_events(request) -> list[dict]:
 	]
 	if request.status == RECEIVED and request.money["owed"]:
 		owed = format_amount(request.money["owed"], request.currency)
-		events[-1]["detail"] = f"{_('To be refunded', context='Invoice')} · {owed}"
+		kept, back = _("Kept as credit", context="Invoice"), _("To be refunded", context="Invoice")
+		events[-1]["detail"] = f"{kept if request.money['kept'] else back} · {owed}"
 	return events
 
 

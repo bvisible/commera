@@ -7841,3 +7841,12 @@ The shop will stop writing to {0} about carts left behind and past orders.,سي�
 Three emails to bring the buyer back. They stop as soon as the buyer orders again.,ثلاث رسائل لعودة المتسوق. تتوقف فور أن يطلب مجددًا.
 Time to buy it again,حان وقت الشراء مجددًا
 "Reminds the buyer to get more of a product that runs out, with a link to it. Choose the products and the number of days first.",تذكير للمتسوق بشراء المزيد من منتج على وشك النفاد، مع رابط إليه. اختر المنتجات وعدد الأيام أولًا.
+Overdue,متأخرة,Invoice
+Kept as credit,محفوظ كرصيد,Invoice
+1 overdue invoice,فاتورة واحدة متأخرة
+{0} overdue invoices,{0} فاتورة متأخرة
+"{0} invoices to pay, {1} overdue",{0} فواتير للدفع، منها {1} متأخرة
+past due since {0},متأخرة منذ {0}
+due on {0},مستحقة في {0}
+{0} kept as credit for you,تم حفظ {0} كرصيد لصالحك
+the oldest late since {0},أقدم فاتورة متأخرة منذ {0}

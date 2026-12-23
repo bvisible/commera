@@ -18,6 +18,7 @@ from frappe.utils import (
 )
 from PIL import Image, ImageOps, UnidentifiedImageError
 
+from commera.account_papers import read_kept_credit
 from commera.cart_charges import get_charge_lines
 from commera.discounts.allocations import get_order_discount_rows
 from commera.orders.return_window import get_return_period
@@ -387,6 +388,7 @@ def read_money(request) -> dict:
 		"amount": flt(request.amount),
 		"refunded": 0.0,
 		"owed": 0.0,
+		"kept": False,
 		"refunded_on": None,
 		"method": None,
 	}
@@ -418,6 +420,7 @@ def read_money(request) -> dict:
 		"amount": abs(flt(credit.rounded_total) or flt(credit.grand_total)),
 		"refunded": refunded,
 		"owed": max(-flt(credit.outstanding_amount), 0.0),
+		"kept": flt(credit.outstanding_amount) < -CENT and bool(read_kept_credit([request.credit_note])),
 		"refunded_on": payments[-1].posting_date if payments else None,
 		"method": payments[-1].mode_of_payment if payments else None,
 		# Nothing left to pay back though nothing was paid: it came off what the buyer still owed.

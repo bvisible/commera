@@ -42610,3 +42610,41 @@ msgstr ""
 #: commera/commera_ecommerce/customizations.py:536
 msgid "The checkout told this buyer that the shop may write to them, and that they may refuse."
 msgstr ""
+
+#: papers_view.py
+msgctxt "Invoice"
+msgid "Overdue"
+msgstr ""
+
+#: papers_view.py
+msgctxt "Invoice"
+msgid "Kept as credit"
+msgstr ""
+
+#: papers_view.py
+msgid "1 overdue invoice"
+msgstr ""
+
+#: papers_view.py
+msgid "{0} overdue invoices"
+msgstr ""
+
+#: papers_view.py
+msgid "{0} invoices to pay, {1} overdue"
+msgstr ""
+
+#: invoices_to_pay.html
+msgid "past due since {0}"
+msgstr ""
+
+#: commera/themes/commera_standard/pages/account/invoices.html
+msgid "due on {0}"
+msgstr ""
+
+#: returns_view.py
+msgid "{0} kept as credit for you"
+msgstr ""
+
+#: invoices_to_pay.html
+msgid "the oldest late since {0}"
+msgstr ""

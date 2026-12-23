@@ -17,8 +17,10 @@ from commera.account_papers import (
 	ORDER_FIELDS,
 	get_amount_due,
 	get_pdf_url,
+	is_past,
+	read_kept_credit,
 )
-from commera.invoice_payments import get_credited, get_pay_urls
+from commera.invoice_payments import get_credited, get_overdue, get_pay_urls
 from commera.localization import url
 from commera.localization.formatter import Formatter
 from commera.orders.packages import (
@@ -87,11 +89,18 @@ def build_invoice_list_view(page: int = 1, page_size: int = INVOICE_PAGE_SIZE) -
 		.run(as_dict=True)
 	)
 	subjects = read_subjects(rows)
-	refunded = read_refunded_notes([row.name for row in rows if row.is_return])
+	notes = [row.name for row in rows if row.is_return]
+	refunded, kept = read_refunded_notes(notes), read_kept_credit(notes)
 	pay_urls = get_pay_urls(rows)
 	credited = get_credited([row.name for row in rows])
+	overdue = get_overdue(rows)
 	invoices = [
-		describe_invoice(row, subjects.get(row.name), row.name in refunded, pay_urls.get(row.name))
+		describe_invoice(
+			row,
+			subjects.get(row.name),
+			get_invoice_state(row, row.name in refunded, row.name in kept, row.name in overdue),
+			pay_urls.get(row.name),
+		)
 		| {"is_credited": row.name in credited}
 		for row in rows
 	]
@@ -128,22 +137,25 @@ def get_invoice_fields() -> list[str]:
 	return [*INVOICE_FIELDS, *([STAMP_FIELD] if stamped else [])]
 
 
-def describe_invoice(row, subject: dict | None, is_refunded: bool, pay_url: str | None = None) -> dict:
+def describe_invoice(row, subject: dict | None, state: dict, pay_url: str | None = None) -> dict:
 	formatter = Formatter.current()
 	due = get_amount_due(row)
 	is_due = not cint(row.is_return) and due > CENT
+	is_overdue = state["key"] == "overdue"
 	amount = flt(row.rounded_total) or flt(row.grand_total)
 	return {
 		"name": row.name,
 		"date": formatter.date(row.posting_date),
-		"short_date": formatter.day(row.posting_date)
-		if getdate(row.posting_date).year == getdate().year
-		else formatter.date(row.posting_date),
+		"short_date": say_day(row.posting_date),
 		"subject": subject,
-		"state": get_invoice_state(row, due, is_refunded),
+		"state": state,
 		"is_credit_note": bool(cint(row.is_return)),
 		"is_due": is_due,
-		"due_by": formatter.day(row.due_date) if is_due and row.due_date else "",
+		"is_overdue": is_overdue,
+		# A day gone by is said of a late invoice alone.
+		"due_by": say_day(row.due_date)
+		if is_due and row.due_date and (is_overdue or not is_past(row.due_date))
+		else "",
 		"amount": abs(amount),
 		# A part already paid: the total alone would ask for it twice.
 		"amount_due": due if is_due and due < abs(amount) - CENT else None,
@@ -154,13 +166,26 @@ def describe_invoice(row, subject: dict | None, is_refunded: bool, pay_url: str 
 	}
 
 
-def get_invoice_state(row, due: float, is_refunded: bool) -> dict:
+def say_day(value, *, long: bool = False) -> str:
+	"""`5 nov.`, or `5 novembre`, with its year where it is another one."""
+	formatter = Formatter.current()
+	if getdate(value).year == getdate().year:
+		return formatter.day(value, long=long)
+	return formatter.date(value, "long" if long else "medium")
+
+
+def get_invoice_state(row, is_refunded: bool, is_kept: bool, is_overdue: bool) -> dict:
+	due = get_amount_due(row)
 	if cint(row.is_return):
 		if is_refunded:
 			return {"key": "refunded", "label": _("Refunded", context="Invoice")}
+		if due < -CENT and is_kept:
+			return {"key": "kept", "label": _("Kept as credit", context="Invoice")}
 		if due < -CENT:
 			return {"key": "refund_due", "label": _("To be refunded", context="Invoice")}
 		return {"key": "deducted", "label": _("Deducted", context="Invoice")}
+	if is_overdue:
+		return {"key": "overdue", "label": _("Overdue", context="Invoice")}
 	if due > CENT:
 		return {"key": "to_pay", "label": _("To pay", context="Invoice")}
 	return {"key": "paid", "label": _("Paid", context="Invoice")}
@@ -221,16 +246,36 @@ def get_money_to_pay(condition, on_this_page: set) -> dict | None:
 	totals = {}
 	for row in rows:
 		totals[row.currency] = totals.get(row.currency, 0) + get_amount_due(row)
-	count = len(rows)
+	count, overdue = len(rows), get_overdue(rows)
+	to_come = [row for row in rows if row.due_date and not is_past(row.due_date)]
+	late_since = next((row.due_date for row in rows if row.name in overdue), None)
 	return {
 		"count": count,
-		"label": _("1 invoice to pay") if count == 1 else _("{0} invoices to pay").format(count),
+		"overdue": len(overdue),
+		"label": say_how_many(count, len(overdue)),
 		"totals": [{"currency": currency, "amount": flt(amount, 2)} for currency, amount in totals.items()],
-		"due_by": Formatter.current().day(rows[0].due_date, long=True) if rows[0].due_date else "",
+		"late_since": say_day(late_since, long=True) if late_since else "",
+		"due_by": say_day(to_come[0].due_date, long=True) if to_come and not late_since else "",
 		"is_elsewhere": any(row.name not in on_this_page for row in rows),
 		# One invoice per payment: with several, each row has its own button.
 		"pay_url": get_pay_urls(rows).get(rows[0].name) if count == 1 else None,
 	}
+
+
+def say_how_many(count: int, overdue: int) -> str:
+	if overdue == count:
+		return _("1 overdue invoice") if count == 1 else _("{0} overdue invoices").format(count)
+	if overdue:
+		return _("{0} invoices to pay, {1} overdue").format(count, overdue)
+	return _("1 invoice to pay") if count == 1 else _("{0} invoices to pay").format(count)
+
+
+def get_overdue_notice() -> dict | None:
+	"""For the account's home: what is owed, said there only once an invoice is late."""
+	if frappe.session.user == "Guest":
+		return None
+	money = get_money_to_pay(account_papers.get_paper_condition(INVOICE, frappe.session.user), set())
+	return money if money and money["overdue"] else None
 
 
 # -- deliveries ------------------------------------------------------------------------------------------

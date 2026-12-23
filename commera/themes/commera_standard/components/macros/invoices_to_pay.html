@@ -1,0 +1,22 @@
+{#- //// Neoffice — added file (no upstream equivalent): what the account owes, said above its list; red once an invoice is late. #}
+{% from "components/macros/icons.html" import icon %}
+
+{% macro invoices_to_pay(money, invoices_url=None) %}
+{% set late = money.overdue > 0 %}
+<section class="mb-5 flex flex-col gap-3 rounded-2xl p-4 sm:flex-row sm:items-center sm:justify-between sm:px-5 {{ 'border border-outline-red-3 bg-surface-red-1 dark:border-outline-red-3/70 dark:bg-surface-red-1/40' if late else 'bg-surface-gray-2' }}" aria-label="{{ _('Invoices to pay') }}" data-invoices-to-pay{% if late %} data-overdue{% endif %}>
+	<div class="flex min-w-0 items-start gap-3">
+		{% if late %}<span class="mt-0.5 shrink-0 text-ink-red-8">{{ icon("alert", "size-5") }}</span>{% endif %}
+		<div class="min-w-0">
+			<p class="text-base font-medium {{ 'text-ink-red-8' if late else 'text-ink-gray-9' }}">{{ money.label }}</p>
+			<p class="tabular mt-0.5 text-sm text-ink-gray-7">
+				{% for total in money.totals %}{% if not loop.first %} + {% endif %}{{ commera.format.money_html(total.amount, total.currency) }}{% endfor %}{% if money.late_since %}, {{ (_("past due since {0}") if money.count == 1 else _("the oldest late since {0}")).format(money.late_since) }}{% elif money.due_by %}, {{ _("to pay by {0}").format(money.due_by) }}{% endif %}
+			</p>
+		</div>
+	</div>
+	{% if money.pay_url %}
+	<a href="{{ money.pay_url | e }}" class="button-primary w-full shrink-0 sm:w-auto">{{ _("Pay {0}").format(commera.format.money_html(money.totals[0].amount, money.totals[0].currency)) | safe }}</a>
+	{% elif invoices_url %}
+	<a href="{{ invoices_url | e }}" class="button-primary w-full shrink-0 sm:w-auto">{{ _("My invoices") }}</a>
+	{% endif %}
+</section>
+{%- endmacro %}
