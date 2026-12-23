@@ -58,6 +58,47 @@ def get_available_stocks(item_codes, warehouse, get_warehouse_stocks) -> dict:
 	return stocks
 
 
+def get_card_availability(item) -> frappe._dict:
+	"""{in_stock, stock_qty} of a website item as its product card says it, which the desk's stock status counts too.
+
+	`item` carries item_code, and may carry website_warehouse and on_backorder. An item on backorder is never counted in
+	stock; one kept out of stock is in stock, unless it is a bundle whose parts are not; a stock item counts the sources
+	the shop sells it from when there are several, its warehouse otherwise, and nothing when it has none."""
+	# //// Neoffice — the answer of webshop's get_web_item_stock_availability, from Commera's own count: the theme's
+	# //// stock status asks it through the hook `shop_availability_provider` (neoffice_theme.stock._shop_availability).
+	from commera.utils import get_available_stocks as count_stock
+
+	availability = frappe._dict(in_stock=False, stock_qty=0)
+	if item.get("on_backorder"):
+		return availability
+	item_code, warehouse = item.get("item_code"), item.get("website_warehouse")
+	if not frappe.get_cached_value("Item", item_code, "is_stock_item"):
+		availability.in_stock = are_parts_in_stock(item_code, warehouse, count_stock) if warehouse else True
+		return availability
+	if not warehouse:
+		return availability
+	engine = sources.get_engine()
+	aggregate = engine.get_aggregate_stock(item_code) if engine else None
+	if aggregate is not None:
+		availability.update(in_stock=aggregate.in_stock, stock_qty=aggregate.stock_qty)
+		return availability
+	# The card says "in stock" from the quantity alone: an item that may be ordered beyond its stock is marked on
+	# backorder on its website item (handled above), and the count's own in_stock flag also says yes for it.
+	stock_qty = flt(count_stock([item_code], warehouse)[cstr(item_code)]["stock_qty"])
+	availability.update(in_stock=int(stock_qty > 0), stock_qty=stock_qty)
+	return availability
+
+
+def are_parts_in_stock(item_code: str, warehouse: str, count_stock) -> bool:
+	"""A product bundle sells while every one of its parts is in stock in the item's warehouse; anything else kept
+	out of stock sells as long as it is published."""
+	parts = get_bundle_parts([item_code]).get(item_code)
+	if not parts:
+		return True
+	found = count_stock([code for code, _qty in parts], warehouse)
+	return all(found[code]["in_stock"] for code, _qty in parts)
+
+
 def count_bundles(stocks: dict, warehouse: str, get_warehouse_stocks):
 	"""A bundle keeps no stock of its own: there are as many as its scarcest part allows."""
 	bundles = get_bundle_parts(list(stocks))

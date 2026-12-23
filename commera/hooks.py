@@ -1551,6 +1551,10 @@ newsletter_product_rows = ["commera.newsletter_products.get_rows"]
 # //// over brands the storefront lists (builder.empty_includes._offered_brands). Webshop's rule reads the brand of a
 # //// Website Item, a field the pages of this shop never read: it answered "none" where the storefront lists brands.
 offered_brands_provider = ["commera.builder_blocks.get_site_brands"]
+# //// Neoffice — what a website item's product card says of its stock, from this shop's own count: the desk's stock status
+# //// (neoffice_theme.stock) reads it here, so that a site whose shop is this one no longer asks webshop. Webshop's
+# //// answer stays for a site that does not run this shop.
+shop_availability_provider = ["commera.webshop_catalog.stock.get_card_availability"]
 # //// Neoffice — the shop's administrator may use the site editor (builder.site_editor.permissions): they already
 # //// edit the shop's menus.
 site_editor_roles = ["Commera Admin"]
