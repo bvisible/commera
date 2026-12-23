@@ -6,6 +6,7 @@ import frappe
 from frappe import _
 from frappe.query_builder import Case
 from frappe.query_builder.functions import Coalesce, Count, Sum
+from frappe.utils import get_fullname
 from frappe.utils.data import add_months, cint, cstr, flt, get_last_day, getdate, strip_html, today
 from pypika.functions import Length, Upper
 
@@ -268,7 +269,11 @@ def read_note(comment, code: str) -> dict:
 		facts = {}
 	facts = facts if isinstance(facts, dict) else {}
 	text = strip_html(cstr(comment.content)).replace(code or "\0", ledger.masked(code))
-	by = comment.owner if comment.owner not in ("Guest", "Administrator") else None
+	if facts and text.endswith(")"):
+		text = text.rpartition(" (")[
+			0
+		]  # the mark ledger.note ends its words with, for ledger.was_noted alone
+	by = get_fullname(comment.owner) if comment.owner not in ("Guest", "Administrator") else None
 	return {"kind": "note", "source": None, **facts, "at": comment.creation, "text": text, "by": by}
 
 

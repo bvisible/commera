@@ -16,6 +16,8 @@ from commera.api.admin.inventory import get_inventory
 from commera.api.admin.plugins import query_deliveries
 from commera.cart_charges import get_order_charge_lines
 from commera.catalog.publish import get_unpublishable_options
+from commera.commera_loyalty.cart import TAKEN as CARD_TAKEN  # //// Neoffice
+from commera.commera_loyalty.orders import JOURNAL as CARD_JOURNAL  # //// Neoffice
 from commera.commera_loyalty.points import as_discount_rows  # //// Neoffice
 from commera.compat import make_delivery_note
 from commera.core import latest_committed_reads
@@ -34,8 +36,10 @@ from commera.orders.lifecycle import (
 	get_orders_by_latest_shipment,
 	get_returned_orders,
 	get_unshipped_orders,
+	owes_no_delivery,  # //// Neoffice
 	read_order,
 	read_order_lifecycles,
+	refuse_without_delivery,  # //// Neoffice
 )
 from commera.orders.packages import (
 	FULFILMENT_LOG_SUBJECT,
@@ -145,6 +149,7 @@ def get_orders(
 			"per_delivered",
 			"docstatus",
 			"custom_ecommerce_payment_mode",
+			"skip_delivery_note",  # //// Neoffice — see lifecycle.owes_no_delivery
 		],
 		order_by=order_by,
 		start=cint(start),
@@ -218,6 +223,14 @@ def build_order_tab():
 		.when(carrier_says("returned"), "closed")
 		.when(~part_shipped & carrier_says("delivered"), "closed")
 		.when(~part_shipped & carrier_says("shipped"), "shipped")
+		# //// Neoffice — gift cards alone: once paid, the order is done (lifecycle.owes_no_delivery)
+		.when(
+			(sales_order.skip_delivery_note == 1)
+			& (sales_order.status != "Closed")
+			& (is_awaiting_payment(sales_order) | sales_order.name.isin(get_owing_orders())),
+			"unpaid",
+		)
+		.when((sales_order.skip_delivery_note == 1) & (sales_order.status == "Completed"), "closed")
 		.when((sales_order.status == "Completed") | (sales_order.per_delivered >= 100), "shipped")
 		.when(sales_order.status == "Closed", "closed")
 		.when(is_awaiting_payment(sales_order), "unpaid")
@@ -231,6 +244,36 @@ def is_awaiting_payment(sales_order):
 		(Coalesce(sales_order.custom_ecommerce_payment_mode, "") != "COD")
 		& sales_order.name.notin(build_paid_orders_query())
 		& sales_order.name.notin(zero_due_orders_query())
+		& sales_order.name.notin(get_orders_paid_by_card())  # //// Neoffice
+	)
+
+
+def get_orders_paid_by_card():
+	"""//// Neoffice — the orders a gift card sold without VAT paid whole, as a subquery: it pays by journal
+	(commera_loyalty), so no Payment Entry says it."""
+	order, journal = frappe.qb.DocType("Sales Order"), frappe.qb.DocType("Journal Entry")
+	query = frappe.qb.from_(order).select(order.name)
+	if not frappe.get_meta("Sales Order").has_field(CARD_JOURNAL):
+		return query.where(order.name.isnull())
+	rounded = (order.disable_rounded_total == 0) & (order.rounded_total != 0)
+	total = Case().when(rounded, order.rounded_total).else_(order.grand_total)
+	return (
+		query.join(journal)
+		.on(journal.name == order[CARD_JOURNAL])
+		.where((journal.docstatus == 1) & (order[CARD_TAKEN] >= total - 0.01))
+	)
+
+
+def get_owing_orders():
+	"""//// Neoffice — the orders with an invoice not paid in full, as a subquery: their gift cards are not made yet."""
+	line, invoice = frappe.qb.DocType("Sales Invoice Item"), frappe.qb.DocType("Sales Invoice")
+	return (
+		frappe.qb.from_(line)
+		.join(invoice)
+		.on(invoice.name == line.parent)
+		.select(line.sales_order)
+		.where(line.sales_order.notnull())
+		.where((invoice.docstatus == 1) & (invoice.is_return == 0) & (invoice.outstanding_amount > 0))
 	)
 
 
@@ -436,7 +479,7 @@ def get_order(sales_order: str):
 		"placed_at": cstr(order.creation),
 		"status": order.status,
 		"state": state,
-		"progress": describe_progress(order, lifecycle),
+		"progress": describe_progress(order, lifecycle, state["key"]),  # //// Neoffice — the state
 		"currency": order.currency,
 		"total": flt(order.total),
 		"net_total": flt(order.net_total),
@@ -474,6 +517,7 @@ def get_order(sales_order: str):
 		"customer_summary": get_customer_summary(order.customer),
 		"tags": order.tags,
 		"can_fulfil": can_fulfil_order(order, state),
+		"owes_no_delivery": owes_no_delivery(order),  # //// Neoffice — the page offers nothing to ship
 		"items": [
 			{
 				"so_detail": row.name,
@@ -495,7 +539,7 @@ def get_order(sales_order: str):
 			for row in order.lines
 		],
 		"packages": packages,
-		"unfulfilled_lines": unfulfilled_lines,
+		"unfulfilled_lines": [] if owes_no_delivery(order) else unfulfilled_lines,  # //// Neoffice
 		"fulfilment_events": fulfilment_events,
 		"deliveries": lifecycle.get("printable_delivery_notes") or [],
 		"invoices": invoices_by_order.get(order_key, []),
@@ -588,6 +632,7 @@ def can_fulfil_order(order, state) -> bool:
 	return resets it, so a returned order used to offer a live "Fulfil order" button."""
 	return (
 		cint(order.docstatus) == 1
+		and not owes_no_delivery(order)  # //// Neoffice
 		and flt(order.per_delivered) < 100
 		and state["key"] not in SETTLED_STAGES
 		and bool(get_lines_the_store_ships(order.lines))
@@ -622,6 +667,7 @@ def fulfil_order(sales_order: str):
 		order = frappe.get_doc("Sales Order", sales_order, for_update=True)
 	if order.docstatus != 1:
 		frappe.throw(_("Only a confirmed order can be shipped."))
+	refuse_without_delivery(order)  # //// Neoffice
 	if flt(order.per_delivered) >= 100:
 		frappe.throw(_("This order has already been shipped."))
 	if not get_lines_the_store_ships(order.items):

@@ -29,6 +29,7 @@ from commera.cart_charges import (
 	get_charge_amount,
 	get_checkout_summary,
 	get_cod_charge,
+	has_nothing_to_ship,  # //// Neoffice
 	keep_shipping_rule_last,
 )
 from commera.cart_prices import apply_market, get_document_market, price_regular_lines
@@ -1389,6 +1390,9 @@ def map_quote_to_sales_order(quotation, payment_mode: str):
 	sales_order.commera_is_wholesale = 1
 	sales_order.commera_b2b_quote = quotation.name
 	sales_order.custom_ecommerce_payment_mode = payment_mode
+	sales_order.skip_delivery_note = cint(
+		has_nothing_to_ship(quotation)
+	)  # //// Neoffice — as the checkout does
 	keep_accepted_addresses(sales_order, quotation)
 	copy_purchase_order(sales_order, quotation)
 	for so_item, q_item in zip(sales_order.items, quotation.items, strict=False):

@@ -546,6 +546,7 @@ def read_customer_webshop_orders(customer: str) -> list:
 				"currency",
 				"docstatus",
 				"per_delivered",
+				"skip_delivery_note",  # //// Neoffice — see lifecycle.owes_no_delivery
 				"total_qty",
 				"custom_ecommerce_payment_mode",
 				*origin,  # //// Neoffice

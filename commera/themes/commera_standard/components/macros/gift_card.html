@@ -12,9 +12,9 @@
 
 {# After the order that bought them: each card with its code, to print or to send on. #}
 {% macro bought_cards(cards) %}
-<div class="grid gap-x-6 gap-y-10" :class="{{ cards }}.length > 1 ? 'sm:grid-cols-2' : 'max-w-[452px]'">
+<div class="@container"><div class="grid gap-x-6 gap-y-10" :class="{{ cards }}.length > 1 && '@xl:grid-cols-2'">
 	<template x-for="card in {{ cards }}" :key="card.print_url">
-		<section x-data="gift_card_actions()" class="min-w-0" aria-label="{{ _('Gift card') }}" data-bought-card>
+		<section x-data="gift_card_actions()" class="min-w-0 max-w-[452px]" aria-label="{{ _('Gift card') }}" data-bought-card>
 			<div class="gift-card-raised" x-html="card.drawing"></div>
 			<div class="mt-[26px] flex gap-2">
 				<p class="flex h-12 min-w-0 flex-1 items-center justify-center rounded-lg border border-outline-gray-3 bg-surface-gray-1 px-2 text-md font-semibold tracking-[.04em] text-ink-gray-9"><bdi dir="ltr" data-code class="tabular whitespace-nowrap" x-text="card.code"></bdi></p>
@@ -28,7 +28,7 @@
 			<p x-show="card.about" class="mt-3 text-sm leading-normal text-ink-gray-6 [overflow-wrap:anywhere]" x-text="card.about"></p>
 		</section>
 	</template>
-</div>
+</div></div>
 {% endmacro %}
 
 {# Ordered and not paid yet, by transfer for instance: the code comes with the payment. #}

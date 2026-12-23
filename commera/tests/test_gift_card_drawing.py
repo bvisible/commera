@@ -206,6 +206,15 @@ class TestThePage(IntegrationTestCase):
 		self.assertIsNone(card_page.draw_card_tile({**tile, "image": "/files/zz.jpg"}))
 		self.assertIsNone(card_page.draw_card_tile({**tile, "item_code": "ZZ-NOT-A-CARD"}))
 		self.assertIsNone(card_page.draw_card_tile({**tile, "item_code": None}))
+		amounts = get_gift_card_offer()["amounts"]
+		with patch.object(card_page, "draw_gift_card") as draw:
+			for price in (
+				amounts[0],
+				amounts[0] - 0.5,
+				None,
+			):  # its price, one that is no amount, a hidden one
+				card_page.draw_card_tile({**tile, "price": price})
+		self.assertEqual([call.args[0] for call in draw.call_args_list], [amounts[0], amounts[1], amounts[1]])
 
 	def test_only_the_cards_own_page_is_drawn(self):
 		self.assertTrue(get_gift_card_offer_of(self.product))

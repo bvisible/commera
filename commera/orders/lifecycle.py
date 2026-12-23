@@ -45,6 +45,7 @@ ORDER_FIELDS = (
 	"base_rounded_total",
 	"shipping_rule",
 	"per_delivered",
+	"skip_delivery_note",  # //// Neoffice — see owes_no_delivery
 	"total_qty",
 	"custom_ecommerce_payment_mode",
 	"custom_ecommerce_status",
@@ -225,11 +226,31 @@ def describe_state(order, lifecycle=None, payment_state: dict | None = None):
 	`payment_state` to word an unpaid order as build_order_tab files it."""
 	lifecycle = lifecycle or frappe._dict()
 	key = pick_stage(order, lifecycle)
+	sent = key == "delivered" and owes_no_delivery(order)  # //// Neoffice
 	# A confirmed order still waiting for its money sits in the Unpaid tab, so it is not "To ship".
-	if key == "to_fulfil" and (payment_state or {}).get("key") == "pending":
+	payment = (payment_state or {}).get("key")
+	# //// Neoffice — cards are sent once paid in full: `sent` says the order is billed, no more
+	if (payment == "pending" and key == "to_fulfil") or (sent and payment in ("pending", "partially_paid")):
 		return {"key": "awaiting_payment", "label": _("On hold")}
+	if sent:  # //// Neoffice — nothing was carried to anyone
+		return {"key": key, "label": _("Completed", context="Order")}
+	if key == "to_fulfil" and owes_no_delivery(
+		order
+	):  # //// Neoffice — its money came in apart from an invoice
+		return {"key": key, "label": _("To bill")}
 	label = STAGE_LABELS.get(key)
 	return {"key": key, "label": _(label or cstr(order.status))}  # //// Neoffice — "On Hold" too
+
+
+def owes_no_delivery(order) -> bool:
+	"""//// Neoffice — gift cards alone travel by email: the ERP itself waits for no delivery note."""
+	return bool(cint(order.get("skip_delivery_note")))
+
+
+def refuse_without_delivery(order):
+	"""//// Neoffice — a screen left open, or several orders ticked at once, still ask to ship it."""
+	if owes_no_delivery(order):
+		frappe.throw(_("Nothing to ship"))
 
 
 def pick_stage(order, lifecycle) -> str:
@@ -249,6 +270,8 @@ def pick_stage(order, lifecycle) -> str:
 		return stage_from_shipment
 	if lifecycle.get("has_return"):
 		return "returned"
+	if order.status == "Completed" and owes_no_delivery(order):  # //// Neoffice
+		return "delivered"
 	if order.status == "Completed" or flt(order.per_delivered) >= 100:
 		if lifecycle.get("all_packages_delivered"):
 			return "delivered"
@@ -273,14 +296,20 @@ def is_part_shipped(order) -> bool:
 	return 0 < flt(order.per_delivered) < 100 and order.status != "Closed"
 
 
-def describe_progress(order, lifecycle=None) -> list:
+def describe_progress(order, lifecycle=None, state: str | None = None) -> list:  # //// Neoffice — `state`
 	"""The order's walk along the fulfilment path, as the nodes a stepper draws."""
 	lifecycle = lifecycle or frappe._dict()
 	stage = pick_stage(order, lifecycle)
+	if (
+		state == "awaiting_payment" and stage == "delivered"
+	):  # //// Neoffice — billed, its cards wait for the money
+		stage = "to_fulfil"
 	timestamps = read_step_timestamps(order, lifecycle)
 	reached = furthest_step_reached(order, lifecycle)
 
 	sequence = get_step_sequence(lifecycle)
+	if owes_no_delivery(order):  # //// Neoffice — nothing is packed nor carried: the walk is short
+		sequence = ("confirmation_pending", "to_fulfil", "delivered")
 
 	if stage in TERMINAL_STAGES:
 		steps = [build_step(key, "done", timestamps) for key in sequence if STEP_POSITIONS[key] <= reached]
@@ -292,7 +321,7 @@ def describe_progress(order, lifecycle=None) -> list:
 	has_own_words = stage not in STEP_POSITIONS and stage != "fulfilled"
 	note = (STAGE_LABELS.get(stage) or cstr(order.status)) if has_own_words else None
 
-	return [
+	steps = [  # //// Neoffice — named, for the last word below
 		build_step(
 			key,
 			get_step_state(STEP_POSITIONS[key], current),
@@ -301,6 +330,9 @@ def describe_progress(order, lifecycle=None) -> list:
 		)
 		for key in sequence
 	]
+	if owes_no_delivery(order):  # //// Neoffice
+		steps[-1]["label"] = _("Completed", context="Order")
+	return steps
 
 
 def get_step_sequence(lifecycle) -> tuple:

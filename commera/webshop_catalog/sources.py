@@ -265,13 +265,16 @@ def get_order_line_notes(line_names: list[str]) -> dict[str, str]:
 	engine = get_engine() if line_names else None
 	if not engine:
 		return {}
-	notes = {}
+	from commera.commera_loyalty.sales import get_card_items
+
+	notes, cards = {}, get_card_items()
 	for line in frappe.get_all(
 		"Sales Order Item",
 		filters={"name": ["in", line_names]},
-		fields=["name", "warehouse", "delivery_date"],
+		fields=["name", "item_code", "warehouse", "delivery_date"],
 	):
-		if engine.get_source_for_warehouse(line.warehouse):
+		# A gift card comes by email: no place, no date.
+		if line.item_code not in cards and engine.get_source_for_warehouse(line.warehouse):
 			expected = line.delivery_date and _("Expected delivery: {0}").format(
 				formatdate(line.delivery_date)
 			)

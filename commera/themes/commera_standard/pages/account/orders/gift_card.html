@@ -27,7 +27,7 @@
 		.until { text-align: end; font-size: 16px; font-weight: 500 }
 		.where { margin-top: 6mm }
 		.print { position: fixed; z-index: 1; inset-inline-end: 24px; top: 24px }
-		@media print { html { background: none } .sheet { margin: 0; box-shadow: none } .print { display: none } }
+		@media print { html { background: none } .sheet { margin: 0; box-shadow: none } body > :not(.sheet) { display: none !important } }
 	</style>
 </head>
 <body>

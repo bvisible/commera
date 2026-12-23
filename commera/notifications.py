@@ -14,6 +14,7 @@ from commera import shop  # //// Neoffice — several shops (shop.py)
 from commera.branding import get_configured_brand_assets
 from commera.cart_charges import (  # //// Neoffice — tax_label: the VAT lines' rate alone
 	get_charge_amount,
+	has_nothing_to_ship,  # //// Neoffice
 	tax_label,
 )
 from commera.commera_b2b.offline import (  # //// Neoffice
@@ -656,6 +657,7 @@ def get_order_context(sales_order) -> dict:
 			"tax_id": sales_order.tax_id,
 			**get_order_addresses(sales_order),
 			"facts": get_order_facts(sales_order, total),
+			"nothing_to_ship": has_nothing_to_ship(sales_order),  # //// Neoffice — gift cards alone
 			"link": order_link,
 			"links": [{"label": _("Track order"), "url": order_link}] if order_link else [],
 		},
@@ -766,6 +768,8 @@ def get_order_addresses(sales_order) -> dict:
 			"name": titles.get(sales_order.customer_address) or sales_order.customer_name,
 			"lines": get_address_lines(sales_order.address_display),
 		}
+	if has_nothing_to_ship(sales_order):  # //// Neoffice — "Shipping to" for gift cards sent by email
+		return {"shipping": None, "billing": billing or shipping}
 	return {"shipping": shipping, "billing": billing}
 
 

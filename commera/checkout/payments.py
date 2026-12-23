@@ -24,6 +24,7 @@ from commera.buyer_standing import check_buyer_standing  # //// Neoffice — fro
 from commera.cart_charges import (
 	copy_delivery_option_to_order,
 	get_charge_amount,
+	has_nothing_to_ship,  # //// Neoffice
 	is_cod_chargeable,  # //// Neoffice — see its definition
 	is_delivery_unavailable,
 	reprice_shipping_discount,
@@ -625,6 +626,8 @@ def place_paid_order(
 		# //// Neoffice — on account, or on the plan the buyer chose (commera_b2b)
 		set_order_payment_terms(sales_order, payment_mode, quotation)
 		copy_delivery_option_to_order(quotation.name, sales_order)
+		# //// Neoffice — gift cards alone: the ERP waits for no delivery note, the order is done once billed.
+		sales_order.skip_delivery_note = cint(has_nothing_to_ship(quotation))
 		set_delivery_date(sales_order)
 		fix_payment_schedule_dates(sales_order)
 		set_attribution_fields(sales_order)

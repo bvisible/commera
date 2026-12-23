@@ -36210,3 +36210,21 @@ msgstr "Impossibile da leggere"
 msgctxt "Products given to Google"
 msgid "Left out"
 msgstr "Esclusa"
+
+#: commera/orders/lifecycle.py
+msgctxt "Order"
+msgid "Completed"
+msgstr "Completata"
+
+#: commera/shop_themes/orders_view.py
+msgid "Sent by email"
+msgstr "Inviata per e-mail"
+
+#: commera/orders/lifecycle.py
+msgid "To bill"
+msgstr "Da fatturare"
+
+#: commera/commera_loyalty/cards.py
+#, python-brace-format
+msgid "Switched off while the money of order {0} goes back."
+msgstr "Disattivata durante il rimborso dell'ordine {0}."

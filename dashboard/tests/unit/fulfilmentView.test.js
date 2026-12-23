@@ -34,6 +34,19 @@ test('emailBreakParts breaks only after dots, hyphens, and before at-sign', () =
   assert.deepEqual(emailBreakParts('vikram@gmail.com'), ['vikram', '@gmail.com'])
 })
 
+//// Neoffice — gift cards alone are never shipped: the badge keeps the server's word.
+test('an order nothing is shipped for says what the server says', () => {
+  for (const [key, label, theme] of [
+    ['delivered', 'Completed', 'green'],
+    ['awaiting_payment', 'On hold', 'amber'],
+  ]) {
+    const status = deriveOrderFulfilmentStatus({ owes_no_delivery: true, state: { key, label }, packages: [] })
+    assert.deepEqual([status.label(), status.theme], [label, theme])
+  }
+  const cancelled = { owes_no_delivery: true, state: { key: 'cancelled', label: 'Cancelled' }, packages: [] }
+  assert.equal(deriveOrderFulfilmentStatus(cancelled).theme, 'red')
+})
+
 test('deriveOrderFulfilmentStatus reflects to ship, packing, partial, shipped, and delivered', () => {
   assert.equal(
     deriveOrderFulfilmentStatus({ state: { key: 'to_fulfil' }, packages: [], unfulfilled_lines: [{ qty: 2 }] }).label(),

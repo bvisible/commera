@@ -5,6 +5,7 @@ import frappe
 from frappe import _
 from frappe.utils.data import cint
 
+from commera.commera_loyalty.sales import can_take_cards_back, get_live_cards, is_unspent  # //// Neoffice
 from commera.doc_events.payment_entry import is_manual_refund_gateway
 from commera.order_access import is_shoppers_order
 
@@ -20,10 +21,17 @@ def get_cancel_block_reason(
 	if cint(order_doc.docstatus) > 1:
 		return _("Order already cancelled!")
 
-	if order_doc.status == "To Bill":
+	# //// Neoffice — the provider would give the money back before the credit note refuses the used card.
+	if not all(is_unspent(card) for card in get_live_cards(order_doc.name, for_update)):
+		return _("Gift card already used")
+
+	# //// Neoffice — billed says nothing left, for gift cards sent by email: undone while nobody used them.
+	billed = order_doc.status in ("To Bill", "Completed")
+	undone = billed and can_take_cards_back(order_doc)
+	if order_doc.status == "To Bill" and not undone:  # //// Neoffice
 		return _("Order already shipped!")
 
-	if order_doc.status == "Completed":
+	if order_doc.status == "Completed" and not undone:  # //// Neoffice
 		return _("Order already delivered!")
 
 	if order_doc.status == "Closed":

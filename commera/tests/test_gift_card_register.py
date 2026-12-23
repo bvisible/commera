@@ -6,6 +6,7 @@ import json
 from unittest.mock import patch
 
 import frappe
+from frappe.utils import get_fullname
 from frappe.utils.data import add_days, add_months, cstr, flt, getdate, today
 
 from commera.api.admin import gift_cards as api
@@ -140,7 +141,9 @@ class TestOneCard(RegisterCase):
 		given = self.give(customer=self.customer)
 		self.assertEqual((frappe.db.count("Sales Invoice"), frappe.db.count("GL Entry")), invoices)
 		self.assertEqual((given["source"], given["reason"]), ("given", "A gesture for a late parcel"))
-		self.assertEqual((given["moves"][0]["kind"], given["moves"][0]["by"]), ("given", make_staff()))
+		self.assertEqual(
+			(given["moves"][0]["kind"], given["moves"][0]["by"]), ("given", get_fullname(make_staff()))
+		)
 		self.assertEqual(getdate(given["valid_upto"]), getdate(add_months(today(), 24)))
 		self.assertIsNone(self.give(valid_upto="")["valid_upto"])
 		self.assertIn("<svg", given["drawing"])
@@ -209,7 +212,8 @@ class TestOneCard(RegisterCase):
 		given = self.give()
 		self.assertEqual(api.read_gift_card_code(given["ref"])["code"], self.code_of(given))
 		move = api.get_gift_card(given["ref"])["moves"][0]
-		self.assertEqual((move["kind"], move["by"]), ("read", make_staff()))
+		self.assertEqual((move["kind"], move["by"]), ("read", get_fullname(make_staff())))
+		self.assertEqual(move["text"], "The whole code was shown.")  # no mark of ours after it
 		self.assertIn("signature=", api.get_gift_card_sheet(given["ref"])["url"])
 		self.assertEqual(self.kinds(given).count("read"), 2)
 

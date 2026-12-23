@@ -42,7 +42,7 @@
 				</div>
 				{% endif %}
 				{% if gift.allow_custom %}
-				<input x-ref="other_amount" x-model="typed" @input="type()" @blur="leave_typed()" @keydown.enter.prevent="leave_typed()" type="text" inputmode="decimal" autocomplete="off" :aria-invalid="refused" aria-describedby="gift-card-limits" aria-label="{{ card.other_amount | e }}" placeholder="{{ card.other_amount | e }}" class="field tabular {{ 'mt-2' if gift.amounts else 'mt-[9px]' }} md:max-w-[463px]">
+				<input x-ref="other_amount" x-model="typed" @input="type()" @blur="leave_typed()" @keydown.enter.prevent="leave_typed()" type="text" inputmode="decimal" autocomplete="off" :aria-invalid="refused" aria-describedby="gift-card-limits" aria-label="{{ card.other_amount | e }}" placeholder="{{ card.other_amount | e }}" class="field tabular text-ellipsis max-md:placeholder:text-[15px] max-md:placeholder:tracking-tight {{ 'mt-2' if gift.amounts else 'mt-[9px]' }} md:max-w-[463px]">
 				{% endif %}
 				<p x-cloak x-show="refused" id="gift-card-limits" class="mt-2 text-base text-ink-red-7">{{ card.limits | e }}</p>
 			</fieldset>

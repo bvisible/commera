@@ -4,8 +4,13 @@
 {{ email.header(brand, _("Order {0}").format(order.name)) }}
 {%- call email.card(first=True) %}
 {{ email.heading(_("Thanks, {0}. Your order is in.").format(first_name) if first_name else _("Thanks. Your order is in.")) }}
+{# //// Neoffice — gift cards alone are never packed, shipped nor tracked. #}
+{%- if order.nothing_to_ship %}
+{{ email.intro(_("The code of the gift card comes to you by email as soon as the order is paid.")) }}
+{%- else %}
 {{ email.intro(_("We've received your order and our team is getting it ready. We'll email you again with tracking details as soon as it ships.")) }}
 {{ email.progress_steps(_("Confirmed"), 1, 4) }}
+{%- endif %}{# //// Neoffice — nothing_to_ship #}
 {%- if order.link %}
 {{ email.button(order.link, _("View your order")) }}
 {%- endif %}

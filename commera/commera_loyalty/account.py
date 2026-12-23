@@ -15,7 +15,14 @@ from commera import shop
 from commera.commera_loyalty import ledger
 from commera.commera_loyalty.card_look import draw_gift_card, get_look
 from commera.commera_loyalty.points import say_money
-from commera.commera_loyalty.sales import SOLD_INVOICE, SOLD_ROW, VALUE, VOIDED_BY, get_minted_item
+from commera.commera_loyalty.sales import (
+	SOLD_INVOICE,
+	VALUE,
+	VOIDED_BY,
+	get_minted_item,
+	get_sold_cards,
+	has_other_cards,
+)
 from commera.core import get_cached_portal_customer
 from commera.localization import StorefrontLanguages
 from commera.order_access import get_order_email_origin
@@ -134,16 +141,6 @@ def read_order(order: str) -> frappe._dict:
 	return frappe.db.get_value("Sales Order", order, fields, as_dict=True)
 
 
-def get_sold_cards(order: str) -> list[str]:
-	"""Every card this order bought, the ones taken back too. One invoice can bill several orders."""
-	if not frappe.get_meta("Coupon Code").has_field(SOLD_ROW):
-		return []
-	rows = frappe.get_all("Sales Invoice Item", {"sales_order": order, "docstatus": 1}, pluck="name")
-	if not rows:
-		return []
-	return frappe.get_all("Coupon Code", {SOLD_ROW: ["in", rows]}, pluck="name", order_by="creation, name")
-
-
 def is_waiting_for_cards(order: dict) -> bool:
 	"""A card was ordered and its code comes with the payment, by transfer for instance."""
 	ordered = any(line.get("gift_card") for line in order["items"])
@@ -152,6 +149,7 @@ def is_waiting_for_cards(order: dict) -> bool:
 		and not order["is_cancelled"]
 		and bool(get_minted_item())
 		and not get_sold_cards(order["name"])
+		and not has_other_cards(order["name"])
 	)
 
 

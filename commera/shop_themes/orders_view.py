@@ -11,6 +11,7 @@ from commera.commera_b2b.offline import (  # //// Neoffice
 	get_order_to_pay_url,
 	is_offline,
 )
+from commera.commera_loyalty.sales import get_card_items  # //// Neoffice
 from commera.commera_payment_gateways.shopper_payment import get_order_gateway_details
 from commera.discounts.allocations import get_order_discount_rows
 from commera.localization import (
@@ -26,6 +27,7 @@ from commera.order_access import (
 )
 from commera.order_documents import get_order_documents  # //// Neoffice
 from commera.orders.cancellation import can_cancel_order
+from commera.orders.lifecycle import owes_no_delivery  # //// Neoffice
 from commera.orders.packages import (
 	get_delivered_at,
 	get_undated_shipments,
@@ -297,7 +299,8 @@ def _resolve_customer_stage(order: dict, sig: dict) -> dict:
 	if sig.get("held"):
 		return {"key": "on_hold", "label": _("On hold")}
 	if stage_key == "delivered":
-		return {"key": "delivered", "label": _("Delivered")}
+		# //// Neoffice — the stage's own word: "Completed" where nothing is delivered (lifecycle.describe_state)
+		return {"key": "delivered", "label": order["stage"]["label"]}
 	if stage_key == "partly_fulfilled":
 		if sig.get("delivered_count", 0) > 0:
 			return {"key": "partly_delivered", "label": _("Partly delivered")}
@@ -315,6 +318,27 @@ def _resolve_customer_stage(order: dict, sig: dict) -> dict:
 	if stage_key == "confirmation_pending":
 		return {"key": "confirmation_pending", "label": _("Order placed")}
 	return order["stage"]
+
+
+def describe_without_delivery(
+	order: dict, badge: dict, payment: str, cards: set[str] | None = None
+) -> tuple[dict, str, str]:
+	"""//// Neoffice — the badge, the headline and the line under it of an order nothing is carried for: gift cards
+	alone, sent by email once paid, or a service taken at the office."""
+	cards = get_card_items() if cards is None else cards
+	only_cards = all(line["item_code"] in cards for line in order["items"])
+	due = only_cards and payment in ("pending", "partially_paid")
+	if badge["key"] == "delivered" and not due and not order.get("gift_cards_due"):
+		sent = only_cards and payment != "refunded"
+		return badge, _("Sent by email") if sent else badge["label"], ""
+	if badge["key"] in ("to_fulfil", "delivered"):
+		badge = {"key": "to_fulfil", "label": _("Confirmed")}
+		return (
+			badge,
+			_("Order placed"),
+			_("Confirmed {0}").format(format_day_label(order.get("placed_on"), lowercase_relative=True)),
+		)
+	return badge, "", ""
 
 
 def _resolve_bucket(badge_key: str) -> str:
@@ -486,6 +510,7 @@ def build_order_list_view(page: int = 1, page_size: int = 10, status_filter: str
 				"rounded_total",
 				"custom_ecommerce_payment_mode",
 				"order_type",  # //// Neoffice — see describe_customer_payment
+				"skip_delivery_note",  # //// Neoffice — see describe_without_delivery
 			],
 		)
 	}
@@ -495,6 +520,7 @@ def build_order_list_view(page: int = 1, page_size: int = 10, status_filter: str
 	enriched = []
 	counts = {k: 0 for k in LIST_FILTERS}
 	attention_orders = []
+	cards = None  # //// Neoffice — the gift card items, read once and only for a shop that sold some
 	for name in str_names:
 		order = shopper_account.without_staff_fields(raw_orders[name])
 		sig = signals.get(name, {})
@@ -508,6 +534,11 @@ def build_order_list_view(page: int = 1, page_size: int = 10, status_filter: str
 		next_step, is_urgent, hold_reason = _build_list_next_step(
 			order, badge, sig, payment_state, return_period
 		)
+		if meta and owes_no_delivery(meta):  # //// Neoffice — "Ships soon" for what is never shipped
+			if cards is None:
+				cards = get_card_items()
+			badge, headline, _under = describe_without_delivery(order, badge, payment_state["key"], cards)
+			next_step, bucket = headline or next_step, _resolve_bucket(badge["key"])
 		item_count = int(sum(flt(i["qty"]) for i in order["items"]))
 		product_summary = build_product_summary(order["items"])
 		total_amount = flt(order.get("rounded_total") or order.get("grand_total"))
@@ -1054,6 +1085,11 @@ def build_order_detail_view(order_id: str, order_key: str | None = None) -> dict
 		can_cancel,
 		cancelled_on_phrase,
 	)
+	no_delivery = owes_no_delivery(so_doc)  # //// Neoffice
+	if no_delivery:  # //// Neoffice
+		badge, headline, subline = describe_without_delivery(order, badge, payment_state["key"])
+		if headline:
+			hero_headline, hero_subline = headline, subline
 	stepper = _build_stepper(
 		badge["key"],
 		order["placed_on"],
@@ -1133,7 +1169,8 @@ def build_order_detail_view(order_id: str, order_key: str | None = None) -> dict
 		"badge": badge,
 		"hero_headline": hero_headline,
 		"hero_subline": hero_subline,
-		"stepper": stepper,
+		"stepper": [] if no_delivery else stepper,  # //// Neoffice
+		"owes_no_delivery": no_delivery,  # //// Neoffice
 		"hold_alert": held_packages[0] if held_packages else None,
 		"hold_is_address": hold_is_address,
 		"packages": packages,

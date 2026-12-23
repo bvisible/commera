@@ -20,6 +20,7 @@ from commera.commera_b2b.customizations import FREED_AMOUNT_FIELD, SALES_ORDER_F
 from commera.commera_loyalty import ledger  # //// Neoffice
 from commera.commera_loyalty.cart import CARD  # //// Neoffice
 from commera.commera_loyalty.orders import get_card_accounts, get_card_receipts, give_card_back_against
+from commera.commera_loyalty.sales import hold_cards, refuse_used_cards, release_cards  # //// Neoffice
 from commera.commera_swiss_payments.bridge import send_to_the_shop
 from commera.compat import make_sales_return
 from commera.core import system_user_session
@@ -307,10 +308,13 @@ def not_confirmed_yet() -> str:
 	)
 
 
-def ask_the_provider(order_id: str, capture, amount: float):
+def ask_the_provider(order_id: str, capture, amount: float, whole: bool = False):
 	"""The money goes back at the provider before the ERP writes anything, so a refusal leaves no trace in the
 	books. Its answer is committed at once. Returns the Gateway Refund to tie to the Payment Entry (book it only
-	when its status is Processed), or None when no provider holds this money."""
+	when its status is Processed), or None when no provider holds this money.
+
+	`whole`: every card the order bought goes back with it. They are off from before the provider is asked until
+	the credit note takes them, and stay off while the provider has not confirmed."""
 	if not capture.reference_no:
 		return None
 	filters = {"order_ref": capture.reference_no, "gateway": capture.mode_of_payment}
@@ -333,6 +337,8 @@ def ask_the_provider(order_id: str, capture, amount: float):
 					" to book it."
 				).format(flt(unbooked[0].amount / rate, 2))
 			)
+		if whole:
+			release_cards(order_id)  # for the credit note, in the same transaction
 		return frappe.get_doc("Gateway Refund", match.name)
 
 	# //// Neoffice — a request that has not taken the money (still pending, expired) holds none to give back, and
@@ -340,8 +346,19 @@ def ask_the_provider(order_id: str, capture, amount: float):
 	if request.status not in ("Paid", "Partially Refunded"):
 		return None
 
-	refund = frappe.get_doc("Gateway Payment Request", request.name).create_refund(flt(amount * rate, 2))
+	if whole:
+		hold_cards(order_id)
+	try:
+		refund = frappe.get_doc("Gateway Payment Request", request.name).create_refund(flt(amount * rate, 2))
+	except Exception:
+		# The engine committed its refusal, the cards off with it: they are on again once this request is undone.
+		if whole:
+			release = partial(release_refused_cards_later, order_id, request.name, enqueue_after_commit=False)
+			frappe.db.after_rollback.add(release)
+		raise
 	if refund.status == "Failed":
+		if whole:
+			release_cards(order_id)
 		# Nothing else is written yet: the refusal is kept, or its amount stays held.
 		frappe.db.commit()  # nosemgrep: frappe-manual-commit
 		frappe.throw(_("The payment provider refused the refund: nothing was booked."))
@@ -349,7 +366,36 @@ def ask_the_provider(order_id: str, capture, amount: float):
 	frappe.db.commit()  # nosemgrep: frappe-manual-commit
 	if refund.status == "Processed":
 		watch_unbooked(refund.name, order_id)
+	if whole:
+		release_cards(
+			order_id
+		)  # not committed: the credit note takes them, and whatever undoes it leaves them off
 	return refund
+
+
+def release_refused_cards_later(order_id: str, request: str, enqueue_after_commit: bool = True):
+	frappe.enqueue(
+		"commera.refunds.release_refused_cards",
+		order_id=order_id,
+		request=request,
+		enqueue_after_commit=enqueue_after_commit,
+	)
+
+
+def release_refused_cards(order_id: str, request: str):
+	"""The provider refused: the cards are on again, unless it was asked once more since. One payment can pay several
+	orders of one invoice."""
+	from commera.doc_events.payment_entry import read_order_gateway_requests
+
+	if acquire_order(order_id, wait=60):
+		release_after_transaction(order_id)
+	if get_unbooked_refunds(request):
+		return
+	billed = {"parent": ["in", get_invoices(order_id)], "sales_order": ["is", "set"]}
+	for name in frappe.get_all("Sales Invoice Item", billed, pluck="sales_order", distinct=True):
+		# Another order of the invoice may have its own refund on the way.
+		if not any(get_unbooked_refunds(row.name) for row in read_order_gateway_requests(name)):
+			release_cards(name)
 
 
 def refund_for_entry(entry):
@@ -657,7 +703,9 @@ def require_whole_credit(order_id: str):
 	no quantity to credit the rest with. Invoices that bill other orders too are not judged."""
 	shares = get_order_shares(order_id)
 	rest = {}
-	for note in get_rest_notes(order_id):
+	notes_to_make = get_rest_notes(order_id)
+	refuse_used_cards(order_id, notes_to_make)
+	for note in notes_to_make:
 		total = flt(note.rounded_total or note.grand_total)
 		rest[note.return_against] = rest.get(note.return_against, 0) - total
 	for name in get_invoices(order_id):
@@ -710,6 +758,8 @@ def get_refunded_apart(order_id: str) -> float:
 def require_credit(order_id: str, amount: float, full: bool):
 	"""Refuse, before the provider is asked, what no credit note covers. A full refund makes the notes itself; a
 	partial one pays the merchant's, with the lines and VAT they chose."""
+	if full:
+		refuse_used_cards(order_id, get_rest_notes(order_id))
 	if flt(amount - get_credit_to_give(order_id, full), 2) > (TOLERANCE if full else CENT):
 		throw_credit_note_needed(order_id)
 
@@ -903,6 +953,8 @@ def on_gateway_refund_update(refund, method=None):
 		return
 	if refund.status == "Pending" or refund.payment_entry:
 		return
+	if refund.status == "Failed" and (order_id := get_refund_order(refund.payment_request)):
+		release_refused_cards_later(order_id, refund.payment_request)
 	frappe.enqueue("commera.refunds.report_unbooked", refund=refund.name, enqueue_after_commit=True)
 
 

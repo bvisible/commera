@@ -1148,9 +1148,10 @@ class TestOrderRefunds(IntegrationTestCase):
 		for sales_order in orders:
 			held = []
 
-			def spy(*args, order=sales_order.name, ask=refunds.ask_the_provider, seen=held):
+			# //// Neoffice — `whole`: the order's gift cards are held (refunds.ask_the_provider)
+			def spy(*args, order=sales_order.name, ask=refunds.ask_the_provider, seen=held, **asked):
 				seen.append(refunds.is_held(order))  # //// Neoffice — the order's money lock
-				return ask(*args)
+				return ask(*args, **asked)
 
 			with patch("commera.refunds.ask_the_provider", side_effect=spy):
 				cancel_order(sales_order.name)
@@ -1747,9 +1748,10 @@ class TestOrderRefunds(IntegrationTestCase):
 	def amounts_asked_to_the_provider(self):  # //// Neoffice
 		asked = []
 
-		def spy(order_id, capture, amount, ask=refunds.ask_the_provider):
+		# //// Neoffice — `whole`: the order's gift cards are held (refunds.ask_the_provider)
+		def spy(order_id, capture, amount, ask=refunds.ask_the_provider, **whole):
 			asked.append(flt(amount, 2))
-			return ask(order_id, capture, amount)
+			return ask(order_id, capture, amount, **whole)
 
 		patcher = patch("commera.refunds.ask_the_provider", side_effect=spy)
 		patcher.start()

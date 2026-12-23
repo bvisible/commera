@@ -691,8 +691,9 @@ const loadFailure = computed(() =>
                 @remove-from-package="handleRemoveFromPackage"
               />
 
+              <!-- //// Neoffice — gift cards alone are never shipped: their lines are only listed. -->
               <section
-                v-if="isCancelledOrReturned && !packages.length && order.items?.length"
+                v-if="(isCancelledOrReturned || order.owes_no_delivery) && !packages.length && order.items?.length"
                 key="settled-items"
                 class="overflow-hidden rounded-5 border border-outline-gray-2 bg-surface-base"
               >

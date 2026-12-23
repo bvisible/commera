@@ -38538,3 +38538,21 @@ msgstr ""
 msgctxt "Products given to Google"
 msgid "Left out"
 msgstr ""
+
+#: commera/orders/lifecycle.py
+msgctxt "Order"
+msgid "Completed"
+msgstr ""
+
+#: commera/shop_themes/orders_view.py
+msgid "Sent by email"
+msgstr ""
+
+#: commera/orders/lifecycle.py
+msgid "To bill"
+msgstr ""
+
+#: commera/commera_loyalty/cards.py
+#, python-brace-format
+msgid "Switched off while the money of order {0} goes back."
+msgstr ""

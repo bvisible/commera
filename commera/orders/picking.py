@@ -9,6 +9,7 @@ from frappe.utils.data import cint, cstr, flt
 
 from commera.compat import make_delivery_note
 from commera.core import latest_committed_reads
+from commera.orders.lifecycle import refuse_without_delivery  # //// Neoffice
 from commera.orders.packages import read_active_order_dn_rows, read_order_packages
 from commera.orders.status import get_lines_the_store_ships
 from commera.refunds import hold_order  # //// Neoffice — see lock_sales_order
@@ -131,6 +132,7 @@ def compute_order_pick_ratio(order, remaining: dict[str, float], selected: dict[
 def resolve_picks_against_order(order, items) -> tuple[dict[str, float], float]:
 	if order.docstatus != 1:
 		frappe.throw(_("Confirm this order before packing or shipping its items."))
+	refuse_without_delivery(order)  # //// Neoffice
 	if not get_lines_the_store_ships(order.items):
 		frappe.throw(_("There are no store-shipped items left to ship on this order."))
 

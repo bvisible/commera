@@ -1,20 +1,33 @@
 # //// Neoffice — added file (no upstream equivalent). What the buyer of a gift card finds once it is paid.
 """The cards of an order with their codes, for who may read them; the sheet to print, by its own address; the e-mail."""
 
-from unittest.mock import patch
+import sys
+from types import SimpleNamespace
+from unittest.mock import Mock, patch
 from urllib.parse import parse_qs, urlsplit
 
 import frappe
+from erpnext.accounts.doctype.payment_entry.payment_entry import get_payment_entry
 from erpnext.selling.doctype.sales_order.sales_order import make_sales_invoice
-from frappe.utils.data import add_days, flt, today
+from frappe.utils.data import add_days, flt, getdate, today
 
-from commera import storefront_access
+from commera import refunds, storefront_access
 from commera.api.admin import customer_emails
-from commera.commera_loyalty import account, emails
-from commera.commera_loyalty.sales import VALUE
-from commera.notifications import render_customer_email
+from commera.api.admin.orders import fulfil_order, get_orders
+from commera.api.admin.orders import get_order as read_admin_order
+from commera.commera_loyalty import account, cards, emails, ledger, sales
+from commera.commera_loyalty.cart import TAKEN as CARD_TAKEN
+from commera.commera_loyalty.orders import JOURNAL as CARD_JOURNAL
+from commera.commera_loyalty.sales import SOLD_INVOICE, SOLD_ROW, VALUE, VOIDED_BY
+from commera.compat import make_sales_return
+from commera.notifications import get_order_context, render_customer_email
 from commera.order_access import set_order_access_key
+from commera.orders.cancellation import get_cancel_block_reason
+from commera.orders.fulfilment_actions import fulfil_order_items, start_packing_package
+from commera.print_views import get_order_confirmation_view
 from commera.sdk.account import get_order
+from commera.shop_themes import orders_view
+from commera.shop_themes.orders_view import build_order_detail_view
 from commera.tests import test_payment_hooks as hooks
 from commera.tests.test_gift_card_account import render_account_page
 from commera.tests.test_gift_card_sales import CARD_ITEM, GiftCardSaleCase
@@ -37,6 +50,8 @@ class TestTheCardsOfAnOrder(GiftCardSaleCase):
 				"company": hooks.COMPANY,
 				"customer": self.customer,
 				"order_type": "Shopping Cart",
+				"skip_delivery_note": 1,  # cards alone, as the checkout writes it
+				"custom_ecommerce_payment_mode": "",  # not one paid at the door (order_access.py)
 				"contact_email": self.buyer,
 				"items": [
 					{**row, "rate": a, "custom_line_attributes": frappe.as_json({"gift_card_amount": str(a)})}
@@ -88,6 +103,324 @@ class TestTheCardsOfAnOrder(GiftCardSaleCase):
 		self.assertEqual(len(codes), 2)
 		self.assertFalse(paid["gift_cards_due"])
 		self.assertIn(self.buyer, paid["gift_cards"][0]["about"])
+
+	def find_tab(self, order) -> list[tuple[str, str]]:
+		"""The tabs of the merchant's list the order is in, with the word of its line."""
+		asked = [["customer", "=", self.customer]]
+		return [
+			(tab, row["state"]["label"])
+			for tab in ("unpaid", "to_ship", "shipped", "closed")
+			for row in get_orders(status=tab, conditions=asked)["orders"]
+			if row["name"] == order.name
+		]
+
+	def view(self, order):
+		frappe.set_user("Guest")
+		try:
+			return build_order_detail_view(order.name, order.custom_order_access_key)
+		finally:
+			frappe.set_user("Administrator")
+
+	def test_cards_alone_are_never_prepared_nor_shipped(self):
+		order = self.order(50, 100)
+		self.assertEqual(self.find_tab(order), [("unpaid", "On hold")])
+		waiting = self.view(order)
+		self.assertEqual((waiting["hero_headline"], waiting["stepper"]), ("Order placed", []))
+
+		self.pay_order(order)
+		order.reload()
+		self.assertEqual(order.status, "Completed")
+		self.assertEqual(self.find_tab(order), [("closed", "Completed")])
+		shown = read_admin_order(order.name)
+		self.assertEqual((shown["state"]["key"], shown["can_fulfil"]), ("delivered", False))
+		self.assertEqual((shown["owes_no_delivery"], shown["unfulfilled_lines"]), (True, []))
+		self.assertEqual([step["key"] for step in shown["progress"]][-2:], ["to_fulfil", "delivered"])
+		self.assertEqual({shown["state"]["label"], shown["progress"][-1]["label"]}, {"Completed"})
+
+		sent = self.view(order)
+		self.assertEqual((sent["hero_headline"], sent["stepper"]), ("Sent by email", []))
+		self.assertEqual(sent["badge"]["label"], "Completed")
+		self.assertFalse([line for line in sent["unfulfilled_items"] if line["source_note"]])
+		for ship in (fulfil_order, fulfil_order_items, start_packing_package):
+			with self.subTest(ship=ship), self.assertRaisesRegex(frappe.ValidationError, "Nothing to ship"):
+				ship(order.name)
+
+	def test_a_cancelled_order_of_cards_leaves_the_unpaid_ones(self):
+		order = self.order(50)
+		order.update_status("Closed")
+		self.assertEqual([tab for tab, _label in self.find_tab(order)], ["closed"])
+
+	def test_the_buyers_list_says_sent_only_once_it_is(self):
+		done = {"key": "delivered", "label": "Completed"}
+		row = {"items": [{"item_code": CARD_ITEM}], "placed_on": today()}
+		for payment, headline in (
+			("paid", "Sent by email"),
+			("pending", "Order placed"),
+			("partially_paid", "Order placed"),
+			("refunded", "Completed"),
+		):
+			with (
+				self.subTest(payment=payment),
+				patch.object(orders_view, "get_card_items", return_value={CARD_ITEM}),
+			):
+				self.assertEqual(orders_view.describe_without_delivery(row, done, payment)[1], headline)
+
+	def test_an_order_of_cards_is_undone_while_nobody_used_them(self):
+		order = self.order(50, 100)
+		self.pay_order(order)
+		order.reload()
+		used, other = account.get_sold_cards(order.name)
+		amount = flt(order.rounded_total or order.grand_total)
+		self.assertIsNone(get_cancel_block_reason(order, check_owner=False))
+		refunds.require_whole_credit(order.name)
+		refunds.require_credit(order.name, amount, full=True)
+
+		frappe.db.set_value("Coupon Code", used, "gift_card_amount", 20)
+		self.assertEqual(get_cancel_block_reason(order, check_owner=False), "Gift card already used")
+		# Said before the provider is asked: it would give the money back, then the credit note would refuse.
+		for ask in (
+			lambda: refunds.require_whole_credit(order.name),
+			lambda: refunds.require_credit(order.name, amount, full=True),
+		):
+			with self.assertRaisesRegex(frappe.ValidationError, "has already been used"):
+				ask()
+
+		# The old webshop's cards carry its own link: nothing here can take them back.
+		frappe.db.set_value("Coupon Code", used, "gift_card_amount", 50)
+		for name in (used, other):
+			frappe.db.set_value("Coupon Code", name, {SOLD_ROW: None, SOLD_INVOICE: None})
+		self.assertEqual(get_cancel_block_reason(order, check_owner=False), "Order already delivered!")
+
+	def test_a_service_of_the_office_is_not_undone_from_the_shop(self):
+		order = self.order(50)
+		order.items[0].item_code = "ZZ-A-SERVICE"
+		for status, refusal in (
+			("To Bill", "Order already shipped!"),
+			("Completed", "Order already delivered!"),
+		):
+			order.status = status
+			self.assertEqual(get_cancel_block_reason(order, check_owner=False), refusal)
+
+	def credit(self, invoice, order, linked=True):
+		"""The shop's credit note for one order's part of the invoice; its lines may be typed by hand."""
+		frappe.set_user(make_staff())
+		try:
+			note = make_sales_return(invoice.name)
+			note.set("items", [row for row in note.items if row.sales_order == order.name])
+			for row in [] if linked else note.items:
+				row.sales_invoice_item = None
+			note.insert()
+			note.submit()
+		finally:
+			frappe.set_user("Administrator")
+
+	def taken_back(self, *orders) -> list[bool]:
+		cards = [account.get_sold_cards(order.name)[0] for order in orders]
+		return [bool(frappe.db.get_value("Coupon Code", card, VOIDED_BY)) for card in cards]
+
+	def test_a_credit_note_takes_the_card_of_its_own_line(self):
+		first, second = self.order(50), self.order(50)
+		invoice = self.pay_order(first, second)
+		self.credit(invoice, second)
+		self.assertEqual(self.taken_back(first, second), [False, True])
+
+	def test_a_used_card_is_never_replaced_by_the_one_of_another_order(self):
+		first, second = self.order(50), self.order(50)
+		invoice = self.pay_order(first, second)
+		frappe.db.set_value("Coupon Code", account.get_sold_cards(first.name)[0], "gift_card_amount", 20)
+		with self.assertRaisesRegex(frappe.ValidationError, "has already been used"):
+			self.credit(invoice, first)
+		self.assertEqual(self.taken_back(first, second), [False, False])
+
+	def test_a_card_is_taken_back_after_the_shop_changed_its_card_item(self):
+		order = self.order(50)
+		invoice = self.pay_order(order)
+		with patch("commera.commera_loyalty.sales.get_card_item", return_value="ZZ-ANOTHER-CARD"):
+			self.credit(invoice, order)
+		self.assertEqual(self.taken_back(order), [True])
+
+	def test_a_line_typed_by_hand_takes_the_card_of_its_order(self):
+		first, second = self.order(50), self.order(50)
+		invoice = self.pay_order(first, second)
+		with patch("commera.commera_loyalty.sales.get_card_item", return_value="ZZ-ANOTHER-CARD"):
+			self.credit(invoice, second, linked=False)
+		self.assertEqual(self.taken_back(first, second), [False, True])
+
+	def request_money(self, order):
+		request = {"doctype": "Gateway Payment Request", "gateway": "ZZ", "status": "Paid", "amount": 50}
+		request |= {"ref_doctype": "Sales Order", "ref_docname": order.name, "currency_code": order.currency}
+		request |= {"name": frappe.generate_hash(length=12), "order_ref": frappe.generate_hash(length=12)}
+		doc = frappe.get_doc(request)
+		doc.db_insert()
+		return doc
+
+	def ask_the_provider(self, order, answer):
+		"""The provider is asked for the whole order; [the card off] while it answers, and as it is committed."""
+		card, seen = account.get_sold_cards(order.name)[0], []
+
+		def look(*_args):
+			seen.append(bool(frappe.db.get_value("Coupon Code", card, ledger.DISABLED)))
+
+		def create_refund(_request, _amount):
+			look()
+			self.assertLess(frappe.db.get_value("Coupon Code", card, "valid_upto"), getdate(today()))
+			with self.assertRaisesRegex(frappe.ValidationError, "no longer covers"):
+				ledger.spend(card, 10, "SO-ZZ")
+			if isinstance(answer, Exception):
+				raise answer
+			return Mock(status=answer)
+
+		capture = frappe._dict(reference_no=self.request_money(order).order_ref, mode_of_payment="ZZ")
+		capture.paid_from_account_currency = order.currency
+		engine = "bwh_payments_core.engine.payment_request.GatewayPaymentRequestMixin.create_refund"
+		with patch(engine, create_refund), patch.object(frappe.db, "commit", look):
+			try:
+				refunds.ask_the_provider(order.name, capture, 50, whole=True)
+			except frappe.ValidationError:
+				self.assertNotIn(answer, ("Processed", "Pending"))
+		return seen
+
+	def test_a_card_whose_sale_is_being_given_back_pays_for_nothing(self):
+		for answer in ("Processed", "Pending"):  # committed off: whatever undoes what follows leaves it off
+			order = self.order(50)
+			self.pay_order(order)
+			self.assertEqual(self.ask_the_provider(order, answer), [True, True])
+			card = ledger.read_card(account.get_sold_cards(order.name)[0])
+			self.assertIsNone(ledger.refusal(card))  # on, for the credit note of the same transaction
+
+	def test_a_refused_refund_gives_the_card_back_to_its_buyer(self):
+		order = self.order(50)
+		self.pay_order(order)
+		name = account.get_sold_cards(order.name)[0]
+		end = frappe.db.get_value("Coupon Code", name, "valid_upto")
+		self.assertEqual(self.ask_the_provider(order, "Failed"), [True, False])
+		self.assertIsNone(ledger.refusal(ledger.read_card(name)))
+		self.assertEqual(frappe.db.get_value("Coupon Code", name, "valid_upto"), end)
+		with patch("frappe.enqueue") as enqueue, patch.object(frappe.db, "after_rollback", Mock()) as undone:
+			self.assertEqual(self.ask_the_provider(order, frappe.ValidationError("no")), [True])
+			undone.add.call_args.args[0]()
+		asked = enqueue.call_args.kwargs
+		self.assertFalse(asked.pop("enqueue_after_commit"))
+		job = frappe.get_attr(enqueue.call_args.args[0])
+		ledger.note(name, "ZZ", "A remark (offered)")
+		with patch("commera.refunds.get_unbooked_refunds", return_value=["asked once more"]):
+			job(**asked)
+		self.assertTrue(ledger.refusal(ledger.read_card(name)))
+		job(**asked)
+		self.assertIsNone(ledger.refusal(ledger.read_card(name)))
+
+	def test_a_refusal_leaves_the_cards_of_the_other_refund_of_the_invoice_off(self):
+		first, second = self.order(50), self.order(50)
+		self.pay_order(first, second)
+		asked, other = self.request_money(first), self.request_money(second)
+		sent = {"doctype": "Gateway Refund", "payment_request": other.name, "status": "Pending", "amount": 50}
+		refund = frappe.get_doc({**sent, "name": frappe.generate_hash(length=12)})
+		refund.db_insert()
+		for order in (first, second):
+			sales.hold_cards(order.name)
+		off = [ledger.read_card(account.get_sold_cards(order.name)[0]).name for order in (first, second)]
+		for status, still_off in (("Pending", [False, True]), ("Failed", [False, False])):
+			refund.db_set("status", status)
+			refunds.release_refused_cards(first.name, asked.name)
+			read = [bool(ledger.refusal(ledger.read_card(card))) for card in off]
+			self.assertEqual(read, still_off, status)
+
+	def test_a_card_the_merchant_switched_off_stays_off(self):
+		order = self.order(50)
+		self.pay_order(order)
+		name = account.get_sold_cards(order.name)[0]
+		cards.switch_off(ledger.read_card(name))
+		sales.hold_cards(order.name)
+		sales.release_cards(order.name)
+		self.assertTrue(ledger.refusal(ledger.read_card(name)))
+
+	def test_the_old_shops_card_is_judged_line_by_line_before_the_provider(self):
+		first, second = self.order(50), self.order(100)
+		invoice = self.pay_order(first, second)
+		made = [frappe._dict(value=50, taken_by=[]), frappe._dict(value=100, taken_by=[], spent=1)]
+		old_shop = SimpleNamespace(
+			_card_units_returned=lambda note: [abs(row.rate) for row in note.items],
+			_cards_created_by=lambda sale: made if sale.name == invoice.name else [],
+			_unspent=lambda card: not card.spent,
+			_refuse_a_spent_card=lambda _card, _note: frappe.throw("ZZ used"),
+		)
+		with (
+			patch.dict(sys.modules, {"webshop.webshop.shopping_cart.gift_card_sale": old_shop}),
+			patch("commera.commera_loyalty.sales.has_other_cards", return_value=True),
+			patch("commera.listed_addresses.is_webshop_installed", return_value=True),
+		):
+			refunds.require_whole_credit(first.name)
+			with self.assertRaisesRegex(frappe.ValidationError, "ZZ used"):
+				refunds.require_whole_credit(second.name)
+
+	def test_cards_paid_in_part_wait_among_the_unpaid(self):  # role-check: ok only reads the merchant's page
+		order = self.order(50)
+		frappe.set_user(make_staff())
+		invoice = make_sales_invoice(order.name)
+		invoice.insert()
+		invoice.submit()
+		entry = get_payment_entry(
+			"Sales Invoice", invoice.name, party_amount=20, bank_account=hooks.DEFAULT_CASH_ACCOUNT
+		)
+		entry.reference_no, entry.reference_date = "ZZ", today()
+		entry.insert()
+		entry.submit()
+		frappe.set_user("Administrator")
+		self.assertEqual(account.get_sold_cards(order.name), [])
+		self.assertEqual(self.find_tab(order), [("unpaid", "On hold")])
+		steps = {step["key"]: step["state"] for step in read_admin_order(order.name)["progress"]}
+		self.assertEqual((steps["to_fulfil"], steps["delivered"]), ("current", "upcoming"))
+
+	def test_an_order_paid_by_the_journal_of_a_card_is_not_unpaid(self):
+		if not frappe.get_meta("Sales Order").has_field(CARD_JOURNAL):
+			self.skipTest("the till's gift card columns are not on this site")
+		order = self.order(50)
+		order.db_set("skip_delivery_note", 0)
+		journal = frappe.get_doc({"doctype": "Journal Entry", "name": frappe.generate_hash(), "docstatus": 1})
+		journal.db_insert()
+		for paid, docstatus, tab in (
+			(0, 1, "unpaid"),
+			(20, 1, "unpaid"),
+			(50, 1, "to_ship"),
+			(50, 2, "unpaid"),
+		):
+			order.db_set({CARD_JOURNAL: journal.name if paid else None, CARD_TAKEN: paid})
+			journal.db_set("docstatus", docstatus)
+			self.assertEqual([key for key, _label in self.find_tab(order)], [tab], (paid, docstatus))
+
+	def test_one_card_taken_back_leaves_the_right_to_undo_the_other(self):
+		order = self.order(50, 100)
+		self.pay_order(order)
+		order.reload()
+		frappe.db.set_value(
+			"Coupon Code",
+			account.get_sold_cards(order.name)[0],
+			{VOIDED_BY: "ZZ-NOTE", "gift_card_amount": 0},
+		)
+		self.assertIsNone(get_cancel_block_reason(order, check_owner=False))
+		for card in account.get_sold_cards(order.name):
+			frappe.db.set_value("Coupon Code", card, {VOIDED_BY: "ZZ-NOTE", "gift_card_amount": 0})
+		self.assertEqual(get_cancel_block_reason(order, check_owner=False), "Order already delivered!")
+
+	def test_an_order_is_undone_after_the_shop_changed_its_card_item(self):
+		order = self.order(50)
+		self.pay_order(order)
+		order.reload()
+		with patch("commera.commera_loyalty.sales.get_card_items", return_value={"ZZ-ANOTHER-CARD"}):
+			self.assertIsNone(get_cancel_block_reason(order, check_owner=False))
+
+	def test_the_confirmation_of_cards_alone_speaks_of_no_parcel(self):
+		order = self.order(50)
+		order.shipping_address = "Rue du Lac 1<br>1003 Lausanne"
+		for shipped, items in ((False, {CARD_ITEM}), (True, {"ZZ-ANOTHER-ITEM"})):
+			with patch("commera.commera_loyalty.sales.get_card_items", return_value=items):
+				html = render_customer_email("order_confirmation", get_order_context(order))["html"]
+				sheet = get_order_confirmation_view(order)
+			said = ("tracking details" in html, "Shipping to" in html, bool(sheet["doc"]["shipping"]))
+			self.assertEqual(said, (shipped, shipped, shipped))
+			self.assertEqual("comes to you by email" in html, not shipped)
+			self.assertEqual("comes to you by email" in sheet["copy"]["intro"], not shipped)
+			self.assertIn("Rue du Lac 1", html)
 
 	def test_nobody_reads_the_codes_without_the_right_to_the_order(self):
 		order = self.order(50)

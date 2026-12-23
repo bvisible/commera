@@ -8,7 +8,12 @@ from commera.commera_loyalty.cart import get_gift_card_rows  # //// Neoffice
 from commera.commera_loyalty.points import get_points_discount_rows  # //// Neoffice
 from commera.commera_payment_gateways.shopper_payment import get_order_gateway_details
 from commera.discounts.allocations import get_allocations
-from commera.orders.lifecycle import MAX_PAGE_LENGTH, describe_state, read_orders
+from commera.orders.lifecycle import (
+	MAX_PAGE_LENGTH,
+	describe_state,
+	read_orders,
+	refuse_without_delivery,  # //// Neoffice
+)
 from commera.orders.payments import describe_payment_state, read_paid_orders
 from commera.plugin_events import read_shipping_addresses, validate_plugin_fieldnames
 from commera.refunds import is_cancelled  # //// Neoffice
@@ -178,6 +183,9 @@ def record_shipment(
 
 	shipments = get_order_shipments(sales_order, awb_number=awb, docstatus=1)
 	if not shipments:
+		# //// Neoffice — gift cards alone travel by email.
+		flag = frappe.db.get_value("Sales Order", sales_order, "skip_delivery_note")
+		refuse_without_delivery({"skip_delivery_note": flag})
 		return create_order_shipment(sales_order, provider, awb, carrier, status, events, tracking_url)
 
 	shipment = frappe.get_doc("Shipment", shipments[0].name)

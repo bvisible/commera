@@ -6933,3 +6933,7 @@ Your shop sends no used unit to Google Shopping.,متجرك لا يرسل أي �
 Thumbnail,الصورة المصغرة,
 Video,فيديو,
 The page “{0}” has left the shop: its address now leads to “{1}”.,خرجت الصفحة “{0}” من المتجر: صار عنوانها يقود إلى “{1}”.,
+Completed,مكتمل,Order
+Sent by email,أُرسل بالبريد الإلكتروني
+To bill,للفوترة
+Switched off while the money of order {0} goes back.,معطّلة أثناء استرداد أموال الطلب {0}.

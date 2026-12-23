@@ -147,6 +147,10 @@ export function deriveOrderFulfilmentStatus(order) {
   if (stateKey === 'partially_returned') return ORDER_STATUS_META.partially_returned
   if (stateKey === 'returned') return ORDER_STATUS_META.returned
   if (stateKey === 'confirmation_pending') return ORDER_STATUS_META.confirmation_pending
+  //// Neoffice — gift cards alone travel by email: the server's own word, nothing is shipped nor delivered.
+  if (order?.owes_no_delivery && !order.packages?.length) {
+    return { label: () => order.state.label, theme: stateKey === 'delivered' ? 'green' : 'amber' }
+  }
 
   const packages = order?.packages ?? []
   const poolUnits = sumLinesUnits(order?.unfulfilled_lines)

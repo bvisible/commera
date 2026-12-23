@@ -148,13 +148,28 @@ def write_end(card: frappe._dict, end, **values):
 		frappe.db.set_value("Pricing Rule", rule, "valid_upto", end)
 
 
-def switch_off(card: frappe._dict):
-	"""The till and the old shop read a card's dates, not our switch: off, it ended yesterday, and keeps its date."""
+def switch_off(card: frappe._dict, order: str | None = None):
+	"""The till and the old shop read a card's dates, not our switch: off, it ended yesterday, and keeps its date.
+	`order`: the order that bought it, while its money goes back (sales.hold_cards)."""
 	if cint(card.get(ledger.DISABLED)):
 		return
 	values = {ledger.DISABLED: 1, DATE_BEFORE: card.valid_upto}
 	write_end(card, add_days(today(), -1), **values)
+	if order:
+		text = _("Switched off while the money of order {0} goes back.").format(order)
+		return ledger.note(card.name, f"off {order}", text, kind="off", document=order)
 	ledger.note(card.name, "off", _("Switched off."), kind="off")
+
+
+def is_held_by(card: frappe._dict, order: str) -> bool:
+	"""Off because the money of `order` goes back, not because the merchant said so."""
+	if not cint(card.get(ledger.DISABLED)):
+		return False
+	filters = {"reference_doctype": "Coupon Code", "reference_name": card.name, "comment_type": "Info"}
+	filters["content"] = ["like", "%(off%)"]
+	notes = frappe.get_all("Comment", filters, pluck="content", order_by="creation desc")
+	mine = f"(off {order})"
+	return next((note.endswith(mine) for note in notes if note.endswith(("(off)", mine))), False)
 
 
 def switch_on(card: frappe._dict):

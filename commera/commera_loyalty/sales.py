@@ -15,13 +15,14 @@ from frappe.utils.data import cint, flt
 
 from commera import listed_addresses  # //// Neoffice
 from commera.commera_loyalty import emails, ledger
-from commera.commera_loyalty.cards import VALUE, make_card
+from commera.commera_loyalty.cards import VALUE, is_held_by, make_card, switch_off, switch_on
 from commera.commera_loyalty.orders import ORIGIN, SALE_ACCOUNT, SOLD_WITHOUT_VAT
 from commera.discounts.allocations import get_allocations
 
 SOLD_INVOICE = "custom_commera_invoice"
 SOLD_ROW = "custom_commera_invoice_row"
 VOIDED_BY = "custom_commera_voided_by"
+OLD_SHOP_SALE = "sales_invoice"
 SOLD_WITH_VAT = "Sold with VAT"
 
 
@@ -164,8 +165,108 @@ def was_taxed(invoice, row) -> bool:
 def sold_cards(invoice_name: str) -> list[frappe._dict]:
 	"""The cards a sale created, each under its row's lock."""
 	names = frappe.get_all("Coupon Code", {SOLD_INVOICE: invoice_name}, pluck="name", order_by="creation asc")
-	fields = ["name", "coupon_code", ledger.BALANCE, VALUE, VOIDED_BY]
-	return [frappe.db.get_value("Coupon Code", name, fields, as_dict=True, for_update=True) for name in names]
+	return [read_sold_card(name) for name in names]
+
+
+def read_sold_card(name: str, for_update: bool = True) -> frappe._dict:
+	fields = ["name", "coupon_code", ledger.BALANCE, VALUE, VOIDED_BY, SOLD_ROW]
+	return frappe.db.get_value("Coupon Code", name, fields, as_dict=True, for_update=for_update)
+
+
+def get_sold_cards(order: str) -> list[str]:
+	"""Every card this order bought, the ones taken back too. One invoice can bill several orders."""
+	if not frappe.get_meta("Coupon Code").has_field(SOLD_ROW):
+		return []
+	rows = frappe.get_all("Sales Invoice Item", {"sales_order": order, "docstatus": 1}, pluck="name")
+	if not rows:
+		return []
+	return frappe.get_all("Coupon Code", {SOLD_ROW: ["in", rows]}, pluck="name", order_by="creation, name")
+
+
+def get_live_cards(order: str, for_update: bool = False) -> list[frappe._dict]:
+	"""The cards of this order that nothing took back, used or not."""
+	cards = [read_sold_card(name, for_update) for name in get_sold_cards(order)]
+	return [card for card in cards if not card.get(VOIDED_BY)]
+
+
+def refuse_used_cards(order: str, notes: list):
+	"""The credit notes about to be made would be refused by a card already used: said before the provider gives any
+	money back."""
+	lines = {row.get("sales_invoice_item") for note in notes for row in note.items if flt(row.qty)}
+	for card in get_live_cards(order, for_update=True):
+		if card.get(SOLD_ROW) in lines and not is_unspent(card):
+			refuse_spent(card)
+	if has_other_cards(order) and listed_addresses.is_webshop_installed():
+		for note in notes:
+			refuse_used_webshop_cards(note)
+
+
+def refuse_used_webshop_cards(note):
+	"""The old webshop judges its own cards once the credit note is submitted: its rule, asked before."""
+	webshop = frappe.get_module("webshop.webshop.shopping_cart.gift_card_sale")
+	if not (values := webshop._card_units_returned(note)):
+		return
+	sale = frappe.get_doc("Sales Invoice", note.return_against)
+	pool = [card for card in webshop._cards_created_by(sale) if not card.taken_by]
+	for value in values:
+		same = [card for card in pool if abs(flt(card.value) - value) < 0.01] or pool
+		if not same:
+			return
+		unspent = [card for card in same if webshop._unspent(card)]
+		if not unspent:
+			webshop._refuse_a_spent_card(same[0], note)
+		pool.remove(unspent[0])
+
+
+def hold_cards(order: str):
+	"""The provider's answer takes seconds, sometimes days: meanwhile the unused cards of this order are off, for the
+	till and the old shop too."""
+	for card in get_live_cards(order, for_update=True):
+		if is_unspent(card):
+			switch_off(ledger.read_card(card.name, for_update=True), order)
+
+
+def release_cards(order: str):
+	"""On again, the cards hold_cards switched off, never one the merchant did."""
+	for name in get_sold_cards(order):
+		card = ledger.read_card(name, for_update=True)
+		if card and is_held_by(card, order):
+			switch_on(card)
+
+
+def has_other_cards(order: str) -> bool:
+	"""The old webshop made its own cards for this order: nothing here knows how to take them back."""
+	if not frappe.get_meta("Coupon Code").has_field(OLD_SHOP_SALE):
+		return False
+	invoices = get_billed_invoices(order)
+	return bool(invoices) and bool(frappe.db.exists("Coupon Code", {OLD_SHOP_SALE: ["in", invoices]}))
+
+
+def get_billed_invoices(order: str) -> list[str]:
+	filters = {"sales_order": order, "docstatus": 1}
+	return frappe.get_all("Sales Invoice Item", filters, pluck="parent", distinct=True)
+
+
+def can_take_cards_back(order) -> bool:
+	"""Cards alone, made here (get_live_cards says if one was used), or none yet: billed or not, their order can be undone."""
+	cards = [read_sold_card(name, for_update=False) for name in get_sold_cards(order.name)]
+	items = get_card_items() | get_items_of_rows({card.get(SOLD_ROW) for card in cards})
+	if any(line.item_code not in items for line in order.items) or has_other_cards(order.name):
+		return False
+	if cards:  # all given back by credit notes: nothing is left to undo
+		return any(not card.get(VOIDED_BY) or is_voided_by_payment(card) for card in cards)
+	invoices = get_billed_invoices(order.name)
+	paid = {"name": ["in", invoices], "is_return": 0, "outstanding_amount": ["<=", 0]}
+	return not invoices or not frappe.db.exists("Sales Invoice", paid)
+
+
+def get_items_of_rows(rows: set[str]) -> set[str]:
+	"""The items of these invoice lines: the shop may sell its cards under another item since."""
+	return (
+		set(frappe.get_all("Sales Invoice Item", {"name": ["in", list(rows)]}, pluck="item_code"))
+		if rows
+		else set()
+	)
 
 
 def is_unspent(card) -> bool:
@@ -228,17 +329,28 @@ def on_invoice_cancel(invoice, method=None):
 
 def take_back_returned(credit_note):
 	"""A credit note takes back as many unspent cards as it returns units, of the same value first."""
-	item = get_card_item()
-	rows = [row for row in credit_note.items if item and row.item_code == item]
-	if not rows:
+	if not frappe.get_meta("Coupon Code").has_field(SOLD_INVOICE):
 		return
 	pool = [card for card in sold_cards(credit_note.return_against) if not card.get(VOIDED_BY)]
-	for row in rows:
+	sold_lines = {card.get(SOLD_ROW) for card in pool}
+	items = get_items_of_rows(sold_lines)
+	for row in credit_note.items:
+		# One invoice can bill two orders, and the shop's card item can change: a line takes back its own cards. Typed
+		# by hand at the desk, it may name no invoice line, only its order or nothing.
+		line, order = row.get("sales_invoice_item"), row.get("sales_order")
+		if line not in sold_lines if line else row.item_code not in items:
+			continue
+		own = set(get_sold_cards(order)) if order and not line else None
 		value = get_value(credit_note, row)
 		for _unit in range(cint(abs(flt(row.qty)))):
-			same = [card for card in pool if abs(flt(card.get(VALUE)) - value) < 0.01] or pool
+			same = [
+				card
+				for card in pool
+				if (card.get(SOLD_ROW) == line if line else own is None or card.name in own)
+			]
+			same = [card for card in same if abs(flt(card.get(VALUE)) - value) < 0.01] or same
 			if not same:
-				return
+				break
 			unspent = [card for card in same if is_unspent(card)]
 			if not unspent:
 				refuse_spent(same[0])

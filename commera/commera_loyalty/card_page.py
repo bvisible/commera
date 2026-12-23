@@ -69,7 +69,9 @@ def draw_card_tile(product) -> str | None:
 	"""The card itself on its tile, in a list of products: the merchant's own photo comes first."""
 	if product.get("image") or not product.get("item_code") or product["item_code"] != get_card_item():
 		return None
-	return draw_gift_card((get_gift_card_offer() or {}).get("start") or 0)
+	offer, price = get_gift_card_offer() or {}, flt(product.get("price"), 2)
+	# Of the amount said under it, so that the drawing and the price agree.
+	return draw_gift_card(price if price in offer.get("amounts", []) else offer.get("start") or 0)
 
 
 def add_order_card_looks(name: str, lines: list[dict]):

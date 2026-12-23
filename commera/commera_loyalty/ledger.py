@@ -114,6 +114,9 @@ def spend(card_name: str, amount: float, order: str, strict: bool = True) -> flo
 	if not card or amount <= 0 or was_noted(card_name, order):
 		return None
 	balance = flt(card.get(BALANCE), 2)
+	# Switched off since the cart was priced, by the merchant or while its own sale is being given back.
+	if strict and cint(card.get(DISABLED)):
+		frappe.throw(_(NO_LONGER_COVERS))
 	if amount > balance:
 		if strict:
 			frappe.throw(_(NO_LONGER_COVERS))
