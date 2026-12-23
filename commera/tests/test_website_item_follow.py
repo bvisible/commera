@@ -9,11 +9,14 @@ from unittest.mock import patch
 import frappe
 
 from commera import merged_products, old_addresses, webshop_migration  # //// Neoffice
+from commera.commera_ecommerce.doctype.bulk_publish_variants.bulk_publish_variants import (
+	set_variants_published,
+)
 from commera.sdk import catalog
 
 # //// Neoffice — our M1-M5 test lives in test_webshop_catalog_migration.py (upstream owns test_webshop_migration.py).
 from commera.tests.test_webshop_catalog_migration import MigrationCase
-from commera.webshop_catalog import follow, migration
+from commera.webshop_catalog import category_pages, follow, migration
 
 FOLLOW_JOB = "commera.webshop_catalog.follow.follow_website_item"
 
@@ -785,6 +788,87 @@ class TestTwoProductsMergedInTheErp(FollowCase):
 		said = [message for message in map(str, frappe.get_message_log()) if title in message]
 		self.assertEqual(len(said), 1)
 		self.assertIn(kept_title, said[0])
+
+	def make_item_kept(self, with_page: bool) -> str:
+		"""An item of the ERP the shop does not sell: it never did, or the merchant took its page off sale."""
+		self.kept = self.make_priced_plain_item()
+		if with_page:
+			self.publish(self.kept)
+			self.sync(self.kept)
+			[page] = self.get_pages(self.kept)
+			set_variants_published(0, [page.name])
+		return self.kept
+
+	def is_ticked(self) -> bool:
+		return bool(frappe.db.get_value("Website Item", {"item_code": self.kept}, "published"))
+
+	def read_what_is_said(self) -> str:
+		title = self.get_title(self.page)
+		frappe.clear_messages()
+		self.merge()
+		[told] = [row.message for row in frappe.get_message_log() if title in row.message]
+		return told
+
+	def test_an_item_never_sold_takes_the_page_and_the_erp_says_it_is_on_sale(self):
+		self.make_item_kept(with_page=False)
+
+		told = self.read_what_is_said()
+
+		[page] = self.get_pages(self.kept)
+		self.assertEqual((page.name, page.is_published), (self.page, 1))
+		self.assertTrue(self.is_ticked())
+		self.assertIn(frappe.db.get_value("Item", self.kept, "item_name"), told)
+		self.assertIn(f'href="{self.addresses[self.leaving]}"', told)
+
+	def test_an_item_with_an_unticked_website_item_and_no_page_is_ticked_with_its_page(self):
+		self.make_item_kept(with_page=False)
+		self.publish(self.kept)
+		self.take_off(self.kept)
+
+		self.merge()
+
+		self.assertEqual([page.is_published for page in self.get_pages(self.kept)], [1])
+		self.assertTrue(self.is_ticked())
+
+	def test_an_item_taken_off_sale_stays_so_and_the_other_page_leads_to_its_category(self):
+		self.make_item_kept(with_page=True)
+		[own_page] = self.get_pages(self.kept)
+
+		told = self.read_what_is_said()
+
+		[page] = self.get_pages(self.kept)
+		self.assertEqual((page.name, page.is_published), (own_page.name, 0))
+		self.assertFalse(self.is_ticked())
+		self.assertIn(frappe.db.get_value("Item", self.kept, "item_name"), told)
+		above = category_pages.get_page_above(frappe.db.get_value("Item", self.kept, "item_group"))
+		for source in ("zz-old/leaving", self.addresses[self.leaving]):
+			self.assertEqual(old_addresses.get_recorded(source), above)
+
+		self.sync(self.kept)
+		self.assertEqual([page.is_published for page in self.get_pages(self.kept)], [0])
+
+	def test_an_item_off_sale_in_one_shop_is_not_put_on_sale_by_the_page_of_another(self):
+		self.make_item_kept(with_page=True)
+
+		with patch(
+			"commera.merged_products.get_shops",
+			side_effect=lambda page: {"Second"} if page == self.page else {"Main"},
+		):
+			self.merge()
+
+		self.assertEqual([page.is_published for page in self.get_pages(self.kept)], [0])
+
+	def test_two_items_off_sale_put_nothing_on_sale_and_say_nothing(self):
+		self.make_item_kept(with_page=False)
+		set_variants_published(0, [self.page])
+		title = self.get_title(self.page)
+		frappe.clear_messages()
+
+		self.merge()
+
+		self.assertEqual([page.is_published for page in self.get_pages(self.kept)], [0])
+		self.assertFalse(self.is_ticked())
+		self.assertFalse([row for row in frappe.get_message_log() if title in row.message])
 
 	def test_a_page_sold_in_another_shop_stays_on_sale(self):
 		with patch(

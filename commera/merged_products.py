@@ -1,6 +1,7 @@
 # //// Neoffice — added file (no upstream equivalent): two items merged in the ERP are one product of the shop.
 """Merging two items leaves the shop with two pages that sell the same thing. The page that sells nothing more is merged
-into the one kept, by Frappe's own rename: its reviews, its favourites, its menus and its old addresses follow."""
+into the one kept, by Frappe's own rename: its reviews, its favourites, its menus and its old addresses follow. The
+merge never puts an item on sale without a word, nor back on sale one the merchant took off."""
 
 import frappe
 from frappe import _
@@ -8,7 +9,7 @@ from frappe.model.rename_doc import rename_doc
 from frappe.utils import escape_html
 
 from commera import shop
-from commera.old_addresses import DOCTYPE, PAGE, PRODUCT_PREFIX, page_address, remember
+from commera.old_addresses import DOCTYPE, LISTING, PAGE, PRODUCT_PREFIX, page_address, remember
 from commera.webshop_catalog.website_items import has_website_items
 
 CONFIGURATOR = "Style Attribute Configurator"
@@ -44,37 +45,81 @@ def merge_website_items(leaving: str, kept: str):
 
 def follow_merged_item(doc, method=None, old=None, new=None, merge=False):
 	"""after_rename of an Item merged into another: a page of the item that leaves which sells nothing more than one of
-	the item kept is merged into it. A page that sells something else, or in another shop, stays."""
+	the item kept is merged into it, and an item that was off sale stays so. A page that sells something else, or in
+	another shop, stays: the item kept takes it when it has none."""
 	merged = frappe.flags.pop("commera_merged_pages", None) if merge else None
 	if not merged:
 		return
-	kept = frappe.get_all(
+	own = frappe.get_all(
 		PAGE,
-		{"item_style": new, "name": ["not in", merged], "is_published": 1, "route": ["is", "set"]},
-		["name", "route", "display_name"],
+		{"item_style": new, "name": ["not in", merged]},
+		["name", "route", "display_name", "is_published"],
+		order_by="creation asc, name asc",
 	)
+	online = [page for page in own if page.is_published and page.route]
+	offline = [page for page in own if not page.is_published]
+	title = escape_html(doc.item_name or new)
 	told = []
 	for name in merged:
-		if not (same := next((page for page in kept if is_covered(name, page.name)), None)):
-			continue
 		page = frappe.db.get_value(
 			PAGE, name, ["name", "route", "display_name", "is_published"], as_dict=True
 		)
-		merge_pages(page, same)
-		if page.is_published:
-			told.append(
-				_("The page “{0}” has left the shop: its address now leads to “{1}”.").format(
-					escape_html(page.display_name), escape_html(same.display_name)
-				)
+		if same := next((other for other in online if is_covered(name, other.name)), None):
+			merge_pages(page, same)
+			said = _("The page “{0}” has left the shop: its address now leads to “{1}”.").format(
+				escape_html(page.display_name), escape_html(same.display_name)
 			)
+		elif same := next((other for other in offline if sells_the_same(name, other.name)), None):
+			said = leave_the_shop(page, same, title)
+		else:
+			# The item kept had nothing on sale until now, and nobody asked for it to be.
+			said = None if online else say_it_is_on_sale(page, title)
+		if page.is_published and said:
+			told.append(said)
+	if not online:
+		tick_as_its_pages(new)
 	if told:
 		# An alert: the form leaves for the item kept, and closes any window on its way.
 		frappe.msgprint("<br>".join(told), alert=True, indicator="blue")
 
 
+def leave_the_shop(page, kept, title: str) -> str:
+	"""The item kept is off sale: the page of the other goes, and whoever asks for it finds the category."""
+	from commera.webshop_catalog.category_pages import get_page_above
+
+	target = get_page_above(frappe.db.get_value(PAGE, kept.name, "item_group"))
+	merge_pages(page, kept, target)
+	name = escape_html(page.display_name)
+	if target == f"/{LISTING}":
+		return _(
+			"“{0}” stays off sale: the page “{1}” has left the shop, and its address now leads to the list of products."
+		).format(title, name)
+	return _(
+		"“{0}” stays off sale: the page “{1}” has left the shop, and its address now leads to its category."
+	).format(title, name)
+
+
+def say_it_is_on_sale(page, title: str) -> str:
+	link = f'<a href="{escape_html(page_address(page.route or ""))}" target="_blank">{escape_html(page.display_name)}</a>'
+	return _("“{0}” is now on sale in the shop, on the page of the item merged into it: {1}.").format(
+		title, link
+	)
+
+
+def tick_as_its_pages(item: str):
+	"""The Website Item kept says whether its item was sold before the merge; its variants keep what each says."""
+	if has_website_items():
+		is_online = bool(frappe.db.exists(PAGE, {"item_style": item, "is_published": 1}))
+		frappe.db.set_value("Website Item", {"item_code": item}, "published", int(is_online))
+
+
 def is_covered(page: str, other: str) -> bool:
 	"""Whether `other` sells all that `page` sells, in every shop that sells it."""
-	return get_items_sold(page) <= get_items_sold(other) and get_shops(page) <= get_shops(other)
+	return sells_the_same(page, other) and get_shops(page) <= get_shops(other)
+
+
+def sells_the_same(page: str, other: str) -> bool:
+	return get_items_sold(page) <= get_items_sold(other)
 
 
 def get_items_sold(page: str) -> set[str]:
@@ -97,18 +142,19 @@ def merge_configurators(leaving: str, kept: str):
 	drop_own_picks(kept)
 
 
-def merge_pages(page, kept):
+def merge_pages(page, kept, target: str | None = None):
+	"""`page` goes into `kept`; its addresses lead to `target`, else to the page kept."""
+	target = target or page_address(kept.route)
 	drop_doubles(RECOMMENDED, "item_variant", page.name, kept.name)
 	drop_doubles("Commera Wishlist Item", "product", page.name, kept.name, owned_by="user")
 	if not frappe.db.exists(IMAGE, {"parent": kept.name, "parenttype": PAGE}):
 		frappe.db.set_value(IMAGE, {"parent": page.name, "parenttype": PAGE}, "parent", kept.name)
 	if page.route:
 		# Before the page goes: once deleted, its addresses would follow the first page of the product.
-		old, new = page_address(page.route), page_address(kept.route)
-		frappe.db.set_value(DOCTYPE, {"target": old}, "target", new)
+		frappe.db.set_value(DOCTYPE, {"target": page_address(page.route)}, "target", target)
 	merge_records(PAGE, page.name, kept.name)
 	if page.route:
-		remember(PRODUCT_PREFIX + page.route, page_address(kept.route))
+		remember(PRODUCT_PREFIX + page.route, target)
 	recount_reviews(kept.name)
 
 
