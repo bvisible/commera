@@ -200,6 +200,17 @@ def save_credit_note(invoice_name: str, returned_qty: dict):
 	if not credit_note.items:
 		return
 
+	# //// Neoffice — cut out below: the desk's returns window counts the same way.
+	count_the_goods_alone(credit_note, invoice)
+	credit_note.flags.ignore_permissions = True
+	credit_note.insert()
+	credit_note.submit()
+	return credit_note
+
+
+# //// Neoffice — cut out of save_credit_note, unchanged: orders/desk_returns.py makes its credit note with it.
+def count_the_goods_alone(credit_note, invoice):
+	"""The amounts of a credit note whose lines are chosen: no shipping, and its share of the order's discount."""
 	credit_note.shipping_rule = None
 	credit_note.taxes = [tax for tax in credit_note.taxes if tax.charge_type != "Actual"]
 	for index, tax in enumerate(credit_note.taxes, start=1):
@@ -213,8 +224,4 @@ def save_credit_note(invoice_name: str, returned_qty: dict):
 			flt(invoice.discount_amount) * share, credit_note.precision("discount_amount")
 		)
 		credit_note.calculate_taxes_and_totals()
-
-	credit_note.flags.ignore_permissions = True
-	credit_note.insert()
-	credit_note.submit()
-	return credit_note
+	# //// Neoffice — upstream inserts and submits here: save_credit_note does it above.

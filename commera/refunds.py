@@ -21,9 +21,10 @@ from commera.commera_loyalty import ledger  # //// Neoffice
 from commera.commera_loyalty.cart import CARD  # //// Neoffice
 from commera.commera_loyalty.orders import get_card_accounts, get_card_receipts, give_card_back_against
 from commera.commera_loyalty.sales import hold_cards, refuse_used_cards, release_cards  # //// Neoffice
+from commera.commera_payment_gateways import lost_refunds
 from commera.commera_swiss_payments.bridge import send_to_the_shop
 from commera.compat import make_sales_return
-from commera.core import system_user_session
+from commera.core import latest_committed_reads, system_user_session
 from commera.plugin_events import on_sales_order_cancel, on_sales_order_stock_reservation
 from commera.storefront_cache import bump_stock
 
@@ -308,35 +309,53 @@ def not_confirmed_yet() -> str:
 	)
 
 
-def ask_the_provider(order_id: str, capture, amount: float, whole: bool = False):
+def never_answered(amount: str, gateway: str, refund: str) -> str:
+	return _(
+		"{0} was asked back from {1}, which gave no clear answer. Check there whether the money left, then say it on"
+		" the Gateway Refund {2}."
+	).format(amount, gateway, refund)
+
+
+def refund_exactly(amount: float) -> str:
+	return _(
+		"{0} was already sent back at the provider and is not booked: refund exactly that amount to book it."
+	).format(amount)
+
+
+def ask_the_provider(
+	order_id: str,
+	capture,
+	amount: float,
+	whole: bool = False,
+	credit_note: str | None = None,
+	besides: bool = False,
+):
 	"""The money goes back at the provider before the ERP writes anything, so a refusal leaves no trace in the
 	books. Its answer is committed at once. Returns the Gateway Refund to tie to the Payment Entry (book it only
 	when its status is Processed), or None when no provider holds this money.
 
-	`whole`: every card the order bought goes back with it. They are off from before the provider is asked until
-	the credit note takes them, and stay off while the provider has not confirmed."""
+	`whole`: every card the order bought goes back with it, off from before the provider is asked until the credit
+	note takes them. `credit_note`: what it pays. `besides`: on top of what already went back, which the caller books."""
 	if not capture.reference_no:
 		return None
 	filters = {"order_ref": capture.reference_no, "gateway": capture.mode_of_payment}
-	request = frappe.db.get_value(
-		"Gateway Payment Request", filters, ["name", "currency_code", "amount", "status"], as_dict=True
-	)
+	fields = ["name", "currency_code", "amount", "status", "gateway", "order_ref"]
+	request = frappe.db.get_value("Gateway Payment Request", filters, fields, as_dict=True)
 	if not request:
 		return None
 	rate = get_provider_rate(request.currency_code, request.amount, capture)
 
 	# A refund the provider took that the books do not show (made there, a failure after its yes, or its entry
-	# cancelled since). One still unanswered has no provider id.
-	unbooked = [row for row in get_unbooked_refunds(request.name) if row.refund_id]
+	# cancelled since). One never answered has no provider id: the money may have left, nothing more is asked.
+	lost_refunds.look_up(request.name, quiet=True)
+	unbooked = get_unbooked_refunds(request.name, for_update=True)
+	refuse_an_unanswered_one(order_id, unbooked, rate, capture)
+	if besides:  # what another order paid by the same payment asked for is not this one's
+		unbooked = [row for row in unbooked if row.status != "Processed" and is_meant_for(row, order_id)]
 	if unbooked:
 		match = next((row for row in unbooked if flt(row.amount, 2) == flt(amount * rate, 2)), None)
 		if not match:
-			frappe.throw(
-				_(
-					"{0} was already sent back at the provider and is not booked: refund exactly that amount"
-					" to book it."
-				).format(flt(unbooked[0].amount / rate, 2))
-			)
+			frappe.throw(refund_exactly(flt(unbooked[0].amount / rate, 2)))
 		if whole:
 			release_cards(order_id)  # for the credit note, in the same transaction
 		return frappe.get_doc("Gateway Refund", match.name)
@@ -346,15 +365,22 @@ def ask_the_provider(order_id: str, capture, amount: float, whole: bool = False)
 	if request.status not in ("Paid", "Partially Refunded"):
 		return None
 
+	if order_id:
+		from commera.orders.sent_refunds import require_not_written
+
+		require_not_written(order_id, request)
 	if whole:
 		hold_cards(order_id)
 	try:
-		refund = frappe.get_doc("Gateway Payment Request", request.name).create_refund(flt(amount * rate, 2))
+		refund = frappe.get_doc("Gateway Payment Request", request.name).create_refund(
+			flt(amount * rate, 2), reference=credit_note or order_id
+		)
 	except Exception:
 		# The engine committed its refusal, the cards off with it: they are on again once this request is undone.
 		if whole:
 			release = partial(release_refused_cards_later, order_id, request.name, enqueue_after_commit=False)
 			frappe.db.after_rollback.add(release)
+		refuse_an_unanswered_one(order_id, get_unbooked_refunds(request.name), rate, capture)
 		raise
 	if refund.status == "Failed":
 		if whole:
@@ -371,6 +397,32 @@ def ask_the_provider(order_id: str, capture, amount: float, whole: bool = False)
 			order_id
 		)  # not committed: the credit note takes them, and whatever undoes it leaves them off
 	return refund
+
+
+def get_meant_orders(reference: str | None) -> list[str]:
+	"""The order a refund was asked for, or those its credit note takes back. None when the shop did not ask for it."""
+	if not reference:
+		return []
+	if frappe.db.exists("Sales Order", reference):
+		return [reference]
+	filters = {"parent": reference, "sales_order": ["is", "set"]}
+	return frappe.get_all("Sales Invoice Item", filters, pluck="sales_order", distinct=True)
+
+
+def is_meant_for(refund, order_id: str) -> bool:
+	orders = get_meant_orders(refund.reference)
+	return not orders or order_id in orders
+
+
+def refuse_an_unanswered_one(order_id: str | None, unbooked: list, rate: float, capture):
+	from commera.orders.payments import can_record_payment
+
+	lost = next((row for row in unbooked if row.status == "Pending" and not row.refund_id), None)
+	if lost and order_id and not can_record_payment(order_id):  # a shopper who cancels
+		frappe.throw(_("Contact the store to cancel this order and arrange a manual refund."))
+	if lost:
+		amount = fmt_money(flt(lost.amount / rate, 2), currency=capture.paid_from_account_currency)
+		frappe.throw(never_answered(amount, capture.mode_of_payment, lost.name))
 
 
 def release_refused_cards_later(order_id: str, request: str, enqueue_after_commit: bool = True):
@@ -421,12 +473,20 @@ def refund_for_entry(entry):
 	request = frappe.db.get_value("Gateway Payment Request", filters, ["name", "status"], as_dict=True)
 	if not request:
 		return
-	if request.status not in ("Paid", "Partially Refunded") and not get_unbooked_refunds(request.name):
+	if request.status not in ("Paid", "Partially Refunded") and not get_unbooked_refunds(
+		request.name, for_update=True
+	):
 		return
 
 	captures = frappe.get_all(
 		"Payment Entry",
-		filters={"reference_no": entry.reference_no, "payment_type": "Receive", "docstatus": 1},
+		# In the entry's own mode of payment: a receipt recorded again under another one hides the provider's.
+		filters={
+			"reference_no": entry.reference_no,
+			"mode_of_payment": entry.mode_of_payment,
+			"payment_type": "Receive",
+			"docstatus": 1,
+		},
 		fields=["reference_no", "mode_of_payment", "paid_from_account_currency"],
 		order_by="creation asc",
 		limit=1,
@@ -440,7 +500,7 @@ def refund_for_entry(entry):
 			paid_from_account_currency=entry.paid_to_account_currency,
 		)
 	)
-	order_id = get_refund_order(request.name)
+	order_id = get_entry_order(entry) or get_refund_order(request.name)
 	with order_money_lock(order_id or request.name):
 		refund = ask_the_provider(order_id, capture, flt(entry.paid_amount))
 		if refund is None:  # //// Neoffice — ask_the_provider found no money at the provider to give back
@@ -450,20 +510,29 @@ def refund_for_entry(entry):
 		refund.db_set("payment_entry", entry.name)
 
 
-def get_unbooked_refunds(payment_request: str) -> list:
+def get_unbooked_refunds(payment_request: str, for_update: bool = False) -> list:
 	"""The refunds the provider may have paid that no submitted entry shows: none booked yet, or the entry that
 	booked one was cancelled."""
-	sent = frappe.get_all(
-		"Gateway Refund",
-		filters={"payment_request": payment_request, "status": ["!=", "Failed"]},
-		fields=["name", "amount", "refund_id", "payment_entry"],
-		order_by="creation asc",
-	)
-	return [
-		row
-		for row in sent
-		if not row.payment_entry or frappe.db.get_value("Payment Entry", row.payment_entry, "docstatus") != 1
-	]
+	fields = ["name", "amount", "refund_id", "payment_entry", "status", "reference", "creation"]
+	# Upstream's ledger before Gateway Refund: the request itself names the payments of the refunds it moved there.
+	moved = frappe.db.get_value("Gateway Payment Request", payment_request, "refund_payment_entries")
+	with latest_committed_reads():
+		sent = frappe.db.get_values(
+			"Gateway Refund",
+			{"payment_request": payment_request, "status": ["!=", "Failed"]},
+			fields,
+			as_dict=True,
+			order_by="creation asc",
+			for_update=for_update,
+		)
+		sent = [row for row in sent if not is_booked(row.payment_entry, for_update)]
+	return [row for row in sent if not moved or row.payment_entry or row.status == "Pending"]
+
+
+def is_booked(payment_entry: str | None, for_update: bool) -> bool:
+	if not payment_entry:
+		return False
+	return frappe.db.get_value("Payment Entry", payment_entry, "docstatus", for_update=for_update) == 1
 
 
 def keep_the_refunded_amount(entry, replaced: str):
@@ -476,15 +545,27 @@ def keep_the_refunded_amount(entry, replaced: str):
 		)
 
 
-def note_sales_order(entry):
-	"""A payment or a refund keeps the order it was for: amending an invoice or a credit note detaches it."""
-	if entry.party_type != "Customer":
-		return
+def get_paid_orders(entry) -> set[str]:
+	"""The orders a payment names, by themselves or by their invoices and credit notes."""
 	orders = {row.reference_name for row in entry.references if row.reference_doctype == "Sales Order"}
 	invoices = [row.reference_name for row in entry.references if row.reference_doctype == "Sales Invoice"]
 	if invoices:
 		billed = {"parent": ["in", invoices], "sales_order": ["is", "set"]}
 		orders.update(frappe.get_all("Sales Invoice Item", filters=billed, pluck="sales_order"))
+	return orders
+
+
+def get_entry_order(entry) -> str | None:
+	"""The one order a refund written by hand is for. The payment it gives back can have paid several."""
+	orders = get_paid_orders(entry)
+	return orders.pop() if len(orders) == 1 else entry.get(SALES_ORDER_FIELD)
+
+
+def note_sales_order(entry):
+	"""A payment or a refund keeps the order it was for: amending an invoice or a credit note detaches it."""
+	if entry.party_type != "Customer":
+		return
+	orders = get_paid_orders(entry)
 	if len(orders) == 1:
 		entry.set(SALES_ORDER_FIELD, orders.pop())
 	# A transfer for several orders is none's; a refund of a shared invoice keeps the order it was asked for.
@@ -827,10 +908,10 @@ def set_against(invoice_name: str, payment_name: str, takes=None):
 	reconciliation.reconcile_allocations()
 
 
-def pay_credit_notes(order_id: str, capture, amount: float):
-	"""An unsaved Payment Entry paying the customer's credit notes back, oldest first, from the account the
-	money came into."""
-	notes = get_open_credit_notes(order_id)
+def pay_credit_notes(order_id: str, capture, amount: float, credit_note: str | None = None):
+	"""An unsaved Payment Entry paying the customer's credit notes back, `credit_note` then oldest first, from the
+	account the money came into."""
+	notes = sorted(get_open_credit_notes(order_id), key=lambda note: note.name != credit_note)
 	if not notes:
 		return None
 	available = flt(sum(note.open for note in notes), 2)
@@ -949,12 +1030,15 @@ def get_refund_order(payment_request: str) -> str | None:
 def on_gateway_refund_update(refund, method=None):
 	"""A refund the provider had taken is confirmed or given up later: the books do not follow by themselves."""
 	before = refund.get_doc_before_save()
-	if not before or before.status != "Pending" or not before.refund_id:
+	# One without an id is being asked right now, unless it was never answered and this is what became of it.
+	if not before or before.status != "Pending" or not (before.refund_id or refund.flags.answered_late):
 		return
 	if refund.status == "Pending" or refund.payment_entry:
 		return
 	if refund.status == "Failed" and (order_id := get_refund_order(refund.payment_request)):
 		release_refused_cards_later(order_id, refund.payment_request)
+	if refund.status == "Failed" and refund.flags.quiet:
+		return
 	frappe.enqueue("commera.refunds.report_unbooked", refund=refund.name, enqueue_after_commit=True)
 
 

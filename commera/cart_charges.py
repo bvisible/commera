@@ -379,10 +379,11 @@ def get_charge_lines(taxes, shipping_rule: str | None, quotation=None) -> dict:
 
 # //// Neoffice — the VAT lines a buyer reads
 def tax_label(description) -> str:
-	"""The rate alone: an account name such as "VAT 8.1% - Due" reads "VAT 8.1%"."""
+	"""The rate alone: an account name such as "2200 - VAT 8.1% - Due" reads "VAT 8.1%"."""
 	name = cstr(description).strip()
-	head, separator, _suffix = name.partition(" - ")
-	return head if separator and "%" in head else name
+	# //// Neoffice — a Swiss chart names its accounts by their number first
+	named_rates = (part for part in name.split(" - ") if "%" in part and any(map(str.isalpha, part)))
+	return next(named_rates, name)
 
 
 def add_tax_line(lines: list[dict], label: str, amount: float, included: bool) -> None:

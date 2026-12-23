@@ -2,9 +2,11 @@
 # //// Commera's checkout: the accounts, webhooks, refunds and bookkeeping the ERP already has.
 """One Payment Intent per Gateway Payment Request. `payments` is imported lazily: a site may lack it."""
 
+import re
 from urllib.parse import quote
 
 import frappe
+from bwh_payments_core.connectors import GatewayUnavailableError
 from bwh_payments_core.contract import PaymentGatewayBase
 from bwh_payments_core.currency import to_minor_units
 from bwh_payments_core.models import CheckoutSession, RefundResult, WebhookEvent
@@ -24,6 +26,10 @@ CLOSED_INTENT_STATUSES = ("succeeded", "canceled", "refunded")
 READ_INTENT_STATUSES = ("processing", "succeeded", "failed", "canceled")
 # Money given back before the shop heard of it places no order.
 REQUEST_STATUS = {"succeeded": "Paid", "refunded": "Cancelled", "failed": "Not Paid", "canceled": "Cancelled"}
+
+
+# How Payrexx's and Wallee's drivers word an answer they did get: too slow, asked twice or too often is not a no.
+PROVIDER_SAID_NO = re.compile(r"\bHTTP (?:200|4(?!08|09|29)\d\d)\b|\bstate=FAILED\b")
 
 
 def has_payments() -> bool:
@@ -160,9 +166,23 @@ class IntentGateway(PaymentGatewayBase):
 			return RefundResult(refund_id=session_id, status="succeeded", amount=flt(amount))
 
 		currency = currency or frappe.db.get_value("Payment Intent", session_id, "currency")
-		refunded = refund_intent(session_id, to_minor_units(amount, currency))
+		try:
+			refunded = refund_intent(session_id, to_minor_units(amount, currency))
+		except frappe.ValidationError as error:
+			# The payments app words « no », « not yet » and « no answer » alike once it has asked: only a clear no is one.
+			asked = frappe.db.get_value("Payment Intent", session_id, "status") == "succeeded"
+			if not asked or PROVIDER_SAID_NO.search(str(error)):
+				raise
+			frappe.clear_last_message()
+			raise GatewayUnavailableError(str(error)) from error
 		status = "succeeded" if refunded["status"] == "refunded" else refunded["status"]
 		return RefundResult(refund_id=session_id, status=status, amount=flt(amount))
+
+	def look_up_refunds(self, session_id: str) -> list[RefundResult] | None:
+		"""A payment goes back once, and the provider's webhook says it did. Its silence proves nothing: None."""
+		if frappe.db.get_value("Payment Intent", session_id, "status") != "refunded":
+			return None
+		return [RefundResult(refund_id=session_id, status="succeeded")]
 
 	def handle_webhook(self, payload: bytes, headers: dict) -> WebhookEvent | None:
 		# The providers call the payments app's webhooks; the intent's change reaches Commera from there (bridge.py).

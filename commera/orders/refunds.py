@@ -21,6 +21,7 @@ from commera.commera_b2b.customizations import (
 from commera.commera_payment_gateways.doctype.gateway_payment_request.gateway_payment_request import (
 	read_gateway_refunds,
 )
+from commera.commera_payment_gateways.lost_refunds import look_up_for_order  # //// Neoffice
 from commera.core import COD_PAYMENT_MODE, latest_committed_reads, system_user_session
 from commera.discounts.usage import release_discount_uses  # //// Neoffice — see cancel_by_credit_note
 from commera.doc_events.payment_entry import (
@@ -33,6 +34,7 @@ from commera.order_access import is_shoppers_order  # //// Neoffice — see canc
 from commera.orders.cancellation import validate_can_cancel as validate_shop_can_cancel  # //// Neoffice
 from commera.orders.payments import (
 	REFUND_ORDER_REMARK_PREFIX,
+	can_record_payment,  # //// Neoffice — see read_what_to_write
 	convert_amount,
 	gateway_base_rate,
 	get_refund_entry_original,
@@ -58,6 +60,7 @@ def cancel_shopper_order(order_id: str):
 	if not is_shoppers_order(frappe.get_doc("Sales Order", order_id)):
 		frappe.throw(_("Action not allowed"))
 	with refunds.order_money_lock(order_id):
+		look_up_for_order(order_id)  # //// Neoffice — a refund never answered holds its amount
 		cancel_held_order(order_id)
 
 
@@ -89,7 +92,9 @@ def cancel_held_order(
 		# //// Neoffice — who may give an order's money back: a desk order's money and books are not its author's
 		# to give back, and staff who write orders could give theirs the shop's type.
 		desk = order_doc.order_type != STORE_ORDER_TYPE or frappe.has_permission("Sales Order", "create")
-		if (money or invoiced) and desk:
+		# //// Neoffice — what a provider gave back and the books do not show: written down once the order is undone.
+		sent = read_what_to_write(order_id, desk)
+		if (money or sent or invoiced) and desk:
 			require_payment_permission(order_id)
 
 		if invoiced:
@@ -105,7 +110,8 @@ def cancel_held_order(
 					# A payout the provider failed holds its credit note paid: it is cancelled first, as it
 					# would be by the refund itself, so that the note owes its money again.
 					cancel_failed_refund_entries(money[0], gateway_requests[2])
-			money = limit_to_credit(order_id, money)
+			# //// Neoffice — what a provider already sent takes its part of the credit notes.
+			money = limit_to_credit(order_id, money, already_sent=sent)
 			cancelling = True
 			# An app that refuses a cancellation is asked before any money moves.
 			order_doc.run_method("before_cancel")
@@ -155,6 +161,8 @@ def cancel_held_order(
 				provider_refund=provider_refund,
 				gateway_requests=gateway_requests[2],
 			)
+		if sent:  # //// Neoffice
+			write_down_sent_refunds(order_id)
 	except Exception as error:
 		# A refusal from the order's own cancel (an app's before_cancel) is meant for the user, not a bug.
 		if not (cancelling and isinstance(error, frappe.ValidationError)):
@@ -162,6 +170,30 @@ def cancel_held_order(
 				title="Order cancellation failed", reference_doctype="Sales Order", reference_name=order_id
 			)
 		raise
+
+
+# //// Neoffice — the plan counts this money as gone: without it the cancel would leave it owed to the customer.
+def read_what_to_write(order_id: str, desk: bool) -> float:
+	from commera.orders.sent_refunds import read_sent_refunds
+
+	worth = 0.0
+	for sent in read_sent_refunds(order_id, for_update=True):
+		if sent.name and sent.elsewhere and sent.named_order != order_id:
+			continue  # another order's money: the plan counts it as gone for the order the payment names only
+		if sent.doubt:
+			if desk:
+				require_payment_permission(order_id)
+			if can_record_payment(order_id):
+				frappe.throw(sent.doubt)
+			frappe.throw(_("Contact the store to cancel this order and arrange a manual refund."))
+		worth += sent.worth
+	return worth
+
+
+def write_down_sent_refunds(order_id: str):
+	from commera.orders.sent_refunds import write_down_all
+
+	write_down_all(order_id)
 
 
 # //// Neoffice — an order is closed by a credit note: it says so, where upstream says it cannot be cancelled while
@@ -207,7 +239,7 @@ def keeps_its_money(order_id: str, money: tuple) -> bool:
 # //// Neoffice — the provider takes seconds and its call commits, releasing every row it held: the order's money
 # lock keeps every other gesture out meanwhile, then the rows are locked again, in upstream's order.
 def ask_the_provider_for_a_cancel(order_doc, money: tuple) -> tuple:
-	provider_refund = refunds.ask_the_provider(order_doc.name, *money)
+	provider_refund = refunds.ask_the_provider(order_doc.name, *money, besides=True)
 	# //// Neoffice — the rows are locked again after the provider's call, which committed and released them.
 	with latest_committed_reads():
 		gateway_requests = lock_receipt_gateway_requests(order_doc.name)
@@ -217,12 +249,12 @@ def ask_the_provider_for_a_cancel(order_doc, money: tuple) -> tuple:
 
 
 # //// Neoffice — no more goes back than the order's credit notes can owe: a note already paid back stays so.
-def limit_to_credit(order_id: str, money: tuple | None) -> tuple | None:
+def limit_to_credit(order_id: str, money: tuple | None, already_sent: float = 0.0) -> tuple | None:
 	if not money:
 		return None
 	capture, amount = money
-	with system_user_session():
-		amount = min(amount, refunds.get_credit_to_give(order_id))
+	with system_user_session():  # //// Neoffice — already_sent: booked beside this one
+		amount = min(amount, refunds.get_credit_to_give(order_id) - already_sent)
 	return (capture, amount) if amount > refunds.CENT else None
 
 
@@ -242,6 +274,7 @@ def cancel_by_credit_note(order_doc, money: tuple | None, gateway_requests):
 		submit_refund_payment_entry(
 			order_id, *money, provider_refund=provider_refund, gateway_requests=gateway_requests[2]
 		)
+	write_down_sent_refunds(order_id)  # //// Neoffice — see read_what_to_write
 	with system_user_session():
 		# //// Neoffice — the order's Payment Requests are voided once its money is settled.
 		refunds.void_payment_requests(order_id)
@@ -296,18 +329,30 @@ def resolve_refund_amount(
 	return refund_amount
 
 
+# //// Neoffice — `credit_note`: the one this money pays first, when the merchant refunds one return (desk_returns.py).
 def make_refund_payment_entry(
-	order_id: str, amount: float | None = None, *, expected_version: str | None = None
+	order_id: str,
+	amount: float | None = None,
+	*,
+	expected_version: str | None = None,
+	credit_note: str | None = None,
 ) -> str:
 	"""Submit the Payment Entry that reverses a paid order. Callers must authorize access first."""
 	# //// Neoffice — the lock a cancel and a shipment take too, held until the books are committed.
 	with refunds.order_money_lock(order_id):
-		return build_refund_payment_entry(order_id, amount, expected_version=expected_version)
+		look_up_for_order(order_id)  # //// Neoffice — a refund never answered holds its amount
+		return build_refund_payment_entry(
+			order_id, amount, expected_version=expected_version, credit_note=credit_note
+		)
 
 
 # //// Neoffice — `expected_version`: the balance the merchant read, checked under the locks as upstream does.
 def build_refund_payment_entry(
-	order_id: str, amount: float | None = None, *, expected_version: str | None = None
+	order_id: str,
+	amount: float | None = None,
+	*,
+	expected_version: str | None = None,
+	credit_note: str | None = None,
 ) -> str:
 	"""The refund itself. Call make_refund_payment_entry, which holds the lock around this."""
 	with latest_committed_reads():
@@ -315,6 +360,15 @@ def build_refund_payment_entry(
 		frappe.db.get_value("Sales Order", order_id, "name", for_update=True)
 	# //// Neoffice — money that may be this order's is tied first, or the refund could pay it twice.
 	refunds.require_no_loose_money(frappe.get_doc("Sales Order", order_id))
+	# //// Neoffice — what a provider already gave back comes first: it is written down, never sent again.
+	from commera.orders.sent_refunds import get_sent_refund, is_known, require_its_amount, write_down
+
+	if is_known(sent := get_sent_refund(order_id, for_update=True)):
+		return write_down(order_id, sent, amount, expected_version)
+	if sent and not sent.name:
+		expected_version = require_its_amount(order_id, sent, amount, expected_version)
+	elif sent:  # the plan would give the same return back by the order's other payment, or not say why nothing is left
+		frappe.throw(sent.doubt)
 	capture, refund_amount = get_refund_plan(
 		order_id, amount, gateway_requests=gateway_requests, expected_version=expected_version
 	)
@@ -333,7 +387,7 @@ def build_refund_payment_entry(
 			# A few cents of rounding stay with the order: the provider gets what gets booked.
 			refund_amount = min(refund_amount, refunds.get_credit_to_give(order_id, full))
 	# //// Neoffice — the provider is asked before anything is written, and once what it would pay is known to be bookable.
-	provider_refund = refunds.ask_the_provider(order_id, capture, refund_amount)
+	provider_refund = refunds.ask_the_provider(order_id, capture, refund_amount, credit_note=credit_note)
 	# A refund the provider has not confirmed is booked once it is: the money may still not leave.
 	if provider_refund and provider_refund.status != "Processed":
 		frappe.throw(refunds.not_confirmed_yet())
@@ -345,6 +399,7 @@ def build_refund_payment_entry(
 		provider_refund=provider_refund,
 		full=full,
 		gateway_requests=gateway_requests[2],
+		credit_note=credit_note,  # //// Neoffice — the credit note paid first
 	)
 
 
@@ -469,6 +524,8 @@ def submit_refund_payment_entry(
 	full: bool = False,
 	# //// Neoffice — the locked gateway requests: a failed payout is cancelled before this one is booked.
 	gateway_requests=(),
+	# //// Neoffice — the credit note paid first
+	credit_note: str | None = None,
 ) -> str | None:
 	# //// Neoffice — nothing is booked while the provider has not confirmed: the merchant books it then.
 	if provider_refund and provider_refund.status != "Processed":
@@ -481,7 +538,10 @@ def submit_refund_payment_entry(
 		if refunds.get_invoices(order_id):
 			if full:
 				refunds.credit_the_rest(order_id)
-			new_payment_entry = refunds.pay_credit_notes(order_id, payment_entry_doc, refund_amount)
+			# //// Neoffice — the note of the return being refunded is paid first.
+			new_payment_entry = refunds.pay_credit_notes(
+				order_id, payment_entry_doc, refund_amount, credit_note
+			)
 			# //// Neoffice — money that cannot go back against a credit note says what the merchant must do first.
 			if not new_payment_entry:
 				refunds.throw_credit_note_needed(order_id)

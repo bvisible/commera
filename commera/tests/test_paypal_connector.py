@@ -208,6 +208,42 @@ class TestPayPalMoney(PayPalCase):
 			frappe.get_all("Gateway Refund", {"payment_request": request.name}, pluck="status"), ["Failed"]
 		)
 
+	def test_a_refund_whose_answer_was_lost_is_found_at_paypal_and_not_sent_twice(self):
+		request = self.paid_request(100)
+		at_paypal = StubPayPalClient.refund_capture
+
+		def lose_the_answer(*asked, **named):
+			at_paypal(*asked, **named)
+			raise GatewayUnavailableError("PayPal did not answer")
+
+		with testing.without_commits():
+			with patch.object(StubPayPalClient, "refund_capture", lose_the_answer):
+				with self.assertRaises(GatewayUnavailableError):
+					request.refund(40)
+			self.assertEqual(self.refunds_of(request), [("Pending", None)])
+
+			request.reload().sync_refunds()
+
+		self.assertEqual(self.refunds_of(request), [("Processed", next(iter(StubPayPalClient.refunds)))])
+		self.assertEqual(flt(request.reload().refund_amount), 40)
+
+	def test_a_refund_paypal_was_still_working_on_is_no_refusal(self):
+		for status_code, left in ((408, "Pending"), (409, "Pending"), (422, "Failed")):
+			with self.subTest(status_code):
+				request = self.paid_request(100)
+				no = PayPalRefused("Try again", status_code=status_code)
+				with (
+					testing.without_commits(),
+					patch.object(StubPayPalClient, "refund_capture", side_effect=no),
+				):
+					with self.assertRaises(PayPalRefused):
+						request.refund(40)
+				self.assertEqual(self.refunds_of(request), [(left, None)])
+
+	def refunds_of(self, request) -> list:
+		rows = frappe.get_all("Gateway Refund", {"payment_request": request.name}, ["status", "refund_id"])
+		return [(row.status, row.refund_id) for row in rows]
+
 
 class TestPayPalWebhook(PayPalCase):
 	def test_a_webhook_without_paypals_proof_is_refused(self):

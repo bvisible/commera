@@ -268,8 +268,8 @@ commera_hooks = {
 		},
 	],
 	"payment_connectors": [
-		# //// Neoffice — Razorpay, Telr, Tabby and M-Pesa are not offered (Jérémy, 2026-12-21): a Swiss shop sells none
-		# //// of them. Their code stays; put a line back to offer one again.
+		# //// Neoffice — Razorpay, Telr, Tabby and M-Pesa: not offered (Jérémy, 2026-12-21), their code stays. Before a
+		# //// line comes back: Razorpay and Tabby word a silence as a refusal, see lost_refunds.was_refused.
 		# "Razorpay Gateway Settings",
 		"Stripe Gateway Settings",
 		# //// Neoffice — PayPal on its own line (paypal/gateway.py): its fee, its shops and its groups.
@@ -1312,6 +1312,8 @@ scheduler_events = {
 	# slow gateway would otherwise sit on a worker the whole storefront shares.
 	"hourly_long": [
 		"commera.jobs.sync_pending_gateway_payments",
+		# //// Neoffice — a refund the provider never answered is looked up there (lost_refunds.py).
+		"commera.commera_payment_gateways.lost_refunds.look_up_all",
 	],
 	# //// Neoffice — payments confirmed after the hourly run gave up (jobs.py).
 	"daily_long": [
@@ -1558,3 +1560,6 @@ site_editor_address = ["/commera/storefront/site"]
 # //// bell opens it here for who runs the shop (neoffice_theme/website_messages.py).
 product_question_mail = ["commera.product_questions.send_answer"]
 product_question_page = ["commera.product_questions.get_question_page"]
+# //// Neoffice — the ERP's returns window (neoffice_theme/logistics/customer_return.py) asks the shop for what is its own
+# //// on a parcel of a web order: the invoice of the order, its credit note, the money its provider gives back.
+neo_shop_return = ["commera.orders.desk_returns.get_shop_return"]

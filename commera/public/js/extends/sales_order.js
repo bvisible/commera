@@ -7,11 +7,24 @@ frappe.ui.form.on('Sales Order', {
 		}
 
 		const r = await get_refund_status(frm.doc.name);
+		// //// Neoffice — money a provider may have given back that the books do not show: why Refund waits.
+		if (r?.doubt && r.can_record_payment) {
+			frm.set_intro(frappe.utils.escape_html(r.doubt), 'orange');
+		}
 		if (!r || !r.can_refund || !r.can_record_payment) {
 			return;
 		}
 
 		frm.add_custom_button(__('Refund'), () => {
+			// //// Neoffice — the provider already gave this money back: it is written down as it is, no amount to choose.
+			if (r.ask_amount) {
+				ask_how_much_went_back(frm, r);
+				return;
+			}
+			if (r.sent_by) {
+				confirm_and_process_refund(frm, r.refundable_amount, r);
+				return;
+			}
 			const d = new frappe.ui.Dialog({
 				title: __('Refund Options'), // //// Neoffice — translated
 				fields: [
@@ -95,6 +108,45 @@ frappe.ui.form.on('Sales Order', {
 	},
 });
 
+// //// Neoffice — the provider gave money back without saying how much: who read it there writes it, nothing is sent.
+function ask_how_much_went_back(frm, r) {
+	const dialog = new frappe.ui.Dialog({
+		title: __('Refund already made'),
+		fields: [
+			{
+				fieldtype: 'HTML',
+				options: [
+					r.warning,
+					__(
+						'{0} gave money back to the customer without saying how much. Read the amount there and write it here: nothing is sent.',
+						[__(r.sent_by)],
+					),
+				]
+					.filter(Boolean)
+					.map((text) => `<p>${frappe.utils.escape_html(text)}</p>`)
+					.join(''),
+			},
+			{
+				fieldname: 'amount',
+				label: __('Amount given back'),
+				fieldtype: 'Currency',
+				options: r.currency,
+				precision: r.precision,
+				description: __('{0} at most.', [
+					format_currency(r.refundable_amount, r.currency, r.precision),
+				]),
+				reqd: 1,
+			},
+		],
+		primary_action_label: __('Write it in the books'),
+		primary_action({ amount }) {
+			dialog.hide();
+			write_refund(frm, amount, r);
+		},
+	});
+	dialog.show();
+}
+
 async function get_refund_status(order_id) {
 	try {
 		const res = await frappe.call({
@@ -109,31 +161,47 @@ async function get_refund_status(order_id) {
 
 async function confirm_and_process_refund(frm, amount, review) {
 	const displayed = format_currency(amount, review.currency, review.precision);
-	const message = review.manual
+	// //// Neoffice — sent_by: see above
+	const sent = review.sent_by && [
+		review.warning,
+		__('{0} already gave {1} back to the customer. This writes it in the books: nothing is sent.', [
+			__(review.sent_by),
+			displayed,
+		]),
+	];
+	const message = sent
+		? sent.filter(Boolean).map(frappe.utils.escape_html).join('<br><br>')
+		: review.manual
 		? __(
 				'Have you already returned {0} to the customer? This only records the refund.',
 				[displayed],
 		  )
 		: __('Refund {0} to the customer?', [displayed]);
-	frappe.confirm(message, async () => {
-		const response = await frappe.call({
-			method: 'commera.api.orders.create_refund_payment_entry',
-			error: () => frm.reload_doc(),
-			args: {
-				order_id: frm.doc.name,
-				amount: amount,
-				expected_version: review.version,
-			},
-		});
+	// //// Neoffice — upstream's call is a function of its own below: the window that asks for the amount makes it too.
+	frappe.confirm(message, () => write_refund(frm, amount, review));
+}
 
-		if (response.message) {
-			frappe.msgprint(
-				__(
-					"Refund Payment Entry <a href='/app/payment-entry/{0}'>{1}</a> created",
-					[response.message, response.message],
-				),
-			);
-			frm.reload_doc();
-		}
+// //// Neoffice — see above
+async function write_refund(frm, amount, review) {
+	// //// Neoffice — upstream's call, unchanged
+	const response = await frappe.call({
+		method: 'commera.api.orders.create_refund_payment_entry',
+		error: () => frm.reload_doc(),
+		args: {
+			order_id: frm.doc.name,
+			amount: amount,
+			expected_version: review.version,
+		},
 	});
+
+	// //// Neoffice — still upstream's
+	if (response.message) {
+		frappe.msgprint(
+			__(
+				"Refund Payment Entry <a href='/app/payment-entry/{0}'>{1}</a> created",
+				[response.message, response.message],
+			),
+		);
+		frm.reload_doc();
+	}
 }

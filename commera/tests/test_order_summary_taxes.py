@@ -29,6 +29,11 @@ class TestOrderSummaryTaxes(IntegrationTestCase):
 			[{"description": "TVA 8.1%", "amount": 3.37, "included": True}],
 		)
 
+	def test_an_account_number_before_the_rate_is_not_read_by_the_buyer(self):
+		names = ["2200 - TVA 8.1% - Due - ZZ", "TVA - 8.1%", "8.1%"]
+		read = [self.lines(tax_row(name, 3.37))[0]["description"] for name in names]
+		self.assertEqual(read, ["TVA 8.1%", "TVA - 8.1%", "8.1%"])
+
 	def test_a_rate_that_takes_nothing_has_no_line(self):
 		rows = self.lines(
 			tax_row("TVA 8.1% - Due", 3.37),

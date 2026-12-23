@@ -34,10 +34,13 @@ from commera.api.admin.orders import (
 	get_shipping_address,
 	read_order_lifecycles,
 )
+from commera.api.admin.return_requests import answer_return_request  # //// Neoffice
 from commera.api.analytics_dashboard import get_period_kpis
 from commera.compat import make_delivery_note
 from commera.list_query import get_list_order_by, parse_list_conditions
+from commera.orders import store_returns  # //// Neoffice
 from commera.orders.lifecycle import OPEN_STATUSES, STAGE_LABELS, STEP_SEQUENCE
+from commera.orders.return_requests import DOCTYPE as RETURN_REQUEST  # //// Neoffice
 from commera.roles import COMMERA_ADMIN
 from commera.sdk import STORE_ORDER_TYPE  # //// Neoffice — the list is the website's
 from commera.shipping.testing import insert_shipment_record
@@ -824,13 +827,23 @@ class TestReturnItems(IntegrationTestCase):
 			delivery_note.insert()
 			delivery_note.submit()
 
-	# //// Neoffice
+	# //// Neoffice — the shopper asks; the store says yes where the ERP has no returns window, and the draft notes follow.
 	def return_as_shopper(self, item_code: str, qty: float):
+		from commera.tests.test_order_access import make_staff_user  # it imports this module
+
 		if as_role is None:
 			self.skipTest("personas need the Neoffice frappe fork")
 		with as_role("portal_customer", customer=self.sales_order.customer) as shopper:
 			self.sales_order.db_set("owner", shopper)  # the order they placed
 			return_items(self.sales_order.name, [{"item_code": item_code, "qty": qty, "reason": "Size"}])
+		# //// Neoffice
+		self.assertEqual(self.get_returned_quantities(), [], "asking writes nothing in the ERP")
+		self.addCleanup(frappe.set_user, frappe.session.user)
+		frappe.set_user(make_staff_user(COMMERA_ADMIN))
+		without_window = patch.object(store_returns, "has_desk_window", return_value=False)
+		with without_window, patch("commera.notifications.send_order_email"):
+			for name in frappe.get_all(RETURN_REQUEST, {"sales_order": self.sales_order.name}, pluck="name"):
+				answer_return_request(name, 1)
 
 	# //// Neoffice
 	def test_a_line_shipped_in_two_deliveries_is_returned_once(self):
@@ -1417,7 +1430,8 @@ class TestOrderTabs(IntegrationTestCase):
 	def test_the_tab_counts_add_up_to_all(self):
 		make_cod_order()
 		page = get_orders()
-		self.assertEqual(sum(page["tab_counts"].values()), page["total"])
+		# //// Neoffice — « Returns » crosses the others: it is not part of the sum
+		self.assertEqual(sum(page["tab_counts"][tab] for tab in ORDER_TABS), page["total"])
 		self.assertEqual(page["tab_counts"]["to_ship"], get_orders(status="to_ship")["total"])
 
 	def test_a_tab_the_screen_does_not_offer_is_refused(self):

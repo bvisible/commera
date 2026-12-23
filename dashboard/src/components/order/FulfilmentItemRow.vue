@@ -22,6 +22,8 @@ const props = defineProps({
   // //// Neoffice — units still expected from the supplier, which cannot be picked.
   waiting: { type: Number, default: 0 },
   disabled: { type: Boolean, default: false },
+  // //// Neoffice — said after the option: why a buyer sends the line back.
+  note: { type: String, default: '' },
 })
 const money = (amount) => moneyIn(amount, props.currency)
 const emit = defineEmits(['toggle', 'step'])
@@ -53,6 +55,7 @@ const sourceLine = computed(() => {
 const variantParts = computed(() => {
   const parts = [props.item.option, props.item.size].filter(Boolean)
   if (expanded.value && props.item.item_code) parts.push(props.item.item_code)
+  if (props.note) parts.push(props.note) // //// Neoffice — see `note`
   return parts.join(' · ')
 })
 

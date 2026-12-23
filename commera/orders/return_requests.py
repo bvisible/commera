@@ -210,7 +210,8 @@ def answer_request(name: str, accepted: bool, answer: str | None = None):
 	from commera.notifications import get_order_recipient, send_order_email
 
 	request = lock_request(name)
-	if request.status != REQUESTED:
+	# An accepted return whose goods never come may still be refused, or the order would wait for ever.
+	if request.status != REQUESTED and (accepted or request.status != ACCEPTED):
 		frappe.throw(_("This request has already been answered or cancelled."))
 	request.status = ACCEPTED if accepted else REFUSED
 	request.answer = strip_html(cstr(answer)).strip()[:MAX_WORD] or None

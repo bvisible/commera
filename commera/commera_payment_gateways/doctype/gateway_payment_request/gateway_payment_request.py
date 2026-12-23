@@ -11,6 +11,7 @@ from bwh_payments_core.engine.payment_request import (
 from frappe.model.document import Document
 from frappe.utils import flt
 
+from commera.commera_payment_gateways import lost_refunds  # //// Neoffice — see update_pending_refunds
 from commera.core import latest_committed_reads
 from commera.localization.street import get_street_line  # //// Neoffice — see get_customer_details
 
@@ -83,6 +84,18 @@ class GatewayPaymentRequest(Document, GatewayPaymentRequestMixin):
 					amount = amount * flt(exchange_rate or 1) / flt(order_rate)
 		return super().refund(amount, payment_entry=payment_entry)
 
+	# //// Neoffice — a refund a person said was sent (gateway_refund.py) has no id: the one the provider names is that one,
+	# //// where the engine would record the same money a second time.
+	def record_external_refund(self, refund_id: str, amount: float):
+		said = {"payment_request": self.name, "status": "Processed", "refund_id": ["is", "not set"]}
+		if amount is not None:
+			said["amount"] = flt(amount)
+		if name := frappe.db.get_value("Gateway Refund", said, order_by="creation asc"):
+			refund = frappe.get_doc("Gateway Refund", name)
+			refund.flags.named_by_the_provider = refund_id  # the engine tells it the status next
+			return refund
+		return super().record_external_refund(refund_id, amount)
+
 	# //// Neoffice — the vendored engine leaves out the postcode, which PayPal's card form then asks for again, and the
 	# //// house number where the site keeps it apart from the street (erpnextswiss).
 	def get_customer_details(self) -> dict:
@@ -91,6 +104,11 @@ class GatewayPaymentRequest(Document, GatewayPaymentRequestMixin):
 			address = frappe.get_cached_doc("Address", self.customer_address)
 			details["address"] |= {"line1": get_street_line(address), "pincode": address.pincode}
 		return details
+
+	# //// Neoffice — a refund never answered keeps the engine from reading the provider's own list: it is settled first.
+	def update_pending_refunds(self):
+		lost_refunds.look_up(self.name)
+		super().update_pending_refunds()
 
 	def lock_row(self):
 		with latest_committed_reads():

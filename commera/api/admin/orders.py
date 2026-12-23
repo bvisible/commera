@@ -25,7 +25,7 @@ from commera.discounts.allocations import get_allocations, get_discount_rows, ge
 from commera.list_query import get_list_order_by, parse_list_conditions
 from commera.notifications import get_invoice_print_format
 from commera.order_access import NOT_A_PLACEHOLDER  # //// Neoffice
-from commera.orders import labels  # //// Neoffice — see offers_swiss_post
+from commera.orders import labels, store_returns  # //// Neoffice — the label, the buyers' returns
 from commera.orders.lifecycle import (
 	MAX_PAGE_LENGTH,
 	PAGE_LENGTH,
@@ -89,9 +89,54 @@ ORDER_SORT_FIELDS = {"date": "transaction_date", "total": "grand_total", "custom
 
 # The Orders screen's tabs besides All. Every order is in exactly one; see build_order_tab.
 ORDER_TABS = ("to_ship", "unpaid", "shipped", "closed")
+# //// Neoffice — a tab across the others: the orders with a return the store has to answer or to receive.
+RETURNS_TAB = "returns"
 
 # What the Filter control on the Orders screen may narrow by.
 ORDER_FILTER_FIELDS = ("transaction_date", "customer", "grand_total", "custom_ecommerce_payment_mode")
+
+# //// Neoffice — what a row of the list is made from, named here for its export too (admin/order_export.py).
+ORDER_ROW_FIELDS = (
+	"name",
+	"customer",
+	"customer_name",
+	"transaction_date",
+	"status",
+	"grand_total",
+	"rounded_total",
+	"rounding_adjustment",
+	"disable_rounded_total",
+	"currency",
+	"conversion_rate",
+	"total_qty",
+	"per_delivered",
+	"docstatus",
+	"custom_ecommerce_payment_mode",
+	"skip_delivery_note",  # see lifecycle.owes_no_delivery
+)
+
+
+def narrow_orders(search=None, conditions=None, website_profile=None) -> tuple[list, list | None]:
+	"""//// Neoffice — the filters of the search and of the Filter control, shared with the export."""
+	filters = parse_list_conditions(conditions, ORDER_FILTER_FIELDS)
+	filters.extend(WEB_ORDER_FILTERS)
+	filters.extend(shop.get_order_filters(website_profile))  # the orders of one shop
+	or_filters = (
+		[["name", "like", f"%{search}%"], ["customer_name", "like", f"%{search}%"]] if search else None
+	)
+	return filters, or_filters
+
+
+def narrow_to_tab(status: str | None, stage: str | None) -> list:
+	"""//// Neoffice — the filters of a tab and of its shipping stage, shared with the export."""
+	if not status:
+		return []
+	if status not in (*ORDER_TABS, RETURNS_TAB):
+		frappe.throw(_("Unknown orders tab {0}.").format(status))
+	filters = [get_tab_condition(status)]
+	if status == "to_ship" and stage in ("confirm", "pack"):
+		filters.append(["docstatus", "=", int(stage == "pack")])
+	return filters
 
 
 @frappe.whitelist()
@@ -111,47 +156,25 @@ def get_orders(
 	`website_profile` narrows to one shop."""
 	frappe.has_permission("Sales Order", ptype="read", throw=True)
 	order_by = get_list_order_by(ORDER_SORT_FIELDS, sort_by, sort_order)
-	if status and status not in ORDER_TABS:
-		frappe.throw(_("Unknown orders tab {0}.").format(status))
-
-	filters = parse_list_conditions(conditions, ORDER_FILTER_FIELDS)
-	filters.extend(WEB_ORDER_FILTERS)  # //// Neoffice
-	filters.extend(shop.get_order_filters(website_profile))  # //// Neoffice — the orders of one shop
-
-	or_filters = (
-		[["name", "like", f"%{search}%"], ["customer_name", "like", f"%{search}%"]] if search else None
-	)
+	# //// Neoffice — upstream's own lines, moved to narrow_orders and narrow_to_tab: the export narrows the same way.
+	tab_filters = narrow_to_tab(status, stage)
+	filters, or_filters = narrow_orders(search, conditions, website_profile)
 
 	tab_counts = count_orders_by_tab(filters, or_filters)
-	total = tab_counts.get(status) if status else sum(tab_counts.values())
+	# //// Neoffice — counted apart: the other tabs add up to All, this one crosses them.
+	total = sum(tab_counts.values())
+	tab_counts[RETURNS_TAB] = count_orders_with_returns(filters, or_filters)
+	filters.extend(tab_filters)  # //// Neoffice — see narrow_to_tab
 	if status:
-		filters.append(build_order_tab() == status)
-	if status == "to_ship" and stage in ("confirm", "pack"):
-		filters.append(["docstatus", "=", int(stage == "pack")])
+		total = tab_counts[status]
+	if len(tab_filters) > 1:  # //// Neoffice — a shipping stage inside the tab
 		total = get_permitted_orders_query([Count("*")], filters=filters, or_filters=or_filters).run()[0][0]
 
 	orders = frappe.get_list(
 		"Sales Order",
 		filters=filters,
 		or_filters=or_filters,
-		fields=[
-			"name",
-			"customer",
-			"customer_name",
-			"transaction_date",
-			"status",
-			"grand_total",
-			"rounded_total",
-			"rounding_adjustment",
-			"disable_rounded_total",
-			"currency",
-			"conversion_rate",
-			"total_qty",
-			"per_delivered",
-			"docstatus",
-			"custom_ecommerce_payment_mode",
-			"skip_delivery_note",  # //// Neoffice — see lifecycle.owes_no_delivery
-		],
+		fields=list(ORDER_ROW_FIELDS),  # //// Neoffice
 		order_by=order_by,
 		start=cint(start),
 		page_length=min(cint(page_length) or PAGE_LENGTH, MAX_PAGE_LENGTH),
@@ -174,10 +197,17 @@ def get_orders(
 
 	lifecycles = read_order_lifecycles(order_names)
 	paid_orders = read_paid_orders(order_names, orders=orders, permitted_payments=payment_read_scope())
+	return_states = store_returns.read_row_states(order_names)  # //// Neoffice
 
 	return {
 		"orders": [
-			get_order_row(row, lifecycles.get(cstr(row.name)), paid_orders, item_counts.get(row.name, 0))
+			# //// Neoffice — `return_state`: what the buyer's request waits for
+			{
+				**get_order_row(
+					row, lifecycles.get(cstr(row.name)), paid_orders, item_counts.get(row.name, 0)
+				),
+				"return_state": return_states.get(cstr(row.name)),
+			}
 			for row in orders
 		],
 		"total": total,
@@ -198,6 +228,21 @@ def count_orders_by_tab(filters: list, or_filters: list | None) -> dict:
 	counts = dict.fromkeys(ORDER_TABS, 0)
 	counts.update({row.tab: cint(row.count) for row in rows})
 	return counts
+
+
+def count_orders_with_returns(filters: list, or_filters: list | None) -> int:
+	"""//// Neoffice — none for who may not read the requests."""
+	if not store_returns.may_read():
+		return 0
+	narrowed = [*filters, get_tab_condition(RETURNS_TAB)]
+	return cint(get_permitted_orders_query([Count("*")], filters=narrowed, or_filters=or_filters).run()[0][0])
+
+
+def get_tab_condition(tab: str):
+	"""//// Neoffice — the orders of one tab, as a condition."""
+	if tab == RETURNS_TAB:
+		return frappe.qb.DocType("Sales Order").name.isin(store_returns.build_open_orders_query())
+	return build_order_tab() == tab
 
 
 def build_order_tab():
@@ -469,6 +514,8 @@ def get_order(sales_order: str):
 	)
 	logged_rows, latest_comment_row = read_order_comments(order.name)
 	fulfilment_events = read_fulfilment_events(order.name, order, payments, packages, logged_rows=logged_rows)
+	return_requests = store_returns.describe_requests(order.name)  # //// Neoffice
+	fulfilment_events.extend(return_requests["events"])  # //// Neoffice
 
 	return {
 		"name": order.name,
@@ -506,6 +553,7 @@ def get_order(sales_order: str):
 		"paid_amount": paid_amount,
 		"can_record_payment": can_record_payment(order.name),
 		"returns": order_return_options(order.name, state["key"]),
+		"return_requests": return_requests["open"],  # //// Neoffice — waiting for the store
 		"payments": payments,
 		"refunded_amount": flt(payment.refunded),
 		"refunded_on": refunds[-1]["date"] if refunds else None,

@@ -43,6 +43,19 @@ def make_photo(size=(40, 30), kind="JPEG", **options):
 	return f"data:image/{kind.lower()};base64,{base64.b64encode(out.getvalue()).decode()}"
 
 
+def keep_in_stock(order, warehouse="Stores - LSD"):
+	"""The order's article is kept in stock, with enough pieces to deliver it."""
+	from erpnext.stock.doctype.stock_entry.stock_entry_utils import make_stock_entry
+
+	for row in order.items:
+		frappe.db.set_value("Item", row.item_code, "is_stock_item", 1)
+		frappe.clear_document_cache("Item", row.item_code)
+		make_stock_entry(
+			item_code=row.item_code, to_warehouse=warehouse, qty=10, rate=40, company=order.company
+		)
+		row.db_set("warehouse", warehouse)
+
+
 class ReturnCase(IntegrationTestCase):
 	"""An order of two pieces, delivered yesterday in one parcel, in a store that takes goods back for 30 days."""
 

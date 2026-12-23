@@ -175,6 +175,9 @@ const THEMES = {
   expired: 'gray',
   disabled: 'gray',
   returned: 'gray',
+  //// Neoffice — what a buyer's return waits for: the store's answer, then the goods.
+  return_requested: 'blue',
+  return_accepted: 'amber',
   wholesale_approved: 'blue',
   wholesale_pending: 'amber',
   wholesale_rejected: 'gray',

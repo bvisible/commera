@@ -5,6 +5,7 @@ import { Alert, Badge, Button, Select, SettingsBody, SettingsRow, Switch, TextIn
 import SettingsPanelHeader from './SettingsPanelHeader.vue'
 import EmptyState from '../EmptyState.vue'
 import SettingsSkeleton from './SettingsSkeleton.vue'
+import NeoReturnSettings from './NeoReturnSettings.vue' //// Neoffice
 import {
   abandonedCheckoutActions,
   RECOVERY_AUDIENCE_OPTIONS,
@@ -145,20 +146,8 @@ function openWorkflowEditor() {
         />
       </SettingsRow>
 
-      <SettingsRow
-        :title="__('Return window (days)')"
-        :description="__('Each package can be returned for this many days after its delivery date, in your store time zone. The last day is included. 0 turns off online returns.')"
-      >
-        <TextInput
-          :model-value="values.return_period"
-          class="w-full sm:w-40"
-          type="number"
-          min="0"
-          :aria-label="__('Return window (days)')"
-          :disabled="save.loading"
-          @change="commit('return_period', $event.target.value, __('Return window'))"
-        />
-      </SettingsRow>
+      <!-- //// Neoffice — upstream's one « Return window (days) » field: the switch, the delay and the reasons are set together. -->
+      <NeoReturnSettings :active="active" />
 
       <!-- //// Neoffice — the quotes: who asks, what the shop announces, how long an answer holds -->
       <div class="divide-y divide-outline-gray-1 pt-5">

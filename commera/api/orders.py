@@ -13,6 +13,7 @@ from commera.orders.refunds import (
 	get_refund_status,
 	make_refund_payment_entry,
 )
+from commera.orders.sent_refunds import read_for_the_order  # //// Neoffice
 from commera.utils import validate_document_access
 
 
@@ -37,6 +38,9 @@ def get_sales_order_refund_status(order_id: str):
 	validate_document_access("Sales Order", order_id)
 	status = get_refund_status(order_id, permitted_payments=payment_read_scope())
 	status["precision"] = frappe.get_precision("Sales Order", "grand_total", status["currency"])
+	may_pay = can_record_payment(order_id)
+	# //// Neoffice — what a provider gave back and the books do not show comes first (orders/sent_refunds.py).
+	sent_back = read_for_the_order(order_id, status) if may_pay else {}
 	for key in ("fully_refunded", "remaining_captured", "receipt", "receipt_conversion"):
 		del status[key]
-	return {**status, "can_record_payment": can_record_payment(order_id)}
+	return {**status, **sent_back, "can_record_payment": may_pay}  # //// Neoffice — see above

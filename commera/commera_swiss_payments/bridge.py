@@ -13,6 +13,7 @@ from frappe.utils import escape_html, get_url_to_form
 from frappe.utils.user import get_users_with_role
 
 from commera.account_papers import INVOICE
+from commera.commera_payment_gateways import lost_refunds
 from commera.commera_swiss_payments.gateway import REQUEST_DOCTYPE, has_payments
 from commera.core import system_user_session
 from commera.roles import COMMERA_ADMIN
@@ -75,6 +76,7 @@ def report_refund(intent_name: str):
 	request = frappe.db.get_value(REQUEST_DOCTYPE, {"order_ref": intent_name}, fields, as_dict=True)
 	if not request or request.status not in ("Paid", "Partially Refunded"):
 		return
+	lost_refunds.look_up(request.name)  # one of ours it never answered: this is its answer
 	# The shop's own refund is recorded before the provider is asked.
 	asked = {"payment_request": request.name, "status": ["!=", "Failed"]}
 	if frappe.db.exists("Gateway Refund", asked):

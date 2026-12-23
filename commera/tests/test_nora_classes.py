@@ -86,6 +86,7 @@ class TestNoraClasses(unittest.TestCase):
 				"questions.close_question",
 				"questions.make_ticket",
 				"questions.release_question",
+				"return_requests.answer_return_request",  # //// Neoffice
 				"returns.return_items",
 			],
 		)

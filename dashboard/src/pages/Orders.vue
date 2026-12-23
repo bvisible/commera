@@ -1,12 +1,15 @@
 <script setup>
-import { onBeforeUnmount, watch } from 'vue' //// Neoffice — watch and onBeforeUnmount for the ticked orders told to Nora
+import { computed, onBeforeUnmount, ref, watch } from 'vue' //// Neoffice — the ticked orders told to Nora, the export's window
 import { usePageQuery } from '../utils/pageWidth'
 import { Button, toast } from 'frappe-ui'
 import AppPageHeader from '../components/AppPageHeader.vue'
 import PageBody from '../components/PageBody.vue'
 import ResourceList from '../components/list/ResourceList.vue'
+import ResponsiveButton from '../components/ResponsiveButton.vue' //// Neoffice — « Export »
 import StatusBadge from '../components/StatusBadge.vue'
+import OrderExportDialog from '../components/order/OrderExportDialog.vue' //// Neoffice
 import OrderPaymentStatus from '../components/order/OrderPaymentStatus.vue'
+import { narrowOrders } from '../components/order/orderExport' //// Neoffice
 import { SORT_CHOICES } from '../components/order/orderView'
 import { useAdminAction } from '../data/api'
 import { useResourceList } from '../data/useResourceList'
@@ -24,6 +27,8 @@ const TABS = [
   { label: __('To ship'), value: 'to_ship', counted: true },
   { label: __('Unpaid'), value: 'unpaid', counted: true },
   { label: __('Shipped'), value: 'shipped' },
+  //// Neoffice — a tab across the others: the orders with a return to answer or to receive (orders.RETURNS_TAB).
+  { label: __('Returns'), value: 'returns', counted: true },
   { label: __('Closed'), value: 'closed' },
 ]
 
@@ -32,6 +37,8 @@ const EMPTY_TABS = {
   to_ship: { title: __('Nothing to ship'), description: __('Orders waiting to be packed and sent show up here.') },
   unpaid: { title: __('No unpaid orders'), description: __('Orders waiting for their payment show up here.') },
   shipped: { title: __('Nothing on its way'), description: __('Orders that have left your store show up here.') },
+  //// Neoffice
+  returns: { title: __('No return to handle'), description: __('Orders whose buyer asks to send items back show up here.') },
   closed: { title: __('No closed orders'), description: __('Delivered, returned and cancelled orders show up here.') },
 }
 
@@ -57,15 +64,11 @@ const list = useResourceList({
   filterFields: FILTER_FIELDS,
   quiet: true,
   extraQuery: { stage: '' },
-  params: ({ tab, stage, search, sort, page, pageSize, filters }) => ({
-    stage: tab === 'to_ship' && stage ? stage : undefined,
-    status: tab === 'all' ? undefined : tab,
-    search: search || undefined,
+  //// Neoffice — narrowOrders holds upstream's own words: the export asks with them too.
+  params: ({ page, pageSize, ...state }) => ({
+    ...narrowOrders(state),
     start: (page - 1) * pageSize,
-    page_length: pageSize,
-    sort_by: sort.key,
-    sort_order: sort.direction,
-    conditions: filters.length ? JSON.stringify(filters) : undefined,
+    page_length: pageSize, //// Neoffice — upstream lists the sort and the filters here: narrowOrders holds them
   }),
 })
 
@@ -75,6 +78,23 @@ const { request: ordersRequest, rows, tab, stage, selection, listView, endSelect
 //// which ones); a page that is left takes them back, so they never follow the merchant to another page.
 watch(selection, (names) => declareSelection('Sales Order', names), { deep: true })
 onBeforeUnmount(() => declareSelection('Sales Order', []))
+
+//// Neoffice — the export's window: the view it speaks of, and what this list asks the server for.
+const isExporting = ref(false)
+const exportView = computed(() => ({
+  label: TABS.find((choice) => choice.value === tab.value)?.label ?? '',
+  count: list.total.value,
+  isNarrowed: Boolean(list.search.value || list.filters.value.length || (tab.value === 'to_ship' && stage.value)),
+}))
+const exportNarrowed = computed(() =>
+  narrowOrders({
+    tab: tab.value,
+    stage: stage.value,
+    search: list.search.value,
+    sort: list.sort.value,
+    filters: list.filters.value,
+  }),
+)
 
 // Below lg the sidebar leaves under 500px, so rows stack under the order cell.
 const isStacked = usePageQuery('(max-width: 1023.98px)')
@@ -155,10 +175,14 @@ function printDeliveryNotes() {
 </script>
 
 <template>
-  <!-- No header actions: a shopper places their own order (the ownership rule in
-       commera/utils.py), and there is no export endpoint. -->
-  <!-- //// Neoffice — desk and till orders are not listed here -->
-  <AppPageHeader :title="__('Website orders')" />
+  <!-- A shopper places their own order (the ownership rule in commera/utils.py): nothing to create here. -->
+  <!-- //// Neoffice — desk and till orders are not listed here; upstream had no export -->
+  <AppPageHeader :title="__('Website orders')">
+    <template #actions>
+      <ResponsiveButton :label="__('Export')" icon="lucide-download" variant="subtle" theme="gray" size="md" @click="isExporting = true" />
+    </template>
+  </AppPageHeader>
+  <OrderExportDialog v-model:open="isExporting" :view="exportView" :narrowed="exportNarrowed" />
 
   <PageBody>
     <!-- Keep each `min-w` above its columns' sum or the customer track collapses. -->
@@ -210,7 +234,8 @@ function printDeliveryNotes() {
           </p>
           <div class="mt-1.5 flex flex-wrap items-center gap-1.5 text-sm">
             <OrderPaymentStatus :state="item.payment_state" />
-            <StatusBadge :status="item.state.key" :label="item.state.label" />
+            <!-- //// Neoffice — a return to handle is said first -->
+            <StatusBadge :status="(item.return_state ?? item.state).key" :label="(item.return_state ?? item.state).label" />
           </div>
         </div>
         <div class="min-w-0 max-lg:hidden">
@@ -232,7 +257,8 @@ function printDeliveryNotes() {
       </template>
 
       <template #cell-shipping="{ item }">
-        <StatusBadge :status="item.state.key" :label="item.state.label" />
+        <!-- //// Neoffice — a return to handle is said first -->
+        <StatusBadge :status="(item.return_state ?? item.state).key" :label="(item.return_state ?? item.state).label" />
       </template>
 
       <template #cell-units="{ item }">

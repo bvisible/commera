@@ -199,6 +199,7 @@ CLASSES = {
 	"settings.save_store_settings": "B",
 	"settings.save_tab_settings": "B",
 	"settings.save_warehouse_pickup": "B",
+	"return_requests.save_return_settings": "B",  # //// Neoffice — the delay and the reasons of a return
 	"stock_sources.delete_stock_source": "B",
 	"stock_sources.save_product_stock_sources": "B",
 	"stock_sources.save_stock_source": "B",
@@ -252,6 +253,7 @@ CLASSES = {
 	"questions.close_question": "C",
 	"questions.make_ticket": "C",
 	"questions.release_question": "C",
+	"return_requests.answer_return_request": "C",  # //// Neoffice — it writes to the buyer
 	# X: Nora never does it and never names it: secrets, payment and shipping integrations, a plugin's commands, a webhook's secret.
 	# //// Neoffice — the whole code of a gift card, which pays for whoever holds it: read on screen, or on its sheet.
 	"gift_cards.get_gift_card_sheet": "X",

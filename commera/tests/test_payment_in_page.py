@@ -150,6 +150,23 @@ class TestStripeOnThePage(IntegrationTestCase):
 		self.assertEqual(created.kwargs["options"], {"stripe_version": API_VERSION})
 		self.assertTrue(session.url.endswith("/cart/checkout"))
 
+	def test_stripe_lists_the_refunds_of_a_payment(self):
+		live = LiveStripeClient("sk_test_x")
+		live.client = MagicMock()  # nothing leaves the test
+		held = SimpleNamespace(id="re_1", status="succeeded", amount=1250)
+		live.client.refunds.list.return_value = SimpleNamespace(data=[held])
+		paid = StripeCheckoutSession(id="cs_live_1", payment_intent="pi_1", currency="chf")
+		settings = frappe.get_single("Stripe Gateway Settings")
+
+		with (
+			patch.object(type(settings), "get_client", return_value=EmbeddedStripeClient(live)),
+			patch.object(LiveStripeClient, "retrieve_checkout_session", return_value=paid),
+		):
+			[refund] = settings.list_refunds("cs_live_1")
+
+		self.assertEqual((refund.refund_id, refund.status, refund.amount), ("re_1", "succeeded", 12.5))
+		self.assertEqual(live.client.refunds.list.call_args.args[0]["payment_intent"], "pi_1")
+
 
 class TestWalleeOnThePage(swiss.SwissGatewayCase):
 	def setUp(self):

@@ -55,3 +55,15 @@ except ImportError:
 
 	def set_payment_schedule(doc):
 		doc.set_payment_schedule()
+
+
+def build_dated_xlsx(rows, name, date_column):
+	"""//// Neoffice — a spreadsheet with a column of real dates, shown as days: Frappe 15 does it alone, Frappe 16
+	adds « 00:00 » to a day unless it is given the style of the column."""
+	import frappe.utils.xlsxutils as xlsx
+
+	if not hasattr(xlsx, "XLSXStyleBuilder"):
+		return xlsx.build_xlsx_response(rows, name)
+	day = {"num_format": xlsx.XLSXStyleBuilder.get_date_format()}
+	styles = {"styles": [day, {"bold": True}], "column_styles": {date_column: [0]}, "row_styles": {0: [1]}}
+	return xlsx.build_xlsx_response(rows, name, styles=styles)

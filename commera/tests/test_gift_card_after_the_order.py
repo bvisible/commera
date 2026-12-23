@@ -317,7 +317,7 @@ class TestTheCardsOfAnOrder(GiftCardSaleCase):
 		def look(*_args):
 			seen.append(bool(frappe.db.get_value("Coupon Code", card, ledger.DISABLED)))
 
-		def create_refund(_request, _amount):
+		def create_refund(_request, _amount, **_asked):
 			look()
 			self.assertLess(frappe.db.get_value("Coupon Code", card, "valid_upto"), getdate(today()))
 			with self.assertRaisesRegex(frappe.ValidationError, "no longer covers"):

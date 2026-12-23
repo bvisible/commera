@@ -62,3 +62,8 @@ class EmbeddedStripeClient:
 	def get_client_secret(self, session_id: str) -> str | None:
 		sessions = self.inner.client.checkout.sessions
 		return sessions.retrieve(session_id, options={"stripe_version": API_VERSION}).client_secret
+
+	def list_refunds(self, payment_intent: str) -> list | None:
+		if not isinstance(self.inner, LiveStripeClient):  # the tests' stand-in keeps no list
+			return None
+		return self.inner.client.refunds.list({"payment_intent": payment_intent, "limit": 100}).data

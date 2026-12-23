@@ -39339,3 +39339,351 @@ msgstr "{0} ha restituito denaro per la fattura {1}, dal proprio lato. Non è an
 msgctxt "A postal account"
 msgid "Check"
 msgstr "Verifica"
+
+#: OrderExportDialog.vue
+msgctxt "A line of an order"
+msgid "Item"
+msgstr "Articolo"
+
+#: OrderExportDialog.vue
+msgctxt "Of a file"
+msgid "Format"
+msgstr "Formato"
+
+#: OrderExportDialog.vue
+msgctxt "The first day of a period"
+msgid "From"
+msgstr "Dal"
+
+#: OrderExportDialog.vue
+msgctxt "The last day of a period"
+msgid "To"
+msgstr "Al"
+
+#: NeoReturnSettings.vue
+msgid "A button in the buyer's order. You accept or refuse each request."
+msgstr "Un pulsante nell'ordine della cliente. Lei accetta o rifiuta ogni richiesta."
+
+#: OrderExportDialog.vue
+msgid "A period"
+msgstr "Un periodo"
+
+#: ReturnRequestCard.vue
+msgid "Accept the return"
+msgstr "Accettare il reso"
+
+#: returnRequest.js
+msgid "Accepted by {0} on {1}. The goods are still to come."
+msgstr "Accettato da {0} il {1}. La merce deve ancora arrivare."
+
+#: NeoReturnSettings.vue
+msgid "Add a reason"
+msgstr "Aggiungere un motivo"
+
+#: return_requests.py
+msgid "Choose between 1 and {0} days."
+msgstr "Scelga tra 1 e {0} giorni."
+
+#: return_requests.py
+msgid "Choose how many days your customers have to send an item back."
+msgstr "Scelga quanti giorni hanno le Sue clienti per rispedire un articolo."
+
+#: NeoReturnSettings.vue
+msgid "Choose how many days your customers have. The button appears once this is saved."
+msgstr "Scelga quanti giorni hanno le Sue clienti. Il pulsante compare una volta salvato."
+
+#: order_export.py
+msgid "Choose the first and the last day of the period."
+msgstr "Scelga il primo e l'ultimo giorno del periodo."
+
+#: OrderExportDialog.vue
+msgid "Choose the first and the last day."
+msgstr "Scelga il primo e l'ultimo giorno."
+
+#: OrderExportDialog.vue
+msgid "Counting the orders…"
+msgstr "Conteggio degli ordini…"
+
+#: returnRequest.js
+msgid "Delivered on {0}."
+msgstr "Consegnato il {0}."
+
+#: orderExport.js
+msgid "Export 1 order"
+msgstr "Esportare 1 ordine"
+
+#: orderExport.js
+msgid "Export {0} orders"
+msgstr "Esportare {0} ordini"
+
+#: NeoReturnSettings.vue
+msgid "It runs from the day the parcel is delivered."
+msgstr "Decorre dal giorno in cui il pacco viene consegnato."
+
+#: NeoReturnSettings.vue
+msgid "Let buyers ask for a return online"
+msgstr "Permettere alle Sue clienti di chiedere un reso online"
+
+#: Orders.vue
+msgid "No return to handle"
+msgstr "Nessun reso da gestire"
+
+#: order_export.py
+msgid "One file holds {0} orders at most: choose a shorter period."
+msgstr "Un file contiene al massimo {0} ordini: scelga un periodo più breve."
+
+#: OrderExportDialog.vue
+msgid "One row per"
+msgstr "Una riga per"
+
+#: returnSettings.js
+msgid "Online returns are off"
+msgstr "I resi online sono disattivati"
+
+#: OrderExportDialog.vue
+msgid "Orders to export"
+msgstr "Ordini da esportare"
+
+#: Orders.vue
+msgid "Orders whose buyer asks to send items back show up here."
+msgstr "Qui compaiono gli ordini per i quali la cliente chiede di rispedire degli articoli."
+
+#: ReturnRequestCard.vue
+msgid "Photo {0} of the buyer"
+msgstr "Foto {0} della cliente"
+
+#: ReturnRequestCard.vue
+msgid "Reason: {0}"
+msgstr "Motivo: {0}"
+
+#: NeoReturnSettings.vue
+msgid "Reasons offered"
+msgstr "Motivi proposti"
+
+#: returnSettings.js
+msgid "Reasons saved"
+msgstr "Motivi salvati"
+
+#: ReturnRequestCard.vue
+msgid "Receive the return"
+msgstr "Ricevere il reso"
+
+#: RefuseReturnDialog.vue
+msgid "Refuse the return"
+msgstr "Rifiutare il reso"
+
+#: OrderDetail.vue
+msgid "Return accepted. {0} is told by e-mail."
+msgstr "Reso accettato. {0} viene informato via e-mail."
+
+#: returnRequest.js
+msgid "Return of {0}: accepted"
+msgstr "Reso di {0}: accettato"
+
+#: returnRequest.js
+msgid "Return possible until {0}."
+msgstr "Reso possibile fino al {0}."
+
+#: OrderDetail.vue
+msgid "Return refused. {0} is told by e-mail."
+msgstr "Reso rifiutato. {0} viene informato via e-mail."
+
+#: NeoReturnSettings.vue
+msgid "Returns"
+msgstr "Resi"
+
+#: NeoReturnSettings.vue
+msgid "The buyer picks one for each item."
+msgstr "La cliente ne sceglie uno per ogni articolo."
+
+#: OrderExportDialog.vue
+msgid "The file could not be made. Try again."
+msgstr "Il file non è stato creato. Riprovi."
+
+#: returnRequest.js
+msgid "The goods are still to come."
+msgstr "La merce deve ancora arrivare."
+
+#: RefuseReturnDialog.vue
+msgid "The item was used."
+msgstr "L'articolo è stato usato."
+
+#: OrderExportDialog.vue
+msgid "The orders on screen"
+msgstr "Gli ordini a schermo"
+
+#: return_requests.py
+msgid "The reasons must be a list."
+msgstr "I motivi devono essere un elenco."
+
+#: store_returns.py
+msgid "The return came back"
+msgstr "Il reso è arrivato"
+
+#: order_export.py
+msgid "This file cannot be made."
+msgstr "Questo file non può essere creato."
+
+#: returnSettings.js
+msgid "Time to return saved"
+msgstr "Termine per il reso salvato"
+
+#: NeoReturnSettings.vue
+msgid "Time to return"
+msgstr "Termine per il reso"
+
+#: orderExport.js
+msgid "View “{0}”: {1}, with your filters."
+msgstr "Vista «{0}»: {1}, con i Suoi filtri."
+
+#: orderExport.js
+msgid "View “{0}”: {1}."
+msgstr "Vista «{0}»: {1}."
+
+#: returnSettings.js
+msgid "Your customers can ask for a return"
+msgstr "Le Sue clienti possono chiedere un reso"
+
+#: store_returns.py
+msgid "{0} accepted the return"
+msgstr "Reso accettato da {0}"
+
+#: store_returns.py
+msgid "{0} asked for a return"
+msgstr "Reso richiesto da {0}"
+
+#: returnRequest.js
+msgid "{0} asks for a return"
+msgstr "{0} chiede un reso"
+
+#: store_returns.py
+msgid "{0} cancelled their return"
+msgstr "{0} ha annullato il reso"
+
+#: return_requests.py
+msgid "{0} reasons at most."
+msgstr "Al massimo {0} motivi."
+
+#: RefuseReturnDialog.vue
+msgid "{0} receives your answer by e-mail."
+msgstr "{0} riceve la Sua risposta via e-mail."
+
+#: store_returns.py
+msgid "{0} refused the return"
+msgstr "Reso rifiutato da {0}"
+
+#: ReturnRequestCard.vue
+msgid "“{0}”"
+msgstr "«{0}»"
+
+#: desk_returns.py
+msgid "{0} has no money left to give back."
+msgstr "Sulla nota di credito {0} non resta alcun importo da rimborsare."
+
+#: desk_returns.py
+msgid "{0} was already given back by {1} and is not in the books: settle that one first."
+msgstr "{0} è già stato rimborsato da {1} e non è in contabilità: si occupi prima di questo rimborso."
+
+#: desk_returns.py
+msgid "{0} was sent back by {1}, which has not confirmed it yet."
+msgstr "{0} è stato rimborsato da {1}, che non l'ha ancora confermato."
+
+#: gateway_refund.js
+msgid "Does the provider show no refund of this amount? It can then be asked again."
+msgstr "Il fornitore non mostra nessun rimborso di questo importo? Allora lo si può richiedere di nuovo."
+
+#: gateway_refund.js
+msgid "Does the provider show this refund as sent to the customer?"
+msgstr "Il fornitore mostra questo rimborso come inviato al cliente?"
+
+#: gateway_refund.js
+msgid "Nothing was sent"
+msgstr "Non è stato inviato nulla"
+
+#: gateway_refund.js
+msgid "The money was sent"
+msgstr "Il denaro è stato inviato"
+
+#: sent_refunds.py
+msgid "{0} sent money back by itself: check the amount there, then use Refund on the order for exactly that amount."
+msgstr "{0} ha restituito denaro di propria iniziativa: controlli lì l'importo, poi usi «Rimborso» sull'ordine per esattamente quell'importo."
+
+#: desk_returns.py
+msgid "{0} was already given back by {1}, more than {2} still owes: use Refund on the order for exactly that amount."
+msgstr "{0} è già stato rimborsato da {1}, più di quanto resta da rimborsare su {2}: usi «Rimborso» sull'ordine per esattamente quell'importo."
+
+#: sent_refunds.py
+msgid "{0} was given back by {1}, and {2} already shows a payment of that amount. The same money: cancel {2} and start again. Other money: use Refund on the order."
+msgstr "{0} è stato rimborsato da {1}, e {2} mostra già un pagamento di quell'importo. Se è lo stesso denaro, annulli {2} e ricominci. Altrimenti usi «Rimborso» sull'ordine."
+
+#: RefundDialog.vue
+msgid "Refund already made"
+msgstr "Rimborso già effettuato"
+
+#: gateway_refund.js
+msgid "The provider gave no clear answer. Look there whether this money was sent, then say it here."
+msgstr "Il prestatore non ha dato una risposta chiara. Verifichi presso di lui se questo denaro è stato inviato, poi lo indichi qui."
+
+#: gateway_refund.py
+msgid "The provider has answered meanwhile: this refund is settled."
+msgstr "Il prestatore ha nel frattempo risposto: questo rimborso è regolato."
+
+#: gateway_refund.py
+msgid "The provider is still being asked: try again in a few minutes."
+msgstr "Si sta ancora interrogando il prestatore: riprovi tra qualche minuto."
+
+#: RefundDialog.vue
+msgid "Write it in the books"
+msgstr "Registrarlo in contabilità"
+
+#: sent_refunds.py
+msgid "{0} already gave this payment back, and {1} shows it in the books: give the rest back another way."
+msgstr "{0} ha già restituito questo pagamento, e {1} lo mostra in contabilità: rimborsi il resto in un altro modo."
+
+#: RefundDialog.vue
+msgid "{0} already gave {1} back to the customer. This writes it in the books: nothing is sent."
+msgstr "{0} ha già rimborsato {1} al cliente. Questo lo registra in contabilità: non viene inviato nulla."
+
+#: sent_refunds.py
+msgid "{0} already shows a payment of {1}. If it is the same money, cancel {0} first."
+msgstr "{0} mostra già un pagamento di {1}. Se si tratta dello stesso denaro, annulli prima {0}."
+
+#: OrderDetail.vue
+msgid "{0} gave money back that is not in the books: use Refund to write it down."
+msgstr "{0} ha rimborsato denaro che non è in contabilità: usi «Rimborso» per registrarlo."
+
+#: refunds.py
+msgid "{0} was asked back from {1}, which gave no clear answer. Check there whether the money left, then say it on the Gateway Refund {2}."
+msgstr "È stato richiesto a {1} il rimborso di {0}, che non ha dato una risposta chiara. Verifichi presso di lui se il denaro è uscito, poi lo indichi sul Rimborso gateway {2}."
+
+#: sent_refunds.py
+msgid "{0} was given back by {1} and is not in the books: use Refund on the order {2} first."
+msgstr "{1} ha rimborsato {0}, e non è in contabilità: usi prima «Rimborso» sull'ordine {2}."
+
+#: RefundDialog.vue
+msgid "Amount given back"
+msgstr "Importo restituito"
+
+#: RefundDialog.vue
+msgid "{0} at most."
+msgstr "Al massimo {0}."
+
+#: RefundDialog.vue
+msgid "{0} gave money back to the customer without saying how much. Read the amount there and write it here: nothing is sent."
+msgstr "{0} ha restituito denaro al cliente senza indicare quanto. Legga lì l'importo e lo scriva qui: non viene inviato nulla."
+
+#: sent_refunds.py
+msgid "{0} sent money back by itself, and {1} may already show it. The same money: cancel {1} and start again. Other money: use Refund on the order for exactly what {0} sent."
+msgstr "{0} ha restituito denaro di propria iniziativa, e {1} potrebbe già mostrarlo. Stesso denaro: annulli {1} e ricominci da capo. Altro denaro: usi «Rimborso» sull'ordine per esattamente ciò che {0} ha restituito."
+
+#: sent_refunds.py
+msgid "{0} was already given back by {1} and is not in the books: write a payment to the customer with the mode of payment {1} and the reference {2}."
+msgstr "{0} è già stato restituito da {1} e non è nella contabilità: registri un pagamento al cliente con la modalità di pagamento {1} e il riferimento {2}."
+
+#: sent_refunds.py
+msgid "{0} sent money back by itself, and {1} may already show it. The same money: cancel {1} and start again. Other money: write a payment to the customer with the mode of payment {0} and the reference {2}."
+msgstr "{0} ha restituito denaro di propria iniziativa, e {1} potrebbe già mostrarlo. Stesso denaro: annulli {1} e ricominci da capo. Altro denaro: registri un pagamento al cliente con la modalità di pagamento {0} e il riferimento {2}."
+
+#: sent_refunds.py
+msgid "{0} sent money back by itself: check the amount there, then write a payment to the customer with the mode of payment {0} and the reference {1}."
+msgstr "{0} ha restituito denaro di propria iniziativa: controlli lì l'importo, poi registri un pagamento al cliente con la modalità di pagamento {0} e il riferimento {1}."

@@ -14,22 +14,31 @@ import frappe
 import redis
 import requests
 from bwh_payments_core.contract import PaymentGatewayBase
+from erpnext.accounts.doctype.payment_entry.payment_entry import get_payment_entry
 from frappe.tests import IntegrationTestCase
 from frappe.utils import add_to_date, now_datetime
-from frappe.utils.data import flt, getdate
+from frappe.utils.data import cint, flt, getdate, nowdate
 from frappe.website.serve import get_response_content
 from werkzeug.test import EnvironBuilder
 from werkzeug.wrappers import Request
 
+from commera.api.orders import cancel_order, create_refund_payment_entry, get_sales_order_refund_status
 from commera.checkout_state import fix_payment_schedule_dates  # //// Neoffice — moved by upstream
+from commera.commera_payment_gateways import lost_refunds
 from commera.commera_payment_gateways.connectors import get_connector_class, get_connector_doctypes
 from commera.commera_swiss_payments.bridge import get_paid_after_closing
 from commera.jobs import sweep_payment_request, sync_pending_gateway_payments
 from commera.localization.routing import localize_request
+from commera.orders.desk_returns import ShopReturn
+from commera.orders.sent_refunds import get_sent_refund, went_back_by_itself
+from commera.roles import COMMERA_ADMIN
+from commera.sdk import STORE_ORDER_TYPE
 from commera.shop_themes.doctype.shop_theme.shop_theme import get_theme_context, render_theme_context
 from commera.shop_themes.doctype.shop_theme_settings.shop_theme_settings import seed_default_routes
 from commera.storefront_cache import _flush_pending_commit_bumps
 from commera.tests import test_payment_hooks as hooks
+from commera.tests.test_admin_orders import acting_as
+from commera.tests.test_order_access import make_staff_user
 
 SWISS_GATEWAYS = {
 	"Payrexx Gateway Settings": "Payrexx",
@@ -53,6 +62,7 @@ class StubDriver:
 		self.next_action = None
 		self.requests = []
 		self.refunds = []
+		self.refund_answer = {"status": "refunded"}
 
 	def create_intent(self, request):
 		from payments.drivers.base import DriverResponse
@@ -80,7 +90,7 @@ class StubDriver:
 		from payments.drivers.base import DriverResponse
 
 		self.refunds.append((provider_intent_id, amount))
-		return DriverResponse(status="refunded", provider_intent_id=provider_intent_id)
+		return DriverResponse(provider_intent_id=provider_intent_id, **self.refund_answer)
 
 
 class TestSwissGatewayRegistry(IntegrationTestCase):
@@ -444,6 +454,56 @@ class TestSwissGatewayPayments(SwissGatewayCase):
 			frappe.db.get_value("Gateway Refund", {"payment_request": request.name}, "status"), "Processed"
 		)
 
+	def ask_for_a_refund(self, **answer):
+		_quotation, request = self.make_quotation_and_request()
+		self.settle(request)
+		self.driver.refund_answer = answer
+		with self.assertRaises(frappe.ValidationError):
+			request.refund(flt(request.amount))
+		return frappe.get_last_doc("Gateway Refund", {"payment_request": request.name})
+
+	def test_only_a_clear_no_of_the_provider_is_a_refusal(self):
+		for message, status in (
+			("The balance is too low (HTTP 422) on POST /refund", "Failed"),
+			("[HTTP 400] Refund not allowed", "Failed"),
+			("Refund 7 state=FAILED", "Failed"),
+			("Too many requests (HTTP 429) on POST /refund", "Pending"),
+			("Bad gateway (HTTP 502) on POST /refund", "Pending"),
+			("Read timed out", "Pending"),
+		):
+			with self.subTest(message):
+				refund = self.ask_for_a_refund(status="failed", error_message=message)
+				self.assertEqual(refund.status, status)
+				self.assertIn(message, refund.error)
+
+	def test_a_refund_on_its_way_waits_for_the_providers_word(self):
+		refund = self.ask_for_a_refund(status="processing")
+		self.assertEqual((refund.status, refund.refund_id), ("Pending", None))
+		lost_refunds.look_up(refund.payment_request)
+		self.assertEqual(refund.reload().status, "Pending")
+
+		request = frappe.get_doc("Gateway Payment Request", refund.payment_request)
+		intent = frappe.get_doc("Payment Intent", request.order_ref)
+		with patch("frappe.enqueue", side_effect=frappe.enqueue) as enqueue:
+			intent.transition_to("refunded", event_source="webhook")
+
+		refund.reload()
+		self.assertEqual((refund.status, refund.refund_id), ("Processed", request.order_ref))
+		self.assertEqual(request.reload().status, "Refunded")
+		self.assertIn(
+			"commera.refunds.report_unbooked", [call.args[0] for call in enqueue.call_args_list if call.args]
+		)
+
+	def test_only_money_the_provider_sent_by_itself_went_back_by_itself(self):
+		_quotation, request = self.make_quotation_and_request()
+		intent = self.settle(request)
+		self.assertFalse(went_back_by_itself(request))
+		with patch("commera.commera_swiss_payments.bridge.send_to_the_shop"):
+			intent.transition_to("refunded", event_source="webhook")
+		self.assertTrue(went_back_by_itself(request))
+		request.refund(flt(request.amount))
+		self.assertFalse(went_back_by_itself(request))
+
 	# //// Neoffice — money the provider sends back by itself is told to the shop and booked without a second ask.
 	def test_money_sent_back_at_the_provider_is_told_to_the_shop(self):
 		quotation, request = self.make_quotation_and_request()
@@ -470,6 +530,123 @@ class TestSwissGatewayPayments(SwissGatewayCase):
 		self.assertEqual(
 			frappe.db.get_value("Gateway Refund", {"payment_request": request.name}, "status"), "Processed"
 		)
+
+	def place_an_order(self):
+		"""Paid through the payments app, and invoiced."""
+		quotation, self.request = self.make_quotation_and_request()
+		self.intent = self.settle(self.request)
+		(order,) = self.submitted_sales_orders(quotation.name)
+		return frappe.get_doc("Sales Order", order)
+
+	def give_back_at_the_provider(self):
+		"""In its own back office: the payments app hears that money went back, not how much."""
+		user = frappe.session.user
+		frappe.set_user("Guest")
+		with patch("commera.commera_swiss_payments.bridge.send_to_the_shop"):
+			self.intent.transition_to("refunded", event_source="webhook")
+		frappe.set_user(user)
+
+	def credit_one_unit(self, order) -> str:
+		from commera.tests.test_order_refunds import TestOrderRefunds  # whose own imports lead back here
+
+		return TestOrderRefunds.return_one_unit(self, order)
+
+	def pay_by_hand(self, note: str) -> str:
+		with acting_as("accountant"):
+			entry = get_payment_entry("Sales Invoice", note)
+			entry.update({"reference_no": "ZZ-BANK-SLIP", "reference_date": nowdate()})
+			entry.insert()
+			entry.submit()
+		return entry.name
+
+	def act_as(self, role: str):
+		frappe.set_user(make_staff_user(role))
+
+	def assert_nothing_asked(self, **rows):
+		self.assertEqual(self.driver.refunds, [])
+		found = frappe.get_all("Gateway Refund", {"payment_request": self.request.name}, ["amount", "status"])
+		self.assertEqual([(flt(row.amount), row.status) for row in found], rows.get("booked", []))
+
+	def test_a_payment_the_provider_gave_back_once_is_not_booked_twice(self):
+		order = self.place_an_order()
+		self.give_back_at_the_provider()
+		by_hand = self.pay_by_hand(self.credit_one_unit(order))  # who read the amount there wrote it down
+
+		receipt = frappe._dict(mode_of_payment=self.request.gateway, reference_no=self.request.order_ref)
+		self.assertTrue(ShopReturn.gives_back_no_more(None, receipt))
+		self.assertIsNone(get_sent_refund(order.name))
+		self.credit_one_unit(order)
+		with self.assertRaisesRegex(frappe.ValidationError, "give the rest back another way"):
+			create_refund_payment_entry(order.name, flt(order.grand_total) / 2)
+		order.db_set({"owner": self.contact_email, "order_type": STORE_ORDER_TYPE})
+		frappe.set_user(self.make_shopper())
+		with self.assertRaisesRegex(frappe.ValidationError, "Contact the store") as refusal:
+			cancel_order(order.name)
+		self.assertNotIn(by_hand, str(refusal.exception))
+		self.assert_nothing_asked()
+
+	def make_shopper(self) -> str:
+		if not frappe.db.exists("User", self.contact_email):
+			user = {"doctype": "User", "email": self.contact_email, "first_name": "Zz"}
+			user = frappe.get_doc({**user, "send_welcome_email": 0, "user_type": "Website User"})
+			user.insert(ignore_permissions=True).add_roles("Customer")
+		return self.contact_email
+
+	def test_what_was_paid_by_hand_before_is_other_money(self):
+		order = self.place_an_order()
+		half = flt(order.grand_total) / 2
+		by_hand = self.pay_by_hand(self.credit_one_unit(order))
+		self.give_back_at_the_provider()
+		second = self.credit_one_unit(order)
+		self.act_as(COMMERA_ADMIN)
+		self.assertIn(by_hand, get_sent_refund(order.name).doubt)
+		page = get_sales_order_refund_status(order.name)
+		self.assertEqual((page["sent_by"], page["ask_amount"]), (self.request.gateway, True))
+		self.assertIn(by_hand, page["warning"])
+		for amount, version in ((half, None), (None, page["version"])):
+			with self.assertRaisesRegex(frappe.ValidationError, "may already show it"):
+				create_refund_payment_entry(order.name, amount, expected_version=version)
+
+		create_refund_payment_entry(order.name, half, expected_version=page["version"])
+
+		self.assert_nothing_asked(booked=[(half, "Processed")])
+		self.assertEqual(flt(frappe.db.get_value("Sales Invoice", second, "outstanding_amount")), 0)
+		self.assertIsNone(get_sent_refund(order.name))
+
+	def test_all_given_back_by_hand_leaves_nothing_to_say(self):
+		"""The accountant was faster than the provider's webhook."""
+		order = self.place_an_order()
+		for _unit in range(cint(order.total_qty)):
+			self.pay_by_hand(self.credit_one_unit(order))
+		self.give_back_at_the_provider()
+		self.act_as(COMMERA_ADMIN)
+		page = get_sales_order_refund_status(order.name)
+		self.assertFalse(page.keys() & {"doubt", "sent_by"})
+
+	def test_a_cancel_does_not_guess_how_much_went_back(self):  # role-check: ok the shopper cancels
+		order = self.place_an_order()
+		self.give_back_at_the_provider()
+		for user, says in (
+			(self.make_shopper(), "Contact the store"),
+			(make_staff_user(COMMERA_ADMIN), "sent money back by itself"),
+		):
+			order.db_set({"owner": user, "order_type": STORE_ORDER_TYPE})
+			frappe.set_user(user)
+			with self.subTest(says), self.assertRaisesRegex(frappe.ValidationError, says):
+				cancel_order(order.name)
+		self.assertNotEqual(order.reload().status, "Closed")
+		self.assert_nothing_asked()
+
+	def test_a_page_read_before_the_money_went_back_books_nothing(self):
+		order = self.place_an_order()
+		self.act_as(COMMERA_ADMIN)
+		page = get_sales_order_refund_status(order.name)
+		self.give_back_at_the_provider()
+		with self.assertRaisesRegex(frappe.ValidationError, "refund has changed"):
+			create_refund_payment_entry(
+				order.name, page["refundable_amount"], expected_version=page["version"]
+			)
+		self.assert_nothing_asked()
 
 	def test_a_refund_of_ours_tells_nobody(self):
 		_quotation, request = self.make_quotation_and_request()

@@ -97,3 +97,11 @@ export function createQueuedReload(request) {
     request.reload()
   }
 }
+
+//// Neoffice — a file made by the server: its answer, or its refusal thrown with the server's own words.
+export async function fetchAdminFile(path, query) {
+  const answer = await fetch(`${methodUrl(path)}?${query}`)
+  if (answer.ok) return answer
+  const said = (await answer.json().catch(() => ({}))).errors?.[0]
+  throw Object.assign(new Error(said?.message ?? ''), said)
+}

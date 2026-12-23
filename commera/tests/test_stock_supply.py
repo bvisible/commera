@@ -233,6 +233,12 @@ class TestStockSupply(IntegrationTestCase):
 		notes = [line["source_note"].split(" ")[0] for line in view["unfulfilled_items"]]
 		self.assertEqual(notes, ["Store", "Supplier"])
 
+	def test_a_line_that_left_expects_nothing_more(self):  # role-check: ok the order is the scene
+		line = self.make_order(self.store).items[0]
+		self.assertIn("Expected delivery", sources.get_order_line_notes([line.name])[line.name])
+		line.db_set("delivered_qty", line.qty)
+		self.assertEqual(sources.get_order_line_notes([line.name]), {line.name: "Store"})
+
 	def test_the_suppliers_own_stock_ships_nothing(self):
 		"""No purchase order was placed, or its draft was deleted: nothing arrived, whatever it holds."""
 		order = self.make_order(self.supplier_stock)

@@ -1,0 +1,232 @@
+# //// Neoffice — added file (no upstream equivalent)
+"""The store reads what its buyers ask to send back, answers, and decides whether they may ask at all. Every act is made by
+the shop's own admin, never by Administrator."""
+
+from unittest.mock import patch
+
+import frappe
+
+from commera.api.admin.orders import ORDER_TABS, get_order, get_orders
+from commera.api.admin.return_requests import (
+	answer_return_request,
+	get_return_settings,
+	save_return_settings,
+)
+from commera.api.admin.settings import get_advanced_settings
+from commera.orders import store_returns
+from commera.orders.return_requests import ACCEPTED, DOCTYPE, REFUSED, REQUESTED
+from commera.roles import COMMERA_ADMIN, COMMERA_USER
+from commera.sdk import account
+from commera.tests.test_order_access import make_staff_user
+from commera.tests.test_return_requests import REASONS, ReturnCase, keep_in_stock, make_photo
+
+
+class StoreCase(ReturnCase):
+	def setUp(self):
+		super().setUp()
+		self.order.db_set("contact_email", self.shopper)
+		self.admin = make_staff_user(COMMERA_ADMIN)
+
+	def as_the_store(self, function, *args, **kwargs):
+		frappe.set_user(self.admin)
+		return function(*args, **kwargs)
+
+	def list_orders(self, **narrowed):
+		conditions = [["customer", "=", self.order.customer]]
+		return self.as_the_store(get_orders, conditions=conditions, **narrowed)
+
+	def open_request(self):
+		[request] = self.as_the_store(get_order, self.order.name)["return_requests"]
+		return request
+
+
+class TestTheListOfOrders(StoreCase):
+	def test_the_tab_holds_the_orders_with_a_return_to_answer_or_to_receive(self):
+		self.assertEqual(self.list_orders()["tab_counts"]["returns"], 0)
+		self.ask()
+		page = self.list_orders(status="returns")
+		self.assertEqual((page["total"], page["tab_counts"]["returns"]), (1, 1))
+		[row] = page["orders"]
+		self.assertEqual((row["name"], row["return_state"]["key"]), (self.order.name, "return_requested"))
+		self.assertEqual(sum(page["tab_counts"][tab] for tab in ORDER_TABS), 1, "it stays in its own tab too")
+
+		self.as_the_store(answer_return_request, self.get_request().name, 1)
+		[row] = self.list_orders(status="returns")["orders"]
+		self.assertEqual(row["return_state"]["key"], "return_accepted")
+
+		self.bring_back()
+		page = self.list_orders(status="returns")
+		self.assertEqual((page["orders"], page["total"]), ([], 0))
+
+	def test_an_order_nobody_asks_about_says_nothing(self):
+		[row] = self.list_orders()["orders"]
+		self.assertIsNone(row["return_state"])
+
+
+class TestTheOrderOfTheStore(StoreCase):
+	def test_the_order_shows_who_asks_what_and_until_when(self):
+		self.ask(word="The handle is broken", photos=[make_photo()])
+		request = self.open_request()
+		self.assertEqual((request["status"], request["word"]), ("requested", "The handle is broken"))
+		self.assertEqual(request["person"], self.order.customer_name)
+		[line] = request["lines"]
+		self.assertEqual((line["qty"], line["reason"]), (1, REASONS[0]))
+		self.assertEqual(line["so_detail"], self.order.items[0].name)
+		self.assertEqual((request["last_return_date"] - request["delivered_on"].date()).days, 30)
+		self.assertTrue(request["may_answer"])
+
+	def test_the_store_opens_the_photo_and_another_buyer_does_not(self):
+		self.ask(photos=[make_photo()])
+		[url] = self.open_request()["photos"]
+		photo = frappe.get_doc("File", {"file_url": url})
+		for user, may in ((self.admin, True), (self.shopper, True), (self.other, False)):
+			self.assertEqual(bool(photo.has_permission("read", user=user)), may, user)
+
+	def test_the_timeline_tells_the_whole_story(self):
+		self.ask()
+		self.as_the_store(answer_return_request, self.get_request().name, 1)
+		self.bring_back()
+		events = self.as_the_store(get_order, self.order.name)["fulfilment_events"]
+		keys = [event["id"].rsplit(":", 1)[1] for event in events if event["id"].startswith("return:")]
+		self.assertEqual(keys, ["asked", "answered", "received"])
+
+
+class TestTheAnswer(StoreCase):
+	def test_an_accepted_return_goes_on_in_the_erps_window_and_writes_nothing_here(self):
+		keep_in_stock(self.order)
+		self.ask()
+		with patch.object(store_returns, "has_desk_window", return_value=True):
+			answer = self.as_the_store(answer_return_request, self.get_request().name, 1)
+		self.assertEqual(answer, {"status": "accepted", "in_desk": True})
+		request = self.get_request()
+		self.assertEqual((request.status, request.answered_by), (ACCEPTED, self.admin))
+		self.assertFalse(frappe.db.exists("Delivery Note", {"return_against": self.note.name}))
+		self.assertEqual(self.mails.call_args.args[0], "return_accepted")
+
+	def test_without_that_window_the_draft_return_note_is_written_once(self):
+		self.ask()
+		with patch.object(store_returns, "has_desk_window", return_value=False):
+			answer = self.as_the_store(answer_return_request, self.get_request().name, 1)
+		self.assertFalse(answer["in_desk"])
+		[name] = frappe.get_all("Delivery Note", {"return_against": self.note.name}, pluck="name")
+		note = frappe.get_doc("Delivery Note", name)
+		self.assertEqual((note.docstatus, [row.qty for row in note.items]), (0, [-1]))
+		self.assertEqual(note.items[0].custom_reason_for_return, REASONS[0])
+
+	def test_what_the_stock_does_not_keep_by_the_piece_never_goes_to_the_window(self):
+		"""An article made to order, or followed by batch: the window would refuse it."""
+		keep_in_stock(self.order)
+		with patch.object(store_returns, "has_desk_window", return_value=True):
+			for field, value in (("is_stock_item", 0), ("has_batch_no", 1), ("has_serial_no", 1)):
+				kept = {"is_stock_item": 1, "has_batch_no": 0, "has_serial_no": 0}
+				self.assertTrue(store_returns.goes_to_the_window([self.item_code]))
+				frappe.db.set_value("Item", self.item_code, {**kept, field: value})
+				self.assertFalse(store_returns.goes_to_the_window([self.item_code]), field)
+				frappe.db.set_value("Item", self.item_code, kept)
+
+	def test_who_may_not_deliver_is_not_sent_to_the_window(self):
+		keep_in_stock(self.order)
+		with patch.object(store_returns, "has_desk_window", return_value=True):
+			self.assertTrue(self.as_the_store(store_returns.may_receive, [self.item_code]))
+			frappe.set_user(make_staff_user("Accounts User"))
+			self.assertFalse(store_returns.may_receive([self.item_code]))
+
+	def test_a_refusal_carries_the_word_of_the_store(self):
+		self.ask()
+		self.as_the_store(answer_return_request, self.get_request().name, 0, "It was used")
+		request = self.get_request()
+		self.assertEqual((request.status, request.answer), (REFUSED, "It was used"))
+		self.assertEqual(self.mails.call_args.args[0], "return_refused")
+		self.assertEqual(self.as_the_store(get_order, self.order.name)["return_requests"], [])
+
+	def test_a_request_is_answered_once(self):
+		self.ask()
+		name = self.get_request().name
+		self.as_the_store(answer_return_request, name, 0)
+		with self.assertRaisesRegex(frappe.ValidationError, "already been answered"):
+			self.as_the_store(answer_return_request, name, 1)
+
+	def test_an_accepted_return_whose_goods_never_come_is_closed_by_a_refusal(self):
+		self.ask()
+		name = self.get_request().name
+		self.as_the_store(answer_return_request, name, 1)
+		with self.assertRaisesRegex(frappe.ValidationError, "already been answered"):
+			self.as_the_store(answer_return_request, name, 1)
+		self.as_the_store(answer_return_request, name, 0, "Nothing came back")
+		self.assertEqual(self.list_orders(status="returns")["orders"], [])
+
+	def test_nobody_else_answers(self):
+		self.ask()
+		name = self.get_request().name
+		for user in (self.shopper, self.other, "Guest", make_staff_user(COMMERA_USER)):
+			frappe.set_user(user)
+			with self.assertRaises(frappe.PermissionError, msg=user):
+				answer_return_request(name, 1)
+			frappe.set_user("Administrator")
+		self.assertEqual(self.get_request().status, REQUESTED)
+
+
+class TestTheSettings(StoreCase):
+	def setUp(self):
+		super().setUp()
+		self.set_store(return_period=0, custom_online_returns_off=0)
+		self.set_reasons(())
+
+	def test_nothing_is_offered_before_the_store_chooses_its_delay(self):
+		self.assertEqual(self.as_the_store(get_return_settings), {"accepts": False, "days": 0, "reasons": []})
+		with self.assertRaisesRegex(frappe.ValidationError, "how many days"):
+			self.as_the_store(save_return_settings, accepts=1)
+		self.assertFalse(self.as_the_store(get_return_settings)["accepts"])
+
+	def test_the_delay_turns_the_button_on_with_the_first_reasons(self):
+		saved = self.as_the_store(save_return_settings, accepts=1, days=14)
+		self.assertEqual((saved["accepts"], saved["days"]), (True, 14))
+		self.assertEqual(
+			[row["label"] for row in saved["reasons"]],
+			["Damaged on arrival", "Wrong size", "Not as described", "Changed my mind"],
+		)
+		frappe.set_user(self.shopper)
+		self.assertTrue(account.get_return_options(self.order.name)["can_return"])
+
+	def test_the_switch_keeps_the_delay_and_a_store_that_had_one_keeps_its_own(self):
+		self.set_store(return_period=60)
+		self.set_reasons(("Too heavy",))
+		self.assertTrue(self.as_the_store(get_return_settings)["accepts"])
+		off = self.as_the_store(save_return_settings, accepts=0)
+		self.assertEqual((off["accepts"], off["days"]), (False, 60))
+		frappe.set_user(self.shopper)
+		self.assertFalse(account.get_return_options(self.order.name)["can_return"])
+		on = self.as_the_store(save_return_settings, accepts=1)
+		self.assertEqual((on["accepts"], on["days"]), (True, 60))
+		self.assertEqual([row["label"] for row in on["reasons"]], ["Too heavy"])
+
+	def test_the_reasons_are_written_in_the_order_given_without_twice_the_same(self):
+		self.as_the_store(save_return_settings, accepts=1, days=14)
+		saved = self.as_the_store(
+			save_return_settings, reasons=["Wrong size", "  Too   heavy ", "Wrong size", ""]
+		)
+		self.assertEqual([row["label"] for row in saved["reasons"]], ["Wrong size", "Too heavy"])
+		self.assertEqual(self.as_the_store(save_return_settings, reasons=[])["reasons"], [])
+
+	def test_a_reason_read_in_french_keeps_its_english_words(self):
+		self.as_the_store(save_return_settings, accepts=1, days=14)
+		french = {"Wrong size": "Mauvaise taille"}
+		with patch("commera.api.admin.return_requests._", side_effect=lambda text: french.get(text, text)):
+			self.as_the_store(save_return_settings, reasons=["Mauvaise taille"])
+		settings = frappe.get_doc("Commera Settings")
+		self.assertEqual([row.display_name for row in settings.reason_for_return], ["Wrong size"])
+
+	def test_a_delay_out_of_reason_is_refused(self):
+		for days in (0, -3, 99999):
+			with self.assertRaises(frappe.ValidationError, msg=days):
+				self.as_the_store(save_return_settings, days=days)
+
+	def test_the_advanced_page_does_not_show_the_switch_twice(self):
+		self.assertNotIn("custom_online_returns_off", str(self.as_the_store(get_advanced_settings)))
+
+	def test_only_the_shops_admin_writes_them(self):
+		for user in (self.shopper, make_staff_user(COMMERA_USER), "Guest"):
+			frappe.set_user(user)
+			with self.assertRaises(frappe.PermissionError, msg=user):
+				save_return_settings(accepts=1, days=14)
+			frappe.set_user("Administrator")

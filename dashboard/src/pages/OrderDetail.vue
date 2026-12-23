@@ -1,6 +1,6 @@
 <script setup>
 import { computed, reactive, ref, watch } from 'vue'
-import { useRoute } from 'vue-router'
+import { useRoute, useRouter } from 'vue-router' //// Neoffice — useRouter: the way back from the ERP's returns window
 import { usePageQuery } from '../utils/pageWidth'
 import { Badge, Breadcrumbs, Button, Dropdown, ScrollArea, Skeleton, toast } from 'frappe-ui'
 import AppPageHeader from '../components/AppPageHeader.vue'
@@ -13,6 +13,9 @@ import ReturnDialog from '../components/order/ReturnDialog.vue'
 import RefundDialog from '../components/RefundDialog.vue'
 import UnfulfilledCard from '../components/order/UnfulfilledCard.vue'
 import PackageCard from '../components/order/PackageCard.vue'
+import ReturnRequestCard from '../components/order/ReturnRequestCard.vue' //// Neoffice
+import RefuseReturnDialog from '../components/order/RefuseReturnDialog.vue' //// Neoffice
+import { badgeOf, receiveUrl } from '../components/order/returnRequest' //// Neoffice
 import FulfilmentItemRow from '../components/order/FulfilmentItemRow.vue'
 import OrderRail from '../components/order/OrderRail.vue'
 import OrderActivityFeed from '../components/order/OrderActivityFeed.vue'
@@ -44,6 +47,7 @@ import { orderRoute } from '../ia/routes'
 import { listRoute, orderNeighbours } from '../utils/useListQuery'
 
 const route = useRoute()
+const router = useRouter() //// Neoffice
 const neighbours = computed(() => orderNeighbours(route.params.id))
 
 const orderRequest = useAdminRead('orders.get_order', {
@@ -107,6 +111,7 @@ const due = computed(() => orderDueAmount(order.value))
 
 const statusMeta = computed(() => deriveOrderFulfilmentStatus(order.value))
 const paymentBadge = computed(() => deriveOrderPaymentBadge(order.value))
+const returnBadge = computed(() => badgeOf(order.value?.return_requests)) //// Neoffice
 
 const canActOnPool = computed(
   () => !isConfirmationPending.value && !isCancelledOrReturned.value && unfulfilledLines.value.length > 0,
@@ -607,6 +612,41 @@ async function handleRecordPayment({ amount, method, requestKey }) {
   }
 }
 
+//// Neoffice — the buyer's requests: the store answers here, then receives the goods in the ERP's own window.
+const answerReturnAction = useAdminAction('return_requests.answer_return_request')
+const refusing = ref(null)
+const refuseOpen = computed({
+  get: () => Boolean(refusing.value),
+  set: (value) => {
+    if (!value) refusing.value = null
+  },
+})
+
+function receiveReturn(request) {
+  window.location.assign(receiveUrl(request, router.resolve(orderRoute(order.value.name)).href))
+}
+
+async function acceptReturn(request) {
+  const ok = await runAction(
+    `return:${request.name}`,
+    answerReturnAction,
+    { name: request.name, accepted: 1 },
+    __('Return accepted. {0} is told by e-mail.', [request.person]),
+  )
+  if (ok && answerReturnAction.data?.in_desk) receiveReturn(request)
+}
+
+async function refuseReturn(word) {
+  const request = refusing.value
+  const ok = await runAction(
+    `return:${request.name}`,
+    answerReturnAction,
+    { name: request.name, accepted: 0, word },
+    __('Return refused. {0} is told by e-mail.', [request.person]),
+  )
+  if (ok) refusing.value = null
+}
+
 function reloadAfterRefund() {
   orderRequest.reload()
   refundStatusRequest.reload()
@@ -641,6 +681,8 @@ const loadFailure = computed(() =>
             :theme="paymentBadge.theme"
             variant="subtle"
           />
+          <!-- //// Neoffice — a buyer asks for a return -->
+          <Badge v-if="returnBadge" class="hidden shrink-0 lg:inline-flex" :label="returnBadge.label" :theme="returnBadge.theme" variant="subtle" />
           <Badge
             v-if="heldCount"
             class="hidden shrink-0 lg:inline-flex"
@@ -684,8 +726,17 @@ const loadFailure = computed(() =>
       <ScrollArea v-scroll-fade class="min-w-0 flex-1">
         <div class="mx-auto max-w-[56rem] space-y-6 px-3 pb-16 pt-5 sm:px-5">
           <div class="space-y-4">
-            <p v-if="refundStatus?.pending" role="status" class="text-sm text-ink-gray-7">
+            <!-- //// Neoffice — money a provider may have given back that the books do not show (orders/sent_refunds.py): what
+                 holds it (doubt), or that Refund writes it down (sent_by) -->
+            <p v-if="refundStatus?.doubt && order?.can_record_payment" role="status" class="text-sm text-ink-gray-7">
+              {{ refundStatus.doubt }}
+            </p>
+            <p v-else-if="refundStatus?.pending" role="status" class="text-sm text-ink-gray-7">
               {{ __('A refund is pending confirmation from the payment provider.') }}
+            </p>
+            <!-- //// Neoffice — sent_by, as above -->
+            <p v-if="refundStatus?.sent_by && order?.can_record_payment" role="status" class="text-sm text-ink-gray-7">
+              {{ __('{0} gave money back that is not in the books: use Refund to write it down.', [__(refundStatus.sent_by)]) }}
             </p>
             <div class="flex flex-col gap-2">
               <!-- Badges drop below the header under lg so order id and actions never collide. -->
@@ -697,6 +748,8 @@ const loadFailure = computed(() =>
                   :theme="paymentBadge.theme"
                   variant="subtle"
                 />
+                <!-- //// Neoffice — a buyer asks for a return -->
+                <Badge v-if="returnBadge" :label="returnBadge.label" :theme="returnBadge.theme" variant="subtle" />
                 <Badge
                   v-if="heldCount"
                   :label="__('{0} on hold', [heldCount])"
@@ -724,6 +777,19 @@ const loadFailure = computed(() =>
               leave-active-class="transition duration-200 ease-in"
               leave-to-class="opacity-0"
             >
+              <!-- //// Neoffice — what a buyer asks to send back waits for the store: first on the page. -->
+              <ReturnRequestCard
+                v-for="request in order.return_requests"
+                :key="request.name"
+                :request="request"
+                :items-by-detail="itemsByDetail"
+                :currency="order.currency"
+                :busy="busyAction === `return:${request.name}`"
+                @accept="acceptReturn(request)"
+                @refuse="refusing = request"
+                @receive="receiveReturn(request)"
+              />
+
               <UnfulfilledCard
                 :currency="order.currency"
                 v-if="unfulfilledLines.length && !isCancelledOrReturned"
@@ -878,6 +944,8 @@ const loadFailure = computed(() =>
       :loading="dialogBusy"
       @save="handleRecordPayment"
     />
+    <!-- //// Neoffice -->
+    <RefuseReturnDialog v-model:open="refuseOpen" :person="refusing?.person" :loading="Boolean(refusing) && Boolean(busyAction)" @refuse="refuseReturn" />
     <PluginActionDialog v-model:entry="openAction" :record="record" @reload="reloadPlugins" />
     <ReturnDialog v-if="returnOpen" v-model:open="returnOpen" :order="order" @created="orderRequest.reload()" />
     <RefundDialog v-if="refundOpen"

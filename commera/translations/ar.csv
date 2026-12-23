@@ -7713,3 +7713,89 @@ Already paid,مدفوعة مسبقًا
 Payment not found,لم يُعثر على الدفعة
 Check,تحقق,A postal account
 Invoice not found,الفاتورة غير موجودة
+Item,عنصر,A line of an order
+Format,التنسيق,Of a file
+From,من,The first day of a period
+To,إلى,The last day of a period
+A button in the buyer's order. You accept or refuse each request.,زر في طلب المشتري. يمكنك قبول كل طلب أو رفضه.
+A period,فترة
+Accept the return,قبول الإرجاع
+Accepted by {0} on {1}. The goods are still to come.,قبله {0} بتاريخ {1}. لم تصل البضاعة بعد.
+Add a reason,إضافة سبب
+Choose between 1 and {0} days.,اختر بين يوم واحد و{0} يومًا.
+Choose how many days your customers have to send an item back.,اختر عدد الأيام التي يملكها عملاؤك لإرجاع أي بند.
+Choose how many days your customers have. The button appears once this is saved.,اختر عدد الأيام المتاحة لعملائك. يظهر الزر بعد الحفظ.
+Choose the first and the last day of the period.,اختر أول يوم وآخر يوم من الفترة.
+Choose the first and the last day.,اختر أول يوم وآخر يوم.
+Counting the orders…,جارٍ عدّ الطلبات…
+Delivered on {0}.,سُلِّم في {0}.
+Export 1 order,تصدير طلب واحد
+Export {0} orders,تصدير {0} طلبات
+It runs from the day the parcel is delivered.,تبدأ المدة من يوم تسليم الطرد.
+Let buyers ask for a return online,السماح للعملاء بطلب الإرجاع عبر الإنترنت
+No return to handle,لا يوجد مرتجع للمعالجة
+One file holds {0} orders at most: choose a shorter period.,الملف يحتوي على {0} طلبًا كحد أقصى: اختر فترة أقصر.
+One row per,سطر واحد لكل
+Online returns are off,الإرجاع عبر الإنترنت متوقف
+Orders to export,الطلبات المراد تصديرها
+Orders whose buyer asks to send items back show up here.,تظهر هنا الطلبات التي يطلب فيها المشتري إرجاع بعض البنود.
+Photo {0} of the buyer,صورة {0} من المشتري
+Reason: {0},السبب: {0}
+Reasons offered,الأسباب المعروضة
+Reasons saved,تم حفظ الأسباب
+Receive the return,استلام المرتجع
+Refuse the return,رفض الإرجاع
+Return accepted. {0} is told by e-mail.,تم قبول الإرجاع. يُبلَّغ {0} عبر البريد الإلكتروني.
+Return of {0}: accepted,إرجاع {0}: مقبول
+Return possible until {0}.,الإرجاع ممكن حتى {0}.
+Return refused. {0} is told by e-mail.,تم رفض الإرجاع. يُبلَّغ {0} عبر البريد الإلكتروني.
+Returns,المرتجعات
+The buyer picks one for each item.,يختار المشتري سببًا لكل بند.
+The file could not be made. Try again.,تعذّر إنشاء الملف. يُرجى المحاولة مرة أخرى.
+The goods are still to come.,لم تصل البضاعة بعد.
+The item was used.,استُعمل البند.
+The orders on screen,الطلبات المعروضة على الشاشة
+The reasons must be a list.,يجب أن تكون الأسباب في قائمة.
+The return came back,وصل المرتجع
+This file cannot be made.,تعذّر إنشاء هذا الملف.
+Time to return saved,تم حفظ مهلة الإرجاع
+Time to return,مهلة الإرجاع
+"View “{0}”: {1}, with your filters.",عرض «{0}»: {1}، وفق عوامل التصفية لديك.
+View “{0}”: {1}.,عرض «{0}»: {1}.
+Your customers can ask for a return,يمكن لعملائك طلب الإرجاع
+{0} accepted the return,تم قبول الإرجاع من {0}
+{0} asked for a return,طلب {0} الإرجاع
+{0} asks for a return,يطلب {0} الإرجاع
+{0} cancelled their return,ألغى {0} طلب الإرجاع
+{0} reasons at most.,{0} أسباب كحد أقصى.
+{0} receives your answer by e-mail.,يتلقى {0} ردّك عبر البريد الإلكتروني.
+{0} refused the return,رفض {0} الإرجاع
+“{0}”,«{0}»
+{0} has no money left to give back.,لم يعد في إشعار الدائن {0} أي مبلغ يُرَد.
+{0} was already given back by {1} and is not in the books: settle that one first.,تم بالفعل رد {0} من {1} ولم يُسجَّل في المحاسبة: عالِج هذا الرد أولاً.
+"{0} was sent back by {1}, which has not confirmed it yet.",أُعيد {0} من {1}، ولم يؤكد ذلك بعد.
+Does the provider show no refund of this amount? It can then be asked again.,هل لا يُظهر مزوّد الخدمة أي استرداد لهذا المبلغ؟ عندها يمكن طلبه مرة أخرى.
+Does the provider show this refund as sent to the customer?,هل يُظهر مزوّد الخدمة هذا الاسترداد على أنه أُرسل إلى العميل؟
+Nothing was sent,لم يُرسل شيء
+The money was sent,أُرسل المال
+"{0} sent money back by itself: check the amount there, then use Refund on the order for exactly that amount.",أعاد {0} المال تلقائيًا: تحقّق من المبلغ هناك، ثم استخدم «استرداد» على الطلب لهذا المبلغ بالضبط.
+"{0} was already given back by {1}, more than {2} still owes: use Refund on the order for exactly that amount.",أُعيد {0} من {1} بالفعل، وهو أكثر مما يبقى مستحقًا في {2}: استخدم «استرداد» على الطلب لهذا المبلغ بالضبط.
+"{0} was given back by {1}, and {2} already shows a payment of that amount. The same money: cancel {2} and start again. Other money: use Refund on the order.",أُعيد {0} من {1}، وقيد الدفع {2} يُظهر مسبقًا دفعةً بهذا المبلغ. إن كان المال نفسه: ألغِ {2} وابدأ من جديد. إن كان مالًا آخر: استخدم «استرداد» على الطلب.
+Refund already made,تم الاسترداد بالفعل
+"The provider gave no clear answer. Look there whether this money was sent, then say it here.",لم يقدّم مزوّد الخدمة ردًا واضحًا. تحقّق لديه مما إذا أُرسل هذا المبلغ، ثم أخبر بذلك هنا.
+The provider has answered meanwhile: this refund is settled.,ردّ مزوّد الخدمة في هذه الأثناء: تمّت تسوية هذا الاسترداد.
+The provider is still being asked: try again in a few minutes.,ما زال يُستعلم من مزوّد الخدمة: أعد المحاولة بعد بضع دقائق.
+Write it in the books,سجّله في الدفاتر المحاسبية
+"{0} already gave this payment back, and {1} shows it in the books: give the rest back another way.",{0} أعاد هذه الدفعة بالفعل، و{1} يظهرها في الدفاتر: أعد الباقي بطريقة أخرى.
+{0} already gave {1} back to the customer. This writes it in the books: nothing is sent.,{0} أعاد {1} إلى الزبون بالفعل. هذا يسجّله في الدفاتر: لا يُرسل شيء.
+"{0} already shows a payment of {1}. If it is the same money, cancel {0} first.",{0} يظهر بالفعل دفعة بقيمة {1}. إن كان المال نفسه، فألغِ {0} أولًا.
+{0} gave money back that is not in the books: use Refund to write it down.,{0} أعاد أموالًا ليست في الدفاتر: استخدم «استرداد» لتسجيلها.
+"{0} was asked back from {1}, which gave no clear answer. Check there whether the money left, then say it on the Gateway Refund {2}.",طُلب استرداد {0} من {1}، الذي لم يقدّم ردًا واضحًا. تحقّق لديه مما إذا خرج المال، ثم أخبر بذلك في «استرداد بوابة الدفع» {2}.
+{0} was given back by {1} and is not in the books: use Refund on the order {2} first.,أعاد {1} المبلغ {0}، وهو غير مسجّل في الدفاتر: استخدم «استرداد» أولًا على الطلب {2}.
+Amount given back,المبلغ المسترجع
+{0} at most.,{0} كحد أقصى.
+{0} gave money back to the customer without saying how much. Read the amount there and write it here: nothing is sent.,أعادت {0} المال إلى الزبون دون أن تذكر المبلغ. اقرأ المبلغ هناك واكتبه هنا: لا يُرسَل شيء.
+"{0} sent money back by itself, and {1} may already show it. The same money: cancel {1} and start again. Other money: use Refund on the order for exactly what {0} sent.",أعادت {0} المال من تلقاء نفسها، وقد تعرض {1} ذلك بالفعل. المال نفسه: ألغِ {1} وابدأ من جديد. مال آخر: استخدم «استرداد» على الطلب لمبلغ ما أعادته {0} بالضبط.
+{0} was already given back by {1} and is not in the books: write a payment to the customer with the mode of payment {1} and the reference {2}.,المبلغ {0} أعادته {1} من قبل، وهو غير مسجّل في الدفاتر: سجّل دفعة للزبون بطريقة الدفع {1} والمرجع {2}.
+"{0} sent money back by itself, and {1} may already show it. The same money: cancel {1} and start again. Other money: write a payment to the customer with the mode of payment {0} and the reference {2}.",أعادت {0} المال من تلقاء نفسها، وقد تعرض {1} ذلك بالفعل. المال نفسه: ألغِ {1} وابدأ من جديد. مال آخر: سجّل دفعة للزبون بطريقة الدفع {0} والمرجع {2}.
+"{0} sent money back by itself: check the amount there, then write a payment to the customer with the mode of payment {0} and the reference {1}.",أعاد {0} المال تلقائيًا: تحقّق من المبلغ هناك، ثم سجّل دفعة للزبون بطريقة الدفع {0} والمرجع {1}.

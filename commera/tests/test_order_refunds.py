@@ -317,8 +317,9 @@ class TestOrderRefunds(IntegrationTestCase):
 		with self.assertRaisesRegex(frappe.ValidationError, "refund is pending"):
 			cancel_order(order.name)
 		self.assertEqual(order.reload().docstatus, 1)
-		with self.assertRaisesRegex(frappe.ValidationError, "between 0 and 18"):
-			create_refund_payment_entry(order.name, 19)
+		# //// Neoffice — a refund never answered stops Refund, where upstream takes up to what is left (18).
+		with self.assertRaisesRegex(frappe.ValidationError, "no clear answer"):
+			create_refund_payment_entry(order.name, 18)
 		self.assertEqual(self.refunds_for(order), [])
 
 	def make_refund_request(self, order, refunded, amount=None):
@@ -606,7 +607,7 @@ class TestOrderRefunds(IntegrationTestCase):
 				"doctype": "Gateway Refund",
 				"name": frappe.generate_hash(length=12),
 				"payment_request": request.name,
-				"status": "Pending",
+				"status": "Failed",  # //// Neoffice — a pending one stops this order before the race is met
 				"amount": 975,
 			}
 		).db_insert()
@@ -877,7 +878,10 @@ class TestOrderRefunds(IntegrationTestCase):
 			}
 		).insert(ignore_permissions=True)
 		testing.pay(request.name)
-		request.reload()
+		# //// Neoffice — as checkout leaves it once the order is placed: the request names it (doc_events/payment_request.py).
+		request.reload().db_set(
+			{"ref_doctype": "Sales Order", "ref_docname": sales_order.name}, update_modified=False
+		)
 		sales_order.db_set("custom_ecommerce_payment_mode", testing.TEST_GATEWAY, update_modified=False)
 		create_sales_invoice(
 			sales_order, testing.TEST_GATEWAY, flt(sales_order.grand_total), request.order_ref
@@ -1093,6 +1097,28 @@ class TestOrderRefunds(IntegrationTestCase):
 					request.db_set("refund_amount", 980)
 				status = get_sales_order_refund_status(order.name)
 				self.assertEqual((status["amount_refunded"], status["refundable_amount"]), (0, amount))
+		# //// Neoffice — the sibling's money is written on the sibling, whose name the page and Refund say.
+		self.assertIn(sibling.name, status["doubt"])
+		with self.assertRaisesRegex(frappe.ValidationError, sibling.name):
+			create_refund_payment_entry(order.name, 20)
+
+	# //// Neoffice — a payment can have paid several orders: a refund written by hand is for the one it names.
+	def test_a_refund_by_hand_is_for_its_own_order(self):  # role-check: ok only an unsaved entry is read
+		order, sibling, _receipt = self.make_shared_receipt()
+		self.make_refund_request(sibling, refunded=0, amount=1000).db_set("status", "Paid")
+		values = {"payment_type": "Pay", "reference_no": self.gateway_reference, "mode_of_payment": GATEWAY}
+		for one in (order, sibling):
+			with (
+				self.subTest(one.name),
+				patch("commera.refunds.ask_the_provider", return_value=None) as asked,
+			):
+				entry = frappe.new_doc("Payment Entry", name="zz-not-saved", paid_amount=10, **values)
+				credit_note = self.return_one_unit(one)
+				entry.append(
+					"references", {"reference_doctype": "Sales Invoice", "reference_name": credit_note}
+				)
+				refunds.refund_for_entry(entry)
+				self.assertEqual(asked.call_args.args[0], one.name)
 
 	def test_desk_hides_unreadable_payouts_but_uses_them_for_the_refund_limit(self):
 		order, _sibling, receipt = self.make_shared_receipt()
@@ -1160,9 +1186,6 @@ class TestOrderRefunds(IntegrationTestCase):
 
 	def test_a_refund_still_unanswered_is_not_booked_as_given_back(self):
 		sales_order, request = self.make_gateway_order()
-		# //// Neoffice — a checkout's request belongs to its order: the provider's engine holds a pending refund for the
-		# order its request names (the helper's stand-in names a ToDo).
-		request.db_set({"ref_doctype": "Sales Order", "ref_docname": sales_order.name}, update_modified=False)
 		frappe.get_doc(
 			{
 				"doctype": "Gateway Refund",
@@ -1174,7 +1197,7 @@ class TestOrderRefunds(IntegrationTestCase):
 		self.act_as(COMMERA_ADMIN)
 
 		# //// Neoffice — the pending refund already holds the money: the order says so before the provider is asked.
-		with self.assertRaisesRegex(frappe.ValidationError, "cannot be refunded"):
+		with self.assertRaisesRegex(frappe.ValidationError, "no clear answer"):
 			create_refund_payment_entry(sales_order.name, amount=flt(sales_order.grand_total))
 
 		self.assertEqual(self.refunds_for(sales_order), [])
@@ -2249,13 +2272,14 @@ class TestOrderRefunds(IntegrationTestCase):
 		request = self.make_refund_request(order, refunded=0)
 		request.db_set({"status": "Paid", "currency_code": order.currency})
 		gateway = Mock()
-		gateway.refund_payment.side_effect = RuntimeError("gateway down")
+		# //// Neoffice — a refusal: any other error leaves the money in doubt (lost_refunds.py), where upstream asks again.
+		gateway.refund_payment.side_effect = frappe.ValidationError("gateway down")
 		with (
 			patch.object(GatewayPaymentRequest, "get_gateway_settings", return_value=gateway),
 			# The gateway engine commits around the payout; the test transaction stands in for that.
 			patch.object(frappe.db, "commit"),
 		):
-			with self.assertRaisesRegex(RuntimeError, "gateway down"):
+			with self.assertRaisesRegex(frappe.ValidationError, "gateway down"):  # //// Neoffice
 				cancel_order(order.name)
 			# //// Neoffice — the provider is asked before the order is touched: its refusal leaves the order as it
 			# was, and nothing is booked (upstream cancels the order and books the payout first).

@@ -255,7 +255,7 @@ def get_line_note(warehouse: str | None) -> str | None:
 
 
 def get_order_line_notes(line_names: list[str]) -> dict[str, str]:
-	"""Under an ordered line: the name of its source, then the date written on the order."""
+	"""Under an ordered line: the name of its source, then the date written on the order, until all of it left."""
 	engine = get_engine() if line_names else None
 	if not engine:
 		return {}
@@ -265,13 +265,12 @@ def get_order_line_notes(line_names: list[str]) -> dict[str, str]:
 	for line in frappe.get_all(
 		"Sales Order Item",
 		filters={"name": ["in", line_names]},
-		fields=["name", "item_code", "warehouse", "delivery_date"],
+		fields=["name", "item_code", "warehouse", "delivery_date", "qty", "delivered_qty"],
 	):
 		# A gift card comes by email: no place, no date.
 		if line.item_code not in cards and engine.get_source_for_warehouse(line.warehouse):
-			expected = line.delivery_date and _("Expected delivery: {0}").format(
-				formatdate(line.delivery_date)
-			)
+			waits = line.delivery_date and flt(line.delivered_qty) < flt(line.qty)
+			expected = waits and _("Expected delivery: {0}").format(formatdate(line.delivery_date))
 			notes[line.name] = " · ".join(filter(None, [engine.get_source_label(line.warehouse), expected]))
 	return notes
 
