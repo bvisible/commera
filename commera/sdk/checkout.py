@@ -3,6 +3,7 @@ from frappe import _
 from frappe.utils.data import cstr, flt
 
 from commera.abandoned_checkout.tracker import record_checkout_activity
+from commera.automation.follow_ups import NOTICE_FIELD  # //// Neoffice — the emails after an order
 from commera.cart_charges import (
 	get_cart_shipping_options,
 	get_priced_checkout_summary,
@@ -303,6 +304,7 @@ def start_payment(
 	expected_version: str | None = None,
 	payment_phone: str | None = None,
 	draws_payment_form: bool = False,  # //// Neoffice — the page can draw Stripe's or Wallee's form itself
+	follow_up_notice: bool = False,  # //// Neoffice — the page told the buyer that the shop may write after the order
 ) -> PaymentSession:
 	"""`expected_version` is the checkout version the buyer reviewed; any change since is refused.
 	`payment_phone` is the number to charge when the method collects a phone, such as M-Pesa."""
@@ -315,6 +317,9 @@ def start_payment(
 				exc=CheckoutPriceChangedError,
 			)
 		validate_checkout_version(quotation, expected_version)
+		# //// Neoffice — kept on the order: without it no email leaves after it (automation/follow_ups.py)
+		if follow_up_notice:
+			quotation.db_set(NOTICE_FIELD, 1, update_modified=False)
 		with page_draws_forms(draws_payment_form):  # //// Neoffice
 			session = open_checkout(
 				quotation,

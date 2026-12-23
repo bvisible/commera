@@ -42322,4 +42322,291 @@ msgstr ""
 msgid ""
 "The email addresses told of what happens in the shop, separated by commas."
 " Leave it empty to use the address of the contact form."
+
+#: commera/automation/follow_up_steps.py:217
+msgid "Visit the shop"
+msgstr ""
+
+#: commera/automation/follow_up_steps.py:69
+msgid "Goes on"
+msgstr ""
+
+#: commera/automation/follow_up_steps.py:67
+msgid "This step needs an order."
+msgstr ""
+
+#: commera/automation/follow_up_steps.py:62
+#, python-brace-format
+msgid "No category is called {0}."
+msgstr ""
+
+#: commera/automation/follow_ups.py:54
+msgid "The automation was switched off."
+msgstr ""
+
+#: commera/automation/follow_ups.py:55
+msgid "The order was cancelled."
+msgstr ""
+
+#: commera/automation/follow_ups.py:56
+msgid "Everything on the order was sent back."
+msgstr ""
+
+#: commera/automation/follow_ups.py:57
+msgid "The order was handed over: the days are now counted from there."
+msgstr ""
+
+#: commera/automation/follow_ups.py:58
+msgid "The order holds none of the products chosen."
+msgstr ""
+
+#: commera/automation/follow_ups.py:59
+msgid "The order has no email address."
+msgstr ""
+
+#: commera/automation/follow_ups.py:60
+msgid "The buyer unsubscribed."
+msgstr ""
+
+#: commera/automation/follow_ups.py:62
+msgid "The checkout did not tell this buyer that the shop may write to them, and they are not subscribed to the newsletter."
+msgstr ""
+
+#: commera/automation/follow_ups.py:64
+msgid "The order is not confirmed yet."
+msgstr ""
+
+#: commera/automation/follow_ups.py:65
+msgid "This email was already sent for this order."
+msgstr ""
+
+#: commera/automation/follow_ups.py:66
+msgid "The buyer has ordered again."
+msgstr ""
+
+#: commera/automation/follow_ups.py:67
+msgid "The buyer has bought these products again."
+msgstr ""
+
+#: commera/automation/follow_ups.py:68
+msgid "These products can no longer be bought in the shop."
+msgstr ""
+
+#: commera/automation/follow_ups.py:82
+#, python-brace-format
+msgid "How is it going with {product}?"
+msgstr ""
+
+#: commera/automation/follow_ups.py:83
+msgid "Is everything as you hoped?"
+msgstr ""
+
+#: commera/automation/follow_ups.py:85
+#, python-brace-format
+msgid ""
+"Hello {customer},\n"
+"\n"
+"You recently ordered {product}. We hope you are happy with it.\n"
+"\n"
+"If anything is not right, reply to this email and we will help."
+msgstr ""
+
+#: commera/automation/follow_ups.py:90
+#, python-brace-format
+msgid "What do you think of {product}?"
+msgstr ""
+
+#: commera/automation/follow_ups.py:91
+msgid "Your opinion helps the next customers"
+msgstr ""
+
+#: commera/automation/follow_ups.py:85
+#, python-brace-format
+msgid ""
+"Hello {customer},\n"
+"\n"
+"You have had time to try {product}. Tell others what you think of it: a few words on the product page are enough."
+msgstr ""
+
+#: commera/automation/follow_ups.py:98
+#, python-brace-format
+msgid "What goes well with {product}"
+msgstr ""
+
+#: commera/automation/follow_ups.py:99
+msgid "To go with your purchase"
+msgstr ""
+
+#: commera/automation/follow_ups.py:85
+#, python-brace-format
+msgid ""
+"Hello {customer},\n"
+"\n"
+"Have a look at what goes well with {product}, and at what is new in the shop."
+msgstr ""
+
+#: commera/automation/follow_ups.py:106
+#, python-brace-format
+msgid "Still happy with {product}?"
+msgstr ""
+
+#: commera/automation/follow_ups.py:107
+msgid "We are still here for you"
+msgstr ""
+
+#: commera/automation/follow_ups.py:85
+#, python-brace-format
+msgid ""
+"Hello {customer},\n"
+"\n"
+"A question about {product}, or advice on how to use it? Reply to this email and we will help."
+msgstr ""
+
+#: commera/automation/follow_ups.py:114
+msgid "Shall we see you again soon?"
+msgstr ""
+
+#: commera/automation/follow_ups.py:115
+msgid "It is time for your next visit"
+msgstr ""
+
+#: commera/automation/follow_ups.py:85
+#, python-brace-format
+msgid ""
+"Hello {customer},\n"
+"\n"
+"Your last order was {product}. Come and see what we have for you now."
+msgstr ""
+
+#: commera/automation/follow_ups.py:123
+msgid "We would be glad to see you again"
+msgstr ""
+
+#: commera/automation/follow_ups.py:85
+#, python-brace-format
+msgid ""
+"Hello {customer},\n"
+"\n"
+"The shop has changed since your last order. Come and see what is new, whenever it suits you."
+msgstr ""
+
+#: commera/automation/follow_ups.py:130
+#, python-brace-format
+msgid "Time to get more {product}?"
+msgstr ""
+
+#: commera/automation/follow_ups.py:131
+msgid "Nearly finished?"
+msgstr ""
+
+#: commera/automation/follow_ups.py:85
+#, python-brace-format
+msgid ""
+"Hello {customer},\n"
+"\n"
+"Your {product} may be running out. You can order it again here, in a few clicks."
+msgstr ""
+
+#: commera/automation/follow_ups.py:135
+msgid "Order it again"
+msgstr ""
+
+#: commera/automation/follow_ups.py:171
+#, python-brace-format
+msgid "No product is called {0}. Write its name or its code."
+msgstr ""
+
+#: commera/automation/quest_flows.py:281
+msgid "Send follow-up email"
+msgstr ""
+
+#: commera/automation/quest_flows.py:287
+msgid "Choose the orders"
+msgstr ""
+
+#: commera/automation/quest_nodes.py:143
+msgid "Goes on only with the orders that hold one of these products, or a product of one of these categories. Leave both empty to write after every order."
+msgstr ""
+
+#: commera/automation/quest_nodes.py:154
+#, python-brace-format
+msgid "Writes to the buyer about what they ordered. Nothing leaves if they unsubscribed, cancelled or sent everything back. Write {product}, {order} or {customer} where their name must appear."
+msgstr ""
+
+#: commera/automation/quest_nodes.py:147
+msgid "Products (name or code)"
+msgstr ""
+
+#: commera/automation/quest_nodes.py:149
+msgid "The order is concerned"
+msgstr ""
+
+#: commera/automation/quest_nodes.py:149
+msgid "Products concerned"
+msgstr ""
+
+#: commera/automation/quest_nodes.py:179
+msgid "Button URL (empty: the page of the product)"
+msgstr ""
+
+#: commera/automation/quest_nodes.py:180
+msgid "Only if the buyer has not ordered since"
+msgstr ""
+
+#: commera/automation/quest_nodes.py:181
+msgid "Only for products not bought again and still for sale"
+msgstr ""
+
+#: commera/themes/commera_standard/pages/cart/checkout.html:94
+msgid "We may email you about this purchase and similar products. You can unsubscribe at any time, free of charge."
+msgstr ""
+
+#: commera/www/abandoned-checkout-unsubscribe.html:10
+#, python-brace-format
+msgid "The shop will no longer write to {0} about carts left behind and past orders. You will still get the confirmation and delivery emails of your orders."
+msgstr ""
+
+#: commera/www/abandoned-checkout-unsubscribe.html:16
+msgid "Unsubscribe from reminders and follow-ups"
+msgstr ""
+
+#: commera/www/abandoned-checkout-unsubscribe.html:18
+#, python-brace-format
+msgid "The shop will stop writing to {0} about carts left behind and past orders."
+msgstr ""
+
+#: dashboard/src/components/automations/automationView.js:29
+msgid "Order placed, then handed over"
+msgstr ""
+
+#: dashboard/src/components/automations/automationView.js:134
+msgid "After an order: 7, 14 and 21 days"
+msgstr ""
+
+#: dashboard/src/components/automations/automationView.js:135
+msgid "Three emails after delivery, or after the order if delivery is not recorded: how it is going, a review, what goes with it."
+msgstr ""
+
+#: dashboard/src/components/automations/automationView.js:138
+msgid "After an order: 30, 60 and 90 days"
+msgstr ""
+
+#: dashboard/src/components/automations/automationView.js:139
+msgid "Three emails to bring the buyer back. They stop as soon as the buyer orders again."
+msgstr ""
+
+#: dashboard/src/components/automations/automationView.js:142
+msgid "Time to buy it again"
+msgstr ""
+
+#: dashboard/src/components/automations/automationView.js:143
+msgid "Reminds the buyer to get more of a product that runs out, with a link to it. Choose the products and the number of days first."
+msgstr ""
+
+#: commera/commera_ecommerce/customizations.py:534
+msgid "Told about Follow-up Emails"
+msgstr ""
+
+#: commera/commera_ecommerce/customizations.py:536
+msgid "The checkout told this buyer that the shop may write to them, and that they may refuse."
 msgstr ""

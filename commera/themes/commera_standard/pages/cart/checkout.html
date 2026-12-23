@@ -89,6 +89,10 @@
 					</label>
 				</template>
 				<p x-show="!config.is_guest" class="min-w-0 text-md text-ink-gray-6 [overflow-wrap:anywhere]">{{ _("Signed in as") }} <span class="text-ink-gray-8" x-text="config.email"></span></p>
+				{#- //// Neoffice — said here, at the sale, or the shop may not write after the order (automation/follow_ups.py). #}
+				{% if checkout_config.follow_up_notice %}
+				<p class="text-base text-ink-gray-6">{{ _("We may email you about this purchase and similar products. You can unsubscribe at any time, free of charge.") }}</p>
+				{% endif %}
 
 				<div class="mt-3 flex items-center justify-between gap-3">
 					<h2 class="text-3xl">{{ _("Delivery") }}</h2>

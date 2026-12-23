@@ -2,6 +2,7 @@ import frappe
 from frappe import _
 
 from commera import seo
+from commera.automation import follow_ups  # //// Neoffice — the emails after an order
 from commera.commera_swiss_payments import actions  # //// Neoffice — PayPal's button
 from commera.localization import street  # //// Neoffice — the Swiss address form (street.py)
 from commera.localization.address_countries import AddressCountries, get_market_switches
@@ -70,6 +71,8 @@ def get_context(context):
 		"pickup_titles": {location["id"]: location["title"] for location in context.pickup_locations},
 		"prefill": get_starter_checkout_prefill(),
 		"provider_buttons": actions.get_provider_buttons(),  # //// Neoffice — the methods paid by their own button
+		# //// Neoffice — the shop writes to its buyers after the order: the page says it, and that they may refuse
+		"follow_up_notice": follow_ups.are_on(),
 		"sign_in_url": f"{url('/account/login')}?redirect-to={url('/cart/checkout')}",
 	}
 	context.seo = seo.build_page_seo(

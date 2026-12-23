@@ -7,7 +7,8 @@ from frappe import _
 from frappe.utils import cint, cstr, flt
 
 from commera.abandoned_checkout.recovery import AUDIENCE_ANYONE, AUDIENCE_SUBSCRIBERS
-from commera.automation import actions
+from commera.automation import actions, follow_up_steps, follow_ups
+from commera.automation.follow_ups import CHOOSE_ORDERS, FOLLOW_UP
 from commera.discounts.records import SHOP
 
 RECOVERY = "commera_recovery_email"
@@ -26,6 +27,8 @@ ACTION_CLASSES = {
 	QUOTE_REMINDER: actions.SendQuoteReminder,
 	DISCOUNT_CODE: actions.GenerateDiscountCode,
 	CUSTOMER_GROUP: actions.SetCustomerGroup,
+	CHOOSE_ORDERS: follow_up_steps.ChooseOrders,
+	FOLLOW_UP: follow_up_steps.SendFollowUpEmail,
 }
 
 
@@ -134,6 +137,51 @@ def catalogue() -> dict:
 			},
 			outputs={"status": _("Status"), "recipient": _("Recipient"), "subject": _("Subject")},
 		),
+		CHOOSE_ORDERS: step(
+			_("Choose the orders"),
+			_(
+				"Goes on only with the orders that hold one of these products, or a product of one of these categories. Leave both empty to write after every order."
+			),
+			optional=["products", "categories"],
+			types={"products": "array", "categories": "array"},
+			labels={"products": _("Products (name or code)"), "categories": _("Categories")},
+			choices={"categories": item_groups()},
+			outputs={"in_scope": _("The order is concerned"), "items": _("Products concerned")},
+		),
+		FOLLOW_UP: step(
+			_("Send follow-up email"),
+			_(
+				"Writes to the buyer about what they ordered. Nothing leaves if they unsubscribed, cancelled or sent everything back. Write {product}, {order} or {customer} where their name must appear."
+			),
+			required=["subject"],
+			optional=[
+				"heading",
+				"message",
+				"button_label",
+				"button_url",
+				"unless_ordered_since",
+				"only_to_buy_again",
+			],
+			types={
+				"subject": "string",
+				"heading": "string",
+				"message": "string",
+				"button_label": "string",
+				"button_url": "string",
+				"unless_ordered_since": "boolean",
+				"only_to_buy_again": "boolean",
+			},
+			labels={
+				"subject": _("Subject"),
+				"heading": _("Heading"),
+				"message": _("Message"),
+				"button_label": _("Button label"),
+				"button_url": _("Button URL (empty: the page of the product)"),
+				"unless_ordered_since": _("Only if the buyer has not ordered since"),
+				"only_to_buy_again": _("Only for products not bought again and still for sale"),
+			},
+			outputs={"status": _("Status"), "recipient": _("Recipient"), "subject": _("Subject")},
+		),
 		DISCOUNT_CODE: step(
 			_("Generate discount code"),
 			_("Creates a single-use code of one of the shop's discounts, for a later step to send."),
@@ -226,6 +274,19 @@ def customer_groups() -> list[dict]:
 	return [{"value": name, "label": _(name)} for name in names]
 
 
+def item_groups() -> list[dict]:
+	if not frappe.has_permission("Item Group", "read"):
+		return []
+	names = frappe.get_list(
+		"Item Group",
+		filters={"parent_item_group": ["is", "set"]},
+		pluck="name",
+		order_by="lft asc",
+		limit=500,
+	)
+	return [{"value": name, "label": _(name)} for name in names]
+
+
 def settings(config: dict) -> dict:
 	return {key: value for key, value in (config or {}).items() if not key.startswith("_")}
 
@@ -258,10 +319,46 @@ def execute(operation: str, config: dict, context: dict, run_id: str, step_id: s
 		)
 		if operation == STORE_EMAIL and (reason := skip_reason(params, record)):
 			return {"status": "Skipped", "recipient": "", "subject": "", "detail": reason}
+		if operation == FOLLOW_UP:
+			return follow_up_steps.send(
+				record,
+				params,
+				{},
+				automation=cstr(frappe.db.get_value("Automation Record", run_id, "parent_record")),
+				step=step_id,
+				outputs=context.get("steps"),
+			)
 		return ACTION_CLASSES[operation]().execute(record, params, {})
 	except (frappe.ValidationError, frappe.PermissionError) as error:
 		# Quest reports a ValueError with its words; any other exception becomes "result uncertain".
 		raise ValueError(cstr(error) or _("This step could not run.")) from error
+
+
+def stop_reason(run: dict) -> str | None:
+	"""Quest asks it before every step of every automation: why this run ends now, or None."""
+	from commera.automation.quest_flows import event_of, steps_of, triggers_of
+
+	definition = run.get("definition") or {}
+	operations = {item.get("operation") for item in steps_of(definition)}
+	if operations.isdisjoint((CHOOSE_ORDERS, FOLLOW_UP)):
+		return None
+	if any(isinstance(output, dict) and output.get("in_scope") == 0 for output in run["outputs"].values()):
+		return follow_ups.in_english("out_of_scope")
+	trigger = run.get("input") or {}
+	if FOLLOW_UP not in operations:
+		return None
+	if trigger.get("doctype") != STORE_EVENT_DOCTYPE or trigger.get("reference_doctype") != "Sales Order":
+		return None
+	if frappe.db.get_value("Automation Record", run.get("workflow_id"), "status") != "active":
+		return follow_ups.in_english("off")
+	name = trigger.get("reference_name")
+	reason = follow_ups.why_ended(
+		frappe.get_doc("Sales Order", name) if frappe.db.exists("Sales Order", name) else None,
+		started_by=trigger.get("commerce_event"),
+		starts_at_handover=any(event_of(item) == follow_ups.HANDED_OVER for item in triggers_of(definition)),
+		outputs=run.get("outputs"),
+	)
+	return follow_ups.in_english(reason) if reason else None
 
 
 def record_of(context: dict):

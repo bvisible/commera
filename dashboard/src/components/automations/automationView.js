@@ -26,6 +26,7 @@ export const EVENT_LABELS = {
   'commera.order_cancelled': __('Order cancelled'),
   'commera.order_refunded': __('Order refunded'),
   'commera.order_returned': __('Order returned'),
+  'commera.order_follow_up': __('Order placed, then handed over'), // //// Neoffice — the emails after an order
 }
 
 export const TRIGGER_FILTER_OPTIONS = [
@@ -97,6 +98,10 @@ const TEMPLATE_ICONS = {
   low_rating_review_alert: 'lucide-message-square-warning',
   auto_publish_five_star: 'lucide-badge-check',
   b2b_quote_followup: 'lucide-file-text',
+  // //// Neoffice — the emails after an order
+  follow_up_7_14_21: 'lucide-mails',
+  follow_up_30_60_90: 'lucide-calendar-clock',
+  restock_reminder: 'lucide-repeat',
 }
 
 const TEMPLATE_COPY = {
@@ -123,6 +128,19 @@ const TEMPLATE_COPY = {
   b2b_quote_followup: {
     title: __('B2B quote follow-up'),
     description: __('Wait 3 days after you send a wholesale quote, then remind the buyer if they can still pay it.'),
+  },
+  // //// Neoffice — the emails after an order
+  follow_up_7_14_21: {
+    title: __('After an order: 7, 14 and 21 days'),
+    description: __('Three emails after delivery, or after the order if delivery is not recorded: how it is going, a review, what goes with it.'),
+  },
+  follow_up_30_60_90: {
+    title: __('After an order: 30, 60 and 90 days'),
+    description: __('Three emails to bring the buyer back. They stop as soon as the buyer orders again.'),
+  },
+  restock_reminder: {
+    title: __('Time to buy it again'),
+    description: __('Reminds the buyer to get more of a product that runs out, with a link to it. Choose the products and the number of days first.'),
   },
 }
 

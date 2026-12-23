@@ -600,6 +600,32 @@ test('M-Pesa asks for the phone to charge, starting from the billing phone', asy
 	);
 });
 
+// //// Neoffice — added: what the page says under the email address goes with the payment, and only when it says it
+test('a payment says whether the page told the buyer about the emails after it', async () => {
+	for (const said of [true, undefined]) {
+		const started = [];
+		const page = make_page(undefined, {
+			checkout: {
+				start_payment: async (args) => {
+					started.push(args);
+					return { redirect_url: '/pay' };
+				},
+			},
+		});
+		const form = make_checkout_form(page);
+		form.config.follow_up_notice = said;
+		form.state = {
+			billing_address: {},
+			version: 'reviewed',
+			summary: { total: 50 },
+		};
+		form.payment_methods = [{ id: 'Stripe', collects_phone: false }];
+		form.payment_method = 'Stripe';
+		await form.pay();
+		assert.equal(started[0].follow_up_notice, Boolean(said));
+	}
+});
+
 test('a typed M-Pesa number is kept and a card payment sends no phone', async () => {
 	const started = [];
 	const form = make_checkout_form(

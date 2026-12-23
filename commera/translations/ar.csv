@@ -7830,3 +7830,14 @@ Sent to,تُرسَل إلى,Notices to your shop
 "Several addresses: separate them with a comma. Left empty, requests go where your shop's notices go: {0}.",عدة عناوين: افصل بينها بفاصلة. إذا تُرك الحقل فارغًا، تُرسل الطلبات حيث تُرسل إشعارات متجرك: {0}.,
 Notices to the Shop Are Sent To,تُرسل إشعارات المتجر إلى,
 "The email addresses told of what happens in the shop, separated by commas. Leave it empty to use the address of the contact form.",عناوين البريد الإلكتروني التي تُبلَّغ بما يحدث في المتجر، مفصولة بفواصل. اتركه فارغًا لاستخدام عنوان نموذج الاتصال.,
+"We may email you about this purchase and similar products. You can unsubscribe at any time, free of charge.",قد نراسلك بالبريد الإلكتروني بشأن هذا الشراء والمنتجات المشابهة. يمكنك إلغاء الاشتراك في أي وقت، مجانًا.
+The shop will no longer write to {0} about carts left behind and past orders. You will still get the confirmation and delivery emails of your orders.,لن يعود المتجر يرسل إلى {0} رسائل بشأن السلة المتروكة والطلبات السابقة. ستستمر في تلقي رسائل تأكيد طلباتك وتوصيلها.
+Unsubscribe from reminders and follow-ups,إلغاء الاشتراك في التذكيرات والمتابعات
+The shop will stop writing to {0} about carts left behind and past orders.,سيتوقف المتجر عن إرسال رسائل إلى {0} بشأن السلة المتروكة والطلبات السابقة.
+"Order placed, then handed over",تم تقديم الطلب، ثم تم تسليمه
+"After an order: 7, 14 and 21 days",بعد الطلب: 7 و14 و21 يومًا
+"Three emails after delivery, or after the order if delivery is not recorded: how it is going, a review, what goes with it.",ثلاث رسائل بعد التوصيل، أو بعد الطلب إذا لم يُسجَّل التوصيل: للاطمئنان على الطلب، ودعوة إلى تقييمه، وما يكمّله.
+"After an order: 30, 60 and 90 days",بعد الطلب: 30 و60 و90 يومًا
+Three emails to bring the buyer back. They stop as soon as the buyer orders again.,ثلاث رسائل لعودة المتسوق. تتوقف فور أن يطلب مجددًا.
+Time to buy it again,حان وقت الشراء مجددًا
+"Reminds the buyer to get more of a product that runs out, with a link to it. Choose the products and the number of days first.",تذكير للمتسوق بشراء المزيد من منتج على وشك النفاد، مع رابط إليه. اختر المنتجات وعدد الأيام أولًا.

@@ -37337,3 +37337,314 @@ msgstr ""
 "Les adresses e-mail informées de ce qui se passe dans la boutique, "
 "séparées par des virgules. Laissez vide pour utiliser l'adresse du "
 "formulaire de contact."
+
+#: dashboard/src/components/automations/automationView.js:138
+msgid "After an order: 30, 60 and 90 days"
+msgstr "Après une commande : 30, 60 et 90 jours"
+
+#: dashboard/src/components/automations/automationView.js:134
+msgid "After an order: 7, 14 and 21 days"
+msgstr "Après une commande : 7, 14 et 21 jours"
+
+#: commera/automation/quest_nodes.py:179
+msgid "Button URL (empty: the page of the product)"
+msgstr "Adresse du bouton (vide : la page du produit)"
+
+#: commera/automation/quest_flows.py:287
+msgid "Choose the orders"
+msgstr "Choisir les commandes"
+
+#: commera/automation/follow_ups.py:56
+msgid "Everything on the order was sent back."
+msgstr "Tous les articles de la commande ont été renvoyés."
+
+#: commera/automation/follow_up_steps.py:69
+msgid "Goes on"
+msgstr "Continuer"
+
+#: commera/automation/quest_nodes.py:143
+msgid "Goes on only with the orders that hold one of these products, or a product of one of these categories. Leave both empty to write after every order."
+msgstr "La suite ne concerne que les commandes contenant l'un de ces produits, ou un produit de l'une de ces catégories. Laissez les deux champs vides pour écrire après chaque commande."
+
+#: commera/automation/follow_ups.py:85
+#, python-brace-format
+msgid ""
+"Hello {customer},\n"
+"\n"
+"A question about {product}, or advice on how to use it? Reply to this email and we will help."
+msgstr ""
+"Bonjour {customer},\n"
+"\n"
+"Vous avez une question sur {product}, ou besoin d'un conseil pour l'utiliser ? Répondez à ce courriel, nous vous aiderons volontiers."
+
+#: commera/automation/follow_ups.py:85
+#, python-brace-format
+msgid ""
+"Hello {customer},\n"
+"\n"
+"Have a look at what goes well with {product}, and at what is new in the shop."
+msgstr ""
+"Bonjour {customer},\n"
+"\n"
+"Découvrez ce qui va bien avec {product}, ainsi que les nouveautés de la boutique."
+
+#: commera/automation/follow_ups.py:85
+#, python-brace-format
+msgid ""
+"Hello {customer},\n"
+"\n"
+"The shop has changed since your last order. Come and see what is new, whenever it suits you."
+msgstr ""
+"Bonjour {customer},\n"
+"\n"
+"La boutique a évolué depuis votre dernière commande. Venez découvrir les nouveautés quand il vous convient."
+
+#: commera/automation/follow_ups.py:85
+#, python-brace-format
+msgid ""
+"Hello {customer},\n"
+"\n"
+"You have had time to try {product}. Tell others what you think of it: a few words on the product page are enough."
+msgstr ""
+"Bonjour {customer},\n"
+"\n"
+"Vous avez eu le temps d'essayer {product}. Partagez votre avis avec les autres acheteurs : quelques mots sur la page du produit suffisent."
+
+#: commera/automation/follow_ups.py:85
+#, python-brace-format
+msgid ""
+"Hello {customer},\n"
+"\n"
+"You recently ordered {product}. We hope you are happy with it.\n"
+"\n"
+"If anything is not right, reply to this email and we will help."
+msgstr ""
+"Bonjour {customer},\n"
+"\n"
+"Nous espérons que votre commande de {product} vous donne entière satisfaction.\n"
+"\n"
+"Si quelque chose ne vous convient pas, répondez simplement à ce courriel et nous vous aiderons."
+
+#: commera/automation/follow_ups.py:85
+#, python-brace-format
+msgid ""
+"Hello {customer},\n"
+"\n"
+"Your last order was {product}. Come and see what we have for you now."
+msgstr ""
+"Bonjour {customer},\n"
+"\n"
+"Votre dernière commande concernait {product}. Venez découvrir ce que nous avons prévu pour vous aujourd'hui."
+
+#: commera/automation/follow_ups.py:85
+#, python-brace-format
+msgid ""
+"Hello {customer},\n"
+"\n"
+"Your {product} may be running out. You can order it again here, in a few clicks."
+msgstr ""
+"Bonjour {customer},\n"
+"\n"
+"Vous êtes peut-être à court de {product}. Vous pouvez en commander à nouveau ici, en quelques clics."
+
+#: commera/automation/follow_ups.py:82
+#, python-brace-format
+msgid "How is it going with {product}?"
+msgstr "{product} : tout se passe bien ?"
+
+#: commera/automation/follow_ups.py:83
+msgid "Is everything as you hoped?"
+msgstr "Est-ce que tout correspond à vos attentes ?"
+
+#: commera/automation/follow_ups.py:115
+msgid "It is time for your next visit"
+msgstr "Le moment est venu de revenir nous voir"
+
+#: commera/automation/follow_ups.py:131
+msgid "Nearly finished?"
+msgstr "Il ne reste plus beaucoup ?"
+
+#: commera/automation/follow_up_steps.py:62
+#, python-brace-format
+msgid "No category is called {0}."
+msgstr "Aucune catégorie ne porte le nom {0}."
+
+#: commera/automation/follow_ups.py:171
+#, python-brace-format
+msgid "No product is called {0}. Write its name or its code."
+msgstr "Aucun produit ne porte le nom {0}. Indiquez son nom ou son code."
+
+#: commera/automation/quest_nodes.py:181
+msgid "Only for products not bought again and still for sale"
+msgstr "Seulement pour les produits non rachetés et toujours en vente"
+
+#: commera/automation/quest_nodes.py:180
+msgid "Only if the buyer has not ordered since"
+msgstr "Seulement si l'acheteur n'a pas commandé depuis"
+
+#: commera/automation/follow_ups.py:135
+msgid "Order it again"
+msgstr "Commander de nouveau"
+
+#: dashboard/src/components/automations/automationView.js:29
+msgid "Order placed, then handed over"
+msgstr "Commande passée, puis remise à l'acheteur"
+
+#: commera/automation/quest_nodes.py:147
+msgid "Products (name or code)"
+msgstr "Produits (nom ou code)"
+
+#: commera/automation/quest_nodes.py:149
+msgid "Products concerned"
+msgstr "Produits concernés"
+
+#: dashboard/src/components/automations/automationView.js:143
+msgid "Reminds the buyer to get more of a product that runs out, with a link to it. Choose the products and the number of days first."
+msgstr "Rappelle à l'acheteur qu'il est temps de racheter un produit qui va s'épuiser, avec un lien vers celui-ci. Choisissez d'abord les produits et le nombre de jours."
+
+#: commera/automation/quest_flows.py:281
+msgid "Send follow-up email"
+msgstr "Envoyer un message après achat"
+
+#: commera/automation/follow_ups.py:114
+msgid "Shall we see you again soon?"
+msgstr "Aurons-nous le plaisir de vous revoir bientôt ?"
+
+#: commera/automation/follow_ups.py:106
+#, python-brace-format
+msgid "Still happy with {product}?"
+msgstr "{product} vous plaît-il toujours ?"
+
+#: commera/automation/follow_ups.py:54
+msgid "The automation was switched off."
+msgstr "L'automatisation a été désactivée."
+
+#: commera/automation/follow_ups.py:67
+msgid "The buyer has bought these products again."
+msgstr "L'acheteur a racheté ces produits."
+
+#: commera/automation/follow_ups.py:66
+msgid "The buyer has ordered again."
+msgstr "L'acheteur a déjà repassé commande."
+
+#: commera/automation/follow_ups.py:60
+msgid "The buyer unsubscribed."
+msgstr "L'acheteur s'est désinscrit."
+
+#: commera/automation/follow_ups.py:62
+msgid "The checkout did not tell this buyer that the shop may write to them, and they are not subscribed to the newsletter."
+msgstr "La page de paiement n'a pas informé cet acheteur que la boutique peut lui écrire, et il n'est pas abonné à la newsletter."
+
+#: commera/commera_ecommerce/customizations.py:536
+msgid "The checkout told this buyer that the shop may write to them, and that they may refuse."
+msgstr "La page de paiement a informé cet acheteur que la boutique peut lui écrire, et qu'il peut refuser."
+
+#: commera/automation/follow_ups.py:59
+msgid "The order has no email address."
+msgstr "Aucune adresse e-mail n'est associée à la commande."
+
+#: commera/automation/follow_ups.py:58
+msgid "The order holds none of the products chosen."
+msgstr "La commande ne contient aucun des produits choisis."
+
+#: commera/automation/quest_nodes.py:149
+msgid "The order is concerned"
+msgstr "La commande est concernée"
+
+#: commera/automation/follow_ups.py:64
+msgid "The order is not confirmed yet."
+msgstr "La commande n'est pas encore confirmée."
+
+#: commera/automation/follow_ups.py:55
+msgid "The order was cancelled."
+msgstr "La commande a été annulée."
+
+#: commera/automation/follow_ups.py:57
+msgid "The order was handed over: the days are now counted from there."
+msgstr "La commande a été remise à l'acheteur : les jours sont désormais comptés à partir de cette date."
+
+#: commera/www/abandoned-checkout-unsubscribe.html:10
+#, python-brace-format
+msgid "The shop will no longer write to {0} about carts left behind and past orders. You will still get the confirmation and delivery emails of your orders."
+msgstr "La boutique n'écrira plus à {0} au sujet des paniers laissés en attente et des commandes passées. Vous continuerez de recevoir les courriels de confirmation et de livraison de vos commandes."
+
+#: commera/www/abandoned-checkout-unsubscribe.html:18
+#, python-brace-format
+msgid "The shop will stop writing to {0} about carts left behind and past orders."
+msgstr "La boutique cessera d'écrire à {0} au sujet des paniers laissés en attente et des commandes passées."
+
+#: commera/automation/follow_ups.py:68
+msgid "These products can no longer be bought in the shop."
+msgstr "Ces produits ne sont plus disponibles à la vente dans la boutique."
+
+#: commera/automation/follow_ups.py:65
+msgid "This email was already sent for this order."
+msgstr "Ce courriel a déjà été envoyé pour cette commande."
+
+#: commera/automation/follow_up_steps.py:67
+msgid "This step needs an order."
+msgstr "Cette étape nécessite une commande."
+
+#: dashboard/src/components/automations/automationView.js:135
+msgid "Three emails after delivery, or after the order if delivery is not recorded: how it is going, a review, what goes with it."
+msgstr "Trois courriels après la remise, ou après la commande si la remise n'est pas enregistrée : une question pour savoir si tout se passe bien, un avis à donner, puis ce qui va bien avec votre achat."
+
+#: dashboard/src/components/automations/automationView.js:139
+msgid "Three emails to bring the buyer back. They stop as soon as the buyer orders again."
+msgstr "Trois courriels pour faire revenir l'acheteur. Ils s'arrêtent dès qu'il repasse commande."
+
+#: dashboard/src/components/automations/automationView.js:142
+msgid "Time to buy it again"
+msgstr "Il est temps de racheter"
+
+#: commera/automation/follow_ups.py:130
+#, python-brace-format
+msgid "Time to get more {product}?"
+msgstr "{product} : il est temps d'en reprendre ?"
+
+#: commera/automation/follow_ups.py:99
+msgid "To go with your purchase"
+msgstr "Pour accompagner votre achat"
+
+#: commera/commera_ecommerce/customizations.py:534
+msgid "Told about Follow-up Emails"
+msgstr "Informé des courriels de suivi"
+
+#: commera/www/abandoned-checkout-unsubscribe.html:16
+msgid "Unsubscribe from reminders and follow-ups"
+msgstr "Se désinscrire des rappels et des messages de suivi"
+
+#: commera/automation/follow_up_steps.py:217
+msgid "Visit the shop"
+msgstr "Visiter la boutique"
+
+#: commera/automation/follow_ups.py:107
+msgid "We are still here for you"
+msgstr "Nous restons à votre disposition"
+
+#: commera/themes/commera_standard/pages/cart/checkout.html:94
+msgid "We may email you about this purchase and similar products. You can unsubscribe at any time, free of charge."
+msgstr "Nous pourrons vous écrire au sujet de cet achat et de produits similaires. Vous pouvez vous désinscrire à tout moment, gratuitement."
+
+#: commera/automation/follow_ups.py:123
+msgid "We would be glad to see you again"
+msgstr "Nous serions ravis de vous revoir"
+
+#: commera/automation/follow_ups.py:90
+#, python-brace-format
+msgid "What do you think of {product}?"
+msgstr "Que pensez-vous de {product} ?"
+
+#: commera/automation/follow_ups.py:98
+#, python-brace-format
+msgid "What goes well with {product}"
+msgstr "Ce qui va bien avec {product}"
+
+#: commera/automation/quest_nodes.py:154
+#, python-brace-format
+msgid "Writes to the buyer about what they ordered. Nothing leaves if they unsubscribed, cancelled or sent everything back. Write {product}, {order} or {customer} where their name must appear."
+msgstr "Écrit à l'acheteur au sujet de sa commande. Rien n'est envoyé s'il s'est désinscrit, a annulé ou a tout renvoyé. Écrivez {product}, {order} ou {customer} à l'endroit où doit apparaître ce nom."
+
+#: commera/automation/follow_ups.py:91
+msgid "Your opinion helps the next customers"
+msgstr "Votre avis aide les prochains clients"

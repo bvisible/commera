@@ -527,6 +527,18 @@ CUSTOM_FIELDS = {
 			"read_only": 1,
 			"default": "0",
 		},
+		# //// Neoffice — the shop may write to this buyer after the order (automation/follow_ups.py)
+		{
+			"fieldname": "commera_follow_up_notice",
+			"fieldtype": "Check",
+			"label": "Told about Follow-up Emails",
+			"insert_after": "commera_is_wholesale",
+			"description": "The checkout told this buyer that the shop may write to them, and that they may refuse.",
+			"default": "0",
+			"hidden": 1,
+			"print_hide": 1,
+			"read_only": 1,
+		},
 		{
 			"fieldname": "custom_fulfilment_section",
 			"fieldtype": "Section Break",

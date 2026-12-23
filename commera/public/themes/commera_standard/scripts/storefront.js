@@ -1973,6 +1973,8 @@ function checkout(config, wholesale = {}) {
 				payment_method: this.payment_method,
 				expected_version: this.state.version,
 				expected_total: this.total,
+				// //// Neoffice — what the page said under the email address, kept on the order
+				follow_up_notice: Boolean(this.config.follow_up_notice),
 				// //// Neoffice — only a template with the frame can draw a form; and without PayPal's button, PayPal's own
 				// //// page is asked for, the one that shows a card form.
 				draws_payment_form:

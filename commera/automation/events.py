@@ -27,6 +27,11 @@ COMMERA_EVENT_BRIDGE: dict[str, str] = {
 	"order_returned": "commera.order_returned",
 }
 
+# //// Neoffice — the emails after an order count their days from the handover when it is known, else from the order. A flow
+# //// has one trigger here: this event comes at both moments, and the payload says which (automation/follow_ups.py).
+FOLLOW_UP_EVENT = "commera.order_follow_up"
+FOLLOW_UP_MOMENTS = ("order_placed", "order_delivered")
+
 AUTOMATION_EVENTS = {
 	"commera.checkout_abandoned": {
 		"label": "Checkout abandoned",
@@ -70,6 +75,13 @@ AUTOMATION_EVENTS = {
 		"subject": {"doctype": "Sales Order", "name_key": "sales_order"},
 		"correlation_options": SALES_ORDER_CORRELATION_OPTIONS,
 	},
+	# //// Neoffice — see FOLLOW_UP_EVENT
+	FOLLOW_UP_EVENT: {
+		"label": "Order placed, then handed over",
+		"description": "When a shopper orders, and again when the order is delivered or collected.",
+		"subject": {"doctype": "Sales Order", "name_key": "sales_order"},
+		"correlation_options": SALES_ORDER_CORRELATION_OPTIONS,
+	},
 	"commera.order_cancelled": {
 		"label": "Order cancelled",
 		"description": "When a store order is cancelled.",
@@ -99,6 +111,7 @@ SCALAR_EVENT_PAYLOAD_KEYS = (
 	"tracking_number",
 	"credit_note",
 	"status",
+	"commerce_event",  # //// Neoffice — see FOLLOW_UP_EVENT
 )
 
 
@@ -108,9 +121,14 @@ def emit_commerce_event(
 	reference_name: str | int,
 	data: dict | None = None,
 	event_key: str | None = None,
+	automation_event: str | None = None,  # //// Neoffice — see FOLLOW_UP_EVENT
 ) -> None:
 	"""Bridge deduplicated Commera Event lifecycle signals into Frappe's automation_engine."""
-	automation_event = COMMERA_EVENT_BRIDGE.get(event)
+	# //// Neoffice — see FOLLOW_UP_EVENT
+	if event in FOLLOW_UP_MOMENTS and not automation_event:
+		moment = {**(data or {}), "commerce_event": event}
+		emit_commerce_event(event, reference_doctype, reference_name, moment, event_key, FOLLOW_UP_EVENT)
+	automation_event = automation_event or COMMERA_EVENT_BRIDGE.get(event)
 	if not automation_event or reference_doctype != "Sales Order":
 		return
 	if frappe.flags.in_install or frappe.flags.in_migrate or frappe.flags.in_patch:

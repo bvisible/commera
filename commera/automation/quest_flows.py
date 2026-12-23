@@ -11,6 +11,9 @@ from frappe.utils import cint, cstr, get_datetime_str
 
 from commera.abandoned_checkout.recovery import AUDIENCE_SUBSCRIBERS, VALID_AUDIENCES
 from commera.abandoned_checkout.tracker import ABANDONED_CHECKOUT_DOCTYPE
+from commera.automation import follow_ups
+from commera.automation.events import FOLLOW_UP_EVENT
+from commera.automation.follow_ups import CHOOSE_ORDERS, FOLLOW_UP
 from commera.automation.quest_nodes import (
 	PUBLISH_REVIEW,
 	QUOTE_REMINDER,
@@ -119,14 +122,20 @@ def local_time(seconds) -> str | None:
 	return get_datetime_str(convert_utc_to_system_timezone(utc).replace(tzinfo=None))
 
 
-def describe(trigger: dict) -> dict:
-	"""The trigger in the words of the list: the record it is about, and when it starts."""
+# The words of the list for a store event whose name is another record's there (automation/events.py).
+EVENT_NAMES = {follow_ups.PLACED: "commera.store_order_placed"}
+
+
+def describe(triggers: list[dict]) -> dict:
+	"""The triggers in the words of the list: the record they are about, and when the automation starts."""
+	trigger = next(iter(triggers), {})
 	event = event_of(trigger)
 	if event:
+		both = {follow_ups.PLACED, follow_ups.HANDED_OVER} <= {event_of(item) for item in triggers}
 		return {
 			"document_type": "Sales Order",
 			"trigger_type": "Custom Event",
-			"custom_event": f"commera.{event}",
+			"custom_event": FOLLOW_UP_EVENT if both else EVENT_NAMES.get(event, f"commera.{event}"),
 		}
 	kind = {"after_insert": "Doc Created", "on_submit": "Doc Submitted", "on_update": "Doc Updated"}
 	return {
@@ -149,7 +158,7 @@ def rows() -> list[dict]:
 		entry = {
 			"name": row["id"],
 			"title": cstr(definition.get("name")) or row["id"],
-			**describe(trigger),
+			**describe(triggers_of(definition)),
 			"trigger_field": "status" if trigger.get("changedFields") else "",
 			"enabled": row.get("status") == "active",
 			"disabled_reason": None,
@@ -219,6 +228,7 @@ def runs(name: str, start: int, page_length: int) -> dict:
 	reasons = {
 		WAIT_ENDED: _("The checkout no longer waits for its reminder."),
 		WAIT_ENDED_BY_ORDER: _("An order was placed."),
+		**{follow_ups.in_english(reason): said for reason, said in follow_ups.reasons().items()},
 	}
 	for run in found[start : start + page_length]:
 		payload = run.get("input") or {}
@@ -267,20 +277,44 @@ def store_email(**config) -> dict:
 	return action(_("Send store email"), STORE_EMAIL, config)
 
 
+def follow_up(email: str, **config) -> dict:
+	return action(_("Send follow-up email"), FOLLOW_UP, {**follow_ups.texts()[email], **config})
+
+
+def after_an_order(*steps: dict) -> tuple[list[dict], list]:
+	"""It starts at the order, and again at the handover, which the first run then leaves the rest to (follow_ups.py)."""
+	triggers = [on_store_event(follow_ups.PLACED), on_store_event(follow_ups.HANDED_OVER)]
+	return triggers, [action(_("Choose the orders"), CHOOSE_ORDERS), *steps]
+
+
+def follow_up_7_14_21(user: str) -> tuple[list[dict], list]:
+	return after_an_order(
+		wait(7 * DAY),
+		follow_up("check_in"),
+		wait(7 * DAY),
+		follow_up("review"),
+		wait(7 * DAY),
+		follow_up("go_with", button_url="/products", unless_ordered_since=True),
+	)
+
+
+def follow_up_30_60_90(user: str) -> tuple[list[dict], list]:
+	return after_an_order(
+		wait(30 * DAY),
+		follow_up("still_happy", unless_ordered_since=True),
+		wait(30 * DAY),
+		follow_up("next_time", button_url="/products", unless_ordered_since=True),
+		wait(30 * DAY),
+		follow_up("been_a_while", button_url="/products", unless_ordered_since=True),
+	)
+
+
+def restock_reminder(user: str) -> tuple[list[dict], list]:
+	return after_an_order(wait(30 * DAY), follow_up("restock", only_to_buy_again=True))
+
+
 def post_delivery_review(user: str) -> tuple[dict, list]:
-	order = "{{ trigger.reference_name }}"
-	return on_store_event("order_delivered"), [
-		wait(5 * DAY),
-		store_email(
-			subject=_("How did you like your order {0}?").format(order),
-			heading=_("Enjoying your purchase?"),
-			message=_(
-				"Your order {0} was delivered a few days ago. We would love to hear what you think. Open the product in our store to leave a quick review."
-			).format(order),
-			button_label=_("Browse products"),
-			button_url="/products",
-		),
-	]
+	return on_store_event(follow_ups.HANDED_OVER), [wait(5 * DAY), follow_up("review")]
 
 
 def win_back(user: str) -> tuple[dict, list]:
@@ -398,11 +432,15 @@ BUILDERS = {
 	"low_rating_review_alert": low_rating_review,
 	"auto_publish_five_star": auto_publish_review,
 	"b2b_quote_followup": quote_follow_up,
+	"follow_up_7_14_21": follow_up_7_14_21,
+	"follow_up_30_60_90": follow_up_30_60_90,
+	"restock_reminder": restock_reminder,
 }
 
 
-def definition(title: str, trigger: dict, steps: list) -> dict:
-	return {"schemaVersion": 2, "name": title, "triggers": [trigger], "steps": steps}
+def definition(title: str, trigger: dict | list[dict], steps: list) -> dict:
+	triggers = trigger if isinstance(trigger, list) else [trigger]
+	return {"schemaVersion": 2, "name": title, "triggers": triggers, "steps": steps}
 
 
 def templates() -> list[dict]:

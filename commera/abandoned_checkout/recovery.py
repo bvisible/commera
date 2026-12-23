@@ -56,12 +56,13 @@ def get_recovery_url(checkout, *, include_utm: bool = True) -> str:
 	return urljoin(get_order_email_origin(stamp), path)
 
 
-def get_unsubscribe_url(email: str, language: str | None = None) -> str:
+# //// Neoffice — `stamp`, several shops: a follow-up email opens the page in the shop of its order.
+def get_unsubscribe_url(email: str, language: str | None = None, stamp: str | None = None) -> str:
 	normalized = cstr(email).strip().lower()
 	lang_code = resolve_language_code(language)
 	params = {"email": normalized, "token": sign_unsubscribe_token(normalized)}
 	path = f"/{lang_code}/abandoned-checkout-unsubscribe?{urlencode(params)}"
-	return urljoin(get_order_email_origin(), path)
+	return urljoin(get_order_email_origin(stamp), path)  # //// Neoffice — see above
 
 
 def sign_unsubscribe_token(email: str) -> str:

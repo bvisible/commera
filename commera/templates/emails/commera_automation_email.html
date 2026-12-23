@@ -9,6 +9,10 @@
 {%- if message_html %}
 <div style="font-size:15px;line-height:1.65;color:#27272a;margin-top:{{ '12px' if heading else '0' }};">{{ message_html }}</div>
 {%- endif %}
+{#- //// Neoffice — an email after an order shows what it is about (automation/follow_up_steps.py) -#}
+{%- if products %}
+{{ email.product_links(products) }}
+{%- endif %}
 {%- if button_label and button_url %}
 {{ email.button(button_url, button_label) }}
 {%- endif %}

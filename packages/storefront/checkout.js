@@ -48,6 +48,7 @@ export async function start_payment({
 	expected_version,
 	payment_phone,
 	draws_payment_form, // //// Neoffice — the page can draw the gateway's form itself
+	follow_up_notice, // //// Neoffice — the page told the buyer that the shop may write after the order
 }) {
 	return post('checkout.start_payment', {
 		payment_method,
@@ -55,6 +56,7 @@ export async function start_payment({
 		expected_version,
 		payment_phone,
 		draws_payment_form, // //// Neoffice
+		follow_up_notice, // //// Neoffice
 	});
 }
 

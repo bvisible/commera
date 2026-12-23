@@ -6,6 +6,8 @@ import frappe
 from frappe import _
 from frappe.utils import cstr
 
+from commera.automation import follow_ups  # //// Neoffice — the emails after an order
+from commera.automation.events import FOLLOW_UP_EVENT  # //// Neoffice
 from commera.automation.reference_flows import EVENT_MATCHED_CONDITION
 
 TEMPLATE_CATEGORIES = ("Retention", "Operations", "Reviews", "Wholesale")
@@ -18,6 +20,77 @@ QUOTE_REMINDER_FILTERS = [
 	["order_type", "=", "Sales"],
 	["status", "=", "Open"],
 ]
+
+
+# //// Neoffice — added: the emails after an order. Their texts, and who still gets one, are in follow_ups.py.
+def build_wait(key: str, days: int) -> dict:
+	return {
+		"step_key": key,
+		"step_type": "Wait",
+		"target": "trigger",
+		"params": frappe.as_json({"value": days, "unit": "Days"}),
+	}
+
+
+def build_follow_up(email: str, **params) -> dict:
+	return {
+		"step_key": f"send_{email}",
+		"step_type": "Action",
+		"action_type": follow_ups.FOLLOW_UP_ACTION,
+		"target": "trigger",
+		"params": frappe.as_json({**follow_ups.texts()[email], **params}),
+	}
+
+
+def build_after_an_order(title: str, *steps: dict) -> dict:
+	choose = {
+		"step_key": "choose_orders",
+		"step_type": "Action",
+		"action_type": "ChooseOrders",
+		"target": "trigger",
+		"params": frappe.as_json({}),
+	}
+	return {
+		"title": title,
+		"document_type": "Sales Order",
+		"trigger_type": "Custom Event",
+		"custom_event": FOLLOW_UP_EVENT,
+		"filters": frappe.as_json([]),
+		"revalidate_on_run": 0,
+		"actions": [{"idx": idx, **step} for idx, step in enumerate((choose, *steps), start=1)],
+	}
+
+
+def build_follow_up_7_14_21(user: str) -> dict:
+	return build_after_an_order(
+		"After an order: 7, 14 and 21 days",
+		build_wait("wait_one_week", 7),
+		build_follow_up("check_in"),
+		build_wait("wait_two_weeks", 7),
+		build_follow_up("review"),
+		build_wait("wait_three_weeks", 7),
+		build_follow_up("go_with", button_url="/products", unless_ordered_since=1),
+	)
+
+
+def build_follow_up_30_60_90(user: str) -> dict:
+	return build_after_an_order(
+		"After an order: 30, 60 and 90 days",
+		build_wait("wait_one_month", 30),
+		build_follow_up("still_happy", unless_ordered_since=1),
+		build_wait("wait_two_months", 30),
+		build_follow_up("next_time", button_url="/products", unless_ordered_since=1),
+		build_wait("wait_three_months", 30),
+		build_follow_up("been_a_while", button_url="/products", unless_ordered_since=1),
+	)
+
+
+def build_restock_reminder(user: str) -> dict:
+	return build_after_an_order(
+		"Time to buy it again",
+		build_wait("wait_for_the_end", 30),
+		build_follow_up("restock", only_to_buy_again=1),
+	)
 
 
 def build_post_delivery_review_request(user: str) -> dict:
@@ -36,24 +109,9 @@ def build_post_delivery_review_request(user: str) -> dict:
 				"target": "trigger",
 				"params": frappe.as_json({"value": 5, "unit": "Days"}),
 			},
-			{
-				"idx": 2,
-				"step_key": "send_review_email",
-				"step_type": "Action",
-				"action_type": "SendStoreEmail",
-				"target": "trigger",
-				"params": frappe.as_json(
-					{
-						"subject": "How did you like your order {{ doc.name }}?",
-						"heading": "Enjoying your purchase?",
-						"message": "Hi {{ doc.customer_name }},\n\n"
-						"Your order {{ doc.name }} was delivered a few days ago. "
-						"We would love to hear what you think. Open the product in our store to leave a quick review.",
-						"button_label": "Browse products",
-						"button_url": "/products",
-					}
-				),
-			},
+			# //// Neoffice — upstream wrote to anyone, without a link to unsubscribe, and opened the list of products: now
+			# //// the page of the product, for a buyer who was told that they may refuse (follow_ups.py).
+			{"idx": 2, **build_follow_up("review")},
 		],
 	}
 
@@ -311,6 +369,43 @@ TEMPLATE_CATALOG: tuple[dict, ...] = (
 		"custom_event": "",
 		"step_count": 2,
 		"build": build_b2b_quote_followup,
+	},
+	# //// Neoffice — added: the emails after an order
+	{
+		"id": "follow_up_7_14_21",
+		"title": "After an order: 7, 14 and 21 days",
+		"description": "Three emails after delivery, or after the order if delivery is not recorded: how it is going, a review, what goes with it.",
+		"category": "Retention",
+		"icon": "lucide-mails",
+		"document_type": "Sales Order",
+		"trigger_type": "Custom Event",
+		"custom_event": FOLLOW_UP_EVENT,
+		"step_count": 7,
+		"build": build_follow_up_7_14_21,
+	},
+	{
+		"id": "follow_up_30_60_90",
+		"title": "After an order: 30, 60 and 90 days",
+		"description": "Three emails to bring the buyer back. They stop as soon as the buyer orders again.",
+		"category": "Retention",
+		"icon": "lucide-calendar-clock",
+		"document_type": "Sales Order",
+		"trigger_type": "Custom Event",
+		"custom_event": FOLLOW_UP_EVENT,
+		"step_count": 7,
+		"build": build_follow_up_30_60_90,
+	},
+	{
+		"id": "restock_reminder",
+		"title": "Time to buy it again",
+		"description": "Reminds the buyer to get more of a product that runs out, with a link to it. Choose the products and the number of days first.",
+		"category": "Retention",
+		"icon": "lucide-repeat",
+		"document_type": "Sales Order",
+		"trigger_type": "Custom Event",
+		"custom_event": FOLLOW_UP_EVENT,
+		"step_count": 3,
+		"build": build_restock_reminder,
 	},
 )
 

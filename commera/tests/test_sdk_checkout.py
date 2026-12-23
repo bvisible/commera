@@ -340,6 +340,19 @@ class TestSdkCheckout(IntegrationTestCase):
 		self.assertEqual(result["status"], "Paid")
 		self.assertEqual(frappe.db.get_value("Sales Order", result["order"]["name"], "owner"), self.shopper)
 
+	# //// Neoffice — added: the shop writes after an order only to a buyer its checkout told (automation/follow_ups.py)
+	def test_the_order_keeps_that_the_checkout_told_the_buyer_about_follow_ups(self):
+		self.set_commera_settings({"cod_enabled": 1, "cod_charge": 0})
+		for told in (False, True):
+			with self.subTest(told=told):
+				self.fill_cart()
+				checkout.set_addresses(BILLING_ADDRESS)
+				session = checkout_api.start_payment(COD_PAYMENT_MODE, follow_up_notice=told)
+				order = checkout_api.complete(session["reference_id"])["order"]["name"]
+				self.assertEqual(
+					frappe.db.get_value("Sales Order", order, "commera_follow_up_notice"), int(told)
+				)
+
 	def test_stock_lost_after_review_prevents_checkout_and_cod_completion(self):
 		self.set_commera_settings({"cod_enabled": 1, "cod_charge": 0})
 		self.fill_cart()

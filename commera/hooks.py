@@ -311,6 +311,9 @@ automation_actions = [
 	"commera.automation.actions.SendQuoteReminder",
 	"commera.automation.actions.GenerateDiscountCode",
 	"commera.automation.actions.SetCustomerGroup",
+	# //// Neoffice — the emails after an order (automation/follow_ups.py)
+	"commera.automation.follow_up_steps.ChooseOrders",
+	"commera.automation.follow_up_steps.SendFollowUpEmail",
 ]
 automation_relationships = ["commera.automation.relationships.CommeraRelationshipProvider"]
 

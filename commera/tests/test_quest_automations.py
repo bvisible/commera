@@ -170,7 +170,7 @@ class TestQuestAutomations(IntegrationTestCase):
 	def test_the_dashboard_gets_the_words_it_translates(self):
 		known = {"Success", "Running", "Waiting", "Failed", "Skipped", "Cancelled"}
 		self.assertLessEqual(set(quest_flows.RUN_STATUS.values()), known)
-		changed = quest_flows.describe({"doctype": "Customer", "event": "on_update"})
+		changed = quest_flows.describe([{"doctype": "Customer", "event": "on_update"}])
 		self.assertEqual(changed["trigger_type"], "Doc Updated")
 
 	def test_the_store_email_step_writes_to_the_shopper_of_the_order(self):

@@ -123,6 +123,7 @@ def start_payment(
 	expected_version: str | None = None,
 	payment_phone: str | None = None,
 	draws_payment_form: bool = False,  # //// Neoffice — asked by a checkout that draws the gateway's form
+	follow_up_notice: bool = False,  # //// Neoffice — said by a checkout that told the buyer about the emails after it
 ) -> PaymentSession:
 	return checkout.start_payment(
 		cstr(payment_method),
@@ -130,6 +131,7 @@ def start_payment(
 		cstr(expected_version) or None,
 		cstr(payment_phone) or None,
 		bool(cint(draws_payment_form)),  # //// Neoffice
+		bool(cint(follow_up_notice)),  # //// Neoffice
 	)
 
 
