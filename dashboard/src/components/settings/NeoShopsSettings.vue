@@ -1,16 +1,17 @@
 <!-- //// Neoffice — added file (no upstream equivalent).
-     Settings → Shops (design board 01): every shop with its address, who buys, its prices, its products and its state. -->
+     Settings → Shops (design board 01): every shop and its state. One opens in the same place, one level down (ShopSheet.vue). -->
 <script setup>
-import { computed, ref, watch } from 'vue'
+import { computed, nextTick, ref, watch } from 'vue'
 import { useRouter } from 'vue-router'
 import { Button, Skeleton } from 'frappe-ui'
 import NeoSettingsPane from '../neo/NeoSettingsPane.vue'
 import NewShopDrawer from '../neo/NewShopDrawer.vue'
-import ShopDrawer from '../neo/ShopDrawer.vue'
+import ShopSheet from '../neo/ShopSheet.vue'
 import { useAdminRead } from '../../data/api'
 import { count } from '../../data/format'
 import { canVisitShop, loadShops, shopsError, shopsPage, shopState } from '../../data/shops'
 import { __ } from '../../data/translation'
+import { onSettingsClose } from '../../ia/settings'
 
 const props = defineProps({ active: { type: Boolean, default: false } })
 
@@ -39,23 +40,36 @@ function catalogue(shop) {
 }
 
 const openedName = ref('')
-const isShopOpen = ref(false)
 const isNewOpen = ref(false)
-function openShop(name) {
-  openedName.value = name
-  isShopOpen.value = true
+const list = ref(null)
+async function closeShop(name) {
+  const position = shops.value.findIndex((shop) => shop.name === name)
+  openedName.value = ''
+  await nextTick()
+  list.value?.querySelectorAll('.neo-shop__name')[position]?.focus()
 }
 function created(shop) {
   loadShops()
-  openShop(shop.name)
+  openedName.value = shop.name
 }
+onSettingsClose(() => (openedName.value = ''))
 const chooseProducts = (shop) => router.push({ path: '/products', query: { shop: shop.name } })
 
 watch(() => props.active, (isActive) => isActive && loadShops(), { immediate: true })
 </script>
 
 <template>
+  <ShopSheet
+    v-if="openedName"
+    :key="openedName"
+    :shop="openedName"
+    :choices="choices.data"
+    @back="closeShop"
+    @saved="loadShops()"
+    @go-products="chooseProducts"
+  />
   <NeoSettingsPane
+    v-else
     :title="__('Shops')"
     :sentence="__('Each shop has its address, its products and its prices. One stock, one set of accounts.')"
     :figures="figures"
@@ -74,12 +88,12 @@ watch(() => props.active, (isActive) => isActive && loadShops(), { immediate: tr
     <p v-else-if="!shopsPage.available" class="neo-note">{{ __('Several shops need the Neoffice theme.') }}</p>
 
     <template v-else>
-      <div class="neo-set" role="list">
-        <div v-for="shop in shops" :key="shop.name" class="neo-set__row neo-set__row--link" role="listitem" @click="openShop(shop.name)">
+      <div ref="list" class="neo-set" role="list">
+        <div v-for="shop in shops" :key="shop.name" class="neo-set__row neo-set__row--link" role="listitem" @click="openedName = shop.name">
           <span class="neo-line__mark" aria-hidden="true"><span class="lucide-store size-5" /></span>
           <div class="neo-set__text">
             <p class="m-0 flex flex-wrap items-center gap-x-2.5 gap-y-1">
-              <button type="button" class="neo-shop__name" @click.stop="openShop(shop.name)">{{ shop.title }}</button>
+              <button type="button" class="neo-shop__name" @click.stop="openedName = shop.name">{{ shop.title }}</button>
               <span v-if="shop.is_main" class="neo-count neo-count--signal">{{ __('Main', null, 'The main shop') }}</span>
             </p>
             <a
@@ -113,15 +127,6 @@ watch(() => props.active, (isActive) => isActive && loadShops(), { immediate: tr
     </template>
   </NeoSettingsPane>
 
-  <ShopDrawer
-    v-if="openedName"
-    :key="openedName"
-    v-model:open="isShopOpen"
-    :shop="openedName"
-    :choices="choices.data"
-    @saved="loadShops()"
-    @go-products="chooseProducts"
-  />
   <NewShopDrawer
     v-if="isNewOpen"
     v-model:open="isNewOpen"

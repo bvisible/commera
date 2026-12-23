@@ -7,6 +7,7 @@ from frappe import _
 from frappe.utils.caching import request_cache
 from frappe.utils.data import cint, flt, getdate, today
 
+from commera import guest_gates, shop
 from commera.commera_loyalty import points
 from commera.commera_loyalty.earning import (
 	INVOICES,
@@ -51,6 +52,8 @@ def get_points_line(price: float | None, item_code: str | None, theme=None) -> s
 	"""The words under a price: the points one unit earns. None where the shop or its theme says nothing."""
 	if price is None or (theme is not None and not cint(theme.get("show_points"))):
 		return None
+	if guest_gates.get_buying_mode() == shop.CATALOGUE:
+		return None  # nobody buys there
 	offer = get_visitor_offer(frappe.session.user)
 	if not offer or (item_code and item_code == offer.card):
 		return None

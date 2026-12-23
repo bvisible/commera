@@ -54,6 +54,10 @@ export const SHARED_WORDS = {
     ['<ComboboxTrigger\n', `<ComboboxTrigger :aria-label="__('Select option')"\n`],
   ],
   '/components/MultiSelect/MultiSelect.vue': [SELECT_OPTION],
+  '/components/DatePicker/DateTimePicker.vue': [
+    ['today-label="Now"', `:today-label="__('Now', null, 'A date picker')"`],
+    ['placeholder="Select time"', `:placeholder="__('Select time')"`],
+  ],
 }
 
 const PACKAGES = /(?:[\\/]frappe-ui[\\/]|[\\/]frappe[\\/]ui[\\/]|[\\/]@framework[\\/]ui[\\/])/

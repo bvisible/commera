@@ -45,6 +45,7 @@ from commera.www.sitemap_segment import get_urls_per_page
 DATA_KEYS = frozenset(
 	{
 		"backorder",
+		"catalogue_only",  # //// Neoffice — only in a shop that sells nothing online
 		"condition",
 		"contact",
 		"content",

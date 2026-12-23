@@ -6946,3 +6946,50 @@ Cover,الغلاف,The first photo of a product
 As much as the new one or more: {0}.,بقدر سعر الجديد أو أكثر: {0}.,
 "Enter the full address of the page, as the browser shows it: https://…",أدخل العنوان الكامل للصفحة كما يعرضه المتصفح: https://…,
 "Published, but without a photo: buyers see an empty square.",منشور، لكن بلا صورة: يرى المشترون مربعاً فارغاً.,
+"A shop sells online, takes quote requests or shows its catalogue only.",يبيع المتجر عبر الإنترنت، أو يستقبل طلبات عرض السعر، أو يعرض الكتالوج فقط.
+"Online purchase is switched off for every shop, in the Website space.",الشراء عبر الإنترنت متوقف لجميع المتاجر، في مساحة الموقع الإلكتروني.
+"The prices are shown to nobody, in any shop: this is set for the whole store.",لا تُعرض الأسعار على أحد، في أي متجر: هذا مضبوط لكامل المتجر.
+"Whoever signs up in {0} joins the group {1}, which the shop {2} admits: choose another.",من يسجّل في {0} ينضم إلى المجموعة {1} التي يقبلها المتجر {2}: اختر مجموعة أخرى.
+This shop shows its products and takes no orders online.,يعرض هذا المتجر منتجاته ولا يقبل طلبات عبر الإنترنت.
+Online,عبر الإنترنت,How one buys in a shop
+On quotation,عند طلب عرض سعر,How one buys in a shop
+Catalogue only,الكتالوج فقط,How one buys in a shop
+Online: a cart and a payment.,عبر الإنترنت: سلة ودفع.
+"On quotation: the cart leaves as a request, nobody pays online.",عند طلب عرض سعر: تُرسل السلة كطلب، ولا يدفع أحد عبر الإنترنت.
+"Catalogue only: one looks, there is no cart.",الكتالوج فقط: يتصفح الزائر، دون سلة.
+They see them once signed in.,يرونها بعد تسجيل الدخول.
+1 reseller,موزِّع واحد
+{0} resellers,عدد الموزِّعين: {0}
+1 order in {0},طلب واحد في {0}
+{0} orders in {1},{0} طلبات في {1}
+Secure connection (HTTPS).,اتصال آمن (HTTPS).
+The buyers,المشترون
+Sign in to see the shop,تسجيل الدخول لرؤية المتجر
+A visitor without an account sees the sign-in page only.,لا يرى الزائر الذي لا يملك حسابًا سوى صفحة تسجيل الدخول.
+Group of a new account,مجموعة الحساب الجديد
+Offered when you approve a request.,يُقترح عند قبول طلب.
+How one buys here,كيفية الشراء هنا
+The order,الطلب,How one buys in a shop
+Prices and catalogue,الأسعار والكتالوج
+The catalogue,الكتالوج,What a shop sells
+Everything,الكل,What a shop sells
+Chosen products,منتجات مختارة,What a shop sells
+Close the shop for a while,إغلاق المتجر لفترة
+"Every shop is closed at the moment, in the Website space.",جميع المتاجر مغلقة حاليًا، في مساحة الموقع الإلكتروني.
+You and your team still see it. Nobody can order.,ما زال يظهر لك ولفريقك. لا يستطيع أحد الطلب.
+What the visitor reads,ما يقرؤه الزائر
+Reopening,إعادة الفتح,A shop closed for a while
+It opens again by itself at that time.,يُعاد فتحه تلقائيًا في ذلك الوقت.
+"Without a time, it stays closed until you open it again.",بدون وقت، يبقى مغلقًا حتى تعيد فتحه.
+Day and time,اليوم والساعة
+Now,الآن,A date picker
+Select time,اختر الوقت
+Signed-In Customers Only,العملاء المسجَّلون فقط
+"A visitor who is not signed in meets a page that asks them to sign in, not the shop.",يجد الزائر غير المسجَّل صفحة تطلب منه تسجيل الدخول، لا المتجر.
+How One Buys Here,كيفية الشراء هنا
+"Quote requests: the cart becomes a request, nobody pays online. Catalogue only: the products are shown, without a cart.",طلبات عرض السعر: تتحول السلة إلى طلب، ولا يدفع أحد عبر الإنترنت. الكتالوج فقط: تُعرض المنتجات دون سلة.
+Catalogue only,الكتالوج فقط
+"This rule covers the whole store, and no shop is the main one: the store's own address would lose it. Choose the main site first, in the Website space.",تنطبق هذه القاعدة على المتجر بأكمله، ولا يوجد متجر هو المتجر الرئيسي: فسيفقد عنوان الويب الخاص بالمتجر هذه القاعدة. اختر الموقع الرئيسي أولاً في مساحة الموقع الإلكتروني.
+This shop is open again.,هذا المتجر مفتوح مجددًا.
+Group of a New Account,مجموعة الحساب الجديد
+Whoever signs up or orders in this shop joins it. Empty: the group of the whole store.,كل من يسجل أو يطلب في هذا المتجر ينضم إلى مجموعة العملاء هذه. إذا تُرك الحقل فارغًا: مجموعة العملاء الخاصة بالمتجر بأكمله.

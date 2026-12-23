@@ -65,8 +65,9 @@ def has_item_field(fieldname: str) -> bool:
 
 
 def mark_sign_in_to_order(flags: dict) -> None:
-	"""//// Neoffice — a shop for businesses: the visitor sees the product and signs in to order (shop.py)."""
-	if shop.refuses_visitor_orders():
+	"""//// Neoffice — a shop for businesses: the visitor sees the product and signs in to order (shop.py), unless
+	nobody orders there."""
+	if shop.refuses_visitor_orders() and guest_gates.get_buying_mode() != shop.CATALOGUE:
 		flags["sign_in_to_order"] = True
 
 
@@ -95,6 +96,9 @@ def get_product_flags(variants: list[dict]) -> dict:
 	if guest_gates.is_quote_mode():
 		flags["quote_mode"] = True
 		flags["contact"] = get_contact()
+	# //// Neoffice — a shop that shows its products and sells none of them.
+	if guest_gates.get_buying_mode() == shop.CATALOGUE:
+		flags["catalogue_only"] = True
 	asked = any(variant.get("price_on_request") for variant in variants) and all(
 		variant["price"] is None for variant in variants
 	)

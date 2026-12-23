@@ -929,7 +929,8 @@ jinja = {
 		"commera.seo_jinja",
 		# //// Neoffice — the shop's header section asks whether the Builder's header takes its place (shop_chrome.py).
 		"commera.shop_chrome.builder_header_on",
-		# //// Neoffice — the shop's header drops its cart where the shop takes quote requests (guest_gates.py).
+		# //// Neoffice — the shop's header drops its cart where the shop takes no order (guest_gates.py).
+		"commera.guest_gates.takes_no_order",
 		"commera.guest_gates.is_quote_mode",
 		"commera.guest_gates.hides_prices",
 		"commera.guest_gates.shows_no_price",

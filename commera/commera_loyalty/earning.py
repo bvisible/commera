@@ -13,7 +13,7 @@ from commera.commera_loyalty import points
 from commera.commera_loyalty.cart import ADDED, CARD, TAKEN
 from commera.commera_loyalty.orders import get_paying_account
 from commera.commera_loyalty.sales import SOLD_INVOICE, get_minted_item
-from commera.core import _get_default_territory, get_default_customer_group
+from commera.core import _get_default_territory, get_new_customer_group
 from commera.shipping.free_delivery import get_tax_rate
 from commera.taxes import get_store_tax_context
 
@@ -195,7 +195,7 @@ def get_program_to_join(customer: str | None) -> str | None:
 	if customer:
 		buyer = frappe.get_cached_doc("Customer", customer)
 	else:
-		buyer = frappe._dict(customer_group=get_default_customer_group(), territory=_get_default_territory())
+		buyer = frappe._dict(customer_group=get_new_customer_group(), territory=_get_default_territory())
 	# The till's walk-in customer is everybody's: ERPNext keeps it out of the programs too.
 	return name if not buyer.get("used_by_system") and name in get_loyalty_programs(buyer) else None
 

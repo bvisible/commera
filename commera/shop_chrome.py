@@ -7,8 +7,8 @@ from markupsafe import Markup
 from commera import guest_gates, shop  # //// Neoffice — see get_bridge
 from commera.localization import url
 
-# //// Neoffice — a shop in quote mode takes no order: the bar's cart has nowhere to lead (guest_gates.py).
-QUOTE_MODE_STYLE = "<style>.header-icon--cart{display:none}</style>"
+# //// Neoffice — a shop that takes no order: the bar's cart has nowhere to lead (guest_gates.py).
+NO_CART_STYLE = "<style>.header-icon--cart{display:none}</style>"
 
 
 def builder_header_on() -> bool:
@@ -22,8 +22,8 @@ def get_bridge(shop_page: bool = False) -> dict:
 	`shop_page` is true when the shop renders the page: its SDK is loaded already, so it is not sent again."""
 	head_html = "" if shop_page else get_sdk_html()
 	# //// Neoffice — the shop's pages say it in their header section; any other page says it here.
-	if guest_gates.is_quote_mode() and not shop_page:
-		head_html = Markup(head_html) + Markup(QUOTE_MODE_STYLE)  # nosemgrep: security.frappe-markup
+	if guest_gates.takes_no_order() and not shop_page:
+		head_html = Markup(head_html) + Markup(NO_CART_STYLE)  # nosemgrep: security.frappe-markup
 
 	return {
 		"name": "commera",
@@ -38,7 +38,7 @@ def get_bridge(shop_page: bool = False) -> dict:
 		# //// The bare path: a menu or a page stores it, so it carries no language prefix.
 		"catalogue_url": "/products",
 		# //// Neoffice — the cart methods refuse this reader (guest_gates.py): the bar does not ask for its count.
-		"cart_closed": guest_gates.is_quote_mode()
+		"cart_closed": guest_gates.takes_no_order()
 		or guest_gates.hides_prices()
 		or shop.refuses_visitor_orders(),
 	}

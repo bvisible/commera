@@ -39,6 +39,7 @@ STAND_INS = (
 			("website_online", "Check", None),
 			("maintenance_mode", "Check", None),
 			("maintenance_message", "Small Text", None),
+			("maintenance_ends", "Datetime", None),
 			("primary_domain", "Data", None),
 			("is_default", "Check", None),
 			("site_kind", "Data", None),
@@ -209,6 +210,14 @@ class TestMakingAndChangingAShop(ShopScreenCase):
 		for domain in ("https://zz-third.example.test", "zz-third.example.test/shop", ""):
 			self.assertRaises(frappe.ValidationError, self.make_shop, "ZZ Third", domain)
 
+	def test_an_address_half_typed_does_not_take_the_shop_off_its_own(self):
+		self.make_shop()
+
+		for domain in ("x", "zz-moved", "zz moved.example.test", "zz-moved..test", ".test"):
+			with self.subTest(domain=domain), self.assertRaises(frappe.ValidationError):
+				shops.save_shop(TITLE, {"domain": domain})
+		self.assertEqual(shops.get_shop(TITLE)["domain"], DOMAIN)
+
 	def test_a_name_wider_than_its_field_is_refused_in_words(self):
 		self.make_shop()
 		for call in (
@@ -366,6 +375,7 @@ class TestMakingAndChangingAShop(ShopScreenCase):
 		choices = shops.get_shop_choices()
 
 		self.assertIn(GROUP, choices["customer_groups"])
+		self.assertIn(choices["new_customer_group"], choices["customer_groups"])
 		self.assertTrue(choices["price_lists"] and choices["public_price_label"])
 		self.assertEqual(sorted(choices["languages"][0]), ["code", "name"])
 
@@ -384,7 +394,8 @@ class TestTheStateOfAShop(ShopScreenCase):
 
 		closed = shops.set_shop_state(TITLE, "maintenance", "<b>Back Monday</b>")
 		self.assertEqual(
-			(closed["state"], closed["maintenance"]), ("maintenance", {"on": True, "message": "Back Monday"})
+			(closed["state"], closed["maintenance"]),
+			("maintenance", {"on": True, "message": "Back Monday", "ends": None}),
 		)
 
 		self.assertEqual(shops.set_shop_state(TITLE, "offline")["state"], "offline")

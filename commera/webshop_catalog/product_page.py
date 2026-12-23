@@ -34,6 +34,8 @@ DESKTOP_WIDTHS = (480, 640, 960, 1280)
 FULL_SCREEN_WIDTH = 1920
 THUMBNAIL_WIDTH = 160
 EXACT, NOTHING = "exact_quantity", "nothing"
+# The flags of a product nobody pays on its page (storefront.py): no delivery to promise, no return to announce.
+NOTHING_TO_PAY = ("price_on_request", "prices_hidden", "quote_mode", "catalogue_only")
 # A quantity is announced from this one down, unless the merchant sets another.
 LOW_STOCK = 3
 REFERENCE_SETTINGS = {
@@ -101,9 +103,7 @@ def get_asked_sizes(product, settings, used: dict) -> list[str]:
 	"""The sold-out sizes the shop offers to write about. One it does not sell, or a used unit gone, never comes back."""
 	if not settings.get("show_notify") or not restock.is_offered():
 		return []
-	if any(
-		product.get(flag) for flag in ("price_on_request", "prices_hidden", "quote_mode", "sign_in_to_order")
-	):
+	if any(product.get(flag) for flag in (*NOTHING_TO_PAY, "sign_in_to_order")):
 		return []
 	return [
 		variant["id"]
@@ -314,8 +314,7 @@ def make_line(text: str, tone: str, short: str | None = None, counted=False) -> 
 
 def get_free_delivery(product, settings) -> float | None:
 	"""The sum from which this buyer's delivery is free; nothing where nothing is sold on this page."""
-	closed = ("price_on_request", "prices_hidden", "quote_mode")
-	if not settings.get("show_free_delivery") or any(product.get(flag) for flag in closed):
+	if not settings.get("show_free_delivery") or any(product.get(flag) for flag in NOTHING_TO_PAY):
 		return None
 	if not product.get("variants"):
 		return None

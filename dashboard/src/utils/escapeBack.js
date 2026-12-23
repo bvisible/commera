@@ -9,10 +9,13 @@ export function isTopLayer(layers, own) {
 }
 
 // Escape belongs to the top layer. Only when that is the dialog this screen sits in does it go back a level.
+// A part of the settings stays made behind the one on screen: it leaves the key alone.
 export function createEscapeHandler(getElement, stepBack, getLayers = () => Array.from(document.querySelectorAll(LAYER))) {
   return function onKeydown(event) {
     if (event.key !== 'Escape' || event.defaultPrevented || event.isComposing) return
-    const own = getElement()?.closest?.(LAYER) ?? null
+    const element = getElement()
+    if (element?.checkVisibility?.() === false) return
+    const own = element?.closest?.(LAYER) ?? null
     if (!isTopLayer(getLayers(), own)) return
     event.preventDefault()
     event.stopPropagation()

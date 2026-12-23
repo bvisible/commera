@@ -1,6 +1,6 @@
 # //// Neoffice — added file (no upstream equivalent)
-"""What a merchant chose for a visitor (prices, closed shop, quote mode, maintenance), in Commera Settings.
-Each choice is read here; every surface of the shop asks this module."""
+"""What a merchant chose for a visitor (prices, closed shop, how one buys, maintenance), read here for every surface: for
+every shop in Commera Settings, for one on its Website Profile (shop.py). The stricter of the two applies."""
 
 import frappe
 from frappe import _
@@ -252,10 +252,30 @@ def remember_purchase_switch(doc, method=None):
 		frappe.db.set_default(PURCHASE_OFF, 0 if cint(doc.enabled) else 1)
 
 
-def is_quote_mode() -> bool:
-	"""Orders are requests: the merchant chose it, or the purchase was switched off. A shop that never chose takes
-	orders, as does a site without the field."""
+def get_buying_mode() -> str:
+	"""How one buys in this request's shop: online, by a quote request, or not at all (a catalogue). A shop that never
+	chose takes orders, as does a site without the fields."""
+	mode = shop.get_buying_mode()
+	return shop.QUOTE if mode == shop.ONLINE and takes_requests_everywhere() else mode
+
+
+def takes_requests_everywhere() -> bool:
+	"""Orders are requests in every shop: the merchant chose it, or the purchase was switched off."""
 	return is_purchase_switched_off() or bool(cint(get_rule(QUOTE_MODE)))
+
+
+def is_quote_mode() -> bool:
+	return get_buying_mode() == shop.QUOTE
+
+
+def takes_no_order() -> bool:
+	"""No cart and no payment here, for anyone: the shop takes requests, or only shows its products."""
+	return get_buying_mode() != shop.ONLINE
+
+
+def requires_sign_in() -> bool:
+	"""The shop answers signed-in customers only."""
+	return bool(cint(get_rule(LOGIN_REQUIRED))) or shop.requires_sign_in()
 
 
 def is_in_maintenance() -> bool:
@@ -293,14 +313,14 @@ def get_closure() -> str | None:
 	# //// Neoffice — one shop of the ERP in maintenance (its Website Profile) while the others go on.
 	if shop.is_in_maintenance() and not shop.sees_through_maintenance() and not is_service_route():
 		return "maintenance"
-	if is_visitor() and cint(get_rule(LOGIN_REQUIRED)):
+	if is_visitor() and requires_sign_in():
 		return "login"
 	return None
 
 
 def get_maintenance_context() -> dict:
 	"""The words of the maintenance page: the merchant's message and, when he gave one, when the shop is back."""
-	end_time = get_rule(MAINTENANCE_ENDS)
+	end_time = shop.get_maintenance_end() if shop.is_in_maintenance() else get_rule(MAINTENANCE_ENDS)
 	remaining = None
 	if end_time:
 		remaining = max(int((get_datetime(end_time) - now_datetime()).total_seconds()), 0)
@@ -321,6 +341,7 @@ def get_cache_suffix() -> str:
 		for code, applies in (
 			("p", hides_prices()),
 			("q", is_quote_mode()),
+			("o", get_buying_mode() == shop.CATALOGUE),
 			("c", get_closure() is not None),
 			("b", shop.refuses_visitor_orders()),
 		)
@@ -376,6 +397,7 @@ def refuse(reason: str):
 		if shows_no_price()
 		else _("Sign in to see the prices and order."),
 		"quote": _("Orders are not taken online: send a quote request."),
+		"catalogue": _("This shop shows its products and takes no orders online."),
 		"business": _("This shop is reserved for approved business accounts. Sign in to order."),
 	}
 	frappe.throw(messages[reason], frappe.PermissionError)

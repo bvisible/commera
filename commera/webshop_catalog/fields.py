@@ -7,7 +7,8 @@ from frappe.custom.doctype.custom_field.custom_field import create_custom_fields
 from commera import (
 	guest_gates,
 	merchant_feed_rules,
-)  # //// Neoffice — the words of « Who Sees The Prices », the feed
+	shop,
+)  # //// Neoffice — the words of « Who Sees The Prices », the feed, how one buys
 from commera.webshop_catalog import filter_layout  # //// Neoffice — the layouts a merchant can pick
 
 # The mark of the fields Commera makes. A field of the same name made by another app (the webshop had
@@ -66,7 +67,33 @@ FIELDS = {
 				"label": "Only the Products Chosen for It",
 				"insert_after": "price_list",
 				"description": "Off: the shop sells every product but those reserved for other shops.",
-			}
+			},
+			{
+				"fieldname": shop.NEW_ACCOUNT_FIELD,
+				"fieldtype": "Link",
+				"options": "Customer Group",
+				"label": "Group of a New Account",
+				"insert_after": "default_customer_group",
+				"depends_on": "eval:!doc.b2b_only",
+				"description": "Whoever signs up or orders in this shop joins it. Empty: the group of the whole store.",
+			},
+			{
+				"fieldname": shop.LOGIN_FIELD,
+				"fieldtype": "Check",
+				"label": "Signed-In Customers Only",
+				"insert_after": shop.NEW_ACCOUNT_FIELD,
+				"description": "A visitor who is not signed in meets a page that asks them to sign in, not the shop.",
+			},
+			{
+				"fieldname": shop.BUYING_FIELD,
+				"fieldtype": "Select",
+				"label": "How One Buys Here",
+				"options": "\n".join(shop.BUYING_OPTIONS),
+				"default": "Online",
+				"insert_after": "custom_only_listed_products",
+				"description": "Quote requests: the cart becomes a request, nobody pays online. "
+				"Catalogue only: the products are shown, without a cart.",
+			},
 		],
 	},
 	# The webshop's own names for these fields, so a migrated site keeps what it wrote (condition.py, used_units.py).

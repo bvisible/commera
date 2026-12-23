@@ -14,7 +14,7 @@
 {% if builder_bar | trim %}
 {{ builder_bar }}
 {#- //// Neoffice — no cart in the bar of a shop that takes no order, or whose prices a visitor may not see (guest_gates.py). #}
-{% if is_quote_mode() or hides_prices() or refuses_visitor_orders() %}<style>.header-icon--cart{display:none}</style>{% endif %}
+{% if takes_no_order() or hides_prices() or refuses_visitor_orders() %}<style>.header-icon--cart{display:none}</style>{% endif %}
 {% else %}
 <header x-data="{ scrolled: false }" @scroll.window.passive="scrolled = scrollY > 8" class="sticky top-0 z-40">
 	<div aria-hidden="true" :class="scrolled ? 'border-outline-gray-2 bg-surface-base/95 backdrop-blur-md backdrop-saturate-150' : 'border-transparent bg-surface-base'" class="absolute inset-0 -z-10 border-b transition-[background-color,border-color,backdrop-filter] duration-300"></div>
@@ -102,7 +102,7 @@
 			<a href="{{ url('/account/wishlist') | e }}" {% if is_guest %}@click.prevent="$dispatch('open-auth', { redirect: $el.pathname })"{% endif %} class="icon-button max-lg:hidden" aria-label="{{ _('Wishlist') }}">{{ icon("heart") }}</a>
 			{% endif %}
 			{#- //// Neoffice — a shop that takes quote requests has no cart to open (guest_gates.py). #}
-			{% if not is_quote_mode() %}
+			{% if not takes_no_order() %}
 			<a href="{{ url('/cart') | e }}" @click.prevent="$dispatch('{{ 'open-auth' if hides_prices() or refuses_visitor_orders() else 'open-cart' }}')" class="icon-button relative" aria-label="{{ _('Cart') }}">
 				{{ icon("bag") }}
 				<span x-cloak x-show="$store.cart.count" x-text="$store.cart.count > 99 ? '99+' : $store.cart.count" x-data="{ seen: null }" x-effect="const count = $store.cart.count; if (seen !== null && count > seen) { $el.classList.remove('animate-pop'); void $el.offsetWidth; $el.classList.add('animate-pop') } seen = count" class="tabular absolute -end-1 -top-1 grid h-4.5 min-w-4.5 place-content-center rounded-full bg-brand px-1 text-2xs font-semibold text-on-brand"></span>

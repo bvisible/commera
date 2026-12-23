@@ -238,6 +238,12 @@ def get_default_customer_group() -> str:
 	return leaf_group[0] if leaf_group else ""
 
 
+# //// Neoffice — added function.
+def get_new_customer_group() -> str:
+	"""The group a customer who signs up or orders joins: the one of the shop he is in, else the store's."""
+	return shop.get_new_account_group() or get_default_customer_group()
+
+
 def get_user_email(user: str | None = None) -> str:
 	user = user or frappe.session.user
 	if not user or user == "Guest":
@@ -307,7 +313,7 @@ def create_party(
 	last_name: str | None = None,
 ):
 	customer = frappe.new_doc("Customer")
-	customer_group = get_default_customer_group()
+	customer_group = get_new_customer_group()  # //// Neoffice — each shop has its own
 	customer.update(
 		{
 			"customer_name": customer_name,

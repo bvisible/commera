@@ -33965,3 +33965,192 @@ msgstr "À facturer"
 #, python-brace-format
 msgid "Switched off while the money of order {0} goes back."
 msgstr "Désactivée pendant le remboursement de la commande {0}."
+
+#: commera/api/admin/shops.py
+msgid "A shop sells online, takes quote requests or shows its catalogue only."
+msgstr "Une boutique vend en ligne, prend des demandes de devis ou montre seulement son catalogue."
+
+#: commera/api/admin/shops.py
+msgid "Online purchase is switched off for every shop, in the Website space."
+msgstr "L'achat en ligne est coupé pour toutes les boutiques, dans l'espace Site web."
+
+#: commera/api/admin/shops.py
+msgid "The prices are shown to nobody, in any shop: this is set for the whole store."
+msgstr "Les prix ne sont montrés à personne, dans aucune boutique : c'est réglé pour tout le magasin."
+
+#: commera/api/admin/shops.py
+msgid "Whoever signs up in {0} joins the group {1}, which the shop {2} admits: choose another."
+msgstr "Qui ouvre un compte dans {0} rejoint le groupe {1}, que la boutique {2} admet : choisissez-en un autre."
+
+#: commera/guest_gates.py
+msgid "This shop shows its products and takes no orders online."
+msgstr "Cette boutique présente ses produits et ne prend pas de commande en ligne."
+
+#: commera/api/admin/shops.py
+msgctxt "How one buys in a shop"
+msgid "Online"
+msgstr "En ligne"
+
+#: dashboard/src/components/neo/ShopSheet.vue
+msgctxt "How one buys in a shop"
+msgid "On quotation"
+msgstr "Sur devis"
+
+#: commera/shop.py
+msgctxt "How one buys in a shop"
+msgid "Catalogue only"
+msgstr "Catalogue seul"
+
+#: dashboard/src/components/neo/ShopSheet.vue
+msgid "Online: a cart and a payment."
+msgstr "En ligne : panier et paiement."
+
+#: dashboard/src/components/neo/ShopSheet.vue
+msgid "On quotation: the cart leaves as a request, nobody pays online."
+msgstr "Sur devis : le panier part en demande, personne ne paie en ligne."
+
+#: dashboard/src/components/neo/ShopSheet.vue
+msgid "Catalogue only: one looks, there is no cart."
+msgstr "Catalogue seul : on regarde, sans panier."
+
+#: dashboard/src/components/neo/ShopSheet.vue
+msgid "They see them once signed in."
+msgstr "Ils les voient une fois connectés."
+
+#: dashboard/src/components/neo/ShopSheet.vue
+msgid "1 reseller"
+msgstr "1 revendeur"
+
+#: dashboard/src/components/neo/ShopSheet.vue
+msgid "{0} resellers"
+msgstr "{0} revendeurs"
+
+#: dashboard/src/components/neo/ShopSheet.vue
+msgid "1 order in {0}"
+msgstr "1 commande en {0}"
+
+#: dashboard/src/components/neo/ShopSheet.vue
+msgid "{0} orders in {1}"
+msgstr "{0} commandes en {1}"
+
+#: dashboard/src/components/neo/ShopSheet.vue
+msgid "Secure connection (HTTPS)."
+msgstr "Connexion sécurisée (HTTPS)."
+
+#: dashboard/src/components/neo/ShopSheet.vue
+msgid "The buyers"
+msgstr "Les acheteurs"
+
+#: commera/templates/storefront_private.html
+msgid "Sign in to see the shop"
+msgstr "Se connecter pour voir la boutique"
+
+#: dashboard/src/components/neo/ShopSheet.vue
+msgid "A visitor without an account sees the sign-in page only."
+msgstr "Un visiteur sans compte ne voit que la page de connexion."
+
+#: dashboard/src/components/neo/ShopSheet.vue
+msgid "Group of a new account"
+msgstr "Groupe d'un nouveau compte"
+
+#: dashboard/src/components/neo/ShopSheet.vue
+msgid "Offered when you approve a request."
+msgstr "Proposé quand vous acceptez une demande."
+
+#: dashboard/src/components/neo/ShopSheet.vue
+msgid "How one buys here"
+msgstr "Comment on y achète"
+
+#: commera/automation/quest_flows.py
+msgctxt "How one buys in a shop"
+msgid "The order"
+msgstr "La commande"
+
+#: dashboard/src/components/neo/ShopSheet.vue
+msgid "Prices and catalogue"
+msgstr "Prix et catalogue"
+
+#: commera/install_store_demo.py
+msgctxt "What a shop sells"
+msgid "The catalogue"
+msgstr "Le catalogue"
+
+#: commera/api/admin/analytics.py
+msgctxt "What a shop sells"
+msgid "Everything"
+msgstr "Tout"
+
+#: dashboard/src/components/neo/ShopSheet.vue
+msgctxt "What a shop sells"
+msgid "Chosen products"
+msgstr "Produits choisis"
+
+#: dashboard/src/components/neo/ShopSheet.vue
+msgid "Close the shop for a while"
+msgstr "Fermer la boutique un moment"
+
+#: dashboard/src/components/neo/ShopSheet.vue
+msgid "Every shop is closed at the moment, in the Website space."
+msgstr "Toutes les boutiques sont fermées en ce moment, dans l'espace Site web."
+
+#: dashboard/src/components/neo/ShopSheet.vue
+msgid "You and your team still see it. Nobody can order."
+msgstr "Vous et votre équipe la voyez encore. Personne ne peut commander."
+
+#: dashboard/src/components/neo/ShopSheet.vue
+msgid "What the visitor reads"
+msgstr "Ce que lit le visiteur"
+
+#: dashboard/src/components/neo/ShopSheet.vue
+msgctxt "A shop closed for a while"
+msgid "Reopening"
+msgstr "Réouverture"
+
+#: dashboard/src/components/neo/ShopSheet.vue
+msgid "It opens again by itself at that time."
+msgstr "Elle rouvre toute seule à cette heure."
+
+#: dashboard/src/components/neo/ShopSheet.vue
+msgid "Without a time, it stays closed until you open it again."
+msgstr "Sans heure, elle reste fermée jusqu'à ce que vous la rouvriez."
+
+#: dashboard/src/components/neo/ShopSheet.vue
+msgid "Day and time"
+msgstr "Jour et heure"
+
+#: commera/commera_ecommerce/doctype/commera_event/commera_event.py
+msgctxt "A date picker"
+msgid "Now"
+msgstr "Maintenant"
+
+#: dashboard/sharedWords.js
+msgid "Select time"
+msgstr "Choisir l'heure"
+
+#: commera/webshop_catalog/fields.py
+msgid "How One Buys Here"
+msgstr "Comment on y achète"
+
+#: commera/webshop_catalog/fields.py
+msgid "Quote requests: the cart becomes a request, nobody pays online. Catalogue only: the products are shown, without a cart."
+msgstr "Demandes de devis : le panier devient une demande, personne ne paie en ligne. Catalogue seul : les produits sont montrés, sans panier."
+
+#: commera/shop.py
+msgid "Catalogue only"
+msgstr "Catalogue seul"
+
+#: commera/api/admin/shops.py
+msgid "This rule covers the whole store, and no shop is the main one: the store's own address would lose it. Choose the main site first, in the Website space."
+msgstr "Cette règle couvre tout le magasin, et aucune boutique n'est la principale : l'adresse propre du magasin perdrait la règle. Choisissez d'abord le site principal, dans l'espace Site web."
+
+#: dashboard/src/components/neo/ShopSheet.vue
+msgid "This shop is open again."
+msgstr "Cette boutique est de nouveau ouverte."
+
+#: commera/webshop_catalog/fields.py
+msgid "Group of a New Account"
+msgstr "Groupe d'un nouveau compte"
+
+#: commera/webshop_catalog/fields.py
+msgid "Whoever signs up or orders in this shop joins it. Empty: the group of the whole store."
+msgstr "Toute personne qui s'inscrit ou commande dans cette boutique rejoint ce groupe de clients. Vide : le groupe de clients de tout le magasin."

@@ -100,8 +100,9 @@ def guard_api_request():
 	if reason := get_closure():
 		guest_gates.refuse(reason)
 	if kind == guest_gates.BUYING:
-		if guest_gates.is_quote_mode():
-			guest_gates.refuse("quote")
+		# //// Neoffice — quote requests, or a catalogue only.
+		if guest_gates.takes_no_order():
+			guest_gates.refuse(guest_gates.get_buying_mode())
 		if guest_gates.hides_prices():
 			guest_gates.refuse("prices")
 		# //// Neoffice — a shop for businesses sells to no visitor (shop.py).
@@ -283,7 +284,7 @@ def render_closed_page(path: str, reason: str | None):
 			"maintenance": maintenance,
 			# //// Neoffice — whom to ask, for a quote request and for prices shown to nobody.
 			"no_price": no_price,
-			"contact": get_contact() if reason == "quote" or no_price else {},
+			"contact": get_contact() if reason in ("quote", "catalogue") or no_price else {},
 			"next": get_request_path() or path,
 			# //// Neoffice — the theme's page where a business asks for its account.
 			"account_request_url": "/business-account"
@@ -291,10 +292,10 @@ def render_closed_page(path: str, reason: str | None):
 			else "",
 		},
 	)
-	# "login" and "prices" are a 403 (the page exists, for someone else), "quote" a 404 (it does not exist here),
+	# "login" and "prices" are a 403 (the page exists, for someone else), "quote" and "catalogue" a 404 (no such page here),
 	# "maintenance" a 503 for as long as asked, "unpublished" a 503 for a day.
 	# //// Neoffice — "business": closed to the visitor of a shop for businesses.
-	status = {"login": 403, "prices": 403, "business": 403, "quote": 404}.get(reason, 503)
+	status = {"login": 403, "prices": 403, "business": 403, "quote": 404, "catalogue": 404}.get(reason, 503)
 	headers = {"Cache-Control": "no-store", "X-Robots-Tag": "noindex"}
 	if status == 503:
 		headers["Retry-After"] = str(maintenance.get("retry_after", 86400))
@@ -345,10 +346,10 @@ class PrivateStorefrontPage:
 
 
 def get_buying_closure() -> str | None:
-	"""Why the pages that sell (the cart, the checkout, a cart link) are closed to this request: "quote" (the shop
-	takes requests, not orders) or "prices" (a visitor may not see what he would pay)."""
-	if guest_gates.is_quote_mode():
-		return "quote"
+	"""Why the pages that sell are closed to this request: "quote" (requests, no orders), "catalogue" (products to look at) or
+	"prices" (a visitor may not see what he would pay). //// Neoffice"""
+	if guest_gates.takes_no_order():
+		return guest_gates.get_buying_mode()
 	if guest_gates.hides_prices():
 		return "prices"
 	# //// Neoffice — see guard_api_request.

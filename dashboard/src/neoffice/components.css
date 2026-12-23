@@ -604,6 +604,46 @@ label.neo-help,
   gap: 12px;
 }
 
+/* The field or the choice at the end of a row (design board 29): every field of a sheet is as wide as the next. */
+.neo-set__field {
+  width: 236px;
+  flex: none;
+}
+
+.neo-set__choice {
+  flex: none;
+}
+
+.neo-set > .neo-section:first-child {
+  margin-top: 22px;
+}
+
+/* The head of a page one level inside a settings part: the way back, then what it is about. */
+.neo-sheet-head {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  padding-bottom: 6px;
+}
+
+.neo-back {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 0;
+  border: 0;
+  background: none;
+  font-family: inherit;
+  font-size: var(--ws-text);
+  font-weight: 600;
+  color: var(--ink-gray-7);
+  cursor: pointer;
+}
+
+.neo-back:hover {
+  color: var(--ink-gray-9);
+}
+
 /* What a customer group decides, four short facts two by two at the end of its row. */
 .neo-facts {
   display: grid;
@@ -638,6 +678,10 @@ label.neo-help,
   .neo-set__acts {
     width: 100%;
     justify-content: flex-end;
+  }
+
+  .neo-set__field {
+    width: 100%;
   }
 
   .neo-facts {

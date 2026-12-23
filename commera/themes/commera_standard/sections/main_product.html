@@ -39,7 +39,8 @@
 {% set closes = sold or page.sizes.values() | selectattr("notify") | list | length > 0 %}
 {% set shown_size = page.sizes[variant.id] if variant else {} %}
 {% set is_closed = shown_size.sold or shown_size.notify %}
-{% set for_sale = not (product.price_on_request or product.prices_hidden or product.quote_mode or product.sign_in_to_order) %}
+{# //// Neoffice — nothing to buy on a product on request, without its price, on quotes or in a catalogue. #}
+{% set for_sale = not (product.price_on_request or product.prices_hidden or product.quote_mode or product.catalogue_only or product.sign_in_to_order) %}
 {# //// Neoffice — a gift card has a page of its own, the drawing and the amount. #}
 {% if gift and for_sale %}{% include "components/gift_card_product.html" %}{% else %}
 {# //// Neoffice — `product_page` (scripts/product_page.js) adds the gallery's films, the full screen view and the stock line to upstream's form. #}
@@ -81,8 +82,8 @@
 			{% endif %}{# //// Neoffice — closes the price-on-request branch #}
 			{# //// Neoffice — what one unit earns in loyalty points, size by size, where the shop offers them (commera_loyalty). #}
 			{% for code, line in (get_points_lines(product, theme) if not (product.price_on_request or product.prices_hidden) else []) %}<p{{ for_size(page, variant, code) if code }} class="mt-1.5 text-base text-ink-gray-6">{{ line | e }}</p>{% endfor %}
-			{# //// Neoffice — nothing to check out on a product on request. #}
-			{% if not (product.price_on_request or product.prices_hidden or product.quote_mode) %}
+			{# //// Neoffice — nothing to check out on a product on request, nor where nobody buys online. #}
+			{% if not (product.price_on_request or product.prices_hidden or product.quote_mode or product.catalogue_only) %}
 			{% set store_tax = get_store_tax_context() %}
 			{# //// Neoffice — a used unit gives the price of the new one first; there and on a bundle, a phone has room for no more. #}
 			{% set new_prices = page.used.items() | selectattr("1.new.price") | list %}
@@ -142,9 +143,10 @@
 			<div class="mt-3 flex flex-wrap gap-2 max-md:hidden">
 				<button type="button" @click="$dispatch('open-auth', { redirect: window.location.pathname })" class="button-primary min-w-0 flex-1 tracking-normal text-center">{{ _("Sign in to see the price") }}</button>
 			</div>
-			{% elif product.price_on_request or product.quote_mode %}
+			{# //// Neoffice — a shop that only shows its products leaves the heart alone. #}
+			{% elif product.price_on_request or product.quote_mode or product.catalogue_only %}
 			{# //// Neoffice — a shop that left no contact details: the page still says what to do. #}
-			{% if not (product.contact and (product.contact.email or product.contact.phone)) %}<p class="mt-3 text-[14px] leading-normal text-ink-gray-7">{{ _("Contact us for a price or an order.") }}</p>{% endif %}
+			{% if (product.price_on_request or product.quote_mode) and not (product.contact and (product.contact.email or product.contact.phone)) %}<p class="mt-3 text-[14px] leading-normal text-ink-gray-7">{{ _("Contact us for a price or an order.") }}</p>{% endif %}
 			{# //// Neoffice — on a phone the bar holds the main one; the line stays for the telephone. Without an email or a number, the shop's contact page (shop_contact.py). #}
 			<div class="mt-4 flex flex-wrap gap-2{{ '' if product.contact and product.contact.phone else ' max-md:hidden' }}">
 				{% if product.contact and product.contact.email %}<a href="mailto:{{ product.contact.email | e }}?subject={{ product.title | urlencode }}" class="button-primary min-w-0 flex-1 tracking-normal text-center max-md:hidden">{{ _("Request a quote") if product.quote_mode else _("Ask for a price") }}</a>{% endif %}

@@ -4,13 +4,19 @@ domain. Without the theme or without a profile, every answer here is that of the
 
 import frappe
 from frappe import _
-from frappe.utils import cint
+from frappe.utils import cint, get_datetime, now_datetime
 from frappe.utils.data import get_url as get_site_url
 
 PAGE = "Style Attribute Variant"
 LISTING = "Commera Shop Listing"
-# The Website Profile's own field, made by webshop_catalog/fields.py.
+# Our fields on the Website Profile, made by webshop_catalog/fields.py.
 ONLY_LISTED_FIELD = "custom_only_listed_products"
+LOGIN_FIELD = "custom_login_required"
+NEW_ACCOUNT_FIELD = "custom_new_account_group"
+BUYING_FIELD = "custom_buying_mode"
+# How one buys in a shop, by the words of its Select. A shop that never chose sells online.
+ONLINE, QUOTE, CATALOGUE = "online", "quote", "catalogue"
+BUYING_OPTIONS = {"Online": ONLINE, "Quote requests": QUOTE, "Catalogue only": CATALOGUE}
 # The theme stamps the shop of a web cart and of its order in this field.
 STAMP_FIELD = "neo_website_profile"
 
@@ -69,13 +75,57 @@ def refuse_free_signup() -> None:
 		frappe.throw(_("This shop is reserved for approved business accounts."), frappe.PermissionError)
 
 
+def get_own_rule(fieldname: str):
+	"""A choice of this request's shop kept in a field of ours, which the theme's map of the profiles does not carry."""
+	profile = get_profile()
+	if not profile:
+		return None
+	value = profile.get(fieldname)
+	if value is None and has_profiles() and frappe.get_meta("Website Profile").has_field(fieldname):
+		value = frappe.db.get_value("Website Profile", profile.get("name"), fieldname, cache=True)
+	return value
+
+
+def requires_sign_in() -> bool:
+	return bool(cint(get_own_rule(LOGIN_FIELD)))
+
+
+def get_buying_mode() -> str:
+	return BUYING_OPTIONS.get(get_own_rule(BUYING_FIELD), ONLINE)
+
+
+def get_new_account_group() -> str | None:
+	"""The group a customer who opens an account here joins. A shop for businesses admits by the group: it gives one
+	when it approves a request, never to who signs up."""
+	profile = get_profile()
+	if not profile or is_business_only():
+		return None
+	# The theme's own `default_customer_group` is offered to a business on approval, in any shop: never to a visitor.
+	group = get_own_rule(NEW_ACCOUNT_FIELD)
+	return group if group and frappe.db.get_value("Customer Group", group, "is_group") == 0 else None
+
+
+def is_maintenance_over(profile) -> bool:
+	"""Whether the hour a closed shop opens again at has come. The theme writes it on its record a few minutes later."""
+	ends = profile.get("maintenance_ends")
+	return bool(cint(profile.get("maintenance_mode")) and ends and get_datetime(ends) <= now_datetime())
+
+
+def is_closed_for_now(profile) -> bool:
+	return bool(cint(profile.get("maintenance_mode"))) and not is_maintenance_over(profile)
+
+
 def is_in_maintenance() -> bool:
 	profile = get_profile()
-	return bool(profile and cint(profile.get("maintenance_mode")))
+	return bool(profile and is_closed_for_now(profile))
 
 
 def get_maintenance_message() -> str:
 	return (get_profile() or {}).get("maintenance_message") or ""
+
+
+def get_maintenance_end():
+	return (get_profile() or {}).get("maintenance_ends")
 
 
 def sees_through_maintenance() -> bool:
@@ -106,15 +156,7 @@ def get_listing_scope() -> tuple[str, int] | None:
 	if not profile or not frappe.db.exists("DocType", LISTING, cache=True):
 		return None
 	name = profile.get("name")
-	only_listed = profile.get(ONLY_LISTED_FIELD)
-	# The theme's map of the profiles does not carry our field: it is read from the profile.
-	if (
-		only_listed is None
-		and has_profiles()
-		and frappe.get_meta("Website Profile").has_field(ONLY_LISTED_FIELD)
-	):
-		only_listed = frappe.db.get_value("Website Profile", name, ONLY_LISTED_FIELD, cache=True)
-	only_listed = cint(only_listed)
+	only_listed = cint(get_own_rule(ONLY_LISTED_FIELD))
 	if not only_listed and not frappe.get_all(LISTING, limit=1, pluck="name"):
 		return None
 	return name, only_listed

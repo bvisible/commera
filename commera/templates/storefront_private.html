@@ -67,10 +67,12 @@
 		{% elif reason == "quote" %}
 		<p>{{ _("Orders are not taken online. Send us a request and we will come back with a quote.") }}</p>
 		{# //// Neoffice — its contact lines moved below the reasons, prices shown to nobody give them too. #}
+		{% elif reason == "catalogue" %}
+		<p>{{ _("This shop shows its products and takes no orders online.") }}</p>
 		{% else %}
 		<p>{{ _("We're getting the store ready. Check back soon.") }}</p>
 		{% endif %}
-		{# //// Neoffice — the shop's contact, for a quote request and for prices shown to nobody (empty otherwise). #}
+		{# //// Neoffice — the shop's contact, where nobody buys online and for prices shown to nobody (empty otherwise). #}
 		{% if contact.email %}<p><a href="mailto:{{ contact.email | e }}">{{ contact.email | e }}</a></p>{% endif %}
 		{% if contact.phone %}<p><a href="tel:{{ contact.phone | e }}">{{ contact.phone | e }}</a></p>{% endif %}
 		{% if contact.page %}<p><a class="way-back" href="{{ contact.page | e }}">{{ _("Write to the shop") }}</a></p>{% endif %}

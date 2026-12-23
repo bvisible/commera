@@ -635,6 +635,7 @@ class Product(TypedDict):
 	prices_hidden: NotRequired[bool]  # //// Neoffice — see ProductCard
 	sign_in_to_order: NotRequired[bool]  # //// Neoffice — see ProductCard
 	quote_mode: NotRequired[bool]
+	catalogue_only: NotRequired[bool]  # //// Neoffice — the shop shows its products and sells none
 	contact: NotRequired[dict]
 	backorder: NotRequired[bool]
 	# //// Neoffice — the parts that hold something: short_description, specifications, videos, tabs, offers.

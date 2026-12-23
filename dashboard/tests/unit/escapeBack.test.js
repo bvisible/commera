@@ -56,6 +56,15 @@ test('another key, a key already handled and a composition are left alone', () =
   assert.deepEqual(steps, [])
 })
 
+test('a part of the settings kept behind the one on screen leaves the key alone', () => {
+  const { handler, steps } = handlerFor({ element: { ...header, checkVisibility: () => false } })
+  assert.deepEqual(press(handler).calls, [])
+  assert.deepEqual(steps, [])
+  const shown = handlerFor({ element: { ...header, checkVisibility: () => true } })
+  press(shown.handler)
+  assert.deepEqual(shown.steps, ['back'])
+})
+
 test('a screen that is not inside a dialog is not touched', () => {
   const { handler, steps } = handlerFor({ element: { closest: () => null }, layers: [dialog] })
   assert.deepEqual(press(handler).calls, [])
