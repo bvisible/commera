@@ -48,7 +48,8 @@ def has_website_items() -> bool:
 
 def ensure_website_items(product: str) -> list:
 	"""A Website Item for the product and each variant that has none, online only where a published page sells it."""
-	if not has_website_items():
+	# The app is what makes one: its table alone may outlive it, and the import below would stop the product's creation.
+	if not has_website_items() or "webshop" not in frappe.get_installed_apps():
 		return []
 	codes = [product, *frappe.get_all("Item", filters={"variant_of": product}, pluck="name", order_by="name")]
 	have = set()

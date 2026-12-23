@@ -65,6 +65,7 @@ STAND_INS = {
 			("item_code", "Link", "Item"),
 			("variant_of", "Link", "Item"),
 			("item_group", "Link", "Item Group"),
+			("brand", "Link", "Brand"),
 			("website_warehouse", "Link", "Warehouse"),
 			("description", "Text Editor", None),
 			("short_description", "Small Text", None),

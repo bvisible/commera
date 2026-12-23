@@ -22,7 +22,10 @@ class ProductsCase(ShopScreenCase):
 		self.unpriced = self.make_product("ZZ Bulk Unpriced")
 
 	def make_product(self, title: str, **values) -> str:
-		return catalog.create_product(title=title, category=self.variant.item_group, **values)["name"]
+		product = catalog.create_product(title=title, category=self.variant.item_group, **values)["name"]
+		# Every test makes these names again: the rollback leaves the cached Item, with the category of the test before.
+		self.addCleanup(frappe.clear_document_cache, "Item", product)
+		return product
 
 	def use_feed(self, on: bool):
 		chosen = {"on": on, "token": "", "second_hand": True}

@@ -364,6 +364,7 @@ class TestPrices(BulkCase):
 		):
 			with (
 				self.subTest(coin=coin, amount=amount),
+				patch.object(bulk_prices, "get_store_currency", return_value="CHF"),
 				patch.object(bulk_prices.frappe, "get_cached_value", return_value=coin),
 			):
 				self.assertEqual(bulk_prices.to_cash(amount), expected)
