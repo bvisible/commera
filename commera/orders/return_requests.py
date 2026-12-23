@@ -9,7 +9,14 @@ from io import BytesIO
 import frappe
 from frappe import _, _lt
 from frappe.desk.doctype.notification_log.notification_log import enqueue_create_notification
-from frappe.utils import cint, cstr, flt, now_datetime, strip_html
+from frappe.utils import (
+	cint,
+	cstr,
+	flt,
+	now_datetime,
+	round_based_on_smallest_currency_fraction,
+	strip_html,
+)
 from PIL import Image, ImageOps, UnidentifiedImageError
 
 from commera.cart_charges import get_charge_lines
@@ -123,21 +130,41 @@ def get_request_line(delivery_note: str, dn_detail: str, line: dict, reasons: di
 
 
 def estimate_refund(order, lines: list[dict]) -> float:
-	share = get_refund_share(order)
-	rates = {row.name: flt(row.rate) for row in order.items}
-	total = sum(flt(line["qty"]) * rates.get(line["so_detail"], 0) for line in lines)
-	return flt(total * share, order.precision("grand_total"))
+	"""What the credit note will say: rounded to the coin when the ERP rounds the order's own total."""
+	worth = get_unit_refunds(order)
+	total = sum(flt(line["qty"]) * worth.get(line["so_detail"], 0) for line in lines)
+	amount = flt(total, order.precision("grand_total"))
+	if order.is_rounded_total_disabled():
+		return amount
+	return round_based_on_smallest_currency_fraction(amount, order.currency, order.precision("rounded_total"))
 
 
-def get_refund_share(order) -> float:
-	"""What a franc of goods gives back: the order's discount off, and the tax on top when the prices leave it out."""
+def get_unit_refunds(order) -> dict[str, float]:
+	"""By order line, what one unit gives back: its share of the order's discount off, and its own tax on top when
+	the prices leave it out."""
 	subtotal = flt(order.total)
 	if subtotal <= 0:
-		return 1.0
+		return {row.name: flt(row.rate) for row in order.items}
 	discount = sum(flt(row["amount"]) for row in get_order_discount_rows(order))
 	taxes = get_charge_lines(order.taxes, order.shipping_rule)["taxes"]
 	tax = sum(flt(row["amount"]) for row in taxes if not row.get("included"))
-	return max(subtotal - discount + tax, 0.0) / subtotal
+	taxed = {row.name: flt(row.amount) * get_line_tax_rate(row, order.taxes) for row in order.items}
+	base = sum(taxed.values())
+	worth = {}
+	for row in order.items:
+		share = flt(row.amount) / subtotal
+		amount = flt(row.amount) - discount * share + tax * (taxed[row.name] / base if base else share)
+		worth[row.name] = max(amount, 0.0) / (flt(row.qty) or 1)
+	return worth
+
+
+def get_line_tax_rate(row, taxes) -> float:
+	own = frappe.parse_json(row.item_tax_rate or "{}")
+	return sum(
+		flt(own.get(tax.account_head, tax.rate))
+		for tax in taxes
+		if tax.charge_type == "On Net Total" and not cint(tax.included_in_print_rate)
+	)
 
 
 def read_photos(photos: list | None) -> list[bytes]:

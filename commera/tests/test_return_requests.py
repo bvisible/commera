@@ -350,16 +350,50 @@ class TestTheSteps(ReturnCase):
 
 		self.assertEqual(self.get_request().status, REFUSED)
 
-	def test_what_a_refund_gives_back_counts_the_discount(self):
-		order = SimpleNamespace(
-			items=[frappe._dict(name="a", rate=100.0)],
-			total=200.0,
-			taxes=[],
+	def make_priced_order(self, items, taxes=(), currency="CHF"):
+		"""An order as the ERP keeps it: `items` are (name, qty, rate, its own tax rates)."""
+		return SimpleNamespace(
+			items=[
+				frappe._dict(name=name, qty=qty, rate=rate, amount=qty * rate, item_tax_rate=json.dumps(own))
+				for name, qty, rate, own in items
+			],
+			total=sum(qty * rate for _name, qty, rate, _own in items),
+			taxes=[
+				frappe._dict(
+					description=account,
+					account_head=account,
+					charge_type="On Net Total",
+					rate=rate,
+					tax_amount=amount,
+				)
+				for account, rate, amount in taxes
+			],
 			shipping_rule=None,
+			currency=currency,
 			precision=lambda _field: 2,
+			is_rounded_total_disabled=lambda: False,
 		)
+
+	def test_what_a_refund_gives_back_counts_the_discount(self):
+		order = self.make_priced_order([("a", 2, 100.0, {})])
 		with patch.object(return_requests, "get_order_discount_rows", return_value=[{"amount": 20.0}]):
 			self.assertEqual(estimate_refund(order, [{"so_detail": "a", "qty": 1}]), 90.0)
+
+	def test_what_a_refund_gives_back_is_the_credit_note_to_come(self):
+		"""Each article gives back its own tax, never the order's average, and the sum is rounded as the ERP rounds it."""
+		frappe.db.set_value("Currency", "CHF", "smallest_currency_fraction_value", 0.05)
+		order = self.make_priced_order(
+			[
+				("a", 2, 40.0, {"VAT 8.1%": 8.1, "VAT 2.6%": 0}),
+				("b", 1, 20.0, {"VAT 8.1%": 0, "VAT 2.6%": 2.6}),
+			],
+			[("VAT 8.1%", 8.1, 6.48), ("VAT 2.6%", 2.6, 0.52)],
+		)
+		with patch.object(return_requests, "get_order_discount_rows", return_value=[]):
+			self.assertEqual(estimate_refund(order, [{"so_detail": "a", "qty": 1}]), 43.25)
+			self.assertEqual(estimate_refund(order, [{"so_detail": "b", "qty": 1}]), 20.5)
+			order.is_rounded_total_disabled = lambda: True
+			self.assertEqual(estimate_refund(order, [{"so_detail": "b", "qty": 1}]), 20.52)
 
 
 class TestTheOrderPage(ReturnCase):
