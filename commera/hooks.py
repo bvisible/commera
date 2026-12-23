@@ -895,6 +895,8 @@ jinja = {
 		"commera.localization.get_country_choices",
 		"commera.localization.get_localization",
 		"commera.localization.get_market_place",
+		# //// Neoffice — the language a page tells its calls, when the website profile adds it (frappe-call-script.html).
+		"commera.localization.theme_content.get_profile_page_language",
 		"commera.localization.switch_url",
 		"commera.localization.url",
 		"commera.print_views.get_commera_print_view",

@@ -49,6 +49,11 @@ def get_language() -> str | None:
 		return None
 
 
+def get_profile_page_language() -> str | None:
+	"""What a page tells its calls (`frappe-call-script.html`), whose address has no prefix. Named for the templates."""
+	return get_language()
+
+
 def is_profile_language(code: str) -> bool:
 	"""Whether `code` is an additional language of the website profile, which Commera does not list as its own."""
 	engine = get_engine()

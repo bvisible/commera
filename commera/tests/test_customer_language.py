@@ -1,4 +1,6 @@
 # //// Neoffice — added file (no upstream equivalent): a customer who orders from a page speaks that page's language.
+import json
+import re
 from unittest.mock import patch
 
 import frappe
@@ -17,8 +19,8 @@ EMAIL = "zz-r2-language@example.com"
 class ProfileTheme(FakeTheme):
 	"""The theme of a site whose profile adds Italian, read by a call: its address says no language."""
 
-	def __init__(self):
-		super().__init__(language="")
+	def __init__(self, language=""):
+		super().__init__(language=language)
 
 	def site_languages(self):
 		return {"it": {}}
@@ -110,6 +112,28 @@ class TestTheLanguageOfACustomer(IntegrationTestCase):
 			)
 
 		self.assertEqual(frappe.db.get_value("Customer", customer.name, "language"), "it")
+
+	def test_a_page_of_the_website_profile_tells_its_calls_its_language(self):
+		"""The body of a call wins over its address: a page that said the shop's own language there made its buyers speak it."""
+		self.ask_in("/cart")
+		with patch("commera.localization.theme_content.get_engine", return_value=ProfileTheme("it")):
+			told = self.get_told_language()
+			set_request(method="POST", path="/api/method/commera.api.checkout.save_address")
+			frappe.local.form_dict = frappe._dict(_lang=told)
+			customer, _contact = create_party(EMAIL, "ZZ R2 Lang Page")
+
+		self.assertEqual(told, "it")
+		self.assertEqual(frappe.db.get_value("Customer", customer.name, "language"), "it")
+
+	def test_a_page_in_a_language_of_the_shop_tells_its_calls_that_one(self):
+		self.ask_in("/de/cart")
+		with patch("commera.localization.theme_content.get_engine", return_value=ProfileTheme()):
+			self.assertEqual(self.get_told_language(), "de")
+
+	def get_told_language(self):
+		"""What the script of the page adds to the body of every call."""
+		script = frappe.render_template("commera/templates/includes/frappe-call-script.html", {})
+		return json.loads(re.search(r"_lang: (\S+),", script)[1])
 
 	def test_a_customer_with_none_gets_the_language_of_the_page_they_order_from(self):
 		customer = self.make_customer()
