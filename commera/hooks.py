@@ -610,6 +610,8 @@ doc_events = {
 			"commera.storefront_cache.bump_catalog",
 		],
 		"on_change": [
+			# //// Neoffice — an item filed in another group takes its pages with it
+			"commera.webshop_catalog.page_groups.on_item_change",
 			"commera.search.source_sync.on_source_change",
 			"commera.base_prices.clear_sales_uom_cache",
 			"commera.discounts.preview.clear_item_tax_cache",

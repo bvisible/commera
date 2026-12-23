@@ -193,6 +193,10 @@ def activate():
 			frappe.get_doc({"doctype": "Patch Log", "patch": patch}).insert(ignore_permissions=True)
 	for path in hooks.get("after_migrate", []):
 		frappe.get_attr(path)()
+	# While the shop slept its hooks did too: an item may have changed group unseen, and the patch is marked done above.
+	from commera.webshop_catalog.page_groups import follow_all_items
+
+	follow_all_items()
 	frappe.db.commit()
 	frappe.clear_cache()
 	clear_pages_cache()

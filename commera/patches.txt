@@ -123,3 +123,6 @@ commera.patches.drop_the_import_redirects_commera_already_holds
 
 # //// Neoffice — a used unit is put on sale with its serial number: the shop's owner writes the bundle that holds it
 commera.patches.grant_commera_admin_serial_numbers
+
+# //// Neoffice — a page kept the item group its item had the day the page was made
+commera.patches.file_the_pages_where_their_items_are

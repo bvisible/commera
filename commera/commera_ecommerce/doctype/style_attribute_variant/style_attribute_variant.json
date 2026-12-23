@@ -121,7 +121,8 @@
 			"fieldname": "item_group",
 			"fieldtype": "Link",
 			"label": "Item Group",
-			"options": "Item Group"
+			"options": "Item Group",
+			"read_only": 1
 		},
 		{
 			"fieldname": "attribute_name",
@@ -204,7 +205,7 @@
 	"index_web_pages_for_search": 1,
 	"is_published_field": "is_published",
 	"links": [],
-	"modified": "2026-11-28 12:00:00.000000",
+	"modified": "2026-12-23 07:30:00.000000",
 	"modified_by": "Administrator",
 	"module": "Commera Ecommerce",
 	"name": "Style Attribute Variant",

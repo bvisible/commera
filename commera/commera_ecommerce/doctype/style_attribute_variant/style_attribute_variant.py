@@ -16,6 +16,7 @@ from commera.catalog.pricing import (
 )
 from commera.core import run_once_per_request_key, stock_receipt_payload
 from commera.product_options import MAX_PRODUCT_OPTIONS
+from commera.webshop_catalog import page_groups  # //// Neoffice — see update_item_group
 from commera.webshop_catalog import slug as webshop_slug  # //// Neoffice — see before_save
 from commera.webshop_catalog.stock import get_receiving_warehouse  # //// Neoffice — see receive_stock
 
@@ -99,13 +100,11 @@ class StyleAttributeVariant(Document):
 		return cleanup_page_name(text).replace("_", "-")
 
 	def update_item_group(self):
-		if not self.item_group:
-			self.item_group = frappe.db.get_value("Item", self.item_style, "item_group", cache=True)
-			item_group_mapping = frappe.get_cached_doc("Commera Settings").ecommerce_item_group_mapping
-			for mapping in item_group_mapping:
-				if mapping.original_item_group == self.item_group:
-					self.item_group = mapping.ecommerce_item_group
-					break
+		# //// Neoffice — always the item's own group, through the map. Upstream fills the field only when it is empty,
+		# //// and it never is: Frappe gives a new page the default item group of Stock Settings.
+		self.item_group = page_groups.get_page_group(
+			frappe.db.get_value("Item", self.item_style, "item_group")
+		)
 
 	@frappe.whitelist(methods=["POST"])
 	def add_images(self, file_urls: list[str] | str):

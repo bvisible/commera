@@ -32,6 +32,9 @@ from commera.search.translations import search_languages_changed
 from commera.storefront_cache import bump_prices_and_shop
 from commera.storefront_plugins import clear_storefront_plugin_cache, get_enabled_storefront_apps
 from commera.utils import get_store_currency
+from commera.webshop_catalog import (
+	page_groups,
+)  # //// Neoffice — see sync_item_group_mapping_to_ecommerce_items
 
 MAX_CONTENT_FIELDS = 15
 
@@ -372,13 +375,9 @@ class CommeraSettings(Document):
 	@frappe.whitelist(methods=["POST"])
 	def sync_item_group_mapping_to_ecommerce_items(self):
 		self.check_permission("write")
-		for mapping in self.ecommerce_item_group_mapping:
-			frappe.db.set_value(
-				"Style Attribute Variant",
-				{"item_group": mapping.original_item_group},
-				"item_group",
-				mapping.ecommerce_item_group,
-			)
+		# //// Neoffice — upstream moves the pages found in a mapped group: a line taken out of the map, or changed, left
+		# //// its pages behind, and neither the search nor the shop's cache heard of it
+		page_groups.follow_all_items()
 
 	def onload(self):
 		from commera.install_store_demo import can_install_demo
