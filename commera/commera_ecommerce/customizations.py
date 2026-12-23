@@ -277,7 +277,8 @@ CUSTOM_FIELDS = {
 			"fieldname": "custom_collections",
 			"fieldtype": "Table",
 			"label": "Collections",
-			"description": "The first collection is the primary one and sets the Item Group.",
+			# //// Neoffice — upstream says that the first row sets the Item Group: the form never did it.
+			"description": "The shop lists the product in each of these collections.",
 			"insert_after": "custom_ecommerce_variant_grid",
 			"options": "Product Collection",
 			# ERPNext copies a template's fields onto its size Items; the rows belong to the template only.

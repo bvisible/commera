@@ -90,6 +90,30 @@ class TestThePageFollowsItsItem(PageGroupCase):
 		self.assertEqual(self.rows(), [self.old, self.new])
 		self.assertEqual(self.lists_showing_it(self.old, self.new), {self.old, self.new})
 
+	def test_a_collection_taken_off_the_form_no_longer_lists_it(self):
+		other = self.make_group("By hand", self.get_root_group(), 0)
+		self.choose([self.old, other])
+
+		self.choose([self.old])
+		self.assertEqual(self.lists_showing_it(self.old, other), {self.old})
+
+		self.choose([other])
+		self.assertEqual(self.lists_showing_it(self.old, other), {self.old, other}, "its page names the first")
+
+		self.choose([])
+		self.assertEqual(self.lists_showing_it(self.old, other), {self.old})
+
+	def test_a_row_replaced_with_the_group_in_one_save_leaves_the_old_category(self):
+		other = self.make_group("By hand", self.get_root_group(), 0)
+		self.choose([self.old])
+		doc = frappe.get_doc("Item", self.second_template)
+		doc.item_group = self.new
+		doc.set("custom_collections", [{"item_group": other}])
+		doc.save(ignore_permissions=True)
+
+		self.assertEqual(self.rows(), [other])
+		self.assertEqual(self.lists_showing_it(self.old, self.new, other), {other})
+
 	def test_its_category_is_the_group_the_settings_sell_it_under(self):
 		sold_as = self.make_group("Sold as", self.get_root_group(), 0)
 		self.use_map([(self.new, sold_as)])

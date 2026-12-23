@@ -48,12 +48,14 @@ def sync_collections(doc, method=None):
 	# //// Neoffice — an item filed in another group in the ERP leaves its old category for the new one, as in the old shop:
 	# //// upstream leaves it in the old list, away from the category its page names. Its other collections stay.
 	left = get_groups_left(doc, collections)
+	# //// Neoffice — a row the merchant took off the form leaves the shop too: upstream only ever adds.
+	removed = get_rows_removed(doc, collections)
 	if left:
 		collections = [collection for collection in collections if collection not in left]
 		entered = get_category_group(doc.item_group)
 		if entered not in (get_root_of("Item Group"), STORE_COLLECTIONS):  # these two hold no product
 			collections = list(dict.fromkeys([entered, *collections]))
-	if not collections and not left:
+	if not collections and not (left or removed):  # //// Neoffice — see above
 		return
 
 	check_new_collections(doc, collections)
@@ -65,12 +67,12 @@ def sync_collections(doc, method=None):
 
 	if configurator := frappe.db.get_value("Style Attribute Configurator", {"item_template": doc.name}):
 		# //// Neoffice — see above
-		if left:
-			leave_categories(configurator, left)
+		if left | removed:
+			leave_categories(configurator, left | removed)
 		sync_mirrored_categories(configurator, collections)
 
 
-# //// Neoffice — the four functions below: see sync_collections
+# //// Neoffice — the five functions below: see sync_collections
 def get_category_group(item_group):
 	"""The group an item is sold under: its page reads the same one, through the map of the settings."""
 	from commera.webshop_catalog.page_groups import get_page_group
@@ -90,6 +92,15 @@ def get_groups_left(doc, collections) -> set[str]:
 		None,
 		get_category_group(doc.item_group),
 	}
+
+
+# //// Neoffice — see sync_collections
+def get_rows_removed(doc, collections) -> set[str]:
+	"""The collections taken off the item in this save. The category its page names stays; the dashboard writes its own."""
+	previous = doc.get_doc_before_save()
+	if not previous or doc.flags.collections_chosen:
+		return set()
+	return set(get_rows(previous)) - {*collections, get_category_group(doc.item_group)}
 
 
 def get_rows(doc) -> list[str]:
