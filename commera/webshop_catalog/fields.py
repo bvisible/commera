@@ -4,7 +4,10 @@
 import frappe
 from frappe.custom.doctype.custom_field.custom_field import create_custom_fields, delete_custom_fields
 
-from commera import guest_gates  # //// Neoffice — the words of « Who Sees The Prices »
+from commera import (
+	guest_gates,
+	merchant_feed_rules,
+)  # //// Neoffice — the words of « Who Sees The Prices », the feed
 from commera.webshop_catalog import filter_layout  # //// Neoffice — the layouts a merchant can pick
 
 # The mark of the fields Commera makes. A field of the same name made by another app (the webshop had
@@ -541,6 +544,8 @@ def install_fields(*names):
 	}
 	if any(fields_by_doctype.values()):
 		create_custom_fields(fields_by_doctype, update=True)
+	if not names or "google_feed" in names:
+		merchant_feed_rules.write_default_choice()
 
 
 def remove_fields(*names):

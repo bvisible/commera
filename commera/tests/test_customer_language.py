@@ -9,8 +9,19 @@ from commera import customer_language
 from commera.core import create_party
 from commera.localization.routing import localize_request
 from commera.tests.test_localization import use_storefront_languages
+from commera.tests.test_theme_content import FakeTheme
 
 EMAIL = "zz-r2-language@example.com"
+
+
+class ProfileTheme(FakeTheme):
+	"""The theme of a site whose profile adds Italian, read by a call: its address says no language."""
+
+	def __init__(self):
+		super().__init__(language="")
+
+	def site_languages(self):
+		return {"it": {}}
 
 
 class TestTheLanguageOfACustomer(IntegrationTestCase):
@@ -84,6 +95,21 @@ class TestTheLanguageOfACustomer(IntegrationTestCase):
 		self.ask_in("/cart")
 		with patch("commera.localization.theme_content.get_language", return_value="de"):
 			self.assertEqual(customer_language.get_request_language(), "de")
+
+	def test_a_call_from_a_page_of_the_website_profile_makes_a_customer_who_speaks_its_language(self):
+		"""The checkout is a call: its address has no prefix, and Commera does not know the profile's languages."""
+		set_request(method="POST", path="/api/method/commera.api.checkout.save_address")
+		frappe.local.form_dict = frappe._dict(_lang="it")
+
+		# Only the reading of the languages is stood in: making a customer needs the rest of the installed theme.
+		with patch("commera.localization.theme_content.get_engine", return_value=ProfileTheme()):
+			customer, _contact = create_party(EMAIL, "ZZ R2 Lang Profile")
+			frappe.local.form_dict = frappe._dict(_lang="zz")
+			self.assertIsNone(
+				customer_language.get_request_language(), "neither the shop's nor the profile's"
+			)
+
+		self.assertEqual(frappe.db.get_value("Customer", customer.name, "language"), "it")
 
 	def test_a_customer_with_none_gets_the_language_of_the_page_they_order_from(self):
 		customer = self.make_customer()

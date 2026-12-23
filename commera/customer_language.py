@@ -15,7 +15,12 @@ def get_request_language() -> str | None:
 	if localized := get_localized_request():
 		return localized.localization.language.code
 	code = frappe.form_dict.get("_lang")
-	language = find_request_language(code) if isinstance(code, str) else None
+	if not isinstance(code, str):
+		return None
+	# A call has no prefix: the theme sees no language in its address, only the page's `_lang` says it.
+	if theme_content.is_profile_language(code):
+		return code
+	language = find_request_language(code)
 	return language.code if language else None
 
 

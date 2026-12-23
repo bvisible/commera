@@ -49,6 +49,18 @@ def get_language() -> str | None:
 		return None
 
 
+def is_profile_language(code: str) -> bool:
+	"""Whether `code` is an additional language of the website profile, which Commera does not list as its own."""
+	engine = get_engine()
+	if engine is None:
+		return False
+	try:
+		return code in engine.site_languages()
+	except Exception:
+		report_failure("Theme content: the languages of the site could not be read")
+		return False
+
+
 def get_cache_suffix() -> str:
 	"""Append to the key of any cache that holds localized text. Empty in the shop's own language and without the theme."""
 	engine = get_engine()

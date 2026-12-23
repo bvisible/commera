@@ -109,3 +109,5 @@ commera.patches.copy_the_google_feed_of_the_webshop
 commera.patches.drop_free_delivery_amount
 # //// Neoffice — the cards say the points a purchase earns, in the shops that have a loyalty program
 commera.patches.show_points_on_cards
+# //// Neoffice — a shop already switched over: the shop entry of its menus opens the products, no longer the old listing
+commera.patches.point_the_shop_entry_of_the_menus_at_the_products

@@ -7,6 +7,7 @@ from frappe.tests import IntegrationTestCase
 
 from commera import old_addresses
 from commera.patches import convert_the_product_entries_of_the_site_menus as menu_patch
+from commera.patches import point_the_shop_entry_of_the_menus_at_the_products as listing_patch
 from commera.tests import make_test_configurator
 from commera.webshop_catalog import migration
 
@@ -120,3 +121,50 @@ class TestTheProductEntriesOfTheSiteMenus(IntegrationTestCase):
 		old_addresses.remember(old_addresses.OLD_LISTING, "/products")
 		menu_patch.execute()
 		self.assertEqual(self.value_of(entry), self.configurator)
+
+	def make_link(self, url):
+		doc = frappe.get_doc(
+			{"doctype": "Site Menu", "title": "ZZ shop", "link_type": "url", "link_url": url, "enabled": 1}
+		)
+		doc.name = f"zz-link-{frappe.generate_hash(length=8)}"
+		doc.db_insert()
+		return doc.name
+
+	def make_header_entry(self, url):
+		doc = frappe.get_doc(
+			{
+				"doctype": "Website Menu Item",
+				"parent": "Website Header Footer Config",
+				"parenttype": "Website Header Footer Config",
+				"parentfield": "menu_items",
+				"label": "ZZ shop",
+				"url": url,
+			}
+		)
+		doc.name = f"zz-head-{frappe.generate_hash(length=8)}"
+		doc.db_insert()
+		return doc.name
+
+	def test_the_shop_entry_opens_the_products_and_the_journal_brings_it_back(self):
+		entry, other = self.make_link("/all-products"), self.make_link("/contact")
+		journal = {}
+
+		self.assertGreaterEqual(migration.convert_listing_links(journal), 1)
+		self.assertEqual(frappe.db.get_value("Site Menu", entry, "link_url"), "/products")
+		self.assertEqual(frappe.db.get_value("Site Menu", other, "link_url"), "/contact")
+		self.assertEqual(migration.convert_listing_links(journal), 0, "a second run changes nothing")
+
+		migration.undo_pages(journal)
+		self.assertEqual(frappe.db.get_value("Site Menu", entry, "link_url"), "/all-products")
+
+	@unittest.skipUnless(frappe.db.exists("DocType", "Website Menu Item"), "the site has no Builder header")
+	def test_the_patch_converts_the_header_of_a_switched_shop_only(self):
+		frappe.db.delete(old_addresses.DOCTYPE)
+		entry = self.make_header_entry("/all-products")
+
+		listing_patch.execute()
+		self.assertEqual(frappe.db.get_value("Website Menu Item", entry, "url"), "/all-products")
+
+		old_addresses.remember(old_addresses.OLD_LISTING, "/products")
+		listing_patch.execute()
+		self.assertEqual(frappe.db.get_value("Website Menu Item", entry, "url"), "/products")

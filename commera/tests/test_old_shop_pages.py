@@ -158,6 +158,26 @@ class TestTheOldShopsOtherPages(IntegrationTestCase):
 		return website_item.name
 
 
+class TestTheLanguagesOfTheProfile(IntegrationTestCase):
+	def test_the_table_left_by_a_theme_taken_away_gives_no_language(self):
+		"""Taking an app away keeps its tables: only the DocType says it is there."""
+		exists = frappe.db.exists
+
+		def without_the_theme(doctype, name=None, *args, **kwargs):
+			return (
+				None
+				if (doctype, name) == ("DocType", "Site Language")
+				else exists(doctype, name, *args, **kwargs)
+			)
+
+		with (
+			patch.object(frappe.db, "table_exists", return_value=True),
+			patch.object(frappe.db, "exists", side_effect=without_the_theme),
+			patch.object(frappe, "get_all", side_effect=frappe.DoesNotExistError),
+		):
+			self.assertEqual(migration.get_profile_languages(), [])
+
+
 class TestTheOldGoogleFeeds(IntegrationTestCase):
 	"""The address a merchant gave Google Merchant Center holds, whether the webshop's own feed was on or not."""
 

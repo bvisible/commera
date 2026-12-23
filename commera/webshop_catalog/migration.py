@@ -126,6 +126,7 @@ OLD_VALUES = {
 	IMAGE: "image_alts",
 	"Website Item": "website_items",
 	"Site Menu": "menu_entries",  # //// Neoffice — a product entry of a menu changes its value, undone with the rest
+	"Website Menu Item": "menu_links",  # //// Neoffice — the shop entry of a header, see convert_listing_links
 }
 CHILD_TABLES = {
 	"videos": "Website Item Video",
@@ -502,8 +503,9 @@ def copy_google_feed_settings(journal: dict) -> dict:
 		done[rules.TOKEN] = "copied"
 	# The old shop sent second-hand units unless told not to; Commera does the same until it is told.
 	second_hand = old.get("google_feed_include_second_hand")
-	if second_hand is not None and not cint(second_hand) and held.get(rules.SECOND_HAND) is None:
-		saved.setdefault(rules.SECOND_HAND, None)
+	# Once: the merchant may have ticked it again in Commera since.
+	if second_hand is not None and not cint(second_hand) and rules.SECOND_HAND not in saved:
+		saved[rules.SECOND_HAND] = held.get(rules.SECOND_HAND)
 		frappe.db.set_single_value(rules.SETTINGS, rules.SECOND_HAND, 0)
 		done[rules.SECOND_HAND] = 0
 	if saved:
@@ -922,6 +924,7 @@ def run_categories(journal, included, left_out) -> dict:
 		"collections": len(collections) + shop_collections,
 		"menu_entries": entries,
 		"menu_products": convert_menu_products(journal),
+		"menu_listings": convert_listing_links(journal),
 	}
 
 
@@ -947,6 +950,28 @@ def convert_menu_products(journal: dict) -> int:
 		from commera.commera_ecommerce.doctype.commera_menu.menu_links import clear_menu_tree_cache
 
 		clear_menu_tree_cache()
+	return converted
+
+
+def convert_listing_links(journal: dict) -> int:
+	"""The shop entry of a menu held the old listing's address, which now costs its visitor a redirect."""
+	converted = 0
+	for doctype, fieldname in (("Site Menu", "link_url"), ("Website Menu Item", "url")):
+		if not (frappe.db.exists("DocType", doctype) and frappe.db.has_column(doctype, fieldname)):
+			continue
+		for name in frappe.get_all(
+			doctype,
+			filters={fieldname: ["in", [f"/{old_addresses.OLD_LISTING}", old_addresses.OLD_LISTING]]},
+			pluck="name",
+		):
+			converted += set_value(journal, doctype, name, fieldname, f"/{old_addresses.LISTING}")
+	if converted:
+		from commera.commera_ecommerce.doctype.commera_menu.menu_links import clear_menu_tree_cache
+
+		clear_menu_tree_cache()
+		# The header is read from cached documents that hold these rows.
+		frappe.clear_document_cache("Website Header Footer Config", "Website Header Footer Config")
+		frappe.clear_document_cache("Website Header Footer Variant")
 	return converted
 
 
@@ -1814,7 +1839,8 @@ def get_old_feed_redirects() -> dict[str, str]:
 
 def get_profile_languages() -> list[str]:
 	"""The additional languages of the site's website profiles (the Neoffice theme), none without the theme."""
-	if not frappe.db.table_exists("Site Language"):
+	# The DocType, not its table: the table of an app that was taken away stays.
+	if not frappe.db.exists("DocType", "Site Language"):
 		return []
 	return frappe.get_all(
 		"Site Language",

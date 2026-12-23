@@ -440,6 +440,21 @@ class TestTheGoogleFeed(MigrationCase):
 			merchant_feed_rules.get_settings(), {"on": True, "token": "held-by-commera", "second_hand": False}
 		)
 
+	def test_the_old_shops_no_to_second_hand_units_beats_the_default_and_is_copied_once(self):
+		rules = merchant_feed_rules
+		rules.write_default_choice()
+		self.set_old_feed(on=1, token=self.TOKEN, second_hand=0)
+
+		self.run_migration("settings")
+		self.assertFalse(rules.sends_second_hand())
+
+		frappe.db.set_single_value(rules.SETTINGS, rules.SECOND_HAND, 1)
+		self.run_migration("settings")
+		self.assertTrue(rules.sends_second_hand(), "the merchant ticked it again")
+
+		migration.rollback(["settings"])
+		self.assertTrue(rules.sends_second_hand())
+
 	def test_a_rollback_puts_the_feed_back_to_none(self):
 		self.set_old_feed(on=1, token=self.TOKEN, second_hand=0)
 		self.run_migration("settings")

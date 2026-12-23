@@ -1344,7 +1344,8 @@ website_components = [
 				"label": "'View more' link",
 				"type": "str",
 				"default": "",
-				"about": "where the 'View more' button goes, e.g. /all-products",
+				# //// Neoffice — word for word the Builder's: no address of the old shop
+				"about": "where the 'View more' button goes, e.g. the address of the shop's products list",
 			},
 			{
 				"name": "view_more_text",

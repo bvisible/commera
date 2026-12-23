@@ -35,6 +35,13 @@ def get_settings() -> dict:
 	}
 
 
+def write_default_choice() -> None:
+	"""Write "second-hand units are sent" where nobody chose: an unwritten tick of Commera Settings becomes a no the next
+	time any of its fields is saved."""
+	if frappe.db.get_singles_dict(SETTINGS).get(SECOND_HAND) is None:
+		frappe.db.set_single_value(SETTINGS, SECOND_HAND, 1)
+
+
 def get_token() -> str:
 	return cstr(get_decrypted_password(SETTINGS, SETTINGS, TOKEN, raise_exception=False)).strip()
 

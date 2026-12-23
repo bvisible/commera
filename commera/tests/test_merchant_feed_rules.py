@@ -124,6 +124,21 @@ class TestWhatTheMerchantKeptOut(FeedRulesCase):
 
 		self.assertEqual(sent[codes["M"]].findtext(f"{G}condition"), "used")
 
+	def test_saving_another_setting_does_not_stop_the_second_hand_units(self):
+		self.use_settings(None)
+		install_fields("google_feed")
+
+		frappe.get_doc(rules.SETTINGS).save(ignore_permissions=True)
+
+		self.assertTrue(rules.sends_second_hand())
+
+	def test_a_merchant_who_sends_none_is_not_brought_back_by_a_migrate(self):
+		self.use_settings(settings(second_hand=False))
+
+		install_fields("google_feed")
+
+		self.assertFalse(rules.sends_second_hand())
+
 
 class TestWhatGoogleIsToldAbout(FeedRulesCase):
 	def test_the_category_is_the_groups_or_its_nearest_ancestors(self):
