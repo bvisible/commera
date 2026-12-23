@@ -18,6 +18,7 @@ from commera.b2b.quotes import (
 
 # //// Neoffice — plain_line: what a buyer types is kept without markup
 from commera.b2b.settings import get_wholesale_customer, is_b2b_enabled, plain_line
+from commera.b2b.visitor_request import announce_customer_request  # //// Neoffice
 from commera.checkout_state import checkout_write_lock, save_cart_quotation
 from commera.core import get_existing_party_ref, get_party
 from commera.localization.market_prices import MarketPrices  # //// Neoffice
@@ -54,6 +55,8 @@ def apply_for_b2b(company_name: str, notes: str | None = None) -> dict:
 		) or shop.get_default_name()
 		# The shopper owns this portal link. Only the application fields above are writable here.
 		customer.save(ignore_permissions=True)
+		# //// Neoffice — upstream tells nobody: the request waited until the merchant opened the page.
+		announce_customer_request(customer)
 	return {"status": customer.commera_b2b_status, "company_name": customer.commera_b2b_company_name}
 
 

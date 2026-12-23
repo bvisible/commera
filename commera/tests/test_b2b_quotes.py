@@ -89,6 +89,10 @@ class TestB2BQuotes(IntegrationTestCase):
 
 	def setUp(self):
 		self.addCleanup(frappe.set_user, "Administrator")
+		# //// Neoffice — a customer's request tells the shop: a copy of a real site has real people to tell.
+		silent = patch.object(b2b_api, "announce_customer_request")
+		silent.start()
+		self.addCleanup(silent.stop)
 		self.addCleanup(frappe.clear_document_cache, "Commera Settings", "Commera Settings")
 		self.addCleanup(frappe.db.rollback)
 		self.wholesale_list = make_price_list(

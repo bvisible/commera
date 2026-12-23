@@ -1,7 +1,8 @@
 # //// Neoffice — added file (no upstream equivalent)
 """The wholesale page and the customer's card: what a group is given, what a customer gets from it, who may change it."""
 
-from unittest.mock import patch
+from unittest.mock import Mock, patch
+from urllib.parse import quote
 
 import frappe
 from frappe.custom.doctype.custom_field.custom_field import create_custom_fields
@@ -323,19 +324,63 @@ class TestTheChoicesAndTheRequests(WholesaleCase):
 		self.assertIsNone(settings["request_recipients"])
 		self.assertIsNone(settings["request_recipients_default"])
 
-	def test_a_request_says_who_asked_when_and_where(self):
-		frappe.set_user("Administrator")
-		customer = self.make_buyer(portal_users=[{"user": CUSTOMER}])
-		frappe.set_user(CUSTOMER)
+	def ask(self, customer, company="ZZ Hotel Company", tell=None):
+		"""CUSTOMER asks for a business account from the shop's own form; `tell` stands for the theme's notice."""
 		with (
+			self.set_user(CUSTOMER),
 			patch("commera.api.storefront.wholesale.get_existing_party_ref", return_value=None),
 			patch(
 				"commera.api.storefront.wholesale.get_party",
 				return_value=frappe.get_doc("Customer", customer),
 			),
 			patch.object(shops_module, "get_profile", return_value={"name": TITLE}),
+			patch("commera.b2b.visitor_request.theme_installed", return_value=True),
+			patch.dict(
+				"sys.modules",
+				{"neoffice_theme.b2b_requests": Mock(announce_customer_application=tell or Mock())},
+			),
 		):
-			self.assertEqual(apply_for_b2b("ZZ Hotel Company")["status"], "Pending")
+			return apply_for_b2b(company)["status"]
+
+	def a_buyer_with_an_account(self, **values):
+		frappe.set_user("Administrator")
+		return self.make_buyer(portal_users=[{"user": CUSTOMER}], **values)
+
+	def test_the_shop_is_told_once_of_a_signed_in_customer_s_request(self):
+		customer = self.a_buyer_with_an_account(customer_name="ZZ Screen Hotel & Spa / Nord")
+		tell = Mock()
+		self.assertEqual(self.ask(customer, tell=tell), "Pending")
+		self.assertEqual(self.ask(customer, "Another name", tell=tell), "Pending")
+		tell.assert_called_once()
+		told = tell.call_args.kwargs
+		self.assertEqual(
+			(told["customer"], told["company_name"], told["email"]), (customer, "ZZ Hotel Company", CUSTOMER)
+		)
+		# The page of the shop where the merchant answers, whatever the customer is called.
+		self.assertEqual(told["path"], f"/commera/customers/{quote(customer, safe='')}")
+		self.assertNotIn(" ", told["path"])
+		self.assertTrue(told["may_open"](MERCHANT))
+		self.assertFalse(told["may_open"](CUSTOMER))
+
+	def test_an_approved_customer_tells_nobody_and_a_refused_one_who_asks_again_does(self):
+		customer = self.a_buyer_with_an_account(commera_b2b_status="Approved")
+		tell = Mock()
+		self.assertEqual(self.ask(customer, tell=tell), "Approved")
+		tell.assert_not_called()
+		frappe.db.set_value("Customer", customer, "commera_b2b_status", "Rejected")
+		self.assertEqual(self.ask(customer, tell=tell), "Pending")
+		tell.assert_called_once()
+
+	def test_a_notice_that_fails_does_not_cost_the_request(self):
+		customer = self.a_buyer_with_an_account()
+		with patch.object(frappe, "log_error") as logged:
+			self.assertEqual(self.ask(customer, tell=Mock(side_effect=RuntimeError("no mail"))), "Pending")
+		logged.assert_called_once()
+		self.assertEqual(frappe.db.get_value("Customer", customer, "commera_b2b_status"), "Pending")
+
+	def test_a_request_says_who_asked_when_and_where(self):
+		customer = self.a_buyer_with_an_account()
+		self.assertEqual(self.ask(customer), "Pending")
 		frappe.set_user(MERCHANT)
 
 		request = next(row for row in wholesale.get_account_requests() if row["customer"] == customer)

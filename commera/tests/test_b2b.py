@@ -1,5 +1,7 @@
 # Copyright (c) 2026, company@bwhstudios.com and Contributors
 
+from unittest.mock import patch  # //// Neoffice
+
 import frappe
 from frappe.tests import IntegrationTestCase
 
@@ -48,6 +50,10 @@ class TestB2BMode(IntegrationTestCase):
 
 	def setUp(self):
 		self.addCleanup(frappe.set_user, "Administrator")
+		# //// Neoffice — a customer's request tells the shop: a copy of a real site has real people to tell.
+		silent = patch.object(b2b_api, "announce_customer_request")
+		silent.start()
+		self.addCleanup(silent.stop)
 		self.addCleanup(frappe.clear_document_cache, "Commera Settings", "Commera Settings")
 		self.addCleanup(frappe.db.rollback)
 		self.wholesale_list = self.make_price_list(self.currency)
