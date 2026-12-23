@@ -91,16 +91,10 @@ class MigrationCase(PreflightTestCase):
 		frappe.db.set_value("Website Item", {"is_gift_card": 1, "published": 1}, "published", 0)
 
 	def set_gift_card_amounts(self, *amounts):
-		"""The amounts the old shop offered: rows of its settings where the doctype is a child table (the real
-		webshop), one document each where a bench carries a stand-in."""
-		if frappe.get_meta("Gift Card Amount").istable:
-			webshop = frappe.get_doc("Webshop Settings")
-			webshop.set("gift_card_amounts", [{"amount": amount} for amount in amounts])
-			webshop.save()
-			return
-		frappe.db.delete("Gift Card Amount")
-		for amount in amounts:
-			frappe.get_doc({"doctype": "Gift Card Amount", "amount": amount}).insert(ignore_permissions=True)
+		"""The amounts the old shop offered: rows of its settings, where the real webshop keeps them."""
+		webshop = frappe.get_doc("Webshop Settings")
+		webshop.set("gift_card_amounts", [{"amount": amount} for amount in amounts])
+		webshop.save()
 
 	def give_the_old_shop_a_gift_card(self, priced=True) -> str:
 		"""The only gift card the old shop offers, for 50 and 100, and Commera without one."""

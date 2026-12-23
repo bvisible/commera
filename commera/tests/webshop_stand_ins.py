@@ -93,7 +93,8 @@ STAND_INS = {
 			("recommended_items", "Table", "Recommended Items"),
 		],
 	),
-	"Gift Card Amount": (False, False, [("amount", "Currency", None)]),
+	# The amounts a gift card is sold for: a child table of the settings, as in the real webshop.
+	"Gift Card Amount": (True, False, [("amount", "Currency", None)]),
 	"Webshop Payment Method": (
 		True,
 		False,
@@ -184,6 +185,7 @@ STAND_INS = {
 			("show_loyalty_points_for_guests", "Check", None),
 			("number_of_valid_months", "Int", None),
 			("gift_card_notification", "Link", "Notification"),
+			("gift_card_amounts", "Table", "Gift Card Amount"),
 			("enable_google_feed", "Check", None),
 			("google_feed_token", "Data", None),
 			("google_feed_include_second_hand", "Check", None),
