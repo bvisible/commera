@@ -49,15 +49,15 @@ async function copy([product]) {
       <button type="button" class="neo-textlink" @click="isCopying = true">{{ __('Copy from another product') }}</button>
     </template>
     <div ref="list">
-      <Draggable v-model="rows" :item-key="rowKey" handle="[data-drag-handle]" :animation="150" tag="ul" class="m-0 list-none space-y-2 p-0">
+      <Draggable v-model="rows" :item-key="rowKey" handle="[data-drag-handle]" :animation="150" tag="ul" class="m-0 list-none space-y-4 p-0 sm:space-y-2">
         <template #item="{ element, index }">
           <li class="flex items-start gap-2">
-            <RowHandle v-model="rows" :index="index" :label="element.label" />
-            <div class="grid min-w-0 flex-1 gap-2 sm:grid-cols-[minmax(0,1fr)_minmax(0,2fr)]">
+            <RowHandle v-model="rows" class="mt-[5px]" :index="index" :label="element.label" />
+            <div class="grid min-w-0 flex-1 gap-1 sm:gap-2 sm:grid-cols-[minmax(0,1fr)_minmax(0,2fr)]">
               <TextInput v-model="element.label" data-spec-name :aria-label="__('Name of the specification')" :placeholder="__('Material')" />
               <TextInput v-model="element.value" :aria-label="element.label || __('Value')" :placeholder="__('Solid oak')" />
             </div>
-            <Button variant="ghost" icon="lucide-x" :label="__('Remove {0}', [element.label || __('this line')])" @click="remove(index)" />
+            <Button class="mt-[5px]" variant="ghost" icon="lucide-x" :label="__('Remove {0}', [element.label || __('this line')])" @click="remove(index)" />
           </li>
         </template>
       </Draggable>

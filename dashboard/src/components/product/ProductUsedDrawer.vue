@@ -1,7 +1,7 @@
 <!-- //// Neoffice — added file (no upstream equivalent).
      A used unit put on sale from the page of the new product (design board 27). Nothing exists before the button. -->
 <script setup>
-import { computed, reactive, ref, watch } from 'vue'
+import { computed, nextTick, reactive, ref, watch } from 'vue'
 import { useRouter } from 'vue-router'
 import { Button, FormControl, toast, useFileUpload } from 'frappe-ui'
 import NeoDrawer from '../neo/NeoDrawer.vue'
@@ -109,16 +109,21 @@ const facts = computed(() => {
   const soldIn = shops.value.filter((shop) => shop.listed).map((shop) => shop.title)
   return [
     [__('Pieces'), __('1, unique')],
-    soldIn.length && [__('Shops'), soldIn.join(', ')],
+    soldIn.length && [__('Shops'), soldIn.length > 3 ? __('sold in {0} of {1}', [soldIn.length, shops.value.length]) : soldIn.join(', ')],
     [__('Off the new price'), discount.value ? `${discount.value} %` : '—'],
   ].filter(Boolean)
 })
 
 const sellAction = useAdminAction('catalog.sell_used_unit')
+const sheet = ref(null)
 async function submit() {
   addThing()
   wasTried.value = true
-  if (!isReady.value || sellAction.loading || isUploading.value) return
+  if (!isReady.value) {
+    await nextTick()
+    return sheet.value?.querySelector('[aria-invalid="true"]')?.focus()
+  }
+  if (sellAction.loading || isUploading.value) return
   const sold = await trySubmit(sellAction, {
     item_code: form.model,
     grade: form.grade,
@@ -154,7 +159,7 @@ async function cancel() {
 
 <template>
   <NeoDrawer v-model:open="open" :eyebrow="product.title" :title="__('Put a used unit on sale')" :before-close="beforeClose">
-    <form id="used-unit" @submit.prevent="submit">
+    <form id="used-unit" ref="sheet" novalidate @submit.prevent="submit">
       <template v-if="models.length > 1">
         <p class="neo-eyebrow neo-section !mt-0">{{ __('Which one it is') }}</p>
         <FormControl

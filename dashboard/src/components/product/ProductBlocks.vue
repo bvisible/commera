@@ -67,15 +67,16 @@ const summary = (row) => row.subtitle || excerpt(row.content)
         </template>
       </Draggable>
     </template>
-    <NeoQuestion v-model:open="isOpen" :eyebrow="title" :title="isNew ? words.add : words.edit" :action="isNew ? __('Add') : __('Change')" :disabled="!form.title.trim()" @submit="keep">
-      <div class="space-y-4">
-        <FormControl v-model="form.title" :label="__('Title')" :placeholder="words.name" required />
-        <FormControl v-if="hasSubtitle" v-model="form.subtitle" :label="__('Line under the title')" />
-        <RichTextField v-model="form.content" :label="__('Text')" min-height="min-h-32" />
-      </div>
-      <template #foot>
-        <button v-if="!isNew" type="button" class="neo-textlink !text-ink-red-7" @click="remove">{{ __('Delete') }}</button>
-      </template>
-    </NeoQuestion>
   </ProductSection>
+  <!-- Outside the card: beside its default slot, it was dropped as soon as there was a row. -->
+  <NeoQuestion v-model:open="isOpen" :eyebrow="title" :title="isNew ? words.add : words.edit" :action="isNew ? __('Add') : __('Change')" :disabled="!form.title.trim()" @submit="keep">
+    <div class="space-y-4">
+      <FormControl v-model="form.title" :label="__('Title')" :placeholder="words.name" required />
+      <FormControl v-if="hasSubtitle" v-model="form.subtitle" :label="__('Line under the title')" />
+      <RichTextField v-model="form.content" :label="__('Text')" min-height="min-h-32" />
+    </div>
+    <template #foot>
+      <button v-if="!isNew" type="button" class="neo-textlink !text-ink-red-7" @click="remove">{{ __('Delete') }}</button>
+    </template>
+  </NeoQuestion>
 </template>

@@ -111,7 +111,7 @@ function remove() {
 
 <template>
   <NeoDrawer v-model:open="open" :eyebrow="title" :title="isCover ? __('Cover photo') : __('Photo {0}', [at + 1])" :before-close="beforeClose">
-    <form id="product-photo" class="neo-photo" @submit.prevent="save">
+    <form id="product-photo" class="neo-photo" novalidate @submit.prevent="save">
       <div class="min-w-0">
         <div class="neo-photo__frame">
           <img :src="shown" :alt="form.description" @load="readSize" />

@@ -10,6 +10,7 @@ from commera.compat import make_delivery_note
 from commera.orders.serials import take_only_serials
 from commera.patches import grant_commera_admin_serial_numbers
 from commera.sdk import STORE_ORDER_TYPE, catalog
+from commera.tests.test_admin_product_like_erp import MERCHANT
 from commera.tests.test_admin_product_media import ProductMediaCase
 from commera.tests.test_admin_product_sheet import COLOURS
 from commera.webshop_catalog.sold_units import get_sold_items
@@ -24,6 +25,7 @@ class TestSellingAUsedUnit(ProductMediaCase):
 		frappe.db.commit()
 
 	def sell(self, item_code, **kwargs):
+		frappe.set_user(MERCHANT)
 		asked = {"grade": "Very Good", "price": 89, "cost": 40, **kwargs}
 		return sell_used_unit(item_code, **asked)
 
@@ -102,7 +104,7 @@ class TestSellingAUsedUnit(ProductMediaCase):
 		with self.assertRaises(frappe.ValidationError):
 			self.sell(unit["name"])
 
-	def test_its_serial_number_goes_out_with_it(self):  # role-check: ok only the buyer's order is the decor
+	def test_its_serial_number_goes_out_with_it(self):
 		item_code = self.online()
 		serial_no = f"MX-{frappe.generate_hash(length=8)}"
 
@@ -120,7 +122,7 @@ class TestSellingAUsedUnit(ProductMediaCase):
 		"""The second-hand units a visitor finds in the lists."""
 		return str(catalog.list_products(condition="used", page_size=100, include_facets=False)["products"])
 
-	def test_where_several_could_leave_none_is_chosen(self):  # role-check: ok the merchant ships, see order()
+	def test_where_several_could_leave_none_is_chosen(self):
 		item_code = self.sell(self.online(), serial_no=f"MX-{frappe.generate_hash(length=8)}")["name"]
 		order = self.order(item_code)
 		note = make_delivery_note(order)
@@ -168,5 +170,5 @@ class TestSellingAUsedUnit(ProductMediaCase):
 		)
 		order.insert()
 		order.submit()
-		self.as_merchant()
+		frappe.set_user(MERCHANT)
 		return order.name

@@ -13,6 +13,7 @@ from commera.api.admin.catalog import (
 	save_product_sheet,
 	set_variant_published,
 )
+from commera.tests.test_admin_product_like_erp import MERCHANT
 from commera.tests.test_admin_product_sheet import COLOURS, ProductSheetCase
 from commera.webshop_catalog.listing import get_image_positions
 
@@ -131,6 +132,7 @@ class TestThePhotosOfAProduct(ProductMediaCase):
 		add_product_images(white, [of_white])
 		self.write_on_website_item(item_code, website_image=of_black)
 
+		frappe.set_user(MERCHANT)
 		set_variant_published(white, 0)
 		self.follow(item_code)
 
