@@ -102,8 +102,12 @@ def build_tree() -> list[dict]:
 		]
 	)
 	by_title = {}
+	twins = {}
 	for row, fields in zip(collections, translated, strict=True):
-		by_title.setdefault(row.title, (row, fields["label"]))
+		first, _label = by_title.setdefault(row.title, (row, fields["label"]))
+		# Two products saved at once each made the collection of their category: one address, so one page lists both.
+		if row is not first and row.route_slug == first.route_slug:
+			twins.setdefault(row.title, []).append(row.name)
 
 	left_out = get_holders() | get_hidden_groups()
 	weighted = frappe.get_meta("Item Group").has_field("weightage")
@@ -131,6 +135,7 @@ def build_tree() -> list[dict]:
 			continue
 		node = nodes.get(title) or nodes.setdefault(title, new_node(title, label, row.modified))
 		node.update(handle=row.route_slug, label=label, collection=row.name, modified=row.modified)
+		node["twins"] = twins.get(title, [])
 
 	roots = []
 	for node in nodes.values():
@@ -147,6 +152,7 @@ def new_node(group: str, label: str, modified) -> dict:
 		"label": label,
 		"group": group,
 		"collection": None,
+		"twins": [],
 		"collections": [],
 		"children": [],
 		"modified": modified,
@@ -160,7 +166,7 @@ def prune(node: dict) -> dict | None:
 	children = [child for child in (prune(child) for child in node["children"]) if child]
 	node["children"] = sorted(children, key=node_order)
 	node["collections"] = [
-		*([node["collection"]] if node["collection"] else []),
+		*([node["collection"], *node["twins"]] if node["collection"] else []),
 		*(name for child in node["children"] for name in child["collections"]),
 	]
 	return node if node["collections"] else None
@@ -228,9 +234,10 @@ def get_group_page(handle: str, get_seo) -> dict | None:
 
 
 def get_branch_collections(handle: str) -> list[str] | None:
-	"""The collections a category page lists when the category holds a branch, else None (its own, as ever)."""
+	"""The collections a category page lists when there are several, else None (its own, as ever)."""
 	node = find_node(handle)
-	return node["collections"] if node and (node["children"] or not node["collection"]) else None
+	several = node and (node["children"] or node["twins"] or not node["collection"])
+	return node["collections"] if several else None
 
 
 def get_visible_products(filters: dict) -> tuple[dict[str, set[str]], dict[str, int]]:

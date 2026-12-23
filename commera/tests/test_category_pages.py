@@ -104,6 +104,21 @@ class TestParentPage(CategoryCase):
 	def test_a_leaf_category_lists_its_own_products_as_ever(self):
 		self.assertEqual(self.listed(self.handle_of(self.tents)), {self.tents_page})
 
+	def test_a_category_two_saves_gave_two_collections_lists_the_products_of_both(self):
+		twin = self.make_collection(self.tents, self.chairs_page)
+		frappe.db.set_value("Commera Collection", twin.name, "route_slug", self.handle_of(self.tents))
+		self.refresh()
+
+		self.assertEqual(self.listed(self.handle_of(self.tents)), {self.tents_page, self.chairs_page})
+		self.assertEqual(self.get_facet(self.tents)["count"], 2)
+
+	def test_a_selection_of_the_same_name_keeps_its_own_page(self):
+		selection = self.make_collection(self.tents, self.chairs_page)
+		self.refresh()
+
+		self.assertNotEqual(selection.route_slug, self.handle_of(self.tents))
+		self.assertEqual(self.listed(self.handle_of(self.tents)), {self.tents_page})
+
 	def test_an_unknown_address_is_still_no_page(self):
 		self.assertIsNone(catalog.get_collection("no-such-category"))
 		self.assertIsNone(catalog.get_collection(""))
