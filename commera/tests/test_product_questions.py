@@ -13,11 +13,12 @@ import frappe
 from frappe.core.doctype.user_permission.test_user_permission import create_user
 from frappe.tests import UnitTestCase
 
-from commera import guest_forms, notifications, product_questions
+from commera import customer_language, guest_forms, notifications, product_questions
 from commera.api.admin import questions as admin
 from commera.api.storefront.questions import ask
 from commera.roles import COMMERA_ADMIN, COMMERA_USER
 from commera.shop_themes.tests import test_commera_standard_catalog as theme_pages
+from commera.tests.test_customer_language import ProfileTheme
 from commera.tests.test_dashboard_refuses_the_others import acting_as
 from commera.tests.test_product_details import ProductDetailPriceTestCase
 
@@ -95,6 +96,15 @@ class TestAVisitorAsks(ProductQuestionCase):
 		self.assertEqual((filed["language"], filed["reasons"]), ("en", []))
 		self.assertIn(f"Display {self.route}", filed["subject"])
 
+	def test_it_is_kept_in_the_language_of_its_page(self):
+		# Italian is a language of the website profile: the shop does not list it, only the call's `_lang` says it.
+		profile = patch("commera.localization.theme_content.get_engine", return_value=ProfileTheme())
+		with questions_kept_by(self.theme), profile, self.set_user("Guest"):
+			frappe.local.form_dict = frappe._dict(_lang="it")
+			ask(product=self.page, **ANSWERS)
+		filed = self.theme.file_question.call_args.kwargs
+		self.assertEqual((frappe.local.lang, filed["language"]), ("en", "it"))
+
 	def test_a_doubtful_one_is_filed_with_its_reasons_and_a_repeated_one_is_not(self):
 		with questions_kept_by(self.theme, reasons=["token missing"]):
 			self.ask()
@@ -112,6 +122,7 @@ class TestAVisitorAsks(ProductQuestionCase):
 			{"full_name": ""},
 			{"email": ""},
 			{"email": "alex"},
+			{"phone": "12ab"},
 		)
 		with questions_kept_by(self.theme) as check:
 			for values in wrong:
@@ -337,6 +348,17 @@ class TestTheEmailOfTheAnswer(ProductQuestionCase):
 		self.assertIn(f"Display {self.route}", html)
 		self.assertIn(self.route, sent.args[2]["product_url"])
 		self.assertEqual(sent.args[2]["product"]["price"], 24)
+
+	def test_the_link_opens_the_page_in_the_language_of_the_question(self):
+		for offered, prefix in ((True, "/it/"), (False, "/en/")):
+			with (
+				self.subTest(offered=offered),
+				patch.object(customer_language.shop, "get_default_name", return_value="Site"),
+				patch.object(customer_language.frappe.db, "exists", return_value=offered) as exists,
+			):
+				self.assertEqual(customer_language.get_page_prefix("it", None), prefix.rstrip("/"))
+				self.assertEqual(exists.call_args.args[1]["parent"], "Site")
+		self.assertIn(f"/en/products/{self.route}", self.send().args[2]["product_url"])
 
 	def test_who_reads_no_price_on_the_page_reads_none_in_the_email(self):
 		with patch.object(product_questions.guest_gates, "hides_public_prices", return_value=True):

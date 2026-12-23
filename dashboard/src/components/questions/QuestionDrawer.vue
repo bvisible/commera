@@ -8,6 +8,7 @@ import EmptyState from '../EmptyState.vue'
 import NeoDrawer from '../neo/NeoDrawer.vue'
 import Thumb from '../Thumb.vue'
 import QuestionActions from './QuestionActions.vue'
+import QuestionWords from './QuestionWords.vue'
 import { useAdminAction, useAdminRead } from '../../data/api'
 import { errorMessage } from '../../data/errors'
 import { count, fullMoney, shortDateTime } from '../../data/format'
@@ -123,8 +124,8 @@ const author = (reply) => (reply.sent ? reply.by || __('You') : question.value.p
 </script>
 
 <template>
-  <NeoDrawer v-model:open="open" :eyebrow="__('Question about a product')" :title="question?.headline || '…'" :before-close="beforeClose">
-    <EmptyState v-if="request.error && !question" icon="lucide-search-x" :title="__('This question cannot be shown')" :description="errorMessage(request.error)" />
+  <NeoDrawer v-model:open="open" :eyebrow="__('Question about a product')" :title="question?.headline || (request.error ? __('This question cannot be shown') : '…')" :before-close="beforeClose">
+    <EmptyState v-if="request.error && !question" icon="lucide-search-x" :title="errorMessage(request.error)" />
     <div v-else-if="!question" class="flex flex-col gap-4" aria-hidden="true">
       <Skeleton class="h-16 w-full rounded-xl" />
       <Skeleton class="h-56 w-full rounded-xl" />
@@ -132,7 +133,7 @@ const author = (reply) => (reply.sent ? reply.by || __('You') : question.value.p
 
     <template v-else>
       <p class="neo-line__meta mb-1.5 mt-0">{{ [question.person.name, shortDateTime(question.creation)].filter(Boolean).join(' · ') }}</p>
-      <p class="neo-question__words" dir="auto">{{ question.text }}</p>
+      <QuestionWords :text="question.text" />
 
       <p v-if="question.held_for" class="neo-note mt-4">
         <span class="lucide-info mt-0.5 size-4 shrink-0" aria-hidden="true" />
@@ -143,7 +144,7 @@ const author = (reply) => (reply.sent ? reply.by || __('You') : question.value.p
         <p class="neo-eyebrow neo-section">{{ __('The exchange', null, 'Answers to a question') }}</p>
         <div v-for="(reply, index) in question.exchange" :key="index" class="neo-row !block !py-3">
           <p class="neo-line__meta mb-1 mt-0">{{ [author(reply), shortDateTime(reply.on)].filter(Boolean).join(' · ') }}</p>
-          <p class="neo-question__words" dir="auto">{{ reply.text }}</p>
+          <QuestionWords :text="reply.text" />
         </div>
       </template>
 

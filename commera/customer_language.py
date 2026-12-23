@@ -4,7 +4,9 @@ their invoices and mails. A request that says nothing (a payment callback, a job
 
 import frappe
 
+from commera import shop
 from commera.localization import theme_content
+from commera.localization.languages import StorefrontLanguages
 from commera.localization.resolver import find_request_language, get_localization, get_localized_request
 
 
@@ -28,6 +30,19 @@ def get_usable_language() -> str | None:
 	"""The request's language, when the site has it as a Language to print in."""
 	code = get_request_language()
 	return code if code and frappe.db.exists("Language", code) else None
+
+
+def get_page_prefix(code: str | None, stamp: str | None) -> str:
+	"""What the link of an e-mail opens a page under, to be read in `code`: a language of the shop, or one the website
+	profile of the shop of `stamp` adds; the shop's own when it is no longer offered."""
+	languages = StorefrontLanguages.load()
+	if language := languages.find(code):
+		return f"/{language.code.lower()}"
+	profile = shop.get_shop_of(stamp) or shop.get_default_name()
+	filters = {"parenttype": "Website Profile", "parent": profile, "language": code, "enabled": 1}
+	if code and profile and frappe.db.exists("Site Language", filters):
+		return f"/{code}"
+	return f"/{languages.default.code.lower()}"
 
 
 def get_document_language() -> str:

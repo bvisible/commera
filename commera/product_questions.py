@@ -7,10 +7,9 @@ from urllib.parse import quote
 
 import frappe
 from frappe import _
-from frappe.utils import cstr, get_url, validate_email_address
+from frappe.utils import cstr, get_url, validate_email_address, validate_phone_number
 
-from commera import guest_forms, guest_gates, shop, shop_catalogue
-from commera.localization import StorefrontLanguages
+from commera import customer_language, guest_forms, guest_gates, shop, shop_catalogue
 from commera.localization.market_prices import MarketPrices
 from commera.notifications import deliver_customer_email, get_brand_context, get_variant_labels
 from commera.roles import SHOP_OWNER_ROLES
@@ -50,7 +49,7 @@ def ask(
 	if not are_offered():
 		frappe.throw(_("This form is not available."), frappe.DoesNotExistError)
 	page = get_page(product)
-	question, full_name, email = (cstr(value).strip() for value in (question, full_name, email))
+	question, full_name, email, phone = (cstr(value).strip() for value in (question, full_name, email, phone))
 	if not question:
 		frappe.throw(_("Write your question first."))
 	if len(question) > QUESTION_MAX:
@@ -59,11 +58,13 @@ def ask(
 		frappe.throw(_("Please give your name."))
 	if not validate_email_address(email):
 		frappe.throw(_("Please give a valid email address: the answer is sent there."))
+	if phone:
+		validate_phone_number(phone, throw=True)
 	asked = guest_forms.check(
 		guest_forms.QUESTION,
 		text=question,
 		email=email,
-		phone=cstr(phone).strip(),
+		phone=phone,
 		full_name=full_name,
 		about=page.name,
 		token=token,
@@ -72,14 +73,16 @@ def ask(
 	)
 	if asked.repeated:
 		return
+	# A call has no prefix: on a page in a language of the website profile, frappe.local.lang is the shop's own.
+	language = customer_language.get_request_language() or frappe.local.lang
 	theme().file_question(
 		item_code=get_asked_item(page, cstr(item_code)),
-		subject=_("Question about {0}").format(page.title),
+		subject=_("Question about {0}", language).format(page.title),
 		text=question,
 		email=email,
-		phone=cstr(phone).strip(),
+		phone=phone,
 		full_name=full_name,
-		language=frappe.local.lang,
+		language=language,
 		reasons=asked.reasons,
 	)
 
@@ -187,10 +190,9 @@ def get_link(message, product) -> str | None:
 	"""The page of the product, in the language of the question, open on the size it was about."""
 	if not product.route:
 		return None
-	languages = StorefrontLanguages.load()
-	language = languages.find(message.get("language")) or languages.default
+	stamp = message.get("site_profile")
 	path = restock.get_path(product.route, get_sizes([product.page]), message.item_code)
-	return shop.get_url(f"/{language.code.lower()}{path}", message.get("site_profile"))
+	return shop.get_url(customer_language.get_page_prefix(message.get("language"), stamp) + path, stamp)
 
 
 def reads_public_price(message, stamp: str | None) -> bool:
