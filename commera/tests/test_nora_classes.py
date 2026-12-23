@@ -88,6 +88,8 @@ class TestNoraClasses(unittest.TestCase):
 				"questions.release_question",
 				"return_requests.answer_return_request",  # //// Neoffice
 				"returns.return_items",
+				"swiss_post.cancel_label",  # //// Neoffice — La Poste charges a label
+				"swiss_post.make_label",  # //// Neoffice
 			],
 		)
 

@@ -30,8 +30,11 @@ const COURIER_CHOICES = [
   { label: __('One courier'), value: 'One courier' },
 ]
 
+//// Neoffice — "Offline" is the name the server keeps, not a word for the merchant: the group says it the same way.
+const providerLabel = (provider) =>
+  provider === props.offlineProvider ? __('Offline', null, 'A delivery without a carrier') : provider
 const providerChoices = computed(() =>
-  props.providers.map((provider) => ({ label: provider, value: provider })),
+  props.providers.map((provider) => ({ label: providerLabel(provider), value: provider })), //// Neoffice
 )
 
 const title = ref(props.option?.title ?? '')

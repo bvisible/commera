@@ -55,7 +55,11 @@ const serviceOptions = computed(() => {
     first === props.offlineProvider ? -1 : second === props.offlineProvider ? 1 : first.localeCompare(second),
   )
   return [
-    ...ordered.map(([group, options]) => ({ group, options })),
+    //// Neoffice — "Offline" is the name the server keeps, not a word for the merchant.
+    ...ordered.map(([group, options]) => ({
+      group: group === props.offlineProvider ? __('Offline', null, 'A delivery without a carrier') : group,
+      options,
+    })),
     {
       group: __('More'),
       hideLabel: true,

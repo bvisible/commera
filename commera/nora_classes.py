@@ -33,6 +33,7 @@ READ_NAMES = frozenset(
 		# //// Neoffice — the drawings of a gift card in the settings
 		"draw_gift_card_models",
 		"draw_gift_card_preview",
+		"print_label",  # //// Neoffice — the file of a label already made
 	}
 )
 
@@ -225,6 +226,8 @@ CLASSES = {
 	"wholesale.save_wholesale_group": "B",  # //// Neoffice — the wholesale page
 	"wholesale.save_wholesale_settings": "B",  # //// Neoffice — the wholesale page
 	"webhooks.create_webhook": "B",
+	"swiss_post.save_label_size": "B",  # //// Neoffice — the settings of the labels
+	"swiss_post.save_prices": "B",  # //// Neoffice — the settings of the labels
 	"webhooks.delete_webhook": "B",
 	"webhooks.replay": "B",
 	"webhooks.retry_failed": "B",
@@ -247,6 +250,9 @@ CLASSES = {
 	"loyalty.save_loyalty_settings": "C",
 	# //// Neoffice — who may pay by what, at what surcharge and on which terms changes what every buyer pays: Nora prepares it, the click is the merchant's.
 	"payments.save_payment_method_rules": "C",
+	# //// Neoffice — La Poste charges a label or a stamp, and a cancelled one is asked for again: the click is the merchant's.
+	"swiss_post.cancel_label": "C",
+	"swiss_post.make_label": "C",
 	"returns.return_items": "C",
 	# //// Neoffice — an answer leaves by email, a ticket writes to the person: Nora prepares them, the click is the merchant's.
 	"questions.answer_question": "C",
@@ -278,6 +284,10 @@ CLASSES = {
 	"shops.set_shop_state": "B",  # //// Neoffice — several shops
 	"shipping.get_shipping_integrations": "X",
 	"shipping.save_shipping_integration": "X",
+	# //// Neoffice — the accounts of La Poste, with their secrets
+	"swiss_post.check_account": "X",
+	"swiss_post.get_card": "X",
+	"swiss_post.save_account": "X",
 	"webhooks.reveal_secret": "X",
 	"webhooks.rotate_secret": "X",
 }
