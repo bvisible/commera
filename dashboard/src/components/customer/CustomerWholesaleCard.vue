@@ -171,8 +171,7 @@ async function groupSaved(group) {
           {{ __('No wholesale price applies to them yet. Choose the price list that holds your wholesale prices.') }}
         </p>
         <button v-if="!account.default_price_list" type="button" class="neo-textlink mt-1" @click="openSettings('wholesale')">
-          {{ __('Or set one for all resellers, in Settings') }}
-          <span class="lucide-chevron-right size-3.5 rtl:-scale-x-100" aria-hidden="true" />
+          {{ __('Or set one for all resellers, in Settings') }} →
         </button>
       </template>
       <div class="mt-3 flex flex-wrap items-center gap-2">
