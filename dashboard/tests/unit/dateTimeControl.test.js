@@ -38,7 +38,7 @@ test('a day picked without an hour is kept, and shown, as a day', async () => {
   emit('update:open', true)
   emit('update:modelValue', '2026-12-24 00:00:00')
   await Vue.nextTick()
-  assert.equal(seen.format, 'DD.MM.YYYY, HH:mm', 'open, the hour can be typed')
+  assert.equal(seen.format, 'DD.MM.YYYY HH:mm', 'open, the hour can be typed')
   assert.deepEqual(seen.settled, [], 'nothing is settled while the calendar is open')
 
   emit('update:open', false)
@@ -52,7 +52,7 @@ test('an hour is kept, and a date typed with the calendar closed is settled at o
   emit('update:modelValue', '2026-12-24 18:00:00')
   await Vue.nextTick()
   assert.deepEqual(seen.settled, ['2026-12-24 18:00:00'])
-  assert.equal(seen.format, 'DD.MM.YYYY, HH:mm')
+  assert.equal(seen.format, 'DD.MM.YYYY HH:mm')
 })
 
 test('an emptied field is settled as empty', () => {

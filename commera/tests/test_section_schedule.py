@@ -34,6 +34,7 @@ def bar_layout(**dates):
 class TestSectionSchedule(IntegrationTestCase):
 	def setUp(self):
 		self.enterContext(without_builder_chrome())
+		self.enterContext(patch("commera.storefront_access.is_storefront_published", return_value=True))
 		self.addCleanup(frappe.clear_cache)
 		self.addCleanup(frappe.db.rollback)
 		self.addCleanup(frappe.set_user, "Administrator")
@@ -99,7 +100,9 @@ class TestSectionSchedule(IntegrationTestCase):
 		for wrong in ("tomorrow", "24.12.2026", 20261224, "2026-13-01"):
 			with self.assertRaises(frappe.ValidationError, msg=wrong):
 				self.publish(shows_from=wrong)
-		with self.assertRaisesRegex(frappe.ValidationError, "before the start"):
+		with self.assertRaisesRegex(
+			frappe.ValidationError, "Announcement bar: the end comes before the start"
+		):
 			self.publish(shows_from="2026-12-24", shows_until="2026-12-23")
 		self.publish(shows_from="2026-12-24", shows_until="2026-12-24")
 

@@ -197,19 +197,22 @@ function rowActions(node) {
         <span v-if="node.kind === 'part'" class="neo-eyebrow min-w-0 flex-1 truncate">
           {{ node.label }}
         </span>
+        <!-- //// Neoffice — flex: the name is cut before the state of a section with dates, always read whole -->
         <button
           v-else
           type="button"
-          class="min-w-0 flex-1 truncate text-start text-base"
+          class="flex min-w-0 flex-1 text-start text-base"
           :class="[isSelected(node) ? 'font-medium' : '', node.hidden ? 'text-ink-gray-4' : 'text-ink-gray-8']"
           :aria-current="isSelected(node) ? 'true' : undefined"
           :data-tree-node="node.key"
           @click.stop="selectNode(node)"
         >
-          {{ node.label }}
-          <span v-if="node.detail" class="text-ink-gray-5">· {{ node.detail }}</span>
-          <!-- //// Neoffice — where a section with dates stands -->
-          <span v-if="node.schedule" class="text-ink-gray-5" data-schedule>· {{ node.schedule }}</span>
+          <!-- //// Neoffice — the part that is cut, then where a section with dates stands -->
+          <span class="min-w-0 truncate">
+            {{ node.label }}
+            <span v-if="node.detail" class="text-ink-gray-5">· {{ node.detail }}</span>
+          </span>
+          <span v-if="node.schedule" class="ms-1 shrink-0 text-ink-gray-5" data-schedule>· {{ node.schedule }}</span>
         </button>
       </template>
 

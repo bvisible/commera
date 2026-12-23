@@ -25,6 +25,7 @@ class CategoryCase(IsolatedOnboarding):
 
 	def setUp(self):
 		super().setUp()
+		self.enterContext(patch("commera.storefront_access.is_storefront_published", return_value=True))
 		frappe.local.lang = "en"
 		self.parent = self.make_group("Hire", is_group=1)
 		self.tents = self.make_group("Tents", self.parent)

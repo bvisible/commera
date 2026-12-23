@@ -33,7 +33,8 @@ import { timeZoneName } from '../../utils/timeZoneName'
 const NONE = 'none'
 // The field stops there: the count is said when the end is near.
 const MESSAGE_MAX = 500
-const MOMENT_FORMAT = `${DAY_FORMAT}, HH:mm`
+// No comma before the hour: the picker would refuse a day typed alone, the way it shows it.
+const MOMENT_FORMAT = `${DAY_FORMAT} HH:mm`
 
 const props = defineProps({
   shop: { type: String, required: true },

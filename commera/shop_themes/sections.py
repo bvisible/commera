@@ -361,7 +361,9 @@ def validate_layout(theme_context, layout, page=None):
 		# //// Neoffice — a section that ends before it starts would never show, and nothing would say why.
 		starts, ends = schedule.get_bounds(schema, section)
 		if starts and ends and ends <= starts:
-			frappe.throw(_("{0}: the end comes before the start.").format(section_label(schema, section)))
+			frappe.throw(
+				_("{0}: the end comes before the start.").format(_(schema.get("name") or section["type"]))
+			)
 
 	validate_references(theme_context, references)
 	if page:

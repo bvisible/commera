@@ -12,12 +12,14 @@ const props = defineProps({
 })
 const emit = defineEmits(['update:modelValue', 'change'])
 
+// No comma before the hour: the picker would refuse a day typed alone, the way it shows it.
+const MOMENT_FORMAT = `${DAY_FORMAT} HH:mm`
 // The picker gives a day alone this hour.
 const NO_HOUR = ' 00:00:00'
 
 const isOpen = ref(false)
 const format = computed(() =>
-  isOpen.value || props.modelValue.includes(' ') ? `${DAY_FORMAT}, HH:mm` : DAY_FORMAT,
+  isOpen.value || props.modelValue.includes(' ') ? MOMENT_FORMAT : DAY_FORMAT,
 )
 
 // The day comes before the hour: a moment being picked is settled once the calendar closes.
