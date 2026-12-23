@@ -139,7 +139,10 @@ class PageCase(GateCase):
 		frappe.cache.delete_value("website_404")
 
 	def ask(self, address: str, user: str = VISITOR) -> int:
-		"""The status of a real request on a site whose home is the shop's: the language leaves the address before frappe
+		return self.answer(address, user).status_code
+
+	def answer(self, address: str, user: str = VISITOR):
+		"""The answer to a real request on a site whose home is the shop's: the language leaves the address before frappe
 		looks for its page, and a language of a website's own home is that website's."""
 		self.forget_the_request()
 		self.addCleanup(self.forget_the_request)
@@ -150,8 +153,8 @@ class PageCase(GateCase):
 			try:
 				localize_request()
 			except HTTPException as answer:
-				return answer.get_response().status_code
-			return get_response().status_code
+				return answer.get_response()
+			return get_response()
 
 
 class TestAClosedShopLeaksNothingOfTheCatalogue(PageCase):
@@ -293,6 +296,25 @@ class TestAClosedShopLeaksNothingOfTheCatalogue(PageCase):
 		for address in ("/products ", "/de/products ", "/llms-full.txt ", "/./products/list"):
 			with self.subTest(address=address, published=False):
 				self.assertEqual(self.ask(address), 503)
+
+	def test_the_page_of_an_address_nobody_has_shows_no_product_of_a_closed_shop(self):
+		"""It ends on the new arrivals of the shop: any wrong address told a visitor their names and their prices."""
+		use_storefront_languages(self, "en", published=("en", "de"))
+
+		def shown(address, user=VISITOR):
+			answer = self.answer(address, user)
+			self.assertEqual(answer.status_code, 404)
+			return "/products/" in answer.get_data(as_text=True)
+
+		self.assertTrue(shown("/zz-nobody-has-it"))
+		set_gate(custom_login_required=1)
+		self.assertFalse(shown("/zz-nobody-has-it"))
+		self.assertFalse(shown("/de/zz-nobody-has-it"))
+		self.assertTrue(shown("/zz-nobody-has-it", CUSTOMER))
+		for closed in ({"custom_maintenance": 1}, {"custom_maintenance": 0, "storefront_published": 0}):
+			with self.subTest(closed=closed):
+				set_gate(custom_login_required=0, **closed)
+				self.assertFalse(shown("/zz-nobody-has-it"))
 
 	def test_an_address_that_climbs_the_folders_is_no_page(self):
 		"""The router looks for the file it leads to, and a browser never sends one: 404, closed shop or not."""
