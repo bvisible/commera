@@ -505,8 +505,9 @@ function confirmLeave() {
               >
                 <div class="flex justify-between gap-3">
                   <dt class="text-ink-gray-6">{{ __('Subtotal') }}</dt>
+                  <!-- //// Neoffice — as its line: a dash while no price was given -->
                   <dd class="text-ink-gray-8 tabular-nums">
-                    {{ moneyIn(activeSummary.subtotal ?? quote.subtotal, quote.currency) }}
+                    {{ needsPrice && !Number(activeSummary.subtotal ?? quote.subtotal) ? '—' : moneyIn(activeSummary.subtotal ?? quote.subtotal, quote.currency) }}
                   </dd>
                 </div>
                 <div class="flex justify-between gap-3">
