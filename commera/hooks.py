@@ -128,6 +128,8 @@ page_renderer = [
 	"commera.storefront_access.ClosedBuyingPage",
 	# //// Neoffice — an address the shop used to serve answers 301, before any page tries to render it
 	"commera.old_addresses.OldAddressRenderer",
+	# //// Neoffice — the address of a category switched off leads to the category above, not to the whole catalogue
+	"commera.webshop_catalog.closed_categories.ClosedCategoryRedirect",
 	# //// Neoffice — the key of IndexNow, by which an engine checks that our messages are ours (indexnow.py)
 	"commera.indexnow.KeyRenderer",
 	# //// Neoffice — a portal page the shop's account replaced sends a customer to the shop's page (account_menu.py)

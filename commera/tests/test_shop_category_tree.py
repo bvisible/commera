@@ -28,7 +28,9 @@ SHOP_FIELDS = (
 )
 
 
-class TestShopCategoryTree(CategoryCase):
+class SwitchCase(CategoryCase):
+	"""The categories of CategoryCase, on a site whose categories have the switch « On the shop »."""
+
 	@classmethod
 	def setUpClass(cls):
 		super().setUpClass()
@@ -51,6 +53,8 @@ class TestShopCategoryTree(CategoryCase):
 		frappe.db.set_value("Item Group", group, values)
 		self.refresh()
 
+
+class TestShopCategoryTree(SwitchCase):
 	def nodes(self):
 		return {node["group"]: node for node in category_pages.sorted_nodes(category_pages.get_tree())}
 

@@ -10,7 +10,7 @@ from frappe.utils.data import cint
 
 from commera import shop  # //// Neoffice — several shops (shop.py)
 from commera.localization.urls import SiteLocales, alternates, get_locale_roots
-from commera.webshop_catalog import sold_units  # //// Neoffice — see get_segment_filters
+from commera.webshop_catalog import closed_categories, sold_units  # //// Neoffice — see get_segment_filters
 
 DEFAULT_URLS_PER_SITEMAP = 50000
 # RFC 3986 reserved characters and "%": an encoded path stays as it is.
@@ -60,6 +60,11 @@ def get_segment_filters(config):
 	filters = {**config["filters"], config["route_field"]: ["is", "set"]}
 	# //// Neoffice — several shops: a shop's sitemap and feeds list what it sells.
 	if config["doctype"] != shop.PAGE:
+		# //// Neoffice — a category this shop does not show has no page to list.
+		if config["doctype"] == "Commera Collection" and (
+			closed := closed_categories.get_closed_collections()
+		):
+			filters["name"] = ["not in", sorted(closed)]
 		return filters
 	# //// Neoffice — and none lists a used unit already sold (webshop_catalog/sold_units.py).
 	return sold_units.leave_gone_out_of(shop.leave_out_unsold(filters))

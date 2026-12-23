@@ -14,6 +14,9 @@ from commera.search.query import build_product_cards, read_or_fall_back
 # //// Neoffice — a code typed whole (see search/references.py)
 from commera.search.references import referenced_products
 from commera.shop_data import get_storefront_menu, translate_categories
+from commera.webshop_catalog.closed_categories import (
+	get_closed_collections,  # //// Neoffice — see get_hidden_collection_nodes
+)
 
 DEFAULT_LIMIT = 6
 MAX_LIMIT = 20
@@ -88,6 +91,9 @@ def get_hidden_collection_nodes(names: list[str]) -> dict[str, dict]:
 		filters={"name": ("in", names), "enabled": 1, "route_slug": ("is", "set")},
 		fields=["name", "title", "route_slug"],
 	)
+	# //// Neoffice — a category this shop does not show has no page to suggest.
+	closed = get_closed_collections()
+	rows = [row for row in rows if row.name not in closed]
 	for row in rows:
 		row.label = row.title
 	return {

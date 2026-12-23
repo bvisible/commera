@@ -56,13 +56,14 @@ from commera.webshop_catalog import (
 from commera.webshop_catalog import (
 	category_texts as webshop_category_texts,  # //// Neoffice — see get_collection_shapes
 )
-from commera.webshop_catalog import condition as webshop_condition  # //// Neoffice — see get_product
-from commera.webshop_catalog import content as webshop_content  # //// Neoffice — see get_product
 from commera.webshop_catalog import (
+	closed_categories,  # //// Neoffice — see list_collections
 	custom_facets,  # //// Neoffice — see list_products
 	discount_facet,  # //// Neoffice — see list_products
 	sources,  # //// Neoffice — the store and the supplier stock
 )
+from commera.webshop_catalog import condition as webshop_condition  # //// Neoffice — see get_product
+from commera.webshop_catalog import content as webshop_content  # //// Neoffice — see get_product
 from commera.webshop_catalog import listing as webshop_listing  # //// Neoffice — see get_collection
 from commera.webshop_catalog import occasions as webshop_occasions  # //// Neoffice — see list_products
 from commera.webshop_catalog import promotion as webshop_promotion  # //// Neoffice — see get_product_cards
@@ -478,7 +479,7 @@ def list_collections(menu_only: bool = True) -> list[Collection]:
 			order_by="title asc",
 		)
 		# //// Neoffice — a category switched off has no page: its collection is listed nowhere.
-		hidden = webshop_category_pages.get_hidden_collections()
+		hidden = closed_categories.get_closed_collections()
 		return get_collection_shapes([row for row in rows if row.name not in hidden])
 
 	from commera.shop_data import get_storefront_menu
@@ -506,7 +507,7 @@ def get_collection(handle: str) -> Collection | None:
 		# //// Neoffice — a parent item group has a page of its own (webshop_catalog/category_pages.py).
 		return webshop_category_pages.get_group_page(cstr(handle), get_seo)
 	# //// Neoffice — a category switched off has no page, nor has what sits under it.
-	if rows[0].name in webshop_category_pages.get_hidden_collections():
+	if rows[0].name in closed_categories.get_closed_collections():
 		return None
 	collection = get_collection_shapes(rows)[0]
 	# //// Neoffice — the category's slideshow, where it has one.

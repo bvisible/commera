@@ -67,12 +67,11 @@ def get_item_groups_by_entry(entry_names, parenttype="Commera Menu"):
 
 def add_link_targets(entries):
 	# //// Neoffice — the collection of a category switched off has no page: its menu entry is a dead link too.
-	from commera.webshop_catalog.category_pages import get_hidden_collections
+	from commera.webshop_catalog.closed_categories import get_closed_collections
 
 	collections = get_linked_collections(link_targets(entries, "Collection", "link_collection"))
-	hidden = (
-		get_hidden_collections() if collections else set()
-	)  # //// Neoffice — a category switched off has no page
+	# //// Neoffice — see the import above
+	hidden = get_closed_collections() if collections else set()
 	products = get_linked_products(link_targets(entries, "Product", "link_product"))
 	pages = get_linked_pages(link_targets(entries, "Page", "link_page"))
 
