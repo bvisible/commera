@@ -31,21 +31,25 @@ def get_publish_blockers(variant_names: list) -> dict[str, list[str]]:
 		):
 			item_codes_by_variant[row.parent].append(cstr(row.item_code))
 
-	all_item_codes = [code for codes in item_codes_by_variant.values() for code in codes]
-	rates = get_buyable_rates(all_item_codes)
-	# //// Neoffice — a size flagged "price on request" is published with no price. Ported from api/admin/catalog.py,
-	# //// where upstream (08316a32) moved this function.
-	on_request = get_on_request_item_codes(all_item_codes)
+	# //// Neoffice — which sizes have no price is asked in one place (see find_unpriced_sizes).
+	unpriced = find_unpriced_sizes([code for codes in item_codes_by_variant.values() for code in codes])
 	blockers = {}
 	for name, item_codes in item_codes_by_variant.items():
 		if not item_codes:
 			blockers[name] = [_("Add at least one size")]
-		# //// Neoffice — a size on request needs no price.
-		elif any(rates.get(item_code, 0) <= 0 and item_code not in on_request for item_code in item_codes):
+		elif any(item_code in unpriced for item_code in item_codes):  # //// Neoffice
 			blockers[name] = [_("Add a price before publishing")]
 		else:
 			blockers[name] = []
 	return blockers
+
+
+def find_unpriced_sizes(item_codes: list) -> set[str]:
+	"""//// Neoffice — added: the sizes nobody can buy for want of a price; one "on request" needs none (the rule was
+	in api/admin/catalog.py before upstream's 08316a32). The « To complete » tab asks it too."""
+	rates = get_buyable_rates(item_codes)
+	on_request = get_on_request_item_codes(item_codes)
+	return {code for code in item_codes if rates.get(code, 0) <= 0 and code not in on_request}
 
 
 def get_unpublishable_options(limit: int = 5) -> list[dict]:

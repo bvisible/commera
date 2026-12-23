@@ -1,0 +1,138 @@
+# //// Neoffice — added file (no upstream equivalent)
+"""What each product still lacks, by weight, and the « To complete » tab that lists and counts them. Played by the shop's
+admin, who is no System Manager."""
+
+from unittest.mock import patch
+
+import frappe
+
+from commera.api.admin import catalog
+from commera.catalog import completeness
+from commera.merchant_feed_rules import ITEM_CATEGORY, ITEM_EXCLUDED
+from commera.tests.test_admin_shops import ShopScreenCase
+
+
+class ProductsCase(ShopScreenCase):
+	"""The published product of the fixtures at SALE_PRICE, one ready to go online, and one without a price."""
+
+	def setUp(self):
+		super().setUp()
+		self.online = self.variant.item_style
+		self.ready = self.make_product("ZZ Bulk Ready", price=40)
+		self.unpriced = self.make_product("ZZ Bulk Unpriced")
+
+	def make_product(self, title: str, **values) -> str:
+		return catalog.create_product(title=title, category=self.variant.item_group, **values)["name"]
+
+	def use_feed(self, on: bool):
+		chosen = {"on": on, "token": "", "second_hand": True}
+		feed = patch.object(completeness.feed, "get_settings", return_value=chosen)
+		feed.start()
+		self.addCleanup(feed.stop)
+
+
+class TestWhatAProductLacks(ProductsCase):
+	def setUp(self):
+		super().setUp()
+		self.use_feed(on=True)
+
+	def points(self, product: str) -> list:
+		return [row["point"] for row in completeness.get_points([product])[product]]
+
+	def give_photo(self, product: str, image: str = "/files/zz-bulk.png"):
+		for page in frappe.get_all(completeness.PAGE, filters={"item_style": product}, pluck="name"):
+			doc = frappe.get_doc(completeness.PAGE, page)
+			doc.append("images", {"image": image})
+			doc.save(ignore_permissions=True)
+
+	def test_each_point_is_named_with_its_weight_and_goes_once_filled(self):
+		self.assertEqual(
+			[
+				(row["point"], row["weight"])
+				for row in completeness.get_points([self.unpriced])[self.unpriced]
+			],
+			[
+				("price", "blocks"),
+				("photo", "to_complete"),
+				("description", "to_complete"),
+				("barcode", "advice"),
+				("google_category", "advice"),
+			],
+		)
+
+		item = frappe.get_doc("Item", self.unpriced)
+		item.description = "<p>A cotton tablecloth.</p>"
+		item.set(ITEM_CATEGORY, "Home & Garden > Linens")
+		item.save()
+		for code in catalog.get_size_item_codes(self.unpriced):
+			frappe.get_doc(
+				{"doctype": "Item Barcode", "parent": code, "parenttype": "Item", "parentfield": "barcodes"}
+				| {"barcode": "7612345678900", "idx": 1}
+			).db_insert()
+		self.give_photo(self.unpriced)
+		catalog.save_all_variant_values(self.unpriced, default_rate=12)
+
+		self.assertEqual(self.points(self.unpriced), [])
+
+	def test_the_name_repeated_as_a_description_is_no_description(self):
+		frappe.db.set_value("Item", self.ready, "description", "<p>ZZ Bulk Ready</p>")
+
+		self.assertIn("description", self.points(self.ready))
+
+	def test_a_photo_google_cannot_read_is_no_photo_as_in_the_feed(self):
+		self.give_photo(self.ready, "/private/files/zz-bulk.png")
+
+		self.assertIn("photo", self.points(self.ready))
+
+	def test_no_advice_while_the_feed_is_off_or_the_product_kept_out(self):
+		frappe.db.set_value("Item", self.ready, ITEM_EXCLUDED, 1)
+		self.assertNotIn("barcode", self.points(self.ready))
+
+		self.use_feed(on=False)
+		self.assertNotIn("barcode", self.points(self.unpriced))
+
+	def test_a_price_on_request_is_not_a_missing_price(self):
+		with patch("commera.catalog.publish.get_on_request_item_codes", lambda codes: set(codes)):
+			self.assertNotIn("price", self.points(self.unpriced))
+
+	def test_a_product_that_only_lacks_advice_is_not_to_complete(self):
+		frappe.db.set_value("Item", self.ready, "description", "<p>A handmade bowl.</p>")
+		self.give_photo(self.ready)
+
+		self.assertEqual(self.points(self.ready), ["barcode", "google_category"])
+		self.assertNotIn(self.ready, completeness.get_products_to_complete())
+		self.assertIn(self.unpriced, completeness.get_products_to_complete())
+
+	def test_the_tab_lists_and_counts_them_without_the_archived_ones(self):
+		page = catalog.get_products(search="ZZ Bulk", disabled=0, to_complete=1)
+		self.assertEqual(set(self.names_of(page)), {self.ready, self.unpriced})
+		self.assertEqual((page["total"], catalog.count_products_to_complete(search="ZZ Bulk")), (2, 2))
+		lacks = {row["name"]: row["to_complete"] for row in page["products"]}
+		self.assertEqual(lacks[self.unpriced], ["price", "photo", "description"])
+
+		catalog.update_product(self.unpriced, disabled=1)
+
+		page = catalog.get_products(search="ZZ Bulk", disabled=0, to_complete=1)
+		self.assertEqual(self.names_of(page), [self.ready])
+		self.assertEqual(catalog.count_products_to_complete(search="ZZ Bulk"), 1)
+
+	def test_the_list_never_waits_for_the_count(self):
+		with patch("commera.catalog.listing.get_products_to_complete", side_effect=AssertionError):
+			page = catalog.get_products(search="ZZ Bulk")
+
+		self.assertNotIn("to_complete", page["tab_counts"])
+
+	def test_what_is_kept_follows_the_price_that_was_missing(self):
+		frappe.db.set_value("Item", self.unpriced, "description", "<p>A handmade bowl.</p>")
+		self.give_photo(self.unpriced)
+		frappe.flags.enable_storefront_cache_in_test = True
+		self.addCleanup(frappe.flags.pop, "enable_storefront_cache_in_test", None)
+		self.addCleanup(frappe.cache.delete_value, completeness.CACHE_KEY)
+		self.assertIn(self.unpriced, completeness.get_products_to_complete())
+
+		catalog.save_all_variant_values(self.unpriced, default_rate=12)
+
+		self.assertNotIn(self.unpriced, completeness.get_products_to_complete())
+
+	def names_of(self, page: dict) -> list:
+		return [row["name"] for row in page["products"]]

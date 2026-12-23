@@ -16,6 +16,7 @@ TOKEN = "custom_google_feed_token"
 SECOND_HAND = "custom_google_feed_second_hand"
 # An item kept out is ticked on the Item itself: the webshop's table of items goes with the webshop.
 ITEM_EXCLUDED = "custom_exclude_from_google_shopping"
+ITEM_CATEGORY = "custom_google_product_category"
 # The webshop's own names on the Item Group, so a migrated site keeps what it ticked and wrote there.
 EXCLUDED = "exclude_from_google_shopping"
 CATEGORY = "google_product_category"
@@ -126,6 +127,37 @@ def get_category(item_group: str | None) -> str:
 	return cstr(rows[0][CATEGORY]).strip() if rows else ""
 
 
+def get_categories(sizes) -> dict[str, str]:
+	"""The Google product category of each size, "" for none. `sizes` are `(item code, its model, its group)`: the one
+	written on the item goes first, then its model's, then its group's or the nearest ancestor's."""
+	sizes = list(sizes)
+	own = get_own_categories({code for size in sizes for code in size[:2]})
+	groups = {group: get_category(group) for group in {size[2] for size in sizes}}
+	return {code: own.get(code) or own.get(model) or groups[group] for code, model, group in sizes}
+
+
+def get_own_categories(item_codes) -> dict[str, str]:
+	"""The Google product categories written on items themselves."""
+	codes = [code for code in item_codes if code]
+	if not codes or not has_field("Item", ITEM_CATEGORY):
+		return {}
+	found = {}
+	for chunk in create_batch(codes, IN_CLAUSE_CHUNK_SIZE):
+		filters = {"name": ("in", chunk), ITEM_CATEGORY: ("is", "set")}
+		for row in frappe.get_all("Item", filters=filters, fields=["name", ITEM_CATEGORY]):
+			found[row.name] = cstr(row[ITEM_CATEGORY]).strip()
+	return found
+
+
+def why_left_out(
+	code, model, item_group, condition, excluded_items, excluded_groups, second_hand
+) -> str | None:
+	"""Why the merchant's own choices keep a size out of the feed, None when they do not."""
+	if item_group in excluded_groups or {code, model} & excluded_items:
+		return "excluded"
+	return "second_hand" if condition and not second_hand else None
+
+
 def format_weight(weight, unit) -> str | None:
 	"""`0.5 kg` as Google reads it, or None for no weight or a unit Google does not know."""
 	unit = WEIGHT_UNITS.get(cstr(unit).strip().lower())
@@ -139,4 +171,14 @@ def get_cache_part() -> list:
 		categories = frappe.get_all(
 			"Item Group", filters={CATEGORY: ("is", "set")}, fields=["name", CATEGORY], as_list=True
 		)
-	return [sends_second_hand(), sorted(get_excluded_groups()), sorted(map(list, categories))]
+	own = []
+	if has_field("Item", ITEM_CATEGORY):
+		own = frappe.get_all(
+			"Item", filters={ITEM_CATEGORY: ("is", "set")}, fields=["name", ITEM_CATEGORY], as_list=True
+		)
+	return [
+		sends_second_hand(),
+		sorted(get_excluded_groups()),
+		sorted(map(list, categories)),
+		sorted(map(list, own)),
+	]

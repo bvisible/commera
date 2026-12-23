@@ -467,7 +467,14 @@ FIELDS = {
 				"label": "Exclude from Google Shopping",
 				"insert_after": "is_stock_item",
 				"description": "The item is left out of the Google Shopping feed.",
-			}
+			},
+			{
+				"fieldname": "custom_google_product_category",
+				"fieldtype": "Data",
+				"label": "Google Product Category",
+				"insert_after": "custom_exclude_from_google_shopping",
+				"description": "Google's name or number for it. Empty: the one of the item's category.",
+			},
 		],
 		"Item Group": [
 			{

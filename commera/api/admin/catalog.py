@@ -35,6 +35,7 @@ from commera.catalog.detail import build_product_detail
 from commera.catalog.listing import (
 	PAGE_LENGTH,
 	TOP_PRODUCTS_LIMIT,
+	count_to_complete,  # //// Neoffice
 	read_pricing_rows,
 	read_product_list,
 	read_top_products,
@@ -99,6 +100,7 @@ def get_products(
 	sort_order: str = "desc",
 	conditions: list | str | None = None,
 	shop: str | None = None,  # //// Neoffice — the products one shop sells
+	to_complete: int | None = None,  # //// Neoffice — the products that lack something
 ):
 	"""One call, one complete Products screen."""
 	frappe.has_permission("Item", ptype="read", throw=True)
@@ -113,7 +115,21 @@ def get_products(
 		sort_order=sort_order,
 		conditions=conditions,
 		shop=shop,  # //// Neoffice
+		to_complete=to_complete,  # //// Neoffice
 	)
+
+
+# //// Neoffice — added: the « To complete » tab's figure, apart so it never holds the list back
+@frappe.whitelist()
+@frappe.read_only()
+def count_products_to_complete(
+	search: str | None = None,
+	collection: str | None = None,
+	conditions: list | str | None = None,
+	shop: str | None = None,
+) -> int:
+	frappe.has_permission("Item", ptype="read", throw=True)
+	return count_to_complete(search, collection, conditions, shop)
 
 
 @frappe.whitelist()

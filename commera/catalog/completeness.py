@@ -1,0 +1,175 @@
+# //// Neoffice — added file (no upstream equivalent)
+"""What each product still lacks, as a list the merchant can act on, never a score: the « To complete » tab of the
+products, the window that publishes several, and the Google tab of a product read it here."""
+
+import frappe
+from frappe.utils import create_batch, cstr, nowdate, strip_html
+
+from commera import merchant_feed_rules as feed
+from commera.catalog.publish import find_unpriced_sizes
+from commera.merchant_feed import get_images
+from commera.seo import get_gtins
+from commera.storefront_cache import epoch_stamp, is_cache_enabled, is_domain_dirty
+from commera.utils import IN_CLAUSE_CHUNK_SIZE
+from commera.webshop_catalog.condition import get_conditions
+from commera.webshop_catalog.content import LONG_DESCRIPTION_FIELD, has_item_field
+
+PAGE = "Style Attribute Variant"
+VARIANT, PRICE, PHOTO, DESCRIPTION = "variant", "price", "photo", "description"
+BARCODE, GOOGLE_CATEGORY = "barcode", "google_category"
+# What a missing point does: it keeps the product offline, it is work left to do, or it is only good to have.
+BLOCKS, TO_COMPLETE, ADVICE = "blocks", "to_complete", "advice"
+# In the order the merchant fills them.
+WEIGHTS = {
+	VARIANT: BLOCKS,
+	PRICE: BLOCKS,
+	PHOTO: TO_COMPLETE,
+	DESCRIPTION: TO_COMPLETE,
+	BARCODE: ADVICE,
+	GOOGLE_CATEGORY: ADVICE,
+}
+CACHE_KEY = "commera:products_to_complete"
+CACHE_DOMAINS = ("catalog", "prices", "shop")
+CACHE_SECONDS = 60 * 60
+
+
+def get_points(products) -> dict[str, list[dict]]:
+	"""product -> `[{"point", "weight"}]`, what it lacks; an empty list when nothing is missing. The advice is Google's:
+	none while the feed is off, nor for a size the merchant keeps out of it."""
+	lacks = find_missing(products, with_advice=True)
+	return {
+		product: [{"point": point, "weight": WEIGHTS[point]} for point in WEIGHTS if point in missing]
+		for product, missing in lacks.items()
+	}
+
+
+def find_missing(products, with_advice: bool) -> dict[str, set[str]]:
+	products = list(dict.fromkeys(cstr(product) for product in products))
+	items = get_items(products)
+	pages = get_pages(list(items))
+	names = [page.name for found in pages.values() for page in found]
+	sizes = get_sizes(names)
+	codes = list({code for found in sizes.values() for code in found})
+	unpriced = find_unpriced_sizes(codes)
+	pictured = set()
+	for chunk in create_batch(names, IN_CLAUSE_CHUNK_SIZE):
+		pictured.update(get_images(chunk))
+	missing = {}
+	for product, item in items.items():
+		own = pages.get(product, [])
+		own_codes = [code for page in own for code in sizes.get(page.name, [])]
+		lacks = {
+			VARIANT: not own_codes,
+			PRICE: any(code in unpriced for code in own_codes),
+			PHOTO: any(page.name not in pictured for page in own),
+			DESCRIPTION: not says_something(item),
+		}
+		missing[product] = {point for point, is_missing in lacks.items() if is_missing}
+	if with_advice and feed.get_settings()["on"]:
+		add_advice(missing, items, pages, sizes, codes)
+	return missing
+
+
+def add_advice(missing: dict, items: dict, pages: dict, sizes: dict, codes: list) -> None:
+	"""What Google would like of the sizes the feed sends, by the feed's own rules: a barcode, or else a brand and the
+	manufacturer's number; and a category of its list."""
+	excluded_items, excluded_groups = feed.get_excluded_items({*items, *codes}), feed.get_excluded_groups()
+	second_hand, conditions = feed.sends_second_hand(), get_conditions(codes)
+	sent = [
+		(code, product, page.item_group)
+		for product, own in pages.items()
+		for page in own
+		for code in sizes.get(page.name, [])
+		if not feed.why_left_out(
+			code,
+			product,
+			page.item_group,
+			conditions.get(code),
+			excluded_items,
+			excluded_groups,
+			second_hand,
+		)
+	]
+	gtins, numbered, categories = get_gtins(codes), get_numbered(codes), feed.get_categories(sent)
+	for code, product, _group in sent:
+		if not gtins.get(code) and not (items[product].brand and code in numbered):
+			missing[product].add(BARCODE)
+		if not categories[code]:
+			missing[product].add(GOOGLE_CATEGORY)
+
+
+def get_numbered(codes: list) -> set[str]:
+	"""The sizes that carry their manufacturer's number."""
+	found = set()
+	for chunk in create_batch(codes, IN_CLAUSE_CHUNK_SIZE):
+		filters = {"name": ["in", chunk], "default_manufacturer_part_no": ["is", "set"]}
+		found.update(frappe.get_all("Item", filters=filters, pluck="name"))
+	return found
+
+
+def get_products_to_complete() -> list[str]:
+	"""Every product, archived ones aside, that cannot go online or has work left: advice alone puts none here, a
+	handmade object has no barcode. Read once per state of the catalogue."""
+	if not is_cache_enabled() or is_domain_dirty(CACHE_DOMAINS):
+		return find_products_to_complete()
+	# A price starts and ends on a day.
+	stamp = (epoch_stamp(CACHE_DOMAINS), nowdate())
+	kept = frappe.cache.get_value(CACHE_KEY)
+	if kept and tuple(kept["stamp"]) == stamp:
+		return kept["products"]
+	products = find_products_to_complete()
+	frappe.cache.set_value(CACHE_KEY, {"stamp": stamp, "products": products}, expires_in_sec=CACHE_SECONDS)
+	return products
+
+
+def find_products_to_complete() -> list[str]:
+	listed = frappe.get_all("Style Attribute Configurator", pluck="item_template", distinct=True)
+	products = set()
+	for chunk in create_batch([name for name in listed if name], IN_CLAUSE_CHUNK_SIZE):
+		products.update(frappe.get_all("Item", filters={"name": ["in", chunk], "disabled": 0}, pluck="name"))
+	return [
+		product for product, missing in find_missing(sorted(products), with_advice=False).items() if missing
+	]
+
+
+def get_items(products: list) -> dict:
+	fields = ["name", "item_name", "description", "brand"]
+	if has_item_field(LONG_DESCRIPTION_FIELD):
+		fields.append(LONG_DESCRIPTION_FIELD)
+	return {
+		row.name: row
+		for chunk in create_batch(products, IN_CLAUSE_CHUNK_SIZE)
+		for row in frappe.get_all("Item", filters={"name": ["in", chunk]}, fields=fields)
+	}
+
+
+def get_pages(products: list) -> dict[str, list]:
+	"""product -> its pages, one per colour or the like, `{name, item_group}`."""
+	pages = {}
+	for chunk in create_batch(products, IN_CLAUSE_CHUNK_SIZE):
+		for row in frappe.get_all(
+			PAGE,
+			filters={"item_style": ["in", chunk]},
+			fields=["name", "item_style", "item_group"],
+			order_by="name asc",
+		):
+			pages.setdefault(row.item_style, []).append(row)
+	return pages
+
+
+def get_sizes(pages: list) -> dict[str, list[str]]:
+	sizes = {}
+	for chunk in create_batch(pages, IN_CLAUSE_CHUNK_SIZE):
+		filters = {"parent": ["in", chunk], "parenttype": PAGE}
+		for row in frappe.get_all("Color Size Item", filters=filters, fields=["parent", "item_code"]):
+			if row.item_code:
+				sizes.setdefault(row.parent, []).append(cstr(row.item_code))
+	return sizes
+
+
+def says_something(item) -> bool:
+	"""Whether the item has a text of its own: ERPNext writes the name as the description when none is given."""
+	if strip_html(cstr(item.get(LONG_DESCRIPTION_FIELD))).strip():
+		return True
+	text = strip_html(cstr(item.description)).strip()
+	return bool(text) and text not in (cstr(item.item_name).strip(), item.name)

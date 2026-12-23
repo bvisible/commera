@@ -194,11 +194,16 @@ class MerchantFeed:
 	def get_left_out(self, batch: "ProductBatch", product, size: dict) -> str | None:
 		"""Why the old shop's settings keep this size out of the feed, or None."""
 		code = size["item_code"]
-		if product.item_group in self.excluded_groups or {code, product.item_style} & batch.excluded_items:
-			return "excluded"
-		if not self.sends_second_hand and batch.items[code].get("condition"):
-			return "second_hand"
-		return None
+		# //// Neoffice — the rule is in merchant_feed_rules: the products list says the same thing
+		return rules.why_left_out(
+			code,
+			product.item_style,
+			product.item_group,
+			batch.items[code].get("condition"),
+			batch.excluded_items,
+			self.excluded_groups,
+			self.sends_second_hand,
+		)
 
 	def get_item(self, batch: "ProductBatch", product, size: dict, variant: dict) -> ElementTree.Element:
 		item_code = size["item_code"]
@@ -252,8 +257,8 @@ class MerchantFeed:
 			is_variant,
 		)
 		add_google(item, "product_type", batch.get_product_type(product.configurator))
-		# //// Neoffice — what Google Merchant Center asks for: the group's category, and the weight to ship
-		add_google(item, "google_product_category", batch.categories.get(product.item_group))
+		# //// Neoffice — what Google Merchant Center asks for: the category of its own list, and the weight to ship
+		add_google(item, "google_product_category", batch.categories.get(item_code))
 		add_google(item, "shipping_weight", rules.format_weight(*batch.weights.get(item_code, (0, None))))
 		return item
 
@@ -284,11 +289,13 @@ class ProductBatch:
 		self.gtins = get_gtins(item_codes)
 		self.items = get_item_rows({product.item_style for product in products} | set(item_codes))
 		self.products = [product for product in products if product.item_style in self.items]
-		# //// Neoffice — the old shop's Google settings: items kept out, the groups' categories, the weights
+		# //// Neoffice — the old shop's Google settings: items kept out, the Google categories, the weights
 		self.excluded_items = rules.get_excluded_items(set(self.items))
-		self.categories = {
-			group: rules.get_category(group) for group in {p.item_group for p in self.products}
-		}
+		self.categories = rules.get_categories(
+			(size["item_code"], p.item_style, p.item_group)
+			for p in self.products
+			for size in self.sizes.get(p.name, [])
+		)
 		self.weights = {
 			name: (row.get("weight_per_unit"), row.get("weight_uom")) for name, row in self.items.items()
 		}

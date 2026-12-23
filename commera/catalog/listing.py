@@ -18,6 +18,11 @@ from commera.catalog.collections import (
 	get_template_collections,
 	product_names,
 )
+from commera.catalog.completeness import (  # //// Neoffice
+	ADVICE,
+	get_points,
+	get_products_to_complete,
+)
 from commera.catalog.pricing import get_size_prices
 from commera.catalog.variants import get_ecommerce_stock
 from commera.list_query import get_list_order_by, parse_list_conditions
@@ -68,12 +73,16 @@ def read_product_list(
 	sort_order: str = "desc",
 	conditions: list | str | None = None,
 	shop: str | None = None,  # //// Neoffice — the products one shop sells
+	to_complete: int | None = None,  # //// Neoffice — the products that lack something
 ) -> dict:
 	"""One call, one complete Products screen with every lookup batched across rows."""
 	start = cint(start)
 	page_length = cint(page_length) or PAGE_LENGTH
 	conditions = parse_product_conditions(conditions)
 	query = get_products_query(search, collection, disabled, published, shop)  # //// Neoffice
+	# //// Neoffice — the « To complete » tab: what each product lacks is not a column (completeness.py).
+	if cint(to_complete):
+		query = query.where(frappe.qb.DocType("Item").name.isin(get_products_to_complete() or [""]))
 
 	if sort_by in PRODUCT_SORT_FIELDS and not conditions:
 		templates, total = get_template_page(query, sort_by, sort_order, start, page_length)
@@ -82,6 +91,13 @@ def read_product_list(
 		products = get_matching_product_rows(query, conditions, sort_by, sort_order)
 		total = len(products)
 		products = products[start : start + page_length]
+	# //// Neoffice — on that tab each row says what it lacks; the advice is for the product's own page.
+	if cint(to_complete):
+		points = get_points([product["name"] for product in products])
+		for product in products:
+			product["to_complete"] = [
+				row["point"] for row in points.get(product["name"], []) if row["weight"] != ADVICE
+			]
 
 	return {
 		"products": products,
@@ -472,6 +488,19 @@ class ProductSummaries:
 def count_unpublished(search, collection, conditions: list, shop=None) -> int:  # //// Neoffice — shop
 	"""The Not published tab's size under the screen's search and filters: drafts waiting on the merchant."""
 	query = get_products_query(search, collection, disabled=0, published=0, shop=shop)  # //// Neoffice
+	if conditions:
+		return len(get_matching_product_rows(query, conditions, "updated", "desc"))
+	return cint(query.select(Count("*")).run()[0][0])
+
+
+def count_to_complete(search=None, collection=None, conditions: list | str | None = None, shop=None) -> int:
+	"""//// Neoffice — added: the « To complete » tab's size under the screen's search and filters. Asked for once the list
+	is on screen: it reads the whole catalogue the first time after a change."""
+	if not (products := get_products_to_complete()):
+		return 0
+	conditions = parse_product_conditions(conditions)
+	query = get_products_query(search, collection, disabled=0, published=None, shop=shop)
+	query = query.where(frappe.qb.DocType("Item").name.isin(products))
 	if conditions:
 		return len(get_matching_product_rows(query, conditions, "updated", "desc"))
 	return cint(query.select(Count("*")).run()[0][0])

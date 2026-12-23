@@ -160,6 +160,29 @@ class TestWhatGoogleIsToldAbout(FeedRulesCase):
 				item = self.items_of(name)[codes["M"]]
 				self.assertEqual(item.findtext(f"{G}google_product_category"), expected)
 
+	def test_the_category_written_on_the_product_goes_before_its_groups(self):
+		group = self.make_group("Cat Own", **{rules.CATEGORY: "Apparel & Accessories"})
+		name, codes = self.make_product("OWN", {"M": (80, None)})
+		self.put_in_group(name, group)
+		product = frappe.db.get_value("Style Attribute Variant", name, "item_style")
+		frappe.db.set_value("Item", product, rules.ITEM_CATEGORY, "Home & Garden > Linens")
+
+		item = self.items_of(name)[codes["M"]]
+
+		self.assertEqual(item.findtext(f"{G}google_product_category"), "Home & Garden > Linens")
+
+	def test_the_category_written_on_a_variant_goes_first_and_reaches_a_cached_feed(self):
+		name, codes = self.make_product("OWNSIZE", {"M": (80, None)})
+		product = frappe.db.get_value("Style Attribute Variant", name, "item_style")
+		frappe.db.set_value("Item", product, rules.ITEM_CATEGORY, "Home & Garden > Linens")
+		before = rules.get_cache_part()
+		frappe.db.set_value("Item", codes["M"], rules.ITEM_CATEGORY, "4171")
+
+		item = self.items_of(name)[codes["M"]]
+
+		self.assertEqual(item.findtext(f"{G}google_product_category"), "4171")
+		self.assertNotEqual(rules.get_cache_part(), before)
+
 	def test_the_weight_is_sent_in_a_unit_google_reads(self):
 		name, codes = self.make_product("WEIGHT", {"M": (80, None), "L": (90, None)})
 		frappe.db.set_value("Item", codes["M"], {"weight_per_unit": 0.5, "weight_uom": "Kg"})
