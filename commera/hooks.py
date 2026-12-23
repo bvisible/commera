@@ -540,6 +540,7 @@ doc_events = {
 		],
 		"on_late_payment": "commera.commera_payment_gateways.late_payments.notify_store_owners",
 		"on_discard": "commera.b2b.quote_access.keep_untold",  # //// Neoffice — Frappe 16 only
+		"before_submit": "commera.b2b.quote_destination.keep_priced_country",  # //// Neoffice
 	},
 	"Sales Order": {
 		"on_refund_update": "commera.plugin_events.on_refund_update",

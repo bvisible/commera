@@ -29,6 +29,7 @@ from commera.b2b.settings import (
 	is_b2b_enabled,
 	is_reseller,  # //// Neoffice
 	plain_line,  # //// Neoffice
+	plain_text,  # //// Neoffice
 )
 from commera.cart_charges import (
 	CART_CHARGE_FIELD,
@@ -414,7 +415,7 @@ def read_request(lines, *, po_no=None, needed_by=None, buyer_note=None):
 		on_request=on_request,
 		po_no=po_clean,
 		needed_by=needed_date,
-		note=note_clean,
+		note=plain_text(note_clean),  # //// Neoffice — plain_text
 	)
 
 
@@ -898,9 +899,10 @@ def get_buyer_quote_payment_context(quotation) -> dict:
 		)
 	has_address = bool(quotation.customer_address and quotation.shipping_address_name)  # //// Neoffice
 	needs_address = not quotation.custom_is_store_pickup and (is_lost or not has_address)  # //// Neoffice
+	# //// Neoffice — upstream lists them for a quote without an address alone: here the buyer may change the one it has
 	allowed = (
 		{row["name"] for row in get_quote_address_countries(quotation)}
-		if needs_address and addresses
+		if addresses and not by_link
 		else set()
 	)
 	return {
@@ -908,6 +910,9 @@ def get_buyer_quote_payment_context(quotation) -> dict:
 		"needs_address": needs_address,
 		# //// Neoffice — by the link one types an address: those of the customer are theirs, signed in
 		"types_address": is_address_from_link(quotation) if has_address else by_link and needs_address,
+		# //// Neoffice — the address it has: typed again, or another one of the account (quote_acceptance.set_saved_address)
+		"can_change": not (needs_address or quotation.custom_is_store_pickup)
+		and (is_address_from_link(quotation) or not by_link),
 		"asked_address": quote_destination.get_asked_lines(quotation),  # //// Neoffice
 		"saved_addresses": []
 		if by_link
@@ -920,7 +925,9 @@ def get_buyer_quote_payment_context(quotation) -> dict:
 				),
 			}
 			for addr in addresses
-			if has_address_fields(addr) and addr.country in allowed
+			if has_address_fields(addr)
+			and addr.country in allowed
+			and quote_ships_to(addr.country)  # //// Neoffice
 		],
 	}
 
@@ -1223,7 +1230,7 @@ def apply_quote_edits(
 		note = cstr(merchant_note).strip()
 		if len(note) > 2000:
 			frappe.throw(_("Use at most 2,000 characters for your note."))
-		quotation.commera_b2b_merchant_note = note or None
+		quotation.commera_b2b_merchant_note = plain_text(note) or None  # //// Neoffice — plain_text
 
 	quotation.ignore_pricing_rule = 1
 	apply_quote_taxes(quotation)
@@ -1396,7 +1403,7 @@ def decline_quote(quotation, reason: str | None = None, *, by_buyer: bool = Fals
 			quotation.flags.ignore_permissions = True
 			quotation.cancel()
 		quotation.db_set("commera_b2b_quote_status", "Declined", update_modified=True)
-		if text := cstr(reason).strip():
+		if text := plain_text(reason):  # //// Neoffice — upstream: cstr(reason).strip()
 			prefix = _("Buyer declined quote: {0}") if by_buyer else _("Seller declined quote: {0}")
 			quotation.add_comment("Comment", prefix.format(text))
 	quotation.reload()

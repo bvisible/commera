@@ -23,7 +23,7 @@ from commera.commera_payment_gateways.doctype.gateway_payment_request.test_gatew
 from commera.localization.languages import StorefrontLanguages
 from commera.sdk import cart as cart_sdk
 from commera.tests import test_b2b_quotes, test_cart_checkout, test_cart_tax_rules, test_market_taxes
-from commera.tests.test_admin_orders import ensure_fiscal_year
+from commera.tests.test_admin_orders import ensure_fiscal_year, make_shipping_rule
 from commera.tests.test_installment_plans import PLAN_TERMS, clear_plans, made_of, make_plan_terms
 from commera.tests.test_markets import make_market, use_markets
 from commera.tests.test_offline_payments import OfflineCase
@@ -238,7 +238,9 @@ class TestQuotePaidWithoutAGateway(IntegrationTestCase):
 				self.assertIn(self.account, [row.account_head for row in order.taxes])
 
 	def test_a_buyers_address_taxed_otherwise_still_needs_a_revised_quote(self):
-		"""The template chosen at the desk is kept for the address it was chosen for, not for any other."""
+		"""The template chosen at the desk is kept for the address it was chosen for, not for any other. The delivery is
+		not the subject: it costs the same everywhere."""
+		self.set_settings(shipping_rule=make_shipping_rule(0).name)
 		self.account = test_market_taxes.make_tax_account(self.company)
 		abroad = test_market_taxes.MarketTaxTestCase.make_template(self, 20)
 		test_cart_tax_rules.TestCartTaxRules.make_tax_rule(self, abroad, shipping_country="Egypt")

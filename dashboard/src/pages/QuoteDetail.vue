@@ -582,10 +582,11 @@ function confirmLeave() {
 
                 <div>
                   <label for="quote-valid-till" class="mb-1.5 block text-sm font-medium text-ink-gray-7">{{ __('Valid until') }}</label>
+                  <!-- //// Neoffice — the day first: upstream's "MMM D, YYYY" read « janv. 22, 2027 » -->
                   <DatePicker
                     id="quote-valid-till"
                     v-model="validTill"
-                    format="MMM D, YYYY"
+                    format="D MMM YYYY"
                   />
                 </div>
               </div>

@@ -8,11 +8,15 @@ from frappe.utils import cstr, get_datetime
 from commera.b2b import quote_access, quote_destination, quote_party
 from commera.b2b.quotes import (
 	QuoteTermsError,
+	are_delivered_alike,
+	get_customer_addresses,
+	get_quote_address_countries,
 	get_quoted_country,
 	has_address_fields,
 	has_quoted_address_changed,
 	is_address_from_link,
 	price_destination,
+	quote_ships_to,
 	validate_quote_destination,
 	validate_quote_payable,
 )
@@ -23,7 +27,8 @@ from commera.localization import street
 from commera.localization.address_states import normalize_phone, normalize_state
 
 ADDRESS_FIELDS = ("address_line1", "address_line2", "city", "state", "pincode", "country", "phone")
-QUOTED = ("customer_address", "address_display", "shipping_address_name", "shipping_address")
+DELIVERED = ("shipping_address_name", "shipping_address")
+QUOTED = ("customer_address", "address_display", *DELIVERED)
 
 
 def accept(quotation, customer=None) -> None:
@@ -36,23 +41,25 @@ def set_address(quotation, customer, delivery: dict, billing: dict | None = None
 	"""The address typed on the quote's page: it becomes the customer's, and the quote's when what the merchant quoted
 	holds there."""
 	accept(quotation, customer)
+	if quotation.custom_is_store_pickup:
+		return
 	validate_cart_is_not_in_checkout(quotation.name)
 	replaced = {quotation.customer_address, quotation.shipping_address_name} - {None, ""}
 	if replaced and not is_address_from_link(quotation):
 		frappe.throw(_("This quote was made for its address. Ask the store for a revised quote."))
 	quoted = {}
 	if replaced:
-		if has_quoted_address_changed(quotation):
-			frappe.throw(_("This address has changed. Ask the store for a revised quote."))
-		# Read before it goes: a quote made without VAT for abroad does not follow its buyer home.
-		quoted["quoted_charges"] = price_destination(quotation, {})
-		quoted["quoted_country"] = get_quoted_country(quotation)
-		earlier = {field: quotation.get(field) for field in QUOTED}
-		quotation.db_set(dict.fromkeys(QUOTED), update_modified=False)
+		earlier, quoted = take_off(quotation, QUOTED)
 	shipping = add_address(quotation, delivery, "Shipping")
 	invoicing = add_address(quotation, billing, "Billing") if billing else shipping
 	was_asked = set(quote_destination.get_asked(quotation).values())
-	if not move_to(quotation, invoicing, shipping, **quoted) and replaced:
+	if is_beyond_the_border(quotation, shipping):
+		check_deliverable(quotation, shipping)
+		quote_destination.ask_for(quotation, shipping, invoicing)
+		moved = False
+	else:
+		moved = move_to(quotation, invoicing, shipping, **quoted)
+	if not moved and replaced:
 		quotation.db_set(earlier, update_modified=False)
 	in_use = {quotation.customer_address, quotation.shipping_address_name}
 	in_use |= set(quote_destination.get_asked(quotation).values())
@@ -61,16 +68,79 @@ def set_address(quotation, customer, delivery: dict, billing: dict | None = None
 
 
 def set_saved_address(quotation, customer, name: str) -> None:
-	"""One of the addresses of their account, picked on the quote's page: for what the quote has none of yet."""
+	"""One of the addresses of their account, picked on the quote's page: for what the quote has none of yet, else for its
+	delivery. The invoice keeps its own, and the shop reads the change on the quote."""
 	accept(quotation, customer)
 	if quotation.flags.quote_access == quote_access.LINK:
 		raise frappe.PermissionError
+	if name not in {row.name for row in get_customer_addresses(quotation.party_name)}:
+		raise frappe.PermissionError
+	if quotation.custom_is_store_pickup:
+		return
 	validate_cart_is_not_in_checkout(quotation.name)
-	move_to(
-		quotation,
-		None if quotation.customer_address else name,
-		None if quotation.shipping_address_name else name,
+	if not quotation.shipping_address_name:
+		if is_beyond_the_border(quotation, name):
+			check_deliverable(quotation, name)
+			quote_destination.ask_for(quotation, name, quotation.customer_address or name)
+		else:
+			move_to(quotation, None if quotation.customer_address else name, name)
+		return
+	if not quotation.customer_address:
+		move_to(quotation, name, None)
+		return
+	is_its_own = name == quotation.shipping_address_name
+	if not is_its_own:
+		check_deliverable(quotation, name)
+	if has_quoted_address_changed(quotation) or not (is_its_own or is_priced_alike(quotation, name)):
+		quote_destination.ask_for(quotation, name, quotation.customer_address)
+	elif is_its_own:
+		quote_destination.forget(quotation)
+	else:
+		earlier, quoted = take_off(quotation, DELIVERED)
+		if move_to(quotation, None, name, **quoted):
+			lines = frappe.utils.escape_html(", ".join(quote_destination.get_lines(name)))
+			quotation.add_comment("Info", _("The customer changed the delivery address: {0}").format(lines))
+		else:
+			quotation.db_set(earlier, update_modified=False)
+
+
+def is_priced_alike(quotation, name: str) -> bool:
+	"""The merchant priced an address they knew. Another one of the same country pays the same when the shop says itself
+	that its delivery does. Where they priced none, `move_to` says what holds."""
+	country = quotation.get(quote_destination.PRICED_FIELD)
+	return not country or (
+		not is_beyond_the_border(quotation, name) and are_delivered_alike(quotation, country, country)
 	)
+
+
+def is_beyond_the_border(quotation, name: str) -> bool:
+	"""Of the country the quote was priced for: the VAT is another one, whatever the rules of the site make of it."""
+	country = quotation.get(quote_destination.PRICED_FIELD)
+	return bool(country) and frappe.db.get_value("Address", name, "country") != country
+
+
+def check_deliverable(quotation, name: str) -> None:
+	"""The shop is asked for what it can serve only."""
+	address = frappe.get_doc("Address", name)
+	if not has_address_fields(address):
+		frappe.throw(_("Choose a complete address with a street, city and country."))
+	countries = {row["name"] for row in get_quote_address_countries(quotation)}
+	if address.country not in countries or not quote_ships_to(address.country):
+		frappe.throw(_("We do not deliver to {0}. Please choose another address.").format(_(address.country)))
+
+
+def take_off(quotation, fields: tuple[str, ...]) -> tuple[dict, dict]:
+	"""The address goes. What it was, and what was quoted for it, are read before: a quote made without VAT for abroad does
+	not follow its buyer home."""
+	if has_quoted_address_changed(quotation):
+		frappe.throw(_("This address has changed. Ask the store for a revised quote."))
+	quoted = {
+		"quoted_charges": price_destination(quotation, {}),
+		"quoted_country": get_quoted_country(quotation),
+	}
+	earlier = {field: quotation.get(field) for field in fields}
+	quotation.db_set(dict.fromkeys(fields), update_modified=False)
+	return earlier, quoted
 
 
 def move_to(quotation, invoicing: str | None, shipping: str | None, **quoted) -> bool:

@@ -305,7 +305,7 @@ class TestWhoAsksForAQuote(QuoteRequestCase):
 		self.assertIn(link, bell.call_args.args[1]["link"])
 		message = sendmail.call_args.kwargs["message"]
 		self.assertIn(link, message)
-		self.assertIn("&lt;b&gt;engrave", message)
+		self.assertIn("&lt; b&gt;engrave", message)
 
 	def test_a_shop_that_cannot_be_told_keeps_the_request(self):
 		with patch.object(
@@ -314,6 +314,42 @@ class TestWhoAsksForAQuote(QuoteRequestCase):
 			quotation = self.ask()
 
 		self.assertEqual(quotation.commera_b2b_quote_status, "Requested")
+
+
+class TestWhatIsWritten(QuoteRequestCase):
+	def test_nothing_of_it_is_lost_nor_escaped_twice(self):
+		"""Frappe takes « <lou@…> » for a tag: it drops it, and stores the rest escaped, which every page escapes again."""
+		typed = "Mouth <= 12 cm & engraved. Ask Lou <lou@example.test>, she is <b>in charge</b>"
+		asked = "Mouth <= 12 cm & engraved. Ask Lou < lou@example.test>, she is < b>in charge< /b>"
+		answered = asked.replace("Mouth", "Neck")
+		quotation = self.ask(note=typed)
+		key = self.send(quotation, merchant_note=typed.replace("Mouth", "Neck"))
+
+		self.merchant()
+		self.assertEqual(admin_b2b.get_quote(quotation.name)["buyer_note"], asked)
+		with self.browser():
+			detail = quotes_api.get_quote(quotation.name, key)
+		self.assertEqual((detail["buyer_note"], detail["merchant_note"]), (asked, answered))
+		written = {mail.email: mail.args for mail in self.mails}
+		self.assertEqual(written["quote_ready"]["merchant_note"], answered)
+
+	def test_its_length_is_the_one_typed(self):
+		typed = "<a" * 1000
+		quotation = self.ask(note=typed)
+		self.assertEqual(quotation.commera_b2b_buyer_note, "< a" * 1000)
+		self.send(quotation, merchant_note=typed)
+		with self.assertRaisesRegex(frappe.ValidationError, "2,000"):
+			self.ask(note=typed + "x")
+
+	def test_a_refusal_says_why_as_it_was_typed(self):
+		quotation = self.ask()
+		key = self.send(quotation)
+		with self.browser():
+			b2b_api.decline_quote(quotation.name, "Lead time > 3 weeks <sorry>", key=key)
+		said = frappe.get_all(
+			"Comment", {"reference_name": quotation.name, "comment_type": "Comment"}, pluck="content"
+		)
+		self.assertTrue(any("&lt; sorry&gt;" in text for text in said), said)
 
 
 class TestAPriceOnRequest(QuoteRequestCase):
@@ -349,7 +385,7 @@ class TestAPriceOnRequest(QuoteRequestCase):
 		self.send(quotation, rate=19)
 
 		self.assertEqual(flt(quotation.items[0].rate), 19)
-		self.assertEqual(flt(quotation.net_total or quotation.total), 19 * 12)
+		self.assertEqual(flt(quotation.total), 19 * 12)
 
 
 class TestThePrintedQuote(QuoteRequestCase):
@@ -525,7 +561,7 @@ class TestTheFile(QuoteRequestCase):
 		self.merchant()
 		shown = admin_b2b.get_quote(quotation.name)["attachments"]
 		self.assertEqual([row["name"] for row in shown], ["logo.pdf"])
-		self.assertTrue(file.has_permission("read"), "the merchant could not open it")
+		self.assertTrue(file.is_downloadable(), "the merchant could not open it")
 
 	def test_a_pdf_cut_short_or_with_a_script_is_refused(self):
 		for name, content in (("cut", b"%PDF-1.4 zz"), ("script", make_pdf(script="app.alert(1)"))):
@@ -772,7 +808,7 @@ class TestTheCrm(QuoteRequestCase):
 		)
 		self.assertEqual(again.get(quote_party.CRM_LEAD_FIELD), name)
 		self.merchant()
-		self.give_role("Sales User")
+		self.give_role("Sales Manager")
 		self.assertEqual(admin_b2b.get_quote(quotation.name)["buyer"]["lead"]["link"], f"/crm/leads/{name}")
 
 	def test_a_crm_that_refuses_never_costs_the_request(self):

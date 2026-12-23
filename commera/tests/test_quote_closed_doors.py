@@ -12,11 +12,12 @@ from commera import notifications
 from commera.api.admin import b2b as admin_b2b
 from commera.api.storefront import quotes as quotes_api
 from commera.api.storefront import wholesale as b2b_api
-from commera.b2b import quote_requests, quotes
+from commera.b2b import quote_destination, quote_requests, quotes
 from commera.b2b.quotes import list_buyer_quotes
 from commera.commera_b2b.method_rules import GROUPS_FIELD
 from commera.compat import _make_sales_order
 from commera.core import COD_PAYMENT_MODE, _create_party_for_user
+from commera.patches import keep_the_country_a_quote_was_priced_for
 from commera.shipping.audience import are_delivered_alike
 from commera.tests import (
 	ignore_erp_rule_options,
@@ -82,6 +83,77 @@ class TestWhereItIsDelivered(QuoteMoneyCase):  # role-check: ok self.browser() i
 		self.send(revised)
 		order = quotes.map_quote_to_sales_order(revised, "")
 		self.assertEqual(flt(order.grand_total, 2), flt(revised.grand_total, 2))
+
+	def test_a_quote_priced_for_an_address_abroad_does_not_come_home_as_it_is(self):
+		"""No rule of the shop tells the two apart: the merchant may have chosen its VAT by hand."""
+		_customer, address = self.ordered_before(ABROAD)
+		quotation = self.ask()
+		key = self.send(quotation)
+		self.assertEqual(quotation.shipping_address_name, address)
+		with patch("commera.b2b.quotes.are_delivered_alike", return_value=True):
+			answer = self.type_address(quotation, key)
+		self.assertIn(HOME, ", ".join(answer["checkout"]["asked_address"] or []))
+		self.assertEqual(quotation.shipping_address_name, address)
+
+	def test_an_address_the_merchant_wrote_on_the_request_is_one_they_priced(self):
+		"""Made after the request, and copied to the customer once they accept: its date says nothing."""
+		quotation = self.ask()
+		lead = {"link_doctype": "Lead", "link_name": quotation.party_name}
+		values = {key: value for key, value in ADDRESS.items() if key not in ("first_name", "last_name")}
+		address = frappe.get_doc(
+			{"doctype": "Address", "address_title": "Lou", "address_type": "Shipping", "links": [lead]}
+			| values
+			| {"country": ABROAD, "address_line1": "1 Lead Road"}
+		).insert()
+		quotation.update({"customer_address": address.name, "shipping_address_name": address.name})
+		quotation.save()
+		key = self.send(quotation)
+		with patch("commera.b2b.quotes.are_delivered_alike", return_value=True):
+			answer = self.type_address(quotation, key)
+		self.assertIn(HOME, ", ".join(answer["checkout"]["asked_address"] or []))
+		self.assertIn("1 Lead Road", quotation.shipping_address)
+
+	def test_a_quote_sent_before_says_what_it_was_priced_for(self):
+		_customer, _address = self.ordered_before(ABROAD)
+		quotation, other = self.ask(), self.ask(contact={"email": "zz-other@example.com"})
+		self.send(other)
+		self.send(quotation)
+		for quote in (quotation, other):
+			quote.db_set(quote_destination.PRICED_FIELD, None)
+		quotation.db_set("commera_b2b_quote_status", "Requested")  # submitted at the desk
+		keep_the_country_a_quote_was_priced_for.execute()
+		self.assertEqual(
+			[quote.db_get(quote_destination.PRICED_FIELD) for quote in (quotation, other)], [ABROAD, None]
+		)
+
+	def test_an_invoice_abroad_does_not_give_its_vat_to_a_delivery_at_home(self):
+		buyer = self.create_shopper()
+		customer = _create_party_for_user(buyer).name
+		office = self.make_address(customer, "Office", "2 Office Road", billing=True)
+		frappe.db.set_value("Address", office, "country", ABROAD)
+		quotation = self.ask(buyer)
+		quotation.update(
+			{"customer_address": office, "shipping_address_name": None, "shipping_address": None}
+		)
+		quotation.save()
+		self.send(quotation)
+		self.assertFalse(quotation.shipping_address_name)
+		home = self.make_address(customer, "Home", "1 Home Road")
+		with patch("commera.b2b.quotes.are_delivered_alike", return_value=True):
+			checkout = self.choose(quotation, buyer, home)
+		self.assertIn(HOME, ", ".join(checkout["asked_address"] or []))
+		self.assertFalse(quotation.shipping_address_name)
+
+	def test_an_address_typed_since_the_quote_is_corrected_back_across_a_border(self):
+		"""The merchant priced none of the two: what holds for one holds for the other."""
+		quotation = self.ask()
+		key = self.send(quotation)
+		with patch("commera.b2b.quotes.are_delivered_alike", return_value=True):
+			for country in (ABROAD, HOME):
+				self.assertIsNone(
+					self.type_address(quotation, key, country=country)["checkout"]["asked_address"]
+				)
+		self.assertIn(ADDRESS["address_line1"], quotation.shipping_address)
 
 	def test_a_quote_of_home_asked_for_abroad_loses_its_vat(self):
 		"""Where both are delivered to on the same terms, the VAT alone tells them apart."""
@@ -200,6 +272,103 @@ class TestWhereItIsDelivered(QuoteMoneyCase):  # role-check: ok self.browser() i
 
 		self.assert_asked(quotation, answer)
 		self.assertEqual(self.revise(quotation).shipping_address_name, address)
+
+	def quoted_at_home(self) -> tuple:
+		"""A customer's quote, made for the address of their book: (quotation, buyer, that address, another one)."""
+		self.at_home()
+		buyer = self.create_shopper()
+		customer = _create_party_for_user(buyer).name
+		home = self.make_address(customer, "Home", "1 Home Road", billing=True, shipping=True)
+		quotation = self.ask(buyer)
+		self.send(quotation, shipping_charge=9)
+		self.assertEqual((quotation.shipping_address_name, quotation.customer_address), (home, home))
+		return quotation, buyer, home, self.make_address(customer, "Office", "2 Office Road")
+
+	def choose(self, quotation, buyer, address) -> dict:
+		with self.browser(buyer):
+			answer = quotes_api.set_quote_address(quotation.name, saved_address=address)
+		quotation.reload()
+		return answer["checkout"]
+
+	def test_a_customer_changes_where_their_quote_is_delivered(self):
+		quotation, buyer, home, office = self.quoted_at_home()
+		total = quotation.grand_total
+		offered = self.read(quotation, user=buyer)["checkout"]
+		self.assertEqual({row["name"] for row in offered["saved_addresses"]}, {home, office})
+		self.assertFalse(offered["needs_address"])
+		frappe.db.set_value("Address", office, "address_line1", "2 Office Road <i>x</i>")
+
+		checkout = self.choose(quotation, buyer, office)
+
+		self.assertFalse(checkout["asked_address"] or checkout["needs_address"])
+		order = self.pay_on_delivery(quotation, user=buyer)
+		self.assertEqual((order.shipping_address_name, order.customer_address), (office, home))
+		self.assertIn("2 Office Road", order.shipping_address)
+		self.assertEqual(order.grand_total, total)
+		told = frappe.get_all(
+			"Comment", {"reference_name": quotation.name, "comment_type": "Info"}, pluck="content"
+		)
+		self.assertTrue(
+			any("2 Office Road" in text for text in told), "the shop reads the change on the quote"
+		)
+		self.assertFalse(any("<i" in text for text in told), "typed by a buyer, read by the shop at the desk")
+
+	def assert_kept_and_asked(self, quotation, buyer, address, home):
+		answer = self.choose(quotation, buyer, address)
+		self.assertTrue(answer["asked_address"])
+		self.assertEqual(quotation.shipping_address_name, home)
+
+	def test_beyond_a_border_the_shop_quotes_again_whatever_its_delivery_costs(self):
+		"""The VAT the merchant chose at the desk, or that follows the address of the invoice, is the one of a country."""
+		quotation, buyer, home, office = self.quoted_at_home()
+		self.set_settings(shipping_rule=self.make_rule(HOME, ABROAD))
+		self.enterContext(patch("commera.shipping.audience.get_enabled_services", return_value=[]))
+		self.assertTrue(are_delivered_alike(quotation, HOME, ABROAD))
+		frappe.db.set_value("Address", office, "country", ABROAD)
+		self.assert_kept_and_asked(quotation, buyer, office, home)
+
+	def test_a_delivery_priced_by_hand_or_live_is_quoted_again_in_the_same_country(self):
+		quotation, buyer, home, office = self.quoted_at_home()
+		with patch("commera.shipping.audience.get_open_rate_profiles", return_value=["Live"]):
+			self.assert_kept_and_asked(quotation, buyer, office, home)
+		self.assertIsNone(self.choose(quotation, buyer, home)["asked_address"])
+		with patch("commera.shipping.audience.get_enabled_services", return_value=[]):
+			self.set_settings(shipping_rule=None)
+			self.assert_kept_and_asked(quotation, buyer, office, home)
+
+	def test_an_address_corrected_in_their_account_is_asked_for(self):
+		quotation, buyer, home, office = self.quoted_at_home()
+		frappe.db.set_value("Address", home, "address_line1", "1 Moved Road")
+		for address in (home, office):
+			self.assert_kept_and_asked(quotation, buyer, address, home)
+		self.assertNotIn("1 Moved Road", quotation.shipping_address)
+
+	def test_a_change_to_where_the_shop_does_not_deliver_is_refused(self):
+		quotation, buyer, home, office = self.quoted_at_home()
+		frappe.db.set_value("Address", office, "country", ABROAD)
+		self.enterContext(patch("commera.b2b.quotes.has_rule_options", return_value=False))
+		with self.assertRaisesRegex(frappe.ValidationError, "do not deliver"):
+			self.choose(quotation, buyer, office)
+		frappe.db.set_value("Address", office, {"country": HOME, "city": ""})
+		with self.assertRaisesRegex(frappe.ValidationError, "complete address"):
+			self.choose(quotation, buyer, office)
+
+	def test_a_change_the_quote_does_not_hold_for_keeps_it_where_it_was(self):
+		quotation, buyer, home, office = self.quoted_at_home()
+		text = quotation.shipping_address
+		frappe.db.set_value("Address", office, "country", ABROAD)
+
+		self.assertIn(ABROAD, ", ".join(self.choose(quotation, buyer, office)["asked_address"]))
+		self.assertEqual((quotation.shipping_address_name, quotation.shipping_address), (home, text))
+		self.assertIsNone(self.choose(quotation, buyer, home)["asked_address"], "back to its own")
+		self.assertEqual(quotation.shipping_address_name, home)
+
+	def test_nobody_elses_address_is_chosen(self):
+		quotation, buyer, home, _office = self.quoted_at_home()
+		somebody = self.make_address(_create_party_for_user(self.create_shopper()).name, "Lou", "1 Lou Road")
+		with self.assertRaises(frappe.PermissionError):
+			self.choose(quotation, buyer, somebody)
+		self.assertEqual(frappe.db.get_value("Quotation", quotation.name, "shipping_address_name"), home)
 
 	def test_the_last_address_they_chose_is_the_one_that_counts(self):
 		self.at_home()

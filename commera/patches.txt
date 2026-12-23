@@ -141,3 +141,6 @@ commera.patches.seed_customer_emails #quote-requested-email
 
 # //// Neoffice — anybody asks for a quote (/cart/quote), and opens it by the link of its e-mail
 commera.patches.open_the_pages_of_a_quote
+
+# //// Neoffice — a quote already sent says the country it was priced for (b2b/quote_destination.py)
+commera.patches.keep_the_country_a_quote_was_priced_for

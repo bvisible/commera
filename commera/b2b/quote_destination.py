@@ -11,6 +11,14 @@ from commera.localization import street
 
 SHIPPING_FIELD = "custom_quote_asked_shipping"
 BILLING_FIELD = "custom_quote_asked_billing"
+PRICED_FIELD = "custom_quote_priced_country"
+
+
+def keep_priced_country(quotation, method=None) -> None:
+	"""Sent, the quote is priced for the address it has, if any: the one a buyer gives later is not that one."""
+	address = quotation.shipping_address_name or quotation.customer_address
+	country = frappe.db.get_value("Address", address, "country") if address else None
+	quotation.set(PRICED_FIELD, country)
 
 
 def ask_for(quotation, shipping: str, billing: str) -> None:

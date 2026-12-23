@@ -92,6 +92,8 @@
 	"asked_address": checkout.asked_address or none,
 	"address_title": quote.company_name or "",
 	"quoted_address": quote.shipping_address.lines if quote.shipping_address else none,
+	"quoted_address_name": quote.shipping_address.name if quote.shipping_address else none,
+	"can_change": checkout.can_change or false,
 	"has_billing": quote.billing_address is not none,
 	"has_shipping": quote.shipping_address is not none,
 	"swiss": swiss,
@@ -184,19 +186,19 @@
 			{% if quote.can_pay %}
 			<div class="mt-4 max-md:fixed max-md:inset-x-0 max-md:bottom-0 max-md:z-30 max-md:mt-0 max-md:border-t max-md:border-outline-gray-2 max-md:bg-surface-base max-md:px-[var(--container-padding-phone,16px)] max-md:pb-[max(0.75rem,env(safe-area-inset-bottom))] max-md:pt-3" x-init="document.body.classList.toggle('has-buy-bar', getComputedStyle($el).position === 'fixed')">
 				<p x-cloak x-show="error && !['po', 'phone', 'payment', 'address'].includes(field_error)" x-text="error" role="alert" class="mb-2.5 text-[14px] text-ink-red-7"></p>
-				<button type="button" x-show="!waits" @click="accept_and_pay()" :disabled="Boolean(busy) || Boolean(address_error) || (opened && !asks_address && address_pending) || (opened && !no_payment_due && !asks_address && !payment_methods.length)" :aria-busy="busy === 'pay'" class="button-primary relative w-full aria-busy:text-transparent">
+				<button type="button" x-show="!waits" @click="accept_and_pay()" :disabled="is_held" :aria-busy="busy === 'pay'" class="button-primary relative w-full aria-busy:text-transparent">
 					<span x-show="!opened">{{ _("Accept the quote") if quote.grand_total == 0 else _("Accept and pay") }}</span>
-					<span x-cloak x-show="opened && asks_address">{{ _("Continue") }}</span>
-					<span x-cloak x-show="opened && !asks_address && (!payment_method || is_cod)">{{ _("Place order") }}<span x-show="payment_method">&nbsp;·&nbsp;<span class="tabular" x-html="money(payable_total)"></span></span></span>
-					<span x-cloak x-show="opened && !asks_address && payment_method && !is_cod">{{ _("Pay") }}&nbsp;<span class="tabular" x-html="money(payable_total)"></span></span>
+					<span x-cloak x-show="opened && gives_address">{{ _("Continue") }}</span>
+					<span x-cloak x-show="opened && !gives_address && (!payment_method || is_cod)">{{ _("Place order") }}<span x-show="payment_method">&nbsp;·&nbsp;<span class="tabular" x-html="money(payable_total)"></span></span></span>
+					<span x-cloak x-show="opened && !gives_address && payment_method && !is_cod">{{ _("Pay") }}&nbsp;<span class="tabular" x-html="money(payable_total)"></span></span>
 					{{ spinner("busy === 'pay'", "size-5 text-on-brand", overlay=true) }}
 				</button>
 			</div>
 			{% endif %}
+			{{ question_link(contact, _("Quote {0}").format(quote.display_id), "mt-2.5", as_button=True) }}
 			{% if quote.docstatus == 1 %}
 			<p class="mt-3.5 flex items-center justify-center gap-[7px] text-[14.5px]">{{ icon("download", "size-[17px]") }}<a href="{{ pdf_url | e }}" class="link">{{ _("Download the PDF") }}</a></p>
 			{% endif %}
-			{{ question_link(contact, _("Quote {0}").format(quote.display_id), "mt-3") }}
 		</section>
 		{% if frappe.session.user == "Guest" %}
 		<button type="button" @click="$dispatch('open-auth', { redirect: '{{ quotes_url | e }}' })" class="{{ card }} flex w-full items-center gap-3.5 px-4 py-3.5 text-start hover:bg-surface-gray-1">
@@ -234,36 +236,40 @@
 				{% endif %}
 				<p x-cloak x-show="field_error === 'address' && error" role="alert" x-text="error" class="text-[14.5px] text-ink-red-7"></p>
 				<button type="submit" class="sr-only" tabindex="-1" aria-hidden="true">{{ _("Continue") }}</button>
+				<button type="button" x-show="can_change" :disabled="Boolean(busy)" @click="keep_address()" class="link justify-self-start text-[14.5px]">{{ _("Cancel") }}</button>
 			</form>
 
 			{# With an account: one of its addresses, or a new one in its book. #}
-			<div x-show="needs_address && !types_address && !waits" class="grid gap-3">
+			<div x-show="changing || (needs_address && !types_address && !waits)" class="grid gap-3">
 				<label class="grid gap-1.5" x-show="addresses.length && !adding_address">
 					<span class="field-label">{% if quote.billing_address %}{{ _("Delivery address") }}{% elif quote.shipping_address %}{{ _("Billing address") }}{% else %}{{ _("Delivery and billing address") }}{% endif %}</span>
 					<select x-ref="addressPicker" x-model="selected_address" :disabled="busy" class="field"><template x-for="address in addresses" :key="address.name"><option :value="address.name" x-text="address.label"></option></template></select>
 				</label>
-				<button type="button" x-show="!adding_address" :disabled="busy" @click="add_address()" class="button-secondary button-small justify-self-start">{{ _("Add address") }}</button>
+				<div x-show="!adding_address" class="flex items-center gap-3">
+					<button type="button" :disabled="busy" @click="add_address()" class="button-secondary button-small">{{ _("Add address") }}</button>
+					<button type="button" x-show="changing" :disabled="busy" @click="keep_address()" class="link text-[14.5px]">{{ _("Cancel") }}</button>
+				</div>
 				<form x-cloak x-show="adding_address" x-ref="addressForm" @submit.prevent="save_address()" class="grid max-w-lg gap-4">
 					{{ account_address_fields(countries or []) }}
 					<p x-cloak x-show="field_error === 'address' && error" role="alert" x-text="error" class="text-sm text-ink-red-7"></p>
-					<div class="flex items-center gap-3">{{ submit_button(_("Save address"), "busy === 'address'") }}<button type="button" x-show="addresses.length" :disabled="busy" @click="close_address()" class="button-secondary">{{ _("Cancel") }}</button></div>
+					<div class="flex items-center gap-3">{{ submit_button(_("Save address"), "busy === 'address'") }}<button type="button" x-show="addresses.length || changing" :disabled="busy" @click="changing ? keep_address() : close_address()" class="button-secondary">{{ _("Cancel") }}</button></div>
 				</form>
 			</div>
 
-			<div x-show="quoted_address && !needs_address" class="flex items-start justify-between gap-3 text-[14.5px]">
+			<div x-show="quoted_address && !needs_address && !changing" class="flex items-start justify-between gap-3 text-[14.5px]">
 				<div class="min-w-0"><p class="text-ink-gray-6">{{ _("Delivery address") }}</p><p class="mt-0.5 [overflow-wrap:anywhere]" x-text="(quoted_address ?? []).join(', ')"></p></div>
-				<button type="button" x-show="types_address" @click="change_address()" :disabled="Boolean(busy)" class="link shrink-0">{{ _("Change") }}</button>
+				<button type="button" x-show="can_change" @click="change_address()" :disabled="Boolean(busy)" class="link shrink-0">{{ _("Change") }}</button>
 			</div>
 
 			{% if not checkout.address_error %}
-			<div x-show="!asks_address && !address_error && !waits" class="grid gap-4">
+			<div x-show="!gives_address && !address_error && !waits" class="grid gap-4">
 				<h2 class="text-[17px] font-medium">{{ _("Payment") }}</h2>
 				<p x-show="no_payment_due" class="text-[14.5px] text-ink-gray-6">{{ _("No payment required.") }}</p>
 				<div x-ref="paymentMethods" x-show="payment_methods.length" role="radiogroup" aria-label="{{ _('Payment method') }}" :aria-invalid="field_error === 'payment'" class="grid gap-2">
 					<template x-for="method in payment_methods" :key="method.id"><label class="choice-card items-center text-md"><input type="radio" name="quote_payment_method" :value="method.id" x-model="payment_method" @change="clear_error('payment')" class="size-4"><span><bdi x-text="method.title"></bdi></span></label></template>
 					<p x-cloak x-show="field_error === 'payment' && error" x-text="error" role="alert" class="text-[14px] text-ink-red-7"></p>
 				</div>
-				<p x-show="!no_payment_due && !payment_methods.length" class="text-[14.5px] text-ink-gray-6">{{ _("No payment methods are available for this currency. Please contact the store.") }}</p>
+				<p x-show="!no_payment_due && !payment_methods.length" class="text-[14.5px] text-ink-gray-6">{{ _("This quote cannot be paid online. Please contact the store.") }}</p>
 				<label x-cloak x-show="collects_phone" class="grid gap-1.5">
 					<span class="field-label">{{ _("M-Pesa phone number") }}</span>
 					<input x-ref="paymentPhone" type="tel" inputmode="numeric" autocomplete="tel-national" dir="ltr" x-model="payment_phone" @input="clear_error('phone')" :aria-invalid="field_error === 'phone'" class="field tabular rtl:text-right">

@@ -324,8 +324,8 @@ class TestB2BQuotes(IntegrationTestCase):
 		self.assertIn('x-ref="addressForm"', html)
 		self.assertIn('x-model="form.address_line1"', html)
 		self.assertIn('x-model="form.country"', html)
-		# //// Neoffice — upstream: ':disabled="address_pending"'; our page waits for it once the payment is open
-		self.assertIn("(opened && !asks_address && address_pending)", html)
+		# //// Neoffice — upstream: ':disabled="address_pending"'; our page waits for it once the payment is open (is_held)
+		self.assertIn(':disabled="is_held"', html)
 
 	def test_a_new_address_keeps_the_negotiated_shipping_charge(self):
 		from commera.sdk import account

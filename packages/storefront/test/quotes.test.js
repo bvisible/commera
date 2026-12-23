@@ -51,8 +51,14 @@ function load_page({
 		},
 		loads: 0,
 	};
+	const announced = [];
+	const on_window = {};
 	const context = {
-		addEventListener() {},
+		addEventListener(name, listener) {
+			on_window[name] = [...(on_window[name] ?? []), listener];
+		},
+		CustomEvent,
+		dispatchEvent: ({ type, detail }) => announced.push({ type, detail }),
 		Intl,
 		Date,
 		URL,
@@ -95,7 +101,13 @@ function load_page({
 	for (const script of SCRIPTS)
 		vm.runInContext(readFileSync(script, 'utf8'), context);
 	for (const listener of listeners) listener();
-	return { components, store };
+	return {
+		components,
+		store,
+		announced,
+		on_window,
+		location: context.location,
+	};
 }
 
 const with_page = (component, refs = {}) =>
@@ -105,7 +117,7 @@ const with_page = (component, refs = {}) =>
 	});
 
 function ask_page(page, options) {
-	const { components, store } = load_page(options);
+	const { components, store, announced } = load_page(options);
 	const form = with_page(
 		components.quote_request({
 			lines: null,
@@ -120,11 +132,11 @@ function ask_page(page, options) {
 		{ form: {}, sent: { focus() {} } },
 	);
 	form.init();
-	return { form, store };
+	return { form, store, announced };
 }
 
 function quote_page(config, options) {
-	const { components } = load_page(options);
+	const { components, on_window, location } = load_page(options);
 	const fields = { valid: true, reportValidity: () => fields.valid };
 	const form = with_page(
 		components.quote_page({
@@ -143,7 +155,7 @@ function quote_page(config, options) {
 		}),
 		{ typed_address: fields },
 	);
-	return { form, fields };
+	return { form, fields, on_window, location };
 }
 
 const accepted = (checkout = {}) => ({
@@ -267,6 +279,40 @@ test('a request refused stays on the page with what was typed', async () => {
 	assert.equal(form.error, 'Please give your name.');
 	assert.equal(form.form.note, 'For the terrace');
 	assert.equal(form.busy, false);
+});
+
+test('a file that replaces the one the shop refused takes the refusal away', async () => {
+	const { form } = ask_page(
+		{},
+		{
+			cart: { lines: [SOAP] },
+			ask: async () => {
+				throw new Error('This file cannot be sent.');
+			},
+		},
+	);
+	const pick = (name) =>
+		form.pick_file({ target: { files: [{ name, size: 10 }], value: 'x' } });
+	pick('plan.exe');
+	await form.send();
+	assert.equal(form.error, 'This file cannot be sent.');
+	pick('plan.pdf');
+	assert.equal(form.error, '');
+});
+
+test('once the cart was asked about, the header of the page counts it again', async () => {
+	const { form, store, announced } = ask_page(
+		{},
+		{ cart: { lines: [SOAP], total_quantity: 12 } },
+	);
+	store.load = async () => {
+		store.cart = { lines: [], total_quantity: 0 };
+	};
+	await form.send();
+	await new Promise(setImmediate);
+	assert.deepEqual(plain(announced), [
+		{ type: 'commera:cart-updated', detail: { lines: [], total_quantity: 0 } },
+	]);
 });
 
 test('a file over the limit is refused before it leaves', () => {
@@ -471,6 +517,108 @@ test('a saved address the quote was not made for is given to the shop instead of
 	assert.deepEqual(given, [{ quote_name: 'Q-1', saved_address: 'ADDR-1' }]);
 	assert.equal(form.waits, true);
 	assert.equal(form.error, '');
+});
+
+test('a customer changes the address of their quote before they pay', async () => {
+	const calls = [];
+	const { form } = quote_page(
+		{
+			needs_acceptance: false,
+			key: undefined,
+			addresses: [
+				{ name: 'Home', label: '1 Home Road' },
+				{ name: 'Office', label: '2 Office Road' },
+			],
+			quoted_address: ['1 Home Road'],
+			quoted_address_name: 'Home',
+			can_change: true,
+			has_billing: true,
+			has_shipping: true,
+			payment_methods: [{ id: 'Card' }],
+		},
+		{
+			set_address: async (data) => {
+				calls.push(['set_address', data]);
+				return {
+					...accepted({
+						payment_methods: [{ id: 'Card' }],
+						saved_addresses: form.addresses,
+					}),
+					shipping_address: { name: 'Office', lines: ['2 Office Road'] },
+				};
+			},
+			pay: async (data) => {
+				calls.push(['pay', data]);
+				return {};
+			},
+		},
+	);
+	await form.accept_and_pay();
+	assert.equal(form.can_change, true);
+	form.change_address();
+	form.keep_address();
+	assert.equal(form.gives_address, false);
+	form.change_address();
+	assert.equal(form.gives_address, true);
+	assert.equal(form.selected_address, 'Office');
+	form.adding_address = true;
+	assert.equal(form.is_held, true, 'the new address is not saved yet');
+	form.adding_address = false;
+	assert.equal(form.is_held, false);
+
+	await form.accept_and_pay();
+	assert.deepEqual(plain(calls), [
+		['set_address', { quote_name: 'Q-1', saved_address: 'Office' }],
+	]);
+	assert.equal(form.gives_address, false);
+	assert.deepEqual(plain(form.quoted_address), ['2 Office Road']);
+
+	await form.accept_and_pay();
+	assert.equal(calls.length, 2);
+	assert.equal(calls[1][0], 'pay');
+	assert.equal(calls[1][1].shipping_address, undefined);
+});
+
+test('the address typed by the link is left as it was when they give up changing it', () => {
+	const { form } = quote_page(
+		{
+			needs_acceptance: false,
+			types_address: true,
+			can_change: true,
+			quoted_address: ['1 Home Road'],
+			asked_address: ['2 Abroad Road'],
+		},
+		{},
+	);
+	form.change_address();
+	assert.equal(form.asks_address, true);
+	form.keep_address();
+	assert.equal(form.asks_address, false);
+	assert.deepEqual(plain(form.asked_address), ['2 Abroad Road']);
+});
+
+test('the button of an open payment waits for an address, then for a way to pay', () => {
+	const saved = { needs_acceptance: false, needs_address: true };
+	const { form } = quote_page(saved, {});
+	assert.equal(form.is_held, false, 'nothing asked for before the first press');
+	form.opened = true;
+	assert.equal(form.is_held, true);
+	Object.assign(form, { adding_address: false, selected_address: 'Home' });
+	assert.equal(form.is_held, true, 'no method');
+	form.payment_methods = [{ id: 'Card' }];
+	assert.equal(form.is_held, false);
+});
+
+test('the page of a quote restored by the back button is read again', () => {
+	const { form, on_window, location } = quote_page({}, {});
+	let reloads = 0;
+	location.reload = () => {
+		reloads += 1;
+	};
+	form.init();
+	for (const persisted of [false, true])
+		for (const listener of on_window.pageshow ?? []) listener({ persisted });
+	assert.equal(reloads, 1);
 });
 
 test('the page of a quote whose address was asked for opens on it', () => {

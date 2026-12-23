@@ -1,5 +1,7 @@
 """Wholesale access belongs to a customer account. Billing, credit and public price lists stay independent."""
 
+import re  # //// Neoffice
+
 import frappe
 from frappe import _
 from frappe.utils import cint, cstr  # //// Neoffice
@@ -27,6 +29,12 @@ def is_b2b_quotes_enabled() -> bool:
 def plain_line(value) -> str:
 	"""//// Neoffice — a one-line name a buyer types keeps no "<" nor ">": Frappe then stores it unescaped."""
 	return " ".join(cstr(value).replace("<", "").replace(">", "").split())
+
+
+def plain_text(value) -> str:
+	"""//// Neoffice — a message keeps all that was typed, without a tag in it: Frappe drops « <lou@…> » as one it does not
+	know, and stores the « & » of the same text as « &amp; », which the pages escape again."""
+	return re.sub(r"<(?=[A-Za-z/!?])", "< ", cstr(value).strip())
 
 
 def validate_wholesale_list(name: str | None):

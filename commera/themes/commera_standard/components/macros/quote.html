@@ -13,9 +13,10 @@
 {% endmacro %}
 
 {# The panel of the product's page (product_questions.html) where a visitor may ask, else the shop's e-mail or phone. #}
-{% macro question_link(contact, title, class="", in_panel=False) %}
+{% macro question_link(contact, title, class="", in_panel=False, as_button=False) %}
 {% set link = ("mailto:" ~ contact.email ~ "?subject=" ~ (title | urlencode)) if contact and contact.email else ("tel:" ~ contact.phone) if contact and contact.phone else contact.page if contact else none %}
 {% if in_panel %}<p class="text-center text-[14px] leading-normal {{ class }}"><button type="button" @click="$dispatch('open-question', { variant })" aria-haspopup="dialog" class="link">{{ _("Ask a question", context="About a product or a quote") }}</button></p>
+{% elif link and as_button %}<a href="{{ link | e }}" class="button-secondary w-full {{ class }}">{{ _("Ask a question", context="About a product or a quote") }}</a>
 {% elif link %}<p class="text-center text-[14px] leading-normal {{ class }}"><a href="{{ link | e }}" class="link">{{ _("Ask a question", context="About a product or a quote") }}</a></p>{% endif %}
 {% endmacro %}
 

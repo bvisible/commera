@@ -281,7 +281,7 @@ CUSTOM_FIELDS = {
 				(CRM_LEAD_FIELD, "CRM Lead of the Request", LEAD_FIELD),
 			)
 		),
-		# The address the buyer gave and the quote was not made for (b2b/quote_destination.py).
+		# The address the buyer gave and the quote was not made for, and what it was made for (b2b/quote_destination.py).
 		*(
 			{
 				"fieldname": fieldname,
@@ -301,6 +301,11 @@ CUSTOM_FIELDS = {
 					"Billing Address Asked For",
 					quote_destination.SHIPPING_FIELD,
 				),
+				(
+					quote_destination.PRICED_FIELD,
+					"Country It Was Priced For",
+					quote_destination.BILLING_FIELD,
+				),
 			)
 		),
 		{
@@ -312,7 +317,7 @@ CUSTOM_FIELDS = {
 			"read_only": 1,
 			"print_hide": 1,
 			"report_hide": 1,
-			"insert_after": quote_destination.BILLING_FIELD,
+			"insert_after": quote_destination.PRICED_FIELD,
 		},
 	],
 }

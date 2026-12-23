@@ -85,9 +85,11 @@ class TestPricesAreShownToWhoTheMerchantSays(GateCase):
 
 class TestAMaintenanceKeepsOpenWhatACustomerIsSentTo(GateCase):
 	PAGES = (
+		"account/invoices/pay",
 		"account/orders/confirmation",
 		"account/orders/detail",
 		"account/orders/gift-card",
+		"account/quotes/detail",
 		"track-order",
 		"twint-pay",
 	)

@@ -7,6 +7,16 @@ function get_page_language() {
 	return document.documentElement.lang || undefined;
 }
 
+// The lines asked about have left the cart. The header of a site made with the builder counts it by this event alone.
+async function count_cart_again() {
+	const store = Alpine.store('cart');
+	await store.load();
+	if (store.status !== 'ready') return;
+	globalThis.dispatchEvent(
+		new CustomEvent('commera:cart-updated', { detail: store.cart }),
+	);
+}
+
 // `page` is commera/b2b/quote_request_page.py. Its `lines` are null when the cart is what the buyer asks about.
 function quote_request(page) {
 	return {
@@ -93,7 +103,9 @@ function quote_request(page) {
 							.t('This file is too large: {0} MB at most.')
 							.replace('{0}', Math.floor(limit / 1024 / 1024))
 					: '';
-			if (!this.file_error) this.file = file;
+			if (this.file_error) return;
+			this.file = file;
+			this.error = ''; // the shop may have refused the one it replaces
 		},
 
 		get file_size() {
@@ -138,7 +150,7 @@ function quote_request(page) {
 					timeStyle: 'short',
 				}).format(new Date());
 				this.sent = sent;
-				if (!this.lines) Alpine.store('cart').load();
+				if (!this.lines) count_cart_again();
 				this.$nextTick(() => {
 					globalThis.scrollTo?.(0, 0);
 					this.$refs.sent?.focus({ preventScroll: true });
@@ -177,6 +189,13 @@ function quote_page(config) {
 		swiss: config.swiss ?? null,
 		geo: { shipping: blank_geo(), billing: blank_geo() },
 
+		init() {
+			// Back from the order, the browser shows the page as it was: a quote still to pay.
+			globalThis.addEventListener('pageshow', (event) => {
+				if (event.persisted) globalThis.location.reload();
+			});
+		},
+
 		// What the server says once the quote is accepted, or its address given.
 		take(quote) {
 			const checkout = quote.checkout ?? {};
@@ -193,6 +212,9 @@ function quote_page(config) {
 			this.selected_address = this.addresses[0]?.name ?? '';
 			this.adding_address = this.needs_address && !this.addresses.length;
 			this.quoted_address = quote.shipping_address?.lines ?? null;
+			this.quoted_address_name = quote.shipping_address?.name ?? '';
+			this.can_change = Boolean(checkout.can_change);
+			this.changing = false;
 			if (!this.payment_methods.some((row) => row.id === this.payment_method)) {
 				this.payment_method =
 					this.payment_methods.length === 1 ? this.payment_methods[0].id : '';
@@ -200,10 +222,31 @@ function quote_page(config) {
 		},
 
 		quoted_address: config.quoted_address ?? null,
+		quoted_address_name: config.quoted_address_name ?? '',
+		can_change: Boolean(config.can_change),
+		// Another address of the account is being picked for a quote that has one.
+		changing: false,
+		asked_before: null,
 
 		// By the link an address is typed on this page, never picked among those of a customer.
 		get asks_address() {
 			return this.types_address && this.needs_address && !this.waits;
+		},
+
+		// The next press gives an address instead of paying.
+		get gives_address() {
+			return this.asks_address || this.changing;
+		},
+
+		// Nothing to press yet: no address chosen, or no way to pay.
+		get is_held() {
+			if (this.busy || this.address_error) return true;
+			if (!this.opened || this.asks_address) return false;
+			if (this.changing) return this.adding_address || !this.selected_address;
+			return (
+				this.address_pending ||
+				(!this.no_payment_due && !this.payment_methods.length)
+			);
 		},
 
 		// Nothing to pay before the new quote, unless this one has an address of its own.
@@ -269,6 +312,19 @@ function quote_page(config) {
 				await this.give_address();
 				return;
 			}
+			if (this.changing) {
+				await this.submit(
+					async () =>
+						this.take(
+							await commera.quotes.set_address({
+								quote_name: this.quote_name,
+								saved_address: this.selected_address,
+							}),
+						),
+					'pay',
+				);
+				return;
+			}
 			await this.pay();
 		},
 
@@ -289,8 +345,28 @@ function quote_page(config) {
 
 		change_address() {
 			this.clear_error();
-			this.asked_address = null;
-			this.needs_address = true;
+			if (this.types_address) {
+				this.asked_before = this.asked_address;
+				this.asked_address = null;
+				this.needs_address = true;
+				return;
+			}
+			const other = this.addresses.find(
+				(address) => address.name !== this.quoted_address_name,
+			);
+			this.selected_address = other?.name ?? '';
+			this.adding_address = !other;
+			this.changing = true;
+		},
+
+		keep_address() {
+			this.clear_error();
+			if (this.types_address) {
+				this.asked_address = this.asked_before;
+				this.needs_address = false;
+			}
+			this.adding_address = false;
+			this.changing = false;
 		},
 
 		swiss_form(kind) {
