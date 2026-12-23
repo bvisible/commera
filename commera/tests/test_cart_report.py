@@ -180,7 +180,7 @@ class TestCartReport(DiscountCodeTestCase):
 
 		self.assertEqual(self.counts(), (0, 1))
 
-	def test_an_invoiced_order_cancelled_by_a_credit_note_did_not_convert_the_cart(self):
+	def test_an_order_credited_since_did_not_convert_the_cart(self):  # role-check: ok the order is the decor
 		"""Every order paid online is invoiced at once: cancelled, it stays submitted, and its quotation « Ordered »."""
 		self.add(self.shirt)
 		_quotation, order = self.order_the_cart({self.shirt: 1})
@@ -265,7 +265,7 @@ class TestCartReport(DiscountCodeTestCase):
 		frappe.db.set_value("Quotation", quotation.name, {"transaction_date": day, **values})
 		return quotation
 
-	def test_the_former_shop_s_carts_count_beside_the_records(self):
+	def test_the_former_carts_count_beside_the_records(self):  # role-check: ok quotations are the decor
 		"""Commera writes a quotation at the checkout too: from the first record on, only the records are read."""
 		frappe.set_user("Administrator")
 		day = getdate("2031-03-10")
@@ -284,7 +284,7 @@ class TestCartReport(DiscountCodeTestCase):
 		self.assertEqual(self.counts(start=add_days(day, -5), end=day), (1, 2))
 		self.assertEqual(self.read()["left_amount"], CAP_RATE)
 
-	def test_the_former_shop_s_drafts_still_count_once_the_nightly_job_has_deleted_them(self):
+	def test_the_former_drafts_a_job_deleted_still_count(self):  # role-check: ok a job is Administrator
 		frappe.set_user("Administrator")
 		day = getdate("2031-03-10")
 		quotation = self.make_former_cart(day, owner=self.shopper, creation="2001-01-01 10:00:00")
@@ -301,7 +301,7 @@ class TestCartReport(DiscountCodeTestCase):
 		before["biggest"][0].pop("buyer")
 		self.assertEqual(after, before)
 
-	def test_a_draft_of_commera_leaves_no_second_cart(self):
+	def test_a_draft_of_commera_leaves_no_second_cart(self):  # role-check: ok the draft is the decor
 		self.add(self.shirt)
 		frappe.set_user("Administrator")
 		draft = self.create_quotation({self.shirt: 1})

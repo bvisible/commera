@@ -25,6 +25,9 @@ FUNNEL_STAGES = (
 	("reached_checkout", "Reached Checkout", "begin_checkout"),
 	("purchased", "Purchased", "purchase"),
 )
+# //// Neoffice — a purchase went through the checkout, whether its page said so or not (a page left open, orders older than
+# that event). Upstream counts the page alone: 2 checkouts for 148 purchases, and « Checkout completion 7400% ».
+STAGES_REACHED_BY = {"purchase": ("purchase", "begin_checkout")}
 ABANDONED_CARTS_LIMIT = 20
 # source x medium x campaign is a guest-controlled grouping, so the cap bounds the distinct groups
 TRAFFIC_SOURCES_LIMIT = 50
@@ -200,7 +203,8 @@ def get_funnel(from_date: str, to_date: str, device: str | None = None):
 	for event, session_id in query.run():
 		total_sessions.add(session_id)
 		if event in tracked:
-			stage_sessions[event].add(session_id)
+			for reached in STAGES_REACHED_BY.get(event, (event,)):  # //// Neoffice
+				stage_sessions[reached].add(session_id)
 	stages = [{"key": "sessions", "label": "Sessions", "count": len(total_sessions)}]
 	for key, label, event in FUNNEL_STAGES:
 		stages.append({"key": key, "label": label, "count": len(stage_sessions.get(event, ()))})

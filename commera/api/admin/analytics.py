@@ -24,6 +24,7 @@ from commera import shop  # //// Neoffice — several shops
 from commera.analytics import best_sellers, carts  # //// Neoffice — see get_best_sellers, get_cart_report
 from commera.analytics.queries import (
 	FUNNEL_STAGES,
+	STAGES_REACHED_BY,  # //// Neoffice
 	get_funnel,
 	get_landing_pages,
 	get_period_kpis,
@@ -865,7 +866,8 @@ def read_storefront_metrics_single_pass(
 	for is_cur, ts_str, event, utm_source, session_id, path in rows:
 		if is_cur:
 			cur_sessions_set.add(session_id)
-			cur_event_sessions[event].add(session_id)
+			for reached in STAGES_REACHED_BY.get(event, (event,)):  # //// Neoffice
+				cur_event_sessions[reached].add(session_id)
 			month_sessions[ts_str[:bucket_len]].add(session_id)
 			channel_sessions[utm_source or "Direct"].add(session_id)
 			if event == "page_view":
@@ -877,7 +879,8 @@ def read_storefront_metrics_single_pass(
 					landing_paths[session_id].add("/" if path is None else path)
 		else:
 			prev_sessions_set.add(session_id)
-			prev_event_sessions[event].add(session_id)
+			for reached in STAGES_REACHED_BY.get(event, (event,)):  # //// Neoffice
+				prev_event_sessions[reached].add(session_id)
 
 	def build_stages(total_set, event_map):
 		stages = [{"key": "sessions", "label": "Sessions", "count": len(total_set)}]
