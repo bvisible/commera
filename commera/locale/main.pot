@@ -40226,3 +40226,1364 @@ msgstr ""
 #, python-brace-format, python-format
 msgid "{0}% of the carts"
 msgstr ""
+
+#: dashboard/src/components/settings/SwissPostHelp.vue:34
+msgid ""
+"A WebStamp account is enough: a stamp is ordered one at a time, without a"
+" licence."
+msgstr ""
+
+#: commera/themes/commera_standard/pages/cart/quote.html:30
+#, python-brace-format
+msgid "A copy is on its way to {0}."
+msgstr ""
+
+#: dashboard/src/components/settings/SwissPostHelp.vue:26
+msgid ""
+"A franking licence for parcels and an access to its web service. Swiss "
+"Post gives them to its customers with an invoice."
+msgstr ""
+
+#: commera/orders/labels.py:242
+msgid "A label is made while the package is being packed."
+msgstr ""
+
+#: commera/themes/commera_standard/components/macros/quote.html:10
+msgid "A large quantity, a date, a special request?"
+msgstr ""
+
+#: commera/shipping/doctype/swiss_post_shipping_settings/swiss_post_shipping_settings.py:31
+msgid "A price cannot be negative."
+msgstr ""
+
+#: commera/b2b/quotes.py:1460
+msgid "A price is missing on this quote. Please contact the store."
+msgstr ""
+
+#: dashboard/src/components/settings/CheckoutSettings.vue:194
+msgid "A quote holds"
+msgstr ""
+
+#: dashboard/src/components/settings/CheckoutSettings.vue:168
+msgid ""
+"A second button under “Continue to checkout”. Prices on request and sold-"
+"out products lead there too."
+msgstr ""
+
+#: commera/orders/labels.py:250
+msgid ""
+"A stamp was already asked for this package, and Swiss Post has not "
+"answered. Look at your WebStamp account first."
+msgstr ""
+
+#: commera/themes/commera_standard/components/quote_page.html:148
+#, python-brace-format
+msgid "A word from {0}"
+msgstr ""
+
+#. Option for the 'Label Size' (Select) field in DocType 'Swiss Post Shipping
+#. Settings'
+#: commera/shipping/doctype/swiss_post_shipping_settings/swiss_post_shipping_settings.json:57
+msgid "A5"
+msgstr ""
+
+#. Option for the 'Label Size' (Select) field in DocType 'Swiss Post Shipping
+#. Settings'
+#: commera/shipping/doctype/swiss_post_shipping_settings/swiss_post_shipping_settings.json:57
+msgid "A6"
+msgstr ""
+
+#. Option for the 'Label Size' (Select) field in DocType 'Swiss Post Shipping
+#. Settings'
+#: commera/shipping/doctype/swiss_post_shipping_settings/swiss_post_shipping_settings.json:57
+msgid "A7"
+msgstr ""
+
+#: commera/themes/commera_standard/components/quote_page.html:188
+msgid "Accept and pay"
+msgstr ""
+
+#: commera/themes/commera_standard/components/quote_page.html:188
+msgid "Accept the quote"
+msgstr ""
+
+#: commera/b2b/quotes.py:1611
+msgid "Accept the quote before paying for it."
+msgstr ""
+
+#: dashboard/src/components/settings/SwissPostCard.vue:34
+#, python-brace-format
+msgctxt "WebStamp"
+msgid "Account {0}"
+msgstr ""
+
+#: commera/themes/commera_standard/pages/cart/quote.html:91
+msgid "Add the products you want a price for."
+msgstr ""
+
+#: commera/themes/commera_standard/components/macros/quote.html:27
+msgid "Add to my request"
+msgstr ""
+
+#: commera/themes/commera_standard/components/cart_drawer.html:21
+msgid "Added to your request"
+msgstr ""
+
+#: dashboard/src/components/quote/QuoteRail.vue:85
+msgid "Already a customer"
+msgstr ""
+
+#: dashboard/src/components/settings/CheckoutSettings.vue:181
+#: dashboard/src/components/settings/CheckoutSettings.vue:186
+#: dashboard/src/components/settings/CheckoutSettings.vue:190
+msgid "Announced answer"
+msgstr ""
+
+#: dashboard/src/components/order/ShippingLabelDrawer.vue:86
+msgid "Another carrier"
+msgstr ""
+
+#: commera/b2b/quote_requests.py:275
+msgid "Answer the request"
+msgstr ""
+
+#: dashboard/src/components/settings/SwissPostHelp.vue:39
+msgid "Ask Swiss Post for a licence"
+msgstr ""
+
+#: commera/themes/commera_standard/components/macros/quote.html:18
+#: commera/themes/commera_standard/components/macros/quote.html:19
+msgctxt "About a product or a quote"
+msgid "Ask a question"
+msgstr ""
+
+#: commera/themes/commera_standard/components/macros/quote.html:9
+#: commera/themes/commera_standard/components/macros/quote.html:33
+#: commera/themes/commera_standard/components/macros/quote.html:41
+#: commera/themes/commera_standard/pages/cart/quote.html:41
+#: commera/themes/commera_standard/pages/cart/quote.html:44
+#: commera/themes/commera_standard/pages/cart/quote.py:20
+msgid "Ask for a quote"
+msgstr ""
+
+#: dashboard/src/components/settings/CheckoutSettings.vue:167
+#: dashboard/src/components/settings/CheckoutSettings.vue:172
+msgid "Ask for a quote from the cart"
+msgstr ""
+
+#: commera/b2b/quotes.py:278
+#, python-brace-format
+msgid "Ask for at most {0} of each product."
+msgstr ""
+
+#: commera/themes/commera_standard/pages/cart/quote.html:84
+msgid "At the price shown"
+msgstr ""
+
+#: dashboard/src/components/order/ShippingLabelDrawer.vue:353
+msgid "Bar code and number given by Swiss Post"
+msgstr ""
+
+#: dashboard/src/components/settings/SwissPostConfig.vue:50
+msgid "Barcode web service (older access)"
+msgstr ""
+
+#: dashboard/src/components/quote/QuoteRail.vue:106
+msgid "Becomes a customer when they accept the quote."
+msgstr ""
+
+#: commera/shipping/swiss_post.py:277
+msgid "Bulky goods, Economy"
+msgstr ""
+
+#: commera/shipping/swiss_post.py:281
+msgid "Bulky goods, Priority"
+msgstr ""
+
+#: dashboard/src/components/order/ShippingLabelDrawer.vue:256
+msgid "Bulky goods, Swiss-Express"
+msgstr ""
+
+#: dashboard/src/components/quote/QuoteRail.vue:111
+msgid "Buyer file"
+msgstr ""
+
+#: dashboard/src/pages/Quotes.vue:145
+msgid ""
+"Buyers ask for a quote from their cart, or from a product whose price is "
+"on request."
+msgstr ""
+
+#: commera/themes/commera_standard/pages/cart/quote.html:34
+msgid "By the link in the email"
+msgstr ""
+
+#: dashboard/src/components/order/PackageCard.vue:145
+#: dashboard/src/pages/OrderDetail.vue:573
+msgid "Cancel the label"
+msgstr ""
+
+#: dashboard/src/pages/OrderDetail.vue:568
+msgid "Cancel the label?"
+msgstr ""
+
+#: dashboard/src/components/quote/QuoteRail.vue:30
+msgctxt "Where a request comes from"
+msgid "Cart"
+msgstr ""
+
+#: dashboard/src/components/order/ShippingLabelDrawer.vue:368
+msgid "Charged by WebStamp"
+msgstr ""
+
+#: dashboard/src/components/settings/SwissPostCard.vue:84
+#, python-brace-format
+msgid "Check the account: {0}"
+msgstr ""
+
+#: commera/themes/commera_standard/pages/cart/quote.html:128
+msgid "Choose a drawing, a logo or a list"
+msgstr ""
+
+#: commera/orders/labels.py:293
+msgid "Choose how the parcel leaves."
+msgstr ""
+
+#: dashboard/src/components/order/ShippingLabelDrawer.vue:249
+msgid "Chosen by the buyer"
+msgstr ""
+
+#: dashboard/src/components/settings/SwissPostConfig.vue:40
+msgid "Client identifier"
+msgstr ""
+
+#: dashboard/src/components/settings/SwissPostConfig.vue:41
+msgid "Client secret"
+msgstr ""
+
+#: commera/b2b/quote_requests.py:167
+#, python-brace-format
+msgid "Company: {0}"
+msgstr ""
+
+#: commera/orders/labels.py:269
+msgid ""
+"Complete the delivery address first: a label needs its street, its postal"
+" code and its city."
+msgstr ""
+
+#: commera/themes/commera_standard/components/quote_page.html:204
+#, python-brace-format
+msgid "Create an account with {0}."
+msgstr ""
+
+#: dashboard/src/components/settings/SwissPostConfig.vue:44
+msgid "Customer number"
+msgstr ""
+
+#: commera/shipping/swiss_post.py:274
+msgid "Delivered in 2 working days"
+msgstr ""
+
+#: commera/shipping/swiss_post.py:284
+msgid "Delivered the next day before 9 a.m., on Saturdays too"
+msgstr ""
+
+#: commera/shipping/swiss_post.py:275
+msgid "Delivered the next working day"
+msgstr ""
+
+#: dashboard/src/components/order/ShippingLabelDrawer.vue:326
+msgid "Delivery instructions"
+msgstr ""
+
+#: dashboard/src/pages/OrderDetail.vue:562
+msgid "Did you look at your WebStamp account?"
+msgstr ""
+
+#: dashboard/src/components/settings/SwissPostConfig.vue:49
+msgid "Digital Commerce API (access given since June 2023)"
+msgstr ""
+
+#: commera/themes/commera_standard/components/quote_page.html:197
+msgid "Download the PDF"
+msgstr ""
+
+#: commera/automation/quest_nodes.py:120
+msgid "Email the buyer a link to their quote, only while they can still pay it."
+msgstr ""
+
+#: commera/orders/labels.py:208
+#: dashboard/src/components/order/ShippingLabelDrawer.vue:164
+msgid "Enter the weight of the parcel."
+msgstr ""
+
+#: dashboard/src/components/order/ShippingLabelDrawer.vue:278
+msgid "Every stamp of the catalogue"
+msgstr ""
+
+#: dashboard/src/components/settings/CheckoutSettings.vue:55
+msgctxt "Who may ask for a quote"
+msgid "Everybody"
+msgstr ""
+
+#: commera/b2b/quote_requests.py:171
+#, python-brace-format
+msgid "File not kept: {0}"
+msgstr ""
+
+#: commera/shipping/swiss_post_card.py:66
+msgid "Fill in every field: Swiss Post gave them to you with the account."
+msgstr ""
+
+#: commera/themes/commera_standard/components/quote_page.html:204
+msgid "Find your quotes and your orders"
+msgstr ""
+
+#: commera/templates/emails/commera_quote_requested.html:9
+msgid "Follow my request"
+msgstr ""
+
+#: commera/themes/commera_standard/components/macros/quote.html:42
+msgid "For a quantity or a precise date."
+msgstr ""
+
+#: dashboard/src/components/settings/SwissPostHelp.vue:24
+msgid "For parcels"
+msgstr ""
+
+#: dashboard/src/components/settings/SwissPostHelp.vue:33
+msgid "For small items"
+msgstr ""
+
+#: commera/shipping/swiss_post.py:310
+msgid "Fragile"
+msgstr ""
+
+#: dashboard/src/components/settings/SwissPostConfig.vue:39
+msgid "Franking licence"
+msgstr ""
+
+#: dashboard/src/components/settings/SwissPostCard.vue:28
+#, python-brace-format
+msgid "Franking licence {0}"
+msgstr ""
+
+#: dashboard/src/pages/QuoteDetail.vue:282
+msgid "Give a price to every line first."
+msgstr ""
+
+#: dashboard/src/components/order/ShippingLabelDrawer.vue:238
+#: dashboard/src/components/order/ShippingLabelDrawer.vue:239
+msgid "How does it leave?"
+msgstr ""
+
+#: dashboard/src/components/settings/CheckoutSettings.vue:206
+msgid "How long a quote holds"
+msgstr ""
+
+#: dashboard/src/components/settings/CheckoutSettings.vue:204
+msgid "How long a quote holds, in days"
+msgstr ""
+
+#: dashboard/src/pages/OrderDetail.vue:564
+msgid "I have looked"
+msgstr ""
+
+#: dashboard/src/components/order/PackageCard.vue:58
+msgid "I have looked at WebStamp"
+msgstr ""
+
+#: dashboard/src/pages/OrderDetail.vue:563
+msgid ""
+"If the stamp is there, it is paid: print it from WebStamp and post the "
+"parcel with it. If it is not, order it again here."
+msgstr ""
+
+#: dashboard/src/components/order/ShippingLabelDrawer.vue:314
+msgid "In addition"
+msgstr ""
+
+#: dashboard/src/pages/OrderDetail.vue:574
+msgid "Keep it"
+msgstr ""
+
+#. Label of the label_size (Select) field in DocType 'Swiss Post Shipping
+#. Settings'
+#: commera/shipping/doctype/swiss_post_shipping_settings/swiss_post_shipping_settings.json:56
+msgid "Label Size"
+msgstr ""
+
+#: dashboard/src/components/order/PackageCard.vue:69
+msgid "Label made"
+msgstr ""
+
+#: dashboard/src/pages/OrderDetail.vue:583
+#, python-brace-format
+msgid "Label of Package {0} cancelled"
+msgstr ""
+
+#: dashboard/src/pages/OrderDetail.vue:552
+#, python-brace-format
+msgid "Label of Package {0} made"
+msgstr ""
+
+#: dashboard/src/components/order/ShippingLabelDrawer.vue:302
+#: dashboard/src/components/order/ShippingLabelDrawer.vue:307
+#: dashboard/src/components/settings/SwissPostCard.vue:46
+#: dashboard/src/components/settings/SwissPostConfig.vue:34
+#: dashboard/src/components/settings/SwissPostConfig.vue:155
+msgid "Label size"
+msgstr ""
+
+#: dashboard/src/components/quote/QuoteRail.vue:96
+msgid "Lead in the CRM"
+msgstr ""
+
+#: dashboard/src/components/settings/SwissPostConfig.vue:19
+msgid "Leave empty to keep what is stored."
+msgstr ""
+
+#: dashboard/src/components/settings/SwissPostCard.vue:90
+#: dashboard/src/components/settings/SwissPostCard.vue:91
+msgctxt "Link an account"
+msgid "Link"
+msgstr ""
+
+#: dashboard/src/components/settings/SwissPostHelp.vue:21
+msgid "Link Swiss Post"
+msgstr ""
+
+#: commera/shipping/swiss_post.py:254
+msgid "Link your Swiss Post account first, in Settings → Shipping."
+msgstr ""
+
+#: dashboard/src/components/settings/SwissPostCard.vue:71
+msgctxt "A carrier"
+msgid "Linked"
+msgstr ""
+
+#: dashboard/src/components/order/ShippingLabelDrawer.vue:176
+msgid "Make the label"
+msgstr ""
+
+#: commera/shipping/swiss_post.py:406
+msgid ""
+"Make this label from the order in Commera, where its size and options are"
+" chosen."
+msgstr ""
+
+#: commera/shipping/swiss_post.py:310
+msgid "Manual processing"
+msgstr ""
+
+#: commera/shipping/swiss_post.py:278
+msgid "More than 100 × 60 × 60 cm, delivered in 2 working days"
+msgstr ""
+
+#: commera/shipping/swiss_post.py:282
+msgid "More than 100 × 60 × 60 cm, delivered the next working day"
+msgstr ""
+
+#: commera/themes/commera_standard/components/cart_drawer.html:11
+#: commera/themes/commera_standard/components/cart_drawer.html:16
+#: commera/themes/commera_standard/pages/cart/cart.html:16
+#: commera/themes/commera_standard/pages/cart/quote.html:41
+msgid "My request"
+msgstr ""
+
+#. Description of the 'Parcel Account' (Data) field in DocType 'Swiss Post
+#. Shipping Settings'
+#: commera/shipping/doctype/swiss_post_shipping_settings/swiss_post_shipping_settings.json:20
+msgid "Name of a SwissPost Barcode Settings. Blank: the first one."
+msgstr ""
+
+#. Description of the 'WebStamp Account' (Data) field in DocType 'Swiss Post
+#. Shipping Settings'
+#: commera/shipping/doctype/swiss_post_shipping_settings/swiss_post_shipping_settings.json:36
+msgid "Name of a SwissPost Webstamp Settings. Blank: the first one."
+msgstr ""
+
+#: commera/themes/commera_standard/components/quote_page.html:29
+msgid "Name or company"
+msgstr ""
+
+#: dashboard/src/components/quote/QuoteRail.vue:49
+#: dashboard/src/pages/Quotes.vue:199
+msgid "New contact"
+msgstr ""
+
+#: dashboard/src/pages/Quotes.vue:27
+msgid "New requests appear here."
+msgstr ""
+
+#: commera/themes/commera_standard/pages/cart/quote.html:45
+msgid "No commitment."
+msgstr ""
+
+#: commera/themes/commera_standard/components/macros/quote.html:10
+msgid "No commitment. Nothing to pay now."
+msgstr ""
+
+#: dashboard/src/components/settings/CheckoutSettings.vue:63
+msgid "No delay announced"
+msgstr ""
+
+#: dashboard/src/components/order/ShippingLabelDrawer.vue:166
+msgid "No stamp carries this weight. Send it as a parcel."
+msgstr ""
+
+#: dashboard/src/components/order/PackageCard.vue:254
+msgid "No tracking"
+msgstr ""
+
+#: dashboard/src/components/settings/CheckoutSettings.vue:57
+msgctxt "Who may ask for a quote"
+msgid "Nobody"
+msgstr ""
+
+#: dashboard/src/components/order/ShippingLabelDrawer.vue:109
+msgctxt "No delivery instruction"
+msgid "None"
+msgstr ""
+
+#: dashboard/src/components/settings/SwissPostCard.vue:28
+#: dashboard/src/components/settings/SwissPostCard.vue:34
+msgid "Not linked"
+msgstr ""
+
+#: commera/templates/emails/commera_quote_requested.html:7
+msgid "Nothing to pay now."
+msgstr ""
+
+#: commera/themes/commera_standard/components/quote_page.html:134
+msgid "Nothing will be ordered or charged."
+msgstr ""
+
+#: commera/themes/commera_standard/sections/main_product.json:1
+msgid "Offer a quote when a product is sold out"
+msgstr ""
+
+#: commera/b2b/quote_emails.py:92
+#: commera/themes/commera_standard/components/cart_contents.html:42
+#: commera/themes/commera_standard/components/quote_page.html:162
+#: commera/themes/commera_standard/components/quote_page.html:179
+#: commera/themes/commera_standard/pages/account/quotes/index.html:109
+#: commera/themes/commera_standard/pages/cart/quote.html:76
+#: commera/themes/commera_standard/pages/cart/quote.html:78
+msgid "On request"
+msgstr ""
+
+#: commera/themes/commera_standard/pages/account/quotes/detail.py:64
+msgid "Open it by the link of your email, or sign in."
+msgstr ""
+
+#: commera/b2b/quote_destination.py:36
+msgid "Open the quote"
+msgstr ""
+
+#: dashboard/src/components/order/ShippingLabelDrawer.vue:176
+msgid "Order the stamp"
+msgstr ""
+
+#: dashboard/src/components/order/ShippingLabelDrawer.vue:227
+#, python-brace-format
+msgid "Order {0} · Package {1}"
+msgstr ""
+
+#: dashboard/src/components/order/ShippingLabelDrawer.vue:86
+msgctxt "Another carrier"
+msgid "Other"
+msgstr ""
+
+#. Label of the own_prices (Code) field in DocType 'Swiss Post Shipping
+#. Settings'
+#: commera/shipping/doctype/swiss_post_shipping_settings/swiss_post_shipping_settings.json:63
+msgid "Own Prices"
+msgstr ""
+
+#: commera/api/admin/orders.py:712
+#, python-brace-format
+msgid ""
+"Package {0} already has its Swiss Post label. Open the order and ship the"
+" package."
+msgstr ""
+
+#: dashboard/src/pages/OrderDetail.vue:583
+#, python-brace-format
+msgid "Package {0} can get a label again"
+msgstr ""
+
+#. Label of the parcel_account (Data) field in DocType 'Swiss Post Shipping
+#. Settings'
+#: commera/shipping/doctype/swiss_post_shipping_settings/swiss_post_shipping_settings.json:23
+msgid "Parcel Account"
+msgstr ""
+
+#. Label of the parcel_checked_at (Datetime) field in DocType 'Swiss Post
+#. Shipping Settings'
+#: commera/shipping/doctype/swiss_post_shipping_settings/swiss_post_shipping_settings.json:28
+msgid "Parcel Account Checked At"
+msgstr ""
+
+#: dashboard/src/components/settings/SwissPostCard.vue:69
+msgid "Parcel labels and stamps, with the tracking number"
+msgstr ""
+
+#: dashboard/src/components/settings/SwissPostCard.vue:27
+#: dashboard/src/components/settings/SwissPostConfig.vue:23
+msgctxt "Swiss Post"
+msgid "Parcels"
+msgstr ""
+
+#: dashboard/src/components/settings/SwissPostConfig.vue:45
+msgid "Password of the web service"
+msgstr ""
+
+#: commera/b2b/quote_requests.py:198
+msgid "Please enter a valid phone number."
+msgstr ""
+
+#: commera/b2b/quote_requests.py:192
+msgid "Please enter your name."
+msgstr ""
+
+#: dashboard/src/components/order/ShippingLabelDrawer.vue:342
+#: dashboard/src/components/order/ShippingLabelDrawer.vue:357
+msgid "Preview of the stamp"
+msgstr ""
+
+#: dashboard/src/components/order/ShippingLabelDrawer.vue:342
+#, python-brace-format
+msgid "Preview · {0}"
+msgstr ""
+
+#: dashboard/src/components/settings/SwissPostCard.vue:39
+#: dashboard/src/components/settings/SwissPostConfig.vue:31
+msgid "Price of the parcels"
+msgstr ""
+
+#: dashboard/src/pages/QuoteDetail.vue:449
+#: dashboard/src/pages/QuoteDetail.vue:545 dashboard/src/pages/Quotes.vue:225
+msgid "Price to give"
+msgstr ""
+
+#: dashboard/src/components/order/PackageCard.vue:59
+msgid "Print the label"
+msgstr ""
+
+#: dashboard/src/components/quote/QuoteRail.vue:31
+msgctxt "Where a request comes from"
+msgid "Product page"
+msgstr ""
+
+#: dashboard/src/components/order/ShippingLabelDrawer.vue:380
+msgid "Public price, VAT included. Swiss Post's invoice prevails."
+msgstr ""
+
+#: commera/b2b/quote_requests.py:148 commera/b2b/quote_requests.py:274
+#, python-brace-format
+msgid "Quote request from {0}"
+msgstr ""
+
+#: commera/notifications.py:124
+msgid "Quote request received"
+msgstr ""
+
+#: dashboard/src/pages/Quotes.vue:132
+msgid "Quote settings"
+msgstr ""
+
+#: commera/b2b/quote_party.py:339
+#, python-brace-format
+msgid "Quote {0} accepted. Customer: {1}"
+msgstr ""
+
+#: commera/themes/commera_standard/components/macros/quote_status.html:5
+msgctxt "A quote the shop has answered"
+msgid "Ready"
+msgstr ""
+
+#: commera/orders/labels.py:244
+msgid "Release the hold on this package before making its label."
+msgstr ""
+
+#: commera/themes/commera_standard/pages/cart/quote.html:134
+msgid "Remove the file"
+msgstr ""
+
+#: dashboard/src/components/order/PackageCard.vue:59
+msgid "Reprint the label"
+msgstr ""
+
+#: commera/templates/emails/commera_quote_requested.html:4
+#: commera/themes/commera_standard/components/quote_page.html:106
+#, python-brace-format
+msgid "Request {0}"
+msgstr ""
+
+#: commera/themes/commera_standard/pages/cart/quote.html:30
+#, python-brace-format
+msgid "Request {0}."
+msgstr ""
+
+#: dashboard/src/components/settings/SwissPostConfig.vue:97
+msgid "Save and check"
+msgstr ""
+
+#: commera/templates/emails/commera_quote_ready.html:15
+msgid "See my quote"
+msgstr ""
+
+#: commera/automation/quest_flows.py:381 commera/automation/quest_nodes.py:119
+msgid "Send quote reminder"
+msgstr ""
+
+#: commera/notifications.py:125
+msgid "Sent when a buyer asks for a quote, as a copy of their request."
+msgstr ""
+
+#: commera/notifications.py:120
+msgid "Sent when a quote is ready for the buyer to review and pay."
+msgstr ""
+
+#: dashboard/src/components/order/ShippingLabelDrawer.vue:242
+msgctxt "A postal service"
+msgid "Service"
+msgstr ""
+
+#: dashboard/src/components/order/ShippingLabelDrawer.vue:228
+msgid "Shipping label"
+msgstr ""
+
+#: dashboard/src/components/quote/QuoteRail.vue:32
+msgctxt "Where a request comes from"
+msgid "Sold-out product"
+msgstr ""
+
+#: dashboard/src/components/order/ShippingLabelDrawer.vue:173
+msgid "Some products have no weight: weigh the parcel."
+msgstr ""
+
+#: dashboard/src/components/order/ShippingLabelDrawer.vue:85
+#: dashboard/src/components/order/ShippingLabelDrawer.vue:264
+msgid "Stamp"
+msgstr ""
+
+#: dashboard/src/components/order/PackageCard.vue:69
+msgid "Stamp asked for"
+msgstr ""
+
+#. Name of a DocType
+#: commera/shipping/doctype/swiss_post_shipping_settings/swiss_post_shipping_settings.json:74
+msgid "Swiss Post Shipping Settings"
+msgstr ""
+
+#: dashboard/src/components/settings/SwissPostCard.vue:55
+#: dashboard/src/components/settings/SwissPostConfig.vue:83
+msgid "Swiss Post accepts this account."
+msgstr ""
+
+#: commera/orders/labels.py:295
+#: dashboard/src/components/order/ShippingLabelDrawer.vue:165
+#, python-brace-format
+msgid "Swiss Post carries parcels up to {0} kg."
+msgstr ""
+
+#: commera/orders/labels.py:219
+#, python-brace-format
+msgid ""
+"Swiss Post did not answer for the stamp of Package {0} · look at WebStamp"
+" first"
+msgstr ""
+
+#: dashboard/src/components/order/PackageCard.vue:243
+msgid ""
+"Swiss Post did not answer for this stamp, which may be charged. Look at "
+"your WebStamp account before you order it again."
+msgstr ""
+
+#: commera/shipping/swiss_post.py:457
+msgid ""
+"Swiss Post did not answer in time, and the stamp may have been charged. "
+"Look at your WebStamp account before you order it again."
+msgstr ""
+
+#: commera/orders/picking.py:635
+msgid ""
+"Swiss Post has not answered for the stamp of this package. Look at your "
+"WebStamp account first."
+msgstr ""
+
+#: commera/shipping/shipment.py:40
+msgid ""
+"Swiss Post has not answered for this stamp. Look at your WebStamp "
+"account, then say so on the order in Commera."
+msgstr ""
+
+#: commera/orders/labels.py:395
+msgid "Swiss Post has not answered for this stamp: there is nothing to print."
+msgstr ""
+
+#: commera/orders/labels.py:230
+#, python-brace-format
+msgid "Swiss Post label made for Package {0} · {1}"
+msgstr ""
+
+#: commera/orders/labels.py:372
+#, python-brace-format
+msgid "Swiss Post label of Package {0} cancelled"
+msgstr ""
+
+#: commera/orders/labels.py:148
+msgid ""
+"Swiss Post labels are for parcels delivered in Switzerland, once your "
+"account is linked."
+msgstr ""
+
+#: commera/orders/labels.py:265
+msgid "Swiss Post labels are for parcels delivered in Switzerland."
+msgstr ""
+
+#. Description of a DocType
+#: commera/shipping/doctype/swiss_post_shipping_settings/swiss_post_shipping_settings.json:5
+msgid ""
+"Swiss Post makes the labels and the stamps of the shop's parcels. The "
+"accounts are in SwissPost Barcode Settings and SwissPost Webstamp "
+"Settings."
+msgstr ""
+
+#: commera/shipping/swiss_post.py:503
+msgid ""
+"Swiss Post may still answer. Wait two minutes, then look at your WebStamp"
+" account."
+msgstr ""
+
+#: dashboard/src/components/order/ShippingLabelDrawer.vue:84
+msgid "Swiss Post parcel"
+msgstr ""
+
+#: commera/shipping/swiss_post_card.py:102
+#, python-brace-format
+msgid "Swiss Post refuses this account: {0}"
+msgstr ""
+
+#: commera/shipping/swiss_post.py:539
+#, python-brace-format
+msgid "Swiss Post refuses this label: {0}"
+msgstr ""
+
+#: dashboard/src/components/order/ShippingLabelDrawer.vue:265
+msgid "Swiss Post's catalogue"
+msgstr ""
+
+#: commera/shipping/swiss_post.py:167
+#, python-brace-format
+msgid "Swiss Post's catalogue of stamps cannot be read: {0}"
+msgstr ""
+
+#: dashboard/src/components/settings/SwissPostCard.vue:42
+msgid "Swiss Post's public price. With a contract, write your own."
+msgstr ""
+
+#: commera/shipping/swiss_post.py:284
+msgid "Swiss-Express Moon"
+msgstr ""
+
+#: dashboard/src/components/order/ShippingLabelDrawer.vue:172
+msgid "Taken from the weight of the products"
+msgstr ""
+
+#: dashboard/src/components/order/ShippingLabelDrawer.vue:374
+msgid "Test account: this stamp cannot be posted."
+msgstr ""
+
+#: dashboard/src/components/settings/SwissPostConfig.vue:28
+msgid "The account you use on webstamp.post.ch, under Webservice WebStamp."
+msgstr ""
+
+#: dashboard/src/pages/QuoteDetail.vue:390
+msgid "The buyer gave another delivery address"
+msgstr ""
+
+#: dashboard/src/components/order/ShippingLabelDrawer.vue:382
+#, python-brace-format
+msgid "The buyer paid {0} for the delivery."
+msgstr ""
+
+#: dashboard/src/components/settings/CheckoutSettings.vue:195
+msgid "The date fills itself in. You change it quote by quote."
+msgstr ""
+
+#: dashboard/src/components/quote/QuoteRail.vue:186
+#, python-brace-format
+msgid "The delivery is priced for {0}."
+msgstr ""
+
+#: commera/orders/labels.py:399
+msgid "The file of this label was deleted. Cancel the label and make another one."
+msgstr ""
+
+#: dashboard/src/components/settings/SwissPostConfig.vue:122
+#: dashboard/src/components/settings/SwissPostHelp.vue:29
+msgid ""
+"The first labels carry the word SPECIMEN until Swiss Post has checked "
+"them: such a label cannot be posted."
+msgstr ""
+
+#: dashboard/src/components/settings/SwissPostConfig.vue:24
+msgid ""
+"The franking licence for parcels, and the access Swiss Post gave you for "
+"its web service."
+msgstr ""
+
+#: commera/themes/commera_standard/components/quote_page.html:230
+msgid "The invoice goes to the same address"
+msgstr ""
+
+#: commera/orders/labels.py:361
+msgid ""
+"The label of this package changed in the meantime. Look at it again "
+"before you cancel it."
+msgstr ""
+
+#: dashboard/src/components/order/ShippingLabelDrawer.vue:373
+msgid ""
+"The preview is free. The price comes from Swiss Post. The stamp already "
+"carries the address."
+msgstr ""
+
+#: commera/orders/labels.py:283
+#, python-brace-format
+msgid "The price changed: it is now {0}. Check it and try again."
+msgstr ""
+
+#: commera/themes/commera_standard/sections/main_product.html:91
+msgid "The price depends on the quantity."
+msgstr ""
+
+#. Description of the 'Own Prices' (Code) field in DocType 'Swiss Post Shipping
+#. Settings'
+#: commera/shipping/doctype/swiss_post_shipping_settings/swiss_post_shipping_settings.json:60
+msgid ""
+"The prices of a contract, by service and by heaviest parcel in kg. "
+"Without one, the public price is used."
+msgstr ""
+
+#: commera/themes/commera_standard/pages/cart/quote.html:85
+msgid "The quote will give the price for this quantity, and the delivery."
+msgstr ""
+
+#: commera/b2b/quote_destination.py:32
+#, python-brace-format
+msgid ""
+"The quote {0} was not made for this address. Revise it: the new version "
+"takes it."
+msgstr ""
+
+#: dashboard/src/components/quote/QuoteRail.vue:93
+msgid "The request was made with their email address, without signing in."
+msgstr ""
+
+#: dashboard/src/components/settings/SwissPostConfig.vue:34
+msgid "The size the label window opens with."
+msgstr ""
+
+#: commera/b2b/quotes.py:1255
+msgid "This customer is disabled. Enable them before sending the quote."
+msgstr ""
+
+#: commera/b2b/quote_requests.py:215
+msgid ""
+"This file cannot be sent. Choose a PDF, a picture, or a Word, Excel or "
+"text document."
+msgstr ""
+
+#: commera/b2b/quote_requests.py:205
+#: commera/public/themes/commera_standard/scripts/quotes.js:93
+#, python-brace-format
+msgid "This file is too large: {0} MB at most."
+msgstr ""
+
+#: dashboard/src/components/settings/SwissPostConfig.vue:127
+msgid "This is a test account: its stamps cannot be posted."
+msgstr ""
+
+#: commera/themes/commera_standard/components/quote_page.html:221
+msgid ""
+"This one was made for another destination. You will receive the new one "
+"by email."
+msgstr ""
+
+#: commera/orders/labels.py:260
+msgid "This package already has its label."
+msgstr ""
+
+#: commera/orders/labels.py:256
+#, python-brace-format
+msgid ""
+"This package already has the shipment {0}. Cancel it before you make a "
+"label."
+msgstr ""
+
+#: commera/orders/picking.py:626
+msgid "This package has its label. Cancel the label before changing the package."
+msgstr ""
+
+#: commera/orders/labels.py:386
+msgid "This package has no Swiss Post label."
+msgstr ""
+
+#: commera/api/admin/b2b.py:140 commera/api/admin/b2b.py:196
+#: commera/b2b/quotes.py:1281 commera/b2b/quotes.py:1309
+#: commera/b2b/quotes.py:1350
+msgid "This quotation was not asked for in the shop."
+msgstr ""
+
+#: commera/b2b/quote_party.py:274
+msgid "This quote cannot be accepted online. Please contact the store."
+msgstr ""
+
+#: commera/b2b/quote_print.py:14
+msgid "This quote is not ready yet."
+msgstr ""
+
+#: commera/b2b/quotes.py:1545
+#, python-brace-format
+msgid ""
+"This quote was made for a delivery to {0}. Ask the store for a revised "
+"quote."
+msgstr ""
+
+#: commera/b2b/quote_acceptance.py:42
+msgid "This quote was made for its address. Ask the store for a revised quote."
+msgstr ""
+
+#: commera/shipping/swiss_post.py:367
+msgid ""
+"This stamp is no longer in Swiss Post's catalogue. Open the window again "
+"to choose another one."
+msgstr ""
+
+#: commera/shipping/swiss_post.py:435
+msgid ""
+"This stamp was already asked for. Look at your WebStamp account before "
+"you order another one."
+msgstr ""
+
+#: dashboard/src/pages/OrderDetail.vue:572
+msgid ""
+"Throw the label away and do not post it. The package can then be changed,"
+" or get another label."
+msgstr ""
+
+#: dashboard/src/pages/OrderDetail.vue:571
+msgid ""
+"Throw the stamp away: WebStamp keeps what it charged. The package can "
+"then be changed, or get another label."
+msgstr ""
+
+#: dashboard/src/components/order/ShippingLabelDrawer.vue:368
+msgid "To pay to Swiss Post"
+msgstr ""
+
+#: commera/themes/commera_standard/components/quote_page.html:142
+#, python-brace-format
+msgid "Total updated from {0} to {1}"
+msgstr ""
+
+#: commera/themes/commera_standard/components/quote_page.html:179
+msgid "Total, VAT included"
+msgstr ""
+
+#: commera/shipping/swiss_post_card.py:126
+#, python-brace-format
+msgid "Unknown Swiss Post account: {0}"
+msgstr ""
+
+#: commera/shipping/swiss_post_card.py:69
+#, python-brace-format
+msgid "Unknown Swiss Post interface: {0}"
+msgstr ""
+
+#: commera/shipping/doctype/swiss_post_shipping_settings/swiss_post_shipping_settings.py:28
+#, python-brace-format
+msgid "Unknown Swiss Post service: {0}"
+msgstr ""
+
+#: commera/shipping/swiss_post_card.py:113
+#, python-brace-format
+msgid "Unknown label size: {0}"
+msgstr ""
+
+#: dashboard/src/components/settings/SwissPostConfig.vue:142
+#, python-brace-format
+msgid "Up to {0} kg"
+msgstr ""
+
+#: commera/themes/commera_standard/components/quote_page.html:222
+msgid "Use another address"
+msgstr ""
+
+#: commera/themes/commera_standard/components/quote_page.html:219
+msgid "We are preparing a quote for this address"
+msgstr ""
+
+#: commera/themes/commera_standard/components/quote_page.html:136
+#: commera/themes/commera_standard/pages/cart/quote.html:33
+msgid "We prepare your quote"
+msgstr ""
+
+#: commera/templates/emails/commera_quote_requested.html:7
+msgid "We prepare your quote and send it to you by e-mail. Nothing to pay now."
+msgstr ""
+
+#: commera/b2b/quote_settings.py:20
+msgid "We reply within a week."
+msgstr ""
+
+#: commera/b2b/quote_settings.py:19
+msgid "We reply within two working days."
+msgstr ""
+
+#. Label of the stamp_account (Data) field in DocType 'Swiss Post Shipping
+#. Settings'
+#: commera/shipping/doctype/swiss_post_shipping_settings/swiss_post_shipping_settings.json:39
+msgid "WebStamp Account"
+msgstr ""
+
+#. Label of the stamp_checked_at (Datetime) field in DocType 'Swiss Post
+#. Shipping Settings'
+#: commera/shipping/doctype/swiss_post_shipping_settings/swiss_post_shipping_settings.json:44
+msgid "WebStamp Account Checked At"
+msgstr ""
+
+#: commera/orders/labels.py:370
+#, python-brace-format
+msgid "WebStamp checked for Package {0}: another label can be made"
+msgstr ""
+
+#: dashboard/src/components/order/ShippingLabelDrawer.vue:85
+msgid "WebStamp stamp"
+msgstr ""
+
+#: dashboard/src/components/settings/SwissPostCard.vue:33
+#: dashboard/src/components/settings/SwissPostConfig.vue:27
+msgid "WebStamp stamps"
+msgstr ""
+
+#: dashboard/src/components/order/ShippingLabelDrawer.vue:286
+msgid "Weight of the parcel"
+msgstr ""
+
+#: dashboard/src/components/settings/SwissPostConfig.vue:32
+msgid ""
+"What you pay with your contract, VAT included. An empty price is the "
+"public one."
+msgstr ""
+
+#: commera/themes/commera_standard/pages/cart/quote.html:118
+msgid "When do you need it?"
+msgstr ""
+
+#: dashboard/src/components/settings/CheckoutSettings.vue:56
+msgctxt "Who may ask for a quote"
+msgid "Wholesale customers"
+msgstr ""
+
+#: dashboard/src/components/order/ShippingLabelDrawer.vue:273
+msgid "With a tracking number"
+msgstr ""
+
+#: dashboard/src/components/settings/CheckoutSettings.vue:62
+msgid "Within a week"
+msgstr ""
+
+#: dashboard/src/components/settings/CheckoutSettings.vue:61
+msgid "Within two working days"
+msgstr ""
+
+#: dashboard/src/components/order/ShippingLabelDrawer.vue:273
+msgid "Without tracking"
+msgstr ""
+
+#: commera/themes/commera_standard/components/quote_page.html:126
+msgid "Write to the store to have it renewed, or ask for a new one."
+msgstr ""
+
+#: dashboard/src/components/settings/CheckoutSettings.vue:182
+msgid "Written under the button and in the confirmation email."
+msgstr ""
+
+#: commera/themes/commera_standard/pages/cart/quote.html:34
+msgid "You accept it, or you write to us"
+msgstr ""
+
+#: commera/themes/commera_standard/components/quote_page.html:134
+msgid "You declined this quote"
+msgstr ""
+
+#: commera/b2b/quotes.py:1438
+#, python-brace-format
+msgid "You have already ordered with the number {0}. Please enter another one."
+msgstr ""
+
+#: commera/templates/emails/commera_quote_requested.html:15
+#: commera/themes/commera_standard/pages/cart/quote.html:122
+msgid "Your message"
+msgstr ""
+
+#: dashboard/src/components/order/ShippingLabelDrawer.vue:379
+msgid "Your own price, VAT included. Swiss Post's invoice prevails."
+msgstr ""
+
+#: dashboard/src/components/settings/SwissPostCard.vue:41
+msgid "Your own prices, and Swiss Post's public price for the others."
+msgstr ""
+
+#: commera/templates/emails/commera_quote_ready.html:19
+msgid "Your quote"
+msgstr ""
+
+#: commera/automation/quest_flows.py:385
+msgid "Your quote is still waiting"
+msgstr ""
+
+#: commera/notifications.py:53
+#, python-brace-format
+msgid "Your quote request {quote_id}"
+msgstr ""
+
+#: commera/templates/emails/commera_quote_ready.html:4
+#, python-brace-format
+msgid "Your quote {0} is ready."
+msgstr ""
+
+#: commera/templates/emails/commera_quote_requested.html:13
+#: commera/themes/commera_standard/pages/cart/quote.html:50
+msgid "Your request"
+msgstr ""
+
+#: commera/themes/commera_standard/pages/cart/quote.html:29
+msgid "Your request has been sent"
+msgstr ""
+
+#: commera/templates/emails/commera_quote_requested.html:6
+msgid "Your request has been sent."
+msgstr ""
+
+#: commera/themes/commera_standard/components/cart_contents.html:18
+#: commera/themes/commera_standard/pages/cart/quote.html:91
+msgid "Your request is empty"
+msgstr ""
+
+#: commera/templates/emails/commera_quote_requested.html:3
+#, python-brace-format
+msgid "Your request {0} has been sent."
+msgstr ""
+
+#: dashboard/src/components/settings/SwissPostCard.vue:17
+#, python-brace-format
+msgid "checked {0}"
+msgstr ""
+
+#: commera/themes/commera_standard/components/cart_contents.html:41
+#: commera/themes/commera_standard/pages/cart/quote.html:76
+#: commera/themes/commera_standard/sections/main_product.html:82
+#, python-brace-format
+msgctxt "The price of a quote depends on the quantity"
+msgid "from {0}"
+msgstr ""
+
+#: dashboard/src/components/settings/SwissPostCard.vue:18
+msgctxt "A postal account"
+msgid "never checked"
+msgstr ""
+
+#: commera/b2b/quote_reminders.py:18
+msgid "not a quote of the shop"
+msgstr ""
+
+#: commera/themes/commera_standard/components/quote_page.html:181
+#, python-brace-format
+msgctxt "A tax and its amount"
+msgid "of which {0}: {1}"
+msgstr ""
+
+#. Option for the 'Email' (Select) field in DocType 'Commera Email'
+#: commera/commera_ecommerce/doctype/commera_email/commera_email.json:19
+msgid "quote_requested"
+msgstr ""
+
+#: commera/b2b/quote_reminders.py:21
+msgid "quotes are turned off"
+msgstr ""
+
+#: commera/b2b/quote_destination.py:29
+#, python-brace-format
+msgid "{0} asks for a delivery to {1}"
+msgstr ""
+
+#: commera/shipping/swiss_post.py:317
+#, python-brace-format
+msgid "{0} carries no parcel of {1} kg."
+msgstr ""
+
+#: commera/orders/labels.py:318
+#, python-brace-format
+msgid "{0} carries up to {1} kg."
+msgstr ""
+
+#: commera/orders/labels.py:302
+#, python-brace-format
+msgid "{0} does not take this size or this option."
+msgstr ""
+
+#: commera/b2b/quotes.py:1425
+#, python-brace-format
+msgid "{0} is no longer for sale. Ask the store for a revised quote."
+msgstr ""
+
+#: commera/themes/commera_standard/components/quote_page.html:182
+#, python-brace-format
+msgid "{0} less than the prices shown"
+msgstr ""
+
+#: commera/themes/commera_standard/pages/cart/quote.html:52
+#, python-brace-format
+msgctxt "Of a request for a quote"
+msgid "{0} piece"
+msgstr ""
+
+#: commera/themes/commera_standard/pages/cart/quote.html:52
+#, python-brace-format
+msgctxt "Of a request for a quote"
+msgid "{0} pieces"
+msgstr ""
+
+#: dashboard/src/components/settings/SwissPostCard.vue:47
+#, python-brace-format
+msgid "{0}, on a label printer"
+msgstr ""
+
+#: dashboard/src/components/settings/SwissPostCard.vue:47
+#, python-brace-format
+msgid "{0}, on a sheet of paper"
+msgstr ""
+
+#: dashboard/src/components/order/ShippingLabelDrawer.vue:160
+#, python-brace-format
+msgid "{0}, up to {1} kg"
+msgstr ""
+
+#: dashboard/src/pages/QuoteDetail.vue:391
+#, python-brace-format
+msgid ""
+"{0}. Revise the quote: the new version is made for this address, set its "
+"delivery."
+msgstr ""
+
+#: commera/b2b/quote_requests.py:187
+#, python-brace-format
+msgid "{0}: use at most 140 characters."
+msgstr ""

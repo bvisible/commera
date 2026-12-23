@@ -7381,3 +7381,285 @@ What the cart held: item and quantity of each line.,ما كانت تحتويه �
 {0}% of the carts,{0}% من السلال
 Last activity,آخر نشاط
 Visitor,الزائر
+A copy is on its way to {0}.,نسخة في الطريق إلى {0}.
+A franking licence for parcels and an access to its web service. Swiss Post gives them to its customers with an invoice.,رخصة دفع البريد للطرود وصلاحية الدخول إلى خدمته الإلكترونية. يمنحها البريد السويسري لزبائنه مع الفاتورة.
+A label is made while the package is being packed.,تُنشأ ملصقة الشحن أثناء تعبئة الطرد.
+"A large quantity, a date, a special request?",كمية كبيرة، تاريخ، أو طلب خاص؟
+A price cannot be negative.,لا يمكن أن يكون السعر سالبًا.
+A price is missing on this quote. Please contact the store.,ينقص سعر في عرض السعر هذا. يرجى التواصل مع المتجر.
+A quote holds,يبقى عرض السعر صالحًا لمدة
+A second button under “Continue to checkout”. Prices on request and sold-out products lead there too.,زر ثانٍ تحت «المتابعة إلى الدفع». الأسعار عند الطلب والمنتجات النافدة تؤدي إليه أيضًا.
+"A stamp was already asked for this package, and Swiss Post has not answered. Look at your WebStamp account first.",طُلب طابع لهذا الطرد من قبل، ولم يردّ البريد السويسري. تفقّد حسابك في WebStamp أولًا.
+"A WebStamp account is enough: a stamp is ordered one at a time, without a licence.",يكفي حساب WebStamp: يُطلب الطابع الواحد تلو الآخر، دون رخصة.
+A word from {0},كلمة من {0}
+Accept and pay,اقبل وادفع
+Accept the quote,اقبل عرض السعر
+Accept the quote before paying for it.,اقبل عرض السعر قبل دفعه.
+Account {0},الحساب {0},WebStamp
+Add the products you want a price for.,أضف المنتجات التي تريد معرفة سعرها.
+Add to my request,أضف إلى طلبي
+Added to your request,أُضيف إلى طلبك
+Already a customer,زبون بالفعل
+Announced answer,مدة الرد المعلنة
+Another carrier,ناقل آخر
+Answer the request,رُد على الطلب
+Ask a question,اطرح سؤالًا,About a product or a quote
+Ask for a quote,اطلب عرض سعر
+Ask for a quote from the cart,اطلب عرض سعر من السلة
+Ask for at most {0} of each product.,اطلب {0} قطعة على الأكثر من كل منتج.
+Ask Swiss Post for a licence,اطلب من البريد السويسري رخصة
+At the price shown,بالسعر المعروض
+Bar code and number given by Swiss Post,الرمز الشريطي والرقم اللذان يمنحهما البريد السويسري
+Barcode web service (older access),خدمة الويب Barcode (وصول أقدم)
+Becomes a customer when they accept the quote.,يصبح زبونًا عندما يقبل عرض السعر.
+"Bulky goods, Economy",أغراض ضخمة، اقتصادي
+"Bulky goods, Priority",أغراض ضخمة، أولوية
+"Bulky goods, Swiss-Express",أغراض ضخمة، Swiss-Express
+Buyer file,ملف المشتري
+"Buyers ask for a quote from their cart, or from a product whose price is on request.",يطلب المشترون عرض سعر من سلتهم، أو من منتج سعره عند الطلب.
+By the link in the email,عبر الرابط في الرسالة الإلكترونية
+Cancel the label,ألغِ الملصق
+Cancel the label?,هل تريد إلغاء الملصق؟
+Cart,السلة,Where a request comes from
+Charged by WebStamp,خصمه WebStamp
+Check the account: {0},تحقّق من الحساب: {0}
+checked {0},تم التحقق {0}
+"Choose a drawing, a logo or a list",اختر رسمًا أو شعارًا أو قائمة
+Choose how the parcel leaves.,اختر طريقة إرسال الطرد.
+Chosen by the buyer,اختاره المشتري
+Client identifier,معرّف العميل
+Client secret,المفتاح السري للعميل
+Company: {0},الشركة: {0}
+"Complete the delivery address first: a label needs its street, its postal code and its city.",أكمل عنوان التوصيل أولًا: يحتاج الملصق إلى الشارع والرمز البريدي والمدينة.
+Create an account with {0}.,أنشئ حسابًا مع {0}.
+Customer number,رقم الزبون
+Delivered in 2 working days,يُسلَّم خلال يومي عمل
+"Delivered the next day before 9 a.m., on Saturdays too",يُسلَّم في اليوم التالي قبل التاسعة صباحًا، وكذلك أيام السبت
+Delivered the next working day,يُسلَّم في يوم العمل التالي
+Delivery instructions,تعليمات التوصيل
+Did you look at your WebStamp account?,هل اطلعت على حسابك في WebStamp؟
+Digital Commerce API (access given since June 2023),Digital Commerce API (وصول مُمنوح منذ يونيو 2023)
+"Email the buyer a link to their quote, only while they can still pay it.",أرسل للمشتري رابط عرض سعره بالبريد الإلكتروني، ما دام قادرًا على دفعه.
+Enter the weight of the parcel.,أدخل وزن الطرد.
+Every stamp of the catalogue,كل الطوابع في الكتالوج
+Everybody,الجميع,Who may ask for a quote
+File not kept: {0},لم يُحفظ الملف: {0}
+Fill in every field: Swiss Post gave them to you with the account.,املأ كل الحقول: البريد السويسري أعطاك إياها مع الحساب.
+Find your quotes and your orders,اعثر على عروض أسعارك وطلباتك
+Follow my request,تابع طلبي
+For a quantity or a precise date.,لكمية أو لتاريخ محدد.
+For parcels,للطرود
+For small items,للأغراض الصغيرة
+Fragile,قابل للكسر
+Franking licence,رخصة دفع البريد
+Franking licence {0},رخصة دفع البريد {0}
+from {0},ابتداءً من {0},The price of a quote depends on the quantity
+Give a price to every line first.,حدد سعرًا لكل سطر أولًا.
+How does it leave?,كيف يُرسَل؟
+How long a quote holds,مدة صلاحية عرض السعر
+"How long a quote holds, in days",مدة صلاحية عرض السعر، بالأيام
+I have looked,اطلعت
+I have looked at WebStamp,اطلعت على WebStamp
+"If the stamp is there, it is paid: print it from WebStamp and post the parcel with it. If it is not, order it again here.",إذا كان الطابع موجودًا فهو مدفوع: اطبعه من WebStamp وأرسل الطرد به. إذا لم يكن موجودًا فاطلبه من جديد هنا.
+In addition,بالإضافة إلى ذلك
+Keep it,احتفظ به
+Label made,أُنشئ الملصق
+Label of Package {0} cancelled,أُلغي ملصق الطرد {0}
+Label of Package {0} made,أُنشئ ملصق الطرد {0}
+Label Size,مقاس الملصق
+Label size,مقاس الملصق
+Lead in the CRM,عميل محتمل في إدارة العلاقات (CRM)
+Leave empty to keep what is stored.,اتركه فارغًا للإبقاء على ما هو محفوظ.
+Link,ربط,Link an account
+Link Swiss Post,ربط البريد السويسري
+"Link your Swiss Post account first, in Settings → Shipping.",اربط حسابك في البريد السويسري أولًا، من الإعدادات ← الشحن.
+Linked,مرتبط,A carrier
+Make the label,أنشئ الملصق
+"Make this label from the order in Commera, where its size and options are chosen.",أنشئ هذا الملصق من الطلب في Commera، حيث يُختار مقاسه وخياراته.
+Manual processing,معالجة يدوية
+"More than 100 × 60 × 60 cm, delivered in 2 working days",أكثر من 100 × 60 × 60 سم، يُسلَّم خلال يومي عمل
+"More than 100 × 60 × 60 cm, delivered the next working day",أكثر من 100 × 60 × 60 سم، يُسلَّم في يوم العمل التالي
+My request,طلبي
+Name of a SwissPost Barcode Settings. Blank: the first one.,اسم إعدادات SwissPost Barcode. إن تُرك فارغًا فالأول.
+Name of a SwissPost Webstamp Settings. Blank: the first one.,اسم إعدادات SwissPost Webstamp. إن تُرك فارغًا فالأول.
+Name or company,الاسم أو الشركة
+never checked,لم يُتحقق منه أبدًا,A postal account
+New contact,جهة اتصال جديدة
+New requests appear here.,تظهر الطلبات الجديدة هنا.
+No commitment.,بلا التزام.
+No commitment. Nothing to pay now.,بلا التزام. لا شيء يُدفع الآن.
+No delay announced,لم تُعلن أي مدة
+No stamp carries this weight. Send it as a parcel.,لا يوجد طابع يغطي هذا الوزن. أرسله كطرد.
+No tracking,بلا تتبع
+Nobody,لا أحد,Who may ask for a quote
+None,لا شيء,No delivery instruction
+not a quote of the shop,ليس عرض سعر من المتجر
+Not linked,غير مرتبط
+Nothing to pay now.,لا شيء يُدفع الآن.
+Nothing will be ordered or charged.,لن يُطلب أو يُخصم شيء.
+of which {0}: {1},منها {0}: {1},A tax and its amount
+Offer a quote when a product is sold out,اعرض عرض سعر عندما ينفد المنتج
+"Open it by the link of your email, or sign in.",افتحه عبر الرابط في بريدك الإلكتروني، أو سجّل الدخول.
+Open the quote,افتح عرض السعر
+Order the stamp,اطلب الطابع
+Order {0} · Package {1},الطلب {0} · الطرد {1}
+Other,أخرى,Another carrier
+Own Prices,أسعار خاصة
+Package {0} already has its Swiss Post label. Open the order and ship the package.,للطرد {0} ملصق البريد السويسري بالفعل. افتح الطلب وأرسل الطرد.
+Package {0} can get a label again,يمكن للطرد {0} أن يحصل على ملصق من جديد
+Parcel Account,حساب الطرود
+Parcel Account Checked At,تاريخ آخر تحقق من حساب الطرود
+"Parcel labels and stamps, with the tracking number",ملصقات الطرود والطوابع، مع رقم التتبع
+Parcels,الطرود,Swiss Post
+Password of the web service,كلمة مرور خدمة الويب
+Preview of the stamp,معاينة الطابع
+Preview · {0},معاينة · {0}
+Price of the parcels,سعر الطرود
+Price to give,السعر المقترح
+Print the label,اطبع الملصق
+Product page,صفحة المنتج,Where a request comes from
+"Public price, VAT included. Swiss Post's invoice prevails.",السعر العام، شامل ضريبة القيمة المضافة. تُعتمد فاتورة البريد السويسري.
+Quote request from {0},طلب عرض سعر من {0}
+Quote request received,تم استلام طلب عرض سعر
+Quote settings,إعدادات عروض الأسعار
+Quote {0} accepted. Customer: {1},تم قبول عرض السعر {0}. الزبون: {1}
+quotes are turned off,عروض الأسعار متوقفة
+Ready,جاهز,A quote the shop has answered
+Release the hold on this package before making its label.,ارفع التعليق عن هذا الطرد قبل إنشاء ملصقه.
+Remove the file,أزل الملف
+Reprint the label,أعد طباعة الملصق
+Request {0},الطلب {0}
+Request {0}.,الطلب {0}.
+Save and check,احفظ وتحقّق
+See my quote,اعرض عرض سعري
+Send quote reminder,أرسل تذكير عرض السعر
+"Sent when a buyer asks for a quote, as a copy of their request.",يُرسل عندما يطلب مشترٍ عرض سعر، نسخةً من طلبه.
+Sent when a quote is ready for the buyer to review and pay.,يُرسل عندما يكون عرض السعر جاهزًا ليراجعه المشتري ويدفعه.
+Service,الخدمة,A postal service
+Shipping label,ملصق الشحن
+Sold-out product,منتج نافد,Where a request comes from
+Some products have no weight: weigh the parcel.,بعض المنتجات بلا وزن: زن الطرد.
+Stamp,طابع
+Stamp asked for,طُلب طابع
+Swiss Post accepts this account.,يقبل البريد السويسري هذا الحساب.
+Swiss Post carries parcels up to {0} kg.,يحمل البريد السويسري الطرود حتى {0} كغ.
+Swiss Post did not answer for the stamp of Package {0} · look at WebStamp first,لم يردّ البريد السويسري على طابع الطرد {0} · انظر إلى WebStamp أولًا
+"Swiss Post did not answer for this stamp, which may be charged. Look at your WebStamp account before you order it again.",لم يردّ البريد السويسري على هذا الطابع، وربما خُصم ثمنه. تفقّد حسابك في WebStamp قبل أن تطلبه من جديد.
+"Swiss Post did not answer in time, and the stamp may have been charged. Look at your WebStamp account before you order it again.",لم يردّ البريد السويسري في الوقت المناسب، وربما خُصم ثمن الطابع. تفقّد حسابك في WebStamp قبل أن تطلبه من جديد.
+Swiss Post has not answered for the stamp of this package. Look at your WebStamp account first.,لم يردّ البريد السويسري على طابع هذا الطرد. تفقّد حسابك في WebStamp أولًا.
+"Swiss Post has not answered for this stamp. Look at your WebStamp account, then say so on the order in Commera.",لم يردّ البريد السويسري على هذا الطابع. تفقّد حسابك في WebStamp، ثم أشر إلى ذلك في الطلب داخل Commera.
+Swiss Post has not answered for this stamp: there is nothing to print.,لم يردّ البريد السويسري على هذا الطابع: لا شيء لطباعته.
+Swiss Post label made for Package {0} · {1},أُنشئ ملصق البريد السويسري للطرد {0} · {1}
+Swiss Post label of Package {0} cancelled,أُلغي ملصق البريد السويسري للطرد {0}
+"Swiss Post labels are for parcels delivered in Switzerland, once your account is linked.",ملصقات البريد السويسري مخصّصة للطرود المُسلَّمة في سويسرا، بعد ربط حسابك.
+Swiss Post labels are for parcels delivered in Switzerland.,ملصقات البريد السويسري مخصّصة للطرود المُسلَّمة في سويسرا.
+Swiss Post makes the labels and the stamps of the shop's parcels. The accounts are in SwissPost Barcode Settings and SwissPost Webstamp Settings.,يُنشئ البريد السويسري ملصقات طرود المتجر وطوابعها. الحسابات موجودة في إعدادات SwissPost Barcode وإعدادات SwissPost Webstamp.
+"Swiss Post may still answer. Wait two minutes, then look at your WebStamp account.",قد يردّ البريد السويسري بعد. انتظر دقيقتين، ثم تفقّد حسابك في WebStamp.
+Swiss Post parcel,طرد البريد السويسري
+Swiss Post refuses this account: {0},يرفض البريد السويسري هذا الحساب: {0}
+Swiss Post refuses this label: {0},يرفض البريد السويسري هذا الملصق: {0}
+Swiss Post Shipping Settings,إعدادات شحن البريد السويسري
+Swiss Post's catalogue,كتالوج البريد السويسري
+Swiss Post's catalogue of stamps cannot be read: {0},تعذّرت قراءة كتالوج الطوابع لدى البريد السويسري: {0}
+"Swiss Post's public price. With a contract, write your own.",السعر العام للبريد السويسري. مع عقد، اكتب أسعارك.
+Swiss-Express Moon,Swiss-Express Moon
+Taken from the weight of the products,مأخوذ من وزن المنتجات
+Test account: this stamp cannot be posted.,حساب تجريبي: لا يمكن إرسال هذا الطابع.
+"The account you use on webstamp.post.ch, under Webservice WebStamp.",الحساب الذي تستعمله على webstamp.post.ch، ضمن خدمة الويب WebStamp.
+The buyer gave another delivery address,أعطى المشتري عنوان توصيل آخر
+The buyer paid {0} for the delivery.,دفع المشتري {0} مقابل التوصيل.
+The date fills itself in. You change it quote by quote.,يُملأ التاريخ تلقائيًا. تغيّره عرضًا بعد عرض.
+The delivery is priced for {0}.,سعر التوصيل محسوب لـ {0}.
+The file of this label was deleted. Cancel the label and make another one.,حُذف ملف هذا الملصق. ألغِ الملصق وأنشئ آخر.
+The first labels carry the word SPECIMEN until Swiss Post has checked them: such a label cannot be posted.,تحمل الملصقات الأولى كلمة SPECIMEN إلى أن يتحقق منها البريد السويسري: لا يمكن إرسال هذا الملصق.
+"The franking licence for parcels, and the access Swiss Post gave you for its web service.",رخصة دفع البريد للطرود، والوصول الذي منحك إياه البريد السويسري لخدمته الإلكترونية.
+The invoice goes to the same address,ترسل الفاتورة إلى العنوان نفسه
+The label of this package changed in the meantime. Look at it again before you cancel it.,تغيّر ملصق هذا الطرد في هذه الأثناء. انظر إليه مجددًا قبل إلغائه.
+The preview is free. The price comes from Swiss Post. The stamp already carries the address.,المعاينة مجانية. السعر من البريد السويسري. الطابع يحمل العنوان أصلًا.
+The price changed: it is now {0}. Check it and try again.,تغيّر السعر: صار {0}. تحقق منه وأعد المحاولة.
+The price depends on the quantity.,السعر يتعلق بالكمية.
+"The prices of a contract, by service and by heaviest parcel in kg. Without one, the public price is used.",أسعار العقد، حسب الخدمة وحسب أثقل طرد بالكيلوغرام. بدونها يُستعمل السعر العام.
+"The quote will give the price for this quantity, and the delivery.",يحدد عرض السعر ثمن هذه الكمية والتوصيل.
+The quote {0} was not made for this address. Revise it: the new version takes it.,لم يُعدّ عرض السعر {0} لهذا العنوان. عدّله: النسخة الجديدة تأخذه في الحسبان.
+"The request was made with their email address, without signing in.",قُدّم الطلب ببريدهم الإلكتروني، دون تسجيل الدخول.
+The size the label window opens with.,المقاس الذي تفتح به نافذة الملصق.
+This customer is disabled. Enable them before sending the quote.,هذا الزبون معطّل. فعّله قبل إرسال عرض السعر.
+"This file cannot be sent. Choose a PDF, a picture, or a Word, Excel or text document.",لا يمكن إرسال هذا الملف. اختر ملف PDF أو صورة أو مستندًا من Word أو Excel أو نصًا.
+This file is too large: {0} MB at most.,الملف كبير جدًا: {0} ميغابايت كحد أقصى.
+This is a test account: its stamps cannot be posted.,هذا حساب تجريبي: لا يمكن إرسال طوابعه.
+This one was made for another destination. You will receive the new one by email.,أُعدّ هذا العرض لوجهة أخرى. ستتلقى الجديد بالبريد الإلكتروني.
+This package already has its label.,لهذا الطرد ملصقه بالفعل.
+This package already has the shipment {0}. Cancel it before you make a label.,لهذا الطرد الشحنة {0} بالفعل. ألغها قبل إنشاء ملصق.
+This package has its label. Cancel the label before changing the package.,لهذا الطرد ملصقه. ألغِ الملصق قبل تغيير الطرد.
+This package has no Swiss Post label.,ليس لهذا الطرد ملصق من البريد السويسري.
+This quotation was not asked for in the shop.,لم يُطلب عرض السعر هذا في المتجر.
+This quote cannot be accepted online. Please contact the store.,لا يمكن قبول عرض السعر هذا عبر الإنترنت. يرجى التواصل مع المتجر.
+This quote is not ready yet.,عرض السعر هذا ليس جاهزًا بعد.
+This quote was made for a delivery to {0}. Ask the store for a revised quote.,أُعدّ عرض السعر هذا لتوصيل إلى {0}. اطلب من المتجر عرض سعر معدّلًا.
+This quote was made for its address. Ask the store for a revised quote.,أُعدّ عرض السعر هذا لعنوانه. اطلب من المتجر عرض سعر معدّلًا.
+This stamp is no longer in Swiss Post's catalogue. Open the window again to choose another one.,لم يعد هذا الطابع في كتالوج البريد السويسري. افتح النافذة من جديد لتختار غيره.
+This stamp was already asked for. Look at your WebStamp account before you order another one.,طُلب هذا الطابع من قبل. تفقّد حسابك في WebStamp قبل أن تطلب غيره.
+"Throw the label away and do not post it. The package can then be changed, or get another label.",ارمِ الملصق ولا ترسله. بعد ذلك يمكن تعديل الطرد، أو الحصول على ملصق آخر.
+"Throw the stamp away: WebStamp keeps what it charged. The package can then be changed, or get another label.",ارمِ الطابع: يحتفظ WebStamp بما خصمه. بعد ذلك يمكن تعديل الطرد، أو الحصول على ملصق آخر.
+To pay to Swiss Post,يُدفع للبريد السويسري
+Total updated from {0} to {1},تم تحديث الإجمالي من {0} إلى {1}
+"Total, VAT included",الإجمالي، شامل ضريبة القيمة المضافة
+Unknown label size: {0},مقاس ملصق غير معروف: {0}
+Unknown Swiss Post account: {0},حساب بريد سويسري غير معروف: {0}
+Unknown Swiss Post interface: {0},واجهة بريد سويسري غير معروفة: {0}
+Unknown Swiss Post service: {0},خدمة بريد سويسري غير معروفة: {0}
+Up to {0} kg,حتى {0} كغ
+We are preparing a quote for this address,نُعدّ عرض سعر لهذا العنوان
+We prepare your quote,نُعدّ عرض سعرك
+We prepare your quote and send it to you by e-mail. Nothing to pay now.,نُعدّ عرض سعرك ونرسله إليك بالبريد الإلكتروني. لا شيء يُدفع الآن.
+We reply within a week.,نرد خلال أسبوع.
+We reply within two working days.,نرد خلال يومي عمل.
+WebStamp Account,حساب WebStamp
+WebStamp Account Checked At,تاريخ آخر تحقق من حساب WebStamp
+WebStamp checked for Package {0}: another label can be made,تم التحقق في WebStamp للطرد {0}: يمكن إنشاء ملصق آخر
+WebStamp stamp,طابع WebStamp
+WebStamp stamps,طوابع WebStamp
+Weight of the parcel,وزن الطرد
+"What you pay with your contract, VAT included. An empty price is the public one.",ما تدفعه بموجب عقدك، شامل ضريبة القيمة المضافة. السعر الفارغ هو السعر العام.
+When do you need it?,متى تحتاجه؟
+Wholesale customers,زبائن الجملة,Who may ask for a quote
+With a tracking number,مع رقم تتبع
+Within a week,خلال أسبوع
+Within two working days,خلال يومي عمل
+Without tracking,بلا تتبع
+"Write to the store to have it renewed, or ask for a new one.",راسل المتجر لتجديده، أو اطلب واحدًا جديدًا.
+Written under the button and in the confirmation email.,يُكتب تحت الزر وفي بريد التأكيد.
+"You accept it, or you write to us",تقبله، أو تكتب إلينا
+You declined this quote,رفضت عرض السعر هذا
+You have already ordered with the number {0}. Please enter another one.,لقد طلبت بالفعل بالرقم {0}. يرجى إدخال رقم آخر.
+"Your own price, VAT included. Swiss Post's invoice prevails.",سعرك الخاص، شامل ضريبة القيمة المضافة. تُعتمد فاتورة البريد السويسري.
+"Your own prices, and Swiss Post's public price for the others.",أسعارك الخاصة، والسعر العام للبريد السويسري لما عداها.
+Your quote,عرض سعرك
+Your quote is still waiting,عرض سعرك ما زال في انتظارك
+Your quote request {quote_id},طلب عرض السعر الخاص بك {quote_id}
+Your quote {0} is ready.,عرض سعرك {0} جاهز.
+Your request,طلبك
+Your request has been sent,تم إرسال طلبك
+Your request has been sent.,تم إرسال طلبك.
+Your request is empty,طلبك فارغ
+Your request {0} has been sent.,تم إرسال طلبك {0}.
+{0} asks for a delivery to {1},يطلب {0} التوصيل إلى {1}
+{0} carries no parcel of {1} kg.,لا يحمل {0} أي طرد بوزن {1} كغ.
+{0} carries up to {1} kg.,يحمل {0} حتى {1} كغ.
+{0} does not take this size or this option.,لا يقبل {0} هذا المقاس أو هذا الخيار.
+{0} is no longer for sale. Ask the store for a revised quote.,لم يعد {0} معروضًا للبيع. اطلب من المتجر عرض سعر معدّلًا.
+{0} less than the prices shown,أقل بـ {0} من الأسعار المعروضة
+{0} piece,{0} قطعة,Of a request for a quote
+{0} pieces,{0} قطع,Of a request for a quote
+"{0}, on a label printer",{0}، على طابعة ملصقات
+"{0}, on a sheet of paper",{0}، على ورقة
+"{0}, up to {1} kg",{0}، حتى {1} كغ
+"{0}. Revise the quote: the new version is made for this address, set its delivery.",{0}. عدّل عرض السعر: النسخة الجديدة تُعدّ لهذا العنوان، فحدد توصيله.
+{0}: use at most 140 characters.,{0}: استعمل 140 حرفًا على الأكثر.
+On request,عند الطلب
+An order has already been placed for this quote.,طُلب بالفعل بناءً على عرض السعر هذا.
+Download the PDF,تنزيل ملف PDF
+Use another address,استعمل عنوانًا آخر
+Your message,رسالتك
+Access,الوصول
+Check,علامة صح
