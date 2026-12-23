@@ -743,6 +743,18 @@ class TestSwissPostLabel(IntegrationTestCase):
 		self.assertTrue(choices["weight_is_known"])
 		self.assertAlmostEqual(choices["weight"], 0.2 * units)
 
+	def test_a_delivery_weighed_in_grams_is_a_parcel_in_kilos(self):
+		if not frappe.db.exists("UOM", "Gramme"):
+			frappe.get_doc({"doctype": "UOM", "uom_name": "Gramme"}).insert(ignore_permissions=True)
+		units = sum(row.qty for row in self.order.items)
+		for line in frappe.get_all("Delivery Note Item", {"parent": self.package}, ["name", "qty"]):
+			weights = {"weight_per_unit": 500, "total_weight": 500 * line.qty, "weight_uom": "Gramme"}
+			frappe.db.set_value("Delivery Note Item", line.name, weights)
+
+		choices = api.get_label_choices(self.order.name, self.package)
+
+		self.assertEqual((choices["weight"], choices["weight_is_known"]), (0.5 * units, True))
+
 	def test_the_stamps_shown_first_are_the_cheapest_that_carry_the_weight(self):
 		choices = api.get_stamp_choices(self.order.name, self.package, 0.2)
 

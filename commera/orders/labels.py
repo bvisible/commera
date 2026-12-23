@@ -23,7 +23,7 @@ from commera.orders.picking import (
 from commera.refunds import SHIPPING_WAIT, order_money_lock
 from commera.shipping import swiss_post
 from commera.shipping.fulfilment import get_delivery_weight, new_shipment
-from commera.shipping.item_specs import get_shipping_specs
+from commera.shipping.item_specs import get_shipping_specs, get_weight_in_kg
 from commera.shipping.shipment import book, cancel_booking
 from commera.shipping.status import is_unanswered_stamp
 from commera.shipping.utils import get_address_payload
@@ -58,7 +58,8 @@ def read_label_choices(sales_order: str, delivery_note: str) -> dict:
 	return {
 		"weight": get_delivery_weight(dn, specs),
 		"weight_is_known": all(
-			flt(row.total_weight) or specs[cstr(row.item_code)]["weight"] for row in dn.items
+			get_weight_in_kg(row.total_weight, row.weight_uom) or specs[cstr(row.item_code)]["weight"]
+			for row in dn.items
 		),
 		"heaviest": HEAVIEST_PARCEL_KG,
 		"kinds": kinds,

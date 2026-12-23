@@ -354,7 +354,7 @@ async function readPricesAgain(isStamp) {
           </div>
         </div>
         <p v-else-if="preview?.problem" class="neo-help mt-8">{{ preview.problem }}</p>
-        <img v-else-if="preview" class="neo-parcel mt-8 w-full" :src="preview.image" :alt="__('Preview of the stamp')" />
+        <img v-else-if="preview" class="neo-parcel mt-8 w-full p-2" :src="preview.image" :alt="__('Preview of the stamp')" />
         <Skeleton v-else-if="form.stamp" class="mt-8 h-40 w-full rounded-lg" />
 
         <template v-if="lines">

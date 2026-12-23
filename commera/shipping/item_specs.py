@@ -34,7 +34,7 @@ def get_shipping_specs(item_codes) -> dict[str, dict]:
 
 def get_specs(row) -> dict:
 	return {
-		"weight": get_weight_in_kg(row),
+		"weight": get_weight_in_kg(row.weight_per_unit, row.weight_uom),  # //// Neoffice
 		**{axis: get_size_in_cm(row, axis) for axis in PACKAGE_FIELDS},  # //// Neoffice
 	}
 
@@ -48,12 +48,13 @@ def get_size_in_cm(row, axis: str) -> float:
 	return flt(row.get(PACKAGE_FIELDS[axis]))
 
 
-def get_weight_in_kg(row) -> float:
+# //// Neoffice — a weight and its unit, not an Item: the line of a delivery has its own (get_delivery_weight).
+def get_weight_in_kg(weight: float, unit: str | None) -> float:
 	# //// Neoffice — see get_unit_factor.
-	factor = get_unit_factor(WEIGHT_IN_KG, row.weight_uom, "Kg")
+	factor = get_unit_factor(WEIGHT_IN_KG, unit, "Kg")
 	if factor is None:
 		return 0.0
-	return flt(row.weight_per_unit) * factor
+	return flt(weight) * factor  # //// Neoffice
 
 
 # //// Neoffice — a unit the table does not name converts by the ERP's own UOM Conversion Factors.

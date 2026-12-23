@@ -80,7 +80,7 @@ async function check(kind) {
           <Button
             v-if="row.isLinked"
             variant="outline"
-            :label="__('Check')"
+            :label="__('Check', null, 'A postal account')"
             :aria-label="__('Check the account: {0}', [row.title])"
             :disabled="loading"
             @click="check(row.part)"

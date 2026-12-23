@@ -4,7 +4,11 @@ from frappe.contacts.doctype.address.address import get_company_address
 from frappe.utils.data import cint, cstr, flt, today
 
 from commera.compat import is_linked_to_party
-from commera.shipping.item_specs import get_parcel_dimensions, get_shipping_specs
+from commera.shipping.item_specs import (
+	get_parcel_dimensions,
+	get_shipping_specs,
+	get_weight_in_kg,  # //// Neoffice — see get_delivery_weight
+)
 
 # //// Neoffice — see build_parcels.
 from commera.shipping.packing import get_packed_dimensions
@@ -165,5 +169,8 @@ def get_delivery_weight(delivery_note, specs: dict) -> float:
 	total = 0.0
 	for row in delivery_note.items:
 		unit_weight = specs.get(cstr(row.item_code), {}).get("weight") or DEFAULT_ITEM_WEIGHT_KG
-		total += abs(flt(row.total_weight)) or abs(flt(row.qty)) * unit_weight
+		# //// Neoffice — in kilos: upstream took the weight of a line as it is written, and two articles of 500 g made a
+		# //// parcel of 1000 kg.
+		line_weight = get_weight_in_kg(row.total_weight, row.weight_uom)
+		total += abs(line_weight) or abs(flt(row.qty)) * unit_weight
 	return flt(total, 3) or DEFAULT_ITEM_WEIGHT_KG
