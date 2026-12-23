@@ -637,6 +637,8 @@ doc_events = {
 		],
 	},
 	"Item Price": {
+		# //// Neoffice — an item on request for want of a price shows the first one it gets.
+		"after_insert": "commera.webshop_catalog.storefront.show_first_price",
 		"on_update": [
 			"commera.plugin_events.on_item_price_change",
 			"commera.search.price_sync.on_item_price_change",

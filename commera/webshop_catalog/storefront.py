@@ -32,6 +32,34 @@ def is_on_request(item_code: str) -> bool:
 	return bool(frappe.get_cached_value("Item", item_code, PRICE_ON_REQUEST_FIELD))
 
 
+def show_first_price(item_price, method=None) -> None:
+	"""Item Price after_insert: an item on request for want of a price shows the first one the shop has for it. One set
+	on request although it has a price stays so (base_prices.has_items_on_request)."""
+	if not has_item_field(PRICE_ON_REQUEST_FIELD) or not is_on_request(item_price.item_code):
+		return
+	if list(get_shop_prices([item_price.item_code])) == [item_price.name]:
+		frappe.db.set_value("Item", item_price.item_code, PRICE_ON_REQUEST_FIELD, 0)
+
+
+def get_shop_prices(item_codes: list) -> dict[str, str]:
+	"""{Item Price: item} of the prices the shop's own lists hold for these items; a reseller's list is not one."""
+	from commera.localization.market_prices import (
+		MarketPrices,
+	)  # it reads this module through the base prices
+
+	lists = MarketPrices.of(None).price_lists
+	if not lists:
+		return {}
+	filters = {
+		"item_code": ["in", item_codes],
+		"price_list": ["in", lists],
+		"selling": 1,
+		"customer": ["is", "not set"],
+		"price_list_rate": [">", 0],
+	}
+	return dict(frappe.get_all("Item Price", filters=filters, fields=["name", "item_code"], as_list=True))
+
+
 def has_item_field(fieldname: str) -> bool:
 	return bool(frappe.get_meta("Item").has_field(fieldname))
 
@@ -43,7 +71,8 @@ def mark_sign_in_to_order(flags: dict) -> None:
 
 
 def get_variant_flags(item_code: str, price: float | None, stock: dict, wholesale: bool = False) -> dict:
-	"""Flags for one size: on request when flagged and unpriced, on backorder when it sells beyond an empty shelf."""
+	"""Flags for one size: on request when flagged (no price is read then), on backorder when it sells beyond an empty
+	shelf."""
 	flags = {}
 	if guest_gates.hides_prices():
 		flags["prices_hidden"] = True

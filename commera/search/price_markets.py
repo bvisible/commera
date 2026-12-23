@@ -128,12 +128,13 @@ def grouped_rates(price_lists, item_codes) -> dict[str, dict]:
 	"""rates_by_price_list over the item codes of a subquery, in one query."""
 	if not price_lists:
 		return {}
-	return group_rates(public_rates_query(price_lists, item_codes).run(as_dict=True))
+	# //// Neoffice — shown_only: the index holds no price for an item on request (base_prices.py).
+	return group_rates(public_rates_query(price_lists, item_codes, shown_only=True).run(as_dict=True))
 
 
 def rates_by_price_list(item_codes, price_lists) -> dict[str, dict]:
 	"""{price list: {rate: {item_code: rate}, upto: {item_code: valid_upto}}} of base_prices' public rates."""
-	return group_rates(get_public_rates(item_codes, price_lists))
+	return group_rates(get_public_rates(item_codes, price_lists, shown_only=True))  # //// Neoffice — as above
 
 
 def group_rates(rows) -> dict[str, dict]:

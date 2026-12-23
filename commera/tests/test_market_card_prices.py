@@ -202,9 +202,10 @@ def card_price_candidates(run):
 	calls = []
 	build = card_prices.card_prices_query
 
-	def record(sale_price_list, compare_at_price_list, products):
+	# //// Neoffice — the query also takes whether the prices are a buyer's own (a product on request keeps those)
+	def record(sale_price_list, compare_at_price_list, products, *personal):
 		calls.append(products)
-		return build(sale_price_list, compare_at_price_list, products)
+		return build(sale_price_list, compare_at_price_list, products, *personal)
 
 	with patch.object(card_prices, "card_prices_query", record):
 		result = run()

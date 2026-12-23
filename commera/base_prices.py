@@ -12,6 +12,7 @@ from pypika.terms import ValueWrapper
 
 from commera.storefront_cache import bump_catalog_and_prices, get_epoch_cached
 from commera.utils import IN_CLAUSE_CHUNK_SIZE
+from commera.webshop_catalog import storefront  # //// Neoffice — the items on request
 
 PRICE_FLAG_DOMAINS = ("prices", "catalog")
 
@@ -158,31 +159,61 @@ def memoize_public_rates():
 		frappe.local.commera_public_rates_cache = None
 
 
-def get_public_rates(item_codes: list[str], price_lists: list[str]) -> list[dict]:
+def has_items_on_request() -> bool:
+	"""//// Neoffice — added: whether any item is set "on request". Such an item shows no price, even where it has one
+	(upstream has no such choice); a shop without one reads its prices as before."""
+
+	def _check() -> int:
+		if not storefront.has_item_field(storefront.PRICE_ON_REQUEST_FIELD):
+			return 0
+		return int(bool(frappe.db.exists("Item", {storefront.PRICE_ON_REQUEST_FIELD: 1})))
+
+	return bool(get_epoch_cached("has_items_on_request", (), PRICE_FLAG_DOMAINS, _check, ttl=300))
+
+
+def leave_out_on_request(query, item_code):
+	"""//// Neoffice — added: `query` without the items on request; `item_code` is its column that names the item."""
+	if not has_items_on_request():
+		return query
+	return query.where(item_code.notin(get_on_request_query()))
+
+
+def get_on_request_query():
+	"""//// Neoffice — added: the items on request."""
+	item = DocType("Item").as_("on_request_item")
+	return frappe.qb.from_(item).select(item.name).where(item[storefront.PRICE_ON_REQUEST_FIELD] == 1)
+
+
+def get_public_rates(item_codes: list[str], price_lists: list[str], shown_only: bool = False) -> list[dict]:
 	"""public_rates_query's rows for `item_codes`: item_code, price_list, rate and valid_upto."""
+	# //// Neoffice — `shown_only`: what a shopper sees, without the prices of the items on request.
 	price_lists = list(dict.fromkeys(name for name in price_lists if name))
 	if not item_codes or not price_lists:
 		return []
 	unique_codes = list(dict.fromkeys(item_codes))
 	cache = getattr(frappe.local, "commera_public_rates_cache", None)
-	cache_key = (tuple(sorted(unique_codes)), tuple(price_lists), nowdate()) if cache is not None else None
+	cache_key = None
+	if cache is not None:  # //// Neoffice — `shown_only` is part of the key
+		cache_key = (tuple(sorted(unique_codes)), tuple(price_lists), nowdate(), shown_only)
 	if cache is not None and cache_key in cache:
 		return cache[cache_key]
 
 	rows = []
 	for chunk in create_batch(unique_codes, IN_CLAUSE_CHUNK_SIZE):
-		rows.extend(public_rates_query(price_lists, chunk).run(as_dict=True))
+		# //// Neoffice — `shown_only` leaves out the products on request
+		rows.extend(public_rates_query(price_lists, chunk, shown_only).run(as_dict=True))
 	if cache is not None:
 		cache[cache_key] = rows
 	return rows
 
 
-def public_rates_query(price_lists: list[str], item_codes):
+# //// Neoffice — `shown_only` leaves out the products on request, for what a visitor reads
+def public_rates_query(price_lists: list[str], item_codes, shown_only: bool = False):
 	"""One row per item and list: the rate ERPNext's get_price_list_rate gives a new line today, in the
 	item's sales UOM, from the item's rows, else its template's. price_name is the row; the cart applies packing units."""
 	if can_use_direct_item_price():
 		price = DocType("Item Price").as_("public_price")
-		return (
+		query = (  # //// Neoffice — see `shown_only` below
 			frappe.qb.from_(price)
 			.select(
 				price.item_code,
@@ -201,6 +232,7 @@ def public_rates_query(price_lists: list[str], item_codes):
 				& is_valid_on(price, nowdate())
 			)
 		)
+		return leave_out_on_request(query, price.item_code) if shown_only else query  # //// Neoffice
 
 	if has_template_item_prices():
 		# A union, not an OR join: each half reads Item Price by its item_code index.
@@ -224,7 +256,7 @@ def public_rates_query(price_lists: list[str], item_codes):
 		)
 		.as_("ranked_prices")
 	)
-	return (
+	query = (  # //// Neoffice — see `shown_only` below
 		frappe.qb.from_(ranked)
 		.select(
 			ranked.item_code,
@@ -237,6 +269,7 @@ def public_rates_query(price_lists: list[str], item_codes):
 		)
 		.where(ranked.price_rank == 1)
 	)
+	return leave_out_on_request(query, ranked.item_code) if shown_only else query  # //// Neoffice
 
 
 def get_candidate_rows(price_lists: list[str], item_codes, priced_by: str):

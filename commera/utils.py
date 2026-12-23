@@ -276,7 +276,10 @@ def set_card_prices(cards):
 		return cards
 
 	rows = card_prices_query(
-		prices.sale_price_list, prices.compare_at_price_list, [card["name"] for card in cards]
+		prices.sale_price_list,
+		prices.compare_at_price_list,
+		[card["name"] for card in cards],
+		prices.personal,  # //// Neoffice — see size_prices_query
 	).run(as_dict=True)
 	rows_by_product = {row.parent: row for row in rows}
 	for card in cards:
@@ -392,9 +395,12 @@ def get_product_base_query(
 	candidates = product_list or filtered_products_query(filters, join_sizes=False, join_item=False).select(
 		style_attribute_variant.name
 	)
-	card_prices = card_prices_query(prices.sale_price_list, prices.compare_at_price_list, candidates).as_(
-		"card_prices"
-	)
+	card_prices = card_prices_query(
+		prices.sale_price_list,
+		prices.compare_at_price_list,
+		candidates,
+		prices.personal,  # //// Neoffice — see size_prices_query
+	).as_("card_prices")
 	card, filters = Table("card_prices"), filters or {}
 	# One row per product, over all its sizes: a size filter must not change the card price.
 	query = query.left_join(card_prices).on(

@@ -9,7 +9,14 @@ from pypika.analytics import Min as WindowMin
 from pypika.queries import QueryBuilder
 from pypika.terms import Field, ValueWrapper
 
-from commera.base_prices import can_use_direct_item_price, is_public_price, is_valid_on, public_rates_query
+from commera.base_prices import (
+	can_use_direct_item_price,
+	get_on_request_query,  # //// Neoffice — an item on request has no price
+	has_items_on_request,  # //// Neoffice
+	is_public_price,
+	is_valid_on,
+	public_rates_query,
+)
 
 
 def get_card_price(size_rates: list[tuple[float | None, float | None]]) -> dict:
@@ -52,11 +59,15 @@ def get_discount(price: float | None, default_price: float | None) -> dict:
 
 
 def card_prices_query(
-	sale_price_list: str | None, compare_at_price_list: str | None, products: list | QueryBuilder
+	sale_price_list: str | None,
+	compare_at_price_list: str | None,
+	products: list | QueryBuilder,
+	personal: bool = False,  # //// Neoffice — a buyer's own list: see size_prices_query
 ):
 	"""One row per product (`parent`) with get_card_price's effective, sale and default prices.
 	Only `products` (names or a name subquery) are aggregated. A product with no priced size has no row."""
-	sizes = size_prices_query(sale_price_list, compare_at_price_list, products).as_("sizes")
+	# //// Neoffice — `personal` keeps the price agreed with a buyer on a product on request
+	sizes = size_prices_query(sale_price_list, compare_at_price_list, products, personal).as_("sizes")
 	sale, compare_at, size_price = (
 		Field("sale", table=sizes),
 		Field("compare_at", table=sizes),
@@ -77,7 +88,10 @@ def card_prices_query(
 
 
 def size_prices_query(
-	sale_price_list: str | None, compare_at_price_list: str | None, products: list | QueryBuilder
+	sale_price_list: str | None,
+	compare_at_price_list: str | None,
+	products: list | QueryBuilder,
+	personal: bool = False,  # //// Neoffice — an item on request keeps the price agreed with a buyer, never the shop's
 ):
 	"""Each size of `products` with its rates, and the lowest size price of its product.
 	Reads both price lists in a single pass instead of joining two derived tables."""
@@ -97,11 +111,15 @@ def size_prices_query(
 			else ValueWrapper(None)
 		)
 		size_price = Coalesce(sale_rate, compare_at_rate)
+		# //// Neoffice — the size stays in the product, its price does not count (base_prices.py).
+		priced = price.item_code == size.item_code
+		if not personal and has_items_on_request():
+			priced = priced & size.item_code.notin(get_on_request_query())
 		return (
 			frappe.qb.from_(size)
 			.left_join(price)
 			.on(
-				(price.item_code == size.item_code)
+				priced  # //// Neoffice
 				& price.price_list.isin(price_lists)
 				& (price.selling == 1)
 				& is_public_price(price)
@@ -124,7 +142,8 @@ def size_prices_query(
 		.select(listed.item_code)
 		.where((listed.parenttype == "Style Attribute Variant") & listed.parent.isin(products))
 	)
-	rates = public_rates_query(price_lists or [""], item_codes).as_("size_rates")
+	# //// Neoffice — shown_only: see base_prices.py
+	rates = public_rates_query(price_lists or [""], item_codes, shown_only=not personal).as_("size_rates")
 	rate_pl = Field("price_list", table=rates)
 	rate_val = Field("rate", table=rates)
 

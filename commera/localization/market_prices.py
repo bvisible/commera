@@ -111,7 +111,9 @@ class MarketPrices:
 	def get_base_rates(self, item_codes: list[str]) -> tuple[dict[str, float], dict[str, float]]:
 		"""(sale, compare-at) rates by item code: base_prices.get_public_rates, per sales UOM."""
 		sale, compare_at = {}, {}
-		for row in get_public_rates(item_codes, self.price_lists):
+		# //// Neoffice — shown_only: an item on request has no price in the shop, whatever its lists hold (base_prices.py).
+		# //// A buyer's own list was agreed with them: its prices stay.
+		for row in get_public_rates(item_codes, self.price_lists, shown_only=not self.personal):
 			if row.price_list == self.sale_price_list:
 				sale[row.item_code] = flt(row.rate)
 			if row.price_list == self.compare_at_price_list:
