@@ -50,6 +50,20 @@ def get_foreign_routes(pages: list[dict], profile: str) -> set[str]:
 	return {(page.route or "").strip("/") for page in pages if page.route not in served}
 
 
+def get_other_apps_entries() -> list[str]:
+	"""The sitemaps the other apps keep for this site, by the same `sitemap_index_entries` hook: the old shop's index read
+	it, and the job openings have no other way into the index. An app that fails takes nothing away from the others."""
+	entries = []
+	for method in frappe.get_hooks("sitemap_index_entries"):
+		if method == "commera.site_sitemap.index_entries":
+			continue  # the index lists its own pages itself
+		try:
+			entries += frappe.get_attr(method)() or []
+		except Exception:
+			frappe.log_error(f"Sitemap: {method} failed")
+	return [entry.lstrip("/") for entry in dict.fromkeys(entries)]
+
+
 def index_entries() -> list[str]:
 	"""`sitemap_index_entries` hook, read by the old shop's index: the sitemaps of Commera's pages."""
 	from commera.webshop_catalog.listing import get_brand_sitemap_rows

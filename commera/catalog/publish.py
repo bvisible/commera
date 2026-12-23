@@ -7,6 +7,7 @@ from frappe.utils import cint, create_batch
 from frappe.utils.data import cstr
 
 from commera.catalog.pricing import get_buyable_rates
+from commera.indexnow import note_withdrawn  # //// Neoffice
 from commera.plugin_events import add_changed_products, get_handlers
 from commera.product_collections import variant_in_collections
 from commera.product_options import DEFAULT_OPTION_VALUE
@@ -135,6 +136,8 @@ def save_publish_state(publish, changed_names) -> list[str]:
 			)
 
 	enqueue_upsert_many(PRODUCT_DOCTYPE, changed_names)
+	if not publish:
+		note_withdrawn(changed_names)  # //// Neoffice — the bulk write fires no event (indexnow.py)
 	add_changed_products(item_templates, "published")
 
 	return changed_names

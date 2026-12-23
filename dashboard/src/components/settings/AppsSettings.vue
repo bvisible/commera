@@ -12,6 +12,7 @@ import { __ } from '../../data/translation'
 import { onSettingsClose } from '../../ia/settings'
 import NeoGoogleMerchantLine from './NeoGoogleMerchantLine.vue'
 import NeoGoogleMerchantSettings from './NeoGoogleMerchantSettings.vue'
+import NeoSearchEngineLines from './NeoSearchEngineLines.vue' //// Neoffice — telling the engines of a change, and the sitemap
 ////
 
 const props = defineProps({
@@ -158,6 +159,7 @@ async function commitField(fieldname, value, label) {
       <SettingsFieldRows :groups="groups" :values="values" @update="set" @commit="commitField" />
       <!-- //// Neoffice -->
       <NeoGoogleMerchantLine :active="active" @configure="isMerchantOpen = true" />
+      <NeoSearchEngineLines :active="active" />
     </div>
   </SettingsBody>
 </template>

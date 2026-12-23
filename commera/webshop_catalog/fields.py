@@ -537,6 +537,21 @@ FIELDS = {
 				"read_only": 1,
 				"insert_after": "custom_google_feed_weight",
 			},
+			# //// Neoffice — telling the search engines of a change (indexnow.py), off until the merchant turns it on
+			{
+				"fieldname": "custom_indexnow_on",
+				"fieldtype": "Check",
+				"label": "Tell the Search Engines of Changes",
+				"insert_after": "custom_google_feed_last_read",
+				"description": "Pages that are new, changed or gone are announced through IndexNow.",
+			},
+			{
+				"fieldname": "custom_indexnow_key",
+				"fieldtype": "Data",
+				"label": "IndexNow Key",
+				"read_only": 1,
+				"insert_after": "custom_indexnow_on",
+			},
 		],
 		"Item": [
 			{

@@ -117,6 +117,8 @@ page_renderer = [
 	"commera.storefront_access.ClosedBuyingPage",
 	# //// Neoffice — an address the shop used to serve answers 301, before any page tries to render it
 	"commera.old_addresses.OldAddressRenderer",
+	# //// Neoffice — the key of IndexNow, by which an engine checks that our messages are ours (indexnow.py)
+	"commera.indexnow.KeyRenderer",
 	# //// Neoffice — a portal page the shop's account replaced sends a customer to the shop's page (account_menu.py)
 	"commera.account_menu.OldAccountPageRenderer",
 	"commera.markdown_pages.renderer.MarkdownPageRenderer",
@@ -549,6 +551,7 @@ doc_events = {
 			"commera.commera_loyalty.points_orders.hold_points",  # //// Neoffice — until the invoice
 			"commera.orders.status.update_so_status_from_related_doc",
 			"commera.plugin_events.on_sales_order_stock_reservation",
+			"commera.indexnow.on_sales_order",  # //// Neoffice
 			"commera.storefront_cache.bump_stock",
 			"commera.order_confirmation.on_sales_order_submit",
 			# //// Neoffice — the merchant's submit of a draft the partner API sent asks for the money, as the cart does.
@@ -558,6 +561,7 @@ doc_events = {
 			"commera.orders.status.update_so_status_from_related_doc",
 			"commera.plugin_events.on_sales_order_cancel",
 			"commera.plugin_events.on_sales_order_stock_reservation",
+			"commera.indexnow.on_sales_order",  # //// Neoffice
 			"commera.storefront_cache.bump_stock",
 			"commera.commera_loyalty.orders.give_card_back",  # //// Neoffice
 			"commera.commera_loyalty.points_orders.release_on_cancel",  # //// Neoffice
@@ -584,6 +588,7 @@ doc_events = {
 		"after_insert": [
 			"commera.jobs.send_product_back_in_stock_email",
 			"commera.plugin_events.on_stock_ledger_entry_insert",
+			"commera.indexnow.on_stock_ledger_entry",  # //// Neoffice
 			"commera.storefront_cache.bump_stock",
 		],
 		"on_submit": "commera.storefront_cache.bump_stock",
@@ -681,6 +686,7 @@ doc_events = {
 			"commera.webshop_catalog.website_items.on_page_update",
 			# //// Neoffice — a page that changes its address keeps answering at the old one
 			"commera.old_addresses.record_route_change",
+			"commera.indexnow.on_page_update",  # //// Neoffice
 			"commera.search.sync.on_update",
 			"commera.plugin_events.on_style_attribute_variant_update",
 			"commera.storefront_cache.bump_catalog",
@@ -692,6 +698,7 @@ doc_events = {
 		"on_trash": [
 			"commera.search.sync.on_trash",
 			"commera.plugin_events.on_style_attribute_variant_trash",
+			"commera.indexnow.on_page_trash",  # //// Neoffice
 			"commera.localization.content.delete_translations",
 			"commera.storefront_cache.bump_catalog",
 		],
@@ -1241,7 +1248,10 @@ scheduler_events = {
 	# so a retry due after 1 minute really runs up to a tick later.
 	"cron": {
 		"* * * * *": ["commera.plugin_events.run_due_deliveries"],
-		"*/5 * * * *": ["commera.abandoned_checkout.tracker.sweep_abandoned_checkouts"],
+		"*/5 * * * *": [
+			"commera.abandoned_checkout.tracker.sweep_abandoned_checkouts",
+			"commera.indexnow_sending.send_changes",  # //// Neoffice
+		],
 	},
 	"hourly": [
 		"commera.plugin_events.sweep_missed_cod_payments",

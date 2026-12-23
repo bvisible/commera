@@ -13,7 +13,7 @@ from frappe import _
 from frappe.utils import cint, cstr, flt, now, strip_html
 from frappe.website.utils import cleanup_page_name
 
-from commera import guest_gates, merchant_feed_rules, old_addresses  # //// Neoffice
+from commera import guest_gates, indexnow, merchant_feed_rules, old_addresses  # //// Neoffice
 from commera.api.admin.imports import publish_drafts
 from commera.commera_b2b import terms  # //// Neoffice
 from commera.commera_ecommerce.doctype.bulk_publish_variants.bulk_publish_variants import publish_variants
@@ -306,6 +306,7 @@ def run_settings(journal, included, left_out) -> dict:
 		clear_theme_cache()
 	# //// Neoffice — the Google feed keeps its state, its token and its address
 	done.update(copy_google_feed_settings(journal))
+	done.update(copy_indexnow_settings(journal))  # //// Neoffice
 	frappe.clear_document_cache("Commera Settings", "Commera Settings")
 	terms.forget_the_pages()  # //// Neoffice — the menus of the kept pages link the terms, or not
 	return {
@@ -512,6 +513,26 @@ def copy_google_feed_settings(journal: dict) -> dict:
 		done[rules.SECOND_HAND] = 0
 	if saved:
 		journal["google_feed"] = saved
+	return done
+
+
+def copy_indexnow_settings(journal: dict) -> dict:
+	"""//// Neoffice — added: a merchant whose old shop told the search engines of its changes still does, with the same
+	key. One who never turned it on keeps it off."""
+	if not frappe.db.exists("DocType", "Webshop Settings"):
+		return {}
+	meta = frappe.get_meta("Webshop Settings")
+	if not meta.has_field("enable_indexnow") or not merchant_feed_rules.has_field(
+		indexnow.SETTINGS, indexnow.ON
+	):
+		return {}
+	key = cstr(frappe.db.get_single_value("Webshop Settings", "indexnow_key")).strip()
+	is_on = cint(frappe.db.get_single_value("Webshop Settings", "enable_indexnow"))
+	if not is_on or not key or "indexnow" in journal or indexnow.get_settings()["key"]:
+		return {}
+	journal["indexnow"] = {indexnow.ON: 0, indexnow.KEY: ""}
+	done = {indexnow.ON: 1, indexnow.KEY: key}
+	frappe.db.set_single_value(indexnow.SETTINGS, done)
 	return done
 
 
@@ -2014,6 +2035,8 @@ def undo_settings(journal: dict) -> dict:
 				merchant_feed_rules.store_token("")
 			else:
 				frappe.db.set_single_value("Commera Settings", fieldname, old)
+	if told := journal.pop("indexnow", None):  # //// Neoffice
+		frappe.db.set_single_value("Commera Settings", told)
 	if card_settings := journal.pop("gift_card_settings", None):
 		frappe.db.set_single_value(CARD_SETTINGS, card_settings)
 		frappe.clear_document_cache(CARD_SETTINGS, CARD_SETTINGS)

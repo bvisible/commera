@@ -1,6 +1,6 @@
 from frappe.utils import get_url
 
-from commera.site_sitemap import SITE_SEGMENT, get_site_links  # //// Neoffice
+from commera.site_sitemap import SITE_SEGMENT, get_other_apps_entries, get_site_links  # //// Neoffice
 from commera.storefront_access import is_storefront_hidden  # //// Neoffice
 from commera.webshop_catalog.listing import get_brand_sitemap_rows  # //// Neoffice
 from commera.www.sitemap_segment import (
@@ -35,6 +35,9 @@ def get_context(context):
 	# //// Neoffice — the website's own pages stay in the sitemap the shop answers (site_sitemap.py).
 	if get_site_links():
 		sitemaps.append({"loc": get_url(f"/sitemap-{SITE_SEGMENT}-1.xml"), "lastmod": None})
+
+	# //// Neoffice — what another app publishes on this site, the job openings first (site_sitemap.py).
+	sitemaps += [{"loc": get_url(f"/{entry}"), "lastmod": None} for entry in get_other_apps_entries()]
 
 	context.sitemaps = sitemaps
 	context.no_cache = 1

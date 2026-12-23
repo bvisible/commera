@@ -189,6 +189,7 @@ CLASSES = {
 	"reviews.set_published": "B",
 	"sample_products.load_sample_products": "B",
 	"sample_products.remove_sample_products": "B",
+	"search_engines.save_search_engines": "B",  # //// Neoffice — telling the search engines of a change
 	"settings.install_demo_data": "B",
 	"settings.save_advanced_settings": "B",
 	"settings.save_pickup_address": "B",
