@@ -1,11 +1,14 @@
 # //// Neoffice — added file (no upstream equivalent)
 """A page for a parent item group, and the category list with what a visitor finds in each category."""
 
+from unittest.mock import patch
+
 import frappe
 from frappe.website.serve import get_response_content
 from werkzeug.test import EnvironBuilder
 from werkzeug.wrappers import Request
 
+from commera import old_addresses
 from commera.localization.routing import localize_request
 from commera.sdk import catalog
 from commera.storefront_cache import bump_epochs
@@ -224,3 +227,69 @@ class TestShopPage(CategoryCase):
 
 		self.assertIn(f"category={self.handle_of(self.parent)}", html)
 		self.assertIn("1 product", html)
+
+
+class TestDeletedCategory(CategoryCase):
+	"""A category deleted in the ERP takes its page away; what led there leads to the category above."""
+
+	def setUp(self):
+		super().setUp()
+		self.old = f"shop/lamps-{frappe.scrub(self.suffix)}"
+		keeper = frappe.new_doc("User")
+		keeper.update({"email": f"keeper-{self.suffix}@example.com".lower(), "first_name": "Keeper"})
+		keeper.send_welcome_email = 0
+		keeper.append("roles", {"role": "Item Manager"})
+		self.keeper = keeper.insert(ignore_permissions=True).name
+		self.addCleanup(frappe.set_user, "Administrator")
+
+	def make_empty_category(self, parent=None):
+		group = self.make_group("Lamps", parent)
+		collection = frappe.new_doc("Commera Collection")
+		collection.update({"title": group, "enabled": 1})
+		collection.insert(ignore_permissions=True)
+		old_addresses.remember(self.old, f"/products?category={collection.route_slug}")
+		return group, collection.name
+
+	def delete_in_the_erp(self, group):
+		"""As the person who keeps the articles does it: the right to delete a group, none on the shop's collections."""
+		with self.set_user(self.keeper):
+			frappe.delete_doc("Item Group", group)
+
+	def test_its_empty_page_goes_and_its_old_address_leads_to_the_category_above(self):
+		group, collection = self.make_empty_category(self.parent)
+
+		self.delete_in_the_erp(group)
+
+		self.assertFalse(frappe.db.exists("Commera Collection", collection))
+		self.assertEqual(
+			old_addresses.get_recorded(self.old), f"/products?category={self.handle_of(self.parent)}"
+		)
+
+	def test_without_a_category_above_its_old_address_leads_to_the_whole_list(self):
+		group, _collection = self.make_empty_category()
+
+		self.delete_in_the_erp(group)
+
+		self.assertEqual(old_addresses.get_recorded(self.old), "/products")
+
+	def test_a_page_that_still_lists_products_stays(self):
+		group, collection = self.make_empty_category(self.parent)
+		configurator = frappe.db.get_value(PRODUCT, self.tents_page, "configurator")
+		doc = frappe.get_doc("Commera Collection", collection)
+		doc.append("products", {"product": configurator})
+		doc.save(ignore_permissions=True)
+		target = old_addresses.get_recorded(self.old)
+
+		self.delete_in_the_erp(group)
+
+		self.assertTrue(frappe.db.exists("Commera Collection", collection))
+		self.assertEqual(old_addresses.get_recorded(self.old), target)
+
+	def test_a_page_a_menu_links_stays_and_the_category_is_deleted_all_the_same(self):
+		group, collection = self.make_empty_category(self.parent)
+
+		with patch.object(category_pages, "check_if_doc_is_linked", side_effect=frappe.LinkExistsError):
+			self.delete_in_the_erp(group)
+
+		self.assertFalse(frappe.db.exists("Item Group", group))
+		self.assertTrue(frappe.db.exists("Commera Collection", collection))

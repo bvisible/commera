@@ -1,12 +1,16 @@
 # //// Neoffice — added file (no upstream equivalent)
 """A page for a parent item group, and the category list with the products a visitor finds in each category."""
 
+from urllib.parse import quote
+
 import frappe
+from frappe.model.delete_doc import check_if_doc_is_dynamically_linked, check_if_doc_is_linked
 from frappe.query_builder import DocType
 from frappe.query_builder.functions import Count
 from frappe.utils import cint
 from frappe.utils.nestedset import get_root_of
 
+from commera import old_addresses
 from commera.storefront_cache import get_or_compute
 from commera.webshop_catalog import category_texts
 from commera.webshop_catalog.facet_cache import cached_facet
@@ -202,6 +206,54 @@ def show_new_category(doc, method=None):
 	request = getattr(frappe.local, "request", None)
 	if request and "/commera.api.admin." in request.path and doc.meta.has_field("show_in_website"):
 		doc.show_in_website = 1
+
+
+def follow_deleted_group(doc, method=None):
+	"""after_delete of an Item Group: the empty collection that was its page goes, and the old addresses that led there
+	lead to the category above. One that still lists products, or that something else uses, keeps its page."""
+	rows = frappe.get_all(COLLECTION, filters={"title": doc.name}, fields=["name", "title", "route_slug"])
+	mirrors = get_groups_of_collections(rows)
+	gone = set()
+	for row in rows:
+		if row.name not in mirrors or is_in_use(row.name):
+			continue
+		frappe.delete_doc(COLLECTION, row.name, ignore_permissions=True)
+		gone.add(row.route_slug)
+	for handle in filter(None, gone):
+		if not frappe.db.exists(COLLECTION, {"route_slug": handle}):
+			lead_old_addresses(handle, get_page_above(doc.parent_item_group))
+
+
+def is_in_use(collection: str) -> bool:
+	"""Asked before the delete: a refusal there would come after its translations are gone, and stop the group's."""
+	if frappe.db.exists(COLLECTION_PRODUCT, {"parenttype": COLLECTION, "parent": collection}):
+		return True
+	doc = frappe.get_doc(COLLECTION, collection)
+	try:
+		check_if_doc_is_linked(doc)
+		check_if_doc_is_dynamically_linked(doc)
+	except frappe.LinkExistsError:
+		frappe.clear_last_message()
+		return True
+	return False
+
+
+def get_page_above(group: str | None) -> str:
+	"""The page of the nearest category above that has one, else the whole list."""
+	handles = {node["group"]: node["handle"] for node in sorted_nodes(build_tree())}
+	while group:
+		if handle := handles.get(group):
+			return get_page_address(handle)
+		group = frappe.db.get_value("Item Group", group, "parent_item_group")
+	return "/products"
+
+
+def get_page_address(handle: str) -> str:
+	return f"/products?category={quote(handle)}"
+
+
+def lead_old_addresses(handle: str, target: str):
+	frappe.db.set_value(old_addresses.DOCTYPE, {"target": get_page_address(handle)}, "target", target)
 
 
 def get_groups_of_collections(rows: list) -> dict[str, str]:

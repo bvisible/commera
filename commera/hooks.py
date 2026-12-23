@@ -383,6 +383,8 @@ doc_events = {
 			# //// Neoffice — the pages drawn with a site menu that shows the categories are drawn again
 			"commera.site_menu_links.forget_the_pages",
 		],
+		# //// Neoffice — the page of a category deleted in the ERP goes with it, its old addresses lead above.
+		"after_delete": "commera.webshop_catalog.category_pages.follow_deleted_group",
 		"after_rename": [
 			"commera.search.source_sync.on_collection_rename",
 			"commera.discounts.preview.clear_item_tax_cache",
