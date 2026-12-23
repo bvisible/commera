@@ -195,7 +195,7 @@
 				</button>
 			</div>
 			{% endif %}
-			{{ question_link(contact, _("Quote {0}").format(quote.display_id), "mt-2.5", as_button=True) }}
+			{{ question_link(contact, _("Quote {0}").format(quote.display_id), "mt-4 md:mt-2.5" if quote.can_pay else "mt-4", as_button=True) }}
 			{% if quote.docstatus == 1 %}
 			<p class="mt-3.5 flex items-center justify-center gap-[7px] text-[14.5px]">{{ icon("download", "size-[17px]") }}<a href="{{ pdf_url | e }}" class="link">{{ _("Download the PDF") }}</a></p>
 			{% endif %}
@@ -291,9 +291,10 @@
 		{% endif %}
 
 		{% if quote.can_decline %}
-		<div>
+		{# Not there while it is empty: a request is withdrawn from the band above, and an empty block still took its margin. #}
+		<div{% if waiting %} x-cloak x-show="show_decline"{% endif %}>
 			{% if not waiting %}<button type="button" x-ref="declineTrigger" @click="toggle_decline()" :aria-expanded="show_decline" aria-controls="quote-decline-panel" :disabled="Boolean(busy)" class="link text-[14px] text-ink-gray-6 hover:text-ink-red-7">{{ _("Decline quote") }}</button>{% endif %}
-			<div id="quote-decline-panel" x-cloak x-show="show_decline" class="{{ card }} mt-3 grid gap-3 p-4 sm:p-5">
+			<div id="quote-decline-panel" x-cloak x-show="show_decline" class="{{ card }} {{ '' if waiting else 'mt-3' }} grid gap-3 p-4 sm:p-5">
 				<p x-show="error" x-text="error" role="alert" class="text-sm text-ink-red-7"></p>
 				{% if waiting %}
 				<p class="text-sm text-ink-gray-7">{{ _("Withdrawing closes this request so the seller will not price it.") }}</p>
