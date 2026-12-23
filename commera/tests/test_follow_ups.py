@@ -345,6 +345,13 @@ class TestTheWordsOfTheEmail(FollowUpCase):  # role-check: ok a background job s
 		self.assertEqual(mail["args"]["heading"], "Written by the merchant for Zoé")
 		self.assertIn(f"/{resolve_language_code('de')}/", mail["args"]["unsubscribe_url"])
 
+	def test_the_foot_of_the_email_is_in_the_language_of_the_order_too(self):
+		spoken = []  # the frame, with the link to unsubscribe, is written when Frappe takes the email
+		self.sendmail.side_effect = lambda **mail: spoken.append(frappe.local.lang)
+		with print_language("en"):
+			self.send(self.make_order(language="de"))
+		self.assertEqual(spoken, ["de"])
+
 	def test_a_name_is_never_run_nor_read_as_html(self):
 		frappe.db.set_value("Item", self.item, "item_name", "{{ 7 * 7 }} <b>{order}</b>")
 		order = self.make_order()

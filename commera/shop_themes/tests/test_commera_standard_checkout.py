@@ -187,11 +187,22 @@ class IntegrationTestCommeraStandardCheckout(IntegrationTestCase):
 			token=token,
 		)
 		self.assertEqual(status, 200)
-		self.assertIn("Unsubscribe from checkout reminders", unsub_html)
+		# //// Neoffice — the page says everything the refusal stops: the emails after an order too
+		self.assertIn("Unsubscribe from reminders and follow-ups", unsub_html)
+		self.assertIn(f"stop writing to {email} about carts left behind and past orders", unsub_html)
 		self.assertIn(email, unsub_html)
 		self.assertIn("confirm_abandoned_checkout_unsubscribe", unsub_html)
 		self.assertIn("button-primary", unsub_html)
 		self.assertIn("noindex", unsub_html)
+		# //// Neoffice — and so does the answer, which names what still comes
+		_status, done_html = self.render(
+			"pages/abandoned_checkout_unsubscribe.html",
+			"/en/abandoned-checkout-unsubscribe",
+			email=email,
+			token=token,
+			done="1",
+		)
+		self.assertIn(f"no longer write to {email} about carts left behind and past orders", done_html)
 
 		status, recover_html = self.render(
 			"pages/cart/recover.html",

@@ -408,16 +408,18 @@ def execute_store_email(label: str, doc, params: dict, context: dict, render_fn)
 			"subject": subject,
 		}
 
-	frappe.sendmail(
-		recipients=[recipient],
-		subject=subject,
-		wrapper=EMAIL_WRAPPER,
-		add_css=False,
-		add_unsubscribe_link=False,
-		reference_doctype=doc.doctype,
-		reference_name=doc.name,
-		**email_kwargs,
-	)
+	# //// Neoffice — upstream calls this in the worker's language: the frame (« Unsubscribe », « Sent by ») left in English.
+	with print_language(language):
+		frappe.sendmail(
+			recipients=[recipient],
+			subject=subject,
+			wrapper=EMAIL_WRAPPER,
+			add_css=False,
+			add_unsubscribe_link=False,
+			reference_doctype=doc.doctype,
+			reference_name=doc.name,
+			**email_kwargs,
+		)
 	return {
 		"detail": _("Sent store email to {0}").format(recipient),
 		"status": "Sent",

@@ -37547,7 +37547,7 @@ msgstr "L'acheteur a déjà repassé commande."
 
 #: commera/automation/follow_ups.py:60
 msgid "The buyer unsubscribed."
-msgstr "L'acheteur s'est désinscrit."
+msgstr "L'acheteur s'est désabonné."
 
 #: commera/automation/follow_ups.py:62
 msgid "The checkout did not tell this buyer that the shop may write to them, and they are not subscribed to the newsletter."
@@ -37630,7 +37630,7 @@ msgstr "Informé des courriels de suivi"
 
 #: commera/www/abandoned-checkout-unsubscribe.html:16
 msgid "Unsubscribe from reminders and follow-ups"
-msgstr "Se désinscrire des rappels et des messages de suivi"
+msgstr "Se désabonner des rappels et des messages de suivi"
 
 #: commera/automation/follow_up_steps.py:217
 msgid "Visit the shop"
@@ -37642,7 +37642,7 @@ msgstr "Nous restons à votre disposition"
 
 #: commera/themes/commera_standard/pages/cart/checkout.html:94
 msgid "We may email you about this purchase and similar products. You can unsubscribe at any time, free of charge."
-msgstr "Nous pourrons vous écrire au sujet de cet achat et de produits similaires. Vous pouvez vous désinscrire à tout moment, gratuitement."
+msgstr "Nous pourrons vous écrire au sujet de cet achat et de produits similaires. Vous pouvez vous désabonner à tout moment, gratuitement."
 
 #: commera/automation/follow_ups.py:123
 msgid "We would be glad to see you again"
@@ -37661,7 +37661,7 @@ msgstr "Ce qui va bien avec {product}"
 #: commera/automation/quest_nodes.py:154
 #, python-brace-format
 msgid "Writes to the buyer about what they ordered. Nothing leaves if they unsubscribed, cancelled or sent everything back. Write {product}, {order} or {customer} where their name must appear."
-msgstr "Écrit à l'acheteur au sujet de sa commande. Rien n'est envoyé s'il s'est désinscrit, a annulé ou a tout renvoyé. Écrivez {product}, {order} ou {customer} à l'endroit où doit apparaître ce nom."
+msgstr "Écrit à l'acheteur au sujet de sa commande. Rien n'est envoyé s'il s'est désabonné, a annulé ou a tout renvoyé. Écrivez {product}, {order} ou {customer} à l'endroit où doit apparaître ce nom."
 
 #: commera/automation/follow_ups.py:91
 msgid "Your opinion helps the next customers"
