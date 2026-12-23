@@ -6318,3 +6318,290 @@ Return window,مدة الإرجاع
 "Each package can be returned for this many days after its delivery date, in your store time zone. The last day is included. 0 turns off online returns.",يمكن إرجاع كل طرد خلال هذا العدد من الأيام بعد تاريخ تسليمه، وفق المنطقة الزمنية لمتجرك. اليوم الأخير محسوب. القيمة 0 توقف الإرجاع عبر الإنترنت.
 Return Period (Days) After Delivery,مدة الإرجاع (بالأيام) بعد التسليم
 "Each parcel has its own return window. It starts on the day the parcel is delivered, in the site's time zone, and includes the last day. A parcel delivered before delivery times were recorded uses the carrier's delivery scan, or its dispatch date if there is no scan. Set 0 to turn off online returns.",لكل طرد مدة إرجاع خاصة به. تبدأ يوم تسليم الطرد وفق المنطقة الزمنية للموقع، وتشمل اليوم الأخير. الطرد الذي سُلّم قبل بدء تسجيل أوقات التسليم يعتمد على مسح التسليم لدى شركة الشحن، أو على تاريخ إرساله إن لم يوجد مسح. اضبط القيمة على 0 لإيقاف الإرجاع عبر الإنترنت.
+This gift card no longer exists.,بطاقة الهدايا هذه لم تعد موجودة.
+This customer no longer exists.,هذا العميل لم يعد موجودًا.
+Only the date and the customer of a card can be changed.,لا يمكن تغيير إلا تاريخ البطاقة وعميلها.
+Write the email address this card is sent to.,اكتب عنوان البريد الإلكتروني الذي تُرسل إليه هذه البطاقة.
+Say which column holds the code and which one holds the balance.,حدّد العمود الذي يحتوي على الرمز، والعمود الذي يحتوي على الرصيد.
+Imported: {0}.,تم الاستيراد: {0}.
+This code already exists,هذا الرمز موجود مسبقًا
+Choose a different column for each thing.,اختر عمودًا مختلفًا لكل معلومة.
+The date for the cards without one is today or later.,تاريخ البطاقات التي ليس لها تاريخ يكون اليوم أو لاحقًا.
+Say whether these cards were sold with VAT or without.,حدّد ما إذا كانت هذه البطاقات قد بيعت مع ضريبة القيمة المضافة أم بدونها.
+"Cards sold without VAT need the till's application, which keeps the account they sit on.",البطاقات المباعة بدون ضريبة القيمة المضافة تحتاج إلى تطبيق صندوق الدفع، الذي يحفظ الحساب الذي تُقيَّد عليه.
+Choose the account that holds the cards sold without VAT.,اختر الحساب الذي يحتفظ بالبطاقات المباعة بدون ضريبة القيمة المضافة.
+"This file holds codes, and anybody can open it. Send it as a private file.",هذا الملف يحتوي على رموز، ويستطيع أي شخص فتحه. أرسله كملف خاص.
+"The file is empty. It needs a line of titles, then one line for each card.",الملف فارغ. يحتاج إلى سطر للعناوين، ثم سطر لكل بطاقة.
+The file has more than {0} cards. Split it.,يحتوي الملف على أكثر من {0} بطاقة. قسّمه.
+Same code as line {0},الرمز نفسه في السطر {0}
+Code missing,الرمز مفقود
+The spreadsheet cut this code: write the column as text,قطع جدول البيانات هذا الرمز: اكتب العمود كنص
+A code has between {0} and {1} characters,يجب أن يتكون الرمز من {0} إلى {1} حرفًا
+Amount missing,المبلغ مفقود
+Nothing is left on this card,لم يبقَ شيء على هذه البطاقة
+Date not understood,التاريخ غير مفهوم
+"Write for how many months a card is valid, or leave it empty for no end date.",اكتب عدد الأشهر التي تكون فيها البطاقة صالحة، أو اتركه فارغًا إن لم يكن لها تاريخ انتهاء.
+Your shop already has its gift card.,لدى متجرك بطاقة هدايا خاصة به بالفعل.
+Your shop has no logo: the card writes its name.,ليس لمتجرك شعار: تكتب البطاقة اسمه.
+"Your logo has a background of its own: it stays as it is, on a plate.",لشعارك خلفية خاصة به: يبقى كما هو، على لوحة خاصة به.
+The card takes your colour: your logo reads on it.,تأخذ البطاقة لونك: يظهر شعارك عليها بوضوح.
+"Your logo is dark: the card takes a light ground, for it to read.",شعارك داكن: تأخذ البطاقة خلفية فاتحة ليظهر بوضوح.
+Write the amount of the card.,اكتب مبلغ البطاقة.
+Say why this card is given: it stays written on the card.,اذكر سبب منح هذه البطاقة: يبقى مكتوبًا على البطاقة.
+Given: {0}. {1},تم المنح: {0}. {1}
+"The end date of a card is today or later. To stop a card, switch it off.",تاريخ انتهاء البطاقة هو اليوم أو لاحقًا. لإيقاف بطاقة، أطفئها.
+Switch the card on before you change its date.,شغّل البطاقة قبل أن تغيّر تاريخها.
+Valid until {0} (was: {1}).,صالحة حتى {0} (سابقًا: {1}).
+Customer: {0} (was: {1}).,العميل: {0} (سابقًا: {1}).
+Switched off.,أُطفئت.
+Switched on again.,أُعيد تشغيلها.
+The whole code was shown.,عُرض الرمز كاملًا.
+The code was sent to {0}.,أُرسل الرمز إلى {0}.
+This gift card has been switched off by the shop.,أوقف المتجر بطاقة الهدايا هذه.
+A program needs one level at least.,يحتاج البرنامج إلى مستوى واحد على الأقل.
+A program has {0} levels at most.,يتضمن البرنامج {0} مستويات كحد أقصى.
+Give each level a name.,أعطِ كل مستوى اسمًا.
+Two levels have the name {0}.,مستويان يحملان الاسم {0}.
+{0} starts above {1}.,يبدأ {0} فوق {1}.
+Say how many points {0} gives.,حدّد عدد النقاط التي يمنحها {0}.
+Switch the loyalty points on to save them.,شغّل نقاط الولاء لحفظها.
+Choose an expense account of the company.,اختر حساب مصروفات للشركة.
+Say what 100 points are worth.,حدّد قيمة 100 نقطة.
+Choose the account that bears the value of the points.,اختر الحساب الذي يتحمل قيمة النقاط.
+Name or email,الاسم أو البريد الإلكتروني
+Switched on again,أُعيد تشغيلها
+Switch off this card?,هل تريد إطفاء هذه البطاقة؟
+"Nobody can pay with it any more. Its balance stays, and you can switch it back on.",لم يعد أحد يستطيع الدفع بها. يبقى رصيدها، ويمكنك إعادة تشغيلها.
+Switch off,إطفاء
+Switched off,مُطفأة,A gift card
+Email sent to {0},أُرسل البريد الإلكتروني إلى {0}
+"Sold, invoice {0}",مباعة، الفاتورة {0}
+Sold,مباعة,A gift card
+Till receipt {0},إيصال صندوق الدفع {0}
+"Given back, order {0}",أُعيدت، الطلب {0}
+Origin,المصدر,A gift card
+On,بتاريخ,The day of a sale
+Used,مرات الاستخدام,How many times
+once,مرة واحدة
+{0} times,{0} مرات
+never,أبدًا
+VAT,ضريبة القيمة المضافة
+at the sale,عند البيع
+when it is used,عند الاستخدام
+This card cannot be shown,لا يمكن عرض هذه البطاقة
+Balance,الرصيد,Left on a gift card
+of {0},من {0},What a gift card was sold for
+What happened,ما الذي حدث,A gift card
+Settings of the card,إعدادات البطاقة
+"The balance is not changed by hand: only an order, a cancellation or the till moves it.",لا يُغيَّر الرصيد يدويًا: لا يحركه إلا طلب أو إلغاء أو صندوق الدفع.
+This card,هذه البطاقة
+See the whole code,عرض الرمز كاملًا
+Send the email again,أعِد إرسال البريد الإلكتروني
+Send by email,أرسل بالبريد الإلكتروني
+Print the card,اطبع البطاقة
+Switch back on,أعِد التشغيل
+Send the card by email,أرسل البطاقة بالبريد الإلكتروني
+Send,إرسال
+"The email holds the card, its code and its date. Whoever has the code can pay with it.",يحتوي البريد الإلكتروني على البطاقة ورمزها وتاريخها. كل من يملك الرمز يستطيع الدفع بها.
+File,الملف,Step of an import
+Columns,الأعمدة,Step of an import
+Check,التحقق,Step of an import
+Done,تم,Step of an import
+No line is ready.,لا يوجد سطر جاهز.
+Go on,متابعة
+Import 1 card,استيراد بطاقة واحدة
+Import {0} cards,استيراد {0} بطاقة
+Leave this import?,هل تريد مغادرة هذا الاستيراد؟
+{0} cards are made and stay. The others are not.,تُنشأ {0} بطاقة وتبقى. الباقي لا يُنشأ.
+No card is made yet.,لم تُنشأ أي بطاقة بعد.
+Import gift cards,استيراد بطاقات الهدايا
+1 card imported,تم استيراد بطاقة واحدة
+{0} cards imported,تم استيراد {0} بطاقة
+"{0} lines were left out. Correct them in the file, then import it.",تم استبعاد {0} سطرًا. صحّحها في الملف، ثم استورده.
+They can be used in the shop and at the till. No email was sent.,يمكن استخدامها في المتجر وعند صندوق الدفع. لم يُرسل أي بريد إلكتروني.
+Download the lines to correct,تنزيل الأسطر المطلوب تصحيحها
+See the cards,عرض البطاقات
+{0} of {1} cards made,تم إنشاء {0} من {1} بطاقة
+Nothing is saved before the last step.,لا يُحفظ شيء قبل الخطوة الأخيرة.
+Say why the card is given: it stays written on it.,اذكر سبب منح البطاقة: يبقى مكتوبًا عليها.
+Discard this card?,هل تريد تجاهل هذه البطاقة؟
+Value,القيمة,What a gift card was sold for
+No end,بلا انتهاء,A gift card
+Sent to,أُرسلت إلى,The email of a gift card
+nobody,لا أحد
+Give a gift card,امنح بطاقة هدايا
+The card,البطاقة,Gift card
+"A late delivery, a thank you…",تأخير في التسليم، شكرًا لك…
+For whom,لمن
+"With an email, the card leaves at once. Without one, you print it or read its code.",مع بريد إلكتروني، تُرسل البطاقة فورًا. بدونه، تطبعها أو تقرأ رمزها.
+"Nobody pays for this card: it counts as a discount when it is used, never as a sale.",لا يدفع أحد ثمن هذه البطاقة: تُحسب خصمًا عند استخدامها، لا بيعًا أبدًا.
+Create and send,إنشاء وإرسال
+Create the card,إنشاء البطاقة,Gift card
+Not in my file,ليس في ملفي
+Column {0},العمود {0}
+The titles of your file told us most of it. Check what is left on each card: a file often holds the first amount too.,عناوين ملفك أخبرتنا بمعظمه. تحقّق مما تبقّى على كل بطاقة: غالبًا ما يحتوي الملف على المبلغ الأول أيضًا.
+What we need,ما نحتاج إليه
+Send the list of your cards,أرسل قائمة بطاقاتك
+"A CSV or Excel file with one line for each card: its code and what is left on it. A date and the email of the customer are read too, whatever the titles of the columns.",ملف CSV أو Excel يحتوي على سطر لكل بطاقة: رمزها والمتبقي عليها. يُقرأ التاريخ وبريد العميل الإلكتروني أيضًا، مهما كانت عناوين الأعمدة.
+1 line,سطر واحد
+All,الكل,Lines of a file
+To correct,للتصحيح
+Ready,جاهز,Lines of a file
+The VAT was paid at the sale: the card is a discount when it is used.,دُفعت ضريبة القيمة المضافة عند البيع: تُعد البطاقة خصمًا عند استخدامها.
+The VAT is counted when the card is used.,تُحتسب ضريبة القيمة المضافة عند استخدام البطاقة.
+Ask your accountant if you do not know: it cannot be changed afterwards.,اسأل محاسبك إن لم تكن تعرف: لا يمكن تغييره لاحقًا.
+Its date has passed: it comes in as expired.,انقضى تاريخها: تُستورد منتهية الصلاحية.
+No date in the file.,لا يوجد تاريخ في الملف.
+"No card is made yet, and no email leaves. The lines to correct are left out, in a file to download.",لم تُنشأ أي بطاقة بعد، ولا يُرسل أي بريد إلكتروني. تُستبعد الأسطر المطلوب تصحيحها، في ملف للتنزيل.
+1 card ready,بطاقة واحدة جاهزة
+{0} cards ready,{0} بطاقة جاهزة
+{0} to correct,{0} للتصحيح
+{0} to honour,{0} مستحقة
+"Cards without a date, valid until",بطاقات بلا تاريخ، صالحة حتى
+These cards were sold,بيعت هذه البطاقات
+Without VAT,بدون ضريبة القيمة المضافة
+With VAT,مع ضريبة القيمة المضافة
+Choose,اختر
+Account that holds them,الحساب الذي يحتفظ بها
+Choose an account,اختر حسابًا
+Lines of the file,أسطر الملف
+Line,السطر,A line of a file
+State,الحالة,A line of a file
+Ready,جاهز,A line of a file
+The first {0} of {1} lines.,أول {0} من {1} سطرًا.
+"Offer at least one amount, or let the buyer write theirs.",اعرض مبلغًا واحدًا على الأقل، أو دع المشتري يكتب مبلغه.
+Write the smallest amount.,اكتب أصغر مبلغ.
+The largest amount must be above the smallest one.,يجب أن يكون أكبر مبلغ أعلى من أصغر مبلغ.
+"Write a number of months, or nothing.",اكتب عدد أشهر، أو اتركه فارغًا.
+Empty: a card has no end.,فارغ: البطاقة بلا انتهاء.
+That is 1 year.,أي سنة واحدة.
+That is {0} years.,أي {0} سنوات.
+The gift card settings could not be read,تعذّرت قراءة إعدادات بطاقات الهدايا
+Amounts,المبالغ,A gift card
+The price of this product is the amount chosen.,سعر هذا المنتج هو المبلغ المختار.
+See the card sold,عرض البطاقة المباعة
+See the {0} cards sold,عرض {0} بطاقة مباعة
+Amounts offered,المبالغ المعروضة
+Amount to add,المبلغ المراد إضافته
+Add an amount,أضف مبلغًا
+Another amount,مبلغ آخر
+The buyer writes the amount of their choice.,يكتب المشتري المبلغ الذي يختاره.
+At least,على الأقل
+At most,على الأكثر
+Valid for,صالحة لمدة,A gift card
+months,أشهر
+A card already sold keeps its amount and its date.,تحتفظ البطاقة المباعة بمبلغها وتاريخها.
+"It draws itself, with the logo and the colour of the shop that sells it.",ترسم نفسها بشعار المتجر الذي يبيعها ولونه.
+Change the model,تغيير النموذج
+Model « {0} »,النموذج « {0} »
+The amount and the drawing change with what the buyer chooses.,يتغيّر المبلغ والرسم بحسب اختيار المشتري.
+Sending,الإرسال,A gift card
+"By email, never shipped.",بالبريد الإلكتروني فقط، ولا تُشحن أبدًا.
+The email « Your gift card »,البريد الإلكتروني « بطاقة هداياك »
+Your shop sends its own: {0}.,متجرك يرسل بريده الخاص: {0}.
+"It leaves as soon as the order is paid, with the code.",تُرسل فور دفع الطلب، مع الرمز.
+See the email,عرض البريد الإلكتروني
+as chosen,حسب الاختيار,The price of a gift card
+"The card draws itself, with your logo and your colour.",ترسم البطاقة نفسها بشعارك ولونك.
+Try an amount,جرّب مبلغًا
+The model,النموذج,Drawing of a gift card
+"The larger the amount, the more the drawing opens.",كلما كبر المبلغ، انفتح الرسم أكثر.
+Change the photo,تغيير الصورة
+Follow the shop,اتبع المتجر
+The logo and the colour of its theme. Off: you choose a colour.,شعار المتجر ولون قالبه. عند التعطيل: تختار لونًا.
+Colour of the card,لون البطاقة
+"The amounts, the duration, the shops",المبالغ، والمدة، والمتاجر
+They are set on the product « Gift card ».,تُضبط في المنتج « بطاقة الهدايا ».
+"Your shop sells no gift card yet. It is a product, which you publish when it is ready.",متجرك لا يبيع بطاقات هدايا بعد. إنها منتج تنشره عندما يكون جاهزًا.
+Sell a gift card,بيع بطاقة هدايا
+"The same card, with its code and its date.",البطاقة نفسها، مع رمزها وتاريخها.
+See,عرض
+Bronze,برونزي,Loyalty level
+Write from which amount {0} starts.,اكتب من أي مبلغ يبدأ {0}.
+points,نقاط
+point,نقطة
+Loyalty,الولاء,Settings part
+"The points your buyers earn and spend, online and at the till.",النقاط التي يكسبها المشترون وينفقونها، عبر الإنترنت وعند صندوق الدفع.
+The loyalty settings could not be read,تعذّرت قراءة إعدادات الولاء
+"Off: nobody earns any, and those already earned stay.",عند الإيقاف: لا أحد يكسب نقاطًا، وتبقى النقاط المكتسبة سابقًا.
+"The till still gives points with « {0} ». Switched on, the shop gives and takes the same ones.",ما زال صندوق الدفع يمنح النقاط بـ« {0} ». عند التشغيل، يمنح المتجر النقاط نفسها ويأخذها.
+100 points are worth,100 نقطة تساوي
+The buyer takes them off in the cart.,يخصمها المشتري في السلة.
+A point stays valid,تبقى النقطة صالحة
+Then it goes by itself. Empty: no end.,بعدها تنتهي وحدها. فارغ: بلا انتهاء.
+Booked on,مسجَّلة على حساب,An account
+The expense account that bears the value of the points used.,حساب المصروفات الذي يتحمل قيمة النقاط المستخدمة.
+Levels,المستويات,Loyalty levels
+Every purchase of a customer counts. They go up by themselves.,تُحتسب كل مشتريات العميل. ينتقل العملاء إلى المستوى الأعلى تلقائيًا.
+Level,المستوى,Loyalty level
+From,من,The amount a loyalty level starts at
+{0} gives,يمنح {0}
+Name of the level,اسم المستوى
+1st purchase,أول شراء
+{0} starts at,يبدأ {0} من
+Points {0} gives,النقاط التي يمنحها {0}
+Start the points,تشغيل النقاط
+Show the gauge to the buyer,عرض مؤشر التقدم للمشتري
+"In their account, in the cart and after the order.",في حسابه، وفي السلة وبعد الطلب.
+What a customer who bought for {0} sees,ما يراه العميل الذي اشترى بمبلغ {0}
+Show visitors what they would earn,عرض ما قد يكسبه الزوار
+"« Earn 24 points », on the product and in the cart.",« اكسب 24 نقطة »، على المنتج وفي السلة.
+Code of the card,رمز البطاقة
+What is left on it,المتبقي عليها
+Email of the customer,البريد الإلكتروني للعميل
+Say whether these cards were sold with VAT.,حدّد ما إذا كانت هذه البطاقات قد بيعت مع ضريبة القيمة المضافة.
+New,جديدة,A gift card nobody used yet
+Partly used,مستخدمة جزئيًا,A gift card
+Used,مستخدمة,A gift card
+Expired,منتهية الصلاحية,A gift card
+Taken back,مستردّة,"A gift card, with the sale that was cancelled"
+Online,عبر الإنترنت,Where a gift card comes from
+Till,صندوق الدفع,Where a gift card comes from
+Given,ممنوحة,Where a gift card comes from
+Imported,مستوردة,Where a gift card comes from
+Ribbon,شريط,Drawing of a gift card
+Waves,أمواج,Drawing of a gift card
+Party,احتفال,Drawing of a gift card
+Your photo,صورتك,Drawing of a gift card
+gift-cards-to-correct,gift-cards-to-correct
+All,الكل,Views of the gift cards
+With a balance,بها رصيد,Views of the gift cards
+Used,مستخدمة,Views of the gift cards
+Expired,منتهية الصلاحية,Views of the gift cards
+No card with a balance,لا توجد بطاقة بها رصيد
+"Every card has been used, or is over.",استُخدمت كل البطاقات، أو انتهت.
+No card used to the end yet,لم تُستخدم أي بطاقة حتى نهايتها بعد
+No card is over,لا توجد بطاقة منتهية
+A card whose date has passed keeps its balance here.,تحتفظ البطاقة التي انقضى تاريخها برصيدها هنا.
+First sold,الأقدم بيعًا
+Ends first,تنتهي أولًا
+Largest balance,أكبر رصيد
+Sold on,تاريخ البيع
+Card,البطاقة,Gift card
+State,الحالة,State of a gift card
+No card matches that search,لا توجد بطاقة تطابق هذا البحث
+"on 1 card sold online, at the till, given or imported.",على بطاقة واحدة مباعة عبر الإنترنت، أو عند صندوق الدفع، أو ممنوحة، أو مستوردة.
+"on {0} cards sold online, at the till, given or imported.",على {0} بطاقة مباعة عبر الإنترنت، أو عند صندوق الدفع، أو ممنوحة، أو مستوردة.
+1 ends by {0}.,بطاقة واحدة تنتهي بحلول {0}.
+{0} end by {1}.,{0} تنتهي بحلول {1}.
+card ticked,بطاقة مختارة
+cards ticked,بطاقات مختارة
+Switch off these {0} cards?,هل تريد إطفاء هذه البطاقات {0}؟
+1 card switched off,تم إطفاء بطاقة واحدة
+{0} cards switched off,تم إطفاء {0} بطاقة
+{0} of {1} cards switched off. {2} failed,تم إطفاء {0} من {1} بطاقة. فشلت {2}
+Create a card,إنشاء بطاقة
+Code or customer,الرمز أو العميل
+Select cards to act on them,اختر البطاقات لتنفيذ إجراء عليها
+No gift card yet,لا توجد بطاقة هدايا بعد
+"The cards you sell, give or import are listed here, with what is left on each.",تظهر هنا البطاقات التي تبيعها أو تمنحها أو تستوردها، مع المتبقي على كل بطاقة.
+{0} still to honour,{0} لا تزال مستحقة
+"Sold without VAT, a card has it counted when it is used. Sold with VAT, it is a discount when it is used.",إذا بيعت بدون ضريبة القيمة المضافة، تُحسب الضريبة عند استخدام البطاقة. وإذا بيعت مع ضريبة القيمة المضافة، فهي خصم عند استخدامها.
+Hide The Levels From Customers,إخفاء المستويات عن العملاء
+The levels stay in the program: the shop only stops showing them.,تبقى المستويات في البرنامج: يتوقف المتجر فقط عن عرضها.
+{0} left,المتبقي {0},What stays on a gift card
+Amount not understood: {0},المبلغ غير مفهوم: {0}
+"The program was changed in the meantime. Reload the page, then change its levels.",تم تعديل البرنامج في الأثناء. أعِد تحميل الصفحة، ثم عدّل مستوياته.
+End Of The Program,نهاية البرنامج
+The end date the program had before it was switched off.,تاريخ الانتهاء الذي كان للبرنامج قبل إيقافه.
+The last answer was lost: some cards may be made. Go on with the import to know.,فُقد الرد الأخير: ربما تم إنشاء بعض البطاقات. تابِع الاستيراد لتعرف ذلك.

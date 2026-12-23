@@ -14,6 +14,7 @@ import VariantEditor from '../components/VariantEditor.vue'
 import VariantJobProgress from '../components/VariantJobProgress.vue'
 import ProductShipping from '../components/product/ProductShipping.vue'
 import ProductBasics from '../components/product/ProductBasics.vue'
+import ProductGiftCard from '../components/product/ProductGiftCard.vue' // //// Neoffice — see its header
 import ProductPhotos from '../components/product/ProductPhotos.vue'
 import ProductPricing from '../components/product/ProductPricing.vue'
 import ProductOrganization from '../components/product/ProductOrganization.vue'
@@ -129,7 +130,10 @@ watch(
 const changed = computed(() => (draft.value ? changedFields(draft.value, stored.value) : []))
 //// Neoffice — the ticks of the « Shops » card are part of the page's draft: Save writes them, Discard puts them back.
 const shopsCard = ref(null)
-const isDirty = computed(() => changed.value.length > 0 || Boolean(shopsCard.value?.isDirty))
+//// Neoffice — a gift card has amounts, a drawing and an email in place of a price, photos and a stock (ProductGiftCard).
+const giftCard = ref(null)
+const isGiftCard = computed(() => Boolean(product.value?.is_gift_card))
+const isDirty = computed(() => changed.value.length > 0 || Boolean(shopsCard.value?.isDirty) || Boolean(giftCard.value?.isDirty))
 
 const titleError = computed(() =>
   draft.value?.title.trim() ? titleLengthError(draft.value.title) : __('Enter a title.'),
@@ -140,7 +144,7 @@ const priceError = computed(() =>
 const originalPriceMessage = computed(() =>
   changed.value.some((field) => PRICE_FIELDS.includes(field)) ? originalPriceError(draft.value) : '',
 )
-const hasErrors = computed(() => Boolean(titleError.value || priceError.value || originalPriceMessage.value))
+const hasErrors = computed(() => Boolean(titleError.value || priceError.value || originalPriceMessage.value || giftCard.value?.error)) // //// Neoffice
 
 const updateAction = useAdminAction('catalog.update_product')
 const priceAction = useAdminAction('catalog.set_variant_price')
@@ -183,6 +187,7 @@ async function save() {
       if (!updated) return
       savedFields.push(...basics)
     }
+    if (giftCard.value?.isDirty && !(await giftCard.value.save())) return //// Neoffice
     //// Neoffice — last: a refusal (it must stay in one shop) is said in the card and leaves the rest saved.
     if (shopsCard.value?.isDirty && !(await shopsCard.value.save())) {
       tab.value = 'details'
@@ -223,6 +228,7 @@ async function focusMoreActions() {
 function discard() {
   draft.value = storedDraft(stored.value, Object.keys(stored.value))
   shopsCard.value?.discard() //// Neoffice
+  giftCard.value?.discard() //// Neoffice
   draftVersion.value += 1
   focusMoreActions()
 }
@@ -373,7 +379,7 @@ const moreActions = computed(() =>
 )
 
 // A live product with sizes out or running low leads with Add stock: that is the work it is asking for.
-const needsStockRows = computed(() => (isLive.value ? lowStockRows(product.value) : []))
+const needsStockRows = computed(() => (isLive.value && !isGiftCard.value ? lowStockRows(product.value) : [])) // //// Neoffice — a card has none
 const productPricing = ref(null)
 
 function openStock(row) {
@@ -388,13 +394,25 @@ const addStockFromHeader = () => openStock(hasNoStock(product.value) ? null : ne
 
 //// Neoffice — the page in tabs (design board 04), upstream has one long page with links to its sections. A tab left is hidden,
 //// never closed: what was typed in it stays. The tab with a field to fix says so.
+const GIFT_CARD_TABS = [
+  { id: 'amounts', label: __('Amounts', null, 'A gift card') },
+  { id: 'card', label: __('The card', null, 'Gift card') },
+  { id: 'sending', label: __('Sending', null, 'A gift card') },
+]
+//// Neoffice — upstream's tabs in two parts: a gift card has its own in the place of the sizes and the stock.
+const productTabs = computed(() =>
+  [
+    (product.value?.options?.length || product.value?.can_edit_options) && { id: 'variants', label: __('Variants') },
+    hasSizes.value && { id: 'stock', label: __('Stock') },
+  ].filter(Boolean),
+)
+//// Neoffice — see productTabs
 const tabs = computed(() =>
   [
     { id: 'details', label: __('Details'), alert: isDirty.value && hasErrors.value },
-    (product.value?.options?.length || product.value?.can_edit_options) && { id: 'variants', label: __('Variants') },
-    hasSizes.value && { id: 'stock', label: __('Stock') },
+    ...(isGiftCard.value ? GIFT_CARD_TABS : productTabs.value),
     { id: 'activity', label: __('Activity') },
-  ].filter(Boolean),
+  ],
 )
 //// Neoffice
 const tab = useRecordTab(tabs)
@@ -408,7 +426,7 @@ const openStore = () => window.open(storeUrl.value, '_blank', 'noopener')
 
 const publicationLabel = computed(() => {
   if (!isStorefrontPublished.value) return __('Published · Store private')
-  return stats.value.onHand > 0 ? __('Published') : __('Published · Sold out')
+  return isGiftCard.value || stats.value.onHand > 0 ? __('Published') : __('Published · Sold out') // //// Neoffice
 })
 const statusLabels = { draft: __('Not published'), archived: __('Archived') }
 
@@ -418,12 +436,15 @@ const parents = computed(() => [
   { label: __('Shop'), route: '/' },
   { label: __('Products'), route: listRoute('/products') },
 ])
+//// Neoffice — a gift card has no stock: published is enough for it.
 const headState = computed(() => {
   if (!isLive.value) return { label: statusLabels[product.value.status], tone: 'muted' }
-  return { label: publicationLabel.value, tone: isStorefrontPublished.value && stats.value.onHand > 0 ? 'success' : 'warn' }
+  return { label: publicationLabel.value, tone: isStorefrontPublished.value && (isGiftCard.value || stats.value.onHand > 0) ? 'success' : 'warn' }
 })
 const headMeta = computed(() => [product.value.id, product.value.category].filter(Boolean).join(' · '))
+//// Neoffice — the price of a gift card is the range of its amounts.
 const headPrice = computed(() => {
+  if (isGiftCard.value) return giftCard.value?.priceRange ?? ''
   const { priceLow: low, priceHigh: high } = stats.value
   if (!hasPrice(low)) return ''
   return low === high ? bareMoney(low) : `${bareMoney(low)} – ${bareMoney(high)}`
@@ -537,11 +558,14 @@ const loadFailure = computed(() =>
             {{ __('Fix the highlighted fields to save.') }}
           </p>
 
-          <div v-show="tab === 'details'" class="neo-record__columns" role="tabpanel" :aria-label="__('Details')">
+          <!-- //// Neoffice — the parts of a gift card are on every tab but the activity: each tab shows its own. -->
+          <div v-show="tab === 'details' || (isGiftCard && tab !== 'activity')" class="neo-record__columns" role="tabpanel" :aria-label="__('Details')">
             <div class="neo-record__main">
-              <ProductBasics :draft="draft" :title-error="titleError" />
+              <ProductBasics v-show="tab === 'details'" :draft="draft" :title-error="titleError" />
+              <ProductGiftCard v-if="isGiftCard" ref="giftCard" :key="product.id" :tab="tab" :saving="saving" />
+              <!-- //// Neoffice — the price, the photos and the parcel are not those of a gift card (ProductGiftCard). -->
               <ProductPricing
-                v-if="singleItem"
+                v-if="singleItem && !isGiftCard"
                 ref="productPricing"
                 :key="singleItem.name"
                 :product="product"
@@ -551,9 +575,10 @@ const loadFailure = computed(() =>
                 :original-price-error="originalPriceMessage"
                 @received="reloadProduct"
               />
-              <ProductPhotos v-if="product.variants.length" :product="product" @saved="reloadProduct" />
+              <!-- //// Neoffice — the same: not for a gift card. -->
+              <ProductPhotos v-if="product.variants.length && !isGiftCard" :product="product" @saved="reloadProduct" />
               <ProductShipping
-                v-if="hasSizes"
+                v-if="hasSizes && !isGiftCard"
                 :draft="draft"
                 :varies="shared.varies"
                 :has-variants="!singleItem"
@@ -562,10 +587,17 @@ const loadFailure = computed(() =>
             </div>
             <div class="neo-record__side">
               <!-- //// Neoffice — the shops that sell it (design board 04). -->
-              <ProductShops ref="shopsCard" :key="product.id" :item="product.id" :saving="saving" :published="isLive" />
+              <ProductShops ref="shopsCard" :key="product.id" :item="product.id" :saving="saving" :published="isLive" :range="isGiftCard ? headPrice : ''" />
               <ProductOrganization :draft="draft" />
               <ProductTax :draft="draft" :product="product" />
+              <!-- //// Neoffice -->
+              <p v-if="isGiftCard" class="neo-note m-0">
+                <span class="lucide-info mt-0.5 size-4 shrink-0" aria-hidden="true" />
+                <span>{{ __('Sold without VAT, a card has it counted when it is used. Sold with VAT, it is a discount when it is used.') }}</span>
+              </p>
+              <!-- //// Neoffice — its sales and stock say nothing of a gift card. -->
               <ProductSummaryPanel
+                v-if="!isGiftCard"
                 class="neo-card !p-0"
                 :product="product"
                 :stats="stats"
@@ -584,7 +616,7 @@ const loadFailure = computed(() =>
           </div>
 
           <!-- //// Neoffice -->
-          <div v-if="hasSizes" v-show="tab === 'stock'" class="neo-record__main" role="tabpanel" :aria-label="__('Stock')">
+          <div v-if="hasSizes && !isGiftCard" v-show="tab === 'stock'" class="neo-record__main" role="tabpanel" :aria-label="__('Stock')">
             <ProductStock :product="product" @open="openStock" @saved="reloadProduct" />
             <!-- The store and supplier stocks of this product, where the shop sells from several. -->
             <ProductStockSources :key="product.id" :item="product.id" />

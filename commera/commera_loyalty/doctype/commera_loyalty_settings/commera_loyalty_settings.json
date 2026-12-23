@@ -8,7 +8,9 @@
   "points_section",
   "enabled",
   "loyalty_program",
-  "show_to_guests"
+  "show_to_guests",
+  "hide_gauge",
+  "program_end"
  ],
  "fields": [
   {
@@ -34,13 +36,28 @@
    "fieldname": "show_to_guests",
    "fieldtype": "Check",
    "label": "Show Visitors What A Purchase Earns"
+  },
+  {
+   "default": "0",
+   "description": "The levels stay in the program: the shop only stops showing them.",
+   "fieldname": "hide_gauge",
+   "fieldtype": "Check",
+   "label": "Hide The Levels From Customers"
+  },
+  {
+   "description": "The end date the program had before it was switched off.",
+   "fieldname": "program_end",
+   "fieldtype": "Date",
+   "hidden": 1,
+   "label": "End Of The Program",
+   "read_only": 1
   }
  ],
  "grid_page_length": 50,
  "index_web_pages_for_search": 1,
  "issingle": 1,
  "links": [],
- "modified": "2026-12-16 00:00:00.000000",
+ "modified": "2026-12-23 03:00:00.000000",
  "modified_by": "Administrator",
  "module": "Commera Loyalty",
  "name": "Commera Loyalty Settings",

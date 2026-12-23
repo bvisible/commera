@@ -60,7 +60,7 @@
    "fieldname": "valid_months",
    "fieldtype": "Int",
    "label": "Valid For (Months)",
-   "default": "0",
+   "default": "60",
    "description": "Zero: the card never expires."
   },
   {

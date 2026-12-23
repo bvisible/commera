@@ -13,6 +13,8 @@ const props = defineProps({
   item: { type: String, required: true },
   saving: { type: Boolean, default: false },
   published: { type: Boolean, default: true },
+  // « 25 – 150 » for a gift card: the buyer chooses, and each shop sells it alike.
+  range: { type: String, default: '' },
 })
 
 const listing = ref(null)
@@ -45,6 +47,7 @@ const rows = computed(() =>
 function priceOf(shop, isTicked) {
   if (isTicked && !shop.listed) return { price: '—', note: __('sold here once saved') }
   if (!isTicked) return { price: '—', note: shop.listed ? __('taken off once saved') : __('not sold here') }
+  if (props.range) return { price: props.range, note: __('as chosen', null, 'The price of a gift card') }
   return { price: shop.price == null ? __('No price') : fullMoney(shop.price, shop.currency), note: shop.price_label ?? '' }
 }
 

@@ -29,6 +29,7 @@ const routes = [
     beforeEnter: () => bootValue('neoffice_theme', false) || '/collections',
   },
   { path: '/attributes', name: 'Attributes', component: () => import('./pages/Attributes.vue') },
+  { path: '/gift-cards', name: 'GiftCards', component: () => import('./pages/GiftCards.vue') }, // //// Neoffice
   { path: '/inventory', name: 'Inventory', component: () => import('./pages/Inventory.vue') },
   { path: '/inventory/adjustments', name: 'Adjustments', component: () => import('./pages/Adjustments.vue') },
   { path: '/pricing', name: 'Pricing', component: () => import('./pages/Pricing.vue') },

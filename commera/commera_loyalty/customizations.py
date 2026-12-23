@@ -52,7 +52,8 @@ def points_fields(insert_after: str) -> list[dict]:
 
 
 CUSTOM_FIELDS = {
-	# The cards the shop sold: by which invoice line, for how much, and what took them back (sales.py).
+	# The cards the shop sold: by which invoice line, for how much, and what took them back (sales.py). Then those
+	# the merchant gave or brought in from a file, why, and one he switched off with the date it had (cards.py).
 	"Coupon Code": [
 		card_field(
 			"custom_commera_invoice", "Sold By Invoice", "used", fieldtype="Link", options="Sales Invoice"
@@ -62,6 +63,22 @@ CUSTOM_FIELDS = {
 		),
 		card_field("custom_commera_value", "Sold For", "custom_commera_invoice_row", fieldtype="Currency"),
 		card_field("custom_commera_voided_by", "Voided By", "custom_commera_value", fieldtype="Data"),
+		card_field(
+			"custom_commera_source",
+			"Made By The Shop",
+			"custom_commera_voided_by",
+			fieldtype="Select",
+			options="\nGiven\nImported",
+		),
+		card_field("custom_commera_reason", "Given Because", "custom_commera_source", fieldtype="Small Text"),
+		card_field("custom_commera_disabled", "Switched Off", "custom_commera_reason", fieldtype="Check"),
+		card_field(
+			"custom_commera_date_before",
+			"Valid Until Before",
+			"custom_commera_disabled",
+			fieldtype="Date",
+			hidden=1,
+		),
 	],
 	"Commera Cart": [
 		card_field(

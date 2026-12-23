@@ -8,24 +8,21 @@ A gift card item the webshop sells stays the webshop's: it creates those cards i
 """
 
 import json
-import secrets
 
 import frappe
 from frappe import _
-from frappe.utils.data import add_months, cint, flt, today
+from frappe.utils.data import cint, flt
 
 from commera import listed_addresses  # //// Neoffice
 from commera.commera_loyalty import emails, ledger
+from commera.commera_loyalty.cards import VALUE, make_card
 from commera.commera_loyalty.orders import ORIGIN, SALE_ACCOUNT, SOLD_WITHOUT_VAT
 from commera.discounts.allocations import get_allocations
 
 SOLD_INVOICE = "custom_commera_invoice"
 SOLD_ROW = "custom_commera_invoice_row"
-VALUE = "custom_commera_value"
 VOIDED_BY = "custom_commera_voided_by"
 SOLD_WITH_VAT = "Sold with VAT"
-# No 0/O nor 1/I: the code is read off a paper and typed.
-CODE_ALPHABET = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"
 
 
 def get_card_item() -> str | None:
@@ -133,38 +130,12 @@ def mint(invoice, row):
 	value = get_value(invoice, row)
 	if value <= 0:
 		return
-	code = new_code()
-	months = cint(frappe.db.get_single_value("Commera Gift Card Settings", "valid_months"))
-	card = frappe.get_doc(
-		{
-			"doctype": "Coupon Code",
-			# The name shows in lists and links: it never carries the whole code.
-			"coupon_name": f"{_('Gift Card')} {value:.2f} {code[-4:]} {frappe.generate_hash(length=6)}",
-			"coupon_type": "Gift Card",
-			"coupon_code": code,
-			"customer": invoice.customer,
-			"pricing_rule": ledger.shared_rule(value),
-			"valid_from": today(),
-			"valid_upto": add_months(today(), months) if months > 0 else None,
-			ledger.BALANCE: value,
-			VALUE: value,
-			SOLD_INVOICE: invoice.name,
-			SOLD_ROW: row.name,
-			**get_origin(invoice, row),
-		}
+	return make_card(
+		value,
+		invoice.customer,
+		**{SOLD_INVOICE: invoice.name, SOLD_ROW: row.name},
+		**get_origin(invoice, row),
 	)
-	if card.meta.has_field("original_gift_card_amount"):  # POS Next reads it
-		card.original_gift_card_amount = value
-	card.insert(ignore_permissions=True)
-	return card.name
-
-
-def new_code() -> str:
-	for _attempt in range(20):
-		code = "-".join("".join(secrets.choice(CODE_ALPHABET) for _ in range(4)) for _ in range(3))
-		if not frappe.db.exists("Coupon Code", {"coupon_code": code}):
-			return code
-	frappe.throw(_("Please try again"))
 
 
 def get_origin(invoice, row) -> dict:
@@ -218,8 +189,10 @@ def void(card, document: str):
 	# Never the Pricing Rule: every shop card of this amount shares it.
 	values = {ledger.BALANCE: 0, "used": 1, VOIDED_BY: document}
 	frappe.db.set_value("Coupon Code", card.name, values, update_modified=False)
+	text = _("Voided: {0} took back the sale of this gift card.").format(document)
+	change = -flt(card.get(ledger.BALANCE), 2)
 	ledger.note(
-		card.name, f"void {document}", _("Voided: {0} took back the sale of this gift card.").format(document)
+		card.name, f"void {document}", text, kind="taken_back", document=document, change=change, left=0
 	)
 
 
@@ -227,7 +200,10 @@ def restore(card, document: str, **values):
 	values |= {ledger.BALANCE: flt(card.get(VALUE), 2), "used": 0, VOIDED_BY: None}
 	frappe.db.set_value("Coupon Code", card.name, values, update_modified=False)
 	text = _("Given back: {0} no longer holds this gift card's sale back.").format(document)
-	ledger.note(card.name, f"back {document}", text)
+	worth = flt(card.get(VALUE), 2)
+	ledger.note(
+		card.name, f"back {document}", text, kind="sale_back", document=document, change=worth, left=worth
+	)
 
 
 def on_invoice_cancel(invoice, method=None):

@@ -3,9 +3,10 @@
 
 import frappe
 from frappe import _
-from frappe.utils.data import cint, flt
+from frappe.utils.data import flt
 
 from commera.commera_loyalty.card_look import draw_gift_card, draw_gift_card_frames, say_amount
+from commera.commera_loyalty.cards import get_valid_months
 from commera.commera_loyalty.product import add_card_worths, get_currency_refusal, get_gift_card_offer
 from commera.commera_loyalty.sales import get_card_item
 from commera.sdk.format import money, number
@@ -69,10 +70,6 @@ def draw_card_tile(product) -> str | None:
 	if product.get("image") or not product.get("item_code") or product["item_code"] != get_card_item():
 		return None
 	return draw_gift_card((get_gift_card_offer() or {}).get("start") or 0)
-
-
-def get_valid_months() -> int:
-	return cint(frappe.db.get_single_value("Commera Gift Card Settings", "valid_months"))
 
 
 def add_order_card_looks(name: str, lines: list[dict]):

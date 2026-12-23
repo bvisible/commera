@@ -3,6 +3,7 @@
 (commera/notifications.py), sent once the payment or the order is committed."""
 
 import frappe
+from frappe import _
 from frappe.translate import print_language
 from frappe.utils.data import add_months, flt, today
 
@@ -48,30 +49,48 @@ def send_card_codes(invoice: str, cards: list[str]):
 	recipient = get_recipient(sale.contact_email, sale.customer)
 	if not recipient:
 		return
-	template, language = get_template(), get_language(recipient)
 	for name in cards:
-		send_card_code(name, sale, recipient, template, language)
+		send_card(name, recipient, reference=sale)
 
 
-def send_card_code(name: str, sale, recipient: str, template: str | None, language: str):
+def send_card(name: str, recipient: str, *, reference=None):
+	"""One card to one address. The card says where its code went, so that nobody has to read it to know."""
+	from commera.commera_loyalty.account import get_card_stamp
 	from commera.notifications import deliver_customer_email
 
 	card = frappe.get_doc("Coupon Code", name)
-	if template:
-		send_as_written(recipient, template, card, sale.name)
-		return
-	with print_language(language):
-		args = get_card_args(card, sale)
-	deliver_customer_email(CARD_EMAIL, [recipient], args, reference=sale, language=language)
+	reference = reference or card
+	if template := get_template():
+		send_as_written(recipient, template, card, reference)
+	else:
+		language = get_language(recipient)
+		with print_language(language):
+			args = get_card_args(card, get_card_stamp(card.name), reference.get("company"))
+		deliver_customer_email(CARD_EMAIL, [recipient], args, reference=reference, language=language)
+	text = _("The code was sent to {0}.").format(recipient)
+	ledger.note(card.name, "emailed", text, kind="emailed", to=recipient)
 
 
-def get_card_args(card, sale) -> dict:
+def get_card_recipient(card) -> str | None:
+	"""Who this card was sent to last, else the buyer it was sold to, else its customer."""
+	from commera.commera_loyalty.sales import SOLD_INVOICE
+
+	filters = {"reference_doctype": "Coupon Code", "reference_name": card.name}
+	filters |= {"content": ["like", "%(emailed)%"]}
+	last = frappe.get_all("Comment", filters, pluck="subject", order_by="creation desc, name desc", limit=1)
+	if last and (sent_to := frappe.parse_json(last[0] or "{}").get("to")):
+		return sent_to
+	invoice = card.get(SOLD_INVOICE)
+	buyer = invoice and frappe.db.get_value("Sales Invoice", invoice, "contact_email")
+	return get_recipient(buyer, card.customer)
+
+
+def get_card_args(card, stamp: str | None, company: str | None) -> dict:
 	from commera.commera_loyalty.account import describe_card, get_print_link, get_worth
 
-	stamp = sale.get(shop.STAMP_FIELD)
 	shown = describe_card(card, stamp=stamp)
 	return {
-		**get_shop_args(sale.company, stamp),
+		**get_shop_args(company, stamp),
 		"code": card.coupon_code,
 		"worth": shown["worth"],
 		"valid_upto": shown["valid_upto"],
@@ -142,14 +161,14 @@ def get_template() -> frappe._dict | None:
 	return frappe.db.get_value("Notification", name, ["subject", "message"], as_dict=True) if name else None
 
 
-def send_as_written(recipient: str, template: frappe._dict, card, invoice: str):
+def send_as_written(recipient: str, template: frappe._dict, card, reference):
 	context = {"doc": card}
 	frappe.sendmail(
 		recipients=[recipient],
 		subject=frappe.render_template(template.subject, context),
 		message=frappe.render_template(template.message, context),
-		reference_doctype="Sales Invoice",
-		reference_name=invoice,
+		reference_doctype=reference.doctype,
+		reference_name=reference.name,
 	)
 
 

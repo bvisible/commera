@@ -113,8 +113,8 @@ def forget_pictures():
 
 
 def read_file(url: str, folders: tuple = ("/files/", "/assets/")) -> bytes | None:
-	"""The content of a file of this site. Nothing is fetched from elsewhere."""
-	if not url.startswith(folders):
+	"""The content of a file of this site. Nothing is fetched from elsewhere, nor by a way out of its folder."""
+	if not url.startswith(folders) or ".." in url.split("/"):
 		return None
 	if not url.startswith("/assets/"):
 		name = frappe.db.get_value("File", {"file_url": url})

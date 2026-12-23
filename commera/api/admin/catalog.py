@@ -53,6 +53,7 @@ from commera.catalog.publish import get_publish_blockers
 from commera.catalog.variant_jobs import get_variant_job_status as read_variant_job_status
 from commera.catalog.variant_jobs import retry_variant_job_run
 from commera.category_tree import get_choices
+from commera.commera_loyalty.sales import get_card_item  # //// Neoffice
 from commera.core import run_once_per_request_key, stock_receipt_payload
 from commera.data.product_taxonomy import (
 	find_category,
@@ -144,7 +145,8 @@ def get_pricing_rows(
 def get_product(item_template: str):
 	"""Everything one product's edit screen needs, in one call."""
 	frappe.has_permission("Item", doc=item_template, ptype="read", throw=True)
-	return build_product_detail(item_template)
+	# //// Neoffice — the page of the gift card shows its amounts and its drawing instead of a price and photos.
+	return {**build_product_detail(item_template), "is_gift_card": item_template == get_card_item()}
 
 
 @frappe.whitelist()

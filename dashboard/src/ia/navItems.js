@@ -42,6 +42,8 @@ export const NAV_ITEMS = {
   categories: { label: __('Categories'), icon: moduleIcon('categories'), to: '/categories', keywords: ['category', 'tree'] },
   collections: { label: __('Collections'), icon: moduleIcon('collections'), to: '/collections', keywords: collectionWords(['category', 'categories', 'group']) },
   attributes: { label: __('Options'), icon: moduleIcon('options'), to: '/attributes', keywords: ['attribute', 'variant', 'option', 'size', 'colour', 'color'] },
+  // //// Neoffice — every card the shop has to honour (pages/GiftCards.vue).
+  giftCards: { label: __('Gift cards'), icon: moduleIcon('gift-cards'), to: '/gift-cards', keywords: ['gift card', 'voucher', 'balance', 'store credit'] },
   theme: { label: __('Themes'), icon: moduleIcon('themes'), to: '/storefront/theme', keywords: ['design', 'brand', 'template', 'look'] },
   // //// Neoffice — « Menus » opens the site editor: the same menus here and in Builder.
   navigation: { label: __('Menus'), icon: moduleIcon('menus'), to: '/storefront/site/menus', keywords: ['menu', 'navigation', 'header', 'footer', 'links'] },
@@ -73,7 +75,7 @@ export const CORE_SECTIONS = [
     id: 'catalog',
     label: __('Catalog'),
     // //// Neoffice — Stock sits in the catalogue, before the categories (ours), beside upstream's collections and attributes.
-    items: [NAV_ITEMS.products, NAV_ITEMS.stock, ...categoryItems, NAV_ITEMS.collections, NAV_ITEMS.attributes],
+    items: [NAV_ITEMS.products, NAV_ITEMS.stock, ...categoryItems, NAV_ITEMS.collections, NAV_ITEMS.attributes, NAV_ITEMS.giftCards],
   },
   {
     id: 'storefront',

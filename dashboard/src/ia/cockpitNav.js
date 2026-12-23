@@ -20,6 +20,7 @@ const ICON_OF = {
   '/categories': 'layout-grid',
   '/collections': 'gallery-vertical-end',
   '/attributes': 'sliders-horizontal',
+  '/gift-cards': 'ticket', // //// Neoffice — the chrome has no gift
   '/storefront/theme': 'sparkles',
   '/storefront/site/menus': 'signpost', // //// Neoffice — the site editor
   '/storefront/site/pages': 'file-text', // //// Neoffice — the site editor

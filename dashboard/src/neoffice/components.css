@@ -1649,3 +1649,405 @@ label.neo-help,
   color: var(--sand-950);
   overflow-wrap: anywhere;
 }
+
+/* ---- Loyalty and gift cards (design boards 10 to 13) ---- */
+.neo-short {
+  width: 150px;
+  flex: none;
+}
+
+.neo-short--wide {
+  width: 260px;
+}
+
+.neo-set__row--stack {
+  flex-direction: column;
+  align-items: stretch;
+}
+
+/* The levels as one small table: a frame, a line under each row, every cell a field. */
+.neo-levels {
+  overflow: hidden;
+  border: 1px solid var(--outline-gray-2);
+  border-radius: 14px;
+}
+
+.neo-levels__row {
+  display: grid;
+  grid-template-columns: minmax(0, 1.55fr) minmax(0, 1.05fr) minmax(0, 0.95fr) 52px 28px;
+  align-items: center;
+  gap: 10px;
+  padding: 9px 12px;
+  border-top: 1px solid var(--outline-gray-1);
+  font-size: var(--ws-meta);
+}
+
+.neo-levels__row:first-child {
+  border-top: 0;
+}
+
+.neo-levels__head {
+  padding-block: 8px;
+  background: var(--surface-gray-1);
+  font-size: 12.5px;
+  color: var(--ink-gray-6);
+}
+
+.neo-levels__name {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.neo-medal {
+  display: block;
+  width: 30px;
+  height: 30px;
+  flex: none;
+}
+
+.neo-medal__star {
+  fill: #fffffff5;
+}
+
+.neo-medal__star--off {
+  fill: var(--ink-gray-4);
+}
+
+.neo-medal__ring {
+  fill: var(--surface-elevation-1);
+  stroke: var(--outline-gray-4);
+  stroke-width: 2.6;
+}
+
+.neo-meter {
+  display: block;
+  width: 100%;
+  height: 8px;
+  overflow: hidden;
+  border-radius: 8px;
+  background: var(--surface-gray-3);
+}
+
+.neo-meter__fill {
+  fill: var(--ink-gray-9);
+}
+
+[dir='rtl'] .neo-meter {
+  transform: scaleX(-1);
+}
+
+/* The bar goes from the middle of the first medal to the middle of the last one. */
+.neo-gauge {
+  position: relative;
+  display: flex;
+  justify-content: space-between;
+}
+
+.neo-gauge__bar {
+  position: absolute;
+  inset-block-start: calc(50% - 5px);
+  inset-inline: 13px;
+  width: calc(100% - 26px);
+  height: 10px;
+  border-radius: 10px;
+}
+
+.neo-gauge__stop {
+  position: relative;
+  border-radius: 50%;
+  box-shadow: 0 0 0 3px var(--surface-elevation-1);
+}
+
+.neo-gauge .neo-medal {
+  width: 26px;
+  height: 26px;
+}
+
+.neo-gauge__names {
+  display: flex;
+  margin: 8px 0 0;
+  padding: 0;
+  list-style: none;
+  font-size: 12.5px;
+  line-height: 1.35;
+  color: var(--ink-gray-6);
+}
+
+.neo-gauge__names li {
+  min-width: 0;
+  flex: 1 1 0;
+  overflow-wrap: anywhere;
+  text-align: center;
+}
+
+.neo-gauge__names li:first-child {
+  text-align: start;
+}
+
+.neo-gauge__names li:last-child {
+  text-align: end;
+}
+
+/* Four levels and more: half a column at each end, so that a name stays under its medal. */
+.neo-gauge__names--long li:first-child,
+.neo-gauge__names--long li:last-child {
+  flex-grow: 0.5;
+}
+
+.neo-gauge__names bdi,
+.neo-gauge__names span {
+  display: block;
+}
+
+.neo-gauge__name--reached {
+  font-weight: 700;
+  color: var(--ink-gray-9);
+}
+
+.neo-gauge__left {
+  margin: 12px 0 0;
+  font-size: var(--ws-text);
+  line-height: 1.45;
+  color: var(--ink-gray-7);
+}
+
+.neo-gauge__left strong {
+  color: var(--ink-gray-9);
+}
+
+.neo-giftcard {
+  min-width: 0;
+}
+
+.neo-giftcard svg {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+.neo-owed {
+  margin: 0 0 14px;
+  font-size: var(--ws-text);
+  line-height: 1.5;
+  color: var(--ink-gray-7);
+}
+
+.neo-owed strong {
+  color: var(--ink-gray-9);
+}
+
+.neo-giftmark {
+  display: grid;
+  width: 36px;
+  height: 36px;
+  flex: none;
+  place-items: center;
+  border-radius: 9px;
+  background: var(--ink-gray-9);
+  color: var(--surface-base);
+}
+
+.neo-balance {
+  margin: 2px 0 0;
+  font-family: var(--font-display);
+  font-size: 44px;
+  line-height: 1.15;
+  font-variant-numeric: lining-nums;
+  color: var(--ink-gray-9);
+}
+
+.neo-move {
+  display: grid;
+  width: 36px;
+  height: 36px;
+  flex: none;
+  place-items: center;
+  border-radius: 50%;
+  background: var(--surface-gray-2);
+  color: var(--ink-gray-7);
+}
+
+/* The card at the start, what one tries on it at the end. */
+.neo-showcase {
+  display: grid;
+  grid-template-columns: minmax(0, 300fr) minmax(0, 180fr);
+  align-items: center;
+  gap: 16px 20px;
+  padding: 18px;
+  border: 1px solid var(--outline-gray-2);
+  border-radius: 18px;
+  background: var(--surface-gray-2);
+}
+
+.neo-showcase > .neo-giftcard {
+  border-radius: 14px;
+  box-shadow: 0 6px 22px rgb(20 20 20 / 0.1);
+}
+
+.neo-showcase > .neo-help {
+  grid-column: 1 / -1;
+}
+
+.neo-amounts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 7px;
+}
+
+/* A choice in ink, as on the shop's own page: the amount is what the card answers to. */
+.neo-amount {
+  min-height: 32px;
+  padding: 4px 12px;
+  border: 1px solid var(--outline-gray-2);
+  border-radius: 999px;
+  background: var(--surface-elevation-1);
+  font-family: inherit;
+  font-size: var(--ws-meta);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  color: var(--ink-gray-9);
+  cursor: pointer;
+}
+
+.neo-amount:hover {
+  border-color: var(--outline-gray-5);
+}
+
+.neo-amount[aria-pressed='true'] {
+  border-color: var(--ink-gray-9);
+  background: var(--ink-gray-9);
+  color: var(--surface-base);
+}
+
+.neo-models {
+  display: grid;
+  width: 100%;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 9px;
+}
+
+.neo-model {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  gap: 8px;
+  padding: 8px 8px 9px;
+  border: 1px solid var(--outline-gray-2);
+  border-radius: 14px;
+  background: var(--surface-elevation-1);
+  font-family: inherit;
+  font-size: var(--ws-meta);
+  font-weight: 600;
+  color: var(--ink-gray-9);
+  text-align: start;
+  cursor: pointer;
+}
+
+.neo-model:hover {
+  border-color: var(--outline-gray-4);
+}
+
+.neo-model[aria-pressed='true'] {
+  border-color: var(--ink-gray-9);
+  box-shadow: inset 0 0 0 1px var(--ink-gray-9);
+}
+
+.neo-model__name {
+  display: flex;
+  min-height: 18px;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  padding-inline: 3px;
+}
+
+.neo-model__tick {
+  display: grid;
+  width: 18px;
+  height: 18px;
+  flex: none;
+  place-items: center;
+  border-radius: 50%;
+  background: var(--ink-gray-9);
+  color: var(--surface-base);
+}
+
+.neo-model__empty {
+  display: grid;
+  aspect-ratio: 640 / 400;
+  place-items: center;
+  border: 1px dashed var(--outline-gray-4);
+  border-radius: 8px;
+  color: var(--ink-gray-6);
+}
+
+.neo-cardlines {
+  display: grid;
+  grid-template-columns: 56px minmax(0, 1.2fr) 90px 130px minmax(0, 2fr);
+  align-items: center;
+  gap: 16px;
+  padding: 11px 18px;
+  border-top: 1px solid var(--outline-gray-1);
+  font-size: var(--ws-text);
+  font-variant-numeric: tabular-nums;
+  color: var(--ink-gray-9);
+}
+
+.neo-cardlines--head {
+  border-top: 0;
+  font-size: 12.5px;
+  color: var(--ink-gray-6);
+}
+
+@media (max-width: 639.98px) {
+  .neo-cardlines--head {
+    display: none;
+  }
+
+  /* The number of the line goes: its code, its amount and its state say it. */
+  .neo-cardlines {
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 4px 12px;
+    padding: 12px 14px;
+  }
+
+  .neo-cardlines:not(.neo-cardlines--head) > :is(:nth-child(1), :nth-child(4)) {
+    display: none;
+  }
+
+  .neo-cardlines > :nth-child(5) {
+    grid-column: 1 / -1;
+  }
+}
+
+@container (max-width: 460px) {
+  .neo-showcase {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 18px;
+    padding: 16px;
+  }
+
+  .neo-models {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  /* The table becomes one block a level: its name and its cross, then the two fields and the customers. */
+  .neo-levels__head {
+    display: none;
+  }
+
+  .neo-levels__row {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) 44px;
+    gap: 8px 10px;
+    padding: 12px;
+  }
+
+  .neo-levels__row > .neo-levels__name {
+    grid-column: 1 / 3;
+  }
+
+  .neo-levels__row > :nth-child(5) {
+    grid-area: 1 / 3;
+  }
+}

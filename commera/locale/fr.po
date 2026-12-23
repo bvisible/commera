@@ -31025,3 +31025,1262 @@ msgstr "{0} jusqu'au {1}"
 #, python-brace-format
 msgid "{0}: return by {1}"
 msgstr "{0} : à retourner jusqu'au {1}"
+
+#: commera/api/admin/gift_cards.py
+msgid "This gift card no longer exists."
+msgstr "Cette carte cadeau n'existe plus."
+
+#: commera/api/admin/gift_cards.py
+msgid "This customer no longer exists."
+msgstr "Ce client n'existe plus."
+
+#: commera/api/admin/gift_cards.py
+msgid "Only the date and the customer of a card can be changed."
+msgstr "Seuls la date et le client d'une carte peuvent être modifiés."
+
+#: commera/api/admin/gift_cards.py
+msgid "Write the email address this card is sent to."
+msgstr "Écrivez l'adresse e-mail à laquelle cette carte est envoyée."
+
+#: commera/commera_loyalty/card_import.py
+msgid "Say which column holds the code and which one holds the balance."
+msgstr "Indiquez quelle colonne contient le code et laquelle contient le solde."
+
+#: commera/commera_loyalty/card_import.py
+#, python-brace-format
+msgid "Imported: {0}."
+msgstr "Importées : {0}."
+
+#: commera/commera_loyalty/card_import.py
+msgid "This code already exists"
+msgstr "Ce code existe déjà"
+
+#: commera/commera_loyalty/card_import.py
+msgid "Choose a different column for each thing."
+msgstr "Choisissez une colonne différente pour chaque information."
+
+#: commera/commera_loyalty/card_import.py
+msgid "The date for the cards without one is today or later."
+msgstr "La date des cartes sans date doit être aujourd'hui ou ultérieure."
+
+#: commera/commera_loyalty/card_import.py
+msgid "Say whether these cards were sold with VAT or without."
+msgstr "Indiquez si ces cartes ont été vendues avec TVA ou sans."
+
+#: commera/commera_loyalty/card_import.py
+msgid "Cards sold without VAT need the till's application, which keeps the account they sit on."
+msgstr "Les cartes vendues sans TVA demandent l'application de la caisse, qui garde leur compte."
+
+#: commera/commera_loyalty/card_import.py
+msgid "Choose the account that holds the cards sold without VAT."
+msgstr "Choisissez le compte qui porte les cartes vendues sans TVA."
+
+#: commera/commera_loyalty/card_import.py
+msgid "This file holds codes, and anybody can open it. Send it as a private file."
+msgstr "Ce fichier contient des codes, et n'importe qui peut l'ouvrir. Envoyez-le comme fichier privé."
+
+#: commera/commera_loyalty/card_import.py
+msgid "The file is empty. It needs a line of titles, then one line for each card."
+msgstr "Le fichier est vide. Il lui faut une ligne de titres, puis une ligne par carte."
+
+#: commera/commera_loyalty/card_import.py
+#, python-brace-format
+msgid "The file has more than {0} cards. Split it."
+msgstr "Le fichier contient plus de {0} cartes. Découpez-le."
+
+#: commera/commera_loyalty/card_import.py
+#, python-brace-format
+msgid "Same code as line {0}"
+msgstr "Même code que la ligne {0}"
+
+#: commera/commera_loyalty/card_import.py
+msgid "Code missing"
+msgstr "Code manquant"
+
+#: commera/commera_loyalty/card_import.py
+msgid "The spreadsheet cut this code: write the column as text"
+msgstr "Le tableur a coupé ce code : mettez la colonne en texte"
+
+#: commera/commera_loyalty/card_import.py
+#, python-brace-format
+msgid "A code has between {0} and {1} characters"
+msgstr "Un code doit comporter entre {0} et {1} caractères"
+
+#: commera/commera_loyalty/card_import.py
+msgid "Amount missing"
+msgstr "Montant manquant"
+
+#: commera/commera_loyalty/card_import.py
+msgid "Nothing is left on this card"
+msgstr "Il ne reste rien sur cette carte"
+
+#: commera/commera_loyalty/card_import.py
+msgid "Date not understood"
+msgstr "Date non reconnue"
+
+#: commera/commera_loyalty/card_settings.py
+msgid "Write for how many months a card is valid, or leave it empty for no end date."
+msgstr "Indiquez pendant combien de mois une carte est valable, ou laissez vide pour qu'elle n'ait pas de date de fin."
+
+#: commera/commera_loyalty/card_settings.py
+msgid "Your shop already has its gift card."
+msgstr "Votre boutique a déjà sa carte cadeau."
+
+#: commera/commera_loyalty/card_settings.py
+msgid "Your shop has no logo: the card writes its name."
+msgstr "Votre boutique n'a pas de logo : la carte porte son nom."
+
+#: commera/commera_loyalty/card_settings.py
+msgid "Your logo has a background of its own: it stays as it is, on a plate."
+msgstr "Votre logo a son propre fond : il reste tel quel, sur une plaque."
+
+#: commera/commera_loyalty/card_settings.py
+msgid "The card takes your colour: your logo reads on it."
+msgstr "La carte prend votre couleur : votre logo s'y lit."
+
+#: commera/commera_loyalty/card_settings.py
+msgid "Your logo is dark: the card takes a light ground, for it to read."
+msgstr "Votre logo est foncé : la carte prend un fond clair, pour qu'il se lise."
+
+#: commera/commera_loyalty/cards.py
+msgid "Write the amount of the card."
+msgstr "Écrivez le montant de la carte."
+
+#: commera/commera_loyalty/cards.py
+msgid "Say why this card is given: it stays written on the card."
+msgstr "Dites pourquoi cette carte est offerte : cela reste écrit sur la carte."
+
+#: commera/commera_loyalty/cards.py
+#, python-brace-format
+msgid "Given: {0}. {1}"
+msgstr "Offerte : {0}. {1}"
+
+#: commera/commera_loyalty/cards.py
+msgid "The end date of a card is today or later. To stop a card, switch it off."
+msgstr "La date de fin d'une carte est aujourd'hui ou plus tard. Pour arrêter une carte, désactivez-la."
+
+#: commera/commera_loyalty/cards.py
+msgid "Switch the card on before you change its date."
+msgstr "Réactivez la carte avant de changer sa date."
+
+#: commera/commera_loyalty/cards.py
+#, python-brace-format
+msgid "Valid until {0} (was: {1})."
+msgstr "Valable jusqu'au {0} (avant : {1})."
+
+#: commera/commera_loyalty/cards.py
+#, python-brace-format
+msgid "Customer: {0} (was: {1})."
+msgstr "Client : {0} (avant : {1})."
+
+#: commera/commera_loyalty/cards.py
+msgid "Switched off."
+msgstr "Désactivée."
+
+#: commera/commera_loyalty/cards.py
+msgid "Switched on again."
+msgstr "Réactivée."
+
+#: commera/commera_loyalty/cards.py
+msgid "The whole code was shown."
+msgstr "Le code entier a été affiché."
+
+#: commera/commera_loyalty/emails.py
+#, python-brace-format
+msgid "The code was sent to {0}."
+msgstr "Le code a été envoyé à {0}."
+
+#: commera/commera_loyalty/ledger.py
+msgid "This gift card has been switched off by the shop."
+msgstr "Cette carte cadeau a été désactivée par la boutique."
+
+#: commera/commera_loyalty/program.py
+msgid "A program needs one level at least."
+msgstr "Un programme a besoin d'au moins un palier."
+
+#: commera/commera_loyalty/program.py
+#, python-brace-format
+msgid "A program has {0} levels at most."
+msgstr "Un programme a au plus {0} paliers."
+
+#: commera/commera_loyalty/program.py
+msgid "Give each level a name."
+msgstr "Donnez un nom à chaque palier."
+
+#: commera/commera_loyalty/program.py
+#, python-brace-format
+msgid "Two levels have the name {0}."
+msgstr "Deux paliers ont le nom {0}."
+
+#: commera/commera_loyalty/program.py
+#, python-brace-format
+msgid "{0} starts above {1}."
+msgstr "{0} commence au-dessus de {1}."
+
+#: commera/commera_loyalty/program.py
+#, python-brace-format
+msgid "Say how many points {0} gives."
+msgstr "Indiquez combien de points {0} donne."
+
+#: commera/commera_loyalty/program.py
+msgid "Switch the loyalty points on to save them."
+msgstr "Allumez les points de fidélité pour les enregistrer."
+
+#: commera/commera_loyalty/program.py
+msgid "Choose an expense account of the company."
+msgstr "Choisissez un compte de charges de la société."
+
+#: commera/commera_loyalty/program.py
+msgid "Say what 100 points are worth."
+msgstr "Indiquez ce que valent 100 points."
+
+#: commera/commera_loyalty/program.py
+msgid "Choose the account that bears the value of the points."
+msgstr "Choisissez le compte qui porte la valeur des points."
+
+#: dashboard/src/components/giftcards/GiftCardCustomer.vue
+msgid "Name or email"
+msgstr "Nom ou e-mail"
+
+#: dashboard/src/components/giftcards/GiftCardDrawer.vue
+msgid "Switched on again"
+msgstr "Réactivée"
+
+#: dashboard/src/components/giftcards/GiftCardDrawer.vue
+msgid "Switch off this card?"
+msgstr "Désactiver cette carte ?"
+
+#: dashboard/src/components/giftcards/GiftCardDrawer.vue
+msgid "Nobody can pay with it any more. Its balance stays, and you can switch it back on."
+msgstr "Plus personne ne peut payer avec. Son solde reste, et vous pouvez la réactiver."
+
+#: dashboard/src/components/giftcards/GiftCardDrawer.vue
+msgid "Switch off"
+msgstr "Désactiver"
+
+#: dashboard/src/components/giftcards/GiftCardDrawer.vue
+msgctxt "A gift card"
+msgid "Switched off"
+msgstr "Désactivée"
+
+#: dashboard/src/components/giftcards/GiftCardDrawer.vue
+#, python-brace-format
+msgid "Email sent to {0}"
+msgstr "E-mail envoyé à {0}"
+
+#: dashboard/src/components/giftcards/GiftCardDrawer.vue
+#, python-brace-format
+msgid "Sold, invoice {0}"
+msgstr "Vendue, facture {0}"
+
+#: dashboard/src/components/giftcards/GiftCardDrawer.vue
+msgctxt "A gift card"
+msgid "Sold"
+msgstr "Vendue"
+
+#: dashboard/src/components/giftcards/GiftCardDrawer.vue
+#, python-brace-format
+msgid "Till receipt {0}"
+msgstr "Ticket de caisse {0}"
+
+#: dashboard/src/components/giftcards/GiftCardDrawer.vue
+#, python-brace-format
+msgid "Given back, order {0}"
+msgstr "Rendue, commande {0}"
+
+#: dashboard/src/components/giftcards/GiftCardDrawer.vue
+msgctxt "A gift card"
+msgid "Origin"
+msgstr "Origine"
+
+#: dashboard/src/components/giftcards/GiftCardDrawer.vue
+msgctxt "The day of a sale"
+msgid "On"
+msgstr "Le"
+
+#: dashboard/src/components/giftcards/GiftCardDrawer.vue
+msgctxt "How many times"
+msgid "Used"
+msgstr "Utilisée"
+
+#: dashboard/src/components/giftcards/GiftCardDrawer.vue
+msgid "once"
+msgstr "1 fois"
+
+#: dashboard/src/components/giftcards/GiftCardDrawer.vue
+#, python-brace-format
+msgid "{0} times"
+msgstr "{0} fois"
+
+#: dashboard/src/components/giftcards/GiftCardDrawer.vue
+msgid "never"
+msgstr "jamais"
+
+#: dashboard/src/components/giftcards/GiftCardDrawer.vue
+msgid "VAT"
+msgstr "TVA"
+
+#: dashboard/src/components/giftcards/GiftCardDrawer.vue
+msgid "at the sale"
+msgstr "à la vente"
+
+#: dashboard/src/components/giftcards/GiftCardDrawer.vue
+msgid "when it is used"
+msgstr "à l'utilisation"
+
+#: dashboard/src/components/giftcards/GiftCardDrawer.vue
+msgid "This card cannot be shown"
+msgstr "Cette carte ne peut pas être affichée"
+
+#: dashboard/src/components/giftcards/GiftCardDrawer.vue
+msgctxt "Left on a gift card"
+msgid "Balance"
+msgstr "Solde"
+
+#: dashboard/src/components/giftcards/GiftCardDrawer.vue
+#, python-brace-format
+msgctxt "What a gift card was sold for"
+msgid "of {0}"
+msgstr "sur {0}"
+
+#: dashboard/src/components/giftcards/GiftCardDrawer.vue
+msgctxt "A gift card"
+msgid "What happened"
+msgstr "Ce qui s'est passé"
+
+#: dashboard/src/components/giftcards/GiftCardDrawer.vue
+msgid "Settings of the card"
+msgstr "Réglages de la carte"
+
+#: dashboard/src/components/giftcards/GiftCardDrawer.vue
+msgid "The balance is not changed by hand: only an order, a cancellation or the till moves it."
+msgstr "Le solde ne se modifie pas à la main : seules une commande, une annulation ou la caisse le changent."
+
+#: dashboard/src/components/giftcards/GiftCardDrawer.vue
+msgid "This card"
+msgstr "Cette carte"
+
+#: dashboard/src/components/giftcards/GiftCardDrawer.vue
+msgid "See the whole code"
+msgstr "Voir le code entier"
+
+#: dashboard/src/components/giftcards/GiftCardDrawer.vue
+msgid "Send the email again"
+msgstr "Renvoyer l'e-mail"
+
+#: dashboard/src/components/giftcards/GiftCardDrawer.vue
+msgid "Send by email"
+msgstr "Envoyer par e-mail"
+
+#: dashboard/src/components/giftcards/GiftCardDrawer.vue
+msgid "Print the card"
+msgstr "Imprimer la carte"
+
+#: dashboard/src/components/giftcards/GiftCardDrawer.vue
+msgid "Switch back on"
+msgstr "Réactiver"
+
+#: dashboard/src/components/giftcards/GiftCardDrawer.vue
+msgid "Send the card by email"
+msgstr "Envoyer la carte par e-mail"
+
+#: dashboard/src/components/giftcards/GiftCardDrawer.vue
+msgid "Send"
+msgstr "Envoyer"
+
+#: dashboard/src/components/giftcards/GiftCardDrawer.vue
+msgid "The email holds the card, its code and its date. Whoever has the code can pay with it."
+msgstr "L'e-mail contient la carte, son code et sa date. Qui a le code peut payer avec."
+
+#: dashboard/src/components/giftcards/ImportGiftCardsDialog.vue
+msgctxt "Step of an import"
+msgid "File"
+msgstr "Fichier"
+
+#: dashboard/src/components/giftcards/ImportGiftCardsDialog.vue
+msgctxt "Step of an import"
+msgid "Columns"
+msgstr "Colonnes"
+
+#: dashboard/src/components/giftcards/ImportGiftCardsDialog.vue
+msgctxt "Step of an import"
+msgid "Check"
+msgstr "Revue"
+
+#: dashboard/src/components/giftcards/ImportGiftCardsDialog.vue
+msgctxt "Step of an import"
+msgid "Done"
+msgstr "Terminé"
+
+#: dashboard/src/components/giftcards/ImportGiftCardsDialog.vue
+msgid "No line is ready."
+msgstr "Aucune ligne n'est prête."
+
+#: dashboard/src/components/giftcards/ImportGiftCardsDialog.vue
+msgid "Go on"
+msgstr "Continuer"
+
+#: dashboard/src/components/giftcards/ImportGiftCardsDialog.vue
+msgid "Import 1 card"
+msgstr "Importer 1 carte"
+
+#: dashboard/src/components/giftcards/ImportGiftCardsDialog.vue
+#, python-brace-format
+msgid "Import {0} cards"
+msgstr "Importer {0} cartes"
+
+#: dashboard/src/components/giftcards/ImportGiftCardsDialog.vue
+msgid "Leave this import?"
+msgstr "Quitter cet import ?"
+
+#: dashboard/src/components/giftcards/ImportGiftCardsDialog.vue
+#, python-brace-format
+msgid "{0} cards are made and stay. The others are not."
+msgstr "{0} cartes sont créées et restent. Les autres ne le sont pas."
+
+#: dashboard/src/components/giftcards/ImportGiftCardsDialog.vue
+msgid "No card is made yet."
+msgstr "Aucune carte n'est encore créée."
+
+#: dashboard/src/components/giftcards/ImportGiftCardsDialog.vue
+msgid "Import gift cards"
+msgstr "Importer des cartes cadeaux"
+
+#: dashboard/src/components/giftcards/ImportGiftCardsDialog.vue
+#, python-brace-format
+msgid "Step {0} of {1}"
+msgstr "Étape {0} sur {1}"
+
+#: dashboard/src/components/giftcards/ImportGiftCardsDialog.vue
+msgid "1 card imported"
+msgstr "1 carte importée"
+
+#: dashboard/src/components/giftcards/ImportGiftCardsDialog.vue
+#, python-brace-format
+msgid "{0} cards imported"
+msgstr "{0} cartes importées"
+
+#: dashboard/src/components/giftcards/ImportGiftCardsDialog.vue
+#, python-brace-format
+msgid "{0} lines were left out. Correct them in the file, then import it."
+msgstr "{0} lignes ont été laissées de côté. Corrigez-les dans le fichier, puis importez-le."
+
+#: dashboard/src/components/giftcards/ImportGiftCardsDialog.vue
+msgid "They can be used in the shop and at the till. No email was sent."
+msgstr "Elles peuvent être utilisées dans la boutique et à la caisse. Aucun e-mail n'a été envoyé."
+
+#: dashboard/src/components/giftcards/ImportGiftCardsDialog.vue
+msgid "Download the lines to correct"
+msgstr "Télécharger les lignes à corriger"
+
+#: dashboard/src/components/giftcards/ImportGiftCardsDialog.vue
+msgid "See the cards"
+msgstr "Voir les cartes"
+
+#: dashboard/src/components/giftcards/ImportGiftCardsDialog.vue
+#, python-brace-format
+msgid "{0} of {1} cards made"
+msgstr "{0} cartes sur {1} créées"
+
+#: dashboard/src/components/giftcards/ImportGiftCardsDialog.vue
+msgid "Nothing is saved before the last step."
+msgstr "Rien n'est enregistré avant la dernière étape."
+
+#: dashboard/src/components/giftcards/NewGiftCardDrawer.vue
+msgid "Say why the card is given: it stays written on it."
+msgstr "Dites pourquoi la carte est offerte : cela reste écrit dessus."
+
+#: dashboard/src/components/giftcards/NewGiftCardDrawer.vue
+msgid "Discard this card?"
+msgstr "Abandonner cette carte ?"
+
+#: dashboard/src/components/giftcards/NewGiftCardDrawer.vue
+msgctxt "What a gift card was sold for"
+msgid "Value"
+msgstr "Valeur"
+
+#: dashboard/src/components/giftcards/NewGiftCardDrawer.vue
+msgctxt "A gift card"
+msgid "No end"
+msgstr "Sans fin"
+
+#: dashboard/src/components/giftcards/NewGiftCardDrawer.vue
+msgctxt "The email of a gift card"
+msgid "Sent to"
+msgstr "Envoyée à"
+
+#: dashboard/src/components/giftcards/NewGiftCardDrawer.vue
+msgid "nobody"
+msgstr "personne"
+
+#: dashboard/src/components/giftcards/NewGiftCardDrawer.vue
+msgid "Give a gift card"
+msgstr "Offrir une carte cadeau"
+
+#: dashboard/src/components/giftcards/NewGiftCardDrawer.vue
+msgctxt "Gift card"
+msgid "The card"
+msgstr "La carte"
+
+#: dashboard/src/components/giftcards/NewGiftCardDrawer.vue
+msgid "A late delivery, a thank you…"
+msgstr "Une livraison en retard, un merci…"
+
+#: dashboard/src/components/giftcards/NewGiftCardDrawer.vue
+msgid "For whom"
+msgstr "Pour qui"
+
+#: dashboard/src/components/giftcards/NewGiftCardDrawer.vue
+msgid "With an email, the card leaves at once. Without one, you print it or read its code."
+msgstr "Avec un e-mail, la carte part tout de suite. Sans, vous l'imprimez ou vous lisez son code."
+
+#: dashboard/src/components/giftcards/NewGiftCardDrawer.vue
+msgid "Nobody pays for this card: it counts as a discount when it is used, never as a sale."
+msgstr "Personne ne paie cette carte : elle compte comme une remise à l'utilisation, jamais comme une vente."
+
+#: dashboard/src/components/giftcards/NewGiftCardDrawer.vue
+msgid "Create and send"
+msgstr "Créer et envoyer"
+
+#: dashboard/src/components/giftcards/NewGiftCardDrawer.vue
+msgctxt "Gift card"
+msgid "Create the card"
+msgstr "Créer la carte"
+
+#: dashboard/src/components/giftcards/import/CardColumnsStep.vue
+msgid "Not in my file"
+msgstr "Pas dans mon fichier"
+
+#: dashboard/src/components/giftcards/import/CardColumnsStep.vue
+#, python-brace-format
+msgid "Column {0}"
+msgstr "Colonne {0}"
+
+#: dashboard/src/components/giftcards/import/CardColumnsStep.vue
+msgid "The titles of your file told us most of it. Check what is left on each card: a file often holds the first amount too."
+msgstr "Les titres de votre fichier nous ont dit l'essentiel. Vérifiez ce qu'il reste sur chaque carte : un fichier contient souvent aussi le montant d'origine."
+
+#: dashboard/src/components/giftcards/import/CardColumnsStep.vue
+msgid "What we need"
+msgstr "Ce dont nous avons besoin"
+
+#: dashboard/src/components/giftcards/import/CardFileStep.vue
+msgid "Send the list of your cards"
+msgstr "Envoyez la liste de vos cartes"
+
+#: dashboard/src/components/giftcards/import/CardFileStep.vue
+msgid "A CSV or Excel file with one line for each card: its code and what is left on it. A date and the email of the customer are read too, whatever the titles of the columns."
+msgstr "Un fichier CSV ou Excel avec une ligne par carte : son code et ce qu'il reste dessus. Une date et l'e-mail du client sont lus aussi, quels que soient les titres des colonnes."
+
+#: dashboard/src/components/giftcards/import/CardFileStep.vue
+msgid "1 line"
+msgstr "1 ligne"
+
+#: dashboard/src/components/giftcards/import/CardReviewStep.vue
+msgctxt "Lines of a file"
+msgid "All"
+msgstr "Toutes"
+
+#: dashboard/src/components/giftcards/import/CardReviewStep.vue
+msgid "To correct"
+msgstr "À corriger"
+
+#: dashboard/src/components/giftcards/import/CardReviewStep.vue
+msgctxt "Lines of a file"
+msgid "Ready"
+msgstr "Prêtes"
+
+#: dashboard/src/components/giftcards/import/CardReviewStep.vue
+msgid "The VAT was paid at the sale: the card is a discount when it is used."
+msgstr "La TVA a été payée à la vente : la carte est une remise à son utilisation."
+
+#: dashboard/src/components/giftcards/import/CardReviewStep.vue
+msgid "The VAT is counted when the card is used."
+msgstr "La TVA est comptée à l'utilisation de la carte."
+
+#: dashboard/src/components/giftcards/import/CardReviewStep.vue
+msgid "Ask your accountant if you do not know: it cannot be changed afterwards."
+msgstr "Demandez à votre comptable si vous ne savez pas : cela ne se change plus ensuite."
+
+#: dashboard/src/components/giftcards/import/CardReviewStep.vue
+msgid "Its date has passed: it comes in as expired."
+msgstr "Sa date est passée : elle entre comme expirée."
+
+#: dashboard/src/components/giftcards/import/CardReviewStep.vue
+msgid "No date in the file."
+msgstr "Pas de date dans le fichier."
+
+#: dashboard/src/components/giftcards/import/CardReviewStep.vue
+msgid "No card is made yet, and no email leaves. The lines to correct are left out, in a file to download."
+msgstr "Aucune carte n'est encore créée, et aucun e-mail ne part. Les lignes à corriger sont laissées de côté, dans un fichier à télécharger."
+
+#: dashboard/src/components/giftcards/import/CardReviewStep.vue
+msgid "1 card ready"
+msgstr "1 carte prête"
+
+#: dashboard/src/components/giftcards/import/CardReviewStep.vue
+#, python-brace-format
+msgid "{0} cards ready"
+msgstr "{0} cartes prêtes"
+
+#: dashboard/src/components/giftcards/import/CardReviewStep.vue
+#, python-brace-format
+msgid "{0} to correct"
+msgstr "{0} à corriger"
+
+#: dashboard/src/components/giftcards/import/CardReviewStep.vue
+#, python-brace-format
+msgid "{0} to honour"
+msgstr "{0} à honorer"
+
+#: dashboard/src/components/giftcards/import/CardReviewStep.vue
+msgid "Cards without a date, valid until"
+msgstr "Cartes sans date, valables jusqu'au"
+
+#: dashboard/src/components/giftcards/import/CardReviewStep.vue
+msgid "These cards were sold"
+msgstr "Ces cartes ont été vendues"
+
+#: dashboard/src/components/giftcards/import/CardReviewStep.vue
+msgid "Without VAT"
+msgstr "Sans TVA"
+
+#: dashboard/src/components/giftcards/import/CardReviewStep.vue
+msgid "With VAT"
+msgstr "Avec TVA"
+
+#: dashboard/src/components/giftcards/import/CardReviewStep.vue
+msgid "Choose"
+msgstr "Choisir"
+
+#: dashboard/src/components/giftcards/import/CardReviewStep.vue
+msgid "Account that holds them"
+msgstr "Compte qui les porte"
+
+#: dashboard/src/components/giftcards/import/CardReviewStep.vue
+msgid "Choose an account"
+msgstr "Choisissez un compte"
+
+#: dashboard/src/components/giftcards/import/CardReviewStep.vue
+msgid "Lines of the file"
+msgstr "Lignes du fichier"
+
+#: dashboard/src/components/giftcards/import/CardReviewStep.vue
+msgctxt "A line of a file"
+msgid "Line"
+msgstr "Ligne"
+
+#: dashboard/src/components/giftcards/import/CardReviewStep.vue
+msgctxt "A line of a file"
+msgid "State"
+msgstr "État"
+
+#: dashboard/src/components/giftcards/import/CardReviewStep.vue
+msgctxt "A line of a file"
+msgid "Ready"
+msgstr "Prête"
+
+#: dashboard/src/components/giftcards/import/CardReviewStep.vue
+#, python-brace-format
+msgid "The first {0} of {1} lines."
+msgstr "Les {0} premières lignes sur {1}."
+
+#: dashboard/src/components/product/ProductGiftCard.vue
+msgid "Offer at least one amount, or let the buyer write theirs."
+msgstr "Proposez au moins un montant, ou laissez l'acheteur écrire le sien."
+
+#: dashboard/src/components/product/ProductGiftCard.vue
+msgid "Write the smallest amount."
+msgstr "Écrivez le plus petit montant."
+
+#: dashboard/src/components/product/ProductGiftCard.vue
+msgid "The largest amount must be above the smallest one."
+msgstr "Le plus grand montant doit dépasser le plus petit."
+
+#: dashboard/src/components/product/ProductGiftCard.vue
+msgid "Write a number of months, or nothing."
+msgstr "Écrivez un nombre de mois, ou rien."
+
+#: dashboard/src/components/product/ProductGiftCard.vue
+msgid "Empty: a card has no end."
+msgstr "Vide : une carte n'a pas de fin."
+
+#: dashboard/src/components/product/ProductGiftCard.vue
+msgid "That is 1 year."
+msgstr "Cela fait 1 an."
+
+#: dashboard/src/components/product/ProductGiftCard.vue
+#, python-brace-format
+msgid "That is {0} years."
+msgstr "Cela fait {0} ans."
+
+#: dashboard/src/components/product/ProductGiftCard.vue
+msgid "The gift card settings could not be read"
+msgstr "Les réglages de la carte cadeau n'ont pas pu être lus"
+
+#: dashboard/src/components/product/ProductGiftCard.vue
+msgctxt "A gift card"
+msgid "Amounts"
+msgstr "Montants"
+
+#: dashboard/src/components/product/ProductGiftCard.vue
+msgid "The price of this product is the amount chosen."
+msgstr "Le prix de ce produit est le montant choisi."
+
+#: dashboard/src/components/product/ProductGiftCard.vue
+msgid "See the card sold"
+msgstr "Voir la carte vendue"
+
+#: dashboard/src/components/product/ProductGiftCard.vue
+#, python-brace-format
+msgid "See the {0} cards sold"
+msgstr "Voir les {0} cartes vendues"
+
+#: dashboard/src/components/product/ProductGiftCard.vue
+msgid "Amounts offered"
+msgstr "Montants proposés"
+
+#: dashboard/src/components/product/ProductGiftCard.vue
+msgid "Amount to add"
+msgstr "Montant à ajouter"
+
+#: dashboard/src/components/product/ProductGiftCard.vue
+msgid "Add an amount"
+msgstr "Ajouter un montant"
+
+#: dashboard/src/components/product/ProductGiftCard.vue
+msgid "Another amount"
+msgstr "Un autre montant"
+
+#: dashboard/src/components/product/ProductGiftCard.vue
+msgid "The buyer writes the amount of their choice."
+msgstr "L'acheteur écrit le montant de son choix."
+
+#: dashboard/src/components/product/ProductGiftCard.vue
+msgid "At least"
+msgstr "Au moins"
+
+#: dashboard/src/components/product/ProductGiftCard.vue
+msgid "At most"
+msgstr "Au plus"
+
+#: dashboard/src/components/product/ProductGiftCard.vue
+msgctxt "A gift card"
+msgid "Valid for"
+msgstr "Valable"
+
+#: dashboard/src/components/product/ProductGiftCard.vue
+msgid "months"
+msgstr "mois"
+
+#: dashboard/src/components/product/ProductGiftCard.vue
+msgid "A card already sold keeps its amount and its date."
+msgstr "Une carte déjà vendue garde son montant et sa date."
+
+#: dashboard/src/components/product/ProductGiftCard.vue
+msgid "It draws itself, with the logo and the colour of the shop that sells it."
+msgstr "Elle se dessine toute seule, avec le logo et la couleur de la boutique qui la vend."
+
+#: dashboard/src/components/product/ProductGiftCard.vue
+msgid "Change the model"
+msgstr "Changer le modèle"
+
+#: dashboard/src/components/product/ProductGiftCard.vue
+#, python-brace-format
+msgid "Model « {0} »"
+msgstr "Modèle « {0} »"
+
+#: dashboard/src/components/product/ProductGiftCard.vue
+msgid "The amount and the drawing change with what the buyer chooses."
+msgstr "Le montant et le dessin changent quand l'acheteur choisit."
+
+#: dashboard/src/components/product/ProductGiftCard.vue
+msgctxt "A gift card"
+msgid "Sending"
+msgstr "Envoi"
+
+#: dashboard/src/components/product/ProductGiftCard.vue
+msgid "By email, never shipped."
+msgstr "Par e-mail, jamais expédiée."
+
+#: dashboard/src/components/product/ProductGiftCard.vue
+msgid "The email « Your gift card »"
+msgstr "L'e-mail « Votre carte cadeau »"
+
+#: dashboard/src/components/product/ProductGiftCard.vue
+#, python-brace-format
+msgid "Your shop sends its own: {0}."
+msgstr "Votre boutique envoie le sien : {0}."
+
+#: dashboard/src/components/product/ProductGiftCard.vue
+msgid "It leaves as soon as the order is paid, with the code."
+msgstr "Il part dès que la commande est payée, avec le code."
+
+#: dashboard/src/components/product/ProductGiftCard.vue
+msgid "See the email"
+msgstr "Voir l'e-mail"
+
+#: dashboard/src/components/product/ProductShops.vue
+msgctxt "The price of a gift card"
+msgid "as chosen"
+msgstr "au choix"
+
+#: dashboard/src/components/settings/NeoGiftCardSettings.vue
+msgid "The card draws itself, with your logo and your colour."
+msgstr "La carte se dessine toute seule, avec votre logo et votre couleur."
+
+#: dashboard/src/components/settings/NeoGiftCardSettings.vue
+msgid "Try an amount"
+msgstr "Essayer un montant"
+
+#: dashboard/src/components/settings/NeoGiftCardSettings.vue
+msgctxt "Drawing of a gift card"
+msgid "The model"
+msgstr "Le modèle"
+
+#: dashboard/src/components/settings/NeoGiftCardSettings.vue
+msgid "The larger the amount, the more the drawing opens."
+msgstr "Plus la somme est grande, plus le dessin s'ouvre."
+
+#: dashboard/src/components/settings/NeoGiftCardSettings.vue
+msgid "Change the photo"
+msgstr "Changer la photo"
+
+#: dashboard/src/components/settings/NeoGiftCardSettings.vue
+msgid "Follow the shop"
+msgstr "Suivre la boutique"
+
+#: dashboard/src/components/settings/NeoGiftCardSettings.vue
+msgid "The logo and the colour of its theme. Off: you choose a colour."
+msgstr "Le logo et la couleur de son thème. Éteint : vous choisissez une couleur."
+
+#: dashboard/src/components/settings/NeoGiftCardSettings.vue
+msgid "Colour of the card"
+msgstr "Couleur de la carte"
+
+#: dashboard/src/components/settings/NeoGiftCardSettings.vue
+msgid "The amounts, the duration, the shops"
+msgstr "Les montants, la durée, les boutiques"
+
+#: dashboard/src/components/settings/NeoGiftCardSettings.vue
+msgid "They are set on the product « Gift card »."
+msgstr "Ils se règlent sur le produit « Carte cadeau »."
+
+#: dashboard/src/components/settings/NeoGiftCardSettings.vue
+msgid "Your shop sells no gift card yet. It is a product, which you publish when it is ready."
+msgstr "Votre boutique ne vend pas encore de carte cadeau. C'est un produit, que vous publiez quand il est prêt."
+
+#: dashboard/src/components/settings/NeoGiftCardSettings.vue
+msgid "Sell a gift card"
+msgstr "Vendre une carte cadeau"
+
+#: dashboard/src/components/settings/NeoGiftCardSettings.vue
+msgid "The same card, with its code and its date."
+msgstr "La même carte, avec son code et sa date."
+
+#: dashboard/src/components/settings/NeoGiftCardSettings.vue
+msgid "See"
+msgstr "Voir"
+
+# no opinion on purpose
+#: dashboard/src/components/settings/NeoLoyaltySettings.vue
+#, fuzzy
+msgctxt "Loyalty level"
+msgid "Bronze"
+msgstr "Bronze"
+
+#: dashboard/src/components/settings/NeoLoyaltySettings.vue
+#, python-brace-format
+msgid "Write from which amount {0} starts."
+msgstr "Indiquez à partir de quel montant {0} commence."
+
+# no opinion on purpose
+#: dashboard/src/components/settings/NeoLoyaltySettings.vue
+#, fuzzy
+msgid "points"
+msgstr "points"
+
+# no opinion on purpose
+#: dashboard/src/components/settings/NeoLoyaltySettings.vue
+#, fuzzy
+msgid "point"
+msgstr "point"
+
+#: dashboard/src/components/settings/NeoLoyaltySettings.vue
+msgctxt "Settings part"
+msgid "Loyalty"
+msgstr "Fidélité"
+
+#: dashboard/src/components/settings/NeoLoyaltySettings.vue
+msgid "The points your buyers earn and spend, online and at the till."
+msgstr "Les points que vos acheteurs gagnent et dépensent, en ligne et à la caisse."
+
+#: dashboard/src/components/settings/NeoLoyaltySettings.vue
+msgid "The loyalty settings could not be read"
+msgstr "Les réglages de fidélité n'ont pas pu être lus"
+
+#: dashboard/src/components/settings/NeoLoyaltySettings.vue
+msgid "Off: nobody earns any, and those already earned stay."
+msgstr "Éteint : personne n'en gagne, et ceux déjà gagnés restent."
+
+#: dashboard/src/components/settings/NeoLoyaltySettings.vue
+#, python-brace-format
+msgid "The till still gives points with « {0} ». Switched on, the shop gives and takes the same ones."
+msgstr "La caisse donne encore des points avec « {0} ». Si vous les allumez, la boutique donne et déduit les mêmes."
+
+#: dashboard/src/components/settings/NeoLoyaltySettings.vue
+msgid "100 points are worth"
+msgstr "100 points valent"
+
+#: dashboard/src/components/settings/NeoLoyaltySettings.vue
+msgid "The buyer takes them off in the cart."
+msgstr "L'acheteur les déduit lui-même dans son panier."
+
+#: dashboard/src/components/settings/NeoLoyaltySettings.vue
+msgid "A point stays valid"
+msgstr "Un point reste valable"
+
+#: dashboard/src/components/settings/NeoLoyaltySettings.vue
+msgid "Then it goes by itself. Empty: no end."
+msgstr "Ensuite il s'efface tout seul. Vide : sans fin."
+
+#: dashboard/src/components/settings/NeoLoyaltySettings.vue
+msgctxt "An account"
+msgid "Booked on"
+msgstr "Comptabilisés sur"
+
+#: dashboard/src/components/settings/NeoLoyaltySettings.vue
+msgid "The expense account that bears the value of the points used."
+msgstr "Le compte de charges qui porte la valeur des points utilisés."
+
+#: dashboard/src/components/settings/NeoLoyaltySettings.vue
+msgctxt "Loyalty levels"
+msgid "Levels"
+msgstr "Paliers"
+
+#: dashboard/src/components/settings/NeoLoyaltySettings.vue
+msgid "Every purchase of a customer counts. They go up by themselves."
+msgstr "Tous les achats d'un client comptent. Il monte tout seul."
+
+#: dashboard/src/components/settings/NeoLoyaltySettings.vue
+msgctxt "Loyalty level"
+msgid "Level"
+msgstr "Palier"
+
+#: dashboard/src/components/settings/NeoLoyaltySettings.vue
+msgctxt "The amount a loyalty level starts at"
+msgid "From"
+msgstr "Dès"
+
+#: dashboard/src/components/settings/NeoLoyaltySettings.vue
+#, python-brace-format
+msgid "{0} gives"
+msgstr "{0} donne"
+
+#: dashboard/src/components/settings/NeoLoyaltySettings.vue
+msgid "Name of the level"
+msgstr "Nom du palier"
+
+#: dashboard/src/components/settings/NeoLoyaltySettings.vue
+msgid "1st purchase"
+msgstr "1er achat"
+
+#: dashboard/src/components/settings/NeoLoyaltySettings.vue
+#, python-brace-format
+msgid "{0} starts at"
+msgstr "{0} commence à"
+
+#: dashboard/src/components/settings/NeoLoyaltySettings.vue
+#, python-brace-format
+msgid "Points {0} gives"
+msgstr "Points que {0} donne"
+
+#: dashboard/src/components/settings/NeoLoyaltySettings.vue
+msgid "Start the points"
+msgstr "Démarrer les points"
+
+#: dashboard/src/components/settings/NeoLoyaltySettings.vue
+msgid "Show the gauge to the buyer"
+msgstr "Montrer la jauge à l'acheteur"
+
+#: dashboard/src/components/settings/NeoLoyaltySettings.vue
+msgid "In their account, in the cart and after the order."
+msgstr "Dans son compte, au panier et après la commande."
+
+#: dashboard/src/components/settings/NeoLoyaltySettings.vue
+#, python-brace-format
+msgid "What a customer who bought for {0} sees"
+msgstr "Ce que voit un client qui a acheté pour {0}"
+
+#: dashboard/src/components/settings/NeoLoyaltySettings.vue
+msgid "Show visitors what they would earn"
+msgstr "Montrer aux visiteurs ce qu'ils gagneraient"
+
+#: dashboard/src/components/settings/NeoLoyaltySettings.vue
+msgid "« Earn 24 points », on the product and in the cart."
+msgstr "« Gagnez 24 points », sur la fiche et dans le panier."
+
+#: dashboard/src/data/giftCardImport.js
+msgid "Code of the card"
+msgstr "Code de la carte"
+
+#: dashboard/src/data/giftCardImport.js
+msgid "What is left on it"
+msgstr "Ce qu'il reste dessus"
+
+#: dashboard/src/data/giftCardImport.js
+msgid "Email of the customer"
+msgstr "E-mail du client"
+
+#: dashboard/src/data/giftCardImport.js
+msgid "Say whether these cards were sold with VAT."
+msgstr "Indiquez si ces cartes ont été vendues avec TVA."
+
+#: dashboard/src/data/giftCards.js
+msgctxt "A gift card nobody used yet"
+msgid "New"
+msgstr "Neuve"
+
+#: dashboard/src/data/giftCards.js
+msgctxt "A gift card"
+msgid "Partly used"
+msgstr "Entamée"
+
+#: dashboard/src/data/giftCards.js
+msgctxt "A gift card"
+msgid "Used"
+msgstr "Utilisée"
+
+#: dashboard/src/data/giftCards.js
+msgctxt "A gift card"
+msgid "Expired"
+msgstr "Expirée"
+
+#: dashboard/src/data/giftCards.js
+msgctxt "A gift card, with the sale that was cancelled"
+msgid "Taken back"
+msgstr "Reprise"
+
+#: dashboard/src/data/giftCards.js
+msgctxt "Where a gift card comes from"
+msgid "Online"
+msgstr "En ligne"
+
+#: dashboard/src/data/giftCards.js
+msgctxt "Where a gift card comes from"
+msgid "Till"
+msgstr "Caisse"
+
+#: dashboard/src/data/giftCards.js
+msgctxt "Where a gift card comes from"
+msgid "Given"
+msgstr "Offerte"
+
+#: dashboard/src/data/giftCards.js
+msgctxt "Where a gift card comes from"
+msgid "Imported"
+msgstr "Importée"
+
+#: dashboard/src/data/giftCards.js
+msgctxt "Drawing of a gift card"
+msgid "Ribbon"
+msgstr "Ruban"
+
+#: dashboard/src/data/giftCards.js
+msgctxt "Drawing of a gift card"
+msgid "Waves"
+msgstr "Ondes"
+
+#: dashboard/src/data/giftCards.js
+msgctxt "Drawing of a gift card"
+msgid "Party"
+msgstr "Fête"
+
+#: dashboard/src/data/giftCards.js
+msgctxt "Drawing of a gift card"
+msgid "Your photo"
+msgstr "Votre photo"
+
+#: dashboard/src/data/giftCards.js
+msgid "gift-cards-to-correct"
+msgstr "cartes-cadeaux-a-corriger"
+
+#: dashboard/src/pages/GiftCards.vue
+msgctxt "Views of the gift cards"
+msgid "All"
+msgstr "Toutes"
+
+#: dashboard/src/pages/GiftCards.vue
+msgctxt "Views of the gift cards"
+msgid "With a balance"
+msgstr "Avec un solde"
+
+#: dashboard/src/pages/GiftCards.vue
+msgctxt "Views of the gift cards"
+msgid "Used"
+msgstr "Utilisées"
+
+#: dashboard/src/pages/GiftCards.vue
+msgctxt "Views of the gift cards"
+msgid "Expired"
+msgstr "Expirées"
+
+#: dashboard/src/pages/GiftCards.vue
+msgid "No card with a balance"
+msgstr "Aucune carte avec un solde"
+
+#: dashboard/src/pages/GiftCards.vue
+msgid "Every card has been used, or is over."
+msgstr "Toutes les cartes ont été utilisées ou sont expirées."
+
+#: dashboard/src/pages/GiftCards.vue
+msgid "No card used to the end yet"
+msgstr "Aucune carte n'a encore été utilisée jusqu'au bout"
+
+#: dashboard/src/pages/GiftCards.vue
+msgid "No card is over"
+msgstr "Aucune carte n'est expirée"
+
+#: dashboard/src/pages/GiftCards.vue
+msgid "A card whose date has passed keeps its balance here."
+msgstr "Une carte dont la date est passée garde ici son solde."
+
+#: dashboard/src/pages/GiftCards.vue
+msgid "First sold"
+msgstr "Première vente"
+
+#: dashboard/src/pages/GiftCards.vue
+msgid "Ends first"
+msgstr "Fin la plus proche"
+
+#: dashboard/src/pages/GiftCards.vue
+msgid "Largest balance"
+msgstr "Plus gros solde"
+
+#: dashboard/src/pages/GiftCards.vue
+msgid "Sold on"
+msgstr "Vendue le"
+
+#: dashboard/src/pages/GiftCards.vue
+msgctxt "Gift card"
+msgid "Card"
+msgstr "Carte"
+
+#: dashboard/src/pages/GiftCards.vue
+msgctxt "State of a gift card"
+msgid "State"
+msgstr "État"
+
+#: dashboard/src/pages/GiftCards.vue
+msgid "No card matches that search"
+msgstr "Aucune carte ne correspond à cette recherche"
+
+#: dashboard/src/pages/GiftCards.vue
+msgid "on 1 card sold online, at the till, given or imported."
+msgstr "sur 1 carte vendue en ligne, à la caisse, offerte ou importée."
+
+#: dashboard/src/pages/GiftCards.vue
+#, python-brace-format
+msgid "on {0} cards sold online, at the till, given or imported."
+msgstr "sur {0} cartes vendues en ligne, à la caisse, offertes ou importées."
+
+#: dashboard/src/pages/GiftCards.vue
+#, python-brace-format
+msgid "1 ends by {0}."
+msgstr "1 expire d'ici au {0}."
+
+#: dashboard/src/pages/GiftCards.vue
+#, python-brace-format
+msgid "{0} end by {1}."
+msgstr "{0} expirent d'ici au {1}."
+
+#: dashboard/src/pages/GiftCards.vue
+msgid "card ticked"
+msgstr "carte cochée"
+
+#: dashboard/src/pages/GiftCards.vue
+msgid "cards ticked"
+msgstr "cartes cochées"
+
+#: dashboard/src/pages/GiftCards.vue
+#, python-brace-format
+msgid "Switch off these {0} cards?"
+msgstr "Désactiver ces {0} cartes ?"
+
+#: dashboard/src/pages/GiftCards.vue
+msgid "1 card switched off"
+msgstr "1 carte désactivée"
+
+#: dashboard/src/pages/GiftCards.vue
+#, python-brace-format
+msgid "{0} cards switched off"
+msgstr "{0} cartes désactivées"
+
+#: dashboard/src/pages/GiftCards.vue
+#, python-brace-format
+msgid "{0} of {1} cards switched off. {2} failed"
+msgstr "{0} cartes sur {1} désactivées. {2} en échec"
+
+#: dashboard/src/pages/GiftCards.vue
+msgid "Create a card"
+msgstr "Créer une carte"
+
+#: dashboard/src/pages/GiftCards.vue
+msgid "Code or customer"
+msgstr "Code ou client"
+
+#: dashboard/src/pages/GiftCards.vue
+msgid "Select cards to act on them"
+msgstr "Sélectionnez des cartes pour agir dessus"
+
+#: dashboard/src/pages/GiftCards.vue
+msgid "No gift card yet"
+msgstr "Aucune carte cadeau pour l'instant"
+
+#: dashboard/src/pages/GiftCards.vue
+msgid "The cards you sell, give or import are listed here, with what is left on each."
+msgstr "Les cartes que vous vendez, offrez ou importez sont listées ici, avec ce qu'il reste sur chacune."
+
+#: dashboard/src/pages/GiftCards.vue
+#, python-brace-format
+msgid "{0} still to honour"
+msgstr "{0} encore à honorer"
+
+#: dashboard/src/pages/ProductDetail.vue
+msgid "Sold without VAT, a card has it counted when it is used. Sold with VAT, it is a discount when it is used."
+msgstr "Vendue sans TVA, la carte la compte à l'utilisation. Vendue avec TVA, elle est une remise à l'utilisation."
+
+#: commera/commera_loyalty/doctype/commera_loyalty_settings/commera_loyalty_settings.json
+msgid "Hide The Levels From Customers"
+msgstr "Masquer les paliers aux clients"
+
+#: commera/commera_loyalty/doctype/commera_loyalty_settings/commera_loyalty_settings.json
+msgid "The levels stay in the program: the shop only stops showing them."
+msgstr "Les paliers restent dans le programme : la boutique arrête seulement de les montrer."
+
+#: dashboard/src/components/giftcards/GiftCardDrawer.vue
+#, python-brace-format
+msgctxt "What stays on a gift card"
+msgid "{0} left"
+msgstr "reste {0}"
+
+#: commera/commera_loyalty/card_import.py
+#, python-brace-format
+msgid "Amount not understood: {0}"
+msgstr "Montant non reconnu : {0}"
+
+#: commera/commera_loyalty/program.py
+msgid "The program was changed in the meantime. Reload the page, then change its levels."
+msgstr "Le programme a été modifié entre-temps. Rechargez la page, puis modifiez ses paliers."
+
+#: commera/commera_loyalty/doctype/commera_loyalty_settings/commera_loyalty_settings.json
+msgid "End Of The Program"
+msgstr "Fin du programme"
+
+#: commera/commera_loyalty/doctype/commera_loyalty_settings/commera_loyalty_settings.json
+msgid "The end date the program had before it was switched off."
+msgstr "La date de fin que le programme avait avant sa désactivation."
+
+#: dashboard/src/data/giftCardImport.js
+msgid "The last answer was lost: some cards may be made. Go on with the import to know."
+msgstr "La dernière réponse s'est perdue : certaines cartes ont peut-être été créées. Continuez l'import pour le savoir."

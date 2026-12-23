@@ -124,6 +124,21 @@ export const SETTINGS_TABS = [
     icon: 'lucide-building-2',
     keywords: ['b2b', 'wholesale', 'business', 'trade', 'po number', 'purchase order', 'price list', 'approval'],
   },
+  // //// Neoffice — the points and the gift card: two parts of ours (NeoLoyaltySettings, NeoGiftCardSettings).
+  {
+    value: 'loyalty',
+    group: 'selling',
+    label: __('Loyalty', null, 'Settings part'),
+    icon: 'lucide-award',
+    keywords: ['loyalty', 'points', 'rewards', 'levels', 'tiers', 'gauge'],
+  },
+  {
+    value: 'gift-cards',
+    group: 'selling',
+    label: __('Gift cards'),
+    icon: 'lucide-gift',
+    keywords: ['gift card', 'voucher', 'balance', 'model', 'drawing'],
+  },
   {
     value: 'analytics',
     group: 'connections',

@@ -111,3 +111,6 @@ commera.patches.drop_free_delivery_amount
 commera.patches.show_points_on_cards
 # //// Neoffice — a shop already switched over: the shop entry of its menus opens the products, no longer the old listing
 commera.patches.point_the_shop_entry_of_the_menus_at_the_products
+
+# //// Neoffice — a new gift card is valid five years where the shop has not chosen
+commera.patches.sell_gift_cards_for_five_years

@@ -74,6 +74,12 @@ def get_points_lines(product: dict, theme) -> list[tuple]:
 	return lines
 
 
+def get_gauge(program, *sums, **options) -> dict | None:
+	"""The buyer's gauge, unless the merchant keeps the levels to himself (program.py)."""
+	hidden = cint(frappe.db.get_single_value(points.SETTINGS, "hide_gauge", cache=True))
+	return None if hidden else get_standing(program, *sums, **options)
+
+
 # In the cart and at the checkout
 
 
@@ -123,7 +129,7 @@ def get_earned_state(quotation) -> dict:
 	known = frappe.session.user != "Guest"
 	return {
 		"earn": {"points": credit.points, "value": credit.value, "text": say_points(credit.points)},
-		"standing": get_standing(credit.program, credit.spent, credit.amount) if known else None,
+		"standing": get_gauge(credit.program, credit.spent, credit.amount) if known else None,
 	}
 
 
@@ -145,7 +151,7 @@ def get_order_points(name: str) -> dict | None:
 		earned = sum(entry.loyalty_points for entry in entries)
 		amount = flt(sum(flt(entry.purchase_amount) for entry in entries), 2)
 		before = flt(spent - amount, 2) if is_latest(order, program.name, entries) else spent
-		standing = get_standing(program, spent, before=before)
+		standing = get_gauge(program, spent, before=before)
 		level = get_level(program, spent)
 	elif invoices:
 		return None  # billed, and it earned nothing: a gift card, or everything came back
@@ -154,7 +160,7 @@ def get_order_points(name: str) -> dict | None:
 		if not credit:
 			return None
 		earned, amount, level = credit.points, credit.amount, credit.level
-		standing = get_standing(program, spent, amount)
+		standing = get_gauge(program, spent, amount)
 	balance = points.get_balance(order.customer, order.company)
 	return {
 		"points": earned,
@@ -219,7 +225,7 @@ def get_points_page(show_all: bool = False) -> dict | None:
 		"text": say_points(balance["points"]),
 		"value_text": say_money(balance["value"]) if balance["value"] else None,
 		"expiring": get_next_expiry(customer, program.name, company),
-		"standing": get_standing(program, get_spent(customer, program.name, company)),
+		"standing": get_gauge(program, get_spent(customer, program.name, company)),
 		"moves": moves if show_all else moves[:MOVES],
 		"has_more": not show_all and len(moves) > MOVES,
 	}

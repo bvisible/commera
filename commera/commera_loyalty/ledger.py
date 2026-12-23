@@ -6,16 +6,18 @@ card as "(<order>)", the mark the webshop reads too, so no order ever takes a ca
 """
 
 import hashlib
+import json
 
 import frappe
 from frappe import _
 from frappe.query_builder import CustomFunction
 from frappe.query_builder.functions import Concat
-from frappe.utils.data import cstr, flt, fmt_money, getdate, today
+from frappe.utils.data import cint, cstr, flt, fmt_money, getdate, today
 from frappe.utils.password import get_encryption_key
 
 BALANCE = "gift_card_amount"
 TILL_FLAG = "pos_next_gift_card"
+DISABLED = "custom_commera_disabled"
 CARD_FIELDS = ["name", "coupon_code", "coupon_type", "pricing_rule", "used", "valid_from", "valid_upto"]
 NO_LONGER_COVERS = "This gift card no longer covers this amount. Remove it from the cart and apply it again."
 
@@ -37,8 +39,8 @@ def read_card(name: str, for_update: bool = False) -> frappe._dict | None:
 	if not name or not has_cards():
 		return None
 	fields = [*CARD_FIELDS, BALANCE]
-	if frappe.get_meta("Coupon Code").has_field(TILL_FLAG):
-		fields.append(TILL_FLAG)
+	meta = frappe.get_meta("Coupon Code")
+	fields += [field for field in (TILL_FLAG, DISABLED) if meta.has_field(field)]
 	card = frappe.db.get_value("Coupon Code", name, fields, as_dict=True, for_update=for_update)
 	if card and (card.coupon_type == "Gift Card" or card.get(TILL_FLAG)):
 		return card
@@ -68,6 +70,8 @@ def find_card(ref: str, for_update: bool = False) -> frappe._dict | None:
 
 def refusal(card: frappe._dict) -> str | None:
 	"""Why the card cannot pay now, None when it can."""
+	if cint(card.get(DISABLED)):
+		return _("This gift card has been switched off by the shop.")
 	if card.valid_from and getdate(card.valid_from) > getdate(today()):
 		return _("This gift card is not valid yet.")
 	if card.valid_upto and getdate(card.valid_upto) < getdate(today()):
@@ -83,9 +87,10 @@ def check_usable(card: frappe._dict):
 
 
 def masked(code: str) -> str:
-	"""Enough to tell two cards apart, never enough to spend one."""
+	"""Enough to tell two cards apart, never enough to spend one: an old shop's code can be four signs long."""
 	code = (code or "").strip()
-	return f"…{code[-4:]}" if len(code) > 4 else code
+	shown = min(4, len(code) // 2)
+	return f"…{code[len(code) - shown:]}" if code else code
 
 
 def was_noted(card_name: str, mark: str) -> bool:
@@ -119,7 +124,8 @@ def spend(card_name: str, amount: float, order: str, strict: bool = True) -> flo
 		amount = balance
 	remaining = flt(balance - amount, 2)
 	write_balance(card, remaining)
-	note(card_name, order, _("Spent: {0}. Left on the card: {1}.").format(money(amount), money(remaining)))
+	text = _("Spent: {0}. Left on the card: {1}.").format(money(amount), money(remaining))
+	note(card_name, order, text, kind="spent", document=order, change=-amount, left=remaining)
 	return amount
 
 
@@ -131,7 +137,8 @@ def give_back(card_name: str, order: str, amount: float):
 		return
 	balance = flt(flt(card.get(BALANCE)) + flt(amount), 2)
 	write_balance(card, balance)
-	note(card_name, mark, _("Given back: {0}. Left on the card: {1}.").format(money(amount), money(balance)))
+	text = _("Given back: {0}. Left on the card: {1}.").format(money(amount), money(balance))
+	note(card_name, mark, text, kind="given_back", document=order, change=flt(amount, 2), left=balance)
 
 
 def money(amount: float) -> str:
@@ -182,13 +189,15 @@ def shared_rule(amount: float) -> str:
 	)
 
 
-def note(card_name: str, mark: str, text: str):
+def note(card_name: str, mark: str, text: str, **facts):
+	"""What happened to the card, in words, and as `facts` for the merchant's register (register.py)."""
 	frappe.get_doc(
 		{
 			"doctype": "Comment",
 			"comment_type": "Info",
 			"reference_doctype": "Coupon Code",
 			"reference_name": card_name,
+			"subject": json.dumps(facts, default=str) if facts else None,
 			"content": f"{text} ({mark})",
 		}
 	).insert(ignore_permissions=True)

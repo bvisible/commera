@@ -29,6 +29,8 @@ import MarketsSettings from './markets/MarketsSettings.vue'
 //// Neoffice — the shops, and payments, delivery and wholesale said shop by shop: they stand in for upstream's IntegrationTabPanel,
 //// ShippingSections and B2BSettings, which they still open for what they do not hold.
 import NeoDeliverySettings from './NeoDeliverySettings.vue'
+import NeoGiftCardSettings from './NeoGiftCardSettings.vue'
+import NeoLoyaltySettings from './NeoLoyaltySettings.vue'
 import NeoPaymentsSettings from './NeoPaymentsSettings.vue'
 import NeoShopsSettings from './NeoShopsSettings.vue'
 import NeoWholesaleSettings from './NeoWholesaleSettings.vue'
@@ -209,6 +211,15 @@ const navCount = (part) => shopsPage.value?.totals?.[NAV_COUNTS[part]] ?? 0
         <SettingsPanel value="wholesale" class="min-w-0">
           <!-- //// Neoffice — what changes from one customer group to the next (upstream: B2BSettings). -->
           <NeoWholesaleSettings v-if="seen.wholesale" :active="isShown('wholesale')" />
+        </SettingsPanel>
+
+        <!-- //// Neoffice — two parts of ours: the points, and what the gift card looks like. -->
+        <SettingsPanel value="loyalty" class="min-w-0">
+          <NeoLoyaltySettings v-if="seen.loyalty" :active="isShown('loyalty')" />
+        </SettingsPanel>
+
+        <SettingsPanel value="gift-cards" class="min-w-0">
+          <NeoGiftCardSettings v-if="seen['gift-cards']" :active="isShown('gift-cards')" />
         </SettingsPanel>
 
         <SettingsPanel value="analytics" class="min-w-0">
