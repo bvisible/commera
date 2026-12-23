@@ -413,7 +413,13 @@ class TestAdminPaymentIntegrations(IntegrationTestCase):
 				continue
 			fields = [field for group in card["groups"] for field in group["fields"]]
 			field_map = {field["fieldname"]: field for field in fields}
-			if "callback_url" in field_map:
+			# //// Neoffice — saving PayPal's keys adds the webhook there (register_webhook), so its card has no
+			# address to copy, no webhook field to fill and no empty section.
+			if card["slug"] == "paypal":
+				self.assertIsNone(card["webhook_url"])
+				self.assertFalse([name for name in field_map if "webhook" in name or "callback" in name])
+				self.assertTrue(all(group["fields"] for group in card["groups"]))
+			elif "callback_url" in field_map:
 				self.assertIsNone(card["webhook_url"])
 				self.assertTrue(field_map["callback_url"]["value"].endswith(f"gateway={card['label']}"))
 			else:
