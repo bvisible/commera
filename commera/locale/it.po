@@ -36805,7 +36805,7 @@ msgstr "Essere trovati su Google"
 #: dashboard/src/data/productPoints.js:32
 msgctxt "A title"
 msgid "Change it"
-msgstr "Lo modifichi"
+msgstr "Modifica"
 
 #: commera/themes/commera_standard/components/card_choice.html:5
 #: commera/themes/commera_standard/components/macros/product_card.html:11
@@ -36822,12 +36822,12 @@ msgstr "Cancella"
 #: dashboard/src/components/home/NeoGoogleReadyDrawer.vue:83
 msgctxt "Fill what a product lacks"
 msgid "Complete"
-msgstr "Completi"
+msgstr "Completa"
 
 #: dashboard/src/components/home/NeoGoogleReadyDrawer.vue:83
 #, python-brace-format
 msgid "Complete {0}"
-msgstr "Completi {0}"
+msgstr "Completa {0}"
 
 #: commera/api/admin/customer_emails.py:246
 msgid "Does it go in the dishwasher?"
@@ -37038,7 +37038,7 @@ msgstr "Cerca nelle domande"
 
 #: dashboard/src/data/home.js:60
 msgid "See the product"
-msgstr "Veda il prodotto"
+msgstr "Vedi il prodotto"
 
 #: commera/themes/commera_standard/components/card_choice.html:71
 msgid "See the whole page of the product"
@@ -37047,7 +37047,7 @@ msgstr "Vedi la pagina intera del prodotto"
 #: dashboard/src/data/home.js:60
 #, python-brace-format
 msgid "See the {0} products"
-msgstr "Veda i {0} prodotti"
+msgstr "Vedi i {0} prodotti"
 
 #: commera/themes/commera_standard/components/product_questions.html:69
 msgid "Send my question"

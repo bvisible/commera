@@ -36788,12 +36788,12 @@ msgstr "Leeren"
 #: dashboard/src/components/home/NeoGoogleReadyDrawer.vue:83
 msgctxt "Fill what a product lacks"
 msgid "Complete"
-msgstr "Vervollständigen"
+msgstr "Ergänzen"
 
 #: dashboard/src/components/home/NeoGoogleReadyDrawer.vue:83
 #, python-brace-format
 msgid "Complete {0}"
-msgstr "{0} vervollständigen"
+msgstr "{0} ergänzen"
 
 #: commera/api/admin/customer_emails.py:246
 msgid "Does it go in the dishwasher?"
