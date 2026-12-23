@@ -49,8 +49,8 @@ def get_shape(row, translated: dict) -> dict:
 		"image": get_public_image(row.image),
 		"text": text,
 		"html": get_safe_html(values["description"]) if text else "",
-		"seo_title": values["seo_title"],
-		"seo_description": values["seo_description"],
+		"seo_title": to_plain(values["seo_title"]),
+		"seo_description": to_plain(values["seo_description"]),
 	}
 
 
@@ -106,6 +106,11 @@ def to_text(html: str | None) -> str:
 	html = PARAGRAPH_END.sub("\n\n", html)
 	lines = [" ".join(line.split()) for line in unescape(strip_html_tags(html)).split("\n")]
 	return re.sub(r"\n{3,}", "\n\n", "\n".join(lines)).strip()
+
+
+def to_plain(words: str | None) -> str:
+	"""The words for Google. Frappe escapes the "&" of a field that holds a tag: without tags, it stays as typed."""
+	return unescape(strip_html_tags(cstr(words))).strip()
 
 
 def to_html(text: str | None) -> str:

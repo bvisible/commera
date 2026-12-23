@@ -80,6 +80,23 @@ class TestMerchantWrites(TextsCase):
 
 		self.assertEqual(page["text"], "Beds < 90 cm & more <b>")
 
+	def test_the_words_for_google_are_plain_whatever_was_typed(self):
+		page = self.save(
+			self.tents, seo_title="Tents <b>bold</b> & more", seo_description="Rain & sun <i>x</i>\nall year"
+		)
+		self.assertEqual(
+			(page["seo_title"], page["seo_description"]), ("Tents bold & more", "Rain & sun x\nall year")
+		)
+
+		html = self.shop_page(category=self.handle_of(self.tents))
+		self.assertIn("<title>Tents bold &amp; more | ", html)
+		self.assertNotIn("&amp;amp;", html)
+
+	def test_words_for_google_kept_escaped_by_the_old_shop_read_as_words(self):
+		frappe.db.set_value("Item Group", self.tents, "seo_title", "Tents &amp; more")
+		with self.set_user(self.merchant):
+			self.assertEqual(get_category_page(self.tents)["seo_title"], "Tents & more")
+
 	def test_a_private_or_unknown_picture_is_refused(self):
 		for image in (self.upload(private=1), "/files/no-such-picture.png"):
 			with self.assertRaises(frappe.ValidationError):

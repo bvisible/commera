@@ -87,7 +87,7 @@ async function beforeClose() {
         <p class="neo-eyebrow mb-3">{{ __('Picture at the top of the page') }}</p>
         <input ref="picker" type="file" accept="image/*" class="hidden" @change="choose" />
         <template v-if="form.image">
-          <img :src="form.image" alt="" class="aspect-[19/6] w-full rounded-xl object-cover" />
+          <img :src="form.image" alt="" class="aspect-[19/6] w-full rounded-5 object-cover" />
           <div class="mt-3 flex items-center gap-2">
             <Button variant="outline" size="md" icon-left="lucide-image" :label="__('Change', null, 'Another picture in its place')" :loading="isUploading" @click="picker.click()" />
             <Button variant="ghost" size="md" :label="__('Remove', null, 'A picture')" :disabled="isUploading" @click="form.image = ''" />
@@ -96,7 +96,7 @@ async function beforeClose() {
         <button
           v-else
           type="button"
-          class="grid aspect-[19/6] w-full place-items-center rounded-xl border border-dashed border-outline-gray-3 text-ink-gray-6 hover:border-outline-gray-5"
+          class="grid aspect-[19/6] w-full place-items-center rounded-5 border border-dashed border-outline-gray-3 text-ink-gray-6 hover:border-outline-gray-5"
           :disabled="isUploading"
           @click="picker.click()"
         >

@@ -40,10 +40,14 @@ def save_category_page(
 	sent = {
 		"image": image,
 		"description": html,
-		"seo_title": seo_title if seo_title is None else seo_title.strip(),
-		"seo_description": seo_description if seo_description is None else seo_description.strip(),
+		"seo_title": seo_title if seo_title is None else category_texts.to_plain(seo_title),
+		"seo_description": seo_description
+		if seo_description is None
+		else category_texts.to_plain(seo_description),
 	}
-	changes = {field: value for field, value in sent.items() if value is not None and value != cstr(doc.get(field))}
+	changes = {
+		field: value for field, value in sent.items() if value is not None and value != cstr(doc.get(field))
+	}
 	if unknown := [field for field in changes if not doc.meta.has_field(field)]:
 		frappe.throw(_("This site has no field for: {0}").format(", ".join(unknown)))
 	if changes:
@@ -70,10 +74,12 @@ def read_page(doc) -> dict:
 		"text": category_texts.to_text(html),
 		"html": category_texts.unwrap(html),
 		"is_formatted": category_texts.is_formatted(html),
-		"seo_title": cstr(doc.get("seo_title")),
-		"seo_description": cstr(doc.get("seo_description")),
+		"seo_title": category_texts.to_plain(doc.get("seo_title")),
+		"seo_description": category_texts.to_plain(doc.get("seo_description")),
 		# What Google is told when the merchant wrote neither a description nor a text.
-		"default_description": seo.get_default_category_description(doc.get("custom_displayname") or doc.name),
+		"default_description": seo.get_default_category_description(
+			doc.get("custom_displayname") or doc.name
+		),
 		"has_slides": has_slides(handle),
 		"handle": handle or frappe.scrub(doc.name),
 		"address": f"/products?category={quote(handle, safe='')}" if handle else "",
