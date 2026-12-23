@@ -1,0 +1,14 @@
+{# //// Neoffice — added file (no upstream equivalent). The discount code of a link, on the older theme's cart and checkout:
+the server put it on the cart as it drew the page (referral_links.py). It leaves the address, and a refused one says why. #}
+<script>
+	(() => {
+		const url = new URL(window.location.href);
+		const named = ["coupon", "cc", "discount"].filter((name) => url.searchParams.has(name));
+		if (named.length) {
+			for (const name of named) url.searchParams.delete(name);
+			history.replaceState(history.state, "", url);
+		}
+		const refused = {{ get_link_code_refusal() | tojson }};
+		if (refused) toast(refused.reason, { type: "danger" });
+	})();
+</script>

@@ -55,7 +55,6 @@ CHECKOUT_PREFILL_PARAMS = {
 
 # @auth_required
 def get_context(context, allow_guest: bool = False):
-	apply_link_code()  # //// Neoffice — a link that carries a discount code (referral_links.py)
 	commera_settings = frappe.get_cached_doc("Commera Settings")
 	if is_guest():
 		if not allow_guest:
@@ -63,6 +62,7 @@ def get_context(context, allow_guest: bool = False):
 			if frappe.request and (query_string := frappe.safe_decode(frappe.request.query_string)):
 				cart_url = f"{cart_url}?{query_string}"
 			frappe.redirect(cart_url)
+		apply_link_code()  # //// Neoffice — a link that carries a discount code (referral_links.py)
 		set_guest_cart_context(context)
 	else:
 		set_cart_context(context, commera_settings)
@@ -150,8 +150,13 @@ def set_cart_context(context, commera_settings):
 	if not cart_quotation or not cart_quotation.items:
 		frappe.redirect(url("/cart"))
 	default_price_list = MarketPrices.current().compare_at_price_list
+	# //// Neoffice — read without a lock: the code of a link, below, locks the checkout before the cart, as payment does.
+	context.cart_needs_refresh = cart_needs_refresh(cart_quotation, for_update=False)
+	# //// Neoffice — the code of a link (referral_links.py), only on a page the shopper stays on: sent to the cart, or
+	# drawn again once refreshed, they would never read why it is refused. Until then it waits in its cookie.
+	if not context.cart_needs_refresh and apply_link_code():
+		cart_quotation = get_cart_quotation()  # //// Neoffice — with the code just taken
 	context.cart_quotation = cart_quotation
-	context.cart_needs_refresh = cart_needs_refresh(cart_quotation)
 	context.checkout_summary = get_priced_checkout_summary(cart_quotation)
 	context.cart_payable_total = context.checkout_summary["total"]
 	context.update(get_free_delivery(cart_quotation))

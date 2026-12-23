@@ -40,7 +40,8 @@ class IntegrationTestCommeraStandardCheckout(IntegrationTestCase):
 		self.assertIn("x-data='checkout(", html)
 		self.assertIn('x-model="forms.shipping.address_line1"', html)
 		self.assertIn('x-model="forms.billing.address_line1"', html)
-		self.assertIn('x-data="order_summary"', html)
+		# //// Neoffice — the summary is given the refused code of a link, none here (referral_links.py).
+		self.assertIn("x-data='order_summary(null)'", html)
 		self.assertIn("summary?.tax_summary?.added", html)
 		self.assertIn("noindex", html)
 

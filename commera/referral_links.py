@@ -4,9 +4,11 @@
 `?sp=` credits a sales partner on the order, `?coupon=`, `?cc=` and `?discount=` put a code on the cart.
 """
 
+from hashlib import sha256
 from urllib.parse import unquote
 
 import frappe
+from frappe import _
 from frappe.rate_limiter import rate_limit
 from frappe.utils.data import cstr
 
@@ -14,6 +16,8 @@ CODE_PARAMS = ("coupon", "cc", "discount")
 PARTNER_PARAM = "sp"
 CODE_COOKIE = "commera_link_code"
 PARTNER_COOKIE = "commera_link_partner"
+# The refused code and the reason the shopper has read, as one mark.
+TOLD_COOKIE = "commera_link_told"
 LINK_MAX_AGE = 24 * 60 * 60
 MAX_CODE_LENGTH = 140
 # The counter of the cart's code field: a link is no faster way to try codes.
@@ -49,24 +53,60 @@ def get_link_value(params: tuple[str, ...], cookie: str) -> str:
 	return read_value(unquote(request.cookies.get(cookie) or ""))
 
 
-def apply_link_code():
-	"""The cart page and the checkout of every theme: the link's code goes on the cart, once, and is then forgotten."""
-	from commera.commera_ecommerce.doctype.commera_cart.commera_cart import get_session_cart_meta
+def apply_link_code() -> bool:
+	"""The cart page and the checkout of every theme: the link's code goes on the cart, once, and is then forgotten.
+	True when the cart took it."""
+	from commera.commera_ecommerce.doctype.commera_cart.commera_cart import get_session_cart
+	from commera.discounts.codes import normalize_code
+	from commera.discounts.selection import get_discount_codes
 
 	code = get_link_value(CODE_PARAMS, CODE_COOKIE)
-	if not code or not get_session_cart_meta(["name"]):
-		return  # no cart yet: the code waits for the first line
+	cart = get_session_cart(for_update=False) if code else None
+	if not cart or not cart.lines:
+		return False  # nothing in the cart yet: the code waits for the first line
+	taken = False
 	try:
-		add_counted_code(code)
-		# A page is read with GET, which Frappe rolls back: the shopper's own cart keeps its new code.
-		frappe.local.flags.commit = True
-	except frappe.ValidationError:
+		if normalize_code(code) not in get_discount_codes(cart):
+			priced = add_counted_code(code)
+			# A page is read with GET, which Frappe rolls back: the shopper's own cart keeps its new code.
+			frappe.local.flags.commit = taken = True
+			tell_dropped_code(code, priced["discount_codes"])
+	except frappe.ValidationError as refusal:
 		frappe.clear_messages()  # a code the shop refuses, or asked too often, is not an error page
+		tell_refusal(code, cstr(refusal))
 	except Exception:
 		frappe.log_error(
 			"A code of a link could not be put on the cart", frappe.get_traceback(), defer_insert=True
 		)
+		tell_refusal(code, _("Something went wrong, please try again."))
 	forget_link_code()
+	return taken
+
+
+def tell_dropped_code(code: str, states: list[dict]):
+	"""The cart moved to the visitor's market, where the code takes nothing off: said as the cart's summary says it."""
+	from commera.discounts.codes import normalize_code
+
+	for state in states:
+		if state.get("removed") and state["code"] == normalize_code(code):
+			dropped = _("The code {0} was removed.").format(state["code"])
+			tell_refusal(code, f"{dropped} {cstr(state['reason'])}".strip())
+
+
+def tell_refusal(code: str, reason: str):
+	"""The page being drawn says why. Not twice of a code kept from an earlier page: a shopper who goes back to the
+	page of the link keeps its code again, and has read this reason."""
+	asked_here = any(frappe.local.request.args.get(param) for param in CODE_PARAMS)
+	mark = sha256(f"{code} {reason}".encode()).hexdigest()
+	if not asked_here and mark == get_link_value((), TOLD_COOKIE):
+		return
+	frappe.local.flags.commera_link_refusal = {"code": code, "reason": reason}
+	frappe.local.cookie_manager.set_cookie(TOLD_COOKIE, mark, max_age=LINK_MAX_AGE, httponly=True)
+
+
+def get_link_code_refusal() -> dict | None:
+	"""Jinja: the link's code the shop refused as it drew this page, and the reason its code field gives."""
+	return frappe.local.flags.get("commera_link_refusal")
 
 
 def forget_link_code():
@@ -76,11 +116,11 @@ def forget_link_code():
 
 
 @rate_limit(limit=30, seconds=60 * 60, endpoint=CODE_FIELD_COUNTER)
-def add_counted_code(code: str):
+def add_counted_code(code: str) -> dict:
 	"""Counted with the tries of the cart's code field, same limit and same hour (frappe15._rate_limit)."""
 	from commera.sdk import cart as cart_sdk
 
-	cart_sdk.add_discount_code(code)
+	return cart_sdk.add_discount_code(code)
 
 
 def get_link_partner() -> str | None:

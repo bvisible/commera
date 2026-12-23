@@ -1,6 +1,7 @@
 {% set cart_currency = get_cart_currency() %}
 {% set in_source_language = get_localization().language == get_localization().default_language %}
 {% from "templates/macros/discount_code_chips.html" import discount_code_chips %}
+{% include "templates/includes/link-code.html" %} {# //// Neoffice — a link that carries a discount code #}
 
 <script defer>
 	async function proceed_to_checkout(state) {

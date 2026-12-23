@@ -1,4 +1,6 @@
 {% set cart_currency = get_cart_currency(cart_quotation) %}
+{# //// Neoffice — a link that carries a discount code; upstream sends it from this page (apply_pending_discount). #}
+{% include "templates/includes/link-code.html" %}
 
 <script>
     const COD_PAYMENT_MODE = "COD";
@@ -38,7 +40,7 @@
                 })
                 this.apply_shipping_rule()
                 this.validate_payment_mode()
-                this.apply_pending_discount()
+                // //// Neoffice — upstream sends the code of a link here (apply_pending_discount).
             },
             // Returns true when it leaves the page.
             async refresh_checkout_cart() {
@@ -53,22 +55,7 @@
                 else if (refreshed) window.location.reload();
                 return Boolean(redirect || refreshed);
             },
-            async apply_pending_discount() {
-                const url = new URL(window.location.href);
-                const discount = url.searchParams.get("discount");
-                if (!discount) return;
-                // Stripped first: removing the code reloads this page and must not re-apply it.
-                url.searchParams.delete("discount");
-                history.replaceState(null, "", url);
-                // //// Neoffice — the server puts a link's code on the cart as it draws the page (referral_links.py), and a
-                // code the cart holds is refused: it is sent only when the cart does not hold it.
-                const held = {{ (discount_code_states or []) | tojson }};
-                if (held.some((row) => row.code === discount.trim().toUpperCase())) return;
-                try {
-                    await frappe_call("/api/v2/method/commera.api.server_cart.apply_discount_code", { code: discount });
-                    window.location.reload();
-                } catch (error) {}
-            },
+            // //// Neoffice — upstream's apply_pending_discount is gone: templates/includes/link-code.html.
             get no_payment_due() {
                 return this.charge_summary.total === 0;
             },

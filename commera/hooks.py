@@ -916,6 +916,8 @@ jinja = {
 		"commera.localization.theme_content.get_profile_page_language",
 		"commera.localization.switch_url",
 		"commera.localization.url",
+		# //// Neoffice — why the shop refused the code of a link, on the cart and the checkout (referral_links.py).
+		"commera.referral_links.get_link_code_refusal",
 		"commera.print_views.get_commera_print_view",
 		"commera.taxes.get_store_tax_context",
 		"commera.utils.format_theme_css",

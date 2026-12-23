@@ -60,7 +60,8 @@
 {%- endmacro %}
 
 {% macro order_summary(total="cart?.total", unavailable="false") -%}
-<div x-data="order_summary" class="tabular flex flex-col gap-3 text-md">
+{# //// Neoffice — the code of a link the shop refused as it drew the page, and why (referral_links.py). #}
+<div x-data='order_summary({{ get_link_code_refusal() | tojson }})' class="tabular flex flex-col gap-3 text-md">
 	{# //// Neoffice — what the buyer types comes first, then what it takes off, then the sums: upstream asks under them. #}
 	<form @submit.prevent="apply_code()" class="flex flex-wrap gap-2">
 		{# //// Neoffice — a gift card goes in the same field: it is named there once the shop has cards. #}

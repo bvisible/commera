@@ -756,28 +756,28 @@ function listing_scroll() {
 	};
 }
 
-function order_summary() {
-	return {
-		code: '',
-		busy: false,
-		error: '',
+// //// Neoffice — upstream sends the code of a link from the page. Here the server puts it on the cart as it draws the
+// page (referral_links.py): `refused` is the code it did not take, and why, as the code field says it.
+const LINK_CODE_PARAMS = ['coupon', 'cc', 'discount'];
 
-		async init() {
+function order_summary(refused) {
+	return {
+		code: refused?.code ?? '', //// Neoffice
+		busy: false,
+		error: refused?.reason ?? '', //// Neoffice
+
+		init() {
+			// //// Neoffice — the checkout folds its summary on a phone: the reason would stay unread.
+			if (refused && this.summary_open === false) this.summary_open = true;
+			// //// Neoffice — every name of the code leaves the address, so a reload does not ask again.
 			const url = new URL(globalThis.location.href);
-			const code = url.searchParams.get('discount');
-			if (!code) {
-				return;
-			}
-			url.searchParams.delete('discount');
+			const named = LINK_CODE_PARAMS.filter((name) =>
+				url.searchParams.has(name),
+			);
+			if (!named.length) return;
+			for (const name of named) url.searchParams.delete(name);
 			history.replaceState(history.state, '', url);
-			// //// Neoffice — the server puts it on the cart as it draws the page (referral_links.py), and refuses a code
-			// the cart already holds: nothing to send then.
-			await this.$store.cart.reading;
-			const held = code.trim().toUpperCase();
-			if (this.cart?.discount_codes?.some((row) => row.code === held)) return;
-			// //// Neoffice — the server did not take it: asked again, it says why.
-			this.code = code;
-			await this.apply_code();
+			// //// Neoffice — upstream sends the code from here.
 		},
 
 		get cart() {
@@ -2673,8 +2673,6 @@ document.addEventListener('alpine:init', () => {
 		cart: null,
 		// 'loading' until the cart is read, then 'ready', or 'failed' with a retry.
 		status: 'loading',
-		//// Neoffice — the first reading, for who needs the cart as the page starts; null where none is asked for.
-		reading: null,
 		open: false,
 		busy: false,
 		error: '',
@@ -2708,9 +2706,7 @@ document.addEventListener('alpine:init', () => {
 				this.status = 'ready';
 				return;
 			}
-			//// Neoffice — kept: see `reading`.
-			this.reading = this.load();
-			await this.reading;
+			await this.load();
 		},
 
 		async load() {
