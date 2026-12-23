@@ -215,7 +215,7 @@ class TestGiftCardCode(GiftCardCartCase):
 		self.assertEqual(flt(priced["total"], 2), flt(total - 30, 2))
 		shown = [state for state in priced["discount_codes"] if state["applied"]]
 		self.assertEqual([state["code"] for state in shown], [ledger.masked(card.code)])
-		self.assertIn({"label": "Gift Card", "amount": 30.0}, priced["discounts"])
+		self.assertIn({"label": "Gift Card", "amount": 30.0, "kind": "gift_card"}, priced["discounts"])
 
 	def test_a_card_is_removed_by_the_code_shown(self):
 		cart = self.shopping_cart()

@@ -4,6 +4,8 @@ from frappe.utils import create_batch
 from frappe.utils.data import cint, cstr, flt
 
 from commera.cart_charges import get_charge_lines, read_order_taxes
+from commera.commera_loyalty.cart import get_gift_card_rows  # //// Neoffice
+from commera.commera_loyalty.points import get_points_discount_rows  # //// Neoffice
 from commera.commera_payment_gateways.shopper_payment import get_order_receipts
 from commera.discounts.allocations import get_allocations
 from commera.orders.lifecycle import MAX_PAGE_LENGTH, describe_state, read_orders
@@ -93,6 +95,7 @@ def get_order_result(
 	receipt: dict,
 ) -> Order:
 	charge_lines = get_charge_lines(taxes, order.shipping_rule)
+	priced = frappe._dict(order, taxes=taxes)  # //// Neoffice — the points are a charge of the order
 	return {
 		"name": order.name,
 		"customer": order.customer,
@@ -140,6 +143,8 @@ def get_order_result(
 			for line in order.lines
 		],
 		"discounts": get_allocations(order),
+		# //// Neoffice — what the points and a gift card took off, which no allocation holds (commera_loyalty).
+		"deductions": [*get_gift_card_rows(priced), *get_points_discount_rows(priced)],
 		"attributes": frappe.parse_json(order.custom_cart_attributes or "{}"),
 		"tags": order.tags,
 		"plugin_fields": {fieldname: order.get(fieldname) for fieldname in extra_fields},

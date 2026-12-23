@@ -624,6 +624,8 @@ def get_product_card(
 		and any(size["item_code"] in sellable for size in card["sizes"]),
 		"rating": {"average": flt(card["average_rating"]), "count": cint(card["review_count"])},
 		"updated_at": card["modified"],
+		# //// Neoffice — `id` names the page: what the item earns and its tax are read from the item (commera_loyalty).
+		"item_code": card["sizes"][0]["item_code"] if card["sizes"] else None,
 	}
 	# //// Neoffice — price on request (webshop_catalog/storefront.py).
 	product_card.update(webshop_storefront.get_card_flags(card, price, prices.wholesale))

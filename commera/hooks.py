@@ -569,6 +569,7 @@ doc_events = {
 	"Journal Entry": {"on_cancel": "commera.commera_loyalty.orders.give_back_for_journal"},
 	# //// Neoffice — the points credited are the points announced (commera_loyalty)
 	"Loyalty Point Entry": {"before_insert": "commera.commera_loyalty.earning.settle_entry"},
+	"Loyalty Program": {"on_update": "commera.storefront_cache.bump_shop"},
 	"Stock Ledger Entry": {
 		"after_insert": [
 			"commera.jobs.send_product_back_in_stock_email",
@@ -873,8 +874,9 @@ jinja = {
 		"commera.commera_loyalty.product.get_gift_card_offer",
 		"commera.commera_loyalty.product.get_gift_card_url",
 		"commera.commera_loyalty.account.get_my_gift_cards",
-		"commera.commera_loyalty.points.get_my_points",  # //// Neoffice — the loyalty points
-		"commera.commera_loyalty.earning.get_earn_estimate",  # //// Neoffice
+		"commera.commera_loyalty.buyer.get_points_line",  # //// Neoffice — "Earn 24 points", on a card
+		"commera.commera_loyalty.buyer.get_points_lines",  # //// Neoffice — the same on a page, size by size
+		"commera.commera_loyalty.buyer.get_points_page",  # //// Neoffice — the account's page
 		"commera.builder_themes.head.commera_builder_head",
 		# //// Neoffice — the terms of sale the checkout makes a buyer accept (commera_b2b/terms.py).
 		"commera.commera_b2b.terms.get_checkout_terms_text",

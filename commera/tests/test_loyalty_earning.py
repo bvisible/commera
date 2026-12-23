@@ -8,7 +8,7 @@ import frappe
 from erpnext.accounts.doctype.sales_invoice.sales_invoice import make_sales_return
 from frappe.utils.data import add_days, flt, today
 
-from commera.commera_loyalty import earning, points
+from commera.commera_loyalty import buyer, earning, points
 from commera.core import COD_PAYMENT_MODE
 from commera.tests import test_gift_card_orders as card_orders
 from commera.tests import test_gift_card_sales as card_sales
@@ -47,6 +47,13 @@ class EarningCase(loyalty.PointsOrderCase):
 		frappe.db.set_value("Customer", self.customer, "loyalty_program", LEVELS)
 		card_sales.offer_cards()
 		self.price(50)
+		self.open_account()
+
+	def open_account(self):
+		"""The shopper's account on the shop, linked to his customer."""
+		row = {"doctype": "Portal User", "parenttype": "Customer", "parentfield": "portal_users"}
+		user = self.create_shopper_user(self.contact_email)
+		frappe.get_doc({**row, "parent": self.customer, "user": user}).insert(ignore_permissions=True)
 
 	def set_program(self, **values):
 		frappe.db.set_value("Loyalty Program", ensure_levels(), values)
@@ -94,9 +101,19 @@ class EarningCase(loyalty.PointsOrderCase):
 		return quotation
 
 	def announced(self) -> int:
-		cart = frappe._dict(user=self.contact_email)
-		state = earning.get_cart_state(cart, self.quotation) or {}
-		return (state.get("earn") or {}).get("points", 0)
+		return (self.state().get("earn") or {}).get("points", 0)
+
+	def state(self) -> dict:
+		"""The cart as the shopper reads it."""
+		frappe.set_user(self.contact_email)
+		state = buyer.get_cart_state(frappe._dict(user=self.contact_email), self.quotation) or {}
+		frappe.set_user("Administrator")
+		return state
+
+	def line(self, price, item_code=None, **theme):
+		"""The words under a price, as they are read once for a list."""
+		frappe.local.request_cache.clear()
+		return buyer.get_points_line(price, item_code, frappe._dict(theme) if theme else None)
 
 	def buy(self):
 		"""Paid at the gateway, or by a card that covers it all: the order is invoiced at once."""
@@ -328,11 +345,11 @@ class TestWhoEarns(EarningCase):
 	def test_a_visitor_sees_the_first_level_when_the_shop_says_so(self):
 		self.set_program(auto_opt_in=1)
 		frappe.set_user("Guest")
-		self.assertIsNone(earning.get_earn_estimate(100))
+		self.assertIsNone(self.line(100))
 		frappe.set_user("Administrator")
 		frappe.db.set_single_value(loyalty.SETTINGS, "show_to_guests", 1)
 		frappe.set_user("Guest")
-		self.assertEqual(earning.get_earn_estimate(100), {"points": 100, "value": 5})
+		self.assertEqual(self.line(100), "Earn 100 points")
 
 
 class TestTheProductPage(EarningCase):
@@ -344,13 +361,13 @@ class TestTheProductPage(EarningCase):
 	def estimate(self, item_code, included):
 		context = {"prices_include_tax": included}
 		with patch.object(earning, "get_store_tax_context", return_value=context, create=True):
-			return (earning.get_earn_estimate(100, item_code) or {}).get("points", 0)
+			return self.line(100, item_code)
 
 	def test_a_price_shown_before_tax_earns_on_what_is_paid(self):
-		self.assertEqual(self.estimate(self.item_code, included=False), 108)
+		self.assertEqual(self.estimate(self.item_code, included=False), "Earn 108 points")
 
 	def test_a_price_shown_with_tax_earns_on_itself(self):
-		self.assertEqual(self.estimate(self.item_code, included=True), 100)
+		self.assertEqual(self.estimate(self.item_code, included=True), "Earn 100 points")
 
 	def test_the_page_of_the_gift_card_promises_nothing(self):
-		self.assertEqual(self.estimate(card_sales.CARD_ITEM, included=True), 0)
+		self.assertIsNone(self.estimate(card_sales.CARD_ITEM, included=True))

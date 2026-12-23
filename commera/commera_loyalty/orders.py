@@ -12,7 +12,7 @@ from frappe import _
 from frappe.utils.data import cstr, flt, today
 
 from commera import listed_addresses  # //// Neoffice
-from commera.commera_loyalty import emails, ledger
+from commera.commera_loyalty import emails, ledger, points
 from commera.commera_loyalty.cart import ADDED, CARD, TAKEN
 from commera.core import COD_PAYMENT_MODE, latest_committed_reads, system_user_session
 
@@ -304,6 +304,12 @@ def take_card_advance(invoice, method=None):
 def get_card_fields() -> list[str]:
 	"""The order fields the card receipts are read from, so that a page of orders reads them with its header."""
 	return [JOURNAL, TAKEN] if frappe.get_meta("Sales Order").has_field(JOURNAL) else []
+
+
+def get_deduction_fields() -> list[str]:
+	"""The order fields that name what the points and a card took off it (sdk/orders.py), beside its charges."""
+	meta = frappe.get_meta("Sales Order")
+	return [field for field in (CARD, ADDED, points.USED) if meta.has_field(field)]
 
 
 def get_card_receipts(orders: dict) -> list[tuple]:

@@ -78,9 +78,8 @@
 				{{ saving_badge(product, page, variant) }}
 			</p>
 			{% endif %}{# //// Neoffice — closes the price-on-request branch #}
-			{# //// Neoffice — what this purchase earns in loyalty points, where the shop offers them (commera_loyalty). #}
-			{% set earn = get_earn_estimate(shown_price, variant.id if variant else product.id) if shown_price is not none and not (product.price_on_request or product.prices_hidden) %}
-			{% if earn %}<p class="mt-1.5 text-base text-ink-gray-6">{{ _("Earn {0} points with this purchase.").format(earn.points) }}</p>{% endif %}
+			{# //// Neoffice — what one unit earns in loyalty points, size by size, where the shop offers them (commera_loyalty). #}
+			{% for code, line in (get_points_lines(product, theme) if not (product.price_on_request or product.prices_hidden) else []) %}<p{{ for_size(page, variant, code) if code }} class="mt-1.5 text-base text-ink-gray-6">{{ line | e }}</p>{% endfor %}
 			{# //// Neoffice — nothing to check out on a product on request. #}
 			{% if not (product.price_on_request or product.prices_hidden or product.quote_mode) %}
 			{% set store_tax = get_store_tax_context() %}

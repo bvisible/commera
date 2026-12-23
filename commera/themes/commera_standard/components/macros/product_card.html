@@ -33,6 +33,9 @@
 		{% endif %}
 		<h3 dir="auto" class="page-aligned line-clamp-2 min-h-[2lh] font-sans text-md text-balance font-medium text-ink-gray-9 decoration-1 underline-offset-4 [overflow-wrap:anywhere] group-hover:underline">{{ product.title or _("Untitled product") }}</h3>
 		<p class="mt-1.5 text-md">{{ price(product) }}</p>
+		{# //// Neoffice — the points this purchase earns, where the theme shows them (commera_loyalty/buyer.py). #}
+		{% set points_line = get_points_line(product.price, product.item_code, theme) if not product.price_on_request %}
+		{% if points_line %}<p class="page-aligned mt-0.5 text-sm text-ink-gray-6 [overflow-wrap:anywhere]">{{ points_line | e }}</p>{% endif %}
 	</div>
 </a>
 {%- endmacro %}

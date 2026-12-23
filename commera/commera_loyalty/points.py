@@ -2,6 +2,7 @@
 """The points ERPNext holds, taken on a cart as a charge line below zero (`commera_cart_charge = "loyalty"`): they
 pay, so the tax is unchanged. The order holds them, its invoice redeems them (points_orders.py); earning.py adds."""
 
+import erpnext
 import frappe
 from frappe import _
 from frappe.utils.data import cint, flt, today
@@ -97,13 +98,38 @@ def get_value_on(doc) -> float:
 	return money(-sum(flt(row.tax_amount) for row in get_points_rows(doc)))
 
 
-def as_discount_rows(amount: float) -> list[dict]:
-	"""The points' line of a summary, listed with the discounts."""
-	return [{"label": _("Loyalty points"), "amount": money(amount)}] if amount > 0 else []
+def as_discount_rows(amount: float, count: int = 0) -> list[dict]:
+	"""The points' line of a summary, listed with the discounts. Its kind says that its label stands alone."""
+	label = say_points(count) if count else _("Loyalty points")
+	return [{"label": label, "amount": money(amount), "kind": "points"}] if amount > 0 else []
 
 
 def get_points_discount_rows(doc) -> list[dict]:
-	return as_discount_rows(get_value_on(doc))
+	return as_discount_rows(get_value_on(doc), cint(doc.get(USED)))
+
+
+def say_money(amount: float, rounded: bool = False) -> str:
+	"""In the company's currency, the one the points are counted in. A level starts at CHF 500, without cents."""
+	from commera.localization.formatter import Formatter
+
+	currency = erpnext.get_company_currency(get_cart_company())
+	whole = rounded and flt(amount, 2) == int(amount)
+	return Formatter.current().money_text(amount, currency, precision=0 if whole else None)
+
+
+def say_points(count: float) -> str:
+	if count == 1:
+		return _("1 point")
+	# French keeps the singular below two: 1.5 point.
+	words = _("{0} points", context="Fewer than two") if count < 2 else _("{0} points")
+	return words.format(say_number(count))
+
+
+def say_number(count: float) -> str:
+	from commera.localization.formatter import Formatter
+
+	precision = 0 if count == int(count) else 1 if flt(count, 1) == count else 2
+	return Formatter.current().number(count, precision)
 
 
 def drop_rows(doc) -> bool:
@@ -179,23 +205,7 @@ def get_net_after_points(quotation) -> float:
 
 
 def get_my_points() -> dict | None:
-	"""The account page: the balance and the latest moves of the signed-in shopper's points."""
+	"""The balance of the signed-in shopper, None where the shop has no points for him."""
 	if frappe.session.user == "Guest":
 		return None
-	customer = get_portal_customer(frappe.session.user)
-	balance = get_balance(customer, get_cart_company())
-	if not balance:
-		return None
-	history = frappe.get_all(
-		"Loyalty Point Entry",
-		filters={
-			"customer": customer,
-			"loyalty_program": balance["program"],
-			"posting_date": ["<=", today()],
-			"loyalty_points": ["!=", 0],  # a gift card earns none, and ERPNext writes its entry all the same
-		},
-		fields=["posting_date", "loyalty_points", "invoice_type", "invoice", "expiry_date"],
-		order_by="creation desc",
-		limit=30,
-	)
-	return {**balance, "history": history}
+	return get_balance(get_portal_customer(frappe.session.user), get_cart_company())

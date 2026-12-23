@@ -22525,11 +22525,6 @@ msgstr "Anpassung"
 msgid "Commera Loyalty Settings"
 msgstr "Commera Treue-Einstellungen"
 
-#: commera/themes/commera_standard/sections/main_product.html:64
-#, python-brace-format
-msgid "Earn {0} points with this purchase."
-msgstr "Mit diesem Einkauf sammeln Sie {0} Treuepunkte."
-
 #: commera/commera_loyalty/doctype/commera_loyalty_settings/commera_loyalty_settings.py:15
 msgid "Give the program an expense account and a conversion factor to offer points."
 msgstr "Geben Sie dem Programm ein Aufwandkonto und einen Umrechnungsfaktor, damit es Punkte anbieten kann."
@@ -22580,16 +22575,6 @@ msgstr "Besuchern zeigen, was ein Einkauf einbringt"
 #: commera/commera_loyalty/doctype/commera_loyalty_settings/commera_loyalty_settings.json:26
 msgid "The shop shows what a purchase earns with this program."
 msgstr "Der Shop zeigt, was ein Einkauf mit diesem Programm einbringt."
-
-#: commera/themes/commera_standard/components/order_summary.html:67
-#, python-brace-format
-msgid "This cart earns you {0} points."
-msgstr "Dieser Warenkorb bringt Ihnen {0} Treuepunkte."
-
-#: commera/themes/commera_standard/components/order_summary.html:63
-#, python-brace-format
-msgid "Use {0} points"
-msgstr "{0} Punkte einlösen"
 
 #: commera/themes/commera_standard/pages/account/loyalty_points.html:12
 #, python-brace-format
@@ -32676,3 +32661,176 @@ msgstr "In dieser Liste suchen"
 #: commera/webshop_catalog/fields.py
 msgid "The filters the lists show, one per line and in this order: categories, size, colour, brand, tags, discount, in stock, second-hand, price, on sale. Write the name of a product field (gender, material…) or of an attribute to filter on it too. Leave it empty to show them all."
 msgstr "Die Filter, die die Listen anzeigen, eine Zeile pro Filter und in dieser Reihenfolge: Kategorien, Grösse, Farbe, Marke, Schlagwörter, Rabatt, auf Lager, Secondhand, Preis, im Angebot. Schreiben Sie den Namen eines Produktfelds (Geschlecht, Material…) oder eines Attributs, um auch danach zu filtern. Leer lassen, um alle anzuzeigen."
+
+#: commera/commera_loyalty/points.py
+msgid "1 point"
+msgstr "1 Punkt"
+
+#: commera/commera_loyalty/points.py
+#, python-brace-format
+msgctxt "Fewer than two"
+msgid "{0} points"
+msgstr "{0} Punkte"
+
+#: commera/commera_loyalty/buyer.py
+#, python-brace-format
+msgctxt "Loyalty points"
+msgid "Earn {0}"
+msgstr "Verdienen Sie {0}"
+
+#: commera/commera_loyalty/buyer.py
+#, python-brace-format
+msgid "Used on {0}"
+msgstr "Verwendet bei {0}"
+
+#: commera/commera_loyalty/buyer.py
+#, python-brace-format
+msgid "Purchase {0}"
+msgstr "Kauf {0}"
+
+#: commera/commera_loyalty/levels.py
+msgid "from the first purchase"
+msgstr "ab dem ersten Einkauf"
+
+#: commera/themes/commera_standard/pages/account/loyalty_points.html
+#, python-brace-format
+msgid "{0}, expired"
+msgstr "{0}, abgelaufen"
+
+#: commera/themes/commera_standard/pages/account/loyalty_points.html
+msgid "See older moves"
+msgstr "Ältere Bewegungen anzeigen"
+
+#: commera/themes/commera_standard/components/macros/loyalty.html
+#, python-brace-format
+msgid "{0} more to reach the {1} level, where {2} earns {3}."
+msgstr "Noch {0} bis zur Stufe {1}, wo {2} {3} einbringt."
+
+#: commera/themes/commera_standard/components/macros/loyalty.html
+#, python-brace-format
+msgid "{0} more to reach the {1} level."
+msgstr "Noch {0} bis zur Stufe {1}."
+
+#: commera/themes/commera_standard/components/macros/loyalty.html
+#, python-brace-format
+msgid "You are at the highest level: {0} earns you {1}."
+msgstr "Sie sind auf der höchsten Stufe: {0} bringt Ihnen {1}."
+
+#: commera/themes/commera_standard/components/macros/loyalty.html
+#, python-brace-format
+msgid "{0} level"
+msgstr "Stufe {0}"
+
+#: commera/themes/commera_standard/components/macros/loyalty.html
+#, python-brace-format
+msgid "With this order you move up to the {0} level."
+msgstr "Mit dieser Bestellung steigen Sie in die Stufe {0} auf."
+
+#: commera/themes/commera_standard/components/macros/loyalty.html
+#, python-brace-format
+msgid "Then {0} more to reach the {1} level."
+msgstr "Danach noch {0} bis zur Stufe {1}."
+
+#: commera/themes/commera_standard/components/macros/loyalty.html
+#, python-brace-format
+msgid "This cart earns you {0}."
+msgstr "Dieser Warenkorb bringt Ihnen {0}."
+
+#: commera/themes/commera_standard/components/macros/loyalty.html
+#, python-brace-format
+msgid "You will have {0} left."
+msgstr "Es bleiben Ihnen {0}."
+
+#: commera/themes/commera_standard/components/macros/loyalty.html
+msgid "Use them"
+msgstr "Einlösen"
+
+#: commera/themes/commera_standard/components/macros/loyalty.html
+#, python-brace-format
+msgid "You earn {0}"
+msgstr "Sie verdienen {0}"
+
+#: commera/themes/commera_standard/components/macros/loyalty.html
+#, python-brace-format
+msgid "You will earn {0}"
+msgstr "Sie werden {0} verdienen"
+
+#: commera/themes/commera_standard/components/macros/loyalty.html
+msgid "They join your balance when the order is invoiced."
+msgstr "Die Punkte werden Ihrem Guthaben gutgeschrieben, sobald die Bestellung fakturiert wird."
+
+#: commera/themes/commera_standard/components/macros/loyalty.html
+#, python-brace-format
+msgid "Your balance: {0}, worth {1}."
+msgstr "Ihr Guthaben: {0}, das entspricht {1}."
+
+#: commera/themes/commera_standard/components/macros/loyalty.html
+#, python-brace-format
+msgid "Your balance: {0}."
+msgstr "Ihr Guthaben: {0}."
+
+#: commera/themes/commera_standard/components/macros/loyalty.html
+#, python-brace-format
+msgid "You move up to the {0} level"
+msgstr "Sie steigen in die Stufe {0} auf"
+
+#: commera/themes/commera_standard/components/macros/loyalty.html
+#, python-brace-format
+msgid "{0} earns you {1}, from this order on."
+msgstr "{0} bringt Ihnen {1} ab dieser Bestellung."
+
+#: commera/themes/commera_standard/components/macros/loyalty.html
+#, python-brace-format
+msgid "{0}, at {1} for {2}"
+msgstr "{0}, zu {1} für {2}"
+
+#: commera/themes/commera_standard/components/macros/loyalty.html
+#, python-brace-format
+msgid "worth {0}"
+msgstr "im Wert von {0}"
+
+#: commera/themes/commera_standard/components/macros/loyalty.html
+#, python-brace-format
+msgid "{0} earns you {1}"
+msgstr "{0} bringt Ihnen {1}"
+
+#: commera/themes/commera_standard/components/macros/loyalty.html
+#, python-brace-format
+msgid "Worth {0} on a coming purchase."
+msgstr "Das entspricht {0} bei einem nächsten Einkauf."
+
+#: commera/themes/commera_standard/components/macros/loyalty.html
+#, python-brace-format
+msgid "1 point expires on {0}."
+msgstr "1 Punkt verfällt am {0}."
+
+#: commera/themes/commera_standard/components/macros/loyalty.html
+#, python-brace-format
+msgid "{0} expire on {1}."
+msgstr "{0} verfallen am {1}."
+
+#: commera/shop_themes/doctype/commera_standard_settings/commera_standard_settings.json
+msgid "Show the points earned"
+msgstr "Verdiente Punkte anzeigen"
+
+#: commera/shop_themes/doctype/commera_standard_settings/commera_standard_settings.json
+msgid "On the cards and on the product page, where the shop has a loyalty program."
+msgstr "Auf den Kacheln und auf der Produktseite, wenn der Shop ein Treueprogramm hat."
+
+#: commera/shop_themes/doctype/commera_standard_settings/commera_standard_settings.json
+msgid "Text of the points"
+msgstr "Text der Punkte"
+
+#: commera/shop_themes/doctype/commera_standard_settings/commera_standard_settings.json
+#, python-brace-format
+msgid "{points} stands for the number, as in: Earn {points} points. Empty uses the shop's own words."
+msgstr "{points} steht für die Zahl, zum Beispiel: Verdienen Sie {points} Punkte. Leer lassen, und der Shop verwendet seine eigenen Worte."
+
+#: commera/themes/commera_standard/components/macros/loyalty.html
+msgid "Use them instead"
+msgstr "Stattdessen verwenden"
+
+#: commera/themes/commera_standard/components/order_summary.html
+msgctxt "Cart"
+msgid "To pay"
+msgstr "Zu bezahlen"

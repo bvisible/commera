@@ -7,7 +7,7 @@ from frappe.query_builder import Case
 from frappe.query_builder.functions import Max
 from frappe.utils.data import cint, cstr, flt, get_datetime, getdate
 
-from commera.commera_loyalty.orders import get_card_fields  # //// Neoffice
+from commera.commera_loyalty.orders import get_card_fields, get_deduction_fields  # //// Neoffice
 from commera.product_options import DEFAULT_OPTION_VALUE
 from commera.refunds import is_cancelled  # //// Neoffice
 from commera.utils import get_item_images
@@ -450,8 +450,8 @@ def read_orders(order_names: list, extra_fields: list | tuple = (), *, include_t
 	if not order_names:
 		return {}
 
-	# //// Neoffice — what a gift card paid is read with the order: no query of its own (commera_loyalty)
-	extra_fields = [*extra_fields, *get_card_fields()]
+	# //// Neoffice — what the points and a gift card did is read with the order: no query of its own (commera_loyalty)
+	extra_fields = [*extra_fields, *get_card_fields(), *get_deduction_fields()]
 	orders = {
 		cstr(order.name): order
 		for order in frappe.get_all(

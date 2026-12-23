@@ -22,6 +22,8 @@
   "card_image_fit",
   "column_break_cards",
   "show_vendor",
+  "show_points",
+  "points_text",
   "style_tab",
   "brand_color",
   "brand_text_color",
@@ -127,6 +129,19 @@
    "default": "0"
   },
   {
+   "fieldname": "show_points",
+   "fieldtype": "Check",
+   "label": "Show the points earned",
+   "default": "1",
+   "description": "On the cards and on the product page, where the shop has a loyalty program."
+  },
+  {
+   "fieldname": "points_text",
+   "fieldtype": "Data",
+   "label": "Text of the points",
+   "description": "{points} stands for the number, as in: Earn {points} points. Empty uses the shop's own words."
+  },
+  {
    "fieldname": "style_tab",
    "fieldtype": "Tab Break",
    "label": "Style"
@@ -163,7 +178,7 @@
  "index_web_pages_for_search": 1,
  "issingle": 1,
  "links": [],
- "modified": "2026-12-02 13:00:00.000000",
+ "modified": "2026-12-22 22:00:00.000000",
  "modified_by": "Administrator",
  "module": "Shop Themes",
  "name": "Commera Standard Settings",

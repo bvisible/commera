@@ -124,7 +124,7 @@ def get_card_states(cart, quotation) -> list[dict]:
 def get_gift_card_rows(doc) -> list[dict]:
 	"""The card's line of a summary, so that it does not show as an unnamed discount."""
 	amount = flt(doc.get(ADDED), 2)
-	return [{"label": _("Gift Card"), "amount": amount}] if amount > 0 else []
+	return [{"label": _("Gift Card"), "amount": amount, "kind": "gift_card"}] if amount > 0 else []
 
 
 def is_paid_by_gift_card(quotation) -> bool:

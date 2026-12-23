@@ -62,6 +62,8 @@ def get_owned_order_summary(order_id):
 		# //// Neoffice — how a transfer or account order is paid (commera_b2b/offline.py).
 		"payment_instructions": raw.get("payment_instructions"),
 		"payment_slip_url": raw.get("payment_slip_url"),
+		"deductions": raw["deductions"],  # //// Neoffice — the points used, the gift card.
+		"loyalty": raw.get("loyalty"),  # //// Neoffice — the points it earned (commera_loyalty/buyer.py).
 		"rounded_total": raw["rounded_total"],
 		"grand_total": raw["grand_total"],
 		"currency": raw["currency"],

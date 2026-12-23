@@ -33,9 +33,14 @@ def count_points(amount: float, factor: float | None) -> int:
 	return math.floor(count + count * FACTOR_ERROR / factor + 1e-9) if count > 0 else 0
 
 
+def get_rules(program) -> list:
+	"""The levels of a program, the lowest first."""
+	return sorted(program.collection_rules, key=lambda rule: flt(rule.min_spent))
+
+
 def get_level(program, spent: float):
 	"""The highest level `spent` reaches, the lowest one below them all: the rule ERPNext credits with."""
-	rules = sorted(program.collection_rules, key=lambda rule: flt(rule.min_spent))
+	rules = get_rules(program)
 	reached = [rule for rule in rules if flt(spent, 2) >= flt(rule.min_spent, 2)]
 	return reached[-1] if reached else next(iter(rules), None)
 
@@ -209,12 +214,14 @@ def join_program(order, method=None):
 # What the pages announce
 
 
-def estimate(customer: str | None, company: str, amount: float) -> dict | None:
-	"""The points an invoice of `amount` will credit, with their value; None where there is nothing to say."""
+def get_credit(customer: str | None, company: str, amount: float) -> frappe._dict | None:
+	"""What an invoice of `amount` will credit, and at which level; None where there is nothing to say."""
 	if amount <= 0 or not points.is_offered():
 		return None
-	if frappe.session.user == "Guest" and not frappe.get_cached_doc(points.SETTINGS).show_to_guests:
-		return None
+	if frappe.session.user == "Guest":
+		if not frappe.get_cached_doc(points.SETTINGS).show_to_guests:
+			return None
+		customer = None  # counted at the level of the address he typed, he would learn that it bought here
 	program = get_program(customer, company)
 	if not program:
 		return None
@@ -223,31 +230,32 @@ def estimate(customer: str | None, company: str, amount: float) -> dict | None:
 	earned = count_points(amount, level and level.collection_factor)
 	if not earned:
 		return None
-	return {"points": earned, "value": points.money(earned * flt(program.conversion_factor))}
+	value = points.money(earned * flt(program.conversion_factor))
+	return frappe._dict(points=earned, value=value, amount=amount, spent=spent, level=level, program=program)
 
 
-def get_earn_estimate(price, item_code: str | None = None) -> dict | None:
-	"""For a product's page: what one unit earns at the price it shows, tax included or not."""
-	if not points.is_offered() or (item_code and item_code == get_minted_item()):
-		return None
-	company, amount = points.get_cart_company(), flt(price)
+def get_taxed_price(price: float, item_code: str | None, company: str) -> float:
+	"""The price a buyer pays for one unit, where the shop shows it before tax."""
+	amount = flt(price)
 	if item_code and not get_store_tax_context()["prices_include_tax"]:
 		amount *= 1 + flt(get_tax_rate(item_code, company)) / 100
-	user = frappe.session.user
-	customer = points.get_portal_customer(user) if user != "Guest" else None
-	return estimate(customer, company, flt(amount, 2))
+	return flt(amount, 2)
 
 
-def get_cart_estimate(quotation) -> dict | None:
+def get_cart_credit(quotation) -> frappe._dict | None:
 	"""What the invoice of this cart will credit."""
 	if not points.is_offered():
 		return None
 	customer = quotation.party_name if quotation.quotation_to == "Customer" else None
-	order = as_ordered(quotation)
+	return get_order_credit(as_ordered(quotation), customer)
+
+
+def get_order_credit(order, customer: str | None) -> frappe._dict | None:
+	"""What the invoice of this order will credit."""
 	by_points = points.get_value_on(order)
 	# ERPNext takes whole francs of points off the sum that earns.
 	total = flt(order.grand_total) + by_points - cint(by_points)
-	return estimate(customer, order.company, count_sale(order, total, get_card_part(order, [order])))
+	return get_credit(customer, order.company, count_sale(order, total, get_card_part(order, [order])))
 
 
 def as_ordered(quotation):
@@ -259,19 +267,3 @@ def as_ordered(quotation):
 	order.set(ADDED, 0)
 	order.calculate_taxes_and_totals()
 	return order
-
-
-def get_cart_state(cart, quotation) -> dict | None:
-	"""For the cart page: the balance of the signed-in shopper, what the cart takes of it and what it earns."""
-	earn = get_cart_estimate(quotation)
-	balance = points.get_balance(points.get_portal_customer(cart.user), quotation.company)
-	if not balance or not (balance["usable"] or cart.get(points.USED)):
-		return {"earn": earn} if earn else None
-	used = cint(quotation.get(points.USED))
-	return {**balance, "used": used, "used_value": points.get_value_on(quotation), "earn": earn}
-
-
-def get_loyalty_block(cart, quotation) -> dict:
-	"""The priced cart's "loyalty" key, only where there is something to say."""
-	state = get_cart_state(cart, quotation)
-	return {"loyalty": state} if state else {}

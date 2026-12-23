@@ -5,6 +5,8 @@ from frappe import _
 from frappe.model.document import Document
 from frappe.utils.data import flt
 
+from commera.storefront_cache import bump_shop
+
 
 class CommeraLoyaltySettings(Document):
 	def validate(self):
@@ -13,3 +15,6 @@ class CommeraLoyaltySettings(Document):
 		program = frappe.get_cached_doc("Loyalty Program", self.loyalty_program)
 		if not program.expense_account or not flt(program.conversion_factor):
 			frappe.throw(_("Give the program an expense account and a conversion factor to offer points."))
+
+	def on_update(self):
+		bump_shop()  # every price says the points it earns

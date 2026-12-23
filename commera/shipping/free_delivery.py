@@ -9,6 +9,7 @@ import erpnext
 import frappe
 from erpnext.setup.utils import get_exchange_rate
 from frappe.utils import cint, flt, getdate, nowdate
+from frappe.utils.caching import request_cache
 from frappe.utils.nestedset import get_ancestors_of
 
 from commera.b2b.settings import get_buyer_customer
@@ -140,37 +141,56 @@ def get_buyer() -> frappe._dict:
 
 def get_tax_rate(item_code: str | None, company: str) -> float | None:
 	"""The percentage inside this item's price; None when the shop's tax cannot be told without an address."""
-	template = get_shown_template(company)
+	template = get_page_template(company)
 	if not template:
 		return None
 	own_rates = get_own_rates(item_code, company) if item_code else {}
-	rows = frappe.get_all(
-		"Sales Taxes and Charges",
-		filters={"parenttype": SALES_TEMPLATE, "parent": template, "charge_type": "On Net Total"},
-		fields=["account_head", "rate"],
-	)
+	rows = [
+		row
+		for row in frappe.get_cached_doc(SALES_TEMPLATE, template).taxes
+		if row.charge_type == "On Net Total"
+	]
 	return sum(flt(own_rates.get(row.account_head, row.rate)) for row in rows)
+
+
+@request_cache
+def get_page_template(company: str) -> str | None:
+	"""Asked once for a whole list of products: the Tax Rules are read from the database."""
+	return get_shown_template(company)
 
 
 def get_own_rates(item_code: str, company: str) -> dict[str, float]:
 	"""The rates of the item's own tax template, else of the nearest group above it, as ERPNext looks for one."""
 	item_group = frappe.get_cached_value("Item", item_code, "item_group")
-	owners = [("Item", item_code), ("Item Group", item_group)]
-	owners += [("Item Group", group) for group in get_ancestors_of("Item Group", item_group)]
-	for doctype, name in owners:
-		rows = frappe.get_all(
-			"Item Tax",
-			filters={"parenttype": doctype, "parent": name, "tax_category": ("in", ("", None))},
-			fields=["item_tax_template", "valid_from"],
-			order_by="valid_from desc, idx asc",
-		)
-		for row in rows:
-			started = not row.valid_from or getdate(row.valid_from) <= getdate()
-			template = row.item_tax_template
-			if started and frappe.get_cached_value("Item Tax Template", template, "company") == company:
-				details = frappe.get_cached_doc("Item Tax Template", template).taxes
-				return {detail.tax_type: flt(detail.tax_rate) for detail in details}
+	if not item_group:
+		return {}
+	rates = read_rates("Item", item_code, company)
+	return get_group_rates(item_group, company) if rates is None else rates
+
+
+@request_cache
+def get_group_rates(item_group: str, company: str) -> dict[str, float]:
+	"""Read once for a whole list of products."""
+	for group in [item_group, *get_ancestors_of("Item Group", item_group)]:
+		if (rates := read_rates("Item Group", group, company)) is not None:
+			return rates
 	return {}
+
+
+def read_rates(doctype: str, name: str, company: str) -> dict[str, float] | None:
+	rows = frappe.get_all(
+		"Item Tax",
+		filters={"parenttype": doctype, "parent": name, "tax_category": ("in", ("", None))},
+		fields=["item_tax_template", "valid_from"],
+		order_by="valid_from desc, idx asc",
+	)
+	for row in rows:
+		started = not row.valid_from or getdate(row.valid_from) <= getdate()
+		template = row.item_tax_template
+		if started and frappe.get_cached_value("Item Tax Template", template, "company") == company:
+			details = frappe.get_cached_doc("Item Tax Template", template).taxes
+			return {detail.tax_type: flt(detail.tax_rate) for detail in details}
+	return None
 
 
 # The cart: what it holds decides, taxes and discounts included.

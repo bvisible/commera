@@ -9,6 +9,7 @@ from pypika import Order
 
 from commera.checkout.addresses import add_customer_address, delete_shopper_address
 from commera.commera_b2b.offline import get_payment_help  # //// Neoffice
+from commera.commera_loyalty.buyer import get_order_points  # //// Neoffice
 from commera.core import get_address_docs, get_party, get_recipient_name, is_shoppers_address
 from commera.guest import is_guest
 from commera.localization import street  # //// Neoffice — the Swiss address key (street.py)
@@ -188,7 +189,13 @@ def get_order(name: str, key: str | None = None) -> ShopperOrderDetail:
 	if access == LIMITED_ACCESS:
 		order.update(dict.fromkeys(LIMITED_LINK_HIDDEN_FIELDS))
 	# //// Neoffice — a transfer or account order says how it is paid; a limited link has no method, so nothing.
-	return {**order, **get_payment_help(name, order.get("payment_mode")), "access": access}
+	loyalty = get_order_points(name) if access in (OWNER_ACCESS, CUSTOMER_ACCESS) else None  # //// Neoffice
+	return {
+		**order,
+		**get_payment_help(name, order.get("payment_mode")),
+		"loyalty": loyalty,
+		"access": access,
+	}
 
 
 def validate_order_read(name: str, key: str | None) -> str:

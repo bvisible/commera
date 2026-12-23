@@ -107,3 +107,5 @@ commera.patches.convert_the_product_entries_of_the_site_menus
 commera.patches.copy_the_google_feed_of_the_webshop
 # //// Neoffice — from which sum a delivery is free is said by the delivery rules alone
 commera.patches.drop_free_delivery_amount
+# //// Neoffice — the cards say the points a purchase earns, in the shops that have a loyalty program
+commera.patches.show_points_on_cards

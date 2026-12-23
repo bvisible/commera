@@ -352,6 +352,39 @@ test('Starter uses the rounded server COD total', () => {
 	assert.equal(form.total, 715);
 });
 
+// //// Neoffice — the points of the total the page shows (commera_loyalty).
+test('the points are those of the chosen way to pay', () => {
+	const page = make_page();
+	const form = make_checkout_form(page);
+	// The recap reads the form around it, as Alpine lets it.
+	const recap = Object.defineProperties(page.order_summary(), {
+		summary: { get: () => form.summary },
+		method_fee: { get: () => form.method_fee },
+	});
+	const points = (count) => ({ earn: { points: count }, used: 20 });
+	form.$store = recap.$store = { cart: { cart: { total: 100, loyalty: { usable: 40, used: 40, earn: { points: 100 } } } } };
+	assert.equal(recap.loyalty.earn.points, 100);
+	assert.equal(recap.loyalty.used, 40);
+
+	form.state = {
+		summary: {
+			total: 109,
+			loyalty: points(109),
+			cash_on_delivery: { total: 118, loyalty: points(118) },
+			method_fees: { invoice: { total: 111, loyalty: points(111) } },
+		},
+	};
+	assert.equal(recap.loyalty.earn.points, 109);
+	assert.equal(recap.loyalty.used, 20);
+	assert.equal(recap.loyalty.usable, 40);
+
+	form.payment_methods = [{ id: 'cod', is_cash_on_delivery: true }, { id: 'invoice' }];
+	form.payment_method = 'cod';
+	assert.equal(recap.loyalty.earn.points, 118);
+	form.payment_method = 'invoice';
+	assert.equal(recap.loyalty.earn.points, 111);
+});
+
 test('the GST total counts before an address and gives way to the saved tax after', () => {
 	const form = make_checkout_form();
 	const estimated_tax = { label: 'GST', total: 180 };

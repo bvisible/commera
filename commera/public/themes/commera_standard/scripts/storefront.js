@@ -798,12 +798,19 @@ function order_summary() {
 		},
 
 		get discounts() {
-			return this.summary?.discounts ?? this.cart?.discounts ?? [];
+			const rows = this.summary?.discounts ?? this.cart?.discounts ?? [];
+			return rows.filter((row) => row.kind !== 'points'); // //// Neoffice — they have a row of their own above
 		},
 
 		// //// Neoffice — the shopper's loyalty points (commera_loyalty).
+		// At the checkout the summary, then the chosen method, count the delivery and the fees as the invoice will.
 		get loyalty() {
-			return this.cart?.loyalty ?? null;
+			const loyalty = {
+				...this.cart?.loyalty,
+				...this.summary?.loyalty,
+				...this.method_fee?.loyalty,
+			};
+			return loyalty.earn || loyalty.usable || loyalty.used ? loyalty : null;
 		},
 
 		async use_points(points) {

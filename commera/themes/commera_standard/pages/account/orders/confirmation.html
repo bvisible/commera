@@ -2,6 +2,8 @@
 {% from "components/macros/icons.html" import icon, spinner %}
 {% from "components/macros/summary_line.html" import summary_line %}
 {% from "components/macros/skeleton.html" import skeleton %}
+{# //// Neoffice — the points the order earned. #}
+{% from "components/macros/loyalty.html" import moved_up, order_points %}
 
 {% block uncontained_body %}
 <section x-data='order_confirmation({{ confirmation_config | tojson }})' class="section-x pt-6 md:pt-10"><div class="mx-auto flex max-w-2xl flex-col">
@@ -21,6 +23,9 @@
 			<p x-show="payment?.receipt" class="text-p-md text-ink-gray-6"><span x-text="payment?.receipt_label"></span> <span class="text-ink-gray-9"><bdi dir="ltr" class="tabular" x-text="payment?.receipt"></bdi></span></p>
 			<p x-show="collects_phone && !payment?.receipt" class="text-p-md text-ink-gray-6">{{ _("M-Pesa sends the receipt number to your phone by SMS.") }}</p>
 		</div>
+
+		{# //// Neoffice — the level the order brings the buyer to. #}
+		<template x-if="details?.loyalty?.standing?.moved_up"><div>{{ moved_up("details.loyalty") }}</div></template>
 
 		<div x-show="details" class="rounded-2xl bg-surface-gray-1 p-6">
 			<h2 class="mb-5 text-3xl">{{ _("Order summary") }}</h2>
@@ -66,6 +71,13 @@
 					<span class="min-w-0 [overflow-wrap:anywhere]">{{ _("Rounding") }}</span>
 					<span dir="ltr" class="shrink-0 whitespace-nowrap" x-html="signed_money(details?.rounding_adjustment ?? 0)"></span>
 				</div>
+				{# //// Neoffice — what the points and a gift card took off the total. #}
+				<template x-for="(discount, index) in details?.deductions ?? []" :key="index">
+					<div class="flex justify-between gap-3">
+						<span class="min-w-0 [overflow-wrap:anywhere]"><bdi x-text="discount.label"></bdi></span>
+						<span dir="ltr" class="shrink-0 whitespace-nowrap" x-html="signed_money(-discount.amount)"></span>
+					</div>
+				</template>
 				<div x-show="details?.payment_mode" class="flex justify-between gap-3 border-t border-outline-gray-2 pt-3">
 					<span class="min-w-0 [overflow-wrap:anywhere]">{{ _("Payment") }}</span>
 					<!-- //// Neoffice — the shop's own methods are stored as codes, the buyer reads their names. -->
@@ -77,6 +89,8 @@
 				</div>
 			</div>
 		</div>
+		{# //// Neoffice — the points the order earned. #}
+		<template x-if="details?.loyalty && !details.loyalty.standing?.moved_up">{{ order_points("details.loyalty") }}</template>
 		<div x-show="order && !details" class="flex justify-between rounded-2xl bg-surface-gray-1 p-6 text-2xl font-medium">
 			<span>{{ _("Order total") }}</span>
 			<span x-html="money(order?.grand_total)"></span>
@@ -89,9 +103,10 @@
 			<a x-show="details?.payment_slip_url" :href="details?.payment_slip_url" target="_blank" rel="noopener" class="button-secondary">{{ _("Order with payment slip") }}</a>
 		</div>
 
+		{# //// Neoffice — the two doors share the width, and stack on a phone. #}
 		<div class="flex flex-wrap gap-3">
-			<a x-show="order?.link" :href="order?.link" class="button-primary">{{ _("View order") }}</a>
-			<a href="{{ url('/products') | e }}" class="button-secondary">{{ _("Continue shopping") }}</a>
+			<a x-show="order?.link" :href="order?.link" class="button-primary flex-[1_1_15rem]">{{ _("View order") }}</a>
+			<a href="{{ url('/products') | e }}" class="button-secondary flex-[1_1_15rem]">{{ _("Continue shopping") }}</a>
 		</div>
 	</div>
 

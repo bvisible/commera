@@ -139,7 +139,8 @@ class TestPointsOnTheCart(PointsCase):
 		before = get_charge_summary(self.quotation)
 		summary = get_charge_summary(self.with_points(200))
 		self.assertEqual(
-			summary["discounts"], [*before["discounts"], {"label": "Loyalty points", "amount": 10}]
+			summary["discounts"],
+			[*before["discounts"], {"label": "200 points", "amount": 10, "kind": "points"}],
 		)
 		self.assertEqual(summary["taxes"], before["taxes"])
 		self.assertEqual(flt(summary["subtotal"], 2), flt(before["subtotal"], 2))

@@ -3,6 +3,8 @@
 {% from "components/macros/order_status.html" import order_status %}
 {% from "components/macros/image.html" import image with context %}
 {% from "components/macros/icons.html" import icon, spinner %}
+{# //// Neoffice — the points the order earned. #}
+{% from "components/macros/loyalty.html" import order_points %}
 {% set v = order_view %}
 {% set order = v.order %}
 {% set is_owner = v.is_owner %}
@@ -474,7 +476,10 @@
 				<dl class="tabular mt-4 flex flex-col gap-2.5 text-sm text-ink-gray-7">
 					{{ summary_row(_("Subtotal"), order.total) }}
 					{% for discount in v.discount_rows %}
+					{# //// Neoffice — points and a gift card are named alone: they are no discount to the buyer. #}
+					{% if discount.kind %}{{ summary_row(discount.label, discount.amount, "", "−") }}{% else %}
 					{{ summary_row(_("Discount") ~ (" (" ~ discount.label ~ ")" if discount.label else ""), discount.amount, "text-ink-green-8", "−") }}
+					{% endif %}
 					{% endfor %}
 					{% if order.shipping %}
 					{{ summary_row(_("Shipping"), order.shipping) }}
@@ -568,6 +573,8 @@
 					</button>
 				</div>
 			</section>
+			{# //// Neoffice — the points this order earned, or will at its invoice (macros/loyalty.html). #}
+			{% if order.loyalty %}<div x-data='{ loyalty: {{ order.loyalty | tojson }} }'>{{ order_points("loyalty") }}</div>{% endif %}
 
 			{% if not v.is_limited %}
 				{% if v.is_terminal %}

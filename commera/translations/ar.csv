@@ -5106,7 +5106,6 @@ Another amount,مبلغ آخر
 This site already keeps real accounts. Demo data would overwrite its setup.,هذا الموقع يحتوي بالفعل على قيود محاسبية حقيقية. ستؤدي بيانات العرض التوضيحية إلى الكتابة فوق إعداداته.
 Adjustment,تسوية
 Commera Loyalty Settings,إعدادات ولاء Commera
-Earn {0} points with this purchase.,اكسب {0} نقطة مع هذا الشراء.
 Give the program an expense account and a conversion factor to offer points.,امنح البرنامج حساب مصروفات ومعامل تحويل ليتمكن من منح النقاط.
 Held for order {0},محجوزة للطلب {0}
 Let Customers See And Spend Their Points,السماح للعملاء برؤية نقاطهم واستخدامها
@@ -5117,8 +5116,6 @@ Paid with loyalty points,مدفوع بنقاط الولاء
 Remove loyalty points,إزالة نقاط الولاء
 Show Visitors What A Purchase Earns,عرض ما يكسبه الشراء من نقاط للزوار
 The shop shows what a purchase earns with this program.,يعرض المتجر ما يكسبه الشراء من نقاط ضمن هذا البرنامج.
-This cart earns you {0} points.,تكسب هذه السلة {0} نقطة.
-Use {0} points,استخدام {0} نقطة
 Worth {0} at checkout.,تساوي {0} عند الدفع.
 You have no loyalty points to use.,ليس لديك نقاط ولاء لاستخدامها.
 You have no points yet,ليس لديك نقاط بعد.
@@ -6177,3 +6174,39 @@ This is not an email address: {0},هذا ليس عنوان بريد إلكترو
 Give {0} email addresses at most.,أدخل {0} عناوين بريد إلكتروني كحد أقصى.,
 {0}% off or more,خصم {0}% فأكثر,
 Search in this list,ابحث في هذه القائمة,
+1 point,نقطة واحدة
+{0} points,{0} نقطة,Fewer than two
+Earn {0},اكسب {0},Loyalty points
+Used on {0},استُخدمت في {0}
+Purchase {0},شراء {0}
+from the first purchase,من أول عملية شراء
+"{0}, expired",{0}، منتهية الصلاحية
+See older moves,عرض الحركات الأقدم
+"{0} more to reach the {1} level, where {2} earns {3}.",{0} أخرى للوصول إلى مستوى {1}، حيث يمنح {2} {3}.
+{0} more to reach the {1} level.,{0} أخرى للوصول إلى مستوى {1}.
+You are at the highest level: {0} earns you {1}.,أنت في أعلى مستوى: {0} يمنحك {1}.
+{0} level,مستوى {0}
+With this order you move up to the {0} level.,مع هذا الطلب ترتقي إلى مستوى {0}.
+Then {0} more to reach the {1} level.,ثم {0} أخرى للوصول إلى مستوى {1}.
+This cart earns you {0}.,تمنحك هذه السلة {0}.
+You will have {0} left.,سيتبقى لديك {0}.
+Use them,استخدمها
+You earn {0},تكسب {0}
+You will earn {0},ستكسب {0}
+They join your balance when the order is invoiced.,تُضاف إلى رصيدك عند إصدار فاتورة الطلب.
+"Your balance: {0}, worth {1}.",رصيدك: {0}، أي ما قيمته {1}.
+Your balance: {0}.,رصيدك: {0}.
+You move up to the {0} level,ترتقي إلى مستوى {0}
+"{0} earns you {1}, from this order on.",{0} يمنحك {1}، ابتداءً من هذا الطلب.
+"{0}, at {1} for {2}",{0}، بمعدل {1} مقابل {2}
+worth {0},قيمتها {0}
+{0} earns you {1},{0} يمنحك {1}
+Worth {0} on a coming purchase.,تساوي {0} في عملية شراء مقبلة.
+1 point expires on {0}.,تنتهي صلاحية نقطة واحدة في {0}.
+{0} expire on {1}.,تنتهي صلاحية {0} في {1}.
+Show the points earned,إظهار النقاط المكتسبة
+"On the cards and on the product page, where the shop has a loyalty program.",في بطاقات المنتجات وفي صفحة المنتج، عندما يكون للمتجر برنامج لنقاط الولاء.
+Text of the points,نص النقاط
+"{points} stands for the number, as in: Earn {points} points. Empty uses the shop's own words.",{points} تعني العدد، مثل: اكسب {points} نقطة. إذا تُرك الحقل فارغًا، يستخدم المتجر عباراته الخاصة.
+Use them instead,استخدمها بدلاً من ذلك
+To pay,للدفع,Cart

@@ -867,11 +867,14 @@ def _get_checkout_summary(quotation, *, is_copy: bool = False) -> dict:
 		get_method_fee_summaries,
 		remove_method_fee,
 	)
+	from commera.commera_loyalty.buyer import get_state_at_checkout  # //// Neoffice — see `loyalty` below
 
 	if any(row.get("is_payment_fee") for row in preview.taxes):
 		ensure_copy()
 		remove_method_fee(preview)
 	summary = get_charge_summary(preview)
+	# //// Neoffice — the loyalty points this total takes and earns, its delivery and fees counted as the invoice will.
+	summary["loyalty"] = get_state_at_checkout(preview)
 	# //// Neoffice — what each method with a surcharge adds to the total.
 	method_fees = get_method_fee_summaries(preview, summary["total"])
 
@@ -891,6 +894,7 @@ def _get_checkout_summary(quotation, *, is_copy: bool = False) -> dict:
 		add_cod_charge(preview, cod_charge, account_head)
 	if payment_conditioned or cod_charge:
 		summary["cash_on_delivery"] = get_charge_summary(preview)
+		summary["cash_on_delivery"]["loyalty"] = get_state_at_checkout(preview)  # //// Neoffice
 	else:
 		summary["cash_on_delivery"] = dict(summary)
 	from commera.discounts.selection import get_discount_codes

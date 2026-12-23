@@ -179,6 +179,8 @@ class ShopperOrderDetail(ShopperOrder):
 	# //// Neoffice — how a transfer or account order is paid (commera_b2b/offline.py), None otherwise.
 	payment_instructions: str | None
 	payment_slip_url: str | None
+	# //// Neoffice — the points it earned (commera_loyalty/buyer.py), None for a visitor or a shop without points.
+	loyalty: dict | None
 
 
 class Order(ShopperOrder):
@@ -320,6 +322,8 @@ class DiscountRow(TypedDict):
 	# The code, or the automatic discount's title; None for a discount ERPNext gave on its own.
 	label: str | None
 	amount: float
+	# //// Neoffice — "points" or "gift_card": the label reads alone (commera_loyalty).
+	kind: NotRequired[str]
 
 
 # //// Neoffice — the shopper's loyalty points (commera_loyalty)
@@ -332,8 +336,13 @@ class LoyaltyState(TypedDict):
 	program: NotRequired[str]
 	used: NotRequired[int]
 	used_value: NotRequired[float]
-	# The points this cart earns.
+	# //// Neoffice — the same two counts as a page writes them.
+	number: NotRequired[str]
+	used_number: NotRequired[str]
+	left_text: NotRequired[str]
+	# //// Neoffice — the points this cart earns, and the gauge of the signed-in buyer.
 	earn: dict | None
+	standing: NotRequired[dict | None]
 
 
 class PricedCart(TypedDict):
@@ -389,6 +398,8 @@ class ChargeSummary(TypedDict):
 	total: float
 	free_delivery_above: float | None
 	free_delivery_shortfall: float
+	# //// Neoffice — at the checkout, the points this total takes and earns (commera_loyalty).
+	loyalty: NotRequired[LoyaltyState]
 
 
 class CheckoutSummary(ChargeSummary):
@@ -444,6 +455,8 @@ class ProductCard(TypedDict):
 	available: bool
 	rating: Rating
 	updated_at: str | None
+	# //// Neoffice — the item of its first size, None where it has none.
+	item_code: NotRequired[str | None]
 	# //// Neoffice — set only when the product is on request: the merchant flagged it and it has no price.
 	price_on_request: NotRequired[bool]
 	# //// Neoffice — set only for a visitor of a shop that hides its prices (price is None), or in a shop that

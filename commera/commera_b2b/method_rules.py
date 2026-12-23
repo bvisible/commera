@@ -335,6 +335,8 @@ def get_quote_total_with_fee(quotation) -> float:
 
 def get_method_fee_summaries(quotation, total: float) -> dict[str, dict]:
 	"""For the checkout page: what each method with a surcharge adds to `total`, priced on an unsaved copy."""
+	from commera.commera_loyalty.buyer import get_state_at_checkout
+
 	summaries = {}
 	for method in get_available_payment_modes():
 		if get_fee_percent(method) <= 0:
@@ -346,6 +348,7 @@ def get_method_fee_summaries(quotation, total: float) -> dict[str, dict]:
 				"amount": flt(amount - total, quotation.precision("grand_total")),
 				"total": amount,
 				"included_tax": get_charge_summary(priced)["tax_summary"]["included"],
+				"loyalty": get_state_at_checkout(priced),
 			}
 	return summaries
 
