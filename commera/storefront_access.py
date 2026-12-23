@@ -1,15 +1,18 @@
 import functools  # //// Neoffice — site search guard
 import importlib  # //// Neoffice — install_old_shop_guards
+import posixpath  # //// Neoffice — get_asked_pages
 from urllib.parse import quote  # //// Neoffice — see get_lowercase_address
 
 import frappe
 from frappe.utils import cint, cstr  # //// Neoffice — guards
+from frappe.website.page_renderers.not_found_page import NotFoundPage  # //// Neoffice — DotSegmentPage
 from frappe.website.utils import build_response
 from werkzeug.wrappers import Response  # //// Neoffice — see StorefrontCaseRedirect
 
 from commera import dormant, guest_gates, shop  # //// Neoffice — guards
 from commera.builder_themes.pages import is_builder_theme_path
 from commera.localization import StorefrontLanguages, get_request_path, strip_language_prefix
+from commera.localization.resolver import get_route_path  # //// Neoffice — get_asked_pages
 from commera.localization.routing import get_api_method, is_page_path  # //// Neoffice — API guard
 from commera.roles import has_app_permission
 from commera.shop_contact import get_contact  # //// Neoffice — the closed pages
@@ -22,6 +25,10 @@ SIGN_IN_PATHS = frozenset({"account/login", "account/signup", "storefront-login"
 SIGNED_PATHS = frozenset({"account/orders/gift-card"})
 # //// Neoffice — the pages that sell: the cart, its checkout, a cart link and the cart window's page.
 BUYING_SEGMENTS = frozenset({"cart", "storefront-cart"})
+# //// Neoffice — the lists the old shop, installed beside this one, still draws from its www folder.
+OLD_SHOP_SEGMENTS = frozenset({"all-products", "brand", "occasions", "quick-order", "shop-by-category"})
+# The documents it draws at an address of their own, and the field that puts them online.
+OLD_SHOP_DOCTYPES = {"Website Item": "published", "Item Group": "show_in_website"}
 
 # First segments of the storefront pages after the language prefix; sitemap*, llms.txt and feeds list the catalogue.
 STOREFRONT_SEGMENTS = frozenset(
@@ -40,6 +47,8 @@ STOREFRONT_SEGMENTS = frozenset(
 		"storefront-login",
 		"storefront-newsletter",  # //// Neoffice — the page the newsletter confirmation mail links to
 		"og-image",
+		"og_image_render",  # //// Neoffice — the files behind /og-image and /page answer at their own names too
+		"shop_web_page",  # //// Neoffice — see above
 		"llms.txt",
 		"llms-full.txt",
 		"feeds",
@@ -177,11 +186,60 @@ def is_sign_in_path(path: str) -> bool:
 	return (rest or path).strip("/") in SIGN_IN_PATHS | SIGNED_PATHS
 
 
-def has_theme_page(path: str) -> bool:
+def get_asked_pages(endpoint: str) -> set[str]:
+	"""//// Neoffice — the page of this request as each renderer reads it: the address asked, the same without its
+	language, and `endpoint`, what frappe made of it. They drop a space, a backslash, a "./" or an ".html" the address
+	carries: judged as it is typed, "/products%20" was no page of the shop, and the list was drawn all the same."""
+	paths = [endpoint]
+	if getattr(frappe.local, "request", None):
+		paths += [get_request_path(), get_route_path()]
+	cleaned = (posixpath.normpath("/" + cstr(path).strip("/\\ ")).removesuffix(".html") for path in paths)
+	return {"/" + path.strip("/\\ ") for path in cleaned}
+
+
+def is_shop_page(page: str) -> bool:
+	"""//// Neoffice — a page of the shop, whatever its capitals."""
+	return any(is_storefront_path(path) or is_builder_theme_path(path) for path in {page, page.lower()})
+
+
+def is_old_shop_page(page: str) -> bool:
+	"""//// Neoffice — a list, a category or a product the old shop still draws, at the address it always had."""
+	from commera import listed_addresses  # it imports this module
+
+	route = page.strip("/")
+	if not listed_addresses.is_webshop_installed():
+		return False
+	if route.split("/", 1)[0] in OLD_SHOP_SEGMENTS:
+		# A page the site wrote at that address is drawn before the old shop's.
+		return not frappe.db.exists("Web Page", {"route": route, "published": 1})
+	return any(
+		frappe.db.exists("DocType", doctype)
+		and all(map(frappe.get_meta(doctype).has_field, ("route", online)))
+		and frappe.db.exists(doctype, {"route": route, online: 1})
+		for doctype, online in OLD_SHOP_DOCTYPES.items()
+	)
+
+
+def is_website_page(pages: set[str]) -> bool:
+	"""//// Neoffice — a page of the website around the shop (its terms of sale, its contact, the request of an account)
+	asked in a language of the shop. For upstream the prefix alone makes it a page of the shop; a shop for signed-in
+	customers answers it as it answers the same page without the prefix."""
+	for page in pages:
+		language, rest = strip_language_prefix(page)
+		if language and is_page_path(rest):
+			others = (pages - {page}) | {rest}
+			return not (any(map(is_shop_page, others)) or has_theme_page(rest, language.code))
+	return False
+
+
+# //// Neoffice — `language_code`: the page as a prefix asks for it (is_website_page). Upstream reads the default alone.
+def has_theme_page(path: str, language_code: str | None = None) -> bool:
 	"""A page of the active theme at `path` in the default language, which has no prefix."""
 	from commera.shop_themes.theme_resolver import find_theme_page
 
-	return find_theme_page(path.strip("/"), StorefrontLanguages.load().default.code) is not None
+	# //// Neoffice — see above
+	language_code = language_code or StorefrontLanguages.load().default.code
+	return find_theme_page(path.strip("/"), language_code) is not None
 
 
 def has_site_pages() -> bool:
@@ -243,19 +301,44 @@ def render_closed_page(path: str, reason: str | None):
 	return build_response(path, html, status, headers)
 
 
+class DotSegmentPage(NotFoundPage):
+	"""//// Neoffice — added. No page has a ".." in its address, and a browser never sends one. The router looks for the
+	file it leads to: "/feeds/../products/list" drew the list, and every gate read another address than the one drawn."""
+
+	def __init__(self, path, http_status_code=None):
+		# Made for every page of the site: what the 404 needs is read only when it is drawn.
+		self.path = path
+
+	def can_render(self):
+		return any(".." in cstr(path).split("/") for path in (get_request_path(), self.path))
+
+	def render(self):
+		super().__init__(self.path)
+		return super().render()
+
+
 class PrivateStorefrontPage:
 	def __init__(self, path, http_status_code=None):
 		self.path = path
 
 	def can_render(self):
-		path = get_request_path() or self.path
-		if not ((is_storefront_path(path) or is_builder_theme_path(path)) and is_storefront_hidden()):
+		# //// Neoffice — upstream judges the address as it is typed: see get_asked_pages.
+		closure = get_closure()
+		if closure is None:
 			return False
-		# //// Neoffice — a shop for signed-in customers keeps the pages where a visitor signs in.
-		if get_closure() == "login" and is_sign_in_path(path):
+		pages = get_asked_pages(self.path)
+		# //// Neoffice — the pages of the old shop too. Not while this one is not open yet: the old one may still sell.
+		if closure != "unpublished" and any(map(is_old_shop_page, pages)):
+			return True
+		shop_pages = set(filter(is_shop_page, pages))
+		if not shop_pages:
+			return False
+		# //// Neoffice — a shop for signed-in customers keeps the pages where a visitor signs in, and the website around
+		# //// it in every language: who asks for an account reads the terms, the contact and the form in his own.
+		if closure == "login" and (all(map(is_sign_in_path, shop_pages)) or is_website_page(pages)):
 			return False
 		# //// Neoffice — a website beside a closed shop keeps its sitemap (site_sitemap.py).
-		return not (path.strip("/").startswith("sitemap") and has_site_pages())
+		return not (all(page.startswith("/sitemap") for page in pages) and has_site_pages())
 
 	def render(self):
 		return render_closed_page(self.path, get_closure())
@@ -318,7 +401,9 @@ class ClosedBuyingPage:
 		self.path = path
 
 	def can_render(self):
-		return is_buying_path(get_request_path() or self.path) and get_buying_closure() is not None
+		# //// Neoffice — every reading of the address: "/cart%20" drew the cart of a shop that takes no order.
+		pages = get_asked_pages(self.path)
+		return any(is_buying_path(page.lower()) for page in pages) and get_buying_closure() is not None
 
 	def render(self):
 		return render_closed_page(self.path, get_buying_closure())

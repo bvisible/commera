@@ -3,6 +3,7 @@
 
 import re
 from html import unescape
+from inspect import signature
 from urllib.parse import unquote, urlsplit
 
 import frappe
@@ -131,8 +132,9 @@ def has_terms_page(route: str = ROUTE) -> bool:
 	from builder.builder.doctype.builder_page.builder_page import find_page_with_path
 
 	# Only our own Builder keeps a site per domain, and asks for it: the published one takes the address alone.
-	profile = getattr(frappe.local, "website_profile", None)
-	site = {"website_profile": profile} if profile else {}
+	site = {}
+	if "website_profile" in signature(find_page_with_path).parameters:
+		site["website_profile"] = getattr(frappe.local, "website_profile", None)
 	return any(find_page_with_path(path, **site) for path in {ROUTE, route, resolve_from_map(ROUTE)})
 
 
@@ -156,13 +158,22 @@ def forget_the_pages(doc=None, method=None):
 	so they are drawn again when the shop's terms change, or a page of the site at their address."""
 	if doc is not None and not is_about_the_terms(doc, method):
 		return
-	from frappe.website.utils import clear_website_cache
-
 	from commera.storefront_cache import bump_shop
 
-	clear_website_cache()
-	frappe.db.after_commit.add(clear_website_cache)
+	clear_the_pages()
+	frappe.db.after_commit.add(clear_the_pages)
 	bump_shop()
+
+
+def clear_the_pages():
+	"""The published Builder keeps for an hour the page an address leads to, a deleted one included."""
+	from frappe.website.utils import clear_website_cache
+
+	clear_website_cache()
+	if frappe.db.exists("DocType", "Builder Page"):
+		from builder.builder.doctype.builder_page.builder_page import find_page_with_path
+
+		find_page_with_path.clear_cache()
 
 
 def is_about_the_terms(doc, method: str | None = None) -> bool:

@@ -13,9 +13,13 @@ from unittest.mock import patch
 import frappe
 from frappe.utils import set_request
 from frappe.website.serve import get_response
+from frappe.website.utils import clear_cache
+from werkzeug.exceptions import HTTPException
 
 from commera import guest_gates, storefront_access
 from commera.builder_themes.pages import is_builder_installed
+from commera.commera_b2b import terms
+from commera.localization.routing import localize_request
 from commera.merchant_feed import FEED_PATH
 from commera.store_config import get_store_company
 from commera.storefront_access import guard_api_request
@@ -125,6 +129,30 @@ class PageCase(GateCase):
 	def get_status(self, user: str, path: str) -> int:
 		return get_page_of_the_shop(user, path).status_code
 
+	def forget_the_request(self) -> None:
+		"""What localize_request leaves for the rest of a request, and the addresses the site keeps as missing."""
+		if hasattr(frappe.local, "website_settings"):
+			del frappe.local.website_settings
+		frappe.local.flags.pop("home_page", None)
+		frappe.local.lang = "en"
+		frappe.local.request_cache.clear()
+		frappe.cache.delete_value("website_404")
+
+	def ask(self, address: str, user: str = VISITOR) -> int:
+		"""The status of a real request on a site whose home is the shop's: the language leaves the address before frappe
+		looks for its page, and a language of a website's own home is that website's."""
+		self.forget_the_request()
+		self.addCleanup(self.forget_the_request)
+		frappe.set_user(user)
+		set_request(method="GET", path=address)
+		storefront_access.install_site_search_guard()
+		with patch("frappe.website.path_resolver.get_home_page", return_value="index"):
+			try:
+				localize_request()
+			except HTTPException as answer:
+				return answer.get_response().status_code
+			return get_response().status_code
+
 
 class TestAClosedShopLeaksNothingOfTheCatalogue(PageCase):
 	def test_every_page_of_the_catalogue_is_closed_to_a_visitor_and_open_to_a_customer(self):
@@ -175,6 +203,194 @@ class TestAClosedShopLeaksNothingOfTheCatalogue(PageCase):
 		for path in ("/account/login", "/account/signup", "/storefront-login"):
 			with self.subTest(path=path):
 				self.assertNotEqual(self.get_status(VISITOR, path), 403)
+
+	def write_page(self, route: str) -> None:
+		"""A page of the website, beside the shop: a contact, a privacy statement."""
+		frappe.get_doc(
+			{
+				"doctype": "Web Page",
+				"title": f"ZZ {route}",
+				"route": route,
+				"published": 1,
+				"content_type": "Rich Text",
+				"main_section": "<p>Words of the site.</p>",
+			}
+		).insert(ignore_permissions=True)
+		self.addCleanup(clear_cache, route)
+
+	def test_a_page_a_visitor_may_read_is_open_in_every_language(self):
+		"""Who asks for an account reads the terms, the privacy statement and the form in his language."""
+		use_storefront_languages(self, "en", published=("en", "de"))
+		terms_of_sale = frappe.get_doc(
+			{"doctype": "Terms and Conditions", "title": "ZZ Gate Terms", "terms": "<p>We deliver.</p>"}
+		).insert(ignore_permissions=True)
+		set_gate(custom_login_required=1, **{terms.SETTING: terms_of_sale.name})
+		self.write_page("zz-privacy")
+		for path in (terms.PAGE, f"{terms.PAGE}.html", "/zz-privacy", "/zz-privacy ", "/login"):
+			for prefix in ("", "/de"):
+				with self.subTest(address=prefix + path):
+					self.assertEqual(self.ask(prefix + path), 200)
+		for path in ("/account/login", "/account/signup", "/storefront-login"):
+			with self.subTest(address=f"/de{path}"):
+				self.assertEqual(self.ask(f"/de{path}"), self.ask(path))
+				self.assertNotEqual(self.ask(f"/de{path}"), 403)
+
+	def test_a_page_of_the_shop_stays_closed_in_every_language(self):
+		use_storefront_languages(self, "en", published=("en", "de"), unpublished=("fr",))
+		set_gate(custom_login_required=1)
+		for path in (
+			*CATALOGUE_PAGES,
+			f"/products/{self.route}",
+			FEED_PATH,
+			"/cart",
+			"/cart/X-1",
+			"/storefront-cart",
+			"/account/orders",
+			"/account/addresses",
+			"/b2b",
+			"/page/about",
+			"/track-order",
+			"/ct/autumn/products",
+			"/og-image/x.jpg",
+		):
+			for prefix in ("", "/de", "/fr", "/de/de"):
+				with self.subTest(address=prefix + path):
+					# "/de/" may go to "/de" first, which is closed.
+					expected = (301, 403) if prefix and path == "/" else (403,)
+					self.assertIn(self.ask(prefix + path), expected)
+		self.assertEqual(self.ask("/de"), 403)
+
+	def test_an_address_typed_another_way_is_judged_by_the_page_it_draws(self):
+		"""The renderers drop a space, a backslash, a "./" or an .html: "/products%20" drew the list of a closed shop."""
+		use_storefront_languages(self, "en", published=("en", "de"))
+		addresses = (
+			"/products ",
+			"/products\\",
+			"/products.html",
+			"/products.html ",
+			"/./products/list",
+			"/products.md ",
+			f"/products/{self.route} ",
+			f"/products/{self.route}.html",
+			f"/ products/{self.route}",
+			"/llms-full.txt ",
+			"/llms-full.txt.html",
+			"/cart ",
+			"/account/orders ",
+			"/og_image_render",
+			"/shop_web_page",
+		)
+		for values, status in (
+			({"custom_login_required": 1}, 403),
+			({"custom_login_required": 1, "custom_maintenance": 1}, 503),
+		):
+			set_gate(**values)
+			for prefix in ("", "/de"):
+				for path in addresses:
+					with self.subTest(address=prefix + path, status=status):
+						self.assertEqual(self.ask(prefix + path), status)
+		set_gate(custom_login_required=0, custom_maintenance=0, storefront_published=0)
+		for address in ("/products ", "/de/products ", "/llms-full.txt ", "/./products/list"):
+			with self.subTest(address=address, published=False):
+				self.assertEqual(self.ask(address), 503)
+
+	def test_an_address_that_climbs_the_folders_is_no_page(self):
+		"""The router looks for the file it leads to, and a browser never sends one: 404, closed shop or not."""
+		use_storefront_languages(self, "en", published=("en", "de"))
+		addresses = (
+			"/feeds/../products/list",
+			"/feeds/../llms-full.txt",
+			"/de/feeds/../../www/products/list",
+			"/track-order/../products/list",
+			"/cart/X-1:9,x/../../account/login",
+			"/..",
+		)
+		for values in ({"custom_login_required": 1}, {"custom_maintenance": 1}, {}):
+			set_gate(custom_login_required=0, custom_maintenance=0)
+			set_gate(**values)
+			for address in addresses:
+				with self.subTest(address=address, **values):
+					self.assertEqual(self.ask(address), 404)
+
+	def test_capitals_lead_to_a_closed_page_never_to_the_catalogue(self):
+		use_storefront_languages(self, "en", published=("en", "de"))
+		set_gate(custom_login_required=1)
+		for path in ("/PRODUCTS", f"/Products/{self.route}", "/CART", "/PRODUCTS ", "/Products.html"):
+			for prefix in ("", "/de"):
+				with self.subTest(address=prefix + path):
+					self.assertIn(self.ask(prefix + path), (301, 403))
+
+	def test_a_product_the_old_shop_still_draws_is_closed_with_the_shop(self):
+		"""Where the old shop is installed beside this one, its pages keep addresses of their own."""
+		self.enterContext(patch("commera.listed_addresses.is_webshop_installed", return_value=True))
+		use_storefront_languages(self, "en", published=("en", "de"))
+		frappe.get_doc(
+			{"doctype": "Website Item", "name": "ZZ-OLD", "route": "zz-old/zz-cup", "published": 1}
+		).db_insert()
+		for values, status in (({"custom_login_required": 1}, 403), ({"custom_maintenance": 1}, 503)):
+			set_gate(**values)
+			for address in (
+				"/zz-old/zz-cup",
+				"/de/zz-old/zz-cup",
+				"/zz-old/zz-cup.html",
+				"/all-products/index",
+				"/occasions/zz-none",
+			):
+				with self.subTest(address=address, status=status):
+					self.assertEqual(self.ask(address), status)
+
+	def test_a_page_the_site_wrote_at_an_address_of_the_old_shop_stays_open(self):
+		self.write_page("occasions/zz-wedding")
+		set_gate(custom_login_required=1)
+		for installed in (True, False):
+			with (
+				self.subTest(old_shop=installed),
+				patch("commera.listed_addresses.is_webshop_installed", return_value=installed),
+			):
+				self.assertEqual(self.ask("/occasions/zz-wedding"), 200)
+
+	def test_the_old_shop_goes_on_while_this_one_is_not_open_yet(self):
+		frappe.get_doc(
+			{"doctype": "Website Item", "name": "ZZ-OLD", "route": "zz-old/zz-cup", "published": 1}
+		).db_insert()
+		self.enterContext(patch("commera.listed_addresses.is_webshop_installed", return_value=True))
+		set_gate(storefront_published=0)
+		frappe.set_user(VISITOR)
+		set_request(method="GET", path="/zz-old/zz-cup")
+		self.assertFalse(storefront_access.PrivateStorefrontPage("zz-old/zz-cup").can_render())
+
+	def test_a_theme_page_written_for_one_language_is_a_page_of_the_shop(self):
+		use_storefront_languages(self, "en", published=("en", "de"))
+		pages = {"/de/lookbook", "/lookbook"}
+		for language, open_to_a_visitor in (("de", False), (None, True)):
+			with (
+				self.subTest(language=language),
+				patch(
+					"commera.shop_themes.theme_resolver.find_theme_page",
+					side_effect=lambda path, code=None, page=("lookbook", language): (
+						(path, code) == page or None
+					),
+				),
+			):
+				self.assertEqual(storefront_access.is_website_page(pages), open_to_a_visitor)
+
+	def test_a_shop_not_open_yet_or_in_maintenance_keeps_every_language_closed(self):
+		"""Only the shop for signed-in customers has visitors who ask for an account."""
+		use_storefront_languages(self, "en", published=("en", "de"))
+		self.write_page("zz-privacy")
+		set_gate(custom_login_required=1, custom_maintenance=1)
+		self.assertEqual(self.ask("/de/zz-privacy"), 503)
+		set_gate(custom_maintenance=0, storefront_published=0)
+		self.assertEqual(self.ask("/de/zz-privacy"), 503)
+
+	def test_the_cart_is_closed_however_its_address_is_typed(self):
+		use_storefront_languages(self, "en", published=("en", "de"))
+		for values, status in (({"custom_quote_mode": 1}, 404), ({"custom_prices_shown": NOBODY}, 403)):
+			set_gate(custom_quote_mode=0, custom_prices_shown=EVERYONE)
+			set_gate(**values)
+			for address in ("/cart", "/cart ", "/cart.html", "/./cart/cart", "/de/cart "):
+				with self.subTest(address=address, status=status):
+					self.assertEqual(self.ask(address), status)
 
 	def test_the_closed_page_leaves_no_trace_in_the_search_index_and_asks_for_a_sign_in(self):
 		set_gate(custom_login_required=1)

@@ -103,6 +103,8 @@ on_login = "commera.roles.save_commera_default_app"
 
 # Runs before every core renderer (frappe/website/path_resolver.py); the private-store gate must stay first.
 page_renderer = [
+	# //// Neoffice — an address with a ".." is no page: it let the file of a closed page be drawn (storefront_access.py)
+	"commera.storefront_access.DotSegmentPage",
 	# //// Neoffice — /PRODUCTS and /Products/x go to the address the shop serves, before the old shop answers them (guest_gates.py)
 	"commera.storefront_access.StorefrontCaseRedirect",
 	"commera.storefront_access.PrivateStorefrontPage",

@@ -112,11 +112,7 @@ class TermsCase(GateCase):
 		if not frappe.db.exists("DocType", "Builder Page"):
 			self.skipTest("The site editor is not installed")
 		values = {"page_title": "ZZ CGV", "route": route, "published": published, "blocks": "[]"}
-		from builder.builder.doctype.builder_page.builder_page import find_page_with_path
-
 		page = frappe.get_doc({"doctype": "Builder Page", **values}).insert(ignore_permissions=True)
-		# The published Builder does not forget a page that is deleted: its address would lead there for an hour.
-		self.addCleanup(find_page_with_path.clear_cache)
 		self.addCleanup(frappe.delete_doc, "Builder Page", page.name, force=True, ignore_permissions=True)
 		return page
 
@@ -272,6 +268,32 @@ class TestAShopWithoutATextHasNoTerms(TermsCase):
 					self.assertEqual(terms.is_missing_terms_link(address), not answers, address)
 		# The old shop's rule leads the address to the page.
 		self.assertFalse(terms.is_missing_terms_link(ADDRESS))
+
+	def test_the_site_is_named_to_a_site_editor_that_keeps_one_per_domain_only(self):
+		"""The published Builder takes the address alone, on a site that has a profile too."""
+		if not frappe.db.exists("DocType", "Builder Page"):
+			self.skipTest("The site editor is not installed")
+		self.write("")
+		self.addCleanup(
+			setattr, frappe.local, "website_profile", getattr(frappe.local, "website_profile", None)
+		)
+		frappe.local.website_profile = "ZZ Site"
+		asked = []
+
+		def published(route):
+			asked.append((route, None))
+
+		def ours(route, website_profile=None):
+			asked.append((route, website_profile))
+
+		for find, site in ((published, None), (ours, "ZZ Site")):
+			with (
+				self.subTest(find=find.__name__),
+				patch("builder.builder.doctype.builder_page.builder_page.find_page_with_path", find),
+			):
+				asked.clear()
+				self.assertFalse(terms.has_terms_page())
+				self.assertIn((terms.ROUTE, site), asked)
 
 	def test_the_site_editor_is_told_there_are_none(self):
 		for way in NO_TERMS:
