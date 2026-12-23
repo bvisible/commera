@@ -29,6 +29,7 @@ from commera.checkout_state import CheckoutPriceChangedError
 from commera.compat import _make_sales_order, make_sales_invoice
 from commera.core import new_cart_quotation
 from commera.discounts.allocations import get_allocations
+from commera.discounts.cart_context import get_cart_context  # //// Neoffice — priced as its buyer, below
 from commera.discounts.codes import add_code, generate_codes, get_code_discount
 
 # //// Neoffice — the discounts of this test are ERPNext's records (tests/shop_discounts.py).
@@ -37,6 +38,7 @@ from commera.discounts.pricing import (
 	get_combinations,
 	get_saving,
 	refresh_code_discounts,
+	select_discounts,  # //// Neoffice — priced as its buyer, below
 )
 from commera.discounts.selection import MAX_DISCOUNT_CODES, validate_new_discount_code
 from commera.discounts.shipping import apply_shipping_discounts
@@ -827,6 +829,39 @@ class TestDiscountSelection(DiscountCodeTestCase):
 
 		self.assertEqual((standard["amount"], standard["original_amount"]), (45, 60))
 		self.assertFalse(standard["is_free"])
+
+	# //// Neoffice — added: every other test here prices the cart as Administrator, who reads every category.
+	def create_buyer(self) -> str:
+		user = {
+			"doctype": "User",
+			"email": f"zz-{frappe.generate_hash(length=8)}@example.com",
+			"first_name": "ZZ",
+		}
+		user |= {"user_type": "Website User", "send_welcome_email": 0, "roles": [{"role": "Customer"}]}
+		return frappe.get_doc(user).insert(ignore_permissions=True).name
+
+	def test_a_buyer_is_priced_by_a_discount_on_a_category_with_others_in_it(self):
+		"""Nobody but the staff reads the ERP's categories: the delivery of such a cart was refused to its buyer (403)."""
+		category, inner = (f"ZZ {frappe.generate_hash(length=6)}" for _name in range(2))
+		for group in (
+			{"item_group_name": category, "is_group": 1},
+			{"item_group_name": inner, "parent_item_group": category},
+		):
+			frappe.get_doc({"doctype": "Item Group", **group}).insert(ignore_permissions=True)
+		frappe.db.set_value("Item", self.shirt, "item_group", inner)
+		frappe.clear_document_cache("Item", self.shirt)
+		quotation = self.create_quotation({self.shirt: 1})
+		self.create_automatic_discount(
+			percentage=10,
+			applies_to="Specific Products",
+			discount_type="Amount Off Products",
+			targets=[{"role": "Applies To", "target_type": "Item Group", "target": category}],
+		)
+		option = {"title": "Standard", "amount": 60}
+		for buyer in (self.create_buyer(), "Guest"):
+			with self.subTest(buyer), self.set_user(buyer):
+				self.assertEqual(apply_shipping_discounts(quotation, [option]), [option])
+				self.assertEqual(len(select_discounts(get_cart_context(quotation))), 1)
 
 	def test_a_delivery_discount_counts_for_what_it_gives(self):  # role-check: ok it reads a price
 		"""Counted at 60 it took the place of 9 off the order, and gave 3."""

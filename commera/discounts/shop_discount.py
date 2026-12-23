@@ -305,4 +305,6 @@ def spread_amount(amount: float, amounts: dict[int, float]) -> dict[int, float]:
 
 
 def get_item_group_tree(item_group: str) -> set[str]:
-	return {item_group, *get_descendants_of("Item Group", item_group)}
+	# //// Neoffice — ignore_permissions: read with the buyer's rights, the delivery of a cart and the payment of a quote were
+	# //// refused (403) as soon as a discount was on for a category that has others in it.
+	return {item_group, *get_descendants_of("Item Group", item_group, ignore_permissions=True)}
