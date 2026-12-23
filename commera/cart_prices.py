@@ -10,6 +10,7 @@ from commera import customer_language, shop  # //// Neoffice — see apply_marke
 from commera.base_prices import is_valid_on
 from commera.cart_taxes import apply_market_taxes
 from commera.commera_loyalty.product import price_gift_card_lines  # //// Neoffice
+from commera.line_choices import price_choice_lines  # //// Neoffice — see price_regular_lines
 from commera.localization.market_prices import MarketPrices
 from commera.localization.markets import PRIMARY_MARKET, Market, StorefrontMarkets
 
@@ -72,6 +73,8 @@ def price_regular_lines(quotation, prices: MarketPrices, *, set_all_prices: bool
 	price from the compare-at list. ERPNext keeps a price_list_rate that is set, and derives the rate."""
 	# //// Neoffice — the gift card costs the amount chosen (commera_loyalty)
 	price_gift_card_lines(quotation)
+	# //// Neoffice — and a line that takes another app's choice costs what that app sells it for (line_choices.py)
+	price_choice_lines(quotation)
 	unpriced_items = [item for item in quotation.items if not flt(item.price_list_rate)]
 	if not unpriced_items or not prices.price_lists:
 		return

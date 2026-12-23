@@ -33,6 +33,7 @@ from commera.commera_b2b.partner_api.access import API_TEXT, ApiError
 from commera.commera_b2b.terms import get_checkout_terms, record_acceptance
 from commera.commera_ecommerce.doctype.commera_cart.commera_cart import get_max_line_quantity
 from commera.commera_loyalty.product import check_card_line
+from commera.line_choices import check_line_choices  # //// Neoffice — see sells
 from commera.core import (
 	_resolve_existing_party_ref,
 	get_party,
@@ -456,6 +457,8 @@ def sells(code: str) -> bool:
 		shop.refuse_unsold([code])
 		validate_items_for_sale([{"item_code": code}])
 		check_card_line(code, None)  # the amount of a gift card is chosen on its page, never by a program
+		# //// Neoffice — nor the choice of a line that takes one, a course's duration (line_choices.py)
+		check_line_choices(code, None)
 	except (frappe.ValidationError, frappe.DoesNotExistError):
 		frappe.clear_messages()
 		return False

@@ -26,11 +26,13 @@
 {% set thumbnails_beside = section.settings.thumbnail_position != "bottom" %}
 {# //// Neoffice — the shop's gift card has a page of its own (gift_card_product.html, commera_loyalty). #}
 {% set gift = get_gift_card_offer_of(product) %}
+{# //// Neoffice — a line that takes a choice which prices it, a course's duration (line_choices.py). #}
+{% set choice = get_line_choice_of(product) %}
 {# //// Neoffice — whether this reader may ask for a quote, and whether the cart is that request (b2b/quote_requests.py). #}
 {% set quote = get_quote_offer() %}
 {% set quoted = quote.offered and (product.price_on_request or product.quote_mode) %}
 {# //// Neoffice — the payload says whether this is the gift card (`gift_card`) and a request (`as_request`); `variant_id` is upstream's. #}
-{% set payload = {"id": product.id, "currency": product.currency, "price": product.price, "options": product.options, "variants": product.variants, "variant_id": variant.id if variant else none, "in_wishlist": in_wishlist, "is_guest": frappe.session.user == "Guest", "gift_card": gift, "as_request": quote.is_cart} %}
+{% set payload = {"id": product.id, "currency": product.currency, "price": product.price, "options": product.options, "variants": product.variants, "variant_id": variant.id if variant else none, "in_wishlist": in_wishlist, "is_guest": frappe.session.user == "Guest", "gift_card": gift, "line_choice": choice, "as_request": quote.is_cart} %}
 {# //// Neoffice — what the page says of each size, its media and its promises (webshop_catalog/product_page.py). #}
 {% set page = describe_product_page(product, section.settings) %}
 {% set page_data = {"sizes": page.sizes, "sources": page.sources, "photos": page.photos, "quote_url": url("/cart/quote"), "quotes": quote.offered and (quoted or section.settings.offer_quote_sold_out)} %}
@@ -101,6 +103,8 @@
 			{% endif %}{# //// Neoffice — closes the "nothing to check out" branch #}
 			{{ bundle_parts(product, page, variant, "mt-3.5 md:mt-5") }}
 			{{ unit_condition(page, variant, "mt-3.5 md:mt-5") }}
+			{# //// Neoffice — the choice that prices the line, before the other pickers. #}
+			{% if choice and for_sale %}{% include "components/line_choice.html" %}{% endif %}
 			{% if colour_option %}
 			{# //// Neoffice — the three pickers are drawn alike: the name and the choice in one weight, chips 46 px high. #}
 			<div class="mt-5">

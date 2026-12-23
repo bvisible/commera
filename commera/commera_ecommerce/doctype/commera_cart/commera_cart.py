@@ -36,6 +36,7 @@ from commera.discounts.selection import (
 # //// Neoffice — the engine left upstream's doctype.
 from commera.discounts.shop_discount import SHIPPING, DiscountCodeError
 from commera.guest import clear_guest_cart_cookie, get_guest_cart_key, is_guest, set_guest_cart_cookie
+from commera.line_choices import check_line_choices  # //// Neoffice — see add_lines
 from commera.localization.market_prices import MarketPrices
 from commera.plugin_events import fire_event, get_handlers
 from commera.shipping.cart_delivery import describe_cart_delivery  # //// Neoffice
@@ -132,6 +133,8 @@ class CommeraCart(Document):
 		for line in lines:
 			attributes = parse_attributes(line.get("attributes"))
 			check_card_line(line["item_code"], attributes)  # //// Neoffice — the gift card names its amount
+			# //// Neoffice — and a line that takes another app's choice names one it sells (line_choices.py)
+			check_line_choices(line["item_code"], attributes)
 			qty = cint(line.get("qty") or 1)
 			selected = cint(line.get("selected", 1))
 			same_lines = [
@@ -197,6 +200,8 @@ class CommeraCart(Document):
 				continue
 			changed = True
 			if not rows:
+				# //// Neoffice — a line that takes a choice is added from its page, which names the choice (line_choices.py)
+				check_line_choices(item_code, None)
 				warehouse = sources.choose_warehouse(item_code, cint(qty))  # //// Neoffice
 				self.append("lines", {"item_code": item_code, "qty": cint(qty), "warehouse": warehouse})
 				continue

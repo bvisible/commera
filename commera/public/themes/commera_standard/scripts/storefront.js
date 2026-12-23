@@ -279,6 +279,8 @@ function product_form(product) {
 		// //// Neoffice — the gift card: the amount chosen on the page (commera_loyalty).
 		gift_amount: product.gift_card?.start ?? null,
 		gift_custom: !!product.gift_card && !product.gift_card.amounts.length,
+		// //// Neoffice — a line that takes a choice which prices it, a course's duration (commera/line_choices.py).
+		chosen_choice: product.line_choice?.start ?? null,
 
 		init() {
 			// The root starts under the sticky header and reaches far below the viewport,
@@ -426,9 +428,24 @@ function product_form(product) {
 			this.qty++;
 		},
 
+		// //// Neoffice — the option of the line's choice that is picked, and the way to pick one.
+		get chosen_option() {
+			return (
+				product.line_choice?.options.find(
+					(option) => option.id === this.chosen_choice,
+				) ?? null
+			);
+		},
+
+		pick_choice(index) {
+			this.chosen_choice = product.line_choice.options[index].id;
+		},
+
 		get price() {
 			// //// Neoffice — a gift card costs the amount chosen.
 			if (product.gift_card && this.gift_amount > 0) return this.gift_amount;
+			// //// Neoffice — and a line with a choice costs the price of the option picked.
+			if (this.chosen_option) return this.chosen_option.price;
 			// A variant the market does not sell has a null price, never another variant's.
 			return this.variant ? this.variant.price : product.price;
 		},
@@ -490,13 +507,25 @@ function product_form(product) {
 				const gift = product.gift_card && {
 					attributes: { gift_card_amount: this.gift_amount ?? 0 },
 				};
+				// //// Neoffice — a line with a choice names the option picked.
+				const chosen = product.line_choice && {
+					attributes: {
+						[product.line_choice.key]: this.chosen_choice,
+					},
+				};
 				// //// Neoffice — and the line says which stock it comes from.
 				const from_stock = this.source && {
 					warehouse: this.source.warehouse,
 				};
 				await commera.cart.add_lines([
 					// //// Neoffice — and that amount goes with the line.
-					{ item_code: this.variant.id, qty: this.qty, ...gift, ...from_stock },
+					{
+						item_code: this.variant.id,
+						qty: this.qty,
+						...gift,
+						...chosen,
+						...from_stock,
+					},
 				]);
 				track_add_to_cart({
 					item_code: this.variant.id,

@@ -941,6 +941,8 @@ jinja = {
 		"commera.branding.get_brand_assets",
 		# //// Neoffice — the gift card's page and the account's list of cards (commera_loyalty).
 		"commera.commera_loyalty.product.get_gift_card_offer_of",
+		# //// Neoffice — a line that takes a choice which prices it, a course's duration (line_choices.py).
+		"commera.line_choices.get_line_choice_of",
 		"commera.commera_loyalty.card_page.describe_gift_card_page",
 		"commera.commera_loyalty.card_page.draw_card_tile",
 		"commera.commera_loyalty.cart.takes_gift_cards",
