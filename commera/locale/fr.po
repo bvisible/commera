@@ -32580,7 +32580,7 @@ msgstr "Votre boutique envoie ses visiteurs vers sa page de contact."
 
 #: dashboard/src/components/settings/ShippingRuleRowConfig.vue
 msgid "Order total from, tax included"
-msgstr "Total de commande à partir de, TVA comprise"
+msgstr "Total à partir de, TVA comprise"
 
 #: dashboard/src/components/settings/ShippingRuleRowConfig.vue
 #, python-brace-format
