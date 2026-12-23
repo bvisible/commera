@@ -4,7 +4,7 @@ import { useDebounceFn } from '@vueuse/core'
 import { Button } from 'frappe-ui'
 import SettingsFieldControl from '../settings/SettingsFieldControl.vue'
 import { sectionSettingToField } from '../../utils/sectionSettingToField'
-import { isTranslatable, maxProducts } from '../../data/themeLayout'
+import { isTranslatable, maxProducts, useSchedule } from '../../data/themeLayout' //// Neoffice — useSchedule
 import { language, languageDirection } from '../../data/boot'
 import { __ } from '../../data/translation'
 
@@ -15,6 +15,10 @@ const props = defineProps({
 const { state, selected, select, settingValue, settingPlaceholder, setSetting, commit, toggleHidden } =
   props.editor
 const { removeSection, removeBlock } = props.editor
+
+//// Neoffice — where a section with dates stands: planned, showing or ended.
+const scheduleOf = useSchedule()
+const schedule = computed(() => selected.value && scheduleOf(selected.value.sectionSchema, selected.value.section))
 
 const fields = computed(() => {
   const current = selected.value
@@ -89,6 +93,8 @@ function settle(setting, value) {
       <p v-else-if="selected.section.hidden" class="mt-1 text-sm text-ink-gray-5">
         {{ __('Hidden. It stays in the layout but the store does not show it.') }}
       </p>
+      <!-- //// Neoffice — where a section with dates stands -->
+      <p v-else-if="schedule" class="mt-1 text-sm text-ink-gray-5" data-schedule>{{ schedule.note }}</p>
     </div>
 
     <div class="min-h-0 flex-1 overflow-y-auto px-4 py-4">

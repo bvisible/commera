@@ -37253,3 +37253,47 @@ msgstr "Le client a modifié l'adresse de livraison : {0}"
 #: commera/themes/commera_standard/components/quote_page.html:272
 msgid "This quote cannot be paid online. Please contact the store."
 msgstr "Ce devis ne peut pas être réglé en ligne. Veuillez contacter la boutique."
+
+#: commera/themes/commera_standard/sections:1
+msgid "Show from"
+msgstr "Afficher à partir du"
+
+#: commera/themes/commera_standard/sections:1
+msgid "Show until"
+msgstr "Afficher jusqu'au"
+
+#: commera/themes/commera_standard/sections:1
+msgid "Without an hour, the bar stays until the evening of that day."
+msgstr "Sans heure, le bandeau reste affiché jusqu'au soir de ce jour."
+
+#: commera/shop_themes/sections.py
+#, python-brace-format
+msgid "{0}: the end comes before the start."
+msgstr "{0} : la fin est avant le début."
+
+#: dashboard/src/data/themeLayout.js
+msgctxt "A section shown between two dates"
+msgid "Planned"
+msgstr "Prévu"
+
+#: dashboard/src/data/themeLayout.js
+msgctxt "A section shown between two dates"
+msgid "Showing"
+msgstr "Affiché"
+
+#: dashboard/src/data/themeLayout.js
+msgctxt "A section shown between two dates"
+msgid "Ended"
+msgstr "Terminé"
+
+#: dashboard/src/data/themeLayout.js
+msgid "Planned. The store does not show it yet."
+msgstr "Prévu. La boutique ne l'affiche pas encore."
+
+#: dashboard/src/data/themeLayout.js
+msgid "Showing. Today is within its dates."
+msgstr "Affiché. Ses dates couvrent aujourd'hui."
+
+#: dashboard/src/data/themeLayout.js
+msgid "Ended. The store no longer shows it."
+msgstr "Terminé. La boutique ne l'affiche plus."

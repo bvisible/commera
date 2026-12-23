@@ -7,6 +7,7 @@
 import { computed, ref } from 'vue'
 import { Button, Select, Switch, Textarea, TextInput, toast, useFileUpload } from 'frappe-ui'
 import SettingsCollectionControl from './SettingsCollectionControl.vue'
+import SettingsDateTimeControl from './SettingsDateTimeControl.vue' //// Neoffice — the dates of a theme section
 import SettingsLinkControl from './SettingsLinkControl.vue'
 import SettingsProductsControl from './SettingsProductsControl.vue'
 import { __ } from '../../data/translation'
@@ -136,6 +137,16 @@ async function uploadFile(event) {
     :max="field.max_products"
     :disabled="disabled"
     @update:model-value="commit"
+  />
+
+  <!-- //// Neoffice — the dates of a theme section -->
+  <SettingsDateTimeControl
+    v-else-if="field.fieldtype === 'Datetime'"
+    :model-value="text"
+    class="w-full sm:w-72"
+    :disabled="disabled"
+    @update:model-value="text = $event"
+    @change="emit('change', $event)"
   />
 
   <SettingsLinkControl

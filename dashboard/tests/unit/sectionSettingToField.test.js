@@ -12,6 +12,7 @@ const EXPECTED_FIELDTYPES = {
   select: 'Select',
   collection: 'Collection',
   products: 'Products',
+  datetime: 'Datetime', //// Neoffice — the dates of a section
 }
 
 test('every section setting type maps to a field', () => {

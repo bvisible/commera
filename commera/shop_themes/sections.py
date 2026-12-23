@@ -9,6 +9,7 @@ from markupsafe import Markup, escape
 
 import commera.sdk
 from commera.localization.resolver import get_localization
+from commera.shop_themes import schedule  # //// Neoffice — see render_section
 from commera.shop_themes.doctype.shop_theme.shop_theme import get_render_theme_context, is_within_directory
 from commera.shop_themes.jinja_helpers import find_theme_asset_url
 from commera.shop_themes.layout_cache import get_published_layouts
@@ -258,6 +259,9 @@ def render_section(environment, theme_context, saved_section, section_context, e
 		return ""
 
 	editor_mode = bool(editor_group)
+	# //// Neoffice — a section may have dates (schedule.py); the editor shows it at any date.
+	if not editor_mode and not schedule.is_showing(schema, saved_section):
+		return ""
 	try:
 		section = get_section(schema, saved_section, theme_context, editor_mode)
 		if section.settings.get("source"):
@@ -354,6 +358,10 @@ def validate_layout(theme_context, layout, page=None):
 			schema.get("settings"), section.get("settings"), section_label(schema, section), references
 		)
 		validate_blocks(schema, section, references)
+		# //// Neoffice — a section that ends before it starts would never show, and nothing would say why.
+		starts, ends = schedule.get_bounds(schema, section)
+		if starts and ends and ends <= starts:
+			frappe.throw(_("{0}: the end comes before the start.").format(section_label(schema, section)))
 
 	validate_references(theme_context, references)
 	if page:
@@ -504,6 +512,8 @@ def is_valid_value(setting, value):
 		return isinstance(value, int | float) and not isinstance(value, bool)
 	if setting_type == "checkbox":
 		return isinstance(value, bool)
+	if setting_type == "datetime":  # //// Neoffice — see schedule.py
+		return schedule.is_valid(value)
 	if setting_type == "products":
 		return isinstance(value, list) and all(isinstance(code, str) for code in value)
 	return False

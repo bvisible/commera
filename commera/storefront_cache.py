@@ -29,6 +29,7 @@ L1_MAX_ENTRIES = 1024
 L1_FLAGS_MAX_ENTRIES = 512
 L1_SSR_MAX_ENTRIES = 256
 MAX_SSR_CACHE_BYTES = 512 * 1024
+SSR_CACHE_SECONDS = 60  # //// Neoffice — named: a dated section shortens it (shop_themes/schedule.py)
 
 # Paths that must never be served from the shared guest SSR page cache.
 NON_CACHEABLE_SSR_PREFIXES = (
@@ -786,7 +787,9 @@ def get_cached_ssr_response(
 		raw = frappe.cache.get_value(key)
 		if isinstance(raw, bytes | bytearray):
 			html_bytes = bytes(raw)
-			_l1_set(_l1_ssr, key, html_bytes, 30, L1_SSR_MAX_ENTRIES)
+			# //// Neoffice — no longer than Redis keeps it: upstream's 30 s outlived the date of a dated section.
+			left = max(frappe.cache.pttl(frappe.cache.make_key(key)), 0) / 1000
+			_l1_set(_l1_ssr, key, html_bytes, min(30, left), L1_SSR_MAX_ENTRIES)
 			status = "HIT-L2"
 	if html_bytes is None:
 		return None
@@ -805,12 +808,12 @@ def store_cached_ssr_response(
 	route_path: str,
 	html: str,
 	*,
-	ttl: int = 60,
+	ttl: int = SSR_CACHE_SECONDS,  # //// Neoffice — named
 	allowed_query_params: frozenset[str] | None = None,
 ) -> None:
 	if not is_cacheable_ssr_request(route_path, allowed_query_params=allowed_query_params):
 		return
-	if not html:
+	if not html or ttl < 1:  # //// Neoffice — see get_page_ttl (shop_themes/schedule.py)
 		return
 	html_bytes = html.encode("utf-8") if isinstance(html, str) else bytes(html)
 	if len(html_bytes) > MAX_SSR_CACHE_BYTES:

@@ -10,6 +10,7 @@ const FIELDTYPES = {
   select: 'Select',
   collection: 'Collection',
   products: 'Products',
+  datetime: 'Datetime', //// Neoffice — the dates of a section (utils/sectionSchedule.js)
 }
 
 export function readableName(code) {

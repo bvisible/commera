@@ -4,7 +4,15 @@
 	"groups": ["header_group"],
 	"settings": [
 		{ "id": "text", "type": "text", "label": "Text", "default": "" },
-		{ "id": "url", "type": "url", "label": "Link", "default": "" }
+		{ "id": "url", "type": "url", "label": "Link", "default": "" },
+		{ "id": "shows_from", "type": "datetime", "label": "Show from", "default": "" },
+		{
+			"id": "shows_until",
+			"type": "datetime",
+			"label": "Show until",
+			"info": "Without an hour, the bar stays until the evening of that day.",
+			"default": ""
+		}
 	],
 	"blocks": {},
 	"max_blocks": 0

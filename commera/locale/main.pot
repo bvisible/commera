@@ -42246,3 +42246,47 @@ msgstr ""
 #, python-brace-format
 msgid "{0} is not a configured warehouse source"
 msgstr ""
+
+#: commera/themes/commera_standard/sections:1
+msgid "Show from"
+msgstr ""
+
+#: commera/themes/commera_standard/sections:1
+msgid "Show until"
+msgstr ""
+
+#: commera/themes/commera_standard/sections:1
+msgid "Without an hour, the bar stays until the evening of that day."
+msgstr ""
+
+#: commera/shop_themes/sections.py
+#, python-brace-format
+msgid "{0}: the end comes before the start."
+msgstr ""
+
+#: dashboard/src/data/themeLayout.js
+msgctxt "A section shown between two dates"
+msgid "Planned"
+msgstr ""
+
+#: dashboard/src/data/themeLayout.js
+msgctxt "A section shown between two dates"
+msgid "Showing"
+msgstr ""
+
+#: dashboard/src/data/themeLayout.js
+msgctxt "A section shown between two dates"
+msgid "Ended"
+msgstr ""
+
+#: dashboard/src/data/themeLayout.js
+msgid "Planned. The store does not show it yet."
+msgstr ""
+
+#: dashboard/src/data/themeLayout.js
+msgid "Showing. Today is within its dates."
+msgstr ""
+
+#: dashboard/src/data/themeLayout.js
+msgid "Ended. The store no longer shows it."
+msgstr ""

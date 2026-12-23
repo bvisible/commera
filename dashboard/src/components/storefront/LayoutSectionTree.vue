@@ -1,7 +1,7 @@
 <script setup>
 import { computed, nextTick, ref, watch } from 'vue'
 import { Button, Dropdown, Tree } from 'frappe-ui'
-import { canAddBlocks, maxBlocks, pageLabel } from '../../data/themeLayout'
+import { canAddBlocks, maxBlocks, pageLabel, useSchedule } from '../../data/themeLayout' //// Neoffice — useSchedule
 import { __ } from '../../data/translation'
 
 const props = defineProps({
@@ -23,6 +23,8 @@ const {
   moveSection,
   moveBlock,
 } = props.editor
+
+const scheduleOf = useSchedule() //// Neoffice — a section with dates says « Planned », « Showing » or « Ended »
 
 const sectionKey = (group, sectionId) => `section:${group}:${sectionId}`
 const blockKey = (group, sectionId, blockId) => `block:${group}:${sectionId}:${blockId}`
@@ -49,6 +51,7 @@ function sectionNodes(part) {
       label: schema?.name ?? section.type,
       detail: detailOf(section.settings),
       hidden: Boolean(section.hidden),
+      schedule: section.hidden ? null : scheduleOf(schema, section)?.label, //// Neoffice
       canAddBlock: canAddBlocks(schema),
       full,
       blockTypes: Object.entries(schema?.blocks ?? {}),
@@ -205,6 +208,8 @@ function rowActions(node) {
         >
           {{ node.label }}
           <span v-if="node.detail" class="text-ink-gray-5">· {{ node.detail }}</span>
+          <!-- //// Neoffice — where a section with dates stands -->
+          <span v-if="node.schedule" class="text-ink-gray-5" data-schedule>· {{ node.schedule }}</span>
         </button>
       </template>
 

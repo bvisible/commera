@@ -12,6 +12,7 @@ from jinja2.utils import LRUCache
 import commera.sdk
 from commera.localization import get_localization, get_request_path, get_route_path, url
 from commera.localization.routing import localize_path
+from commera.shop_themes import schedule  # //// Neoffice — see ThemePageRenderer.render
 from commera.shop_themes.doctype.shop_theme.shop_theme import (
 	get_render_theme_context,
 	is_within_directory,
@@ -210,6 +211,7 @@ class ThemePageRenderer:
 		if self.requires_auth and frappe.session.user == "Guest":
 			self.redirect_guest_to_login()
 
+		schedule.forget_page()  # //// Neoffice — see the time the page is kept, below
 		_preload_page_layouts(self.template_path)
 		context = build_base_context(self.match)
 		try:
@@ -229,11 +231,17 @@ class ThemePageRenderer:
 			and controller_cacheable
 			and not context.get("skip_ssr_cache")
 		):
-			from commera.storefront_cache import is_cacheable_ssr_request, store_cached_ssr_response
+			from commera.storefront_cache import (
+				SSR_CACHE_SECONDS,  # //// Neoffice
+				is_cacheable_ssr_request,
+				store_cached_ssr_response,
+			)
 
 			route_path = self.get_request_path()
 			if is_cacheable_ssr_request(route_path, allowed_query_params=ssr_query_params):
-				store_cached_ssr_response(route_path, html, allowed_query_params=ssr_query_params)
+				# //// Neoffice — a page with a dated section is kept no longer than until that date (schedule.py).
+				ttl = schedule.get_page_ttl(SSR_CACHE_SECONDS)
+				store_cached_ssr_response(route_path, html, ttl=ttl, allowed_query_params=ssr_query_params)
 				headers = {"X-Commera-Cache": "MISS"}
 		return build_response(self.path, html, status, headers)
 

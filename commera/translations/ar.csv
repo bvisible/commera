@@ -7814,3 +7814,13 @@ Item Code,رمز السلعة
 Item Name,اسم السلعة
 UOM,وحدة القياس
 Rate,سعر السلعة المفردة
+Show from,عرض من
+Show until,عرض حتى
+"Without an hour, the bar stays until the evening of that day.",بدون ساعة، يبقى الشريط ظاهرًا حتى مساء ذلك اليوم.
+{0}: the end comes before the start.,{0}: تاريخ الانتهاء يسبق تاريخ البداية.
+Planned,مُجدول,A section shown between two dates
+Showing,قيد العرض,A section shown between two dates
+Ended,منتهٍ,A section shown between two dates
+Planned. The store does not show it yet.,مُجدول. لا يعرضه المتجر بعد.
+Showing. Today is within its dates.,قيد العرض. اليوم ضمن تاريخيه.
+Ended. The store no longer shows it.,منتهٍ. لم يعد المتجر يعرضه.
