@@ -5,7 +5,7 @@ their invoices and mails. A request that says nothing (a payment callback, a job
 import frappe
 
 from commera.localization import theme_content
-from commera.localization.resolver import find_request_language, get_localized_request
+from commera.localization.resolver import find_request_language, get_localization, get_localized_request
 
 
 def get_request_language() -> str | None:
@@ -28,6 +28,12 @@ def get_usable_language() -> str | None:
 	"""The request's language, when the site has it as a Language to print in."""
 	code = get_request_language()
 	return code if code and frappe.db.exists("Language", code) else None
+
+
+def get_document_language() -> str:
+	"""What a cart's quotation prints in: the language of the page, which the website profile may add to the shop's own."""
+	code = get_usable_language()
+	return code if code and theme_content.is_profile_language(code) else get_localization().language.code
 
 
 def stamp(customer) -> None:

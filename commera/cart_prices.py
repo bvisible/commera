@@ -6,13 +6,12 @@ from frappe import _
 from frappe.query_builder.functions import IfNull
 from frappe.utils.data import add_days, date_diff, flt, nowdate
 
-from commera import shop  # //// Neoffice — several shops (shop.py)
+from commera import customer_language, shop  # //// Neoffice — see apply_market, and several shops (shop.py)
 from commera.base_prices import is_valid_on
 from commera.cart_taxes import apply_market_taxes
 from commera.commera_loyalty.product import price_gift_card_lines  # //// Neoffice
 from commera.localization.market_prices import MarketPrices
 from commera.localization.markets import PRIMARY_MARKET, Market, StorefrontMarkets
-from commera.localization.resolver import get_localization
 
 MARKET_FIELD = "commera_market"
 
@@ -28,7 +27,8 @@ def apply_market(quotation, prices: MarketPrices):
 		quotation.commera_b2b_po_no = None
 	quotation.commera_is_wholesale = int(prices.wholesale)
 	# ERPNext's print language: the order prints in the language the shopper bought in.
-	quotation.language = get_localization().language.code
+	# //// Neoffice — a language the website profile adds counts too: get_localization answers the shop's own one there.
+	quotation.language = customer_language.get_document_language()
 	apply_market_taxes(quotation, get_document_market(quotation), switched=switched)
 	if is_priced:
 		return

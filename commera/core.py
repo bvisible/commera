@@ -62,6 +62,10 @@ def system_user_session(user: str = "Administrator"):
 	try:
 		# Audited: the docstring above and the snapshot restore below are why this is safe.
 		frappe.set_user(user)  # nosemgrep: security.frappe-setuser
+		# //// Neoffice — upstream reads the request's language again only once the session is handed back: what is made in
+		# //// between (the customer of a guest order) was made in the shop's own language, whatever page it came from.
+		if lang := form_dict.get("_lang"):
+			frappe.local.form_dict["_lang"] = lang
 		yield
 	finally:
 		frappe.local.session.update(live_session_snapshot)

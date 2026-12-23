@@ -8,7 +8,10 @@ from frappe.tests import IntegrationTestCase
 from frappe.utils import set_request
 
 from commera import customer_language
+from commera.cart_prices import apply_market
+from commera.checkout.addresses import get_guest_party
 from commera.core import create_party
+from commera.localization.market_prices import MarketPrices
 from commera.localization.routing import localize_request
 from commera.tests.test_localization import use_storefront_languages
 from commera.tests.test_theme_content import FakeTheme
@@ -124,6 +127,32 @@ class TestTheLanguageOfACustomer(IntegrationTestCase):
 
 		self.assertEqual(told, "it")
 		self.assertEqual(frappe.db.get_value("Customer", customer.name, "language"), "it")
+
+	def call_from_an_italian_page(self):
+		"""A call of the checkout of a page in a language of the website profile: only its `_lang` says so."""
+		theme = patch("commera.localization.theme_content.get_engine", return_value=ProfileTheme())
+		theme.start()
+		self.addCleanup(theme.stop)
+		set_request(method="POST", path="/api/v2/method/commera.api.storefront.checkout.set_addresses")
+		frappe.local.form_dict = frappe._dict(_lang="it")
+
+	def test_a_guest_who_checks_out_from_such_a_page_is_made_in_its_language(self):
+		self.call_from_an_italian_page()
+
+		customer, _contact = get_guest_party(EMAIL, billing_address={"first_name": "Zora", "last_name": "Zz"})
+
+		self.assertEqual(frappe.db.get_value("Customer", customer, "language"), "it")
+
+	def test_the_quotation_of_such_a_page_prints_in_its_language(self):
+		self.call_from_an_italian_page()
+		quotation = frappe.new_doc("Quotation")
+
+		apply_market(quotation, MarketPrices.current())
+		self.assertEqual(quotation.language, "it")
+
+		frappe.local.form_dict = frappe._dict()
+		apply_market(quotation, MarketPrices.current())
+		self.assertEqual(quotation.language, "en")
 
 	def test_a_page_in_a_language_of_the_shop_tells_its_calls_that_one(self):
 		self.ask_in("/de/cart")
