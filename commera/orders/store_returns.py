@@ -6,7 +6,7 @@ from importlib.util import find_spec
 
 import frappe
 from frappe import _
-from frappe.utils import get_fullname
+from frappe.utils import fmt_money, get_fullname
 from frappe.utils.data import cstr, flt
 
 from commera.orders import return_requests
@@ -127,10 +127,14 @@ def describe_events(request) -> list[dict]:
 		)
 	if request.status == RECEIVED:
 		rows.append(("received", request.received_on, _("The return came back"), "lucide-package-check"))
-	return [
+	events = [
 		{"id": f"return:{request.name}:{key}", "at": cstr(at), "text": text, "icon": icon, "detail": None}
 		for key, at, text, icon in rows
 	]
+	if request.status == RECEIVED and request.money["owed"]:
+		owed = fmt_money(request.money["owed"], currency=request.currency)
+		events[-1]["detail"] = f"{_('To be refunded', context='Invoice')} · {owed}"
+	return events
 
 
 def answer(name: str, accepted: bool, word: str | None = None):

@@ -386,6 +386,7 @@ def read_money(request) -> dict:
 		"credit_note": None,
 		"amount": flt(request.amount),
 		"refunded": 0.0,
+		"owed": 0.0,
 		"refunded_on": None,
 		"method": None,
 	}
@@ -416,6 +417,7 @@ def read_money(request) -> dict:
 		"credit_note": request.credit_note,
 		"amount": abs(flt(credit.rounded_total) or flt(credit.grand_total)),
 		"refunded": refunded,
+		"owed": max(-flt(credit.outstanding_amount), 0.0),
 		"refunded_on": payments[-1].posting_date if payments else None,
 		"method": payments[-1].mode_of_payment if payments else None,
 		# Nothing left to pay back though nothing was paid: it came off what the buyer still owed.

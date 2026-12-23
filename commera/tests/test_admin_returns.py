@@ -5,6 +5,7 @@ the shop's own admin, never by Administrator."""
 from unittest.mock import patch
 
 import frappe
+from frappe.utils import fmt_money
 
 from commera.api.admin.orders import ORDER_TABS, get_order, get_orders
 from commera.api.admin.return_requests import (
@@ -18,6 +19,7 @@ from commera.orders.return_requests import ACCEPTED, DEFAULT_REASONS, DOCTYPE, R
 from commera.patches import offer_first_reasons
 from commera.roles import COMMERA_ADMIN, COMMERA_USER
 from commera.sdk import account
+from commera.tests.test_account_papers import bill, pay
 from commera.tests.test_order_access import make_staff_user
 from commera.tests.test_return_requests import REASONS, ReturnCase, keep_in_stock, make_photo
 
@@ -90,6 +92,23 @@ class TestTheOrderOfTheStore(StoreCase):
 		events = self.as_the_store(get_order, self.order.name)["fulfilment_events"]
 		keys = [event["id"].rsplit(":", 1)[1] for event in events if event["id"].startswith("return:")]
 		self.assertEqual(keys, ["asked", "answered", "received"])
+
+	def test_the_timeline_says_the_money_still_to_give_back(self):
+		def said():
+			events = self.as_the_store(get_order, self.order.name)["fulfilment_events"]
+			frappe.set_user("Administrator")
+			[event] = [event for event in events if event["id"].endswith(":received")]
+			return event["detail"]
+
+		pay(bill(self.order))
+		self.ask()
+		self.as_the_store(answer_return_request, self.get_request().name, 1)
+		self.bring_back()
+		credit = frappe.get_doc("Sales Invoice", self.get_request().credit_note)
+		self.assertIn("To be refunded", said())
+		self.assertIn(fmt_money(-credit.outstanding_amount, currency=credit.currency), said())
+		pay(credit)
+		self.assertIsNone(said())
 
 
 class TestTheAnswer(StoreCase):
