@@ -495,7 +495,7 @@
 					{% endfor %}
 					{% if order.shipping %}
 					{{ summary_row(_("Shipping"), order.shipping) }}
-					{% else %}
+					{% elif not v.only_cards %} {# //// Neoffice — gift cards alone travel by email #}
 					<div class="flex justify-between gap-3"><dt class="min-w-0 [overflow-wrap:anywhere]">{{ _("Shipping") }}</dt><dd class="shrink-0 whitespace-nowrap font-medium text-ink-green-8">{{ _("Free", context="Price") }}</dd></div> {# //// Neoffice — "Free" as a price #}
 					{% endif %}
 					{% if order.cod_charge %}{{ summary_row(_("Cash on delivery fee"), order.cod_charge) }}{% endif %}
@@ -600,7 +600,7 @@
 				{# Compact collapsible delivery/contact disclosure on closed (Returned / Cancelled) orders #}
 				<details class="group rounded-2xl border border-outline-gray-2 bg-surface-base">
 					<summary class="flex list-none items-center justify-between gap-3 px-5 py-4 text-sm font-medium text-ink-gray-8 hover:text-ink-gray-9 sm:px-6 [&::-webkit-details-marker]:hidden">
-						<span class="eyebrow">{{ _("Pickup & contact") if v.is_store_pickup else _("Delivery & contact") }}</span>
+						<span class="eyebrow">{{ _("Pickup & contact") if v.is_store_pickup else _("Contact") if v.only_cards else _("Delivery & contact") }}</span> {# //// Neoffice — only_cards #}
 						<span class="text-ink-gray-5 transition-transform group-open:rotate-180">{{ icon("down", "size-4") }}</span>
 					</summary>
 					<div class="flex flex-col gap-4 border-t border-outline-gray-2 px-5 py-4 sm:px-6">
@@ -615,7 +615,7 @@
 								{% if v.pickup_store.directions_url %}<a href="{{ v.pickup_store.directions_url | e }}" target="_blank" rel="noopener noreferrer" class="mt-1 inline-block text-xs font-medium text-ink-gray-7 link hover:text-ink-gray-9">{{ _("Directions") }}</a>{% endif %}
 							</address>
 						</div>
-						{% elif address %}
+						{% elif address and not v.only_cards %} {# //// Neoffice — only_cards #}
 						<div>
 							<p class="text-xs font-medium text-ink-gray-6">{{ _("Delivery address") }}</p>
 							<address class="mt-1.5 not-italic text-sm leading-relaxed text-ink-gray-7">
@@ -636,6 +636,7 @@
 				</details>
 				{% else %}
 				<section class="flex flex-col gap-5 rounded-2xl border {{ 'border-outline-red-3' if v.hold_is_address else 'border-outline-gray-2' }} bg-surface-base p-5 sm:p-6">
+					{% if not v.only_cards %} {# //// Neoffice — gift cards alone go to an email address #}
 					<div>
 						<div class="flex items-center justify-between gap-2">
 							<h2 class="eyebrow">{{ _("Pickup from") if v.is_store_pickup else _("Delivery address") }}</h2>
@@ -666,6 +667,7 @@
 						<p class="mt-2 text-sm text-ink-gray-6">—</p>
 						{% endif %}
 					</div>
+					{% endif %} {# //// Neoffice — only_cards #}
 
 					{% if v.delivery_option %}
 					<div class="border-t border-outline-gray-2 pt-4">
@@ -675,7 +677,7 @@
 					{% endif %}
 
 					{% if order.email %}
-					<div class="border-t border-outline-gray-2 pt-4">
+					<div{% if not v.only_cards %} class="border-t border-outline-gray-2 pt-4"{% endif %}> {# //// Neoffice — only_cards: the first of the section #}
 						<h2 class="eyebrow">{{ _("Contact") }}</h2>
 						<p class="mt-2 text-sm text-ink-gray-8 [overflow-wrap:anywhere]"><bdi>{{ order.email }}</bdi></p>
 					</div>

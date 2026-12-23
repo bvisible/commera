@@ -83,7 +83,8 @@
 					</div>
 
 					<div class="shrink-0 sm:order-1">
-						{{ image(order.product_summary.thumbnails[0] if order.product_summary.thumbnails else None, alt=order.product_summary.primary_title, width=160, class="aspect-square size-16 sm:size-[72px] rounded-xl object-cover dark:brightness-[0.93]") }}
+						{# //// Neoffice — a gift card shows itself (orders_view.py). #}
+						{% if order.product_summary.card %}<div class="grid size-16 place-items-center sm:size-[72px]"><div class="w-full">{{ order.product_summary.card | safe }}</div></div>{% else %}{{ image(order.product_summary.thumbnails[0] if order.product_summary.thumbnails else None, alt=order.product_summary.primary_title, width=160, class="aspect-square size-16 sm:size-[72px] rounded-xl object-cover dark:brightness-[0.93]") }}{% endif %}
 					</div>
 
 					<div class="min-w-0 sm:order-2">

@@ -11,6 +11,7 @@ from commera.commera_b2b.offline import (  # //// Neoffice
 	get_order_to_pay_url,
 	is_offline,
 )
+from commera.commera_loyalty.card_page import add_order_card_looks  # //// Neoffice
 from commera.commera_loyalty.sales import get_card_items  # //// Neoffice
 from commera.commera_payment_gateways.shopper_payment import get_order_gateway_details
 from commera.discounts.allocations import get_order_discount_rows
@@ -320,13 +321,17 @@ def _resolve_customer_stage(order: dict, sig: dict) -> dict:
 	return order["stage"]
 
 
+def has_only_cards(order: dict, cards: set[str] | None = None) -> bool:  # //// Neoffice
+	cards = get_card_items() if cards is None else cards
+	return all(line["item_code"] in cards for line in order["items"])
+
+
 def describe_without_delivery(
 	order: dict, badge: dict, payment: str, cards: set[str] | None = None
 ) -> tuple[dict, str, str]:
 	"""//// Neoffice — the badge, the headline and the line under it of an order nothing is carried for: gift cards
 	alone, sent by email once paid, or a service taken at the office."""
-	cards = get_card_items() if cards is None else cards
-	only_cards = all(line["item_code"] in cards for line in order["items"])
+	only_cards = has_only_cards(order, cards)
 	due = only_cards and payment in ("pending", "partially_paid")
 	if badge["key"] == "delivered" and not due and not order.get("gift_cards_due"):
 		sent = only_cards and payment != "refunded"
@@ -570,6 +575,12 @@ def build_order_list_view(page: int = 1, page_size: int = 10, status_filter: str
 	page = min(page, page_count)
 	start = (page - 1) * page_size
 	page_rows = filtered[start : start + page_size]
+	for row in page_rows:  # //// Neoffice — a gift card shows itself here too, as on the page of its order
+		first = row["items"][:1]
+		add_order_card_looks(row["name"], first)
+		row["product_summary"]["card"] = (
+			first[0]["gift_card"]["drawing"] if first and first[0].get("gift_card") else None
+		)
 
 	return {
 		"orders": page_rows,
@@ -1171,6 +1182,7 @@ def build_order_detail_view(order_id: str, order_key: str | None = None) -> dict
 		"hero_subline": hero_subline,
 		"stepper": [] if no_delivery else stepper,  # //// Neoffice
 		"owes_no_delivery": no_delivery,  # //// Neoffice
+		"only_cards": no_delivery and has_only_cards(order),  # //// Neoffice — no delivery line, no address
 		"hold_alert": held_packages[0] if held_packages else None,
 		"hold_is_address": hold_is_address,
 		"packages": packages,

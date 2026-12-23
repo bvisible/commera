@@ -32,8 +32,10 @@ from commera.tests import test_payment_hooks as hooks
 from commera.tests.test_gift_card_account import render_account_page
 from commera.tests.test_gift_card_sales import CARD_ITEM, GiftCardSaleCase
 from commera.tests.test_offline_payments import make_staff
+from commera.webshop_catalog import supply
 
 SHEET = "pages/account/orders/gift_card.html"
+ORDER_PAGE = "pages/account/orders/detail.html"
 
 
 class TestTheCardsOfAnOrder(GiftCardSaleCase):
@@ -164,6 +166,60 @@ class TestTheCardsOfAnOrder(GiftCardSaleCase):
 				patch.object(orders_view, "get_card_items", return_value={CARD_ITEM}),
 			):
 				self.assertEqual(orders_view.describe_without_delivery(row, done, payment)[1], headline)
+
+	def test_the_page_of_cards_alone_names_no_delivery(self):
+		order = self.order(50)
+		address = {"line1": "Rue du Lac 1", "city": "Lausanne", "pincode": "1003", "country": "Switzerland"}
+		for items, delivered in (({CARD_ITEM}, False), ({"ZZ-ANOTHER-ITEM"}, True)):
+			with self.subTest(items=items), patch.object(orders_view, "get_card_items", return_value=items):
+				self.assertEqual(self.view(order)["only_cards"], not delivered)
+				page = self.open_page(order, address)
+			self.assertEqual(("Delivery address" in page, ">Shipping<" in page), (delivered, delivered))
+			self.assertIn(self.buyer, page)
+
+	def open_page(self, order, address) -> str:
+		read = orders_view.shopper_account.get_order
+		asked = {"order_id": order.name, "key": order.custom_order_access_key}
+		frappe.set_user("Guest")
+		try:
+			with patch.object(
+				orders_view.shopper_account,
+				"get_order",
+				lambda *args: {**read(*args), "shipping_address": address},
+			):
+				return render_account_page(ORDER_PAGE, "/account/orders/detail", **asked)
+		finally:
+			frappe.set_user("Administrator")
+
+	def test_the_buyers_list_draws_the_card(self):
+		staff = make_staff()
+		order = self.order(50)
+		frappe.db.set_value("Sales Order", order.name, "owner", staff)
+		frappe.set_user(staff)
+		try:
+			for items, drawn in ((CARD_ITEM, True), ("ZZ-ANOTHER-ITEM", False)):
+				with patch("commera.commera_loyalty.card_page.get_card_item", return_value=items):
+					rows = {row["name"]: row for row in orders_view.build_order_list_view()["orders"]}
+					page = render_account_page("pages/account/orders/index.html", "/account/orders")
+				card = rows[order.name]["product_summary"]["card"]
+				self.assertEqual((bool(card), "<svg" in (card or "")), (drawn, drawn))
+				self.assertEqual('class="gift-card"' in page, drawn)
+		finally:
+			frappe.set_user("Administrator")
+
+	def test_the_merchant_reads_no_delivery_date_on_a_card(self):
+		order = self.order(50)
+		engine = SimpleNamespace(
+			get_source_for_warehouse=lambda _warehouse: frappe._dict(is_supplier_source=0),
+			get_source_label=lambda _warehouse: "Store",
+		)
+		for items, dated in (({CARD_ITEM}, []), ({"ZZ-ANOTHER-ITEM"}, ["Store"])):
+			with (
+				patch.object(supply.sources, "get_engine", return_value=engine),
+				patch.object(supply, "get_card_items", return_value=items),
+			):
+				held = supply.read_line_supply(order.name)
+			self.assertEqual([line.label for line in held.values()], dated)
 
 	def test_an_order_of_cards_is_undone_while_nobody_used_them(self):
 		order = self.order(50, 100)

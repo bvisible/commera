@@ -6,6 +6,7 @@ from erpnext.stock.stock_ledger import NegativeStockError, is_negative_stock_all
 from frappe import _
 from frappe.utils import cstr, flt
 
+from commera.commera_loyalty.sales import get_card_items
 from commera.webshop_catalog import sources
 
 OPEN_RESERVATION = ["not in", ["Delivered", "Cancelled"]]
@@ -18,13 +19,14 @@ def read_line_supply(sales_order: str) -> dict[str, frappe._dict]:
 	if not engine:
 		return {}
 
-	supply = {}
+	supply, cards = {}, get_card_items()
 	for line in frappe.get_all(
 		"Sales Order Item",
 		filters={"parent": sales_order, "parenttype": "Sales Order"},
-		fields=["name", "warehouse", "delivery_date", "delivered_qty"],
+		fields=["name", "item_code", "warehouse", "delivery_date", "delivered_qty"],
 	):
-		row = engine.get_source_for_warehouse(line.warehouse)
+		# A gift card comes by email: no place, no date.
+		row = line.item_code not in cards and engine.get_source_for_warehouse(line.warehouse)
 		if row:
 			supply[line.name] = frappe._dict(
 				label=engine.get_source_label(line.warehouse),
