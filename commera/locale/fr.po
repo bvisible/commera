@@ -34602,7 +34602,7 @@ msgstr "Sur commande, {0} jours"
 
 #: dashboard/src/pages/Questions.vue:38 dashboard/src/pages/Questions.vue:47
 msgid "On the page"
-msgstr "Sur la page"
+msgstr "Sur la fiche"
 
 #. Description of the 'Show the cart button' (Check) field in DocType 'Commera
 #. Standard Settings'
@@ -34641,7 +34641,7 @@ msgstr "Questions et réponses"
 #: dashboard/src/pages/Questions.vue:39 dashboard/src/pages/Questions.vue:46
 msgctxt "Date a question was received"
 msgid "Received"
-msgstr "Reçue le"
+msgstr "Reçue"
 
 #: commera/themes/commera_standard/components/search_modal.html:29
 #: commera/themes/commera_standard/sections/recently_viewed.json:1
@@ -34706,7 +34706,7 @@ msgstr "Envoyé lorsque vous répondez à une question sur un produit."
 
 #: dashboard/src/components/questions/QuestionDrawer.vue:152
 msgid "Show it on the page of the product too"
-msgstr "L'afficher aussi sur la fiche du produit"
+msgstr "Montrer aussi sur la fiche du produit"
 
 #. Label of the show_card_cart (Check) field in DocType 'Commera Standard
 #. Settings'
