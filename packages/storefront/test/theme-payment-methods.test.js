@@ -15,7 +15,11 @@ test('theme API calls keep the default language and the market for every HTTP me
 			html.indexOf('function with_page_localization'),
 			html.indexOf('async function frappe_call'),
 		)
-		.replace('{{ call_localization.language.code | tojson }}', '"en"')
+		// //// Neoffice — a page of the website profile gives its own language first
+		.replace(
+			'{{ (get_profile_page_language() or call_localization.language.code) | tojson }}',
+			'"en"',
+		)
 		.replace('{{ call_localization.country | tojson }}', '"ae"');
 	const context = {
 		URL,

@@ -31,10 +31,14 @@ def execute():
 
 def get_rows_written_twice(journal: dict) -> list[dict]:
 	"""The rows the import wrote, by its journal, that lead where our own record of the same address leads."""
+	# Frappe gives a row typed in a form the creation of its document; the import gave its rows the time of its run. A site
+	# whose settings have no creation (they were made by the installation) cannot tell the two apart: it keeps them all.
+	first_saved = frappe.db.get_singles_dict(SETTINGS).get("creation")
+	if not first_saved:
+		return []
+	first_saved = get_datetime(first_saved)
 	imported = get_imported_addresses(journal)
 	typed = get_rows_typed_in_the_settings()
-	# Frappe gives a row typed in a form the creation of its document; the import gave its rows the time of its run.
-	first_saved = get_datetime(frappe.db.get_singles_dict(SETTINGS).get("creation"))
 	return [
 		row
 		for row in frappe.get_all(

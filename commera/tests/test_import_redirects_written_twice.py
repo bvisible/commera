@@ -19,6 +19,12 @@ class TestTheRedirectsTheImportWroteTwice(IntegrationTestCase):
 		frappe.db.delete(old_addresses.DOCTYPE)
 		frappe.db.delete(ROW, {"parent": patch_module.SETTINGS})
 		self.journal = {}
+		# A site just installed has none (Frappe gives none during an installation).
+		self.set_creation("2020-01-01 08:00:00.000000")
+
+	def set_creation(self, value):
+		frappe.db.set_single_value(patch_module.SETTINGS, "creation", value)
+		frappe.clear_document_cache(patch_module.SETTINGS)
 
 	def address(self, name):
 		return f"zz-{self.suffix}/{name}"
@@ -108,6 +114,16 @@ class TestTheRedirectsTheImportWroteTwice(IntegrationTestCase):
 		self.run_patch()
 
 		self.assertTrue(frappe.db.exists(ROW, {"source": address}))
+
+	def test_a_site_whose_settings_have_no_creation_keeps_them_all(self):
+		self.set_creation(None)
+		address = self.address("which-one")
+		name = self.write_row(address, "/products/which-one")
+		self.record(address, "/products/which-one")
+
+		self.run_patch()
+
+		self.assertTrue(frappe.db.exists(ROW, name))
 
 	def test_a_second_run_changes_nothing(self):
 		address = self.address("twice")

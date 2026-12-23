@@ -145,6 +145,7 @@ CLASSES = {
 	"fulfilment.set_package_tracking": "B",
 	"gift_cards.save_gift_card_settings": "B",  # //// Neoffice — the gift cards of the shop
 	"gift_cards.start_gift_card": "B",  # //// Neoffice — the product « Gift card »
+	"google_feed.save_google_category": "B",  # //// Neoffice — the products given to Google
 	"home.set_storefront_published": "B",
 	"imports.match_import_images": "B",
 	"imports.publish_imported_products": "B",
@@ -248,6 +249,11 @@ CLASSES = {
 	# //// Neoffice — the whole code of a gift card, which pays for whoever holds it: read on screen, or on its sheet.
 	"gift_cards.get_gift_card_sheet": "X",
 	"gift_cards.read_gift_card_code": "X",
+	# //// Neoffice — these answer with the address of the Google feed, whose key is not to be repeated in a conversation.
+	"google_feed.change_feed_key": "X",
+	"google_feed.get_feed_report": "X",
+	"google_feed.get_google_merchant": "X",
+	"google_feed.save_google_merchant": "X",
 	"payments.get_payment_integrations": "X",
 	"payments.save_payment_integration": "X",
 	"payments.test_payment_integration": "X",
