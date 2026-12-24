@@ -16,6 +16,7 @@ from commera.b2b import visitor_request
 
 NOTICES_FIELD = "custom_shop_notice_emails"
 MAX_ADDRESSES = 10
+NOT_A_PERSON = "neoffice_theme.users.not_a_person_reason"
 
 
 def get_team_language() -> str:
@@ -101,7 +102,17 @@ def get_people(doctype: str, name: str) -> list[str]:
 	if not frappe.db.exists(doctype, name):
 		return []
 	doc = frappe.get_doc(doctype, name)
-	return [user for user in get_store_owners() if frappe.has_permission(doctype, "read", doc=doc, user=user)]
+	owners = [user for user in get_store_owners() if is_a_person(user)]
+	return [user for user in owners if frappe.has_permission(doctype, "read", doc=doc, user=user)]
+
+
+def is_a_person(user: str) -> bool:
+	"""The accounts of an application and of the fiduciary hold these roles too: their phones rang at each order. The ERP
+	tells them by their marks; without it, everybody counts."""
+	if "neoffice_theme" not in frappe.get_installed_apps():
+		return True
+	account = frappe.db.get_value("User", user, "*", as_dict=True)
+	return frappe.get_attr(NOT_A_PERSON)(account, frappe.get_roles(user)) is None
 
 
 def send(doctype: str, name: str, subject: str, message: str) -> None:

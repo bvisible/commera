@@ -2,6 +2,8 @@
 """One late payment wrote to eleven accounts that held a role, two of them outside the business: the e-mails go to the
 addresses the shop chose, one message each, and the bell rings for whoever may open what it speaks of."""
 
+import sys
+from types import SimpleNamespace
 from unittest.mock import patch
 
 import frappe
@@ -20,6 +22,7 @@ from commera.commera_payment_gateways import late_payments
 from commera.commera_swiss_payments import bridge
 from commera.doc_events import payment_request
 from commera.orders import return_requests
+from commera.sdk import as_plugin_user
 from commera.sdk.events import CommeraEvent
 from commera.tests.test_admin_customers import make_customer, make_item, make_webshop_order
 from commera.tests.test_order_access import make_staff_user
@@ -110,6 +113,41 @@ class TestWhereTheShopIsTold(ShopNoticeCase):
 			shop_notices.tell(*RECORD, "A subject", "<p>Words</p>")
 		self.sendmail.assert_not_called()
 		self.assertEqual(self.bell.call_count, 2)
+
+	def left_out(self, *users: str):
+		"""As on an ERP that knows these accounts for the fiduciary's or an application's own."""
+		told = SimpleNamespace(
+			not_a_person_reason=lambda account, roles: "a mark" if account.name in users else None
+		)
+		apps = {*frappe.get_installed_apps(), "neoffice_theme"}
+		self.enterContext(patch.object(frappe, "get_installed_apps", return_value=sorted(apps)))
+		modules = {"neoffice_theme": SimpleNamespace(users=told), "neoffice_theme.users": told}
+		self.enterContext(patch.dict(sys.modules, modules))
+
+	def test_the_bell_leaves_out_the_accounts_that_are_nobody_of_the_shop(self):
+		self.left_out(self.manager)
+		self.assertTrue(shop_notices.is_a_person(self.merchant))
+		self.assertNotIn(self.manager, shop_notices.get_people(*RECORD))
+
+	def test_the_shop_is_written_to_when_the_bell_has_nobody_to_ring(self):
+		self.left_out(self.manager)
+		for chosen, written_to in ((FIRST, FIRST), ("", CONTACT)):
+			self.choose(chosen)
+			self.sendmail.reset_mock()
+			with patch.object(late_payments, "get_store_owners", return_value=[self.manager]):
+				shop_notices.tell(*RECORD, "A subject", "<p>Words</p>")
+			self.assertEqual(
+				[call.kwargs["recipients"] for call in self.sendmail.call_args_list], [[written_to]]
+			)
+		self.bell.assert_not_called()
+
+	def test_the_bell_leaves_the_fiduciary_out_where_the_erp_knows_it(self):
+		if "neoffice_theme" not in frappe.get_installed_apps():
+			self.skipTest("the marks are the theme's")
+		self.assertIn(self.manager, shop_notices.get_people(*RECORD))
+		frappe.db.set_value("User", self.manager, "full_name", "Fiduciary")
+		self.addCleanup(frappe.db.set_value, "User", self.manager, "full_name", "ZZ Staff")
+		self.assertNotIn(self.manager, shop_notices.get_people(*RECORD))
 
 	def test_the_bell_rings_for_who_runs_the_shop_and_may_open_what_it_speaks_of(self):
 		root = frappe.db.get_value("Item Group", {"is_group": 1}, "name")
@@ -214,7 +252,7 @@ class TestEachNoticeOfTheShop(ShopNoticeCase):
 		self.sendmail.assert_not_called()
 
 
-class TestAnOrderRingsTheBell(ShopNoticeCase):
+class TestAnOrderRingsTheBell(ShopNoticeCase):  # role-check: ok a job of the shop's service account rings
 	def setUp(self):
 		super().setUp()
 		self.choose(FIRST)
@@ -224,7 +262,8 @@ class TestAnOrderRingsTheBell(ShopNoticeCase):
 	def tell(self, **values):
 		event = {"id": "ZZ", "name": "order_placed", "reference_doctype": "Sales Order", "data": {}}
 		event |= {"reference_name": self.order.name, "created_at": now_datetime()} | values
-		order_notice.send(CommeraEvent(**event))
+		with as_plugin_user("commera"):
+			order_notice.send(CommeraEvent(**event))
 
 	def test_the_bell_says_who_ordered_and_for_how_much(self):
 		self.tell()
@@ -257,7 +296,7 @@ class TestAnOrderRingsTheBell(ShopNoticeCase):
 		self.assertEqual(plugin_events.get_lane(handler), handler)
 
 
-class TestTheLanguageOfANotice(ShopNoticeCase):
+class TestTheLanguageOfANotice(ShopNoticeCase):  # role-check: ok a job tells, only its words are read
 	"""A notice is written while a buyer pays, or in a job: its words are the team's all the same."""
 
 	def setUp(self):
