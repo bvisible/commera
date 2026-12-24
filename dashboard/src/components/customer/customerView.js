@@ -87,7 +87,8 @@ export function factsOf(record, formatDate) {
   if (record.days_between_orders) {
     facts.push({ label: __('Orders about every'), value: __('{0} days', [record.days_between_orders]) })
   }
-  if (record.payment_mode) facts.push({ label: __('Usually pays by'), value: record.payment_mode })
+  //// Neoffice — a word of the shop, in the language of the merchant: upstream wrote it as it is stored.
+  if (record.payment_mode) facts.push({ label: __('Usually pays by'), value: __(record.payment_mode) })
   if (record.acquisition?.source) {
     const { source, campaign } = record.acquisition
     facts.push({ label: __('Came from'), value: [source, campaign].filter(Boolean).join(' · '), capitalize: true })

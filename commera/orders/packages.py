@@ -633,6 +633,8 @@ def read_fulfilment_events(
 				)
 
 	for payment in payments:
+		# //// Neoffice — the way of paying in the language of the merchant, not as it is stored.
+		payment = {**payment, "method": _(payment["method"])}
 		# //// Neoffice — a transfer or account payment was received, not paid online.
 		is_online = order.custom_ecommerce_payment_mode not in (COD_PAYMENT_MODE, *OFFLINE_METHODS)
 		label = (
