@@ -15,6 +15,7 @@ from frappe.utils import get_url
 from frappe.utils.data import flt
 
 from commera.checkout_state import get_opening_page
+from commera.commera_payment_gateways.lost_refunds import REFUND, UNANSWERED
 from commera.commera_payment_gateways.paypal.gateway import is_paypal_line_on
 
 REQUEST_DOCTYPE = "Gateway Payment Request"
@@ -179,10 +180,20 @@ class IntentGateway(PaymentGatewayBase):
 		return RefundResult(refund_id=session_id, status=status, amount=flt(amount))
 
 	def look_up_refunds(self, session_id: str) -> list[RefundResult] | None:
-		"""A payment goes back once, and the provider's webhook says it did. Its silence proves nothing: None."""
-		if frappe.db.get_value("Payment Intent", session_id, "status") != "refunded":
+		"""A payment goes back once. The intent knows it once the provider's webhook said so; else the provider is asked what
+		became of the refund. None: it cannot say, and a refund still on its way waits like one it does not show."""
+		sent = [RefundResult(refund_id=session_id, status="succeeded")]
+		intent = frappe.db.get_value("Payment Intent", session_id, ["status", "currency"], as_dict=True)
+		if not intent or intent.status == "refunded":
+			return sent if intent else None
+		request = frappe.db.get_value(REQUEST_DOCTYPE, {"order_ref": session_id}, "name")
+		amounts = frappe.get_all(REFUND, {"payment_request": request, **UNANSWERED}, pluck="amount")
+		if len(amounts) != 1:
 			return None
-		return [RefundResult(refund_id=session_id, status="succeeded")]
+		from payments.api.intent import read_refund
+
+		said = read_refund(session_id, to_minor_units(amounts[0], intent.currency))
+		return {"refunded": sent, "none": []}.get(said)
 
 	def handle_webhook(self, payload: bytes, headers: dict) -> WebhookEvent | None:
 		# The providers call the payments app's webhooks; the intent's change reaches Commera from there (bridge.py).

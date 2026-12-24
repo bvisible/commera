@@ -2,9 +2,11 @@
 """The points are taken off first, the card then pays all or part of what is left. What comes back, comes back each on
 its side: the points to the balance, the card's part to the card, the rest in money."""
 
+from itertools import product
 from unittest.mock import patch
 
 import frappe
+from frappe import _
 from frappe.utils.data import add_days, flt, today
 
 from commera.checkout.payments import get_checkout_payment_methods, place_order
@@ -13,7 +15,11 @@ from commera.compat import make_sales_invoice, make_sales_return
 from commera.core import COD_PAYMENT_MODE
 from commera.discounts.codes import add_code
 from commera.doc_events.delivery_note import save_credit_note
+from commera.orders.desk_returns import ShopReturn
 from commera.orders.invoicing import get_order_due
+from commera.orders.payments import read_credited_whole
+from commera.print_views import get_invoice_view
+from commera.shop_themes.papers_view import get_invoice_state
 from commera.tests import shop_discounts
 from commera.tests import test_gift_card_orders as cards
 from commera.tests.test_admin_orders import acting_as
@@ -41,7 +47,7 @@ class TogetherCase(PointsOrderCase):
 	def card(self, amount, kind=None):
 		return self.book_a_sold_card(amount) if kind == SOLD else make_card(amount)
 
-	def basket(self, used=0, card=None, qty=2, delivery=0, vat=0, **values):
+	def basket(self, used=0, card=None, qty=2, delivery=0, vat=0, included=1, **values):
 		if frappe.db.get_value("Quotation", self.quotation.name, "docstatus"):  # ordered: another basket
 			self.quotation = self.create_cart_quotation()
 		frappe.set_user(make_staff())
@@ -56,7 +62,7 @@ class TogetherCase(PointsOrderCase):
 		if delivery:
 			quotation.append("taxes", {**tax, "charge_type": "Actual", "tax_amount": delivery})
 		if vat:
-			rate = {"charge_type": "On Net Total", "rate": vat, "included_in_print_rate": 1}
+			rate = {"charge_type": "On Net Total", "rate": vat, "included_in_print_rate": included}
 			quotation.append("taxes", {**tax, **rate})
 		quotation.update({**values, "custom_loyalty_points": used, "custom_gift_card": card and card.name})
 		quotation.save()
@@ -87,6 +93,18 @@ class TogetherCase(PointsOrderCase):
 		"""The goods come back: the credit note the shop writes for them, read again."""
 		invoice = self.invoice_of(order)
 		note = save_credit_note(invoice.name, {row.so_detail: qty for row in invoice.items})
+		return frappe.get_doc("Sales Invoice", note.name)
+
+	def take_back_with_delivery(self, order, qty=1):
+		"""The same in the ERP's returns window, « give the delivery back too » ticked."""
+		invoice = self.invoice_of(order)
+		fee = {"parent": invoice.name, "charge_type": "Actual"}
+		frappe.db.set_value("Sales Taxes and Charges", fee, "commera_cart_charge", "delivery")
+		note = make_sales_return(invoice.name)
+		note.items[0].qty = -qty
+		shop = ShopReturn(None, order)
+		shop.count_credit_note(note, delivery=True)
+		shop.write_credit_note(note)
 		return frappe.get_doc("Sales Invoice", note.name)
 
 	def bill_in_two(self, order, discount=None) -> list:
@@ -385,6 +403,42 @@ class TestAReturn(TogetherCase):
 				self.assertEqual((points_of(self.customer), balance_of(card)), (500, 33.35))
 				self.assert_owed(before + money)
 
+	def assert_said(self, order, words, key):
+		"""What the printed invoice and the buyer's list of invoices say of it."""
+		invoice = self.invoice_of(order)
+		self.assertEqual(get_invoice_view(invoice)["doc"]["payment_status"], words)
+		undone = bool(read_credited_whole([invoice]))
+		self.assertEqual(get_invoice_state(invoice, undone, False, False)["key"], key)
+
+	def test_an_invoice_nobody_gave_money_for_is_credited_once_it_all_came_back(self):
+		paid = _("Paid in full", context="State of an order")
+		credited = _("Credited in full", context="Invoice")
+		for kind in (None, SOLD):
+			with self.subTest(kind=kind):
+				self.basket()
+				order = self.order(200, self.card(self.price - 10, kind))
+				self.assert_said(order, paid, "paid")
+				self.take_back(order)
+				self.assert_said(order, paid, "paid")
+				self.take_back(order)
+				self.assert_said(order, credited, "credited")
+
+	def test_an_invoice_paid_in_money_too_stays_paid(self):
+		order = self.order(200, self.card(50, SOLD))
+		for _part in range(2):
+			self.take_back(order)
+		self.assert_said(order, _("Paid in full", context="State of an order"), "paid")
+
+	def test_an_invoice_nobody_paid_the_rest_of_is_credited_when_it_came_back_in_parts(self):
+		order = self.order(200, self.card(50, SOLD), mode=COD_PAYMENT_MODE)
+		with acting_as("accountant"):
+			invoice = make_sales_invoice(order.name)
+			invoice.insert()
+			invoice.submit()
+		for _part in range(2):
+			self.take_back(order)
+		self.assert_said(order, _("Credited in full", context="Invoice"), "credited")
+
 	def test_a_return_of_an_order_both_paid_whole_owes_no_money(self):
 		for kind in (None, SOLD):
 			with self.subTest(kind=kind):
@@ -667,6 +721,57 @@ class TestAReturn(TogetherCase):
 				self.take_back(order)
 				self.assertEqual((points_of(self.customer), balance_of(card)), (500, 988))
 				self.assert_owed(0)
+
+	def test_the_delivery_given_back_goes_where_it_was_paid_from(self):
+		"""With one article of two, half of the card is less than what comes back: the rest was owed in money that nobody
+		paid."""
+		for kind in (None, SOLD):
+			with self.subTest(kind=kind):
+				card = self.card(1000, kind)
+				order = self.order(200, card, delivery=12)
+				self.take_back_with_delivery(order)
+				self.assert_owed(0)
+				self.take_back(order)
+				self.assertEqual((points_of(self.customer), balance_of(card)), (500, 1000))
+				self.assert_owed(0)
+
+	def test_the_delivery_given_back_never_makes_more_money_than_was_paid(self):
+		"""A card above the price of the goods paid a part of the delivery too: half of it leaves too much money."""
+		self.basket()  # says the price of the goods
+		for kind, amount, used, delivery_first in product(
+			(None, SOLD), (60, self.price + 2), (0, 200), (True, False)
+		):
+			with self.subTest(kind=kind, amount=amount, points=used, delivery_first=delivery_first):
+				card = self.card(amount, kind)
+				order = self.order(used, card, delivery=12)
+				money, before = self.price + 12 - amount - used * FACTOR, self.owed_to_customer()
+				backs = [self.take_back_with_delivery, self.take_back]
+				for back in backs if delivery_first else reversed(backs):
+					back(order)
+					self.assertLessEqual(flt(self.owed_to_customer() - before, 2), flt(money, 2))
+				self.assertEqual(flt(self.owed_to_customer() - before, 2), flt(money, 2))
+				self.assertEqual((points_of(self.customer), balance_of(card)), (500, amount))
+
+	def test_nor_after_a_code_that_took_its_part_off_the_net_total(self):
+		"""The card pays the delivery too, which a discount of the net total does not lower; with a VAT added to the
+		prices, one franc of that discount takes more than one off the total."""
+		for amount, vat, delivery_first in product((60, 1000), (0, 8.1), (True, False, None)):
+			with self.subTest(amount=amount, vat=vat, delivery_first=delivery_first):
+				card, code = self.card(amount), self.code_worth(10)
+				order = self.order(0, card, delivery=12, vat=vat, included=0, custom_discount_codes=code)
+				self.assertEqual(self.invoice_of(order).apply_discount_on, "Net Total")
+				money = flt(order.rounded_total or order.grand_total)  # what the buyer was asked
+				before = self.owed_to_customer()
+				cents = 0.02 if vat else 0  # each credit note is rounded
+				if delivery_first is None:
+					self.take_back_with_delivery(order, 2)
+				else:
+					backs = [self.take_back_with_delivery, self.take_back]
+					for back in backs if delivery_first else reversed(backs):
+						back(order)
+						self.assertLessEqual(flt(self.owed_to_customer() - before, 2), flt(money + cents, 2))
+				self.assertAlmostEqual(self.owed_to_customer() - before, money, delta=cents + 0.001)
+				self.assertAlmostEqual(balance_of(card), amount, delta=cents + 0.001)
 
 	def left_after(self, card, order, share: float) -> float:
 		"""The balance once `share` of the goods is back."""

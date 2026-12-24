@@ -410,6 +410,49 @@ def is_credited_whole(invoice, taken_off: float) -> bool:
 	return taken_off > 0.01 and flt(total - taken_off, 2) <= 0.01
 
 
+def read_credited_whole(invoices: list) -> set[str]:
+	"""//// Neoffice — the invoices brought to nothing though nobody gave money: their own credit notes took it all, what
+	those gave back of the points and of the card included."""
+	names = [row.name for row in invoices]
+	taken, given = read_taken_off(names, own=True), read_given_back_on_notes(names)
+	return {
+		row.name
+		for row in invoices
+		if is_credited_whole(row, flt(taken.get(row.name)) + flt(given.get(row.name)))
+	}
+
+
+def read_given_back_on_notes(invoice_names: list[str]) -> dict[str, float]:
+	"""//// Neoffice — {invoice: the points and card its credit notes gave back out of their own balance}: those of an
+	invoice that asked for nothing any more, so none of it was taken off the invoice (read_taken_off)."""
+	if not invoice_names or not frappe.get_meta("Journal Entry").has_field(GIVES_BACK):
+		return {}
+	line, journal = frappe.qb.DocType("Journal Entry Account"), frappe.qb.DocType("Journal Entry")
+	note = frappe.qb.DocType("Sales Invoice")
+	rows = (
+		frappe.qb.from_(line)
+		.join(journal)
+		.on(journal.name == line.parent)
+		.join(note)
+		.on((line.reference_type == "Sales Invoice") & (note.name == line.reference_name))
+		.select(
+			note.return_against,
+			note.currency,
+			note.party_account_currency,
+			note.conversion_rate,
+			Sum(line.debit_in_account_currency).as_("amount"),
+		)
+		.where((journal.docstatus == 1) & (journal[GIVES_BACK] == note.name))
+		.where((note.is_return == 1) & note.return_against.isin(invoice_names))
+		.groupby(note.name)
+	).run(as_dict=True)
+	given = defaultdict(float)
+	for row in rows:
+		same = row.party_account_currency == row.currency
+		given[row.return_against] += flt(row.amount) / (1 if same else flt(row.conversion_rate) or 1)
+	return given
+
+
 def read_note_journals(notes: list[str]) -> dict[str, list[set[str]]]:
 	"""//// Neoffice — {credit note: for each journal that used it, the invoices it was set against}. None of them: the
 	money went back another way, to a gift card."""

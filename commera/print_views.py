@@ -24,9 +24,8 @@ from commera.notifications import (
 	get_order_totals,
 )
 from commera.orders.payments import (  # //// Neoffice
-	is_credited_whole,
+	read_credited_whole,
 	read_note_journals,
-	read_taken_off,
 )
 from commera.tax_summary import get_tax_label
 from commera.taxes.regional import india
@@ -96,7 +95,7 @@ def get_invoice_view(invoice) -> dict:
 # //// Neoffice — upstream says « Paid in full » and « refunded » of any balance at zero: a credit note taken off an unpaid
 # //// invoice brings both to zero, and no money moved either way.
 def say_settled(invoice) -> str:
-	if is_credited_whole(invoice, read_taken_off([invoice.name], own=True).get(invoice.name, 0)):
+	if read_credited_whole([invoice]):
 		return _("Credited in full", context="Invoice")
 	return _("Paid in full", context="State of an order")
 

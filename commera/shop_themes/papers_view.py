@@ -33,7 +33,7 @@ from commera.orders.packages import (
 	resolve_package_status,
 	resolve_package_tracking,
 )
-from commera.orders.payments import is_credited_whole, read_taken_off
+from commera.orders.payments import read_credited_whole
 from commera.shipping.tracking import read_delivered_scans
 from commera.shop import STAMP_FIELD
 from commera.shop_themes.pickup_view import write_note_headline
@@ -97,8 +97,7 @@ def build_invoice_list_view(page: int = 1, page_size: int = INVOICE_PAGE_SIZE) -
 	pay_urls = get_pay_urls(rows)
 	credited = get_credited([row.name for row in rows])
 	overdue = get_overdue(rows)
-	taken_off = read_taken_off([row.name for row in rows if not row.is_return], own=True)
-	undone = {row.name for row in rows if is_credited_whole(row, taken_off.get(row.name, 0))}
+	undone = read_credited_whole([row for row in rows if not row.is_return])
 	invoices = [
 		describe_invoice(
 			row,
