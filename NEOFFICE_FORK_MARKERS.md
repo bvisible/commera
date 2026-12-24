@@ -160,6 +160,7 @@ What the merges of 2026-12-18 and 2026-12-20 decided on purpose, and what the ne
 | `commera/api/admin/customers.py` | present | `def save_customer_group` | The customer page sets the group a method may be reserved to |
 | `dashboard/src/components/customer/CustomerPanel.vue` | present | `<CustomerGroup` | The group is shown on the customer page |
 | `dashboard/src/style.css` | present | `neoffice/design-system\.css` | The dashboard wears the Neoffice design system (fonts, tokens, the grey scale of frappe-ui repainted on sand, the pieces of the settings window and of our drawers). |
+| `commera/patches/seed_storefront_languages.py` | present | `seed_default_storefront_language\(\)` | upstream publishes English and Arabic on a site that takes the app by an update: a French ERP opened an English shop |
 | `commera/patches/move_collections_under_store_collections.py` | present | `if not get_root_of\("Item Group"\):` | before the setup wizard the store collections parent would become the root of the item groups |
 | `commera/tests/e2e_support.py` | present | `apply_site_type_defaults\("ecommerce"\)` | the E2E shop wears the site header: without the shop preset it shows no account nor cart |
 | `.github/scripts/run-server-tests.sh` | absent | `verbose=False` | version-16's compile_translations has no verbose argument |

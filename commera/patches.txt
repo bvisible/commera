@@ -150,3 +150,6 @@ commera.patches.offer_first_reasons
 
 # //// Neoffice — the old shop's reseller pages lead to the catalogues made here, no longer to the account's first page
 commera.patches.record_the_retired_pages_of_the_old_shop #reseller-catalogues
+
+# //// Neoffice — a shop taken by an update opened in English and Arabic: it opens in the site's language
+commera.patches.open_the_shop_in_the_sites_language

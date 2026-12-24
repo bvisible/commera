@@ -1,6 +1,10 @@
 import json
 import re
 
+# //// Neoffice — for site_language, below
+from contextlib import contextmanager
+from unittest.mock import patch
+
 import frappe
 from frappe.tests import IntegrationTestCase
 from frappe.website.path_resolver import PathResolver
@@ -44,6 +48,17 @@ def use_storefront_languages(test, default=None, published=(), unpublished=()):
 
 def codes(languages):
 	return [language.code for language in languages]
+
+
+# //// Neoffice — added: the site's language decides what a shop starts in
+@contextmanager
+def site_language(code):
+	"""Run with the ERP's own language set to `code`."""
+	original = frappe.get_system_settings
+	with patch.object(
+		frappe, "get_system_settings", side_effect=lambda key: code if key == "language" else original(key)
+	):
+		yield
 
 
 class TestLocalizationResolver(IntegrationTestCase):
@@ -193,17 +208,56 @@ class TestStorefrontLanguageSettings(IntegrationTestCase):
 
 
 class TestSeedStorefrontLanguagesPatch(IntegrationTestCase):
-	def test_an_existing_store_keeps_english_and_arabic_published(self):
+	# //// Neoffice — upstream: "an existing store keeps English and Arabic published". Ours start in the site's language.
+	def test_a_shop_taken_by_an_update_starts_in_the_sites_language(self):
 		from commera.patches import seed_storefront_languages
 
 		set_storefront_languages()
 
-		seed_storefront_languages.execute()
+		# //// Neoffice — a French site
+		with site_language("fr"):
+			seed_storefront_languages.execute()
 		frappe.local.request_cache.clear()
 
 		localization, _path = resolve("/")
-		self.assertEqual(localization.default_language.code, "en")
-		self.assertEqual(codes(localization.available_languages), ["en", "ar"])
+		self.assertEqual(localization.default_language.code, "fr")
+		self.assertEqual(codes(localization.available_languages), ["fr"])
+
+	# //// Neoffice — the sites that took the app before the correction above
+	def test_a_shop_left_in_english_and_arabic_gets_the_sites_language(self):
+		from commera.patches import open_the_shop_in_the_sites_language
+
+		set_storefront_languages("en", published=("en", "ar"))
+
+		with site_language("fr"):
+			open_the_shop_in_the_sites_language.execute()
+		frappe.local.request_cache.clear()
+
+		localization, _path = resolve("/")
+		self.assertEqual(localization.default_language.code, "fr")
+		self.assertEqual(codes(localization.available_languages), ["fr"])
+
+	# //// Neoffice — see above
+	def test_languages_somebody_chose_are_left_alone(self):
+		from commera.patches import open_the_shop_in_the_sites_language
+
+		cases = (
+			("fr", "en", ("en", "ar", "fr"), ()),
+			("fr", "ar", ("en", "ar"), ()),
+			("fr", "en", ("en",), ("ar",)),
+			("en", "en", ("en", "ar"), ()),
+		)
+		for language, default, published, unpublished in cases:
+			with self.subTest(site=language, default=default, published=published):
+				set_storefront_languages(default, published, unpublished)
+
+				with site_language(language):
+					open_the_shop_in_the_sites_language.execute()
+				frappe.local.request_cache.clear()
+
+				localization, _path = resolve("/")
+				self.assertEqual(localization.default_language.code, default)
+				self.assertCountEqual(codes(localization.available_languages), published)
 
 	def test_a_store_with_languages_is_left_alone(self):
 		from commera.patches import seed_storefront_languages

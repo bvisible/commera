@@ -1,6 +1,8 @@
-from commera.localization.languages import seed_storefront_languages
+# //// Neoffice — for the change below
+from commera.migrate import seed_default_storefront_language
 
 
 def execute():
-	# Every store before this patch served /en/ and /ar/, with English at the root redirect.
-	seed_storefront_languages("en", ("en", "ar"))
+	# //// Neoffice — upstream publishes English and Arabic, as its stores served /en/ and /ar/. None of ours did: a site that
+	# //// takes the app by an update opened an English shop. It starts in the site's language, as an install does.
+	seed_default_storefront_language()
