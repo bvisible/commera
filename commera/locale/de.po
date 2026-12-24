@@ -9430,7 +9430,7 @@ msgstr "{0} an der Kasse anbieten"
 
 #: dashboard/src/components/settings/DeliveryOptionConfig.vue:128
 msgid "Offline is you or a local courier. A carrier quotes a live price."
-msgstr "Offline heisst: Sie oder ein lokaler Kurier. Ein Versanddienstleister nennt einen Live-Preis."
+msgstr "Eigenlieferung heisst: Sie selbst oder ein lokaler Kurier. Ein Versanddienstleister nennt einen Live-Preis."
 
 #. Label of the og_image (Attach Image) field in DocType 'Commera Collection'
 #. Label of the og_image (Attach Image) field in DocType 'Shop Web Page'
@@ -17925,7 +17925,7 @@ msgstr "Woher sie kommen"
 #. Service'
 #: commera/shipping/doctype/shipping_service/shipping_service.json:68
 msgid "Which of the provider's live quotes the shopper is charged, and the courier booked. Not used by Offline."
-msgstr "Welchen Live-Tarif des Anbieters die Käuferin oder der Käufer bezahlt und welcher Kurier gebucht wird. Wird von Offline nicht verwendet."
+msgstr "Welchen Live-Tarif des Anbieters die Käuferin oder der Käufer bezahlt und welcher Kurier gebucht wird. Wird bei Eigenlieferung nicht verwendet."
 
 #: dashboard/src/components/product/ProductUsedDrawer.vue
 msgid "Which one it is"
@@ -17952,7 +17952,7 @@ msgstr "Wer es liefert, zur Anzeige und Auswertung. Wird nicht für Angebote ver
 #. Description of the 'Provider' (Link) field in DocType 'Shipping Service'
 #: commera/shipping/doctype/shipping_service/shipping_service.json:63
 msgid "Who quotes and books it. Offline is you or a local courier, priced only by the store's Shipping Rule."
-msgstr "Wer es anbietet und bucht. Offline sind Sie selbst oder ein lokaler Kurier, bepreist nur über die Versandregel des Shops."
+msgstr "Wer es anbietet und bucht. Bei Eigenlieferung liefern Sie selbst oder ein lokaler Kurier; der Preis kommt nur aus der Versandregel des Shops."
 
 #: dashboard/src/pages/analytics/Storefront.vue:104
 #, python-brace-format
@@ -42265,3 +42265,15 @@ msgstr "Der Shop weiss nicht, was er für {0} schreiben soll. Schreiben Sie {1},
 #: commera/automation/quest_flows.py:266
 msgid "Wait again"
 msgstr "Noch einmal warten"
+
+#: dashboard/src/components/order/fulfilmentView.js:59
+msgid "Courier remittance"
+msgstr "Kurierabrechnung"
+
+#: commera/templates/macros/user_dashboard_product.html:13
+msgid "One Size"
+msgstr "Einheitsgrösse"
+
+#: commera/commera_ecommerce/customizations.py:281
+msgid "The shop lists the product in each of these collections."
+msgstr "Der Shop führt den Artikel in jeder dieser Kollektionen auf."

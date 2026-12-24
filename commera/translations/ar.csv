@@ -3811,7 +3811,7 @@ Service added,تمت إضافة الخدمة
 Add a service,إضافة خدمة
 A way you ship. Checkout shows its live price unless a rule row prices it.,طريقة تشحن بها. يعرض الدفع سعرها المباشر ما لم يسعّرها صف في القاعدة.
 A way you ship. Checkout shows it only where a rule row prices it.,طريقة تشحن بها. يعرضها الدفع فقط حيث يسعّرها صف في القاعدة.
-Offline is you or a local courier. A carrier quotes a live price.,دون اتصال يعني أنت أو مندوب توصيل محلي. شركة الشحن تعطي سعرًا مباشرًا.
+Offline is you or a local courier. A carrier quotes a live price.,بدون شركة شحن تعني أنك توصّل بنفسك أو عبر مندوب توصيل محلي. شركة الشحن تعطي سعرًا مباشرًا.
 Shoppers can pick it at checkout.,يمكن للمتسوقين اختيارها عند الدفع.
 "Shown on the order, not at checkout.",يظهر على الطلب، وليس عند الدفع.
 Delivered by our own team within the city.,يوصله فريقنا داخل المدينة.
@@ -8332,3 +8332,6 @@ Credit note {0} gave {1} loyalty points back and the customer has used them sinc
 Points and gift card given back by credit note {0},نقاط الولاء وبطاقة الهدايا أُعيدت بالإشعار الدائن {0}
 "Taken again, credit note {0} cancelled",أُخذ مجددًا، الإشعار الدائن {0} أُلغي
 "Taken again, credit note {0} cancelled: {1}. Left on the card: {2}.",أُخذ مجددًا، الإشعار الدائن {0} أُلغي: {1}. المتبقي في البطاقة: {2}.
+Courier remittance,تحويل من مندوب التوصيل
+One Size,مقاس واحد
+The shop lists the product in each of these collections.,يعرض المتجر هذا المنتج في كل مجموعة من هذه المجموعات.
