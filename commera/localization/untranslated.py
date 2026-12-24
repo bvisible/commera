@@ -136,7 +136,7 @@ def get_source_files() -> list[Path]:
 		for base, dirs, names in os.walk(path):
 			dirs[:] = sorted(name for name in dirs if name not in SKIPPED_DIRS)
 			files.extend(Path(base, name) for name in sorted(names) if name.endswith(EXTENSIONS))
-	return files + neo_untranslated.get_theme_schemas()  # //// Neoffice
+	return neo_untranslated.get_drawn(files) + neo_untranslated.get_theme_schemas()  # //// Neoffice
 
 
 def extract_messages(path: Path) -> list[Message]:

@@ -10,6 +10,7 @@ from frappe.utils.data import fmt_money
 from commera.localization.cart_currency import CartCurrency
 from commera.localization.formatter import Formatter, email_money, get_html_currency_symbol
 from commera.localization.languages import Language
+from commera.shop_themes.template_overlay import find_drawn  # //// Neoffice
 from commera.shop_themes.tests.test_theme_engine import STOREFRONT_CONFIG_PATTERN
 from commera.tests.test_cart_currency import CartCurrencyTestCase
 from commera.utils import get_currency_symbol
@@ -223,9 +224,8 @@ class TestCurrencySigns(CartCurrencyTestCase):
 		import commera.sdk
 
 		self.open_request("/ar-ae/account/orders")
-		source = Path(
-			frappe.get_app_path("commera", "themes/commera_standard/pages/account/orders/detail.html")
-		).read_text()
+		page = frappe.get_app_path("commera", "themes/commera_standard/pages/account/orders/detail.html")
+		source = Path(find_drawn(page)).read_text()  # //// Neoffice — the page the shop draws
 		macro = source[
 			source.index("{% macro summary_row") : source.index("{%- endmacro %}") + len("{%- endmacro %}")
 		]

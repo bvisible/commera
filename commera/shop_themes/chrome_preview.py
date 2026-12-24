@@ -9,6 +9,7 @@ import frappe
 
 from commera.localization import Localization, StorefrontLanguages, pin_localization, resolve
 from commera.shop_data import get_header_data
+from commera.shop_themes import template_overlay  # //// Neoffice — our own templates
 from commera.shop_themes.doctype.shop_theme.shop_theme import (
 	get_theme_context,
 	render_theme_context,
@@ -97,7 +98,7 @@ def render_page_preview(page_template, blanked_blocks, theme_name=None, head_htm
 
 def find_layout_template(theme_dirs, page):
 	quoted_page = re.compile(rf"[\"']{re.escape(page)}[\"']")
-	for theme_dir in theme_dirs:
+	for theme_dir in template_overlay.put_ahead(theme_dirs):  # //// Neoffice
 		if is_record_path(theme_dir):
 			for name in list_records(theme_dir, "pages", ".html"):
 				relative_path = f"pages/{name}.html"

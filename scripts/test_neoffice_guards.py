@@ -1,7 +1,8 @@
-# //// Neoffice — added file (no upstream equivalent): the two guards of scripts/neoffice_guards.py, on a small fork.
+# //// Neoffice — added file (no upstream equivalent): the three guards of scripts/neoffice_guards.py, on a small fork.
 import contextlib
 import io
 import json
+import re
 import shutil
 import subprocess
 import tempfile
@@ -133,6 +134,112 @@ class TestNeofficeGuards(unittest.TestCase):
 		self.assertEqual(self.ask(guards.check_doctypes), [])
 		self.commit({guards.REASONS: table(Gone=REASON)})
 		self.assertIn("Gone: a line in", self.ask(guards.check_doctypes)[0])
+
+	def replace_their_page(self):
+		"""A page of theirs, drawn by a template of ours, and read."""
+		self.take_upstream(
+			{f"{guards.THEMES}shop/page.html": "their page\n", f"{guards.THEMES}shop/b.html": "b\n"}
+		)
+		self.commit({f"{guards.OVERLAY}shop/page.html": "our page\n"})
+		self.assertIn("read it whole", self.ask(guards.check_templates)[0])
+		self.assertEqual(self.ask(guards.write_templates_read, ["shop/page.html"]), [])
+		self.commit({})
+		self.assertEqual(self.ask(guards.check_templates), [])
+
+	def test_a_page_upstream_changed_is_refused_until_its_change_was_read(self):
+		self.replace_their_page()
+		self.take_upstream({f"{guards.THEMES}shop/b.html": "bb\n"})
+		self.assertEqual(self.ask(guards.check_templates), [], "a page we do not replace asks for nothing")
+
+		self.take_upstream({f"{guards.THEMES}shop/page.html": "their page, corrected\n"})
+		[problem] = self.ask(guards.check_templates)
+		self.assertIn("shop/page.html: upstream's text is not the one we read", problem)
+		shown = re.search(r"git diff (\w+) (\w+)", problem)
+		self.assertIn("+their page, corrected", self.git("diff", *shown.groups()))
+
+		self.assertEqual(self.ask(guards.write_templates_read, [f"{guards.THEMES}shop/page.html"]), [])
+		self.commit({})
+		self.assertEqual(self.ask(guards.check_templates), [])
+
+	def test_a_change_of_ours_in_the_page_nobody_is_shown_is_refused(self):
+		self.replace_their_page()
+		self.commit({f"{guards.THEMES}shop/page.html": "their page\nours\n"})
+		self.assertIn("nobody is shown this file", self.ask(guards.check_templates)[0])
+
+	def test_a_template_with_nothing_of_theirs_to_replace_is_refused(self):
+		self.replace_their_page()
+		self.commit({f"{guards.OVERLAY}shop/ours_alone.html": "ours\n"})
+		self.assertIn("has no commera/themes/shop/ours_alone.html", self.ask(guards.check_templates)[0])
+		self.assertTrue(self.ask(guards.write_templates_read, ["shop/ours_alone.html"]))
+		self.assertTrue(self.ask(guards.write_templates_read, []), "each template read is named")
+
+	def test_the_record_of_a_template_taken_out_is_refused(self):
+		self.replace_their_page()
+		(self.repo / guards.OVERLAY / "shop/page.html").unlink()
+		self.commit({})
+		self.assertIn("shop/page.html is no longer a file to read", self.ask(guards.check_templates)[0])
+
+	def test_a_piece_only_their_page_draws_from_is_read_too(self):
+		pieces = {
+			"page.html": '{% extends "base.html" %}{% from "fields.html" import name, city as town with context %}',
+			"base.html": '{% from "fields.html" import city %}',
+			"fields.html": '{% include "label.html" %}',
+			"label.html": "label\n",
+		}
+		self.take_upstream({f"{guards.THEMES}shop/{path}": text for path, text in pieces.items()})
+		ours = '{% extends "base.html" %}{% include "neo.html" %}'
+		neo = '{%- from "other_fields.html" import name -%}'
+		self.commit({f"{guards.OVERLAY}shop/page.html": ours, f"{guards.THEMES}shop/neo.html": neo})
+		read = ["shop/fields.html", "shop/label.html", "shop/page.html"]
+		self.assertEqual(sorted(guards.list_watched("ours", "upstream", self.repo)), read)
+		self.assertEqual(self.ask(guards.write_templates_read, read), [])
+		self.commit({})
+		self.assertEqual(self.ask(guards.check_templates), [])
+
+		self.take_upstream({f"{guards.THEMES}shop/label.html": "label, corrected\n"})
+		[problem] = self.ask(guards.check_templates)
+		self.assertIn("shop/label.html: upstream's text is not the one we read", problem)
+		self.assertIn(f"{guards.OVERLAY}shop/page.html", problem)
+
+	def test_a_piece_two_pages_left_names_both_and_a_macro_we_draw_too_is_not_to_read(self):
+		theirs = '{% include "piece.html" %}{%- from "fields.html" import name -%}'
+		files = {"a.html": theirs, "b.html": theirs, "piece.html": "piece\n", "fields.html": "fields\n"}
+		self.take_upstream({f"{guards.THEMES}shop/{path}": text for path, text in files.items()})
+		ours = 'ours {% from "fields.html" import name %}'
+		self.commit({f"{guards.OVERLAY}shop/{path}": ours for path in ("a.html", "b.html")})
+		watched = guards.list_watched("ours", "upstream", self.repo)
+		self.assertEqual(watched["shop/piece.html"], ["shop/a.html", "shop/b.html"])
+		self.assertEqual(sorted(watched), ["shop/a.html", "shop/b.html", "shop/piece.html"])
+
+	def run_script(self, *args):
+		return subprocess.run(
+			["python3", "scripts/neoffice_guards.py", *args], cwd=self.repo, capture_output=True, text=True
+		)
+
+	def test_the_command_refuses_a_page_changed_and_not_read_then_shows_the_change_as_it_is_read(self):
+		self.replace_their_page()
+		self.commit({"scripts/neoffice_guards.py": Path(guards.__file__).read_text(encoding="utf-8")})
+		self.assertEqual(self.run_script("record").returncode, 0)
+		self.commit({})
+		self.assertEqual(self.run_script("check").returncode, 0)
+
+		self.git("checkout", "-q", "upstream")
+		self.commit({f"{guards.THEMES}shop/page.html": "their page, corrected\n"})
+		self.git("checkout", "-q", "ours")
+		self.git("merge", "-q", "--no-commit", "--no-ff", "upstream")
+		under_way = self.run_script("check")
+		self.assertIn("a merge is under way", under_way.stderr)
+		self.assertTrue(under_way.returncode)
+		self.git("commit", "-q", "-m", "merge")
+		self.assertEqual(self.run_script("record").returncode, 0)
+		self.commit({})
+		refused = self.run_script("check")
+		self.assertEqual(refused.returncode, 1)
+		self.assertIn("shop/page.html: upstream's text is not the one we read", refused.stderr)
+
+		self.assertIn("+their page, corrected", self.run_script("read", "shop/page.html").stdout)
+		self.commit({})
+		self.assertEqual(self.run_script("check").returncode, 0)
 
 
 if __name__ == "__main__":

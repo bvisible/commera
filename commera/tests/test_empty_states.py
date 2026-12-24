@@ -10,6 +10,7 @@ from frappe.utils.jinja import get_jenv
 from jinja2 import nodes
 
 from commera.localization import url
+from commera.shop_themes.template_overlay import find_drawn
 from commera.shop_themes.theme_resolver import get_theme_environment, load_page_controller
 from commera.tests.test_account_menu import render_starter_page
 from commera.tests.test_order_access import make_website_user
@@ -61,7 +62,7 @@ class TestIconsOfTheTheme(UnitTestCase):
 	def test_every_page_names_icons_the_theme_draws(self):
 		seen = 0
 		for page in sorted(STARTER.rglob("*.html")):
-			source = page.read_text()
+			source = Path(find_drawn(page)).read_text()
 			seen += source.count("empty_state(")
 			with self.subTest(page=str(page.relative_to(STARTER))):
 				self.assertEqual(get_wrong_icons(source, self.known), [])

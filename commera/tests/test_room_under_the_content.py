@@ -7,6 +7,8 @@ import re
 import unittest
 from pathlib import Path
 
+from commera.shop_themes.template_overlay import find_drawn
+
 APP = Path(__file__).resolve().parents[1]
 THEME = APP / "themes" / "commera_standard"
 SHEET = APP / "public" / "themes" / "commera_standard" / "tailwind.output.css"
@@ -17,7 +19,7 @@ TOKEN = "pb-[var(--section-gap)]"
 def page_files():
 	files = sorted((THEME / "pages").rglob("*.html"))
 	files.append(THEME / "components" / "account_shell.html")
-	return files
+	return [Path(find_drawn(file)) for file in files]
 
 
 def section_x_tags(source):

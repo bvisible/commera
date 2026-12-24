@@ -11,6 +11,7 @@ from frappe.model.document import Document
 from frappe.modules.utils import export_module_json
 
 from commera.builder_themes.pages import is_builder_installed
+from commera.shop_themes import template_overlay  # //// Neoffice — our own templates
 from commera.shop_themes.theme_records import clear_records_cache, get_record_dir, has_records
 
 # frappe.scrub() does not strip path separators, so it is not a sanitiser.
@@ -243,6 +244,7 @@ class ShopTheme(Document):
 			app_path = frappe.get_app_path(get_app_for_module(self.module))
 			for base_dir in (
 				os.path.join(app_path, "themes"),
+				os.path.join(app_path, template_overlay.FOLDER),  # //// Neoffice
 				os.path.join(app_path, "public", "themes"),
 			):
 				old_path = get_contained_path(base_dir, old_slug)
@@ -522,6 +524,7 @@ def copy_starter_theme(theme_name, app_path, starter):
 			ignore=shutil.ignore_patterns("__pycache__", "node_modules"),
 			dirs_exist_ok=True,
 		)
+		template_overlay.lay(source_dir, target_dir)  # //// Neoffice — a copy starts from what is drawn
 		for path in target_dir.rglob("*"):
 			if path.suffix not in STARTER_TEXT_SUFFIXES or not path.is_file():
 				continue

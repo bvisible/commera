@@ -16,6 +16,7 @@ from commera.plugin_events import read_shipping_addresses
 from commera.sdk import account
 from commera.sdk.checkout import get_address_input
 from commera.shipping.utils import get_address_payload
+from commera.shop_themes.template_overlay import find_drawn
 from commera.shop_themes.theme_resolver import get_theme_environment
 from commera.tests.test_admin_orders import make_test_sales_order
 from commera.tests.test_order_access import make_website_user
@@ -31,7 +32,7 @@ def get_starter_environment():
 
 def render_account_address(swiss):
 	"""The body of the account address page, as the storefront serves it."""
-	source = (STARTER_THEME / "pages/account/address.html").read_text()
+	source = Path(find_drawn(STARTER_THEME / "pages/account/address.html")).read_text()
 	template = get_starter_environment().from_string(
 		source.replace('{% extends "components/base.html" %}', "")
 	)

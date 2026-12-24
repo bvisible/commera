@@ -10,8 +10,10 @@ import re
 from pathlib import Path
 from unittest import TestCase
 
+from commera.shop_themes.template_overlay import find_drawn
+
 THEME = Path(__file__).resolve().parents[1] / "themes" / "commera_standard"
-SHELL = (THEME / "components" / "account_shell.html").read_text()
+SHELL = Path(find_drawn(THEME / "components" / "account_shell.html")).read_text()
 ORDERS = THEME / "pages" / "account" / "orders"
 
 
@@ -41,7 +43,7 @@ class TestAccountOneShell(TestCase):
 		self.assertLess(SHELL.index("<nav"), column)
 
 	def test_every_page_gives_the_shell_its_title_and_none_prints_a_second_one(self):
-		for page in (THEME / "pages").rglob("*.html"):
+		for page in map(Path, map(find_drawn, (THEME / "pages").rglob("*.html"))):
 			source = page.read_text()
 			for call in re.finditer(r"call account_shell\((.*?)\) ?%\}", source):
 				args = call.group(1)
@@ -61,7 +63,7 @@ class TestAccountOneShell(TestCase):
 				)
 
 	def test_the_actions_of_an_order_sit_on_one_row(self):
-		page = (ORDERS / "detail.html").read_text()
+		page = Path(find_drawn(ORDERS / "detail.html")).read_text()
 		self.assertIn('{% include "components/neo/order_actions.html" %}', page)
 		detail = (THEME / "components" / "neo" / "order_actions.html").read_text()
 		row = re.search(r"<div class=\"[^\"]*\" data-order-actions>", detail)

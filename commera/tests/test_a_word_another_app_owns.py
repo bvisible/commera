@@ -9,6 +9,8 @@ import frappe
 from babel.messages.pofile import read_po
 from frappe.tests import IntegrationTestCase
 
+from commera.localization.neo_untranslated import get_drawn
+
 APP = Path(frappe.get_app_path("commera"))
 WORDS = {"fr": "Modifier", "de": "Ändern", "it": "Modifica"}
 OF_THE_TILL = "WORD OF THE TILL"
@@ -38,6 +40,6 @@ class TestAWordAnotherAppOwns(IntegrationTestCase):
 		return re.search(r'<button[^>]*@click="editing_address = true".*?</button>', source, re.S).group()
 
 	def test_no_screen_of_the_shop_says_the_word_alone(self):
-		files = [*APP.glob("themes/**/*.html"), *APP.glob("templates/**/*.html")]
+		files = [*get_drawn(APP.glob("themes/**/*.html")), *APP.glob("templates/**/*.html")]
 		self.assertGreater(len(files), 50)
 		self.assertEqual([str(f.relative_to(APP)) for f in files if BARE.search(f.read_text())], [])

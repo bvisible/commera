@@ -2,12 +2,6 @@
 {% from "components/macros/icons.html" import icon, spinner %}
 {% from "components/macros/summary_line.html" import summary_line %}
 {% from "components/macros/skeleton.html" import skeleton %}
-{# //// Neoffice — the points the order earned. #}
-{% from "components/macros/loyalty.html" import moved_up, order_points %}
-{# //// Neoffice — the gift cards it bought, and what is left on the one that paid. #}
-{% from "components/macros/gift_card.html" import bought_cards, cards_due, left_on_card %}
-
-{% block components %}<script defer src="{{ shop_theme_asset_url('scripts/gift_card.js') }}"></script>{% endblock %}
 
 {% block uncontained_body %}
 <section x-data='order_confirmation({{ confirmation_config | tojson }})' class="section-x pt-6 md:pt-10"><div class="mx-auto flex max-w-2xl flex-col">
@@ -25,25 +19,17 @@
 				<span x-show="status === 'partially_refunded'">{{ _("Partly refunded") }}</span>
 				<span x-show="status === 'refunded'">{{ _("Refunded") }}</span>
 			</h1>
-			<!-- //// Neoffice — "Order" alone is read as a sorting order in French. -->
-			<p x-show="order" class="text-p-md text-ink-gray-6">{{ _("Order", context="Shop order") }} <span class="text-ink-gray-9"><bdi x-text="order?.name"></bdi></span></p>
+			<p x-show="order" class="text-p-md text-ink-gray-6">{{ _("Order") }} <span class="text-ink-gray-9"><bdi x-text="order?.name"></bdi></span></p>
 			<p x-show="!order && !is_refunded" class="text-p-md text-ink-gray-6">{{ _("Your payment is received. Your order number will be in your confirmation email.") }}</p>
 			<p x-show="payment?.receipt" class="text-p-md text-ink-gray-6"><span x-text="payment?.receipt_label"></span> <span class="text-ink-gray-9"><bdi dir="ltr" class="tabular" x-text="payment?.receipt"></bdi></span></p>
 			<p x-show="collects_phone && !payment?.receipt" class="text-p-md text-ink-gray-6">{{ _("M-Pesa sends the receipt number to your phone by SMS.") }}</p>
 		</div>
 
-		{# //// Neoffice — the gift cards the order bought, before its sums. #}
-		<template x-if="details?.gift_cards?.length">{{ bought_cards("details.gift_cards") }}</template>
-		<template x-if="details?.gift_cards_due">{{ cards_due() }}</template>
-		{# //// Neoffice — the level the order brings the buyer to. #}
-		<template x-if="details?.loyalty?.standing?.moved_up"><div>{{ moved_up("details.loyalty") }}</div></template>
-
 		<div x-show="details" class="rounded-2xl bg-surface-gray-1 p-6">
 			<h2 class="mb-5 text-3xl">{{ _("Order summary") }}</h2>
 			<ul class="flex flex-col gap-4 border-b border-outline-gray-2 pb-5">
 				<template x-for="line in details?.items ?? []" :key="line.line_id">
-					{# //// Neoffice — the line says which stock it comes from. #}
-					{{ summary_line("line.image", "line.title", "line.gift_card ? '' : line.size", "line.qty", "money(line.amount)", note="line.source_note", card="line.gift_card") }}
+					{{ summary_line("line.image", "line.title", "line.size", "line.qty", "money(line.amount)") }}
 				</template>
 			</ul>
 			<div class="tabular flex flex-col gap-3 pt-4 text-md">
@@ -57,11 +43,10 @@
 						<span dir="ltr" class="shrink-0 whitespace-nowrap" x-html="signed_money(-discount.amount)"></span>
 					</div>
 				</template>
-				{# //// Neoffice — gift cards alone travel by email: no line for the delivery #}
-				<div x-show="shipping_amount || !(details?.items ?? []).every((item) => item.gift_card)" class="flex justify-between gap-3">
-					<span class="min-w-0 [overflow-wrap:anywhere]">{# //// Neoffice — pickup #}<span x-show="!details?.pickup">{{ _("Shipping") }}</span><span x-cloak x-show="details?.pickup">{{ _("Store pickup") }}</span></span>
+				<div class="flex justify-between gap-3">
+					<span class="min-w-0 [overflow-wrap:anywhere]">{{ _("Shipping") }}</span>
 					<span x-show="shipping_amount" class="shrink-0 whitespace-nowrap" x-html="money(shipping_amount)"></span>
-					<span x-show="!shipping_amount" class="shrink-0 whitespace-nowrap font-medium text-ink-green-6">{{ _("Free", context="Price") }}</span> {# //// Neoffice — "Free" as a price #}
+					<span x-show="!shipping_amount" class="shrink-0 whitespace-nowrap font-medium text-ink-green-6">{{ _("Free") }}</span>
 				</div>
 				<template x-for="(discount, index) in shipping_discounts" :key="index">
 					<div class="flex justify-between gap-3 text-ink-gray-7">
@@ -83,76 +68,30 @@
 					<span class="min-w-0 [overflow-wrap:anywhere]">{{ _("Rounding") }}</span>
 					<span dir="ltr" class="shrink-0 whitespace-nowrap" x-html="signed_money(details?.rounding_adjustment ?? 0)"></span>
 				</div>
-				{# //// Neoffice — what the points and a gift card took off the total. #}
-				<template x-for="(discount, index) in details?.deductions ?? []" :key="index">
-					<div class="flex justify-between gap-3">
-						<span class="min-w-0 [overflow-wrap:anywhere]"><bdi x-text="discount.label"></bdi></span>
-						<span dir="ltr" class="shrink-0 whitespace-nowrap" x-html="signed_money(-discount.amount)"></span>
-					</div>
-				</template>
 				<div x-show="details?.payment_mode" class="flex justify-between gap-3 border-t border-outline-gray-2 pt-3">
 					<span class="min-w-0 [overflow-wrap:anywhere]">{{ _("Payment") }}</span>
-					<!-- //// Neoffice — the shop's own methods are stored as codes, the buyer reads their names. -->
-					<span class="text-ink-gray-7"><bdi x-text="JSON.parse($el.dataset.names)[details?.payment_mode] || details?.payment_mode" data-names="{{ {'COD': _('Cash on Delivery'), 'Transfer Before Shipping': _('Transfer Before Shipping'), 'On Account': _('On Account'), 'Gift Card': _('Gift Card'), 'Loyalty Points': _('Loyalty Points'), 'Free Order': _('Free Order'), 'Pay at Pickup': _('Pay at Pickup')} | tojson | forceescape }}"></bdi></span>
+					<span class="text-ink-gray-7"><bdi x-text="details?.payment_mode"></bdi></span>
 				</div>
 				<div class="mt-2 flex justify-between gap-3 border-t border-outline-gray-2 pt-4 text-2xl font-medium">
 					<span class="min-w-0 [overflow-wrap:anywhere]">{{ _("Order total") }}</span>
 					<span class="shrink-0 whitespace-nowrap" x-html="money(details?.rounded_total || details?.grand_total)"></span>
 				</div>
-				{# //// Neoffice — what the gift card that paid took of this total, and what it still holds. #}
-				<template x-for="discount in [details?.gift_card_left?.paid].filter(Boolean)" :key="discount.label">
-					<div class="flex flex-col gap-3">
-						<div class="flex justify-between gap-3"><span class="min-w-0 [overflow-wrap:anywhere]"><bdi x-text="discount.label"></bdi></span><span dir="ltr" class="shrink-0 whitespace-nowrap" x-html="signed_money(-discount.amount)"></span></div>
-						<div class="flex justify-between gap-3 font-medium"><span class="min-w-0 [overflow-wrap:anywhere]">{{ _("Left after the gift card") }}</span><span class="shrink-0 whitespace-nowrap" x-html="money(discount.rest)"></span></div>
-					</div>
-				</template>
-				<template x-if="details?.gift_card_left"><p class="border-t border-outline-gray-2 pt-3 text-md leading-normal">{{ left_on_card("details.gift_card_left") }}</p></template>
 			</div>
 		</div>
-		{# //// Neoffice — the points the order earned. #}
-		<template x-if="details?.loyalty && !details.loyalty.standing?.moved_up">{{ order_points("details.loyalty") }}</template>
 		<div x-show="order && !details" class="flex justify-between rounded-2xl bg-surface-gray-1 p-6 text-2xl font-medium">
 			<span>{{ _("Order total") }}</span>
 			<span x-html="money(order?.grand_total)"></span>
 		</div>
 
-		{# //// Neoffice — an order collected in store: when it is ready, where, and until when it is open. #}
-		<template x-if="details?.pickup">
-			<div class="flex flex-col gap-1 rounded-2xl border border-outline-gray-2 p-6 text-p-md text-ink-gray-7">
-				<h2 class="mb-2 text-3xl">{{ _("Your pickup") }}</h2>
-				<p class="font-medium text-ink-gray-9"><bdi x-text="details.pickup.title"></bdi></p>
-				<p x-show="details.pickup.lines?.length"><bdi x-text="details.pickup.lines?.join(', ')"></bdi></p>
-				<p x-show="details.pickup.hours?.now" x-text="details.pickup.hours?.now"></p>
-				<p class="mt-2">{{ _("We will email you as soon as it is ready") }}.</p>
-			</div>
-		</template>
-		{# //// Neoffice — a transfer or account order says here how it is paid, as its e-mail does. #}
-		<div x-cloak x-show="details?.payment_instructions" class="flex flex-col items-start gap-3 rounded-2xl border border-outline-gray-2 p-6">
-			<h2 class="text-3xl">{{ _("How to pay") }}</h2>
-			<p class="whitespace-pre-line text-p-md text-ink-gray-7 [overflow-wrap:anywhere]" x-text="details?.payment_instructions"></p>
-			<a x-show="details?.payment_slip_url" :href="details?.payment_slip_url" target="_blank" rel="noopener" class="button-secondary">{{ _("Order with payment slip") }}</a>
-		</div>
-
-		{# //// Neoffice — the two doors share the width, and stack on a phone. #}
 		<div class="flex flex-wrap gap-3">
-			<a x-show="order?.link" :href="order?.link" class="button-primary flex-[1_1_15rem]">{{ _("View order") }}</a>
-			{# //// Neoffice — each of these doors takes its share of the width. #}
+			<a x-show="order?.link" :href="order?.link" class="button-primary">{{ _("View order") }}</a>
 			{% if login_url %}
-			<a x-show="is_refunded && !order?.link" href="{{ url('/track-order') | e }}" class="button-primary flex-[1_1_15rem]">{{ _("Track your order") }}</a>
+			<a x-show="is_refunded && !order?.link" href="{{ url('/track-order') | e }}" class="button-primary">{{ _("Track your order") }}</a>
 			{% else %}
-			{# //// Neoffice — the same share. #}
-			<a x-show="is_refunded && !order?.link" href="{{ url('/account/orders') | e }}" class="button-primary flex-[1_1_15rem]">{{ _("My orders") }}</a>
+			<a x-show="is_refunded && !order?.link" href="{{ url('/account/orders') | e }}" class="button-primary">{{ _("My orders") }}</a>
 			{% endif %}
-			{# //// Neoffice — the same share. #}
-			<a href="{{ url('/products') | e }}" class="button-secondary flex-[1_1_15rem]">{{ _("Continue shopping") }}</a>
+			<a href="{{ url('/products') | e }}" class="button-secondary">{{ _("Continue shopping") }}</a>
 		</div>
-	</div>
-
-	<!-- //// Neoffice — paid but not ordered: no second payment is invited (unplaced_payments.py). -->
-	<div x-cloak x-show="status === 'unplaced'" class="flex flex-col items-start gap-4">
-		<h1 class="page-title">{{ _("Payment received") }}</h1>
-		<p class="text-p-md text-ink-gray-6" role="status">{{ _("Your payment has arrived, but your order could not be placed automatically. We will contact you. Please do not pay again.") }}</p>
-		<a href="{{ url('/products') | e }}" class="button-secondary">{{ _("Continue shopping") }}</a>
 	</div>
 
 	<div x-cloak x-show="status === 'pending' || status === 'failed'" class="flex flex-col items-start gap-4">

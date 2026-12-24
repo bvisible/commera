@@ -10,6 +10,7 @@ from frappe.utils import cint
 from frappe.utils.jinja import get_jenv
 
 from commera.sdk import account
+from commera.shop_themes.template_overlay import find_drawn
 from commera.shop_themes.theme_resolver import get_theme_environment
 from commera.tests.test_order_access import make_website_user
 from commera.themes.commera_standard.pages.account import address as starter_address
@@ -30,7 +31,7 @@ WORK = {**HOME, "address_type": "Shipping", "address_line1": "Bahnhofstrasse 5",
 
 def render_account_address():
 	"""The body of the account address page, as the storefront serves it."""
-	source = (STARTER_THEME / "pages/account/address.html").read_text()
+	source = Path(find_drawn(STARTER_THEME / "pages/account/address.html")).read_text()
 	environment = get_theme_environment(get_jenv(), [str(STARTER_THEME)])
 	template = environment.from_string(source.replace('{% extends "components/base.html" %}', ""))
 	context = {

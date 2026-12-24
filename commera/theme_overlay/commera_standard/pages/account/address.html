@@ -1,0 +1,88 @@
+{# //// Neoffice — added file: drawn in place of upstream's page of the same path (commera/shop_themes/template_overlay.py). -#}
+{% extends "components/base.html" %}
+{% from "components/account_shell.html" import account_shell with context %}
+{% from "components/macros/form.html" import field, checkbox, required_mark, select, submit_button, form_message %}{# //// Neoffice — field, required_mark, select: the Swiss fields below #}
+{% from "components/macros/icons.html" import icon %}
+{% from "components/macros/address_picker.html" import country_options, market_offer, swiss_street %}{# //// Neoffice — swiss_street #}
+{% set addresses = commera.account.list_addresses() %}
+
+{% block body %}
+{% call account_shell("address", _("Addresses")) %}
+{# //// Neoffice — the Swiss address form (street.py) reaches the book by x-init. #}
+<div x-data='address_book({{ addresses | tojson }}, {{ market_switches | tojson }}, {{ default_country | tojson }})' x-init='swiss = {{ swiss | tojson }}'>
+	<div x-show="!form">
+		<p x-cloak x-show="error" x-text="error" class="mb-4 text-base text-ink-red-7" role="alert"></p>
+		<div class="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+			<template x-for="address in addresses" :key="address.name">
+				<div class="min-w-0">{% include "components/address_card.html" %}</div>
+			</template>
+			<button type="button" @click="edit()" class="flex min-h-40 flex-col items-center justify-center gap-2 rounded-xl border border-dashed border-outline-gray-3 text-md text-ink-gray-7 hover:bg-surface-gray-1">{{ icon("plus") }} {{ _("Add address") }}</button>
+		</div>
+	</div>
+
+	<form x-cloak x-show="form" @submit.prevent="save" class="grid max-w-lg gap-5">
+		<button type="button" @click="close" class="-ms-1 inline-flex min-h-10 items-center gap-1 justify-self-start px-1 text-md text-ink-gray-7 hover:text-ink-gray-9">{{ icon("left", "size-4 rtl:rotate-180") }} {{ _("Back") }}</button>
+		<h2 class="text-3xl"><span x-show="form?.name">{{ _("Edit address") }}</span><span x-show="!form?.name">{{ _("New address") }}</span></h2>
+		<template x-if="form">
+			<div class="grid gap-5">
+				{# //// Neoffice — upstream draws these fields by the macro account_address_fields; ours are kept here, for the plain and the Swiss branch. #}
+				{% macro country_select() %}
+				<label class="block">
+					<span class="field-label">{{ _("Country") }}{{ required_mark() }}</span>
+					{% call select('name="country" x-model="form.country" @change="choose_country($event)" required autocomplete="country-name"', "mt-2") %}
+						<option value="">{{ _("Select a country") }}</option>
+						{{ country_options(countries, other_markets) }}
+					{% endcall %}
+				</label>
+				{% endmacro %}
+				{% macro plain_location() %}
+				{{ field("address_line1", _("Address"), "form.address_line1", required=True, autocomplete="address-line1") }}
+				{{ field("address_line2", _("Apartment, suite, etc."), "form.address_line2", autocomplete="address-line2") }}
+				<div class="grid gap-5 sm:grid-cols-2">
+					{{ field("city", _("City"), "form.city", required=True, autocomplete="address-level2") }}
+					{{ field("state", _("State"), "form.state", autocomplete="address-level1") }}
+				</div>
+				<div class="grid gap-5 sm:grid-cols-2">
+					{{ field("pincode", _("Postal code"), "form.pincode", autocomplete="postal-code") }}
+					{{ country_select() }}{# //// Neoffice — see above. #}
+				</div>
+				{% endmacro %}
+				{# //// Neoffice — a Swiss address: street and number apart with GeoAdmin suggestions, NPA before the locality, a canton list. #}
+				<template x-if="swiss_form"><div class="grid gap-5">
+					{{ swiss_street("form", "geo", "", "address-line1", swiss.house_number) }}
+					{{ field("address_line2", _("Apartment, suite, etc."), "form.address_line2", autocomplete="address-line2") }}
+					<div class="grid gap-5 sm:grid-cols-2">
+						{# //// Neoffice — a Swiss NPA is four digits: numeric keypad, pattern and a hint. #}
+						<label class="block">
+							<span class="field-label">{{ _("Postal code (NPA)") }}{{ required_mark() }}</span>
+							<input type="text" name="pincode" x-model="form.pincode" required autocomplete="postal-code" inputmode="numeric" pattern="[0-9]{4}" maxlength="4" title="{{ _("A Swiss postal code (NPA) has four digits.") | e }}" class="field mt-2">
+						</label>
+						{{ field("city", _("City"), "form.city", required=True, autocomplete="address-level2") }}
+					</div>
+					<div class="grid gap-5 sm:grid-cols-2">
+						<label class="block">
+							{# //// Neoffice — our wording of the label, with upstream's required mark. #}
+							<span class="field-label">{{ _("Canton") }}{{ required_mark() }}</span>
+							{% call select('name="state" x-model="form.state" required autocomplete="address-level1"', "mt-2") %}
+								<option value="">{{ _("Select") }}</option>
+								{# //// Neoffice — each option selects itself: they are drawn after the model is set, and a `required` select left empty refuses the save of an address that has its canton. #}
+								<template x-for="name in Object.values(swiss.cantons)" :key="name"><option :value="name" :selected="name === form.state" x-text="name"></option></template>
+							{% endcall %}
+						</label>
+						{{ country_select() }}
+					</div>
+				</div></template>
+				<template x-if="!swiss_form"><div class="grid gap-5">{{ plain_location() }}</div></template>
+				{{ field("phone", _("Phone"), "form.phone", type="tel", autocomplete="tel") }}
+				{{ checkbox(_("Use as my default address"), "form.is_primary_address") }}
+				{# //// Neoffice — the preferred delivery address; the checkout starts on it. #}
+				{{ checkbox(_("Use as my preferred delivery address"), "form.is_shipping_address") }}
+			</div>
+		</template>
+		{{ market_offer("accept_market_switch()") }}
+		{{ form_message() }}
+		<div>{{ submit_button(_("Save address")) }}</div>
+	</form>
+</div>
+{% endcall %}
+{% endblock %}
