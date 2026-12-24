@@ -98,7 +98,9 @@ async function refuse() {
   const question = isApproved.value
     ? {
         title: __('Remove wholesale access?'),
-        message: __('They return to retail prices. Past orders stay the same.'),
+        message: account.value.price_list
+          ? __('They lose the price list {0}, in the shop and at the desk. Past orders stay the same.', [account.value.price_list])
+          : __('They return to retail prices. Past orders stay the same.'),
         confirmLabel: __('Remove access'),
         cancelLabel: __('Keep access'),
       }
@@ -182,7 +184,8 @@ async function groupSaved(group) {
     </template>
 
     <template v-else>
-      <p class="m-0 text-base">{{ __('Buys at the public price.') }}</p>
+      <p v-if="prices" class="m-0 text-base">{{ prices.name }} · {{ prices.from }}</p>
+      <p v-else class="m-0 text-base">{{ __('Buys at the public price.') }}</p>
       <p class="neo-help mb-0 mt-1">
         {{ status === 'Rejected' ? __('Their request was declined. You can still give access.') : __('They have asked for nothing.') }}
       </p>
@@ -196,7 +199,7 @@ async function groupSaved(group) {
       v-model:open="isDrawerOpen"
       :customer="customer"
       :account="account"
-      :prices="isApproved ? prices?.name : undefined"
+      :prices="isPending ? undefined : prices?.name"
       @saved="saved"
     />
   </section>

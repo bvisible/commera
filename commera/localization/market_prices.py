@@ -15,6 +15,7 @@ from commera.b2b.neo_settings import (  # //// Neoffice
 	sells_in,
 )
 from commera.base_prices import get_public_rates
+from commera.commera_b2b.customer_list import get_customer_list  # //// Neoffice
 from commera.localization.markets import PRIMARY_MARKET, Market
 from commera.localization.resolver import get_localization
 from commera.utils import get_store_currency
@@ -49,8 +50,8 @@ class MarketPrices:
 				return self
 			return MarketPrices(self.handle, False, own, None, self.currency, personal=True)
 		name = own or (shop_list if sells_in(shop_list, self.currency) else None)
-		# A wholesale list of theirs in another currency leaves them at the public price, as upstream does.
-		if not name and not customer.get("commera_b2b_price_list"):
+		# //// Neoffice — a list of their own in another currency leaves them at the public price, as upstream does.
+		if not name and not get_customer_list(customer):
 			name = get_default_wholesale_list(self.currency)
 		if not name:
 			return self

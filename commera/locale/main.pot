@@ -47473,3 +47473,12 @@ msgstr ""
 #, python-brace-format
 msgid "{0} is not an address of {1}. Make sure they work there: the account shows its orders and its prices."
 msgstr ""
+
+#: commera/commera_b2b/customer_list.py
+msgid "Give this customer wholesale access before you choose a price list for them."
+msgstr ""
+
+#: dashboard/src/components/customer/CustomerWholesaleCard.vue
+#, python-brace-format
+msgid "They lose the price list {0}, in the shop and at the desk. Past orders stay the same."
+msgstr ""

@@ -42230,3 +42230,12 @@ msgstr "{0} n'admet que des groupes regroupant d'autres groupes, qui ne contienn
 #, python-brace-format
 msgid "{0} is not an address of {1}. Make sure they work there: the account shows its orders and its prices."
 msgstr "{0} n'est pas une adresse de {1}. Assurez-vous que la personne y travaille : le compte affiche ses commandes et ses prix."
+
+#: commera/commera_b2b/customer_list.py
+msgid "Give this customer wholesale access before you choose a price list for them."
+msgstr "Donnez d'abord l'accès grossiste à ce client, avant de choisir une liste de prix pour lui."
+
+#: dashboard/src/components/customer/CustomerWholesaleCard.vue
+#, python-brace-format
+msgid "They lose the price list {0}, in the shop and at the desk. Past orders stay the same."
+msgstr "Ce client perd la liste de prix {0}, dans la boutique et au bureau. Les commandes passées ne changent pas."

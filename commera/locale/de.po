@@ -44489,3 +44489,12 @@ msgstr "{0} lässt nur Kundengruppen zu, die andere Kundengruppen enthalten und 
 #, python-brace-format
 msgid "{0} is not an address of {1}. Make sure they work there: the account shows its orders and its prices."
 msgstr "{0} ist keine Adresse von {1}. Vergewissern Sie sich, dass die Person dort arbeitet: Das Konto zeigt Bestellungen und Preise."
+
+#: commera/commera_b2b/customer_list.py
+msgid "Give this customer wholesale access before you choose a price list for them."
+msgstr "Geben Sie diesem Kunden zuerst den Grosshandelszugang, bevor Sie für ihn eine Preisliste wählen."
+
+#: dashboard/src/components/customer/CustomerWholesaleCard.vue
+#, python-brace-format
+msgid "They lose the price list {0}, in the shop and at the desk. Past orders stay the same."
+msgstr "Dieser Kunde verliert die Preisliste {0}, im Shop und im Büro. Frühere Bestellungen bleiben unverändert."

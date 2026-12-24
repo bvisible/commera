@@ -10,11 +10,11 @@ from commera.api.admin.b2b import save_customer_b2b
 from commera.api.admin.customers import save_customer_group
 from commera.api.admin.shops import check_write
 from commera.api.admin.wholesale import check_customers
-from commera.b2b.card import get_effective_list, get_shop_name
 from commera.b2b.neo_settings import plain_line
 from commera.b2b.settings import is_b2b_enabled
 from commera.commera_b2b import account_requests
 from commera.commera_b2b.account_requests import ACCEPTED, CUSTOMER, REQUEST, WAITING
+from commera.commera_b2b.customer_list import get_list_to_approve
 from commera.commera_b2b.refused_accounts import REFUSAL_REASON, note_answer
 from commera.roles import is_commera_admin
 
@@ -144,17 +144,6 @@ def read_kept_prices(name: str) -> str | None:
 	return KEPT
 
 
-def get_list_to_open(customer) -> str | None:
-	"""A list that makes the opening worth something, as their own page asks (b2b.save_customer_b2b): the store's wholesale
-	one, their group's, their shop's."""
-	if name := frappe.get_cached_doc("Commera Settings").b2b_default_price_list:
-		return name
-	if name := frappe.db.get_value("Customer Group", customer.customer_group, "default_price_list"):
-		return name
-	charged = get_effective_list(customer, get_shop_name(customer))
-	return charged["name"] if charged else None
-
-
 def open_wholesale(name: str, company: str) -> str | None:
 	"""The new customer of an accepted request buys as a business in every shop, as one approved on their own page. None
 	when the shops sell to no business. The account is open and its owner told by now: what fails here is said, it takes
@@ -164,7 +153,7 @@ def open_wholesale(name: str, company: str) -> str | None:
 	frappe.db.savepoint("open_wholesale")
 	try:
 		doc = frappe.get_doc("Customer", name, for_update=True)
-		if not get_list_to_open(doc):
+		if not get_list_to_approve(doc):
 			return UNPRICED
 		note_answer(doc, "Approved")
 		doc.commera_b2b_status = "Approved"
