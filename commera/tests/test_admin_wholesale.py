@@ -362,7 +362,8 @@ class TestTheChoicesAndTheRequests(WholesaleCase):
 			(told["customer"], told["company_name"], told["email"]), (customer, "ZZ Hotel Company", CUSTOMER)
 		)
 		# The page of the shop where the merchant answers, whatever the customer is called.
-		self.assertEqual(told["path"], f"/commera/customers/{quote(customer, safe='')}")
+		request = quote(f"customer:{customer}", safe="")
+		self.assertEqual(told["path"], f"/commera/customers?tab=b2b_pending&request={request}")
 		self.assertNotIn(" ", told["path"])
 		self.assertTrue(told["may_open"](MERCHANT))
 		self.assertFalse(told["may_open"](CUSTOMER))
@@ -391,7 +392,8 @@ class TestTheChoicesAndTheRequests(WholesaleCase):
 		request = next(row for row in wholesale.get_account_requests() if row["customer"] == customer)
 
 		self.assertEqual(
-			(request["title"], request["received"], request["shop"]), ("ZZ Hotel Company", nowdate(), TITLE)
+			(request["title"], request["received"][:10], request["shop"]),
+			("ZZ Hotel Company", nowdate(), TITLE),
 		)
 		listed = [row["customer"] for row in wholesale.get_wholesale()["requests"]]
 		self.assertIn(customer, listed)

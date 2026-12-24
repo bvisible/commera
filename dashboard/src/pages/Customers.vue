@@ -5,6 +5,9 @@ import AppPageHeader from '../components/AppPageHeader.vue'
 import StatusBadge from '../components/StatusBadge.vue'
 import PageBody from '../components/PageBody.vue'
 import ResourceList from '../components/list/ResourceList.vue'
+//// Neoffice — every business account asked for, in one list; a link to them works from this page too
+import NeoRequestList from '../components/neo/NeoRequestList.vue'
+import { followTab } from '../components/neo/followTab'
 import { SORT_CHOICES, orderCountLine } from '../components/customer/customerView'
 import { useResourceList } from '../data/useResourceList'
 import { b2bEnabled } from '../data/boot'
@@ -19,7 +22,8 @@ const TABS = [
   { label: __('Repeat'), value: 'repeat' },
   { label: __('No orders yet'), value: 'no_orders', counted: true },
   { label: __('Wholesale'), value: 'b2b', wholesale: true },
-  { label: __('Wholesale requests'), value: 'b2b_pending', counted: true, wholesale: true },
+  //// Neoffice — a visitor asks too, in a shop that sells to no business yet
+  { label: __('Business account requests'), value: 'b2b_pending', counted: true, wholesale: true },
 ]
 
 // What an empty tab says when nothing but the tab narrows the list.
@@ -28,7 +32,8 @@ const EMPTY_TABS = {
   //// Neoffice — who has not ordered on the website
   no_orders: { title: __('Every customer has ordered'), description: __('Customers who have not ordered on your website yet show up here.') },
   b2b: { title: __('No wholesale customers yet'), description: __('Approved wholesale customers show here.') },
-  b2b_pending: { title: __('No wholesale requests'), description: __('New wholesale requests show here.') },
+  //// Neoffice — see above
+  b2b_pending: { title: __('No request to answer'), description: __('What your visitors and your customers ask for shows here.') },
 }
 
 // Orders and Spent are figures the server works out per customer (customers.CUSTOMER_FILTER_FIELDS).
@@ -71,6 +76,7 @@ const list = useResourceList({
 })
 
 const { request: customersRequest, tab, sort, filters, conditions, availableFilters } = list
+followTab(tab) //// Neoffice — see its import
 
 const availableSorts = computed(() =>
   SORT_CHOICES.filter(({ key }) => !customersRequest.data || customersRequest.data.sort_fields.includes(key)),
@@ -170,9 +176,12 @@ const columns = computed(() => {
   <AppPageHeader :title="__('Website customers')" />
 
   <PageBody>
+    <!-- //// Neoffice — the requests are not all customers: their list draws its own rows -->
+    <NeoRequestList v-if="tab === 'b2b_pending'" :list="list" />
     <!-- Min widths keep the ScrollArea from squeezing the figure and date tracks together. -->
     <!-- //// Neoffice — :empty-description below: an order or an account on the website puts a customer here -->
     <ResourceList
+      v-else
       :list="list"
       :columns="columns"
       row-key="id"

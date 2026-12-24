@@ -17,7 +17,7 @@ from commera import shop as shops
 from commera.api.admin.orders import WEB_ORDER_FILTERS
 from commera.b2b import quote_settings
 from commera.b2b.neo_settings import is_sold_in_a_market, validate_sold_list
-from commera.b2b.settings import is_b2b_enabled
+from commera.commera_b2b import account_requests
 from commera.commera_b2b.method_rules import get_group_lineage
 from commera.core import get_default_customer_group
 from commera.localization.language_names import get_name_in
@@ -285,16 +285,7 @@ def get_shops() -> dict:
 
 def count_account_requests() -> int:
 	"""The business accounts waiting for an answer, for the count on the « Wholesale » tab."""
-	if not is_b2b_enabled() or not frappe.has_permission("Customer", ptype="read"):
-		return 0
-	return len(
-		frappe.get_list(
-			"Customer",
-			filters={"commera_b2b_status": "Pending", "disabled": 0},
-			pluck="name",
-			limit_page_length=0,
-		)
-	)
+	return account_requests.count_waiting() if frappe.has_permission("Customer", ptype="read") else 0
 
 
 @frappe.whitelist(methods=["GET", "POST"])

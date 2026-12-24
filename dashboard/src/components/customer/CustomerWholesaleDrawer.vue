@@ -68,7 +68,9 @@ async function submit() {
   const regrouped = form.group !== initial.group
   try {
     if (regrouped && !(await saveGroup.submit({ customer: props.customer.id, customer_group: form.group }))) return
-    const values = { customer: props.customer.id, price_list: form.price_list === NONE ? '' : form.price_list }
+    const values = { customer: props.customer.id }
+    // The desk writes this list too: one nobody touched here is not sent, or it would undo what the desk has just changed.
+    if (form.price_list !== initial.price_list) values.price_list = form.price_list === NONE ? '' : form.price_list
     if (await saveAccess.submit(isNew ? { ...values, b2b_status: 'Approved' } : values)) {
       emit('saved', regrouped ? form.group : undefined)
       toast.success(isNew ? __('Wholesale access given') : __('Saved'))

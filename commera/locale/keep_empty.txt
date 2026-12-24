@@ -1209,3 +1209,4 @@ Since {0}
 1 day
 since {0}
 {0} minutes
+Copy the link

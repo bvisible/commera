@@ -69,6 +69,9 @@ class TestNoraClasses(unittest.TestCase):
 		self.assertEqual(
 			sorted(key for key, cls in nora_classes.CLASSES.items() if cls == "C"),
 			[
+				# //// Neoffice — a business account asked for: its name corrected, or a refusal that writes to a person
+				"account_requests.correct_account_request",
+				"account_requests.refuse_account_request",
 				"api_orders.cancel_order",
 				"api_orders.create_refund_payment_entry",
 				"catalog.delete_product",

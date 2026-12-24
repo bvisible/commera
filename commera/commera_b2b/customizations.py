@@ -31,6 +31,7 @@ from commera.commera_b2b.method_rules import (
 )
 from commera.commera_b2b.offline import CHOICE_FIELD
 from commera.commera_b2b.partner_api import SETTING as PARTNER_API_SETTING
+from commera.commera_b2b.refused_accounts import REFUSAL_REASON, REFUSED_ON
 from commera.commera_b2b.reseller_catalogues import CLOSED_SETTING, GROUP_FIELD
 from commera.commera_b2b.terms import ACCEPTED_FIELD, SETTING
 from commera.shop_notices import NOTICES_FIELD
@@ -202,6 +203,25 @@ CUSTOM_FIELDS = {
 			"label": "A Quote Is Valid For (Days)",
 			"default": str(DEFAULT_VALIDITY_DAYS),
 			"insert_after": ANSWER_FIELD,
+		},
+	],
+	# The answer to a customer who asked for a business account, when it was no (account_requests.py).
+	"Customer": [
+		{
+			"fieldname": REFUSED_ON,
+			"fieldtype": "Datetime",
+			"label": "Wholesale Account Refused On",
+			"insert_after": "commera_b2b_requested_shop",
+			"no_copy": 1,
+			"read_only": 1,
+		},
+		{
+			"fieldname": REFUSAL_REASON,
+			"fieldtype": "Small Text",
+			"label": "Why the Wholesale Account Was Refused",
+			"insert_after": REFUSED_ON,
+			"no_copy": 1,
+			"read_only": 1,
 		},
 	],
 	"Customer Group": [

@@ -11,6 +11,7 @@ from commera.b2b import groups
 from commera.b2b.neo_settings import get_default_wholesale_list, get_own_lists, is_reseller, sells_in
 from commera.buyer_standing import bypasses_credit_limit, waiting_total
 from commera.commera_b2b import method_rules
+from commera.commera_b2b.customer_list import get_customer_list
 from commera.commera_b2b.offline import ACCOUNT, TRANSFER, get_method_settings
 from commera.discounts.records import get_company
 from commera.localization.market_prices import MarketPrices
@@ -49,7 +50,7 @@ def get_effective_list(customer, stamp: str | None) -> dict | None:
 			return {"name": name, "from": source} if name != store.sale_price_list else None
 	if sells_in(name := shop.get_price_list_of(stamp), currency):
 		return {"name": name, "from": "shop"}
-	if is_reseller(customer, stamp) and not customer.get("commera_b2b_price_list"):
+	if is_reseller(customer, stamp) and not get_customer_list(customer):
 		if name := get_default_wholesale_list(currency):
 			return {"name": name, "from": "default"}
 	return None

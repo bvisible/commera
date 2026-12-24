@@ -4,7 +4,7 @@ from frappe.query_builder import DocType  # //// Neoffice
 from frappe.utils import cint, cstr
 
 from commera.api.permission import has_app_permission
-from commera.b2b.card import get_card, get_effective_list, get_shop_name  # //// Neoffice
+from commera.b2b.card import get_card  # //// Neoffice
 from commera.b2b.quotes import (
 	decline_quote as decline_quote_doc,
 )
@@ -17,6 +17,8 @@ from commera.b2b.quotes import (
 )
 from commera.b2b.settings import is_b2b_enabled, validate_wholesale_list
 from commera.base_prices import get_public_rates  # //// Neoffice
+from commera.commera_b2b import customer_list  # //// Neoffice
+from commera.commera_b2b.refused_accounts import note_answer  # //// Neoffice
 
 
 def check_access(customer: str, permission: str):
@@ -42,12 +44,10 @@ def get_customer_b2b(customer: str):
 		"b2b_status": doc.commera_b2b_status or "",
 		"company_name": doc.commera_b2b_company_name or "",
 		"notes": doc.commera_b2b_notes or "",
-		"price_list": doc.commera_b2b_price_list or "",
+		"price_list": customer_list.get_given_list(doc) or "",  # //// Neoffice — on ERPNext's field
 		"default_price_list": frappe.get_cached_doc("Commera Settings").b2b_default_price_list or "",
 		# As on the Markets screen, staff may choose active selling lists without reading their prices.
-		"price_list_options": frappe.get_all(
-			"Price List", filters={"enabled": 1, "selling": 1}, pluck="name", order_by="name"
-		),
+		"price_list_options": customer_list.get_lists_to_offer(doc),  # //// Neoffice — sold in a market
 		**get_card(
 			doc
 		),  # //// Neoffice — what their group and the shop give them, their first order, their credit
@@ -61,18 +61,18 @@ def save_customer_b2b(customer: str, b2b_status: str | None = None, price_list: 
 	if b2b_status is not None:
 		if b2b_status not in ("Approved", "Rejected", doc.commera_b2b_status or ""):
 			frappe.throw(_("Choose a valid wholesale status."))
+		if b2b_status == "Rejected":
+			customer_list.take_back(doc)  # //// Neoffice — back to the public price at the desk too
+		# //// Neoffice — the day a request was refused, for the list of requests
+		note_answer(doc, b2b_status)
 		doc.commera_b2b_status = b2b_status
 	if price_list is not None:
 		doc.commera_b2b_price_list = cstr(price_list).strip() or None
 		validate_wholesale_list(doc.commera_b2b_price_list)
+	# //// Neoffice — upstream's field is read by the shop alone: the list goes to ERPNext's, which the desk reads too.
+	customer_list.keep_on_the_record(doc, price_list)
 	if doc.commera_b2b_status == "Approved":
-		name = doc.commera_b2b_price_list or frappe.get_cached_doc("Commera Settings").b2b_default_price_list
-		# //// Neoffice — upstream knows no other list: here the one of their group sells to them too (settings.get_own_lists).
-		if not name and doc.customer_group:
-			name = frappe.db.get_value("Customer Group", doc.customer_group, "default_price_list")
-		# //// Neoffice — the list the card named to the merchant is enough too: the one of their record, of their shop.
-		if not name and (charged := get_effective_list(doc, get_shop_name(doc))):
-			name = charged["name"]
+		name = customer_list.get_list_to_approve(doc)  # //// Neoffice — their group's, their shop's too
 		if not name or doc.disabled:
 			frappe.throw(_("Select a price list and enable this customer before approving wholesale access."))
 		validate_wholesale_list(name)
