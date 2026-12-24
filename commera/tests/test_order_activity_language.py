@@ -1,5 +1,6 @@
 # //// Neoffice — added file (no upstream equivalent): the activity of an order in a shop that is not in English.
 import json
+from unittest.mock import patch
 
 import frappe
 from frappe.tests import IntegrationTestCase
@@ -49,3 +50,17 @@ class TestOrderActivityLanguage(IntegrationTestCase):
 		note = logged("c", "Commande confirmée pour Marie", "lucide-phone", SHIPPED_AT)
 
 		self.assertEqual(self.read(note), ["lucide-circle-check", "lucide-truck"])
+
+	def test_a_payment_is_told_with_the_words_of_the_shop(self):
+		french = {"Bank transfer": "Virement"}
+		payment = {"id": "PE-1", "at": SHIPPED_AT, "amount": 10, "method": "Bank transfer"}
+		for mode in ("On Account", "Wallee"):
+			order = frappe._dict(name="SO-1", creation=SHIPPED_AT, currency="CHF", grand_total=10)
+			order.update(custom_ecommerce_payment_mode=mode, disable_rounded_total=1)
+			with (
+				self.subTest(mode=mode),
+				patch("commera.orders.packages._", lambda text, *args, **kwargs: french.get(text, text)),
+			):
+				events = read_fulfilment_events("SO-1", order, [payment], [], logged_rows=[])
+				told = next(event["text"] for event in events if event["id"] == "pay:PE-1")
+				self.assertTrue(told.endswith("· Virement"), told)

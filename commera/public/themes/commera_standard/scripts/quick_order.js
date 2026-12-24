@@ -198,11 +198,20 @@ function quick_order(page) {
 			}
 		},
 
+		// Enter alone is the field's; with Ctrl or Cmd it is the page's, which sends: the field leaves it alone.
+		enter_in_search(event) {
+			if (event.ctrlKey || event.metaKey) return;
+			event.preventDefault();
+			this.submit();
+		},
+
 		// Enter opens what is highlighted; a code typed whole or scanned opens its model.
 		async submit() {
 			const query = this.query.trim();
 			if (!query) return;
-			const cards = this.pending ? await this.search() : this.suggestions;
+			// A search on its way has not filled the list yet: what it holds is of the letters before.
+			const cards =
+				this.pending || this.searching ? await this.search() : this.suggestions;
 			const card = cards[this.highlighted >= 0 ? this.highlighted : 0];
 			if (card) {
 				await this.open_card(card);
@@ -240,9 +249,10 @@ function quick_order(page) {
 		},
 
 		// The keys of the page are the page's: not those of a window opened over it (the cart, the sign-in).
+		// A click on its text gives the focus to what holds the page (`main`): that is the page too.
 		in_page() {
 			const active = document.activeElement;
-			return !active || active === document.body || this.$root.contains(active);
+			return !active || active.contains(this.$root) || this.$root.contains(active);
 		},
 
 		to_search() {
@@ -370,6 +380,12 @@ function quick_order(page) {
 
 		step(model, cell, direction) {
 			this.set_quantity(model, cell, (model.q[cell.item_code] || 0) + direction);
+		},
+
+		enter_in_cell(event) {
+			if (event.ctrlKey || event.metaKey) return;
+			event.preventDefault();
+			this.next_cell(event.target);
 		},
 
 		next_cell(input) {

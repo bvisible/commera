@@ -20,9 +20,10 @@ ADMIN_PERMISSIONS = {
 	"Item Group": ("read", "write", "create"),
 	"Item Attribute": ("read", "write", "create"),
 	"Item Price": ("read", "write", "create"),
-	# //// Neoffice — the shop's discounts and codes are the ERP's records (discounts/records.py)
+	# //// Neoffice — the shop's discounts are the ERP's records (discounts/records.py). Their codes are Coupon Codes, and
+	# //// so is a gift card: no right on them, not even select. The Discounts and Gift cards screens write them, each with
+	# //// its own check; the standard API would give the codes, their uses and their balance.
 	"Pricing Rule": ("read", "write", "create", "delete"),
-	"Coupon Code": ("read", "write", "create", "delete"),
 	"Address": ("read",),
 	"Brand": ("read",),
 	"Customer": ("read", "write"),

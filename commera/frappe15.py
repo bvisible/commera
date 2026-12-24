@@ -635,6 +635,22 @@ def _rate_limit():
 	rate_limiter.rate_limit = rate_limit
 
 
+def _whitelist_rate_limit():
+	"""Frappe 16's `whitelist` takes `rate_limit=None`, the mark of a guest method left without a limit on purpose."""
+	import inspect
+
+	original = frappe.whitelist
+	if "rate_limit" in inspect.signature(original).parameters:
+		return
+
+	def whitelist(allow_guest=False, xss_safe=False, methods=None, rate_limit=None):
+		if rate_limit is not None:
+			raise TypeError("Use the @rate_limit(...) decorator to rate limit a method.")
+		return original(allow_guest=allow_guest, xss_safe=xss_safe, methods=methods)
+
+	frappe.whitelist = whitelist
+
+
 def _cache_get_value():
 	"""Frappe 16 lets a caller skip the per-request local cache with `use_local_cache=False`."""
 	import inspect
@@ -1181,6 +1197,7 @@ def apply():
 	_payments_core()
 	_desk_app_pattern()
 	_rate_limit()
+	_whitelist_rate_limit()
 	_cache_get_value()
 	_cache_set_value()
 	_sendmail_wrapper()

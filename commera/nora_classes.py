@@ -291,6 +291,9 @@ CLASSES = {
 	"shops.set_shop_state": "B",  # //// Neoffice — several shops
 	"shipping.get_shipping_integrations": "X",
 	"shipping.save_shipping_integration": "X",
+	# A phone says whose it is: upstream's phone app calls these for the person signed in on it.
+	"mobile.register_device_token": "X",
+	"mobile.unregister_device_token": "X",
 	# //// Neoffice — the accounts of La Poste, with their secrets
 	"swiss_post.check_account": "X",
 	"swiss_post.get_card": "X",

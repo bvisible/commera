@@ -1187,3 +1187,6 @@ Indicative total
 Send everything to the cart
 # An extractor false positive (a key read as _(section["type"])), never shown on a screen: left empty.
 type
+# Technical values of the Platform field of a phone record: the same in every language.
+android
+ios

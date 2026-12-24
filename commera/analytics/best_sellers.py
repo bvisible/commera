@@ -54,7 +54,7 @@ def get_sales_by_product(start, end, website_profile) -> dict:
 	"""{product: units, revenue, and its item codes, the most sold first}."""
 	order = frappe.qb.DocType("Sales Order")
 	line = frappe.qb.DocType("Sales Order Item")
-	units = Sum(line.qty)
+	units = Sum(line.stock_qty)  # a box of six counts for six, as in the stock report
 	query = (
 		frappe.qb.from_(line)
 		.join(order)

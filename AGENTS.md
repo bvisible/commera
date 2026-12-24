@@ -16,6 +16,7 @@ ERPNext e-commerce app: Jinja + Tailwind + Alpine storefront (`commera/`, `packa
 ## Domain pointers (read only when touching that area)
 
 - **Dashboard (`dashboard/src/`)**: read `dashboard/CLAUDE.md`. Key helpers: `useAdminRead`/`useAdminAction` (`dashboard/src/data/api.js`), `createAdminCaller` (`dashboard/src/data/adminCaller.js`), `errorMessage` (`dashboard/src/data/errors.js`), `useSettingsAutosave`.
+<!-- //// Neoffice — upstream's reports are Insights dashboards (a workbook in `commera_ecommerce/insights_workbook/`): not taken, the dashboard draws its own. -->
 - **PR review rules & method**: `.github/review/rules.md` and `.github/review/method.md`.
 - **Storefront localization & RTL themes**: `docs/themes/localization.md` (`_()`, `url()`, `switch_url()`, `commera.format.*`, logical CSS).
 - **Playwright e2e devbox runbook**: `e2e/README.md`.

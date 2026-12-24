@@ -13,7 +13,8 @@ const ROUTES = [
 	['/discounts', 'Create discount'],
 	['/customers', 'Newest customers'],
 	['/reviews', 'Unpublished'],
-	['/analytics/revenue', 'Order value includes unconfirmed orders'],
+	// //// Neoffice — the three reports are the dashboard's own screens, never Insights dashboards
+	['/analytics/sales', 'Order value includes unconfirmed orders'],
 	['/analytics/inventory', 'Sales over 30 days'],
 	['/analytics/storefront', 'Who reaches the store'],
 	['/storefront/theme', 'Built with sections'],

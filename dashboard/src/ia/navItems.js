@@ -4,6 +4,7 @@ import { moduleIcon } from './moduleIcons.js'
 
 // The three reports. Home carries a live store's headline numbers, so none of
 // them repeats them: each answers a question Home deliberately does not.
+//// Neoffice — upstream made the reports Insights dashboards: they stay this dashboard's own three screens.
 export const REPORTS = [
   { label: __('Revenue'), icon: moduleIcon('revenue'), to: '/analytics/revenue', keywords: ['report', 'sales', 'refunds'] },
   { label: __('Inventory report'), icon: moduleIcon('inventory'), to: '/analytics/inventory', keywords: ['report', 'stock', 'dead stock', 'cover'] },
@@ -35,7 +36,7 @@ export const NAV_ITEMS = {
   },
   // A parent with children is a disclosure, not a destination: /analytics
   // itself holds nothing, so opening it lands on the first report.
-  analytics: { label: __('Analytics'), icon: moduleIcon('analytics'), to: '/analytics', children: REPORTS },
+  analytics: { label: __('Analytics'), icon: moduleIcon('analytics'), to: '/analytics', children: REPORTS }, //// Neoffice — see REPORTS
   products: { label: __('Products'), icon: moduleIcon('products'), to: '/products', keywords: ['catalogue', 'catalog', 'items'] },
   stock: { label: __('Stock'), icon: moduleIcon('stock'), to: '/inventory', keywords: ['inventory', 'warehouse'] },
   // //// Neoffice — the ERP's category tree (pages/Categories.vue).

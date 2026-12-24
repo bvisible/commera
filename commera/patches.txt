@@ -153,3 +153,6 @@ commera.patches.record_the_retired_pages_of_the_old_shop #reseller-catalogues
 
 # //// Neoffice — a shop taken by an update opened in English and Arabic: it opens in the site's language
 commera.patches.open_the_shop_in_the_sites_language
+
+# //// Neoffice — a code of the shop and a gift card are one ERP document: the shop's screens write it, not the standard API
+commera.patches.close_coupon_codes_to_commera_admin

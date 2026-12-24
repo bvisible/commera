@@ -251,6 +251,8 @@ def save_thumbnail(theme: str, image: str, scheme: str = "light"):
 		pluck="name",
 	)
 
+	# //// Neoffice — upstream inserts under the caller's own rights: a Commera Admin, let into this editor above, only reads
+	# //// `Shop Theme`, so its picture was refused (403) each time they published. The roles are already checked.
 	thumbnail = frappe.get_doc(
 		doctype="File",
 		file_name=f"{frappe.scrub(theme)}-{fieldname}-{frappe.generate_hash(length=8)}.{extension}",
@@ -259,7 +261,7 @@ def save_thumbnail(theme: str, image: str, scheme: str = "light"):
 		attached_to_doctype="Shop Theme",
 		attached_to_name=theme,
 		attached_to_field=fieldname,
-	).insert()
+	).insert(ignore_permissions=True)  # //// Neoffice
 
 	frappe.db.set_value("Shop Theme", theme, fieldname, thumbnail.file_url, update_modified=False)
 

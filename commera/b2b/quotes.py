@@ -680,7 +680,7 @@ def format_quote_detail(quotation, *, for_buyer: bool = False) -> dict:
 	can_revise = not for_buyer and is_revisable(quotation)  # //// Neoffice — see is_revisable
 	# //// Neoffice — a buyer whose wholesale access was withdrawn reads the quote and acts on it no more.
 	may_act = not for_buyer or quote_access.may_act(quotation)
-	can_decline = may_act and status in ("Requested", "Quoted") and not sales_order
+	can_decline = may_act and status in ("Requested", "Quoted") and not sales_order  # //// Neoffice
 	can_pay = (
 		for_buyer and may_act and status == "Quoted" and cint(quotation.docstatus) == 1 and not sales_order
 	)
@@ -1595,7 +1595,7 @@ def validate_quote_destination(
 					_("This quote was made for a delivery to {0}. Ask the store for a revised quote.").format(
 						_(quoted_country)
 					),
-					QuoteTermsError,
+					QuoteTermsError,  # //// Neoffice — see above
 				)
 		text_field = ADDRESS_TEXT[field]
 		# //// Neoffice — see is_address_text

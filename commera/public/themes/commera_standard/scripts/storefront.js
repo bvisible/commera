@@ -1992,6 +1992,7 @@ function checkout(config, wholesale = {}) {
 			return commera.checkout.start_payment(input);
 		},
 
+		// //// Neoffice — named apart from the form's own state: an invoice's payment has no cart to block it.
 		get cart_blocks_payment() {
 			return this.$store.cart.has_unavailable;
 		},

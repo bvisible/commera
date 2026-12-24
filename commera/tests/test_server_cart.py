@@ -878,7 +878,6 @@ class TestServerCart(DiscountCodeTestCase):
 			patch("frappe.database.get_db") as get_db,
 			self.assertRaisesRegex(frappe.ValidationError, "already in progress"),
 		):
-			# //// Neoffice — the snapshot's query is sent on its own connection with `sql` (checkout_state.py).
 			get_db.return_value.sql.return_value = [new_request]
 			generate_quotation_for_cart({})
 

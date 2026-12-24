@@ -22,6 +22,7 @@ test('every sidebar destination has a palette command', () => {
 
 test('a disclosure parent is not a command, its reports are, under its name', () => {
   assert.ok(!commandTargets.includes('/analytics'))
+  //// Neoffice — upstream's address is /analytics/sales, which leads to this one
   const revenue = commands.find((command) => command.to === '/analytics/revenue')
   assert.equal(revenue.suffix, 'Analytics')
 })

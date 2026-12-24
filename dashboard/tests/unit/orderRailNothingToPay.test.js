@@ -1,10 +1,11 @@
-//// Neoffice — added file (no upstream equivalent): the payment card of an order that asked for nothing.
+//// Neoffice — added file (no upstream equivalent): the payment card of an order: nothing to pay, and how it was paid.
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import * as Vue from 'vue'
 import { emailBreakParts, orderDueAmount, whenTime } from '../../src/components/order/fulfilmentView.js'
 import { loadComponent, mount, shell } from '../helpers/mountVue.js'
 
+const FRENCH = { 'Bank transfer': 'Virement' }
 const words = (node) => [node.text, ...node.children.map(words)].filter(Boolean).join(' ')
 
 function readRail(order) {
@@ -23,7 +24,7 @@ function readRail(order) {
     shortDate: String,
     erpnextLink: String,
     emailCustomer: () => {},
-    __: (text) => text,
+    __: (text) => FRENCH[text] ?? text,
     customerRoute: () => '/',
     quoteRoute: () => '/',
     orderCountLine: () => '',
@@ -54,4 +55,20 @@ test('an order paid in two times still reads « Paid in full »', () => {
 test('an order at 0 that nobody billed yet does not wear the words of its pending payment', () => {
   const text = readRail({ grand_total: 0, paid_amount: 0, payment_state: { key: 'pending', label: 'Payment pending' } })
   assert.doesNotMatch(text, /Payment pending/)
+})
+
+test('the way an order was paid is said in the language of the merchant', () => {
+  const transfer = (id, amount, more) => ({ id, method: 'Bank transfer', amount, ...more })
+  const paid = { grand_total: 100, paid_amount: 100, payment_state: { key: 'paid', label: 'Paid' } }
+  const once = readRail({ ...paid, payments: [transfer('a', 100)] })
+  const twice = readRail({
+    ...paid,
+    paid_amount: 40,
+    payments: [transfer('a', 40)],
+    payment_state: { key: 'partly', label: 'Partly paid' },
+  })
+  for (const text of [once, twice]) {
+    assert.match(text, /Virement/)
+    assert.doesNotMatch(text, /Bank transfer/)
+  }
 })

@@ -212,7 +212,7 @@ def get_refusal(item_code: str, shelf: frappe._dict) -> str | None:
 
 
 @rate_limited_guest_api("POST", limit=600, seconds=60 * 60)
-def add_lines(lines):
+def add_lines(lines=None):
 	"""Puts the lines in the shop's cart, one at a time, so that a line the cart refuses leaves the others in.
 	Answers {added, capped, refused, cart}: each ask the shop could not serve as asked is named."""
 	require_offer()
@@ -334,12 +334,19 @@ def get_rates(item_codes: list, prices: MarketPrices) -> dict:
 	return rates
 
 
+def get_model_name(style: str, pages: list) -> str:
+	"""A model sold in several colours has one page per colour, whose name often says that colour: the model is then
+	called by its item's name, not by its first colour's."""
+	names = {page.display_name for page in pages}
+	return (pages[0].display_name if len(names) == 1 else None) or get_item_name(style)
+
+
 def get_item_name(item_code: str) -> str:
 	return frappe.get_cached_value("Item", item_code, "item_name") or item_code
 
 
 @rate_limited_guest_api("POST", limit=1800, seconds=60 * 60)
-def get_matrix(template):
+def get_matrix(template=None):
 	"""The grid of a model: its cells (one per size of each colour) with their price for this buyer and their stock,
 	and the axes to draw (a model of one colour has no colour axis, a model of one size no size axis)."""
 	require_offer()
@@ -421,7 +428,7 @@ def get_matrix(template):
 	return {
 		"template": {
 			"item_code": style,
-			"name": pages[0].display_name or get_item_name(style),
+			"name": get_model_name(style, pages),
 			"image": image,
 			"route": product_url(pages[0].route),
 		},
@@ -514,7 +521,7 @@ def resolve(code) -> frappe._dict | None:
 
 
 @rate_limited_guest_api("POST", limit=1800, seconds=60 * 60)
-def resolve_code(code):
+def resolve_code(code=None):
 	"""A code scanned or typed whole: the item it names with its model, `unknown`, or `ambiguous`."""
 	require_offer()
 	code = cstr(code).strip()
@@ -586,7 +593,7 @@ def build_cards(styles: list) -> list:
 			{
 				"kind": "template" if count > 1 else "item",
 				"item_code": style,
-				"name": pages[0].display_name or get_item_name(style),
+				"name": get_model_name(style, pages),
 				"image": next((images[page.name] for page in pages if page.name in images), None),
 				"route": product_url(pages[0].route),
 				"variant_count": count,
@@ -596,7 +603,7 @@ def build_cards(styles: list) -> list:
 
 
 @rate_limited_guest_api("POST", limit=1800, seconds=60 * 60)
-def search_references(query, limit=SEARCH_LIMIT):
+def search_references(query=None, limit=SEARCH_LIMIT):
 	"""The models to suggest for what was typed. A code typed whole comes first: as its cell where the model has
 	several, as the model where it has one."""
 	require_offer()

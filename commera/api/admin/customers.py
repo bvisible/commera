@@ -9,7 +9,7 @@ from frappe.query_builder import Order
 from frappe.query_builder.functions import Count, Max
 from frappe.utils.data import add_days, cint, cstr, date_diff, flt, formatdate, getdate
 from pypika.enums import Equality
-from pypika.terms import BasicCriterion, BetweenCriterion, ExistsCriterion, ValueWrapper
+from pypika.terms import BasicCriterion, BetweenCriterion, ExistsCriterion, ValueWrapper  # //// Neoffice
 
 from commera import shop as shop_module  # //// Neoffice
 from commera.api.admin.analytics import (
@@ -147,12 +147,14 @@ def get_customers(
 	if select_spent:
 		fields.append(build_spent_term(customer.name).as_("spent"))
 
+	# //// Neoffice — upstream takes the query (`run=False`) to sort it afterwards; Frappe 15 answers that with SQL text.
+	# //// The alias is sorted by its name here: Frappe 15 takes it, and frappe15._order_by_term_aliases has Frappe 16 take it.
 	customers = frappe.get_list(
 		"Customer",
 		filters=filters,
 		or_filters=or_filters,
 		fields=fields,
-		order_by=order_by,
+		order_by=order_by,  # //// Neoffice — see above
 		start=cint(start),
 		page_length=min(cint(page_length) or PAGE_LENGTH, MAX_PAGE_LENGTH),
 	)

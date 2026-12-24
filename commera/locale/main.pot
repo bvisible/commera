@@ -44876,3 +44876,115 @@ msgstr ""
 #: dashboard/src/components/order/fulfilmentView.js:59
 msgid "Courier remittance"
 msgstr ""
+
+#: commera/catalog/products.py:430
+msgid "Choose variants of this product."
+msgstr ""
+
+#. Name of a DocType
+#. Label of a Sidebar Item
+#: commera/commera_ecommerce/doctype/commera_push_device/commera_push_device.json:66
+#: commera/commera_ecommerce/sidebar/commera_ecommerce/commera_ecommerce.json:541
+msgid "Commera Push Device"
+msgstr ""
+
+#. Name of a DocType
+#. Label of a Sidebar Item
+#: commera/commera_ecommerce/doctype/commera_push_log/commera_push_log.json:86
+#: commera/commera_ecommerce/sidebar/commera_ecommerce/commera_ecommerce.json:557
+msgid "Commera Push Log"
+msgstr ""
+
+#. Option for the 'Status' (Select) field in DocType 'Commera Push Log'
+#: commera/commera_ecommerce/doctype/commera_push_log/commera_push_log.json:63
+msgid "Dead"
+msgstr ""
+
+#: dashboard/src/components/VariantEditor.vue:371
+#, python-brace-format
+msgid ""
+"Every variant of {0} reads as Low stock at or below this number. Nobody "
+"is notified."
+msgstr ""
+
+#. Label of the low_stock (Check) field in DocType 'Commera Push Device'
+#: commera/commera_ecommerce/doctype/commera_push_device/commera_push_device.json:48
+msgid "Low Stock"
+msgstr ""
+
+#: commera/push.py:93
+#, python-brace-format
+msgid "Low stock at {0}"
+msgstr ""
+
+#: commera/push.py:95
+#, python-brace-format
+msgid "New order at {0}"
+msgstr ""
+
+#: commera/automation/compat.py:53
+msgid ""
+"Only a System Manager can create or change automations on this version of"
+" Frappe."
+msgstr ""
+
+#: commera/push.py:96
+#, python-brace-format
+msgid "Order cancelled at {0}"
+msgstr ""
+
+#: commera/push.py:93
+#, python-brace-format
+msgid "Out of stock at {0}"
+msgstr ""
+
+#: dashboard/src/components/OptionRows.vue:228
+msgid "Pick or type to create new"
+msgstr ""
+
+#. Label of the platform (Select) field in DocType 'Commera Push Device'
+#: commera/commera_ecommerce/doctype/commera_push_device/commera_push_device.json:30
+msgid "Platform"
+msgstr ""
+
+#: commera/push.py:97
+#, python-brace-format
+msgid "Return received at {0}"
+msgstr ""
+
+#: dashboard/src/components/VariantEditor.vue:338
+#: dashboard/src/ia/productActions.js:28 dashboard/src/ia/productActions.js:84
+msgid "Set low-stock level"
+msgstr ""
+
+#. Description of the 'Device' (Data) field in DocType 'Commera Push Log'
+#: commera/commera_ecommerce/doctype/commera_push_log/commera_push_log.json:28
+msgid ""
+"The Commera Push Device's name. A dead device is deleted, so this is not "
+"a link."
+msgstr ""
+
+#. Label of the token (Data) field in DocType 'Commera Push Device'
+#: commera/commera_ecommerce/doctype/commera_push_device/commera_push_device.json:54
+msgid "Token"
+msgstr ""
+
+#. Option for the 'Platform' (Select) field in DocType 'Commera Push Device'
+#: commera/commera_ecommerce/doctype/commera_push_device/commera_push_device.json:31
+msgid "android"
+msgstr ""
+
+#. Option for the 'Platform' (Select) field in DocType 'Commera Push Device'
+#: commera/commera_ecommerce/doctype/commera_push_device/commera_push_device.json:31
+msgid "ios"
+msgstr ""
+
+#: commera/push.py:104
+#, python-brace-format
+msgid "{0} left · {1}"
+msgstr ""
+
+#: dashboard/src/components/VariantEditor.vue:352
+#, python-brace-format
+msgid "{0} reads as Low stock at or below this number. Nobody is notified."
+msgstr ""

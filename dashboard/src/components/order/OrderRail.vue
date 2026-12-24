@@ -59,7 +59,8 @@ const customerSubline = computed(() => {
   return summary.spent > 0 ? __('{0} · {1} spent', [line, moneyIn(summary.spent, summary.currency)]) : line
 })
 
-const paymentLine = (payment) => `${payment.method} · ${whenTime(payment.at)}`
+//// Neoffice — the way of paying is a word of the shop: upstream wrote it in English in every language.
+const paymentLine = (payment) => `${__(payment.method)} · ${whenTime(payment.at)}`
 
 const { copy } = useClipboard({ legacy: true })
 async function copyText(text, label) {
@@ -152,7 +153,8 @@ function copyFullAddress() {
             :key="payment.id"
             class="flex justify-between gap-2 border-t border-outline-gray-2 pt-1.5"
           >
-            <dt class="min-w-0 truncate text-ink-gray-6">{{ payment.reference || payment.method }}</dt>
+            <!-- //// Neoffice — the same word as above, in the language of the merchant. -->
+            <dt class="min-w-0 truncate text-ink-gray-6">{{ payment.reference || __(payment.method) }}</dt>
             <dd class="tabular-nums text-ink-gray-8">{{ money(payment.amount) }}</dd>
           </div>
         </template>
@@ -170,7 +172,8 @@ function copyFullAddress() {
           <li v-for="payment in payments" :key="payment.id" class="flex items-start gap-2">
             <span class="lucide-circle-check mt-0.5 size-4 shrink-0 text-ink-green-6" aria-hidden="true" />
             <div class="min-w-0 flex-1">
-              <p class="text-sm text-ink-gray-8">{{ payment.method }}</p>
+              <!-- //// Neoffice — the same word, in the language of the merchant. -->
+              <p class="text-sm text-ink-gray-8">{{ __(payment.method) }}</p>
               <p class="truncate text-sm text-ink-gray-5">
                 {{ whenTime(payment.at) }}<template v-if="payment.reference"> · {{ payment.reference }}</template>
               </p>

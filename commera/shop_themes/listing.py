@@ -149,6 +149,10 @@ def populate_listing_context(
 	)
 	# //// Neoffice — the colours of the filter are drawn with their swatch (components/product_grid.html).
 	context.swatches = get_swatch_map() if context.listing["facets"].get("colors") else {}
+	# //// Neoffice — the way to the quick order, beside the count of products (account_menu.py imports the themes).
+	from commera.account_menu import quick_order_is_offered
+
+	context.quick_order_offered = quick_order_is_offered()
 	return context
 
 

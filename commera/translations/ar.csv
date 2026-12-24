@@ -365,7 +365,7 @@ Cotton oversized tee,تيشيرت قطني واسع
 New,جديد
 Option,الخيار
 What this product varies by. Sizes are added below and apply to every option.,ما يختلف به هذا المنتج. تُضاف المقاسات أدناه وتنطبق على كل خيار.
-Pick or type a {0},اختر {0} أو اكتبه
+Pick or type to create new,اختر أو اكتب لإنشاء خيار جديد
 "Type a new {0} to add it, or leave empty if this product has none",اكتب {0} جديدًا لإضافته، أو اتركه فارغًا إن لم يكن لهذا المنتج أي منه
 Sizes,المقاسات
 Pick or type a size,اختر مقاسًا أو اكتبه
@@ -543,7 +543,6 @@ Enter your PO number.,أدخل رقم أمر الشراء.
 Wholesale prices,أسعار الجملة
 Wholesale price,سعر الجملة
 Bulk edit prices,تعديل الأسعار بالجملة
-Revenue report,تقرير الإيرادات
 Inventory report,تقرير المخزون
 Storefront report,تقرير واجهة المتجر
 Storefront theme,قالب واجهة المتجر
@@ -1649,7 +1648,7 @@ See options,عرض الخيارات
 Bulk edit variants,تعديل المتغيّرات بالجملة
 Add to collection,إضافة إلى مجموعة
 Adds this quantity to each of the {0} sizes under this product. There is no way to set stock to an exact number here.,يضيف هذه الكمية إلى كل مقاس من مقاسات هذا المنتج البالغة {0}. لا يمكن ضبط المخزون على رقم محدد من هنا.
-Set the low-stock level,تحديد مستوى المخزون المنخفض
+Set low-stock level,تحديد مستوى المخزون المنخفض
 Every size of this product reads as Low stock on the Stock screen at or below this number. Nobody is notified.,كل مقاس من هذا المنتج يظهر كمخزون منخفض في شاشة المخزون عند هذا الرقم أو أقل. لا يُرسل أي تنبيه.
 Low-stock level,مستوى المخزون المنخفض
 Low stock now reads at {0} or below,يظهر المخزون المنخفض الآن عند {0} أو أقل
@@ -1879,29 +1878,9 @@ Add qty,الكمية المضافة
 No sizes yet,لا توجد مقاسات بعد
 Add a size so this variant can be stocked and sold.,أضف مقاسًا ليتمكن هذا المتغيّر من التخزين والبيع.
 Stock value,قيمة المخزون
-Units on hand,الوحدات المتوفرة فعليًا
-Days of cover,أيام التغطية
-Capital in dead stock,رأس المال في المخزون الراكد
-No movement yet,لا توجد حركة بعد
-Stock movement appears once products start selling.,تظهر حركة المخزون بمجرد أن تبدأ المنتجات بالبيع.
-No sales pace yet,لا يوجد معدل مبيعات بعد
-Days of cover needs recent sales to project from.,تحتاج أيام التغطية إلى مبيعات حديثة للتقدير بناءً عليها.
 "How much capital the shelves are holding, and how fast it turns. {0}.",كم من رأس المال تحتفظ به الرفوف، ومدى سرعة دورانه. {0}.
 Stock value over time,قيمة المخزون عبر الزمن
-No stock history yet,لا يوجد سجل للمخزون بعد
-Stock value appears once stock is added or sold.,تظهر قيمة المخزون بمجرد إضافة المخزون أو بيعه.
-Sell-through rate,معدل تصريف المخزون
-Units sold in the last 30 days against what's on the shelf.,الوحدات المباعة في آخر 30 يومًا مقارنة بما على الرف.
-How long today's stock lasts at the last 30 days' pace.,المدة التي يكفيها مخزون اليوم بوتيرة آخر 30 يومًا.
 Dead stock,المخزون الراكد
-Products with no sales in the last 30 days.,منتجات بلا مبيعات في آخر 30 يومًا.
-Open inventory,فتح المخزون
-Last sold,آخر بيع
-Tied-up value,القيمة المجمّدة
-{0} days ago,قبل {0} أيام
-Never sold,لم يُبع قط
-Nothing is sitting still,لا شيء راكد
-Every product has sold in this period.,بِيع كل منتج في هذه الفترة.
 Gross revenue,إجمالي الإيرادات
 Avg. order value,متوسط قيمة الطلب
 No revenue in this period,لا توجد إيرادات في هذه الفترة
@@ -1936,7 +1915,6 @@ Checkout funnel,مسار إتمام الطلب
 No checkout activity yet,لا يوجد نشاط في إتمام الطلب بعد
 The funnel fills in once shoppers start browsing.,يمتلئ المسار بمجرد أن يبدأ المتسوقون بالتصفح.
 Top pages,أبرز الصفحات
-Landing sessions per page. The storefront doesn't record a separate page-view count.,جلسات الدخول لكل صفحة. لا تسجّل واجهة المتجر عدد مشاهدات منفصلًا للصفحات.
 Views,المشاهدات
 No page views yet,لا توجد مشاهدات للصفحات بعد
 Views appear once shoppers browse the storefront.,تظهر المشاهدات بمجرد أن يتصفح المتسوقون واجهة المتجر.
@@ -4405,12 +4383,12 @@ Awaiting confirmation,بانتظار التأكيد
 "Published, except {0}. {1}.",تم النشر باستثناء {0}. {1}.
 Published · Store private,منشور · المتجر خاص
 Published · Sold out,منشور · نفد المخزون
-Stock today · Sales over 30 days · Stock chart {0},مخزون اليوم · المبيعات خلال 30 يومًا · مخطط المخزون {0}
 Gross order value,إجمالي قيمة الطلبات
 {0} · Order value includes unconfirmed orders. Refunds follow the order date.,{0} · تشمل قيمة الطلبات الطلبات غير المؤكدة. تُحتسب المبالغ المستردة حسب تاريخ الطلب.
 View orders in this period,عرض طلبات هذه الفترة
 By day,حسب اليوم
 Landing sessions,جلسات الوصول
+Landing sessions per page. The storefront doesn't record a separate page-view count.,جلسات الدخول لكل صفحة. لا تسجّل واجهة المتجر عدد مشاهدات منفصلًا للصفحات.
 Sessions appear once shoppers browse the storefront.,تظهر الجلسات عندما يتصفح المتسوقون واجهة المتجر.
 Publish theme changes?,هل تريد نشر تغييرات القالب؟
 This theme will stay inactive until you switch to it.,سيظل هذا القالب غير نشط إلى أن تختاره.
@@ -8332,6 +8310,44 @@ Credit note {0} gave {1} loyalty points back and the customer has used them sinc
 Points and gift card given back by credit note {0},نقاط الولاء وبطاقة الهدايا أُعيدت بالإشعار الدائن {0}
 "Taken again, credit note {0} cancelled",أُخذ مجددًا، الإشعار الدائن {0} أُلغي
 "Taken again, credit note {0} cancelled: {1}. Left on the card: {2}.",أُخذ مجددًا، الإشعار الدائن {0} أُلغي: {1}. المتبقي في البطاقة: {2}.
+{0} reads as Low stock at or below this number. Nobody is notified.,يظهر {0} كمخزون منخفض عند هذا الرقم أو أقل. لا يُرسل أي تنبيه.
+Every variant of {0} reads as Low stock at or below this number. Nobody is notified.,كل متغيّر من {0} يظهر كمخزون منخفض عند هذا الرقم أو أقل. لا يُرسل أي تنبيه.
+Choose variants of this product.,اختر متغيّرات من هذا المنتج.
+Revenue report,تقرير الإيرادات
+Units on hand,الوحدات المتوفرة فعليًا
+Days of cover,أيام التغطية
+Capital in dead stock,رأس المال في المخزون الراكد
+No movement yet,لا توجد حركة بعد
+Stock movement appears once products start selling.,تظهر حركة المخزون بمجرد أن تبدأ المنتجات بالبيع.
+No sales pace yet,لا يوجد معدل مبيعات بعد
+Days of cover needs recent sales to project from.,تحتاج أيام التغطية إلى مبيعات حديثة للتقدير بناءً عليها.
+No stock history yet,لا يوجد سجل للمخزون بعد
+Stock value appears once stock is added or sold.,تظهر قيمة المخزون بمجرد إضافة المخزون أو بيعه.
+Sell-through rate,معدل تصريف المخزون
+Units sold in the last 30 days against what's on the shelf.,الوحدات المباعة في آخر 30 يومًا مقارنة بما على الرف.
+How long today's stock lasts at the last 30 days' pace.,المدة التي يكفيها مخزون اليوم بوتيرة آخر 30 يومًا.
+Products with no sales in the last 30 days.,منتجات بلا مبيعات في آخر 30 يومًا.
+Open inventory,فتح المخزون
+Last sold,آخر بيع
+Tied-up value,القيمة المجمّدة
+{0} days ago,قبل {0} أيام
+Never sold,لم يُبع قط
+Nothing is sitting still,لا شيء راكد
+Every product has sold in this period.,بِيع كل منتج في هذه الفترة.
+Stock today · Sales over 30 days · Stock chart {0},مخزون اليوم · المبيعات خلال 30 يومًا · مخطط المخزون {0}
 Courier remittance,تحويل من مندوب التوصيل
 One Size,مقاس واحد
 The shop lists the product in each of these collections.,يعرض المتجر هذا المنتج في كل مجموعة من هذه المجموعات.
+Commera Push Device,جهاز Commera للإشعارات
+Commera Push Log,سجلّ Commera للإشعارات
+Dead,منتهي الصلاحية
+Low Stock,مخزون منخفض
+Low stock at {0},مخزون منخفض في {0}
+New order at {0},طلب جديد في {0}
+Only a System Manager can create or change automations on this version of Frappe.,يمكن لمدير النظام فقط إنشاء الأتمتة أو تعديلها في هذا الإصدار من Frappe.
+Order cancelled at {0},تم إلغاء طلب في {0}
+Out of stock at {0},نفد من المخزون في {0}
+Platform,المنصة
+Return received at {0},تم استلام مرتجع في {0}
+"The Commera Push Device's name. A dead device is deleted, so this is not a link.",اسم جهاز الإشعارات في Commera. يُحذف الجهاز منتهي الصلاحية، لذلك لا يُعرض هذا الحقل كرابط.
+{0} left · {1},المتبقي: {0} · {1}

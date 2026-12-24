@@ -28,6 +28,31 @@ class TestHasPermissionPrintLogs(IntegrationTestCase):
 		self.assertEqual(len(frappe.local.message_log), printed)
 
 
+class TestGuestMethodWithoutARateLimit(IntegrationTestCase):
+	"""Frappe 16 marks a guest method left without a limit on purpose by `rate_limit=None`: on Frappe 15 the argument was
+	refused when the module loaded, and every method of that module with it."""
+
+	def test_the_mark_is_taken_and_the_method_is_open_on_its_http_methods_only(self):
+		@frappe.whitelist(allow_guest=True, methods=["GET"], rate_limit=None)
+		def unlimited():
+			return "answered"
+
+		self.addCleanup(forget_whitelisted, unlimited)
+		self.assertIn(unlimited, frappe.guest_methods)
+		self.assertNotIn("POST", frappe.allowed_http_methods_for_whitelisted_func[unlimited])
+		self.assertEqual(unlimited(), "answered")
+
+	def test_a_limit_given_there_is_refused(self):
+		with self.assertRaises(TypeError):
+			frappe.whitelist(allow_guest=True, rate_limit=5)
+
+
+def forget_whitelisted(function):
+	frappe.whitelisted.remove(function)
+	frappe.guest_methods.remove(function)
+	frappe.allowed_http_methods_for_whitelisted_func.pop(function)
+
+
 class TestShippingRuleNetTotal(IntegrationTestCase):
 	"""`StoreShippingRule.apply` reads the net total from `get_net_total`, which ERPNext 15's Shipping Rule lacks."""
 

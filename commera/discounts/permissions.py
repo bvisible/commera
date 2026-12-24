@@ -25,6 +25,8 @@ def has_rule_permission(doc, ptype=None, user=None, debug=False):
 	return bool(doc.get(records.SHOP) and stored != 0)
 
 
+# Commera Admin holds no right on Coupon Code any more (roles.ADMIN_PERMISSIONS). This guards the gift cards on a site
+# that still gives it: its code is updated before its patches run, and a right can be given back at the desk.
 def has_code_permission(doc, ptype=None, user=None, debug=False):
 	if not only_the_shop_role("Coupon Code", user):
 		return True

@@ -6,6 +6,7 @@ import copy
 import io
 
 import frappe
+from frappe.core.doctype.user_permission.test_user_permission import create_user  # //// Neoffice
 from frappe.tests import IntegrationTestCase
 from frappe.utils.jinja import get_jenv
 from PIL import Image
@@ -14,6 +15,7 @@ import commera.sdk
 from commera.api.admin import theme_layout as theme_layout_api
 from commera.api.admin.theme import activate_theme
 from commera.api.admin.theme_layout import discard, get_editor, save_thumbnail
+from commera.roles import COMMERA_ADMIN, COMMERA_USER  # //// Neoffice
 from commera.shop_themes.doctype.shop_theme.shop_theme import get_render_theme_context
 from commera.shop_themes.theme_resolver import get_theme_environment
 
@@ -219,6 +221,22 @@ class TestThemeThumbnail(IntegrationTestCase):
 			self.thumbnail_files("thumbnail_dark"), [frappe.db.get_value("File", {"file_url": dark_url})]
 		)
 		self.assertFalse(frappe.db.exists("File", {"file_url": first_dark_url}))
+
+	# //// Neoffice — added: the people who run a shop hold "Commera Admin", which reads the themes and no more.
+	def person(self, name, *roles):
+		return create_user(f"zz-{name}@example.com", *roles).name
+
+	# //// Neoffice — added test
+	def test_the_person_who_runs_the_shop_renews_the_picture_and_nobody_else_does(self):
+		first_url = save_thumbnail(STARTER_THEME, image_data_url("WEBP", "red"))
+		with self.set_user(self.person("runs-the-shop", COMMERA_ADMIN)):
+			second_url = save_thumbnail(STARTER_THEME, image_data_url("PNG", "blue"))
+		for person in (self.person("sells", "Sales User"), self.person("picks-the-orders", COMMERA_USER)):
+			with self.subTest(person), self.set_user(person), self.assertRaises(frappe.PermissionError):
+				save_thumbnail(STARTER_THEME, image_data_url("WEBP"))
+
+		self.assertEqual(frappe.db.get_value("Shop Theme", STARTER_THEME, "thumbnail"), second_url)
+		self.assertFalse(frappe.db.exists("File", {"file_url": first_url}))
 
 	def test_save_thumbnail_refuses_an_unknown_scheme(self):
 		self.assertRaises(
