@@ -441,6 +441,17 @@ class TestReadyForPickup(PickupCase):
 		self.assertEqual(self.reserved(self.place), 0)
 		self.assertEqual(pickup.read_free(self.item, self.place), 1)
 
+	def test_an_order_to_collect_announces_no_delivery(self):
+		supplier_stock = self.create_warehouse("ZZ Pickup Supplier")
+		engine = FakeEngine(self.reserve, supplier_stock)
+		with patch.object(sources, "get_engine", lambda: engine):
+			items = [{"item_code": self.item, "qty": 1, "rate": RATE, "warehouse": self.reserve}]
+			collected = self.make_order(items=items)
+			shipped = self.make_order(items=items, custom_is_store_pickup=0, custom_store=None)
+			with self.set_user(MERCHANT):
+				notes = sources.get_order_line_notes([collected.items[0].name, shipped.items[0].name])
+		self.assertEqual(list(notes), [shipped.items[0].name])
+
 	def test_a_supplier_line_gathers_what_was_brought_in_part(self):
 		"""« No longer ready » leaves two units at the place and one in the store: the three are there, none is waited for."""
 		supplier_stock = self.create_warehouse("ZZ Pickup Supplier")
