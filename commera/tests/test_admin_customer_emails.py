@@ -3,7 +3,10 @@
 import frappe
 from frappe.tests import IntegrationTestCase
 
-from commera.api.admin import customer_emails
+from commera.api.admin import (
+	customer_emails,
+	neo_email_samples,  # //// Neoffice
+)
 from commera.localization.formatter import email_money  # //// Neoffice
 from commera.notifications import get_customer_email_setting, seed_customer_emails
 from commera.roles import COMMERA_ADMIN
@@ -145,12 +148,16 @@ class TestAdminCustomerEmails(IntegrationTestCase):
 		says = {
 			"order_confirmation": sales_order.name,
 			"order_cancelled": sales_order.name,
-			"order_shipped": customer_emails.SAMPLE_PARCEL["awb"],
+			"order_shipped": neo_email_samples.SAMPLE_PARCEL["awb"],  # //// Neoffice
 			"order_delivered": sales_order.name,
 			"order_refunded": email_money(
 				sales_order.rounded_total or sales_order.grand_total, sales_order.currency
 			),
-			"order_returned": customer_emails.SAMPLE_RETURN,
+			"order_returned": neo_email_samples.SAMPLE_RETURN,
+			# //// Neoffice — the answers to a return, and a payment that failed, are shown too.
+			"return_accepted": "your return is accepted",
+			"return_refused": "we cannot accept this return",
+			"payment_failed": "/cart",
 		}
 		for email, words in says.items():
 			with self.subTest(email=email):

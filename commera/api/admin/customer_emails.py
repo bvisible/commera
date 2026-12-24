@@ -5,9 +5,10 @@ import frappe
 from frappe import _
 from frappe.translate import print_language
 from frappe.utils import get_url
-from frappe.utils.data import cint, cstr, flt, formatdate  # //// Neoffice — see get_event_sample
+from frappe.utils.data import cint, cstr
 
 from commera.abandoned_checkout.recovery import get_unsubscribe_url
+from commera.api.admin.neo_email_samples import add_event_sample  # //// Neoffice
 from commera.automation import quest_flows  # //// Neoffice — see get_customer_emails
 from commera.automation.reference_flows import (
 	get_abandoned_checkout_flow_config,
@@ -21,7 +22,6 @@ from commera.frappe15 import has_automation_engine  # //// Neoffice — see get_
 from commera.localization import StorefrontLanguages
 from commera.notifications import (
 	ALWAYS_ON_EMAILS,
-	EMAIL_CONTEXT,  # //// Neoffice — see add_event_sample
 	EMAIL_LABELS,
 	deliver_customer_email,
 	get_abandoned_checkout_context,
@@ -36,13 +36,6 @@ from commera.sdk.shop import NEWSLETTER_CONFIRMATION_DAYS  # //// Neoffice — n
 
 SETTINGS_DOCTYPE = "Commera Settings"
 SAMPLE_SIGN_IN_CODE = "482913"
-# //// Neoffice — see add_event_sample.
-SAMPLE_PARCEL = {
-	"carrier": "La Poste",
-	"awb": "99.00.000000.00000000",
-	"tracking_url": "https://www.post.ch/swisspost-tracking",
-}
-SAMPLE_RETURN = "RET-00001"
 TEMPLATE_OPTION_LIMIT = 100
 GIFT_CARD_EMAILS = (gift_card_emails.CARD_EMAIL, gift_card_emails.BALANCE_EMAIL)  # //// Neoffice
 
@@ -180,28 +173,6 @@ def get_preview_args(email: str, sales_order) -> dict:
 	args = SAMPLE_EMAIL_ARGS[email]() if email in SAMPLE_EMAIL_ARGS else get_order_context(sales_order)
 	add_event_sample(email, args, sales_order)  # //// Neoffice
 	return {**args, "language": frappe.local.lang}
-
-
-# //// Neoffice — added function: these e-mails tell what happened to the order (a parcel, a refund, a return), and their
-# //// preview gave nothing of it: the template stopped on « 'shipment' is undefined » and the merchant read an error.
-def add_event_sample(email: str, args: dict, sales_order):
-	if email == "order_refunded":
-		args["refund"] = {
-			"amount": args["order"]["totals"]["total"],
-			"refunded_on": formatdate(),
-			"method": sales_order.custom_ecommerce_payment_mode,
-		}
-		return
-	if not (add_context := EMAIL_CONTEXT.get(email)):
-		return
-	lines = [{"item_code": row.item_code, "qty": flt(row.qty)} for row in sales_order.items]
-	add_context(args, sales_order, {**SAMPLE_PARCEL, "line_items": lines})
-	if email == "order_returned" and not args["returned"]["name"]:
-		args["returned"] = {
-			"name": SAMPLE_RETURN,
-			"received_on": formatdate(),
-			"items": args["order"]["line_items"][:1],
-		}
 
 
 def get_sign_in_code_args() -> dict:
