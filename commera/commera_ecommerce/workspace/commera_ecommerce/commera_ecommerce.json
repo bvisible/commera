@@ -233,7 +233,7 @@
    "hidden": 0,
    "is_query_report": 0,
    "label": "Integrations",
-   "link_count": 4,
+   "link_count": 6,
    "link_type": "DocType",
    "onboard": 0,
    "type": "Card Break"
@@ -254,6 +254,26 @@
    "label": "Commera Webhook Log",
    "link_count": 0,
    "link_to": "Commera Webhook Log",
+   "link_type": "DocType",
+   "onboard": 0,
+   "type": "Link"
+  },
+  {
+   "hidden": 0,
+   "is_query_report": 0,
+   "label": "Commera Push Device",
+   "link_count": 0,
+   "link_to": "Commera Push Device",
+   "link_type": "DocType",
+   "onboard": 0,
+   "type": "Link"
+  },
+  {
+   "hidden": 0,
+   "is_query_report": 0,
+   "label": "Commera Push Log",
+   "link_count": 0,
+   "link_to": "Commera Push Log",
    "link_type": "DocType",
    "onboard": 0,
    "type": "Link"
@@ -377,7 +397,7 @@
    "type": "Link"
   }
  ],
- "modified": "2026-12-23 20:05:00.000000",
+ "modified": "2026-12-24 10:30:00.000000",
  "modified_by": "Administrator",
  "module": "Commera Ecommerce",
  "name": "Commera Ecommerce",
