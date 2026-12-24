@@ -3,6 +3,7 @@ import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import {
   firstSession,
+  keepSession,
   methodOptions,
   pickupTheme,
   planPayment,
@@ -47,6 +48,14 @@ test('the only open till is taken; of several, only the merchant’s own is chos
   assert.equal(firstSession([till('A'), till('B', { is_mine: true })]), 'B')
   assert.equal(firstSession([till('A'), till('B')]), '')
   assert.equal(firstSession([]), '')
+})
+
+test('a till closed since is never replaced by another one the merchant did not choose', () => {
+  assert.equal(keepSession([till('A'), till('B')], 'B'), 'B')
+  assert.equal(keepSession([till('A')], 'B'), '')
+  assert.equal(keepSession([till('A')], ''), 'A')
+  assert.equal(keepSession([till('A')], '', true), '')
+  assert.equal(planPayment(tills([till('A')]), { method: 'cash', session: keepSession([till('A')], 'B') }).gap, 'choose')
 })
 
 test('money goes in the chosen till, by the mode that till takes', () => {

@@ -35,24 +35,10 @@ class TestAPickupInTheTillsDay(PickupCase):
 	def set_no_till(self):
 		"""The real one."""
 
-	def ensure_card(self):
-		if not frappe.db.exists("Mode of Payment", CARD):
-			account = frappe.db.get_value(
-				"Account", {"company": COMPANY, "account_type": "Bank", "is_group": 0}, "name"
-			)
-			frappe.get_doc(
-				{
-					"doctype": "Mode of Payment",
-					"mode_of_payment": CARD,
-					"type": "Bank",
-					"accounts": [{"company": COMPANY, "default_account": account}],
-				}
-			).insert(ignore_permissions=True)
-
 	def open_till(self) -> str:
 		from pos_next.api import shifts
 
-		self.ensure_card()
+		self.ensure_mode(CARD, "Bank")
 		cost_center = frappe.db.get_value("Cost Center", {"company": COMPANY, "is_group": 0}, "name")
 		profile = frappe.get_doc(
 			{

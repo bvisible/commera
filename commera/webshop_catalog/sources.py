@@ -278,12 +278,13 @@ def is_awaited(line) -> bool:
 
 
 def get_order_line_notes(line_names: list[str]) -> dict[str, str]:
-	"""Under an ordered line: the name of its source, then the date written on the order while it is awaited. Nothing under a line its buyer
-	collects: what matters is the place where it waits, and nothing is delivered."""
+	"""Under an ordered line: the name of its source, then the date written on the order while it is awaited: nobody waits for a
+	cancelled order. Nothing under a line its buyer collects: what matters is the place where it waits, and nothing is delivered."""
 	engine = get_engine() if line_names else None
 	if not engine:
 		return {}
 	from commera.commera_loyalty.sales import get_card_items
+	from commera.refunds import is_cancelled
 
 	notes, cards = {}, get_card_items()
 	lines = frappe.get_all(
@@ -300,14 +301,20 @@ def get_order_line_notes(line_names: list[str]) -> dict[str, str]:
 			"returned_qty",
 		],
 	)
-	pickups = {"name": ["in", list({line.parent for line in lines})], "custom_is_store_pickup": 1}
-	collected = set(frappe.get_all("Sales Order", filters=pickups, pluck="name"))
+	orders = frappe.get_all(
+		"Sales Order",
+		filters={"name": ["in", list({line.parent for line in lines})]},
+		fields=["name", "docstatus", "custom_ecommerce_status", "custom_is_store_pickup"],
+	)
+	collected = {order.name for order in orders if cint(order.custom_is_store_pickup)}
+	cancelled = {order.name for order in orders if is_cancelled(order)}
 	for line in lines:
 		# A gift card comes by email: no place, no date.
 		if line.parent in collected or line.item_code in cards:
 			continue
 		if engine.get_source_for_warehouse(line.warehouse):
-			expected = is_awaited(line) and _("Expected delivery: {0}").format(formatdate(line.delivery_date))
+			is_expected = line.parent not in cancelled and is_awaited(line)
+			expected = is_expected and _("Expected delivery: {0}").format(formatdate(line.delivery_date))
 			notes[line.name] = " · ".join(filter(None, [engine.get_source_label(line.warehouse), expected]))
 	return notes
 

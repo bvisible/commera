@@ -132,7 +132,8 @@
 			{# Inline Cancel Confirmation Disclosure (Standardized order: [Keep order] [Yes, cancel order]) #}
 			{% if v.can_cancel %}
 			<div id="cancel-order-panel" x-cloak x-show="confirm_cancel" class="rounded-2xl border border-outline-red-3 bg-surface-red-1/60 px-5 py-5 sm:px-6">
-				<div class="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+				{# //// Neoffice — the buttons under the words: beside them, this column next to the total squeezed the words to one a line. #}
+				<div class="flex flex-col gap-4">
 					<div>
 						<p class="text-md font-medium text-ink-gray-9">{{ _("Cancel this order?") }}</p>
 						<p class="mt-1 text-sm text-ink-gray-7">{{ v.cancel_notice | e }}</p>

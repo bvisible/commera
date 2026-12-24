@@ -45230,7 +45230,7 @@ msgstr ""
 #: dashboard/src/components/order/PickupPlace.vue:33
 #, python-brace-format
 msgctxt "Store pickup"
-msgid "Collected by {0}"
+msgid "Pickup by {0}"
 msgstr ""
 
 #: commera/shop_themes/pickup_view.py:151
@@ -46695,4 +46695,16 @@ msgstr ""
 
 #: commera/public/js/commera-builder.js:85
 msgid "Choose a size first."
+msgstr ""
+
+#: commera/orders/pickup.py:54
+msgid "This order was cancelled. Refresh the order."
+msgstr ""
+
+#: commera/templates/emails/commera_order_cancelled.html:7
+msgid "There is nothing to collect, and you don't need to do anything."
+msgstr ""
+
+#: dashboard/src/components/order/HandOverDrawer.vue:74
+msgid "This till was closed meanwhile: nothing was written. Look where this money goes, then confirm again."
 msgstr ""

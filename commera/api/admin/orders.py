@@ -48,7 +48,7 @@ from commera.orders.neo_lifecycle import (  # //// Neoffice
 	refuse_pickup,
 	refuse_without_delivery,
 )
-from commera.orders.neo_payments import read_credited_off  # //// Neoffice
+from commera.orders.neo_payments import add_hours, read_credited_off  # //// Neoffice
 from commera.orders.packages import (
 	FULFILMENT_LOG_SUBJECT,
 	attach_package_label_revisions,
@@ -422,6 +422,7 @@ def get_order(sales_order: str):
 		else []
 	)
 	refunds = sorted(payment.get("refunds", []), key=lambda refund: refund["date"])
+	add_hours(refunds)  # //// Neoffice
 	paid_amount = flt(payment.received)
 	credited_off = read_credited_off([order.name]).get(order_key, 0.0)  # //// Neoffice
 	order_precision = frappe.get_precision("Sales Order", "grand_total", order.currency)

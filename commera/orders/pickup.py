@@ -29,6 +29,7 @@ from commera.orders.picking import (
 )
 from commera.orders.status import update_sales_order_ecommerce_status
 from commera.pickup_places import describe_place
+from commera.refunds import is_cancelled
 from commera.webshop_catalog import supply
 from commera.webshop_catalog.sources import get_shop_warehouse
 from commera.webshop_catalog.stock import get_leaf_warehouses
@@ -43,6 +44,15 @@ PAID_THERE = (PICKUP, COD_PAYMENT_MODE)
 def require_pickup(order):
 	if not is_pickup(order):
 		frappe.throw(_("This order is delivered, not collected in store."))
+
+
+def require_waiting(order):
+	"""Its buyer may cancel while the merchant's window is open: said in words of a pickup, not of a parcel."""
+	require_pickup(order)
+	if is_cancelled(order):
+		frappe.throw(_("This order was cancelled. Refresh the order."))
+	if order.docstatus != 1:
+		frappe.throw(_("Confirm this order before preparing it."))
 
 
 # ---- what the merchant's page shows --------------------------------------------------------------------------------------------------------
@@ -364,7 +374,7 @@ def read_lines_held_in(item_code: str, warehouse: str, lines: list[str]) -> set[
 def preview_ready(sales_order: str, items=None, note: str | None = None) -> dict:
 	"""What « Ready » will do, before it is done: each line and where it comes from, and the e-mail that leaves."""
 	order = frappe.get_doc("Sales Order", sales_order)
-	require_pickup(order)
+	require_waiting(order)
 	selected, _ratio = resolve_picks_against_order(order, items)
 	needs = read_needs(order, selected)
 	plans: dict[str, list] = {}
@@ -423,7 +433,7 @@ def mark_ready(sales_order: str, items=None, note: str | None = None) -> dict:
 	frappe.has_permission("Delivery Note", ptype="create", throw=True)
 
 	order = lock_sales_order(sales_order)
-	require_pickup(order)
+	require_waiting(order)
 	selected, ratio = resolve_picks_against_order(order, items)
 	place = get_place(order)
 	bring_to_place(order, selected, place)

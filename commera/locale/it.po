@@ -42628,8 +42628,8 @@ msgstr "Ritirato"
 #: dashboard/src/components/order/PickupPlace.vue:33
 #, python-brace-format
 msgctxt "Store pickup"
-msgid "Collected by {0}"
-msgstr "Ritirato da {0}"
+msgid "Pickup by {0}"
+msgstr "Ritiro da parte di {0}"
 
 #: commera/shop_themes/pickup_view.py:151
 #, python-brace-format
@@ -43962,3 +43962,15 @@ msgstr "Indirizzo eliminato con successo"
 #: commera/www/account/profile.html:100
 msgid "Profile updated successfully"
 msgstr "Profilo aggiornato con successo"
+
+#: commera/orders/pickup.py:54
+msgid "This order was cancelled. Refresh the order."
+msgstr "Questo ordine è stato annullato. Aggiorni l'ordine."
+
+#: commera/templates/emails/commera_order_cancelled.html:7
+msgid "There is nothing to collect, and you don't need to do anything."
+msgstr "Non c'è nulla da ritirare e non deve fare nulla."
+
+#: dashboard/src/components/order/HandOverDrawer.vue:74
+msgid "This till was closed meanwhile: nothing was written. Look where this money goes, then confirm again."
+msgstr "Nel frattempo questa cassa è stata chiusa: non è stato registrato nulla. Verifichi dove va questo denaro, quindi confermi di nuovo."

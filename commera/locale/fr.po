@@ -40143,8 +40143,8 @@ msgstr "Retirée"
 #: dashboard/src/components/order/PickupPlace.vue:33
 #, python-brace-format
 msgctxt "Store pickup"
-msgid "Collected by {0}"
-msgstr "Retirée par {0}"
+msgid "Pickup by {0}"
+msgstr "Retrait par {0}"
 
 #: commera/shop_themes/pickup_view.py:151
 #, python-brace-format
@@ -40341,7 +40341,7 @@ msgstr "Aucun courriel d'expédition ne part."
 
 #: dashboard/src/components/RefundDialog.vue:121
 msgid "None: this amount will not be in the day of a till."
-msgstr "Aucune caisse ouverte : ce montant ne sera pas dans la journée de caisse."
+msgstr "Aucune : ce montant ne figurera pas dans la journée d'une caisse."
 
 #: commera/pickup_places.py:104
 msgid "Not announced"
@@ -41453,3 +41453,15 @@ msgstr "Adresse supprimée avec succès"
 #: commera/www/account/profile.html:100
 msgid "Profile updated successfully"
 msgstr "Profil mis à jour avec succès"
+
+#: commera/orders/pickup.py:54
+msgid "This order was cancelled. Refresh the order."
+msgstr "Cette commande a été annulée. Actualisez la commande."
+
+#: commera/templates/emails/commera_order_cancelled.html:7
+msgid "There is nothing to collect, and you don't need to do anything."
+msgstr "Il n'y a rien à retirer, et vous n'avez rien à faire."
+
+#: dashboard/src/components/order/HandOverDrawer.vue:74
+msgid "This till was closed meanwhile: nothing was written. Look where this money goes, then confirm again."
+msgstr "Cette caisse a été fermée entre-temps : rien n'a été enregistré. Vérifiez où va cet argent, puis confirmez à nouveau."

@@ -8367,7 +8367,7 @@ Collect and hand over,تحصيل وتسليم,Store pickup
 Collect the payment,تحصيل الدفع,Store pickup
 Collect {0},تحصيل {0}
 Collected,تم الاستلام,Store pickup
-Collected by {0},تم استلامه من {0},Store pickup
+Pickup by {0},الاستلام بواسطة {0},Store pickup
 Collected on {0},تم الاستلام في {0},Store pickup
 Collected {0},تم استلام {0},Store pickup
 Confirm this order before preparing it.,أكِّد هذا الطلب قبل تحضيره.
@@ -8913,3 +8913,6 @@ Your former shop is still open,متجرك القديم ما زال مفتوحً�
 Your former shop has not been brought over,لم يُنقل متجرك القديم,
 Visitors still see the former shop.,ما زال الزوار يرون المتجر القديم.,
 Visitors see a closed page.,يرى الزوار صفحة مغلقة.,
+This order was cancelled. Refresh the order.,تم إلغاء هذا الطلب. حدِّث الطلب.,
+"There is nothing to collect, and you don't need to do anything.",لا يوجد شيء للاستلام، ولا تحتاج إلى القيام بأي إجراء.,
+"This till was closed meanwhile: nothing was written. Look where this money goes, then confirm again.",تم إغلاق هذا الصندوق في غضون ذلك: لم يُسجَّل أي شيء. تحقَّق من وجهة هذا المال، ثم أكِّد مجدداً.,
