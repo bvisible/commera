@@ -95,6 +95,13 @@ BUILT_IN_CARDS = [
 		None,
 	),
 	("on_account", "On Account", "Resellers buy now and pay on their invoice terms.", None),  # //// Neoffice
+	# //// Neoffice — an order collected in store, paid there
+	(
+		"pay_at_pickup",
+		"Pay at Pickup",
+		"The buyer orders without paying and pays in store, in cash, by card or by TWINT.",
+		None,
+	),
 ]
 PLUGIN_CONNECTOR_DOCTYPE = "Commera Settings"
 
@@ -401,7 +408,7 @@ class TestAdminPaymentIntegrations(IntegrationTestCase):
 
 		# //// Neoffice — the Swiss gateways too; they are called back on the payments app, so they show no address
 		swiss = ["payrexx", "wallee", "twint"]
-		offline = ["transfer_before_shipping", "on_account"]
+		offline = ["transfer_before_shipping", "on_account", "pay_at_pickup"]
 		# //// Neoffice — and the PayPal line
 		expected = ["razorpay", "stripe", "telr", "tabby", "m_pesa", "paypal", *swiss, *offline]
 		self.assertEqual([card["slug"] for card in cards], expected)

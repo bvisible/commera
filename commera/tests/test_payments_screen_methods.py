@@ -1,6 +1,6 @@
 # //// Neoffice — added file (no upstream equivalent). What the shop admin's Payments screen reads and writes for the
-# //// seven methods it lists, played by the shop admin (Commera Admin) as a live site asks the roles.
-"""The Payments screen: the seven methods in order, the two methods without a provider written by the
+# //// methods it lists, played by the shop admin (Commera Admin) as a live site asks the roles.
+"""The Payments screen: the methods in order, the ones without a provider written by the
 shop's admin, a value that does not exist refused, a text read back as it was typed."""
 
 from unittest.mock import patch
@@ -15,7 +15,7 @@ from commera.api.admin.payments import (
 )
 from commera.tests.test_admin_markets import make_user
 
-SEVEN = [
+METHODS = [
 	"stripe",
 	"paypal",
 	"payrexx",
@@ -23,6 +23,7 @@ SEVEN = [
 	"twint",
 	"transfer_before_shipping",
 	"on_account",
+	"pay_at_pickup",
 ]
 TRANSFER = "Transfer Before Shipping Payment Settings"
 PROFILE = "Payment Gateway Profile"
@@ -41,8 +42,8 @@ class TestPaymentsScreenMethods(IntegrationTestCase):
 		with self.real_role_checks(), self.set_user(make_user("Commera Admin")):
 			return get_payment_integrations()
 
-	def test_the_screen_lists_the_seven_methods_in_order(self):
-		self.assertEqual([card["slug"] for card in self.cards()], SEVEN)
+	def test_the_screen_lists_every_method_in_order(self):
+		self.assertEqual([card["slug"] for card in self.cards()], METHODS)
 
 	def test_a_customer_group_or_terms_that_do_not_exist_are_refused(self):
 		for field in ("only_customer_group", "payment_terms_template"):
@@ -82,7 +83,7 @@ class TestPaymentsScreenMethods(IntegrationTestCase):
 	# Seen on osiris on 22.12.2026: a card shown off while its settings still held enabled = 1, and a save then wrote 0.
 	# Two stores held one fact. The profile is the switch; the settings' flag is its mirror, so the profile moves it.
 	def test_each_methods_own_flag_follows_its_switch(self):
-		for slug in SEVEN:
+		for slug in METHODS:
 			integration = get_payment_integration(slug)
 			doctype = integration["settings_doctype"]
 			self.addCleanup(frappe.clear_document_cache, doctype, doctype)

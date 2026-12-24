@@ -12,7 +12,7 @@ from frappe.tests import IntegrationTestCase
 from frappe.utils.data import flt, getdate, now_datetime
 
 from commera import notifications
-from commera.api.admin import fulfilment, orders
+from commera.api.admin import fulfilment, neo_pickup, orders
 from commera.api.admin.payments import save_payment_integration
 from commera.api.orders import create_refund_payment_entry, get_sales_order_refund_status
 from commera.commera_b2b.offline import PICKUP
@@ -154,11 +154,11 @@ class PickupCase(IntegrationTestCase):
 
 	def make_ready(self, order, items=None) -> str:
 		with self.set_user(MERCHANT):
-			return fulfilment.mark_pickup_ready(order.name, items)["delivery_note"]
+			return neo_pickup.mark_pickup_ready(order.name, items)["delivery_note"]
 
 	def hand_over(self, order, note: str, **payment) -> dict:
 		with self.set_user(MERCHANT):
-			return fulfilment.hand_over_pickup(order.name, note, **payment)
+			return neo_pickup.hand_over_pickup(order.name, note, **payment)
 
 	def read(self, order) -> dict:
 		with self.set_user(MERCHANT):
@@ -220,7 +220,7 @@ class TestReadyForPickup(PickupCase):
 		order = self.make_order(3)
 
 		with self.set_user(MERCHANT):
-			planned = fulfilment.get_pickup_preview(order.name)["lines"][0]
+			planned = neo_pickup.get_pickup_preview(order.name)["lines"][0]
 		self.make_ready(order)
 
 		self.assertEqual([move["qty"] for move in planned["moves"]], [2])
@@ -469,7 +469,7 @@ class TestReadyForPickup(PickupCase):
 		self.reserve_goods(order, self.reserve, 3)
 		note = self.make_ready(order, self.part(order, 2))
 		with self.set_user(MERCHANT):
-			fulfilment.undo_pickup_ready(order.name, note)
+			neo_pickup.undo_pickup_ready(order.name, note)
 
 		self.assertEqual(self.read(order)["unfulfilled_lines"][0]["waiting"], 0)
 		frappe.db.set_value("Warehouse", self.place, "disabled", 1)
@@ -513,7 +513,7 @@ class TestReadyForPickup(PickupCase):
 		note = self.make_ready(order)
 
 		with self.set_user(MERCHANT):
-			fulfilment.undo_pickup_ready(order.name, note)
+			neo_pickup.undo_pickup_ready(order.name, note)
 
 		self.assertFalse(frappe.db.exists("Delivery Note", note))
 		self.assertEqual(self.read(order)["state"]["key"], "to_fulfil")
@@ -598,7 +598,7 @@ class TestReadyForPickup(PickupCase):
 			patch.object(notifications, "is_customer_email_enabled", return_value=True),
 		):
 			with self.set_user(MERCHANT):
-				planned = fulfilment.get_pickup_preview(order.name, self.part(order, 1))["email"]
+				planned = neo_pickup.get_pickup_preview(order.name, self.part(order, 1))["email"]
 			first = self.make_ready(order, self.part(order, 1))
 			self.assertEqual(said, [(True, 31)])
 			self.assertIn("31.00", planned["due"])
@@ -607,7 +607,7 @@ class TestReadyForPickup(PickupCase):
 			self.hand_over(order, first, method="cash", amount=31, expected_due=93)
 			with self.set_user(MERCHANT):
 				last = self.read(order)["packages"][-1]["id"]
-				fulfilment.resend_pickup_email(order.name, last)
+				neo_pickup.resend_pickup_email(order.name, last)
 
 		self.assertEqual(said[2:], [(False, 62)])
 
@@ -640,7 +640,7 @@ class HandoverCase(PickupCase):
 
 	def counter(self) -> dict:
 		with self.set_user(MERCHANT):
-			return fulfilment.get_counter(self.order.name, self.note)
+			return neo_pickup.get_counter(self.order.name, self.note)
 
 	def pay(self, **changes) -> dict:
 		asked = {"method": "cash", "amount": 62, "expected_due": 62, **changes}
@@ -693,7 +693,7 @@ class TestHandedOver(HandoverCase):
 		self.pay()
 
 		with self.set_user(MERCHANT):
-			fulfilment.undo_pickup_handover(self.order.name, self.note)
+			neo_pickup.undo_pickup_handover(self.order.name, self.note)
 
 		self.assertEqual(self.held(self.place), 5)
 		self.assertEqual(self.read(self.order)["state"]["key"], "to_fulfil")
@@ -753,13 +753,13 @@ class TestHandedOver(HandoverCase):
 				}
 			).insert(ignore_permissions=True)
 		acts = {
-			"preview": lambda: fulfilment.get_pickup_preview(self.order.name),
-			"ready": lambda: fulfilment.mark_pickup_ready(self.order.name),
-			"undo": lambda: fulfilment.undo_pickup_ready(self.order.name, self.note),
-			"mail": lambda: fulfilment.resend_pickup_email(self.order.name, self.note),
-			"counter": lambda: fulfilment.get_counter(self.order.name, self.note),
+			"preview": lambda: neo_pickup.get_pickup_preview(self.order.name),
+			"ready": lambda: neo_pickup.mark_pickup_ready(self.order.name),
+			"undo": lambda: neo_pickup.undo_pickup_ready(self.order.name, self.note),
+			"mail": lambda: neo_pickup.resend_pickup_email(self.order.name, self.note),
+			"counter": lambda: neo_pickup.get_counter(self.order.name, self.note),
 			"hand over": lambda: self.fulfil_as_is(),
-			"back": lambda: fulfilment.undo_pickup_handover(self.order.name, self.note),
+			"back": lambda: neo_pickup.undo_pickup_handover(self.order.name, self.note),
 		}
 		for user in (SHOPPER, "Guest"):
 			for name, act in acts.items():
@@ -771,7 +771,7 @@ class TestHandedOver(HandoverCase):
 					act()
 
 	def fulfil_as_is(self):
-		return fulfilment.hand_over_pickup(self.order.name, self.note, "cash", 62)
+		return neo_pickup.hand_over_pickup(self.order.name, self.note, "cash", 62)
 
 
 class TestTheCountersTill(HandoverCase):

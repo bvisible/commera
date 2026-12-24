@@ -20,6 +20,12 @@ KEPT = ["custom_is_store_pickup", "custom_store", "commera_pickup_person", "comm
 class TestTheBuyerCollects(test_sdk_checkout.TestSdkCheckout):
 	"""The buyer and the place of upstream's checkout tests, without playing them again."""
 
+	@classmethod
+	def setUpClass(cls):
+		super().setUpClass()
+		# Frappe skips the class setup, rollback included, when TestSdkCheckout ran first.
+		cls.addClassCleanup(frappe.db.rollback)
+
 	def setUp(self):
 		super().setUp()
 		self.addCleanup(frappe.clear_cache)

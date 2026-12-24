@@ -70,9 +70,7 @@ class TestNoraClasses(unittest.TestCase):
 				"api_orders.cancel_order",
 				"api_orders.create_refund_payment_entry",
 				"catalog.delete_product",
-				"fulfilment.hand_over_pickup",  # //// Neoffice — the goods and the money at the counter
 				"fulfilment.record_payment",
-				"fulfilment.undo_pickup_handover",  # //// Neoffice
 				# //// Neoffice — a gift card is money, and the loyalty rules change what every buyer pays
 				"gift_cards.check_gift_card_file",
 				"gift_cards.email_gift_card",
@@ -82,6 +80,9 @@ class TestNoraClasses(unittest.TestCase):
 				"gift_cards.save_gift_card",
 				"gift_cards.set_gift_card_enabled",
 				"loyalty.save_loyalty_settings",
+				# //// Neoffice — the goods and the money at the counter
+				"neo_pickup.hand_over_pickup",
+				"neo_pickup.undo_pickup_handover",
 				"payments.save_payment_method_rules",  # //// Neoffice — the rules of a payment method change what a buyer pays
 				# //// Neoffice — an answer, a ticket and a question let through write to somebody
 				"questions.answer_question",

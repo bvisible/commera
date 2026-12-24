@@ -45077,6 +45077,26 @@ msgstr ""
 msgid "What the customer reads. Empty: the name of the payment gateway."
 msgstr ""
 
+#: commera/webshop_catalog/fields.py:259
+msgid "Show in Website"
+msgstr ""
+
+#: commera/webshop_catalog/fields.py:267
+msgid "Weightage"
+msgstr ""
+
+#: commera/webshop_catalog/fields.py:298
+msgid "Display in Checkout"
+msgstr ""
+
+#: commera/webshop_catalog/fields.py:304
+msgid "Checkout Title"
+msgstr ""
+
+#: commera/webshop_catalog/fields.py:312
+msgid "Checkout Description"
+msgstr ""
+
 #: dashboard/src/pages/Adjustments.vue
 msgctxt "A quantity"
 msgid "Change"

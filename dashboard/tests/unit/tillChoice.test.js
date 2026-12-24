@@ -101,7 +101,7 @@ function openHandOver({ paysThere = true, pkg = { id: 'DN-1', lines: [], created
     createAdminCaller: () => ({
       attempt: async (method, params) => {
         asked.push([method, params])
-        return method === 'get_counter' ? { data: answers.length > 1 ? answers.shift() : answers[0] } : { error: new Error('no') }
+        return method === 'neo_pickup.get_counter' ? { data: answers.length > 1 ? answers.shift() : answers[0] } : { error: new Error('no') }
       },
     }),
     newRequestKey: () => 'key',
@@ -165,6 +165,6 @@ test('a window opened on goods never turns into a payment alone when the page be
 
   button('Collect and hand over').props.onClick()
   await settle()
-  const [method, params] = asked.find(([name]) => name !== 'get_counter')
-  assert.deepEqual([method, params.delivery_note], ['hand_over_pickup', 'DN-1'])
+  const [method, params] = asked.find(([name]) => name !== 'neo_pickup.get_counter')
+  assert.deepEqual([method, params.delivery_note], ['neo_pickup.hand_over_pickup', 'DN-1'])
 })
