@@ -10548,6 +10548,26 @@ msgstr ""
 msgid "Given back: {0}. Left on the card: {1}."
 msgstr ""
 
+#: commera/commera_loyalty/ledger.py:174
+#, python-brace-format
+msgid "Taken again, credit note {0} cancelled: {1}. Left on the card: {2}."
+msgstr ""
+
+#: commera/commera_loyalty/ledger.py:169
+#, python-brace-format
+msgid "Credit note {0} gave {1} back on a gift card, which was used since: it can no longer be cancelled."
+msgstr ""
+
+#: commera/commera_loyalty/returns.py:312
+#, python-brace-format
+msgid "Credit note {0} gave {1} loyalty points back and the customer has used them since: it can no longer be cancelled."
+msgstr ""
+
+#: commera/commera_loyalty/returns.py:280
+#, python-brace-format
+msgid "Points and gift card given back by credit note {0}"
+msgstr ""
+
 #. Label of the seo_global_defaults_section (Section Break) field in DocType
 #. 'Commera Settings'
 #: commera/commera_ecommerce/doctype/commera_settings/commera_settings.json:840
@@ -26671,6 +26691,10 @@ msgstr ""
 msgid "The credit is refunded to your original payment method. Questions? Write to us and we'll help."
 msgstr ""
 
+#: commera/print_views.py
+msgid "The credit is taken off invoice {0}. Questions? Write to us and we'll help."
+msgstr ""
+
 #: commera/refunds.py:674
 #, python-brace-format
 msgid "The credit notes of invoice {0} take back its quantities but not its whole amount: the shop has to finish the credit before the order can be cancelled."
@@ -36741,6 +36765,11 @@ msgid "Given back, order {0}"
 msgstr ""
 
 #: dashboard/src/components/giftcards/GiftCardDrawer.vue
+#, python-brace-format
+msgid "Taken again, credit note {0} cancelled"
+msgstr ""
+
+#: dashboard/src/components/giftcards/GiftCardDrawer.vue
 msgctxt "A gift card"
 msgid "Origin"
 msgstr ""
@@ -38875,6 +38904,21 @@ msgstr ""
 #: commera/shop_themes/papers_view.py
 msgctxt "Invoice"
 msgid "Deducted"
+msgstr ""
+
+#: commera/shop_themes/papers_view.py
+msgctxt "Invoice"
+msgid "Credited"
+msgstr ""
+
+#: commera/print_views.py
+msgctxt "Invoice"
+msgid "Credited in full"
+msgstr ""
+
+#: commera/themes/commera_standard/pages/account/invoice_payment.html
+msgctxt "Invoice"
+msgid "Credit note"
 msgstr ""
 
 #: commera/themes/commera_standard/pages/account/invoices.html
@@ -41693,6 +41737,14 @@ msgid ""
 "refund it."
 msgstr ""
 
+#: commera/invoice_payments.py
+msgid "{0} of what arrived by {1} for the invoice {2} was already given back by the credit note {3}. That credit note is still open: use it on another invoice or refund it."
+msgstr ""
+
+#: commera/doc_events/delivery_note.py
+msgid "Cancel the credit note {0} first: it was written for the pieces of this return."
+msgstr ""
+
 #: commera/themes/commera_standard/pages/account/invoice_payment.html:19
 #: commera/themes/commera_standard/pages/account/invoice_payment.html:28
 msgid "My invoices"
@@ -42345,6 +42397,7 @@ msgstr ""
 msgid ""
 "The email addresses told of what happens in the shop, separated by commas."
 " Leave it empty to use the address of the contact form."
+msgstr ""
 
 #: commera/automation/follow_up_steps.py:217
 msgid "Visit the shop"
@@ -42670,4 +42723,2140 @@ msgstr ""
 
 #: invoices_to_pay.html
 msgid "the oldest late since {0}"
+msgstr ""
+
+#: commera/commera_b2b/doctype/commera_reseller_profile/commera_reseller_profile.json
+msgid "0.05"
+msgstr ""
+
+#: commera/commera_b2b/doctype/commera_reseller_profile/commera_reseller_profile.json
+msgid "0.10"
+msgstr ""
+
+#: commera/commera_b2b/reseller_catalogues/preview.py
+msgid "1 brand"
+msgstr ""
+
+#: dashboard/src/components/settings/ResellerCataloguesSettings.vue
+msgid "1 catalogue"
+msgstr ""
+
+#: commera/commera_b2b/reseller_catalogues/preview.py
+msgid "1 category"
+msgstr ""
+
+#: dashboard/src/data/useCustomerCatalogues.js
+msgid "1 feed"
+msgstr ""
+
+#: dashboard/src/components/settings/ResellerCataloguesSettings.vue
+msgid "1 feed read"
+msgstr ""
+
+#: commera/commera_b2b/reseller_catalogues/pages.py
+msgid "1 franc"
+msgstr ""
+
+#: dashboard/src/components/settings/ResellerCataloguesSettings.vue
+msgid "1 link"
+msgstr ""
+
+#: commera/commera_b2b/reseller_catalogues/words.py
+msgid "1 page"
+msgstr ""
+
+#: commera/commera_b2b/reseller_catalogues/preview.py
+msgid "1 product added"
+msgstr ""
+
+#: commera/commera_b2b/reseller_catalogues/preview.py
+msgid "1 taken out"
+msgstr ""
+
+#: commera/commera_b2b/doctype/commera_reseller_profile/commera_reseller_profile.json
+msgid "1.00"
+msgstr ""
+
+#: commera/commera_b2b/reseller_catalogues/pages.py
+msgid "10 ct."
+msgstr ""
+
+#: commera/commera_b2b/reseller_catalogues/pages.py
+msgid "5 ct."
+msgstr ""
+
+#: commera/themes/commera_standard/pages/account/catalogue_new.html
+msgid "A PDF wears your brand, and it is not saved yet."
+msgstr ""
+
+#: commera/commera_b2b/doctype/commera_reseller_profile/commera_reseller_profile.json
+msgid "A PNG rebuilt from the pixels of the file sent, as base64."
+msgstr ""
+
+#: commera/commera_b2b/reseller_catalogues/refusals.py
+msgid "A catalogue is still being made. Wait for it to finish."
+msgstr ""
+
+#: commera/themes/commera_standard/pages/account/catalogues.html
+#, python-brace-format
+msgid "A catalogue stays here {0} days. « Make it again », in the menu « … », takes the prices of the day."
+msgstr ""
+
+#: commera/themes/commera_standard/pages/account/catalogue_new.html
+msgid "A few seconds."
+msgstr ""
+
+#: commera/commera_b2b/reseller_catalogues/pages.py
+msgid "A first catalogue"
+msgstr ""
+
+#: commera/commera_b2b/reseller_catalogues/refusals.py
+msgid "A margin is a number between 0 and 300."
+msgstr ""
+
+#: commera/themes/commera_standard/pages/account/catalogue_margins.html
+msgid "A margin of its own"
+msgstr ""
+
+#: commera/themes/commera_standard/pages/account/catalogues.html
+#, python-brace-format
+msgid "A message to {0}"
+msgstr ""
+
+#: commera/themes/commera_standard/pages/account/catalogue_new.html
+msgid "A page to fill in by hand"
+msgstr ""
+
+#: commera/themes/commera_standard/pages/account/catalogue_new.html
+msgid "A picture"
+msgstr ""
+
+#: commera/commera_b2b/doctype/commera_catalogue_choice/commera_catalogue_choice.json
+msgid "A product taken out of the categories and brands chosen."
+msgstr ""
+
+#: commera/templates/reseller_catalogues/shared.html
+msgid "A question, an order?"
+msgstr ""
+
+#: commera/commera_b2b/reseller_catalogues/pages.py
+msgid "A table to open and to sort"
+msgstr ""
+
+#: commera/themes/commera_standard/pages/account/catalogue_new.html
+msgid "About a minute. You can leave the page."
+msgstr ""
+
+#: commera/commera_b2b/reseller_catalogues/files.py
+msgid "About this file"
+msgstr ""
+
+#: dashboard/src/data/useCustomerCatalogues.js
+msgid "Access cut"
+msgstr ""
+
+#: dashboard/src/data/useCustomerCatalogues.js
+msgid "Access given back"
+msgstr ""
+
+#: commera/themes/commera_standard/pages/account/catalogue_new.html
+msgid "Add a product: name or reference"
+msgstr ""
+
+#: commera/commera_b2b/doctype/commera_reseller_feed/commera_reseller_feed.json
+msgid "Address Given On"
+msgstr ""
+
+#: commera/commera_b2b/doctype/commera_reseller_feed/commera_reseller_feed.json
+msgid "Address Hash"
+msgstr ""
+
+#: commera/commera_b2b/reseller_catalogues/words.py
+#, python-brace-format
+msgid "Address given on {0}"
+msgstr ""
+
+#: commera/themes/commera_standard/components/macros/catalogues.html
+msgid "Address of the feed"
+msgstr ""
+
+#: commera/themes/commera_standard/pages/account/catalogue_new.html
+msgid "All brands"
+msgstr ""
+
+#: commera/commera_b2b/reseller_catalogues/preview.py
+msgid "All the rest"
+msgstr ""
+
+#: dashboard/src/components/settings/ResellerCataloguesSettings.vue
+msgid "And 1 other."
+msgstr ""
+
+#: dashboard/src/components/settings/ResellerCataloguesSettings.vue
+#, python-brace-format
+msgid "And {0} others."
+msgstr ""
+
+#: commera/templates/reseller_catalogues/shared.html
+msgid "Ask whoever gave it to you for a new one."
+msgstr ""
+
+#: commera/themes/commera_standard/pages/account/catalogues.html
+msgid "Ask why"
+msgstr ""
+
+#: commera/commera_b2b/reseller_catalogues/refusals.py
+msgid "At the foot of each page"
+msgstr ""
+
+#: commera/themes/commera_standard/pages/account/catalogue_new.html
+msgid "At your selling price"
+msgstr ""
+
+#: commera/commera_b2b/doctype/commera_reseller_feed/commera_reseller_feed.json
+msgid "Being Refreshed"
+msgstr ""
+
+#: commera/themes/commera_standard/pages/account/catalogue_new.html
+msgctxt "Prices in a file"
+msgid "Both"
+msgstr ""
+
+#: commera/commera_b2b/doctype/commera_reseller_profile/commera_reseller_profile.json
+msgid "Brand Name"
+msgstr ""
+
+#: commera/commera_b2b/doctype/commera_reseller_profile/commera_reseller_profile.json
+msgid "Brand Saved"
+msgstr ""
+
+#: commera/themes/commera_standard/pages/account/catalogue_new.html
+msgid "Can be shared by a link"
+msgstr ""
+
+#: commera/commera_b2b/reseller_catalogues/pages.py
+#, python-brace-format
+msgctxt "Catalogue December 2026"
+msgid "Catalogue {0}"
+msgstr ""
+
+#: commera/account_menu.py
+msgid "Catalogues"
+msgstr ""
+
+#: dashboard/src/components/customer/CustomerCataloguesDrawer.vue
+#, python-brace-format
+msgid "Catalogues of {0}"
+msgstr ""
+
+#: commera/themes/commera_standard/pages/account/catalogue_new.html
+msgid "Category or brand"
+msgstr ""
+
+#: commera/themes/commera_standard/pages/account/catalogues.html
+msgid "Change the choice"
+msgstr ""
+
+#: commera/themes/commera_standard/pages/account/catalogues.html
+msgid "Change the link"
+msgstr ""
+
+#: commera/themes/commera_standard/pages/account/catalogue_new.html
+msgid "Change the name"
+msgstr ""
+
+#: commera/themes/commera_standard/pages/account/catalogue_new.html
+msgid "Check the preview, then import."
+msgstr ""
+
+#: commera/themes/commera_standard/pages/account/catalogue_margins.html
+msgid "Choose a brand"
+msgstr ""
+
+#: commera/themes/commera_standard/pages/account/catalogue_margins.html
+msgid "Choose a category"
+msgstr ""
+
+#: commera/themes/commera_standard/pages/account/catalogue_brand.html
+msgid "Choose a logo"
+msgstr ""
+
+#: commera/commera_b2b/reseller_catalogues/refusals.py
+msgid "Choose at least one category, one brand or one product."
+msgstr ""
+
+#: commera/commera_b2b/reseller_catalogues/refusals.py
+msgid "Choose how long the link stays open from the list."
+msgstr ""
+
+#: commera/commera_b2b/reseller_catalogues/refusals.py
+msgid "Choose the rounding from the list."
+msgstr ""
+
+#: commera/themes/commera_standard/pages/account/catalogue_new.html
+msgid "Choose what goes in it"
+msgstr ""
+
+#: commera/themes/commera_standard/pages/account/catalogues.html
+msgid "Close the link"
+msgstr ""
+
+#: dashboard/src/components/customer/CustomerCataloguesDrawer.vue
+#, python-brace-format
+msgid "Close the link of « {0} »?"
+msgstr ""
+
+#: commera/themes/commera_standard/pages/account/catalogue_new.html
+msgid "Column « Cost per item ». Stays with you."
+msgstr ""
+
+#: commera/commera_b2b/doctype/commera_catalogue_access/commera_catalogue_access.json
+msgid "Commera Catalogue Access"
+msgstr ""
+
+#: commera/commera_b2b/doctype/commera_catalogue_choice/commera_catalogue_choice.json
+msgid "Commera Catalogue Choice"
+msgstr ""
+
+#: commera/commera_b2b/doctype/commera_reseller_catalogue/commera_reseller_catalogue.json
+msgid "Commera Reseller Catalogue"
+msgstr ""
+
+#: commera/commera_b2b/doctype/commera_reseller_feed/commera_reseller_feed.json
+msgid "Commera Reseller Feed"
+msgstr ""
+
+#: commera/commera_b2b/doctype/commera_reseller_markup/commera_reseller_markup.json
+msgid "Commera Reseller Markup"
+msgstr ""
+
+#: commera/commera_b2b/doctype/commera_reseller_profile/commera_reseller_profile.json
+msgid "Commera Reseller Profile"
+msgstr ""
+
+#: commera/commera_b2b/reseller_catalogues/files.py
+msgid "Condition"
+msgstr ""
+
+#: commera/themes/commera_standard/pages/account/catalogue_new.html
+#, python-brace-format
+msgid "Continue with {0}"
+msgstr ""
+
+#: commera/themes/commera_standard/components/macros/catalogues.html
+msgid "Copy this address now"
+msgstr ""
+
+#: commera/commera_b2b/doctype/commera_reseller_catalogue/commera_reseller_catalogue.json
+msgid "Cover"
+msgstr ""
+
+#: commera/themes/commera_standard/pages/account/catalogue_new.html
+msgctxt "The first page of a catalogue"
+msgid "Cover"
+msgstr ""
+
+#: commera/commera_b2b/doctype/commera_reseller_catalogue/commera_reseller_catalogue.json
+msgid "Cover Picture"
+msgstr ""
+
+#: commera/themes/commera_standard/pages/account/catalogue_new.html
+msgid "Create the feed"
+msgstr ""
+
+#: commera/themes/commera_standard/pages/account/catalogues.html
+msgid "Create the link"
+msgstr ""
+
+#: commera/commera_b2b/doctype/commera_catalogue_access/commera_catalogue_access.json
+msgid "Cut"
+msgstr ""
+
+#: dashboard/src/components/customer/CustomerCataloguesCard.vue
+msgctxt "Access to the catalogues"
+msgid "Cut"
+msgstr ""
+
+#: dashboard/src/components/customer/CustomerCataloguesCard.vue
+msgid "Cut by"
+msgstr ""
+
+#: dashboard/src/components/settings/ResellerCataloguesSettings.vue
+msgid "Cut off alone"
+msgstr ""
+
+#: dashboard/src/data/useCustomerCatalogues.js
+#, python-brace-format
+msgid "Cut off the catalogues of {0}?"
+msgstr ""
+
+#: dashboard/src/components/customer/CustomerCataloguesCard.vue
+msgid "Cut the access"
+msgstr ""
+
+#: commera/templates/reseller_catalogues/shared.html
+msgid "Download"
+msgstr ""
+
+#: commera/themes/commera_standard/pages/account/catalogue_new.html
+msgid "Download the file."
+msgstr ""
+
+#: commera/commera_b2b/doctype/commera_reseller_catalogue/commera_reseller_catalogue.json
+msgid "Excel"
+msgstr ""
+
+#: dashboard/src/components/customer/CustomerCataloguesDrawer.vue
+msgid "Feed stopped"
+msgstr ""
+
+#: dashboard/src/components/customer/CustomerCataloguesCard.vue
+msgid "Feeds"
+msgstr ""
+
+#: commera/commera_b2b/doctype/commera_reseller_catalogue/commera_reseller_catalogue.json
+msgid "File Size"
+msgstr ""
+
+#: commera/commera_b2b/doctype/commera_reseller_catalogue/commera_reseller_catalogue.json
+msgid "Finished On"
+msgstr ""
+
+#: commera/commera_b2b/doctype/commera_reseller_profile/commera_reseller_profile.json
+msgid "Foot of Each Page"
+msgstr ""
+
+#: commera/themes/commera_standard/pages/account/catalogue_margins.html
+msgid "For"
+msgstr ""
+
+#: commera/commera_b2b/reseller_catalogues/pages.py
+msgid "For a developer"
+msgstr ""
+
+#: commera/commera_b2b/reseller_catalogues/pages.py
+msgid "For a price comparison site or Google"
+msgstr ""
+
+#: commera/commera_b2b/reseller_catalogues/pages.py
+msgid "For another program"
+msgstr ""
+
+#: commera/themes/commera_standard/pages/account/catalogue_new.html
+msgid "For the printer"
+msgstr ""
+
+#: commera/commera_b2b/reseller_catalogues/pages.py
+msgid "For your customers: a cover, pages, an order form"
+msgstr ""
+
+#: commera/commera_b2b/reseller_catalogues/pages.py
+msgid "For your online shop"
+msgstr ""
+
+#: commera/commera_b2b/doctype/commera_reseller_catalogue/commera_reseller_catalogue.json
+msgid "Format"
+msgstr ""
+
+#: commera/themes/commera_standard/pages/account/catalogue_new.html
+msgid "Full colour"
+msgstr ""
+
+#: commera/themes/commera_standard/pages/account/catalogue_feeds.html
+msgid "Give a new address"
+msgstr ""
+
+#: commera/commera_b2b/reseller_catalogues/refusals.py
+msgid "Give it a name."
+msgstr ""
+
+#: dashboard/src/components/customer/CustomerCataloguesCard.vue
+msgid "Give the access back"
+msgstr ""
+
+#: dashboard/src/components/customer/CustomerCataloguesCard.vue
+msgid "Give to this customer alone"
+msgstr ""
+
+#: dashboard/src/components/settings/ResellerCataloguesSettings.vue
+msgid "Given to one customer alone"
+msgstr ""
+
+#: dashboard/src/components/customer/CustomerCataloguesCard.vue
+msgid "Given to them alone"
+msgstr ""
+
+#: dashboard/src/components/customer/CustomerCataloguesCard.vue
+#, python-brace-format
+msgid "Group {0}"
+msgstr ""
+
+#: commera/themes/commera_standard/pages/account/catalogues.html
+msgid "Holds what you pay: no link"
+msgstr ""
+
+#: commera/themes/commera_standard/pages/account/catalogue_margins.html
+msgid "I add to what I pay"
+msgstr ""
+
+#: commera/themes/commera_standard/pages/account/catalogue_margins.html
+msgid "I keep"
+msgstr ""
+
+#: commera/themes/commera_standard/pages/account/catalogue_margins.html
+msgid "I pay"
+msgstr ""
+
+#: commera/commera_b2b/reseller_catalogues/preview.py
+#, python-brace-format
+msgid "I pay {0}"
+msgstr ""
+
+#: commera/themes/commera_standard/pages/account/catalogue_margins.html
+msgid "I round"
+msgstr ""
+
+#: commera/commera_b2b/reseller_catalogues/pages.py
+msgid "Imports into your Shopify shop"
+msgstr ""
+
+#: commera/themes/commera_standard/pages/account/catalogue_new.html
+msgid "In Shopify: Products, then Import."
+msgstr ""
+
+#: commera/themes/commera_standard/pages/account/catalogue_new.html
+msgid "In a list"
+msgstr ""
+
+#: commera/commera_b2b/reseller_catalogues/words.py
+msgid "In a moment."
+msgstr ""
+
+#: commera/themes/commera_standard/pages/account/catalogue_margins.html
+msgid "In francs."
+msgstr ""
+
+#: commera/themes/commera_standard/pages/account/catalogue_margins.html
+#, python-brace-format
+msgid "In {0}."
+msgstr ""
+
+#: commera/commera_b2b/reseller_catalogues/refusals.py
+msgid "It could not be made. Try again, and write to the shop if it stops once more."
+msgstr ""
+
+#: commera/commera_b2b/reseller_catalogues/refusals.py
+msgid "It took too long and was stopped. Try again with fewer products."
+msgstr ""
+
+#: commera/themes/commera_standard/components/macros/catalogues.html
+msgid "It will not be shown again. Whoever holds it reads this feed."
+msgstr ""
+
+#: dashboard/src/components/customer/CustomerCataloguesDrawer.vue
+msgid "Its address no longer answers. Their owner can give it a new one."
+msgstr ""
+
+#: commera/themes/commera_standard/pages/account/catalogue_feeds.html
+msgid "Its address stops at once, and its file goes."
+msgstr ""
+
+#: commera/themes/commera_standard/pages/account/catalogues.html
+msgid "Its file goes, and its link stops at once."
+msgstr ""
+
+#: commera/commera_b2b/doctype/commera_reseller_feed/commera_reseller_feed.json
+msgid "JSON"
+msgstr ""
+
+#: dashboard/src/components/customer/CustomerCataloguesCard.vue
+msgctxt "Catalogues and feeds of a customer whose access is cut"
+msgid "Kept"
+msgstr ""
+
+#: commera/commera_b2b/doctype/commera_reseller_catalogue/commera_reseller_catalogue.json
+msgid "Kept encrypted while the link lives, so that its owner can copy it again."
+msgstr ""
+
+#: commera/commera_b2b/doctype/commera_catalogue_choice/commera_catalogue_choice.json
+msgid "Kind"
+msgstr ""
+
+#: commera/themes/commera_standard/pages/account/catalogue_new.html
+msgid "Language of the texts"
+msgstr ""
+
+#: commera/commera_b2b/doctype/commera_reseller_catalogue/commera_reseller_catalogue.json
+msgid "Last Opened On"
+msgstr ""
+
+#: commera/commera_b2b/doctype/commera_reseller_feed/commera_reseller_feed.json
+msgid "Last Read On"
+msgstr ""
+
+#: commera/commera_b2b/reseller_catalogues/words.py
+#, python-brace-format
+msgid "Last opened {0}."
+msgstr ""
+
+#: commera/commera_b2b/reseller_catalogues/words.py
+msgid "Laying out the pages."
+msgstr ""
+
+#: commera/commera_b2b/doctype/commera_reseller_catalogue/commera_reseller_catalogue.json
+msgid "Layout"
+msgstr ""
+
+#: commera/themes/commera_standard/pages/account/catalogue_new.html
+msgctxt "Three products a row, a list, a page a product"
+msgid "Layout"
+msgstr ""
+
+#: commera/themes/commera_standard/pages/account/catalogue_new.html
+msgctxt "Pictures of a catalogue"
+msgid "Light"
+msgstr ""
+
+#: commera/themes/commera_standard/pages/account/catalogue_new.html
+msgid "Light, standard or for the printer"
+msgstr ""
+
+#: commera/commera_b2b/doctype/commera_reseller_catalogue/commera_reseller_catalogue.json
+msgid "Link Hash"
+msgstr ""
+
+#: commera/commera_b2b/doctype/commera_reseller_catalogue/commera_reseller_catalogue.json
+msgid "Link Secret"
+msgstr ""
+
+#: dashboard/src/components/customer/CustomerCataloguesDrawer.vue
+msgid "Link closed"
+msgstr ""
+
+#: commera/commera_b2b/reseller_catalogues/merchant.py
+#, python-brace-format
+msgid "Link open until {0}"
+msgstr ""
+
+#: commera/templates/reseller_catalogues/shared.html
+#, python-brace-format
+msgid "Link open until {0}."
+msgstr ""
+
+#: commera/commera_b2b/reseller_catalogues/files.py
+msgid "Made for"
+msgstr ""
+
+#: commera/commera_b2b/reseller_catalogues/files.py
+msgid "Made on"
+msgstr ""
+
+#: commera/commera_b2b/doctype/commera_reseller_profile/commera_reseller_profile.json
+msgid "Main Colour"
+msgstr ""
+
+#: commera/commera_b2b/reseller_catalogues/refusals.py
+msgid "Main colour"
+msgstr ""
+
+#: commera/themes/commera_standard/pages/account/catalogues.html
+msgid "Make a catalogue in your name with our products: a PDF for your customers, a file for your shop."
+msgstr ""
+
+#: commera/themes/commera_standard/pages/account/catalogues.html
+msgid "Make it again"
+msgstr ""
+
+#: commera/themes/commera_standard/pages/account/catalogue_new.html
+msgctxt "A PDF"
+msgid "Make the catalogue"
+msgstr ""
+
+#: commera/themes/commera_standard/pages/account/catalogue_new.html
+msgid "Make the file"
+msgstr ""
+
+#: commera/commera_b2b/doctype/commera_reseller_catalogue/commera_reseller_catalogue.json
+msgid "Making It"
+msgstr ""
+
+#: commera/commera_b2b/reseller_catalogues/files.py
+msgid "Manufacturer's reference"
+msgstr ""
+
+#: commera/themes/commera_standard/pages/account/catalogue_margins.html
+msgid "Margin"
+msgstr ""
+
+#: commera/commera_b2b/doctype/commera_reseller_markup/commera_reseller_markup.json
+msgid "Margin (%)"
+msgstr ""
+
+#: commera/commera_b2b/doctype/commera_reseller_profile/commera_reseller_profile.json
+msgid "Margins"
+msgstr ""
+
+#: commera/commera_b2b/doctype/commera_reseller_profile/commera_reseller_profile.json
+msgid "Margins Saved"
+msgstr ""
+
+#: commera/commera_b2b/doctype/commera_reseller_profile/commera_reseller_profile.json
+msgid "Margins of Their Own"
+msgstr ""
+
+#: commera/themes/commera_standard/pages/account/catalogue_margins.html
+msgid "Margins of their own"
+msgstr ""
+
+#: commera/commera_b2b/reseller_catalogues/files.py
+msgid "Model"
+msgstr ""
+
+#: commera/commera_b2b/reseller_catalogues/files.py
+msgid "More pictures"
+msgstr ""
+
+#: commera/commera_b2b/reseller_catalogues/pages.py
+msgid "My brand"
+msgstr ""
+
+#: commera/commera_b2b/reseller_catalogues/pages.py
+msgid "My catalogues"
+msgstr ""
+
+#: commera/themes/commera_standard/pages/account/catalogue_margins.html
+msgid "My margin"
+msgstr ""
+
+#: commera/commera_b2b/reseller_catalogues/pages.py
+msgid "My margins"
+msgstr ""
+
+#: commera/commera_b2b/reseller_catalogues/pages.py
+msgid "My online shop"
+msgstr ""
+
+#: commera/themes/commera_standard/pages/account/catalogue_margins.html
+msgid "My price"
+msgstr ""
+
+#: commera/themes/commera_standard/pages/account/catalogue_new.html
+msgid "My price, and what I pay"
+msgstr ""
+
+#: commera/themes/commera_standard/pages/account/catalogue_new.html
+msgid "My prices"
+msgstr ""
+
+#: commera/themes/commera_standard/pages/account/catalogue_margins.html
+msgid "My prices are"
+msgstr ""
+
+#: commera/commera_b2b/reseller_catalogues/files.py
+msgid "My selling price"
+msgstr ""
+
+#: commera/commera_b2b/reseller_catalogues/files.py
+msgid "My selling prices"
+msgstr ""
+
+#: commera/themes/commera_standard/pages/account/catalogue_new.html
+msgid "Name of the catalogue"
+msgstr ""
+
+#: commera/themes/commera_standard/pages/account/catalogue_new.html
+msgid "Name of the feed"
+msgstr ""
+
+#: commera/commera_b2b/reseller_catalogues/refusals.py
+msgid "Name of your brand"
+msgstr ""
+
+#: commera/themes/commera_standard/pages/account/catalogue_margins.html
+msgid "Name or reference of a product"
+msgstr ""
+
+#: commera/commera_b2b/reseller_catalogues/pages.py
+msgid "New catalogue"
+msgstr ""
+
+#: commera/commera_b2b/reseller_catalogues/pages.py
+msgid "New feed"
+msgstr ""
+
+#: commera/themes/commera_standard/pages/account/catalogue_feeds.html
+msgid "Next update"
+msgstr ""
+
+#: commera/commera_b2b/reseller_catalogues/pages.py
+msgctxt "No rounding"
+msgid "No"
+msgstr ""
+
+#: dashboard/src/components/neo/WholesaleGroupDrawer.vue
+msgid "No catalogue"
+msgstr ""
+
+#: dashboard/src/components/customer/CustomerCataloguesDrawer.vue
+msgid "No catalogue at the moment."
+msgstr ""
+
+#: commera/themes/commera_standard/pages/account/catalogues.html
+msgid "No catalogue here for the moment."
+msgstr ""
+
+#: dashboard/src/components/settings/ResellerCataloguesSettings.vue
+msgid "No catalogue made"
+msgstr ""
+
+#: dashboard/src/components/customer/CustomerCataloguesDrawer.vue
+msgid "No feed at the moment."
+msgstr ""
+
+#: commera/themes/commera_standard/pages/account/catalogue_feeds.html
+msgid "No feed yet."
+msgstr ""
+
+#: dashboard/src/components/settings/ResellerCataloguesSettings.vue
+msgid "No group has them yet."
+msgstr ""
+
+#: dashboard/src/components/customer/CustomerCataloguesDrawer.vue
+msgid "No link"
+msgstr ""
+
+#: commera/themes/commera_standard/pages/account/catalogue_brand.html
+msgid "No logo: your name is written instead."
+msgstr ""
+
+#: commera/themes/commera_standard/pages/account/catalogue_new.html
+msgid "No prices"
+msgstr ""
+
+#: commera/themes/commera_standard/components/macros/catalogues.html
+msgid "No product has this name or this reference."
+msgstr ""
+
+#: commera/themes/commera_standard/pages/account/catalogue_margins.html
+msgid "No product with a price for you yet."
+msgstr ""
+
+#: commera/themes/commera_standard/pages/account/catalogue_margins.html
+msgid "None: the same margin for every product."
+msgstr ""
+
+#: commera/commera_b2b/reseller_catalogues/words.py
+msgid "Not opened yet."
+msgstr ""
+
+#: commera/commera_b2b/reseller_catalogues/pages.py
+msgid "Not rounded"
+msgstr ""
+
+#: commera/commera_b2b/doctype/commera_reseller_catalogue/commera_reseller_catalogue.json
+msgid "Number of the Reason"
+msgstr ""
+
+#: commera/themes/commera_standard/sections/main_product.json
+msgid "Offer the product sheet as a PDF"
+msgstr ""
+
+#: dashboard/src/components/neo/WholesaleGroupDrawer.vue
+msgid "One customer is cut off on their own page."
+msgstr ""
+
+#: commera/commera_b2b/doctype/commera_catalogue_access/commera_catalogue_access.json
+msgid "One exception a customer: without one, the box of their group decides."
+msgstr ""
+
+#: commera/themes/commera_standard/pages/account/catalogue_new.html
+msgid "One line per variant. Also: barcode, description, weight, other pictures."
+msgstr ""
+
+#: commera/commera_b2b/reseller_catalogues/refusals.py
+#, python-brace-format
+msgid "{0}: the shop no longer sells it. Remove this margin."
+msgstr ""
+
+#: commera/themes/commera_standard/pages/account/catalogue_new.html
+msgid "One page a product"
+msgstr ""
+
+#: commera/themes/commera_standard/sections/main_product.json
+msgid "One page anybody can open: the picture, the description, the price of the shop and a code to scan."
+msgstr ""
+
+#: commera/themes/commera_standard/pages/account/catalogue_margins.html
+msgid "Only you see these two columns."
+msgstr ""
+
+#: dashboard/src/components/customer/CustomerCataloguesCard.vue
+msgctxt "Access to the catalogues"
+msgid "Open"
+msgstr ""
+
+#: commera/commera_b2b/doctype/commera_reseller_catalogue/commera_reseller_catalogue.json
+msgid "Open For (Days)"
+msgstr ""
+
+#: commera/commera_b2b/doctype/commera_reseller_catalogue/commera_reseller_catalogue.json
+msgid "Open Until"
+msgstr ""
+
+#: commera/themes/commera_standard/pages/account/catalogues.html
+msgid "Open for"
+msgstr ""
+
+#: dashboard/src/components/customer/CustomerCataloguesCard.vue
+msgid "Open links"
+msgstr ""
+
+#: commera/templates/reseller_catalogues/mail.html
+msgid "Open the catalogue"
+msgstr ""
+
+#: dashboard/src/components/settings/ResellerCataloguesSettings.vue
+msgid "Open the group"
+msgstr ""
+
+#: dashboard/src/components/settings/ResellerCataloguesSettings.vue
+msgctxt "The groups that make catalogues"
+msgid "Open to"
+msgstr ""
+
+#: dashboard/src/components/settings/ResellerCataloguesSettings.vue
+msgid "Open to nobody"
+msgstr ""
+
+#: commera/commera_b2b/doctype/commera_reseller_catalogue/commera_reseller_catalogue.json
+msgid "Order Form at the End"
+msgstr ""
+
+#: commera/commera_b2b/reseller_catalogues/book.py
+msgid "Order form"
+msgstr ""
+
+#: commera/themes/commera_standard/pages/account/catalogue_new.html
+msgid "Order form at the end"
+msgstr ""
+
+#: commera/commera_b2b/reseller_catalogues/book.py
+msgid "Other products"
+msgstr ""
+
+#: commera/themes/commera_standard/pages/account/catalogues.html
+msgid "Our products, your brand, your prices"
+msgstr ""
+
+#: dashboard/src/components/settings/ResellerCataloguesSettings.vue
+msgid "Over 30 days"
+msgstr ""
+
+#: commera/commera_b2b/doctype/commera_reseller_catalogue/commera_reseller_catalogue.json
+msgid "PDF"
+msgstr ""
+
+#: commera/commera_b2b/reseller_catalogues/sheet.py
+msgid "PDF, with the price of the shop"
+msgstr ""
+
+#: commera/commera_b2b/reseller_catalogues/sheet.py
+msgid "PDF, without prices"
+msgstr ""
+
+#: commera/themes/commera_standard/pages/account/catalogue_brand.html
+msgid "PNG or JPEG, 2 MB at most"
+msgstr ""
+
+#: commera/commera_b2b/reseller_catalogues/files.py
+msgid "Picture"
+msgstr ""
+
+#: commera/commera_b2b/doctype/commera_reseller_catalogue/commera_reseller_catalogue.json
+msgid "Pictures"
+msgstr ""
+
+#: commera/themes/commera_standard/pages/account/catalogue_new.html
+msgctxt "Pictures of a catalogue"
+msgid "Pictures"
+msgstr ""
+
+#: commera/themes/commera_standard/pages/account/catalogue_new.html
+msgctxt "The cover of a catalogue"
+msgid "Plain"
+msgstr ""
+
+#: commera/themes/commera_standard/pages/account/catalogue_new.html
+msgid "Preview with your products"
+msgstr ""
+
+#: commera/templates/reseller_catalogues/paper.html
+#, python-brace-format
+msgid "Price, {0}"
+msgstr ""
+
+#: commera/commera_b2b/doctype/commera_reseller_profile/commera_reseller_profile.json
+msgid "Prices Include VAT"
+msgstr ""
+
+#: commera/commera_b2b/reseller_catalogues/book.py
+msgid "Prices without VAT"
+msgstr ""
+
+#: commera/commera_b2b/reseller_catalogues/pages.py
+msgid "Product feeds"
+msgstr ""
+
+#: commera/commera_b2b/reseller_catalogues/sheet.py
+msgid "Product sheet"
+msgstr ""
+
+#: commera/commera_b2b/doctype/commera_reseller_catalogue/commera_reseller_catalogue.json
+msgid "Products Chosen"
+msgstr ""
+
+#: commera/templates/reseller_catalogues/paper.html
+#, python-brace-format
+msgid "Products: {0}"
+msgstr ""
+
+#: commera/commera_b2b/doctype/commera_reseller_catalogue/commera_reseller_catalogue.json
+msgid "Progress"
+msgstr ""
+
+#: commera/themes/commera_standard/pages/account/catalogue_new.html
+msgid "Put back what I took out"
+msgstr ""
+
+#: commera/themes/commera_standard/pages/account/catalogue_feeds.html
+msgctxt "A feed, by a shop"
+msgid "Read"
+msgstr ""
+
+#: commera/themes/commera_standard/pages/account/catalogue_margins.html
+msgid "Reading the prices…"
+msgstr ""
+
+#: commera/commera_b2b/reseller_catalogues/words.py
+msgid "Reading the products and their prices."
+msgstr ""
+
+#: commera/commera_b2b/doctype/commera_reseller_feed/commera_reseller_feed.json
+msgid "Refresh Asked On"
+msgstr ""
+
+#: commera/commera_b2b/doctype/commera_reseller_feed/commera_reseller_feed.json
+msgid "Refreshed On"
+msgstr ""
+
+#: commera/commera_b2b/reseller_catalogues/refusals.py
+msgid "Reload the page: one of the choices is no longer offered."
+msgstr ""
+
+#: dashboard/src/components/settings/ResellerCataloguesSettings.vue
+msgid "Resellers make their catalogues"
+msgstr ""
+
+#: dashboard/src/components/settings/ResellerCataloguesSettings.vue
+msgid "Resellers' catalogues"
+msgstr ""
+
+#: dashboard/src/components/customer/CustomerCataloguesCard.vue
+msgctxt "Access to the catalogues"
+msgid "Right"
+msgstr ""
+
+#: commera/commera_b2b/reseller_catalogues/pages.py
+msgid "Rounded to 1"
+msgstr ""
+
+#: commera/commera_b2b/reseller_catalogues/pages.py
+msgid "Rounded to 10 centimes"
+msgstr ""
+
+#: commera/commera_b2b/reseller_catalogues/pages.py
+msgid "Rounded to 5 centimes"
+msgstr ""
+
+#: commera/commera_b2b/reseller_catalogues/pages.py
+msgid "Rounded to the franc"
+msgstr ""
+
+#: commera/commera_b2b/doctype/commera_reseller_feed/commera_reseller_feed.json
+msgid "SHA-256 of the secret of the address. The secret is shown once to its owner and kept nowhere."
+msgstr ""
+
+#: commera/commera_b2b/reseller_catalogues/refusals.py
+msgid "Save your brand first."
+msgstr ""
+
+#: commera/commera_b2b/reseller_catalogues/refusals.py
+msgid "Save your margins first."
+msgstr ""
+
+#: commera/commera_b2b/doctype/commera_reseller_profile/commera_reseller_profile.json
+msgid "Second Colour"
+msgstr ""
+
+#: commera/commera_b2b/reseller_catalogues/refusals.py
+msgid "Second colour"
+msgstr ""
+
+#: dashboard/src/components/customer/CustomerCataloguesCard.vue
+msgid "See the list"
+msgstr ""
+
+#: commera/themes/commera_standard/pages/account/catalogues.html
+#, python-brace-format
+msgid "Sent to {0}."
+msgstr ""
+
+#: commera/commera_b2b/doctype/commera_reseller_profile/commera_reseller_profile.json
+msgid "Set by the server and never taken from a request."
+msgstr ""
+
+#: commera/themes/commera_standard/pages/account/catalogues.html
+msgctxt "A catalogue"
+msgid "Share"
+msgstr ""
+
+#: commera/commera_b2b/reseller_catalogues/words.py
+#, python-brace-format
+msgid "Shared until {0}"
+msgstr ""
+
+#: commera/commera_b2b/reseller_catalogues/sheet.py
+msgid "Sheet in my brand"
+msgstr ""
+
+#: commera/commera_b2b/doctype/commera_reseller_catalogue/commera_reseller_catalogue.json
+msgid "Shopify"
+msgstr ""
+
+#: commera/commera_b2b/doctype/commera_reseller_catalogue/commera_reseller_catalogue.json
+msgid "Stage"
+msgstr ""
+
+#: commera/themes/commera_standard/pages/account/catalogue_new.html
+msgctxt "Pictures of a catalogue"
+msgid "Standard"
+msgstr ""
+
+#: commera/themes/commera_standard/pages/account/catalogue_new.html
+msgid "Stays with you: never a link"
+msgstr ""
+
+#: dashboard/src/components/customer/CustomerCataloguesDrawer.vue
+msgctxt "A product feed"
+msgid "Stop"
+msgstr ""
+
+#: dashboard/src/components/customer/CustomerCataloguesDrawer.vue
+#, python-brace-format
+msgid "Stop the feed « {0} »?"
+msgstr ""
+
+#: commera/commera_b2b/doctype/commera_reseller_catalogue/commera_reseller_catalogue.json
+msgid "Stopped"
+msgstr ""
+
+#: dashboard/src/components/customer/CustomerCataloguesDrawer.vue
+msgctxt "A catalogue"
+msgid "Stopped"
+msgstr ""
+
+#: dashboard/src/components/customer/CustomerCataloguesDrawer.vue
+msgctxt "A product feed"
+msgid "Stopped"
+msgstr ""
+
+#: commera/themes/commera_standard/pages/account/catalogues.html
+#, python-brace-format
+msgid "Stopped: {0}"
+msgstr ""
+
+#: commera/commera_b2b/doctype/commera_catalogue_choice/commera_catalogue_choice.json
+msgid "Style Attribute Variant (a product of the shop), Item Group (a category) or Brand."
+msgstr ""
+
+#: commera/themes/commera_standard/pages/account/catalogue_new.html
+msgctxt "A product, of a catalogue"
+msgid "Take out"
+msgstr ""
+
+#: commera/themes/commera_standard/pages/account/catalogue_brand.html
+msgid "Take the logo off"
+msgstr ""
+
+#: commera/commera_b2b/doctype/commera_catalogue_choice/commera_catalogue_choice.json
+msgid "Taken Out"
+msgstr ""
+
+#: commera/themes/commera_standard/pages/account/catalogues.html
+msgid "The address you gave stops at once, and another one takes its place."
+msgstr ""
+
+#: commera/themes/commera_standard/pages/account/catalogue_feeds.html
+msgid "The address you gave stops at once: whoever reads it needs the new one."
+msgstr ""
+
+#: dashboard/src/components/customer/CustomerCataloguesCard.vue
+msgid "The catalogues are closed for the whole shop: Settings, Wholesale."
+msgstr ""
+
+#: commera/themes/commera_standard/pages/account/catalogue_brand.html
+msgid "The catalogues you already made do not change."
+msgstr ""
+
+#: commera/themes/commera_standard/pages/account/catalogue_new.html
+msgid "The columns"
+msgstr ""
+
+#: commera/commera_b2b/doctype/commera_reseller_catalogue/commera_reseller_catalogue.json
+msgid "The cover as a small JPEG, as base64."
+msgstr ""
+
+#: commera/commera_b2b/reseller_catalogues/refusals.py
+msgid "The email could not be sent. Copy the link and send it yourself."
+msgstr ""
+
+#: commera/themes/commera_standard/pages/account/catalogue_new.html
+msgid "The file, with the columns of Shopify"
+msgstr ""
+
+#: commera/themes/commera_standard/pages/account/catalogues.html
+msgid "The files you downloaded stay yours."
+msgstr ""
+
+#: commera/themes/commera_standard/pages/account/catalogue_new.html
+msgid "The first lines of the file"
+msgstr ""
+
+#: commera/themes/commera_standard/pages/account/catalogue_new.html
+msgid "The format"
+msgstr ""
+
+#: commera/templates/reseller_catalogues/mail.html
+#, python-brace-format
+msgid "The link is open until {0}."
+msgstr ""
+
+#: commera/commera_b2b/reseller_catalogues/refusals.py
+msgid "The logo must be a PNG or a JPEG."
+msgstr ""
+
+#: commera/themes/commera_standard/pages/account/catalogue_new.html
+msgctxt "The second step of a catalogue"
+msgid "The look"
+msgstr ""
+
+#: commera/themes/commera_standard/pages/account/catalogues.html
+msgid "The message wears your brand. The answer comes to you."
+msgstr ""
+
+#: commera/commera_b2b/reseller_catalogues/refusals.py
+msgid "The name cannot hold the signs less than and greater than."
+msgstr ""
+
+#: commera/themes/commera_standard/pages/account/catalogue_new.html
+msgid "The prices"
+msgstr ""
+
+#: commera/themes/commera_standard/pages/account/catalogue_margins.html
+msgid "The product comes before its category, and the category before the brand."
+msgstr ""
+
+#: commera/themes/commera_standard/pages/account/catalogue_new.html
+msgid "The products"
+msgstr ""
+
+#: commera/templates/reseller_catalogues/paper.html
+msgid "The sheet up to date,"
+msgstr ""
+
+#: commera/commera_b2b/reseller_catalogues/refusals.py
+msgid "The shop closed your access to catalogues."
+msgstr ""
+
+#: commera/commera_b2b/reseller_catalogues/words.py
+msgid "The shop stopped this address."
+msgstr ""
+
+#: commera/commera_b2b/doctype/commera_reseller_catalogue/commera_reseller_catalogue.json
+msgid "The shop the reseller made it in. Empty: the main shop. It holds what that shop sells, at their price there."
+msgstr ""
+
+#: commera/themes/commera_standard/pages/account/catalogue_new.html
+msgid "The stock is not in this file."
+msgstr ""
+
+#: dashboard/src/data/useCustomerCatalogues.js
+msgid "Their catalogues are kept. The files already downloaded stay with them. Their account and their orders do not change."
+msgstr ""
+
+#: dashboard/src/data/useCustomerCatalogues.js
+msgid "Their feed"
+msgstr ""
+
+#: dashboard/src/components/customer/CustomerCataloguesCard.vue
+#, python-brace-format
+msgid "Their group, {0}, does not have the catalogues."
+msgstr ""
+
+#: dashboard/src/components/customer/CustomerCataloguesCard.vue
+#, python-brace-format
+msgid "Their links and their feeds have not answered since {0}."
+msgstr ""
+
+#: dashboard/src/data/useCustomerCatalogues.js
+msgid "Their open link"
+msgstr ""
+
+#: dashboard/src/components/settings/ResellerCataloguesSettings.vue
+msgid "Their page"
+msgstr ""
+
+#: dashboard/src/data/useCustomerCatalogues.js
+#, python-brace-format
+msgid "Their {0} feeds"
+msgstr ""
+
+#: dashboard/src/data/useCustomerCatalogues.js
+#, python-brace-format
+msgid "Their {0} open links"
+msgstr ""
+
+#: commera/commera_b2b/reseller_catalogues/doors.py
+msgid "There is nothing here"
+msgstr ""
+
+#: dashboard/src/data/useCustomerCatalogues.js
+msgid "They cannot make any more."
+msgstr ""
+
+#: dashboard/src/components/neo/WholesaleGroupDrawer.vue
+msgid "They make their catalogues"
+msgstr ""
+
+#: dashboard/src/components/neo/WholesaleGroupDrawer.vue
+msgid "They see their prices and order."
+msgstr ""
+
+#: commera/commera_b2b/reseller_catalogues/refusals.py
+msgid "This catalogue has no open link."
+msgstr ""
+
+#: commera/commera_b2b/reseller_catalogues/refusals.py
+msgid "This catalogue is not finished yet."
+msgstr ""
+
+#: commera/commera_b2b/reseller_catalogues/refusals.py
+msgid "This catalogue would be too heavy. Take lighter pictures, or fewer products."
+msgstr ""
+
+#: commera/commera_b2b/reseller_catalogues/refusals.py
+#, python-brace-format
+msgid "This catalogue would run to more than {0} pages. Make your choice smaller."
+msgstr ""
+
+#: commera/commera_b2b/reseller_catalogues/refusals.py
+#, python-brace-format
+msgid "This choice holds more than {0} products. Make it smaller."
+msgstr ""
+
+#: commera/commera_b2b/reseller_catalogues/refusals.py
+msgid "This choice no longer holds any product."
+msgstr ""
+
+#: commera/commera_b2b/reseller_catalogues/refusals.py
+msgid "This could not be done."
+msgstr ""
+
+#: dashboard/src/components/customer/CustomerCataloguesCard.vue
+msgid "This customer has no group."
+msgstr ""
+
+#: commera/commera_b2b/reseller_catalogues/refusals.py
+msgid "This feed is being refreshed. Wait a moment."
+msgstr ""
+
+#: commera/commera_b2b/reseller_catalogues/refusals.py
+#, python-brace-format
+msgid "This feed was refreshed {0} times in 24 hours. Try again later."
+msgstr ""
+
+#: commera/commera_b2b/reseller_catalogues/refusals.py
+msgid "This file cannot be read as a picture. Send a PNG or a JPEG."
+msgstr ""
+
+#: commera/commera_b2b/reseller_catalogues/refusals.py
+msgid "This file holds what you pay: it never gets a link."
+msgstr ""
+
+#: commera/commera_b2b/reseller_catalogues/refusals.py
+#, python-brace-format
+msgid "This file would hold more than {0} lines. Make your choice smaller."
+msgstr ""
+
+#: commera/templates/reseller_catalogues/shared.html
+msgid "This link is no longer open"
+msgstr ""
+
+#: commera/commera_b2b/reseller_catalogues/refusals.py
+msgid "This logo is too large: 2 MB at most."
+msgstr ""
+
+#: commera/commera_b2b/reseller_catalogues/refusals.py
+msgid "This picture is too big. Send a smaller one."
+msgstr ""
+
+#: commera/commera_b2b/reseller_catalogues/preview.py
+msgid "This product"
+msgstr ""
+
+#: commera/commera_b2b/reseller_catalogues/refusals.py
+msgid "This shop cannot make PDF files at the moment."
+msgstr ""
+
+#: commera/themes/commera_standard/pages/account/catalogue_new.html
+msgid "Three a row"
+msgstr ""
+
+#: commera/themes/commera_standard/pages/account/catalogue_new.html
+msgid "Tick a category or a brand, or look for a product by its name."
+msgstr ""
+
+#: commera/themes/commera_standard/pages/account/catalogues.html
+msgctxt "An email"
+msgid "To"
+msgstr ""
+
+#: commera/commera_b2b/reseller_catalogues/refusals.py
+msgid "Two margins are for the same product, category or brand."
+msgstr ""
+
+#: commera/commera_b2b/reseller_catalogues/words.py
+#, python-brace-format
+msgid "Until {0}"
+msgstr ""
+
+#: commera/themes/commera_standard/pages/account/catalogue_new.html
+msgid "Updated each night."
+msgstr ""
+
+#: commera/commera_b2b/doctype/commera_reseller_profile/commera_reseller_profile.json
+msgid "VAT Number"
+msgstr ""
+
+#: commera/commera_b2b/reseller_catalogues/book.py
+msgid "VAT included"
+msgstr ""
+
+#: commera/commera_b2b/reseller_catalogues/refusals.py
+msgid "VAT number"
+msgstr ""
+
+#: commera/commera_b2b/reseller_catalogues/files.py
+msgid "VAT, %"
+msgstr ""
+
+#: commera/commera_b2b/reseller_catalogues/refusals.py
+msgid "Wait a moment, then try again."
+msgstr ""
+
+#: commera/commera_b2b/doctype/commera_reseller_profile/commera_reseller_profile.json
+msgid "Website"
+msgstr ""
+
+#: commera/commera_b2b/reseller_catalogues/files.py
+msgid "What I pay"
+msgstr ""
+
+#: commera/commera_b2b/reseller_catalogues/files.py
+msgid "What I pay, without VAT"
+msgstr ""
+
+#: commera/commera_b2b/doctype/commera_reseller_catalogue/commera_reseller_catalogue.json
+msgid "What It Holds"
+msgstr ""
+
+#: commera/themes/commera_standard/pages/account/catalogue_new.html
+#, python-brace-format
+msgid "What is under {0}"
+msgstr ""
+
+#: commera/themes/commera_standard/pages/account/catalogue_margins.html
+msgid "What it makes"
+msgstr ""
+
+#: commera/commera_b2b/reseller_catalogues/pages.py
+msgid "What you add to our prices"
+msgstr ""
+
+#: commera/themes/commera_standard/pages/account/catalogue_new.html
+msgid "Which price in the feed?"
+msgstr ""
+
+#: commera/themes/commera_standard/pages/account/catalogue_new.html
+msgid "Which price in the file?"
+msgstr ""
+
+#: commera/themes/commera_standard/pages/account/catalogues.html
+msgid "Whoever has this link will no longer open the catalogue."
+msgstr ""
+
+#: dashboard/src/components/customer/CustomerCataloguesDrawer.vue
+msgid "Whoever opens it reads that the catalogue is no longer shared. Their owner can open another one."
+msgstr ""
+
+#: commera/commera_b2b/doctype/commera_reseller_catalogue/commera_reseller_catalogue.json
+msgid "Why It Stopped"
+msgstr ""
+
+#: commera/commera_b2b/doctype/commera_reseller_feed/commera_reseller_feed.json
+msgid "Why the Last Refresh Stopped"
+msgstr ""
+
+#: commera/themes/commera_standard/pages/account/catalogues.html
+msgid "With the prices of today"
+msgstr ""
+
+#: dashboard/src/components/neo/WholesaleGroupDrawer.vue
+msgid "With their brand and their margins: PDF, Excel, CSV, Shopify, links and feeds."
+msgstr ""
+
+#: dashboard/src/components/settings/ResellerCataloguesSettings.vue
+msgid "With their brand and their selling prices. The right is given in the window of a group."
+msgstr ""
+
+#: commera/commera_b2b/reseller_catalogues/files.py
+msgid "Without VAT. Keep this file for yourself."
+msgstr ""
+
+#: commera/commera_b2b/doctype/commera_reseller_catalogue/commera_reseller_catalogue.json
+msgid "Working"
+msgstr ""
+
+#: commera/commera_b2b/reseller_catalogues/refusals.py
+msgid "Write one email address."
+msgstr ""
+
+#: commera/commera_b2b/reseller_catalogues/words.py
+msgid "Writing the file."
+msgstr ""
+
+#: commera/commera_b2b/reseller_catalogues/refusals.py
+#, python-brace-format
+msgid "You already wrote to this address {0} times in 24 hours."
+msgstr ""
+
+#: commera/themes/commera_standard/pages/account/catalogues.html
+msgid "You can leave this page, it will be here."
+msgstr ""
+
+#: commera/commera_b2b/reseller_catalogues/refusals.py
+#, python-brace-format
+msgid "You have too many margins of their own: {0} at most."
+msgstr ""
+
+#: commera/commera_b2b/reseller_catalogues/refusals.py
+#, python-brace-format
+msgid "You have {0} feeds, the most there can be. Stop one to make another."
+msgstr ""
+
+#: commera/commera_b2b/reseller_catalogues/refusals.py
+#, python-brace-format
+msgid "You made {0} catalogues in 24 hours, the most there can be. Try again later."
+msgstr ""
+
+#: dashboard/src/components/customer/CustomerCataloguesDrawer.vue
+msgid "You see neither their selling prices nor their margins."
+msgstr ""
+
+#: commera/commera_b2b/reseller_catalogues/refusals.py
+#, python-brace-format
+msgid "You sent {0} emails in 24 hours, the most there can be. Try again later."
+msgstr ""
+
+#: commera/commera_b2b/reseller_catalogues/book.py
+msgid "Your brand"
+msgstr ""
+
+#: commera/themes/commera_standard/pages/account/catalogues.html
+msgid "Your catalogues are closed"
+msgstr ""
+
+#: commera/commera_b2b/reseller_catalogues/refusals.py
+msgid "Your choice could not be read. Reload the page."
+msgstr ""
+
+#: commera/commera_b2b/reseller_catalogues/refusals.py
+msgid "Your choice has too many entries. Take categories rather than products one by one."
+msgstr ""
+
+#: commera/themes/commera_standard/pages/account/catalogue_new.html
+msgid "Your feed is being made: it answers in a moment."
+msgstr ""
+
+#: commera/themes/commera_standard/pages/account/catalogues.html
+msgid "Your links and your feeds no longer answer."
+msgstr ""
+
+#: commera/themes/commera_standard/pages/account/catalogues.html
+#, python-brace-format
+msgid "Your links and your feeds stopped answering on {0}."
+msgstr ""
+
+#: commera/commera_b2b/reseller_catalogues/pages.py
+msgid "Your logo, your colours, your contact details"
+msgstr ""
+
+#: commera/commera_b2b/reseller_catalogues/refusals.py
+msgid "Your message cannot hold a web address: the button opens your catalogue."
+msgstr ""
+
+#: commera/commera_b2b/reseller_catalogues/refusals.py
+#, python-brace-format
+msgid "Your message is too long: {0} characters at most."
+msgstr ""
+
+#: commera/commera_b2b/reseller_catalogues/pages.py
+msgid "Your products, then how it looks"
+msgstr ""
+
+#: commera/themes/commera_standard/pages/account/catalogue_feeds.html
+msgid "Your shop or a price comparison site reads an address, and finds our products there each morning at your price."
+msgstr ""
+
+#: commera/commera_b2b/reseller_catalogues/words.py
+msgid "at your prices"
+msgstr ""
+
+#: commera/commera_b2b/doctype/commera_reseller_catalogue/commera_reseller_catalogue.json
+msgid "both"
+msgstr ""
+
+#: commera/commera_b2b/doctype/commera_reseller_catalogue/commera_reseller_catalogue.json
+msgid "cost"
+msgstr ""
+
+#: commera/commera_b2b/reseller_catalogues/preview.py
+#, python-brace-format
+msgctxt "A price"
+msgid "from {0}"
+msgstr ""
+
+#: commera/commera_b2b/doctype/commera_reseller_catalogue/commera_reseller_catalogue.json
+msgid "full"
+msgstr ""
+
+#: commera/commera_b2b/doctype/commera_reseller_catalogue/commera_reseller_catalogue.json
+msgid "grid"
+msgstr ""
+
+#: commera/commera_b2b/reseller_catalogues/words.py
+msgid "in progress"
+msgstr ""
+
+#: commera/commera_b2b/reseller_catalogues/sheet.py
+#, python-brace-format
+msgid "in stock on {0}"
+msgstr ""
+
+#: commera/commera_b2b/reseller_catalogues/words.py
+msgid "just now"
+msgstr ""
+
+#: commera/themes/commera_standard/pages/account/catalogue_margins.html
+#, python-brace-format
+msgctxt "What a reseller earns"
+msgid "keep {0}"
+msgstr ""
+
+#: commera/commera_b2b/doctype/commera_reseller_catalogue/commera_reseller_catalogue.json
+msgid "light"
+msgstr ""
+
+#: commera/commera_b2b/doctype/commera_reseller_catalogue/commera_reseller_catalogue.json
+msgid "list"
+msgstr ""
+
+#: dashboard/src/components/neo/WholesaleGroupDrawer.vue
+msgid "no"
+msgstr ""
+
+#: commera/commera_b2b/reseller_catalogues/merchant.py
+msgctxt "A link"
+msgid "not opened yet"
+msgstr ""
+
+#: commera/commera_b2b/reseller_catalogues/merchant.py
+msgid "not read yet"
+msgstr ""
+
+#: commera/commera_b2b/reseller_catalogues/words.py
+msgid "not yet"
+msgstr ""
+
+#: commera/commera_b2b/reseller_catalogues/merchant.py
+#, python-brace-format
+msgid "opened {0}"
+msgstr ""
+
+#: commera/commera_b2b/doctype/commera_reseller_catalogue/commera_reseller_catalogue.json
+msgid "picture"
+msgstr ""
+
+#: commera/commera_b2b/doctype/commera_reseller_catalogue/commera_reseller_catalogue.json
+msgid "print"
+msgstr ""
+
+#: commera/commera_b2b/reseller_catalogues/merchant.py
+#, python-brace-format
+msgid "read {0}"
+msgstr ""
+
+#: commera/commera_b2b/doctype/commera_reseller_catalogue/commera_reseller_catalogue.json
+msgid "selling"
+msgstr ""
+
+#: commera/commera_b2b/doctype/commera_reseller_catalogue/commera_reseller_catalogue.json
+msgid "sober"
+msgstr ""
+
+#: commera/commera_b2b/doctype/commera_reseller_catalogue/commera_reseller_catalogue.json
+msgid "standard"
+msgstr ""
+
+#: dashboard/src/components/customer/CustomerCataloguesCard.vue
+#, python-brace-format
+msgid "the last one on {0}"
+msgstr ""
+
+#: dashboard/src/components/customer/CustomerCataloguesCard.vue
+msgid "they open again with the access"
+msgstr ""
+
+#: commera/commera_b2b/reseller_catalogues/words.py
+#, python-brace-format
+msgid "today at {0}"
+msgstr ""
+
+#: commera/commera_b2b/reseller_catalogues/words.py
+msgid "tonight"
+msgstr ""
+
+#: commera/commera_b2b/reseller_catalogues/lines.py
+msgid "units"
+msgstr ""
+
+#: commera/commera_b2b/reseller_catalogues/words.py
+msgid "when it is read again"
+msgstr ""
+
+#: commera/templates/reseller_catalogues/paper.html
+msgid "with today's price."
+msgstr ""
+
+#: commera/commera_b2b/reseller_catalogues/words.py
+msgid "with your prices"
+msgstr ""
+
+#: commera/themes/commera_standard/pages/account/catalogue_margins.html
+msgid "without VAT"
+msgstr ""
+
+#: commera/commera_b2b/reseller_catalogues/words.py
+msgid "without prices"
+msgstr ""
+
+#: dashboard/src/components/neo/WholesaleGroupDrawer.vue
+msgid "yes"
+msgstr ""
+
+#: commera/commera_b2b/reseller_catalogues/words.py
+#, python-brace-format
+msgid "yesterday at {0}"
+msgstr ""
+
+#: commera/commera_b2b/reseller_catalogues/pages.py
+#, python-brace-format
+msgid "{0} % VAT included"
+msgstr ""
+
+#: dashboard/src/data/useCustomerCatalogues.js
+#, python-brace-format
+msgid "{0} and their feed stop at once."
+msgstr ""
+
+#: dashboard/src/data/useCustomerCatalogues.js
+#, python-brace-format
+msgid "{0} and their {1} feeds stop at once."
+msgstr ""
+
+#: commera/commera_b2b/reseller_catalogues/words.py
+#, python-brace-format
+msgctxt "A day, a time"
+msgid "{0} at {1}"
+msgstr ""
+
+#: commera/commera_b2b/reseller_catalogues/preview.py
+#, python-brace-format
+msgid "{0} brands"
+msgstr ""
+
+#: dashboard/src/components/settings/ResellerCataloguesSettings.vue
+#, python-brace-format
+msgid "{0} catalogues"
+msgstr ""
+
+#: commera/commera_b2b/reseller_catalogues/preview.py
+#, python-brace-format
+msgid "{0} categories"
+msgstr ""
+
+#: dashboard/src/data/useCustomerCatalogues.js
+#, python-brace-format
+msgid "{0} feeds"
+msgstr ""
+
+#: commera/themes/commera_standard/pages/account/catalogue_feeds.html
+#, python-brace-format
+msgid "{0} feeds at most. A feed nobody reads for {1} days is no longer updated, until it is read again."
+msgstr ""
+
+#: dashboard/src/components/settings/ResellerCataloguesSettings.vue
+#, python-brace-format
+msgid "{0} feeds read"
+msgstr ""
+
+#: dashboard/src/components/settings/ResellerCataloguesSettings.vue
+#, python-brace-format
+msgid "{0} links"
+msgstr ""
+
+#: commera/themes/commera_standard/pages/account/catalogue_new.html
+#, python-brace-format
+msgctxt "The step of a form"
+msgid "{0} of 2"
+msgstr ""
+
+#: commera/commera_b2b/reseller_catalogues/words.py
+#, python-brace-format
+msgid "{0} pages"
+msgstr ""
+
+#: commera/commera_b2b/reseller_catalogues/preview.py
+#, python-brace-format
+msgid "{0} products added"
+msgstr ""
+
+#: dashboard/src/data/useCustomerCatalogues.js
+#, python-brace-format
+msgid "{0} stop at once."
+msgstr ""
+
+#: dashboard/src/data/useCustomerCatalogues.js
+#, python-brace-format
+msgid "{0} stops at once."
+msgstr ""
+
+#: commera/commera_b2b/reseller_catalogues/preview.py
+#, python-brace-format
+msgid "{0} taken out"
+msgstr ""
+
+#: commera/commera_b2b/reseller_catalogues/preview.py
+#, python-brace-format
+msgid "{0}, about {1} pages"
+msgstr ""
+
+#: dashboard/src/components/settings/ResellerCataloguesSettings.vue
+#, python-brace-format
+msgid "{0}, on {1}"
+msgstr ""
+
+#: commera/commera_b2b/reseller_catalogues/words.py
+#, python-brace-format
+msgid "{0}, without prices"
+msgstr ""
+
+#: commera/commera_b2b/reseller_catalogues/refusals.py
+#, python-brace-format
+msgid "{0}: some characters cannot be printed."
+msgstr ""
+
+#: commera/commera_b2b/reseller_catalogues/refusals.py
+#, python-brace-format
+msgid "{0}: this box is empty."
+msgstr ""
+
+#: commera/commera_b2b/reseller_catalogues/refusals.py
+#, python-brace-format
+msgid "{0}: too long."
+msgstr ""
+
+#: commera/commera_b2b/reseller_catalogues/refusals.py
+#, python-brace-format
+msgid "{0}: write it like #1F4A3A."
+msgstr ""
+
+#: commera/commera_b2b/reseller_catalogues/refusals.py
+#, python-brace-format
+msgid "{0}: write it like www.example.com."
+msgstr ""
+
+#: commera/commera_b2b/reseller_catalogues/refusals.py
+#, python-brace-format
+msgid "{0}: write one address, like name@example.com."
+msgstr ""
+
+#: commera/commera_b2b/reseller_catalogues/book.py
+#, python-brace-format
+msgctxt "42 products: Table, Kitchen"
+msgid "{0}: {1}"
+msgstr ""
+
+#: commera/commera_b2b/reseller_catalogues/share.py
+#, python-brace-format
+msgctxt "Subject: the reseller's brand, their catalogue"
+msgid "{0}: {1}"
+msgstr ""
+
+#: commera/themes/commera_standard/pages/account/catalogue_margins.html
+msgid "« I pay » and « I keep » are without VAT."
+msgstr ""
+
+#: commera/merged_products.py
+#, python-brace-format
+msgid "“{0}” is now on sale in the shop, on the page of the item merged into it: {1}."
+msgstr ""
+
+#: commera/merged_products.py
+#, python-brace-format
+msgid "“{0}” stays off sale: the page “{1}” has left the shop, and its address now leads to its category."
+msgstr ""
+
+#: commera/merged_products.py
+#, python-brace-format
+msgid "“{0}” stays off sale: the page “{1}” has left the shop, and its address now leads to the list of products."
+msgstr ""
+
+#: commera/themes/commera_standard/pages/account/catalogue_feeds.html
+msgctxt "A product feed"
+msgid "Refresh"
+msgstr ""
+
+#: commera/quick_order.py:111
+msgid "All to zero"
+msgstr ""
+
+#: commera/quick_order.py:147
+#, python-brace-format
+msgid "At most {0} lines per submission."
+msgstr ""
+
+#: commera/quick_order.py:116
+#: commera/themes/commera_standard/pages/quick_order.html:42
+msgid "Brought down to the stock:"
+msgstr ""
+
+#: commera/quick_order.py:110
+#, python-brace-format
+msgid "Brought down to {0}"
+msgstr ""
+
+#: commera/quick_order.py:119
+msgid "Enter at least one quantity."
+msgstr ""
+
+#: commera/quick_order.py:124
+msgid "Full screen"
+msgstr ""
+
+#: commera/quick_order.py:208
+msgid "Gift cards do not go through the quick order."
+msgstr ""
+
+#: commera/themes/commera_standard/pages/quick_order.html:147
+msgid "Indicative total"
+msgstr ""
+
+#: commera/quick_order.py:125
+msgid "Leave full screen"
+msgstr ""
+
+#: commera/themes/commera_standard/pages/quick_order.html:148
+msgid "List prices. Discounts and tax: at the cart."
+msgstr ""
+
+#: commera/quick_order.py:98
+#, python-brace-format
+msgid "Model · {0} variants"
+msgstr ""
+
+#: commera/quick_order.py:102
+#, python-brace-format
+msgid "No item carries the code {0}."
+msgstr ""
+
+#: commera/quick_order.py:101
+#, python-brace-format
+msgid "No model matches “{0}”."
+msgstr ""
+
+#: commera/themes/commera_standard/pages/quick_order.html:76
+msgid "No model open. Search a reference to begin."
+msgstr ""
+
+#: commera/quick_order.py:210
+msgid "No price for this item on your price list (price on request)."
+msgstr ""
+
+#: commera/quick_order.py:117
+#: commera/themes/commera_standard/pages/quick_order.html:46
+msgid "Not added:"
+msgstr ""
+
+#: dashboard/sharedWords.js:70
+msgid "Now"
+msgstr ""
+
+#: commera/commera_ecommerce/page/ecommerce_analytics/ecommerce_analytics.js:999
+msgid "Open"
+msgstr ""
+
+#: commera/quick_order.py:190
+#, python-brace-format
+msgid "Out of stock: nothing available for {0}."
+msgstr ""
+
+#: commera/quick_order.py:186
+#, python-brace-format
+msgid "Out of stock: {0} already in the cart, nothing more available."
+msgstr ""
+
+#: commera/quick_order.py:114
+#, python-brace-format
+msgid "Pieces added to the cart: {0}."
+msgstr ""
+
+#: commera/themes/commera_standard/pages/quick_order.html:56
+msgid "Reference, name or barcode"
+msgstr ""
+
+#: commera/themes/commera_standard/pages/quick_order.html:56
+msgid "Reference, name or barcode…"
+msgstr ""
+
+#: commera/quick_order.py:122
+#: commera/themes/commera_standard/pages/quick_order.html:24
+msgid "Resume"
+msgstr ""
+
+#: commera/quick_order.py:121
+#, python-brace-format
+msgid "Resume the entry of {0} ({1} lines, {2} pieces)?"
+msgstr ""
+
+#: commera/themes/commera_standard/pages/quick_order.html:151
+msgid "Send everything to the cart"
+msgstr ""
+
+#: commera/quick_order.py:103
+msgid "Several items carry this reference: give the name or the colour."
+msgstr ""
+
+#: commera/themes/commera_standard/pages/quick_order.html:32
+msgid "Sign in to see your prices"
+msgstr ""
+
+#: commera/themes/commera_standard/pages/quick_order.html:14
+msgid "Sign in to use the quick order."
+msgstr ""
+
+#: commera/quick_order.py:126
+msgid "Something went wrong. Try again."
+msgstr ""
+
+#: commera/quick_order.py:123
+#: commera/themes/commera_standard/pages/quick_order.html:25
+msgid "Start again"
+msgstr ""
+
+#: commera/quick_order.py:145
+msgid "The lines are invalid."
+msgstr ""
+
+#: commera/quick_order.py:64
+msgid "The quick order is not available in this shop."
+msgstr ""
+
+#: commera/quick_order.py:104 commera/quick_order.py:350
+msgid "This model is not available in this shop."
+msgstr ""
+
+#: commera/themes/commera_standard/pages/quick_order.html:11
+msgid "Type a reference, a name or a barcode: the grid of the model opens and you enter the quantities at the keyboard."
+msgstr ""
+
+#: commera/quick_order.py:118
+#: commera/themes/commera_standard/pages/quick_order.html:49
+msgid "View the cart"
+msgstr ""
+
+#: commera/themes/commera_standard/pages/quick_order.html:31
+msgid "You are ordering as a visitor: the prices shown are the shop's."
+msgstr ""
+
+#: commera/themes/commera_standard/pages/quick_order.html:74
+msgid "back to the search"
+msgstr ""
+
+#: commera/quick_order.py:96
+msgid "lines"
+msgstr ""
+
+#: commera/themes/commera_standard/pages/quick_order.html:74
+msgid "next cell"
+msgstr ""
+
+#: commera/quick_order.py:95
+msgid "pieces"
+msgstr ""
+
+#: commera/themes/commera_standard/pages/quick_order.html:74
+msgid "send everything"
+msgstr ""
+
+#: commera/shop_themes/sections.py:365
+msgid "type"
+msgstr ""
+
+#: commera/quick_order.py:120
+#, python-brace-format
+msgid "{0} lines at most per send: nothing was added. Send in parts."
+msgstr ""
+
+#: commera/quick_order.py:130
+#, python-brace-format
+msgid "{0} list price"
+msgstr ""
+
+#: commera/quick_order.py:115
+#, python-brace-format
+msgid "{0}: {1} asked, {2} kept ({3} available)"
+msgstr ""
+
+#: commera/quick_order.py:100
+msgid "↵ open the grid"
+msgstr ""
+
+#: commera/automation/quest_flows.py:266
+msgid "Wait again"
+msgstr ""
+
+#: commera/automation/follow_up_steps.py:132
+#, python-brace-format
+msgid "The shop does not know what to write for {0}. Write {1}, {2} or {3}."
 msgstr ""
