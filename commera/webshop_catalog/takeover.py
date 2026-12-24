@@ -7,8 +7,6 @@ from frappe.query_builder.functions import IfNull
 from frappe.utils.background_jobs import is_job_enqueued
 from pypika.terms import Case, ExistsCriterion
 
-from commera.storefront_cache import bump_epochs, get_epoch_cached
-
 SETTINGS = "Commera Settings"
 ITEM = "Website Item"
 PAGE = "Style Attribute Variant"
@@ -22,6 +20,9 @@ DOMAINS = ("shop", "catalog")
 
 def is_awaited() -> bool:
 	"""Whether the webshop's products still wait to be taken over. Asked by every page of the website."""
+	# Not at the top: storefront_cache loads guest_gates, which loads this file.
+	from commera.storefront_cache import get_epoch_cached
+
 	return bool(get_epoch_cached("takeover_awaited", (), DOMAINS, lambda: int(read_awaited()), ttl=60))
 
 
@@ -158,6 +159,8 @@ def mark_undone(journal: dict) -> None:
 def change_shop() -> None:
 	"""The website's pages carry the cart and the list of one shop or the other, and are kept in Frappe's cache."""
 	from frappe.website.utils import clear_website_cache
+
+	from commera.storefront_cache import bump_epochs
 
 	bump_epochs(*DOMAINS)
 	clear_website_cache()
