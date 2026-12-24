@@ -5,6 +5,7 @@ is left alone (a real webshop), and only the stand-ins made here are dropped aga
 import frappe
 
 from commera import guest_gates
+from commera.roles import add_commera_roles
 
 MODULE = "Commera Ecommerce"
 AUTONAMES = {
@@ -261,6 +262,9 @@ def ensure(names=None) -> list[str]:
 		)
 		doc.insert(ignore_permissions=True)
 		created.append(name)
+	if "Website Item" in created:
+		# The right the shop's admin has on every Website Item is given where the type is.
+		add_commera_roles()
 	forget_what_was_read()
 	return created
 
@@ -271,6 +275,7 @@ def drop(created: list[str]):
 	for name in reversed(list(STAND_INS)):
 		if name in created and frappe.db.exists("DocType", name):
 			frappe.delete_doc("DocType", name, force=True, ignore_permissions=True)
+			frappe.db.delete("Custom DocPerm", {"parent": name})
 	frappe.db.commit()
 	forget_what_was_read()
 
