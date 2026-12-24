@@ -3,12 +3,14 @@ from frappe import _
 
 from commera import seo
 from commera.automation import follow_ups  # //// Neoffice — the emails after an order
+from commera.commera_b2b.audience import may_pay_in_store  # //// Neoffice — an order collected in store
 from commera.commera_swiss_payments import actions  # //// Neoffice — PayPal's button
 from commera.localization import street  # //// Neoffice — the Swiss address form (street.py)
 from commera.localization.address_countries import AddressCountries, get_market_switches
 from commera.localization.address_states import get_address_format, get_phone_countries
 from commera.referral_links import apply_link_code  # //// Neoffice — a link that carries a discount code
 from commera.sdk import account, checkout, shop
+from commera.sdk.cart import get_open_cart_quotation  # //// Neoffice
 from commera.sdk.format import url
 from commera.taxes import get_store_tax_context
 from commera.utils import get_country_list
@@ -46,6 +48,12 @@ def get_preferred_addresses(addresses):
 	return preferred
 
 
+# //// Neoffice — who comes for an order collected in store: the person signed in, until they type somebody else.
+def get_collector_prefill(is_guest: bool, prefill: dict) -> dict:
+	known = prefill if is_guest else account.get_profile()
+	return {field: known.get(field) or "" for field in ("first_name", "last_name", "phone")}
+
+
 def get_context(context):
 	apply_link_code()  # //// Neoffice — before the page reads the cart
 	is_guest = frappe.session.user == "Guest"
@@ -53,6 +61,8 @@ def get_context(context):
 	context.other_markets = shop.list_other_market_countries()
 	context.saved_addresses = [] if is_guest else account.list_addresses()
 	context.pickup_locations = checkout.list_pickup_locations()
+	# //// Neoffice — said where the place is chosen, before the payment
+	context.pays_in_store = bool(context.pickup_locations) and may_pay_in_store(get_open_cart_quotation())
 	context.tax = get_store_tax_context()
 	# //// Neoffice — upstream's `country_titles` is gone: an address comes with its `lines`, country translated
 	# (localization/street.py), and no page puts its parts together any more.
@@ -75,6 +85,9 @@ def get_context(context):
 		"follow_up_notice": follow_ups.are_on(),
 		"sign_in_url": f"{url('/account/login')}?redirect-to={url('/cart/checkout')}",
 	}
+	context.checkout_config["collector"] = get_collector_prefill(
+		is_guest, context.checkout_config["prefill"]
+	)  # //// Neoffice
 	context.seo = seo.build_page_seo(
 		{"noindex": 1}, display_name=_("Checkout", context="Storefront checkout")
 	)

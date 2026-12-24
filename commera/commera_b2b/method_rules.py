@@ -66,6 +66,15 @@ def is_offered(quotation, method: str) -> bool:
 	return not is_guest_cart and bool(get_customer_lineage(quotation) & set(groups))
 
 
+def has_rules(method: str) -> bool:
+	"""Whether the method is kept for some shops, some customers or an age."""
+	settings = get_method_settings(method)
+	return bool(
+		settings
+		and (settings.get(SHOPS_FIELD) or get_method_groups(settings) or cint(settings.get(MIN_AGE_FIELD)))
+	)
+
+
 def get_shop(quotation) -> str | None:
 	"""The Website Profile the cart was made on, else the one serving the request, else the default one."""
 	current = getattr(frappe.local, "website_profile", None)

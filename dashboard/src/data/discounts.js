@@ -164,9 +164,12 @@ export function combinationLine(discount) {
   return kinds.length ? __('Combines with {0} discounts', [kinds.join(', ')]) : __('Does not combine with other discounts')
 }
 
+//// Neoffice — one use is said in the singular: upstream writes « 1 uses in total »
+const usesInTotal = (limit) => (limit === 1 ? __('1 use in total') : __('{0} uses in total', [limit]))
+
 export function limitLines(discount) {
   return [
-    Number(discount.usage_limit) && __('{0} uses in total', [discount.usage_limit]),
+    Number(discount.usage_limit) && usesInTotal(Number(discount.usage_limit)), //// Neoffice
     discount.once_per_customer && __('Once per customer'),
     Number(discount.budget) && __('Stops after {0} of discounts', [moneyIn(discount.budget, discount.currency)]),
   ].filter(Boolean)

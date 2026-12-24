@@ -21,7 +21,7 @@ def get_languages() -> dict:
 	codes = frappe.get_all("Language", filters={"enabled": 1}, pluck="name", order_by="name")
 	return {
 		"current": get_dashboard_language(),
-		"languages": [Language.from_code(code).as_dict() for code in codes],
+		"languages": [Language.from_code(code).as_admin_dict() for code in codes],  # //// Neoffice
 	}
 
 

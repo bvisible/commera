@@ -58,6 +58,7 @@ def record_checkout_activity(
 		cart_key=session_cart_key,
 		cart_name=session_cart.name if session_cart else None,
 		quotation_name=quotation.name if quotation else None,
+		quotation_born=quotation.get("creation") if quotation else None,  # //// Neoffice
 	)
 	if existing_name:
 		checkout = frappe.get_doc(ABANDONED_CHECKOUT_DOCTYPE, existing_name, for_update=True)
@@ -83,6 +84,9 @@ def record_checkout_activity(
 		}
 	)
 	checkout.set("lines", snapshot["lines"])
+	# //// Neoffice — the trace of a visitor still links the cart and the quotation erased since: upstream refused the
+	# //// payment itself on that link. This row only follows the shopper, it never stops one.
+	checkout.flags.ignore_links = True
 	# Guest/shopper checkout writes to an internal tracking record they do not hold DocType write perms on.
 	checkout.save(ignore_permissions=True)
 	return checkout.name
@@ -186,6 +190,8 @@ def set_checkout_recovered(checkout, sales_order_name: str):
 	checkout.recovered_via_email = (
 		1 if cint(checkout.recovery_clicks) > 0 or checkout.recovery_email_status == "Sent" else 0
 	)
+	# //// Neoffice — a cart or an account erased since does not keep it open.
+	checkout.flags.ignore_links = True
 	# Order placement closes the shopper's internal abandoned checkout record.
 	checkout.save(ignore_permissions=True)
 
@@ -416,11 +422,17 @@ def find_open_checkout_name(
 	cart_key: str | None,
 	cart_name: str | None,
 	quotation_name: str | None,
+	quotation_born=None,  # //// Neoffice
 ) -> str | None:
 	table = DocType(ABANDONED_CHECKOUT_DOCTYPE)
 	matchers = []
 	if quotation_name:
-		matchers.append(table.quotation == quotation_name)
+		# //// Neoffice — a deleted quotation's number goes to the next one, as in find_matching_open_checkouts: upstream
+		# //// wrote this shopper's e-mail and cart on the trace of another, whose reminder link then opened them.
+		same_quotation = table.quotation == quotation_name
+		if quotation_born:
+			same_quotation = same_quotation & (table.last_activity_at >= quotation_born)
+		matchers.append(same_quotation)
 	if cart_name:
 		matchers.append(table.cart == cart_name)
 	if cart_key:

@@ -6,6 +6,7 @@
 import { computed } from 'vue'
 import { Combobox } from 'frappe-ui'
 import { useLinkSearch } from '../../data/linkSearch'
+import { __ } from '../../data/translation' //// Neoffice
 
 const props = defineProps({
   field: { type: Object, required: true },
@@ -20,10 +21,13 @@ const props = defineProps({
 
 const emit = defineEmits(['update:modelValue'])
 
+//// Neoffice — a country is kept by its English name and read in the merchant's language, as the server's options are.
+const chosen = computed(() => (props.field.options === 'Country' ? __(props.modelValue) : props.modelValue))
+
 const search = useLinkSearch(
   props.optionsPath,
   () => ({ doctype: props.field.options }),
-  () => props.modelValue,
+  () => chosen.value, //// Neoffice — what the control shows is no search
 )
 
 // A search returns only what matches the query, so the stored value is merged in or it vanishes
@@ -31,7 +35,7 @@ const search = useLinkSearch(
 const options = computed(() => {
   const merged = new Map((search.results.data ?? []).map((option) => [option.value, option]))
   if (props.modelValue && !merged.has(props.modelValue)) {
-    merged.set(props.modelValue, { label: props.modelValue, value: props.modelValue })
+    merged.set(props.modelValue, { label: chosen.value, value: props.modelValue }) //// Neoffice
   }
   return [...merged.values()]
 })

@@ -26,8 +26,18 @@ export async function list_pickup_locations() {
 	return get_request('checkout.list_pickup_locations');
 }
 
-export async function set_store_pickup({ warehouse, email, business }) {
-	return post('checkout.set_store_pickup', { warehouse, email, business });
+export async function set_store_pickup({
+	warehouse,
+	email,
+	business,
+	collector, // //// Neoffice — who comes for it
+}) {
+	return post('checkout.set_store_pickup', {
+		warehouse,
+		email,
+		business,
+		collector, // //// Neoffice
+	});
 }
 
 export async function list_shipping_options() {

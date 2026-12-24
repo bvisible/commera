@@ -44,6 +44,10 @@ export const compactMoney = (amount) => formatter.compact_money(amount, storeCur
 
 export const count = (value) => formatter.number(value ?? 0)
 
+//// Neoffice — a figure drawn by a chart (sharedWords.js): the site's own separators, not those of the browser's language.
+export const chartFigure = (value, digits = 0, short = false) =>
+  short ? formatter.compact(value, formatter.number_format) : formatter.number(value, digits)
+
 export const symbolFor = (currency = storeCurrency) => formatter.symbol(currency).trim()
 
 export const formatDate = (value, style = 'medium') => formatter.date(value, style)
@@ -165,6 +169,7 @@ const THEMES = {
   partially_refunded: 'gray',
   partially_paid: 'amber',
   cod: 'gray',
+  at_pickup: 'amber', //// Neoffice — paid when its buyer comes for it
   not_charged: 'gray',
   awaiting_payment: 'gray',
   delivery_note_drafted: 'gray',

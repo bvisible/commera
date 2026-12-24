@@ -30,6 +30,7 @@ class CommeraEmail(Document):
 			"gift_card",  # //// Neoffice — the gift card bought (commera_loyalty/emails.py)
 			"gift_card_balance",  # //// Neoffice — what is left on the card that paid
 			"quote_requested",  # //// Neoffice — the copy of a quote request (b2b/quote_emails.py)
+			"order_ready_for_pickup",  # //// Neoffice — an order waits at its pickup place (orders/pickup.py)
 		]
 		email_template: DF.Link | None
 		enabled: DF.Check

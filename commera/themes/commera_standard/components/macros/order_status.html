@@ -15,6 +15,8 @@
 	"returned": "bg-surface-gray-2 text-ink-gray-8",
 	"not_yet_shipped": "bg-surface-gray-2 text-ink-gray-7",
 } %}
+{#- //// Neoffice — an order collected in store. Said apart: a comment inside the braces above breaks the page. #}
+{%- set _ = stage_classes.update({"ready_for_pickup": "bg-surface-green-2 text-ink-green-8"}) %}
 
 {% macro order_status(stage, dot=True) %}
 <span class="{{ stage_classes.get(stage.key, 'bg-surface-gray-2 text-ink-gray-8') }} inline-flex h-6 shrink-0 items-center gap-1.5 rounded-full px-2.5 text-xs font-medium whitespace-nowrap">{% if dot %}<span class="size-1.5 shrink-0 rounded-full bg-current" aria-hidden="true"></span>{% endif %}{{ stage.label }}</span>

@@ -8,6 +8,7 @@
 {% from "components/macros/gift_card.html" import bought_cards, cards_due, left_on_card %}
 {# //// Neoffice — the four steps of a parcel, the drawer of a return and the card of each request. #}
 {% from "components/macros/parcel.html" import parcel_steps %}
+{% from "components/macros/pickup_visit.html" import pickup_visit %}
 {% from "components/macros/order_return.html" import return_drawer, return_card with context %}
 {% set v = order_view %}
 {% set order = v.order %}
@@ -76,10 +77,10 @@
 {%- endmacro %}
 
 {# //// Neoffice — what the carrier collects, beside the headline that says where the order is. #}
-{% macro pay_on_delivery() %}
+{% macro pay_on_delivery(label=_("Pay on delivery"), due=v.payment_summary.cod_due_amount) %}
 <div class="inline-flex shrink-0 items-center gap-2 self-start rounded-xl border border-outline-amber-3 bg-surface-amber-1 px-3.5 py-2 sm:self-center">
-	<span class="text-xs font-medium text-ink-amber-9">{{ _("Pay on delivery") }}</span>
-	<span class="tabular text-sm font-semibold text-ink-gray-9"><bdi>{{ commera.format.money_html(v.payment_summary.cod_due_amount, order.currency) }}</bdi></span>
+	<span class="text-xs font-medium text-ink-amber-9">{{ label }}</span>
+	<span class="tabular text-sm font-semibold text-ink-gray-9"><bdi>{{ commera.format.money_html(due, order.currency) }}</bdi></span>
 </div>
 {%- endmacro %}
 
@@ -189,11 +190,13 @@
 					{% if v.payment_summary.cod_due_amount > 0 %}
 					{# //// Neoffice — what is due at the door, said once #}
 					{{ pay_on_delivery() }}
+					{% elif v.payment_summary.due_in_store > 0 %}
+					{{ pay_on_delivery(_("To pay in store"), v.payment_summary.due_in_store) }}
 					{% endif %}
 				</div>
 
 				{# //// Neoffice — each parcel draws its own steps: the order's are drawn before there is one. #}
-				{% if v.stepper and not v.packages %}
+				{% if v.stepper and (v.visit or not v.packages) %}
 				<ol class="mt-6 grid {{ 'grid-cols-3' if (v.stepper | length) == 3 else 'grid-cols-4' }}" aria-label="{{ _('Order progress') }}">
 					{% for step in v.stepper %}
 					<li class="relative flex flex-col items-center text-center" {% if step.state in ('current', 'hold') %}aria-current="step"{% endif %}>
@@ -230,6 +233,8 @@
 					{% endfor %}
 				</ol>
 				{% endif %}
+				{# //// Neoffice — an order collected in store: where, until when, what to show #}
+				{% if v.visit and v.visit.shows_place %}{{ pickup_visit(v.visit, order.name) }}{% endif %}
 			</section>
 			{# //// Neoffice — the end of the parcel's own card #}
 			{% endif %}
@@ -315,8 +320,9 @@
 			{# Unfulfilled / Awaiting Shipment Group #}
 			{% if v.unfulfilled_items %}
 			<section class="border-outline-gray-2 bg-surface-base md:rounded-2xl md:border md:px-6 md:pb-2 md:pt-5">
-				<h2 class="text-lg font-medium text-ink-gray-9">{{ _("Awaiting shipment") if v.packages else _("Items in your order") }}</h2>
-				<p class="mt-0.5 text-sm text-ink-gray-6">{# //// Neoffice — gift cards alone are never dispatched #}{{ v.unfulfilled_count_label if v.owes_no_delivery else _("Dispatch date not confirmed yet · {0}").format(v.unfulfilled_count_label) }}</p>
+				{# //// Neoffice — an order collected in store is never dispatched #}
+				<h2 class="text-lg font-medium text-ink-gray-9">{{ (_("Still to prepare") if v.visit else _("Awaiting shipment")) if v.packages else _("Items in your order") }}</h2>
+				<p class="mt-0.5 text-sm text-ink-gray-6">{# //// Neoffice — gift cards alone are never dispatched #}{{ v.unfulfilled_count_label if (v.owes_no_delivery or v.visit) else _("Dispatch date not confirmed yet · {0}").format(v.unfulfilled_count_label) }}</p>
 				<ul class="mt-4 divide-y divide-outline-gray-2 border-t border-outline-gray-2 max-md:border-b">
 					{% for line in v.unfulfilled_items %}
 					{{ item_row(line) }}
@@ -394,7 +400,7 @@
 					{% if order.shipping %}
 					{{ summary_row(_("Shipping"), order.shipping) }}
 					{% elif not v.only_cards %} {# //// Neoffice — gift cards alone travel by email #}
-					<div class="flex justify-between gap-3"><dt class="min-w-0 [overflow-wrap:anywhere]">{{ _("Shipping") }}</dt><dd class="shrink-0 whitespace-nowrap font-medium text-ink-green-8">{{ _("Free", context="Price") }}</dd></div> {# //// Neoffice — "Free" as a price #}
+					<div class="flex justify-between gap-3"><dt class="min-w-0 [overflow-wrap:anywhere]">{{ _("Store pickup") if v.is_store_pickup else _("Shipping") }}</dt><dd class="shrink-0 whitespace-nowrap font-medium text-ink-green-8">{{ _("Free", context="Price") }}</dd></div> {# //// Neoffice — "Free" as a price #}
 					{% endif %}
 					{% if order.cod_charge %}{{ summary_row(_("Cash on delivery fee"), order.cod_charge) }}{% endif %}
 					{% for charge in order.taxes + order.plugin_fees %}
@@ -450,13 +456,17 @@
 					<p class="text-sm font-medium text-ink-gray-9">{{ _("Cash on delivery") }}</p>
 					{# //// Neoffice — not once the goods went back: nothing is asked any more #}
 					{% if v.payment_summary.cod_due_amount > 0 %}<p class="mt-0.5 text-sm text-ink-gray-6">{{ _("Pay when your package arrives") }}</p>{% endif %}
+					{# //// Neoffice — an order collected in store, paid there #}
+					{% elif v.payment_summary.state_key == "at_pickup" %}
+					<p class="text-sm font-medium text-ink-gray-9">{{ _("To pay in store") }}</p>
+					<p class="mt-0.5 text-sm text-ink-gray-6">{{ _("Cash, card or TWINT") }}</p>
 					{# //// Neoffice — a free order (commera_b2b): nothing was paid, nothing is asked. #}
 					{% elif v.payment_summary.nothing_due %}
 					<p class="text-sm font-medium text-ink-gray-9">{{ _("No payment due") }}</p>
 					{# //// Neoffice — "Paid by TWINT on 16 December": how and when, in one sentence. #}
 					{% elif v.payment_summary.state_key == "paid" %}
 					{% set method, day = v.payment_summary.method, v.payment_summary.paid_on_label %}
-					<p class="text-md text-ink-gray-7" data-order-paid><bdi>{% if method and day %}{{ _("Paid by {0} on {1}").format(method, day) | e }}{% elif method %}{{ _("Paid by {0}").format(method) | e }}{% elif day %}{{ _("Paid on {0}").format(day) | e }}{% else %}{{ _("Paid") }}{% endif %}</bdi></p>
+					<p class="text-md text-ink-gray-7" data-order-paid><bdi>{% if v.payment_summary.paid_in_store %}{{ (_("Paid in store on {0}").format(day) if day else _("Paid in store")) | e }}{% elif method and day %}{{ _("Paid by {0} on {1}").format(method, day) | e }}{% elif method %}{{ _("Paid by {0}").format(method) | e }}{% elif day %}{{ _("Paid on {0}").format(day) | e }}{% else %}{{ _("Paid") }}{% endif %}</bdi></p>
 					{% elif v.payment_summary.state_key == "partially_paid" %}
 					{# //// Neoffice — same size, and the means of payment beside it #}
 					<p class="text-sm font-medium text-ink-amber-9">{{ _("Partly paid") }}{% if v.payment_summary.method %} · <bdi class="font-normal text-ink-gray-7">{{ v.payment_summary.method }}</bdi>{% endif %}</p>
@@ -522,7 +532,7 @@
 					<div class="flex flex-col gap-4 border-t border-outline-gray-2 px-5 py-4 sm:px-6">
 						{% if v.is_store_pickup and v.pickup_store %}
 						<div>
-							<p class="text-xs font-medium text-ink-gray-6">{{ _("Pickup from") }}</p>
+							<p class="text-xs font-medium text-ink-gray-6">{{ _("Pickup from", context="Store pickup") }}</p>{# //// Neoffice — a parcel too is picked up from somewhere #}
 							<address class="mt-1.5 not-italic text-sm leading-relaxed text-ink-gray-7">
 								{% if v.pickup_store.title %}<span class="block font-medium text-ink-gray-9"><bdi>{{ v.pickup_store.title | e }}</bdi></span>{% endif %}
 								{# //// Neoffice — as its country writes it: "1003 Lausanne" (localization/street.py) #}
@@ -553,11 +563,12 @@
 				{% else %}
 				{# //// Neoffice — the delivery is one block, its parts divided by a line #}
 				<section class="order-4 flex flex-col gap-5 rounded-2xl border {{ 'border-outline-red-3' if v.hold_is_address else 'border-outline-gray-2' }} bg-surface-base p-5 sm:p-6 lg:order-none">
-					{% if not v.only_cards %} {# //// Neoffice — gift cards alone go to an email address #}
+					{% set told_above = v.visit and v.visit.shows_place %}{# //// Neoffice — the place is in the order's own card #}
+					{% if not v.only_cards and not told_above %} {# //// Neoffice — gift cards alone go to an email address #}
 					<div>
 						<div class="flex items-center justify-between gap-2">
 							{# //// Neoffice — "Delivered to" once it is #}
-							<h2 class="text-md font-medium text-ink-gray-9">{{ _("Pickup from") if v.is_store_pickup else _("Delivered to") if v.delivered_label else _("Delivery address") }}</h2>
+							<h2 class="text-md font-medium text-ink-gray-9">{{ _("Pickup from", context="Store pickup") if v.is_store_pickup else _("Delivered to") if v.delivered_label else _("Delivery address") }}</h2>
 							{% if v.hold_is_address and not v.is_store_pickup %}
 							<span class="text-xs font-medium text-ink-red-8">{{ _("Needs confirmation") }}</span>
 							{% endif %}
@@ -596,7 +607,7 @@
 					{% endif %}
 
 					{% if order.email %}
-					<div{% if not v.only_cards %} class="border-t border-outline-gray-2 pt-4"{% endif %}> {# //// Neoffice — only_cards: the first of the section #}
+					<div{% if not (v.only_cards or told_above) %} class="border-t border-outline-gray-2 pt-4"{% endif %}> {# //// Neoffice — only_cards: the first of the section #}
 						<h2 class="text-md font-medium text-ink-gray-9">{{ _("Contact") }}</h2>
 						<p class="mt-2 text-sm text-ink-gray-8 [overflow-wrap:anywhere]"><bdi>{{ order.email }}</bdi></p>
 					</div>

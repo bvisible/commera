@@ -239,10 +239,11 @@ const companyLink = computed(() =>
             {{ company.data.address ?? __('No address set yet') }}
           </p>
         </SettingsRow>
+        <!-- //// Neoffice — the country is said in the merchant's language, its record is named in English -->
         <SettingsRow :title="__('Currency')">
           <SkeletonText v-if="!company.data" class="w-24 text-base" />
           <p v-else class="text-base text-ink-gray-7">
-            {{ company.data.currency }}<span v-if="company.data.country"> · {{ company.data.country }}</span>
+            {{ company.data.currency }}<span v-if="company.data.country"> · {{ __(company.data.country) /* //// Neoffice */ }}</span>
           </p>
         </SettingsRow>
         <SettingsRow

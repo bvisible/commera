@@ -5,7 +5,7 @@
 	<template x-for="method in payment_methods" :key="method.id">
 		<label class="choice-card items-center text-md">
 			<input type="radio" name="payment_method" :value="method.id" x-model="payment_method" @change="error = ''" class="size-4"><!-- //// Neoffice — the other method's refusal leaves with it -->
-			<span><bdi x-text="method.title"></bdi>{# //// Neoffice — PayPal also takes a card, without an account. #}<span x-show="provider_cards.includes(method.id)">&nbsp;{{ _("or card") }}</span></span>
+			<span><bdi x-text="method.title"></bdi>{# //// Neoffice — PayPal also takes a card, without an account. #}<span x-show="provider_cards.includes(method.id)">&nbsp;{{ _("or card") }}</span><span x-show="method.note" x-text="method.note" class="block text-base text-ink-gray-6"></span></span>{# //// Neoffice — note: an order paid where it is collected #}
 		</label>
 	</template>
 	<p x-show="!payment_methods.length" class="text-md text-ink-gray-6">{{ _("No payment methods are available. Please contact the store.") }}</p>

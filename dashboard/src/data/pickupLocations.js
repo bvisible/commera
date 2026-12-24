@@ -21,6 +21,7 @@ const { attempt, call, loading } = createAdminCaller('settings.')
 
 // Frappe answers 1/0, and a Switch handed a number never reads it as its starting state.
 const pickupEnabled = computed(() => Boolean(screen.value?.store_pickup_enabled))
+const paysAtPickup = computed(() => Boolean(screen.value?.pays_at_pickup)) //// Neoffice — the buyer may pay on the spot
 const warehouses = computed(() => screen.value?.warehouses ?? [])
 
 // What checkout actually offers: a warehouse allowed for pickup but without an address is skipped
@@ -58,6 +59,7 @@ export const pickupLocations = {
   loadError,
   loading,
   pickupEnabled,
+  paysAtPickup, //// Neoffice
   warehouses,
   activeCount,
   load,

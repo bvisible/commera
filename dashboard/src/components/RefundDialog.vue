@@ -5,6 +5,9 @@ import { Button, Dialog, TextInput, toast } from 'frappe-ui'
 import { useMethodAction, trySubmit } from '../data/api'
 import { moneyIn, symbolFor } from '../data/format' // //// Neoffice — see ask_amount
 import { __ } from '../data/translation'
+//// Neoffice
+import TillPicks from './neo/TillPicks.vue'
+import { noTillText } from './order/pickupView'
 
 const props = defineProps({
   orderId: { type: String, required: true },
@@ -25,17 +28,32 @@ const typed = ref('')
 const amount = computed(() => (status.ask_amount ? Number(typed.value) : status.refundable_amount))
 const ready = computed(() => !status.ask_amount || (amount.value > 0 && amount.value <= status.refundable_amount))
 
+// //// Neoffice — tills: given back at the counter, the money leaves the till that is open (orders/till.py).
+const tills = status.manual ? status.tills : null
+// Several drawers and none the server could tell: the merchant says which one the money leaves, or none.
+const session = ref(tills?.session ?? null)
+// Why no till is offered: none is open, his own does not take this mode, or only other people's are open.
+const noTill = () =>
+  tills.lacking
+    ? __('The till {0} does not take this method: this amount will not be in its day.', [tills.lacking])
+    : noTillText(tills.others)
+const mustChoose = computed(() => Boolean(tills?.sessions.length) && session.value === null)
+const tillParams = () =>
+  tills ? { till_session: session.value || undefined, tills_shown: JSON.stringify(tills.sessions.map((entry) => entry.name)) } : {}
+// ////
+
 // Block double clicks even before the request enters its loading state.
 const refunding = ref(false)
 
 async function refund() {
-  if (refunding.value || !status.version || !ready.value) return // //// Neoffice — see ask_amount
+  if (refunding.value || !status.version || !ready.value || mustChoose.value) return // //// Neoffice — see ask_amount and tills
   refunding.value = true
   try {
     const refunded = await trySubmit(refundAction, {
       order_id: props.orderId,
       amount: amount.value, // //// Neoffice — see ask_amount
       expected_version: status.version,
+      ...tillParams(), // //// Neoffice — see tills
     })
     if (!refunded) {
       open.value = false
@@ -100,6 +118,23 @@ async function refund() {
           }}
         </p>
 
+        <!-- //// Neoffice — see tills -->
+        <template v-if="tills">
+          <p class="neo-part !mb-0">{{ __('From which till?') }}</p>
+          <TillPicks
+            v-if="tills.sessions.length"
+            v-model:session="session"
+            :sessions="tills.sessions"
+            :label="__('From which till?')"
+            :none="__('None: this amount will not be in the day of a till.')"
+            :disabled="refunding"
+          />
+          <p v-else class="neo-note neo-note--warn m-0">
+            <span class="lucide-triangle-alert mt-0.5 size-4 shrink-0" aria-hidden="true" />
+            {{ noTill() }}
+          </p>
+        </template>
+
         <!-- //// Neoffice — sent_by: this total already counts it -->
         <p v-if="status.amount_refunded && !status.sent_by" class="text-p-sm text-ink-gray-5">
           {{ __('{0} has already been refunded on this order.', [money(status.amount_refunded)]) }}
@@ -126,7 +161,7 @@ async function refund() {
           :disabled="refunding || !status.version || !ready"
           @click="refund"
         />
-        <!-- //// Neoffice — sent_by, as above -->
+        <!-- //// Neoffice — sent_by, as above; mustChoose, see tills -->
         <Button
           v-else
           class="w-full sm:w-auto"
@@ -134,7 +169,7 @@ async function refund() {
           theme="red"
           :label="status.manual ? __('Record refund') : __('Refund {0}', [money(status.refundable_amount)])"
           :loading="refunding"
-          :disabled="refunding || !status.version"
+          :disabled="refunding || !status.version || mustChoose"
           @click="refund"
         />
       </div>

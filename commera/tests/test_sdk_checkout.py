@@ -321,6 +321,9 @@ class TestSdkCheckout(IntegrationTestCase):
 				"title": "Cash on Delivery",
 				"is_cash_on_delivery": True,
 				"collects_phone": False,
+				# //// Neoffice — paid in store, when the order is collected there, and what to say of it.
+				"is_paid_in_store": False,
+				"note": None,
 			},
 		)
 

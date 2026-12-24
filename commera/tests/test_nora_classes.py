@@ -70,7 +70,9 @@ class TestNoraClasses(unittest.TestCase):
 				"api_orders.cancel_order",
 				"api_orders.create_refund_payment_entry",
 				"catalog.delete_product",
+				"fulfilment.hand_over_pickup",  # //// Neoffice — the goods and the money at the counter
 				"fulfilment.record_payment",
+				"fulfilment.undo_pickup_handover",  # //// Neoffice
 				# //// Neoffice — a gift card is money, and the loyalty rules change what every buyer pays
 				"gift_cards.check_gift_card_file",
 				"gift_cards.email_gift_card",
@@ -88,6 +90,7 @@ class TestNoraClasses(unittest.TestCase):
 				"questions.release_question",
 				"return_requests.answer_return_request",  # //// Neoffice
 				"returns.return_items",
+				"settings.save_pay_at_pickup",  # //// Neoffice — an order collected in store may be paid there
 				"swiss_post.cancel_label",  # //// Neoffice — La Poste charges a label
 				"swiss_post.make_label",  # //// Neoffice
 			],

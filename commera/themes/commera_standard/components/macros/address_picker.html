@@ -1,9 +1,12 @@
 {% from "components/macros/form.html" import field, required_mark, select %}
 {% from "components/macros/icons.html" import icon %}
+{# //// Neoffice — who collects an order in store is no address: a browser fills his name without « shipping » or « billing ». #}
+{% macro autofill(kind) -%}{{ kind ~ " " if kind != "collector" }}{%- endmacro %}
+
 {% macro address_input(kind, field, label, autocomplete, required=True, type="text", maxlength=140) -%}
 <label class="flex min-w-0 flex-col gap-2">
 	<span class="field-label">{{ label }}{% if required %}{{ required_mark() }}{% endif %}</span>
-	<input type="{{ type }}" x-model="forms.{{ kind }}.{{ field }}" autocomplete="{{ kind }} {{ autocomplete }}" maxlength="{{ maxlength }}" {{ "required" if required }} class="field">
+	<input type="{{ type }}" x-model="forms.{{ kind }}.{{ field }}" autocomplete="{{ autofill(kind) }}{{ autocomplete }}" maxlength="{{ maxlength }}" {{ "required" if required }} class="field">{# //// Neoffice — autofill #}
 </label>
 {%- endmacro %}
 
@@ -75,7 +78,7 @@
 				<span class="tabular" x-text="phone_isd(`{{ kind }}`)"></span>
 				<span class="text-ink-gray-6">{{ icon("down", "size-4") }}</span>
 			</button>
-			<input id="{{ kind }}-phone" x-ref="{{ kind }}_phone_input" type="tel" x-model="forms.{{ kind }}.phone" autocomplete="{{ kind }} tel-national" inputmode="tel" maxlength="20" required class="tabular h-full min-w-0 flex-1 rounded-e-lg bg-transparent px-3.5 text-md text-ink-gray-9 outline-none placeholder:text-ink-gray-4">
+			<input id="{{ kind }}-phone" x-ref="{{ kind }}_phone_input" type="tel" x-model="forms.{{ kind }}.phone" autocomplete="{{ autofill(kind) }}tel-national" inputmode="tel" maxlength="20" required class="tabular h-full min-w-0 flex-1 rounded-e-lg bg-transparent px-3.5 text-md text-ink-gray-9 outline-none placeholder:text-ink-gray-4">{# //// Neoffice — autofill #}
 		</div>
 		<div x-cloak x-show="phones.{{ kind }}.open" class="absolute start-0 top-full z-20 mt-1 w-full overflow-hidden rounded-xl border border-outline-gray-3 bg-surface-base shadow-lg">
 			<div class="relative border-b border-outline-gray-2">

@@ -6,11 +6,15 @@ from frappe.contacts.doctype.address.address import get_address_display, get_def
 from frappe.integrations.utils import make_get_request
 from frappe.utils.data import cint, cstr, flt, getdate
 
+from commera import pickup_places  # //// Neoffice
 from commera.b2b.quote_settings import ANSWER_FIELD, REQUESTS_FIELD, VALIDITY_FIELD  # //// Neoffice
 from commera.b2b.settings import B2B_SETTINGS_FIELDS
 from commera.b2b.visitor_request import ADDRESSES_FIELD  # //// Neoffice
+from commera.commera_b2b.offline import PICKUP  # //// Neoffice
+from commera.commera_payment_gateways.connectors import get_available_payment_modes  # //// Neoffice
 from commera.data.product_taxonomy import CATEGORY_OPTIONS
 from commera.install_store_demo import can_install_demo
+from commera.localization.country_names import get_country_options  # //// Neoffice
 from commera.orders.return_requests import SWITCH  # //// Neoffice
 from commera.shop_contact import get_contact  # //// Neoffice
 from commera.shop_notices import NOTICES_FIELD  # //// Neoffice
@@ -334,6 +338,10 @@ def get_link_options(doctype: str, search_text: str | None = None):
 	if doctype not in get_linked_doctypes() | PICKUP_LINK_DOCTYPES:
 		frappe.throw(frappe._("{0} is not linked from {1}").format(doctype, SETTINGS_DOCTYPE))
 
+	# //// Neoffice — a country is offered and found by the name the merchant reads (commera/localization/country_names.py)
+	if doctype == "Country":
+		return get_country_options(search_text)
+
 	filters = {"enabled": 1, "selling": 1} if doctype == "Price List" else {}
 	if search_text:
 		filters["name"] = ("like", f"%{cstr(search_text)}%")
@@ -423,7 +431,13 @@ def get_locations():
 		)
 	)
 
+	# //// Neoffice — the hours of a place, its preparation time, what it says to who comes, and whether one may pay there
+	choices = pickup_places.describe_settings([warehouse.name for warehouse in warehouses])
+	places = choices.pop("places")
+
 	return {
+		**choices,  # //// Neoffice
+		"pays_at_pickup": PICKUP in get_available_payment_modes(),  # //// Neoffice
 		"store_pickup_enabled": cint(settings["store_pickup_enabled"]),
 		"warehouses": [
 			{
@@ -435,6 +449,7 @@ def get_locations():
 				"is_ecommerce_warehouse": warehouse.name == settings["ecommerce_warehouse"],
 				"allow_pickup": cint(warehouse.custom_store_pickup),
 				"address": format_pickup_address(pickup_addresses.get(warehouse.name)),
+				"pickup": places.get(warehouse.name),  # //// Neoffice
 			}
 			for warehouse in warehouses
 		],
@@ -466,12 +481,27 @@ def save_warehouse_pickup(warehouse: str, allow_pickup: int):
 	return get_locations()
 
 
+# //// Neoffice — added method: an order collected in store may be paid there (commera_b2b/offline.py)
 @frappe.whitelist(methods=["POST"])
-def save_pickup_address(warehouse: str, values: dict | str):
+def save_pay_at_pickup(enabled: int):
+	from commera.api.admin.payments import save_payment_integration  # it reads this module
+
+	save_payment_integration("pay_at_pickup", cint(enabled))
+	return get_locations()
+
+
+@frappe.whitelist(methods=["POST"])
+def save_pickup_address(
+	warehouse: str, values: dict | str, pickup: dict | str | None = None
+):  # //// Neoffice
 	"""Create or update the one Shop address checkout sends shoppers to for this warehouse."""
 	values = frappe.parse_json(values)
 	warehouse_doc = frappe.get_doc("Warehouse", warehouse)
 	warehouse_doc.check_permission("write")
+	# //// Neoffice — `pickup`: its hours, its preparation time and its instructions, saved by the same button
+	if pickup:
+		pickup_places.write_settings(warehouse_doc, frappe.parse_json(pickup))
+		warehouse_doc.save()
 
 	existing = get_pickup_addresses([warehouse]).get(warehouse)
 	if existing:

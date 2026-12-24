@@ -31,6 +31,7 @@ from commera.doc_events.payment_entry import (
 	refund_gateway,
 )
 from commera.order_access import is_shoppers_order  # //// Neoffice — see cancel_shopper_order
+from commera.orders import till  # //// Neoffice — see submit_refund_payment_entry
 from commera.orders.cancellation import validate_can_cancel as validate_shop_can_cancel  # //// Neoffice
 from commera.orders.payments import (
 	REFUND_ORDER_REMARK_PREFIX,
@@ -336,13 +337,18 @@ def make_refund_payment_entry(
 	*,
 	expected_version: str | None = None,
 	credit_note: str | None = None,
+	at_the_counter: dict | None = None,  # //// Neoffice — the till's session it leaves (orders/till.py)
 ) -> str:
 	"""Submit the Payment Entry that reverses a paid order. Callers must authorize access first."""
 	# //// Neoffice — the lock a cancel and a shipment take too, held until the books are committed.
 	with refunds.order_money_lock(order_id):
 		look_up_for_order(order_id)  # //// Neoffice — a refund never answered holds its amount
 		return build_refund_payment_entry(
-			order_id, amount, expected_version=expected_version, credit_note=credit_note
+			order_id,
+			amount,
+			expected_version=expected_version,
+			credit_note=credit_note,
+			at_the_counter=at_the_counter,  # //// Neoffice
 		)
 
 
@@ -353,6 +359,7 @@ def build_refund_payment_entry(
 	*,
 	expected_version: str | None = None,
 	credit_note: str | None = None,
+	at_the_counter: dict | None = None,  # //// Neoffice — see make_refund_payment_entry
 ) -> str:
 	"""The refund itself. Call make_refund_payment_entry, which holds the lock around this."""
 	with latest_committed_reads():
@@ -400,6 +407,7 @@ def build_refund_payment_entry(
 		full=full,
 		gateway_requests=gateway_requests[2],
 		credit_note=credit_note,  # //// Neoffice — the credit note paid first
+		at_the_counter=at_the_counter,  # //// Neoffice
 	)
 
 
@@ -526,11 +534,22 @@ def submit_refund_payment_entry(
 	gateway_requests=(),
 	# //// Neoffice — the credit note paid first
 	credit_note: str | None = None,
+	at_the_counter: dict | None = None,  # //// Neoffice — see make_refund_payment_entry
 ) -> str | None:
 	# //// Neoffice — nothing is booked while the provider has not confirmed: the merchant books it then.
 	if provider_refund and provider_refund.status != "Processed":
 		frappe.msgprint(refunds.not_confirmed_yet())
 		return None
+
+	# //// Neoffice — money given back by hand at the counter leaves an open drawer, asked in the name of who gives it (orders/till.py).
+	counted = {}
+	if not provider_refund:
+		order = frappe.db.get_value(
+			"Sales Order", order_id, ["company", "currency", "custom_is_store_pickup"], as_dict=True
+		)
+		counted = till.give_back(
+			order, payment_entry_doc, payment_entry_doc.mode_of_payment, **(at_the_counter or {})
+		)
 
 	with system_user_session():
 		cancel_failed_refund_entries(payment_entry_doc, gateway_requests)
@@ -573,6 +592,7 @@ def submit_refund_payment_entry(
 				}
 			)
 		new_payment_entry.set(SALES_ORDER_FIELD, order_id)  # //// Neoffice — which order it was for
+		new_payment_entry.update(counted)  # //// Neoffice — see above
 		new_payment_entry.insert(ignore_permissions=True)
 		# //// Neoffice — the provider already gave the money back: the entry's own hook must not ask again.
 		if provider_refund:

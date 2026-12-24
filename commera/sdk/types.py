@@ -186,6 +186,8 @@ class ShopperOrderDetail(ShopperOrder):
 	# //// Neoffice — how a transfer or account order is paid (commera_b2b/offline.py), None otherwise.
 	payment_instructions: str | None
 	payment_slip_url: str | None
+	# //// Neoffice — the place it is collected from (pickup_places.describe_place), None for an order that is sent
+	pickup: dict | None
 	# //// Neoffice — the points it earned (commera_loyalty/buyer.py), None for a visitor or a shop without points.
 	loyalty: dict | None
 	# //// Neoffice — the gift cards it bought, with their codes (commera_loyalty/account.py); none through an old link.
@@ -828,6 +830,7 @@ class CheckoutState(TypedDict):
 	shipping_address: Address | None
 	is_store_pickup: bool
 	store: str | None
+	collector: dict | None  # //// Neoffice — {"name", "phone"}: who comes for it
 	shipping_option: str | None
 	# {"name", "tax_id"} the invoice bills; None for a personal invoice.
 	business: dict | None
@@ -900,6 +903,8 @@ class PaymentMethod(TypedDict):
 	is_cash_on_delivery: bool
 	# The checkout asks for the phone number to charge, such as for M-Pesa.
 	collects_phone: bool
+	is_paid_in_store: bool  # //// Neoffice — an order collected in store, paid there
+	note: str | None  # //// Neoffice — how it is paid, in words
 
 
 class PickupLocation(TypedDict):
@@ -914,6 +919,10 @@ class PickupLocation(TypedDict):
 	phone: str | None
 	lines: list[str]  # //// Neoffice — the address as its country writes it, one part per line
 	directions_url: str | None
+	# //// Neoffice — what the merchant says to who comes, the opening hours in words, and when an order placed now is ready
+	instructions: str
+	hours: dict | None
+	promise: dict | None
 
 
 class PaymentSession(TypedDict):

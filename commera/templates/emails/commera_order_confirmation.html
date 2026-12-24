@@ -7,6 +7,10 @@
 {# //// Neoffice — gift cards alone are never packed, shipped nor tracked. #}
 {%- if order.nothing_to_ship %}
 {{ email.intro(_("The code of the gift card comes to you by email as soon as the order is paid.")) }}
+{# //// Neoffice — an order collected in store has no parcel to follow. #}
+{%- elif order.pickup_place %}
+{{ email.intro(_("We've received your order and our team is getting it ready. We'll email you as soon as you can collect it: {0}.").format(order.pickup_place.name)) }}
+{{ email.progress_steps(_("Confirmed"), 1, 3) }}
 {%- else %}
 {{ email.intro(_("We've received your order and our team is getting it ready. We'll email you again with tracking details as soon as it ships.")) }}
 {{ email.progress_steps(_("Confirmed"), 1, 4) }}
@@ -21,7 +25,7 @@
 {%- endcall %}
 {%- call email.card() %}
 {{ email.address_block(_("Shipping to"), order.shipping, [order.contact_mobile]) }}
-{{ email.billing_block(_("Billing to"), order.billing, [order.tax_id], _("Same as shipping address")) }}
+{{ email.billing_block(_("Billing to"), order.billing, [order.tax_id], None if order.pickup_place else _("Same as shipping address")) }}{# //// Neoffice — pickup_place #}
 {{ email.fact_columns(order.facts) }}
 {%- endcall %}
 {{ email.footer(brand, _("You're receiving this because you placed an order at {0}.").format(brand.name), _("Questions about your order? Reply to this email and we'll help."), order.links) }}

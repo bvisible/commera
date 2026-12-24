@@ -200,6 +200,15 @@ def find_node(handle: str | None) -> dict | None:
 	return next((node for node in sorted_nodes(get_tree()) if node["handle"] == handle), None)
 
 
+def get_category_addresses() -> dict[str, str]:
+	"""The page of each category a visitor finds, for neoffice_theme's Catégories screen: only the webshop writes a
+	`route` on an Item Group, so a category made without it has no address of its own to offer."""
+	return {
+		node["group"]: f"/products?category={quote(node['handle'], safe='')}"
+		for node in sorted_nodes(get_tree())
+	}
+
+
 def show_new_category(doc, method=None):
 	"""A category made from Commera is on the shop, as one added on the Catégories screen is: the switch is off by
 	default, and a product filed under it would have no category page to be found on."""

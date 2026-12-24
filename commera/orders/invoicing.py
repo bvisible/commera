@@ -11,7 +11,7 @@ from frappe.translate import print_language
 from frappe.utils import getdate
 from frappe.utils.data import cstr, flt
 
-from commera.commera_b2b.offline import transfer_hold_lifted  # //// Neoffice — see book_order_payment
+from commera.commera_b2b.offline import PICKUP, transfer_hold_lifted  # //// Neoffice — see book_order_payment
 from commera.compat import make_sales_invoice
 from commera.core import COD_PAYMENT_MODE, latest_committed_reads, system_user_session
 from commera.frappe15 import get_default_bank_cash_account  # //// Neoffice — ERPNext 15 has no fetch_balance
@@ -188,7 +188,8 @@ def invoice_cod_order(sales_order_name: str):
 	sales_order = frappe.get_doc("Sales Order", sales_order_name)
 	if (
 		sales_order.order_type != STORE_ORDER_TYPE
-		or sales_order.custom_ecommerce_payment_mode != COD_PAYMENT_MODE
+		# //// Neoffice — an order handed over at the counter without being paid is billed the same way.
+		or sales_order.custom_ecommerce_payment_mode not in (COD_PAYMENT_MODE, PICKUP)
 		or sales_order.docstatus != 1
 		or sales_order.status == "Closed"
 	):
@@ -215,10 +216,19 @@ CASH_METHODS = ("Cash", "Cash on delivery")  # //// Neoffice — see resolve_mod
 
 
 def book_order_payment(
-	sales_order: str, amount: float, method: str, expected_due: float | None = None
+	sales_order: str,
+	amount: float,
+	method: str,
+	expected_due: float | None = None,
+	# //// Neoffice — money taken at the counter: the mode of payment, the till's session, and the ones the window showed (orders/till.py).
+	at_the_counter: dict | None = None,
 ) -> dict:
+	from commera.orders import till  # //// Neoffice
 	from commera.orders.packages import format_amount, log_fulfilment_event
-	from commera.orders.payments import require_payment_permission
+	from commera.orders.payments import (
+		PAYMENT_REMARK_PREFIX,  # //// Neoffice
+		require_payment_permission,
+	)
 	from commera.orders.picking import lock_sales_order
 
 	require_payment_permission(sales_order)
@@ -241,10 +251,28 @@ def book_order_payment(
 		frappe.throw(_("Payment amount cannot exceed the due balance of {0}.").format(due))
 
 	display_method = cstr(method).strip() or _("Cash")
+	# //// Neoffice — asked before the entry is written in the shop's name: whether this person may put money in that till.
+	mode_of_payment, counted = None, {}
+	if at_the_counter is not None:
+		display_method = till.get_method_label(at_the_counter["method"])
+		mode_of_payment = till.get_mode(
+			at_the_counter["method"], at_the_counter.get("mode_of_payment"), order.company
+		)
+		counted = {
+			"remarks": f"{PAYMENT_REMARK_PREFIX}{display_method}\n{till.COUNTER_REMARK}",
+			**till.count_in(
+				order, mode_of_payment, at_the_counter.get("session"), at_the_counter.get("seen")
+			),
+		}
+	elif cstr(method).strip().lower() in (till.CARD, till.TWINT):
+		mode_of_payment = till.guess_mode(cstr(method).strip().lower(), order.company)
 	# //// Neoffice — a transfer order waits On Hold, which ERPNext refuses to invoice (commera_b2b).
 	with transfer_hold_lifted(order):
 		invoice = ensure_sales_invoice(order, paid_amount)
-		pe = submit_order_payment_entry(order, invoice, paid_amount, display_method)
+		# //// Neoffice — the mode and the till's session, see above.
+		pe = submit_order_payment_entry(
+			order, invoice, paid_amount, display_method, mode_of_payment=mode_of_payment, counted=counted
+		)
 
 	log_fulfilment_event(
 		order.name,
@@ -359,7 +387,15 @@ def resolve_mode_of_payment(display_method: str, company: str) -> tuple[str | No
 	return None, bank.get("account"), bank.get("account_currency")
 
 
-def submit_order_payment_entry(order, invoices, paid_amount: float, display_method: str):
+def submit_order_payment_entry(
+	order,
+	invoices,
+	paid_amount: float,
+	display_method: str,
+	*,
+	mode_of_payment: str | None = None,  # //// Neoffice — named by the merchant at the counter
+	counted: dict | None = None,  # //// Neoffice — what makes a till count this payment (orders/till.py)
+):
 	"""Allocate the receipt across outstanding invoices without creating an advance."""
 	from commera.orders.payments import PAYMENT_REMARK_PREFIX
 
@@ -370,7 +406,10 @@ def submit_order_payment_entry(order, invoices, paid_amount: float, display_meth
 			share = min(remaining, invoice_order_amount(invoice, invoice.outstanding_amount))
 			if share <= 0:
 				continue
-			mode, account, account_currency = resolve_mode_of_payment(display_method, invoice.company)
+			# //// Neoffice — the mode the merchant named, when they named one.
+			mode, account, account_currency = resolve_mode_of_payment(
+				mode_of_payment or display_method, invoice.company
+			)
 			part = get_payment_entry(
 				"Sales Invoice",
 				invoice.name,
@@ -393,6 +432,7 @@ def submit_order_payment_entry(order, invoices, paid_amount: float, display_meth
 		payment_entry.reference_date = getdate()
 		payment_entry.custom_remarks = 1
 		payment_entry.remarks = f"{PAYMENT_REMARK_PREFIX}{display_method}"
+		payment_entry.update(counted or {})  # //// Neoffice
 		payment_entry.flags.ignore_permissions = True
 		payment_entry.insert()
 		payment_entry.submit()

@@ -118,6 +118,20 @@ test('update_checkout picks a store for pickup', async () => {
 	assert.deepEqual(calls[0].body, { warehouse: 'Store - CO' });
 });
 
+// //// Neoffice — who comes for the order
+test('update_checkout says who collects the order', async () => {
+	const calls = add_fake_fetch({
+		set_store_pickup: { body: { data: pickup_state } },
+		...option_lists,
+	});
+	const collector = { first_name: 'Lou', last_name: 'Berger' };
+	await call_tool('update_checkout', {
+		pickup_location: 'Store - CO',
+		collector,
+	});
+	assert.deepEqual(calls[0].body, { warehouse: 'Store - CO', collector });
+});
+
 for (const [input, message] of [
 	[
 		{ pickup_location: 'Store - CO', shipping_address: 'ADDR-SHIP' },

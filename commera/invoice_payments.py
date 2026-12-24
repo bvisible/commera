@@ -23,7 +23,7 @@ from commera.buyer_standing import ask_if_frozen_or_disabled
 from commera.checkout.payments import ask_again, sync_pending_request
 from commera.checkout_state import CheckoutPriceChangedError, get_current_cart_payment_requests
 from commera.commera_b2b.method_rules import MIN_AGE_FIELD, TERMS_FIELD, is_offered
-from commera.commera_b2b.offline import get_method_settings, is_offline
+from commera.commera_b2b.offline import PICKUP, get_method_settings, is_offline
 from commera.commera_payment_gateways.connectors import (
 	get_payment_modes_for_currency,
 	is_phone_collected,
@@ -96,18 +96,20 @@ def read_open_credits(invoices: list[str], *, for_update: bool = False) -> list:
 
 
 def get_overdue(invoices: list) -> set[str]:
-	"""Of these invoices, the ones still asked for past their due date. Not one paid on delivery: the courier takes that
-	money, on a day the ERP does not know. Nor one the buyer has paid, or is credited, before the books say so."""
+	"""Of these invoices, the ones still asked for past their due date. Not one paid on delivery, nor in store while its
+	goods wait there: that day is the buyer's. Nor one the buyer has paid, or is credited, before the books say so."""
 	late = [row.name for row in invoices if is_payable(row) and is_past(row.due_date)]
 	if not late:
 		return set()
 	line, order = frappe.qb.DocType(f"{INVOICE} Item"), frappe.qb.DocType("Sales Order")
+	mode = order.custom_ecommerce_payment_mode
 	on_delivery = (
 		frappe.qb.from_(line)
 		.join(order)
 		.on(order.name == line.sales_order)
 		.select(line.parent)
-		.where(line.parent.isin(late) & (order.custom_ecommerce_payment_mode == COD_PAYMENT_MODE))
+		.where(line.parent.isin(late))
+		.where((mode == COD_PAYMENT_MODE) | ((mode == PICKUP) & (order.per_delivered < 100)))
 		# An order of the office carries that mode by default (order_access.set_default_payment_mode).
 		.where(order.order_type == STORE_ORDER_TYPE)
 	).run(pluck=True)

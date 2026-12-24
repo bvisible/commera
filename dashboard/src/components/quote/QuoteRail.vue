@@ -183,7 +183,7 @@ const cameFrom = computed(() =>
             <p v-else class="mt-1 text-sm text-ink-gray-5">{{ __('Not set yet') }}</p>
             <!-- //// Neoffice — the buyer gives it when they accept: the delivery typed until then is the one for this country (b2b/quotes.get_quoted_country). -->
             <p v-if="quote.delivery_country" class="mt-1 text-sm text-ink-gray-6">
-              {{ __('The delivery is priced for {0}.', [quote.delivery_country]) }}
+              {{ __('The delivery is priced for {0}.', [__(quote.delivery_country)]) }}
             </p>
           </div>
 

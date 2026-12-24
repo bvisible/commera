@@ -2,10 +2,13 @@
 
 # The custom fields of the webshop migration parts, installed on every site where Commera is awake.
 
+from unittest.mock import patch
+
 import frappe
 from frappe.custom.doctype.custom_field.custom_field import create_custom_fields
 from frappe.tests import IntegrationTestCase
 
+from commera.webshop_catalog import fields as catalog_fields
 from commera.webshop_catalog.fields import (
 	get_fields,
 	install_active_fields,
@@ -250,3 +253,64 @@ class TestTheGroupFieldsOfTheOldShop(IntegrationTestCase):
 		remove_fields("google_feed")
 
 		self.assertTrue(has_custom_field("Item Group", "exclude_from_google_shopping"))
+
+
+# //// Neoffice — what the webshop's installation gave a site, and Commera or the theme's screens still read.
+READ_WITHOUT_THE_WEBSHOP = {
+	"Item Group": {"show_in_website": "Check", "weightage": "Int"},
+	"Brand": {"seo_title": "Data", "seo_description": "Small Text"},
+	"Payment Gateway Account": {
+		"checkout_title": "Data",
+		"checkout_description": "Small Text",
+		"logo": "Attach Image",
+	},
+}
+
+
+class TestTheFieldsTheOldShopInstalled(IntegrationTestCase):
+	"""A site that never had the webshop gets every field of its installation that is still read."""
+
+	def test_commera_makes_them_itself(self):
+		made = {
+			doctype: {field["fieldname"]: field["fieldtype"] for field in fields}
+			for doctype, fields in get_fields().items()
+		}
+		for doctype, fields in READ_WITHOUT_THE_WEBSHOP.items():
+			for fieldname, fieldtype in fields.items():
+				with self.subTest(doctype=doctype, fieldname=fieldname):
+					self.assertEqual(made.get(doctype, {}).get(fieldname), fieldtype)
+
+	def test_the_site_of_the_tests_has_them(self):
+		for doctype, fields in READ_WITHOUT_THE_WEBSHOP.items():
+			for fieldname, fieldtype in fields.items():
+				with self.subTest(doctype=doctype, fieldname=fieldname):
+					field = frappe.get_meta(doctype).get_field(fieldname)
+					self.assertEqual(field and field.fieldtype, fieldtype)
+					self.assertTrue(frappe.db.has_column(doctype, fieldname))
+
+
+class TestTheSwitchHidesNoCategory(IntegrationTestCase):
+	"""The switch « on the shop » is off by default: the categories a shop already shows are switched on when it
+	comes, and never again."""
+
+	def install(self, *, had_the_column):
+		with (
+			patch.object(catalog_fields, "create_custom_fields") as create,
+			patch.object(catalog_fields, "is_someone_elses", return_value=False),
+			patch.object(frappe.db, "exists", return_value=True),
+			patch.object(frappe.db, "has_column", return_value=had_the_column),
+			patch.object(frappe.db, "set_value") as write,
+		):
+			install_fields("category_switch")
+		self.assertTrue(create.called)
+		return write
+
+	def test_the_categories_already_there_stay_on_the_shop(self):
+		write = self.install(had_the_column=False)
+
+		self.assertEqual(write.call_count, 1)
+		self.assertEqual(write.call_args.args[0], "Item Group")
+		self.assertEqual(write.call_args.args[2:], ("show_in_website", 1))
+
+	def test_a_category_the_merchant_hid_stays_hidden_at_the_next_migrate(self):
+		self.assertFalse(self.install(had_the_column=True).called)

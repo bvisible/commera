@@ -187,7 +187,7 @@ def get_collection_tiles(group: str) -> list[dict]:
 def get_brand_page(name: str) -> dict | None:
 	"""What the listing of one brand says of that brand: the old shop's brand page showed its name, logo and
 	text, and read its Search engines fields."""
-	# The Search engines fields are the webshop's: a migrated site keeps them, another never had them.
+	# The Search engines fields come with a migrate (fields.py, « brand_page »): a site between two has none yet.
 	fields = ["name", "brand", "image", "description"]
 	fields += [field for field in ("seo_title", "seo_description") if frappe.db.has_column("Brand", field)]
 	row = frappe.db.get_value("Brand", name, fields, as_dict=True)

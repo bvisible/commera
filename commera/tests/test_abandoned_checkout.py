@@ -291,6 +291,47 @@ class TestAbandonedCheckout(ProductDetailPriceTestCase):
 		self.assertEqual(self.checkout_status(gone), "Abandoned")
 		self.assertEqual(self.checkout_status(later), "Abandoned")
 
+	# //// Neoffice — a visitor's cart is erased after 30 days, its trace stays: "Buy now" was refused on that link.
+	def test_a_cart_erased_since_does_not_refuse_the_next_payment(self):
+		checkout = self.make_abandoned_checkout("back-after-a-month@example.com")
+		frappe.db.delete("Commera Cart", {"name": checkout.cart})
+		frappe.db.value_cache.clear()  # the payment comes in a request of its own
+		again = self.pay_without_a_cart(checkout.email, checkout.cart_key)
+		self.assertEqual(again, checkout.name)
+		self.assertEqual(self.checkout_status(again), "In Progress")
+		self.assertFalse(frappe.db.exists("Commera Cart", checkout.cart))
+		with patch.object(
+			abandoned_checkouts, "send_abandoned_checkout_email", return_value={"status": "Sent"}
+		) as send:
+			abandoned_checkouts.send_recovery_email_now(again)
+		self.assertEqual(self.checkout_status(again), "Abandoned")
+		send.assert_called_once()
+
+	def pay_without_a_cart(self, email: str, cart_key: str, **values) -> str:
+		quotation = frappe.new_doc("Quotation")
+		quotation.append("items", {"item_code": self.medium, "qty": 1, "rate": 80, "amount": 80})
+		quotation.update(values)
+		with patch.object(tracker, "get_session_cart", return_value=None):
+			return record_checkout_activity(email=email, quotation=quotation, cart_key=cart_key)
+
+	# //// Neoffice — Frappe gives a deleted quotation's number to the next one.
+	def test_a_quotation_number_used_again_never_opens_the_trace_of_another_shopper(self):
+		first = self.make_idle_checkout("first@example.com", 60 * 24, quotation="CART-USED-TWICE")
+
+		second = self.pay_without_a_cart(
+			"second@example.com", "another-key", name="CART-USED-TWICE", creation=now_datetime()
+		)
+
+		self.assertNotEqual(second, first)
+		self.assertEqual(frappe.db.get_value(ABANDONED_CHECKOUT_DOCTYPE, first, "email"), "first@example.com")
+		again = self.pay_without_a_cart(
+			"second@another-address.example.com",
+			"a-third-key",
+			name="CART-USED-TWICE",
+			creation=add_to_date(now_datetime(), hours=-1),
+		)
+		self.assertEqual(again, second)
+
 	def test_a_cart_the_sweep_cannot_process_leaves_the_others_to_it(self):
 		broken = self.make_idle_checkout("broken@example.com", 30)
 		later = self.make_idle_checkout("after-broken@example.com", 20)

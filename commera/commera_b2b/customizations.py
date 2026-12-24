@@ -60,6 +60,7 @@ METHOD_SETTINGS = (
 	"PayPal Gateway Settings",
 	"Transfer Before Shipping Payment Settings",
 	"On Account Payment Settings",
+	"Pay at Pickup Payment Settings",
 )
 METHOD_RULE_FIELDS = [
 	# //// Neoffice — a plain Table, not a Table MultiSelect: Frappe asks the child of a multi-select for a Link field, and the

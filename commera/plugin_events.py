@@ -592,6 +592,8 @@ def add_plugin_user(setup_args=None):
 
 
 def get_settled_cod_orders_query():
+	from commera.commera_b2b.offline import PICKUP  # //// Neoffice
+
 	sales_order = DocType("Sales Order")
 	unpaid_invoice = DocType("Sales Invoice").as_("unpaid_invoice")
 	unpaid_invoice_item = DocType("Sales Invoice Item").as_("unpaid_invoice_item")
@@ -611,7 +613,8 @@ def get_settled_cod_orders_query():
 		.select(sales_order.name)
 		.where(
 			(sales_order.order_type == STORE_ORDER_TYPE)
-			& (sales_order.custom_ecommerce_payment_mode == "COD")
+			# //// Neoffice — an order paid in store is placed unpaid too
+			& (sales_order.custom_ecommerce_payment_mode.isin(["COD", PICKUP]))
 			& (sales_order.docstatus == 1)
 			& (sales_order.per_billed >= 100)
 			& ExistsCriterion(unpaid_invoices).negate()

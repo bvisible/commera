@@ -552,11 +552,29 @@ CUSTOM_FIELDS = {
 			"insert_after": "custom_fulfilment_section",
 			"options": "Warehouse",
 		},
+		# //// Neoffice — who comes for the order, typed on the checkout. Small Text: a row has little room left.
+		{
+			"fieldname": "commera_pickup_person",
+			"fieldtype": "Small Text",
+			"label": "Collected By",
+			"insert_after": "custom_store",
+			"read_only": 1,
+			"depends_on": "custom_is_store_pickup",
+		},
+		{
+			"fieldname": "commera_pickup_phone",
+			"fieldtype": "Small Text",
+			"label": "Phone of Who Collects",
+			"insert_after": "commera_pickup_person",
+			"read_only": 1,
+			"depends_on": "custom_is_store_pickup",
+		},
+		# ////
 		{
 			"fieldname": "custom_delivery_option",
 			"fieldtype": "Data",
 			"label": "Delivery Option",
-			"insert_after": "custom_store",
+			"insert_after": "commera_pickup_phone",  # //// Neoffice — upstream: custom_store
 			"description": "The Shipping Service the customer chose at checkout.",
 			"read_only": 1,
 		},
@@ -895,7 +913,41 @@ CUSTOM_FIELDS = {
 			"label": "Allow Store Pickup",
 			"insert_after": "column_break_4",
 			"default": "0",
-		}
+		},
+		# //// Neoffice — what a pickup place tells its buyers (pickup_places.py), set on the dashboard.
+		{
+			"fieldname": "commera_pickup_delay",
+			"fieldtype": "Int",
+			"label": "Pickup: Preparation Time (Minutes)",
+			"insert_after": "custom_store_pickup",
+			"default": "0",
+			"depends_on": "custom_store_pickup",
+			"description": "0: the shop promises no time. From 1440 on, it counts days.",
+		},
+		{
+			"fieldname": "commera_pickup_instructions",
+			"fieldtype": "Small Text",
+			"label": "Pickup: Instructions for the Customer",
+			"insert_after": "commera_pickup_delay",
+			"depends_on": "custom_store_pickup",
+		},
+		{
+			"fieldname": "commera_pickup_own_hours",
+			"fieldtype": "Check",
+			"label": "Pickup: Opening Hours of Its Own",
+			"insert_after": "commera_pickup_instructions",
+			"default": "0",
+			"hidden": 1,
+		},
+		{
+			"fieldname": "commera_pickup_hours",
+			"fieldtype": "Small Text",
+			"label": "Pickup: Opening Hours",
+			"insert_after": "commera_pickup_own_hours",
+			"hidden": 1,
+			"print_hide": 1,
+		},
+		# ////
 	],
 }
 

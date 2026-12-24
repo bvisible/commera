@@ -1,0 +1,34 @@
+{#- //// Neoffice — added file (no upstream equivalent): an order waits at its pickup place (orders/pickup.py). -#}
+{%- import "commera/templates/emails/commera_macros.html" as email -%}
+{%- call email.layout(pickup.intro, language) -%}
+{{ email.header(brand, _("Order {0}").format(order.name)) }}
+{%- call email.card(first=True) %}
+{{ email.heading(pickup.heading) }}
+{{ email.intro(pickup.intro) }}
+{{ email.progress_steps(_("Ready to collect"), 2, 3) }}
+{%- if pickup.place %}
+{{ email.pickup_panel(pickup.place) }}
+{%- endif %}
+{%- if pickup.due_text %}
+{{ email.due_line(_("To pay in store"), pickup.due_text) }}
+{%- endif %}
+{%- if pickup.note %}
+{{ email.paragraph(pickup.note) }}
+{%- endif %}
+{%- if pickup.place and pickup.place.instructions %}
+{{ email.paragraph(pickup.place.instructions) }}
+{%- endif %}
+{%- if pickup.place and pickup.place.directions_url %}
+{{ email.button(pickup.place.directions_url, _("Get directions")) }}
+{%- elif order.link %}
+{{ email.button(order.link, _("View your order")) }}
+{%- endif %}
+{%- endcall %}
+{%- call email.card() %}
+{{ email.item_list(_("Ready to collect") if pickup.partial else _("In your order"), pickup["items"], order.currency) }}
+{%- if order.link and pickup.place and pickup.place.directions_url %}
+{{ email.text_link(order.link, _("View your order")) }}
+{%- endif %}
+{%- endcall %}
+{{ email.footer(brand, _("You're receiving this because you placed an order at {0}.").format(brand.name), _("Somebody else can come for it with the order number."), order.links) }}
+{%- endcall -%}

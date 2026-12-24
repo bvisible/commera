@@ -116,6 +116,33 @@
 </tr></table>
 {%- endmacro %}
 
+{#- //// Neoffice — added: the place an order is collected from, the hours it is open and the days it is closed. -#}
+{% macro pickup_panel(place) -%}
+<table {{ table }} style="background-color:#f3f3f3;border-radius:12px;padding:16px 20px;margin-top:22px"><tr><td>
+<p style="{{ value }};font-weight:600;line-height:1.55">{{ place.title | e }}</p>
+<p style="{{ para }}">{% for address_line in place.lines + ([place.phone] | select | list) %}{% if not loop.first %}<br>{% endif %}{{ address_line | e }}{% endfor %}</p>
+{%- if place.hours and (place.hours.week or place.hours.closures) %}
+<hr style="{{ hr }};margin:12px 0">
+<table role="presentation" border="0" cellpadding="0" cellspacing="0">
+{%- for day in place.hours.week %}
+<tr><td style="vertical-align:top;padding-right:18px"><p style="{{ para }};line-height:1.65">{{ day.days | e }}</p></td><td style="vertical-align:top"><p style="{{ para }};{{ num }};line-height:1.65">{{ day.text | e }}</p></td></tr>
+{%- endfor %}
+{%- for closure in place.hours.closures %}
+<tr><td style="vertical-align:top;padding-right:18px"><p style="{{ para }};line-height:1.65">{{ closure | e }}</p></td><td style="vertical-align:top"><p style="{{ para }};line-height:1.65">{{ _("Closed") | e }}</p></td></tr>
+{%- endfor %}
+</table>
+{%- endif %}
+</td></tr></table>
+{%- endmacro %}
+
+{#- //// Neoffice — added: what is left to pay at the counter, on one line. -#}
+{% macro due_line(label_value, amount_value) -%}
+<table {{ table }} style="margin-top:16px"><tr>
+<td><p style="{{ value }};font-size:15px;font-weight:420">{{ label_value | e }}</p></td>
+<td align="right"><p style="{{ value }};{{ num }};font-size:15px;font-weight:600">{{ amount_value | e }}</p></td>
+</tr></table>
+{%- endmacro %}
+
 {% macro section_title(text_value) -%}
 <p style="{{ title }};line-height:24px;margin-bottom:8px">{{ text_value | e }}</p>
 {%- endmacro %}

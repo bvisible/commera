@@ -10,7 +10,7 @@ import EmptyState from '../../components/EmptyState.vue'
 import ListSkeleton from '../../components/ListSkeleton.vue'
 import { useAdminRead } from '../../data/api'
 import { hasValues, reportParams, REPORT_RANGES } from '../../data/analytics'
-import { compactMoney, count, money } from '../../data/format'
+import { chartFigure, compactMoney, count, money } from '../../data/format' //// Neoffice — chartFigure
 import { __ } from '../../data/translation'
 import { ia } from '../../ia/store'
 
@@ -32,6 +32,8 @@ const deadStock = computed(() => report.value?.dead_stock ?? [])
 // This report carries no "previous period" comparison for stock levels — a snapshot ("what's on
 // the shelf right now") has no natural prior-window baseline the way a revenue total does, so the
 // compare toggle simply has nothing to show for these four tiles.
+const daysOfCover = (days) => chartFigure(days, Number.isInteger(days) ? 0 : 1)  //// Neoffice
+
 const stats = computed(() => {
   const stat = report.value?.stats ?? {}
   return [
@@ -40,7 +42,8 @@ const stats = computed(() => {
     { label: __('Units on hand'), value: count(stat.units_on_hand?.value), delta: null, up: true },
     {
       label: __('Days of cover'),
-      value: stat.days_of_cover?.value != null ? String(stat.days_of_cover.value) : '—',
+      //// Neoffice — with the site's separators, like the units beside it: upstream writes 4404.3 next to 3'083
+      value: stat.days_of_cover?.value != null ? daysOfCover(stat.days_of_cover.value) : '—',
       delta: null,
       up: true,
     },

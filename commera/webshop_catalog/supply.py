@@ -13,8 +13,8 @@ OPEN_RESERVATION = ["not in", ["Delivered", "Cancelled"]]
 
 
 def read_line_supply(sales_order: str) -> dict[str, frappe._dict]:
-	"""By order line name, for the lines a listed source holds: its name, the date it is awaited for, the
-	purchase orders placed for it and, for a supplier's, what arrived (`ready`) and where (`warehouse`)."""
+	"""By order line name, for the lines a listed source holds: its name, the date it is awaited for, its purchase orders and, for
+	a supplier's, what arrived (`ready`), where ({warehouse: units}, `places`), and where a package leaves from (`warehouse`)."""
 	engine = sources.get_engine()
 	if not engine:
 		return {}
@@ -35,6 +35,7 @@ def read_line_supply(sales_order: str) -> dict[str, frappe._dict]:
 				purchase_orders=[],
 				ready=None,
 				warehouse=None,
+				places={},
 				line=line,
 			)
 	if not supply:
@@ -42,12 +43,30 @@ def read_line_supply(sales_order: str) -> dict[str, frappe._dict]:
 
 	purchases = read_purchases(list(supply))
 	reservations = read_reservations(sales_order, list(supply))
+	packed = read_packed(list(supply))
+	is_collected = is_gathered(sales_order)
 	for name, held in supply.items():
 		held.purchase_orders = sorted({row.parent for row in purchases.get(name, [])})
 		if held.is_supplier:
-			held.ready, held.warehouse = read_arrived(held.line, purchases.get(name), reservations.get(name))
+			held.ready, held.places = read_arrived(
+				held.line,
+				purchases.get(name),
+				reservations.get(name),
+				packed.get(name),
+				is_collected=is_collected,
+			)
+			held.warehouse = next(iter(held.places), None)
 		del held["line"]
 	return supply
+
+
+def is_gathered(sales_order: str) -> bool:
+	"""Whether the goods are brought together before they leave: at the pickup place, when its stock can receive them."""
+	from commera.orders.pickup import get_place
+
+	fields = ["custom_is_store_pickup", "custom_store", "company"]
+	order = frappe.db.get_value("Sales Order", sales_order, fields, as_dict=True)
+	return bool(order and order.custom_is_store_pickup and get_place(order))
 
 
 def read_purchases(line_names: list[str]) -> dict[str, list]:
@@ -78,9 +97,29 @@ def read_reservations(sales_order: str, line_names: list[str]) -> dict[str, list
 	return reservations
 
 
-def read_arrived(line, purchases: list | None, reservations: list | None) -> tuple[float, str | None]:
-	"""(quantity still to ship that is there, its warehouse): the goods reserved for the line, else what its
-	purchase orders received. With neither, nothing arrived: what the supplier holds is not here."""
+def read_packed(line_names: list[str]) -> dict[str, dict[str, float]]:
+	"""By order line, {warehouse: units on a package or a pickup that has not left}."""
+	packed: dict[str, dict[str, float]] = {}
+	for row in frappe.get_all(
+		"Delivery Note Item",
+		filters={"so_detail": ["in", line_names], "docstatus": 0, "qty": [">", 0]},
+		fields=["so_detail", "warehouse", "qty"],
+	):
+		places = packed.setdefault(row.so_detail, {})
+		places[row.warehouse] = places.get(row.warehouse, 0) + flt(row.qty)
+	return packed
+
+
+def read_arrived(
+	line,
+	purchases: list | None,
+	reservations: list | None,
+	packed: dict | None = None,
+	*,
+	is_collected: bool = False,
+) -> tuple[float, dict[str, float]]:
+	"""(quantity still to ship that is there, {warehouse it leaves from: units}): the goods reserved for the line, else
+	what its purchase orders received. With neither, nothing arrived: what the supplier holds is not here."""
 	if reservations:
 		left = {}
 		for row in reservations:
@@ -93,10 +132,21 @@ def read_arrived(line, purchases: list | None, reservations: list | None) -> tup
 		fullest = max(left, key=left.get)
 		left[fullest] -= flt(line.delivered_qty)
 	else:
-		return 0, None
+		return 0, {}
 
-	warehouse = max(left, key=left.get)
-	return max(left[warehouse], 0), warehouse
+	# What is packed is there, and no longer to take: the rest of the line may be in another warehouse, as when
+	# a part of it was brought to a pickup place.
+	for warehouse, qty in (packed or {}).items():
+		left[warehouse if warehouse in left else max(left, key=left.get)] -= qty
+	# More packed somewhere than arrived there came from the others.
+	lacking = -sum(qty for qty in left.values() if qty < 0)
+	for warehouse in sorted(left, key=left.get, reverse=True):
+		moved = min(max(left[warehouse], 0), lacking)
+		left[warehouse], lacking = max(left[warehouse], 0) - moved, lacking - moved
+	fullest_first = sorted(left, key=left.get, reverse=True)
+	# A package leaves from one warehouse. What the buyer collects is brought to the pickup place from all of them.
+	places = {name: left[name] for name in (fullest_first if is_collected else fullest_first[:1])}
+	return sum(places.values()) + sum((packed or {}).values()), places
 
 
 def read_ship_warehouses(sales_order: str) -> dict[str, str]:

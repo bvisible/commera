@@ -19,6 +19,7 @@ from commera.b2b import quote_settings
 from commera.b2b.settings import is_b2b_enabled, is_sold_in_a_market, validate_sold_list
 from commera.commera_b2b.method_rules import get_group_lineage
 from commera.core import get_default_customer_group
+from commera.localization.languages import get_name_in
 from commera.roles import has_app_permission, is_commera_admin
 
 PROFILE = "Website Profile"
@@ -249,7 +250,7 @@ def detail(doc) -> dict:
 		"store_wide": get_store_wide(),
 		"home_page": home,
 		"home_page_title": title,
-		"languages": [frappe.db.get_value("Language", code, "language_name") or code for code in languages],
+		"languages": [get_name_in(code, frappe.local.lang) for code in languages],
 		"language_codes": languages,
 		"maintenance": {
 			"on": is_closed(doc),
@@ -326,9 +327,8 @@ def get_shop_choices() -> dict:
 			}
 			for row in rows
 		]
-	languages = frappe.get_all(
-		"Language", filters={"enabled": 1}, fields=["name", "language_name"], order_by="language_name"
-	)
+	languages = frappe.get_all("Language", filters={"enabled": 1}, pluck="name")
+	languages.sort(key=lambda code: get_name_in(code, frappe.local.lang))
 	return {
 		"customer_groups": frappe.get_all(
 			"Customer Group", filters={"is_group": 0}, pluck="name", order_by="name"
@@ -340,7 +340,7 @@ def get_shop_choices() -> dict:
 			order_by="name",
 		),
 		"pages": pages,
-		"languages": [{"code": row.name, "name": row.language_name or row.name} for row in languages],
+		"languages": [{"code": code, "name": get_name_in(code, frappe.local.lang)} for code in languages],
 		"public_price_label": _("Public price"),
 		# Where a new customer of an open shop goes when that shop names no group of its own.
 		"new_customer_group": get_default_customer_group(),

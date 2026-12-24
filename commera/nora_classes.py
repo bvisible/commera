@@ -141,9 +141,12 @@ CLASSES = {
 	"fulfilment.mark_package_delivered": "B",
 	"fulfilment.mark_package_fulfilled": "B",
 	"fulfilment.mark_package_not_delivered": "B",
+	"fulfilment.mark_pickup_ready": "B",  # //// Neoffice — an order collected in store
 	"fulfilment.record_label_printed": "B",
 	"fulfilment.release_package_hold": "B",
+	"fulfilment.resend_pickup_email": "B",  # //// Neoffice
 	"fulfilment.set_package_tracking": "B",
+	"fulfilment.undo_pickup_ready": "B",  # //// Neoffice
 	"gift_cards.save_gift_card_settings": "B",  # //// Neoffice — the gift cards of the shop
 	"gift_cards.start_gift_card": "B",  # //// Neoffice — the product « Gift card »
 	"google_feed.save_google_category": "B",  # //// Neoffice — the products given to Google
@@ -186,6 +189,7 @@ CLASSES = {
 	"product_sheet.save_product_photo": "B",
 	"product_sheet.save_product_sheet": "B",
 	"product_sheet.sell_used_unit": "B",
+	"put_online.put_item_online": "B",  # //// Neoffice — the Item form's button: unticked again takes it off
 	"questions.set_on_product_page": "B",  # //// Neoffice — shown on the product's page, or taken off it
 	# //// Neoffice — the catalogues of a reseller: given, cut, given back, a link closed, a feed stopped
 	"reseller_catalogues.close_customer_catalogue_link": "B",
@@ -245,6 +249,9 @@ CLASSES = {
 	"api_orders.create_refund_payment_entry": "C",
 	"catalog.delete_product": "C",
 	"fulfilment.record_payment": "C",
+	# //// Neoffice — the goods and the money at the counter of the shop
+	"fulfilment.hand_over_pickup": "C",
+	"fulfilment.undo_pickup_handover": "C",
 	# //// Neoffice — a gift card is money: giving, sending, changing or importing one is the merchant's own click.
 	"gift_cards.check_gift_card_file": "C",
 	"gift_cards.email_gift_card": "C",
@@ -257,6 +264,7 @@ CLASSES = {
 	"loyalty.save_loyalty_settings": "C",
 	# //// Neoffice — who may pay by what, at what surcharge and on which terms changes what every buyer pays: Nora prepares it, the click is the merchant's.
 	"payments.save_payment_method_rules": "C",
+	"settings.save_pay_at_pickup": "C",  # //// Neoffice — the same: an order collected in store, paid there
 	# //// Neoffice — La Poste charges a label or a stamp, and a cancelled one is asked for again: the click is the merchant's.
 	"swiss_post.cancel_label": "C",
 	"swiss_post.make_label": "C",

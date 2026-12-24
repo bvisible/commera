@@ -4,7 +4,7 @@ import { Avatar, Button, ScrollArea, Skeleton } from 'frappe-ui'
 import { LineChart } from 'frappe-ui/charts'
 import { List, ListCell, ListHeader, ListHeaderCell, ListRow, ListRows } from 'frappe-ui/list'
 import ReportStats from '../ReportStats.vue'
-import StatusBadge from '../StatusBadge.vue'
+import OrderStateBadge from '../order/OrderStateBadge.vue' //// Neoffice — in the place of StatusBadge
 import OrderPaymentStatus from '../order/OrderPaymentStatus.vue'
 import Thumb from '../Thumb.vue'
 import ListSkeleton from '../ListSkeleton.vue'
@@ -204,7 +204,7 @@ const revenueByMonth = computed(() => revenueRequest.data?.months ?? [])
                 <OrderPaymentStatus :state="item.payment_state" />
               </ListCell>
               <ListCell>
-                <StatusBadge :status="item.state.key" :label="item.state.label" />
+                <OrderStateBadge :state="item.state" /><!-- //// Neoffice — an order collected in store has its own -->
               </ListCell>
               <ListCell>
                 <span class="w-full text-end text-base text-ink-gray-8 tabular-nums">{{ money(item.total) }}</span>

@@ -93,7 +93,8 @@ export const SETTINGS_TABS = [
     group: 'selling',
     label: __('Pickup locations'),
     icon: 'lucide-map-pin',
-    keywords: ['pickup', 'warehouse', 'collect', 'store pickup', 'branch', 'address'],
+    // //// Neoffice — paid on the spot, its hours, its preparation time
+    keywords: ['pickup', 'warehouse', 'collect', 'store pickup', 'branch', 'address', 'pay at pickup', 'opening hours', 'preparation time'],
   },
   // //// Neoffice — the store and supplier stocks.
   {

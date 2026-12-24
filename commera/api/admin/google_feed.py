@@ -8,6 +8,7 @@ from frappe.utils import cint, cstr
 from commera import google_taxonomy, guest_gates
 from commera import merchant_feed_languages as languages
 from commera import merchant_feed_rules as rules
+from commera.localization.languages import get_name_in
 from commera.merchant_feed import MerchantFeed
 from commera.roles import is_commera_admin
 
@@ -72,7 +73,7 @@ def get_google_merchant() -> dict:
 
 
 def get_language_name(language: str | None) -> str:
-	return _(frappe.db.get_value("Language", language, "language_name") or language) if language else ""
+	return get_name_in(language, frappe.local.lang) if language else ""
 
 
 @frappe.whitelist(methods=["POST"])

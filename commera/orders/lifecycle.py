@@ -61,6 +61,11 @@ ORDER_FIELDS = (
 	"po_no",
 	"commera_b2b_quote",
 	"modified",
+	# //// Neoffice — collected in store: see is_pickup and orders/pickup.py
+	"custom_is_store_pickup",
+	"custom_store",
+	"commera_pickup_person",
+	"commera_pickup_phone",
 )
 
 # Priority order, read top-down: an order is described by the furthest rung it has reached.
@@ -124,6 +129,9 @@ SHIPMENT_STAGES = {
 	"Lost": "shipped",
 }
 
+# //// Neoffice — an order its buyer collects in store climbs the same ladder in its own words: nothing of it ships.
+PICKUP_STEP_SEQUENCE = ("confirmation_pending", "to_fulfil", "delivery_note_drafted", "delivered")
+
 # Rungs where the order no longer waits on the owner; `shipped` is here deliberately.
 SETTLED_STAGES = frozenset({"cancelled", "returned", "partially_returned", "delivered", "shipped"})
 
@@ -137,18 +145,41 @@ def get_returned_orders():
 	)
 
 
-def get_unshipped_orders(names=None):
+def get_unshipped_orders(names=None, *, drafts_count: bool = False):  # //// Neoffice — `drafts_count`
 	"""Count gross dispatches per order line. Replacements cannot cover a different unshipped line."""
 	item = frappe.qb.DocType("Sales Order Item")
 	line = frappe.qb.DocType("Delivery Note Item")
+	counted = (
+		line.docstatus < 2 if drafts_count else line.docstatus == 1
+	)  # //// Neoffice — see get_drafted_orders
 	return (
 		frappe.qb.from_(item)
 		.left_join(line)
-		.on((line.so_detail == item.name) & (line.docstatus == 1) & (line.qty > 0))
+		.on((line.so_detail == item.name) & counted & (line.qty > 0))  # //// Neoffice — `counted`
 		.select(item.parent)
 		.where((item.delivered_by_supplier == 0) & item.parent.isin(names or get_returned_orders()))
 		.groupby(item.parent, item.name, item.qty)
 		.having(Coalesce(Sum(line.qty), 0) < item.qty)
+	)
+
+
+def get_drafted_orders():
+	"""//// Neoffice — the orders with goods set aside on a draft note, as a subquery. A pickup is ready when such a note exists and nothing of the
+	order is left off its notes, drafts included (get_unshipped_orders)."""
+	line = frappe.qb.DocType("Delivery Note Item")
+	return (
+		frappe.qb.from_(line)
+		.select(line.against_sales_order)
+		.where((line.docstatus == 0) & (line.qty > 0) & line.against_sales_order.notnull())
+	)
+
+
+def is_ready_for_pickup(sales_order):
+	"""//// Neoffice — the same thing as a condition on the list's query, the twin of pick_pickup_stage."""
+	return (
+		(sales_order.docstatus == 1)
+		& sales_order.name.isin(get_drafted_orders())
+		& sales_order.name.notin(get_unshipped_orders(get_drafted_orders(), drafts_count=True))
 	)
 
 
@@ -225,6 +256,8 @@ def describe_state(order, lifecycle=None, payment_state: dict | None = None):
 	"""Where this order sits on the fulfilment ladder: a stable key plus the owner-facing label. Pass
 	`payment_state` to word an unpaid order as build_order_tab files it."""
 	lifecycle = lifecycle or frappe._dict()
+	if is_pickup(order):  # //// Neoffice
+		return describe_pickup_state(order, lifecycle, payment_state)
 	key = pick_stage(order, lifecycle)
 	sent = key == "delivered" and owes_no_delivery(order)  # //// Neoffice
 	# A confirmed order still waiting for its money sits in the Unpaid tab, so it is not "To ship".
@@ -240,6 +273,89 @@ def describe_state(order, lifecycle=None, payment_state: dict | None = None):
 		return {"key": key, "label": _("To bill")}
 	label = STAGE_LABELS.get(key)
 	return {"key": key, "label": _(label or cstr(order.status))}  # //// Neoffice — "On Hold" too
+
+
+def is_pickup(order) -> bool:
+	"""//// Neoffice — its buyer collects it in store: nothing ships, and its steps have their own words (orders/pickup.py)."""
+	return bool(cint(order.get("custom_is_store_pickup")))
+
+
+def refuse_pickup(order):
+	"""//// Neoffice — a screen left open, or several orders ticked at once, still ask to ship an order its buyer collects."""
+	if is_pickup(order):
+		frappe.throw(_("This order is collected in store: mark it ready, then hand it over."))
+
+
+def name_pickup_stage(key: str) -> str:
+	"""//// Neoffice — the stages of an order collected in store; those it shares with a delivery keep their words."""
+	words = {
+		"delivered": _("Collected", context="Store pickup"),
+		"partly_fulfilled": _("Partly collected", context="Store pickup"),
+		"delivery_note_drafted": _("Ready for pickup", context="Store pickup"),
+		"to_fulfil": _("To prepare", context="Store pickup"),
+	}
+	return words.get(key) or (_(STAGE_LABELS[key]) if key in STAGE_LABELS else "")
+
+
+def describe_pickup_state(order, lifecycle, payment_state: dict | None) -> dict:
+	"""//// Neoffice — `since`: the moment it was ready, so the list says how long it has been waiting."""
+	key = pick_pickup_stage(order, lifecycle)
+	if key == "to_fulfil" and (payment_state or {}).get("key") == "pending":
+		return {"key": "awaiting_payment", "label": _("On hold"), "pickup": True}
+	state = {"key": key, "label": name_pickup_stage(key) or cstr(order.status), "pickup": True}
+	if key == "delivery_note_drafted":
+		state["since"] = cstr(lifecycle.get("ready_on") or "")
+	return state
+
+
+def pick_pickup_stage(order, lifecycle) -> str:
+	"""//// Neoffice — ready once all that is left of the order is set aside; handed over is delivered, whoever submitted the note."""
+	stage = pick_stage(order, lifecycle)
+	if stage in ("fulfilled", "shipped"):
+		return "delivered"
+	if stage in ("partly_fulfilled", "packed", "delivery_note_drafted"):
+		if lifecycle.get("has_draft_delivery_note") and not lifecycle.get("unprepared"):
+			return "delivery_note_drafted"
+		return stage if stage == "partly_fulfilled" else "to_fulfil"
+	return stage
+
+
+def describe_pickup_progress(order, lifecycle) -> list:
+	"""//// Neoffice — confirmed, ready, collected: describe_progress for an order collected in store."""
+	stage = pick_pickup_stage(order, lifecycle)
+	timestamps = {
+		**read_step_timestamps(order, lifecycle),
+		"delivery_note_drafted": lifecycle.get("ready_on"),
+	}
+	timestamps["delivered"] = timestamps["delivered"] or timestamps["shipped"]
+	current = {"partly_fulfilled": "delivery_note_drafted", "partially_returned": "delivered"}.get(
+		stage, stage
+	)
+	if current in TERMINAL_STAGES or current not in PICKUP_STEP_SEQUENCE:
+		reached = 1 if cint(order.docstatus) else 0
+		if lifecycle.get("delivery_notes"):
+			reached = 3
+		elif lifecycle.get("has_draft_delivery_note"):
+			reached = 2
+	else:
+		reached = PICKUP_STEP_SEQUENCE.index(current)
+	ended = stage in TERMINAL_STAGES
+	steps = []
+	for index, key in enumerate(PICKUP_STEP_SEQUENCE):
+		if ended and index > reached:
+			break
+		state = "done" if ended or index < reached else "current" if index == reached else "upcoming"
+		step = build_step(key, state, timestamps)
+		if key == "delivery_note_drafted":
+			step["label"] = _("Ready", context="Store pickup")
+		elif key == "delivered":
+			step["label"] = _("Collected", context="Store pickup")
+		steps.append(step)
+	if ended:
+		steps.append(build_step(stage, "current", timestamps))
+	elif stage in ("partly_fulfilled", "partially_returned"):
+		steps[reached]["note"] = name_pickup_stage(stage)
+	return steps
 
 
 def owes_no_delivery(order) -> bool:
@@ -299,6 +415,8 @@ def is_part_shipped(order) -> bool:
 def describe_progress(order, lifecycle=None, state: str | None = None) -> list:  # //// Neoffice — `state`
 	"""The order's walk along the fulfilment path, as the nodes a stepper draws."""
 	lifecycle = lifecycle or frappe._dict()
+	if is_pickup(order):  # //// Neoffice
+		return describe_pickup_progress(order, lifecycle)
 	stage = pick_stage(order, lifecycle)
 	if (
 		state == "awaiting_payment" and stage == "delivered"
@@ -494,6 +612,9 @@ def read_order_lifecycles(order_names: list) -> dict:
 						keep_latest(lifecycle, "delivered_on", note.custom_delivered_at)
 				else:
 					lifecycle.has_draft_delivery_note = True
+					keep_latest(
+						lifecycle, "ready_on", note.creation
+					)  # //// Neoffice — see describe_pickup_state
 				# A return note never dates the drafting of the outbound one.
 				keep_earliest(lifecycle, "drafted_on", note.creation)
 
@@ -509,6 +630,11 @@ def read_order_lifecycles(order_names: list) -> dict:
 			for order_name in orders_by_delivery_note.get(cstr(slip.delivery_note), ()):
 				lifecycles[order_name].has_packing_slip = True
 				keep_earliest(lifecycles[order_name], "packed_on", slip.creation)
+
+	# //// Neoffice — what is left off every note, drafts included: a pickup is ready when nothing is.
+	if drafted := [name for name, state in lifecycles.items() if state.has_draft_delivery_note]:
+		for name in get_unshipped_orders(drafted, drafts_count=True).run(pluck=True):
+			lifecycles[cstr(name)].unprepared = True
 
 	returned = [name for name, state in lifecycles.items() if state.has_return]
 	if returned:

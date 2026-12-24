@@ -123,7 +123,8 @@ const columns = computed(() => {
     {
       key: 'orders',
       label: __('Website orders'),
-      width: { base: 'auto', sm: '5rem' },
+      //// Neoffice — wide enough for its longer title: at 5rem it read « Comma… » in French
+      width: { base: 'auto', sm: '9rem' },
       hideBelow: spend ? 'sm' : undefined,
       align: 'end',
       sortKey: 'orders',

@@ -34,8 +34,9 @@ const menu = computed(() =>
     <div class="min-w-0 flex-1">
       <div class="flex min-w-0 items-center gap-2">
         <p class="truncate text-base text-ink-gray-8">{{ language.name }}</p>
+        <!-- //// Neoffice — compared without its capital: once the name is said in French, « Français » is « français » -->
         <span
-          v-if="language.endonym !== language.name"
+          v-if="language.endonym.toLowerCase() !== language.name.toLowerCase()"
           class="truncate text-sm text-ink-gray-5"
           :dir="language.direction"
         >

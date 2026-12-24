@@ -61,9 +61,13 @@ class TestTheEngineIsOneCopy(unittest.TestCase):
 			self.assertTrue(callable(function), path)
 			self.assertEqual(function.__module__.split(".")[:2], ["commera", "multi_warehouse"], path)
 
-	def test_the_desk_actions_the_product_list_calls_are_whitelisted(self):
-		for function in (engine.get_configured_sources, engine.bulk_set_item_source):
-			self.assertIn(function, frappe.whitelisted, function.__name__)
+	@unittest.skipUnless(WEBSHOP_IS_HERE, "webshop is not in this bench")
+	def test_the_desk_actions_the_product_list_calls_answer_where_commera_sleeps(self):
+		from webshop.webshop.doctype.website_item import website_item
+
+		with patch.dict(frappe.local.conf, {"commera_active": 0}):
+			for name in ("get_configured_sources", "bulk_set_item_source"):
+				self.assertIn(getattr(website_item, name), frappe.whitelisted, name)
 
 
 class TestTheEngineNeedsWebshopOnlyWhereItSays(unittest.TestCase):

@@ -1,7 +1,7 @@
 import { createApp } from 'vue'
 import { FrappeUI, frappeRequest, setConfig, useColorScheme } from 'frappe-ui'
 import { router } from './router'
-import { symbolFor } from './data/format' //// Neoffice
+import { chartFigure, symbolFor } from './data/format' //// Neoffice
 import { applyDocumentDirection } from './data/boot'
 import { __, translation } from './data/translation'
 import { loadNeofficeAccent } from './utils/neofficeChrome' //// Neoffice
@@ -30,6 +30,8 @@ applyDocumentDirection()
 setConfig('resourceFetcher', frappeRequest)
 // The shared components translate through Frappe's global `__`, as Desk pages do.
 globalThis.__ = __
+//// Neoffice — frappe-ui's charts write their figures through it (sharedWords.js)
+globalThis.chartFigure = chartFigure
 
 const app = createApp(App)
 app.config.globalProperties.$socket = getSocket()

@@ -62,9 +62,9 @@ def get_overview() -> dict:
 		"store": "theme" if in_theme else "commera",
 		# //// Neoffice — the theme's languages are set on a form not every shop account may open
 		"can_add_language": not in_theme or bool(frappe.has_permission("Translation Settings", "write")),
-		"source": languages.default.as_dict(),
+		"source": languages.default.as_admin_dict(),  # //// Neoffice — said in the merchant's language
 		"languages": [
-			{**language.as_dict(), "published": language in languages.published}
+			{**language.as_admin_dict(), "published": language in languages.published}  # //// Neoffice
 			for language in languages.configured
 			if language != languages.default
 		],

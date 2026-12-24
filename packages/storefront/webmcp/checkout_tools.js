@@ -32,6 +32,18 @@ const ADDRESS_INPUT = {
 	],
 };
 
+// //// Neoffice — who comes for an order collected in store: a guest's name is written nowhere else.
+const COLLECTOR_INPUT = {
+	type: 'object',
+	description: 'Who collects the order at the pickup location.',
+	properties: {
+		first_name: { type: 'string' },
+		last_name: { type: 'string' },
+		phone: { type: 'string' },
+	},
+	required: ['first_name'],
+};
+
 export const checkout_tools = [
 	{
 		name: 'get_checkout',
@@ -46,7 +58,8 @@ export const checkout_tools = [
 	{
 		name: 'update_checkout',
 		description:
-			'Set how the order is delivered. Send a shipping_address (and a billing_address if it differs) or a pickup_location id. Then, or later, send a shipping_option id from get_checkout. Guests must send an email with the address or pickup location.',
+			// //// Neoffice — the collector
+			'Set how the order is delivered. Send a shipping_address (and a billing_address if it differs) or a pickup_location id, with the collector: who comes for the order. Then, or later, send a shipping_option id from get_checkout. Guests must send an email with the address or pickup location.',
 		inputSchema: {
 			type: 'object',
 			properties: {
@@ -54,6 +67,7 @@ export const checkout_tools = [
 				shipping_address: ADDRESS_INPUT,
 				billing_address: ADDRESS_INPUT,
 				pickup_location: { type: 'string' },
+				collector: COLLECTOR_INPUT, // //// Neoffice
 				shipping_option: { type: 'string' },
 			},
 		},
@@ -154,6 +168,7 @@ async function save_delivery({
 	shipping_address,
 	billing_address,
 	pickup_location,
+	collector, // //// Neoffice
 }) {
 	if (pickup_location && (shipping_address || billing_address)) {
 		throw new StorefrontError(
@@ -161,7 +176,11 @@ async function save_delivery({
 		);
 	}
 	if (pickup_location) {
-		return checkout.set_store_pickup({ warehouse: pickup_location, email });
+		return checkout.set_store_pickup({
+			warehouse: pickup_location,
+			email,
+			collector, // //// Neoffice
+		});
 	}
 	if (shipping_address) {
 		return checkout.set_addresses({

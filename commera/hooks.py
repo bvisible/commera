@@ -26,6 +26,8 @@ website_redirects = [
 # //// Neoffice — neoffice_theme's Catégories screen draws the shop's category tree: Store Collections only holds
 # //// categories, and a change (a new order writes the weight without events) is drawn on the shop's pages at once.
 shop_category_holders = ["Store Collections"]
+# //// Neoffice — and links to the page of a category that has no `route` (the webshop alone wrote one).
+shop_category_addresses = ["commera.webshop_catalog.category_pages.get_category_addresses"]
 shop_categories_changed = ["commera.storefront_cache.bump_catalog_and_shop"]
 
 # localize_request strips the language prefix and redirects before any path resolver runs. No
@@ -183,6 +185,8 @@ doctype_js = {
 	# //// Neoffice — the footer editor of this form (footer_manager.js) is gone: the site editor holds the footer.
 	"Commera Settings": ["public/js/extends/seo_listing.js"],
 }
+# //// Neoffice — the item's one button towards the shop (webshop_catalog/put_online.py)
+doctype_js["Item"].append("public/js/extends/item_online.js")
 
 # //// Neoffice — upstream switches Webshop off on the site when Commera is installed (before_install =
 # //// "commera.webshop_migration.switch_off_webshop"). Every instance of the fleet carries the same apps, and a
@@ -294,6 +298,7 @@ commera_hooks = {
 		# //// Neoffice — paying without a gateway (commera_b2b)
 		"Transfer Before Shipping Payment Settings",
 		"On Account Payment Settings",
+		"Pay at Pickup Payment Settings",
 	],
 	# //// Neoffice — a method limited to a customer group is offered to it only (commera_b2b)
 	"payment_methods": ["commera.commera_b2b.audience.filter_methods_by_audience"],
@@ -343,6 +348,7 @@ doc_events = {
 		"Twint Gateway Settings",
 		"Transfer Before Shipping Payment Settings",
 		"On Account Payment Settings",
+		"Pay at Pickup Payment Settings",  # //// Neoffice
 	): {"validate": "commera.commera_b2b.method_rules.validate_method_rules"},
 	"*": {
 		# Move translations only when the rename runs, after Frappe validates the target.
@@ -570,6 +576,7 @@ doc_events = {
 			"commera.discounts.pricing.drop_copied_discounts",
 			"commera.commera_loyalty.orders.prepare_order",  # //// Neoffice — the gift card (commera_loyalty)
 			"commera.commera_loyalty.points_orders.prepare_order",  # //// Neoffice
+			"commera.orders.pickup.hold_goods_at_the_place",  # //// Neoffice — reserved where it is collected
 		],
 		"before_change": "commera.commera_loyalty.points_orders.follow_closing",  # //// Neoffice — points
 		"before_validate": [

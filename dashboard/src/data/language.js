@@ -14,6 +14,8 @@ export function useSetLanguage() {
 
 // The endonym leads, so an admin who cannot read the current language still finds their own.
 function toLanguageOption(language) {
-  const description = language.endonym === language.name ? undefined : language.name
+  //// Neoffice — compared without its capital: the name comes in the merchant's language, « Français » is « français »
+  const isSameName = language.endonym.toLowerCase() === language.name.toLowerCase()
+  const description = isSameName ? undefined : language.name
   return { label: language.endonym, value: language.code, description }
 }

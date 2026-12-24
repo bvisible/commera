@@ -39,6 +39,12 @@ const options = computed(() => props.record.options ?? {})
 const chartOptions = computed(() =>
   toOptions(countryCharts.value ?? options.value.charts_of_accounts ?? STANDARD_CHARTS),
 )
+//// Neoffice — a country is kept by its English name; the merchant reads it, and finds it, in their own language
+const countries = computed(() =>
+  (options.value.countries ?? [])
+    .map((name) => ({ label: __(name), value: name }))
+    .sort((one, other) => one.label.localeCompare(other.label)),
+)
 function chartLabel(chart) {
   return chart === 'Standard' ? __('Standard accounts') : chart
 }
@@ -233,7 +239,7 @@ watch(
       :error="missing === 'country' ? __('Required') : ''"
       required
       :placeholder="__('Search countries')"
-      :options="toOptions(options.countries)"
+      :options="countries /* //// Neoffice */"
       :disabled="isLocked"
     />
     <div v-if="hasAccounting">

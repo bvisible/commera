@@ -94,6 +94,7 @@ export const integrationLogos = {
   twint: picture('/assets/payments/images/twint/twint-app-icon.png'),
   transfer_before_shipping: themeDrawing('bank'),
   on_account: themeDrawing('invoice'),
+  pay_at_pickup: themeDrawing('coins'), //// Neoffice
   // ////
   ga4: {
     background: '#FFFFFF',

@@ -20,7 +20,8 @@ const props = defineProps({
   active: { type: Boolean, default: false },
 })
 
-const { screen, loadError, loading: saving, pickupEnabled, warehouses, mutate } = pickupLocations
+//// Neoffice — paysAtPickup
+const { screen, loadError, loading: saving, pickupEnabled, paysAtPickup, warehouses, mutate } = pickupLocations
 
 // The warehouse whose address is open, by name: the row itself is replaced by every answer the
 // server gives, so a held object would go stale the moment a switch is flipped.
@@ -37,6 +38,12 @@ async function toggleStorePickup(enabled) {
   toast.success(enabled ? __('Store pickup is on') : __('Store pickup is off'))
 }
 
+//// Neoffice — an order paid when its buyer comes for it (commera_b2b/offline.py)
+async function togglePayAtPickup(enabled) {
+  if (!(await mutate('save_pay_at_pickup', { enabled: enabled ? 1 : 0 }))) return
+  toast.success(enabled ? __('Buyers can pay when they collect') : __('Buyers no longer pay when they collect'))
+}
+
 async function toggleWarehouse(warehouse, allowPickup) {
   const saved = await mutate('save_warehouse_pickup', {
     warehouse: warehouse.name,
@@ -50,12 +57,13 @@ async function toggleWarehouse(warehouse, allowPickup) {
   )
 }
 
-async function saveAddress(values) {
+//// Neoffice — `pickup`: its hours, its preparation time and its instructions, saved by the same button
+async function saveAddress(values, pickup) {
   const hadAddress = Boolean(current.value.address)
-  if (!(await mutate('save_pickup_address', { warehouse: current.value.name, values }))) return
+  if (!(await mutate('save_pickup_address', { warehouse: current.value.name, values, pickup }))) return
 
   editing.value = null
-  toast.success(hadAddress ? __('Pickup address saved') : __('Pickup address added'))
+  toast.success(hadAddress ? __('Pickup location saved') : __('Pickup address added')) //// Neoffice
 }
 </script>
 
@@ -63,6 +71,7 @@ async function saveAddress(values) {
   <PickupAddressConfig
     v-if="current"
     :warehouse="current"
+    :choices="screen /* //// Neoffice — the week of Neoffice, the days and the preparation times to choose from */"
     :saving="saving"
     @back="editing = null"
     @save="saveAddress"
@@ -98,6 +107,15 @@ async function saveAddress(values) {
             :disabled="saving"
             @update:model-value="toggleStorePickup"
           />
+        </SettingsRow>
+
+        <!-- //// Neoffice — paid on the spot -->
+        <SettingsRow
+          v-if="pickupEnabled"
+          :title="__('Pay at pickup')"
+          :description="__('The buyer orders without paying, and pays on the spot in cash, by card or by TWINT.')"
+        >
+          <Switch size="sm" :model-value="paysAtPickup" :disabled="saving" @update:model-value="togglePayAtPickup" />
         </SettingsRow>
 
         <!-- Which warehouses take pickups is only worth asking once pickup is on, the same way the
@@ -136,6 +154,8 @@ async function saveAddress(values) {
                     class="text-ink-gray-5"
                   > · {{ __('No map pin') }}</span>
                 </p>
+                <!-- //// Neoffice — when an order is ready there, and by whose hours -->
+                <p v-if="warehouse.address && warehouse.pickup" class="mt-1 text-sm text-ink-gray-5">{{ warehouse.pickup.summary }}</p>
                 <!-- Checkout skips a pickup warehouse it has nowhere to send the shopper to, so this
                      is the only place the owner learns why it is missing. -->
                 <Badge
@@ -151,7 +171,7 @@ async function saveAddress(values) {
             <div class="flex shrink-0 items-center gap-2">
               <Button
                 v-if="warehouse.allow_pickup"
-                :label="warehouse.address ? __('Edit address') : __('Add address')"
+                :label="warehouse.address ? __('Edit') : __('Add address') /* //// Neoffice — more than its address */"
                 @click="editing = warehouse.name"
               />
               <Switch

@@ -18,6 +18,7 @@ from commera.core import system_user_session
 from commera.discounts.pricing import apply_recorded_discounts
 from commera.doc_events.delivery_note import count_the_goods_alone
 from commera.doc_events.payment_entry import is_manual_refund_gateway
+from commera.orders import till
 from commera.orders.payments import (
 	REFUND_ORDER_REMARK_PREFIX,
 	can_record_payment,
@@ -39,7 +40,8 @@ def get_shop_return(delivery_note):
 	if len(names) != 1:
 		return None
 	filters = {"name": names.pop(), "order_type": STORE_ORDER_TYPE}
-	order = frappe.db.get_value("Sales Order", filters, ["name", "language"], as_dict=True)
+	fields = ["name", "language", "company", "currency", "custom_is_store_pickup"]
+	order = frappe.db.get_value("Sales Order", filters, fields, as_dict=True)
 	return ShopReturn(delivery_note, order) if order else None
 
 
@@ -199,6 +201,9 @@ class ShopReturn:
 		if receipt:
 			paid_with = frappe.db.get_value("Payment Entry", receipt, "reference_no")
 			entry.reference_no = paid_with or entry.reference_no
+			# Money of the counter leaves the open drawer.
+			capture = frappe.get_doc("Payment Entry", receipt)
+			entry.update(till.give_back(self.order, capture, entry.mode_of_payment))
 		entry.custom_remarks = 1
 		entry.remarks = f"{REFUND_ORDER_REMARK_PREFIX}{self.order.name}"
 

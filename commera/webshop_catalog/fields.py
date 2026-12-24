@@ -28,6 +28,8 @@ CHAINS = {
 	"Commera Settings": ("ecommerce_warehouse", "custom_allow_items_not_in_stock", "custom_promises_section"),
 }
 
+# //// Neoffice — the switch « on the shop » of a category, off by default as the webshop's was.
+CATEGORY_SWITCH = "show_in_website"
 IS_USED = 'eval:doc.item_condition && doc.item_condition != "New"'
 CONTENT_SECTION = {
 	"fieldname": "custom_webshop_content_section",
@@ -243,6 +245,79 @@ FIELDS = {
 				"fieldtype": "Small Text",
 				"label": "Description for search engines",
 				"insert_after": "seo_title",
+			},
+		]
+	},
+	# //// Neoffice — what the webshop's installation put on a site and is still read without it, under the same names, so a
+	# //// site that had it keeps what it wrote: the switch and the place of a category (category_pages.py, and the
+	# //// theme's Catégories screen, which is not offered without the switch).
+	"category_switch": {
+		"Item Group": [
+			{
+				"fieldname": CATEGORY_SWITCH,
+				"fieldtype": "Check",
+				"label": "Show in Website",
+				"default": "0",
+				"insert_after": "is_group",
+				"description": "The shop shows this category and gives it a page.",
+			},
+			{
+				"fieldname": "weightage",
+				"fieldtype": "Int",
+				"label": "Weightage",
+				"insert_after": CATEGORY_SWITCH,
+				"depends_on": CATEGORY_SWITCH,
+				"description": "Its place among its siblings on the shop: the higher first.",
+			},
+		]
+	},
+	# //// Neoffice — the Google texts of a brand's page (listing.get_brand_page), the webshop's names too.
+	"brand_page": {
+		"Brand": [
+			{
+				"fieldname": "seo_title",
+				"fieldtype": "Data",
+				"label": "Title for search engines",
+				"insert_after": "description",
+			},
+			{
+				"fieldname": "seo_description",
+				"fieldtype": "Small Text",
+				"label": "Description for search engines",
+				"insert_after": "seo_title",
+			},
+		]
+	},
+	# //// Neoffice — how a way to pay is shown where one pays a booking (neoffice_theme booking/payment_tiles.py): without
+	# //// these fields every tile fails, and the visitor has no way to pay.
+	"payment_tiles": {
+		"Payment Gateway Account": [
+			{
+				"fieldname": "checkout_display_section",
+				"fieldtype": "Section Break",
+				"label": "Display in Checkout",
+				"insert_after": "message_examples",
+			},
+			{
+				"fieldname": "checkout_title",
+				"fieldtype": "Data",
+				"label": "Checkout Title",
+				"insert_after": "checkout_display_section",
+				"translatable": 1,
+				"description": "What the customer reads. Empty: the name of the payment gateway.",
+			},
+			{
+				"fieldname": "checkout_description",
+				"fieldtype": "Small Text",
+				"label": "Checkout Description",
+				"insert_after": "checkout_title",
+				"translatable": 1,
+			},
+			{
+				"fieldname": "logo",
+				"fieldtype": "Attach Image",
+				"label": "Logo",
+				"insert_after": "checkout_description",
 			},
 		]
 	},
@@ -649,10 +724,22 @@ def install_fields(*names):
 		# //// Neoffice — Website Profile is the theme's: a site without it gets no field, and no crash.
 		if frappe.db.exists("DocType", doctype)
 	}
+	# //// Neoffice — read before the field is made: a column already there holds the merchant's own choices.
+	switch_comes = any(
+		field["fieldname"] == CATEGORY_SWITCH for field in fields_by_doctype.get("Item Group", [])
+	) and not frappe.db.has_column("Item Group", CATEGORY_SWITCH)
 	if any(fields_by_doctype.values()):
 		create_custom_fields(fields_by_doctype, update=True)
+	if switch_comes:
+		show_every_category()
 	if not names or "google_feed" in names:
 		merchant_feed_rules.write_default_choice()
+
+
+def show_every_category():
+	"""//// Neoffice — the switch is off by default and just came: without this it would hide every category of a shop that
+	shows them all."""
+	frappe.db.set_value("Item Group", {"name": ("is", "set")}, CATEGORY_SWITCH, 1, update_modified=False)
 
 
 def remove_fields(*names):
