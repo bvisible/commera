@@ -6,7 +6,7 @@ import dayjs from 'dayjs'
 import 'dayjs/locale/ar-kw.js'
 import 'dayjs/locale/de.js'
 import 'dayjs/locale/fr.js'
-import { SHARED_WORDS, translateWords } from '../../sharedWords.js'
+import sharedWords, { SHARED_WORDS, translateWords } from '../../sharedWords.js'
 
 const ROOTS = ['../../node_modules/@framework/ui/src', '../../node_modules/frappe-ui/src'].map((path) => new URL(path, import.meta.url))
 
@@ -25,6 +25,15 @@ for (const [end, rules] of Object.entries(SHARED_WORDS)) {
     assert.notEqual(translated, code)
   })
 }
+
+test('the first card of the import is named Neoffice, never ERPNext', () => {
+  const url = new URL('../../src/components/import/steps/SourceStep.vue', import.meta.url)
+  const missed = []
+  const built = sharedWords().transform.call({ warn: (line) => missed.push(line) }, readFileSync(url, 'utf8'), '/x/dashboard/src/components/import/steps/SourceStep.vue')
+  assert.deepEqual(missed, [])
+  assert.match(built.code, /title: __\('ERPNext'\)/)
+  assert.doesNotMatch(built.code, /title: 'ERPNext'/)
+})
 
 test('an operator keeps its value and says its label in the reader’s language', () => {
   const [head, label] = SHARED_WORDS['/components/Filter/operators.ts']
