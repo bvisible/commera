@@ -1177,3 +1177,11 @@ list
 picture
 print
 {0} pages
+Sign in to use the quick order.
+Resume
+Start again
+Not added:
+View the cart
+Reference, name or barcode…
+Indicative total
+Send everything to the cart

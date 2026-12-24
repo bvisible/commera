@@ -42094,3 +42094,113 @@ msgstr "« {0} » bleibt nicht verkäuflich: die Seite « {1} » hat den Shop ve
 msgctxt "A product feed"
 msgid "Refresh"
 msgstr "Aktualisieren"
+
+#: commera/themes/commera_standard/pages/quick_order.html:74
+msgid "back to the search"
+msgstr "zurück zur Suche"
+
+#: commera/quick_order.py:116
+#: commera/themes/commera_standard/pages/quick_order.html:42
+msgid "Brought down to the stock:"
+msgstr "Auf den Lagerbestand reduziert:"
+
+#: commera/quick_order.py:110
+#, python-brace-format
+msgid "Brought down to {0}"
+msgstr "Auf {0} reduziert"
+
+#: commera/quick_order.py:119
+msgid "Enter at least one quantity."
+msgstr "Geben Sie mindestens eine Menge ein."
+
+#: commera/quick_order.py:125
+msgid "Leave full screen"
+msgstr "Vollbild verlassen"
+
+#: commera/themes/commera_standard/pages/quick_order.html:148
+msgid "List prices. Discounts and tax: at the cart."
+msgstr "Listenpreise. Rabatte und MWST: im Warenkorb."
+
+#: commera/quick_order.py:98
+#, python-brace-format
+msgid "Model · {0} variants"
+msgstr "Modell · {0} Varianten"
+
+#: commera/themes/commera_standard/pages/quick_order.html:74
+msgid "next cell"
+msgstr "nächstes Feld"
+
+#: commera/quick_order.py:102
+#, python-brace-format
+msgid "No item carries the code {0}."
+msgstr "Kein Artikel trägt den Code {0}."
+
+#: commera/quick_order.py:101
+#, python-brace-format
+msgid "No model matches “{0}”."
+msgstr "Kein Modell passt zu “{0}”."
+
+#: commera/themes/commera_standard/pages/quick_order.html:76
+msgid "No model open. Search a reference to begin."
+msgstr "Kein Modell geöffnet. Suchen Sie eine Referenz, um zu beginnen."
+
+#: commera/quick_order.py:114
+#, python-brace-format
+msgid "Pieces added to the cart: {0}."
+msgstr "In den Warenkorb gelegt: {0} Stück."
+
+#: commera/themes/commera_standard/pages/quick_order.html:56
+msgid "Reference, name or barcode"
+msgstr "Referenz, Name oder Barcode"
+
+#: commera/quick_order.py:121
+#, python-brace-format
+msgid "Resume the entry of {0} ({1} lines, {2} pieces)?"
+msgstr "Erfassung von {0} fortsetzen ({1} Zeilen, {2} Stück)?"
+
+#: commera/themes/commera_standard/pages/quick_order.html:74
+msgid "send everything"
+msgstr "alles senden"
+
+#: commera/quick_order.py:103
+msgid "Several items carry this reference: give the name or the colour."
+msgstr "Mehrere Artikel tragen diese Referenz: Geben Sie den Namen oder die Farbe an."
+
+#: commera/themes/commera_standard/pages/quick_order.html:32
+msgid "Sign in to see your prices"
+msgstr "Melden Sie sich an, um Ihre Preise zu sehen"
+
+#: commera/quick_order.py:126
+msgid "Something went wrong. Try again."
+msgstr "Etwas ist schief gelaufen. Bitte versuchen Sie es erneut."
+
+#: commera/quick_order.py:123
+#: commera/themes/commera_standard/pages/quick_order.html:25
+msgid "Start again"
+msgstr "Neu beginnen"
+
+#: commera/quick_order.py:64
+msgid "The quick order is not available in this shop."
+msgstr "Die Schnellbestellung ist in diesem Shop nicht verfügbar."
+
+#: commera/themes/commera_standard/pages/quick_order.html:11
+msgid "Type a reference, a name or a barcode: the grid of the model opens and you enter the quantities at the keyboard."
+msgstr "Geben Sie eine Referenz, einen Namen oder einen Barcode ein: Das Raster des Modells öffnet sich, und Sie erfassen die Mengen per Tastatur."
+
+#: commera/themes/commera_standard/pages/quick_order.html:31
+msgid "You are ordering as a visitor: the prices shown are the shop's."
+msgstr "Sie bestellen als Besucher: Die angezeigten Preise sind die Preise des Shops."
+
+#: commera/quick_order.py:120
+#, python-brace-format
+msgid "{0} lines at most per send: nothing was added. Send in parts."
+msgstr "Höchstens {0} Zeilen pro Sendung: Es wurde nichts hinzugefügt. Bitte in Teilen senden."
+
+#: commera/quick_order.py:130
+#, python-brace-format
+msgid "{0} list price"
+msgstr "{0} Listenpreis"
+
+#: commera/quick_order.py:100
+msgid "↵ open the grid"
+msgstr "↵ Raster öffnen"
