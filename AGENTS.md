@@ -6,6 +6,8 @@ ERPNext e-commerce app: Jinja + Tailwind + Alpine storefront (`commera/`, `packa
 
 - Policy & AST rules: `python3 scripts/check_repo_rules.py && python3 -m unittest scripts/test_check_repo_rules.py`
 - Comment length (max 2 lines): `python3 scripts/check_comment_length.py <files>`
+<!-- //// Neoffice — two guards of the fork, run by .github/workflows/neoffice-guards.yml. -->
+- Weight on upstream's files, and the reason of each doctype of ours (`NEOFFICE_OWN_DOCTYPES.md`): `python3 scripts/neoffice_guards.py check`; after an upstream merge, `record`
 - Dashboard unit tests: `npm --prefix dashboard run test:unit`
 - Storefront JS tests: `node --test packages/storefront/test/*.test.js`
 - Dashboard build (required before browser/e2e verification): `npm --prefix dashboard run build`
