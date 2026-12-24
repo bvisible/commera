@@ -620,8 +620,18 @@ button.neo-pick:focus-visible {
     padding: 20px 16px 0;
   }
 
+  /* The cross is fixed over the end of this line. */
+  .neo-drawer__main > .neo-eyebrow {
+    padding-inline-end: 40px;
+  }
+
   .neo-drawer__body {
     overflow: visible;
+  }
+
+  /* Each tab as wide as its word: equal shares cut the longest one. */
+  .neo-drawer [data-slot='tab-button'] {
+    flex: 1 1 auto;
   }
 
   .neo-drawer__rail {
@@ -2631,6 +2641,13 @@ label.neo-help,
   font-size: 40px;
   font-variant-numeric: tabular-nums;
   color: var(--ink-gray-9);
+}
+
+/* Heavier than style.css's 16px for every field a finger types in: this one is read across a counter. */
+@media (pointer: coarse) {
+  .neo-cash .neo-cash__field input:not([type='checkbox']):not([type='radio']) {
+    font-size: 40px !important;
+  }
 }
 
 .neo-cash__field input:focus {
