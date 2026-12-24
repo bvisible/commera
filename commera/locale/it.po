@@ -44827,6 +44827,19 @@ msgstr "Il Suo negozio è aperto"
 msgid "Your former shop is closed"
 msgstr "Il Suo ex negozio è chiuso"
 
+#: dashboard/src/data/takeover.js:20
+msgid "Your website is offline and your former shop still sells"
+msgstr "Il Suo sito web è offline e il Suo ex negozio continua a vendere"
+
+#: dashboard/src/data/takeover.js:21
+msgid "Put {0} online, or close the shop. You can then bring your shop over."
+msgstr "Metta {0} online, oppure chiuda il negozio. Potrà poi trasferire il Suo negozio."
+
+#: commera/webshop_catalog/migration.py:192
+#, python-brace-format
+msgid "{0}: this website is offline and its former shop still sells. Put the website online, or close its shop, then bring your shop over."
+msgstr "{0}: questo sito web è offline e il suo ex negozio continua a vendere. Metta online il sito oppure chiuda il suo negozio, poi trasferisca il Suo negozio."
+
 #: commera/api/admin/closure.py:77
 msgid "Choose a time still to come."
 msgstr "Scelga un momento ancora a venire."
@@ -44890,3 +44903,101 @@ msgstr "Si riapre da solo il {0} alle {1}. I visitatori leggono il Suo messaggio
 #: commera/guest_gates.py
 msgid "Your order was not placed."
 msgstr "Il Suo ordine non è stato effettuato."
+
+#: dashboard/src/components/home/NeoTakeover.vue
+msgid "Settings of the former shop"
+msgstr "Impostazioni del vecchio negozio"
+
+#: dashboard/src/components/product/ProductBrand.vue
+msgid "The page of this brand"
+msgstr "La pagina di questo marchio"
+
+#: dashboard/src/components/neo/CategoryPageDrawer.vue
+msgid "The changes to this brand have not been saved."
+msgstr "Le modifiche a questo marchio non sono state salvate."
+
+#: dashboard/src/components/neo/CategoryPageDrawer.vue
+msgid "It has no page yet: none of its products is online."
+msgstr "Non ha ancora una pagina: nessuno dei suoi prodotti è online."
+
+#: dashboard/src/pages/Orders.vue
+msgid "No cart is waiting"
+msgstr "Nessun carrello in attesa"
+
+#: dashboard/src/pages/Orders.vue
+msgid "What shoppers put in their cart without ordering shows up here."
+msgstr "Ciò che i clienti inseriscono nel carrello senza ordinare compare qui."
+
+#: dashboard/src/components/neo/NeoCartList.vue
+msgid "Search a shopper"
+msgstr "Cerca un cliente"
+
+#: commera/api/admin/neo_carts.py
+msgid "This cart is not there any more: it was ordered or emptied."
+msgstr "Questo carrello non esiste più: è stato ordinato o svuotato."
+
+#: dashboard/src/components/neo/CartDrawer.vue
+msgid "This cart"
+msgstr "Questo carrello"
+
+#: dashboard/src/components/neo/CartDrawer.vue
+msgid "Amount of the articles, without delivery"
+msgstr "Importo degli articoli, spedizione esclusa"
+
+#: dashboard/src/components/neo/CartDrawer.vue
+msgctxt "The cart of a shopper"
+msgid "Cart"
+msgstr "Carrello"
+
+#: dashboard/src/components/neo/CartDrawer.vue
+msgctxt "The reminder of a cart"
+msgid "Reminder"
+msgstr "Promemoria"
+
+#: dashboard/src/components/neo/cartText.js
+msgctxt "The reminder of a cart"
+msgid "Sent on {0}"
+msgstr "Inviato il {0}"
+
+#: dashboard/src/components/neo/cartText.js
+msgctxt "The reminder of a cart"
+msgid "About to leave"
+msgstr "Invio imminente"
+
+#: dashboard/src/components/neo/cartText.js
+msgctxt "The reminder of a cart"
+msgid "Not sent"
+msgstr "Non inviato"
+
+#: dashboard/src/components/neo/CartDrawer.vue
+msgctxt "The reminder of a cart"
+msgid "Send the reminder"
+msgstr "Invia il promemoria"
+
+#: dashboard/src/components/neo/cartText.js
+msgid "This shopper never reached the checkout: there is no address to write to."
+msgstr "Questo cliente non è mai arrivato alla cassa: non c'è un indirizzo a cui scrivere."
+
+#: dashboard/src/components/neo/cartText.js
+msgid "They were reminded already."
+msgstr "È già stato inviato un promemoria."
+
+#: dashboard/src/components/neo/cartText.js
+msgid "The reminder leaves by itself."
+msgstr "Il promemoria parte automaticamente."
+
+#: dashboard/src/components/neo/cartText.js
+msgid "Its shop is closed: open it before you write."
+msgstr "Il negozio di questo carrello è chiuso: lo apra prima di scrivere."
+
+#: dashboard/src/components/neo/cartText.js
+msgid "They are still at the checkout."
+msgstr "Questo cliente è ancora alla cassa."
+
+#: dashboard/src/components/neo/GoogleReadyCard.vue
+msgid "A photo, a text and a title of its own for each product on sale."
+msgstr "Una foto, un testo e un titolo propri per ogni prodotto in vendita."
+
+#: dashboard/src/components/neo/GoogleReadyCard.vue
+msgid "See the products"
+msgstr "Vedi i prodotti"

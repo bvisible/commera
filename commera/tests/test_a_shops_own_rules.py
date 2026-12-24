@@ -316,10 +316,23 @@ class TestHowOneBuysInAShop(ShopRulesCase):
 			self.visit(BESIDE)
 			self.assertRaises(AssertionError, buyer.get_points_line, 10, None)
 
-	def test_a_purchase_switched_off_for_the_whole_store_is_said_and_not_changed_from_one_shop(self):
-		with patch.object(guest_gates, "is_purchase_switched_off", return_value=True):
-			self.assertEqual(shops.get_shop(TITLE)["store_wide"], ["buying"])
-			self.assertRaises(frappe.ValidationError, self.save, buying="online")
+	def test_the_catalogue_of_the_former_shop_is_left_shop_by_shop(self):
+		self.addCleanup(frappe.db.set_default, guest_gates.PURCHASE_OFF, None)
+		for buying in ("online", "quote"):
+			with self.subTest(buying=buying):
+				frappe.set_user("Administrator")
+				set_gate(custom_quote_mode=1)
+				frappe.db.set_default(guest_gates.PURCHASE_OFF, 1)
+				frappe.db.set_value(
+					PROFILE, {"name": ("in", (TITLE, BESIDE))}, shops_module.BUYING_FIELD, "Online"
+				)
+				frappe.set_user(MERCHANT)
+				self.assertEqual(shops.get_shop(TITLE)["buying"], "catalogue")
+
+				self.assertEqual(self.save(buying=buying)["buying"], buying)
+
+				self.assertEqual(shops.get_shop(BESIDE)["buying"], "catalogue")
+				self.assertFalse(guest_gates.is_catalogue_everywhere())
 
 
 class TestTheGroupOfANewAccount(ShopRulesCase):

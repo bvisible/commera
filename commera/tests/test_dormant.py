@@ -8,8 +8,10 @@ from unittest.mock import patch
 import frappe
 from frappe.modules import patch_handler
 from frappe.tests import IntegrationTestCase
+from frappe.utils import set_request
 
 from commera import dormant, frappe15
+from commera.tests.shop_support import use_shop
 
 FRAPPE_15 = int(frappe.__version__.split(".")[0]) < 16
 
@@ -206,6 +208,38 @@ class TestDormantSite(IntegrationTestCase):
 		with site_config(1):
 			setup_robots_txt()
 		self.assertIn("managed by commera", frappe.db.get_single_value("Website Settings", "robots_txt"))
+
+	def test_a_sleeping_site_closes_no_shop_even_on_a_website_offline(self):
+		"""The old shop of a website marked offline answers a sleeping site as it did before this app was installed."""
+		use_shop(self, enabled=1, website_online=0)
+		self.addCleanup(frappe.set_user, frappe.session.user)
+		self.enterContext(patch("commera.webshop_catalog.takeover.is_serving", return_value=False))
+		shut = "webshop.webshop.shopping_cart.cart.place_order"
+		# told, not looked up: the old shop's app may be absent from a test site
+		self.enterContext(patch("commera.neo_storefront_access.get_api_method", return_value=shut))
+		answers = {}
+		for active in (1, 0):
+			with site_config(active):
+				hooks = load_hooks(dormant.APP)
+				frappe.set_user("Guest")
+				answers[active] = (self.is_refused(hooks), self.is_taken(hooks, "/cart"))
+		self.assertEqual(answers[1], (True, True), "awake, this website would shut the shop")
+		self.assertEqual(answers[0], (False, False))
+
+	def is_refused(self, hooks) -> bool:
+		"""Whether what Frappe runs before a call refuses it (frappe.auth.validate_auth_via_hooks)."""
+		try:
+			for path in hooks.get("auth_hooks", []):
+				frappe.get_attr(path)()
+		except frappe.SessionStopped:
+			return True
+		return False
+
+	def is_taken(self, hooks, path: str) -> bool:
+		"""Whether a page of this app answers at an address before those of the other apps."""
+		set_request(method="GET", path=path)
+		found = [frappe.get_attr(name) for name in hooks.get("page_renderer", [])]
+		return any(renderer(path.strip("/")).can_render() for renderer in found)
 
 	def test_a_site_without_a_conf_hides_nothing(self):
 		with patch.object(frappe.local, "conf", None):

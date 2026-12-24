@@ -10,8 +10,7 @@ from commera import closure, shop
 from commera.webshop_catalog import takeover
 
 SETTINGS = "Commera Settings"
-# The cart's on / off switch stays where the old shop keeps it: it leaves with the webshop's data, not before.
-PURCHASE_SETTINGS = "Webshop Settings"
+# The former shop's purchase was off when its products were brought over (webshop_catalog/migration.keep_catalogue_only).
 PURCHASE_OFF = "commera_purchase_switched_off"
 # The choices a merchant makes in Commera Settings (webshop_catalog/fields.py makes the fields).
 LOGIN_REQUIRED = "custom_login_required"
@@ -226,13 +225,6 @@ def get_rule(fieldname: str):
 	return frappe.get_cached_doc(SETTINGS).get(fieldname)
 
 
-def get_purchase_switch():
-	"""`enabled` of the webshop's settings (the cart on or off), or None where the webshop or the field is absent."""
-	if "enabled" not in _fields(PURCHASE_SETTINGS):
-		return None
-	return frappe.get_cached_doc(PURCHASE_SETTINGS).get("enabled")
-
-
 def _fields(doctype: str) -> dict[str, str | None]:
 	"""{fieldname: default} of a settings doctype, read once for the request; {} where the doctype is absent."""
 	known = getattr(frappe.local, "commera_gate_fields", None)
@@ -275,29 +267,25 @@ def shows_no_price() -> bool:
 	return get_prices_shown() == PRICES_NOBODY
 
 
-def is_purchase_switched_off() -> bool:
-	"""The merchant switched « online purchase » off (the theme's Sites strip, or the webshop's form)."""
-	enabled = get_purchase_switch()
-	return enabled is not None and not cint(enabled) and bool(cint(frappe.db.get_default(PURCHASE_OFF)))
-
-
-def remember_purchase_switch(doc, method=None):
-	"""Webshop Settings on_update: a cart never switched on takes orders, one switched off takes none."""
-	before = doc.get_doc_before_save()
-	if before and cint(before.enabled) != cint(doc.enabled):
-		frappe.db.set_default(PURCHASE_OFF, 0 if cint(doc.enabled) else 1)
+def is_catalogue_everywhere() -> bool:
+	"""The former shop showed its products with its online purchase off: nothing is bought in any shop, until one of them
+	leaves that rule (api/admin/shops.leave_the_rules_of_the_store)."""
+	return bool(cint(frappe.db.get_default(PURCHASE_OFF)))
 
 
 def get_buying_mode() -> str:
 	"""How one buys in this request's shop: online, by a quote request, or not at all (a catalogue). A shop that never
 	chose takes orders, as does a site without the fields."""
-	mode = shop.get_buying_mode()
-	return shop.QUOTE if mode == shop.ONLINE and takes_requests_everywhere() else mode
+	return apply_the_rule_of_every_shop(shop.get_buying_mode())
 
 
-def takes_requests_everywhere() -> bool:
-	"""Orders are requests in every shop: the merchant chose it, or the purchase was switched off."""
-	return is_purchase_switched_off() or bool(cint(get_rule(QUOTE_MODE)))
+def apply_the_rule_of_every_shop(mode: str) -> str:
+	"""A shop that sells online takes the stricter rule made for all of them: a catalogue, or orders that are requests."""
+	if mode != shop.ONLINE:
+		return mode
+	if is_catalogue_everywhere():
+		return shop.CATALOGUE
+	return shop.QUOTE if cint(get_rule(QUOTE_MODE)) else mode
 
 
 def is_quote_mode() -> bool:

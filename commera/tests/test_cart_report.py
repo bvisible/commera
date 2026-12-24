@@ -7,8 +7,10 @@ import frappe
 from frappe.core.doctype.user_permission.test_user_permission import create_user
 from frappe.utils.data import add_days, getdate, now_datetime
 
-from commera import jobs, refunds
+from commera import closure, jobs, refunds
 from commera.analytics import carts
+from commera.api.admin.neo_carts import get_cart
+from commera.api.admin.orders import get_orders
 from commera.api.admin.shop_reports import get_cart_report
 from commera.commera_ecommerce.doctype.commera_cart.commera_cart import (
 	ABANDONED_GUEST_CART_DAYS,
@@ -19,7 +21,7 @@ from commera.commera_ecommerce.doctype.commera_cart.commera_cart import (
 )
 from commera.compat import make_sales_invoice
 from commera.orders.status import update_sales_order_ecommerce_status
-from commera.roles import COMMERA_ADMIN
+from commera.roles import COMMERA_ADMIN, COMMERA_USER
 from commera.sdk import cart as cart_sdk
 from commera.tests import test_server_cart as server_carts
 from commera.tests.shop_support import TRADE_SHOP, use_shop
@@ -417,3 +419,118 @@ class TestCartReport(DiscountCodeTestCase):
 		self.assertEqual(report["left"], {"count": 1, "amount": SHIRT_RATE})
 		self.assertEqual(report["ordered"], {"count": 0, "amount": 0.0})
 		self.assertEqual([row["left"] for row in report["series"]], [0] * 6 + [1])
+
+	# The tab « Carts » of the orders, where the merchant reads them one by one (api/admin/neo_carts.py).
+
+	def act_as_the_merchant(self) -> None:
+		frappe.set_user("Administrator")
+		create_user(MERCHANT, COMMERA_ADMIN)
+		frappe.set_user(MERCHANT)
+
+	def begin_the_checkout(self, **values) -> str:
+		"""The checkout this request's shopper left, as the page leaves it (abandoned_checkout/tracker.py)."""
+		cart, shopper = get_session_cart().name, frappe.session.user
+		frappe.set_user("Administrator")
+		row = {
+			"doctype": "Commera Abandoned Checkout",
+			"cart": cart,
+			"email": "essais+cart@neoemail.ch",
+			"customer_name": "ZZ Visitor",
+			"status": "Abandoned",
+			"recovery_email_status": "Not Sent",
+			"recovery_token": frappe.generate_hash(length=20),
+			"last_activity_at": now_datetime(),
+			**values,
+		}
+		checkout = frappe.get_doc(row).insert(ignore_permissions=True, ignore_mandatory=True)
+		frappe.set_user(shopper)
+		return checkout.name
+
+	def read_the_tab(self, **asked) -> dict:
+		self.act_as_the_merchant()
+		return get_orders(status="carts", **asked)
+
+	def test_the_tab_lists_the_carts_nobody_ordered_the_last_touched_first(self):
+		self.add(self.shirt)
+		self.order_the_cart({self.shirt: 1})
+		self.add(self.shirt, 2)
+		frappe.db.set_value(
+			carts.RECORD, {"checked_out": 0}, "last_activity_on", add_days(now_datetime(), -1)
+		)
+		self.use_guest_cart()
+		self.add(self.cap)
+
+		page = self.read_the_tab()
+
+		self.assertEqual([row["buyer"] for row in page["carts"]], [None, "ZZ Cart"])
+		self.assertEqual([row["amount"] for row in page["carts"]], [CAP_RATE, 2 * SHIRT_RATE])
+		self.assertEqual((page["total"], page["orders"]), (2, []))
+		self.assertIn("to_ship", page["tab_counts"])
+		self.assertEqual(len(get_orders(status="carts", page_length=1, start=1)["carts"]), 1)
+		self.assertEqual(
+			[row["buyer"] for row in get_orders(status="carts", search="zz ca")["carts"]], ["ZZ Cart"]
+		)
+
+	def test_a_visitor_is_known_by_the_checkout_they_left(self):
+		self.use_guest_cart()
+		self.add(self.shirt)
+		checkout = self.begin_the_checkout()
+
+		[row] = self.read_the_tab()["carts"]
+
+		self.assertEqual((row["buyer"], row["email"]), ("ZZ Visitor", "essais+cart@neoemail.ch"))
+		self.assertEqual((row["reminder"]["checkout"], row["reminder"]["can_send"]), (checkout, True))
+
+	def test_a_reminder_is_offered_once_and_not_while_the_shop_is_closed(self):
+		self.use_guest_cart()
+		self.add(self.shirt)
+		checkout = self.begin_the_checkout()
+		self.act_as_the_merchant()
+
+		def can_send() -> bool:
+			return get_orders(status="carts")["carts"][0]["reminder"]["can_send"]
+
+		closed = frappe._dict(by=closure.EVERY_SHOP, message="", ends=None)
+		with patch.object(closure, "find", return_value=closed):
+			self.assertFalse(can_send(), "its link leads to a closed shop")
+		self.assertTrue(can_send())
+		for values in ({"recovery_email_status": "Sent"}, {"status": "In Progress"}):
+			before = frappe.db.get_value("Commera Abandoned Checkout", checkout, list(values), as_dict=True)
+			frappe.db.set_value("Commera Abandoned Checkout", checkout, values)
+			self.assertFalse(can_send(), values)
+			frappe.db.set_value("Commera Abandoned Checkout", checkout, before)
+
+	def test_the_window_holds_every_article_and_says_when_the_cart_is_gone(self):
+		for item_code in (self.shirt, self.cap):
+			self.add(item_code)
+		key = get_session_cart().name
+		self.act_as_the_merchant()
+
+		cart = get_cart(key)
+
+		self.assertEqual({row["title"] for row in cart["articles"]}, {self.shirt, self.cap})
+		self.assertEqual(cart["amount"], SHIRT_RATE + CAP_RATE)
+		frappe.db.delete(carts.RECORD, {"name": key})
+		with self.assertRaises(frappe.DoesNotExistError):
+			get_cart(key)
+
+	def test_a_draft_quotation_of_the_former_shop_is_a_cart_too(
+		self,
+	):  # role-check: ok the draft is the decor
+		frappe.set_user("Administrator")
+		quotation = self.create_quotation({self.shirt: 1})
+
+		[row] = self.read_the_tab()["carts"]
+
+		self.assertEqual((row["key"], row["amount"]), (quotation.name, SHIRT_RATE))
+		self.assertEqual(get_cart(quotation.name)["articles"], [{"title": self.shirt, "qty": 1.0}])
+
+	def test_whoever_ships_the_orders_does_not_read_the_carts(self):
+		self.add(self.shirt)
+		frappe.set_user("Administrator")
+		create_user("cart-shipper@example.com", COMMERA_USER, "Sales User")
+		frappe.set_user("cart-shipper@example.com")
+
+		self.assertNotIn("carts", get_orders(status="to_ship"), "the orders stay theirs")
+		with self.assertRaises(frappe.PermissionError):
+			get_orders(status="carts")

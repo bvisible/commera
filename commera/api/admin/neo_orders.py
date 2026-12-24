@@ -8,6 +8,7 @@ from frappe.query_builder.functions import Count
 from frappe.utils.data import cint, flt, getdate
 
 from commera import shop
+from commera.api.admin import neo_carts
 from commera.api.admin import orders as upstream
 from commera.compat import make_delivery_note
 from commera.list_query import parse_list_conditions
@@ -34,7 +35,7 @@ def narrow_orders(search=None, conditions=None, website_profile=None) -> tuple[l
 
 def narrow_to_tab(status: str | None, stage: str | None) -> list:
 	"""The filters of a tab and of its shipping stage, shared with the export."""
-	if not status:
+	if not status or status == neo_carts.TAB:
 		return []
 	if status not in (*upstream.ORDER_TABS, upstream.RETURNS_TAB):
 		frappe.throw(_("Unknown orders tab {0}.").format(status))
@@ -47,6 +48,13 @@ def narrow_to_tab(status: str | None, stage: str | None) -> list:
 
 
 PICKUP_STAGES = ("prepare", "ready")  # inside the "to_collect" tab
+
+
+def read_stage_counts(status: str | None, filters: list, or_filters: list | None, tab_counts: dict) -> dict:
+	"""Asked only on the tab that shows them."""
+	if status != "to_collect":
+		return {}
+	return count_pickup_stages(filters, or_filters, tab_counts["to_collect"])
 
 
 def get_pickup_stage_condition(stage: str):

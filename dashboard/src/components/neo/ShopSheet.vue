@@ -470,13 +470,12 @@ const facts = computed(() => {
         <div class="neo-set__text">
           <span class="neo-line__name">{{ __('The order', null, 'How one buys in a shop') }}</span>
           <span v-for="text in buyingTexts" :key="text" class="neo-line__meta">{{ text }}</span>
-          <span v-if="isStoreWide('buying')" class="neo-line__meta">{{ __('Online purchase is switched off for every shop, in the Website space.') }}</span>
           <p v-if="errors.buying" class="neo-error" role="alert">{{ errors.buying }}</p>
         </div>
         <TabButtons
           class="neo-set__choice"
           :model-value="detail.buying"
-          :options="BUYING_OPTIONS.map((option) => ({ ...option, disabled: isStoreWide('buying') }))"
+          :options="BUYING_OPTIONS"
           @update:model-value="pickBuying"
         />
       </div>

@@ -1,5 +1,6 @@
 //// Neoffice — added file (no upstream equivalent).
 // What the export window says and asks for (api/admin/order_export.py).
+import { computed, ref } from 'vue'
 import { __ } from '../../data/translation.js'
 
 // The tabs that split their orders by stage (api/admin/orders.narrow_to_tab).
@@ -14,6 +15,19 @@ export const narrowOrders = ({ tab, stage, search, sort, filters }) => ({
   sort_order: sort.direction,
   conditions: filters.length ? JSON.stringify(filters) : undefined,
 })
+
+// The export's window on the list's page: the view it speaks of, and what the list asks the server for.
+export function useOrderExport({ tab, stage, search, sort, filters, total }, tabs) {
+  const exportView = computed(() => ({
+    label: tabs.find((choice) => choice.value === tab.value)?.label ?? '',
+    count: total.value,
+    isNarrowed: Boolean(search.value || filters.value.length || (STAGED_TABS.includes(tab.value) && stage.value)),
+  }))
+  const exportNarrowed = computed(() =>
+    narrowOrders({ tab: tab.value, stage: stage.value, search: search.value, sort: sort.value, filters: filters.value }),
+  )
+  return { isExporting: ref(false), exportView, exportNarrowed }
+}
 
 export const ordersText = (count) => (count === 1 ? __('1 order') : __('{0} orders', [count]))
 

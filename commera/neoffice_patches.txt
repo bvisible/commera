@@ -76,3 +76,5 @@ commera.patches.move_the_shops_fields_to_the_website_item
 commera.patches.fill_the_options_of_the_shops_pages
 # A shop closes and opens by one switch: two choices of the old maintenance are gone, and an hour already past opens nothing
 commera.patches.close_a_shop_by_one_switch
+# What the former shop offered beside a product is among the ones its page proposes: a shop taken over before it was read
+commera.patches.propose_the_cross_offers_of_the_old_shop

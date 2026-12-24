@@ -94,10 +94,14 @@ class TestTheChoicesAreReadWhereTheMerchantMadeThem(GateCase):
 		set_gate(custom_quote_mode=0)
 		self.assertFalse(guest_gates.is_quote_mode())
 
-	def test_a_shop_whose_cart_was_never_switched_on_takes_orders(self):
-		# The old shop's switch off with nothing said about it: a new shop that never used the webshop keeps its cart.
-		set_gate(enabled=0)
-		self.assertFalse(guest_gates.is_quote_mode())
+	def test_a_shop_whose_purchase_was_off_shows_its_products_and_takes_no_request(self):
+		self.addCleanup(frappe.db.set_default, guest_gates.PURCHASE_OFF, None)
+		for off, mode, takes_nothing in ((1, "catalogue", True), (0, "online", False)):
+			with self.subTest(off=off):
+				frappe.db.set_default(guest_gates.PURCHASE_OFF, off)
+				self.assertEqual(guest_gates.get_buying_mode(), mode)
+				self.assertFalse(guest_gates.is_quote_mode())
+				self.assertEqual(guest_gates.takes_no_order(), takes_nothing)
 
 	def test_a_shop_closed_for_now_is_closed_to_all_but_its_team(self):
 		set_gate(custom_maintenance=1)

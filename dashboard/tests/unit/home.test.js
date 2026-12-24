@@ -135,6 +135,12 @@ test('a shop not brought over says so, and never that it is empty or live', () =
   assert.equal(describeTakeover(waiting).subline, 'Its 9 products are not in the new shop yet. Visitors still see the former shop.')
   assert.match(describeTakeover({ ...waiting, old_shop_serves: false }).subline, /closed page/)
   assert.equal(describeTakeover({ ...waiting, status: 'failed' }).headline, 'Your shop was not brought over')
+  //// Neoffice — a website said offline whose former shop still sells: its merchant answers for it first
+  const offline = { ...waiting, sold_offline: [{ name: 'A', title: 'Main site' }, { name: 'B', title: 'Other' }] }
+  assert.equal(describeTakeover(offline).headline, 'Your website is offline and your former shop still sells')
+  assert.match(describeTakeover(offline).subline, /^Put Main site online, or close the shop/)
+  assert.match(describeTakeover({ ...offline, status: 'failed' }).subline, /Main site/)
+  assert.equal(describeTakeover({ ...offline, status: 'running' }).headline, 'Your shop is being brought over')
   //// Neoffice — the former shop, closed by the same button
   const closed = describeTakeover(waiting, { closed: { by: 'every_shop', ends: null } })
   assert.equal(closed.headline, 'Your former shop is closed')

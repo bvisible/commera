@@ -108,29 +108,23 @@ class OldShopCase(PromiseCase):
 
 
 class TestOnlinePurchaseSwitchedOff(PromiseCase):
-	"""A3: the theme's « online purchase » switch saves the webshop's `enabled`."""
+	"""A3: a merchant who had switched « online purchase » off keeps a catalogue without a cart, and nothing to ask for."""
 
 	def setUp(self):
 		super().setUp()
-		if not (frappe.db.exists("DocType", "Webshop Settings") and frappe.db.exists("Role", "Admin")):
-			self.skipTest("the switch is the webshop's setting, turned by the client's administrator")
+		self.addCleanup(frappe.db.set_default, guest_gates.PURCHASE_OFF, None)
 		self.buyer = make_website_user()
-		self.site_manager = make_staff_user("Admin")  # the client's administrator
 		frappe.db.set_single_value("Commera Settings", "storefront_published", 1)
 		frappe.clear_document_cache("Commera Settings", "Commera Settings")
-		set_gate(enabled=1, custom_quote_mode=0, custom_prices_shown=EVERYONE, custom_login_required=0)
+		set_gate(custom_quote_mode=0, custom_prices_shown=EVERYONE, custom_login_required=0)
 		set_gate(custom_maintenance=0)
 
-	def switch_purchase(self, on: bool):
-		frappe.set_user(self.site_manager)
-		settings = frappe.get_doc("Webshop Settings")
-		settings.enabled = cint(on)
-		settings.save()
-		frappe.set_user("Administrator")
-		guest_gates.reset()
+	def bring_over(self, enabled: int):
+		with patch.object(migration.frappe.db, "exists", return_value=True):
+			migration.keep_catalogue_only({"enabled": enabled})
 
 	def test_nobody_puts_anything_in_a_cart(self):
-		self.switch_purchase(False)
+		self.bring_over(enabled=0)
 		for user in ("Guest", self.buyer):
 			with self.subTest(user=user):
 				self.assertRaises(frappe.PermissionError, call_api, user, ADD_LINES)
@@ -138,7 +132,7 @@ class TestOnlinePurchaseSwitchedOff(PromiseCase):
 	def test_the_cart_and_checkout_pages_are_closed_and_cached_apart(self):
 		frappe.set_user("Guest")
 		selling = guest_gates.get_cache_suffix()
-		self.switch_purchase(False)
+		self.bring_over(enabled=0)
 		for user in ("Guest", self.buyer):
 			frappe.set_user(user)
 			with self.subTest(user=user):
@@ -146,10 +140,8 @@ class TestOnlinePurchaseSwitchedOff(PromiseCase):
 		frappe.set_user("Guest")
 		self.assertNotEqual(guest_gates.get_cache_suffix(), selling)
 
-	def test_switched_back_on_the_shop_sells(self):
-		self.switch_purchase(False)
-		self.switch_purchase(True)
-		set_gate(custom_quote_mode=0)
+	def test_a_shop_that_sold_online_goes_on(self):
+		self.bring_over(enabled=1)
 		call_api(self.buyer, ADD_LINES)
 		self.assertIsNone(get_buying_closure())
 

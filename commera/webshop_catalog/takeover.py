@@ -93,11 +93,14 @@ def get_state() -> dict | None:
 	"""What the merchant's home says of it; None once the shop has been taken over, or where there is nothing to take."""
 	if not read_awaited():
 		return None
+	from commera.closure import get_shops_sold_offline  # it reads this file
+
 	status = "running" if is_job_enqueued(JOB) else "failed" if frappe.cache.get_value(FAILED) else "waiting"
 	return {
 		"products": frappe.db.count(ITEM, {"published": 1}),
 		"status": status,
 		"old_shop_serves": "webshop" in frappe.get_installed_apps(),
+		"sold_offline": get_shops_sold_offline(),
 	}
 
 

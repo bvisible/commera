@@ -15,7 +15,7 @@ from frappe.website.utils import cleanup_page_name
 
 from commera import guest_gates, indexnow, merchant_feed_rules, old_addresses  # //// Neoffice
 from commera.api.admin.imports import publish_drafts
-from commera.closure import OF_ALL  # //// Neoffice
+from commera.closure import OF_ALL, get_shops_sold_offline  # //// Neoffice
 from commera.commera_b2b import terms  # //// Neoffice
 from commera.commera_ecommerce.doctype.bulk_publish_variants.bulk_publish_variants import publish_variants
 from commera.commera_ecommerce.doctype.commera_menu.commera_menu import (
@@ -49,6 +49,7 @@ from commera.utils import DEFAULT_PAGE_SIZE, PAGE_SIZE_OPTIONS, get_store_compan
 # //// Neoffice — website_items: what a Website Item says on its own (fill_from_variants).
 from commera.webshop_catalog import (
 	coupons,
+	cross_offers,
 	custom_facets,  # //// Neoffice — see get_old_filters_text
 	filter_layout,  # //// Neoffice — see get_shop_rules
 	listing,
@@ -185,6 +186,12 @@ class Tracker:
 def check_ready():
 	if not preflight.is_webshop_installed():
 		frappe.throw(_("This site has no webshop to migrate."))
+	if shops := get_shops_sold_offline():
+		frappe.throw(
+			_(
+				"{0}: this website is offline and its former shop still sells. Put the website online, or close its shop, then bring your shop over."
+			).format(", ".join(row["title"] for row in shops))
+		)
 
 
 def run(steps=None) -> dict:
@@ -256,10 +263,10 @@ def get_included_products(codes=None) -> tuple[list[dict], dict]:
 
 
 def keep_catalogue_only(webshop):
-	"""A shop that shows its products with the purchase off stays one."""
+	"""A shop that shows its products with the purchase off stays one, until its merchant chooses how one buys there."""
 	off = webshop.get("enabled") is not None and not cint(webshop.get("enabled"))
-	if off and frappe.db.exists("Website Item", {"published": 1}):
-		frappe.db.set_default(guest_gates.PURCHASE_OFF, 1)
+	catalogue = off and frappe.db.exists("Website Item", {"published": 1})
+	frappe.db.set_default(guest_gates.PURCHASE_OFF, 1 if catalogue else 0)
 
 
 def run_settings(journal, included, left_out) -> dict:
@@ -1483,37 +1490,43 @@ def keep_own_description(journal: dict, row: dict) -> int:
 
 
 def link_recommended(journal: dict, product_codes: list) -> int:
-	"""A product's recommended items, as the first page of each recommended product."""
-	added = 0
+	"""A product's recommended items, then the ones the merchant offered beside it (cross_offers.py), each as the first
+	page of its product."""
+	added, offers = 0, cross_offers.get_offers()
 	for product, row in get_website_rows(product_codes).items():
-		configurator = frappe.db.get_value(CONFIGURATOR, {"item_template": product})
-		if not configurator:
-			continue
-		have = set(
-			frappe.get_all("Recommended Variant", filters={"parent": configurator}, pluck="item_variant")
-		)
-		# A product already picked through another of its pages is not added a second time.
-		products = (
-			set(frappe.get_all(PAGE, filters={"name": ["in", have]}, pluck="item_style")) if have else set()
-		)
-		idx = len(have)
-		for recommended in row["children"]["recommended_items"]:
-			target = get_first_page(
-				frappe.db.get_value("Website Item", recommended.website_item, "item_code")
+		chosen = [
+			frappe.db.get_value("Website Item", recommended.website_item, "item_code")
+			for recommended in row["children"]["recommended_items"]
+		]
+		added += propose_beside(journal, product, [*chosen, *cross_offers.get_offered_items(product, offers)])
+	return added
+
+
+def propose_beside(journal: dict, product: str, item_codes: list) -> int:
+	configurator = frappe.db.get_value(CONFIGURATOR, {"item_template": product}) if item_codes else None
+	if not configurator:
+		return 0
+	have = set(frappe.get_all("Recommended Variant", filters={"parent": configurator}, pluck="item_variant"))
+	# A product already picked through another of its pages is not added a second time.
+	products = (
+		set(frappe.get_all(PAGE, filters={"name": ["in", have]}, pluck="item_style")) if have else set()
+	)
+	added, idx = 0, len(have)
+	for item_code in item_codes:
+		target = get_first_page(item_code)
+		if target and target not in have and not is_page_of(target, products):
+			have.add(target)
+			idx += 1
+			added += insert_child(
+				journal,
+				"recommended",
+				"Recommended Variant",
+				configurator,
+				CONFIGURATOR,
+				"recommended_items",
+				idx,
+				{"item_variant": target},
 			)
-			if target and target not in have and not is_page_of(target, products):
-				have.add(target)
-				idx += 1
-				added += insert_child(
-					journal,
-					"recommended",
-					"Recommended Variant",
-					configurator,
-					CONFIGURATOR,
-					"recommended_items",
-					idx,
-					{"item_variant": target},
-				)
 	return added
 
 

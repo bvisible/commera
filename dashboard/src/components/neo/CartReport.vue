@@ -7,6 +7,7 @@ import { BarChart } from 'frappe-ui/charts'
 import { List, ListCell, ListHeader, ListHeaderCell, ListRow, ListRows } from 'frappe-ui/list'
 import EmptyState from '../EmptyState.vue'
 import ShopFilter from './ShopFilter.vue'
+import { contentsOf } from './cartText'
 import { useAdminRead } from '../../data/api'
 import { hasValues, reportParams } from '../../data/analytics'
 import { errorMessage } from '../../data/errors'
@@ -40,13 +41,6 @@ const isMobile = useIsMobile()
 // A phone keeps the shopper and the amount: the articles go under the first, the day under the second.
 const columns = computed(() => (isMobile.value ? ['minmax(0,1fr)', 'auto'] : ['minmax(8rem,12rem)', 'minmax(0,1fr)', '8rem', '7rem']))
 const rowHeight = computed(() => Math.max(ia.density, isMobile.value ? 56 : 44))
-
-// « 12 × Glass, Carafe and 2 more »: the first articles, and how many others the cart holds.
-function contentsOf({ items, more }) {
-  const named = items.map(({ title, qty }) => (qty > 1 ? `${count(qty)} × ${title}` : title)).join(', ')
-  if (!more) return named
-  return more === 1 ? __('{0} and 1 more', [named]) : __('{0} and {1} more', [named, count(more)])
-}
 
 const figures = computed(() => {
   const { created, ordered, left } = request.data ?? {}

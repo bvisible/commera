@@ -30,8 +30,6 @@ EVERYONE, SIGNED_IN, NOBODY = (
 	guest_gates.PRICES_SIGNED_IN,
 	guest_gates.PRICES_NOBODY,
 )
-# The one choice that is still read in the webshop's settings: the cart's on / off switch (guest_gates.PURCHASE_SETTINGS).
-PURCHASE_SWITCH = ("enabled",)
 DOMAINS = ("catalog", "shop", "prices", "stock", "discounts")
 PRICE = 4321.5
 SALE_PRICE = 3210.25
@@ -48,14 +46,11 @@ def prints_a_price(text: str) -> bool:
 
 
 def set_gate(**values) -> None:
-	"""Set the merchant's choices for the rest of the test: the rules in Commera Settings, the cart's switch
-	(`enabled`) in the webshop's settings."""
+	"""Set the merchant's choices for the rest of the test."""
 	for fieldname, value in values.items():
-		doctype = guest_gates.PURCHASE_SETTINGS if fieldname in PURCHASE_SWITCH else guest_gates.SETTINGS
-		frappe.db.set_single_value(doctype, fieldname, value)
-	for doctype in (guest_gates.PURCHASE_SETTINGS, guest_gates.SETTINGS):
-		frappe.clear_document_cache(doctype, doctype)
-		frappe.db.value_cache.pop(doctype, None)
+		frappe.db.set_single_value(guest_gates.SETTINGS, fieldname, value)
+	frappe.clear_document_cache(guest_gates.SETTINGS, guest_gates.SETTINGS)
+	frappe.db.value_cache.pop(guest_gates.SETTINGS, None)
 	guest_gates.reset()
 	bump_epochs(*DOMAINS, immediate=True)
 
@@ -111,7 +106,6 @@ class GateCase(IsolatedOnboarding):
 		frappe.db.set_single_value("Commera Settings", "storefront_published", 1)
 		self.forget_settings()
 		set_gate(
-			enabled=1,
 			custom_prices_shown=EVERYONE,
 			custom_login_required=0,
 			custom_quote_mode=0,

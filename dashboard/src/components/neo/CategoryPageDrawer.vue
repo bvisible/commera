@@ -1,5 +1,5 @@
 <!-- //// Neoffice — added file (no upstream equivalent).
-     The picture, the text and the Google texts at the top of a category's page (design board 24). -->
+     The picture, the text and the Google texts at the top of a category's page, or of a brand's (design board 24). -->
 <script setup>
 import { computed, ref, watch } from 'vue'
 import { Button, FormControl, LoadingIndicator, toast, useFileUpload } from 'frappe-ui'
@@ -12,16 +12,38 @@ import { __ } from '../../data/translation'
 import { askConfirm } from '../../utils/confirmDialog'
 
 const props = defineProps({
-  // The category's name in the ERP, and the name the shop gives it.
-  category: { type: String, required: true },
+  // The name of the category or of the brand in the ERP, and the name the shop gives it.
+  category: { type: String, default: '' },
+  brand: { type: String, default: '' },
   title: { type: String, required: true },
 })
 const emit = defineEmits(['saved'])
 const open = defineModel('open', { type: Boolean, required: true })
 
-const request = useAdminRead('category_page.get_category_page', {
+const kind = props.brand ? 'brand' : 'category'
+const key = () => ({ [kind]: props[kind] })
+const words = {
+  category: {
+    read: 'category_page.get_category_page',
+    save: 'category_page.save_category_page',
+    eyebrow: __('Category'),
+    picture: __('Picture at the top of the page'),
+    unsaved: __('The changes to this category have not been saved.'),
+    noPage: __('It has no page yet: it is hidden, or no product is filed under it.'),
+  },
+  brand: {
+    read: 'brand_page.get_brand_page',
+    save: 'brand_page.save_brand_page',
+    eyebrow: __('Brand', null, 'The brand of a product'),
+    picture: __('Logo'),
+    unsaved: __('The changes to this brand have not been saved.'),
+    noPage: __('It has no page yet: none of its products is online.'),
+  },
+}[kind]
+
+const request = useAdminRead(words.read, {
   immediate: false,
-  params: () => ({ category: props.category }),
+  params: key,
   onError: () => (open.value = false),
 })
 const page = ref(null)
@@ -29,9 +51,9 @@ const form = ref(pageForm(null))
 watch(open, async (isOpen) => {
   if (!isOpen) return
   page.value = null
-  const category = props.category
+  const asked = props[kind]
   const read = await request.execute()
-  if (!read || category !== props.category || !open.value) return
+  if (!read || asked !== props[kind] || !open.value) return
   form.value = pageForm(read)
   page.value = read
 })
@@ -56,11 +78,11 @@ async function choose(event) {
   }
 }
 
-const saveAction = useAdminAction('category_page.save_category_page')
+const saveAction = useAdminAction(words.save)
 async function save() {
   if (!page.value || saveAction.loading || isUploading.value) return
   if (!isDirty.value) return (open.value = false)
-  if (!(await trySubmit(saveAction, { category: props.category, ...changes.value }))) return
+  if (!(await trySubmit(saveAction, { ...key(), ...changes.value }))) return
   open.value = false
   toast.success(__('Saved'))
   emit('saved')
@@ -72,7 +94,7 @@ async function beforeClose() {
   if (!isDirty.value) return true
   return askConfirm({
     title: __('Discard unsaved changes?'),
-    message: __('The changes to this category have not been saved.'),
+    message: words.unsaved,
     confirmLabel: __('Discard'),
     cancelLabel: __('Cancel'),
   })
@@ -80,14 +102,14 @@ async function beforeClose() {
 </script>
 
 <template>
-  <NeoDrawer v-model:open="open" :eyebrow="__('Category')" :title="title" :before-close="beforeClose">
+  <NeoDrawer v-model:open="open" :eyebrow="words.eyebrow" :title="title" :before-close="beforeClose">
     <div v-if="!page" class="grid h-40 place-items-center"><LoadingIndicator class="size-5 text-ink-gray-5" /></div>
     <form v-else id="category-page" class="space-y-7" novalidate @submit.prevent="save">
       <section>
-        <p class="neo-eyebrow mb-3">{{ __('Picture at the top of the page') }}</p>
+        <p class="neo-eyebrow mb-3">{{ words.picture }}</p>
         <input ref="picker" type="file" accept="image/*" class="hidden" @change="choose" />
         <template v-if="form.image">
-          <img :src="form.image" alt="" class="aspect-[19/6] w-full rounded-5 object-cover" />
+          <img :src="form.image" alt="" class="aspect-[19/6] w-full rounded-5" :class="kind === 'brand' ? 'bg-white object-contain p-3' : 'object-cover'" />
           <div class="mt-3 flex items-center gap-2">
             <Button variant="outline" size="md" icon-left="lucide-image" :label="__('Change', null, 'Another picture in its place')" :loading="isUploading" @click="picker.click()" />
             <Button variant="ghost" size="md" :label="__('Remove', null, 'A picture')" :disabled="isUploading" @click="form.image = ''" />
@@ -146,7 +168,8 @@ async function beforeClose() {
       <template v-if="page">
         <p class="neo-eyebrow mb-3 pe-8">{{ __('What the shopper sees') }}</p>
         <div class="neo-category-page">
-          <img v-if="form.image && !page.has_slides" :src="form.image" alt="" class="aspect-[24/7] w-full object-cover" />
+          <img v-if="form.image && kind === 'brand'" :src="form.image" alt="" class="ms-4 mt-3 h-12 max-w-[10rem] object-contain" />
+          <img v-else-if="form.image && !page.has_slides" :src="form.image" alt="" class="aspect-[24/7] w-full object-cover" />
           <div class="px-4 py-3">
             <p class="neo-category-page__name">{{ page.title }}</p>
             <p v-if="text" class="neo-category-page__text line-clamp-3" dir="auto">{{ text }}</p>
@@ -164,7 +187,7 @@ async function beforeClose() {
           <template #suffix><kbd class="neo-key">↵</kbd></template>
         </Button>
         <Button v-if="page?.address" variant="outline" size="md" icon-right="lucide-external-link" :label="__('View the page')" @click="view" />
-        <p v-else-if="page" class="neo-help m-0 text-center">{{ __('It has no page yet: it is hidden, or no product is filed under it.') }}</p>
+        <p v-else-if="page" class="neo-help m-0 text-center">{{ words.noPage }}</p>
       </div>
     </template>
   </NeoDrawer>

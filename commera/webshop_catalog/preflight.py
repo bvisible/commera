@@ -73,6 +73,7 @@ def get_empty_report() -> dict:
 		"ready_products": 0,
 		"payment_methods_not_carried": [],
 		"payment_keys_to_enter": [],
+		"sold_offline": [],
 	}
 
 
@@ -90,6 +91,13 @@ def get_payment_keys_to_enter() -> list[str]:
 	return payment_methods.get_keys_to_enter()
 
 
+def get_sold_offline() -> list[str]:
+	"""The websites the takeover would open closed (closure.get_shops_sold_offline)."""
+	from commera.closure import get_shops_sold_offline
+
+	return [row["title"] for row in get_shops_sold_offline()]
+
+
 def get_preflight_report() -> dict:
 	"""Everything M0 reports, as data. Reads only."""
 	report = get_empty_report()
@@ -99,6 +107,7 @@ def get_preflight_report() -> dict:
 	report["webshop_installed"] = True
 	report["payment_methods_not_carried"] = get_dropped_payment_methods()
 	report["payment_keys_to_enter"] = get_payment_keys_to_enter()
+	report["sold_offline"] = get_sold_offline()
 	website_items = get_published_website_items()
 	report["published_items"] = len(website_items)
 	if not website_items:
@@ -415,6 +424,10 @@ def render_report(report: dict) -> str:
 	if dropped := report["payment_methods_not_carried"]:
 		lines.append(
 			f"Ways to pay Commera does not have, to replace before the switch: {', '.join(dropped)}."
+		)
+	if names := report["sold_offline"]:
+		lines.append(
+			f"Websites offline whose old shop still sells, to put online or to close before the switch: {', '.join(names)}."
 		)
 	if names := report["payment_keys_to_enter"]:
 		lines.append(

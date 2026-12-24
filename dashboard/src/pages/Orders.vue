@@ -1,5 +1,5 @@
 <script setup>
-import { computed, onBeforeUnmount, ref, watch } from 'vue' //// Neoffice — the ticked orders told to Nora, the export's window
+import { computed, onBeforeUnmount, watch } from 'vue' //// Neoffice — the ticked orders told to Nora
 import { usePageQuery } from '../utils/pageWidth'
 import { Button, toast } from 'frappe-ui'
 import AppPageHeader from '../components/AppPageHeader.vue'
@@ -10,9 +10,11 @@ import StatusBadge from '../components/StatusBadge.vue'
 import OrderStateBadge from '../components/order/OrderStateBadge.vue' //// Neoffice
 import OrderExportDialog from '../components/order/OrderExportDialog.vue' //// Neoffice
 import OrderPaymentStatus from '../components/order/OrderPaymentStatus.vue'
-import { STAGED_TABS, narrowOrders } from '../components/order/orderExport' //// Neoffice
+import { narrowOrders, useOrderExport } from '../components/order/orderExport' //// Neoffice
+import NeoCartList from '../components/neo/NeoCartList.vue' //// Neoffice — the carts nobody ordered
 import { SORT_CHOICES } from '../components/order/orderView'
 import { useAdminAction } from '../data/api'
+import { canPublish } from '../data/boot' //// Neoffice
 import { useResourceList } from '../data/useResourceList'
 import { printUrl } from '../data/erpnext'
 import { count, moneyIn, shortDate } from '../data/format' //// Neoffice — count
@@ -32,6 +34,7 @@ const TABS = [
   //// Neoffice — a tab across the others: the orders with a return to answer or to receive (orders.RETURNS_TAB).
   { label: __('Returns'), value: 'returns', counted: true },
   { label: __('Closed'), value: 'closed' },
+  ...(canPublish ? [{ label: __('Carts'), value: 'carts' }] : []), //// Neoffice — what nobody ordered (admin/neo_carts.py)
 ]
 
 // What an empty tab says when nothing but the tab narrows the list.
@@ -44,6 +47,7 @@ const EMPTY_TABS = {
   //// Neoffice
   returns: { title: __('No return to handle'), description: __('Orders whose buyer asks to send items back show up here.') },
   closed: { title: __('No closed orders'), description: __('Delivered, returned, and cancelled orders show up here.') },
+  carts: { title: __('No cart is waiting'), description: __('What shoppers put in their cart without ordering shows up here.') }, //// Neoffice
 }
 
 const FILTER_FIELDS = [
@@ -83,22 +87,7 @@ const { request: ordersRequest, rows, tab, stage, selection, listView, endSelect
 watch(selection, (names) => declareSelection('Sales Order', names), { deep: true })
 onBeforeUnmount(() => declareSelection('Sales Order', []))
 
-//// Neoffice — the export's window: the view it speaks of, and what this list asks the server for.
-const isExporting = ref(false)
-const exportView = computed(() => ({
-  label: TABS.find((choice) => choice.value === tab.value)?.label ?? '',
-  count: list.total.value,
-  isNarrowed: Boolean(list.search.value || list.filters.value.length || (STAGED_TABS.includes(tab.value) && stage.value)), //// Neoffice
-}))
-const exportNarrowed = computed(() =>
-  narrowOrders({
-    tab: tab.value,
-    stage: stage.value,
-    search: list.search.value,
-    sort: list.sort.value,
-    filters: list.filters.value,
-  }),
-)
+const { isExporting, exportView, exportNarrowed } = useOrderExport(list, TABS) //// Neoffice — the export's window
 
 // Below lg the sidebar leaves under 500px, so rows stack under the order cell.
 const isStacked = usePageQuery('(max-width: 1023.98px)')
@@ -230,15 +219,17 @@ function printDeliveryNotes() {
   <!-- //// Neoffice — desk and till orders are not listed here; upstream had no export -->
   <AppPageHeader :title="__('Website orders')">
     <template #actions>
-      <ResponsiveButton :label="__('Export')" icon="lucide-download" variant="subtle" theme="gray" size="md" @click="isExporting = true" />
+      <ResponsiveButton v-if="tab !== 'carts'" :label="__('Export')" icon="lucide-download" variant="subtle" theme="gray" size="md" @click="isExporting = true" />
     </template>
   </AppPageHeader>
   <OrderExportDialog v-model:open="isExporting" :view="exportView" :narrowed="exportNarrowed" />
 
   <PageBody>
+    <NeoCartList v-if="tab === 'carts'" :list="list" /><!-- //// Neoffice -->
     <!-- Keep each `min-w` above its columns' sum or the customer track collapses. -->
     <!-- //// Neoffice — :empty-description below: website orders only -->
     <ResourceList
+      v-else
       :list="list"
       :columns="columns"
       :row-route="(item) => orderRoute(item.name)"
