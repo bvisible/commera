@@ -499,7 +499,8 @@ def read_paid_orders(
 			totals.base_refunded += back.amount
 			totals.refunded_on = max(back.date, totals.refunded_on or back.date)
 			totals.refunds.append(
-				{"name": back.ref, "on_gift_card": 1, "amount": back.amount, "date": back.date}
+				# //// Neoffice — `at`: see neo_payments.add_hours
+				{"name": back.ref, "on_gift_card": 1, "amount": back.amount, "date": back.date, "at": back.at}
 			)
 		totals.refunded = flt(totals.refunded, allocated.precision)
 		paid_orders[key] = totals

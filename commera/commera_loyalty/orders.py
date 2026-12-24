@@ -403,6 +403,7 @@ def read_given_back(orders: list) -> dict[str, frappe._dict]:
 				ref=ledger.get_ref(order.get(CARD)),
 				amount=flt(order.get(TAKEN) if whole else sum(row.amount for row in rows), 2),
 				date=max(row.date for row in rows),
+				at=max(row.at for row in rows),
 			)
 	return given_back
 

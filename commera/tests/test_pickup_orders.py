@@ -70,6 +70,7 @@ class PickupCase(IntegrationTestCase):
 		self.addCleanup(frappe.clear_cache)
 		ensure_fiscal_year()
 		ensure_bank_account()
+		self.ensure_mode("Cash", "Cash")
 		save_payment_integration("pay_at_pickup", 1, {})
 		create_user(MERCHANT, COMMERA_ADMIN)
 		self.place = self.create_warehouse("ZZ Pickup Counter", custom_store_pickup=1)
@@ -77,6 +78,20 @@ class PickupCase(IntegrationTestCase):
 		self.use_shop_warehouse(self.reserve)
 		self.item = self.create_item()
 		self.set_no_till()
+
+	def ensure_mode(self, name: str, kind: str):
+		"""A site set up in another language calls its cash otherwise, and may have no « Cash »."""
+		if frappe.db.exists("Mode of Payment", name):
+			mode = frappe.get_doc("Mode of Payment", name)
+		else:
+			mode = frappe.get_doc({"doctype": "Mode of Payment", "mode_of_payment": name})
+		mode.update({"type": kind, "enabled": 1})
+		if not any(row.company == COMPANY and row.default_account for row in mode.accounts):
+			leaf = {"company": COMPANY, "account_type": kind, "is_group": 0}
+			mode.append(
+				"accounts", {"company": COMPANY, "default_account": frappe.db.get_value("Account", leaf)}
+			)
+		mode.save(ignore_permissions=True)
 
 	def set_no_till(self):
 		patcher = patch.object(till, "is_here", lambda: False)
@@ -537,6 +552,35 @@ class TestReadyForPickup(PickupCase):
 		with self.assertRaisesRegex(frappe.ValidationError, "delivered, not collected"):
 			self.make_ready(order)
 
+	def test_an_order_its_buyer_cancelled_meanwhile_is_said_to_be_cancelled(self):
+		self.stock(self.place, 5)
+		order = self.make_order(2)
+		order.cancel()
+
+		for act in (neo_pickup.get_pickup_preview, neo_pickup.mark_pickup_ready):
+			with (
+				self.subTest(act=act.__name__),
+				self.set_user(MERCHANT),
+				self.assertRaisesRegex(frappe.ValidationError, "This order was cancelled"),
+			):
+				act(order.name)
+
+	def test_the_mail_of_a_cancelled_order_speaks_of_no_parcel(self):  # role-check: ok a queued job sends it
+		order = self.make_order(2)
+
+		def write(**paid) -> str:
+			context = notifications.get_order_context(order)
+			context["order"].update(paid)
+			return notifications.render_customer_email("order_cancelled", {**context, "language": "en"})[
+				"html"
+			]
+
+		unpaid, paid = write(paid_amount=0), write(paid_amount=62)
+		self.assertIn("There is nothing to collect", unpaid)
+		self.assertNotIn("shipped", unpaid)
+		self.assertNotIn("refund", unpaid)
+		self.assertIn("Questions about your refund", paid)
+
 	def test_the_list_counts_what_is_to_prepare_and_what_is_ready(self):
 		self.stock(self.place, 5)
 		before = self.tabs()
@@ -852,6 +896,14 @@ class TestTheCountersTill(HandoverCase):
 		self.assertEqual((offered["others"], offered["lacking"]), (0, None))
 		self.assertEqual(tills.taken, [(SESSION, MERCHANT, "Cash")])
 		self.assertEqual(frappe.db.get_value("Payment Entry", entry, "remarks"), f"counted in {SESSION}")
+
+	def test_a_refund_is_told_at_the_hour_it_was_given(self):
+		self.pay(mode_of_payment="Cash")
+		entry = self.refund(tills_shown=[])
+
+		told = self.read(self.order)["refunds"]
+		given_at = frappe.db.get_value("Payment Entry", entry, "creation")
+		self.assertEqual([(refund["name"], refund["at"]) for refund in told], [(entry, str(given_at))])
 
 	def test_the_refund_says_why_no_till_gives_the_money_back(self):
 		self.pay(mode_of_payment="Cash")

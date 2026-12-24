@@ -10,6 +10,19 @@ from frappe.utils.data import cstr, flt
 from commera.commera_loyalty.returns import GIVES_BACK
 
 
+def add_hours(refunds: list[dict]) -> list[dict]:
+	"""`at`, the hour each refund was recorded: its day alone put it under everything else of that day in the activity.
+	What went back on a gift card, no Payment Entry, brings its own."""
+	names = [refund["name"] for refund in refunds]
+	recorded = frappe.get_all(
+		"Payment Entry", filters={"name": ["in", names]}, fields=["name", "creation"], as_list=True
+	)
+	hours = dict(recorded) if names else {}
+	for refund in refunds:
+		refund["at"] = cstr(hours.get(refund["name"]) or refund.get("at") or refund["date"])
+	return refunds
+
+
 def read_taken_off(invoice_names: list[str], *, own: bool = False) -> dict[str, float]:
 	"""{invoice: what credit notes took off it, themselves or by a journal, less the points and card they
 	gave back}, in its currency. `own`: its own returns alone, whole: the credit of another sale paid for it."""

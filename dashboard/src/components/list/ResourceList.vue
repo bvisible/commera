@@ -157,8 +157,12 @@ const isKeyboardRow = (item) => keyboard.activeKey.value === String(item[props.r
     <!-- //// Neoffice — `narrowed`: a list with a filter of its own (one shop) -->
     <ListToolbar v-if="showToolbar" :narrowed="Boolean($slots['toolbar-filters'])">
       <template v-if="list.hasTabs.value" #tabs>
-        <!-- //// Neoffice — the chosen view says how many rows it holds. -->
-        <ListTabs v-model="list.tab.value" :options="list.tabs.value" :total="list.isInitialLoading.value ? null : list.total.value" />
+        <!-- //// Neoffice — the chosen view says how many rows it holds; narrowed to one of its stages, it keeps its own count. -->
+        <ListTabs
+          v-model="list.tab.value"
+          :options="list.tabs.value"
+          :total="list.isInitialLoading.value || list.stage?.value ? null : list.total.value"
+        />
       </template>
       <template v-if="searchable" #search>
         <SearchInput v-model="list.query.value" class="w-full" :placeholder="searchPlaceholder || __('Search')" />

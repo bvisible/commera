@@ -98,8 +98,8 @@ const timelineEvents = computed(() => {
     rows.push({
       id: `refund:${refund.name}`,
       kind: 'event',
-      at: refund.date,
-      ts: dayjs(refund.date).valueOf() || 0,
+      at: refund.at, //// Neoffice — upstream knows its day alone: listed under everything else of that day
+      ts: dayjs(refund.at).valueOf() || 0, //// Neoffice
       text: __('Refunded · {0}', [moneyIn(refund.amount, props.order.currency)]),
       icon: 'lucide-rotate-ccw',
     })

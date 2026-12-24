@@ -42,6 +42,13 @@ export function firstSession(sessions = []) {
   return sessions.find((session) => session.is_mine)?.name ?? ''
 }
 
+/** The till after the counter is read again: one that closed meanwhile is never replaced by another the merchant did not
+ *  choose, nor is one taken for them once they were asked (`isAsked`). */
+export function keepSession(sessions = [], chosen = '', isAsked = false) {
+  if (!chosen) return isAsked ? '' : firstSession(sessions)
+  return sessions.some((session) => session.name === chosen) ? chosen : ''
+}
+
 /**
  * How the money chosen in the window is booked: `session`, the till that counts it, `modes`, the modes of payment to
  * choose from, and `gap`, why no till counts it (`none`, `others`, `lacks`), or `choose` while one must be picked.

@@ -245,6 +245,15 @@ class TestStockSupply(IntegrationTestCase):
 		self.assertEqual(sources.get_order_line_notes([line.name]), {line.name: "Store"})
 		self.assertIsNone(supply.read_line_supply(line.parent)[line.name].expected_date)
 
+	def test_a_cancelled_order_expects_nothing_more(self):  # role-check: ok the order is the scene
+		by_its_document, by_its_credit_note = self.make_order(self.store), self.make_order(self.store)
+		by_its_document.cancel()
+		by_its_credit_note.db_set("custom_ecommerce_status", "Cancelled")
+		for order in (by_its_document, by_its_credit_note):
+			line = order.items[0].name
+			self.assertEqual(sources.get_order_line_notes([line]), {line: "Store"})
+			self.assertIsNone(supply.read_line_supply(order.name)[line].expected_date)
+
 	def test_the_suppliers_own_stock_ships_nothing(self):
 		"""No purchase order was placed, or its draft was deleted: nothing arrived, whatever it holds."""
 		order = self.make_order(self.supplier_stock)

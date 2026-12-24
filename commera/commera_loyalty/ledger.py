@@ -210,6 +210,7 @@ def get_given_back(card_name: str, order: str, for_update: bool = False) -> list
 					amount=flt(facts.get("change"), 2),
 					whole="change" not in facts,
 					date=getdate(row.creation),
+					at=row.creation,
 				)
 			)
 	return [row for row in given if not row.credit_note or row.credit_note not in taken]

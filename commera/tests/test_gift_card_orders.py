@@ -304,6 +304,11 @@ class TestGiftCardAsPayment(GiftCardOrderCase):
 		paid = read_paid_orders([order.name])[order.name]
 		(refund,) = paid.refunds
 		self.assertEqual(refund["name"], ledger.get_ref(card.name), "a till's card has its code in its name")
+		# //// Neoffice — told at its own hour in the order's activity, as money given back is.
+		given = frappe.get_last_doc(
+			"Comment", {"reference_doctype": "Coupon Code", "reference_name": card.name}
+		)
+		self.assertEqual(refund["at"], given.creation)
 		self.assert_nothing_left_open(order)
 
 	# //// Neoffice — goods a gift card paid for still leave when only the money part was given back.

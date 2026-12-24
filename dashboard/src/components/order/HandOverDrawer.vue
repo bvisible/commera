@@ -14,7 +14,7 @@ import { errorMessage } from '../../data/errors'
 import { bareMoney, fullMoney } from '../../data/format'
 import { __ } from '../../data/translation'
 import { whenTime } from './fulfilmentView'
-import { AT_THE_COUNTER, CASH, LATER, TRANSFER, firstSession, methodOptions, noTillText, planPayment, tillParams } from './pickupView'
+import { AT_THE_COUNTER, CASH, LATER, TRANSFER, keepSession, methodOptions, noTillText, planPayment, tillParams } from './pickupView'
 
 const props = defineProps({
   order: { type: Object, required: true },
@@ -30,6 +30,8 @@ const counter = ref(null)
 const held = shallowRef(null)
 const method = ref(CASH)
 const session = ref('')
+// The till chosen was closed since: the merchant chooses again, even when a single one is left.
+const isTillAsked = ref(false)
 const modeOfPayment = ref('')
 const typedAmount = ref('')
 const received = ref(0)
@@ -41,7 +43,8 @@ watch(
   open,
   async (isShown) => {
     counter.value = null
-    failure.value = typedAmount.value = ''
+    failure.value = typedAmount.value = session.value = ''
+    isTillAsked.value = false
     if (!isShown) return
     held.value = props.pkg
     // One key for the whole opening: an answer lost on the way is asked again, never booked twice.
@@ -65,8 +68,14 @@ async function readCounter() {
     return
   }
   counter.value = data
-  const isStillOpen = data.tills?.sessions.some((entry) => entry.name === session.value)
-  if (!isStillOpen) session.value = firstSession(data.tills?.sessions)
+  const kept = keepSession(data.tills?.sessions, session.value, isTillAsked.value)
+  if (session.value && !kept) {
+    isTillAsked.value = true
+    // Any other refusal keeps its own words when no till was to count this money.
+    if (failure.value && pays.value && isAtTheCounter.value)
+      failure.value = __('This till was closed meanwhile: nothing was written. Look where this money goes, then confirm again.')
+  }
+  session.value = kept
   // After a refusal, what was typed stays as long as the order still asks for that much.
   const typed = readAmount(typedAmount.value)
   if (!typed || typed > toCents(data.due)) typedAmount.value = writeAmount(toCents(data.to_collect))
@@ -225,7 +234,7 @@ async function confirm() {
         <TabButtons v-model="method" :options="methods" fluid :disabled="isSaving" :aria-label="__('Payment')" />
 
         <template v-if="pays && isAtTheCounter">
-          <template v-if="sessions.length > 1">
+          <template v-if="sessions.length > 1 || (isTillAsked && sessions.length)">
             <p class="neo-part">{{ __('Till', null, 'A till') }}</p>
             <TillPicks v-model:session="session" :sessions="sessions" :label="__('Till', null, 'A till')" :disabled="isSaving" />
           </template>

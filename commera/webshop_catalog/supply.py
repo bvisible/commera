@@ -18,7 +18,12 @@ def read_line_supply(sales_order: str) -> dict[str, frappe._dict]:
 	engine = sources.get_engine()
 	if not engine:
 		return {}
+	from commera.refunds import is_cancelled
 
+	order = frappe.db.get_value(
+		"Sales Order", sales_order, ["docstatus", "custom_ecommerce_status"], as_dict=True
+	)
+	is_expected = bool(order) and not is_cancelled(order)
 	supply, cards = {}, get_card_items()
 	for line in frappe.get_all(
 		"Sales Order Item",
@@ -31,7 +36,7 @@ def read_line_supply(sales_order: str) -> dict[str, frappe._dict]:
 			supply[line.name] = frappe._dict(
 				label=engine.get_source_label(line.warehouse),
 				is_supplier=bool(row.get("is_supplier_source")),
-				expected_date=cstr(line.delivery_date) if sources.is_awaited(line) else None,
+				expected_date=cstr(line.delivery_date) if is_expected and sources.is_awaited(line) else None,
 				purchase_orders=[],
 				ready=None,
 				warehouse=None,

@@ -75,11 +75,12 @@ async function refund() {
 </script>
 
 <template>
-  <!-- //// Neoffice — sent_by: a provider already gave this money back, Refund only writes it down (orders/sent_refunds.py) -->
+  <!-- //// Neoffice — sent_by: a provider already gave this money back, Refund only writes it down (orders/sent_refunds.py)
+       size: at `sm` the two buttons ran out of the window in French while the refund was written. -->
   <Dialog
     v-model:open="open"
     :title="status.sent_by ? __('Refund already made') : __('Refund this order')"
-    size="sm"
+    size="md"
     :dismissible="!refunding"
   >
     <template #default>
