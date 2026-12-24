@@ -1,6 +1,6 @@
 # //// Neoffice — added file (no upstream equivalent)
-"""What a seller sets on a product beyond upstream's fields, written where the shop reads it and on the Website Item
-the product follows: neither puts the other's former words back."""
+"""What a seller sets on a product beyond upstream's fields, written where the shop reads it: what only the shop says on
+its Website Item (shop_sheet.py), the brand, the lead time and the condition on the Item."""
 
 import html
 import re
@@ -12,36 +12,34 @@ from frappe.query_builder import Order
 from frappe.query_builder.functions import Max
 from frappe.utils import cint, cstr, escape_html, strip_html
 
-from commera import merchant_feed_rules
 from commera.catalog import product_google, product_media
 from commera.catalog.pricing import get_size_prices
 from commera.loyalty.recommendations import ONLY_PICKED_FIELD, get_picked_pages
-from commera.webshop_catalog import content, ranking, website_items
+from commera.webshop_catalog import content, ranking, shop_sheet, website_items
 from commera.webshop_catalog.condition import FIELD as CONDITION_FIELD
 from commera.webshop_catalog.stock import sells_everything_out_of_stock
-from commera.webshop_catalog.storefront import PRICE_ON_REQUEST_FIELD
 
 PAGE = "Style Attribute Variant"
 CONFIGURATOR = "Style Attribute Configurator"
 CONDITIONS = ("New", "Refurbished", "Second-hand")
-GOOGLE_CATEGORY_FIELD = "custom_google_product_category"
 MAX_ROWS = 50
 MAX_SIZES = 500
 MAX_LEAD_DAYS = 365
 MAX_FOUND = 20
 
-# What each size carries on its own item, set for the whole product: {key: (field of the Item, field of its Website Item)}.
-SIZE_FIELDS = {
-	"price_on_request": (PRICE_ON_REQUEST_FIELD, None),
-	"backorder": ("custom_on_backorder", "on_backorder"),
+# What is set for the whole product and carried by each size, on its item: {key: (field, the Website Item's copy of it)}…
+ITEM_SIZE_FIELDS = {
 	"lead_time_days": ("lead_time_days", None),
 	"condition": (CONDITION_FIELD, "item_condition"),
-	"kept_out_of_google": (merchant_feed_rules.ITEM_EXCLUDED, merchant_feed_rules.EXCLUDED),
-	"google_category": (GOOGLE_CATEGORY_FIELD, None),
 }
-# The blocks of the page set here.
-BLOCK_KINDS = {"videos": "Video", "tabs": "Tab", "offers": "Offer"}
-BLOCK_ORDER = ("Video", "Tab", "Offer")
+# … or on its own sheet of the shop.
+SHEET_SIZE_FIELDS = {
+	"price_on_request": shop_sheet.PRICE_ON_REQUEST,
+	"backorder": shop_sheet.BACKORDER,
+	"kept_out_of_google": shop_sheet.KEPT_OUT_OF_GOOGLE,
+	"google_category": shop_sheet.GOOGLE_CATEGORY,
+}
+SIZE_KEYS = (*SHEET_SIZE_FIELDS, *ITEM_SIZE_FIELDS)
 
 
 # Reading
@@ -52,12 +50,28 @@ def read_sheet(item_template: str, item_codes: list, pages: list) -> dict:
 	item = frappe.get_cached_doc("Item", item_template)
 	configurator = get_configurator(item_template)
 	sized, varies = read_size_values(item_codes or [item_template])
+	page = shop_sheet.read_products(
+		[item_template],
+		[shop_sheet.SHORT_TEXT],
+		[shop_sheet.SPECIFICATIONS, shop_sheet.TABS, shop_sheet.OFFERS],
+	)[item_template]
 	return {
-		"short_description": item.get(content.SHORT_DESCRIPTION_FIELD) or "",
-		"specifications": read_specifications(item),
-		"tabs": read_blocks(item, "Tab", ("title", "content")),
-		"offers": read_blocks(item, "Offer", ("title", "subtitle", "content")),
-		"videos": product_media.read_videos(item),
+		# None on a site without Website Items: the one text is the Item's.
+		"shows_item_text": not content.get_long_description(item_template)
+		if shop_sheet.has_field(shop_sheet.LONG_TEXT)
+		else None,
+		"short_description": page[shop_sheet.SHORT_TEXT],
+		"specifications": describe_specifications(page[shop_sheet.SPECIFICATIONS]),
+		"tabs": [{"title": row.label or "", "content": row.content or ""} for row in page[shop_sheet.TABS]],
+		"offers": [
+			{
+				"title": row.offer_title or "",
+				"subtitle": row.offer_subtitle or "",
+				"content": row.offer_details or "",
+			}
+			for row in page[shop_sheet.OFFERS]
+		],
+		"videos": product_media.read_videos(item_template),
 		"recommended": read_recommended(configurator),
 		"only_picked": bool(get_only_picked(configurator)),
 		"featured": is_featured(pages),
@@ -77,10 +91,18 @@ def read_shown_description(item_template: str, description: str | None) -> str |
 def read_size_values(item_codes: list) -> tuple[dict, list]:
 	"""What every size shares, and the keys on which they differ (None there: no choice shows as made)."""
 	meta = frappe.get_meta("Item")
-	fields = {key: field for key, (field, _target) in SIZE_FIELDS.items() if meta.has_field(field)}
-	rows = frappe.get_all("Item", filters={"name": ["in", item_codes]}, fields=list(fields.values()))
+	of_items = {key: field for key, (field, _copy) in ITEM_SIZE_FIELDS.items() if meta.has_field(field)}
+	of_sheets = {key: field for key, field in SHEET_SIZE_FIELDS.items() if shop_sheet.has_field(field)}
+	fields = of_items | of_sheets
+	sheets = shop_sheet.read_sizes(item_codes, list(of_sheets.values()))
+	rows = [
+		row | {field: sheets.get(row.name, {}).get(field) for field in of_sheets.values()}
+		for row in frappe.get_all(
+			"Item", filters={"name": ["in", item_codes]}, fields=["name", *of_items.values()]
+		)
+	]
 	values, varies = {}, []
-	for key in SIZE_FIELDS:
+	for key in SIZE_KEYS:
 		found = {clean_size_value(key, row.get(fields[key])) for row in rows} if key in fields else set()
 		if len(found) > 1:
 			varies.append(key)
@@ -109,20 +131,18 @@ def as_plain_text(value: str | None) -> str:
 	return " ".join(html.unescape(strip_html(spaced)).split())
 
 
-def read_specifications(item) -> list[dict]:
-	return [
-		{"label": row.label, "value": as_plain_text(row.description)}
-		for row in item.get("website_specifications") or []
-		if row.label
+def read_specifications(product: str) -> list[dict]:
+	return describe_specifications(read_specification_rows(product))
+
+
+def read_specification_rows(product: str) -> list:
+	return shop_sheet.read_products([product], tables=[shop_sheet.SPECIFICATIONS])[product][
+		shop_sheet.SPECIFICATIONS
 	]
 
 
-def read_blocks(item, block_type: str, fields: tuple) -> list[dict]:
-	return [
-		{field: row.get(field) or "" for field in fields}
-		for row in item.get(content.BLOCKS_FIELD) or []
-		if row.block_type == block_type
-	]
+def describe_specifications(rows: list) -> list[dict]:
+	return [{"label": row.label, "value": as_plain_text(row.description)} for row in rows if row.label]
 
 
 def get_configurator(item_template: str) -> str | None:
@@ -191,37 +211,44 @@ def describe_pages(names: list) -> list[dict]:
 
 def save_sheet(item_template: str, sheet: dict) -> None:
 	"""Write the keys `sheet` names, and no other."""
-	if unknown := set(sheet) - set(WRITERS) - set(SIZE_FIELDS):
+	if unknown := set(sheet) - set(WRITERS) - set(SIZE_KEYS):
 		frappe.throw(_("Unknown field: {0}").format(", ".join(sorted(unknown))))
 	item = frappe.get_doc("Item", item_template)
-	copy = SimpleNamespace(values={}, tables={}, for_all={})
-	after_save = [write(item, sheet[key], copy) for key, write in WRITERS.items() if key in sheet]
-	sized = read_asked_size_values(sheet, copy)
+	page, brand = SimpleNamespace(values={}, tables={}, for_all={}), cstr(item.brand)
+	after_save = [write(item, sheet[key], page) for key, write in WRITERS.items() if key in sheet]
+	sized = read_asked_size_values(sheet, page)
 	item.update(sized)
+	# ERPNext copies the product's weight, level… over its variants' at each save: write_sizes gives each what is asked here.
+	item.flags.dont_update_variants = cstr(item.brand) == brand
 	item.save()
 	write_sizes(item, sized)
 	for later in filter(None, after_save):
 		later()
-	if any(key in sheet for key in BLOCK_KINDS):
-		copy_blocks(item, copy)
-	website_items.write_content(item.name, copy.values, copy.tables, copy.for_all)
-	website_items.refresh_pages(get_pages(item.name))
+	shop_sheet.write_product(item.name, page.values, page.tables, page.for_all)
 
 
-def read_asked_size_values(sheet: dict, copy) -> dict:
+def read_asked_size_values(sheet: dict, page) -> dict:
+	"""What goes on the items; what goes on the sheets is put in `page`."""
 	meta = frappe.get_meta("Item")
 	asked = {}
-	for key, (field, target) in SIZE_FIELDS.items():
-		if key not in sheet or not meta.has_field(field):
+	for key in SIZE_KEYS:
+		if key not in sheet:
 			continue
 		if key == "condition" and sheet[key] not in CONDITIONS:
 			frappe.throw(_("Choose the condition of the product."))
 		if key == "lead_time_days" and not 0 <= cint(sheet[key]) <= MAX_LEAD_DAYS:
 			frappe.throw(_("Enter a number of days between 0 and {0}.").format(MAX_LEAD_DAYS))
 		value = clean_size_value(key, sheet[key])
-		asked[field] = int(value) if isinstance(value, bool) else value
-		if target:
-			copy.for_all[target] = asked[field]
+		value = int(value) if isinstance(value, bool) else value
+		if key in SHEET_SIZE_FIELDS:
+			if shop_sheet.has_field(SHEET_SIZE_FIELDS[key]):
+				page.for_all[SHEET_SIZE_FIELDS[key]] = value
+			continue
+		field, copied_to = ITEM_SIZE_FIELDS[key]
+		if meta.has_field(field):
+			asked[field] = value
+			if copied_to:
+				page.for_all[copied_to] = value
 	return asked
 
 
@@ -240,16 +267,15 @@ def write_sizes(item, values: dict) -> None:
 		size.save()
 
 
-def write_short_description(item, value, copy):
-	item.set(content.SHORT_DESCRIPTION_FIELD, cstr(value).strip())
-	copy.values["short_description"] = item.get(content.SHORT_DESCRIPTION_FIELD)
+def write_short_description(item, value, page):
+	page.values[shop_sheet.SHORT_TEXT] = cstr(value).strip()
 
 
-def write_specifications(item, rows, copy):
+def write_specifications(item, rows, page):
 	"""A value left as it was keeps its own HTML; one typed here is plain text."""
 	kept = {
 		(cstr(row.label).strip(), as_plain_text(row.description)): row.description
-		for row in item.get("website_specifications") or []
+		for row in read_specification_rows(item.name)
 	}
 	wanted = []
 	for row in check_rows(rows):
@@ -259,81 +285,49 @@ def write_specifications(item, rows, copy):
 		if not label:
 			frappe.throw(_("Name the specification « {0} ».").format(value))
 		wanted.append({"label": label, "description": kept.get((label, value)) or escape_html(value)})
-	item.set("website_specifications", wanted)
-
-	def copy_rows():
-		rows = [{"label": row.label, "description": row.description} for row in item.website_specifications]
-		copy.tables["website_specifications"] = rows
-
-	return copy_rows
+	page.tables[shop_sheet.SPECIFICATIONS] = wanted
 
 
-def write_blocks(kind: str):
-	def write(item, rows, copy):
-		wanted = []
-		for row in check_rows(rows):
-			title = cstr(row.get("title")).strip()
-			text = cstr(row.get("content")).strip()
-			subtitle = cstr(row.get("subtitle")).strip() if kind == "Offer" else ""
-			if not title and not subtitle and not content_is_there(text):
-				continue
-			if not title:
-				frappe.throw(_("Give each tab and each notice a title."))
-			wanted.append({"block_type": kind, "title": title, "subtitle": subtitle, "content": text})
-		set_blocks(item, kind, wanted)
-
-	return write
-
-
-def set_blocks(item, kind: str, wanted: list) -> None:
-	fields = ("block_type", "title", "subtitle", "url", "file", "poster", "content")
-	others = [
-		{field: row.get(field) for field in fields}
-		for row in item.get(content.BLOCKS_FIELD) or []
-		if row.block_type != kind
+def write_tabs(item, rows, page):
+	page.tables[shop_sheet.TABS] = [
+		{"label": row["title"], "content": row["content"]} for row in read_titled_rows(rows)
 	]
-	blocks = sorted([*others, *wanted], key=lambda block: BLOCK_ORDER.index(block["block_type"]))
-	item.set(content.BLOCKS_FIELD, blocks)
+	page.values["show_tabbed_section"] = int(bool(page.tables[shop_sheet.TABS]))
 
 
-def content_is_there(text: str) -> bool:
-	return bool(strip_html(text).strip()) or "<img" in text
+def write_offers(item, rows, page):
+	page.tables[shop_sheet.OFFERS] = [
+		{"offer_title": row["title"], "offer_subtitle": row["subtitle"], "offer_details": row["content"]}
+		for row in read_titled_rows(rows)
+	]
 
 
-def copy_blocks(item, copy) -> None:
-	"""The follow makes the item's videos, tabs and notices exactly the Website Item's as soon as that one has any: once
-	one kind is written here, all three are copied."""
-	videos, tabs, offers = [], [], []
-	for row in item.get(content.BLOCKS_FIELD) or []:
-		if row.block_type == "Video":
-			videos.append(as_website_item_video(row))
-		elif row.block_type == "Tab":
-			tabs.append({"label": row.title, "content": row.content})
-		elif row.block_type == "Offer":
-			offers.append(
-				{"offer_title": row.title, "offer_subtitle": row.subtitle, "offer_details": row.content}
-			)
-	copy.tables.update(videos=videos, tabs=tabs, offers=offers)
+def read_titled_rows(rows) -> list[dict]:
+	wanted = []
+	for row in check_rows(rows):
+		found = {field: cstr(row.get(field)).strip() for field in ("title", "subtitle", "content")}
+		if not found["title"] and not found["subtitle"] and not shop_sheet.has_text(found["content"]):
+			continue
+		if not found["title"]:
+			frappe.throw(_("Give each tab and each notice a title."))
+		wanted.append(found)
+	return wanted
+
+
+def write_videos(item, rows, page):
+	page.tables[shop_sheet.VIDEOS] = product_media.as_video_rows(check_rows(rows))
 	# The one video the old shop kept in a field of its own is among the others now.
-	copy.values.update(neoffice_video_url="", show_tabbed_section=int(bool(tabs)))
+	page.values[shop_sheet.OTHER_VIDEO] = ""
 
 
-def as_website_item_video(row) -> dict:
-	link = row.url or row.file or ""
-	video = {"title": row.title, "poster": row.poster}
-	if link.startswith("/files/"):
-		return {**video, "source": "Hosted file", "file": link}
-	return {**video, "source": "Vimeo" if "vimeo." in link.lower() else "YouTube", "url": link}
-
-
-def write_brand(item, value, copy):
+def write_brand(item, value, page):
 	brand = cstr(value).strip()
 	if brand and not frappe.db.exists("Brand", brand):
 		frappe.throw(_("Brand {0} does not exist.").format(brand), frappe.DoesNotExistError)
-	item.brand = copy.for_all["brand"] = brand or None
+	item.brand = page.for_all["brand"] = brand or None
 
 
-def write_recommended(item, products, copy):
+def write_recommended(item, products, page):
 	"""`products` in the seller's order. One already picked keeps the page it was picked by."""
 	configurator = get_configurator(item.name)
 	if not configurator:
@@ -349,7 +343,7 @@ def write_recommended(item, products, copy):
 		sheet = frappe.get_doc(CONFIGURATOR, configurator)
 		sheet.set("recommended_items", [{"item_variant": page_of[product]} for product in wanted])
 		sheet.save()
-		copy.tables["recommended_items"] = describe_for_website_item(wanted)
+		page.tables["recommended_items"] = describe_for_website_item(wanted)
 
 	return save
 
@@ -393,14 +387,14 @@ def describe_for_website_item(products: list) -> list[dict]:
 	]
 
 
-def write_only_picked(item, value, copy):
+def write_only_picked(item, value, page):
 	configurator = get_configurator(item.name)
 	if not configurator or not frappe.get_meta(CONFIGURATOR).has_field(ONLY_PICKED_FIELD):
 		return None
 	return lambda: frappe.db.set_value(CONFIGURATOR, configurator, ONLY_PICKED_FIELD, cint(bool(value)))
 
 
-def write_featured(item, value, copy):
+def write_featured(item, value, page):
 	"""A rank given in the ERP is kept while the product stays ahead; switched on here, it takes the first one."""
 	if not ranking.is_ready():
 		return None
@@ -412,7 +406,7 @@ def write_featured(item, value, copy):
 		ranks = frappe.get_all(PAGE, filters={"name": ["in", pages]}, pluck=ranking.FIELD)
 		rank = max([1, *(cint(rank) for rank in ranks)]) if value else 0
 		frappe.db.set_value(PAGE, {"name": ["in", pages]}, ranking.FIELD, rank)
-		copy.values["ranking"] = rank
+		page.values["ranking"] = rank
 
 	return save
 
@@ -438,9 +432,7 @@ def search_products(
 	if left_out:
 		query = query.where(item.name != left_out)
 	if with_specifications:
-		rows = frappe.qb.DocType("Item Website Specification")
-		described = frappe.qb.from_(rows).select(rows.parent).where(rows.parenttype == "Item")
-		query = query.where(item.name.isin(described))
+		query = query.where(item.name.isin(shop_sheet.get_products_with(shop_sheet.SPECIFICATIONS) or [""]))
 	products = query.run(pluck=True)
 	page_of = get_pages_to_show(products, [])
 	return describe_pages([page_of[product] for product in products if product in page_of])
@@ -463,31 +455,29 @@ def check_rows(rows, at_most: int = MAX_ROWS) -> list:
 WRITERS = {
 	"short_description": write_short_description,
 	"specifications": write_specifications,
-	"tabs": write_blocks("Tab"),
-	"offers": write_blocks("Offer"),
-	"videos": lambda item, rows, copy: set_blocks(item, "Video", product_media.as_blocks(check_rows(rows))),
+	"tabs": write_tabs,
+	"offers": write_offers,
+	"videos": write_videos,
 	"recommended": write_recommended,
 	"only_picked": write_only_picked,
 	"featured": write_featured,
 	"brand": write_brand,
-	"google_pages": lambda item, rows, copy: product_google.write_pages(item, check_rows(rows), copy),
-	"barcodes": lambda item, rows, copy: product_google.write_barcodes(
-		item, check_rows(rows, MAX_SIZES), copy
+	"google_pages": lambda item, rows, page: product_google.write_pages(item, check_rows(rows), page),
+	"barcodes": lambda item, rows, page: product_google.write_barcodes(
+		item, check_rows(rows, MAX_SIZES), page
 	),
 }
 
 
-def save_shown_description(item, description: str) -> None:
-	"""The text under the product goes back where it is read from: the page's long text when it has one, the item's own
-	description otherwise (its documents print that one). Called before the item is saved."""
-	if content.has_item_field(content.LONG_DESCRIPTION_FIELD) and item.get(content.LONG_DESCRIPTION_FIELD):
-		item.set(content.LONG_DESCRIPTION_FIELD, description if content_is_there(cstr(description)) else None)
-	else:
-		item.description = description
-
-
-def copy_shown_description(item) -> None:
-	"""Called after the item is saved: its Website Items hold no other text than what the seller just wrote."""
-	long_text = item.get(content.LONG_DESCRIPTION_FIELD)
-	website_items.write_content(item.name, {"web_long_description": long_text or "", "website_content": ""})
-	website_items.take_item_descriptions(item.name)
+def write_shown_description(product: str, description: str) -> bool:
+	"""The text under the product is the shop's own, on its Website Item: the Item's is what the ERP prints. Its very words
+	are not copied, and an emptied text shows them again. False on a site without that type, which has the Item's alone."""
+	if not shop_sheet.has_field(shop_sheet.LONG_TEXT):
+		return False
+	product = website_items.get_product_code(product)
+	said = shop_sheet.as_read(description)
+	of_item = shop_sheet.as_read(frappe.db.get_value("Item", product, "description"))
+	text = "" if said in ("", of_item) else description
+	shop_sheet.write_product(product, {shop_sheet.LONG_TEXT: text, shop_sheet.OTHER_LONG_TEXT: ""})
+	website_items.take_item_descriptions(product)
+	return True

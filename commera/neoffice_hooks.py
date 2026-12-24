@@ -133,7 +133,10 @@ doc_events = {
 	# pages of its product online (follow.py).
 	"Website Item": {
 		# Several shops: a new item is sold where the pages of its product are (shop_listing.py)
-		"before_insert": "commera.webshop_catalog.shop_listing.follow_the_pages",
+		"before_insert": [
+			"commera.webshop_catalog.shop_listing.follow_the_pages",
+			"commera.webshop_catalog.shop_sheet.take_from_model",
+		],
 		"validate": "commera.webshop_catalog.website_items.keep_store_address",
 		"on_update": "commera.webshop_catalog.follow.on_website_item_change",
 		"on_trash": "commera.webshop_catalog.follow.on_website_item_change",
@@ -745,6 +748,10 @@ RUN_FIRST = {
 			# An item filed in another group takes its pages with it
 			"on_change": "commera.webshop_catalog.page_groups.on_item_change",
 		},
+		"Item Group": {
+			# What comes after reads the group's collection by its name
+			"after_rename": "commera.webshop_catalog.category_groups.follow_the_rename",
+		},
 		"Style Attribute Variant": {
 			"on_update": [
 				# The publish switch of a page and its Website Items are one thing (website_items.py)
@@ -838,8 +845,12 @@ WITHOUT = {
 	"before_install": None,
 	"builder_agent_tools": None,  # see builder_agent_workspace
 	"builder_agent_context": ["commera.builder_themes.agent_context.get_agent_context"],
-	# The footer editor of this form (footer_manager.js) is gone: the site editor holds the footer.
-	"doctype_js": {"Commera Settings": ["public/js/extends/footer_manager.js"]},
+	"doctype_js": {
+		# The footer editor of this form (footer_manager.js) is gone: the site editor holds the footer.
+		"Commera Settings": ["public/js/extends/footer_manager.js"],
+		# A tab of the shop and a button for the options: the Item is the ERP's (webshop_catalog/item_fields.py).
+		"Item": ["public/js/extends/item.js", "public/js/extends/ecommerce_tab.js"],
+	},
 	"commera_hooks": {
 		# Not offered (Jérémy, 2026-12-21), their code stays. Before one comes back: Razorpay and Tabby word a silence as a
 		# refusal, see lost_refunds.was_refused.

@@ -12,8 +12,8 @@ from commera.merchant_feed import get_images
 from commera.seo import get_gtins
 from commera.storefront_cache import epoch_stamp, is_cache_enabled, is_domain_dirty
 from commera.utils import IN_CLAUSE_CHUNK_SIZE
+from commera.webshop_catalog import shop_sheet
 from commera.webshop_catalog.condition import get_conditions
-from commera.webshop_catalog.content import LONG_DESCRIPTION_FIELD, SHORT_DESCRIPTION_FIELD, has_item_field
 
 PAGE = "Style Attribute Variant"
 VARIANT, PRICE, PHOTO, DESCRIPTION = "variant", "price", "photo", "description"
@@ -182,10 +182,16 @@ def find_lacks() -> dict[str, list[str]]:
 
 
 def get_items(products: list) -> dict:
+	"""The items with the texts their pages print: `long_text` and `short_text` are the shop's (shop_sheet.py)."""
 	fields = ["name", "item_name", "description", "brand"]
-	fields += filter(has_item_field, (LONG_DESCRIPTION_FIELD, SHORT_DESCRIPTION_FIELD))
+	texts = shop_sheet.read_products(
+		products, [shop_sheet.SHORT_TEXT, shop_sheet.LONG_TEXT, shop_sheet.OTHER_LONG_TEXT]
+	)
 	return {
-		row.name: row
+		row.name: row.update(
+			long_text=texts[row.name][shop_sheet.LONG_TEXT] or texts[row.name][shop_sheet.OTHER_LONG_TEXT],
+			short_text=texts[row.name][shop_sheet.SHORT_TEXT],
+		)
 		for chunk in create_batch(products, IN_CLAUSE_CHUNK_SIZE)
 		for row in frappe.get_all("Item", filters={"name": ["in", chunk]}, fields=fields)
 	}
@@ -218,7 +224,7 @@ def get_sizes(pages: list) -> dict[str, list[str]]:
 def says_something(item) -> bool:
 	"""Whether the page prints a text of the item's own: its long text, its description, or the short one under its title.
 	The name again is none, and ERPNext writes it as the description when none is given."""
-	if strip_html(cstr(item.get(LONG_DESCRIPTION_FIELD))).strip():
+	if strip_html(cstr(item.long_text)).strip():
 		return True
-	texts = {strip_html(cstr(item.get(field))).strip() for field in ("description", SHORT_DESCRIPTION_FIELD)}
+	texts = {strip_html(cstr(item.get(field))).strip() for field in ("description", "short_text")}
 	return bool(texts - {"", cstr(item.item_name).strip(), item.name})

@@ -43667,3 +43667,11 @@ msgstr "In saldo"
 #: commera/order_notice.py
 msgid "New order {0}: {1}, {2}"
 msgstr "Nuovo ordine {0}: {1}, {2}"
+
+#: dashboard/src/components/product/ProductBasics.vue:21
+msgid "This is the text of the item, the one its documents print. What you write here is for the shop alone."
+msgstr "Questo è il testo dell'articolo, quello che stampano i suoi documenti. Ciò che scrive qui è destinato solo al negozio."
+
+#: dashboard/src/components/product/ProductBasics.vue:21
+msgid "The text of the shop. Empty, the page shows the text of the item."
+msgstr "Il testo del negozio. Se è vuoto, la pagina mostra il testo dell'articolo."

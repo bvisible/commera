@@ -4,12 +4,8 @@
 A part that holds nothing answers nothing, so the page keeps its own.
 """
 
-import frappe
+from commera.webshop_catalog import shop_sheet
 
-BLOCK_PARTS = {"Video": "videos", "Tab": "tabs", "Offer": "offers"}
-BLOCKS_FIELD = "custom_product_blocks"
-SHORT_DESCRIPTION_FIELD = "custom_short_description"
-LONG_DESCRIPTION_FIELD = "custom_long_description"
 # Where a video or its picture may come from: the web or a public file. Anything else is never linked.
 PUBLIC_ADDRESSES = ("https://", "http://", "/files/")
 
@@ -20,10 +16,8 @@ def as_public_address(value) -> str | None:
 
 
 def get_long_description(item_code: str) -> str | None:
-	"""The item's long page text when it holds one, else None (the page keeps its own)."""
-	if not has_item_field(LONG_DESCRIPTION_FIELD):
-		return None
-	return frappe.db.get_value("Item", item_code, LONG_DESCRIPTION_FIELD) or None
+	"""The product's long page text when it holds one, else None (the page keeps its own)."""
+	return shop_sheet.get_long_texts([item_code]).get(item_code)
 
 
 def get_image_alts(page) -> list[str]:
@@ -33,48 +27,54 @@ def get_image_alts(page) -> list[str]:
 
 
 def get_product_content(item_code: str) -> dict:
-	"""The parts of the template item that hold something; an empty dict when none does."""
-	item = frappe.get_cached_doc("Item", item_code)
-	content = {}
-	if item.get(SHORT_DESCRIPTION_FIELD):
-		content["short_description"] = item.get(SHORT_DESCRIPTION_FIELD)
-	rows = [
-		{"label": row.label, "value": row.description}
-		for row in item.get("website_specifications") or []
-		if row.label
+	"""The parts of the product that hold something; an empty dict when none does."""
+	sheet = shop_sheet.read_products(
+		[item_code],
+		[shop_sheet.SHORT_TEXT, shop_sheet.OTHER_VIDEO],
+		[shop_sheet.SPECIFICATIONS, shop_sheet.VIDEOS, shop_sheet.TABS, shop_sheet.OFFERS],
+	)[item_code]
+	parts = {
+		"short_description": sheet[shop_sheet.SHORT_TEXT],
+		"specifications": [
+			{"label": row.label, "value": row.description}
+			for row in sheet[shop_sheet.SPECIFICATIONS]
+			if row.label
+		],
+		"videos": get_shown_videos(sheet),
+		"tabs": [{"title": row.label, "content": row.content} for row in sheet[shop_sheet.TABS] if row.label],
+		"offers": [
+			{"title": row.offer_title, "subtitle": row.offer_subtitle, "content": row.offer_details}
+			for row in sheet[shop_sheet.OFFERS]
+			if row.offer_title or row.offer_subtitle
+		],
+	}
+	return {part: said for part, said in parts.items() if said}
+
+
+def get_videos(sheet) -> list[dict]:
+	"""The videos of a sheet, the one the former shop kept in a field of its own last: {title, url, poster}."""
+	videos = [
+		{
+			"title": row.title,
+			"url": (row.file if row.source == "Hosted file" else row.url) or row.url or row.file,
+			"poster": row.poster,
+		}
+		for row in sheet[shop_sheet.VIDEOS]
 	]
-	if rows:
-		content["specifications"] = rows
-	for part, rows in get_blocks(item).items():
-		if rows:
-			content[part] = rows
-	return content
+	if alone := sheet.get(shop_sheet.OTHER_VIDEO):
+		videos.append({"title": None, "url": alone, "poster": None})
+	return videos
 
 
-def get_blocks(item) -> dict[str, list[dict]]:
-	"""The item's videos, tabs and offers."""
-	blocks = {part: [] for part in BLOCK_PARTS.values()}
-	for row in item.get(BLOCKS_FIELD) or []:
-		part = BLOCK_PARTS.get(row.block_type)
-		if part not in blocks:
-			continue
-		if part == "videos":
-			web, file = as_public_address(row.url), as_public_address(row.file)
-			if web or file:
-				blocks[part].append(
-					{
-						"title": row.title,
-						"url": web or file,
-						"poster": as_public_address(row.poster),
-						"is_file": not web,
-					}
-				)
-		elif part == "tabs":
-			blocks[part].append({"title": row.title, "content": row.content})
-		else:
-			blocks[part].append({"title": row.title, "subtitle": row.subtitle, "content": row.content})
-	return blocks
-
-
-def has_item_field(fieldname: str) -> bool:
-	return bool(frappe.get_meta("Item").has_field(fieldname))
+def get_shown_videos(sheet) -> list[dict]:
+	"""Those the page can play: an address that is neither the web's nor a public file's is never linked."""
+	return [
+		{
+			"title": video["title"],
+			"url": url,
+			"poster": as_public_address(video["poster"]),
+			"is_file": url.lower().startswith("/files/"),
+		}
+		for video in get_videos(sheet)
+		if (url := as_public_address(video["url"]))
+	]

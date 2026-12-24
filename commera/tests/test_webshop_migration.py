@@ -142,11 +142,13 @@ class TestWebshopMigration(ProductOnboardingTestCase):
 			website_image="/files/single.jpg",
 			web_long_description=LONG_DESCRIPTION,
 		)
+		of_item = frappe.db.get_value("Item", self.item_code, "description")  # //// Neoffice
 		self.run_import([self.item_code])
 
 		self.assertEqual(self.get_images(self.item_code), ["/files/front.jpg", "/files/back.jpg"])
 		self.assertEqual(self.get_product(self.item_code).route, f"mug-{self.suffix}")
-		self.assertEqual(frappe.db.get_value("Item", self.item_code, "description"), LONG_DESCRIPTION)
+		# //// Neoffice — upstream copies the text to the Item: the page reads it on the Website Item, the Item keeps its own.
+		self.assertEqual(frappe.db.get_value("Item", self.item_code, "description"), of_item)
 
 	def test_a_description_written_in_erpnext_is_kept(self):
 		frappe.db.set_value("Item", self.item_code, "description", "Written by the merchant")

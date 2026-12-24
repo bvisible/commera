@@ -1,5 +1,5 @@
 # //// Neoffice — added file (no upstream equivalent): what a seller sets on the product's page beyond upstream's fields
-# //// is written where the shop reads it, and the Website Item the product follows never puts the former words back.
+# //// is written where the shop reads it: on its Website Item, never on the ERP's Item.
 
 from unittest.mock import patch
 
@@ -15,7 +15,9 @@ from commera.api.admin.product_sheet import (
 from commera.catalog.recommendations import get_recommended_products
 from commera.sdk import catalog
 from commera.sdk.cart import validate_items_for_sale
+from commera.tests.shop_sheet_support import read
 from commera.tests.test_admin_product_like_erp import ProductLikeErpTestCase
+from commera.webshop_catalog import shop_sheet
 from commera.webshop_catalog.fields import install_fields
 from commera.webshop_catalog.follow import sync_product
 
@@ -90,19 +92,14 @@ class TestTheTextsOfTheProduct(ProductSheetCase):
 
 	def test_a_typed_value_is_plain_text_and_an_untouched_one_keeps_its_layout(self):
 		item_code = self.online()
-		frappe.set_user("Administrator")
-		item = frappe.get_doc("Item", item_code)
-		item.append(
-			"website_specifications", {"label": "Kit", "description": "<ul><li>Lid</li><li>Bag</li></ul>"}
-		)
-		item.save()
-		self.as_merchant()
+		rows = [{"label": "Kit", "description": "<ul><li>Lid</li><li>Bag</li></ul>"}]
+		self.write_on_website_item(item_code, tables={"website_specifications": rows})
 		self.assertEqual(self.sheet(item_code)["specifications"], [{"label": "Kit", "value": "Lid Bag"}])
 
 		rows = [{"label": "Size", "value": "< 90 cm & more"}, {"label": "Kit", "value": "Lid Bag"}]
 		save_product_sheet(item_code, {"specifications": rows})
 
-		stored = frappe.get_doc("Item", item_code).website_specifications
+		stored = read(item_code, "website_specifications")
 		self.assertIn("&lt; 90 cm &amp; more", stored[0].description)
 		self.assertIn("<li>Lid</li>", stored[1].description)
 		self.assertEqual(self.sheet(item_code)["specifications"], rows)
@@ -122,21 +119,17 @@ class TestTheTextsOfTheProduct(ProductSheetCase):
 
 	def test_the_other_blocks_stay_when_one_kind_is_saved(self):
 		item_code = self.online()
-		frappe.set_user("Administrator")
-		item = frappe.get_doc("Item", item_code)
-		item.append(
-			"custom_product_blocks", {"block_type": "Video", "url": "https://youtu.be/abc", "title": "Film"}
-		)
-		item.save()
-		self.as_merchant()
+		film = {"source": "YouTube", "url": "https://youtu.be/abc", "title": "Film"}
+		self.write_on_website_item(item_code, tables={"videos": [film]})
 		save_product_sheet(item_code, {"offers": [{"title": "Notice"}]})
 
 		save_product_sheet(item_code, {"tabs": [{"title": "Care", "content": "Dry"}]})
 		self.follow(item_code)
 
-		blocks = frappe.get_doc("Item", item_code).custom_product_blocks
-		self.assertEqual([row.block_type for row in blocks], ["Video", "Tab", "Offer"])
-		self.assertEqual(blocks[0].url, "https://youtu.be/abc")
+		videos, tabs, offers = read(item_code, "videos", "tabs", "offers")
+		self.assertEqual([row.url for row in videos], ["https://youtu.be/abc"])
+		self.assertEqual([row.label for row in tabs], ["Care"])
+		self.assertEqual([row.offer_title for row in offers], ["Notice"])
 
 	def test_only_who_may_write_the_item_saves_it(self):
 		item_code = self.add(price=5)
@@ -214,16 +207,9 @@ class TestTheWebsiteItemFollows(ProductSheetCase):
 		sheet = self.sheet(item_code)
 		self.assertEqual((sheet["short_description"], sheet["tabs"]), ("", []))
 
-	def test_the_description_goes_back_where_it_is_read_from(self):
-		item_code = self.online(description="<p>The item's own</p>")
-
-		update_product(item_code, description="<p>Corrected</p>")
-
-		self.assertIn("Corrected", frappe.db.get_value("Item", item_code, "description"))
-		self.assertFalse(frappe.db.get_value("Item", item_code, "custom_long_description"))
-
 	def test_the_documents_of_the_erp_keep_their_description_under_a_long_text(self):
-		item_code = self.online(description="<p>For the invoice</p>")
+		item_code = self.online()
+		frappe.db.set_value("Item", item_code, "description", "<p>For the invoice</p>")
 		self.write_on_website_item(item_code, web_long_description="<p>For the shop</p>")
 		self.follow(item_code)
 
@@ -258,9 +244,10 @@ class TestHowTheProductSells(ProductSheetCase):
 
 		save_product_sheet(item_code, {"backorder": True, "lead_time_days": 10, "condition": "Refurbished"})
 
-		fields = ["custom_on_backorder", "lead_time_days", "item_condition"]
+		fields = ["lead_time_days", "item_condition"]
 		for code in [item_code, *self.variants_of(item_code)]:
-			self.assertEqual(frappe.db.get_value("Item", code, fields), (1, 10, "Refurbished"))
+			self.assertEqual(frappe.db.get_value("Item", code, fields), (10, "Refurbished"))
+			self.assertEqual(read(code, "on_backorder"), 1)
 		sheet = self.sheet(item_code)
 		self.assertEqual(
 			(sheet["backorder"], sheet["lead_time_days"], sheet["condition"]), (True, 10, "Refurbished")
@@ -275,7 +262,7 @@ class TestHowTheProductSells(ProductSheetCase):
 	def test_sizes_that_differ_show_no_choice_as_made(self):
 		item_code = self.online(options=COLOURS)
 		first, _second = self.variants_of(item_code)
-		frappe.db.set_value("Item", first, "custom_on_backorder", 1)
+		shop_sheet.write_item(first, {"on_backorder": 1})
 
 		sheet = self.sheet(item_code)
 

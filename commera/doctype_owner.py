@@ -6,7 +6,7 @@ import frappe
 
 def is_doctype_loadable(doctype: str) -> bool:
 	"""Its row exists, and the module it belongs to is mapped to an app of the bench (Frappe's own loading test)."""
-	module = frappe.db.get_value("DocType", doctype, "module")
+	module = frappe.db.get_value("DocType", doctype, "module", cache=True)
 	if not module:
 		return False
 	if frappe.local.module_app is None:

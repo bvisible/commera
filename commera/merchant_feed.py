@@ -37,9 +37,11 @@ from commera.seo import (
 from commera.sitemap import SEGMENT_CONFIG, get_segment_filters
 from commera.storefront_cache import epoch_stamp, is_cache_enabled, is_domain_dirty
 from commera.utils import IN_CLAUSE_CHUNK_SIZE, get_available_stocks
-from commera.webshop_catalog import sold_units  # //// Neoffice — see iterate_product_batches
+from commera.webshop_catalog import (
+	shop_sheet,  # //// Neoffice
+	sold_units,  # //// Neoffice — see iterate_product_batches
+)
 from commera.webshop_catalog.condition import FEED_VALUES, get_conditions  # //// Neoffice
-from commera.webshop_catalog.content import LONG_DESCRIPTION_FIELD, has_item_field  # //// Neoffice
 
 FEED_PATH = "/feeds/google-merchant.xml"
 GOOGLE_NAMESPACE = "http://base.google.com/ns/1.0"
@@ -381,7 +383,7 @@ class ProductBatch:
 		return cstr(self.items[product.item_style].description)
 
 	def get_long_text(self, item_style: str) -> str:
-		return cstr(self.items[item_style].get(LONG_DESCRIPTION_FIELD))
+		return cstr(self.items[item_style].get("long_text"))  # //// Neoffice — see get_item_rows
 
 	def get_language_texts(self) -> dict | None:
 		"""{product: its texts} in the language of the website profile this feed speaks; None in the shop's own."""
@@ -446,11 +448,12 @@ def get_item_rows(item_codes: set[str]) -> dict:
 				"default_manufacturer_part_no",
 				"weight_per_unit",  # //// Neoffice — g:shipping_weight
 				"weight_uom",
-				# //// Neoffice — the long text of the page, on a site that has the field
-				*([LONG_DESCRIPTION_FIELD] if has_item_field(LONG_DESCRIPTION_FIELD) else []),
 			],
 		):
 			rows[row.name] = row
+	# //// Neoffice — the long text of the page, where the shop has one (shop_sheet.py)
+	for name, long_text in shop_sheet.get_long_texts(rows).items():
+		rows[name]["long_text"] = long_text
 	for name, condition in get_conditions(rows).items():  # //// Neoffice — see webshop_catalog/condition.py
 		rows[name]["condition"] = condition
 	return rows

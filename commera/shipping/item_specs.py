@@ -6,25 +6,22 @@ from commera.shipping.units import LENGTH_IN_CM, WEIGHT_IN_KG  # //// Neoffice
 from commera.utils import IN_CLAUSE_CHUNK_SIZE
 
 DEFAULT_PARCEL_DIMENSIONS = {"length": 30.0, "width": 20.0, "height": 10.0}
-PACKAGE_FIELDS = {
-	"length": "custom_package_length",
-	"width": "custom_package_width",
-	"height": "custom_package_height",
-}
-SPEC_FIELDS = ["name", "variant_of", "weight_per_unit", "weight_uom", *PACKAGE_FIELDS.values()]
+# //// Neoffice — the size of an item is the ERP's, the one its Shipping Rules read: upstream adds three fields of its own.
+PACKAGE_FIELDS = {"length": "length", "width": "width", "height": "height"}
+SPEC_FIELDS = ["name", "variant_of", "weight_per_unit", "weight_uom"]
+SIZE_FIELDS = [*PACKAGE_FIELDS.values(), "dimensions_uom"]  # //// Neoffice
 SPEC_KEYS = ("weight", *PACKAGE_FIELDS)
 KG_UOM = "Kg"
-# //// Neoffice — the size fields of an Item in our ERPNext fork, the ones its Shipping Rules read.
-ERP_SIZE_FIELDS = ["length", "width", "height", "dimensions_uom"]
-CENTIMETRE_UOMS = ("Cm", "Centimetre", "Centimeter", "Centimètre")
+CENTIMETRE_UOMS = ("Cm", "Centimetre", "Centimeter", "Centimètre")  # //// Neoffice
 
 
-def has_erp_sizes() -> bool:  # //// Neoffice
+# //// Neoffice — our ERPNext's Item has a size, the stock one's has none: there the parcels take the default size.
+def has_sizes() -> bool:
 	return frappe.get_meta("Item").has_field("length")
 
 
 def get_shipping_specs(item_codes) -> dict[str, dict]:
-	fields = [*SPEC_FIELDS, *(ERP_SIZE_FIELDS if has_erp_sizes() else [])]  # //// Neoffice
+	fields = [*SPEC_FIELDS, *(SIZE_FIELDS if has_sizes() else [])]  # //// Neoffice
 	return {
 		cstr(row.name): {"variant_of": row.variant_of, **get_specs(row)}
 		for chunk in create_batch(list(item_codes), IN_CLAUSE_CHUNK_SIZE)
@@ -39,13 +36,12 @@ def get_specs(row) -> dict:
 	}
 
 
-# //// Neoffice — the ERP item's size wins; Commera's own field answers only where the item has none.
+# //// Neoffice — the ERP's size has a unit; one that nothing converts says no size.
 def get_size_in_cm(row, axis: str) -> float:
-	if flt(row.get(axis)):
-		factor = get_unit_factor(LENGTH_IN_CM, row.get("dimensions_uom"), "Cm")
-		if factor:
-			return flt(flt(row.get(axis)) * factor, 2)
-	return flt(row.get(PACKAGE_FIELDS[axis]))
+	if not flt(row.get(PACKAGE_FIELDS[axis])):
+		return 0.0
+	factor = get_unit_factor(LENGTH_IN_CM, row.get("dimensions_uom"), "Cm")
+	return flt(flt(row.get(PACKAGE_FIELDS[axis])) * flt(factor), 2)
 
 
 # //// Neoffice — a weight and its unit, not an Item: the line of a delivery has its own (get_delivery_weight).
@@ -78,23 +74,21 @@ def get_shared_specs(specs) -> dict:
 
 
 def save_package_specs(item_codes: list, specs: dict) -> None:
-	values = {PACKAGE_FIELDS[axis]: flt(specs[axis]) for axis in PACKAGE_FIELDS if axis in specs}
+	sides = [axis for axis in PACKAGE_FIELDS if axis in specs and has_sizes()]  # //// Neoffice
+	values = {PACKAGE_FIELDS[axis]: flt(specs[axis]) for axis in sides}  # //// Neoffice
 	if "weight" in specs:
 		values["weight_per_unit"] = flt(specs["weight"])
 		values["weight_uom"] = KG_UOM if frappe.db.exists("UOM", KG_UOM) else None
 	if not item_codes or not values:
 		return
-	# //// Neoffice — upstream wrote these with `db.set_value`, past the Item's own rules, and never on the ERP's
-	# //// size fields: a size typed here did not exist for its Shipping Rules. The item is saved, as the desk does.
-	sides = [axis for axis in PACKAGE_FIELDS if axis in specs]
-	unit = None
-	if sides and has_erp_sizes():
-		unit = next((uom for uom in CENTIMETRE_UOMS if frappe.db.exists("UOM", uom)), None)  # //// Neoffice
-	current = get_shipping_specs(item_codes) if unit else {}
+	# //// Neoffice — upstream wrote these with `db.set_value`, past the Item's own rules. The item is saved, as the desk
+	# //// does, with its three sides in the unit typed here: the ERP keeps one unit for them all.
+	unit = next((uom for uom in CENTIMETRE_UOMS if frappe.db.exists("UOM", uom)), None)  # //// Neoffice
+	current = get_shipping_specs(item_codes) if sides else {}  # //// Neoffice
 	for item_code in item_codes:
 		item = frappe.get_doc("Item", item_code)
 		item.update(values)
-		if unit:
+		if sides:  # //// Neoffice
 			size = current[cstr(item_code)]
 			item.update({axis: flt(specs.get(axis, size[axis])) for axis in PACKAGE_FIELDS})
 			item.dimensions_uom = unit

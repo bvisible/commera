@@ -6,7 +6,7 @@ import frappe
 from frappe import _
 
 from commera.commera_ecommerce.doctype.bulk_publish_variants.bulk_publish_variants import publish_variants
-from commera.webshop_catalog import migration, preflight, shop_listing, website_items
+from commera.webshop_catalog import migration, preflight, shop_listing, shop_sheet, website_items
 
 FOLLOW_STEPS = ("products", "categories", "pages", "publication", "redirects")
 
@@ -24,6 +24,8 @@ def on_website_item_change(doc, method=None):
 		website_items.apply_publication(doc)
 		shop_listing.sync_products([get_product_code(doc.item_code)])  # //// Neoffice — several shops
 	product = get_product_code(doc.item_code)
+	# //// Neoffice — the pages read their texts, films, tabs and choices there: the cached ones and the search follow.
+	shop_sheet.refresh(product)
 	frappe.enqueue(
 		"commera.webshop_catalog.follow.follow_website_item",
 		product=product,

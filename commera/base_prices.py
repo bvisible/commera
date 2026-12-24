@@ -12,7 +12,7 @@ from pypika.terms import ValueWrapper
 
 from commera.storefront_cache import bump_catalog_and_prices, get_epoch_cached
 from commera.utils import IN_CLAUSE_CHUNK_SIZE
-from commera.webshop_catalog import storefront  # //// Neoffice — the items on request
+from commera.webshop_catalog import shop_sheet  # //// Neoffice — the items on request
 
 PRICE_FLAG_DOMAINS = ("prices", "catalog")
 
@@ -164,9 +164,10 @@ def has_items_on_request() -> bool:
 	(upstream has no such choice); a shop without one reads its prices as before."""
 
 	def _check() -> int:
-		if not storefront.has_item_field(storefront.PRICE_ON_REQUEST_FIELD):
+		if not shop_sheet.has_field(shop_sheet.PRICE_ON_REQUEST):  # //// Neoffice
 			return 0
-		return int(bool(frappe.db.exists("Item", {storefront.PRICE_ON_REQUEST_FIELD: 1})))
+		ticked = {shop_sheet.PRICE_ON_REQUEST: 1}  # //// Neoffice — on the Website Item
+		return int(bool(frappe.db.exists(shop_sheet.WEBSITE_ITEM, ticked)))
 
 	return bool(get_epoch_cached("has_items_on_request", (), PRICE_FLAG_DOMAINS, _check, ttl=300))
 
@@ -180,8 +181,7 @@ def leave_out_on_request(query, item_code):
 
 def get_on_request_query():
 	"""//// Neoffice — added: the items on request."""
-	item = DocType("Item").as_("on_request_item")
-	return frappe.qb.from_(item).select(item.name).where(item[storefront.PRICE_ON_REQUEST_FIELD] == 1)
+	return shop_sheet.get_ticked_query(shop_sheet.PRICE_ON_REQUEST)
 
 
 def get_public_rates(item_codes: list[str], price_lists: list[str], shown_only: bool = False) -> list[dict]:

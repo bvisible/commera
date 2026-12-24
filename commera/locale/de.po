@@ -43621,3 +43621,11 @@ msgstr "Aktion"
 #: commera/order_notice.py
 msgid "New order {0}: {1}, {2}"
 msgstr "Neue Bestellung {0}: {1}, {2}"
+
+#: dashboard/src/components/product/ProductBasics.vue:21
+msgid "This is the text of the item, the one its documents print. What you write here is for the shop alone."
+msgstr "Das ist der Text des Artikels, den seine Dokumente drucken. Was Sie hier schreiben, ist nur für den Shop bestimmt."
+
+#: dashboard/src/components/product/ProductBasics.vue:21
+msgid "The text of the shop. Empty, the page shows the text of the item."
+msgstr "Der Text des Shops. Ist er leer, zeigt die Seite den Text des Artikels."

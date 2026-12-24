@@ -33,7 +33,6 @@ from commera.tests.test_localization import (  # //// Neoffice
 )
 from commera.tests.webshop_catalog_support import IsolatedOnboarding
 from commera.utils import get_product_list
-from commera.webshop_catalog.fields import install_fields
 
 
 class FakeTheme:
@@ -86,7 +85,6 @@ class TestThemeContentOnTheShop(IsolatedOnboarding):
 	def setUpClass(cls):
 		super().setUpClass()
 		cls.created_stand_ins = webshop_stand_ins.ensure()
-		install_fields("descriptions")
 		frappe.db.commit()
 
 	@classmethod
@@ -112,8 +110,6 @@ class TestThemeContentOnTheShop(IsolatedOnboarding):
 		)
 		self.brand = self.make_brand()
 		frappe.db.set_value("Item", self.item_template, "brand", self.brand)
-		frappe.db.set_value("Item", self.item_template, "custom_long_description", "<p>Long</p>")
-		frappe.db.set_value("Item", self.item_template, "custom_short_description", "Short")
 		frappe.clear_document_cache("Item", self.item_template)
 		self.rows = {
 			("Website Item", self.website_item, "web_item_name"): "Drucker",
@@ -151,7 +147,7 @@ class TestThemeContentOnTheShop(IsolatedOnboarding):
 	# --- what a visitor reads ----------------------------------------------------------------------------------
 
 	def test_a_page_with_no_long_text_shows_the_german_description_of_the_item(self):
-		frappe.db.set_value("Item", self.item_template, "custom_long_description", "")
+		frappe.db.set_value("Website Item", self.website_item, "web_long_description", "")
 		frappe.db.set_value("Item", self.item_template, "description", "<p>Toner</p>")
 		frappe.clear_document_cache("Item", self.item_template)
 		rows = {**self.rows, ("Item", self.item_template, "description"): "<p>Tinte</p>"}
@@ -167,14 +163,13 @@ class TestThemeContentOnTheShop(IsolatedOnboarding):
 		self.assertEqual(saved, [("Website Item", self.website_item, "web_long_description", "de", "X", "")])
 
 		# no long text: the page shows the item's description
-		frappe.db.set_value("Item", self.item_template, "custom_long_description", "")
+		frappe.db.set_value("Website Item", self.website_item, "web_long_description", "")
 		shown, saved = self.screen_description()
 		self.assertEqual(shown, ["<p>Toner</p>"])
 		self.assertEqual(saved, [("Item", self.item_template, "description", "de", "X", "")])
 
 		# a long text the theme has no source for: offering it would write what no page reads
-		frappe.db.set_value("Item", self.item_template, "custom_long_description", "<p>Long</p>")
-		frappe.db.set_value("Website Item", self.website_item, "web_long_description", "")
+		frappe.db.set_value("Website Item", self.website_item, "website_content", "<p>Long</p>")
 		self.assertEqual(self.screen_description(), ([], []))
 
 	def screen_description(self) -> tuple[list, list]:

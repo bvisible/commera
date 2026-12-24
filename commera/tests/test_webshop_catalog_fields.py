@@ -32,22 +32,20 @@ class TestWebshopCatalogFields(IntegrationTestCase):
 	def test_every_part_gets_its_fields_on_migrate(self):
 		install_active_fields()
 
-		self.assertTrue(has_custom_field("Item", "custom_on_backorder"))
 		self.assertTrue(has_custom_field("Commera Settings", "custom_allow_items_not_in_stock"))
 
 	def test_installing_twice_changes_nothing(self):
 		install_fields("backorder")
 		install_fields("backorder")
 
-		self.assertEqual(
-			frappe.db.count("Custom Field", {"dt": "Item", "fieldname": "custom_on_backorder"}), 1
-		)
+		made = {"dt": "Commera Settings", "fieldname": "custom_allow_items_not_in_stock"}
+		self.assertEqual(frappe.db.count("Custom Field", made), 1)
 
 	def test_removing_a_part_takes_its_fields_away(self):
 		install_fields("backorder")
 		remove_fields("backorder")
 
-		self.assertFalse(has_custom_field("Item", "custom_on_backorder"))
+		self.assertFalse(has_custom_field("Commera Settings", "custom_allow_items_not_in_stock"))
 
 	def test_an_unknown_part_is_refused(self):
 		with self.assertRaises(KeyError):
@@ -118,37 +116,6 @@ class TestFieldsOfOthers(IntegrationTestCase):
 
 
 class TestFieldPlaces(IntegrationTestCase):
-	def test_an_item_with_no_specification_table_gets_one(self):
-		keep_field(self, "Item", "website_specifications")
-		drop_field("Item", "website_specifications")
-
-		install_fields("specifications")
-
-		field = frappe.get_meta("Item").get_field("website_specifications")
-		self.assertIsNotNone(field)
-		self.assertEqual((field.fieldtype, field.options), ("Table", "Item Website Specification"))
-
-	def test_the_content_fields_follow_the_order_of_the_page(self):
-		for fieldname in (
-			"custom_short_description",
-			"custom_long_description",
-			"website_specifications",
-			"custom_product_blocks",
-		):
-			keep_field(self, "Item", fieldname)
-			drop_field("Item", fieldname)
-
-		install_fields("descriptions", "specifications", "videos")
-
-		wanted = [
-			"custom_short_description",
-			"custom_long_description",
-			"website_specifications",
-			"custom_product_blocks",
-		]
-		order = [field.fieldname for field in frappe.get_meta("Item").fields]
-		self.assertEqual([name for name in order if name in wanted], wanted)
-
 	def test_allowing_empty_shelves_is_not_folded_away_with_the_promises(self):
 		install_fields("backorder", "trust_items")
 
@@ -168,21 +135,6 @@ class TestFieldPlaces(IntegrationTestCase):
 			if not meta.get_field(name).hidden
 		]
 		self.assertIn(after[0].fieldtype, ("Section Break", "Tab Break"))
-
-
-class TestSecondHandField(IntegrationTestCase):
-	"""A site that never had the webshop gets the field its second-hand units are read from."""
-
-	def setUp(self):
-		keep_field(self, "Item", "item_condition")
-		drop_field("Item", "item_condition")
-
-	def test_a_migrate_gives_the_item_its_condition(self):
-		install_active_fields()
-
-		field = frappe.get_meta("Item").get_field("item_condition")
-		self.assertEqual(field.options, "New\nRefurbished\nSecond-hand")
-		self.assertEqual(field.default, "New")
 
 
 GROUP_FIELDS = ("exclude_from_google_shopping", "google_product_category")

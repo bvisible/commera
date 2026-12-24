@@ -8,6 +8,7 @@ from pypika.terms import ExistsCriterion
 from commera.catalog.variants import STORE_COLLECTIONS, get_category, get_variant_names
 from commera.commera_ecommerce.doctype.commera_menu.menu_links import ITEM_GROUP_LINK_DOCTYPE
 from commera.utils import IN_CLAUSE_CHUNK_SIZE
+from commera.webshop_catalog import category_groups  # //// Neoffice — see has_item_table
 
 PRODUCT_COLLECTION = "Product Collection"
 COLLECTIONS_FIELD = "custom_collections"
@@ -35,6 +36,12 @@ COLLECTION_PRODUCT_FIELDS = [
 ]
 
 
+# //// Neoffice — upstream copies the collections of a product to a table of the ERP's Item. The Item holds nothing of the
+# //// shop here (webshop_catalog/item_fields.py): what read that copy reads the collections themselves.
+def has_item_table() -> bool:
+	return frappe.get_meta("Item").has_field(COLLECTIONS_FIELD)
+
+
 def sync_collections(doc, method=None):
 	if not doc.meta.has_field(COLLECTIONS_FIELD):
 		return
@@ -45,17 +52,7 @@ def sync_collections(doc, method=None):
 
 	collections = [row.item_group for row in doc.get(COLLECTIONS_FIELD)]
 	collections = list(dict.fromkeys(collection for collection in collections if collection))
-	# //// Neoffice — an item filed in another group in the ERP leaves its old category for the new one, as in the old shop:
-	# //// upstream leaves it in the old list, away from the category its page names. Its other collections stay.
-	left = get_groups_left(doc, collections)
-	# //// Neoffice — a row the merchant took off the form leaves the shop too: upstream only ever adds.
-	removed = get_rows_removed(doc, collections)
-	if left:
-		collections = [collection for collection in collections if collection not in left]
-		entered = get_category_group(doc.item_group)
-		if entered not in (get_root_of("Item Group"), STORE_COLLECTIONS):  # these two hold no product
-			collections = list(dict.fromkeys([entered, *collections]))
-	if not collections and not (left or removed):  # //// Neoffice — see above
+	if not collections:
 		return
 
 	check_new_collections(doc, collections)
@@ -66,55 +63,7 @@ def sync_collections(doc, method=None):
 		row.idx = idx
 
 	if configurator := frappe.db.get_value("Style Attribute Configurator", {"item_template": doc.name}):
-		# //// Neoffice — see above
-		if left | removed:
-			leave_categories(configurator, left | removed)
 		sync_mirrored_categories(configurator, collections)
-
-
-# //// Neoffice — the five functions below: see sync_collections
-def get_category_group(item_group):
-	"""The group an item is sold under: its page reads the same one, through the map of the settings."""
-	from commera.webshop_catalog.page_groups import get_page_group
-
-	return get_page_group(item_group)
-
-
-def get_groups_left(doc, collections) -> set[str]:
-	"""The groups an item leaves when the ERP files it elsewhere. None when the same save chose the collections: what the
-	merchant wrote stands. The dashboard says so by a flag, for it writes the collections after the save."""
-	previous = doc.get_doc_before_save()
-	if not previous or not doc.item_group or previous.item_group == doc.item_group:
-		return set()
-	if doc.flags.collections_chosen or collections != get_rows(previous):
-		return set()
-	return {previous.item_group, get_category_group(previous.item_group)} - {
-		None,
-		get_category_group(doc.item_group),
-	}
-
-
-# //// Neoffice — see sync_collections
-def get_rows_removed(doc, collections) -> set[str]:
-	"""The collections taken off the item in this save. The category its page names stays; the dashboard writes its own."""
-	previous = doc.get_doc_before_save()
-	if not previous or doc.flags.collections_chosen:
-		return set()
-	return set(get_rows(previous)) - {*collections, get_category_group(doc.item_group)}
-
-
-def get_rows(doc) -> list[str]:
-	return list(dict.fromkeys(row.item_group for row in doc.get(COLLECTIONS_FIELD) if row.item_group))
-
-
-def leave_categories(configurator, item_groups):
-	filed = get_collections_by_product([configurator]).get(configurator)
-	if filed and (
-		names := frappe.get_all(
-			CATEGORY, filters={"name": ("in", filed), "title": ("in", list(item_groups))}, pluck="name"
-		)
-	):
-		remove_collection_products(configurator, names)
 
 
 def check_new_collections(doc, collections):
@@ -129,12 +78,15 @@ def check_new_collections(doc, collections):
 
 def set_collections(item, collections):
 	"""Give a product exactly these collections, the first being the primary."""
-	item.set(COLLECTIONS_FIELD, [{"item_group": collection} for collection in collections])
+	if has_item_table():  # //// Neoffice
+		item.set(COLLECTIONS_FIELD, [{"item_group": collection} for collection in collections])
 	item.item_group = collections[0]
 
 
 def get_product_collections(item_templates) -> dict[str, list[str]]:
 	"""Each product's collections in order, primary first."""
+	if not has_item_table():  # //// Neoffice
+		return category_groups.get_groups_by_product(item_templates)
 	collections = {}
 	for chunk in create_batch(list(item_templates), IN_CLAUSE_CHUNK_SIZE):
 		for row in frappe.get_all(
@@ -158,6 +110,8 @@ def get_item_collections(item_code) -> tuple[str, ...]:
 
 def products_in(collections):
 	"""Subquery: the products with a row in any of `collections`."""
+	if not has_item_table():  # //// Neoffice
+		return category_groups.get_products_query(collections)
 	row = DocType(PRODUCT_COLLECTION)
 	return (
 		frappe.qb.from_(row)
@@ -424,7 +378,9 @@ def refresh_storefront_products(products):
 def add_configurator_to_collections(doc, method=None):
 	# //// Neoffice — the category is the group the settings sell the item under, as on its page
 	collections = get_item_collections(doc.item_template)
-	sync_mirrored_categories(doc.name, [*map(get_category_group, collections[:1]), *collections[1:]])
+	sync_mirrored_categories(
+		doc.name, [*map(category_groups.get_page_group, collections[:1]), *collections[1:]]
+	)
 
 
 def remove_configurator_from_collections(doc, method=None):
@@ -475,6 +431,8 @@ def save_legacy_collections(item_templates):
 	configurators = get_product_configurators(item_templates)
 	if not configurators:
 		return
+	if not has_item_table():  # //// Neoffice
+		return refresh_storefront_products(configurators.values())
 	template_by_configurator = {configurator: template for template, configurator in configurators.items()}
 
 	row = DocType(COLLECTION_PRODUCT)

@@ -3,40 +3,34 @@
 # The contents the webshop had and Commera had no place for: a short and a long description, the item's
 # specifications, and videos, tabs and offers. A part that holds nothing adds nothing to the page.
 
-import re
 
 import frappe
 
 from commera.sdk import catalog
+from commera.tests.shop_sheet_support import say, use_sheets
 from commera.tests.test_webshop_storefront_pages import render_section
 from commera.tests.webshop_catalog_support import IsolatedOnboarding
-from commera.webshop_catalog.fields import install_fields
-
-CONTENT_PARTS = ("descriptions", "specifications", "videos", "tabs", "offers")
 
 
 class ContentCase(IsolatedOnboarding):
 	@classmethod
 	def setUpClass(cls):
 		super().setUpClass()
-		install_fields(*CONTENT_PARTS)
-		frappe.db.commit()
+		use_sheets(cls)
 
 	def setUp(self):
 		super().setUp()
 		frappe.local.lang = "en"
 		frappe.db.set_value("Style Attribute Variant", self.variant.name, "is_published", 1)
-		self.item = frappe.get_doc("Item", self.item_template)
 
-	def save_item(self, **values):
-		self.item.update(values)
-		self.item.save()
-		frappe.clear_document_cache("Item", self.item.name)
+	def say(self, **said):
+		say(self.item_template, **said)
 
-	def add_block(self, block_type, **values):
-		self.item.append("custom_product_blocks", {"block_type": block_type, **values})
-		self.item.save()
-		frappe.clear_document_cache("Item", self.item.name)
+	def describe_item(self, text):
+		item = frappe.get_doc("Item", self.item_template)
+		item.description = text
+		item.save()
+		frappe.clear_document_cache("Item", item.name)
 
 	def get_product(self):
 		return catalog.get_product(self.variant.route)
@@ -47,19 +41,20 @@ class ContentCase(IsolatedOnboarding):
 
 class TestDescriptions(ContentCase):
 	def test_the_long_description_replaces_the_item_description_on_the_page(self):
-		self.save_item(description="Plain text", custom_long_description="<p>The long story</p>")
+		self.describe_item("Plain text")
+		self.say(web_long_description="<p>The long story</p>")
 
 		product = self.get_product()
 
 		self.assertIn("The long story", product["description_html"])
 
 	def test_the_short_description_is_part_of_the_content(self):
-		self.save_item(custom_short_description="One line")
+		self.say(short_description="One line")
 
 		self.assertEqual(self.get_content()["short_description"], "One line")
 
 	def test_without_a_long_description_the_page_keeps_the_item_description(self):
-		self.save_item(description="Plain text")
+		self.describe_item("Plain text")
 
 		product = self.get_product()
 
@@ -69,10 +64,8 @@ class TestDescriptions(ContentCase):
 class TestSpecifications(ContentCase):
 	def setUp(self):
 		super().setUp()
-		self.item.append("website_specifications", {"label": "Weight", "description": "2 kg"})
-		self.item.append("website_specifications", {"label": "Material", "description": "Oak"})
-		self.item.save()
-		frappe.clear_document_cache("Item", self.item.name)
+		rows = [{"label": "Weight", "description": "2 kg"}, {"label": "Material", "description": "Oak"}]
+		self.say(website_specifications=rows)
 
 	def test_the_items_own_specifications_are_listed(self):
 		content = self.get_content()
@@ -86,10 +79,20 @@ class TestSpecifications(ContentCase):
 class TestBlocks(ContentCase):
 	def setUp(self):
 		super().setUp()
-		self.add_block("Video", title="Unboxing", url="https://videos.example.test/unboxing")
-		self.add_block("Video", title="Poster only", poster="/files/poster.jpg")
-		self.add_block("Tab", title="Care", content="<p>Wash cold</p>")
-		self.add_block("Offer", title="Free shipping", subtitle="Over 100", content="Until Sunday")
+		self.say(
+			videos=[
+				{"title": "Unboxing", "source": "YouTube", "url": "https://videos.example.test/unboxing"},
+				{"title": "Poster only", "source": "YouTube", "poster": "/files/poster.jpg"},
+			],
+			tabs=[{"label": "Care", "content": "<p>Wash cold</p>"}],
+			offers=[
+				{
+					"offer_title": "Free shipping",
+					"offer_subtitle": "Over 100",
+					"offer_details": "Until Sunday",
+				}
+			],
+		)
 
 	def test_a_video_without_a_source_is_left_out(self):
 		videos = self.get_content()["videos"]
@@ -108,11 +111,15 @@ class TestBlocks(ContentCase):
 class TestThePage(ContentCase):
 	def setUp(self):
 		super().setUp()
-		self.save_item(custom_short_description="One line")
-		self.item.append("website_specifications", {"label": "Weight", "description": "2 kg"})
-		self.add_block("Video", title="Unboxing", url="https://videos.example.test/unboxing")
-		self.add_block("Tab", title="Care", content="<p>Wash cold</p>")
-		self.add_block("Offer", title="Free shipping", content="Until Sunday")
+		self.say(
+			short_description="One line",
+			website_specifications=[{"label": "Weight", "description": "2 kg"}],
+			videos=[
+				{"title": "Unboxing", "source": "YouTube", "url": "https://videos.example.test/unboxing"}
+			],
+			tabs=[{"label": "Care", "content": "<p>Wash cold</p>"}],
+			offers=[{"offer_title": "Free shipping", "offer_details": "Until Sunday"}],
+		)
 
 	def test_the_default_theme_shows_every_part(self):
 		html = render_section(self.get_product())
@@ -135,15 +142,15 @@ class TestHostileValues(ContentCase):
 		return render_section(self.get_product())
 
 	def test_a_quote_in_a_video_stays_inside_its_attribute(self):
-		self.add_block(
-			"Video", title="24" + QUOTE, url="https://a.example.test/v" + QUOTE, poster="/files/p.png"
-		)
+		video = {"title": "24" + QUOTE, "url": "https://a.example.test/v" + QUOTE, "poster": "/files/p.png"}
+		self.say(videos=[{"source": "YouTube", **video}])
 
 		self.assertNotIn(QUOTE, self.render())
 
 	def test_a_script_address_is_never_a_link(self):
-		self.add_block("Video", title="From a file", file="javascript:x=1", poster="javascript:x=2")
-		self.add_block("Video", title="From the web", url="https://a.example.test/v", poster="data:x,y")
+		hostile = {"title": "From a file", "file": "javascript:x=1", "poster": "javascript:x=2"}
+		web = {"title": "From the web", "url": "https://a.example.test/v", "poster": "data:x,y"}
+		self.say(videos=[{"source": "Hosted file", **hostile}, {"source": "YouTube", **web}])
 
 		html = self.render()
 
@@ -153,10 +160,12 @@ class TestHostileValues(ContentCase):
 		self.assertIn("From the web", html)
 
 	def test_a_merchants_plain_texts_are_shown_as_text(self):
-		self.save_item(custom_short_description="Short " + TEXT)
-		self.item.append("website_specifications", {"label": "Label " + TEXT, "description": "2 kg"})
-		self.add_block("Tab", title="Tab " + TEXT, content="<p>Wash cold</p>")
-		self.add_block("Offer", title="Offer " + TEXT, subtitle="Under " + TEXT)
+		self.say(
+			short_description="Short " + TEXT,
+			website_specifications=[{"label": "Label " + TEXT, "description": "2 kg"}],
+			tabs=[{"label": "Tab " + TEXT, "content": "<p>Wash cold</p>"}],
+			offers=[{"offer_title": "Offer " + TEXT, "offer_subtitle": "Under " + TEXT}],
+		)
 
 		html = self.render()
 

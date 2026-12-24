@@ -16,6 +16,7 @@ from commera.loyalty.recommendations import keep_offered
 from commera.sdk import catalog
 from commera.search.sqlite_product_search import SqliteProductSearch
 from commera.shop_themes.sections import get_section_products
+from commera.tests.shop_sheet_support import read, say, use_sheets
 from commera.tests.test_occasions import PRODUCT, OccasionCase
 from commera.tests.test_webshop_storefront_pages import render_section
 from commera.themes.commera_standard.pages.products.details import get_breadcrumb_links, get_page_collection
@@ -23,7 +24,7 @@ from commera.utils import get_available_stock
 from commera.webshop_catalog.fields import install_fields
 from commera.webshop_catalog.product_page import describe_product_page
 from commera.webshop_catalog.sold_units import get_gone_pages, get_sold_items, leave_gone_out_of
-from commera.webshop_catalog.used_units import POINT, add_defect_photos, get_points, write_guarantee
+from commera.webshop_catalog.used_units import add_defect_photos, get_points, write_guarantee
 
 SETTINGS = {"show_used_units": 1, "stock_display": "in_stock"}
 
@@ -83,8 +84,7 @@ class UsedUnitCase(OccasionCase):
 	@classmethod
 	def setUpClass(cls):
 		super().setUpClass()
-		install_fields("second_hand")
-		frappe.db.commit()
+		use_sheets(cls)
 
 	def setUp(self):
 		super().setUp()
@@ -126,10 +126,12 @@ class UsedUnitCase(OccasionCase):
 		self.put_in_stock(item_code or self.unit, 1, reserved_qty=1)
 
 	def add_point(self, text, kind="Defect", image=None):
-		row = frappe.new_doc(POINT, parent_doc=frappe.get_doc("Item", self.unit))
-		row.update({"parentfield": "custom_condition_points", "kind": kind, "text": text, "image": image})
-		row.idx = frappe.db.count(POINT, {"parent": self.unit}) + 1
-		row.db_insert()
+		fields = ("kind", "text", "image")
+		points = [
+			{field: row.get(field) for field in fields} for row in read(self.unit, "condition_points") or []
+		]
+		point = {"kind": kind, "text": text, "image": image}
+		say(self.unit, condition_points=[*points, point])
 
 	def describe(self, page=None, **settings):
 		product = catalog.get_product((page or self.second).route)

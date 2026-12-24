@@ -33,6 +33,10 @@ from commera.roles import COMMERA_ADMIN
 SIZE_ATTRIBUTE = "Size"
 
 
+def get_shown_text(product):  # //// Neoffice — the shop's own text, on its Website Item, else the Item's
+	return catalog.get_product(product)["description"]
+
+
 def get_size_items_by_color(item_template):
 	variants = dict(
 		frappe.get_all(
@@ -483,7 +487,7 @@ class TestImportDescription(RunImportTestCase):
 		title = f"{self.title} {frappe.generate_hash(length=4)}"
 		result = self.import_as_merchant(self.make_workbook([title, self.collection, None, 45, text]))
 		self.assertEqual((result["created_count"], result["row_errors"]), (1, []))
-		return frappe.db.get_value("Item", result["created"][0]["item_template"], "description")
+		return get_shown_text(result["created"][0]["item_template"])  # //// Neoffice
 
 	def test_a_cell_of_several_lines_keeps_its_paragraphs(self):
 		self.assertEqual(
@@ -499,7 +503,7 @@ class TestImportDescription(RunImportTestCase):
 
 		written = self.import_description(pasted)
 
-		self.assertEqual(written, frappe.db.get_value("Item", product, "description"))
+		self.assertEqual(written, get_shown_text(product))  # //// Neoffice
 		self.assertIn("<strong>by hand</strong>", written)
 		self.assertNotIn("onclick", written)
 		self.assertNotIn("<script", written)
@@ -524,10 +528,8 @@ class TestImportDescription(RunImportTestCase):
 
 		self.assertEqual(result["created_count"], 1)
 		self.assertEqual([row["row"] for row in result["row_warnings"]], [5])
-		self.assertEqual(
-			frappe.db.get_value("Item", result["created"][0]["item_template"], "description"),
-			"<p>Turned by hand.</p>",
-		)
+		# //// Neoffice
+		self.assertEqual(get_shown_text(result["created"][0]["item_template"]), "<p>Turned by hand.</p>")
 
 	def test_a_file_without_the_column_or_with_an_empty_cell_still_comes_in(self):
 		for headers, row in (
@@ -546,7 +548,7 @@ class TestImportDescription(RunImportTestCase):
 		result = self.import_as_merchant(self.make_workbook([self.title, self.collection, None, 45, None]))
 
 		self.assertEqual(result["created_count"], 0)
-		self.assertEqual(strip_html(frappe.db.get_value("Item", product, "description")), "Turned by hand.")
+		self.assertEqual(strip_html(get_shown_text(product)), "Turned by hand.")  # //// Neoffice
 
 	def test_the_template_has_the_column_and_comes_back_whole(self):
 		download_product_template()

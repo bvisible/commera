@@ -46285,6 +46285,13 @@ msgstr ""
 
 #: commera/neoffice_comeback.py
 msgid "By email, after one day"
+
+#: dashboard/src/components/product/ProductBasics.vue
+msgid "This is the text of the item, the one its documents print. What you write here is for the shop alone."
+msgstr ""
+
+#: dashboard/src/components/product/ProductBasics.vue
+msgid "The text of the shop. Empty, the page shows the text of the item."
 msgstr ""
 
 #. A price that was higher, in the emails of an order

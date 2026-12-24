@@ -398,30 +398,23 @@ class TestTheRichContentFollowsTheWebsiteItem(FollowCase):
 		website_item.save()
 		self.sync(self.plain)
 
-	def get_blocks(self):
-		return [
-			(block.block_type, block.title, block.content)
-			for block in frappe.get_all(
-				"Commera Product Block",
-				filters={"parent": self.plain},
-				fields=["block_type", "title", "content"],
-				order_by="idx",
-			)
-		]
+	def get_page(self):
+		return catalog.get_product(self.get_pages(self.plain)[0].route)
 
-	def test_a_new_description_follows(self):
+	def get_tabs(self):
+		return [(tab["title"], tab["content"]) for tab in self.get_page()["content"].get("tabs", [])]
+
+	def test_a_new_description_is_the_one_of_the_page(self):
 		self.edit(web_long_description="<p>Built to last</p>")
 
-		self.assertEqual(
-			frappe.db.get_value("Item", self.plain, "custom_long_description"), "<p>Built to last</p>"
-		)
+		self.assertIn("Built to last", self.get_page()["description_html"])
 
-	def test_an_edited_tab_follows(self):
+	def test_an_edited_tab_is_the_one_of_the_page(self):
 		self.edit(
 			tabs=[{"label": "Care", "content": "<p>Rinse</p>"}, {"label": "Size", "content": "<p>Wide</p>"}]
 		)
 
-		self.assertEqual(self.get_blocks(), [("Tab", "Care", "<p>Rinse</p>"), ("Tab", "Size", "<p>Wide</p>")])
+		self.assertEqual(self.get_tabs(), [("Care", "<p>Rinse</p>"), ("Size", "<p>Wide</p>")])
 
 	def test_a_film_uploaded_in_the_old_catalogue_plays_on_the_page(self):
 		film = frappe.get_doc(doctype="File", file_name="unboxing.mp4", content=b"a film").insert()
@@ -434,8 +427,7 @@ class TestTheRichContentFollowsTheWebsiteItem(FollowCase):
 			]
 		)
 
-		frappe.clear_document_cache("Item", self.plain)
-		page = catalog.get_product(self.get_pages(self.plain)[0].route)
+		page = self.get_page()
 		self.assertEqual(
 			[(video["title"], video["url"], video["is_file"]) for video in page["content"]["videos"]],
 			[("Unboxing", film.file_url, True), ("On the web", "https://youtu.be/a1", False)],
@@ -444,21 +436,19 @@ class TestTheRichContentFollowsTheWebsiteItem(FollowCase):
 	def test_a_tab_taken_off_the_website_item_goes(self):
 		self.edit(tabs=[{"label": "Size", "content": "<p>Wide</p>"}])
 
-		self.assertEqual(self.get_blocks(), [("Tab", "Size", "<p>Wide</p>")])
+		self.assertEqual(self.get_tabs(), [("Size", "<p>Wide</p>")])
 
 	def test_all_the_tabs_taken_off_leave_none(self):
 		self.edit(tabs=[])
 
-		self.assertEqual(self.get_blocks(), [])
+		self.assertEqual(self.get_tabs(), [])
 
-	def test_an_unchanged_website_item_rewrites_nothing(self):
-		names = frappe.get_all("Commera Product Block", filters={"parent": self.plain}, pluck="name")
+	def test_nothing_of_it_is_written_on_the_item(self):
+		before = frappe.db.get_value("Item", self.plain, "*", as_dict=True)
 
-		self.sync(self.plain)
+		self.edit(short_description="Oiled oak", web_long_description="<p>Built to last</p>", on_backorder=1)
 
-		self.assertEqual(
-			frappe.get_all("Commera Product Block", filters={"parent": self.plain}, pluck="name"), names
-		)
+		self.assertEqual(frappe.db.get_value("Item", self.plain, "*", as_dict=True), before)
 
 
 class TestTheAddressStaysTheWebsiteItems(FollowCase):

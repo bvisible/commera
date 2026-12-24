@@ -12,7 +12,6 @@ from commera.merchant_feed_languages import Text
 from commera.tests import test_merchant_feed, webshop_stand_ins
 from commera.tests.test_merchant_feed_rules import FeedRulesCase, settings
 from commera.tests.test_theme_content import FakeTheme, theme_installed
-from commera.webshop_catalog.fields import install_fields
 
 G = f"{{{GOOGLE_NAMESPACE}}}"
 NAME, LONG, SHORT = "web_item_name", "web_long_description", "short_description"
@@ -57,7 +56,6 @@ class TestTheFeedOfALanguage(FeedRulesCase):
 		super().setUpClass()
 		created = webshop_stand_ins.ensure()
 		cls.addClassCleanup(webshop_stand_ins.drop, created)
-		install_fields("descriptions")
 
 	def setUp(self):
 		super().setUp()
@@ -66,16 +64,17 @@ class TestTheFeedOfALanguage(FeedRulesCase):
 			lambda: hasattr(frappe.local, "content_language") and delattr(frappe.local, "content_language")
 		)
 
-	def make_german_product(self, label, translated=None, **item):
+	def make_german_product(self, label, translated=None, sources=SOURCES, **item):
 		"""A product with French texts, on the shop and on its Website Item, and what is translated of them."""
 		name, codes = self.make_product(label, {"M": (80, None), "L": (90, None)})
 		style = test_merchant_feed.TestMerchantFeed.use_own_style(self, name, f"{label}-STYLE")
-		frappe.db.set_value("Item", style, {"custom_long_description": SOURCES[LONG], **item})
+		if item:
+			frappe.db.set_value("Item", style, item)
 		website_item = frappe.get_doc(
-			{"doctype": "Website Item", "item_code": style, "route": f"zz-{style}".lower(), **SOURCES}
+			{"doctype": "Website Item", "item_code": style, "route": f"zz-{style}".lower(), **sources}
 		).insert(ignore_permissions=True)
 		# What the feed reads, whatever the webshop's own hooks made of the page.
-		frappe.db.set_value("Website Item", website_item.name, {"published": 1, **SOURCES})
+		frappe.db.set_value("Website Item", website_item.name, {"published": 1, **sources})
 		frappe.db.set_value("Style Attribute Variant", name, "is_published", 1)
 		for field, text in (PERSON if translated is None else translated).items():
 			self.texts[("Website Item", website_item.name, field)] = text
@@ -148,7 +147,7 @@ class TestTheFeedOfALanguage(FeedRulesCase):
 
 	def test_the_items_own_description_must_be_translated_when_the_page_shows_it(self):
 		name, codes, style, _website_item = self.make_german_product(
-			"DE-OWN", custom_long_description="", description="<p>Une encre pour imprimante</p>"
+			"DE-OWN", sources={**SOURCES, LONG: ""}, description="<p>Une encre pour imprimante</p>"
 		)
 		self.assertEqual(self.german(name), {})
 

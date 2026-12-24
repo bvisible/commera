@@ -13,6 +13,9 @@ PERFORMANCE_INDEXES: tuple[tuple[str, list[str], str], ...] = (
 	# Variant size lookups (cart, orders, inventory, PDP, listing filters)
 	("Color Size Item", ["parenttype", "item_code"], "idx_csi_parenttype_item"),
 	("Color Size Item", ["parenttype", "parent", "item_code", "size"], "idx_csi_cover_parent_item_size"),
+	# //// Neoffice — what the shop says of a product is read by its item (webshop_catalog/shop_sheet.py). Two columns: Frappe
+	# //// drops at each migrate an index of one column its type does not ask for.
+	("Website Item", ["item_code", "published"], "idx_wi_item_published"),
 	("Product Collection", ["parenttype", "parentfield", "parent", "item_group"], "idx_pc_cover"),
 	("Collection Product", ["parenttype", "parent", "product"], "idx_cp_cover"),
 	# Product reviews (storefront PDP + own review lookup)

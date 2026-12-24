@@ -70,3 +70,5 @@ commera.patches.record_the_retired_pages_of_the_old_shop #reseller-catalogues
 commera.patches.open_the_shop_in_the_sites_language
 # A code of the shop and a gift card are one ERP document: the shop's screens write it, not the standard API
 commera.patches.close_coupon_codes_to_commera_admin
+# What only the shop says of a product leaves the ERP's Item for its Website Item: after every patch that still reads the Item
+commera.patches.move_the_shops_fields_to_the_website_item

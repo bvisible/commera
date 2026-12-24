@@ -10,10 +10,16 @@ from commera import shop_catalogue, stock_receipt
 from commera.catalog.media import parse_image_urls
 from commera.catalog.options import get_variant_values
 from commera.catalog.product_media import read_photos
-from commera.catalog.product_sheet import check_rows, get_pages, read_specifications, save_sheet
+from commera.catalog.product_sheet import (
+	check_rows,
+	get_pages,
+	read_specification_rows,
+	read_specifications,
+	save_sheet,
+)
 from commera.catalog.products import save_product, save_product_published
 from commera.product_options import DEFAULT_OPTION_VALUE, DEFAULT_SIZE_VALUE
-from commera.webshop_catalog import content
+from commera.webshop_catalog import content, shop_sheet
 from commera.webshop_catalog.condition import FEED_VALUES, FIELD
 from commera.webshop_catalog.stock import get_receiving_warehouse
 from commera.webshop_catalog.used_units import DEFECT, GRADES
@@ -27,9 +33,6 @@ MAX_MONTHS = 120
 COPIED_FIELDS = (
 	"weight_per_unit",
 	"weight_uom",
-	"custom_package_length",
-	"custom_package_width",
-	"custom_package_height",
 	"length",
 	"width",
 	"height",
@@ -68,7 +71,7 @@ def sell_used_unit(
 		template.item_group,
 		price=price,
 		item_code=code,
-		description=template.get(content.LONG_DESCRIPTION_FIELD) or template.description,
+		description=content.get_long_description(template.name),
 		is_stock_item=1,
 		stock_uom=new.stock_uom,
 	)
@@ -76,7 +79,9 @@ def sell_used_unit(
 	save_sheet(
 		code,
 		{
-			"short_description": template.get(content.SHORT_DESCRIPTION_FIELD) or "",
+			"short_description": shop_sheet.read_products([template.name], [shop_sheet.SHORT_TEXT])[
+				template.name
+			][shop_sheet.SHORT_TEXT],
 			"specifications": get_specifications(template, contents),
 			"brand": template.brand or "",
 			"condition": USED,
@@ -100,6 +105,9 @@ def sell_used_unit(
 def get_new_item(item_code: str):
 	new = frappe.get_doc("Item", item_code)
 	new.check_permission("read")
+	# The field is the ERP's: without it, a used unit would go on sale as a new one.
+	if not new.meta.has_field(FIELD):
+		frappe.throw(_("Unknown field: {0}").format(FIELD))
 	if new.has_variants:
 		frappe.throw(_("Choose which variant this used unit is."))
 	if new.get(FIELD) in FEED_VALUES:
@@ -151,7 +159,7 @@ def read_defects(rows) -> list[dict]:
 def get_specifications(template, contents) -> list[dict]:
 	"""Those of the new product, then what comes with this unit."""
 	inside = [" ".join(cstr(thing).split()) for thing in check_rows(contents or [], MAX_CONTENTS)]
-	rows = read_specifications(template)
+	rows = read_specifications(template.name)
 	if any(inside):
 		rows.append({"label": _("In the box"), "value": ", ".join(thing for thing in inside if thing)})
 	return rows
@@ -161,7 +169,8 @@ def describe(code: str, new, template, grade: str, points: list, guarantee_month
 	item = frappe.get_doc("Item", code)
 	item.update({field: new.get(field) for field in COPIED_FIELDS if item.meta.has_field(field)})
 	item.update({FIELD: USED, "condition_grade": grade, "condition_of_item": new.name})
-	item.set("custom_condition_points", points)
+	# One item of the ERP copied from another: its documents say the same. A variant's own is but its name.
+	item.description = template.description
 	months = min(max(cint(guarantee_months), 0), MAX_MONTHS)
 	item.warranty_period = cstr(round(months * 365 / 12)) if months else ""
 	if cstr(serial_no).strip():
@@ -169,10 +178,13 @@ def describe(code: str, new, template, grade: str, points: list, guarantee_month
 	if taxes := new.get("taxes") or template.get("taxes"):
 		fields = ("item_tax_template", "tax_category", "valid_from", "minimum_net_rate", "maximum_net_rate")
 		item.set("taxes", [{field: row.get(field) for field in fields} for row in taxes])
-	# With their layout: save_sheet keeps the HTML of a value that reads the same.
-	rows = template.get("website_specifications") or []
-	item.set("website_specifications", [{"label": row.label, "description": row.description} for row in rows])
 	item.save()
+	# With their layout: save_sheet keeps the HTML of a value that reads the same.
+	specifications = [
+		{"label": row.label, "description": row.description} for row in read_specification_rows(template.name)
+	]
+	tables = {shop_sheet.CONDITION_POINTS: points, shop_sheet.SPECIFICATIONS: specifications}
+	shop_sheet.write_product(code, {}, tables)
 
 
 def take_cover_photo(code: str, new, template) -> None:

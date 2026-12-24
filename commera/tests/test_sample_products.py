@@ -59,12 +59,11 @@ class TestSampleProducts(ProductOnboardingTestCase):
 					{"parent": ["in", chain["variants"]], "image": ["like", "/assets/%"]},
 				)
 			)
-			# //// Neoffice — a product without sizes is its own only item, and it is the one flagged.
-			sizes = [code for code in chain["item_codes"] if code != row["item_template"]]
-			self.assertFalse(
-				frappe.db.exists("Item", {"name": ["in", sizes], SAMPLE_FLAG: 1}),
-				"only the product carries the flag, never its sizes",
+			# //// Neoffice — the flag is on the product's record in the shop, never on an Item of the ERP.
+			flag = frappe.db.get_value(
+				"Style Attribute Configurator", {"item_template": row["item_template"]}, SAMPLE_FLAG
 			)
+			self.assertTrue(flag, row["title"])  # //// Neoffice
 
 		cardigan = next(row for row in created if row["title"] == "Cozy Knit Cardigan Sweater")
 		cardigan_items = get_product_chain(cardigan["item_template"])["item_codes"]

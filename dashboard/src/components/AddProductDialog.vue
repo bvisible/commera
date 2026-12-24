@@ -42,7 +42,7 @@ import FormDialog from './FormDialog.vue'
 import NewProductPreview from './NewProductPreview.vue'
 import OptionRows from './OptionRows.vue'
 import PriceFields from './PriceFields.vue'
-//// Neoffice — the ERP's item description.
+//// Neoffice — the text of the shop, the ERP's item keeps its own.
 import RichTextField from './RichTextField.vue'
 
 const router = useRouter()
@@ -342,7 +342,7 @@ async function submit() {
           />
         </div>
 
-        <!-- //// Neoffice — the ERP's item code and description. -->
+        <!-- //// Neoffice — the ERP's item code, and the text of the shop. -->
         <FormControl v-model="shownCode" :label="__('Item code')" :error="shownCodeError">
           <template #suffix>
             <Button
@@ -356,7 +356,12 @@ async function submit() {
           </template>
         </FormControl>
 
-        <RichTextField v-model="description" :label="__('Description')" />
+        <!-- //// Neoffice — the hint says whose text it is. -->
+        <RichTextField
+          v-model="description"
+          :label="__('Description')"
+          :description="defaultsRequest.data?.has_shop_text ? __('The text of the shop. Empty, the page shows the text of the item.') : ''"
+        />
 
         <PriceFields
           v-model:price="price"

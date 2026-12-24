@@ -64,7 +64,7 @@ const route = useRoute()
 const router = useRouter()
 
 // Edits the product form makes, next to comments; stock and price live on other records.
-const PRODUCT_ACTIVITY = ['comment', 'attachment_log', { version: ['item_name', 'description', 'custom_long_description', 'disabled'] }] // //// Neoffice — custom_long_description: the text the page shows
+const PRODUCT_ACTIVITY = ['comment', 'attachment_log', { version: ['item_name', 'description', 'disabled'] }]
 
 const productRequest = useAdminRead('catalog.get_product', {
   params: () => ({ item_template: route.params.id }),
@@ -596,7 +596,8 @@ const loadFailure = computed(() =>
           <!-- //// Neoffice — the parts of a gift card are on every tab but the activity: each tab shows its own. -->
           <div v-show="pane === 'details' || (isGiftCard && pane !== 'activity')" class="neo-record__columns" role="tabpanel" :aria-label="__('Details')">
             <div class="neo-record__main">
-              <ProductBasics v-show="pane === 'details'" :draft="draft" :title-error="titleError" />
+              <!-- //// Neoffice — shows-item-text: see ProductBasics -->
+              <ProductBasics v-show="pane === 'details'" :draft="draft" :title-error="titleError" :shows-item-text="product.sheet?.shows_item_text ?? null" />
               <ProductGiftCard v-if="isGiftCard" ref="giftCard" :key="product.id" :tab="tab" :saving="saving" />
               <!-- //// Neoffice — the price, the photos and the parcel are not those of a gift card (ProductGiftCard). -->
               <ProductPricing

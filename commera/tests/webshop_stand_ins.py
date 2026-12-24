@@ -259,7 +259,7 @@ def ensure(names=None) -> list[str]:
 		)
 		doc.insert(ignore_permissions=True)
 		created.append(name)
-	guest_gates.reset()  # a suite is one request, and what it read of a settings doctype changes here
+	forget_what_was_read()
 	return created
 
 
@@ -270,4 +270,10 @@ def drop(created: list[str]):
 		if name in created and frappe.db.exists("DocType", name):
 			frappe.delete_doc("DocType", name, force=True, ignore_permissions=True)
 	frappe.db.commit()
+	forget_what_was_read()
+
+
+def forget_what_was_read():
+	"""A suite is one request: what it read of a settings doctype, and which doctypes were there, changes here."""
 	guest_gates.reset()
+	frappe.db.value_cache.clear()

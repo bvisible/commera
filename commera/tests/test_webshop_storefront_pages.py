@@ -7,9 +7,10 @@ import frappe
 from commera import sdk, seo
 from commera.sdk import catalog
 from commera.shop_themes.render import render_themed_template
+from commera.tests.shop_sheet_support import use_sheets
 from commera.tests.webshop_catalog_support import IsolatedOnboarding
 from commera.utils import get_product_list
-from commera.webshop_catalog.fields import install_fields
+from commera.webshop_catalog import shop_sheet
 
 
 def render_section(product, blocks=(), **settings):
@@ -41,8 +42,7 @@ class StorefrontPageCase(IsolatedOnboarding):
 	@classmethod
 	def setUpClass(cls):
 		super().setUpClass()
-		install_fields("price_on_request", "backorder")
-		frappe.db.commit()
+		use_sheets(cls)
 
 	def setUp(self):
 		super().setUp()
@@ -62,8 +62,8 @@ class TestPriceOnRequestPage(StorefrontPageCase):
 		super().setUp()
 		# A shop that takes requests for a quote shows that button instead, with one link to the shop (quote.html).
 		frappe.db.set_single_value("Commera Settings", "custom_quote_requests", "Nobody")
-		frappe.db.set_value("Item", self.first, "custom_price_on_request", 1)
-		frappe.db.set_value("Item", self.second, "custom_price_on_request", 1)
+		shop_sheet.write_item(self.first, {"price_on_request": 1})
+		shop_sheet.write_item(self.second, {"price_on_request": 1})
 
 	def test_the_page_says_price_on_request_and_offers_the_contact_details(self):
 		html = render_section(self.get_product())
@@ -94,7 +94,7 @@ class TestBackorderPage(StorefrontPageCase):
 		super().setUp()
 		self.set_price(self.first, 10)
 		self.set_price(self.second, 10)
-		frappe.db.set_value("Item", self.first, "custom_on_backorder", 1)
+		shop_sheet.write_item(self.first, {"on_backorder": 1})
 
 	def test_the_size_on_backorder_is_flagged_in_the_page_data(self):
 		html = render_section(self.get_product())

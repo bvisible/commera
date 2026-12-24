@@ -20,9 +20,10 @@ from commera.commera_ecommerce.doctype.commera_menu.commera_menu import delete_s
 from commera.patches import copy_the_google_feed_of_the_webshop
 from commera.tests import test_payment_hooks as hooks  # //// Neoffice
 from commera.tests import webshop_stand_ins
+from commera.tests.shop_sheet_support import read
 from commera.tests.test_loyalty_points import ensure_program  # //// Neoffice
 from commera.tests.test_webshop_preflight import PreflightTestCase
-from commera.webshop_catalog import migration, payment_methods
+from commera.webshop_catalog import migration, payment_methods, shop_sheet
 from commera.webshop_catalog.fields import install_fields
 
 EMPTY_EDITOR = '<div class="ql-editor read-mode"><p><br></p></div>'
@@ -36,16 +37,6 @@ class MigrationCase(PreflightTestCase):
 		install_fields()
 		create_custom_fields(
 			{
-				# The webshop brings this field to Item; a bench without it gets a stand-in.
-				"Item": [
-					{
-						"fieldname": "website_specifications",
-						"fieldtype": "Table",
-						"options": "Item Website Specification",
-						"label": "Website Specifications",
-						"insert_after": "description",
-					}
-				],
 				"Item Group": [
 					{"fieldname": "show_in_website", "fieldtype": "Check", "label": "Show In Website"},
 					{"fieldname": "weightage", "fieldtype": "Int", "label": "Weightage"},
@@ -558,7 +549,7 @@ class TestTheGoogleFeed(MigrationCase):
 			merchant_feed_rules.get_settings(),
 			{"on": True, "token": self.TOKEN, "second_hand": True, "weight": True},
 		)
-		self.assertEqual(frappe.db.get_value("Item", self.plain, merchant_feed_rules.ITEM_EXCLUDED), 1)
+		self.assertEqual(shop_sheet.get_ticked([self.plain], shop_sheet.KEPT_OUT_OF_GOOGLE), {self.plain})
 
 	def test_a_shop_never_switched_over_is_left_to_its_switch_over(self):
 		self.set_old_feed(on=1, token=self.TOKEN)
@@ -567,26 +558,15 @@ class TestTheGoogleFeed(MigrationCase):
 
 		self.assertFalse(merchant_feed_rules.get_settings()["on"])
 
-	def test_an_item_the_old_shop_kept_out_stays_out_on_the_item_itself(self):
+	def test_what_the_old_shop_kept_out_of_google_stays_out_with_no_step_of_its_own(self):
 		other = self.make_priced_plain_item()
 		self.publish(other)
 		frappe.db.set_value("Website Item", {"item_code": self.plain}, "exclude_from_google_shopping", 1)
 
-		report = self.run_migration("products")
-
-		excluded = merchant_feed_rules.ITEM_EXCLUDED
-		self.assertEqual(frappe.db.get_value("Item", self.plain, excluded), 1)
-		self.assertFalse(frappe.db.get_value("Item", other, excluded))
-		self.assertEqual(report["products"]["kept_out_of_google"], 1)
-
-	def test_a_tick_taken_away_on_the_website_item_leaves_the_item_too(self):
-		frappe.db.set_value("Website Item", {"item_code": self.plain}, "exclude_from_google_shopping", 1)
-		self.run_migration("products")
-		frappe.db.set_value("Website Item", {"item_code": self.plain}, "exclude_from_google_shopping", 0)
-
 		self.run_migration("products")
 
-		self.assertFalse(frappe.db.get_value("Item", self.plain, merchant_feed_rules.ITEM_EXCLUDED))
+		both = [self.plain, other]
+		self.assertEqual(shop_sheet.get_ticked(both, shop_sheet.KEPT_OUT_OF_GOOGLE), {self.plain})
 
 
 class TestProducts(MigrationCase):
@@ -667,7 +647,7 @@ class TestProducts(MigrationCase):
 		report = self.run_migration("products", "pages")
 
 		self.assertEqual(len(self.get_pages(self.plain)), 1)
-		self.assertEqual(frappe.db.get_value("Item", self.plain, "custom_price_on_request"), 1)
+		self.assertEqual(read(self.plain, "price_on_request"), 1)
 		self.assertNotIn(self.plain, report["products"]["left_out"])
 
 	def test_a_gift_card_is_never_put_on_request(self):
@@ -679,7 +659,7 @@ class TestProducts(MigrationCase):
 		# Its price is the amount the buyer chooses: the page moves, never as "price on request".
 		self.assertNotIn(self.plain, report["products"]["left_out"])
 		self.assertEqual(len(self.get_pages(self.plain)), 1)
-		self.assertFalse(frappe.db.get_value("Item", self.plain, "custom_price_on_request"))
+		self.assertFalse(read(self.plain, "price_on_request"))
 
 
 class TestPages(MigrationCase):
@@ -747,122 +727,41 @@ class TestPages(MigrationCase):
 		for image in ("/files/main.jpg", "/files/one.jpg", "/files/two.jpg"):
 			self.assertEqual(images.count(image), 1)
 
-	def test_descriptions_go_to_the_items_fields(self):
-		self.apply()
-
-		self.assertEqual(frappe.db.get_value("Item", self.plain, "custom_short_description"), "Solid oak")
-		self.assertEqual(
-			frappe.db.get_value("Item", self.plain, "custom_long_description"), "<p>Made to last</p>"
-		)
-
-	def test_the_page_content_is_folded_into_the_long_description_when_there_is_none(self):
-		frappe.db.set_value(
-			"Website Item",
-			{"item_code": self.plain},
-			{"web_long_description": "", "website_content": "<p>Page body</p>"},
-		)
+	def test_the_texts_the_films_and_the_choices_stay_on_the_website_item(self):
+		fields = ("short_description", "web_long_description", "on_backorder")
+		before, item = read(self.plain, *fields), frappe.db.get_value("Item", self.plain, "*", as_dict=True)
 
 		self.apply()
 
-		self.assertEqual(
-			frappe.db.get_value("Item", self.plain, "custom_long_description"), "<p>Page body</p>"
-		)
-
-	def test_the_specifications_of_the_shop_page_are_copied_once(self):
-		self.add_specifications("Website Item", ("Weight", "2 kg"), ("Material", "Oak"))
-
-		self.apply()
-		self.apply()
-
-		self.assertEqual(self.get_item_specifications(), [("Weight", "2 kg"), ("Material", "Oak")])
-
-		migration.rollback(["pages"])
-		self.assertEqual(self.get_item_specifications(), [])
-
-	def test_an_item_with_its_own_specifications_keeps_them(self):
-		self.add_specifications("Item", ("Weight", "3 kg"))
-		self.add_specifications("Website Item", ("Weight", "2 kg"))
-
-		self.apply()
-
-		self.assertEqual(self.get_item_specifications(), [("Weight", "3 kg")])
-
-	def add_specifications(self, doctype, *rows):
-		filters = self.plain if doctype == "Item" else {"item_code": self.plain}
-		doc = frappe.get_doc(doctype, filters)
-		for label, value in rows:
-			doc.append("website_specifications", {"label": label, "description": value})
-		doc.save()
-
-	def get_item_specifications(self):
-		rows = frappe.get_all(
-			"Item Website Specification",
-			filters={"parent": self.plain, "parenttype": "Item"},
-			fields=["label", "description"],
-			order_by="idx",
-		)
-		return [(row.label, row.description) for row in rows]
-
-	def test_an_editor_left_empty_is_not_a_long_description(self):
-		self.set_shop_texts(web_long_description=EMPTY_EDITOR, website_content="<p>Page body</p>")
-		self.apply()
-		self.assertEqual(
-			frappe.db.get_value("Item", self.plain, "custom_long_description"), "<p>Page body</p>"
-		)
-
-	def test_nothing_is_written_when_the_shop_holds_no_text(self):
-		self.clear_long_description()
-		self.set_shop_texts(web_long_description=EMPTY_EDITOR, website_content="", description="")
-		self.apply()
-		self.assertFalse(frappe.db.get_value("Item", self.plain, "custom_long_description"))
+		self.assertEqual(read(self.plain, *fields), before)
+		self.assertEqual(frappe.db.get_value("Item", self.plain, "*", as_dict=True), item)
 
 	def test_the_shop_pages_own_description_is_kept_when_it_differs_from_the_items(self):
+		"""The page shows the item's description: the one of the sheet would be lost without a long text."""
 		self.set_shop_texts(web_long_description="", description="<p>Shop wording</p>")
 		self.apply()
-		self.assertEqual(
-			frappe.db.get_value("Item", self.plain, "custom_long_description"), "<p>Shop wording</p>"
-		)
+		self.assertEqual(read(self.plain, "web_long_description"), "<p>Shop wording</p>")
 
-	def test_the_items_description_is_not_written_twice(self):
-		self.clear_long_description()
+		migration.rollback(["pages"])
+		self.assertFalse(read(self.plain, "web_long_description"))
+
+	def test_a_long_text_already_there_is_left_alone(self):
+		self.set_shop_texts(website_content="<p>Page body</p>", description="<p>Shop wording</p>")
+		self.apply()
+		self.assertEqual(read(self.plain, "web_long_description"), "<p>Made to last</p>")
+
+		self.set_shop_texts(web_long_description=EMPTY_EDITOR)
+		self.apply()
+		self.assertEqual(shop_sheet.get_long_texts([self.plain]), {self.plain: "<p>Page body</p>"})
+
+	def test_the_items_description_is_never_copied(self):
 		frappe.db.set_value("Item", self.plain, "description", "<p>Item wording</p>")
 		self.set_shop_texts(web_long_description="", description="<p>Item wording</p>")
 		self.apply()
-		self.assertFalse(frappe.db.get_value("Item", self.plain, "custom_long_description"))
+		self.assertFalse(read(self.plain, "web_long_description"))
 
 	def set_shop_texts(self, **values):
 		frappe.db.set_value("Website Item", {"item_code": self.plain}, values)
-
-	def clear_long_description(self):
-		"""The products step already copied the shop's long text: start from an item with none."""
-		frappe.db.set_value("Item", self.plain, "custom_long_description", None)
-
-	def test_videos_tabs_and_offers_are_copied_once(self):
-		webshop_item = frappe.get_doc("Website Item", {"item_code": self.plain})
-		webshop_item.append(
-			"videos", {"source": "YouTube", "url": "https://videos.example.test/a", "title": "Demo"}
-		)
-		webshop_item.append("tabs", {"label": "Care", "content": "<p>Wash</p>"})
-		webshop_item.append(
-			"offers", {"offer_title": "Free shipping", "offer_subtitle": "", "offer_details": "Soon"}
-		)
-		webshop_item.save()
-
-		self.apply()
-		self.apply()
-
-		kinds = sorted(
-			block.block_type
-			for block in frappe.get_all(
-				"Commera Product Block", filters={"parent": self.plain}, fields=["block_type"]
-			)
-		)
-		self.assertEqual(kinds, ["Offer", "Tab", "Video"])
-
-	def test_the_backorder_flag_is_copied(self):
-		self.apply()
-
-		self.assertEqual(frappe.db.get_value("Item", self.plain, "custom_on_backorder"), 1)
 
 	def test_recommended_products_are_linked_to_their_pages(self):
 		other = self.make_priced_plain_item()
@@ -904,7 +803,6 @@ class TestPages(MigrationCase):
 		self.assertEqual(self.get_page_value("display_name"), "Oak Table")
 		self.assertFalse(self.get_page_value("meta_title"))
 		self.assertEqual(self.get_page_value("route"), route)
-		self.assertFalse(frappe.db.get_value("Item", self.plain, "custom_short_description"))
 
 	def test_the_ranking_is_copied(self):
 		frappe.db.set_value("Website Item", {"item_code": self.plain}, "ranking", 7)
@@ -1099,7 +997,7 @@ class TestPublication(MigrationCase):
 
 	def test_ready_pages_go_live_and_the_others_stay_drafts_with_their_reason(self):
 		self.run_migration("products")
-		frappe.db.set_value("Item", self.unpriced, "custom_price_on_request", 0)
+		shop_sheet.write_item(self.unpriced, {"price_on_request": 0})
 
 		report = self.run_migration("publication")
 
@@ -1148,6 +1046,28 @@ class TestEverythingTogether(MigrationCase):
 
 		self.assertEqual({doctype: self.count(doctype) for doctype in counts}, counts)
 
+	def read_sheets(self) -> list[tuple]:
+		fields = ["name", "item_code", "published", "price_on_request"]
+		return [
+			(row.name, row.item_code, cint(row.published), cint(row.price_on_request))
+			for row in frappe.get_all("Website Item", fields=fields, order_by="name asc")
+		]
+
+	def test_no_sheet_is_made_and_the_old_shop_finds_its_own_as_they_were(self):
+		"""A product without a price, one of its sizes without a sheet: a sheet the run made would show in the old shop."""
+		frappe.db.delete("Item Price", {"item_code": ("in", self.variants)})
+		self.publish(self.template, self.variants[0])
+		self.publish(self.plain, web_item_name="Oak Table")
+		self.assertFalse(frappe.db.exists("Website Item", {"item_code": self.variants[-1]}))
+		sheets = self.read_sheets()
+
+		migration.run()
+		self.assertEqual(read(self.variants[0], "price_on_request"), 1)
+		self.assertEqual([row[0] for row in self.read_sheets()], [row[0] for row in sheets])
+
+		migration.rollback()
+		self.assertEqual(self.read_sheets(), sheets)
+
 	def test_a_gift_card_the_run_priced_has_no_price_after_the_whole_rollback(self):
 		card = self.give_the_old_shop_a_gift_card(priced=False)
 		prices = self.count("Item Price")
@@ -1163,23 +1083,19 @@ class TestEverythingTogether(MigrationCase):
 			self.plain,
 			web_item_name="Oak Table",
 			short_description="Solid oak",
-			web_long_description="<p>Made to last</p>",
 			neoffice_video_url="https://example.com/oak.mp4",
 		)
+		frappe.db.set_value("Website Item", {"item_code": self.plain}, "description", "<p>Shop wording</p>")
 
 		report = migration.run()
 
-		self.assertEqual(
-			frappe.db.get_value("Item", self.plain, "custom_long_description"), "<p>Made to last</p>"
-		)
-		self.assertEqual(self.count("Commera Product Block", parent=self.plain), 1)
-		self.assertEqual(report["products"]["page_data"]["descriptions"], 2)
+		self.assertEqual(read(self.plain, "web_long_description"), "<p>Shop wording</p>")
+		self.assertEqual(report["products"]["page_data"]["descriptions"], 1)
 
 		migration.rollback()
 
-		self.assertFalse(frappe.db.get_value("Item", self.plain, "custom_long_description"))
-		self.assertFalse(frappe.db.get_value("Item", self.plain, "custom_short_description"))
-		self.assertEqual(self.count("Commera Product Block", parent=self.plain), 0)
+		self.assertFalse(read(self.plain, "web_long_description"))
+		self.assertEqual(read(self.plain, "short_description"), "Solid oak")
 
 
 class TestRedirects(MigrationCase):

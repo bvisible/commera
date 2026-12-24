@@ -1,13 +1,12 @@
 # //// Neoffice — added file (no upstream equivalent): what the old shop's Google Shopping tab decided, kept by Commera.
 """What the webshop's Google tab decided, kept where the shop lives: the feed's switch, token and second-hand choice in
-Commera Settings, the items kept out on the Item, the groups kept out and their category on the Item Group."""
+Commera Settings, the items kept out and their category on their Website Item (shop_sheet.py), the groups' on the Item Group."""
 
 import hmac
 
 import frappe
 from frappe.utils import (
 	cint,
-	create_batch,
 	cstr,
 	flt,
 	get_datetime,
@@ -17,7 +16,7 @@ from frappe.utils import (
 )
 from frappe.utils.password import get_decrypted_password, remove_encrypted_password, set_encrypted_password
 
-from commera.utils import IN_CLAUSE_CHUNK_SIZE
+from commera.webshop_catalog import shop_sheet
 
 SETTINGS = "Commera Settings"
 ON = "custom_google_feed_on"
@@ -27,9 +26,6 @@ WEIGHT = "custom_google_feed_weight"
 LAST_READ = "custom_google_feed_last_read"
 # Google reads a feed once a day or less: a visit is written down at most this often.
 LAST_READ_EVERY_SECONDS = 10 * 60
-# An item kept out is ticked on the Item itself: the webshop's table of items goes with the webshop.
-ITEM_EXCLUDED = "custom_exclude_from_google_shopping"
-ITEM_CATEGORY = "custom_google_product_category"
 # The webshop's own names on the Item Group, so a migrated site keeps what it ticked and wrote there.
 EXCLUDED = "exclude_from_google_shopping"
 CATEGORY = "google_product_category"
@@ -141,12 +137,7 @@ def has_field(doctype: str, fieldname: str) -> bool:
 def get_excluded_items(item_codes) -> set[str]:
 	"""The items the merchant ticked "Exclude from Google Shopping"."""
 	codes = [code for code in item_codes if code]
-	if not codes or not has_field("Item", ITEM_EXCLUDED):
-		return set()
-	found = set()
-	for chunk in create_batch(codes, IN_CLAUSE_CHUNK_SIZE):
-		found.update(frappe.get_all("Item", filters={"name": ("in", chunk), ITEM_EXCLUDED: 1}, pluck="name"))
-	return found
+	return shop_sheet.get_ticked(codes, shop_sheet.KEPT_OUT_OF_GOOGLE) if codes else set()
 
 
 def get_excluded_groups() -> set[str]:
@@ -190,15 +181,9 @@ def get_categories(sizes) -> dict[str, str]:
 
 def get_own_categories(item_codes) -> dict[str, str]:
 	"""The Google product categories written on items themselves."""
-	codes = [code for code in item_codes if code]
-	if not codes or not has_field("Item", ITEM_CATEGORY):
-		return {}
-	found = {}
-	for chunk in create_batch(codes, IN_CLAUSE_CHUNK_SIZE):
-		filters = {"name": ("in", chunk), ITEM_CATEGORY: ("is", "set")}
-		for row in frappe.get_all("Item", filters=filters, fields=["name", ITEM_CATEGORY]):
-			found[row.name] = cstr(row[ITEM_CATEGORY]).strip()
-	return found
+	field = shop_sheet.GOOGLE_CATEGORY
+	rows = shop_sheet.read_rows(item_codes, [field])
+	return {code: said for code, row in rows.items() if (said := cstr(row.get(field)).strip())}
 
 
 def why_left_out(
@@ -224,9 +209,11 @@ def get_cache_part() -> list:
 			"Item Group", filters={CATEGORY: ("is", "set")}, fields=["name", CATEGORY], as_list=True
 		)
 	own = []
-	if has_field("Item", ITEM_CATEGORY):
+	field = shop_sheet.GOOGLE_CATEGORY
+	if shop_sheet.has_field(field):
+		filters = {field: ("is", "set")}
 		own = frappe.get_all(
-			"Item", filters={ITEM_CATEGORY: ("is", "set")}, fields=["name", ITEM_CATEGORY], as_list=True
+			shop_sheet.WEBSITE_ITEM, filters=filters, fields=["item_code", field], as_list=True
 		)
 	return [
 		sends_second_hand(),
