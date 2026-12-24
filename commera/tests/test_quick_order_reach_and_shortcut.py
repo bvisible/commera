@@ -1,0 +1,94 @@
+# //// Neoffice — added file (no upstream equivalent). What a screen test of the quick order found: where the page is
+# served, the documented shortcut, a call without its argument, and what a visitor's calls can reach.
+"""The quick order has a page of the theme at the address its menu entry gives, a Ctrl+Enter that sends from a cell, methods
+that answer a refusal (never a 500) to a call without its argument, and a shelf that never lists an item the shop does not
+sell to a visitor."""
+
+import inspect
+import os
+import re
+
+import frappe
+from frappe.tests import IntegrationTestCase
+from frappe.tests.roles import as_role
+
+import commera
+from commera import account_menu, quick_order
+from commera.shop_themes.theme_resolver import find_theme_page
+
+PACKAGE = os.path.dirname(commera.__file__)
+PAGE = os.path.join(PACKAGE, "themes", "commera_standard", "pages", "quick_order.html")
+
+
+class TestTheQuickOrderIsServedAtItsAddress(IntegrationTestCase):
+	def test_the_address_of_the_menu_entry_is_the_one_the_theme_page_answers(self):
+		# The old shop has a page at /quick-order too: while the theme resolves nothing there, the old page answers and
+		# the theme's page is out of reach (it was only served at /quick_order, the name of its file).
+		with as_role("Guest"):
+			found = find_theme_page(account_menu.QUICK_ORDER_ROUTE.strip("/"), "fr")
+
+		self.assertIsNotNone(found, "no theme page is resolved at " + account_menu.QUICK_ORDER_ROUTE)
+		self.assertEqual(found[1], account_menu.QUICK_ORDER_PAGE)
+
+
+class TestTheShortcutSendsFromACell(IntegrationTestCase):
+	def test_a_cell_does_not_swallow_the_key_of_the_page_shortcut(self):
+		page = open(PAGE, encoding="utf-8").read()
+		root = re.search(r"@keydown\.ctrl\.enter\.window[^\s>]*", page)
+		self.assertIsNotNone(root, "the page lost its Ctrl+Enter shortcut")
+
+		# A cell's own Enter (next cell) stops the key: it must leave Ctrl+Enter and Cmd+Enter to the page.
+		for handler in re.findall(r"@keydown\.enter([\w.]*)=", page):
+			if "stop" in handler:
+				self.assertIn("exact", handler, "a cell's Enter stops the key before the page's Ctrl+Enter")
+
+
+class TestACallWithoutItsArgumentIsARefusal(IntegrationTestCase):
+	def test_a_method_a_visitor_may_call_has_no_required_argument_that_makes_a_500(self):
+		# A call with no argument at all is a TypeError (an HTTP 500 and one Error Log row per call, from a visitor).
+		for method in (quick_order.add_lines, quick_order.get_matrix, quick_order.resolve_code, quick_order.search_references):
+			function = getattr(method, "__wrapped__", method)
+			required = [
+				name
+				for name, parameter in inspect.signature(function).parameters.items()
+				if parameter.default is inspect.Parameter.empty
+			]
+			self.assertEqual(required, [], f"{function.__name__} needs {required}")
+
+
+class TestAVisitorNeverSeesWhatTheShopDoesNotSell(IntegrationTestCase):
+	def setUp(self):
+		self.addCleanup(frappe.db.rollback)
+		group = frappe.db.get_value("Item Group", {"is_group": 0}, "name")
+		self.codes = {}
+		for suffix, internal in (("INT", 1), ("PLAIN", 0)):
+			code = f"ZZ-QO-{suffix}-{frappe.generate_hash(length=6)}"
+			frappe.get_doc(
+				{
+					"doctype": "Item",
+					"item_code": code,
+					"item_name": code,
+					"item_group": group,
+					"stock_uom": "Nos",
+					"is_stock_item": 0,
+					"is_internal_item": internal,
+				}
+			).insert(ignore_permissions=True)
+			self.codes[suffix] = code
+
+	def test_an_internal_item_and_an_unpublished_one_are_not_for_sale_to_a_visitor(self):
+		with as_role("Guest"):
+			shelf = quick_order.get_shelf(list(self.codes.values()))
+
+		self.assertEqual(set(shelf.for_sale) & set(self.codes.values()), set())
+
+	def test_a_visitor_cannot_put_them_in_a_cart_by_a_direct_call(self):
+		lines = [{"item_code": code, "qty": 2} for code in self.codes.values()]
+		with as_role("Guest"):
+			try:
+				answer = quick_order.add_lines(lines)
+			except frappe.PermissionError:
+				return  # a closed shop refuses the whole send: nothing entered
+
+		self.assertEqual(answer["added"], [])
+		self.assertEqual({row["item_code"] for row in answer["refused"]}, set(self.codes.values()))
