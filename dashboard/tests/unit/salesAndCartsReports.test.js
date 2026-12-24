@@ -51,7 +51,7 @@ const sold = (product, values = {}) => ({
 
 test('the best sellers open on the amount, five of them, and unfold', async () => {
   const view = open('BestSellers', { total: 38, products: [sold('Board')] }, { range: 'Last 7 days', shop: '' })
-  assert.deepEqual(view.asked.at(-1), { path: 'analytics.get_best_sellers', days: 7, sort_by: 'revenue', limit: 5 })
+  assert.deepEqual(view.asked.at(-1), { path: 'shop_reports.get_best_sellers', days: 7, sort_by: 'revenue', limit: 5 })
   assert.match(view.text(), /−10%/)
 
   assert.equal(textOf(view.find('button')), 'See the 38 products sold')

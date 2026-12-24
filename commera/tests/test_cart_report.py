@@ -9,7 +9,7 @@ from frappe.utils.data import add_days, getdate, now_datetime
 
 from commera import jobs, refunds
 from commera.analytics import carts
-from commera.api.admin.analytics import get_cart_report
+from commera.api.admin.shop_reports import get_cart_report
 from commera.commera_ecommerce.doctype.commera_cart.commera_cart import (
 	ABANDONED_GUEST_CART_DAYS,
 	clear_ordered_cart,

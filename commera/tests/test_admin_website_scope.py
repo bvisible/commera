@@ -5,7 +5,7 @@ import frappe
 from frappe.tests import IntegrationTestCase
 from frappe.utils.data import add_days, getdate
 
-from commera.api.admin.analytics import get_item_sales_window_and_lifetime
+from commera.api.admin.neo_analytics import read_sales
 from commera.api.admin.customers import get_customers
 from commera.api.admin.orders import get_orders, get_overview
 from commera.compat import make_delivery_note, make_sales_invoice
@@ -78,7 +78,7 @@ class TestStockReportCountsEverySale(IntegrationTestCase):  # role-check: ok onl
 
 	def sales_of(self, item_code) -> tuple:
 		today = getdate()
-		window, lifetime = get_item_sales_window_and_lifetime(add_days(today, -29), today, [item_code])
+		window, lifetime = read_sales(add_days(today, -29), today, [item_code])
 		return (
 			window.get(item_code, {}).get("units", 0),
 			lifetime.get(item_code, {}).get("last_sold"),
