@@ -10,8 +10,6 @@
 		"ignore": [
 			"**/vendor/**/*",
 			"public/js/vendor/**/*",
-			"public/js/lib/**/*",
-			"**/scripts/lib/**/*",
 			"dashboard/**/*",
 			"website/**/*",
 			"commera/public/commera/**/*",

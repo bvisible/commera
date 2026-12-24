@@ -1,45 +1,61 @@
 # //// Neoffice — added file (no upstream equivalent)
-"""A server that denies every `/vendor/` URL answers 403 for files in a `vendor` folder: Alpine never started.
-No served file sits in one, and each script a template loads from the app exists where it says."""
+"""A server that denies every `/vendor/` URL answers 403 for the scripts upstream keeps in `vendor` folders: Alpine never
+started. Upstream's folders and templates stay as they are; what a page asks for is `lib`, a link to the same files."""
 
 import re
 from pathlib import Path
 
 import frappe
 from frappe.tests import IntegrationTestCase
+from jinja2 import Environment
 
-APP_SCRIPT = re.compile(r'src="/assets/commera/(js/[^"?]+)')
-THEME_SCRIPT = re.compile(r"src=\"\{\{ shop_theme_asset_url\('([^']+)'\) \}\}\"")
+from commera.shop_themes.theme_resolver import read_template_source
+
+APP_SCRIPT = re.compile(r"/assets/commera/(js/[^\"'?]+\.js)")
+THEME_SCRIPT = re.compile(r"shop_theme_asset_url\('([^']+)'\)")
 
 
 class TestServedFilesAvoidVendorPaths(IntegrationTestCase):
-	def test_no_served_file_sits_in_a_vendor_folder(self):
-		public = Path(frappe.get_app_path("commera", "public"))
+	def setUp(self):
+		super().setUp()
+		self.addCleanup(setattr, frappe.local, "jloader", None)
+		self.app = Path(frappe.get_app_path("commera"))
+		self.public = self.app / "public"
 
-		served = sorted(
-			path.relative_to(public).as_posix()
-			for path in public.rglob("*")
-			if path.is_file() and "vendor" in path.relative_to(public).parts[:-1]
-		)
+	def loaded(self):
+		"""Every template as a page gets it: its path in the app, and its source once loaded."""
+		frappe.local.jloader = None
+		loader = frappe.get_jloader()
+		environment = Environment(loader=loader)
+		for folder in ("templates", "www"):
+			for template in sorted((self.app / folder).rglob("*.html")):
+				name = template.relative_to(self.app).as_posix()
+				yield name, loader.get_source(environment, f"commera/{name}")[0]
+				if loader.get_source(environment, name)[1] == str(template):
+					yield name, loader.get_source(environment, name)[0]
+		for template in sorted((self.app / "themes").rglob("*.html")):
+			yield template.relative_to(self.app).as_posix(), read_template_source(str(template))[0]
 
-		self.assertEqual(served, [])
+	def test_each_vendor_folder_has_its_link(self):
+		folders = [path for path in self.public.rglob("vendor") if path.is_dir()]
+		self.assertTrue(folders)
+		for folder in folders:
+			link = folder.with_name("lib")
+			self.assertTrue(link.is_symlink() and link.resolve() == folder.resolve(), folder)
 
-	def test_each_script_a_template_loads_from_the_app_exists(self):
-		app = Path(frappe.get_app_path("commera"))
-		public = app / "public"
-		missing = []
+	def test_no_page_asks_for_a_file_of_a_vendor_folder(self):
+		asking = [name for name, source in self.loaded() if re.search(r"(assets/commera|scripts)/[^\"']*vendor/", source)]
+		self.assertEqual(asking, [])
 
-		for folder in ("templates", "themes", "www"):
-			for template in sorted((app / folder).rglob("*.html")):
-				text = template.read_text()
-				name = template.relative_to(app).as_posix()
-				missing += [
-					f"{name}: {url}" for url in APP_SCRIPT.findall(text) if not (public / url).is_file()
-				]
-				missing += [
-					f"{name}: theme {path}"
-					for path in THEME_SCRIPT.findall(text)
-					if not list((public / "themes").glob(f"*/{path}"))
-				]
-
+	def test_each_script_a_page_asks_for_exists(self):
+		missing, found = [], 0
+		for name, source in self.loaded():
+			for url in APP_SCRIPT.findall(source):
+				found += 1
+				if not (self.public / url).is_file():
+					missing.append(f"{name}: {url}")
+			for path in THEME_SCRIPT.findall(source):
+				if path.endswith(".js") and not list((self.public / "themes").glob(f"*/{path}")):
+					missing.append(f"{name}: theme {path}")
+		self.assertTrue(found)
 		self.assertEqual(missing, [])
