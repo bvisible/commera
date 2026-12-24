@@ -33,6 +33,7 @@ except ImportError:
 
 ACCOUNT_SHELL = "components/account_shell.html"
 QUICK_ORDER_ROUTE = "/quick-order"
+QUICK_ORDER_PAGE = "pages/quick_order.html"
 
 # A portal page -> the key of the shop's page that replaced it.
 REPLACED_PAGES = {
@@ -139,13 +140,13 @@ def get_portal_items() -> list:
 
 
 def quick_order_is_offered() -> bool:
-	"""The old shop's quick order, which fills the shop's cart (quick_order.py): none where the cart is closed."""
-	if "webshop" not in frappe.get_installed_apps() or is_cart_closed():
-		return False
+	"""//// Neoffice — the quick order: the shop's own page where the theme draws it (quick_order.py), the old shop's page,
+	which fills the shop's cart, where it does not (old_shop_quick_order.py): none where the cart is closed."""
+	from commera import old_shop_quick_order, quick_order
 
-	from webshop.webshop.quick_order.api import quick_order_offered
-
-	return quick_order_offered()
+	if theme_draws(QUICK_ORDER_PAGE):
+		return quick_order.is_offered()
+	return not is_cart_closed() and old_shop_quick_order.is_offered()
 
 
 def get_account_menu() -> list[dict]:

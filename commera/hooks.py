@@ -1257,10 +1257,10 @@ commera_order_confirmed = ["commera.taxes.verification.schedule_gstin_check"]
 # ------------------------------
 
 override_whitelisted_methods = {
-	# //// Neoffice — the old shop's quick order fills the shop's cart, not the old one (quick_order.py)
-	"webshop.webshop.quick_order.api.add_lines": "commera.quick_order.add_lines",
+	# //// Neoffice — the old shop's quick order fills the shop's cart, not the old one (old_shop_quick_order.py)
+	"webshop.webshop.quick_order.api.add_lines": "commera.old_shop_quick_order.add_lines",
 	# //// Neoffice — and its grid shows a wholesale buyer the prices that cart charges.
-	"webshop.webshop.quick_order.api.get_matrix": "commera.quick_order.get_matrix",
+	"webshop.webshop.quick_order.api.get_matrix": "commera.old_shop_quick_order.get_matrix",
 	# Carriers set up before the move still post to the bwh_shipping URL; drop once they use the new one.
 	"bwh_shipping.bwh_shipping.webhook.handle": "commera.shipping.webhook.handle",
 }

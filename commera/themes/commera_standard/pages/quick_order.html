@@ -1,0 +1,156 @@
+{#- //// Neoffice — added file (no upstream equivalent): the shop's quick order (quick_order.py), in the account's shell. The words the script writes are quick_order.get_labels(); the grid is drawn by scripts/quick_order.js from commera.quick_order.get_matrix. #}
+{% extends "components/base.html" %}
+{% from "components/account_shell.html" import account_shell with context %}
+{% from "components/macros/icons.html" import icon, spinner %}
+{% block components %}
+<link rel="stylesheet" href="{{ shop_theme_asset_url('quick_order.css') }}">
+<script defer src="{{ shop_theme_asset_url('scripts/quick_order.js') }}"></script>
+{% endblock %}
+
+{% block body %}
+{% call account_shell("quick_order", _("Quick order"), show_nav=quick.signed_in, lede=_("Type a reference, a name or a barcode: the grid of the model opens and you enter the quantities at the keyboard.")) %}
+{% if quick.state == "sign_in" %}
+<div class="qo-refusal">
+	<p>{{ _("Sign in to use the quick order.") }}</p>
+	<a class="button-primary" href="{{ quick.login_url | e }}">{{ _("Sign in") }}</a>
+</div>
+{% else %}
+<div class="qo-root" :class="full && 'qo-full'" x-data="quick_order({{ quick | tojson | forceescape }})" @keydown.escape.window="to_search()" @keydown.ctrl.enter.window.prevent="send()" @keydown.meta.enter.window.prevent="send()">
+
+	{# The entry of an earlier visit, kept on this device. #}
+	<div x-cloak x-show="draft" class="qo-banner" role="status">
+		<span x-text="draft_text"></span>
+		<span class="qo-banner-buttons">
+			<button type="button" class="button-primary button-small" @click="resume()">{{ _("Resume") }}</button>
+			<button type="button" class="button-secondary button-small" @click="forget_draft()">{{ _("Start again") }}</button>
+		</span>
+	</div>
+
+	{% if not quick.signed_in %}
+	<div class="qo-banner" role="note">
+		<span>{{ _("You are ordering as a visitor: the prices shown are the shop's.") }}</span>
+		<a class="qo-link" href="{{ quick.login_url | e }}">{{ _("Sign in to see your prices") }}</a>
+	</div>
+	{% endif %}
+
+	<div x-cloak x-show="message" class="qo-banner qo-banner-amber" role="status" x-text="message"></div>
+
+	{# What the last send did. #}
+	<section x-cloak x-show="report" class="qo-report" aria-live="polite">
+		<div class="qo-report-ok" x-show="report?.added_text">{{ icon("circle_check", "size-5") }}<span x-text="report?.added_text"></span></div>
+		<div x-show="report?.capped.length">
+			<span class="qo-report-capped">{{ _("Brought down to the stock:") }}</span>
+			<ul><template x-for="(line, at) in report?.capped ?? []" :key="at"><li x-text="line"></li></template></ul>
+		</div>
+		<div x-show="report?.refused.length">
+			<span class="qo-report-refused">{{ _("Not added:") }}</span>
+			<ul><template x-for="(line, at) in report?.refused ?? []" :key="at"><li x-text="line"></li></template></ul>
+		</div>
+		<a class="button-secondary button-small qo-report-cart" :href="report?.cart_url">{{ _("View the cart") }}</a>
+	</section>
+
+	<div class="qo-top">
+		<div class="qo-search">
+			<span class="qo-search-icon">{{ icon("search", "size-5") }}</span>
+			<input type="text" x-ref="search" x-model="query" class="field qo-search-field" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="search"
+				placeholder="{{ _('Reference, name or barcode…') }}" aria-label="{{ _('Reference, name or barcode') }}"
+				role="combobox" aria-autocomplete="list" aria-controls="qo-suggestions" :aria-expanded="listing && suggestions.length > 0"
+				:aria-activedescendant="highlighted >= 0 ? 'qo-option-' + highlighted : null"
+				@input="typed()" @keydown.down.prevent="move(1)" @keydown.up.prevent="move(-1)" @keydown.enter.prevent.stop="submit()" @keydown.escape.stop="leave_search()" @blur="close_list()">
+			<span x-cloak x-show="searching" class="qo-search-busy">{{ spinner("searching", "size-4") }}</span>
+			<ul x-cloak x-show="listing && suggestions.length" id="qo-suggestions" class="qo-suggestions" role="listbox">
+				<template x-for="(card, index) in suggestions" :key="card.kind + card.item_code">
+					<li :id="'qo-option-' + index" role="option" :aria-selected="index === highlighted" @mousedown.prevent="open_card(card)" @mouseenter="highlighted = index">
+						<span class="qo-thumb"><img x-show="card.image" :src="card.image" alt="" loading="lazy"></span>
+						<span class="qo-suggestion-text"><span class="qo-suggestion-name" x-text="card.name"></span><span class="qo-suggestion-ref" x-text="card.item_code"></span></span>
+						<span class="pill" x-show="card.kind !== 'item'" x-text="card.kind === 'variant' ? labels.variant : fill(labels.variants, card.variant_count)"></span>
+						<span class="qo-suggestion-go" x-show="index === highlighted" x-text="labels.open_grid"></span>
+					</li>
+				</template>
+			</ul>
+		</div>
+		<button type="button" class="button-secondary button-small qo-full-button" @click="toggle_full()" x-text="full ? labels.leave_full_screen : labels.full_screen"></button>
+	</div>
+	<p class="qo-shortcuts"><kbd>↵</kbd> {{ _("next cell") }} · <kbd>Esc</kbd> {{ _("back to the search") }} · <kbd>Ctrl</kbd>+<kbd>↵</kbd> {{ _("send everything") }}</p>
+
+	<div x-show="!models.length && !opening" class="qo-empty">{{ _("No model open. Search a reference to begin.") }}</div>
+	<div x-cloak x-show="opening" class="qo-empty">{{ spinner("opening", "size-5") }}</div>
+
+	<template x-for="model in models" :key="model.style">
+		<article class="qo-model" :data-qo-model="model.style">
+			<header>
+				<span class="qo-thumb qo-thumb-large"><img x-show="model.image" :src="model.image" alt="" loading="lazy"></span>
+				<div class="qo-model-title">
+					<h3><a :href="model.route" x-text="model.name"></a></h3>
+					<div class="qo-meta" x-text="model.meta"></div>
+				</div>
+				<div class="qo-model-tools">
+					<span class="qo-price" x-show="model.price_text"><s x-show="model.struck_text" x-text="model.struck_text"></s><span x-text="model.price_text"></span></span>
+					<button type="button" class="qo-link" @click="zero(model)" x-text="labels.all_to_zero"></button>
+					<button type="button" class="qo-icon-button" @click="close(model)" :aria-label="labels.close">{{ icon("close", "size-4") }}</button>
+				</div>
+			</header>
+			<div class="qo-scroll">
+				<div class="qo-grid" :style="`--qo-cols: ${model.cols.length}`">
+					<div class="qo-row qo-head" x-show="model.has_size_axis">
+						<div></div>
+						<div class="qo-cells"><template x-for="col in model.cols" :key="col.value"><div class="qo-col-label" x-text="col.label"></div></template></div>
+						<div></div>
+					</div>
+					<template x-for="row in model.rows" :key="row.value ?? 'one'">
+						<div class="qo-row">
+							<div class="qo-row-name">
+								<span class="qo-swatch" x-show="row.swatch" :style="swatch_style(row.swatch)"></span>
+								<span x-text="row.label"></span>
+								<span class="qo-row-total qo-row-total-phone" x-text="row_text(model, row)"></span>
+							</div>
+							<div class="qo-cells">
+								<template x-for="(cell, index) in row.cells" :key="index">
+									<div class="qo-cell">
+										<template x-if="cell">
+											<div class="qo-cell-body">
+												<span class="qo-size-label" x-show="model.has_size_axis" x-text="model.cols[index].label"></span>
+												<span class="qo-step" :class="{ 'qo-step-off': state(cell).disabled, 'qo-step-capped': model.capped[cell.item_code] !== undefined }">
+													<button type="button" tabindex="-1" :disabled="state(cell).disabled" :aria-label="labels.decrease" @click="step(model, cell, -1)">−</button>
+													<input type="number" inputmode="numeric" min="0" step="1" :data-qo-cell="cell.item_code" :disabled="state(cell).disabled" :value="model.q[cell.item_code] || 0"
+														:aria-label="cell_label(model, row, cell)"
+														@focus="$event.target.select()" @input="set_quantity(model, cell, $event.target.value)" @change="$event.target.value = model.q[cell.item_code] || 0"
+														@keydown.enter.prevent.stop="next_cell($event.target)">
+													<button type="button" tabindex="-1" :disabled="state(cell).disabled" :aria-label="labels.increase" @click="step(model, cell, 1)">+</button>
+												</span>
+												<span class="qo-stock" :class="state(cell).tone" x-text="state(cell).text"></span>
+												<span class="qo-unit-price" x-show="model.price_per_cell" x-text="cell.formatted_price"></span>
+											</div>
+										</template>
+									</div>
+								</template>
+							</div>
+							<div class="qo-row-total" x-text="row_text(model, row)"></div>
+						</div>
+					</template>
+				</div>
+			</div>
+			<footer>
+				<span class="pill qo-capped" x-show="capped_text(model)" x-text="capped_text(model)"></span>
+				<span class="qo-model-sum"><b x-text="model_pieces(model)"></b> <span x-text="labels.pieces"></span> · <b class="tabular" x-text="money(model_total(model))"></b></span>
+				<button type="button" class="button-secondary button-small" :disabled="!model_pieces(model) || sending" @click="send(model)" x-text="labels.add"></button>
+			</footer>
+		</article>
+	</template>
+
+	<aside class="qo-recap" aria-live="polite">
+		<div class="qo-figures">
+			<div><b x-text="pieces"></b><span x-text="labels.pieces"></span></div>
+			<div><b x-text="line_count"></b><span x-text="labels.lines"></span></div>
+		</div>
+		<div class="qo-sum">
+			<div class="qo-total"><span>{{ _("Indicative total") }}</span><b class="tabular" x-text="pieces ? money(total) : '—'"></b></div>
+			<p class="qo-note">{{ _("List prices. Discounts and tax: at the cart.") }}</p>
+		</div>
+		<button type="button" class="qo-link qo-clear" :disabled="!models.length" @click="clear_all()">{{ _("Clear all") }}</button>
+		<button type="button" class="button-primary qo-send" :disabled="!pieces || sending" :aria-busy="sending" @click="send()">{{ icon("cart", "size-5 qo-send-icon") }}<span class="qo-send-long">{{ _("Send everything to the cart") }}</span><span class="qo-send-short">{{ _("Send") }}</span>{{ spinner("sending", "size-4") }}</button>
+	</aside>
+</div>
+{% endif %}
+{% endcall %}
+{% endblock %}

@@ -2,14 +2,12 @@
 """Which price a buyer pays: their own list (record, then group), else the shop's, else a reseller's default
 wholesale list. The page, the cart, its document and the quick order say the same."""
 
-import sys
-from types import ModuleType
 from unittest.mock import patch
 
 import frappe
 from frappe.utils.nestedset import get_root_of
 
-from commera import account_menu, quick_order
+from commera import quick_order
 from commera.api.storefront import checkout as checkout_api
 from commera.api.storefront import wholesale as wholesale_api
 from commera.b2b.quotes import is_buyer_for_quote
@@ -159,20 +157,13 @@ class TestWhichPriceABuyerPays(BuyerCase):
 
 	def test_the_quick_order_grid_reads_the_same_list(self):
 		self.of_the_buyer(default_price_list=self.record_list)
-		retail = {"price": 1.0, "formatted_price": "1.00", "list_price": 2.0, "formatted_list_price": "2.00"}
-		grid = {"currency": "CHF", "variants": [{"item_code": self.code, "uom": "Nos", **retail}]}
-		names = ("webshop", "webshop.webshop", "webshop.webshop.quick_order")
-		old = {name: ModuleType(name) for name in (*names, "webshop.webshop.quick_order.api")}
-		old["webshop.webshop.quick_order.api"].get_matrix = lambda template: grid
-		old["webshop.webshop.quick_order"].api = old["webshop.webshop.quick_order.api"]
 		frappe.set_user(self.buyer)
 		self.in_the_shop()
-		with (
-			patch.dict(sys.modules, old),
-			patch.object(account_menu, "shop_account_is_on", return_value=True),
-		):
-			rows = quick_order.get_matrix("ZZ-TEMPLATE")["variants"]
-		self.assertEqual(rows[0]["price"], RECORD_RATE)
+		with patch.object(quick_order, "is_offered", return_value=True):
+			rows = {
+				row["item_code"]: row for row in quick_order.get_matrix(self.variant.item_style)["variants"]
+			}
+		self.assertEqual(rows[self.code]["price"], RECORD_RATE)
 
 
 class TestWhoIsAReseller(BuyerCase):
