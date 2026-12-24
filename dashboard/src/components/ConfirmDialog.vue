@@ -26,9 +26,10 @@ import { confirmState, settleConfirm } from '../utils/confirmDialog'
     </DialogDescription>
     <template #footer="{ buttonSize }">
       <!-- The safe answer comes first, so reka's open focus lands on it rather than on the red one. -->
+      <!-- //// Neoffice — the colour comes with the question: see confirmTheme in confirmDialog.js. -->
       <div class="grid grid-cols-2 gap-2 sm:flex sm:justify-end">
         <Button :size="buttonSize" :label="confirmState.cancelLabel" @click="settleConfirm(false)" />
-        <Button :size="buttonSize" variant="solid" theme="red" :label="confirmState.confirmLabel" @click="settleConfirm(true)" />
+        <Button :size="buttonSize" variant="solid" :theme="confirmState.confirmTheme" :label="confirmState.confirmLabel" @click="settleConfirm(true)" />
       </div>
     </template>
   </DialogShell>

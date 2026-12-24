@@ -191,7 +191,13 @@ function goToPage(next) {
               {{ shortDateTime(run.started_at || run.creation) }}
             </span>
           </div>
-          <p v-if="run.error_summary" class="text-sm text-ink-red-7" dir="auto">
+          <!-- //// Neoffice — upstream writes every reason in red: an email held back or a run cancelled is no failure. -->
+          <p
+            v-if="run.error_summary"
+            class="text-sm"
+            :class="run.status === 'Failed' ? 'text-ink-red-7' : 'text-ink-gray-6'"
+            dir="auto"
+          >
             {{ run.error_summary }}
           </p>
         </div>

@@ -32,11 +32,12 @@ def save_recovery_settings(
 	enabled: bool | None = None,
 	delay_hours: int | None = None,
 	audience: str | None = None,
+	take_over: bool | int = False,  # //// Neoffice — see automations.set_automation_enabled
 ) -> dict:
 	frappe.has_permission(SETTINGS_DOCTYPE, ptype="write", throw=True)
 	# //// Neoffice — the reminder is a Quest workflow; without Quest, Frappe 15 has nothing to save it in.
 	if quest_runs_the_shop() and quest_flows.available():
-		config = quest_flows.save_recovery(enabled=enabled, delay_hours=delay_hours, audience=audience)
+		config = quest_flows.save_recovery(enabled, delay_hours, audience, take_over=bool(cint(take_over)))
 	else:
 		require_automation_engine()  # //// Neoffice — never in Frappe's engine where Quest runs the shop
 		frappe.has_permission("Automation Flow", ptype="write", throw=True)

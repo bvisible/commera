@@ -21,7 +21,9 @@ def rows(space: str, company: str) -> list[dict]:
 	if space != SPACE or not quest_is_installed() or company != get_shop_company():
 		return []
 	found = [
-		row for row in quest_flows.get_store().list() if quest_flows.is_shop_flow(row.get("draft") or {})
+		row
+		for row in quest_flows.workflows_without_their_runs()
+		if quest_flows.is_shop_flow(row.get("draft") or {})
 	]
 	reminder = next((row for row in found if is_cart_reminder(row)), None)
 	return [cart_reminder(reminder)] + [
@@ -64,6 +66,7 @@ def cart_reminder(row: dict | None) -> dict:
 		"said": said,
 		"on": is_on(row),
 		"switch": switch_cart_reminder if may_edit and may_switch(row) else None,
+		"ask": quest_flows.take_over_question(row),
 		"open": "/commera/settings/checkout" if may_edit else None,
 	}
 
@@ -77,7 +80,8 @@ def message(row: dict) -> dict:
 		"label": cstr(row["draft"].get("name")) or row["id"],
 		"said": when(row),
 		"on": is_on(row),
-		"switch": (lambda on: quest_flows.set_enabled(row["id"], on)) if mine else None,
+		"switch": (lambda on, agreed=False: quest_flows.set_enabled(row["id"], on, agreed)) if mine else None,
+		"ask": quest_flows.take_over_question(row),
 		"open": f"/commera/automations/{row['id']}" if mine else None,
 	}
 
@@ -108,7 +112,7 @@ def may_switch(row: dict | None) -> bool:
 	return quest_flows.available() and (row is None or quest_flows.may_manage(row))
 
 
-def switch_cart_reminder(on: bool) -> None:
+def switch_cart_reminder(on: bool, agreed: bool = False) -> None:
 	from commera.api.admin.abandoned_checkouts import save_recovery_settings
 
-	save_recovery_settings(enabled=on)
+	save_recovery_settings(enabled=on, take_over=agreed)

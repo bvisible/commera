@@ -40162,8 +40162,8 @@ msgid "The buyer has ordered again."
 msgstr "L'acquirente ha già ordinato di nuovo."
 
 #: commera/automation/follow_ups.py:60
-msgid "The buyer unsubscribed."
-msgstr "L'acquirente ha annullato l'iscrizione."
+msgid "The buyer refused these messages."
+msgstr "L'acquirente ha rifiutato questi messaggi."
 
 #: commera/automation/follow_ups.py:62
 msgid "The checkout did not tell this buyer that the shop may write to them, and they are not subscribed to the newsletter."

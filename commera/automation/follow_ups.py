@@ -53,7 +53,7 @@ def reasons() -> dict[str, str]:
 		"handed_over": _("The order was handed over: the days are now counted from there."),
 		"out_of_scope": _("The order holds none of the products chosen."),
 		"no_email": _("The order has no email address."),
-		"unsubscribed": _("The buyer unsubscribed."),
+		"unsubscribed": _("The buyer refused these messages."),
 		"not_told": _(
 			"The checkout did not tell this buyer that the shop may write to them, and they are not subscribed to the newsletter."
 		),

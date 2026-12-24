@@ -34,11 +34,10 @@ def cart_workflow(status: str = "active") -> dict:
 class TestTheShopOnBringBack(IntegrationTestCase):
 	def rows(self, *workflows, space="sales", company=None, manages=True):
 		with (
-			patch.object(quest_flows, "get_store") as store,
+			patch.object(quest_flows, "workflows_without_their_runs", return_value=list(workflows)),
 			patch.object(quest_flows, "available", return_value=manages),
 			patch.object(quest_flows, "may_manage", return_value=manages),
 		):
-			store.return_value.list.return_value = list(workflows)
 			found = neoffice_comeback.rows(space, company or get_shop_company())
 		return {row["key"]: row for row in found}
 
@@ -85,7 +84,7 @@ class TestTheShopOnBringBack(IntegrationTestCase):
 		self.assertIn("10", row["said"])
 		with patch("commera.api.admin.abandoned_checkouts.save_recovery_settings") as saved:
 			row["switch"](True)
-		saved.assert_called_once_with(enabled=True)
+		saved.assert_called_once_with(enabled=True, take_over=False)
 		self.assertIn("6", self.rows(cart_workflow())["shop_cart_reminder"]["said"])
 
 	def test_whoever_may_not_switch_reads_them_all_the_same(self):
@@ -118,3 +117,28 @@ class TestTheSwitchIsQuests(IntegrationTestCase):
 		self.assertTrue(row()["on"])
 		row()["switch"](False)
 		self.assertFalse(row()["on"])
+
+	def test_somebody_elses_message_asks_before_it_is_switched_on(
+		self,
+	):  # role-check: ok only the site's administrator may publish another account's workflow
+		from quest_automations.store import load, put
+
+		frappe.set_user("Administrator")
+		message = quest_flows.create_from_template("post_delivery_review")["name"]
+		cart = quest_flows.save_recovery(enabled=False)["flow_name"]
+		for name, key in ((message, f"shop_{message}"), (cart, "shop_cart_reminder")):
+
+			def row(key=key):
+				found = neoffice_comeback.rows("sales", get_shop_company())
+				return next(row for row in found if row["key"] == key)
+
+			with self.subTest(key):
+				put(name, "Workflow", {**load(name, True), "run_as": "Guest"})
+				self.assertIn("Guest", row()["ask"])
+				with self.assertRaisesRegex(frappe.ValidationError, "Guest"):
+					row()["switch"](True)
+				self.assertFalse(row()["on"])
+				row()["switch"](True, True)
+				self.assertTrue(row()["on"])
+				self.assertIsNone(row()["ask"], "it is theirs from now on")
+				row()["switch"](False)

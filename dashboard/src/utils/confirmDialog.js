@@ -9,16 +9,19 @@ export const confirmState = reactive({
   message: '',
   confirmLabel: '',
   cancelLabel: '',
+  confirmTheme: 'red', //// Neoffice — upstream's yes is always red; one that destroys nothing passes 'gray'
   resolve: null,
   // Where focus goes when the dialog closes and the control that opened it is gone, as a menu item
   // is once its menu closes. Without it focus falls to the page and the next Tab starts at the top.
   returnFocus: null,
 })
 
-export function askConfirm({ title, message, confirmLabel, cancelLabel, returnFocus = null }) {
+//// Neoffice — `confirmTheme`: see confirmState
+export function askConfirm({ title, message, confirmLabel, cancelLabel, confirmTheme = 'red', returnFocus = null }) {
   settleConfirm(false)
   return new Promise((resolve) => {
-    Object.assign(confirmState, { open: true, title, message, confirmLabel, cancelLabel, resolve, returnFocus })
+    //// Neoffice — `confirmTheme`: see confirmState
+    Object.assign(confirmState, { open: true, title, message, confirmLabel, cancelLabel, confirmTheme, resolve, returnFocus })
   })
 }
 

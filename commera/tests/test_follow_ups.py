@@ -578,6 +578,26 @@ class TestFollowUpsOnQuest(AutomationCase):
 			said = {row["error_summary"] for row in automations.get_automation_runs(automation)["runs"]}
 			self.assertIn(follow_ups.reasons()["unsubscribed"], said)
 
+	def test_the_history_says_that_a_second_request_for_a_review_stayed_back(self):
+		order = self.make_order()
+		first, second = (self.make_automation("post_delivery_review") for _automation in range(2))
+		self.happens("order_delivered", order)
+		for automation in (first, second):
+			run = self.go_on(self.go_on(self.runs(automation, order)["order_delivered"]))
+			self.assertEqual(run["status"], "succeeded")
+		self.assertEqual(len(self.sent()), 1)
+
+		frappe.set_user(self.owner)
+		with print_language("fr"):
+			said = [
+				(run["status"], run["error_summary"])
+				for automation in (first, second)
+				for run in automations.get_automation_runs(automation)["runs"]
+			]
+			self.assertEqual(said, [("Success", None), ("Skipped", follow_ups.reasons()["review_asked"])])
+		listed = {row["name"]: row["last_run_status"] for row in self.listed()}
+		self.assertEqual([listed[first], listed[second]], ["Success", "Skipped"])
+
 	def test_switching_it_off_stops_the_runs_that_wait(self):
 		automation = self.make_automation("restock_reminder")
 		order = self.make_order()

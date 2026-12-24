@@ -105,9 +105,10 @@ def get_automations(
 
 
 @frappe.whitelist(methods=["POST"])
-def set_automation_enabled(name: str, enabled: bool | int) -> dict:
+# //// Neoffice — `take_over`: Quest asks before somebody else's automation is published (quest_flows.take_over_question)
+def set_automation_enabled(name: str, enabled: bool | int, take_over: bool | int = False) -> dict:
 	if quest_runs_the_shop():  # //// Neoffice — see get_automations
-		return quest_flows.set_enabled(name, bool(cint(enabled)))
+		return quest_flows.set_enabled(name, bool(cint(enabled)), bool(cint(take_over)))
 	flow = frappe.get_doc(FLOW_DOCTYPE, cstr(name))
 	frappe.has_permission(FLOW_DOCTYPE, ptype="write", doc=flow, throw=True)
 
