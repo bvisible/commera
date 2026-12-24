@@ -1,0 +1,1 @@
+import{s as e}from"./translation-DshLDpAS.js";var t=e(`neoffice_theme`,!1);export{t};
