@@ -287,11 +287,16 @@ class TestBrandAndMargins(ResellerCase):
 		self.assertNotEqual(row["price"], row["cost"])
 
 	def test_the_examples_are_products_they_have_a_price_for(self):
-		self.assertEqual(
-			[row.name for row in choice.pick_examples([], [self.record_list])], [self.variant.name]
-		)
+		def names():
+			return {row.name for row in choice.pick_examples([], [self.record_list])}
+
+		self.assertEqual(names(), {self.variant.name})
 		with self.as_user(self.buyer):
 			self.assertEqual(len(api.price_catalogue_examples(70, "none", 0)["rows"]), 1)
+		page = frappe.copy_doc(frappe.get_doc("Style Attribute Variant", self.variant.name))
+		page.update({"attribute_value": "ZZ Other Colour", "route": None})
+		page.insert()
+		self.assertEqual(names(), {self.variant.name, page.name}, "one category fills the lines too")
 
 	def test_a_shop_that_holds_its_vat_on_its_items_offers_it(self):
 		company = get_store_company()

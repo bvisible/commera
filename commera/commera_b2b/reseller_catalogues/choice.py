@@ -317,18 +317,18 @@ def pick_examples(rules: list[dict], price_lists: list[str], how_many: int = 5) 
 	categories, among those the reseller has a price for."""
 	query, page, _item, category = shown_pages()
 	size, price = DocType("Color Size Item"), DocType("Item Price")
-	various = [
-		name
-		for _group, name in query.join(size)
+	priced = (
+		query.join(size)
 		.on((size.parent == page.name) & (size.parenttype == PRODUCT))
 		.join(price)
 		.on(price.item_code == size.item_code)
 		.where(price.price_list.isin(price_lists or [""]) & (price.price_list_rate > 0))
-		.select(category, Min(page.name))
-		.groupby(category)
 		.limit(how_many)
-		.run()
-	]
+	)
+	various = [name for _group, name in priced.select(category, Min(page.name)).groupby(category).run()]
+	if len(various) < how_many:  # fewer categories than that
+		various += [name for (name,) in priced.select(page.name).groupby(page.name).orderby(page.name).run()]
+		various = list(dict.fromkeys(various))[:how_many]
 	found = find_pages(only(products=various)) if various else []
 	keys = {kind: key for key, kind in LISTS.items() if key != "removed"}
 	own, seen = [], set()
