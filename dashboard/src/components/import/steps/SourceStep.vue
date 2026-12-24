@@ -9,7 +9,7 @@ const sources = computed(() =>
     {
       source: 'erpnext',
       catalog: 'erpnext',
-      title: 'ERPNext',
+      title: 'Neoffice', //// Neoffice — the merchant's own word for it
       body: __('Turn the items you already sell in ERPNext into products.'),
       icon: 'lucide-database',
       isShown: imp.erpnext.totalCount > imp.erpnext.webshopCount,

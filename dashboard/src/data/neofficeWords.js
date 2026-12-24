@@ -33,7 +33,12 @@ __('Solid', null, 'A colour without a pattern')
 __('Track', null, 'A parcel')
 __('Unfulfilled', null, 'An order')
 
+// The merchant works in Neoffice: upstream's name for the ERP is not a word they know. French elides before a vowel only.
+export const sayNeoffice = (text) =>
+  typeof text === 'string' ? text.replace(/\b(d|qu)['’]ERPNext/gi, (_match, word) => `${word}e Neoffice`).replaceAll('ERPNext', 'Neoffice') : text
+
 /** `translate` with the meaning each word has in this dashboard; a context said on the screen wins. */
 export function withMeanings(translate) {
-  return (text, replacements, context) => translate(text, replacements, context || (Object.hasOwn(CONTEXTS, text) ? CONTEXTS[text] : undefined))
+  return (text, replacements, context) =>
+    sayNeoffice(translate(text, replacements, context || (Object.hasOwn(CONTEXTS, text) ? CONTEXTS[text] : undefined)))
 }

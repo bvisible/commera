@@ -19,7 +19,8 @@ import { onSettingsClose } from '../ia/settings'
 import { importsLanded } from '../data/importFlow'
 import { openAddProduct } from '../data/addProduct'
 import { buildHomeTasks, describeStoreStatus, listBlockers, storeSlug } from '../data/home'
-import { isStorefrontPublished, siteState } from '../data/storefront' //// Neoffice — siteState
+import { siteState } from '../data/siteState' //// Neoffice
+import { isStorefrontPublished } from '../data/storefront'
 import { callShops, shopState } from '../data/shops' //// Neoffice
 import { captureStorePreview } from '../data/storePreview' //// Neoffice
 import { describeTakeover } from '../data/takeover' //// Neoffice
