@@ -12,6 +12,8 @@ from commera import merged_products, old_addresses, webshop_migration  # //// Ne
 from commera.commera_ecommerce.doctype.bulk_publish_variants.bulk_publish_variants import (
 	set_variants_published,
 )
+from commera.option_filters import get_option_facets
+from commera.patches import fill_the_options_of_the_shops_pages
 from commera.sdk import catalog
 
 # //// Neoffice — our M1-M5 test lives in test_webshop_catalog_migration.py (upstream owns test_webshop_migration.py).
@@ -158,6 +160,71 @@ class TestThePublicationFollowsTheWebsiteItem(FollowCase):
 		self.assertTrue(
 			frappe.db.exists("Color Size Item", {"item_code": first, "parenttype": "Style Attribute Variant"})
 		)
+
+	def get_option_rows(self, template):
+		return sorted(
+			frappe.get_all(
+				"Variant Option Value",
+				filters={"parent": ["in", [page.name for page in self.get_pages(template)]]},
+				fields=["item_code", "attribute", "value", "position"],
+				as_list=True,
+			)
+		)
+
+	def get_size_filter(self, attribute):
+		"""What the list offers under this attribute: {value: number of pages}."""
+		for facet in get_option_facets({}):
+			if facet["name"] == attribute:
+				return {value["value"]: value["count"] for value in facet["values"]}
+		return {}
+
+	def test_a_size_published_later_is_in_the_filters_and_leaves_them_with_its_sale(self):
+		template, (first, second) = self.make_coloured_template()
+		width = frappe.get_doc("Item", template).attributes[1].attribute
+		self.publish(template, first)
+		self.sync(template)
+		self.assertEqual(self.get_size_filter(width), {"A": 1})
+
+		self.publish(second)
+		self.sync(template)
+		self.assertEqual(
+			self.get_option_rows(template), sorted([(first, width, "A", 2), (second, width, "B", 2)])
+		)
+		self.assertEqual(self.get_size_filter(width), {"A": 1, "B": 1})
+
+		self.take_off(second)
+		self.sync(template)
+		self.assertEqual(self.get_size_filter(width), {"A": 1})
+
+	def test_the_undo_takes_the_options_of_a_later_size_away_again(self):
+		template, (first, second) = self.make_coloured_template()
+		self.publish(template, first)
+		self.sync(template)
+		before = self.get_option_rows(template)
+		self.publish(second)
+		self.sync(template)
+
+		migration.rollback(["pages"])
+
+		self.assertEqual(self.get_option_rows(template), before)
+
+	def test_the_patch_gives_a_page_carried_before_the_options_its_sizes_back(self):
+		template, variants = self.make_coloured_template()
+		width = frappe.get_doc("Item", template).attributes[1].attribute
+		self.publish(template, *variants)
+		self.publish(self.plain)
+		self.sync(template)
+		self.sync(self.plain)
+		as_imported = {product: self.get_option_rows(product) for product in (template, self.plain)}
+		pages = [page.name for product in as_imported for page in self.get_pages(product)]
+		frappe.db.delete("Variant Option Value", {"parent": ["in", pages]})
+		self.assertEqual(self.get_size_filter(width), {})
+
+		fill_the_options_of_the_shops_pages.execute()
+		fill_the_options_of_the_shops_pages.execute()
+
+		self.assertEqual({product: self.get_option_rows(product) for product in as_imported}, as_imported)
+		self.assertEqual(self.get_size_filter(width), {"A": 1, "B": 1})
 
 	def test_a_variant_taken_off_and_put_back_is_sold_again(self):
 		self.publish(self.template, *self.variants)
