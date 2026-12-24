@@ -437,7 +437,7 @@
 								{% set pickup_city = ", ".join([v.pickup_store.city, v.pickup_store.state, v.pickup_store.pincode] | select) %}
 								{% if pickup_city %}<span class="block"><bdi>{{ pickup_city | e }}</bdi></span>{% endif %}
 								{% if v.pickup_store.country %}<span class="block"><bdi>{{ v.pickup_store.country | e }}</bdi></span>{% endif %}
-								{% endfor %}
+								{% endfor %} {# //// Neoffice — of the lines above #}
 								{% if v.pickup_store.phone %}<span class="mt-1 block text-ink-gray-6"><bdi dir="ltr">{{ v.pickup_store.phone | e }}</bdi></span>{% endif %}
 								{% if v.pickup_store.directions_url %}<a href="{{ v.pickup_store.directions_url | e }}" target="_blank" rel="noopener noreferrer" class="mt-1 inline-block text-xs font-medium text-ink-gray-7 link hover:text-ink-gray-9">{{ _("Directions") }}</a>{% endif %}
 							</address>
@@ -452,7 +452,7 @@
 								<span class="block"><bdi>{{ ", ".join([address.address_line1, address.address_line2] | select) | e }}</bdi></span>
 								<span class="block"><bdi>{{ ", ".join([address.city, address.state, address.pincode] | select) | e }}</bdi></span>
 								<span class="block"><bdi>{{ address.country | e }}</bdi></span>
-								{% endfor %}
+								{% endfor %} {# //// Neoffice — of the lines above #}
 								{% if address.phone %}<span class="mt-1 block text-ink-gray-6"><bdi dir="ltr">{{ address.phone | e }}</bdi></span>{% endif %}
 							</address>
 						</div>
@@ -489,7 +489,7 @@
 								{% set pickup_city = ", ".join([v.pickup_store.city, v.pickup_store.state, v.pickup_store.pincode] | select) %}
 								{% if pickup_city %}<span class="block"><bdi>{{ pickup_city | e }}</bdi></span>{% endif %}
 								{% if v.pickup_store.country %}<span class="block"><bdi>{{ v.pickup_store.country | e }}</bdi></span>{% endif %}
-								{% endfor %}
+								{% endfor %} {# //// Neoffice — of the lines above #}
 								{% if v.pickup_store.phone %}<span class="mt-1 block text-ink-gray-6"><bdi dir="ltr">{{ v.pickup_store.phone | e }}</bdi></span>{% endif %}
 								{% if v.pickup_store.directions_url %}<a href="{{ v.pickup_store.directions_url | e }}" target="_blank" rel="noopener noreferrer" class="mt-1 inline-block text-xs font-medium text-ink-gray-7 link hover:text-ink-gray-9">{{ _("Directions") }}</a>{% endif %}
 							</address>
@@ -504,7 +504,7 @@
 							<span class="block"><bdi>{{ ", ".join([address.address_line1, address.address_line2] | select) | e }}</bdi></span>
 							<span class="block"><bdi>{{ ", ".join([address.city, address.state, address.pincode] | select) | e }}</bdi></span>
 							<span class="block"><bdi>{{ address.country | e }}</bdi></span>
-							{% endfor %}
+							{% endfor %} {# //// Neoffice — of the lines above #}
 							{% if address.phone %}<span class="mt-1 block text-ink-gray-6"><bdi dir="ltr">{{ address.phone | e }}</bdi></span>{% endif %}
 						</address>
 						{% else %}

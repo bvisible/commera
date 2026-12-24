@@ -34,6 +34,8 @@ from commera.orders import return_requests  # //// Neoffice
 from commera.orders.invoicing import read_order_invoices
 from commera.orders.refunds import cancel_shopper_order
 from commera.orders.return_window import get_next_return_by
+
+# //// Neoffice — upstream's return_items left out: a return is asked for (return_requests.py).
 from commera.orders.returns import get_returned_items_map, read_return_windows
 from commera.plugin_events import get_plugin_fieldnames, validate_plugin_fieldnames
 from commera.sdk.orders import read_order_results

@@ -145,7 +145,7 @@ def _load_listing_page(collection_handle: str | None, subcategories: list[str], 
 
 
 def get_selected_filters(form):
-	selected = frappe._dict(
+	selected = frappe._dict(  # //// Neoffice — see add_selected below
 		{key: [value for value in cstr(form.get(key)).split(",") if value] for key in LIST_FILTERS},
 		options=get_selected_options(form),
 		min=flt(form.get("min")) if form.get("min") else None,

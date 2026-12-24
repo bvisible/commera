@@ -828,7 +828,7 @@ class TestB2BQuotes(IntegrationTestCase):
 			quotation.append("items", {"item_code": self.second_item, "qty": 1, "warehouse": self.warehouse})
 		quotation.save()
 		sent = admin_b2b.send_quote(created["name"])
-		self.assertGreater(len(sent["items"]), 2)
+		self.assertGreater(len(sent["items"]), 2)  # //// Neoffice — see MAX_CART_LINES above
 		frappe.set_user(buyer)
 
 		b2b_api.start_quote_payment(
@@ -841,7 +841,7 @@ class TestB2BQuotes(IntegrationTestCase):
 		result = resolve_checkout_payment(sent["name"], COD_PAYMENT_MODE)
 
 		order = frappe.get_doc("Sales Order", result["order_name"])
-		self.assertEqual(len(order.items), 3)
+		self.assertEqual(len(order.items), 3)  # //// Neoffice — see MAX_CART_LINES above
 
 	def test_declining_a_sent_quote_needs_the_right_to_cancel_it(self):
 		self.make_approved_buyer()
