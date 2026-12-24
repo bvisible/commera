@@ -26,6 +26,8 @@ website_redirects = [
 # //// Neoffice — neoffice_theme's Catégories screen draws the shop's category tree: Store Collections only holds
 # //// categories, and a change (a new order writes the weight without events) is drawn on the shop's pages at once.
 shop_category_holders = ["Store Collections"]
+# //// Neoffice — and links to the page of a category that has no `route` (the webshop alone wrote one).
+shop_category_addresses = ["commera.webshop_catalog.category_pages.get_category_addresses"]
 shop_categories_changed = ["commera.storefront_cache.bump_catalog_and_shop"]
 
 # localize_request strips the language prefix and redirects before any path resolver runs. No

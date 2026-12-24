@@ -39929,3 +39929,15 @@ msgstr "{0} en stock · {1}"
 #, python-brace-format
 msgid "{0} reads as Low stock at or below this number. Nobody is notified."
 msgstr "{0} s'affiche en stock faible à ce nombre ou en dessous. Personne n'est averti."
+
+#: commera/webshop_catalog/fields.py:262
+msgid "The shop shows this category and gives it a page."
+msgstr "La boutique affiche cette catégorie et lui donne sa propre page."
+
+#: commera/webshop_catalog/fields.py:270
+msgid "Its place among its siblings on the shop: the higher first."
+msgstr "Sa place parmi ses voisines dans la boutique : plus le nombre est élevé, plus elle vient en premier."
+
+#: commera/webshop_catalog/fields.py:307
+msgid "What the customer reads. Empty: the name of the payment gateway."
+msgstr "Ce que lit le client. Laissé vide : le nom de la passerelle de paiement."

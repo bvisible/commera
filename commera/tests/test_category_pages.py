@@ -196,6 +196,24 @@ class TestTree(CategoryCase):
 		)
 
 
+class TestAddresses(CategoryCase):
+	"""What neoffice_theme's Catégories screen links to where no category has a `route` of its own."""
+
+	def test_a_category_a_visitor_finds_has_the_address_of_its_page(self):
+		addresses = category_pages.get_category_addresses()
+
+		self.assertEqual(addresses[self.tents], f"/products?category={self.handle_of(self.tents)}")
+		self.assertEqual(addresses[self.parent], f"/products?category={self.handle_of(self.parent)}")
+
+	def test_a_hidden_category_has_none(self):
+		if not frappe.get_meta("Item Group").has_field("show_in_website"):
+			self.skipTest("This site has no switch « on the shop »")
+		frappe.db.set_value("Item Group", self.tents, "show_in_website", 0)
+		self.refresh()
+
+		self.assertNotIn(self.tents, category_pages.get_category_addresses())
+
+
 class TestShopPage(CategoryCase):
 	def shop_page(self, **query):
 		for name in ("form_dict", "request", "lang"):

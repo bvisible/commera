@@ -45004,3 +45004,15 @@ msgstr ""
 #, python-brace-format
 msgid "{0} reads as Low stock at or below this number. Nobody is notified."
 msgstr ""
+
+#: commera/webshop_catalog/fields.py:262
+msgid "The shop shows this category and gives it a page."
+msgstr ""
+
+#: commera/webshop_catalog/fields.py:270
+msgid "Its place among its siblings on the shop: the higher first."
+msgstr ""
+
+#: commera/webshop_catalog/fields.py:307
+msgid "What the customer reads. Empty: the name of the payment gateway."
+msgstr ""
