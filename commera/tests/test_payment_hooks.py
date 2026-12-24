@@ -375,12 +375,12 @@ class TestPaymentHookIdempotency(IntegrationTestCase):
 				"usage_limit": 1,
 			}
 		)
-		code = add_code(discount, f"zz{frappe.generate_hash(length=8)}")
+		code = add_code(discount, f"zz{frappe.generate_hash(length=8)}")  # //// Neoffice — a name
 		quotation = self.create_cart_quotation()
 		quotation.custom_discount_codes = code
 		quotation.save(ignore_permissions=True)
 		self.assertEqual(flt(quotation.custom_code_order_discount), 10)
-		add_usage({discount: 10}, {code}, 0)
+		add_usage({discount: 10}, {code}, 0)  # //// Neoffice — a name
 		return quotation, discount
 
 	def test_a_captured_payment_places_its_order_past_a_discount_limit_reached_meanwhile(self):

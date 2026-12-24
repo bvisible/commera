@@ -28,7 +28,7 @@ from commera.b2b import (
 from commera.b2b.neo_settings import get_buyer_customer, is_reseller, plain_line, plain_text  # //// Neoffice
 from commera.b2b.quote_party import write_requester
 from commera.b2b.quote_settings import get_new_valid_till, takes_requests
-from commera.b2b.settings import (
+from commera.b2b.settings import (  # //// Neoffice — is_b2b_quotes_enabled left out: see takes_requests
 	get_wholesale_customer,
 	is_b2b_enabled,
 )

@@ -30,7 +30,7 @@ from commera.checkout_state import (
 from commera.core import (
 	ADDRESS_TYPES,
 	create_party,
-	get_checkout_address_title,
+	get_checkout_address_title,  # //// Neoffice — get_customer_contact left out: see get_guest_party
 	get_user_by_email,
 	is_shoppers_address,
 	new_cart_quotation,

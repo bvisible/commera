@@ -8,6 +8,8 @@ from urllib.parse import urlsplit
 
 import frappe
 from frappe import _
+
+# //// Neoffice — upstream takes the base of its steps from Frappe 16's engine here: see automation/engine.py below.
 from frappe.translate import print_language
 from frappe.utils import cint, cstr, sanitize_html, validate_email_address
 

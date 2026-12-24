@@ -129,6 +129,7 @@ RETURN_CLEARED_FIELDS = (
 def make_return_note(original_dn, item_map: dict, sales_order_id):
 	"""ERPNext's mapper negates the order discount; the shopper's return refunds no shipping or COD charge."""
 	return_dn = make_delivery_note_return(original_dn.name)
+	# //// Neoffice — upstream reads the delivered lines again here: see item.qty below.
 	kept = []
 	for item in return_dn.items:
 		meta = item_map.get(item.dn_detail)

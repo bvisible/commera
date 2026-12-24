@@ -196,7 +196,7 @@ def get_tab_condition(rule, tab: str):
 			(rule.custom_shop_budget > 0)
 			& (rule.custom_shop_discount_given >= records.get_company_budget(rule))
 		)
-		live = (rule.disable == 0) & started & running
+		live = (rule.disable == 0) & started & running  # //// Neoffice — the Pricing Rule's own switch
 		return live & used_up if tab == "used_up" else live & used_up.negate()
 	if tab == "scheduled":
 		# //// Neoffice — the Discounts screen works on ERPNext's Pricing Rules and Coupon Codes.
