@@ -278,20 +278,35 @@ def is_awaited(line) -> bool:
 
 
 def get_order_line_notes(line_names: list[str]) -> dict[str, str]:
-	"""Under an ordered line: the name of its source, then the date written on the order while it is awaited."""
+	"""Under an ordered line: the name of its source, then the date written on the order while it is awaited. Nothing under a line its buyer
+	collects: what matters is the place where it waits, and nothing is delivered."""
 	engine = get_engine() if line_names else None
 	if not engine:
 		return {}
 	from commera.commera_loyalty.sales import get_card_items
 
 	notes, cards = {}, get_card_items()
-	for line in frappe.get_all(
+	lines = frappe.get_all(
 		"Sales Order Item",
 		filters={"name": ["in", line_names]},
-		fields=["name", "item_code", "warehouse", "delivery_date", "qty", "delivered_qty", "returned_qty"],
-	):
+		fields=[
+			"name",
+			"parent",
+			"item_code",
+			"warehouse",
+			"delivery_date",
+			"qty",
+			"delivered_qty",
+			"returned_qty",
+		],
+	)
+	pickups = {"name": ["in", list({line.parent for line in lines})], "custom_is_store_pickup": 1}
+	collected = set(frappe.get_all("Sales Order", filters=pickups, pluck="name"))
+	for line in lines:
 		# A gift card comes by email: no place, no date.
-		if line.item_code not in cards and engine.get_source_for_warehouse(line.warehouse):
+		if line.parent in collected or line.item_code in cards:
+			continue
+		if engine.get_source_for_warehouse(line.warehouse):
 			expected = is_awaited(line) and _("Expected delivery: {0}").format(formatdate(line.delivery_date))
 			notes[line.name] = " · ".join(filter(None, [engine.get_source_label(line.warehouse), expected]))
 	return notes

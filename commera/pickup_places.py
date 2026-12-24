@@ -8,11 +8,13 @@ from itertools import pairwise
 import frappe
 from babel.dates import format_interval, format_skeleton, get_day_names
 from frappe import _
+from frappe.permissions import has_user_permission
 from frappe.utils import cint, cstr, get_time, now_datetime
 
 from commera import doctype_owner
 from commera.localization import street
-from commera.utils import get_directions_url, get_pickup_addresses
+from commera.roles import is_commera_admin
+from commera.utils import PICKUP_ADDRESS_FIELDS, get_directions_url, get_pickup_addresses
 from commera.webshop_catalog.quantities import get_reader_locale
 
 HOURS_SETTINGS = "Opening Hours Settings"
@@ -99,6 +101,8 @@ def describe_settings(warehouses: list[str]) -> dict:
 	return {
 		"business_week": describe_week(business) if business and business.configured else [],
 		"has_business_hours": bool(engine),
+		"can_open_business_hours": doctype_owner.is_doctype_loadable(HOURS_SETTINGS)
+		and bool(frappe.has_permission(HOURS_SETTINGS, "read")),
 		"weekdays": [{"value": weekday, "label": name_weekday(weekday)} for weekday in WEEKDAYS],
 		"delays": [
 			{"value": delay, "label": write_delay(delay) if delay else _("Not announced")} for delay in DELAYS
@@ -125,6 +129,67 @@ def write_summary(place, engine, business) -> str:
 	elif engine:
 		said.append(_("Neoffice hours") if business.configured else _("no opening hours"))
 	return " · ".join(said)
+
+
+def open_place(warehouse: str):
+	"""The warehouse as whoever runs the shop may save it here. Its record is the ERP's, which an Item Manager alone writes: the shop's
+	own admin, who reads it, saves its pickup place through the actions that call this, and nothing else of it."""
+	warehouse_doc = frappe.get_doc("Warehouse", warehouse)
+	warehouse_doc.check_permission("read")
+	warehouse_doc.flags.ignore_permissions = is_commera_admin()
+	return warehouse_doc
+
+
+def is_unchanged(address, values: dict) -> bool:
+	"""The form sends the address with the hours: one nobody touched is not written, and stays the company's when it is."""
+	if not address:
+		return False
+	shown = {**address, "address_line1": street.get_street_line(address)}
+	# No title sent: the address keeps its own.
+	sent = [name for name in PICKUP_ADDRESS_FIELDS if name != "address_title" or values.get(name)]
+	return all(_plain(values.get(fieldname)) == _plain(shown.get(fieldname)) for fieldname in sent)
+
+
+def _plain(value):
+	"""A pin is GeoJSON, as a text or parsed; one that cannot be read is compared as it is."""
+	if isinstance(value, str) and value.lstrip().startswith("{"):
+		try:
+			value = frappe.parse_json(value)
+		except ValueError:
+			return value.strip()
+	return value if isinstance(value, dict) else cstr(value).strip()
+
+
+def leave_shared_address(warehouse_doc, address):
+	"""The address this person may change for the place, None for a new one. Shared with a company, a customer or another warehouse, it says
+	where they are too: who may not write it gives the place an address of its own, and the shared one keeps every word."""
+	if not address or not is_commera_admin():
+		return address
+	address_doc = frappe.get_doc("Address", address.name)
+	if address_doc.has_permission("write"):
+		return address
+	if not has_user_permission(address_doc):
+		raise frappe.PermissionError
+	if is_of_the_place(address_doc, warehouse_doc):
+		return address
+	link = {"parenttype": "Address", "parent": address.name}
+	frappe.db.delete("Dynamic Link", {**link, "link_doctype": "Warehouse", "link_name": warehouse_doc.name})
+	frappe.clear_document_cache("Address", address.name)
+	return None
+
+
+def open_address(address_doc, warehouse_doc):
+	"""As `open_place`, for an address that is this place's and nobody else's; its street line was typed with the house number."""
+	if street.keeps_house_number():
+		address_doc.set(street.HOUSE_NUMBER_FIELD, "")
+	if is_of_the_place(address_doc, warehouse_doc) and has_user_permission(address_doc):
+		address_doc.flags.ignore_permissions = warehouse_doc.flags.ignore_permissions
+
+
+def is_of_the_place(address_doc, warehouse_doc) -> bool:
+	return {(link.link_doctype, link.link_name) for link in address_doc.links} == {
+		("Warehouse", warehouse_doc.name)
+	}
 
 
 def write_settings(warehouse_doc, values: dict):
