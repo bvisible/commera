@@ -9,12 +9,11 @@ import frappe
 
 from commera import guest_gates, shop
 from commera.sdk import catalog
+from commera.tests.shop_sheet_support import say, use_sheets
 from commera.tests.test_order_access import make_website_user
 from commera.tests.test_sold_out_page import SoldOutCase
 from commera.tests.test_used_unit_page import UsedUnitCase
-from commera.tests.test_webshop_content import CONTENT_PARTS
-from commera.webshop_catalog import card_marks, sources, stock
-from commera.webshop_catalog.fields import install_fields
+from commera.webshop_catalog import card_marks, shop_sheet, sources, stock
 
 SETTINGS = {"stock_display": "in_stock", "low_stock": 3, "show_reference": True, "show_notify": True}
 MARKS = "commera.webshop_catalog.card_marks"
@@ -26,8 +25,7 @@ class CardCase(SoldOutCase):
 	@classmethod
 	def setUpClass(cls):
 		super().setUpClass()
-		install_fields("price_on_request", "backorder", *CONTENT_PARTS)
-		frappe.db.commit()
+		use_sheets(cls)
 
 	def setUp(self):
 		super().setUp()
@@ -89,7 +87,7 @@ class TestWhatAClickDoes(CardCase):
 	def test_a_price_on_request_is_asked_for(self):
 		for item_code in self.size_item_codes:
 			frappe.db.delete("Item Price", {"item_code": item_code})
-			frappe.db.set_value("Item", item_code, "custom_price_on_request", 1)
+			shop_sheet.write_item(item_code, {"price_on_request": 1})
 
 		self.assertEqual(self.get_card()["action"], "ask")
 
@@ -141,14 +139,15 @@ class TestTheState(CardCase):
 
 	def test_what_is_ordered_gives_its_delay_in_a_few_words(self):
 		self.put_in_stock(self.second, 0)
-		frappe.db.set_value("Item", self.second, "custom_on_backorder", 1)
+		shop_sheet.write_item(self.second, {"on_backorder": 1})
 		for days, text in ((10, "On order, 10 days"), (1, "On order, 1 day"), (0, "On backorder")):
 			with self.subTest(days):
 				frappe.db.set_value("Item", self.second, "lead_time_days", days)
 				self.assertEqual(self.get_line(), (text, "amber"))
 
 	def test_what_is_on_the_shelf_is_said_before_what_can_be_ordered(self):
-		frappe.db.set_value("Item", self.first, {"custom_on_backorder": 1, "lead_time_days": 10})
+		shop_sheet.write_item(self.first, {"on_backorder": 1})
+		frappe.db.set_value("Item", self.first, "lead_time_days", 10)
 
 		self.assertEqual(self.get_line(), ("In stock", "green"))
 
@@ -168,7 +167,7 @@ class TestTheState(CardCase):
 			self.assertEqual(self.get_line(), ("Only 2 pieces left", "amber"))
 
 	def test_who_asks_for_a_price_reads_when_the_shop_answers(self):
-		frappe.db.set_value("Item", self.second, "custom_price_on_request", 1)
+		shop_sheet.write_item(self.second, {"price_on_request": 1})
 		self.keep_one_size()
 		frappe.db.delete("Item Price", {"item_code": self.second})
 		self.settings["price_request_note"] = "We reply within one working day."
@@ -189,16 +188,11 @@ class TestWhatTheCardShows(CardCase):
 		self.assertNotIn("reference", self.get_card())
 
 	def test_a_film_is_announced_when_the_page_plays_one(self):
-		item = frappe.get_doc("Item", self.item_template)
-		item.append(
-			"custom_product_blocks", {"block_type": "Tab", "title": "Care", "content": "<p>Wash cold</p>"}
-		)
-		item.append("custom_product_blocks", {"block_type": "Video", "title": "No address"})
-		item.save()
+		tab = {"label": "Care", "content": "<p>Wash cold</p>"}
+		say(self.item_template, tabs=[tab], videos=[{"source": "YouTube", "title": "No address"}])
 		self.assertNotIn("has_video", self.get_card())
 
-		item.append("custom_product_blocks", {"block_type": "Video", "url": "https://youtu.be/dQw4w9WgXcQ"})
-		item.save()
+		say(self.item_template, videos=[{"source": "YouTube", "url": "https://youtu.be/dQw4w9WgXcQ"}])
 		self.assertTrue(self.get_card()["has_video"])
 
 	def test_the_short_text_of_the_page_comes_before_the_description_of_the_item(self):
@@ -206,7 +200,10 @@ class TestWhatTheCardShows(CardCase):
 		frappe.db.set_value("Item", self.item_template, template)
 		self.assertEqual(self.get_card()["summary"], "Blown glass One litre")
 
-		frappe.db.set_value("Item", self.item_template, "custom_short_description", "Glass & <b>cork</b>")
+		say(self.item_template, web_long_description="<p>The text of the shop</p>")
+		self.assertEqual(self.get_card()["summary"], "The text of the shop")
+
+		say(self.item_template, short_description="Glass & <b>cork</b>")
 		self.assertEqual(self.get_card()["summary"], "Glass & cork")
 
 	def test_a_description_that_repeats_the_name_is_left_out_and_a_long_one_is_cut(self):

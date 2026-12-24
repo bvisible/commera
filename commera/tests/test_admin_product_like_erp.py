@@ -149,7 +149,7 @@ class TestTheItemIsTheErps(ProductLikeErpTestCase):
 		self.assertEqual(item_code, code)
 		self.assertNotEqual(item.item_name, code)
 		self.assertEqual((item.is_stock_item, item.stock_uom), (0, uom))
-		self.assertIn("A plain cup", item.description)
+		self.assertIn("A plain cup", get_product(item_code)["description"])
 		self.assertEqual(flt(item.standard_rate), 12)
 		self.assertEqual(
 			flt(
@@ -289,7 +289,7 @@ class TestEveryProductHasItsWebsiteItem(ProductLikeErpTestCase):
 
 		website_item = self.website_item(item_code)
 		self.assertEqual(website_item.web_item_name, title)
-		self.assertIn("New words", website_item.description)
+		self.assertIn("New words", get_product(item_code)["description"])
 
 	def test_an_item_imported_from_erpnext_gets_one(self):
 		from commera import erpnext_import
@@ -372,17 +372,13 @@ class TestOnlineIsOneThing(ProductLikeErpTestCase):
 		set_product_published(item_code, 1)
 		frappe.set_user("Administrator")
 		item = frappe.get_doc("Item", item_code)
-		item.append(
-			"custom_product_blocks", {"block_type": "Tab", "title": "Care", "content": "Wash by hand"}
-		)
+		item.description = "Wash by hand"
 		item.save()
 
 		with patch.object(frappe.db, "commit"):
 			sync_product(item_code)
 
-		self.assertEqual(
-			frappe.get_all("Commera Product Block", filters={"parent": item_code}, pluck="title"), ["Care"]
-		)
+		self.assertIn("Wash by hand", get_product(item_code)["description"])
 
 
 class TestNoWriteBesideTheErp(ProductLikeErpTestCase):

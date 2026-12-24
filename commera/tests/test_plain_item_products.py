@@ -3,6 +3,7 @@ from erpnext.controllers.item_variant import create_variant
 from frappe.utils import getdate
 
 from commera.api.admin.catalog import (
+	add_products_to_collection,  # //// Neoffice
 	get_product,
 	get_products,
 	save_product_options,
@@ -175,9 +176,9 @@ class TestPlainItemProducts(ProductOnboardingTestCase):
 
 	def test_a_plain_product_joins_its_collections_and_keeps_its_item_group(self):
 		other_group = self.make_item_group_named(f"Plain Other {self.suffix}")
-		item = frappe.get_doc("Item", self.plain_item)
-		item.set("custom_collections", [{"item_group": other_group}, {"item_group": self.item_group}])
-		item.save()
+		# //// Neoffice — upstream ticks them on the Item's form, which holds nothing of the shop here.
+		other = add_category_collection(other_group)
+		add_products_to_collection([self.plain_item], other)
 
 		configurator = frappe.db.get_value("Style Attribute Configurator", {"item_template": self.plain_item})
 		self.assertEqual(frappe.db.get_value("Item", self.plain_item, "item_group"), self.item_group)

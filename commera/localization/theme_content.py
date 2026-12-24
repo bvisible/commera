@@ -191,9 +191,18 @@ def get_page_texts(item_style: str) -> dict[str, str]:
 
 def get_short_texts(item_styles: list) -> dict[str, str]:
 	"""{product: the short text under its title} in the language of the request, for the cards of a list."""
+	return read_page_text(item_styles, "short_description")
+
+
+def get_long_texts(item_styles: list) -> dict[str, str]:
+	"""{product: the text its page shows in place of the item's} in the language of the request, for the same cards."""
+	return read_page_text(item_styles, "description")
+
+
+def read_page_text(item_styles: list, field: str) -> dict[str, str]:
 	if not get_language() or not item_styles:
 		return {}
-	items, source = get_website_items(item_styles), PAGE_TEXT_FIELDS["short_description"]
+	items, source = get_website_items(item_styles), PAGE_TEXT_FIELDS[field]
 	found = read("Website Item", list(items.values()), [source])
 	return {style: found[(name, source)] for style, name in items.items() if (name, source) in found}
 

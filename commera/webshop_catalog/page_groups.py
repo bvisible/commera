@@ -7,35 +7,47 @@ from collections import defaultdict
 
 import frappe
 from frappe.utils import create_batch
+from frappe.utils.nestedset import get_root_of
 
+from commera import product_collections as collections
 from commera.search.build import enqueue_full_rebuild
 from commera.search.source_sync import queue_variants
 from commera.storefront_cache import bump_catalog
 from commera.utils import IN_CLAUSE_CHUNK_SIZE
+from commera.webshop_catalog.category_groups import COLLECTION, get_group_map, get_page_group
 
 PAGE = "Style Attribute Variant"
-
-
-def get_group_map() -> dict[str, str]:
-	"""Item group -> the one the shop sells it under, where the settings name one."""
-	groups = {}
-	for row in frappe.get_cached_doc("Commera Settings").ecommerce_item_group_mapping:
-		groups.setdefault(row.original_item_group, row.ecommerce_item_group)
-	return groups
-
-
-def get_page_group(item_group: str | None) -> str | None:
-	"""The group a page takes when its item is in `item_group`."""
-	return get_group_map().get(item_group) or item_group
 
 
 def on_item_change(doc, method=None):
 	"""on_change runs after save and after db_set; a new item has no page yet."""
 	if doc.flags.in_insert:
 		return
+	previous = doc.get_doc_before_save()
 	# Without a snapshot nothing tells what changed, so look.
-	if not doc.get_doc_before_save() or doc.has_value_changed("item_group"):
+	if not previous or doc.has_value_changed("item_group"):
 		queue_variants([page.name for page in write_groups(doc.name) if page.is_published])
+	# The screen of the shop writes the collections itself, right after the save, and says so by this flag.
+	if previous and previous.item_group != doc.item_group and not doc.flags.collections_chosen:
+		change_category(doc.name, previous.item_group, doc.item_group)
+
+
+def change_category(item_code: str, old_group: str | None, new_group: str | None) -> None:
+	"""An item filed in another group in the ERP leaves its old category for the new one, as in the old shop. Its other
+	collections stay."""
+	product = collections.get_product_configurators([item_code]).get(item_code)
+	if not product:
+		return
+	entered = get_page_group(new_group)
+	left = {old_group, get_page_group(old_group)} - {None, entered}
+	held = collections.get_collections_by_product([product]).get(product)
+	if left and held:
+		filters = {"name": ("in", held), "title": ("in", list(left))}
+		if names := frappe.get_all(COLLECTION, filters=filters, pluck="name"):
+			collections.remove_collection_products(product, names)
+	# These two hold the categories, never a product.
+	if entered and entered not in (get_root_of("Item Group"), collections.STORE_COLLECTIONS):
+		collections.sync_mirrored_categories(product, [entered])
 
 
 def follow_all_items() -> int:

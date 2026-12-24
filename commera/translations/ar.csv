@@ -8584,3 +8584,5 @@ yesterday,أمس,Store pickup
 Stock Changed,تغيّر المخزون
 Pick up,استلام,Store pickup
 Pickup from,الاستلام من,Store pickup
+"This is the text of the item, the one its documents print. What you write here is for the shop alone.",هذا نص الصنف، النص الذي تطبعه مستنداته. ما تكتبه هنا مخصص للمتجر وحده.,
+"The text of the shop. Empty, the page shows the text of the item.",نص المتجر. إذا كان فارغًا، تعرض الصفحة نص الصنف.,

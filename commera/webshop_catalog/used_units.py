@@ -6,11 +6,11 @@ import frappe
 from frappe import _
 from frappe.utils import cint, cstr, flt
 
+from commera.webshop_catalog import shop_sheet
 from commera.webshop_catalog.condition import FEED_VALUES, FIELD
 from commera.webshop_catalog.linked_items import get_codes_to_sell, read_linked_items
 from commera.webshop_catalog.sold_units import get_sold_items
 
-POINT = "Commera Condition Point"
 CHECKED, DEFECT = "Check Done", "Defect"
 # From the best to the worst, as the page lines them up.
 GRADES = ("Like New", "Very Good", "Good", "Fair")
@@ -59,16 +59,9 @@ def read_units(item_codes: list[str]) -> dict[str, frappe._dict]:
 
 def read_points(item_codes: list[str]) -> dict[str, list]:
 	"""What the merchant wrote of each unit, line by line, a defect with its photo."""
-	points = {}
-	if frappe.db.exists("DocType", POINT):
-		for row in frappe.get_all(
-			POINT,
-			filters={"parenttype": "Item", "parent": ("in", item_codes)},
-			fields=["parent", "kind", "text", "image"],
-			order_by="idx asc",
-		):
-			points.setdefault(row.parent, []).append(row)
-	return points
+	sheets = shop_sheet.read_rows(item_codes)
+	rows = shop_sheet.read_table([sheet.name for sheet in sheets.values()], shop_sheet.CONDITION_POINTS)
+	return {code: rows[sheet.name] for code, sheet in sheets.items() if sheet.name in rows}
 
 
 def get_grade(unit: frappe._dict) -> str:

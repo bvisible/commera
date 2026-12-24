@@ -9,14 +9,19 @@ import frappe
 from commera.api.admin import catalog
 from commera.api.admin.google_readiness import get_google_readiness
 from commera.catalog import completeness, google_readiness
-from commera.merchant_feed_rules import ITEM_CATEGORY, ITEM_EXCLUDED
 from commera.tests.guest_gate_support import CUSTOMER
+from commera.tests.shop_sheet_support import say, use_sheets
 from commera.tests.test_admin_shops import ShopScreenCase
-from commera.webshop_catalog.content import SHORT_DESCRIPTION_FIELD
+from commera.webshop_catalog import shop_sheet
 
 
 class ProductsCase(ShopScreenCase):
 	"""The published product of the fixtures at SALE_PRICE, one ready to go online, and one without a price."""
+
+	@classmethod
+	def setUpClass(cls):
+		super().setUpClass()
+		use_sheets(cls)
 
 	def setUp(self):
 		super().setUp()
@@ -68,8 +73,8 @@ class TestWhatAProductLacks(ProductsCase):
 
 		item = frappe.get_doc("Item", self.unpriced)
 		item.description = "<p>A cotton tablecloth.</p>"
-		item.set(ITEM_CATEGORY, "Home & Garden > Linens")
 		item.save()
+		shop_sheet.write_item(self.unpriced, {"google_product_category": "Home & Garden > Linens"})
 		for code in catalog.get_size_item_codes(self.unpriced):
 			frappe.get_doc(
 				{"doctype": "Item Barcode", "parent": code, "parenttype": "Item", "parentfield": "barcodes"}
@@ -87,7 +92,7 @@ class TestWhatAProductLacks(ProductsCase):
 
 	def test_the_short_text_printed_under_the_title_is_a_text(self):
 		for text, is_missing in (("ZZ Bulk Ready", True), ("  ", True), ("A bowl turned by hand.", False)):
-			frappe.db.set_value("Item", self.ready, SHORT_DESCRIPTION_FIELD, text)
+			say(self.ready, short_description=text)
 			with self.subTest(text):
 				self.assertEqual("description" in self.points(self.ready), is_missing)
 				self.assertEqual("description" in completeness.get_lacks()[self.ready], is_missing)
@@ -98,7 +103,7 @@ class TestWhatAProductLacks(ProductsCase):
 		self.assertIn("photo", self.points(self.ready))
 
 	def test_no_advice_while_the_feed_is_off_or_the_product_kept_out(self):
-		frappe.db.set_value("Item", self.ready, ITEM_EXCLUDED, 1)
+		shop_sheet.write_item(self.ready, {"exclude_from_google_shopping": 1})
 		self.assertNotIn("barcode", self.points(self.ready))
 
 		self.use_feed(on=False)

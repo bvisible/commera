@@ -2,11 +2,11 @@
 from xml.etree import ElementTree
 
 import frappe
-from frappe.custom.doctype.custom_field.custom_field import create_custom_fields
 
 from commera import seo
 from commera.merchant_feed import GOOGLE_NAMESPACE, MerchantFeed, merchant_id
 from commera.sdk import catalog
+from commera.tests.shop_sheet_support import use_condition_fields
 from commera.tests.test_market_card_prices import CardPriceTestCase
 from commera.tests.test_webshop_storefront_pages import render_section
 
@@ -14,24 +14,13 @@ G = f"{{{GOOGLE_NAMESPACE}}}"
 NEW = "https://schema.org/NewCondition"
 USED = "https://schema.org/UsedCondition"
 REFURBISHED = "https://schema.org/RefurbishedCondition"
-# The field as the webshop made it: a migrated site keeps it.
-WEBSHOP_FIELD = {
-	"fieldname": "item_condition",
-	"fieldtype": "Select",
-	"label": "Condition",
-	"options": "New\nRefurbished\nSecond-hand",
-	"default": "New",
-	"insert_after": "description",
-}
 
 
 class TestCondition(CardPriceTestCase):
 	@classmethod
 	def setUpClass(cls):
 		super().setUpClass()
-		if not frappe.get_meta("Item").has_field("item_condition"):
-			create_custom_fields({"Item": [WEBSHOP_FIELD]})
-		frappe.db.commit()
+		use_condition_fields(cls)
 
 	def unit(self, label, condition):
 		name, item_codes = self.make_product(label, {"M": (80, 100), "L": (80, 100)})

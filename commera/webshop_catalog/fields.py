@@ -2,7 +2,7 @@
 """The custom fields each part of the webshop migration needs, all installed on every site where Commera is awake."""
 
 import frappe
-from frappe.custom.doctype.custom_field.custom_field import create_custom_fields, delete_custom_fields
+from frappe.custom.doctype.custom_field.custom_field import delete_custom_fields
 
 from commera import (
 	guest_gates,
@@ -10,45 +10,22 @@ from commera import (
 	shop,
 )  # //// Neoffice — the words of « Who Sees The Prices », the feed, how one buys
 from commera.webshop_catalog import filter_layout  # //// Neoffice — the layouts a merchant can pick
+from commera.webshop_catalog.item_fields import create_custom_fields
 
 # The mark of the fields Commera makes. A field of the same name made by another app (the webshop had
 # some) is read as it is: never relabelled, never removed.
 MODULE = "Commera Ecommerce"
 # Fields that share a place on a form, from the field they follow: each goes after the one above it.
 CHAINS = {
-	# The order the product page shows them.
-	"Item": (
-		"custom_webshop_content_section",
-		"custom_short_description",
-		"custom_long_description",
-		"website_specifications",
-		"custom_product_blocks",
-	),
 	# The stock choice stays with the warehouse, the promises get a section of their own after it.
 	"Commera Settings": ("ecommerce_warehouse", "custom_allow_items_not_in_stock", "custom_promises_section"),
 }
 
 # //// Neoffice — the switch « on the shop » of a category, off by default as the webshop's was.
 CATEGORY_SWITCH = "show_in_website"
-IS_USED = 'eval:doc.item_condition && doc.item_condition != "New"'
-CONTENT_SECTION = {
-	"fieldname": "custom_webshop_content_section",
-	"fieldtype": "Section Break",
-	"label": "Product Page Content",
-	"insert_after": "description",
-	"collapsible": 1,
-}
-BLOCKS_FIELDS = [
-	CONTENT_SECTION,
-	{
-		"fieldname": "custom_product_blocks",
-		"fieldtype": "Table",
-		"label": "Videos, Tabs And Offers",
-		"options": "Commera Product Block",
-		"insert_after": "custom_webshop_content_section",
-	},
-]
 
+# What the shop says of a product goes on its Website Item (shop_sheet.py): no part has a field for the Item, and one that
+# declared some would be left without them (item_fields.py).
 FIELDS = {
 	# //// Neoffice — several shops (shop.py): which shops sell a page, and whether a shop sells only its own.
 	"shops": {
@@ -98,53 +75,6 @@ FIELDS = {
 			},
 		],
 	},
-	# The webshop's own names for these fields, so a migrated site keeps what it wrote (condition.py, used_units.py).
-	"second_hand": {
-		"Item": [
-			{
-				"fieldname": "item_condition",
-				"fieldtype": "Select",
-				"label": "Item Condition",
-				"options": "New\nRefurbished\nSecond-hand",
-				"default": "New",
-				"insert_after": "description",
-			},
-			{
-				"fieldname": "condition_grade",
-				"fieldtype": "Select",
-				"label": "Condition Grade",
-				"options": "\nLike New\nVery Good\nGood\nFair",
-				"insert_after": "item_condition",
-				"depends_on": IS_USED,
-			},
-			{
-				"fieldname": "condition_of_item",
-				"fieldtype": "Link",
-				"label": "Used Unit Of",
-				"options": "Item",
-				"description": "The new item this unit is a used or refurbished copy of",
-				"insert_after": "condition_grade",
-				"depends_on": IS_USED,
-			},
-			{
-				"fieldname": "condition_details",
-				"fieldtype": "Small Text",
-				"label": "Condition Details",
-				"description": "Signs of use, missing accessories, replaced parts. Shown to the customer.",
-				"insert_after": "condition_of_item",
-				"depends_on": IS_USED,
-			},
-			# Ours: the webshop had one text, without photos. It comes last in the webshop's section when there is one.
-			{
-				"fieldname": "custom_condition_points",
-				"fieldtype": "Table",
-				"label": "Checks And Defects",
-				"options": "Commera Condition Point",
-				"insert_after": "condition_details",
-				"depends_on": IS_USED,
-			},
-		]
-	},
 	"migration": {
 		"Commera Settings": [
 			{
@@ -157,45 +87,44 @@ FIELDS = {
 			}
 		]
 	},
-	"price_on_request": {
-		"Item": [
+	# //// Neoffice — a demo product is marked in the shop (sample_products.py): upstream marks the ERP's Item.
+	"samples": {
+		"Style Attribute Configurator": [
 			{
-				"fieldname": "custom_price_on_request",
+				"fieldname": "custom_is_sample_product",
 				"fieldtype": "Check",
-				"label": "Price On Request",
-				"insert_after": "is_stock_item",
-				"description": 'No price and no cart: the shop shows "Price on request" and a way to ask.',
+				"label": "Sample Product",
+				"insert_after": "recommended_items",
+				"hidden": 1,
+				"read_only": 1,
+				"no_copy": 1,
 			}
 		]
 	},
-	"descriptions": {
-		"Item": [
-			CONTENT_SECTION,
+	# //// Neoffice — what the Website Item of the webshop has no field for (shop_sheet.py).
+	"shop_sheet": {
+		"Website Item": [
 			{
-				"fieldname": "custom_short_description",
-				"fieldtype": "Small Text",
-				"label": "Short Description",
-				"insert_after": "custom_webshop_content_section",
-				"description": "One line under the product title.",
+				"fieldname": "price_on_request",
+				"fieldtype": "Check",
+				"label": "Price On Request",
+				"insert_after": "on_backorder",
+				"description": 'No price and no cart: the shop shows "Price on request" and a way to ask.',
 			},
 			{
-				"fieldname": "custom_long_description",
-				"fieldtype": "Text Editor",
-				"label": "Long Description",
-				"insert_after": "custom_short_description",
-				"description": "Replaces the description on the product page; ERP documents keep the description.",
+				"fieldname": "google_product_category",
+				"fieldtype": "Data",
+				"label": "Google Product Category",
+				"insert_after": "exclude_from_google_shopping",
+				"description": "Google's name or number for it. Empty: the one of the item's category.",
 			},
-		]
-	},
-	"specifications": {
-		"Item": [
-			CONTENT_SECTION,
+			# What the page says of a used unit: the webshop had one text, without photos.
 			{
-				"fieldname": "website_specifications",
+				"fieldname": "condition_points",
 				"fieldtype": "Table",
-				"label": "Specifications",
-				"options": "Item Website Specification",
-				"insert_after": "custom_webshop_content_section",
+				"label": "Checks And Defects",
+				"options": "Commera Condition Point",
+				"insert_after": "website_specifications",
 			},
 		]
 	},
@@ -550,19 +479,7 @@ FIELDS = {
 			},
 		]
 	},
-	"videos": {"Item": BLOCKS_FIELDS},
-	"tabs": {"Item": BLOCKS_FIELDS},
-	"offers": {"Item": BLOCKS_FIELDS},
 	"backorder": {
-		"Item": [
-			{
-				"fieldname": "custom_on_backorder",
-				"fieldtype": "Check",
-				"label": "Sell When Out Of Stock",
-				"insert_after": "is_stock_item",
-				"description": "Sold on the shop even when out of stock, shown as on backorder.",
-			}
-		],
 		"Commera Settings": [
 			{
 				"fieldname": "custom_allow_items_not_in_stock",
@@ -633,22 +550,6 @@ FIELDS = {
 				"label": "IndexNow Key",
 				"read_only": 1,
 				"insert_after": "custom_indexnow_on",
-			},
-		],
-		"Item": [
-			{
-				"fieldname": "custom_exclude_from_google_shopping",
-				"fieldtype": "Check",
-				"label": "Exclude from Google Shopping",
-				"insert_after": "is_stock_item",
-				"description": "The item is left out of the Google Shopping feed.",
-			},
-			{
-				"fieldname": "custom_google_product_category",
-				"fieldtype": "Data",
-				"label": "Google Product Category",
-				"insert_after": "custom_exclude_from_google_shopping",
-				"description": "Google's name or number for it. Empty: the one of the item's category.",
 			},
 		],
 		"Item Group": [
@@ -732,8 +633,25 @@ def install_fields(*names):
 		create_custom_fields(fields_by_doctype, update=True)
 	if switch_comes:
 		show_every_category()
+	if "Website Item" in fields_by_doctype:
+		index_the_sheets()
 	if not names or "google_feed" in names:
 		merchant_feed_rules.write_default_choice()
+
+
+def index_the_sheets():
+	"""//// Neoffice — the shop looks for a Website Item by its item, at every list and every price: that column had no index."""
+	from commera.customizations import create_property_setter
+
+	create_property_setter(
+		{
+			"doctype": "Website Item",
+			"fieldname": "item_code",
+			"property": "search_index",
+			"value": "1",
+			"property_type": "Check",
+		}
+	)
 
 
 def show_every_category():

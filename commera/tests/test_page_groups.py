@@ -9,8 +9,14 @@ import frappe
 from commera import dormant
 from commera import merchant_feed_rules as rules
 from commera.api.admin import google_feed
+from commera.catalog.collections import save_product_collections
 from commera.catalog.recommendations import get_recommended_products
-from commera.product_collections import add_store_collections_parent, remove_collection_products
+from commera.product_collections import (
+	add_category_collection,
+	add_store_collections_parent,
+	get_product_collections,
+	remove_collection_products,
+)
 from commera.sdk import catalog
 from commera.search.record_builder import build_product_search_records
 from commera.search.source_sync import PENDING_VARIANTS_FLAG
@@ -80,39 +86,14 @@ class TestThePageFollowsItsItem(PageGroupCase):
 		self.assertEqual(self.lists_showing_it(self.old, self.new, other), {self.new, other})
 		self.assertEqual(self.rows(), [self.new, other])
 
-	def test_the_collections_chosen_in_the_same_save_stand(self):
+	def test_the_screen_of_the_shop_writes_the_collections_itself(self):
 		self.choose([self.old])
 		doc = frappe.get_doc("Item", self.second_template)
 		doc.item_group = self.new
-		doc.append("custom_collections", {"item_group": self.new})
+		doc.flags.collections_chosen = True
 		doc.save(ignore_permissions=True)
 
-		self.assertEqual(self.rows(), [self.old, self.new])
-		self.assertEqual(self.lists_showing_it(self.old, self.new), {self.old, self.new})
-
-	def test_a_collection_taken_off_the_form_no_longer_lists_it(self):
-		other = self.make_group("By hand", self.get_root_group(), 0)
-		self.choose([self.old, other])
-
-		self.choose([self.old])
-		self.assertEqual(self.lists_showing_it(self.old, other), {self.old})
-
-		self.choose([other])
-		self.assertEqual(self.lists_showing_it(self.old, other), {self.old, other}, "its page names the first")
-
-		self.choose([])
-		self.assertEqual(self.lists_showing_it(self.old, other), {self.old})
-
-	def test_a_row_replaced_with_the_group_in_one_save_leaves_the_old_category(self):
-		other = self.make_group("By hand", self.get_root_group(), 0)
-		self.choose([self.old])
-		doc = frappe.get_doc("Item", self.second_template)
-		doc.item_group = self.new
-		doc.set("custom_collections", [{"item_group": other}])
-		doc.save(ignore_permissions=True)
-
-		self.assertEqual(self.rows(), [other])
-		self.assertEqual(self.lists_showing_it(self.old, self.new, other), {other})
+		self.assertEqual(self.lists_showing_it(self.old, self.new), {self.old})
 
 	def test_its_category_is_the_group_the_settings_sell_it_under(self):
 		sold_as = self.make_group("Sold as", self.get_root_group(), 0)
@@ -135,12 +116,10 @@ class TestThePageFollowsItsItem(PageGroupCase):
 		self.assertEqual(self.rows(), [])
 
 	def choose(self, groups):
-		doc = frappe.get_doc("Item", self.second_template)
-		doc.set("custom_collections", [{"item_group": group} for group in groups])
-		doc.save(ignore_permissions=True)
+		save_product_collections(self.second_template, [add_category_collection(group) for group in groups])
 
 	def rows(self):
-		return [row.item_group for row in frappe.get_doc("Item", self.second_template).custom_collections]
+		return get_product_collections([self.second_template]).get(self.second_template, [])
 
 	def lists_showing_it(self, *groups):
 		shown = frappe.get_all("Collection Product", {"product": self.second.configurator}, pluck="parent")

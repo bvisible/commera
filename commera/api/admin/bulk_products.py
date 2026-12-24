@@ -15,6 +15,7 @@ from commera.api.admin.shops import check_write, read_json
 from commera.catalog import bulk_prices, bulk_products
 from commera.catalog.completeness import TO_COMPLETE, VARIANT, get_pages, get_points, get_sizes
 from commera.catalog.publish import get_product_titles, get_publish_blockers
+from commera.webshop_catalog import shop_sheet
 
 SEARCH_LIMIT = 20
 MAX_LABELS_EACH = 100
@@ -109,7 +110,8 @@ def get_google_category_choices(search_text: str | None = None) -> list[dict]:
 	"""The Google categories the shop already uses, then Google's own list, whose path holds every word typed."""
 	check_write()
 	used = set()
-	for doctype, fieldname in (("Item Group", feed.CATEGORY), ("Item", feed.ITEM_CATEGORY)):
+	of_products = (shop_sheet.WEBSITE_ITEM, shop_sheet.GOOGLE_CATEGORY)
+	for doctype, fieldname in (("Item Group", feed.CATEGORY), of_products):
 		if feed.has_field(doctype, fieldname):
 			used.update(
 				frappe.get_all(doctype, filters={fieldname: ["is", "set"]}, pluck=fieldname, distinct=True)

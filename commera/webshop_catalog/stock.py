@@ -314,16 +314,10 @@ def sells_everything_out_of_stock() -> bool:
 
 
 def get_flagged_for_backorder(item_codes) -> set[str]:
-	if not has_field("Item", "custom_on_backorder"):
-		return set()
-	flagged = set()
-	for item_code_chunk in create_batch(item_codes, IN_CLAUSE_CHUNK_SIZE):
-		flagged.update(
-			frappe.get_all(
-				"Item", filters={"name": ["in", item_code_chunk], "custom_on_backorder": 1}, pluck="name"
-			)
-		)
-	return flagged
+	# commera.utils, which it imports, imports this module.
+	from commera.webshop_catalog import shop_sheet
+
+	return shop_sheet.get_ticked(item_codes, shop_sheet.BACKORDER)
 
 
 def has_field(doctype: str, fieldname: str) -> bool:

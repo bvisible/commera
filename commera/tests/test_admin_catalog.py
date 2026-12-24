@@ -518,14 +518,13 @@ class TestProductCollection(DeleteProductTestCase):
 		self.assertTrue(discount.has_target_match(size, "Applies To"))
 
 	@patch("commera.patches.add_products_to_their_collection.enqueue_full_rebuild")
-	def test_the_patch_files_existing_products_under_their_item_group(self, enqueue_full_rebuild):
-		frappe.db.delete("Product Collection", {"parenttype": "Item", "parent": self.item_template})
-
-		add_products_to_their_collection.execute()
+	# //// Neoffice — upstream's patch gives the Item its table of collections: there is none here (item_fields.py).
+	def test_the_patch_of_the_items_own_table_writes_nothing(self, enqueue_full_rebuild):
 		add_products_to_their_collection.execute()
 
-		self.assertEqual(self.get_legacy_rows(), [self.item_group])
-		enqueue_full_rebuild.assert_called_once()
+		# //// Neoffice — see above
+		self.assertFalse(frappe.db.exists("Product Collection", {"parenttype": "Item"}))
+		enqueue_full_rebuild.assert_not_called()
 
 
 class TestSaveProductOptions(DeleteProductTestCase):

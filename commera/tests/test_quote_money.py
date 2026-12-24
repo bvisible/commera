@@ -21,6 +21,7 @@ from commera.sdk import account as account_sdk
 from commera.tests import test_cart_tax_rules, test_market_taxes
 from commera.tests.test_quote_pages import QUOTE_PAGE, PageCase
 from commera.tests.test_quote_requests import ADDRESS, QuoteRequestCase
+from commera.webshop_catalog import shop_sheet
 
 ABROAD = "Egypt"
 
@@ -288,8 +289,7 @@ class TestAnOrderNumber(QuoteMoneyCase):  # role-check: ok self.browser() is the
 
 class TestAPriceNobodyGave(QuoteMoneyCase):
 	def test_a_line_on_request_left_at_nothing_is_not_sold(self):
-		frappe.db.set_value("Item", self.item, "custom_price_on_request", 1)
-		frappe.clear_document_cache("Item", self.item)
+		shop_sheet.write_item(self.item, {"price_on_request": 1})
 		quotation = self.ask()
 		with patch(
 			"commera.b2b.neo_quotes.validate_quote_prices"

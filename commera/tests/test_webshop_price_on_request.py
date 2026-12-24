@@ -9,12 +9,12 @@ from frappe import _
 from commera.api.admin.catalog import get_publish_blockers
 from commera.card_prices import card_prices_query
 from commera.localization.market_prices import MarketPrices
-from commera.patches import show_the_price_of_items_priced_since
 from commera.sdk import catalog
 from commera.sdk.cart import validate_items_for_sale
+from commera.tests.shop_sheet_support import read, use_sheets
 from commera.tests.webshop_catalog_support import IsolatedOnboarding
 from commera.utils import get_product_list
-from commera.webshop_catalog.fields import install_fields
+from commera.webshop_catalog import shop_sheet
 
 NEEDS_A_PRICE = "Add a price before publishing"
 
@@ -23,8 +23,7 @@ class PriceOnRequestCase(IsolatedOnboarding):
 	@classmethod
 	def setUpClass(cls):
 		super().setUpClass()
-		install_fields("price_on_request")
-		frappe.db.commit()
+		use_sheets(cls)
 
 	def setUp(self):
 		super().setUp()
@@ -35,7 +34,7 @@ class PriceOnRequestCase(IsolatedOnboarding):
 
 	def flag(self, *item_codes):
 		for item_code in item_codes:
-			frappe.db.set_value("Item", item_code, "custom_price_on_request", 1)
+			shop_sheet.write_item(item_code, {"price_on_request": 1})
 
 	def blockers(self):
 		return get_publish_blockers([self.variant.name])[self.variant.name]
@@ -115,7 +114,7 @@ class TestProductPage(PriceOnRequestCase):
 		)
 		price.insert()
 
-		self.assertEqual(frappe.db.get_value("Item", self.first, "custom_price_on_request"), 1)
+		self.assertEqual(read(self.first, "price_on_request"), 1)
 
 	def test_a_reseller_keeps_the_price_agreed_for_a_size_on_request(self):
 		self.set_price(self.first, 25)
@@ -139,17 +138,6 @@ class TestProductPage(PriceOnRequestCase):
 		self.assertEqual([row for row in rows if row.effective_price is not None], [])
 		self.assertIsNone(card["price"])
 		self.assertTrue(card["price_on_request"])
-
-	def test_the_items_priced_before_the_rule_go_on_showing_their_price(self):
-		self.set_price(self.first, 25)
-		self.flag(self.first, self.second)
-
-		show_the_price_of_items_priced_since.execute()
-
-		flags = [
-			frappe.db.get_value("Item", code, "custom_price_on_request") for code in (self.first, self.second)
-		]
-		self.assertEqual(flags, [0, 1])
 
 	def test_only_the_unpriced_flagged_size_is_on_request(self):
 		self.flag(self.first)

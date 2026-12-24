@@ -11,11 +11,10 @@ from frappe.tests import UnitTestCase
 
 from commera.sdk import catalog
 from commera.shop_themes.sections import get_section
-from commera.tests.test_webshop_content import CONTENT_PARTS
+from commera.tests.shop_sheet_support import say, use_sheets
 from commera.tests.test_webshop_storefront_pages import render_section
 from commera.tests.webshop_catalog_support import IsolatedOnboarding
 from commera.webshop_catalog import product_page
-from commera.webshop_catalog.fields import install_fields
 from commera.webshop_catalog.product_page import describe_product_page, get_embed_address, get_stock_line
 from commera.webshop_catalog.quantities import get_measured_units
 
@@ -133,14 +132,12 @@ class PageCase(IsolatedOnboarding):
 	@classmethod
 	def setUpClass(cls):
 		super().setUpClass()
-		install_fields(*CONTENT_PARTS)
-		frappe.db.commit()
+		use_sheets(cls)
 
 	def setUp(self):
 		super().setUp()
 		frappe.local.lang = "en"
 		frappe.db.set_value("Style Attribute Variant", self.variant.name, "is_published", 1)
-		self.item = frappe.get_doc("Item", self.item_template)
 		self.first, self.second = self.size_item_codes
 		for item_code in self.size_item_codes:
 			self.set_price(item_code, 28)
@@ -304,12 +301,8 @@ class TestPageHtml(PageCase):
 		self.assertNotIn(text, html[html.index("<ul") :])
 
 	def test_a_film_is_the_last_picture_and_asks_nothing_before_it_is_started(self):
-		self.item.append(
-			"custom_product_blocks",
-			{"block_type": "Video", "title": "The carafe", "url": "https://youtu.be/dQw4w9WgXcQ"},
-		)
-		self.item.save()
-		frappe.clear_document_cache("Item", self.item.name)
+		film = {"source": "YouTube", "title": "The carafe", "url": "https://youtu.be/dQw4w9WgXcQ"}
+		say(self.item_template, videos=[film])
 
 		html = self.render(self.get_product(images=["/files/carafe.jpg"]))
 
@@ -363,13 +356,12 @@ class TestPageHtml(PageCase):
 		self.assertIn("data-buy-bar", html)
 
 	def test_every_panel_shows_that_it_opens(self):
-		self.item.append("website_specifications", {"label": "Weight", "description": "2 kg"})
-		self.item.append(
-			"custom_product_blocks", {"block_type": "Tab", "title": "Care", "content": "<p>Wash cold</p>"}
+		say(
+			self.item_template,
+			website_specifications=[{"label": "Weight", "description": "2 kg"}],
+			tabs=[{"label": "Care", "content": "<p>Wash cold</p>"}],
+			offers=[{"offer_title": "Free shipping"}],
 		)
-		self.item.append("custom_product_blocks", {"block_type": "Offer", "title": "Free shipping"})
-		self.item.save()
-		frappe.clear_document_cache("Item", self.item.name)
 		care = frappe._dict(title="Shipping & returns", text="Within two days")
 		block = frappe._dict(type="collapsible", editor_attributes="", settings=care)
 

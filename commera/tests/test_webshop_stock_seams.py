@@ -7,17 +7,17 @@ import frappe
 from erpnext.stock.utils import get_or_make_bin
 from frappe.utils import add_days, today
 
+from commera.tests.shop_sheet_support import use_sheets
 from commera.tests.webshop_catalog_support import IsolatedOnboarding
 from commera.utils import get_available_stocks
-from commera.webshop_catalog.fields import install_fields
+from commera.webshop_catalog import shop_sheet
 
 
 class StockSeamCase(IsolatedOnboarding):
 	@classmethod
 	def setUpClass(cls):
 		super().setUpClass()
-		install_fields("backorder")
-		frappe.db.commit()
+		use_sheets(cls)
 
 	def setUp(self):
 		super().setUp()
@@ -218,7 +218,7 @@ class TestExpiredBatches(StockSeamCase):
 
 class TestBackorder(StockSeamCase):
 	def test_a_flagged_item_can_be_ordered_beyond_its_stock(self):
-		frappe.db.set_value("Item", self.item, "custom_on_backorder", 1)
+		shop_sheet.write_item(self.item, {"on_backorder": 1})
 		self.set_bin(self.item, self.warehouse, 2)
 
 		stock = self.get_stock(self.warehouse)
@@ -243,7 +243,7 @@ class TestBackorder(StockSeamCase):
 	def test_the_cart_accepts_a_quantity_beyond_the_stock_of_a_flagged_item(self):
 		from commera.api.cart import get_stock_shortfalls
 
-		frappe.db.set_value("Item", self.item, "custom_on_backorder", 1)
+		shop_sheet.write_item(self.item, {"on_backorder": 1})
 		lines = [{"variant": {"item_code": self.item}, "qty": 5, "item": {"display_name": self.item}}]
 
 		self.assertEqual(get_stock_shortfalls(lines), [])
@@ -265,7 +265,7 @@ class TestBackorderOnThePage(StockSeamCase):
 		return product, {variant["id"]: variant for variant in product["variants"]}
 
 	def test_a_flagged_size_out_of_stock_is_orderable_and_says_backorder(self):
-		frappe.db.set_value("Item", self.first, "custom_on_backorder", 1)
+		shop_sheet.write_item(self.first, {"on_backorder": 1})
 
 		product, variants = self.get_variants()
 
@@ -274,7 +274,7 @@ class TestBackorderOnThePage(StockSeamCase):
 		self.assertTrue(product["backorder"])
 
 	def test_a_flagged_size_with_stock_is_sold_as_usual(self):
-		frappe.db.set_value("Item", self.second, "custom_on_backorder", 1)
+		shop_sheet.write_item(self.second, {"on_backorder": 1})
 
 		product, variants = self.get_variants()
 

@@ -10,7 +10,9 @@ from commera.api.admin.google_feed import get_feed_report
 from commera.llms_txt import LlmsTxt
 from commera.merchant_feed import FEED_PATH, GOOGLE_NAMESPACE, MerchantFeed, merchant_id
 from commera.tests import test_merchant_feed
+from commera.tests.shop_sheet_support import use_sheets
 from commera.tests.test_market_card_prices import CardPriceTestCase
+from commera.webshop_catalog import shop_sheet
 from commera.webshop_catalog.fields import install_fields
 
 G = f"{{{GOOGLE_NAMESPACE}}}"
@@ -28,6 +30,7 @@ class FeedRulesCase(CardPriceTestCase):
 		super().setUpClass()
 		# Every migrated site has the feed's fields; these tests do not wait for a migrate to make them.
 		install_fields("google_feed")
+		use_sheets(cls)
 
 	def setUp(self):
 		super().setUp()
@@ -74,7 +77,7 @@ class FeedRulesCase(CardPriceTestCase):
 		frappe.db.set_value("Style Attribute Variant", variant, "item_group", group)
 
 	def exclude_item(self, item_code):
-		frappe.db.set_value("Item", item_code, rules.ITEM_EXCLUDED, 1)
+		shop_sheet.write_item(item_code, {"exclude_from_google_shopping": 1})
 
 	def report(self):
 		feed = MerchantFeed()
@@ -165,7 +168,7 @@ class TestWhatGoogleIsToldAbout(FeedRulesCase):
 		name, codes = self.make_product("OWN", {"M": (80, None)})
 		self.put_in_group(name, group)
 		product = frappe.db.get_value("Style Attribute Variant", name, "item_style")
-		frappe.db.set_value("Item", product, rules.ITEM_CATEGORY, "Home & Garden > Linens")
+		shop_sheet.write_item(product, {"google_product_category": "Home & Garden > Linens"})
 
 		item = self.items_of(name)[codes["M"]]
 
@@ -174,9 +177,9 @@ class TestWhatGoogleIsToldAbout(FeedRulesCase):
 	def test_the_category_written_on_a_variant_goes_first_and_reaches_a_cached_feed(self):
 		name, codes = self.make_product("OWNSIZE", {"M": (80, None)})
 		product = frappe.db.get_value("Style Attribute Variant", name, "item_style")
-		frappe.db.set_value("Item", product, rules.ITEM_CATEGORY, "Home & Garden > Linens")
+		shop_sheet.write_item(product, {"google_product_category": "Home & Garden > Linens"})
 		before = rules.get_cache_part()
-		frappe.db.set_value("Item", codes["M"], rules.ITEM_CATEGORY, "4171")
+		shop_sheet.write_item(codes["M"], {"google_product_category": "4171"})
 
 		item = self.items_of(name)[codes["M"]]
 

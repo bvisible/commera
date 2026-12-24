@@ -4,7 +4,7 @@
 import frappe
 from frappe import _
 from frappe.utils import create_batch
-from frappe.utils.data import cint, cstr, flt, strip_html  # //// Neoffice — strip_html: has_words
+from frappe.utils.data import cint, cstr, flt
 
 from commera.amount_limit import AMOUNT_LIMIT  # //// Neoffice — see save_product
 from commera.catalog.collections import (
@@ -25,7 +25,7 @@ from commera.catalog.options import (
 )
 from commera.catalog.pricing import apply_variant_prices, require_variant_pricing_permissions
 from commera.catalog.product_media import delete_slideshows  # //// Neoffice — see its header
-from commera.catalog.product_sheet import copy_shown_description, save_shown_description  # //// Neoffice
+from commera.catalog.product_sheet import write_shown_description  # //// Neoffice
 from commera.catalog.publish import get_publish_blockers
 from commera.catalog.variant_jobs import ASYNC_VARIANT_THRESHOLD, enqueue_product_variants
 from commera.catalog.variants import get_category
@@ -36,7 +36,6 @@ from commera.option_kinds import is_size_attribute
 from commera.product_collections import (
 	add_category_collection,
 	add_collection_products,
-	get_category_group,  # //// Neoffice
 	save_legacy_collections,
 	set_collections,
 	sync_mirrored_categories,  # //// Neoffice — a product without options gets its page in save_product
@@ -54,7 +53,11 @@ from commera.product_options import (
 from commera.storefront_cache import bump_catalog
 from commera.taxes.service import apply_product_tax, set_new_product_hsn, set_new_product_tax, sync_variants
 from commera.utils import IN_CLAUSE_CHUNK_SIZE
-from commera.webshop_catalog import website_items  # //// Neoffice — every product has its Website Item
+from commera.webshop_catalog import (  # //// Neoffice — every product has its Website Item
+	shop_sheet,
+	website_items,
+)
+from commera.webshop_catalog.category_groups import get_page_group  # //// Neoffice — see update_product_doc
 from commera.webshop_catalog.stock import get_receiving_warehouse  # //// Neoffice
 
 # Every doctype that makes a product historical, in the order a merchant would recognise. Storefront
@@ -185,8 +188,8 @@ def save_product(
 	item.stock_uom = cstr(stock_uom).strip() or get_default_stock_uom()
 	opening_stock = flt(opening_stock)
 	item.is_stock_item = 1 if is_stock_item is None or opening_stock > 0 else cint(is_stock_item)
-	# //// Neoffice — the editor's empty value is markup without a word: the item then keeps its own default.
-	if has_words(description):
+	# //// Neoffice — the text typed here is the shop's (write_shown_description, below): the item keeps the ERP's default.
+	if shop_sheet.has_text(description) and not shop_sheet.has_field(shop_sheet.LONG_TEXT):
 		item.description = description
 
 	if options:
@@ -236,6 +239,9 @@ def save_product(
 		if allow_background and len(wanted) > ASYNC_VARIANT_THRESHOLD:
 			if flt(price) > 0 or flt(sale_price) > 0:
 				require_variant_pricing_permissions(item.name)
+			# //// Neoffice — before the job, which adds the sizes' own Website Items
+			if shop_sheet.has_text(description):
+				write_shown_description(item.name, description)
 			return enqueue_product_variants(
 				item_template=item.name,
 				configurator_name=configurator.name,
@@ -258,14 +264,10 @@ def save_product(
 		apply_variant_prices(item.name, default_rate=price, sale_rate=sale_price)
 
 	website_items.ensure_website_items(item.name)  # //// Neoffice — every product has its Website Item
+	if shop_sheet.has_text(description):  # //// Neoffice
+		write_shown_description(item.name, description)
 
 	return {"name": item.name}  # //// Neoffice — `item` is the product's item, with or without variants
-
-
-def has_words(html) -> bool:
-	"""//// Neoffice — added: whether a rich text field holds anything a reader would see."""
-	html = cstr(html)
-	return bool(strip_html(html).strip()) or "<img" in html
 
 
 def update_product_doc(
@@ -296,9 +298,10 @@ def update_product_doc(
 		item.item_group = get_category(category)
 	if collections is not None:
 		collections = parse_collections(collections)
-	if description is not None:
-		# //// Neoffice — written back to the field the page shows it from (product_sheet.py); upstream has one field
-		save_shown_description(item, description)
+	# //// Neoffice — the text of the shop is on the Website Item, after the save (write_shown_description)
+	if description is not None and not shop_sheet.has_field(shop_sheet.LONG_TEXT):
+		item.description = description
+	previous_disabled = cint(item.disabled)  # //// Neoffice
 	if disabled is not None:
 		item.disabled = cint(disabled)
 	changes_tax = tax_template is not None or gst_hsn_code is not None
@@ -307,13 +310,17 @@ def update_product_doc(
 	)
 	# //// Neoffice — the collections of a product are what this screen shows and writes (product_collections.py)
 	item.flags.collections_chosen = True
+	# //// Neoffice — ERPNext copies the product's weight, level… over its variants' at each save: only if one has to follow.
+	item.flags.dont_update_variants = (
+		not changes_tax and item.item_group == previous_category and cint(item.disabled) == previous_disabled
+	)
 	item.save()
 	if changes_tax:
 		sync_variants(item, previous_tax, tax_template=tax_template, hsn_code=gst_hsn_code)
 	# //// Neoffice — after the save, so the Website Item takes what the item now says.
 	website_items.copy_to_website_item(item.name, before, {field: item.get(field) for field in copied_fields})
 	if description is not None:  # //// Neoffice
-		copy_shown_description(item)
+		write_shown_description(item.name, description)
 
 	if item.item_name != previous_title:
 		website_items.write_title(item.name, item.item_name)  # //// Neoffice
@@ -323,7 +330,7 @@ def update_product_doc(
 	if item.item_group != previous_category:
 		save_variant_collections([item.name])
 		# //// Neoffice — the group the settings sell it under, as on its page
-		add_to_category_collection(item.name, get_category_group(item.item_group))
+		add_to_category_collection(item.name, get_page_group(item.item_group))
 
 	return {"name": item.name}
 

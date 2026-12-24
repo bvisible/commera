@@ -1,5 +1,6 @@
 # //// Neoffice — added file (no upstream equivalent)
-"""A shop already switched over keeps its Google feed as a new switch-over copies it: its state, its token, its excluded items."""
+"""A shop already switched over keeps its Google feed as a new switch-over copies it: its state and its token. The items
+kept out of it are said on their Website Items, where the feed reads them."""
 
 from commera import old_addresses
 from commera.webshop_catalog import fields, migration
@@ -13,5 +14,4 @@ def execute():
 	fields.install_fields("google_feed")
 	journal = migration.get_journal()
 	migration.copy_google_feed_settings(journal)
-	migration.copy_google_exclusions(journal, [])
 	migration.save_journal(journal)

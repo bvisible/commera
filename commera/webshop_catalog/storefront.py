@@ -5,40 +5,31 @@ Every function answers an empty result when nothing is flagged, so the payloads 
 """
 
 import frappe
-from frappe.utils import create_batch, flt
+from frappe.utils import flt
 
 from commera import guest_gates, shop  # //// Neoffice — see mark_sign_in_to_order
 from commera.shop_contact import get_contact
-
-PRICE_ON_REQUEST_FIELD = "custom_price_on_request"
-IN_CLAUSE_CHUNK_SIZE = 1000
+from commera.webshop_catalog import shop_sheet
 
 
 def get_on_request_item_codes(item_codes) -> set[str]:
-	"""The items the merchant flagged "price on request", all at once; empty when the site has no such field."""
-	if not item_codes or not has_item_field(PRICE_ON_REQUEST_FIELD):
-		return set()
-	flagged = set()
-	for item_code_chunk in create_batch(list(item_codes), IN_CLAUSE_CHUNK_SIZE):
-		flagged.update(
-			frappe.get_all(
-				"Item", filters={"name": ["in", item_code_chunk], PRICE_ON_REQUEST_FIELD: 1}, pluck="name"
-			)
-		)
-	return flagged
+	"""The items the merchant flagged "price on request", all at once."""
+	return shop_sheet.get_ticked(item_codes, shop_sheet.PRICE_ON_REQUEST) if item_codes else set()
 
 
 def is_on_request(item_code: str) -> bool:
-	return bool(frappe.get_cached_value("Item", item_code, PRICE_ON_REQUEST_FIELD))
+	from commera.base_prices import has_items_on_request  # it imports this module
+
+	return has_items_on_request() and bool(get_on_request_item_codes([item_code]))
 
 
 def show_first_price(item_price, method=None) -> None:
 	"""Item Price after_insert: an item on request for want of a price shows the first one the shop has for it. One set
 	on request although it has a price stays so (base_prices.has_items_on_request)."""
-	if not has_item_field(PRICE_ON_REQUEST_FIELD) or not is_on_request(item_price.item_code):
+	if not get_on_request_item_codes([item_price.item_code]):
 		return
 	if list(get_shop_prices([item_price.item_code])) == [item_price.name]:
-		frappe.db.set_value("Item", item_price.item_code, PRICE_ON_REQUEST_FIELD, 0)
+		shop_sheet.write_item(item_price.item_code, {shop_sheet.PRICE_ON_REQUEST: 0})
 
 
 def get_shop_prices(item_codes: list) -> dict[str, str]:

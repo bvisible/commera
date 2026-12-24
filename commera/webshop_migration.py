@@ -153,7 +153,8 @@ def apply_webshop_extras(item_codes: list[str], import_reviews: bool = True) -> 
 	add_extra_categories(website_items, products_by_template)
 	set_product_images(website_items, products_by_template, products_by_item)
 	set_product_routes(website_items, products_by_item)
-	set_item_descriptions(website_items)
+	# //// Neoffice — upstream copies the long text to the Item here (set_item_descriptions): the page reads it on the
+	# //// Website Item, and the Item keeps the text of its invoices.
 	return {
 		"reviews": add_product_reviews(products_by_item, item_style_by_product) if import_reviews else 0,
 		"wishlist_items": add_wishlist_items(products_by_item),

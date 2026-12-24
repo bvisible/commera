@@ -21,7 +21,6 @@ from commera.product_collections import (
 	PRODUCT_COLLECTION,
 	add_category_collection,
 	add_collection_products,
-	get_category_group,  # //// Neoffice
 )
 from commera.product_options import (  # //// Neoffice — the option constants moved here upstream
 	DEFAULT_OPTION_ATTRIBUTE,
@@ -36,6 +35,9 @@ from commera.product_options import (  # //// Neoffice — the option constants 
 )
 from commera.utils import get_rows
 from commera.webshop_catalog import website_items  # //// Neoffice — see queue_import
+from commera.webshop_catalog.category_groups import (
+	get_page_group,  # //// Neoffice — see add_first_collections
+)
 from commera.webshop_migration import (
 	add_category_redirects,
 	apply_webshop_extras,
@@ -519,7 +521,7 @@ def add_first_collections(plans: list):
 		"item_group",
 		# //// Neoffice — the group the settings sell it under, as on its page
 		{
-			plan["item_code"]: get_category_group(plan["item_group"])
+			plan["item_code"]: get_page_group(plan["item_group"])
 			for plan in plans
 			if plan["item_code"] not in with_rows
 		},
@@ -529,7 +531,7 @@ def add_first_collections(plans: list):
 def add_to_item_group_collections(created: list):
 	collection_by_item_group = {
 		# //// Neoffice — see add_first_collections
-		item_group: add_category_collection(get_category_group(item_group))
+		item_group: add_category_collection(get_page_group(item_group))
 		for item_group in dict.fromkeys(plan["item_group"] for plan, _configurator in created)
 	}
 	products_by_collection = {}

@@ -35,7 +35,7 @@ def search_sheet_products(
 def get_product_specifications(item_template: str) -> list[dict]:
 	"""To copy them on another product."""
 	frappe.has_permission("Item", doc=item_template, ptype="read", throw=True)
-	return read_specifications(frappe.get_cached_doc("Item", item_template))
+	return read_specifications(item_template)
 
 
 @frappe.whitelist()

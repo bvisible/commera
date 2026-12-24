@@ -7,6 +7,7 @@ from frappe import _
 from commera import telemetry
 from commera.api.admin.catalog import delete_product
 from commera.catalog.collections import save_category
+from commera.catalog.product_sheet import write_shown_description  # //// Neoffice
 from commera.catalog.products import save_product  # //// Neoffice — no save_product_published: demo drafts
 from commera.install_fashion_demo_data import FASHION_PRODUCTS, IMAGE_ROOT
 from commera.install_store_demo import get_currency_profile, to_local_price
@@ -83,9 +84,9 @@ def remove_sample_products():
 
 
 def get_sample_product_names():
-	# //// Neoffice — the flag alone: a demo product without sizes is a plain item here (catalog.save_product),
-	# //// and it must be removed with the others. Only the product carries the flag, never its variants.
-	return frappe.get_all("Item", filters={SAMPLE_FLAG: 1}, pluck="name")
+	# //// Neoffice — the flag alone (a demo product without sizes is a plain item here), and on the product's record in
+	# //// the shop: upstream adds a field to the ERP's Item for it (item_fields.py).
+	return frappe.get_all("Style Attribute Configurator", filters={SAMPLE_FLAG: 1}, pluck="item_template")
 
 
 def ensure_sample_collection():
@@ -116,10 +117,14 @@ def save_sample_product(product, options, profile):
 		price=to_local_price(product["base_price"], profile),
 		sale_price=to_local_price(product["sale_price"], profile),
 	)["name"]
-	frappe.db.set_value("Item", item_template, {"description": product["description"], SAMPLE_FLAG: 1})
+	# //// Neoffice — the text is the shop's, on its Website Item; a site without that type has the item's alone
+	if not write_shown_description(item_template, product["description"]):
+		frappe.db.set_value("Item", item_template, "description", product["description"])
 
 	images_by_option = {variant["color"]: variant["images"] for variant in product["variants"]}
 	configurator = frappe.db.get_value("Style Attribute Configurator", {"item_template": item_template})
+	# //// Neoffice — see get_sample_product_names
+	frappe.db.set_value("Style Attribute Configurator", configurator, SAMPLE_FLAG, 1)
 	for variant in frappe.get_all(
 		"Style Attribute Variant", filters={"configurator": configurator}, fields=["name", "attribute_value"]
 	):

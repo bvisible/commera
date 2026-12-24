@@ -10,7 +10,7 @@ from frappe.utils import cstr
 
 from commera.catalog.media import parse_image_urls
 from commera.sdk.format import image_url
-from commera.webshop_catalog import content, listing, website_items
+from commera.webshop_catalog import content, listing, shop_sheet, website_items
 
 PAGE = "Style Attribute Variant"
 IMAGE = "Website Slideshow Item"
@@ -78,17 +78,17 @@ def save_photo(
 # Films
 
 
-def read_videos(item) -> list[dict]:
+def read_videos(product: str) -> list[dict]:
+	sheet = shop_sheet.read_products([product], [shop_sheet.OTHER_VIDEO], [shop_sheet.VIDEOS])[product]
 	return [
-		{"title": row.title or "", "url": row.url or row.file or "", "poster": row.poster or ""}
-		for row in item.get(content.BLOCKS_FIELD) or []
-		if row.block_type == "Video"
+		{"title": video["title"] or "", "url": video["url"] or "", "poster": video["poster"] or ""}
+		for video in content.get_videos(sheet)
 	]
 
 
-def as_blocks(rows: list) -> list[dict]:
-	"""The films as the product's blocks: a file of the shop, or an address on the web."""
-	blocks = []
+def as_video_rows(rows: list) -> list[dict]:
+	"""The films as the rows of a Website Item: a file of the shop, or an address on the web."""
+	videos = []
 	for row in rows:
 		url, poster = cstr(row.get("url")).strip(), cstr(row.get("poster")).strip()
 		if not url and not poster and not cstr(row.get("title")).strip():
@@ -102,16 +102,13 @@ def as_blocks(rows: list) -> list[dict]:
 			frappe.throw(_("{0} is not a video.").format(url.rsplit("/", 1)[-1]))
 		if poster:
 			parse_image_urls([poster])
-		blocks.append(
-			{
-				"block_type": "Video",
-				"title": cstr(row.get("title")).strip(),
-				"url": "" if is_file else url,
-				"file": url if is_file else "",
-				"poster": poster,
-			}
-		)
-	return blocks
+		video = {"title": cstr(row.get("title")).strip(), "poster": poster}
+		if is_file:
+			video |= {"source": "Hosted file", "file": url}
+		else:
+			video |= {"source": "Vimeo" if "vimeo." in url.lower() else "YouTube", "url": url}
+		videos.append(video)
+	return videos
 
 
 def delete_slideshows(pages: list) -> None:

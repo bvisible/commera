@@ -9,12 +9,11 @@ from frappe.utils.background_jobs import get_job_status
 from rq.job import JobStatus
 
 from commera import google_taxonomy, shop_catalogue
-from commera import merchant_feed_rules as feed
 from commera.catalog import bulk_prices
 from commera.catalog.products import save_product_published, update_product_doc
 from commera.catalog.publish import get_product_titles
 from commera.catalog.variants import get_category
-from commera.webshop_catalog import website_items
+from commera.webshop_catalog import shop_sheet, website_items
 
 STATUS_KEY = "commera:bulk_products:{0}"
 ASKED_KEY = "commera:bulk_products_asked:{0}"
@@ -82,20 +81,16 @@ def set_brand(product: str, values: dict):
 
 
 def set_google_category(product: str, values: dict):
-	return write_field(product, feed.ITEM_CATEGORY, values["google_category"])
+	return write_on_sheet(product, shop_sheet.GOOGLE_CATEGORY, values["google_category"])
 
 
 def set_google_shopping(product: str, values: dict):
-	return write_field(product, feed.ITEM_EXCLUDED, 0 if values["sent"] else 1)
+	return write_on_sheet(product, shop_sheet.KEPT_OUT_OF_GOOGLE, 0 if values["sent"] else 1)
 
 
-def write_field(product: str, fieldname: str, value) -> bool:
-	item = frappe.get_doc("Item", product)
-	if cstr(item.get(fieldname) or "") == cstr(value or ""):
-		return False
-	item.set(fieldname, value)
-	item.save()
-	return True
+def write_on_sheet(product: str, fieldname: str, value) -> bool:
+	frappe.has_permission("Item", doc=product, ptype="write", throw=True)
+	return shop_sheet.write_item(product, {fieldname: value})
 
 
 ACTIONS = {

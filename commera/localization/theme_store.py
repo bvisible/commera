@@ -20,7 +20,7 @@ from commera.localization.resources import (
 	get_translatable_resource,
 	get_translatable_resources,
 )
-from commera.webshop_catalog import content as webshop_content
+from commera.webshop_catalog import shop_sheet
 
 # What the theme's store holds. Menus, info pages and the footer are not in it: listed here, they would be written
 # where no page reads them.
@@ -41,6 +41,16 @@ def get_store():
 	except ImportError:
 		return None
 	return shop
+
+
+def mark_changed(website_items: list) -> None:
+	"""A text written straight on a Website Item has no save to tell the theme, which then renews its translations."""
+	try:
+		from neoffice_theme.translation.changes import mark
+	except ImportError:
+		return
+	for name in website_items:
+		mark("Website Item", name)
 
 
 def is_active() -> bool:
@@ -175,7 +185,7 @@ class ThemeStoreResource(TranslatableResource):
 
 def get_product_targets(entries: list[TranslationEntry]) -> dict:
 	"""The row behind each product text a page shows: the Website Item's name and search texts; for the
-	description, the Website Item's long text where the item holds one, else the item's own."""
+	description, the Website Item's long text where the page has one, else the item's own."""
 	styles = dict(
 		frappe.get_all(
 			"Style Attribute Variant",
@@ -185,10 +195,7 @@ def get_product_targets(entries: list[TranslationEntry]) -> dict:
 		)
 	)
 	items = theme_content.get_website_items(list(styles.values()))
-	long_field = webshop_content.LONG_DESCRIPTION_FIELD
-	long_items = set()
-	if webshop_content.has_item_field(long_field):
-		long_items = get_holding("Item", list(styles.values()), long_field)
+	long_items = set(shop_sheet.get_long_texts(styles.values()))
 	web_long = get_holding("Website Item", list(items.values()), PRODUCT_FIELDS["description"])
 	targets = {}
 	for entry in entries:

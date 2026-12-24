@@ -1,5 +1,5 @@
 import frappe
-from frappe.custom.doctype.custom_field.custom_field import create_custom_fields, delete_custom_fields
+from frappe.custom.doctype.custom_field.custom_field import delete_custom_fields  # //// Neoffice — see below
 from frappe.custom.doctype.property_setter.property_setter import (
 	bulk_delete_property_setters,
 	make_property_setter,
@@ -11,6 +11,7 @@ from commera.commera_ecommerce import customizations as ecommerce
 from commera.commera_loyalty import customizations as loyalty  # //// Neoffice
 from commera.discounts import customizations as discounts  # //// Neoffice
 from commera.shipping import customizations as shipping
+from commera.webshop_catalog.item_fields import create_custom_fields  # //// Neoffice — none on the ERP's Item
 
 # //// Neoffice — offline payments, terms of sale, payments without an order, gift cards, the shop's discounts.
 MODULES = (ecommerce, shipping, b2b, unplaced_payments, loyalty, discounts)

@@ -5,13 +5,13 @@ import frappe
 from frappe.tests import IntegrationTestCase
 from frappe.utils.data import flt
 
-from commera.shipping.item_specs import get_shipping_specs, save_package_specs
+from commera.shipping.item_specs import get_shipping_specs, has_sizes, save_package_specs
 
 
 class TestItemSizesOfTheErp(IntegrationTestCase):
 	def setUp(self):
 		# The size fields of an Item are our ERPNext fork's.
-		if not frappe.get_meta("Item").has_field("length"):
+		if not has_sizes():
 			self.skipTest("this ERPNext's Item carries no size")
 		for unit in ("Cm", "Millimeter"):
 			if not frappe.db.exists("UOM", unit):

@@ -91,6 +91,15 @@ class TestSellingAUsedUnit(ProductMediaCase):
 		self.assertIn("(Black)", frappe.db.get_value("Item", unit["name"], "item_name"))
 		self.assertEqual(frappe.db.get_value("Item", unit["name"], "condition_of_item"), black)
 
+	def test_without_a_text_of_the_shop_it_says_what_the_item_of_the_product_says(self):
+		item_code = self.online(options=COLOURS)
+		variant = next(v for v in get_product(item_code)["variants"] if v["option"] == "Black")
+		frappe.db.set_value("Item", item_code, "description", "<p>Grinds sixty grams</p>")
+
+		unit = self.sell(variant["sizes"][0]["item_code"])
+
+		self.assertIn("Grinds sixty grams", get_product(unit["name"])["description"])
+
 	def test_what_is_missing_is_said(self):
 		item_code = self.online()
 

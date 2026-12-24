@@ -4,6 +4,7 @@ publish switch and the `published` flag are one thing, whichever side is ticked.
 
 import frappe
 from frappe import _
+from frappe.core.doctype.file.utils import extract_images_from_html
 from frappe.utils import cint, create_batch, cstr, now
 
 from commera import doctype_owner, old_addresses
@@ -432,7 +433,7 @@ def write_slideshow(page: str, photos: list) -> str | None:
 def write_values(names: list, values: dict) -> None:
 	"""Written straight: a save would queue the very rebuild this makes useless."""
 	meta = frappe.get_meta("Website Item")
-	values = {field: value for field, value in values.items() if meta.has_field(field)}
+	values = clean("Website Item", {field: value for field, value in values.items() if meta.has_field(field)})
 	if not names or not values:
 		return
 	frappe.db.set_value("Website Item", {"name": ["in", names]}, values)
@@ -452,8 +453,12 @@ def write_content(
 	meta = frappe.get_meta("Website Item")
 	followed = get_followed_names(product, family)
 	names = [row.name for row in family]
+	before = frappe.get_doc("Website Item", followed[0]) if followed else None
+	page = {"parent": names[0], "parenttype": "Website Item"}
+	values = clean("Website Item", values, name=names[0])
+	for_all = clean("Website Item", for_all or {}, name=names[0])
 	written = [(field, value, followed if value else names) for field, value in values.items()]
-	written += [(field, value, names) for field, value in (for_all or {}).items()]
+	written += [(field, value, names) for field, value in for_all.items()]
 	for field, value, targets in written:
 		if targets and meta.has_field(field):
 			frappe.db.set_value("Website Item", {"name": ["in", targets]}, field, value)
@@ -462,6 +467,7 @@ def write_content(
 		if not targets or not meta.has_field(field):
 			continue
 		doctype = meta.get_field(field).options
+		rows = [clean(doctype, row, **page) for row in rows]
 		frappe.db.delete(
 			doctype, {"parent": ["in", targets], "parenttype": "Website Item", "parentfield": field}
 		)
@@ -470,26 +476,51 @@ def write_content(
 				insert_row(doctype, name, field, idx, row)
 	for name in names:
 		frappe.clear_document_cache("Website Item", name)
+	if before:
+		keep_history(before)
+	from commera.localization import theme_store  # it reads the pages through this module
+
+	theme_store.mark_changed(followed)
+
+
+def keep_history(before) -> None:
+	"""The line a save leaves in the timeline of the page: who replaced which text, and the text itself."""
+	version = frappe.new_doc("Version")
+	if version.update_version_info(before, frappe.get_doc("Website Item", before.name)):
+		version.insert(ignore_permissions=True)
+
+
+def clean(doctype: str, values: dict, **place) -> dict:
+	"""`values` as a save keeps them: a picture pasted in a text becomes a file, then the HTML is filtered. `place` is the
+	document the file is attached to."""
+	doc = frappe.new_doc(doctype)
+	doc.update({**values, **place})
+	for field, value in values.items():
+		df = doc.meta.get_field(field)
+		# Frappe does it for a « Text Editor » alone, and the filter then drops the picture pasted in a tab, an « HTML
+		# Editor ». Public, as the page that shows it.
+		if value and df and df.fieldtype in ("Text Editor", "HTML Editor"):
+			doc.set(field, extract_images_from_html(doc, value, is_private=False))
+	doc._sanitize_content()
+	return {field: doc.get(field) for field in values}
 
 
 def take_item_descriptions(product: str) -> None:
 	"""The description of each Website Item of the product is its item's again: another one would show in its place."""
 	family = get_family(product)
-	of_items = dict(
-		frappe.get_all(
-			"Item",
-			filters={"name": ["in", [row.item_code for row in family]]},
-			fields=["name", "description"],
-			as_list=True,
-		)
-	)
-	for row in family:
-		frappe.db.set_value("Website Item", row.name, "description", of_items.get(row.item_code))
+	item, sheet = frappe.qb.DocType("Item"), frappe.qb.DocType("Website Item")
+	texts = frappe.qb.from_(sheet).join(item).on(item.name == sheet.item_code)
+	texts = texts.select(sheet.name, sheet.description, item.description)
+	for chunk in create_batch([row.name for row in family], IN_CLAUSE_CHUNK_SIZE):
+		for name, said, of_item in texts.where(sheet.name.isin(chunk)).run():
+			if cstr(said) != cstr(of_item):
+				frappe.db.set_value("Website Item", name, "description", of_item)
 
 
 def insert_row(doctype: str, parent: str, parentfield: str, idx: int, values: dict) -> None:
 	place = {"parent": parent, "parenttype": "Website Item", "parentfield": parentfield, "idx": idx}
-	row = frappe.get_doc({"doctype": doctype, "name": frappe.generate_hash(length=10), **place, **values})
+	name = frappe.generate_hash(length=10)
+	row = frappe.get_doc({"doctype": doctype, "name": name, **place, **values})
 	row.creation = row.modified = now()
 	row.owner = row.modified_by = frappe.session.user
 	row.db_insert()

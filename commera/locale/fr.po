@@ -41158,3 +41158,11 @@ msgstr "Soldé"
 #: commera/order_notice.py
 msgid "New order {0}: {1}, {2}"
 msgstr "Nouvelle commande {0} : {1}, {2}"
+
+#: dashboard/src/components/product/ProductBasics.vue:21
+msgid "This is the text of the item, the one its documents print. What you write here is for the shop alone."
+msgstr "Voici le texte de l'article, celui qu'impriment ses documents. Ce que vous écrivez ici n'est destiné qu'à la boutique."
+
+#: dashboard/src/components/product/ProductBasics.vue:21
+msgid "The text of the shop. Empty, the page shows the text of the item."
+msgstr "Le texte de la boutique. S'il est vide, la page affiche le texte de l'article."

@@ -8,11 +8,20 @@ import ProductSection from './ProductSection.vue'
 const props = defineProps({
   draft: { type: Object, required: true },
   titleError: { type: String, default: '' },
+  showsItemText: { type: Boolean, default: null }, //// Neoffice — the shop has no text of its own yet; null: it cannot have one
 })
 
 //// Neoffice — a guide, not a limit: a longer text is saved, and says it is long.
 const SHORT_TEXT = 160
 const shortLength = computed(() => (props.draft.short_description ?? '').length)
+
+//// Neoffice — whose text the field holds. A site without Website Items has the item's alone, and says nothing of it.
+const whoseText = computed(() => {
+  if (props.showsItemText === null) return ''
+  return props.showsItemText
+    ? __('This is the text of the item, the one its documents print. What you write here is for the shop alone.')
+    : __('The text of the shop. Empty, the page shows the text of the item.')
+})
 </script>
 
 <template>
@@ -37,10 +46,11 @@ const shortLength = computed(() => (props.draft.short_description ?? '').length)
         />
       </div>
       <!-- //// -->
+      <!-- //// Neoffice — the text of the shop is not the one of the item, which its documents print. -->
       <RichTextField
         v-model="draft.description"
         :label="__('Description')"
-        :description="__('Shown on the product page.')"
+        :description="whoseText"
         min-height="min-h-32"
       />
     </div>

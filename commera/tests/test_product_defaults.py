@@ -56,7 +56,9 @@ class TestAllVariantValues(ProductOnboardingTestCase):
 		for item_code in (self.small, self.medium):
 			size = sizes[item_code]
 			self.assertEqual((size["weight"], size["length"], size["width"], size["height"]), (2, 40, 30, 20))
-		self.assertFalse(frappe.db.get_value("Item", self.item_template, "custom_package_length"))
+		self.assertFalse(
+			frappe.db.get_value("Item", self.item_template, "length")
+		)  # //// Neoffice — the ERP's size
 
 	def test_a_differing_variant_leaves_that_value_unshared(self):
 		save_all_variant_values(self.item_template, weight=2, length=40)

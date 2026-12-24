@@ -6,7 +6,6 @@ import re
 from unittest.mock import patch
 
 import frappe
-from frappe.custom.doctype.custom_field.custom_field import create_custom_fields
 from frappe.website.serve import get_response_content
 from werkzeug.test import EnvironBuilder
 from werkzeug.wrappers import Request
@@ -15,7 +14,7 @@ from commera.localization.routing import localize_request
 from commera.sdk import catalog
 from commera.shop_themes import theme_resolver
 from commera.storefront_cache import bump_epochs
-from commera.tests.test_webshop_condition import WEBSHOP_FIELD
+from commera.tests.shop_sheet_support import use_condition_fields
 from commera.tests.webshop_catalog_support import IsolatedOnboarding
 from commera.webshop_catalog import listing, preflight
 
@@ -29,9 +28,7 @@ class OccasionCase(IsolatedOnboarding):
 	@classmethod
 	def setUpClass(cls):
 		super().setUpClass()
-		if not frappe.get_meta("Item").has_field("item_condition"):
-			create_custom_fields({"Item": [WEBSHOP_FIELD]})
-		frappe.db.commit()
+		use_condition_fields(cls)
 
 	def setUp(self):
 		super().setUp()

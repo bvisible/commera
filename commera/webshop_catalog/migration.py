@@ -10,7 +10,7 @@ from urllib.parse import quote, urlencode
 import erpnext
 import frappe
 from frappe import _
-from frappe.utils import cint, cstr, flt, now, strip_html
+from frappe.utils import cint, cstr, flt, now
 from frappe.website.utils import cleanup_page_name
 
 from commera import guest_gates, indexnow, merchant_feed_rules, old_addresses  # //// Neoffice
@@ -34,7 +34,7 @@ from commera.localization.languages import (
 from commera.order_access import NOT_A_PLACEHOLDER
 from commera.orders.return_requests import add_first_reasons  # //// Neoffice
 from commera.orders.status import get_fulfilment_status  # //// Neoffice — moved out of commera.utils upstream
-from commera.product_collections import COLLECTIONS_FIELD, add_category_collection, add_collection_products
+from commera.product_collections import add_category_collection, add_collection_products
 from commera.sdk import STORE_ORDER_TYPE
 
 # //// Neoffice — the "shipping" step.
@@ -46,7 +46,6 @@ from commera.utils import DEFAULT_PAGE_SIZE, PAGE_SIZE_OPTIONS, get_store_compan
 
 # //// Neoffice — website_items: what a Website Item says on its own (fill_from_variants).
 from commera.webshop_catalog import (
-	content,
 	coupons,
 	custom_facets,  # //// Neoffice — see get_old_filters_text
 	filter_layout,  # //// Neoffice — see get_shop_rules
@@ -55,6 +54,7 @@ from commera.webshop_catalog import (
 	preflight,
 	ranking,
 	shop_listing,  # //// Neoffice — see run_steps
+	shop_sheet,
 	slug,
 	stock_display,
 	takeover,  # //// Neoffice — see run_steps
@@ -88,7 +88,6 @@ MAX_MENU_DEPTH = 3
 PAGE = "Style Attribute Variant"
 COLLECTION = "Commera Collection"
 CONFIGURATOR = "Style Attribute Configurator"
-BLOCK = "Commera Product Block"
 IMAGE = "Website Slideshow Item"
 TRUST = "Commera Trust Item"
 # //// Neoffice — the words of the old shop's `default_product_sort` in Commera Settings' `custom_default_sort`; the two
@@ -124,7 +123,7 @@ WEBSHOP_FIELDS = (
 # Where the journal keeps the old values of each doctype it changes.
 OLD_VALUES = {
 	PAGE: "fields",
-	"Item": "items",
+	"Item": "items",  # //// Neoffice — older journals only: nothing of the shop is written on an Item any more
 	IMAGE: "image_alts",
 	"Website Item": "website_items",
 	"Site Menu": "menu_entries",  # //// Neoffice — a product entry of a menu changes its value, undone with the rest
@@ -138,7 +137,6 @@ CHILD_TABLES = {
 	"website_item_groups": "Website Item Group",
 	"website_specifications": "Item Website Specification",
 }
-SPECIFICATION = CHILD_TABLES["website_specifications"]
 
 
 def get_active_journal() -> dict | None:
@@ -827,20 +825,17 @@ def run_products(journal, included, left_out) -> dict:
 	codes = [group["product"] for group in included]
 	check_import_settings()
 	with Tracker(journal, "products", PRODUCT_TRACKED):
-		note_items_without_collections(journal, codes)
 		if codes:
 			import_items(codes, create_configurator_log().name)
 		if frappe.flags.get(FOLLOW_FLAG):
 			add_missing_sizes(journal, included)
 	pruned = prune_sizes(journal, included)
 	flagged = flag_price_on_request(journal, included)
-	kept_out = copy_google_exclusions(journal, included)  # //// Neoffice
 	return {
 		"imported": count_new(journal, "products", CONFIGURATOR),
 		"pages": count_new(journal, "products", PAGE),
 		"pruned_sizes": pruned,
 		"price_on_request": flagged,
-		"kept_out_of_google": kept_out,
 		"page_data": journal.pop("page_data", {}),
 		"left_out": left_out,
 	}
@@ -853,15 +848,6 @@ def count_new(journal: dict, step: str, doctype: str) -> int:
 	count = total - step_journal.get("counted", {}).get(doctype, 0)
 	step_journal.setdefault("counted", {})[doctype] = total
 	return count
-
-
-def note_items_without_collections(journal: dict, codes: list):
-	"""The importer files each new product under its group; note the items that had no filing yet."""
-	if not codes or not frappe.get_meta("Item").has_field(COLLECTIONS_FIELD):
-		return
-	filed = set(frappe.get_all("Product Collection", filters={"parent": ["in", codes]}, pluck="parent"))
-	noted = journal["products"].setdefault("unfiled_items", [])
-	noted.extend(code for code in codes if code not in filed and code not in noted)
 
 
 def add_missing_sizes(journal: dict, included: list[dict]) -> int:
@@ -941,7 +927,8 @@ def prune_sizes(journal: dict, included: list[dict]) -> int:
 
 
 def flag_price_on_request(journal: dict, included: list[dict]) -> int:
-	if not frappe.get_meta("Item").has_field("custom_price_on_request"):
+	field = shop_sheet.PRICE_ON_REQUEST
+	if not shop_sheet.has_field(field):
 		return 0
 	count = 0
 	# A gift card has no listed price either: the buyer chooses the amount, so it is never "on request".
@@ -951,22 +938,9 @@ def flag_price_on_request(journal: dict, included: list[dict]) -> int:
 	for group in included:
 		for item_code in (group["blockers"].get("no_public_price") or {}).get("item_codes", []):
 			if item_code not in gift_cards:
-				count += set_value(journal, "Item", item_code, "custom_price_on_request", 1)
+				# A size is in its group by its own published sheet: none is made here, that a rollback would leave behind.
+				count += set_value(journal, "Website Item", shop_sheet.get_sheet(item_code), field, 1)
 	return count
-
-
-def copy_google_exclusions(journal: dict, included: list[dict]) -> int:
-	"""An item the old shop kept out of Google Shopping stays out: the tick moves to the Item, which outlives the webshop.
-	The products migrated follow their Website Item, ticked or not; the others are only ticked."""
-	rules = merchant_feed_rules
-	if not (rules.has_field("Item", rules.ITEM_EXCLUDED) and rules.has_field("Website Item", rules.EXCLUDED)):
-		return 0
-	ticked = set(frappe.get_all("Website Item", filters={rules.EXCLUDED: 1}, pluck="item_code"))
-	followed = {row.item_code for group in included for row in group["website_rows"]}
-	return sum(
-		set_value(journal, "Item", code, rules.ITEM_EXCLUDED, int(code in ticked))
-		for code in followed | ticked
-	)
 
 
 def run_categories(journal, included, left_out) -> dict:
@@ -1203,9 +1177,6 @@ def apply_page_data(product_codes: list, journal: dict | None = None, is_run: bo
 			"dates",
 			"focus",
 			"descriptions",
-			"specifications",
-			"blocks",
-			"backorder",
 		),
 		0,
 	)
@@ -1215,13 +1186,7 @@ def apply_page_data(product_codes: list, journal: dict | None = None, is_run: bo
 			own = [row["variant_rows"][size] for size in sizes if size in row["variant_rows"]]
 			keeps_photos = not own and product not in sizes and is_photographed_off_sale(page)
 			write_page(journal, counts, page, product, row, own, index == 0, keeps_photos)
-		write_item(
-			journal,
-			counts,
-			product,
-			row,
-			sorted({size for sizes in sizes_by_page.values() for size in sizes}),
-		)
+		counts["descriptions"] += keep_own_description(journal, row)
 	if own_journal:
 		save_journal(journal)
 	elif not is_run:
@@ -1496,132 +1461,21 @@ def insert_child(journal, bucket, doctype, parent, parenttype, parentfield, idx,
 	return 1
 
 
-def write_item(journal: dict, counts: dict, product: str, row: dict, size_codes: list):
-	if frappe.get_meta("Item").has_field(content.LONG_DESCRIPTION_FIELD):
-		for field, value in (
-			(content.SHORT_DESCRIPTION_FIELD, row.get("short_description")),
-			(content.LONG_DESCRIPTION_FIELD, get_long_text(row)),
-		):
-			if value:
-				counts["descriptions"] += set_value(journal, "Item", product, field, value)
-	counts["specifications"] += add_specifications(journal, product, row)
-	counts["blocks"] += add_blocks(journal, product, row)
-	if frappe.get_meta("Item").has_field("custom_on_backorder"):
-		for code in size_codes:
-			own = frappe.db.get_value("Website Item", {"item_code": code, "published": 1}, "on_backorder")
-			if cint(own if own is not None else row.get("on_backorder")):
-				counts["backorder"] += set_value(journal, "Item", code, "custom_on_backorder", 1)
-	frappe.clear_document_cache("Item", product)
-
-
-def get_long_text(row: dict) -> str | None:
-	"""The shop page's own long text, else its description when it is not the one of its item."""
-	for field in ("web_long_description", "website_content"):
-		if has_text(row.get(field)):
-			return row.get(field)
-	own = row.get("description")
-	if not has_text(own):
-		return None
-	of_item = frappe.db.get_value("Item", row["item_code"], "description")
-	return own if cstr(own).strip() != cstr(of_item).strip() else None
-
-
-def has_text(html: str | None) -> bool:
-	"""False for the markup of an empty editor, which would hide the item's description."""
-	html = html or ""
-	return bool(strip_html(html).strip()) or any(tag in html for tag in ("<img", "<video", "<iframe"))
-
-
-def add_specifications(journal: dict, product: str, row: dict) -> int:
-	"""The shop page's specification rows, on an item that has none of its own."""
-	field = "website_specifications"
-	if not frappe.get_meta("Item").has_field(field):
-		return 0
-	if frappe.db.count(SPECIFICATION, {"parent": product, "parenttype": "Item"}):
-		return 0
-	added = 0
-	for idx, spec in enumerate(row["children"][field], 1):
-		values = {"label": spec.label, "description": spec.description}
-		added += insert_child(journal, "specifications", SPECIFICATION, product, "Item", field, idx, values)
-	return added
-
-
-def add_blocks(journal: dict, product: str, row: dict) -> int:
-	if not frappe.get_meta("Item").has_field(content.BLOCKS_FIELD):
-		return 0
-	children = row["children"]
-	wanted = []
-	for video in children["videos"]:
-		link = video.get("file") if video.get("source") == "Hosted file" else video.url
-		wanted.append(("Video", video.title, link, video.get("poster"), None))
-	if row.get("neoffice_video_url"):
-		wanted.append(("Video", None, row["neoffice_video_url"], None, None))
-	wanted += [("Tab", tab.label, None, None, tab.content) for tab in children["tabs"]]
-	wanted += [
-		("Offer", offer.offer_title, offer.offer_subtitle, None, offer.offer_details)
-		for offer in children["offers"]
-	]
+def keep_own_description(journal: dict, row: dict) -> int:
+	"""A description of the shop page that is not its item's becomes its long text, which the page shows: the sheet's
+	description is fetched from its item at every save."""
+	# Not while a page follows its Website Item: a description left behind by its item's would be kept for good.
 	if frappe.flags.get(FOLLOW_FLAG):
-		return mirror_blocks(journal, product, wanted)
-	have = {
-		(block.block_type, block.title)
-		for block in frappe.get_all(
-			BLOCK, filters={"parent": product, "parenttype": "Item"}, fields=["block_type", "title"]
-		)
-	}
-	idx = frappe.db.count(BLOCK, {"parent": product, "parenttype": "Item"})
-	added = 0
-	for block in wanted:
-		if (block[0], block[1]) in have or not (block[1] or block[2]):
-			continue
-		have.add((block[0], block[1]))
-		idx += 1
-		added += insert_child(
-			journal, "blocks", BLOCK, product, "Item", content.BLOCKS_FIELD, idx, get_block_values(*block)
-		)
-	return added
-
-
-def get_block_values(block_type, title, extra, poster, text) -> dict:
-	values = {"block_type": block_type, "title": title, "poster": poster}
-	if block_type == "Video":
-		is_file = bool(extra) and extra.startswith("/files/")
-		values["file" if is_file else "url"] = extra
-	elif block_type == "Offer":
-		values["subtitle"], values["content"] = extra, text
-	else:
-		values["content"] = text
-	return values
-
-
-BLOCK_FIELDS = ("block_type", "title", "poster", "file", "url", "subtitle", "content")
-
-
-def mirror_blocks(journal: dict, product: str, wanted: list) -> int:
-	"""The video, tab and offer blocks become exactly the Website Item's; nothing is written if they are."""
-	values = [get_block_values(*block) for block in wanted if block[1] or block[2]]
-	have = frappe.get_all(
-		BLOCK,
-		filters={"parent": product, "parenttype": "Item", "block_type": ["in", ["Video", "Tab", "Offer"]]},
-		fields=["name", *BLOCK_FIELDS],
-		order_by="idx",
-	)
-
-	def flatten(block):
-		return {field: block.get(field) or None for field in BLOCK_FIELDS}
-
-	if [flatten(block) for block in have] == [flatten(block) for block in values]:
 		return 0
-	# //// Neoffice — every product has a Website Item now, most with no block: an empty one takes off only what the
-	# //// follow had put there, never a block written on the product.
-	if not values and not {block.name for block in have} & set(journal.get("pages", {}).get("blocks", [])):
+	own, item_code = row.get("description"), row["item_code"]
+	if any(
+		shop_sheet.has_text(row.get(field)) for field in (shop_sheet.LONG_TEXT, shop_sheet.OTHER_LONG_TEXT)
+	):
 		return 0
-	if have:
-		frappe.db.delete(BLOCK, {"name": ["in", [block.name for block in have]]})
-	idx = frappe.db.count(BLOCK, {"parent": product, "parenttype": "Item"})
-	for offset, block in enumerate(values, 1):
-		insert_child(journal, "blocks", BLOCK, product, "Item", content.BLOCKS_FIELD, idx + offset, block)
-	return len(values)
+	of_item = frappe.db.get_value("Item", item_code, "description")
+	if not shop_sheet.has_text(own) or cstr(own).strip() == cstr(of_item).strip():
+		return 0
+	return set_value(journal, "Website Item", row["name"], shop_sheet.LONG_TEXT, own)
 
 
 def link_recommended(journal: dict, product_codes: list) -> int:
@@ -2087,10 +1941,7 @@ def undo_products(journal: dict) -> dict:
 	remove_documents(created, ("Collection Product", "Commera Collection"))
 	pages = remove_documents(created, (PAGE,))
 	remove_documents(created, (CONFIGURATOR,))
-	items = journal.get("products", {}).get("unfiled_items", [])
-	if items:
-		frappe.db.delete("Product Collection", {"parent": ["in", items], "parenttype": "Item"})
-	return {"removed_pages": pages, "unfiled_items": len(items)}
+	return {"removed_pages": pages}
 
 
 def undo_categories(journal: dict) -> dict:
@@ -2135,8 +1986,6 @@ def undo_pages(journal: dict) -> dict:
 					frappe.db.set_value(doctype, name, fieldname, old, update_modified=False)
 	rows = {
 		"images": IMAGE,
-		"blocks": BLOCK,
-		"specifications": SPECIFICATION,
 		"recommended": "Recommended Variant",
 		"sizes": "Color Size Item",
 	}

@@ -4,7 +4,8 @@ from frappe.model.document import Document
 
 
 class CommeraProductBlock(Document):
-	"""A video, a tab or an offer shown on an item's product page (parts videos, tabs and offers)."""
+	"""Nothing holds one any more: the Website Item has its own videos, tabs and offers. The type goes once every site has
+	run move_the_shops_fields_to_the_website_item: an Item whose field still points to it cannot be read without it."""
 
 	# begin: auto-generated types
 	# This code is auto-generated. Do not modify anything in this block.

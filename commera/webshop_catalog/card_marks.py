@@ -17,7 +17,7 @@ from commera.product_options import DEFAULT_OPTION_ATTRIBUTE, SIZE_ATTRIBUTE, VA
 from commera.sdk import format as formats
 from commera.shop_contact import get_contact
 from commera.utils import get_quantity_available
-from commera.webshop_catalog import condition, content, restock
+from commera.webshop_catalog import condition, content, restock, shop_sheet
 from commera.webshop_catalog.product_page import NOTHING, get_main_settings, get_stock_line, make_line
 from commera.webshop_catalog.quantities import get_measured_units
 from commera.webshop_catalog.sold_units import get_sold_items
@@ -232,36 +232,29 @@ def get_reference(style: str | None, sizes: list[str], facts: Facts) -> str | No
 
 
 def read_pages_with_film(styles: list[str]) -> set[str]:
-	field = frappe.get_meta("Item").get_field(content.BLOCKS_FIELD)
-	if not styles or not field:
+	if not styles:
 		return set()
-	rows = frappe.get_all(
-		field.options,
-		filters={"parenttype": "Item", "parent": ("in", styles), "block_type": "Video"},
-		fields=["parent", "url", "file"],
-	)
-	return {
-		row.parent
-		for row in rows
-		if content.as_public_address(row.url) or content.as_public_address(row.file)
-	}
+	sheets = shop_sheet.read_products(styles, [shop_sheet.OTHER_VIDEO], [shop_sheet.VIDEOS])
+	return {style for style, sheet in sheets.items() if content.get_shown_videos(sheet)}
 
 
 def read_summaries(styles: list[str]) -> dict[str, str]:
-	"""{product: a line of text}: its short text, else the start of its description, in the reader's language."""
+	"""{product: a line of text}: its short text, else the start of what its page says, in the reader's language."""
 	if not styles:
 		return {}
-	short_field = content.SHORT_DESCRIPTION_FIELD if has_item_field(content.SHORT_DESCRIPTION_FIELD) else None
-	fields = ["name", "description", *([short_field] if short_field else [])]
-	rows = frappe.get_all("Item", filters={"name": ("in", styles)}, fields=fields)
-	short_texts = theme_content.get_short_texts(
-		[row.name for row in rows if short_field and row[short_field]]
-	)
+	rows = frappe.get_all("Item", filters={"name": ("in", styles)}, fields=["name", "description"])
+	sheets = shop_sheet.read_products(styles, [shop_sheet.SHORT_TEXT])
+	own_texts = {style: sheet[shop_sheet.SHORT_TEXT] for style, sheet in sheets.items()}
+	short_texts = theme_content.get_short_texts([style for style, text in own_texts.items() if text])
+	long_texts = shop_sheet.get_long_texts([style for style in styles if not own_texts.get(style)])
+	in_their_language = theme_content.get_long_texts(list(long_texts))
 	descriptions = theme_content.read("Item", styles, ["description"])
 	summaries = {}
 	for row in rows:
-		if short_field and row[short_field]:
-			text = short_texts.get(row.name) or row[short_field]
+		if own_texts.get(row.name):
+			text = short_texts.get(row.name) or own_texts[row.name]
+		elif long_texts.get(row.name):
+			text = in_their_language.get(row.name) or long_texts[row.name]
 		else:
 			text = descriptions.get((row.name, "description")) or row.description
 		if text := shorten(text):

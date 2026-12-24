@@ -12,8 +12,8 @@ from commera import google_taxonomy, shop_catalogue
 from commera.api.admin import bulk_products, catalog
 from commera.catalog import bulk_prices
 from commera.catalog import bulk_products as jobs
-from commera.merchant_feed_rules import ITEM_CATEGORY, ITEM_EXCLUDED
 from commera.tests.guest_gate_support import CUSTOMER, PRICE, PRODUCT, SALE_PRICE
+from commera.tests.shop_sheet_support import read
 from commera.tests.test_admin_shops import CLERK, MERCHANT
 from commera.tests.test_completeness import ProductsCase
 
@@ -172,11 +172,11 @@ class TestFiling(BulkCase):
 		self.do("google_category", [self.ready], google_category=" Home &  Garden > Kitchen ")
 		self.do("google_shopping", [self.ready], sent=0)
 
-		written = frappe.db.get_value("Item", self.ready, [ITEM_CATEGORY, ITEM_EXCLUDED])
+		written = read(self.ready, "google_product_category", "exclude_from_google_shopping")
 		self.assertEqual(written, ("Home & Garden > Kitchen", 1))
 		self.assertIn("Home & Garden > Kitchen", self.google_choices("garden"))
 		self.do("google_shopping", [self.ready], sent=1)
-		self.assertFalse(frappe.db.get_value("Item", self.ready, ITEM_EXCLUDED))
+		self.assertFalse(read(self.ready, "exclude_from_google_shopping"))
 
 
 class TestPrices(BulkCase):

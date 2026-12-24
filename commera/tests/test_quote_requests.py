@@ -44,9 +44,11 @@ from commera.commera_payment_gateways.doctype.gateway_payment_request.test_gatew
 from commera.core import COD_PAYMENT_MODE, _create_party_for_user, get_party
 from commera.guest import GUEST_CART_COOKIE
 from commera.tests import test_b2b_quotes, test_cart_checkout
+from commera.tests.shop_sheet_support import use_sheets
 from commera.tests.test_admin_orders import ensure_fiscal_year
 from commera.tests.test_guest_forms import theme_with
 from commera.tests.test_order_access import make_staff_user
+from commera.webshop_catalog import shop_sheet
 from commera.webshop_catalog.fields import install_fields
 
 TELL_THE_SHOP = quote_requests.tell_the_shop  # the cases replace it, see setUp
@@ -80,7 +82,7 @@ class QuoteRequestCase(IntegrationTestCase):
 	@classmethod
 	def setUpClass(cls):
 		super().setUpClass()
-		install_fields("price_on_request")
+		use_sheets(cls)
 		install_fields("shop_rules")
 		settings = frappe.get_cached_doc("Commera Settings")
 		cls.default_price_list = settings.get_default_price_list()
@@ -383,8 +385,7 @@ class TestWhatIsWritten(QuoteRequestCase):
 class TestAPriceOnRequest(QuoteRequestCase):
 	def setUp(self):
 		super().setUp()
-		frappe.db.set_value("Item", self.item, "custom_price_on_request", 1)
-		frappe.clear_document_cache("Item", self.item)
+		shop_sheet.write_item(self.item, {"price_on_request": 1})
 
 	def test_the_price_the_shop_hides_is_told_to_nobody(self):
 		quotation = self.ask()
@@ -529,8 +530,7 @@ class TestAShopThatSellsOnQuotes(QuoteRequestCase):
 
 	def on_request(self):
 		item = self.create_item(sale_rate=None, stock_qty=5.0)
-		frappe.db.set_value("Item", item, "custom_price_on_request", 1)
-		frappe.clear_document_cache("Item", item)
+		shop_sheet.write_item(item, {"price_on_request": 1})
 		self.publish_variant(item)
 		return item
 
