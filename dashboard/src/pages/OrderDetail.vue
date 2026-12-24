@@ -602,9 +602,9 @@ async function handleCancelLabel(deliveryNote) {
 //// Neoffice — end
 
 //// Neoffice — an order its buyer collects in store (orders/pickup.py): set aside, handed over, and what undoes each step.
-const undoReadyAction = useAdminAction('fulfilment.undo_pickup_ready')
-const undoHandoverAction = useAdminAction('fulfilment.undo_pickup_handover')
-const resendPickupAction = useAdminAction('fulfilment.resend_pickup_email')
+const undoReadyAction = useAdminAction('neo_pickup.undo_pickup_ready')
+const undoHandoverAction = useAdminAction('neo_pickup.undo_pickup_handover')
+const resendPickupAction = useAdminAction('neo_pickup.resend_pickup_email')
 const packageCall = (deliveryNote) => ({ sales_order: order.value.name, delivery_note: deliveryNote })
 
 function handleReady(items) {

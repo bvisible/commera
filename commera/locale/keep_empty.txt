@@ -129,6 +129,8 @@ Charged
 Chart Preview
 Check again
 Check your connection and try again.
+Checkout Description
+Checkout Title
 Choose a plan
 City
 Classic
@@ -254,6 +256,7 @@ Discount amount
 Discounts
 Display Name
 Display Order
+Display in Checkout
 DocType
 DocType {0} already exists
 Domains
@@ -691,6 +694,7 @@ Shopping Cart
 Show
 Show all
 Show fewer
+Show in Website
 Show less
 Show more
 Show {0}
@@ -842,6 +846,7 @@ Webhook URL copied
 Webhook deleted
 Website Manager
 Weight (kg)
+Weightage
 Welcome
 Who can use it
 Width (cm)

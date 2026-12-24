@@ -175,7 +175,7 @@ async function markShipped() {
 }
 
 //// Neoffice — the orders collected in store, marked ready one by one: each buyer is told by e-mail (orders/pickup.py)
-const readyAction = useAdminAction('fulfilment.mark_pickup_ready', { quiet: true })
+const readyAction = useAdminAction('neo_pickup.mark_pickup_ready', { quiet: true })
 
 async function markReady() {
   const view = listView.value

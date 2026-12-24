@@ -24,7 +24,7 @@ const props = defineProps({
 const emit = defineEmits(['done', 'stale'])
 const open = defineModel('open', { type: Boolean, required: true })
 
-const { attempt } = createAdminCaller('fulfilment.')
+const { attempt } = createAdminCaller('')
 const counter = ref(null)
 // What the window opened on: the page behind it is read again after a refusal, and may have nothing to hand over any more.
 const held = shallowRef(null)
@@ -55,7 +55,7 @@ watch(
 
 async function readCounter() {
   const { data, error } = await attempt(
-    'get_counter',
+    'neo_pickup.get_counter',
     { sales_order: props.order.name, delivery_note: held.value?.id },
     { quiet: true },
   )
@@ -153,7 +153,7 @@ async function confirm() {
   failure.value = ''
   const taken = pays.value ? amount.value : 0
   const { data, error } = await attempt(
-    held.value ? 'hand_over_pickup' : 'record_payment',
+    held.value ? 'neo_pickup.hand_over_pickup' : 'fulfilment.record_payment',
     {
       sales_order: props.order.name,
       ...(held.value ? { delivery_note: held.value.id } : {}),

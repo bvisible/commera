@@ -141,12 +141,9 @@ CLASSES = {
 	"fulfilment.mark_package_delivered": "B",
 	"fulfilment.mark_package_fulfilled": "B",
 	"fulfilment.mark_package_not_delivered": "B",
-	"fulfilment.mark_pickup_ready": "B",  # //// Neoffice — an order collected in store
 	"fulfilment.record_label_printed": "B",
 	"fulfilment.release_package_hold": "B",
-	"fulfilment.resend_pickup_email": "B",  # //// Neoffice
 	"fulfilment.set_package_tracking": "B",
-	"fulfilment.undo_pickup_ready": "B",  # //// Neoffice
 	"gift_cards.save_gift_card_settings": "B",  # //// Neoffice — the gift cards of the shop
 	"gift_cards.start_gift_card": "B",  # //// Neoffice — the product « Gift card »
 	"google_feed.save_google_category": "B",  # //// Neoffice — the products given to Google
@@ -243,6 +240,10 @@ CLASSES = {
 	"webhooks.replay": "B",
 	"webhooks.retry_failed": "B",
 	"webhooks.send_test": "B",
+	# //// Neoffice — an order collected in store
+	"neo_pickup.mark_pickup_ready": "B",
+	"neo_pickup.resend_pickup_email": "B",
+	"neo_pickup.undo_pickup_ready": "B",
 	"webhooks.update_webhook": "B",
 	# C: Nora prepares it and moves nothing: money, goods, a cancelled order, a deleted product. The merchant's own click does it, with his rights.
 	"api_orders.cancel_order": "C",
@@ -250,8 +251,8 @@ CLASSES = {
 	"catalog.delete_product": "C",
 	"fulfilment.record_payment": "C",
 	# //// Neoffice — the goods and the money at the counter of the shop
-	"fulfilment.hand_over_pickup": "C",
-	"fulfilment.undo_pickup_handover": "C",
+	"neo_pickup.hand_over_pickup": "C",
+	"neo_pickup.undo_pickup_handover": "C",
 	# //// Neoffice — a gift card is money: giving, sending, changing or importing one is the merchant's own click.
 	"gift_cards.check_gift_card_file": "C",
 	"gift_cards.email_gift_card": "C",

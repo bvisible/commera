@@ -22,7 +22,7 @@ const emit = defineEmits(['done', 'stale'])
 const open = defineModel('open', { type: Boolean, required: true })
 
 const NOTE_MAX = 500
-const { attempt } = createAdminCaller('fulfilment.')
+const { attempt } = createAdminCaller('neo_pickup.')
 const preview = ref(null)
 const note = ref('')
 const failure = ref('')

@@ -9,7 +9,7 @@ import frappe
 from frappe.tests import IntegrationTestCase
 from frappe.utils.data import flt
 
-from commera.api.admin import fulfilment
+from commera.api.admin import neo_pickup
 from commera.api.orders import create_refund_payment_entry
 from commera.orders import till
 from commera.tests.test_admin_orders import COMPANY
@@ -107,7 +107,7 @@ class TestAPickupInTheTillsDay(PickupCase):
 
 	def take(self, method: str = "cash", mode_of_payment: str = "Cash") -> dict:
 		with self.set_user(MERCHANT):
-			counter = fulfilment.get_counter(self.order.name, self.note)
+			counter = neo_pickup.get_counter(self.order.name, self.note)
 		sessions = [session["name"] for session in counter["tills"]["sessions"]]
 		self.assertEqual(sessions, [self.session])
 		return self.hand_over(

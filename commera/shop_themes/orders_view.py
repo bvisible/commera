@@ -392,7 +392,7 @@ def _build_list_next_step(
 	if key == "delivered":
 		delivered_date = format_day_label(sig.get("delivered_at"), lowercase_relative=True)
 		parts = [_("Delivered {0}").format(delivered_date)] if delivered_date else [_("All items delivered")]
-		if pickup_view.is_pickup_stage(order["stage"]):  # //// Neoffice
+		if pickup_view.is_pickup_stage(order.get("stage")):  # //// Neoffice
 			parts = [
 				_("Collected {0}", context="Store pickup").format(delivered_date)
 				if delivered_date
@@ -404,7 +404,7 @@ def _build_list_next_step(
 				parts.append(label)
 		return " · ".join(parts), False, ""
 
-	if pickup_view.is_pickup_stage(order["stage"]):  # //// Neoffice — see pickup_view.py
+	if pickup_view.is_pickup_stage(order.get("stage")):  # //// Neoffice — see pickup_view.py
 		due = total_amount if payment_state["key"] == "at_pickup" else 0
 		return pickup_view.get_next_step(key, format_money_plain(due, currency) if due else ""), False, ""
 

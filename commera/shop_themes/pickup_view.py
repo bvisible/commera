@@ -14,8 +14,8 @@ OVER = frozenset({"delivered", "partially_returned", "returned", "cancelled"})
 UNPAID_STATES = ("at_pickup", "partially_paid")
 
 
-def is_pickup_stage(stage: dict) -> bool:
-	return bool(stage.get("pickup"))
+def is_pickup_stage(stage: dict | None) -> bool:
+	return bool(stage and stage.get("pickup"))
 
 
 def describe_badge(stage: dict) -> dict:
