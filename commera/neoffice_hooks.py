@@ -658,6 +658,10 @@ pos_next_shop_discounts = ["commera.discounts.till.get_provider"]
 # theme's `neoffice_trade_footprint` hook, which nothing reads on a site without the theme. Upstream has no such hook.
 neoffice_trade_footprint = ["commera.neoffice_footprint.footprint"]
 
+# Who refused the shop's messages, asked by the other apps before they write by themselves (neoffice_theme's
+# « Bring back »). Upstream has no such hook.
+neoffice_refuses_messages = ["commera.message_rules.refuses"]
+
 # The gear of the website space (neoffice_theme's settings window) leads to the shop's
 # product list settings.
 neoffice_document_settings_sections = ["commera.neoffice_settings.document_settings_sections"]

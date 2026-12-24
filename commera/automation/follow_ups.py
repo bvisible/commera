@@ -13,12 +13,12 @@ from commera.abandoned_checkout.recovery import (
 	NEWSLETTER_EMAIL_GROUP,
 	get_sellable_recovery_lines,
 	is_email_subscribed,
-	is_recovery_unsubscribed,
 	resolve_language_code,
 )
 from commera.automation.engine import quest_is_installed, quest_runs_the_shop
 from commera.discounts.shop_discount import get_item_group_tree
 from commera.localization.resolver import pin_localization, resolve
+from commera.message_rules import has_refused
 from commera.order_access import get_order_email_origin
 from commera.plugin_events import get_event_key
 from commera.product_collections import get_mirrored_categories, get_product_categories
@@ -242,7 +242,7 @@ def why_ended(order, *, started_by=None, starts_at_handover=False, outputs=None)
 	email = get_order_recipient(order)
 	if not email:
 		return "no_email"
-	if is_unsubscribed(email):
+	if is_unsubscribed(email, order.customer):
 		return "unsubscribed"
 	if not cint(order.get(NOTICE_FIELD)) and not is_email_subscribed(email):
 		return "not_told"
@@ -256,15 +256,11 @@ def is_handed_over(order_name: str) -> bool:
 	)
 
 
-def is_unsubscribed(email: str) -> bool:
-	"""They refused the shop's reminders, left its newsletter, or refused every email of the company."""
+def is_unsubscribed(email: str, customer: str | None = None) -> bool:
+	"""They refused these messages, here or in another app (`message_rules.py`), or left the shop's newsletter."""
 	email = cstr(email).strip().lower()
 	left_newsletter = {"email_group": NEWSLETTER_EMAIL_GROUP, "email": email, "unsubscribed": 1}
-	return bool(
-		is_recovery_unsubscribed(email)
-		or frappe.db.exists("Email Group Member", left_newsletter)
-		or frappe.db.exists("Email Unsubscribe", {"email": email, "global_unsubscribe": 1})
-	)
+	return bool(has_refused(email, customer) or frappe.db.exists("Email Group Member", left_newsletter))
 
 
 def bought_since(order) -> set[str]:
