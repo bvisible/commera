@@ -8327,3 +8327,8 @@ Credited,مُسوّاة,Invoice
 Credited in full,مُسوّاة بالكامل,Invoice
 The credit is taken off invoice {0}. Questions? Write to us and we'll help.,خُصم المبلغ من الفاتورة {0}. لديكم سؤال؟ راسلونا وسنساعدكم.
 Credit note,إشعار دائن,Invoice
+"Credit note {0} gave {1} back on a gift card, which was used since: it can no longer be cancelled.",أعاد الإشعار الدائن {0} مبلغ {1} إلى بطاقة الهدايا، وقد استُعملت البطاقة منذ ذلك الحين، فلم يعد بالإمكان إلغاء الإشعار.
+Credit note {0} gave {1} loyalty points back and the customer has used them since: it can no longer be cancelled.,أعاد الإشعار الدائن {0} {1} من نقاط الولاء، وقد استعمل العميل هذه النقاط منذ ذلك الحين، فلم يعد بالإمكان إلغاء الإشعار.
+Points and gift card given back by credit note {0},نقاط الولاء وبطاقة الهدايا أُعيدت بالإشعار الدائن {0}
+"Taken again, credit note {0} cancelled",أُخذ مجددًا، الإشعار الدائن {0} أُلغي
+"Taken again, credit note {0} cancelled: {1}. Left on the card: {2}.",أُخذ مجددًا، الإشعار الدائن {0} أُلغي: {1}. المتبقي في البطاقة: {2}.
