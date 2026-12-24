@@ -2,7 +2,6 @@
 # For license information, please see license.txt
 
 import frappe
-from erpnext.stock.get_item_details import get_conversion_factor  # //// Neoffice — see below
 from frappe import _
 
 # //// Neoffice — `now` dropped: set_item_price_rate no longer stamps `modified` by SQL (the document save does).
@@ -10,16 +9,11 @@ from frappe.utils import create_batch, fmt_money, nowdate
 from frappe.utils.data import cint, cstr, flt
 
 # //// Neoffice — `get_sales_units`, with the two imports marked here: get_stock_units_priced
-from commera.base_prices import (
-	clear_template_price_cache,
-	get_public_rates,
-	get_sales_units,
-	get_todays_price_rows,
-)
+from commera.base_prices import clear_template_price_cache, get_public_rates, get_todays_price_rows
+from commera.catalog import neo_pricing  # //// Neoffice
 from commera.plugin_events import add_changed_products
 from commera.search.price_sync import queue_price_reindex
 from commera.utils import IN_CLAUSE_CHUNK_SIZE
-from commera.webshop_catalog.stock import get_sales_unit_factors  # //// Neoffice — as above
 
 PRODUCT_DOCTYPE = "Style Attribute Variant"
 # Above this many inserts the request would outlive the gateway timeout, so it moves to a worker.
@@ -89,35 +83,8 @@ def get_default_rates(item_codes) -> dict[str, float]:
 	# //// written: stock priced by the box of 12 was worth 12 times too much, a size priced on its template nothing.
 	# //// Upstream corrected its Insights dashboards alone (90e3eb760).
 	rows = get_public_rates(item_codes, [default_price_list])
-	units = get_stock_units_priced(rows, default_price_list)
+	units = neo_pricing.get_stock_units_priced(rows, default_price_list)
 	return {cstr(row.item_code): flt(row.price_list_rate) / units.get(cstr(row.item_code), 1) for row in rows}
-
-
-# //// Neoffice — added, for the rates above. The unit of the row decides, as public_rates_query reads it: a price of
-# //// one sales unit is written in that unit, or in a list whose prices follow no unit.
-def get_stock_units_priced(rows: list, price_list: str) -> dict[str, float]:
-	"""{item: the stock units its price buys}, for the items priced by a sales unit that is not their stock unit."""
-	sales_units = {}
-	for chunk in create_batch([row.item_code for row in rows], IN_CLAUSE_CHUNK_SIZE):
-		sales_units.update({cstr(code): unit for code, unit in get_sales_units(chunk).items()})
-	if sales_units and not frappe.db.get_value("Price List", price_list, "price_not_uom_dependent"):
-		# Sizes priced on their template share its row.
-		price_of = {cstr(row.item_code): row.price_name for row in rows if cstr(row.item_code) in sales_units}
-		written_in = {}
-		for chunk in create_batch(list(set(price_of.values())), IN_CLAUSE_CHUNK_SIZE):
-			found = frappe.get_all("Item Price", filters={"name": ["in", chunk]}, fields=["name", "uom"])
-			written_in.update({row.name: row.uom for row in found})
-		sales_units = {
-			code: unit for code, unit in sales_units.items() if written_in.get(price_of[code]) == unit
-		}
-	if not sales_units:
-		return {}
-
-	units = {cstr(code): factor for code, factor in get_sales_unit_factors(list(sales_units)).items()}
-	# Without a row on the item, its template's, else the whole site's.
-	for code in sales_units.keys() - units.keys():
-		units[code] = flt(get_conversion_factor(code, sales_units[code])["conversion_factor"]) or 1
-	return units
 
 
 def get_selling_rates(item_codes) -> dict[str, float]:
@@ -282,17 +249,10 @@ def set_item_price_rate(prices, rate) -> int:
 	# them. Upstream's reindex and cache clear below stay (idempotent after the document hooks). Removable
 	# once the fleet no longer needs the document hooks on a bulk price change.
 	for price in prices:
-		save_price_rate(price.price_name, rate)
+		neo_pricing.save_price_rate(price.price_name, rate)  # //// Neoffice
 	queue_price_reindex((cstr(price.item_code), price.price_list) for price in prices)
 	clear_template_price_cache()
 	return len(prices)
-
-
-def save_price_rate(price_name: str, rate: float) -> None:
-	"""//// Neoffice — added: see set_item_price_rate."""
-	item_price = frappe.get_doc("Item Price", price_name)
-	item_price.price_list_rate = rate
-	item_price.save()
 
 
 def insert_item_prices(price_rows, commit_in_chunks=False, on_progress=None) -> int:

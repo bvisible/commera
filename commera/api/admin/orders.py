@@ -4,30 +4,26 @@
 import re
 
 import frappe
-from babel.dates import format_skeleton  # //// Neoffice
 from frappe import _
 from frappe.query_builder import Case, Order
 from frappe.query_builder.functions import Coalesce, Count, Min, Sum
 from frappe.utils import get_fullname
 from frappe.utils.data import add_days, cint, cstr, flt, getdate, strip_html  # //// Neoffice
 
-from commera import shop, telemetry  # //// Neoffice
+from commera import telemetry
+from commera.api.admin import neo_orders  # //// Neoffice
 from commera.api.admin.inventory import get_inventory
 from commera.api.admin.plugins import query_deliveries
 from commera.cart_charges import get_order_charge_lines
 from commera.catalog.publish import get_unpublishable_options
 from commera.commera_b2b.offline import PICKUP  # //// Neoffice — see is_awaiting_payment
-from commera.commera_loyalty.cart import TAKEN as CARD_TAKEN  # //// Neoffice
-from commera.commera_loyalty.orders import JOURNAL as CARD_JOURNAL  # //// Neoffice
 from commera.commera_loyalty.points import as_discount_rows  # //// Neoffice
-from commera.compat import make_delivery_note
 from commera.core import latest_committed_reads
 from commera.discounts.allocations import get_allocations, get_discount_rows, get_order_discount_rows
-from commera.list_query import get_list_order_by, parse_list_conditions
+from commera.list_query import get_list_order_by  # //// Neoffice — two imports left with neo_orders.py
 from commera.notifications import get_invoice_print_format
 from commera.order_access import NOT_A_PLACEHOLDER  # //// Neoffice
 from commera.orders import (  # //// Neoffice — the label, the pickup, the buyers' returns
-	labels,
 	pickup,
 	store_returns,
 )
@@ -42,14 +38,16 @@ from commera.orders.lifecycle import (
 	get_orders_by_latest_shipment,
 	get_returned_orders,
 	get_unshipped_orders,
-	is_pickup,  # //// Neoffice
-	is_ready_for_pickup,  # //// Neoffice
-	owes_no_delivery,  # //// Neoffice
 	read_order,
 	read_order_lifecycles,
-	refuse_pickup,  # //// Neoffice
-	refuse_without_delivery,  # //// Neoffice
 )
+from commera.orders.neo_lifecycle import (  # //// Neoffice
+	is_pickup,
+	owes_no_delivery,
+	refuse_pickup,
+	refuse_without_delivery,
+)
+from commera.orders.neo_payments import read_credited_off  # //// Neoffice
 from commera.orders.packages import (
 	FULFILMENT_LOG_SUBJECT,
 	attach_package_label_revisions,
@@ -68,21 +66,15 @@ from commera.orders.payments import (
 	describe_payment_state,
 	format_order_payments_detail,
 	payment_read_scope,
-	read_credited_off,  # //// Neoffice
 	read_orders_payments_batch,
 	read_paid_orders,
 	zero_due_orders_query,
-)
-from commera.orders.picking import (  # //// Neoffice — ships what arrived (upstream: not imported here)
-	build_delivery_note_for_picks,
-	compute_order_pick_ratio,
 )
 from commera.orders.queries import get_permitted_orders_query, is_webshop_order
 from commera.orders.status import get_lines_the_store_ships
 from commera.sdk import STORE_ORDER_TYPE  # //// Neoffice
 from commera.store_config import get_store_currency
 from commera.webshop_catalog import supply  # //// Neoffice
-from commera.webshop_catalog.quantities import get_reader_locale  # //// Neoffice
 
 # How many rows each Home panel shows before it sends the owner to the full screen.
 OVERVIEW_PANEL_LENGTH = 5
@@ -127,51 +119,6 @@ ORDER_ROW_FIELDS = (
 )
 
 
-def narrow_orders(search=None, conditions=None, website_profile=None) -> tuple[list, list | None]:
-	"""//// Neoffice — the filters of the search and of the Filter control, shared with the export."""
-	filters = parse_list_conditions(conditions, ORDER_FILTER_FIELDS)
-	filters.extend(WEB_ORDER_FILTERS)
-	filters.extend(shop.get_order_filters(website_profile))  # the orders of one shop
-	or_filters = (
-		[["name", "like", f"%{search}%"], ["customer_name", "like", f"%{search}%"]] if search else None
-	)
-	return filters, or_filters
-
-
-def narrow_to_tab(status: str | None, stage: str | None) -> list:
-	"""//// Neoffice — the filters of a tab and of its shipping stage, shared with the export."""
-	if not status:
-		return []
-	if status not in (*ORDER_TABS, RETURNS_TAB):
-		frappe.throw(_("Unknown orders tab {0}.").format(status))
-	filters = [get_tab_condition(status)]
-	if status == "to_ship" and stage in ("confirm", "pack"):
-		filters.append(["docstatus", "=", int(stage == "pack")])
-	if status == "to_collect" and stage in PICKUP_STAGES:  # //// Neoffice
-		filters.append(get_pickup_stage_condition(stage))
-	return filters
-
-
-PICKUP_STAGES = ("prepare", "ready")  # //// Neoffice — inside the "to_collect" tab
-
-
-def get_pickup_stage_condition(stage: str):
-	"""//// Neoffice — the pickups to prepare, or those ready and waiting for their buyer."""
-	is_ready = is_ready_for_pickup(frappe.qb.DocType("Sales Order"))
-	return is_ready if stage == "ready" else is_ready.negate()
-
-
-def count_pickup_stages(filters: list, or_filters: list | None, total: int) -> dict:
-	"""//// Neoffice — how many of the `total` orders of the "to_collect" tab stand at each of its stages."""
-	if not total:
-		return dict.fromkeys(PICKUP_STAGES, 0)
-	narrowed = [*filters, get_tab_condition("to_collect"), get_pickup_stage_condition("ready")]
-	ready = cint(
-		get_permitted_orders_query([Count("*")], filters=narrowed, or_filters=or_filters).run()[0][0]
-	)
-	return {"prepare": total - ready, "ready": ready}
-
-
 @frappe.whitelist()
 @frappe.read_only()
 def get_orders(
@@ -190,16 +137,18 @@ def get_orders(
 	frappe.has_permission("Sales Order", ptype="read", throw=True)
 	order_by = get_list_order_by(ORDER_SORT_FIELDS, sort_by, sort_order)
 	# //// Neoffice — upstream's own lines, moved to narrow_orders and narrow_to_tab: the export narrows the same way.
-	tab_filters = narrow_to_tab(status, stage)
-	filters, or_filters = narrow_orders(search, conditions, website_profile)
+	tab_filters = neo_orders.narrow_to_tab(status, stage)
+	filters, or_filters = neo_orders.narrow_orders(search, conditions, website_profile)
 
 	tab_counts = count_orders_by_tab(filters, or_filters)
 	# //// Neoffice — counted apart: the other tabs add up to All, this one crosses them.
 	total = sum(tab_counts.values())
-	tab_counts[RETURNS_TAB] = count_orders_with_returns(filters, or_filters)
+	tab_counts[RETURNS_TAB] = neo_orders.count_orders_with_returns(filters, or_filters)
 	# //// Neoffice — asked only on the tab that shows them
 	stage_counts = (
-		count_pickup_stages(filters, or_filters, tab_counts["to_collect"]) if status == "to_collect" else {}
+		neo_orders.count_pickup_stages(filters, or_filters, tab_counts["to_collect"])
+		if status == "to_collect"
+		else {}
 	)
 	filters.extend(tab_filters)  # //// Neoffice — see narrow_to_tab
 	if status:
@@ -273,21 +222,6 @@ def count_orders_by_tab(filters: list, or_filters: list | None) -> dict:
 	return counts
 
 
-def count_orders_with_returns(filters: list, or_filters: list | None) -> int:
-	"""//// Neoffice — none for who may not read the requests."""
-	if not store_returns.may_read():
-		return 0
-	narrowed = [*filters, get_tab_condition(RETURNS_TAB)]
-	return cint(get_permitted_orders_query([Count("*")], filters=narrowed, or_filters=or_filters).run()[0][0])
-
-
-def get_tab_condition(tab: str):
-	"""//// Neoffice — the orders of one tab, as a condition."""
-	if tab == RETURNS_TAB:
-		return frappe.qb.DocType("Sales Order").name.isin(store_returns.build_open_orders_query())
-	return build_order_tab() == tab
-
-
 def build_order_tab():
 	"""Each order's one tab, pick_stage in SQL: closed (cancelled, returned, delivered, closed), shipped (all
 	out, not delivered), unpaid (no payment, not COD), else to_ship (incl. unconfirmed COD, part-shipped)."""
@@ -323,7 +257,9 @@ def build_order_tab():
 		.when(
 			(sales_order.skip_delivery_note == 1)
 			& (sales_order.status != "Closed")
-			& (is_awaiting_payment(sales_order) | sales_order.name.isin(get_owing_orders())),
+			& (
+				is_awaiting_payment(sales_order) | sales_order.name.isin(neo_orders.get_owing_orders())
+			),  # //// Neoffice
 			"unpaid",
 		)
 		.when((sales_order.skip_delivery_note == 1) & (sales_order.status == "Completed"), "closed")
@@ -342,36 +278,7 @@ def is_awaiting_payment(sales_order):
 		)  # //// Neoffice — PICKUP
 		& sales_order.name.notin(build_paid_orders_query())
 		& sales_order.name.notin(zero_due_orders_query())
-		& sales_order.name.notin(get_orders_paid_by_card())  # //// Neoffice
-	)
-
-
-def get_orders_paid_by_card():
-	"""//// Neoffice — the orders a gift card sold without VAT paid whole, as a subquery: it pays by journal
-	(commera_loyalty), so no Payment Entry says it."""
-	order, journal = frappe.qb.DocType("Sales Order"), frappe.qb.DocType("Journal Entry")
-	query = frappe.qb.from_(order).select(order.name)
-	if not frappe.get_meta("Sales Order").has_field(CARD_JOURNAL):
-		return query.where(order.name.isnull())
-	rounded = (order.disable_rounded_total == 0) & (order.rounded_total != 0)
-	total = Case().when(rounded, order.rounded_total).else_(order.grand_total)
-	return (
-		query.join(journal)
-		.on(journal.name == order[CARD_JOURNAL])
-		.where((journal.docstatus == 1) & (order[CARD_TAKEN] >= total - 0.01))
-	)
-
-
-def get_owing_orders():
-	"""//// Neoffice — the orders with an invoice not paid in full, as a subquery: their gift cards are not made yet."""
-	line, invoice = frappe.qb.DocType("Sales Invoice Item"), frappe.qb.DocType("Sales Invoice")
-	return (
-		frappe.qb.from_(line)
-		.join(invoice)
-		.on(invoice.name == line.parent)
-		.select(line.sales_order)
-		.where(line.sales_order.notnull())
-		.where((invoice.docstatus == 1) & (invoice.is_return == 0) & (invoice.outstanding_amount > 0))
+		& sales_order.name.notin(neo_orders.get_orders_paid_by_card())  # //// Neoffice
 	)
 
 
@@ -646,7 +553,7 @@ def get_order(sales_order: str):
 		],
 		"packages": packages,
 		"pickup": pickup.describe_pickup(order, packages, unfulfilled_lines),  # //// Neoffice
-		"swiss_post": offers_swiss_post(order, packages),  # //// Neoffice
+		"swiss_post": neo_orders.offers_swiss_post(order, packages),  # //// Neoffice
 		"unfulfilled_lines": [] if owes_no_delivery(order) else unfulfilled_lines,  # //// Neoffice
 		"fulfilment_events": fulfilment_events,
 		"deliveries": lifecycle.get("printable_delivery_notes") or [],
@@ -655,13 +562,6 @@ def get_order(sales_order: str):
 		"plugin_failures": get_order_plugin_failures(order.name),
 		"latest_comment": format_latest_comment(latest_comment_row),
 	}
-
-
-def offers_swiss_post(order, packages: list) -> bool:
-	"""//// Neoffice — whether a package being packed can get a Swiss Post label (orders/labels.py)."""
-	if is_pickup(order):
-		return False
-	return any(package["status"] == "in_progress" for package in packages) and labels.is_offered(order)
 
 
 def read_order_comments(sales_order: str) -> tuple[list, dict | None]:
@@ -801,43 +701,15 @@ def fulfil_order(sales_order: str):
 
 		return fulfil_order_items(sales_order)
 
-	refuse_order_with_a_labelled_package(order)  # //// Neoffice
+	neo_orders.refuse_order_with_a_labelled_package(order)  # //// Neoffice
 	# //// Neoffice — a supplier's goods not received yet stay off the delivery note.
-	delivery_note = make_delivery_note_of_what_is_there(order)
+	delivery_note = neo_orders.make_delivery_note_of_what_is_there(order)
 	delivery_note.insert()
 	supply.refuse_short_stock(delivery_note)  # //// Neoffice — the refusal names the short line
 	delivery_note.submit()
 	telemetry.capture("order_fulfilled")
 
 	return {"delivery_note": delivery_note.name}
-
-
-def refuse_order_with_a_labelled_package(order):
-	"""//// Neoffice — this ships the whole order on a delivery note of its own, whatever is being packed: a Swiss Post label
-	paid for a package would stay behind, and its number would never reach the buyer."""
-	for package in read_order_packages(order.name, order.items, for_update=True)[0]:
-		if package["status"] == "in_progress" and package["label"]:
-			frappe.throw(
-				_(
-					"Package {0} already has its Swiss Post label. Open the order and ship the package."
-				).format(package["no"])
-			)
-
-
-def make_delivery_note_of_what_is_there(order):
-	"""//// Neoffice — the whole order, less what a supplier still owes."""
-	unfulfilled = read_order_packages(order.name, order.items)[1]
-	remaining = {row["so_detail"]: flt(row["qty"]) for row in unfulfilled}
-	if not any(held.is_supplier for held in supply.read_line_supply(order.name).values()):
-		return make_delivery_note(order.name)
-
-	shippable = supply.get_shippable(order.name, remaining)
-	if not shippable:
-		frappe.throw(_("These items are still expected from the supplier."))
-	# //// Neoffice — a part-shipment note carries the lines that can ship; what the supplier still owes waits (webshop_catalog/supply.py).
-	# The note carries only its share of the order's fixed charges, as a part-shipment does.
-	ratio = compute_order_pick_ratio(order, remaining, shippable)
-	return build_delivery_note_for_picks(order, shippable, ratio)
 
 
 @frappe.whitelist()
@@ -876,7 +748,7 @@ def get_overview(order_status: str | None = None):
 		[Count("*")], filters=[*WEB_ORDER_FILTERS, build_order_tab() == "to_collect"]
 	).run()[0][0]
 	waiting = (
-		_("Oldest waiting since {0}").format(write_short_day(oldest_open, today))
+		_("Oldest waiting since {0}").format(neo_orders.write_short_day(oldest_open, today))  # //// Neoffice
 		if oldest_open
 		else _("Nothing waiting")
 	)
@@ -930,13 +802,6 @@ def get_overview(order_status: str | None = None):
 		"needs_attention": unpublishable[:OVERVIEW_PANEL_LENGTH],
 		"needs_attention_total": len(unpublishable),
 	}
-
-
-# //// Neoffice — added
-def write_short_day(day, today) -> str:
-	"""24 nov. or Nov 24, with its year when it is not this one."""
-	day = getdate(day)
-	return format_skeleton("MMMd" if day.year == today.year else "yMMMd", day, locale=get_reader_locale())
 
 
 def read_sales_window(from_date, to_date):

@@ -18,7 +18,7 @@ from commera.checkout_state import CheckoutPriceChangedError
 from commera.commera_b2b.method_rules import MIN_AGE_FIELD, TERMS_FIELD
 from commera.commera_payment_gateways.api import return_from_gateway
 from commera.compat import make_sales_return
-from commera.doc_events.delivery_note import take_off_the_invoice
+from commera.doc_events.neo_delivery_note import take_off_the_invoice
 from commera.localization import url
 from commera.shop_themes.papers_view import build_invoice_list_view
 from commera.tests import test_payment_hooks as hooks

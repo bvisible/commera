@@ -6,10 +6,9 @@ from functools import partial
 import frappe
 from bwh_payments_core.currency import to_minor_units
 from erpnext.accounts.party import render_address
-from erpnext.stock.doctype.item import item as erpnext_item  # //// Neoffice
 from frappe import _
 from frappe.translate import print_language
-from frappe.utils import add_days, cint, cstr, flt, fmt_money, get_datetime, getdate, nowdate  # //// Neoffice
+from frappe.utils import add_days, cint, cstr, flt, fmt_money, getdate, nowdate
 from frappe.utils.data import sha256_hash
 
 from commera import (
@@ -20,16 +19,18 @@ from commera.analytics import carts as cart_records  # //// Neoffice — see rev
 from commera.analytics.events import log_purchase, set_attribution_fields
 
 # //// Neoffice — a quote for any buyer: who asks, who opens it, how long it holds (modules of ours).
-from commera.b2b import quote_access, quote_destination, quote_party
+from commera.b2b import (
+	neo_quotes,  # //// Neoffice
+	quote_access,
+	quote_destination,
+	quote_party,
+)
+from commera.b2b.neo_settings import get_buyer_customer, is_reseller, plain_line, plain_text  # //// Neoffice
 from commera.b2b.quote_party import write_requester
 from commera.b2b.quote_settings import get_new_valid_till, takes_requests
 from commera.b2b.settings import (
-	get_buyer_customer,  # //// Neoffice
 	get_wholesale_customer,
 	is_b2b_enabled,
-	is_reseller,  # //// Neoffice
-	plain_line,  # //// Neoffice
-	plain_text,  # //// Neoffice
 )
 from commera.cart_charges import (
 	CART_CHARGE_FIELD,
@@ -37,16 +38,10 @@ from commera.cart_charges import (
 	get_charge_amount,
 	get_checkout_summary,
 	get_cod_charge,
-	has_nothing_to_ship,  # //// Neoffice
 	keep_shipping_rule_last,
 )
-from commera.cart_prices import (
-	apply_market,
-	describe_items,  # //// Neoffice
-	get_document_market,
-	price_regular_lines,
-)
-from commera.cart_taxes import apply_address_tax_category, apply_market_taxes  # //// Neoffice — the first
+from commera.cart_prices import apply_market, get_document_market, price_regular_lines  # //// Neoffice
+from commera.cart_taxes import apply_market_taxes
 from commera.checkout_state import (
 	COD_TOTAL_TTL_SECONDS,
 	REVIEWED_CHECKOUT_FIELD,
@@ -76,7 +71,6 @@ from commera.commera_ecommerce.doctype.commera_cart.commera_cart import (
 	parse_attributes,
 )
 from commera.commera_payment_gateways.connectors import (
-	PROFILE_DOCTYPE,  # //// Neoffice — see place_quote_offline_order
 	get_available_payment_modes,
 	is_phone_collected,
 	resolve_payment_mode,
@@ -84,21 +78,18 @@ from commera.commera_payment_gateways.connectors import (
 from commera.compat import _make_sales_order
 from commera.core import (
 	COD_PAYMENT_MODE,
-	get_established_customer,  # //// Neoffice
 	get_user_email,
 	is_cod,
 	system_user_session,
 )
-from commera.guest import get_guest_cart_key, is_guest  # //// Neoffice
+from commera.guest import is_guest  # //// Neoffice
 from commera.item_price_guard import skip_auto_item_price
 from commera.list_query import matches_condition, parse_list_conditions
 from commera.localization import street  # //// Neoffice — see format_address_summary
 from commera.localization.address_countries import AddressCountries
-from commera.localization.country_switcher import (  # //// Neoffice — see get_quoted_country
-	get_country_names,
-	get_store_country,
-)
 from commera.localization.market_prices import MarketPrices
+from commera.neo_cart_charges import has_nothing_to_ship  # //// Neoffice
+from commera.neo_core import get_established_customer  # //// Neoffice
 from commera.order_access import get_order_link, set_order_access_key
 from commera.paid_checkout import (
 	ADDRESS_TEXT,
@@ -107,11 +98,9 @@ from commera.paid_checkout import (
 	keep_accepted_checkout,
 	note_checkout_changes,
 )
-from commera.plugin_events import fire_event, get_listed_items  # //// Neoffice — get_listed_items
+from commera.plugin_events import fire_event
 from commera.sdk import STORE_ORDER_TYPE
-from commera.sdk.cart import validate_market_prices  # //// Neoffice — see validate_quotable_lines
 from commera.sdk.lines import LineProducts
-from commera.shipping.audience import are_delivered_alike  # //// Neoffice
 from commera.shipping.coverage import get_store_shipping_rule, ships_to
 from commera.shipping.fee_vat import split_quote_fee_row  # //// Neoffice
 from commera.shipping.pricing import has_rule_options  # //// Neoffice — see quote_ships_to
@@ -153,14 +142,6 @@ def quote_display_id(name: str | None) -> str:
 CLOSED_AT_THE_DESK = {"Lost": "Declined", "Ordered": "Accepted", "Partially Ordered": "Accepted"}
 
 
-# //// Neoffice — upstream revises a sent or an expired quote only: one marked lost at the desk could not be made again
-def is_revisable(quotation) -> bool:
-	"""Declined by its buyer or withdrawn by the merchant, a quote is cancelled: that one stays closed."""
-	if cint(quotation.docstatus) != 1 or quotation.get("commera_b2b_sales_order"):
-		return False
-	return effective_quote_status(quotation) in ("Quoted", "Expired") or quotation.get("status") == "Lost"
-
-
 def effective_quote_status(quotation) -> str:
 	if quotation.get("commera_b2b_sales_order") or quotation.get("commera_b2b_quote_status") == "Accepted":
 		return "Accepted"
@@ -178,41 +159,12 @@ def effective_quote_status(quotation) -> str:
 	return "Requested"
 
 
-# //// Neoffice — upstream reads "whose quote" and "may they act on it" as one: split, so that a buyer whose
-# //// access was withdrawn keeps reading their quotes. Acting on one still needs an approved account.
-def is_quote_of_customer(quotation, customer) -> bool:
-	if not quotation or not customer or not cint(quotation.get("commera_is_b2b_quote")):
-		return False
-	return quotation.quotation_to == "Customer" and quotation.party_name == customer.name
-
-
 # //// Neoffice — acting on a wholesale quote takes the approved account (any other quote: quote_access.may_act)
 def is_buyer_for_quote(quotation, customer=None) -> bool:
 	customer = customer or get_wholesale_customer()
 	if not is_reseller(customer):  # //// Neoffice — approved, or of a group this shop admits
 		return False
-	return is_quote_of_customer(quotation, customer)
-
-
-def has_buyer_quotes() -> bool:
-	"""//// Neoffice — the account menu keeps the way to the quotes of whoever has one, a withdrawn buyer included."""
-	return any(frappe.db.exists("Quotation", filters) for filters in get_buyer_quote_filters())
-
-
-def get_buyer_quote_filters() -> list[dict]:
-	"""//// Neoffice — the signed-in buyer's quotes: those of their customer, and those sent to the address they
-	signed in with (asked before they had an account). Wholesale ones leave with the merchant's wholesale switch."""
-	if is_guest():
-		return []
-	shown = {"commera_is_b2b_quote": 1}
-	if not is_b2b_enabled():
-		shown["commera_is_wholesale"] = 0
-	found = []
-	if customer := get_buyer_customer():
-		found.append({**shown, "quotation_to": "Customer", "party_name": customer.name})
-	if email := get_user_email(frappe.session.user):
-		found.append({**shown, "commera_is_wholesale": 0, "contact_email": email})
-	return found
+	return neo_quotes.is_quote_of_customer(quotation, customer)
 
 
 # //// Neoffice — upstream loads a wholesale customer's quote alone: here also the one sent to the address the buyer
@@ -349,21 +301,12 @@ def set_quote_shipping_row(quotation, amount: float):
 def apply_quote_taxes(quotation, *, refresh_address=False):
 	market = get_document_market(quotation)
 	if refresh_address:
-		follow_tax_category(quotation)  # //// Neoffice
+		neo_quotes.follow_tax_category(quotation)  # //// Neoffice
 	apply_market_taxes(quotation, market, switched=refresh_address)
 	if india.is_installed() and (quotation.customer_address or quotation.shipping_address_name):
 		india.apply_gst_details(quotation)
 	set_quote_shipping_row(quotation, flt(quotation.get("commera_quote_shipping")))
 	quotation.calculate_taxes_and_totals()
-
-
-# //// Neoffice — added function: an address abroad has a tax category of its own, and with it the VAT of each line. ERPNext
-# //// fills them once and keeps them: a quote moved home stayed at the 0% of an export.
-def follow_tax_category(quotation):
-	earlier = cstr(quotation.tax_category)
-	apply_address_tax_category(quotation)
-	if cstr(quotation.tax_category) != earlier:
-		quotation.set_missing_item_details(for_validate=True)
 
 
 def apply_line_rate(item, new_rate: float):
@@ -379,52 +322,6 @@ def apply_line_rate(item, new_rate: float):
 		item.discount_amount = 0
 		item.discount_percentage = 0
 		item.rate = new_rate
-
-
-# //// Neoffice — a quote takes what the shop sells this buyer, and the products whose price is on request: those come
-# //// without a price, and the merchant gives it. Returned: their item codes.
-def validate_quotable_lines(lines: list[dict]) -> set[str]:
-	item_codes = {cstr(line["item_code"]) for line in lines}
-	if unlisted := item_codes - get_listed_items(list(item_codes), sellable_only=True):
-		frappe.throw(_("{0} is not for sale.").format(describe_items(unlisted)))
-	on_request = get_on_request_item_codes(item_codes) & MarketPrices.current().get_unavailable(
-		list(item_codes)
-	)
-	validate_market_prices(item_codes - on_request)
-	return on_request
-
-
-# //// Neoffice — added function: the checks of upstream's submit_quote_request, before the anti-robot of a visitor's
-# //// request (quote_requests.is_a_person) and before anything is written.
-def read_request(lines, *, po_no=None, needed_by=None, buyer_note=None):
-	"""What is asked for, or what the buyer has to correct: {cart, lines, on_request, po_no, needed_by, note}."""
-	po_clean = plain_line(po_no)
-	note_clean = cstr(buyer_note).strip()
-	if len(po_clean) > 140:
-		frappe.throw(_("Use at most 140 characters for your PO number."))
-	if len(note_clean) > 2000:
-		frappe.throw(_("Use at most 2,000 characters for your note."))
-	needed_date = None
-	if needed_by:
-		needed_date = getdate(needed_by)
-		if needed_date < getdate(nowdate()):
-			frappe.throw(_("Choose today or a future needed-by date."))
-	# //// Neoffice — upstream looks for the account's e-mail here
-	cart = None if lines is not None else get_session_cart(for_update=False)
-	quote_lines = resolve_quote_lines(lines, cart)
-	if not quote_lines:
-		frappe.throw(_("Add at least one item before requesting a quote."))
-	# //// Neoffice — upstream quotes anything called by hand: an offline item (showing its pro price), one with
-	# //// no price at 0.00, an unknown code as a server error. A quote takes what the shop sells this buyer.
-	on_request = validate_quotable_lines(quote_lines)
-	return frappe._dict(
-		cart=cart,
-		lines=quote_lines,
-		on_request=on_request,
-		po_no=po_clean,
-		needed_by=needed_date,
-		note=plain_text(note_clean),  # //// Neoffice — plain_text
-	)
 
 
 # //// Neoffice — upstream takes the request of an approved wholesale account; `requester` (quote_party.py) is whoever
@@ -488,7 +385,7 @@ def submit_quote_request(
 				},
 			)
 		# //// Neoffice — every other line is priced here (validate_quotable_lines above).
-		price_request_lines(quotation, prices, on_request)
+		neo_quotes.price_request_lines(quotation, prices, on_request)
 		quotation.flags.ignore_permissions = True
 		quotation.run_method("set_missing_values")
 		for item in quotation.items:
@@ -504,24 +401,9 @@ def submit_quote_request(
 		quotation.db_set("owner", user, update_modified=False)
 
 	if clear_cart and cart:
-		clear_requested_cart(quotation.items, user, quotation)  # //// Neoffice
+		neo_quotes.clear_requested_cart(quotation.items, user, quotation)  # //// Neoffice
 
 	return quotation  # //// Neoffice
-
-
-# //// Neoffice — price_regular_lines asks the price lists of every line at 0: those on request would get theirs.
-def price_request_lines(quotation, prices, on_request: set[str]):
-	lines = quotation.items
-	quotation.items = [row for row in lines if row.item_code not in on_request]
-	price_regular_lines(quotation, prices)
-	quotation.items = lines
-
-
-# //// Neoffice — a visitor's cart is known by their browser's key, which the request itself does not keep.
-def clear_requested_cart(lines, user: str, quotation=None):
-	browser = get_guest_cart_key() if is_guest() else None
-	asked = {**(quotation.as_dict() if quotation else {}), "custom_guest_cart_key": browser, "items": lines}
-	clear_ordered_cart(frappe._dict(asked), None if browser else user)
 
 
 def get_revision_changes(quotation) -> dict | None:
@@ -619,7 +501,7 @@ def format_quote_detail(quotation, *, for_buyer: bool = False) -> dict:
 	from commera.guest_gates import hides_prices
 
 	hidden = for_buyer and hides_prices()
-	untold = for_buyer and is_untold(quotation)
+	untold = for_buyer and neo_quotes.is_untold(quotation)  # //// Neoffice
 	for row in quotation.items:
 		list_rate = flt(row.price_list_rate)
 		rate = flt(row.rate)
@@ -667,17 +549,17 @@ def format_quote_detail(quotation, *, for_buyer: bool = False) -> dict:
 			}
 			# //// Neoffice — the link of an earlier version leads its holder to the one that replaced it
 			if for_buyer and latest_quote["ready"]:
-				latest_quote["link"] = get_latest_link(quotation, latest_doc.name)
+				latest_quote["link"] = neo_quotes.get_latest_link(quotation, latest_doc.name)
 
 	company_name = (
 		frappe.db.get_value("Customer", quotation.party_name, "commera_b2b_company_name")
 		or quotation.customer_name
 		or quotation.party_name
 	)
-	require_po = requires_po_number(quotation)  # //// Neoffice — of a company, never of a person
+	require_po = neo_quotes.requires_po_number(quotation)  # //// Neoffice — of a company, never of a person
 	can_edit = (not for_buyer) and status == "Requested" and cint(quotation.docstatus) == 0
 	can_send = can_edit and bool(quotation.items)
-	can_revise = not for_buyer and is_revisable(quotation)  # //// Neoffice — see is_revisable
+	can_revise = not for_buyer and neo_quotes.is_revisable(quotation)  # //// Neoffice — see is_revisable
 	# //// Neoffice — a buyer whose wholesale access was withdrawn reads the quote and acts on it no more.
 	may_act = not for_buyer or quote_access.may_act(quotation)
 	can_decline = may_act and status in ("Requested", "Quoted") and not sales_order  # //// Neoffice
@@ -738,56 +620,8 @@ def format_quote_detail(quotation, *, for_buyer: bool = False) -> dict:
 	if for_buyer and can_pay and not detail["needs_acceptance"]:  # //// Neoffice
 		detail["checkout"] = get_buyer_quote_payment_context(quotation)
 	if not for_buyer:  # //// Neoffice — what the merchant answers with: who asked, their file, where from
-		detail.update(describe_request(quotation))
+		detail.update(neo_quotes.describe_request(quotation))
 	return detail
-
-
-# //// Neoffice — added functions (no upstream equivalent)
-def is_untold(quotation) -> bool:
-	"""Before the answer the buyer reads the prices they asked at. None where the shop shows none, nor once the merchant
-	has begun to write theirs: what is saved is not sent, and withdrawing the request does not send it."""
-	from commera.guest_gates import hides_prices
-
-	if cint(quotation.docstatus) and not cint(quotation.get(quote_access.NEVER_SENT_FIELD)):
-		return False
-	begun = quotation.amended_from or get_datetime(quotation.modified) != get_datetime(quotation.creation)
-	return bool(begun) or hides_prices()
-
-
-def requires_po_number(quotation) -> bool:
-	return bool(
-		cint(quotation.get("commera_is_wholesale"))
-		and cint(frappe.get_cached_doc("Commera Settings").get("b2b_require_po_number"))
-	)
-
-
-def get_latest_link(quotation, latest_name: str) -> str | None:
-	"""Only for the same contact: the shop may have sent the new version to somebody else."""
-	latest = frappe.get_doc("Quotation", latest_name)
-	if cstr(latest.contact_email).lower() != cstr(quotation.contact_email).lower():
-		return None
-	return quote_access.get_quote_link(latest, with_key=quotation.flags.quote_access == quote_access.LINK)
-
-
-def get_shop_title(quotation) -> str:
-	name = quotation.get(shop.STAMP_FIELD) or shop.get_default_name()
-	return cstr(frappe.get_cached_value("Website Profile", name, "title")) if name else ""
-
-
-def describe_request(quotation) -> dict:
-	from commera.b2b.quote_requests import get_attachments
-
-	return {
-		"buyer": quote_party.describe_buyer(quotation),
-		"attachments": get_attachments(quotation),
-		"source": quotation.get(quote_party.SOURCE_FIELD) or "",
-		"shop": get_shop_title(quotation),
-		"asked_address": quote_destination.get_asked_lines(quotation),
-		# Where the delivery is priced for as long as the quote names no address.
-		"delivery_country": None
-		if quotation.shipping_address_name or quotation.customer_address
-		else _(get_quoted_country(quotation) or ""),
-	}
 
 
 # //// Neoffice — end
@@ -802,47 +636,6 @@ def get_quote_address_countries(quotation):
 		if covered:
 			return [row for row in options if row["name"] in covered]
 	return options
-
-
-# //// Neoffice — upstream delivers by the store's Shipping Rule alone. Our delivery options priced by other ERP rules
-# go further than it, and the merchant typed this quote's delivery: the store rule then refuses no country. The store
-# rule may have an option of its own, made before it became the store's: that one goes no further than the rule.
-def quote_ships_to(country: str) -> bool:
-	rule = get_store_shipping_rule()
-	# //// Neoffice — the options of other rules only, see above
-	return not rule or ships_to(rule, country) or has_rule_options(other_than=rule)
-
-
-# //// Neoffice — added functions: the merchant typed one delivery fee, for the address of the quote or, when it has none,
-# //// for a delivery at home. It holds wherever the shop's own delivery is the same.
-def get_quoted_country(quotation) -> str | None:
-	if name := quotation.shipping_address_name or quotation.customer_address:
-		return frappe.db.get_value("Address", name, "country")
-	market = AddressCountries.of(get_document_market(quotation)).market
-	if market.is_primary or not market.countries:
-		return get_store_country()
-	return get_country_names((market.countries[0],)).get(market.countries[0])
-
-
-def is_delivered_alike(quotation, country: str, quoted_country: str | None) -> bool:
-	return (
-		not quoted_country
-		or country == quoted_country
-		or are_delivered_alike(quotation, country, quoted_country)
-	)
-
-
-class QuoteTermsError(CheckoutPriceChangedError):
-	"""The price of the quote does not hold at the address the buyer gave (quote_destination.py, scripts/quotes.js)."""
-
-
-def has_quoted_address_changed(quotation) -> bool:
-	"""An address of the quote is no longer the one its VAT and its delivery were made for."""
-	return any(
-		not frappe.db.exists("Address", name) or not is_address_text(name, quotation.get(text_field))
-		for field, text_field in ADDRESS_TEXT.items()
-		if (name := quotation.get(field)) and quotation.get(text_field)
-	)
 
 
 def has_address_fields(address):
@@ -863,7 +656,9 @@ def quoted_address_unavailable(quotation, addresses):
 		# //// Neoffice — not its market: the merchant quoted this address (validate_quote_destination)
 		if not frappe.get_cached_value("Country", address.country, "code"):
 			return True
-		if field == "shipping_address_name" and not quote_ships_to(address.country):  # //// Neoffice
+		if field == "shipping_address_name" and not neo_quotes.quote_ships_to(
+			address.country
+		):  # //// Neoffice
 			return True
 	return False
 
@@ -874,7 +669,7 @@ def get_buyer_quote_payment_context(quotation) -> dict:
 	quote_access.read_as_guest(quotation)  # //// Neoffice — the methods a guest is offered
 	# //// Neoffice — an address the merchant did not choose is typed again: upstream's buyer asks for another quote
 	is_lost = quoted_address_unavailable(quotation, addresses)
-	if is_lost and not is_address_from_link(quotation):
+	if is_lost and not neo_quotes.is_address_from_link(quotation):
 		return {
 			"payment_methods": [],
 			"needs_address": False,
@@ -912,10 +707,12 @@ def get_buyer_quote_payment_context(quotation) -> dict:
 		"payment_methods": payment_methods,
 		"needs_address": needs_address,
 		# //// Neoffice — by the link one types an address: those of the customer are theirs, signed in
-		"types_address": is_address_from_link(quotation) if has_address else by_link and needs_address,
+		"types_address": neo_quotes.is_address_from_link(quotation)
+		if has_address
+		else by_link and needs_address,
 		# //// Neoffice — the address it has: typed again, or another one of the account (quote_acceptance.set_saved_address)
 		"can_change": not (needs_address or quotation.custom_is_store_pickup)
-		and (is_address_from_link(quotation) or not by_link),
+		and (neo_quotes.is_address_from_link(quotation) or not by_link),
 		"asked_address": quote_destination.get_asked_lines(quotation),  # //// Neoffice
 		"saved_addresses": []
 		if by_link
@@ -930,15 +727,9 @@ def get_buyer_quote_payment_context(quotation) -> dict:
 			for addr in addresses
 			if has_address_fields(addr)
 			and addr.country in allowed
-			and quote_ships_to(addr.country)  # //// Neoffice
+			and neo_quotes.quote_ships_to(addr.country)  # //// Neoffice
 		],
 	}
-
-
-# //// Neoffice — asked by a visitor, a quote is made for no address: the one it has was typed through its link, or is
-# //// that of an earlier order without an account (ERPNext fills it in), and may be typed again until it is paid.
-def is_address_from_link(quotation) -> bool:
-	return quotation.owner == "Guest"
 
 
 def quote_row_summary(doc, items_by_parent: dict, images: dict, products: LineProducts) -> dict:
@@ -1024,7 +815,7 @@ def list_buyer_quotes(status: str | None = None, page: int = 1, page_size: int =
 	# //// Neoffice — upstream empties the list once access is withdrawn; the buyer keeps their quotes.
 	mine = {
 		name
-		for filters in get_buyer_quote_filters()
+		for filters in neo_quotes.get_buyer_quote_filters()
 		for name in frappe.get_all("Quotation", filters=filters, pluck="name")
 	}
 	if not mine:
@@ -1082,7 +873,7 @@ def list_buyer_quotes(status: str | None = None, page: int = 1, page_size: int =
 	shown = ordered_docs[start : start + page_size]
 	rows = hydrate_quote_rows(shown)
 	for row, doc in zip(rows, shown, strict=True):  # //// Neoffice — the total the quote's page does not tell
-		if is_untold(doc):
+		if neo_quotes.is_untold(doc):
 			row.update({"grand_total": 0.0, "needs_price": True})
 	return {
 		"quotes": rows,  # //// Neoffice
@@ -1239,41 +1030,6 @@ def apply_quote_edits(
 	apply_quote_taxes(quotation)
 
 
-# //// Neoffice — upstream takes a line at nothing (a negative price typed on the screen becomes 0) and emails
-# //// the quote at 0.00, even to a customer whose wholesale access was just withdrawn.
-def validate_quote_prices(quotation):
-	if any(flt(row.rate) <= 0 for row in quotation.items):
-		frappe.throw(_("Enter a unit price above zero for every line."))
-
-
-# //// Neoffice — added: upstream keeps the shop's own price beside the one quoted
-def forget_hidden_prices(quotation) -> None:
-	"""A shop that shows its prices to nobody gives one here: its own, kept beside it as the price before discount,
-	would be printed on the quote, its e-mail, the order and the invoice."""
-	from commera.guest_gates import shows_no_price
-
-	if shows_no_price():
-		for row in quotation.items:
-			row.update({"price_list_rate": row.rate, "discount_amount": 0, "discount_percentage": 0})
-
-
-def validate_quote_recipient(quotation):
-	if not cint(quotation.get("commera_is_wholesale")):  # //// Neoffice — anybody's quote
-		if quotation.quotation_to == "Customer" and frappe.db.get_value(
-			"Customer", quotation.party_name, "disabled"
-		):
-			frappe.throw(_("This customer is disabled. Enable them before sending the quote."))
-		return
-	# //// Neoffice — approved, or of a group the quote's shop admits.
-	fields = ["name", "disabled", "commera_b2b_status"]
-	customer = frappe.db.get_value("Customer", quotation.party_name, fields, as_dict=True)
-	approved = customer and not customer.disabled and is_reseller(customer, quotation.get(shop.STAMP_FIELD))
-	if not approved:
-		frappe.throw(
-			_("This customer no longer has wholesale access. Approve them again before sending the quote.")
-		)
-
-
 # //// Neoffice — end
 
 
@@ -1300,7 +1056,9 @@ def save_admin_quote_pricing(
 			merchant_note=merchant_note,
 		)
 		if not preview_only:
-			validate_quote_prices(quotation)  # //// Neoffice — the screen's preview still takes a 0
+			neo_quotes.validate_quote_prices(
+				quotation
+			)  # //// Neoffice — the screen's preview still takes a 0
 			with quote_party.reads_its_lead(quotation):  # //// Neoffice
 				quotation.save()
 	return format_quote_detail(quotation, for_buyer=False)
@@ -1317,7 +1075,7 @@ def send_admin_quote(
 	quotation = frappe.get_doc("Quotation", quote_name, for_update=True)
 	if not cint(quotation.get("commera_is_b2b_quote")):
 		frappe.throw(_("This quotation was not asked for in the shop."))  # //// Neoffice — nor only wholesale
-	validate_quote_recipient(quotation)  # //// Neoffice
+	neo_quotes.validate_quote_recipient(quotation)  # //// Neoffice
 	with skip_auto_item_price():
 		apply_quote_edits(
 			quotation,
@@ -1328,8 +1086,8 @@ def send_admin_quote(
 		)
 		if not quotation.items:
 			frappe.throw(_("Add at least one item before sending a quote."))
-		validate_quote_prices(quotation)  # //// Neoffice
-		forget_hidden_prices(quotation)  # //// Neoffice
+		neo_quotes.validate_quote_prices(quotation)  # //// Neoffice
+		neo_quotes.forget_hidden_prices(quotation)  # //// Neoffice
 		if not quotation.valid_till or getdate(quotation.valid_till) < getdate(nowdate()):
 			quotation.valid_till = get_new_valid_till()  # //// Neoffice
 		quotation.commera_b2b_quote_status = "Quoted"
@@ -1358,7 +1116,7 @@ def revise_admin_quote(quote_name: str) -> dict:
 	old = frappe.get_doc("Quotation", quote_name, for_update=True)
 	if not cint(old.get("commera_is_b2b_quote")):
 		frappe.throw(_("This quotation was not asked for in the shop."))  # //// Neoffice — nor only wholesale
-	if not is_revisable(old):  # //// Neoffice — see is_revisable
+	if not neo_quotes.is_revisable(old):  # //// Neoffice — see is_revisable
 		frappe.throw(_("Only a sent or expired quote without an order can be revised."))
 	validate_cart_is_not_in_checkout(old.name)
 
@@ -1412,90 +1170,13 @@ def decline_quote(quotation, reason: str | None = None, *, by_buyer: bool = Fals
 	return format_quote_detail(quotation, for_buyer=by_buyer)
 
 
-# //// Neoffice — added functions: what ERPNext refuses of the order is said before the payment. Said after it, the buyer
-# //// has paid and there is no order.
-def has_linked_order(quotation) -> bool:
-	from commera.b2b import quote_reminders
-
-	return quote_reminders.has_linked_order(quotation)
-
-
-def validate_quoted_items(quotation):
-	codes = {row.item_code for row in quotation.items}
-	ended = set(frappe.get_all("Item", {"name": ("in", list(codes)), "is_sales_item": 0}, pluck="name"))
-	for code in codes - ended:
-		try:
-			erpnext_item.validate_end_of_life(code)  # some lines it takes have a disabled item
-		except frappe.ValidationError:
-			frappe.clear_last_message()
-			ended.add(code)
-	if ended:
-		frappe.throw(
-			_("{0} is no longer for sale. Ask the store for a revised quote.").format(describe_items(ended))
-		)
-
-
-def validate_order_number(quotation, po_no: str):
-	"""ERPNext makes no second order of a customer with one number, unless Selling Settings allow it."""
-	if not po_no or cint(
-		frappe.db.get_single_value("Selling Settings", "allow_against_multiple_purchase_orders")
-	):
-		return
-	used = {"customer": quotation.party_name, "po_no": po_no, "docstatus": ("<", 2)}
-	if frappe.db.exists("Sales Order", used):
-		frappe.throw(
-			_("You have already ordered with the number {0}. Please enter another one.").format(po_no)
-		)
-	# //// Neoffice — paid on two of their quotes or carts, one number makes one order: the other payment that waits is
-	# //// closed first.
-	others = frappe.get_all(
-		"Quotation",
-		filters={
-			"quotation_to": "Customer",
-			"party_name": quotation.party_name,
-			"commera_b2b_po_no": po_no,
-			"commera_b2b_sales_order": ("is", "not set"),
-			"name": ("!=", quotation.name),
-		},
-		fields=["name", "docstatus", "commera_is_b2b_quote"],
-	)
-	for row in others:
-		# What may still be paid: a quote that was sent, a cart that was not ordered.
-		if row.docstatus != cint(row.commera_is_b2b_quote):
-			continue
-		try:
-			validate_cart_is_not_in_checkout(row.name)
-		except frappe.ValidationError:
-			frappe.clear_last_message()
-			frappe.throw(
-				_("A payment with the number {0} is already under way. Please enter another one.").format(
-					po_no
-				)
-			)
-
-
-def validate_selling_price(quotation, payment_mode: str):
-	"""ERPNext refuses an order under its cost when Selling Settings say so, and the cost may have risen since the quote was
-	sent. Its own sentence names that cost, which is not for the buyer."""
-	if not cint(frappe.db.get_single_value("Selling Settings", "validate_selling_price")):
-		return
-	with system_user_session(), skip_auto_item_price():
-		order = map_quote_to_sales_order(quotation, payment_mode)
-		order.run_method("calculate_taxes_and_totals")
-		try:
-			order.validate_selling_price()
-		except frappe.ValidationError:
-			frappe.clear_last_message()
-			frappe.throw(_("The prices of this quote no longer hold. Ask the store for a revised quote."))
-
-
 # //// Neoffice — upstream refuses the payment of a sent quote once quotes are switched off: the merchant stops taking
 # //// requests there, and an offer they sent stays one until its date.
 def validate_quote_payable(quotation, customer):
 	if not quote_access.may_act(quotation, customer):  # //// Neoffice
 		raise frappe.PermissionError
 	# //// Neoffice — upstream reads its own order alone: one the merchant makes of it at the desk, be it a draft, is an order
-	if quotation.get("commera_b2b_sales_order") or has_linked_order(quotation):
+	if quotation.get("commera_b2b_sales_order") or neo_quotes.has_linked_order(quotation):
 		frappe.throw(_("An order has already been placed for this quote."))
 	status = effective_quote_status(quotation)
 	if status == "Expired":
@@ -1508,7 +1189,7 @@ def validate_quote_payable(quotation, customer):
 	unpriced = {row.item_code for row in quotation.items if flt(row.rate) <= 0 and not row.is_free_item}
 	if get_on_request_item_codes(unpriced):
 		frappe.throw(_("A price is missing on this quote. Please contact the store."))
-	validate_quoted_items(quotation)  # //// Neoffice
+	neo_quotes.validate_quoted_items(quotation)  # //// Neoffice
 
 
 def quote_charge_terms(quotation):
@@ -1531,19 +1212,6 @@ def quote_charge_terms(quotation):
 	)
 
 
-def price_destination(quotation, updates: dict):
-	"""//// Neoffice — the charges the shop's rules give this quote with the addresses in `updates`. Upstream's lines,
-	taken out of `validate_quote_destination`, which asks twice."""
-	# The tax engine skips submitted documents. Price a draft copy without changing the sent quote.
-	preview = deepcopy(quotation)
-	preview.docstatus = 0
-	preview.update(updates)
-	with system_user_session(), skip_auto_item_price():
-		validate_store_gst_address(preview)
-		apply_quote_taxes(preview, refresh_address=True)
-	return quote_charge_terms(preview)
-
-
 # //// Neoffice — `quoted_charges`, `quoted_country`: those of the address this one replaces (quote_acceptance.set_address)
 def validate_quote_destination(
 	quotation, billing_address=None, shipping_address=None, quoted_charges=None, quoted_country=None
@@ -1557,7 +1225,7 @@ def validate_quote_destination(
 
 	addresses = {row.name: row for row in get_customer_addresses(quotation.party_name)}
 	countries = AddressCountries.of(get_document_market(quotation))
-	quoted_country = quoted_country or get_quoted_country(quotation)  # //// Neoffice
+	quoted_country = quoted_country or neo_quotes.get_quoted_country(quotation)  # //// Neoffice
 	updates = {}
 	for field, candidate in (
 		("shipping_address_name", shipping_address),
@@ -1584,18 +1252,20 @@ def validate_quote_destination(
 		# nobody could pay, and a revised one would have been refused the same way.
 		if not current:
 			countries.validate(address.country)
-		if field == "shipping_address_name" and not quote_ships_to(address.country):  # //// Neoffice
+		if field == "shipping_address_name" and not neo_quotes.quote_ships_to(
+			address.country
+		):  # //// Neoffice
 			frappe.throw(
 				_("We do not deliver to {0}. Please choose another address.").format(_(address.country))
 			)
 		# //// Neoffice — upstream delivers a quote made for no address to every country of the store's rule, one fee for all
 		if field == "shipping_address_name" and not current:
-			if not is_delivered_alike(quotation, address.country, quoted_country):
+			if not neo_quotes.is_delivered_alike(quotation, address.country, quoted_country):
 				frappe.throw(
 					_("This quote was made for a delivery to {0}. Ask the store for a revised quote.").format(
 						_(quoted_country)
 					),
-					QuoteTermsError,  # //// Neoffice — see above
+					neo_quotes.QuoteTermsError,  # //// Neoffice — see above
 				)
 		text_field = ADDRESS_TEXT[field]
 		# //// Neoffice — see is_address_text
@@ -1608,14 +1278,16 @@ def validate_quote_destination(
 	# //// Neoffice — upstream compares the taxes its rules give today with those of the sent quote. That also refused a
 	# quote whose tax template the merchant chose at the desk, and one revised after a surcharge (its rows in another
 	# order). Only what the buyer's address changes counts: the same rules, without it and with it.
-	charges = price_destination(quotation, updates)
+	charges = neo_quotes.price_destination(quotation, updates)
 	# //// Neoffice — `quoted_charges`: the address it was sent for is no longer on it
 	if charges != quote_charge_terms(quotation) and charges != (
-		quoted_charges or price_destination(quotation, {})
+		quoted_charges or neo_quotes.price_destination(quotation, {})
 	):
 		frappe.throw(
 			_("Taxes or shipping have changed. Ask the store for a revised quote."),
-			QuoteTermsError if updates else CheckoutPriceChangedError,  # //// Neoffice — see QuoteTermsError
+			neo_quotes.QuoteTermsError
+			if updates
+			else CheckoutPriceChangedError,  # //// Neoffice — see QuoteTermsError
 		)
 	if updates:
 		quotation.db_set(updates, update_modified=False)
@@ -1676,15 +1348,17 @@ def start_buyer_quote_payment(
 	)
 	if len(effective_po) > 140:
 		frappe.throw(_("Use at most 140 characters for your PO number."))
-	if requires_po_number(quotation) and not effective_po:  # //// Neoffice — of a company, never of a person
+	if (
+		neo_quotes.requires_po_number(quotation) and not effective_po
+	):  # //// Neoffice — of a company, never of a person
 		frappe.throw(_("Enter a purchase order number before placing your order."))
 	if effective_po != cstr(quotation.get("commera_b2b_po_no")).strip():
 		quotation.db_set("commera_b2b_po_no", effective_po or None, update_modified=False)
 		quotation.commera_b2b_po_no = effective_po or None
-	validate_order_number(quotation, effective_po)  # //// Neoffice
+	neo_quotes.validate_order_number(quotation, effective_po)  # //// Neoffice
 
 	validate_quote_destination(quotation, billing_address, shipping_address)
-	validate_selling_price(quotation, payment_mode)  # //// Neoffice
+	neo_quotes.validate_selling_price(quotation, payment_mode)  # //// Neoffice
 	quote_destination.forget(
 		quotation
 	)  # //// Neoffice — they pay for this address, whatever they asked before
@@ -1826,7 +1500,7 @@ def place_quote_paid_order(
 		return frappe.get_doc("Sales Order", existing)
 	# //// Neoffice — the merchant ordered it at the desk while its buyer was paying: the money is kept and told to the
 	# //// shop (doc_events/payment_request.py), never a second order.
-	if has_linked_order(quotation):
+	if neo_quotes.has_linked_order(quotation):
 		frappe.throw(_("An order has already been placed for this quote."))
 
 	shopper = get_order_shopper(quotation)
@@ -1952,58 +1626,4 @@ def place_quote_cod_order(quotation_name: str):
 	log_purchase(sales_order, visitor_user=shopper)
 	fire_event("order_placed", "Sales Order", sales_order.name)
 	telemetry.capture("order_received", {"payment_mode": "cod"})
-	return sales_order
-
-
-# //// Neoffice — an accepted quote paid without a gateway (commera_b2b.offline), as a cart is.
-def place_quote_offline_order(quotation_name: str, method: str):
-	"""Place a quote's order on the offline method chosen on the quote page, idempotent under row lock."""
-	from commera.buyer_standing import check_buyer_standing
-	from commera.checkout.payments import get_checkout_payment_methods
-
-	# //// Neoffice — an invoice paid in parts: the plan chosen on the quote page.
-	from commera.commera_b2b.method_rules import PLAN_FIELD, choose_installment_plan
-	from commera.commera_b2b.offline import CHOICE_FIELD, TRANSFER, hold_for_payment, set_order_payment_terms
-
-	quotation = frappe.get_doc("Quotation", quotation_name, for_update=True)
-	if existing := quotation.get("commera_b2b_sales_order"):
-		return frappe.get_doc("Sales Order", existing)
-	open_to_order = effective_quote_status(quotation) == "Quoted" and cint(quotation.docstatus) == 1
-	# //// Neoffice — may_act: whoever the quote opens to, not an approved wholesale buyer alone
-	if not open_to_order or has_linked_order(quotation) or not quote_access.may_act(quotation):
-		refuse_payment(_("This quote is no longer available to order."), quotation.name)
-	# A crafted confirmation link must never order on a method the buyer did not choose.
-	if quotation.get(CHOICE_FIELD) != method:
-		refuse_payment(_("Choose your payment method on the checkout page."), quotation.name)
-	if method not in get_checkout_payment_methods(quotation, strict=True):
-		refuse_payment(_("This payment method is not available for your order."), quotation.name)
-	check_buyer_standing(quotation, method)
-	validate_quote_destination(quotation)  # as upstream does for cash on delivery
-	# //// Neoffice — the plan the buyer chose must still exist and fit the total of the quote.
-	choose_installment_plan(quotation, method, quotation.get(PLAN_FIELD) if method == ACCOUNT else None)
-
-	shopper = get_order_shopper(quotation)
-	with print_language(quotation.language), system_user_session(), skip_auto_item_price():
-		changes = keep_accepted_checkout(quotation)
-		sales_order = map_quote_to_sales_order(quotation, method)
-		# //// Neoffice — on account, or on the plan the buyer chose.
-		set_order_payment_terms(sales_order, method, quotation)
-		fix_payment_schedule_dates(sales_order)
-		sales_order.flags.ignore_permissions = True
-		sales_order.insert()
-		set_order_access_key(sales_order)
-		sales_order.submit()
-		note_checkout_changes(sales_order, changes)
-		quotation.db_set(
-			{"commera_b2b_quote_status": "Accepted", "commera_b2b_sales_order": sales_order.name},
-			update_modified=True,
-		)
-		if method == TRANSFER:
-			hold_for_payment(sales_order)
-
-	stamp_order_owner(sales_order, shopper)
-	log_purchase(sales_order, visitor_user=shopper)
-	fire_event("order_placed", "Sales Order", sales_order.name)
-	gateway_settings = frappe.get_cached_value(PROFILE_DOCTYPE, method, "gateway_settings")
-	telemetry.capture("order_received", {"payment_mode": telemetry.get_provider(gateway_settings)})
 	return sales_order

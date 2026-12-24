@@ -11,6 +11,7 @@ from frappe.tests import IntegrationTestCase
 from frappe.translate import get_all_translations, get_translations_from_apps
 
 from commera.localization import untranslated
+from commera.localization.neo_untranslated import get_left_empty, read_po_messages
 from commera.localization.untranslated import (
 	LOCALE_DIR,
 	POT_FILE,
@@ -18,9 +19,7 @@ from commera.localization.untranslated import (
 	Message,
 	check_translations,
 	get_app_translations,
-	get_left_empty,
 	get_messages,
-	read_po_messages,
 )
 
 PO_LANGUAGES = ("fr", "de", "it")

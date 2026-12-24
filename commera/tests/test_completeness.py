@@ -223,9 +223,9 @@ class TestFoundOnGoogle(ProductsCase):
 			"address": {"addressLocality": "Sion"},
 			"openingHoursSpecification": [{}],
 		}
-		with patch.object(google_readiness.seo, "store_nodes", return_value=[place]):
+		with patch.object(google_readiness.neo_seo, "store_nodes", return_value=[place]):
 			self.assertIn("store", get_google_readiness()["already_done"])
-		with patch.object(google_readiness.seo, "store_nodes", return_value=[]):
+		with patch.object(google_readiness.neo_seo, "store_nodes", return_value=[]):
 			self.assertNotIn("store", get_google_readiness()["already_done"])
 		with patch.object(google_readiness.guest_gates, "hides_public_prices", return_value=True):
 			self.assertNotIn("offers", get_google_readiness()["already_done"])

@@ -14,9 +14,9 @@ from commera.api.admin.orders import get_order
 from commera.checkout import addresses
 from commera.commera_b2b import terms
 from commera.commera_loyalty import ledger, orders, sales
+from commera.neo_storefront_access import get_buying_closure
 from commera.orders.return_requests import DEFAULT_REASONS, get_reasons
 from commera.roles import COMMERA_ADMIN
-from commera.storefront_access import get_buying_closure
 from commera.tests import webshop_stand_ins
 from commera.tests.guest_gate_support import EVERYONE, set_gate
 from commera.tests.test_admin_orders import ensure_fiscal_year

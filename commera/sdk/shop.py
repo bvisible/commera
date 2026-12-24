@@ -3,9 +3,13 @@ from urllib.parse import urlencode  # //// Neoffice — the query string of the 
 import frappe
 from frappe import _
 from frappe.utils import add_to_date, get_datetime, get_url, now_datetime, validate_email_address
-from frappe.utils.data import cint, cstr, sha256_hash  # //// Neoffice — newsletter double opt-in
+from frappe.utils.data import cint, cstr
 
-from commera import localization, storefront_access  # //// Neoffice — the menus of a closed shop
+from commera import (  # //// Neoffice — the menus of a closed shop
+	localization,
+	neo_storefront_access,  # //// Neoffice
+	storefront_access,
+)
 from commera.branding import get_brand_assets
 from commera.commera_ecommerce.doctype.shop_web_page.shop_web_page import (
 	get_page_by_route,
@@ -14,6 +18,7 @@ from commera.commera_ecommerce.doctype.shop_web_page.shop_web_page import (
 )
 from commera.localization import address_states
 from commera.localization.address_countries import AddressCountries
+from commera.sdk import neo_shop  # //// Neoffice
 from commera.sdk.catalog import get_seo
 from commera.sdk.types import (
 	AddressFormat,
@@ -52,8 +57,6 @@ NEWSLETTER_EMAIL_GROUP = "Newsletter"
 # //// Neoffice — newsletter double opt-in: the pending confirmations, their life in days, the mail cap per address.
 NEWSLETTER_CONFIRMATION = "Commera Newsletter Confirmation"
 NEWSLETTER_CONFIRMATION_DAYS = 3
-NEWSLETTER_REQUESTS_PREFIX = "commera:newsletter_requests:"
-MAX_NEWSLETTER_REQUESTS_PER_HOUR = 3
 
 SITEMAP_KINDS = tuple(SEGMENT_CONFIG)
 
@@ -85,23 +88,11 @@ def get_shop_name(details: frappe._dict) -> str:
 
 
 def get_menu(handle: str) -> Menu | None:
-	menu = read_menu(handle)
+	menu = neo_shop.read_menu(handle)  # //// Neoffice
 	# //// Neoffice — the pages a closed shop keeps open (its sign-in, the request of an account) name no category of it.
 	if menu and storefront_access.is_storefront_hidden():
-		menu["items"] = storefront_access.keep_open_links(menu["items"])
+		menu["items"] = neo_storefront_access.keep_open_links(menu["items"])
 	return menu
-
-
-def read_menu(handle: str) -> Menu | None:
-	if handle == "main-menu":
-		return {"handle": handle, "title": _("Main menu"), "items": get_main_menu_items()}
-	if handle == "footer":
-		return {
-			"handle": handle,
-			"title": _("Footer", context="Storefront navigation"),
-			"items": [get_footer_menu_item(section) for section in get_footer_sections()],
-		}
-	return None
 
 
 def get_store_country() -> str | None:
@@ -165,7 +156,9 @@ def subscribe_to_newsletter(email: str) -> None:
 	An address that already receives it, or asked three times this hour, gets no mail and the same answer."""
 	# One spelling per address, so the group never holds the same person twice in two cases.
 	email = validate_email_address(cstr(email).strip(), throw=True).lower()
-	if is_newsletter_member(email) or is_newsletter_request_limit_reached(email):
+	if neo_shop.is_newsletter_member(email) or neo_shop.is_newsletter_request_limit_reached(
+		email
+	):  # //// Neoffice
 		return
 
 	code = frappe.generate_hash(length=32)
@@ -174,7 +167,7 @@ def subscribe_to_newsletter(email: str) -> None:
 	frappe.get_doc(
 		{
 			"doctype": NEWSLETTER_CONFIRMATION,
-			"code_hash": get_newsletter_confirmation_name(code),
+			"code_hash": neo_shop.get_newsletter_confirmation_name(code),  # //// Neoffice
 			"email": email,
 			"expires_on": add_to_date(now_datetime(), days=NEWSLETTER_CONFIRMATION_DAYS),
 		}
@@ -202,58 +195,15 @@ def subscribe_to_newsletter(email: str) -> None:
 def confirm_newsletter_subscription(code: str) -> bool:
 	"""Add the address the mail was sent to, once. False for a code that is unknown, used or expired.
 	The address and the spent code change in one transaction: an error keeps the link."""
-	name = get_newsletter_confirmation_name(code)
+	name = neo_shop.get_newsletter_confirmation_name(code)  # //// Neoffice
 	pending = frappe.db.get_value(
 		NEWSLETTER_CONFIRMATION, name, ["email", "expires_on"], as_dict=True, for_update=True
 	)
 	if not pending or get_datetime(pending.expires_on) < now_datetime():
 		return False
-	add_newsletter_member(pending.email)
+	neo_shop.add_newsletter_member(pending.email)  # //// Neoffice
 	frappe.db.delete(NEWSLETTER_CONFIRMATION, {"name": name})
 	return True
-
-
-def delete_expired_newsletter_confirmations() -> None:
-	frappe.db.delete(NEWSLETTER_CONFIRMATION, {"expires_on": ("<", now_datetime())})
-
-
-def get_newsletter_confirmation_name(code: str) -> str:
-	# Hashed, so a copy of the table holds no code that still works.
-	return sha256_hash(cstr(code))
-
-
-def is_newsletter_member(email: str) -> bool:
-	return bool(
-		frappe.db.exists(
-			"Email Group Member", {"email_group": NEWSLETTER_EMAIL_GROUP, "email": email, "unsubscribed": 0}
-		)
-	)
-
-
-def is_newsletter_request_limit_reached(email: str) -> bool:
-	"""Counts one more request for `email`, whatever the spelling: a stranger cannot fill an inbox."""
-	key = frappe.cache.make_key(f"{NEWSLETTER_REQUESTS_PREFIX}{email.lower()}")
-	requests = frappe.cache.incrby(key, 1)
-	if requests == 1:
-		frappe.cache.expire(key, 60 * 60)
-	return requests > MAX_NEWSLETTER_REQUESTS_PER_HOUR
-
-
-# //// Neoffice — see subscribe_to_newsletter.
-def add_newsletter_member(email: str):
-	if not frappe.db.exists("Email Group", NEWSLETTER_EMAIL_GROUP):
-		frappe.get_doc({"doctype": "Email Group", "title": NEWSLETTER_EMAIL_GROUP}).insert(
-			ignore_permissions=True
-		)
-	member = frappe.db.get_value(
-		"Email Group Member", {"email_group": NEWSLETTER_EMAIL_GROUP, "email": email}
-	)
-	if member:
-		frappe.db.set_value("Email Group Member", member, "unsubscribed", 0)
-		return
-	frappe.get_doc(
-		{"doctype": "Email Group Member", "email_group": NEWSLETTER_EMAIL_GROUP, "email": email}
-	).insert(ignore_permissions=True)
 
 
 def get_page(handle: str) -> ContentPage | None:

@@ -8,7 +8,8 @@ from frappe.utils.data import flt, today
 from commera.discounts import records
 from commera.discounts.allocations import get_allocations
 from commera.discounts.cart_context import get_cart_context
-from commera.discounts.codes import get_code_discount, get_coupon, normalize_code
+from commera.discounts.codes import get_code_discount, normalize_code
+from commera.discounts.neo_codes import get_coupon
 from commera.discounts.pricing import apply_code_discounts, remove_code_discounts
 from commera.discounts.selection import (
 	MAX_DISCOUNT_CODES,

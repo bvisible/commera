@@ -13,7 +13,7 @@ from frappe import _
 from frappe.utils import add_to_date, cint, get_datetime, now_datetime
 
 from commera import shop as shops
-from commera.b2b.settings import is_reseller  # //// Neoffice — who may reach the API page of the account
+from commera.b2b.neo_settings import is_reseller  # //// Neoffice — who may reach the API page of the account
 from commera.commera_b2b.doctype.commera_partner_access.commera_partner_access import (
 	ACTIVE,
 	MAX_CALLS_PER_DAY,
@@ -331,7 +331,10 @@ def tell_the_buyer(doc, event: str) -> None:
 			subject, lines = {
 				"given": (
 					_("Your API access is open"),
-					[_("The shop opened your API access."), _("Open API access in your account to create your key.")],
+					[
+						_("The shop opened your API access."),
+						_("Open API access in your account to create your key."),
+					],
 				),
 				"refused": (
 					_("Your API access request was not accepted"),

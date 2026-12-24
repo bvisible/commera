@@ -479,7 +479,7 @@ def book_stamp(shipment: dict, details: dict) -> dict:
 
 def keep_asked_stamp(shipment: str, details: dict):
 	"""Said before Swiss Post is asked: a request that dies while it waits leaves its trace, and no other one orders the stamp
-	a second time (shipping/status.py, is_unanswered_stamp)."""
+	a second time (shipping/waiting_labels.py, is_unanswered_stamp)."""
 	asked = {**details, "asked_at": cstr(now_datetime())}
 	frappe.db.set_value(
 		"Shipment",

@@ -85,7 +85,7 @@ def create_requests(
 	order_name: str, items: list | str, word: str | None = None, photos: list | None = None
 ) -> list[str]:
 	"""One request per parcel, as the ERP takes goods back parcel by parcel. The caller has checked whose order it is."""
-	from commera.orders.returns import allocate_return
+	from commera.orders.neo_returns import allocate_return
 
 	if not takes_requests():
 		frappe.throw(_("This store takes no online returns. Contact the store."))

@@ -37,7 +37,7 @@ from commera.b2b.settings import is_b2b_enabled
 from commera.commera_b2b.customizations import VIA_API_FIELD  # //// Neoffice
 from commera.list_query import get_list_order_by, parse_list_conditions
 from commera.localization import street  # //// Neoffice
-from commera.order_access import is_not_a_placeholder  # //// Neoffice
+from commera.neo_order_access import is_not_a_placeholder  # //// Neoffice
 from commera.orders.packages import payable_total
 from commera.orders.queries import get_permitted_orders_query, is_webshop_order
 from commera.shop_catalogue import get_shops  # //// Neoffice

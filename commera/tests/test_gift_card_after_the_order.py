@@ -11,7 +11,7 @@ from erpnext.accounts.doctype.payment_entry.payment_entry import get_payment_ent
 from erpnext.selling.doctype.sales_order.sales_order import make_sales_invoice
 from frappe.utils.data import add_days, flt, getdate, today
 
-from commera import refunds, storefront_access
+from commera import neo_storefront_access, refunds, storefront_access
 from commera.api.admin import customer_emails
 from commera.api.admin.orders import fulfil_order, get_orders
 from commera.api.admin.orders import get_order as read_admin_order
@@ -26,7 +26,7 @@ from commera.orders.cancellation import get_cancel_block_reason
 from commera.orders.fulfilment_actions import fulfil_order_items, start_packing_package
 from commera.print_views import get_order_confirmation_view
 from commera.sdk.account import get_order
-from commera.shop_themes import orders_view
+from commera.shop_themes import neo_orders_view, orders_view
 from commera.shop_themes.orders_view import build_order_detail_view
 from commera.tests import test_payment_hooks as hooks
 from commera.tests.test_gift_card_account import render_account_page
@@ -163,15 +163,18 @@ class TestTheCardsOfAnOrder(GiftCardSaleCase):
 		):
 			with (
 				self.subTest(payment=payment),
-				patch.object(orders_view, "get_card_items", return_value={CARD_ITEM}),
+				patch.object(neo_orders_view, "get_card_items", return_value={CARD_ITEM}),
 			):
-				self.assertEqual(orders_view.describe_without_delivery(row, done, payment)[1], headline)
+				self.assertEqual(neo_orders_view.describe_without_delivery(row, done, payment)[1], headline)
 
 	def test_the_page_of_cards_alone_names_no_delivery(self):
 		order = self.order(50)
 		address = {"line1": "Rue du Lac 1", "city": "Lausanne", "pincode": "1003", "country": "Switzerland"}
 		for items, delivered in (({CARD_ITEM}, False), ({"ZZ-ANOTHER-ITEM"}, True)):
-			with self.subTest(items=items), patch.object(orders_view, "get_card_items", return_value=items):
+			with (
+				self.subTest(items=items),
+				patch.object(neo_orders_view, "get_card_items", return_value=items),
+			):
 				self.assertEqual(self.view(order)["only_cards"], not delivered)
 				page = self.open_page(order, address)
 			self.assertEqual(("Delivery address" in page, ">Shipping<" in page), (delivered, delivered))
@@ -545,9 +548,9 @@ class TestTheCardsOfAnOrder(GiftCardSaleCase):
 
 	def test_a_shop_for_signed_in_customers_opens_the_sheet_and_nothing_else_of_an_order(self):
 		with (
-			patch.object(storefront_access, "get_closure", return_value="login"),
+			patch.object(neo_storefront_access, "get_closure", return_value="login"),
 			patch.object(storefront_access, "is_storefront_hidden", return_value=True),
-			patch.object(storefront_access, "get_request_path", return_value=None),
+			patch.object(neo_storefront_access, "get_request_path", return_value=None),
 		):
 			for path, closed in (
 				("account/orders/gift-card", False),

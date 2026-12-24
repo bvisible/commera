@@ -9,7 +9,7 @@ import frappe
 from frappe.tests import IntegrationTestCase
 
 from commera.api.storefront import shop as storefront_shop
-from commera.sdk import shop
+from commera.sdk import neo_shop, shop
 
 GROUP = shop.NEWSLETTER_EMAIL_GROUP
 
@@ -32,7 +32,7 @@ class TestNewsletterConfirmationAsVisitor(IntegrationTestCase):
 		# Every call shares one counter per address, and the limiter of the endpoints counts per IP: both outlive a test.
 		frappe.local.request_ip = f"10.{frappe.generate_hash(length=6)}"
 		self.addCleanup(frappe.cache.delete_keys, f"rl:*{frappe.local.request_ip}*")
-		self.addCleanup(frappe.cache.delete_keys, f"*{shop.NEWSLETTER_REQUESTS_PREFIX}*{self.email}*")
+		self.addCleanup(frappe.cache.delete_keys, f"*{neo_shop.NEWSLETTER_REQUESTS_PREFIX}*{self.email}*")
 		self.addCleanup(delattr, frappe.local, "request_ip")
 
 	def ask(self, email: str | None = None):

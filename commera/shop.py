@@ -59,6 +59,16 @@ def has_own_home() -> bool:
 	return bool(profile and profile.get("home_route"))
 
 
+def get_home_preview() -> str | None:
+	"""Builder's screenshot of this shop's own home page: a Builder page of no theme, which builder_themes/pages.py,
+	get_home_page_preview does not know."""
+	from commera.builder_themes.pages import BUILDER_PLACEHOLDER_PREVIEW
+
+	page = get_profile().get("home_page")
+	preview = page and frappe.db.get_value("Builder Page", page, "preview")
+	return preview if preview and preview != BUILDER_PLACEHOLDER_PREVIEW else None
+
+
 def is_business_only() -> bool:
 	profile = get_profile()
 	return bool(profile and cint(profile.get("b2b_only")))

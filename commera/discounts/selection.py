@@ -10,7 +10,8 @@ from commera.discounts import records
 from commera.discounts.cart_context import get_cart_context
 
 # //// Neoffice — discounts and codes are read from ERPNext's records.
-from commera.discounts.codes import get_code_discount, get_coupon, get_discount_code_refusal, normalize_code
+from commera.discounts.codes import get_code_discount, get_discount_code_refusal, normalize_code
+from commera.discounts.neo_codes import get_coupon  # //// Neoffice
 from commera.discounts.shop_discount import DiscountCodeError, ShopDiscount
 from commera.discounts.usage import has_used_before, is_first_order
 

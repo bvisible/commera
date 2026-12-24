@@ -14,8 +14,6 @@ from commera import shop  # //// Neoffice — several shops (shop.py)
 from commera.branding import get_configured_brand_assets
 from commera.cart_charges import (  # //// Neoffice — tax_label: the VAT lines' rate alone
 	get_charge_amount,
-	has_nothing_to_ship,  # //// Neoffice
-	tax_label,
 )
 from commera.commera_b2b.offline import (  # //// Neoffice
 	TRANSFER,
@@ -28,6 +26,7 @@ from commera.discounts.allocations import get_price_discount_rows
 from commera.localization import Language, StorefrontLanguages
 from commera.localization.formatter import Formatter
 from commera.localization.market_prices import MarketPrices
+from commera.neo_cart_charges import has_nothing_to_ship, tax_label  # //// Neoffice
 from commera.order_access import get_order_email_origin, get_order_link, set_order_access_key
 from commera.storefront_access import get_store_name
 from commera.utils import get_item_images
@@ -372,7 +371,7 @@ def send(event):
 	if not frappe.db.exists("Sales Order", event.reference_name):
 		return
 	# //// Neoffice — and its number given to the next order: that buyer is never told what became of the deleted one.
-	from commera.plugin_events import is_of_a_deleted_order
+	from commera.neo_plugin_events import is_of_a_deleted_order  # //// Neoffice
 
 	if is_of_a_deleted_order(event.created_at, event.reference_name):
 		return

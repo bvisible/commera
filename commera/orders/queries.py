@@ -4,7 +4,7 @@
 import frappe
 from frappe.query_builder.functions import Coalesce  # //// Neoffice — see is_webshop_order
 
-from commera.order_access import is_not_a_placeholder  # //// Neoffice — see is_webshop_order
+from commera.neo_order_access import is_not_a_placeholder  # //// Neoffice — see is_webshop_order
 from commera.sdk import STORE_ORDER_TYPE
 
 

@@ -15,7 +15,7 @@ from commera.core import COD_PAYMENT_MODE, latest_committed_reads, system_user_s
 from commera.localization.formatter import email_money
 from commera.orders import till
 from commera.orders.invoicing import book_order_payment, get_order_due
-from commera.orders.lifecycle import is_pickup
+from commera.orders.neo_lifecycle import is_pickup
 from commera.orders.packages import log_fulfilment_event, payable_total, read_order_packages, units_text
 from commera.orders.payments import can_record_payment, require_payment_permission
 from commera.orders.picking import (

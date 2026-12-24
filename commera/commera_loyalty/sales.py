@@ -151,7 +151,7 @@ def mint_for(invoice):
 
 def was_never_paid(invoice) -> bool:
 	"""Credit notes alone brought it to nothing: a card would be money nobody gave."""
-	from commera.orders.payments import read_credited_whole
+	from commera.orders.neo_payments import read_credited_whole
 
 	return bool(read_credited_whole([invoice]))
 

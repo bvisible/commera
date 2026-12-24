@@ -93,7 +93,7 @@ class TestB2BQuotes(IntegrationTestCase):
 		silent.start()
 		self.addCleanup(silent.stop)
 		# //// Neoffice — a quote for no address is priced for the shop's own country: the shop is where its buyers are.
-		at_home = patch("commera.b2b.quotes.get_store_country", return_value=ADDRESS["country"])
+		at_home = patch("commera.b2b.neo_quotes.get_store_country", return_value=ADDRESS["country"])
 		at_home.start()
 		self.addCleanup(at_home.stop)
 		self.addCleanup(frappe.clear_document_cache, "Commera Settings", "Commera Settings")
@@ -527,7 +527,7 @@ class TestB2BQuotes(IntegrationTestCase):
 		created = b2b_api.request_quote()
 		frappe.set_user("Administrator")
 		# //// Neoffice — the shop's screen refuses a line at nothing (validate_quote_prices): this quote is the desk's
-		with patch("commera.b2b.quotes.validate_quote_prices"):
+		with patch("commera.b2b.neo_quotes.validate_quote_prices"):
 			sent = admin_b2b.send_quote(
 				created["name"],
 				items=[{"name": created["items"][0]["name"], "qty": 1, "rate": 0}],

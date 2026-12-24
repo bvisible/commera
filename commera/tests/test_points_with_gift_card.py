@@ -17,7 +17,7 @@ from commera.discounts.codes import add_code
 from commera.doc_events.delivery_note import save_credit_note
 from commera.orders.desk_returns import ShopReturn
 from commera.orders.invoicing import get_order_due
-from commera.orders.payments import read_credited_whole
+from commera.orders.neo_payments import read_credited_whole
 from commera.print_views import get_invoice_view
 from commera.shop_themes.papers_view import get_invoice_state
 from commera.tests import shop_discounts

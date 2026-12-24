@@ -14,7 +14,7 @@ from commera.api.storefront import papers
 from commera.commera_b2b.offline import PICKUP
 from commera.compat import make_delivery_note, make_sales_invoice, make_sales_return
 from commera.localization import url
-from commera.orders.payments import read_taken_off
+from commera.orders.neo_payments import read_taken_off
 from commera.print_views import get_credit_note_view
 from commera.refunds import set_against
 from commera.shop_themes import papers_view

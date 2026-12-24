@@ -24,6 +24,7 @@ from commera.account_papers import (
 from commera.invoice_payments import get_credited, get_overdue, get_pay_urls
 from commera.localization import url
 from commera.localization.formatter import Formatter
+from commera.orders.neo_payments import read_credited_whole
 from commera.orders.packages import (
 	get_delivered_at,
 	get_undated_shipments,
@@ -33,7 +34,6 @@ from commera.orders.packages import (
 	resolve_package_status,
 	resolve_package_tracking,
 )
-from commera.orders.payments import read_credited_whole
 from commera.shipping.tracking import read_delivered_scans
 from commera.shop import STAMP_FIELD
 from commera.shop_themes.pickup_view import write_note_headline

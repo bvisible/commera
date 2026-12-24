@@ -7,7 +7,7 @@ import frappe
 from frappe import _
 from frappe.utils import cstr, get_url
 
-from commera import seo
+from commera import neo_seo, seo
 from commera.catalog.media import parse_image_urls
 from commera.webshop_catalog import category_pages, category_texts, listing
 
@@ -77,7 +77,7 @@ def read_page(doc) -> dict:
 		"seo_title": category_texts.to_plain(doc.get("seo_title")),
 		"seo_description": category_texts.to_plain(doc.get("seo_description")),
 		# What Google is told when the merchant wrote neither a description nor a text.
-		"default_description": seo.get_default_category_description(
+		"default_description": neo_seo.get_default_category_description(
 			doc.get("custom_displayname") or doc.name
 		),
 		"has_slides": has_slides(handle),

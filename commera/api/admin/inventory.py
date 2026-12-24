@@ -11,6 +11,7 @@ from frappe.utils.data import cint, cstr, flt
 from pypika.terms import Field
 
 from commera import stock_receipt  # //// Neoffice — see book_stock_receipts
+from commera.api.admin import neo_inventory  # //// Neoffice
 from commera.catalog.collections import build_collection_condition
 from commera.catalog.listing import LOW_STOCK_THRESHOLD
 from commera.core import retry_on_deadlock, run_once_per_request_key, stock_receipt_payload
@@ -21,7 +22,6 @@ from commera.list_query import (
 	parse_list_conditions,
 )
 from commera.utils import get_first_option_photos
-from commera.webshop_catalog import sources  # //// Neoffice — the store and supplier stocks
 from commera.webshop_catalog.stock import (  # //// Neoffice — the store's warehouses
 	get_receiving_warehouse,
 	get_shop_bins,
@@ -83,7 +83,7 @@ def get_inventory(
 	)
 	rows = [format_inventory_row(row, first_image_by_variant) for row in page_rows]
 	# //// Neoffice — the supplier's stock, what is on order and what can be sold sit beside the store's.
-	return {"rows": rows, **result, "several_stocks": add_source_columns(rows)}
+	return {"rows": rows, **result, "several_stocks": neo_inventory.add_source_columns(rows)}
 
 
 class InventoryQuery:
@@ -239,56 +239,6 @@ def format_inventory_row(row, first_image_by_variant: dict) -> dict:
 	}
 
 
-def add_source_columns(rows: list[dict]) -> bool:
-	"""//// Neoffice — beside the store's stock: the supplier's, what was ordered from it, what can be sold."""
-	if not sources.get_engine():
-		return False
-	if not rows:
-		return True
-	held = read_held_for_other_lines([row["item_code"] for row in rows])
-	bin_dt = frappe.qb.DocType("Bin")
-	ordered = dict(
-		frappe.qb.from_(bin_dt)
-		.select(bin_dt.item_code, Sum(bin_dt.ordered_qty))
-		.where(bin_dt.item_code.isin([row["item_code"] for row in rows]))
-		.groupby(bin_dt.item_code)
-		.run()
-	)
-	for row in rows:
-		row.update(
-			sources.get_stock_columns(cstr(row["item_code"])), on_order=flt(ordered.get(row["item_code"]))
-		)
-		# //// Neoffice — goods held for another stock's line are not available to anyone else.
-		if reserved := held.get(row["item_code"]):
-			row["committed"] = flt(row.get("committed")) + flt(reserved)
-	return True
-
-
-def read_held_for_other_lines(item_codes: list[str]) -> dict[str, float]:
-	"""//// Neoffice — what the store holds for order lines of another stock (received from a supplier):
-	Bin.reserved_qty counts those where the line is written, not where the goods are."""
-	sre = frappe.qb.DocType("Stock Reservation Entry")
-	line = frappe.qb.DocType("Sales Order Item")
-	# //// Neoffice — the store's warehouses, a group included.
-	warehouses = get_store_warehouses(get_ecommerce_warehouse()) or [""]
-	return dict(
-		frappe.qb.from_(sre)
-		.inner_join(line)
-		.on(line.name == sre.voucher_detail_no)
-		.select(sre.item_code, Sum(sre.reserved_qty - sre.delivered_qty))
-		.where(
-			(sre.docstatus == 1)
-			& (sre.voucher_type == "Sales Order")
-			& sre.status.notin(["Delivered", "Cancelled"])
-			& sre.warehouse.isin(warehouses)  # //// Neoffice
-			& line.warehouse.notin(warehouses)
-			& sre.item_code.isin(item_codes)
-		)
-		.groupby(sre.item_code)
-		.run()
-	)
-
-
 def describe_availability(quantity, low_level: int = LOW_STOCK_THRESHOLD):
 	if quantity <= 0:
 		return "Out of stock"
@@ -439,7 +389,7 @@ def set_stock(counts: list | str):
 		bin_name = get_or_make_bin(item_code, warehouse)
 		# //// Neoffice — the booked bin is locked, the quantity compared is the store's total (see above)
 		frappe.db.get_value("Bin", bin_name, "actual_qty", for_update=True)
-		current_quantity = get_store_quantity(item_code, store_warehouses)
+		current_quantity = neo_inventory.get_store_quantity(item_code, store_warehouses)
 		if quantity == current_quantity:
 			continue
 		if flt(wanted[item_code]["expected_quantity"]) != current_quantity:
@@ -473,17 +423,6 @@ def book_stock_removal(item_code: str, quantity: float, warehouse: str):
 	stock_entry.append("items", {"item_code": item_code, "qty": quantity, "s_warehouse": warehouse})
 	stock_entry.insert()
 	stock_entry.submit()
-
-
-def get_store_quantity(item_code: str, warehouses: list[str]) -> float:
-	"""//// Neoffice — what the store holds of one item: its stock summed over its warehouses."""
-	bin_dt = frappe.qb.DocType("Bin")
-	return flt(
-		frappe.qb.from_(bin_dt)
-		.select(Sum(bin_dt.actual_qty))
-		.where((bin_dt.item_code == item_code) & bin_dt.warehouse.isin(warehouses))
-		.run()[0][0]
-	)
 
 
 # commera keeps no adjustment-with-reason ledger of its own, so get_stock_movements() below reads

@@ -3,9 +3,9 @@ import frappe
 from frappe import _
 
 # //// Neoffice — see get_cart_rule_options.
-from frappe.model.document import Document
 from frappe.utils.data import cstr, flt
 
+from commera import neo_cart_charges  # //// Neoffice
 from commera.discounts.allocations import get_allocations, get_discount_rows, get_price_discount_rows
 from commera.shipping.base_class import RateItem
 from commera.shipping.coverage import (
@@ -48,19 +48,10 @@ PLUGIN_FEE_FIELD = "commera_plugin_fee"
 DEFAULT_ITEM_WEIGHT_KG = 0.5
 
 
-def has_nothing_to_ship(quotation) -> bool:
-	"""//// Neoffice — gift cards only: they travel by email."""
-	from commera.commera_loyalty.sales import get_card_items
-
-	items = quotation.get("items")
-	cards = get_card_items() if items else set()
-	return bool(cards) and all(row.item_code in cards for row in items)
-
-
 def get_cart_shipping_options(quotation) -> dict:
 	if not quotation or not quotation.items:
 		return {"options": []}
-	if has_nothing_to_ship(quotation):  # //// Neoffice
+	if neo_cart_charges.has_nothing_to_ship(quotation):  # //// Neoffice
 		return {"options": [], "nothing_to_ship": True}
 	if quotation.custom_is_store_pickup:
 		return {"options": [], "store_pickup": True}
@@ -86,30 +77,25 @@ def is_delivery_unavailable(quotation) -> bool:
 	"""No delivery option is chosen, and the store's Shipping Rule does not deliver to the shipping address."""
 	if quotation.custom_is_store_pickup or quotation.custom_delivery_option:
 		return False
-	if has_nothing_to_ship(quotation):  # //// Neoffice
+	if neo_cart_charges.has_nothing_to_ship(quotation):  # //// Neoffice
 		return False
 	from commera.shipping.audience import is_shut_out  # //// Neoffice — see shipping/audience.py
 
 	if is_shut_out(quotation):  # //// Neoffice — every option is kept to other shops or groups
 		return True
 	# //// Neoffice — every paid option was dropped for want of VAT: the cart is not delivered for free.
-	if not has_fee_vat(quotation) and has_delivery_options() and get_cart_rule_options(quotation) == []:
+	if (
+		not has_fee_vat(quotation)
+		and has_delivery_options()
+		and neo_cart_charges.get_cart_rule_options(quotation) == []
+	):
 		return True
 	shipping_rule = get_store_shipping_rule()
 	# //// Neoffice — with no store rule, ERP-rule options are the only price: a cart none covers is not delivered.
 	if not shipping_rule:
 		# No address yet is nothing to judge: None, unlike an empty list, is not a refusal.
-		return has_rule_options() and get_cart_rule_options(quotation) == []
+		return has_rule_options() and neo_cart_charges.get_cart_rule_options(quotation) == []
 	return not delivers(quotation, shipping_rule)  # //// Neoffice — nor when the ERP cannot compute it
-
-
-# //// Neoffice — the options of a cart, which may be a summary of it read without loading it.
-def get_cart_rule_options(quotation) -> list[dict] | None:
-	if not quotation.shipping_address_name:
-		return None
-	if not isinstance(quotation, Document):
-		quotation = frappe.get_doc("Quotation", quotation.name)
-	return get_delivery_options(quotation)
 
 
 def get_delivery_options(quotation) -> list[dict]:
@@ -221,7 +207,9 @@ def set_charges(quotation, *, recalculate: bool = True):
 		remove_shipping_rule_row(quotation)
 		# Left off where it does not deliver, so the cart still saves: payment then refuses the cart.
 		# //// Neoffice — `delivers`: nor where the ERP cannot compute the rule (see rule_price.delivers).
-		charged = not has_nothing_to_ship(quotation) and delivers(quotation, shipping_rule)  # //// Neoffice
+		charged = not neo_cart_charges.has_nothing_to_ship(quotation) and delivers(
+			quotation, shipping_rule
+		)  # //// Neoffice
 		quotation.shipping_rule = shipping_rule if charged else None
 		keep_shipping_rule_last(quotation)
 		if recalculate:
@@ -258,30 +246,9 @@ def get_checkout_summary(quotation) -> dict:
 	return _get_checkout_summary(quotation, is_copy=False)
 
 
-# //// Neoffice — what sits on top of the goods, read in one place by the cart's summary and by the discount test
-# //// cart: both give the goods on the basis their prices are written in (a tax-inclusive price holds its tax).
-def get_added_charges(charge_lines: dict) -> float:
-	charges = charge_lines["shipping"] + charge_lines["cod_charge"]
-	charges += sum(
-		line["amount"]
-		for line in charge_lines["taxes"] + charge_lines["plugin_fees"]
-		if not line.get("included")
-	)
-	charges += charge_lines["loyalty"]  # //// Neoffice — below zero: the subtotal stays before the points
-	return charges
-
-
-def get_goods_total(quotation) -> float:
-	"""The goods after every discount, before delivery, fees and the tax their prices do not hold."""
-	charge_lines = get_charge_lines(quotation.taxes, quotation.shipping_rule, quotation)
-	return flt(
-		flt(quotation.grand_total) - get_added_charges(charge_lines), quotation.precision("grand_total")
-	)
-
-
 def get_charge_summary(quotation) -> dict:
 	charge_lines = get_charge_lines(quotation.taxes, quotation.shipping_rule, quotation)
-	charges = get_added_charges(charge_lines)
+	charges = neo_cart_charges.get_added_charges(charge_lines)  # //// Neoffice
 	discount_amount = flt(quotation.discount_amount)
 	# Derived rather than read: with a Grand Total discount the stored net_total is already partly discounted.
 	subtotal = flt(flt(quotation.grand_total) + discount_amount - charges, quotation.precision("grand_total"))
@@ -345,7 +312,7 @@ def get_charge_lines(taxes, shipping_rule: str | None, quotation=None) -> dict:
 			charge_lines["loyalty"] += amount
 		else:
 			# //// Neoffice — the buyer reads the rate alone here too: "VAT 8.1% - Due" is the account's name
-			label = tax_label(get_tax_label(description, row.get("account_head"), abbr))
+			label = neo_cart_charges.tax_label(get_tax_label(description, row.get("account_head"), abbr))
 			included = bool(row.get("included_in_print_rate"))
 			if included:
 				after_discount = row.get("tax_amount_after_discount_amount")
@@ -353,21 +320,25 @@ def get_charge_lines(taxes, shipping_rule: str | None, quotation=None) -> dict:
 				if after_discount is not None and (quotation is None or flt(quotation.discount_amount)):
 					amount = flt(after_discount)
 			tax_lines.append({"label": label, "amount": amount, "included": included})
-			goods_labels.setdefault(row.get("account_head"), (label, tax_label(description)))  # //// Neoffice
+			goods_labels.setdefault(
+				row.get("account_head"), (label, neo_cart_charges.tax_label(description))
+			)  # //// Neoffice
 			# //// Neoffice — the buyer reads the rate alone in `taxes`: no "(included)", no account suffix, no
 			# empty line, one line per rate. Upstream lists each row under its own label with "(included)" and
 			# keeps the buyer-facing grouping in `tax_summary`; both are returned.
-			add_tax_line(charge_lines["taxes"], tax_label(description), amount, included)
+			neo_cart_charges.add_tax_line(
+				charge_lines["taxes"], neo_cart_charges.tax_label(description), amount, included
+			)
 	# //// Neoffice — a fee's VAT is in what the buyer pays for it: read with the goods' VAT, as included.
 	for account, amount in fee_vat:
-		name = tax_label(get_account_label(account))
+		name = neo_cart_charges.tax_label(get_account_label(account))
 		label, described = goods_labels.get(account) or (name, name)
 		tax_lines.append({"label": label, "amount": amount, "included": True})
-		add_tax_line(charge_lines["taxes"], described, amount, True)
+		neo_cart_charges.add_tax_line(charge_lines["taxes"], described, amount, True)  # //// Neoffice
 	# //// Neoffice — one line per rate in the buyer's disclosure too (rows of one rate read as one)
 	one_line_per_rate = []
 	for line in tax_lines:
-		add_tax_line(one_line_per_rate, line["label"], line["amount"], line["included"])
+		neo_cart_charges.add_tax_line(one_line_per_rate, line["label"], line["amount"], line["included"])
 	charge_lines["tax_summary"] = summarize_taxes(
 		[
 			{"label": line["description"], "amount": line["amount"], "included": line.get("included", False)}
@@ -375,26 +346,6 @@ def get_charge_lines(taxes, shipping_rule: str | None, quotation=None) -> dict:
 		]
 	)
 	return charge_lines
-
-
-# //// Neoffice — the VAT lines a buyer reads
-def tax_label(description) -> str:
-	"""The rate alone: an account name such as "2200 - VAT 8.1% - Due" reads "VAT 8.1%"."""
-	name = cstr(description).strip()
-	# //// Neoffice — a Swiss chart names its accounts by their number first
-	named_rates = (part for part in name.split(" - ") if "%" in part and any(map(str.isalpha, part)))
-	return next(named_rates, name)
-
-
-def add_tax_line(lines: list[dict], label: str, amount: float, included: bool) -> None:
-	"""None for a rate that takes nothing, one line for the rows of one rate."""
-	if not flt(amount, 2):
-		return
-	for line in lines if "%" in label else []:
-		if line["description"] == label and line.get("included", False) == included:
-			line["amount"] = flt(line["amount"] + amount, 2)
-			return
-	lines.append({"description": label, "amount": amount, **({"included": True} if included else {})})
 
 
 # //// Neoffice — end
@@ -453,16 +404,6 @@ def get_cod_charge(quotation) -> float:
 	if not applicable_below or not cod_charge or flt(applicable_below) < base_amount:
 		return 0.0
 	return flt(flt(cod_charge) / conversion_rate, quotation.precision("tax_amount", "taxes"))
-
-
-# //// Neoffice — a fee for paying on delivery waits for the VAT of a Shipping Rule.
-def is_cod_chargeable(quotation) -> bool:
-	if not quotation or has_fee_vat():
-		return True
-	# Only then is the cart read: it can be a summary of it, and a sale abroad needs no VAT.
-	if not isinstance(quotation, Document):
-		quotation = frappe.get_doc("Quotation", quotation.name)
-	return has_fee_vat(quotation) or not get_cod_charge(quotation)
 
 
 def add_cod_charge(quotation, cod_charge: float, account_head: str | None):

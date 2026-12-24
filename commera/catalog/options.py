@@ -10,6 +10,7 @@ from frappe import _
 from frappe.utils import create_batch
 from frappe.utils.data import cint, cstr, flt  # //// Neoffice — cint: add_variant_items
 
+from commera.catalog import neo_options  # //// Neoffice
 from commera.catalog.attributes import create_attribute_record
 from commera.catalog.pricing import (
 	add_pricing_comment,
@@ -29,7 +30,7 @@ from commera.catalog.variant_jobs import (
 from commera.catalog.variants import get_combination_key, sync_variant_options
 
 # //// Neoffice — colour and size are designated on the attribute (option_kinds.py).
-from commera.option_kinds import SIZE, get_designations, is_size_attribute, resolve_kind
+from commera.option_kinds import is_size_attribute
 from commera.plugin_events import add_changed_products
 from commera.product_options import (
 	DEFAULT_OPTION_ATTRIBUTE,
@@ -329,7 +330,7 @@ def get_wanted_pairs(
 		frappe.throw(_("Nothing to change"))
 
 	# //// Neoffice — the product's own size attribute (Taille), not always "Size".
-	size_attribute = get_size_attribute(template_attributes)
+	size_attribute = neo_options.get_size_attribute(template_attributes)
 	attributes = [target_attribute, size_attribute]
 	sizes_by_option = {}
 	for option, size in add_rows:
@@ -377,7 +378,7 @@ def set_product_variants(
 	)
 
 	# //// Neoffice — a hidden axis lives on the pages only: not written on the item (get_stored_attributes).
-	add_template_attributes(item_template, get_stored_attributes(attributes, wanted))
+	add_template_attributes(item_template, neo_options.get_stored_attributes(attributes, wanted))
 	items_by_key = get_variant_items_by_combination(item_template, attributes)
 	item_code_by_key = {key: items_by_key[key].name for key in wanted if key in items_by_key}
 	wanted_existing_codes = set(item_code_by_key.values())
@@ -409,7 +410,7 @@ def set_product_variants(
 				on_progress=on_pricing_progress,
 			)
 		# //// Neoffice — a new product made in the background has the rates of the ERP's item window too.
-		add_variant_erp_prices(item_template, price, buying_price)
+		neo_options.add_variant_erp_prices(item_template, price, buying_price)
 	else:
 		price_new_variants(
 			item_template,
@@ -436,12 +437,12 @@ def set_product_variants(
 		for code in wanted_existing_codes
 		if code not in enabled_codes and code not in existing_listed_codes
 	]
-	set_items_value(restored_codes, "disabled", 0)
+	neo_options.set_items_value(restored_codes, "disabled", 0)  # //// Neoffice
 
 	# Disable removed items right before page sync so retries converge cleanly.
 	wanted_item_codes = set(item_code_by_key.values())
 	disabled_codes = [code for code in enabled_codes if code not in wanted_item_codes]
-	set_items_value(disabled_codes, "disabled", 1)  # //// Neoffice
+	neo_options.set_items_value(disabled_codes, "disabled", 1)  # //// Neoffice
 
 	sync_variant_options(
 		configurator.name,
@@ -466,48 +467,6 @@ def set_product_variants(
 		"disabled": len(disabled_codes),
 		"restored": len(restored_codes),
 	}
-
-
-def add_variant_erp_prices(item_template: str, price, buying_price) -> None:
-	"""//// Neoffice — added: the rates the ERP's item window puts on its own price lists, one per variant (a
-	template carries no price). A list already priced by apply_variant_prices is left as it is."""
-	item_codes = frappe.get_all("Item", filters={"variant_of": item_template}, pluck="name")
-	stock_uom = frappe.db.get_value("Item", item_template, "stock_uom")
-	for settings, fieldname, side, rate in (
-		("Selling Settings", "selling_price_list", "selling", price),
-		("Buying Settings", "buying_price_list", "buying", buying_price),
-	):
-		price_list = frappe.db.get_single_value(settings, fieldname)
-		if not price_list or flt(rate) <= 0 or not item_codes:
-			continue
-		priced = set()
-		for chunk in create_batch(item_codes, IN_CLAUSE_CHUNK_SIZE):
-			priced.update(
-				frappe.get_all(
-					"Item Price",
-					filters={"price_list": price_list, "item_code": ["in", chunk]},
-					pluck="item_code",
-				)
-			)
-		for item_code in item_codes:
-			if item_code in priced:
-				continue
-			frappe.get_doc(
-				{
-					"doctype": "Item Price",
-					"item_code": item_code,
-					"price_list": price_list,
-					"price_list_rate": flt(rate),
-					side: 1,
-					"uom": stock_uom,
-				}
-			).insert()
-
-
-def set_items_value(item_codes: list, fieldname: str, value) -> None:
-	"""//// Neoffice — added: each item is saved as in the ERP (its history, its hooks, its Website Item)."""
-	for item_code in item_codes:
-		set_item_value(item_code, fieldname, value)
 
 
 def set_item_value(item_code: str, fieldname: str, value) -> None:
@@ -615,30 +574,12 @@ def get_template_attributes(item_template: str | int) -> list:
 	)
 
 
-def get_size_attribute(attributes: list) -> str:
-	"""//// Neoffice — added: the size a product carries, else the hidden Size of its pages."""
-	designations = get_designations()
-	sizes = [name for name in attributes if resolve_kind(name, designations) == SIZE]
-	return sizes[0] if sizes else SIZE_ATTRIBUTE
-
-
-def get_stored_attributes(attributes: list, wanted: dict) -> list:
-	"""//// Neoffice — added: the attributes ERPNext keeps on the item. A hidden axis whose only wanted value is
-	its default makes no difference between variants, so the item does not carry it."""
-	return [
-		attribute
-		for index, attribute in enumerate(attributes)
-		if attribute not in HIDDEN_AXIS_VALUES
-		or any(values[index] != HIDDEN_AXIS_VALUES[attribute] for values in wanted.values())
-	]
-
-
 def has_editable_options(template_attributes: list, option_attribute: str) -> bool:
 	# //// Neoffice — the item carries only real attributes (get_stored_attributes): a colour with no size, or
 	# //// sizes with no option, are edited here too. Upstream required both the option and the hidden size.
 	attributes = set(template_attributes)
 	carries_option = option_attribute == DEFAULT_OPTION_ATTRIBUTE or option_attribute in attributes
-	size_attribute = get_size_attribute(template_attributes)  # //// Neoffice — Taille too
+	size_attribute = neo_options.get_size_attribute(template_attributes)  # //// Neoffice — Taille too
 	return (
 		not is_size_attribute(option_attribute)
 		and carries_option

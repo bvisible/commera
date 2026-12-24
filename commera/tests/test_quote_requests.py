@@ -17,12 +17,20 @@ from pypdf import PdfWriter
 from werkzeug.test import EnvironBuilder
 from werkzeug.wrappers import Request
 
-from commera import guest_gates, notifications, shop, shop_notices, storefront_access
+from commera import guest_gates, neo_storefront_access, notifications, shop, shop_notices, storefront_access
 from commera.api.admin import b2b as admin_b2b
 from commera.api.storefront import quotes as quotes_api
 from commera.api.storefront import wholesale as b2b_api
 from commera.automation.actions import render_quote_reminder
-from commera.b2b import quote_access, quote_party, quote_print, quote_requests, quote_settings, quotes
+from commera.b2b import (
+	neo_quotes,
+	quote_access,
+	quote_party,
+	quote_print,
+	quote_requests,
+	quote_settings,
+	quotes,
+)
 from commera.b2b.quote_reminders import get_reminder_block_reason
 from commera.b2b.quotes import list_buyer_quotes
 from commera.checkout.addresses import get_guest_party
@@ -98,7 +106,7 @@ class QuoteRequestCase(IntegrationTestCase):
 		self.tell(printview, "make_access_log", lambda *args, **kwargs: None)
 		self.told = []
 		# The shop is where its buyers are: a quote for no address yet is priced for its own country.
-		self.tell(quotes, "get_store_country", lambda: ADDRESS["country"])
+		self.tell(neo_quotes, "get_store_country", lambda: ADDRESS["country"])
 		self.tell(quote_requests, "tell_the_shop", lambda quotation: self.told.append(quotation.name))
 		# The guard of a visitor's form lives in the theme: here it finds a person.
 		self.guard = Mock(return_value=frappe._dict(repeated=False, reasons=[]))
@@ -515,8 +523,8 @@ class TestAShopThatSellsOnQuotes(QuoteRequestCase):
 		"""What the shop's door answers to this browser, then the method itself."""
 		with self.browser(user):
 			frappe.local.form_dict = frappe._dict(form)
-			with patch.object(storefront_access, "get_api_method", return_value=f"commera.{method}"):
-				storefront_access.guard_api_request()
+			with patch.object(neo_storefront_access, "get_api_method", return_value=f"commera.{method}"):
+				neo_storefront_access.guard_api_request()
 			return frappe.get_attr(f"commera.{method}")(**form)
 
 	def on_request(self):
@@ -562,11 +570,11 @@ class TestAShopThatSellsOnQuotes(QuoteRequestCase):
 			self.call("api.storefront.quotes.get_quote", quote_name=quotation.name, key=key)["can_pay"]
 		)
 		confirm = f"commera.{'api.payments.confirm_payment'}"
-		with self.browser(), patch.object(storefront_access, "get_api_method", return_value=confirm):
+		with self.browser(), patch.object(neo_storefront_access, "get_api_method", return_value=confirm):
 			frappe.local.form_dict = frappe._dict(reference_id=quotation.name)
-			storefront_access.guard_api_request()
+			neo_storefront_access.guard_api_request()
 			frappe.local.form_dict = frappe._dict(reference_id="another")
-			self.assertRaises(frappe.PermissionError, storefront_access.guard_api_request)
+			self.assertRaises(frappe.PermissionError, neo_storefront_access.guard_api_request)
 
 
 class TestTheFile(QuoteRequestCase):

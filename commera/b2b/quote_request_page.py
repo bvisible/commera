@@ -6,8 +6,9 @@ from frappe.utils import cint, cstr
 
 from commera import guest_forms, guest_gates
 from commera.b2b import quote_requests
-from commera.b2b.quotes import validate_quotable_lines
-from commera.b2b.settings import get_wholesale_customer, is_reseller
+from commera.b2b.neo_quotes import validate_quotable_lines
+from commera.b2b.neo_settings import is_reseller
+from commera.b2b.settings import get_wholesale_customer
 from commera.cart_stock import get_cart_price
 from commera.commera_ecommerce.doctype.commera_cart.commera_cart import MAX_LINE_QUANTITY
 from commera.guest import is_guest

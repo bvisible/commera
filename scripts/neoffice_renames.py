@@ -47,7 +47,9 @@ SKIP = {"scripts/neoffice_renames.py", "commera/tests/test_neoffice_renames.py",
 # neoffice_theme's own doctype is named "Content Translation" (the shop listens to it, 85f7e794): the lines that mean
 # it, by what they start with, are not the old name. A rename never reaches them.
 KEEP = {
-	"commera/hooks.py": ('"Content Translation": {',),
+	# Upstream's file, untouched: neoffice_hooks.py gives the doctype its name here.
+	"commera/hooks.py": ('"Content Translation": {', '"Content Translation",'),
+	"commera/neoffice_hooks.py": ('"Content Translation": {', 'OTHER_NAMES = {"Content Translation":'),
 	"commera/tests/test_merchant_feed_languages.py": ('DOCTYPE = "Content Translation"',),
 	"commera/localization/theme_store.py": ('"""Content Translation (the theme\'s store)',),
 	# //// Neoffice — the module `payments` owns is named "Payment Gateways" on purpose: these two lines name it to hand it over.

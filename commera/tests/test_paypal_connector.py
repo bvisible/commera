@@ -14,7 +14,8 @@ from frappe.utils import get_url
 from frappe.utils.data import flt
 
 from commera.api.admin.payments import get_payment_registry, save_payment_integration
-from commera.checkout.payments import get_gateway_address, get_gateway_customer
+from commera.checkout.neo_payments import get_gateway_address
+from commera.checkout.payments import get_gateway_customer
 from commera.commera_payment_gateways.connectors import (
 	clear_available_payment_modes,
 	get_connector_doctypes,

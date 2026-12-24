@@ -12,6 +12,7 @@ from frappe.utils.data import cstr, escape_html, flt  # //// Neoffice — escape
 from frappe.utils.xlsxutils import read_xlsx_file_from_attached_file
 from openpyxl.utils.exceptions import InvalidFileException
 
+from commera.amount_limit import AMOUNT_LIMIT  # //// Neoffice — see read_amounts
 from commera.catalog.variants import get_category
 from commera.core import get_unreserved_name
 from commera.option_kinds import COLOUR, get_shop_attribute  # //// Neoffice
@@ -21,7 +22,6 @@ from commera.product_options import (
 	get_default_stock_uom,
 	get_new_product_title_limit,
 )
-from commera.store_config import AMOUNT_LIMIT  # //// Neoffice — see read_amounts
 
 THOUSANDS_SEPARATED = re.compile(r"^[+-]?\d{1,3}(,\d{3})+(\.\d*)?$")
 

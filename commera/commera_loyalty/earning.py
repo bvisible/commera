@@ -13,7 +13,8 @@ from commera.commera_loyalty import points
 from commera.commera_loyalty.cart import ADDED, CARD, TAKEN
 from commera.commera_loyalty.orders import get_paying_account
 from commera.commera_loyalty.sales import SOLD_INVOICE, get_minted_item
-from commera.core import _get_default_territory, get_new_customer_group
+from commera.core import _get_default_territory
+from commera.neo_core import get_new_customer_group
 from commera.shipping.free_delivery import get_tax_rate
 from commera.taxes import get_store_tax_context
 

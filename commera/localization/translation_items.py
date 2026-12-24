@@ -13,6 +13,7 @@ from frappe.utils import cint, cstr, strip_html
 
 # //// Neoffice — StorefrontLanguages left this import: theme_store answers the languages
 from commera.localization.content import CURRENT, OUTDATED, SHOP_WIDE, get_sources
+from commera.localization.language_names import as_admin_dict  # //// Neoffice
 from commera.localization.resources import (
 	BATCH_SIZE,
 	DoctypeResource,
@@ -62,9 +63,9 @@ def get_overview() -> dict:
 		"store": "theme" if in_theme else "commera",
 		# //// Neoffice — the theme's languages are set on a form not every shop account may open
 		"can_add_language": not in_theme or bool(frappe.has_permission("Translation Settings", "write")),
-		"source": languages.default.as_admin_dict(),  # //// Neoffice — said in the merchant's language
+		"source": as_admin_dict(languages.default),  # //// Neoffice — said in the merchant's language
 		"languages": [
-			{**language.as_admin_dict(), "published": language in languages.published}  # //// Neoffice
+			{**as_admin_dict(language), "published": language in languages.published}  # //// Neoffice
 			for language in languages.configured
 			if language != languages.default
 		],

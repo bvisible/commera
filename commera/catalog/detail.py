@@ -7,9 +7,9 @@ from frappe.utils import add_days, create_batch, nowdate
 from frappe.utils.data import cstr, flt
 
 from commera.catalog.listing import get_low_stock_levels, get_shared_level, get_size_stock
+from commera.catalog.neo_options import get_size_attribute  # //// Neoffice
 from commera.catalog.options import (
 	get_current_options,
-	get_size_attribute,  # //// Neoffice — a product in "Taille" is sorted as that attribute lists its values
 	get_template_attributes,  # //// Neoffice
 	get_variant_values,
 	sort_by_size_order,

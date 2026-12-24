@@ -25,6 +25,7 @@ from commera.customizations import create_customizations
 from commera.dormant import is_active
 from commera.indexes import ensure_performance_indexes
 from commera.localization import StorefrontLanguages
+from commera.neo_seo import LISTING_FILTERS  # //// Neoffice — see get_listing_filter_rules
 from commera.notifications import seed_customer_emails  # //// Neoffice — see after_install
 from commera.option_kinds import designate_default_attributes  # //// Neoffice
 from commera.plugin_events import add_plugin_user, validate_plugins
@@ -34,7 +35,6 @@ from commera.roles import add_commera_roles
 from commera.search.build import ensure_index_built
 from commera.search.record_builder import DEFAULT_CONTENT_FIELDS
 from commera.search.result_card import DEFAULT_RESULT_FIELDS, RESULT_CARD_CATALOG
-from commera.seo import LISTING_FILTERS  # //// Neoffice — see get_listing_filter_rules
 from commera.shipping.providers import get_offline_profile, validate_providers
 from commera.shop_themes.doctype.shop_theme.shop_theme import resolve_active_theme  # //// Neoffice
 from commera.shop_themes.doctype.shop_theme_settings.shop_theme_settings import seed_default_routes

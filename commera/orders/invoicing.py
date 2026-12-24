@@ -287,9 +287,9 @@ def book_order_payment(
 
 def get_order_due(order) -> float:
 	"""The balance under the order lock: payments read as committed, summed at currency precision."""
+	from commera.orders.neo_payments import read_credited_off  # //// Neoffice
 	from commera.orders.packages import payable_total
 	from commera.orders.payments import (
-		read_credited_off,  # //// Neoffice
 		read_order_payments_detail,
 	)
 

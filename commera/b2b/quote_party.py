@@ -11,21 +11,24 @@ from frappe.utils import cstr
 
 from commera import customer_language
 from commera.b2b import quote_destination
+from commera.b2b.neo_settings import is_reseller
 from commera.b2b.quote_access import CONTACT, OWNER
-from commera.b2b.settings import get_wholesale_customer, is_reseller
+from commera.b2b.settings import get_wholesale_customer
 from commera.core import (
 	GUEST_CHECKOUT_FIELD,
 	_get_default_territory,
-	get_customer_contacts,
-	get_established_customer,
-	get_guest_customer,
-	get_new_customer_group,
 	get_party,
 	get_unreserved_customer_name,
 	get_user_email,
 	system_user_session,
 )
 from commera.guest import is_guest
+from commera.neo_core import (
+	get_customer_contacts,
+	get_established_customer,
+	get_guest_customer,
+	get_new_customer_group,
+)
 from commera.utils import get_untranslated_address_name
 
 # On the quotation, kept once the lead is a customer.

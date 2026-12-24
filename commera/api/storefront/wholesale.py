@@ -4,6 +4,8 @@ from frappe.rate_limiter import rate_limit
 from frappe.utils import cstr, now_datetime  # //// Neoffice
 
 from commera import shop  # //// Neoffice
+from commera.b2b.neo_quotes import validate_order_number  # //// Neoffice
+from commera.b2b.neo_settings import plain_line  # //// Neoffice
 from commera.b2b.quote_access import may_act  # //// Neoffice
 from commera.b2b.quote_requests import submit_request  # //// Neoffice — see request_quote
 from commera.b2b.quotes import (
@@ -14,11 +16,10 @@ from commera.b2b.quotes import (
 	list_buyer_quotes,
 	load_buyer_quote,
 	start_buyer_quote_payment,
-	validate_order_number,  # //// Neoffice — see set_checkout_po_number
 )
 
 # //// Neoffice — plain_line: what a buyer types is kept without markup
-from commera.b2b.settings import get_wholesale_customer, is_b2b_enabled, plain_line
+from commera.b2b.settings import get_wholesale_customer, is_b2b_enabled
 from commera.b2b.visitor_request import announce_customer_request  # //// Neoffice
 from commera.checkout.refused_rights import keep_refused_right  # //// Neoffice
 from commera.checkout_state import (

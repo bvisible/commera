@@ -93,8 +93,8 @@ class AudienceCase(IntegrationTestCase):
 		# The demo site has real services: only the ones these tests make are quoted. No live provider is called.
 		self.enterContext(use_providers({}))
 		# The VAT of a fee is not what these tests are about.
-		for target in ("commera.shipping.fee_vat.has_fee_vat", "commera.cart_charges.has_fee_vat"):
-			self.enterContext(patch(target, return_value=True))
+		for module in ("shipping.fee_vat", "cart_charges", "neo_cart_charges"):
+			self.enterContext(patch(f"commera.{module}.has_fee_vat", return_value=True))
 		suffix = frappe.generate_hash(length=6)
 		self.shops = has_shops()
 		self.shop_a = make_shop(f"ZZ Shop A {suffix}")

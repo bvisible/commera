@@ -6,6 +6,7 @@ from frappe import _
 from frappe.utils import create_batch
 from frappe.utils.data import cint, cstr, flt, strip_html  # //// Neoffice — strip_html: has_words
 
+from commera.amount_limit import AMOUNT_LIMIT  # //// Neoffice — see save_product
 from commera.catalog.collections import (
 	add_to_category_collection,
 	parse_collections,
@@ -14,13 +15,12 @@ from commera.catalog.collections import (
 	save_variant_collections,
 )
 from commera.catalog.listing import get_product_chain
+from commera.catalog.neo_options import add_variant_erp_prices, set_items_value  # //// Neoffice
 from commera.catalog.options import (
-	add_variant_erp_prices,  # //// Neoffice — the ERP's item window prices the variants on its own lists
 	get_option_axes,
 	get_wanted_combinations,
 	parse_options,
 	rename_product_options,
-	set_items_value,  # //// Neoffice — each item is saved as in the ERP
 	set_product_variants,
 )
 from commera.catalog.pricing import apply_variant_prices, require_variant_pricing_permissions
@@ -51,7 +51,6 @@ from commera.product_options import (
 	get_default_stock_uom,
 	get_new_product_title_limit,
 )
-from commera.store_config import AMOUNT_LIMIT  # //// Neoffice — see save_product
 from commera.storefront_cache import bump_catalog
 from commera.taxes.service import apply_product_tax, set_new_product_hsn, set_new_product_tax, sync_variants
 from commera.utils import IN_CLAUSE_CHUNK_SIZE

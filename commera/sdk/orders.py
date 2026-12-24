@@ -12,8 +12,8 @@ from commera.orders.lifecycle import (
 	MAX_PAGE_LENGTH,
 	describe_state,
 	read_orders,
-	refuse_without_delivery,  # //// Neoffice
 )
+from commera.orders.neo_lifecycle import refuse_without_delivery  # //// Neoffice
 from commera.orders.payments import describe_payment_state, read_paid_orders
 from commera.plugin_events import read_shipping_addresses, validate_plugin_fieldnames
 from commera.refunds import is_cancelled  # //// Neoffice

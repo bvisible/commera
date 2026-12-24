@@ -16,13 +16,13 @@ from frappe.website.serve import get_response
 from frappe.website.utils import clear_cache
 from werkzeug.exceptions import HTTPException
 
-from commera import guest_gates, storefront_access
+from commera import guest_gates, neo_storefront_access, storefront_access
 from commera.builder_themes.pages import is_builder_installed
 from commera.commera_b2b import terms
 from commera.localization.routing import localize_request
 from commera.merchant_feed import FEED_PATH
+from commera.neo_storefront_access import guard_api_request
 from commera.store_config import get_store_company
-from commera.storefront_access import guard_api_request
 from commera.tests.guest_gate_support import (
 	CUSTOMER,
 	EVERYONE,
@@ -150,7 +150,7 @@ class PageCase(GateCase):
 		self.addCleanup(self.forget_the_request)
 		frappe.set_user(user)
 		set_request(method="GET", path=address)
-		storefront_access.install_site_search_guard()
+		neo_storefront_access.install_site_search_guard()
 		with patch("frappe.website.path_resolver.get_home_page", return_value="index"):
 			try:
 				localize_request()
@@ -396,7 +396,7 @@ class TestAClosedShopLeaksNothingOfTheCatalogue(PageCase):
 					),
 				),
 			):
-				self.assertEqual(storefront_access.is_website_page(pages), open_to_a_visitor)
+				self.assertEqual(neo_storefront_access.is_website_page(pages), open_to_a_visitor)
 
 	def test_a_shop_not_open_yet_or_in_maintenance_keeps_every_language_closed(self):
 		"""Only the shop for signed-in customers has visitors who ask for an account."""
@@ -672,7 +672,7 @@ class TestTheWebsiteSearchDoesNotListAClosedShop(PageCase):
 	"""frappe's /search lists published categories by route, next to the website's own pages."""
 
 	def search(self, user: str):
-		from commera import storefront_access
+		from commera import neo_storefront_access, storefront_access
 
 		rows = [
 			frappe._dict(doctype="Item Group", name="Shirts", route="products/shirts", title="Shirts"),
@@ -680,7 +680,8 @@ class TestTheWebsiteSearchDoesNotListAClosedShop(PageCase):
 		]
 		frappe.set_user(user)
 		return [
-			row.route for row in storefront_access.guard_site_search(lambda *args, **kwargs: rows)("shirt")
+			row.route
+			for row in neo_storefront_access.guard_site_search(lambda *args, **kwargs: rows)("shirt")
 		]
 
 	def test_a_visitor_of_a_closed_shop_gets_the_website_pages_only(self):
@@ -694,16 +695,16 @@ class TestTheWebsiteSearchDoesNotListAClosedShop(PageCase):
 	def test_a_frappe_without_a_website_search_still_answers(self):
 		"""Frappe 16 has no frappe.www.search, and the guard is set before every request."""
 		with patch.dict(sys.modules, {"frappe.www.search": None}):
-			with patch.object(storefront_access, "install_old_shop_guards") as old_shop:
-				storefront_access.install_site_search_guard()
+			with patch.object(neo_storefront_access, "install_old_shop_guards") as old_shop:
+				neo_storefront_access.install_site_search_guard()
 		old_shop.assert_called_once_with()
 
 	@skipUnless(find_spec("frappe.www.search"), "this Frappe has no website search")
 	def test_the_search_the_website_page_and_the_method_read_is_guarded(self):
 		import frappe.www.search as site_search
 
-		storefront_access.install_site_search_guard()
-		storefront_access.install_site_search_guard()
+		neo_storefront_access.install_site_search_guard()
+		neo_storefront_access.install_site_search_guard()
 		self.assertTrue(site_search.web_search.closes_the_shop)
 		self.assertFalse(getattr(site_search.web_search.__wrapped__, "closes_the_shop", False))
 
@@ -784,9 +785,9 @@ class TestTheOldShopDoesNotAnswerWhatTheShopRefuses(PageCase):
 		self.assertEqual(get_response().headers["Location"], "/products?sort_by=price_low&min=1")
 		for untouched in ("/products", "/Products-of-ours", "/account/Login"):
 			set_request(method="GET", path=untouched)
-			self.assertIsNone(storefront_access.get_lowercase_address(), untouched)
+			self.assertIsNone(neo_storefront_access.get_lowercase_address(), untouched)
 		set_request(method="POST", path="/PRODUCTS")
-		self.assertIsNone(storefront_access.get_lowercase_address())
+		self.assertIsNone(neo_storefront_access.get_lowercase_address())
 
 	def test_the_methods_of_the_old_shop_that_read_a_price_or_fill_a_cart_follow_the_settings(self):
 		for method in (self.PRICED, self.CART_WRITE):
@@ -820,8 +821,8 @@ class TestTheOldShopDoesNotAnswerWhatTheShopRefuses(PageCase):
 		module.LlmsTxtRenderer = Renderer
 		self.enterContext(patch.dict(frappe.local.conf, {"commera_active": 1}))
 		with patch.dict(sys.modules, {"webshop.webshop.seo.llms": module}):
-			storefront_access.install_old_shop_guards()
-			storefront_access.install_old_shop_guards()
+			neo_storefront_access.install_old_shop_guards()
+			neo_storefront_access.install_old_shop_guards()
 			self.assertTrue(Renderer.can_render.closes_the_shop)
 			self.assertFalse(getattr(Renderer.can_render.__wrapped__, "closes_the_shop", False))
 			self.assertTrue(Renderer().can_render())
@@ -848,7 +849,7 @@ class TestTheOldShopDoesNotAnswerWhatTheShopRefuses(PageCase):
 		module = types.ModuleType(name)
 		module.MaintenancePageRenderer = Renderer
 		with patch.dict(sys.modules, {name: module}):
-			storefront_access.install_old_shop_guards()
+			neo_storefront_access.install_old_shop_guards()
 			with patch.dict(frappe.local.conf, {"commera_active": 1}):
 				self.assertFalse(Renderer().can_render())
 				# the veil over the whole website is not the shop's

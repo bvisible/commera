@@ -70,7 +70,8 @@ def keep_offered(quotation, services: list[dict]) -> list[dict]:
 def are_delivered_alike(quotation, *countries: str) -> bool:
 	"""Whether what this buyer is offered costs the same in each of `countries`, as far as the shop itself says it: the
 	same ERP rules, or a flat price. A carrier asked live has a price for each address, and no option says nothing."""
-	from commera.shipping.coverage import find_rule, get_store_shipping_rule, ships_to
+	from commera.shipping.coverage import get_store_shipping_rule, ships_to
+	from commera.shipping.kept_rule import find_rule
 
 	offered = keep_offered(quotation, get_enabled_services())
 	own = [service["provider"] for service in offered if not service.get("custom_shipping_rule")]

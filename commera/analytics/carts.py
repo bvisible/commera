@@ -26,7 +26,7 @@ from pypika.terms import Values
 from commera import shop
 from commera.cart_prices import MARKET_FIELD
 from commera.core import latest_committed_reads, system_user_session
-from commera.order_access import is_not_a_placeholder
+from commera.neo_order_access import is_not_a_placeholder
 from commera.store_config import get_store_currency
 
 RECORD = "Commera Cart Record"
@@ -110,7 +110,7 @@ def get_contents_json(lines) -> str:
 def get_goods_amount(lines, stamp: str | None) -> float:
 	"""The articles at the price the shopper reads on them in the shop of `stamp`, in the store's currency. The shop is the
 	cart's own: at a sign-in the request does not know its shop yet."""
-	from commera.b2b.settings import get_buyer_customer
+	from commera.b2b.neo_settings import get_buyer_customer
 	from commera.commera_loyalty.product import get_chosen_amount
 	from commera.commera_loyalty.sales import get_card_item
 	from commera.localization.market_prices import MarketPrices

@@ -16,7 +16,7 @@ from commera.commera_swiss_payments.gateway import IntentGateway
 from commera.compat import make_sales_return
 from commera.core import system_user_session
 from commera.discounts.pricing import apply_recorded_discounts
-from commera.doc_events.delivery_note import count_the_goods_alone
+from commera.doc_events.neo_delivery_note import count_the_goods_alone
 from commera.doc_events.payment_entry import is_manual_refund_gateway
 from commera.orders import till
 from commera.orders.payments import (

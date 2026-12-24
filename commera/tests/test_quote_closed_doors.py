@@ -12,7 +12,7 @@ from commera import notifications
 from commera.api.admin import b2b as admin_b2b
 from commera.api.storefront import quotes as quotes_api
 from commera.api.storefront import wholesale as b2b_api
-from commera.b2b import quote_destination, quote_requests, quotes
+from commera.b2b import neo_quotes, quote_destination, quote_requests, quotes
 from commera.b2b.quotes import list_buyer_quotes
 from commera.commera_b2b.method_rules import GROUPS_FIELD
 from commera.compat import _make_sales_order
@@ -90,7 +90,7 @@ class TestWhereItIsDelivered(QuoteMoneyCase):  # role-check: ok self.browser() i
 		quotation = self.ask()
 		key = self.send(quotation)
 		self.assertEqual(quotation.shipping_address_name, address)
-		with patch("commera.b2b.quotes.are_delivered_alike", return_value=True):
+		with patch("commera.b2b.neo_quotes.are_delivered_alike", return_value=True):
 			answer = self.type_address(quotation, key)
 		self.assertIn(HOME, ", ".join(answer["checkout"]["asked_address"] or []))
 		self.assertEqual(quotation.shipping_address_name, address)
@@ -108,7 +108,7 @@ class TestWhereItIsDelivered(QuoteMoneyCase):  # role-check: ok self.browser() i
 		quotation.update({"customer_address": address.name, "shipping_address_name": address.name})
 		quotation.save()
 		key = self.send(quotation)
-		with patch("commera.b2b.quotes.are_delivered_alike", return_value=True):
+		with patch("commera.b2b.neo_quotes.are_delivered_alike", return_value=True):
 			answer = self.type_address(quotation, key)
 		self.assertIn(HOME, ", ".join(answer["checkout"]["asked_address"] or []))
 		self.assertIn("1 Lead Road", quotation.shipping_address)
@@ -139,7 +139,7 @@ class TestWhereItIsDelivered(QuoteMoneyCase):  # role-check: ok self.browser() i
 		self.send(quotation)
 		self.assertFalse(quotation.shipping_address_name)
 		home = self.make_address(customer, "Home", "1 Home Road")
-		with patch("commera.b2b.quotes.are_delivered_alike", return_value=True):
+		with patch("commera.b2b.neo_quotes.are_delivered_alike", return_value=True):
 			checkout = self.choose(quotation, buyer, home)
 		self.assertIn(HOME, ", ".join(checkout["asked_address"] or []))
 		self.assertFalse(quotation.shipping_address_name)
@@ -148,7 +148,7 @@ class TestWhereItIsDelivered(QuoteMoneyCase):  # role-check: ok self.browser() i
 		"""The merchant priced none of the two: what holds for one holds for the other."""
 		quotation = self.ask()
 		key = self.send(quotation)
-		with patch("commera.b2b.quotes.are_delivered_alike", return_value=True):
+		with patch("commera.b2b.neo_quotes.are_delivered_alike", return_value=True):
 			for country in (ABROAD, HOME):
 				self.assertIsNone(
 					self.type_address(quotation, key, country=country)["checkout"]["asked_address"]
@@ -165,7 +165,7 @@ class TestWhereItIsDelivered(QuoteMoneyCase):  # role-check: ok self.browser() i
 		address = self.make_address(quotation.party_name, "Depot", "2 Depot Road")
 		frappe.db.set_value("Address", address, {"country": ABROAD, "tax_category": abroad})
 
-		with patch("commera.b2b.quotes.are_delivered_alike", return_value=True), self.browser(buyer):
+		with patch("commera.b2b.neo_quotes.are_delivered_alike", return_value=True), self.browser(buyer):
 			answer = quotes_api.set_quote_address(quotation.name, saved_address=address)
 
 		self.assertTrue(answer["checkout"]["asked_address"])
@@ -189,7 +189,7 @@ class TestWhereItIsDelivered(QuoteMoneyCase):  # role-check: ok self.browser() i
 	def at_home(self):
 		"""The shop is at home, delivers there by one rule and abroad by another."""
 		ignore_erp_rule_options(self)
-		self.enterContext(patch("commera.b2b.quotes.get_store_country", return_value=HOME))
+		self.enterContext(patch("commera.b2b.neo_quotes.get_store_country", return_value=HOME))
 		self.set_settings(shipping_rule=self.make_rule(HOME))
 		self.make_rule(ABROAD, offered=True)
 
@@ -346,7 +346,8 @@ class TestWhereItIsDelivered(QuoteMoneyCase):  # role-check: ok self.browser() i
 	def test_a_change_to_where_the_shop_does_not_deliver_is_refused(self):
 		quotation, buyer, home, office = self.quoted_at_home()
 		frappe.db.set_value("Address", office, "country", ABROAD)
-		self.enterContext(patch("commera.b2b.quotes.has_rule_options", return_value=False))
+		for module in ("quotes", "neo_quotes"):
+			self.enterContext(patch(f"commera.b2b.{module}.has_rule_options", return_value=False))
 		with self.assertRaisesRegex(frappe.ValidationError, "do not deliver"):
 			self.choose(quotation, buyer, office)
 		frappe.db.set_value("Address", office, {"country": HOME, "city": ""})
@@ -448,7 +449,7 @@ class TestWhereItIsDelivered(QuoteMoneyCase):  # role-check: ok self.browser() i
 
 	def test_it_goes_wherever_the_shop_delivers_on_the_same_terms(self):
 		ignore_erp_rule_options(self)
-		self.enterContext(patch("commera.b2b.quotes.get_store_country", return_value=HOME))
+		self.enterContext(patch("commera.b2b.neo_quotes.get_store_country", return_value=HOME))
 		self.set_settings(shipping_rule=self.make_rule(HOME, ABROAD))
 		quotation = self.ask()
 		key = self.send(quotation, shipping_charge=9)
@@ -464,7 +465,7 @@ class TestWhereItIsDelivered(QuoteMoneyCase):  # role-check: ok self.browser() i
 		self.assertTrue(are_delivered_alike(quotation, "France", "Australia"))
 
 	def test_a_carrier_asked_live_has_a_price_for_each_country(self):
-		self.enterContext(patch("commera.b2b.quotes.get_store_country", return_value=HOME))
+		self.enterContext(patch("commera.b2b.neo_quotes.get_store_country", return_value=HOME))
 		self.set_settings(shipping_rule=self.make_rule(HOME, ABROAD))
 		quotation = self.ask()
 		key = self.send(quotation, shipping_charge=9)
@@ -479,7 +480,7 @@ class TestWhereItIsDelivered(QuoteMoneyCase):  # role-check: ok self.browser() i
 
 	def test_an_option_kept_to_others_makes_no_difference_to_this_buyer(self):
 		ignore_erp_rule_options(self)
-		self.enterContext(patch("commera.b2b.quotes.get_store_country", return_value=HOME))
+		self.enterContext(patch("commera.b2b.neo_quotes.get_store_country", return_value=HOME))
 		self.set_settings(shipping_rule=self.make_rule(HOME, ABROAD))
 		group = frappe.get_doc({"doctype": "Customer Group", "customer_group_name": "ZZ Resellers"}).insert()
 		option = frappe.get_doc("Shipping Service", self.offer(custom_shipping_rule=self.make_rule(HOME)))
@@ -698,7 +699,7 @@ class TestWhatStopsAPayment(QuoteMoneyCase):  # role-check: ok self.browser() is
 		quotation, key = self.make_payable()
 		frappe.db.set_value("Item", self.item, "disabled", 1)
 		with patch("erpnext.stock.doctype.item.item.validate_end_of_life") as ask_erpnext:
-			quotes.validate_quoted_items(quotation)
+			neo_quotes.validate_quoted_items(quotation)
 		ask_erpnext.assert_called_once_with(self.item)
 		with self.browser(), self.assertRaisesRegex(frappe.ValidationError, "revised quote"):
 			b2b_api.start_quote_payment(quotation.name, COD_PAYMENT_MODE, key=key)

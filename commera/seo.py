@@ -5,7 +5,10 @@ import frappe
 from frappe import _
 from frappe.utils import create_batch, cstr, flt, get_url, strip_html_tags
 
-from commera import product_schema
+from commera import (
+	neo_seo,  # //// Neoffice
+	product_schema,
+)
 from commera.branding import get_configured_brand_assets
 from commera.localization import alternates, get_localization, get_request_path
 from commera.localization.urls import get_locale_roots, get_og_locale
@@ -120,13 +123,6 @@ def schema_availability(availability):
 	return None
 
 
-# //// Neoffice — what a size is to a search engine: on backorder comes before in stock.
-def get_availability(variant: dict) -> str:
-	if variant.get("backorder"):
-		return "BackOrder"
-	return "InStock" if variant["available"] else "OutOfStock"
-
-
 def build_product_seo(
 	product_variant,
 	product,
@@ -208,7 +204,7 @@ def build_product_json_ld(
 			# The one size the market sells: the caller's selected size may be an unpriced one.
 			only = sellable[0]
 			price, sku = only["price"], only["sku"]
-			availability = get_availability(only)  # //// Neoffice — backorder
+			availability = neo_seo.get_availability(only)  # //// Neoffice — backorder
 			if len(variants) > 1:
 				# The bare URL may show another, unpriced size.
 				offer_url = product_schema.get_size_url(offer_url, only["size"])
@@ -263,7 +259,7 @@ def build_product_base(product_variant, product, images) -> dict:
 def with_schema_availability(variant: dict) -> dict:
 	return {
 		**variant,
-		"availability": schema_availability(get_availability(variant)),  # //// Neoffice — backorder
+		"availability": schema_availability(neo_seo.get_availability(variant)),  # //// Neoffice — backorder
 	}
 
 
@@ -411,34 +407,13 @@ def build_page_seo(source, display_name=None, page_type="website"):
 	}
 
 
-# //// Neoffice — the same products in another order or subset: not a page to index.
-LISTING_FILTERS = ("colors", "sizes", "subcategory", "min", "max", "has_discount", "min_discount", "sort_by")
-
-
-def read_listing_filters(handle) -> tuple[bool, str | None]:
-	"""Whether the address filters the listing, and the brand when it is the only thing it asks for."""
-	form = frappe.form_dict
-	brands = [brand for brand in cstr(form.get("brands")).split(",") if brand]
-	filtered = any(form.get(name) for name in LISTING_FILTERS) or len(brands) > 1 or bool(brands and handle)
-	# //// Neoffice — nor is a list narrowed on a field the merchant chose (webshop_catalog/custom_facets.py).
-	filtered = filtered or any(form.get(name) for name in form if cstr(name).startswith("f_"))
-	# //// Neoffice — only a brand the shop knows makes a page: typed words would be indexed as its title.
-	filtered = filtered or bool(brands and not frappe.db.exists("Brand", brands[0]))
-	return filtered, brands[0] if brands and not filtered else None
-
-
-# //// Neoffice — added function (no upstream equivalent): see build_collection_seo
-def get_default_category_description(category: str) -> str:
-	return truncate_description(_("Discover {0} at {1}.").format(category, get_store_name()))
-
-
 def build_collection_seo(
 	category, breadcrumbs, total_count=0, lang="en", image_url=None, category_doc=None, handle=None
 ):
 	store_name = get_store_name()
 	overrides = category_doc or {}
 	# //// Neoffice — the listing of one brand is a page of its own: the old shop's brand pages lead there.
-	filtered, brand = read_listing_filters(handle)
+	filtered, brand = neo_seo.read_listing_filters(handle)
 	category = category or brand
 	# //// Neoffice — with the brand pages on, the brand's own title and text, as the old shop's page had.
 	if brand and not category_doc and (brand_page := get_brand_page(brand)):
@@ -461,7 +436,7 @@ def build_collection_seo(
 		description = truncate_description(meta_description)
 	elif category:
 		# //// Neoffice — said in the shop's language, and shown to the merchant (api/admin/category_page.py): upstream's is English.
-		description = get_default_category_description(category)
+		description = neo_seo.get_default_category_description(category)
 	else:
 		description = truncate_description(f"Shop the latest products at {store_name}.")
 
@@ -569,21 +544,7 @@ def org_website_json_ld():
 	}
 
 	# //// Neoffice — a store and its hours, from the app that keeps them: a hook, so this one names no app.
-	return [organization, website, *store_nodes(organization)]
-
-
-# //// Neoffice — added: what the hook above gathers. A provider that fails must not take the rest away.
-def store_nodes(organization: dict) -> list[dict]:
-	nodes = []
-	for method in frappe.get_hooks("commera_store_json_ld"):
-		try:
-			node = frappe.get_attr(method)(organization)
-		except Exception:
-			frappe.log_error(title="SEO store JSON-LD provider failed")
-			continue
-		if node:
-			nodes.append({"@context": "https://schema.org", **node})
-	return nodes
+	return [organization, website, *neo_seo.store_nodes(organization)]
 
 
 def get_contact_point(settings) -> dict | None:

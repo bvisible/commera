@@ -20,7 +20,8 @@ from commera.orders import pickup, till
 from commera.orders.invoicing import get_order_due
 from commera.orders.refunds import get_order_payments
 from commera.roles import COMMERA_ADMIN
-from commera.shop_themes.orders_view import build_order_detail_view, is_payable
+from commera.shop_themes.neo_orders_view import is_payable
+from commera.shop_themes.orders_view import build_order_detail_view
 from commera.tests.test_account_papers import pay
 from commera.tests.test_admin_fulfilment import locking_reads_before_insert, record_queries
 from commera.tests.test_admin_orders import COMPANY, ensure_fiscal_year

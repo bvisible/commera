@@ -1,0 +1,64 @@
+# //// Neoffice — added file (no upstream equivalent)
+"""On which line of the order a returned quantity falls, when the same product was bought on several."""
+
+import frappe
+from frappe import _
+from frappe.utils import flt
+
+from commera.core import latest_committed_reads
+from commera.orders import returns as upstream
+from commera.orders.return_window import is_window_open
+
+
+def allocate_return(sales_order_id: str, items: list | str) -> dict:
+	"""Which lines of which parcel the units come from: {delivery note: {line: the item asked, its qty}}.
+	The order's row stays locked, so two requests at once cannot take the same units."""
+	items = frappe.parse_json(items)
+	if not isinstance(items, list) or not all(
+		isinstance(item, dict) and isinstance(item.get("item_code"), str) for item in items
+	):
+		frappe.throw(_("Items to return must be a list of objects."))
+
+	with latest_committed_reads():
+		frappe.db.get_value("Sales Order", sales_order_id, "name", for_update=True)
+		rows = upstream.return_rows(sales_order_id, for_update=True)
+	if not any(is_window_open(row.last_return_date) for row in rows):
+		frappe.throw(_("This order is not delivered yet or its return period has expired."))
+	available = upstream.remaining_lines(rows)
+	allocations = {}
+	if not items or len({item.get("item_code") for item in items}) != len(items):
+		frappe.throw(_("Select each item to return once."))
+	for item in items:
+		code = item.get("item_code")
+		lines = available.get(code)
+		if not lines:
+			# asked for already, and not back yet: "already been returned" would be untrue
+			if any(row.item_code == code and row.get("return_request") for row in rows):
+				frappe.throw(_("A return of this item is already under way."))
+			if any(row.item_code == code and row.qty < 0 for row in rows):
+				frappe.throw(_("Some of these items have already been returned."))
+			deadlines = [
+				row.last_return_date for row in rows if row.item_code == code and row.last_return_date
+			]
+			if deadlines and not is_window_open(max(deadlines)):
+				frappe.throw(_("The return period for this item has expired."))
+			frappe.throw(_("This item cannot be returned online. Contact the store."))
+
+		total = sum(qty for _, qty in lines)
+		remaining = upstream.get_return_qty(frappe._dict(qty=total, item_code=code), item.get("qty"))
+		for row, qty in lines:
+			take = min(qty, remaining)
+			allocations.setdefault(row.parent, {})[row.name] = {**item, "qty": take}
+			remaining -= take
+			if remaining <= 0:
+				break
+	return allocations  # upstream goes on to write the notes here: see return_items
+
+
+def is_ambiguous(lines) -> bool:
+	"""Upstream refuses every item that stands on two lines of the order. Two lines sold at the same
+	price give back the same money whichever is returned: only a gift or another price needs the store."""
+	return (
+		len({line.so_detail for line in lines}) > 1
+		and len({(flt(line.rate), line.uom) for line in lines}) > 1
+	)

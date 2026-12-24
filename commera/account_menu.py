@@ -8,7 +8,8 @@ import frappe
 from frappe import _
 from werkzeug.wrappers import Response
 
-from commera.b2b.settings import get_b2b_context, get_buyer_customer
+from commera.b2b.neo_settings import get_buyer_customer
+from commera.b2b.settings import get_b2b_context
 from commera.commera_b2b.partner_api import access
 from commera.commera_b2b.reseller_catalogues import access as catalogues
 from commera.commera_loyalty.account import has_own_cards
@@ -114,7 +115,7 @@ def get_shop_pages() -> dict:
 	b2b = get_b2b_context()
 	# //// Neoffice — a withdrawn buyer keeps the way back to their quotes; and "Quotes" read "Devis" like the
 	# //// ERP's own quotations in the same menu, so the shop's entry names the requests.
-	from commera.b2b.quotes import has_buyer_quotes
+	from commera.b2b.neo_quotes import has_buyer_quotes
 
 	if b2b["quotes_enabled"] or has_buyer_quotes():
 		pages["quotes"] = (_("Quote requests"), url("/account/quotes"))

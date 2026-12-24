@@ -10,9 +10,11 @@ from commera.commera_ecommerce.doctype.commera_menu.menu_links import (
 	add_link_targets,
 	clear_unused_link_targets,
 	drop_dead_links,
-	drop_hidden_categories,  # //// Neoffice
 	get_item_groups_by_entry,
 	set_hrefs,
+)
+from commera.commera_ecommerce.doctype.commera_menu.neo_menu_links import (
+	drop_hidden_categories,  # //// Neoffice
 )
 from commera.localization import Localization, translate
 

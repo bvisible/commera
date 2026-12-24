@@ -9,7 +9,8 @@ from frappe.tests import IntegrationTestCase
 from frappe.utils import getdate
 
 from commera.api.admin.home import get_home, get_store_preview
-from commera.api.admin.orders import get_overview, write_short_day
+from commera.api.admin.neo_orders import write_short_day
+from commera.api.admin.orders import get_overview
 from commera.builder_themes.pages import BUILDER_PLACEHOLDER_PREVIEW, is_builder_installed
 from commera.tests.shop_support import leave_shop, use_shop
 
@@ -82,6 +83,6 @@ class TestHomeOldestOrderDay(IntegrationTestCase):
 			self.assertEqual(write_short_day("2026-12-03", today), this_year)
 
 	def test_the_figure_of_the_orders_to_ship_says_that_day(self):
-		with patch("commera.api.admin.orders.write_short_day", return_value="ZZ day"):
+		with patch("commera.api.admin.neo_orders.write_short_day", return_value="ZZ day"):
 			to_fulfil = next(stat for stat in get_overview()["stats"] if stat["key"] == "to_fulfil")
 		self.assertEqual("ZZ day" in to_fulfil["note"], bool(to_fulfil["value"]))

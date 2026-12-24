@@ -3,7 +3,9 @@ Block Templates panel. One source for both, so a block works the same whoever ad
 
 from dataclasses import dataclass
 
-from commera.builder_themes import recipe_markup as markup
+from commera.builder_themes import (
+	neo_recipe_markup as markup,  # //// Neoffice — the listing's filters follow a setting
+)
 from commera.builder_themes.pages import HOME, PRODUCT_DETAIL, PRODUCT_LISTING
 
 ALL_PAGES = (HOME, PRODUCT_LISTING, PRODUCT_DETAIL)

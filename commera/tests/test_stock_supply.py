@@ -12,7 +12,7 @@ from frappe.utils import add_days, getdate
 
 from commera.api.admin import inventory
 from commera.api.admin.fulfilment import fulfil_items, mark_package_fulfilled, mark_processing
-from commera.api.admin.inventory import add_source_columns
+from commera.api.admin.neo_inventory import add_source_columns
 from commera.api.admin.orders import fulfil_order, get_order
 from commera.roles import COMMERA_ADMIN
 from commera.shop_themes.orders_view import build_order_detail_view

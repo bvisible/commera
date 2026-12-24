@@ -13,7 +13,7 @@ from commera.cart_charges import (
 	get_quoted_options,
 	reprice_selected_option,
 )
-from commera.install import get_test_rule_vat  # //// Neoffice
+from commera.install_neoffice_test_shop import get_test_rule_vat  # //// Neoffice
 from commera.shipping.providers import use_providers
 from commera.tests import shop_discounts
 from commera.utils import get_delivery_configuration

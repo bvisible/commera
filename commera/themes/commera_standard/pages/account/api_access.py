@@ -3,7 +3,7 @@ import frappe
 from frappe import _
 from frappe.utils import fmt_money, formatdate, getdate, pretty_date
 
-from commera.b2b.settings import get_buyer_customer
+from commera.b2b.neo_settings import get_buyer_customer
 from commera.commera_b2b.partner_api import access
 from commera.seo import apply_title_template, default_seo
 from commera.shop_contact import get_contact_link

@@ -6,6 +6,7 @@ from frappe import _
 
 from commera.api.permission import has_app_permission
 from commera.localization import Language
+from commera.localization.language_names import as_admin_dict  # //// Neoffice
 
 
 def get_dashboard_language(user: str | None = None) -> str:
@@ -21,7 +22,7 @@ def get_languages() -> dict:
 	codes = frappe.get_all("Language", filters={"enabled": 1}, pluck="name", order_by="name")
 	return {
 		"current": get_dashboard_language(),
-		"languages": [Language.from_code(code).as_admin_dict() for code in codes],  # //// Neoffice
+		"languages": [as_admin_dict(Language.from_code(code)) for code in codes],  # //// Neoffice
 	}
 
 

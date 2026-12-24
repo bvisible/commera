@@ -5,7 +5,7 @@ their own. Read from completeness.py, which says it for every screen; a list to 
 import frappe
 from frappe.utils import create_batch
 
-from commera import guest_gates, seo
+from commera import guest_gates, neo_seo, seo
 from commera.catalog.completeness import (
 	DESCRIPTION,
 	PAGE,
@@ -82,7 +82,7 @@ def describe(products: list, to_do: dict) -> list[dict]:
 
 def get_already_done() -> list[str]:
 	"""What the shop tells the engines by itself; only what is true of this one is said."""
-	places = seo.store_nodes({})
+	places = neo_seo.store_nodes({})
 	return [
 		key
 		for key, is_done in {

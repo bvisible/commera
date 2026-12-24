@@ -18,7 +18,7 @@ from commera.plugin_events import (
 	get_order_snapshot,
 )
 from commera.shipping.shipment import get_shipment_sales_orders
-from commera.shipping.status import is_waiting_label  # //// Neoffice
+from commera.shipping.waiting_labels import is_waiting_label  # //// Neoffice
 
 SHIPMENT_STATUS_LADDER = {
 	"Draft": "Preparing for Shipment",

@@ -1,0 +1,103 @@
+# //// Neoffice — added file (no upstream equivalent)
+"""The customer behind a buyer: the one an ERP already holds, a guest's, a contact of a company."""
+
+import frappe.defaults
+from frappe.utils import cstr
+
+from commera import core as upstream
+from commera import shop
+
+# Cash on delivery is not offered (Jérémy, 2026-12-22: the payment board has seven methods, not this one).
+# Its code and its settings stay; True offers it again where `cod_enabled` is ticked.
+CASH_ON_DELIVERY_OFFERED = False
+
+
+# See CASH_ON_DELIVERY_OFFERED
+def offers_cash_on_delivery() -> bool:
+	return CASH_ON_DELIVERY_OFFERED
+
+
+# The number of codes sent to one address in an hour is capped (MAX_OTP_SENDS_PER_HOUR).
+def get_otp_sends_key(email: str) -> str:
+	return f"otp_sends:{cstr(email).strip().lower()}"
+
+
+# Added function.
+def get_new_customer_group() -> str:
+	"""The group a customer who signs up or orders joins: the one of the shop he is in, else the store's."""
+	return shop.get_new_account_group() or upstream.get_default_customer_group()
+
+
+# Added function. Frappe 16 makes a user's Contact when the user is saved; our Frappe 15 only
+# updates a Contact that exists, so a colleague who joins a company's Customer has none and the address step
+# of the checkout had no Contact to fill. ERPNext then wants that Contact linked to the Customer of the cart,
+# which the colleague reaches as one of its portal users (the same link add_portal_user_after_linking_contacts
+# writes for the Contacts the site already has). To remove once the fleet runs Frappe 16.
+def get_or_create_user_contact(email: str | None, customer: str | None = None) -> str | None:
+	"""The Contact written on an email, made for the user of that email when the site has none, and linked to
+	the Customer the user is a portal user of."""
+	if not email:
+		return None
+	# found first, made only for a user, then linked to the Customer the user is a portal user of.
+	user = upstream.get_user_by_email(email)
+	contact_name = frappe.db.get_value("Contact", {"email_id": email})
+	if not contact_name:
+		if not user:
+			return None
+		user_doc = frappe.get_cached_doc("User", user)
+		contact = frappe.new_doc("Contact")
+		contact.update(
+			{
+				"first_name": user_doc.first_name or email,
+				"last_name": user_doc.last_name,
+				"user": user,
+				"email_ids": [{"email_id": email, "is_primary": 1}],
+			}
+		)
+		contact.flags.ignore_mandatory = True
+		contact.insert(ignore_permissions=True, set_name=upstream.get_long_contact_name(contact))
+		contact_name = contact.name
+	if customer and user and frappe.db.exists("Portal User", {"parent": customer, "user": user}):
+		contact_doc = frappe.get_doc("Contact", contact_name, for_update=True)
+		if not contact_doc.has_link("Customer", customer):
+			contact_doc.append("links", {"link_doctype": "Customer", "link_name": customer})
+			contact_doc.save(ignore_permissions=True)
+	return contact_name
+
+
+# Upstream returns any Customer whose Contact carries the email: a guest got its prices and
+# address book. An unverified email now reaches only a record a guest checkout made (is_guest_record).
+def get_customer_contacts(email: str) -> list[tuple[str, str]]:
+	"""Every (Customer, Contact) an email is written on."""
+	contact_names = frappe.get_all(
+		"Contact Email", filters={"email_id": email, "parenttype": "Contact"}, pluck="parent"
+	)
+	# an empty list, where upstream returns None.
+	if not contact_names:
+		return []
+
+	# every link, oldest first: upstream kept the first one found.
+	links = frappe.get_all(
+		"Dynamic Link",
+		filters={"parenttype": "Contact", "parent": ("in", contact_names), "link_doctype": "Customer"},
+		fields=["link_name", "parent"],
+		order_by="creation",  # oldest first (upstream: limit=1, the first link found)
+	)
+	# a list, so the callers choose which customer the email may reach.
+	return [(link.link_name, link.parent) for link in links]
+
+
+def is_guest_record(customer: str) -> bool:
+	"""Made by a guest checkout, and no account yet: the only record an unverified email may reach."""
+	return bool(
+		frappe.db.get_value("Customer", customer, upstream.GUEST_CHECKOUT_FIELD)
+	) and not frappe.db.exists("Portal User", {"parent": customer})
+
+
+# What a guest may reach, and what a signed-in shopper is given first.
+def get_guest_customer(email: str) -> tuple[str, str] | None:
+	return next((pair for pair in get_customer_contacts(email) if is_guest_record(pair[0])), None)
+
+
+def get_established_customer(email: str) -> str | None:
+	return next((name for name, _contact in get_customer_contacts(email) if not is_guest_record(name)), None)

@@ -16,12 +16,12 @@ from frappe.utils.data import add_days, cint, cstr, flt, getdate, now_datetime, 
 from frappe.utils.xlsxutils import read_xlsx_file_from_attached_file
 from openpyxl.utils.exceptions import InvalidFileException
 
+from commera.amount_limit import AMOUNT_LIMIT
 from commera.commera_loyalty import ledger
 from commera.commera_loyalty.cards import IMPORTED, SOURCE, find_customers, make_card
 from commera.commera_loyalty.orders import ORIGIN, SALE_ACCOUNT, SOLD_WITHOUT_VAT
 from commera.commera_loyalty.points import get_cart_company
 from commera.commera_loyalty.sales import SOLD_WITH_VAT
-from commera.store_config import AMOUNT_LIMIT
 
 ROWS_AT_MOST, AT_A_TIME = 2000, 200
 CODE_LENGTHS = (4, 100)

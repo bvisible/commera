@@ -25,8 +25,8 @@ from commera.shipping import swiss_post
 from commera.shipping.fulfilment import get_delivery_weight, new_shipment
 from commera.shipping.item_specs import get_shipping_specs, get_weight_in_kg
 from commera.shipping.shipment import book, cancel_booking
-from commera.shipping.status import is_unanswered_stamp
 from commera.shipping.utils import get_address_payload
+from commera.shipping.waiting_labels import is_unanswered_stamp
 
 HEAVIEST_PARCEL_KG = 30
 LEAST_DECLARED_VALUE = 0.01

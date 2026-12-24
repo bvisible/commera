@@ -7,6 +7,7 @@ from urllib.parse import quote
 import frappe
 
 from commera import shop  # //// Neoffice — several shops (shop.py)
+from commera.commera_ecommerce.doctype.commera_menu import neo_menu_links  # //// Neoffice
 from commera.commera_ecommerce.doctype.commera_settings.editor_input import require_safe_url
 from commera.localization import url
 from commera.utils import IN_CLAUSE_CHUNK_SIZE
@@ -155,46 +156,11 @@ def get_linked_pages(names):
 	}
 
 
-# //// Neoffice — the shop's categories (webshop_catalog/category_pages.py).
-def drop_hidden_categories(nodes):
-	"""The menu without the categories switched off: an entry that links only those leaves, with what sits under it."""
-	from commera.webshop_catalog.category_pages import get_hidden_groups
-
-	hidden = get_hidden_groups()
-	if not hidden:
-		return nodes
-	kept = []
-	for node in nodes:
-		if node["link_type"] == "Item Group" and node["item_groups"]:
-			node["item_groups"] = [group for group in node["item_groups"] if group not in hidden]
-			if not node["item_groups"]:
-				continue
-		node["children"] = drop_hidden_categories(node["children"])
-		kept.append(node)
-	return kept
-
-
 def drop_dead_links(nodes):
 	kept = [node for node in nodes if node["href"] or node["link_type"] not in TARGET_LINK_TYPES]
 	for node in kept:
 		node["children"] = drop_dead_links(node["children"])
-	return drop_missing_terms_links(kept)
-
-
-# //// Neoffice — added function: the terms of sale have a page only while they have a text (commera_b2b/terms.py).
-def drop_missing_terms_links(nodes):
-	"""The menu without the links typed to a page of the terms that answers 404; one that heads entries stays, as
-	their heading."""
-	from commera.commera_b2b.terms import is_missing_terms_link
-
-	kept = []
-	for node in nodes:
-		if node["link_type"] == "URL" and is_missing_terms_link(node["url"]):
-			if not node["children"]:
-				continue
-			node["href"] = None
-		kept.append(node)
-	return kept
+	return neo_menu_links.drop_missing_terms_links(kept)  # //// Neoffice
 
 
 def set_hrefs(node, root_slug):

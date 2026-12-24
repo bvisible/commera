@@ -7,7 +7,7 @@ from frappe import _
 from frappe.utils import cint
 
 from commera import shop
-from commera.b2b.settings import is_sold_in_a_market
+from commera.b2b.neo_settings import is_sold_in_a_market
 from commera.commera_b2b.method_rules import (
 	ACCOUNT_SETTINGS,
 	FIRST_ORDER_FIELD,

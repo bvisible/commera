@@ -26,6 +26,7 @@ from commera.commera_ecommerce.doctype.bulk_publish_variants.bulk_publish_varian
 )
 from commera.commera_ecommerce.doctype.commera_event.commera_event import CommeraEvent
 from commera.doc_events.payment_request import on_payment_request_update
+from commera.neo_plugin_events import get_service_mark  # //// Neoffice
 from commera.orders.invoicing import create_payment_entry
 from commera.orders.refunds import make_refund_payment_entry
 from commera.orders.status import update_sales_order_ecommerce_status
@@ -37,7 +38,6 @@ from commera.plugin_events import (
 	enqueue_app_deliveries,
 	fire_event,
 	fire_inventory_changed,
-	get_service_mark,  # //// Neoffice
 	on_payment_entry_submit,
 	queue_delivery_now,
 	reset_changed_products,
