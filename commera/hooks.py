@@ -56,6 +56,7 @@ before_job = ["commera.item_price_guard.install_guard"]
 # Frappe runs auth_hooks after its API key and OAuth checks, so a storefront API call knows its user.
 # //// Neoffice — the guard comes first: a closed shop, hidden prices or quote mode refuse a visitor on the API too.
 auth_hooks = [
+	"commera.plugin_events.refuse_plugin_user_request",  # //// Neoffice — nobody calls as the plugins' account
 	"commera.storefront_access.guard_api_request",
 	"commera.localization.routing.localize_api_request",
 ]
@@ -110,7 +111,10 @@ site_sales_terms = ["commera.commera_b2b.terms.get_site_sales_terms"]
 has_website_permission = {"Quotation": "commera.b2b.quote_access.is_open_on_the_portal"}
 
 on_session_creation = "commera.commera_ecommerce.doctype.commera_cart.commera_cart.keep_guest_cart"
-on_login = "commera.roles.save_commera_default_app"
+on_login = [
+	"commera.plugin_events.refuse_plugin_user_login",  # //// Neoffice — nobody signs in as the plugins' account
+	"commera.roles.save_commera_default_app",
+]
 
 # Runs before every core renderer (frappe/website/path_resolver.py); the private-store gate must stay first.
 page_renderer = [

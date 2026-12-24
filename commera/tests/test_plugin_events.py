@@ -864,6 +864,8 @@ class TestThePluginUserIsNoPerson(IntegrationTestCase):
 
 	# //// Neoffice — the save checks each role it holds: one the site lost stopped the migrate
 	def test_a_role_the_site_lost_does_not_stop_the_migrate(self):
+		# taken back at once: the custom field of the next test commits, and the role would stay on the site
+		self.addCleanup(frappe.db.rollback)
 		add_plugin_user()
 		lost, new = (
 			frappe.get_doc({"doctype": "Role", "role_name": f"_Test {kind} Role", "desk_access": 1}).insert()

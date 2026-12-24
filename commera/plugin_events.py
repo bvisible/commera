@@ -27,6 +27,15 @@ PLUGINS_USER = "commera-plugins@commera.local"
 # //// the chat. Unmarked, it had an Employee record and the planning offered it for jobs.
 ACCOUNT_MARK_FIELD = "neo_external_account"
 SERVICE_MARK = "service"
+# //// Neoffice — upstream gives the account every desk role. A migrate takes these back: the server's administrator, code
+# //// run on the server, a role that only restricts, another account's one role. No handler of the shop asks for them.
+WITHHELD_ROLES = (
+	"System Manager",
+	"Script Manager",
+	"Code Executor",
+	"Neoffice Scan Only",
+	"Neoservice Support Reader",
+)
 RETRY_DELAYS_IN_MINUTES = (1, 5, 30, 120, 360)
 # Well past the longest queue timeout, so only a worker that died mid-handler leaves a claim this old.
 STALE_CLAIM_MINUTES = 30
@@ -491,6 +500,21 @@ def get_service_mark() -> dict:
 	return {}
 
 
+# //// Neoffice — the account holds the shop's business rights: nobody signs in with it
+def refuse_plugin_user_login(login_manager):
+	"""on_login: Frappe runs it before the session is made, whether by a password, a link, OAuth or `bench browse`."""
+	# The database finds the account under another case or accent: compare the name it answers.
+	if frappe.db.get_value("User", login_manager.user, "name") == PLUGINS_USER:
+		login_manager.fail("User disabled or missing", user=PLUGINS_USER)
+
+
+# //// Neoffice — an API key or a token opens no session, so it never reaches on_login
+def refuse_plugin_user_request():
+	"""auth_hooks: Frappe runs it once the request's key or token has named its user."""
+	if frappe.session.user == PLUGINS_USER:
+		raise frappe.AuthenticationError
+
+
 def add_plugin_user(setup_args=None):
 	# Frappe counts any System User as its setup wizard done, then skips the country slide and ERPNext fails.
 	if not frappe.is_setup_complete():
@@ -523,9 +547,18 @@ def add_plugin_user(setup_args=None):
 
 	desk_roles = frappe.get_all(
 		"Role",
-		filters={"desk_access": 1, "disabled": 0, "name": ["not in", [*AUTOMATIC_ROLES, "Administrator"]]},
+		filters={
+			"desk_access": 1,
+			"disabled": 0,
+			"name": ["not in", [*AUTOMATIC_ROLES, "Administrator", *WITHHELD_ROLES]],  # //// Neoffice
+		},
 		pluck="name",
 	)
+	# //// Neoffice — an account made before gives them back
+	if held := frappe.get_all(
+		"Has Role", {"parent": PLUGINS_USER, "role": ["in", WITHHELD_ROLES]}, pluck="role"
+	):
+		frappe.get_doc("User", PLUGINS_USER).remove_roles(*held)
 	missing_roles = set(desk_roles) - set(frappe.get_roles(PLUGINS_USER))
 	if missing_roles:
 		frappe.get_doc("User", PLUGINS_USER).add_roles(*missing_roles)
