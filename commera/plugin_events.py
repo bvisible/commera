@@ -23,6 +23,10 @@ from commera.webhooks import is_subscribed
 from commera.webshop_catalog.stock import get_store_warehouses  # //// Neoffice — a group of warehouses
 
 PLUGINS_USER = "commera-plugins@commera.local"
+# //// Neoffice — the shop's own account, no person: this mark keeps it out of the seats, the staff and
+# //// the chat. Unmarked, it had an Employee record and the planning offered it for jobs.
+ACCOUNT_MARK_FIELD = "neo_external_account"
+SERVICE_MARK = "service"
 RETRY_DELAYS_IN_MINUTES = (1, 5, 30, 120, 360)
 # Well past the longest queue timeout, so only a worker that died mid-handler leaves a claim this old.
 STALE_CLAIM_MINUTES = 30
@@ -478,10 +482,24 @@ def queue_delivery_now(delivery: str, from_statuses: tuple = ("Queued", "Failed"
 	return True
 
 
+# //// Neoffice — see ACCOUNT_MARK_FIELD
+def get_service_mark() -> dict:
+	"""The mark of the plugins' account, empty where User has no such choice: the save would be refused."""
+	field = frappe.get_meta("User").get_field(ACCOUNT_MARK_FIELD)
+	if field and SERVICE_MARK in (field.options or "").split("\n"):
+		return {ACCOUNT_MARK_FIELD: SERVICE_MARK}
+	return {}
+
+
 def add_plugin_user(setup_args=None):
 	# Frappe counts any System User as its setup wizard done, then skips the country slide and ERPNext fails.
 	if not frappe.is_setup_complete():
 		return
+	service_mark = get_service_mark()  # //// Neoffice — see ACCOUNT_MARK_FIELD
+	# //// Neoffice — a role the site no longer has refused every save of the account, and stopped the migrate
+	frappe.db.delete(
+		"Has Role", {"parent": PLUGINS_USER, "role": ["not in", frappe.get_all("Role", pluck="name")]}
+	)
 	if not frappe.db.exists("User", PLUGINS_USER):
 		user = frappe.new_doc("User")
 		user.update(
@@ -491,11 +509,17 @@ def add_plugin_user(setup_args=None):
 				"user_type": "System User",
 				"enabled": 1,
 				"send_welcome_email": 0,
+				**service_mark,  # //// Neoffice — see ACCOUNT_MARK_FIELD
 			}
 		)
 		user.insert(ignore_permissions=True, set_name=PLUGINS_USER)
 		# commera.utils.add_roles hands every new user the shopper role.
 		user.remove_roles("Customer")
+	# //// Neoffice — an account made before the mark takes it at the next migrate
+	elif service_mark and frappe.db.get_value("User", PLUGINS_USER, ACCOUNT_MARK_FIELD) != SERVICE_MARK:
+		user = frappe.get_doc("User", PLUGINS_USER)
+		user.update(service_mark)
+		user.save(ignore_permissions=True)
 
 	desk_roles = frappe.get_all(
 		"Role",

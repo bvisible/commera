@@ -30,12 +30,14 @@ from commera.orders.invoicing import create_payment_entry
 from commera.orders.refunds import make_refund_payment_entry
 from commera.orders.status import update_sales_order_ecommerce_status
 from commera.plugin_events import (
+	ACCOUNT_MARK_FIELD,  # //// Neoffice
 	PLUGINS_USER,
 	STALE_CLAIM_MINUTES,
 	add_plugin_user,
 	enqueue_app_deliveries,
 	fire_event,
 	fire_inventory_changed,
+	get_service_mark,  # //// Neoffice
 	on_payment_entry_submit,
 	queue_delivery_now,
 	reset_changed_products,
@@ -837,6 +839,50 @@ def reenter_own_lane(event):
 def commit_inside_handler(event):
 	frappe.flags.commera_claim_calls.append(event.id)
 	frappe.db.commit()
+
+
+# //// Neoffice — added class: the shop's own account carries Neoffice's mark (plugin_events.py)
+class TestThePluginUserIsNoPerson(IntegrationTestCase):
+	# //// Neoffice — the account is the shop's own: Neoffice's mark keeps it out of the seats, the staff and the chat
+	def test_the_plugin_user_is_marked_as_no_person_of_the_company(self):
+		from frappe.custom.doctype.custom_field.custom_field import create_custom_field
+
+		if not frappe.get_meta("User").has_field(ACCOUNT_MARK_FIELD):
+			# a site without Neoffice's theme: the field as the theme lays it
+			create_custom_field(
+				"User",
+				{"fieldname": ACCOUNT_MARK_FIELD, "fieldtype": "Select", "options": "\nfiduciary\nservice"},
+			)
+			self.addCleanup(frappe.delete_doc, "Custom Field", f"User-{ACCOUNT_MARK_FIELD}", force=True)
+		add_plugin_user()
+		self.assertEqual(frappe.db.get_value("User", PLUGINS_USER, ACCOUNT_MARK_FIELD), "service")
+
+		# an account made before the mark takes it at the next migrate
+		frappe.db.set_value("User", PLUGINS_USER, ACCOUNT_MARK_FIELD, "")
+		add_plugin_user()
+		self.assertEqual(frappe.db.get_value("User", PLUGINS_USER, ACCOUNT_MARK_FIELD), "service")
+
+	# //// Neoffice — the save checks each role it holds: one the site lost stopped the migrate
+	def test_a_role_the_site_lost_does_not_stop_the_migrate(self):
+		add_plugin_user()
+		lost, new = (
+			frappe.get_doc({"doctype": "Role", "role_name": f"_Test {kind} Role", "desk_access": 1}).insert()
+			for kind in ("Lost", "New")
+		)
+		frappe.get_doc("User", PLUGINS_USER).add_roles(lost.name)
+		frappe.db.delete("Role", {"name": lost.name})
+
+		add_plugin_user()
+		roles = frappe.get_all("Has Role", filters={"parent": PLUGINS_USER}, pluck="role")
+		self.assertIn(new.name, roles)
+		self.assertNotIn(lost.name, roles)
+
+	# //// Neoffice — a value the field does not offer would refuse the save
+	def test_a_site_that_does_not_know_the_mark_writes_nothing(self):
+		for field in (None, frappe._dict(options="\nfiduciary")):
+			meta = frappe._dict(get_field=lambda name, found=field: found)
+			with patch.object(frappe, "get_meta", return_value=meta):
+				self.assertEqual(get_service_mark(), {})
 
 
 class TestPluginEventDeliveryClaims(IntegrationTestCase):
