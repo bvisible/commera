@@ -37,7 +37,7 @@ class TestServedFilesAvoidVendorPaths(IntegrationTestCase):
 					continue
 				if path == str(template):
 					yield name, source
-		for template in sorted((self.app / "themes").rglob("*.html")):
+		for template in sorted(self.app.glob("theme*/**/*.html")):  # theme_overlay holds the pages we rewrote
 			yield template.relative_to(self.app).as_posix(), read_template_source(str(template))[0]
 
 	def test_each_vendor_folder_has_its_link(self):

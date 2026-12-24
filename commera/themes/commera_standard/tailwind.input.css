@@ -1,5 +1,7 @@
 @import "tailwindcss";
 @import "./styles/tokens.css";
+/* //// Neoffice — the templates we rewrote whole (shop_themes/template_overlay.py). */
+@source "../../theme_overlay/commera_standard";
 /* //// Neoffice — the medal and the gauge of the loyalty levels. */
 @import "./styles/loyalty.css" layer(components);
 /* //// Neoffice — the gift card (commera_loyalty). */

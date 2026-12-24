@@ -11,6 +11,7 @@ from openpyxl import load_workbook
 from commera import order_export
 from commera.api.storefront import orders
 from commera.shop_themes.orders_view import build_order_detail_view
+from commera.shop_themes.template_overlay import find_drawn
 from commera.tests.test_admin_orders import ITEM_RATE, make_test_sales_order
 from commera.tests.test_order_access import make_website_user
 from commera.themes.commera_standard.pages.account.orders import detail
@@ -126,7 +127,7 @@ class TestOrderExport(IntegrationTestCase):
 		self.assertIsNone(detail.get_order_export_url(visitor))
 
 	def test_the_order_page_shows_the_link_only_when_it_has_one(self):
-		source = (STARTER_THEME / "pages/account/orders/detail.html").read_text()
+		source = Path(find_drawn(STARTER_THEME / "pages/account/orders/detail.html")).read_text()
 
 		self.assertIn("{% if order_export_url %}", source)
 		self.assertIn("{% if documents.print_url or order_export_url %}", source)

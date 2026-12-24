@@ -172,7 +172,8 @@ test('Starter discount and rounding bindings render signed amounts', () => {
 	const templates = [
 		'components/order_summary.html',
 		'pages/cart/checkout.html',
-		'pages/account/orders/confirmation.html',
+		//// Neoffice — the page the shop draws: ours (shop_themes/template_overlay.py)
+		'../../theme_overlay/commera_standard/pages/account/orders/confirmation.html',
 	];
 	for (const template of templates) {
 		const source = readFileSync(

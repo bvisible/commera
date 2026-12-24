@@ -10,6 +10,8 @@ from pathlib import Path
 from babel.messages.extract import extract_python
 from babel.messages.pofile import read_po
 
+from commera.shop_themes import template_overlay
+
 PACKAGE = Path(__file__).resolve().parent.parent
 CSV_DIR = PACKAGE / "translations"
 LOCALE_DIR = PACKAGE / "locale"
@@ -89,7 +91,12 @@ def read_keep_empty() -> set[str]:
 	return {line.strip() for line in lines if line.strip() and not line.lstrip().startswith("#")}
 
 
-# The words of the theme's section schemas, which no call marks
+# The files of the theme
+
+
+def get_drawn(files: list[Path]) -> list[Path]:
+	"""A template of ours is read in place of the one of upstream's that nobody is shown."""
+	return [Path(template_overlay.find_drawn(file)) for file in files]
 
 
 def get_theme_schemas() -> list[Path]:

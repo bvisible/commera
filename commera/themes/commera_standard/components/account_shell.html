@@ -1,47 +1,29 @@
-{% from "components/macros/icons.html" import icon, spinner %}
-{# //// Neoffice — upstream writes four links by hand: the menu is now the portal's, with the shop's pages
-   in place of those they replaced (account_menu.py). On a phone it opens from the name of the page.
-   Upstream's two b2b rows (Quotes, Wholesale) are in that menu too: get_b2b_context() is read there, not here. #}
-{% macro account_shell(active, title="", show_nav=True, lede="", badge="") %}
-{# //// Neoffice — the account has ONE shell, whoever serves the page (this one, ERPNext's portal lists, the
-   theme's support and bookings, the activity app's projects: webshop_account.scss draws the same shell on
-   those). Its width is the site's: the header reads --container-width and --container-padding (-tablet and
-   -phone under 768px and 576px), and section-x is that same gutter, so every page of the shop uses it (96rem
-   and 3rem were this theme's own, which put the account wider than the site around it, and the phone's
-   64px gutter left it 262px wide under a header that runs 24 to 366).
-   The title is the first thing of the content column, beside the menu (it used to sit above the menu on
-   five pages and inside the column on the orders), in the site's body font like the menu under it.
-   data-account-main marks the column for the screen test (scenarios/account-one-shell.mjs). #}
-{# //// Neoffice — section-x: the site's own gutter, narrowed on a tablet and a phone as the header's is #}
-{# //// Neoffice — no bottom of its own (it was 4rem here): the end of the page takes the site's section gap, as on every page (2026-12-18) #}
-<section class="section-x w-full pt-6 md:pt-10" style="font-family: 'Commera Currency Signs', var(--body-font, var(--font-sans));">
-	<div class="flex flex-col gap-8 md:flex-row">
+{% from "components/macros/icons.html" import spinner %}
+{% set b2b = get_b2b_context() %}
+{% set account_links = [
+	("orders", _("Orders"), url("/account/orders")),
+] + ([("quotes", _("Quotes"), url("/account/quotes"))] if b2b.quotes_enabled else []) + [
+	("profile", _("Profile"), url("/account/profile")),
+	("address", _("Addresses"), url("/account/address")),
+	("wishlist", _("Wishlist"), url("/account/wishlist")),
+] + ([("wholesale", _("Wholesale"), url("/b2b/apply"))] if b2b.enabled else []) %}
+
+{% macro account_shell(active, title="", show_nav=True, lede="") %}
+<section class="section-x pt-6 md:pt-10">
+	{% if title %}
+	<h1 class="page-title">{{ title }}</h1>
+	{% if lede %}<p class="mt-2 max-w-[60ch] text-p-md text-ink-gray-6">{{ lede }}</p>{% endif %}
+	{% endif %}
+	<div class="{{ 'mt-8 md:mt-10' if title else 'mt-0' }} flex flex-col gap-8 md:flex-row md:gap-12 lg:gap-16">
 		{% if show_nav %}
-		{# //// Neoffice — the portal's menu in place of upstream's four links (account_menu.py) #}
-		{% set account_links = get_account_menu() %}
-		{% set current = account_links | selectattr("key", "equalto", active) | list %}
-		<nav x-data="{ open: false }" class="shrink-0 md:w-48" aria-label="{{ _('Account') }}">
-			<button type="button" @click="open = !open" :aria-expanded="open" aria-controls="account-menu" class="flex h-12 w-full items-center justify-between rounded-lg border border-outline-gray-2 px-3.5 text-base font-medium text-ink-gray-9 md:hidden">
-				<span class="min-w-0 truncate">{{ (current[0].label if current else _("Account")) | e }}</span>
-				<span :class="open && 'rotate-180'" class="transition-transform duration-200">{{ icon("down", "size-4") }}</span>
-			</button>
-			<div id="account-menu" :class="open && 'max-md:flex'" class="mt-2 hidden flex-col gap-1 md:mt-0 md:flex">
-				{% for entry in account_links %}
-				<a href="{{ entry.route | e }}" {% if entry.key == active %}aria-current="page"{% endif %} class="{{ 'bg-surface-gray-3 font-medium text-ink-gray-9' if entry.key == active else 'text-ink-gray-7 hover:bg-surface-gray-2 hover:text-ink-gray-9' }} flex min-h-11 items-center rounded-lg px-3 py-2 text-base md:min-h-10 md:px-3.5 md:text-md"><bdi>{{ entry.label | e }}</bdi></a>
-				{% endfor %}
-				<button type="button" x-data="log_out_button" @click="log_out()" :disabled="busy" :aria-busy="busy" class="relative flex min-h-11 items-center rounded-lg px-3 text-base text-ink-gray-7 hover:bg-surface-gray-2 hover:text-ink-gray-9 md:min-h-10 md:px-3.5 md:text-md">{{ _("Log out") }}{{ spinner("busy", "size-4 text-ink-gray-7") }}</button>
-			</div>
+		<nav x-data="{ has_start: false, has_end: false, sync() { const pos = Math.abs(this.$el.scrollLeft); const max = this.$el.scrollWidth - this.$el.clientWidth; this.has_start = pos > 2; this.has_end = max - pos > 2 } }" x-init="$el.querySelector('[aria-current=page]')?.scrollIntoView({ inline: 'center', block: 'nearest' }); sync()" @scroll.passive="sync()" @resize.window.passive="sync()" :class="has_start && has_end ? 'max-md:mask-x-from-88%' : has_start ? 'max-md:ltr:mask-l-from-88% max-md:rtl:mask-r-from-88%' : has_end ? 'max-md:ltr:mask-r-from-88% max-md:rtl:mask-l-from-88%' : ''" class="-mx-5 flex shrink-0 scroll-px-5 gap-1 overflow-x-auto px-5 [scrollbar-width:none] md:mx-0 md:w-48 md:flex-col md:px-0 [&::-webkit-scrollbar]:hidden" aria-label="{{ _('Account') }}">
+			{% for key, label, href in account_links %}
+			<a href="{{ href | e }}" {% if key == active %}aria-current="page"{% endif %} class="{{ 'bg-surface-gray-3 font-medium text-ink-gray-9' if key == active else 'text-ink-gray-7 hover:bg-surface-gray-2 hover:text-ink-gray-9' }} inline-flex h-11 shrink-0 items-center rounded-lg px-3 text-base md:h-10 md:px-3.5 md:text-md">{{ label }}</a>
+			{% endfor %}
+			<button type="button" x-data="log_out_button" @click="log_out()" :disabled="busy" :aria-busy="busy" class="relative inline-flex h-11 shrink-0 items-center rounded-lg px-3 text-base text-ink-gray-7 hover:bg-surface-gray-2 hover:text-ink-gray-9 md:h-10 md:px-3.5 md:text-md">{{ _("Log out") }}{{ spinner("busy", "size-4 text-ink-gray-7") }}</button>
 		</nav>
 		{% endif %}
-		{# //// Neoffice — the content column prints the page's title itself, beside the menu (the one account shell, same as webshop's portal pages) #}
-		<div class="min-w-0 flex-1" data-account-main>
-			{% if title %}
-			{# //// Neoffice — badge: the state of what the page shows, beside its title #}
-			<div class="mb-6 flex flex-wrap items-center gap-x-3 gap-y-1"><h1 class="page-title" style="font-family: inherit">{{ title }}</h1>{{ badge }}</div>
-			{% if lede %}<p class="-mt-4 mb-6 max-w-[60ch] text-p-md text-ink-gray-6">{{ lede }}</p>{% endif %}
-			{% endif %}
-			{{ caller() }}
-		</div>
+		<div class="min-w-0 flex-1">{{ caller() }}</div>
 	</div>
 </section>
 {%- endmacro %}

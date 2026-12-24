@@ -9,6 +9,7 @@ import html5lib
 from jinja2 import Environment
 
 from commera.api.admin.theme import activate_theme
+from commera.shop_themes.template_overlay import find_drawn  # //// Neoffice
 from commera.tests.test_legacy_title_readers import render_page
 from commera.tests.test_localization import use_storefront_languages
 from commera.tests.test_product_details import ProductDetailPriceTestCase
@@ -163,7 +164,8 @@ class TestRtlMerchantContent(ProductDetailPriceTestCase):
 		)
 		for template, expression in cases:
 			with self.subTest(template=template, expression=expression):
-				source = Path(frappe.get_app_path("commera", template)).read_text()
+				# //// Neoffice — the page the shop draws
+				source = Path(find_drawn(frappe.get_app_path("commera", template))).read_text()
 				pattern = r"<bdi>\s*{{\s*" + re.escape(expression) + r"\s*\|\s*e\s*}}\s*</bdi>"
 				matches = re.findall(pattern, source)
 				self.assertTrue(matches)
@@ -184,7 +186,8 @@ class TestRtlMerchantContent(ProductDetailPriceTestCase):
 		)
 		for root in roots:
 			for template in Path(frappe.get_app_path("commera", root)).rglob("*.html"):
-				source = re.sub(r"{%.*?%}", "", template.read_text(), flags=re.S)
+				drawn = Path(find_drawn(template)).read_text()  # //// Neoffice — the page the shop draws
+				source = re.sub(r"{%.*?%}", "", drawn, flags=re.S)
 				source = re.sub(r"{{.*?}}", "value", source, flags=re.S)
 				tree = html5lib.parse(source, namespaceHTMLElements=False)
 				for element in tree.iter():

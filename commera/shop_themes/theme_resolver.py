@@ -13,7 +13,7 @@ import commera.sdk
 from commera.localization import get_localization, get_request_path, get_route_path, url
 from commera.localization.routing import localize_path
 from commera.neoffice_templates import ask_for_lib  # //// Neoffice — see read_template_source
-from commera.shop_themes import schedule  # //// Neoffice — see ThemePageRenderer.render
+from commera.shop_themes import schedule, template_overlay  # //// Neoffice — see render, find_theme_file
 from commera.shop_themes.doctype.shop_theme.shop_theme import (
 	get_render_theme_context,
 	is_within_directory,
@@ -74,7 +74,7 @@ def find_theme_file(theme_dirs, relative_path):
 	if not dev_reload and cache_key in _theme_file_cache:
 		return _theme_file_cache[cache_key]
 	found = None
-	for theme_dir in theme_dirs:
+	for theme_dir in template_overlay.put_ahead(theme_dirs):  # //// Neoffice — our own templates first
 		if is_record_path(theme_dir):
 			found = find_record(theme_dir, relative_path)
 			if found:

@@ -283,8 +283,9 @@ test('check_again retries after polling times out and confirms the order', async
 	assert.equal(confirmation.order.name, 'SO-SLOW');
 });
 
+//// Neoffice — the page the shop draws: ours goes in place of upstream's (shop_themes/template_overlay.py).
 const CONFIRMATION_TEMPLATE = new URL(
-	'../../../commera/themes/commera_standard/pages/account/orders/confirmation.html',
+	'../../../commera/theme_overlay/commera_standard/pages/account/orders/confirmation.html',
 	import.meta.url,
 );
 

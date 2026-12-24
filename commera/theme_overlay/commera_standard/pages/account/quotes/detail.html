@@ -1,0 +1,18 @@
+{# //// Neoffice — added file: drawn in place of upstream's page of the same path (commera/shop_themes/template_overlay.py). -#}
+{% extends "components/base.html" %}
+{% from "components/account_shell.html" import account_shell with context %}
+{# //// Neoffice — upstream draws the quote of a signed-in wholesale account here, inside its account. Any buyer has quotes now, and most open theirs by the link of an e-mail: the page is ours (components/quote_page.html), every state upstream draws is kept in it, and it stands in the account or on its own. #}
+{% block components %}<script defer src="{{ shop_theme_asset_url('scripts/quotes.js') }}"></script>{% endblock %}
+
+{# //// Neoffice — the link of an e-mail opens and pays the quote: neither a tracker nor the page read next gets its address. #}
+{% block analytics_head %}{% if quote_key %}<meta name="referrer" content="strict-origin">{% else %}{{ super() }}{% endif %}{% endblock %}
+{% block analytics_events %}{% if not quote_key %}{{ super() }}{% endif %}{% endblock %}
+
+{% block body %}
+{# //// Neoffice — see above #}
+{% if in_account %}
+{% call account_shell("quotes", "") %}{% include "components/quote_page.html" %}{% endcall %}
+{% else %}
+<section class="section-x w-full pb-[var(--section-gap)] pt-[18px] md:pt-[38px]">{% include "components/quote_page.html" %}</section>
+{% endif %}
+{% endblock %}

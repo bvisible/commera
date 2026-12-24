@@ -11,6 +11,7 @@ import frappe
 from frappe import _
 from frappe.utils.file_manager import save_file
 
+from commera.shop_themes import template_overlay  # //// Neoffice — our own templates
 from commera.shop_themes.doctype.shop_theme.shop_theme import get_theme_context
 from commera.shop_themes.theme_records import get_records
 
@@ -67,6 +68,7 @@ def write_theme_folders(theme_name, target):
 		folder = os.path.join(frappe.get_app_path(context["apps"][name]), "themes", slug)
 		if os.path.isdir(folder):
 			shutil.copytree(folder, target / slug, ignore=shutil.ignore_patterns("node_modules", "*.py"))
+			template_overlay.lay(folder, target / slug)  # //// Neoffice
 		for path, record in get_records(name).items():
 			if record.content:
 				file_path = target / slug / path
