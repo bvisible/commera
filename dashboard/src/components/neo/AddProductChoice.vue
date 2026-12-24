@@ -202,7 +202,7 @@ const failedTitle = computed(() => (imp.erpnext.startFailed ? __('No product was
         </div>
       </div>
 
-      <div v-else-if="view === 'pick'" class="neo-pick"><ErpnextPickStep /></div>
+      <div v-else-if="view === 'pick'" class="neo-take-list"><ErpnextPickStep /></div>
 
       <div v-else-if="view === 'run'" class="space-y-6">
         <template v-if="!isSettled">
@@ -309,7 +309,7 @@ const failedTitle = computed(() => (imp.erpnext.startFailed ? __('No product was
 
 <style scoped>
 /* The import's tip on a second run: the line at the foot of this window says it for one product. */
-.neo-pick :deep(> * > [data-layout]:last-child) {
+.neo-take-list :deep(> * > [data-layout]:last-child) {
   display: none;
 }
 </style>
