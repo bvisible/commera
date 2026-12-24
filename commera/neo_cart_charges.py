@@ -18,6 +18,18 @@ def has_nothing_to_ship(quotation) -> bool:
 	return bool(cards) and all(row.item_code in cards for row in items)
 
 
+def is_delivery_settled(quotation) -> bool:
+	"""No delivery to choose: nothing to ship, or a quote, whose delivery the merchant typed. The options of the carts
+	have no say in it: a quote sent where none of them goes had no way to be paid."""
+	if has_nothing_to_ship(quotation):
+		return True
+	if not quotation.get("commera_is_b2b_quote"):
+		return False
+	from commera.b2b.neo_quotes import get_quoted_country, quote_ships_to
+
+	return quote_ships_to(get_quoted_country(quotation))
+
+
 # The options of a cart, which may be a summary of it read without loading it.
 def get_cart_rule_options(quotation) -> list[dict] | None:
 	if not quotation.shipping_address_name:

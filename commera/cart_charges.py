@@ -77,7 +77,7 @@ def is_delivery_unavailable(quotation) -> bool:
 	"""No delivery option is chosen, and the store's Shipping Rule does not deliver to the shipping address."""
 	if quotation.custom_is_store_pickup or quotation.custom_delivery_option:
 		return False
-	if neo_cart_charges.has_nothing_to_ship(quotation):  # //// Neoffice
+	if neo_cart_charges.is_delivery_settled(quotation):  # //// Neoffice — see there
 		return False
 	from commera.shipping.audience import is_shut_out  # //// Neoffice — see shipping/audience.py
 
