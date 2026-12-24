@@ -6,6 +6,7 @@ import frappe
 from frappe import _
 
 from commera.commera_ecommerce.doctype.bulk_publish_variants.bulk_publish_variants import publish_variants
+from commera.storefront_cache import bump_catalog
 from commera.webshop_catalog import migration, preflight, shop_listing, shop_sheet, website_items
 
 FOLLOW_STEPS = ("products", "categories", "pages", "publication", "redirects")
@@ -24,8 +25,8 @@ def on_website_item_change(doc, method=None):
 		website_items.apply_publication(doc)
 		shop_listing.sync_products([get_product_code(doc.item_code)])  # //// Neoffice — several shops
 	product = get_product_code(doc.item_code)
-	# //// Neoffice — the pages read their texts, films, tabs and choices there: the cached ones and the search follow.
-	shop_sheet.refresh(product)
+	# The pages read their texts, films, tabs and choices there: the cached ones go now, the search follows with the job.
+	bump_catalog()
 	frappe.enqueue(
 		"commera.webshop_catalog.follow.follow_website_item",
 		product=product,
@@ -49,7 +50,9 @@ def follow_website_item(product: str) -> dict:
 	user = frappe.session.user
 	frappe.set_user("Administrator")
 	try:
-		return sync_product(product)
+		report = sync_product(product)
+		shop_sheet.refresh(product)
+		return report
 	finally:
 		# Run in place (a migrate, a test), the rest of the request keeps its own user.
 		frappe.set_user(user)

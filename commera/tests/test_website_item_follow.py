@@ -273,6 +273,27 @@ class TestTheWebsiteItemQueuesItsProduct(FollowCase):
 		self.assertEqual(enqueue.call_args.args[0], FOLLOW_JOB)
 		self.assertEqual(enqueue.call_args.kwargs["product"], self.plain)
 
+	def test_a_save_asks_for_one_job_and_that_job_brings_the_search_up_to_date(self):
+		"""A spreadsheet of a thousand lines queued a second job for each of them, for the search alone."""
+		website_item = self.make_website_item(self.plain, published=1)
+		self.sync(self.plain)
+		pages = [page.name for page in self.get_pages(self.plain)]
+
+		with (
+			patch.object(frappe, "enqueue") as enqueue,
+			patch("commera.search.sync.enqueue_upsert_many") as upsert,
+			patch("commera.storefront_cache.bump_epochs") as forgotten,
+		):
+			follow.on_website_item_change(website_item)
+		upsert.assert_not_called()
+		self.assertEqual([queued.args[0] for queued in enqueue.call_args_list], [FOLLOW_JOB])
+		self.assertIn(("catalog",), [said.args for said in forgotten.call_args_list])
+
+		with patch("commera.search.sync.enqueue_upsert_many") as upsert:
+			follow.follow_website_item(self.plain)
+		self.assertTrue(pages)
+		self.assertIn(set(pages), [set(call.args[1]) for call in upsert.call_args_list])
+
 	def test_the_website_item_of_a_variant_queues_its_template(self):
 		enqueue = self.queued(item_code=self.variants[0], published=1)
 
