@@ -23,7 +23,14 @@ from commera.commera_payment_gateways.doctype.gateway_payment_request.test_gatew
 )
 from commera.localization.languages import StorefrontLanguages
 from commera.sdk import cart as cart_sdk
-from commera.tests import test_b2b_quotes, test_cart_checkout, test_cart_tax_rules, test_market_taxes
+from commera.shipping.pricing import get_enabled_services
+from commera.tests import (
+	test_b2b_quotes,
+	test_cart_checkout,
+	test_cart_tax_rules,
+	test_market_taxes,
+	test_shipping_rule_services,
+)
 from commera.tests.test_admin_orders import ensure_fiscal_year, make_shipping_rule
 from commera.tests.test_installment_plans import PLAN_TERMS, clear_plans, made_of, make_plan_terms
 from commera.tests.test_markets import make_market, use_markets
@@ -107,11 +114,17 @@ class TestQuotePaidWithoutAGateway(IntegrationTestCase):
 
 	def write_addresses(self, customer: str, street: str, country: str | None) -> dict:
 		frappe.set_user("Administrator")
-		billing = self.make_address(customer, "HQ Billing", "1 Finance St", billing=True)
-		shipping = self.make_address(customer, "Dock", street, shipping=True)
-		for address in (billing, shipping) if country else ():
-			frappe.db.set_value("Address", address, "country", country)
+		# Written there, not moved there: a Swiss site gives an address abroad its tax category when it is saved.
+		with patch.object(test_cart_checkout, "COUNTRY", country or test_cart_checkout.COUNTRY):
+			billing = self.make_address(customer, "HQ Billing", "1 Finance St", billing=True)
+			shipping = self.make_address(customer, "Dock", street, shipping=True)
 		return {"billing_address": billing, "shipping_address": shipping}
+
+	def get_tax_category_of(self, country: str) -> str | None:
+		"""What this site gives an address there: erpnextswiss has a category for the sales abroad, ERPNext none."""
+		address = {"address_title": "ZZ", "address_type": "Shipping", "address_line1": "1", "city": "ZZ"}
+		name = self.insert({"doctype": "Address", **address, "country": country})
+		return frappe.db.get_value("Address", name, "tax_category")
 
 	def pay(self, method: str):
 		return self.accept(self.quoted(), method)
@@ -153,11 +166,12 @@ class TestQuotePaidWithoutAGateway(IntegrationTestCase):
 		self.assertNotEqual(order.status, "On Hold")
 
 	def test_a_quote_whose_delivery_fee_holds_its_vat_is_accepted_at_its_total(self):
-		"""Upstream taxes a quote again before it is paid: our fee and its VAT must come out the same."""
+		"""Upstream taxes a quote again before it is paid: our fee and its VAT must come out the same. The buyer lives
+		in Switzerland: the delivery of a sale abroad bears no VAT."""
 		if not frappe.get_meta("Shipping Rule").has_field("taxable_account"):
 			self.skipTest("this ERPNext's Shipping Rule carries no VAT template")
 		self.set_settings(shipping_rule=self.make_delivery_rule_with_vat())
-		name = self.quoted(shipping_charge=10.81)
+		name = self.quoted(shipping_charge=10.81, country="Switzerland")
 		sent = frappe.get_doc("Quotation", name)
 		# "tax_template" marks the VAT of the goods.
 		charges = [
@@ -245,7 +259,9 @@ class TestQuotePaidWithoutAGateway(IntegrationTestCase):
 		self.set_settings(shipping_rule=make_shipping_rule(0).name)
 		self.account = test_market_taxes.make_tax_account(self.company)
 		abroad = test_market_taxes.MarketTaxTestCase.make_template(self, 20)
-		test_cart_tax_rules.TestCartTaxRules.make_tax_rule(self, abroad, shipping_country="Egypt")
+		test_cart_tax_rules.TestCartTaxRules.make_tax_rule(
+			self, abroad, shipping_country="Egypt", tax_category=self.get_tax_category_of("Egypt")
+		)
 		name = self.quoted(country="Egypt", addressed=False, edit=self.desk_template(15))
 
 		with self.assertRaisesRegex(frappe.ValidationError, "revised quote"):
@@ -263,6 +279,23 @@ class TestQuotePaidWithoutAGateway(IntegrationTestCase):
 		order = self.accept(self.quoted(country="Egypt"), ACCOUNT)
 
 		self.assertEqual(order.custom_ecommerce_payment_mode, ACCOUNT)
+
+	def test_a_quote_is_paid_where_no_delivery_option_of_the_shop_goes(self):
+		"""The merchant typed what that delivery costs. The cart's own check hid every method, and nobody could pay."""
+		home = frappe.db.get_value("Company", self.company, "country")
+		for name in frappe.get_all("Shipping Service", filters={"enabled": 1}, pluck="name"):
+			frappe.db.set_value("Shipping Service", name, "enabled", 0)
+		get_enabled_services.clear_cache()
+		self.addCleanup(get_enabled_services.clear_cache)
+		self.set_settings(shipping_rule=None)
+		test_shipping_rule_services.make_rule("Fixed", shipping_amount=9, countries=[home])
+		self.assertNotEqual(home, test_cart_checkout.COUNTRY)
+		name = self.quoted(shipping_charge=50)
+		sent = frappe.get_doc("Quotation", name)
+
+		order = self.accept(name, ACCOUNT)
+
+		self.assertEqual(flt(order.grand_total, 2), flt(sent.grand_total, 2))
 
 	def test_a_quote_revised_after_a_surcharge_is_offered_without_it_and_accepted(self):
 		self.expect_surcharges()
@@ -315,7 +348,7 @@ class TestQuotePaidWithoutAGateway(IntegrationTestCase):
 				"calculate_based_on": "Fixed",
 				"shipping_amount": 0,
 				"taxable_account": template,
-				"countries": [{"country": test_cart_checkout.COUNTRY}],
+				"countries": [{"country": "Switzerland"}],
 			}
 		)
 
