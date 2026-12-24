@@ -90,7 +90,7 @@ def masked(code: str) -> str:
 	"""Enough to tell two cards apart, never enough to spend one: an old shop's code can be four signs long."""
 	code = (code or "").strip()
 	shown = min(4, len(code) // 2)
-	return f"…{code[len(code) - shown:]}" if code else code
+	return f"…{code[len(code) - shown :]}" if code else code
 
 
 def was_noted(card_name: str, mark: str, for_update: bool = False) -> bool:
@@ -260,6 +260,8 @@ def shared_rule(amount: float) -> str:
 		"margin_type": "Amount",
 		"rate_or_discount": "Discount Amount",
 		"discount_amount": amount,
+		# never a discount of the shop that says the same: deleting it would take the cards that hang from it
+		"custom_applied_by_shop": 0,
 	}
 	if rule := frappe.db.exists("Pricing Rule", filters):
 		return rule

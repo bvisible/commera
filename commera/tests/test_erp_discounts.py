@@ -2,12 +2,18 @@
 """What the shop's "Discounts" screen saves is what the desk and the till read, and gives the same amount there."""
 
 import frappe
+from frappe import client
+from frappe.desk.search import search_link
 from frappe.utils.data import add_days, flt, today
 
 from commera.api.admin import discounts as admin_discounts
+from commera.api.admin import gift_cards as admin_cards
 from commera.cart_charges import get_order_charge_lines
+from commera.commera_loyalty import cards, ledger
 from commera.discounts.pricing import is_typed_at_the_desk, take_shop_coupon
 from commera.notifications import get_order_totals
+from commera.patches import close_coupon_codes_to_commera_admin
+from commera.roles import add_admin_permission
 from commera.tests import shop_discounts
 from commera.tests.test_discount_codes import SHIRT_RATE, DiscountCodeTestCase, as_role
 
@@ -164,24 +170,40 @@ class TestShopDiscountsAreTheErps(DiscountCodeTestCase):
 		self.assertEqual(flt(cart.net_total), flt(SHIRT_RATE), "a used-up code gives nothing")
 
 	def test_the_shops_administrator_manages_discounts_on_the_erps_records(self):
-		user = frappe.get_doc(
-			{
-				"doctype": "User",
-				"email": f"zz-shop-{frappe.generate_hash(length=8)}@example.com",
-				"first_name": "ZZ Shop",
-				"send_welcome_email": 0,
-				"roles": [{"role": "Commera Admin"}],
-			}
-		).insert(ignore_permissions=True)
+		user = self.shop_administrator()
 		self.addCleanup(frappe.set_user, "Administrator")
-		frappe.set_user(user.name)
+		frappe.set_user(user)
 
 		saved = self.save(code="zz-by-role")
 		listed = [row["name"] for row in admin_discounts.get_discounts(search="zz-by-role")["discounts"]]
+		renamed = admin_discounts.save_discount({**saved, "code": "zz-renamed"})
+		admin_discounts.create_codes(saved["name"], 2, "zzgen-")
+		made = admin_discounts.get_discount(saved["name"])["generated_codes"]
 		admin_discounts.delete_discount(saved["name"])
 
 		self.assertEqual(listed, [saved["name"]])
-		self.assertFalse(frappe.db.exists("Coupon Code", {"coupon_code": "ZZ-BY-ROLE"}))
+		self.assertEqual(renamed["code"], "ZZ-RENAMED")
+		self.assertEqual(made, 2)
+		self.assertFalse(
+			frappe.db.exists("Coupon Code", {"coupon_code": ["in", ["ZZ-BY-ROLE", "ZZ-RENAMED"]]})
+		)
+		self.assertFalse(frappe.db.exists("Coupon Code", {"pricing_rule": saved["name"]}))
+
+	def test_the_shops_administrator_manages_gift_cards(self):
+		user = self.shop_administrator()
+		self.addCleanup(frappe.set_user, "Administrator")
+		frappe.set_user(user)
+
+		card = admin_cards.give_gift_card(40, "ZZ gift", customer=self.customer.name)
+		listed = [row["ref"] for row in admin_cards.get_gift_cards(page_length=100)["cards"]]
+		code = admin_cards.read_gift_card_code(card["ref"])["code"]
+		ended = admin_cards.save_gift_card(card["ref"], {"valid_upto": add_days(today(), 30)})
+		stopped = admin_cards.set_gift_card_enabled(card["ref"], 0)
+
+		self.assertIn(card["ref"], listed)
+		self.assertEqual(ledger.get_card(code).gift_card_amount, 40)
+		self.assertEqual(str(ended["valid_upto"]), add_days(today(), 30))
+		self.assertEqual(stopped["state"], "off")
 
 	def shop_administrator(self) -> str:
 		user = frappe.get_doc(
@@ -227,32 +249,99 @@ class TestShopDiscountsAreTheErps(DiscountCodeTestCase):
 		card.flags.ignore_validate = True
 		return card.insert(ignore_permissions=True)
 
-	def test_the_shops_administrator_reaches_the_shops_records_and_no_other(self):
+	def test_the_shops_administrator_reaches_the_shops_rules_and_no_other(self):
 		saved = self.save(code="zz-mine")
 		rule = self.erp_rule()
-		card = self.gift_card(rule)
 		user = self.shop_administrator()
 		self.addCleanup(frappe.set_user, "Administrator")
 		frappe.set_user(user)
 
-		codes = frappe.get_list("Coupon Code", pluck="name", limit_page_length=0)
 		rules = frappe.get_list("Pricing Rule", pluck="name", limit_page_length=0)
 
-		self.assertNotIn(card.name, codes, "a gift card is money: its code stays out of reach")
 		self.assertNotIn(rule, rules)
 		self.assertIn(saved["name"], rules)
-		self.assertIn(self.get_coupon("ZZ-MINE").name, codes)
 		for ptype in ("read", "write", "delete"):
-			self.assertFalse(frappe.has_permission("Coupon Code", ptype, doc=card.name), ptype)
 			self.assertFalse(frappe.has_permission("Pricing Rule", ptype, doc=rule), ptype)
-		minted = shop_discounts.desk_coupon(f"ZZMINT{frappe.generate_hash(length=6)}", saved["name"])
-		minted.update({"coupon_type": "Gift Card", "customer": self.customer.name})
-		with self.assertRaises(frappe.PermissionError):
-			minted.insert()
 		taken = frappe.get_doc("Pricing Rule", rule)
 		taken.custom_applied_by_shop = 1
 		with self.assertRaises(frappe.PermissionError):
 			taken.save()
+
+	def test_a_gift_card_never_hangs_from_a_discount_of_the_shop(self):
+		first = frappe.get_doc("Pricing Rule", ledger.shared_rule(37.65))
+		says = ("apply_on", "price_or_product_discount", "is_cumulative", "valid_upto", "selling", "buying")
+		says += ("coupon_code_based", "disable", "margin_type", "rate_or_discount", "discount_amount")
+		saved = self.save(code="zz-same-terms")
+		frappe.db.set_value("Pricing Rule", saved["name"], {field: first.get(field) for field in says})
+		frappe.delete_doc("Pricing Rule", first.name, ignore_permissions=True)
+
+		card = cards.give_card(37.65, "ZZ gift")
+
+		rule = frappe.db.get_value("Coupon Code", card, "pricing_rule")
+		self.assertTrue(rule)
+		self.assertNotEqual(rule, saved["name"])
+
+	def test_a_discount_a_gift_card_hangs_from_is_kept_with_the_card(self):
+		saved = self.save(code="zz-holds-a-card")
+		card = self.gift_card(saved["name"])
+
+		with self.assertRaises(frappe.LinkExistsError):
+			admin_discounts.delete_discount(saved["name"])
+
+		self.assertTrue(frappe.db.exists("Coupon Code", card.name))
+		self.assertTrue(self.get_coupon("ZZ-HOLDS-A-CARD"))
+
+	def test_a_site_that_still_gives_the_right_on_the_codes_keeps_its_gift_cards_closed(self):
+		saved = self.save(code="zz-still-given")
+		card = self.gift_card(self.erp_rule())
+		user = self.shop_administrator()
+		self.addCleanup(close_coupon_codes_to_commera_admin.execute)
+		add_admin_permission("Coupon Code", ("read", "write", "create", "delete"))
+		self.addCleanup(frappe.set_user, "Administrator")
+		frappe.set_user(user)
+
+		codes = frappe.get_list("Coupon Code", pluck="name", limit_page_length=0)
+
+		self.assertIn(self.get_coupon("ZZ-STILL-GIVEN").name, codes)
+		self.assertNotIn(card.name, codes, "a gift card is money: its code stays out of reach")
+		for ptype in ("read", "write", "delete"):
+			self.assertFalse(frappe.has_permission("Coupon Code", ptype, doc=card.name), ptype)
+		minted = shop_discounts.desk_coupon(f"ZZMINT{frappe.generate_hash(length=6)}", saved["name"])
+		minted.update({"coupon_type": "Gift Card", "customer": self.customer.name})
+		with self.assertRaises(frappe.PermissionError):
+			minted.insert()
+
+	def test_the_standard_api_gives_the_shops_administrator_no_code_and_no_card(self):
+		saved = self.save(code="zz-by-api")
+		code = self.get_coupon("ZZ-BY-API").name
+		card = self.gift_card(self.erp_rule()).name
+		user = self.shop_administrator()
+		self.addCleanup(frappe.set_user, "Administrator")
+		frappe.set_user(user)
+
+		minted = {
+			"doctype": "Coupon Code",
+			"coupon_name": "ZZ minted",
+			"coupon_code": "ZZ-MINTED",
+			"coupon_type": "Promotional",
+			"pricing_rule": saved["name"],
+			"maximum_use": 1,
+		}
+		attempts = {
+			"list": lambda: client.get_list("Coupon Code", fields=["name", "coupon_code"]),
+			"count": lambda: client.get_count("Coupon Code", {"coupon_type": "Gift Card"}),
+			"search": lambda: search_link("Coupon Code", "", ignore_user_permissions=1),
+			"create": lambda: client.insert(minted),
+		}
+		for name in (code, card):
+			attempts |= {
+				f"read {name}": lambda name=name: client.get("Coupon Code", name),
+				f"use again {name}": lambda name=name: client.set_value("Coupon Code", name, "used", 0),
+				f"delete {name}": lambda name=name: client.delete("Coupon Code", name),
+			}
+		for label, attempt in attempts.items():
+			with self.subTest(attempt=label), self.assertRaises(frappe.PermissionError):
+				attempt()
 
 	def test_a_free_delivery_discount_takes_nothing_off_the_rules_own_value(self):
 		saved = self.save(code="zz-free", discount_type="Free Shipping", value=10, shipping_percentage=100)

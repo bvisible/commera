@@ -5,13 +5,17 @@ import frappe
 from frappe.core.doctype.user_permission.test_user_permission import create_user
 from frappe.model.document import Document
 from frappe.modules.utils import get_doc_path
-from frappe.permissions import add_permission, setup_custom_perms
+from frappe.permissions import add_permission, setup_custom_perms, update_permission_property  # //// Neoffice
 from frappe.tests import IntegrationTestCase
 
 # //// Neoffice — get_store_settings: our own test of who reads the store settings (TestCommeraSettingsReaders).
 from commera.api.admin.settings import get_link_options, get_store_settings
 from commera.api.utils import FORM_SETTINGS_FIELDS, get_form_settings
-from commera.patches import drop_all_read_from_commera_settings, drop_commera_custom_docperms
+from commera.patches import (
+	close_coupon_codes_to_commera_admin,  # //// Neoffice
+	drop_all_read_from_commera_settings,
+	drop_commera_custom_docperms,
+)
 from commera.roles import ADMIN_PERMISSIONS, COMMERA_ADMIN, add_commera_roles
 
 COMMERA_ADMIN_USER = "permissions-commera-admin@example.com"
@@ -87,6 +91,58 @@ class TestCommeraAdminRights(PermissionsTestCase):
 			frappe.db.delete("Custom DocPerm", {"parent": doctype})
 			self.use_json_permissions(doctype)
 			self.assert_rights(doctype, rights)
+
+	# //// Neoffice — a code of the shop and a gift card are one ERP document, Coupon Code: the shop's screens write it.
+	def test_a_commera_admin_has_no_right_on_the_codes_of_the_shop(self):
+		self.changed_doctypes.add("Coupon Code")
+		frappe.db.delete("Custom DocPerm", {"parent": "Coupon Code"})
+		frappe.clear_cache(doctype="Coupon Code")
+
+		add_commera_roles()
+
+		self.assert_no_right("Coupon Code")
+
+	# //// Neoffice — as above, on a site that gave the role its rights
+	def test_the_patch_takes_the_codes_from_the_commera_admin_and_from_nobody_else(self):
+		for site in ("untouched", "a role added", "every other role taken away"):
+			with self.subTest(site=site):
+				self.changed_doctypes.add("Coupon Code")
+				frappe.db.delete("Custom DocPerm", {"parent": "Coupon Code"})
+				frappe.clear_cache(doctype="Coupon Code")
+				setup_custom_perms("Coupon Code")
+				if site == "a role added":
+					add_permission("Coupon Code", "Sales User")
+				others = self.rights_by_role("Coupon Code")
+				add_permission("Coupon Code", COMMERA_ADMIN)
+				for right in RIGHTS:
+					update_permission_property("Coupon Code", COMMERA_ADMIN, 0, right, 1)
+				if site == "every other role taken away":
+					others = set()
+					frappe.db.delete(
+						"Custom DocPerm", {"parent": "Coupon Code", "role": ["!=", COMMERA_ADMIN]}
+					)
+					frappe.clear_cache(doctype="Coupon Code")
+				self.assert_rights("Coupon Code", RIGHTS)
+
+				close_coupon_codes_to_commera_admin.execute()
+
+				self.assert_no_right("Coupon Code")
+				after = self.rights_by_role("Coupon Code")
+				if site == "every other role taken away":
+					after = {rule for rule in after if rule[0] != "System Manager"}
+				self.assertEqual(after, others)
+				kept = bool(frappe.db.exists("Custom DocPerm", {"parent": "Coupon Code"}))
+				self.assertEqual(kept, site != "untouched")
+
+	def rights_by_role(self, doctype: str) -> set[tuple]:  # //// Neoffice
+		return {
+			(row.role, *(row.get(right) for right in RIGHTS)) for row in frappe.get_meta(doctype).permissions
+		}
+
+	def assert_no_right(self, doctype: str):  # //// Neoffice
+		for right in ("select", *RIGHTS):
+			with self.subTest(doctype=doctype, right=right):
+				self.assertFalse(frappe.has_permission(doctype, right, user=COMMERA_ADMIN_USER))
 
 	def assert_rights(self, doctype: str, rights: tuple[str, ...]):
 		for right in rights:

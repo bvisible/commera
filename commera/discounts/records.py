@@ -4,9 +4,11 @@ import json
 
 import frappe
 from frappe import _
+from frappe.model.delete_doc import raise_link_exists_exception
 from frappe.utils.data import cint, flt, getdate, today
 from frappe.utils.nestedset import get_root_of
 
+from commera.commera_loyalty.ledger import TILL_FLAG
 from commera.discounts.allocations import ALLOCATIONS_FIELD
 from commera.discounts.codes import add_code, code_terms, normalize_code
 from commera.discounts.shop_discount import PERCENTAGE, ShopDiscount
@@ -391,11 +393,24 @@ def keep_out_of_the_erp_engine(rule, method=None):
 		validate(as_values(rule))
 
 
+def get_a_gift_card_of(rule: str) -> str | None:
+	"""A gift card hung from a discount at the desk: it is money, so the discount stays while it does."""
+	marks = {"coupon_type": "Gift Card"}
+	if frappe.get_meta("Coupon Code").has_field(TILL_FLAG):
+		marks[TILL_FLAG] = 1
+	found = frappe.get_all(
+		"Coupon Code", filters={"pricing_rule": rule}, or_filters=marks, pluck="name", limit=1
+	)
+	return found[0] if found else None
+
+
 def refuse_used_or_drop_codes(rule, method=None):
 	if not rule.get(SHOP):
 		return
 	if frappe.db.exists("Commera Discount Use", {"discount": rule.name}):
 		frappe.throw(_("Orders used this discount, so it is kept for their records. Switch it off instead."))
+	if card := get_a_gift_card_of(rule.name):
+		raise_link_exists_exception(rule, "Coupon Code", card)
 	for coupon in get_codes([rule.name]):
 		frappe.delete_doc("Coupon Code", coupon.name, ignore_permissions=True)
 	release_open_carts(rule)
