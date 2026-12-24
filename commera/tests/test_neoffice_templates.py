@@ -4,6 +4,7 @@
 import os
 
 import frappe
+from babel.messages.pofile import read_po
 from frappe.tests import IntegrationTestCase
 from jinja2 import Environment, TemplateNotFound
 
@@ -37,3 +38,12 @@ class TestNeofficeTemplates(IntegrationTestCase):
 
 	def test_the_other_emails_of_commera_are_still_found_by_their_bare_name(self):
 		self.assertIn(COMMERA, load("templates/emails/commera_order_shipped.html")[1])
+
+	def test_a_reduced_price_has_its_own_word(self):
+		"""Every app shares one catalogue: a bare « Sale » said « Vente », the sales transaction of another app."""
+		source, _path = load("commera/templates/emails/macros.html")
+		self.assertNotIn('_("Sale")', source)
+		self.assertIn('_("Sale", context="Price tag")', source)
+		for language, word in {"fr": "Soldé", "de": "Aktion", "it": "In saldo"}.items():
+			with open(frappe.get_app_path("commera", "locale", f"{language}.po"), "rb") as catalogue:
+				self.assertEqual(read_po(catalogue).get("Sale", context="Price tag").string, word)

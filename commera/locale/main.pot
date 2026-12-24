@@ -46286,3 +46286,9 @@ msgstr ""
 #: commera/neoffice_comeback.py
 msgid "By email, after one day"
 msgstr ""
+
+#. A price that was higher, in the emails of an order
+#: commera/templates/emails/macros.html
+msgctxt "Price tag"
+msgid "Sale"
+msgstr ""

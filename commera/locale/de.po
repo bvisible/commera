@@ -43611,3 +43611,9 @@ msgstr "Per E-Mail, eine Stunde nach dem Verlassen des Warenkorbs"
 #: commera/neoffice_comeback.py
 msgid "By email, after one day"
 msgstr "Per E-Mail, nach einem Tag"
+
+#. A price that was higher, in the emails of an order
+#: commera/templates/emails/macros.html
+msgctxt "Price tag"
+msgid "Sale"
+msgstr "Aktion"
