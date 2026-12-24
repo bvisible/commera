@@ -121,11 +121,14 @@ class TestSalesUnit(StockSeamCase):
 
 		self.assertEqual(self.get_stock(self.warehouse)["stock_qty"], 3)
 
-	def test_a_part_of_a_box_is_kept_as_a_fraction(self):
+	def test_a_part_of_a_box_is_no_box(self):
 		self.make_boxed_item()
 		self.set_bin(self.item, self.warehouse, 18)
+		self.assertEqual(self.get_stock(self.warehouse)["stock_qty"], 1)
 
-		self.assertEqual(self.get_stock(self.warehouse)["stock_qty"], 1.5)
+		self.set_bin(self.item, self.warehouse, 5)
+		stock = self.get_stock(self.warehouse)
+		self.assertEqual((stock["stock_qty"], stock["in_stock"]), (0, 0))
 
 	def test_an_item_sold_in_its_stock_unit_is_unchanged(self):
 		self.set_bin(self.item, self.warehouse, 8)

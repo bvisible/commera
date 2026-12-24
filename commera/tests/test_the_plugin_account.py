@@ -131,7 +131,7 @@ class PluginAccountWatch:
 			return allowed
 
 		self.enterContext(patch.object(frappe.permissions, "has_permission", side_effect=note_a_refusal))
-		self.enterContext(patch("commera.webhooks.requests.post", return_value=make_response()))
+		self.enterContext(patch("commera.webhooks.http_post", return_value=make_response()))
 		test_order_event_emails.run_enqueued_jobs_now(self)
 		frappe.db.after_commit.reset()
 		plugin_events.reset_changed_products()

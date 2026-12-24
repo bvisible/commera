@@ -31,7 +31,7 @@ class TestAnOrderNumberUsedAgain(IntegrationTestCase):
 		self.clear_settings_cache()
 		reset_webhooks(self)
 		self.hook = make_webhook(["order_placed", "order_cancelled"])
-		self.post = self.enterContext(patch("commera.webhooks.requests.post", return_value=make_response()))
+		self.post = self.enterContext(patch("commera.webhooks.http_post", return_value=make_response()))
 		run_enqueued_jobs_now(self)
 
 	def make_order(self, buyer):
