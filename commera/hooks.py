@@ -220,7 +220,7 @@ commera_hooks = {
 		"AfterShip Shipping Settings",
 		"Swiss Post Shipping Settings",  # //// Neoffice — parcel labels and stamps (shipping/swiss_post.py)
 	],
-	# Record fields merchants translate into Commera Content Translation. Other apps add their own here.
+	# Record fields merchants translate into Content Translation. Other apps add their own here.
 	"translatable_resources": [
 		{
 			"type": "product",

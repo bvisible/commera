@@ -1,4 +1,4 @@
-"""The patch that moves the Shop Web Page Arabic content into Commera Content Translation."""
+"""The patch that moves the Shop Web Page Arabic content into Content Translation."""
 
 import csv
 import io
@@ -146,7 +146,7 @@ class TestMoveWebPageArabicContent(ArabicArchiveTestCase):
 		)
 		[log] = [frappe.get_doc("Error Log", name) for name in self.archive_logs()]
 		# //// Neoffice — the doctype is named "Commera Content Translation" here: upstream's name collides with another app's on a site (b3e6b363).
-		self.assertIn("Commera Content Translation: 1.", log.error)
+		self.assertIn("Content Translation: 1.", log.error)
 		self.assertIn(frappe.db.get_value("File", self.archive_files()[0], "file_name"), log.error)
 
 	def test_a_value_that_sanitising_changes_is_archived_raw(self):

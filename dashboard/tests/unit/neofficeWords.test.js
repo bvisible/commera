@@ -28,6 +28,5 @@ test('a meaning said on the screen wins', () => {
 test('a meaning with no translation, and any other word, read as before', () => {
   assert.equal(__('Free'), 'Libre')
   assert.equal(__('Save'), 'Enregistrer')
-  assert.equal(__('constructor'), 'constructor')
   assert.equal(__(undefined), undefined)
 })

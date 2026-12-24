@@ -34,8 +34,8 @@ TEXT = [
 	(r"commera\.payment_gateways\b", "commera.commera_payment_gateways"),
 	(r'"commera" / "payment_gateways"', '"commera" / "commera_payment_gateways"'),
 	(r'"Payment Gateways"', '"Commera Payment Gateways"'),
-	# a PO comment wrapped after "Commera" is the new name too
-	(r"(?<!Commera )(?<!Commera\n#\. )Content Translation", "Commera Content Translation"),
+	# Between quotes only: a docstring or a comment that speaks of it stays as upstream wrote it.
+	(r"(?<=[\"'`])Content Translation(?=[\"'`])", "Commera Content Translation"),
 	(r"(?<![A-Za-z])ContentTranslation\b", "CommeraContentTranslation"),
 	(
 		r"doctype\.content_translation\.content_translation\b",
@@ -64,7 +64,7 @@ def tracked_files() -> list[str]:
 def read(path: pathlib.Path) -> str | None:
 	try:
 		return path.read_text(encoding="utf-8")
-	except (UnicodeDecodeError, FileNotFoundError):
+	except (UnicodeDecodeError, FileNotFoundError, IsADirectoryError):  # a link to a folder is a tracked file
 		return None
 
 

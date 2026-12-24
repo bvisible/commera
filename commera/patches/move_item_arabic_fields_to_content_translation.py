@@ -1,4 +1,4 @@
-"""Copy each Item's Arabic name and description into Arabic Commera Content Translation rows, then drop the fields.
+"""Copy each Item's Arabic name and description into Arabic Content Translation rows, then drop the fields.
 Both were Custom Fields made on each site, so a new site has neither and the patch does nothing."""
 
 import csv
@@ -199,8 +199,7 @@ class Archive:
 		if not self.files:
 			return
 		message = (
-			# //// Neoffice — the doctype is named "Commera Content Translation" here: upstream's name collides with another app's on a site (b3e6b363).
-			f"Items with Arabic values not copied into Commera Content Translation: {self.count}. "
+			f"Items with Arabic values not copied into Content Translation: {self.count}. "
 			f"The values are in the private files {', '.join(self.files)} attached to {SETTINGS}."
 		)
 		frappe.log_error(ARCHIVE_TITLE, message, SETTINGS, SETTINGS)
@@ -250,7 +249,7 @@ def read_existing(names: list[str], fields: list[str]) -> dict[tuple[str, str], 
 
 
 def make_row(product: str, field: str, value: str, source: str, timestamp: str) -> tuple:
-	"""A Commera Content Translation row of a sanitised value, current against the source now."""
+	"""A Content Translation row of a sanitised value, current against the source now."""
 	user = frappe.session.user
 	return (
 		frappe.generate_hash(length=10),

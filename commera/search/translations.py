@@ -98,7 +98,7 @@ def get_search_languages(languages: StorefrontLanguages | None = None) -> list[L
 
 
 def on_translation_change(doc, method=None):
-	"""Commera Content Translation on_update and on_trash: reindex each record whose search title changed."""
+	"""Content Translation on_update and on_trash: reindex each record whose search title changed."""
 	from commera.search.sync import enqueue_upsert
 
 	languages = StorefrontLanguages.load()

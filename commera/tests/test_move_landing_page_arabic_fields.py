@@ -1,4 +1,4 @@
-"""The patch that moves the Landing Page Settings Arabic fields into Commera Content Translation."""
+"""The patch that moves the Landing Page Settings Arabic fields into Content Translation."""
 
 from unittest.mock import patch
 
@@ -150,7 +150,7 @@ class TestMoveLandingPageArabicFields(ArabicArchiveTestCase):
 		)
 		[log] = [frappe.get_doc("Error Log", name) for name in self.archive_logs()]
 		# //// Neoffice — the doctype is named "Commera Content Translation" here: upstream's name collides with another app's on a site (b3e6b363).
-		self.assertIn("Commera Content Translation: 2.", log.error)
+		self.assertIn("Content Translation: 2.", log.error)
 		assert_fields_removed(self)
 
 	def test_hostile_images_and_links_render_inert(self):

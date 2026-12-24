@@ -95,6 +95,7 @@ watch(
                 <span :key="live ? 'live' : 'private'" class="flex items-center gap-1.5">
                   <span v-if="live" class="size-2 rounded-full bg-surface-green-7" />
                   <span v-else class="lucide-lock size-3 text-ink-gray-6" aria-hidden="true" />
+                  <!-- //// Neoffice — closedWord: under maintenance is not private -->
                   {{ live ? __('Live') : closedWord || __('Private') }}
                 </span>
               </Transition>

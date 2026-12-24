@@ -243,7 +243,7 @@ class MerchantFeed:
 		add_google(item, "id", merchant_id(item_code))
 		if is_variant:
 			add_google(item, "item_group_id", merchant_id(product.configurator))
-			# The Item name has no Commera Content Translation: a Frappe Translation, as for option names.
+			# The Item name has no Content Translation: a Frappe Translation, as for option names.
 			# //// Neoffice — in a language of the website profile, the product's translated name says it.
 			group_title = catalog.translate_term(style_name) if batch.texts is None else title
 			add_google(item, "item_group_title", group_title[:MAX_TITLE_LENGTH])
