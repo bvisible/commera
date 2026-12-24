@@ -41,10 +41,7 @@ from commera.search.translations import (
 	index_generation,
 	rebuild_if_generation_changes,
 )
-
-# //// Neoffice — a merchant's ranking leads the default order of a search, see search_products.
-from commera.webshop_catalog import ranking as webshop_ranking
-from commera.webshop_catalog import sold_units  # //// Neoffice — see narrow_clause
+from commera.webshop_catalog import ranking, sold_units  # //// Neoffice — see search_products, narrow_clause
 
 PRODUCT_DOCTYPE = "Style Attribute Variant"
 CATEGORY_DOCTYPE = "Commera Collection"
@@ -887,11 +884,7 @@ class SqliteProductSearch(SQLiteSearch, SearchEngineBase):
 		price_sql, price_params = self.price_clause(selected, prefix)
 		clauses.append(price_sql)
 		params.extend(price_params)
-		# //// Neoffice — a used unit already sold is out of the search too (webshop_catalog/sold_units.py). The index
-		# //// does not hold the stock; one JSON parameter, as SQLite caps how many a query takes.
-		if gone := sold_units.get_gone_pages():
-			clauses.append(f" AND {prefix}doc_id NOT IN (SELECT value FROM json_each(?))")
-			params.append(frappe.as_json([f"{PRODUCT_DOCTYPE}:{name}" for name in gone]))
+		sold_units.leave_out_of_index(clauses, params, prefix)  # //// Neoffice — a used unit already sold
 		return "".join(clauses), params
 
 	def price_clause(self, filters, prefix=""):
@@ -947,6 +940,8 @@ class SqliteProductSearch(SQLiteSearch, SearchEngineBase):
 
 	def search_products(self, filters, page=1, page_length=30, sort_by="default"):
 		"""Variant names for a text search page: FTS-matched, filtered, sorted, paginated."""
+		if ranking.leads(sort_by, page_length):  # //// Neoffice — the merchant's ranking comes first
+			return ranking.get_search_page(self, filters, page, page_length)
 		fts_query = self.fts_query_for((filters.get("search") or "").strip())
 		if not fts_query:
 			return []
@@ -957,26 +952,16 @@ class SqliteProductSearch(SQLiteSearch, SearchEngineBase):
 		if sort_by != "default":
 			order = self.detail_order(sort_by)
 		offset = (page - 1) * page_length
-		# //// Neoffice — a merchant's ranking leads the default order here as in the list without a search
-		# //// (the ranking lives in the database, not in this index): ranked pages first, then relevance.
-		ranked = sort_by == "default" and webshop_ranking.is_in_use()
-		limits = "" if ranked else " LIMIT ? OFFSET ?"
 		rows = self.sql(
 			"SELECT product_detail.name AS name FROM search_fts "
 			"JOIN product_detail ON product_detail.doc_id = search_fts.doc_id "
 			"JOIN search_price ON search_price.doc_id = search_fts.doc_id AND search_price.market = ? "
 			f"WHERE search_fts MATCH ?{where} GROUP BY product_detail.name "
-			f"ORDER BY {order}{limits}",  # //// Neoffice — no page yet when the ranking orders
-			(get_price_market(), fts_query, *params, *(() if ranked else (page_length, offset))),
+			f"ORDER BY {order} LIMIT ? OFFSET ?",
+			(get_price_market(), fts_query, *params, page_length, offset),
 			read_only=True,
 		)
-		# //// Neoffice — the ranked pages first, each in its order of relevance, then the page asked for
-		names = [row["name"] for row in rows]
-		if not ranked:
-			return names
-		ranks = webshop_ranking.get_ranks(names)
-		names.sort(key=lambda name: -ranks.get(name, 0))
-		return names[offset : offset + page_length]
+		return [row["name"] for row in rows]
 
 	def search_count(self, filters):
 		"""Total variants matching a text search + its filters (true count, not capped — count parity)."""

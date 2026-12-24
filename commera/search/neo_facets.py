@@ -6,7 +6,6 @@ from frappe.query_builder import Case, DocType
 from frappe.query_builder.functions import Max, Min
 from pypika.terms import Field
 
-from commera import shop
 from commera.card_prices import card_discount_percent, card_prices_query
 from commera.webshop_catalog import sold_units
 
@@ -15,12 +14,7 @@ from commera.webshop_catalog import sold_units
 def published_card_prices_query(sale_price_list: str | None, compare_at_price_list: str | None):
 	product = DocType("Style Attribute Variant")
 	published = frappe.qb.from_(product).select(product.name).where(product.is_published == 1)
-	# several shops: the price range is that of what this shop sells.
-	if (condition := shop.page_condition(product)) is not None:
-		published = published.where(condition)
-	# nor does a used unit already sold widen it.
-	if (still_there := sold_units.page_is_there(product)) is not None:
-		published = published.where(still_there)
+	published = sold_units.keep_for_sale(published, product)
 	return card_prices_query(sale_price_list, compare_at_price_list, published).as_("card_prices")
 
 

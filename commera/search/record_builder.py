@@ -90,8 +90,7 @@ def build_product_search_records(variant_names=None, price_markets=None):
 		"item_style",
 		"route",
 		"modified",
-		# //// Neoffice — read for the "newest" sort, see build_product_detail.
-		"creation",
+		"creation",  # //// Neoffice — see build_product_detail
 		"configurator",
 	]
 	# `is_published` stays ANDed with the name filter so a since-unpublished variant is deleted, not re-added.
@@ -185,8 +184,7 @@ def build_product_detail(variant, item, sizes, images, prices):
 		"hover_image": images.get("hover_image") or "",
 		"item_group": variant.item_group or "",
 		"color": variant.attribute_value or "",
-		# //// Neoffice — only the "newest" sort reads this key: it holds the date the page was made, as the shop does.
-		"modified": cstr(variant.creation) if variant.creation else None,
+		"modified": cstr(variant.creation or "") or None,  # //// Neoffice — read by the "newest" sort alone
 	}
 	detail.update(prices)
 	return detail
@@ -258,14 +256,7 @@ def sizes_for_variants(variant_names):
 			sizes_by_variant.setdefault(row.parent, []).append(
 				{"size": row.size or "", "item_code": row.item_code or ""}
 			)
-	# //// Neoffice — the sizes the store offers (website_items.get_variants_off_sale).
-	off = website_items.get_variants_off_sale(
-		[size["item_code"] for sizes in sizes_by_variant.values() for size in sizes]
-	)
-	return {
-		name: [size for size in sizes if size["item_code"] not in off]
-		for name, sizes in sizes_by_variant.items()
-	}
+	return website_items.leave_out_off_sale(sizes_by_variant)  # //// Neoffice — the sizes the store offers
 
 
 def images_for_variants(variant_names):

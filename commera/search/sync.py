@@ -4,7 +4,7 @@ from contextlib import contextmanager
 import frappe
 from frappe.utils import create_batch
 
-from commera.indexnow import note_pages  # //// Neoffice
+from commera import indexnow  # //// Neoffice — the search engines hear of it too
 from commera.search.build import ensure_index_built
 from commera.search.engine_cache import new_search_engine
 from commera.search.price_seq import bump_price_seq_after_commit
@@ -60,7 +60,7 @@ def enqueue_upsert(doctype, name):
 		pending.setdefault(doctype, {})[name] = None
 		return
 	bump_if_priced(doctype)
-	tell_engines(doctype, [name])  # //// Neoffice
+	indexnow.note_records(doctype, [name])  # //// Neoffice
 	frappe.enqueue(
 		"commera.search.sync.upsert_doc",
 		queue="default",
@@ -77,7 +77,7 @@ def enqueue_upsert_many(doctype, names):
 	if skip_batch_sync() or not names:
 		return
 	bump_if_priced(doctype)
-	tell_engines(doctype, names)  # //// Neoffice
+	indexnow.note_records(doctype, names)  # //// Neoffice
 	for chunk in create_batch(names, IN_CLAUSE_CHUNK_SIZE):
 		frappe.enqueue(
 			"commera.search.sync.upsert_docs",
@@ -105,12 +105,6 @@ def bump_if_priced(doctype):
 	"""A product's save or deletion can add or drop its price rows. Bump before queueing its job."""
 	if doctype == PRODUCT_DOCTYPE:
 		bump_price_seq_after_commit()
-
-
-def tell_engines(doctype, names):
-	"""//// Neoffice — added: what the shop's own search must read again, the search engines should too (indexnow.py)."""
-	if doctype == PRODUCT_DOCTYPE:
-		note_pages(names)
 
 
 def upsert_doc(doctype, name):

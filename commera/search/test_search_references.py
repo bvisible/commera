@@ -3,15 +3,19 @@
 number, a size's own code, or a supplier's reference when the shop allows it."""
 
 import copy
+from dataclasses import replace
+from unittest.mock import patch
 
 import frappe
 from frappe.tests import IntegrationTestCase
 
 from commera import utils
+from commera.localization.market_prices import MarketPrices
 from commera.search.catalogue_fixtures import BLUE_STYLE_ITEM, STYLE_ITEM, SearchCatalogue
 from commera.search.engine_cache import clear_search_engine
 from commera.search.sqlite_product_search import SqliteProductSearch
 from commera.search.typeahead import get_typeahead
+from commera.tests.test_market_prices import make_price_list
 
 TEST_INDEX_NAME = "test_commera_reference_search.db"
 BARCODE = "7612345678900"
@@ -130,6 +134,25 @@ class TestSearchByReference(SearchCatalogue, IntegrationTestCase):
 		self.assertEqual(self.found(SUPPLIER_REFERENCE), set())
 		self.supplier_references(True)
 		self.assertEqual(self.found(SUPPLIER_REFERENCE), {self.blue})
+
+	def test_a_buyer_with_prices_of_their_own_reads_them_as_they_type(self):
+		own = make_price_list("Own", MarketPrices.current().currency)
+		self.addCleanup(frappe.delete_doc, "Price List", own, force=True)
+		self.addCleanup(frappe.db.delete, "Item Price", {"price_list": own})
+		self.make_price("ZZ-RED-S", own, 55)
+		frappe.local.request_cache.clear()
+		theirs = replace(
+			MarketPrices.current(), sale_price_list=own, compare_at_price_list=None, personal=True
+		)
+
+		with patch.object(MarketPrices, "current", return_value=theirs):
+			found = get_typeahead("zzwidgt")
+
+		prices = {card["name"]: card["effective_price"] for card in found["products"]}
+		self.assertEqual(prices[self.red], 55)
+		# and what the index alone knows is still there: the typing mistake put right, the category
+		self.assertEqual(found["corrected_query"], "zzwidget")
+		self.assertIn(self.category, [link["name"] for link in found["categories"]])
 
 	def test_an_unpublished_product_stays_unfound(self):
 		self.unpublish(self.red)

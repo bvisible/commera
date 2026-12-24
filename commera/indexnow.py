@@ -54,6 +54,12 @@ def note_pages(names) -> None:
 	note(PAGES, names)
 
 
+def note_records(doctype: str, names) -> None:
+	"""What the shop's own search must read again (search/sync.py), when it is a page."""
+	if doctype == shop.PAGE:
+		note_pages(names)
+
+
 def note_withdrawn(names) -> None:
 	"""Pages that were online and are no longer: an engine should come and see it."""
 	names = list(names)

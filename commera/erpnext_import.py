@@ -427,6 +427,9 @@ def import_batch(plans: list, log, failed: list) -> list:
 			configurator = add_product(plan)
 		except Exception as error:
 			frappe.db.rollback(save_point="erpnext_import")
+			# //// Neoffice — the product is there, made by another run: no failure.
+			if website_items.is_made_meanwhile(plan["item_code"], error):
+				continue
 			failed.append(
 				{
 					"item_code": plan["item_code"],

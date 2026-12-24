@@ -36,6 +36,20 @@ def has_website_items() -> bool:
 	return doctype_owner.is_doctype_loadable("Website Item")
 
 
+def is_made_meanwhile(product: str, error: Exception) -> bool:
+	"""Whether an import failed because another run made the product since its list was read: a Website Item saved during
+	an import queues its product (follow.py). The database refuses the second one, and this transaction may not see the
+	first. One it does see and which sells another item is a renamed item's, under the name it had: a real failure."""
+	if not isinstance(error, frappe.DuplicateEntryError) or error.args[:1] != (
+		"Style Attribute Configurator",
+	):
+		return False
+	return frappe.db.get_value("Style Attribute Configurator", error.args[1], "item_template") in (
+		None,
+		product,
+	)
+
+
 def ensure_website_items(product: str) -> list:
 	"""A Website Item for the product and each variant that has none, online only where a published page sells it."""
 	# An app that owns the type is enough, whichever it is: its table alone may outlive it.
@@ -107,6 +121,15 @@ def get_variants_off_sale(item_codes: list) -> set:
 		)
 	return disabled | {
 		code for code, product in products.items() if ticks.get(code) == 0 and ticks.get(product)
+	}
+
+
+def leave_out_off_sale(sizes_by_page: dict[str, list]) -> dict[str, list]:
+	"""{page: its sizes}, without those the store must not offer."""
+	off = get_variants_off_sale([size["item_code"] for sizes in sizes_by_page.values() for size in sizes])
+	return {
+		page: [size for size in sizes if size["item_code"] not in off]
+		for page, sizes in sizes_by_page.items()
 	}
 
 

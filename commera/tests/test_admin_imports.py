@@ -111,6 +111,8 @@ class RunImportTestCase(IntegrationTestCase):
 		file_doc.content = content
 		file_doc.is_private = 0
 		file_doc.insert()
+		# //// Neoffice — the merchant uploads it: a site may let each user read only their own files.
+		file_doc.db_set("owner", "csv-merchant@example.com")
 		self.written_files.append(file_doc.get_full_path())
 		return file_doc.file_url
 
@@ -473,11 +475,8 @@ class TestImportDescription(RunImportTestCase):
 		workbook.save(content)
 		return self.make_upload(f"described-{frappe.generate_hash(length=6)}.xlsx", content.getvalue())
 
-	def import_as_merchant(self, file_url):
-		merchant = create_user("csv-merchant@example.com", COMMERA_ADMIN).name
-		# The merchant uploads the file: a site may let each user read only their own.
-		frappe.db.set_value("File", {"file_url": file_url}, "owner", merchant)
-		frappe.set_user(merchant)
+	def import_as_merchant(self, file_url):  # //// Neoffice — added
+		frappe.set_user(create_user("csv-merchant@example.com", COMMERA_ADMIN).name)
 		try:
 			return run_import(file_url)
 		finally:
@@ -894,7 +893,8 @@ class TestImportExistingTitles(RunImportTestCase):
 		self.assertEqual(parse_and_validate(file_url)["counts"]["ready"], 1)
 		self.assertEqual(run_import(file_url)["created_count"], 1)
 
-		self.assertTrue(frappe.db.exists("Item", {"item_name": title, "has_variants": 1}))
+		# //// Neoffice — a product without options is one item here; upstream made a template with a hidden variant.
+		self.assertTrue(frappe.db.exists("Item", {"item_name": title, "has_variants": 0}))
 		again = parse_and_validate(file_url)["rows"][0]["issue"]
 		self.assertIn("already in your store", again["text"])
 

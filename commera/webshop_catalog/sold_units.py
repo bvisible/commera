@@ -97,6 +97,24 @@ def page_is_there(page):
 	return page.name.notin(gone) if (gone := get_gone_pages()) else None
 
 
+def keep_for_sale(query, page):
+	"""`query`, a read of the product page table `page`, without what this request's shop does not sell and the sold units."""
+	from commera import shop
+
+	for condition in (shop.page_condition(page), page_is_there(page)):
+		if condition is not None:
+			query = query.where(condition)
+	return query
+
+
+def leave_out_of_index(clauses: list[str], params: list, prefix: str) -> None:
+	"""Leave the sold units out of a read of the search index, which does not hold the stock."""
+	if gone := get_gone_pages():
+		# One JSON parameter: SQLite caps how many a query takes.
+		clauses.append(f" AND {prefix}doc_id NOT IN (SELECT value FROM json_each(?))")
+		params.append(frappe.as_json([f"{PAGE}:{name}" for name in gone]))
+
+
 def leave_out_gone(names) -> list[str]:
 	"""Those of `names` that are still for sale, in their order."""
 	gone = set(get_gone_pages())
