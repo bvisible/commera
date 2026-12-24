@@ -7,6 +7,8 @@ sell to a visitor."""
 import inspect
 import os
 import re
+import runpy
+from unittest.mock import patch
 
 import frappe
 from frappe.tests import IntegrationTestCase
@@ -29,6 +31,31 @@ class TestTheQuickOrderIsServedAtItsAddress(IntegrationTestCase):
 
 		self.assertIsNotNone(found, "no theme page is resolved at " + account_menu.QUICK_ORDER_ROUTE)
 		self.assertEqual(found[1], account_menu.QUICK_ORDER_PAGE)
+
+
+class TestAVisitorFindsTheQuickOrder(IntegrationTestCase):
+	def test_the_cart_and_the_list_draw_it(self):
+		# A visitor has no account menu: these two are his only ways to the page.
+		theme = os.path.join(PACKAGE, "themes", "commera_standard")
+		for template in ("pages/cart/cart.html", "components/product_listing.html"):
+			with open(os.path.join(theme, template), encoding="utf-8") as source:
+				page = source.read()
+			self.assertRegex(
+				page, r"\{% if quick_order_offered %\}.*\{\{ url\('/quick-order'\) \| e \}\}", template
+			)
+
+	def test_the_cart_says_whether_the_shop_offers_it(self):
+		for offered in (True, False):
+			with (
+				patch.object(account_menu, "quick_order_is_offered", return_value=offered),
+				patch("commera.referral_links.apply_link_code"),
+				patch("commera.seo.build_page_seo", return_value={}),
+			):
+				theme = os.path.join(PACKAGE, "themes", "commera_standard")
+				page = runpy.run_path(os.path.join(theme, "pages", "cart", "cart.py"))
+				context = page["get_context"](frappe._dict())
+
+			self.assertIs(context.quick_order_offered, offered)
 
 
 class TestTheShortcutSendsFromACell(IntegrationTestCase):
