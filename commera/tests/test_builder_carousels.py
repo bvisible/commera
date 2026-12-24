@@ -8,6 +8,7 @@ from urllib.parse import quote
 import erpnext
 import frappe
 from bs4 import BeautifulSoup
+from frappe.model.base_document import get_controller
 from frappe.utils.jinja import get_jenv
 
 from commera.localization import url
@@ -507,7 +508,8 @@ class TestBuilderDeclaration(CarouselCase):
 
 	def test_the_webshop_blocks_are_drawn_here_with_the_webshop_or_without_it(self):
 		check = frappe.get_attr(self.components()[PRODUCTS]["replaces_when"])
-		for apps in (["frappe", "webshop", "commera"], ["frappe", "commera"]):
+		without = [app for app in frappe.get_installed_apps() if app != "webshop"]
+		for apps in ([*without, "webshop"], without):
 			with self.subTest(apps=apps), patch("frappe.get_installed_apps", return_value=apps):
 				self.assertTrue(check())
 
@@ -562,6 +564,9 @@ class TestBuilderDeclaration(CarouselCase):
 		def read_them_again():
 			for doctype in doctypes:
 				frappe.clear_cache(doctype=doctype)
+				# A later test that names the apps of a site without ERPNext could not load it any more.
+				if frappe.db.exists("DocType", doctype):
+					get_controller(doctype)
 
 		frappe.db.savepoint("our_fields")
 		try:
