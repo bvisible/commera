@@ -1,0 +1,1 @@
+function e(e,t){let n=`/products/${encodeURIComponent(e)}`;return t?`${n}?variant=${encodeURIComponent(t)}`:n}function t(e){return`/customers/${encodeURIComponent(e)}`}function n(e){return`/orders/${encodeURIComponent(e)}`}function r(e){return`/quotes/${encodeURIComponent(e)}`}export{r as i,n,e as r,t};
