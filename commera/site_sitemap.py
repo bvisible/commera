@@ -8,6 +8,7 @@ import frappe
 
 from commera import old_addresses
 from commera.storefront_access import is_storefront_hidden, is_storefront_path, is_storefront_published
+from commera.webshop_catalog import takeover
 
 SITE_SEGMENT = "site"
 
@@ -19,7 +20,9 @@ def get_site_links() -> list[dict]:
 		return []
 	app = "builder" if "builder" in frappe.get_installed_apps() else "frappe"
 	links = frappe.get_module(f"{app}.www.sitemap").get_context(frappe._dict())["links"]
-	dead = set(frappe.get_all(old_addresses.DOCTYPE, pluck="source", limit_page_length=0))
+	dead = set()
+	if not takeover.is_serving():
+		dead = set(frappe.get_all(old_addresses.DOCTYPE, pluck="source", limit_page_length=0))
 	dead |= get_other_site_routes()
 	hidden = is_storefront_hidden()
 	kept = []

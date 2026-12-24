@@ -124,6 +124,8 @@ page_renderer = [
 	"commera.storefront_access.DotSegmentPage",
 	# //// Neoffice — /PRODUCTS and /Products/x go to the address the shop serves, before the old shop answers them (guest_gates.py)
 	"commera.storefront_access.StorefrontCaseRedirect",
+	# //// Neoffice — until the old shop is taken over, its products and its cart stay at their addresses (old_shop_pages.py)
+	"commera.old_shop_pages.OldShopPage",
 	"commera.storefront_access.PrivateStorefrontPage",
 	# //// Neoffice — the terms of sale answer before the old shop's route rule (terms-and-conditions -> cgv)
 	"commera.commera_b2b.terms.SalesTermsPage",

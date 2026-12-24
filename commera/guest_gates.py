@@ -8,6 +8,7 @@ from frappe.utils import cint, cstr, format_datetime, get_datetime, now_datetime
 
 from commera import shop
 from commera.roles import COMMERA_ADMIN, COMMERA_USER
+from commera.webshop_catalog import takeover
 
 SETTINGS = "Commera Settings"
 # The cart's on / off switch stays where the old shop keeps it: it leaves with the webshop's data, not before.
@@ -439,7 +440,8 @@ def hide_card_prices(cards: list[dict]) -> list[dict]:
 
 def get_method_class(method: str) -> str | None:
 	if method in OLD_SHOP_BUYING:
-		return BUYING
+		# //// Neoffice — until it is taken over, the old shop sells by its own rules.
+		return None if takeover.is_serving() else BUYING
 	return METHOD_CLASS.get(method)
 
 

@@ -7,6 +7,7 @@ import PageBody from '../components/PageBody.vue'
 import StorefrontPreview from '../components/home/StorefrontPreview.vue'
 import StoreOverview from '../components/home/StoreOverview.vue'
 import NeoGoogleReadyDrawer from '../components/home/NeoGoogleReadyDrawer.vue' //// Neoffice
+import NeoTakeover from '../components/home/NeoTakeover.vue' //// Neoffice
 import TaskHeading from '../components/home/TaskHeading.vue'
 import TaskList from '../components/home/TaskList.vue'
 import TaskListSkeleton from '../components/home/TaskListSkeleton.vue'
@@ -21,6 +22,7 @@ import { buildHomeTasks, describeStoreStatus, listBlockers, storeSlug } from '..
 import { isStorefrontPublished, siteState } from '../data/storefront' //// Neoffice — siteState
 import { callShops, shopState } from '../data/shops' //// Neoffice
 import { captureStorePreview } from '../data/storePreview' //// Neoffice
+import { describeTakeover } from '../data/takeover' //// Neoffice
 import { __ } from '../data/translation'
 import { dismissTask, dismissedTasks, homeArrival, lastTaskLayout, restoreTasks } from '../ia/homeTasks'
 import { lookFor } from '../ia/onboarding'
@@ -130,11 +132,12 @@ const artStore = computed(() => {
 
 const needsStock = computed(() => home.value?.tasks.products && home.value.has_stock === false)
 const nextStep = computed(() => {
-  if (!home.value || isLive.value) return null
+  if (!home.value || isLive.value || home.value.takeover) return null //// Neoffice — takeover
   if (needsStock.value) return { action: __('Review stock'), route: '/inventory' }
   return blockers.value[0]
 })
 const status = computed(() => {
+  if (home.value?.takeover) return describeTakeover(home.value.takeover) //// Neoffice
   const base = describeStoreStatus(isLive.value, blockers.value.length, siteState.value) //// Neoffice — siteState
   if (!nextStep.value) return base
   if (needsStock.value) return {
@@ -228,7 +231,9 @@ async function copyLink() {
               <p v-if="home || isLive" class="mt-1.5 text-p-base text-ink-gray-6">{{ status.subline }}</p>
               <SkeletonText v-else class="mt-1.5 w-64 max-w-full text-p-base" />
               <div class="mt-4 flex flex-wrap items-center gap-2">
-                <template v-if="isLive">
+                <!-- //// Neoffice — nothing to publish before the former shop's products are here -->
+                <NeoTakeover v-if="home?.takeover" :takeover="home.takeover" @change="homeRequest.reload()" />
+                <template v-else-if="isLive">
                   <!-- //// Neoffice — the way to open a published shop whose website is offline -->
                   <Button
                     v-if="siteState === 'offline' && canPublish"
@@ -272,11 +277,11 @@ async function copyLink() {
                   />
                 </template>
               </div>
-              <!-- Reserve the footnote height when live so the centered hero copy never shifts. -->
+              <!-- Reserve the footnote height when live so the centered hero copy never shifts. //// Neoffice — takeover too -->
               <p
                 class="mt-2.5 flex items-center gap-1.5 text-sm text-ink-gray-5"
-                :class="{ invisible: isLive }"
-                :aria-hidden="isLive || undefined"
+                :class="{ invisible: isLive || home?.takeover }"
+                :aria-hidden="isLive || Boolean(home?.takeover) || undefined"
               >
                 <span class="lucide-lock size-3.5 shrink-0" aria-hidden="true" />
                 {{ canPublish ? __('Visitors see a coming-soon page.') : __('Ask a system manager to publish this store.') }}
@@ -311,7 +316,7 @@ async function copyLink() {
           </template>
         </StoreOverview>
 
-        <section v-else-if="home">
+        <section v-else-if="home && !home.takeover"><!-- //// Neoffice — its products exist: no « Add your products » -->
           <TaskHeading
             :title="__('Set up your store')"
             :done="doneCount"
@@ -322,7 +327,7 @@ async function copyLink() {
           <TaskList :tasks="visibleTasks" :store="artStore" @dismiss="dismissTask" />
         </section>
 
-        <TaskListSkeleton v-else-if="!homeRequest.error" :caught-up="lastTaskLayout === 'caught-up'" />
+        <TaskListSkeleton v-else-if="!home && !homeRequest.error" :caught-up="lastTaskLayout === 'caught-up'" /><!-- //// Neoffice — not during a takeover -->
       </div>
     </Transition>
   </PageBody>

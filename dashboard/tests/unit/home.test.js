@@ -7,6 +7,7 @@ import {
   listBlockers,
   storeSlug,
 } from '../../src/data/home.js'
+import { describeTakeover } from '../../src/data/takeover.js' // //// Neoffice
 
 const home = (fields) => ({
   cod_enabled: false,
@@ -120,4 +121,13 @@ test('a published store on an offline or closed website is not said to be live',
   assert.equal(describeStoreStatus(true, 0, 'offline').headline, 'Your shop is offline')
   assert.equal(describeStoreStatus(true, 0, 'maintenance').headline, 'Your shop is closed for maintenance')
   assert.equal(describeStoreStatus(false, 0, 'offline').headline, 'Your store is ready')
+})
+
+// //// Neoffice — the former shop's products are not here yet
+test('a shop not brought over says so, and never that it is empty or live', () => {
+  const waiting = { products: 9, status: 'waiting', old_shop_serves: true }
+  assert.equal(describeTakeover(waiting).headline, 'Your former shop is still open')
+  assert.equal(describeTakeover(waiting).subline, 'Its 9 products are not in the new shop yet. Visitors still see the former shop.')
+  assert.match(describeTakeover({ ...waiting, old_shop_serves: false }).subline, /closed page/)
+  assert.equal(describeTakeover({ ...waiting, status: 'failed' }).headline, 'Your shop was not brought over')
 })

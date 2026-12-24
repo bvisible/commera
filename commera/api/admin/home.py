@@ -24,6 +24,7 @@ from commera.shop_themes.doctype.shop_theme.shop_theme import (
 from commera.storefront_access import SETTINGS_DOCTYPE, get_store_name
 from commera.taxes.regional import india
 from commera.utils import get_store_company
+from commera.webshop_catalog import takeover  # //// Neoffice — see get_home
 
 PUBLISH_ROLES = SHOP_OWNER_ROLES  # //// Neoffice — upstream: the System Manager alone
 
@@ -120,8 +121,10 @@ def get_home():
 
 	settings = frappe.get_cached_doc(SETTINGS_DOCTYPE)
 	theme = resolve_active_theme()
+	awaited = takeover.get_state()  # //// Neoffice — the webshop's products are not here yet
 	return {
-		"published": bool(settings.storefront_published),
+		"published": bool(settings.storefront_published) and not awaited,  # //// Neoffice — `awaited`
+		"takeover": awaited,  # //// Neoffice
 		"site": get_site(),  # //// Neoffice
 		"can_publish": bool(set(PUBLISH_ROLES) & set(frappe.get_roles())),  # //// Neoffice
 		"store_name": get_store_name(),

@@ -30,6 +30,7 @@ from commera.sdk.format import image_url, money_html, product_url
 from commera.search.facets import get_facet_counts_qb
 from commera.storefront_access import is_storefront_hidden
 from commera.utils import get_product_base_query
+from commera.webshop_catalog import takeover
 
 PRODUCT_LIMIT = 8
 BRAND_LIMIT = 20
@@ -42,9 +43,9 @@ SCRIPT_SCHEMES = ("javascript:", "data:", "vbscript:")
 
 
 def takes_over_webshop_blocks() -> bool:
-	"""Whether the pages that include the webshop's two carousels are drawn by these: always, with the webshop
-	or without it (the `replaces_when` of `website_components` in hooks.py)."""
-	return True
+	"""Whether the pages that include the webshop's two carousels are drawn by these, with the webshop or without it (the
+	`replaces_when` of `website_components` in hooks.py): always, once its products have been taken over."""
+	return not takeover.is_awaited()
 
 
 def commera_carousel_products(
