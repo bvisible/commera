@@ -38987,7 +38987,7 @@ msgstr "Le message porte votre marque. La réponse arrive chez vous."
 
 #: commera/commera_b2b/reseller_catalogues/refusals.py
 msgid "The name cannot hold the signs less than and greater than."
-msgstr "Le nom ne peut pas contenir les signes < et >."
+msgstr "Le nom ne peut pas contenir les signes inférieur et supérieur."
 
 #: commera/themes/commera_standard/pages/account/catalogue_new.html
 msgid "The prices"

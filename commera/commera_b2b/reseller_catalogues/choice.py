@@ -3,7 +3,7 @@
 what the reseller's shop shows (`partner_api.catalogue.sold`), and it is kept as links: a category renamed keeps its products."""
 
 import frappe
-from frappe.query_builder import Order
+from frappe.query_builder import DocType, Order
 from frappe.query_builder.functions import Count, IfNull, Max, Min, NullIf
 from frappe.utils import cint
 from frappe.utils.nestedset import get_descendants_of
@@ -133,15 +133,20 @@ def find_pages(
 		.limit(limit)
 		.run(as_dict=True)
 	)
-	position = get_positions()
-	rows.sort(
+	return put_in_order(rows, get_positions())
+
+
+def put_in_order(rows: list, position: dict[str, int]) -> list:
+	"""The categories as the menu has them, those it does not show at the end, one after the other: a heading comes once."""
+	return sorted(
+		rows,
 		key=lambda row: (
 			position.get(row.item_group, len(position)),
+			row.item_group or "",
 			(row.display_name or "").casefold(),
 			row.name,
-		)
+		),
 	)
-	return rows
 
 
 def read(chosen: dict) -> list[frappe._dict]:
@@ -307,13 +312,22 @@ def pick_page() -> list[frappe._dict]:
 	return list(picked.values())
 
 
-def pick_examples(rules: list[dict], how_many: int = 5) -> list[frappe._dict]:
+def pick_examples(rules: list[dict], price_lists: list[str], how_many: int = 5) -> list[frappe._dict]:
 	"""A few products to show what the margins make: one for each kind of margin of its own, the others of various
-	categories."""
+	categories, among those the reseller has a price for."""
 	query, page, _item, category = shown_pages()
+	size, price = DocType("Color Size Item"), DocType("Item Price")
 	various = [
 		name
-		for _group, name in query.select(category, Min(page.name)).groupby(category).limit(how_many).run()
+		for _group, name in query.join(size)
+		.on((size.parent == page.name) & (size.parenttype == PRODUCT))
+		.join(price)
+		.on(price.item_code == size.item_code)
+		.where(price.price_list.isin(price_lists or [""]) & (price.price_list_rate > 0))
+		.select(category, Min(page.name))
+		.groupby(category)
+		.limit(how_many)
+		.run()
 	]
 	found = find_pages(only(products=various)) if various else []
 	keys = {kind: key for key, kind in LISTS.items() if key != "removed"}

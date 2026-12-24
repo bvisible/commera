@@ -62,6 +62,15 @@ def get_vat_rates(codes: list[str], company: str | None) -> dict[str, float]:
 	return rates
 
 
+def is_vat_on_items(company: str | None) -> bool:
+	"""A shop may hold its rates on its items alone: its own template then says 0 for the account theirs fill."""
+	template = get_page_template(company) if company else None
+	accounts = [account for account, _rate in get_template_rates(template)] if template else []
+	theirs = frappe.get_all("Item Tax Template", filters={"company": company, "disabled": 0}, pluck="name")
+	filters = {"parent": ["in", theirs], "tax_type": ["in", accounts], "tax_rate": [">", 0]}
+	return bool(accounts and theirs and frappe.db.exists("Item Tax Template Detail", filters))
+
+
 class Pricing:
 	"""The prices of one reseller in the shop of the request (`in_shop`), read as the reseller: the shop's taxes depend on
 	who buys."""
@@ -76,7 +85,8 @@ class Pricing:
 		self.standard_rate = get_standard_rate(self.company)
 		self.rounding = profile.rounding
 		# nothing to add where the shop charges this buyer none: the page then does not offer it
-		self.with_vat = bool(profile.with_vat and self.standard_rate)
+		self.charges_vat = bool(self.standard_rate) or is_vat_on_items(self.company)
+		self.with_vat = bool(profile.with_vat and self.charges_vat)
 		self.margins = Margins(profile.margins, profile.margin_percent, choice.get_lineage_reader())
 
 	def read(self, codes: list[str]) -> dict[str, tuple[Decimal | None, float]]:

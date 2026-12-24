@@ -41427,7 +41427,7 @@ msgstr "Die Nachricht trägt Ihre Marke. Die Antwort kommt zu Ihnen."
 
 #: commera/commera_b2b/reseller_catalogues/refusals.py
 msgid "The name cannot hold the signs less than and greater than."
-msgstr "Der Name darf die Zeichen « < » und « > » nicht enthalten."
+msgstr "Der Name darf die Zeichen für kleiner und grösser nicht enthalten."
 
 #: commera/themes/commera_standard/pages/account/catalogue_new.html
 msgid "The prices"

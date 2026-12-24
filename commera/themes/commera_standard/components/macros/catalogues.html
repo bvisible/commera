@@ -80,12 +80,12 @@
 	<label class="relative block">
 		<span class="sr-only">{{ placeholder }}</span>
 		<span class="pointer-events-none absolute inset-y-0 start-3.5 grid place-items-center text-ink-gray-5">{{ icon("search", "size-[18px]") }}</span>
-		<input type="search" x-model="query" @input.debounce.300ms="find_products()" @keydown.enter.prevent="find_products()" @keydown.escape.stop="forget_search()" maxlength="140" autocomplete="off" class="field ps-11" placeholder="{{ placeholder }}">
+		<input type="search" x-ref="finder" x-model="query" @input.debounce.300ms="find_products()" @keydown.enter.prevent="find_products()" @keydown.escape.stop="forget_search()" maxlength="140" autocomplete="off" class="field ps-11" placeholder="{{ placeholder }}">
 	</label>
 	<div x-cloak x-show="searched" class="absolute inset-x-0 top-full z-30 mt-1.5 max-h-96 overflow-y-auto popover p-1.5">
 		<p x-show="!found.length" class="px-3 py-2.5 text-base text-ink-gray-6">{{ _("No product has this name or this reference.") }}</p>
 		<template x-for="product in found" :key="product.name">
-			<button type="button" @click="{{ picks }}" :disabled="{{ known }}" class="flex w-full items-center gap-3 rounded-lg px-2.5 py-2 text-start hover:bg-surface-gray-2">
+			<button type="button" @click="{{ picks }}; search_another($refs.finder)" :disabled="{{ known }}" class="flex w-full items-center gap-3 rounded-lg px-2.5 py-2 text-start hover:bg-surface-gray-2">
 				{{ picture("product.image") }}
 				<span class="min-w-0 flex-1"><span class="block truncate text-base font-medium text-ink-gray-9" x-text="product.title"></span><span class="block truncate text-sm text-ink-gray-6" x-text="product.reference"></span></span>
 				<span x-show="!({{ known }})" class="text-ink-gray-7">{{ icon("plus", "size-[18px]") }}</span>

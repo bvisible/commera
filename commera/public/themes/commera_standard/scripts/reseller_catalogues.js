@@ -337,6 +337,16 @@ function product_finder() {
 			}
 		},
 
+		// The next name typed takes the place of this one. A phone would only open its keyboard over the answers.
+		search_another(box) {
+			if (!matchMedia('(pointer: fine)').matches) return;
+			this.$nextTick(() => {
+				if (!box.offsetParent) return;
+				box.focus();
+				box.select();
+			});
+		},
+
 		forget_search() {
 			this.query = '';
 			this.found = [];
