@@ -1,10 +1,13 @@
-<!-- //// Neoffice — added file (no upstream equivalent): the brand of the product, one of the company's (design board 21). -->
+<!-- //// Neoffice — added file (no upstream equivalent): the brand of the product, one of the company's (design board 21), and
+     the way to the page the shop has for it: its logo, its text, its words in Google. -->
 <script setup>
 import { computed, ref } from 'vue'
 import { refDebounced } from '@vueuse/core'
-import { Combobox } from 'frappe-ui'
+import { Button, Combobox } from 'frappe-ui'
+import CategoryPageDrawer from '../neo/CategoryPageDrawer.vue'
 import ProductSection from './ProductSection.vue'
 import { useAdminRead } from '../../data/api'
+import { canPublish } from '../../data/boot'
 import { __ } from '../../data/translation'
 
 const props = defineProps({ draft: { type: Object, required: true } })
@@ -17,6 +20,7 @@ const brand = computed({
   get: () => props.draft.brand || null,
   set: (value) => (props.draft.brand = value ?? ''),
 })
+const isPageOpen = ref(false)
 const options = computed(() => {
   const found = results.data ?? []
   const own = brand.value && !found.some((option) => option.value === brand.value) ? [{ label: brand.value, value: brand.value }] : []
@@ -39,5 +43,9 @@ const options = computed(() => {
       :placeholder="__('No brand')"
       :aria-label="__('Brand', null, 'The brand of a product')"
     />
+    <template v-if="brand && canPublish">
+      <Button class="mt-2" variant="ghost" size="sm" icon-left="lucide-image" :label="__('The page of this brand')" @click="isPageOpen = true" />
+      <CategoryPageDrawer :key="brand" v-model:open="isPageOpen" :brand="brand" :title="brand" />
+    </template>
   </ProductSection>
 </template>

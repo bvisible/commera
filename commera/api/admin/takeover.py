@@ -4,12 +4,13 @@
 import frappe
 
 from commera.roles import SHOP_OWNER_ROLES
-from commera.webshop_catalog import takeover
+from commera.webshop_catalog import migration, takeover
 
 
 @frappe.whitelist(methods=["POST"])
 def start_takeover():
 	frappe.only_for(SHOP_OWNER_ROLES)
 	if takeover.read_awaited():
+		migration.check_ready()
 		takeover.start()
 	return takeover.get_state()

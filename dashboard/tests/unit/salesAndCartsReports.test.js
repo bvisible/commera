@@ -6,6 +6,7 @@ import * as Vue from 'vue'
 import { findNode, loadComponent, mount } from '../helpers/mountVue.js'
 import { hasValues, reportParams } from '../../src/data/analytics.js'
 import { changeSince } from '../../src/data/neoAnalytics.js'
+import { contentsOf } from '../../src/components/neo/cartText.js'
 
 const box = (tag) => ({
   inheritAttrs: false,
@@ -35,7 +36,7 @@ function open(name, data, props, phone = false, error = null) {
     EmptyState: { props: ['title', 'description'], render() { return Vue.h('empty', [this.title, this.description, this.$slots.default?.()]) } },
     Thumb: box('thumb'), ShopFilter: box('shops'),
     ia: { density: 44 }, severalShops: Vue.ref(false), useIsMobile: () => Vue.ref(phone),
-    useAdminRead, reportParams, changeSince, hasValues, __, errorMessage: (error) => error.message,
+    useAdminRead, reportParams, changeSince, hasValues, contentsOf, __, errorMessage: (error) => error.message,
     count: String, money: (amount) => `CHF ${amount}`, shortDate: String, productRoute: (product) => `/products/${product}`,
   })
   const state = Vue.reactive(props)

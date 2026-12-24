@@ -22,6 +22,7 @@ SITE_OFFLINE, SITE_MAINTENANCE, THIS_SHOP, EVERY_SHOP = (
 	"shop",
 	"every_shop",
 )
+OF_ITS_SITE = (SITE_OFFLINE, SITE_MAINTENANCE)
 # The switch, the words a visitor reads, the hour the shop opens at by itself: of one shop, and of all of them at once.
 OF_ONE = ("custom_shop_closed", "custom_shop_closed_message", "custom_shop_opens_on")
 OF_ALL = ("custom_maintenance", "custom_maintenance_message", "custom_maintenance_ends")
@@ -129,10 +130,14 @@ def get_kept_of_one(profile) -> tuple:
 	return tuple(kept)
 
 
-def find(profile=None) -> dict | None:
-	"""What closes the shop of `profile`, this request's unless told: `by`, `message`, `ends`. None: it is open."""
+def find(profile=None, with_its_site: bool = True) -> dict | None:
+	"""What closes the shop of `profile`, this request's unless told: `by`, `message`, `ends`. None: it is open. Without its
+	site: the shop's own switch alone, which a website offline hides."""
 	profile = profile or shop.get_profile() or {}
-	offline = any(profile.get(field) is not None and not cint(profile.get(field)) for field in ONLINE_FIELDS)
+	# The old shop never asked whether its website was said online: it sells on until its merchant answers for it, before the
+	# takeover (get_shops_sold_offline).
+	asked = ONLINE_FIELDS[:1] if takeover.is_serving() else ONLINE_FIELDS
+	offline = any(profile.get(field) is not None and not cint(profile.get(field)) for field in asked)
 	# The server reads its own pages before the site goes online: Nora looks at the site she builds (the theme's flag).
 	offline = offline and not frappe.local.flags.server_side_render
 	for by, (closed, message, ends) in (
@@ -142,15 +147,38 @@ def find(profile=None) -> dict | None:
 		(THIS_SHOP, get_kept_of_one(profile)),
 		(EVERY_SHOP, get_kept_of_all()),
 	):
+		if by in OF_ITS_SITE and not with_its_site:
+			continue
 		# Past its hour a shop is open: its record says so a few minutes later (open_due_shops).
 		if cint(closed) and not (ends and get_datetime(ends) <= now_datetime()):
 			return frappe._dict(by=by, message=message or "", ends=ends)
 	return None
 
 
-def describe(profile=None) -> dict | None:
+def get_shops_sold_offline() -> list[dict]:
+	"""The websites said offline whose former shop still sells: this shop would open closed on them, and nobody decided it.
+	Their merchant puts each one online, or closes its shop, before the takeover (migration.check_ready)."""
+	if not takeover.is_serving() or not shop.has_profiles():
+		return []
+	if not frappe.get_meta(PROFILE).has_field(ONLINE_FIELDS[1]):
+		return []
+	rows = frappe.get_all(
+		PROFILE,
+		filters={ONLINE_FIELDS[0]: 1, ONLINE_FIELDS[1]: 0},
+		fields=["*"],
+		order_by="is_default desc, title asc",
+	)
+	return [
+		{"name": row.name, "title": row.title or row.name}
+		for row in rows
+		# A website that only presents leads nobody to a shop, unless it is the one that answers everywhere.
+		if (cint(row.is_default) or row.get("site_kind") != "Showcase") and not find(row)
+	]
+
+
+def describe(profile=None, with_its_site: bool = True) -> dict | None:
 	"""What closes a shop, for its merchant's screens. None: it is open."""
-	found = find(profile)
+	found = find(profile, with_its_site)
 	return (
 		{"by": found.by, "message": found.message, "ends": cstr(found.ends or "") or None} if found else None
 	)

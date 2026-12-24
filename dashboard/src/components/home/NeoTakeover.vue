@@ -1,14 +1,18 @@
 <!-- //// Neoffice — added file (no upstream equivalent): Home's button that brings the former shop over -->
 <script setup>
-import { onBeforeUnmount, ref, watch } from 'vue'
-import { Button, Dialog } from 'frappe-ui'
+import { computed, onBeforeUnmount, ref, watch } from 'vue'
+import { Button, Dialog, toast } from 'frappe-ui'
 import { canPublish } from '../../data/boot'
 import { trySubmit, useAdminAction } from '../../data/api'
+import { errorMessage } from '../../data/errors'
+import { callShops } from '../../data/shops'
+import { siteToAnswerFor } from '../../data/takeover'
 import { __ } from '../../data/translation'
 
 const props = defineProps({ takeover: { type: Object, required: true } })
 const emit = defineEmits(['change'])
 const EVERY = 5000
+const oldSettings = '/app/webshop-settings'
 
 const isAsking = ref(false)
 const startAction = useAdminAction('takeover.start_takeover')
@@ -16,6 +20,18 @@ const startAction = useAdminAction('takeover.start_takeover')
 async function start(close) {
   if (!(await trySubmit(startAction, {}))) return
   close()
+  emit('change')
+}
+
+// The takeover waits for one website: the new shop would open closed on it. The other answer is « Close the shop », beside.
+const site = computed(() => siteToAnswerFor(props.takeover))
+const isPuttingOnline = ref(false)
+
+async function putOnline() {
+  isPuttingOnline.value = true
+  const { error } = await callShops('put_site_online', { shop: site.value.name })
+  isPuttingOnline.value = false
+  if (error) return toast.error(errorMessage(error))
   emit('change')
 }
 
@@ -34,7 +50,15 @@ onBeforeUnmount(() => clearInterval(timer))
 
 <template>
   <Button
-    v-if="canPublish"
+    v-if="canPublish && site"
+    variant="solid"
+    size="md"
+    :label="__('Put the website online')"
+    :loading="isPuttingOnline"
+    @click="putOnline"
+  />
+  <Button
+    v-else-if="canPublish"
     variant="solid"
     size="md"
     icon-left="lucide-store"
@@ -42,6 +66,8 @@ onBeforeUnmount(() => clearInterval(timer))
     :loading="takeover.status === 'running'"
     @click="isAsking = true"
   />
+  <!-- Until then the former shop serves the visitors by its own settings: its only door from here. -->
+  <Button v-if="canPublish && takeover.status !== 'running'" variant="ghost" size="md" :label="__('Settings of the former shop')" icon-right="lucide-external-link" :href="oldSettings" target="_blank" />
   <Dialog
     v-model:open="isAsking"
     :title="__('Bring your shop over?')"

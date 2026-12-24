@@ -8,7 +8,7 @@ import ReportStats from '../../components/ReportStats.vue'
 import PageBody from '../../components/PageBody.vue'
 import EmptyState from '../../components/EmptyState.vue'
 import ListSkeleton from '../../components/ListSkeleton.vue'
-import CartReport from '../../components/neo/CartReport.vue' //// Neoffice
+import StorefrontReports from '../../components/neo/StorefrontReports.vue' //// Neoffice
 import { useAdminRead } from '../../data/api'
 import { errorMessage } from '../../data/errors'
 import { hasValues, reportParams, REPORT_RANGES } from '../../data/analytics'
@@ -185,7 +185,7 @@ const stats = computed(() => {
       </div>
 
       <!-- //// Neoffice -->
-      <CartReport v-model:shop="shop" class="mt-6" :range="range" />
+      <StorefrontReports v-model:shop="shop" class="mt-6" :range="range" />
 
       <section class="mt-6 rounded-5 border border-outline-gray-1">
         <h2 class="px-4 py-3 text-lg-semibold text-ink-gray-8">{{ __('Top pages') }}</h2>

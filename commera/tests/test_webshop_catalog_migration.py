@@ -18,7 +18,7 @@ from frappe.website.utils import cleanup_page_name
 from commera import guest_gates, merchant_feed_rules, old_addresses, webshop_migration
 from commera.closure import OF_ALL
 from commera.commera_ecommerce.doctype.commera_menu.commera_menu import delete_subtree  # //// Neoffice
-from commera.patches import copy_the_google_feed_of_the_webshop
+from commera.patches import copy_the_google_feed_of_the_webshop, propose_the_cross_offers_of_the_old_shop
 from commera.tests import test_payment_hooks as hooks  # //// Neoffice
 from commera.tests import webshop_stand_ins
 from commera.tests.shop_sheet_support import read
@@ -782,6 +782,67 @@ class TestPages(MigrationCase):
 		configurator = frappe.db.get_value("Style Attribute Variant", self.page, "configurator")
 		linked = frappe.get_all("Recommended Variant", filters={"parent": configurator}, pluck="item_variant")
 		self.assertEqual(linked, [other_page])
+
+	def offer(self, item_code: str, **values) -> None:
+		"""A « Cross Sell Offer » of the old shop, shown on the page of the plain product unless said otherwise."""
+		row = {"trigger_type": "Item", "trigger_item": self.plain, "show_on_product_page": 1, "enabled": 1}
+		doc = frappe.new_doc("Cross Sell Offer")
+		doc.update({"title": "ZZ offer", "offer_item": item_code, "discount_type": "None", **row, **values})
+		doc.name = frappe.generate_hash(length=10)
+		doc.db_insert()
+
+	def get_proposed(self) -> list[str]:
+		configurator = frappe.db.get_value("Style Attribute Variant", self.page, "configurator")
+		filters = {"parent": configurator}
+		return frappe.get_all("Recommended Variant", filters=filters, pluck="item_variant", order_by="idx")
+
+	def test_what_the_old_shop_offered_beside_a_product_is_proposed_on_its_page(self):
+		by_item, by_group, hidden = (self.make_priced_plain_item() for _ in range(3))
+		for code in (by_item, by_group, hidden):
+			self.publish(code)
+		self.run_migration("products")
+		group = frappe.db.get_value("Item", self.plain, "item_group")
+		above = frappe.db.get_value("Item Group", group, "parent_item_group") or group
+		self.offer(
+			by_group, trigger_type="Item Group", trigger_item=None, trigger_item_group=above, priority=1
+		)
+		self.offer(by_item, priority=5)
+		for left_out in (
+			{"enabled": 0},
+			{"show_on_product_page": 0},
+			{"valid_upto": "2020-01-01"},
+			{"valid_from": "2099-01-01"},
+			{"only_customer_group": frappe.db.get_value("Customer Group", {"is_group": 0}, "name")},
+			{"trigger_item": hidden},
+		):
+			self.offer(hidden, **left_out)
+
+		self.apply()
+		self.apply()
+
+		self.assertEqual(self.get_proposed(), [self.get_pages(code)[0].name for code in (by_item, by_group)])
+
+	def test_a_shop_taken_over_before_receives_the_offers_and_nothing_its_merchant_took_off(self):
+		chosen, offered = self.make_priced_plain_item(), self.make_priced_plain_item()
+		for code in (chosen, offered):
+			self.publish(code)
+		self.run_migration("products")
+		sheet = frappe.get_doc("Website Item", {"item_code": self.plain})
+		sheet.append(
+			"recommended_items",
+			{"website_item": frappe.db.get_value("Website Item", {"item_code": chosen}, "name")},
+		)
+		sheet.save()
+		self.offer(offered)
+
+		with patch.object(migration, "get_journal", return_value={}):
+			propose_the_cross_offers_of_the_old_shop.execute()
+		self.assertEqual(self.get_proposed(), [])
+		with patch.object(migration, "get_journal", return_value={"settings": {}}):
+			propose_the_cross_offers_of_the_old_shop.execute()
+			propose_the_cross_offers_of_the_old_shop.execute()
+
+		self.assertEqual(self.get_proposed(), [self.get_pages(offered)[0].name])
 
 	def test_running_again_changes_nothing(self):
 		self.apply()

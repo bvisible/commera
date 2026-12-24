@@ -127,6 +127,7 @@ CLASSES = {
 	"catalog.set_variant_price": "B",
 	"catalog.set_variant_published": "B",
 	"catalog.update_product": "B",
+	"brand_page.save_brand_page": "B",  # //// Neoffice — the words of the page of a brand
 	"category_page.save_category_page": "B",
 	"closure.close_shop": "B",  # //// Neoffice — a shop closed for a while
 	"closure.open_shop": "B",  # //// Neoffice — a shop closed for a while

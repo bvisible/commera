@@ -192,8 +192,6 @@ doc_events = {
 			"commera.orders.return_requests.keep_reasons_with_the_delay",  # after the delay above
 		],
 	},
-	# « online purchase » switched off stops Commera too (guest_gates.py).
-	"Webshop Settings": {"on_update": "commera.guest_gates.remember_purchase_switch"},
 	"Coupon Code": {"validate": "commera.discounts.neo_codes.keep_shop_coupon"},
 	# A shop discount is a Pricing Rule (discounts/records.py), no longer upstream's "Commera Discount": it stays out of
 	# the ERP's engine, it is kept once orders used it, and its changes clear the cache.

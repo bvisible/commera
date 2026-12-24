@@ -11,7 +11,7 @@ from frappe.utils import get_fullname
 from frappe.utils.data import add_days, cint, cstr, flt, getdate, strip_html  # //// Neoffice
 
 from commera import telemetry
-from commera.api.admin import neo_orders, paid_elsewhere  # //// Neoffice
+from commera.api.admin import neo_carts, neo_orders, paid_elsewhere  # //// Neoffice
 from commera.api.admin.inventory import get_inventory
 from commera.api.admin.plugins import query_deliveries
 from commera.cart_charges import get_order_charge_lines
@@ -145,12 +145,12 @@ def get_orders(
 	# //// Neoffice — counted apart: the other tabs add up to All, this one crosses them.
 	total = sum(tab_counts.values())
 	tab_counts[RETURNS_TAB] = neo_orders.count_orders_with_returns(filters, or_filters)
-	# //// Neoffice — asked only on the tab that shows them
-	stage_counts = (
-		neo_orders.count_pickup_stages(filters, or_filters, tab_counts["to_collect"])
-		if status == "to_collect"
-		else {}
-	)
+	if status == neo_carts.TAB:  # //// Neoffice — the carts nobody ordered
+		return {
+			**neo_carts.list_carts(search, start, page_length, website_profile),
+			"tab_counts": tab_counts,
+		}
+	stage_counts = neo_orders.read_stage_counts(status, filters, or_filters, tab_counts)  # //// Neoffice
 	filters.extend(tab_filters)  # //// Neoffice — see narrow_to_tab
 	if status:
 		total = tab_counts[status]

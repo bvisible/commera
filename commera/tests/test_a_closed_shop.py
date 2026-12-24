@@ -11,6 +11,7 @@ from frappe.tests import IntegrationTestCase
 from frappe.utils import add_to_date, get_datetime, now_datetime, set_request
 
 from commera import account_menu, closure, guest_gates, shop
+from commera.api.admin import takeover as takeover_api
 from commera.commera_b2b.partner_api import renderer
 from commera.commera_b2b.partner_api.renderer import ROUTES, PartnerApiRenderer
 from commera.neo_storefront_access import guard_api_request
@@ -25,7 +26,7 @@ from commera.tests.guest_gate_support import (
 )
 from commera.tests.shop_support import use_shop
 from commera.tests.test_admin_shops import CLERK, MERCHANT, PROFILE, TITLE, ShopScreenCase
-from commera.webshop_catalog import takeover
+from commera.webshop_catalog import migration, preflight, takeover
 
 PACKAGE = Path(__file__).resolve().parents[1]
 WORDS = "We are counting our stock."
@@ -123,6 +124,22 @@ class TestTheWebsiteComesFirst(ClosedShopCase):
 	def test_a_website_offline_closes_its_shop(self):
 		use_shop(self, website_online=0)
 		self.assert_closed()
+
+	def test_before_the_takeover_a_website_offline_leaves_the_old_shop_as_it_was(self):
+		"""The mark « offline » was first put by a patch that read the home alone: a website whose home did not answer may have
+		sold all along, and nobody decided to close it."""
+		use_shop(self, enabled=1, website_online=0)
+		with patch.object(takeover, "is_serving", return_value=True):
+			self.assertIsNone(closure.find())
+			for user in OUTSIDE:
+				self.assertNotEqual(get_page_of_the_shop(user, "/all-products").status_code, 503)
+				for method in OLD_SHOP:
+					with self.subTest(user=user, method=method):
+						call(user, method)
+			for closing in ({"maintenance_mode": 1}, {"enabled": 0}, {"custom_shop_closed": 1}):
+				with self.subTest(closing=closing):
+					use_shop(self, **{"enabled": 1, "website_online": 0, **closing})
+					self.assertIsNotNone(closure.find(), "what somebody decided still closes it")
 
 	def test_a_website_in_maintenance_closes_its_shop_and_says_its_own_words(self):
 		use_shop(self, website_online=1, maintenance_mode=1, maintenance_message=WORDS)
@@ -320,6 +337,9 @@ class TestTheMerchantClosesAndOpens(ClosedShopCase):
 		frappe.db.set_value(PROFILE, TITLE, "website_online", 0)
 		frappe.set_user(MERCHANT)
 		self.assertEqual(self.closure.get_closure(TITLE)["closed"]["by"], "site_offline")
+		self.assertIsNone(self.closure.get_closure(TITLE)["switch"], "its merchant closed nothing")
+		said = self.closure.close_shop(TITLE, WORDS)
+		self.assertEqual((said["closed"]["by"], said["switch"]["message"]), ("site_offline", WORDS))
 
 	def test_the_home_says_what_the_visitors_meet_when_the_main_profile_answers_nobody(self):
 		frappe.db.set_value(PROFILE, {"is_default": 1}, "enabled", 0)
@@ -337,6 +357,61 @@ class TestTheMerchantClosesAndOpens(ClosedShopCase):
 			self.closure.open_shop()
 			self.assertIsNone(self.closure.get_closure()["closed"])
 		self.assertFalse(frappe.db.get_single_value("Commera Settings", "custom_maintenance"))
+
+
+class TestAWebsiteOfflineWhoseFormerShopSells(ShopScreenCase):
+	"""This shop would open closed on it: its merchant answers for it before the takeover."""
+
+	def setUp(self):
+		super().setUp()
+		from commera.api.admin import closure as screen
+
+		self.screen = screen
+		for target, name, value in (
+			(takeover, "is_serving", True),
+			(takeover, "read_awaited", True),
+			(takeover, "start", None),
+			(migration.preflight, "is_webshop_installed", True),
+		):
+			self.enterContext(patch.object(target, name, return_value=value))
+		self.make_shop()
+		for name in frappe.get_all(PROFILE, pluck="name"):
+			frappe.db.set_value(PROFILE, name, {"enabled": 1, "website_online": int(name != TITLE)})
+		frappe.set_user(MERCHANT)
+
+	def get_named(self) -> list:
+		return [row["name"] for row in takeover.get_state()["sold_offline"]]
+
+	def test_the_takeover_names_it_and_does_not_start(self):
+		self.assertEqual(self.get_named(), [TITLE])
+		for start in (takeover_api.start_takeover, migration.check_ready):
+			self.assertRaisesRegex(frappe.ValidationError, TITLE, start)
+		self.assertIn(TITLE, preflight.render_report(preflight.get_preflight_report()))
+
+	def test_online_or_closed_the_takeover_starts(self):
+		for answer in (
+			lambda: frappe.db.set_value(PROFILE, TITLE, "website_online", 1),
+			lambda: self.screen.close_shop(TITLE),
+			self.screen.close_shop,
+			lambda: frappe.db.set_value(PROFILE, TITLE, "enabled", 0),
+		):
+			frappe.db.savepoint("asked")
+			answer()
+			self.assertEqual(self.get_named(), [])
+			takeover_api.start_takeover()
+			frappe.db.rollback(save_point="asked")
+			for doctype, name in ((PROFILE, TITLE), ("Webshop Settings", "Webshop Settings")):
+				frappe.clear_document_cache(doctype, name)
+
+	def test_a_website_that_only_presents_is_not_named(self):
+		if not frappe.get_meta(PROFILE).has_field("site_kind"):
+			self.skipTest("the theme is not installed here")
+		frappe.db.set_value(PROFILE, TITLE, {"site_kind": "Showcase", "is_default": 0})
+		self.assertEqual(self.get_named(), [])
+
+	def test_nothing_is_asked_once_the_shop_is_taken_over(self):
+		with patch.object(takeover, "is_serving", return_value=False):
+			self.assertEqual(self.get_named(), [])
 
 
 class TestAClosedShopAnswersAPartnerSo(IntegrationTestCase):

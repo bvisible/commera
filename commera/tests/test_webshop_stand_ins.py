@@ -10,17 +10,17 @@ from commera.tests import webshop_stand_ins
 
 
 class TestTheWebshopStandIns(IntegrationTestCase):
-	def test_the_switch_of_the_old_shop_is_read_while_the_stand_in_is_there_and_never_after(self):
-		settings = guest_gates.PURCHASE_SETTINGS
+	def test_the_settings_of_the_old_shop_are_read_while_the_stand_in_is_there_and_never_after(self):
+		settings = "Webshop Settings"
 		if frappe.db.exists("DocType", settings):
 			self.skipTest("the real webshop is installed: nothing stands in for it")
-		self.assertIsNone(guest_gates.get_purchase_switch())
+		self.assertEqual(guest_gates._fields(settings), {})
 
 		created = webshop_stand_ins.ensure()
 		try:
 			self.assertIn(settings, created)
-			self.assertIsNotNone(guest_gates.get_purchase_switch())
+			self.assertIn("enabled", guest_gates._fields(settings))
 		finally:
 			webshop_stand_ins.drop(created)
 
-		self.assertIsNone(guest_gates.get_purchase_switch())
+		self.assertEqual(guest_gates._fields(settings), {})

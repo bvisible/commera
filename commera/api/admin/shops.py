@@ -95,7 +95,7 @@ def hides_prices(doc) -> bool:
 
 def get_buying_mode(doc) -> str:
 	mode = shops.BUYING_OPTIONS.get(doc.get(shops.BUYING_FIELD), shops.ONLINE)
-	return shops.QUOTE if mode == shops.ONLINE and guest_gates.takes_requests_everywhere() else mode
+	return guest_gates.apply_the_rule_of_every_shop(mode)
 
 
 def new_account_field(doc) -> str:
@@ -105,16 +105,8 @@ def new_account_field(doc) -> str:
 
 
 def get_store_wide() -> list[str]:
-	"""What is decided for the whole store, that no shop can leave by its own sheet: the online purchase switched off (in
-	the Website space), the prices shown to nobody."""
-	return [
-		key
-		for key, applies in (
-			("buying", guest_gates.is_purchase_switched_off()),
-			("hide_prices", guest_gates.shows_no_price()),
-		)
-		if applies
-	]
+	"""What is decided for the whole store, that no shop can leave by its own sheet: the prices shown to nobody."""
+	return ["hide_prices"] if guest_gates.shows_no_price() else []
 
 
 def get_quote_requesters() -> str:
@@ -390,13 +382,15 @@ def set_audience(doc, audience: str) -> None:
 	doc.b2b_only = business
 
 
+def get_buying_words(mode: str) -> str | None:
+	return next((option for option, value in shops.BUYING_OPTIONS.items() if value == mode), None)
+
+
 def set_buying_mode(doc, mode: str) -> None:
-	words = {value: option for option, value in shops.BUYING_OPTIONS.items()}
-	if mode not in words:
+	words = get_buying_words(mode)
+	if not words:
 		frappe.throw(_("A shop sells online, takes quote requests or shows its catalogue only."))
-	if mode != get_buying_mode(doc) and guest_gates.is_purchase_switched_off():
-		frappe.throw(_("Online purchase is switched off for every shop, in the Website space."))
-	doc.set(shops.BUYING_FIELD, words[mode])
+	doc.set(shops.BUYING_FIELD, words)
 
 
 def set_hidden_prices(doc, hidden) -> None:
@@ -422,8 +416,11 @@ def leave_the_rules_of_the_store(values: dict) -> None:
 	given, freed = {}, {}
 	if not cint(values.get("login_required", 1)) and cint(guest_gates.get_rule(guest_gates.LOGIN_REQUIRED)):
 		given[shops.LOGIN_FIELD], freed[guest_gates.LOGIN_REQUIRED] = 1, 0
-	if values.get("buying") == shops.ONLINE and cint(guest_gates.get_rule(guest_gates.QUOTE_MODE)):
-		given[shops.BUYING_FIELD], freed[guest_gates.QUOTE_MODE] = "Quote requests", 0
+	buying, rule = values.get("buying"), guest_gates.apply_the_rule_of_every_shop(shops.ONLINE)
+	# Nothing leaves « online », and a shop that becomes a catalogue leaves nothing.
+	sells_more = rule != shops.ONLINE and buying in (shops.ONLINE, shops.QUOTE) and buying != rule
+	if sells_more:
+		given[shops.BUYING_FIELD], freed[guest_gates.QUOTE_MODE] = get_buying_words(rule), 0
 	if (
 		not cint(values.get("hide_prices", 1))
 		and guest_gates.get_prices_shown() == guest_gates.PRICES_SIGNED_IN
@@ -438,6 +435,8 @@ def leave_the_rules_of_the_store(values: dict) -> None:
 			own.pop(shops.BUYING_FIELD, None)
 		if own:
 			frappe.db.set_value(PROFILE, row.name, own)
+	if sells_more:
+		frappe.db.set_default(guest_gates.PURCHASE_OFF, 0)
 	for fieldname, value in freed.items():
 		frappe.db.set_single_value(guest_gates.SETTINGS, fieldname, value)
 	frappe.clear_document_cache(guest_gates.SETTINGS, guest_gates.SETTINGS)

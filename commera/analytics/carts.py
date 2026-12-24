@@ -21,7 +21,7 @@ from frappe.query_builder.functions import Coalesce, Count, Date, IfNull, Min, S
 from frappe.utils import create_batch
 from frappe.utils.caching import redis_cache
 from frappe.utils.data import add_days, cint, flt, get_datetime, getdate, now_datetime
-from pypika.terms import Values
+from pypika.terms import Values, ValueWrapper
 
 from commera import shop
 from commera.cart_prices import MARKET_FIELD
@@ -40,6 +40,9 @@ RATE_KEPT_SECONDS = 3600
 BIGGEST_LIMIT = 5
 NAMED_ITEMS = 2
 BATCH = 500
+# The list of the carts nobody ordered: the last ones touched, of the weeks a cart still says whose it is.
+WAITING_LIMIT = 500
+BEFORE_ANY_CART = "2000-01-01"
 
 
 # Writing. The row of the cart is locked first, by its save as by the order: two writers never wait for each other.
@@ -253,6 +256,14 @@ def get_sources(start, end, website_profile: str | None) -> list:
 	return [source(start, end, website_profile) for source in (RecordedCarts, FormerCarts)]
 
 
+def get_waiting(website_profile: str | None = None, key: str | None = None) -> list:
+	"""The carts somebody filled and has not ordered, the last one touched first; `key`: that one alone."""
+	since = add_days(now_datetime(), -BUYER_KEPT_DAYS)
+	sources = get_sources(getdate(BEFORE_ANY_CART), getdate(), website_profile)
+	rows = [row for source in sources for row in source.get_waiting(since, key)]
+	return sorted(rows, key=lambda row: get_datetime(row.last_activity_on), reverse=True)[:WAITING_LIMIT]
+
+
 def get_first_record():
 	"""When the shop's carts began to be recorded, or None."""
 	record = frappe.qb.DocType(RECORD)
@@ -262,6 +273,11 @@ def get_first_record():
 def is_former(creation) -> bool:
 	first = get_first_record()
 	return not first or bool(creation and get_datetime(creation) < get_datetime(first))
+
+
+def has_stamps() -> bool:
+	"""The theme's field that says the shop of a quotation: a site without the theme has one shop."""
+	return frappe.get_meta("Quotation").has_field(shop.STAMP_FIELD)
 
 
 def was_ordered(quotation):
@@ -320,6 +336,16 @@ class Carts:
 			.run(as_dict=True)
 		)
 
+	def get_waiting(self, since, key: str | None) -> list:
+		query = (
+			self.get_query()
+			.select(*self.details, *self.named, self.amount.as_("amount"))
+			.where(self.waits & (self.touched >= since))
+		)
+		if key:
+			query = query.where(self.key == key)
+		return query.orderby(self.touched, order=Order.desc).limit(WAITING_LIMIT).run(as_dict=True)
+
 
 class RecordedCarts(Carts):
 	def __init__(self, *args):
@@ -329,6 +355,8 @@ class RecordedCarts(Carts):
 		self.day = Date(record.started_on)
 		self.amount = Case().when(was_ordered(self.quotation), goods_of(self.quotation)).else_(record.amount)
 		self.details = [record.user, record.contents, record.last_activity_on]
+		self.key, self.touched, self.waits = record.name, record.last_activity_on, record.checked_out == 0
+		self.named = [self.key.as_("key"), record.shop]
 
 	def get_query(self):
 		record = self.record
@@ -353,6 +381,14 @@ class FormerCarts(Carts):
 			quotation.name.as_("quotation"),
 			quotation.customer_name,
 			quotation.modified.as_("last_activity_on"),
+		]
+		# Submitted, it is a quote somebody asked for.
+		self.key, self.touched, self.waits = quotation.name, quotation.modified, quotation.docstatus == 0
+		self.named = [
+			self.key.as_("key"),
+			quotation[shop.STAMP_FIELD].as_("shop") if has_stamps() else ValueWrapper("").as_("shop"),
+			quotation.contact_email.as_("email"),
+			quotation.party_name.as_("customer"),
 		]
 
 	def get_query(self):

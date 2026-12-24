@@ -9106,6 +9106,9 @@ Your shops are closed,متاجرك مغلقة,
 Your shop is closed,متجرك مغلق,
 Your shop is open,متجرك مفتوح,
 Your former shop is closed,متجرك السابق مغلق,
+Your website is offline and your former shop still sells,موقعك الإلكتروني غير متصل ومتجرك السابق ما زال يبيع,
+"Put {0} online, or close the shop. You can then bring your shop over.",ضع {0} متصلًا، أو أغلق المتجر. يمكنك بعد ذلك نقل متجرك.,
+"{0}: this website is offline and its former shop still sells. Put the website online, or close its shop, then bring your shop over.",{0}: هذا الموقع الإلكتروني غير متصل ومتجره السابق ما زال يبيع. ضع الموقع الإلكتروني متصلًا، أو أغلق متجره، ثم انقل متجرك.,
 Choose a time still to come.,اختر وقتًا لم يأتِ بعد.,
 Open the shops again,أعد فتح المتاجر,
 Open the shop again,أعد فتح المتجر,
@@ -9122,5 +9125,28 @@ Your website is in maintenance: its shop is closed with it. Put the website onli
 "Visitors read your message instead of the products and the cart, until you open the shop again.",يقرأ الزوار رسالتك بدلًا من المنتجات والسلة، حتى تعيد فتح المتجر.,
 It opens again by itself on {0} at {1}. Visitors read your message instead of the products and the cart.,سيُعاد فتحه تلقائيًا يوم {0} الساعة {1}. يقرأ الزوار رسالتك بدلًا من المنتجات والسلة.,
 Your order was not placed.,لم يُقدَّم طلبك.,
+Settings of the former shop,إعدادات المتجر السابق,
+The page of this brand,صفحة هذه العلامة التجارية,
+The changes to this brand have not been saved.,لم تُحفظ التغييرات على هذه العلامة التجارية.,
+It has no page yet: none of its products is online.,ليست لها صفحة بعد: لا يوجد أي من منتجاتها متاح على الإنترنت.,
+No cart is waiting,لا توجد سلة في الانتظار,
+What shoppers put in their cart without ordering shows up here.,تظهر هنا المنتجات التي يضعها المتسوقون في سلاتهم دون طلب.,
+Search a shopper,ابحث عن متسوق,
+This cart is not there any more: it was ordered or emptied.,لم تعد هذه السلة موجودة: تم طلبها أو إفراغها.,
+This cart,هذه السلة,
+"Amount of the articles, without delivery",قيمة المنتجات، دون التوصيل,
+Cart,السلة,The cart of a shopper
+Reminder,التذكير,The reminder of a cart
+Sent on {0},أُرسل في {0},The reminder of a cart
+About to leave,على وشك الإرسال,The reminder of a cart
+Not sent,لم يُرسل,The reminder of a cart
+Send the reminder,أرسل التذكير,The reminder of a cart
+This shopper never reached the checkout: there is no address to write to.,لم يصل هذا المتسوق قط إلى صفحة الدفع، لذلك لا يوجد عنوان بريد يُكتب إليه.,
+They were reminded already.,سبق أن أُرسل تذكير.,
+The reminder leaves by itself.,يُرسل التذكير تلقائيًا.,
+Its shop is closed: open it before you write.,متجر هذه السلة مغلق: افتحه قبل الكتابة.,
+They are still at the checkout.,ما زال هذا المتسوق في صفحة الدفع.,
+"A photo, a text and a title of its own for each product on sale.",صورة ونص وعنوان خاص بكل منتج معروض للبيع.,
 Open,مفتوح,A shop
 Closed,مغلق,A shop
+See the products,عرض المنتجات,

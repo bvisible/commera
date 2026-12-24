@@ -9,9 +9,9 @@ from urllib.parse import quote
 import frappe
 from frappe import _
 from frappe.utils import cint, create_batch, cstr, strip_html
-from markupsafe import Markup
 
 from commera.sdk.format import image_url, url
+from commera.webshop_catalog import category_texts
 
 PAGE = "Style Attribute Variant"
 COLLECTION = "Commera Collection"
@@ -195,7 +195,7 @@ def get_brand_page(name: str) -> dict | None:
 		return None
 	# A visitor cannot fetch a private file: its picture would be broken.
 	logo = "" if "/private/" in (row.image or "") else row.image
-	description = " ".join(Markup(row.description or "").striptags().split())
+	description = category_texts.one_line(category_texts.to_text(row.description))
 	return {
 		"title": row.brand or row.name,
 		"logo": image_url(logo, BRAND_LOGO_WIDTH) if logo else "",

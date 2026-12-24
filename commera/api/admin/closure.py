@@ -22,8 +22,8 @@ MESSAGE_MAX = 500
 
 @frappe.whitelist(methods=["GET", "POST"])
 def get_closure(shop: str | None = None) -> dict:
-	"""Whether `shop` is open (the one of this address unless told), what closes it, who may change it, and the shops there
-	are to choose from."""
+	"""Whether `shop` is open (the one of this address unless told), what closes it, its own switch, who may change it, and the
+	shops there are to choose from."""
 	check_read()
 	name = shop or (shops.get_profile() or {}).get("name") or shops.get_default_name()
 	profile = get_profile_doc(name) if name and shops.has_profiles() else None
@@ -38,6 +38,8 @@ def get_closure(shop: str | None = None) -> dict:
 		"shop": profile.name if profile else None,
 		"title": (profile.get("title") or profile.name) if profile else "",
 		"closed": closure.describe(profile),
+		# What its merchant chose, still true under a website offline: Nora puts it back when she undoes.
+		"switch": closure.describe(profile, with_its_site=False),
 		"last_message": closure.get_last_message(profile),
 		"can_change": is_commera_admin(),
 		"shops": [{"name": row.name, "title": row.title or row.name} for row in rows],

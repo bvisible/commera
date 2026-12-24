@@ -29,6 +29,14 @@ def save_category_page(
 ) -> dict:
 	"""Writes what was sent; an empty value takes it away. `text` is plain, `html` keeps a formatted text formatted."""
 	doc = get_category(category, "write")
+	if changes := get_changes(doc, image, text, html, seo_title, seo_description):
+		doc.update(changes)
+		doc.save()
+	return read_page(doc)
+
+
+def get_changes(doc, image, text, html, seo_title, seo_description) -> dict:
+	"""What was sent and is not there yet, cleaned: of a category, and of a brand (brand_page.py)."""
 	if text is not None and html is not None:
 		frappe.throw(_("Send the text once: plain or formatted."))
 	if text is not None:
@@ -50,10 +58,7 @@ def save_category_page(
 	}
 	if unknown := [field for field in changes if not doc.meta.has_field(field)]:
 		frappe.throw(_("This site has no field for: {0}").format(", ".join(unknown)))
-	if changes:
-		doc.update(changes)
-		doc.save()
-	return read_page(doc)
+	return changes
 
 
 def get_category(category: str, ptype: str):
@@ -66,10 +71,20 @@ def get_category(category: str, ptype: str):
 
 def read_page(doc) -> dict:
 	handle = get_handle(doc.name)
+	return {
+		**read_texts(doc, doc.get("custom_displayname") or doc.name),
+		"has_slides": has_slides(handle),
+		"handle": handle or frappe.scrub(doc.name),
+		"address": f"/products?category={quote(handle, safe='')}" if handle else "",
+		"can_write": bool(doc.has_permission("write")),
+	}
+
+
+def read_texts(doc, title: str) -> dict:
 	html = cstr(doc.get("description"))
 	return {
 		"name": doc.name,
-		"title": doc.get("custom_displayname") or doc.name,
+		"title": title,
 		"image": doc.image or "",
 		"text": category_texts.to_text(html),
 		"html": category_texts.unwrap(html),
@@ -77,14 +92,8 @@ def read_page(doc) -> dict:
 		"seo_title": category_texts.to_plain(doc.get("seo_title")),
 		"seo_description": category_texts.to_plain(doc.get("seo_description")),
 		# What Google is told when the merchant wrote neither a description nor a text.
-		"default_description": neo_seo.get_default_category_description(
-			doc.get("custom_displayname") or doc.name
-		),
-		"has_slides": has_slides(handle),
-		"handle": handle or frappe.scrub(doc.name),
-		"address": f"/products?category={quote(handle, safe='')}" if handle else "",
+		"default_description": neo_seo.get_default_category_description(title),
 		"site": {"name": seo.get_store_name(), "address": get_url()},
-		"can_write": bool(doc.has_permission("write")),
 	}
 
 
