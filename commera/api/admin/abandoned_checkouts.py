@@ -110,6 +110,7 @@ def send_recovery_email_now(checkout_name: str) -> dict:
 	checkout = frappe.get_doc(ABANDONED_CHECKOUT_DOCTYPE, cstr(checkout_name))
 	if checkout.status == "In Progress":
 		checkout.status = "Abandoned"
+		checkout.flags.ignore_links = True  # //// Neoffice — its cart may have been erased since (tracker.py)
 		checkout.save()
 	result = send_abandoned_checkout_email(checkout, audience=AUDIENCE_ANYONE, allow_resend=True)
 	if result["status"] != "Sent":
