@@ -410,6 +410,7 @@ def _resolve_existing_party_ref(user: str) -> list:
 			(l for l in contact.links if l.link_doctype in {"Customer", "Supplier"}),
 			None,
 		)
+		link = neo_core.get_party_link(contact, user, link)  # //// Neoffice — not one they were taken off
 		if link and frappe.db.exists(link.link_doctype, link.link_name):
 			party_name = link.link_name
 			# //// Neoffice — the record the ERP held wins over one a guest checkout made with the same email.

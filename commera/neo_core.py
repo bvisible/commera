@@ -16,6 +16,9 @@ CASH_ON_DELIVERY_OFFERED = False
 MAX_OTP_SENDS_PER_HOUR = 10
 OTP_SEND_WINDOW_SECONDS = 60 * 60
 
+# neoffice_theme.users: the addresses taken off the portal users of a Customer, one per line. Absent without the theme.
+TAKEN_BACK_FIELD = "neo_portal_taken_back"
+
 
 # See CASH_ON_DELIVERY_OFFERED
 def offers_cash_on_delivery() -> bool:
@@ -105,10 +108,33 @@ def get_customer_contacts(email: str) -> list[tuple[str, str]]:
 
 
 def is_guest_record(customer: str) -> bool:
-	"""Made by a guest checkout, and no account yet: the only record an unverified email may reach."""
-	return bool(
-		frappe.db.get_value("Customer", customer, upstream.GUEST_CHECKOUT_FIELD)
-	) and not frappe.db.exists("Portal User", {"parent": customer})
+	"""Made by a guest checkout, and no account yet: the only record an unverified email may reach. One whose buyer
+	was taken off has been somebody's account, so it is none any more."""
+	return (
+		bool(frappe.db.get_value("Customer", customer, upstream.GUEST_CHECKOUT_FIELD))
+		and not frappe.db.exists("Portal User", {"parent": customer})
+		and not get_buyers_taken_off(customer)
+	)
+
+
+# Upstream closes a wholesale account alone (`commera_b2b_status`). Prices also follow a customer's group and their own
+# list here, so a buyer taken off any customer stays off: the theme writes who on the Customer.
+def is_taken_off(customer: str, user: str) -> bool:
+	return cstr(user).strip().lower() in get_buyers_taken_off(customer)
+
+
+def get_party_link(contact, user: str, found):
+	"""The link of a contact the shop serves them on: the one `found` upstream, unless the merchant took them off a customer
+	of this contact. Then another customer of it, never a supplier: they would be given the purchases of the company."""
+	customers = [link for link in contact.links if link.link_doctype == "Customer"]
+	kept = [link for link in customers if not is_taken_off(link.link_name, user)]
+	if len(kept) == len(customers):
+		return found
+	return kept[0] if kept else None
+
+
+def get_buyers_taken_off(customer: str) -> list[str]:
+	return cstr(frappe.get_cached_value("Customer", customer, TAKEN_BACK_FIELD)).splitlines()
 
 
 # What a guest may reach, and what a signed-in shopper is given first.
@@ -117,4 +143,7 @@ def get_guest_customer(email: str) -> tuple[str, str] | None:
 
 
 def get_established_customer(email: str) -> str | None:
-	return next((name for name, _contact in get_customer_contacts(email) if not is_guest_record(name)), None)
+	for name, _contact in get_customer_contacts(email):
+		if not is_guest_record(name) and not is_taken_off(name, email):
+			return name
+	return None
