@@ -1,12 +1,14 @@
 # //// Neoffice — added file (no upstream equivalent): the suite of this app on Frappe 16 as the fleet will run it, every app of the
-# bench at its branch version-16. Each night after version-15 has been carried there, and by hand. It stays until the fleet has
+# bench at its branch version-16. After each carry of version-15 there (carry-to-16.yml: each push, and each night), and by hand.
+# It is the suite that judges Commera, which is deployed on Frappe 16 only. It stays until the fleet has
 # moved; then version-16's own tests.yml takes over. Its red opens an issue of its own (lane suite-16).
 # It was a second call of tests.yml, on the commit of version-15, until 24.12.2026: a red of one engine then hid what the other said,
 # and the hub could not know which commit of version-16 had passed.
 name: Tests on Frappe 16
 on:
-  schedule:
-    - cron: "52 2 * * *"
+  workflow_run:
+    workflows: ["Carry to version-16"]
+    types: [completed]
   workflow_dispatch:
     inputs:
       test_args:
@@ -15,12 +17,15 @@ on:
         default: ""
 permissions:
   contents: read
-concurrency:
-  group: tests-16
-  # three hours: a newer run waits behind the one that runs
-  cancel-in-progress: false
 jobs:
   ci:
+    # a carry that a person has to settle moved nothing: what version-16 holds was judged already
+    if: github.event_name != 'workflow_run' || github.event.workflow_run.conclusion == 'success'
+    # On the job, not on the workflow: a run that this `if` skips would take the place of the one that waits.
+    # Three hours: one runs, the newest push waits behind it, and its verdict holds for the pushes in between.
+    concurrency:
+      group: tests-16
+      cancel-in-progress: false
     uses: bvisible/neoffice-ci/.github/workflows/frappe-app-ci.yml@main
     with:
       app: commera

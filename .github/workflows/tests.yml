@@ -2,8 +2,8 @@
 name: Tests
 # Fleet CI for this product fork. Mechanics live in bvisible/neoffice-ci (frappe-app-ci.yml): bench
 # init on OUR frappe fork, deps, blocking build, run-tests, report to the hub (one [CI] issue per
-# repo, closed by the green). Nightly + PR + on demand, not on push: the upstream CI and the build
-# bot already run there, and a second run per bot commit would only add noise.
+# repo, closed by the green). This is the suite on Frappe 15, the bench of osiris: once a night, not after each push.
+# Commera is deployed on Frappe 16 only (24.12.2026), and tests-16.yml judges each push there.
 on:
   schedule:
     - cron: "37 4 * * *"
@@ -38,4 +38,3 @@ jobs:
       test_args: ${{ inputs.test_args || '' }}
     # inherit: CI_REPORT_SECRET (deps are public bvisible forks: no read token needed)
     secrets: inherit
-  # Frappe 16: tests-16.yml, as for every other app of ours (24.12.2026). It was a second call of this workflow until then.
