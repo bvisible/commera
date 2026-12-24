@@ -1,5 +1,6 @@
 from collections import defaultdict
 from contextlib import contextmanager
+from datetime import datetime  # //// Neoffice
 
 import frappe
 from bwh_payments_core.engine.payment_request import get_original_payment_entry
@@ -113,11 +114,33 @@ def fire_event(
 
 def get_event_key(event: str, reference_doctype: str, reference_name: str | int, key: str | None) -> str:
 	if key is None:
-		return f"{reference_name}-{event}"
+		# //// Neoffice — an order's key is its own, not its number's (here and below).
+		return keep_apart_from_a_deleted_order(f"{reference_name}-{event}", reference_doctype, reference_name)
 	if reference_doctype == "Sales Order":
-		return f"{reference_name}-{event}-{key}"
+		# //// Neoffice — the same.
+		return keep_apart_from_a_deleted_order(
+			f"{reference_name}-{event}-{key}", reference_doctype, reference_name
+		)
 	# An item code can be 140 characters on its own, the key's own limit.
 	return f"{event}-{key}"
+
+
+def keep_apart_from_a_deleted_order(event_key: str, reference_doctype: str, reference_name: str | int) -> str:
+	"""//// Neoffice — A deleted order's number goes to the next one while its events are kept for good: upstream took the
+	new order's events for the old one's (no email, no webhook, no push). Their keys end with the time it was made."""
+	if reference_doctype != "Sales Order":
+		return event_key
+	fired_at = frappe.db.get_value("Commera Event", event_key, "creation")
+	if not fired_at or not is_of_a_deleted_order(fired_at, reference_name):
+		return event_key
+	placed_at = frappe.db.get_value("Sales Order", reference_name, "creation")
+	return f"{event_key}-{placed_at:%Y%m%d%H%M%S}"
+
+
+def is_of_a_deleted_order(fired_at: datetime, sales_order: str | int) -> bool:
+	"""//// Neoffice — An event older than the order that bears its number was fired for an order since deleted."""
+	placed_at = frappe.db.get_value("Sales Order", sales_order, "creation")
+	return bool(placed_at) and fired_at < placed_at
 
 
 def get_order_snapshot(sales_order: str | int) -> dict:
