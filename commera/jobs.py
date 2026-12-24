@@ -181,16 +181,6 @@ def delete_notified_oos():
 	frappe.db.delete("OOS Notify Subscription", {"notified": True})
 
 
-# //// Neoffice — the pending Newsletter confirmations live in the database (see commera.sdk.shop).
-def delete_expired_newsletter_confirmations():
-	from commera.sdk import (
-		neo_shop,  # //// Neoffice
-		shop,
-	)
-
-	neo_shop.delete_expired_newsletter_confirmations()  # //// Neoffice
-
-
 def delete_old_draft_quotations():
 	cutoff_time = add_to_date(now_datetime(), hours=-6)
 

@@ -1,13 +1,11 @@
-from urllib.parse import urlencode  # //// Neoffice — the query string of the confirmation link
-
 import frappe
 from frappe import _
-from frappe.utils import add_to_date, get_datetime, get_url, now_datetime, validate_email_address
 from frappe.utils.data import cint, cstr
 
 from commera import (  # //// Neoffice — the menus of a closed shop
 	localization,
 	neo_storefront_access,  # //// Neoffice
+	newsletter,
 	storefront_access,
 )
 from commera.branding import get_brand_assets
@@ -40,7 +38,6 @@ from commera.store_frame import get_shop_details, get_storefront_footer
 from commera.utils import get_country_list, get_store_company, get_store_currency
 
 __all__ = [
-	"confirm_newsletter_subscription",  # //// Neoffice — the link of the confirmation mail lands here
 	"get_address_format",
 	"get_localization",
 	"get_menu",
@@ -53,11 +50,7 @@ __all__ = [
 	"subscribe_to_newsletter",
 ]
 
-NEWSLETTER_EMAIL_GROUP = "Newsletter"
-# //// Neoffice — newsletter double opt-in: the pending confirmations, their life in days, the mail cap per address.
-NEWSLETTER_CONFIRMATION = "Commera Newsletter Confirmation"
-NEWSLETTER_CONFIRMATION_DAYS = 3
-
+# //// Neoffice — upstream's NEWSLETTER_EMAIL_GROUP is gone from here: the list has its name in commera/newsletter.py.
 SITEMAP_KINDS = tuple(SEGMENT_CONFIG)
 
 
@@ -149,61 +142,10 @@ def get_footer_menu_item(section: FooterSection) -> MenuItem:
 	}
 
 
-# //// Neoffice — upstream subscribes any address on one request (a stranger could undo an opt-out): here it
-# joins only when the link of a confirmation mail is used. Waiting links: Commera Newsletter Confirmation.
+# //// Neoffice — upstream subscribes any address on one request (a stranger could undo an opt-out): here it goes through
+# the one door of the site's newsletter, which mails a link to confirm (commera/newsletter.py).
 def subscribe_to_newsletter(email: str) -> None:
-	"""Mail `email` a link to confirm the Newsletter subscription: nobody joins before the link is used.
-	An address that already receives it, or asked three times this hour, gets no mail and the same answer."""
-	# One spelling per address, so the group never holds the same person twice in two cases.
-	email = validate_email_address(cstr(email).strip(), throw=True).lower()
-	if neo_shop.is_newsletter_member(email) or neo_shop.is_newsletter_request_limit_reached(
-		email
-	):  # //// Neoffice
-		return
-
-	code = frappe.generate_hash(length=32)
-	# In the database, not the cache: a flush or an eviction of the cache must not kill a link the shopper
-	# still has days to use.
-	frappe.get_doc(
-		{
-			"doctype": NEWSLETTER_CONFIRMATION,
-			"code_hash": neo_shop.get_newsletter_confirmation_name(code),  # //// Neoffice
-			"email": email,
-			"expires_on": add_to_date(now_datetime(), days=NEWSLETTER_CONFIRMATION_DAYS),
-		}
-	).insert(ignore_permissions=True)
-	# Imported here, as send_otp does: the notifications module loads most of the app.
-	from commera.notifications import get_brand_context, send_customer_email
-
-	brand = get_brand_context()
-	send_customer_email(
-		"newsletter_confirmation",
-		[email],
-		{
-			"brand": brand,
-			"store_name": brand["name"],
-			"confirm_url": get_url(
-				f"{localization.url('/storefront-newsletter')}?{urlencode({'code': code})}"
-			),
-			"expires_in_days": NEWSLETTER_CONFIRMATION_DAYS,
-		},
-		now=True,
-	)
-
-
-# //// Neoffice — see subscribe_to_newsletter.
-def confirm_newsletter_subscription(code: str) -> bool:
-	"""Add the address the mail was sent to, once. False for a code that is unknown, used or expired.
-	The address and the spent code change in one transaction: an error keeps the link."""
-	name = neo_shop.get_newsletter_confirmation_name(code)  # //// Neoffice
-	pending = frappe.db.get_value(
-		NEWSLETTER_CONFIRMATION, name, ["email", "expires_on"], as_dict=True, for_update=True
-	)
-	if not pending or get_datetime(pending.expires_on) < now_datetime():
-		return False
-	neo_shop.add_newsletter_member(pending.email)  # //// Neoffice
-	frappe.db.delete(NEWSLETTER_CONFIRMATION, {"name": name})
-	return True
+	newsletter.ask(email)
 
 
 def get_page(handle: str) -> ContentPage | None:
