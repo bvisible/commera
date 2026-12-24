@@ -617,3 +617,25 @@ class TestTheDomainOfAShop(ShopScreenCase):
 			sorted(seen), sorted(frappe.get_all(PROFILE, {"primary_domain": ["is", "set"]}, pluck="name"))
 		)
 		self.assertEqual(logged.call_count, 1)
+
+
+class TestHomeSaysWhetherVisitorsReachTheShop(ShopScreenCase):
+	def test_home_gives_the_state_of_the_website_that_carries_the_shop(self):
+		from commera.api.admin.home import get_home, get_site
+		from commera.tests.shop_support import leave_shop, use_shop
+
+		self.make_shop()
+		use_shop(self, TITLE)
+		self.assertEqual(get_home()["site"], {"name": TITLE, "state": "offline"})
+
+		with patch.object(get_controller(PROFILE), "_validate_can_go_online", create=True):
+			shops.set_shop_state(TITLE, "online")
+			self.assertEqual(get_site()["state"], "online")
+			shops.set_shop_state(TITLE, "maintenance")
+			self.assertEqual(get_site()["state"], "maintenance")
+
+		leave_shop(self)
+		with patch.object(shops_module, "get_default_name", return_value=TITLE):
+			self.assertEqual(get_site()["name"], TITLE)
+		with patch.object(shops_module, "get_default_name", return_value=""):
+			self.assertIsNone(get_site())

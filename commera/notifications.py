@@ -364,6 +364,11 @@ def send(event):
 	# //// Neoffice — the order may be deleted by the time its event is read: upstream failed, then tried again for hours.
 	if not frappe.db.exists("Sales Order", event.reference_name):
 		return
+	# //// Neoffice — and its number given to the next order: that buyer is never told what became of the deleted one.
+	from commera.plugin_events import is_of_a_deleted_order
+
+	if is_of_a_deleted_order(event.created_at, event.reference_name):
+		return
 	email = EVENT_EMAILS[event.name]
 	sales_order = frappe.get_doc("Sales Order", event.reference_name)
 	if email == "order_refunded":

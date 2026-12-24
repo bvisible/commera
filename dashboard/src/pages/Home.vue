@@ -18,7 +18,8 @@ import { onSettingsClose } from '../ia/settings'
 import { importsLanded } from '../data/importFlow'
 import { openAddProduct } from '../data/addProduct'
 import { buildHomeTasks, describeStoreStatus, listBlockers, storeSlug } from '../data/home'
-import { isStorefrontPublished } from '../data/storefront'
+import { isStorefrontPublished, siteState } from '../data/storefront' //// Neoffice — siteState
+import { callShops, shopState } from '../data/shops' //// Neoffice
 import { captureStorePreview } from '../data/storePreview' //// Neoffice
 import { __ } from '../data/translation'
 import { dismissTask, dismissedTasks, homeArrival, lastTaskLayout, restoreTasks } from '../ia/homeTasks'
@@ -41,6 +42,7 @@ watch(importsLanded, () => {
 
 watch(home, (record) => {
   if (record) isStorefrontPublished.value = record.published
+  if (record) siteState.value = record.site?.state ?? 'online' //// Neoffice
 })
 
 const { resolvedColorScheme } = useColorScheme()
@@ -71,6 +73,20 @@ const entrance = (step) => ({
 })
 
 const isLive = isStorefrontPublished
+//// Neoffice — published is one thing, reached by visitors another: the website that carries the shop has its own switch.
+const isOpen = computed(() => isLive.value && siteState.value === 'online')
+const closedWord = computed(() => (isLive.value && !isOpen.value ? shopState({ state: siteState.value }).label : ''))
+const isPuttingOnline = ref(false)
+async function putOnline() {
+  isPuttingOnline.value = true
+  const { data, error } = await callShops('set_shop_state', { shop: home.value.site.name, state: 'online' })
+  isPuttingOnline.value = false
+  if (error) return toast.error(error.message)
+  siteState.value = data.state
+  homeRequest.reload()
+  if (isOpen.value) toast.success(__('{0} is live', [storeName.value]))
+}
+////
 const host = computed(() => customDomain.value?.status === 'connected' ? customDomain.value.name : window.location.host)
 const storeUrl = computed(() => `${window.location.protocol}//${host.value}/`)
 
@@ -119,7 +135,7 @@ const nextStep = computed(() => {
   return blockers.value[0]
 })
 const status = computed(() => {
-  const base = describeStoreStatus(isLive.value, blockers.value.length)
+  const base = describeStoreStatus(isLive.value, blockers.value.length, siteState.value) //// Neoffice — siteState
   if (!nextStep.value) return base
   if (needsStock.value) return {
     ...base, label: __('No available stock'), headline: __('Check your published products'),
@@ -137,6 +153,7 @@ async function setPublished(published, close) {
   isStorefrontPublished.value = published
   close()
   homeRequest.reload()
+  if (published && !isOpen.value) return //// Neoffice — Home now says what is left to do: the website is offline
   toast.success(published ? __('{0} is live', [storeName.value]) : __('Your store is private again'))
 }
 
@@ -179,9 +196,10 @@ async function copyLink() {
     <section class="flex flex-col gap-8 pt-2 sm:flex-row sm:items-center sm:gap-10">
       <Transition v-bind="entrance(0)">
         <div class="shrink-0">
-          <!-- //// Neoffice — name and logo: what the preview shows without a picture -->
+          <!-- //// Neoffice — name and logo: what the preview shows without a picture; live only when visitors reach the shop -->
           <StorefrontPreview
-            :live="isLive"
+            :live="isOpen"
+            :closed-word="closedWord"
             :url="storeUrl"
             :host="host"
             :image="previewImage"
@@ -211,6 +229,17 @@ async function copyLink() {
               <SkeletonText v-else class="mt-1.5 w-64 max-w-full text-p-base" />
               <div class="mt-4 flex flex-wrap items-center gap-2">
                 <template v-if="isLive">
+                  <!-- //// Neoffice — the way to open a published shop whose website is offline -->
+                  <Button
+                    v-if="siteState === 'offline' && canPublish"
+                    variant="solid"
+                    size="md"
+                    :label="__('Put the shop online')"
+                    icon-left="lucide-globe"
+                    :disabled="!home?.site"
+                    :loading="isPuttingOnline"
+                    @click="putOnline"
+                  />
                   <Button size="md" :label="__('Copy link')" icon-left="lucide-copy" :disabled="!home" @click="copyLink" />
                   <Button
                     v-if="canPublish"
