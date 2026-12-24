@@ -578,19 +578,3 @@ class TestCodeDiscountCreditNotes(DiscountCodeTestCase):
 		cap_discount = flt(order_discount * CAP_RATE / (SHIRT_RATE + CAP_RATE))
 		self.assertEqual(flt(credit_note.discount_amount), -cap_discount)
 		self.assertEqual(flt(credit_note.net_total), -(CAP_RATE - cap_discount))
-
-	# //// Neoffice — ERPNext puts the whole code on the note, and refuses it above the goods that come back.
-	def test_a_code_worth_more_than_what_comes_back_is_credited_by_its_share(self):
-		worth = CAP_RATE + 25
-		code = self.create_code(amount=worth)
-		sales_order = self.place_order(self.create_quotation({self.shirt: 1, self.cap: 1}, (code,)))
-		sales_order.submit()
-		sales_invoice = make_sales_invoice(sales_order.name)
-		sales_invoice.insert(ignore_permissions=True)
-		sales_invoice.submit()
-
-		credit_note = save_credit_note(sales_invoice.name, {self.get_line(sales_order, self.cap).name: 1})
-
-		share = flt(worth * CAP_RATE / (SHIRT_RATE + CAP_RATE), 2)
-		self.assertEqual((credit_note.docstatus, flt(credit_note.discount_amount)), (1, -share))
-		self.assertEqual(flt(credit_note.net_total), -(CAP_RATE - share))

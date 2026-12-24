@@ -8,7 +8,6 @@ from frappe.utils.data import flt
 
 from commera.commera_loyalty.cart import take_off
 from commera.compat import make_delivery_note, make_sales_invoice
-from commera.doc_events.delivery_note import save_credit_note
 from commera.orders.desk_returns import get_shop_return
 from commera.tests.test_admin_orders import acting_as
 from commera.tests.test_discount_codes import CAP_RATE, SHIRT_RATE, DiscountCodeTestCase
@@ -56,6 +55,11 @@ class TestADiscountAboveTheGoodsThatComeBack(DiscountCodeTestCase):
 		with acting_as(WHO[back.doctype]):
 			back.submit()
 
+	def take_in(self, parcel, invoice, item_code: str):
+		"""The warehouse takes the goods in, and the shop writes the credit note."""
+		self.hand_in(self.bring_back(parcel, item_code))
+		return frappe.get_last_doc("Sales Invoice", {"return_against": invoice.name})
+
 	def test_a_return_made_at_the_desk_takes_the_share_of_its_goods(self):
 		worth = CAP_RATE + 25
 		order, invoice = self.sell(self.create_code(amount=worth))
@@ -76,8 +80,9 @@ class TestADiscountAboveTheGoodsThatComeBack(DiscountCodeTestCase):
 			with self.subTest(doctype=document.doctype):
 				back = make_return_doc(document.doctype, document.name)
 				back.items = [self.get_line(back, self.cap)]
-				back.run_method("before_insert")
-				back.run_method("calculate_taxes_and_totals")
+				with acting_as(WHO[document.doctype]):
+					back.run_method("before_insert")
+					back.run_method("calculate_taxes_and_totals")
 				self.assertEqual(flt(back.discount_amount), -flt(worth * CAP_RATE / SOLD, 2))
 
 	def test_the_share_follows_what_another_app_changes_after_it(self):
@@ -87,7 +92,8 @@ class TestADiscountAboveTheGoodsThatComeBack(DiscountCodeTestCase):
 		lines = {item: self.get_line(back, item) for item in (self.shirt, self.cap)}
 		for item, rate in ((self.shirt, SHIRT_RATE), (self.cap, CAP_RATE)):
 			back.items = [lines[item]]
-			back.run_method("before_validate" if item == self.cap else "before_insert")
+			with acting_as(WHO[back.doctype]):
+				back.run_method("before_validate" if item == self.cap else "before_insert")
 			self.assertEqual(flt(back.discount_amount), -flt(26 * rate / SOLD, 2))
 
 	def test_what_a_gift_card_paid_is_shared_the_same_way(self):
@@ -240,11 +246,20 @@ class TestADiscountAboveTheGoodsThatComeBack(DiscountCodeTestCase):
 				self.hand_in(draft)
 				self.assertEqual(flt(draft.discount_amount), typed)
 
+	def test_the_shops_own_credit_note_has_its_share(self):
+		worth = CAP_RATE + 25
+		order, invoice = self.sell(self.create_code(amount=worth))
+		note = self.take_in(self.deliver(order), invoice, self.cap)
+		share = flt(worth * CAP_RATE / SOLD, 2)
+		self.assertEqual((note.docstatus, flt(note.discount_amount)), (1, -share))
+		self.assertEqual(flt(note.net_total), -(CAP_RATE - share))
+
 	def test_free_articles_come_back_one_after_the_other(self):
 		"""The second one could not: its part of a sale of 0 was divided by zero."""
 		order, invoice = self.sell(None, lines=dict.fromkeys((self.create_item(0), self.create_item(0)), 1))
+		parcel = self.deliver(order)
 		for line in order.items:
-			note = save_credit_note(invoice.name, {line.name: 1})
+			note = self.take_in(parcel, invoice, line.item_code)
 			self.assertEqual((note.docstatus, flt(note.grand_total)), (1, 0))
 
 	def test_drafts_saved_together_give_the_whole_code_back(self):
@@ -263,24 +278,26 @@ class TestADiscountAboveTheGoodsThatComeBack(DiscountCodeTestCase):
 	def test_an_amount_typed_with_other_lines_is_left(self):
 		"""The code's part of the whole sale stayed on the draft of one article: 5 typed gave 53 back for 40."""
 		_order, invoice = self.sell(self.create_code(amount=26))
+		self.enterContext(acting_as(WHO[invoice.doctype]))
 		back = make_return_doc(invoice.doctype, invoice.name)
-		back.insert(ignore_permissions=True)
+		back.insert()
 		back.items = [self.get_line(back, self.cap)]
 		back.discount_amount = -5
 		for _save in range(2):
-			back.save(ignore_permissions=True)
+			back.save()
 			self.assertEqual((flt(back.discount_amount), flt(back.net_total)), (-5, -(CAP_RATE - 5)))
 
 	def test_a_percentage_somebody_typed_is_left(self):
 		"""10 % typed on a new return gave 54 back for 40."""
 		_order, invoice = self.sell(self.create_code(amount=26))
+		self.enterContext(acting_as(WHO[invoice.doctype]))
 		back = make_return_doc(invoice.doctype, invoice.name)
 		back.items = [self.get_line(back, self.cap)]
 		back.additional_discount_percentage = 10
-		back.insert(ignore_permissions=True)
+		back.insert()
 		for _save in range(2):
 			self.assertEqual(flt(back.net_total), -flt(CAP_RATE * 0.9, 2))
-			back.save(ignore_permissions=True)
+			back.save()
 
 	def test_a_free_article_takes_nothing_of_the_discount(self):
 		"""It took the whole of it, and the article that was paid came back without its discount."""
@@ -306,7 +323,8 @@ class TestADiscountAboveTheGoodsThatComeBack(DiscountCodeTestCase):
 		cap = self.create_item(39.9)
 		quotation = self.create_quotation({cap: 1}, (self.create_code(amount=31.92),))
 		quotation.discount_amount = 7.98 + 31.92  # the whole of it, with the code's
-		quotation.save(ignore_permissions=True)
+		with acting_as("sales_user"):
+			quotation.save()
 		self.assertEqual((flt(quotation.discount_amount), flt(quotation.grand_total)), (39.9, 0))
 
 	def test_goods_paid_whole_by_their_discounts_are_credited_for_nothing(self):
@@ -314,7 +332,7 @@ class TestADiscountAboveTheGoodsThatComeBack(DiscountCodeTestCase):
 		self.shirt, self.cap = self.create_item(79), self.create_item(39.9)
 		order, invoice = self.sell(self.create_code(percentage=20), discount=118.9)
 
-		note = save_credit_note(invoice.name, {self.get_line(order, self.cap).name: 1})
+		note = self.take_in(self.deliver(order), invoice, self.cap)
 
 		self.assertEqual((flt(note.discount_amount), flt(note.grand_total)), (-39.9, 0))
 
