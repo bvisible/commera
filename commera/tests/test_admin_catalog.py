@@ -35,7 +35,8 @@ from commera.catalog.options import add_missing_attribute_values
 
 # //// Neoffice — the discounts of this test are ERPNext's records (tests/shop_discounts.py).
 from commera.discounts import records
-from commera.patches import add_products_to_their_collection, move_collections_under_store_collections
+from commera.neoffice_patches import with_ours  # //// Neoffice
+from commera.patches import move_collections_under_store_collections
 from commera.product_collections import (
 	CATEGORY,
 	STORE_COLLECTIONS,
@@ -517,14 +518,10 @@ class TestProductCollection(DeleteProductTestCase):
 		add_products_to_collection([self.item_template], self.other_collection)
 		self.assertTrue(discount.has_target_match(size, "Applies To"))
 
-	@patch("commera.patches.add_products_to_their_collection.enqueue_full_rebuild")
-	# //// Neoffice — upstream's patch gives the Item its table of collections: there is none here (item_fields.py).
-	def test_the_patch_of_the_items_own_table_writes_nothing(self, enqueue_full_rebuild):
-		add_products_to_their_collection.execute()
-
-		# //// Neoffice — see above
-		self.assertFalse(frappe.db.exists("Product Collection", {"parenttype": "Item"}))
-		enqueue_full_rebuild.assert_not_called()
+	# //// Neoffice — upstream's patch fills the Item's table of collections: there is none here (item_fields.py).
+	def test_the_patch_of_the_items_own_table_does_not_run_here(self):
+		patch_of_upstream = "commera.patches.add_products_to_their_collection"
+		self.assertNotIn(patch_of_upstream, with_ours([patch_of_upstream]))
 
 
 class TestSaveProductOptions(DeleteProductTestCase):

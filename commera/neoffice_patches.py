@@ -4,13 +4,15 @@ list `dormant.install` gives it: upstream's first, less those that do not run he
 
 import frappe
 
-# Upstream's patches whose file we do not have, and why (see NEOFFICE_FORK_MARKERS.md).
+# Upstream's patches left out: we do not have their file (NEOFFICE_FORK_MARKERS.md), or what they fill is not here.
 NOT_RUN_HERE = frozenset(
 	{
 		# It upgrades a flow of Frappe's automation engine: the reminder of a wholesale quote is a Quest workflow here.
 		"commera.patches.narrow_wholesale_quote_reminders",
 		# It lets upstream's Insights dashboards read two tables: the reports are the dashboard's own screens here.
 		"commera.patches.grant_commera_admin_dashboard_reads",
+		# It fills the table of collections upstream gives the Item: ours holds nothing of the shop (item_fields.py).
+		"commera.patches.add_products_to_their_collection",
 	}
 )
 

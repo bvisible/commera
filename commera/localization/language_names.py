@@ -14,6 +14,11 @@ def as_admin_dict(language: Language) -> dict:
 	return {**language.as_dict(), "name": get_name_in(language.code, frappe.local.lang)}
 
 
+def get_choice(language: Language) -> dict:
+	"""The language in a list the merchant picks from."""
+	return {"code": language.code, "name": get_name_in(language.code, frappe.local.lang)}
+
+
 @lru_cache(maxsize=512)
 def get_name_in(code: str, reader: str | None) -> str:
 	"""« Allemand », « Allemand (Suisse) »: Babel knows every language in every other, the catalogues of the site hold

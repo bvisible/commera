@@ -11,6 +11,7 @@ from commera.compat import make_delivery_note
 from commera.orders.serials import take_only_serials
 from commera.patches import grant_commera_admin_serial_numbers
 from commera.sdk import STORE_ORDER_TYPE, catalog
+from commera.tests.shop_sheet_support import use_condition_fields, use_sheets
 from commera.tests.test_admin_product_like_erp import MERCHANT
 from commera.tests.test_admin_product_media import ProductMediaCase
 from commera.tests.test_admin_product_sheet import COLOURS
@@ -24,6 +25,8 @@ class TestSellingAUsedUnit(ProductMediaCase):
 	@classmethod
 	def setUpClass(cls):
 		super().setUpClass()
+		use_sheets(cls)
+		use_condition_fields(cls)
 		grant_commera_admin_serial_numbers.execute()
 		frappe.db.commit()
 

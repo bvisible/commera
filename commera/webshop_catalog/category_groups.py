@@ -65,4 +65,9 @@ def get_tables() -> tuple:
 
 def join_members(query, collection, member, product):
 	joined = query.join(member).on((member.product == product.name) & (member.parenttype == COLLECTION))
-	return joined.join(collection).on(collection.name == member.parent)
+	joined = joined.join(collection).on(collection.name == member.parent)
+	if frappe.db.has_column(COLLECTION, "category_name"):
+		# A category of upstream's first versions is no group's collection, though it bears the name of one: a group gets its own
+		# beside it (product_collections.add_category_collection_by_title).
+		joined = joined.where(collection.category_name.isnull() | (collection.category_name == ""))
+	return joined

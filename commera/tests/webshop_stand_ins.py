@@ -61,6 +61,7 @@ STAND_INS = {
 		False,
 		[
 			("web_item_name", "Data", None),
+			("item_name", "Data", None),
 			("route", "Data", None),
 			("published", "Check", None),
 			("sold", "Check", None),
@@ -74,6 +75,7 @@ STAND_INS = {
 			("web_long_description", "Text Editor", None),
 			("website_content", "Text Editor", None),
 			("website_image", "Attach Image", None),
+			("thumbnail", "Data", None),
 			("website_image_alt", "Data", None),
 			("image_focus", "Data", None),
 			("neo_collection", "Link", "Item Collection"),
