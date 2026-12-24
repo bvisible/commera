@@ -57,6 +57,8 @@ def is_payable(order, state_key: str, paid_amount: float) -> bool:
 		return False
 	if state_key not in ("pending", "partially_paid") or read_credited_off([order.name]):
 		return False  # ERPNext would ask for what came back too: the invoice asks for the rest alone
+	if flt(order.get("per_billed"), 2) > 0:
+		return False  # billed, even in part, it is paid on its invoice: ERPNext would ask the whole again
 	return state_key == "pending" or abs(paid_amount - flt(order.advance_paid)) < 0.01
 
 

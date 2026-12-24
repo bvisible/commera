@@ -12,6 +12,7 @@ from pypika.enums import Equality
 from pypika.terms import BasicCriterion, BetweenCriterion, ExistsCriterion, ValueWrapper  # //// Neoffice
 
 from commera import shop as shop_module  # //// Neoffice
+from commera.api.admin import paid_elsewhere as elsewhere  # //// Neoffice
 from commera.api.admin.analytics import (
 	build_month_buckets,
 	month_key,
@@ -177,6 +178,7 @@ def get_customers(
 			if not select_spent:
 				row.spent = spent
 			row.refunded_order_count = refunded
+		elsewhere.tell_card_orders(customers)  # //// Neoffice
 
 	addresses = read_customer_addresses(customer_names) if can_read_addresses else {}
 	tab_counts = {
@@ -227,6 +229,7 @@ def get_customer_row(row, address: dict) -> dict:
 		result.update(orders=cint(row.order_count), last_order=row.last_order)
 	if "spent" in row:
 		result.update(spent=flt(row.spent), refunded_orders=cint(row.refunded_order_count))
+		result["paid_by_card"] = cint(row.get("paid_by_card"))  # //// Neoffice — see orderCountLine
 	return result
 
 
@@ -470,7 +473,7 @@ def get_customer(customer: str):
 		return profile
 
 	webshop_orders = read_customer_webshop_orders(customer)
-	lifetime_orders = [row for row in webshop_orders if cint(row.docstatus) < 2]
+	lifetime_orders = elsewhere.leave_cancelled(webshop_orders)  # //// Neoffice
 	first_order = lifetime_orders[0] if lifetime_orders else None
 	last_order = lifetime_orders[-1] if lifetime_orders else None
 	if last_order and not (doc.email_id or doc.mobile_no):
@@ -555,7 +558,7 @@ def read_customer_webshop_orders(customer: str) -> list:
 				"currency",
 				"docstatus",
 				"per_delivered",
-				"skip_delivery_note",  # //// Neoffice — see lifecycle.owes_no_delivery
+				*elsewhere.ORDER_FIELDS,  # //// Neoffice
 				"total_qty",
 				"custom_ecommerce_payment_mode",
 				*origin,  # //// Neoffice
@@ -610,7 +613,7 @@ def get_customer_spending(customer: str, lifetime_orders: list, paid_orders: dic
 		"refunded_orders": len(totals) - len(paid),
 		"cash_on_delivery_orders": cash_on_delivery,
 		"payment_pending_orders": len(not_charged) - cash_on_delivery,
-		"average_order": flt(spent / len(paid)) if paid else None,
+		"average_order": elsewhere.get_average_order(totals, paid),  # //// Neoffice
 		"spent_by_month": get_spent_by_month(payments),
 	}
 

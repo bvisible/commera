@@ -102,7 +102,10 @@ def get_order_result(
 	charge_lines = get_charge_lines(taxes, order.shipping_rule)
 	payment_state = describe_payment_state(order, paid_orders)["key"]
 	# Use the order ledger for split payments. Older orders may only have a gateway record.
-	if cstr(order.name) not in paid_orders:
+	# //// Neoffice — an unpaid order whose goods all came back is in there too: nothing is due, nobody paid.
+	totals = paid_orders.get(cstr(order.name))
+	is_paid = bool(totals) and not totals.get("given_back")
+	if not is_paid:
 		payment_state = {"Refunded": "refunded", "Partially Refunded": "partially_refunded"}.get(
 			gateway.get("status"), payment_state
 		)
@@ -128,7 +131,7 @@ def get_order_result(
 		"payment_state": payment_state,
 		"payment_receipt": gateway.get("receipt"),
 		"payment_receipt_label": gateway.get("receipt_label"),
-		"is_paid": cstr(order.name) in paid_orders,
+		"is_paid": is_paid,  # //// Neoffice
 		# //// Neoffice — an invoiced order is cancelled by a credit note, its document stays submitted.
 		"is_cancelled": is_cancelled(order),
 		"status": order.custom_ecommerce_status,

@@ -25,7 +25,7 @@ from commera.core import COD_PAYMENT_MODE
 from commera.doc_events.payment_entry import is_manual_refund_gateway, read_gateway_requests
 from commera.orders import neo_payments  # //// Neoffice
 from commera.orders.packages import locking_reads, payable_total
-from commera.refunds import is_cancelled  # //// Neoffice
+from commera.orders.unpaid_returns import find_given_back, never_charged  # //// Neoffice
 from commera.roles import is_commera_admin
 
 PAYMENT_REMARK_PREFIX = "Commera payment · "
@@ -451,11 +451,12 @@ def read_paid_orders(
 			if reads_payments and any(row["entry"].get("booked_by_journal") for row in allocated.payments)
 		]
 	)
+	given_back = find_given_back(order_names, allocated_by_order, zero_due, reads_payments)  # //// Neoffice
 	for order_name in order_names:
 		key = cstr(order_name)
 		allocated = allocated_by_order.get(key)
 		if not allocated or allocated.received <= 0:
-			if key in zero_due:
+			if key in zero_due or key in given_back:  # //// Neoffice — given_back
 				paid_orders[key] = frappe._dict(
 					received=0.0,
 					base_received=0.0,
@@ -464,6 +465,7 @@ def read_paid_orders(
 					refunded_on=None,
 					refunds=[],
 					zero_due=True,
+					given_back=key in given_back,  # //// Neoffice — see describe_payment_state
 				)
 			continue
 		totals = frappe._dict(
@@ -516,7 +518,7 @@ def describe_payment_state(order, paid_orders: dict) -> dict:
 	"""paid | cod | at_pickup | pending | not_charged | refunded | partially_refunded, the one payment wording for
 	the list and the order. `paid_orders` comes from read_paid_orders."""
 	totals = paid_orders.get(cstr(order.name))
-	if not (totals and totals.received) and is_cancelled(order):  # //// Neoffice — by a credit note too
+	if never_charged(order, totals):  # //// Neoffice — by a credit note too, or back before it was paid
 		return {"key": "not_charged", "label": _("Not charged")}
 	if totals and totals.get("zero_due"):
 		# //// Neoffice — nobody paid an order that asked for nothing, unless a gift card or points took it there.

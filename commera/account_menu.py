@@ -132,12 +132,16 @@ def get_shop_pages() -> dict:
 
 
 def get_portal_items() -> list:
-	"""The portal menu as webshop draws it: the rows this account may see, renamed, moved and filtered."""
+	"""The portal menu as the site's account draws it: the rows this account may see, renamed, moved and filtered. The account's
+	frame is the interface's app's; on a bench without it, the old shop's app holds the same rules."""
 	items = get_portal_sidebar_items()
-	if "webshop" not in frappe.get_installed_apps():
+	installed = frappe.get_installed_apps()
+	if "neoffice_theme" in installed:
+		from neoffice_theme.customer_account.menu import adapt_menu, heal_stale_roles
+	elif "webshop" in installed:
+		from webshop.webshop.utils.account_menu import adapt_menu, heal_stale_roles
+	else:
 		return items
-
-	from webshop.webshop.utils.account_menu import adapt_menu, heal_stale_roles
 
 	if heal_stale_roles(frappe.session.user):
 		items = get_portal_sidebar_items()

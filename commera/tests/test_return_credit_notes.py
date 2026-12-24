@@ -475,7 +475,7 @@ class TestWhatComesBackIsTakenOffTheInvoice(IntegrationTestCase):
 
 	def test_the_customer_pays_the_rest_on_the_invoice_and_no_longer_on_the_order(self):
 		"""The order's own button asks for its whole amount, what came back included."""
-		order, _bill, delivery_note = self.sell()
+		order = make_order()  # //// Neoffice — paid on the order until it is billed
 		# //// Neoffice — an order of the shop is paid on delivery by default, and has no « Pay »
 		order.db_set({"owner": make_website_user(), "custom_ecommerce_payment_mode": "Payrexx"})
 		join_portal(order.customer, order.owner)
@@ -489,7 +489,9 @@ class TestWhatComesBackIsTakenOffTheInvoice(IntegrationTestCase):
 
 		with patch("erpnext.templates.pages.order.get_payment_details", return_value=(True, 12)):
 			self.assertTrue(pay_url())
-			self.bring_back(delivery_note)
+			invoice(order)  # //// Neoffice
+			self.assertIsNone(pay_url(), "ERPNext books no payment on an order already billed")
+			self.bring_back(ship(order))
 			self.assertIsNone(pay_url())
 
 	def test_the_customers_page_says_what_is_still_due(self):

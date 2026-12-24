@@ -4,14 +4,11 @@
 import frappe
 from babel.dates import format_skeleton
 from frappe import _
-from frappe.query_builder import Case
 from frappe.query_builder.functions import Count
 from frappe.utils.data import cint, flt, getdate
 
 from commera import shop
 from commera.api.admin import orders as upstream
-from commera.commera_loyalty.cart import TAKEN as CARD_TAKEN
-from commera.commera_loyalty.orders import JOURNAL as CARD_JOURNAL
 from commera.compat import make_delivery_note
 from commera.list_query import parse_list_conditions
 from commera.orders import labels, store_returns
@@ -19,6 +16,7 @@ from commera.orders.neo_lifecycle import is_pickup, is_ready_for_pickup
 from commera.orders.packages import read_order_packages
 from commera.orders.picking import build_delivery_note_for_picks, compute_order_pick_ratio
 from commera.orders.queries import get_permitted_orders_query
+from commera.orders.unpaid_returns import get_owing_orders  # asked for by orders.py
 from commera.webshop_catalog import supply
 from commera.webshop_catalog.quantities import get_reader_locale
 
@@ -81,35 +79,6 @@ def get_tab_condition(tab: str):
 	if tab == upstream.RETURNS_TAB:
 		return frappe.qb.DocType("Sales Order").name.isin(store_returns.build_open_orders_query())
 	return upstream.build_order_tab() == tab
-
-
-def get_orders_paid_by_card():
-	"""The orders a gift card sold without VAT paid whole, as a subquery: it pays by journal
-	(commera_loyalty), so no Payment Entry says it."""
-	order, journal = frappe.qb.DocType("Sales Order"), frappe.qb.DocType("Journal Entry")
-	query = frappe.qb.from_(order).select(order.name)
-	if not frappe.get_meta("Sales Order").has_field(CARD_JOURNAL):
-		return query.where(order.name.isnull())
-	rounded = (order.disable_rounded_total == 0) & (order.rounded_total != 0)
-	total = Case().when(rounded, order.rounded_total).else_(order.grand_total)
-	return (
-		query.join(journal)
-		.on(journal.name == order[CARD_JOURNAL])
-		.where((journal.docstatus == 1) & (order[CARD_TAKEN] >= total - 0.01))
-	)
-
-
-def get_owing_orders():
-	"""The orders with an invoice not paid in full, as a subquery: their gift cards are not made yet."""
-	line, invoice = frappe.qb.DocType("Sales Invoice Item"), frappe.qb.DocType("Sales Invoice")
-	return (
-		frappe.qb.from_(line)
-		.join(invoice)
-		.on(invoice.name == line.parent)
-		.select(line.sales_order)
-		.where(line.sales_order.notnull())
-		.where((invoice.docstatus == 1) & (invoice.is_return == 0) & (invoice.outstanding_amount > 0))
-	)
 
 
 def offers_swiss_post(order, packages: list) -> bool:

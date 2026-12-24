@@ -58,10 +58,11 @@ export function orderCountNote(record) {
  * The order count, with why nothing is spent when nothing is: "2 orders · refunded" when the money was
  * given back, "2 orders · none paid" when none came in. Used by the Customers list and Order detail.
  */
-export function orderCountLine({ orders, spent, refunded_orders: refunded }) {
+export function orderCountLine({ orders, spent, refunded_orders: refunded, paid_by_card: paidByCard }) { //// Neoffice
   if (!orders) return __('No orders yet')
   const counted = orders === 1 ? __('1 order') : __('{0} orders', [orders])
   if (spent === undefined || spent > 0) return counted
+  if (paidByCard) return counted //// Neoffice — paid by a gift card, whose money came in when it was sold
   return refunded ? __('{0} · refunded', [counted]) : __('{0} · none paid', [counted])
 }
 

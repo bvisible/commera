@@ -17,9 +17,7 @@ from commera.commera_loyalty.orders import get_amount_paid_by_card  # //// Neoff
 from commera.commera_loyalty.sales import get_card_items  # //// Neoffice
 from commera.commera_payment_gateways.shopper_payment import get_order_gateway_details
 from commera.discounts.allocations import get_order_discount_rows
-from commera.localization import (
-	street,  # //// Neoffice — the address as its country writes it
-)
+from commera.localization import street  # //// Neoffice — the address as its country writes it
 from commera.localization import url as localized_url
 from commera.localization.formatter import Formatter
 from commera.neo_order_access import get_customer_order_condition  # //// Neoffice
@@ -316,9 +314,7 @@ def _resolve_customer_stage(order: dict, sig: dict) -> dict:
 		return {"key": "returned", "label": _("Returned")}
 	if sig.get("held"):
 		return {"key": "on_hold", "label": _("On hold")}
-	if pickup_view.is_pickup_stage(
-		order["stage"]
-	):  # //// Neoffice — collected in store: nothing is packed or shipped
+	if pickup_view.is_pickup_stage(order["stage"]):  # //// Neoffice — nothing is packed or shipped
 		return pickup_view.describe_badge(order["stage"])
 	if stage_key == "delivered":
 		# //// Neoffice — the stage's own word: "Completed" where nothing is delivered (lifecycle.describe_state)
@@ -665,6 +661,9 @@ def _build_stepper(
 			("returned", _("Returned"), returned_on or delivered_ts, "done" if refunded else "current"),
 			("refunded", _("Refunded"), None, "done" if refunded else "upcoming"),
 		]
+		# //// Neoffice — it came back before it was paid: no money goes back, the return is the last step.
+		if payment_summary and payment_summary.get("state_key") == "not_charged":
+			specs = [specs[0], (*specs[1][:3], "done")]
 		steps = []
 		for key, label, raw_ts, state in specs:
 			date_label = ""
@@ -782,9 +781,7 @@ def _build_stepper(
 
 
 def _get_pickup_store(store: str) -> dict | None:
-	return pickup_view.get_place(
-		store
-	)  # //// Neoffice — with its hours, as the checkout and the e-mail say it
+	return pickup_view.get_place(store)  # //// Neoffice — with its hours, as the checkout says it
 
 
 def build_order_detail_view(order_id: str, order_key: str | None = None) -> dict:
@@ -884,9 +881,7 @@ def build_order_detail_view(order_id: str, order_key: str | None = None) -> dict
 		sh_name = pkg.get("shipment")
 		sh_status = shipment_statuses.get(sh_name, "") if sh_name else ""
 		events = events_by_shipment.get(sh_name, []) if sh_name else []
-		if (
-			is_store_pickup and pkg["status"] == "fulfilled"
-		):  # //// Neoffice — what left the store was handed over
+		if is_store_pickup and pkg["status"] == "fulfilled":  # //// Neoffice — it was handed over
 			pkg = {**pkg, "status": "delivered", "delivered_at": pkg.get("fulfilled_at")}
 		pkg_lines = [hydrate_line(line) for line in pkg.get("lines") or []]
 		pkg_qty_total = int(sum(flt(l["qty"]) for l in pkg_lines))
@@ -1134,37 +1129,15 @@ def build_order_detail_view(order_id: str, order_key: str | None = None) -> dict
 		returned_on=returned_on,
 	)
 
-	# //// Neoffice — an order collected in store has its own title, its own steps, and says where to come (pickup_view.py)
-	visit = None
+	# //// Neoffice — an order collected in store has its own title, its own steps, and says where to come
+	visit, told = None, (hero_headline, hero_subline, stepper)
 	if is_store_pickup:
-		visit = pickup_view.describe_visit(
-			badge["key"],
-			None if is_limited else _get_pickup_store(cstr(so_doc.get("custom_store") or "")),
-			due_in_store,
+		place = None if is_limited else _get_pickup_store(cstr(so_doc.get("custom_store") or ""))
+		return_line = return_info.get("return_headline") if can_return else ""
+		visit, told = pickup_view.tell_visit(
+			order, badge["key"], place, due_in_store, sig["delivered_at"], return_line, can_cancel, told
 		)
-		since, collected_on = order["stage"].get("since"), sig["delivered_at"]
-		told = pickup_view.write_headline(
-			badge["key"],
-			f"{format_day_label(since, lowercase_relative=True)}, {format_time_label(since)}"
-			if since
-			else "",
-			format_day_label(collected_on, lowercase_relative=True, include_year=True, with_on_prefix=True),
-			(return_info.get("return_headline") or "") if can_return else "",
-			can_cancel,
-		)
-		hero_headline, hero_subline = told or (hero_headline, hero_subline)
-		if badge["key"] == "returned" and stepper:
-			stepper[0]["label"] = _("Collected", context="Store pickup")
-		elif badge["key"] not in ("cancelled", "on_hold"):
-			dates = {"placed": order["placed_on"], "ready": since, "collected": collected_on}
-			stepper = pickup_view.build_steps(
-				badge["key"],
-				{
-					step: _format_stepper_timestamp(value, now_datetime(), show_time_today=step != "placed")
-					for step, value in dates.items()
-					if value
-				},
-			)
+	hero_headline, hero_subline, stepper = told  # //// Neoffice
 
 	unfulfilled_qty_total = int(sum(flt(i["qty"]) for i in unfulfilled_items))
 	cancelled_items = (
