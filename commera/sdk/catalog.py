@@ -2,6 +2,7 @@ import frappe
 from frappe import _
 from frappe.utils import create_batch
 from frappe.utils.data import cint, cstr, flt, sha256_hash
+from frappe.utils.html_utils import sanitize_html
 
 from commera import guest_gates, shop  # //// Neoffice — see get_variant and get_facets
 from commera.base_prices import get_sales_units, memoize_public_rates
@@ -9,6 +10,12 @@ from commera.catalog.recommendations import get_recommended_products
 from commera.localization import get_localization, theme_content, translate  # //// Neoffice — theme texts
 from commera.localization.market_prices import MarketPrices
 from commera.neo_utils import finite_price  # //// Neoffice
+from commera.option_filters import (
+	get_option_facets,
+	has_shopper_filters,
+	keep_empty_values,
+	without_shopper_filters,
+)
 from commera.plugin_events import get_ecommerce_warehouse, get_listed_items
 from commera.product_collections import (
 	get_first_collections,
@@ -23,6 +30,7 @@ from commera.product_options import (
 	SIZE_ATTRIBUTE,
 	size_sort_key,
 )
+from commera.sdk import neo_catalog  # //// Neoffice — see get_product
 from commera.sdk.types import (
 	CatalogItem,
 	Collection,
@@ -175,6 +183,7 @@ def list_products(
 	page: int = 1,
 	page_size: int = 24,
 	subcategories: list[str] | None = None,
+	options: dict[str, list[str]] | None = None,
 	in_stock: bool = False,  # //// Neoffice — the "In stock" filter (webshop_catalog/stock_filter.py)
 	tags: list[str] | None = None,  # //// Neoffice — the tags filter (webshop_catalog/tag_facet.py)
 	condition: str | None = None,  # //// Neoffice — the second-hand filter (webshop_catalog/occasions.py)
@@ -203,6 +212,7 @@ def list_products(
 		"brands": list(brands or []),
 		"colors": list(colors or []),
 		"sizes": list(sizes or []),
+		"options": dict(options or {}),
 		"has_discount": bool(on_sale),
 		**({"in_stock": True} if in_stock else {}),  # //// Neoffice
 		**({"tags": list(tags)} if tags else {}),  # //// Neoffice — the tags filter
@@ -266,6 +276,7 @@ def search(query: str, page: int = 1, page_size: int = 24, sort: str = "default"
 				"brands": [],
 				"colors": [],
 				"sizes": [],
+				"options": [],
 				"price": get_market_price_facet(),
 			},
 		}
@@ -348,9 +359,16 @@ def list_brands() -> list[dict]:
 	)
 
 
-def get_facets(filters: dict) -> dict[str, list[FacetValue]]:
+def get_facets(filters: dict) -> dict[str, list]:
 	def _compute():
-		return {key: get_facet_values(counts) for key, counts in get_listing_facet_counts(filters).items()}
+		counts_by_facet = get_listing_facet_counts(filters)
+		if counts_by_facet.get("brands") is not None and has_shopper_filters(filters):
+			page_brands = get_listing_facet_counts(without_shopper_filters(filters))["brands"]
+			counts_by_facet["brands"] = keep_empty_values(counts_by_facet["brands"], page_brands)
+		return {
+			**{key: get_facet_values(counts) for key, counts in counts_by_facet.items()},
+			"options": get_option_facets(filters),
+		}
 
 	# Free-text search and continuous price bounds have unbounded keys, so skip cache writes.
 	if filters.get("search") or "min_price" in filters or "max_price" in filters:
@@ -434,8 +452,9 @@ def get_product(handle: str, size: str | None = None, variant: str | None = None
 		"vendor": vendor,  # //// Neoffice — the brand in the theme's language (see above)
 		"color": get_option_color(product_variant.attribute_value),
 		# //// Neoffice — the long page text of the webshop replaces the item description where there is one.
-		"description_html": get_long_text(item.name, page_texts)
-		or theme_content.get_item_description(item.name)
+		"description_html": neo_catalog.clean_html(
+			get_long_text(item.name, page_texts) or theme_content.get_item_description(item.name)
+		)
 		or content["description"],
 		"images": detail["images"],
 		"collection": get_product_collection(product_variant.configurator),
@@ -457,7 +476,7 @@ def get_product(handle: str, size: str | None = None, variant: str | None = None
 	# //// Neoffice — price on request and backorder (webshop_catalog/storefront.py).
 	product.update(webshop_storefront.get_product_flags(variants))
 	# //// Neoffice — short description, specifications, videos, tabs and offers: those that hold something.
-	if page_content := webshop_content.get_product_content(item.name):
+	if page_content := neo_catalog.clean_content(webshop_content.get_product_content(item.name)):
 		product["content"] = page_content
 		if page_content.get("short_description") and page_texts.get("short_description"):
 			page_content["short_description"] = page_texts["short_description"]
@@ -666,7 +685,10 @@ def get_long_text(item_code: str, page_texts: dict) -> str | None:
 def get_product_content(product_variant, item) -> dict[str, str]:
 	# The product page shows its Item's description, translated as the product's own field.
 	source = {**product_variant.as_dict(), "description": item.description}
-	return translate_products([source], PRODUCT_CONTENT_FIELDS)[0]
+	content = translate_products([source], PRODUCT_CONTENT_FIELDS)[0]
+	# Pages print the description as HTML, so keep its formatting but drop scripts and event handlers.
+	content["description"] = sanitize_html(content["description"], always_sanitize=True)
+	return content
 
 
 def translate_products(

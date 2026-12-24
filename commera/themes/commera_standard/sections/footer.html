@@ -7,7 +7,11 @@
 	(_("X"), theme.x_url),
 	(_("Pinterest"), theme.pinterest_url),
 	(_("YouTube"), theme.youtube_url),
-] | selectattr(1) | list %}
+] %}
+{# Only web links render, so a javascript: or data: URL never reaches an href. #}
+{% set safe_links = namespace(items=[]) %}
+{% for label, href in social_links if href and href.strip().lower().startswith(("http://", "https://")) %}{% set safe_links.items = safe_links.items + [(label, href.strip())] %}{% endfor %}
+{% set social_links = safe_links.items %}
 
 {# //// Neoffice — one footer for the site: the Builder's site footer takes this one's place, as its header does.
    //// Without the Builder, or while it has no footer configured, the shop keeps its own. #}
@@ -48,7 +52,7 @@
 			<div class="overflow-hidden">
 				<div class="pb-3 md:pb-0">
 					{% for label, href in social_links %}
-					<a href="{{ href }}" target="_blank" rel="noopener" class="block py-2.5 hover:text-ink-gray-9 md:py-1"><bdi>{{ label | e }}</bdi></a>
+					<a href="{{ href | e }}" target="_blank" rel="noopener" class="block py-2.5 hover:text-ink-gray-9 md:py-1"><bdi>{{ label | e }}</bdi></a>
 					{% endfor %}
 				</div>
 			</div>

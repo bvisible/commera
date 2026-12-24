@@ -154,4 +154,5 @@ def write_draft_note(request):
 		row.dn_detail: {"qty": row.qty, "reason": row.reason, "comment": request.word}
 		for row in request.items
 	}
-	make_return_note(request.delivery_note, lines).insert()
+	original = frappe.get_doc("Delivery Note", request.delivery_note)
+	make_return_note(original, lines, request.sales_order).insert()

@@ -40,7 +40,8 @@ from commera.cart_charges import (
 	get_cod_charge,
 	keep_shipping_rule_last,
 )
-from commera.cart_prices import apply_market, get_document_market, price_regular_lines  # //// Neoffice
+from commera.cart_prices import apply_market, get_document_market, price_regular_lines
+from commera.cart_stock import MAX_CART_LINES, validate_items_listed, validate_stock_available
 from commera.cart_taxes import apply_market_taxes
 from commera.checkout_state import (
 	COD_TOTAL_TTL_SECONDS,
@@ -55,6 +56,7 @@ from commera.checkout_state import (
 	get_order_shopper,
 	get_payable_total,
 	get_pending_cart_payment_requests,
+	recheck_cart_checkout,
 	refuse_paid_cart,
 	refuse_payment,
 	release_cart_payment_requests,
@@ -67,6 +69,7 @@ from commera.checkout_state import (
 from commera.commera_b2b.offline import ACCOUNT, is_offline, remember_offline_choice  # //// Neoffice
 from commera.commera_ecommerce.doctype.commera_cart.commera_cart import (
 	clear_ordered_cart,
+	get_max_line_quantity,
 	get_session_cart,
 	parse_attributes,
 )
@@ -228,15 +231,24 @@ def pick_address(addresses: list[dict], requested: str | None, flag: str) -> str
 
 def resolve_quote_lines(lines: list[dict] | None, cart) -> list[dict]:
 	"""Keep each cart line distinct so identical items with different customizations survive intact."""
+	resolved = read_quote_lines(lines, cart)
+	if len(resolved) > MAX_CART_LINES:
+		frappe.throw(_("A cart holds at most {0} lines.").format(MAX_CART_LINES))
+	max_line_quantity = MAX_QUANTITY  # //// Neoffice — see MAX_QUANTITY (upstream: a cart's)
+	if any(row["qty"] > max_line_quantity for row in resolved):
+		frappe.throw(_("You can add at most {0} of an item.").format(max_line_quantity))
+	validate_items_listed(row["item_code"] for row in resolved)
+	return resolved
+
+
+def read_quote_lines(lines: list[dict] | None, cart) -> list[dict]:
 	if lines is not None:
 		resolved = []
 		for row in lines:
-			# //// Neoffice — anybody writes these lines now: upstream fails on one that is no line, and takes any number
+			# //// Neoffice — anybody writes these lines now: upstream fails on one that is no line
 			row = row if isinstance(row, dict) else {}
 			item_code = cstr(row.get("item_code")).strip()
 			qty = flt(row.get("qty"))
-			if qty > MAX_QUANTITY:  # //// Neoffice — see MAX_QUANTITY
-				frappe.throw(_("Ask for at most {0} of each product.").format(MAX_QUANTITY))
 			if not item_code or qty != cint(qty) or qty < 1:
 				frappe.throw(_("Each line needs a valid item and whole quantity of at least 1."))
 			attrs = parse_attributes(row.get("attributes"))
@@ -1113,12 +1125,9 @@ def send_admin_quote(
 def revise_admin_quote(quote_name: str) -> dict:
 	from commera.commera_b2b.method_rules import forget_method_fee  # //// Neoffice
 
-	old = frappe.get_doc("Quotation", quote_name, for_update=True)
-	if not cint(old.get("commera_is_b2b_quote")):
-		frappe.throw(_("This quotation was not asked for in the shop."))  # //// Neoffice — nor only wholesale
-	if not neo_quotes.is_revisable(old):  # //// Neoffice — see is_revisable
-		frappe.throw(_("Only a sent or expired quote without an order can be revised."))
-	validate_cart_is_not_in_checkout(old.name)
+	validate_revisable(frappe.get_doc("Quotation", quote_name))
+	old = lock_quote(quote_name)
+	validate_revisable(old)
 
 	with skip_auto_item_price():
 		old.cancel()
@@ -1151,12 +1160,37 @@ def revise_admin_quote(quote_name: str) -> dict:
 	return format_quote_detail(revised, for_buyer=False)
 
 
-def decline_quote(quotation, reason: str | None = None, *, by_buyer: bool = False) -> dict:
+def validate_revisable(quotation):
+	if not cint(quotation.get("commera_is_b2b_quote")):
+		frappe.throw(_("This quotation was not asked for in the shop."))  # //// Neoffice — nor only wholesale
+	if not neo_quotes.is_revisable(quotation):  # //// Neoffice — see is_revisable
+		frappe.throw(_("Only a sent or expired quote without an order can be revised."))
+
+
+def lock_quote(quote_name: str):
+	"""Lock order of every cart edit, so a payment settling meanwhile resolves first: pending payment
+	requests, then the Quotation."""
+	released = validate_cart_is_not_in_checkout(quote_name)
+	quotation = frappe.get_doc("Quotation", quote_name, for_update=True)
+	recheck_cart_checkout(quotation, released, allow_submitted=True)
+	return quotation
+
+
+def validate_declinable(quotation):
 	if quotation.get("commera_b2b_sales_order"):
 		frappe.throw(_("This quote has already been converted to an order."))
 	if effective_quote_status(quotation) not in ("Requested", "Quoted"):
 		frappe.throw(_("This quote can no longer be declined."))
-	validate_cart_is_not_in_checkout(quotation.name)
+
+
+def decline_quote(quotation, reason: str | None = None, *, by_buyer: bool = False) -> dict:
+	"""Checked before and after the lock: releasing a pending payment cancels it at the gateway."""
+	validate_declinable(quotation)
+	# //// Neoffice — how its buyer opened it, which the read below forgets
+	access = quotation.flags.quote_access
+	quotation = lock_quote(quotation.name)
+	quotation.flags.quote_access = access  # //// Neoffice
+	validate_declinable(quotation)
 
 	with system_user_session():
 		if cint(quotation.docstatus) == 1:
@@ -1215,13 +1249,14 @@ def quote_charge_terms(quotation):
 # //// Neoffice — `quoted_charges`, `quoted_country`: those of the address this one replaces (quote_acceptance.set_address)
 def validate_quote_destination(
 	quotation, billing_address=None, shipping_address=None, quoted_charges=None, quoted_country=None
-):
-	"""Only attach an address to a sent quote if its negotiated charges still hold."""
+) -> dict:
+	"""Only attach an address to a sent quote if its negotiated charges still hold. Returns the
+	address fields it set on `quotation`, for save_quote_fields."""
 	from commera.checkout.addresses import validate_store_pickup
 
 	if quotation.custom_is_store_pickup:
 		validate_store_pickup(quotation.custom_store)
-		return
+		return {}
 
 	addresses = {row.name: row for row in get_customer_addresses(quotation.party_name)}
 	countries = AddressCountries.of(get_document_market(quotation))
@@ -1289,6 +1324,12 @@ def validate_quote_destination(
 			if updates
 			else CheckoutPriceChangedError,  # //// Neoffice — see QuoteTermsError
 		)
+	quotation.update(updates)
+	return updates
+
+
+def save_quote_fields(quotation, updates: dict):
+	"""Written once no pending payment can settle: a settled one commits before refusing the checkout."""
 	if updates:
 		quotation.db_set(updates, update_modified=False)
 
@@ -1321,11 +1362,15 @@ def start_buyer_quote_payment(
 	from commera.commera_b2b.method_rules import (
 		carry_method_fee,
 		check_method_conditions,
-		choose_installment_plan,
 		price_with_method,
 	)
 
-	quotation, customer = load_buyer_quote(quote_name, for_update=True, key=key)  # //// Neoffice — key
+	quotation, customer = load_buyer_quote(quote_name, key=key)  # //// Neoffice — key
+	validate_quote_payable(quotation, customer)
+	# The paid hook holds its request while it waits for the Quotation, so requests lock first.
+	pending_requests = get_pending_cart_payment_requests(quotation.name, for_update=True)
+	# //// Neoffice — opened again with its key: a plain read forgets how, and refuses whoever holds the link
+	quotation, customer = load_buyer_quote(quote_name, for_update=True, key=key)
 	validate_quote_payable(quotation, customer)
 	# //// Neoffice — accepted first (quote_acceptance.py): a lead is a customer by then. The names of the customer's
 	# //// saved addresses are theirs, signed in: whoever pays by the link types one, and names at most the quote's own.
@@ -1335,7 +1380,6 @@ def start_buyer_quote_payment(
 		known = {None, "", quotation.customer_address, quotation.shipping_address_name}
 		if not {billing_address, shipping_address} <= known:
 			raise frappe.PermissionError
-	quote_access.stamp_paying_browser(quotation)
 
 	if frappe.db.exists(
 		"Gateway Payment Request",
@@ -1352,22 +1396,20 @@ def start_buyer_quote_payment(
 		neo_quotes.requires_po_number(quotation) and not effective_po
 	):  # //// Neoffice — of a company, never of a person
 		frappe.throw(_("Enter a purchase order number before placing your order."))
+	updates = {}
 	if effective_po != cstr(quotation.get("commera_b2b_po_no")).strip():
-		quotation.db_set("commera_b2b_po_no", effective_po or None, update_modified=False)
+		updates["commera_b2b_po_no"] = effective_po or None
 		quotation.commera_b2b_po_no = effective_po or None
 	neo_quotes.validate_order_number(quotation, effective_po)  # //// Neoffice
 
-	validate_quote_destination(quotation, billing_address, shipping_address)
+	updates.update(validate_quote_destination(quotation, billing_address, shipping_address))
 	neo_quotes.validate_selling_price(quotation, payment_mode)  # //// Neoffice
-	quote_destination.forget(
-		quotation
-	)  # //// Neoffice — they pay for this address, whatever they asked before
 	# //// Neoffice — upstream refuses the payment when the stock went down since. A quote is asked for a product that is
 	# //// sold out, or for more than there is: the merchant who sent it promised the goods, by a date they wrote.
 
 	# //// Neoffice — the surcharge of the chosen method (or its plan): a sent quote is not re-priced, a copy of it is.
 	chosen_method = None if is_cod(payment_mode) else resolve_payment_mode(payment_mode)
-	choose_installment_plan(quotation, chosen_method, installment_plan)
+	updates.update(neo_quotes.take_choice(quotation, chosen_method, installment_plan))
 	priced = price_with_method(quotation, chosen_method)
 	payable_total = get_payable_total(priced, payment_mode)
 	if expected_total is not None and to_minor_units(expected_total, quotation.currency) != to_minor_units(
@@ -1381,21 +1423,21 @@ def start_buyer_quote_payment(
 			exc=CheckoutPriceChangedError,
 		)
 
-	pending_requests = get_pending_cart_payment_requests(quotation.name, for_update=True)
-	remember_offline_choice(quotation, None)  # //// Neoffice — set again below when chosen offline
 	if payable_total == 0 and get_charge_amount(quotation) == 0:
 		validate_free_checkout(quotation, pending_requests)
+		save_quote_fields(quotation, updates)
 		place_quote_paid_order(quotation, payment_mode="")
 		return {"order_url": get_confirmation_url(quotation.name), "reference_id": quotation.name}
 
 	payment_methods = get_checkout_payment_methods(quotation, strict=True)
-	carry_method_fee(quotation, priced)  # //// Neoffice — the order mapped from the quote gets the fee rows
+	updates.update(carry_method_fee(quotation, priced))  # //// Neoffice — its order gets the fee rows
 
 	if is_cod(payment_mode):
 		if COD_PAYMENT_MODE not in payment_methods:
 			refuse_payment(_("Cash on delivery is not available."), quotation.name)
 		check_buyer_standing(quotation, COD_PAYMENT_MODE)  # //// Neoffice — as on a cart
 		release_cart_payment_requests(pending_requests, keep_synced_payment=True)
+		save_quote_fields(quotation, updates)
 		save_quote_cod_confirmation(quotation, payable_total)
 		return {
 			"order_url": get_confirmation_url(quotation.name, payment_mode=COD_PAYMENT_MODE),
@@ -1423,6 +1465,7 @@ def start_buyer_quote_payment(
 	# //// Neoffice — no gateway: the confirmation page places the order, as on a cart (commera_b2b.offline).
 	if is_offline(gateway):
 		release_cart_payment_requests(pending_requests, keep_synced_payment=True)
+		save_quote_fields(quotation, updates)
 		remember_offline_choice(quotation, gateway)
 		frappe.cache.set_value(
 			get_cod_total_key(quotation.name), payable_total, expires_in_sec=COD_TOTAL_TTL_SECONDS
@@ -1436,6 +1479,7 @@ def start_buyer_quote_payment(
 	gateway_customer = get_gateway_customer(quotation)
 	validate_mpesa_checkout(quotation, gateway, charge_amount, gateway_customer, payment_phone)
 	release_cart_payment_requests(pending_requests, keep_synced_payment=True)
+	save_quote_fields(quotation, updates)
 	# A failed gateway attempt must not revive an earlier COD confirmation.
 	if quotation.get(REVIEWED_CHECKOUT_FIELD):
 		save_cod_review(quotation.name, None)
@@ -1508,6 +1552,7 @@ def place_quote_paid_order(
 		changes = keep_accepted_checkout(quotation)
 		sales_order = map_quote_to_sales_order(quotation, payment_mode)
 		sales_order.flags.ignore_permissions = True
+		sales_order.flags.commera_paid_capture = gateway_request is not None
 		sales_order.insert()
 		set_order_access_key(sales_order)
 		sales_order.submit()
@@ -1597,7 +1642,8 @@ def place_quote_cod_order(quotation_name: str):
 	check_buyer_standing(quotation, COD_PAYMENT_MODE)
 
 	validate_quote_cod_confirmation(quotation)
-	validate_quote_destination(quotation)
+	save_quote_fields(quotation, validate_quote_destination(quotation))
+	# //// Neoffice — no stock check, as in start_buyer_quote_payment
 
 	shopper = get_order_shopper(quotation)
 	with system_user_session(), skip_auto_item_price():

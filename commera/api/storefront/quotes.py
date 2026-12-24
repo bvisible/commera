@@ -6,6 +6,7 @@ import frappe
 from frappe.rate_limiter import rate_limit
 
 from commera.b2b import quote_acceptance, quote_print, quote_requests
+from commera.b2b.neo_quotes import lock_buyer_quote
 from commera.b2b.quotes import format_quote_detail, load_buyer_quote
 
 
@@ -74,7 +75,7 @@ def set_quote_address(
 ) -> dict:  # permission-check: ok the quote's own customer, or the key of its email (load_buyer_quote)
 	"""Typed (`address`, and `billing_address` when it is another), or one of the buyer's account (`saved_address`). One the
 	quote was not made for comes back as `checkout.asked_address`: the shop is asked for a quote that is."""
-	quotation, customer = load_buyer_quote(quote_name, for_update=True, key=key)
+	quotation, customer = lock_buyer_quote(quote_name, key)
 	if saved_address:
 		quote_acceptance.set_saved_address(quotation, customer, saved_address)
 	else:

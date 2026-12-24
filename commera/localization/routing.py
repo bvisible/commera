@@ -6,6 +6,7 @@ from frappe.website.path_resolver import resolve_redirect
 from werkzeug.routing.exceptions import RequestRedirect
 
 from commera import shop  # //// Neoffice — see has_own_home
+from commera.localization import neo_routing  # //// Neoffice — see get_api_method
 from commera.localization.languages import StorefrontLanguages
 from commera.localization.resolver import (
 	Localization,
@@ -116,11 +117,8 @@ def localize_api_request():
 
 def get_api_method() -> str:
 	"""The method frappe.app calls: a `cmd` parameter wins over the /api/method/ path."""
-	if cmd := frappe.form_dict.cmd:
-		return cmd if isinstance(cmd, str) else ""
-	request = getattr(frappe.local, "request", None)
-	match = request and API_METHOD_PATH.match(request.path)
-	return match.group(1) if match else ""
+	# //// Neoffice — the function's own name, whatever the caller wrote (neo_routing.py)
+	return neo_routing.get_api_method()
 
 
 class StorefrontRedirect(RequestRedirect):

@@ -23,6 +23,13 @@ test('a person who is not the store admin is offered the pages they reach and th
   assert.deepEqual(ids(offeredCommands({ isAdmin: false, ...lists })), ['go-orders', 'go-plugin', 'appearance', 'plugin-run'])
 })
 
+test('the page Quotes is offered while its row is in the menu, and no other time', () => {
+  const goTo = [{ id: 'go-orders', to: '/orders' }, { id: 'go-quotes', to: '/quotes' }]
+  const pages = (hasQuotes) => ids(offeredCommands({ isAdmin: false, ...lists, goTo, hasQuotes })).slice(0, -2)
+  assert.deepEqual(pages(true), ['go-orders', 'go-quotes'])
+  assert.deepEqual(pages(false), ['go-orders'])
+})
+
 test('the shop\'s reads are the admin\'s own, and a person without them is asked for none', async () => {
   const reads = { products: async () => 'p', orders: async () => 'o', customers: async () => 'c', collections: async () => 'k' }
   assert.equal(shopReads(true, reads), reads)

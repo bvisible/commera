@@ -4,7 +4,7 @@
 	{% for step in steps %}
 	<li class="min-w-0"{% if step.current %} aria-current="step"{% endif %}>
 		<span class="block h-1 rounded-full {{ 'bg-surface-gray-10' if step.done else 'bg-surface-gray-3' }}" aria-hidden="true"></span>
-		<span class="mt-2 block truncate text-sm {{ 'font-medium text-ink-gray-9' if step.current else 'text-ink-gray-6' }}">{{ step.label }}</span>
+		<span class="mt-2 block truncate text-sm {{ 'font-medium text-ink-gray-9' if step.current else 'text-ink-gray-6' }}">{{ step.label | e }}</span>
 	</li>
 	{% endfor %}
 </ol>

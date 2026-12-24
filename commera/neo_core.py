@@ -2,6 +2,7 @@
 """The customer behind a buyer: the one an ERP already holds, a guest's, a contact of a company."""
 
 import frappe.defaults
+from frappe import _
 from frappe.utils import cstr
 
 from commera import core as upstream
@@ -11,15 +12,31 @@ from commera import shop
 # Its code and its settings stay; True offers it again where `cod_enabled` is ticked.
 CASH_ON_DELIVERY_OFFERED = False
 
+# Codes per address and hour: rotating IP addresses cannot renew the guess budget at will.
+MAX_OTP_SENDS_PER_HOUR = 10
+OTP_SEND_WINDOW_SECONDS = 60 * 60
+
 
 # See CASH_ON_DELIVERY_OFFERED
 def offers_cash_on_delivery() -> bool:
 	return CASH_ON_DELIVERY_OFFERED
 
 
-# The number of codes sent to one address in an hour is capped (MAX_OTP_SENDS_PER_HOUR).
 def get_otp_sends_key(email: str) -> str:
 	return f"otp_sends:{cstr(email).strip().lower()}"
+
+
+def count_otp_send(email: str) -> None:
+	"""One more code for this address, however many IP addresses ask. Refused past MAX_OTP_SENDS_PER_HOUR."""
+	key = frappe.cache.make_key(get_otp_sends_key(email))
+	sends = frappe.cache.incrby(key, 1)
+	if sends == 1:
+		frappe.cache.expire(key, OTP_SEND_WINDOW_SECONDS)
+	if sends > MAX_OTP_SENDS_PER_HOUR:
+		frappe.throw(
+			_("Too many sign-in codes were requested for this address. Please try again later."),
+			frappe.RateLimitExceededError,
+		)
 
 
 # Added function.

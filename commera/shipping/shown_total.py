@@ -224,6 +224,14 @@ def starts_free_at(rule, total: float) -> bool:
 	return any(low == total and not charge and alone for low, _high, charge, alone in read_bands(rule))
 
 
+def charges_nothing(rule, value: float) -> bool:
+	"""ERPNext takes the first line that covers the value: ticked « free », whatever amount was left in it."""
+	for row in rule.get("conditions") or []:
+		if flt(row.from_value) <= value and (not flt(row.to_value) or value <= flt(row.to_value)):
+			return bool(cint(row.get("free_shipping")))
+	return False
+
+
 @contextmanager
 def judging(rule, doc):
 	"""ERPNext's own computation of a rule reads `base_net_total`: it finds the shop's total there meanwhile."""
@@ -250,15 +258,15 @@ def judges_as_the_shop_says(apply):
 	return wrapper
 
 
-def read_bands(rule):
-	"""(from, to, charge, whether the total alone decides) for each line of the rule that reads the total."""
+def read_bands(rule, option: str | None = None):
+	"""(from, to, charge, whether the total alone decides) for each line of the rule that reads the total. A band naming
+	a delivery option prices that `option` alone."""
 	if rule.calculate_based_on == "Net Total":
 		for row in rule.get("conditions") or []:
-			# A band naming a delivery option prices that option alone.
-			if not row.get("shipping_service"):
+			if (row.get("shipping_service") or None) == option:
 				charge = 0 if cint(row.get("free_shipping")) else flt(row.shipping_amount)
 				yield flt(row.from_value), flt(row.to_value) or math.inf, charge, True
-	elif rule.calculate_based_on == CONSTRAINTS:
+	elif rule.calculate_based_on == CONSTRAINTS and not option:
 		groups = {}
 		for row in rule.get("condition_multiple_constraints") or []:
 			groups.setdefault(row.condition_group, []).append(row)

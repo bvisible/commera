@@ -22,6 +22,7 @@ from commera.checkout_state import (
 	CheckoutPriceChangedError,
 	fix_payment_schedule_dates,
 	get_order_shopper,
+	recheck_cart_checkout,
 	refuse_payment,
 	stamp_order_owner,
 	validate_cart_is_not_in_checkout,
@@ -38,7 +39,7 @@ from commera.localization.country_switcher import get_country_names, get_store_c
 from commera.localization.market_prices import MarketPrices
 from commera.order_access import set_order_access_key
 from commera.paid_checkout import ADDRESS_TEXT, is_address_text, keep_accepted_checkout, note_checkout_changes
-from commera.plugin_events import fire_event, get_listed_items
+from commera.plugin_events import fire_event
 from commera.sdk.cart import validate_market_prices
 from commera.shipping.audience import are_delivered_alike
 from commera.shipping.coverage import get_store_shipping_rule, ships_to
@@ -96,11 +97,10 @@ def follow_tax_category(quotation):
 
 
 # A quote takes what the shop sells this buyer, and the products whose price is on request: those come
-# without a price, and the merchant gives it. Returned: their item codes.
+# without a price, and the merchant gives it. Returned: their item codes. That the shop lists them is upstream's check
+# (resolve_quote_lines).
 def validate_quotable_lines(lines: list[dict]) -> set[str]:
 	item_codes = {cstr(line["item_code"]) for line in lines}
-	if unlisted := item_codes - get_listed_items(list(item_codes), sellable_only=True):
-		frappe.throw(_("{0} is not for sale.").format(describe_items(unlisted)))
 	on_request = get_on_request_item_codes(item_codes) & MarketPrices.current().get_unavailable(
 		list(item_codes)
 	)
@@ -363,6 +363,38 @@ def validate_selling_price(quotation, payment_mode: str):
 			frappe.throw(_("The prices of this quote no longer hold. Ask the store for a revised quote."))
 
 
+# As upstream's lock_quote: the payments of a quote before the quote, for the paid hook holds its request while it waits for
+# the quote. Read again with its key, which a plain read forgets.
+def lock_buyer_quote(quote_name: str, key: str | None = None):
+	"""The quote its buyer is about to change: a payment that settles meanwhile is over first, and refuses the change."""
+	quotation, customer = upstream.load_buyer_quote(quote_name, key=key)
+	upstream.validate_quote_payable(quotation, customer)
+	released = validate_cart_is_not_in_checkout(quotation.name)
+	quotation, customer = upstream.load_buyer_quote(quote_name, for_update=True, key=key)
+	recheck_cart_checkout(quotation, released, allow_submitted=True)
+	return quotation, customer
+
+
+# Upstream writes the fields of a quote once no earlier payment can settle: one that does commits, and its order
+# would read what the buyer chose since.
+def take_choice(quotation, method: str | None, installment_plan: str | None) -> dict:
+	"""What the buyer chose to pay with, set in memory. Returned for `save_quote_fields`: the browser that pays, the
+	address asked for before (they pay for this one), the plan of an invoice, and no offline method yet."""
+	from commera.commera_b2b.method_rules import PLAN_FIELD, check_installment_plan
+	from commera.commera_b2b.offline import CHOICE_FIELD
+
+	plan = check_installment_plan(quotation, method, installment_plan)
+	values = {
+		**quote_access.get_browser_mark(quotation),
+		**quote_destination.get_forgotten(quotation),
+		CHOICE_FIELD: "",
+	}
+	if quotation.meta.has_field(PLAN_FIELD):
+		values[PLAN_FIELD] = plan.name if plan else ""
+	quotation.update(values)
+	return values
+
+
 def price_destination(quotation, updates: dict):
 	"""The charges the shop's rules give this quote with the addresses in `updates`. Upstream's lines,
 	taken out of `validate_quote_destination`, which asks twice."""
@@ -399,7 +431,8 @@ def place_quote_offline_order(quotation_name: str, method: str):
 	if method not in get_checkout_payment_methods(quotation, strict=True):
 		refuse_payment(_("This payment method is not available for your order."), quotation.name)
 	check_buyer_standing(quotation, method)
-	upstream.validate_quote_destination(quotation)  # as upstream does for cash on delivery
+	# as upstream does for cash on delivery
+	upstream.save_quote_fields(quotation, upstream.validate_quote_destination(quotation))
 	# the plan the buyer chose must still exist and fit the total of the quote.
 	choose_installment_plan(quotation, method, quotation.get(PLAN_FIELD) if method == ACCOUNT else None)
 

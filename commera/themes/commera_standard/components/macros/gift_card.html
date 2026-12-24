@@ -70,11 +70,11 @@
 	<div class="min-w-0 flex-1">
 		<div class="flex flex-col sm:flex-row sm:justify-between sm:gap-3">
 			<p class="text-[13.5px] font-medium leading-normal text-ink-gray-9 sm:text-[15px]"><bdi dir="ltr" data-code class="tabular whitespace-nowrap">{{ card.code | e }}</bdi></p>
-			<p class="tabular whitespace-nowrap text-[15px] font-semibold leading-normal text-ink-gray-9"><bdi>{{ card.left }}</bdi></p>
+			<p class="tabular whitespace-nowrap text-[15px] font-semibold leading-normal text-ink-gray-9"><bdi>{{ card.left | e }}</bdi></p>
 		</div>
 		<div class="mt-0.5 flex justify-between gap-3 text-sm leading-normal text-ink-gray-6">
-			<span class="min-w-0">{{ card.note or "" }}</span>
-			{% if card.worth %}<span class="tabular whitespace-nowrap max-sm:hidden">{{ _("of {0}", context="Balance of a gift card").format(card.worth) }}</span>{% endif %}
+			<span class="min-w-0">{{ (card.note or "") | e }}</span>
+			{% if card.worth %}<span class="tabular whitespace-nowrap max-sm:hidden">{{ _("of {0}", context="Balance of a gift card").format(card.worth) | e }}</span>{% endif %}
 		</div>
 		<div class="mt-[9px] h-1.5 overflow-hidden rounded-full bg-surface-gray-3" aria-hidden="true"><i class="block h-full rounded-full bg-ink-gray-9" style="width: {{ card.share }}%"></i></div>
 	</div>

@@ -11,6 +11,7 @@ from erpnext.setup.doctype.terms_and_conditions.terms_and_conditions import get_
 from frappe import _
 from frappe.rate_limiter import rate_limit
 from frappe.utils import cint, get_url, now_datetime, strip_html
+from frappe.utils.html_utils import sanitize_html
 from frappe.website.page_renderers.document_page import DocumentPage
 from frappe.website.page_renderers.not_found_page import NotFoundPage
 from frappe.website.page_renderers.template_page import TemplatePage
@@ -47,7 +48,7 @@ def get_checkout_terms() -> str | None:
 
 def get_checkout_terms_text() -> str:
 	"""Jinja, in the checkout: the text to accept, empty where the shop has none."""
-	return get_terms_text(get_checkout_terms())
+	return sanitize_html(get_terms_text(get_checkout_terms()), always_sanitize=True)  # as their page does
 
 
 def get_site_sales_terms() -> dict:

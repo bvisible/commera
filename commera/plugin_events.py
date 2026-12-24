@@ -528,8 +528,6 @@ def add_plugin_user(setup_args=None):
 			}
 		)
 		user.insert(ignore_permissions=True, set_name=PLUGINS_USER)
-		# commera.utils.add_roles hands every new user the shopper role.
-		user.remove_roles("Customer")
 	# //// Neoffice — an account made before the mark takes it at the next migrate
 	elif service_mark and frappe.db.get_value("User", PLUGINS_USER, ACCOUNT_MARK_FIELD) != SERVICE_MARK:
 		user = frappe.get_doc("User", PLUGINS_USER)

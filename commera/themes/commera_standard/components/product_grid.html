@@ -1,163 +1,39 @@
 {% from "components/macros/wholesale.html" import price_notice %}
-{% from "components/macros/transitions.html" import popover %}
-{% from "components/macros/icons.html" import icon, spinner %}{#- //// Neoffice — spinner: the next page loading. #}
-{% from "components/macros/pagination.html" import pagination %}
-{% from "components/macros/product_card.html" import product_card with context %}
-{% from "components/macros/filter_blocks.html" import facet_lookup, facet_rows, category_links, in_stock_box, condition_box, price_fields, on_sale_box with context %}{#- //// Neoffice — the boxes, drawn once for the pills and the side column. #}
+{# //// Neoffice — the icon of the drawer's button #}
+{% from "components/macros/icons.html" import icon %}
 {% set facets = listing.facets %}
 {% set from_handle = "" if query else (subcollection or collection or {}).handle %}
-{#- //// Neoffice — where the filters sit is the merchant's choice (Commera Settings, webshop_catalog/filter_layout.py): the pills on top, a side column beside the products (a drawer on a phone), or a drawer a button opens. #}
+{#- //// Neoffice — where the filters sit is the merchant's choice: above the products, beside them, or in a drawer. The filters themselves come from shop_themes/neo_listing.py: upstream's, one per attribute, in the merchant's order and with his own. #}
 {% set flags = filters_layout_flags %}
-{% set has_top = section.settings.show_filters and flags.top %}
 {% set has_side = section.settings.show_filters and (flags.side or flags.drawer) %}
 {% set has_drawer = flags.drawer or flags.phone_drawer %}
-{#- //// Neoffice — on a wide screen the column stays under the sticky header and scrolls on its own when it is taller than what is left of the screen. #}
-{% set sticky_column = "lg:sticky lg:top-[calc(var(--header-height)+1.5rem)] lg:max-h-[calc(100vh-var(--header-height)-3rem)] lg:overflow-y-auto" %}
 
-{#- //// Neoffice — the whole list sits in one box that says where its filters are; a side column or a drawer sits beside the products, the one filter form below stays the only one (its boxes may sit outside it and name it). #}
+{#- //// Neoffice — one box around the list, that says where its filters are. #}
 <div data-filters-layout="{{ filters_layout }}"{% if has_side %} x-data="{ drawer: false }" @keydown.escape.window="drawer = false"{% endif %} class="{{ 'lg:grid lg:grid-cols-[minmax(13rem,16rem)_minmax(0,1fr)] lg:items-start lg:gap-x-10' if has_side and flags.side }}">
-{% if has_side %}
-{#- //// Neoffice — the side column: wide screens show it beside the products, a phone folds it into a drawer (the drawer layout does so at every width). With the pills on top it is for wide screens only. #}
-{% if has_drawer %}
-<div x-cloak x-show="drawer" x-transition:enter="transition duration-300 ease-out" x-transition:enter-start="opacity-0" x-transition:leave="transition duration-200 ease-out" x-transition:leave-end="opacity-0" @click="drawer = false" class="fixed inset-0 z-40 cursor-pointer bg-surface-alpha-gray-6 {{ 'lg:hidden' if flags.side }}"></div>
-{% endif %}
-<aside data-filters-aside aria-label="{{ _('Filters') }}"
-	{% if flags.drawer %}x-trap.noscroll="drawer" :class="drawer ? 'translate-x-0' : 'invisible ltr:-translate-x-full rtl:translate-x-full'" class="fixed inset-y-0 start-0 z-50 w-80 max-w-[85vw] overflow-y-auto bg-surface-elevation-1 p-5 shadow-xl transition-transform duration-300 ease-drawer"
-	{% elif flags.top %}{#- //// Neoffice — the column sticks under the header, as a drawer does not. #}class="hidden lg:block {{ sticky_column }}"
-	{% else %}x-trap.noscroll="drawer" :class="drawer ? 'max-lg:translate-x-0' : 'max-lg:invisible max-lg:ltr:-translate-x-full max-lg:rtl:translate-x-full'" class="max-lg:fixed max-lg:inset-y-0 max-lg:start-0 max-lg:z-50 max-lg:w-80 max-lg:max-w-[85vw] max-lg:overflow-y-auto max-lg:bg-surface-elevation-1 max-lg:p-5 max-lg:shadow-xl max-lg:transition-transform max-lg:duration-300 max-lg:ease-drawer lg:mt-8 {{ sticky_column }}"{% endif %}>
-	{% if has_drawer %}
-	<div class="mb-2 flex items-center justify-between {{ 'lg:hidden' if flags.side }}">
-		<p class="text-3xl font-medium">{{ _("Filters") }}</p>
-		<button type="button" @click="drawer = false" class="icon-button" aria-label="{{ _('Close') }}">{{ icon("close") }}</button>
-	</div>
-	{% endif %}
-	{#- //// Neoffice — the column follows the merchant's list of filters, in his order (filter_layout.get_filter_items). #}
-	{% for item in filter_items %}
-	{% if item.key == "category" %}
-	{% if category_rows %}
-	<section data-side-filter="category" class="border-b border-outline-gray-2 py-4 first:pt-0">
-		<h2 class="px-2.5 pb-1 text-md font-medium text-ink-gray-9">{{ _("Categories") }}</h2>
-		<div class="max-h-72 overflow-y-auto">{{ category_links(category_rows, category_all_url, collection) }}</div>
-	</section>
-	{% endif %}
-	{% elif item.group %}
-	{#- //// Neoffice — a list of boxes (sizes, colours, brands, tags), by its key. #}
-	<section data-side-filter="{{ item.group.key }}" class="border-b border-outline-gray-2 py-4 first:pt-0">
-		<h2 class="px-2.5 pb-1 text-md font-medium text-ink-gray-9">{{ item.group.label }}</h2>
-		{{ facet_lookup(item.group.options) }}{#- //// Neoffice — a long list can be searched. #}
-		<div class="max-h-72 overflow-y-auto">{{ facet_rows(item.group.key, item.group.options, selected, swatches, true) }}</div>
-	</section>
-	{#- //// Neoffice — the column takes each filter in the merchant's order, the stock one here. #}
-	{% elif item.key == "in_stock" %}
-	<section data-side-filter="in_stock" class="border-b border-outline-gray-2 py-4 first:pt-0">
-		<label class="flex min-h-10 items-center gap-2.5 rounded-lg px-2.5 py-2 text-md text-ink-gray-8 hover:bg-surface-gray-3">{{ in_stock_box(selected, in_stock_by_default, true) }}{{ _("In stock") }}</label>
-	{#- //// Neoffice — closes the box of the stock filter. #}
-	</section>
-	{% elif item.key == "condition" %}
-	{% if facets.condition or selected.condition %}
-	<section data-side-filter="condition" class="border-b border-outline-gray-2 py-4 first:pt-0">
-		{#- //// Neoffice — the second-hand box of the column. #}
-		<label class="flex min-h-10 items-center gap-2.5 rounded-lg px-2.5 py-2 text-md text-ink-gray-8 hover:bg-surface-gray-3">{{ condition_box(selected, true) }}{{ _("Second-hand") }}{% if facets.condition %}<span class="tabular ms-auto text-base text-ink-gray-6">{{ facets.condition[0].count }}</span>{% endif %}</label>
-	</section>
-	{#- //// Neoffice — closes the second-hand branch of the column. #}
-	{% endif %}
-	{% elif item.key == "price" %}
-	{% if facets.price.max %}
-	<section data-side-filter="price" data-apply-later class="py-4 last:pb-0">
-		<h2 class="px-2.5 pb-2 text-md font-medium text-ink-gray-9">{{ _("Price") }}</h2>
-		{#- //// Neoffice — the fields start where the titles of the other boxes start. #}
-		<div class="px-2.5">
-			{#- //// Neoffice — the sale box rides here only where the merchant chose no filters. #}
-			{{ price_fields(facets, selected, true, item.with_sale) }}
-			<button type="submit" form="listing-filters" class="button-primary button-small mt-3 w-full">{{ _("Apply") }}</button>
-		</div>
-	</section>
-	{% endif %}
-	{#- //// Neoffice — the sale box as a filter of its own, where the merchant lists it; a visitor who sees no price has none. #}
-	{% elif item.key == "on_sale" %}
-	{% if facets.price.max %}
-	<section data-side-filter="on_sale" class="border-b border-outline-gray-2 py-4 first:pt-0 last:border-b-0 last:pb-0">
-		<label class="flex min-h-10 items-center gap-2.5 rounded-lg px-2.5 py-2 text-md text-ink-gray-8 hover:bg-surface-gray-3">{{ on_sale_box(selected, true) }}{{ _("On sale only") }}</label>
-	</section>
-	{% endif %}
-	{#- //// Neoffice — closes the chain of filters of the column. #}
-	{% endif %}
-	{% endfor %}
-</aside>
-{% endif %}
+{% if has_side %}{% include "components/neo/filters_aside.html" %}{% endif %}
 <div class="min-w-0">
 {% if has_side and has_drawer %}
 <button type="button" data-filters-open @click="drawer = true" :aria-expanded="drawer" class="pill mt-6 gap-2 {{ 'lg:hidden' if flags.side }}">{{ icon("filters", "size-4") }}{{ _("Filters") }}</button>
 {% endif %}
 {{ price_notice(get_b2b_context(), "mt-3") }}
-{#- //// Neoffice — the boxes show what the page shows, also after "back": a browser keeps them as left. Upstream's listing_path (a listing served at another address than /products) is the form's action. #}
+{#- //// Neoffice — the boxes show what the page shows, also after "back" (a browser keeps them as left), and the twin of a box in the side column follows it. #}
 <form id="listing-filters" action="{{ (listing_path or url('/products')) | e }}" autocomplete="off" x-data="listing_filters" @submit.prevent="apply()" @input="mirror($event.target)" @change="apply()" @pageshow.window="$el.reset(); open = ''">
-	{# //// Neoffice — the theme escapes nothing by itself: the searched words come from the address. #}
 	{% if query %}<input type="hidden" name="search" value="{{ query | e }}">{% endif %}
 	{% if collection %}<input type="hidden" name="category" value="{{ collection.handle }}">{% endif %}
-	{% if page_size_asked %}<input type="hidden" name="page_size" value="{{ page_size_asked }}">{% endif %}{# //// Neoffice #}
+	{% for key in ("sizes", "colors") if selected[key] %}<input type="hidden" name="{{ key }}" value="{{ selected[key] | join(",") | e }}">{% endfor %}
+	{#- //// Neoffice — the size of page asked, and what an address asks of a filter this list does not draw. #}
+	{% if page_size_asked %}<input type="hidden" name="page_size" value="{{ page_size_asked }}">{% endif %}
+	{% for key, values in undrawn_filters or [] %}<input type="hidden" name="{{ key | e }}" value="{{ values | e }}">{% endfor %}
 	{% if section.settings.show_filters %}
-	{% if has_top %}
+	{% if flags.top %}{# //// Neoffice — the pills are one of the places the merchant chooses #}
 	<div class="relative mt-6 border-b border-outline-gray-2 pb-6" @click.outside="open = ''" @keydown.escape="close()">
 	<div class="-mx-5 flex gap-2 overflow-x-auto px-5 [scrollbar-width:none] sm:mx-0 sm:flex-wrap sm:overflow-visible sm:px-0 [&::-webkit-scrollbar]:hidden">
-		{#- //// Neoffice — the pills come in the order the merchant listed the filters (filter_layout.get_filter_items); a list the products do not offer is left out. #}
-		{% for item in filter_items %}
-		{% if item.key == "category" %}
-		{#- //// Neoffice — the category tree, each category with what a visitor finds in it (webshop_catalog/category_pages.py). #}
-		{% if category_rows %}
-		<div class="sm:relative">
-			<button type="button" @click="toggle('category')" data-filter="category" :aria-expanded="open === 'category'" class="pill">{{ _("Categories") }}<span :class="open === 'category' && 'rotate-180'" class="transition-transform duration-200">{{ icon("down", "size-4") }}</span></button>
-			<div x-cloak x-show="open === 'category'" {{ popover() }} class="absolute inset-x-0 top-full z-20 -mt-4 max-h-80 sm:inset-x-auto sm:start-0 sm:mt-2 sm:w-64 overflow-y-auto popover p-1.5">
-				{#- //// Neoffice — the rows of the category links, drawn by the macro the side column shares. #}
-				{{ category_links(category_rows, category_all_url, collection) }}
-			</div>
-		</div>
-		{% endif %}
-		{#- //// Neoffice — one pill for each list of boxes the merchant shows. #}
-		{% elif item.group %}
-		<div class="sm:relative">
-			{#- //// Neoffice — the pill of one list of boxes. #}
-			<button type="button" @click="toggle('{{ item.group.key }}')" data-filter="{{ item.group.key }}" :aria-expanded="open === '{{ item.group.key }}'" class="pill">{{ item.group.label }}<span :class="open === '{{ item.group.key }}' && 'rotate-180'" class="transition-transform duration-200">{{ icon("down", "size-4") }}</span></button>
-			<div x-cloak x-show="open === '{{ item.group.key }}'" {{ popover() }} class="absolute inset-x-0 top-full z-20 -mt-4 max-h-80 sm:inset-x-auto sm:start-0 sm:mt-2 sm:w-64 overflow-y-auto popover p-1.5">
-				{{ facet_lookup(item.group.options) }}
-				{{ facet_rows(item.group.key, item.group.options, selected, swatches) }}
-			</div>
-		</div>
-		{#- //// Neoffice — the stock pill: one tap, no panel. #}
-		{% elif item.key == "in_stock" %}
-		{# //// Neoffice — the "In stock" filter, one tap: no panel to open for a yes or no. #}
-		{#- //// Neoffice — where the shop ticks it by itself, unticking it has to be said in the address. #}
-		<label class="pill cursor-pointer gap-2">{{ in_stock_box(selected, in_stock_by_default) }}{{ _("In stock") }}</label>
-		{% elif item.key == "condition" %}
-		{#- //// Neoffice — the second-hand products, one tap, with how many a visitor finds (webshop_catalog/occasions.py). #}
-		{% if facets.condition or selected.condition %}
-		<label class="pill cursor-pointer gap-2">{{ condition_box(selected) }}{{ _("Second-hand") }}{% if facets.condition %}<span class="tabular text-base text-ink-gray-6">{{ facets.condition[0].count }}</span>{% endif %}</label>
-		{% endif %}
-		{#- //// Neoffice — the price pill, last in the default order. #}
-		{% elif item.key == "price" %}
-		{#- //// Neoffice — a shop that hides its prices from a visitor offers him no price filter: its range is zero (guest_gates.py). #}
-		{% if facets.price.max %}
-		<div class="sm:relative">
-			<button type="button" @click="toggle('price')" data-filter="price" :aria-expanded="open === 'price'" class="pill">{{ _("Price") }}<span :class="open === 'price' && 'rotate-180'" class="transition-transform duration-200">{{ icon("down", "size-4") }}</span></button>
-			<div x-cloak x-show="open === 'price'" {{ popover() }} @change.stop class="absolute inset-x-0 top-full z-20 -mt-4 sm:inset-x-auto sm:start-0 sm:mt-2 sm:w-64 popover p-3">
-				{#- //// Neoffice — the price fields, drawn by the macro the side column shares. #}
-				{{ price_fields(facets, selected, false, item.with_sale) }}{#- //// Neoffice — the sale box rides here only where the merchant chose no filters. #}
-				<button type="submit" class="button-primary button-small mt-3 w-full">{{ _("Apply") }}</button>
-			</div>
-		</div>
-		{% endif %}{# //// Neoffice — closes the price filter branch #}
-		{#- //// Neoffice — the sale pill, one tap like the stock one, where the merchant lists it; none for a visitor who sees no price. #}
-		{% elif item.key == "on_sale" %}
-		{% if facets.price.max %}
-		<label class="pill cursor-pointer gap-2">{{ on_sale_box(selected) }}{{ _("On sale") }}</label>
-		{% endif %}
-		{% endif %}
-		{% endfor %}
+		{% include "components/neo/filter_pills.html" %}{# //// Neoffice — upstream's pills, one per attribute, and the merchant's own #}
 	</div>
 	</div>
-	{% endif %}{#- //// Neoffice — closes the pills on top #}
+	{% endif %}{# //// Neoffice — closes the pills #}
 	{% if chips %}
-	<div class="{{ 'mt-3' if has_top else 'mt-6' }} flex flex-wrap items-center gap-2">
+	<div class="{{ 'mt-3' if flags.top else 'mt-6' }} flex flex-wrap items-center gap-2">
 		{% for chip in chips %}
 		<a href="{{ chip.url | e }}" class="inline-flex min-h-10 max-w-full items-center gap-1.5 rounded-full bg-surface-gray-2 py-1 pe-2 ps-3 text-base text-ink-gray-7 hover:bg-surface-gray-3" aria-label="{{ _('Remove {0}').format(chip.label) | e }}"><span class="min-w-0 [overflow-wrap:anywhere]"><bdi>{% if chip.html %}{{ chip.html }}{% else %}{{ chip.label | e }}{% endif %}</bdi></span>{{ icon("close", "size-3 shrink-0") }}</a>
 		{% endfor %}
@@ -167,34 +43,6 @@
 	{% endif %}
 </form>
 
-{#- //// Neoffice — upstream draws nothing but the empty states when the page has no product (components/product_listing.html): the grid and its pagination only for a page that has some. #}
-{% if listing.products %}
-{#- //// Neoffice — with infinite scroll the next pages are added to this grid (storefront.js, listing_scroll). #}
-<div {% if infinite_scroll %}x-data="listing_scroll" data-infinite-scroll{% endif %}>
-{#- //// Neoffice — products per row, on a desktop (2 to 5) and on a phone (1 or 2), as the section says; a section saved before keeps its two on a phone. #}
-{% set row_of_phone = 'grid-cols-1' if section.settings.columns_mobile | string == '1' else 'grid-cols-2' %}
-{% set row_of_desktop = {'2': 'md:grid-cols-2', '4': 'md:grid-cols-3 xl:grid-cols-4', '5': 'md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5'}.get(section.settings.columns | string, 'md:grid-cols-3') %}
-{#- //// Neoffice — the view this list opens in, set before it is drawn: the buyer's own choice, kept on the device, where the merchant leaves him one. The script is the page's, so the pages that infinite scroll adds follow. #}
-{% set opening_view = "list" if section.settings.opening_view == "List" else "grid" %}
-<script>
-	(() => {
-		let view = {{ opening_view | tojson }};
-		{% if section.settings.view_choice %}try { const kept = JSON.parse(localStorage.getItem('commera_view')); if (kept === 'grid' || kept === 'list') view = kept; } catch {}{% endif %}
-		document.documentElement.dataset.view = view;
-	})();
-</script>
-{#- //// Neoffice — `card-grid` spaces the cards and keeps their prices level (styles/product_card.css). #}
-<div data-product-grid class="card-grid mt-8 {{ row_of_phone }} {{ row_of_desktop }}">
-	{% for product in listing.products %}
-	{#- //// Neoffice — `quantity`: a line of the list view asks how many. #}
-	{{ product_card(product, loading="eager" if loop.index <= 4 else "lazy", fetchpriority="high" if loop.index <= 2 else "", from_handle=from_handle, quantity=true) }}
-	{% endfor %}
+{% include "components/neo/listed_products.html" %}{# //// Neoffice — upstream's grid, with the products per row, the view and the next page on scroll #}
 </div>
-{% if infinite_scroll %}<div x-ref="end" class="flex justify-center">{{ spinner("busy", "size-6 text-ink-gray-6") }}</div>{% endif %}{#- //// Neoffice #}
-{{ pagination(listing.page, last_page, page_url) }}
-</div>{#- //// Neoffice — closes the infinite scroll wrapper #}
-{% endif %}{#- //// Neoffice — closes the page that has products #}
-{#- //// Neoffice — an empty list says so here, beside the filters (the section hands it over in empty_list_state). #}
-{% if not listing.products and empty_list_state is defined %}{{ empty_list_state }}{% endif %}
-</div>{#- //// Neoffice — closes the main column #}
-</div>{#- //// Neoffice — closes the box that says where the filters are #}
+</div>{# //// Neoffice — closes the box around the list #}

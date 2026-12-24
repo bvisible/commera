@@ -5,6 +5,7 @@
 """
 
 from contextlib import contextmanager
+from math import floor
 
 import frappe
 from frappe.query_builder import DocType
@@ -16,10 +17,11 @@ from commera.webshop_catalog import sources
 IN_CLAUSE_CHUNK_SIZE = 1000
 
 
-def get_available_stocks(item_codes, warehouse, get_warehouse_stocks) -> dict:
+def get_available_stocks(item_codes, warehouse, get_warehouse_stocks, *, whole_units=True) -> dict:
 	"""Same answer as Commera's own, counted the webshop's way.
 
-	`get_warehouse_stocks(item_codes, warehouse)` is Commera's reading of one exact warehouse.
+	`get_warehouse_stocks(item_codes, warehouse)` is Commera's reading of one exact warehouse. `whole_units`: only the
+	sales units the shelf holds entirely, for 5 pieces make no box of 12.
 	"""
 	if not item_codes:
 		return {}
@@ -44,7 +46,10 @@ def get_available_stocks(item_codes, warehouse, get_warehouse_stocks) -> dict:
 
 	stocks = {}
 	for item_code in item_codes:
-		quantity = quantities[item_code] / factors.get(item_code, 1)
+		factor = factors.get(item_code, 1)
+		quantity = quantities[item_code] / factor
+		if whole_units and factor != 1:
+			quantity = floor(flt(quantity, 6))
 		stocks[item_code] = {
 			"stock_qty": quantity,
 			"in_stock": int(bool(unlimited[item_code]) or quantity > 0),
@@ -105,7 +110,7 @@ def count_bundles(stocks: dict, warehouse: str, get_warehouse_stocks):
 	if not bundles:
 		return
 	codes = [code for parts in bundles.values() for code, _qty in parts]
-	found = get_available_stocks(codes, warehouse, get_warehouse_stocks)
+	found = get_available_stocks(codes, warehouse, get_warehouse_stocks, whole_units=False)
 	# A bundle counts its parts in their stock unit, and `found` in the unit each is sold in: a box of 6 is 6 of them.
 	factors = get_sales_unit_factors(codes)
 	for item_code, parts in bundles.items():
@@ -254,7 +259,11 @@ def get_receiving_warehouse() -> str | None:
 
 
 def get_sales_unit_factors(item_codes) -> dict[str, float]:
-	"""Stock units in one sales unit, for the items sold in a unit other than their stock unit."""
+	"""Stock units in one sales unit, for the items sold in a unit other than their stock unit. Read for all at once;
+	Commera's own reading answers for those without a conversion of their own: their template's, or the site's."""
+	# commera.utils imports this module.
+	from commera import utils as upstream
+
 	item, detail = DocType("Item"), DocType("UOM Conversion Detail")
 	factors = {}
 	for item_code_chunk in create_batch(item_codes, IN_CLAUSE_CHUNK_SIZE):
@@ -268,7 +277,7 @@ def get_sales_unit_factors(item_codes) -> dict[str, float]:
 		factors.update(
 			{row.item_code: flt(row.conversion_factor) for row in rows if flt(row.conversion_factor)}
 		)
-	return factors
+	return factors | upstream.get_sales_unit_factors([code for code in item_codes if code not in factors])
 
 
 def get_expired_batch_qtys(item_codes, warehouse: str) -> dict[str, float]:

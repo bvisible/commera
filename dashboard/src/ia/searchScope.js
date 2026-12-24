@@ -11,7 +11,9 @@ export function shopReads(isAdmin, reads) {
   return isAdmin ? reads : { products: nothing, orders: nothing, customers: nothing, collections: nothing }
 }
 
-// The commands the bar matches against what is typed, in the order the bar has always listed them.
-export function offeredCommands({ isAdmin, goTo, create, appearance, settings, plugins }) {
-  return isAdmin ? [...goTo, ...create, ...appearance, ...settings, ...plugins] : [...goTo, ...appearance, ...plugins]
+// The commands the bar matches against what is typed, in the order the bar has always listed them. `hasQuotes`: the page
+// Quotes is offered while its row is in the menu, and no other time (AppShell.vue).
+export function offeredCommands({ isAdmin, hasQuotes, goTo, create, appearance, settings, plugins }) {
+  const pages = goTo.filter((command) => command.to !== '/quotes' || hasQuotes)
+  return isAdmin ? [...pages, ...create, ...appearance, ...settings, ...plugins] : [...pages, ...appearance, ...plugins]
 }

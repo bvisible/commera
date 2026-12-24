@@ -21,6 +21,9 @@ except ImportError:
 		make_sales_invoice as make_sales_invoice_from_delivery_note,
 	)
 
+# //// Neoffice — the "Used up" tab of the Discounts screen
+from commera.api.admin.discounts import get_tab_condition
+
 # //// Neoffice — the shopper's own cancel
 from commera.api.orders import cancel_order
 from commera.cart_charges import apply_delivery_option, get_checkout_summary
@@ -1688,10 +1691,16 @@ class TestDiscountCurrency(DiscountCodeTestCase):
 	def test_a_budget_in_another_currency_is_used_up_by_orders_in_the_company_currency(self):
 		code = self.create_code(amount=1, currency=self.foreign, budget=1.5)
 		discounts = []
+		used_up = []  # //// Neoffice — the "Used up" tab counts in the company currency too: 1.5 is 120 here
+		rule = frappe.qb.DocType("Pricing Rule")  # //// Neoffice
 		for _index in range(3):
 			sales_order = self.place_order(self.create_quotation({self.shirt: 1, self.cap: 1}, (code,)))
 			discounts.append(sales_order.custom_code_order_discount)
+			# //// Neoffice — the list of the Discounts screen (api/admin/discounts.py)
+			listed = get_tab_condition(rule, "used_up") & (rule.name == get_code_discount(code))
+			used_up.append(bool(frappe.qb.from_(rule).select(rule.name).where(listed).run()))
 
+		self.assertEqual(used_up, [False, True, True])  # //// Neoffice
 		self.assertEqual(discounts, [80, 40, 0])
 		# //// Neoffice — the discounts of this test are ERPNext's records (tests/shop_discounts.py).
 		self.assertEqual(shop_discounts.get_counters(get_code_discount(code))[1], 120)

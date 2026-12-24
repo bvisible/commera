@@ -329,6 +329,7 @@ class TestCountriesOfPayingOnAnInvoice(PlanCase):
 		self.assertIn(ACCOUNT, self.offered(self.cart()))
 
 	def test_a_cart_without_an_address_is_not_offered_a_list_of_countries(self):
+		self.quotation.db_set({"customer_address": None, "shipping_address_name": None})
 		self.allow("Switzerland")
 
 		self.assertNotIn(ACCOUNT, self.offered(self.cart()))

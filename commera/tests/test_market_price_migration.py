@@ -147,10 +147,11 @@ class TestListingCurrency(MarketPriceTestCase):
 			os.path.join(path, "macros", "filter_blocks.html")
 		) as template:  # nosemgrep: frappe-security-file-traversal
 			macro = template.read()
-		with open(
-			os.path.join(path, "product_grid.html")
-		) as template:  # nosemgrep: frappe-security-file-traversal
-			grid = template.read()
+		# //// Neoffice — the grid and the two files of ours it draws its filters from
+		grid = ""
+		for name in ("product_grid.html", "neo/filter_pills.html", "neo/filters_aside.html"):
+			with open(os.path.join(path, name)) as template:  # nosemgrep: frappe-security-file-traversal
+				grid += template.read()
 
 		self.assertIn("money(facets.price.min, facets.price.currency)", macro)
 		self.assertIn("money(facets.price.max, facets.price.currency)", macro)

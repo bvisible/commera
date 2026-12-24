@@ -29,12 +29,11 @@ from commera.doc_events.payment_entry import (
 	read_order_gateway_requests,
 	refund_gateway,
 )
-from commera.order_access import is_shoppers_order  # //// Neoffice — see cancel_shopper_order
 from commera.orders import (
 	neo_refunds,  # //// Neoffice
 	till,  # //// Neoffice — see submit_refund_payment_entry
 )
-from commera.orders.cancellation import validate_can_cancel as validate_shop_can_cancel  # //// Neoffice
+from commera.orders.cancellation import validate_can_cancel, validate_shoppers_order
 from commera.orders.payments import (
 	REFUND_ORDER_REMARK_PREFIX,
 	convert_amount,
@@ -54,24 +53,14 @@ from commera.plugin_events import fire_order_refunded
 
 
 def cancel_shopper_order(order_id: str):
+	# Before any lock: another shopper's order would wait on its rows and reveal its status.
+	validate_shoppers_order(order_id)
 	# //// Neoffice — one money or shipping gesture at a time on an order (commera/refunds.py): a parcel is not
-	# started while this runs. A stranger is refused before they can hold the lock. Upstream takes row locks
-	# only; the file lock is kept beside them so the fulfilment guard (hold_order) still sees a cancel running.
-	if not is_shoppers_order(frappe.get_doc("Sales Order", order_id)):
-		frappe.throw(_("Action not allowed"))
+	# started while this runs. Upstream takes row locks only and cancels the invoices; the file lock is kept
+	# beside them so the fulfilment guard (hold_order) still sees a cancel running, and an invoice is credited.
 	with refunds.order_money_lock(order_id):
 		look_up_for_order(order_id)  # //// Neoffice — a refund never answered holds its amount
 		neo_refunds.cancel_held_order(order_id)
-
-
-# //// Neoffice — an order is closed by a credit note: it says so, where upstream says it cannot be cancelled while
-# Closed. A second cancel would credit the invoice again.
-def validate_can_cancel(order_doc):
-	if order_doc.docstatus <= 1 and (
-		order_doc.status == "Closed" or order_doc.custom_ecommerce_status == "Cancelled"
-	):
-		frappe.throw(_("Order already closed!"))
-	validate_shop_can_cancel(order_doc)
 
 
 def read_order_invoice_names(order_id, *, for_update=False):
@@ -158,6 +147,8 @@ def get_refund_plan(
 			if refund_status["pending"]:
 				frappe.throw(_("A refund is pending for this order. Try cancelling again when it settles."))
 			if refund_status["fully_refunded"]:
+				return None
+			if not refund_status["can_refund"] and is_nothing_due(order_id):
 				return None
 			# //// Neoffice — upstream refuses a cancel that cannot give ALL the money back online. Here the provider gives
 			# back what it can and the rest stays the order's money (a transfer, cash, a shared invoice's other share), for
@@ -714,6 +705,13 @@ def receipt_refund_limit(payment, captures, balance, order_currency, order_rate)
 	return min(cash - used - gateway_used, mode_remaining) / conversion, conversion
 
 
+def is_nothing_due(order_id: str) -> bool:
+	"""A fully discounted order took no payment, so cancelling it refunds nothing."""
+	order = frappe.get_doc("Sales Order", order_id)
+	precision = frappe.get_precision("Sales Order", "grand_total", order.currency)
+	return flt(get_charge_amount(order), precision) == 0
+
+
 def get_refund_status(
 	order_id: str | int, *, for_update=False, gateway_requests=None, permitted_payments=None
 ) -> dict:
@@ -894,7 +892,6 @@ def get_refund_status(
 			]
 		)
 	)
-	# //// Neoffice — the charges-only test reads the order's net total, as it did before the merge.
 	only_charges = total_refunded >= flt(order.net_total, precision)
 
 	return {

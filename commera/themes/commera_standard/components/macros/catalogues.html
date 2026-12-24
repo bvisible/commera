@@ -31,7 +31,7 @@
 <div class="inline-flex max-w-full gap-0.5 overflow-x-auto rounded-lg bg-surface-gray-3 p-[3px] text-base" role="radiogroup" aria-label="{{ label | e }}">
 	{% for value, text in choices %}
 	<label class="relative flex {{ 'h-10.5' if tall else 'h-9' }} shrink-0 items-center whitespace-nowrap rounded-md px-3.5 text-ink-gray-6 has-[:checked]:bg-surface-base has-[:checked]:font-medium has-[:checked]:text-ink-gray-9 has-[:checked]:shadow-sm has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-ink-gray-9">
-		<input type="radio" name="{{ name }}" :value="{{ value | tojson | forceescape }}" x-model{{ '.boolean' if boolean }}="{{ model }}" class="absolute inset-0 opacity-0">{{ text }}
+		<input type="radio" name="{{ name }}" :value="{{ value | tojson | forceescape }}" x-model{{ '.boolean' if boolean }}="{{ model }}" class="absolute inset-0 opacity-0">{{ text | e }}
 	</label>
 	{% endfor %}
 </div>

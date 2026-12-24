@@ -42,7 +42,7 @@
 		<div class="grid gap-x-[72px] gap-y-4 md:mt-[18px] lg:grid-cols-[minmax(0,1fr)_400px] lg:items-start">
 			<header class="lg:col-start-1">
 				<h1 class="text-[25px] font-medium leading-tight tracking-[-.02em] md:text-[32px]">{{ _("Ask for a quote") }}</h1>
-				<p class="mt-1 text-[14.5px] leading-normal text-ink-gray-6 md:mt-1.5 md:text-[15px]">{{ _("No commitment.") }} {{ quote_offer.answer }}</p>
+				<p class="mt-1 text-[14.5px] leading-normal text-ink-gray-6 md:mt-1.5 md:text-[15px]">{{ _("No commitment.") }} {{ quote_offer.answer | e }}</p>
 			</header>
 
 			{# What is asked for: folded over the form on a phone, beside it on a computer. #}

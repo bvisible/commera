@@ -11,7 +11,7 @@ from frappe.website.serve import get_response_content
 from werkzeug.test import EnvironBuilder
 from werkzeug.wrappers import Request
 
-from commera import sdk
+from commera import neo_option_filters, sdk
 from commera.builder_themes.page_data import get_data_for
 from commera.builder_themes.pages import PRODUCT_LISTING, get_theme_pages
 from commera.builder_themes.recipes import get_recipes
@@ -315,10 +315,9 @@ class TestBuilderListingLayout(TagCase):
 		filters = self.get_filters()
 
 		self.assertEqual(filters["Product tags"], {self.summer: 1, self.sale: 2})
-		self.assertEqual(
-			list(filters),
-			[group["label"] for group in filter_layout.get_facet_groups(self.get_facets())],
-		)
+		self.assertIn(self.attribute, filters)
+		items = neo_option_filters.get_theme_items(self.get_facets())
+		self.assertEqual(list(filters), [item["group"]["label"] for item in items if "group" in item])
 
 	def get_facets(self):
 		from commera.sdk import catalog
@@ -530,7 +529,11 @@ class TestShownFiltersPage(TagCase):
 
 	def get_pills(self, html):
 		form = re.search(r'<form id="listing-filters".*?</form>', html, re.S).group(0)
-		return re.findall(r'data-filter="([a-z_]+)"', form)
+		return re.findall(r'data-filter="([^"]+)"', form)
+
+	def get_attribute_pill(self):
+		"""The one filter by attribute: the products of the test differ by one attribute, neither size nor colour."""
+		return f"option.{self.attribute}"
 
 	def test_the_pills_show_the_chosen_filters_in_the_chosen_order(self):
 		set_shown_filters("price\ntags")
@@ -546,7 +549,7 @@ class TestShownFiltersPage(TagCase):
 		with patch.object(webshop_category_pages, "get_rows", return_value=[]):
 			pills = self.get_pills(self.shop_page("top"))
 
-		self.assertEqual(pills, ["sizes", "colors", "tags", "price"])
+		self.assertEqual(pills, [self.get_attribute_pill(), "tags", "price"])
 
 	def test_a_shop_with_a_category_tree_opens_its_pills_with_the_categories(self):
 		set_shown_filters("")
@@ -554,7 +557,33 @@ class TestShownFiltersPage(TagCase):
 		with patch.object(webshop_category_pages, "get_rows", return_value=CATEGORY_ROWS):
 			pills = self.get_pills(self.shop_page("top"))
 
-		self.assertEqual(pills, ["category", "sizes", "colors", "tags", "price"])
+		self.assertEqual(pills, ["category", self.get_attribute_pill(), "tags", "price"])
+
+	def test_an_attribute_the_merchant_lists_by_its_name_goes_where_he_wrote_it(self):
+		set_shown_filters(f"price\n{self.attribute}\ntags")
+
+		pills = self.get_pills(self.shop_page("top"))
+
+		self.assertEqual(pills, ["price", self.get_attribute_pill(), "tags"])
+
+	def test_an_attribute_the_merchant_left_out_is_not_drawn_and_stays_in_the_form(self):
+		set_shown_filters("sizes\ntags")
+		value = self.variant.attribute_value
+
+		html = self.shop_page("top", **{self.get_attribute_pill(): value})
+
+		self.assertEqual(self.get_pills(html), ["tags"])
+		self.assertRegex(html, r"\b1 products?\b")
+		self.assertIn(f'<input type="hidden" name="{self.get_attribute_pill()}" value="{value}">', html)
+
+	def test_a_value_that_would_find_nothing_is_greyed_out_not_removed(self):
+		set_shown_filters("")
+
+		html = self.shop_page("side_and_top", tags=self.summer)
+
+		boxes = BeautifulSoup(html, "html.parser").select(f'input[name="{self.get_attribute_pill()}"]')
+		off = {box["value"]: box.has_attr("disabled") for box in boxes}
+		self.assertEqual(off, {self.variant.attribute_value: False, self.second.attribute_value: True})
 
 	def test_the_side_column_follows_the_same_choice(self):
 		set_shown_filters("tags\nin_stock")
@@ -687,7 +716,6 @@ class TestProductsPerRow(IsolatedOnboarding):
 			),
 			"filters_layout": "top",
 			"filters_layout_flags": filter_layout.get_layout_flags("top"),
-			"facet_groups": [],
 			"filter_items": filter_layout.get_filter_items([]),
 			"listing": {"facets": facets, "products": [product], "page": 1},
 			"selected": frappe._dict(sizes=[], colors=[], brands=[], tags=[], min=None, max=None),
@@ -737,7 +765,6 @@ class TestTheSaleBoxFollowsThePrices(IsolatedOnboarding):
 			),
 			"filters_layout": layout,
 			"filters_layout_flags": filter_layout.get_layout_flags(layout),
-			"facet_groups": [],
 			"filter_items": filter_layout.get_filter_items([]),
 			"listing": {"facets": facets, "products": [], "page": 1},
 			"selected": frappe._dict(sizes=[], colors=[], brands=[], tags=[], min=None, max=None),

@@ -238,7 +238,7 @@ const unitCount = (value) => (value === 1 ? __('1 unit') : __('{0} units', [coun
                 <EmptyState
                   icon="lucide-shopping-bag"
                   :title="__('{0} has not ordered yet', [customer.name])"
-                  :description="__('Their orders, spending and favourite products will show here.')"
+                  :description="__('Their orders, spending, and favourite products will show here.')"
                   compact
                 >
                   <Button

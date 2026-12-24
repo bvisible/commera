@@ -1,0 +1,12 @@
+{#- //// Neoffice — added file (no upstream equivalent): the files of an order the merchant made public (order_documents.py).
+From pages/account/orders/detail.html: documents. -#}
+{% if documents.attachments %}
+<section class="order-4 rounded-2xl border border-outline-gray-2 bg-surface-base p-5 sm:p-6 lg:order-none">
+	<h2 class="text-md font-medium text-ink-gray-9">{{ _("Attachments") }}</h2>
+	<ul class="mt-2 flex flex-col gap-2 text-sm">
+		{% for file in documents.attachments %}
+		<li><a href="{{ file.file_url | e }}" target="_blank" rel="noopener" class="text-ink-gray-9 link [overflow-wrap:anywhere]"><bdi>{{ file.file_name | e }}</bdi></a></li>
+		{% endfor %}
+	</ul>
+</section>
+{% endif %}

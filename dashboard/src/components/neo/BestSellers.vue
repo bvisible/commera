@@ -9,6 +9,7 @@ import ListSkeleton from '../ListSkeleton.vue'
 import Thumb from '../Thumb.vue'
 import { useAdminRead } from '../../data/api'
 import { reportParams } from '../../data/analytics'
+import { errorMessage } from '../../data/errors'
 import { changeSince } from '../../data/neoAnalytics'
 import { count, money } from '../../data/format'
 import { productRoute } from '../../ia/routes'
@@ -50,6 +51,8 @@ const columns = computed(() => (isMobile.value ? ['minmax(0,1fr)', 'auto'] : ['m
 const unitCount = (units) => (units === 1 ? __('1 unit') : __('{0} units', [count(units)]))
 const changeLabel = (change) => `${change < 0 ? '−' : '+'}${count(Math.abs(change))}%`
 const toneOf = (change) => (change < 0 ? 'text-ink-red-6' : 'text-ink-green-6')
+// A failed read is not an empty period: it says so, with a retry.
+const failed = computed(() => Boolean(request.error) && !request.data)
 const canUnfold = computed(() => limit.value === SHORT && total.value > SHORT)
 const unfoldLabel = computed(() =>
   total.value > LONG ? __('See the {0} best sellers', [LONG]) : __('See the {0} products sold', [total.value]),
@@ -73,7 +76,16 @@ const unfoldLabel = computed(() =>
         :aria-label="__('Rank the products')"
       />
     </div>
-    <div class="p-2">
+    <EmptyState
+      v-if="failed"
+      compact
+      icon="lucide-triangle-alert"
+      :title="__('The best sellers could not be loaded')"
+      :description="errorMessage(request.error)"
+    >
+      <Button :label="__('Try again')" variant="subtle" theme="gray" :loading="request.loading" @click="request.reload()" />
+    </EmptyState>
+    <div v-else class="p-2">
       <List :columns="columns" :row-height="56" :aria-label="__('Best sellers')">
         <ListHeader>
           <ListHeaderCell>{{ __('Product') }}</ListHeaderCell>

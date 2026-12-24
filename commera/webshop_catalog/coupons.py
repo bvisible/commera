@@ -75,23 +75,13 @@ def undo_codes(journal: dict) -> dict:
 	return {"removed": removed, "switched_off": []}
 
 
-def get_till_coupon(code: str, for_update: bool = False) -> frappe._dict | None:
-	"""The ERPNext coupon a code was taken from: the till and the desk still spend it."""
+def refuse_used_up_code(quotation, code: str) -> str | None:
+	"""commera_hooks["validate_discount_code"]: the till may have taken the last use of the ERPNext coupon."""
 	filters = {"coupon_code": code, "coupon_type": "Promotional"}
-	fields = ["name", "used", "maximum_use"]
-	return frappe.db.get_value("Coupon Code", filters, fields, as_dict=True, for_update=for_update)
-
-
-def get_used_up_reason(code: str, for_update: bool = False) -> str | None:
-	coupon = get_till_coupon(code, for_update)
+	coupon = frappe.db.get_value("Coupon Code", filters, ["used", "maximum_use"], as_dict=True)
 	if coupon and cint(coupon.maximum_use) and cint(coupon.used) >= cint(coupon.maximum_use):
 		return _("{0} has been used up by other orders.").format(code)
 	return None
-
-
-def refuse_used_up_code(quotation, code: str) -> str | None:
-	"""commera_hooks["validate_discount_code"]: the till may have taken the last use."""
-	return get_used_up_reason(code)
 
 
 def get_live_coupons() -> list:

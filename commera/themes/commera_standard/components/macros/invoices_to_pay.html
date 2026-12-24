@@ -7,9 +7,9 @@
 	<div class="flex min-w-0 items-start gap-3">
 		{% if late %}<span class="mt-0.5 shrink-0 text-ink-red-8">{{ icon("alert", "size-5") }}</span>{% endif %}
 		<div class="min-w-0">
-			<p class="text-base font-medium {{ 'text-ink-red-8' if late else 'text-ink-gray-9' }}">{{ money.label }}</p>
+			<p class="text-base font-medium {{ 'text-ink-red-8' if late else 'text-ink-gray-9' }}">{{ money.label | e }}</p>
 			<p class="tabular mt-0.5 text-sm text-ink-gray-7">
-				{% for total in money.totals %}{% if not loop.first %} + {% endif %}{{ commera.format.money_html(total.amount, total.currency) }}{% endfor %}{% if money.late_since %}, {{ (_("past due since {0}") if money.count == 1 else _("the oldest late since {0}")).format(money.late_since) }}{% elif money.due_by %}, {{ _("to pay by {0}").format(money.due_by) }}{% endif %}
+				{% for total in money.totals %}{% if not loop.first %} + {% endif %}{{ commera.format.money_html(total.amount, total.currency) }}{% endfor %}{% if money.late_since %}, {{ (_("past due since {0}") if money.count == 1 else _("the oldest late since {0}")).format(money.late_since) | e }}{% elif money.due_by %}, {{ _("to pay by {0}").format(money.due_by) | e }}{% endif %}
 			</p>
 		</div>
 	</div>

@@ -71,7 +71,7 @@ const routes = [
   {
     path: '/storefront/theme/:theme/editor',
     name: 'StorefrontThemeEditor',
-    component: () => import('./pages/storefront/ThemeLayoutEditor.vue'),
+    component: () => import('./pages/storefront/ThemeEditorRoute.vue'),
     meta: { fullscreen: true },
   },
   // //// Neoffice — the shop's menus are the site's: its own menu screens (pages/storefront/Navigation*.vue, kept

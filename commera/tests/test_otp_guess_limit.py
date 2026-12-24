@@ -12,14 +12,13 @@ from commera.api.signup import (
 	verify_otp,
 )
 from commera.core import (
-	MAX_OTP_SENDS_PER_HOUR,
 	get_otp_attempts_key,
 	get_otp_key,
 	send_otp,
 )
-from commera.neo_core import get_otp_sends_key
+from commera.neo_core import MAX_OTP_SENDS_PER_HOUR, get_otp_sends_key
 from commera.sdk import auth
-from commera.shopper_auth import MAX_OTP_ATTEMPTS  # //// Neoffice — upstream moved it out of api.signup
+from commera.shopper_auth import CHECKOUT, LOGIN, MAX_OTP_ATTEMPTS, SIGNUP
 
 CODE = 123456
 WRONG_CODE = "000001"
@@ -35,7 +34,7 @@ class TestSignInCodeGuessBudget(IntegrationTestCase):
 		self.login_manager = self.mock_login_manager()
 
 	def clear_codes(self):
-		for purpose in (None, auth.LOGIN, auth.SIGNUP):
+		for purpose in (None, LOGIN, SIGNUP, CHECKOUT):
 			frappe.cache.delete_value(get_otp_key(self.email, purpose))
 			frappe.cache.delete_value(get_otp_attempts_key(self.email, purpose))
 		frappe.cache.delete_value(get_otp_sends_key(self.email))
@@ -78,7 +77,8 @@ class TestSignInCodeGuessBudget(IntegrationTestCase):
 	def test_every_spelling_of_the_address_spends_the_same_guesses(self):
 		with patch.dict(frappe.conf, {"developer_mode": 1}):
 			send_checkout_otp(self.email)
-		code = frappe.cache.get_value(get_otp_key(self.email))
+		code = frappe.cache.get_value(get_otp_key(self.email, CHECKOUT))
+		self.assertTrue(code)
 		spellings = [
 			self.email.upper(),
 			f" {self.email}",
@@ -97,7 +97,7 @@ class TestSignInCodeGuessBudget(IntegrationTestCase):
 
 	def test_a_shopper_can_still_sign_in_with_the_right_code(self):
 		user = create_shopper_user(self.email, "Zz")
-		self.set_code()
+		self.set_code(CHECKOUT)
 		with self.assertRaises(frappe.ValidationError):
 			verify_checkout_otp(self.email, WRONG_CODE)
 
@@ -124,21 +124,21 @@ class TestSignInCodeGuessBudget(IntegrationTestCase):
 		staff = self.make_user(role="Sales User")
 		self.assertEqual(frappe.db.get_value("User", staff, "user_type"), "System User")
 
-		for sign_in in (verify_checkout_otp, verify_login_otp):
+		for sign_in, purpose in ((verify_checkout_otp, CHECKOUT), (verify_login_otp, LOGIN)):
 			with self.subTest(sign_in=sign_in.__name__):
-				self.set_code()
+				self.set_code(purpose)
 				with self.assertRaises(frappe.AuthenticationError):
 					sign_in(self.email, str(CODE))
 
-		self.set_code(auth.LOGIN)
+		self.set_code(LOGIN)
 		with self.assertRaises(frappe.AuthenticationError):
 			auth.log_in(self.email, str(CODE))
 		self.login_manager.login_as.assert_not_called()
 
 	def test_a_code_never_signs_in_an_address_that_has_no_account(self):
-		self.set_code()
+		self.set_code(LOGIN)
 
-		with self.assertRaises(frappe.ValidationError):
+		with self.assertRaisesRegex(frappe.ValidationError, "Invalid login ID"):
 			verify_login_otp(self.email, str(CODE))
 
 		self.login_manager.login_as.assert_not_called()

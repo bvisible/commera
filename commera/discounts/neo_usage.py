@@ -3,10 +3,24 @@
 cancelled or deleted order, a full return."""
 
 import frappe
-from frappe.utils.data import flt
+from frappe import _
+from frappe.utils.data import cint, flt
 
 from commera.core import latest_committed_reads
 from commera.discounts import usage as upstream
+from commera.discounts.neo_codes import get_coupon
+
+
+# Upstream refuses here the second use of a code it generated, counted on a record of its own.
+def get_code_breach(code: str, earlier_orders: list[str], *, for_update: bool) -> str | None:
+	"""Why no other order may use this code. The till counts on the same coupon, so its uses bind the shop too."""
+	coupon = get_coupon(code, for_update=for_update)
+	uses = cint(coupon.used) - upstream.get_earlier_usage({"code": code}, earlier_orders)[0]
+	if coupon.custom_shop_generated and uses > 0:
+		return _("{0} is a single-use code and another order has used it.").format(code)
+	if cint(coupon.maximum_use) and uses >= cint(coupon.maximum_use):
+		return _("{0} has been used up by other orders.").format(code)
+	return None
 
 
 # A sale billed straight at the desk is a use too.

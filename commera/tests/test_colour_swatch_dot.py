@@ -8,7 +8,7 @@ import re
 import frappe
 from frappe.tests import IntegrationTestCase
 
-from commera import sdk
+from commera import neo_option_filters, sdk
 from commera.shop_themes.render import render_themed_template
 from commera.tests.test_webshop_storefront_pages import StorefrontPageCase, render_section
 from commera.webshop_catalog import filter_layout
@@ -121,26 +121,28 @@ class TestColourDotOnTheProductPage(StorefrontPageCase):
 class TestColourDotInTheFilter(IntegrationTestCase):
 	def filter_rows(self, swatches):
 		facets = {
-			"sizes": [],
-			"colors": [
-				{"value": "Burgundy", "count": 3},
-				{"value": "Denim", "count": 2},
-				{"value": "Plain", "count": 1},
+			"options": [
+				{
+					"name": "Colour",
+					"values": [
+						{"value": "Burgundy", "count": 3},
+						{"value": "Denim", "count": 2},
+						{"value": "Plain", "count": 1},
+					],
+				}
 			],
 			"brands": [],
 			"tags": [],
 			"condition": [],
 			"price": {"min": 0, "max": 0, "currency": "CHF"},
 		}
-		groups = filter_layout.get_facet_groups(facets)
 		context = {
 			"commera": sdk,
 			"section": frappe._dict(settings=frappe._dict(show_filters=1, columns="3")),
-			# //// Neoffice — what the page controller adds for the filters (pages/products/list.py).
+			# What the list adds for the filters (shop_themes/neo_listing.py).
 			"filters_layout": "top",
 			"filters_layout_flags": filter_layout.get_layout_flags("top"),
-			"facet_groups": groups,
-			"filter_items": filter_layout.get_filter_items(groups),
+			"filter_items": neo_option_filters.get_theme_items(facets),
 			"listing": {
 				"facets": facets,
 				"products": [],
@@ -156,7 +158,9 @@ class TestColourDotInTheFilter(IntegrationTestCase):
 		}
 		html = render_themed_template("theme://components/product_grid.html", context)
 		rows = re.findall(r'<label\b[^>]*class="flex min-h-10[^>]*>(.*?)</label>', html, re.S)
-		return {re.search(r"<bdi>(.*?)</bdi>", row).group(1): row for row in rows if 'name="colors"' in row}
+		return {
+			re.search(r"<bdi>(.*?)</bdi>", row).group(1): row for row in rows if 'name="option.Colour"' in row
+		}
 
 	def test_a_colour_of_the_filter_has_its_dot_before_its_name(self):
 		rows = self.filter_rows({"Burgundy": {"color": BURGUNDY, "image": None}})
@@ -164,7 +168,7 @@ class TestColourDotInTheFilter(IntegrationTestCase):
 		row = rows["Burgundy"]
 		self.assertIn(f"background-color: {BURGUNDY}", row)
 		self.assertLess(row.index("background-color"), row.index("<bdi>Burgundy</bdi>"))
-		self.assertGreater(row.index("background-color"), row.index('name="colors"'))
+		self.assertGreater(row.index("background-color"), row.index('name="option.Colour"'))
 
 	def test_the_filter_keeps_the_image_before_the_colour_and_a_text_row_without_a_swatch(self):
 		rows = self.filter_rows({"Denim": {"color": BURGUNDY, "image": IMAGE}})

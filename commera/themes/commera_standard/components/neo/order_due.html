@@ -1,0 +1,7 @@
+{#- //// Neoffice — added file (no upstream equivalent): what is still to pay for an order, at the door or in the store. Upstream's box. -#}
+{% macro due_box(label, due, currency) %}
+<div class="inline-flex shrink-0 items-center gap-2 self-start rounded-xl border border-outline-amber-3 bg-surface-amber-1 px-3.5 py-2 sm:self-center">
+	<span class="text-xs font-medium text-ink-amber-9">{{ label | e }}</span>
+	<span class="tabular text-sm font-semibold text-ink-gray-9"><bdi>{{ commera.format.money_html(due, currency) }}</bdi></span>
+</div>
+{%- endmacro %}

@@ -107,13 +107,6 @@ def notify_waiting_shoppers():
 		notify_users_if_item_in_stock(item_code)
 
 
-def is_back(item_code: str) -> bool:
-	"""A voucher moves stock both ways: an e-mail leaves when the product can be ordered, not before."""
-	from commera.utils import get_available_stock
-
-	return bool(get_available_stock(item_code, sources.get_shop_warehouse())["in_stock"])
-
-
 def get_shops(item_code: str) -> dict[str, str]:
 	"""{user: shop}: the shop each one asked in."""
 	filters = {"item": item_code, "notified": 0}

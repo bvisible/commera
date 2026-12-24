@@ -24,14 +24,10 @@ class TestJobsOfDeletedDocuments(IntegrationTestCase):
 					notifications.send(event)
 		sendmail.assert_not_called()
 
-	def test_a_stock_document_deleted_since_brings_nothing_back(self):
-		entry = frappe._dict(voucher_no=GONE)
-		with patch.object(jobs, "notify_users_if_item_in_stock") as notify:
-			for job in (
-				jobs.send_product_in_stock_email_stock_entry,
-				jobs.send_product_in_stock_email_purchase_receipt,
-				jobs.send_product_in_stock_email_stock_reconciliation,
-			):
-				with self.subTest(job=job.__name__):
-					job(entry, "ZZ Warehouse")
-		notify.assert_not_called()
+	def test_an_item_deleted_since_is_announced_to_nobody(self):
+		with (
+			patch.object(jobs, "is_customer_email_enabled", return_value=True),
+			patch.object(jobs, "send_customer_email") as send,
+		):
+			jobs.notify_restocked_items([GONE])
+		send.assert_not_called()

@@ -8,7 +8,7 @@ from frappe.utils.data import cstr, flt
 
 from commera.shipping.pricing import clear_enabled_services, picks_courier_from_quotes  # //// Neoffice
 from commera.shipping.providers import get_offline_profile, is_offline_provider
-from commera.storefront_cache import bump_shop  # //// Neoffice
+from commera.storefront_cache import bump_shop
 
 
 class ShippingService(Document):
@@ -39,11 +39,12 @@ class ShippingService(Document):
 
 	def on_update(self):
 		clear_enabled_services()  # //// Neoffice — after the commit too
-		bump_shop()  # //// Neoffice — the product pages say from which sum an option is free
+		# Cached shop data lists the store's delivery options.
+		bump_shop()
 
 	def on_trash(self):
 		clear_enabled_services()  # //// Neoffice — after the commit too
-		bump_shop()  # //// Neoffice
+		bump_shop()
 
 
 @frappe.whitelist()

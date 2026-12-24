@@ -113,15 +113,14 @@ def get_quote_link(quotation, *, with_key: bool = True) -> str:
 	return shop.get_url(path, quotation.get(shop.STAMP_FIELD))
 
 
-def stamp_paying_browser(quotation) -> None:
+def get_browser_mark(quotation) -> dict:
 	"""Whoever pays by the link pays as a guest: the confirmation page answers this browser alone, and a method kept for
 	the customer's group, or a payment on invoice, is not offered on an e-mail. A signed-in payer takes the mark off."""
 	key = set_guest_cart_cookie() if quotation.flags.quote_access == LINK else None
-	if key != (quotation.get(BROWSER_FIELD) or None):
-		quotation.db_set(BROWSER_FIELD, key, update_modified=False)
+	return {} if key == (quotation.get(BROWSER_FIELD) or None) else {BROWSER_FIELD: key}
 
 
 def read_as_guest(quotation) -> None:
-	"""In memory only: what the link's holder is offered before the payment starts, see stamp_paying_browser."""
+	"""In memory only: what the link's holder is offered before the payment starts, see get_browser_mark."""
 	if quotation.flags.quote_access == LINK and not quotation.get(BROWSER_FIELD):
 		quotation.set(BROWSER_FIELD, LINK)

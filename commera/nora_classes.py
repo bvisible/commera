@@ -34,6 +34,7 @@ READ_NAMES = frozenset(
 		"draw_gift_card_models",
 		"draw_gift_card_preview",
 		"print_label",  # //// Neoffice — the file of a label already made
+		"check_theme",  # //// Neoffice — it draws each page of a theme and names its errors, nothing is kept
 	}
 )
 

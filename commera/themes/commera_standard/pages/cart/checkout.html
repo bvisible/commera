@@ -1,6 +1,6 @@
 {% extends "components/base.html" %}
 {% from "components/order_summary.html" import order_summary, tax_disclosure %}
-{% from "components/macros/address_picker.html" import address_input, address_picker, market_offer, phone_input %}{# //// Neoffice — address_input, phone_input: who collects #}
+{% from "components/macros/address_picker.html" import address_picker, market_offer %}
 {% from "components/macros/form.html" import required_mark %}
 {% from "components/macros/icons.html" import icon, spinner %}
 {% from "components/macros/empty_state.html" import empty_state %}
@@ -124,7 +124,7 @@
 							<input type="radio" name="pickup_location" value="{{ location.id }}" x-model="pickup_location" :required="delivery_method === 'pickup'" class="mt-1 size-4">
 							<span class="flex flex-1 flex-col gap-0.5 text-md">
 								<span class="font-medium"><bdi>{{ location.title }}</bdi></span>
-								<span class="text-ink-gray-6"><bdi>{{ location.lines | join(", ") }}</bdi></span>{# //// Neoffice — as its country writes it (localization/street.py) #}
+								<span class="text-ink-gray-6"><bdi>{{ location.lines | join(", ") | e }}</bdi></span>{# //// Neoffice — as its country writes it (localization/street.py) #}
 								{# //// Neoffice — when it is ready, until when it is open (commera/pickup_places.py) #}
 								{% set said = [location.promise.text, location.promise.until] if location.promise else [location.hours.now] if location.hours else [] %}
 								{% if said %}<span class="mt-1 text-base text-ink-gray-9">{{ said | select | join(" · ") | e }}</span>{% endif %}
@@ -133,24 +133,7 @@
 						</label>
 						{% endfor %}
 					</div>
-					{# //// Neoffice — who comes for it, and that it may be paid there. #}
-					<template x-if="delivery_method === 'pickup'">
-						<div class="flex flex-col gap-3">
-							<h3 class="text-2xl font-medium">{{ _("Who will collect it?") }}</h3>
-							<div class="grid grid-cols-2 gap-3">
-								{{ address_input("collector", "first_name", _("First name"), "given-name") }}
-								{{ address_input("collector", "last_name", _("Last name"), "family-name") }}
-								{{ phone_input("collector") }}
-							</div>
-						</div>
-					</template>
-					{% if pays_in_store %}
-					<div x-show="delivery_method === 'pickup'" class="rounded-xl bg-surface-gray-1 p-4 text-md">
-						<p class="font-medium text-ink-gray-9">{{ _("Pay online or when you collect") }}</p>
-						<p class="mt-1 text-base text-ink-gray-6">{{ _("In store: cash, card or TWINT. You choose at the next step.") }}</p>
-					</div>
-					{% endif %}
-					{# //// #}
+					{% include "components/neo/pickup_collector.html" %}{# //// Neoffice — who comes for it, and that it may be paid there #}
 					{% endif %}
 
 					<div x-show="delivery_method === 'ship'" class="flex flex-col gap-5">
@@ -269,7 +252,7 @@
 			<div :class="summary_open || 'max-lg:hidden'" class="max-lg:mt-5">
 				<h2 class="mb-5 text-3xl max-lg:hidden">{{ _("Order summary") }}</h2>
 				{% include "components/checkout_lines.html" %}
-				{% call order_summary(total="total", unavailable="delivery_unavailable") %}
+				{% call order_summary(total="total", unavailable="delivery_unavailable", plugin_fees=false) %}
 				{# //// Neoffice — gift cards alone travel by email: no line for the delivery #}
 				<div x-show="shipping_reason !== 'nothing_to_ship'" class="flex justify-between gap-3">
 					<span class="min-w-0 [overflow-wrap:anywhere]">{{ _("Shipping") }}</span>

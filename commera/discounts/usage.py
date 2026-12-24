@@ -1,17 +1,15 @@
 import frappe
 from frappe import _
 from frappe.query_builder.functions import Count, Sum
+from frappe.utils import escape_html
 from frappe.utils.data import cint, flt
 
 from commera.core import latest_committed_reads
 
 # //// Neoffice — uses and spend are counted on ERPNext's rule and coupon.
-from commera.discounts import records
+from commera.discounts import neo_usage, records
 from commera.discounts.allocations import get_allocations
 from commera.discounts.cart_context import get_cart_context
-
-# //// Neoffice — uses and spend are counted on ERPNext's rule and coupon.
-from commera.discounts.neo_codes import get_coupon  # //// Neoffice
 from commera.plugin_events import fire_event
 
 
@@ -85,14 +83,15 @@ def get_earlier_orders(doc) -> list[str]:
 	return orders
 
 
-def check_discount_capacity(sales_order, *, for_update: bool):
-	"""Check current limits before opening a payment and again at order insertion."""
+def check_discount_capacity(sales_order, *, for_update: bool, strict: bool = True):
+	"""Check current limits before opening a payment and again at order insertion.
+	When not strict, a reached limit comes back as a message instead of an error."""
 	amounts = {}
 	for allocation in get_allocations(sales_order):
 		key = (allocation["discount"], allocation.get("code"))
 		amounts[key] = amounts.get(key, 0) + flt(allocation["amount"])
 	if not amounts:
-		return {}, {}, []
+		return {}, {}, [], []
 
 	# An amended order is the same placement as the order it replaces, so it keeps that order's uses.
 	earlier_orders = get_earlier_orders(sales_order) if sales_order.amended_from else []
@@ -100,17 +99,24 @@ def check_discount_capacity(sales_order, *, for_update: bool):
 	base_amounts = {}
 	for (discount, _code), amount in amounts.items():
 		base_amounts[discount] = base_amounts.get(discount, 0) + flt(amount * conversion_rate, 2)
-	validate_discount_limits(sales_order, amounts, base_amounts, earlier_orders, for_update=for_update)
-	return amounts, base_amounts, earlier_orders
+	breaches = validate_discount_limits(
+		sales_order, amounts, base_amounts, earlier_orders, for_update=for_update, strict=strict
+	)
+	return amounts, base_amounts, earlier_orders, breaches
 
 
 def record_discount_uses(sales_order, method=None):
-	# A use counts once; billing or returning it never changes it.
-	# //// Neoffice — a cancel or a deletion gives it back (release_discount_uses); the document is an order or a desk invoice.
+	# //// Neoffice — the document is an order or a desk invoice; a cancel or a deletion gives its use back
+	# //// (neo_usage.release_discount_uses).
 	link = "sales_invoice" if sales_order.doctype == "Sales Invoice" else "sales_order"
-	amounts, base_amounts, earlier_orders = check_discount_capacity(sales_order, for_update=True)
+	# A captured payment cannot be refused here: the shopper has paid, so the order keeps its discount.
+	paid = bool(sales_order.flags.get("commera_paid_capture"))
+	amounts, base_amounts, earlier_orders, breaches = check_discount_capacity(
+		sales_order, for_update=True, strict=not paid
+	)
 	if not amounts:
 		return
+	note_exceeded_limits(sales_order, breaches)
 	conversion_rate = flt(sales_order.conversion_rate) or 1
 	# //// Neoffice — order or invoice
 	if earlier_orders and frappe.db.exists("Commera Discount Use", {link: ["in", earlier_orders]}):
@@ -146,11 +152,31 @@ def record_discount_uses(sales_order, method=None):
 		)
 
 
+def note_exceeded_limits(sales_order, breaches: list[str]):
+	if not breaches:
+		return
+	note = _("The payment was already captured, so this order keeps its discount past the limit: {0}")
+	sales_order.add_comment("Comment", escape_html(note.format(" ".join(breaches))))
+
+
 @latest_committed_reads()
 def validate_discount_limits(
-	sales_order, amounts: dict, base_amounts: dict, earlier_orders: list[str], *, for_update: bool = True
-):
+	sales_order,
+	amounts: dict,
+	base_amounts: dict,
+	earlier_orders: list[str],
+	*,
+	for_update: bool = True,
+	strict: bool = True,
+) -> list[str]:
 	# A locking read waits for a concurrent placement and sees its commit; a plain read would not (REPEATABLE READ).
+	breaches = []
+
+	def breach(message: str):
+		if strict:
+			frappe.throw(message, DiscountLimitError)
+		breaches.append(message)
+
 	cart = get_cart_context(sales_order)
 	labels = {discount: code for discount, code in amounts}
 	for discount_name in sorted(base_amounts):
@@ -158,7 +184,7 @@ def validate_discount_limits(
 			# //// Neoffice — uses and spend are counted on ERPNext's rule and coupon.
 			"Pricing Rule",
 			discount_name,
-			["custom_shop_times_used", "custom_shop_discount_given"],
+			["custom_shop_times_used as times_used", "custom_shop_discount_given as discount_given"],
 			as_dict=True,
 			for_update=for_update,
 		)
@@ -166,35 +192,23 @@ def validate_discount_limits(
 		discount = records.get(discount_name)
 		label = labels[discount_name] or discount.title
 		earlier_uses, earlier_amount = get_earlier_usage({"discount": discount_name}, earlier_orders)
-		# //// Neoffice — uses and spend are counted on ERPNext's rule and coupon.
-		uses = cint(counters.custom_shop_times_used) - earlier_uses
-		if discount.usage_limit and uses >= cint(discount.usage_limit):
-			frappe.throw(_("{0} has been used up by other orders.").format(label), DiscountLimitError)
+		if discount.usage_limit and cint(counters.times_used) - earlier_uses >= cint(discount.usage_limit):
+			breach(_("{0} has been used up by other orders.").format(label))
 		if flt(discount.budget):
 			budget = flt(discount.budget) * discount.get_company_exchange_rate()
-			# //// Neoffice — uses and spend are counted on ERPNext's rule and coupon.
-			given = flt(counters.custom_shop_discount_given) - earlier_amount + base_amounts[discount_name]
+			given = flt(counters.discount_given) - earlier_amount + base_amounts[discount_name]
 			if flt(given, 2) > flt(budget, 2):
-				frappe.throw(_("{0} has run out of budget.").format(label), DiscountLimitError)
+				breach(_("{0} has run out of budget.").format(label))
 		if discount.once_per_customer and has_used_before(
 			discount_name, cart, earlier_orders, for_update=for_update
 		):
-			frappe.throw(
-				_("This customer has already used {0} on another order.").format(label), DiscountLimitError
-			)
+			breach(_("This customer has already used {0} on another order.").format(label))
 
 	for code in sorted(code for _discount, code in amounts if code):
-		# //// Neoffice — uses and spend are counted on ERPNext's rule and coupon.
-		coupon = get_coupon(code, for_update=for_update)
-		# The till counts on the same coupon, so its uses bind the shop too.
-		uses = cint(coupon.used) - get_earlier_usage({"code": code}, earlier_orders)[0]
-		if coupon.custom_shop_generated and uses > 0:
-			frappe.throw(
-				_("{0} is a single-use code and another order has used it.").format(code), DiscountLimitError
-			)
-		# //// Neoffice — uses and spend are counted on ERPNext's rule and coupon.
-		if cint(coupon.maximum_use) and uses >= cint(coupon.maximum_use):
-			frappe.throw(_("{0} has been used up by other orders.").format(code), DiscountLimitError)
+		# //// Neoffice — a code is an ERPNext coupon: the till counts on it too, and it may have a limit of its own.
+		if message := neo_usage.get_code_breach(code, earlier_orders, for_update=for_update):
+			breach(message)
+	return breaches
 
 
 def get_earlier_usage(filters: dict, earlier_orders: list[str]) -> tuple[int, float]:

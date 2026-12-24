@@ -5,6 +5,7 @@ quote mode, maintenance — proved on the pages and the API, as a visitor, a por
 import ast
 import re
 import sys
+import types
 from importlib.util import find_spec
 from pathlib import Path
 from unittest import skipUnless
@@ -43,6 +44,7 @@ LISTING = "commera.api.storefront.products.get_products"
 CART = "commera.api.storefront.cart.get_cart"
 CHECKOUT = "commera.api.storefront.checkout.get"  # //// Neoffice
 SIGN_IN = "commera.api.storefront.auth.log_in"
+PAID = "commera.api.payments.confirm_payment"
 # Every page that lists or sells the catalogue, and every text file a crawler reads.
 CATALOGUE_PAGES = ("/", "/products", "/index.md", "/products.md", "/llms.txt", "/llms-full.txt")
 
@@ -720,13 +722,55 @@ class TestTheApiRefusesWhatThePagesRefuse(GateCase):
 		call_api(CUSTOMER, LISTING)
 		call_api(STAFF, LISTING)
 
+	def test_a_method_meets_its_door_under_every_name_frappe_runs_it_by(self):
+		set_gate(custom_login_required=1)
+		other = types.ModuleType("commera.zz_other_module")
+		other.get_products = frappe.get_attr(LISTING)
+		addresses = (
+			f"/api/method/{LISTING}",
+			f"/api/method/{LISTING}/zz",
+			f"/api/v1/method/{LISTING}/zz/",
+			f"/api/v2/method/{LISTING}",
+			"/api/method/commera.zz_other_module.get_products",
+			"/api/v2/method/Zz Doctype/get_products",
+		)
+		frappe.set_user(VISITOR)
+		with (
+			patch.dict(sys.modules, {"commera.zz_other_module": other}),
+			patch("frappe.modules.utils.load_doctype_module", return_value=other),
+			patch.dict(frappe.local.form_dict, {"cmd": None}),
+		):
+			for address in addresses:
+				with self.subTest(address=address):
+					set_request(method="GET", path=address)
+					self.assertRaises(frappe.PermissionError, guard_api_request)
+			for address in ("/api/method/ping", "/api/method/zz.not.there", "/api/v2/method/login"):
+				with self.subTest(address=address):
+					set_request(method="GET", path=address)
+					guard_api_request()
+
 	def test_an_unpublished_shop_answers_a_visitor_with_its_open_methods_only(self):
 		frappe.db.set_single_value("Commera Settings", "storefront_published", 0)
 		self.forget_settings()
 		with self.assertRaises(frappe.PermissionError):
 			call_api(VISITOR, LISTING)
 		call_api(VISITOR, SIGN_IN)
+		call_api(VISITOR, PAID)
 		call_api(STAFF, LISTING)
+
+	def test_upstreams_guard_leaves_a_shop_in_maintenance_to_ours(self):
+		"""It would refuse a quote, or an order, opened by the link of its e-mail."""
+		by_link = "commera.api.storefront.quotes.get_quote"
+		for closure, refused in (("maintenance", False), ("login", False), ("unpublished", True)):
+			with (
+				self.subTest(closure=closure),
+				patch.object(storefront_access, "get_api_method", return_value=by_link),
+				patch.object(neo_storefront_access, "get_closure", return_value=closure),
+			):
+				if refused:
+					self.assertRaises(frappe.PermissionError, storefront_access.block_private_storefront_api)
+				else:
+					storefront_access.block_private_storefront_api()
 
 	def test_a_shop_in_maintenance_answers_503_but_keeps_signing_in_and_payments_open(self):
 		set_gate(custom_maintenance=1)
@@ -734,6 +778,7 @@ class TestTheApiRefusesWhatThePagesRefuse(GateCase):
 			with self.subTest(user=user), self.assertRaises(frappe.SessionStopped):
 				call_api(user, LISTING)
 		call_api(VISITOR, SIGN_IN)
+		call_api(VISITOR, PAID)
 		call_api(VISITOR, "commera.commera_payment_gateways.api.handle_webhook")
 
 	def test_hidden_prices_keep_the_catalogue_but_refuse_a_visitor_a_cart(self):

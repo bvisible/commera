@@ -1,0 +1,74 @@
+{#- //// Neoffice — added file (no upstream equivalent): the summary of the cart and of the checkout. Upstream's, with the code
+asked for before the sums, a gift card, the points and the level of the buyer, and what is left to pay. -#}
+{% from "components/macros/icons.html" import icon, spinner %}
+{% from "components/macros/loyalty.html" import cart_level, cart_points %}
+{% from "components/macros/gift_card.html" import paying_card %}
+
+{# `get_link_code_refusal`: the code of a link the shop refused as it drew the page, and why (referral_links.py). #}
+{% macro order_summary(total="cart?.total", unavailable="false", plugin_fees=true) -%}
+{% from "components/order_summary.html" import tax_disclosure %}{# here: that file imports this one #}
+<div x-data='order_summary({{ get_link_code_refusal() | tojson }})' class="tabular flex flex-col gap-3 text-md">
+	{# What the buyer types comes first, then what it takes off, then the sums: upstream asks under them. #}
+	<form @submit.prevent="apply_code()" class="flex flex-wrap gap-2">
+		{# A gift card goes in the same field: it is named there once the shop has cards. #}
+		{% set takes_cards = takes_gift_cards() %}
+		<label for="discount-code" class="sr-only">{{ _("Discount code or gift card") if takes_cards else _("Discount code") }}</label>
+		<input id="discount-code" x-model="code" autocomplete="off" placeholder="{{ _('Code or gift card') if takes_cards else _('Discount code') }}" class="field min-w-0 flex-[1_1_9rem] placeholder:text-base">
+		<button type="submit" :disabled="busy || !code.trim()" :aria-busy="busy === 'apply'" class="button-secondary relative shrink-0">{{ _("Apply") }}{{ spinner("busy === 'apply'", "size-5 text-ink-gray-8") }}</button>
+	</form>
+	<p x-show="error" x-text="error" role="alert" class="text-base text-ink-red-7"></p>
+	{# A code a market switch dropped: listed once, with its reason, and gone from the next cart. #}
+	<template x-for="code_state in removed_codes" :key="code_state.code">
+		<p role="status" class="text-base text-ink-gray-7 [overflow-wrap:anywhere]" data-message="{{ _('The code {0} was removed.') | e }}" x-text="$el.dataset.message.replace('{0}', code_state.code) + (code_state.reason ? ' ' + code_state.reason : '')"></p>
+	</template>
+	<ul x-show="discount_codes.length" class="flex flex-col gap-2">
+		<template x-for="code_state in discount_codes" :key="code_state.code">
+			<li>
+				<span class="inline-flex min-h-10 max-w-full items-center gap-1 rounded-lg bg-surface-gray-3 ps-3 text-base font-medium text-ink-gray-8">
+					<span class="min-w-0 [overflow-wrap:anywhere]"><bdi x-text="code_state.code"></bdi></span>
+					<button type="button" @click="remove_code(code_state.code)" :disabled="busy" :aria-busy="busy === 'remove:' + code_state.code" class="relative grid size-10 shrink-0 aria-busy:text-transparent place-items-center rounded-lg text-ink-gray-6 hover:text-ink-gray-9" aria-label="{{ _('Remove discount code') }}">{{ icon("close", "size-4") }}{{ spinner("busy === 'remove:' + code_state.code", "size-4 text-ink-gray-6", overlay=true) }}</button>
+				</span>
+				<p x-show="code_state.reason" x-text="code_state.reason" class="mt-1 text-base text-ink-gray-6"></p>
+			</li>
+		</template>
+	</ul>
+	{# The gift card that pays, then the shopper's points (macros/gift_card.html, macros/loyalty.html). #}
+	{{ paying_card("gift_card") }}
+	{{ cart_points("loyalty") }}
+
+	<div class="mt-1 flex justify-between gap-3">
+		<span class="min-w-0 [overflow-wrap:anywhere]" title="{{ _("Subtotal") }}">{{ _("Subtotal") }}</span>
+		<span class="shrink-0 whitespace-nowrap" x-html="money(subtotal)"></span>
+	</div>
+	<template x-for="(discount, index) in discounts" :key="index">
+		<div class="flex justify-between gap-3 text-ink-gray-7">
+			{# A gift card is named alone. #}
+			<span x-show="discount.kind" class="min-w-0 [overflow-wrap:anywhere]"><bdi x-text="discount.label"></bdi></span>
+			<span x-show="!discount.kind" class="min-w-0 [overflow-wrap:anywhere]" :title='{{ _("Discount") | tojson }} + (discount.label ? " (" + discount.label + ")" : "")'>{{ _("Discount") }}<span x-show="discount.label"><bdi x-text="' (' + discount.label + ')'"></bdi></span></span>
+			<span dir="ltr" class="shrink-0 whitespace-nowrap" x-html="signed_money(-discount.amount)"></span>
+		</div>
+	</template>
+	{% if plugin_fees %}
+	<template x-for="(fee, index) in cart?.plugin_fees ?? []" :key="index">
+		<div class="flex justify-between gap-3">
+			<span class="min-w-0 [overflow-wrap:anywhere]" :title="fee.description"><bdi x-text="fee.description"></bdi></span>
+			<span class="shrink-0 whitespace-nowrap" x-html="money(fee.amount)"></span>
+		</div>
+	</template>
+	{% endif %}
+	{# The rows of the caller: shipping, taxes. #}
+	{% if caller is defined %}{{ caller() }}{% endif %}
+
+	<div class="mt-2 flex flex-col gap-2 border-t border-outline-gray-2 pt-4">
+		<div class="flex justify-between gap-3 text-2xl font-medium">
+			{# "To pay": a gift card and points are taken off, the total of the order it is not. #}
+			<span class="min-w-0 [overflow-wrap:anywhere]" title="{{ _("To pay", context="Cart") }}">{{ _("To pay", context="Cart") }}</span>
+			<span class="shrink-0 whitespace-nowrap" x-show="!({{ unavailable }})" x-html="money({{ total }})"></span>
+			<span x-show="{{ unavailable }}" class="shrink-0 whitespace-nowrap text-ink-gray-6">{{ _("Unavailable") }}</span>
+		</div>
+		{{ tax_disclosure("tax_summary?.included", included=true, unavailable=unavailable) }}
+	</div>
+	{# The level of the buyer, and what this order adds to it. #}
+	{{ cart_level("loyalty") }}
+</div>
+{%- endmacro %}

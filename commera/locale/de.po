@@ -43557,6 +43557,245 @@ msgstr "Er ist deaktiviert oder ist kein Artikel, den Sie verkaufen."
 msgid "This product is already on sale: its variants are sold on the same sites as the product."
 msgstr "Dieses Produkt ist bereits im Verkauf: Seine Varianten werden auf denselben Websites verkauft wie das Produkt."
 
+#: commera/shop_themes/doctype/shop_theme_file/shop_theme_file.py:48
+msgid "A folder cannot have Code or a File"
+msgstr "Ein Ordner kann keinen Code und keine Datei haben"
+
+#: commera/shop_themes/doctype/shop_theme/shop_theme.py:92
+msgid "A theme kept in Desk needs a parent theme"
+msgstr "Ein im Desk gespeichertes Theme braucht ein übergeordnetes Theme"
+
+#: dashboard/src/components/settings/AdvancedSettings.vue:68
+msgid "Advanced settings could not be loaded"
+msgstr "Die erweiterten Einstellungen konnten nicht geladen werden"
+
+#: commera/themes/commera_standard/components/card_choice.html:69
+#: commera/themes/commera_standard/sections/main_product.html:235
+msgid "All available stock is already in your cart."
+msgstr "Der gesamte verfügbare Bestand ist bereits in Ihrem Warenkorb."
+
+#: dashboard/src/components/settings/AppsSettings.vue:160
+msgid "Analytics settings could not be loaded"
+msgstr "Die Analyse-Einstellungen konnten nicht geladen werden"
+
+#: dashboard/src/components/settings/GeneralSettings.vue:234
+msgid "Business details could not be loaded"
+msgstr "Die Firmenangaben konnten nicht geladen werden"
+
+#: commera/shop_themes/doctype/shop_theme/shop_theme.py:100
+msgid "Choose a module of the app that gets the theme's files"
+msgstr "Wählen Sie ein Modul der App, das die Dateien des Themes erhält"
+
+#: dashboard/src/pages/Orders.vue:46
+msgid "Delivered, returned, and cancelled orders show up here."
+msgstr "Ausgelieferte, zurückgegebene und stornierte Bestellungen erscheinen hier."
+
+#: dashboard/src/components/settings/PluginsSettings.vue:244
+msgid "Deliveries could not be loaded"
+msgstr "Die Lieferungen konnten nicht geladen werden"
+
+#: dashboard/src/components/storefront/MenuEntryFields.vue:96
+msgid "e.g. New arrivals"
+msgstr "z. B. Neuheiten"
+
+#: dashboard/src/pages/Pricing.vue:276
+#, python-brace-format
+msgid "Edit discounted price of {0}"
+msgstr "Reduzierten Preis von {0} bearbeiten"
+
+#: commera/shop_themes/doctype/shop_theme/shop_theme.py:104
+#, python-brace-format
+msgid "Enable or delete these files first, an app cannot keep them turned off: {0}"
+msgstr "Aktivieren oder löschen Sie zuerst diese Dateien, da eine App sie nicht ausgeschaltet lassen kann: {0}"
+
+#: commera/shop_themes/doctype/shop_theme_file/shop_theme_file.py:50
+msgid "Fill in Code or File, not both"
+msgstr "Füllen Sie Code oder Datei aus, nicht beides"
+
+#: dashboard/src/components/settings/AdvancedSettings.vue:111
+msgid "Fills an empty store with a demo catalogue, menu, footer, and banners so you can see how the storefront looks before you add your own products."
+msgstr "Füllt einen leeren Shop mit einem Demo-Katalog, Menü, Fusszeile und Bannern, damit Sie sehen, wie der Shop aussieht, bevor Sie eigene Produkte hinzufügen."
+
+#. Description of the 'File' (Attach) field in DocType 'Shop Theme File'
+#: commera/shop_themes/doctype/shop_theme_file/shop_theme_file.json:83
+msgid "For an image, a font or the built CSS. Leave Code empty."
+msgstr "Für ein Bild, eine Schrift oder das fertige CSS. Lassen Sie Code leer."
+
+#. Description of the 'Name' (Data) field in DocType 'Shop Theme File'
+#: commera/shop_themes/doctype/shop_theme_file/shop_theme_file.json:48
+#: commera/shop_themes/doctype/shop_theme_file/shop_theme_file_tree.js:23
+msgid "For example hero.html"
+msgstr "Zum Beispiel hero.html"
+
+#. Description of the 'Config' (JSON) field in DocType 'Shop Theme'
+#: commera/shop_themes/doctype/shop_theme/shop_theme.json:110
+#, python-brace-format
+msgid "For example {\"rtl\": true}"
+msgstr "Zum Beispiel {\"rtl\": true}"
+
+#: dashboard/src/pages/Collections.vue:96
+msgid "Its 1 product stays in your store and keeps its other collections."
+msgstr "Ihr Produkt bleibt im Shop und behält seine anderen Kollektionen."
+
+#: commera/shop_themes/doctype/shop_theme/shop_theme.py:96
+msgid "Only a Sections theme can keep its files in Desk"
+msgstr "Nur ein Sections-Theme kann seine Dateien im Desk behalten"
+
+#: commera/shop_themes/doctype/shop_theme/shop_theme.js:17
+msgid "Open in Commera"
+msgstr "In Commera öffnen"
+
+#: dashboard/src/pages/Attributes.vue:127
+msgid "Options are the choices a shopper picks, like size, colour, or format."
+msgstr "Optionen sind die Auswahlmöglichkeiten einer Kundin oder eines Kunden, wie Grösse, Farbe oder Format."
+
+#: dashboard/src/pages/Attributes.vue:61
+msgid "Options could not be loaded"
+msgstr "Optionen konnten nicht geladen werden"
+
+#: dashboard/src/pages/Pricing.vue:124
+#, python-brace-format
+msgid "Price updated for {0} (1 size)"
+msgstr "Preis aktualisiert für {0} (1 Grösse)"
+
+#: dashboard/src/pages/Pricing.vue:155
+msgid "Raises Price and Discounted price by this percentage, rounded to two decimal places."
+msgstr "Erhöht den Preis und den reduzierten Preis um diesen Prozentsatz, auf zwei Dezimalstellen gerundet."
+
+#: dashboard/src/pages/analytics/Revenue.vue:117
+msgid "Revenue report could not be loaded"
+msgstr "Der Umsatzbericht konnte nicht geladen werden"
+
+#: commera/shop_themes/theme_css.py:42
+msgid "Saved, but new Tailwind classes have no styling yet: this server cannot build CSS."
+msgstr "Gespeichert, aber neue Tailwind-Klassen haben noch keine Gestaltung: Dieser Server kann kein CSS erstellen."
+
+#. Name of a DocType
+#: commera/shop_themes/doctype/shop_theme_file/shop_theme_file.json:132
+msgid "Shop Theme File"
+msgstr "Datei des Shop-Themes"
+
+#: dashboard/src/components/settings/GeneralSettings.vue:121
+msgid "Store details could not be loaded"
+msgstr "Die Shop-Angaben konnten nicht geladen werden"
+
+#: dashboard/src/pages/analytics/Storefront.vue:127
+msgid "Storefront report could not be loaded"
+msgstr "Der Shop-Bericht konnte nicht geladen werden"
+
+#: commera/shop_themes/theme_export.py:29
+#, python-brace-format
+msgid "The app already has a theme folder {0}"
+msgstr "Die App hat bereits einen Theme-Ordner {0}"
+
+#: dashboard/src/components/neo/BestSellers.vue:83
+msgid "The best sellers could not be loaded"
+msgstr "Die Bestseller konnten nicht geladen werden"
+
+#: dashboard/src/components/neo/CartReport.vue:83
+msgid "The carts could not be loaded"
+msgstr "Die Warenkörbe konnten nicht geladen werden"
+
+#: commera/discounts/usage.py:158
+#, python-brace-format
+msgid "The payment was already captured, so this order keeps its discount past the limit: {0}"
+msgstr "Die Zahlung wurde bereits verbucht, daher behält diese Bestellung ihren Rabatt über die Grenze hinaus: {0}"
+
+#: commera/api/admin/settings.py:624
+msgid "The profile image must be an uploaded file or an https:// URL."
+msgstr "Das Profilbild muss eine hochgeladene Datei oder eine https://-Adresse sein."
+
+#. Description of the 'Value (Company Currency)' (Currency) field in DocType
+#. 'Storefront Analytics Event'
+#: commera/commera_ecommerce/doctype/storefront_analytics_event/storefront_analytics_event.json:87
+msgid "The purchase total in the company's currency, so totals add up across currencies."
+msgstr "Der Kaufbetrag in der Firmenwährung, damit sich die Summen über Währungen hinweg addieren."
+
+#: dashboard/src/pages/analytics/Inventory.vue:90
+msgid "The stock report could not be loaded"
+msgstr "Der Lagerbericht konnte nicht geladen werden"
+
+#: commera/shop_themes/theme_css.py:59
+#, python-brace-format
+msgid "The theme's CSS could not be built: {0}"
+msgstr "Das CSS des Themes konnte nicht erstellt werden: {0}"
+
+#: dashboard/src/pages/CustomerDetail.vue:241
+msgid "Their orders, spending, and favourite products will show here."
+msgstr "Die Bestellungen, Ausgaben und Lieblingsprodukte dieser Kundin oder dieses Kunden werden hier angezeigt."
+
+#: commera/shop_themes/doctype/shop_theme_file/shop_theme_file.py:61
+msgid "Theme CSS cannot use @plugin, @config or files outside the theme"
+msgstr "Das CSS des Themes kann @plugin, @config oder Dateien ausserhalb des Themes nicht verwenden"
+
+#: commera/shop_themes/doctype/shop_theme/shop_theme.js:12
+#: commera/shop_themes/doctype/shop_theme_file/shop_theme_file_tree.js:2
+msgid "Theme Files"
+msgstr "Theme-Dateien"
+
+#. Description of the 'Is Standard' (Check) field in DocType 'Shop Theme'
+#: commera/shop_themes/doctype/shop_theme/shop_theme.json:62
+msgid "Ticking this moves the theme's files into the module's app. Needs developer mode."
+msgstr "Wenn Sie dies ankreuzen, werden die Dateien des Themes in die App des Moduls verschoben. Erfordert den Entwicklermodus."
+
+#: commera/shop_themes/doctype/shop_theme/shop_theme.py:98
+msgid "Turn on developer mode to move a theme into an app"
+msgstr "Aktivieren Sie den Entwicklermodus, um ein Theme in eine App zu verschieben"
+
+#. Description of the 'Enabled' (Check) field in DocType 'Shop Theme File'
+#: commera/shop_themes/doctype/shop_theme_file/shop_theme_file.json:76
+msgid "Untick to use the parent theme's file"
+msgstr "Abwählen, um die Datei des übergeordneten Themes zu verwenden"
+
+#. Label of a Currency field in DocType 'Storefront Analytics Event'
+#: commera/commera_ecommerce/doctype/storefront_analytics_event/storefront_analytics_event.json:90
+msgid "Value (Company Currency)"
+msgstr "Wert (Firmenwährung)"
+
+#: dashboard/src/components/settings/CustomerEmailsSettings.vue:94
+msgid "What your store emails shoppers. Open one to preview it, send yourself a test, or pick its template."
+msgstr "Die E-Mails, die Ihr Shop an Kundinnen und Kunden sendet. Öffnen Sie eine, um sie anzusehen, sich selbst eine Testnachricht zu senden oder ihre Vorlage zu wählen."
+
+#: commera/shop_themes/doctype/shop_theme_file/shop_theme_file.py:44
+#, python-brace-format
+msgid "{0} already has {1}"
+msgstr "{0} hat bereits {1}"
+
+#: dashboard/src/plugin-api/sidebar.js:24
+#, python-brace-format
+msgid "{0} couldn't run"
+msgstr "{0} konnte nicht ausgeführt werden"
+
+#: commera/api/admin/theme_files.py:43
+#, python-brace-format
+msgid "{0} has no file {1}"
+msgstr "{0} hat keine Datei {1}"
+
+#: commera/erpnext_import.py:467
+#, python-brace-format
+msgid "{0} has no variants with attribute values to import."
+msgstr "{0} hat keine Varianten mit Attributwerten zum Importieren."
+
+#: commera/shop_themes/doctype/shop_theme_file/shop_theme_file.py:105
+#, python-brace-format
+msgid "{0} is not a valid theme file path"
+msgstr "{0} ist kein gültiger Pfad für eine Theme-Datei"
+
+#: commera/shop_themes/doctype/shop_theme_file/shop_theme_file.py:55
+#, python-brace-format
+msgid "{0} is not valid JSON: {1}"
+msgstr "{0} ist kein gültiges JSON: {1}"
+
+#: commera/shop_themes/doctype/shop_theme_file/shop_theme_file.py:27
+#, python-brace-format
+msgid "{0} keeps its files in an app folder"
+msgstr "{0} behält seine Dateien in einem App-Ordner"
+
+#: commera/commera_ecommerce/doctype/commera_settings/commera_settings.py:211
+#, python-brace-format
+msgid "{0} must be a hex color, such as #b91c1c."
+msgstr "{0} muss eine Hex-Farbe sein, zum Beispiel #b91c1c."
+
 #: commera/b2b/quote_reminders.py
 msgid "the buyer refused these messages"
 msgstr "der Käufer hat diese Nachrichten abgelehnt"
@@ -43629,3 +43868,51 @@ msgstr "Das ist der Text des Artikels, den seine Dokumente drucken. Was Sie hier
 #: dashboard/src/components/product/ProductBasics.vue:21
 msgid "The text of the shop. Empty, the page shows the text of the item."
 msgstr "Der Text des Shops. Ist er leer, zeigt die Seite den Text des Artikels."
+
+#: commera/public/js/commera-builder.js:86
+msgid "This product is not available."
+msgstr "Dieses Produkt ist nicht verfügbar."
+
+#: commera/public/js/commera-builder.js:106
+msgid "Could not add this to your cart."
+msgstr "Dieses Produkt konnte nicht in Ihren Warenkorb gelegt werden."
+
+#: commera/public/js/commera-builder.js:117
+msgid "Could not open checkout."
+msgstr "Die Kasse konnte nicht geöffnet werden."
+
+#: commera/public/js/commera-builder.js:127
+msgid "Added to cart"
+msgstr "Im Warenkorb"
+
+#: commera/public/js/commera-builder.js:128
+msgid "Added to cart."
+msgstr "In den Warenkorb gelegt."
+
+#: commera/templates/macros/return_button.html:18
+msgid "Please select at least one item to return."
+msgstr "Bitte wählen Sie mindestens einen Artikel für die Rücksendung aus."
+
+#: commera/templates/macros/return_button.html:61
+msgid "Return raised successfully!"
+msgstr "Ihre Rücksendung wurde erfasst!"
+
+#: commera/templates/macros/reviews.html:67
+msgid "Just now"
+msgstr "Gerade eben"
+
+#: commera/templates/macros/reviews.html:89
+msgid "Please select a rating"
+msgstr "Bitte wählen Sie eine Bewertung aus."
+
+#: commera/templates/macros/search_combo_box.html:38
+msgid "Please Select"
+msgstr "Bitte auswählen"
+
+#: commera/www/account/address.html:61
+msgid "Address deleted successfully"
+msgstr "Adresse erfolgreich gelöscht"
+
+#: commera/www/account/profile.html:100
+msgid "Profile updated successfully"
+msgstr "Profil erfolgreich aktualisiert"

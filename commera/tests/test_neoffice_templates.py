@@ -2,11 +2,14 @@
 """What the loaders of Commera's templates change on the way (neoffice_templates.py), upstream's own files left as they are."""
 
 import os
+from unittest.mock import patch
 
 import frappe
 from babel.messages.pofile import read_po
 from frappe.tests import IntegrationTestCase
 from jinja2 import Environment, TemplateNotFound
+
+from commera.shop_themes import theme_resolver
 
 COMMERA = f"{os.sep}commera{os.sep}templates{os.sep}"
 
@@ -38,6 +41,14 @@ class TestNeofficeTemplates(IntegrationTestCase):
 
 	def test_the_other_emails_of_commera_are_still_found_by_their_bare_name(self):
 		self.assertIn(COMMERA, load("templates/emails/commera_order_shipped.html")[1])
+
+	def test_a_theme_file_kept_in_desk_asks_for_the_folder_our_servers_serve(self):
+		kept = frappe._dict(content='<script src="/assets/commera/js/vendor/alpine.min.js"></script>')
+		with patch.object(theme_resolver, "get_record", return_value=kept):
+			source = theme_resolver.read_template_source("record://A Theme/pages/index.html")[0]
+
+		self.assertIn("/assets/commera/js/lib/alpine.min.js", source)
+		self.assertNotIn("/vendor/", source)
 
 	def test_a_reduced_price_has_its_own_word(self):
 		"""Every app shares one catalogue: a bare « Sale » said « Vente », the sales transaction of another app."""

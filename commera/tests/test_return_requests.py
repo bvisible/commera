@@ -15,7 +15,7 @@ from PIL import Image
 
 from commera import shop_notices
 from commera.api.storefront import orders as shop_orders
-from commera.compat import make_delivery_return
+from commera.compat import make_delivery_note_return
 from commera.order_access import set_order_access_key
 from commera.orders import return_requests
 from commera.orders.return_requests import (
@@ -122,7 +122,7 @@ class ReturnCase(IntegrationTestCase):
 	def bring_back(self, qty=1):
 		"""The goods are at the shop: the office's return note, as the ERP makes it."""
 		frappe.set_user("Administrator")
-		note = make_delivery_return(self.note.name)
+		note = make_delivery_note_return(self.note.name)
 		note.items[0].qty = -qty
 		note.insert(ignore_permissions=True)
 		note.submit()

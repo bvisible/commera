@@ -4,46 +4,26 @@ from frappe.utils import flt
 from commera.compat import make_sales_return
 from commera.core import latest_committed_reads, system_user_session
 from commera.doc_events import neo_delivery_note  # //// Neoffice
-from commera.orders import (
-	picking,  # //// Neoffice — the Swiss Post label of a package
-	return_requests,  # //// Neoffice — the buyer's request follows the return
-)
-from commera.refunds import settle  # //// Neoffice — see take_off_the_invoice
-
-RETURN_REMARK_PREFIX = "Goods returned with "  # //// Neoffice — then the return note: see before_cancel
 
 
 def on_submit(delivery_note, method=None):
 	if delivery_note.is_return:
-		# //// Neoffice — the desk's returns window writes the credit note of what it takes back: a second one here
-		# //// would credit the same goods twice.
-		written = (
-			[] if delivery_note.flags.credited_by_the_return_window else create_credit_notes(delivery_note)
-		)
-		return_requests.follow_return_note(delivery_note, credit_notes=written)  # //// Neoffice
+		# //// Neoffice — the desk's returns window writes the credit note of what it takes back: never a second one.
+		if not delivery_note.flags.credited_by_the_return_window:
+			create_credit_notes(delivery_note)
 		announce_returns(delivery_note)
-	else:
-		picking.leave_with_label(delivery_note.name)  # //// Neoffice
 
 
 def announce_returns(note):
 	from commera.orders.packages import read_package_shipments
 	from commera.orders.status import get_fulfilment_status
-	from commera.plugin_events import STORE_ORDER_TYPE, fire_event
+	from commera.plugin_events import fire_event
 
 	if note.return_against:
 		shipment = read_package_shipments([note.return_against]).get(note.return_against)
 		if shipment and shipment.custom_shipment_status == "RTO":
 			return
-	order_names = {item.against_sales_order for item in note.items if item.against_sales_order}
-	if not order_names:
-		return
-	orders = frappe.get_all(
-		"Sales Order",
-		filters={"name": ["in", list(order_names)], "order_type": STORE_ORDER_TYPE},
-		pluck="name",
-	)
-	for order in orders:
+	for order in sorted(get_store_orders(note)):
 		status = get_fulfilment_status(order)
 		if status not in ("Returned", "Partially Returned"):
 			continue
@@ -57,23 +37,40 @@ def announce_returns(note):
 		)
 
 
+def get_store_orders(note) -> set:
+	from commera.plugin_events import STORE_ORDER_TYPE
+
+	order_names = {item.against_sales_order for item in note.items if item.against_sales_order}
+	if not order_names:
+		return set()
+	return set(
+		frappe.get_all(
+			"Sales Order",
+			filters={"name": ["in", list(order_names)], "order_type": STORE_ORDER_TYPE},
+			pluck="name",
+		)
+	)
+
+
 @latest_committed_reads()
 def create_credit_notes(return_note):
-	written = []  # //// Neoffice — the names of the credit notes, for the buyer's request
-	so_details = {item.so_detail for item in return_note.items if item.so_detail}
-	if so_details and return_note.get("issue_credit_note"):  # //// Neoffice — still ticked: see before_submit
-		so_details -= neo_delivery_note.get_lines_credited_by_erpnext(return_note, so_details)
-	if not so_details:
-		return written  # //// Neoffice
-	invoiced = get_invoiced_lines(list(so_details))
+	# Only store orders get automatic credit notes; staff handle other ERPNext returns themselves.
+	store_orders = get_store_orders(return_note)
+	items = [
+		item for item in return_note.items if item.so_detail and item.against_sales_order in store_orders
+	]
+	# //// Neoffice — what ERPNext's own "Issue Credit Note" credited already: see before_submit
+	items = neo_delivery_note.leave_out_credited_lines(return_note, items)
+	if not items:
+		return
+	invoiced = get_invoiced_lines(list({item.so_detail for item in items}))
 	parcel_qty = {}
-	for item in return_note.items:
-		if item.so_detail in so_details:  # //// Neoffice — get_lines_credited_by_erpnext
-			key = (item.so_detail, item.dn_detail)
-			parcel_qty[key] = parcel_qty.get(key, 0) + abs(flt(item.qty))
+	for item in items:
+		key = (item.so_detail, item.dn_detail)
+		parcel_qty[key] = parcel_qty.get(key, 0) + abs(flt(item.qty))
 
 	# A parcel can be invoiced partly on its own and partly against the order.
-	parcels = {item.dn_detail for item in return_note.items if item.dn_detail}
+	parcels = {item.dn_detail for item in items if item.dn_detail}
 	parcel_bills = {row.name for row in invoiced if row.dn_detail in parcels}
 	order_bills = {row.name for row in invoiced if not row.dn_detail}
 	with system_user_session():
@@ -86,22 +83,17 @@ def create_credit_notes(return_note):
 				for_update=True,
 			)
 		for invoice_name in sorted(parcel_bills):
-			written.append(
-				save_credit_note(invoice_name, parcel_qty, return_note.name)
-			)  # //// Neoffice — kept
+			save_credit_note(invoice_name, parcel_qty, return_note.name)  # //// Neoffice — the return's name
 			if not any(parcel_qty.values()):
-				return [note.name for note in written if note]  # //// Neoffice
+				return
 
 		order_qty = {}
 		for (order_line, _), qty in parcel_qty.items():
 			order_qty[order_line] = order_qty.get(order_line, 0) + qty
 		for invoice_name in sorted(order_bills):
-			written.append(
-				save_credit_note(invoice_name, order_qty, return_note.name)
-			)  # //// Neoffice — kept
+			save_credit_note(invoice_name, order_qty, return_note.name)  # //// Neoffice — the return's name
 			if not any(order_qty.values()):
-				break
-	return [note.name for note in written if note]  # //// Neoffice
+				return
 
 
 def get_invoiced_lines(so_details: list) -> list:
@@ -144,9 +136,8 @@ def creditable_stock(invoice):
 
 
 @latest_committed_reads()
-def save_credit_note(  # //// Neoffice — `return_note`: the return it credits, cancelled only after it
-	invoice_name: str, returned_qty: dict, return_note: str | None = None
-):
+# //// Neoffice — `return_note`: the return it credits, which is cancelled only after it
+def save_credit_note(invoice_name: str, returned_qty: dict, return_note: str | None = None):
 	invoice = frappe.get_doc("Sales Invoice", invoice_name, for_update=True)
 	if invoice.docstatus != 1 or invoice.is_return:
 		return
@@ -170,15 +161,26 @@ def save_credit_note(  # //// Neoffice — `return_note`: the return it credits,
 	if not credit_note.items:
 		return
 
-	# //// Neoffice — cut out below: the desk's returns window counts the same way.
-	neo_delivery_note.count_the_goods_alone(credit_note, invoice)
+	credit_note.shipping_rule = None
+	credit_note.taxes = [tax for tax in credit_note.taxes if tax.charge_type != "Actual"]
+	for index, tax in enumerate(credit_note.taxes, start=1):
+		tax.idx = index
+
+	credit_note.calculate_taxes_and_totals()
+	if (
+		flt(invoice.discount_amount)
+		and flt(invoice.total) > 0
+		and not flt(invoice.get("custom_code_order_discount"))
+	):
+		share = abs(flt(credit_note.total)) / flt(invoice.total)
+		credit_note.additional_discount_percentage = 0
+		credit_note.discount_amount = -flt(
+			flt(invoice.discount_amount) * share, credit_note.precision("discount_amount")
+		)
+		credit_note.calculate_taxes_and_totals()
+
+	neo_delivery_note.complete_the_amounts(credit_note, invoice, return_note)  # //// Neoffice
 	credit_note.flags.ignore_permissions = True
-	neo_delivery_note.take_off_the_invoice(credit_note, invoice)  # //// Neoffice
-	if return_note:
-		credit_note.remarks = f"{RETURN_REMARK_PREFIX}{return_note}"  # //// Neoffice — see before_cancel
 	credit_note.insert()
 	credit_note.submit()
-	settle(invoice_name, credit_note.name)  # //// Neoffice — the part a partly paid invoice still asks
-	return credit_note
-
-	# //// Neoffice — upstream inserts and submits here: save_credit_note does it above.
+	return neo_delivery_note.settle_with_the_invoice(credit_note)  # //// Neoffice

@@ -1,6 +1,7 @@
 import re
 import unicodedata
 from functools import lru_cache
+from math import floor
 from urllib.parse import quote, urlencode
 
 import frappe
@@ -139,22 +140,36 @@ def get_product_list_with_total(
 			filters, product_list, page, page_length, sort_by, include_total=include_total
 		)
 
-	ranked_names = search_query.read_or_fall_back(
-		lambda: get_search_engine().search_products(filters, page, page_length, sort_by), lambda: None
-	)
+	total = None
+	if filters.get("options"):
+		ranked_names = search_query.get_matched_products(filters, sort_by)
+		if ranked_names:
+			ranked_names = keep_products_with_options(ranked_names, filters["options"])
+			total = len(ranked_names)
+			ranked_names = ranked_names[(page - 1) * page_length : page * page_length]
+	else:
+		ranked_names = search_query.read_or_fall_back(
+			lambda: get_search_engine().search_products(filters, page, page_length, sort_by), lambda: None
+		)
 	if ranked_names is None:
 		return get_product_list_qb_with_total(
 			filters, product_list, page, page_length, sort_by, include_total=include_total
 		)
 	if not ranked_names:
-		return [], None
+		return [], total
 
 	# Hydrate through the qb select for one card shape, then restore rank: frappe.qb orders by name.
 	cards_by_name = {
 		card["name"]: card
 		for card in get_product_list_qb(product_list=ranked_names, page_length=len(ranked_names))
 	}
-	return [cards_by_name[name] for name in ranked_names if name in cards_by_name], None
+	return [cards_by_name[name] for name in ranked_names if name in cards_by_name], total
+
+
+def keep_products_with_options(ranked_names: list[str], options: dict) -> list[str]:
+	query = filtered_products_query({"options": options}, ranked_names, join_sizes=False, join_item=False)
+	matching = set(query.select(DocType("Style Attribute Variant").name).run(pluck=True))
+	return [name for name in ranked_names if name in matching]
 
 
 def get_product_list_qb(filters=None, product_list=None, page=1, page_length=30, sort_by="default"):
@@ -435,9 +450,12 @@ def searches_a_secondary_market(filters, prices) -> bool:
 	return bool(filters and filters.get("search")) and not prices.uses_store_prices
 
 
-def filtered_products_query(filters=None, product_list=None, *, join_sizes=True, join_item=True):
+def filtered_products_query(
+	filters=None, product_list=None, *, join_sizes=True, join_item=True, include_unpublished=False
+):
 	"""Products matching every filter but the price filters. When `join_sizes=False`, sizes are checked via
 	EXISTS so Style Attribute Variant stays one row per product (no GROUP BY / temp table)."""
+	from commera.option_filters import sells_options
 	from commera.product_collections import variant_in_categories
 
 	style_attribute_variant = DocType("Style Attribute Variant")
@@ -455,7 +473,8 @@ def filtered_products_query(filters=None, product_list=None, *, join_sizes=True,
 		query = query.left_join(item).on(item.name == style_attribute_variant.item_style)
 	if product_list:
 		query = query.where(style_attribute_variant.name.isin(product_list))
-	else:
+	# A list of names, such as recommendations, must not reveal a product unpublished since.
+	if not include_unpublished:
 		query = query.where(style_attribute_variant.is_published == 1)
 		# //// Neoffice — a used unit is one of a kind: sold, it leaves the lists (webshop_catalog/sold_units.py).
 		if (still_there := sold_units.page_is_there(style_attribute_variant)) is not None:
@@ -484,6 +503,8 @@ def filtered_products_query(filters=None, product_list=None, *, join_sizes=True,
 					)
 				)
 				query = query.where(ExistsCriterion(size_exists))
+		if filters.get("options"):
+			query = query.where(sells_options(style_attribute_variant, filters["options"]))
 		if filters.get("brands"):
 			query = query.where(item.brand.isin(filters["brands"]))
 		if filters.get("search"):
@@ -573,7 +594,12 @@ def get_delivery_configuration():
 	if not shoe_arena_settings.shipping_rule:
 		return 0, 0
 	shipping_rule = frappe.get_cached_doc("Shipping Rule", shoe_arena_settings.shipping_rule)
-	if not shipping_rule or not shipping_rule.conditions:
+	if (
+		not shipping_rule
+		or shipping_rule.disabled
+		or shipping_rule.calculate_based_on != "Net Total"
+		or not shipping_rule.conditions
+	):
 		return 0, 0
 	free_condition = next(
 		(condition for condition in shipping_rule.conditions if condition.free_shipping), None
@@ -776,20 +802,6 @@ def set_item_group_displayname(doc, method):
 		doc.custom_displayname = doc.item_group_name or doc.name
 
 
-def prevent_welcome_email(doc, method):
-	if hasattr(doc, "send_welcome_email"):
-		doc.send_welcome_email = 0
-	add_roles(doc, method)
-
-
-def add_roles(doc, method):
-	# Todo remove the accounts_user permmission and figure out how to create pe for customer
-	roles_to_add = ["Customer"]
-
-	for role in roles_to_add:
-		doc.append("roles", {"role": role})
-
-
 def get_same_site_path(path: str | None) -> str | None:
 	"""`path` when it stays on this site, else None."""
 	path = cstr(path).strip()
@@ -875,6 +887,20 @@ def get_available_stock(item_code, warehouse):
 def get_available_stocks(item_codes, warehouse):
 	# //// Neoffice — stock is counted the webshop's way: group warehouse, sales unit, expired batches, backorder.
 	return webshop_stock.get_available_stocks(item_codes, warehouse, neo_utils.get_warehouse_stocks)
+
+
+def get_sales_unit_factors(item_codes: list[str]) -> dict[str, float]:
+	"""Stock units in one sales unit, for each item sold in a UOM other than its stock UOM."""
+	from erpnext.stock.get_item_details import get_conversion_factor
+
+	from commera.base_prices import get_sales_units
+
+	factors = {}
+	for item_code, sales_uom in get_sales_units(item_codes).items():
+		factor = flt(get_conversion_factor(item_code, sales_uom).get("conversion_factor"))
+		if factor > 0 and factor != 1:
+			factors[item_code] = factor
+	return factors
 
 
 def get_quantity_available(stock_detail: dict) -> float | None:

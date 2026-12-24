@@ -1,0 +1,25 @@
+{#- //// Neoffice — added file (no upstream equivalent): what one does with an order of one's own, in one row: cancel, buy again, pay.
+From pages/account/orders/detail.html: v, order, documents, can_buy_again, pay_csrf_token. -#}
+{% from "components/macros/icons.html" import spinner %}
+{% if v.is_mine and (documents.pay_url or v.can_cancel or can_buy_again) %}
+<div class="flex flex-nowrap items-center gap-2 max-md:overflow-x-auto {{ '' if (documents.pay_url or v.can_cancel) else 'max-md:hidden' }}" data-order-actions>
+	{% if v.can_cancel %}
+	<button type="button" x-ref="cancelTrigger" @click="toggle_cancel()" :aria-expanded="confirm_cancel" aria-controls="cancel-order-panel" class="button-secondary shrink-0 whitespace-nowrap">{{ _("Cancel order") }}</button>
+	{% endif %}
+	{% if can_buy_again %}
+	<button type="button" @click="buy_again()" :disabled="busy" :aria-busy="busy === 'buy_again'" class="{{ 'button-secondary' if documents.pay_url else 'button-primary' }} relative shrink-0 whitespace-nowrap max-md:hidden">{{ _("Buy again") }}{{ spinner("busy === 'buy_again'", "size-5") }}</button>
+	{% endif %}
+	{# As the old order page paid (order_documents.py). #}
+	{% if documents.pay_url %}
+	<form method="post" action="{{ documents.pay_url | e }}" class="contents">
+		<input type="hidden" name="csrf_token" value="{{ pay_csrf_token | e }}">
+		{% for name, value in documents.pay_fields.items() %}
+		<input type="hidden" name="{{ name | e }}" value="{{ value | e }}">
+		{% endfor %}
+		<button type="submit" class="button-primary shrink-0 whitespace-nowrap">
+			<span>{{ _("Pay") }} <bdi>{{ commera.format.money_html(documents.pay_amount, order.currency) }}</bdi></span>
+		</button>
+	</form>
+	{% endif %}
+</div>
+{% endif %}

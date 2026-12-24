@@ -2,6 +2,7 @@
 # For license information, please see license.txt
 
 import frappe
+from frappe.rate_limiter import rate_limit
 
 from commera.orders import till  # //// Neoffice — the counter's till (orders/till.py)
 from commera.orders.payments import (
@@ -18,7 +19,8 @@ from commera.orders.sent_refunds import read_for_the_order  # //// Neoffice
 from commera.utils import validate_document_access
 
 
-@frappe.whitelist()
+@frappe.whitelist(methods=["POST"])
+@rate_limit(limit=30, seconds=60 * 60, user_based=True)
 def cancel_order(order_id: str):
 	return cancel_shopper_order(order_id)
 

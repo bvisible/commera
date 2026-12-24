@@ -38,7 +38,11 @@ async function quick_order_call(method, params, fallback) {
 			headers: {
 				'Content-Type': 'application/json',
 				Accept: 'application/json',
-				'X-Frappe-CSRF-Token': globalThis.frappe?.csrf_token ?? '',
+				// As in storefront.js: a page of the shop gives the token in its own configuration.
+				'X-Frappe-CSRF-Token':
+					globalThis.commera_storefront_config?.csrf_token ??
+					globalThis.frappe?.csrf_token ??
+					'',
 			},
 			body: JSON.stringify(params),
 		});

@@ -1,0 +1,34 @@
+{#- //// Neoffice — added file (no upstream equivalent): the products of a list. Upstream's grid and its pagination, with the products
+per row the section asks for, the view as pictures or as lines, and the next page on scroll. From components/product_grid.html:
+listing, section, last_page, page_url, from_handle, infinite_scroll. -#}
+{% from "components/macros/icons.html" import spinner %}
+{% from "components/macros/pagination.html" import pagination %}
+{% from "components/macros/product_card.html" import product_card with context %}
+{% if listing.products %}
+{# With infinite scroll the next pages are added to this grid (storefront.js, listing_scroll). #}
+<div {% if infinite_scroll %}x-data="listing_scroll" data-infinite-scroll{% endif %}>
+{# On a desktop 2 to 5 a row, on a phone 1 or 2; a section saved before the setting keeps its two on a phone. #}
+{% set row_of_phone = 'grid-cols-1' if section.settings.columns_mobile | string == '1' else 'grid-cols-2' %}
+{% set row_of_desktop = {'2': 'md:grid-cols-2', '4': 'md:grid-cols-3 xl:grid-cols-4', '5': 'md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5'}.get(section.settings.columns | string, 'md:grid-cols-3') %}
+{# The view this list opens in, set before it is drawn: the buyer's own choice, kept on the device, where the merchant leaves him one. The script is the page's, so the pages that infinite scroll adds follow. #}
+{% set opening_view = "list" if section.settings.opening_view == "List" else "grid" %}
+<script>
+	(() => {
+		let view = {{ opening_view | tojson }};
+		{% if section.settings.view_choice %}try { const kept = JSON.parse(localStorage.getItem('commera_view')); if (kept === 'grid' || kept === 'list') view = kept; } catch {}{% endif %}
+		document.documentElement.dataset.view = view;
+	})();
+</script>
+{# `card-grid` spaces the cards and keeps their prices level (styles/product_card.css). #}
+<div data-product-grid class="card-grid mt-8 {{ row_of_phone }} {{ row_of_desktop }}">
+	{% for product in listing.products %}
+	{# `quantity`: a line of the list view asks how many. #}
+	{{ product_card(product, loading="eager" if loop.index <= 4 else "lazy", fetchpriority="high" if loop.index <= 2 else "", from_handle=from_handle, quantity=true) }}
+	{% endfor %}
+</div>
+{% if infinite_scroll %}<div x-ref="end" class="flex justify-center">{{ spinner("busy", "size-6 text-ink-gray-6") }}</div>{% endif %}
+{{ pagination(listing.page, last_page, page_url) }}
+</div>
+{% endif %}
+{# An empty list says so here, beside the filters: the section hands the message over in empty_list_state. #}
+{% if not listing.products and empty_list_state is defined %}{{ empty_list_state }}{% endif %}

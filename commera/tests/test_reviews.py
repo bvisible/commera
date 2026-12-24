@@ -7,6 +7,7 @@ import frappe
 from frappe.tests import IntegrationTestCase
 
 from commera.api.reviews import get_reviews, submit_review, update_review
+from commera.storefront_access import get_store_name  # //// Neoffice
 from commera.tests import get_test_configurator
 
 
@@ -260,15 +261,17 @@ class TestGetReviewsPublicNames(ReviewsTestCase):
 		self.staff = staff.name
 		frappe.set_user(self.shopper)
 
-	def test_a_visitor_sees_the_name_of_the_person_who_replied_never_their_email(self):
+	# //// Neoffice — upstream signs a reply with the store's name since its merge of 24.12.2026.
+	def test_a_visitor_reads_the_name_of_the_store_under_a_reply_never_the_persons(self):
 		self.publish_review_with_reply()
 
 		frappe.set_user("Guest")
 		review = get_reviews(self.variant)["reviews"][0]
 
 		self.assertEqual(review["seller_reply"], "Thank you")
-		self.assertNotIn("@", review["replied_by"])
-		self.assertEqual(review["replied_by"], "Zz Staff")
+		# //// Neoffice — the store's name, never the person's
+		self.assertEqual(review["replied_by"], get_store_name() or "Store")
+		self.assertNotIn(review["replied_by"], (self.staff, "Zz Staff"))
 
 	def test_a_reviewer_without_a_full_name_is_not_shown_by_email(self):
 		self.publish_review_with_reply()

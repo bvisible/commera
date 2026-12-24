@@ -22,6 +22,7 @@ from commera.orders.neo_payments import read_credited_off  # //// Neoffice
 from commera.orders.payments import read_paid_orders
 from commera.refunds import get_open_credit_notes, settle  # //// Neoffice
 from commera.roles import COMMERA_ADMIN  # //// Neoffice
+from commera.sdk import STORE_ORDER_TYPE
 from commera.shop_themes.orders_view import build_order_detail_view  # //// Neoffice
 from commera.tests.test_account_papers import (
 	join_portal,  # //// Neoffice
@@ -54,10 +55,13 @@ COD_CHARGE = 25.0
 TAX_RATE = 10.0
 
 
-def make_order(shipping_and_cod=False, tax=False, discount=0.0):
+def make_order(shipping_and_cod=False, tax=False, discount=0.0, order_type=STORE_ORDER_TYPE):
 	shipping_rule = make_shipping_rule(SHIPPING).name if shipping_and_cod else None
 	sales_order = make_test_sales_order(
-		submit=False, shipping_rule=shipping_rule, cod_charge=COD_CHARGE if shipping_and_cod else 0
+		order_type=order_type,
+		submit=False,
+		shipping_rule=shipping_rule,
+		cod_charge=COD_CHARGE if shipping_and_cod else 0,
 	)
 	if tax:
 		sales_order.append(
@@ -257,9 +261,11 @@ class TestReturnCreditNotes(IntegrationTestCase):
 	# //// Neoffice — "Issue Credit Note" on the return of a billed parcel wrote ERPNext's credit note, and Commera a
 	# second one. A CI without our theme has nobody who submits both a return and an invoice.
 	def test_a_return_issuing_its_credit_note_is_credited_once(self):  # role-check: ok see above
-		for loose_goods in (False, True):
-			with self.subTest(loose_goods=loose_goods):
-				sales_order = make_order()
+		# An order of the desk is credited by ERPNext's box alone: Commera only credits the shop's own.
+		cases = ((STORE_ORDER_TYPE, False), (STORE_ORDER_TYPE, True), ("Sales", False))
+		for order_type, loose_goods in cases:
+			with self.subTest(order_type=order_type, loose_goods=loose_goods):
+				sales_order = make_order(order_type=order_type)
 				parcel = make_delivery_note(sales_order.name)
 				if loose_goods:  # Something added to the parcel that nobody had ordered.
 					parcel.append(
@@ -277,7 +283,9 @@ class TestReturnCreditNotes(IntegrationTestCase):
 				return_note.submit()
 
 				self.assertEqual(self.credited_units(sales_order), -1)
-				if not loose_goods:  # Tied to its invoice: a refund settles the one against the other.
+				# //// Neoffice — ERPNext writes the credit note of the loose goods, ours that of the order's
+				if order_type == STORE_ORDER_TYPE and not loose_goods:
+					# Tied to its invoice: a refund settles the one against the other.
 					self.assertEqual(len(get_credit_notes(bill)), 1)
 
 	def credited_units(self, sales_order) -> float:
@@ -297,6 +305,26 @@ class TestReturnCreditNotes(IntegrationTestCase):
 		self.assertFalse(
 			frappe.db.exists("Sales Invoice", {"is_return": 1, "customer": sales_order.customer})
 		)
+
+	def test_only_a_store_order_return_makes_a_credit_note(self):
+		for order_type, credited in ((STORE_ORDER_TYPE, True), ("Sales", False)):
+			with self.subTest(order_type=order_type):
+				sales_order = make_order(order_type=order_type)
+				sales_invoice = invoice(sales_order)
+
+				return_note = return_items(ship(sales_order), 1)
+
+				self.assertEqual(return_note.docstatus, 1)
+				self.assertEqual(bool(get_credit_notes(sales_invoice)), credited)
+
+	def test_an_invoice_with_a_zero_total_still_credits_a_return(self):
+		sales_order = make_order(discount=10)
+		sales_invoice = invoice(sales_order)
+		frappe.db.set_value("Sales Invoice", sales_invoice.name, "total", 0)
+
+		return_items(ship(sales_order), 1)
+
+		self.assertEqual(len(get_credit_notes(sales_invoice)), 1)
 
 
 # //// Neoffice — an open credit note stayed beside an invoice that still asked for the whole sale.
@@ -444,7 +472,8 @@ class TestWhatComesBackIsTakenOffTheInvoice(IntegrationTestCase):
 	def test_the_customer_pays_the_rest_on_the_invoice_and_no_longer_on_the_order(self):
 		"""The order's own button asks for its whole amount, what came back included."""
 		order, _bill, delivery_note = self.sell()
-		order.db_set("owner", make_website_user())
+		# //// Neoffice — an order of the shop is paid on delivery by default, and has no « Pay »
+		order.db_set({"owner": make_website_user(), "custom_ecommerce_payment_mode": "Payrexx"})
 		join_portal(order.customer, order.owner)
 
 		def pay_url():

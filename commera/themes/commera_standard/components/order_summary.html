@@ -1,7 +1,4 @@
 {% from "components/macros/icons.html" import icon, spinner %}
-{# //// Neoffice — the points and the level of the buyer. #}
-{% from "components/macros/loyalty.html" import cart_level, cart_points %}
-{% from "components/macros/gift_card.html" import paying_card %}
 
 {# One tax line. Included taxes stay collapsed without a right-column amount so they cannot be mistaken for an extra charge. #}
 {% macro tax_disclosure(group, included=false, unavailable="false") -%}
@@ -59,15 +56,32 @@
 {% endif %}
 {%- endmacro %}
 
-{% macro order_summary(total="cart?.total", unavailable="false") -%}
-{# //// Neoffice — the code of a link the shop refused as it drew the page, and why (referral_links.py). #}
-<div x-data='order_summary({{ get_link_code_refusal() | tojson }})' class="tabular flex flex-col gap-3 text-md">
-	{# //// Neoffice — what the buyer types comes first, then what it takes off, then the sums: upstream asks under them. #}
-	<form @submit.prevent="apply_code()" class="flex flex-wrap gap-2">
-		{# //// Neoffice — a gift card goes in the same field: it is named there once the shop has cards. #}
-		{% set takes_cards = takes_gift_cards() %}
-		<label for="discount-code" class="sr-only">{{ _("Discount code or gift card") if takes_cards else _("Discount code") }}</label>
-		<input id="discount-code" x-model="code" autocomplete="off" placeholder="{{ _('Code or gift card') if takes_cards else _('Discount code') }}" class="field min-w-0 flex-[1_1_9rem] placeholder:text-base">
+{# `plugin_fees`: off where the caller lists the fees itself, as checkout does from its own summary. #}
+{% macro order_summary(total="cart?.total", unavailable="false", plugin_fees=true) -%}
+<div x-data="order_summary" class="tabular flex flex-col gap-3 text-md">
+	<div class="flex justify-between gap-3">
+		<span class="min-w-0 [overflow-wrap:anywhere]" title="{{ _("Subtotal") }}">{{ _("Subtotal") }}</span>
+		<span class="shrink-0 whitespace-nowrap" x-html="money(subtotal)"></span>
+	</div>
+	<template x-for="(discount, index) in discounts" :key="index">
+		<div class="flex justify-between gap-3 text-ink-gray-7">
+			<span class="min-w-0 [overflow-wrap:anywhere]" :title='{{ _("Discount") | tojson }} + (discount.label ? " (" + discount.label + ")" : "")'>{{ _("Discount") }}<span x-show="discount.label"><bdi x-text="' (' + discount.label + ')'"></bdi></span></span>
+			<span dir="ltr" class="shrink-0 whitespace-nowrap" x-html="signed_money(-discount.amount)"></span>
+		</div>
+	</template>
+	{% if plugin_fees %}
+	<template x-for="(fee, index) in cart?.plugin_fees ?? []" :key="index">
+		<div class="flex justify-between gap-3">
+			<span class="min-w-0 [overflow-wrap:anywhere]" :title="fee.description"><bdi x-text="fee.description"></bdi></span>
+			<span class="shrink-0 whitespace-nowrap" x-html="money(fee.amount)"></span>
+		</div>
+	</template>
+	{% endif %}
+	{% if caller is defined %}{{ caller() }}{% endif %}
+
+	<form @submit.prevent="apply_code()" class="mt-2 flex flex-wrap gap-2">
+		<label for="discount-code" class="sr-only">{{ _("Discount code") }}</label>
+		<input id="discount-code" x-model="code" autocomplete="off" placeholder="{{ _('Discount code') }}" class="field min-w-0 flex-[1_1_9rem]">
 		<button type="submit" :disabled="busy || !code.trim()" :aria-busy="busy === 'apply'" class="button-secondary relative shrink-0">{{ _("Apply") }}{{ spinner("busy === 'apply'", "size-5 text-ink-gray-8") }}</button>
 	</form>
 	<p x-show="error" x-text="error" role="alert" class="text-base text-ink-red-7"></p>
@@ -86,41 +100,16 @@
 			</li>
 		</template>
 	</ul>
-	{# //// Neoffice — the gift card that pays, then the shopper's points (macros/gift_card.html, macros/loyalty.html). #}
-	{{ paying_card("gift_card") }}
-	{{ cart_points("loyalty") }}
-
-	<div class="mt-1 flex justify-between gap-3">
-		<span class="min-w-0 [overflow-wrap:anywhere]" title="{{ _("Subtotal") }}">{{ _("Subtotal") }}</span>
-		<span class="shrink-0 whitespace-nowrap" x-html="money(subtotal)"></span>
-	</div>
-	<template x-for="(discount, index) in discounts" :key="index">
-		<div class="flex justify-between gap-3 text-ink-gray-7">
-			{# //// Neoffice — a gift card is named alone. #}
-			<span x-show="discount.kind" class="min-w-0 [overflow-wrap:anywhere]"><bdi x-text="discount.label"></bdi></span>
-			<span x-show="!discount.kind" class="min-w-0 [overflow-wrap:anywhere]" :title='{{ _("Discount") | tojson }} + (discount.label ? " (" + discount.label + ")" : "")'>{{ _("Discount") }}<span x-show="discount.label"><bdi x-text="' (' + discount.label + ')'"></bdi></span></span>
-			<span dir="ltr" class="shrink-0 whitespace-nowrap" x-html="signed_money(-discount.amount)"></span>
-		</div>
-	</template>
-	<template x-for="(fee, index) in cart?.plugin_fees ?? []" :key="index">
-		<div class="flex justify-between gap-3">
-			<span class="min-w-0 [overflow-wrap:anywhere]" :title="fee.description"><bdi x-text="fee.description"></bdi></span>
-			<span class="shrink-0 whitespace-nowrap" x-html="money(fee.amount)"></span>
-		</div>
-	</template>
-	{# //// Neoffice — upstream's own rows (shipping, taxes) stay under the discounts, which moved up here. #}
-	{% if caller is defined %}{{ caller() }}{% endif %}
 
 	<div class="mt-2 flex flex-col gap-2 border-t border-outline-gray-2 pt-4">
 		<div class="flex justify-between gap-3 text-2xl font-medium">
-			{# //// Neoffice — "To pay": a gift card and points are taken off, the total of the order it is not. #}
-			<span class="min-w-0 [overflow-wrap:anywhere]" title="{{ _("To pay", context="Cart") }}">{{ _("To pay", context="Cart") }}</span>
+			<span class="min-w-0 [overflow-wrap:anywhere]" title="{{ _("Order total") }}">{{ _("Order total") }}</span>
 			<span class="shrink-0 whitespace-nowrap" x-show="!({{ unavailable }})" x-html="money({{ total }})"></span>
 			<span x-show="{{ unavailable }}" class="shrink-0 whitespace-nowrap text-ink-gray-6">{{ _("Unavailable") }}</span>
 		</div>
 		{{ tax_disclosure("tax_summary?.included", included=true, unavailable=unavailable) }}
 	</div>
-	{# //// Neoffice — the level of the buyer, and what this order adds to it. #}
-	{{ cart_level("loyalty") }}
 </div>
 {%- endmacro %}
+{# //// Neoffice — the summary the cart and the checkout draw is ours, under upstream's name. #}
+{% from "components/neo/order_summary.html" import order_summary as neo_order_summary %}{% set order_summary = neo_order_summary %}

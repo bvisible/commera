@@ -1,0 +1,26 @@
+{#- //// Neoffice — added file (no upstream equivalent): the product page, under its button. From sections/main_product.html:
+product, page, variant, section, quote, quoted, asks, for_sale. -#}
+{% from "components/macros/icons.html" import icon %}
+{% from "components/macros/product_buy.html" import notify_answer, promises with context %}
+{% from "components/macros/product_parts.html" import other_units with context %}
+{% from "components/macros/product_sheets.html" import product_sheets with context %}
+{% from "components/macros/quote.html" import ask_sold_out with context %}
+{{ notify_answer(page, variant, "mt-2") }}
+{# Sold out: a quote for a quantity or a date, unless the merchant leaves it out. #}
+{% if for_sale and quote.offered and section.settings.offer_quote_sold_out %}{{ ask_sold_out(variant, "mt-2") }}{% endif %}
+{# A quantity the cart would refuse, whatever the stock: the most units of a line (Commera Settings). #}
+<p x-cloak x-show="at_line_limit" aria-live="polite" class="mt-2 text-base text-ink-gray-6">{{ _("You can add at most {0} of an item.").format(get_max_line_quantity()) }}</p>
+{# Free delivery, the delay, the returns, and what the merchant promises. #}
+{{ promises(product, page, section.blocks, "mt-4 md:mt-5") }}
+{# The way to ask, for the size shown (components/product_questions.html holds the panel it opens). #}
+{# A page that asks for a quote has this door under its button (question_link). #}
+{% if asks and not quoted %}
+<button type="button" @click="$dispatch('open-question', { variant })" aria-haspopup="dialog" class="mt-5 flex w-full items-center gap-[13px] rounded-xl border border-outline-gray-2 px-[15px] py-[13px] text-start hover:border-outline-gray-3">
+	{{ icon("message_circle", "size-5 shrink-0") }}
+	<span class="min-w-0 flex-1"><span class="block text-[14px] font-medium leading-normal text-ink-gray-9">{{ _("A question about this product?") }}</span><span class="block text-[13px] leading-normal text-ink-gray-6">{{ _("Answered within one working day.") }}</span></span>
+	{{ icon("right", "size-[17px] shrink-0 rtl:rotate-180") }}
+</button>
+{% endif %}
+{{ other_units(product, page, variant, section.settings.stock_display == "nothing", "mt-5 md:mt-[26px]") }}
+{# The product on one page, as a PDF: the shop's when it offers it, a reseller's in their brand. #}
+{{ product_sheets(product, section.settings.show_sheet, "mt-5") }}

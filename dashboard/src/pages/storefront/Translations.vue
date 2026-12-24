@@ -27,7 +27,7 @@ onSettingsClose(loadOverview)
 const languages = computed(() => overview.value?.languages ?? [])
 const resources = computed(() => groupResources(overview.value?.resources ?? []).flatMap((group) => group.resources))
 const totals = computed(() =>
-  Object.fromEntries(languages.value.map(({ code }) => [code, languageTotals(overview.value.counts[code])])),
+  Object.fromEntries(languages.value.map(({ code }) => [code, languageTotals(overview.value.counts?.[code])])),
 )
 
 // //// Neoffice — with neoffice_theme the languages are the theme's: the overview names them, not the shop's settings
@@ -113,10 +113,12 @@ function editorRoute(language, resource) {
       <div
         class="grid divide-y divide-outline-gray-2 overflow-hidden rounded-5 border border-outline-gray-2 sm:grid-cols-3 sm:divide-y-0 sm:divide-x rtl:sm:divide-x-reverse"
       >
-        <RouterLink
+        <!-- With no resources there is no editor to open, so the card is not a link. -->
+        <component
+          :is="resources.length ? 'RouterLink' : 'div'"
           v-for="language in languages"
           :key="language.code"
-          :to="editorRoute(language.code, resources[0]?.type)"
+          :to="resources.length ? editorRoute(language.code, resources[0].type) : undefined"
           class="block rounded-4 p-4 hover:bg-surface-gray-1 focus-visible:bg-surface-gray-1 focus-visible:outline-none"
         >
           <div class="flex items-center gap-2">
@@ -128,7 +130,7 @@ function editorRoute(language, resource) {
           <p class="mt-2 text-sm text-ink-gray-5">
             {{ __('{0} missing · {1} outdated', [totals[language.code].missing, totals[language.code].outdated]) }}
           </p>
-        </RouterLink>
+        </component>
       </div>
 
       <section>
@@ -160,7 +162,7 @@ function editorRoute(language, resource) {
                     class="inline-flex rounded-4 px-2 py-1 hover:bg-surface-gray-2 focus-visible:bg-surface-gray-2 focus-visible:outline-none"
                     :aria-label="__('{0} in {1}', [resource.label, language.name])"
                   >
-                    <TranslationCounts :counts="overview.counts[language.code][resource.type]" />
+                    <TranslationCounts :counts="overview.counts?.[language.code]?.[resource.type] ?? {}" />
                   </RouterLink>
                 </td>
               </tr>

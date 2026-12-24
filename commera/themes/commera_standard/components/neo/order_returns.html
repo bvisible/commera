@@ -1,0 +1,24 @@
+{#- //// Neoffice — added file (no upstream equivalent): the returns of an order: each request followed step by step, the way to ask for one
+(a line on a wide page, a button on a phone) and its drawer. From pages/account/orders/detail.html: v, order, is_owner. -#}
+{% from "components/macros/icons.html" import icon %}
+{% from "components/macros/order_return.html" import return_drawer, return_card with context %}
+{% for request in v.returns %}{{ return_card(request) }}{% endfor %}
+{% if is_owner and v.can_return %}
+<section class="flex items-center gap-4 rounded-2xl border border-outline-gray-2 bg-surface-base px-5 py-4 max-md:hidden" data-order-return>
+	<span class="shrink-0 text-ink-gray-9">{{ icon("rotate_ccw", "size-6") }}</span>
+	<div class="min-w-0 flex-1">
+		<h2 class="text-md font-medium text-ink-gray-9">{{ _("Return an item") }}</h2>
+		{% if v.return_label %}<p class="mt-0.5 text-sm text-ink-gray-6">{{ v.return_label | e }}</p>{% endif %}
+	</div>
+	<button type="button" x-ref="returnTrigger" @click="toggle_return()" aria-haspopup="dialog" class="button-secondary button-small shrink-0 whitespace-nowrap">{{ _("Request a return") }}</button>
+</section>
+<button type="button" @click="toggle_return()" aria-haspopup="dialog" class="order-2 flex w-full items-center gap-4 rounded-2xl border border-outline-gray-2 bg-surface-base px-4 py-4 text-start md:hidden" data-order-return>
+	<span class="shrink-0 text-ink-gray-9">{{ icon("rotate_ccw", "size-5") }}</span>
+	<span class="min-w-0 flex-1">
+		<span class="block text-base font-medium text-ink-gray-9">{{ _("Request a return") }}</span>
+		{% if v.return_label %}<span class="mt-0.5 block text-sm text-ink-gray-6">{{ v.return_label | e }}</span>{% endif %}
+	</span>
+	<span class="shrink-0 text-ink-gray-9 rtl:rotate-180">{{ icon("right", "size-5") }}</span>
+</button>
+{{ return_drawer(order.name, v.delivered_label) }}
+{% endif %}

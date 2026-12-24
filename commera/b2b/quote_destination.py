@@ -37,6 +37,11 @@ def ask_for(quotation, shipping: str, billing: str) -> None:
 		frappe.clear_messages()
 
 
+def get_forgotten(quotation) -> dict:
+	"""The fields that forget the address asked for: who pays takes the one of the quote."""
+	return {SHIPPING_FIELD: None, BILLING_FIELD: None} if quotation.get(SHIPPING_FIELD) else {}
+
+
 @in_team_language()
 def tell_the_shop(quotation, shipping: str, country: str) -> None:
 	from commera.b2b import quote_requests
@@ -51,8 +56,8 @@ def tell_the_shop(quotation, shipping: str, country: str) -> None:
 
 
 def forget(quotation) -> None:
-	if quotation.get(SHIPPING_FIELD):
-		quotation.db_set({SHIPPING_FIELD: None, BILLING_FIELD: None}, update_modified=False)
+	if values := get_forgotten(quotation):
+		quotation.db_set(values, update_modified=False)
 
 
 def get_asked(quotation) -> dict[str, str]:

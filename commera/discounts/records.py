@@ -5,6 +5,7 @@ import json
 import frappe
 from frappe import _
 from frappe.model.delete_doc import raise_link_exists_exception
+from frappe.query_builder import Case
 from frappe.utils.data import cint, flt, getdate, today
 from frappe.utils.nestedset import get_root_of
 
@@ -12,7 +13,7 @@ from commera.commera_loyalty.ledger import TILL_FLAG
 from commera.discounts.allocations import ALLOCATIONS_FIELD
 from commera.discounts.codes import add_code, normalize_code
 from commera.discounts.neo_codes import code_terms
-from commera.discounts.shop_discount import PERCENTAGE, ShopDiscount
+from commera.discounts.shop_discount import PERCENTAGE, ShopDiscount, get_company_exchange_rate
 
 RULE = "Pricing Rule"
 SHOP = "custom_applied_by_shop"
@@ -367,6 +368,21 @@ def mirror_targets(rule, record: dict):
 	named = [row.get("target") for row in targets if row.get("target_type") == kind]
 	rule.apply_on = apply_on
 	rule.set(table, [{column: value} for value in dict.fromkeys(named or [get_root_of("Item Group")])])
+
+
+def get_company_budget(rule):
+	"""Upstream's, on the Pricing Rule's columns: the budgets of a list in the company currency, which Discount given is
+	kept in, at each discount currency's rate."""
+	filters = {SHOP: 1, shop_field("budget"): [">", 0], "currency": ["is", "set"]}
+	currencies = frappe.get_all(RULE, filters=filters, pluck="currency", distinct=True)
+	rates = {currency: get_company_exchange_rate(currency) for currency in currencies}
+	foreign = {currency: rate for currency, rate in rates.items() if rate != 1}
+	if not foreign:
+		return rule.custom_shop_budget
+	budget = Case()
+	for currency, rate in sorted(foreign.items()):
+		budget = budget.when(rule.currency == currency, rule.custom_shop_budget * rate)
+	return budget.else_(rule.custom_shop_budget)
 
 
 def get_codes(rules: list[str]) -> list:

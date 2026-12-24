@@ -2,7 +2,6 @@
 
 {% macro search_form(query="") %}
 <form action="{{ url('/products') | e }}" class="flex w-full max-w-md gap-2" role="search">
-	{# //// Neoffice — the theme escapes nothing by itself: the searched words come from the address. #}
 	<input type="search" enterkeyhint="search" name="search" value="{{ query | e }}" placeholder="{{ _('Search products') }}" aria-label="{{ _('Search products') }}" class="field">
 	<button type="submit" class="button-primary w-12 shrink-0 px-0" aria-label="{{ _('Search') }}">{{ icon("search") }}</button>
 </form>

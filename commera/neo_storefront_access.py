@@ -54,13 +54,15 @@ def get_closure() -> str | None:
 
 
 def guard_api_request():
-	"""auth_hooks: a closed shop, hidden prices and quote mode refuse a visitor on the API too (upstream
-	closes the pages only). Runs after the API key check: an integration signed in by key is not a visitor."""
+	"""auth_hooks: a closed shop, hidden prices and quote mode refuse a visitor on the API too. Upstream's own guard
+	(block_private_storefront_api) knows a shop not open yet; this one adds the merchant's choices, and the methods outside
+	upstream's lists. Runs after the API key check: an integration signed in by key is not a visitor."""
 	method = get_api_method()
 	kind = guest_gates.get_method_class(method)
 	if kind in (None, guest_gates.OPEN):
 		return
-	if reason := get_closure():
+	# Whoever paid before the shop closed sees the payment land: open for upstream too.
+	if method not in upstream.OPEN_STOREFRONT_API_METHODS and (reason := get_closure()):
 		guest_gates.refuse(reason)
 	if kind == guest_gates.BUYING and not guest_gates.confirms_a_quote(method):
 		# quote requests, or a catalogue only. A cart that is a request stays open.

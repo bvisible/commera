@@ -10,7 +10,7 @@
 		<div class="flex items-start justify-between gap-3 px-4 pt-4 sm:px-6 sm:pt-6">
 			<div class="min-w-0">
 				<h2 id="return-title" class="text-[24px] font-medium leading-normal tracking-[-.02em] text-ink-gray-9">{{ _("Request a return") }}</h2>
-				<p class="mt-0.5 text-md text-ink-gray-6"><bdi class="tabular">{{ order_name }}</bdi>{% if delivered_on %} · {{ delivered_on }}{% endif %}</p>
+				<p class="mt-0.5 text-md text-ink-gray-6"><bdi class="tabular">{{ order_name | e }}</bdi>{% if delivered_on %} · {{ delivered_on | e }}{% endif %}</p>
 			</div>
 			<button type="button" @click="close_return()" class="icon-button -me-2.5 -mt-1 shrink-0" aria-label="{{ _('Close') }}">{{ icon("close", "size-[21px]") }}</button>
 		</div>
@@ -97,7 +97,7 @@
 <section class="rounded-2xl border border-outline-gray-2 bg-surface-base px-5 py-5 sm:px-6 sm:py-6 max-lg:order-2" data-return-card="{{ request.name | e }}">
 	<div class="flex items-start justify-between gap-3">
 		<h2 class="min-w-0 text-lg font-medium text-ink-gray-9 [overflow-wrap:anywhere]"><bdi>{{ request.title | e }}</bdi></h2>
-		<span class="{{ state_classes[request.state.key] }} inline-flex min-h-7 shrink-0 items-center rounded-full px-3 text-sm font-medium" data-return-state="{{ request.state.key }}">{{ request.state.label }}</span>
+		<span class="{{ state_classes[request.state.key] }} inline-flex min-h-7 shrink-0 items-center rounded-full px-3 text-sm font-medium" data-return-state="{{ request.state.key | e }}">{{ request.state.label | e }}</span>
 	</div>
 	<ol class="mt-4">
 		{% for step in request.steps %}

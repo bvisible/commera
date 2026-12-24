@@ -134,8 +134,13 @@ def place_offline_order(quotation_name: str, method: str, *, partner_order: dict
 	# //// Neoffice — the checkout engine moved out of commera.api.payments (upstream's decomposition of the API
 	# modules, which leaves no upward imports in the domain modules): each helper is read from its new module.
 	from commera.buyer_standing import check_buyer_standing  # it imports this module
-	from commera.checkout.addresses import update_delivery_charges, validate_persisted_address_countries
+	from commera.checkout.addresses import (
+		update_delivery_charges,
+		validate_checkout_addresses,
+		validate_persisted_address_countries,
+	)
 	from commera.checkout.payments import (
+		drop_refused_codes,
 		get_checkout_payment_methods,
 		place_order,
 		validate_cart,
@@ -161,9 +166,12 @@ def place_offline_order(quotation_name: str, method: str, *, partner_order: dict
 		refuse_payment(_("Choose your payment method on the checkout page."), quotation_name)
 	validate_persisted_address_countries(quotation)
 	validate_cart_market(quotation)
+	# As place_cod_order: the confirmation can be posted without the checkout page.
+	validate_checkout_addresses(quotation)
 	validate_reviewed_checkout(quotation)
 	require_accepted_terms(quotation)
 	quotation.flags.strict_plugin_fees = True
+	drop_refused_codes(quotation)
 	update_delivery_charges(quotation)
 	# //// Neoffice — the plan chosen on the checkout must still hold for the total this order is placed for.
 	choose_installment_plan(quotation, method, quotation.get(PLAN_FIELD) if method == ACCOUNT else None)

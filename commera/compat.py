@@ -29,11 +29,12 @@ try:
 except ImportError:
 	from erpnext.accounts.doctype.sales_invoice.sales_invoice import make_sales_return
 
-# //// Neoffice — a shopper's return is mapped by ERPNext, so it keeps the unit, batch and serials sold.
 try:
-	from erpnext.stock.doctype.delivery_note.mapper import make_sales_return as make_delivery_return
+	from erpnext.stock.doctype.delivery_note.mapper import make_sales_return as make_delivery_note_return
 except ImportError:
-	from erpnext.stock.doctype.delivery_note.delivery_note import make_sales_return as make_delivery_return
+	from erpnext.stock.doctype.delivery_note.delivery_note import (
+		make_sales_return as make_delivery_note_return,
+	)
 
 
 # ERPNext 16 keeps these checks on the document; the validator class exists from 17.

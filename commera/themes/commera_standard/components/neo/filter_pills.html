@@ -1,0 +1,48 @@
+{#- //// Neoffice — added file (no upstream equivalent): the filters above the products, one pill each, in the order of the merchant's
+list. Upstream's pills, with the categories, the stock, the second-hand products and the lists of boxes he adds. From
+components/product_grid.html: facets; from shop_themes/neo_listing.py: filter_items and what each one shows. -#}
+{% from "components/macros/transitions.html" import popover %}
+{% from "components/macros/icons.html" import icon %}
+{% from "components/macros/filter_blocks.html" import facet_lookup, facet_rows, category_links, in_stock_box, condition_box, price_fields, on_sale_box with context %}
+{% for item in filter_items %}
+{% if item.key == "category" %}
+{% if category_rows %}
+<div class="sm:relative">
+	<button type="button" @click="toggle('category')" data-filter="category" :aria-expanded="open === 'category'" class="pill">{{ _("Categories") }}<span :class="open === 'category' && 'rotate-180'" class="transition-transform duration-200">{{ icon("down", "size-4") }}</span></button>
+	<div x-cloak x-show="open === 'category'" {{ popover() }} class="absolute inset-x-0 top-full z-20 -mt-4 max-h-80 sm:inset-x-auto sm:start-0 sm:mt-2 sm:w-64 overflow-y-auto popover p-1.5">
+		{{ category_links(category_rows, category_all_url, collection) }}
+	</div>
+</div>
+{% endif %}
+{% elif item.group %}
+<div class="sm:relative">
+	<button type="button" @click="toggle($el.dataset.filter)" data-filter="{{ item.group.key | e }}" :aria-expanded="open === $el.dataset.filter" class="pill"><bdi>{{ item.group.label | e }}</bdi><span :class="open === $el.closest('button').dataset.filter && 'rotate-180'" class="transition-transform duration-200">{{ icon("down", "size-4") }}</span></button>
+	<div x-cloak data-panel="{{ item.group.key | e }}" x-show="open === $el.dataset.panel" {{ popover() }} class="absolute inset-x-0 top-full z-20 -mt-4 max-h-80 sm:inset-x-auto sm:start-0 sm:mt-2 sm:w-64 overflow-y-auto popover p-1.5">
+		{{ facet_lookup(item.group.options) }}
+		{{ facet_rows(item.group, selected, swatches) }}
+	</div>
+</div>
+{# One tap: no panel to open for a yes or no. #}
+{% elif item.key == "in_stock" %}
+<label class="pill cursor-pointer gap-2">{{ in_stock_box(selected, in_stock_by_default) }}{{ _("In stock") }}</label>
+{% elif item.key == "condition" %}
+{% if facets.condition or selected.condition %}
+<label class="pill cursor-pointer gap-2">{{ condition_box(selected) }}{{ _("Second-hand") }}{% if facets.condition %}<span class="tabular text-base text-ink-gray-6">{{ facets.condition[0].count }}</span>{% endif %}</label>
+{% endif %}
+{# A shop that hides its prices from a visitor offers him no price filter: its range is zero (guest_gates.py). #}
+{% elif item.key == "price" %}
+{% if facets.price.max %}
+<div class="sm:relative">
+	<button type="button" @click="toggle('price')" data-filter="price" :aria-expanded="open === 'price'" class="pill">{{ _("Price") }}<span :class="open === 'price' && 'rotate-180'" class="transition-transform duration-200">{{ icon("down", "size-4") }}</span></button>
+	<div x-cloak x-show="open === 'price'" {{ popover() }} @change.stop class="absolute inset-x-0 top-full z-20 -mt-4 sm:inset-x-auto sm:start-0 sm:mt-2 sm:w-64 popover p-3">
+		{{ price_fields(facets, selected, false, item.with_sale) }}
+		<button type="submit" class="button-primary button-small mt-3 w-full">{{ _("Apply") }}</button>
+	</div>
+</div>
+{% endif %}
+{% elif item.key == "on_sale" %}
+{% if facets.price.max %}
+<label class="pill cursor-pointer gap-2">{{ on_sale_box(selected) }}{{ _("On sale") }}</label>
+{% endif %}
+{% endif %}
+{% endfor %}

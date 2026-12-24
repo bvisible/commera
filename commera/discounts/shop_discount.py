@@ -48,13 +48,7 @@ class ShopDiscount:
 		return max(flt(self.budget) * self.get_company_exchange_rate() - flt(self.discount_given), 0)
 
 	def get_company_exchange_rate(self) -> float:
-		company = frappe.get_cached_doc("Commera Settings").get(
-			"company"
-		) or frappe.defaults.get_global_default("company")
-		company_currency = frappe.get_cached_value("Company", company, "default_currency")
-		if not self.currency or self.currency == company_currency:
-			return 1.0
-		return flt(get_exchange_rate(self.currency, company_currency, today(), "for_selling"))
+		return get_company_exchange_rate(self.currency)
 
 	@property
 	def status(self) -> str:
@@ -308,3 +302,14 @@ def get_item_group_tree(item_group: str) -> set[str]:
 	# //// Neoffice — ignore_permissions: read with the buyer's rights, the delivery of a cart and the payment of a quote were
 	# //// refused (403) as soon as a discount was on for a category that has others in it.
 	return {item_group, *get_descendants_of("Item Group", item_group, ignore_permissions=True)}
+
+
+def get_company_exchange_rate(currency: str | None) -> float:
+	"""The rate from a discount's currency to the company's, which Discount given is kept in."""
+	company = frappe.get_cached_doc("Commera Settings").get("company") or frappe.defaults.get_global_default(
+		"company"
+	)
+	company_currency = frappe.get_cached_value("Company", company, "default_currency")
+	if not currency or currency == company_currency:
+		return 1.0
+	return flt(get_exchange_rate(currency, company_currency, today(), "for_selling"))

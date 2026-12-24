@@ -19,6 +19,7 @@ import { loadShopsOnce, shopsPage } from '../../data/shops'
 import { __ } from '../../data/translation'
 import { productRoute } from '../../ia/routes'
 import { settings } from '../../ia/settings'
+import { createWriteQueue } from '../../utils/sequence'
 
 const PHOTO = 'Photo'
 const TO_TRY = [25, 50, 100, 150]
@@ -52,10 +53,12 @@ watch(page, (saved) => {
   ownColour.value = Boolean(saved.colour)
 })
 const busy = ref('')
+// The model and the colour share one request, so their writes wait their turn: a second one would abort the first.
+const queueWrite = createWriteQueue()
 async function save(key, values) {
   busy.value = key
-  const { data } = await cardsApi.attempt('save_gift_card_settings', { values: JSON.stringify(values) })
-  busy.value = ''
+  const { data } = await queueWrite(() => cardsApi.attempt('save_gift_card_settings', { values: JSON.stringify(values) }))
+  if (busy.value === key) busy.value = ''
   if (!data) return false
   page.value = data
   toast.success(__('Saved'))
