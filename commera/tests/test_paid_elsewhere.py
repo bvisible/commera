@@ -152,8 +152,9 @@ class TestPaidElsewhere(IntegrationTestCase):
 			note.submit()
 		returned.db_set("transaction_date", add_years(returned.transaction_date, -1))
 		order = make_webshop_order(self.customer, self.item_code, qty=2, submit=True, payment_mode=GATEWAY)
-		again = create_sales_invoice(order, GATEWAY, 0, None)
-		settle(again.name, note.name)
+		with acting_as("accountant"):
+			again = create_sales_invoice(order, GATEWAY, 0, None)
+			settle(again.name, note.name)
 		self.assertAlmostEqual(frappe.db.get_value("Sales Invoice", again.name, "outstanding_amount"), 0)
 
 		self.assertAlmostEqual(get_customer(self.customer)["bought_this_year"], ITEM_RATE * 2)
