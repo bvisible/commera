@@ -16,8 +16,9 @@ from frappe.utils.data import cint, flt
 from commera import listed_addresses  # //// Neoffice
 from commera.commera_loyalty import emails, ledger
 from commera.commera_loyalty.cards import VALUE, is_held_by, make_card, switch_off, switch_on
+from commera.commera_loyalty.cart import ADDED
 from commera.commera_loyalty.orders import ORIGIN, SALE_ACCOUNT, SOLD_WITHOUT_VAT
-from commera.discounts.allocations import get_allocations
+from commera.shipping.shown_total import get_card_part_of
 
 SOLD_INVOICE = "custom_commera_invoice"
 SOLD_ROW = "custom_commera_invoice_row"
@@ -186,17 +187,30 @@ def read_units_given_back(invoice, rows, cards) -> dict[str, int]:
 	return units
 
 
-def get_value(invoice, row) -> float:
-	"""What the buyer paid for one card, in the company's currency: the line's price, less its share of a code
-	on the whole sale. A gift card used to pay is money, not a discount: it lowers nothing here.
-	"""
-	rows = get_allocations(invoice)
-	discount = abs(sum(flt(entry["amount"]) for entry in rows if entry.get("discount_class") == "Order"))
-	total = abs(sum(flt(other.amount) for other in invoice.items))
-	value = abs(flt(row.base_rate))
-	if discount and total:
-		value *= max(1 - discount / total, 0)
-	return flt(value, 2)
+def get_value(doc, row) -> float:
+	"""What the buyer paid for one card, in the company's currency: the line's price, less its share of a discount on
+	the whole document, a code's as much as one the desk or a rule of ERPNext gave."""
+	return flt(abs(flt(row.base_rate)) * get_paid_share(doc, row), 2)
+
+
+def get_paid_share(doc, row) -> float:
+	"""A gift card used to pay is money, not a discount: it lowers nothing here."""
+	discount = abs(flt(doc.get("discount_amount")))
+	if not discount:
+		return 1.0
+	on_net = doc.get("apply_discount_on") == "Net Total"
+	fixed = sum(flt(tax.tax_amount) for tax in doc.get("taxes") or [] if tax.charge_type == "Actual")
+	base = abs(flt(doc.net_total)) if on_net else abs(flt(doc.grand_total) - fixed)
+	part = discount / (base + discount)
+	orders = {line.sales_order for line in doc.items if line.get("sales_order")}
+	if any(flt(line.get("mapped_additional_discount_amount")) for line in doc.items):
+		# several orders, each with its own discount and its own card: elsewhere the cents of a line would show
+		net, discount = abs(flt(row.net_amount)), abs(flt(row.get("distributed_discount_amount")))
+		if not discount:
+			return 1.0
+		part, orders = discount / (net + discount), {row.get("sales_order")} & orders
+	by_card = get_card_part_of(discount, orders) if orders else min(flt(doc.get(ADDED)), discount)
+	return 1 - part * (discount - by_card) / discount
 
 
 def mint(invoice, row):
@@ -463,6 +477,8 @@ def pick_cards(cards, line, own, value, exact=False) -> list:
 	same = [
 		card for card in cards if (card.get(SOLD_ROW) == line if line else own is None or card.name in own)
 	]
+	# the nearest, as `read_units_given_back` counts
+	same.sort(key=lambda card: abs(flt(card.get(VALUE)) - value))
 	return [card for card in same if abs(flt(card.get(VALUE)) - value) < 0.01] or ([] if exact else same)
 
 

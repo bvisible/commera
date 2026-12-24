@@ -52,8 +52,10 @@ def get_balance(customer: str | None, company: str) -> dict | None:
 	"""None when the shop offers no points to this customer."""
 	if not customer or not is_offered():
 		return None
+	from commera.commera_loyalty.earning import is_banned
+
 	program = get_program(customer, company)
-	if not program:
+	if not program or is_banned(customer, program):
 		return None
 	points = get_points(customer, program.name, company)
 	usable = points - points % STEP

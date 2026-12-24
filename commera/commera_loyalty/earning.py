@@ -20,6 +20,7 @@ from commera.taxes import get_store_tax_context
 
 INVOICES = ("Sales Invoice", "POS Invoice")
 BANNED = "Loyalty Program Banned Customer"  # neoffice_theme: the customers a program leaves out
+AT_SALE = "neo_amount_at_sale"  # neoffice_theme: what a sale counted before its first credit note
 # A factor is stored with nine decimals: 1.5 point a franc is 0.666666667, which makes 149.99999985 of 100.00.
 FACTOR_ERROR = 0.5e-9
 
@@ -56,7 +57,7 @@ def count_sale(doc, total: float, by_card: float) -> float:
 	"""What a sale of `total` earns on: a gift card it sells does not earn, `by_card` was paid for and does."""
 	item = None if doc.get("is_pos") else get_minted_item()  # the till makes its own cards
 	cards = [row for row in doc.items if item and row.item_code == item]
-	if len(cards) == len(doc.items):
+	if len(cards) == len(doc.items) and not doc.get("is_return"):  # a card may come back with the delivery
 		return 0.0
 	bought = sum(get_line_total(doc, row) for row in cards)
 	lines = sum(get_line_total(doc, row) for row in doc.items)
@@ -99,12 +100,13 @@ def is_sold_here(card: str | None) -> bool:
 def has_earned(sale: str) -> bool:
 	"""Whether the points of this sale count the card too: ERPNext wrote them before the shop took it out."""
 	total, by_points = frappe.db.get_value("Sales Invoice", sale, ["grand_total", "loyalty_amount"]) or (0, 0)
-	earned = {
-		"invoice": sale,
-		"redeem_against": ["is", "not set"],
-		"purchase_amount": [">", flt(total) - cint(by_points) - 0.005],
-	}
-	return flt(total) > 0 and bool(frappe.db.exists("Loyalty Point Entry", earned))
+	amounts = ["purchase_amount"]
+	if frappe.get_meta("Loyalty Point Entry").has_field(AT_SALE):
+		amounts.append(AT_SALE)
+	filters = {"invoice": sale, "redeem_against": ["is", "not set"]}
+	rows = frappe.get_all("Loyalty Point Entry", filters=filters, fields=amounts)
+	counted = max((flt(row[field]) for row in rows for field in amounts), default=0)
+	return flt(total) > 0 and counted > flt(total) - cint(by_points) - 0.005
 
 
 # The entry ERPNext writes
@@ -116,26 +118,43 @@ def settle_entry(entry, method=None):
 		return
 	invoice = frappe.get_doc(entry.invoice_type, entry.invoice)
 	filters = {"return_against": invoice.name, "is_return": 1, "docstatus": 1}
-	notes = [
-		frappe.get_doc(entry.invoice_type, name)
-		for name in frappe.get_all(entry.invoice_type, filters=filters, pluck="name")
-	]
-	for note in notes:
-		note.is_pos = invoice.get("is_pos")  # its card lines are read as those of the sale
+	notes = get_credit_notes(invoice, frappe.get_all(invoice.doctype, filters=filters, pluck="name"))
 	total = flt(invoice.grand_total) - cint(invoice.loyalty_amount)
 	returned = sum(abs(flt(note.grand_total)) for note in notes)
 	program = frappe.get_cached_doc("Loyalty Program", entry.loyalty_program)
 	if not is_the_books_count(entry, program, total - returned):
 		return
-	orders = get_card_orders(invoice)
-	sale = count_sale(invoice, total, get_card_part(invoice, orders))
-	back = sum(count_sale(note, abs(flt(note.grand_total)), get_card_part(note, orders)) for note in notes)
+	sale, back = count_purchase(invoice, notes, total)
 	spent = get_spent(entry.customer, program.name, entry.company, entry.posting_date)
 	level = get_level(program, spent + sale)
 	entry.purchase_amount = max(flt(sale - back, 2), 0)
 	entry.loyalty_points = count_points(entry.purchase_amount, level and level.collection_factor)
 	if level:
 		entry.loyalty_program_tier = level.tier_name
+
+
+def get_credit_notes(invoice, names: list, for_update: bool = False) -> list:
+	notes = [frappe.get_doc(invoice.doctype, name, for_update=for_update) for name in names]
+	for note in notes:
+		note.is_pos = invoice.get("is_pos")  # its card lines are read as those of the sale
+	return notes
+
+
+def count_purchase(invoice, notes: list, total: float) -> tuple[float, float]:
+	"""(what `total` of a sale counts for the points, what its credit notes gave back)."""
+	orders = get_card_orders(invoice)
+	sale = count_sale(invoice, total, get_card_part(invoice, orders))
+	return sale, sum(
+		count_sale(note, abs(flt(note.grand_total)), get_card_part(note, orders)) for note in notes
+	)
+
+
+def count_for_points(invoice, names: list) -> tuple[float, float]:
+	"""Hook `neoffice_count_for_points` of neoffice_theme, which lowers the points of a sale as it is given back: the
+	totals leave out what a gift card paid as a discount, and hold the cards the sale sold."""
+	return count_purchase(
+		invoice, get_credit_notes(invoice, names, for_update=True), flt(invoice.grand_total)
+	)
 
 
 def is_the_books_count(entry, program, amount: float) -> bool:
@@ -183,7 +202,7 @@ def get_program(customer: str | None, company: str):
 
 
 def is_banned(customer: str | None, program) -> bool:
-	"""neoffice_theme refuses an entry for these buyers, and the invoice with it: they are promised nothing."""
+	"""neoffice_theme credits these buyers nothing: they are promised nothing, and offered no use of points."""
 	children = program.get_all_children() if customer else []
 	return any(row.doctype == BANNED and row.customer == customer for row in children)
 
