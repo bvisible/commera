@@ -197,7 +197,7 @@ class TestWhoIsReminded(QuoteReminderCase):
 
 @unittest.skipUnless(
 	test_quest_automations.QUEST_HERE,
-	"needs Quest Automations on a Frappe without its own automation engine",
+	"needs Quest Automations",
 )
 class TestQuestRemindsAQuote(QuoteReminderCase):
 	make_user = test_quest_automations.TestQuestAutomations.make_user
@@ -237,6 +237,8 @@ class TestQuestRemindsAQuote(QuoteReminderCase):
 		self.assertTrue(sent[0]["args"]["button_label"])
 
 	def test_a_quote_asked_in_a_second_shop_is_reminded_in_that_shops_name(self):
+		if not frappe.get_meta("Quotation").has_field(shop.STAMP_FIELD):
+			self.skipTest("one shop only on a site without the theme")
 		quote, _buyer = self.sent_quote()
 		quote.db_set(shop.STAMP_FIELD, "ZZ Trade Shop")
 

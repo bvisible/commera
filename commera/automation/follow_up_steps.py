@@ -1,6 +1,6 @@
 # //// Neoffice — added file (no upstream equivalent)
 """The two steps of an automation that writes after an order, for Frappe 16's engine and, through `quest_nodes.py`, for
-Quest on Frappe 15. The rules are in `follow_ups.py`."""
+Quest. The rules are in `follow_ups.py`."""
 
 import html
 from typing import ClassVar

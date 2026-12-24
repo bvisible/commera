@@ -1,5 +1,5 @@
 # //// Neoffice — added file (no upstream equivalent)
-"""On Frappe 15 the reminder of an abandoned cart waits in a Quest run: a shopper who comes back or orders ends it.
+"""The reminder of an abandoned cart waits in a Quest run: a shopper who comes back or orders ends it.
 
 The acts are played by the visitor of the shop (Guest); the flow is the decor.
 """
@@ -15,7 +15,7 @@ from frappe.utils import add_to_date, now_datetime
 from commera.abandoned_checkout import tracker
 from commera.abandoned_checkout.recovery import AUDIENCE_ANYONE
 from commera.automation import quest_flows
-from commera.frappe15 import has_automation_engine
+from commera.automation.engine import quest_is_installed
 from commera.roles import COMMERA_ADMIN, add_commera_roles
 
 try:
@@ -25,14 +25,12 @@ except (
 ):  # upstream Frappe, which the second CI lane runs, has no personas (nor Quest: the class is skipped)
 	as_role = None
 
-QUEST_HERE = "quest_automations" in frappe.get_installed_apps() and not has_automation_engine()
+QUEST_HERE = quest_is_installed()
 CHECKOUT = tracker.ABANDONED_CHECKOUT_DOCTYPE
 OWNER = "zz-quest-wait-owner@example.com"
 
 
-@unittest.skipUnless(
-	QUEST_HERE and as_role, "needs Quest Automations and the personas, on a Frappe without its own engine"
-)
+@unittest.skipUnless(QUEST_HERE and as_role, "needs Quest Automations and the personas")
 class TestQuestReminderWaits(IntegrationTestCase):
 	def setUp(self):
 		super().setUp()

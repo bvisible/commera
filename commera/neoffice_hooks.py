@@ -105,7 +105,7 @@ automation_actions = [
 	"commera.automation.follow_up_steps.SendFollowUpEmail",
 ]
 
-# Frappe 15 has no automation engine: Quest Automations offers Commera's steps to its flows.
+# Quest runs the shop's automations (automation/engine.py): it offers Commera's steps to its flows.
 quest_automation_extensions = ["commera.automation.quest_nodes"]
 
 # The webshop writes a used unit's `sold` without saving: it says so here.

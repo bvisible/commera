@@ -1,5 +1,5 @@
 # //// Neoffice — added file (no upstream equivalent)
-"""The Automations screen and the abandoned cart reminder on Frappe 15, answered from Quest's workflows.
+"""The Automations screen and the abandoned cart reminder where Quest runs the shop (engine.py), from its workflows.
 Who may see, publish and delete a workflow stays Quest's rule: its publisher and the site's administrator."""
 
 import json
@@ -12,6 +12,7 @@ from frappe.utils import cint, cstr, get_datetime_str
 from commera.abandoned_checkout.recovery import AUDIENCE_SUBSCRIBERS, VALID_AUDIENCES
 from commera.abandoned_checkout.tracker import ABANDONED_CHECKOUT_DOCTYPE
 from commera.automation import follow_ups
+from commera.automation.engine import quest_is_installed
 from commera.automation.events import FOLLOW_UP_EVENT
 from commera.automation.follow_ups import CHOOSE_ORDERS, FOLLOW_UP
 from commera.automation.quest_nodes import (
@@ -24,7 +25,6 @@ from commera.automation.quest_nodes import (
 from commera.automation.reference_flows import ALLOWED_DELAY_HOURS, DEFAULT_DELAY_HOURS
 from commera.automation.templates import TEMPLATES_BY_ID, list_automation_templates
 
-QUEST_APP = "quest_automations"
 RECOVERY_TRIGGER = "commera_abandoned_cart"
 DAY = 24 * 60
 # Why a waiting reminder ended: kept in the run as written, said in the reader's language by `runs`.
@@ -45,7 +45,7 @@ RUN_STATUS = {
 
 def available() -> bool:
 	"""Quest is installed and this account may open its editor."""
-	if QUEST_APP not in frappe.get_installed_apps():
+	if not quest_is_installed():
 		return False
 	from quest_automations.api import has_access
 
@@ -562,11 +562,9 @@ def save_recovery(enabled=None, delay_hours=None, audience=None) -> dict:
 def cancel_waiting_runs(checkout_name: str, by_order: bool = False) -> int:
 	"""End the Quest runs that wait to remind this checkout: the shopper came back, ordered, or it expired.
 
-	Frappe 16's engine has events for it, Quest has none: the tracker calls this, and nothing is done there.
+	Frappe 16's engine has events for it, Quest has none: the tracker calls this, and without Quest nothing is done.
 	"""
-	from commera.frappe15 import has_automation_engine
-
-	if QUEST_APP not in frappe.get_installed_apps() or has_automation_engine():
+	if not quest_is_installed():
 		return 0
 	from quest_automations.store import Store, load, names
 

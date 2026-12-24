@@ -9,6 +9,7 @@ from frappe.utils import add_to_date, now_datetime
 from commera.abandoned_checkout.tracker import ABANDONED_CHECKOUT_DOCTYPE
 from commera.api.admin import automations
 from commera.automation.compat import FRAPPE_CHECKS_FLOW_AUTHORS
+from commera.automation.engine import quest_runs_the_shop  # //// Neoffice
 from commera.automation.reference_flows import (
 	EVENT_MATCHED_CONDITION,
 	LEGACY_TIMED_OUT_CONDITION,
@@ -17,14 +18,13 @@ from commera.automation.reference_flows import (
 	get_abandoned_checkout_flow_config,
 	update_abandoned_checkout_flow_config,
 )
-from commera.frappe15 import has_automation_engine  # //// Neoffice
 from commera.notifications import seed_customer_emails
 from commera.roles import COMMERA_ADMIN, add_commera_roles
 from commera.www.commera import get_boot
 
 
-# //// Neoffice — the Automations screen reads Frappe 16's automation engine; Frappe 15 has none.
-@unittest.skipUnless(has_automation_engine(), "needs the automation engine of Frappe 16")
+# //// Neoffice — the Automations screen reads Frappe 16's automation engine only where Quest is not installed.
+@unittest.skipIf(quest_runs_the_shop(), "needs a Frappe 16 whose own automation engine runs the shop")
 class TestAdminAutomations(IntegrationTestCase):
 	def setUp(self):
 		super().setUp()

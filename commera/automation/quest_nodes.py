@@ -8,6 +8,7 @@ from frappe.utils import cint, cstr, flt
 
 from commera.abandoned_checkout.recovery import AUDIENCE_ANYONE, AUDIENCE_SUBSCRIBERS
 from commera.automation import actions, follow_up_steps, follow_ups
+from commera.automation.engine import IN_QUEST
 from commera.automation.follow_ups import CHOOSE_ORDERS, FOLLOW_UP
 from commera.discounts.records import SHOP
 
@@ -323,12 +324,12 @@ def execute(operation: str, config: dict, context: dict, run_id: str, step_id: s
 			return follow_up_steps.send(
 				record,
 				params,
-				{},
+				IN_QUEST,
 				automation=cstr(frappe.db.get_value("Automation Record", run_id, "parent_record")),
 				step=step_id,
 				outputs=context.get("steps"),
 			)
-		return ACTION_CLASSES[operation]().execute(record, params, {})
+		return ACTION_CLASSES[operation]().execute(record, params, IN_QUEST)
 	except (frappe.ValidationError, frappe.PermissionError) as error:
 		# Quest reports a ValueError with its words; any other exception becomes "result uncertain".
 		raise ValueError(cstr(error) or _("This step could not run.")) from error

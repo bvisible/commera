@@ -10,6 +10,7 @@ from frappe.utils.data import cint, cstr
 from commera.abandoned_checkout.recovery import get_unsubscribe_url
 from commera.api.admin.neo_email_samples import add_event_sample  # //// Neoffice
 from commera.automation import quest_flows  # //// Neoffice — see get_customer_emails
+from commera.automation.engine import quest_runs_the_shop  # //// Neoffice — see get_customer_emails
 from commera.automation.reference_flows import (
 	get_abandoned_checkout_flow_config,
 	update_abandoned_checkout_flow_config,
@@ -18,7 +19,6 @@ from commera.b2b.quote_emails import get_sample_args  # //// Neoffice
 from commera.commera_loyalty import emails as gift_card_emails  # //// Neoffice — the gift card's e-mails
 from commera.commera_loyalty.sales import get_card_item  # //// Neoffice — see get_customer_emails
 from commera.core import OTP_EXPIRY_SECONDS
-from commera.frappe15 import has_automation_engine  # //// Neoffice — see get_customer_emails
 from commera.localization import StorefrontLanguages
 from commera.notifications import (
 	ALWAYS_ON_EMAILS,
@@ -44,12 +44,12 @@ GIFT_CARD_EMAILS = (gift_card_emails.CARD_EMAIL, gift_card_emails.BALANCE_EMAIL)
 def get_customer_emails() -> list[dict]:
 	frappe.has_permission(SETTINGS_DOCTYPE, ptype="read", throw=True)
 	settings = frappe.get_cached_doc(SETTINGS_DOCTYPE)
-	# //// Neoffice — the abandoned checkout email is sent by an automation: Frappe 16's engine, or Quest on Frappe 15.
-	reminder_sent = has_automation_engine() or quest_flows.available()
+	# //// Neoffice — the abandoned checkout email is sent by an automation: Quest's, or Frappe 16's without Quest.
+	reminder_sent = not quest_runs_the_shop() or quest_flows.available()
 	return [
 		format_email_row(row)
 		for row in settings.customer_emails
-		# //// Neoffice — without either, Frappe 15 lists no row for it.
+		# //// Neoffice — who may not open Quest reads no row for it.
 		if row.email != "abandoned_checkout" or reminder_sent
 		# //// Neoffice — a shop that sells no gift card reads nothing about them.
 		if row.email not in GIFT_CARD_EMAILS or get_card_item()
@@ -60,12 +60,12 @@ def get_customer_emails() -> list[dict]:
 def set_email_enabled(email: str, enabled: bool) -> dict:
 	settings, row = get_editable_row(email)
 	row.enabled = cint(enabled)
-	# //// Neoffice — on Frappe 15 the abandoned checkout email is a Quest workflow, switched before the row is saved.
-	in_quest = email == "abandoned_checkout" and not has_automation_engine() and quest_flows.available()
+	# //// Neoffice — the abandoned checkout email is a Quest workflow, switched before the row is saved.
+	in_quest = email == "abandoned_checkout" and quest_runs_the_shop() and quest_flows.available()
 	if in_quest:
 		quest_flows.save_recovery(enabled=bool(row.enabled))
 	settings.save()
-	# //// Neoffice — Frappe 16's engine keeps the flow, as before.
+	# //// Neoffice — without Quest, Frappe 16's engine keeps the flow, as before.
 	if email == "abandoned_checkout" and not in_quest:
 		update_abandoned_checkout_flow_config(enabled=bool(row.enabled))
 	return format_email_row(row)
@@ -126,10 +126,11 @@ def send_test_email(email: str) -> dict:
 def format_email_row(row) -> dict:
 	labels = EMAIL_LABELS.get(row.email) or {}
 	enabled = bool(row.enabled)
-	if row.email == "abandoned_checkout" and frappe.db.exists("DocType", "Automation Flow"):
+	# //// Neoffice — upstream asks whether Frappe has the engine: it does not run the shop where Quest does (engine.py).
+	if row.email == "abandoned_checkout" and not quest_runs_the_shop():
 		enabled = get_abandoned_checkout_flow_config()["enabled"]
-	# //// Neoffice — on Frappe 15 the row follows its Quest workflow, whoever switches it.
-	elif row.email == "abandoned_checkout" and not has_automation_engine() and quest_flows.available():
+	# //// Neoffice — the row follows its Quest workflow, whoever switches it.
+	elif row.email == "abandoned_checkout" and quest_flows.available():
 		enabled = quest_flows.recovery_config()["enabled"]
 	return {
 		"email": row.email,

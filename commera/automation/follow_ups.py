@@ -16,8 +16,8 @@ from commera.abandoned_checkout.recovery import (
 	is_recovery_unsubscribed,
 	resolve_language_code,
 )
+from commera.automation.engine import quest_is_installed, quest_runs_the_shop
 from commera.discounts.shop_discount import get_item_group_tree
-from commera.frappe15 import has_automation_engine
 from commera.localization.resolver import pin_localization, resolve
 from commera.order_access import get_order_email_origin
 from commera.plugin_events import get_event_key
@@ -383,14 +383,14 @@ def get_buyer_name(order) -> str:
 
 def are_on() -> bool:
 	"""An automation that writes after an order is switched on: the checkout tells the buyer that they may refuse."""
-	if has_automation_engine():
+	if not quest_runs_the_shop():
 		flows = frappe.get_all(
 			"Automation Action",
 			filters={"parenttype": "Automation Flow", "action_type": FOLLOW_UP_ACTION},
 			pluck="parent",
 		)
 		return bool(flows and frappe.db.exists("Automation Flow", {"name": ["in", flows], "enabled": 1}))
-	if "quest_automations" not in frappe.get_installed_apps():
+	if not quest_is_installed():
 		return False
 	return bool(
 		frappe.db.exists(

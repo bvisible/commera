@@ -28209,7 +28209,7 @@ msgstr "Parzialmente fallita"
 
 #: dashboard/src/components/settings/CheckoutSettings.vue:152
 msgid "Powered by a Frappe Automation Flow that waits for an order before emailing the shopper."
-msgstr "Basato su un flusso di automazione Frappe che attende un ordine prima di inviare l'e-mail al cliente."
+msgstr "Un'automazione attende per vedere se il cliente ordina, e gli scrive solo se non lo fa."
 
 #: dashboard/src/components/settings/CheckoutSettings.vue:215
 msgid "Preview the abandoned checkout email, send yourself a test, or pick a custom Email Template."

@@ -3,7 +3,7 @@
 import frappe
 from frappe.utils import cstr
 
-from commera.frappe15 import has_automation_engine  # //// Neoffice — see emit_commerce_event
+from commera.automation.engine import quest_runs_the_shop  # //// Neoffice — see emit_commerce_event
 
 SALES_ORDER_CORRELATION_OPTIONS = [
 	{"label": "This order", "value": "{{ doc.name }}"},
@@ -138,8 +138,8 @@ def emit_commerce_event(
 	if not order_name:
 		return
 
-	# //// Neoffice — Frappe 15 has no automation engine to emit to; without this every order event would log an error.
-	if not has_automation_engine():
+	# //// Neoffice — Quest starts on the store event itself; Frappe's engine, where there is one, is told nothing (engine.py).
+	if quest_runs_the_shop():
 		return
 	savepoint_name = None
 	prior_message_count = len(frappe.local.message_log or [])
