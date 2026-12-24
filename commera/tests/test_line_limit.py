@@ -19,7 +19,8 @@ SAID = "You can add at most {0} of an item."
 
 def read_limit(html):
 	"""The sentence a page keeps ready for its counter, and nothing when it has none."""
-	said = BeautifulSoup(str(html), "html.parser").select('[x-show="at_line_limit"]')
+	# Not `select`: on Python 3.11 and later it leaves out what is in a <template>, where the window of a size sits.
+	said = BeautifulSoup(str(html), "html.parser").find_all(attrs={"x-show": "at_line_limit"})
 	# The window of a size sits in a <template>, whose words get_text leaves out.
 	return [line.decode_contents().strip() for line in said]
 
