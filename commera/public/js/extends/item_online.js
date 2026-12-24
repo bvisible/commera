@@ -39,8 +39,9 @@ frappe.ui.form.on('Item', {
 			const place = await call_frozen('put_item_online', { item_code: frm.doc.name, ...args });
 			if (!place) return;
 			await frm.reload_doc();
-			// A product kept offline says why in a message: leaving the page would take it away.
-			if (!frappe.msg_dialog?.display) open_in_shop(place);
+			// A product kept offline says why in a message: leaving the page would take it away. The server says so: the
+			// window itself is not up yet while it fades in.
+			if (!place.has_message) open_in_shop(place);
 		};
 
 		// With several shops, which ones: all ticked is no restriction, so a shop opened later sells it too.

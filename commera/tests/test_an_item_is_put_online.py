@@ -49,10 +49,13 @@ class PutOnlineCase(MigrationCase):
 
 class TestAnItemGoesOnline(PutOnlineCase):
 	def test_a_simple_item_is_on_sale_at_once(self):
+		frappe.clear_messages()
+
 		place = button.put_item_online(self.plain)
 
 		self.assertEqual([page.is_published for page in self.get_pages(self.plain)], [1])
 		self.assertEqual(self.get_flags(self.plain), {self.plain: 1})
+		self.assertFalse(place["has_message"])
 		self.assertEqual(place["product"], self.plain)
 		self.assertEqual(
 			place["website_item"], frappe.db.get_value("Website Item", {"item_code": self.plain})
@@ -94,6 +97,7 @@ class TestAnItemGoesOnline(PutOnlineCase):
 		self.assertEqual(self.get_flags(unpriced), {unpriced: 0})
 		self.assertEqual(place["product"], unpriced)
 		self.assertIn("Not published", str(frappe.get_message_log()))
+		self.assertTrue(place["has_message"], "the form would leave before the reason is read")
 
 	def test_a_disabled_item_is_refused_and_leaves_nothing(self):
 		frappe.db.set_value("Item", self.plain, "disabled", 1)
@@ -227,7 +231,9 @@ class TestTheWebsiteItemNeedsNoWebshop(PutOnlineCase):
 	def test_an_app_that_owns_the_type_is_enough(self):
 		without_webshop = [app for app in frappe.get_installed_apps() if app != "webshop"]
 		with patch.object(website_items.frappe, "get_installed_apps", return_value=without_webshop):
-			made = website_items.ensure_website_items(self.plain)
+			# The question alone: the hooks of a site that has the webshop still name it, and would not find it.
+			self.assertTrue(website_items.has_website_items())
+		made = website_items.ensure_website_items(self.plain)
 
 		self.assertEqual(len(made), 1)
 		self.assertEqual(self.get_flags(self.plain), {self.plain: 0})
