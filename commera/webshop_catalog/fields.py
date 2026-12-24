@@ -93,7 +93,7 @@ FIELDS = {
 			{
 				"fieldname": "custom_is_sample_product",
 				"fieldtype": "Check",
-				"label": "Sample Product",
+				"label": "Sample product",
 				"insert_after": "recommended_items",
 				"hidden": 1,
 				"read_only": 1,
