@@ -226,6 +226,17 @@ class TestPrices(BulkCase):
 		self.assertRaises(frappe.ValidationError, bulk_products.start, "price", None, {"preview": name})
 		self.assertEqual(self.rates(self.online), after)
 
+	def test_a_preview_and_a_report_outlive_a_clearing_of_the_cache(self):
+		"""Frappe clears the whole cache of a site for a renamed customer or a role changed: nothing a merchant sees."""
+		preview = self.preview("raise", 10)["preview"]
+		frappe.clear_cache()
+
+		report = self.do("price", preview=preview)
+		self.assertEqual((report["status"], report["changed"]), ("done", 1))
+
+		frappe.clear_cache()
+		self.assertEqual(bulk_products.get_status(report["job"])["changed"], 1)
+
 	def test_a_price_changed_since_the_preview_is_left_alone(self):
 		answer = self.preview("raise", 10, self.online, self.ready)
 		catalog.save_all_variant_values(self.online, default_rate=PRICE + 7, sale_rate=SALE_PRICE)

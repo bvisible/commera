@@ -8,6 +8,9 @@ from pathlib import Path
 import frappe
 
 from commera import hooks, neoffice_hooks
+from commera.api.storefront import cart
+from commera.catalog import bulk_prices, bulk_products, variant_jobs
+from commera.localization import exchange_job
 
 
 class TestNeofficeHooks(unittest.TestCase):
@@ -46,6 +49,29 @@ class TestNeofficeHooks(unittest.TestCase):
 		):
 			with self.subTest(path=path):
 				self.assertTrue(_exists(path))
+
+	def test_the_keys_that_outlive_a_clearing_are_the_ones_the_shop_writes(self):
+		kept = [key.rstrip("*") for key in neoffice_hooks.persistent_cache_keys]
+		written = [
+			bulk_prices.PLAN_KEY,
+			bulk_prices.TAKEN_KEY,
+			bulk_products.STATUS_KEY,
+			bulk_products.ASKED_KEY,
+			bulk_products.RESUMED_KEY,
+			variant_jobs.status_key(""),
+			variant_jobs.payload_key(""),
+			variant_jobs.active_job_key(""),
+			exchange_job.status_key(""),
+			cart.CHECKOUT_CODE_PREFIX,
+		]
+		for name in written:
+			with self.subTest(key=name):
+				self.assertTrue(name.startswith(tuple(kept)))
+		for prefix in kept:
+			with self.subTest(prefix=prefix):
+				self.assertTrue(
+					any(name.startswith(prefix) for name in written), "nothing writes it any more"
+				)
 
 	def test_hooks_py_holds_nothing_of_ours_above_its_last_lines(self):
 		text = Path(hooks.__file__).read_text(encoding="utf-8")

@@ -22,6 +22,15 @@ shop_category_addresses = ["commera.webshop_catalog.category_pages.get_category_
 
 shop_categories_changed = ["commera.storefront_cache.bump_catalog_and_shop"]
 
+# Frappe clears a site's whole cache for a renamed customer or a changed role. These are held nowhere else: a preview
+# of prices, the report and the lock of a job, the code that takes a buyer to the checkout. Each one expires.
+persistent_cache_keys = [
+	"commera:bulk_*",
+	"commera:variant_job*",
+	"commera:translation_import:*",
+	"commera:storefront_checkout:*",
+]
+
 before_request = [
 	# A link with ?sp= or ?coupon= keeps its code for the cart and the checkout (referral_links.py)
 	"commera.referral_links.remember_link_codes",
